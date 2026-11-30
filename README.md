@@ -150,7 +150,9 @@ else: Prep fitted by the N table, then the full ten-week camp, when the fight
 is 11 or more weeks away; the camp shortened from the front at 6–10 weeks (7–10
 from low fitness); the short-notice camp with its engine weeks below that; the
 transition after the fight — one week after a fight of 9 minutes or less, two
-after a longer one, and on until the strap says you're back — then Prep. The
+after a longer one, and on until the strap says you're back — then Prep. Only
+a camp that reached its fight week counts as a fight: one called off before then
+keeps the weeks lived and has no transition (brief 36). The
 format, the conditioning pairs, starting fitness, engine-first, the emphasis,
 the tendon ramp and the standing rules (the pre-camp check in the week before
 every camp, the sauna at most twice a week, no dehydration cuts) are applied

@@ -384,7 +384,11 @@ export function buildSeason(o) {
     /* what came before this plan */
     const before = rows.filter((r) => r.mon < plan.from);
     const lastRow = before[before.length - 1] || null;
-    const fights = before.filter((r) => r.program === "camp" && r.camp.fight < plan.from).map((r) => r.camp);
+    /* the fights that happened: a camp that reached its fight week. A
+       camp called off before then keeps the weeks you lived, but its
+       fight never came, so no transition follows it — the head check
+       counts fights the same way */
+    const fights = before.filter((r) => r.program === "camp" && r.id === "FW" && r.camp.fight < plan.from).map((r) => r.camp);
     const pf = fights.length ? fights[fights.length - 1] : null;
     const tests = before.filter((r) => r.program === "prep" && r.doc === 14);
     /* a Prep running into this plan's first Monday: its weeks back to its

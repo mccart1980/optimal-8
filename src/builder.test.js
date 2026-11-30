@@ -464,6 +464,44 @@ describe("the transition, with the head check", () => {
     expect(held.filter((r) => r.hold).map((r) => r.mac + r.kw)).toEqual(["H1", "H2"]);
     expect(held.find((r) => r.id === "T").mac + held.find((r) => r.id === "T").kw).toBe("T1");
   });
+  /* A camp called off before its fight week keeps the weeks lived, but its
+     fight never came: a plan made after its date runs no transition, holds
+     nothing, and what was running carries on. */
+  const calledOff = [ex1,
+    plan("2026-10-26", "2026-10-25", { booked: false, fitness: "moderate" }),
+    plan("2026-11-02", "2026-11-01", { booked: false, spp: true, restart: true }),
+    plan("2026-11-16", "2026-11-14", { booked: false, spp: true, repeat: true }),
+    plan("2026-11-23", "2026-11-23", { booked: false, spp: true, repeat: true })];
+  const from30 = (inputs, head) => buildSeason({ plans: calledOff.concat([plan("2026-11-30", "2026-11-29", inputs)]), today: "2026-11-30", head: head || (() => null), strapBack: () => false });
+  const wk = (s, a, b) => s.rows.filter((r) => r.mon >= a && r.mon < b).map((r) => r.program + ":" + r.id);
+  it("a fight called off before its fight week: no transition after its date, and the program you're on carries on", () => {
+    const rep = from30({ booked: false, spp: true, repeat: true });
+    expect(wk(rep, "2026-10-12", "2026-10-26")).toEqual(["camp:F1", "camp:F"]);
+    expect(wk(rep, "2026-11-30", "2027-01-04")).toEqual(["spp:S2", "spp:S3", "spp:S4", "spp:S5", "spp:S6"]);
+    expect(rep.rows.some((r) => r.program === "transition")).toBe(false);
+    const on = from30({ booked: false, spp: true });
+    expect(wk(on, "2026-11-30", "2026-12-14")).toEqual(["spp:S3", "spp:S4"]);
+    expect(on.rows.some((r) => r.program === "transition")).toBe(false);
+    expect(builderMd).toMatch(/\*\*Only after a fight that came\.\*\* The transition and the head check follow a camp that reached its fight week\./);
+  });
+  it("a fight called off, then a new fight booked after the old date: the camp for the new one, nothing from the old", () => {
+    const s = from30({ fight: "2027-03-20", rounds: 6, mins: 2, rest: 60, weighIn: "before", fitness: "moderate", emphasis: "none" });
+    expect(s.rows.some((r) => r.program === "transition" && r.mon < "2027-03-22")).toBe(false);
+    expect(s.rows.find((r) => r.program === "camp" && r.mon > "2026-11-01").camp.fight).toBe("2027-03-20");
+    expect(s.rows.filter((r) => r.program === "camp" && r.id === "FW").map((r) => r.mon)).toEqual(["2027-03-15"]);
+  });
+  it("a fight moved later, re-planned between the old date and the new: no transition inside the camp, one after the fight that came", () => {
+    const F = { rounds: 6, mins: 3, rest: 60, weighIn: "before", fitness: "good", emphasis: "none" };
+    const s = buildSeason({ today: "2027-03-14", plans: [
+      plan("2027-01-04", "2027-01-03", Object.assign({ fight: "2027-03-13" }, F)),
+      plan("2027-02-01", "2027-01-28", Object.assign({ fight: "2027-04-03" }, F)),
+      plan("2027-03-15", "2027-03-14", Object.assign({ fight: "2027-04-03" }, F, { emphasis: "power" }))] });
+    expect(wk(s, "2027-01-04", "2027-04-05").every((x) => x.startsWith("camp:"))).toBe(true);
+    expect(s.rows.find((r) => r.mon === "2027-03-29").id).toBe("FW");
+    const t = s.rows.filter((r) => r.program === "transition");
+    expect(t.map((r) => r.mon)).toEqual(["2027-04-05", "2027-04-12"]);
+    expect(t.every((r) => r.fight === "2027-04-03")).toBe(true);
+  });
 });
 
 /* ---------------- re-planning ---------------- */

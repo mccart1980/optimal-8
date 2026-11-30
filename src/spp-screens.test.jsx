@@ -771,6 +771,31 @@ describe("repeat the week", () => {
     await at(2026, 11, 23, kept);
     expect(title()).toBe("Strength & Power · Week 3 · Size");
   });
+  it("a fight called off before its camp reached fight week doesn't follow you: REPEAT WEEK 2 on Sunday 29 November, after that fight's date, runs week 2 on Monday 30 November, not the transition, and asks no head check", async () => {
+    const CAMP = { booked: true, classic: false, fight: "2026-11-28", rounds: 3, mins: 2, rest: 60, weighIn: "before", fitness: "low", emphasis: "durability" };
+    const plans = [{ from: "2026-10-12", made: "2026-10-10", inputs: CAMP }, { from: "2026-10-26", made: "2026-10-25", inputs: PREP },
+      { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) },
+      { from: "2026-11-16", made: "2026-11-14", inputs: Object.assign({}, SPP, { repeat: true }) },
+      { from: "2026-11-23", made: "2026-11-23", inputs: Object.assign({}, SPP, { repeat: true }) }];
+    await at(2026, 11, 29, base({ plans, season: SPP }));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await screen.findByText("Fight booked?");
+    fireEvent.click(within(screen.getByTestId("spp-running")).getByRole("button", { name: "REPEAT WEEK 2" }));
+    fireEvent.click(screen.getByRole("button", { name: /^RE-PLAN FROM MON,? 30 NOV/ }));
+    await waitFor(() => expect(saved().plans.length).toBe(6));
+    expect(saved().planNote).toMatch(/^Strength, Power and Physique repeats week 2\. From Mon,? 30 Nov: Strength, Power and Physique carries on: S2 · S3 · S4/);
+    expect(saved().planNote).not.toMatch(/transition/i);
+    const kept = localStorage.getItem("o8s-settings");
+    cleanup();
+    await at(2026, 11, 30, kept);
+    expect(title()).toBe("Strength & Power · Week 2 · Size");
+    expect(screen.queryByTestId("head-check")).not.toBeInTheDocument();
+    expect(wholeDay()).toContain("Back Squat");
+    cleanup();
+    await at(2026, 12, 7, kept);
+    expect(title()).toBe("Strength & Power · Week 3 · Size");
+  });
 });
 
 describe("Optimal 8 · Move", () => {

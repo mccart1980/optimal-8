@@ -319,6 +319,8 @@ Its twelve weeks are **S1 · S2 · S3 · S4 · S5 · S6 · S7 · S8 · S9 · S10
 
 ## AFTER A FIGHT — THE TRANSITION
 
+**Only after a fight that came.** The transition and the head check follow a camp that reached its fight week. A camp called off before then keeps the weeks you lived, but no transition follows it, and a fight moved to a later date gets its transition after the new date only.
+
 **How long:**
 
 - One week after a fight of 9 minutes or less.
