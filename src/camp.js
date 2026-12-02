@@ -1029,7 +1029,7 @@ export const CSFW = {
         { n: "Bench throws", s: "3 × 3", id: "c12_micro_bt", k: "chk" }],
       w: "Fast, nothing tired, done." }] },
   thu: { n: "THURSDAY", t: "ACTIVATION · 20 min — then feet up", m: 20, ac: C.brass,
-    intro: "Two days out. Everything you'll have on Saturday, you have already. This morning only wakes it up.",
+    intro: "Two days out. Everything you'll have on fight day, you have already. This morning only wakes it up.",
     b: [
     { L: "A", n: "Activation", m: 20, star: 1, rxLine: () => "20 min · nothing tired, nothing heavy",
       items: [{ n: "Tuesday's warm-up", s: "bike, bands, hips, pogos", cue: "3 easy minutes on the bike, band pull-aparts × 20, goblet squats × 8, push-ups × 10, 90/90 hip switches × 5 each way, pogo hops × 20.", id: "c12_wu", k: "chk" },
@@ -1043,7 +1043,7 @@ export const CSFW = {
     intro: "The warm-up you rehearsed. The corner minute in every rest. The last round is a place you've already been.",
     b: [
     { L: "W", n: "The weigh-in", m: 0, hide: (rx) => rx.weighIn !== "day", rxLine: () => "today, on the day",
-      items: [{ n: "Weigh-in", s: "on the day — then eat the day as a normal Saturday and drink to the alarms", id: "c12_weighin", k: "chk" }] },
+      items: [{ n: "Weigh-in", s: "on the day — then eat the day as a normal day and drink to the alarms", id: "c12_weighin", k: "chk" }] },
     /* from the audit's week: ten minutes of jumps and throws, the morning of the fight */
     primer("c12_", "the fight", 9 * 60),
     { L: "A", n: "The fight", m: 0, star: 1,
@@ -1102,15 +1102,26 @@ const dayIsoOf = (rx, day) => { if (!rx.campStart) return null; const p = rx.cam
 /* the sessions for a camp day, or null when the day is a card of its own.
    Fight week slides with the fight: twenty easy minutes five days out, the
    microdose four out, nothing three out, the activation two out, nothing
-   the day before; the rehearsal is six days out. */
+   the day before; the rehearsal is six days out. A fight early in the
+   week puts the first of those days in the week before, and they run
+   there. Each card carries the name of the day it's on. */
+const DAY_UP = { mon: "MONDAY", tue: "TUESDAY", wed: "WEDNESDAY", thu: "THURSDAY", fri: "FRIDAY", sat: "SATURDAY", sun: "SUNDAY" };
+const runIn = (o, day) => { const k = o === 2 ? "thu" : o === 4 ? "tue" : o === 5 ? "mon" : null; return k ? Object.assign({}, CSFW[k], { n: DAY_UP[day], fwKey: k }) : null; };
+/* days from this day to the fight, in a camp week before fight week */
+export const toFight = (day, rx) => { const iso0 = dayIsoOf(rx, day); return iso0 && rx.fightIso ? Math.round((parseISOc(rx.fightIso) - parseISOc(iso0)) / 86400000) : null; };
+const parseISOc = (s) => { const p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+/* a day in the week before fight week that is one of fight week's days */
+export const inRunIn = (day, rx) => { if (!rx || rx.fightWeek || rx.pre) return false; const tf = toFight(day, rx); return tf != null && tf >= 1 && tf <= 5; };
 export const campSess = (day, rx) => {
   if (rx.pre) return (rx.checks ? CPRE : CPRE_CHECK_ONLY)[day] || null;
   const iso0 = dayIsoOf(rx, day);
   if (rx.fightWeek) {
     if (iso0 && iso0 === rx.rehearsal) return CSFW.reh;
     const o = daysOut(day, rx);
-    return o === 0 ? CSFW.sat : o === 2 ? CSFW.thu : o === 4 ? CSFW.tue : o === 5 ? CSFW.mon : null;
+    return o === 0 ? CSFW.sat : runIn(o, day);
   }
+  const tf = toFight(day, rx);
+  if (tf != null && tf >= 1 && tf <= 5) return runIn(tf, day);
   if (rx.tp && rx.rehearsal && iso0) {
     const sameWeek = rx.rehearsal >= dayIsoOf(rx, "mon") && rx.rehearsal <= dayIsoOf(rx, "sun");
     if (iso0 === rx.rehearsal) return CS.sun;
@@ -1123,15 +1134,16 @@ export const campSess = (day, rx) => {
 /* what the card says on the days that have no session page */
 export const campBlank = (day, rx) => {
   if (rx.pre) return { h: "BEFORE WEEK 1", c: C.moss, l: ["Nothing written today beyond the pre-camp check.", "Tonight: RANGE and the skill block — they don't stop."] };
-  if (rx.fightWeek) {
-    const o = daysOut(day, rx);
+  const tf = rx.fightWeek ? null : toFight(day, rx);
+  if (rx.fightWeek || (tf != null && tf >= 1 && tf <= 5)) {
+    const o = rx.fightWeek ? daysOut(day, rx) : tf;
     if (o === 1) return rx.weighIn === "day" ? { h: "THE DAY BEFORE", c: C.brass, l: ["Nothing. Feet up. The rehearsal's meals. Bed early.", "You weigh in tomorrow, on the day."] }
       : { h: "THE WEIGH-IN", c: C.brass, l: ["Weigh-in. Nothing else.", "Feet up. The rehearsal's meals. Bed early."] };
     if (o === 3) return { h: "NOTHING TODAY", c: C.moss, l: ["Nothing. RANGE at half dose.", "You cannot get fitter this week. You can only get fresher or more tired."] };
     if (o < 0) return { h: "AFTER THE FIGHT", c: C.moss,
       l: ["First, the head check — the morning after the fight. " + HEAD_DOCTOR + " " + HEAD_AE,
         "Then the transition: the first three days RANGE and walking; then easy — base rides, the movement session, calisthenics at half sets.",
-        "It runs on until the strap says you're back: resting heart rate within 3 beats of baseline and HRV within 10% of its average, three mornings running."] };
+        "It runs on until the strap says you're back: resting heart rate within 3 beats of baseline and HRV within 10% of its average, three mornings running. With another fight booked, one easy week, then that fight's weeks."] };
     return { h: "NOTHING TODAY", c: C.moss, l: ["Nothing written today in fight week.", "RANGE at half dose."] };
   }
   if (rx.tp && day === "sun") return { h: "NO ROUNDS TODAY", c: C.moss, l: ["The rehearsal is six days before the fight: " + rx.rehearsal + ".", "Tonight: RANGE."] };

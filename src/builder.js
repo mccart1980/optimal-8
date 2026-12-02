@@ -42,6 +42,65 @@ export const FIGHT_DEFAULTS = { rounds: 6, mins: 3, rest: 60, weighIn: "before",
 export const FITNESS = ["low", "moderate", "good"];
 export const EMPHASES = ["none", "power", "strength", "durability"];
 
+/* ---------------- fights in a series ----------------
+   Up to three fights in one plan: the first in the plan's own fields
+   (fight, rounds, mins, rest), the others in inputs.more as { fight,
+   rounds, mins, rest }. In date order, each at least two weeks after the
+   one before; a fight closer than that, or a fourth, is left out. The
+   weigh-in time is the first fight's, and the weight plan follows the
+   first fight only. */
+export const SERIES_MAX = 3, SERIES_GAP_DAYS = 14, SERIES_WEEKS = 7;
+const dayGap = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000);
+export function seriesOf(inp) {
+  if (!inp || !inp.booked || !inp.fight) return [];
+  const all = [{ fight: inp.fight, rounds: inp.rounds, mins: inp.mins, rest: inp.rest }]
+    .concat((inp.more || []).filter((f) => f && f.fight).map((f) => ({ fight: f.fight, rounds: f.rounds, mins: f.mins, rest: f.rest })));
+  all.sort((a, b) => (a.fight < b.fight ? -1 : a.fight > b.fight ? 1 : 0));
+  const out = [];
+  all.forEach((f) => { if (out.length < SERIES_MAX && (!out.length || dayGap(out[out.length - 1].fight, f.fight) >= SERIES_GAP_DAYS)) out.push(f); });
+  return out;
+}
+/* What Settings shows as the fights still to come: a fight that has
+   passed drops off and the next takes its place. Its weight limit doesn't
+   carry over: the weight plan is the first fight's. */
+export function liveSeason(season, today) {
+  if (!season || !season.booked || !season.fight || season.fight >= today || !(season.more || []).some((f) => f && f.fight >= today)) return season;
+  const ahead = seriesOf(Object.assign({}, season, { more: season.more })).filter((f) => f.fight >= today);
+  if (!ahead.length) return season;
+  return Object.assign({}, season, ahead[0], { more: ahead.slice(1), limit: "", tol: "", natural: "" });
+}
+/* The weeks between two fights, after the easy week: m weeks before the
+   next fight's week. Two weeks: a hard week if the fight is twelve or
+   more days after its Monday, otherwise the sharpen week. */
+export function betweenLayout(m, lastWeekToFight) {
+  if (m <= 0) return [];
+  if (m === 1) return ["T"];
+  if (m === 2) return ["T", lastWeekToFight >= 12 ? "E1" : "S"];
+  return ["T"].concat({ 3: ["E1"], 4: ["E1", "E2"], 5: ["B3", "E1", "E2"] }[m] || ["B2", "B3", "E1", "E2"]).concat(["S"]);
+}
+/* A plan with more than one fight runs as one plan a fight: the next
+   fight's plan starts the Monday after the last one's fight week, and
+   only the fights whose week is still to come count. A later plan
+   replaces whatever an earlier one laid out from its own Monday on. */
+function expandSeries(plans) {
+  const out = [];
+  plans.forEach((p, i) => {
+    const next = plans[i + 1];
+    const list = seriesOf(p.inputs);
+    if (list.length < 2) { out.push(p); return; }
+    const live = list.filter((f) => monOf(f.fight) >= p.from);
+    if (!live.length) { out.push(p); return; }
+    const one = (f) => ({ fight: f.fight, rounds: f.rounds, mins: f.mins, rest: f.rest });
+    out.push(Object.assign({}, p, { inputs: Object.assign({}, p.inputs, one(live[0])) }));
+    for (let k = 1; k < live.length; k++) {
+      const from = addDays(monOf(live[k - 1].fight), 7);
+      if (next && from >= next.from) break;
+      out.push({ from, made: p.made, series: 1, inputs: Object.assign({}, p.inputs, one(live[k]), { restart: undefined, repeat: undefined }) });
+    }
+  });
+  return out;
+}
+
 /* ---------------- the camp, and how it shortens ---------------- */
 export const MASTER_WEEK = { F1: 1, F: 1, B1: 2, B2: 3, B3: 4, E: 5, P1: 6, P2: 7, P3: 8, S: 9, FW: 10, E1: 6, E2: 8 };
 const MASTER_10 = ["F", "B1", "B2", "B3", "E", "P1", "P2", "P3", "S", "FW"];
@@ -203,13 +262,14 @@ function prepRows(ids, segIdx, extra, o) {
    week: { mon, hold } while the head check holds it, then the transition
    — one week after a fight of 9 minutes or less, two after a longer one —
    and on until the strap says you're back, for the weeks that have
-   happened.
+   happened. With a fight booked after it, it doesn't run on: the
+   fight's own weeks come first (runOn false).
    The head check: the app asks the morning after the fight, and the
    transition doesn't start until it's answered. Yes — stopped, dropped or
    any symptoms — and it doesn't start until a doctor has cleared you: the
    weeks up to the clearance (or, uncleared or unanswered, up to this one)
    are held. No, and it starts. */
-function transitionPlan(fight, finp, ctx) {
+function transitionPlan(fight, finp, ctx, runOn) {
   const tw = transitionWeeks(finp);
   const out = [];
   let mon = addDays(monOf(fight), 7);
@@ -220,7 +280,7 @@ function transitionPlan(fight, finp, ctx) {
     while (clearMon ? mon < clearMon : mon <= ctx.todayMon) { out.push({ mon, hold: 1 }); mon = addDays(mon, 7); if (out.length > 52) break; }
   }
   let k = 0;
-  while (k < tw || (mon <= ctx.todayMon && !ctx.strapBack(addDays(mon, -1)))) {
+  while (k < tw || (runOn !== false && mon <= ctx.todayMon && !ctx.strapBack(addDays(mon, -1)))) {
     out.push({ mon, idx: ++k, tw }); mon = addDays(mon, 7); if (k > 12) break;
   }
   return { weeks: out, end: mon, tw };
@@ -228,6 +288,37 @@ function transitionPlan(fight, finp, ctx) {
 const transitionRow = (t, fight) => (t.hold
   ? { program: "transition", id: "HOLD", hold: 1, idx: 0, tw: 0, fight }
   : { program: "transition", id: "T", idx: t.idx, tw: t.tw, fight });
+
+/* BETWEEN TWO FIGHTS: [monday, row] from the Monday after the last
+   fight's week to the next fight's week. The head check holds what it
+   holds; then the easy week, the hard weeks the gap has room for (the
+   engine weeks: the four 4-minute efforts and the repeat bursts, the
+   lifts at their hold dose), the sharpen week and fight week. Its camp
+   rows are a camp of their own for the next fight: no checks, no week-1
+   tests, no new baseline. */
+function betweenRows(prev, prevInp, inp, ctx) {
+  const fightMon = monOf(inp.fight);
+  const out = [];
+  transitionPlan(prev, prevInp, ctx, false).weeks.filter((t) => t.hold && t.mon < fightMon).forEach((t) => out.push([t.mon, transitionRow(t, prev)]));
+  const m0 = out.length ? addDays(out[out.length - 1][0], 7) : addDays(monOf(prev), 7);
+  const m = weeksBetween(m0, fightMon);
+  const lay = betweenLayout(m, dayGap(addDays(m0, 7 * (m - 1)), inp.fight));
+  const ids = lay.filter((x) => x !== "T").concat(["FW"]);
+  const n = ids.length;
+  const sIdx = ids.indexOf("S");
+  const camp = { R: Number(inp.rounds) || 6, mins: Number(inp.mins) || 3, rest: Number(inp.rest) || 60, fitness: "good", entered: inp.fitness,
+    emphasis: inp.emphasis || "none", ef: false, short: true, firstEdge: 0, lastBuild: ids.reduce((a, x, i) => (/^B/.test(x) ? i : a), -1),
+    lastHard: (sIdx >= 0 ? sIdx : n - 1) - 1, n, ids, fight: inp.fight, weighIn: inp.weighIn || "before", checks: null, afterTest: false,
+    weekOneTests: false, continuation: true, preInWeek1: false, between: 1, after: prev };
+  let mon = m0, k = 0;
+  const campStart = lay[0] === "T" ? addDays(m0, 7) : m0;
+  lay.forEach((id) => {
+    out.push([mon, id === "T" ? { program: "transition", id: "T", idx: 1, tw: 1, fight: prev, between: 1 } : { program: "camp", id, idx: ++k, campStart, camp }]);
+    mon = addDays(mon, 7);
+  });
+  out.push([fightMon, { program: "camp", id: "FW", idx: ++k, campStart: k === 1 ? fightMon : campStart, camp }]);
+  return out;
+}
 
 /* One plan's rows, from its own Monday. ctx carries what came before:
    the last fight and its transition, and the row before. */
@@ -243,11 +334,26 @@ function genPlan(plan, ctx, horizon) {
     do { c += 1; prepRows(CYCLE16, c, { cycle: c }, { comeback: !!comeback && c === first }).forEach((r) => push(r)); } while (cur <= horizon);
   };
   const sppCycles = (c0) => { let c = c0 || 0; do { c += 1; sppRows(CYCLE12, c).forEach((r) => push(r)); } while (cur <= horizon); };
+  /* after a fight's transition: the program you picked — Strength, Power
+     and Physique from week 1, or Prep's cycle */
+  const afterProgram = () => (inp.spp ? sppCycles(0) : cycles());
+  const fightAhead = !!(inp.booked && inp.fight && monOf(inp.fight) >= cur);
+
+  /* FIGHTS CLOSE TOGETHER: a fight whose week is seven weeks or less after
+     the last fight's week. No camp of its own and no running-on transition:
+     the head check, the easy week, the hard weeks the gap has room for,
+     the sharpen week and fight week. */
+  if (ctx.prevFight && fightAhead && monOf(inp.fight) > monOf(ctx.prevFight) && weeksBetween(monOf(ctx.prevFight), monOf(inp.fight)) <= SERIES_WEEKS) {
+    betweenRows(ctx.prevFight, ctx.prevFightInp, inp, ctx).filter((x) => x[0] >= cur).forEach((x) => { cur = x[0]; push(x[1]); });
+    transitionPlan(inp.fight, inp, ctx).weeks.forEach((t) => { cur = t.mon; push(transitionRow(t, inp.fight)); });
+    afterProgram();
+    return { rows };
+  }
 
   /* a transition carried over from the last plan's fight */
   let afterFight = false;
   if (ctx.prevFight) {
-    const tp = transitionPlan(ctx.prevFight, ctx.prevFightInp, ctx);
+    const tp = transitionPlan(ctx.prevFight, ctx.prevFightInp, ctx, !fightAhead);
     if (tp.end > cur) {
       afterFight = true;
       tp.weeks.filter((t) => t.mon >= cur).forEach((t) => { cur = t.mon; push(transitionRow(t, ctx.prevFight)); });
@@ -270,6 +376,16 @@ function genPlan(plan, ctx, horizon) {
     const c = srun[0].cycle || 1;
     sppRows(CYCLE12.slice(srun[srun.length - 1].doc - (inp.repeat ? 1 : 0)), c, { carried: 1, plan: srun[0].plan }).forEach((r) => push(r));
     return c; };
+  /* N weeks of Strength, Power and Physique in front of a camp: the cycle
+     that's running carries on, then the next one from week 1 */
+  const sppFront = (N) => {
+    const out = [];
+    let c = 0;
+    if (srun.length) { c = srun[0].cycle || 1; CYCLE12.slice(srun[srun.length - 1].doc - (inp.repeat ? 1 : 0)).forEach((id) => out.push([id, c, { carried: 1, plan: srun[0].plan }])); }
+    else if (!rows.length && ctx.sppRun && ctx.sppRun.length) c = ctx.sppRun[0].cycle || 0;
+    while (out.length < N) { c += 1; CYCLE12.forEach((id) => out.push([id, c, {}])); }
+    out.slice(0, N).forEach((x) => push(sppRows([x[0]], x[1], x[2])[0]));
+  };
   if (!booked && inp.spp) {
     /* STRENGTH, POWER AND PHYSIQUE. A Prep that's running carries on to its
        test week first, and a cycle of this one that's running carries on
@@ -309,7 +425,13 @@ function genPlan(plan, ctx, horizon) {
   let filler = false;
   /* from low fitness, a Prep that doesn't follow a fight's transition is a comeback */
   const comeback = run.length ? !!run[0].comeback : fitness === "low" && !afterFight;
-  if (M >= 11) {
+  if (M >= 11 && inp.spp) {
+    /* STRENGTH, POWER AND PHYSIQUE IN FRONT: the cycle you're on carries
+       on (or the twelve weeks from week 1, after a fight) until the camp's
+       first Monday; the camp's checks are then in its week 1 */
+    sppFront(M - 10);
+    lastBefore = rows[rows.length - 1];
+  } else if (M >= 11) {
     const N = M - 10;
     const segs = run.length ? prepCarryOn(run.map((r) => r.id), N, comeback) : prepLayout(N, comeback);
     if (run.length) segs.forEach((ids, si) => prepRows(ids, si ? si + 1 : run[0].seg || 1, si ? { fitted: 1, carried: 0 } : Object.assign({ fitted: 1, carried: 1 }, keep), si ? {} : { comeback, done: run.map((r) => r.id) }).forEach((r) => push(r)));
@@ -338,7 +460,7 @@ function genPlan(plan, ctx, horizon) {
      test: before week 1 if there's time, otherwise in week 1 */
   const testDayRecent = ctx.lastTestDay && (parseISO(cur) - parseISO(ctx.lastTestDay)) / 86400000 <= 21;
   const needChecks = !afterTest && !continuation && (fitness === "low" || (fitness === "moderate" && !testDayRecent));
-  const preRow = !rows.length && !filler && !continuation && plan.made && plan.made < plan.from;
+  const preRow = !rows.length && !filler && !continuation && !plan.series && plan.made && plan.made < plan.from;
   const checks = needChecks ? (preRow ? "pre" : "week1") : null;
   /* the week-1 tests: the burst test opens Tuesday and the nasal test
      opens Thursday, unless the camp follows a Prep test week, which has
@@ -362,9 +484,10 @@ function genPlan(plan, ctx, horizon) {
   const pre = preRow ? { program: "pre", id: "PRE", mon: addDays(plan.from, -7), sun: addDays(plan.from, -1), plan: plan.from, made: plan.made, preCamp: 1, camp } : null;
   const campStart = cur;
   ids.forEach((id, i) => push({ program: "camp", id, idx: i + 1, campStart, camp }));
-  /* after the fight: the head check, the transition, then Prep */
+  /* after the fight: the head check, the transition, then the program
+     you picked */
   transitionPlan(inp.fight, inp, ctx).weeks.forEach((t) => { cur = t.mon; push(transitionRow(t, inp.fight)); });
-  cycles();
+  afterProgram();
   return { rows: pre ? [pre].concat(rows) : rows };
 }
 
@@ -372,7 +495,7 @@ function genPlan(plan, ctx, horizon) {
    strapBack(isoDay): were the morning numbers back by that day?
    head(fightIso): the head check's answer { a: "yes"|"no", cleared }. */
 export function buildSeason(o) {
-  const plans = (o.plans || []).filter((p) => p && p.from).slice().sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  const plans = expandSeries((o.plans || []).filter((p) => p && p.from).slice().sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0)));
   const today = o.today || iso(new Date());
   const todayMon = monOf(today);
   const strapBack = o.strapBack || (() => true);
@@ -509,7 +632,7 @@ export function campWeekRx(row, edgeOn) {
   } else rx.bench = campBenchMaster(w);
 
   /* ---- the format: the rounds, week by week ---- */
-  const scoredFirst = i === 0;
+  const scoredFirst = i === 0 && !c.between;
   const peakR = R + (R >= 5 ? 2 : 1) + (ef ? 1 : 0);
   if (rx.sim) {
     const base = { rounds: R, mins: c.mins, rest: c.rest };
@@ -613,8 +736,11 @@ export function campWeekRx(row, edgeOn) {
   /* ---- the Edge: from the first peak or engine week in a camp from low
      fitness or at short notice; the durability emphasis keeps the contacts ---- */
   rx.edgeAllowed = i >= c.firstEdge;
-  /* a fight off a Saturday can put the rehearsal in fight week itself */
+  /* a fight off a Saturday can put the rehearsal in fight week itself, and
+     a fight close after another can put it in the hard week before: its
+     Sunday rounds are the rehearsal */
   if (FW && rx.rehearsal >= row.mon) rx.sim = { rounds: R, mins: c.mins, rest: c.rest, rehearsal: 1 };
+  if (!FW && !S && rx.rehearsal >= row.mon && rx.rehearsal <= addDays(row.mon, 6)) { rx.sim = { rounds: R, mins: c.mins, rest: c.rest, rehearsal: 1 }; rx.edgeRounds = null; rx.edgeDouble = null; }
   return campEdge(rx, edgeOn !== false);
 }
 
@@ -701,11 +827,20 @@ export function describeSeason(season, from) {
   const prep = rows.filter((r) => r.program === "prep");
   const spp = rows.filter((r) => r.program === "spp");
   if (camp.length) {
-    const cfirst = camp[0], c = cfirst.camp, cRows = camp.filter((r) => r.campStart === cfirst.campStart);
+    const cfirst = camp[0], c = cfirst.camp, cRows = camp.filter((r) => r.camp.fight === c.fight);
     const pBefore = prep.filter((r) => r.mon < cfirst.mon);
+    const sBefore = spp.filter((r) => r.mon < cfirst.mon);
+    /* the fights after the first: one line each */
+    const later = [];
+    camp.forEach((r) => { if (r.camp.fight !== c.fight && !later.some((k) => k.fight === r.camp.fight)) later.push(r.camp); });
+    const easyAhead = (k) => rows.some((r) => r.program === "transition" && r.between && r.fight === k.after);
+    const sayCamp = (k, ks) => (k.between ? (easyAhead(k) ? "the easy week, then " : "") + ks.map((r) => r.id).join(" · ")
+      : (k.short ? "the short-notice camp" : "a " + ks.length + "-week camp") + " from " + fmtD(ks[0].mon) + ": " + ks.map((r) => r.id).join(" · "));
     return (pBefore.length ? pBefore.length + " weeks of Prep (" + pBefore.map((r) => r.id).join(" · ") + "), then " : "")
-      + (c.short ? "the short-notice camp" : "a " + cRows.length + "-week camp") + " from " + fmtD(cfirst.mon) + ": " + cRows.map((r) => r.id).join(" · ")
-      + " — " + c.R + " × " + c.mins + ", " + c.fitness + " fitness" + (c.emphasis !== "none" ? ", " + c.emphasis : "") + (c.ef ? ", engine-first" : "") + ".";
+      + (sBefore.length ? sBefore.length + " weeks of Strength, Power and Physique (" + sBefore.map((r) => r.id).join(" · ") + "), then " : "")
+      + (c.between ? "between fights: " + sayCamp(c, cRows) : sayCamp(c, cRows))
+      + " — " + c.R + " × " + c.mins + ", " + (c.between ? "" : c.fitness + " fitness") + (c.emphasis !== "none" ? (c.between ? "" : ", ") + c.emphasis : "") + (c.ef ? ", engine-first" : "") + "."
+      + later.map((k) => " Then the fight on " + fmtD(k.fight) + ", " + k.R + " × " + k.mins + ": " + sayCamp(k, camp.filter((r) => r.camp.fight === k.fight)) + ".").join("");
   }
   if (spp.length) {
     /* Strength, Power and Physique: after a Prep carried on to its test

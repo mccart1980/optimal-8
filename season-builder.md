@@ -16,6 +16,8 @@
    - **Weight limit, if there is one:** the limit, any tolerance, and your natural weight. Making Weight (weight-making.md) runs the food to it from the camp's first Monday — from the next Monday if the camp is already running; blank means no weight plan. It never changes the training.
    - **How fit you are right now:** low, moderate or good. Coming back from time off is low. The first tests confirm or correct it.
    - **Emphasis:** none, power, strength or durability. One, or none.
+   - **More fights:** **ADD ANOTHER FIGHT**, up to three in all, each with its own date, rounds, minutes and rest, each at least two weeks after the one before. See *Fights in a series*.
+   - **Before the camp and after the fights:** Strength, Power and Physique, or Prep.
 
 Change any answer and the app re-plans from today, keeps everything you've logged, and tells you in one line what changed. With a Prep running, it carries on from the week you're on — unless you choose **START AGAIN** under *The Prep you're on*: week 1 from the plan's Monday, eased in from low fitness, for coming back from time off. Pick Strength, Power and Physique with a Prep running and the Prep carries on to its test day, then the twelve weeks — unless you choose **START NOW**.
 
@@ -29,10 +31,12 @@ Weeks are counted in whole training weeks, Monday to Sunday, from the Monday the
 |---|---|
 | No fight | Prep — the 16-week cycle, on repeat; a Prep that's running carries on to its test week first |
 | No fight, Strength, Power and Physique picked | Its 12-week cycle, on repeat; a Prep, or a cycle of its own, that's running carries on to its test week first |
-| Fight 11 or more weeks away | Prep, fitted to the weeks before the camp, then the full 10-week camp |
+| Fight 11 or more weeks away, Strength, Power and Physique picked | Its cycle carries on to the camp's first Monday, then the full 10-week camp, its checks in week 1 |
+| Fight 11 or more weeks away, Prep picked | Prep, fitted to the weeks before the camp, then the full 10-week camp |
 | Fight 6–10 weeks away (7–10 from low fitness) | The camp, shortened from the front |
 | Fight under 6 weeks away (under 7 from low fitness) | The short-notice camp |
-| After the fight | The transition, then the next fight's plan, or Prep |
+| A second or third fight up to 7 weeks after the one before | The weeks between fights — see *Fights in a series* |
+| After the fight | The transition, then the next fight's plan, or the program you picked |
 
 ---
 
@@ -311,9 +315,43 @@ Its twelve weeks are **S1 · S2 · S3 · S4 · S5 · S6 · S7 · S8 · S9 · S10
 - **Picked with a Prep running:** the Prep carries on in its own order to its test day, and S1 is the Monday after — unless you choose **START NOW**, and S1 is the plan's Monday. Picked on Thursday 29 October with Prep's cycle running from 26 October: Prep to test day on Saturday 13 February, then S1 on Monday 15 February.
 - **A cycle that's running:** pick Prep and the cycle carries on to S12, then Prep's cycle; **START NOW** starts Prep on the plan's Monday. **START AGAIN** under *The cycle you're on* is S1 again from the plan's Monday.
 - **A week to do again:** under *The cycle you're on*, **REPEAT WEEK** (with the week's number, for instance **REPEAT WEEK 2**) runs the week you're on again from the plan's Monday. Everything after it moves back a week, so the cycle's test week and the camp after it start a week later. What's been ticked and logged stays on the week it was done in, and the repeat starts clean. It isn't kept as an answer, and a later re-plan carries on the weeks as they now stand. For a week lost to injury or illness. Ten weeks to a fight is the camp's full length: the repeat only costs a week if the fight is within ten weeks of the cycle's end.
-- **A fight booked:** the fight's plan from the next Monday — Prep fitted to the weeks before the camp, or the camp — whatever week of the twelve you're on.
+- **A fight booked:** the cycle carries on in its own order up to the camp's first Monday, then the camp — or the camp from the next Monday, if the fight is ten weeks away or less. Entered early, nothing changes until the camp starts (brief 37).
 - **After a fight:** the head check and the transition, then S1.
 - The Edge, the fitness question, the easy hour, the movement session and the sauna weeks aren't part of it; its two nasal runs are the easy work. The food runs the day as printed. Its tendon gate, pain rule, elbow and shoulder rule and morning check are the standing rules, as its own pages write them, and its test week's top triples are the camp's working weights too.
+
+---
+
+## FIGHTS IN A SERIES
+
+**Up to three fights.** Settings takes up to three, each with its own date, rounds, minutes and rest, each at least two weeks after the one before. The first fight's weigh-in time is used for all three, and the weight plan follows the first fight only. A fight that has passed drops off the list in Settings, and the next one takes its place.
+
+**Before the first:** the program you picked runs to the camp's first Monday, then the camp for the first fight, as for any fight.
+
+**Between fights up to seven weeks apart** (fight week to fight week), there's no camp of its own. The weeks run:
+
+1. **The head check,** the morning after the fight. Yes holds the weeks until a doctor has cleared you, as after any fight, and the weeks left are laid out from the Monday after.
+2. **The easy week:** the transition's first week — three days of walking and the evening stretching, then easy riding, the movement session and calisthenics at half sets. It doesn't run on: the morning numbers decide day by day, not how long it lasts.
+3. **The hard weeks the gap has room for:** the camp's engine weeks — repeat bursts, 40-second repeats or the four 4-minute efforts, Sunday rounds a round past the fight's length — with the lifts at their hold dose, two sets of three at 85%, fast. No new tests and no new baseline.
+4. **The sharpen week and fight week,** as the camp writes them. The rehearsal is six days before the fight, wherever that falls.
+
+| Weeks between the two fight weeks | The weeks |
+|---|---|
+| 1 | The easy week |
+| 2 | The easy week, then a hard week if the fight is 12 or more days after its Monday, otherwise the sharpen week |
+| 3 | The easy week · a hard week · the sharpen week |
+| 4 | The easy week · two hard weeks · the sharpen week |
+| 5 | The easy week · a build week · two hard weeks · the sharpen week |
+| 6 | The easy week · two build weeks · two hard weeks · the sharpen week |
+
+**Further apart than seven weeks:** the transition after the fight — its own one or two weeks, not running on, since a fight is booked — the program you picked, then a camp for the next fight, fitted to the weeks there are.
+
+**On TODAY** the weeks between fights are titled *Between fights* — *Between fights · The easy week*, *Between fights · E1 · Engine*, *Between fights · FW · Fight Week*.
+
+**After the last fight:** the head check, the transition, then the program you picked — Strength, Power and Physique from S1, or Prep.
+
+**A fight early in the week** (Monday to Thursday): its first fight-week days fall in the week before, and they run there — the 20 easy minutes five days out, the speed session four out, nothing three out. Each card is named for the day it's on.
+
+**Entered one at a time, or all at once, the weeks are the same.**
 
 ---
 

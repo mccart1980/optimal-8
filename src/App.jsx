@@ -44,7 +44,7 @@ import {
 import { RangeTests, RangeTrack } from "./range-ui.jsx";
 import {
   CAMP_L, CAMP_START_DEFAULT, CPH, CENG, CENG_MENU, CS, CPROTO,
-  campSess, campBlank, daysOut, CSFW,
+  campSess, campBlank, daysOut, inRunIn,
   CAMP_DAILY_CHECK, WORKING_WEIGHT_RULE, SCORED_WEEKS_LINE,
   CAMP_EASY_HOUR, PHASE_NAME, campBench,
 } from "./camp.js";
@@ -65,7 +65,7 @@ import {
 } from "./spp.js";
 import {
   buildSeason, rowOn, rowForDay, rowByKey, rowRx, rowDates, monOf as mondayIso, planStartFor, describeSeason, fitnessFromFade,
-  FIGHT_DEFAULTS, FITNESS, EMPHASES, campLayout, weeksBetween,
+  FIGHT_DEFAULTS, FITNESS, EMPHASES, campLayout, weeksBetween, SERIES_MAX, SERIES_GAP_DAYS, liveSeason,
 } from "./builder.js";
 import {
   VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, verdictFor, adjustLoad,
@@ -915,9 +915,10 @@ const sessFor = (day, rx) => {
   if (MODE.spp) return sppSess(day);
   const S0 = MODE.trans ? transitionSess(day, rx) : MODE.prep ? prepSess(day) : MODE.camp ? campSess(day, rx || rxFor(1)) : S[day];
   /* OPTIMAL 8 · MOVE, laid over the day: the camp's final week has only
-     its Tuesday's lower pushes, and the week before a camp has none */
+     its speed session's lower pushes — wherever the fight's weekday puts
+     it — and the week before a camp has none */
   if (MODE.camp && rx && rx.pre) return S0;
-  if (MODE.camp && rx && rx.fightWeek) return S0 && S0 === CSFW.tue ? withFinalWeek(S0) : S0;
+  if (MODE.camp && rx && (rx.fightWeek || inRunIn(day, rx))) return S0 && S0.fwKey === "tue" ? withFinalWeek(S0) : S0;
   const prog = MODE.trans ? "trans" : MODE.prep ? "prep" : MODE.camp ? "camp" : "fighter";
   /* then THE CORE from 23 November: three for the abs and the core every training day, and the kneeling jump into a box jump (core.js) */
   return withCore(prog, day, withMove(prog, day, S0));
@@ -1974,6 +1975,9 @@ const shortTitle = (week) => {
   const row = MODE.mac ? seasonRow(MODE.mac, week) : null;
   if (row && row.program === "pre") return "Camp · Before Week 1";
   if (row && row.hold) return "Transition · On hold · The head check";
+  /* fights in a series: the weeks between two fights say so */
+  if (row && row.program === "transition" && row.between) return "Between fights · The easy week";
+  if (row && row.program === "camp" && row.camp && row.camp.between) return ["Between fights", row.id, titleCase(rxFor(week).block || "")].join(" · ");
   const block = MODE.prep ? PREP_PLAIN[ph.n] || titleCase(ph.n) : MODE.camp ? titleCase(rxFor(week).block || "") : MODE.trans ? "Easy" : titleCase(ph.n);
   /* Strength, Power and Physique's week number is the calendar's own, so the row's id would say it twice */
   return [prog, "Week " + (row ? row.idx || weekIn(row) : week), row && row.id && row.program !== "transition" && row.program !== "spp" ? row.id : null, block].filter(Boolean).join(" · ");
@@ -3013,15 +3017,26 @@ function FightSettings({ st, replan, season, dayIso }) {
   const pending = (st.plans || []).find((p) => p.from === from);
   const restartNow = !!(pending && pending.inputs && pending.inputs.restart);
   const repeatNow = !!(pending && pending.inputs && pending.inputs.repeat);
-  const cur = Object.assign({ booked: false, classic: false, spp: false }, FIGHT_DEFAULTS, st.season || {}, restartNow ? { restart: true } : {}, repeatNow ? { repeat: true } : {});
+  /* a fight that has passed drops off the list; the next takes its place */
+  const cur = Object.assign({ booked: false, classic: false, spp: false }, FIGHT_DEFAULTS, liveSeason(st.season || {}, dayIso), restartNow ? { restart: true } : {}, repeatNow ? { repeat: true } : {});
   const [draft, setDraft] = useState(cur);
   useEffect(() => { setDraft(cur); }, [JSON.stringify(st.season || {}), restartNow, repeatNow]);
   const d = draft;
   const set = (patch) => setDraft(Object.assign({}, d, patch));
   const changed = JSON.stringify(Object.assign({}, cur)) !== JSON.stringify(Object.assign({}, d));
   const okKg = (x, blankOk, zeroOk) => (x == null || String(x).trim() === "" ? blankOk : num(String(x).replace(",", ".")) != null && (zeroOk ? num(String(x).replace(",", ".")) >= 0 : num(String(x).replace(",", ".")) > 0));
+  /* MORE FIGHTS: up to two after the first, each with its own date,
+     rounds, round length and rest, at least two weeks after the one before */
+  const more = d.booked ? (d.more || []) : [];
+  const gapDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000);
+  const prevOf = (i) => (i === 0 ? d.fight : more[i - 1].fight);
+  const tooClose = more.some((f, i) => f.fight && prevOf(i) && gapDays(prevOf(i), f.fight) < SERIES_GAP_DAYS);
+  const moreOk = more.every((f, i) => f.fight && prevOf(i) && gapDays(prevOf(i), f.fight) >= SERIES_GAP_DAYS && num(f.rounds) > 0 && num(f.mins) > 0 && num(f.rest) >= 0);
+  const setMore = (i, patch) => set({ more: more.map((f, k) => (k === i ? Object.assign({}, f, patch) : f)) });
+  const addMore = () => set({ more: more.concat([{ fight: "", rounds: d.rounds, mins: d.mins, rest: d.rest }]) });
+  const dropMore = (i) => set({ more: more.filter((f, k) => k !== i) });
   const validFight = !d.booked || (d.fight && d.fight >= dayIso && num(d.rounds) > 0 && num(d.mins) > 0 && num(d.rest) >= 0
-    && okKg(d.limit, true) && okKg(d.tol, true, true) && okKg(d.natural, true));
+    && okKg(d.limit, true) && okKg(d.tol, true, true) && okKg(d.natural, true) && moreOk);
   const onlyWeight = changed && !trainingChanged(cur, d);
   const M = d.booked && d.fight ? weeksBetween(from, d.fight) + 1 : 0;
   /* a Prep running into this Monday carries on, unless you start it again */
@@ -3060,6 +3075,20 @@ function FightSettings({ st, replan, season, dayIso }) {
             <div style={{ flex: 1 }}><Lab>Minutes a round</Lab><Fld v={d.mins} on={(val) => set({ mins: num(val) || val })} ph="3" /></div>
             <div style={{ flex: 1 }}><Lab>Rest (seconds)</Lab><Fld v={d.rest} on={(val) => set({ rest: num(val) == null ? val : num(val) })} ph="60" /></div>
           </div>
+          {more.map((f, i) => (
+            <div key={"more" + i} data-testid={"fight-" + (i + 2)} style={{ marginTop: 14, paddingTop: 10, borderTop: "1px solid " + C.line }}>
+              <Lab>{"Fight " + (i + 2) + " — the date"}</Lab>
+              <Fld type="date" v={f.fight || ""} a="left" on={(val) => setMore(i, { fight: val || "" })} />
+              <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                <div style={{ flex: 1 }}><Lab>Rounds</Lab><Fld v={f.rounds} on={(val) => setMore(i, { rounds: num(val) || val })} ph="6" /></div>
+                <div style={{ flex: 1 }}><Lab>Minutes a round</Lab><Fld v={f.mins} on={(val) => setMore(i, { mins: num(val) || val })} ph="3" /></div>
+                <div style={{ flex: 1 }}><Lab>Rest (seconds)</Lab><Fld v={f.rest} on={(val) => setMore(i, { rest: num(val) == null ? val : num(val) })} ph="60" /></div>
+              </div>
+              <Btn small c={C.ash} s={{ marginTop: 8 }} on={() => dropMore(i)}>{"REMOVE FIGHT " + (i + 2)}</Btn>
+            </div>))}
+          {more.length < SERIES_MAX - 1 ? <Btn small c={C.brass} s={{ marginTop: 10 }} on={addMore}>ADD ANOTHER FIGHT</Btn> : null}
+          {more.length ? <Note>Up to three fights, each at least two weeks after the one before. Fights up to seven weeks apart: an easy week after each fight, then the hard weeks the gap has room for, the sharpen week and fight week. Further apart: the easy weeks, your program, then a camp for the next fight. The weigh-in time and the weight plan are the first fight's.</Note> : null}
+          {tooClose ? <Note c={C.oxide}>Each fight must be at least two weeks after the one before.</Note> : null}
           <div style={{ marginTop: 10 }}><Lab>Weigh-in</Lab>
             <Seg opts={WEIGH_INS} val={d.weighIn === "am" || d.weighIn === "day" ? d.weighIn : "before"} on={(v) => set({ weighIn: v })} c={C.brass} />
             <Note>Not confirmed yet? Afternoon or evening: it's the safer plan. Change it when you know.</Note></div>
@@ -3074,7 +3103,9 @@ function FightSettings({ st, replan, season, dayIso }) {
             <Seg opts={opt(FITNESS)} val={d.fitness} on={(v) => set({ fitness: v })} c={C.brass} /></div>
           <div style={{ marginTop: 10 }}><Lab>Emphasis — one, or none</Lab>
             <Seg opts={opt(EMPHASES)} val={d.emphasis} on={(v) => set({ emphasis: v })} c={C.brass} /></div>
-          {M > 0 ? <Note c={C.chalk}>{M} {M === 1 ? "week" : "weeks"} from {fmtDate(from)} to the fight week{M >= 11 ? ": Prep fitted to the " + (M - 10) + " before the camp, then the full ten-week camp." : lay && lay.short ? ": the short-notice camp, " + lay.ids.join(" · ") + "." : lay ? ": the camp, shortened from the front — " + lay.ids.join(" · ") + "." : "."}</Note> : null}
+          <div style={{ marginTop: 10 }}><Lab>Before the camp and after the fights</Lab>
+            <Seg opts={[["spp", "STRENGTH, POWER, PHYSIQUE"], ["prep", "PREP"]]} val={d.spp ? "spp" : "prep"} on={(v) => set({ classic: false, spp: v === "spp" })} c={C.brass} /></div>
+          {M > 0 ? <Note c={C.chalk}>{M} {M === 1 ? "week" : "weeks"} from {fmtDate(from)} to the fight week{M >= 11 ? (d.spp ? ": Strength, Power and Physique for the " + (M - 10) + " before the camp, then the full ten-week camp." : ": Prep fitted to the " + (M - 10) + " before the camp, then the full ten-week camp.") : lay && lay.short ? ": the short-notice camp, " + lay.ids.join(" · ") + "." : lay ? ": the camp, shortened from the front — " + lay.ids.join(" · ") + "." : "."}</Note> : null}
           {d.emphasis === "strength" && M > 0 && M < 8 ? <Note c={C.oxide} bold>Strength takes longer than this camp has — power is the better pick.</Note> : null}
           {d.fight && d.fight < dayIso ? <Note c={C.oxide}>That date has passed.</Note> : null}
         </div>)}
@@ -3415,7 +3446,8 @@ const kgStr = (x) => (x == null || String(x).trim() === "" ? "" : String(Number(
 function trainingChanged(was, now) {
   const a = Object.assign({ booked: false, classic: false, spp: false }, FIGHT_DEFAULTS, was || {}), b = Object.assign({ booked: false, classic: false, spp: false }, FIGHT_DEFAULTS, now || {});
   const keys = ["booked", "fight", "rounds", "mins", "rest", "fitness", "emphasis", "classic", "spp"];
-  return keys.some((k) => String(a[k]) !== String(b[k])) || ((a.weighIn === "day") !== (b.weighIn === "day")) || !!a.restart !== !!b.restart || !!a.repeat !== !!b.repeat;
+  return keys.some((k) => String(a[k]) !== String(b[k])) || ((a.weighIn === "day") !== (b.weighIn === "day")) || !!a.restart !== !!b.restart || !!a.repeat !== !!b.repeat
+    || JSON.stringify(a.booked ? a.more || [] : []) !== JSON.stringify(b.booked ? b.more || [] : []);
 }
 /* BOXING TONIGHT: the day's own switch on FOOD, or else the weekday ticked
    in Settings */

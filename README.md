@@ -152,7 +152,11 @@ from low fitness); the short-notice camp with its engine weeks below that; the
 transition after the fight — one week after a fight of 9 minutes or less, two
 after a longer one, and on until the strap says you're back — then Prep. Only
 a camp that reached its fight week counts as a fight: one called off before then
-keeps the weeks lived and has no transition (brief 36). The
+keeps the weeks lived and has no transition (brief 36).
+Up to three fights can be entered at once; the weeks between fights up to seven
+weeks apart are an easy week, the hard weeks the gap has room for, the sharpen
+week and fight week; Strength, Power and Physique runs up to the camp and after
+the last fight when it's picked (brief 37, season-builder.md, FIGHTS IN A SERIES). The
 format, the conditioning pairs, starting fitness, engine-first, the emphasis,
 the tendon ramp and the standing rules (the pre-camp check in the week before
 every camp, the sauna at most twice a week, no dehydration cuts) are applied

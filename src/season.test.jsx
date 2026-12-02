@@ -193,3 +193,72 @@ describe("no fight booked", () => {
     expect(raw()).toBe("Prep · Week 16 · P14 · Test");
   });
 });
+
+/* FIGHTS IN A SERIES in Settings (brief 37): up to three fights, each at
+   least two weeks after the one before, entered at once; TODAY titles the
+   weeks between them. A made-up season, Strength, Power and Physique
+   running from Monday 2 November 2026. */
+describe("more fights in Settings", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+  const SPPS = { booked: false, classic: false, spp: true };
+  const sppPlans = [{ from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({ restart: true }, SPPS) }];
+  async function mount(y, m, d, st) {
+    vi.setSystemTime(new Date(y, m - 1, d, 6, 0, 0));
+    localStorage.setItem("o8s-settings", st);
+    render(<App />);
+    await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
+  }
+  const saved = () => JSON.parse(localStorage.getItem("o8s-settings"));
+  const field = (label, i) => screen.getAllByText(label)[i || 0].parentElement.querySelector("input");
+  it("three fights entered at once: two weeks apart at least, three at most, and TODAY says between fights", async () => {
+    await mount(2027, 1, 3, settings({ plans: sppPlans, season: SPPS, program: "spp", fightDate: null }));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await screen.findByText("Fight booked?");
+    fireEvent.click(screen.getByRole("button", { name: "YES" }));
+    fireEvent.change((await screen.findByText("The date")).parentElement.querySelector("input"), { target: { value: "2027-05-01" } });
+    fireEvent.change(field("Minutes a round"), { target: { value: "2" } });
+    expect(screen.getByText("Before the camp and after the fights")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "ADD ANOTHER FIGHT" }));
+    fireEvent.change(field("Fight 2 — the date"), { target: { value: "2027-05-10" } });
+    expect(screen.getByText("Each fight must be at least two weeks after the one before.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^RE-PLAN FROM/ })).toBeDisabled();
+    fireEvent.change(field("Fight 2 — the date"), { target: { value: "2027-05-22" } });
+    fireEvent.click(screen.getByRole("button", { name: "ADD ANOTHER FIGHT" }));
+    fireEvent.change(field("Fight 3 — the date"), { target: { value: "2027-06-09" } });
+    expect(screen.queryByRole("button", { name: "ADD ANOTHER FIGHT" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Each fight must be at least two weeks after the one before.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^RE-PLAN FROM MON,? 4 JAN/ }));
+    await waitFor(() => expect(saved().plans.length).toBe(2));
+    expect(saved().plans[1].inputs).toMatchObject({ booked: true, spp: true, fight: "2027-05-01", mins: 2, more: [{ fight: "2027-05-22", mins: 2 }, { fight: "2027-06-09", mins: 2 }] });
+    expect(saved().planNote).toMatch(/Strength, Power and Physique \(S10 · S11 · S12 · S1 · S2 · S3 · S4\), then a 10-week camp/);
+    expect(saved().planNote).toMatch(/Then the fight on Sat,? 22 May, 6 × 2: the easy week, then E1 · FW\. Then the fight on Wed,? 9 Jun, 6 × 2: the easy week, then S · FW\.$/);
+    /* the head check answered the morning after each fight */
+    const kept = JSON.stringify(Object.assign(saved(), { head: { "2027-05-01": { a: "no", at: "2027-05-02" }, "2027-05-22": { a: "no", at: "2027-05-23" } } }));
+    for (const [d, t] of [[[2027, 1, 4], /^Strength & Power · Week 10/], [[2027, 5, 4], /^Between fights · The easy week$/], [[2027, 5, 11], /^Between fights · E1 · Engine$/],
+      [[2027, 5, 18], /^Between fights · FW · Fight Week$/], [[2027, 6, 1], /^Between fights · S · Sharpen$/]]) {
+      cleanup();
+      await mount(d[0], d[1], d[2], kept);
+      expect(screen.getByTestId("app-title").textContent).toMatch(t);
+    }
+    /* the hard week's Sunday has its session (the rehearsal); a Wednesday fight's run-in starts in the week before:
+       the speed session on Saturday, nothing on Sunday, the activation on Monday */
+    for (const [d, t, ex] of [[[2027, 5, 16], /^Between fights · E1 · Engine$/, true], [[2027, 6, 5], /^Between fights · S · Sharpen$/, true],
+      [[2027, 6, 6], /^Between fights · S · Sharpen$/, false], [[2027, 6, 7], /^Between fights · FW · Fight Week$/, true]]) {
+      cleanup();
+      await mount(d[0], d[1], d[2], kept);
+      expect(screen.getByTestId("app-title").textContent).toMatch(t);
+      expect(d.join("-") + " " + (screen.queryAllByText(/^\d+ exercises?$/).length > 0)).toBe(d.join("-") + " " + ex);
+    }
+    /* after the first fight, Settings lists the two still to come */
+    cleanup();
+    await mount(2027, 5, 4, kept);
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect((await screen.findByText("The date")).parentElement.querySelector("input").value).toBe("2027-05-22");
+    expect(field("Fight 2 — the date").value).toBe("2027-06-09");
+    expect(screen.queryByText("That date has passed.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "THIS IS THE PLAN" })).toBeInTheDocument();
+  });
+});

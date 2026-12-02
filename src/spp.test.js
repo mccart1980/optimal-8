@@ -64,11 +64,15 @@ describe("1 · the season", () => {
     expect(ids(again, "2027-02-15", "2027-03-29")).toEqual(CYCLE12.slice(0, 6));
     expect(again.rows.find((r) => r.mon === "2027-03-29")).toMatchObject({ id: "S1", cycle: 2 });
   });
-  it("a fight booked inside a cycle takes over from the next Monday: Prep fitted to the weeks before the camp, then the camp", () => {
+  it("a fight booked inside a cycle: the cycle carries on to the camp's first Monday, then the full camp — no Prep, no week before (brief 37)", () => {
     const fight = buildSeason({ plans: [P("2027-02-15", "2027-02-14", { spp: true }), P("2027-03-29", "2027-03-25", { booked: true, fight: "2027-09-04", spp: true })], today: "2027-03-25" });
-    expect(fight.rows.find((r) => r.mon === "2027-03-29").program).toBe("prep");
-    expect(fight.rows.some((r) => r.program === "spp" && r.mon >= "2027-03-29")).toBe(false);
-    expect(fight.rows.some((r) => r.program === "camp")).toBe(true);
+    expect(fight.rows.find((r) => r.mon === "2027-03-29")).toMatchObject({ program: "spp", id: "S7", carried: 1 });
+    expect(fight.rows.some((r) => r.program === "prep" || r.program === "pre")).toBe(false);
+    expect(ids(fight, "2027-03-29", "2027-06-28")).toEqual(CYCLE12.slice(6).concat(CYCLE12.slice(0, 7)));
+    const camp = fight.rows.filter((r) => r.program === "camp");
+    expect(camp.length).toBe(10);
+    expect(camp[0]).toMatchObject({ mon: "2027-06-28" });
+    expect(camp[0].camp.checks === null || camp[0].camp.checks === "week1").toBe(true);
   });
   it("after a fight: the transition, then the twelve weeks", () => {
     const ex = P("2026-10-12", "2026-10-08", { booked: true, fight: "2026-11-28", rounds: 3, mins: 2, fitness: "low", emphasis: "durability" });
