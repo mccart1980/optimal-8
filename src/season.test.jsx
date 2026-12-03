@@ -236,7 +236,7 @@ describe("more fights in Settings", () => {
     expect(saved().planNote).toMatch(/Then the fight on Sat,? 22 May, 6 × 2: the easy week, then E1 · FW\. Then the fight on Wed,? 9 Jun, 6 × 2: the easy week, then S · FW\.$/);
     /* the head check answered the morning after each fight */
     const kept = JSON.stringify(Object.assign(saved(), { head: { "2027-05-01": { a: "no", at: "2027-05-02" }, "2027-05-22": { a: "no", at: "2027-05-23" } } }));
-    for (const [d, t] of [[[2027, 1, 4], /^Strength & Power · Week 10/], [[2027, 5, 4], /^Between fights · The easy week$/], [[2027, 5, 11], /^Between fights · E1 · Engine$/],
+    for (const [d, t] of [[[2027, 1, 4], /^Strength & Power · Week 10/], [[2027, 5, 4], /^Between fights · The easy week$/], [[2027, 5, 11], /^Between fights · E1 · First Week Back$/],
       [[2027, 5, 18], /^Between fights · FW · Fight Week$/], [[2027, 6, 1], /^Between fights · S · Sharpen$/]]) {
       cleanup();
       await mount(d[0], d[1], d[2], kept);
@@ -244,7 +244,7 @@ describe("more fights in Settings", () => {
     }
     /* the hard week's Sunday has its session (the rehearsal); a Wednesday fight's run-in starts in the week before:
        the speed session on Saturday, nothing on Sunday, the activation on Monday */
-    for (const [d, t, ex] of [[[2027, 5, 16], /^Between fights · E1 · Engine$/, true], [[2027, 6, 5], /^Between fights · S · Sharpen$/, true],
+    for (const [d, t, ex] of [[[2027, 5, 16], /^Between fights · E1 · First Week Back$/, true], [[2027, 6, 5], /^Between fights · S · Sharpen$/, true],
       [[2027, 6, 6], /^Between fights · S · Sharpen$/, false], [[2027, 6, 7], /^Between fights · FW · Fight Week$/, true]]) {
       cleanup();
       await mount(d[0], d[1], d[2], kept);

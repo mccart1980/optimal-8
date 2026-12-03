@@ -75,7 +75,8 @@ const WHY = {
 };
 function coreBlocks(prog, day) {
   const R = ROUNDS[prog], p = PFX[prog], two = (rx) => Math.min(2, R(rx)), m = (per, add) => (rx) => (R(rx) ? per * R(rx) + add : 0);
-  const hide = (rx) => !rx.au || !R(rx);
+  /* between two fights, the first week back's sharpen-shaped Saturday is the speed session and the movement work alone (brief 40) */
+  const hide = (rx) => !rx.au || !R(rx) || (day === "sat" && !!rx.satSharp);
   const out = {
     mon: [pair("CR", "Cable Crunch + Dead Bug", m(2.5, 0), R, ["crunch", "Cable crunch", "10–15", p + "core_crunch"], ["deadbug", "Dead bug", "6 each side, slow", p + "core_deadbug"], WHY.mon),
       single("CW", "Cable Woodchop", (rx) => (R(rx) ? 1.5 * two(rx) : 0), two, ["chopHi", "Cable woodchop", "10 each side · high to low", p + "core_chop_hi"], WHY.mon)],

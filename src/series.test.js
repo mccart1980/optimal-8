@@ -52,7 +52,8 @@ describe("fights in a series", () => {
   });
   it("the hard week before a Saturday fight: no new baseline, and its Sunday is the rehearsal", () => {
     const rx = rowRx(at(all(), "2027-05-10"), true);
-    expect(rx.block).toBe("Engine");
+    /* brief 40: between two fights it is the first week back */
+    expect(rx.block).toBe("First week back");
     expect(rx.sim).toMatchObject({ rounds: 6, mins: 2, rehearsal: 1 });
     expect(rx.sim.scored).toBeFalsy();
     expect(rx.rehearsal).toBe("2027-05-16");

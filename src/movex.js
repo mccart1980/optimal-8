@@ -34,6 +34,11 @@ export const OPROTO = {
   O_MV_THU: mv("8 min · Thu", "Lower back and shoulders", SPPROTO.S_MV_TUE.i),
   O_MV_SAT: mv("12 min · Sat", "Hips, balance and sprint prep", SPPROTO.S_MV_THU.i, "Never sprint cold. The build-ups are the sprint warm-up; the squat's warm-up sets are on its own card."),
   O_MV_SUN: mv("14 min · Sun", "The whole body, then the power prep", moves("S_MV_SUN").concat(PRIMERS)),
+  /* BETWEEN TWO FIGHTS (brief 40): the back-in session's warm-up — the
+     sprint-day block, with its build-up runs topping out at 80% */
+  O_MV_BACK: mv("11 min · Sat", "Hips, balance and three build-up runs to 80%",
+    SPPROTO.S_MV_THU.i.filter((r) => !/^(SPRINT BUILD-UPS$|\d+\s*m\s*@)/.test(r[0])).concat([["Build-up runs to 80%", "3 × 20 m · about 60%, 70%, then 80%"]]),
+    "The three build-up runs are today's only running: the last at about 80% of flat out, and nothing faster."),
 };
 const MINS = { O_MV_MON: 9, O_MV_TUE: 12, O_MV_WED: 10, O_MV_THU: 8, O_MV_SAT: 12, O_MV_SUN: 14 };
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -48,7 +53,8 @@ const moveBlock = (L, key) => ({ L, n: "Warm-up", m: MINS[key], p: key, since: "
 const P = {
   prep: { mon: { warm: ["W", "O_MV_MON"] }, tue: { warm: ["A", "O_MV_TUE"], out: ["K"], after: "C", calf: "G", tn: 1 }, wed: { warm: ["A", "O_MV_WED"], hip: 1 },
     thu: { warm: ["A", "O_MV_THU"], out: ["D", "J"], after: "C" }, sat: { warm: ["A", "O_MV_SAT"], after: "D", hip: 1 }, sun: { warm: ["A", "O_MV_SUN"], back: "E" } },
-  trans: { mon: { end: { hide: (rx) => rx.w === 1 } }, thu: { end: {} } },
+  /* between two fights the back-in Saturday ends on the lower pushes too */
+  trans: { mon: { end: { hide: (rx) => rx.w === 1 } }, thu: { end: {} }, sat: { end: { hide: (rx) => !rx.backIn } } },
 };
 P.camp = P.prep;
 const v = (x, rx) => (typeof x === "function" ? x(rx) : x);

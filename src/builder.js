@@ -368,7 +368,7 @@ function betweenRows(prev, prevInp, inp, ctx) {
   let mon = m0, k = 0;
   const campStart = lay[0] === "T" ? addDays(m0, 7) : m0;
   lay.forEach((id) => {
-    out.push([mon, id === "T" ? { program: "transition", id: "T", idx: 1, tw: 1, fight: prev, between: 1 } : { program: "camp", id, idx: ++k, campStart, camp }]);
+    out.push([mon, id === "T" ? { program: "transition", id: "T", idx: 1, tw: 1, fight: prev, between: 1, next: inp.fight } : { program: "camp", id, idx: ++k, campStart, camp }]);
     mon = addDays(mon, 7);
   });
   out.push([fightMon, { program: "camp", id: "FW", idx: ++k, campStart: k === 1 ? fightMon : campStart, camp }]);
@@ -707,6 +707,20 @@ const BLOCK_LABEL = { F1: "Foundation, two-thirds", F: "Foundation", B1: "Build"
   P1: "Peak", P2: "Peak", P3: "Peak, last hard week", S: "SHARPEN", FW: "FIGHT WEEK", E1: "Engine", E2: "Engine, last hard week" };
 const PH_OF = { F1: "c1", F: "c1", B1: "c2", B2: "c2", B3: "c2", E: "c3", P1: "c4", P2: "c4", P3: "c4", S: "c5", FW: "c6", E1: "c4", E2: "c4" };
 
+/* BETWEEN TWO FIGHTS (brief 40) */
+export const BACK_LABEL = "First week back";
+/* The easy week between two fights. Thursday's one set of Nordic curls
+   and Saturday's back-in session each run only with the next fight a
+   week or more after that day: closer than that, the day stays easy. */
+const betweenEasy = (row) => {
+  const far = (d) => !row.next || !row.mon || dayGap(addDays(row.mon, d), row.next) >= 7;
+  return { between: 1, nextFight: row.next || null, nor1: far(3) ? 1 : 0, backIn: far(5) ? 1 : 0 };
+};
+/* The back-in session runs only on a green morning: a yellow or a red
+   one keeps that Saturday as the easy week has always had it. */
+export const easyDayRx = (rx, day, colour) => (rx && rx.backIn && day === "sat" && (colour === "Y" || colour === "R")
+  ? Object.assign({}, rx, { backIn: 0, backInOff: colour }) : rx);
+
 /* The camp week's prescription. edgeOn: the switch, the guardrail and
    the day — false takes the Edge's additions off. */
 export function campWeekRx(row, edgeOn) {
@@ -729,13 +743,22 @@ export function campWeekRx(row, edgeOn) {
   rx.rehearsal = addDays(c.fight, -6);
   rx.activation = addDays(c.fight, -2);
 
+  /* BETWEEN TWO FIGHTS, the first week back (brief 40): the first hard
+     week after the easy week */
+  const back = !!c.between && row.idx === 1 && !S && !FW;
+  if (c.between) rx.between = 1;
+  const hold = () => ({ sc: "2 × 3 @ 85% — fast", sets: 2, reps: 3, pct: 85, phase: "fast", hold: 1 });
   /* the engine weeks: P1's or P3's week, with the strength at its hold
      dose and the power as written — low-box depth jumps, drop landings
      from low fitness, never full depth jumps */
   if (EW) {
-    const hold = () => ({ sc: "2 × 3 @ 85% — fast", sets: 2, reps: 3, pct: 85, phase: "fast", hold: 1 });
     Object.assign(rx, { tb: hold(), sq: hold(), cr: null, cpct: null, jump: low ? "land" : "lowbox", js: [4, 4], engine: 1,
       pp: { sc: "2 × 3", sets: 2, reps: 3, pct: 85 } });
+    rx.bench = { sc: "2 × 3 @ 85% — fast", sets: 2, reps: 3, pct: 85, phase: "fast" };
+  } else if (back) {
+    /* a build week as the first week back: its own engine sessions, the
+       lifts at the hold dose */
+    Object.assign(rx, { tb: hold(), sq: hold(), cr: null, cpct: null, cluster: 0 });
     rx.bench = { sc: "2 × 3 @ 85% — fast", sets: 2, reps: 3, pct: 85, phase: "fast" };
   } else rx.bench = campBenchMaster(w);
 
@@ -841,6 +864,29 @@ export function campWeekRx(row, edgeOn) {
   }
   if (em === "durability" && rx.nor) rx.nor = [rx.nor[0] + 1, rx.nor[1]];
 
+  /* ---- BETWEEN TWO FIGHTS (brief 40). The first week back keeps both
+     hard engine sessions in full and the lifts at two sets of three; the
+     work that bites after a break is cut back — three sprints at 90%,
+     drop landings in place of jumps off a box, the Nordics 2 × 4, three
+     sled runs, none of the Edge's extra contacts. When it is also the
+     last week before fight week it takes the sharpen week's Saturday:
+     the speed microdose and nothing else. The sharpen week between two
+     fights has nothing to retest. ---- */
+  if (back) {
+    rx.back = 1; rx.block = BACK_LABEL; rx.noContacts = 1;
+    if (rx.spr) rx.spr = Object.assign({}, rx.spr, { n: Math.min(rx.spr.n, 3), pct: 90 });
+    rx.jump = "land"; rx.js = [3, 4];
+    if (rx.nor) rx.nor = [2, 4];
+    if (rx.sled) rx.sled = Math.min(rx.sled, 3);
+    if (c.ids[row.idx] === "FW") {
+      rx.satSharp = 1; rx.spr = { n: 3, pct: 90, micro: 1 }; rx.sq = null; rx.pp = null; rx.neckSat = 0;
+      /* a Sunday fight puts the rehearsal on fight week's Monday: no rounds
+         the day before it, as in the sharpen week */
+      if (!(rx.rehearsal >= row.mon && rx.rehearsal <= addDays(row.mon, 6))) { rx.sim = null; rx.edgeRounds = null; rx.edgeDouble = null; }
+    }
+  }
+  if (c.between && S) { rx.tests = undefined; rx.nasal = 0; }
+
   /* ---- the Edge: from the first peak or engine week in a camp from low
      fitness or at short notice; the durability emphasis keeps the contacts ---- */
   rx.edgeAllowed = i >= c.firstEdge;
@@ -942,7 +988,7 @@ export function rowRx(row, edgeOn) {
   if (row.program === "spp") return sppWeekRx(row);
   if (row.program === "pre") return preWeekRx(row);
   if (row.hold) return { w: 0, ph: "trans", trans: 1, hold: 1, doc: 0, tw: 0, fight: row.fight, preCamp: !!row.preCamp };
-  return { w: row.idx, ph: "trans", trans: 1, doc: row.idx, tw: row.tw, fight: row.fight, runOn: !!row.runOn || row.idx > row.tw, preCamp: !!row.preCamp };
+  return Object.assign({ w: row.idx, ph: "trans", trans: 1, doc: row.idx, tw: row.tw, fight: row.fight, runOn: !!row.runOn || row.idx > row.tw, preCamp: !!row.preCamp }, row.between ? betweenEasy(row) : null);
 }
 
 /* ================================================================

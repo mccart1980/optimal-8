@@ -46,7 +46,7 @@ import {
   CAMP_L, CAMP_START_DEFAULT, CPH, CENG, CENG_MENU, CS, CPROTO,
   campSess, campBlank, daysOut, inRunIn,
   CAMP_DAILY_CHECK, WORKING_WEIGHT_RULE, SCORED_WEEKS_LINE,
-  CAMP_EASY_HOUR, PHASE_NAME, campBench,
+  CAMP_EASY_HOUR, PHASE_NAME, campBench, betweenNote,
 } from "./camp.js";
 import { EDGE_OFF_LINE, EDGE_INTRO, EDGE_GUARDRAIL, EDGE_ITEMS, TENDON_GATE, edgeCutIndex, tendonGate, jumpYellow, EASY_THIRTY, SAUNA_BASE, saunaDays } from "./edge.js";
 import {
@@ -59,6 +59,7 @@ import {
   PREP_INTRO, PREP_PHASE_NAME, PREP_PHASE_CUE, PENG, PENG_MENU, prepRx, prepEdge, prepEmphasis, prepTests,
   FLEX_TESTS, MOVE_INTRO, moveTonight, CARB_TOPUP,
   TRANSITION_INTRO, TRANSITION_RULES, prepSess, transitionSess, PPROTO, prepBench, topItem, psqOf, psqLine, rdlOf,
+  BETWEEN_INTRO, BETWEEN_RULES, BACK_IN_EASY,
 } from "./prep.js";
 import {
   SPP_PH, SPPENG, SPPENG_MENU, SPPROTO, SPP_READY_LINE, sppSess, sppRx, sppTests, sppVelPhase, sppPhotoDay, sppMainLine, sppPsq, sppPp, sppSprints,
@@ -66,7 +67,7 @@ import {
 } from "./spp.js";
 import {
   buildSeason, rowOn, rowForDay, rowByKey, rowRx, rowDates, monOf as mondayIso, planStartFor, describeSeason, fitnessFromFade, headOpenOn,
-  campComeback, comebackOffer, comebackResume,
+  campComeback, comebackOffer, comebackResume, easyDayRx,
   FIGHT_DEFAULTS, FITNESS, EMPHASES, campLayout, weeksBetween, SERIES_MAX, SERIES_GAP_DAYS, liveSeason,
 } from "./builder.js";
 import {
@@ -166,7 +167,9 @@ const defaultStart = () => { const t = new Date(); const dow = (t.getDay() + 6) 
 /* a block's note, as its week reads: from the audit's week a note that
    names what the audit replaced says what the week holds now (`au`: the
    words that went, and the words in their place) */
-const phNote = (P, rx) => (P && P.spp && rx && rx.afterSpp ? P.spp : P && P.note && rx && rx.au && P.au ? P.note.replace(P.au[0], P.au[1]) : (P || {}).note);
+/* BETWEEN TWO FIGHTS (brief 40): the easy week and the weeks after it say what they are, not which of the camp's phases they borrow */
+const betweenUnder = (rx) => (!rx || !rx.between ? null : rx.trans ? "THE EASY WEEK BETWEEN FIGHTS" : "BETWEEN FIGHTS · " + String(rx.block || "").toUpperCase());
+const phNote = (P, rx) => (rx && rx.between && rx.trans ? BETWEEN_INTRO : betweenNote(rx) ? betweenNote(rx) : P && P.spp && rx && rx.afterSpp ? P.spp : P && P.note && rx && rx.au && P.au ? P.note.replace(P.au[0], P.au[1]) : (P || {}).note);
 const PH = {
   b1: { n: "BUILD", long: "BLOCK 1 · BUILD", ac: C.moss, vl: "25–30%",
     note: "The most volume in the cycle — four sets of rows, three of split squats. Drop landings. Jump circuit at 2 rounds, punch throws at 3, Nordics ramping up. Week 1 finds your trap bar and push press numbers.",
@@ -416,6 +419,8 @@ const comebackRow = (w, day) => { if (!COMEBACK.spans.length || !day || !MODE.ma
 const rxFor = (w, day) => {
   if (MODE.mac) { const cb = comebackRow(w, day);
     const rx = seasonRxFor(MODE.mac, w, MODE.trans || MODE.pre ? true : cb ? false : edgeOnFor(w, day));
+    /* between two fights the back-in Saturday runs only on a green morning */
+    if (MODE.trans) return easyDayRx(rx, day, day ? (EDGE.ready || {})[dayKey(MODE.mac, w, day)] : null);
     return cb ? (cb.program === "spp" ? sppComeback(rx) : campComeback(rx)) : rx; }
   let rx = baseRxFor(w); if (MODE.lastTen) rx = lastTenRx(rx);
   /* the Fighter's Sunday check gates its reactive jumps the same way */
@@ -935,8 +940,10 @@ const sessFor = (day, rx) => {
   if (MODE.camp && rx && rx.pre) return S0;
   if (MODE.camp && rx && (rx.fightWeek || inRunIn(day, rx))) return S0 && S0.fwKey === "tue" ? withFinalWeek(S0) : S0;
   const prog = MODE.trans ? "trans" : MODE.prep ? "prep" : MODE.camp ? "camp" : "fighter";
-  /* then THE CORE from 23 November: three for the abs and the core every training day, and the kneeling jump into a box jump (core.js) */
-  return withCore(prog, day, withMove(prog, day, S0));
+  /* then THE CORE from 23 November: three for the abs and the core every training day, and the kneeling jump into a box jump (core.js).
+     A page that runs on another day's lines (the rehearsal off a Sunday) takes that day's movement work */
+  const od = (S0 && S0.ovDay) || day;
+  return withCore(prog, od, withMove(prog, od, S0));
 };
 
 /* Is this day a sleep day? Friday, in both programs. */
@@ -1166,6 +1173,14 @@ export const CATALOG_SEASONS = (() => {
      twelve weeks */
   out.push({ set: "spp", plans: [P("2027-02-15", "2027-02-14", { booked: false, spp: true })], today: "2027-02-14" });
   out.push({ set: "prep-then-spp", plans: [P("2026-10-26", "2026-10-25", { booked: false }), P("2026-11-02", "2026-10-29", { booked: false, spp: true })], today: "2026-10-29" });
+  /* fights in a series (brief 40). Three weeks, then eighteen days to a
+     Wednesday: the easy week with its back-in Saturday, the first week
+     back in the sharpen week's shape, a sharpen week with no retests.
+     Six weeks, then two: a build week as the first week back, and an easy
+     week with fight week straight after it */
+  const F2 = (fight) => ({ fight, rounds: 6, mins: 2, rest: 60 });
+  out.push({ set: "series", plans: [P("2027-02-22", "2027-02-20", Object.assign(F2("2027-05-01"), { fitness: "low", emphasis: "durability", more: [F2("2027-05-22"), F2("2027-06-09")] }))], today: "2027-02-20" });
+  out.push({ set: "series-far", plans: [P("2027-02-22", "2027-02-20", Object.assign(F2("2027-05-01"), { emphasis: "power", more: [F2("2027-06-12"), F2("2027-06-26")] }))], today: "2027-02-20" });
   return out;
 })();
 
@@ -1352,12 +1367,12 @@ function Plates({ kg, bar, onClose }) {
    sled — keeps the weight field. The same map governs both programs, camp
    mode's calisthenics rows included, because they share these item ids.
    ================================================================ */
-const BW_ITEMS = ["ringrow", "ringdip", "muscleup", "pistol", "lsit", "lever", "nordic", "c_nordic",
+const BW_ITEMS = ["ringrow", "ringdip", "muscleup", "pistol", "lsit", "lever", "nordic", "c_nordic", "t_nordic",
   "crawl", "c_crawl", "spanish", "c_spanish", "copen", "c_copen", "c_copenplank",
   "hands2", "c_hands_mon", "c_hands_thu", "c_hands_sun", "s_pushup"];
 /* Strength, Power and Physique's weighted chin-ups, dips and pull-ups log
    the weight on the belt */
-const ADD_ITEMS = ["chin", "c_chinup", "achilles", "achilles_c", "s_chin", "s_dip", "s_pullup", "s_landrot", "s_lmpress", "s_lmpush", "p_lmpush", "c_lmpush", "lmpush"];
+const ADD_ITEMS = ["chin", "c_chinup", "t_chinup", "achilles", "achilles_c", "s_chin", "s_dip", "s_pullup", "s_landrot", "s_lmpress", "s_lmpush", "p_lmpush", "c_lmpush", "lmpush"];
 /* the ones prescribed as a hold, so the number is seconds and not reps */
 const SECS_ITEMS = ["lsit", "lever", "spanish", "c_spanish", "copen", "c_copen", "c_copenplank",
   "hands2", "c_hands_mon", "c_hands_thu", "c_hands_sun", "achilles", "achilles_c"];
@@ -2057,10 +2072,10 @@ function Today(props) {
   /* a row picked from the whole day: shown as the card even when ticked */
   const [pick, setPick] = useState(null);
 
-  const rx = rxFor(week, day);
+  const effReady = sparPrev && !swapped ? "R" : ready;
+  const rx = easyDayRx(rxFor(week, day), day, effReady);
   const own = sessFor(day, rx) || S[day] || S.mon;
   const srcDay = MODE.camp ? day : swapped ? "light" : day;
-  const effReady = sparPrev && !swapped ? "R" : ready;
   const dk = dayKey(macro, week, day), dl = done[dk] || [];
   const yellow = effReady === "Y";
   const tops = topsOn(log, dk);
@@ -2118,7 +2133,7 @@ function Today(props) {
     { input: () => (
         <div>
           <CheckTaps qs={CHECK_ALL} answers={checkA} setAnswers={setCheckA} result={readNow.level}
-            line={ill ? ILL_LINE : (MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} notes={ill ? [ILL_TODAY, ILL_BACK] : null} />
+            line={ill ? ILL_LINE : (MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} notes={ill ? [ILL_TODAY, ILL_BACK] : rx.backInOff ? [BACK_IN_EASY] : null} />
           {illHint(readNow.over) && !ill ? <div data-testid="ill-hint" style={Object.assign({}, bdy, { fontSize: T3, color: C.warn, lineHeight: 1.45, marginTop: 10 })}>{illHint(readNow.over)}</div> : null}
           {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>All five, then NEXT. The session's loads come off these answers.</div> : null}
         </div>) }), { done: checkIsDone || checkLegacy, mark: () => {}, need: isToday });
@@ -2636,7 +2651,7 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
     /* Prep and the camp name the document's own week, to find it on the page; Strength, Power and Physique's weeks are just numbered */
     sub: (row ? (MODE.spp ? rowDates(row) : weekEyebrow(week)) : PROGRAM_NAME.fighter + " · macrocycle " + macro),
     title: row && row.program === "pre" ? "Before week 1" : "Week " + pos.n + (row && row.program === "camp" ? " / " + row.camp.n : pos.m > 1 ? " of " + pos.m : ""),
-    under: P.long, pos: row && row.program === "pre" ? null : pos, prevLabel: "The week before", nextLabel: "The week after",
+    under: betweenUnder(rx) || P.long, pos: row && row.program === "pre" ? null : pos, prevLabel: "The week before", nextLabel: "The week after",
     atFirst: row ? !SEASON.s.rows[row.seq - 1] : macro <= 1 && week <= 1, atLast: row ? !SEASON.s.rows[row.seq + 1] : false,
     step: move, pickOpen: pick, setPickOpen: setPick, goWeek: (w) => { setView({ macro, week: w }); setPick(false); },
     weeks: list.map((r, i) => ({ w: r.kw, label: r.hold ? "H" : no(r, i), name: "Week " + no(r, i), on: r.kw === week, now: r.kw === current.week && macro === current.macro, tag: weekKind(rxFor(r.kw)),
@@ -2690,9 +2705,9 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
         </Card>) : null}
       {MODE.trans ? (
         <Card>
-          <Head>The transition</Head>
-          <Note s={{ marginTop: 4, marginBottom: 10 }}>{TRANSITION_INTRO}</Note>
-          {TRANSITION_RULES.map((r, i) => <Row key={i} k={"Rule " + (i + 1)} val={r} />)}
+          <Head>{rx.between ? "The easy week between fights" : "The transition"}</Head>
+          {rx.between ? null : <Note s={{ marginTop: 4, marginBottom: 10 }}>{TRANSITION_INTRO}</Note>}
+          {(rx.between ? BETWEEN_RULES : TRANSITION_RULES).map((r, i) => <Row key={i} k={"Rule " + (i + 1)} val={r} />)}
         </Card>) : null}
 
       {DAYS.map((d, di) => { const dk = dayKey(macro, week, d); const n = (done[dk] || []).length;
@@ -4077,10 +4092,10 @@ export default function App() {
     const rx = rowRx(curRow, true);
     if (curRow.program === "prep") return { name: (PH[prepPhaseOf(curRow.doc)] || {}).n + " · " + curRow.id, emphasis: rx.em, tests: prepTests(curRow.doc) };
     if (curRow.program === "spp") return { name: (PH[rx.ph] || {}).n + " · WEEK " + curRow.doc + " OF 12", emphasis: rx.em, tests: sppTests(curRow.doc, !!curRow.mon && curRow.mon >= AUDIT_SINCE) };
-    if (curRow.program === "transition") return { name: "TRANSITION", emphasis: TRANSITION_INTRO, tests: [] };
+    if (curRow.program === "transition") return curRow.between ? { name: "BETWEEN FIGHTS · THE EASY WEEK", emphasis: BETWEEN_INTRO, tests: [] } : { name: "TRANSITION", emphasis: TRANSITION_INTRO, tests: [] };
     if (curRow.program === "pre") return { name: "THE WEEK BEFORE THE CAMP", emphasis: "The pre-camp check" + (rx.checks ? "; Saturday the broad jump, the throw and the working-weight checks; Sunday the 20-minute test." : "."), tests: rx.checks ? ["broad jump", "rotational throw", "working-weight checks", "the 20-minute test"] : [] };
     const ph = CPH[rx.ph] || {};
-    return { name: String(rx.block || ph.n).toUpperCase() + " · " + curRow.id, emphasis: phNote(ph, { au: auditOn(curRow.mon), afterSpp: rx.afterSpp }), tests: [] };
+    return { name: String(rx.block || ph.n).toUpperCase() + " · " + curRow.id, emphasis: phNote(ph, Object.assign({}, rx, { au: auditOn(curRow.mon) })), tests: [] };
   }, [curRow, season, current.macro, current.week]);
   /* the camp today belongs to, or the last one, or the next one */
   const campRowsNow = useMemo(() => {

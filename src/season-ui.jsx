@@ -16,8 +16,10 @@ const PROG_N = { prep: "PREP", camp: "CAMP", transition: "TRANSITION", pre: "BEF
 /* Strength, Power and Physique's twelve weeks, by block */
 const SPP_BLOCK = (d) => (d <= 3 ? "SIZE" : d === 4 || d === 8 ? "LIGHTER" : d <= 7 ? "STRENGTH" : d <= 11 ? "POWER" : "TEST WEEK");
 const rowBlock = (r) => (r.program === "spp" ? SPP_BLOCK(r.doc) : r.program === "prep" ? (r.doc <= 5 ? "ACCUMULATE" : r.doc <= 10 ? "INTENSIFY" : r.doc <= 13 ? "CONVERT" : "TEST WEEK")
+  /* between two fights: the easy week, and the first week back after it (brief 40) */
+  : r.program === "camp" && r.camp && r.camp.between && r.idx === 1 && r.id !== "S" && r.id !== "FW" ? "FIRST WEEK BACK"
   : r.program === "camp" ? ({ F1: "FOUNDATION", F: "FOUNDATION", B1: "BUILD", B2: "BUILD", B3: "BUILD", E: "EASY + TESTS", P1: "PEAK", P2: "PEAK", P3: "PEAK", E1: "ENGINE", E2: "ENGINE", S: "SHARPEN", FW: "FIGHT WEEK" })[r.id]
-  : r.program === "pre" ? "BEFORE WEEK 1" : r.hold ? "THE HEAD CHECK" : "TRANSITION");
+  : r.program === "pre" ? "BEFORE WEEK 1" : r.hold ? "THE HEAD CHECK" : r.between ? "THE EASY WEEK" : "TRANSITION");
 
 /* The plan's line as the season builder wrote it, with a run of Strength,
    Power and Physique's weeks read in words: "S2 · S3 · S4" is "weeks 2 to 4". */
@@ -25,7 +27,9 @@ const rowBlock = (r) => (r.program === "spp" ? SPP_BLOCK(r.doc) : r.program === 
    (F1 · F · B2 … S · FW); the screen names each week */
 const CAMP_WEEK_WORDS = { F1: "foundation at two-thirds", F: "foundation", B1: "build", B2: "build", B3: "build", E: "easy week and tests",
   P1: "peak", P2: "peak", P3: "last hard week", E1: "engine", E2: "last hard week", S: "sharpen", FW: "fight week" };
-export const planWords = (t) => String(t || "").replace(/(^|[^A-Za-z0-9])((?:(?:F1|F|B[1-3]|E[12]?|P[1-3]|S) · )*FW)\b/g, (m, a, w) => a + w.split(" · ").map((x) => CAMP_WEEK_WORDS[x]).join(" · "))
+/* between two fights the hard week straight after the easy week is the first week back (brief 40) */
+const BACK_WORDS = (t) => t.replace(/(the easy week, then )(?:E1|B2|B3)( · )/g, "$1the first week back$2");
+export const planWords = (t) => BACK_WORDS(String(t || "")).replace(/(^|[^A-Za-z0-9])((?:(?:F1|F|B[1-3]|E[12]?|P[1-3]|S) · )*FW)\b/g, (m, a, w) => a + w.split(" · ").map((x) => CAMP_WEEK_WORDS[x]).join(" · "))
   .replace(/\bS\d{1,2}(?: · S\d{1,2})*\b/g, (m) => { const n = m.split(" · ").map((x) => Number(x.slice(1)));
   /* each unbroken run on its own: a week run twice, or the cycle starting again, reads "week 6, then weeks 6 to 12" */
   const runs = []; n.forEach((v, i) => { if (i && v === n[i - 1] + 1) runs[runs.length - 1].push(v); else runs.push([v]); });

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { C, soft, bdy, mno, num, r25, DAYS, DSH, Card, Eye, Lab, Fld, Btn, Note } from "./ui.jsx";
 import {
   campRow, CPH, CAMP_TABLE_NOTE, CAMP_TEST_INTRO, CAMP_TARGETS, WORKING_WEIGHT_RULE, CAMP_INTRO, CAMP_PHILOSOPHY,
-  FIGHT_WEEK_INTRO, FIGHT_WEEK_FOOD, FIGHT_WEEK_AFTER, PHASE_NAME, OUTPUT_RULE, CAMP_RULES, campBench, liftLine, daysOut,
+  FIGHT_WEEK_INTRO, FIGHT_WEEK_FOOD, FIGHT_WEEK_AFTER, PHASE_NAME, OUTPUT_RULE, CAMP_RULES, campBench, liftLine, daysOut, BETWEEN_TABLE_NOTE,
 } from "./camp.js";
 import { rowDates } from "./builder.js";
 import { jumpOf, fadePct } from "./safety.js";
@@ -27,13 +27,13 @@ export function CampWeekTable({ rows, week, setWeek }) {
   return (
     <Card ac={C.brass} s={{ padding: 0 }}>
       <div style={{ padding: "14px 14px 8px" }}>
-        <Eye c={C.brass} s={{ marginBottom: 4 }}>The camp — every number, every week, with dates</Eye>
+        <Eye c={C.brass} s={{ marginBottom: 4 }}>{first && first.between ? "Between fights" : "The camp"} — every number, every week, with dates</Eye>
         {first && rows.length === 10 && first.ids.join() === "F,B1,B2,B3,E,P1,P2,P3,S,FW" && first.R === 6 ? (
           <div>
             <div style={Object.assign({}, bdy, { fontSize: 13, color: C.chalk, lineHeight: 1.5 })}>{CAMP_INTRO}</div>
             <Note>{CAMP_PHILOSOPHY}</Note>
           </div>) : (
-          <Note c={C.chalk} s={{ marginTop: 0 }}>{rows.map((x) => x.row.id).join(" · ")} — {first ? first.R + " × " + first.mins + ", " + first.rest + " s rest, " + first.fitness + " fitness" + (first.emphasis !== "none" ? ", " + first.emphasis : "") + (first.ef ? ", engine-first" : "") : ""}.</Note>)}
+          <Note c={C.chalk} s={{ marginTop: 0 }}>{rows.map((x) => x.row.id).join(" · ")} — {first ? first.R + " × " + first.mins + ", " + first.rest + " s rest" + (first.between ? "" : ", " + first.fitness + " fitness") + (first.emphasis !== "none" ? ", " + first.emphasis : "") + (first.ef ? ", engine-first" : "") : ""}.</Note>)}
       </div>
       <div style={{ overflowX: "auto", padding: "0 14px 14px" }}>
         <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 640 }}>
@@ -56,7 +56,7 @@ export function CampWeekTable({ rows, week, setWeek }) {
             })}
           </tbody>
         </table>
-        <Note s={{ fontStyle: "italic" }}>{CAMP_TABLE_NOTE}</Note>
+        <Note s={{ fontStyle: "italic" }}>{first && first.between ? BETWEEN_TABLE_NOTE : CAMP_TABLE_NOTE}</Note>
       </div>
     </Card>);
 }
@@ -84,8 +84,8 @@ export function CampWeekCard({ rx, dates }) {
       <Row k="Thursday engine 2" val={r.thu} />
       <Row k="Saturday sprints" val={rx.spr ? (rx.spr.micro ? "the speed microdose" : rx.spr.n + " × 20 m" + (rx.spr.pct < 100 ? " @ 90%" : "")) : "—"} />
       <Row k="Saturday squat" val={rx.sq ? liftLine(rx.sq) : "—"} />
-      <Row k="Reactive jumps" val={rx.tp || rx.fightWeek ? "—" : rx.noJumps ? "none — the tendon gate" : jumpOf(rx.jump).n + " " + rx.js[0] + " × " + rx.js[1] + (rx.restart ? " · one stage down" : "")} />
-      <Row k="Box jumps · side bounds" val={rx.tp || rx.fightWeek ? "—" : rx.box[0] + " × " + rx.box[1] + " · " + rx.bsets + " × 4 per side"} />
+      <Row k="Reactive jumps" val={rx.tp || rx.fightWeek || rx.satSharp ? "—" : rx.noJumps ? "none — the tendon gate" : jumpOf(rx.jump).n + " " + rx.js[0] + " × " + rx.js[1] + (rx.restart ? " · one stage down" : "")} />
+      <Row k="Box jumps · side bounds" val={rx.tp || rx.fightWeek ? "—" : rx.box[0] + " × " + rx.box[1] + " · " + (rx.satSharp ? "no side bounds" : rx.bsets + " × 4 per side")} />
       <Row k={rx.au ? "Landmine push press" : "Push press"} val={rx.pp ? rx.pp.sets + " × " + rx.pp.reps + (rx.au ? " each side, every rep fast" : " @ " + rx.pp.pct + "%") : "—"} />
       <Row k="Punch throws" val={rx.vec + " rounds"} />
       <Row k="Sunday rounds" val={r.sun} />

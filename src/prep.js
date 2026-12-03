@@ -779,9 +779,75 @@ export const TS = {
         { n: "Energy", s: "1–10", id: "wr_en", k: "out", u: "1–10" }, { n: "Hours of sleep, averaged", s: "hours a night", id: "wr_sleep", k: "out", u: "hours" }] }] },
 };
 
+/* ---------------- BETWEEN TWO FIGHTS (brief 40) ----------------
+   The easy week between two fights keeps its first four days as the
+   transition writes them. Thursday adds one set of four Nordic curls.
+   Saturday is the back-in session, about 45 minutes: the movement
+   warm-up with three build-up runs to 80%, box jumps 3 × 3, one round
+   of the four punch throws, the squat, the trap bar and the bench at
+   2 × 3 with 75% of the camp's working maxes, chin-ups 2 × 5, then the
+   lower pushes at 7 out of 10 (movex.js). Each needs the next fight a
+   week or more after it (the builder's nor1 and backIn), and the
+   back-in session a green morning (the builder's easyDayRx): otherwise
+   the day stays as the transition has it. */
+export const BETWEEN_INTRO = "The easy week between two fights. First, the head check. Monday to Wednesday: RANGE and walking. Thursday: 40 easy minutes, one set of Nordic curls and the lower pushes at 7 out of 10. Saturday, on a green morning: the back-in session, about 45 minutes. Sunday: an easy hour. It's one week, then the next fight's weeks.";
+export const BACK_IN_LINE = "three build-up runs to 80%, box jumps 3 × 3, one round of the four punch throws, the squat, the trap bar and the bench at 2 × 3 with 75%, chin-ups 2 × 5, the lower pushes at 7 out of 10";
+export const BACK_IN_EASY = "Not a green morning, so the back-in session doesn't run: Saturday stays at 40 easy minutes. Nothing is lost — the next fight's weeks start on Monday.";
+export const BETWEEN_RULES = [
+  TRANSITION_RULES[0],
+  "Monday to Wednesday: RANGE and walking. Nothing else.",
+  "Thursday: 40 easy minutes, then one set of four Nordic curls and the lower pushes at 7 out of 10.",
+  "Saturday is the back-in session, about 45 minutes: " + BACK_IN_LINE + ". Only on a green morning — a yellow or a red one keeps Saturday at 40 easy minutes.",
+  "The Nordic curls and the back-in session each need the next fight a week or more away. Closer than that, the day stays easy.",
+  "No sprints, no rounds, nothing heavy. One week only: the next fight's weeks start on the Monday.",
+];
+const BACK_IN_WHY = "A week after the fight: the first speed and the first weight since it. Light, fast and finished fresh — it's there so the next week's work isn't a shock, not to build anything.";
+const THU_NORDIC = Object.assign({}, BASE_T("THURSDAY"), { t: "Base, easy — then one set of Nordic curls", m: 49,
+  b: BASE_T("THURSDAY").b.concat([
+    { L: "N", n: "Nordic Curls", m: 4, hard: 1, painIf: () => true, rxLine: () => "1 × 4 · one set, as slow as you can",
+      items: [{ n: "Nordic curl", s: "1 × 4", cue: "Kneel with your heels held down. Body straight from knees to head, lower forward as slowly as you can, catch yourself with your hands, push back up. Any pain in the hamstring: stop, and leave it this week.", id: "t_nordic", k: "wr", sets: 1, reps: 4 }],
+      w: "One set of four and no more: more than that this week is soreness carried into the next fight's work.",
+      why: "What Nordic curls build in the hamstrings fades within two weeks of stopping, and as few as four reps a week hold it. One set today keeps it between the fights." }]) });
+const BACK_IN = { n: "SATURDAY", t: "The back-in session — build-up runs, box jumps, the punch throws, the lifts at 75%, chin-ups, the lower pushes", m: 47, ac: C.oxide, free: 1,
+  intro: BACK_IN_WHY, b: [
+    { L: "A", n: "Warm-up", m: 11, p: "O_MV_BACK", rxLine: () => "11 min · hips, balance and three build-up runs to 80%" },
+    { L: "B", n: "Box Jumps", m: 3, hard: 1, rest: "Rest 60 s", rt: 60, rxLine: () => "3 × 3",
+      items: [{ n: "Box jump", s: "3 × 3", cue: "A box about knee height. Quick dip, jump onto it, land soft and quiet, stand tall, step down — never jump down.", id: "t_boxjump", k: "chk" }],
+      w: "Stop the set the moment a landing is loud.",
+      why: "Jumping up onto a box is all drive and almost no landing: it wakes the legs up without loading the tendons." },
+    { L: "C", n: "The Four Punch Throws", m: 4, hard: 1, p: "P_VEC", rest: "45 s between exercises", rt: 45,
+      timer: () => ({ kind: "vec", opt: { rounds: 1 }, title: "PUNCH THROWS" }), rxLine: () => "1 round",
+      items: [{ n: "Rotational shot-put", s: "1 round · 4 per side @ 3–5 kg", cue: "A 3–5 kg ball at the shoulder, stance side-on to the wall, drive off the back hip, flat and hard.", id: "t_throws", k: "chk" },
+        { n: "Downward diagonal throw", s: "4 per side", cue: "Ball high outside the shoulder, driven down and across toward the opposite hip, back foot pivoting.", id: "t_diag", k: "chk" },
+        { n: "Hook throw", s: "4 per side", cue: "Ball at chest height in bent arms, pivot hard off the lead leg and sling it sideways into the wall.", id: "t_hook", k: "chk" },
+        { n: "Landmine punch", s: "5 per side", cue: "One end of a barbell in a corner, the other at your shoulder in your stance, drive the hips and punch it up and away, never a slow press.", id: "t_lm", k: "chk" }],
+      w: OUTPUT_RULE,
+      why: "One round, where the camp has two: enough to remind the hips how to throw, not enough to cost anything." },
+    { L: "D", n: "Back Squat", m: 6, hard: 1, rest: "Rest 2:00 · PINS SET", rt: 120, rxLine: () => "2 × 3 @ 75% — fast",
+      items: [{ n: "Back squat", s: "2 × 3 @ 75% — fast", cue: "Warm-up sets first: the bar × 5, then half your working max × 3. Then two sets of three with 75% of your working max: down under control, up as fast as the bar will move. Pins set just below your lowest position.", id: "t_squat", k: "wr", mk: "cw_squat", pct: 75, sets: 2, reps: 3, ramp: [[0, 5], [50, 3]] }],
+      w: "Nothing today is allowed to feel heavy. If it does, take 10 kg off.",
+      why: "Two light, fast sets a week after the fight, so the heavier sets that follow aren't the first bar you've lifted since the sharpen week." },
+    { L: "E", n: "Trap Bar Deadlift", m: 5, hard: 1, rest: "Rest 2:00", rt: 120, rxLine: () => "2 × 3 @ 75% — fast",
+      items: [{ n: "Trap bar deadlift", s: "2 × 3 @ 75% — fast", cue: "One warm-up set of 3 at half your working max. Then two sets of three with 75% of your working max: down under control, up as fast as the bar will move.", id: "t_tbdl", k: "wr", mk: "cw_tbdl", pct: 75, sets: 2, reps: 3, ramp: [[50, 3]] }],
+      why: "The same job as the squat: the lift kept in your hands at a weight that costs nothing." },
+    { L: "F", n: "Bench Press", m: 5, hard: 1, rest: "Rest 2:00", rt: 120, rxLine: () => "2 × 3 @ 75% — fast",
+      items: [{ n: "Bench press", s: "2 × 3 @ 75% — fast", cue: "Warm-up sets first: the bar × 8, then half your working max × 3. Then two sets of three with 75% of your working max: down under control, up as fast as the bar will move. Pins at chest height, no collars.", id: "t_bench", k: "wr", mk: "cw_bench", pct: 75, sets: 2, reps: 3, ramp: [[0, 8], [50, 3]] }],
+      why: "Two fast sets hold the press between the fights." },
+    { L: "G", n: "Weighted Chin-Ups", m: 3, hard: 1, rest: "Rest 90 s", rt: 90, rxLine: () => "2 × 5",
+      items: [{ n: "Weighted chin-up", s: "2 × 5", cue: "Palms away, weight on a belt or a dumbbell between the feet, from a dead hang, chin over the bar, lower under control. The weight you used in the sharpen week, or less: two clean sets.", id: "t_chinup", k: "wr", sets: 2, reps: 5 }],
+      why: "Pulling strength protects the shoulders that throw. Two sets hold it." }] };
+
+/* the back-in Saturday on a yellow or a red morning: the easy week's own Saturday, saying why */
+const BACK_IN_OFF = Object.assign({}, TS.sat, { t: "Easy today — the back-in session runs only on a green morning" });
+
 export const prepSess = (day) => PS[day] || null;
 /* the first three days after the fight are walking days; a week the head
    check holds has no session at all — nothing until a doctor has cleared
-   you */
+   you. Between two fights (brief 40) the easy week's Thursday carries one
+   set of Nordic curls and its Saturday the back-in session */
 export const transitionSess = (day, rx) => (rx && rx.hold ? null
-  : rx && rx.w === 1 && (day === "mon" || day === "tue" || day === "wed") ? Object.assign({}, WALK, { n: { mon: "MONDAY", tue: "TUESDAY", wed: "WEDNESDAY" }[day] }) : TS[day] || null);
+  : rx && rx.w === 1 && (day === "mon" || day === "tue" || day === "wed") ? Object.assign({}, WALK, { n: { mon: "MONDAY", tue: "TUESDAY", wed: "WEDNESDAY" }[day] })
+  : rx && rx.nor1 && day === "thu" ? THU_NORDIC
+  : rx && rx.backIn && day === "sat" ? BACK_IN
+  : rx && rx.backInOff && day === "sat" ? BACK_IN_OFF
+  : TS[day] || null);

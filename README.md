@@ -162,6 +162,23 @@ the tendon ramp and the standing rules (the pre-camp check in the week before
 every camp, the sauna at most twice a week, no dehydration cuts) are applied
 exactly as the document writes them.
 
+**Between fights (brief 40).** The easy week between two fights carries one set
+of four Nordic curls on its Thursday and a back-in session on its Saturday —
+the movement warm-up with three build-up runs to 80%, box jumps 3 × 3, one
+round of the four punch throws, the squat, the trap bar and the bench at 2 × 3
+with 75% of the camp's working maxes, chin-ups 2 × 5, the lower pushes at 7 out
+of 10. Each runs only with the next fight a week or more after it, and the
+back-in session only on a green morning: a yellow or a red one keeps that
+Saturday easy. The first week back keeps both hard engine sessions and the
+lifts at two sets of three with 85%, and runs three sprints at 90%, drop
+landings, Nordic curls 2 × 4 and three sled runs; as the last week before
+fight week its Saturday is the speed microdose and the movement work alone,
+and its Sunday is the rehearsal. The sharpen week between two fights has no
+retests. A rehearsal off a Sunday is named for its own day, takes Sunday's
+movement work, and on a weekday starts at a weekday's time; a Saturday that is
+the microdose alone is titled as one (season-builder.md, THE WEEKS BETWEEN TWO
+FIGHTS, DAY BY DAY).
+
 **Change any answer and press RE-PLAN:** the plan starts again from today's
 Monday (or the next one), every week already lived keeps the plan it was lived
 under, and one line says what changed. A Prep that's running carries on from

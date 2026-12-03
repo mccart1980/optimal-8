@@ -67,6 +67,26 @@ const HOLDS_PLUS = (rx) => (rx && rx.holdsPlus ? ", +2.5 kg if the last hold was
 
 export const OUTPUT_RULE = "Every explosive set ends the moment the output drops — jump height, throw distance, bar speed, sprint time. Rep counts are ceilings.";
 
+/* ---------------- BETWEEN TWO FIGHTS (brief 40) ----------------
+   The first week back after a fight and its easy week: both hard engine
+   sessions in full and the lifts at two sets of three with 85%; the work
+   that bites after a break cut back. When it is also the last week
+   before fight week, Saturday is the sharpen week's speed session and
+   nothing else. The sharpen week between two fights has no retests. */
+export const BACK_SPRINT = "The first week back after a fight: three runs at 90%, not flat out.";
+export const BACK_JUMP = "The first week back after a fight: landings off a low box, not jumps off it — the landing trained, none of the rebound.";
+export const BACK_NORDIC = "The first week back after a fight: two sets of four, so the soreness stays small.";
+export const BACK_WEEK = "The first week back after a fight. Both hard engine sessions run in full and the heavy lifts are two sets of three with 85%. The work that bites after a break is cut back: three sprints at 90%, landings off a low box in place of jumps off it, Nordic curls 2 × 4, three sled runs.";
+export const BACK_SHARP = "It's also the last week before fight week, so Saturday is the 25-minute speed session and nothing else.";
+export const BETWEEN_SHARPEN = "The sharpen week between two fights: short, fast and finished fresh. No retests — there's nothing new to measure. The rehearsal is six days before the fight.";
+export const BETWEEN_ENGINE = "An engine week between two fights: the hard engine sessions in full, the heavy lifts at two sets of three with 85%. Nothing new gets built here — the camp's work is held.";
+export const BETWEEN_TABLE_NOTE = "The weeks between two fights: no new baseline and no new tests. Sled runs on Wednesday: three in the first week back and in the sharpen week, five in any other hard week, none in fight week. RANGE, the morning five, the neck, the hands and the tendon work run every week, fight week at half dose.";
+/* the week's own note between two fights; null when the phase's note stands */
+export const betweenNote = (rx) => (!rx || !rx.between ? null
+  : rx.back ? BACK_WEEK + (rx.satSharp ? " " + BACK_SHARP + (rx.sim && rx.sim.rehearsal ? " Sunday is the fight-day rehearsal." : "") : "")
+  : rx.id === "S" ? BETWEEN_SHARPEN
+  : rx.engine ? BETWEEN_ENGINE : null);
+
 export const WORKING_WEIGHT_RULE =
   "No maxes in camp. The working weights are test week's numbers, reset once in week 5 with a hard set of 3 with two in you. The calendar gives sets, reps and a percentage; the bar speed on your wrist decides whether the number was right — the first work set sets the day (one slow reading takes 5% off; it takes two fast sessions running to add 2.5%), strength sets end at a 20% slowdown, fast and contrast sets at 10%. A max attempt three weeks out is how camps end. The bench throw and the trap bar jump stay at the peak-power loads from Prep's test-week profile, redrawn in week 5.";
 
@@ -746,7 +766,7 @@ export const CS = {
       rxLine: (rx) => rx.nor[0] + " × " + rx.nor[1] + (rx.nordicPF ? " · only if pain-free" : ""),
       items: (rx) => [{ n: "Nordic curl", s: rx.nor[0] + " × " + rx.nor[1] + (rx.nordicPF ? " · only if pain-free" : ""), cue: "Kneel with the heels anchored under something solid. Body straight from knees to head, lower forward as slowly as you can, catch yourself with your hands, push back up.", id: "c_nordic", k: "wr", sets: rx.nor[0], reps: rx.nor[1] }],
       w: (rx) => (rx.nordicPF ? "Hamstring at 3 or more on Sunday's check: the Nordics only if they're pain-free." : "Stop the set the moment the lower back rounds."),
-      why: (rx) => (rx.ramp ? "From low fitness the Nordics ramp 2 × 3, 2 × 4, 3 × 4, then the camp's numbers. " : "") + (rx.emphasis === "durability" ? "The durability emphasis: one more set. " : "") + "Held at 3 × 5 through the camp, 2 × 3 in weeks 5 and 9. A hamstring on a Saturday sprint is the second-commonest way a preparation ends. Wednesday, so the soreness is gone before Saturday." },
+      why: (rx) => (rx.back ? BACK_NORDIC : (rx.ramp ? "From low fitness the Nordics ramp 2 × 3, 2 × 4, 3 × 4, then the camp's numbers. " : "") + (rx.emphasis === "durability" ? "The durability emphasis: one more set. " : "") + "Held at 3 × 5 through the camp, 2 × 3 in weeks 5 and 9.") + " A hamstring on a Saturday sprint is the second-commonest way a preparation ends. Wednesday, so the soreness is gone before Saturday." },
     { L: "H", n: "Neck — holds only", m: 5, p: "C_NECK",
       timer: (rx) => ({ kind: "hold", opt: { sets: setsOf(rx, 3), secs: 10, rest: 20, label: "4-DIRECTION HOLD" }, title: "NECK HOLDS" }),
       items: (rx) => [{ n: "4-direction holds", s: setsOf(rx, 3) + " × 10 s each direction", id: "c_neck_wed", k: "chk" }],
@@ -833,7 +853,7 @@ export const CS = {
         { n: "Rotational throws", s: "2 × 3 per side", id: "c_micro_throw", k: "chk" },
         { n: "Bench throws", s: "3 × 3", id: "c_micro_bt", k: "chk" }],
       w: "Everything fast, nothing tired. Nothing here is allowed to cost you anything.",
-      why: "The sharpen week. Speed fades fastest once you stop, and this is the dose that keeps it without spending anything." },
+      why: (rx) => (rx.satSharp ? "The last Saturday before fight week, with a fight just behind you: the sharpen week's speed session and nothing else. " : "The sharpen week. ") + "Speed fades fastest once you stop, and this is the dose that keeps it without spending anything." },
     { L: "K", n: "Stance Starts", m: 3, star: 1, hard: 1, rest: "Rest 90 s", rt: 90,
       hide: (rx) => !rx.spr || !!rx.spr.micro, rxLine: (rx) => setsOf(rx, 3) + " × 10 m from your stance",
       items: (rx) => [{ n: "Stance start 10 m", s: setsOf(rx, 3) + " × 10 m", cue: "From your boxing stance, three ten-metre sprints, the first step explosive off the rear foot, 90 seconds between.", id: "c_stance", k: "chk" }],
@@ -846,24 +866,24 @@ export const CS = {
       hide: (rx) => !rx.spr || !!rx.spr.micro || !!rx.noFlying,
       rxLine: (rx) => rx.spr.n + " × 20 m" + (rx.spr.pct < 100 ? " @ 90%" : " · flat out"),
       items: (rx) => [{ n: "Flying sprint 20 m", s: rx.spr.n + " × 20 m" + (rx.spr.pct < 100 ? " @ 90%" : ""), cue: "Jog-build for 10–15 metres, then 20 metres absolutely flat out. Walk back, full rest — speed, not cardio. Curved treadmill, outdoors, or a treadmill on an 8–12% incline at 12–15 km/h for 8–10 seconds with the safety clip on.", id: "c_sprint", k: "out", u: "best time (s)" }],
-      w: (rx) => (rx.ramp && rx.spr && rx.spr.pct < 100 && rx.cw <= 2 ? "The tendon ramp: 90% for the camp's first two weeks; flat out from week 3. " : "") + "Yellow day: 3 runs at 90%.",
+      w: (rx) => (rx.back ? BACK_SPRINT + " " : rx.ramp && rx.spr && rx.spr.pct < 100 && rx.cw <= 2 ? "The tendon ramp: 90% for the camp's first two weeks; flat out from week 3. " : "") + "Yellow day: 3 runs at 90%.",
       why: "Sprinting flat-out is the most explosive thing a body can do, and regular top-speed running is the best-proven protection a hamstring can get.", tr: 2 },
     /* the reactive slot: low-box depth jumps in weeks 1–5, depth jumps in
        weeks 6–8 — drop landings first from low fitness, and none the week
        after an Achilles or knee at 3 or more */
     { L: "C", n: (rx) => jumpOf(rx.jump).n, m: 8, hard: 1, rest: "Rest 2:00", rt: 120,
-      hide: (rx) => !!rx.tp || !!rx.noJumps,
+      hide: (rx) => !!rx.tp || !!rx.noJumps || !!rx.satSharp,
       rxLine: (rx) => rx.js[0] + " × " + rx.js[1] + " · " + jumpOf(rx.jump).box,
       items: (rx) => [{ n: jumpOf(rx.jump).item, s: rx.js[0] + " × " + rx.js[1] + " · " + jumpOf(rx.jump).box,
         cue: jumpOf(rx.jump).cue, id: "c_jumpsat", k: "out", u: "height / quality",
         fields: (jumpOf(rx.jump) === JUMPS.land ? [] : [{ k: "w", l: "BEST HEIGHT (CM)" }]).concat([{ k: "q", l: "LANDINGS", ch: ["CLEAN", "MESSY"] }]) }],
       w: (rx) => jumpOf(rx.jump).w,
-      why: (rx) => (rx.restart ? "Back under 3 on Sunday's check: the jumps restart one stage down for a week. "
+      why: (rx) => (rx.back ? BACK_JUMP + " " + jumpGate(rx) : (rx.restart ? "Back under 3 on Sunday's check: the jumps restart one stage down for a week. "
         : rx.engine ? "Engine week: low-box depth jumps — drop landings from low fitness — never full depth jumps. "
         : rx.ramp && rx.cw < 4 ? "The tendon ramp: drop landings in the camp's first two weeks, low-box depth jumps from week 3, full depth jumps not before week 4. "
         : rx.emphasis === "durability" ? "The durability emphasis: low-box depth jumps instead of full depth jumps all camp, at the same sets and reps. " : "")
-        + "Weeks 1–5 low-box depth jumps; weeks 6–8 depth jumps. " + jumpGate(rx), tr: 2 },
-    { L: "D", n: (rx) => (boundAngleC(rx) === "45" ? "Side Bounds — 45°" : "Side Bounds — straight sideways"), m: 6, rest: "Rest 90 s", rt: 90, hide: (rx) => !!rx.tp,
+        + "Weeks 1–5 low-box depth jumps; weeks 6–8 depth jumps. " + jumpGate(rx)), tr: 2 },
+    { L: "D", n: (rx) => (boundAngleC(rx) === "45" ? "Side Bounds — 45°" : "Side Bounds — straight sideways"), m: 6, rest: "Rest 90 s", rt: 90, hide: (rx) => !!rx.tp || !!rx.satSharp,
       rxLine: (rx) => rx.bsets + " × 4 per side",
       items: (rx) => [{ n: (boundAngleC(rx) === "45" ? "Side bound — forward-and-across at 45°" : "Side bound — straight sideways") + (rx.bound === "stick" ? ", stick the landing" : ", continuous"), s: rx.bsets + " × 4 per side",
         cue: "Stand on one leg, jump " + (boundAngleC(rx) === "45" ? "forward-and-across at 45 degrees, the angle you cut a ring off at," : "straight sideways") + " as far as you can, land on the other" + (rx.bound === "stick" ? " and stick it dead still for 2 seconds." : " and bounce straight back the other way — no stick."), id: "c_bound", k: "chk" }],
@@ -1114,11 +1134,26 @@ export const toFight = (day, rx) => { const iso0 = dayIsoOf(rx, day); return iso
 const parseISOc = (s) => { const p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); };
 /* a day in the week before fight week that is one of fight week's days */
 export const inRunIn = (day, rx) => { if (!rx || rx.fightWeek || rx.pre) return false; const tf = toFight(day, rx); return tf != null && tf >= 1 && tf <= 5; };
+/* a rehearsal off a Sunday is Sunday's page under its own day's name —
+   with Sunday's movement work laid over it (ovDay), not that day's —
+   and on a weekday it starts when a weekday's session does, not at the
+   weekend's half past eight. The same object every time. */
+const REH_DAY = {};
+const weekdayOf = (day) => day !== "sat" && day !== "sun";
+const rehOn = (day) => (day === "sun" ? CS.sun : REH_DAY[day] || (REH_DAY[day] = Object.assign({}, CS.sun, { n: DAY_UP[day], ovDay: "sun" }, weekdayOf(day) ? { free: 0 } : null)));
+const rehFW = (day) => (!weekdayOf(day) ? CSFW.reh : REH_DAY["fw" + day] || (REH_DAY["fw" + day] = Object.assign({}, CSFW.reh, { free: 0 })));
+/* a Saturday that is the speed microdose alone — the sharpen week's, and
+   the first week back's as the last week before fight week — is
+   Saturday's page under the microdose's own title. The same object
+   every time. */
+let SAT_MICRO = null;
+const satMicro = () => SAT_MICRO || (SAT_MICRO = Object.assign({}, CS.sat, { t: CSFW.tue.t, ta: CSFW.tue.t,
+  intro: "Fed and rested. Twenty-five minutes, everything fast, nothing tired, done." }));
 export const campSess = (day, rx) => {
   if (rx.pre) return (rx.checks ? CPRE : CPRE_CHECK_ONLY)[day] || null;
   const iso0 = dayIsoOf(rx, day);
   if (rx.fightWeek) {
-    if (iso0 && iso0 === rx.rehearsal) return CSFW.reh;
+    if (iso0 && iso0 === rx.rehearsal) return rehFW(day);
     const o = daysOut(day, rx);
     return o === 0 ? CSFW.sat : runIn(o, day);
   }
@@ -1126,11 +1161,15 @@ export const campSess = (day, rx) => {
   if (tf != null && tf >= 1 && tf <= 5) return runIn(tf, day);
   if (rx.tp && rx.rehearsal && iso0) {
     const sameWeek = rx.rehearsal >= dayIsoOf(rx, "mon") && rx.rehearsal <= dayIsoOf(rx, "sun");
-    if (iso0 === rx.rehearsal) return CS.sun;
+    if (iso0 === rx.rehearsal) return rehOn(day);
     if (day === "sun" && sameWeek) return null;
     if (day === "sun" && !sameWeek) return null;
   }
-  return CS[day];
+  /* between two fights, the first week back as the last week before fight
+     week: with the rehearsal on fight week's Monday its Sunday has no
+     rounds, as the sharpen week's has none */
+  if (rx.satSharp && day === "sun" && !(rx.sim && rx.sim.rehearsal)) return null;
+  return day === "sat" && rx.spr && rx.spr.micro ? satMicro() : CS[day];
 };
 
 /* what the card says on the days that have no session page */
@@ -1145,10 +1184,10 @@ export const campBlank = (day, rx) => {
     if (o < 0) return { h: "AFTER THE FIGHT", c: C.moss,
       l: ["First, the head check — the morning after the fight. " + HEAD_DOCTOR + " " + HEAD_AE,
         "Then the transition: the first three days RANGE and walking; then easy — base rides, the movement session, calisthenics at half sets.",
-        "It runs on until the strap says you're back: resting heart rate within 3 beats of baseline and HRV within 10% of its average, three mornings running. With another fight booked, one easy week, then that fight's weeks."] };
+        "It runs on until the strap says you're back: resting heart rate within 3 beats of baseline and HRV within 10% of its average, three mornings running. With another fight booked, one easy week — a back-in session on its Saturday — then that fight's weeks."] };
     return { h: "NOTHING TODAY", c: C.moss, l: ["Nothing written today in fight week.", "RANGE at half dose."] };
   }
-  if (rx.tp && day === "sun") return { h: "NO ROUNDS TODAY", c: C.moss, l: ["The rehearsal is six days before the fight: " + rx.rehearsal + ".", "Tonight: RANGE."] };
+  if ((rx.tp || rx.satSharp) && day === "sun") return { h: "NO ROUNDS TODAY", c: C.moss, l: ["The rehearsal is six days before the fight: " + (rx.rehearsal ? longDate(rx.rehearsal) : "the Monday of fight week") + ".", "Tonight: RANGE."] };
   return { h: "NOTHING WRITTEN TODAY", c: C.moss,
     l: ["No session on this page.",
       "Tonight: RANGE and the skill block — they don't stop."] };

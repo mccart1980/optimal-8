@@ -364,22 +364,47 @@ Its twelve weeks are **S1 · S2 · S3 · S4 · S5 · S6 · S7 · S8 · S9 · S10
 **Between fights up to seven weeks apart** (fight week to fight week), there's no camp of its own. The weeks run:
 
 1. **The head check,** the morning after the fight. Yes holds the weeks until a doctor has cleared you, as after any fight, and the weeks left are laid out from the Monday after. The next fight's own week still comes: while the check is unanswered, or answered yes with no all-clear marked, every day of a week that works towards the next fight carries a red line on TODAY saying so — nothing hard, and no fight, until a doctor has cleared you.
-2. **The easy week:** the transition's first week — three days of walking and the evening stretching, then easy riding, the movement session and calisthenics at half sets. It doesn't run on: the morning numbers decide day by day, not how long it lasts.
-3. **The hard weeks the gap has room for:** the camp's engine weeks — repeat bursts, 40-second repeats or the four 4-minute efforts, Sunday rounds a round past the fight's length — with the lifts at their hold dose, two sets of three at 85%, fast. No new tests and no new baseline.
-4. **The sharpen week and fight week,** as the camp writes them. The rehearsal is six days before the fight, wherever that falls.
+2. **The easy week:** the transition's first week, with one set of Nordic curls on its Thursday and a back-in session on its Saturday. It doesn't run on: it's one week, and the morning numbers decide day by day, not how long it lasts.
+3. **The first week back:** the first hard week the gap has room for. Both hard engine sessions run in full and the heavy lifts are two sets of three at 85%, fast. The work that bites after a break is cut back. No new tests and no new baseline.
+4. **Any hard weeks after it:** the camp's engine weeks as written — repeat bursts, 40-second repeats or the four 4-minute efforts, Sunday rounds a round past the fight's length — with the lifts at their hold dose.
+5. **The sharpen week and fight week,** as the camp writes them, with no retests in the sharpen week: there's nothing new to measure. The rehearsal is six days before the fight, wherever that falls, and its page is named for the day it's on.
 
 | Weeks between the two fight weeks | The weeks |
 |---|---|
 | 1 | The easy week |
-| 2 | The easy week, then a hard week if the fight is 12 or more days after its Monday, otherwise the sharpen week |
-| 3 | The easy week · a hard week · the sharpen week |
-| 4 | The easy week · two hard weeks · the sharpen week |
-| 5 | The easy week · a build week · two hard weeks · the sharpen week |
-| 6 | The easy week · two build weeks · two hard weeks · the sharpen week |
+| 2 | The easy week, then the first week back if the fight is 12 or more days after its Monday, otherwise the sharpen week |
+| 3 | The easy week · the first week back · the sharpen week |
+| 4 | The easy week · the first week back · a hard week · the sharpen week |
+| 5 | The easy week · the first week back, a build week · two hard weeks · the sharpen week |
+| 6 | The easy week · the first week back, a build week · a build week · two hard weeks · the sharpen week |
+
+### THE WEEKS BETWEEN TWO FIGHTS, DAY BY DAY
+
+**The easy week.**
+
+- **Monday to Wednesday:** a 30-minute walk and the evening stretching. Nothing else.
+- **Thursday:** 40 easy minutes, then one set of four Nordic curls (kneeling with your heels held down, lowering yourself forward as slowly as you can), then the lower pushes (the 3-second pushes against a machine that can't move, for the knees and the Achilles) at 7 out of 10.
+- **Friday:** sleep.
+- **Saturday, the back-in session,** about 45 minutes: the movement warm-up, then three build-up runs to 80%, box jumps 3 × 3, one round of the four punch throws, the squat, the trap bar and the bench at 2 × 3 with 75%, chin-ups 2 × 5, the lower pushes at 7 out of 10. The lifts load from the camp's working maxes. Nothing in it is allowed to feel heavy.
+- **Sunday:** an easy hour and the weekly check.
+
+Two conditions:
+
+- **The back-in session runs only on a green morning.** A yellow or a red one keeps Saturday at 40 easy minutes, as the transition has it. Nothing is lost: the next fight's weeks start on the Monday.
+- **The Nordic curls and the back-in session each need the next fight a week or more after that day.** Closer than that, the day stays as the transition has it. Two Saturday fights a fortnight apart get both.
+
+**The first week back.**
+
+- **Kept in full:** both hard engine sessions, and Sunday's rounds. The trap bar and the bench at two sets of three with 85%, fast; the squat the same when the week has one.
+- **Cut back:** three sprints at 90%, landings off a low box in place of jumps off it, Nordic curls 2 × 4, three sled runs. The Edge's extra box jumps and side bounds stay out.
+- **When it's the last week before fight week** it takes the sharpen week's Saturday: the movement warm-up, the 25-minute speed session, the lower pushes and the hip pair, and nothing else. No squat, no landings, no side bounds, no carry. Its Sunday is the fight-day rehearsal. With a Sunday fight the rehearsal is on fight week's Monday, and that Sunday has no rounds.
+- **A build week as the first week back** (five or six weeks between the fights) keeps its own engine sessions and takes the same lifts and the same cuts, with no clusters.
+
+**Why.** By the first week back it's about four weeks since the last flat-out sprint and three since the last Nordic curls. What Nordic curls build fades within two weeks of stopping, and as few as four reps a week hold it, so one set goes into the easy week. A sudden jump in top-speed running is what hamstrings fail on, so the first sprints back are three at 90%. Before a fight the work comes down for about two weeks with the intensity kept, so the last week before fight week has the sharpen week's Saturday and no more.
 
 **Further apart than seven weeks:** the transition after the fight — its own one or two weeks, not running on, since a fight is booked — the program you picked, then a camp for the next fight, fitted to the weeks there are.
 
-**On TODAY** the weeks between fights are titled *Between fights* — *Between fights · The easy week*, *Between fights · E1 · Engine*, *Between fights · FW · Fight Week*.
+**On TODAY** the weeks between fights are titled *Between fights* — *Between fights · The easy week*, *Between fights · E1 · First Week Back*, *Between fights · FW · Fight Week*.
 
 **After the last fight:** the head check, the transition, then the program you picked — Strength, Power and Physique from S1, or Prep.
 

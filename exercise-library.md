@@ -18,6 +18,8 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **SPRINT BUILD-UPS** — Three 20-metre runs getting faster: about 60%, 75% and 90% of top speed. Never skip them before sprinting — they protect your hamstrings.
 
+**BUILD-UP RUNS TO 80%** — Three 20-metre runs getting faster: about 60%, 70% and 80% of top speed, walking back after each. Fast and relaxed, and nothing flat out. The back-in session's only running.
+
 **TURKISH GET-UP** — Lie on your back with a light kettlebell held straight up in one hand. Stand up step by step — onto your elbow, your hand, hips up, knee down, stand — then reverse back to the floor. The bell points at the ceiling the whole time.
 
 **HIP AIRPLANES** — Stand on one leg holding a rack or chair. Tip your chest forward until it's level with the floor, then turn your chest down toward the floor and back up toward the ceiling, slowly.
