@@ -284,6 +284,20 @@ makes the bar read slow, so it runs off its percentage alone.
 
 ## READINESS, WITH NUMBERS
 
+**The gauges and the way back in (brief 39).** The check is five taps: the
+fifth is *ill* — a temperature, a bad chest, aching all over — and yes is no
+training today. No colour is called until every question is answered, the row
+can't be ticked without its answers, START SESSION opens it first and NEXT
+waits for it. The scales are every morning's first row in every programme,
+with the seven-morning average and which way the week has gone; a weight limit
+adds the weight plan to the same row. A bar speed typed without its point is
+read as hundredths (61 is 0.61), a number no bar moves at is refused as it's
+typed, and a profile that can't be used says why. After seven days or more
+with no session ticked, TODAY offers the comeback week: seven days at the
+comeback dose — half the sets in Strength, Power and Physique, the two-thirds
+dose in a camp, 10% off every bar in both — and in Strength, Power and
+Physique the cycle picks up at the week you'd reached.
+
 The morning check is the four taps **and** the two strap numbers together, on
 the document's thresholds: the rate 5 or more over baseline or HRV 12% or more
 under its seven-day average is a yellow on its own; four yes, three yellows

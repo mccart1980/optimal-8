@@ -9,6 +9,19 @@
    ================================================================ */
 
 export const num = (v) => { if (v === "" || v === null || v === undefined) return null; const n = Number(v); return isNaN(n) ? null : n; };
+/* A BAR SPEED AS IT'S TYPED (velocity.js has the rule in words): a number
+   from 10 to 250 with no decimal point is hundredths — 61 is 0.61 — a
+   comma is a point, and anything not between 0.05 and 2.5 is no bar speed. */
+export const SPEED_MIN = 0.05, SPEED_MAX = 2.5;
+export function readSpeed(x) {
+  if (x == null) return null;
+  const t = String(x).trim().replace(",", ".");
+  if (!t || !/^\d*\.?\d+$|^\d+\.$/.test(t)) return null;
+  let v = Number(t);
+  if (!isFinite(v)) return null;
+  if (t.indexOf(".") < 0 && v >= 10 && v <= 250) v = v / 100;
+  return v > SPEED_MIN && v < SPEED_MAX ? Math.round(v * 1000) / 1000 : null;
+}
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 export const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 
@@ -70,13 +83,18 @@ export const HRV_RED = 0.15;      /* fraction below the average that, with the r
 export function readiness(answers, flag, recent) {
   const ans = answers || [];
   const answered = ans.filter((x) => x === "y" || x === "n").length;
-  const yes = ans.filter((x) => x === "y").length;
+  /* the first four are the day's questions; the fifth, when it's there, is "ill?" */
+  const yes = ans.slice(0, 4).filter((x) => x === "y").length;
+  const ill = isIll(ans);
   const f = flag || {};
   const b = f.base || {}, a7 = f.avg7 || {};
   const over = f.rhr != null && b.rhr != null ? f.rhr - b.rhr : null;
   const under = f.hrv != null && a7.hrv ? 1 - f.hrv / a7.hrv : null;
   const numbersIn = over != null || under != null;
-  if (!answered && !numbersIn) return { level: "", from: [] };
+  /* ILL: no training today, whatever the other answers say */
+  if (ill) return { level: "R", ill: true, from: ["ill"], over: over == null ? null : Math.round(over), under: under == null ? null : Math.round(under * 100) };
+  /* nothing is called until every question is answered — unless the morning's numbers are in, which speak for themselves */
+  if (!numbersIn && !(ans.length && answered >= ans.length)) return { level: "", from: [] };
   const from = [];
   let level = "G";
   if (over != null && over >= RHR_OVER) { level = "Y"; from.push("resting heart rate " + Math.round(over) + " over baseline"); }
@@ -90,6 +108,19 @@ export function readiness(answers, flag, recent) {
   if (over != null && under != null && over >= RHR_RED && under >= HRV_RED) { level = "R"; from.push("the rate and the HRV both out on the same morning"); }
   return { level, from, over: over == null ? null : Math.round(over), under: under == null ? null : Math.round(under * 100) };
 }
+
+/* THE FIFTH QUESTION (brief 39). The check is five taps, and the row
+   can't be ticked until all five are in. Ill — yes — is no training
+   today: the session, the evening's work and the hard days' food come
+   off, whatever the other four say. */
+export const CHECK_ILL_Q = "Ill — a temperature, a bad chest, or aching all over?";
+export const isIll = (answers) => !!answers && answers.length > 4 && answers[4] === "y";
+/* every question answered: four on a day checked before the fifth was asked, five from then on */
+export const checkDone = (answers) => !!answers && answers.length >= 4 && answers.every((x) => x === "y" || x === "n");
+export const ILL_LINE = "ILL — no training today";
+export const ILL_TODAY = "No training today: rest, fluids and food. A temperature, a bad chest or aching all over is not a day to train through.";
+export const ILL_BACK = "Come back when you feel right and your resting heart rate has been within 5 of your normal for two mornings. After seven days or more off, the first week back is the comeback week. A runny nose or a sore throat on its own, with no temperature, is a NO to this question: train, and keep it easy.";
+export const illHint = (over) => (over != null && over >= RHR_RED ? "Your resting heart rate is " + over + " over your normal. With any sign of illness, that's a YES to the last question." : "");
 
 /* The one line the day is shown as. */
 export const READY_LINE = {
@@ -291,8 +322,9 @@ export function barSpeeds(log, camp) {
   const out = {};
   Object.keys(log || {}).forEach((k) => {
     const e = log[k]; if (!e) return;
-    const first = num(e.bs) == null && num(e.v1) != null;
-    const speed = first ? num(e.v1) : num(e.bs); if (speed == null) return;
+    /* read as the bar-speed box reads it: 61 is 0.61, and a number no bar moves at isn't charted */
+    const first = readSpeed(e.bs) == null && readSpeed(e.v1) != null;
+    const speed = first ? readSpeed(e.v1) : readSpeed(e.bs); if (speed == null) return;
     const p = parseKey(k); if (!p) return;
     if (!inScope(camp, p.macro)) return;
     const lift0 = BAR_SPEED_ITEMS[p.id]; if (!lift0) return;
@@ -420,14 +452,17 @@ const setsDone = (e) => ((e && e.sets) || []).filter((x) => x && x.ok && num(x.w
    on a done set. `dateOf(p)` gives a parsed key's date, for an entry
    that doesn't carry its own. */
 export function lastSession(log, id, before, dateOf) {
-  let best = null;
+  let best = null, light = null;
   Object.keys(log || {}).forEach((k) => {
     const p = parseKey(k); if (!p || p.id !== id) return;
     const e = log[k], done = setsDone(e); if (!done.length) return;
     const d = e.d || (dateOf ? dateOf(p) : null); if (!d || d >= before) return;
-    if (!best || d > best.d) best = { d, sets: done.map((x) => ({ w: num(x.w), r: x.r })) };
+    const s = { d, sets: done.map((x) => ({ w: num(x.w), r: x.r })) };
+    /* a comeback week's sets (cb) are 10% light on purpose: they stand in only when there's nothing else */
+    if (e.cb) { if (!light || d > light.d) light = Object.assign(s, { cb: 1 }); return; }
+    if (!best || d > best.d) best = s;
   });
-  return best;
+  return best || light;
 }
 /* the top of a rep range: "10–12" → 12; a fixed count has none */
 export const rangeTop = (reps) => { const m = String(reps == null ? "" : reps).match(/^\s*\d+\s*[–-]\s*(\d+)/); return m ? Number(m[1]) : null; };

@@ -427,16 +427,28 @@ function genPlan(plan, ctx, horizon) {
   const srun = !rows.length && ctx.sppRun && !inp.restart ? ctx.sppRun : [];
   /* REPEAT THE WEEK: the week you're on runs again, so the carry starts at
      its number, not the next one; everything after it moves back a week */
+  /* THE COMEBACK WEEK (brief 39): the cycle picks up at the week you'd
+     reached — inp.resume, its number, never one the cycle hasn't come to —
+     and that week runs twice when the plan starts on the day you come
+     back (inp.resumeTwice): seven days at the comeback dose, then the
+     week in full. */
+  const sppIds = () => { const lastRow = srun[srun.length - 1], last = lastRow.doc, res = Number(inp.resume) || 0;
+    if (res >= 1 && res <= Math.min(12, last + 1)) { const ids = CYCLE12.slice(res - 1); return inp.resumeTwice ? [CYCLE12[res - 1]].concat(ids) : ids; }
+    /* a week run as the comeback week (cbk) hasn't been run in full: a
+       later plan carries on at that week, not the one after it */
+    return CYCLE12.slice(last - (inp.repeat || lastRow.cbk ? 1 : 0)); };
+  /* the first of a week run twice is the comeback week's own */
+  const cbkOf = (k) => (k === 0 && inp.resumeTwice && Number(inp.resume) >= 1 && Number(inp.resume) <= Math.min(12, srun[srun.length - 1].doc + 1) ? { cbk: 1 } : {});
   const sppCarry = () => { if (!srun.length) return 0;
     const c = srun[0].cycle || 1;
-    sppRows(CYCLE12.slice(srun[srun.length - 1].doc - (inp.repeat ? 1 : 0)), c, { carried: 1, plan: srun[0].plan }).forEach((r) => push(r));
+    sppRows(sppIds(), c, { carried: 1, plan: srun[0].plan }).forEach((r, k) => push(Object.assign(r, cbkOf(k))));
     return c; };
   /* N weeks of Strength, Power and Physique in front of a camp: the cycle
      that's running carries on, then the next one from week 1 */
   const sppFront = (N) => {
     const out = [];
     let c = 0;
-    if (srun.length) { c = srun[0].cycle || 1; CYCLE12.slice(srun[srun.length - 1].doc - (inp.repeat ? 1 : 0)).forEach((id) => out.push([id, c, { carried: 1, plan: srun[0].plan }])); }
+    if (srun.length) { c = srun[0].cycle || 1; sppIds().forEach((id, k) => out.push([id, c, Object.assign({ carried: 1, plan: srun[0].plan }, cbkOf(k))])); }
     else if (!rows.length && ctx.sppRun && ctx.sppRun.length) c = ctx.sppRun[0].cycle || 0;
     while (out.length < N) { c += 1; CYCLE12.forEach((id) => out.push([id, c, {}])); }
     out.slice(0, N).forEach((x) => push(sppRows([x[0]], x[1], x[2])[0]));
@@ -838,6 +850,84 @@ export function campWeekRx(row, edgeOn) {
   if (FW && rx.rehearsal >= row.mon) rx.sim = { rounds: R, mins: c.mins, rest: c.rest, rehearsal: 1 };
   if (!FW && !S && rx.rehearsal >= row.mon && rx.rehearsal <= addDays(row.mon, 6)) { rx.sim = { rounds: R, mins: c.mins, rest: c.rest, rehearsal: 1 }; rx.edgeRounds = null; rx.edgeDouble = null; }
   return campEdge(rx, edgeOn !== false);
+}
+
+/* THE COMEBACK WEEK IN A CAMP (brief 39). After seven days or more off,
+   the first seven days back run the camp's own week at its two-thirds
+   dose — the dose its first week from low fitness runs at: sets and
+   intervals down a third, the interval sessions at 90% effort — with
+   the sprints at 90%, no reactive jumps (box jumps only), the lower
+   pushes at 7 out of 10, the rounds at the fight's own number with 90
+   seconds' rest and no score, and nothing of the Edge's. The app takes
+   10% off every bar as well. The camp's weeks don't move: the fight
+   doesn't. The sharpen week and fight week are already wound down and
+   run as written; a week already at two-thirds isn't cut again. */
+export function campComeback(rx) {
+  if (!rx || rx.comeback) return rx;
+  const o = Object.assign({}, rx, { comeback: 1, pushGate: 1 });
+  if (rx.id === "S" || rx.id === "FW" || rx.tp || rx.fightWeek) return o;
+  o.noJumps = 1;
+  if (rx.spr) o.spr = Object.assign({}, rx.spr, { pct: 90 });
+  if (rx.twoThirds) return o;
+  const t = (L) => (L && L.sets ? Object.assign({}, L, { sets: twoThirds(L.sets) }) : L);
+  o.twoThirds = 1; o.eff = 90;
+  o.tb = t(rx.tb); o.sq = t(rx.sq); o.bench = t(rx.bench); o.pp = t(rx.pp);
+  ["cr", "sled", "bsets", "broad", "vec", "shot", "lm", "chins"].forEach((k) => { if (rx[k]) o[k] = twoThirds(rx[k]); });
+  if (o.spr) o.spr.n = twoThirds(o.spr.n);
+  ["js", "box", "nor"].forEach((k) => { if (rx[k]) o[k] = [twoThirds(rx[k][0]), rx[k][1]]; });
+  if (rx.base) o.base = twoThirdsMin(rx.base);
+  if (rx.wedEasy) o.wedEasy = twoThirdsMin(rx.wedEasy);
+  if (rx.easyHour) o.easyHour = rx.easyHour.map(twoThirdsMin);
+  const d = rx.dose || {};
+  o.dose = Object.assign({}, d, { vo2: twoThirds(d.vo2 || 4), tempo: twoThirds(d.tempo || 10), rz: 2, lac: 2 });
+  if (rx.sim && !rx.sim.rehearsal) o.sim = { rounds: rx.R, mins: rx.mins, rest: 90, scored: 0 };
+  o.edgeRounds = null; o.edgeDouble = null;
+  if (rx.ergR) o.ergR = Object.assign({}, rx.ergR, { rounds: rx.R });
+  return o;
+}
+
+/* THE WAY BACK IN — is there a gap to come back from? The last day a
+   session card was ticked, counted back from yesterday; seven days or
+   more since it, in weeks that were all training weeks (Strength, Power
+   and Physique, or a camp before its fight week), and the app offers the
+   comeback week. done: the ticks by day key; log: the card ticks.
+   Returns { last, gap, program } or null. */
+const DAY7 = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const NOT_TRAINING = { ILL: 1, SLEEP: 1, BLANK: 1 };
+export const dayTicked = (row, isoDay, done, log) => { if (!row) return false;
+  const k = "m" + row.mac + "w" + row.kw + "-" + DAY7[(parseISO(isoDay).getDay() + 6) % 7];
+  if (((done || {})[k] || []).some((L) => !NOT_TRAINING[L])) return true;
+  const m = ((log || {})[k + "-cards"] || {}).m || {};
+  return Object.keys(m).some((c) => m[c]); };
+const trainingWeek = (r) => !!r && (r.program === "spp" || (r.program === "camp" && r.id !== "FW"));
+export function comebackOffer(season, done, log, today) {
+  const now = rowOn(season, today);
+  if (!trainingWeek(now) || dayTicked(now, today, done, log)) return null;
+  for (let n = 1; n <= 70; n++) {
+    const d = addDays(today, -n), row = rowOn(season, d);
+    if (!trainingWeek(row)) return null;
+    if (dayTicked(row, d, done, log)) return n >= 7 ? { last: d, gap: n, program: now.program } : null;
+  }
+  return null;
+}
+/* The week of the cycle to pick up at: the week you'd reached — the one
+   after the last week you trained in, if you finished it (a session on
+   its Saturday or Sunday), else that week — and, after fourteen days or
+   more, the week before it. Never before the running cycle's first week,
+   never past the week the calendar is on. Returns { resume, twice } for
+   the plan's inputs, or null when no cycle is running. */
+export function comebackResume(season, done, log, today, offer) {
+  const now = rowOn(season, today);
+  if (!now || now.program !== "spp" || !offer) return null;
+  const run = [];
+  for (let r = now; r && r.program === "spp" && (r.cycle || 1) === (now.cycle || 1); r = rowOn(season, addDays(r.mon, -7))) run.unshift(r);
+  const lastRow = rowOn(season, offer.last);
+  const inRun = run.indexOf(lastRow) >= 0;
+  const wd = (parseISO(offer.last).getDay() + 6) % 7;
+  let reached = inRun ? lastRow.doc + (wd >= 5 ? 1 : 0) : run[0].doc;
+  if (offer.gap >= 14) reached -= 1;
+  const resume = Math.max(run[0].doc, Math.min(now.doc, reached));
+  return { resume, twice: monOf(today) === today };
 }
 
 /* the week before the camp */

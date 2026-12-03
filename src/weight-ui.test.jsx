@@ -183,12 +183,15 @@ describe("proof 8 — no limit", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("no scales in the morning", async () => {
+  /* from brief 39 the scales are every morning's first row in every
+     programme; with no limit there is no weight plan behind them — only
+     the seven-morning average and which way the week has gone */
+  it("the scales in the morning, with no weight plan behind them", async () => {
     await mount(new Date(2026, 9, 19, 2, 0, 0), FIGHT);
-    expect(screen.getByTestId("card-name").textContent).toBe("Resting heart rate and HRV");
-    expect(screen.queryByTestId("scales-input")).not.toBeInTheDocument();
-    { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
-    expect(screen.queryByText("Every morning — the scales")).not.toBeInTheDocument();
+    expect(screen.getByTestId("card-name").textContent).toBe("Every morning — the scales");
+    expect(screen.getByTestId("scales-input")).toBeInTheDocument();
+    expect(screen.getByTestId("scales-line").textContent).toMatch(/^SEVEN-MORNING AVERAGE \d+\.\d KG/);
+    expect(document.body.textContent).not.toMatch(/THE PLAN STARTS|AIM /);
   });
   it("no weight banner and no step anywhere", async () => {
     await mount(new Date(2026, 9, 19, 2, 0, 0), FIGHT);

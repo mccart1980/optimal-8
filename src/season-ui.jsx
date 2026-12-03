@@ -3,7 +3,7 @@ import { C, dsp, bdy, mno, cap, FS, num, fmtDate, addDays, Card, Eye, Lab, Fld, 
 import { Sheet } from "./sheet.jsx";
 import { DocView } from "./mdview.jsx";
 import { rowDates } from "./builder.js";
-import { VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, TYPICAL, BALLISTIC, ballisticOf, BALLISTIC_DEFAULT, powerRows, peakPower } from "./velocity.js";
+import { VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, TYPICAL, BALLISTIC, ballisticOf, BALLISTIC_DEFAULT, powerRows, peakPower, speedNote, speedState, profileFault } from "./velocity.js";
 
 /* ================================================================
    THE SEASON — the whole plan as one dated strip
@@ -27,7 +27,9 @@ const CAMP_WEEK_WORDS = { F1: "foundation at two-thirds", F: "foundation", B1: "
   P1: "peak", P2: "peak", P3: "last hard week", E1: "engine", E2: "last hard week", S: "sharpen", FW: "fight week" };
 export const planWords = (t) => String(t || "").replace(/(^|[^A-Za-z0-9])((?:(?:F1|F|B[1-3]|E[12]?|P[1-3]|S) · )*FW)\b/g, (m, a, w) => a + w.split(" · ").map((x) => CAMP_WEEK_WORDS[x]).join(" · "))
   .replace(/\bS\d{1,2}(?: · S\d{1,2})*\b/g, (m) => { const n = m.split(" · ").map((x) => Number(x.slice(1)));
-  return n.length === 1 ? "week " + n[0] : n.every((v, i) => !i || v === n[i - 1] + 1) ? "weeks " + n[0] + " to " + n[n.length - 1] : "weeks " + n.join(", "); });
+  /* each unbroken run on its own: a week run twice, or the cycle starting again, reads "week 6, then weeks 6 to 12" */
+  const runs = []; n.forEach((v, i) => { if (i && v === n[i - 1] + 1) runs[runs.length - 1].push(v); else runs.push([v]); });
+  return runs.map((r) => (r.length === 1 ? "week " + r[0] : "weeks " + r[0] + " to " + r[r.length - 1])).join(", then "); });
 
 export function SeasonView({ season, st, current, dayIso, openWeek }) {
   const s = st.season || {};
@@ -153,7 +155,8 @@ export function ProfileTool({ profiles, setProfiles, maxes, dayIso, onClose }) {
               <div style={Object.assign({}, mno, { fontSize: 18, color: C.ash, minHeight: 48, display: "flex", alignItems: "center", justifyContent: "center" })}>
                 {work && num(pt.load) != null ? Math.round(work * num(pt.load) / 100 / 2.5) * 2.5 : "—"}
               </div></div>
-            <div style={{ flex: 1 }}><Lab>speed (m/s)</Lab><Fld v={pt.speed} on={(v) => put(i, "speed", v)} ph="m/s" /></div>
+            <div style={{ flex: 1 }}><Lab>speed (m/s)</Lab><Fld v={pt.speed} on={(v) => put(i, "speed", v)} ph="0.61" />
+              {speedNote(pt.speed) ? <div data-testid={"speed-note-" + i} style={Object.assign({}, mno, { fontSize: 15, lineHeight: 1.35, marginTop: 4, color: speedState(pt.speed) === "bad" ? C.bad : C.ash })}>{speedNote(pt.speed)}</div> : null}</div>
             {bal ? <div style={{ flex: 1 }}><Lab>power</Lab>
               <div style={Object.assign({}, mno, { fontSize: 18, fontWeight: 700, color: peak && pw[i].power === peak.power && pw[i].pct === peak.pct ? C.moss : C.ash, minHeight: 48, display: "flex", alignItems: "center", justifyContent: "center" })}>
                 {pw[i].power == null ? "—" : pw[i].power}
@@ -182,7 +185,8 @@ export function ProfileTool({ profiles, setProfiles, maxes, dayIso, onClose }) {
               </span>
               <span style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: t.own ? C.moss : C.ash })}>{t.v} <span style={{ fontSize: 13 }}>m/s</span></span>
             </div>); })}
-        <Note c={line ? C.chalk : C.ash}>{line ? "Drawn from your own five points" + (line.r2 != null ? " · fit " + Math.round(line.r2 * 100) + "%" : "") + "." : "Typical numbers, until two or more speeds are entered."}</Note>
+        {profileFault(cur) ? <Note c={C.bad} bold><span data-testid="profile-fault">This profile can't be used: {profileFault(cur)}. The targets above are the typical ones until it's put right.</span></Note>
+          : <Note c={line ? C.chalk : C.ash}>{line ? "Drawn from your own five points" + (line.r2 != null ? " · fit " + Math.round(line.r2 * 100) + "%" : "") + "." : "Typical numbers, until two or more speeds are entered."}</Note>}
         {cur.drawn ? <Note>Last drawn {fmtDate(cur.drawn)}.</Note> : null}
       </Card>)}
       <Btn on={onClose} c={C.brass} fill s={{ width: "100%" }}>DONE — IT'S SAVED</Btn>

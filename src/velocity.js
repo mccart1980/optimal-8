@@ -1,4 +1,5 @@
 import { num, r25 } from "./ui.jsx";
+import { readSpeed, SPEED_MIN, SPEED_MAX } from "./metrics.js";
 
 /* ================================================================
    LOADING BY BAR SPEED
@@ -42,12 +43,33 @@ export const TYPICAL = {
    intensify band; test week has nothing but the top triples */
 export const phaseOfWeek = (doc) => (doc <= 5 ? "accum" : doc <= 10 ? "intens" : doc <= 13 ? "convert" : "top");
 
+/* ---------- a speed as it's typed ----------
+   A bar's mean speed is a decimal: 0.61 metres a second. Typed half
+   asleep it comes out as 61, and one such number threw a whole profile
+   away without a word. So: a number between 10 and 250 with no decimal
+   point in it is read as hundredths (61 is 0.61, 105 is 1.05); a comma is
+   a point; and anything that still isn't between 0.05 and 2.5 is not a
+   bar speed, and is never used. */
+export { readSpeed, SPEED_MIN, SPEED_MAX };
+/* how a typed speed reads: "" nothing typed · "ok" as typed · "fixed"
+   read as hundredths · "bad" not a bar speed */
+export function speedState(x) {
+  const t = x == null ? "" : String(x).trim();
+  /* nothing typed, or a first keystroke: a single digit, "0." or "." */
+  if (!t || /^(\d|0[.,]|[.,])$/.test(t)) return readSpeed(t) != null ? "ok" : "";
+  const v = readSpeed(t);
+  if (v == null) return "bad";
+  return Math.abs(v - Number(t.replace(",", "."))) < 1e-9 ? "ok" : "fixed";
+}
+export const SPEED_BAD = "Not a bar speed. Type it like 0.61 — or 61, and the app reads it as 0.61.";
+export const speedNote = (x) => { const s = speedState(x); return s === "bad" ? SPEED_BAD : s === "fixed" ? "Read as " + readSpeed(x).toFixed(2) + " m/s." : ""; };
+
 /* ---------- the line ---------- */
 /* Least squares through (load %, mean speed). Two points are enough to
    draw one; fewer and there is no line. */
 export function fitLine(points) {
-  const p = (points || []).filter((x) => num(x.load) != null && num(x.speed) != null)
-    .map((x) => ({ x: num(x.load), y: num(x.speed) }));
+  const p = (points || []).filter((x) => num(x.load) != null && readSpeed(x.speed) != null)
+    .map((x) => ({ x: num(x.load), y: readSpeed(x.speed) }));
   if (p.length < 2) return null;
   const n = p.length;
   const sx = p.reduce((a, q) => a + q.x, 0), sy = p.reduce((a, q) => a + q.y, 0);
@@ -74,9 +96,25 @@ export function targetFor(profiles, lift, phase, pct) {
   const line = p && p.points ? fitLine(p.points) : null;
   const ph = VEL_PHASES.find((x) => x.id === phase) || VEL_PHASES[0];
   const at = num(pct) != null ? num(pct) : ph.pct;
-  if (line) { const v = line.at(at); if (v > 0.05 && v < 2.5) return { v: Math.round(v * 100) / 100, own: true, drawn: p.drawn || null }; }
+  /* a line that rises with the load is no profile: speed falls as the bar gets heavier */
+  if (line && line.slope < 0) { const v = line.at(at); if (v > SPEED_MIN && v < SPEED_MAX) return { v: Math.round(v * 100) / 100, own: true, drawn: p.drawn || null }; }
   const t = (TYPICAL[lift] || TYPICAL.squat)[phase] || [0.5, 0.6];
-  return { v: Math.round((t[0] + t[1]) / 2 * 100) / 100, lo: t[0], hi: t[1], own: false };
+  /* a profile with speeds typed in it that still can't give a target says so (bad) */
+  const fault = profileFault(p) || (line ? "its line gives a speed no bar moves at for this load" : "");
+  return Object.assign({ v: Math.round((t[0] + t[1]) / 2 * 100) / 100, lo: t[0], hi: t[1], own: false }, fault ? { bad: fault } : {});
+}
+/* Why a profile with speeds in it can't be used, in words — or "" when it
+   can, or when nothing has been typed. */
+export function profileFault(p) {
+  const pts = ((p && p.points) || []).filter((x) => String(x.speed == null ? "" : x.speed).trim() !== "");
+  if (!pts.length) return "";
+  const bad = pts.filter((x) => readSpeed(x.speed) == null).length;
+  const good = pts.filter((x) => num(x.load) != null && readSpeed(x.speed) != null).length;
+  if (good < 2) return bad ? bad + (bad === 1 ? " of its speeds isn't" : " of its speeds aren't") + " a bar speed, and it needs two that are" : "it needs two speeds, and has one";
+  const line = fitLine(p.points);
+  if (!line) return "its loads are all the same";
+  if (line.slope >= 0) return "its speeds don't fall as the load goes up";
+  return "";
 }
 
 /* ---------- the first work set decides the day ---------- */
@@ -90,7 +128,7 @@ export const STOP_FAST = 10;
    than 0.05 faster: stay at today's load; only if the same lift was
    also more than 0.05 fast at its previous session, add 2.5% from then
    on — going up on one reading is chasing the watch's noise. */
-const diff = (speed, target) => { const s = num(speed), t = num(target); return s == null || t == null ? null : Math.round((s - t) * 100) / 100; };
+const diff = (speed, target) => { const s = readSpeed(speed), t = num(target); return s == null || t == null ? null : Math.round((s - t) * 100) / 100; };
 export const isFast = (speed, target) => { const d = diff(speed, target); return d != null && d > VEL_BAND; };
 export function verdictFor(speed, target, prevFast) {
   const d = diff(speed, target);
@@ -146,7 +184,7 @@ export const BALLISTIC_DEFAULT = { bthrow: 30, tbjump: 20 };
    percentage, which ranks the loads the same way — and the peak. */
 export function powerRows(points, workKg) {
   return (points || []).map((p) => {
-    const pct = num(p.load), speed = num(p.speed);
+    const pct = num(p.load), speed = readSpeed(p.speed);
     const kg = pct != null && workKg ? r25(workKg * pct / 100) : null;
     const power = pct != null && speed != null ? Math.round((kg != null ? kg : pct) * speed * 10) / 10 : null;
     return { pct, kg, speed, power };

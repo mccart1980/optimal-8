@@ -66,6 +66,9 @@ Object.assign(SPPENG, {
     tgt: "The total on the bike's screen, against the last three with the arms-only minute." },
   pa1: { n: "PRESSURE ROUNDS, ARMS-ONLY THIRD MINUTE", d: "On the assault bike, straight after the bursts: 1 minute easy, then 1 round of 3 minutes — a 5-second burst all out every 20 seconds, a steady pace between, and the third minute arms only, feet on the pegs — then 1 minute easy, and the arms-only test. One round in the lighter weeks and test week",
     tgt: "The total on the bike's screen, against the last single round." },
+  /* the comeback week's two rounds, the third minute arms only */
+  pa2: { n: "PRESSURE ROUNDS, ARMS-ONLY THIRD MINUTE", d: "On the assault bike, straight after the bursts: 1 minute easy, then 2 rounds of 3 minutes with 1 minute's rest between — in each, a 5-second burst all out every 20 seconds, a steady pace between, and the third minute arms only, feet on the pegs — then 2 minutes easy. The comeback week's two rounds",
+    tgt: "The total on the bike's screen. A comeback week's number isn't one to beat." },
   arm3: { n: "THE ARMS-ONLY TEST", d: "On the assault bike, straight after the pressure round: clear its screen, feet on the pegs, then 3 minutes arms only for the biggest total you can make, then 2 minutes easy",
     tgt: "The total on the bike's screen, against the last test." },
 });
@@ -91,11 +94,11 @@ export const FIT_SINCE = "2026-11-30";
 export const spp44Short = (rx) => rx.e === "vo2s" || rx.e === "vts";
 export const sppTread = (rx) => rx.e === "vt" || rx.e === "vts";
 /* the pressure rounds: how many, and whether the third minute is arms only */
-export const sppPrRounds = (rx) => (rx.pr === "pr2" ? 2 : rx.pr === "pa1" ? 1 : 3);
-export const sppArms = (rx) => rx.pr === "pa" || rx.pr === "pa1";
+export const sppPrRounds = (rx) => (rx.pr === "pr2" || rx.pr === "pa2" ? 2 : rx.pr === "pa1" ? 1 : 3);
+export const sppArms = (rx) => rx.pr === "pa" || rx.pr === "pa1" || rx.pr === "pa2";
 /* the power tests — the throw for distance, the push press speed and the
    arms-only test — in the half weeks: 4, 8 and 12 */
-export const sppPowerTest = (rx) => !!rx.au && !!rx.half;
+export const sppPowerTest = (rx) => !!rx.au && !!rx.half && !rx.comeback;
 /* the fast block's ball: 3 kg in the power block and test week */
 const ball = (rx) => (rx.au && rx.acc === "power" ? "3 kg ball" : "4–6 kg ball");
 /* Spleeft on the fast lifts — a speed after every rep, a 10% drop ends the
@@ -152,6 +155,24 @@ export const SPP_READY_LINE = {
 
 export const SPP_ROWS = SR;
 export const sppRx = (doc) => SR[doc] || SR[1];
+/* THE COMEBACK WEEK (brief 39). After seven days or more off, the first
+   seven days back run the week you're on at the lighter week's dose:
+   half the sets of everything, rounded up; the squat, bench and trap bar
+   at half their sets (a lighter or test week borrows the sets of the
+   last week that had them — no profiles, no top triples, no power
+   tests); the flying sprints at 90%; box jumps only, and none after a
+   heavy double; four 6-second bursts, two pressure rounds, three
+   4-minute efforts; the lower pushes at 7 out of 10. The app takes 10%
+   off every bar as well. Then the week in full. */
+export const sppComeback = (rx) => {
+  if (!rx || rx.comeback) return rx;
+  let src = rx.main ? rx : null;
+  for (let d = (rx.doc || 1) - 1; !src && d >= 1; d--) if (SR[d].main) src = SR[d];
+  src = src || SR[1];
+  return Object.assign({}, rx, { comeback: 1, half: 1, light: 0, testWeek: 0, profile: 0, contrast: 0, jump: null, spr90: 1, restart: 0, pushGate: 1,
+    main: Object.assign({}, src.main, { sets: Math.ceil(src.main.sets / 2) }),
+    e: sppTread(rx) ? "vts" : "vo2s", bk: "sb4", pr: sppArms(rx) ? "pa2" : "pr2" });
+};
 /* any SPP row's week: the calendar's, as the season builder hands it on */
 export const sppWeekRx = (row) => Object.assign({}, sppRx(row.doc), { id: row.id, doc: row.doc, cycle: row.cycle || 1, preCamp: !!row.preCamp });
 
@@ -550,7 +571,7 @@ export const SS = {
     /* THE PRESSURE ROUNDS: the fight sim — 3-minute rounds, a 5-second
        burst all out every 20 seconds and a steady pace between, straight
        after the bursts on the same bike. Three, two in the half weeks */
-    { L: "I", n: (rx) => (sppArms(rx) ? "Pressure Rounds, Arms-Only Third Minute" : "Pressure Rounds"), since: "2026-11-09", m: (rx) => (rx.pr === "pa1" ? 5 : rx.pr === "pr2" ? 10 : 14), hard: 1, eng: 1, engKey: "pr", goesBefore: (rx) => (rx.fit ? "E" : null),
+    { L: "I", n: (rx) => (sppArms(rx) ? "Pressure Rounds, Arms-Only Third Minute" : "Pressure Rounds"), since: "2026-11-09", m: (rx) => (rx.pr === "pa1" ? 5 : rx.pr === "pr2" || rx.pr === "pa2" ? 10 : 14), hard: 1, eng: 1, engKey: "pr", goesBefore: (rx) => (rx.fit ? "E" : null),
       timer: (rx) => ({ kind: "pressure", opt: Object.assign({ rounds: sppPrRounds(rx), mins: 3, every: 20, secs: 5, rest: 60, wu: 1, cd: rx.pr === "pa1" ? 1 : 2 }, sppArms(rx) ? { arms: 1 } : {}),
         title: sppPrRounds(rx) === 1 ? "1 PRESSURE ROUND" : sppPrRounds(rx) + " PRESSURE ROUNDS" }),
       rxLine: (rx) => (SPPENG[rx.pr] || SPPENG.pr).d,

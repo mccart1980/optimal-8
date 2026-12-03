@@ -52,6 +52,7 @@ import { EDGE_OFF_LINE, EDGE_INTRO, EDGE_GUARDRAIL, EDGE_ITEMS, TENDON_GATE, edg
 import {
   jumpOf, stageDown, jumpGate, TOP_RAMP, topMax, TOP_NOT_MAX, STOP_PCT, stopRounds, stopState, stopStateShares, roundFilled, fadePct, PAIN_LINE, painRow,
   HEAD_Q, HEAD_SYMPTOMS, HEAD_DOCTOR, HEAD_AE, HEAD_WHY, HEAD_CLEARED, HEAD_OPEN_YES, HEAD_OPEN_ASK,
+  comebackOfferLine, comebackOnLine, COMEBACK_RULE, COMEBACK_ILL,
 } from "./safety.js";
 import { CampWeekTable, FightWeekTable, CampWorkPanel, CampNumbers, CampWeekCard } from "./camp-ui.jsx";
 import {
@@ -61,19 +62,21 @@ import {
 } from "./prep.js";
 import {
   SPP_PH, SPPENG, SPPENG_MENU, SPPROTO, SPP_READY_LINE, sppSess, sppRx, sppTests, sppVelPhase, sppPhotoDay, sppMainLine, sppPsq, sppPp, sppSprints,
-  ENGINE_SINCE, sppEasyHour, sppSunRun, AUDIT_SINCE, sppAudit, spp44Short, sppTread, sppPrRounds, sppArms, FIT_SINCE, sppOrder,
+  ENGINE_SINCE, sppEasyHour, sppSunRun, AUDIT_SINCE, sppAudit, spp44Short, sppTread, sppPrRounds, sppArms, FIT_SINCE, sppOrder, sppComeback,
 } from "./spp.js";
 import {
   buildSeason, rowOn, rowForDay, rowByKey, rowRx, rowDates, monOf as mondayIso, planStartFor, describeSeason, fitnessFromFade, headOpenOn,
+  campComeback, comebackOffer, comebackResume,
   FIGHT_DEFAULTS, FITNESS, EMPHASES, campLayout, weeksBetween, SERIES_MAX, SERIES_GAP_DAYS, liveSeason,
 } from "./builder.js";
 import {
   VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, verdictFor, adjustLoad,
   phaseOfWeek, stopPct, VEL_BAND, campPhaseOfWeek, ballisticPct, isFast, prevReading,
+  speedNote, speedState,
 } from "./velocity.js";
 import {
   morningFlag, recoveryDrop, easyZone, peakHeartRate, isEasyTimer, easyTimer, ergSlots, ergShapeFor, ergTotal, simFade, sleepWeek,
-  readiness, READY_LINE, recalibrated,
+  readiness, READY_LINE, recalibrated, CHECK_ILL_Q, isIll, checkDone, ILL_LINE, ILL_TODAY, ILL_BACK, illHint,
   BAR_SPEED_ITEMS, isPhotoDay, parseFuelExport, parseKey, ergUnitLabel, r1, MORNING_FIELDS, strapBackBy, scopeOf, inScope, SETTLE_IDS,
   lastSession, topOfRange,
 } from "./metrics.js";
@@ -85,7 +88,7 @@ import {
   fuelPlan, DEFAULT_BREAKS, LEN_DAYS, tMin, hhmm, HYDRA_RULES, MIDBANANA, SACHET, EASY_WATER, mlOf, PHASES as FUEL_PHASES, WEIGH_DEFAULT, B as MEAL_BLOCKS, slotOf as mealSlot0, SLOTS as MEAL_SLOTS, BASE_OF as MEAL_BASE,
 } from "./fuel.js";
 import {
-  weightCfg, sameCfg, runPlan, weightDay, averageOn, fightWeekAverage, topUpLitres, WEIGH_INS, WEIGHT_FIELDS, SCALES_TEXT, AFTER_FIGHT_TEXT, REWEIGH_TEXT,
+  weightCfg, sameCfg, runPlan, weightDay, averageOn, fightWeekAverage, topUpLitres, WEIGH_INS, WEIGHT_FIELDS, SCALES_TEXT, AFTER_FIGHT_TEXT, REWEIGH_TEXT, SCALES_EVERY_TEXT, weightTrend,
   lineStart, startDraws,
 } from "./weight.js";
 import { LineCard, WeightResult, ScalesLine, WeightBanner, lightDaysNotes } from "./weight-ui.jsx";
@@ -400,8 +403,20 @@ const edgeOnFor = (week, day) => {
   const cut = edgeCutFor(week);
   return cut < 0 || DAYS.indexOf(day) < cut;
 };
+/* THE COMEBACK WEEK (brief 39): seven days from the day it's started. A
+   day inside them reads its week at the comeback dose — spp.js's in
+   Strength, Power and Physique, builder.js's in a camp, with nothing of
+   the Edge's. The week views read the week as written; every day does
+   its own sum. */
+const COMEBACK = { spans: [] };
+const comebackRow = (w, day) => { if (!COMEBACK.spans.length || !day || !MODE.mac) return null;
+  const row = seasonRow(MODE.mac, w); if (!row || !row.mon || (row.program !== "spp" && row.program !== "camp")) return null;
+  const d = addDays(row.mon, DAYS.indexOf(day));
+  return COMEBACK.spans.some((x) => d >= x.from && d <= x.to) ? row : null; };
 const rxFor = (w, day) => {
-  if (MODE.mac) return seasonRxFor(MODE.mac, w, MODE.trans || MODE.pre ? true : edgeOnFor(w, day));
+  if (MODE.mac) { const cb = comebackRow(w, day);
+    const rx = seasonRxFor(MODE.mac, w, MODE.trans || MODE.pre ? true : cb ? false : edgeOnFor(w, day));
+    return cb ? (cb.program === "spp" ? sppComeback(rx) : campComeback(rx)) : rx; }
   let rx = baseRxFor(w); if (MODE.lastTen) rx = lastTenRx(rx);
   /* the Fighter's Sunday check gates its reactive jumps the same way */
   return MODE.fmac != null ? gated(classicMove(rx, MODE.fmac, w), MODE.fmac, w) : rx;
@@ -1532,10 +1547,13 @@ const prevDayKey = (macro, week, day, L) => { const i = DAYS.indexOf(day); if (i
    already the answer.
    ================================================================ */
 const CHECK_Q = CAMP_DAILY_CHECK.q;
+/* the four, and the fifth: ill? (metrics.js) */
+const CHECK_ALL = CHECK_Q.concat([CHECK_ILL_Q]);
 export const checkReady = (a) => {
   const ans = a || [];
+  if (isIll(ans)) return "R";
   if (ans.filter((x) => x === "y" || x === "n").length < CHECK_Q.length) return "";
-  const yes = ans.filter((x) => x === "y").length;
+  const yes = ans.slice(0, 4).filter((x) => x === "y").length;
   return yes >= 4 ? "R" : yes >= 2 ? "Y" : "G";
 };
 
@@ -1565,7 +1583,8 @@ const parseHHMM = (s, fallback) => { const m = String(s || "").match(/^\s*(\d{1,
 function dayClock(week, day, log, dk) {
   const rx = rxFor(week, day);
   const own = sessFor(day, rx) || S[day] || S.mon;
-  const noSess = !!rx.hold || (MODE.camp && !sessFor(day, rx)) || sleepDay(day, rx);
+  /* ill, on the morning check: no session today, so the day's clock and its food are a rest day's */
+  const noSess = !!rx.hold || (MODE.camp && !sessFor(day, rx)) || sleepDay(day, rx) || isIll((log[dk + "-check"] || {}).a);
   const def = noSess ? 5 * 60 : START_MIN(own);
   const startStr = (log[dk + "-start"] || {}).w || hhmm(def);
   const lt = lightsTarget(day);
@@ -1683,7 +1702,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const yellow = ready === "Y", red = ready === "R";
   const tops = topsOn(log, dkey);
   const workMax = (mk) => tops[mk] || num(maxes[mk]);
-  const calc = (mk, pct) => { const m = workMax(mk); if (!m || pct == null) return null; const adj = yellow ? 0.93 : 1;
+  const calc = (mk, pct) => { const m = workMax(mk); if (!m || pct == null) return null; const adj = (yellow ? 0.93 : 1) * (rx.comeback ? 0.9 : 1);
     const lo = Array.isArray(pct) ? pct[0] : pct, hi = Array.isArray(pct) ? pct[1] : pct; const a = r25(m * lo / 100 * adj), z = r25(m * hi / 100 * adj); return a === z ? [a] : [a, z]; };
   const engKind = b.eng ? (b.engKey === "base" ? "base" : rx[b.engKey || "eng"]) : null;
   const engDay = (weekDates && weekDates[DAYS.indexOf(day)]) || null;
@@ -1838,10 +1857,14 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
        of the range. Today's weight starts as last time's. */
     const boxOn = !!MODE.spp && md !== "bw" && !it.mk && !NO_LOAD[id];
     const last = boxOn ? lastSession(log, id, engDay || "9999-12-31", keyDate) : null;
-    const w0 = boxOn ? (cur.w0 != null ? String(cur.w0) : last ? String(Math.max(...last.sets.map((x) => x.w))) : "") : "";
-    const stepUp = boxOn && topOfRange(last, so.reps, so.n);
+    /* a comeback week starts every weight 10% under last time's */
+    const lastTop = last ? Math.max(...last.sets.map((x) => x.w)) : null;
+    const w0 = boxOn ? (cur.w0 != null ? String(cur.w0) : last ? String(rx.comeback && !last.cb ? r25(lastTop * 0.9) : lastTop) : "") : "";
+    const stepUp = boxOn && !rx.comeback && topOfRange(last, so.reps, so.n);
     const repNum = typeof so.reps === "number" ? String(so.reps) : (String(so.reps || "").match(/^\d+(\+\d+)?/) || [""])[0];
-    const velLift = b.vel && (it.mk === b.vel || it.mk === "cw_" + b.vel) && it.id !== "throw" && it.id !== "c_benchthrow" ? b.vel : null;
+    const velLift0 = b.vel && (it.mk === b.vel || it.mk === "cw_" + b.vel) && it.id !== "throw" && it.id !== "c_benchthrow" ? b.vel : null;
+    /* a comeback week's bar is 10% light: its speed is kept, and not judged against a target */
+    const velLift = rx.comeback ? null : velLift0;
     /* Strength, Power and Physique reads its target off the line at the set's own percentage */
     const velT = velLift ? (rx.spp ? targetFor(st && st.profiles, velLift, sppVelPhase(v(it.pct, rx)), v(it.pct, rx))
       : targetFor(st && st.profiles, velLift, rx.camp ? campPhaseOfWeek(rx.w) : phaseOfWeek(rx.doc || rx.w))) : null;
@@ -1854,7 +1877,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const defW = (i) => { if (md === "bw") return ""; for (let k = i - 1; k >= 0; k--) if (rows[k] && rows[k].w) return rows[k].w;
       if (i > 0 && afterKg != null) return String(afterKg); return md === "add" || !auto ? w0 : String(auto[0]); };
     /* Strength, Power and Physique's sets carry the exercise's name and the day, for NUMBERS */
-    const tag = MODE.spp ? { n: card.n, d: engDay } : {};
+    const tag = Object.assign(MODE.spp ? { n: card.n, d: engDay } : {}, rx.comeback ? { cb: 1 } : {});
     const put = (i, p) => { const next = rows.slice(); while (next.length < so.n) next.push({}); next[i] = Object.assign({}, next[i], p); setE(id, Object.assign({}, cur, { sets: next }, tag)); };
     const tap = (i) => { const r = rows[i] || {};
       if (r.ok) { put(i, { ok: false }); return; }
@@ -1886,6 +1909,10 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {!velT && v(b.spd, rx) && b.spdLine ? <div data-testid="speed-rule" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45 })}>{b.spdLine}</div> : null}
         <Input label={"Set 1 · mean of its two fastest reps (m/s)" + (velT ? " · target " + velT.v : "")} v={velT ? cur.v1 : cur.bs}
           on={(val) => setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay } : { bs: val }))} ph="m/s" />
+        {/* a speed typed without its point is read as hundredths; one that can't be a bar speed is refused, here, as it's typed */}
+        {speedNote(velT ? cur.v1 : cur.bs) ? <div data-testid="speed-note" style={Object.assign({}, mno, { fontSize: T3, lineHeight: 1.4, marginTop: 6, color: speedState(velT ? cur.v1 : cur.bs) === "bad" ? C.bad : C.ash })}>{speedNote(velT ? cur.v1 : cur.bs)}</div> : null}
+        {/* a profile that can't be used says so: the target above is the typical one */}
+        {velT && velT.bad ? <div data-testid="profile-bad" style={Object.assign({}, bdy, { fontSize: T3, lineHeight: 1.45, marginTop: 8, color: C.bad })}>Your profile for this lift can't be used: {velT.bad}. The target is the typical one. Put it right in MORE → Settings → The profile.</div> : null}
         {verdict ? <div data-testid="bar-verdict" style={Object.assign({}, dsp, { fontSize: T2, fontWeight: 800, letterSpacing: .4, marginTop: 12, color: vcol })}>{verdict.line}{afterKg != null ? " · " + afterKg + " KG" : ""}</div> : null}
         {verdict ? <div style={Object.assign({}, mno, { fontSize: T3, color: C.ash, marginTop: 4, lineHeight: 1.4 })}>{verdict.why}</div> : null}
         {verdict && verdict.kind === "up" && it.mk && wmNow ? (cur.bumped
@@ -1913,6 +1940,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
           <div data-testid="weight-box" style={{ marginTop: 14 }}>
             {last ? <div data-testid="last-time" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.5 })}>{lastLine(last, md)}</div> : null}
             {stepUp ? <div data-testid="step-up" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 6 })}>Top of the range on every set last time — add the smallest step today</div> : null}
+            {rx.comeback ? <div data-testid="comeback-weight" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.brass, lineHeight: 1.5, marginTop: 6 })}>Comeback week — about 10% under last time</div> : null}
             <Input label={md === "add" ? "ADDED WEIGHT (KG)" : "WEIGHT (KG)"} v={w0} on={(val) => setE(id, Object.assign({}, cur, { w0: val }, tag))} ph="kg" />
           </div>) : null}
         <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={adjust} speed={speed} prev={wasRow} next={slot ? nextI : -1} />
@@ -1991,7 +2019,7 @@ const shortTitle = (week) => {
 function Today(props) {
   const {
     macro, week, day, isToday, shownIso, done, setDone, log, setLog, maxes, bw,
-    ready, sparPrev, swapped, note, setNote,
+    ready, readyStored, sparPrev, swapped, note, setNote,
     startTimer, onSetMax, autoRest, addBody,
     calis, taper, rangeWeek, campLabel, peakHR, setEasyPeak,
     morning, setMorning, weekDates, st, imRec, setTick,
@@ -2036,7 +2064,7 @@ function Today(props) {
   const dk = dayKey(macro, week, day), dl = done[dk] || [];
   const yellow = effReady === "Y";
   const tops = topsOn(log, dk);
-  const calc = (mk, pctv) => { const m = tops[mk] || num(maxes[mk]); if (!m || pctv == null) return null; const adj = yellow ? 0.93 : 1;
+  const calc = (mk, pctv) => { const m = tops[mk] || num(maxes[mk]); if (!m || pctv == null) return null; const adj = (yellow ? 0.93 : 1) * (rx.comeback ? 0.9 : 1);
     const lo = Array.isArray(pctv) ? pctv[0] : pctv, hi = Array.isArray(pctv) ? pctv[1] : pctv;
     const a = r25(m * lo / 100 * adj), z = r25(m * hi / 100 * adj); return a === z ? [a] : [a, z]; };
   const markL = (L, val) => { const cur = done[dk] || []; const has = cur.indexOf(L) >= 0; if (!!val === has) return;
@@ -2078,14 +2106,46 @@ function Today(props) {
     { desc: MORNING_FIVE.words,
       input: () => <Checklist rows={MORNING_FIVE.rows.map((r) => ({ n: r.n, text: r.text }))} ticks={m5Ticks}
         onTick={(i) => { const n = Object.assign({}, log); n[m5Key] = { t: Object.assign({}, m5Ticks, { [i]: !m5Ticks[i] }) }; setLog(n); buzz(20); }} /> });
-  const mCheck = im("m-check", C.cobalt, "The check", "4 yes / no", 1, "check",
-    { input: () => <CheckTaps qs={CHECK_Q} answers={checkA} setAnswers={setCheckA} result={readNow.level} line={(MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} /> });
+  /* THE CHECK: five taps, and it can't be ticked without them — the row is
+     done when every question is answered, and NEXT waits for that. Ill is
+     no training today. */
+  const ill = isIll(checkA);
+  const checkIsDone = checkDone(checkA);
+  /* today's check still to answer — a day's colour set without the taps (an older day's) counts as answered */
+  const checkLegacy = !!readyStored && !(checkA || []).some((x) => x === "y" || x === "n");
+  const checkOpen = isToday && !checkIsDone && !checkLegacy;
+  const mCheck = Object.assign(im("m-check", C.cobalt, "The check", "5 yes / no", 1, "check",
+    { input: () => (
+        <div>
+          <CheckTaps qs={CHECK_ALL} answers={checkA} setAnswers={setCheckA} result={readNow.level}
+            line={ill ? ILL_LINE : (MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} notes={ill ? [ILL_TODAY, ILL_BACK] : null} />
+          {illHint(readNow.over) && !ill ? <div data-testid="ill-hint" style={Object.assign({}, bdy, { fontSize: T3, color: C.warn, lineHeight: 1.45, marginTop: 10 })}>{illHint(readNow.over)}</div> : null}
+          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>All five, then NEXT. The session's loads come off these answers.</div> : null}
+        </div>) }), { done: checkIsDone || checkLegacy, mark: () => {}, need: isToday });
   /* MAKING WEIGHT: the scales start the morning, while the plan is on —
      and from the day the limit goes in, so the line's start has its
      seven-morning average */
   const wd = wt ? wt.day(shownIso) : null;
   const wPre = !wd && !!wt && !!wt.start && !!wt.setAt && shownIso >= wt.setAt && shownIso < wt.start;
-  const mScales = wd || wPre ? im("m-scales", C.brass, "Every morning — the scales", "kg to 0.1 · before you eat or drink", 1, "scales",
+  /* THE SCALES, EVERY MORNING, IN EVERY PROGRAMME (brief 39): with no
+     weight plan running the row is still the morning's first — the
+     food's Sunday check reads these numbers, and the line says which way
+     the week has gone */
+  const plainScales = () => im("m-scales", C.brass, "Every morning — the scales", "kg to 0.1 · before you eat or drink", 1, "scales",
+    { desc: SCALES_EVERY_TEXT,
+      input: () => { const kg = (morning[shownIso] || {}).kg;
+        const ws = {}; Object.keys(morning || {}).forEach((d) => { const x = num(String((morning[d] || {}).kg == null ? "" : (morning[d] || {}).kg).replace(",", ".")); if (x > 0) ws[d] = x; });
+        return (
+          <div style={{ marginTop: 14 }}>
+            <label style={{ display: "block" }}>
+              <span style={Object.assign({}, mno, { display: "block", fontSize: T3, color: C.ash, marginBottom: 4 })}>THIS MORNING (KG)</span>
+              <input data-testid="scales-input" aria-label="This morning's weight in kg" value={kg == null ? "" : kg} inputMode="decimal" placeholder="—"
+                onChange={(e) => setMorning(Object.assign({}, morning, { [shownIso]: Object.assign({}, morning[shownIso] || {}, { kg: e.target.value }) }))}
+                style={Object.assign({}, mno, { width: "100%", background: C.ink, border: "1.5px solid " + C.brass, borderRadius: 14, color: C.chalk, fontSize: 44, fontWeight: 700, textAlign: "center", padding: "10px 8px", minHeight: 84 })} />
+            </label>
+            <div data-testid="scales-line" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, marginTop: 10, lineHeight: 1.45 })}>{weightTrend(ws, shownIso).line}</div>
+          </div>); } });
+  const mScales = !(wd || wPre) ? plainScales() : im("m-scales", C.brass, "Every morning — the scales", "kg to 0.1 · before you eat or drink", 1, "scales",
     { desc: (wd && wd.kind === "fight" && wd.cfg.weighIn === "day" ? ["Fight morning: nothing before the scales. Nothing to eat until you've weighed in; sip water."] : [])
         .concat(wd && wd.kind === "weighin" ? ["Weigh-in day: wake, toilet, scales. The app checks the number against your weigh-in morning aim."] : [])
         .concat(wPre ? ["The weight plan starts with the camp, on " + fmtDate(addDays(wt.start, 1)) + ". Until then the food runs as printed; the scales are here so the line has your average on the day it's drawn."] : []).concat(SCALES_TEXT),
@@ -2102,7 +2162,7 @@ function Today(props) {
               : <div data-testid="scales-line" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, marginTop: 10, lineHeight: 1.45 })}>
                   SEVEN-MORNING AVERAGE <span style={{ color: C.chalk, fontWeight: 700 }}>{wt.avg(shownIso) == null ? "— (3 mornings)" : (Math.round(wt.avg(shownIso) * 10) / 10).toFixed(1)}</span> · THE PLAN STARTS <span style={{ color: C.brass, fontWeight: 700 }}>{fmtDate(addDays(wt.start, 1)).toUpperCase()}</span>
                 </div>}
-          </div>); } }) : null;
+          </div>); } });
 
   /* ---------------- THE HEAD CHECK ----------------
      The morning after a fight, the first row of the day. Asked every
@@ -2148,7 +2208,11 @@ function Today(props) {
   const weekly = [];
   let cards = [];
 
-  if (MODE.camp && !sessFor(day, rx)) {
+  if (ill) {
+    /* ILL on the morning check: no training today — one row that says so */
+    sessItems.push({ id: "S:ill", colour: C.bad, n: "No training today", s: "Ill · rest, fluids and food", mins: 0,
+      done: dl.indexOf("ILL") >= 0, mark: (val) => markL("ILL", val), desc: [ILL_TODAY, ILL_BACK] });
+  } else if (MODE.camp && !sessFor(day, rx)) {
     const bl = campBlank(day, rx);
     sessItems.push({ id: "S:blank", colour: bl.c, n: bl.h, s: DSH[day] + (campLabel ? " " + campLabel(day) : ""), mins: 0,
       done: dl.indexOf("BLANK") >= 0, mark: (val) => markL("BLANK", val), desc: bl.l.map((x) => (typeof x === "string" ? x : x.n + (x.s ? " — " + x.s : ""))) });
@@ -2377,6 +2441,8 @@ function Today(props) {
   }
   const dinner = feedAt((r) => r.slot === "dinner");
   const evEnd = Math.min(dinner ? dinner.t : tMin("18:30"), tMin("20:00"));
+  /* ill: the evening's work comes off with the session */
+  if (ill) ev.splice(0, ev.length);
   const evTotal = ev.reduce((a, x) => a + (x.mins || 0), 0);
   const floor = feedAt((r) => r.t === tMin("17:00")) || fuelItems.find((x) => x.t === tMin("17:00")) ? tMin("17:05") : tMin("16:05");
   let et = Math.max(floor, evEnd - evTotal);
@@ -2428,6 +2494,8 @@ function Today(props) {
   const nextAfter = (i) => all.slice(i + 1).find((x) => !x.done) || all.find((x, j) => j !== i && !x.done) || null;
   const nxt = cur ? nextAfter(curIdx) : null;
   const finish = () => { if (!cur) return;
+    /* the check can't be passed without its answers */
+    if (cur.need && !cur.done) { buzz([40, 60, 40]); return; }
     /* the app sets the working max off a logged top triple */
     if (cur.gym && cur.gym.kind === "top") { const e = log[dk + "-" + cur.gym.item.id] || {}, mk = cur.gym.item.mk, est = num(e.est);
       if (est && num(maxes[mk]) !== est) onSetMax(mk, est, "top triple × 1.08 · " + macro + week, (MODE.prep || MODE.spp) && rx.testWeek ? ["cw_" + mk] : []); }
@@ -2443,19 +2511,21 @@ function Today(props) {
   const gp = { rx, week, macro, day, log, setLog, maxes, bw, ready: effReady, startTimer: startZ, stopTimer, autoRest, calis, st, openTool, onSetMax, weekDates, wt, slot };
 
   /* ---------------- HOME: the day at a glance ---------------- */
-  const sessList = sessItems.filter((x) => x.id !== "S:sleep" && x.id !== "S:blank");
+  const sessList = sessItems.filter((x) => x.id !== "S:sleep" && x.id !== "S:blank" && x.id !== "S:ill");
   const sessDone = sessList.filter((x) => x.done).length;
   const sessNext = sessList.find((x) => !x.done) || sessList[0] || null;
   const openAt = (it) => { if (it) go(it.id); setWhole(false); };
   const hero = (() => {
     const over = isToday ? "Today's session" : fmtDate(shownIso);
     if (!sessList.length) { const it = sessItems[0], blank = !!it && it.id === "S:blank";
+      if (it && it.id === "S:ill") return { state: "rest", over, title: "Ill — no training today", text: ILL_TODAY + " " + ILL_BACK };
       return { state: "rest", over, title: blank ? titleCase(it.n) : "Rest day", text: blank ? (it.desc || []).join(" ") : "Sleep. No alarm." }; }
     const src = sessFor(srcDay, rx) || own, line = String((rx.fit && src.tf) || (rx.au && src.ta) || (rx.tw && src.tt) || src.t || ""), cut = line.indexOf(" — ");
     const state = sessDone >= sessList.length ? "done" : sessDone ? "going" : "todo";
     return { state, over, title: cut > 0 ? titleCase(line.slice(0, cut)) : (line || titleCase(src.n)), text: cut > 0 ? line.charAt(cut + 3).toUpperCase() + line.slice(cut + 4) : "",
       facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess ? null : "Starts " + hhmm(startMin)].filter(Boolean),
-      done: sessDone, total: sessList.length, go: () => openAt(sessNext),
+      /* today's session opens on the morning check until it's answered */
+      done: sessDone, total: sessList.length, go: () => openAt(checkOpen && state !== "done" ? mCheck : sessNext),
       label: !isToday ? "OPEN THE SESSION" : state === "done" ? "LOOK BACK AT IT" : state === "going" ? "CONTINUE" : "START SESSION" }; })();
 
   if (whole) {
@@ -2626,9 +2696,11 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
         </Card>) : null}
 
       {DAYS.map((d, di) => { const dk = dayKey(macro, week, d); const n = (done[dk] || []).length;
-        const sess = sessFor(d, rx);
-        const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length; const full = tot > 0 && n >= tot;
-        const sl = sleepDay(d, rx);
+        /* the day's own prescription: a comeback week's days read at its dose */
+        const rxd = rxFor(week, d);
+        const sess = sessFor(d, rxd);
+        const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rxd).length; const full = tot > 0 && n >= tot;
+        const sl = sleepDay(d, rxd);
         const blank = (MODE.camp || MODE.trans) && !sess;
         return (
           <Card key={d} s={{ padding: 0, opacity: blank ? .6 : 1 }}>
@@ -2636,7 +2708,7 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
               <span style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                   <span style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{(sess ? sess.n : DSH[d])}{row ? " · " + shortDate(addDays(row.mon, di)) : ""}{sess && sess.pm ? " · PM" : ""}</span>
-                  <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: "nowrap" })}>{sl || blank ? "" : !MODE.camp && d === "sat" && rx.test ? "TEST DAY" : Math.round(num((lens || {})[d]) > 0 ? num(lens[d]) : dayMinutes(d, rx)) + " MIN"}</span>
+                  <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: "nowrap" })}>{sl || blank ? "" : !MODE.camp && d === "sat" && rx.test ? "TEST DAY" : Math.round(num((lens || {})[d]) > 0 ? num(lens[d]) : dayMinutes(d, rxd)) + (rxd.comeback ? " MIN · COMEBACK" : " MIN")}</span>
                 </div>
                 <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 4, lineHeight: 1.4 })}>{sl ? "SLEEP. No alarm." + (d === "fri" ? " RANGE at home in the evening." : "") : blank ? (MODE.camp ? campBlank(d, rx).h : "The head check holds the transition — nothing until a doctor has cleared you") : !MODE.camp && d === "sat" && rx.test ? "Sprint · jump · throws · squat · bench · pull · tape" : (rx.fit && sess.tf) || (rx.au && sess.ta) || (rx.tw && sess.tt) || sess.t}</div>
               </span>
@@ -2668,7 +2740,7 @@ function Bars({ data, unit }) {
 
 /* The erg outputs, gathered by session type, so the same session is only
    ever read against another one of its own kind. */
-const ERG_TYPE_NAME = { vo2: "4-minute intervals", vo2s: "4-minute intervals · 3 × 4", sb: "6-second bursts", sb4: "6-second bursts · four", pr: "Pressure rounds", pr2: "Pressure rounds · two", pa: "Pressure rounds · arms-only third minute", pa1: "Pressure rounds · one round", arm3: "The arms-only test", mod: "Moderate intervals", lac: "40-second repeats", lac2: "40-second repeats · 2 × 6",
+const ERG_TYPE_NAME = { vo2: "4-minute intervals", vo2s: "4-minute intervals · 3 × 4", sb: "6-second bursts", sb4: "6-second bursts · four", pr: "Pressure rounds", pr2: "Pressure rounds · two", pa: "Pressure rounds · arms-only third minute", pa1: "Pressure rounds · one round", pa2: "Pressure rounds · two, arms-only third minute", arm3: "The arms-only test", mod: "Moderate intervals", lac: "40-second repeats", lac2: "40-second repeats · 2 × 6",
   rz: "Repeat bursts", rz1: "Repeat bursts · one set", rz3: "Repeat bursts · one set", tempo: "Tempo intervals", thr: "Threshold",
   erg: "Rounds on the erg", fp: "Fight-pace rounds", easy: "Easy", easy15: "Easy flush", sim: "The simulation", t20: "The 20-minute test" };
 /* `camp` is the view: true for the camp, "prep" for Prep, false for the
@@ -3022,7 +3094,9 @@ function FightSettings({ st, replan, season, dayIso }) {
   const restartNow = !!(pending && pending.inputs && pending.inputs.restart);
   const repeatNow = !!(pending && pending.inputs && pending.inputs.repeat);
   /* a fight that has passed drops off the list; the next takes its place */
-  const cur = Object.assign({ booked: false, classic: false, spp: false }, FIGHT_DEFAULTS, liveSeason(st.season || {}, dayIso), restartNow ? { restart: true } : {}, repeatNow ? { repeat: true } : {});
+  /* and the comeback week's: the week the cycle picks up at */
+  const resumeNow = pending && pending.inputs && pending.inputs.resume ? { resume: pending.inputs.resume, resumeTwice: pending.inputs.resumeTwice } : {};
+  const cur = Object.assign({ booked: false, classic: false, spp: false }, FIGHT_DEFAULTS, liveSeason(st.season || {}, dayIso), restartNow ? { restart: true } : {}, repeatNow ? { repeat: true } : {}, resumeNow);
   const [draft, setDraft] = useState(cur);
   useEffect(() => { setDraft(cur); }, [JSON.stringify(st.season || {}), restartNow, repeatNow]);
   const d = draft;
@@ -3179,7 +3253,7 @@ function WeightSettings({ wt, dayIso }) {
     </div>);
 }
 
-function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt }) {
+function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback }) {
   const [io, setIo] = useState(""); const [showIo, setShowIo] = useState(false); const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState(""); const fileRef = useRef(null);
   const [newer, setNewer] = useState("");
@@ -3194,6 +3268,16 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </div>
         <SetCard id="season" title="The season">
         <FightSettings st={st} replan={replan} season={season} dayIso={dayIso} />
+        {comeback ? (
+          <div data-testid="comeback-settings" style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid " + C.line }}>
+            <Lab>Coming back from time off</Lab>
+            <Note c={C.chalk} s={{ marginTop: 4 }}>{COMEBACK_RULE}</Note>
+            <Note>{COMEBACK_ILL}</Note>
+            {comeback.on ? <Note c={C.brass} bold>The comeback week is running, to {fmtDate(st.comeback.to)}.</Note> : null}
+            {comeback.on ? <Btn c={C.ash} s={{ width: "100%", marginTop: 8 }} on={comeback.end}>END THE COMEBACK WEEK</Btn>
+              : comeback.can ? <Btn c={C.brass} s={{ width: "100%", marginTop: 8 }} on={comeback.start}>START THE COMEBACK WEEK TODAY</Btn>
+              : <Note>It runs in Strength, Power and Physique and in a camp before its fight week. Prep has START AGAIN.</Note>}
+          </div>) : null}
         {wt ? <WeightSettings wt={wt} dayIso={dayIso} /> : null}
         <Note>{fuelPhase ? <span>The food reads today as <span style={{ color: C.chalk, fontWeight: 600 }}>{FUEL_PHASES[fuelPhase].n}</span> — {FUEL_PHASES[fuelPhase].chg || "the day as printed"}.</span> : "The food runs the day as printed."}</Note>
         </SetCard>
@@ -3637,6 +3721,8 @@ export default function App() {
   /* THE EDGE: the switch, and the mornings the check has recorded */
   EDGE.manual = st.edge !== false;
   EDGE.ready = readyMap;
+  /* the comeback week that's running, and the ones before it: a day lived at that dose still reads at it */
+  COMEBACK.spans = (st.comeback && st.comeback.from ? [st.comeback] : []).concat(st.comebackOld || []).filter((x) => x && x.from && x.to);
   GATE.log = log; GATE.profiles = st.profiles || null;
   MOVE.start = st.moveStart || MOVE_SINCE;
 
@@ -3679,16 +3765,16 @@ export default function App() {
 
   const dk = dayKey(shown.macro, shown.week, shown.day);
   const pdk = prevDayKey(shown.macro, shown.week, shown.day, L);
-  const weekStats = useMemo(() => { let g = 0, y = 0, r = 0, slow = 0, spr = 0, dn = 0, planned = 0; const rx = rxFor(shown.week);
-    DAYS.forEach((d) => { const k = dayKey(shown.macro, shown.week, d); const rv = readyMap[k]; if (rv === "G") g++; if (rv === "Y") y++; if (rv === "R") r++;
+  const weekStats = useMemo(() => { let g = 0, y = 0, r = 0, slow = 0, spr = 0, dn = 0, planned = 0;
+    DAYS.forEach((d) => { const rx = rxFor(shown.week, d); const k = dayKey(shown.macro, shown.week, d); const rv = readyMap[k]; if (rv === "G") g++; if (rv === "Y") y++; if (rv === "R") r++;
       if (boxMap[k] === "slow") slow++; if (sparMap[k]) spr++;
       const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length; if (tot) { planned++; if ((done[k] || []).length >= tot) dn++; } });
-    return { g, y, r, slow, spar: spr, done: dn, planned }; }, [readyMap, boxMap, sparMap, done, shown.macro, shown.week, program, season, st.edge, st.lastTen]);
+    return { g, y, r, slow, spar: spr, done: dn, planned }; }, [readyMap, boxMap, sparMap, done, shown.macro, shown.week, program, season, st.edge, st.lastTen, st.comeback]);
   const weekDoneMap = useMemo(() => { const out = {};
     const wks = MODE.mac ? segmentOf(seasonRow(vw.macro, vw.week)).map((r) => r.kw) : Array.from({ length: L }, (_, i) => i + 1);
-    for (const w of wks) { const rx = rxFor(w); let dn = 0, tot = 0;
-    DAYS.forEach((d) => { const t = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length; if (t) { tot++; if ((done[dayKey(vw.macro, w, d)] || []).length >= t) dn++; } });
-    out[w] = tot ? dn / tot : null; } return out; }, [done, vw.macro, vw.week, L, program, season, st.edge, st.lastTen]);
+    for (const w of wks) { let dn = 0, tot = 0;
+    DAYS.forEach((d) => { const rx = rxFor(w, d); const t = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length; if (t) { tot++; if ((done[dayKey(vw.macro, w, d)] || []).length >= t) dn++; } });
+    out[w] = tot ? dn / tot : null; } return out; }, [done, vw.macro, vw.week, L, program, season, st.edge, st.lastTen, st.comeback]);
 
   /* ---------------- THE DAY'S TICKS AND RANGE'S CLOCK ----------------
      Iron Mind was taken out on 20 November 2026; its day record still holds
@@ -3890,7 +3976,7 @@ export default function App() {
     ergUnit: st.ergUnit || "w", peakHR, setEasyPeak: (val) => setSt(Object.assign({}, st, { easyPeak: val })), morning, setMorning, weekDates, st,
     imRec: imDay[shownIso] || {},
     setTick: tickOn(shownIso),
-    ready: readyNow,
+    ready: readyNow, readyStored: readyMap[dk] || "",
     sparPrev: !!sparMap[pdk], sparThis: !!sparMap[dk], setSparThis: (val) => setSparMap(Object.assign({}, sparMap, { [dk]: val })),
     swapped: !!swapMap[dk], setSwapped: (val) => setSwapMap(Object.assign({}, swapMap, { [dk]: val })),
     box: boxMap[dk] || "", setBox: (val) => setBoxMap(Object.assign({}, boxMap, { [dk]: val })),
@@ -4004,7 +4090,7 @@ export default function App() {
     return camps.filter((r) => r.campStart === now.campStart).map((row) => ({ row, rx: rowRx(row, true) }));
   }, [season, dayIso]);
   /* RE-PLAN: from today forward — the plans before stay as they were */
-  const replan = (inp, fromIn, why) => {
+  const replan = (inp, fromIn, why, extra) => {
     const from = fromIn || planStartFor(dayIso);
     const inputs = Object.assign({}, inp, { fight: inp.booked ? inp.fight : null });
     WEIGHT_FIELDS.forEach((k) => { if (inputs[k] != null && String(inputs[k]).trim() !== "") inputs[k] = String(inputs[k]).replace(",", "."); });
@@ -4027,8 +4113,8 @@ export default function App() {
     const what = why || changeLine(st.season, inputs, runningNow, was && was.doc) || "Re-planned";
     const line = what + ". From " + fmtDate(from) + ": " + describeSeason(s2, from);
     /* START AGAIN goes in the plan, never in the answers */
-    const kept = Object.assign({}, inputs); delete kept.restart; delete kept.repeat;
-    setSt(Object.assign({}, st, { season: kept, plans: plans2, fightDate: inputs.booked ? inputs.fight : null, planNote: line, planNoteAt: dayIso, wdraws }));
+    const kept = Object.assign({}, inputs); delete kept.restart; delete kept.repeat; delete kept.resume; delete kept.resumeTwice;
+    setSt(Object.assign({}, st, { season: kept, plans: plans2, fightDate: inputs.booked ? inputs.fight : null, planNote: line, planNoteAt: dayIso, wdraws }, extra || {}));
     setSelDay(null); setViewRaw(null);
   };
   /* THE TESTS CORRECT THE ANSWER: the first scored simulation's fade —
@@ -4053,6 +4139,27 @@ export default function App() {
     setSt(Object.assign({}, st, { season: inputs, plans: plans2, fadeDone: done1, planNoteAt: dayIso,
       planNote: "Your first scored rounds held " + Math.round(fade) + "% — that reads as " + fit + " fitness, not " + first.row.camp.fitness + ". From " + fmtDate(next) + ": " + describeSeason(s2, next) }));
   }, [loaded, log, campRowsNow]);
+  /* THE WAY BACK IN (brief 39): seven days or more with no session ticked,
+     in training weeks, and TODAY offers the comeback week. One tap starts
+     it: seven days from today at the comeback dose; in Strength, Power and
+     Physique the cycle picks up at the week you'd reached. */
+  const cbOn = !!st.comeback && !!st.comeback.from && dayIso >= st.comeback.from && dayIso <= st.comeback.to;
+  const cbOffer = useMemo(() => (loaded && !cbOn ? comebackOffer(season, done, log, dayIso) : null), [loaded, cbOn, season, done, log, dayIso]);
+  const cbShow = cbOffer && st.comebackNo !== cbOffer.last ? cbOffer : null;
+  const startComeback = () => {
+    const offer = comebackOffer(season, done, log, dayIso);
+    const cb = { from: dayIso, to: addDays(dayIso, 6), gap: offer ? offer.gap : null };
+    /* an earlier comeback week keeps its days */
+    const old = (st.comeback && st.comeback.from && st.comeback.to < dayIso ? [st.comeback] : []).concat(st.comebackOld || []).slice(0, 8);
+    const res = offer && st.season ? comebackResume(season, done, log, dayIso, offer) : null;
+    if (res) replan(Object.assign({}, st.season, { resume: res.resume, resumeTwice: res.twice || undefined }), planStartFor(dayIso),
+      "The comeback week: seven days from today at half the sets, and the cycle picks up at week " + res.resume, { comeback: cb, comebackOld: old });
+    else setSt(Object.assign({}, st, { comeback: cb, comebackOld: old }));
+  };
+  /* ended early: the days already lived at its dose keep it; today is back to the week as written */
+  const endComeback = () => { const c = st.comeback, y = addDays(dayIso, -1);
+    setSt(Object.assign({}, st, { comeback: null, comebackOld: (c && c.from <= y ? [{ from: c.from, to: y < c.to ? y : c.to }] : []).concat(st.comebackOld || []).slice(0, 8) })); };
+  const cbProgram = curRow && curRow.program === "camp" ? "camp" : "spp";
   /* the head check after the last fight, still open in a week that works towards the next one */
   const headOpen = loaded ? headOpenOn(season, st.head, shownIso) : null;
   const noMaxes = loaded && !MODE.camp && !num(maxes.squat) && !num(maxes.bench);
@@ -4143,6 +4250,13 @@ export default function App() {
                 {noMaxes ? <Btn c={C.brass} fill s={{ width: "100%", marginBottom: 12 }} on={() => setTab("track")}>FIRST — ENTER YOUR MAXES</Btn> : null}
                 {st.planNote && st.planNoteAt && addDays(st.planNoteAt, 7) > dayIso ? <Banner kind="ok" testid="plan-note">{planWords(st.planNote)}</Banner> : null}
                 {headOpen ? <Banner kind="bad" testid="head-open">{headOpen.state === "yes" ? HEAD_OPEN_YES : HEAD_OPEN_ASK}</Banner> : null}
+                {cbShow && isToday ? <Banner kind="warn" testid="comeback-offer" action={
+                  <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                    <Btn c={C.brass} fill on={startComeback}>START THE COMEBACK WEEK</Btn>
+                    <Btn small c={C.ash} on={() => setSt(Object.assign({}, st, { comebackNo: cbShow.last }))}>NOT NOW</Btn>
+                  </div>}>{comebackOfferLine(cbShow.gap, cbShow.program)}</Banner> : null}
+                {cbOn && curRow && (curRow.program === "spp" || curRow.program === "camp") ? <Banner kind="ok" testid="comeback-on">
+                  {comebackOnLine(Math.round((parseISO(dayIso) - parseISO(st.comeback.from)) / 86400000) + 1, cbProgram, fmtDate(addDays(st.comeback.to, 1)))}</Banner> : null}
                 {wt && isToday && wt.plan.line && wt.plan.lines[wt.plan.lines.length - 1].at === dayIso ? (() => { const ln = wt.plan.lines[wt.plan.lines.length - 1], last = wt.plan.timeline[wt.plan.timeline.length - 1];
                   return <LineCard line={ln} step={ln.step} from={last && last.from > dayIso ? last.from : null} />; })() : null}
                 {wcfg && dayIso === addDays(wcfg.fight, 1) ? <Card ac={C.moss}><Note c={C.chalk} s={{ marginTop: 0 }}>{AFTER_FIGHT_TEXT}</Note></Card> : null}
@@ -4226,7 +4340,8 @@ export default function App() {
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
                 {moreSub === "settings" ? <Settings st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
-                    season={season} openProfile={() => setTool({ kind: "profile" })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt} /> : null}
+                    season={season} openProfile={() => setTool({ kind: "profile" })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}
+                    comeback={{ on: cbOn, can: !!curRow && (curRow.program === "spp" || (curRow.program === "camp" && curRow.id !== "FW")), start: startComeback, end: endComeback }} /> : null}
               </div>) : null}
           </Guard>)}
       </div>

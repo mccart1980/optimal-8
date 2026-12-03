@@ -46,6 +46,9 @@ describe("brief 38 on the screens", () => {
     expect(planWords("Then the fight on Sat 5 Jun, 6 × 2: the easy week, then FW.")).toBe("Then the fight on Sat 5 Jun, 6 × 2: the easy week, then fight week.");
     expect(planWords("3 weeks of Strength, Power and Physique (S2 · S3 · S4), then the camp you're on carries on: S · FW."))
       .toBe("3 weeks of Strength, Power and Physique (weeks 2 to 4), then the camp you're on carries on: sharpen · fight week.");
+    /* a week run twice, and the cycle starting again: each unbroken run on its own */
+    expect(planWords("carries on: S6 · S6 · S7 · S8, test week")).toBe("carries on: week 6, then weeks 6 to 8, test week");
+    expect(planWords("(S10 · S11 · S12 · S1 · S2 · S3 · S4), then")).toBe("(weeks 10 to 12, then weeks 1 to 4), then");
     /* Prep's weeks are not the camp's: P1 · P2 · P3 with no fight week after them stay as they are */
     expect(planWords("Prep carries on: P1 · P2 · P3 · P4, test day Sat 30 Jan.")).toBe("Prep carries on: P1 · P2 · P3 · P4, test day Sat 30 Jan.");
   });

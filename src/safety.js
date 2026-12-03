@@ -134,6 +134,17 @@ export const HEAD_DOCTOR = "See a doctor before any training, and nothing hard u
 export const HEAD_AE = "A severe or worsening headache, repeated vomiting, confusion or drowsiness is A&E, straight away.";
 export const HEAD_WHY = "The app asks the morning after the fight, and the transition doesn't start until you've answered.";
 export const HEAD_CLEARED = "A doctor has cleared me, and I'm symptom-free";
+/* THE COMEBACK WEEK (brief 39). Seven days or more with no session
+   ticked, in training weeks, and TODAY offers it; Settings starts it by
+   hand. Seven days from the day it starts. */
+export const COMEBACK_DOSE = { spp: "half the sets, about 10% off every bar, the flying sprints at 90%, box jumps only, two pressure rounds and three 4-minute efforts",
+  camp: "the sets and the intervals down a third, about 10% off every bar, the hard sessions at 90% effort, the sprints at 90%, box jumps only, the rounds at the fight's own number" };
+export const comebackOfferLine = (gap, program) => gap + " days since your last ticked session. Coming back from time off or illness? The comeback week runs the next seven days at "
+  + (COMEBACK_DOSE[program] || COMEBACK_DOSE.spp) + ". Nothing flat out. Then the full week.";
+export const comebackOnLine = (n, program, fullFrom) => "Comeback week, day " + n + " of 7: " + (COMEBACK_DOSE[program] || COMEBACK_DOSE.spp) + ". Nothing flat out. Full sessions from " + fullFrom + ".";
+export const COMEBACK_RULE = "After seven days or more off, the first seven days back are the comeback week. In Strength, Power and Physique the cycle then picks up at the week you'd reached — after two weeks or more off, the week before it. In a camp the weeks don't move: the fight doesn't.";
+export const COMEBACK_ILL = "After an illness: start it when you feel right and your resting heart rate has been within 5 of your normal for two mornings. If it was an injury and the same pain is there two weeks running, that's a physio first.";
+
 /* THE HEAD CHECK AND THE NEXT FIGHT. The check holds the easy weeks after
    a fight, but the next fight's own week still comes. While the check is
    unanswered, or answered yes with no all-clear marked, every day of a

@@ -4,12 +4,21 @@
 Open the app. Today shows the day and what's next: tap it, or START SESSION at the gym. From there it shows one thing at a time. Do it, press NEXT; at the gym, LOG SET after each set. That's the whole system. If you only ever read this page, read this page.
 
 ## THE MORNING, IN ORDER
-1. **A weight limit in?** Toilet, then the scales — before you eat or drink, nothing on. Type the number. No limit, the app doesn't show it.
+1. **The scales, every morning, in every programme.** Toilet, then the scales — before you eat or drink, nothing on. Type the number. The app keeps the average of your last seven mornings and says which way the week has gone: holding, up or down. With a weight limit in, the same row runs the weight plan.
 2. Strap on, lie still one minute. Type the two numbers from the strap app: resting heart rate and HRV.
 3. The five joint circles — the app times them. From Monday 16 November they go: the movement block at the gym does their job.
-4. Four yes/no taps. The app says GREEN, YELLOW or RED.
+4. Five yes/no taps. The app says GREEN, YELLOW or RED once all five are in, and not before. START SESSION opens them first, and NEXT waits for them.
 
 **GREEN** — do the session as written. **YELLOW** — the app has already taken 7% off your weights and told you to go easier on the bike; skip the last block. **RED** — warm-up, neck, hands, stretch at home. No lifting, no sprinting, no jumping today.
+
+**The fifth tap is ILL** — a temperature, a bad chest, or aching all over. Yes means no training today: the session and the evening's work come off the day. A runny nose or a sore throat on its own, with no temperature, is a no: train, and keep it easy. Come back when you feel right and your resting heart rate has been within 5 of your normal for two mornings.
+
+## COMING BACK AFTER TIME OFF
+After seven days or more with no session ticked, Today offers **the comeback week**: one tap, and the next seven days run at the comeback dose. Settings → The season starts it by hand, and ends it.
+
+- **In Strength, Power and Physique:** half the sets, about 10% off every bar, the flying sprints at 90%, box jumps only, two pressure rounds, three 4-minute efforts, the pushes at 7 out of 10. The twelve weeks then pick up at the week you'd reached — after two weeks or more off, the week before it — and that week runs in full.
+- **In a camp:** the camp's own week with the sets and the intervals down a third, about 10% off every bar, the hard sessions at 90% effort, the sprints at 90%, box jumps only, and the rounds at the fight's own number. The camp's weeks don't move, because the fight doesn't.
+- Nothing flat out in a comeback week. If it was an injury and the same pain is there two weeks running, that's a physio first.
 
 ## THE WEIGHTS, WITHOUT THE MATHS
 The app works out every weight for you. Load the bar to the number it shows.

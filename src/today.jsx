@@ -24,7 +24,7 @@ export function Lines({ rows, colour }) {
 }
 
 /* ---------- the four yes/no taps and the day it resolves to ---------- */
-export function CheckTaps({ qs, answers, setAnswers, result, line, from }) {
+export function CheckTaps({ qs, answers, setAnswers, result, line, from, notes }) {
   const a = answers || [];
   const put = (i, val) => { const n = a.slice(); while (n.length < qs.length) n.push(""); n[i] = n[i] === val ? "" : val; setAnswers(n); buzz(15); };
   const ac = result === "R" ? C.bad : result === "Y" ? C.warn : result === "G" ? C.accent : C.ash;
@@ -44,6 +44,7 @@ export function CheckTaps({ qs, answers, setAnswers, result, line, from }) {
         <div style={{ background: C.ink, border: "1px solid " + ac, borderRadius: 10, padding: "10px 12px", marginTop: 12 }}>
           <div style={Object.assign({}, mno, { fontSize: 18, letterSpacing: .4, color: ac, lineHeight: 1.5 })}>{say}</div>
           {from && from.length ? <div style={Object.assign({}, mno, { fontSize: 18, color: C.ash, marginTop: 5, lineHeight: 1.5 })}>{from.join(" · ")}</div> : null}
+          {(notes || []).map((t, i) => <div key={i} data-testid="check-note" style={Object.assign({}, bdy, { fontSize: 18, color: C.chalk, marginTop: 8, lineHeight: 1.45 })}>{t}</div>)}
         </div>) : null}
     </div>);
 }

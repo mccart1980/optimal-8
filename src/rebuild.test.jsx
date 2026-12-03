@@ -75,8 +75,9 @@ describe("TODAY is a home screen", () => {
     expect(wholeDay()).toContain("Back Squat");
   });
 
+  /* the morning check answered (brief 39: until it is, the button opens the check) */
   it("START SESSION opens the session on its first card, NEXT walks it, the arrow comes home, and the button then says CONTINUE", async () => {
-    await at(2027, 2, 15, spp());
+    await at(2027, 2, 15, spp(), { "o8s-ready": { "mSw1-mon": "G" } });
     fireEvent.click(screen.getByTestId("hero-go"));
     expect(screen.getByTestId("today-now")).toBeInTheDocument();
     expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 10$/);

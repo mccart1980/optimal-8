@@ -299,6 +299,25 @@ export const SCALES_TEXT = [
   "Go to the toilet, then get on the scales before you eat or drink, with nothing on. Use the same scales, in the same spot, on a hard floor. Type the number. Miss a morning and nothing breaks, but three mornings a week is the least that works.",
   "The app always uses the average of your last seven mornings, never one morning on its own. One salty dinner can put a kilo on overnight, and it's gone the next day.",
 ];
+/* THE SCALES IN EVERY PROGRAMME (brief 39). With no weight plan running
+   the row is still the morning's first: the food's Sunday check reads
+   these numbers, and the line under the box says which way a week has
+   gone — the seven-morning average against the one seven days before.
+   Inside 0.3 kg either way is holding. */
+export const SCALES_EVERY_TEXT = [
+  SCALES_TEXT[0],
+  "The app uses the average of your last seven mornings, never one morning on its own. The food's Sunday check reads it, and the line under the box says which way the week has gone.",
+];
+export const TREND_BAND = 0.3;
+export function weightTrend(weights, s) {
+  const now = averageOn(weights, s), then = averageOn(weights, plusDays(s, -7));
+  if (now.avg == null) return { avg: null, n: now.n, word: "", line: "SEVEN-MORNING AVERAGE — · " + (3 - Math.min(3, now.n)) + (3 - now.n === 1 ? " more morning" : " more mornings") + " to go" };
+  const avg = Math.round(now.avg * 10) / 10;
+  if (then.avg == null) return { avg, n: now.n, word: "", line: "SEVEN-MORNING AVERAGE " + avg.toFixed(1) + " KG" };
+  const d = Math.round((now.avg - then.avg) * 10) / 10;
+  const word = d >= TREND_BAND ? "up" : d <= -TREND_BAND ? "down" : "holding";
+  return { avg, n: now.n, d, word, line: "SEVEN-MORNING AVERAGE " + avg.toFixed(1) + " KG · " + (word === "holding" ? "HOLDING" : word.toUpperCase() + " " + Math.abs(d).toFixed(1) + " KG IN A WEEK") };
+}
 export const overLine = (forecast, C) => "At this pace you'll be about " + kg1(forecast) + " on the scales — " + kg1(forecast - C) + " over.";
 export const CHECKPOINT_TEXT = [
   "Two weeks out is the time to talk to the promoter about a catchweight, the next weight up, or a later date.",
