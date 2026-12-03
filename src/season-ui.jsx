@@ -21,7 +21,12 @@ const rowBlock = (r) => (r.program === "spp" ? SPP_BLOCK(r.doc) : r.program === 
 
 /* The plan's line as the season builder wrote it, with a run of Strength,
    Power and Physique's weeks read in words: "S2 · S3 · S4" is "weeks 2 to 4". */
-export const planWords = (t) => String(t || "").replace(/\bS\d{1,2}(?: · S\d{1,2})*\b/g, (m) => { const n = m.split(" · ").map((x) => Number(x.slice(1)));
+/* the camp's weeks by name: the plan line is stored with the week codes
+   (F1 · F · B2 … S · FW); the screen names each week */
+const CAMP_WEEK_WORDS = { F1: "foundation at two-thirds", F: "foundation", B1: "build", B2: "build", B3: "build", E: "easy week and tests",
+  P1: "peak", P2: "peak", P3: "last hard week", E1: "engine", E2: "last hard week", S: "sharpen", FW: "fight week" };
+export const planWords = (t) => String(t || "").replace(/(^|[^A-Za-z0-9])((?:(?:F1|F|B[1-3]|E[12]?|P[1-3]|S) · )*FW)\b/g, (m, a, w) => a + w.split(" · ").map((x) => CAMP_WEEK_WORDS[x]).join(" · "))
+  .replace(/\bS\d{1,2}(?: · S\d{1,2})*\b/g, (m) => { const n = m.split(" · ").map((x) => Number(x.slice(1)));
   return n.length === 1 ? "week " + n[0] : n.every((v, i) => !i || v === n[i - 1] + 1) ? "weeks " + n[0] + " to " + n[n.length - 1] : "weeks " + n.join(", "); });
 
 export function SeasonView({ season, st, current, dayIso, openWeek }) {

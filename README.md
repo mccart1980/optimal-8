@@ -171,6 +171,23 @@ time off: week 1 from that Monday. The first scored rounds check the
 fitness you entered — a fade under 75% reads low, 75–84% moderate, 85% or more
 good — and correct it from the next Monday.
 
+**A camp that's running keeps its weeks (brief 38).** A re-plan inside a camp
+used to lay the weeks left out again from the tables — the two-thirds week
+again, a new baseline, the tendon ramp from the start. Now the weeks left are
+the ones the camp had, numbered on, with the new answers from the plan's
+Monday; a changed fitness answer changes the doses, not the weeks (the
+correction after the camp's first week is the one re-plan that lays it out
+again); and a fight moved to another week has the weeks left counted back from
+its new date, keeping the camp's rhythm (season-builder.md, A CAMP THAT'S
+RUNNING). With Strength, Power and Physique picked, no week before the camp is
+laid over the cycle's last week, whichever day the plan is made; that week's
+Monday carries the pre-camp check as a card. The plan line names the camp's
+weeks instead of printing their codes. THIS WEEK shows each day's minutes as
+TODAY adds them — every card, the ones laid over the session included. And
+while the head check after a fight is unanswered, or yes with no all-clear, a
+red line on TODAY says so on every day of the weeks that work towards the next
+fight.
+
 **MORE → PLAN → THE SEASON** shows the whole plan as a dated strip; tap a week
 to open it. **THIS WEEK** shows the camp's week table in the document's own
 words.

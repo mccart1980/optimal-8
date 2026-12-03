@@ -134,3 +134,9 @@ export const HEAD_DOCTOR = "See a doctor before any training, and nothing hard u
 export const HEAD_AE = "A severe or worsening headache, repeated vomiting, confusion or drowsiness is A&E, straight away.";
 export const HEAD_WHY = "The app asks the morning after the fight, and the transition doesn't start until you've answered.";
 export const HEAD_CLEARED = "A doctor has cleared me, and I'm symptom-free";
+/* THE HEAD CHECK AND THE NEXT FIGHT. The check holds the easy weeks after
+   a fight, but the next fight's own week still comes. While the check is
+   unanswered, or answered yes with no all-clear marked, every day of a
+   week that works towards another fight says so, in red. */
+export const HEAD_OPEN_YES = "You answered yes to the head check after your last fight, and no doctor's all-clear is marked. Nothing hard, and no fight, until a doctor has cleared you and you're symptom-free. A medical suspension overrides everything here.";
+export const HEAD_OPEN_ASK = "The head check after your last fight hasn't been answered. It's the first row on TODAY: answer it before you train. Nothing hard, and no fight, until it's answered.";

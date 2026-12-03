@@ -255,12 +255,16 @@ describe("the block notes follow the switch, on THIS WEEK and in the GUIDE", () 
     expect(guide()).toContain("top speed twice a week");
   });
 
-  it("the camp's Tuesday in weeks 6 to 8 reads four minutes shorter: the stance starts take four where the flying sprints took eight", async () => {
+  /* the week view shows a day's cards added up, as TODAY does (brief 38):
+     the stance starts take four minutes where the flying sprints took
+     eight, and from November 2026 the day carries the lower pushes and
+     the towel calf raise as well */
+  it("the camp's Tuesday in weeks 6 to 8, by its cards: four minutes of stance starts where the flying sprints took eight, and the cards added since", async () => {
     await at(2027, 2, 8, ten());
-    expect(week()).toContain("TUESDAY · 9 Feb70 MIN");
+    expect(week()).toContain("TUESDAY · 9 Feb83 MIN");
     again();
     await at(2026, 4, 6, tenOld());
-    expect(week()).toContain("TUESDAY · 7 Apr74 MIN");
+    expect(week()).toContain("TUESDAY · 7 Apr75 MIN");
   });
 
   it("Hell Week is gone, and the IRON tab with it, and a phone saved on Fighter opens on Prep", async () => {

@@ -2,6 +2,7 @@ import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
 import App from "./App.jsx";
+import { planWords } from "./season-ui.jsx";
 
 /* A fixed Wednesday, so "today" is deterministic: the Iron Mind day, the
    sit's length and which of the five tests is this week's all move with it. */
@@ -299,7 +300,9 @@ describe("Optimal 8", () => {
     expect(st.plans[1].from).toBe("2026-09-14");
     expect(st.plans[1].inputs).toMatchObject({ booked: true, fight: "2026-11-28", rounds: 3, mins: 2, rest: 60, fitness: "low", emphasis: "durability", weighIn: "before" });
     expect(st.planNote).toMatch(/^fight booked no → yes · date .+ · rounds 6 → 3 · minutes 3 → 2 · fitness good → low · emphasis none → durability\. From /);
-    expect(screen.getAllByText(st.planNote).length).toBeGreaterThan(0);
+    /* shown with the camp's weeks named (brief 38); stored with their codes */
+    expect(screen.getAllByText(planWords(st.planNote)).length).toBeGreaterThan(0);
+    expect(planWords(st.planNote)).toMatch(/then a 10-week camp from Mon,? 21 Sept?: foundation · build · build · build · easy week and tests · peak · peak · last hard week · sharpen · fight week — 3 × 2/);
   });
 
   it("dates the season from the plan: Prep fitted, test day, the camp, the fight, the transition", async () => {

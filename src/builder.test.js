@@ -512,9 +512,14 @@ describe("changing an input re-plans from today forward and keeps the history", 
     const a = buildSeason({ plans: [first], today: "2026-10-29" }).rows, b = buildSeason({ plans: [first, second], today: "2026-10-29" }).rows;
     const before = (rows) => rows.filter((r) => r.mon < "2026-11-02").map((r) => r.program + ":" + r.id + ":" + r.mac + r.kw);
     expect(before(b)).toEqual(before(a));
-    /* the weeks left, by the tables — four from low fitness is the short-notice camp — carried on, not restarted: no week-1 tests */
+    /* the camp that was running keeps the weeks it had left — not the
+       four-week camp from the tables, which would run the two-thirds week
+       again (brief 38) — with the new emphasis, and no week-1 tests */
     const rest = b.filter((r) => r.mon >= "2026-11-02" && r.program === "camp");
-    expect(rest.map((r) => r.id)).toEqual(campLayout(4, "low").ids);
+    expect(rest.map((r) => r.id)).toEqual(campLayout(7, "low").ids.slice(3));
+    expect(rest.map((r) => r.id)).toEqual(["P1", "P3", "S", "FW"]);
+    expect(rest.map((r) => r.idx)).toEqual([4, 5, 6, 7]);
+    expect(rest.every((r) => r.campStart === "2026-10-12")).toBe(true);
     expect(rest[0].camp.emphasis).toBe("power"); expect(rowRx(rest[0], true).emphasis).toBe("power");
     expect(rowRx(rest[0], true).nasal).toBeFalsy(); expect((rowRx(rest[0], true).tests || {}).tue).toBeFalsy();
   });

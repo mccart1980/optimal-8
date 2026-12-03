@@ -679,7 +679,9 @@ describe("12 · more power: Monday's box jumps and Thursday's five sled runs", (
   it("Monday's warm-up, before Optimal 8 · Move, is the bike and the hold: five minutes, the box jumps no longer in it; from its week 1 the movement block, 11 minutes", () => {
     expect(SPPROTO.S_WU_MON.s).toBe("5 min · Mon");
     expect(SPPROTO.S_WU_MON.i.map((x) => x[0])).toEqual(["Easy bike", "Spanish squat hold"]);
-    const a = sppSess("mon").b[0], mv = Object.assign({}, sppRx(1), { mw: 1 });
+    /* the first card is the pre-camp check, shown only in the week before a camp; the warm-up follows it */
+    const a = sppSess("mon").b[1], mv = Object.assign({}, sppRx(1), { mw: 1 });
+    expect(sppSess("mon").b[0].n).toBe("The Pre-Camp Check"); expect(sppSess("mon").b[0].hide(sppRx(1))).toBe(true);
     expect([a.p(sppRx(1)), a.m(sppRx(1)), a.rxLine(sppRx(1))]).toEqual(["S_WU_MON", 5, "5 min · bike, the Spanish squat hold"]);
     expect([a.p(mv), a.m(mv), a.rxLine(mv)]).toEqual(["S_MV_MON", 11, "11 min · hips, knees and lower back"]);
     const tw = Object.assign({}, mv, { tw: 1 });
@@ -985,7 +987,7 @@ describe("15 · the audit's changes, from Monday 23 November", () => {
     expect(sppMd).toMatch(/About four minutes a week more, and five or six more in each of those three weeks\./);
   });
   it("Monday: the movement block ends with three easy box jumps; before the switch it's the block the tendon work left", () => {
-    const a = sppSess("mon").b[0];
+    const a = sppSess("mon").b[1];
     expect([a.p(au(1)), a.p(mv(1)), a.m(au(1)), a.m(mv(1))]).toEqual(["S_MV_MON_A", "S_MV_MON_T", 8, 8]);
     expect(SPPROTO.S_MV_MON_A.i.map((r) => r[0])).toEqual(["Easy bike", "90/90 hip switches", "Cossack squats", "Bird dog", "Then three easy box jumps"]);
     expect(SPPROTO.S_MV_MON_A.i[4]).toEqual(["Then three easy box jumps", "at half effort"]);

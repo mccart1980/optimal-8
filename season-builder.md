@@ -93,6 +93,35 @@ When the fight is closer than the shortest camp:
 
 ---
 
+## A CAMP THAT'S RUNNING — WHAT A RE-PLAN CHANGES
+
+**The weeks stay.** Change an answer while a camp is running — the rounds, the minutes, the rest, the emphasis, the weigh-in, another fight added or taken off — and the weeks left are the ones the camp had, numbered on from the week you're on. The new answers apply from the plan's Monday. Nothing is run twice: no two-thirds week again, no pre-camp check, no checks, no week-1 tests, no new baseline.
+
+**The fitness answer.** Corrected after the camp's first week — by you, or by the first scored rounds — the camp is laid out again from its second week, by the tables. That is the one re-plan that lays a camp out again. Changed later, the weeks stay and the doses follow the answer: engine-first comes on or goes off, and the jumps follow the ramp for the week the camp is in.
+
+**The fight moved to another week.** The weeks left are counted back from the new date:
+
+- **Ten weeks or fewer in all** — the weeks done plus the weeks left: the rest of the camp the tables build at that length. Moved a week sooner after three weeks of the ten-week camp from low fitness: E · P1 · P2 · P3 · S · FW.
+- **More than ten in all:** the master counted back from the fight — the fight week, the sharpen week, the three peak weeks, the easy week, the build weeks, the foundation week.
+- **The camp's rhythm is kept where the two join:** never more than four hard weeks in a row, and never the easy week inside two weeks of the last easy or sharpen week. Where the count would break that, the weeks before the sharpen week are laid again: the last run of hard weeks as near the three-week peak as it can be, with as few easy weeks as keep the rhythm.
+- **Put back a week or two with the peak under way:** the week added in front of an easy week is the peak week again, not a build week.
+- **Always the last two:** the sharpen week and fight week.
+
+| The ten-week camp from low fitness, six weeks done (the first peak week is the sixth) | The weeks left |
+|---|---|
+| The fight where it was | P2 · P3 · S · FW |
+| A week sooner | P3 · S · FW |
+| A week later | P1 · P2 · P3 · S · FW |
+| Two weeks later | P2 · E · P2 · P3 · S · FW |
+| Three weeks later | B3 · E · P1 · P2 · P3 · S · FW |
+| Four weeks later | B2 · B3 · E · P1 · P2 · P3 · S · FW |
+
+**Eleven weeks or more to the fight again:** the camp stops, the program you picked runs for the weeks in front, and a new ten-week camp starts ten weeks out, with its checks and its tests.
+
+**In Settings,** with a camp running, the line under the answers says which it is — *the camp you're on keeps its weeks*, or *the camp you're on, counted back from the new date* — and names the weeks left. The line the app shows after a re-plan names every camp week too: foundation, build, easy week and tests, peak, last hard week, sharpen, fight week.
+
+---
+
 ## THE FORMAT — ROUNDS, MINUTES, REST
 
 **The rounds simulation** is your fight: your round length, your number of rounds, your rest. Each round splits into thirds — the assault bike with the arms only, feet on the pegs, the assault bike with arms and legs, then medicine-ball slams or the bag. Until the week of Monday 23 November 2026 the first third was the SkiErg. That's a minute each for 3-minute rounds, forty seconds each for 2-minute rounds. The corner minute runs in every rest.
@@ -316,6 +345,8 @@ Its twelve weeks are **S1 · S2 · S3 · S4 · S5 · S6 · S7 · S8 · S9 · S10
 - **A cycle that's running:** pick Prep and the cycle carries on to S12, then Prep's cycle; **START NOW** starts Prep on the plan's Monday. **START AGAIN** under *The cycle you're on* is S1 again from the plan's Monday.
 - **A week to do again:** under *The cycle you're on*, **REPEAT WEEK** (with the week's number, for instance **REPEAT WEEK 2**) runs the week you're on again from the plan's Monday. Everything after it moves back a week, so the cycle's test week and the camp after it start a week later. What's been ticked and logged stays on the week it was done in, and the repeat starts clean. It isn't kept as an answer, and a later re-plan carries on the weeks as they now stand. For a week lost to injury or illness. Ten weeks to a fight is the camp's full length: the repeat only costs a week if the fight is within ten weeks of the cycle's end.
 - **A fight booked:** the cycle carries on in its own order up to the camp's first Monday, then the camp — or the camp from the next Monday, if the fight is ten weeks away or less. Entered early, nothing changes until the camp starts (brief 37).
+- **No week before the camp:** whichever day the plan is made — the week before the camp's first Monday included — that week stays the cycle's own week. Its Monday carries the pre-camp check as a card, and the checks and the tests are in the camp's week 1 (brief 38).
+- **The camp's first block says so:** its note reads *Strength, Power and Physique did the groundwork. This week is a hand-over, not a build* — not the line about Prep's fourteen weeks.
 - **After a fight:** the head check and the transition, then S1.
 - The Edge, the fitness question, the easy hour, the movement session and the sauna weeks aren't part of it; its two nasal runs are the easy work. The food runs the day as printed. Its tendon gate, pain rule, elbow and shoulder rule and morning check are the standing rules, as its own pages write them, and its test week's top triples are the camp's working weights too.
 
@@ -329,7 +360,7 @@ Its twelve weeks are **S1 · S2 · S3 · S4 · S5 · S6 · S7 · S8 · S9 · S10
 
 **Between fights up to seven weeks apart** (fight week to fight week), there's no camp of its own. The weeks run:
 
-1. **The head check,** the morning after the fight. Yes holds the weeks until a doctor has cleared you, as after any fight, and the weeks left are laid out from the Monday after.
+1. **The head check,** the morning after the fight. Yes holds the weeks until a doctor has cleared you, as after any fight, and the weeks left are laid out from the Monday after. The next fight's own week still comes: while the check is unanswered, or answered yes with no all-clear marked, every day of a week that works towards the next fight carries a red line on TODAY saying so — nothing hard, and no fight, until a doctor has cleared you.
 2. **The easy week:** the transition's first week — three days of walking and the evening stretching, then easy riding, the movement session and calisthenics at half sets. It doesn't run on: the morning numbers decide day by day, not how long it lasts.
 3. **The hard weeks the gap has room for:** the camp's engine weeks — repeat bursts, 40-second repeats or the four 4-minute efforts, Sunday rounds a round past the fight's length — with the lifts at their hold dose, two sets of three at 85%, fast. No new tests and no new baseline.
 4. **The sharpen week and fight week,** as the camp writes them. The rehearsal is six days before the fight, wherever that falls.

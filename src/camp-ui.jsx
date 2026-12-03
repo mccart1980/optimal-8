@@ -21,7 +21,9 @@ const Cell = ({ children, c, b }) => (
 /* ---------------- the camp's weeks, with dates ---------------- */
 export function CampWeekTable({ rows, week, setWeek }) {
   let prev = null;
-  const first = rows[0] && rows[0].row.camp;
+  /* the camp as it's planned now: a re-plan keeps the weeks and changes
+     what was typed, so the last week's answers are the ones that stand */
+  const first = rows.length ? rows[rows.length - 1].row.camp : null;
   return (
     <Card ac={C.brass} s={{ padding: 0 }}>
       <div style={{ padding: "14px 14px 8px" }}>

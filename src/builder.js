@@ -289,6 +289,61 @@ const transitionRow = (t, fight) => (t.hold
   ? { program: "transition", id: "HOLD", hold: 1, idx: 0, tw: 0, fight }
   : { program: "transition", id: "T", idx: t.idx, tw: t.tw, fight });
 
+/* ---------------- a running camp whose fight moves ----------------
+   L weeks are done and M are left, fight week included. A camp of ten
+   weeks or fewer in all takes the tail of the camp the app builds at
+   that length; a longer one is the master counted back from the fight.
+   Where that breaks the camp's own rhythm at the join — more than four
+   hard weeks in a row, or the easy week inside two weeks of the last
+   easy or sharpen week — the weeks before the sharpen week are laid
+   again to keep it. Never the two-thirds week, never week 1's tests. */
+const HARD_WK = (x) => /^(B|P|E\d)/.test(x);
+export function campRhythm(lived, rest) {
+  let run = 0, load = 0, ok = true;
+  lived.concat(rest).forEach((x, i) => {
+    const mine = i >= lived.length;
+    if (HARD_WK(x)) { run++; load++; if (mine && run > 4) ok = false; return; }
+    if (x === "E" && mine && load < 2) ok = false;
+    run = 0; load = x === "E" || x === "S" ? 0 : load + 1;
+  });
+  return ok;
+}
+/* H weeks before the sharpen week: runs of hard weeks with an easy week
+   between them — the last run as near the three-week peak as it can be,
+   then as few easy weeks as keep the rhythm, then the later runs the
+   longer ones. The last run is the peak; a run before an easy week is
+   build weeks. */
+function campFill(lived, H) {
+  const cost = { 0: 0, 3: 0, 4: 1, 2: 2, 1: 3 };
+  let best = null;
+  for (let mask = 0; mask < (1 << H); mask++) {
+    const runs = [0];
+    for (let k = 0; k < H; k++) { if (mask & (1 << k)) runs[runs.length - 1]++; else runs.push(0); }
+    const last = runs[runs.length - 1];
+    if ((H && !last) || runs.some((r) => r > 4)) continue;
+    const out = [];
+    runs.forEach((r, j) => {
+      if (j) out.push("E");
+      const final = j === runs.length - 1;
+      (final ? ["B3", "P1", "P2", "P3"] : ["F", "B1", "B2", "B3"]).slice(4 - r).forEach((x) => out.push(x));
+    });
+    if (!campRhythm(lived, out.concat(["S", "FW"]))) continue;
+    const key = [cost[last], runs.length - 1].concat(runs.slice().reverse().map((r) => 4 - r));
+    if (!best || key.join() < best.key.join()) best = { key, out };
+  }
+  return best ? best.out : null;
+}
+export function campMoved(ids, L, M, fitness) {
+  const lived = ids.slice(0, L), T = L + M, lay = T <= 10 ? campLayout(T, fitness) : null;
+  let rest = (lay ? lay.ids.slice(L) : MASTER_10.slice(10 - M)).map((x) => (x === "F1" ? "F" : x));
+  if (M > 2 && !campRhythm(lived, rest)) { const body = campFill(lived, M - 2); if (body) rest = body.concat(["S", "FW"]); }
+  /* a fight put back a week or two with the peak under way: the peak
+     week again, not a build week; further back than that, the build */
+  let b = 0; while (/^B/.test(rest[b] || "")) b++;
+  if (b && rest[b] === "E" && M - (ids.length - L) <= 2 && /^(P|E\d)/.test(lived[L - 1] || "")) rest = rest.map((x, k) => (k < b ? "P2" : x));
+  return { rest, short: lay ? lay.short : false };
+}
+
 /* BETWEEN TWO FIGHTS: [monday, row] from the Monday after the last
    fight's week to the next fight's week. The head check holds what it
    holds; then the easy week, the hard weeks the gap has room for (the
@@ -450,6 +505,30 @@ function genPlan(plan, ctx, horizon) {
   /* a re-plan inside a camp that is already running carries it on: no
      week before, no checks, no week-1 tests — those were the camp's */
   const continuation = !rows.length && !!(lastBefore && lastBefore.program === "camp" && lastBefore.id !== "FW" && addDays(lastBefore.mon, 7) === cur);
+  /* A CAMP THAT IS RUNNING KEEPS ITS WEEKS (brief 38). A re-plan inside
+     it changes what was typed — the rounds, the rest, the emphasis, the
+     other fights — and the weeks left are the ones it had. A changed
+     fitness answer changes the doses, not the weeks. A fight moved to
+     another week has the weeks left counted back from its new date
+     (campMoved). It never goes back to the two-thirds week, the checks or
+     week 1's tests. The one re-plan that lays a camp out again is the
+     correction of the fitness answer after its first week, which the
+     first scored rounds make. */
+  const prevCamp = continuation && !lastBefore.camp.between ? lastBefore.camp : null;
+  const fit2 = !prevCamp ? null : inp.fitness === (prevCamp.entered || prevCamp.fitness) ? prevCamp.fitness : inp.fitness;
+  if (prevCamp && M >= 1 && (lastBefore.idx > 1 || fit2 === prevCamp.fitness)) {
+    const L = lastBefore.idx, lived = prevCamp.ids.slice(0, L), left = prevCamp.ids.slice(L);
+    const to = M === left.length ? { rest: left, short: prevCamp.short } : campMoved(prevCamp.ids, L, M, fit2);
+    const ids2 = lived.concat(to.rest), s2 = ids2.lastIndexOf("S"), ef2 = fit2 === "low" || to.short, fe = ids2.findIndex((x) => /^(P|E\d)/.test(x));
+    const camp2 = Object.assign({}, prevCamp, { R: Number(inp.rounds) || 6, mins: Number(inp.mins) || 3, rest: Number(inp.rest) || 60, fitness: fit2, entered: inp.fitness,
+      emphasis: inp.emphasis || "none", ef: ef2, short: to.short, firstEdge: ef2 ? (fe < 0 ? ids2.length : fe) : 0,
+      lastBuild: ids2.reduce((a, x, i) => (/^B/.test(x) ? i : a), -1), lastHard: (s2 >= 0 ? s2 : ids2.lastIndexOf("FW")) - 1, n: ids2.length, ids: ids2,
+      fight: inp.fight, weighIn: inp.weighIn || "before", continuation: true, carried: 1, moved: M === left.length ? 0 : 1 });
+    to.rest.forEach((id, k) => push({ program: "camp", id, idx: L + k + 1, campStart: lastBefore.campStart, camp: camp2 }));
+    transitionPlan(inp.fight, inp, ctx).weeks.forEach((t) => { cur = t.mon; push(transitionRow(t, inp.fight)); });
+    afterProgram();
+    return { rows };
+  }
   /* straight after a Prep test week, the app sets good fitness and uses
      test week's numbers */
   const afterTest = !!(lastBefore && lastBefore.program === "prep" && lastBefore.doc === 14 && addDays(lastBefore.mon, 7) === cur);
@@ -460,7 +539,10 @@ function genPlan(plan, ctx, horizon) {
      test: before week 1 if there's time, otherwise in week 1 */
   const testDayRecent = ctx.lastTestDay && (parseISO(cur) - parseISO(ctx.lastTestDay)) / 86400000 <= 21;
   const needChecks = !afterTest && !continuation && (fitness === "low" || (fitness === "moderate" && !testDayRecent));
-  const preRow = !rows.length && !filler && !continuation && !plan.series && plan.made && plan.made < plan.from;
+  /* no week before the camp when Strength, Power and Physique is the
+     program: it runs to the camp's first Monday, and the checks are in
+     the camp's week 1 (brief 38) */
+  const preRow = !rows.length && !filler && !continuation && !plan.series && !inp.spp && plan.made && plan.made < plan.from;
   const checks = needChecks ? (preRow ? "pre" : "week1") : null;
   /* the week-1 tests: the burst test opens Tuesday and the nasal test
      opens Thursday, unless the camp follows a Prep test week, which has
@@ -476,10 +558,12 @@ function genPlan(plan, ctx, horizon) {
   const lastHard = (sIdx >= 0 ? sIdx : ids.indexOf("FW")) - 1;
   /* the pre-camp check in the week before the camp's first Monday — or,
      when that week has already gone, in week 1 */
-  const preInWeek1 = !continuation && !rows.length && !preRow && !offTestWeek;
+  const preInWeek1 = !continuation && !rows.length && !preRow && !offTestWeek && !(lastBefore && lastBefore.preCamp);
   const camp = { R: Number(inp.rounds) || 6, mins: Number(inp.mins) || 3, rest: Number(inp.rest) || 60, fitness, entered: inp.fitness,
     emphasis: inp.emphasis || "none", ef, short: lay.short, firstEdge: firstEdge < 0 ? n : firstEdge, lastBuild, lastHard, n, ids,
-    fight: inp.fight, weighIn: inp.weighIn || "before", checks, afterTest, weekOneTests, continuation, preInWeek1 };
+    fight: inp.fight, weighIn: inp.weighIn || "before", checks, afterTest, weekOneTests, continuation, preInWeek1,
+    /* the weeks before this camp were Strength, Power and Physique's: its first block's note says so */
+    afterSpp: !!(lastBefore && (lastBefore.program === "spp" || (lastBefore.program === "camp" && lastBefore.camp.afterSpp))) };
   if (rows.length) rows[rows.length - 1].preCamp = 1;
   const pre = preRow ? { program: "pre", id: "PRE", mon: addDays(plan.from, -7), sun: addDays(plan.from, -1), plan: plan.from, made: plan.made, preCamp: 1, camp } : null;
   const campStart = cur;
@@ -576,6 +660,18 @@ export function rowDates(row) {
 export const rowOn = (season, isoDay) => { const m = monOf(isoDay); return season.rows.find((r) => r.mon === m) || null; };
 /* the row a day was lived under: the week's own, or — before a re-plan
    made mid-week — the one it replaced */
+/* THE HEAD CHECK AND THE NEXT FIGHT: on a day in a camp week, the fight
+   before this camp's whose head check is still open — unanswered ("ask"),
+   or yes with no all-clear ("yes"). head: the answers by fight date. */
+export function headOpenOn(season, head, isoDay) {
+  const row = rowOn(season, isoDay);
+  if (!row || row.program !== "camp") return null;
+  const f = season.rows.filter((r) => r.program === "camp" && r.id === "FW" && r.camp.fight < row.camp.fight && addDays(r.camp.fight, 1) <= isoDay)
+    .map((r) => r.camp.fight).sort().pop();
+  if (!f) return null;
+  const a = (head || {})[f];
+  return !a ? { fight: f, state: "ask" } : a.a === "yes" && !a.cleared ? { fight: f, state: "yes" } : null;
+}
 export const rowForDay = (season, isoDay) => { const r = rowOn(season, isoDay); return r && r.under && isoDay < r.made ? r.under : r; };
 export const rowByKey = (season, mac, kw) => season.rows.find((r) => r.mac === mac && r.kw === kw)
   || (season.rows.find((r) => r.under && r.under.mac === mac && r.under.kw === kw) || {}).under || null;
@@ -612,7 +708,7 @@ export function campWeekRx(row, edgeOn) {
   const low = c.fitness === "low";
   Object.assign(rx, { id, cw: row.idx, n: c.n, R, mins: c.mins, rest: c.rest, split: Math.round(c.mins * 60 / 3),
     block: BLOCK_LABEL[id], ph: PH_OF[id], ef, emphasis: beforeS ? c.emphasis : "none", fitness: c.fitness,
-    fightIso: c.fight, weighIn: c.weighIn, campStart: row.campStart, preCamp: !!row.preCamp || (!!c.preInWeek1 && i === 0) });
+    fightIso: c.fight, weighIn: c.weighIn, campStart: row.campStart, preCamp: !!row.preCamp || (!!c.preInWeek1 && i === 0), afterSpp: !!c.afterSpp });
   if (c.n === 10 && c.ids.join() === MASTER_10.join()) rx.master = 1;
   /* the master week's own reactive jump, for the table */
   rx.mjump = rx.jump;
@@ -834,7 +930,10 @@ export function describeSeason(season, from) {
     const later = [];
     camp.forEach((r) => { if (r.camp.fight !== c.fight && !later.some((k) => k.fight === r.camp.fight)) later.push(r.camp); });
     const easyAhead = (k) => rows.some((r) => r.program === "transition" && r.between && r.fight === k.after);
+    /* a camp that is running keeps its weeks: it carries on, or is counted
+       back from the fight's new date */
     const sayCamp = (k, ks) => (k.between ? (easyAhead(k) ? "the easy week, then " : "") + ks.map((r) => r.id).join(" · ")
+      : k.carried ? (k.moved ? "the camp you're on, counted back from the new date: " : "the camp you're on carries on: ") + ks.map((r) => r.id).join(" · ")
       : (k.short ? "the short-notice camp" : "a " + ks.length + "-week camp") + " from " + fmtD(ks[0].mon) + ": " + ks.map((r) => r.id).join(" · "));
     return (pBefore.length ? pBefore.length + " weeks of Prep (" + pBefore.map((r) => r.id).join(" · ") + "), then " : "")
       + (sBefore.length ? sBefore.length + " weeks of Strength, Power and Physique (" + sBefore.map((r) => r.id).join(" · ") + "), then " : "")

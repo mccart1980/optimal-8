@@ -1,6 +1,6 @@
 import { C } from "./ui.jsx";
 import { jumpOf, jumpGate } from "./safety.js";
-import { SLED_FIELDS, LIGHTS_FIELDS, sessionBoxes, engHR } from "./camp.js";
+import { SLED_FIELDS, LIGHTS_FIELDS, sessionBoxes, engHR, PRE_CAMP_CUE } from "./camp.js";
 import { BENCH_THROW_NOTE, topItem } from "./prep.js";
 import { movePhase, isMoveTestWeek, TENDON_SINCE, pushEffort } from "./move.js";
 import { AUDIT_SINCE, SPLEEFT_FAST, SPLEEFT_ARM } from "./audit.js";
@@ -398,6 +398,11 @@ export const SS = {
     tt: "Lower strength — box jumps, the lower pushes, the squat, then Romanian deadlifts, Bulgarian split squats, leg curls, calves and leg raises, then the neck and rear delts",
     tf: "Lower strength — box jumps, the lower pushes, the squat, then Romanian deadlifts, Bulgarian split squats, calves and leg raises, the dead bug and woodchop, then the rear delts",
     intro: "Box jumps while you're fresh, the squat heavy, then size for the legs, then the neck and rear delts.", b: [
+    /* the week before a camp's first Monday: the pre-camp check, as Prep's
+       last week and the camp's own Monday carry it */
+    { L: "Y", n: "The Pre-Camp Check", m: 0, hide: (rx) => !rx.preCamp, rxLine: () => "this week — bloods and blood pressure",
+      items: [{ n: "Pre-camp check", s: "full blood count, lipids, liver and kidneys · blood pressure", cue: PRE_CAMP_CUE, id: "s_precamp", k: "chk" }],
+      why: "Standing rule 5: before every camp, in the week before the camp's first Monday." },
     moveA("mon", "S_WU_MON", 5, "5 min · bike, the Spanish squat hold"),
     /* from 23 November the kneeling jump into a box jump (core.js): the same sets, two reps, each one two jumps */
     { L: "K", n: (rx) => (rx.au ? "Kneeling Jump into Box Jump" : "Box Jumps"), since: "2026-11-13", m: (rx) => (rx.half ? 3 : 5), star: 1, hard: 1, rest: "Rest 60 s", rt: 60,

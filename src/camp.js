@@ -79,7 +79,9 @@ export const CORNER_MINUTE =
 /* ---------------- the blocks ---------------- */
 export const CPH = {
   c1: { n: "FOUNDATION", long: "WEEK 1 · FOUNDATION", ac: C.moss, vl: "—",
-    note: "Prep did the foundation — fourteen weeks of it. One week of slow lowering off test week's working max is a hand-over, not a build: the body re-learns the tempo, the new working weights settle, the camp's baselines get logged." },
+    note: "Prep did the foundation — fourteen weeks of it. One week of slow lowering off test week's working max is a hand-over, not a build: the body re-learns the tempo, the new working weights settle, the camp's baselines get logged.",
+    /* the camp that follows Strength, Power and Physique, not Prep */
+    spp: "Strength, Power and Physique did the groundwork. This week is a hand-over, not a build: slow lowering to learn the tempo, the working weights checked and set, the camp's baselines logged." },
   c2: { n: "BUILD", long: "WEEKS 2–4 · BUILD", ac: C.cobalt, vl: "—",
     note: "Paused, then fast in clusters; the rounds at fight rest. The paused holds own the bottom position where force starts; the clusters give more heavy reps at full speed than straight sets can." },
   c3: { n: "EASY + TESTS", long: "WEEK 5 · EASY + TESTS", ac: C.brass, vl: "—",

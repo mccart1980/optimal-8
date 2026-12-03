@@ -51,7 +51,7 @@ import {
 import { EDGE_OFF_LINE, EDGE_INTRO, EDGE_GUARDRAIL, EDGE_ITEMS, TENDON_GATE, edgeCutIndex, tendonGate, jumpYellow, EASY_THIRTY, SAUNA_BASE, saunaDays } from "./edge.js";
 import {
   jumpOf, stageDown, jumpGate, TOP_RAMP, topMax, TOP_NOT_MAX, STOP_PCT, stopRounds, stopState, stopStateShares, roundFilled, fadePct, PAIN_LINE, painRow,
-  HEAD_Q, HEAD_SYMPTOMS, HEAD_DOCTOR, HEAD_AE, HEAD_WHY, HEAD_CLEARED,
+  HEAD_Q, HEAD_SYMPTOMS, HEAD_DOCTOR, HEAD_AE, HEAD_WHY, HEAD_CLEARED, HEAD_OPEN_YES, HEAD_OPEN_ASK,
 } from "./safety.js";
 import { CampWeekTable, FightWeekTable, CampWorkPanel, CampNumbers, CampWeekCard } from "./camp-ui.jsx";
 import {
@@ -64,7 +64,7 @@ import {
   ENGINE_SINCE, sppEasyHour, sppSunRun, AUDIT_SINCE, sppAudit, spp44Short, sppTread, sppPrRounds, sppArms, FIT_SINCE, sppOrder,
 } from "./spp.js";
 import {
-  buildSeason, rowOn, rowForDay, rowByKey, rowRx, rowDates, monOf as mondayIso, planStartFor, describeSeason, fitnessFromFade,
+  buildSeason, rowOn, rowForDay, rowByKey, rowRx, rowDates, monOf as mondayIso, planStartFor, describeSeason, fitnessFromFade, headOpenOn,
   FIGHT_DEFAULTS, FITNESS, EMPHASES, campLayout, weeksBetween, SERIES_MAX, SERIES_GAP_DAYS, liveSeason,
 } from "./builder.js";
 import {
@@ -163,7 +163,7 @@ const defaultStart = () => { const t = new Date(); const dow = (t.getDay() + 6) 
 /* a block's note, as its week reads: from the audit's week a note that
    names what the audit replaced says what the week holds now (`au`: the
    words that went, and the words in their place) */
-const phNote = (P, rx) => (P && P.note && rx && rx.au && P.au ? P.note.replace(P.au[0], P.au[1]) : (P || {}).note);
+const phNote = (P, rx) => (P && P.spp && rx && rx.afterSpp ? P.spp : P && P.note && rx && rx.au && P.au ? P.note.replace(P.au[0], P.au[1]) : (P || {}).note);
 const PH = {
   b1: { n: "BUILD", long: "BLOCK 1 · BUILD", ac: C.moss, vl: "25–30%",
     note: "The most volume in the cycle — four sets of rows, three of split squats. Drop landings. Jump circuit at 2 rounds, punch throws at 3, Nordics ramping up. Week 1 finds your trap bar and push press numbers.",
@@ -946,6 +946,10 @@ function blocksFor(day, rx) {
   return b;
 }
 const realBlocks = (day, rx) => blocksFor(day, rx).filter((x) => x.L);
+/* A day's minutes, the way TODAY adds them: every card the day has, and
+   the walk between two of them. The week view shows this number, not the
+   session's own, which leaves out the cards added on top of it. */
+export const dayMinutes = (day, rx) => realBlocks(day, rx).filter((b) => !(b.review && day === "sun")).reduce((a, b) => a + (Number(v(b.m, rx)) || 0) + (Number(b.tr) || 0), 0);
 /* The cards a day's ticks are measured against. A card added to a programme
    after it began carries the first date it counts from (since). A day before
    that date was trained without the card, so the card doesn't count against
@@ -2539,7 +2543,7 @@ const segmentOf = (row) => (SEASON.s && row ? SEASON.s.rows.filter((r) => segKey
 const weekKind = (r) => (MODE.spp ? (r.light ? "light" : r.testWeek ? "test" : "") : MODE.camp ? "" : (r.dl || r.reload ? "light" : r.test || r.tp ? "test" : ""));
 /* a week's place in its stretch: week 1–16 of a cycle, not every Prep week since the start */
 const weekIn = (row) => SEASON.s.rows.filter((r) => r.seq < row.seq && segKey(r) === segKey(row)).length + 1;
-function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDoneMap }) {
+function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDoneMap, lens }) {
   const { macro, week } = view; const rx = rxFor(week), P = PH[rx.ph] || PH.c1;
   const row = MODE.mac ? seasonRow(MODE.mac, week) : null;
   const seg = row ? segmentOf(row) : null;
@@ -2632,7 +2636,7 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
               <span style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                   <span style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{(sess ? sess.n : DSH[d])}{row ? " · " + shortDate(addDays(row.mon, di)) : ""}{sess && sess.pm ? " · PM" : ""}</span>
-                  <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: "nowrap" })}>{sl || blank ? "" : !MODE.camp && d === "sat" && rx.test ? "TEST DAY" : v(sess.m, rx) + " MIN"}</span>
+                  <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: "nowrap" })}>{sl || blank ? "" : !MODE.camp && d === "sat" && rx.test ? "TEST DAY" : Math.round(num((lens || {})[d]) > 0 ? num(lens[d]) : dayMinutes(d, rx)) + " MIN"}</span>
                 </div>
                 <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 4, lineHeight: 1.4 })}>{sl ? "SLEEP. No alarm." + (d === "fri" ? " RANGE at home in the evening." : "") : blank ? (MODE.camp ? campBlank(d, rx).h : "The head check holds the transition — nothing until a doctor has cleared you") : !MODE.camp && d === "sat" && rx.test ? "Sprint · jump · throws · squat · bench · pull · tape" : (rx.fit && sess.tf) || (rx.au && sess.ta) || (rx.tw && sess.tt) || sess.t}</div>
               </span>
@@ -3052,6 +3056,12 @@ function FightSettings({ st, replan, season, dayIso }) {
     const r = s2.rows.find((x) => x.mon >= from && x.program === (isSpp ? "spp" : "prep") && !x.carried);
     return r ? r.mon : null; })();
   const lay = M > 0 ? campLayout(Math.min(M, 10), d.fitness) : null;
+  /* a camp running into this Monday keeps its weeks: what this plan leaves of it */
+  const campOn = (() => {
+    if (!d.booked || !validFight || M < 1 || M > 10 || !prevRow || prevRow.program !== "camp" || prevRow.id === "FW") return null;
+    const s2 = buildSeason({ plans: (st.plans || []).filter((p) => p.from < from).concat([{ from, made: dayIso, inputs: Object.assign({}, d) }]), today: dayIso });
+    const rows = s2.rows.filter((r) => r.mon >= from && r.program === "camp" && r.campStart === prevRow.campStart);
+    return rows.length && rows[0].camp.carried ? rows : null; })();
   const opt = (arr) => arr.map((x) => [x, x.toUpperCase()]);
   return (
     <div>
@@ -3105,7 +3115,7 @@ function FightSettings({ st, replan, season, dayIso }) {
             <Seg opts={opt(EMPHASES)} val={d.emphasis} on={(v) => set({ emphasis: v })} c={C.brass} /></div>
           <div style={{ marginTop: 10 }}><Lab>Before the camp and after the fights</Lab>
             <Seg opts={[["spp", "STRENGTH, POWER, PHYSIQUE"], ["prep", "PREP"]]} val={d.spp ? "spp" : "prep"} on={(v) => set({ classic: false, spp: v === "spp" })} c={C.brass} /></div>
-          {M > 0 ? <Note c={C.chalk}>{M} {M === 1 ? "week" : "weeks"} from {fmtDate(from)} to the fight week{M >= 11 ? (d.spp ? ": Strength, Power and Physique for the " + (M - 10) + " before the camp, then the full ten-week camp." : ": Prep fitted to the " + (M - 10) + " before the camp, then the full ten-week camp.") : lay && lay.short ? ": the short-notice camp, " + lay.ids.join(" · ") + "." : lay ? ": the camp, shortened from the front — " + lay.ids.join(" · ") + "." : "."}</Note> : null}
+          {M > 0 ? <Note c={C.chalk}>{M} {M === 1 ? "week" : "weeks"} from {fmtDate(from)} to the fight week{campOn ? (campOn[0].camp.moved ? ": the camp you're on, counted back from the new date — " : ": the camp you're on keeps its weeks — ") + planWords(campOn.map((r) => r.id).join(" · ")) + "." : M >= 11 ? (d.spp ? ": Strength, Power and Physique for the " + (M - 10) + " before the camp, then the full ten-week camp." : ": Prep fitted to the " + (M - 10) + " before the camp, then the full ten-week camp.") : lay && lay.short ? ": the short-notice camp, " + planWords(lay.ids.join(" · ")) + "." : lay ? ": the camp, shortened from the front — " + planWords(lay.ids.join(" · ")) + "." : "."}</Note> : null}
           {d.emphasis === "strength" && M > 0 && M < 8 ? <Note c={C.oxide} bold>Strength takes longer than this camp has — power is the better pick.</Note> : null}
           {d.fight && d.fight < dayIso ? <Note c={C.oxide}>That date has passed.</Note> : null}
         </div>)}
@@ -3984,7 +3994,7 @@ export default function App() {
     if (curRow.program === "transition") return { name: "TRANSITION", emphasis: TRANSITION_INTRO, tests: [] };
     if (curRow.program === "pre") return { name: "THE WEEK BEFORE THE CAMP", emphasis: "The pre-camp check" + (rx.checks ? "; Saturday the broad jump, the throw and the working-weight checks; Sunday the 20-minute test." : "."), tests: rx.checks ? ["broad jump", "rotational throw", "working-weight checks", "the 20-minute test"] : [] };
     const ph = CPH[rx.ph] || {};
-    return { name: String(rx.block || ph.n).toUpperCase() + " · " + curRow.id, emphasis: phNote(ph, { au: auditOn(curRow.mon) }), tests: [] };
+    return { name: String(rx.block || ph.n).toUpperCase() + " · " + curRow.id, emphasis: phNote(ph, { au: auditOn(curRow.mon), afterSpp: rx.afterSpp }), tests: [] };
   }, [curRow, season, current.macro, current.week]);
   /* the camp today belongs to, or the last one, or the next one */
   const campRowsNow = useMemo(() => {
@@ -4043,6 +4053,8 @@ export default function App() {
     setSt(Object.assign({}, st, { season: inputs, plans: plans2, fadeDone: done1, planNoteAt: dayIso,
       planNote: "Your first scored rounds held " + Math.round(fade) + "% — that reads as " + fit + " fitness, not " + first.row.camp.fitness + ". From " + fmtDate(next) + ": " + describeSeason(s2, next) }));
   }, [loaded, log, campRowsNow]);
+  /* the head check after the last fight, still open in a week that works towards the next one */
+  const headOpen = loaded ? headOpenOn(season, st.head, shownIso) : null;
   const noMaxes = loaded && !MODE.camp && !num(maxes.squat) && !num(maxes.bench);
   const noCampWork = loaded && MODE.camp && !num(maxes.cw_squat) && !num(maxes.cw_tbdl);
   const dayAc = (k) => { const sx = sessFor(k, rxFor(shown.week)); return sx ? sx.ac : C.ash; };
@@ -4130,6 +4142,7 @@ export default function App() {
                 {noCampWork ? <Btn c={C.brass} fill s={{ width: "100%", marginBottom: 12 }} on={() => setTab("track")}>FIRST — SET THE WORKING WEIGHTS</Btn> : null}
                 {noMaxes ? <Btn c={C.brass} fill s={{ width: "100%", marginBottom: 12 }} on={() => setTab("track")}>FIRST — ENTER YOUR MAXES</Btn> : null}
                 {st.planNote && st.planNoteAt && addDays(st.planNoteAt, 7) > dayIso ? <Banner kind="ok" testid="plan-note">{planWords(st.planNote)}</Banner> : null}
+                {headOpen ? <Banner kind="bad" testid="head-open">{headOpen.state === "yes" ? HEAD_OPEN_YES : HEAD_OPEN_ASK}</Banner> : null}
                 {wt && isToday && wt.plan.line && wt.plan.lines[wt.plan.lines.length - 1].at === dayIso ? (() => { const ln = wt.plan.lines[wt.plan.lines.length - 1], last = wt.plan.timeline[wt.plan.timeline.length - 1];
                   return <LineCard line={ln} step={ln.step} from={last && last.from > dayIso ? last.from : null} />; })() : null}
                 {wcfg && dayIso === addDays(wcfg.fight, 1) ? <Card ac={C.moss}><Note c={C.chalk} s={{ marginTop: 0 }}>{AFTER_FIGHT_TEXT}</Note></Card> : null}
@@ -4205,7 +4218,7 @@ export default function App() {
                       ? <SeasonView season={season} st={st} current={current} dayIso={dayIso}
                           openWeek={(r) => { setViewRaw({ macro: r.mac, week: r.kw }); setWeekSub("week"); }} />
                       : weekSub === "week"
-                      ? <WeekView view={vw} setView={setView} current={current} setCurrent={null} done={done} L={L} weekDoneMap={weekDoneMap}
+                      ? <WeekView view={vw} setView={setView} current={current} setCurrent={null} done={done} L={L} weekDoneMap={weekDoneMap} lens={st.len}
                           openDay={(d) => { setSelDay({ macro: vw.macro, week: vw.week, day: d }); setFocusRaw(false); setTab("today"); }} />
                       : <PlanView program={program} title={headerTitle} />}
                   </div>) : null}
