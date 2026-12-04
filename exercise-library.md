@@ -244,11 +244,11 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **THE SHOULDERS CIRCUIT** — Thursday: lateral raises × 15, trap bar shrugs × 10–12, hammer curls × 10–12 and rope pushdowns × 12–15, back to back. Twenty seconds between exercises, ninety seconds after each round. Leave two reps in you on each; when every round reaches the top of the range, go up next time.
 
-**LATERAL RAISE** — A dumbbell in each hand at your sides. Raise them out to shoulder height, elbows leading, and lower slowly.
+**LATERAL RAISE** — A dumbbell in each hand at your sides. Raise them out to shoulder height, elbows leading, hands flat with your thumbs level with your little fingers, and lower slowly. A flat hand works the side of the shoulder hardest; thumbs up moves the work to the front, thumbs down to the back and the traps.
 
-**CABLE LATERAL RAISE** — Cable at hand height. Stand side-on to it with the handle in your far hand, the cable running behind your back. Raise your arm out to the side to shoulder height, leading with the elbow, then lower slowly. The cable keeps working at the bottom, where a dumbbell goes slack.
+**CABLE LATERAL RAISE** — Cable at hand height. Stand side-on to it with the handle in your far hand, the cable running behind your back. Raise your arm out to the side to shoulder height, leading with the elbow, your hand flat, then lower slowly. The cable keeps working at the bottom, where a dumbbell goes slack.
 
-**REVERSE PEC-DECK** — Face the pec-deck, handles at shoulder height, arms straight out in front. Sweep your arms back until they're level with your body, squeeze, return slowly.
+**REVERSE PEC-DECK** — Face the pec-deck, handles at shoulder height, arms straight out in front, palms facing each other on the upright handles. Sweep your arms back until they're level with your body, squeeze, return slowly. Palms facing each other work the back of the shoulder harder than palms down.
 
 **REAR-DELT FLY** — Bent over with a flat back, small dumbbells hanging. Raise them out to the sides, little fingers leading, squeeze, lower.
 
@@ -262,11 +262,15 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **DUMBBELL SHRUGS** — Heavy dumbbells at your sides. Lift your shoulders straight up towards your ears, hold for a second, then lower to a full stretch. Don't roll them.
 
+**CHEST-SUPPORTED SHRUG** — Lie chest-down on a bench set at about 45°, a dumbbell in each hand hanging straight down. Keeping your arms straight, squeeze your shoulder blades together behind you, hold for a second, then let them spread apart to a full stretch. The elbows never bend: it's a shrug, not a row. It works the middle of the traps, where the standing shrug works the top. Also called the Kelso shrug.
+
 **EZ-BAR CURL** — An EZ bar, elbows pinned at your sides. Curl it up, then take two seconds to lower to straight arms.
+
+**PREACHER CURL** — An EZ bar on a preacher bench, the backs of your upper arms flat on the angled pad, its top snug under your armpits. Take two seconds to lower until your arms are nearly straight, never letting the bar drop into the bottom, then curl until your forearms are upright. It's hardest where the arm is nearly straight, where a standing curl is easiest.
 
 **OVERHEAD TRICEPS EXTENSION** — A rope on a high cable with your back to it, or one dumbbell held in both hands. Elbows pointing at the ceiling, lower behind your head to a full stretch, then straighten your arms. Keep your elbows still.
 
-**DUMBBELL SKULL CRUSHER** — Lie on a flat bench, dumbbells above your shoulders, palms facing each other. Bend only at the elbows to lower them beside your head to a deep stretch, then straighten your arms.
+**DUMBBELL SKULL CRUSHER** — Lie on a flat bench, dumbbells above your shoulders, palms facing each other, then tilt your upper arms back a little, towards your head, and keep them there. Bend only at the elbows to lower the dumbbells past your ears to behind the top of your head, at a deep stretch, then straighten your arms. Lowering behind the head stretches the long head of the triceps, the biggest of the three.
 
 **ROPE PUSHDOWNS** — A rope on a high cable. Elbows tucked at your sides, push the rope down until your arms are straight, spreading the ends at the bottom, then let it back up slowly.
 

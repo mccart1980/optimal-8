@@ -135,6 +135,14 @@ are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
   first, with a warm-up of their own; and the hard engine work ahead of the
   size work on Tuesday and Saturday. A card moved inside its day keeps its
   letter and names the card it now goes before (`goesBefore`, `sppOrder`).
+  From Monday 7 December, Sunday runs THE SWAPS (SWAP_SINCE and the week's
+  `sw`, src/spp.js): the preacher curl, the chest-supported shrug and the
+  dumbbell side bend in place of the EZ-bar curl, the dumbbell shrug and the
+  Pallof press, at the same sets, reps, rests and minutes. Each is a card of
+  its own with that date, so a Sunday trained before it keeps its cards. The
+  side bend logs under Tuesday's old id, so any weights logged there carry on.
+  The reverse pec-deck, the lateral raises and the dumbbell skull crusher have
+  new cues on every week's cards and in exercise-library.md.
   Optimal 8 Fighter, the classic, and its Hell Week were retired on 23
   November 2026: settings saved on it run Prep's cycle from the Monday its
   clock ran from, and the weeks logged on it stay in the app's data and its

@@ -22,6 +22,8 @@ Six sessions: four heavy or fast, two for size with an easy run after, and an ea
 
 **The trim from Monday 30 November.** The week is cut and re-ordered to fit the mornings before work. Out: Monday's seated leg curl and the split squat's third set; Tuesday's cable lateral raise, dumbbell side bend and knuckle hold; Saturday's one-arm dumbbell row. Moved: Monday's neck pair to Sunday; Thursday's flying sprints to Saturday, outside, first; Tuesday's bursts and pressure rounds to straight after the landmine rotation, ahead of the rows and dips; Saturday's 4 × 4 to straight after the landmine push press, ahead of the size work. Wednesday doesn't change. About 15 minutes a week less: the four work mornings are 33 minutes shorter between them, and the weekend 18 longer. Every change and each morning's running order is in THE TRIM, below.
 
+**The swaps from Monday 7 December.** Three of Sunday's exercises change to the ones the research of 4 December ranks above them: the preacher curl for the EZ-bar curl, the chest-supported shrug for the dumbbell shrug, and the dumbbell side bend for the Pallof press. Three cues change on every day they appear: the reverse pec-deck with your palms facing each other, the lateral raises with your hand flat, and the skull crusher lowered behind your head. The sets, reps, rests and minutes don't change, and Sunday 13 December is the first Sunday with them. Every change is in THE SWAPS, below.
+
 | Day | Session | Time |
 | --- | --- | --- |
 | Monday | **Lower strength** — the movement block, box jumps, the lower pushes, then the squat heavy, then Romanian deadlifts and split squats for size, calves, leg raises, the dead bug and woodchop, then the rear delts | ~75 min |
@@ -30,9 +32,9 @@ Six sessions: four heavy or fast, two for size with an easy run after, and an ea
 | Thursday | **Lower power** — sled and jumps, the scoop throw, the lower pushes, then the trap bar heavy, trap bar shrugs and a second squat, Nordics, then the hip pair and the decline sit-up | ~98 min |
 | Friday | Off — sleep | — |
 | Saturday | **Upper power** — flying sprints outside, the lower pushes, then throws, bench throws and the landmine push press, then the 4 × 4 intervals, then bench and pull-ups for size, the hip pair, landmine rotations and leg raises; in the evening, the easy hour on the bike | ~122 min + 45 |
-| Sunday | **Physique B** — shoulders, traps, abs and the medicine-ball drops, the neck, arms and calves, the back extension and the Pallof press, then a 40-minute nasal run | ~103 min |
+| Sunday | **Physique B** — shoulders, traps, abs and the medicine-ball drops, the neck, arms and calves, the back extension and the side bend, then a 40-minute nasal run | ~103 min |
 
-The table is the week from Monday 30 November, at the size block's times. In the strength and power blocks Monday and Thursday run about 4 minutes longer, Tuesday 6 or 7 and Saturday 2; the lighter weeks and test week are shorter. The week before the trim is in THE TRIM, below.
+The table is the week from Monday 7 December, at the size block's times. In the strength and power blocks Monday and Thursday run about 4 minutes longer, Tuesday 6 or 7 and Saturday 2; the lighter weeks and test week are shorter. The week before the trim is in THE TRIM, below; until Monday 7 December Sunday had the Pallof press in the side bend's place.
 
 Heavy and fast days alternate with size days, and the easy runs sit on the size days. That keeps the runs and the fatigue away from the sessions where speed and heavy weights matter most. The easy hour goes on Saturday evening, at least six hours after the session: Saturday's fast work is finished hours before it, and Monday's squat is two days away.
 
@@ -106,7 +108,7 @@ Every heavy weight comes off your working max, and bar speed decides the load. E
 | Saturday | The star side plank in the hip pair · landmine rotation · hanging leg raise | Hanging leg raise, after the landmine rotation | ~4 min |
 | Sunday | Cable crunch · medicine-ball drops · Pallof press | Nothing: it already has three | — |
 
-About 23 minutes a week. The lighter weeks and test week run every one of them at half the sets, rounded up: about 12 minutes. Nothing changes before Monday 23 November. From Monday 30 November it's about 20 minutes, without the side bend, and Saturday's hanging leg raise ends the session, because the 4 × 4 has moved ahead of the size work.
+About 23 minutes a week. The lighter weeks and test week run every one of them at half the sets, rounded up: about 12 minutes. Nothing changes before Monday 23 November. From Monday 30 November it's about 20 minutes, without the side bend, and Saturday's hanging leg raise ends the session, because the 4 × 4 has moved ahead of the size work. From Monday 7 December the side bend is back, on Sunday, in the Pallof press's place, so Sunday's three are the cable crunch, the medicine-ball drops and the side bend: THE SWAPS, below.
 
 **The new exercises**
 
@@ -229,6 +231,42 @@ Every set is logged on its own exercise, with a weight box where it takes weight
 
 ---
 
+## THE SWAPS — FROM MONDAY 7 DECEMBER
+
+**Three of Sunday's exercises change, and three cues.** This is the list approved on 4 December, from the research into the best exercises for the arms, the shoulders, the traps and the abs. The sets, reps, rests and minutes stay as they were. It runs from the week of Monday 7 December, so Sunday 13 December is the first Sunday. A day trained before then keeps the cards it had.
+
+**What changes on Sunday**
+
+1. **Preacher curl**, in the EZ-bar curl's place — 3 × 8–12, alternated with the overhead triceps extension, 60 seconds after each. An EZ bar on a preacher bench, the backs of your upper arms flat on the angled pad, its top snug under your armpits. Take two seconds to lower until your arms are nearly straight, never letting the bar drop into the bottom, then curl until your forearms are upright. Start lighter than your standing curl. The standing curl and the incline curl are both easiest where the arm is nearly straight; the preacher curl is hardest there. With the incline curl beside it, Sunday works the biceps along its whole length.
+2. **Chest-supported shrug**, in the dumbbell shrug's place — 3 × 10–15, back to back with the cable crunch, a minute after each pair. Lie chest-down on a bench set at about 45 degrees, a dumbbell in each hand hanging straight down. Keeping your arms straight, squeeze your shoulder blades together behind you, hold for a second, then let them spread apart to a full stretch. The elbows never bend: it's a shrug, not a row. Start lighter than the dumbbells you shrugged with standing. The standing shrug works the top of the traps; this works the middle, where most of the muscle is. Thursday's trap bar shrug keeps the top, and the lateral raises work it too.
+3. **Dumbbell side bend**, in the Pallof press's place — 3 × 12 each side, back to back with the seated calf raise, a minute after each pair. Stand tall with one heavy dumbbell in one hand, the other hand on your head. Bend straight sideways towards the dumbbell as far as you can, then pull back up past upright with the side of your waist. No twisting, no leaning forward. All the reps one side, then the other. Add weight when 15 is easy. The week braces the trunk on six days and turns it on five, but since the trim nothing bent it sideways under load. It logs on the same exercise as Tuesday's side bend did until the trim, so if you logged it there, the app shows those weights as last time's. Heavier obliques make the waist a little thicker, which is the trade.
+
+**The cues that change**, on every day they appear, from the day the change goes in:
+
+- **Reverse pec-deck**, Wednesday: palms facing each other on the upright handles.
+- **Lateral raises**, the dumbbell raise on Wednesday and the cable raise on Saturday and Sunday: your hand flat, the thumb level with the little finger.
+- **Dumbbell skull crusher**, Sunday: tilt your upper arms back a little, towards your head, and keep them there; lower the dumbbells past your ears to behind the top of your head.
+
+**Sunday from Monday 7 December · about 103 minutes**
+
+1. The movement block, 10 minutes: the Turkish get-up, the suitcase carry and a light set of the first lifts.
+2. Cable lateral raise, 4 sets.
+3. Face pull, 3 sets.
+4. Chest-supported shrug and cable crunch, back to back, 3 sets.
+5. Medicine-ball drops, 2 × 8.
+6. Lying neck curl and lying neck extension, back to back, 3 × 15–20.
+7. Preacher curl and overhead triceps extension, alternated, 3 sets.
+8. Incline dumbbell curl and dumbbell skull crusher, alternated, 3 sets.
+9. Hammer curl, 2 sets.
+10. Back extension.
+11. Seated calf raise and dumbbell side bend, back to back, 3 sets.
+12. The nasal run, 40 minutes.
+13. The weekly check.
+
+**What stays.** The triceps, the side delts, the rear delts, the abs and the neck already run the exercises the research ranks first: the overhead extension, the cable and dumbbell raises, the reverse pec-deck and the chest-supported rear-delt raise, the cable crunch, the leg raises and the ab wheel. The incline curl stays as it is. The face pull stays as Sunday's rear-delt finisher. Wednesday's prone Y-raise in the movement block is the exercise for the lower traps.
+
+---
+
 ## MONDAY · LOWER STRENGTH
 
 Box jumps while you're fresh, then the lower pushes, then the squat heavy, then Romanian deadlifts, split squats and leg curls for size, then the neck and rear delts. From Monday 30 November the leg curl is out and the neck pair is Sunday's: THE TRIM, above.
@@ -308,9 +346,9 @@ Chest and back for size, rear delts and cable crunches, the neck and medicine-ba
 2. **Lat pulldown** — 3 × 10–12. Rest 90 seconds between each exercise. Lean back slightly and pull the bar to your upper chest, driving your elbows down, then let it all the way up to a full stretch.
 3. **Low-to-high cable fly**, alternated with 4 — 3 × 12–15. Cables set low, step forward, and sweep your hands up and together to chin height, arms slightly bent. Lower to a full stretch.
 4. **Wide-grip seated cable row** — 3 × 10–12. Rest 75 seconds between each exercise. Pull the bar to your upper chest with your elbows out, squeeze your upper back, then reach forward to a full stretch.
-5. **Reverse pec-deck**, 3 × 15–20, back to back with 6. Face the machine, arms straight out in front, and sweep them back until they're level with your body.
+5. **Reverse pec-deck**, 3 × 15–20, back to back with 6. Face the machine, palms facing each other on the upright handles, arms straight out in front, and sweep them back until they're level with your body.
 6. **Cable crunch**, 3 × 10–15. Rest 60 seconds after each pair. Kneel facing a high cable, the rope held either side of your head. Curl your ribs down towards your hips, so your back rounds and your hips stay still, then uncurl slowly. Add weight when 15 is easy.
-7. **Dumbbell lateral raise** — 4 × 12–20. Rest 60 seconds. Lean slightly forward, raise the dumbbells out to the sides to shoulder height, elbows soft, and lower slowly. On the last set, when you reach failure, pick up dumbbells about 30% lighter and go again.
+7. **Dumbbell lateral raise** — 4 × 12–20. Rest 60 seconds. Lean slightly forward, raise the dumbbells out to the sides to shoulder height, elbows soft, hands flat with your thumbs level with your little fingers, and lower slowly. On the last set, when you reach failure, pick up dumbbells about 30% lighter and go again.
 8. **Side neck raise**, 3 × 12–15 each side, back to back with 9. Lie on your side on a bench with your head off the end. Lower your ear slowly towards the floor, then lift it towards the ceiling. No weight to start; when 15 is easy, hold a light plate against the side of your head. Never jerk it.
 9. **Medicine-ball drops**, 3 × 8. Rest 45 seconds after each pair. Lie on your back, knees bent, a 3 kg ball held at arm's length over your stomach. Breathe out hard through your teeth and brace as you let it go; it lands just above your belly button, and you catch it on the bounce. Drops 5 to 8 land a hand's width to each side. Never on the ribs. Go up a kilo when all eight land on a brace that doesn't give, up to 6 kg.
 
@@ -387,7 +425,7 @@ Until Monday 23 November the block was 11 minutes, with the Achilles pushes in i
 6. **Bench press, touch and go**, alternated with 7 — size 3 × 8 @ 70%, strength 3 × 6 @ 75%, power 3 × 5 @ 75%, fast. Rest 90 seconds between each exercise. Tuesday's bench without the pause: lower under control, touch your chest and press.
 7. **Pull-up** — 3 × 8–10, with weight on a belt once 10 is easy. Palms facing away, hands just outside shoulder width. From a dead hang, pull until your chin is over the bar.
 8. **One-arm dumbbell row** — 3 × 8–12 each side. Rest 60 seconds. One knee and one hand on a bench, the dumbbell hanging at full stretch. Row it to your hip, then lower slowly. Out from Monday 30 November.
-9. **Cable lateral raise** — 3 × 15–20. Rest 60 seconds. Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height and lower slowly. On the last set, at failure, drop the weight by about 30% and go again.
+9. **Cable lateral raise** — 3 × 15–20. Rest 60 seconds. Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height, your hand flat, and lower slowly. On the last set, at failure, drop the weight by about 30% and go again.
 10. **The hip pair** — the Copenhagen lifts and the star side plank, 2 × 4 each side of each, at your levels, as on Thursday: the groin's and the outer hip's second dose of the week. Before Optimal 8 · Move it was the side plank, 2 × 30–45 seconds each side; then, until Monday 23 November, the Copenhagen plank, 2 × 20–30 seconds each side.
 11. **Landmine rotation** — 3 × 6–8 each side, controlled. Rest 60 seconds. One end of a barbell in a landmine or a corner, the other end at arm's length in front of your chest, feet wide. Swing it down to one hip by turning your hips and pivoting your back foot, arms straight, then across to the other side, trunk braced. Start with the bar plus 5–10 kg.
 
@@ -403,7 +441,7 @@ At least six hours after the session: 45 minutes on a bike, breathing in and out
 
 ## SUNDAY · PHYSIQUE B
 
-Shoulders, traps, abs, arms and calves for size, and the Pallof press, then a 40-minute nasal run and the weekly check. From Monday 30 November, Monday's neck pair too, after the medicine-ball drops.
+Shoulders, traps, abs, arms and calves for size, and the Pallof press, then a 40-minute nasal run and the weekly check. From Monday 30 November, Monday's neck pair too, after the medicine-ball drops. From Monday 7 December, the chest-supported shrug, the preacher curl and the side bend in place of the dumbbell shrug, the EZ-bar curl and the Pallof press: THE SWAPS, above.
 
 **The movement block · 10 minutes** — the whole body
 
@@ -412,20 +450,20 @@ Shoulders, traps, abs, arms and calves for size, and the Pallof press, then a 40
 
 **The session**
 
-1. **Cable lateral raise** — 4 × 12–20. Rest 60 seconds. Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height, leading with the elbow, and lower slowly. On the last set, at failure, drop the weight by about 30% and go again.
+1. **Cable lateral raise** — 4 × 12–20. Rest 60 seconds. Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height, leading with the elbow, your hand flat, and lower slowly. On the last set, at failure, drop the weight by about 30% and go again.
 2. **Face pull** — 3 × 15–20. Rest 60 seconds. Rope on a cable at forehead height. Pull the rope towards your forehead, hands apart and elbows high, and squeeze the backs of your shoulders.
-3. **Dumbbell shrug**, 3 × 10–15, back to back with 4. Heavy dumbbells at your sides. Lift your shoulders straight up towards your ears, hold for a second, then lower to a full stretch.
+3. **Dumbbell shrug**, 3 × 10–15, back to back with 4. Heavy dumbbells at your sides. Lift your shoulders straight up towards your ears, hold for a second, then lower to a full stretch. From Monday 7 December it's the **chest-supported shrug**: THE SWAPS, above.
 4. **Cable crunch**, 3 × 10–15. Rest 60 seconds after each pair. Kneel facing a high cable, the rope held either side of your head. Curl your ribs down towards your hips, so your back rounds and your hips stay still, then uncurl slowly. Add weight when 15 is easy.
    - From Monday 23 November, then the **medicine-ball drops**, 2 × 8, 45 seconds between sets; 1 × 8 in weeks 4, 8 and 12. Wednesday's drops again, with Wednesday's ball: the brace's second dose of the week.
    - From Monday 30 November, then the **lying neck curl**, 3 × 15–20, back to back with the **lying neck extension**, 3 × 15–20, 45 seconds after each pair; 2 sets in weeks 4, 8 and 12. Slow, never jerked. The curl: lie face up on a bench with your head off the end, a folded towel and a light plate on your forehead, held with both hands; let your head go back slowly, then curl your chin to your chest. The extension: lie face down, the plate on the back of your head; lower your chin towards your chest, then lift your head until you're looking straight ahead. Start with 2.5–5 kg and add a little only when 20 is easy.
-5. **EZ-bar curl**, alternated with 6 — 3 × 8–12. Elbows pinned at your sides. Curl up, then take two seconds to lower to straight arms.
+5. **EZ-bar curl**, alternated with 6 — 3 × 8–12. Elbows pinned at your sides. Curl up, then take two seconds to lower to straight arms. From Monday 7 December it's the **preacher curl**: THE SWAPS, above.
 6. **Overhead cable triceps extension** — 3 × 10–15. Rest 60 seconds between each exercise. A rope on a high cable with your back to it, or one dumbbell held in both hands. Elbows pointing at the ceiling, lower your hands behind your head to a deep stretch, then straighten your arms.
 7. **Incline dumbbell curl**, alternated with 8 — 3 × 10–12. Bench at 45 degrees, arms hanging straight down behind your body: the stretch is the point. Curl without letting your elbows move forward.
-8. **Dumbbell skull crusher** — 3 × 10–12. Rest 60 seconds between each exercise. Lie on a flat bench, dumbbells above your shoulders, palms facing each other. Bend only at the elbows to lower the dumbbells beside your head to a deep stretch, then straighten.
+8. **Dumbbell skull crusher** — 3 × 10–12. Rest 60 seconds between each exercise. Lie on a flat bench, dumbbells above your shoulders, palms facing each other, then tilt your upper arms back a little, towards your head, and keep them there. Bend only at the elbows to lower the dumbbells past your ears to behind the top of your head, at a deep stretch, then straighten.
 9. **Hammer curl** — 2 × 10–12. Rest 60 seconds. Thumbs up, elbows at your sides. Curl, then lower slowly.
 10. **Back extension** — Optimal 8 · Move's, by its phase. Rest 60 seconds. On the 45-degree back extension: weeks 1–4, a hold, 3 × 30 seconds, body straight; weeks 5–8, 2 × 12 through the full range, curling down one bit of the spine at a time and rising to a straight line; weeks 9–12, the Jefferson curl, 2 × 8, once its gate is passed. Its test weeks: the back hold, as long as you can.
 11. **Seated calf raise**, 3 × 12–15, back to back with 12. Pad on your knees. Lower your heels to a full stretch and hold for two seconds, then rise all the way up.
-12. **Pallof press**, 3 × 10 each side. Rest 60 seconds after each pair. A band or cable at chest height beside you, standing side-on. Hold the handle at your chest, press your hands straight out and hold two seconds without letting it twist you, then bring them back. When 10 is easy, stand further from the anchor.
+12. **Pallof press**, 3 × 10 each side. Rest 60 seconds after each pair. A band or cable at chest height beside you, standing side-on. Hold the handle at your chest, press your hands straight out and hold two seconds without letting it twist you, then bring them back. When 10 is easy, stand further from the anchor. From Monday 7 December it's the **dumbbell side bend**, 3 × 12 each side: THE SWAPS, above.
 
 **Then · the nasal run, 40 minutes**
 
@@ -562,6 +600,7 @@ Every choice below rests on trials where trials exist. Where it rests on coachin
 - **The knuckle hold and the second dose of drops.** In Great Britain's boxing squad the hand was injured more than any other part of the body, in training and in competition (Loosemore, 2015). Both are coaching calls: no trial has tested either. The knuckle hold came out on Monday 30 November.
 - **The hard engine work ahead of the size work, from Monday 30 November.** A morning that runs out of time loses whatever comes last, and the bursts, the pressure rounds and the 4 × 4 are the week's only hard engine work, so they now come before the size work. Across ten trials, lifting before the cardio in the same session built more leg strength than the other way round, and the order made no difference to muscle growth or to fitness (Eddens, 2018). So the heavy and fast work still comes first, and only the size work goes behind the conditioning.
 - **Flying sprints outside, on Saturday, from Monday 30 November.** Top speed needs room: about 50 metres to build up, sprint and slow down. Saturday is after Friday's rest, and the sprints come first, before anything has tired the legs. Thursday's Nordic curls are two days before them, which is why sore hamstrings mean 90%. Where they go in the week is a coaching call.
+- **The swaps, from Monday 7 December.** In 63 women over eight weeks, preacher curls grew the elbow flexors more near the elbow and incline curls more near the shoulder (Kassiano, 2025), so Sunday has one of each. In 19 trained men, palms facing each other on the reverse pec-deck worked the back of the shoulder harder than palms down (Schoenfeld, 2013). In ten bodybuilders, the lateral raise with the hand flat worked the side of the shoulder harder than with the thumb up or the elbow bent (Coratella, 2020). The chest-supported shrug, the side bend and the skull crusher behind the head are coaching calls, not trials: the shrug for the middle of the traps, which a shrug straight up doesn't reach; the side bend because nothing else bends the trunk sideways under load; the skull crusher for the same stretch on the long head of the triceps that made the overhead extension the better builder (Maeo, 2023).
 - **Hard days and easy days.** Heavy and fast sessions alternate with size work and easy running, and upper and lower body each get a heavy day and a fast day, as the conjugate method splits them. That shape comes from coaching practice — Charlie Francis's sprinters, Westside's lifters — more than from trials.
 
 ---
@@ -601,3 +640,6 @@ Every choice below rests on trials where trials exist. Where it rests on coachin
 - Efficacy of exercise interventions on prevention of sport-related concussion and related outcomes — Ivanic et al., British Journal of Sports Medicine, 2024
 - Combining evidence and practice to optimise neck training aimed at reducing head acceleration events in sport — Fownes-Walpole et al., British Journal of Sports Medicine, 2025
 - The Role of Intra-Session Exercise Sequence in the Interference Effect: A Systematic Review with Meta-Analysis — Eddens, van Someren and Howatson, Sports Medicine, 2018
+- Distinct muscle growth and strength adaptations after preacher and incline biceps curls — Kassiano et al., International Journal of Sports Medicine, 2025
+- Effect of hand position on EMG activity of the posterior shoulder musculature during a horizontal abduction exercise — Schoenfeld et al., Journal of Strength and Conditioning Research, 2013
+- An Electromyographic Analysis of Lateral Raise Variations and Frontal Raise in Competitive Bodybuilders — Coratella et al., International Journal of Environmental Research and Public Health, 2020

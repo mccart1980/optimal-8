@@ -90,6 +90,13 @@ export const sppAudit = (rx) => (rx && rx.au ? Object.assign({}, rx, { e: rx.e =
    Wednesday doesn't change. A card that moves inside its day keeps its
    letter and says the card it now goes before (goesBefore). */
 export const FIT_SINCE = "2026-11-30";
+/* THE SWAPS · from Monday 7 December 2026, to the research of 4 December:
+   Sunday's EZ-bar curl becomes the preacher curl, its dumbbell shrug the
+   chest-supported shrug, and its Pallof press the dumbbell side bend. The
+   sets, reps, rests and minutes don't change. rx.sw is that week or a
+   later one; before it Sunday reads as it did. Sunday 6 December may be
+   trained before the change goes in, so the first Sunday is the 13th. */
+export const SWAP_SINCE = "2026-12-07";
 /* the lighter week's 3 × 4, on either machine · the 4 × 4 on the treadmill */
 export const spp44Short = (rx) => rx.e === "vo2s" || rx.e === "vts";
 export const sppTread = (rx) => rx.e === "vt" || rx.e === "vts";
@@ -543,7 +550,7 @@ export const SS = {
       why: "Back and chest for size, a minute and a half after each." },
     /* out from the trim */
     { L: "F", n: "Cable Lateral Raise", m: 4, hide: (rx) => !!rx.fit, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 12–15",
-      items: (rx) => [{ n: "Cable lateral raise", s: hs(rx, 3) + " × 12–15 · one or two left", cue: "Cable at hand height, stand side-on, the handle in your far hand with the cable running behind your back. Raise your arm out to the side to shoulder height, leading with the elbow, then lower slowly.", id: "s_clat_tue", k: "wr", sets: hs(rx, 3), reps: "12–15" }] },
+      items: (rx) => [{ n: "Cable lateral raise", s: hs(rx, 3) + " × 12–15 · one or two left", cue: "Cable at hand height, stand side-on, the handle in your far hand with the cable running behind your back. Raise your arm out to the side to shoulder height, leading with the elbow, your hand flat, then lower slowly.", id: "s_clat_tue", k: "wr", sets: hs(rx, 3), reps: "12–15" }] },
     { L: "G", n: "Ab Wheel Rollout", m: 4, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 8–10",
       items: (rx) => [{ n: "Ab wheel rollout", s: hs(rx, 3) + " × 8–10", cue: "Kneeling, roll forward as far as you can without your lower back sagging, then pull back with your abs.", id: "abwheel", k: "wr", sets: hs(rx, 3), reps: "8–10" }] },
     /* THE CORE (core.js), from 23 November: with the ab wheel and the landmine rotation, the day's three; out from the trim */
@@ -601,11 +608,11 @@ export const SS = {
       items: (rx) => [{ n: "Low-to-high cable fly", s: hs(rx, 3) + " × 12–15 · one or two left", cue: "Cables set low, step forward, and sweep your hands up and together to chin height, arms slightly bent. Lower to a full stretch.", id: "s_fly", k: "wr", sets: hs(rx, 3), reps: "12–15", rest: "Rest 75 s · then the row", rt: 75 },
         { n: "Wide-grip seated cable row", s: hs(rx, 3) + " × 10–12 · one or two left", cue: "Pull the bar to your upper chest with your elbows out, squeeze your upper back, then reach forward to a full stretch.", id: "s_wrow", k: "wr", sets: hs(rx, 3), reps: "10–12", rest: "Rest 75 s · then the fly", rt: 75 }] },
     { L: "D", n: "Reverse Pec-Deck + Cable Crunch", m: 7, pair: 1, rxLine: () => "back to back · 60 s after each pair",
-      items: (rx) => [{ n: "Reverse pec-deck", s: hs(rx, 3) + " × 15–20 · one or two left", cue: "Face the machine, arms straight out in front, and sweep them back until they're level with your body.", id: "s_rpd", k: "wr", sets: hs(rx, 3), reps: "15–20", rest: "straight into the cable crunch", rt: 0 },
+      items: (rx) => [{ n: "Reverse pec-deck", s: hs(rx, 3) + " × 15–20 · one or two left", cue: "Face the machine, palms facing each other on the upright handles, arms straight out in front, and sweep them back until they're level with your body.", id: "s_rpd", k: "wr", sets: hs(rx, 3), reps: "15–20", rest: "straight into the cable crunch", rt: 0 },
         CRUNCH(rx)],
       why: "Back to back, a minute after each pair." },
     { L: "E", n: "Dumbbell Lateral Raise", m: 6, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 4) + " × 12–20",
-      items: (rx) => [{ n: "Dumbbell lateral raise", s: hs(rx, 4) + " × 12–20 · " + DROP, cue: "Lean slightly forward, raise the dumbbells out to the sides to shoulder height, elbows soft, and lower slowly.", id: "s_dblat", k: "wr", sets: hs(rx, 4), reps: "12–20" }] },
+      items: (rx) => [{ n: "Dumbbell lateral raise", s: hs(rx, 4) + " × 12–20 · " + DROP, cue: "Lean slightly forward, raise the dumbbells out to the sides to shoulder height, elbows soft, hands flat with your thumbs level with your little fingers, and lower slowly.", id: "s_dblat", k: "wr", sets: hs(rx, 4), reps: "12–20" }] },
     /* DURABILITY: the neck side to side, and the brace that takes a body
        shot — back to back, before the run */
     { L: "F", n: "Side Neck Raise + Medicine-Ball Drops", since: "2026-11-13", m: 7, pair: 1, rxLine: () => "back to back · 45 s after each pair",
@@ -757,7 +764,7 @@ export const SS = {
     { L: "F", n: "One-Arm Dumbbell Row", m: 6, hide: (rx) => !!rx.fit, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 8–12 each side",
       items: (rx) => [{ n: "One-arm dumbbell row", s: hs(rx, 3) + " × 8–12 each side · one or two left", cue: "One knee and one hand on a bench, the dumbbell hanging at full stretch. Row it to your hip, then lower slowly.", id: "s_1arow", k: "wr", sets: hs(rx, 3), reps: "8–12/side" }] },
     { L: "G", n: "Cable Lateral Raise", m: 4, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 15–20",
-      items: (rx) => [{ n: "Cable lateral raise", s: hs(rx, 3) + " × 15–20 · " + DROP, cue: "Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height and lower slowly.", id: "s_clat_sat", k: "wr", sets: hs(rx, 3), reps: "15–20" }] },
+      items: (rx) => [{ n: "Cable lateral raise", s: hs(rx, 3) + " × 15–20 · " + DROP, cue: "Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height, your hand flat, and lower slowly.", id: "s_clat_sat", k: "wr", sets: hs(rx, 3), reps: "15–20" }] },
     /* THE ABS: the side plank, then rotation under load, turned from the
        hips — before the 4 × 4, with nothing heavy after it; from the trim
        the 4 × 4 has already been run, and they end the session */
@@ -789,29 +796,42 @@ export const SS = {
   /* ---------------- SUNDAY ---------------- */
   sun: { n: "SUNDAY", t: "Physique B — shoulders, traps and cable crunches, arms and calves, and the Pallof press, then the nasal run and the weekly check", ac: C.brass, free: 1,
     tf: "Physique B — shoulders, traps and cable crunches, the neck, arms and calves, and the Pallof press, then the nasal run and the weekly check",
-    intro: "Shoulders, traps, abs, arms and calves for size, and the Pallof press, then the nasal run.", b: [
+    ts: "Physique B — shoulders, traps and cable crunches, the neck, arms and calves, and the side bend, then the nasal run and the weekly check",
+    intro: "Shoulders, traps, abs, arms and calves for size, then the nasal run.", b: [
     moveA("sun", "S_WU_SUN", 4, "4 min · bands, a light set of the first two"),
     { L: "B", n: "Cable Lateral Raise", m: 6, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 4) + " × 12–20",
-      items: (rx) => [{ n: "Cable lateral raise", s: hs(rx, 4) + " × 12–20 · " + DROP, cue: "Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height, leading with the elbow, and lower slowly.", id: "s_clat_sun", k: "wr", sets: hs(rx, 4), reps: "12–20" }] },
+      items: (rx) => [{ n: "Cable lateral raise", s: hs(rx, 4) + " × 12–20 · " + DROP, cue: "Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height, leading with the elbow, your hand flat, and lower slowly.", id: "s_clat_sun", k: "wr", sets: hs(rx, 4), reps: "12–20" }] },
     { L: "C", n: "Face Pull", m: 4, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 15–20",
       items: (rx) => [{ n: "Face pull", s: hs(rx, 3) + " × 15–20 · one or two left", cue: "Rope on a cable at forehead height. Pull the rope towards your forehead, hands apart and elbows high, and squeeze the backs of your shoulders.", id: "s_face", k: "wr", sets: hs(rx, 3), reps: "15–20" }] },
-    { L: "D", n: "Dumbbell Shrug + Cable Crunch", m: 8, pair: 1, rxLine: () => "back to back · 60 s after each pair",
+    { L: "D", n: "Dumbbell Shrug + Cable Crunch", m: 8, pair: 1, hide: (rx) => !!rx.sw, rxLine: () => "back to back · 60 s after each pair",
       items: (rx) => [{ n: "Dumbbell shrug", s: hs(rx, 3) + " × 10–15 · a second's hold at the top", cue: "Heavy dumbbells at your sides. Lift your shoulders straight up towards your ears, hold for a second, then lower to a full stretch.", id: "s_shrug", k: "wr", sets: hs(rx, 3), reps: "10–15", rest: "straight into the cable crunch", rt: 0 },
         CRUNCH(rx)],
       why: "Back to back, a minute after each pair." },
+    /* THE SWAPS, from Monday 7 December: the middle of the traps, squeezed
+       back, in the standing shrug's place; Thursday's trap bar shrug keeps the top */
+    { L: "DK", n: "Chest-Supported Shrug + Cable Crunch", since: SWAP_SINCE, m: 8, pair: 1, hide: (rx) => !rx.sw, rxLine: () => "back to back · 60 s after each pair",
+      items: (rx) => [{ n: "Chest-supported shrug", s: hs(rx, 3) + " × 10–15 · a second's hold", cue: "Lie chest-down on a bench set at about 45 degrees, a dumbbell in each hand hanging straight down. Keeping your arms straight, squeeze your shoulder blades together behind you, hold for a second, then let them spread apart to a full stretch. The elbows never bend: it's a shrug, not a row. Start lighter than the dumbbells you shrugged with standing.", id: "s_csshrug", k: "wr", sets: hs(rx, 3), reps: "10–15", rest: "straight into the cable crunch", rt: 0 },
+        CRUNCH(rx)],
+      why: "Back to back, a minute after each pair. The standing shrug lifts the shoulders; this one pulls the shoulder blades together, for the middle of the traps, where most of the muscle is. Thursday's trap bar shrug keeps the top." },
     /* THE DROPS' SECOND DOSE, with Wednesday's: the brace that fires on time */
     { L: "M", n: "Medicine-Ball Drops", since: AUDIT_SINCE, m: 2, hide: (rx) => !rx.au, rest: "Rest 45 s", rt: 45, rxLine: (rx) => hs(rx, 2) + " × 8",
       items: (rx) => [{ n: "Medicine-ball drops", s: hs(rx, 2) + " × 8 · Wednesday's ball", cue: "Lie on your back, knees bent, the ball held at arm's length over your stomach. Breathe out hard through your teeth and brace as you let it go; it lands just above your belly button, and you catch it on the bounce. Never on the ribs.", id: "s_drops_sun", k: "chk" }],
       why: "The brace's second dose of the week, with Wednesday's: a trunk that fires on time when something lands on it." },
     /* THE NECK, from the trim: Monday's pair, after the drops */
     neckPair("N", FIT_SINCE, (rx) => !rx.fit),
-    { L: "E", n: "EZ-Bar Curl + Overhead Triceps Extension", m: 7, pair: 1, hide: (rx) => !!rx.upper4, rxLine: () => "alternate · 60 s after each",
+    { L: "E", n: "EZ-Bar Curl + Overhead Triceps Extension", m: 7, pair: 1, hide: (rx) => !!rx.upper4 || !!rx.sw, rxLine: () => "alternate · 60 s after each",
       items: (rx) => [{ n: "EZ-bar curl", s: hs(rx, 3) + " × 8–12 · one or two left", cue: "Elbows pinned at your sides. Curl up, then take two seconds to lower to straight arms.", id: "s_ezcurl", k: "wr", sets: hs(rx, 3), reps: "8–12", rest: "Rest 60 s · then the triceps", rt: 60 },
         { n: "Overhead cable triceps extension", s: hs(rx, 3) + " × 10–15 · one or two left", cue: "Elbows pointing at the ceiling, lower your hands behind your head to a deep stretch, then straighten your arms.", id: "s_ohtri", k: "wr", sets: hs(rx, 3), reps: "10–15", rest: "Rest 60 s · then the curl", rt: 60 }],
       why: "Overhead triceps extensions grew the triceps 1.4 times as much as pushdowns (Maeo, 2023)." },
+    /* THE SWAPS, from Monday 7 December: the preacher curl, hardest where the
+       arm is straight, beside the incline curl, hardest where it's behind you */
+    { L: "EP", n: "Preacher Curl + Overhead Triceps Extension", since: SWAP_SINCE, m: 7, pair: 1, hide: (rx) => !!rx.upper4 || !rx.sw, rxLine: () => "alternate · 60 s after each",
+      items: (rx) => [{ n: "Preacher curl", s: hs(rx, 3) + " × 8–12 · one or two left", cue: "An EZ bar on a preacher bench, the backs of your upper arms flat on the angled pad, its top snug under your armpits. Take two seconds to lower until your arms are nearly straight, never letting the bar drop into the bottom, then curl until your forearms are upright. Start lighter than your standing curl.", id: "s_preacher", k: "wr", sets: hs(rx, 3), reps: "8–12", rest: "Rest 60 s · then the triceps", rt: 60 },
+        { n: "Overhead cable triceps extension", s: hs(rx, 3) + " × 10–15 · one or two left", cue: "Elbows pointing at the ceiling, lower your hands behind your head to a deep stretch, then straighten your arms.", id: "s_ohtri", k: "wr", sets: hs(rx, 3), reps: "10–15", rest: "Rest 60 s · then the curl", rt: 60 }],
+      why: "The preacher curl is hardest where the arm is nearly straight, where a standing curl is easiest. In 63 women over eight weeks, preacher curls grew the elbow flexors more near the elbow and incline curls more near the shoulder (Kassiano, 2025), so Sunday has both. Overhead triceps extensions grew the triceps 1.4 times as much as pushdowns (Maeo, 2023)." },
     { L: "F", n: "Incline Dumbbell Curl + Dumbbell Skull Crusher", m: 7, pair: 1, hide: (rx) => !!rx.upper4, rxLine: () => "alternate · 60 s after each",
       items: (rx) => [{ n: "Incline dumbbell curl", s: hs(rx, 3) + " × 10–12 · one or two left", cue: "Bench at 45 degrees, arms hanging straight down behind your body: the stretch is the point. Curl without letting your elbows move forward.", id: "s_inccurl", k: "wr", sets: hs(rx, 3), reps: "10–12", rest: "Rest 60 s · then the skull crusher", rt: 60 },
-        { n: "Dumbbell skull crusher", s: hs(rx, 3) + " × 10–12 · one or two left", cue: "Lie on a flat bench, dumbbells above your shoulders, palms facing each other. Bend only at the elbows to lower the dumbbells beside your head to a deep stretch, then straighten.", id: "s_skull", k: "wr", sets: hs(rx, 3), reps: "10–12", rest: "Rest 60 s · then the curl", rt: 60 }] },
+        { n: "Dumbbell skull crusher", s: hs(rx, 3) + " × 10–12 · one or two left", cue: "Lie on a flat bench, dumbbells above your shoulders, palms facing each other, then tilt your upper arms back a little, towards your head, and keep them there. Bend only at the elbows to lower the dumbbells past your ears to behind the top of your head, at a deep stretch, then straighten.", id: "s_skull", k: "wr", sets: hs(rx, 3), reps: "10–12", rest: "Rest 60 s · then the curl", rt: 60 }] },
     { L: "G", n: "Hammer Curl", m: 3, hide: (rx) => !!rx.upper4, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 2) + " × 10–12",
       items: (rx) => [{ n: "Hammer curl", s: hs(rx, 2) + " × 10–12 · one or two left", cue: "Thumbs up, elbows at your sides. Curl, then lower slowly.", id: "s_hammer", k: "wr", sets: hs(rx, 2), reps: "10–12" }] },
     /* THE BACK EXTENSION: MOVE's, straight after the hammer curls */
@@ -819,10 +839,17 @@ export const SS = {
       items: (rx) => [backExt(rx)],
       why: "The lower back strong in every position, step by step: still, then through its range, then bent under load." },
     /* THE TRUNK: holding against a twist, back to back with the calves */
-    { L: "H", n: "Seated Calf Raise + Pallof Press", m: 7, pair: 1, rxLine: () => "back to back · 60 s after each pair",
+    { L: "H", n: "Seated Calf Raise + Pallof Press", m: 7, pair: 1, hide: (rx) => !!rx.sw, rxLine: () => "back to back · 60 s after each pair",
       items: (rx) => [{ n: "Seated calf raise", s: hs(rx, 3) + " × 12–15 · 2 s at the bottom", cue: "Pad on your knees. Lower your heels to a full stretch and hold for two seconds, then rise all the way up.", id: "s_scalf", k: "wr", sets: hs(rx, 3), reps: "12–15", rest: "straight into the Pallof press", rt: 0 },
         { n: "Pallof press", s: hs(rx, 3) + " × 10 each side", cue: "A band or cable at chest height beside you, standing side-on. Hold the handle at your chest, press your hands straight out and hold two seconds without letting it twist you, then bring them back. When 10 is easy, stand further from the anchor.", id: "s_pallof", k: "chk", rest: "Rest 60 s", rt: 60 }],
       why: "Back to back, a minute after each pair." },
+    /* THE SWAPS, from Monday 7 December: the sides of the waist bent and
+       loaded, in the Pallof press's place: the week braces the trunk on six
+       days and turns it on five, and since the trim nothing bent it sideways */
+    { L: "HS", n: "Seated Calf Raise + Dumbbell Side Bend", since: SWAP_SINCE, m: 7, pair: 1, hide: (rx) => !rx.sw, rxLine: () => "back to back · 60 s after each pair",
+      items: (rx) => [{ n: "Seated calf raise", s: hs(rx, 3) + " × 12–15 · 2 s at the bottom", cue: "Pad on your knees. Lower your heels to a full stretch and hold for two seconds, then rise all the way up.", id: "s_scalf", k: "wr", sets: hs(rx, 3), reps: "12–15", rest: "straight into the side bend", rt: 0 },
+        coreItem("sidebend", "Dumbbell side bend", hs(rx, 3), "12 each side", "s_sidebend", "Rest 60 s", 60)],
+      why: "Back to back, a minute after each pair. The sides of the waist, bent and loaded through a full stretch: the week braces the trunk on six days and turns it on five, and since the trim nothing bent it sideways. It logs on the same exercise as Tuesday's side bend did until the trim, so any weights logged there show as last time's." },
     nasalRun("R", 1),
     { L: "I", n: "Weekly Check", m: 2, review: 1, rangeTests: 1,
       items: (rx) => checkItems(rx),

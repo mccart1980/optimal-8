@@ -63,7 +63,7 @@ import {
 } from "./prep.js";
 import {
   SPP_PH, SPPENG, SPPENG_MENU, SPPROTO, SPP_READY_LINE, sppSess, sppRx, sppTests, sppVelPhase, sppPhotoDay, sppMainLine, sppPsq, sppPp, sppSprints,
-  ENGINE_SINCE, sppEasyHour, sppSunRun, AUDIT_SINCE, sppAudit, spp44Short, sppTread, sppPrRounds, sppArms, FIT_SINCE, sppOrder, sppComeback,
+  ENGINE_SINCE, sppEasyHour, sppSunRun, AUDIT_SINCE, sppAudit, spp44Short, sppTread, sppPrRounds, sppArms, FIT_SINCE, SWAP_SINCE, sppOrder, sppComeback,
 } from "./spp.js";
 import {
   buildSeason, rowOn, rowForDay, rowByKey, rowRx, rowDates, monOf as mondayIso, planStartFor, describeSeason, fitnessFromFade, headOpenOn,
@@ -345,8 +345,8 @@ const seasonRxFor = (mac, w, edge) => {
   if (row.program === "spp") { const mw = moveWeekOf(row.mon, MOVE.start);
     return gated(sppAudit(Object.assign({}, rx, { w, kw: w, bw: null, spp: 1, mon: row.mon, mw, jeff: mw && movePhase(mw) === "own" ? jeffOn(row) : false,
       eb: !!row.mon && row.mon >= ENGINE_SINCE, tw: mw ? tendonWeekOf(row.mon) : 0, au: !!row.mon && row.mon >= AUDIT_SINCE,
-      /* the trim, from Monday 30 November (spp.js) */
-      fit: !!row.mon && row.mon >= FIT_SINCE })), "S", w); }
+      /* the trim, from Monday 30 November, and Sunday's swaps, from Monday 7 December (spp.js) */
+      fit: !!row.mon && row.mon >= FIT_SINCE, sw: !!row.mon && row.mon >= SWAP_SINCE })), "S", w); }
   if (row.program === "camp" || row.program === "pre") return gated(Object.assign({}, rx, { kw: w }, moveOf(row)), "C", w);
   return Object.assign({}, rx, { kw: w }, moveOf(row));
 };
@@ -2535,7 +2535,7 @@ function Today(props) {
     if (!sessList.length) { const it = sessItems[0], blank = !!it && it.id === "S:blank";
       if (it && it.id === "S:ill") return { state: "rest", over, title: "Ill — no training today", text: ILL_TODAY + " " + ILL_BACK };
       return { state: "rest", over, title: blank ? titleCase(it.n) : "Rest day", text: blank ? (it.desc || []).join(" ") : "Sleep. No alarm." }; }
-    const src = sessFor(srcDay, rx) || own, line = String((rx.fit && src.tf) || (rx.au && src.ta) || (rx.tw && src.tt) || src.t || ""), cut = line.indexOf(" — ");
+    const src = sessFor(srcDay, rx) || own, line = String((rx.sw && src.ts) || (rx.fit && src.tf) || (rx.au && src.ta) || (rx.tw && src.tt) || src.t || ""), cut = line.indexOf(" — ");
     const state = sessDone >= sessList.length ? "done" : sessDone ? "going" : "todo";
     return { state, over, title: cut > 0 ? titleCase(line.slice(0, cut)) : (line || titleCase(src.n)), text: cut > 0 ? line.charAt(cut + 3).toUpperCase() + line.slice(cut + 4) : "",
       facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess ? null : "Starts " + hhmm(startMin)].filter(Boolean),
