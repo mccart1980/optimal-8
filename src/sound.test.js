@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { cueFor, beatAt, warnCue, inRound, play, beep, cue, audio, wake, rehearse, setMode, MODES, REHEARSAL, LATE, WHISTLE, load, samples, strikeAt } from "./sound.js";
-import { BELL_MP3, CLAVES_MP3, SHA256 } from "./samples.js";
+import { cueFor, beatAt, inRound, play, beep, cue, audio, wake, rehearse, setMode, MODES, REHEARSAL, LATE, load, samples, strikeAt } from "./sound.js";
+import { BELL_MP3, CLAPPER_MP3, SHA256 } from "./samples.js";
 import { createHash } from "crypto";
 
 /* ================================================================
@@ -37,7 +37,7 @@ describe("which sound a timer's next part gets", () => {
   });
   it("every sound a timer can ask for is one the engine can make", () => {
     const made = Object.keys(cue);
-    ["tick", "go", "ease", "change", "half", "warn", "whistle", "bell", "done"].forEach((k) => expect(made).toContain(k));
+    ["tick", "go", "ease", "change", "half", "warn", "bell", "done"].forEach((k) => expect(made).toContain(k));
     [cueFor(null, W, true), cueFor(W, W, true), cueFor(W, R, true), cueFor(W, null, true), cueFor(null, W, false), cueFor(W, R, false), cueFor(W, null, false)]
       .forEach((name) => expect(/^bell[123]$/.test(name) || made.includes(name)).toBe(true));
   });
@@ -52,25 +52,24 @@ describe("the 3-2-1 and the last ten seconds", () => {
     expect([1, 2, 3].map((r) => beatAt(round, 1, r, true).tick)).toEqual([false, false, false]);
   });
   it("on a timer of rounds the ten seconds count to the round's end, across its parts", () => {
-    expect(beatAt(round, 4, 10, true)).toEqual({ tick: false, warn: true, ten: true, left: 10, seg: 1, rest: false });
-    expect(beatAt(round, 3, 3, true)).toEqual({ tick: false, warn: false, ten: false, left: 18, seg: 1, rest: false });
+    expect(beatAt(round, 4, 10, true)).toEqual({ tick: false, warn: true, ten: true, left: 10, seg: 1 });
+    expect(beatAt(round, 3, 3, true)).toEqual({ tick: false, warn: false, ten: false, left: 18, seg: 1 });
     expect(beatAt(round, 2, 10, true).ten).toBe(false);  // 30 seconds of the round still to go
-    expect(beatAt(round, 0, 10, true)).toEqual({ tick: false, warn: true, ten: true, left: 10, seg: 0, rest: true });   // the rest's own last ten
+    expect(beatAt(round, 0, 10, true)).toEqual({ tick: false, warn: true, ten: true, left: 10, seg: 0 });   // the rest's own last ten
   });
   it("ten seconds left is given at the tenth second or up to two seconds after it, never later: the timer gives it once for the round", () => {
     expect([11, 10, 9, 8, 7].map((r) => beatAt(round, 4, r, true).warn)).toEqual([false, true, true, true, false]);
     expect([beatAt(round, 4, 9, true).seg, beatAt(round, 2, 15, true).seg]).toEqual([1, 1]);
   });
-  it("the clapper when work is running out, the whistle when a rest is: on any timer", () => {
-    expect(warnCue(beatAt(round, 4, 10, true))).toBe("warn");
-    expect(warnCue(beatAt(round, 0, 10, true))).toBe("whistle");
-    expect(warnCue(beatAt([{ t: "w", s: 240 }, { t: "r", s: 180 }], 0, 10, false))).toBe("warn");
-    expect(warnCue(beatAt([{ t: "w", s: 240 }, { t: "r", s: 180 }], 1, 10, false))).toBe("whistle");
+  it("ten seconds before work or a rest runs out, on any timer, the same warning: the clapper", () => {
+    expect([beatAt(round, 4, 10, true).warn, beatAt(round, 0, 10, true).warn]).toEqual([true, true]);
+    expect([0, 1].map((i) => beatAt([{ t: "w", s: 240 }, { t: "r", s: 180 }], i, 10, false).warn)).toEqual([true, true]);
+    expect(beatAt(round, 0, 10, true)).not.toHaveProperty("rest");
   });
   it("anything shorter than 30 seconds isn't marked, and nothing is at zero", () => {
     const short = [{ t: "r", s: 20 }];
-    expect(beatAt(short, 0, 10, false)).toEqual({ tick: false, warn: false, ten: false, left: 10, seg: 0, rest: true });
-    expect(beatAt([{ t: "r", s: 90 }], 0, 0, false)).toEqual({ tick: false, warn: false, ten: false, left: 0, seg: 0, rest: false });
+    expect(beatAt(short, 0, 10, false)).toEqual({ tick: false, warn: false, ten: false, left: 10, seg: 0 });
+    expect(beatAt([{ t: "r", s: 90 }], 0, 0, false)).toEqual({ tick: false, warn: false, ten: false, left: 0, seg: 0 });
     expect(beatAt([], 0, 5, false).ten).toBe(false);
   });
 });
@@ -93,7 +92,7 @@ describe("the phone's silent switch", () => {
 
 describe("a phone that can't make the sound", () => {
   it("gets silence, never an error", () => {
-    expect(() => { play("bell1"); play("bell2"); play("bell3"); play("go"); play("done"); play("whistle"); play("no such sound"); beep(880, 120); beep(); cue.tick(); cue.warn(); cue.whistle(); cue.half(); wake(); wake({ type: "touchend" }); rehearse(); load(); }).not.toThrow();
+    expect(() => { play("bell1"); play("bell2"); play("bell3"); play("go"); play("done"); play("whistle"); play("no such sound"); beep(880, 120); beep(); cue.tick(); cue.warn(); cue.half(); wake(); wake({ type: "touchend" }); rehearse(); load(); }).not.toThrow();
     /* the engine is either whole or absent */
     const a = audio();
     expect(a === null || typeof a.createOscillator === "function").toBe(true);
@@ -144,11 +143,11 @@ describe("the clapper and the bell", () => {
     expect(audio()).toBeInstanceOf(Pretend);
   });
 
-  it("the clapper the app makes itself: three knocks a quarter of a second apart, each a crack of wood, no beep in it", () => {
+  it("the clapper the app makes itself: three claps 0.3 seconds apart, as the recording has them, each a crack of wood, no beep in it", () => {
     const ac = audio(); ac.currentTime = 10;
     const s = heard(() => play("warn"));
     const noise = s.filter((n) => n.kind === "noise"), tones = s.filter((n) => n.kind === "tone");
-    expect(at(noise)).toEqual([0, 0.25, 0.5]);
+    expect(at(noise)).toEqual([0, 0.3, 0.6]);
     expect(noise[0].at).toBe(10);
     expect(noise.length).toBe(9);
     noise.forEach((n) => expect(n.to[0]).toMatchObject({ kind: "filter", type: "bandpass" }));
@@ -185,7 +184,8 @@ describe("the clapper and the bell", () => {
   });
 
   it("the test in Settings plays them in the order a round meets them", () => {
-    expect(REHEARSAL.map((x) => x[1])).toEqual(["bell1", "warn", "tick", "tick", "tick", "bell2", "whistle"]);
+    expect(REHEARSAL.map((x) => x[1])).toEqual(["bell1", "warn", "tick", "tick", "tick", "bell2"]);
+    expect(cue.whistle).toBeUndefined();                    // no whistle: at a fight the ten seconds is the clapper
     expect(REHEARSAL.map((x) => x[0])).toEqual([...REHEARSAL.map((x) => x[0])].sort((a, b) => a - b));
   });
 
@@ -197,18 +197,6 @@ describe("the clapper and the bell", () => {
       expect(s.filter((n) => n.kind === "tone").length).toBe(3 * 3 + 3 * 9);
     } finally { ac.createBiquadFilter = keep; }
   });
-  it("seconds out: the referee's whistle, one blast of four fifths of a second, about 2.9 kHz, rising to it as the breath comes, trilled by the pea 67 times a second", () => {
-    const s = heard(() => play("whistle")), tones = s.filter((n) => n.kind === "tone");
-    expect(at(s)).toEqual([0]);
-    const lfo = tones.find((n) => hz(n) === WHISTLE.trill), main = tones.find((n) => hz(n) === WHISTLE.from);
-    expect([WHISTLE.trill, WHISTLE.hz, WHISTLE.dur]).toEqual([67, 2880, 0.8]);
-    const rise = main.frequency.ev.find((e) => e[0] === "exp");
-    expect([rise[1], Math.round((rise[2] - audio().currentTime) * 1000) / 1000]).toEqual([2880, 0.09]);
-    expect(lfo.to.map((g) => g.gain.ev[0][1]).sort((a, b) => a - b)).toEqual([0.46, 130, 260]);     // the trill: on and off, and the pitch shaken with it
-    expect(tones.find((n) => hz(n) === 2 * WHISTLE.from)).toBeTruthy();                            // the faint octave
-    tones.forEach((n) => expect(n.end - audio().currentTime).toBeCloseTo(0.85, 6));
-  });
-
   it("a sound asked for while the phone has the engine stopped waits for it to start again, a moment and a half at most, and is never played late", () => {
     const ac = audio(), real = Date.now; let now = 1000000; Date.now = () => now;
     try {
@@ -250,23 +238,23 @@ describe("the clapper and the bell", () => {
   describe("the real bell and the real clapper", () => {
     const raw = (b64) => Buffer.from(b64, "base64");
     it("the recordings are the files credited in samples.js, byte for byte, and are MP3s", () => {
-      [[BELL_MP3, SHA256.bell], [CLAVES_MP3, SHA256.claves]].forEach(([b64, sha]) => {
+      [[BELL_MP3, SHA256.bell], [CLAPPER_MP3, SHA256.clapper]].forEach(([b64, sha]) => {
         const b = raw(b64);
         expect(createHash("sha256").update(b).digest("hex")).toBe(sha);
         expect(b.slice(0, 3).toString()).toBe("ID3");
-        expect(b.length).toBeGreaterThan(10000);
+        expect(b.length).toBeGreaterThan(9000);
       });
-      expect([raw(BELL_MP3).length, raw(CLAVES_MP3).length]).toEqual([46804, 11800]);
+      expect([raw(BELL_MP3).length, raw(CLAPPER_MP3).length]).toEqual([46804, 9972]);
     });
-    /* a pretend decoder: the bell as three strikes at 0.015, 0.254 and 0.504 seconds, each dying away; the claves as three knocks */
+    /* a pretend decoder: the bell as three strikes at 0.015, 0.254 and 0.504 seconds, each dying away; the clapper as three claps */
     const R = 44100, wave = (len, at) => { const d = new Float32Array(Math.round(len * R)); at.forEach((t0) => { for (let i = Math.round(t0 * R); i < d.length; i++) d[i] += Math.sin(i * 0.37) * Math.exp(-(i - t0 * R) / (R * 0.4)); }); return d; };
-    const BELL_D = wave(4.6, [0.015, 0.254, 0.504]), CLAVES_D = wave(1.12, [0.02, 0.369, 0.703]);
-    class Offline { decodeAudioData(ab, ok) { const n = ab.byteLength, d = n > 40000 ? BELL_D : CLAVES_D; ok({ sampleRate: R, length: d.length, duration: d.length / R, getChannelData: () => d, k: n > 40000 ? "bell" : "claves" }); } }
+    const BELL_D = wave(4.6, [0.015, 0.254, 0.504]), CLAPPER_D = wave(0.92, [0.003, 0.303, 0.603]);
+    class Offline { decodeAudioData(ab, ok) { const n = ab.byteLength, d = n > 40000 ? BELL_D : CLAPPER_D; ok({ sampleRate: R, length: d.length, duration: d.length / R, getChannelData: () => d, k: n > 40000 ? "bell" : "clapper" }); } }
     beforeAll(() => { window.OfflineAudioContext = Offline; window.atob = (x) => Buffer.from(x, "base64").toString("binary"); load(); });
     afterAll(() => { delete window.OfflineAudioContext; });
 
     it("both are decoded once, away from the phone's sound, and the bell's third strike is found where it lands", () => {
-      expect([samples().bell.k, samples().claves.k]).toEqual(["bell", "claves"]);
+      expect([samples().bell.k, samples().clapper.k]).toEqual(["bell", "clapper"]);
       expect(samples().strike).toBeGreaterThan(0.49);
       expect(samples().strike).toBeLessThan(0.505);
       expect(strikeAt({ sampleRate: R, getChannelData: () => wave(2, [0.1, 0.61]) })).toBeCloseTo(0.606, 2);
@@ -274,7 +262,7 @@ describe("the clapper and the bell", () => {
     const played = (s) => s.filter((n) => n.kind === "noise" && n.buffer && n.buffer.k);
     it("ten seconds left is the recorded clapper, from its first knock, and nothing made", () => {
       const s = heard(() => play("warn"));
-      expect(played(s).map((n) => [n.buffer.k, n.at - audio().currentTime, n.from])).toEqual([["claves", 0, 0]]);
+      expect(played(s).map((n) => [n.buffer.k, n.at - audio().currentTime, n.from])).toEqual([["clapper", 0, 0]]);
       expect(s.filter((n) => n.kind === "tone").length).toBe(0);
     });
     it("a round starting is one strike of the real bell: the recording from its last strike, ringing out", () => {
@@ -294,8 +282,9 @@ describe("the clapper and the bell", () => {
       const fades = played(heard(() => play("done"))).map((n) => n.to[0].gain.ev.filter((e) => e[0] === "exp" && e[1] === 0.0001).map((e) => Math.round((e[2] - audio().currentTime) * 1000) / 1000));
       expect(fades).toEqual([[0.83], [1.08], [1.33], []]);
     });
-    it("the whistle and the beeps are still made, not recorded", () => {
-      expect(played(heard(() => { play("whistle"); play("tick"); play("go"); })).length).toBe(0);
+    it("the beeps are still made, not recorded; there's no whistle at all", () => {
+      expect(heard(() => play("whistle")).length).toBe(0);
+      expect(played(heard(() => { play("tick"); play("go"); })).length).toBe(0);
     });
   });
 });

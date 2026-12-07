@@ -3,16 +3,13 @@
    they sound like one app and share one audio line to the phone.
 
    The sounds a fight is run on are the real ones, recorded (samples.js):
-   the ring bell, struck by hand, and the timekeeper's wooden clapper,
-   knocked three times with ten seconds of the round left. Ten seconds
-   before a rest runs out, the timekeeper's whistle: seconds out. The rest
-   are made here, from tones and noise, loud and long enough to hear across
-   a gym.
+   the ring bell, struck by hand, and the timekeeper's wooden clapper, two
+   boards clapped together three times with ten seconds left, as in every
+   bout. The rest are made here, from tones and noise, loud and long enough
+   to hear across a gym.
      tick      the last three seconds of a part of 10 seconds or more
-     warn      ten seconds left of a round or of any work of 30 seconds or
-               more: the clapper, three knocks
-     whistle   ten seconds left of a rest of 30 seconds or more, the warm-up
-               before round 1 too: seconds out, one blast
+     warn      ten seconds left of a round, of a rest, or of any part of 30
+               seconds or more: the clapper, three claps
      go        work starts (a burst, an interval)
      ease      rest, or the steady pace between bursts, starts
      change    the next part of the same round (minute 2 of a round)
@@ -35,7 +32,7 @@
    doesn't (a late bell is a wrong bell). And the first touch after the app
    has been away builds the engine fresh, so the sounds after it are heard.
    ================================================================ */
-import { BELL_MP3, CLAVES_MP3 } from "./samples.js";
+import { BELL_MP3, CLAPPER_MP3 } from "./samples.js";
 
 let ac = null, out = null, room = null, hiss = null, stale = false, pending = [];
 /* how long a sound asked for while the engine is stopped may wait for it */
@@ -134,7 +131,7 @@ export function strikeAt(buf) {
 }
 function decode(c) {
   if (!c || !c.decodeAudioData || typeof window === "undefined" || !window.atob) return;
-  [["bell", BELL_MP3], ["claves", CLAVES_MP3]].forEach(([k, b64]) => {
+  [["bell", BELL_MP3], ["clapper", CLAPPER_MP3]].forEach(([k, b64]) => {
     try {
       let got = false;
       const ok = (buf) => { if (got || !buf) return; got = true; SAMPLE[k] = buf; if (k === "bell") SAMPLE.strike = strikeAt(buf); };
@@ -281,8 +278,8 @@ function knock(at, k, n) {
   tone(2140, at, 0.04, { vol: 0.3 * k, attack: 0.0008, tau: 0.018, wet: 0.25 });
   tone(430, at, 0.05, { vol: 0.5 * k, attack: 0.0008, tau: 0.025 });
 }
-/* three knocks, a quarter of a second apart: ten seconds left */
-const KNOCKS = [[0, 1], [0.25, 0.93], [0.5, 0.97]];
+/* three claps, 0.3 seconds apart as the recording has them: ten seconds left */
+const KNOCKS = [[0, 1], [0.3, 0.93], [0.6, 0.97]];
 
 /* THE RING BELL, as the app makes it when the recording isn't ready: a
    gong struck with a metal hammer. A struck bell is a handful of notes that
@@ -306,41 +303,10 @@ const TRIPLE = [0, 0.25, 0.5];
    loudest one), each clear above the ring. */
 const AFTER = [0.75, 1, 1.25];
 
-/* THE WHISTLE: a referee's pea whistle, one blast of about four fifths of a
-   second, as a real one measures: about 2.9 kHz, rising to it in the first
-   tenth of a second as the breath comes; the pea inside rattling it on and
-   off 67 times a second, which is the whistle's trill; a faint note an
-   octave up, and a little breath. Then the hall. */
-export const WHISTLE = { hz: 2880, from: 2560, trill: 67, dur: 0.8 };
-function whistle(at) {
-  const c = audio(); if (!c) return;
-  const t = when(c, at), W = WHISTLE, vol = 0.42;
-  try {
-    const lfo = c.createOscillator(), am = c.createGain(), depth = c.createGain(), env = c.createGain();
-    lfo.type = "sine"; lfo.frequency.setValueAtTime(W.trill, t);
-    am.gain.setValueAtTime(0.52, t); depth.gain.setValueAtTime(0.46, t); lfo.connect(depth); depth.connect(am.gain);
-    env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(vol, t + 0.05);
-    env.gain.setValueAtTime(vol, t + W.dur - 0.12); env.gain.exponentialRampToValueAtTime(0.0001, t + W.dur);
-    [[1, 1, 130], [2, 0.05, 260]].forEach(([m, v, fm]) => {
-      const o = c.createOscillator(), g = c.createGain(), f = c.createGain();
-      o.type = "sine"; o.frequency.setValueAtTime(W.from * m, t); o.frequency.exponentialRampToValueAtTime(W.hz * m, t + 0.09);
-      f.gain.setValueAtTime(fm, t); lfo.connect(f); f.connect(o.frequency);
-      g.gain.setValueAtTime(v, t); o.connect(g); g.connect(am);
-      o.start(t); o.stop(t + W.dur + 0.05);
-    });
-    if (hiss) { const n = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
-      n.buffer = hiss; fl.type = "bandpass"; fl.frequency.setValueAtTime(W.hz, t); fl.Q.setValueAtTime(3, t); g.gain.setValueAtTime(0.04, t);
-      n.connect(fl); fl.connect(g); g.connect(env); n.start(t); n.stop(t + W.dur + 0.05); }
-    am.connect(env); send(c, env, 0.4);
-    lfo.start(t); lfo.stop(t + W.dur + 0.05);
-  } catch (e) {}
-}
-
 export const cue = {
   tick: () => blip(1000, 0, 0.15, 0.55),
   /* the recorded clapper; the made one if it isn't ready */
-  warn: () => { if (!sample("claves", 0, 0)) KNOCKS.forEach(([a, k], n) => knock(a, k, n)); },
-  whistle: () => whistle(0),
+  warn: () => { if (!sample("clapper", 0, 0)) KNOCKS.forEach(([a, k], n) => knock(a, k, n)); },
   go: () => { blip(880, 0, 0.14, 0.5); blip(1319, 0.16, 0.34, 0.6); },
   ease: () => { blip(784, 0, 0.16, 0.5); blip(523, 0.18, 0.4, 0.55); },
   change: () => { blip(1175, 0, 0.12, 0.5); blip(1175, 0.18, 0.14, 0.5); },
@@ -386,12 +352,11 @@ export function cueFor(prev, next, rounds) {
      warn   ten seconds left, or a moment past it: a phone busy for a second
             or two never loses the warning. The timer gives it once for each
             `seg`, the round's (or the part's) first part
-     rest   what's running out is a rest: the whistle, not the clapper
      ten    inside the last ten seconds
      left   seconds to the end of the round, or of the part */
 export function beatAt(steps, i, rem, rounds) {
   const here = steps && steps[i];
-  if (!here || !(rem > 0)) return { tick: false, warn: false, ten: false, left: 0, seg: i, rest: false };
+  if (!here || !(rem > 0)) return { tick: false, warn: false, ten: false, left: 0, seg: i };
   let left = rem, len = here.s, seg = i;
   const inR = !!rounds && inRound(here);
   if (inR) {
@@ -399,10 +364,8 @@ export function beatAt(steps, i, rem, rounds) {
     for (let k = i - 1; k >= 0 && inRound(steps[k]); k--) { len += steps[k].s; seg = k; }
   }
   const long = len >= 30;
-  return { tick: rem <= 3 && here.s >= 10, warn: long && left <= 10 && left >= 8, ten: long && left <= 10, left, seg, rest: rounds ? !inR : here.t !== "w" };
+  return { tick: rem <= 3 && here.s >= 10, warn: long && left <= 10 && left >= 8, ten: long && left <= 10, left, seg };
 }
-/* the warning's sound: the clapper for work, the whistle for a rest */
-export const warnCue = (b) => (b.rest ? "whistle" : "warn");
 
 function sound(name) {
   if (name === "bell1") cue.bell(1); else if (name === "bell2") cue.bell(2); else if (name === "bell3") cue.bell(3);
@@ -418,8 +381,8 @@ export function play(name) {
 
 /* the test in the settings: every sound a timer makes, in the order a
    round meets them — the bell to start, the clapper at ten seconds, the
-   3-2-1, the bell to end; then the whistle ten seconds before the rest ends */
-export const REHEARSAL = [[0, "bell1"], [2600, "warn"], [4000, "tick"], [4500, "tick"], [5000, "tick"], [5500, "bell2"], [9500, "whistle"]];
+   3-2-1, the bell to end */
+export const REHEARSAL = [[0, "bell1"], [2600, "warn"], [4000, "tick"], [4500, "tick"], [5000, "tick"], [5500, "bell2"]];
 export function rehearse() {
   REHEARSAL.forEach(([ms, n]) => (ms ? setTimeout(() => play(n), ms) : play(n)));
 }

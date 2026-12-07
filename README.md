@@ -489,12 +489,10 @@ timer is running, on a phone that allows it (an iPhone on iOS 18.4 or later).
 night is run on, loud and long enough to hear across a gym:
 
 - three short beeps, the 3-2-1, at the end of any part of 10 seconds or more;
-- ten seconds before the end of a round, or of any work of 30 seconds or more
-  (an interval, a hold), the timekeeper's wooden clapper, three knocks, as at a
-  fight;
-- ten seconds before the end of a rest of 30 seconds or more (a rest clock, the
-  minute between rounds, the easy minute before round 1), the timekeeper's
-  whistle, one blast: seconds out;
+- ten seconds before the end of a round, of a rest, or of anything else of 30
+  seconds or more (an interval, a hold, a rest clock, the minute between rounds,
+  the easy minute before round 1), the timekeeper's wooden clapper: two boards
+  clapped together three times, as in a bout;
 - on a timer of boxing rounds (the pressure rounds, the simulations, the rounds
   on the erg), the ring bell: one strike as a round starts, three quick strikes
   as it ends, six — three and three — when the whole thing is done. Inside a
@@ -510,12 +508,11 @@ night is run on, loud and long enough to hear across a gym:
 
 The bell and the clapper are real recordings, kept inside the app so nothing is
 downloaded (src/samples.js, both public domain, CC0): a boxing ring bell struck
-by hand ("Boxing Bell #1", Joseph Sardin, BigSoundBank.com), and hardwood claves
-knocked three times, the crack of the timekeeper's clapper ("CLAVES",
-SamuelGremaud, freesound.org). The whistle is a referee's pea whistle made in
-the app to a real one's measure: about 2.9 kHz, trilled by the pea 67 times a
-second. Until the recordings are ready, or on a phone that can't play them, the
-app plays a bell and a clapper it makes itself.
+by hand ("Boxing Bell #1", Joseph Sardin, BigSoundBank.com), and three real hits
+of a slapstick, the hinged pair of flat wooden boards a timekeeper's clapper is,
+0.3 seconds apart (the Versilian Community Sample Library, Versilian Studios).
+Until the recordings are ready, or on a phone that can't play them, the app
+plays a bell and a clapper it makes itself.
 
 A timer looks at the clock five times a second. If the phone is busy at the
 tenth second, the warning still comes at the ninth or the eighth, once; later

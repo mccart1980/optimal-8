@@ -9,7 +9,7 @@ import { samples } from "./sound.js";
 /* ================================================================
    FIGHT NIGHT'S SOUNDS, IN A REAL BROWSER — the recorded bell and clapper
    decoded by the browser itself, then a timer run in the app with the
-   sound on: the whistle before the warm-up runs out, one strike of the
+   sound on: the clapper before the warm-up runs out, one strike of the
    real bell as round 1 starts, the recorded clapper with ten seconds of
    the round left (even when the phone missed the tenth second), once,
    the bell's three strikes as the round ends, and a part's name said
@@ -43,9 +43,8 @@ function heard() {
   /* the made clapper is three knocks, each with the wood's 430 Hz note: one clapper per three notes, so a doubled clapper still shows twice */
   let knocks = 0;
   xs.forEach((n) => {
-    if (n.kind === "source" && n.buffer && n.buffer === S.claves) out.push("CLAPPER");
+    if (n.kind === "source" && n.buffer && n.buffer === S.clapper) out.push("CLAPPER");
     else if (n.kind === "source" && n.buffer && n.buffer === S.bell) out.push(n.from > 0.3 ? "BELL ×1" : "BELL ×3");
-    else if (n.kind === "tone" && hz(n) === 67) out.push("WHISTLE");
     else if (n.kind === "tone" && hz(n) === 1000 && n.type === "square") out.push("TICK");
     else if (n.kind === "tone" && hz(n) === 1319 && n.type === "square") out.push("GO");
     else if (n.kind === "tone" && hz(n) === 523 && n.type === "square") out.push("EASE");
@@ -62,25 +61,25 @@ const decodes = typeof window !== "undefined" && !!(window.OfflineAudioContext |
 /* the pretend engine in, and the recordings decoded, before a test listens. Nothing asks for them: the app decodes them as it loads, so they're ready before its first bell */
 async function ready() {
   window.AudioContext = Rec;
-  for (let k = 0; decodes && k < 100 && !(samples().bell && samples().claves); k++) await real(50);
+  for (let k = 0; decodes && k < 100 && !(samples().bell && samples().clapper); k++) await real(50);
 }
 afterEach(() => { cleanup(); vi.useRealTimers(); log.length = 0; });
 
 describe("the recordings, decoded by the browser", () => {
-  it("the bell: 4.6 seconds, three strikes, the third at half a second; the clapper: 1.1 seconds, three knocks", async () => {
+  it("the bell: 4.6 seconds, three strikes, the third at half a second; the clapper: 0.9 seconds, three claps", async () => {
     await ready();
     if (!decodes) return;
-    const { bell, claves, strike } = samples();
+    const { bell, clapper, strike } = samples();
     expect(Math.abs(bell.duration - 4.6)).toBeLessThan(0.1);
-    expect(Math.abs(claves.duration - 1.12)).toBeLessThan(0.08);
+    expect(Math.abs(clapper.duration - 0.92)).toBeLessThan(0.08);
     expect(strike).toBeGreaterThan(0.47);
     expect(strike).toBeLessThan(0.56);
     /* the strikes and knocks: the moments it jumps from quiet to loud */
     const hits = (b) => { const d = b.getChannelData(0), r = b.sampleRate, w = Math.round(r * 0.01), e = [];
-      for (let i = 0; i + w < d.length; i += w) { let s = 0; for (let k = i; k < i + w; k++) s += d[k] * d[k]; e.push(Math.sqrt(s / w)); }
-      const out = []; for (let i = 2; i < e.length; i++) if (e[i] > 0.05 && e[i] > e[i - 2] * 2 && (!out.length || i - out[out.length - 1] > 15)) out.push(i); return out.map((i) => i / 100); };
+      e.push(0, 0); for (let i = 0; i + w < d.length; i += w) { let s = 0; for (let k = i; k < i + w; k++) s += d[k] * d[k]; e.push(Math.sqrt(s / w)); }
+      const out = []; for (let i = 2; i < e.length; i++) if (e[i] > 0.05 && e[i] > e[i - 2] * 2 && (!out.length || i - out[out.length - 1] > 15)) out.push(i); return out.map((i) => (i - 2) / 100); };   // two quiet windows in front, so a hit at the very start counts
     expect(hits(bell).length).toBe(3);
-    expect(hits(claves).length).toBe(3);
+    expect(hits(clapper).length).toBe(3);
     /* the bell's ring: still sounding two seconds after the last strike */
     const d = bell.getChannelData(0), r = bell.sampleRate; let s = 0; for (let i = Math.round(2.5 * r); i < Math.round(2.6 * r); i++) s += d[i] * d[i];
     expect(Math.sqrt(s / (0.1 * r))).toBeGreaterThan(0.003);
@@ -95,7 +94,7 @@ const live = () => ({ macroBase: 1, iron: false, sound: true, autoRest: true, me
   plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP });
 
 describe("a timer of rounds, run with the sound on", () => {
-  it("the whistle before the warm-up ends; the real bell once as round 1 starts; the clapper once with ten seconds of the round left, seen first at nine; the bell three times as it ends; the voice after the sound", async () => {
+  it("the clapper before the warm-up ends; the real bell once as round 1 starts; the clapper once with ten seconds of the round left, seen first at nine; the bell three times as it ends; the voice after the sound", async () => {
     await ready();
     const said = [];
     Object.defineProperty(window, "speechSynthesis", { value: { cancel() {}, speak(u) { said.push(u.text); } }, configurable: true });
@@ -119,9 +118,9 @@ describe("a timer of rounds, run with the sound on", () => {
     expect(said).toEqual([]);
     for (let k = 0; k < 40 && !said.length; k++) await real(100);
     expect(said).toEqual(["easy, 1 minute"]);
-    /* seconds out: ten seconds before the warm-up runs out (seen first at nine) */
+    /* ten seconds before the warm-up runs out (seen first at nine): the clapper, as before a round in a bout */
     vi.setSystemTime(t0 + 51500);
-    expect(await next(1)).toEqual(["WHISTLE"]);
+    expect(await next(1)).toEqual([decodes ? "CLAPPER" : "CLAPPER (made)"]);
     /* round 1: one strike of the bell */
     vi.setSystemTime(t0 + 60200);
     expect(await next(1)).toEqual([decodes ? "BELL ×1" : "BELL (made)"]);

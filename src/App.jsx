@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { play, cueFor, beatAt, warnCue, rehearse, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
+import { play, cueFor, beatAt, rehearse, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
 import { Welcome } from "./welcome.jsx";
 import "./storage.js"; // installs window.storage (localStorage-backed)
 import campDoc from "../optimal-8-camp.md?raw";
@@ -1291,9 +1291,9 @@ function useTimer(sound) {
   /* a pause, a skip, a reset or a close stops a name waiting to be said, and one being said */
   const hush = useCallback(() => { clearTimeout(sayRef.current); sayRef.current = 0; try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }, []);
   /* the sounds: one engine for every timer (sound.js). Every timer gets the
-     timekeeper's clapper with ten seconds of work left, the whistle with ten
-     seconds of a rest left, and the ring bell when it runs out; a timer of
-     boxing rounds rings the bell at each round's edges too. */
+     timekeeper's wooden clapper with ten seconds left, of a round, a rest or
+     any part of 30 seconds or more, and the ring bell when it runs out; a
+     timer of boxing rounds rings the bell at each round's edges too. */
   const cueNow = useCallback((name) => { if (sound) play(name); }, [sound]);
   const lock = useCallback(async (on) => { try {
     if (on) { if (!lockRef.current && navigator.wakeLock) { const l = await navigator.wakeLock.request("screen"); lockRef.current = l; l.addEventListener("release", () => { if (lockRef.current === l) lockRef.current = null; }); } }
@@ -1310,10 +1310,10 @@ function useTimer(sound) {
       const rem = Math.ceil((endRef.current - Date.now()) / 1000);
       const rounds = BELL_KINDS.indexOf(cur.kind) >= 0, here = cur.steps[cur.i];
       /* the 3-2-1, and ten seconds left: of the round, the rest, or the part (sound.js says which), once
-         for each round or part, even if the phone was busy at the tenth second: the clapper for work, the whistle for a rest */
+         for each round or part, even if the phone was busy at the tenth second: the clapper */
       const b = beatAt(cur.steps, cur.i, rem, rounds);
       if (b.tick && beepRef.current !== cur.i + ":" + rem) { beepRef.current = cur.i + ":" + rem; cueNow("tick"); buzz(35); }
-      if (b.warn && warnRef.current !== runRef.current + ":" + b.seg) { warnRef.current = runRef.current + ":" + b.seg; cueNow(warnCue(b)); buzz([60, 60, 60]); }
+      if (b.warn && warnRef.current !== runRef.current + ":" + b.seg) { warnRef.current = runRef.current + ":" + b.seg; cueNow("warn"); buzz([60, 60, 60]); }
       if (rem <= 0) {
         const n = cur.i + 1;
         if (n < cur.steps.length) { const nx = cur.steps[n], name = cueFor(here, nx, rounds), now = Date.now();
@@ -3358,12 +3358,12 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         <SetCard id="sound" title="Sound">
         <Toggle on={!!st.sound} set={() => upd({ sound: !st.sound })} n="Bell sounds and the feed chime"
-          s="Round bells, the clapper with 10 seconds of work left, the whistle with 10 seconds of a rest left and the 3-2-1 on the timers, and a chime when a feed or a drink is due while the app is open. Off, the full-screen timer still flashes at every change and marks the last 10 seconds." />
+          s="Round bells, the clapper with 10 seconds left and the 3-2-1 on the timers, and a chime when a feed or a drink is due while the app is open. Off, the full-screen timer still flashes at every change and marks the last 10 seconds." />
         <div style={{ marginTop: 12 }}><Lab>When the phone is on silent</Lab></div>
         <div data-testid="sound-mode"><Seg opts={SOUND_MODES} val={st.soundMode === "loud" ? "loud" : "mix"} on={(v) => upd({ soundMode: v })} c={C.brass} /></div>
         <Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>
         <Btn s={{ width: "100%", marginTop: 12 }} on={() => { rehearse(); }}>TEST THE BELL</Btn>
-        <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? "Plays every sound a timer makes, in order: one strike of the bell to start a round, the clapper at 10 seconds, the 3-2-1, three strikes to end it, then the whistle 10 seconds before the rest runs out. The bell and the clapper are real recordings. Nothing? The phone is on silent, or its volume is down." : "The bells are OFF, so the timers make no sound. Switch Bell sounds on, above."}</Note>
+        <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? "Plays every sound a timer makes, in order: one strike of the bell to start a round, the clapper at 10 seconds, the 3-2-1, three strikes to end it. The bell and the clapper are real recordings. Nothing? The phone is on silent, or its volume is down." : "The bells are OFF, so the timers make no sound. Switch Bell sounds on, above."}</Note>
 
         </SetCard>
 

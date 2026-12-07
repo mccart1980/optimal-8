@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { play, samples, wake, audio, WHISTLE } from "./sound.js";
+import { play, samples, wake, audio } from "./sound.js";
 
 /* ================================================================
    WHAT ACTUALLY COMES OUT — the sound engine rendered for real in the
    browser, each sound on its own (an offline engine that renders seven
-   seconds as fast as it can), and the sound measured: when each strike,
-   knock and blast lands, what pitch it is, how long it rings, and that
-   nothing goes over full scale. A browser that can't render audio
+   seconds as fast as it can), and the sound measured: when each strike
+   and clap lands, what it's made of, how long it rings, and that nothing
+   goes over full scale. A browser that can't render audio
    (jsdom) has nothing to measure and passes by doing nothing.
    ================================================================ */
 const R = 48000, LEN = 7;
@@ -38,7 +38,7 @@ const at = (d, f, a, b) => { let re = 0, im = 0; for (let i = Math.round(a * R);
 const peak = (d) => d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 const near = (xs, want, tol) => xs.length === want.length && xs.every((x, i) => Math.abs(x - want[i]) <= tol);
 
-async function ready() { for (let k = 0; k < 100 && !(samples().bell && samples().claves); k++) await real(50); }
+async function ready() { for (let k = 0; k < 100 && !(samples().bell && samples().clapper); k++) await real(50); }
 
 describe("the engine's real output", () => {
   it("one strike of the bell: one hit, still ringing two seconds on; three strikes a quarter of a second apart as a round ends; six when a timer is done", async () => {
@@ -60,28 +60,24 @@ describe("the engine's real output", () => {
     [one, three, six].forEach((d) => expect(peak(d)).toBeLessThanOrEqual(1));
   });
 
-  it("the clapper: three sharp knocks, a third of a second apart, each gone within a sixth of a second", async () => {
+  it("the clapper: three dry cracks of wood on wood, 0.3 seconds apart, each gone within a sixth of a second, with no note in them, unlike a beep or a whistle", async () => {
     if (!can) return;
     await ready();
     const d = await render("warn"), t = onsets(d), e = env(d);
-    expect(near(t.map((x) => x - t[0]), [0, 0.35, 0.68], 0.04)).toBe(true);
+    expect(near(t.map((x) => x - t[0]), [0, 0.3, 0.6], 0.03)).toBe(true);
     t.forEach((x) => { const i = Math.round(x * 100), top = Math.max(...e.slice(i, i + 6)); expect(e[i + 15]).toBeLessThan(top / 4); });
+    /* a crack, not a note: across 1 to 6 kHz no one pitch stands out (claves, the clapper before, rang one note nine times over the rest) */
+    const mags = []; for (let f = 1000; f <= 6000; f += 100) mags.push(at(d, f, t[0], t[0] + 0.08));
+    const mid = mags.slice().sort((p, q) => p - q)[Math.floor(mags.length / 2)];
+    expect(Math.max(...mags) / mid).toBeLessThan(8);
     expect(peak(d)).toBeLessThanOrEqual(1);
+    expect(fresh).toBe(4);
   });
 
-  it("the whistle: one blast of about four fifths of a second at 2.9 kHz, trilled 67 times a second", async () => {
+  it("there's no whistle: asked for one, the engine plays nothing", async () => {
     if (!can) return;
     await ready();
-    const d = await render("whistle"), e = env(d);
-    const on = e.map((v, i) => [v, i]).filter(([v]) => v > Math.max(...e) / 10).map(([, i]) => i);
-    const long = (on[on.length - 1] - on[0]) / 100;
-    expect(long).toBeGreaterThan(0.6);
-    expect(long).toBeLessThan(1.2);                                  // the hall carries it a little past the blast
-    expect(at(d, WHISTLE.hz, 0.2, 0.6)).toBeGreaterThan(at(d, 1000, 0.2, 0.6) * 10);
-    /* the trill: the blast's loudness swings 67 times a second */
-    const rect = Float32Array.from(d, (v) => Math.abs(v));
-    expect(at(rect, WHISTLE.trill, 0.2, 0.6)).toBeGreaterThan(at(rect, 40, 0.2, 0.6) * 3);
-    expect(peak(d)).toBeLessThanOrEqual(1);
-    expect(fresh).toBe(5);
+    const d = await render("whistle");
+    expect(peak(d)).toBe(0);
   });
 });
