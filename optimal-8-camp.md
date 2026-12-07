@@ -59,9 +59,22 @@ About seven and three-quarter hours in the gym a week at peak and three at home.
 | Sunday | Move's whole-body block, then the power prep · the back extension after the core block | Session B, the upper pushes in it |
 | Every day | The morning five goes, and so does the movement session: Sessions A and B do its job | The skill block stays |
 
-**The camp's final week** runs as the camp has it, with one dose of each: the lower pushes in its Tuesday session and the upper pushes that evening, both at half effort. None after that until the transition. **The week before a camp** keeps its own sessions as written, and its evenings are MOVE's: RANGE, Session A on Wednesday, Session B on Sunday, the upper pushes on Tuesday and Thursday. In both weeks the morning five stays gone: no end-range back bending in the first hour up.
+**The camp's final week** runs as the camp has it, with one dose of each: the lower pushes in its Tuesday session and the upper pushes that evening, both at half effort. None after that until the transition. **The week before a camp** keeps its own sessions as written, and its evenings are MOVE's: RANGE, Session A on Wednesday, Session B on Sunday, the upper pushes on Tuesday and Thursday, before and after 14 December, because its sessions have no tendon cards. In both weeks the morning five stays gone: no end-range back bending in the first hour up.
 
 Every push is eased in over a second, held 3 seconds, breathing out, with 3 seconds off: the first two weeks of the tendon work at 8 out of 10, then as hard as you can; a red morning at half effort; Achilles or knee at 3 or more on Sunday's check, the lower pushes at 7 out of 10 in the holds' place, and no reactive jumps. Move's fifteen standards take the range and flexibility tests' place, in Move's test weeks, and its week count carries on from whatever ran before. Every exercise, level and rule is in Optimal 8 · Move.
+
+**From Monday 14 December, the tendon system** takes over from the pushes, as in Optimal 8 · Move's THE TENDON WORK: every tendon the main lifts don't already load heavily, with weights and cables, logged in kg, each twice a week, never two days running.
+
+| Day | From Monday 14 December |
+| --- | --- |
+| Monday | **The forearm five** after the band deceleration catch, both hands at once with dumbbells: the wrist extension and the wrist curl, alternated (sitting, forearms on your thighs, lifting the backs of your hands, then curling the palms up); the thumb-side and the little-finger-side levers, alternated (standing, each dumbbell held at one end, lifting it towards your thumbs, then behind you towards your little fingers); and the forearm turns (sitting, the dumbbell upright in your fist, tipping it in and out). On the week's first, a test week's wrist extension, heaviest 5. |
+| Tuesday | **The lower tendons** in the lower pushes' place, the knee straight: the single-leg calf hold or slow calf raise on the Smith machine, one foot on a step, and the single-leg knee hold or slow leg extension. Then **the ankle three** on a low cable, sitting with your legs along a bench, a strap round the working foot: the ankle turn-out, the ankle turn-in and the toe pull. A test week's numbers here: the leg extension's, and from 11 January the ankle turn-out's. |
+| Thursday | **The shoulder three** in the lower pushes' place, on a cable at elbow height, the elbow tucked into your side on a rolled towel: the cable turn-out and the cable turn-in, one arm at a time, then the thumbs-up raise, both arms, dumbbells raised in a V to shoulder height. A test week's cable turn-out number here, from 11 January. Then **the forearm five**, as Monday. |
+| Saturday | **The lower tendons**, the knee bent (the single-leg seated calf hold or slow seated calf raise on the seated calf machine), and **the ankle three**, straight after the side bounds. The hip pair at the end, as before. |
+| Sunday | **The shoulder three** after the back extension. |
+| The evenings | No upper pushes: RANGE on Tuesday and Thursday, and Session B at 30 minutes, with its turn-out lifts. |
+
+Slow lifts and holds, four weeks each, in turn: 3 seconds up and 3 down through the whole range, or the weight held in place 3 seconds and let back for 3; four a set, one side at a time. The legs five sets, the rest three. The first two weeks of each style the first time round, holds at 8 out of 10 and lifts with four left in you; then the heaviest you can hold steady, or two left. A red morning, half your usual weight; Sunday's check at 3 or more, that area at 7 out of 10 or four left. About 42 minutes a week more in the gym, and 21 less in the evenings. The camp's final week and the transition keep the pushes as they were.
 
 ---
 

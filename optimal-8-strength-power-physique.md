@@ -12,7 +12,7 @@ Six sessions: four heavy or fast, two for size with an easy run after, and an ea
 
 **Optimal 8 · Move runs beside it from Monday 16 November.** Every session opens with its movement block in the warm-up's place; Thursday's side plank and dead bug, and Saturday's side plank, become the Copenhagen plank; Sunday adds the back extension after the hammer curls; Monday's calf raise goes heavier and slower. Its evenings, its standards and every move's levels are in its own document, Optimal 8 · Move.
 
-**Its tendon work goes in from Monday 23 November.** The lower pushes on Monday, Thursday and Saturday; the hip pair in the Copenhagen plank's place on Thursday and Saturday; Monday's calf raise on a towel; and at home, the upper pushes on Tuesday and Thursday evenings and in Session B. Every push and the reasons are in Optimal 8 · Move.
+**Its tendon work goes in from Monday 23 November.** The lower pushes on Monday, Thursday and Saturday; the hip pair in the Copenhagen plank's place on Thursday and Saturday; Monday's calf raise on a towel; and at home, the upper pushes on Tuesday and Thursday evenings and in Session B. Every push and the reasons are in Optimal 8 · Move. From Monday 14 December the tendon system takes over from the pushes: below.
 
 **The engine base from Monday 16 November.** Saturday evening gets the easy hour, 45 minutes on the bike, and Sunday's nasal run goes to 40 minutes. The lifting and the hard engine sessions don't change. Before that week, the two 30-minute runs held the engine where it was.
 
@@ -24,6 +24,8 @@ Six sessions: four heavy or fast, two for size with an easy run after, and an ea
 
 **The swaps from Monday 7 December.** Three of Sunday's exercises change to the ones the research of 4 December ranks above them: the preacher curl for the EZ-bar curl, the chest-supported shrug for the dumbbell shrug, and the dumbbell side bend for the Pallof press. Three cues change on every day they appear: the reverse pec-deck with your palms facing each other, the lateral raises with your hand flat, and the skull crusher lowered behind your head. The sets, reps, rests and minutes don't change, and Sunday 13 December is the first Sunday with them. Every change is in THE SWAPS, below.
 
+**The tendon system from Monday 14 December.** Every tendon the main lifts don't already load heavily, with weights and cables, logged in kg. The lower tendons and the ankle three on Monday and Saturday, in the lower pushes' place; the forearm five on Wednesday and Sunday; the shoulder three on Thursday, in the lower pushes' place, and on Sunday. Slow lifts and heavy holds, four weeks each, in turn. The upper pushes leave the evenings. Monday 9 minutes longer, Wednesday 9, Thursday 2 shorter, Saturday 9, Sunday 17; Tuesday the same. About 42 minutes a week more in the gym and 21 less at home. Every exercise and each morning's running order is in THE TENDON SYSTEM, below.
+
 | Day | Session | Time |
 | --- | --- | --- |
 | Monday | **Lower strength** — the movement block, box jumps, the lower pushes, then the squat heavy, then Romanian deadlifts and split squats for size, calves, leg raises, the dead bug and woodchop, then the rear delts | ~75 min |
@@ -34,7 +36,7 @@ Six sessions: four heavy or fast, two for size with an easy run after, and an ea
 | Saturday | **Upper power** — flying sprints outside, the lower pushes, then throws, bench throws and the landmine push press, then the 4 × 4 intervals, then bench and pull-ups for size, the hip pair, landmine rotations and leg raises; in the evening, the easy hour on the bike | ~122 min + 45 |
 | Sunday | **Physique B** — shoulders, traps, abs and the medicine-ball drops, the neck, arms and calves, the back extension and the side bend, then a 40-minute nasal run | ~103 min |
 
-The table is the week from Monday 7 December, at the size block's times. In the strength and power blocks Monday and Thursday run about 4 minutes longer, Tuesday 6 or 7 and Saturday 2; the lighter weeks and test week are shorter. The week before the trim is in THE TRIM, below; until Monday 7 December Sunday had the Pallof press in the side bend's place.
+The table is the week from Monday 7 December, at the size block's times; from Monday 14 December, THE TENDON SYSTEM, below, has its own. In the strength and power blocks Monday and Thursday run about 4 minutes longer, Tuesday 6 or 7 and Saturday 2; the lighter weeks and test week are shorter. The week before the trim is in THE TRIM, below; until Monday 7 December Sunday had the Pallof press in the side bend's place.
 
 Heavy and fast days alternate with size days, and the easy runs sit on the size days. That keeps the runs and the fatigue away from the sessions where speed and heavy weights matter most. The easy hour goes on Saturday evening, at least six hours after the session: Saturday's fast work is finished hours before it, and Monday's squat is two days away.
 
@@ -267,6 +269,50 @@ Every set is logged on its own exercise, with a weight box where it takes weight
 
 ---
 
+## THE TENDON SYSTEM — FROM MONDAY 14 DECEMBER
+
+**Every tendon the main lifts don't already load heavily, in five areas, each twice a week, never two days running.** It replaces the lower pushes in the gym and the upper pushes at home, so every set has a weight to log and you can see it go up. The whole system, the reasons and the rules are in Optimal 8 · Move, THE TENDON WORK.
+
+**Two styles, four weeks each, in turn.** Slow lifts first, 14 December to 10 January: 3 seconds up and 3 down, all the way through the range. Then holds, 11 January to 7 February: lift the weight into place, hold it there 3 seconds, breathing out, then let it back and rest 3 seconds. Then slow lifts again, and so on. Four reps make a set; one side at a time, the sides in turn, so each side rests while the other works. The legs keep five sets; the rest have three.
+
+**How hard.** The first two weeks of each style, the first time round: holds at 8 out of 10, slow lifts at a weight that leaves four more in you. After that: the heaviest you can hold steady, or a weight that leaves two in you, and when every set is clean, the smallest step up next time. A red morning, half your usual weight. Sunday's check at 3 or more: the Achilles or the knee, the lower tendons at 7 out of 10, or four left; a shoulder, the shoulder three; an elbow or a wrist, the forearm five.
+
+**The tendon system's numbers.** In Optimal 8 · Move's test weeks, on Monday, the single-leg leg extension, heaviest 5, in the knee's place, as before, now slow, full reps, and the towel calf raise, heaviest 5. From 11 January also the ankle turn-out, heaviest 5, on Monday, the wrist extension, heaviest 5, on Wednesday and the cable turn-out, heaviest 5, on Thursday, each side, in place of that exercise's sets.
+
+**Each morning from Monday 14 December**, in the size block:
+
+| Day | What's new | Time |
+| --- | --- | --- |
+| Monday | The lower tendons, the knee straight, in the lower pushes' place · the ankle three after the split squat | ~84 min |
+| Tuesday | Nothing | ~90 min |
+| Wednesday | The forearm five, first, after the movement block | ~92 min |
+| Thursday | The shoulder three in the lower pushes' place | ~96 min |
+| Saturday | The lower tendons, the knee bent, and the ankle three, in the lower pushes' place | ~131 min + 45 |
+| Sunday | The shoulder three and the forearm five, first, after the movement block | ~120 min |
+
+In the strength and power blocks Monday and Thursday run about 4 minutes longer, as before. Thursday stays the longest work morning, 2 minutes shorter than it was. At home, Tuesday's and Thursday's evenings are RANGE alone again, and Session B is 30 minutes, with its turn-out lifts.
+
+**The cards**
+
+1. **The lower tendons** — Monday and Saturday, 5 × 4 each leg, about 10 minutes.
+   - **Single-leg calf hold, or single-leg calf raise, slow** — Monday. On the Smith machine, the bar across your upper back, one foot on a step or a stack of plates: the ball of the foot on the edge, the heel below it, the knee straight, the other foot off the floor behind you, your hands on the bar. Hold: push up until your heel is level with the edge and hold it there. Slow lift: as high as you can go onto your toes, then down until the heel is as low as it goes. Log the weight on the bar.
+   - **Single-leg seated calf hold, or single-leg seated calf raise, slow** — Saturday. On the seated calf raise machine, one foot on the platform, the pad on that thigh just above the knee. The same hold and lift, the knee bent: the deep calf muscle and the low end of the Achilles.
+   - **Single-leg knee hold, or single-leg leg extension, slow** — both days. On the leg extension, one leg, your knee in line with the machine's pivot, the pad on the front of your ankle. Hold: your shin a third of the way up. Slow lift: until the leg is straight, and all the way back down.
+2. **The ankle three** — Monday and Saturday, 3 × 4 each foot, about 9 minutes. Sit on a bench side-on to a cable set at its lowest, legs straight out along the bench, heels off its end, an ankle strap round the middle of the working foot; the knee points at the ceiling and only the foot turns.
+   - **Ankle turn-out hold, or ankle turn-out, slow** — the foot further from the cable turns its sole outward, away from it.
+   - **Ankle turn-in hold, or ankle turn-in, slow** — the foot nearer the cable turns its sole inward, away from it.
+   - **Toe pull hold, or toe pull, slow** — sit on the floor facing the cable, the strap over the top of the foot near the toes, and pull your toes up towards your shin, the heel on the floor.
+3. **The shoulder three** — Thursday and Sunday, 3 × 4 each arm, about 8 minutes. Side-on to a cable at elbow height, the elbow bent to a right angle and tucked into your side on a rolled towel; only the forearm turns.
+   - **Cable turn-out hold, or cable turn-out, slow** — the handle in the hand further from the machine: turn your forearm outward, away from it.
+   - **Cable turn-in hold, or cable turn-in, slow** — the handle in the hand nearer the machine: turn your forearm inward across your stomach.
+   - **Thumbs-up raise hold, or thumbs-up raise, slow** — a dumbbell in each hand, raise your straight arms forward and out in a V, thumbs up, to shoulder height and no higher. 30 seconds between sets.
+4. **The forearm five** — Wednesday and Sunday, both hands at once with dumbbells, on three cards, about 9 minutes.
+   - **Wrist extension + wrist curl**, alternated, 3 × 4 of each: the wrist extension hold and the wrist curl hold, or the wrist extension, slow, and the wrist curl, slow. Sit on the end of a bench, forearms on your thighs, wrists just past your knees. Palms down, lift the backs of your hands as high as they go; palms up, curl them up.
+   - **Thumb-side lever + little-finger-side lever**, alternated, 3 × 4 of each: the thumb-side lever hold and the little-finger-side lever hold, or the thumb-side lever, slow, and the little-finger-side lever, slow. Stand, arms straight down, each dumbbell held at one end of its handle against one bell. Sticking out in front, lift its end by cocking your wrists towards your thumbs; sticking out behind, towards your little fingers.
+   - **Forearm turns**, 3 × 4 each way: the forearm turn hold, or forearm turns, slow. Sit, forearms on your thighs, thumbs up, each dumbbell held at one end so it sticks straight up. Tip it in, your palm turning down, and back; then out, your palm turning up, and back. 20 seconds between sets.
+
+---
+
 ## MONDAY · LOWER STRENGTH
 
 Box jumps while you're fresh, then the lower pushes, then the squat heavy, then Romanian deadlifts, split squats and leg curls for size, then the neck and rear delts. From Monday 30 November the leg curl is out and the neck pair is Sunday's: THE TRIM, above.
@@ -286,6 +332,7 @@ Every move, its levels and the reasons are in Optimal 8 · Move. Before its week
    - **Achilles pushes.** On the Smith machine, with the safety stops set just above the bar so it can't rise. Stand on one leg, the ball of that foot on the edge of a plate and the heel dropped a little below it, knee straight, the bar across your upper back and pressed up against the stops. Push the ball of your foot down, as if rising onto your toes.
    - **Knee pushes.** On the leg extension, one leg: the seat set so your knee lines up with the machine's pivot, the pad on the front of your ankle, the start position set so your knee is bent to a right angle, and the pin at the bottom of the stack. Push your shin forward into the pad.
    - In Optimal 8 · Move's test weeks the knee pushes become the single-leg leg extension, the heaviest you can lift for 5 clean reps each leg: one of the two tendon numbers.
+   - **From Monday 14 December, the lower tendons in their place, and the ankle three after the split squat:** THE TENDON SYSTEM, above.
 3. **Back squat** — the table's sets and percentages, after the ramp. Rest 3 minutes. In the power block, do three box jumps 90 seconds after each double, then rest 2 minutes. Bar on your upper back, feet about shoulder width, toes slightly out. Brace, sit down between your heels until the crease of your hip is below the top of your knee, then drive up. Pins set just below your lowest point.
 4. **Romanian deadlift** — size 3 × 8, strength 3 × 6, power 3 × 5. Rest 2 minutes. Barbell at arm's length, knees soft. Push your hips back and slide the bar down your thighs, back flat, until your hamstrings are at a deep stretch, then drive your hips forward to stand.
 5. **Bulgarian split squat** — size 3 × 8 each leg, strength 3 × 6, power 2 × 6; from Monday 30 November, 2 sets in every block. Rest 90 seconds. Back foot on a bench behind you, a dumbbell in each hand, front foot far enough forward that its shin stays fairly upright. Lower until the back knee nearly touches the floor, then drive up through the front heel.
@@ -333,7 +380,7 @@ Rotational throws while you're fresh, then bench, weighted chins and the landmin
 
 ## WEDNESDAY · PHYSIQUE A
 
-Chest and back for size, rear delts and cable crunches, the neck and medicine-ball drops, then a 30-minute nasal run. Nothing heavy and nothing fast, because Thursday is the power session.
+Chest and back for size, rear delts and cable crunches, the neck and medicine-ball drops, then a 30-minute nasal run. Nothing heavy and nothing fast, because Thursday is the power session. From Monday 14 December the forearm five come first, straight after the movement block: THE TENDON SYSTEM, above.
 
 **The movement block · 9 minutes** — hips, ankles and overhead
 
@@ -374,7 +421,7 @@ Sled, sprints and jumps while you're fresh, then the lower pushes, then the trap
 2. **Flying sprint** — 3 runs in the size block, 4 in the strength and power blocks. Weeks 1 and 2 at 90%, flat out from week 3. Rest 2½ minutes. Jog-build for 15 metres, then run 20 metres absolutely flat out, and walk back. A hamstring twinge on the build-ups ends the sprints for the day. From Monday 30 November they're Saturday's, outside: Saturday's page, below.
 3. **Jumps** — 4 × 3. Rest 90 seconds. Size block: box jumps, onto a box about knee height, landing soft, stepping down. Strength block: low-box depth jumps — step off a 20 cm box and, the instant your feet touch, jump straight up as high as you can. Power block: depth jumps, the same off a 30–40 cm box.
 4. **Trap bar jump** — 4 × 3 at your peak-power load. Rest 90 seconds. Stand inside the bar, dip and jump as high as you can, land soft with bent knees, reset, go again. From Monday 23 November, Spleeft on your wrist: read the speed after every rep, and a rep 10% slower than the set's fastest ends the set.
-5. **The lower pushes** — the Achilles pushes and the knee pushes, 5 × 4 each leg, as on Monday.
+5. **The lower pushes** — the Achilles pushes and the knee pushes, 5 × 4 each leg, as on Monday. From Monday 14 December, the shoulder three in their place: THE TENDON SYSTEM, above.
 6. **Trap bar deadlift** — the table's sets and percentages, after the ramp. Rest 3 minutes. In the power block, do three broad jumps 90 seconds after each double: two-foot jump forward for distance, stick the landing. Stand inside the bar, hips back, chest up, grip the handles and push the floor away until hips and knees lock out together. No hitch, no leaning back.
 7. **Trap bar shrug** — 3 × 8–12. Rest 75 seconds. Straight after the deadlift, on the same bar. Stand inside the trap bar, arms straight. Shrug straight up towards your ears, hold for a second, then lower to a full stretch. Never roll the shoulders.
 8. **Pause squat** — size 3 × 5 @ 65%, strength 3 × 3 @ 72.5%, power 3 × 2 @ 75%, all of your squat working max. Rest 2 minutes. Monday's squat with a dead stop at the bottom for two seconds, staying tight, then up as fast as the bar will move.
@@ -415,7 +462,7 @@ Until Monday 23 November the block was 11 minutes, with the Achilles pushes in i
 
 **The session**
 
-1. **The lower pushes** — the Achilles pushes and the knee pushes, 5 × 4 each leg, as on Monday.
+1. **The lower pushes** — the Achilles pushes and the knee pushes, 5 × 4 each leg, as on Monday. From Monday 14 December, the lower tendons, the knee bent, and the ankle three in their place: THE TENDON SYSTEM, above.
 2. **Medicine-ball chest pass**, alternated with 3 — 3 × 5. Rest 60 seconds between each. Stand a metre from a solid wall with a 4–6 kg ball at your chest and throw it into the wall as hard and fast as you can, then catch the rebound. This is training, not a test, so the wall is fine. In the power block and test week, from Monday 23 November, a 3 kg ball for both throws.
 3. **Rotational scoop throw** — 3 × 4 each side. Side-on to the wall, ball at your back hip. Drive off your back foot and turn your hips through to throw it into the wall.
 4. **Bench throw** — 4 × 3 at your peak-power load. Rest 2 minutes. Smith machine, with its safety stops set so the bar rests a couple of centimetres above your chest. Lower the bar to the stops, throw it so hard it leaves your hands, catch it with soft elbows and lower it back to the stops. From Monday 23 November, Spleeft on your wrist: read the speed after every rep, and a rep 10% slower than the set's fastest ends the set.
@@ -441,7 +488,7 @@ At least six hours after the session: 45 minutes on a bike, breathing in and out
 
 ## SUNDAY · PHYSIQUE B
 
-Shoulders, traps, abs, arms and calves for size, and the Pallof press, then a 40-minute nasal run and the weekly check. From Monday 30 November, Monday's neck pair too, after the medicine-ball drops. From Monday 7 December, the chest-supported shrug, the preacher curl and the side bend in place of the dumbbell shrug, the EZ-bar curl and the Pallof press: THE SWAPS, above.
+Shoulders, traps, abs, arms and calves for size, and the Pallof press, then a 40-minute nasal run and the weekly check. From Monday 30 November, Monday's neck pair too, after the medicine-ball drops. From Monday 7 December, the chest-supported shrug, the preacher curl and the side bend in place of the dumbbell shrug, the EZ-bar curl and the Pallof press: THE SWAPS, above. From Monday 14 December the shoulder three and the forearm five come first, straight after the movement block: THE TENDON SYSTEM, above.
 
 **The movement block · 10 minutes** — the whole body
 
@@ -548,6 +595,8 @@ Week 12 resets every number and shows what the twelve weeks did. Everything not 
 | Thursday | The movement block, 2 sled sprints and the trap bar jump's profile, then the lower pushes and the trap bar top triple. No flying sprints, depth jumps or pause squats. |
 | Saturday | The bench throw's profile and the push press speed test, then the 4 × 4 as the engine test. |
 | Sunday | Tape and photos: the same spots and the same light every time. |
+
+From Monday 14 December the lower tendons are in the lower pushes' place on Monday and the shoulder three on Thursday; the tendon numbers come in Optimal 8 · Move's test weeks, on their own dates: THE TENDON SYSTEM, above.
 
 **The top triple.** After the ramp on its card, work up in sets of 3, adding 2.5–5% a set, 3 minutes apart. Stop at the set of 3 that's hard but leaves one or two in you, or when the Spleeft beeps. That weight × 1.08, rounded to 2.5 kg, is your new working max — the app saves it, and it's the camp's working weight too if a fight comes next. For chins, record the heaviest added weight for a clean 3.
 

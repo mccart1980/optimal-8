@@ -109,7 +109,12 @@ are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
   Sessions A and B, levels and fifteen standards (src/move.js), and from
   Monday 23 November its tendon work — the lower pushes, the hip pair, the
   towel calf raise and the upper pushes. Prep, the camp and the transition
-  get it laid over their own pages (src/movex.js). From the same
+  get it laid over their own pages (src/movex.js). From Monday 14 December
+  the tendon system (src/tendons.js) takes over from the pushes: the lower
+  tendons, the ankle three, the shoulder three and the forearm five, with
+  weights and cables, each area twice a week, slow lifts and holds four
+  weeks each in turn; the transition and the camp's final week keep the
+  pushes, and the week before a camp its evening upper pushes. From the same
   Monday, Strength, Power and Physique runs the changes of the audit of 19
   November (AUDIT_SINCE, src/spp.js): the 4 × 4 written for the treadmill,
   the pressure rounds' third minute arms only, the knuckle hold, a second

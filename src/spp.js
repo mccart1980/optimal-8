@@ -5,6 +5,7 @@ import { BENCH_THROW_NOTE, topItem } from "./prep.js";
 import { movePhase, isMoveTestWeek, TENDON_SINCE, pushEffort } from "./move.js";
 import { AUDIT_SINCE, SPLEEFT_FAST, SPLEEFT_ARM } from "./audit.js";
 import { CORE_SINCE, coreItem, kneelItem, KNEEL_WHY } from "./core.js";
+import { sysOn, lowerTendons, ankleThree, shoulderThree, forearmFive } from "./tendons.js";
 
 /* ================================================================
    OPTIMAL 8 · STRENGTH, POWER AND PHYSIQUE — as data
@@ -330,7 +331,8 @@ const moveA = (d, wu, m, line) => ({ L: "A", n: "Warm-up", m: (rx) => (rx.mw ? m
 /* THE LOWER PUSHES: the Achilles and the knee tendon, three gym mornings
    a week from the tendon work's week 1 — Monday's and Thursday's straight
    after the jumps, before the heavy lifting; Saturday's after the
-   movement block. One leg at a time, the legs in turn. A red morning
+   movement block. From the tendon system's week 1, Monday 14 December
+   (tendons.js), only the transition and the camp's final week keep them. One leg at a time, the legs in turn. A red morning
    swaps the card for its half-effort twin. In MOVE's test weeks,
    Monday's knee pushes become the single-leg leg extension, the heaviest
    five: one of the two tendon numbers. */
@@ -339,7 +341,7 @@ const PUSH_WHY = "Heavy enough to change a tendon: about a minute of hard pushin
 export const lowerPushes = (L, o) => { o = o || {};
   const eff = (rx) => pushEffort(rx.tw, { red: o.red, fw: o.fw, trans: o.trans, gate: rx.pushGate });
   const tn = (rx) => !!o.mon && isMoveTestWeek(rx.mw);
-  const B = { L, n: "The Lower Pushes", since: TENDON_SINCE, m: 10, hide: (rx) => !rx.tw || (o.hide ? !!o.hide(rx) : false), rest: "Rest while the other leg pushes", rt: 0,
+  const B = { L, n: "The Lower Pushes", since: TENDON_SINCE, m: 10, hide: (rx) => !rx.tw || (sysOn(rx) && !o.trans && !o.fw) || (o.hide ? !!o.hide(rx) : false), rest: "Rest while the other leg pushes", rt: 0,
     rxLine: (rx) => "5 × 4 each leg, the legs in turn · " + eff(rx),
     items: (rx) => [{ n: "Achilles pushes", s: "5 × 4 each leg · 3 s on, 3 s off · " + eff(rx), cue: "On the Smith machine, the safety stops just above the bar. One leg, the ball of the foot on a plate, the heel dropped below it, knee straight, the bar across your upper back against the stops. Push the ball of your foot down as if rising onto your toes.", id: "s_achpush", k: "chk" },
       tn(rx) ? { n: "Single-leg leg extension, heaviest 5", s: "the heaviest you can lift for 5 clean reps, each leg · a tendon number", cue: "In place of today's knee pushes. Work up in a few sets to the heaviest you can lift for 5 clean reps, one leg at a time. Log both legs.", id: "s_tn_legext", k: "out", u: "kg each leg", fields: LEG_FIELDS, rest: "Rest 2:00 between the heavy sets", rt: 120 }
@@ -425,6 +427,7 @@ export const SS = {
   mon: { n: "MONDAY", t: "Lower strength — box jumps, the squat, then Romanian deadlifts, Bulgarian split squats, leg curls, calves and leg raises, then the neck and rear delts", ac: C.oxide, box: 1,
     tt: "Lower strength — box jumps, the lower pushes, the squat, then Romanian deadlifts, Bulgarian split squats, leg curls, calves and leg raises, then the neck and rear delts",
     tf: "Lower strength — box jumps, the lower pushes, the squat, then Romanian deadlifts, Bulgarian split squats, calves and leg raises, the dead bug and woodchop, then the rear delts",
+    tn: "Lower strength — box jumps, the lower tendons, the squat, then Romanian deadlifts, Bulgarian split squats, the ankle three, calves and leg raises, the dead bug and woodchop, then the rear delts",
     intro: "Box jumps while you're fresh, the squat heavy, then size for the legs, then the neck and rear delts.", b: [
     /* the week before a camp's first Monday: the pre-camp check, as Prep's
        last week and the camp's own Monday carry it */
@@ -447,6 +450,8 @@ export const SS = {
       items: [{ n: "Broad jump", s: "best of three · from a line to the back of your heels", cue: "Open floor, never towards a wall. Two-foot jump forward from a line, stick the landing, and measure from the line to the back of your heels.", id: "s_bj", k: "out", u: "best distance (cm)" }],
       why: "Test week: the broad jump measures what the power work did." },
     lowerPushes("T", { mon: 1 }),
+    /* from the tendon system's week 1 (tendons.js): the lower tendons, the knee straight */
+    lowerTendons("TT", { first: 1 }),
     { L: "C", n: "Back Squat", m: mainM, star: 1, hard: 1, mainLift: "squat", vel: "squat", hide: (rx) => !!rx.profile,
       rest: (rx) => (rx.contrast ? "Rest 90 s · 3 box jumps · rest 2:00" : "Rest 3:00"), rt: (rx) => (rx.contrast ? 225 : 180),
       rxLine: (rx) => (rx.testWeek ? "the top triple" : sppMainLine(rx) + (rx.contrast ? " · 3 box jumps after each double" : "")),
@@ -466,6 +471,8 @@ export const SS = {
       items: (rx) => [{ n: "Bulgarian split squat", s: hs(rx, sppBss(rx)) + " × " + by(rx, BSS)[1] + " each leg · one or two left", cue: "Back foot on a bench behind you, a dumbbell in each hand, front foot far enough forward that its shin stays fairly upright. Lower until the back knee nearly touches the floor, then drive up through the front heel.", id: "rfess", k: "wr", sets: hs(rx, sppBss(rx)), reps: by(rx, BSS)[1] + "/leg" }],
       why: "One leg at a time: size for the quads and glutes, and the weak side found." },
     /* out from the trim */
+    /* and the ankle three, after the split squat, before the calves */
+    ankleThree("TA", { first: 1 }),
     { L: "F", n: "Seated Leg Curl", m: 5, hide: (rx) => !!rx.fit, rest: "Rest 75 s", rt: 75,
       rxLine: (rx) => hs(rx, 3) + " × 10–12",
       items: (rx) => [{ n: "Seated leg curl", s: hs(rx, 3) + " × 10–12 · " + DROP.split(",")[0], cue: "Knees lined up with the machine's pivot, the pad behind your legs just above your heels, the top pad down on your thighs, chest leaning slightly forward. Curl all the way, then lower slowly to a full stretch.", id: "s_legcurl", k: "wr", sets: hs(rx, 3), reps: "10–12" }],
@@ -599,8 +606,11 @@ export const SS = {
 
   /* ---------------- WEDNESDAY ---------------- */
   wed: { n: "WEDNESDAY", t: "Physique A — chest and back for size, rear delts and cable crunches, lateral raises, the neck and medicine-ball drops, then the nasal run", ac: C.moss, box: 1,
+    tn: "Physique A — the forearm five, then chest and back for size, rear delts and cable crunches, lateral raises, the neck and medicine-ball drops, then the nasal run",
     intro: "Nothing heavy and nothing fast: Thursday is the power session.", b: [
     moveA("wed", "S_WU_WED", 5, "5 min · bands, push-ups, a light set of the first pair"),
+    /* from the tendon system's week 1: the forearm five, first, while the forearms are fresh */
+    ...forearmFive("F", { first: 1 }),
     { L: "B", n: "Incline Dumbbell Press + Lat Pulldown", m: 11, pair: 1, rxLine: () => "alternate · 90 s after each",
       items: (rx) => [{ n: "Incline dumbbell press", s: hs(rx, 3) + " × 8–12 · one or two left", cue: "Bench at 30 degrees. Lower the dumbbells to the sides of your upper chest at a deep stretch, then press up and slightly in.", id: "s_incdb", k: "wr", sets: hs(rx, 3), reps: "8–12", rest: "Rest 90 s · then the pulldown", rt: 90 },
         { n: "Lat pulldown", s: hs(rx, 3) + " × 10–12 · one or two left", cue: "Lean back slightly and pull the bar to your upper chest, driving your elbows down, then let it all the way up to a full stretch.", id: "s_pulldown", k: "wr", sets: hs(rx, 3), reps: "10–12", rest: "Rest 90 s · then the press", rt: 90 }] },
@@ -629,6 +639,7 @@ export const SS = {
   thu: { n: "THURSDAY", t: "Lower power — the sled, flying sprints and jumps, trap bar jumps, the trap bar deadlift and shrugs, the pause squat, Nordics, then the Copenhagen plank", ac: C.brass, box: 1,
     tt: "Lower power — the sled, flying sprints and jumps, trap bar jumps, the lower pushes, the trap bar deadlift and shrugs, the pause squat, Nordics, then the hip pair",
     tf: "Lower power — the sled and jumps, trap bar jumps and the scoop throw, the lower pushes, the trap bar deadlift and shrugs, the pause squat, Nordics, then the hip pair and the decline sit-up",
+    tn: "Lower power — the sled and jumps, trap bar jumps and the scoop throw, the shoulder three, the trap bar deadlift and shrugs, the pause squat, Nordics, then the hip pair and the decline sit-up",
     intro: "Sled, sprints and jumps while you're fresh, then the trap bar heavy, heavy shrugs on the same bar and a second, lighter squat, then an ab finish. Friday's rest after it.", b: [
     moveA("thu", "S_WU_THU", 10, "10 min · bike, swings, skips, lunges, then the three build-ups"),
     { L: "B", n: "Heavy Sled Sprint", m: (rx) => (rx.half ? 8 : 12), star: 1, hard: 1, rest: "Rest 2:00", rt: 120,
@@ -669,6 +680,8 @@ export const SS = {
       w: "Every throw as hard as you can make it. A throw clearly weaker than the first ends the set.",
       why: "The turn trained fast on a third day, while the legs are fresh from the jumps: Tuesday's and Saturday's throws were the only two." },
     lowerPushes("T"),
+    /* from the tendon system's week 1: the shoulder three in the lower pushes' place */
+    shoulderThree("TS", { first: 1 }),
     { L: "G", n: "Trap Bar Deadlift", m: mainM, star: 1, hard: 1, mainLift: "tbdl", vel: "tbdl", hide: (rx) => !!rx.profile,
       rest: (rx) => (rx.contrast ? "Rest 90 s · 3 broad jumps · rest 2:00" : "Rest 3:00"), rt: (rx) => (rx.contrast ? 225 : 180),
       rxLine: (rx) => (rx.testWeek ? "the top triple" : sppMainLine(rx) + (rx.contrast ? " · 3 broad jumps after each double" : "")),
@@ -716,6 +729,7 @@ export const SS = {
   sat: { n: "SATURDAY", t: "Upper power — throws, bench throws and the landmine push press, then bench and back for size, Copenhagen planks and landmine rotations, then the 4 × 4", ac: C.oxide, free: 1,
     tt: "Upper power — the lower pushes, then throws, bench throws and the landmine push press, then bench and back for size, the hip pair and landmine rotations, then the 4 × 4",
     tf: "Upper power — flying sprints outside, the lower pushes, then throws, bench throws and the landmine push press, then the 4 × 4, then bench and pull-ups for size, the hip pair, landmine rotations and leg raises",
+    tn: "Upper power — flying sprints outside, the lower tendons and the ankle three, then throws, bench throws and the landmine push press, then the 4 × 4, then bench and pull-ups for size, the hip pair, landmine rotations and leg raises",
     intro: "Throws, bench throws and the landmine push press while you're fresh from Friday's rest, then bench and back for size, an ab finish, then the 4 × 4.", b: [
     /* THE TRIM: the flying sprints, Thursday's until it — first, outside,
        after Friday's rest, with a warm-up of their own; the movement block
@@ -732,6 +746,9 @@ export const SS = {
       why: "Outside, because a flying sprint needs about 50 metres of clear ground to build up, sprint and slow down. First, after Friday's rest, because top speed is only trained fresh." },
     moveA("sat", "S_WU_SAT", 6, "6 min · bands, push-ups, two easy throws of each"),
     lowerPushes("T"),
+    /* from the tendon system's week 1: the lower tendons, the knee bent, and the ankle three */
+    lowerTendons("TT", { bent: 1 }),
+    ankleThree("TA"),
     { L: "B", n: "Medicine-Ball Chest Pass + Rotational Scoop Throw", m: 7, star: 1, hard: 1, pair: 1, rxLine: () => "alternate · 60 s after each",
       items: (rx) => [{ n: "Medicine-ball chest pass", s: hs(rx, 3) + " × 5 · " + ball(rx) + ", into a wall", cue: "Stand a metre from a solid wall with the ball at your chest and throw it into the wall as hard and fast as you can, then catch the rebound.", id: "s_chestpass", k: "chk", rest: "Rest 60 s · then the scoop throw", rt: 60 },
         { n: "Rotational scoop throw", s: hs(rx, 3) + " × 4 each side", cue: "Side-on to the wall, ball at your back hip. Drive off your back foot and turn your hips through to throw it into the wall.", id: "s_scoop", k: "chk", rest: "Rest 60 s · then the chest pass", rt: 60 }],
@@ -797,8 +814,12 @@ export const SS = {
   sun: { n: "SUNDAY", t: "Physique B — shoulders, traps and cable crunches, arms and calves, and the Pallof press, then the nasal run and the weekly check", ac: C.brass, free: 1,
     tf: "Physique B — shoulders, traps and cable crunches, the neck, arms and calves, and the Pallof press, then the nasal run and the weekly check",
     ts: "Physique B — shoulders, traps and cable crunches, the neck, arms and calves, and the side bend, then the nasal run and the weekly check",
+    tn: "Physique B — the shoulder three and the forearm five, then shoulders, traps and cable crunches, the neck, arms and calves, and the side bend, then the nasal run and the weekly check",
     intro: "Shoulders, traps, abs, arms and calves for size, then the nasal run.", b: [
     moveA("sun", "S_WU_SUN", 4, "4 min · bands, a light set of the first two"),
+    /* from the tendon system's week 1: the shoulder three and the forearm five, before the shoulders and arms work */
+    shoulderThree("TS"),
+    ...forearmFive("F"),
     { L: "B", n: "Cable Lateral Raise", m: 6, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 4) + " × 12–20",
       items: (rx) => [{ n: "Cable lateral raise", s: hs(rx, 4) + " × 12–20 · " + DROP, cue: "Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height, leading with the elbow, your hand flat, and lower slowly.", id: "s_clat_sun", k: "wr", sets: hs(rx, 4), reps: "12–20" }] },
     { L: "C", n: "Face Pull", m: 4, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 15–20",

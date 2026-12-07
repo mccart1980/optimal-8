@@ -1,6 +1,7 @@
 import { C } from "./ui.jsx";
 import { SPPROTO, lowerPushes, hipPair, backExt } from "./spp.js";
 import { isMoveTestWeek } from "./move.js";
+import { lowerTendons, ankleThree, shoulderThree, forearmFive } from "./tendons.js";
 
 /* ================================================================
    OPTIMAL 8 · MOVE IN EVERY PROGRAM
@@ -8,7 +9,9 @@ import { isMoveTestWeek } from "./move.js";
    Prep, the camp and the transition, as Strength, Power and Physique
    runs it: from MOVE's week 1 the movement
    block in the warm-up's place, and from the tendon work's week 1 the
-   lower pushes, the hip pair and the towel calf raise. A program's own
+   lower pushes, the hip pair and the towel calf raise; from the tendon
+   system's week 1, 14 December, its cards in the lower pushes' place
+   (tendons.js). A program's own
    pages are untouched; withMove lays MOVE over a day's page, block by
    block, and every new block hides itself until its week. Before MOVE a
    page reads exactly as it did.
@@ -49,15 +52,32 @@ const moveBlock = (L, key) => ({ L, n: "Warm-up", m: MINS[key], p: key, since: "
    the block in its place; out — the holds the lower pushes replace;
    after — the block the lower pushes follow; calf — the calf block whose
    Achilles hold becomes the towel calf raise; hip — the hip pair at the
-   end; back — the back extension after the core block */
+   end; back — the back extension after the core block; sys — the tendon
+   system's cards from its week 1 (tendons.js), after the block named: the
+   lower tendons and the ankle three on Tuesday (the week's first, with
+   the numbers) and Saturday (the knee bent), the forearm five on Monday
+   (the first) and Thursday, the shoulder three on Thursday (the first,
+   in the lower pushes' place) and Sunday */
 const P = {
-  prep: { mon: { warm: ["W", "O_MV_MON"] }, tue: { warm: ["A", "O_MV_TUE"], out: ["K"], after: "C", calf: "G", tn: 1 }, wed: { warm: ["A", "O_MV_WED"], hip: 1 },
-    thu: { warm: ["A", "O_MV_THU"], out: ["D", "J"], after: "C" }, sat: { warm: ["A", "O_MV_SAT"], after: "D", hip: 1 }, sun: { warm: ["A", "O_MV_SUN"], back: "E" } },
+  prep: { mon: { warm: ["W", "O_MV_MON"], sys: { at: "K", cards: [["forearm", 1]] } },
+    tue: { warm: ["A", "O_MV_TUE"], out: ["K"], after: "C", calf: "G", tn: 1, sys: { at: "C", cards: [["lower", 1], ["ankle", 1]] } },
+    wed: { warm: ["A", "O_MV_WED"], hip: 1 },
+    thu: { warm: ["A", "O_MV_THU"], out: ["D", "J"], after: "C", sys: { at: "C", cards: [["shoulder", 1], ["forearm", 0]] } },
+    sat: { warm: ["A", "O_MV_SAT"], after: "D", hip: 1, sys: { at: "D", cards: [["lower", 0], ["ankle", 0]] } },
+    sun: { warm: ["A", "O_MV_SUN"], back: "E", sys: { at: "E", cards: [["shoulder", 0]] } } },
   /* between two fights the back-in Saturday ends on the lower pushes too */
   trans: { mon: { end: { hide: (rx) => rx.w === 1 } }, thu: { end: {} }, sat: { end: { hide: (rx) => !rx.backIn } } },
 };
 P.camp = P.prep;
 const v = (x, rx) => (typeof x === "function" ? x(rx) : x);
+/* the tendon system's cards, by area: first — the week's first, which
+   carries the test weeks' numbers (and, for the legs, the knee straight) */
+const SYS = {
+  lower: (f) => [lowerTendons("LT", f ? { first: 1 } : { bent: 1 })],
+  ankle: (f) => [ankleThree("LA", f ? { first: 1 } : {})],
+  shoulder: (f) => [shoulderThree("LS", f ? { first: 1 } : {})],
+  forearm: (f) => forearmFive("LF", f ? { first: 1 } : {}),
+};
 const or = (b, f) => Object.assign({}, b, { hide: (rx) => (b.hide ? !!b.hide(rx) : false) || !!f(rx) });
 
 /* THE TOWEL CALF RAISE, in the Achilles hold's place: the seated calf
@@ -87,6 +107,7 @@ export function withMove(prog, day, S) {
     if (plan.back && x.L === plan.back) b.push({ L: "BX", n: "Back Extension", since: "2026-11-16", m: 3, hide: (rx) => !rx.mw || (x.hide ? !!x.hide(rx) : false), rest: "Rest 60 s", rt: 60,
       rxLine: (rx) => backExt(rx).s, items: (rx) => [backExt(rx)],
       why: "The lower back strong in every position, step by step: still, then through its range, then bent under load." });
+    if (plan.sys && x.L === plan.sys.at) plan.sys.cards.forEach(([k, f]) => SYS[k](f).forEach((y) => b.push(y)));
   });
   if (plan.hip) { const r = b.findIndex((x) => x.review); b.splice(r >= 0 ? r : b.length, 0, hipPair("HP")); }
   if (plan.end) b.push(lowerPushes("LP", { trans: 1, hide: plan.end.hide }));

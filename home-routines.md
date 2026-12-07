@@ -394,7 +394,7 @@ Left shin across the floor in front of you, right leg straight out behind. Fold 
 
 ## SESSION B · Sunday evening · about 30 minutes; 35 minutes with the upper pushes · Optimal 8 · Move
 
-Shoulders, mid-back, neck, wrists, ankles and feet. In place of Sunday's RANGE, at home with the bar, a mat, a stick (a broom handle) and a dumbbell. From Monday 23 November, THE UPPER PUSHES' two cards take card 7's place: the shoulder pushes do the turn-out lifts' job harder.
+Shoulders, mid-back, neck, wrists, ankles and feet. In place of Sunday's RANGE, at home with the bar, a mat, a stick (a broom handle) and a dumbbell. From Monday 23 November to Sunday 13 December, THE UPPER PUSHES' two cards took card 7's place: the shoulder pushes did the turn-out lifts' job harder. From Monday 14 December the shoulder and wrist tendons are loaded in the gym, with weights (Optimal 8 · Move, THE TENDON SYSTEM), and card 7 is the turn-out lifts again: about 30 minutes. In the week before a camp, whose gym sessions have no tendon cards, the upper pushes stay.
 
 **1 · SETTLE** · HOLD 60 s
 Lie on your back, calves up on a chair. Slow breaths: in through your nose for a count of 4, out for a count of 8.
@@ -445,7 +445,7 @@ As RANGE card 25.
 
 ## THE UPPER PUSHES · Tuesday and Thursday evenings before RANGE, and in Session B · about 8 minutes · Optimal 8 · Move
 
-The shoulder and wrist tendons, three evenings a week from Monday 23 November, in a doorway; in the transition, Monday and Thursday at 7 out of 10, and in the camp's final week one evening, its Tuesday, at half effort. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out the whole time, then relax for 3 seconds. Nothing moves: the push is the work. Four pushes make a set. One arm at a time, the arms in turn, five sets each.
+The shoulder and wrist tendons, in a doorway: three evenings a week from Monday 23 November to Sunday 13 December. From Monday 14 December the gym loads them with weights instead (Optimal 8 · Move, THE TENDON SYSTEM), and the pushes stay in three places only: the week before a camp, as before; the transition, Monday and Thursday at 7 out of 10; and the camp's final week, one evening, its Tuesday, at half effort. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out the whole time, then relax for 3 seconds. Nothing moves: the push is the work. Four pushes make a set. One arm at a time, the arms in turn, five sets each.
 
 **1 · SHOULDER PUSHES** · REPS 5 × 4 EACH ARM
 Stand side-on in a doorway, the frame beside your working arm. Elbow bent to a right angle and held against your side, a rolled towel squeezed between your elbow and your ribs. Turn your forearm a little way in across your stomach, then stand so the back of your wrist rests against the frame. Push the back of your wrist out into the frame, as if swinging your forearm out to the side, for 3 seconds, breathing out; relax for 3. Four pushes, then the other arm.

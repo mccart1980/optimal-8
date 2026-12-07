@@ -56,7 +56,8 @@ describe("the week and its main lifts", () => {
     const rows = wholeDay();
     /* from 23 November the box jumps are the kneeling jump into box jump, and the dead bug and woodchop follow the leg raises (core.js) */
     /* from the trim, 30 November: the leg curl is out and the neck pair is Sunday's */
-    ["The movement block", "Kneeling Jump into Box Jump", "Achilles pushes", "Knee pushes", "Back Squat", "Romanian Deadlift", "Bulgarian Split Squat", "Towel Calf Raise + Hanging Leg Raise", "Dead Bug + Cable Woodchop", "Chest-Supported Rear-Delt Raise"]
+    /* from 14 December the tendon system: the lower tendons in the lower pushes' place, the ankle three after the split squat (tendons.js) */
+    ["The movement block", "Kneeling Jump into Box Jump", "Single-leg calf raise, slow", "Single-leg leg extension, slow", "Back Squat", "Romanian Deadlift", "Bulgarian Split Squat", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow", "Towel Calf Raise + Hanging Leg Raise", "Dead Bug + Cable Woodchop", "Chest-Supported Rear-Delt Raise"]
       .forEach((n, i, a) => { expect(rows).toContain(n); if (i) expect(before(rows, a[i - 1], n)).toBe(true); });
     ["Seated Leg Curl", "Lying Neck Curl + Lying Neck Extension"].forEach((n) => expect(rows).not.toContain(n));
     // the easy hour is Saturday's, not Monday's
@@ -1077,11 +1078,95 @@ describe("Optimal 8 · Move · the tendon work, from Monday 23 November", () => 
     again();
     await at(2026, 12, 14, live());
     const rows = wholeDay();
-    expect(rows.slice(rows.indexOf("Kneeling Jump into Box Jump"), rows.indexOf("Kneeling Jump into Box Jump") + 4)).toEqual(["Kneeling Jump into Box Jump", "Achilles pushes", "Single-leg leg extension, heaviest 5", "Back Squat"]);
+    /* the tendon system's first morning: the lower tendons' slow lifts, eased in; the leg extension's number slow, full reps */
+    expect(rows.slice(rows.indexOf("Kneeling Jump into Box Jump"), rows.indexOf("Kneeling Jump into Box Jump") + 4)).toEqual(["Kneeling Jump into Box Jump", "Single-leg calf raise, slow", "Single-leg leg extension, heaviest 5", "Back Squat"]);
+    expect(pres(pick("Single-leg calf raise, slow"))).toEqual(["5 × 4 each leg · 3 s up, 3 s down · four left in you, the first two weeks · Rest while the other leg works"]);
     const t = pick("Single-leg leg extension, heaviest 5");
-    expect(pres(t)).toEqual(["the heaviest you can lift for 5 clean reps, each leg · a tendon number · Rest 2:00 between the heavy sets"]);
+    expect(pres(t)).toEqual(["the heaviest you can lift for 5 slow, full reps, each leg · a tendon number · Rest 2:00 between the heavy sets"]);
     expect(t.querySelectorAll("input")).toHaveLength(2);
     expect(pick("Towel Calf Raise + Hanging Leg Raise").textContent).toMatch(/Towel calf raise, heaviest 5/);
+  });
+});
+
+describe("the tendon system, from Monday 14 December", () => {
+  const live = (extra) => base(Object.assign({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP }, extra || {}));
+  const prepNow = () => base({ plans: [{ from: "2026-11-30", made: "2026-11-29", inputs: PREP }], season: PREP });
+  const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
+  const pres = (card) => within(card).getAllByTestId("card-pres").map((e) => e.textContent);
+  const sl = (rows, a, n) => rows.slice(rows.indexOf(a), rows.indexOf(a) + n);
+  const logOf = (end) => { const L = JSON.parse(localStorage.getItem("o8s-log") || "{}"); const k = Object.keys(L).find((x) => x.endsWith(end)); return k ? L[k] : null; };
+  it("Monday 14 December: the lower tendons where the lower pushes were, the ankle three after the split squat; slow lifts eased in, a weight box on every card, logged by its own name", async () => {
+    await at(2026, 12, 14, live());
+    expect(screen.getByTestId("session-hero").textContent).toMatch(/Box jumps, the lower tendons, the squat, then Romanian deadlifts, Bulgarian split squats, the ankle three, calves/);
+    const rows = wholeDay();
+    expect(rows.filter((r) => /pushes/.test(r))).toEqual([]);
+    expect(sl(rows, "Bulgarian Split Squat", 4)).toEqual(["Bulgarian Split Squat", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow"]);
+    const c = pick("Ankle turn-in, slow");
+    expect(pres(c)).toEqual(["3 × 4 each foot · 3 s up, 3 s down · four left in you, the first two weeks · Rest while the other foot works"]);
+    expect(within(c).getAllByTestId("card-lib")[0].textContent).toMatch(/The slow lift: 3 seconds in as far as it goes, 3 seconds back/);
+    fireEvent.change(within(c).getByTestId("weight-box").querySelector("input"), { target: { value: "15" } });
+    fireEvent.click(within(c).getByRole("button", { name: "Set 1" }));
+    expect(logOf("-mon-s_t_ain_l")).toMatchObject({ n: "Ankle turn-in, slow", d: "2026-12-14" });
+    expect(logOf("-mon-s_t_ain_l").sets[0]).toMatchObject({ ok: true, w: "15" });
+    again();
+    await at(2026, 12, 14, live(), { "o8s-ready": { "mSw7-mon": "R" } });
+    expect(pres(pick("Single-leg calf raise, slow"))).toEqual(["5 × 4 each leg · 3 s up, 3 s down · half your usual weight, a red morning · Rest while the other leg works"]);
+  });
+  it("Tuesday 15 December and Thursday 17 December: no upper pushes in the evening, RANGE alone; Thursday's shoulder three where the lower pushes were", async () => {
+    await at(2026, 12, 15, live());
+    let rows = wholeDay();
+    expect(rows.includes("RANGE") && !rows.includes("The upper pushes")).toBe(true);
+    again();
+    await at(2026, 12, 17, live());
+    rows = wholeDay();
+    expect(sl(rows, "Rotational Scoop Throw", 5)).toEqual(["Rotational Scoop Throw", "Cable turn-out, slow", "Cable turn-in, slow", "Thumbs-up raise, slow", "Trap Bar Deadlift"]);
+    expect(rows.includes("RANGE") && !rows.includes("The upper pushes")).toBe(true);
+    expect(pres(pick("Thumbs-up raise, slow"))).toEqual(["3 × 4 · 3 s up, 3 s down · four left in you, the first two weeks · Rest 30 s"]);
+  });
+  it("the gates: a shoulder at 3 on Sunday's check, the next Thursday's shoulder three at four left; an elbow or a wrist at 3, the next Wednesday's forearm five", async () => {
+    const scores = { "o8s-log": { "mSw7-sun-wr_sh": { w: "3" }, "mSw7-sun-wr_wr": { w: "3" } } };
+    await at(2026, 12, 24, live(), scores);
+    expect(pres(pick("Cable turn-out, slow"))[0]).toMatch(/· four left in you, the tendon gate · /);
+    again();
+    await at(2026, 12, 23, live(), scores);
+    expect(pick("Forearm Turns").textContent).toMatch(/four left in you, the tendon gate/);
+    again();
+    await at(2026, 12, 24, live());
+    expect(pres(pick("Cable turn-out, slow"))[0]).toMatch(/· four left in you, the first two weeks · /);
+  });
+  it("Wednesday 16 December: the forearm five first, three cards, each pair alternating with a weight box on both", async () => {
+    await at(2026, 12, 16, live());
+    const rows = wholeDay();
+    expect(sl(rows, "The movement block", 5)).toEqual(["The movement block", "Wrist Extension + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Incline Dumbbell Press + Lat Pulldown"]);
+    const pair = pick("Thumb-Side Lever + Little-Finger-Side Lever");
+    expect([...pair.querySelectorAll("[data-pair-part]")].map((e) => !!e.querySelector("[data-testid='weight-box']"))).toEqual([true, true]);
+    expect(pair.textContent).toMatch(/Thumb-side lever, slow/);
+    expect(pair.textContent).toMatch(/Little-finger-side lever, slow/);
+  });
+  it("Saturday 19 December the knee bent; Sunday 20 December the shoulder three and the forearm five before the lateral raise, and Session B 30 minutes with its turn-out lifts", async () => {
+    await at(2026, 12, 19, live());
+    let rows = wholeDay();
+    expect(sl(rows, "Single-leg seated calf raise, slow", 5)).toEqual(["Single-leg seated calf raise, slow", "Single-leg leg extension, slow", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow"]);
+    expect(rows.indexOf("Single-leg seated calf raise, slow")).toBe(rows.indexOf("The movement block") + 1);
+    again();
+    await at(2026, 12, 20, live());
+    rows = wholeDay();
+    expect(sl(rows, "The movement block", 8)).toEqual(["The movement block", "Cable turn-out, slow", "Cable turn-in, slow", "Thumbs-up raise, slow", "Wrist Extension + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Cable Lateral Raise"]);
+    const b = pick("Session B · shoulders, mid-back, neck, wrists, ankles");
+    expect(within(b).getByTestId("card-pres").textContent).toBe("30 min");
+    expect(b.textContent).toMatch(/CARD 1 OF 15/);
+    for (let k = 0; k < 6; k++) fireEvent.click(within(b).getByRole("button", { name: "Next card" }));
+    expect(b.textContent).toMatch(/CARD 7 OF 15TURN-OUT LIFTS/);
+  });
+  it("Prep from 14 December: Monday's forearm five after the band catch, Tuesday's lower tendons and ankle three after the pistol line, no upper pushes", async () => {
+    await at(2026, 12, 14, prepNow());
+    let rows = wholeDay();
+    expect(sl(rows, "Band Deceleration Catch", 4)).toEqual(["Band Deceleration Catch", "Wrist Extension + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns"]);
+    again();
+    await at(2026, 12, 15, prepNow());
+    rows = wholeDay();
+    expect(sl(rows, "The Pistol Line", 6)).toEqual(["The Pistol Line", "Single-leg calf raise, slow", "Single-leg leg extension, heaviest 5", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow"]);
+    expect(rows.includes("RANGE") && !rows.includes("The upper pushes")).toBe(true);
   });
 });
 
@@ -1140,13 +1225,13 @@ describe("Optimal 8 · Move in every program — Prep, the camp and the transiti
     expect(pres(b)[0]).toBe("35 min");
     expect(b.textContent).toMatch(/CARD 1 OF 16/);
   });
-  it("the camp: Tuesday 5 January as Prep's, as hard as you can; its final week, Tuesday 9 March, one dose of each at half effort; Thursday 11 March none", async () => {
+  it("the camp: Tuesday 5 January as Prep's, the tendon system's slow lifts and no upper pushes; its final week, Tuesday 9 March, one dose of each pushes at half effort; Thursday 11 March none", async () => {
     await at(2027, 1, 5, campNow());
     let rows = wholeDay();
-    expect(sl(rows, "The Pistol Line", 3)).toEqual(["The Pistol Line", "Achilles pushes", "Knee pushes"]);
+    expect(sl(rows, "The Pistol Line", 6)).toEqual(["The Pistol Line", "Single-leg calf raise, slow", "Single-leg leg extension, slow", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow"]);
     expect(sl(rows, "Seated calf raise", 2)).toEqual(["Seated calf raise", "Towel calf raise"]);
-    expect(pres(pick("Achilles pushes"))[0]).toBe("5 × 4 each leg · 3 s on, 3 s off · as hard as you can · Rest while the other leg pushes");
-    expect(rows.indexOf("RANGE")).toBe(rows.indexOf("The upper pushes") + 1);
+    expect(pres(pick("Single-leg calf raise, slow"))[0]).toBe("5 × 4 each leg · 3 s up, 3 s down · two left in you · Rest while the other leg works");
+    expect(rows.includes("RANGE") && !rows.includes("The upper pushes")).toBe(true);
     again();
     await at(2027, 3, 9, campNow());
     rows = wholeDay();

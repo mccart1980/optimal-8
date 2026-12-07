@@ -54,7 +54,13 @@ describe("proof 1 — the master camp's session pages", () => {
       expect(has("master", w, "tue", "Flying sprint 20 m")).toBe(false);
       expect(pres("master", w, "tue", "The Pistol Line")).toMatch(/^2 × 5 per leg/);
       expect(has("master", w, "tue", "Spanish Squat Hold")).toBe(false);
-      expect(pres("master", w, "tue", "Achilles pushes")).toMatch(/^5 × 4 each leg · 3 s on, 3 s off · as hard as you can/);
+      /* from 14 December the tendon system in the lower pushes' place: the camp's week 1 its slow lifts' fourth week, weeks 2–5 its
+         holds (eased in the first two), weeks 6–8 slow lifts again; the ankle three after it, and from 11 January its number in test weeks */
+      const holds = w >= 2 && w <= 5;
+      expect(has("master", w, "tue", "Achilles pushes")).toBe(false);
+      expect(pres("master", w, "tue", holds ? "Single-leg calf hold" : "Single-leg calf raise, slow")).toMatch(new RegExp("^5 × 4 each leg · " + (holds ? "3-second holds" : "3 s up, 3 s down") + " · "
+        + (w === 2 || w === 3 ? "8 out of 10, the first two weeks" : holds ? "the heaviest you can hold steady" : "two left in you")));
+      expect(has("master", w, "tue", "Ankle turn-out, heaviest 5")).toBe(w === 2 || w === 6);
       expect(pres("master", w, "tue", "THE BRACE")).toMatch(new RegExp("^" + (w === 5 ? 2 : 3) + " rounds · the side plank in " + (w === 5 ? "every round" : "the first 2")));
       expect(pres("master", w, "tue", "Seated calf raise")).toMatch(/^3 × 12/);
       /* the camp's weeks 2 and 6 are Optimal 8 · Move's weeks 9 and 13, test weeks: the tendon numbers */

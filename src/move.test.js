@@ -443,12 +443,13 @@ describe("Optimal 8 · Move · the tendon work, from Monday 23 November", () => 
     expect(homeMd).toMatch(/## SESSION B · Sunday evening · about 30 minutes; 35 minutes with the upper pushes · Optimal 8 · Move/);
   });
   it("the document: the tendon work, its rules and its time", () => {
-    expect(moveMd).toMatch(/## THE TENDON WORK · from Monday 23 November/);
-    expect(moveMd).toMatch(/### The lower pushes · Monday, Thursday and Saturday mornings · about 10 minutes/);
-    expect(moveMd).toMatch(/### The upper pushes · Tuesday and Thursday evenings, and in Session B · about 8 minutes/);
+    /* from 14 December the tendon system (src/tendons.test.js); the pushes kept as they were, for the transition and the camp's final week */
+    expect(moveMd).toMatch(/## THE TENDON WORK\n\nEvery tendon your training and your everyday life lean on, loaded hard enough to change it, for good\. From Monday 23 November it was the pushes/);
+    expect(moveMd).toMatch(/#### The lower pushes · Monday, Thursday and Saturday mornings until 13 December · about 10 minutes/);
+    expect(moveMd).toMatch(/#### The upper pushes · Tuesday and Thursday evenings, and in Session B, until 13 December · about 8 minutes/);
     expect(moveMd).toMatch(/### The hip pair · Thursday and Saturday · about 5 minutes/);
     expect(moveMd).toMatch(/- \*\*The first two weeks, 23 November to 6 December:\*\* 8 out of 10, hard but not everything\./);
-    expect(moveMd).toMatch(/1\. \*\*Breathe out through every push\.\*\*/);
+    expect(moveMd).toMatch(/1\. \*\*Breathe out on every hold and every lift\.\*\*/);
     expect(moveMd).toMatch(/6\. \*\*Red mornings\.\*\* The movement block still runs; it's the part that helps\. Every push goes at half effort, that evening's too\./);
     expect(moveMd).toMatch(/\| Sunday evening \| RANGE, 20 \| Session B, 35 \|/);
     expect(moveMd).toMatch(/Movement and tendon work go from about 3½ hours a week to about 4¾\./);
@@ -587,7 +588,8 @@ describe("Optimal 8 · Move · in every program — Prep, the camp and the trans
     expect(campMd).toMatch(/^## OPTIMAL 8 · MOVE AND ITS TENDON WORK — IN THE CAMP TOO$/m);
     expect(campMd).toMatch(/\*\*The camp's final week\*\* runs as the camp has it, with one dose of each/);
     expect(moveMd).toMatch(/^## MOVE IN EVERY PROGRAM/m);
-    expect(homeMd).toMatch(/in the transition, Monday and Thursday at 7 out of 10, and in the camp's final week one evening, its Tuesday, at half effort/);
+    /* from 14 December the upper pushes stay only where the tendon system doesn't run */
+    expect(homeMd).toMatch(/the pushes stay in three places only: the week before a camp, as before; the transition, Monday and Thursday at 7 out of 10; and the camp's final week, one evening, its Tuesday, at half effort/);
     [prepMd, campMd].forEach((md) => expect(md).toMatch(/The morning five goes/));
   });
 });

@@ -68,8 +68,9 @@ describe("TODAY is a home screen", () => {
     /* the session, and the one button that starts it */
     const hero = screen.getByTestId("session-hero");
     expect(within(hero).getByTestId("hero-title").textContent).toBe("Lower Strength");
-    expect(within(hero).getByTestId("hero-count").textContent).toBe("0 of 10");
-    expect(within(hero).getByText("10 exercises")).toBeInTheDocument();
+    /* from 14 December the tendon system: the lower tendons in the lower pushes' place, and the ankle three */
+    expect(within(hero).getByTestId("hero-count").textContent).toBe("0 of 13");
+    expect(within(hero).getByText("13 exercises")).toBeInTheDocument();
     expect(within(hero).getByTestId("hero-go").textContent).toBe("START SESSION");
     /* and the day's own list is still there under it */
     expect(wholeDay()).toContain("Back Squat");
@@ -80,16 +81,16 @@ describe("TODAY is a home screen", () => {
     await at(2027, 2, 15, spp(), { "o8s-ready": { "mSw1-mon": "G" } });
     fireEvent.click(screen.getByTestId("hero-go"));
     expect(screen.getByTestId("today-now")).toBeInTheDocument();
-    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 10$/);
+    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 13$/);
     expect(within(screen.getByTestId("now-card")).getByText("The movement block")).toBeInTheDocument();
     fireEvent.click(within(bar()).getByRole("button", { name: "NEXT" }));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/2 OF 10$/);
+    expect(screen.getByTestId("now-label").textContent).toMatch(/2 OF 13$/);
     /* the arrow in the bar goes back a card, the one at the top goes home */
     fireEvent.click(within(bar()).getByRole("button", { name: "Back to the item before" }));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 10$/);
+    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 13$/);
     fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
     expect(screen.getByTestId("whole-day")).toBeInTheDocument();
-    expect(screen.getByTestId("hero-count").textContent).toBe("1 of 10");
+    expect(screen.getByTestId("hero-count").textContent).toBe("1 of 13");
     expect(screen.getByTestId("hero-go").textContent).toBe("CONTINUE");
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("going");
   });

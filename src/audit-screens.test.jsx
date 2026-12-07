@@ -261,7 +261,8 @@ describe("the block notes follow the switch, on THIS WEEK and in the GUIDE", () 
      the towel calf raise as well */
   it("the camp's Tuesday in weeks 6 to 8, by its cards: four minutes of stance starts where the flying sprints took eight, and the cards added since", async () => {
     await at(2027, 2, 8, ten());
-    expect(week()).toContain("TUESDAY · 9 Feb83 MIN");
+    /* from 14 December the tendon system: the lower tendons in the lower pushes' place, and the ankle three (9 min) */
+    expect(week()).toContain("TUESDAY · 9 Feb92 MIN");
     again();
     await at(2026, 4, 6, tenOld());
     expect(week()).toContain("TUESDAY · 7 Apr75 MIN");

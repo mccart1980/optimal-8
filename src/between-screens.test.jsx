@@ -174,7 +174,8 @@ describe("the first week back", () => {
     expect(page()).toContain("E1 · FW — 6 × 2, 60 s rest, durability.");
     expect(page()).toContain(BETWEEN_TABLE_NOTE);
     expect(page()).not.toMatch(/WEEKS 6–8 · PEAK/);
-    expect(weekRow("SATURDAY · 15 May")).toMatch(/52 MIN/);
+    /* 52 before the tendon system; its ankle three adds 9 */
+    expect(weekRow("SATURDAY · 15 May")).toMatch(/61 MIN/);
     expect(weekRow("SATURDAY · 15 May")).toMatch(/SPEED MICRODOSE · 25 min — fast, nothing tired, done/);
     expect(weekRow("SATURDAY · 15 May")).not.toMatch(/LONG SESSION/);
     expect(weekRow("SUNDAY · 16 May")).toMatch(/THE ROUNDS/);
@@ -198,7 +199,8 @@ describe("the first week back", () => {
     await mount(2027, 5, 15);
     expect(hero()).toBe("Speed Microdose · 25 Min");
     const rows = wholeDay();
-    const gym = ["The movement block", "3 × 20 m @ 90%", "Box jumps", "Rotational throws", "Bench throws", "Achilles pushes", "Knee pushes", "Copenhagen lifts", "Star side plank"];
+    /* from 14 December the tendon system: the lower tendons (knee bent) and the ankle three in the lower pushes' place, in its holds weeks here */
+    const gym = ["The movement block", "3 × 20 m @ 90%", "Box jumps", "Rotational throws", "Bench throws", "Single-leg seated calf hold", "Single-leg knee hold", "Ankle turn-out hold", "Ankle turn-in hold", "Toe pull hold", "Copenhagen lifts", "Star side plank"];
     expect(rows.filter((n) => gym.indexOf(n) >= 0)).toEqual(gym);
     expect(rows.filter((n) => /Squat|Flying|Stance|Close and Plant|Landing|Depth|Bound|Carry|Neck|Leg Raise|Push Press/i.test(n))).toEqual([]);
   });

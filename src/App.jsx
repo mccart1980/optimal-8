@@ -31,6 +31,7 @@ import { Lines, CheckTaps } from "./today.jsx";
 import { CardHead, BigBtn, SetButtons, Input, Checklist, RoutineRunner, Chapter, T1, T2, T3 } from "./now.jsx";
 import { Sheet } from "./sheet.jsx";
 import { withMove, withFinalWeek, OPROTO } from "./movex.js";
+import { sysOn } from "./tendons.js";
 import { withCore } from "./core.js";
 import { auditOn, SPLEEFT_FAST, ARMS_THIRD, BIKE_THIRD, ROUNDS_LIB, T20_LIB, lmPush } from "./audit.js";
 import { SIGHS, MORNING_FIVE, RANGE_CARDS, FIGHT_WEEK_CARDS, KEEP_CARDS, MOVE_CARDS, moveRangeCards, sessionCards, upperPushCards, skillCards, ROUTINE_MINS } from "./routines.js";
@@ -364,7 +365,7 @@ const sundayScores = (mac, week, back) => {
   if (row) { let pr = row; for (let i = 0; i < n && pr; i++) pr = prevRow(pr); if (!pr) return {}; pm = pr.mac; pw = pr.kw; }
   else { if (week - n < 1) return {}; pm = mac; pw = week - n; }
   const pre = pm === "C" || pm === "B" ? "cwr_" : "wr_", at = (id) => (GATE.log["m" + pm + "w" + pw + "-sun-" + pre + id] || {}).w;
-  return { ach: at("ach"), kn: at("kn"), ham: at("ham"), el: at("el"), sh: at("sh") };
+  return { ach: at("ach"), kn: at("kn"), ham: at("ham"), el: at("el"), sh: at("sh"), wr: at("wr") };
 };
 function gated(rx, mac, week) {
   const sc = sundayScores(mac, week), g = tendonGate(sc);
@@ -378,6 +379,11 @@ function gated(rx, mac, week) {
   if (g.noJumps) o.pushGate = 1;
   /* an elbow or a shoulder at 4 or more: next week's dips become push-ups and
      the circuits drop their curls and triceps work */
+  /* the tendon system's gates (tendons.js): a shoulder at 3 or more, the
+     shoulder three at 7 out of 10 or four left; an elbow or a wrist, the
+     forearm five */
+  if (Number(sc.sh) >= 3) o.shGate = 1;
+  if (Number(sc.el) >= 3 || Number(sc.wr) >= 3) o.armGate = 1;
   if (Number(sc.el) >= 4) o.elbow4 = 1;
   if (Number(sc.sh) >= 4) o.sh4 = 1;
   if (o.elbow4 || o.sh4) o.upper4 = 1;
@@ -2435,18 +2441,21 @@ function Today(props) {
   const fwk = MODE.camp && !!rx.fightWeek, trans3 = MODE.trans && rx.w === 1 && (day === "mon" || day === "tue" || day === "wed");
   const mvOn = !!rx.mw && !fwk;
   /* THE UPPER PUSHES: Tuesday and Thursday evenings before RANGE, and in
-     Session B on Sunday, from the tendon work's week 1. The transition's
+     Session B on Sunday, from the tendon work's week 1 until the tendon
+     system's week 1, Monday 14 December, when the shoulder and forearm
+     work moves to the gym with weights (tendons.js) — but for the week
+     before a camp, whose own sessions run without it. The transition's
      are Monday's and Thursday's, at 7 out of 10, from its fourth day; the
      camp's final week has one, on its Tuesday, at half effort. */
   const upRed = effReady === "R";
-  const upOn = !!rx.tw && (fwk ? day === "tue" : !mvOn ? false : MODE.trans ? !rx.hold && (day === "thu" || (day === "mon" && rx.w > 1)) : (day === "tue" || day === "thu"));
+  const upOn = !!rx.tw && (fwk ? day === "tue" : !mvOn ? false : MODE.trans ? !rx.hold && (day === "thu" || (day === "mon" && rx.w > 1)) : (!sysOn(rx) || !!rx.pre) && (day === "tue" || day === "thu"));
   if (upOn) {
     ev.push(im("ev-upper", C.violet, "The upper pushes", ROUTINE_MINS.upper + " min · shoulders and wrists", ROUTINE_MINS.upper, "upper", routine(upperPushCards(rx.tw, upRed, { fw: fwk, trans: MODE.trans }))));
   }
   if (mvOn && (day === "sun" || (day === "wed" && !trans3))) {
-    const isA = day === "wed", mvLv = (log[LEVEL_KEY] || {}).lv || {}, cards = sessionCards(isA ? "A" : "B", rx.mw, mvLv, MODE.trans ? 0 : rx.tw, upRed);
+    const isA = day === "wed", mvLv = (log[LEVEL_KEY] || {}).lv || {}, cards = sessionCards(isA ? "A" : "B", rx.mw, mvLv, MODE.trans || (sysOn(rx) && !rx.pre) ? 0 : rx.tw, upRed);
     const mvStep = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = { lv: stepLevel(mvLv, id, by) }; setLog(n); buzz(20); };
-    const mins = isA ? ROUTINE_MINS.sessA : rx.tw && !MODE.trans ? ROUTINE_MINS.sessBPush : ROUTINE_MINS.sessB;
+    const mins = isA ? ROUTINE_MINS.sessA : rx.tw && !MODE.trans && (!sysOn(rx) || !!rx.pre) ? ROUTINE_MINS.sessBPush : ROUTINE_MINS.sessB;
     ev.push(im(isA ? "ev-sessa" : "ev-sessb", C.violet, isA ? "Session A · hips, lower back, balance" : "Session B · shoulders, mid-back, neck, wrists, ankles", mins + " min", mins, isA ? "moveA" : "moveB",
       Object.assign(routine(cards), { input: () => <MoveLevels ids={cards.filter((c) => c.lv).map((c) => c.lv)} lv={mvLv} onStep={mvStep} /> })));
   } else {
@@ -2543,7 +2552,7 @@ function Today(props) {
     if (!sessList.length) { const it = sessItems[0], blank = !!it && it.id === "S:blank";
       if (it && it.id === "S:ill") return { state: "rest", over, title: "Ill — no training today", text: ILL_TODAY + " " + ILL_BACK };
       return { state: "rest", over, title: blank ? titleCase(it.n) : "Rest day", text: blank ? (it.desc || []).join(" ") : "Sleep. No alarm." }; }
-    const src = sessFor(srcDay, rx) || own, line = String((rx.sw && src.ts) || (rx.fit && src.tf) || (rx.au && src.ta) || (rx.tw && src.tt) || src.t || ""), cut = line.indexOf(" — ");
+    const src = sessFor(srcDay, rx) || own, line = String((sysOn(rx) && src.tn) || (rx.sw && src.ts) || (rx.fit && src.tf) || (rx.au && src.ta) || (rx.tw && src.tt) || src.t || ""), cut = line.indexOf(" — ");
     const state = sessDone >= sessList.length ? "done" : sessDone ? "going" : "todo";
     return { state, over, title: cut > 0 ? titleCase(line.slice(0, cut)) : (line || titleCase(src.n)), text: cut > 0 ? line.charAt(cut + 3).toUpperCase() + line.slice(cut + 4) : "",
       facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess ? null : "Starts " + hhmm(startMin)].filter(Boolean),

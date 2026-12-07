@@ -38,21 +38,22 @@ What each area needs, and where it's trained. **Block** is the gym morning, **A*
 | Every gym morning | **THE MOVEMENT BLOCK**, the first thing in every session; from 30 November, in Strength, Power and Physique, Saturday's follows the flying sprints. It replaces the warm-up, and it's training, not a warm-up. | 7–12 |
 | In the sessions | Thursday's side plank and dead bug, and Saturday's side plank, become the Copenhagen plank · Sunday gains the back extension, and the hammer curls stay · Monday's calf raise goes heavier and slower | about 0 |
 | In the sessions, from 23 November | **THE TENDON WORK**: the lower pushes on Monday, Thursday and Saturday · the hip pair in the Copenhagen plank's place · Monday's calf raise on a towel | about 27 a week |
+| In the sessions, from 14 December | **THE TENDON SYSTEM** in the lower pushes' place: the lower tendons and the ankle three on Monday and Saturday · the forearm five on Wednesday and Sunday · the shoulder three on Thursday and Sunday · the hip pair and the towel calf raise as before | about 42 a week more |
 | Wednesday evening | **MOVEMENT SESSION A** · hips, lower back, balance, getting up and down · in place of that night's RANGE | 30 |
-| Sunday evening | **MOVEMENT SESSION B** · shoulders, mid-back, neck, wrists, ankles and feet · in place of that night's RANGE; from 23 November, the upper pushes in it | 30; 35 |
+| Sunday evening | **MOVEMENT SESSION B** · shoulders, mid-back, neck, wrists, ankles and feet · in place of that night's RANGE; from 23 November to 13 December, the upper pushes in it | 30; 35 until 13 December |
 | Monday, Tuesday, Thursday, Friday, Saturday evenings | **RANGE**, re-aimed | 21 |
-| Tuesday and Thursday evenings, from 23 November | **THE UPPER PUSHES**, before RANGE | 8 |
+| Tuesday and Thursday evenings, 23 November to 13 December | **THE UPPER PUSHES**, before RANGE; from 14 December the shoulder and forearm work is in the gym | 8 |
 | Gone | The morning five on waking (rule 3 says why) | −5 a day |
 
 | Day | Morning block | Evening |
 | --- | --- | --- |
 | Monday | **Hips, knees and lower back** · 8 min (11 until 23 November) | RANGE |
-| Tuesday | **Lower back and shoulders** · 8 min | THE UPPER PUSHES, then RANGE |
+| Tuesday | **Lower back and shoulders** · 8 min | RANGE (the upper pushes first until 13 December) |
 | Wednesday | **Hips, ankles and overhead** · 9 min | **SESSION A** · 30 min |
-| Thursday | **Hips, balance and sprint prep** · 12 min | THE UPPER PUSHES, then RANGE |
+| Thursday | **Hips, balance and sprint prep** · 12 min | RANGE (the upper pushes first until 13 December) |
 | Friday | — | RANGE |
 | Saturday | **Mid-back and shoulders** · 7 min (11 until 23 November, with the Achilles pushes) | RANGE |
-| Sunday | **The whole body** · 10 min | **SESSION B** · 35 min (30 until 23 November) |
+| Sunday | **The whole body** · 10 min | **SESSION B** · 30 min (35 from 23 November to 13 December) |
 
 ---
 
@@ -154,7 +155,7 @@ The band pull-aparts and band dislocates go.
 4. **World's greatest stretch** — 3 each side, in place of the walking lunges. A long lunge forward. Drop the same-side elbow to the inside of the front foot, then turn that arm up to the ceiling and follow it with your eyes. Step through to the other side.
 5. **A-skips and the three build-ups**, as now.
 
-**From 23 November, Thursday's session has the lower pushes** straight after the trap bar jumps, **and the hip pair** in the Copenhagen plank's place (THE TENDON WORK, below).
+**From 23 November, Thursday's session has the lower pushes** straight after the trap bar jumps, **and the hip pair** in the Copenhagen plank's place (THE TENDON WORK, below). From 14 December the shoulder three are in the lower pushes' place.
 
 **In Thursday's session: the side plank and dead bug become the Copenhagen plank** — 2 × 20–30 s each side, 30 s between. Lie on your side, propped on your forearm. Put your top leg's knee on a bench, the bottom leg underneath. Lift your hips until your body is a straight line, and hold. Level 1: knee on the bench. Level 2: ankle on the bench. It's twice a week, with Saturday's. In footballers, a Copenhagen programme three times a week in pre-season and once a week after cut the risk of groin problems by 41%. It trains the side of the trunk the side plank did.
 
@@ -211,7 +212,7 @@ At home, with a mat and a chair. It replaces that night's RANGE.
 
 ## SUNDAY EVENING · SESSION B · SHOULDERS, MID-BACK, NECK, WRISTS, ANKLES AND FEET · 30 min
 
-At home, with the bar, a mat, a stick (a broom handle) and a dumbbell. It replaces that night's RANGE. **From 23 November it's 35 minutes: the upper pushes take the turn-out lifts' place** (card 7), and do their job harder.
+At home, with the bar, a mat, a stick (a broom handle) and a dumbbell. It replaces that night's RANGE. **From 23 November to 13 December it was 35 minutes: the upper pushes took the turn-out lifts' place** (card 7). From 14 December the shoulder and wrist tendons are loaded in the gym, and Session B is 30 minutes again, with its turn-out lifts.
 
 1. **Settle** — 1 min, as Session A.
 2. **Neck range with pushes** — each way: turn left, turn right, ear to the left shoulder, ear to the right shoulder, chin to chest. Sitting tall, go as far as you can. Put your hand against your head and push into it for 5 seconds without moving, relax, then go a little further. Hold the new end for 5 seconds. Slow and easy; never force the neck.
@@ -231,7 +232,7 @@ At home, with the bar, a mat, a stick (a broom handle) and a dumbbell. It replac
 
 ## RANGE · five evenings a week · 21 min · re-aimed
 
-Monday, Tuesday, Thursday, Friday and Saturday; from 23 November, on Tuesday and Thursday the upper pushes come first. Same order as now, with eight cards out and four in, the settle cut to 30 seconds, and the couch and hamstring stretches at 2 minutes a side. Every card not described here is described in the home-routines document.
+Monday, Tuesday, Thursday, Friday and Saturday; from 23 November to 13 December, on Tuesday and Thursday the upper pushes came first. Same order as now, with eight cards out and four in, the settle cut to 30 seconds, and the couch and hamstring stretches at 2 minutes a side. Every card not described here is described in the home-routines document.
 
 **Out:**
 - **Thread the needle** — the open book does its job.
@@ -256,47 +257,71 @@ Monday, Tuesday, Thursday, Friday and Saturday; from 23 November, on Tuesday and
 
 ---
 
-## THE TENDON WORK · from Monday 23 November
+## THE TENDON WORK
 
-Every tendon your training leans on gets loaded hard enough to change it, for good. The lower leg and knee in the gym, in the morning; the shoulder and wrist at home, in the evening; never the same tendon twice in a day.
+Every tendon your training and your everyday life lean on, loaded hard enough to change it, for good. From Monday 23 November it was the pushes: the lower leg and knee in the gym, the shoulder and wrist at home. From Monday 14 December it's **the tendon system**: every tendon the main lifts don't already load heavily, all in the gym, with weights and cables, so every set is written down in kg. Never the same tendon twice in a day, and never two days running.
 
 ### What builds a tendon
 
 1. **Heavy, or nothing happens.** In a 14-week trial, 3-second pushes at 90% of maximum made the Achilles stiffer; the same work at 55% didn't, though the calf still got stronger.
 2. **Hold each push about 3 seconds, then 3 off.** That raised Achilles stiffness 57% in 14 weeks; the same work as one 12-second hold raised it 25%.
-3. **About a minute of hard pushing per tendon, three times a week.** Between 2.5 and 5 sessions and 3 to 5 minutes of hard loading a week worked about equally well. More isn't better.
+3. **About a minute of hard loading per tendon, two or three times a week.** Between 2.5 and 5 sessions and 3 to 5 minutes of hard loading a week worked about equally well. More isn't better. The tendon system gives every tendon 2 sessions a week, the low end of that: the legs about 2 minutes of hard holding a week or 4 of slow lifting, the new areas about 1 or 2½. That's what fits the time; a third session is the first thing to add if you ever have the time for it.
 4. **Once a day, with a day between.** Three hard sessions a day for 12 days made the Achilles less stiff; once a day left it unharmed. A tendon builds new collagen for about three days after loading, and breaks old collagen down first.
 5. **Long positions put more force through the tendon:** the heel dropped, the knee bent deep, the elbow almost straight.
 6. **Never stop.** Stiffness took 2 months to start rising and was up 50% at 3 months; a month after stopping it was back where it started.
 7. **Muscle and tendon together.** Muscle grows faster than tendon, and strength that outruns its tendon is when tendons get hurt. Jumps build the muscle more than the tendon, so they don't replace this.
 
-### How every push is done
+### THE TENDON SYSTEM · from Monday 14 December
 
-Ease in over the first second, then push for 3 seconds, breathing out the whole time, and relax for 3. Nothing moves: the push is the work. Four pushes make a set. One arm or leg at a time, the sides in turn, so each rests while the other works: five sets a side is a minute of hard pushing per tendon.
+Five areas, each loaded twice a week. It makes the joints you use every day stronger — carrying, lifting, gripping, stairs, reaching overhead, catching a rolled ankle — as well as the ones you train and box on. It replaces the lower pushes in the gym and the upper pushes at home.
+
+| Area | The cards | Strength, Power and Physique | Prep and the camp | Minutes |
+| --- | --- | --- | --- | --- |
+| The lower leg and knee | **The Lower Tendons** | Monday, the knee straight · Saturday, the knee bent | Tuesday, the knee straight · Saturday, the knee bent | 10 |
+| The ankle and shin | **The Ankle Three** | Monday · Saturday | Tuesday · Saturday | 9 |
+| The shoulder | **The Shoulder Three** | Thursday, in the lower pushes' place · Sunday | Thursday · Sunday | 8 |
+| The elbow, wrist and hand | **The Forearm Five**, on three cards | Wednesday · Sunday | Monday · Thursday | 9 |
+| The groin and outer hip | **The Hip Pair**, as before | Thursday · Saturday | Wednesday · Saturday | 5 |
+
+In Strength, Power and Physique the Monday cards go where the lower pushes were and after the split squat; Wednesday's and Sunday's first, straight after the movement block, while the forearms and shoulders are fresh; Saturday's straight after the movement block. The transition and the camp's final week keep the pushes they had, below.
+
+**Two styles, four weeks each, in turn, for good.** Slow lifts first, 14 December to 10 January; then holds, 11 January to 7 February; then slow lifts again, and so on.
+- **Slow lifts:** 3 seconds up and 3 seconds down, all the way through the range, no bounce and no swing.
+- **Holds:** lift the weight into place, hold it there 3 seconds, breathing out, then let it back and rest 3 seconds.
+
+Four of either make a set. Holds load the tendon hardest at one angle; slow, heavy lifts load all of it. In a 12-week study, heavy knee extensions thickened the knee tendon near the kneecap and near the shin, and not in the middle: one angle builds part of a tendon. Swapping every four weeks gives each tendon both, and new numbers to beat.
+
+**How much.** One side at a time, the sides in turn, so each rests while the other works. The legs keep five sets, as the pushes had: about a minute of hard holding per tendon, or two of slow lifting. The new areas have three: about 36 seconds of hard holding, or 72 of slow lifting, per tendon each time.
 
 **How hard:**
-- **The first two weeks, 23 November to 6 December:** 8 out of 10, hard but not everything.
-- **From 7 December:** as hard as you can.
-- **A red day:** half effort, in the gym and at home.
-- **Achilles or knee at 3 or more on Sunday's check:** the lower pushes at 7 out of 10 that week, in the holds' place.
+- **The first two weeks of each style, the first time round** (14 to 27 December, and 11 to 24 January): holds at 8 out of 10; slow lifts at a weight that leaves four more in you.
+- **After that:** holds at the heaviest you can hold steady for all four; slow lifts at a weight that leaves two more in you. When every set is clean, go up the smallest step next time.
+- **A red morning:** half your usual weight.
+- **Sunday's check at 3 or more:** Achilles or knee, the lower tendons at 7 out of 10, or four left; a shoulder, the shoulder three; an elbow or a wrist, the forearm five. That week only.
 
-### The lower pushes · Monday, Thursday and Saturday mornings · about 10 minutes
+**The Lower Tendons** — 5 × 4 each leg, the legs in turn, about 10 minutes.
+1. **Single-leg calf hold / single-leg calf raise, slow** — Monday. On the Smith machine, the bar across your upper back, one foot on a step or a stack of plates: the ball of the foot on the edge, the heel below it, the knee straight, the other foot off the floor behind you, your hands on the bar. Hold: push up until your heel is level with the edge, hold it there. Slow lift: as high as you can go onto your toes and back down until the heel is as low as it goes.
+2. **Single-leg seated calf hold / single-leg seated calf raise, slow** — Saturday. On the seated calf raise machine, one foot on the platform, the pad on that thigh just above the knee. The same hold and lift. The bent knee puts the load on the deep calf muscle and the low end of the Achilles.
+3. **Single-leg knee hold / single-leg leg extension, slow** — both days. On the leg extension, one leg, your knee in line with the machine's pivot, the pad on the front of your ankle. Hold: lift until your shin is a third of the way up, hold it there, then lower until the weight just touches. Slow lift: until the leg is straight, and all the way back down.
 
-On Monday straight after the box jumps, on Thursday straight after the trap bar jumps, before the heavy lifting; on Saturday straight after the movement block.
+**The Ankle Three** — 3 × 4 each foot, the feet in turn, about 9 minutes. Sit on a bench side-on to a cable set at its lowest, legs straight out along the bench, heels just off its end, an ankle strap round the middle of the working foot (one on each foot saves time). The knee points at the ceiling the whole time: only the foot turns.
+1. **Ankle turn-out** — the foot further from the cable turns its sole outward, away from the cable. The tendons down the outside of the ankle, the ones that catch a rolled ankle.
+2. **Ankle turn-in** — the foot nearer the cable turns its sole inward, away from the cable. The tendon down the inside of the ankle that holds the arch up.
+3. **Toe pull** — sit on the floor facing the cable, legs straight, the strap over the top of the working foot near the toes. Pull your toes up towards your shin, the heel staying on the floor. The shin, the tendon that lifts your foot every step.
 
-1. **Achilles pushes** — 5 × 4 each leg. On the Smith machine, with the safety stops set just above the bar so it can't rise. Stand on one leg, the ball of that foot on the edge of a plate and the heel dropped a little below it, knee straight, the bar across your upper back and pressed up against the stops. The other foot is off the floor behind you, your hands on the bar. Push the ball of your foot down, as if rising onto your toes. One leg at a time gives each Achilles its full load while your back carries far less than under a two-footed push.
-2. **Knee pushes** — 5 × 4 each leg. On the leg extension, one leg: the seat set so your knee lines up with the machine's pivot, the pad on the front of your ankle, the start position set so your knee is bent to a right angle, and the pin at the bottom of the stack. Push your shin forward into the pad.
+**The Shoulder Three** — 3 × 4 each arm, the arms in turn, then the raise, about 8 minutes. For the turns, stand side-on to a cable set at elbow height, the elbow bent to a right angle and tucked into your side, a rolled towel squeezed between your elbow and your ribs; only the forearm turns.
+1. **Cable turn-out** — the handle in the hand further from the machine, the cable across your stomach. Turn your forearm outward, away from the machine. The back of the rotator cuff, which slows your arm down after every punch.
+2. **Cable turn-in** — the handle in the hand nearer the machine. Turn your forearm inward across your stomach. The front of the rotator cuff.
+3. **Thumbs-up raise** — both arms at once, a dumbbell in each hand: raise your straight arms forward and out in a V, halfway between straight ahead and straight out to the sides, thumbs up, to shoulder height and no higher. 30 seconds between sets. The top of the rotator cuff, the tendon that lifts your arm.
 
-They replace Monday's Spanish squat hold and Saturday's two-footed Achilles pushes. The hold sat below the load rule 1 says it takes.
+**The Forearm Five** — on three cards, both hands at once with dumbbells, about 9 minutes.
+1. **Wrist extension + wrist curl**, alternated, 3 × 4 of each — sit on the end of a bench, forearms on your thighs, wrists just past your knees, a dumbbell in each hand. Palms down, lift the backs of your hands as high as they go: the tendon on the outside of the elbow, where tennis elbow starts. Then palms up, curl your hands up: the tendon on the inside of the elbow.
+2. **Thumb-side lever + little-finger-side lever**, alternated, 3 × 4 of each — stand tall, arms straight down, each dumbbell held at one end of its handle, your hand against one bell. With the dumbbell sticking out in front of your hand, lift the front end by cocking your wrists up towards your thumbs; with it sticking out behind, lift the back end towards your little fingers. Both sides of the wrist; the little-finger side is the one a hook lands on.
+3. **Forearm turns**, 3 × 4 each way — sit, forearms on your thighs, thumbs up, each dumbbell held at one end so it sticks straight up out of your fist. Tip it in towards your other hand, your palm turning down, and back up; then out, your palm turning up, and back up. The tendons that turn your forearm, at the elbow. 20 seconds between sets.
 
-### The upper pushes · Tuesday and Thursday evenings, and in Session B · about 8 minutes
+**The numbers.** MOVE's test weeks have always had two: the towel calf raise's and the single-leg leg extension's heaviest 5, on Monday (in Prep and the camp, Tuesday). From 14 December the leg extension's are slow, full reps. From 11 January, every test week also has one for each new area, on the first morning of its week, in place of that exercise's sets: **the ankle turn-out** (Monday), **the wrist extension** (Wednesday) and **the cable turn-out** (Thursday); in Prep and the camp, Tuesday, Monday and Thursday. Each is the heaviest you can lift for 5 slow, full reps, one side at a time, logged for both sides. Not in the system's first week, because nobody tests an exercise on the day they learn it.
 
-In a doorway: the shoulder pushes, arms in turn, then the wrist pushes the same way. On Tuesday and Thursday before RANGE, at least six hours after the gym; on Sunday in Session B, in the turn-out lifts' place.
-
-1. **Shoulder pushes** — 5 × 4 each arm. Stand side-on in a doorway, the frame beside your working arm. Elbow bent to a right angle and held against your side, a rolled towel squeezed between your elbow and your ribs. Turn your forearm a little way in across your stomach, then stand so the back of your wrist rests against the frame. Push the back of your wrist out into the frame, as if swinging your forearm out to the side. It loads the back of the shoulder, which brakes your arm after every punch.
-2. **Wrist pushes** — 5 × 4 each arm. Arm out in front of you, elbow almost straight, palm down, hand in a fist, wrist dropped a little. Put your other palm on the back of the fist and push the fist up into it, the wrist not moving. It loads the tendon on the outside of the elbow that holds the wrist back: the one that wears in tennis elbow.
-
-### The hip pair · Thursday and Saturday · about 5 minutes
+### The hip pair · Thursday and Saturday · about 5 minutes · as before
 
 In the Copenhagen plank's place, at the end of the session. 20 seconds between sets.
 
@@ -307,39 +332,75 @@ In the Copenhagen plank's place, at the end of the session. 20 seconds between s
 
 **Towel calf raise** — Monday's standing calf raise with a rolled towel under your toes, so they're bent up as far as they go at the top: 3 × 6–10, 3 seconds up, 2 at the top, 3 down, 2 at the bottom stretch, heavy enough that 10 is the most you could do. The towel winds up the band under your foot, so the raise loads the sole of the foot as well as the Achilles. In a trial on heel pain, this exact exercise beat stretching at three months; by six months the two were level.
 
-### Every tendon, mapped
+### Every tendon, mapped · from 14 December
 
-| Tendon | Already loaded heavily by | Added | How often |
+| Tendon | Already loaded heavily by | The tendon system | How often |
 | --- | --- | --- | --- |
-| **Achilles** | Sunday's seated calf raise · Session B's single-leg calf raises · the sprints and jumps | The Achilles pushes · the towel calf raise | 3 pushes a week, 5 loads in all |
+| **Achilles** | Sunday's seated calf raise · Monday's towel calf raise · the sprints and jumps | The calf hold or slow calf raise, Monday with the knee straight, Saturday with it bent | 2 times a week, 5 loads in all |
 | **Sole of the foot** | The calf raises | The towel under Monday's | Once a week, with the sprints and jumps |
-| **Knee** | Squats, split squats, jumps | The knee pushes | 3 times a week |
+| **Knee** | Squats, split squats, jumps | The knee hold or slow leg extension | 2 times a week, with Thursday's trap bar and pause squat |
+| **Outside of the ankle** | Calf raises, side bounds, one-leg balance | The ankle turn-out | 2 times a week |
+| **Inside of the ankle and the arch** | Calf raises | The ankle turn-in | 2 times a week |
+| **Shin** | Nothing heavy | The toe pull | 2 times a week |
 | **Hamstring** | Thursday's Nordics · Monday's Romanian deadlifts | Nothing: already at the dose | 2 times a week |
 | **Groin** | Monday's Cossacks | The Copenhagen lifts | 2 times a week |
 | **Outer hip** | Split squats, single-leg work | The star side plank | 2 times a week |
-| **Ankle sides** | Calf raises, side bounds | One-leg balance, in RANGE and Session A: balance training cuts ankle sprains by about a third | 6 times a week |
-| **Shoulder** | The cable rotations Tuesday and Saturday · Wednesday's dumbbell rotations · Session B's turn-in lifts · presses and pulls | The shoulder pushes | 3 pushes a week |
+| **Shoulder, back of the cuff** | Wednesday's dumbbell rotations · the cable rotations in Tuesday's and Saturday's blocks · face pulls | The cable turn-out | 2 times a week |
+| **Shoulder, front of the cuff** | Presses, chins, pulldowns | The cable turn-in | 2 times a week |
+| **Shoulder, top of the cuff** | Lateral raises | The thumbs-up raise | 2 times a week |
+| **Outside of the elbow** | Gripping | The wrist extension | 2 times a week |
+| **Inside of the elbow** | Gripping, chins, rows, carries | The wrist curl | 2 times a week |
+| **Both sides of the wrist** | Hammer curls | The two levers | 2 times a week |
+| **Forearm turners** | Curls | The forearm turns | 2 times a week |
 | **Biceps** | Chins, rows, curls | Nothing; one rule: control every lowering | 4 or more times a week |
 | **Triceps and chest** | Bench, dips, extensions | Nothing: already at the dose | 4 or more times a week |
-| **Forearm and wrist** | Carries, hangs, rows | The wrist pushes | 3 pushes a week |
-| **Fingers** | Hangs, carries, chins | Nothing: already at the dose | 4 or more times a week |
-| **Neck** | The neck work, Monday and Wednesday | Nothing: already trained | 2 times a week |
+| **Fingers** | Hangs, carries, chins, deadlifts | Nothing: already at the dose | 4 or more times a week |
+| **Neck** | The neck work | Nothing: already trained | 2 times a week |
 
-**The honest line on the upper body.** Almost every trial on building healthy tendons is on the Achilles and knee. The shoulder, wrist and hip pushes apply the same rules; they're a coaching call, not a proven result.
-
-### The tendon numbers
-
-In each test week, on Monday, two numbers are logged: the heaviest towel calf raise for 5 clean reps, in place of that day's calf raise, and the heaviest single-leg leg extension for 5 each leg, in place of the knee pushes. About 6 minutes, every test week. They show what the muscle and tendon can take together; only an ultrasound scan measures stiffness itself.
+**The honest line.** Almost every trial on building healthy tendons is on the Achilles and the knee. The ankle, shoulder, elbow, wrist and hip work applies the same rules, heavy and slow; it's a coaching call, not a proven result.
 
 ### The rules that keep tendons safe
 
-1. **Breathe out through every push.** Out through the mouth for the 3 seconds, in during the 3 off. Holding your breath on a hard push sends your blood pressure sharply up.
-2. **Ease in, never jerk.** Full force by the end of the first second.
-3. **The bar can't rise, the stack can't lift.** The Smith machine's stops above the bar, the leg extension's pin at the bottom of the stack, every time.
-4. **The pain rule.** A push that hurts more than 3 out of 10 while you do it, or leaves the tendon worse the next morning, stops for that day, and runs at half effort next time. Still there after two weeks: a physio looks at it.
-5. **Once a day, never two days running** for the same tendon. A session that moves takes its pushes with it, or they're missed; never doubled up.
-6. **Never more than two weeks without pushes.** After a longer break, the first week back is at 8 out of 10.
-7. **Control every lowering.** On chins, rows and curls, lower in 2 seconds or more and never catch a falling weight on a bent arm: that's how the biceps tendon at the elbow tears, mostly in men between 40 and 60.
+1. **Breathe out on every hold and every lift.** Holding your breath under a heavy load sends your blood pressure sharply up.
+2. **Never jerk.** Ease a hold in; take the slow lifts at their tempo, top to bottom.
+3. **The pain rule.** A set that hurts more than 3 out of 10 while you do it, or leaves the tendon worse the next morning, stops for that day, and runs at half weight next time. Still there after two weeks: a physio looks at it.
+4. **Once a day, never two days running** for the same tendon. A session that moves takes its tendon cards with it, or they're missed; never doubled up.
+5. **Never more than two weeks without.** After a longer break, the first week back is at 8 out of 10, or four left.
+6. **Control every lowering.** On chins, rows and curls, lower in 2 seconds or more and never catch a falling weight on a bent arm: that's how the biceps tendon at the elbow tears, mostly in men between 40 and 60.
+
+### THE PUSHES · 23 November to 13 December, and in the transition and the camp's final week
+
+The tendon work's first three weeks, and what the transition and the camp's final week still run.
+
+#### How every push is done
+
+Ease in over the first second, then push for 3 seconds, breathing out the whole time, and relax for 3. Nothing moves: the push is the work. Four pushes make a set. One arm or leg at a time, the sides in turn, so each rests while the other works: five sets a side is a minute of hard pushing per tendon.
+
+**How hard:**
+- **The first two weeks, 23 November to 6 December:** 8 out of 10, hard but not everything.
+- **From 7 December:** as hard as you can.
+- **A red day:** half effort, in the gym and at home.
+- **Achilles or knee at 3 or more on Sunday's check:** the lower pushes at 7 out of 10 that week, in the holds' place.
+
+#### The lower pushes · Monday, Thursday and Saturday mornings until 13 December · about 10 minutes
+
+On Monday straight after the box jumps, on Thursday straight after the trap bar jumps, before the heavy lifting; on Saturday straight after the movement block.
+
+1. **Achilles pushes** — 5 × 4 each leg. On the Smith machine, with the safety stops set just above the bar so it can't rise. Stand on one leg, the ball of that foot on the edge of a plate and the heel dropped a little below it, knee straight, the bar across your upper back and pressed up against the stops. The other foot is off the floor behind you, your hands on the bar. Push the ball of your foot down, as if rising onto your toes. One leg at a time gives each Achilles its full load while your back carries far less than under a two-footed push.
+2. **Knee pushes** — 5 × 4 each leg. On the leg extension, one leg: the seat set so your knee lines up with the machine's pivot, the pad on the front of your ankle, the start position set so your knee is bent to a right angle, and the pin at the bottom of the stack. Push your shin forward into the pad.
+
+They replace Monday's Spanish squat hold and Saturday's two-footed Achilles pushes. The hold sat below the load rule 1 says it takes.
+
+#### The upper pushes · Tuesday and Thursday evenings, and in Session B, until 13 December · about 8 minutes
+
+In a doorway: the shoulder pushes, arms in turn, then the wrist pushes the same way. On Tuesday and Thursday before RANGE, at least six hours after the gym; on Sunday in Session B, in the turn-out lifts' place.
+
+1. **Shoulder pushes** — 5 × 4 each arm. Stand side-on in a doorway, the frame beside your working arm. Elbow bent to a right angle and held against your side, a rolled towel squeezed between your elbow and your ribs. Turn your forearm a little way in across your stomach, then stand so the back of your wrist rests against the frame. Push the back of your wrist out into the frame, as if swinging your forearm out to the side. It loads the back of the shoulder, which brakes your arm after every punch.
+2. **Wrist pushes** — 5 × 4 each arm. Arm out in front of you, elbow almost straight, palm down, hand in a fist, wrist dropped a little. Put your other palm on the back of the fist and push the fist up into it, the wrist not moving. It loads the tendon on the outside of the elbow that holds the wrist back: the one that wears in tennis elbow.
+
+#### The pushes' numbers and rules
+
+Until 13 December the two tendon numbers were the towel calf raise's and the single-leg leg extension's heaviest 5 clean reps, in place of the knee pushes. The rules above held, with one more: the bar can't rise and the stack can't lift — the Smith machine's stops above the bar, the leg extension's pin at the bottom of the stack, every time.
 
 ### What to expect
 
@@ -388,10 +449,11 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
 
 - **The movement blocks**, in the warm-up's place: Monday hips, ankles and overhead · Tuesday hips, balance and sprint prep · Wednesday hips, knees and lower back · Thursday lower back and shoulders · Saturday hips, balance and sprint prep · Sunday the whole body, then the power prep. A warm-up's own lift sets and primers are the block's last rows.
 - **The lower pushes** on Tuesday, Thursday and Saturday: Tuesday after the pistol line, Thursday in the Spanish squat hold's and the Achilles hold's place, Saturday straight after the side bounds. **The hip pair** at the end of Wednesday and Saturday. **The towel calf raise** in Tuesday's Achilles hold's place, on the standing machine, 2 × 6–10. **The back extension** after Sunday's core block. THE BRACE's Copenhagen becomes the side plank, and Fighter's Tuesday trunk block loses its Copenhagen, so the groin rests the day before the hip pair.
-- **The evenings**, as here: RANGE on Monday, Tuesday, Thursday, Friday and Saturday, Session A on Wednesday, Session B on Sunday, and the upper pushes on Tuesday and Thursday. The morning five and the old movement session go; the skill block stays.
-- **The tendon numbers** on Tuesday of a test week: the towel calf raise's and the single-leg leg extension's heaviest 5.
-- **The camp's final week** runs as the camp has it, with one dose of each: the lower pushes in its Tuesday session and the upper pushes that evening, both at half effort. **The week before a camp** keeps its own sessions as written, and its evenings are MOVE's, as here. In both weeks the morning five stays gone.
-- **The transition:** RANGE from the first day; from the fourth day Session A and Session B, and the lower pushes on Monday and Thursday with the upper pushes those evenings, at 7 out of 10. Nothing on a day the head check holds.
+- **The tendon system from 14 December**, in the lower pushes' place: the lower tendons and the ankle three on Tuesday (the knee straight, and the week's tendon numbers) and Saturday (the knee bent), after the pistol line and the side bounds; the forearm five on Monday after the band deceleration catch, and on Thursday; the shoulder three on Thursday, in the lower pushes' place, before the forearm five, and on Sunday after the back extension. The hip pair and the towel calf raise as before.
+- **The evenings**, as here: RANGE on Monday, Tuesday, Thursday, Friday and Saturday, Session A on Wednesday, Session B on Sunday, and until 13 December the upper pushes on Tuesday and Thursday. The morning five and the old movement session go; the skill block stays.
+- **The tendon numbers** on Tuesday of a test week: the towel calf raise's and the single-leg leg extension's heaviest 5; from 11 January the ankle turn-out's on Tuesday, the wrist extension's on Monday and the cable turn-out's on Thursday too.
+- **The camp's final week** runs as the camp has it, with one dose of each: the lower pushes in its Tuesday session and the upper pushes that evening, both at half effort, before and after 14 December. **The week before a camp** keeps its own sessions as written, and its evenings are MOVE's, as here, with the upper pushes on Tuesday and Thursday and in Session B before and after 14 December: its gym sessions have no tendon cards. In both weeks the morning five stays gone.
+- **The transition:** RANGE from the first day; from the fourth day Session A and Session B, and the lower pushes on Monday and Thursday with the upper pushes those evenings, at 7 out of 10, before and after 14 December: light, to keep the tendons ticking over while the body recovers. Nothing on a day the head check holds.
 
 ---
 
@@ -399,7 +461,7 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
 
 - **Weeks 1–4:** the positions start to feel easier. Most early range is your nervous system letting you go further, not longer muscle.
 - **Weeks 5–12:** usable range climbs as the end-range strength comes in.
-- **The tendons:** the pushes get stronger within weeks; the tendons themselves change from about the third month of the pushes, from late February. They still do this at 74.
+- **The tendons:** the weights on the tendon cards go up within weeks; the tendons themselves change from about the third month of heavy loading: the legs from late February, the new areas from about mid-March. They still do this at 74.
 - **Six months:** most of the standards met.
 - **Last to come:** the toe touch, the wall overhead, the couch position and the seated turn. A joint limited by its bone won't change: that's what rule 4 and YOUR END are for.
 
@@ -424,6 +486,8 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
 - **At home:** about 10 minutes a week more; the tendon work is 20 of them.
 - **Overall:** your week is about 63 minutes longer than before MOVE, about 47 of them the tendon work from 23 November. Movement and tendon work go from about 3½ hours a week to about 4¾.
 
+**From 14 December, the tendon system,** against the week before it, in Strength, Power and Physique: Monday 9 minutes more, Wednesday 9 more, Thursday 2 less, Saturday 9 more and Sunday 17 more; Tuesday the same. That's 42 more in the gym. The upper pushes leave Tuesday's and Thursday's evenings, 8 minutes each, and Session B goes back to 30: 21 less at home. About 21 minutes a week more in all. Thursday stays the longest work morning, 2 minutes shorter than it was. In Prep and the camp: Monday 9 more, Tuesday 9, Thursday 7, Saturday 9 and Sunday 8; Wednesday the same.
+
 ---
 
 ## WHY IT'S BUILT THIS WAY
@@ -443,7 +507,7 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
   Low back-extensor endurance predicted back pain within a year.
 - **Joints cover for each other.** Limited inward hip turn is the hip measure most linked to back pain, though the evidence is weak.
 - **Specific exercises protect specific injuries:** the Copenhagen for the groin (41% lower risk, three times a week in pre-season and once a week after), Nordics for the hamstrings (about half), and a shoulder rotation warm-up for the shoulders (28% fewer).
-- **Tendons need heavy load:** pushes at 90% of maximum changed the Achilles where 55% didn't, over 14 weeks; 3-second pushes beat one long hold; three times a week is enough, and three times a day did harm. They still respond at 74. In a UK study of Achilles ruptures, the typical patient was 45, 79% were men, and 65% happened in sport.
+- **Tendons need heavy load:** pushes at 90% of maximum changed the Achilles where 55% didn't, over 14 weeks; 3-second pushes beat one long hold; three times a week is enough, and three times a day did harm. Heavy knee extensions built the knee tendon at both ends and not in the middle, so the tendon system loads every tendon at one angle and then through its whole range, in turn. They still respond at 74. In a UK study of Achilles ruptures, the typical patient was 45, 79% were men, and 65% happened in sport.
 - **Long holds just before power work cost about 4.6%,** so the gym mornings are movement and short holds, and the long holds are in the evening.
 - **Range gains hold in active people,** which is why THE KEEP waits until you've arrived.
 ### The rest of the field, checked
@@ -528,6 +592,7 @@ Every major coach and system was checked for anything better. This is what each 
 - Epro G. et al. Human muscle-tendon unit mechanobiological responses to consecutive high strain cyclic loading. J Exp Biol, 2023.
 - Magnusson S.P., Langberg H., Kjaer M. The pathogenesis of tendinopathy: balancing the response to loading. Nat Rev Rheumatol, 2010.
 - Kubo K. et al. Effects of isometric training at different knee angles on the muscle-tendon complex in vivo. Scand J Med Sci Sports, 2006.
+- Kongsgaard M. et al. Region specific patellar tendon hypertrophy in humans following resistance training. Acta Physiol, 2007.
 - Kubo K. et al. Time course of changes in the human Achilles tendon properties and metabolism during training and detraining in vivo. Eur J Appl Physiol, 2012.
 - Massey G.J. et al. Tendinous tissue adaptation to explosive- vs. sustained-contraction strength training. Front Physiol, 2018.
 - Mersmann F., Bohm S., Arampatzis A. Imbalances in the development of muscle and tendon as risk factor for tendinopathies in youth athletes. Front Physiol, 2017.

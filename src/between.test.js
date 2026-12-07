@@ -191,7 +191,7 @@ describe("the first week back", () => {
   it("as the last week before fight week, Saturday is the sharpen week's Saturday and nothing else", () => {
     expect(rx).toMatchObject({ satSharp: 1, spr: { n: 3, pct: 90, micro: 1 }, sq: null, pp: null, neckSat: 0 });
     const sat = campDay("sat", rx);
-    expect(names(sat, rx)).toEqual(["Warm-up", "THE SPEED MICRODOSE", "The Lower Pushes", "The Hip Pair"]);
+    expect(names(sat, rx)).toEqual(["Warm-up", "THE SPEED MICRODOSE", "The Lower Tendons", "The Ankle Three", "The Hip Pair"]);
     /* the camp's own sharpen week, with its Saturday a week before the fight */
     const sharp = rxOf(THREE.rows.find((r) => r.program === "camp" && r.id === "S" && r.camp.fight === "2027-05-01"));
     expect(names(sat, rx)).toEqual(names(campDay("sat", sharp), sharp));
@@ -216,7 +216,7 @@ describe("the first week back", () => {
     expect(campBlank("sun", b).l[0]).toBe("The rehearsal is six days before the fight: Monday 17 May.");
     expect(campRow(b).sun).toBe("—");
     expect(campSess("mon", fw).n).toBe("THE REHEARSAL");
-    expect(names(campDay("sat", b), b)).toEqual(["Warm-up", "THE SPEED MICRODOSE", "The Lower Pushes", "The Hip Pair"]);
+    expect(names(campDay("sat", b), b)).toEqual(["Warm-up", "THE SPEED MICRODOSE", "The Lower Tendons", "The Ankle Three", "The Hip Pair"]);
   });
   it("with more weeks behind it, it keeps its Saturday — at three sprints at 90% and landings off a low box", () => {
     const s = season("2027-05-01", ["2027-05-29"]);              /* four weeks on: the easy week, E1, the sharpen week, fight week */
