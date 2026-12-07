@@ -485,27 +485,43 @@ how much of the whole session is left. MINIMISE drops it to a strip above the
 tabs so you can read the card while it runs. The screen stays awake while a
 timer is running, on a phone that allows it (an iPhone on iOS 18.4 or later).
 
-**The sounds.** Every timer plays through one set of sounds, made loud and
-long enough to hear across a gym:
+**The sounds.** Every timer plays through one set of sounds, the ones a fight
+night is run on, loud and long enough to hear across a gym:
 
 - three short beeps, the 3-2-1, at the end of any part of 10 seconds or more;
-- ten seconds before the end of anything of 30 seconds or more, the timekeeper's
-  wooden clapper, knocked three times, as at a fight: before a round ends,
-  before a rest clock or a rest between rounds runs out, before an interval ends;
+- ten seconds before the end of a round, or of any work of 30 seconds or more
+  (an interval, a hold), the timekeeper's wooden clapper, three knocks, as at a
+  fight;
+- ten seconds before the end of a rest of 30 seconds or more (a rest clock, the
+  minute between rounds, the easy minute before round 1), the timekeeper's
+  whistle, one blast: seconds out;
 - on a timer of boxing rounds (the pressure rounds, the simulations, the rounds
-  on the erg), a ring bell: one as a round starts, two as it ends, three when
-  the whole thing is done. Inside a round, a burst starts on the work sound and
-  the steady pace after it on the rest sound, and a round's next minute on a
-  double beep. The ten seconds count to the end of the round, not of a burst;
+  on the erg), the ring bell: one strike as a round starts, three quick strikes
+  as it ends, six — three and three — when the whole thing is done. Inside a
+  round, a burst starts on the work sound and the steady pace after it on the
+  rest sound, and a round's next minute on a double beep. The ten seconds count
+  to the end of the round, not of a burst;
 - on every other timer, a rising pair of notes when work starts, a falling pair
-  when rest starts, and the bell three times at the end. A rest clock ends on
-  one ring of the bell, the way a round starts: your next set.
+  when rest starts, and the bell's six strikes at the end. A rest clock ends on
+  one strike of the bell, the way a round starts: your next set;
+- a Move routine's holds the same way: the 3-2-1 into the hold at the end of
+  GET SET, the work sound as it starts, the clapper with ten seconds left on a
+  hold of 30 seconds or more, the 3-2-1, and the rest sound as it ends.
 
-The clapper and the bell are made in the app like every other sound (nothing is
-downloaded): the clapper from a crack of noise and the short hollow note of the
-wood; the bell from the notes a brass gong rings with when a metal hammer
-strikes it, each dying away at its own speed, with the shimmer a real bell has.
-Both have a little of a big hall behind them.
+The bell and the clapper are real recordings, kept inside the app so nothing is
+downloaded (src/samples.js, both public domain, CC0): a boxing ring bell struck
+by hand ("Boxing Bell #1", Joseph Sardin, BigSoundBank.com), and hardwood claves
+knocked three times, the crack of the timekeeper's clapper ("CLAVES",
+SamuelGremaud, freesound.org). The whistle is a referee's pea whistle made in
+the app to a real one's measure: about 2.9 kHz, trilled by the pea 67 times a
+second. Until the recordings are ready, or on a phone that can't play them, the
+app plays a bell and a clapper it makes itself.
+
+A timer looks at the clock five times a second. If the phone is busy at the
+tenth second, the warning still comes at the ninth or the eighth, once; later
+than that it doesn't, because it would no longer mean ten seconds. A part's
+name is said 1.3 seconds after its sound, never over it: an iPhone turns every
+other sound down while it speaks, and for a second after.
 
 The full-screen timer also flashes at every change, and for the last ten seconds
 its clock turns red with LAST 10 SECONDS in the ring (the strip shows LAST 10),
@@ -520,8 +536,12 @@ makes the bells sound even on silent, and the price is that the phone stops any
 music another app is playing while they do. **TEST THE BELL** under it plays
 them, so you can hear which you've got; heard nothing, the phone is on silent or
 its volume is down. If the phone locks or you open another app while a timer
-runs, the sound starts again the next time you touch the app. An iPhone doesn't
-let an app like this one vibrate, so there is no vibration to rely on.
+runs, the sound starts again the next time you touch the app: the first tap
+after the app has been away builds the sound fresh, because an iPhone sometimes
+hands an app back a sound line that says it's working and plays nothing. A
+sound due while the phone has the sound stopped waits a moment and a half for
+it, then is dropped rather than played late. An iPhone doesn't let an app like
+this one vibrate, so there is no vibration to rely on.
 
 ## THE EXERCISE LIBRARY
 

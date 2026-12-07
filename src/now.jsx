@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { C, soft, tone as toneOf, dsp, bdy, mno, big, mmss, buzz, Fld, RAD, FS, CheckDot, Icon, words } from "./ui.jsx";
-import { beep as tone } from "./sound.js";
+import { beep as tone, play } from "./sound.js";
 
 /* ================================================================
    ONE THING AT A TIME
@@ -117,9 +117,12 @@ export function Checklist({ rows, ticks, onTick }) {
    time, each card exactly as home-routines.md writes it: the name, its
    own words, then one line — HOLD with a clock, or the reps with none.
 
-   A HOLD card gives 8 seconds of GET SET with the card on screen, then
-   the clock; "at halfway" in its words buzzes once at halfway; at zero
-   it buzzes and the next card comes up. A REPS card has no clock and
+   A HOLD card gives 8 seconds of GET SET with the card on screen, the
+   3-2-1 at its end, then the clock on the work sound; "at halfway" in its
+   words buzzes once at halfway; a hold of 10 seconds or more gets the 3-2-1,
+   one of 30 or more the timekeeper's clapper with ten seconds left, as
+   every timer in the app does; at zero the rest sound (the bell after the
+   last card) and the next card comes up. A REPS card has no clock and
    never moves on by itself: DONE ▶ does. ◀ and ▶ are on every card.
    `at` is the card the day is on (cards.length is DONE); `onAt` keeps it.
    ================================================================ */
@@ -131,12 +134,16 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
   const ref = useRef(s); ref.current = s;
   /* the ref moves with every change, so a timer tick never reads a stale card */
   const setS = (x) => { ref.current = x; setS0(x); };
-  const end = useRef(0);
+  const end = useRef(0), said = useRef("");
   const keep = useRef(onAt); keep.current = onAt;
   const beep = useCallback((f, ms) => { if (sound) tone(f, ms); }, [sound]);
+  const cue = useCallback((name) => { if (sound) play(name); }, [sound]);
+  /* each sound once: the 3-2-1 once a second, the clapper once a hold */
+  const once = (key, name) => { if (said.current.indexOf("|" + key + "|") >= 0) return; said.current = (said.current + "|" + key + "|").slice(-200); cue(name); };
   /* a card coming up: a HOLD card gets its GET SET once the routine is going */
   const show = (k, armed) => {
     const i = Math.max(0, Math.min(n, k)), c = cards[i];
+    said.current = "";
     if (keep.current) keep.current(i);
     if (c && c.kind === "hold" && armed) { end.current = Date.now() + GET_SET * 1000; setS({ i, ph: "set", left: GET_SET, half: false, armed }); }
     else setS({ i, ph: "idle", left: c && c.kind === "hold" ? c.secs : 0, half: false, armed });
@@ -147,18 +154,20 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
       const cur = ref.current, c = cards[cur.i]; if (!c || (cur.ph !== "set" && cur.ph !== "run")) return;
       const rem = Math.ceil((end.current - Date.now()) / 1000);
       if (cur.ph === "set") {
-        if (rem > 0) { if (rem !== cur.left) setS(Object.assign({}, cur, { left: rem })); return; }
-        end.current = Date.now() + c.secs * 1000; beep(660, 120);
+        if (rem > 0) { if (rem <= 3) once(cur.i + "s" + rem, "tick"); if (rem !== cur.left) setS(Object.assign({}, cur, { left: rem })); return; }
+        end.current = Date.now() + c.secs * 1000; said.current = ""; cue("go");
         setS(Object.assign({}, cur, { ph: "run", left: c.secs, half: false })); return;
       }
       if (rem > 0) {
         const patch = {};
-        if (c.halfway && !cur.half && rem <= c.secs / 2) { patch.half = true; buzz(200); beep(740, 150); }
+        if (c.secs >= 10 && rem <= 3) once(cur.i + "r" + rem, "tick");
+        if (c.secs >= 30 && rem <= 10 && rem >= 8) once(cur.i + "w", "warn");
+        if (c.halfway && !cur.half && rem <= c.secs / 2) { patch.half = true; buzz(200); cue("half"); }
         if (rem !== cur.left) patch.left = rem;
         if (Object.keys(patch).length) setS(Object.assign({}, cur, patch));
         return;
       }
-      buzz([120, 60, 120]); beep(880, 250);
+      buzz([120, 60, 120]); cue(cur.i + 1 < n ? "ease" : "done");
       show(cur.i + 1, true);
     }, 250);
     return () => clearInterval(id);

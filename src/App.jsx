@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { play, cueFor, beatAt, rehearse, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
+import { play, cueFor, beatAt, warnCue, rehearse, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
 import { Welcome } from "./welcome.jsx";
 import "./storage.js"; // installs window.storage (localStorage-backed)
 import campDoc from "../optimal-8-camp.md?raw";
@@ -1274,19 +1274,26 @@ const TESTS = [
 export const BELL_KINDS = ["sim", "csim", "ergrounds", "pressure"];
 /* a timer's parts, for the tests that walk every second of one */
 export const timerSteps = (kind, o) => steps(kind, o);
+/* a part's name is said this long after its sound: after the bell, never over it. An iPhone turns
+   every other sound down while it speaks and for a second after, so a voice on the bell buries the bell. */
+export const SAY_AFTER = 1300;
 function useTimer(sound) {
   const [t, setT] = useState(null);
   const [open, setOpen] = useState(false);
-  const tRef = useRef(null), endRef = useRef(0), beepRef = useRef(""), warnRef = useRef(""), runRef = useRef(0), lockRef = useRef(null);
+  const tRef = useRef(null), endRef = useRef(0), beepRef = useRef(""), warnRef = useRef(""), runRef = useRef(0), lockRef = useRef(null), sayRef = useRef(0);
   useEffect(() => { tRef.current = t; }, [t]);
   /* the parts of a timer are said out loud as they start: on a timer of rounds, as each round starts and ends and at its minutes; on any other, each part of 10 seconds or more */
-  const say = useCallback((text) => { if (!sound) return; try {
-    const sy = window.speechSynthesis; if (!sy || typeof SpeechSynthesisUtterance === "undefined") return;
-    sy.cancel(); const u = new SpeechSynthesisUtterance(String(text || "").replace(/\bRD\b/g, "ROUND").replace(/\bMIN\b/g, "MINUTE").replace(/·/g, ",").replace(/ — /g, ", ").toLowerCase()); u.rate = 1.05; sy.speak(u);
-  } catch (e) {} }, [sound]);
+  const say = useCallback((text) => { if (!sound) return; clearTimeout(sayRef.current);
+    sayRef.current = setTimeout(() => { sayRef.current = 0; try {
+      const sy = window.speechSynthesis; if (!sy || typeof SpeechSynthesisUtterance === "undefined") return;
+      sy.cancel(); const u = new SpeechSynthesisUtterance(String(text || "").replace(/\bRD\b/g, "ROUND").replace(/\bMIN\b/g, "MINUTE").replace(/·/g, ",").replace(/ — /g, ", ").toLowerCase()); u.rate = 1.05; sy.speak(u);
+    } catch (e) {} }, SAY_AFTER); }, [sound]);
+  /* a pause, a skip, a reset or a close stops a name waiting to be said, and one being said */
+  const hush = useCallback(() => { clearTimeout(sayRef.current); sayRef.current = 0; try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }, []);
   /* the sounds: one engine for every timer (sound.js). Every timer gets the
-     timekeeper's clapper at ten seconds and the ring bell when it runs out;
-     a timer of boxing rounds rings the bell at each round's edges too. */
+     timekeeper's clapper with ten seconds of work left, the whistle with ten
+     seconds of a rest left, and the ring bell when it runs out; a timer of
+     boxing rounds rings the bell at each round's edges too. */
   const cueNow = useCallback((name) => { if (sound) play(name); }, [sound]);
   const lock = useCallback(async (on) => { try {
     if (on) { if (!lockRef.current && navigator.wakeLock) { const l = await navigator.wakeLock.request("screen"); lockRef.current = l; l.addEventListener("release", () => { if (lockRef.current === l) lockRef.current = null; }); } }
@@ -1302,10 +1309,11 @@ function useTimer(sound) {
       const cur = tRef.current; if (!cur || !cur.run) return;
       const rem = Math.ceil((endRef.current - Date.now()) / 1000);
       const rounds = BELL_KINDS.indexOf(cur.kind) >= 0, here = cur.steps[cur.i];
-      /* the 3-2-1, and ten seconds left: of the round, the rest, or the part (sound.js says which) */
+      /* the 3-2-1, and ten seconds left: of the round, the rest, or the part (sound.js says which), once
+         for each round or part, even if the phone was busy at the tenth second: the clapper for work, the whistle for a rest */
       const b = beatAt(cur.steps, cur.i, rem, rounds);
       if (b.tick && beepRef.current !== cur.i + ":" + rem) { beepRef.current = cur.i + ":" + rem; cueNow("tick"); buzz(35); }
-      if (b.warn && warnRef.current !== runRef.current + ":" + cur.i) { warnRef.current = runRef.current + ":" + cur.i; cueNow("warn"); buzz([60, 60, 60]); }
+      if (b.warn && warnRef.current !== runRef.current + ":" + b.seg) { warnRef.current = runRef.current + ":" + b.seg; cueNow(warnCue(b)); buzz([60, 60, 60]); }
       if (rem <= 0) {
         const n = cur.i + 1;
         if (n < cur.steps.length) { const nx = cur.steps[n], name = cueFor(here, nx, rounds), now = Date.now();
@@ -1324,10 +1332,10 @@ function useTimer(sound) {
   const start = useCallback((preset) => { const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
     setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", kind: preset.kind, done: false }); setOpen(preset.kind !== "rest"); cueNow(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
     if (st.length > 1) say(st[0].l); }, [cueNow, say]);
-  const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) setT(Object.assign({}, cur, { run: false })); else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, []);
-  const skip = useCallback(() => { const cur = tRef.current; if (!cur) return; const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, []);
-  const reset = useCallback(() => { const cur = tRef.current; if (!cur) return; endRef.current = Date.now() + cur.steps[0].s * 1000; runRef.current += 1; beepRef.current = ""; setT(Object.assign({}, cur, { i: 0, left: cur.steps[0].s, run: false, done: false })); }, []);
-  const close = useCallback(() => { setT(null); setOpen(false); }, []);
+  const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
+  const skip = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, [hush]);
+  const reset = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); endRef.current = Date.now() + cur.steps[0].s * 1000; runRef.current += 1; beepRef.current = ""; setT(Object.assign({}, cur, { i: 0, left: cur.steps[0].s, run: false, done: false })); }, [hush]);
+  const close = useCallback(() => { hush(); setT(null); setOpen(false); }, [hush]);
   return { t, open, setOpen, start, toggle, skip, reset, close };
 }
 
@@ -3350,12 +3358,12 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         <SetCard id="sound" title="Sound">
         <Toggle on={!!st.sound} set={() => upd({ sound: !st.sound })} n="Bell sounds and the feed chime"
-          s="Round bells, the clapper at 10 seconds and the 3-2-1 on the timers, and a chime when a feed or a drink is due while the app is open. Off, the full-screen timer still flashes at every change and marks the last 10 seconds." />
+          s="Round bells, the clapper with 10 seconds of work left, the whistle with 10 seconds of a rest left and the 3-2-1 on the timers, and a chime when a feed or a drink is due while the app is open. Off, the full-screen timer still flashes at every change and marks the last 10 seconds." />
         <div style={{ marginTop: 12 }}><Lab>When the phone is on silent</Lab></div>
         <div data-testid="sound-mode"><Seg opts={SOUND_MODES} val={st.soundMode === "loud" ? "loud" : "mix"} on={(v) => upd({ soundMode: v })} c={C.brass} /></div>
         <Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>
         <Btn s={{ width: "100%", marginTop: 12 }} on={() => { rehearse(); }}>TEST THE BELL</Btn>
-        <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? "Plays every sound a timer makes, in order: the bell to start, the clapper at 10 seconds, the 3-2-1, the bell to end. Nothing? The phone is on silent, or its volume is down." : "The bells are OFF, so the timers make no sound. Switch Bell sounds on, above."}</Note>
+        <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? "Plays every sound a timer makes, in order: one strike of the bell to start a round, the clapper at 10 seconds, the 3-2-1, three strikes to end it, then the whistle 10 seconds before the rest runs out. The bell and the clapper are real recordings. Nothing? The phone is on silent, or its volume is down." : "The bells are OFF, so the timers make no sound. Switch Bell sounds on, above."}</Note>
 
         </SetCard>
 
