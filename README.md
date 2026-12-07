@@ -114,7 +114,11 @@ are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
   tendons, the ankle three, the shoulder three and the forearm five, with
   weights and cables, each area twice a week, slow lifts and holds four
   weeks each in turn; the transition and the camp's final week keep the
-  pushes, and the week before a camp its evening upper pushes. From the same
+  pushes, and the week before a camp its evening upper pushes. Set by set
+  (brief 45): on the size work that asks for one or two left, the set
+  just logged decides the next one's weight (setNudge in src/metrics.js),
+  and a weight changed in the box after a set is the one the sets still
+  to do take. From the same
   Monday, Strength, Power and Physique runs the changes of the audit of 19
   November (AUDIT_SINCE, src/spp.js): the 4 × 4 written for the treadmill,
   the pressure rounds' third minute arms only, the knuckle hold, a second

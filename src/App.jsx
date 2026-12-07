@@ -80,7 +80,7 @@ import {
   morningFlag, recoveryDrop, easyZone, peakHeartRate, isEasyTimer, easyTimer, ergSlots, ergShapeFor, ergTotal, simFade, sleepWeek,
   readiness, READY_LINE, recalibrated, CHECK_ILL_Q, isIll, checkDone, ILL_LINE, ILL_TODAY, ILL_BACK, illHint,
   BAR_SPEED_ITEMS, isPhotoDay, parseFuelExport, parseKey, ergUnitLabel, r1, MORNING_FIELDS, strapBackBy, scopeOf, inScope, SETTLE_IDS,
-  lastSession, topOfRange,
+  lastSession, topOfRange, SET_BY_SET, setNudge,
 } from "./metrics.js";
 import {
   MorningCard, RecoveryHR, EasyZonePanel, ErgPanel, BarSpeedField,
@@ -1890,6 +1890,11 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const lastTop = last ? Math.max(...last.sets.map((x) => x.w)) : null;
     const w0 = boxOn ? (cur.w0 != null ? String(cur.w0) : last ? String(rx.comeback && !last.cb ? r25(lastTop * 0.9) : lastTop) : "") : "";
     const stepUp = boxOn && !rx.comeback && topOfRange(last, so.reps, so.n);
+    /* SET BY SET: on the size work's one or two left, the set just logged
+       decides the next one's weight (metrics.js) — and a weight changed in
+       the box after a set is the weight for the sets still to do */
+    const nudge = boxOn && !rx.comeback && SET_BY_SET.test(String(v(it.s, rx) || "")) ? setNudge(rows, so.reps, so.n, cur.w0n) : null;
+    const boxLater = boxOn && cur.w0 != null && Number(cur.w0n) > 0;
     const repNum = typeof so.reps === "number" ? String(so.reps) : (String(so.reps || "").match(/^\d+(\+\d+)?/) || [""])[0];
     const velLift0 = b.vel && (it.mk === b.vel || it.mk === "cw_" + b.vel) && it.id !== "throw" && it.id !== "c_benchthrow" ? b.vel : null;
     /* a comeback week's bar is 10% light: its speed is kept, and not judged against a target */
@@ -1903,7 +1908,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const verdict = velT ? verdictFor(cur.v1, velT.v, !!(prev && isFast(prev.v1, prev.vt))) : null;
     const afterKg = velT && verdict && verdict.pct && auto && !(verdict.kind === "up" && cur.bumped) ? adjustLoad(auto[0], verdict) : null;
     const wmNow = it.mk ? workMax(it.mk) : null;
-    const defW = (i) => { if (md === "bw") return ""; for (let k = i - 1; k >= 0; k--) if (rows[k] && rows[k].w) return rows[k].w;
+    const defW = (i) => { if (md === "bw") return ""; if (boxLater && i >= Number(cur.w0n)) return String(cur.w0);
+      for (let k = i - 1; k >= 0; k--) if (rows[k] && rows[k].w) return rows[k].w;
       if (i > 0 && afterKg != null) return String(afterKg); return md === "add" || !auto ? w0 : String(auto[0]); };
     /* Strength, Power and Physique's sets carry the exercise's name and the day, for NUMBERS */
     const tag = Object.assign(MODE.spp ? { n: card.n, d: engDay } : {}, rx.comeback ? { cb: 1 } : {});
@@ -1970,7 +1976,10 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
             {last ? <div data-testid="last-time" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.5 })}>{lastLine(last, md)}</div> : null}
             {stepUp ? <div data-testid="step-up" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 6 })}>Top of the range on every set last time — add the smallest step today</div> : null}
             {rx.comeback ? <div data-testid="comeback-weight" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.brass, lineHeight: 1.5, marginTop: 6 })}>Comeback week — about 10% under last time</div> : null}
-            <Input label={md === "add" ? "ADDED WEIGHT (KG)" : "WEIGHT (KG)"} v={w0} on={(val) => setE(id, Object.assign({}, cur, { w0: val }, tag))} ph="kg" />
+            <Input label={md === "add" ? "ADDED WEIGHT (KG)" : "WEIGHT (KG)"} v={w0} on={(val) => setE(id, Object.assign({}, cur, { w0: val, w0n: rows.filter((r) => r && r.ok).length }, tag))} ph="kg" />
+            {nudge ? <div data-testid="set-nudge" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 8 })}>
+              {nudge.kind === "down" ? "Set " + nudge.set + " fell short of the reps: take the smallest step off. Change the weight above, and the sets still to do take it."
+                : "Set " + nudge.set + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it."}</div> : null}
           </div>) : null}
         <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={adjust} speed={speed} prev={wasRow} next={slot ? nextI : -1} />
         {nextI >= 0 ? <LogSet slot={slot} what="set" n={nextI + 1} text={label(nextI) + (sub ? " · " + String(card.n).split(",")[0] : "")} on={() => tap(nextI)} /> : null}

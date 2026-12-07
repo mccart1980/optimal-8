@@ -192,6 +192,67 @@ describe("the weight box", () => {
   });
 });
 
+describe("set by set", () => {
+  /* brief 45: on the size work that asks for one or two left, the set just logged decides the next one's weight (metrics.js, setNudge) */
+  const live = () => base({ autoRest: false, plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP });
+  const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
+  const wbox = (card) => within(card).getByTestId("weight-box").querySelector("input");
+  const reps = (card, i, r) => { if (!within(card).queryByLabelText("SET 1 REPS")) fireEvent.click(within(card).getByRole("button", { name: "ADJUST" })); fireEvent.change(within(card).getByLabelText("SET " + i + " REPS"), { target: { value: r } }); };
+  const logOf = (end) => { const L = JSON.parse(localStorage.getItem("o8s-log") || "{}"); const k = Object.keys(L).find((x) => x.endsWith(end)); return k ? L[k] : null; };
+  const DOWN = (n) => "Set " + n + " fell short of the reps: take the smallest step off. Change the weight above, and the sets still to do take it.";
+  const UP = (n) => "Set " + n + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it.";
+  it("a set under its reps: the smallest step off; the weight changed in the box is the sets still to do, and the log keeps each set's own", async () => {
+    await at(2026, 12, 14, live());
+    const card = pick("Chest-Supported Rear-Delt Raise");
+    fireEvent.change(wbox(card), { target: { value: "10" } });
+    expect(within(card).queryByTestId("set-nudge")).toBe(null);
+    reps(card, 1, "13");
+    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    expect(within(card).getByTestId("set-nudge").textContent).toBe(DOWN(1));
+    fireEvent.change(wbox(card), { target: { value: "8" } });
+    expect(within(card).queryByTestId("set-nudge")).toBe(null);
+    expect(within(card).getByLabelText("SET 2 KG").value).toBe("8");
+    expect(card.querySelector("[data-set-btn='1']").textContent).toMatch(/10 kg × 13/);
+    expect(card.querySelector("[data-set-btn='2']").textContent).toMatch(/8 kg × 15/);
+    fireEvent.click(within(card).getByRole("button", { name: "Set 2" }));
+    expect(within(card).queryByTestId("set-nudge")).toBe(null);
+    expect(logOf("-mon-s_rdraise").sets.slice(0, 2)).toMatchObject([{ ok: true, w: "10", r: "13" }, { ok: true, w: "8", r: "15" }]);
+  });
+  it("the top of a range asks whether more than two were left; a fixed count at its reps says nothing, under them the step off; nothing after the last set", async () => {
+    await at(2026, 12, 14, live());
+    let card = pick("Chest-Supported Rear-Delt Raise");
+    fireEvent.change(wbox(card), { target: { value: "10" } });
+    reps(card, 1, "20");
+    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    expect(within(card).getByTestId("set-nudge").textContent).toBe(UP(1));
+    card = pick("Romanian Deadlift");
+    fireEvent.change(wbox(card), { target: { value: "60" } });
+    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    expect(within(card).queryByTestId("set-nudge")).toBe(null);
+    reps(card, 2, "5");
+    fireEvent.click(within(card).getByRole("button", { name: "Set 2" }));
+    expect(within(card).getByTestId("set-nudge").textContent).toBe(DOWN(2));
+    reps(card, 3, "4");
+    fireEvent.click(within(card).getByRole("button", { name: "Set 3" }));
+    expect(within(card).queryByTestId("set-nudge")).toBe(null);
+  });
+  it("never on the tendon work or the drop sets", async () => {
+    await at(2026, 12, 14, live());
+    let card = pick("Ankle turn-out, slow");
+    fireEvent.change(wbox(card), { target: { value: "15" } });
+    reps(card, 1, "2");
+    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    expect(within(card).queryByTestId("set-nudge")).toBe(null);
+    again();
+    await at(2026, 12, 16, live());
+    card = pick("Dumbbell Lateral Raise");
+    fireEvent.change(wbox(card), { target: { value: "10" } });
+    reps(card, 1, "8");
+    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    expect(within(card).queryByTestId("set-nudge")).toBe(null);
+  });
+});
+
 describe("the sprints' buttons", () => {
   /* the plan in use: Prep from 26 October, Strength, Power and Physique started on Monday 2 November */
   const live = () => base({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP });

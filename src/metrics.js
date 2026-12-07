@@ -470,6 +470,30 @@ export const rangeTop = (reps) => { const m = String(reps == null ? "" : reps).m
    sets as today's: the smallest step goes on */
 export const topOfRange = (sess, reps, n) => { const t = rangeTop(reps); if (!t || !sess || sess.sets.length < (n || 1)) return false;
   return sess.sets.every((x) => num(x.r) != null && num(x.r) >= t); };
+/* SET BY SET (brief 45). On the size work that asks for one or two reps
+   left — "one or two left", or "the heaviest that leaves two in you" — the
+   set just logged decides the next one's weight, so every set lands in
+   the same place:
+   - under the bottom of its reps: too heavy — the smallest step off;
+   - at the top of a range: if more than two were left, too light — the
+     smallest step on (a fixed count has no top: nothing).
+   Nothing once the weight's been changed since that set (w0n: the sets
+   logged when the box last changed), nothing after the last set, and the
+   main lifts, the tendon work and the drop sets never: they keep their
+   own rules. */
+export const SET_BY_SET = /one or two left|leaves two in you/;
+export const repFloor = (reps) => { const m = String(reps == null ? "" : reps).match(/^\s*(\d+)/); return m ? Number(m[1]) : null; };
+export function setNudge(rows, reps, n, w0n) {
+  const ok = (rows || []).map((r) => !!(r && r.ok));
+  const done = ok.filter(Boolean).length;
+  let open = false; for (let i = 0; i < (n || 0); i++) if (!ok[i]) open = true;
+  if (!done || !open || (w0n != null && Number(w0n) >= done)) return null;
+  const i = ok.lastIndexOf(true), r = num(rows[i].r), lo = repFloor(reps), hi = rangeTop(reps);
+  if (r == null || lo == null) return null;
+  if (r < lo) return { kind: "down", set: i + 1 };
+  if (hi != null && r >= hi) return { kind: "up", set: i + 1 };
+  return null;
+}
 /* every lift with a weight on it, in a view's weeks: its heaviest set,
    session by session, oldest first */
 export function liftHistory(log, view) {
