@@ -17,6 +17,25 @@ import { beatAt } from "./sound.js";
    rest, the accent is done.
    ================================================================ */
 const colourOf = (t, cur) => (t.done ? C.accent : cur.t === "w" ? C.bad : C.warn);
+
+/* WHEN THE PHONE GETS IN THE WAY (brief 46). NO SOUND: the phone has cut
+   the app's sound — the screen locked, another app came to the front, or
+   another app took the sound — and only a touch gives it back: this is the
+   touch. It shows while a timer runs silent, and on a timer that ended
+   silent (a rest stays, REST OVER, until it's touched). And a phone that
+   won't keep the screen on is told how to stop it locking. */
+export const NO_SOUND = "NO SOUND · TAP HERE TO BRING IT BACK";
+export const SCREEN_LOCKS = "This phone won't keep the screen on, and a locked phone plays no timer. While you train, set Auto-Lock to Never: Settings → Display & Brightness → Auto-Lock.";
+function PhoneAlerts({ T }) {
+  const t = T.t;
+  const off = !!(t.mute || t.missed), scr = !!t.scr && !t.done;
+  if (!off && !scr) return null;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      {off ? <button data-testid="timer-sound-off" className="o8-pulse" onClick={T.unmute} style={Object.assign({}, dsp, { width: "100%", minHeight: 52, borderRadius: RAD.m, border: "none", cursor: "pointer", background: C.bad, color: C.on, fontSize: FS.body, fontWeight: 800, letterSpacing: .4, padding: "10px 12px" })}>{NO_SOUND}</button> : null}
+      {scr ? <div data-testid="timer-screen-lock" style={Object.assign({}, bdy, { fontSize: FS.meta, fontWeight: 600, lineHeight: 1.4, color: C.chalk, background: soft(C.warn), borderRadius: RAD.m, padding: "8px 12px" })}>{SCREEN_LOCKS}</div> : null}
+    </div>);
+}
 const roundBtn = (z) => ({ width: z, height: z, flexShrink: 0, borderRadius: 999, border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" });
 
 /* `rounds(kind)`: whether this timer is boxing rounds, for the last-ten
@@ -27,10 +46,11 @@ export function TimerDock({ T, rounds, bottom }) {
   const col = colourOf(t, cur);
   const frac = t.done ? 1 : 1 - t.left / (cur.s || 1);
   const ten = !t.done && beatAt(t.steps, t.i, t.left, rounds(t.kind)).ten;
-  const part = t.done ? "COMPLETE" : cur.l, same = part === t.title;
+  const part = t.done ? (t.missed && t.kind === "rest" ? "REST OVER" : "COMPLETE") : cur.l, same = part === t.title;
   return (
     <div data-testid="timer-dock" className="sheet" style={{ position: "fixed", left: 0, right: 0, bottom, zIndex: 70, padding: "0 8px 8px", pointerEvents: "none" }}>
       <div style={{ maxWidth: 624, margin: "0 auto", background: C.raise, border: "1px solid " + C.line, borderRadius: RAD.l, boxShadow: C.lift, overflow: "hidden", pointerEvents: "auto" }}>
+        {t.mute || t.missed || (t.scr && !t.done) ? <div style={{ padding: "8px 8px 0" }}><PhoneAlerts T={T} /></div> : null}
         <div aria-hidden="true" style={{ height: 5, background: soft(C.chalk) }}><div style={{ width: (frac * 100) + "%", height: "100%", background: ten ? C.bad : col, transition: "width .25s linear, background-color .3s ease" }} /></div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px 10px 16px" }}>
           <button onClick={() => T.setOpen(true)} aria-label="Open the timer" style={{ flex: 1, minWidth: 0, textAlign: "left", background: "transparent", border: "none", padding: 0, cursor: "pointer", color: C.chalk }}>
@@ -73,8 +93,9 @@ export function TimerFull({ T, rounds }) {
         <span data-testid="timer-title" style={Object.assign(cap(C.ash), { fontSize: FS.meta, minWidth: 0, overflowWrap: "anywhere" })}>{t.title}</span>
         <button onClick={() => T.setOpen(false)} style={Object.assign({}, dsp, { display: "flex", alignItems: "center", gap: 6, minHeight: 48, borderRadius: 999, border: "none", cursor: "pointer", background: C.raise, color: C.chalk, fontSize: FS.meta, fontWeight: 700, letterSpacing: .4, padding: "0 16px 0 12px" })}><Icon n="down" size={18} w={2.6} />MINIMISE</button>
       </div>
+      {t.mute || t.missed || (t.scr && !t.done) ? <div style={{ position: "relative", marginTop: 10 }}><PhoneAlerts T={T} /></div> : null}
       <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
-        <div data-testid="timer-part" style={Object.assign({}, dsp, { fontSize: FS.lead, fontWeight: 800, letterSpacing: .4, lineHeight: 1.2, color: col, marginBottom: 14, padding: "0 10px" })}>{t.done ? "COMPLETE" : cur.l}</div>
+        <div data-testid="timer-part" style={Object.assign({}, dsp, { fontSize: FS.lead, fontWeight: 800, letterSpacing: .4, lineHeight: 1.2, color: col, marginBottom: 14, padding: "0 10px" })}>{t.done ? (t.missed && t.kind === "rest" ? "REST OVER" : "COMPLETE") : cur.l}</div>
         <div style={{ position: "relative", width: side, aspectRatio: "1 / 1", flexShrink: 0 }}>
           <svg viewBox="0 0 300 300" width="100%" height="100%" aria-hidden="true" style={{ display: "block", transform: "rotate(-90deg)" }}>
             <circle cx="150" cy="150" r={R} fill="none" style={{ stroke: soft(C.chalk), strokeWidth: 14 }} />

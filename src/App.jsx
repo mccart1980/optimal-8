@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { play, cueFor, beatAt, rehearse, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
+import { play, cueFor, beatAt, rehearse, soundLive, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
+import { holdScreen, screenRefused } from "./screen.js";
 import { Welcome } from "./welcome.jsx";
 import "./storage.js"; // installs window.storage (localStorage-backed)
 import campDoc from "../optimal-8-camp.md?raw";
@@ -1142,6 +1143,20 @@ function gymCards(blocks, rx, o) {
   return out.map((c) => withBenchThrow(c, rx));
 }
 
+/* EVERY CLOCK A CARD CAN START (brief 46): its own (the rounds, an interval,
+   a test), and the rest a logged set starts — each half of a pair its own —
+   as GymCardOne starts them. The check of every timer reads them. */
+export function cardTimers(c, rx) {
+  const out = [];
+  [c].concat(c.subs || []).forEach((x) => {
+    if (x.timer) out.push(x.timer);
+    if (x.kind === "warm" || x.kind === "round" || x.kind === "eng" || x.kind === "top") return;
+    const runs = x.kind === "out" && x.item && x.item.runs && SETS_LEAD.test(String(v(x.item.s, rx) || ""));
+    if ((x.kind === "lift" || setsOf(x, rx) || runs) && x.rt !== 0) out.push(x.restT ? v(x.restT, rx) : { kind: "rest", opt: { secs: Number(x.rt) || 60 }, title: "REST" });
+  });
+  return out;
+}
+
 /* Every card of every day of the four programs, for the library check:
    { program, week, day, n, lib, rows }. `rows` are the moves inside a
    warm-up or a round card, each with its own entry. */
@@ -1208,7 +1223,7 @@ export function sessionCatalog(only, seasons) {
   const out = [];
   const push = (program, w, day, rx, extra) => {
     gymCards(realBlocks(day, rx), rx).forEach((c, i) => out.push(Object.assign({ program, week: w, day, edge: program === "prep" || program === "camp" ? EDGE.manual : null, lastTen: !!MODE.lastTen, i, n: c.n, kind: c.kind, lib: c.lib, desc: c.desc || null, pres: c.pres,
-      rows: (c.list || []).filter((r) => r.move).concat(c.parts || []), say: sayOf(c, rx) }, extra)));
+      rows: (c.list || []).filter((r) => r.move).concat(c.parts || []), say: sayOf(c, rx), timers: cardTimers(c, rx) }, extra)));
   };
   try {
     EDGE.ready = {};
@@ -1283,10 +1298,12 @@ export const timerSteps = (kind, o) => steps(kind, o);
 /* a part's name is said this long after its sound: after the bell, never over it. An iPhone turns
    every other sound down while it speaks and for a second after, so a voice on the bell buries the bell. */
 export const SAY_AFTER = 1300;
+/* the sound found off this many looks running (a fifth of a second each) before the timer says so: never a flicker as the phone starts it */
+export const MUTE_AFTER = 3;
 function useTimer(sound) {
   const [t, setT] = useState(null);
   const [open, setOpen] = useState(false);
-  const tRef = useRef(null), endRef = useRef(0), beepRef = useRef(""), warnRef = useRef(""), runRef = useRef(0), lockRef = useRef(null), sayRef = useRef(0);
+  const tRef = useRef(null), endRef = useRef(0), beepRef = useRef(""), warnRef = useRef(""), runRef = useRef(0), sayRef = useRef(0), muteRef = useRef(0);
   useEffect(() => { tRef.current = t; }, [t]);
   /* the parts of a timer are said out loud as they start: on a timer of rounds, as each round starts and ends and at its minutes; on any other, each part of 10 seconds or more */
   const say = useCallback((text) => { if (!sound) return; clearTimeout(sayRef.current);
@@ -1301,18 +1318,23 @@ function useTimer(sound) {
      any part of 30 seconds or more, and the ring bell when it runs out; a
      timer of boxing rounds rings the bell at each round's edges too. */
   const cueNow = useCallback((name) => { if (sound) play(name); }, [sound]);
-  const lock = useCallback(async (on) => { try {
-    if (on) { if (!lockRef.current && navigator.wakeLock) { const l = await navigator.wakeLock.request("screen"); lockRef.current = l; l.addEventListener("release", () => { if (lockRef.current === l) lockRef.current = null; }); } }
-    else if (lockRef.current) { const l = lockRef.current; lockRef.current = null; await l.release(); }
-  } catch (e) {} }, []);
-  /* the phone lets go of the screen lock whenever the app leaves the screen: take it again on the way back */
-  useEffect(() => { const back = () => { if (document.visibilityState === "visible" && tRef.current && tRef.current.run) lock(true); };
-    document.addEventListener("visibilitychange", back); return () => document.removeEventListener("visibilitychange", back); }, [lock]);
+  /* the screen kept on while a timer runs (screen.js) */
+  const lock = useCallback((on) => { holdScreen("timer", on); }, []);
+  useEffect(() => () => holdScreen("timer", false), []);
   useEffect(() => {
     if (!t || !t.run) { lock(false); return; }
     lock(true);
+    muteRef.current = 0;
     const id = setInterval(() => {
-      const cur = tRef.current; if (!cur || !cur.run) return;
+      let cur = tRef.current; if (!cur || !cur.run) return;
+      /* NO SOUND: the phone has cut the app's sound (the screen locked, another
+         app came to the front or took the sound) and only a touch gives it
+         back; and a phone that won't keep the screen on. The timer says both
+         on the spot (timers.jsx). */
+      const mute = sound && !soundLive() ? (muteRef.current += 1) >= MUTE_AFTER : ((muteRef.current = 0), false);
+      const scr = screenRefused();
+      let flag = false;
+      if (mute !== !!cur.mute || scr !== !!cur.scr) { cur = Object.assign({}, cur, { mute, scr }); flag = true; }
       const rem = Math.ceil((endRef.current - Date.now()) / 1000);
       const rounds = BELL_KINDS.indexOf(cur.kind) >= 0, here = cur.steps[cur.i];
       /* the 3-2-1, and ten seconds left: of the round, the rest, or the part (sound.js says which), once
@@ -1328,10 +1350,14 @@ function useTimer(sound) {
           cueNow(name); buzz(nx.t === "w" ? [120, 60, 120] : 200);
           if (cur.steps.length > 1 && (rounds ? /^bell|^change/.test(name) : nx.s >= 10)) say(nx.l);
           setT(Object.assign({}, cur, { i: n, left: Math.max(1, Math.ceil((endRef.current - now) / 1000)) })); }
-        /* the end: a rest clock running out rings the bell once (back to work, the way a round starts); any other timer, sound.js says */
-        else { cueNow(cur.kind === "rest" ? "bell1" : cueFor(here, null, rounds)); buzz([150, 80, 150, 80, 320]); if (cur.steps.length > 1) say("done"); setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true }));
-          if (cur.kind === "rest") setTimeout(() => { const c2 = tRef.current; if (c2 && c2.done && c2.kind === "rest") { setT(null); setOpen(false); } }, 1500); }
+        /* the end: a rest clock running out rings the bell once (back to work, the way a round starts); any other timer, sound.js says.
+           A rest goes a moment after its bell — unless the bell couldn't be heard: then it stays, REST OVER, until you touch it */
+        else { const heard = !sound || soundLive();
+          cueNow(cur.kind === "rest" ? "bell1" : cueFor(here, null, rounds)); buzz([150, 80, 150, 80, 320]); if (cur.steps.length > 1) say("done");
+          setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true, missed: !heard }));
+          if (cur.kind === "rest" && heard) setTimeout(() => { const c2 = tRef.current; if (c2 && c2.done && c2.kind === "rest" && !c2.missed) { setT(null); setOpen(false); } }, 1500); }
       } else if (rem !== cur.left) setT(Object.assign({}, cur, { left: rem }));
+      else if (flag) setT(cur);
     }, 200);
     return () => clearInterval(id);
   }, [t && t.run, t && t.i, t && t.steps]);
@@ -1342,7 +1368,10 @@ function useTimer(sound) {
   const skip = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, [hush]);
   const reset = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); endRef.current = Date.now() + cur.steps[0].s * 1000; runRef.current += 1; beepRef.current = ""; setT(Object.assign({}, cur, { i: 0, left: cur.steps[0].s, run: false, done: false })); }, [hush]);
   const close = useCallback(() => { hush(); setT(null); setOpen(false); }, [hush]);
-  return { t, open, setOpen, start, toggle, skip, reset, close };
+  /* the NO SOUND strip touched: the touch has given the sound back (sound.js, wake), so a tick says it's back; a rest already over goes */
+  const unmute = useCallback(() => { const cur = tRef.current; muteRef.current = 0; cueNow("tick");
+    if (!cur) return; if (cur.done && cur.kind === "rest") { setT(null); setOpen(false); } else setT(Object.assign({}, cur, { mute: false, missed: false })); }, [cueNow]);
+  return { t, open, setOpen, start, toggle, skip, reset, close, unmute };
 }
 
 /* ================================================================

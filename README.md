@@ -492,7 +492,11 @@ opens at once with no signal, and it looks like the rest of the phone.
 a ring that empties, the time inside it, what to do now, what comes next, and
 how much of the whole session is left. MINIMISE drops it to a strip above the
 tabs so you can read the card while it runs. The screen stays awake while a
-timer is running, on a phone that allows it (an iPhone on iOS 18.4 or later).
+timer is running, and while a Move routine's GET SET or hold runs, on a phone
+that allows it (an iPhone on iOS 18.4 or later); if the phone lets go on its
+own while one is still running, the app asks again a second later
+(src/screen.js). A phone that refuses is told on the timer how to stop it
+locking: Auto-Lock to Never while you train.
 
 **The sounds.** Every timer plays through one set of sounds, the ones a fight
 night is run on, loud and long enough to hear across a gym:
@@ -501,10 +505,10 @@ night is run on, loud and long enough to hear across a gym:
 - ten seconds before the end of a round, of a rest, or of anything else of 30
   seconds or more (an interval, a hold, a rest clock, the minute between rounds,
   the easy minute before round 1), the timekeeper's wooden clapper: two boards
-  clapped together three times, as in a bout;
+  clapped together three times, half a second apart, as in a bout;
 - on a timer of boxing rounds (the pressure rounds, the simulations, the rounds
   on the erg), the ring bell: one strike as a round starts, three quick strikes
-  as it ends, six — three and three — when the whole thing is done. Inside a
+  as it ends, six — the three, twice — when the whole thing is done. Inside a
   round, a burst starts on the work sound and the steady pace after it on the
   rest sound, and a round's next minute on a double beep. The ten seconds count
   to the end of the round, not of a burst;
@@ -522,6 +526,21 @@ of a slapstick, the hinged pair of flat wooden boards a timekeeper's clapper is,
 0.3 seconds apart (the Versilian Community Sample Library, Versilian Studios).
 Until the recordings are ready, or on a phone that can't play them, the app
 plays a bell and a clapper it makes itself.
+
+Both are played louder than they were recorded, and the clapper deeper
+(brief 46, src/sound.js). The clapper is played at 0.6 of its speed, so the
+same three claps sound like bigger boards, near enough an octave down and
+half a second apart. Each clap is cut off a tenth of a second after it lands,
+with a share of it ringing on in the hall; the hiss above 3.2 kHz is taken
+down and the wood's knock around 800 Hz brought up; then the whole clap is
+squeezed so its ring comes up to its crack. The bell's strikes are squeezed
+a little, so its ring comes up nearer them. Measured in a real browser,
+through the part of the sound a phone's speaker plays (from 450 Hz up): the
+clapper 8 dB louder than the recording played as it is, with the middle of
+its sound at 1.7 kHz instead of 4.9; the bell 8 dB louder, every strike of the
+three and the six still standing out of the ring, and the ring still dying
+away. Nothing goes over full scale: a gentle ceiling after the limiter rounds
+off anything over 0.85.
 
 A timer looks at the clock five times a second. If the phone is busy at the
 tenth second, the warning still comes at the ninth or the eighth, once; later
@@ -541,13 +560,28 @@ silent** has the choice: **STAY SILENT** leaves it like that; **PLAY ANYWAY**
 makes the bells sound even on silent, and the price is that the phone stops any
 music another app is playing while they do. **TEST THE BELL** under it plays
 them, so you can hear which you've got; heard nothing, the phone is on silent or
-its volume is down. If the phone locks or you open another app while a timer
-runs, the sound starts again the next time you touch the app: the first tap
-after the app has been away builds the sound fresh, because an iPhone sometimes
-hands an app back a sound line that says it's working and plays nothing. A
-sound due while the phone has the sound stopped waits a moment and a half for
-it, then is dropped rather than played late. An iPhone doesn't let an app like
-this one vibrate, so there is no vibration to rely on.
+its volume is down. If the phone locks, you open another app, or another app
+takes the phone's sound (a call, an app that speaks or beeps) while a timer
+runs, the phone cuts this app's sound, and only a touch on the app gives it
+back: the first tap after the app has been away builds the sound fresh,
+because an iPhone sometimes hands an app back a sound line that says it's
+working and plays nothing. A sound due while the phone has the sound stopped
+waits a moment and a half for it, then is dropped rather than played late. So
+the timer says so, on the strip and the full screen alike, within a second of
+it happening: **NO SOUND · TAP HERE TO BRING IT BACK**. Tap it and a beep says
+the sound is back. A rest that runs out while the sound is cut doesn't put
+itself away a moment after its bell, as it does when the bell is heard: it
+stays, **REST OVER**, until you tap it. An iPhone doesn't let an app like this
+one vibrate, so there is no vibration to rely on.
+
+**Every timer, checked** (src/every-timer.test.js): every clock every card of
+every day can start, in every programme and season the app can make — 166 in
+all, the rounds, the intervals, the tests, and the rest after every logged
+set — walked second by second: the clapper ten seconds before the end of every
+round, rest or part of 30 seconds or more, once; the 3-2-1 before the end of
+every part of 10 seconds or more; the bell at the end. The one rest under 30
+seconds, 20 seconds between the camp's forearm turns, gets the 3-2-1 and the
+bell, no clapper. Every hold in every Move routine has its clock.
 
 ## THE EXERCISE LIBRARY
 

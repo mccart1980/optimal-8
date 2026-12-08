@@ -4,7 +4,7 @@ import { render, screen, waitFor, fireEvent, within, act, cleanup } from "@testi
 import App, { SAY_AFTER } from "./App.jsx";
 import { RoutineRunner, GET_SET } from "./now.jsx";
 import { RANGE_CARDS } from "./routines.js";
-import { samples } from "./sound.js";
+import { samples, CLAPPER_RATE } from "./sound.js";
 
 /* ================================================================
    FIGHT NIGHT'S SOUNDS, IN A REAL BROWSER — the recorded bell and clapper
@@ -40,15 +40,16 @@ class Rec {
 function heard() {
   const xs = log.splice(0).filter((n) => n.at != null), S = samples(), out = [];
   const hz = (n) => n.frequency && n.frequency.ev[0] && n.frequency.ev[0][1];
-  /* the made clapper is three knocks, each with the wood's 430 Hz note: one clapper per three notes, so a doubled clapper still shows twice */
+  /* the made clapper is three knocks, each with the wood's note (430 Hz, played at CLAPPER_RATE): one clapper per three notes, so a doubled clapper still shows twice */
   let knocks = 0;
   xs.forEach((n) => {
-    if (n.kind === "source" && n.buffer && n.buffer === S.clapper) out.push("CLAPPER");
+    /* the recorded clapper is played clap by clap (brief 46): one clapper per first clap */
+    if (n.kind === "source" && n.buffer && n.buffer === S.clapper) { if (n.from < 0.05) out.push("CLAPPER"); }
     else if (n.kind === "source" && n.buffer && n.buffer === S.bell) out.push(n.from > 0.3 ? "BELL ×1" : "BELL ×3");
     else if (n.kind === "tone" && hz(n) === 1000 && n.type === "square") out.push("TICK");
     else if (n.kind === "tone" && hz(n) === 1319 && n.type === "square") out.push("GO");
     else if (n.kind === "tone" && hz(n) === 523 && n.type === "square") out.push("EASE");
-    else if (n.kind === "tone" && hz(n) === 430) { if (knocks++ % 3 === 0) out.push("CLAPPER (made)"); }
+    else if (n.kind === "tone" && Math.abs(hz(n) - 430 * CLAPPER_RATE) < 0.01) { if (knocks++ % 3 === 0) out.push("CLAPPER (made)"); }
     else if (n.kind === "tone" && hz(n) === 650 && !out.includes("BELL (made)")) out.push("BELL (made)");
   });
   return out;

@@ -5,17 +5,19 @@
    The sounds a fight is run on are the real ones, recorded (samples.js):
    the ring bell, struck by hand, and the timekeeper's wooden clapper, two
    boards clapped together three times with ten seconds left, as in every
-   bout. The rest are made here, from tones and noise, loud and long enough
-   to hear across a gym.
+   bout. The clapper is played deeper than it was recorded and both are
+   squeezed louder, each through its own line (CLAPPER_LINE, BELL_LINE). The
+   rest are made here, from tones and noise, loud and long enough to hear
+   across a gym.
      tick      the last three seconds of a part of 10 seconds or more
      warn      ten seconds left of a round, of a rest, or of any part of 30
-               seconds or more: the clapper, three claps
+               seconds or more: the clapper, three claps half a second apart
      go        work starts (a burst, an interval)
      ease      rest, or the steady pace between bursts, starts
      change    the next part of the same round (minute 2 of a round)
      bell(n)   the ring bell: one strike for a round starting and for a rest
                clock running out, three quick strikes for a round ending,
-               six — three and three — when a timer is done
+               six — the three, twice — when a timer is done
      done      any other timer finished: the six
    beep(f, ms, vol) is the plain, quieter tone the kitchen timer, the feed
    chime and a routine's START use.
@@ -35,6 +37,8 @@
 import { BELL_MP3, CLAPPER_MP3 } from "./samples.js";
 
 let ac = null, out = null, room = null, hiss = null, stale = false, pending = [];
+/* the clapper's and the bell's own lines into the engine (CLAPPER_LINE, BELL_LINE) */
+let line = {};
 /* how long a sound asked for while the engine is stopped may wait for it */
 export const LATE = 1500;
 
@@ -51,10 +55,14 @@ export function audio() {
       limit.threshold.value = -2; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.15;
       gain.gain.value = 1; gain.connect(limit); limit.connect(a.destination);
       ac = a; out = gain;
-      /* the extras: the noise the clapper and the hammer are made of, and the
+      /* the extras: the ceiling, the noise the clapper and the hammer are made of, and the
          hall they ring in. A phone that can't make one gets the tones alone. */
+      try { ceilingOf(a, limit); } catch (e) {}
       try { hiss = noiseOf(a); } catch (e) { hiss = null; }
       try { room = hallOf(a, gain); } catch (e) { room = null; }
+      /* the clapper's line and the bell's: a phone that can't make one sends that sound straight out */
+      line = {};
+      [["clapper", CLAPPER_LINE], ["bell", BELL_LINE]].forEach(([k, o]) => { try { line[k] = lineOf(a, gain, o, room); } catch (e) { line[k] = null; } });
       /* the recordings decoded again by this engine itself, in case a phone won't share the others between engines */
       decode(a);
       /* the engine starting again plays what's been waiting for it; a call or another app stopping it marks it for building fresh */
@@ -74,10 +82,17 @@ function flush() {
 /* throw the engine away and build a new one: an iPhone sometimes gives an
    app back an engine that says it's running and plays nothing */
 function rebuild() {
-  const old = ac; ac = null; out = null; room = null; hiss = null;
+  const old = ac; ac = null; out = null; room = null; hiss = null; line = {};
   try { if (old && old.close) { const p = old.close(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
   return audio();
 }
+
+/* whether a sound asked for now would be heard: the engine built, running,
+   and not one the phone has taken away. An iPhone stops an app's sound when
+   the screen locks, when another app comes to the front, and when another
+   app takes the phone's sound (a call, an app that speaks or beeps); only a
+   touch on the app gives it back. The timers show it (App.jsx). */
+export function soundLive() { return !!ac && !stale && ac.state === "running"; }
 
 /* An iPhone only lets a stopped engine start again from a touch. So once
    it exists, any touch on the app that finds it stopped wakes it, with a
@@ -129,12 +144,31 @@ export function strikeAt(buf) {
     return Math.max(0, at - 0.004);
   } catch (e) { return 0.5; }
 }
+/* where each of the clapper's three claps lands: the first three sharp
+   rises in loudness, at least 0.15 seconds apart (0.003, 0.303 and 0.603 in
+   the recording as decoded here; a phone's decoder may add a few hundredths
+   of silence in front, so they're found, not assumed) */
+export const CLAPS = [0.003, 0.303, 0.603];
+export function clapsAt(buf) {
+  try {
+    const d = buf.getChannelData(0), r = buf.sampleRate, w = Math.max(1, Math.round(r * 0.002)), e = [];
+    for (let i = 0; i + w <= d.length; i += w) { let x = 0; for (let k = i; k < i + w; k++) x += d[k] * d[k]; e.push(x / w); }
+    let top = 0; e.forEach((x) => { if (x > top) top = x; });
+    const out = [];
+    /* a rise: four times the quietest of the 6 ms before it (a clap can land part-way into a stretch, so up to 2 ms before the stretch it is found in: CLAP_LEAD starts it 3 ms early) */
+    for (let j = 1; j < e.length && out.length < 3; j++) {
+      const before = Math.min(...e.slice(Math.max(0, j - 3), j));
+      if (e[j] > top * 0.05 && e[j] > before * 4 && (!out.length || j * w / r - out[out.length - 1] > 0.15)) out.push(j * w / r);
+    }
+    return out.length === 3 ? out : CLAPS;
+  } catch (e) { return CLAPS; }
+}
 function decode(c) {
   if (!c || !c.decodeAudioData || typeof window === "undefined" || !window.atob) return;
   [["bell", BELL_MP3], ["clapper", CLAPPER_MP3]].forEach(([k, b64]) => {
     try {
       let got = false;
-      const ok = (buf) => { if (got || !buf) return; got = true; SAMPLE[k] = buf; if (k === "bell") SAMPLE.strike = strikeAt(buf); };
+      const ok = (buf) => { if (got || !buf) return; got = true; SAMPLE[k] = buf; if (k === "bell") SAMPLE.strike = strikeAt(buf); else SAMPLE.claps = clapsAt(buf); };
       const p = c.decodeAudioData(bytes(b64), ok, () => {});
       if (p && p.then) p.then(ok, () => {});
     } catch (e) {}
@@ -157,23 +191,62 @@ if (typeof window !== "undefined") load();
 export const SETTLE = 0.2;
 const when = (c, at) => Math.max(c.currentTime || 0, SETTLE) + (at || 0);
 /* a recording played: from `from` seconds into it, `vol` loud, and, with
-   `until`, let go under the next strike that many seconds on (a copy left
-   ringing under another copy of itself sounds hollow, not like a bell). False
-   if it isn't ready, so the made sound plays instead. */
-function sample(k, at, from, vol, until) {
+   `until`, let go that many seconds on, over `fade` seconds (80 ms if not
+   said): under the next strike (a copy left ringing under another copy of
+   itself sounds hollow, not like a bell), or a clap's end. It goes out
+   through its own line, the clapper at CLAPPER_RATE. False if it isn't
+   ready, so the made sound plays instead. */
+function sample(k, at, from, vol, until, fade) {
   const c = ac, buf = SAMPLE[k];
   if (!c || !buf || !out) return false;
   try {
     const t = when(c, at), src = c.createBufferSource(), g = c.createGain(), v = vol == null ? 1 : vol;
     src.buffer = buf;
+    if (k === "clapper" && src.playbackRate) src.playbackRate.value = CLAPPER_RATE;
     g.gain.setValueAtTime(from ? 0.0001 : v, t);
     if (from) g.gain.exponentialRampToValueAtTime(v, t + 0.004);
-    if (until) { g.gain.setValueAtTime(v, t + until); g.gain.exponentialRampToValueAtTime(0.0001, t + until + 0.08); }
-    src.connect(g); g.connect(out);
+    const f = fade || 0.08;
+    if (until) { g.gain.setValueAtTime(v, t + until); g.gain.exponentialRampToValueAtTime(0.0001, t + until + f); }
+    src.connect(g); g.connect(line[k] || out);
     src.start(t, from || 0);
-    if (until) src.stop(t + until + 0.1);
+    if (until) src.stop(t + until + f + 0.02);
     return true;
   } catch (e) { return false; }
+}
+
+/* THE CLAPPER'S LINE: the recording played at 0.6 of its speed, the same
+   three claps on bigger boards, near enough an octave down and half a second
+   apart; the hiss above 3.2 kHz taken down 10 dB and the wood's knock around
+   800 Hz brought up 7; then squeezed, so the ring after each crack comes up
+   to the crack. Measured in a real browser through a phone speaker's range
+   (from 450 Hz up): 8 dB louder than the recording played as it is, and the
+   middle of its sound at 1.7 kHz, not 4.9. Each clap is cut off a tenth of a
+   second after it lands (CLAP_GATE) and a share of it rings on in the hall.
+   THE BELL'S LINE: only its strikes squeezed, a little, so its ring comes
+   up nearer them: 8 dB louder, measured the same way, every strike of the
+   three and the six still standing out of the ring, and the ring still dying
+   away, never swelling. Each line: filters as
+   [type, Hz, Q, dB], then the squeeze as [threshold dB, knee dB, ratio,
+   attack s, release s], then the gain after it, and its share into the hall. */
+export const CLAPPER_RATE = 0.6;
+/* each clap played on its own, from just before it lands (LEAD), and let go
+   60 ms of the recording after it lands, over 50 ms: squeezed louder, a
+   clap's last whisper would come up with it, and the recording's second clap
+   has a hundredth of a second of silence cut into that whisper, which louder
+   is a stutter */
+export const CLAP_LEAD = 0.003, CLAP_GATE = 0.06, CLAP_FADE = 0.05;
+export const CLAPPER_LINE = { eq: [["highshelf", 3200, 0.7, -10], ["peaking", 800, 1, 7]], squeeze: [-18, 0, 20, 0.001, 0.02], gain: 2.5, wet: 0.3 };
+export const BELL_LINE = { eq: [], squeeze: [-10, 0, 6, 0.001, 0.12], gain: 2 };
+/* one line, built into the engine: the sound goes in at its first filter */
+function lineOf(a, into, o, hall) {
+  const g = a.createGain(), k = a.createDynamicsCompressor(), q = o.squeeze;
+  g.gain.value = o.gain;
+  k.threshold.value = q[0]; k.knee.value = q[1]; k.ratio.value = q[2]; k.attack.value = q[3]; k.release.value = q[4];
+  k.connect(g); g.connect(into);
+  if (o.wet && hall) { const w = a.createGain(); w.gain.value = o.wet; g.connect(w); w.connect(hall); }
+  let head = k;
+  o.eq.slice().reverse().forEach(([type, f, Q, db]) => { const b = a.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = Q; b.gain.value = db; b.connect(head); head = b; });
+  return head;
 }
 
 export const MODES = [["mix", "STAY SILENT"], ["loud", "PLAY ANYWAY"]];
@@ -188,6 +261,22 @@ function noiseOf(a) {
   let s = 22222;
   for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; }
   return b;
+}
+/* THE CEILING, after the limiter: a limiter takes a couple of thousandths of
+   a second to clamp down, and a clap squeezed louder can get past it, over
+   full scale, where a phone's speaker crackles. Anything over 0.85 is
+   rounded off, gently, and nothing goes over 0.96. A phone that can't make
+   it goes straight out from the limiter. */
+export const CEILING = [0.85, 0.96];
+export function ceilingCurve(n) {
+  const c = new Float32Array(n), [k, top] = CEILING, room = top - k;
+  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, m = Math.abs(x); c[i] = Math.sign(x) * (m <= k ? m : k + room * Math.tanh((m - k) / room)); }
+  return c;
+}
+function ceilingOf(a, limit) {
+  const w = a.createWaveShaper();
+  w.curve = ceilingCurve(4097);
+  limit.disconnect(); limit.connect(w); w.connect(a.destination);
 }
 /* the hall: a sound's echo off the walls of a big room, dying away in
    about a second, mixed in quietly behind the clapper and the bell */
@@ -211,9 +300,9 @@ function hallOf(a, into) {
   cv.connect(g); g.connect(into);
   return cv;
 }
-/* a sound's way out: straight out, and a share of it into the hall */
-function send(c, g, wet) {
-  g.connect(out);
+/* a sound's way out: straight out, or through the clapper's or the bell's line, and a share of it into the hall */
+function send(c, g, wet, via) {
+  g.connect((via && line[via]) || out);
   if (wet && room) { const s = c.createGain(); s.gain.value = wet; g.connect(s); s.connect(room); }
 }
 
@@ -234,7 +323,7 @@ function tone(f, at, dur, o) {
     if (p.tau) g.gain.setTargetAtTime(0.0001, t + att, p.tau);
     else if (p.flat) { g.gain.setValueAtTime(vol, t + Math.max(att, dur - 0.03)); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
     else g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(g); send(c, g, p.wet);
+    osc.connect(g); send(c, g, p.wet, p.via);
     osc.start(t); osc.stop(t + (p.tau ? Math.max(dur, p.tau * 7) : dur) + 0.05);
   } catch (e) {}
 }
@@ -252,7 +341,7 @@ function crack(at, o) {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.0007);
     g.gain.setTargetAtTime(0.0001, t + 0.0007, tau);
-    src.connect(fl); fl.connect(g); send(c, g, p.wet);
+    src.connect(fl); fl.connect(g); send(c, g, p.wet, p.via);
     src.start(t, p.from || 0); src.stop(t + tau * 8 + 0.02);
   } catch (e) {}
 }
@@ -266,20 +355,21 @@ function blip(f, at, dur, vol) {
 
 /* THE CLAPPER, as the app makes it when the recording isn't ready: two
    hardwood boards slapped together on the ring apron. One knock is a crack
-   of noise, sharpest around 2 kHz, gone in a few hundredths of a second,
-   with the short hollow note of the wood inside it and a little of the hall
-   after it. */
+   of noise, with the short hollow note of the wood inside it and a little of
+   the hall after it, gone in a few hundredths of a second. Pitched and spaced
+   as the recording is played, at CLAPPER_RATE, through the clapper's line. */
+const D = CLAPPER_RATE;
 function knock(at, k, n) {
-  const from = 0.11 * n;
-  crack(at, { f: 1900, q: 0.8, tau: 0.013, vol: 2.5 * k, wet: 0.5, from });
-  crack(at, { f: 4300, q: 1.3, tau: 0.006, vol: 1.3 * k, wet: 0.3, from: from + 0.05 });
-  crack(at, { f: 820, q: 1.6, tau: 0.026, vol: 1.7 * k, wet: 0.45, from: from + 0.02 });
-  tone(1180, at, 0.05, { vol: 0.6 * k, attack: 0.0008, tau: 0.035, wet: 0.35 });
-  tone(2140, at, 0.04, { vol: 0.3 * k, attack: 0.0008, tau: 0.018, wet: 0.25 });
-  tone(430, at, 0.05, { vol: 0.5 * k, attack: 0.0008, tau: 0.025 });
+  const from = 0.11 * n, via = "clapper";
+  crack(at, { f: 1900 * D, q: 0.8, tau: 0.013 / D, vol: 2.5 * k, wet: 0.5, from, via });
+  crack(at, { f: 4300 * D, q: 1.3, tau: 0.006 / D, vol: 1.3 * k, wet: 0.3, from: from + 0.05, via });
+  crack(at, { f: 820 * D, q: 1.6, tau: 0.026 / D, vol: 1.7 * k, wet: 0.45, from: from + 0.02, via });
+  tone(1180 * D, at, 0.05 / D, { vol: 0.6 * k, attack: 0.0008, tau: 0.035 / D, wet: 0.35, via });
+  tone(2140 * D, at, 0.04 / D, { vol: 0.3 * k, attack: 0.0008, tau: 0.018 / D, wet: 0.25, via });
+  tone(430 * D, at, 0.05 / D, { vol: 0.5 * k, attack: 0.0008, tau: 0.025 / D, via });
 }
-/* three claps, 0.3 seconds apart as the recording has them: ten seconds left */
-const KNOCKS = [[0, 1], [0.3, 0.93], [0.6, 0.97]];
+/* three claps, 0.3 seconds apart as the recording has them, played at CLAPPER_RATE: half a second apart. Ten seconds left */
+const KNOCKS = [[0, 1], [0.3 / D, 0.93], [0.6 / D, 0.97]];
 
 /* THE RING BELL, as the app makes it when the recording isn't ready: a
    gong struck with a metal hammer. A struck bell is a handful of notes that
@@ -291,31 +381,36 @@ const BELL_HZ = 650;
 const BELL = [[1, 0.46, 0.95], [1.0028, 0.17, 0.85], [2.756, 0.46, 0.6], [2.7595, 0.16, 0.52], [5.404, 0.27, 0.3], [5.414, 0.09, 0.27],
   [8.933, 0.15, 0.17], [13.34, 0.08, 0.1], [18.64, 0.04, 0.06]];
 function strike(at, k) {
-  crack(at, { f: 5200, q: 0.7, tau: 0.004, vol: 0.5 * k, wet: 0.3 });
-  crack(at, { f: 2600, q: 3, tau: 0.008, vol: 0.28 * k, wet: 0.3, from: 0.4 });
-  BELL.forEach(([m, vol, tau]) => tone(BELL_HZ * m, at, 0.2, { vol: vol * k, attack: 0.0015, tau, wet: 0.35 }));
+  crack(at, { f: 5200, q: 0.7, tau: 0.004, vol: 0.5 * k, wet: 0.3, via: "bell" });
+  crack(at, { f: 2600, q: 3, tau: 0.008, vol: 0.28 * k, wet: 0.3, from: 0.4, via: "bell" });
+  BELL.forEach(([m, vol, tau]) => tone(BELL_HZ * m, at, 0.2, { vol: vol * k, attack: 0.0015, tau, wet: 0.35, via: "bell" }));
 }
 /* the timekeeper's three quick strikes, a quarter of a second apart, as the recording has them */
 const TRIPLE = [0, 0.25, 0.5];
-/* a timer done: the three, and three more straight after. The recording's
-   own first strikes are its softest, lost under the ringing if it's played
-   again on top of itself, so the three after are single strikes (its last,
-   loudest one), each clear above the ring. */
-const AFTER = [0.75, 1, 1.25];
+/* a timer done: the three, and the three again straight after. The first
+   is let go as the second starts, so the two never ring on top of each other.
+   (Until brief 46 the three after were single strikes, each the recording's
+   last; squeezed louder through the bell's line, single strikes laid over
+   each other's ring ran together into one, where the timekeeper's own three
+   stay three, measured.) */
+const AGAIN = 0.75;
 
 export const cue = {
   tick: () => blip(1000, 0, 0.15, 0.55),
-  /* the recorded clapper; the made one if it isn't ready */
-  warn: () => { if (!sample("clapper", 0, 0)) KNOCKS.forEach(([a, k], n) => knock(a, k, n)); },
+  /* the recorded clapper, clap by clap, as far apart as the recording has them at CLAPPER_RATE; the made one if it isn't ready */
+  warn: () => {
+    const t = SAMPLE.claps || CLAPS, from = t.map((x) => Math.max(0, x - CLAP_LEAD));
+    if (!SAMPLE.clapper || !from.map((f) => sample("clapper", (f - from[0]) / CLAPPER_RATE, f, 1, CLAP_GATE / CLAPPER_RATE, CLAP_FADE)).every(Boolean)) KNOCKS.forEach(([a, k], n) => knock(a, k, n));
+  },
   go: () => { blip(880, 0, 0.14, 0.5); blip(1319, 0.16, 0.34, 0.6); },
   ease: () => { blip(784, 0, 0.16, 0.5); blip(523, 0.18, 0.4, 0.55); },
   change: () => { blip(1175, 0, 0.12, 0.5); blip(1175, 0.18, 0.14, 0.5); },
   half: () => blip(880, 0, 0.25, 0.45),
-  /* one strike: the recording's last strike, ringing out. Three: the recording. Six: it, then three single strikes. */
+  /* one strike: the recording's last strike, ringing out. Three: the recording. Six: it, then it again. */
   bell: (n) => {
     if ((n || 1) === 1) { if (!sample("bell", 0, SAMPLE.strike || 0.5)) strike(0, 1); return; }
-    if (!sample("bell", 0, 0, 1, n === 3 ? AFTER[0] : 0)) TRIPLE.forEach((d) => strike(d, 0.8));
-    if (n === 3) AFTER.forEach((at, i) => { if (!sample("bell", at, SAMPLE.strike || 0.5, 0.85, i < AFTER.length - 1 ? AFTER[i + 1] - at : 0)) strike(at, 0.8); });
+    if (!sample("bell", 0, 0, 1, n === 3 ? AGAIN : 0)) TRIPLE.forEach((d) => strike(d, 0.8));
+    if (n === 3 && !sample("bell", AGAIN, 0, 1)) TRIPLE.forEach((d) => strike(AGAIN + d, 0.8));
   },
   done: () => cue.bell(3),
 };

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { C, soft, tone as toneOf, dsp, bdy, mno, big, mmss, buzz, Fld, RAD, FS, CheckDot, Icon, words } from "./ui.jsx";
 import { beep as tone, play } from "./sound.js";
+import { holdScreen } from "./screen.js";
 
 /* ================================================================
    ONE THING AT A TIME
@@ -138,6 +139,9 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
   const keep = useRef(onAt); keep.current = onAt;
   const beep = useCallback((f, ms) => { if (sound) tone(f, ms); }, [sound]);
   const cue = useCallback((name) => { if (sound) play(name); }, [sound]);
+  /* the screen kept on while GET SET or a hold runs, as a timer keeps it (screen.js): a locked phone plays no clapper */
+  useEffect(() => { holdScreen("routine", s.ph === "set" || s.ph === "run"); }, [s.ph]);
+  useEffect(() => () => holdScreen("routine", false), []);
   /* each sound once: the 3-2-1 once a second, the clapper once a hold */
   const once = (key, name) => { if (said.current.indexOf("|" + key + "|") >= 0) return; said.current = (said.current + "|" + key + "|").slice(-200); cue(name); };
   /* a card coming up: a HOLD card gets its GET SET once the routine is going */
