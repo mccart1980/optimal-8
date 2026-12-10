@@ -41,7 +41,7 @@ Carbohydrate is matched to the work: dense and fast around the sessions (bananas
 
 The bottle is the constant; the carb is whatever sits best at that hour. Nothing with fibre or fat this close to a session.
 
-**Tuesday, Thursday and Saturday — the tendon days — add collagen:** 15 g of collagen or gelatin powder stirred into the bottle, with a small glass of orange juice (about 150 ml, about 65 kcal) for the vitamin C. Taken 30–60 minutes before the jumps and the tendon holds, it gives the tendons more of the material they rebuild from. The evidence is early; the cost is small.
+**The tendon days — Monday, Thursday and Saturday in Strength, Power and Physique from 14 December; Tuesday, Thursday and Saturday in Prep and the camp — add collagen:** 15 g of collagen or gelatin powder stirred into the bottle, with a small glass of orange juice (about 150 ml, about 65 kcal) for the vitamin C. Taken 30–60 minutes before the jumps and the tendon holds, it gives the tendons more of the material they rebuild from. The evidence is early; the cost is small. The days are the ones with the leg tendons' own cards and the jumps: from 14 December Strength, Power and Physique has those on Monday, not Tuesday, so the collagen moved with them.
 
 ## BREAKFAST · ~570 kcal (BIG on Wednesday, Saturday, Sunday: ~710)
 

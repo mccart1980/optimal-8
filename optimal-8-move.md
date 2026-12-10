@@ -22,14 +22,15 @@ It should have been here from the start. When MOVE was written I checked this fi
 
 ### What it is
 
-Seven families of moves, called lines here. Each is a ladder: a level is one move, you learn it, own it, and go up to the next.
+Eight families of moves, called lines here. Each is a ladder: a level is one move, you learn it, own it, and go up to the next.
 
 - **The bear line** — crawls, belly down on hands and feet.
 - **The crab line** — walks, belly up on hands and feet.
 - **The squat line** — low walks and jumps on your feet.
 - **The long line** — walks with the hips high and the legs long.
 - **The ape line** — from a deep squat, the hands go down and the feet travel after them.
-- **The switches** — the moves that turn one position into another: bear to crab, the kicks, the scorpion, the roll.
+- **The switches** — the moves that turn one position into another: bear to crab, the kicks, the scorpion, and the same with a hop.
+- **The rolls** — rolling along the floor and coming back up: the reaching roll, the rolling switch, the side fall and the shoulder roll.
 - **The flow** — the moves you own, linked without stopping.
 
 Together they put your bodyweight through the wrists, shoulders, hips, knees and ankles at the ends of their range; they make the trunk hold still while the arms and legs move, and turn when you want it to; and they train what no single exercise does: opposite limbs moving together, changing level and direction, and getting from one position to the next without a break.
@@ -39,19 +40,24 @@ Together they put your bodyweight through the wrists, shoulders, hips, knees and
 - **It makes people move better.** In an 8-week trial of this kind of training, 42 active adults, two 60-minute classes a week, the trained group improved their movement-screen score and their active range at the hip and the shoulder; the group that didn't train didn't.
 - **It didn't beat anything for strength.** In the same trial balance, grip strength and push-up endurance came out no different between the groups. Your strength comes from the gym. This is for how you move.
 - **It trains the brain's side of movement.** In a small 4-week trial it improved the sense of where a joint is, and a test of mental flexibility.
+- **It made athletes quicker on their feet, in one trial.** Thirty-eight university basketball players, 12 weeks: the half who added two sessions a week of this to their normal training improved more in agility, core endurance, joint position sense, repeated sprints and flexibility. Jump height came out the same.
+- **Rolling is how a fall is made safe.** Martial-arts falling turns a fall into a roll. Experienced fallers hit the floor about 30% less hard at the hip, and people who had never done it hit it about 12% less hard after half an hour's teaching. That's what the rolls' ladder is for.
+- **Balance only improves in the tasks you practise.** Crawling didn't improve standing balance in the 8-week trial, and across the balance trials there's little or no carry-over from one balance task to another. So RANGE has two: standing still with your eyes closed, and reaching on one leg.
 - **Past that, it's coaching, not trials:** the order of the ladders, the doses and the flows. Nobody has tested one primal system against another.
 
 ### How to practise
 
 1. **Slow and quiet.** If a hand or a foot slaps the floor, you're going too fast. Quiet means controlled.
 2. **Little and often.** Skill comes from how often you practise, not how long: a few minutes every day beats an hour once a week. That's why it's in every morning block and every evening.
-3. **Own it before you move on.** You own a level when it's smooth, quiet and unbroken, both ways, two sessions running. Then go up one. The app shows the level you're on for every line, and its buttons move it up and down.
+3. **Own it before you move on.** You own a level when it's smooth, quiet and unbroken, both ways, two sessions running. Then go up one. A flow goes up only when you own every move in the next one on its own line. The app shows the level you're on for every line, and its buttons move it up and down.
 4. **Never to failure.** This is practice. When it gets ragged, stop, take a breath and start again. Tired, sloppy reps teach the wrong thing.
 5. **Both sides, every direction.** Whatever you do to the right, do to the left. Forward, then backward, then sideways.
 6. **Your wrists carry you, bent back, in nearly every move, and they adapt slowly.** Ten wrist rocks each way come first, every morning and every evening. A wrist that hurts more than 2 out of 10 in a crawl: do it on your fists, or holding two dumbbells that can't roll, and stay on the level you're on.
 7. **Crawls and low walks in the morning. The moves that bend and twist are in the evening,** once you've been up and moving all day.
+8. **Slow first, quick last.** Every move is learned slow. Quick comes in at the top of two ladders only: the switches with a hop, and the last free flow. Quick still means quiet.
+9. **Barefoot at home, on a mat.** In the evenings your feet and toes work in every move, and they can't in shoes. The rolls are on a mat or grass, never a hard floor.
 
-### The seven ladders
+### The eight ladders
 
 Every line starts at level 1 on Monday 14 December.
 
@@ -60,8 +66,9 @@ Every line starts at level 1 on Monday 14 December.
 1. **Bear walk** — on hands and feet, knees bent and off the floor, hips a little higher than your shoulders, back flat. Step the opposite hand and foot together in small steps, your hands landing quietly.
 2. **Bear walk, every direction** — the same walk forward, then backward, then sideways each way.
 3. **Low tiger crawl** — the bear walk with your knees an inch off the floor and your hips level with your shoulders, back flat as a table. Short steps; nothing sways.
-4. **Gator crawl** — a push-up held at the bottom, chest a hand's width off the floor, elbows bent and close to your ribs, body in one line. Travel forward like that, the opposite hand and foot moving together.
-5. **Lizard crawl** — from the gator crawl, reach one hand a long way forward and step the opposite foot up wide, its knee out to the side. Sink your chest low as your weight comes onto the front arm, then reach with the other hand. Long, slow, low steps, your hips turning as you go.
+4. **Elbow tiger crawl** — the low tiger crawl on your forearms. Elbows under your shoulders, forearms flat on the floor and pointing forward, knees an inch off the floor, hips level with your shoulders. Crawl forward, the opposite elbow and knee moving together, in short steps; nothing sways.
+5. **Gator crawl** — a push-up held at the bottom, chest a hand's width off the floor, elbows bent and close to your ribs, body in one line. Travel forward like that, the opposite hand and foot moving together.
+6. **Lizard crawl** — from the gator crawl, reach one hand a long way forward and step the opposite foot up wide, its knee out to the side. Sink your chest low as your weight comes onto the front arm, then reach with the other hand. Long, slow, low steps, your hips turning as you go.
 
 **The crab line** — Tuesday's, Wednesday's, Saturday's and Sunday's morning blocks, and both flow evenings. Belly up on hands and feet, hips up, shoulders pulled down away from your ears.
 
@@ -73,11 +80,12 @@ Every line starts at level 1 on Monday 14 December.
 **The squat line** — Monday's, Wednesday's and Thursday's morning blocks, and Wednesday evening. Low on your feet, chest up, heels down as far as they go, knees over your toes.
 
 1. **Low walk** — hands at your chest, sit down until your thighs are level with the floor, and walk forward at that height in short steps, chest up, your head never bobbing.
-2. **Duck walk** — the same walk in a deep squat, hips below your knees, heels down as far as they go, chest up.
-3. **Duck walk, every direction** — forward, backward and sideways each way, staying deep.
-4. **Frog jump** — from the deep squat, hands on the floor between your feet. Jump forward and a little up, and land softly back in the deep squat, hands down again.
-5. **Duck walk with a knee drop** — each step, turn your back knee inward and down to touch the floor beside your front heel, then rise over the front foot and step through.
-6. **Cossack flow** — feet wide, hands up in front of your chest. Sit into a deep side lunge over your right foot, the left leg straight and its toes up. Lower your right knee to the floor beside your right foot, then rise back into the side lunge. Shift through the deep squat, staying low, into the side lunge over your left foot, and do the same that side. Back and forth, never standing up.
+2. **Horse walk** — feet wide apart, toes turned out a little, hands at your chest. Sit down between your knees until your thighs are near level with the floor, knees pushed out over your toes, back tall. Walk forward at that height: swing one foot round in a half circle past the other and set it down wide again. Your head never bobs.
+3. **Duck walk** — the same walk in a deep squat, hips below your knees, heels down as far as they go, chest up.
+4. **Duck walk, every direction** — forward, backward and sideways each way, staying deep.
+5. **Frog jump** — from the deep squat, hands on the floor between your feet. Jump forward and a little up, and land softly back in the deep squat, hands down again.
+6. **Duck walk with a knee drop** — each step, turn your back knee inward and down to touch the floor beside your front heel, then rise over the front foot and step through.
+7. **Cossack flow** — feet wide, hands up in front of your chest. Sit into a deep side lunge over your right foot, the left leg straight and its toes up. Lower your right knee to the floor beside your right foot, then rise back into the side lunge. Shift through the deep squat, staying low, into the side lunge over your left foot, and do the same that side. Back and forth, never standing up.
 
 **The long line** — Evenings only. Hands and feet on the floor, hips high.
 
@@ -92,17 +100,27 @@ Every line starts at level 1 on Monday 14 December.
 2. **Travelling ape** — from the deep squat, put both hands on the floor to one side. Lean your weight onto them and hop both feet across to land softly in the squat beside your hands. Three one way, three back.
 3. **Gorilla walk** — from the deep squat, reach both hands forward to the floor, lean onto them and hop both feet up to land outside your hands. Keep going forward; turn round the same way.
 4. **Travelling ape, hips high** — the travelling ape with your hips lifting above your shoulders as your feet cross, legs swinging through the air, landing without a sound.
+5. **Travelling ape with a pause** — the hips-high ape, stopping for one second at the top: your weight on your hands, arms straight, hips above your shoulders, knees tucked, feet off the floor. Then land without a sound.
+6. **Low cartwheel** — on a mat or grass, with clear floor either side of you. Stand with your left side towards where you're going. Put your left hand on the floor beside your left foot, then your right hand beyond it, and let your legs follow over the top one at a time, bent and low: the right foot lands first, then the left. You finish side-on, a body length along. Then back the other way, right hand first. As it gets easy, lift your hips higher and straighten your legs.
 
-**The switches** — Evenings only. One switch at a time, slowly, one side then the other, stopping for a moment in every position before you leave it.
+**The switches** — Evenings only. One switch at a time, one side then the other, stopping for a moment in every position before you leave it. Slow, until the last two levels: those are quick.
 
 1. **Bear to crab** — from the bear, lift one hand and the opposite foot. Turn your hips to the ceiling and step that foot through underneath you, so you sit into the crab. Reverse it back to the bear. Then the other side.
 2. **Side kick** — from the bear, lift one hand and the opposite foot, turn onto the outside of your planted foot and kick the lifted leg straight out to the side, an inch off the floor, your free hand coming to your chest. Pull it back to the bear. Then the other side.
 3. **Front kick** — from the bear, turn right over as if to the crab, and kick the travelling leg straight out in front of you, heel off the floor, hips low. Reverse it back to the bear. Then the other side.
 4. **Scorpion reach** — from the bear, lift one foot and reach it up and over behind you towards the opposite side, your hips turning to the ceiling, both hands planted, chest opening. Bring it back under control. Then the other side.
-5. **Rolling switch** — sit in a ball, hugging your shins. Roll back onto your shoulder blades, never your neck, and rock forward up onto your feet into the deep squat. Then the same, turning as you rock up to land facing sideways.
-6. **Shoulder roll from kneeling** — on a mat or grass, never a hard floor. Kneel on your left knee, right foot flat in front. Curve your right arm like a wheel and set its outside edge on the floor between your knees; tuck your chin and turn your head to the left, away from it. Lean forward and roll along the arm, over the back of your right shoulder and diagonally across your back to your left hip, and come up into a crouch. Your head never touches the floor. Then the other side.
-7. **Shoulder roll from a crouch** — the same roll from a low squat on your feet, the rolling arm curved like a wheel, coming up onto your feet. On a mat or grass. Then the other side.
-8. **Shoulder roll from the bear** — from the bear, step one foot up beside your hands, curve the arm on that side like a wheel and roll over that shoulder, coming up onto your feet and straight back down into the bear. On a mat or grass. Then the other side.
+5. **Scorpion switch** — start the scorpion reach, and let the foot keep going over until it lands flat on the floor on the far side. Turn your chest up to the ceiling after it, the hand on that foot's side leaving the floor and coming down behind you, and sit into the crab. Go back the way you came: the same foot lifts and reaches back over, and you turn belly down into the bear. Then the other side.
+6. **Bear to crab with a hop** — the bear to crab switch as one quick movement. Both feet leave the floor for a moment as you turn, and land together, softly, in the crab. Stop there; then hop back to the bear the same way. Then the other side. Quick, light and quiet.
+7. **Side kick with a hop** — from the bear, hop both feet off the floor and land in the side kick, the kicking leg long and an inch off the floor. Stop there; hop back to the bear; then the other side. Quick, light and quiet.
+
+**The rolls** — Evenings only, on a mat. One roll at a time, one side then the other, slow and soft: nothing thumps, and your head never takes your weight. From level 3 it's the way to fall without getting hurt.
+
+1. **Reaching roll** — lie on your back, arms long above your head, legs long. Reach your right arm across your body to the floor on your left and let it pull your head, shoulder, ribs and hips over, one after the other, until you're face down; your legs stay heavy and do nothing. Reach the same arm back behind you to roll home. Then lead with the left arm. Then lead with a leg, your arms doing nothing.
+2. **Rolling switch** — sit in a ball, hugging your shins. Roll back onto your shoulder blades, never your neck, and rock forward up onto your feet into the deep squat. Then the same, turning as you rock up to land facing sideways.
+3. **Side fall and roll** — on a mat. From the deep squat, slide your right foot forward and across in front of you and sit down softly onto the outside of your right hip, close to your left heel. Keep rolling back along the right side of your back, chin tucked, your head never touching the floor, your right arm landing long on the mat beside you. Rock back up the same path into the squat. Then the left side.
+4. **Shoulder roll from kneeling** — on a mat or grass, never a hard floor. Kneel on your left knee, right foot flat in front. Curve your right arm like a wheel and set its outside edge on the floor between your knees; tuck your chin and turn your head to the left, away from it. Lean forward and roll along the arm, over the back of your right shoulder and diagonally across your back to your left hip, and come up into a crouch. Your head never touches the floor. Then the other side.
+5. **Shoulder roll from a crouch** — the same roll from a low squat on your feet, the rolling arm curved like a wheel, coming up onto your feet. On a mat or grass. Then the other side.
+6. **Shoulder roll from the bear** — from the bear, step one foot up beside your hands, curve the arm on that side like a wheel and roll over that shoulder, coming up onto your feet and straight back down into the bear. On a mat or grass. Then the other side.
 
 **The flow** — Evenings only. Your level's flow, on repeat, the other way round each time through. Slow enough to be silent; when it breaks, start it again.
 
@@ -112,7 +130,10 @@ Every line starts at level 1 on Monday 14 December.
 4. **Flow 4, add the side kick** — from the bear, side kick right, back to the bear, side kick left, back to the bear; four steps of the bear walk; hop up into the deep squat; travelling ape twice each way; hop back to the bear; switch to the crab and back.
 5. **Flow 5, add the front kick and the long line** — from the bear, side kick right, then on round into the front kick, so you finish in the crab; four steps of the crab walk; switch back to the bear; push your hips up into the long line and walk it four steps; hop up into the deep squat; travelling ape back to where you started. Then the other side.
 6. **Flow 6, add the scorpion and the roll** — from the bear, scorpion reach right and back; side kick left; front kick round into the crab; switch back to the bear; hop up into the deep squat; the rolling switch; travelling ape twice each way. Then the other side.
-7. **Free flow** — no script. Any order, every move you own, both sides, without stopping until the bell.
+7. **Flow 7, add the lizard step and the crab reach** — from the bear, step your right foot up flat outside your right hand, knee wide, and sink your chest low: the lizard step. Lift your right hand, turn over and kick your left leg through to the front, so you finish in the crab. Push your hips up high and reach one arm up and over towards the other side, the crab reach, once each side. Switch back to the bear; hop up into the deep squat; travelling ape back to where you started. Then the other side.
+8. **Flow 8, add the shoulder roll and the hops** — on a mat or grass. From the bear, bear to crab with a hop, and hop back; side kick right; hop up into the deep squat; shoulder roll forward from the crouch, up onto your feet; turn round; travelling ape, hips high, back to where you started; hands down and hop back to the bear. Then the other side.
+9. **Free flow** — no script. Any order, every move you own, both sides, without stopping until the bell.
+10. **Free flow, changing speed** — no script. Twenty seconds as quick and light as you can keep it quiet, then twenty seconds slow, round and round until the bell.
 
 ### The mornings · the movement block from 14 December
 
@@ -135,33 +156,56 @@ Out of the blocks from 14 December: the 90/90 switches, the bird dog, the push-u
 
 | Evening | What | Minutes |
 | --- | --- | --- |
-| Monday, Tuesday, Thursday, Friday, Saturday | **PRIMAL PRACTICE**, then **RANGE** | 10, then 17 |
-| Wednesday | **PRIMAL FLOW A** · the hips and the floor · in Session A's place | 34 |
-| Sunday | **PRIMAL FLOW B** · the shoulders and the spine · in Session B's place | 30 |
+| Monday, Tuesday, Thursday, Friday, Saturday | **PRIMAL PRACTICE**, then **RANGE** | 11, then 25 |
+| Wednesday | **PRIMAL FLOW A** · the hips and the floor · in Session A's place | 37 |
+| Sunday | **PRIMAL FLOW B** · the shoulders and the spine · in Session B's place | 31 |
 
-**PRIMAL PRACTICE** · about 10 minutes · on a clock card keep moving until the bell: turn round when you run out of floor, and stop for a breath whenever it gets ragged.
+**PRIMAL PRACTICE** · about 11 minutes · on a mat · on a clock card keep moving until the bell: turn round when you run out of floor, and stop for a breath whenever it gets ragged.
 
 1. **Wrist prep** — on all fours, palms flat: rock forward and back 10 times with your fingers pointing forward, then 10 with your fingers turned back towards your knees; then, fingers forward again, lift your palms off the floor 10 times, keeping your fingers down.
 2. **Down dog and cobra** — 45 s. Hands and feet on the floor, hips pushed up and back as high as they go, heels reaching for the floor, head between your arms: three slow breaths. Then lower your hips towards the floor and lift your chest through your arms, shoulders down away from your ears: three slow breaths. Keep going from one to the other.
 3. **The long line** — 45 s, at your level.
 4. **The ape line** — 45 s, at your level.
 5. **The switches** — 1 min 30, at your level.
-6. **The flow** — 4 min, at your level.
+6. **The rolls** — 1 min, at your level.
+7. **The flow** — 4 min, at your level.
 
-**RANGE from 14 December** · about 17 minutes · straight after the practice. The long holds that open the positions the primal moves use: the hips, the hamstrings, the lower back and the shoulders.
+**RANGE from 14 December** · about 25 minutes · straight after the practice · a mat, a towel, a cushion and the bar. The long holds that open the positions the primal moves use, the balance and the neck, each at the dose that works.
 
-1. **90/90** — 45 s each side. Sit on the floor, one leg in front with the knee bent to a right angle and the shin across you, the other out to the side behind you. Fold your chest down over the front shin, breathing out. At halfway: press the front shin down into the floor for 5 seconds, relax, and fold further.
+1. **90/90** — 90 s each side. Sit on the floor, one leg in front with the knee bent to a right angle and the shin across you, the other out to the side behind you. Fold your chest down over the front shin, breathing out; press the shin down into the floor for 5 seconds, relax, and fold further. At halfway: sit up tall and turn your chest round towards your back leg, both sitting bones heavy on the floor, and let that hip sink. The front hip is turned out and the back hip turned in the whole time; the first half leans on the front one, the second on the back one.
 2. **Couch stretch** — 2 min each side. Back knee on a cushion against the sofa, that foot up on the sofa behind you, front foot flat. Squeeze the buttock of the back leg and lift your chest tall. At halfway: drive the back knee down for 5 seconds, relax, and lift taller.
 3. **Hamstring stretch in a doorway** — 2 min each side, as described under RANGE, below.
-4. **Lower back rotation** — 45 s each side. Lie on your back, arms out wide, knees bent, feet on the floor. Let both knees fall slowly to one side, as far as they go with both shoulders staying on the floor, and turn your head the other way.
-5. **Hang** — 60 s. Hang from the bar with your feet on the floor as much as you need, shoulders relaxed up by your ears, breathing out.
-6. **Cross-body stretch** — 45 s each side, as described under RANGE, below.
-7. **One-leg balance** — 30 s each leg, arms folded, at your level.
-8. **Child's pose, arms long** — 60 s. Kneel, big toes together, knees apart. Sit your hips back onto your heels and walk your hands forward along the floor as far as they go, forehead down, chest sinking between your arms.
+4. **Frog** — 90 s. On all fours on a mat, forearms on the floor, knees as wide apart as they go, shins parallel, feet turned out. Rock your hips slowly back towards your heels and forward again five times, then sit back as far as the stretch lets you and stay there, breathing out. It's the inner thighs' stretch.
+5. **Lower back rotation** — 45 s each side. Lie on your back, arms out wide, knees bent, feet on the floor. Let both knees fall slowly to one side, as far as they go with both shoulders staying on the floor, and turn your head the other way.
+6. **Hang** — 60 s. Hang from the bar with your feet on the floor as much as you need, shoulders relaxed up by your ears, breathing out.
+7. **Cross-body stretch** — 45 s each side, as described under RANGE, below.
+8. **Towel stretch** — 45 s each way round. Stand tall with a towel in one hand, dropped over that shoulder so it hangs down your back, that elbow pointing at the ceiling; the other hand takes hold of it behind you, as high up your back as it reaches. Pull up gently with the top hand so the bottom hand slides higher up your back, and keep it there, breathing out; every few breaths, a little higher. A stretch, never a pinch. It's the hands-behind-the-back standard, trained directly.
+9. **Neck turns** — 60 s. Tall, shoulders still: turn your head slowly to the right as far as it goes and stay for two slow breaths, then the left; each ear towards its shoulder for two breaths; chin to chest for two. Never forced.
+10. **One-leg balance** — 30 s each leg, arms folded, at your level.
+11. **One-leg reach** — 45 s each leg. Stand on one leg, hands on your hips, the knee a little bent. Reach the other foot along the floor as far forward as you can, touch lightly with no weight on it, and come back up without putting it down; then out behind you to its own side; then behind you and across. Round the three until the bell, the standing heel down.
+12. **Child's pose, arms long** — 60 s. Kneel, big toes together, knees apart. Sit your hips back onto your heels and walk your hands forward along the floor as far as they go, forehead down, chest sinking between your arms: three slow breaths. Then walk both hands over to the right until your left side stretches, three breaths; then over to the left.
 
 Out of RANGE from 14 December: the settle, the roller, the open book and the loaded rotation, the 90/90's push-and-relax and lift cards, the deep squat hold, the prayer stretch, the arm bar and the doorway chest stretch. The practice and the two flow evenings move those joints now.
 
-**PRIMAL FLOW A** · Wednesday evening · about 34 minutes · the hips and the floor · a mat, and room to take four steps.
+**The dose, area by area**, in minutes of long holds a week, each side. Range keeps improving up to about 10 minutes a week for a muscle and no further, however the week is split; your hips and shoulders, the stiffest, are taken to that mark.
+
+| Area | Minutes a week | From |
+| --- | --- | --- |
+| Front of the hip and thigh | 11 | The couch stretch, 2 min on five evenings; Wednesday's hip flexor stretch |
+| Hamstrings | 12 | The doorway stretch, 2 min on five evenings; Wednesday's and Sunday's stretches. The long line and the down dog load them every evening besides |
+| Hip turning out (the buttock) | 9 | The 90/90, 90 s on five evenings, the front hip; Wednesday's pigeon |
+| Hip turning in | 7½ | The 90/90, the back hip; the second half is aimed at it |
+| Inner thighs | 9 | The frog, 90 s on five evenings; Wednesday's frog rocks. The horse walk, the Cossack squat and the ape line load them long as well |
+| Overhead (the sides of the back) | 14 | The hang, Sunday's dead hang, the child's pose |
+| Back of the shoulder, and the hand up the back | 7½ | The cross-body stretch and the towel stretch's bottom hand, 45 s each on five evenings |
+| Back of the upper arm (the top hand) | 4 | The towel stretch's top arm, held bent overhead; the hang and the child's pose reach it too |
+| Lower back, turning | 4½ each way | The lower back rotation; Sunday's seated turn; the switches turn it under load every evening |
+| Calves and ankles | 1, loaded | Sunday's loaded knee to wall; every deep squat, duck walk and down dog bends the ankle under your weight |
+| Chest and front of the shoulder | 1 | Sunday's behind-the-back stretch; the crab line and the gym's presses stretch it under load on four mornings |
+| Neck | every evening | The neck turns on five evenings; Sunday's neck range with pushes |
+| Balance | 12½ in all | Two tasks on five evenings: standing still, and reaching. The trials' best results came from about three times that; the eyes-closed standard decides whether you need more |
+
+**PRIMAL FLOW A** · Wednesday evening · about 37 minutes · the hips and the floor · a mat, and room to take four steps.
 
 1. **Wrist prep**, as the practice.
 2. **Cat-camel** — 8 slow, as Session A.
@@ -170,16 +214,18 @@ Out of RANGE from 14 December: the settle, the roller, the open book and the loa
 5. **Floor hip extension** — 8, slow both ways. From the deep squat, put your hands on the floor behind you, fingers pointing back. Push your hips forward and up, letting your knees come down onto the mat, until your hips are straight and your chest is lifted; squeeze your backside for a second. Then sit back down into the squat.
 6. **The long line, the bear line, the crab line, the squat line, the ape line** — 60 s each, at your level.
 7. **The switches** — 3 min, at your level.
-8. **The flow** — 5 min, at your level.
-9. **90/90 to kneeling** — 5 each side, at your level, as Session A.
-10. **Seated hip march** — 2 × 8 each leg, at your level: Session A's straight-leg lift-offs, under the name you know them by, and your level carries over. Sit tall on the floor, legs straight out in front, toes up. Lift one heel 5 cm off the floor without leaning back, hold 2 seconds, lower; then the other leg. It trains the front of the hip at the top of its range, the strength that lifts the knee.
-11. **Hip flexor and hamstring** — 90 s each side. Kneel on one knee, the other foot flat in front. Sink your hips forward and down until the front of the back hip stretches, chest tall: three slow breaths. Then sit your hips back towards your back heel, straighten the front leg with its toes up, and fold over it with a long back: three slow breaths. Keep going from one to the other.
-12. **Frog rocks** — 10 slow, then hold the last for 30 s, as Session A.
-13. **Pigeon** — 90 s each side, as Session A; in weeks 9–12, 2 minutes with a push-and-relax at halfway.
-14. **Lower back rotation** — 45 s each side.
-15. **Child's pose, arms long** — 60 s.
+8. **The rolls** — 1 min 30, at your level.
+9. **The flow** — 5 min, at your level.
+10. **90/90 to kneeling** — 5 each side, at your level, as Session A.
+11. **Floor to standing** — 5, at your level. Sit cross-legged on the floor, then stand up, slowly, and sit back down the same way, the other leg crossed in front each time. It's the first standard, and from 14 December nothing else trained it directly.
+12. **Seated hip march** — 2 × 8 each leg, at your level: Session A's straight-leg lift-offs, under the name you know them by, and your level carries over. Sit tall on the floor, legs straight out in front, toes up. Lift one heel 5 cm off the floor without leaning back, hold 2 seconds, lower; then the other leg. It trains the front of the hip at the top of its range, the strength that lifts the knee.
+13. **Hip flexor and hamstring** — 90 s each side. Kneel on one knee, the other foot flat in front. Sink your hips forward and down until the front of the back hip stretches, chest tall: three slow breaths. Then sit your hips back towards your back heel, straighten the front leg with its toes up, and fold over it with a long back: three slow breaths. Keep going from one to the other.
+14. **Frog rocks** — 10 slow, then hold the last for 30 s, as Session A.
+15. **Pigeon** — 90 s each side, as Session A; in weeks 9–12, 2 minutes with a push-and-relax at halfway.
+16. **Lower back rotation** — 45 s each side.
+17. **Child's pose, arms long** — 60 s.
 
-**PRIMAL FLOW B** · Sunday evening · about 30 minutes · the shoulders and the spine · the bar, a mat, a stick, a dumbbell, and room to take four steps.
+**PRIMAL FLOW B** · Sunday evening · about 31 minutes · the shoulders and the spine · the bar, a mat, a stick, a dumbbell, and room to take four steps.
 
 1. **Wrist prep**, as the practice.
 2. **Neck range with pushes** — as Session B.
@@ -188,22 +234,56 @@ Out of RANGE from 14 December: the settle, the roller, the open book and the loa
 5. **Crab reach** — 5 each side. From the crab, push through your feet and drive your hips as high as they go. Take one hand off the floor and reach it up and over towards the other side, looking down past it at the floor, the planted arm straight. Hold 3 seconds, sit back to the crab, and change sides.
 6. **The ape line** — 60 s, at your level.
 7. **The switches** — 3 min, at your level.
-8. **The flow** — 6 min, at your level: the longest of the week.
-9. **Seated turn** — 6 each way, as Session B.
-10. **Seated reach** — 90 s. Sit on the floor, legs straight out in front and together, toes up. Sit tall, then reach both hands down your legs towards your toes, your chest leading, breathing out slowly. At halfway: press your heels and the backs of your knees down into the floor for 5 seconds, relax, and reach further.
-11. **Dead hang** — 2 min in total, in as few goes as you can.
-12. **Behind-the-back shoulder stretch** — 60 s, as Session B.
-13. **Loaded knee to wall** — 60 s each side, at your level, as Session B.
-14. **Child's pose, arms long** — 60 s.
+8. **The rolls** — 1 min 30, at your level.
+9. **The flow** — 6 min, at your level: the longest of the week.
+10. **Seated turn** — 6 each way, as Session B.
+11. **Seated reach** — 90 s. Sit on the floor, legs straight out in front and together, toes up. Sit tall, then reach both hands down your legs towards your toes, your chest leading, breathing out slowly. At halfway: press your heels and the backs of your knees down into the floor for 5 seconds, relax, and reach further.
+12. **Dead hang** — 2 min in total, in as few goes as you can.
+13. **Behind-the-back shoulder stretch** — 60 s, as Session B.
+14. **Loaded knee to wall** — 60 s each side, at your level, as Session B.
+15. **Child's pose, arms long** — 60 s.
 
-**What left Sessions A and B on 14 December:** the settle, the curl-up, the side bridge, floor to standing, the one-leg balance (it's in RANGE, five evenings a week), the reverse Nordic, the prone hip inward turn and the nerve sliders; the chest lifts, the overhead, turn-out and turn-in lifts, the single-leg calf raise and the arm bar. The crawls train the trunk held still; the crab, the down dog and the kicks are end-of-range strength with your bodyweight on it; the gym has the front of the thigh, the calves and the shoulder's turners, heavier, on its tendon cards; and the fifteen standards still test every one of those ranges at every test. If a standard stalls, its exercise comes back.
+**What left Sessions A and B on 14 December:** the settle, the curl-up, the side bridge, the one-leg balance (it's in RANGE, five evenings a week), the reverse Nordic, the prone hip inward turn and the nerve sliders; the chest lifts, the overhead, turn-out and turn-in lifts, the single-leg calf raise and the arm bar. The crawls train the trunk held still; the crab, the down dog and the kicks are end-of-range strength with your bodyweight on it; the gym has the front of the thigh, the calves and the shoulder's turners, heavier, on its tendon cards; and the fifteen standards still test every one of those ranges at every test. If a standard stalls, its exercise comes back. Floor to standing left with them and came back on Wednesday evening after the audit of 10 December: a standard needs its own practice.
 
 ### The road
 
-- **The first two months:** the first two or three levels of each line, and flows 1 to 3. The positions stop feeling awkward, and your wrists and shoulders get used to carrying you.
-- **Months three to six:** the low crawls, the kicks and flows 4 and 5. This is where it starts to look like one continuous movement.
-- **Six months to a year:** the lizard crawl, the scorpion, the rolling switch, the shoulder roll, flow 6 and the free flow.
-- **The honest part.** The people you've watched move like this have done it nearly every day for years. About 88 minutes a week of practice, which is what this is, gets a strong, stiff man moving freely on the floor within months and to a free flow of the moves on these ladders in about a year. It doesn't give you hand balancing or cartwheels; those can come once the free flow is yours. The shoulder roll is on the switches' ladder, learned in three stages, on a mat or grass.
+- **The first two months:** the first two or three levels of each line, the reaching roll and the rolling switch, and flows 1 to 3. The positions stop feeling awkward, and your wrists and shoulders get used to carrying you.
+- **Months three to six:** the low crawls, the kicks, the side fall and flows 4 and 5. This is where it starts to look like one continuous movement.
+- **Six months to a year:** the lizard crawl, the scorpion and its switch, the shoulder roll, flows 6 to 8 and the free flow.
+- **After that:** the hops, the pause on your hands, the low cartwheel and the free flow at changing speed.
+- **The honest part.** The people you've watched move like this have done it nearly every day for years. About 96 minutes a week of practice, which is what this is, gets a strong, stiff man moving freely on the floor within months and to a free flow of the moves on these ladders in about a year. Held balances on your hands are in the skill block, on the bars, not here; the low cartwheel is the last level of the ape line. The rolls have their own ladder: the shoulder roll is learned in three stages, on a mat or grass.
+
+### The audit of 10 December
+
+Your list wasn't the whole field, so the whole field was checked: every move in Animal Flow's first two levels, GMB's four families and its thirty-odd named patterns, MovNat's ground movement, Ido Portal's locomotion, Original Strength's five resets, yoga's floor holds and martial-arts falling, set against these ladders one by one; and every stretch set against the dose that works.
+
+**What was missing. All of it starts on Monday 14 December:**
+
+- **The rolls had no practice of their own.** They sat at the top of the switches' ladder, months away, and once you reached them the switches would have stopped. Rolling is its own family in every system. It's now the eighth ladder, with a minute every evening and a minute and a half on both flow evenings.
+- **The reaching roll and the side fall** weren't here at all: the first is how rolling is learned, the second is how a fall sideways or backwards is made safe.
+- **The elbow tiger crawl,** from your own list and MovNat's forearm crawl: level 4 of the bear line.
+- **The horse walk,** Ido Portal's wide low walk, the inner thighs strong at their longest: level 2 of the squat line.
+- **The scorpion switch, and two switches with a hop:** the over-the-top way from the bear to the crab, and Animal Flow's quick versions. Until now nothing on the floor was quick.
+- **The pause on your hands and the low cartwheel:** the top of the ape line.
+- **Flows 7 and 8,** with the lizard step into the front kick, the crab reach, the shoulder roll and the hops; and a free flow that changes speed.
+- **Floor to standing,** back on Wednesday evening: a standard with nothing training it.
+- **RANGE was short in five places.** The hips' turners had 4 to 5 minutes a week and the inner thighs under 2, against a mark of 10; the hands-behind-the-back standard had no stretch of its own; the neck was trained once a week; and balance had 5 minutes a week on one task. The table under RANGE, above, is the dose now.
+
+**Left out, and why:**
+
+| Move | Why it isn't here |
+| --- | --- |
+| The back bridge (the wheel), and capoeira's bridge moves | They need far more opening in the shoulders and the upper back than anyone starts with, and forcing them gets you nothing. The cobra, the crab reach and the floor hip extension train that opening |
+| Held balances on your hands on the floor, and spins on them | A long hold with your whole weight on bent-back wrists. The handstand on the bars trains the same balance with the wrists straight |
+| The backward shoulder roll, the headstand, the forward roll over the head | The neck carries them when they're a little off. The rolling switch trains rolling backwards without it |
+| Fast gallops and kick-ups on the hands | Jarring on the wrists at speed, and nothing the ape line and the hops don't train |
+| Seal walks and army crawls | Dragging yourself by the arms: the gym's pulling is the same work, heavier |
+| Joint circles | No trial behind them, and every joint already goes to its end under load |
+| Climbing, vaulting, swinging bar to bar | They need kit. The hang and the gym's pull-ups are the base for them |
+| The splits and the pancake | No move here needs them. The frog, the Cossack squat and the horse walk take the inner thighs as far as is useful |
+| A chest stretch every evening | The chest is stretched under load in the gym and in the crab line on four mornings, and held on Sunday; no standard depends on it |
+
+Three names on your list match no move the systems agree on: the stick insect, the front hop to knee reach and the front monkey roll, which is most likely the shoulder roll from a crouch. The Komodo walk means different moves to different coaches; the two usual ones are the gator crawl and the lizard crawl, and both are here.
 
 ---
 
@@ -237,8 +317,8 @@ What each area needs, and where it's trained. **Block** is the gym morning, **A*
 | Monday, Tuesday, Thursday, Friday, Saturday evenings | **RANGE**, re-aimed | 21 |
 | Tuesday and Thursday evenings, 23 November to 13 December | **THE UPPER PUSHES**, before RANGE; from 14 December the shoulder and forearm work is in the gym | 8 |
 | Every gym morning, from 14 December | **THE PRIMAL BLOCK**: the movement block, with crawls and low walks in the single-joint drills' place | the same, but Saturday's a minute more |
-| Five evenings, from 14 December | **PRIMAL PRACTICE**, then RANGE re-aimed | 10, then 17 |
-| Wednesday and Sunday evenings, from 14 December | **PRIMAL FLOW A** and **PRIMAL FLOW B**, in Sessions A and B's place | 34 and 30 |
+| Five evenings, from 14 December | **PRIMAL PRACTICE**, then RANGE re-aimed | 11, then 25 |
+| Wednesday and Sunday evenings, from 14 December | **PRIMAL FLOW A** and **PRIMAL FLOW B**, in Sessions A and B's place | 37 and 31 |
 | Five evenings, from 14 December | **THE HOME PUSHES** and **THE HIP PAIR AT HOME**: every tendon area's third session of the week, before the practice or the flow | 48 a week |
 | Gone | The morning five on waking (rule 3 says why) | −5 a day |
 
@@ -256,13 +336,13 @@ What each area needs, and where it's trained. **Block** is the gym morning, **A*
 
 | Day | Morning block | Evening |
 | --- | --- | --- |
-| Monday | **Crawl and squat, then the hips** · 8 min | Primal practice, then RANGE · 27 min |
-| Tuesday | **Crawl and crab, then the shoulders** · 8 min | The shoulder pushes and the hip pair at home, then primal practice and RANGE · 41 min |
-| Wednesday | **Crawl, crab and squat** · 9 min | The calf and knee pushes, then **PRIMAL FLOW A** · 41 min |
-| Thursday | **Crawl, squat and sprint prep** · 12 min | The ankle pushes, then primal practice and RANGE · 37 min |
-| Friday | — | The forearm pushes, then primal practice and RANGE · 41 min |
-| Saturday | **Crawl and crab, then the shoulders** · 8 min | Primal practice, then RANGE · 27 min |
-| Sunday | **Crawl, crab and the whole body** · 10 min | **PRIMAL FLOW B** · 30 min |
+| Monday | **Crawl and squat, then the hips** · 8 min | Primal practice, then RANGE · 36 min |
+| Tuesday | **Crawl and crab, then the shoulders** · 8 min | The shoulder pushes and the hip pair at home, then primal practice and RANGE · 50 min |
+| Wednesday | **Crawl, crab and squat** · 9 min | The calf and knee pushes, then **PRIMAL FLOW A** · 47 min |
+| Thursday | **Crawl, squat and sprint prep** · 12 min | The ankle pushes, then primal practice and RANGE · 46 min |
+| Friday | — | The forearm pushes, then primal practice and RANGE · 50 min |
+| Saturday | **Crawl and crab, then the shoulders** · 8 min | Primal practice, then RANGE · 36 min |
+| Sunday | **Crawl, crab and the whole body** · 10 min | **PRIMAL FLOW B** · 31 min |
 
 ---
 
@@ -464,7 +544,7 @@ Until Sunday 13 December; from Monday 14 December the five evenings are the prim
 
 **How hard: 3 to 5 out of 10.** A clear stretch you can breathe through slowly, never forced. Harder stretching hasn't built more range than easy stretching, so there's nothing to gain by forcing it.
 
-**RANGE stays at full length, about 21 minutes and from 14 December about 17, until the range standards (3 to 8, 12, 13 and 15) are met or marked as your end.** It doesn't drop to THE KEEP at its week 13 in mid-January. The primal practice carries on either way.
+**RANGE stays at full length, about 21 minutes and from 14 December about 25, until the range standards (3 to 8, 12, 13 and 15) are met or marked as your end.** It doesn't drop to THE KEEP at its week 13 in mid-January. The primal practice carries on either way.
 
 ---
 
@@ -476,7 +556,7 @@ Every tendon your training and your everyday life lean on, loaded hard enough to
 
 1. **Heavy, or nothing happens.** In a 14-week trial, 3-second pushes at 90% of maximum made the Achilles stiffer; the same work at 55% didn't, though the calf still got stronger.
 2. **Hold each push about 3 seconds, then 3 off.** That raised Achilles stiffness 57% in 14 weeks; the same work as one 12-second hold raised it 25%.
-3. **About a minute of hard loading per tendon, three times a week.** Between 2.5 and 5 sessions and 3 to 5 minutes of hard loading a week worked about equally well; more wasn't better, and nothing less has been tested. Two gym sessions a week sat under that. I called it the low end of the range when the system was written; it was below the range. From 14 December every area has three sessions a week, two in the gym and one at home. The Achilles and the knee tendon get 3 minutes of hard holding a week in the hold blocks, the lowest dose the trials tested, and 5 minutes under load in the slow-lift blocks. The ankle, shoulder and forearm tendons get three sessions and about 2¼ minutes of hard holding, or about 3½ under load.
+3. **About a minute of hard loading per tendon, three times a week.** Between 2.5 and 5 sessions and 3 to 5 minutes of hard loading a week worked about equally well; more wasn't better, and nothing less has been tested. Two gym sessions a week sat under that. I called it the low end of the range when the system was written; it was below the range. From 14 December every area has three sessions a week, two in the gym and one at home. The Achilles and the knee tendon get 3 minutes of hard holding a week in the hold blocks, the lowest dose the trials tested, and 5 minutes under load in the slow-lift blocks. The ankle, shoulder and forearm tendons get the same 3 minutes of hard holding a week in the hold blocks, five sets on each gym card from 11 January, and about 3½ minutes under load in the slow-lift blocks. Until the audit of 10 December they had three sets in both, about 2¼ minutes of holding: under anything a trial has tested.
 4. **Once a day, with a day between.** Three hard sessions a day for 12 days made the Achilles less stiff; once a day left it unharmed. A tendon builds new collagen for about three days after loading, and breaks old collagen down first.
 5. **Long positions put more force through the tendon:** the heel dropped, the knee bent deep, the elbow almost straight.
 6. **Never stop.** Stiffness took 2 months to start rising and was up 50% at 3 months; a month after stopping it was back where it started.
@@ -489,9 +569,9 @@ Five areas, each loaded three times a week: twice in the gym, on the cards below
 | Area | The cards | Strength, Power and Physique | Prep and the camp | Minutes |
 | --- | --- | --- | --- | --- |
 | The lower leg and knee | **The Lower Tendons** | Monday, the knee straight · Saturday, the knee bent | Tuesday, the knee straight · Saturday, the knee bent | 10 |
-| The ankle and shin | **The Ankle Three** | Monday · Saturday | Tuesday · Saturday | 9 |
-| The shoulder | **The Shoulder Three** | Thursday, in the lower pushes' place · Sunday | Thursday · Sunday | 8 |
-| The elbow, wrist and hand | **The Forearm Five**, on three cards | Wednesday · Sunday | Monday · Thursday | 9 |
+| The ankle and shin | **The Ankle Three** | Monday · Saturday | Tuesday · Saturday | 9; 15 in the hold blocks |
+| The shoulder | **The Shoulder Three** | Thursday, in the lower pushes' place · Sunday | Thursday · Sunday | 8; 13 in the hold blocks |
+| The elbow, wrist and hand | **The Forearm Five**, on three cards | Wednesday · Sunday | Monday · Thursday | 9; 15 in the hold blocks |
 | The groin and outer hip | **The Hip Pair**, as before | Thursday · Saturday | Wednesday · Saturday | 5 |
 
 In Strength, Power and Physique the Monday cards go where the lower pushes were and after the split squat; Wednesday's and Sunday's first, straight after the movement block, while the forearms and shoulders are fresh; Saturday's straight after the movement block. The transition and the camp's final week keep the pushes they had, below.
@@ -502,7 +582,7 @@ In Strength, Power and Physique the Monday cards go where the lower pushes were 
 
 Four of either make a set. Holds load the tendon hardest at one angle; slow, heavy lifts load all of it. In a 12-week study, heavy knee extensions thickened the knee tendon near the kneecap and near the shin, and not in the middle: one angle builds part of a tendon. Swapping every four weeks gives each tendon both, and new numbers to beat.
 
-**How much.** One side at a time, the sides in turn, so each rests while the other works. The legs keep five sets, as the pushes had: about a minute of hard holding per tendon, or two of slow lifting. The new areas have three: about 36 seconds of hard holding, or 72 of slow lifting, per tendon each time. The home session is five sets of four pushes for every area: a minute of hard pushing per tendon.
+**How much.** One side at a time, the sides in turn, so each rests while the other works. The legs keep five sets, as the pushes had: about a minute of hard holding per tendon, or two of slow lifting. The new areas have three sets in the slow-lift blocks, 72 seconds of slow lifting per tendon each time, and five in the hold blocks, a minute of hard holding, as the legs: five from 11 January, after the audit of 10 December, so every tendon gets the 3 minutes a week the trials tested. The home session is five sets of four pushes for every area: a minute of hard pushing per tendon.
 
 **How hard:**
 - **The first two weeks of each style, the first time round** (14 to 27 December, and 11 to 24 January): holds at 8 out of 10; slow lifts at a weight that leaves four more in you.
@@ -515,20 +595,20 @@ Four of either make a set. Holds load the tendon hardest at one angle; slow, hea
 2. **Single-leg seated calf hold / single-leg seated calf raise, slow** — Saturday. On the seated calf raise machine, one foot on the platform, the pad on that thigh just above the knee. The same hold and lift. The bent knee puts the load on the deep calf muscle and the low end of the Achilles.
 3. **Single-leg knee hold / single-leg leg extension, slow** — both days. On the leg extension, one leg, your knee in line with the machine's pivot, the pad on the front of your ankle. Hold: lift until your shin is a third of the way up, hold it there, then lower until the weight just touches. Slow lift: until the leg is straight, and all the way back down.
 
-**The Ankle Three** — 3 × 4 each foot, the feet in turn, about 9 minutes. Sit on a bench side-on to a cable set at its lowest, legs straight out along the bench, heels just off its end, an ankle strap round the middle of the working foot (one on each foot saves time). The knee points at the ceiling the whole time: only the foot turns.
+**The Ankle Three** — 3 × 4 each foot in the slow-lift blocks and 5 × 4 in the hold blocks, the feet in turn, about 9 minutes, 15 in the hold blocks. Sit on a bench side-on to a cable set at its lowest, legs straight out along the bench, heels just off its end, an ankle strap round the middle of the working foot (one on each foot saves time). The knee points at the ceiling the whole time: only the foot turns.
 1. **Ankle turn-out** — the foot further from the cable turns its sole outward, away from the cable. The tendons down the outside of the ankle, the ones that catch a rolled ankle.
 2. **Ankle turn-in** — the foot nearer the cable turns its sole inward, away from the cable. The tendon down the inside of the ankle that holds the arch up.
 3. **Toe pull** — sit on the floor facing the cable, legs straight, the strap over the top of the working foot near the toes. Pull your toes up towards your shin, the heel staying on the floor. The shin, the tendon that lifts your foot every step.
 
-**The Shoulder Three** — 3 × 4 each arm, the arms in turn, then the raise, about 8 minutes. For the turns, stand side-on to a cable set at elbow height, the elbow bent to a right angle and tucked into your side, a rolled towel squeezed between your elbow and your ribs; only the forearm turns.
+**The Shoulder Three** — 3 × 4 each arm in the slow-lift blocks and 5 × 4 in the hold blocks, the arms in turn, then the raise, about 8 minutes, 13 in the hold blocks. For the turns, stand side-on to a cable set at elbow height, the elbow bent to a right angle and tucked into your side, a rolled towel squeezed between your elbow and your ribs; only the forearm turns.
 1. **Cable turn-out** — the handle in the hand further from the machine, the cable across your stomach. Turn your forearm outward, away from the machine. The back of the rotator cuff, which slows your arm down after every punch.
 2. **Cable turn-in** — the handle in the hand nearer the machine. Turn your forearm inward across your stomach. The front of the rotator cuff.
 3. **Thumbs-up raise** — both arms at once, a dumbbell in each hand: raise your straight arms forward and out in a V, halfway between straight ahead and straight out to the sides, thumbs up, to shoulder height and no higher. 30 seconds between sets. The top of the rotator cuff, the tendon that lifts your arm.
 
-**The Forearm Five** — on three cards, both hands at once with dumbbells, about 9 minutes.
-1. **Wrist extension + wrist curl**, alternated, 3 × 4 of each — sit on the end of a bench, forearms on your thighs, wrists just past your knees, a dumbbell in each hand. Palms down, lift the backs of your hands as high as they go: the tendon on the outside of the elbow, where tennis elbow starts. Then palms up, curl your hands up: the tendon on the inside of the elbow.
-2. **Thumb-side lever + little-finger-side lever**, alternated, 3 × 4 of each — stand tall, arms straight down, each dumbbell held at one end of its handle, your hand against one bell. With the dumbbell sticking out in front of your hand, lift the front end by cocking your wrists up towards your thumbs; with it sticking out behind, lift the back end towards your little fingers. Both sides of the wrist; the little-finger side is the one a hook lands on.
-3. **Forearm turns**, 3 × 4 each way — sit, forearms on your thighs, thumbs up, each dumbbell held at one end so it sticks straight up out of your fist. Tip it in towards your other hand, your palm turning down, and back up; then out, your palm turning up, and back up. The tendons that turn your forearm, at the elbow. 20 seconds between sets.
+**The Forearm Five** — on three cards, both hands at once with dumbbells, about 9 minutes, 15 in the hold blocks. Three sets of each in the slow-lift blocks, five in the hold blocks.
+1. **Wrist extension + wrist curl**, alternated, 3 × 4 of each, 5 × 4 in the hold blocks — sit on the end of a bench, forearms on your thighs, wrists just past your knees, a dumbbell in each hand. Palms down, lift the backs of your hands as high as they go: the tendon on the outside of the elbow, where tennis elbow starts. Then palms up, curl your hands up: the tendon on the inside of the elbow.
+2. **Thumb-side lever + little-finger-side lever**, alternated, 3 × 4 of each, 5 × 4 in the hold blocks — stand tall, arms straight down, each dumbbell held at one end of its handle, your hand against one bell. With the dumbbell sticking out in front of your hand, lift the front end by cocking your wrists up towards your thumbs; with it sticking out behind, lift the back end towards your little fingers. Both sides of the wrist; the little-finger side is the one a hook lands on.
+3. **Forearm turns**, 3 × 4 each way, 5 × 4 in the hold blocks — sit, forearms on your thighs, thumbs up, each dumbbell held at one end so it sticks straight up out of your fist. Tip it in towards your other hand, your palm turning down, and back up; then out, your palm turning up, and back up. The tendons that turn your forearm, at the elbow. 20 seconds between sets.
 
 **The numbers.** MOVE's test weeks have always had two: the towel calf raise's and the single-leg leg extension's heaviest 5, on Monday (in Prep and the camp, Tuesday). From 14 December the leg extension's are slow, full reps. From 11 January, every test week also has one for each new area, on the first morning of its week, in place of that exercise's sets: **the ankle turn-out** (Monday), **the wrist extension** (Wednesday) and **the cable turn-out** (Thursday); in Prep and the camp, Tuesday, Monday and Thursday. Each is the heaviest you can lift for 5 slow, full reps, one side at a time, logged for both sides. Not in the system's first week, because nobody tests an exercise on the day they learn it.
 
@@ -751,13 +831,15 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
 
 **From 14 December, the tendon system,** against the week before it, in Strength, Power and Physique: Monday 9 minutes more, Wednesday 9 more, Thursday 2 less, Saturday 9 more and Sunday 17 more; Tuesday the same. That's 42 more in the gym. The upper pushes leave Tuesday's and Thursday's evenings, 8 minutes each, and Session B goes back to 30: 21 less at home. About 21 minutes a week more in all. Thursday stays the longest work morning, 2 minutes shorter than it was. In Prep and the camp: Monday 9 more, Tuesday 9, Thursday 7, Saturday 9 and Sunday 8; Wednesday the same.
 
+**From 11 January, five sets on the ankle, shoulder and forearm cards in the hold blocks,** four weeks in every eight, after the audit of 10 December: in Strength, Power and Physique Monday 6 minutes more, Wednesday 6, Thursday 5, Saturday 6 and Sunday 11; in Prep and the camp Monday 6, Tuesday 6, Thursday 11, Saturday 6 and Sunday 5. About 34 minutes a week, in those weeks only.
+
 
 **From 14 December, primal movement, the third tendon session and the pairs,** against the same week without them, in Strength, Power and Physique, by the clock:
 - **The mornings:** about 6 minutes a week shorter. Saturday's block is a minute longer; the new pairs take 3 minutes off Wednesday, 2 off Saturday and 1 each off Thursday and Sunday. Monday and Tuesday are the same length.
-- **The five RANGE evenings:** about 27 minutes each, the practice and the new RANGE together. The old RANGE was listed at 21 and runs about 28 on the app's own clocks, with its 26 cards and the get-set before each hold, so these evenings are a little shorter than they really were.
-- **Wednesday and Sunday evenings:** 34 and 30: Wednesday's 3 minutes are the floor hip extension and the seated hip march, the rest as near as makes no difference to Sessions A and B.
+- **The five RANGE evenings:** about 36 minutes each, the practice (11) and the new RANGE (25) together. The old RANGE was listed at 21 and runs about 28 on the app's own clocks, with its 26 cards and the get-set before each hold, so these evenings are about 8 minutes longer than they really were. The audit of 10 December put 9 of those minutes in: a minute of rolls and 8 of RANGE, on the hips, the shoulders, the neck and balance.
+- **Wednesday and Sunday evenings:** 37 and 31: Wednesday's 6 minutes are the floor hip extension, the seated hip march, the rolls and floor to standing; Sunday's minute is the rolls.
 - **The home pushes:** 48 minutes a week, on Tuesday (14), Wednesday (10), Thursday (10) and Friday (14) evenings; in Prep and the camp, Monday (5), Tuesday (9), Thursday (20) and Saturday (14).
-- **Overall:** about 38 minutes a week more than now: 48 more of tendon work at home, 3 more on Wednesday evening, 6 less in the gym and about 7 less across the five RANGE evenings. The primal movement is about 88 minutes a week of practice, nearly all inside the time movement already had.
+- **Overall:** about 87 minutes a week more than now: 48 more of tendon work at home, about 38 more across the five RANGE evenings, 6 more on Wednesday evening, 1 more on Sunday's and 6 less in the gym. Forty-nine of those minutes are the audit of 10 December's. The primal movement is about 96 minutes a week of practice.
 
 **From 14 December, the transition's home pushes:** about 30 minutes a week more at home than its upper pushes: the ankle pushes and the hip pair on Friday (15), the forearm pushes on Saturday (14), and the shoulder pushes a minute longer than the upper pushes they replace.
 
@@ -799,7 +881,9 @@ Every major coach and system was checked for anything better. This is what each 
 | Dan John, Gray Cook | Carries, the Turkish get-up | Coaching practice | Yes: Sunday |
 | Gray Cook's movement screen | A score to predict injury | Doesn't predict injury well enough to use | No: the standards measure capacity instead |
 | Ido Portal, GMB, Animal Flow | Movement practice: crawls, switches and flows on the floor | Two small trials of this kind of training: 8 weeks improved a movement screen and active hip and shoulder range; 4 weeks improved joint position sense. No gain in strength or balance over doing nothing extra. No trial of one system against another | Yes, from 14 December: PRIMAL MOVEMENT. I first wrote "no trials" and left it out. That was wrong |
-| Yoga | Holds and flows | For back pain, little or no better than other exercise | No |
+| The same three, MovNat and Original Strength, move by move (10 December) | Rolling, the forearm crawl, the wide low walk, quick switches, hand-supported turns | A 12-week trial in basketball players: agility, core endurance, joint position sense and repeated sprints improved; jump height didn't | Yes: the eighth ladder and the new levels. What's left out is listed under The audit of 10 December |
+| Judo and aikido falling | Turning a fall into a roll | Experienced fallers land about 30% less hard at the hip; beginners about 12% less after half an hour's teaching | Yes: the rolls, from the side fall up |
+| Yoga | Holds and flows | For back pain, little or no better than other exercise | The holds, yes: the cobra, the down dog, the child's pose, the pigeon, the frog and the seated reach are yoga's. The classes, no |
 | Pilates | Controlled trunk work | Ranked well for back pain, low-quality evidence | Covered by the curl-up, side bridge and bird dog |
 | Tai chi | Slow balance work | Falls evidence uncertain; balance and functional exercise cut falls by 23% with high certainty | No: the balance work is the proven version |
 | Alexander technique | Lessons in posture and movement | 24 lessons cut chronic back disability in a large trial | Not training: worth knowing if back pain ever becomes chronic |
@@ -880,4 +964,8 @@ Every major coach and system was checked for anything better. This is what each 
 - Caekebeke P. et al. Acute complete and partial distal biceps tendon ruptures: what have we learned? EFORT Open Rev, 2021.
 - Buxton J.D. et al. The effects of a novel quadrupedal movement training program on functional movement, range of motion, muscular strength, and endurance. JSCR, 2022.
 - Matthews M.J. et al. Quadrupedal movement training improves markers of cognition and joint repositioning. Hum Mov Sci, 2016.
+- Savaş B.Ç. et al. Animal Flow as a supplementary training tool for basketball: a 12-week randomized controlled trial. Pamukkale J Sport Sci, 2025.
+- Weerdesteyn V. et al. Martial arts fall techniques reduce hip impact forces in naive subjects after a brief period of training. J Electromyogr Kinesiol, 2008.
+- Lesinski M. et al. Dose-response relationships of balance training in healthy young adults: a systematic review and meta-analysis. Sports Med, 2015.
+- Kümmel J. et al. Specificity of balance training in healthy individuals: a systematic review and meta-analysis. Sports Med, 2016.
 - Radovanovic G. et al. Reliable and effective novel home-based training set-up for application of an evidence-based high-loading stimulus to improve triceps surae function. J Sports Sci, 2021.

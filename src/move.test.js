@@ -50,9 +50,9 @@ describe("Optimal 8 · Move · its weeks", () => {
 describe("Optimal 8 · Move · the levels", () => {
   it("every move starts at level 1, a step stays inside its levels, and the line names the level", () => {
     expect(LEVEL_KEY).toBe("move-lv");
-    /* 21 moves with levels, and from 14 December the seven primal ladders (src/primal.test.js) */
+    /* 21 moves with levels, and from 14 December the eight primal ladders (src/primal.test.js) */
     expect(Object.keys(LEVELS).filter((id) => !/^pm_/.test(id)).length).toBe(21);
-    expect(Object.keys(LEVELS).filter((id) => /^pm_/.test(id)).length).toBe(7);
+    expect(Object.keys(LEVELS).filter((id) => /^pm_/.test(id)).length).toBe(8);
     expect(LEVELS.mv_calfhold).toBeUndefined();
     Object.values(LEVELS).forEach((L) => { expect(L.n).toBeTruthy(); expect(L.l.length).toBeGreaterThanOrEqual(2); });
     expect(levelOf({}, "mv_cossack")).toBe(1);
@@ -100,7 +100,7 @@ describe("Optimal 8 · Move · the fifteen standards", () => {
     expect(rangeStandardsMet(g(Object.assign({}, ALL_MET, { mv13_l: "" })))).toBe(false);
     expect(rangeStandardsMet(g(Object.assign({}, ALL_MET, { mv13_l: "49" })))).toBe(false);
     expect(rangeStandardsMet(g({}))).toBe(false);
-    expect(moveMd).toMatch(/RANGE stays at full length, about 21 minutes and from 14 December about 17, until the range standards \(3 to 8, 12, 13 and 15\) are met or marked as your end\./);
+    expect(moveMd).toMatch(/RANGE stays at full length, about 21 minutes and from 14 December about 25, until the range standards \(3 to 8, 12, 13 and 15\) are met or marked as your end\./);
   });
   it("each standard's line: numbers as entered, YES and NO, a dash when it's empty", () => {
     const t = (id) => MOVE_TESTS.find((x) => x.id === id);

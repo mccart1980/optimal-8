@@ -108,18 +108,22 @@ describe("Strength, Power and Physique: where it goes", () => {
   });
   it("the minutes, every week of the twelve: the tendon cards make Monday 9 more, Wednesday 9, Thursday 2 less, Saturday 9, Sunday 17, Tuesday the same; the pairs and Saturday's block, from the same Monday, take 3 off Wednesday and 1 each off Thursday, Saturday and Sunday", () => {
     /* the tendon cards' own minutes [9, 0, 9, −2, 9, 17], less the pairs' [0, 0, 3, 1, 1, 1]; in the lighter weeks and test week the pairs take 6, 2, 1 and 3 */
-    ALL.forEach((w) => expect([w, DAYS6.map((d) => mins(d, sp(w, 10)) - mins(d, sp(w, 3)))]).toEqual([w, [4, 8, 12].indexOf(w) >= 0 ? [9, 0, 3, -4, 8, 14] : [9, 0, 6, -3, 8, 16]]));
-    /* a test week's wrist extension number takes 2 more on Wednesday */
-    expect(mins("wed", sp(5, 8, { mw: 9 })) - mins("wed", sp(5, 3, { mw: 9 }))).toBe(8);
+    ALL.forEach((w) => expect([w, DAYS6.map((d) => mins(d, sp(w, 6)) - mins(d, sp(w, 3)))]).toEqual([w, [4, 8, 12].indexOf(w) >= 0 ? [9, 0, 3, -4, 8, 14] : [9, 0, 6, -3, 8, 16]]));
+    /* brief 50: in the hold blocks the ankle, shoulder and forearm cards have five sets: 6 more on Monday, Wednesday and Saturday, 5 on Thursday, 11 on Sunday */
+    ALL.forEach((w) => expect([w, DAYS6.map((d) => mins(d, sp(w, 10)) - mins(d, sp(w, 6)))]).toEqual([w, [6, 0, 6, 5, 6, 11]]));
+    /* a test week's wrist extension number takes 2 more on Wednesday; in a hold block, with five sets on Wednesday's cards, 8 more again */
+    expect(mins("wed", sp(5, 6, { mw: 9 })) - mins("wed", sp(5, 3, { mw: 9 }))).toBe(8);
+    expect(mins("wed", sp(5, 8, { mw: 9 })) - mins("wed", sp(5, 3, { mw: 9 }))).toBe(14);
   });
-  it("every card of every style: a weight and reps to log, a plain cue, its own id per style; the legs five sets, the rest three", () => {
+  it("every card of every style: a weight and reps to log, a plain cue, its own id per style; the legs five sets, the rest three in the slow lifts and five in the holds", () => {
     [5, 9].forEach((tw) => { const rx = sp(5, tw, { mw: 6 }), st = sysStyle(tw), sfx = st === "holds" ? "_h" : "_l";
       const ids = [];
       ["mon", "wed", "thu", "sat", "sun"].forEach((d) => sppCards(d, rx).filter((b) => NEW.indexOf(b.L) >= 0).forEach((b) => b.items(rx).forEach((it) => {
         expect(it.k).toBe("wr");
         expect(it.id.endsWith(sfx)).toBe(true);
         expect(it.cue.length).toBeGreaterThan(120);
-        expect(it.sets).toBe(b.L === "TT" ? 5 : 3);
+        expect([b.L, st, it.sets]).toEqual([b.L, st, b.L === "TT" || st === "holds" ? 5 : 3]);
+        expect(it.s).toMatch(new RegExp("^" + it.sets + " × 4"));
         expect(it.reps).toMatch(/^4(\/(leg|foot|arm|way))?$/);
         expect(it.s).toMatch(st === "holds" ? /· 3-second holds ·/ : /· 3 s up, 3 s down ·/);
         expect(it.cue).toMatch(st === "holds" ? /hold (it|them) (there )?3 seconds|3 seconds, breathing out/ : /for 3 seconds|3 seconds (up|out|in|down)/);
@@ -213,7 +217,9 @@ describe("Prep and the camp", () => {
   });
   it("before 14 December, as it was; the minutes after: Monday 9 more, Tuesday 9, Wednesday the same, Thursday 7, Saturday 9, Sunday 8", () => {
     DAYS6.forEach((d) => expect(Ls(d, pr(3)).filter((L) => /^L[TASF]/.test(L))).toEqual([]));
-    expect(DAYS6.map((d) => pm(d, pr(10)) - pm(d, pr(3)))).toEqual([9, 9, 0, 7, 9, 8]);
+    expect(DAYS6.map((d) => pm(d, pr(6)) - pm(d, pr(3)))).toEqual([9, 9, 0, 7, 9, 8]);
+    /* brief 50: the hold blocks' five sets, Monday 6, Tuesday 6, Thursday 11, Saturday 6, Sunday 5 */
+    expect(DAYS6.map((d) => pm(d, pr(10)) - pm(d, pr(6)))).toEqual([6, 6, 0, 11, 6, 5]);
   });
   it("the numbers on the area's first morning: Tuesday's legs and ankles, Monday's wrists, Thursday's shoulders", () => {
     const rx = pr(8, { mw: 9 });

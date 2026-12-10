@@ -18,12 +18,13 @@ import { sysOn, SYSTEM_SINCE } from "./tendons.js";
    The evenings (home-routines.md, routines.js): PRIMAL PRACTICE and RANGE
    on the five evenings RANGE FOR MOVE had; PRIMAL FLOW A on Wednesday in
    Session A's place and PRIMAL FLOW B on Sunday in Session B's. The moves
-   that bend and twist, the long line, the ape line, the switches and the
-   flow, are the evenings' only.
+   that bend and twist, the long line, the ape line, the switches, the
+   rolls and the flow, are the evenings' only.
 
-   Seven ladders (move.js, LEVELS, pm_*): a level is a named move and how
+   Eight ladders (move.js, LEVELS, pm_*): a level is a named move and how
    to do it. Up when it's smooth, quiet and unbroken, both ways, two
-   sessions running.
+   sessions running. The rolls got their own ladder, and RANGE its dose
+   for every area, in brief 50 (the audit of 10 December).
 
    From the same Monday: every tendon area's third session of the week,
    at home (tendons.js, HOME_PUSH_DAYS), and in Strength, Power and

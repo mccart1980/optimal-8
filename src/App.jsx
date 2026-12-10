@@ -90,6 +90,7 @@ import {
 } from "./metrics-ui.jsx";
 import {
   fuelPlan, DEFAULT_BREAKS, LEN_DAYS, tMin, hhmm, HYDRA_RULES, MIDBANANA, SACHET, EASY_WATER, mlOf, PHASES as FUEL_PHASES, WEIGH_DEFAULT, B as MEAL_BLOCKS, slotOf as mealSlot0, SLOTS as MEAL_SLOTS, BASE_OF as MEAL_BASE,
+  collagenDaysFor,
 } from "./fuel.js";
 import {
   weightCfg, sameCfg, runPlan, weightDay, averageOn, fightWeekAverage, topUpLitres, WEIGH_INS, WEIGHT_FIELDS, SCALES_TEXT, AFTER_FIGHT_TEXT, REWEIGH_TEXT, SCALES_EVERY_TEXT, weightTrend,
@@ -2367,7 +2368,7 @@ function Today(props) {
   const squeeze = len && planLen > len ? len / planLen : 1;
 
   /* ---------------- THE FOOD AND THE WATER ---------------- */
-  const plan = fuelPlan({ day, phase: fuelPhase, start: startMin, len, session: !noSess,
+  const plan = fuelPlan({ day, phase: fuelPhase, start: startMin, len, session: !noSess, collagenDays: collagenDaysFor(MODE.spp, sysOn(rx)),
     breaks: st.breaks || DEFAULT_BREAKS(), lights, sauna, boxing: boxingTonight(fd, st, day), menu: menu || {},
     fight: fightDayOf(rx, day), weighIn: rx.weighIn || "before", march: parseISO(shownIso).getMonth() === 2, w: wt ? wt.fuel(shownIso) : null });
   const wake = plan.wake;
@@ -4132,7 +4133,7 @@ export default function App() {
     const ck = dayClock(current.week, today, log, dk0);
     const planLen = ck.noSess ? 0 : realBlocks(today, ck.rx).filter((b) => !(b.review && today === "sun")).reduce((a, b) => a + (Number(v(b.m, ck.rx)) || 0) + (Number(b.tr) || 0), 0);
     const setL = num((st.len || {})[today]);
-    const pl = fuelPlan({ day: today, phase: fuelPhaseOf(st, current.week, dayIso), start: ck.S, len: ck.noSess ? 0 : (setL > 0 ? setL : planLen), session: !ck.noSess,
+    const pl = fuelPlan({ day: today, phase: fuelPhaseOf(st, current.week, dayIso), start: ck.S, len: ck.noSess ? 0 : (setL > 0 ? setL : planLen), session: !ck.noSess, collagenDays: collagenDaysFor(MODE.spp, sysOn(ck.rx)),
       breaks: st.breaks || DEFAULT_BREAKS(), lights: ck.lights, boxing: boxingTonight(fdays[dayIso], st, today), menu: menuAll.picks || {},
       fight: fightDayOf(ck.rx, today), weighIn: ck.rx.weighIn || "before", march: parseISO(dayIso).getMonth() === 2, w: wt ? wt.fuel(dayIso) : null });
     const ticks = (fdays[dayIso] || {}).f || {};
@@ -4161,7 +4162,7 @@ export default function App() {
     const sauna = progSauna || (weekendDay && !!fd.sauna && !weekProgSauna);
     const phase = fuelPhaseOf(st, current.week, dayIso);
     const boxing = boxingTonight(fd, st, today);
-    const plan = fuelPlan({ day: today, phase, start: ck.S, len: ck.noSess ? 0 : (setL > 0 ? setL : planLen), session: !ck.noSess,
+    const plan = fuelPlan({ day: today, phase, start: ck.S, len: ck.noSess ? 0 : (setL > 0 ? setL : planLen), session: !ck.noSess, collagenDays: collagenDaysFor(MODE.spp, sysOn(ck.rx)),
       breaks: st.breaks || DEFAULT_BREAKS(), lights: ck.lights, sauna, boxing, menu: menuAll.picks || {},
       fight: fightDayOf(ck.rx, today), weighIn: ck.rx.weighIn || "before", march: parseISO(dayIso).getMonth() === 2, w: wt ? wt.fuel(dayIso) : null });
     const feeds = plan.rows.filter((r) => r.kind === "feed");

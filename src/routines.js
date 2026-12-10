@@ -119,7 +119,7 @@ const LV_BY_NAME = [[/CURL-UP/, "mv_curlup"], [/^SIDE BRIDGE/, "mv_bridge"], [/^
   [/^TURN-OUT LIFTS/, "mv_turnout"], [/^LOADED KNEE TO WALL/, "mv_ktw"], [/^SINGLE-LEG CALF RAISE/, "mv_scalf"],
   /* the primal ladders (primal.js): the level is the move */
   [/^THE BEAR LINE$/, "pm_bear"], [/^THE CRAB LINE$/, "pm_crab"], [/^THE SQUAT LINE$/, "pm_squat"], [/^THE LONG LINE$/, "pm_long"],
-  [/^THE APE LINE$/, "pm_ape"], [/^THE SWITCHES$/, "pm_switch"], [/^THE FLOW$/, "pm_flow"],
+  [/^THE APE LINE$/, "pm_ape"], [/^THE SWITCHES$/, "pm_switch"], [/^THE ROLLS$/, "pm_roll"], [/^THE FLOW$/, "pm_flow"],
   /* the hip pair at home (tendons.js): the gym cards' levels */
   [/^COPENHAGEN LIFTS$/, "mv_copen"], [/^STAR SIDE PLANK$/, "mv_star"]];
 export const levelIdOf = (name) => { const hit = LV_BY_NAME.find((x) => x[0].test(name)); return hit ? hit[1] : null; };

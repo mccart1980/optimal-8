@@ -1219,10 +1219,10 @@ describe("the tendon system, from Monday 14 December", () => {
     /* from the same Monday Sunday evening is primal flow B (src/primal-screens.test.jsx); Session B's last evening was 13 December */
     expect(rows.filter((r) => /^Session [AB]/.test(r))).toEqual([]);
     const b = pick("Primal flow B · the shoulders and the spine");
-    expect(within(b).getByTestId("card-pres").textContent).toBe("30 min");
-    expect(b.textContent).toMatch(/CARD 1 OF 17/);
+    expect(within(b).getByTestId("card-pres").textContent).toBe("31 min");
+    expect(b.textContent).toMatch(/CARD 1 OF 18/);
     for (let k = 0; k < 6; k++) fireEvent.click(within(b).getByRole("button", { name: "Next card" }));
-    expect(b.textContent).toMatch(/CARD 7 OF 17CRAB REACH/);
+    expect(b.textContent).toMatch(/CARD 7 OF 18CRAB REACH/);
     again();
     await at(2026, 12, 13, live());
     /* its last evening, with the upper pushes still in it */

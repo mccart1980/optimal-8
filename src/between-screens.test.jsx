@@ -174,8 +174,8 @@ describe("the first week back", () => {
     expect(page()).toContain("E1 · FW — 6 × 2, 60 s rest, durability.");
     expect(page()).toContain(BETWEEN_TABLE_NOTE);
     expect(page()).not.toMatch(/WEEKS 6–8 · PEAK/);
-    /* 52 before the tendon system; its ankle three adds 9 */
-    expect(weekRow("SATURDAY · 15 May")).toMatch(/61 MIN/);
+    /* 52 before the tendon system; its ankle three adds 9, and 15 in a hold block (brief 50): 15 May is in one */
+    expect(weekRow("SATURDAY · 15 May")).toMatch(/67 MIN/);
     expect(weekRow("SATURDAY · 15 May")).toMatch(/SPEED MICRODOSE · 25 min — fast, nothing tired, done/);
     expect(weekRow("SATURDAY · 15 May")).not.toMatch(/LONG SESSION/);
     expect(weekRow("SUNDAY · 16 May")).toMatch(/THE ROUNDS/);

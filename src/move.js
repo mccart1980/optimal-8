@@ -80,15 +80,16 @@ export const LEVELS = {
   mv_turnout: { n: "Turn-out lifts", l: ["No weight", "A 1 kg weight in the hand"] },
   mv_ktw: { n: "Loaded knee to wall", l: ["No weight", "10 kg", "20 kg"] },
   mv_scalf: { n: "Single-leg calf raise", l: ["Bodyweight", "A 10 kg dumbbell in the same hand"] },
-  /* ---- PRIMAL MOVEMENT, from Monday 14 December (primal.js): seven
+  /* ---- PRIMAL MOVEMENT, from Monday 14 December (primal.js): eight
      ladders. A level is a move: its name, then how to do it. The bear,
      the crab and the squat lines are the mornings' (a long, still back);
-     the long line, the ape line, the switches and the flow bend and
-     twist, and are the evenings'. ---- */
+     the long line, the ape line, the switches, the rolls and the flow
+     bend and twist, and are the evenings'. ---- */
   pm_bear: { n: "The bear line", l: [
     "Bear walk: on hands and feet, knees bent and off the floor, hips a little higher than your shoulders, back flat. Step the opposite hand and foot together in small steps, your hands landing quietly.",
     "Bear walk, every direction: the same walk forward, then backward, then sideways each way.",
     "Low tiger crawl: the bear walk with your knees an inch off the floor and your hips level with your shoulders, back flat as a table. Short steps; nothing sways.",
+    "Elbow tiger crawl: the low tiger crawl on your forearms. Elbows under your shoulders, forearms flat on the floor and pointing forward, knees an inch off the floor, hips level with your shoulders. Crawl forward, the opposite elbow and knee moving together, in short steps; nothing sways.",
     "Gator crawl: a push-up held at the bottom, chest a hand's width off the floor, elbows bent and close to your ribs, body in one line. Travel forward like that, the opposite hand and foot moving together.",
     "Lizard crawl: from the gator crawl, reach one hand a long way forward and step the opposite foot up wide, its knee out to the side. Sink your chest low as your weight comes onto the front arm, then reach with the other hand. Long, slow, low steps, your hips turning as you go."] },
   pm_crab: { n: "The crab line", l: [
@@ -98,6 +99,7 @@ export const LEVELS = {
     "Crab walk, every direction: the table crab walk forward, backward and sideways each way, with a toe touch at every turn."] },
   pm_squat: { n: "The squat line", l: [
     "Low walk: hands at your chest, sit down until your thighs are level with the floor, and walk forward at that height in short steps, chest up, your head never bobbing.",
+    "Horse walk: feet wide apart, toes turned out a little, hands at your chest. Sit down between your knees until your thighs are near level with the floor, knees pushed out over your toes, back tall. Walk forward at that height: swing one foot round in a half circle past the other and set it down wide again. Your head never bobs.",
     "Duck walk: the same walk in a deep squat, hips below your knees, heels down as far as they go, chest up.",
     "Duck walk, every direction: forward, backward and sideways each way, staying deep.",
     "Frog jump: from the deep squat, hands on the floor between your feet. Jump forward and a little up, and land softly back in the deep squat, hands down again.",
@@ -112,13 +114,21 @@ export const LEVELS = {
     "Gorilla shuffle: a deep squat, feet wide, knuckles or palms on the floor in front of you. Move both hands a step to the side, then shuffle your feet after them one at a time, staying low. A few steps one way, then back.",
     "Travelling ape: from the deep squat, put both hands on the floor to one side. Lean your weight onto them and hop both feet across to land softly in the squat beside your hands. Three one way, three back.",
     "Gorilla walk: from the deep squat, reach both hands forward to the floor, lean onto them and hop both feet up to land outside your hands. Keep going forward; turn round the same way.",
-    "Travelling ape, hips high: the travelling ape with your hips lifting above your shoulders as your feet cross, legs swinging through the air, landing without a sound."] },
+    "Travelling ape, hips high: the travelling ape with your hips lifting above your shoulders as your feet cross, legs swinging through the air, landing without a sound.",
+    "Travelling ape with a pause: the hips-high ape, stopping for one second at the top: your weight on your hands, arms straight, hips above your shoulders, knees tucked, feet off the floor. Then land without a sound.",
+    "Low cartwheel: on a mat or grass, with clear floor either side of you. Stand with your left side towards where you're going. Put your left hand on the floor beside your left foot, then your right hand beyond it, and let your legs follow over the top one at a time, bent and low: the right foot lands first, then the left. You finish side-on, a body length along. Then back the other way, right hand first. As it gets easy, lift your hips higher and straighten your legs."] },
   pm_switch: { n: "The switches", l: [
     "Bear to crab: from the bear, lift one hand and the opposite foot. Turn your hips to the ceiling and step that foot through underneath you, so you sit into the crab. Reverse it back to the bear. Then the other side.",
     "Side kick: from the bear, lift one hand and the opposite foot, turn onto the outside of your planted foot and kick the lifted leg straight out to the side, an inch off the floor, your free hand coming to your chest. Pull it back to the bear. Then the other side.",
     "Front kick: from the bear, turn right over as if to the crab, and kick the travelling leg straight out in front of you, heel off the floor, hips low. Reverse it back to the bear. Then the other side.",
     "Scorpion reach: from the bear, lift one foot and reach it up and over behind you towards the opposite side, your hips turning to the ceiling, both hands planted, chest opening. Bring it back under control. Then the other side.",
+    "Scorpion switch: start the scorpion reach, and let the foot keep going over until it lands flat on the floor on the far side. Turn your chest up to the ceiling after it, the hand on that foot's side leaving the floor and coming down behind you, and sit into the crab. Go back the way you came: the same foot lifts and reaches back over, and you turn belly down into the bear. Then the other side.",
+    "Bear to crab with a hop: the bear to crab switch as one quick movement. Both feet leave the floor for a moment as you turn, and land together, softly, in the crab. Stop there; then hop back to the bear the same way. Then the other side. Quick, light and quiet.",
+    "Side kick with a hop: from the bear, hop both feet off the floor and land in the side kick, the kicking leg long and an inch off the floor. Stop there; hop back to the bear; then the other side. Quick, light and quiet."] },
+  pm_roll: { n: "The rolls", l: [
+    "Reaching roll: lie on your back, arms long above your head, legs long. Reach your right arm across your body to the floor on your left and let it pull your head, shoulder, ribs and hips over, one after the other, until you're face down; your legs stay heavy and do nothing. Reach the same arm back behind you to roll home. Then lead with the left arm. Then lead with a leg, your arms doing nothing.",
     "Rolling switch: sit in a ball, hugging your shins. Roll back onto your shoulder blades, never your neck, and rock forward up onto your feet into the deep squat. Then the same, turning as you rock up to land facing sideways.",
+    "Side fall and roll: on a mat. From the deep squat, slide your right foot forward and across in front of you and sit down softly onto the outside of your right hip, close to your left heel. Keep rolling back along the right side of your back, chin tucked, your head never touching the floor, your right arm landing long on the mat beside you. Rock back up the same path into the squat. Then the left side.",
     "Shoulder roll from kneeling: on a mat or grass, never a hard floor. Kneel on your left knee, right foot flat in front. Curve your right arm like a wheel and set its outside edge on the floor between your knees; tuck your chin and turn your head to the left, away from it. Lean forward and roll along the arm, over the back of your right shoulder and diagonally across your back to your left hip, and come up into a crouch. Your head never touches the floor. Then the other side.",
     "Shoulder roll from a crouch: the same roll from a low squat on your feet, the rolling arm curved like a wheel, coming up onto your feet. On a mat or grass. Then the other side.",
     "Shoulder roll from the bear: from the bear, step one foot up beside your hands, curve the arm on that side like a wheel and roll over that shoulder, coming up onto your feet and straight back down into the bear. On a mat or grass. Then the other side."] },
@@ -129,10 +139,13 @@ export const LEVELS = {
     "Flow 4, add the side kick: from the bear, side kick right, back to the bear, side kick left, back to the bear; four steps of the bear walk; hop up into the deep squat; travelling ape twice each way; hop back to the bear; switch to the crab and back.",
     "Flow 5, add the front kick and the long line: from the bear, side kick right, then on round into the front kick, so you finish in the crab; four steps of the crab walk; switch back to the bear; push your hips up into the long line and walk it four steps; hop up into the deep squat; travelling ape back to where you started. Then the other side.",
     "Flow 6, add the scorpion and the roll: from the bear, scorpion reach right and back; side kick left; front kick round into the crab; switch back to the bear; hop up into the deep squat; the rolling switch; travelling ape twice each way. Then the other side.",
-    "Free flow: no script. Any order, every move you own, both sides, without stopping until the bell."] },
+    "Flow 7, add the lizard step and the crab reach: from the bear, step your right foot up flat outside your right hand, knee wide, and sink your chest low: the lizard step. Lift your right hand, turn over and kick your left leg through to the front, so you finish in the crab. Push your hips up high and reach one arm up and over towards the other side, the crab reach, once each side. Switch back to the bear; hop up into the deep squat; travelling ape back to where you started. Then the other side.",
+    "Flow 8, add the shoulder roll and the hops: on a mat or grass. From the bear, bear to crab with a hop, and hop back; side kick right; hop up into the deep squat; shoulder roll forward from the crouch, up onto your feet; turn round; travelling ape, hips high, back to where you started; hands down and hop back to the bear. Then the other side.",
+    "Free flow: no script. Any order, every move you own, both sides, without stopping until the bell.",
+    "Free flow, changing speed: no script. Twenty seconds as quick and light as you can keep it quiet, then twenty seconds slow, round and round until the bell."] },
 };
 /* the primal ladders, in the order the documents list them */
-export const PRIMAL_LINES = ["pm_bear", "pm_crab", "pm_squat", "pm_long", "pm_ape", "pm_switch", "pm_flow"];
+export const PRIMAL_LINES = ["pm_bear", "pm_crab", "pm_squat", "pm_long", "pm_ape", "pm_switch", "pm_roll", "pm_flow"];
 export const levelOf = (lv, id) => { const L = LEVELS[id]; if (!L) return null;
   const n = Math.round(Number((lv || {})[id]) || 1); return Math.max(1, Math.min(L.l.length, n)); };
 export const levelLine = (lv, id) => { const L = LEVELS[id]; if (!L) return "";

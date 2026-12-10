@@ -19,7 +19,7 @@ Open FOOD. TODAY shows what's left of the day: calories, protein, carbs and fat.
 MEALS keeps the plan below as ideas: every meal in it is one tap on TODAY.
 
 ## THE OLD PLAN, IN ORDER — IDEAS NOW
-1. **Twenty minutes before you train:** half the bottle and a banana. Tuesday, Thursday and Saturday: stir 15 g of collagen into the bottle and have a small orange juice with it.
+1. **Twenty minutes before you train:** half the bottle and a banana. On the tendon days, stir 15 g of collagen into the bottle and have a small orange juice with it: Monday, Thursday and Saturday in Strength, Power and Physique from 14 December; Tuesday, Thursday and Saturday in Prep and the camp.
 2. **Straight after:** the other half of the bottle, then the porridge from the thermos on the way to work.
 3. **First break:** batch, or a wrap or bagel if you can't sit down.
 4. **Lunch:** the same again.

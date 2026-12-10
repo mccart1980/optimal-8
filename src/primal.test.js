@@ -9,13 +9,19 @@ import { PRIMAL_SINCE, primalOn } from "./primal.js";
 import { LEVELS, PRIMAL_LINES, levelOf, levelLine, stepLevel, tendonWeekOf, moveWeekOf, MOVE_SINCE } from "./move.js";
 import { SYSTEM_SINCE, sysOn, HOME_PUSH_DAYS, HOME_PUSH_AREAS, GYM_TENDON_DAYS, homePushAreas, homePushEffort, homePushGate } from "./tendons.js";
 import { sppRx, sppAudit, sppCards, sppSess, sppOrder, SPPROTO, ABS_UP_SINCE, absUp } from "./spp.js";
-import { prepSess, transitionSess } from "./prep.js";
+import { prepSess, prepRx, transitionSess } from "./prep.js";
 import { campSess } from "./camp.js";
 import { OPROTO, moveKey, withMove } from "./movex.js";
 import { primalCards, PRIMAL_PRACTICE_CARDS, PRIMAL_RANGE_CARDS, PRIMAL_A_CARDS, PRIMAL_B_CARDS, HOME_PUSH_CARDS, HOME_PUSH_NAMES, homePushCards, homeHipCards,
   ROUTINE_MINS, levelIdOf, MOVE_RANGE_CARDS, SESSION_A_CARDS, SESSION_B_CARDS } from "./routines.js";
 import { libFor } from "./library.js";
 import { sessionCatalog } from "./App.jsx";
+import { readFileSync } from "node:fs";
+import libMd from "../exercise-library.md?raw";
+import fuelGuideMd from "../guide-fuel.md?raw";
+import menuMd from "../fuel-the-menu.md?raw";
+import { fuelPlan, tMin, COLLAGEN_DAYS, COLLAGEN_DAYS_SPP, collagenDaysFor } from "./fuel.js";
+import { AREA_SETS, areaSets, sysStyle } from "./tendons.js";
 
 /* ================================================================
    BRIEF 47 — from Monday 14 December 2026.
@@ -52,11 +58,11 @@ describe("when it starts", () => {
   });
 });
 
-describe("the seven ladders", () => {
-  it("the bear, the crab and the squat lines, the long line, the ape line, the switches and the flow: 5, 4, 6, 4, 4, 8 and 7 levels (brief 49 added the Cossack flow, the Hindu push-up and the shoulder roll's three stages)", () => {
-    expect(PRIMAL_LINES).toEqual(["pm_bear", "pm_crab", "pm_squat", "pm_long", "pm_ape", "pm_switch", "pm_flow"]);
-    expect(PRIMAL_LINES.map((id) => LEVELS[id].n)).toEqual(["The bear line", "The crab line", "The squat line", "The long line", "The ape line", "The switches", "The flow"]);
-    expect(PRIMAL_LINES.map((id) => LEVELS[id].l.length)).toEqual([5, 4, 6, 4, 4, 8, 7]);
+describe("the eight ladders", () => {
+  it("the bear, the crab and the squat lines, the long line, the ape line, the switches, the rolls and the flow: 6, 4, 7, 4, 6, 7, 6 and 10 levels (brief 49 added the Cossack flow, the Hindu push-up and the shoulder roll's three stages; brief 50 the rolls' own ladder and twelve levels)", () => {
+    expect(PRIMAL_LINES).toEqual(["pm_bear", "pm_crab", "pm_squat", "pm_long", "pm_ape", "pm_switch", "pm_roll", "pm_flow"]);
+    expect(PRIMAL_LINES.map((id) => LEVELS[id].n)).toEqual(["The bear line", "The crab line", "The squat line", "The long line", "The ape line", "The switches", "The rolls", "The flow"]);
+    expect(PRIMAL_LINES.map((id) => LEVELS[id].l.length)).toEqual([6, 4, 7, 4, 6, 7, 6, 10]);
     expect(Object.keys(LEVELS).filter((id) => /^pm_/.test(id)).sort()).toEqual(PRIMAL_LINES.slice().sort());
   });
   it("a level is a move: its name, a colon, how to do it, in a whole sentence; no two levels of a ladder share a name", () => {
@@ -65,21 +71,23 @@ describe("the seven ladders", () => {
       expect([id, new Set(moves).size]).toEqual([id, moves.length]);
       LEVELS[id].l.forEach((t) => { expect([id, t, /^[A-Z][^:]{2,60}: [a-z]/.test(t), /\.$/.test(t), t.length > 60]).toEqual([id, t, true, true, true]); });
     });
-    expect(LEVELS.pm_bear.l.map((t) => t.split(": ")[0])).toEqual(["Bear walk", "Bear walk, every direction", "Low tiger crawl", "Gator crawl", "Lizard crawl"]);
+    expect(LEVELS.pm_bear.l.map((t) => t.split(": ")[0])).toEqual(["Bear walk", "Bear walk, every direction", "Low tiger crawl", "Elbow tiger crawl", "Gator crawl", "Lizard crawl"]);
     expect(LEVELS.pm_crab.l.map((t) => t.split(": ")[0])).toEqual(["Crab walk", "Table crab walk", "Crab walk with toe touches", "Crab walk, every direction"]);
-    expect(LEVELS.pm_squat.l.map((t) => t.split(": ")[0])).toEqual(["Low walk", "Duck walk", "Duck walk, every direction", "Frog jump", "Duck walk with a knee drop", "Cossack flow"]);
+    expect(LEVELS.pm_squat.l.map((t) => t.split(": ")[0])).toEqual(["Low walk", "Horse walk", "Duck walk", "Duck walk, every direction", "Frog jump", "Duck walk with a knee drop", "Cossack flow"]);
     expect(LEVELS.pm_long.l.map((t) => t.split(": ")[0])).toEqual(["High bear walk", "Elephant walk", "Walk-out and through", "Hindu push-up"]);
-    expect(LEVELS.pm_ape.l.map((t) => t.split(": ")[0])).toEqual(["Gorilla shuffle", "Travelling ape", "Gorilla walk", "Travelling ape, hips high"]);
-    expect(LEVELS.pm_switch.l.map((t) => t.split(": ")[0])).toEqual(["Bear to crab", "Side kick", "Front kick", "Scorpion reach", "Rolling switch", "Shoulder roll from kneeling", "Shoulder roll from a crouch", "Shoulder roll from the bear"]);
-    expect(LEVELS.pm_flow.l.map((t) => t.split(": ")[0])).toEqual(["Flow 1, bear and crab", "Flow 2, add the squat", "Flow 3, add the ape", "Flow 4, add the side kick", "Flow 5, add the front kick and the long line", "Flow 6, add the scorpion and the roll", "Free flow"]);
+    expect(LEVELS.pm_ape.l.map((t) => t.split(": ")[0])).toEqual(["Gorilla shuffle", "Travelling ape", "Gorilla walk", "Travelling ape, hips high", "Travelling ape with a pause", "Low cartwheel"]);
+    expect(LEVELS.pm_switch.l.map((t) => t.split(": ")[0])).toEqual(["Bear to crab", "Side kick", "Front kick", "Scorpion reach", "Scorpion switch", "Bear to crab with a hop", "Side kick with a hop"]);
+    expect(LEVELS.pm_roll.l.map((t) => t.split(": ")[0])).toEqual(["Reaching roll", "Rolling switch", "Side fall and roll", "Shoulder roll from kneeling", "Shoulder roll from a crouch", "Shoulder roll from the bear"]);
+    expect(LEVELS.pm_flow.l.map((t) => t.split(": ")[0])).toEqual(["Flow 1, bear and crab", "Flow 2, add the squat", "Flow 3, add the ape", "Flow 4, add the side kick", "Flow 5, add the front kick and the long line", "Flow 6, add the scorpion and the roll", "Flow 7, add the lizard step and the crab reach",
+      "Flow 8, add the shoulder roll and the hops", "Free flow", "Free flow, changing speed"]);
   });
   it("every line starts at level 1, a step stays inside its ladder, and the line says the level and the move", () => {
     PRIMAL_LINES.forEach((id) => {
       const top = LEVELS[id].l.length;
       expect([id, levelOf({}, id), levelOf({ [id]: 99 }, id), stepLevel({}, id, -1)[id], stepLevel({ [id]: top }, id, 1)[id], stepLevel({}, id, 1)[id]]).toEqual([id, 1, top, 1, top, 2]);
     });
-    expect(levelLine({}, "pm_bear")).toMatch(/^LEVEL 1 OF 5 — Bear walk: on hands and feet, knees bent and off the floor/);
-    expect(levelLine({ pm_flow: 7 }, "pm_flow")).toBe("LEVEL 7 OF 7 — Free flow: no script. Any order, every move you own, both sides, without stopping until the bell.");
+    expect(levelLine({}, "pm_bear")).toMatch(/^LEVEL 1 OF 6 — Bear walk: on hands and feet, knees bent and off the floor/);
+    expect(levelLine({ pm_flow: 9 }, "pm_flow")).toBe("LEVEL 9 OF 10 — Free flow: no script. Any order, every move you own, both sides, without stopping until the bell.");
   });
   it("a flow never asks for a move above the level of the switch it adds: flow 4 the side kick, flow 5 the front kick, flow 6 the scorpion and the roll", () => {
     const F = LEVELS.pm_flow.l;
@@ -87,14 +95,18 @@ describe("the seven ladders", () => {
     expect([/front kick/.test(F[0] + F[1] + F[2] + F[3]), /front kick/.test(F[4])]).toEqual([false, true]);
     expect([/scorpion|rolling/.test(F.slice(0, 5).join(" ")), /scorpion reach/.test(F[5]), /rolling switch/.test(F[5])]).toEqual([false, true, true]);
     expect([/ape/.test(F[0] + F[1]), /travelling ape/.test(F[2])]).toEqual([false, true]);
+    /* brief 50: flow 7 the lizard step and the crab reach, flow 8 the shoulder roll and the hops; nothing before them asks for either */
+    expect(/lizard|crab reach|shoulder roll|with a hop/.test(F.slice(0, 6).join(" "))).toBe(false);
+    expect([/the lizard step/.test(F[6]), /the crab reach, once each side/.test(F[6]), /shoulder roll|with a hop/.test(F[6])]).toEqual([true, true, false]);
+    expect([/shoulder roll forward from the crouch/.test(F[7]), /bear to crab with a hop/.test(F[7]), /^Flow 8, add the shoulder roll and the hops: on a mat or grass\./.test(F[7])]).toEqual([true, true, true]);
   });
   it("the document writes every ladder, level by level, in the app's own words; the library has every line and the wrist rocks", () => {
     PRIMAL_LINES.forEach((id) => LEVELS[id].l.forEach((t, i) => {
       const [name, how] = [t.slice(0, t.indexOf(": ")), t.slice(t.indexOf(": ") + 2)];
       expect([id, i, moveMd.includes((i + 1) + ". **" + name + "** — " + how)]).toEqual([id, i, true]);
     }));
-    expect(["The bear line", "The crab line", "The squat line", "The long line", "The ape line", "The switches", "The flow", "Wrist rocks"].map((n) => (libFor(n) || []).map((e) => e.n)[0]))
-      .toEqual(["THE BEAR LINE", "THE CRAB LINE", "THE SQUAT LINE", "THE LONG LINE", "THE APE LINE", "THE SWITCHES", "THE FLOW", "WRIST ROCKS"]);
+    expect(["The bear line", "The crab line", "The squat line", "The long line", "The ape line", "The switches", "The rolls", "The flow", "Wrist rocks"].map((n) => (libFor(n) || []).map((e) => e.n)[0]))
+      .toEqual(["THE BEAR LINE", "THE CRAB LINE", "THE SQUAT LINE", "THE LONG LINE", "THE APE LINE", "THE SWITCHES", "THE ROLLS", "THE FLOW", "WRIST ROCKS"]);
     expect(libFor("Wrist rocks")[0].text).toMatch(/^On all fours, palms flat, arms straight\. Rock your shoulders forward over your hands and back again 10 times/);
   });
 });
@@ -136,8 +148,8 @@ describe("the mornings: the movement block", () => {
     expect(DAYS6.map((d) => [...new Set(line(d).map((r) => r[1]))])).toEqual([["2 × 10 m · or 30 s each"], ["2 × 10 m · or 30 s each"], ["3 × 10 m · or 30 s each"], ["1 × 10 m · or 30 s"], ["2 × 10 m · or 30 s each"], ["2 × 10 m · or 30 s each"]]);
     DAYS6.forEach((d) => line(d).forEach((r) => expect([d, r[0], r[2]]).toEqual([d, r[0], { "The bear line": "pm_bear", "The crab line": "pm_crab", "The squat line": "pm_squat" }[r[0]]])));
   });
-  it("a morning never has a move that bends or twists the back: no long line, ape line, switch or flow in any block, in any program", () => {
-    const EVE = ["pm_long", "pm_ape", "pm_switch", "pm_flow"];
+  it("a morning never has a move that bends or twists the back: no long line, ape line, switch, roll or flow in any block, in any program", () => {
+    const EVE = ["pm_long", "pm_ape", "pm_switch", "pm_roll", "pm_flow"];
     Object.keys(SPPROTO).filter((k) => /_P$/.test(k)).concat([]).forEach((k) => SPPROTO[k].i.forEach((r) => expect([k, r[0], EVE.indexOf(r[2])]).toEqual([k, r[0], -1])));
     Object.keys(OPROTO).filter((k) => /_P$/.test(k)).forEach((k) => OPROTO[k].i.forEach((r) => expect([k, r[0], EVE.indexOf(r[2])]).toEqual([k, r[0], -1])));
   });
@@ -198,52 +210,53 @@ describe("the mornings in Prep, the camp and the transition", () => {
 });
 
 describe("the evenings: the cards", () => {
-  const reps = (c) => ({ "10 OF EACH": 60, "8": 40, "5 EACH SIDE": 60, "10": 70, "5 DIRECTIONS": 100, "6 EACH WAY": 96, "2 MINUTES IN TOTAL": 150 })[c.amt];
-  it("primal practice: wrist prep, down dog and cobra, the long line, the ape line, the switches for a minute and a half, the flow for four; about 10 minutes", () => {
+  const reps = (c) => ({ "10 OF EACH": 60, "8": 40, "5": 60, "5 EACH SIDE": 60, "10": 70, "5 DIRECTIONS": 100, "6 EACH WAY": 96, "2 MINUTES IN TOTAL": 150 })[c.amt];
+  it("primal practice: wrist prep, down dog and cobra, the long line, the ape line, the switches for a minute and a half, the rolls for a minute, the flow for four; about 11 minutes", () => {
     expect(PRIMAL_PRACTICE_CARDS.map((c) => [c.n, c.kind, c.kind === "hold" ? c.secs : c.amt])).toEqual([["WRIST PREP", "reps", "10 OF EACH"], ["DOWN DOG AND COBRA", "hold", 45], ["THE LONG LINE", "hold", 45],
-      ["THE APE LINE", "hold", 45], ["THE SWITCHES", "hold", 90], ["THE FLOW", "hold", 240]]);
-    expect(ROUTINE_MINS.primal).toBe(10);
+      ["THE APE LINE", "hold", 45], ["THE SWITCHES", "hold", 90], ["THE ROLLS", "hold", 60], ["THE FLOW", "hold", 240]]);
+    expect(ROUTINE_MINS.primal).toBe(11);
     const t = clock(PRIMAL_PRACTICE_CARDS, reps);
-    expect(t).toBeGreaterThan(9); expect(t).toBeLessThanOrEqual(10);
+    expect(t).toBeGreaterThan(10); expect(t).toBeLessThanOrEqual(11);
   });
-  it("RANGE from 14 December: fourteen holds — the 90/90, the couch and hamstring stretches at two minutes a side, the lower back rotation, the hang, the cross-body stretch, the balance, the child's pose; about 17 minutes", () => {
-    expect(PRIMAL_RANGE_CARDS.map((c) => [c.n, c.secs])).toEqual([["90/90 — RIGHT LEG IN FRONT", 45], ["90/90 — LEFT LEG IN FRONT", 45], ["COUCH STRETCH — RIGHT KNEE DOWN", 120], ["COUCH STRETCH — LEFT KNEE DOWN", 120],
-      ["HAMSTRING STRETCH — RIGHT LEG UP", 120], ["HAMSTRING STRETCH — LEFT LEG UP", 120], ["LOWER BACK ROTATION — KNEES TO THE RIGHT", 45], ["LOWER BACK ROTATION — KNEES TO THE LEFT", 45], ["HANG", 60],
-      ["CROSS-BODY STRETCH — RIGHT ARM", 45], ["CROSS-BODY STRETCH — LEFT ARM", 45], ["ONE-LEG BALANCE — RIGHT LEG", 30], ["ONE-LEG BALANCE — LEFT LEG", 30], ["CHILD'S POSE, ARMS LONG", 60]]);
+  it("RANGE from 14 December: twenty holds — the 90/90 at 90 seconds a side, the couch and hamstring stretches at two minutes, the frog, the lower back rotation, the hang, the cross-body and towel stretches, the neck turns, the balance and the reach, the child's pose; about 25 minutes", () => {
+    expect(PRIMAL_RANGE_CARDS.map((c) => [c.n, c.secs])).toEqual([["90/90 — RIGHT LEG IN FRONT", 90], ["90/90 — LEFT LEG IN FRONT", 90], ["COUCH STRETCH — RIGHT KNEE DOWN", 120], ["COUCH STRETCH — LEFT KNEE DOWN", 120],
+      ["HAMSTRING STRETCH — RIGHT LEG UP", 120], ["HAMSTRING STRETCH — LEFT LEG UP", 120], ["FROG", 90], ["LOWER BACK ROTATION — KNEES TO THE RIGHT", 45], ["LOWER BACK ROTATION — KNEES TO THE LEFT", 45], ["HANG", 60],
+      ["CROSS-BODY STRETCH — RIGHT ARM", 45], ["CROSS-BODY STRETCH — LEFT ARM", 45], ["TOWEL STRETCH — RIGHT HAND ON TOP", 45], ["TOWEL STRETCH — LEFT HAND ON TOP", 45], ["NECK TURNS", 60],
+      ["ONE-LEG BALANCE — RIGHT LEG", 30], ["ONE-LEG BALANCE — LEFT LEG", 30], ["ONE-LEG REACH — STANDING ON THE RIGHT LEG", 45], ["ONE-LEG REACH — STANDING ON THE LEFT LEG", 45], ["CHILD'S POSE, ARMS LONG", 60]]);
     expect(PRIMAL_RANGE_CARDS.every((c) => c.kind === "hold")).toBe(true);
-    expect(ROUTINE_MINS.primalRange).toBe(17);
+    expect(ROUTINE_MINS.primalRange).toBe(25);
     const t = clock(PRIMAL_RANGE_CARDS, reps);
-    expect(t).toBeGreaterThan(17); expect(t).toBeLessThan(17.5);
-    /* the stretches that had a push-and-relax at halfway keep it */
+    expect(t).toBeGreaterThan(25); expect(t).toBeLessThan(25.5);
+    /* the cards that change at halfway: the 90/90 turns to the back hip, the rest push and relax */
     expect(PRIMAL_RANGE_CARDS.filter((c) => c.halfway).map((c) => c.n.split(" — ")[0])).toEqual(["90/90", "90/90", "COUCH STRETCH", "COUCH STRETCH", "HAMSTRING STRETCH", "HAMSTRING STRETCH", "CROSS-BODY STRETCH", "CROSS-BODY STRETCH"]);
   });
-  it("the practice and RANGE together are shorter on the clock than the RANGE they replace", () => {
+  it("the practice and RANGE together: about 36 minutes on the clock, about 8 more than the RANGE they replaced", () => {
     const old = clock(MOVE_RANGE_CARDS, (c) => ({ "8": 40, "6 EACH SIDE": 60, "3": 45 })[c.amt]);
     const now = clock(PRIMAL_PRACTICE_CARDS, reps) + clock(PRIMAL_RANGE_CARDS, reps);
     expect(MOVE_RANGE_CARDS.length).toBe(26);
-    expect(old).toBeGreaterThan(27);
-    expect(now).toBeLessThan(old);
-    expect(now).toBeLessThan(27.5);
+    expect(old).toBeGreaterThan(27); expect(old).toBeLessThan(29);
+    expect(now).toBeGreaterThan(35); expect(now).toBeLessThan(36.5);
+    expect(now - old).toBeGreaterThan(7); expect(now - old).toBeLessThan(8.5);
   });
-  it("primal flow A: twenty-two cards — the floor hip extension after the deep squat, every line, three minutes of switches, a five-minute flow, the seated hip march, then the hip stretches; about 34 minutes", () => {
-    expect(PRIMAL_A_CARDS.map((c) => c.n)).toEqual(["WRIST PREP", "CAT-CAMEL", "DOWN DOG AND COBRA", "DEEP SQUAT", "FLOOR HIP EXTENSION", "THE LONG LINE", "THE BEAR LINE", "THE CRAB LINE", "THE SQUAT LINE", "THE APE LINE", "THE SWITCHES", "THE FLOW",
-      "90/90 TO KNEELING", "SEATED HIP MARCH", "HIP FLEXOR AND HAMSTRING — RIGHT FOOT FORWARD", "HIP FLEXOR AND HAMSTRING — LEFT FOOT FORWARD", "FROG ROCKS", "PIGEON — RIGHT LEG IN FRONT", "PIGEON — LEFT LEG IN FRONT",
+  it("primal flow A: twenty-four cards — the floor hip extension after the deep squat, every line, three minutes of switches, the rolls, a five-minute flow, floor to standing, the seated hip march, then the hip stretches; about 37 minutes", () => {
+    expect(PRIMAL_A_CARDS.map((c) => c.n)).toEqual(["WRIST PREP", "CAT-CAMEL", "DOWN DOG AND COBRA", "DEEP SQUAT", "FLOOR HIP EXTENSION", "THE LONG LINE", "THE BEAR LINE", "THE CRAB LINE", "THE SQUAT LINE", "THE APE LINE", "THE SWITCHES", "THE ROLLS", "THE FLOW",
+      "90/90 TO KNEELING", "FLOOR TO STANDING", "SEATED HIP MARCH", "HIP FLEXOR AND HAMSTRING — RIGHT FOOT FORWARD", "HIP FLEXOR AND HAMSTRING — LEFT FOOT FORWARD", "FROG ROCKS", "PIGEON — RIGHT LEG IN FRONT", "PIGEON — LEFT LEG IN FRONT",
       "LOWER BACK ROTATION — KNEES TO THE RIGHT", "LOWER BACK ROTATION — KNEES TO THE LEFT", "CHILD'S POSE, ARMS LONG"]);
-    expect(["FLOOR HIP EXTENSION", "SEATED HIP MARCH"].map((n) => [n, PRIMAL_A_CARDS.find((c) => c.n === n).kind, PRIMAL_A_CARDS.find((c) => c.n === n).amt])).toEqual([["FLOOR HIP EXTENSION", "reps", "8"], ["SEATED HIP MARCH", "reps", "2 × 8 EACH LEG"]]);
+    expect(["FLOOR HIP EXTENSION", "FLOOR TO STANDING", "SEATED HIP MARCH"].map((n) => [n, PRIMAL_A_CARDS.find((c) => c.n === n).kind, PRIMAL_A_CARDS.find((c) => c.n === n).amt])).toEqual([["FLOOR HIP EXTENSION", "reps", "8"], ["FLOOR TO STANDING", "reps", "5"], ["SEATED HIP MARCH", "reps", "2 × 8 EACH LEG"]]);
     const secs = (n) => PRIMAL_A_CARDS.find((c) => c.n === n).secs;
-    expect(["THE LONG LINE", "THE BEAR LINE", "THE CRAB LINE", "THE SQUAT LINE", "THE APE LINE", "THE SWITCHES", "THE FLOW", "DEEP SQUAT"].map(secs)).toEqual([60, 60, 60, 60, 60, 180, 300, 120]);
-    expect(ROUTINE_MINS.flowA).toBe(34);
-    /* the two new cards: 8 slow reps, about 40 s; 2 × 8 each leg with a 2-second hold, about 2½ minutes */
+    expect(["THE LONG LINE", "THE BEAR LINE", "THE CRAB LINE", "THE SQUAT LINE", "THE APE LINE", "THE SWITCHES", "THE ROLLS", "THE FLOW", "DEEP SQUAT"].map(secs)).toEqual([60, 60, 60, 60, 60, 180, 90, 300, 120]);
+    expect(ROUTINE_MINS.flowA).toBe(37);
+    /* 8 slow reps, about 40 s; five stand-ups, about a minute; 2 × 8 each leg with a 2-second hold, about 2½ minutes */
     const t = clock(PRIMAL_A_CARDS, (c) => reps(c) || ({ "2 × 8 EACH LEG": 150 })[c.amt]);
-    expect(t).toBeGreaterThan(33); expect(t).toBeLessThan(34.5);
+    expect(t).toBeGreaterThan(36); expect(t).toBeLessThanOrEqual(37);
   });
-  it("primal flow B: seventeen cards — the neck, the lines, the crab reach, the switches, the week's longest flow at six minutes, then the shoulder, hamstring and ankle stretches; about 30 minutes", () => {
-    expect(PRIMAL_B_CARDS.map((c) => c.n)).toEqual(["WRIST PREP", "NECK RANGE WITH PUSHES", "DOWN DOG AND COBRA", "THE LONG LINE", "THE BEAR LINE", "THE CRAB LINE", "CRAB REACH", "THE APE LINE", "THE SWITCHES", "THE FLOW",
+  it("primal flow B: eighteen cards — the neck, the lines, the crab reach, the switches, the rolls, the week's longest flow at six minutes, then the shoulder, hamstring and ankle stretches; about 31 minutes", () => {
+    expect(PRIMAL_B_CARDS.map((c) => c.n)).toEqual(["WRIST PREP", "NECK RANGE WITH PUSHES", "DOWN DOG AND COBRA", "THE LONG LINE", "THE BEAR LINE", "THE CRAB LINE", "CRAB REACH", "THE APE LINE", "THE SWITCHES", "THE ROLLS", "THE FLOW",
       "SEATED TURN", "SEATED REACH", "DEAD HANG", "BEHIND-THE-BACK SHOULDER STRETCH", "LOADED KNEE TO WALL — RIGHT FOOT FORWARD", "LOADED KNEE TO WALL — LEFT FOOT FORWARD", "CHILD'S POSE, ARMS LONG"]);
-    expect(PRIMAL_B_CARDS.find((c) => c.n === "THE FLOW").secs).toBe(360);
-    expect(ROUTINE_MINS.flowB).toBe(30);
+    expect([PRIMAL_B_CARDS.find((c) => c.n === "THE FLOW").secs, PRIMAL_B_CARDS.find((c) => c.n === "THE ROLLS").secs]).toEqual([360, 90]);
+    expect(ROUTINE_MINS.flowB).toBe(31);
     const t = clock(PRIMAL_B_CARDS, reps);
-    expect(t).toBeGreaterThan(28); expect(t).toBeLessThan(30.5);
+    expect(t).toBeGreaterThan(30); expect(t).toBeLessThanOrEqual(31);
   });
   it("every card says what to do in its own words; a right side is always followed by its left at the same length; no card's name is used twice in a routine", () => {
     [PRIMAL_PRACTICE_CARDS, PRIMAL_RANGE_CARDS, PRIMAL_A_CARDS, PRIMAL_B_CARDS].forEach((cs) => {
@@ -256,13 +269,13 @@ describe("the evenings: the cards", () => {
     });
   });
   it("a line's card shows the level you're on, and the cards with levels of their own keep them; in OWN the pigeon is two minutes with a push-and-relax", () => {
-    expect(primalCards("practice", 5, {}).filter((c) => c.lv).map((c) => c.lv)).toEqual(["pm_long", "pm_ape", "pm_switch", "pm_flow"]);
-    expect(primalCards("A", 5, {}).filter((c) => c.lv).map((c) => c.lv)).toEqual(["mv_squat", "pm_long", "pm_bear", "pm_crab", "pm_squat", "pm_ape", "pm_switch", "pm_flow", "mv_kneel", "mv_slr"]);
-    expect(primalCards("B", 5, {}).filter((c) => c.lv).map((c) => c.lv)).toEqual(["pm_long", "pm_bear", "pm_crab", "pm_ape", "pm_switch", "pm_flow", "mv_ktw", "mv_ktw"]);
+    expect(primalCards("practice", 5, {}).filter((c) => c.lv).map((c) => c.lv)).toEqual(["pm_long", "pm_ape", "pm_switch", "pm_roll", "pm_flow"]);
+    expect(primalCards("A", 5, {}).filter((c) => c.lv).map((c) => c.lv)).toEqual(["mv_squat", "pm_long", "pm_bear", "pm_crab", "pm_squat", "pm_ape", "pm_switch", "pm_roll", "pm_flow", "mv_kneel", "mv_floor", "mv_slr"]);
+    expect(primalCards("B", 5, {}).filter((c) => c.lv).map((c) => c.lv)).toEqual(["pm_long", "pm_bear", "pm_crab", "pm_ape", "pm_switch", "pm_roll", "pm_flow", "mv_ktw", "mv_ktw"]);
     expect(primalCards("range", 5, {}).filter((c) => c.lv).map((c) => c.lv)).toEqual(["mv_balance", "mv_balance"]);
-    expect(primalCards("practice", 5, { pm_flow: 3 })[5].level).toMatch(/^LEVEL 3 OF 7 — Flow 3, add the ape: /);
+    expect(primalCards("practice", 5, { pm_flow: 3 })[6].level).toMatch(/^LEVEL 3 OF 10 — Flow 3, add the ape: /);
     expect(primalCards("practice", 5, {})[2].level).toMatch(/^LEVEL 1 OF 4 — High bear walk: /);
-    ["THE BEAR LINE", "THE CRAB LINE", "THE SQUAT LINE", "THE LONG LINE", "THE APE LINE", "THE SWITCHES", "THE FLOW"].forEach((n, i) => expect(levelIdOf(n)).toBe(PRIMAL_LINES[i]));
+    ["THE BEAR LINE", "THE CRAB LINE", "THE SQUAT LINE", "THE LONG LINE", "THE APE LINE", "THE SWITCHES", "THE ROLLS", "THE FLOW"].forEach((n, i) => expect(levelIdOf(n)).toBe(PRIMAL_LINES[i]));
     const pg = (mw) => primalCards("A", mw, {}).filter((c) => /^PIGEON/.test(c.n)).map((c) => [c.secs, !!c.halfway]);
     expect([pg(5), pg(8), pg(9)]).toEqual([[[90, false], [90, false]], [[90, false], [90, false]], [[120, true], [120, true]]]);
   });
@@ -347,9 +360,9 @@ describe("the third tendon session, at home", () => {
 /* BRIEF 49: five moves from the reels he sent — three ladders' new
    levels, and two cards in primal flow A */
 describe("brief 49: the Cossack flow, the Hindu push-up, the shoulder roll, the floor hip extension and the seated hip march", () => {
-  it("the squat line's level 6 is the Cossack flow: side lunge to side lunge through the deep squat, a knee down each side, never standing up", () => {
-    const t = LEVELS.pm_squat.l[5];
-    expect(levelLine({ pm_squat: 6 }, "pm_squat")).toBe("LEVEL 6 OF 6 — " + t);
+  it("the squat line's top level is the Cossack flow (level 7 since brief 50): side lunge to side lunge through the deep squat, a knee down each side, never standing up", () => {
+    const t = LEVELS.pm_squat.l[6];
+    expect(levelLine({ pm_squat: 7 }, "pm_squat")).toBe("LEVEL 7 OF 7 — " + t);
     ["deep side lunge over your right foot", "Lower your right knee to the floor", "Shift through the deep squat, staying low", "side lunge over your left foot", "never standing up"].forEach((w) => expect([w, t.includes(w)]).toEqual([w, true]));
   });
   it("the long line's level 4 is the Hindu push-up: hips high, chest swooping down between the hands and up through the arms, then hips back up; the cards call it a move, not a walk", () => {
@@ -359,20 +372,21 @@ describe("brief 49: the Cossack flow, the Hindu push-up, the shoulder roll, the 
     words.forEach((w) => expect(w).toBe("Hands and feet on the floor, hips high. Your level says which move."));
     expect(PRIMAL_A_CARDS.find((c) => c.n === "THE SQUAT LINE").words).toBe("Low on your feet: walking, jumping or moving side to side. Your level says which.");
   });
-  it("the switches' levels 6 to 8 are the shoulder roll in three stages — from kneeling, a crouch, the bear — each on a mat or grass, the head never on the floor, after the rolling switch", () => {
-    const L = LEVELS.pm_switch.l;
-    expect(L.slice(5).map((t) => t.split(": ")[0])).toEqual(["Shoulder roll from kneeling", "Shoulder roll from a crouch", "Shoulder roll from the bear"]);
-    L.slice(5).forEach((t) => expect([t.slice(0, 30), /on a mat or grass/i.test(t)]).toEqual([t.slice(0, 30), true]));
-    expect(L[5]).toMatch(/never a hard floor/);
-    expect(L[5]).toMatch(/tuck your chin and turn your head to the left, away from it/);
-    expect(L[5]).toMatch(/over the back of your right shoulder and diagonally across your back to your left hip/);
-    expect(L[5]).toMatch(/Your head never touches the floor\./);
+  it("the shoulder roll in three stages — from kneeling, a crouch, the bear — each on a mat or grass, the head never on the floor: the rolls' levels 4 to 6 since brief 50, after the rolling switch and the side fall", () => {
+    const L = LEVELS.pm_roll.l;
+    expect(L.slice(3).map((t) => t.split(": ")[0])).toEqual(["Shoulder roll from kneeling", "Shoulder roll from a crouch", "Shoulder roll from the bear"]);
+    L.slice(3).forEach((t) => expect([t.slice(0, 30), /on a mat or grass/i.test(t)]).toEqual([t.slice(0, 30), true]));
+    expect(L[3]).toMatch(/never a hard floor/);
+    expect(L[3]).toMatch(/tuck your chin and turn your head to the left, away from it/);
+    expect(L[3]).toMatch(/over the back of your right shoulder and diagonally across your back to your left hip/);
+    expect(L[3]).toMatch(/Your head never touches the floor\./);
+    expect(LEVELS.pm_switch.l.some((t) => /roll/i.test(t))).toBe(false);
     /* no flow asks for a roll over the shoulder; the free flow is every move you own */
     expect(LEVELS.pm_flow.l.slice(0, 6).some((t) => /shoulder roll/i.test(t))).toBe(false);
   });
-  it("primal flow A: the floor hip extension straight after the deep squat; the seated hip march straight after the 90/90 to kneeling, on the lift-offs' ladder, renamed, so a level earned in Session A carries over", () => {
+  it("primal flow A: the floor hip extension straight after the deep squat; the seated hip march after the 90/90 to kneeling and floor to standing, on the lift-offs' ladder, renamed, so a level earned in Session A carries over", () => {
     const n = PRIMAL_A_CARDS.map((c) => c.n);
-    expect([n.indexOf("FLOOR HIP EXTENSION") - n.indexOf("DEEP SQUAT"), n.indexOf("SEATED HIP MARCH") - n.indexOf("90/90 TO KNEELING")]).toEqual([1, 1]);
+    expect([n.indexOf("FLOOR HIP EXTENSION") - n.indexOf("DEEP SQUAT"), n.indexOf("SEATED HIP MARCH") - n.indexOf("90/90 TO KNEELING")]).toEqual([1, 2]);
     expect(PRIMAL_A_CARDS.find((c) => c.n === "FLOOR HIP EXTENSION").words).toMatch(/^From the deep squat, put your hands on the floor behind you, fingers pointing back\. Push your hips forward and up, letting your knees come down onto the mat/);
     expect(PRIMAL_A_CARDS.find((c) => c.n === "SEATED HIP MARCH").words).toMatch(/^Sit tall on the floor, legs straight out in front, toes up\. Lift one heel 5 cm off the floor without leaning back, hold 2 seconds, lower; then the other leg\./);
     expect([levelIdOf("SEATED HIP MARCH"), levelIdOf("STRAIGHT-LEG LIFT-OFFS"), LEVELS.mv_slr.n]).toEqual(["mv_slr", "mv_slr", "Seated hip march"]);
@@ -382,21 +396,245 @@ describe("brief 49: the Cossack flow, the Hindu push-up, the shoulder roll, the 
     expect(SESSION_A_CARDS.map((c) => c.n)).toContain("STRAIGHT-LEG LIFT-OFFS");
     expect(PRIMAL_B_CARDS.map((c) => c.n)).not.toContain("SEATED HIP MARCH");
   });
-  it("the documents: the three ladders level by level, Wednesday's flow card by card at 34 minutes, the road and the library", () => {
-    expect(moveMd).toMatch(/^6\. \*\*Cossack flow\*\* — feet wide/m);
+  it("the documents: the three ladders level by level, Wednesday's flow card by card, the road and the library", () => {
+    expect(moveMd).toMatch(/^7\. \*\*Cossack flow\*\* — feet wide/m);
     expect(moveMd).toMatch(/^4\. \*\*Hindu push-up\*\* — hands and feet on the floor/m);
-    expect(moveMd).toMatch(/^6\. \*\*Shoulder roll from kneeling\*\* — on a mat or grass/m);
-    expect(moveMd).toMatch(/^8\. \*\*Shoulder roll from the bear\*\* — from the bear/m);
+    expect(moveMd).toMatch(/^4\. \*\*Shoulder roll from kneeling\*\* — on a mat or grass/m);
+    expect(moveMd).toMatch(/^6\. \*\*Shoulder roll from the bear\*\* — from the bear/m);
     expect(moveMd).toMatch(/^5\. \*\*Floor hip extension\*\* — 8, slow both ways\./m);
-    expect(moveMd).toMatch(/^10\. \*\*Seated hip march\*\* — 2 × 8 each leg, at your level: Session A's straight-leg lift-offs, under the name you know them by, and your level carries over\./m);
+    expect(moveMd).toMatch(/^12\. \*\*Seated hip march\*\* — 2 × 8 each leg, at your level: Session A's straight-leg lift-offs, under the name you know them by, and your level carries over\./m);
     expect(moveMd).not.toMatch(/the prone hip inward turn, the straight-leg lift-offs and the nerve sliders/);
     expect(moveMd).not.toMatch(/It doesn't give you hand balancing, cartwheels or rolls over the shoulder/);
-    expect(moveMd).toMatch(/The shoulder roll is on the switches' ladder, learned in three stages, on a mat or grass\./);
-    expect(moveMd).toMatch(/About 88 minutes a week of practice/);
-    expect(moveMd).toMatch(/- \*\*Overall:\*\* about 38 minutes a week more than now: 48 more of tendon work at home, 3 more on Wednesday evening, 6 less in the gym/);
+    expect(moveMd).toMatch(/The rolls have their own ladder: the shoulder roll is learned in three stages, on a mat or grass\./);
+    expect(moveMd).toMatch(/About 96 minutes a week of practice/);
+    expect(moveMd).toMatch(/- \*\*Overall:\*\* about 87 minutes a week more than now: 48 more of tendon work at home, about 38 more across the five RANGE evenings, 6 more on Wednesday evening, 1 more on Sunday's and 6 less in the gym\./);
     expect(libFor("The squat line")[0].text).toMatch(/the duck walk with a knee drop, then the Cossack flow\./);
     expect(libFor("The long line")[0].text).toMatch(/the walk-out and through, then the Hindu push-up\./);
-    expect(libFor("The switches")[0].text).toMatch(/the rolling switch, then the shoulder roll from kneeling, from a crouch and from the bear, on a mat or grass\./);
+    expect(libFor("The switches")[0].text).toMatch(/the scorpion reach, the scorpion switch, then bear to crab with a hop and the side kick with a hop\./);
+    expect(libFor("The rolls")[0].text).toMatch(/the reaching roll, the rolling switch, the side fall and roll, then the shoulder roll from kneeling, from a crouch and from the bear\./);
+  });
+});
+
+/* BRIEF 50 — the audit of 10 December, from Monday 14 December like the rest.
+   Every move in Animal Flow's first two levels, GMB's families, MovNat's
+   ground movement, Ido Portal's locomotion, Original Strength's resets,
+   yoga's floor holds and martial-arts falling, set against the ladders;
+   every stretch set against about 10 minutes a week for a muscle.
+   In: the rolls' own ladder and card; twelve new levels; in RANGE the frog,
+   the towel stretch, the neck turns and the one-leg reach, and the 90/90 at
+   90 seconds a side; floor to standing back on Wednesday. Nothing out. */
+describe("brief 50: the audit of 10 December", () => {
+  const week = (cs, pat) => cs.filter((c) => pat.test(c.n)).reduce((a, c) => a + c.secs, 0) * 5 / 60;
+  it("the rolls are a ladder of their own, from lying down to the shoulder roll: the reaching roll, the rolling switch, the side fall, then the three stages", () => {
+    const L = LEVELS.pm_roll.l;
+    expect(LEVELS.pm_roll.n).toBe("The rolls");
+    expect(L[0]).toMatch(/^Reaching roll: lie on your back, arms long above your head, legs long\. Reach your right arm across your body/);
+    expect(L[0]).toMatch(/your legs stay heavy and do nothing/);
+    expect(L[1]).toMatch(/^Rolling switch: sit in a ball, hugging your shins\. Roll back onto your shoulder blades, never your neck/);
+    expect(L[2]).toMatch(/^Side fall and roll: on a mat\. From the deep squat, slide your right foot forward and across in front of you and sit down softly onto the outside of your right hip/);
+    expect(L[2]).toMatch(/chin tucked, your head never touching the floor/);
+    /* every roll that leaves the floor behind is on a mat, and none loads the head or the neck */
+    L.slice(2).forEach((t) => expect([t.slice(0, 24), /on a mat/i.test(t)]).toEqual([t.slice(0, 24), true]));
+    expect(L.some((t) => /headstand|backward|over your head/i.test(t))).toBe(false);
+    expect(levelLine({}, "pm_roll")).toMatch(/^LEVEL 1 OF 6 — Reaching roll: /);
+    expect(levelIdOf("THE ROLLS")).toBe("pm_roll");
+  });
+  it("the rolls' card: a minute in the practice and a minute and a half in each flow, straight after the switches and before the flow, on a mat", () => {
+    [[PRIMAL_PRACTICE_CARDS, 60], [PRIMAL_A_CARDS, 90], [PRIMAL_B_CARDS, 90]].forEach(([cs, secs]) => {
+      const n = cs.map((c) => c.n), i = n.indexOf("THE ROLLS");
+      expect([n[i - 1], n[i + 1], cs[i].kind, cs[i].secs, cs[i].amt]).toEqual(["THE SWITCHES", "THE FLOW", "hold", secs, secs === 60 ? "1:00 (practice time)" : "1:30 (practice time)"]);
+      expect(cs[i].words).toBe("Your level's roll, one side then the other, on a mat. Slow and soft: nothing thumps, and your head never takes your weight.");
+    });
+    expect(PRIMAL_RANGE_CARDS.map((c) => c.n)).not.toContain("THE ROLLS");
+    expect(primalCards("practice", 5, { pm_roll: 4 }).find((c) => c.n === "THE ROLLS").level).toMatch(/^LEVEL 4 OF 6 — Shoulder roll from kneeling: on a mat or grass, never a hard floor\./);
+  });
+  it("the new levels: the elbow tiger crawl, the horse walk, the pause on the hands and the low cartwheel, the scorpion switch and the two hops", () => {
+    expect(LEVELS.pm_bear.l[3]).toMatch(/^Elbow tiger crawl: the low tiger crawl on your forearms\. Elbows under your shoulders, forearms flat on the floor/);
+    expect(LEVELS.pm_squat.l[1]).toMatch(/^Horse walk: feet wide apart, toes turned out a little, hands at your chest\. Sit down between your knees until your thighs are near level with the floor/);
+    expect(LEVELS.pm_ape.l[4]).toMatch(/^Travelling ape with a pause: the hips-high ape, stopping for one second at the top/);
+    expect(LEVELS.pm_ape.l[5]).toMatch(/^Low cartwheel: on a mat or grass, with clear floor either side of you\. Stand with your left side towards where you're going\. Put your left hand on the floor beside your left foot, then your right hand beyond it/);
+    expect(LEVELS.pm_ape.l[5]).toMatch(/the right foot lands first, then the left/);
+    expect(LEVELS.pm_switch.l[4]).toMatch(/^Scorpion switch: start the scorpion reach, and let the foot keep going over until it lands flat on the floor on the far side\./);
+    expect(LEVELS.pm_switch.l[5]).toMatch(/^Bear to crab with a hop: the bear to crab switch as one quick movement\./);
+    expect(LEVELS.pm_switch.l[6]).toMatch(/^Side kick with a hop: from the bear, hop both feet off the floor and land in the side kick/);
+    /* the mornings' three ladders keep a long, still back: nothing on them rolls, twists or goes over the hands */
+    ["pm_bear", "pm_crab", "pm_squat"].forEach((id) => expect([id, LEVELS[id].l.some((t) => /\broll|cartwheel|scorpion|\bhop\b/i.test(t))]).toEqual([id, false]));
+  });
+  it("slow first, quick last: only the switches' two hops and the last free flow are quick, and quick still means quiet", () => {
+    expect(LEVELS.pm_switch.l.map((t) => /Quick, light and quiet\.$/.test(t))).toEqual([false, false, false, false, false, true, true]);
+    const F = LEVELS.pm_flow.l;
+    expect(F[8]).toBe("Free flow: no script. Any order, every move you own, both sides, without stopping until the bell.");
+    expect(F[9]).toBe("Free flow, changing speed: no script. Twenty seconds as quick and light as you can keep it quiet, then twenty seconds slow, round and round until the bell.");
+    expect(PRIMAL_LINES.filter((id) => id !== "pm_switch" && id !== "pm_flow").some((id) => LEVELS[id].l.some((t) => /\bquick/i.test(t)))).toBe(false);
+    /* the switches' card no longer says slowly: its level says how */
+    [PRIMAL_PRACTICE_CARDS, PRIMAL_A_CARDS, PRIMAL_B_CARDS].forEach((cs) => expect(cs.find((c) => c.n === "THE SWITCHES").words).toBe("Your level's switch, one side then the other, again and again. Stop for a moment in every position before you leave it."));
+  });
+  it("RANGE's dose, five evenings a week: the hips' turners 7½ minutes a side, the inner thighs 7½, the couch and hamstring stretches 10, the cross-body and towel stretches 3¾ each, balance 12½ in all", () => {
+    expect(week(PRIMAL_RANGE_CARDS, /^90\/90 — RIGHT/)).toBe(7.5);
+    expect(week(PRIMAL_RANGE_CARDS, /^FROG$/)).toBe(7.5);
+    expect([week(PRIMAL_RANGE_CARDS, /^COUCH STRETCH — RIGHT/), week(PRIMAL_RANGE_CARDS, /^HAMSTRING STRETCH — RIGHT/)]).toEqual([10, 10]);
+    expect([week(PRIMAL_RANGE_CARDS, /^CROSS-BODY STRETCH — RIGHT/), week(PRIMAL_RANGE_CARDS, /^TOWEL STRETCH — RIGHT/)]).toEqual([3.75, 3.75]);
+    expect(week(PRIMAL_RANGE_CARDS, /^ONE-LEG (BALANCE|REACH)/)).toBe(12.5);
+    expect(week(PRIMAL_RANGE_CARDS, /^NECK TURNS$/)).toBe(5);
+    /* nothing RANGE had is shorter or gone */
+    expect(["COUCH STRETCH — RIGHT KNEE DOWN", "HAMSTRING STRETCH — RIGHT LEG UP", "LOWER BACK ROTATION — KNEES TO THE RIGHT", "HANG", "CROSS-BODY STRETCH — RIGHT ARM", "ONE-LEG BALANCE — RIGHT LEG", "CHILD'S POSE, ARMS LONG"]
+      .map((n) => PRIMAL_RANGE_CARDS.find((c) => c.n === n).secs)).toEqual([120, 120, 45, 60, 45, 30, 60]);
+  });
+  it("the new RANGE cards, in their own words: the 90/90's second half is the back hip's, the frog, the towel stretch, the neck turns, the one-leg reach, the child's pose to each side", () => {
+    const w = (n) => PRIMAL_RANGE_CARDS.find((c) => c.n === n).words;
+    expect(w("90/90 — RIGHT LEG IN FRONT")).toMatch(/press the shin down into the floor for 5 seconds, relax, and fold further\. At halfway: sit up tall and turn your chest round to the left, towards your back leg, as far as it goes with both sitting bones heavy on the floor\. Breathe out and let the left hip sink\.$/);
+    expect(w("90/90 — LEFT LEG IN FRONT")).toMatch(/At halfway: sit up tall and turn your chest round to the right, towards your back leg, both sitting bones heavy on the floor\. Breathe out and let the right hip sink\.$/);
+    expect(w("FROG")).toMatch(/^On all fours on a mat, forearms on the floor\. Knees as wide apart as they go, shins parallel, feet turned out\. Rock your hips slowly back towards your heels and forward again five times, then sit back/);
+    expect(w("TOWEL STRETCH — RIGHT HAND ON TOP")).toMatch(/^Stand tall with a towel in your right hand\. Drop it over your right shoulder so it hangs down your back, your right elbow pointing at the ceiling, and take hold of it behind you with your left hand/);
+    expect(w("TOWEL STRETCH — LEFT HAND ON TOP")).toMatch(/Pull up gently with your left hand so your right hand slides higher up your back, and keep it there, breathing out; every few breaths, a little higher\. Ribs down\. A stretch, never a pinch\.$/);
+    expect(PRIMAL_RANGE_CARDS.filter((c) => /^TOWEL/.test(c.n)).map((c) => c.halfway)).toEqual([false, false]);
+    expect(w("NECK TURNS")).toMatch(/^Sitting or standing tall, shoulders still\. Turn your head slowly to the right as far as it goes and stay for two slow breaths; then to the left\./);
+    expect(w("NECK TURNS")).toMatch(/Slow and easy; never force the neck\.$/);
+    expect(w("ONE-LEG REACH — STANDING ON THE RIGHT LEG")).toMatch(/^Stand on your right leg, hands on your hips\. Bend that knee a little and reach your left foot along the floor as far forward as you can: touch the floor lightly with your toes, no weight on them/);
+    expect(w("ONE-LEG REACH — STANDING ON THE RIGHT LEG")).toMatch(/Then reach it out behind you to the left; then behind you and across to the right\. Keep going round the three until the bell, your right heel down and your knee over your foot\.$/);
+    expect(w("ONE-LEG REACH — STANDING ON THE LEFT LEG")).toMatch(/Then reach it out behind you to the right; then behind you and across to the left\./);
+    /* the reach has no levels of its own; the balance keeps its three */
+    expect([levelIdOf("ONE-LEG REACH — STANDING ON THE RIGHT LEG"), levelIdOf("ONE-LEG BALANCE — RIGHT LEG"), levelIdOf("FROG"), levelIdOf("NECK TURNS"), levelIdOf("TOWEL STRETCH — RIGHT HAND ON TOP")]).toEqual([null, "mv_balance", null, null, null]);
+    [PRIMAL_RANGE_CARDS, PRIMAL_A_CARDS, PRIMAL_B_CARDS].forEach((cs) => expect(cs[cs.length - 1].words).toMatch(/chest sinking between your arms: three slow breaths\. Then walk both hands over to the right until your left side stretches, three breaths; then over to the left\. Keep going round the three\.$/));
+  });
+  it("floor to standing is back, on Wednesday evening: five, on its own ladder, straight after the 90/90 to kneeling", () => {
+    const n = PRIMAL_A_CARDS.map((c) => c.n), c = PRIMAL_A_CARDS.find((x) => x.n === "FLOOR TO STANDING");
+    expect(n.indexOf("FLOOR TO STANDING") - n.indexOf("90/90 TO KNEELING")).toBe(1);
+    expect(c.words).toBe("Sit cross-legged on the floor, then stand up, slowly, and sit back down the same way, the other leg crossed in front each time. Your level says how many hands.");
+    expect(primalCards("A", 5, {}).find((x) => x.n === "FLOOR TO STANDING").level).toBe("LEVEL 1 OF 2 — One hand");
+    expect(primalCards("A", 5, { mv_floor: 2 }).find((x) => x.n === "FLOOR TO STANDING").level).toBe("LEVEL 2 OF 2 — No hands");
+    expect(PRIMAL_B_CARDS.map((x) => x.n)).not.toContain("FLOOR TO STANDING");
+  });
+  it("the week at home by the clock: 36 minutes on the five RANGE evenings, 37 on Wednesday, 31 on Sunday; 49 more than before the audit", () => {
+    expect([ROUTINE_MINS.primal + ROUTINE_MINS.primalRange, ROUTINE_MINS.flowA, ROUTINE_MINS.flowB]).toEqual([36, 37, 31]);
+    expect(5 * (ROUTINE_MINS.primal + ROUTINE_MINS.primalRange) + ROUTINE_MINS.flowA + ROUTINE_MINS.flowB - (5 * 27 + 34 + 30)).toBe(49);
+    expect(moveMd).toMatch(/Forty-nine of those minutes are the audit of 10 December's\./);
+    expect(moveMd).toMatch(/\| Monday \| \*\*Crawl and squat, then the hips\*\* · 8 min \| Primal practice, then RANGE · 36 min \|/);
+    expect(moveMd).toMatch(/then primal practice and RANGE · 50 min \|\n\| Wednesday \| \*\*Crawl, crab and squat\*\* · 9 min \| The calf and knee pushes, then \*\*PRIMAL FLOW A\*\* · 47 min \|/);
+    expect(moveMd).toMatch(/\| Sunday \| \*\*Crawl, crab and the whole body\*\* · 10 min \| \*\*PRIMAL FLOW B\*\* · 31 min \|/);
+    expect(guideMd).toMatch(/the primal practice, about 11 minutes, then RANGE, about 25, on Monday, Tuesday, Thursday, Friday and Saturday/);
+  });
+  it("the Plan says what was checked, what went in, the dose area by area and what's left out and why; the sources are there", () => {
+    expect(moveMd).toMatch(/^Eight families of moves, called lines here\./m);
+    expect(moveMd).toMatch(/^### The eight ladders$/m);
+    expect(moveMd).not.toMatch(/seven ladders|Seven families/);
+    expect(moveMd).toMatch(/^8\. \*\*Slow first, quick last\.\*\*/m);
+    expect(moveMd).toMatch(/^9\. \*\*Barefoot at home, on a mat\.\*\*/m);
+    expect(moveMd).toMatch(/A flow goes up only when you own every move in the next one on its own line\./);
+    expect(moveMd).toMatch(/^### The audit of 10 December$/m);
+    expect(moveMd).toMatch(/every move in Animal Flow's first two levels, GMB's four families and its thirty-odd named patterns, MovNat's ground movement, Ido Portal's locomotion, Original Strength's five resets, yoga's floor holds and martial-arts falling/);
+    expect(moveMd).toMatch(/^\*\*The dose, area by area\*\*/m);
+    ["| Hip turning out (the buttock) | 9 |", "| Hip turning in | 7½ |", "| Inner thighs | 9 |", "| Front of the hip and thigh | 11 |", "| Hamstrings | 12 |", "| Back of the shoulder, and the hand up the back | 7½ |", "| Balance | 12½ in all |"]
+      .forEach((r) => expect([r, moveMd.includes(r)]).toEqual([r, true]));
+    ["| The back bridge (the wheel), and capoeira's bridge moves |", "| Held balances on your hands on the floor, and spins on them |", "| The backward shoulder roll, the headstand, the forward roll over the head |", "| The splits and the pancake |", "| A chest stretch every evening |"]
+      .forEach((r) => expect([r, moveMd.includes(r)]).toEqual([r, true]));
+    expect(moveMd).toMatch(/Three names on your list match no move the systems agree on: the stick insect, the front hop to knee reach and the front monkey roll/);
+    expect(moveMd).toMatch(/\| Judo and aikido falling \| Turning a fall into a roll \|/);
+    expect(moveMd).toMatch(/Floor to standing left with them and came back on Wednesday evening after the audit of 10 December/);
+    ["Savaş B.Ç. et al.", "Weerdesteyn V. et al.", "Lesinski M. et al.", "Kümmel J. et al."].forEach((a) => expect([a, moveMd.includes("- " + a)]).toEqual([a, true]));
+    /* every new RANGE card is in the Plan's list, with its dose */
+    ["1. **90/90** — 90 s each side.", "4. **Frog** — 90 s.", "8. **Towel stretch** — 45 s each way round.", "9. **Neck turns** — 60 s.", "11. **One-leg reach** — 45 s each leg.", "6. **The rolls** — 1 min, at your level.", "8. **The rolls** — 1 min 30, at your level.", "11. **Floor to standing** — 5, at your level."]
+      .forEach((r) => expect([r, moveMd.includes("\n" + r)]).toEqual([r, true]));
+  });
+});
+
+/* BRIEF 50, the audit of the tendons, the abs and the pairs (10 December).
+   The dose of each was counted and set against the research; these tests
+   hold the counts the audit rests on, so a later change that cuts one
+   shows up here. Two things changed: the collagen is on the tendon days
+   Strength, Power and Physique has from 14 December, and three ab moves
+   got the way up they lacked. */
+describe("brief 50: the tendons, the abs and the pairs, audited", () => {
+  const rx7 = sp(7, 4);
+  const shown = (d) => sppCards(d, rx7).filter((b) => !vv(b.hide, rx7));
+  const setsOf = (pat) => DAYS6.reduce((a, d) => a + shown(d).reduce((x, b) => x + (vv(b.items, rx7) || []).filter((i) => pat.test(String(vv(i.n, rx7)))).reduce((y, i) => y + (Number(vv(i.sets, rx7)) || 0), 0), 0), 0);
+  it("the abs in Strength, Power and Physique: 20 hard sets a week for the front, 14 for the sides and the turn, on every gym morning", () => {
+    expect([setsOf(/^Cable crunch$/), setsOf(/^Weighted decline sit-up$/), setsOf(/^Hanging leg raise$/), setsOf(/^Ab wheel rollout$/), setsOf(/^Dead bug$/)]).toEqual([6, 3, 6, 3, 2]);
+    expect([setsOf(/^Cable woodchop$/), setsOf(/^Landmine rotation$/), setsOf(/^Dumbbell side bend$/)]).toEqual([5, 6, 3]);
+    const AB = /crunch|sit-up|leg raise|Ab wheel|Dead bug|woodchop|Landmine rotation|side bend|Medicine-ball drops|Copenhagen|side plank|throw/i;
+    DAYS6.forEach((d) => expect([d, shown(d).some((b) => (vv(b.items, rx7) || []).some((i) => AB.test(String(vv(i.n, rx7)))))]).toEqual([d, true]));
+  });
+  it("the pairs: 24 cards a week run back to back or in turn, and no main lift's heavy sets, jump, sprint or leg tendon card is rushed by one", () => {
+    const pairs = DAYS6.map((d) => shown(d).filter((b) => b.pair).length);
+    expect(pairs).toEqual([2, 3, 7, 1, 3, 8]);
+    DAYS6.forEach((d) => shown(d).filter((b) => b.pair).forEach((b) => {
+      const n = String(vv(b.n, rx7));
+      expect([d, n, /Lower Tendons|Ankle Three|Shoulder Three|Hip Pair|Jump|Sprint|Squat|Deadlift|Bench Throw|Push Press/.test(n)]).toEqual([d, n, false]);
+    }));
+  });
+  it("the tendons: five sets of four for the legs and three for the new areas in the gym in the slow-lift blocks, five of four for every area at home", () => {
+    const sets = (d, pat) => shown(d).reduce((a, b) => a.concat((vv(b.items, rx7) || []).filter((i) => pat.test(String(vv(i.n, rx7)))).map((i) => Number(vv(i.sets, rx7)))), []);
+    expect([sets("mon", /calf raise, slow|leg extension, slow/), sets("mon", /^Ankle turn-out|^Ankle turn-in|^Toe pull/), sets("thu", /^Cable turn-out|^Cable turn-in|^Thumbs-up raise/), sets("wed", /^Wrist|lever|^Forearm turns/i)])
+      .toEqual([[5, 5], [3, 3, 3], [3, 3, 3], [3, 3, 3, 3, 3]]);
+    ["shoulder", "leg", "ankle", "forearm"].forEach((a) => HOME_PUSH_CARDS[a].forEach((c) => expect([a, c.n, /^5 × 4\b/.test(c.amt)]).toEqual([a, c.n, true])));
+  });
+  it("from 11 January, the hold blocks: five sets on every ankle, shoulder and forearm card, in Strength, Power and Physique and in Prep; the slow-lift blocks keep three; every tendon at 3 minutes of hard holding a week", () => {
+    expect(AREA_SETS).toEqual({ holds: 5, lifts: 3 });
+    expect([4, 7, 8, 11, 12, 15].map((tw) => [sysStyle(tw), areaSets({ tw })])).toEqual([["lifts", 3], ["lifts", 3], ["holds", 5], ["holds", 5], ["lifts", 3], ["lifts", 3]]);
+    const AREA = /^(Ankle turn-(out|in)|Toe pull|Cable turn-(out|in)|Thumbs-up raise|Wrist (extension|curl)|Thumb-side lever|Little-finger-side lever|Forearm turn)/;
+    const LEG = /^Single-leg (seated )?(calf|knee)|^Single-leg leg extension/;
+    const each = (cards, rx) => cards.reduce((a, b) => a.concat((vv(b.items, rx) || []).map((i) => [String(vv(i.n, rx)), Number(vv(i.sets, rx)), String(vv(i.s, rx))])), []);
+    const sppAll = (rx) => DAYS6.reduce((a, d) => a.concat(each(sppCards(d, rx).filter((b) => !vv(b.hide, rx)), rx)), []);
+    const prepAll = (rx) => DAYS6.reduce((a, d) => a.concat(each(withMove("prep", d, prepSess(d)).b.filter((b) => b.L && !(b.hide && b.hide(rx))), rx)), []);
+    const prx = (tw) => Object.assign({}, prepRx(5), { w: 5, kw: 5, prep: 1, mw: 8, tw, au: 1 });
+    [[sppAll(sp(7, 8)), 5, 22], [sppAll(sp(7, 4)), 3, 22], [prepAll(prx(8)), 5, 22], [prepAll(prx(4)), 3, 22]].forEach(([rows, n, count], k) => {
+      const area = rows.filter((r) => AREA.test(r[0]));
+      expect([k, area.length]).toEqual([k, count]);
+      area.forEach((r) => expect([k, r[0], r[1], r[2].indexOf(n + " × 4")]).toEqual([k, r[0], n, 0]));
+      rows.filter((r) => LEG.test(r[0])).forEach((r) => expect([k, r[0], r[1]]).toEqual([k, r[0], 5]));
+    });
+    /* the cards' lines and minutes say the same */
+    const hold = sp(7, 8), lift = sp(7, 4);
+    const card = (d, L, rx) => sppCards(d, rx).find((b) => b.L === L);
+    expect([["mon", "TA"], ["thu", "TS"], ["wed", "FW"], ["wed", "FL"], ["wed", "FF"]].map(([d, L]) => [vv(card(d, L, lift).m, lift), vv(card(d, L, hold).m, hold)])).toEqual([[9, 15], [8, 13], [3, 5], [3, 5], [3, 5]]);
+    expect(vv(card("mon", "TA", hold).rxLine, hold)).toMatch(/^5 × 4 holds each foot, the feet in turn · /);
+    expect(vv(card("thu", "TS", hold).rxLine, hold)).toMatch(/^5 × 4 holds each arm, the arms in turn, then the raise · /);
+    expect(vv(card("wed", "FW", hold).rxLine, hold)).toMatch(/^alternate · 5 × 4 holds of each, both hands · /);
+    expect(vv(card("mon", "TA", lift).rxLine, lift)).toMatch(/^3 × 4 slow lifts each foot, the feet in turn · /);
+    /* a test week in a hold block: Wednesday's number card, then five sets of curls; 7 minutes, 5 in a slow-lift block */
+    const tHold = sp(5, 8, { mw: 9 }), tLift = sp(5, 6, { mw: 9 }), fx = (rx) => sppCards("wed", rx).find((b) => b.L === "FX");
+    expect(vv(fx(tHold).rxLine, tHold)).toMatch(/^the wrist extension's heaviest 5, then 5 × 4 holds of wrist curls · /);
+    expect(vv(fx(tLift).rxLine, tLift)).toMatch(/^the wrist extension's heaviest 5, then 3 × 4 slow lifts of wrist curls · /);
+    expect([vv(fx(tHold).m, tHold), vv(fx(tLift).m, tLift), vv(fx(tHold).items, tHold)[1].sets]).toEqual([7, 5, 5]);
+    /* seconds of hard holding a week, per tendon, in a hold block: two gym sessions and the one at home; slow lifting, 6 seconds a rep */
+    expect([2 * 5 * 4 * 3 + 5 * 4 * 3, 2 * AREA_SETS.holds * 4 * 3 + 5 * 4 * 3, 2 * AREA_SETS.lifts * 4 * 6 + 5 * 4 * 3]).toEqual([180, 180, 204]);
+    expect(moveMd).toMatch(/The ankle, shoulder and forearm tendons get the same 3 minutes of hard holding a week in the hold blocks, five sets on each gym card from 11 January/);
+    expect(moveMd).toMatch(/\*\*From 11 January, five sets on the ankle, shoulder and forearm cards in the hold blocks,\*\* four weeks in every eight/);
+    [prepMd, campMd].forEach((md) => expect(md).toMatch(/The legs five sets, the rest three, and five in the hold blocks from 11 January\./));
+    expect(sppMd).toMatch(/The legs keep five sets; the rest have three in the slow-lift blocks and five in the hold blocks, from 11 January/);
+  });
+  it("the collagen is on the leg tendons' and the jumps' days: Monday, Thursday and Saturday in Strength, Power and Physique from 14 December; Tuesday, Thursday and Saturday everywhere else", () => {
+    expect([COLLAGEN_DAYS, COLLAGEN_DAYS_SPP]).toEqual([{ tue: 1, thu: 1, sat: 1 }, { mon: 1, thu: 1, sat: 1 }]);
+    expect([collagenDaysFor(true, true), collagenDaysFor(true, false), collagenDaysFor(false, true), collagenDaysFor(false, false)]).toEqual([COLLAGEN_DAYS_SPP, COLLAGEN_DAYS, COLLAGEN_DAYS, COLLAGEN_DAYS]);
+    /* the days it lands on are the days the leg tendons' card, a jump or a sprint is on */
+    Object.keys(COLLAGEN_DAYS_SPP).forEach((d) => expect([d, shown(d).some((b) => /Lower Tendons|Jump|Sprint/.test(String(vv(b.n, rx7))))]).toEqual([d, true]));
+    expect(shown("tue").some((b) => /Lower Tendons|Ankle Three|Jump|Sprint/.test(String(vv(b.n, rx7))))).toBe(false);
+    const plan = (day, extra) => fuelPlan(Object.assign({ day, phase: "camp", start: tMin(day === "sat" || day === "sun" ? "08:15" : "03:30"), len: 60, session: day !== "fri", lights: tMin("21:30"), w: null }, extra || {}));
+    const col = (extra) => WEEK.filter((d) => plan(d, extra).rows.some((r) => r.collagen));
+    expect(col()).toEqual(["tue", "thu", "sat"]);
+    expect(col({ collagenDays: collagenDaysFor(true, true) })).toEqual(["mon", "thu", "sat"]);
+    expect(col({ collagenDays: collagenDaysFor(false, true) })).toEqual(["tue", "thu", "sat"]);
+    const pre = plan("mon", { collagenDays: COLLAGEN_DAYS_SPP }).rows.find((r) => r.slot === "pre");
+    expect([/ \+ COLLAGEN$/.test(pre.blk.n), pre.blk.i.some((x) => /^Collagen or gelatin powder$/.test(x[0])), /^15 g of collagen or gelatin powder/.test(pre.note)]).toEqual([true, true, true]);
+    expect(/COLLAGEN/.test(plan("tue", { collagenDays: COLLAGEN_DAYS_SPP }).rows.find((r) => r.slot === "pre").blk.n)).toBe(false);
+  });
+  it("every place the app builds a fuel plan asks for the programme's collagen days; the fuel guide and the menu say which days", () => {
+    /* read by its path, as the other tests read files: under the jsdom test environment new URL(…, import.meta.url)
+       resolves against the test page's address (http://localhost:3000/src/App.jsx), which readFileSync refuses */
+    const app = readFileSync(__dirname + "/App.jsx", "utf8");
+    expect((app.match(/fuelPlan\(\{/g) || []).length).toBe(3);
+    expect((app.match(/fuelPlan\(\{[^\n]*collagenDays: collagenDaysFor\(MODE\.spp, sysOn\((rx|ck\.rx)\)\),/g) || []).length).toBe(3);
+    expect(fuelGuideMd).toMatch(/On the tendon days, stir 15 g of collagen into the bottle and have a small orange juice with it: Monday, Thursday and Saturday in Strength, Power and Physique from 14 December; Tuesday, Thursday and Saturday in Prep and the camp\./);
+    expect(menuMd).toMatch(/\*\*The tendon days — Monday, Thursday and Saturday in Strength, Power and Physique from 14 December; Tuesday, Thursday and Saturday in Prep and the camp — add collagen:\*\*/);
+    expect(menuMd).toMatch(/Strength, Power and Physique has those on Monday, not Tuesday, so the collagen moved with them\./);
+  });
+  it("the three ab moves with no weight to add have a way up, so their sets stay hard", () => {
+    expect(libMd).toMatch(/^\*\*HANGING LEG RAISES\*\* — Hang from a bar and lift your legs to hip height or above without swinging, then lower slowly\. At the top, curl your hips up towards your ribs: that's the abs; the lift alone is mostly the front of the hips\. The way up, when 12 are easy and still: knees bent; then legs straight; then toes to the bar; then a light dumbbell held between your feet\.$/m);
+    expect(libMd).toMatch(/^\*\*AB WHEEL ROLLOUTS\*\* — On your knees, roll the wheel forward only as far as your lower back stays flat, then pull it back\. The way up, when 10 are easy: roll a little further each week, until your arms are overhead and your chest is just off the floor; then stop there for 2 seconds each time; then take 3 seconds on the way out\.$/m);
+    expect(libMd).toMatch(/^\*\*DEAD BUG\*\* — [^\n]*Bring them back, then the other pair\. The way up, when 8 each side are easy with your back still pressed down: both legs straight; then a light plate, 2\.5 to 5 kg, held in both hands over your chest and lowered behind your head with the arm\.$/m);
+    /* the weighted ones already said when to add weight */
+    ["CABLE CRUNCHES", "WEIGHTED DECLINE SIT-UP", "CABLE WOODCHOP", "DUMBBELL SIDE BEND"].forEach((n) => expect([n, new RegExp("^\\*\\*" + n + "\\*\\* — [^\\n]*Add weight when \\d+ is easy", "m").test(libMd)]).toEqual([n, true]));
+    ["Hanging leg raise", "Ab wheel rollout", "Dead bug"].forEach((n) => expect([n, /The way up, when/.test(((libFor(n) || [])[0] || {}).text || "")]).toEqual([n, true]));
   });
 });
 
@@ -560,10 +798,10 @@ describe("Strength, Power and Physique: the abs moved up, and the pairs", () => 
 describe("the documents", () => {
   it("Optimal 8 · Move: primal movement's section, the evenings at the app's minutes, the home pushes at the app's minutes, three sessions a week on the tendon map, the field check put right", () => {
     expect(moveMd).toMatch(/^## PRIMAL MOVEMENT · FROM MONDAY 14 DECEMBER$/m);
-    expect(moveMd).toMatch(/\| Monday, Tuesday, Thursday, Friday, Saturday \| \*\*PRIMAL PRACTICE\*\*, then \*\*RANGE\*\* \| 10, then 17 \|/);
-    expect(moveMd).toMatch(/\| Wednesday \| \*\*PRIMAL FLOW A\*\* · the hips and the floor · in Session A's place \| 34 \|/);
-    expect(moveMd).toMatch(/\| Sunday \| \*\*PRIMAL FLOW B\*\* · the shoulders and the spine · in Session B's place \| 30 \|/);
-    expect([ROUTINE_MINS.primal, ROUTINE_MINS.primalRange, ROUTINE_MINS.flowA, ROUTINE_MINS.flowB]).toEqual([10, 17, 34, 30]);
+    expect(moveMd).toMatch(/\| Monday, Tuesday, Thursday, Friday, Saturday \| \*\*PRIMAL PRACTICE\*\*, then \*\*RANGE\*\* \| 11, then 25 \|/);
+    expect(moveMd).toMatch(/\| Wednesday \| \*\*PRIMAL FLOW A\*\* · the hips and the floor · in Session A's place \| 37 \|/);
+    expect(moveMd).toMatch(/\| Sunday \| \*\*PRIMAL FLOW B\*\* · the shoulders and the spine · in Session B's place \| 31 \|/);
+    expect([ROUTINE_MINS.primal, ROUTINE_MINS.primalRange, ROUTINE_MINS.flowA, ROUTINE_MINS.flowB]).toEqual([11, 25, 37, 31]);
     expect(moveMd).toMatch(/^### THE HOME PUSHES · from Monday 14 December · every area's third session of the week$/m);
     expect(moveMd).toMatch(/\*\*The shoulder pushes\*\* — about 9 minutes/);
     expect(moveMd).toMatch(/\*\*The calf and knee pushes\*\* — about 10 minutes/);
@@ -605,8 +843,8 @@ describe("the documents", () => {
     expect(guideMd).toMatch(/\*\*The abs and the pairs in Strength, Power and Physique\*\*, from Monday 14 December:/);
   });
   it("the routines' document: each new routine under its own heading, its minutes in it", () => {
-    ["## PRIMAL PRACTICE · five evenings a week · about 10 minutes · Optimal 8 · Move", "## RANGE FROM 14 DECEMBER · five evenings a week · about 17 minutes · Optimal 8 · Move",
-      "## PRIMAL FLOW A · Wednesday evening · about 34 minutes · Optimal 8 · Move", "## PRIMAL FLOW B · Sunday evening · about 30 minutes · Optimal 8 · Move",
+    ["## PRIMAL PRACTICE · five evenings a week · about 11 minutes · Optimal 8 · Move", "## RANGE FROM 14 DECEMBER · five evenings a week · about 25 minutes · Optimal 8 · Move",
+      "## PRIMAL FLOW A · Wednesday evening · about 37 minutes · Optimal 8 · Move", "## PRIMAL FLOW B · Sunday evening · about 31 minutes · Optimal 8 · Move",
       "## THE HOME PUSHES — SHOULDER · one evening a week · about 9 minutes · Optimal 8 · Move", "## THE HOME PUSHES — CALF AND KNEE · one evening a week · about 10 minutes · Optimal 8 · Move",
       "## THE HOME PUSHES — ANKLE · one evening a week · about 10 minutes · Optimal 8 · Move", "## THE HOME PUSHES — FOREARM · one evening a week · about 14 minutes · Optimal 8 · Move",
       "## THE HIP PAIR AT HOME · one evening a week · about 5 minutes · Optimal 8 · Move"].forEach((h) => expect([h, homeMd.includes("\n" + h + "\n")]).toEqual([h, true]));

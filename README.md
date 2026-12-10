@@ -132,7 +132,17 @@ are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
   line's Cossack flow, the long line's Hindu push-up, the switches'
   shoulder roll in three stages — and two cards to primal flow A: the
   floor hip extension and the seated hip march (the lift-offs' ladder,
-  mv_slr, renamed). Set by set
+  mv_slr, renamed). Brief 50, the audit of 10 December: an eighth
+  ladder, the rolls (pm_roll), with its own card in the practice and both
+  flows; new levels on the bear, squat, ape, switch and flow ladders; and
+  RANGE at about 25 minutes, with the frog, the towel stretch, the neck
+  turns and the one-leg reach, and the 90/90 at 90 seconds a side; and from
+  its audit of the tendons, the abs and the pairs, the collagen on the
+  tendon days Strength, Power and Physique has from 14 December
+  (collagenDaysFor in src/fuel.js) and a way up for the hanging leg raise,
+  the ab wheel and the dead bug (exercise-library.md); and the ankle,
+  shoulder and forearm cards at five sets in the hold blocks, three in
+  the slow-lift blocks (areaSets in src/tendons.js). Set by set
   (brief 45): on the size work that asks for one or two left, the set
   just logged decides the next one's weight (setNudge in src/metrics.js),
   and a weight changed in the box after a set is the one the sets still

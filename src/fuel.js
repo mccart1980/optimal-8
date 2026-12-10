@@ -94,8 +94,14 @@ export const B = {
 };
 
 /* The tendon days — Tuesday, Thursday and Saturday — add collagen to the
-   bottle before the session, with a small orange juice for the vitamin C. */
+   bottle before the session, with a small orange juice for the vitamin C.
+   In Strength, Power and Physique from Monday 14 December the leg tendons
+   and the jumps are Monday's, Thursday's and Saturday's (the tendon system
+   moved them off Tuesday), so the collagen is Monday's there, not
+   Tuesday's: brief 50. Prep and the camp keep Tuesday. */
 export const COLLAGEN_DAYS = { tue: 1, thu: 1, sat: 1 };
+export const COLLAGEN_DAYS_SPP = { mon: 1, thu: 1, sat: 1 };
+export const collagenDaysFor = (spp, sys) => (spp && sys ? COLLAGEN_DAYS_SPP : COLLAGEN_DAYS);
 export const COLLAGEN_NOTE = "15 g of collagen or gelatin powder stirred into the bottle, with a small glass of orange juice for the vitamin C. Taken 30–60 minutes before the jumps and the tendon holds, it gives the tendons more of the material they rebuild from.";
 export const withCollagen = (b) => Object.assign({}, b, { n: b.n + " + COLLAGEN", kcal: b.kcal + 119, p: b.p + 14, c: b.c + 15,
   i: b.i.concat([["Collagen or gelatin powder", "15 g, stirred into the bottle"], ["Orange juice", "150 ml"]]) });
@@ -562,7 +568,7 @@ export function fuelPlan(o) {
     else if (f.b === "casein" && lights != null) t = lights - 30;
     else t = tMin(f.t);
     const id = "f-" + (slot ? slot + (nth ? "-" + nth : "") : f.b);
-    const col = slot === "pre" && !!COLLAGEN_DAYS[day];
+    const col = slot === "pre" && !!(o.collagenDays || COLLAGEN_DAYS)[day];
     const blk2 = col ? (light ? withCollagenNoOJ(blk) : withCollagen(blk)) : blk;
     rows.push({ id, kind: "feed", t, b: f.b, base, key, slot, big, big0: !!BIGKEY[f.b], fixed, pickId, blk: blk2, crit: !!f.crit,
       note: col ? (light ? "Collagen in water on a tendon day, without the orange juice." : COLLAGEN_NOTE) : f.note || "", sub: f.sub || "", ml: 0, collagen: col,

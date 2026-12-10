@@ -11,7 +11,9 @@ import { isMoveTestWeek } from "./move.js";
    Two styles, four weeks each, in turn, slow lifts first: four 3-second
    holds a set, or four slow lifts a set, 3 seconds up and 3 down
    through the whole range. The legs keep five sets; the new areas have
-   three. Every tendon twice a week in the gym and, from its first week,
+   three in the slow-lift blocks and five in the hold blocks (brief 50,
+   the audit of 10 December: from 11 January, so every tendon gets the
+   3 minutes of hard holding a week the trials tested). Every tendon twice a week in the gym and, from its first week,
    once at home (THE HOME PUSHES, below): three sessions a week, never
    two days running.
 
@@ -102,6 +104,11 @@ export const sysEffort = (rx, o, gate) => { const h = holdsOn(rx);
     : h ? "the heaviest you can hold steady" : "two left in you"; };
 const tempo = (rx) => (holdsOn(rx) ? "3-second holds" : "3 s up, 3 s down");
 const style = (rx) => (holdsOn(rx) ? "holds" : "slow lifts");
+/* the ankle, shoulder and forearm cards: five sets in the hold blocks,
+   three in the slow-lift blocks; the legs keep five in both */
+export const AREA_SETS = { holds: 5, lifts: 3 };
+export const areaSets = (rx) => (holdsOn(rx) ? AREA_SETS.holds : AREA_SETS.lifts);
+const areaMins = (lift, hold) => (rx) => (holdsOn(rx) ? hold : lift);
 
 const HOLD_HOW = "Every hold: lift the weight into place, hold it there 3 seconds, breathing out, then let it back and rest 3 seconds. Four holds make a set.";
 const LIFT_HOW = "Every lift: 3 seconds up and 3 seconds down, all the way through the range, no bounce and no swing. Four lifts make a set.";
@@ -109,9 +116,9 @@ const how = (rx) => (holdsOn(rx) ? HOLD_HOW : LIFT_HOW);
 
 /* one exercise: its hold and its slow lift share the set-up, and each
    style logs under its own id, so last time is the same style */
-const ex = (rx, o, x) => { const h = holdsOn(rx);
-  return { n: h ? x.hold : x.lift, s: x.sets + " × 4" + (x.each ? " each " + x.each : "") + " · " + tempo(rx) + " · " + o.eff,
-    cue: x.set + " " + (h ? x.h : x.l) + (x.after ? " " + x.after : ""), id: x.id + (h ? "_h" : "_l"), k: "wr", sets: x.sets,
+const ex = (rx, o, x) => { const h = holdsOn(rx), sets = x.area ? areaSets(rx) : x.sets;
+  return { n: h ? x.hold : x.lift, s: sets + " × 4" + (x.each ? " each " + x.each : "") + " · " + tempo(rx) + " · " + o.eff,
+    cue: x.set + " " + (h ? x.h : x.l) + (x.after ? " " + x.after : ""), id: x.id + (h ? "_h" : "_l"), k: "wr", sets,
     reps: "4" + (x.each ? "/" + x.each : ""), rest: x.rest, rt: x.rt }; };
 /* a test week's number: the heaviest five slow, full reps, each side */
 const SIDES = { leg: ["RIGHT LEG (KG)", "LEFT LEG (KG)"], foot: ["RIGHT FOOT (KG)", "LEFT FOOT (KG)"], arm: ["RIGHT ARM (KG)", "LEFT ARM (KG)"], hand: ["RIGHT HAND (KG)", "LEFT HAND (KG)"] };
@@ -159,23 +166,23 @@ export const lowerTendons = (L, o) => twin((o) => base(o, { L, n: "The Lower Ten
    time. On the first in the system's test weeks, the turn-out's
    heaviest five. */
 const LOW_SEAT = "Sit on a bench side-on to a cable set at its lowest, legs straight out along the bench, heels just off its end, an ankle strap round the middle of the working foot (one on each foot saves time) and the cable clipped to it. The knee points at the ceiling the whole time: only the foot turns.";
-const AOUT = { id: "s_t_aout", sets: 3, each: "foot", rest: "Rest while the other foot works", rt: 0, hold: "Ankle turn-out hold", lift: "Ankle turn-out, slow",
+const AOUT = { id: "s_t_aout", sets: 3, area: 1, each: "foot", rest: "Rest while the other foot works", rt: 0, hold: "Ankle turn-out hold", lift: "Ankle turn-out, slow",
   set: LOW_SEAT + " The cable on your left: the right foot works. Turn the sole of the foot outward, away from the cable.",
   h: "Turn it out as far as it goes, hold 3 seconds, breathing out, then let it back for 3 seconds.",
   l: "3 seconds out as far as it goes, 3 seconds back until the toes point towards the cable.",
   after: "Four, then turn round on the bench so the cable is on your right, and the left foot." };
-const AIN = { id: "s_t_ain", sets: 3, each: "foot", rest: "Rest while the other foot works", rt: 0, hold: "Ankle turn-in hold", lift: "Ankle turn-in, slow",
+const AIN = { id: "s_t_ain", sets: 3, area: 1, each: "foot", rest: "Rest while the other foot works", rt: 0, hold: "Ankle turn-in hold", lift: "Ankle turn-in, slow",
   set: LOW_SEAT + " The cable on your left: the left foot works, the one nearer the cable. Turn the sole of the foot inward, away from the cable.",
   h: "Turn it in as far as it goes, hold 3 seconds, breathing out, then let it back for 3 seconds.",
   l: "3 seconds in as far as it goes, 3 seconds back until the toes point towards the cable.",
   after: "Four, then turn round on the bench so the cable is on your right, and the right foot." };
-const TOE = { id: "s_t_toe", sets: 3, each: "foot", rest: "Rest while the other foot works", rt: 0, hold: "Toe pull hold", lift: "Toe pull, slow",
+const TOE = { id: "s_t_toe", sets: 3, area: 1, each: "foot", rest: "Rest while the other foot works", rt: 0, hold: "Toe pull hold", lift: "Toe pull, slow",
   set: "Sit on the floor facing a cable set at its lowest, legs straight, the ankle strap over the top of the working foot near the toes. Pull your toes up towards your shin against the cable, the heel staying on the floor.",
   h: "Pull them up as far as they go, hold 3 seconds, breathing out, then let them back for 3 seconds.",
   l: "3 seconds up as far as they go, 3 seconds down until the foot points away from you.",
   after: "Four, then the other foot." };
-export const ankleThree = (L, o) => twin((o) => base(o, { L, n: "The Ankle Three", m: 9, rest: "Rest while the other foot works", rt: 0,
-  rxLine: (rx) => "3 × 4 " + style(rx) + " each foot, the feet in turn · " + sysEffort(rx, o),
+export const ankleThree = (L, o) => twin((o) => base(o, { L, n: "The Ankle Three", m: areaMins(9, 15), rest: "Rest while the other foot works", rt: 0,
+  rxLine: (rx) => areaSets(rx) + " × 4 " + style(rx) + " each foot, the feet in turn · " + sysEffort(rx, o),
   items: (rx) => { const e = { eff: sysEffort(rx, o) };
     return [o.first && sysNumbers(rx) ? number("Ankle turn-out, heaviest 5", "s_tn_aout", "foot", "ankle turn-out") : ex(rx, e, AOUT), ex(rx, e, AIN), ex(rx, e, TOE)]; },
   w: (rx) => how(rx) + " One foot at a time, the feet in turn: each rests while the other works.",
@@ -186,22 +193,22 @@ export const ankleThree = (L, o) => twin((o) => base(o, { L, n: "The Ankle Three
    The turns on a cable, one arm at a time; the raise with both arms. On
    the first in the system's test weeks, the turn-out's heaviest five. */
 const CUFF_SET = "Stand side-on to a cable set at elbow height, a handle in one hand, the elbow bent to a right angle and tucked into your side, a rolled towel squeezed between your elbow and your ribs. The elbow stays on the towel: only the forearm turns.";
-const EROUT = { id: "s_t_ero", sets: 3, each: "arm", rest: "Rest while the other arm works", rt: 0, hold: "Cable turn-out hold", lift: "Cable turn-out, slow",
+const EROUT = { id: "s_t_ero", sets: 3, area: 1, each: "arm", rest: "Rest while the other arm works", rt: 0, hold: "Cable turn-out hold", lift: "Cable turn-out, slow",
   set: CUFF_SET + " The handle in the hand further from the machine, the cable across your stomach. Turn your forearm outward, away from the machine.",
   h: "Turn it until your forearm points a little past straight ahead, hold 3 seconds, breathing out, then let it back across your stomach for 3 seconds.",
   l: "3 seconds out as far as it goes, 3 seconds back across your stomach.",
   after: "Four, then turn round and the other arm." };
-const ERIN = { id: "s_t_eri", sets: 3, each: "arm", rest: "Rest while the other arm works", rt: 0, hold: "Cable turn-in hold", lift: "Cable turn-in, slow",
+const ERIN = { id: "s_t_eri", sets: 3, area: 1, each: "arm", rest: "Rest while the other arm works", rt: 0, hold: "Cable turn-in hold", lift: "Cable turn-in, slow",
   set: CUFF_SET + " The handle in the hand nearer the machine, the forearm pointing out towards it. Turn your forearm inward across your stomach, away from the machine.",
   h: "Turn it until your hand is in front of your stomach, hold 3 seconds, breathing out, then let it back out for 3 seconds.",
   l: "3 seconds in until your hand reaches your stomach, 3 seconds back out as far as it goes.",
   after: "Four, then turn round and the other arm." };
-const SCAP = { id: "s_t_scap", sets: 3, rest: "Rest 30 s", rt: 30, hold: "Thumbs-up raise hold", lift: "Thumbs-up raise, slow",
+const SCAP = { id: "s_t_scap", sets: 3, area: 1, rest: "Rest 30 s", rt: 30, hold: "Thumbs-up raise hold", lift: "Thumbs-up raise, slow",
   set: "Stand tall, a dumbbell in each hand by your sides, thumbs forward. Raise both straight arms forward and out in a V, halfway between straight ahead and straight out to the sides, thumbs up, to shoulder height and no higher. Shoulders down, no shrug.",
   h: "Hold them at shoulder height 3 seconds, breathing out, then lower them to your thighs for 3 seconds.",
   l: "3 seconds up to shoulder height, 3 seconds down to your thighs." };
-export const shoulderThree = (L, o) => twin((o) => base(o, { L, n: "The Shoulder Three", m: 8, rest: "Rest while the other arm works", rt: 0,
-  rxLine: (rx) => "3 × 4 " + style(rx) + " each arm, the arms in turn, then the raise · " + sysEffort(rx, o, rx.shGate),
+export const shoulderThree = (L, o) => twin((o) => base(o, { L, n: "The Shoulder Three", m: areaMins(8, 13), rest: "Rest while the other arm works", rt: 0,
+  rxLine: (rx) => areaSets(rx) + " × 4 " + style(rx) + " each arm, the arms in turn, then the raise · " + sysEffort(rx, o, rx.shGate),
   items: (rx) => { const e = { eff: sysEffort(rx, o, rx.shGate) };
     return [o.first && sysNumbers(rx) ? number("Cable turn-out, heaviest 5", "s_tn_ero", "arm", "cable turn-out") : ex(rx, e, EROUT), ex(rx, e, ERIN), ex(rx, e, SCAP)]; },
   w: (rx) => how(rx) + " The turns one arm at a time, the arms in turn; the raise with both arms, 30 seconds between sets.",
@@ -215,24 +222,24 @@ export const shoulderThree = (L, o) => twin((o) => base(o, { L, n: "The Shoulder
    works; then the turns. On the first in the system's test weeks, the
    wrist extension's heaviest five, one hand at a time. */
 const THIGHS = "Sit on the end of a bench, forearms on your thighs, wrists just past your knees, a dumbbell in each hand.";
-const WEXT = { id: "s_t_wext", sets: 3, rest: "straight into the wrist curl", rt: 0, hold: "Wrist extension hold", lift: "Wrist extension, slow",
+const WEXT = { id: "s_t_wext", sets: 3, area: 1, rest: "straight into the wrist curl", rt: 0, hold: "Wrist extension hold", lift: "Wrist extension, slow",
   set: THIGHS + " Palms down. Lift the backs of your hands as high as they go, your forearms staying on your thighs.",
   h: "Hold them up 3 seconds, breathing out, then lower them for 3 seconds.",
   l: "3 seconds up, then 3 seconds down as low as they go." };
-const WCURL = { id: "s_t_wcurl", sets: 3, rest: "straight into the wrist extension", rt: 0, hold: "Wrist curl hold", lift: "Wrist curl, slow",
+const WCURL = { id: "s_t_wcurl", sets: 3, area: 1, rest: "straight into the wrist extension", rt: 0, hold: "Wrist curl hold", lift: "Wrist curl, slow",
   set: THIGHS + " Palms up. Curl your hands up as high as they go, your forearms staying on your thighs.",
   h: "Hold them up 3 seconds, breathing out, then lower them for 3 seconds.",
   l: "3 seconds up, then 3 seconds down as low as they go, the dumbbells staying in your fingers." };
 const LEVER = "Stand tall, arms straight down by your sides. Hold each dumbbell at one end of its handle, your hand right up against one bell, so the dumbbell sticks out";
-const LTHUMB = { id: "s_t_lthumb", sets: 3, rest: "straight into the little-finger-side lever", rt: 0, hold: "Thumb-side lever hold", lift: "Thumb-side lever, slow",
+const LTHUMB = { id: "s_t_lthumb", sets: 3, area: 1, rest: "straight into the little-finger-side lever", rt: 0, hold: "Thumb-side lever hold", lift: "Thumb-side lever, slow",
   set: LEVER + " in front of your hand. Keeping your arms straight, lift the front end by cocking your wrists up towards your thumbs.",
   h: "Lift it as far as it goes, hold 3 seconds, breathing out, then lower it for 3 seconds.",
   l: "3 seconds up as far as it goes, 3 seconds down until it points at the floor." };
-const LLITTLE = { id: "s_t_llittle", sets: 3, rest: "straight into the thumb-side lever", rt: 0, hold: "Little-finger-side lever hold", lift: "Little-finger-side lever, slow",
+const LLITTLE = { id: "s_t_llittle", sets: 3, area: 1, rest: "straight into the thumb-side lever", rt: 0, hold: "Little-finger-side lever hold", lift: "Little-finger-side lever, slow",
   set: LEVER + " behind your hand. Keeping your arms straight, lift the back end by cocking your wrists back towards your little fingers.",
   h: "Lift it as far as it goes, hold 3 seconds, breathing out, then lower it for 3 seconds.",
   l: "3 seconds up as far as it goes, 3 seconds down until it points at the floor." };
-const TURNS = { id: "s_t_turns", sets: 3, each: "way", rest: "Rest 20 s", rt: 20, hold: "Forearm turn hold", lift: "Forearm turns, slow",
+const TURNS = { id: "s_t_turns", sets: 3, area: 1, each: "way", rest: "Rest 20 s", rt: 20, hold: "Forearm turn hold", lift: "Forearm turns, slow",
   set: "Sit on the end of a bench, forearms on your thighs, thumbs up, holding each dumbbell at one end of its handle so it sticks straight up out of your fist. Tip it in towards your other hand, your palm turning down, and back up; then out, away from you, your palm turning up, and back up: one each way. Elbows and forearms still.",
   h: "Tip it halfway to flat and hold 3 seconds, breathing out, then back to upright for 3 seconds.",
   l: "3 seconds down as far as it goes, 3 seconds back to upright.",
@@ -241,19 +248,19 @@ const armEff = (rx, o) => sysEffort(rx, o, rx.armGate);
 const fore = (o, extra) => base(o, Object.assign({ w: (rx) => how(rx) + " Both hands at once.", why: () => "The elbow, the wrist and the hand: the tendons on the outside and the inside of the elbow, both sides of the wrist, and the ones that turn the forearm. Grip loads some of them; these load every one, through its whole range." }, extra));
 /* the wrist pair, alternating; in the system's test weeks, on the first,
    a card of two in turn: the wrist extension's number, then the curls */
-const wristPair = (L, o) => twin((o) => fore(o, { L, n: "Wrist Extension + Wrist Curl", m: 3, pair: 1, hide: (rx) => !sysOn(rx) || (!!o.first && sysNumbers(rx)),
-  rxLine: (rx) => "alternate · 3 × 4 " + style(rx) + " of each, both hands · " + armEff(rx, o),
+const wristPair = (L, o) => twin((o) => fore(o, { L, n: "Wrist Extension + Wrist Curl", m: areaMins(3, 5), pair: 1, hide: (rx) => !sysOn(rx) || (!!o.first && sysNumbers(rx)),
+  rxLine: (rx) => "alternate · " + areaSets(rx) + " × 4 " + style(rx) + " of each, both hands · " + armEff(rx, o),
   items: (rx) => { const e = { eff: armEff(rx, o) }; return [ex(rx, e, WEXT), ex(rx, e, WCURL)]; } }), o);
-const wristNumber = (L, o) => twin((o) => fore(o, { L, n: "Wrist Extension, Heaviest 5 + Wrist Curl", m: 5, rest: "Rest 2:00 between the heavy sets", rt: 120,
+const wristNumber = (L, o) => twin((o) => fore(o, { L, n: "Wrist Extension, Heaviest 5 + Wrist Curl", m: areaMins(5, 7), rest: "Rest 2:00 between the heavy sets", rt: 120,
   hide: (rx) => !sysOn(rx) || !o.first || !sysNumbers(rx),
-  rxLine: (rx) => "the wrist extension's heaviest 5, then 3 × 4 " + style(rx) + " of wrist curls · " + armEff(rx, o),
+  rxLine: (rx) => "the wrist extension's heaviest 5, then " + areaSets(rx) + " × 4 " + style(rx) + " of wrist curls · " + armEff(rx, o),
   items: (rx) => [number("Wrist extension, heaviest 5", "s_tn_wext", "hand", "wrist extension"),
     Object.assign(ex(rx, { eff: armEff(rx, o) }, WCURL), { rest: "Rest 30 s", rt: 30 })] }), o);
-const leverPair = (L, o) => twin((o) => fore(o, { L, n: "Thumb-Side Lever + Little-Finger-Side Lever", m: 3, pair: 1,
-  rxLine: (rx) => "alternate · 3 × 4 " + style(rx) + " of each, both hands · " + armEff(rx, o),
+const leverPair = (L, o) => twin((o) => fore(o, { L, n: "Thumb-Side Lever + Little-Finger-Side Lever", m: areaMins(3, 5), pair: 1,
+  rxLine: (rx) => "alternate · " + areaSets(rx) + " × 4 " + style(rx) + " of each, both hands · " + armEff(rx, o),
   items: (rx) => { const e = { eff: armEff(rx, o) }; return [ex(rx, e, LTHUMB), ex(rx, e, LLITTLE)]; } }), o);
-const turns = (L, o) => twin((o) => fore(o, { L, n: "Forearm Turns", m: 3, rest: "Rest 20 s", rt: 20,
-  rxLine: (rx) => "3 × 4 " + style(rx) + " each way, both hands · " + armEff(rx, o),
+const turns = (L, o) => twin((o) => fore(o, { L, n: "Forearm Turns", m: areaMins(3, 5), rest: "Rest 20 s", rt: 20,
+  rxLine: (rx) => areaSets(rx) + " × 4 " + style(rx) + " each way, both hands · " + armEff(rx, o),
   items: (rx) => [ex(rx, { eff: armEff(rx, o) }, TURNS)] }), o);
 /* the five, as the day's cards: letters L + "W", "X" (the test week's),
    "L" and "F" */

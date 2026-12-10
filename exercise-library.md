@@ -146,17 +146,17 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **PALLOF PRESS** — A band anchored at chest height beside you. Hold it at your chest, press your hands straight out and hold two seconds without letting the band twist you, then bring them back.
 
-**AB WHEEL ROLLOUTS** — On your knees, roll the wheel forward only as far as your lower back stays flat, then pull it back.
+**AB WHEEL ROLLOUTS** — On your knees, roll the wheel forward only as far as your lower back stays flat, then pull it back. The way up, when 10 are easy: roll a little further each week, until your arms are overhead and your chest is just off the floor; then stop there for 2 seconds each time; then take 3 seconds on the way out.
 
 **COPENHAGEN PLANK** — A side plank with your top foot on a bench and your bottom leg lifted off the floor. Hold. It works the inner thigh, the muscle you pivot off.
 
-**HANGING LEG RAISES** — Hang from a bar and lift your legs to hip height or above without swinging, then lower slowly.
+**HANGING LEG RAISES** — Hang from a bar and lift your legs to hip height or above without swinging, then lower slowly. At the top, curl your hips up towards your ribs: that's the abs; the lift alone is mostly the front of the hips. The way up, when 12 are easy and still: knees bent; then legs straight; then toes to the bar; then a light dumbbell held between your feet.
 
 **CABLE CRUNCHES** — Kneel facing a high cable, the rope held either side of your head. Curl your ribs down towards your hips, so your back rounds and your hips stay still, then uncurl slowly. Add weight when 15 is easy.
 
 **FOREARM SIDE PLANK** — Lie on your side propped on your forearm, elbow under your shoulder, feet stacked. Lift your hips so you're straight from head to feet, and hold without letting them sag. Then the other side.
 
-**DEAD BUG** — Lie on your back, arms pointing at the ceiling, knees bent above your hips. Press your lower back into the floor and keep it there while you slowly lower one arm and the opposite leg to just above the floor. Bring them back, then the other pair.
+**DEAD BUG** — Lie on your back, arms pointing at the ceiling, knees bent above your hips. Press your lower back into the floor and keep it there while you slowly lower one arm and the opposite leg to just above the floor. Bring them back, then the other pair. The way up, when 8 each side are easy with your back still pressed down: both legs straight; then a light plate, 2.5 to 5 kg, held in both hands over your chest and lowered behind your head with the arm.
 
 **LANDMINE ROTATION** — One end of a barbell in a landmine or a corner, the other end held at arm's length in front of your chest, feet wide. Swing it down to one hip by turning your hips and pivoting your back foot, arms straight, then across to the other side, trunk braced. Controlled, never swung loose. Start with the bar plus 5–10 kg.
 
@@ -456,19 +456,21 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **WRIST ROCKS** — On all fours, palms flat, arms straight. Rock your shoulders forward over your hands and back again 10 times with your fingers pointing forward, then 10 with your fingers turned back towards your knees. Every crawl carries your weight on wrists bent back: this readies them. A wrist that hurts more than 2 out of 10 in a crawl: do it on your fists, or holding two dumbbells that can't roll, and stay on the level you're on.
 
-**THE BEAR LINE** — Primal movement: belly down on hands and feet, crawling, about 10 metres at a time and a walk back, or 30 seconds where there's no room. Slow and quiet, your back long and flat, hips level: nothing sways and nothing drags. Your level is the crawl you're on and how to do it: the bear walk, the bear walk in every direction, the low tiger crawl, the gator crawl, then the lizard crawl. Up a level when it's smooth and unbroken, both ways, two sessions running.
+**THE BEAR LINE** — Primal movement: belly down on hands and feet, crawling, about 10 metres at a time and a walk back, or 30 seconds where there's no room. Slow and quiet, your back long and flat, hips level: nothing sways and nothing drags. Your level is the crawl you're on and how to do it: the bear walk, the bear walk in every direction, the low tiger crawl, the elbow tiger crawl, the gator crawl, then the lizard crawl. Up a level when it's smooth and unbroken, both ways, two sessions running.
 
 **THE CRAB LINE** — Primal movement: belly up on hands and feet, walking, about 10 metres at a time and a walk back, or 30 seconds. Hips up, shoulders pulled down away from your ears, fingers pointing out to the sides. Your level is the walk you're on and how to do it: the crab walk, the table crab walk, the crab walk with toe touches, then the crab walk in every direction.
 
-**THE SQUAT LINE** — Primal movement: low on your feet, walking, jumping or moving side to side, about 10 metres at a time and a walk back, or 30 seconds. Chest up, heels down as far as they go, knees over your toes. Your level is the one you're on and how to do it: the low walk, the duck walk, the duck walk in every direction, the frog jump, the duck walk with a knee drop, then the Cossack flow.
+**THE SQUAT LINE** — Primal movement: low on your feet, walking, jumping or moving side to side, about 10 metres at a time and a walk back, or 30 seconds. Chest up, heels down as far as they go, knees over your toes. Your level is the one you're on and how to do it: the low walk, the horse walk, the duck walk, the duck walk in every direction, the frog jump, the duck walk with a knee drop, then the Cossack flow.
 
 **THE LONG LINE** — Primal movement, in the evenings: hands and feet on the floor, hips high. Your level is the move you're on: the high bear walk, the elephant walk, the walk-out and through, then the Hindu push-up.
 
-**THE APE LINE** — Primal movement, in the evenings: from a deep squat, your hands go to the floor and your feet travel after them. Your level is the one you're on: the gorilla shuffle, the travelling ape, the gorilla walk, then the travelling ape with the hips high.
+**THE APE LINE** — Primal movement, in the evenings: from a deep squat, your hands go to the floor and your feet travel after them. Your level is the one you're on: the gorilla shuffle, the travelling ape, the gorilla walk, the travelling ape with the hips high, the travelling ape with a pause, then the low cartwheel.
 
-**THE SWITCHES** — Primal movement, in the evenings: the moves that turn one position into another. Your level is the switch you're on: bear to crab, the side kick, the front kick, the scorpion reach, the rolling switch, then the shoulder roll from kneeling, from a crouch and from the bear, on a mat or grass. Slowly, both sides, stopping for a moment in every position.
+**THE SWITCHES** — Primal movement, in the evenings: the moves that turn one position into another. Your level is the switch you're on: bear to crab, the side kick, the front kick, the scorpion reach, the scorpion switch, then bear to crab with a hop and the side kick with a hop. Both sides, stopping for a moment in every position; slow, until the two with a hop, which are quick.
 
-**THE FLOW** — Primal movement, in the evenings: the moves you own, linked without a stop. Your level is the flow you're on, from the bear and the crab up to a free flow of your own. Slow enough to be silent; when it breaks, start it again.
+**THE ROLLS** — Primal movement, in the evenings, on a mat: rolling along the floor and coming back up. Your level is the roll you're on: the reaching roll, the rolling switch, the side fall and roll, then the shoulder roll from kneeling, from a crouch and from the bear. Slow and soft: nothing thumps, and your head never takes your weight.
+
+**THE FLOW** — Primal movement, in the evenings: the moves you own, linked without a stop. Your level is the flow you're on, from the bear and the crab up to a free flow of your own, and last a free flow that changes speed. Slow enough to be silent; when it breaks, start it again. A flow goes up only when you own every move in the next one.
 
 ## THE TENDON SYSTEM
 
