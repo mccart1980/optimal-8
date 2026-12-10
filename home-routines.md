@@ -472,7 +472,7 @@ On all fours, palms flat. Rock forward and back 10 times with your fingers point
 Hands and feet on the floor, hips pushed up and back as high as they go, heels reaching for the floor, head between your arms: three slow breaths. Then lower your hips towards the floor and lift your chest through your arms, shoulders down away from your ears: three slow breaths. Keep going from one to the other.
 
 **3 · THE LONG LINE** · HOLD 45 s
-Hands and feet on the floor, hips high, walking. Your level says which walk.
+Hands and feet on the floor, hips high. Your level says which move.
 
 **4 · THE APE LINE** · HOLD 45 s
 From a deep squat: hands to the floor, and your feet travel after them. Your level says which.
@@ -533,7 +533,7 @@ Kneel, big toes together, knees apart. Sit your hips back onto your heels and wa
 
 ---
 
-## PRIMAL FLOW A · Wednesday evening · about 31 minutes · Optimal 8 · Move
+## PRIMAL FLOW A · Wednesday evening · about 34 minutes · Optimal 8 · Move
 
 The hips and the floor: every line, the switches and the longest flow of the week, then the hip stretches. In Session A's place from Monday 14 December, at home with a mat and room to take four steps. The line cards show the level you're on.
 
@@ -549,52 +549,58 @@ Hands and feet on the floor, hips pushed up and back as high as they go, heels r
 **4 · DEEP SQUAT** · HOLD 2:00
 Sit right down into the bottom of a squat, heels down, chest up. Shift slowly side to side, then reach one arm overhead, then the other.
 
-**5 · THE LONG LINE** · HOLD 60 s
-Hands and feet on the floor, hips high, walking. Your level says which walk.
+**5 · FLOOR HIP EXTENSION** · REPS 8
+From the deep squat, put your hands on the floor behind you, fingers pointing back. Push your hips forward and up, letting your knees come down onto the mat, until your hips are straight and your chest is lifted; squeeze your backside for a second. Then sit back down into the squat. Slow both ways.
 
-**6 · THE BEAR LINE** · HOLD 60 s
+**6 · THE LONG LINE** · HOLD 60 s
+Hands and feet on the floor, hips high. Your level says which move.
+
+**7 · THE BEAR LINE** · HOLD 60 s
 Belly down on hands and feet, crawling. Your level says which crawl.
 
-**7 · THE CRAB LINE** · HOLD 60 s
+**8 · THE CRAB LINE** · HOLD 60 s
 Belly up on hands and feet, walking. Your level says which walk.
 
-**8 · THE SQUAT LINE** · HOLD 60 s
-Low on your feet, walking or jumping. Your level says which.
+**9 · THE SQUAT LINE** · HOLD 60 s
+Low on your feet: walking, jumping or moving side to side. Your level says which.
 
-**9 · THE APE LINE** · HOLD 60 s
+**10 · THE APE LINE** · HOLD 60 s
 From a deep squat: hands to the floor, and your feet travel after them. Your level says which.
 
-**10 · THE SWITCHES** · HOLD 3:00 (practice time)
+**11 · THE SWITCHES** · HOLD 3:00 (practice time)
 Your level's switch, slowly, one side then the other, again and again. Stop for a moment in every position before you leave it.
 
-**11 · THE FLOW** · HOLD 5:00 (practice time)
+**12 · THE FLOW** · HOLD 5:00 (practice time)
 Your level's flow, on repeat, the other way round each time through. Slow enough to be silent: nothing held, nothing rushed. When it breaks, start it again.
 
-**12 · 90/90 TO KNEELING** · REPS 5 EACH SIDE
+**13 · 90/90 TO KNEELING** · REPS 5 EACH SIDE
 From the 90/90, rise up onto both knees, then sit down to the other side.
 
-**13 · HIP FLEXOR AND HAMSTRING — RIGHT FOOT FORWARD** · HOLD 90 s
+**14 · SEATED HIP MARCH** · REPS 2 × 8 EACH LEG
+Sit tall on the floor, legs straight out in front, toes up. Lift one heel 5 cm off the floor without leaning back, hold 2 seconds, lower; then the other leg. Your level says where your hands go.
+
+**15 · HIP FLEXOR AND HAMSTRING — RIGHT FOOT FORWARD** · HOLD 90 s
 Kneel on your left knee, right foot flat in front. Sink your hips forward and down until the front of your left hip stretches, chest tall: three slow breaths. Then sit your hips back towards your left heel, straighten your right leg with its toes up, and fold over it with a long back: three slow breaths. Keep going from one to the other.
 
-**14 · HIP FLEXOR AND HAMSTRING — LEFT FOOT FORWARD** · HOLD 90 s
+**16 · HIP FLEXOR AND HAMSTRING — LEFT FOOT FORWARD** · HOLD 90 s
 Kneel on your right knee, left foot flat in front. Sink your hips forward and down until the front of your right hip stretches: three slow breaths. Then sit back towards your right heel, straighten your left leg with its toes up, and fold over it: three slow breaths. Keep going from one to the other.
 
-**15 · FROG ROCKS** · REPS 10
+**17 · FROG ROCKS** · REPS 10
 On all fours, knees as wide as they go, shins parallel, feet turned out. Rock your hips back towards your heels and forward again, slowly. Hold the last one for 30 seconds.
 
-**16 · PIGEON — RIGHT LEG IN FRONT** · HOLD 90 s
+**18 · PIGEON — RIGHT LEG IN FRONT** · HOLD 90 s
 Right shin across the floor in front of you, left leg straight out behind. Fold your chest down over your right shin, breathing out.
 
-**17 · PIGEON — LEFT LEG IN FRONT** · HOLD 90 s
+**19 · PIGEON — LEFT LEG IN FRONT** · HOLD 90 s
 Left shin across the floor in front of you, right leg straight out behind. Fold your chest down over your left shin, breathing out.
 
-**18 · LOWER BACK ROTATION — KNEES TO THE RIGHT** · HOLD 45 s
+**20 · LOWER BACK ROTATION — KNEES TO THE RIGHT** · HOLD 45 s
 Lie on your back, arms out wide, knees bent, feet on the floor. Let both knees fall slowly to the right, as far as they go with both shoulders staying on the floor, and turn your head to the left. Breathe out slowly and let them sink.
 
-**19 · LOWER BACK ROTATION — KNEES TO THE LEFT** · HOLD 45 s
+**21 · LOWER BACK ROTATION — KNEES TO THE LEFT** · HOLD 45 s
 The same, both knees falling to the left, both shoulders down, your head turned to the right. Breathe out slowly and let them sink.
 
-**20 · CHILD'S POSE, ARMS LONG** · HOLD 60 s
+**22 · CHILD'S POSE, ARMS LONG** · HOLD 60 s
 Kneel, big toes together, knees apart. Sit your hips back onto your heels and walk your hands forward along the floor as far as they go, forehead down, chest sinking between your arms. Slow breaths into your back.
 
 ---
@@ -613,7 +619,7 @@ Sitting tall: turn left, turn right, ear to the left shoulder, ear to the right 
 Hands and feet on the floor, hips pushed up and back as high as they go, heels reaching for the floor, head between your arms: three slow breaths. Then lower your hips towards the floor and lift your chest through your arms, shoulders down away from your ears: three slow breaths. Keep going from one to the other.
 
 **4 · THE LONG LINE** · HOLD 60 s
-Hands and feet on the floor, hips high, walking. Your level says which walk.
+Hands and feet on the floor, hips high. Your level says which move.
 
 **5 · THE BEAR LINE** · HOLD 60 s
 Belly down on hands and feet, crawling. Your level says which crawl.

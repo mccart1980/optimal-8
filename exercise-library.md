@@ -460,13 +460,13 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **THE CRAB LINE** — Primal movement: belly up on hands and feet, walking, about 10 metres at a time and a walk back, or 30 seconds. Hips up, shoulders pulled down away from your ears, fingers pointing out to the sides. Your level is the walk you're on and how to do it: the crab walk, the table crab walk, the crab walk with toe touches, then the crab walk in every direction.
 
-**THE SQUAT LINE** — Primal movement: low on your feet, walking or jumping, about 10 metres at a time and a walk back, or 30 seconds. Chest up, heels down as far as they go, knees over your toes. Your level is the one you're on and how to do it: the low walk, the duck walk, the duck walk in every direction, the frog jump, then the duck walk with a knee drop.
+**THE SQUAT LINE** — Primal movement: low on your feet, walking, jumping or moving side to side, about 10 metres at a time and a walk back, or 30 seconds. Chest up, heels down as far as they go, knees over your toes. Your level is the one you're on and how to do it: the low walk, the duck walk, the duck walk in every direction, the frog jump, the duck walk with a knee drop, then the Cossack flow.
 
-**THE LONG LINE** — Primal movement, in the evenings: hands and feet on the floor, hips high, walking. Your level is the walk you're on: the high bear walk, the elephant walk, then the walk-out and through.
+**THE LONG LINE** — Primal movement, in the evenings: hands and feet on the floor, hips high. Your level is the move you're on: the high bear walk, the elephant walk, the walk-out and through, then the Hindu push-up.
 
 **THE APE LINE** — Primal movement, in the evenings: from a deep squat, your hands go to the floor and your feet travel after them. Your level is the one you're on: the gorilla shuffle, the travelling ape, the gorilla walk, then the travelling ape with the hips high.
 
-**THE SWITCHES** — Primal movement, in the evenings: the moves that turn one position into another. Your level is the switch you're on: bear to crab, the side kick, the front kick, the scorpion reach, then the rolling switch. Slowly, both sides, stopping for a moment in every position.
+**THE SWITCHES** — Primal movement, in the evenings: the moves that turn one position into another. Your level is the switch you're on: bear to crab, the side kick, the front kick, the scorpion reach, the rolling switch, then the shoulder roll from kneeling, from a crouch and from the bear, on a mat or grass. Slowly, both sides, stopping for a moment in every position.
 
 **THE FLOW** — Primal movement, in the evenings: the moves you own, linked without a stop. Your level is the flow you're on, from the bear and the crab up to a free flow of your own. Slow enough to be silent; when it breaks, start it again.
 

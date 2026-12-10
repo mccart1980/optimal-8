@@ -115,7 +115,7 @@ export const SESSION_A_CARDS = numberedCards(sectionOf(S, "SESSION A")).map(asRa
 export const SESSION_B_CARDS = numberedCards(sectionOf(S, "SESSION B")).map(asRange);
 /* the cards whose moves have levels, by name */
 const LV_BY_NAME = [[/CURL-UP/, "mv_curlup"], [/^SIDE BRIDGE/, "mv_bridge"], [/^FLOOR TO STANDING/, "mv_floor"], [/^ONE-LEG BALANCE/, "mv_balance"],
-  [/^REVERSE NORDIC/, "mv_rnordic"], [/^DEEP SQUAT$/, "mv_squat"], [/^90\/90 TO KNEELING/, "mv_kneel"], [/^STRAIGHT-LEG LIFT-OFFS/, "mv_slr"],
+  [/^REVERSE NORDIC/, "mv_rnordic"], [/^DEEP SQUAT$/, "mv_squat"], [/^90\/90 TO KNEELING/, "mv_kneel"], [/^STRAIGHT-LEG LIFT-OFFS/, "mv_slr"], [/^SEATED HIP MARCH$/, "mv_slr"],
   [/^TURN-OUT LIFTS/, "mv_turnout"], [/^LOADED KNEE TO WALL/, "mv_ktw"], [/^SINGLE-LEG CALF RAISE/, "mv_scalf"],
   /* the primal ladders (primal.js): the level is the move */
   [/^THE BEAR LINE$/, "pm_bear"], [/^THE CRAB LINE$/, "pm_crab"], [/^THE SQUAT LINE$/, "pm_squat"], [/^THE LONG LINE$/, "pm_long"],

@@ -69,7 +69,7 @@ describe("the mornings: the movement block", () => {
     expect([/Bird dog/.test(t), /90\/90 hip switches/.test(t)]).toEqual([false, false]);
     ["Easy bike", "Wrist rocks", "The bear line", "The squat line", "Cossack squats", "three easy box jumps"].forEach((n, i, a) => { expect([n, t.indexOf(n) >= 0]).toEqual([n, true]); if (i) expect(t.indexOf(n)).toBeGreaterThan(t.indexOf(a[i - 1])); });
     expect(t).toMatch(/The bear line\s*2 × 10 m · or 30 s each\s*LEVEL 1 OF 5 — Bear walk: on hands and feet, knees bent and off the floor/);
-    expect(t).toMatch(/The squat line\s*2 × 10 m · or 30 s each\s*LEVEL 1 OF 5 — Low walk: hands at your chest/);
+    expect(t).toMatch(/The squat line\s*2 × 10 m · or 30 s each\s*LEVEL 1 OF 6 — Low walk: hands at your chest/);
     expect(t).toMatch(/Wrist rocks\s*10 with your fingers forward · 10 with your fingers turned back\s*On all fours, palms flat, arms straight\./);
   });
   it("a line shows the level it's on: the bear line at level 3 is the low tiger crawl", async () => {
@@ -134,7 +134,7 @@ describe("the evenings: primal practice, RANGE and the two flows", () => {
     expect(p.textContent).toMatch(/CARD 2 OF 6DOWN DOG AND COBRA/);
     next(p, 1);
     expect(p.textContent).toMatch(/CARD 3 OF 6THE LONG LINE/);
-    expect(lvl(p)[0]).toMatch(/^LEVEL 1 OF 3 — High bear walk: hands and feet on the floor, hips high/);
+    expect(lvl(p)[0]).toMatch(/^LEVEL 1 OF 4 — High bear walk: hands and feet on the floor, hips high/);
     next(p, 3);
     expect(p.textContent).toMatch(/CARD 6 OF 6THE FLOW/);
     expect(lvl(p)[0]).toMatch(/^LEVEL 1 OF 7 — Flow 1, bear and crab: four steps of the bear walk/);
@@ -163,17 +163,31 @@ describe("the evenings: primal practice, RANGE and the two flows", () => {
     const a = pick("Primal flow A · the hips and the floor");
     expect(within(a.querySelector("[data-level-id='pm_flow']")).getByTestId("move-level-line").textContent).toMatch(/^LEVEL 2 OF 7 — /);
   });
-  it("Wednesday 16 December: primal flow A in Session A's place, 31 minutes and twenty cards, every line on it with its level; no RANGE that night", async () => {
+  it("Wednesday 16 December: primal flow A in Session A's place, 34 minutes and twenty-two cards, every line on it with its level; no RANGE that night", async () => {
     await at(2026, 12, 16, live());
     expect(evening()).toEqual(["The home pushes · calves and knees", "Primal flow A · the hips and the floor"]);
     const a = pick("Primal flow A · the hips and the floor");
-    expect(pres(a)[0]).toBe("31 min");
-    expect(a.textContent).toMatch(/CARD 1 OF 20WRIST PREP/);
-    expect(levelIds(a)).toEqual(["mv_squat", "pm_long", "pm_bear", "pm_crab", "pm_squat", "pm_ape", "pm_switch", "pm_flow", "mv_kneel"]);
-    next(a, 10);
-    expect(a.textContent).toMatch(/CARD 11 OF 20THE FLOW/);
-    next(a, 9);
-    expect(a.textContent).toMatch(/CARD 20 OF 20CHILD'S POSE, ARMS LONG/);
+    expect(pres(a)[0]).toBe("34 min");
+    expect(a.textContent).toMatch(/CARD 1 OF 22WRIST PREP/);
+    expect(levelIds(a)).toEqual(["mv_squat", "pm_long", "pm_bear", "pm_crab", "pm_squat", "pm_ape", "pm_switch", "pm_flow", "mv_kneel", "mv_slr"]);
+    next(a, 4);
+    expect(a.textContent).toMatch(/CARD 5 OF 22FLOOR HIP EXTENSIONREPS 8DONEFrom the deep squat/);
+    next(a, 7);
+    expect(a.textContent).toMatch(/CARD 12 OF 22THE FLOW/);
+    next(a, 2);
+    expect(a.textContent).toMatch(/CARD 14 OF 22SEATED HIP MARCHREPS 2 × 8 EACH LEGDONESit tall on the floor/);
+    next(a, 8);
+    expect(a.textContent).toMatch(/CARD 22 OF 22CHILD'S POSE, ARMS LONG/);
+  });
+  it("brief 49: the seated hip march carries the level earned on Session A's lift-offs, and its list says its new name; the new levels show on their lines", async () => {
+    await at(2026, 12, 16, live(), { "o8s-log": { "move-lv": { lv: { mv_slr: 3, pm_squat: 6, pm_long: 4, pm_switch: 6 } } } });
+    const a = pick("Primal flow A · the hips and the floor");
+    const lv = (id) => within(a.querySelector("[data-level-id='" + id + "']")).getByTestId("move-level-line").textContent;
+    expect(lv("mv_slr")).toBe("LEVEL 3 OF 3 — Hands off the floor");
+    expect(lv("pm_squat")).toMatch(/^LEVEL 6 OF 6 — Cossack flow: feet wide, hands up in front of your chest\./);
+    expect(lv("pm_long")).toMatch(/^LEVEL 4 OF 4 — Hindu push-up: hands and feet on the floor, hips high, legs straight\./);
+    expect(lv("pm_switch")).toMatch(/^LEVEL 6 OF 8 — Shoulder roll from kneeling: on a mat or grass, never a hard floor\./);
+    expect(a.textContent).toMatch(/Seated hip march/);
   });
   it("Sunday 20 December: primal flow B in Session B's place, 30 minutes and seventeen cards, the crab reach and the seated reach in it", async () => {
     await at(2026, 12, 20, live());

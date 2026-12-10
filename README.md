@@ -128,7 +128,11 @@ are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
   7 out of 10 (HOME_PUSH_DAYS.trans), in the upper pushes' place; and a
   week the head check holds is RANGE alone every evening — no flow, no
   pushes, no skill block, no easy hour — and so are the transition's
-  first three days. Set by set
+  first three days. Brief 49 adds three ladders' levels — the squat
+  line's Cossack flow, the long line's Hindu push-up, the switches'
+  shoulder roll in three stages — and two cards to primal flow A: the
+  floor hip extension and the seated hip march (the lift-offs' ladder,
+  mv_slr, renamed). Set by set
   (brief 45): on the size work that asks for one or two left, the set
   just logged decides the next one's weight (setNudge in src/metrics.js),
   and a weight changed in the box after a set is the one the sets still
