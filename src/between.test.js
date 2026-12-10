@@ -61,7 +61,9 @@ describe("the easy week between two fights", () => {
     const S = transitionSess("sat", rx), b = easyDay("sat", rx);
     expect(S.t).toMatch(/^The back-in session — /);
     expect(names(b, rx)).toEqual(["Warm-up", "Box Jumps", "The Four Punch Throws", "Back Squat", "Trap Bar Deadlift", "Bench Press", "Weighted Chin-Ups", "The Lower Pushes"]);
-    expect(b[0].p).toBe("O_MV_BACK");
+    /* its warm-up: the back-in block, the primal one from 14 December (this season is 2027's) */
+    expect([v(b[0].p, rx), v(b[0].p, Object.assign({}, rx, { tw: 3 }))]).toEqual(["O_MV_BACK_P", "O_MV_BACK"]);
+    expect(OPROTO.O_MV_BACK_P.i.slice(-1)).toEqual(OPROTO.O_MV_BACK.i.slice(-1));
     expect(v(b[1].rxLine, rx)).toBe("3 × 3");
     expect([v(b[2].rxLine, rx), b[2].timer().opt.rounds]).toEqual(["1 round", 1]);
     [["Back Squat", "t_squat", "cw_squat"], ["Trap Bar Deadlift", "t_tbdl", "cw_tbdl"], ["Bench Press", "t_bench", "cw_bench"]].forEach(([n, id, mk], i) => {

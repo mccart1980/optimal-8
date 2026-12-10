@@ -114,7 +114,16 @@ are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
   tendons, the ankle three, the shoulder three and the forearm five, with
   weights and cables, each area twice a week, slow lifts and holds four
   weeks each in turn; the transition and the camp's final week keep the
-  pushes, and the week before a camp its evening upper pushes. Set by set
+  pushes, and the week before a camp its evening upper pushes. From the same
+  Monday (brief 47): primal movement (src/primal.js) — crawls and low walks
+  in every movement block, the primal practice and a re-aimed RANGE on five
+  evenings, primal flow A and primal flow B in Sessions A and B's place,
+  and seven ladders of levels (the pm_ ids in src/move.js); every tendon
+  area's third session of the week at home (HOME_PUSH_DAYS in
+  src/tendons.js; the cards in home-routines.md), the hip pair's too; and
+  in Strength, Power and Physique the day's ab exercise moved up off the
+  end of Tuesday, Thursday and Saturday, with five pairs of exercises that
+  share no muscle (absUp in src/spp.js). Set by set
   (brief 45): on the size work that asks for one or two left, the set
   just logged decides the next one's weight (setNudge in src/metrics.js),
   and a weight changed in the box after a set is the one the sets still

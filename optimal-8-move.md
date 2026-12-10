@@ -1,6 +1,6 @@
 # OPTIMAL 8 · MOVE
 
-**Twelve weeks, then for good, in every program, to give you the best range of movement you can have in every joint, and to make you strong in every position you can get into. The joints are your hips, lower back, mid-back, shoulders, knees, ankles and feet, neck and wrists. Balance, landing and getting up and down are trained too, and every tendon that takes your training gets loaded on purpose. MOVE sits beside Strength, Power and Physique as a full part of the program, equal to strength, power and the engine. Every gym morning starts with it, five evenings finish with it, and Wednesday and Sunday evenings are all of it. It uses whatever works for each job, an exercise or a stretch, and every move has levels you climb and standards you test.**
+**Twelve weeks, then for good, in every program, to give you the best range of movement you can have in every joint, and to make you strong in every position you can get into. The joints are your hips, lower back, mid-back, shoulders, knees, ankles and feet, neck and wrists. Balance, landing and getting up and down are trained too, and every tendon that takes your training gets loaded on purpose. MOVE sits beside Strength, Power and Physique as a full part of the program, equal to strength, power and the engine. Every gym morning starts with it, five evenings finish with it, and Wednesday and Sunday evenings are all of it. It uses whatever works for each job, an exercise or a stretch, and every move has levels you climb and standards you test. From Monday 14 December it's built round primal movement: crawls, low walks, switches and flows, practised every day.**
 
 The aim is range you can use and load, and a body that takes what you throw at it. Nobody is injury-proof; this is built to make you as hard to break as the evidence knows how, and to keep you moving well at 70.
 
@@ -14,9 +14,195 @@ The aim is range you can use and load, and a body that takes what you throw at i
 
 ---
 
+## PRIMAL MOVEMENT · FROM MONDAY 14 DECEMBER
+
+**From Monday 14 December MOVE is built round primal movement: moving on your hands and feet, low to the floor, in every direction, and linking the moves without a stop. The stretches stay, re-aimed at the positions the primal moves need. The standards stay. What it's for is the way you move for the rest of your life: fluid, agile, strong in every position, without having to think about it.**
+
+It should have been here from the start. When MOVE was written I checked this field and wrote it off in one line; that line was wrong, and the table near the end is corrected.
+
+### What it is
+
+Seven families of moves, called lines here. Each is a ladder: a level is one move, you learn it, own it, and go up to the next.
+
+- **The bear line** — crawls, belly down on hands and feet.
+- **The crab line** — walks, belly up on hands and feet.
+- **The squat line** — low walks and jumps on your feet.
+- **The long line** — walks with the hips high and the legs long.
+- **The ape line** — from a deep squat, the hands go down and the feet travel after them.
+- **The switches** — the moves that turn one position into another: bear to crab, the kicks, the scorpion, the roll.
+- **The flow** — the moves you own, linked without stopping.
+
+Together they put your bodyweight through the wrists, shoulders, hips, knees and ankles at the ends of their range; they make the trunk hold still while the arms and legs move, and turn when you want it to; and they train what no single exercise does: opposite limbs moving together, changing level and direction, and getting from one position to the next without a break.
+
+### What the evidence says
+
+- **It makes people move better.** In an 8-week trial of this kind of training, 42 active adults, two 60-minute classes a week, the trained group improved their movement-screen score and their active range at the hip and the shoulder; the group that didn't train didn't.
+- **It didn't beat anything for strength.** In the same trial balance, grip strength and push-up endurance came out no different between the groups. Your strength comes from the gym. This is for how you move.
+- **It trains the brain's side of movement.** In a small 4-week trial it improved the sense of where a joint is, and a test of mental flexibility.
+- **Past that, it's coaching, not trials:** the order of the ladders, the doses and the flows. Nobody has tested one primal system against another.
+
+### How to practise
+
+1. **Slow and quiet.** If a hand or a foot slaps the floor, you're going too fast. Quiet means controlled.
+2. **Little and often.** Skill comes from how often you practise, not how long: a few minutes every day beats an hour once a week. That's why it's in every morning block and every evening.
+3. **Own it before you move on.** You own a level when it's smooth, quiet and unbroken, both ways, two sessions running. Then go up one. The app shows the level you're on for every line, and its buttons move it up and down.
+4. **Never to failure.** This is practice. When it gets ragged, stop, take a breath and start again. Tired, sloppy reps teach the wrong thing.
+5. **Both sides, every direction.** Whatever you do to the right, do to the left. Forward, then backward, then sideways.
+6. **Your wrists carry you, bent back, in nearly every move, and they adapt slowly.** Ten wrist rocks each way come first, every morning and every evening. A wrist that hurts more than 2 out of 10 in a crawl: do it on your fists, or holding two dumbbells that can't roll, and stay on the level you're on.
+7. **Crawls and low walks in the morning. The moves that bend and twist are in the evening,** once you've been up and moving all day.
+
+### The seven ladders
+
+Every line starts at level 1 on Monday 14 December.
+
+**The bear line** — Every morning block, and both flow evenings. Belly down on hands and feet, back long and flat, hips level: nothing sways and nothing drags.
+
+1. **Bear walk** — on hands and feet, knees bent and off the floor, hips a little higher than your shoulders, back flat. Step the opposite hand and foot together in small steps, your hands landing quietly.
+2. **Bear walk, every direction** — the same walk forward, then backward, then sideways each way.
+3. **Low tiger crawl** — the bear walk with your knees an inch off the floor and your hips level with your shoulders, back flat as a table. Short steps; nothing sways.
+4. **Gator crawl** — a push-up held at the bottom, chest a hand's width off the floor, elbows bent and close to your ribs, body in one line. Travel forward like that, the opposite hand and foot moving together.
+5. **Lizard crawl** — from the gator crawl, reach one hand a long way forward and step the opposite foot up wide, its knee out to the side. Sink your chest low as your weight comes onto the front arm, then reach with the other hand. Long, slow, low steps, your hips turning as you go.
+
+**The crab line** — Tuesday's, Wednesday's, Saturday's and Sunday's morning blocks, and both flow evenings. Belly up on hands and feet, hips up, shoulders pulled down away from your ears.
+
+1. **Crab walk** — sit with your knees bent and feet flat, hands on the floor behind you, fingers pointing out to the sides. Lift your hips a few inches and walk feet first, the opposite hand and foot together; then walk back, hands first.
+2. **Table crab walk** — the crab walk with your hips lifted level with your knees and shoulders, like a table top, the whole way.
+3. **Crab walk with toe touches** — the table crab walk, and every third step stop, lift one hand and the opposite foot, and touch them together above you, hips staying up.
+4. **Crab walk, every direction** — the table crab walk forward, backward and sideways each way, with a toe touch at every turn.
+
+**The squat line** — Monday's, Wednesday's and Thursday's morning blocks, and Wednesday evening. Low on your feet, chest up, heels down as far as they go, knees over your toes.
+
+1. **Low walk** — hands at your chest, sit down until your thighs are level with the floor, and walk forward at that height in short steps, chest up, your head never bobbing.
+2. **Duck walk** — the same walk in a deep squat, hips below your knees, heels down as far as they go, chest up.
+3. **Duck walk, every direction** — forward, backward and sideways each way, staying deep.
+4. **Frog jump** — from the deep squat, hands on the floor between your feet. Jump forward and a little up, and land softly back in the deep squat, hands down again.
+5. **Duck walk with a knee drop** — each step, turn your back knee inward and down to touch the floor beside your front heel, then rise over the front foot and step through.
+
+**The long line** — Evenings only. Hands and feet on the floor, hips high.
+
+1. **High bear walk** — hands and feet on the floor, hips high, knees soft, heels reaching down. Walk the opposite hand and foot forward in short steps, pressing the floor away.
+2. **Elephant walk** — the same with your legs straight and your heels pressing towards the floor, arms straight. The same-side hand and foot move together, slowly.
+3. **Walk-out and through** — from standing, fold and walk your hands out until your body is one straight line. Let your hips sink and your chest lift between your arms. Then push your hips back up high and walk your feet to your hands.
+
+**The ape line** — Evenings only. From a deep squat, your hands go to the floor and your feet travel after them.
+
+1. **Gorilla shuffle** — a deep squat, feet wide, knuckles or palms on the floor in front of you. Move both hands a step to the side, then shuffle your feet after them one at a time, staying low. A few steps one way, then back.
+2. **Travelling ape** — from the deep squat, put both hands on the floor to one side. Lean your weight onto them and hop both feet across to land softly in the squat beside your hands. Three one way, three back.
+3. **Gorilla walk** — from the deep squat, reach both hands forward to the floor, lean onto them and hop both feet up to land outside your hands. Keep going forward; turn round the same way.
+4. **Travelling ape, hips high** — the travelling ape with your hips lifting above your shoulders as your feet cross, legs swinging through the air, landing without a sound.
+
+**The switches** — Evenings only. One switch at a time, slowly, one side then the other, stopping for a moment in every position before you leave it.
+
+1. **Bear to crab** — from the bear, lift one hand and the opposite foot. Turn your hips to the ceiling and step that foot through underneath you, so you sit into the crab. Reverse it back to the bear. Then the other side.
+2. **Side kick** — from the bear, lift one hand and the opposite foot, turn onto the outside of your planted foot and kick the lifted leg straight out to the side, an inch off the floor, your free hand coming to your chest. Pull it back to the bear. Then the other side.
+3. **Front kick** — from the bear, turn right over as if to the crab, and kick the travelling leg straight out in front of you, heel off the floor, hips low. Reverse it back to the bear. Then the other side.
+4. **Scorpion reach** — from the bear, lift one foot and reach it up and over behind you towards the opposite side, your hips turning to the ceiling, both hands planted, chest opening. Bring it back under control. Then the other side.
+5. **Rolling switch** — sit in a ball, hugging your shins. Roll back onto your shoulder blades, never your neck, and rock forward up onto your feet into the deep squat. Then the same, turning as you rock up to land facing sideways.
+
+**The flow** — Evenings only. Your level's flow, on repeat, the other way round each time through. Slow enough to be silent; when it breaks, start it again.
+
+1. **Flow 1, bear and crab** — four steps of the bear walk, switch to the crab, four steps of the crab walk, switch back to the bear. Round again, turning the other way at each switch.
+2. **Flow 2, add the squat** — four steps of the bear walk, switch to the crab, four steps of the crab walk, switch back to the bear; hop both feet up to your hands into the deep squat and stand tall; then squat, hands to the floor, and hop back to the bear.
+3. **Flow 3, add the ape** — four steps of the bear walk, switch to the crab and back, hop your feet up into the deep squat, travelling ape twice to the right and twice to the left, hands down, and hop back to the bear.
+4. **Flow 4, add the side kick** — from the bear, side kick right, back to the bear, side kick left, back to the bear; four steps of the bear walk; hop up into the deep squat; travelling ape twice each way; hop back to the bear; switch to the crab and back.
+5. **Flow 5, add the front kick and the long line** — from the bear, side kick right, then on round into the front kick, so you finish in the crab; four steps of the crab walk; switch back to the bear; push your hips up into the long line and walk it four steps; hop up into the deep squat; travelling ape back to where you started. Then the other side.
+6. **Flow 6, add the scorpion and the roll** — from the bear, scorpion reach right and back; side kick left; front kick round into the crab; switch back to the bear; hop up into the deep squat; the rolling switch; travelling ape twice each way. Then the other side.
+7. **Free flow** — no script. Any order, every move you own, both sides, without stopping until the bell.
+
+### The mornings · the movement block from 14 December
+
+The same blocks, at the same minutes but Saturday's, which is a minute longer. Ten wrist rocks each way, then the crawls and low walks, in the place of the single-joint drills; the day's own preparation stays. A line is two lengths of about 10 metres with a walk back, or 30 seconds each where there's no room.
+
+**Wrist rocks**, the first row of every block's crawling: on all fours, palms flat, arms straight. Rock your shoulders forward over your hands and back 10 times with your fingers pointing forward, then 10 with your fingers turned back towards your knees.
+
+| Day | The block from 14 December | Minutes |
+| --- | --- | --- |
+| Monday | Easy bike, 2 minutes · wrist rocks · the bear line, 2 lengths · the squat line, 2 lengths · Cossack squats, 1 × 5 each side with a 3-second pause at the bottom, at your level · three easy box jumps | 8 |
+| Tuesday | Wrist rocks · the bear line, 2 · the crab line, 2 · cable external rotation at shoulder height, 2 × 10–12 each arm · two easy throws of each kind | 8 |
+| Wednesday | Wrist rocks · the bear line, 3 · the crab line, 3 · the squat line, 3 · a light set of the first pair | 9 |
+| Thursday | Easy bike, 2 minutes · leg swings · wrist rocks · the bear line, 1 · the squat line, 1 · world's greatest stretch, 3 each side · A-skips and the three build-ups | 12 |
+| Saturday | Wrist rocks · the bear line, 2 · the crab line, 2 · cable external rotation at shoulder height, 2 × 10–12 each arm · two easy throws of each kind | 8 (was 7) |
+| Sunday | Wrist rocks · the bear line, 2 · the crab line, 2 · Turkish get-up, 2 each side, slow · suitcase carry, 2 × 30 m each hand · a light set of the first exercises | 10 |
+
+Out of the blocks from 14 December: the 90/90 switches, the bird dog, the push-up plus, the goblet squat pry, the prone Y-raise, the side-lying rotation, the hip airplanes, the elbow to the ceiling and the band pull-apart. A crawl is a moving bird dog and a moving push-up plus; the evenings cover the rest. The Cossack squat, the cable rotation, the world's greatest stretch, the get-up and the carry are described under THE MORNING BLOCK, below.
+
+### The evenings from 14 December
+
+| Evening | What | Minutes |
+| --- | --- | --- |
+| Monday, Tuesday, Thursday, Friday, Saturday | **PRIMAL PRACTICE**, then **RANGE** | 10, then 17 |
+| Wednesday | **PRIMAL FLOW A** · the hips and the floor · in Session A's place | 31 |
+| Sunday | **PRIMAL FLOW B** · the shoulders and the spine · in Session B's place | 30 |
+
+**PRIMAL PRACTICE** · about 10 minutes · on a clock card keep moving until the bell: turn round when you run out of floor, and stop for a breath whenever it gets ragged.
+
+1. **Wrist prep** — on all fours, palms flat: rock forward and back 10 times with your fingers pointing forward, then 10 with your fingers turned back towards your knees; then, fingers forward again, lift your palms off the floor 10 times, keeping your fingers down.
+2. **Down dog and cobra** — 45 s. Hands and feet on the floor, hips pushed up and back as high as they go, heels reaching for the floor, head between your arms: three slow breaths. Then lower your hips towards the floor and lift your chest through your arms, shoulders down away from your ears: three slow breaths. Keep going from one to the other.
+3. **The long line** — 45 s, at your level.
+4. **The ape line** — 45 s, at your level.
+5. **The switches** — 1 min 30, at your level.
+6. **The flow** — 4 min, at your level.
+
+**RANGE from 14 December** · about 17 minutes · straight after the practice. The long holds that open the positions the primal moves use: the hips, the hamstrings, the lower back and the shoulders.
+
+1. **90/90** — 45 s each side. Sit on the floor, one leg in front with the knee bent to a right angle and the shin across you, the other out to the side behind you. Fold your chest down over the front shin, breathing out. At halfway: press the front shin down into the floor for 5 seconds, relax, and fold further.
+2. **Couch stretch** — 2 min each side. Back knee on a cushion against the sofa, that foot up on the sofa behind you, front foot flat. Squeeze the buttock of the back leg and lift your chest tall. At halfway: drive the back knee down for 5 seconds, relax, and lift taller.
+3. **Hamstring stretch in a doorway** — 2 min each side, as described under RANGE, below.
+4. **Lower back rotation** — 45 s each side. Lie on your back, arms out wide, knees bent, feet on the floor. Let both knees fall slowly to one side, as far as they go with both shoulders staying on the floor, and turn your head the other way.
+5. **Hang** — 60 s. Hang from the bar with your feet on the floor as much as you need, shoulders relaxed up by your ears, breathing out.
+6. **Cross-body stretch** — 45 s each side, as described under RANGE, below.
+7. **One-leg balance** — 30 s each leg, arms folded, at your level.
+8. **Child's pose, arms long** — 60 s. Kneel, big toes together, knees apart. Sit your hips back onto your heels and walk your hands forward along the floor as far as they go, forehead down, chest sinking between your arms.
+
+Out of RANGE from 14 December: the settle, the roller, the open book and the loaded rotation, the 90/90's push-and-relax and lift cards, the deep squat hold, the prayer stretch, the arm bar and the doorway chest stretch. The practice and the two flow evenings move those joints now.
+
+**PRIMAL FLOW A** · Wednesday evening · about 31 minutes · the hips and the floor · a mat, and room to take four steps.
+
+1. **Wrist prep**, as the practice.
+2. **Cat-camel** — 8 slow, as Session A.
+3. **Down dog and cobra** — 60 s.
+4. **Deep squat** — 2 min at the bottom, shifting side to side, then reaching one arm overhead, then the other.
+5. **The long line, the bear line, the crab line, the squat line, the ape line** — 60 s each, at your level.
+6. **The switches** — 3 min, at your level.
+7. **The flow** — 5 min, at your level.
+8. **90/90 to kneeling** — 5 each side, at your level, as Session A.
+9. **Hip flexor and hamstring** — 90 s each side. Kneel on one knee, the other foot flat in front. Sink your hips forward and down until the front of the back hip stretches, chest tall: three slow breaths. Then sit your hips back towards your back heel, straighten the front leg with its toes up, and fold over it with a long back: three slow breaths. Keep going from one to the other.
+10. **Frog rocks** — 10 slow, then hold the last for 30 s, as Session A.
+11. **Pigeon** — 90 s each side, as Session A; in weeks 9–12, 2 minutes with a push-and-relax at halfway.
+12. **Lower back rotation** — 45 s each side.
+13. **Child's pose, arms long** — 60 s.
+
+**PRIMAL FLOW B** · Sunday evening · about 30 minutes · the shoulders and the spine · the bar, a mat, a stick, a dumbbell, and room to take four steps.
+
+1. **Wrist prep**, as the practice.
+2. **Neck range with pushes** — as Session B.
+3. **Down dog and cobra** — 60 s.
+4. **The long line, the bear line, the crab line** — 60 s each, at your level.
+5. **Crab reach** — 5 each side. From the crab, push through your feet and drive your hips as high as they go. Take one hand off the floor and reach it up and over towards the other side, looking down past it at the floor, the planted arm straight. Hold 3 seconds, sit back to the crab, and change sides.
+6. **The ape line** — 60 s, at your level.
+7. **The switches** — 3 min, at your level.
+8. **The flow** — 6 min, at your level: the longest of the week.
+9. **Seated turn** — 6 each way, as Session B.
+10. **Seated reach** — 90 s. Sit on the floor, legs straight out in front and together, toes up. Sit tall, then reach both hands down your legs towards your toes, your chest leading, breathing out slowly. At halfway: press your heels and the backs of your knees down into the floor for 5 seconds, relax, and reach further.
+11. **Dead hang** — 2 min in total, in as few goes as you can.
+12. **Behind-the-back shoulder stretch** — 60 s, as Session B.
+13. **Loaded knee to wall** — 60 s each side, at your level, as Session B.
+14. **Child's pose, arms long** — 60 s.
+
+**What left Sessions A and B on 14 December:** the settle, the curl-up, the side bridge, floor to standing, the one-leg balance (it's in RANGE, five evenings a week), the reverse Nordic, the prone hip inward turn, the straight-leg lift-offs and the nerve sliders; the chest lifts, the overhead, turn-out and turn-in lifts, the single-leg calf raise and the arm bar. The crawls train the trunk held still; the crab, the down dog and the kicks are end-of-range strength with your bodyweight on it; the gym has the front of the thigh, the calves and the shoulder's turners, heavier, on its tendon cards; and the fifteen standards still test every one of those ranges at every test. If a standard stalls, its exercise comes back.
+
+### The road
+
+- **The first two months:** the first two or three levels of each line, and flows 1 to 3. The positions stop feeling awkward, and your wrists and shoulders get used to carrying you.
+- **Months three to six:** the low crawls, the kicks and flows 4 and 5. This is where it starts to look like one continuous movement.
+- **Six months to a year:** the lizard crawl, the scorpion, the rolling switch, flow 6 and the free flow.
+- **The honest part.** The people you've watched move like this have done it nearly every day for years. About 85 minutes a week of practice, which is what this is, gets a strong, stiff man moving freely on the floor within months and to a free flow of the moves on these ladders in about a year. It doesn't give you hand balancing, cartwheels or rolls over the shoulder; those can come once the free flow is yours.
+
+---
+
 ## THE EIGHT AREAS
 
-What each area needs, and where it's trained. **Block** is the gym morning, **A** is Wednesday evening's session, **B** is Sunday evening's, and **RANGE** is the other five evenings.
+What each area needs, and where it's trained. **Block** is the gym morning, **A** is Wednesday evening's session, **B** is Sunday evening's, and **RANGE** is the other five evenings. The table is the twelve weeks as first written; from 14 December the blocks, the two sessions and RANGE are the primal ones above, and the standards are the same fifteen.
 
 | Area | Get there | Own it | Load it | Standards |
 | --- | --- | --- | --- | --- |
@@ -43,6 +229,10 @@ What each area needs, and where it's trained. **Block** is the gym morning, **A*
 | Sunday evening | **MOVEMENT SESSION B** · shoulders, mid-back, neck, wrists, ankles and feet · in place of that night's RANGE; from 23 November to 13 December, the upper pushes in it | 30; 35 until 13 December |
 | Monday, Tuesday, Thursday, Friday, Saturday evenings | **RANGE**, re-aimed | 21 |
 | Tuesday and Thursday evenings, 23 November to 13 December | **THE UPPER PUSHES**, before RANGE; from 14 December the shoulder and forearm work is in the gym | 8 |
+| Every gym morning, from 14 December | **THE PRIMAL BLOCK**: the movement block, with crawls and low walks in the single-joint drills' place | the same, but Saturday's a minute more |
+| Five evenings, from 14 December | **PRIMAL PRACTICE**, then RANGE re-aimed | 10, then 17 |
+| Wednesday and Sunday evenings, from 14 December | **PRIMAL FLOW A** and **PRIMAL FLOW B**, in Sessions A and B's place | 31 and 30 |
+| Five evenings, from 14 December | **THE HOME PUSHES** and **THE HIP PAIR AT HOME**: every tendon area's third session of the week, before the practice or the flow | 48 a week |
 | Gone | The morning five on waking (rule 3 says why) | −5 a day |
 
 | Day | Morning block | Evening |
@@ -54,6 +244,18 @@ What each area needs, and where it's trained. **Block** is the gym morning, **A*
 | Friday | — | RANGE |
 | Saturday | **Mid-back and shoulders** · 7 min (11 until 23 November, with the Achilles pushes) | RANGE |
 | Sunday | **The whole body** · 10 min | **SESSION B** · 30 min (35 from 23 November to 13 December) |
+
+**From Monday 14 December**, in Strength, Power and Physique:
+
+| Day | Morning block | Evening |
+| --- | --- | --- |
+| Monday | **Crawl and squat, then the hips** · 8 min | Primal practice, then RANGE · 27 min |
+| Tuesday | **Crawl and crab, then the shoulders** · 8 min | The shoulder pushes and the hip pair at home, then primal practice and RANGE · 41 min |
+| Wednesday | **Crawl, crab and squat** · 9 min | The calf and knee pushes, then **PRIMAL FLOW A** · 41 min |
+| Thursday | **Crawl, squat and sprint prep** · 12 min | The ankle pushes, then primal practice and RANGE · 37 min |
+| Friday | — | The forearm pushes, then primal practice and RANGE · 41 min |
+| Saturday | **Crawl and crab, then the shoulders** · 8 min | Primal practice, then RANGE · 27 min |
+| Sunday | **Crawl, crab and the whole body** · 10 min | **PRIMAL FLOW B** · 30 min |
 
 ---
 
@@ -117,6 +319,8 @@ Marked, it counts as met for THE KEEP and shows as YOUR END in PROGRESS. From th
 ---
 
 ## THE MORNING BLOCK — every gym morning
+
+The blocks as first written, until Sunday 13 December. From Monday 14 December they're the primal blocks, under PRIMAL MOVEMENT above: the Cossack squat, the cable rotation, the world's greatest stretch, the get-up and the carry are still in them, as described here, and what's written here about the gym sessions themselves still stands.
 
 ### MONDAY · HIPS, KNEES AND LOWER BACK · 8 min · before the box jumps (11 until 23 November; the warm-up was 5)
 
@@ -191,7 +395,7 @@ The hammer curls stay as they are.
 
 ## WEDNESDAY EVENING · SESSION A · HIPS, LOWER BACK, BALANCE AND GETTING UP AND DOWN · 30 min
 
-At home, with a mat and a chair. It replaces that night's RANGE.
+At home, with a mat and a chair. It replaces that night's RANGE. Until Sunday 13 December; from Monday 14 December Wednesday evening is PRIMAL FLOW A, above.
 
 1. **Settle** — 1 min. On your back, calves on a chair. In through your nose for 4, out for 8.
 2. **Cat-camel** — 8 slow. On all fours. Round your back up as high as it goes, chin to chest, then let it sink and lift your head. Move one bit of the spine at a time. Evenings only (rule 3).
@@ -212,7 +416,7 @@ At home, with a mat and a chair. It replaces that night's RANGE.
 
 ## SUNDAY EVENING · SESSION B · SHOULDERS, MID-BACK, NECK, WRISTS, ANKLES AND FEET · 30 min
 
-At home, with the bar, a mat, a stick (a broom handle) and a dumbbell. It replaces that night's RANGE. **From 23 November to 13 December it was 35 minutes: the upper pushes took the turn-out lifts' place** (card 7). From 14 December the shoulder and wrist tendons are loaded in the gym, and Session B is 30 minutes again, with its turn-out lifts.
+At home, with the bar, a mat, a stick (a broom handle) and a dumbbell. It replaces that night's RANGE. **From 23 November to 13 December it was 35 minutes: the upper pushes took the turn-out lifts' place** (card 7). From 14 December the shoulder and wrist tendons are loaded in the gym, and Sunday evening is PRIMAL FLOW B, above; Session B as written here ran until Sunday 13 December.
 
 1. **Settle** — 1 min, as Session A.
 2. **Neck range with pushes** — each way: turn left, turn right, ear to the left shoulder, ear to the right shoulder, chin to chest. Sitting tall, go as far as you can. Put your hand against your head and push into it for 5 seconds without moving, relax, then go a little further. Hold the new end for 5 seconds. Slow and easy; never force the neck.
@@ -232,7 +436,7 @@ At home, with the bar, a mat, a stick (a broom handle) and a dumbbell. It replac
 
 ## RANGE · five evenings a week · 21 min · re-aimed
 
-Monday, Tuesday, Thursday, Friday and Saturday; from 23 November to 13 December, on Tuesday and Thursday the upper pushes came first. Same order as now, with eight cards out and four in, the settle cut to 30 seconds, and the couch and hamstring stretches at 2 minutes a side. Every card not described here is described in the home-routines document.
+Until Sunday 13 December; from Monday 14 December the five evenings are the primal practice and the re-aimed RANGE, above. Monday, Tuesday, Thursday, Friday and Saturday; from 23 November to 13 December, on Tuesday and Thursday the upper pushes came first. Same order as now, with eight cards out and four in, the settle cut to 30 seconds, and the couch and hamstring stretches at 2 minutes a side. Every card not described here is described in the home-routines document.
 
 **Out:**
 - **Thread the needle** — the open book does its job.
@@ -253,19 +457,19 @@ Monday, Tuesday, Thursday, Friday and Saturday; from 23 November to 13 December,
 
 **How hard: 3 to 5 out of 10.** A clear stretch you can breathe through slowly, never forced. Harder stretching hasn't built more range than easy stretching, so there's nothing to gain by forcing it.
 
-**RANGE stays at about 21 minutes until the range standards (3 to 8, 12, 13 and 15) are met or marked as your end.** It doesn't drop to THE KEEP at its week 13 in mid-January.
+**RANGE stays at full length, about 21 minutes and from 14 December about 17, until the range standards (3 to 8, 12, 13 and 15) are met or marked as your end.** It doesn't drop to THE KEEP at its week 13 in mid-January. The primal practice carries on either way.
 
 ---
 
 ## THE TENDON WORK
 
-Every tendon your training and your everyday life lean on, loaded hard enough to change it, for good. From Monday 23 November it was the pushes: the lower leg and knee in the gym, the shoulder and wrist at home. From Monday 14 December it's **the tendon system**: every tendon the main lifts don't already load heavily, all in the gym, with weights and cables, so every set is written down in kg. Never the same tendon twice in a day, and never two days running.
+Every tendon your training and your everyday life lean on, loaded hard enough to change it, for good. From Monday 23 November it was the pushes: the lower leg and knee in the gym, the shoulder and wrist at home. From Monday 14 December it's **the tendon system**: every tendon the main lifts don't already load heavily, in the gym, with weights and cables, so every set is written down in kg. From the same Monday every area has a third session of the week at home: **the home pushes**. Never the same tendon twice in a day, and never two days running.
 
 ### What builds a tendon
 
 1. **Heavy, or nothing happens.** In a 14-week trial, 3-second pushes at 90% of maximum made the Achilles stiffer; the same work at 55% didn't, though the calf still got stronger.
 2. **Hold each push about 3 seconds, then 3 off.** That raised Achilles stiffness 57% in 14 weeks; the same work as one 12-second hold raised it 25%.
-3. **About a minute of hard loading per tendon, two or three times a week.** Between 2.5 and 5 sessions and 3 to 5 minutes of hard loading a week worked about equally well. More isn't better. The tendon system gives every tendon 2 sessions a week, the low end of that: the legs about 2 minutes of hard holding a week or 4 of slow lifting, the new areas about 1 or 2½. That's what fits the time; a third session is the first thing to add if you ever have the time for it.
+3. **About a minute of hard loading per tendon, three times a week.** Between 2.5 and 5 sessions and 3 to 5 minutes of hard loading a week worked about equally well; more wasn't better, and nothing less has been tested. Two gym sessions a week sat under that. I called it the low end of the range when the system was written; it was below the range. From 14 December every area has three sessions a week, two in the gym and one at home. The Achilles and the knee tendon get 3 minutes of hard holding a week in the hold blocks, the lowest dose the trials tested, and 5 minutes under load in the slow-lift blocks. The ankle, shoulder and forearm tendons get three sessions and about 2¼ minutes of hard holding, or about 3½ under load.
 4. **Once a day, with a day between.** Three hard sessions a day for 12 days made the Achilles less stiff; once a day left it unharmed. A tendon builds new collagen for about three days after loading, and breaks old collagen down first.
 5. **Long positions put more force through the tendon:** the heel dropped, the knee bent deep, the elbow almost straight.
 6. **Never stop.** Stiffness took 2 months to start rising and was up 50% at 3 months; a month after stopping it was back where it started.
@@ -273,7 +477,7 @@ Every tendon your training and your everyday life lean on, loaded hard enough to
 
 ### THE TENDON SYSTEM · from Monday 14 December
 
-Five areas, each loaded twice a week. It makes the joints you use every day stronger — carrying, lifting, gripping, stairs, reaching overhead, catching a rolled ankle — as well as the ones you train and box on. It replaces the lower pushes in the gym and the upper pushes at home.
+Five areas, each loaded three times a week: twice in the gym, on the cards below, and once at home (THE HOME PUSHES, below). It makes the joints you use every day stronger — carrying, lifting, gripping, stairs, reaching overhead, catching a rolled ankle — as well as the ones you train and box on. The gym cards replace the lower pushes in the gym and the upper pushes at home.
 
 | Area | The cards | Strength, Power and Physique | Prep and the camp | Minutes |
 | --- | --- | --- | --- | --- |
@@ -291,7 +495,7 @@ In Strength, Power and Physique the Monday cards go where the lower pushes were 
 
 Four of either make a set. Holds load the tendon hardest at one angle; slow, heavy lifts load all of it. In a 12-week study, heavy knee extensions thickened the knee tendon near the kneecap and near the shin, and not in the middle: one angle builds part of a tendon. Swapping every four weeks gives each tendon both, and new numbers to beat.
 
-**How much.** One side at a time, the sides in turn, so each rests while the other works. The legs keep five sets, as the pushes had: about a minute of hard holding per tendon, or two of slow lifting. The new areas have three: about 36 seconds of hard holding, or 72 of slow lifting, per tendon each time.
+**How much.** One side at a time, the sides in turn, so each rests while the other works. The legs keep five sets, as the pushes had: about a minute of hard holding per tendon, or two of slow lifting. The new areas have three: about 36 seconds of hard holding, or 72 of slow lifting, per tendon each time. The home session is five sets of four pushes for every area: a minute of hard pushing per tendon.
 
 **How hard:**
 - **The first two weeks of each style, the first time round** (14 to 27 December, and 11 to 24 January): holds at 8 out of 10; slow lifts at a weight that leaves four more in you.
@@ -321,9 +525,53 @@ Four of either make a set. Holds load the tendon hardest at one angle; slow, hea
 
 **The numbers.** MOVE's test weeks have always had two: the towel calf raise's and the single-leg leg extension's heaviest 5, on Monday (in Prep and the camp, Tuesday). From 14 December the leg extension's are slow, full reps. From 11 January, every test week also has one for each new area, on the first morning of its week, in place of that exercise's sets: **the ankle turn-out** (Monday), **the wrist extension** (Wednesday) and **the cable turn-out** (Thursday); in Prep and the camp, Tuesday, Monday and Thursday. Each is the heaviest you can lift for 5 slow, full reps, one side at a time, logged for both sides. Not in the system's first week, because nobody tests an exercise on the day they learn it.
 
+### THE HOME PUSHES · from Monday 14 December · every area's third session of the week
+
+At home, in the evening, before the primal practice or the flow, on an evening with a clear day either side of that area's gym days. Pushes against something that can't move: the way the trials that built tendons loaded them, and the one way to load a tendon hard with no weights in the house. The Berlin group whose trials the whole system rests on built a home set-up of this kind for the calf, a strap round the foot, and found it reliable and effective.
+
+| Evening | Strength, Power and Physique | Prep and the camp | Minutes |
+| --- | --- | --- | --- |
+| Monday | — | The hip pair at home | 5 |
+| Tuesday | The shoulder pushes · the hip pair at home | The shoulder pushes | 9 · 5 |
+| Wednesday | The calf and knee pushes | — | 10 |
+| Thursday | The ankle pushes | The calf and knee pushes · the ankle pushes | 10 · 10 |
+| Friday | The forearm pushes | — | 14 |
+| Saturday | — | The forearm pushes | 14 |
+
+About 48 minutes a week. **What you need:** a chair; a strap that doesn't stretch, tied or buckled into a loop (a ratchet strap, a lifting strap or a strong belt); a towel or a belt; a doorway.
+
+**How every push is done.** Ease in over a second, push for 3 seconds, breathing out the whole time, relax for 3. Nothing moves: the push is the work. Four pushes make a set, five sets of everything. Either the sides take turns, or two pushes that work opposite muscles take turns, so each rests while the other works.
+
+**How hard:**
+- **The first two weeks, 14 to 27 December:** 8 out of 10.
+- **From 28 December:** as hard as you can.
+- **A red day:** half effort.
+- **Achilles or knee, a shoulder, or an elbow or a wrist at 3 or more on Sunday's check:** that area's pushes at 7 out of 10 that week.
+
+**The shoulder pushes** — about 9 minutes, both arms at once.
+1. **Turn-out push, then turn-in push**, 5 × 4 of each, one after the other. Stand tall, elbows bent to right angles and held against your ribs, forearms level, a rolled towel or a belt held in both hands. Turn-out: hold it taut, hands a little closer together than your elbows, and try to pull it apart by swinging your forearms outward. The back of the rotator cuff. Turn-in: bring your fists together in front of your stomach, the towel bunched between them, and squeeze them into each other by turning your forearms inward. The front of the cuff.
+2. **Thumbs-up raise push**, 5 × 4, 20 seconds between sets. Stand in a doorway, arms straight and a little in front of your sides, thumbs pointing forward, the backs of your wrists against the two sides of the frame. Push both arms outward into the frame, as if lifting them out to shoulder height. The top of the cuff.
+
+**The calf and knee pushes** — about 10 minutes, one leg at a time, the legs in turn.
+1. **Calf push**, 5 × 4 each leg. Sit on the chair, one foot flat, its knee bent to a right angle. Loop the strap under the ball of that foot and over the top of the same knee, a folded towel under it on the knee, pulled tight with your heel an inch off the floor. Push the ball of your foot down into the strap, as if rising onto your toes. The Achilles.
+2. **Knee push**, 5 × 4 each leg. Sit on the chair. Loop the strap round a back leg of the chair and the front of your ankle, over your sock, short enough that it stops your shin a third of the way up towards straight. Push your shin forward and up into the strap, as if straightening the leg. The knee tendon.
+
+**The ankle pushes** — about 10 minutes.
+1. **Ankle turn-out push, then turn-in push**, 5 × 4 of each, one after the other, both feet at once. Sit on the chair, feet flat and a hand's width apart, the strap looped snugly round both feet at the widest part. Turn-out: keeping your heels where they are, push the fronts of both feet outward into the strap. The tendons down the outside of the ankle. Turn-in: bring your feet together inside the strap, big toes side by side, and press the insides of your feet into each other. The tendon down the inside that holds the arch up.
+2. **Toe pull push**, 5 × 4 each foot, the feet in turn. Sit on the chair, one foot flat, the heel of the other foot resting on top of its toes. Pull the toes and the front of the bottom foot up towards your shin while the top foot holds them down. The shin.
+
+**The forearm pushes** — about 14 minutes, nothing needed but your hands: one hand pushes while the other holds it still, so both forearms work at once. Four pushes one way, four the other, five times.
+1. **Wrist pushes**. Elbows bent, one hand in a fist in front of your stomach, palm down, wrist straight; the palm of the other hand on the back of the fist. Push the fist up into the palm, as if bending the wrist back, while the top hand presses down just as hard. Four, then swap the hands over. The outside of one elbow and the inside of the other.
+2. **Lever pushes**. Both hands in fists, thumbs on top, as if each held a hammer, one fist stacked on the other. The bottom fist pushes up with its thumb side while the top fist presses down with its little-finger side, wrists straight. Four, then swap the fists over. Both sides of the wrist.
+3. **Turn pushes**. Clasp your hands in front of your chest as if shaking your own hand, forearms level. Try to turn both palms up towards the ceiling at once, each hand stopping the other. Four; then four trying to turn both palms down. The tendons that turn the forearm.
+
+**The hip pair at home** — about 5 minutes: the gym's two cards, below, at your level, with the seat of a chair or the sofa in the bench's place.
+
+**Where they don't run:** the transition, the camp's final week and the week before a camp, which keep the pushes they had. A home session missed is missed; it never moves next to that area's gym day.
+
 ### The hip pair · Thursday and Saturday · about 5 minutes · as before
 
-In the Copenhagen plank's place, at the end of the session. 20 seconds between sets.
+In the Copenhagen plank's place, at the end of the session. 20 seconds between sets. From 14 December a third session at home, on Tuesday evening (Monday in Prep and the camp): the same two, with the seat of a chair or the sofa in the bench's place.
 
 1. **Copenhagen lifts** — 2 × 4 each side. Lie on your side, propped on your forearm, elbow under your shoulder, your top leg on a bench and the bottom leg underneath it. Lift your hips in a second until your body is a straight line, hold for 3 seconds, then lower for 3 until your hip touches down. Level 1: your top knee on the bench. Level 2: your top ankle. Level 3: your top ankle, and lift your bottom leg to touch the underside of the bench each time. You start at your Copenhagen plank level.
 2. **Star side plank** — 2 × 4 each side. A side plank on your forearm, elbow under your shoulder, feet stacked, body in a straight line. Lift your top leg straight up about 30 cm, toes forward, hold for 3 seconds, lower for 3; your hips stay up the whole set. Level 1: from your bottom knee, the top leg straight. Level 2: from your feet. Level 3: on your straight arm, the top arm reaching to the ceiling. Of 18 hip exercises tested, this worked the outer hip hardest, the bottom hip most and the lifting leg next. It loads the outer-hip tendons without squashing them, because the top leg goes up, never across.
@@ -334,37 +582,39 @@ In the Copenhagen plank's place, at the end of the session. 20 seconds between s
 
 ### Every tendon, mapped · from 14 December
 
+The wrists, elbows and shoulders also carry your bodyweight in every crawl from 14 December: lighter than these cards, and every day.
+
 | Tendon | Already loaded heavily by | The tendon system | How often |
 | --- | --- | --- | --- |
-| **Achilles** | Sunday's seated calf raise · Monday's towel calf raise · the sprints and jumps | The calf hold or slow calf raise, Monday with the knee straight, Saturday with it bent | 2 times a week, 5 loads in all |
+| **Achilles** | Sunday's seated calf raise · Monday's towel calf raise · the sprints and jumps | The calf hold or slow calf raise, Monday with the knee straight, Saturday with it bent · the calf push at home | 3 times a week, 6 loads in all |
 | **Sole of the foot** | The calf raises | The towel under Monday's | Once a week, with the sprints and jumps |
-| **Knee** | Squats, split squats, jumps | The knee hold or slow leg extension | 2 times a week, with Thursday's trap bar and pause squat |
-| **Outside of the ankle** | Calf raises, side bounds, one-leg balance | The ankle turn-out | 2 times a week |
-| **Inside of the ankle and the arch** | Calf raises | The ankle turn-in | 2 times a week |
-| **Shin** | Nothing heavy | The toe pull | 2 times a week |
+| **Knee** | Squats, split squats, jumps | The knee hold or slow leg extension · the knee push at home | 3 times a week, with Thursday's trap bar and pause squat |
+| **Outside of the ankle** | Calf raises, side bounds, one-leg balance | The ankle turn-out · its push at home | 3 times a week |
+| **Inside of the ankle and the arch** | Calf raises | The ankle turn-in · its push at home | 3 times a week |
+| **Shin** | Nothing heavy | The toe pull · its push at home | 3 times a week |
 | **Hamstring** | Thursday's Nordics · Monday's Romanian deadlifts | Nothing: already at the dose | 2 times a week |
-| **Groin** | Monday's Cossacks | The Copenhagen lifts | 2 times a week |
-| **Outer hip** | Split squats, single-leg work | The star side plank | 2 times a week |
-| **Shoulder, back of the cuff** | Wednesday's dumbbell rotations · the cable rotations in Tuesday's and Saturday's blocks · face pulls | The cable turn-out | 2 times a week |
-| **Shoulder, front of the cuff** | Presses, chins, pulldowns | The cable turn-in | 2 times a week |
-| **Shoulder, top of the cuff** | Lateral raises | The thumbs-up raise | 2 times a week |
-| **Outside of the elbow** | Gripping | The wrist extension | 2 times a week |
-| **Inside of the elbow** | Gripping, chins, rows, carries | The wrist curl | 2 times a week |
-| **Both sides of the wrist** | Hammer curls | The two levers | 2 times a week |
-| **Forearm turners** | Curls | The forearm turns | 2 times a week |
+| **Groin** | Monday's Cossacks | The Copenhagen lifts, in the gym and at home | 3 times a week |
+| **Outer hip** | Split squats, single-leg work | The star side plank, in the gym and at home | 3 times a week |
+| **Shoulder, back of the cuff** | The cable rotations in Tuesday's and Saturday's blocks · face pulls | The cable turn-out · the turn-out push at home | 3 times a week |
+| **Shoulder, front of the cuff** | Presses, chins, pulldowns | The cable turn-in · the turn-in push at home | 3 times a week |
+| **Shoulder, top of the cuff** | Lateral raises | The thumbs-up raise · its push at home | 3 times a week |
+| **Outside of the elbow** | Gripping | The wrist extension · the wrist pushes at home | 3 times a week |
+| **Inside of the elbow** | Gripping, chins, rows, carries | The wrist curl · the wrist pushes at home | 3 times a week |
+| **Both sides of the wrist** | Hammer curls | The two levers · the lever pushes at home | 3 times a week |
+| **Forearm turners** | Curls | The forearm turns · the turn pushes at home | 3 times a week |
 | **Biceps** | Chins, rows, curls | Nothing; one rule: control every lowering | 4 or more times a week |
 | **Triceps and chest** | Bench, dips, extensions | Nothing: already at the dose | 4 or more times a week |
 | **Fingers** | Hangs, carries, chins, deadlifts | Nothing: already at the dose | 4 or more times a week |
 | **Neck** | The neck work | Nothing: already trained | 2 times a week |
 
-**The honest line.** Almost every trial on building healthy tendons is on the Achilles and the knee. The ankle, shoulder, elbow, wrist and hip work applies the same rules, heavy and slow; it's a coaching call, not a proven result.
+**The honest line.** Almost every trial on building healthy tendons is on the Achilles and the knee. The ankle, shoulder, elbow, wrist and hip work applies the same rules, heavy and slow; it's a coaching call, not a proven result. The same goes for the home pushes: the calf's has a trial behind it, the rest are the same method on other joints.
 
 ### The rules that keep tendons safe
 
 1. **Breathe out on every hold and every lift.** Holding your breath under a heavy load sends your blood pressure sharply up.
 2. **Never jerk.** Ease a hold in; take the slow lifts at their tempo, top to bottom.
 3. **The pain rule.** A set that hurts more than 3 out of 10 while you do it, or leaves the tendon worse the next morning, stops for that day, and runs at half weight next time. Still there after two weeks: a physio looks at it.
-4. **Once a day, never two days running** for the same tendon. A session that moves takes its tendon cards with it, or they're missed; never doubled up.
+4. **Once a day, never two days running** for the same tendon. A session that moves takes its tendon cards with it, or they're missed; never doubled up. A home session missed is missed too.
 5. **Never more than two weeks without.** After a longer break, the first week back is at 8 out of 10, or four left.
 6. **Control every lowering.** On chins, rows and curls, lower in 2 seconds or more and never catch a falling weight on a bent arm: that's how the biceps tendon at the elbow tears, mostly in men between 40 and 60.
 
@@ -451,8 +701,10 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
 - **The lower pushes** on Tuesday, Thursday and Saturday: Tuesday after the pistol line, Thursday in the Spanish squat hold's and the Achilles hold's place, Saturday straight after the side bounds. **The hip pair** at the end of Wednesday and Saturday. **The towel calf raise** in Tuesday's Achilles hold's place, on the standing machine, 2 × 6–10. **The back extension** after Sunday's core block. THE BRACE's Copenhagen becomes the side plank, and Fighter's Tuesday trunk block loses its Copenhagen, so the groin rests the day before the hip pair.
 - **The tendon system from 14 December**, in the lower pushes' place: the lower tendons and the ankle three on Tuesday (the knee straight, and the week's tendon numbers) and Saturday (the knee bent), after the pistol line and the side bounds; the forearm five on Monday after the band deceleration catch, and on Thursday; the shoulder three on Thursday, in the lower pushes' place, before the forearm five, and on Sunday after the back extension. The hip pair and the towel calf raise as before.
 - **The evenings**, as here: RANGE on Monday, Tuesday, Thursday, Friday and Saturday, Session A on Wednesday, Session B on Sunday, and until 13 December the upper pushes on Tuesday and Thursday. The morning five and the old movement session go; the skill block stays.
+- **Primal movement from 14 December**, as here: the same blocks on the same mornings, with the crawls and low walks in the single-joint drills' place (Monday crawl, crab and squat · Tuesday crawl, squat and sprint prep · Wednesday crawl and squat, then the hips · Thursday crawl and crab, then the shoulders · Saturday crawl, squat and sprint prep · Sunday crawl, crab and the whole body, then the power prep); the primal practice and RANGE on Monday, Tuesday, Thursday, Friday and Saturday evenings, primal flow A on Wednesday's and primal flow B on Sunday's. The transition has them from its fourth day, with RANGE alone before it; while the head check holds, the evenings stay as they were before 14 December, RANGE and Sessions A and B, with nothing on the hands or upside down. The camp's final week keeps its own fight-week RANGE.
+- **The home pushes from 14 December:** the hip pair at home on Monday evening, the shoulder pushes on Tuesday's, the calf and knee pushes and the ankle pushes on Thursday's, the forearm pushes on Saturday's: each with a clear day either side of its two gym mornings. Not in the transition, the camp's final week or the week before a camp.
 - **The tendon numbers** on Tuesday of a test week: the towel calf raise's and the single-leg leg extension's heaviest 5; from 11 January the ankle turn-out's on Tuesday, the wrist extension's on Monday and the cable turn-out's on Thursday too.
-- **The camp's final week** runs as the camp has it, with one dose of each: the lower pushes in its Tuesday session and the upper pushes that evening, both at half effort, before and after 14 December. **The week before a camp** keeps its own sessions as written, and its evenings are MOVE's, as here, with the upper pushes on Tuesday and Thursday and in Session B before and after 14 December: its gym sessions have no tendon cards. In both weeks the morning five stays gone.
+- **The camp's final week** runs as the camp has it, with one dose of each: the lower pushes in its Tuesday session and the upper pushes that evening, both at half effort, before and after 14 December. **The week before a camp** keeps its own sessions as written, and its evenings are MOVE's, as here, with the upper pushes on Tuesday and Thursday and in Session B before and after 14 December (from that Monday, on their own card before primal flow B): its gym sessions have no tendon cards. In both weeks the morning five stays gone.
 - **The transition:** RANGE from the first day; from the fourth day Session A and Session B, and the lower pushes on Monday and Thursday with the upper pushes those evenings, at 7 out of 10, before and after 14 December: light, to keep the tendons ticking over while the body recovers. Nothing on a day the head check holds.
 
 ---
@@ -461,6 +713,7 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
 
 - **Weeks 1–4:** the positions start to feel easier. Most early range is your nervous system letting you go further, not longer muscle.
 - **Weeks 5–12:** usable range climbs as the end-range strength comes in.
+- **Primal movement, from 14 December:** awkward for the first few weeks, then quicker than the stretches: the first levels of every line and the first three flows inside two months, and a free flow of the moves on the ladders in about a year. THE ROAD, under PRIMAL MOVEMENT, has the stages.
 - **The tendons:** the weights on the tendon cards go up within weeks; the tendons themselves change from about the third month of heavy loading: the legs from late February, the new areas from about mid-March. They still do this at 74.
 - **Six months:** most of the standards met.
 - **Last to come:** the toe touch, the wall overhead, the couch position and the seated turn. A joint limited by its bone won't change: that's what rule 4 and YOUR END are for.
@@ -488,6 +741,14 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
 
 **From 14 December, the tendon system,** against the week before it, in Strength, Power and Physique: Monday 9 minutes more, Wednesday 9 more, Thursday 2 less, Saturday 9 more and Sunday 17 more; Tuesday the same. That's 42 more in the gym. The upper pushes leave Tuesday's and Thursday's evenings, 8 minutes each, and Session B goes back to 30: 21 less at home. About 21 minutes a week more in all. Thursday stays the longest work morning, 2 minutes shorter than it was. In Prep and the camp: Monday 9 more, Tuesday 9, Thursday 7, Saturday 9 and Sunday 8; Wednesday the same.
 
+
+**From 14 December, primal movement, the third tendon session and the pairs,** against the same week without them, in Strength, Power and Physique, by the clock:
+- **The mornings:** about 6 minutes a week shorter. Saturday's block is a minute longer; the new pairs take 3 minutes off Wednesday, 2 off Saturday and 1 each off Thursday and Sunday. Monday and Tuesday are the same length.
+- **The five RANGE evenings:** about 27 minutes each, the practice and the new RANGE together. The old RANGE was listed at 21 and runs about 28 on the app's own clocks, with its 26 cards and the get-set before each hold, so these evenings are a little shorter than they really were.
+- **Wednesday and Sunday evenings:** 31 and 30, as near as makes no difference to Sessions A and B.
+- **The home pushes:** 48 minutes a week, on Tuesday (14), Wednesday (10), Thursday (10) and Friday (14) evenings; in Prep and the camp, Monday (5), Tuesday (9), Thursday (20) and Saturday (14).
+- **Overall:** about 35 minutes a week more than now: 48 more of tendon work at home, 6 less in the gym and about 7 less across the five RANGE evenings. The primal movement is about 85 minutes a week of practice, inside the time movement already had.
+
 ---
 
 ## WHY IT'S BUILT THIS WAY
@@ -507,7 +768,8 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
   Low back-extensor endurance predicted back pain within a year.
 - **Joints cover for each other.** Limited inward hip turn is the hip measure most linked to back pain, though the evidence is weak.
 - **Specific exercises protect specific injuries:** the Copenhagen for the groin (41% lower risk, three times a week in pre-season and once a week after), Nordics for the hamstrings (about half), and a shoulder rotation warm-up for the shoulders (28% fewer).
-- **Tendons need heavy load:** pushes at 90% of maximum changed the Achilles where 55% didn't, over 14 weeks; 3-second pushes beat one long hold; three times a week is enough, and three times a day did harm. Heavy knee extensions built the knee tendon at both ends and not in the middle, so the tendon system loads every tendon at one angle and then through its whole range, in turn. They still respond at 74. In a UK study of Achilles ruptures, the typical patient was 45, 79% were men, and 65% happened in sport.
+- **Moving well is a skill, and skill is trained by practice.** Eight weeks of crawls, switches and flows improved a movement screen and active hip and shoulder range in a controlled trial, with no gain in balance, grip or push-ups over the group that didn't do it; four weeks improved joint position sense. So the primal work is dosed like skill practice, a little every day, slow and never to failure, and the strength stays in the gym.
+- **Tendons need heavy load:** pushes at 90% of maximum changed the Achilles where 55% didn't, over 14 weeks; 3-second pushes beat one long hold; three sessions and three minutes of hard loading a week is the least that's been tested, which is why every area has a third session at home from 14 December, and three times a day did harm. Heavy knee extensions built the knee tendon at both ends and not in the middle, so the tendon system loads every tendon at one angle and then through its whole range, in turn. They still respond at 74. In a UK study of Achilles ruptures, the typical patient was 45, 79% were men, and 65% happened in sport.
 - **Long holds just before power work cost about 4.6%,** so the gym mornings are movement and short holds, and the long holds are in the evening.
 - **Range gains hold in active people,** which is why THE KEEP waits until you've arrived.
 ### The rest of the field, checked
@@ -524,7 +786,7 @@ Every major coach and system was checked for anything better. This is what each 
 | Pavel Tsatsouline, Kit Laughlin | Push-and-relax stretching | Push-and-relax matches or beats static holds | Yes: RANGE |
 | Dan John, Gray Cook | Carries, the Turkish get-up | Coaching practice | Yes: Sunday |
 | Gray Cook's movement screen | A score to predict injury | Doesn't predict injury well enough to use | No: the standards measure capacity instead |
-| Ido Portal, GMB, Animal Flow | Movement practice, floor work | No trials | Floor-to-standing and 90/90 work cover the useful part |
+| Ido Portal, GMB, Animal Flow | Movement practice: crawls, switches and flows on the floor | Two small trials of this kind of training: 8 weeks improved a movement screen and active hip and shoulder range; 4 weeks improved joint position sense. No gain in strength or balance over doing nothing extra. No trial of one system against another | Yes, from 14 December: PRIMAL MOVEMENT. I first wrote "no trials" and left it out. That was wrong |
 | Yoga | Holds and flows | For back pain, little or no better than other exercise | No |
 | Pilates | Controlled trunk work | Ranked well for back pain, low-quality evidence | Covered by the curl-up, side bridge and bird dog |
 | Tai chi | Slow balance work | Falls evidence uncertain; balance and functional exercise cut falls by 23% with high certainty | No: the balance work is the proven version |
@@ -604,3 +866,6 @@ Every major coach and system was checked for anything better. This is what each 
 - Boren K. et al. Electromyographic analysis of gluteus medius and gluteus maximus during rehabilitation exercises. Int J Sports Phys Ther, 2011.
 - Schiftan G.S. et al. The effectiveness of proprioceptive training in preventing ankle sprains in sporting populations. J Sci Med Sport, 2015.
 - Caekebeke P. et al. Acute complete and partial distal biceps tendon ruptures: what have we learned? EFORT Open Rev, 2021.
+- Buxton J.D. et al. The effects of a novel quadrupedal movement training program on functional movement, range of motion, muscular strength, and endurance. JSCR, 2022.
+- Matthews M.J. et al. Quadrupedal movement training improves markers of cognition and joint repositioning. Hum Mov Sci, 2016.
+- Radovanovic G. et al. Reliable and effective novel home-based training set-up for application of an evidence-based high-loading stimulus to improve triceps surae function. J Sports Sci, 2021.

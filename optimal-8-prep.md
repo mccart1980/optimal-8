@@ -26,7 +26,7 @@ Optimal 8 Fighter's sessions, your calisthenics, RANGE, the tendon block, Iron M
 
 Every push is eased in over a second, held 3 seconds, breathing out, with 3 seconds off: the first two weeks of the tendon work at 8 out of 10, then as hard as you can; a red morning at half effort; Achilles or knee at 3 or more on Sunday's check, the lower pushes at 7 out of 10 in the holds' place, and no reactive jumps. Move's fifteen standards take the range and flexibility tests' place, in Move's test weeks, and its week count carries on from whatever ran before. Every exercise, level and rule is in Optimal 8 · Move.
 
-**From Monday 14 December, the tendon system** takes over from the pushes, as in Optimal 8 · Move's THE TENDON WORK: every tendon the main lifts don't already load heavily, with weights and cables, logged in kg, each twice a week, never two days running.
+**From Monday 14 December, the tendon system** takes over from the pushes, as in Optimal 8 · Move's THE TENDON WORK: every tendon the main lifts don't already load heavily, with weights and cables, logged in kg, each twice a week in the gym, never two days running, and from the same Monday a third time at home (below).
 
 | Day | From Monday 14 December |
 | --- | --- |
@@ -38,6 +38,19 @@ Every push is eased in over a second, held 3 seconds, breathing out, with 3 seco
 | The evenings | No upper pushes: RANGE on Tuesday and Thursday, and Session B at 30 minutes, with its turn-out lifts. |
 
 Slow lifts and holds, four weeks each, in turn: 3 seconds up and 3 down through the whole range, or the weight held in place 3 seconds and let back for 3; four a set, one side at a time. The legs five sets, the rest three. The first two weeks of each style the first time round, holds at 8 out of 10 and lifts with four left in you; then the heaviest you can hold steady, or two left. A red morning, half your usual weight; Sunday's check at 3 or more, that area at 7 out of 10 or four left. About 42 minutes a week more in the gym, and 21 less in the evenings. The camp's final week and the transition keep the pushes as they were.
+
+**From Monday 14 December, primal movement, and a third tendon session at home**, as in Optimal 8 · Move's PRIMAL MOVEMENT and THE HOME PUSHES. The movement blocks keep their mornings and their minutes, with crawls and low walks in the single-joint drills' place; the evenings are the primal practice and RANGE, and two primal flows; and every tendon area has a third session of the week at home, with a clear day either side of its gym mornings.
+
+| Day | The movement block from 14 December | The evening from 14 December |
+| --- | --- | --- |
+| Monday | Crawl, crab and squat: wrist rocks, then the bear line, the crab line and the squat line, three lengths of each; the ring support hold and the bodyweight dips its last rows | The hip pair at home, then the primal practice and RANGE |
+| Tuesday | Crawl, squat and sprint prep: the easy bike, leg swings, wrist rocks, the bear line and the squat line, one length of each, the world's greatest stretch, A-skips and the three build-ups | The shoulder pushes, then the primal practice and RANGE |
+| Wednesday | Crawl and squat, then the hips: the easy bike, wrist rocks, the bear line and the squat line, two lengths of each, Cossack squats; the trap bar warm-up sets its last rows | Primal flow A |
+| Thursday | Crawl and crab, then the shoulders: wrist rocks, the bear line and the crab line, two lengths of each, the cable external rotation, two easy throws of each kind | The calf and knee pushes and the ankle pushes, then the rest of the evening as written, the primal practice and RANGE |
+| Saturday | Crawl, squat and sprint prep, as Tuesday | The forearm pushes, then the primal practice and RANGE |
+| Sunday | Crawl, crab and the whole body: wrist rocks, the bear line and the crab line, two lengths of each, the Turkish get-up and the suitcase carry; then the power prep | Primal flow B |
+
+A length is about 10 metres with a walk back, or 30 seconds. The bear line is belly down on hands and feet, crawling; the crab line belly up on hands and feet; the squat line low on your feet. Each starts at level 1 and shows the level you're on: the bear walk, the crab walk and the low walk. The home pushes are 3-second pushes against a strap, a towel, a doorway or your own hands, five sets of four; the hip pair at home is the gym's two cards on a chair or the sofa. About 48 minutes a week at home: Monday 5, Tuesday 9, Thursday 20, Saturday 14. They don't run in the camp's final week, the week before a camp or the transition, which keep the pushes they had; in the week before a camp the upper pushes are on Tuesday and Thursday evenings and before primal flow B on Sunday. Every move, level and push is described in Optimal 8 · Move.
 
 ---
 

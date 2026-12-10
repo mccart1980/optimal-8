@@ -2,6 +2,7 @@ import { C } from "./ui.jsx";
 import { SPPROTO, lowerPushes, hipPair, backExt } from "./spp.js";
 import { isMoveTestWeek } from "./move.js";
 import { lowerTendons, ankleThree, shoulderThree, forearmFive } from "./tendons.js";
+import { primalOn } from "./primal.js";
 
 /* ================================================================
    OPTIMAL 8 · MOVE IN EVERY PROGRAM
@@ -43,10 +44,26 @@ export const OPROTO = {
     SPPROTO.S_MV_THU.i.filter((r) => !/^(SPRINT BUILD-UPS$|\d+\s*m\s*@)/.test(r[0])).concat([["Build-up runs to 80%", "3 × 20 m · about 60%, 70%, then 80%"]]),
     "The three build-up runs are today's only running: the last at about 80% of flat out, and nothing faster."),
 };
+/* PRIMAL MOVEMENT, from Monday 14 December (primal.js): the same days and
+   minutes, built from Strength, Power and Physique's primal blocks */
+Object.assign(OPROTO, {
+  O_MV_MON_P: mv("9 min · Mon", "Crawl, crab and squat", moves("S_MV_WED_P").concat([["Ring support hold", "2 × 20 s"], ["Bodyweight dips", "×5"]]),
+    "The dips at bodyweight last, before any weight goes on the belt."),
+  O_MV_TUE_P: mv("12 min · Tue", "Crawl, squat and sprint prep", SPPROTO.S_MV_THU_P.i, "Never sprint cold. The build-ups are the sprint warm-up."),
+  O_MV_WED_P: mv("10 min · Wed", "Crawl and squat, then the hips", moves("S_MV_MON_P").concat(TB_SETS)),
+  O_MV_THU_P: mv("8 min · Thu", "Crawl and crab, then the shoulders", SPPROTO.S_MV_TUE_P.i),
+  O_MV_SAT_P: mv("12 min · Sat", "Crawl, squat and sprint prep", SPPROTO.S_MV_THU_P.i, "Never sprint cold. The build-ups are the sprint warm-up; the squat's warm-up sets are on its own card."),
+  O_MV_SUN_P: mv("14 min · Sun", "Crawl, crab and the whole body, then the power prep", moves("S_MV_SUN_P").concat(PRIMERS)),
+  O_MV_BACK_P: mv("11 min · Sat", "Crawl, squat and three build-up runs to 80%",
+    SPPROTO.S_MV_THU_P.i.filter((r) => !/^(SPRINT BUILD-UPS$|\d+\s*m\s*@)/.test(r[0])).concat([["Build-up runs to 80%", "3 × 20 m · about 60%, 70%, then 80%"]]),
+    "The three build-up runs are today's only running: the last at about 80% of flat out, and nothing faster."),
+});
 const MINS = { O_MV_MON: 9, O_MV_TUE: 12, O_MV_WED: 10, O_MV_THU: 8, O_MV_SAT: 12, O_MV_SUN: 14 };
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
-const moveBlock = (L, key) => ({ L, n: "Warm-up", m: MINS[key], p: key, since: "2026-11-16", hide: (rx) => !rx.mw,
-  rxLine: () => MINS[key] + " min · " + lower(OPROTO[key].area) });
+/* the block's key for the week: the primal block from 14 December */
+export const moveKey = (key, rx) => (primalOn(rx) ? key + "_P" : key);
+const moveBlock = (L, key) => ({ L, n: "Warm-up", m: MINS[key], p: (rx) => moveKey(key, rx), since: "2026-11-16", hide: (rx) => !rx.mw,
+  rxLine: (rx) => MINS[key] + " min · " + lower(OPROTO[moveKey(key, rx)].area) });
 
 /* what MOVE does to each program's days: warm — the warm-up's letter and
    the block in its place; out — the holds the lower pushes replace;

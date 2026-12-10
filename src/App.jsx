@@ -32,10 +32,11 @@ import { Lines, CheckTaps } from "./today.jsx";
 import { CardHead, BigBtn, SetButtons, Input, Checklist, RoutineRunner, Chapter, T1, T2, T3 } from "./now.jsx";
 import { Sheet } from "./sheet.jsx";
 import { withMove, withFinalWeek, OPROTO } from "./movex.js";
-import { sysOn } from "./tendons.js";
+import { sysOn, homePushAreas, homePushEffort, homePushGate } from "./tendons.js";
+import { primalOn } from "./primal.js";
 import { withCore } from "./core.js";
 import { auditOn, SPLEEFT_FAST, ARMS_THIRD, BIKE_THIRD, ROUNDS_LIB, T20_LIB, lmPush } from "./audit.js";
-import { SIGHS, MORNING_FIVE, RANGE_CARDS, FIGHT_WEEK_CARDS, KEEP_CARDS, MOVE_CARDS, moveRangeCards, sessionCards, upperPushCards, skillCards, ROUTINE_MINS } from "./routines.js";
+import { SIGHS, MORNING_FIVE, RANGE_CARDS, FIGHT_WEEK_CARDS, KEEP_CARDS, MOVE_CARDS, moveRangeCards, sessionCards, upperPushCards, skillCards, ROUTINE_MINS, primalCards, homePushCards, homeHipCards, HOME_PUSH_NAMES } from "./routines.js";
 import { MOVE_SINCE, MOVE_PROGRAM_INTRO, MOVE_PH, moveWeekOf, movePhase, isMoveTestWeek, LEVEL_KEY, levelLine, stepLevel, MOVE_TEST_IDS, rangeStandardsMet, jeffersonGate, END_KEY, tendonWeekOf } from "./move.js";
 import { MoveLevels, MoveTests, MoveTrack } from "./move-ui.jsx";
 import { SeasonView, GuideView, ProfileTool, planWords } from "./season-ui.jsx";
@@ -2486,21 +2487,55 @@ function Today(props) {
      are Monday's and Thursday's, at 7 out of 10, from its fourth day; the
      camp's final week has one, on its Tuesday, at half effort. */
   const upRed = effReady === "R";
-  const upOn = !!rx.tw && (fwk ? day === "tue" : !mvOn ? false : MODE.trans ? !rx.hold && (day === "thu" || (day === "mon" && rx.w > 1)) : (!sysOn(rx) || !!rx.pre) && (day === "tue" || day === "thu"));
+  /* the week before a camp, from 14 December: Sunday's too, on their own
+     card, because primal flow B has none inside it as Session B had */
+  const prOn = mvOn && primalOn(rx);
+  const upOn = !!rx.tw && (fwk ? day === "tue" : !mvOn ? false : MODE.trans ? !rx.hold && (day === "thu" || (day === "mon" && rx.w > 1)) : (!sysOn(rx) || !!rx.pre) && (day === "tue" || day === "thu" || (day === "sun" && prOn)));
   if (upOn) {
     ev.push(im("ev-upper", C.violet, "The upper pushes", ROUTINE_MINS.upper + " min · shoulders and wrists", ROUTINE_MINS.upper, "upper", routine(upperPushCards(rx.tw, upRed, { fw: fwk, trans: MODE.trans }))));
   }
+  /* THE HOME PUSHES (tendons.js), from the tendon system's week 1: every
+     area's third tendon session of the week, at home, on the evening
+     between its two gym days — four of pushes, and the hip pair. Not in
+     the transition, the camp's final week or the week before a camp,
+     which keep the pushes above. A red day at half effort; an area at 3
+     or more on Sunday's check at 7 out of 10; the hip pair by level. */
+  const hpOn = mvOn && sysOn(rx) && !rx.pre && !MODE.trans;
+  const mvLv = (log[LEVEL_KEY] || {}).lv || {};
+  const mvStep = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = { lv: stepLevel(mvLv, id, by) }; setLog(n); buzz(20); };
+  const withLevels = (cards) => Object.assign(routine(cards), { input: () => <MoveLevels ids={cards.filter((c) => c.lv).map((c) => c.lv)} lv={mvLv} onStep={mvStep} /> });
+  if (hpOn) homePushAreas(MODE.spp ? "spp" : MODE.camp ? "camp" : MODE.prep ? "prep" : "", day).forEach((area) => {
+    const pm = ROUTINE_MINS.push[area];
+    /* the hip pair at home goes by level, as the gym's cards do */
+    if (area === "hip") { ev.push(im("ev-push-hip", C.violet, HOME_PUSH_NAMES.hip, pm + " min · the groin and the outer hip", pm, "push-hip", withLevels(homeHipCards(mvLv)))); return; }
+    const eff = homePushEffort(rx, { red: upRed, gate: homePushGate(rx, area) });
+    ev.push(im("ev-push-" + area, C.violet, HOME_PUSH_NAMES[area], pm + " min · " + eff, pm, "push-" + area, routine(homePushCards(area, eff))));
+  });
+  /* PRIMAL MOVEMENT (primal.js), from Monday 14 December: primal flow A
+     in Session A's place and primal flow B in Session B's; on the other
+     five evenings the primal practice, then RANGE re-aimed at the
+     positions the primal moves use. The transition's first three days
+     are RANGE alone; a week the head check holds has no tendon week, so
+     it keeps the evenings it had: RANGE and Sessions A and B. */
   if (mvOn && (day === "sun" || (day === "wed" && !trans3))) {
-    const isA = day === "wed", mvLv = (log[LEVEL_KEY] || {}).lv || {}, cards = sessionCards(isA ? "A" : "B", rx.mw, mvLv, MODE.trans || (sysOn(rx) && !rx.pre) ? 0 : rx.tw, upRed);
-    const mvStep = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = { lv: stepLevel(mvLv, id, by) }; setLog(n); buzz(20); };
-    const mins = isA ? ROUTINE_MINS.sessA : rx.tw && !MODE.trans && (!sysOn(rx) || !!rx.pre) ? ROUTINE_MINS.sessBPush : ROUTINE_MINS.sessB;
-    ev.push(im(isA ? "ev-sessa" : "ev-sessb", C.violet, isA ? "Session A · hips, lower back, balance" : "Session B · shoulders, mid-back, neck, wrists, ankles", mins + " min", mins, isA ? "moveA" : "moveB",
-      Object.assign(routine(cards), { input: () => <MoveLevels ids={cards.filter((c) => c.lv).map((c) => c.lv)} lv={mvLv} onStep={mvStep} /> })));
+    const isA = day === "wed";
+    if (prOn) {
+      const mins = isA ? ROUTINE_MINS.flowA : ROUTINE_MINS.flowB;
+      ev.push(im(isA ? "ev-flowa" : "ev-flowb", C.violet, isA ? "Primal flow A · the hips and the floor" : "Primal flow B · the shoulders and the spine", mins + " min", mins, isA ? "flowA" : "flowB",
+        withLevels(primalCards(isA ? "A" : "B", rx.mw, mvLv))));
+    } else {
+      const cards = sessionCards(isA ? "A" : "B", rx.mw, mvLv, MODE.trans || (sysOn(rx) && !rx.pre) ? 0 : rx.tw, upRed);
+      const mins = isA ? ROUTINE_MINS.sessA : rx.tw && !MODE.trans && (!sysOn(rx) || !!rx.pre) ? ROUTINE_MINS.sessBPush : ROUTINE_MINS.sessB;
+      ev.push(im(isA ? "ev-sessa" : "ev-sessb", C.violet, isA ? "Session A · hips, lower back, balance" : "Session B · shoulders, mid-back, neck, wrists, ankles", mins + " min", mins, isA ? "moveA" : "moveB", withLevels(cards)));
+    }
   } else {
     const mvKeep = mvOn && (() => { const k = lastMoveTest(seasonRow(macro, week)); return !!k && rangeStandardsMet((id) => moveVal(log, k, id), (log[END_KEY] || {}).ends); })();
-    const RG = mvOn ? (mvKeep ? { n: "THE KEEP", cards: KEEP_CARDS, mins: ROUTINE_MINS.keep } : { n: "RANGE", cards: moveRangeCards((log[LEVEL_KEY] || {}).lv || {}), mins: ROUTINE_MINS.moveRange })
+    if (prOn && !trans3 && !rx.hold) ev.push(im("ev-primal", C.violet, "Primal practice", ROUTINE_MINS.primal + " min", ROUTINE_MINS.primal, "primal", withLevels(primalCards("practice", rx.mw, mvLv))));
+    const RG = mvOn ? (mvKeep ? { n: "THE KEEP", cards: KEEP_CARDS, mins: ROUTINE_MINS.keep }
+        : prOn ? { n: "RANGE", cards: primalCards("range", rx.mw, mvLv), mins: ROUTINE_MINS.primalRange, lv: 1 }
+        : { n: "RANGE", cards: moveRangeCards(mvLv), mins: ROUTINE_MINS.moveRange })
       : rangeRoutine(rw, MODE.camp && !!rx.fightWeek);
-    ev.push(im("ev-range", C.violet, RG.n, RG.mins + " min", RG.mins, "mobility", routine(RG.cards)));
+    ev.push(im("ev-range", C.violet, RG.n, RG.mins + " min", RG.mins, "mobility", RG.lv ? withLevels(RG.cards) : routine(RG.cards)));
   }
   if (DAYS.indexOf(day) <= 3) {
     const hs = curLevel(calis, "handstand");
@@ -3448,7 +3483,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <div style={{ padding: "12px 0", borderBottom: "1px solid " + C.line }}>
           <Lab>MOVE week 1 began</Lab>
           <Fld type="date" v={st.moveStart || MOVE_SINCE} on={(val) => { if (val) upd({ moveStart: iso(mondayOf(parseISO(val))) }); }} a="left" />
-          <Note>It runs in every program: the movement block every gym morning, Session A on Wednesday evening, Session B on Sunday's, RANGE the other five, and the fifteen standards in weeks 1, 5, 9 and 13. Its tendon work starts on Monday 23 November.</Note>
+          <Note>It runs in every program: the movement block every gym morning, Session A on Wednesday evening, Session B on Sunday's, RANGE the other five, and the fifteen standards in weeks 1, 5, 9 and 13. Its tendon work starts on Monday 23 November. From Monday 14 December it's built round primal movement: crawls and low walks in every morning block, the primal practice before RANGE on five evenings, primal flow A on Wednesday evening and primal flow B on Sunday's; and every tendon has two sessions a week in the gym and one at home.</Note>
         </div>
 
         </SetCard>

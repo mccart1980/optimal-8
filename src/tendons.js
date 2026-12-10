@@ -11,7 +11,9 @@ import { isMoveTestWeek } from "./move.js";
    Two styles, four weeks each, in turn, slow lifts first: four 3-second
    holds a set, or four slow lifts a set, 3 seconds up and 3 down
    through the whole range. The legs keep five sets; the new areas have
-   three. Every tendon twice a week, never two days running.
+   three. Every tendon twice a week in the gym and, from its first week,
+   once at home (THE HOME PUSHES, below): three sessions a week, never
+   two days running.
 
    Strength, Power and Physique: the lower tendons and the ankle three
    on Monday and Saturday, the forearm five on Wednesday and Sunday, the
@@ -36,6 +38,48 @@ const holdsOn = (rx) => sysStyle(rx.tw) === "holds";
 const easing = (s) => s === 1 || s === 2 || s === 5 || s === 6;
 /* the new areas' numbers: every MOVE test week but the system's first */
 export const sysNumbers = (rx) => sysWeek(rx.tw) > 1 && isMoveTestWeek(rx.mw);
+
+/* ---------------- THE HOME PUSHES ----------------
+   The third session of every area's week (brief 47), at home in the
+   evening, between the gym's two: for four areas nothing but 3-second
+   pushes as hard as you can against something that can't move, five sets
+   of four, as the trials loaded tendons; for the fifth, the hip pair. A
+   strap for the calf, the knee and the ankle's turn-out; a doorway, a
+   towel and your own hands for the rest. home-routines.md has the cards;
+   these are the evenings.
+
+   Strength, Power and Physique (gym: legs and ankles Monday and Saturday,
+   shoulders Thursday and Sunday, forearms Wednesday and Sunday): the
+   shoulder on Tuesday evening, the calf and knee on Wednesday's, the
+   ankle on Thursday's, the forearm on Friday's. Prep and the camp (gym:
+   legs and ankles Tuesday and Saturday, forearms Monday and Thursday,
+   shoulders Thursday and Sunday): the shoulder on Tuesday evening, the
+   calf and knee and the ankle on Thursday's, the forearm on Saturday's.
+   And the hip pair (gym: Thursday and Saturday; in Prep and the camp,
+   Wednesday and Saturday), the gym's two cards on a chair or the sofa, by
+   level: Tuesday evening, and in Prep and the camp Monday's.
+   Never on that area's gym day, or the day either side of it.
+   Not in the transition, the camp's final week or the week before a
+   camp, which keep the pushes they had (App.jsx). */
+export const HOME_PUSH_DAYS = {
+  spp: { tue: ["shoulder", "hip"], wed: ["leg"], thu: ["ankle"], fri: ["forearm"] },
+  prep: { mon: ["hip"], tue: ["shoulder"], thu: ["leg", "ankle"], sat: ["forearm"] },
+};
+HOME_PUSH_DAYS.camp = HOME_PUSH_DAYS.prep;
+export const HOME_PUSH_AREAS = ["shoulder", "leg", "ankle", "forearm", "hip"];
+/* the gym mornings each area's cards are on, by program: what the evenings above sit between */
+export const GYM_TENDON_DAYS = {
+  spp: { leg: ["mon", "sat"], ankle: ["mon", "sat"], shoulder: ["thu", "sun"], forearm: ["wed", "sun"], hip: ["thu", "sat"] },
+  prep: { leg: ["tue", "sat"], ankle: ["tue", "sat"], shoulder: ["thu", "sun"], forearm: ["mon", "thu"], hip: ["wed", "sat"] },
+};
+GYM_TENDON_DAYS.camp = GYM_TENDON_DAYS.prep;
+export const homePushAreas = (prog, day) => ((HOME_PUSH_DAYS[prog] || {})[day] || []);
+/* how hard, on the card: the first two weeks at 8 out of 10; a red day at
+   half effort; that area at 3 or more on Sunday's check, 7 out of 10 */
+export const homePushEffort = (rx, o) => (o && o.red ? "half effort, a red day" : o && o.gate ? "7 out of 10, the tendon gate"
+  : sysWeek(rx.tw) <= 2 ? "8 out of 10, the first two weeks" : "as hard as you can");
+/* the Sunday-check gate each area answers to: none for the ankle */
+export const homePushGate = (rx, area) => !!(rx && (area === "leg" ? rx.pushGate : area === "shoulder" ? rx.shGate : area === "forearm" ? rx.armGate : false));
 
 /* how hard, on the card: a red morning at half weight; an area at 3 or
    more on Sunday's check at 7 out of 10 (holds) or four left (lifts) */
@@ -95,7 +139,7 @@ export const lowerTendons = (L, o) => twin((o) => base(o, { L, n: "The Lower Ten
       ? number("Single-leg leg extension, heaviest 5", "s_tn_legext", "leg", holdsOn(rx) ? "knee hold" : "slow leg extension")
       : ex(rx, e, KNEE)]; },
   w: (rx) => how(rx) + " One leg at a time, the legs in turn: each leg rests while the other works.",
-  why: (rx) => "The Achilles and the knee tendon, twice a week: " + (o.bent ? "the knee bent, for the deep calf and the low end of the Achilles" : "the knee straight, the whole calf and the Achilles") + ". " + (holdsOn(rx) ? "Heavy 3-second holds are the load that made tendons stiffer in the trials." : "Slow, heavy lifts through the whole range load every part of the tendon; a hold loads one angle.") }), o);
+  why: (rx) => "The Achilles and the knee tendon, twice a week here and once at home: " + (o.bent ? "the knee bent, for the deep calf and the low end of the Achilles" : "the knee straight, the whole calf and the Achilles") + ". " + (holdsOn(rx) ? "Heavy 3-second holds are the load that made tendons stiffer in the trials." : "Slow, heavy lifts through the whole range load every part of the tendon; a hold loads one angle.") }), o);
 
 /* ---------------- THE ANKLE THREE ----------------
    The sides of the ankle, the arch and the shin: turning the foot out,

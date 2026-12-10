@@ -19,7 +19,10 @@ import { sessionCatalog } from "./App.jsx";
    in Prep and the camp, Tuesday and Saturday, Monday and Thursday,
    Thursday and Sunday. Slow lifts and holds, four weeks each, in turn.
    The transition and the camp's final week keep their pushes; the
-   evenings lose the upper pushes. Nothing else on any day changes.
+   evenings lose the upper pushes. From the same Monday (brief 47,
+   src/primal.test.js) the day's ab exercise moves up on Tuesday,
+   Thursday and Saturday and five pairs go in; nothing else on any day
+   changes.
    ================================================================ */
 const vv = (x, rx) => (typeof x === "function" ? x(rx) : x);
 /* the same SPP week before the system (tendon week 3) and in it (tendon week 4 on) */
@@ -69,15 +72,17 @@ describe("Strength, Power and Physique: where it goes", () => {
     expect(b.slice(0, 7)).toEqual(["A", "K", "TT", "C", "D", "E", "TA"]);
     expect(b.filter((L) => L !== "TT" && L !== "TA")).toEqual(a.filter((L) => L !== "T"));
   });
-  it("Wednesday: the forearm five first, after the movement block", () => {
+  it("Wednesday: the forearm five first, after the movement block; from the same Monday the lateral raise pairs with the drops and the neck raise with the woodchop", () => {
     const a = letters("wed", sp(5, 3)), b = letters("wed", sp(5, 4));
     expect(b.slice(0, 4)).toEqual(["A", "FW", "FL", "FF"]);
-    expect(b.filter((L) => ["FW", "FL", "FF"].indexOf(L) < 0)).toEqual(a);
+    expect(a).toEqual(["A", "B", "C", "D", "E", "F", "WC", "R"]);
+    expect(b.filter((L) => ["FW", "FL", "FF"].indexOf(L) < 0)).toEqual(["A", "B", "C", "D", "EM", "NW", "R"]);
   });
-  it("Thursday: the shoulder three in the lower pushes' place; the hip pair stays", () => {
+  it("Thursday: the shoulder three in the lower pushes' place; the hip pair stays, and from the same Monday closes the session behind the shrug and sit-up pair", () => {
     const a = letters("thu", sp(5, 3)), b = letters("thu", sp(5, 4));
     expect(b.indexOf("TS")).toBe(a.indexOf("T"));
-    expect(b.filter((L) => L !== "TS")).toEqual(a.filter((L) => L !== "T"));
+    expect(a).toEqual(["A", "B", "E", "F", "SC", "T", "G", "J", "H", "I", "K", "DS"]);
+    expect(b).toEqual(["A", "B", "E", "F", "SC", "TS", "G", "H", "I", "JS", "K"]);
     expect(b).toContain("K");
     expect(names("thu", sp(5, 4))).toContain("The Hip Pair");
   });
@@ -85,19 +90,27 @@ describe("Strength, Power and Physique: where it goes", () => {
     const a = letters("sat", sp(5, 3)), b = letters("sat", sp(5, 4));
     expect(b.slice(b.indexOf("TT"), b.indexOf("TT") + 2)).toEqual(["TT", "TA"]);
     expect(b.indexOf("TT")).toBe(a.indexOf("T"));
-    expect(b.filter((L) => L !== "TT" && L !== "TA")).toEqual(a.filter((L) => L !== "T"));
+    /* from the same Monday: the landmine rotation, the lateral raise and leg raise back to back, then the hip pair */
+    expect(a).toEqual(["SW", "FS", "A", "T", "B", "C", "D", "H", "E", "G", "J", "K", "HL"]);
+    expect(b).toEqual(["SW", "FS", "A", "TT", "TA", "B", "C", "D", "H", "E", "K", "GL", "J"]);
     expect(items("sat", "TT", sp(5, 4))[0].n).toBe("Single-leg seated calf raise, slow");
   });
-  it("Sunday: the shoulder three and the forearm five after the movement block; Tuesday untouched", () => {
+  it("Sunday: the shoulder three and the forearm five after the movement block; Tuesday has no tendon cards; from the same Monday Sunday's drops pair with the face pull and Tuesday's ab wheel goes ahead of the rows and dips", () => {
     const a = letters("sun", sp(5, 3)), b = letters("sun", sp(5, 4));
     expect(b.slice(0, 5)).toEqual(["A", "TS", "FW", "FL", "FF"]);
-    expect(b.filter((L) => ["TS", "FW", "FL", "FF"].indexOf(L) < 0)).toEqual(a);
-    expect(letters("tue", sp(5, 4))).toEqual(letters("tue", sp(5, 3)));
+    expect(a).toEqual(["A", "B", "C", "DK", "M", "N", "EP", "F", "G", "J", "HS", "R", "I"]);
+    expect(b.filter((L) => ["TS", "FW", "FL", "FF"].indexOf(L) < 0)).toEqual(["A", "B", "CM", "DK", "N", "EP", "F", "G", "J", "HS", "R", "I"]);
+    expect(letters("tue", sp(5, 3))).toEqual(["A", "K", "C", "D", "J", "H", "I", "E", "G"]);
+    expect(letters("tue", sp(5, 4))).toEqual(["A", "K", "C", "D", "J", "H", "I", "G", "E"]);
+    /* Monday: the tendon cards, and nothing else moves */
+    expect(letters("mon", sp(5, 3))).toEqual(["A", "K", "T", "C", "D", "E", "G", "AB", "Q"]);
+    expect(letters("mon", sp(5, 4))).toEqual(["A", "K", "TT", "C", "D", "E", "TA", "G", "AB", "Q"]);
   });
-  it("the minutes, every week of the twelve: Monday 9 more, Wednesday 9, Thursday 2 less, Saturday 9, Sunday 17, Tuesday the same", () => {
-    ALL.forEach((w) => expect([w, DAYS6.map((d) => mins(d, sp(w, 10)) - mins(d, sp(w, 3)))]).toEqual([w, [9, 0, 9, -2, 9, 17]]));
+  it("the minutes, every week of the twelve: the tendon cards make Monday 9 more, Wednesday 9, Thursday 2 less, Saturday 9, Sunday 17, Tuesday the same; the pairs and Saturday's block, from the same Monday, take 3 off Wednesday and 1 each off Thursday, Saturday and Sunday", () => {
+    /* the tendon cards' own minutes [9, 0, 9, −2, 9, 17], less the pairs' [0, 0, 3, 1, 1, 1]; in the lighter weeks and test week the pairs take 6, 2, 1 and 3 */
+    ALL.forEach((w) => expect([w, DAYS6.map((d) => mins(d, sp(w, 10)) - mins(d, sp(w, 3)))]).toEqual([w, [4, 8, 12].indexOf(w) >= 0 ? [9, 0, 3, -4, 8, 14] : [9, 0, 6, -3, 8, 16]]));
     /* a test week's wrist extension number takes 2 more on Wednesday */
-    expect(mins("wed", sp(5, 8, { mw: 9 })) - mins("wed", sp(5, 3, { mw: 9 }))).toBe(11);
+    expect(mins("wed", sp(5, 8, { mw: 9 })) - mins("wed", sp(5, 3, { mw: 9 }))).toBe(8);
   });
   it("every card of every style: a weight and reps to log, a plain cue, its own id per style; the legs five sets, the rest three", () => {
     [5, 9].forEach((tw) => { const rx = sp(5, tw, { mw: 6 }), st = sysStyle(tw), sfx = st === "holds" ? "_h" : "_l";

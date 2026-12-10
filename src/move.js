@@ -80,7 +80,54 @@ export const LEVELS = {
   mv_turnout: { n: "Turn-out lifts", l: ["No weight", "A 1 kg weight in the hand"] },
   mv_ktw: { n: "Loaded knee to wall", l: ["No weight", "10 kg", "20 kg"] },
   mv_scalf: { n: "Single-leg calf raise", l: ["Bodyweight", "A 10 kg dumbbell in the same hand"] },
+  /* ---- PRIMAL MOVEMENT, from Monday 14 December (primal.js): seven
+     ladders. A level is a move: its name, then how to do it. The bear,
+     the crab and the squat lines are the mornings' (a long, still back);
+     the long line, the ape line, the switches and the flow bend and
+     twist, and are the evenings'. ---- */
+  pm_bear: { n: "The bear line", l: [
+    "Bear walk: on hands and feet, knees bent and off the floor, hips a little higher than your shoulders, back flat. Step the opposite hand and foot together in small steps, your hands landing quietly.",
+    "Bear walk, every direction: the same walk forward, then backward, then sideways each way.",
+    "Low tiger crawl: the bear walk with your knees an inch off the floor and your hips level with your shoulders, back flat as a table. Short steps; nothing sways.",
+    "Gator crawl: a push-up held at the bottom, chest a hand's width off the floor, elbows bent and close to your ribs, body in one line. Travel forward like that, the opposite hand and foot moving together.",
+    "Lizard crawl: from the gator crawl, reach one hand a long way forward and step the opposite foot up wide, its knee out to the side. Sink your chest low as your weight comes onto the front arm, then reach with the other hand. Long, slow, low steps, your hips turning as you go."] },
+  pm_crab: { n: "The crab line", l: [
+    "Crab walk: sit with your knees bent and feet flat, hands on the floor behind you, fingers pointing out to the sides. Lift your hips a few inches and walk feet first, the opposite hand and foot together; then walk back, hands first.",
+    "Table crab walk: the crab walk with your hips lifted level with your knees and shoulders, like a table top, the whole way.",
+    "Crab walk with toe touches: the table crab walk, and every third step stop, lift one hand and the opposite foot, and touch them together above you, hips staying up.",
+    "Crab walk, every direction: the table crab walk forward, backward and sideways each way, with a toe touch at every turn."] },
+  pm_squat: { n: "The squat line", l: [
+    "Low walk: hands at your chest, sit down until your thighs are level with the floor, and walk forward at that height in short steps, chest up, your head never bobbing.",
+    "Duck walk: the same walk in a deep squat, hips below your knees, heels down as far as they go, chest up.",
+    "Duck walk, every direction: forward, backward and sideways each way, staying deep.",
+    "Frog jump: from the deep squat, hands on the floor between your feet. Jump forward and a little up, and land softly back in the deep squat, hands down again.",
+    "Duck walk with a knee drop: each step, turn your back knee inward and down to touch the floor beside your front heel, then rise over the front foot and step through."] },
+  pm_long: { n: "The long line", l: [
+    "High bear walk: hands and feet on the floor, hips high, knees soft, heels reaching down. Walk the opposite hand and foot forward in short steps, pressing the floor away.",
+    "Elephant walk: the same with your legs straight and your heels pressing towards the floor, arms straight. The same-side hand and foot move together, slowly.",
+    "Walk-out and through: from standing, fold and walk your hands out until your body is one straight line. Let your hips sink and your chest lift between your arms. Then push your hips back up high and walk your feet to your hands."] },
+  pm_ape: { n: "The ape line", l: [
+    "Gorilla shuffle: a deep squat, feet wide, knuckles or palms on the floor in front of you. Move both hands a step to the side, then shuffle your feet after them one at a time, staying low. A few steps one way, then back.",
+    "Travelling ape: from the deep squat, put both hands on the floor to one side. Lean your weight onto them and hop both feet across to land softly in the squat beside your hands. Three one way, three back.",
+    "Gorilla walk: from the deep squat, reach both hands forward to the floor, lean onto them and hop both feet up to land outside your hands. Keep going forward; turn round the same way.",
+    "Travelling ape, hips high: the travelling ape with your hips lifting above your shoulders as your feet cross, legs swinging through the air, landing without a sound."] },
+  pm_switch: { n: "The switches", l: [
+    "Bear to crab: from the bear, lift one hand and the opposite foot. Turn your hips to the ceiling and step that foot through underneath you, so you sit into the crab. Reverse it back to the bear. Then the other side.",
+    "Side kick: from the bear, lift one hand and the opposite foot, turn onto the outside of your planted foot and kick the lifted leg straight out to the side, an inch off the floor, your free hand coming to your chest. Pull it back to the bear. Then the other side.",
+    "Front kick: from the bear, turn right over as if to the crab, and kick the travelling leg straight out in front of you, heel off the floor, hips low. Reverse it back to the bear. Then the other side.",
+    "Scorpion reach: from the bear, lift one foot and reach it up and over behind you towards the opposite side, your hips turning to the ceiling, both hands planted, chest opening. Bring it back under control. Then the other side.",
+    "Rolling switch: sit in a ball, hugging your shins. Roll back onto your shoulder blades, never your neck, and rock forward up onto your feet into the deep squat. Then the same, turning as you rock up to land facing sideways."] },
+  pm_flow: { n: "The flow", l: [
+    "Flow 1, bear and crab: four steps of the bear walk, switch to the crab, four steps of the crab walk, switch back to the bear. Round again, turning the other way at each switch.",
+    "Flow 2, add the squat: four steps of the bear walk, switch to the crab, four steps of the crab walk, switch back to the bear; hop both feet up to your hands into the deep squat and stand tall; then squat, hands to the floor, and hop back to the bear.",
+    "Flow 3, add the ape: four steps of the bear walk, switch to the crab and back, hop your feet up into the deep squat, travelling ape twice to the right and twice to the left, hands down, and hop back to the bear.",
+    "Flow 4, add the side kick: from the bear, side kick right, back to the bear, side kick left, back to the bear; four steps of the bear walk; hop up into the deep squat; travelling ape twice each way; hop back to the bear; switch to the crab and back.",
+    "Flow 5, add the front kick and the long line: from the bear, side kick right, then on round into the front kick, so you finish in the crab; four steps of the crab walk; switch back to the bear; push your hips up into the long line and walk it four steps; hop up into the deep squat; travelling ape back to where you started. Then the other side.",
+    "Flow 6, add the scorpion and the roll: from the bear, scorpion reach right and back; side kick left; front kick round into the crab; switch back to the bear; hop up into the deep squat; the rolling switch; travelling ape twice each way. Then the other side.",
+    "Free flow: no script. Any order, every move you own, both sides, without stopping until the bell."] },
 };
+/* the primal ladders, in the order the documents list them */
+export const PRIMAL_LINES = ["pm_bear", "pm_crab", "pm_squat", "pm_long", "pm_ape", "pm_switch", "pm_flow"];
 export const levelOf = (lv, id) => { const L = LEVELS[id]; if (!L) return null;
   const n = Math.round(Number((lv || {})[id]) || 1); return Math.max(1, Math.min(L.l.length, n)); };
 export const levelLine = (lv, id) => { const L = LEVELS[id]; if (!L) return "";

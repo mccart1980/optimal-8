@@ -145,9 +145,10 @@ describe("3 · the session pages", () => {
     expect([1, 5, 9].map((w) => card(w, "mon", "Bulgarian Split Squat").pres.split(" · ")[0])).toEqual(["2 × 8 each leg", "2 × 6 each leg", "2 × 6 each leg"]);
     expect(card(1, "mon", "Towel Calf Raise + Hanging Leg Raise").kind).toBe("pair");
   });
-  it("Tuesday: the rotational throws, then bench and weighted chin-ups as a pair, the landmine press, the landmine rotation, then the bursts and the pressure rounds, then rows and dips and the ab wheel", () => {
-    /* from the trim the bike work comes before the rows and dips, and the lateral raise, the side bend and the knuckle hold are out */
-    expect(names(1, "tue")).toEqual(["The movement block", "Rotational Shot-Put Throw + Hook Throw", "Bench Press + Weighted Chin-Up", "One-Arm Landmine Press", "Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "Chest-Supported Row + Weighted Dip", "Ab Wheel Rollout"]);
+  it("Tuesday: the rotational throws, then bench and weighted chin-ups as a pair, the landmine press, the landmine rotation, then the bursts and the pressure rounds, then the ab wheel, then rows and dips", () => {
+    /* from the trim the bike work comes before the rows and dips, and the lateral raise, the side bend and the knuckle hold are out;
+       from 14 December (brief 47, section 15) the ab wheel comes ahead of the rows and dips, behind the bike */
+    expect(names(1, "tue")).toEqual(["The movement block", "Rotational Shot-Put Throw + Hook Throw", "Bench Press + Weighted Chin-Up", "One-Arm Landmine Press", "Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "Ab Wheel Rollout", "Chest-Supported Row + Weighted Dip"]);
     const pair = card(5, "tue", "Bench Press + Weighted Chin-Up");
     expect(pair.kind).toBe("pair");
     expect(pair.rows.map((r) => r.n)).toEqual(["Bench press", "Weighted chin-up, palms toward you"]);
@@ -156,14 +157,14 @@ describe("3 · the session pages", () => {
     expect(card(9, "tue", "Bench Press + Weighted Chin-Up").lib.map((e) => e.n)).toEqual(["BENCH PRESS", "MEDICINE-BALL CHEST PASSES", "WEIGHTED CHIN-UP, PALMS TOWARD YOU"]);
   });
   it("Wednesday and Sunday: the forearm five first (Sunday the shoulder three before it), then size, then the 30-minute nasal run; Sunday ends with the weekly check", () => {
-    expect(names(1, "wed")).toEqual(["The movement block", "Wrist Extension + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Incline Dumbbell Press + Lat Pulldown", "Low-to-High Cable Fly + Wide-Grip Seated Row", "Reverse Pec-Deck + Cable Crunch", "Dumbbell Lateral Raise", "Side Neck Raise + Medicine-Ball Drops", "Cable Woodchop", "The Nasal Run"]);
+    expect(names(1, "wed")).toEqual(["The movement block", "Wrist Extension + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Incline Dumbbell Press + Lat Pulldown", "Low-to-High Cable Fly + Wide-Grip Seated Row", "Reverse Pec-Deck + Cable Crunch", "Dumbbell Lateral Raise + Medicine-Ball Drops", "Side Neck Raise + Cable Woodchop", "The Nasal Run"]);
     expect(card(1, "wed", "The Nasal Run").pres).toBe("30 min easy, nose only · 65–75% of peak");
     /* the catalog's weeks are from Monday 7 December on, so Sunday runs THE SWAPS (src/swaps.test.js has the Sundays before it) */
-    expect(names(1, "sun")).toEqual(["The movement block", "Cable turn-out, slow", "Cable turn-in, slow", "Thumbs-up raise, slow", "Wrist Extension + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Cable Lateral Raise", "Face Pull", "Chest-Supported Shrug + Cable Crunch", "Medicine-Ball Drops", "Lying Neck Curl + Lying Neck Extension", "Preacher Curl + Overhead Triceps Extension", "Incline Dumbbell Curl + Dumbbell Skull Crusher", "Hammer Curl", "Back Extension", "Seated Calf Raise + Dumbbell Side Bend", "The Nasal Run", "Weekly Check"]);
+    expect(names(1, "sun")).toEqual(["The movement block", "Cable turn-out, slow", "Cable turn-in, slow", "Thumbs-up raise, slow", "Wrist Extension + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Cable Lateral Raise", "Face Pull + Medicine-Ball Drops", "Chest-Supported Shrug + Cable Crunch", "Lying Neck Curl + Lying Neck Extension", "Preacher Curl + Overhead Triceps Extension", "Incline Dumbbell Curl + Dumbbell Skull Crusher", "Hammer Curl", "Back Extension", "Seated Calf Raise + Dumbbell Side Bend", "The Nasal Run", "Weekly Check"]);
     expect(card(1, "sun", "Cable Lateral Raise").pres).toMatch(/^4 × 12–20 · the last set to failure, then 30% lighter and go again/);
   });
-  it("Thursday: the sled and the jumps first, then trap bar jumps, the shoulder three, the trap bar and its shrugs, the pause squat, the Nordics, then the hip pair; the flying sprints are Saturday's", () => {
-    expect(names(1, "thu")).toEqual(["The movement block", "Heavy Sled Sprint", "Box Jumps", "Trap Bar Jump", "Rotational Scoop Throw", "Cable turn-out, slow", "Cable turn-in, slow", "Thumbs-up raise, slow", "Trap Bar Deadlift", "Trap Bar Shrug", "Pause Squat", "Nordic Curls", "Copenhagen lifts", "Star side plank", "Weighted Decline Sit-Up"]);
+  it("Thursday: the sled and the jumps first, then trap bar jumps, the shoulder three, the trap bar, the pause squat, the Nordics, the shrug and the sit-up back to back, then the hip pair; the flying sprints are Saturday's", () => {
+    expect(names(1, "thu")).toEqual(["The movement block", "Heavy Sled Sprint", "Box Jumps", "Trap Bar Jump", "Rotational Scoop Throw", "Cable turn-out, slow", "Cable turn-in, slow", "Thumbs-up raise, slow", "Trap Bar Deadlift", "Pause Squat", "Nordic Curls", "Trap Bar Shrug + Weighted Decline Sit-Up", "Copenhagen lifts", "Star side plank"]);
     expect(names(5, "thu")).toContain("Low-Box Depth Jumps");
     expect(names(9, "thu")).toContain("Depth Jumps");
     expect(card(5, "thu", "Low-Box Depth Jumps").pres).toMatch(/^4 × 3 · 20 cm box/);
@@ -174,9 +175,9 @@ describe("3 · the session pages", () => {
     expect([1, 5, 9].map((w) => card(w, "thu", "Pause Squat").pres)).toEqual(["3 × 5 · 2-second pause · 65% · Rest 2:00", "3 × 3 · 2-second pause · 72.5% · Rest 2:00", "3 × 2 · 2-second pause · 75% · Rest 2:00"]);
     expect(card(10, "thu", "Trap Bar Deadlift").pres).toBe("4 × 2 · 92.5% · Rest 90 s · 3 broad jumps · rest 2:00");
   });
-  it("Saturday: the flying sprints first, outside, then the lower tendons and the ankle three, the throws, the bench throw, the landmine push press, then the 4 × 4, then bench and pull-ups, lateral raises, the hip pair, the landmine rotation and the leg raise", () => {
+  it("Saturday: the flying sprints first, outside, then the lower tendons and the ankle three, the throws, the bench throw, the landmine push press, then the 4 × 4, then bench and pull-ups, the landmine rotation, the lateral raise and the leg raise back to back, then the hip pair", () => {
     /* from the trim: the sprints and their own warm-up first, the one-arm row out, the 4 × 4 ahead of the size work */
-    expect(names(1, "sat")).toEqual(["Warm-up", "Flying Sprints, Outside", "The movement block", "Single-leg seated calf raise, slow", "Single-leg leg extension, slow", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow", "Medicine-Ball Chest Pass + Rotational Scoop Throw", "Bench Throw (Smith)", "One-Arm Landmine Push Press", "The 4 × 4 Intervals", "Bench Press, Touch and Go + Pull-Up", "Cable Lateral Raise", "Copenhagen lifts", "Star side plank", "Landmine Rotation", "Hanging Leg Raise"]);
+    expect(names(1, "sat")).toEqual(["Warm-up", "Flying Sprints, Outside", "The movement block", "Single-leg seated calf raise, slow", "Single-leg leg extension, slow", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow", "Medicine-Ball Chest Pass + Rotational Scoop Throw", "Bench Throw (Smith)", "One-Arm Landmine Push Press", "The 4 × 4 Intervals", "Bench Press, Touch and Go + Pull-Up", "Landmine Rotation", "Cable Lateral Raise + Hanging Leg Raise", "Copenhagen lifts", "Star side plank"]);
     expect([1, 5, 9].map((w) => card(w, "sat", "One-Arm Landmine Push Press").pres)).toEqual(["4 × 5 each side · every rep fast · Rest 2:00", "5 × 3 each side · every rep fast · Rest 2:00", "5 × 3 each side · every rep fast · Rest 2:00"]);
     expect(card(1, "sat", "Bench Throw (Smith)").lib.some((e) => e.n === "BENCH THROW" && /safety stops/.test(e.text))).toBe(true);
     expect(card(4, "sat", "The 3 × 4 Intervals").pres).toMatch(/3 × 4 minutes at 90–95% of your peak heart rate/);
@@ -203,7 +204,7 @@ describe("3 · the session pages", () => {
     expect(names(4, "sat").slice(0, 12)).toEqual(["Warm-up", "Flying Sprints, Outside", "The movement block", "Single-leg seated calf hold", "Single-leg knee hold", "Ankle turn-out hold", "Ankle turn-in hold", "Toe pull hold", "Medicine-Ball Chest Pass + Rotational Scoop Throw", "Load-Velocity Profile — Bench Throw", "Push press speed test", "One-Arm Landmine Push Press"]);
     expect(card(4, "tue", "Weighted Chin-Up, Palms Toward You").pres.split(" · ")[0]).toBe("2 × 6");
     expect(card(8, "tue", "Weighted Chin-Up, Palms Toward You").pres.split(" · ")[0]).toBe("3 × 4");
-    expect(card(4, "wed", "Dumbbell Lateral Raise").pres.split(" · ")[0]).toBe("2 × 12–20");
+    expect(sppSess("wed").b.find((b) => b.L === "EM").items(sppRx(4))[0].s.split(" · ")[0]).toBe("2 × 12–20");
     expect(card(4, "sun", "Hammer Curl").pres.split(" · ")[0]).toBe("1 × 10–12");
     expect(card(4, "thu", "Heavy Sled Sprint").pres.split(" · ")[0]).toBe("3 × 20 m");
     expect(card(8, "thu", "Low-Box Depth Jumps").pres.split(" · ")[0]).toBe("2 × 3");
@@ -215,7 +216,7 @@ describe("3 · the session pages", () => {
     expect(card(12, "tue", "Weighted chin-up, palms toward you — top triple").kind).toBe("out");
     expect(day(12, "thu").filter((c) => c.kind === "top").map((c) => c.n)).toEqual(["Trap Bar Deadlift"]);
     /* from the audit's week, test week redraws the trap bar jump's profile in its sets' place */
-    expect(names(12, "thu")).toEqual(["The movement block", "Heavy Sled Sprint", "Load-Velocity Profile — Trap Bar Jump", "Rotational Scoop Throw", "Cable turn-out hold", "Cable turn-in hold", "Thumbs-up raise hold", "Trap Bar Deadlift", "Trap Bar Shrug", "Nordic Curls", "Copenhagen lifts", "Star side plank", "Weighted Decline Sit-Up"]);
+    expect(names(12, "thu")).toEqual(["The movement block", "Heavy Sled Sprint", "Load-Velocity Profile — Trap Bar Jump", "Rotational Scoop Throw", "Cable turn-out hold", "Cable turn-in hold", "Thumbs-up raise hold", "Trap Bar Deadlift", "Nordic Curls", "Trap Bar Shrug + Weighted Decline Sit-Up", "Copenhagen lifts", "Star side plank"]);
     expect(card(12, "thu", "Load-Velocity Profile — Trap Bar Jump").kind).toBe("eng");
     expect(day(12, "sat").filter((c) => c.kind === "top").map((c) => c.n)).toEqual([]);
     day(12, "mon").concat(day(12, "tue"), day(12, "thu"), day(12, "sat")).filter((c) => c.kind === "top").forEach((c) => expect(c.lib[0].n).toBe("TOP TRIPLE"));
@@ -422,13 +423,16 @@ describe("9 · the abs, the traps, the rear delts and the neck", () => {
     expect(items("wed", "Reverse Pec-Deck + Cable Crunch", 1)[0].rt).toBe(0);
     expect(items("sun", "Dumbbell Shrug + Cable Crunch", 1)[0].rt).toBe(0);
   });
-  it("the traps: heavy trap bar shrugs on Thursday, straight after the deadlift, and Sunday's dumbbell shrugs — twice a week", () => {
+  it("the traps: heavy trap bar shrugs on Thursday — straight after the deadlift until 14 December, back to back with the sit-up after the Nordics from it — and Sunday's dumbbell shrugs — twice a week", () => {
     const thu = names(1, "thu");
-    expect(thu.indexOf("Trap Bar Shrug")).toBe(thu.indexOf("Trap Bar Deadlift") + 1);
-    expect(names(4, "thu")).toContain("Trap Bar Shrug");
+    expect(thu.indexOf("Trap Bar Shrug + Weighted Decline Sit-Up")).toBe(thu.indexOf("Nordic Curls") + 1);
+    expect(names(4, "thu")).toContain("Trap Bar Shrug + Weighted Decline Sit-Up");
+    /* before 14 December, straight after the deadlift, on its own */
+    const before = sppCards("thu", Object.assign({}, sppRx(1), { mw: 5, tw: 3, au: 1, fit: 1 })).map((b) => b.L);
+    expect(before.indexOf("J")).toBe(before.indexOf("G") + 1);
     const tb = items("thu", "Trap Bar Shrug", 1)[0];
     expect([tb.id, tb.s, tb.rt == null ? block("thu", "Trap Bar Shrug").rt : tb.rt]).toEqual(["s_tbshrug", "3 × 8–12 · a second's hold at the top", 75]);
-    expect(card(1, "thu", "Trap Bar Shrug").lib.map((e) => e.n)).toEqual(["TRAP BAR SHRUGS"]);
+    expect(card(1, "thu", "Trap Bar Shrug + Weighted Decline Sit-Up").lib.map((e) => e.n)).toEqual(["TRAP BAR SHRUGS", "WEIGHTED DECLINE SIT-UP"]);
     expect(block("thu", "Trap Bar Shrug").hard).toBeUndefined();
   });
   it("the neck: the lying neck curl and extension, back to back, 3 × 15–20, 45 seconds after each pair, light and slow; Monday's until the trim, Sunday's from it", () => {
@@ -436,7 +440,8 @@ describe("9 · the abs, the traps, the rear delts and the neck", () => {
     /* Sunday's is the same pair, with the same ids, so its weights start from Monday's */
     expect(items("sun", "Lying Neck Curl + Lying Neck Extension", 1)).toEqual(items("mon", "Lying Neck Curl + Lying Neck Extension", 1));
     expect(names(1, "mon")).not.toContain("Lying Neck Curl + Lying Neck Extension");
-    expect(names(1, "sun").indexOf("Lying Neck Curl + Lying Neck Extension")).toBe(names(1, "sun").indexOf("Medicine-Ball Drops") + 1);
+    /* from 14 December the drops are back to back with the face pull, and the neck pair follows the shrug and crunch */
+    expect(names(1, "sun").indexOf("Lying Neck Curl + Lying Neck Extension")).toBe(names(1, "sun").indexOf("Chest-Supported Shrug + Cable Crunch") + 1);
     expect([c.id, c.s, c.rt, e.id, e.s, e.rt]).toEqual(["s_neckc", "3 × 15–20 · slow, never jerked", 0, "s_necke", "3 × 15–20 · slow, never jerked", 45]);
     expect(c.cue).toMatch(/Start with 2\.5–5 kg/);
     expect(card(1, "sun", "Lying Neck Curl + Lying Neck Extension").lib.map((x) => x.n)).toEqual(["LYING NECK CURLS", "LYING NECK EXTENSIONS"]);
@@ -482,9 +487,9 @@ describe("10 · the pressure rounds and the ab finishes", () => {
   it("Tuesday's pressure rounds: straight after the bursts — last until the trim, before the rows and dips from it; three rounds, two in weeks 4, 8 and 12; a 5-second burst every 20 seconds; off on a red morning", () => {
     const tue = names(1, "tue");
     /* from the audit's week the third minute of every round is arms only, and the half weeks run one round and the arms-only test */
-    /* from the trim the bike work comes straight after the landmine rotation, and the rows and dips and the ab wheel end the session */
-    expect(tue.slice(-5)).toEqual(["Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "Chest-Supported Row + Weighted Dip", "Ab Wheel Rollout"]);
-    [4, 8, 12].forEach((w) => expect(names(w, "tue").slice(-6)).toEqual(["Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "The Arms-Only Test", "Chest-Supported Row + Weighted Dip", "Ab Wheel Rollout"]));
+    /* from the trim the bike work comes straight after the landmine rotation; from 14 December the ab wheel follows the bike, and the rows and dips end the session */
+    expect(tue.slice(-5)).toEqual(["Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "Ab Wheel Rollout", "Chest-Supported Row + Weighted Dip"]);
+    [4, 8, 12].forEach((w) => expect(names(w, "tue").slice(-6)).toEqual(["Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "The Arms-Only Test", "Ab Wheel Rollout", "Chest-Supported Row + Weighted Dip"]));
     const last = (rx) => sppSess("tue").b.filter((b) => b.L && !(b.hide && b.hide(rx))).map((b) => (typeof b.n === "function" ? b.n(rx) : b.n)).slice(-2);
     expect(last(sppRx(1))).toEqual(["Assault Bike Bursts", "Pressure Rounds"]);
     expect(CYCLE12.map((x, i) => sppRx(i + 1).pr)).toEqual(["pr", "pr", "pr", "pr2", "pr", "pr", "pr", "pr2", "pr", "pr", "pr", "pr2"]);
@@ -514,7 +519,8 @@ describe("10 · the pressure rounds and the ab finishes", () => {
   });
   it("Thursday's ab finish: before Optimal 8 · Move, the side plank back to back with the dead bug; from its week 1, the Copenhagen plank, 2 × 20–30 s each side, 30 seconds between, last, with its level; from the tendon work's week 1, the hip pair", () => {
     const thu = names(1, "thu");
-    expect(thu.slice(-3)).toEqual(["Copenhagen lifts", "Star side plank", "Weighted Decline Sit-Up"]);
+    /* from 14 December the hip pair closes the session, the sit-up back to back with the shrug in front of it */
+    expect(thu.slice(-3)).toEqual(["Trap Bar Shrug + Weighted Decline Sit-Up", "Copenhagen lifts", "Star side plank"]);
     expect(libFor("Copenhagen plank, knee or ankle").map((e) => e.n)).toEqual(["COPENHAGEN PLANK, KNEE OR ANKLE"]);
     const mv = (w) => Object.assign({}, sppRx(w), { mw: 1 });
     const cp = block("thu", "Copenhagen Plank, Knee or Ankle");
@@ -533,7 +539,8 @@ describe("10 · the pressure rounds and the ab finishes", () => {
   });
   it("Saturday's ab finish: the side plank until Optimal 8 · Move, the Copenhagen plank from its week 1, then the landmine rotation in added kilos — before the 4 × 4 until the trim, the session's end from it; neither comes off on a red morning", () => {
     const sat = names(1, "sat");
-    expect(sat.slice(-7)).toEqual(["The 4 × 4 Intervals", "Bench Press, Touch and Go + Pull-Up", "Cable Lateral Raise", "Copenhagen lifts", "Star side plank", "Landmine Rotation", "Hanging Leg Raise"]);
+    /* from 14 December: the landmine rotation, the lateral raise and leg raise back to back, then the hip pair, which closes the session */
+    expect(sat.slice(-6)).toEqual(["The 4 × 4 Intervals", "Bench Press, Touch and Go + Pull-Up", "Landmine Rotation", "Cable Lateral Raise + Hanging Leg Raise", "Copenhagen lifts", "Star side plank"]);
     const shown = (rx) => sppSess("sat").b.filter((b) => !(b.hide && b.hide(rx))).map((b) => b.n);
     expect(shown(sppRx(1)).includes("Side Plank")).toBe(true);
     expect(shown(sppRx(1)).includes("Copenhagen Plank, Knee or Ankle")).toBe(false);
@@ -619,18 +626,21 @@ describe("11 · the landmine presses, the side neck raise and the medicine-ball 
     expect(sppMd).toMatch(/\| Saturday \| The bench throw's profile and the push press speed test, then the 4 × 4 as the engine test\. \|/);
     expect(sppMd).toMatch(/The squat, bench and trap bar are replaced by their profiles/);
   });
-  it("Wednesday's side neck raise and medicine-ball drops: back to back, 3 × each, 45 seconds after each pair, last before the run; two sets in weeks 4, 8 and 12; they run on a red morning", () => {
-    ALL.forEach((w) => expect(names(w, "wed").slice(-4)).toEqual(["Dumbbell Lateral Raise", "Side Neck Raise + Medicine-Ball Drops", "Cable Woodchop", "The Nasal Run"]));
+  it("Wednesday's side neck raise and medicine-ball drops: back to back, 3 × each, 45 seconds after each pair, last before the run; two sets in weeks 4, 8 and 12; they run on a red morning; from 14 December the drops pair with the lateral raise and the neck raise with the woodchop", () => {
+    ALL.forEach((w) => expect(names(w, "wed").slice(-4)).toEqual(["Reverse Pec-Deck + Cable Crunch", "Dumbbell Lateral Raise + Medicine-Ball Drops", "Side Neck Raise + Cable Woodchop", "The Nasal Run"]));
+    /* the week before, as it was */
+    expect(sppCards("wed", Object.assign({}, sppRx(1), { mw: 5, tw: 3, au: 1, fit: 1 })).map((x) => (typeof x.n === "function" ? x.n({}) : x.n)).slice(-4)).toEqual(["Dumbbell Lateral Raise", "Side Neck Raise + Medicine-Ball Drops", "Cable Woodchop", "The Nasal Run"]);
     const b = block("wed", "Side Neck Raise + Medicine-Ball Drops");
     const [n, d] = items("wed", "Side Neck Raise + Medicine-Ball Drops", 1);
     expect([n.id, n.k, n.s, n.sets, n.reps, n.rt]).toEqual(["s_neckside", "wr", "3 × 12–15 each side · no weight to start", 3, "12–15/side", 0]);
     expect([d.id, d.k, d.s, d.rt]).toEqual(["s_drops", "chk", "3 × 8 · a 3 kg ball, up to 6", 45]);
     expect([b.pair, b.hard, b.m]).toEqual([1, undefined, 7]);
     [4, 8, 12].forEach((w) => expect(items("wed", "Side Neck Raise + Medicine-Ball Drops", w).map((x) => x.s.split(" · ")[0])).toEqual(["2 × 12–15 each side", "2 × 8"]));
-    const c = card(1, "wed", "Side Neck Raise + Medicine-Ball Drops");
-    expect([c.kind, c.pres]).toEqual(["pair", "back to back · 45 s after each pair"]);
-    expect(c.lib.map((e) => e.n)).toEqual(["SIDE NECK RAISES", "MEDICINE-BALL DROPS"]);
-    expect(c.rows.map((r) => r.n)).toEqual(["Side neck raise", "Medicine-ball drops"]);
+    const c = card(1, "wed", "Side Neck Raise + Cable Woodchop"), c2 = card(1, "wed", "Dumbbell Lateral Raise + Medicine-Ball Drops");
+    expect([c.kind, c.pres, c2.kind, c2.pres]).toEqual(["pair", "back to back · 45 s after each pair", "pair", "back to back · 45 s after each pair · the lateral raise's last set on its own"]);
+    expect(c.lib.map((e) => e.n)).toEqual(["SIDE NECK RAISES", "CABLE WOODCHOP"]);
+    expect(c2.lib.map((e) => e.n)).toEqual(["LATERAL RAISE", "MEDICINE-BALL DROPS"]);
+    expect(c.rows.map((r) => r.n)).toEqual(["Side neck raise", "Cable woodchop"]);
     expect(libFor("Side neck raise").map((e) => e.n)).toEqual(["SIDE NECK RAISES"]);
     expect(sppMd).toMatch(/8\. \*\*Side neck raise\*\*, 3 × 12–15 each side, back to back with 9\./);
     expect(sppMd).toMatch(/9\. \*\*Medicine-ball drops\*\*, 3 × 8\. Rest 45 seconds after each pair\./);
@@ -690,7 +700,8 @@ describe("12 · more power: Monday's box jumps and Thursday's five sled runs", (
     expect([a.p(mv), a.m(mv), a.rxLine(mv)]).toEqual(["S_MV_MON", 11, "11 min · hips, knees and lower back"]);
     const tw = Object.assign({}, mv, { tw: 1 });
     expect([a.p(tw), a.m(tw), a.rxLine(tw)]).toEqual(["S_MV_MON_T", 8, "8 min · hips, knees and lower back"]);
-    expect(card(1, "mon", "The movement block").pres).toBe("8 min · hips, knees and lower back");
+    /* from 14 December the primal block, at the same minutes (src/primal.test.js) */
+    expect(card(1, "mon", "The movement block").pres).toBe("8 min · crawl and squat, then the hips");
   });
   it("Thursday: five sled runs, three in the lighter weeks, two in test week; the load, the rest and the log as before", () => {
     expect(ALL.map((w) => sppSled(sppRx(w)))).toEqual([5, 5, 5, 3, 5, 5, 5, 3, 5, 5, 5, 2]);
@@ -740,10 +751,10 @@ describe("13 · a card added later doesn't count against days trained before it"
   const SINCE = {
     mon: { K: "2026-11-13", T: "2026-11-23", TT: "2026-12-14", TA: "2026-12-14", AB: "2026-11-23", N: "2026-11-08", Q: "2026-11-08" },
     tue: { X: "2026-11-23", K: "2026-11-06", J: "2026-11-14", SB: "2026-11-23", Y: "2026-11-23", I: "2026-11-09", Z: "2026-11-23" },
-    wed: { FW: "2026-12-14", FX: "2026-12-14", FL: "2026-12-14", FF: "2026-12-14", F: "2026-11-13", WC: "2026-11-23" },
-    thu: { Q: "2026-11-23", SC: "2026-11-23", T: "2026-11-23", TS: "2026-12-14", J: "2026-11-08", K: "2026-11-23", DS: "2026-11-23" },
-    sat: { SW: "2026-11-30", FS: "2026-11-30", T: "2026-11-23", TT: "2026-12-14", TA: "2026-12-14", X: "2026-11-23", J: "2026-11-23", K: "2026-11-09", HL: "2026-11-23" },
-    sun: { TS: "2026-12-14", FW: "2026-12-14", FX: "2026-12-14", FL: "2026-12-14", FF: "2026-12-14", M: "2026-11-23", DK: "2026-12-07", N: "2026-11-30", EP: "2026-12-07", J: "2026-11-16", HS: "2026-12-07" },
+    wed: { FW: "2026-12-14", FX: "2026-12-14", FL: "2026-12-14", FF: "2026-12-14", EM: "2026-12-14", NW: "2026-12-14", F: "2026-11-13", WC: "2026-11-23" },
+    thu: { Q: "2026-11-23", SC: "2026-11-23", T: "2026-11-23", TS: "2026-12-14", J: "2026-11-08", JS: "2026-12-14", K: "2026-11-23", DS: "2026-11-23" },
+    sat: { SW: "2026-11-30", FS: "2026-11-30", T: "2026-11-23", TT: "2026-12-14", TA: "2026-12-14", X: "2026-11-23", GL: "2026-12-14", J: "2026-11-23", K: "2026-11-09", HL: "2026-11-23" },
+    sun: { TS: "2026-12-14", FW: "2026-12-14", FX: "2026-12-14", FL: "2026-12-14", FF: "2026-12-14", CM: "2026-12-14", M: "2026-11-23", DK: "2026-12-07", N: "2026-11-30", EP: "2026-12-07", J: "2026-11-16", HS: "2026-12-07" },
   };
   const DAYS6 = ["mon", "tue", "wed", "thu", "sat", "sun"], OFF = { mon: 0, tue: 1, wed: 2, thu: 3, sat: 5, sun: 6 };
   const iso = (week, d) => { const t = new Date(Date.UTC(2026, 10, 2 + (week - 1) * 7 + OFF[d])); return t.toISOString().slice(0, 10); };
@@ -754,11 +765,11 @@ describe("13 · a card added later doesn't count against days trained before it"
     expect(sppSess("mon").b.find((b) => b.since === "2026-11-13").n({})).toBe("Box Jumps");
     expect(sppSess("tue").b.find((b) => b.since === "2026-11-09").n({})).toBe("Pressure Rounds");
     expect(sppSess("tue").b.filter((b) => b.since === "2026-11-23").map((b) => b.n)).toEqual(["Rotational Throw for Distance", "Dumbbell Side Bend", "Knuckle Hold", "The Arms-Only Test"]);
-    expect(sppSess("wed").b.filter((b) => b.since).map((b) => b.n)).toEqual(["Wrist Extension + Wrist Curl", "Wrist Extension, Heaviest 5 + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Side Neck Raise + Medicine-Ball Drops", "Cable Woodchop"]);
-    expect(sppSess("thu").b.filter((b) => b.since).map((b) => b.n)).toEqual(["Load-Velocity Profile — Trap Bar Jump", "Rotational Scoop Throw", "The Lower Pushes", "The Shoulder Three", "Trap Bar Shrug", "Side Plank + Dead Bug", "Copenhagen Plank, Knee or Ankle", "The Hip Pair", "Weighted Decline Sit-Up"]);
-    expect(sppSess("sat").b.filter((b) => b.since).map((b) => b.n)).toEqual(["Warm-up", "Flying Sprints, Outside", "The Lower Pushes", "The Lower Tendons", "The Ankle Three", "Push Press Speed Test", "Side Plank", "Copenhagen Plank, Knee or Ankle", "The Hip Pair", "Landmine Rotation", "Hanging Leg Raise"]);
+    expect(sppSess("wed").b.filter((b) => b.since).map((b) => b.n)).toEqual(["Wrist Extension + Wrist Curl", "Wrist Extension, Heaviest 5 + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Dumbbell Lateral Raise + Medicine-Ball Drops", "Side Neck Raise + Cable Woodchop", "Side Neck Raise + Medicine-Ball Drops", "Cable Woodchop"]);
+    expect(sppSess("thu").b.filter((b) => b.since).map((b) => b.n)).toEqual(["Load-Velocity Profile — Trap Bar Jump", "Rotational Scoop Throw", "The Lower Pushes", "The Shoulder Three", "Trap Bar Shrug", "Trap Bar Shrug + Weighted Decline Sit-Up", "Side Plank + Dead Bug", "Copenhagen Plank, Knee or Ankle", "The Hip Pair", "Weighted Decline Sit-Up"]);
+    expect(sppSess("sat").b.filter((b) => b.since).map((b) => b.n)).toEqual(["Warm-up", "Flying Sprints, Outside", "The Lower Pushes", "The Lower Tendons", "The Ankle Three", "Push Press Speed Test", "Cable Lateral Raise + Hanging Leg Raise", "Side Plank", "Copenhagen Plank, Knee or Ankle", "The Hip Pair", "Landmine Rotation", "Hanging Leg Raise"]);
     expect(sppSess("mon").b.filter((b) => b.since === "2026-11-23").map((b) => b.n)).toEqual(["The Lower Pushes", "Dead Bug + Cable Woodchop"]);
-    expect(sppSess("sun").b.filter((b) => b.since).map((b) => b.n)).toEqual(["The Shoulder Three", "Wrist Extension + Wrist Curl", "Wrist Extension, Heaviest 5 + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Chest-Supported Shrug + Cable Crunch", "Medicine-Ball Drops", "Lying Neck Curl + Lying Neck Extension", "Preacher Curl + Overhead Triceps Extension", "Back Extension", "Seated Calf Raise + Dumbbell Side Bend"]);
+    expect(sppSess("sun").b.filter((b) => b.since).map((b) => b.n)).toEqual(["The Shoulder Three", "Wrist Extension + Wrist Curl", "Wrist Extension, Heaviest 5 + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Face Pull + Medicine-Ball Drops", "Chest-Supported Shrug + Cable Crunch", "Medicine-Ball Drops", "Lying Neck Curl + Lying Neck Extension", "Preacher Curl + Overhead Triceps Extension", "Back Extension", "Seated Calf Raise + Dumbbell Side Bend"]);
   });
   it("a card counts on its date and after, never before; a card with no date always counts; no date for the day, and every card counts", () => {
     const b = { L: "I", since: "2026-11-09" };
@@ -790,7 +801,8 @@ describe("13 · a card added later doesn't count against days trained before it"
     const names = (d) => CAT.filter((c) => c.day === d).map((c) => c.n);
     expect(names("tue")).toContain("Pressure Rounds, Arms-Only Third Minute");
     expect(names("mon")).toContain("Kneeling Jump into Box Jump");
-    expect(names("wed")).toContain("Side Neck Raise + Medicine-Ball Drops");
+    expect(names("wed")).toContain("Side Neck Raise + Cable Woodchop");
+    expect(names("wed")).toContain("Dumbbell Lateral Raise + Medicine-Ball Drops");
   });
 });
 
@@ -801,10 +813,12 @@ describe("14 · Tuesday's landmine rotation", () => {
   const card = (w, d, n) => day(w, d).find((c) => c.n === n);
   const block = (d, n) => sppSess(d).b.find((b) => (typeof b.n === "function" ? b.n({}) : b.n) === n);
   const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-  it("every week, straight after the one-arm landmine press; from the trim the bike work follows it, then the rows and dips; Saturday's stays where it was", () => {
+  it("every week, straight after the one-arm landmine press; from the trim the bike work follows it, then the rows and dips; Saturday's follows the hip pair until 14 December, and from it comes straight after the bench and pull-ups", () => {
     ALL.forEach((w) => { const t = names(w, "tue"); expect([w, t[t.indexOf("One-Arm Landmine Press") + 1]]).toEqual([w, "Landmine Rotation"]); });
-    ALL.forEach((w) => { const s = names(w, "sat"); const i = s.indexOf("Copenhagen lifts"); expect([w, s.slice(i, i + 3)]).toEqual([w, ["Copenhagen lifts", "Star side plank", "Landmine Rotation"]]); });
-    expect(names(1, "tue")).toEqual(["The movement block", "Rotational Shot-Put Throw + Hook Throw", "Bench Press + Weighted Chin-Up", "One-Arm Landmine Press", "Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "Chest-Supported Row + Weighted Dip", "Ab Wheel Rollout"]);
+    ALL.forEach((w) => { const s = names(w, "sat"); const i = s.indexOf("Bench Press, Touch and Go + Pull-Up"); expect([w, s.slice(i + 1, i + 5)]).toEqual([w, ["Landmine Rotation", "Cable Lateral Raise + Hanging Leg Raise", "Copenhagen lifts", "Star side plank"]]); });
+    /* the week before 14 December, as it was: the hip pair, the landmine rotation, the leg raise */
+    expect(sppCards("sat", Object.assign({}, sppRx(1), { mw: 5, tw: 3, au: 1, fit: 1 })).map((b) => b.L).slice(-4)).toEqual(["G", "J", "K", "HL"]);
+    expect(names(1, "tue")).toEqual(["The movement block", "Rotational Shot-Put Throw + Hook Throw", "Bench Press + Weighted Chin-Up", "One-Arm Landmine Press", "Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "Ab Wheel Rollout", "Chest-Supported Row + Weighted Dip"]);
   });
   it("the same card as Saturday's: 3 × 6–8 each side, controlled, 60 seconds' rest, two sets in weeks 4, 8 and 12, the weight added to the bar", () => {
     const t = block("tue", "Landmine Rotation"), s = block("sat", "Landmine Rotation");

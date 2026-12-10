@@ -121,7 +121,8 @@ describe("the engine", () => {
     const rows = wholeDay();
     expect(rows[rows.indexOf("One-Arm Landmine Push Press") + 1]).toBe("The 4 × 4 Intervals");
     expect(before(rows, "The 4 × 4 Intervals", "Bench Press, Touch and Go + Pull-Up")).toBe(true);
-    expect(before(rows, "The 4 × 4 Intervals", "Cable Lateral Raise")).toBe(true);
+    /* from 14 December the lateral raise is back to back with the leg raise (src/primal-screens.test.jsx) */
+    expect(before(rows, "The 4 × 4 Intervals", "Cable Lateral Raise + Hanging Leg Raise")).toBe(true);
     fireEvent.click(within(pick("The 4 × 4 Intervals")).getAllByRole("button", { name: /START/ })[0]);
     expect(screen.getByTestId("timer-title").textContent).toBe("THE 4 × 4");
     expect(screen.getByTestId("timer-part").textContent).toBe("EASY — 5 MINUTES");
@@ -137,10 +138,11 @@ describe("the engine", () => {
 });
 
 describe("Tuesday's bursts", () => {
-  it("straight after the landmine rotation from the trim, before the rows, dips and ab wheel; the timer runs 2 easy minutes first, 17 steps in all; four in week 4; none on a red morning", async () => {
+  it("straight after the landmine rotation from the trim, before the ab wheel, the rows and dips; the timer runs 2 easy minutes first, 17 steps in all; four in week 4; none on a red morning", async () => {
     await at(2027, 2, 16, spp());
     const tue = wholeDay();
-    expect(tue.slice(tue.indexOf("Landmine Rotation"), tue.indexOf("Landmine Rotation") + 5)).toEqual(["Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "Chest-Supported Row + Weighted Dip", "Ab Wheel Rollout"]);
+    /* from 14 December the ab wheel comes ahead of the rows and dips, behind the bike */
+    expect(tue.slice(tue.indexOf("Landmine Rotation"), tue.indexOf("Landmine Rotation") + 5)).toEqual(["Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "Ab Wheel Rollout", "Chest-Supported Row + Weighted Dip"]);
     const card = pick("Assault Bike Bursts");
     expect(within(card).getByTestId("card-pres").textContent).toBe("On the assault bike: 2 minutes easy, then 8 bursts of 6 seconds flat out with 40 seconds easy between, then 2 minutes easy");
     fireEvent.click(within(card).getAllByRole("button", { name: /START/ })[0]);
@@ -245,7 +247,8 @@ describe("set by set", () => {
     expect(within(card).queryByTestId("set-nudge")).toBe(null);
     again();
     await at(2026, 12, 16, live());
-    card = pick("Dumbbell Lateral Raise");
+    /* from 14 December the lateral raise is the first half of a pair, with the medicine-ball drops */
+    card = pick("Dumbbell Lateral Raise + Medicine-Ball Drops").querySelectorAll("[data-pair-part]")[0];
     fireEvent.change(wbox(card), { target: { value: "10" } });
     reps(card, 1, "8");
     fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
@@ -1204,7 +1207,7 @@ describe("the tendon system, from Monday 14 December", () => {
     expect(pair.textContent).toMatch(/Thumb-side lever, slow/);
     expect(pair.textContent).toMatch(/Little-finger-side lever, slow/);
   });
-  it("Saturday 19 December the knee bent; Sunday 20 December the shoulder three and the forearm five before the lateral raise, and Session B 30 minutes with its turn-out lifts", async () => {
+  it("Saturday 19 December the knee bent; Sunday 20 December the shoulder three and the forearm five before the lateral raise, and primal flow B, 30 minutes, in Session B's place", async () => {
     await at(2026, 12, 19, live());
     let rows = wholeDay();
     expect(sl(rows, "Single-leg seated calf raise, slow", 5)).toEqual(["Single-leg seated calf raise, slow", "Single-leg leg extension, slow", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow"]);
@@ -1213,11 +1216,18 @@ describe("the tendon system, from Monday 14 December", () => {
     await at(2026, 12, 20, live());
     rows = wholeDay();
     expect(sl(rows, "The movement block", 8)).toEqual(["The movement block", "Cable turn-out, slow", "Cable turn-in, slow", "Thumbs-up raise, slow", "Wrist Extension + Wrist Curl", "Thumb-Side Lever + Little-Finger-Side Lever", "Forearm Turns", "Cable Lateral Raise"]);
-    const b = pick("Session B · shoulders, mid-back, neck, wrists, ankles");
+    /* from the same Monday Sunday evening is primal flow B (src/primal-screens.test.jsx); Session B's last evening was 13 December */
+    expect(rows.filter((r) => /^Session [AB]/.test(r))).toEqual([]);
+    const b = pick("Primal flow B · the shoulders and the spine");
     expect(within(b).getByTestId("card-pres").textContent).toBe("30 min");
-    expect(b.textContent).toMatch(/CARD 1 OF 15/);
+    expect(b.textContent).toMatch(/CARD 1 OF 17/);
     for (let k = 0; k < 6; k++) fireEvent.click(within(b).getByRole("button", { name: "Next card" }));
-    expect(b.textContent).toMatch(/CARD 7 OF 15TURN-OUT LIFTS/);
+    expect(b.textContent).toMatch(/CARD 7 OF 17CRAB REACH/);
+    again();
+    await at(2026, 12, 13, live());
+    /* its last evening, with the upper pushes still in it */
+    const old = pick("Session B · shoulders, mid-back, neck, wrists, ankles");
+    expect(old.textContent).toMatch(/CARD 1 OF 16/);
   });
   it("Prep from 14 December: Monday's forearm five after the band catch, Tuesday's lower tendons and ankle three after the pistol line, no upper pushes", async () => {
     await at(2026, 12, 14, prepNow());
@@ -1306,15 +1316,18 @@ describe("Optimal 8 · Move in every program — Prep, the camp and the transiti
     await at(2027, 3, 11, campNow());
     expect(wholeDay().filter((r) => /pushes|movement block|Session [AB]/.test(r))).toEqual([]);
   });
-  it("the week before the camp: its own sessions as written, MOVE's evenings — the upper pushes on Tuesday, Session A on Wednesday, Session B on Sunday — and no morning five", async () => {
+  it("the week before the camp: its own sessions as written, MOVE's evenings — the upper pushes on Tuesday, primal flow A on Wednesday, the upper pushes and primal flow B on Sunday — and no morning five", async () => {
     await at(2027, 1, 2, campNow());
     const rows = wholeDay();
     expect([rows.includes("Warm-up"), rows.includes("The movement block")]).toEqual([true, false]);
-    for (const [d, n] of [[[2026, 12, 29], "The upper pushes"], [[2026, 12, 30], "Session A · hips, lower back, balance"], [[2027, 1, 3], "Session B · shoulders, mid-back, neck, wrists, ankles"]]) {
+    for (const [d, n] of [[[2026, 12, 29], "The upper pushes"], [[2026, 12, 30], "Primal flow A · the hips and the floor"], [[2027, 1, 3], "Primal flow B · the shoulders and the spine"]]) {
       again();
       await at(d[0], d[1], d[2], campNow());
       const r = wholeDay();
       expect([title(), r.includes(n), r.includes("The morning five")]).toEqual(["Camp · Before Week 1", true, false]);
+      /* no home pushes in the week before a camp: it keeps the upper pushes, Sunday's on their own card before the flow */
+      expect(r.filter((x) => /^The home pushes|^The hip pair at home/.test(x))).toEqual([]);
+      if (d[2] === 3) expect(r.indexOf("Primal flow B · the shoulders and the spine")).toBe(r.indexOf("The upper pushes") + 1);
     }
   });
   it("the transition, the head check answered: none in its first days; Thursday 18 and Monday 22 March the lower and upper pushes at 7 out of 10", async () => {

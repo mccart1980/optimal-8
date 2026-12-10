@@ -4,6 +4,7 @@ import { jumpOf, jumpGate, TOP_CUE, STOP_RULE } from "./safety.js";
 import { SLED_FIELDS, roundFields, SETTLE_FIELDS, PACE_FIELDS, HONEST_FIELDS, LIGHTS_FIELDS, WW_CHECK_CUE, sessionBoxes, engHR } from "./camp.js";
 import { MON_WU, dipsAndRows, armsCircuit, shouldersCircuit, theBrace, carryBlock } from "./circuits.js";
 import { lmPush, SPLEEFT_FAST, ARMS_THIRD, BIKE_THIRD, ROUNDS_LIB, ERG_ROUNDS_LIB, T20_LIB } from "./audit.js";
+import { primalOn } from "./primal.js";
 
 /* ================================================================
    OPTIMAL 8 · PREP — as data
@@ -810,7 +811,7 @@ const THU_NORDIC = Object.assign({}, BASE_T("THURSDAY"), { t: "Base, easy — th
       why: "What Nordic curls build in the hamstrings fades within two weeks of stopping, and as few as four reps a week hold it. One set today keeps it between the fights." }]) });
 const BACK_IN = { n: "SATURDAY", t: "The back-in session — build-up runs, box jumps, the punch throws, the lifts at 75%, chin-ups, the lower pushes", m: 47, ac: C.oxide, free: 1,
   intro: BACK_IN_WHY, b: [
-    { L: "A", n: "Warm-up", m: 11, p: "O_MV_BACK", rxLine: () => "11 min · hips, balance and three build-up runs to 80%" },
+    { L: "A", n: "Warm-up", m: 11, p: (rx) => (primalOn(rx) ? "O_MV_BACK_P" : "O_MV_BACK"), rxLine: (rx) => (primalOn(rx) ? "11 min · crawl, squat and three build-up runs to 80%" : "11 min · hips, balance and three build-up runs to 80%") },
     { L: "B", n: "Box Jumps", m: 3, hard: 1, rest: "Rest 60 s", rt: 60, rxLine: () => "3 × 3",
       items: [{ n: "Box jump", s: "3 × 3", cue: "A box about knee height. Quick dip, jump onto it, land soft and quiet, stand tall, step down — never jump down.", id: "t_boxjump", k: "chk" }],
       w: "Stop the set the moment a landing is loud.",

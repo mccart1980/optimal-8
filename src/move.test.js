@@ -50,7 +50,9 @@ describe("Optimal 8 · Move · its weeks", () => {
 describe("Optimal 8 · Move · the levels", () => {
   it("every move starts at level 1, a step stays inside its levels, and the line names the level", () => {
     expect(LEVEL_KEY).toBe("move-lv");
-    expect(Object.keys(LEVELS).length).toBe(21);
+    /* 21 moves with levels, and from 14 December the seven primal ladders (src/primal.test.js) */
+    expect(Object.keys(LEVELS).filter((id) => !/^pm_/.test(id)).length).toBe(21);
+    expect(Object.keys(LEVELS).filter((id) => /^pm_/.test(id)).length).toBe(7);
     expect(LEVELS.mv_calfhold).toBeUndefined();
     Object.values(LEVELS).forEach((L) => { expect(L.n).toBeTruthy(); expect(L.l.length).toBeGreaterThanOrEqual(2); });
     expect(levelOf({}, "mv_cossack")).toBe(1);
@@ -98,7 +100,7 @@ describe("Optimal 8 · Move · the fifteen standards", () => {
     expect(rangeStandardsMet(g(Object.assign({}, ALL_MET, { mv13_l: "" })))).toBe(false);
     expect(rangeStandardsMet(g(Object.assign({}, ALL_MET, { mv13_l: "49" })))).toBe(false);
     expect(rangeStandardsMet(g({}))).toBe(false);
-    expect(moveMd).toMatch(/RANGE stays at about 21 minutes until the range standards \(3 to 8, 12, 13 and 15\) are met or marked as your end\./);
+    expect(moveMd).toMatch(/RANGE stays at full length, about 21 minutes and from 14 December about 17, until the range standards \(3 to 8, 12, 13 and 15\) are met or marked as your end\./);
   });
   it("each standard's line: numbers as entered, YES and NO, a dash when it's empty", () => {
     const t = (id) => MOVE_TESTS.find((x) => x.id === id);
@@ -152,7 +154,8 @@ describe("Optimal 8 · Move · the targets put right, and YOUR END", () => {
     expect(libFor("Achilles pushes")[0].text).toMatch(/^On the Smith machine, with the safety stops set just above the bar so it can't rise\. Stand on one leg/);
     expect(libFor("Achilles pushes")[0].text).toMatch(/push the ball of your foot down, as if rising onto your toes, for 3 seconds, breathing out; relax for 3\./);
     expect(moveMd).toMatch(/In a 14-week trial, 3-second pushes at 90% of maximum made the Achilles stiffer; the same work at 55% didn't/);
-    expect(moveMd).toMatch(/\| \*\*Groin\*\* \| Monday's Cossacks \| The Copenhagen lifts \| 2 times a week \|/);
+    /* from 14 December a third time, at home (src/primal.test.js) */
+    expect(moveMd).toMatch(/\| \*\*Groin\*\* \| Monday's Cossacks \| The Copenhagen lifts, in the gym and at home \| 3 times a week \|/);
     expect(moveMd).toMatch(/In footballers, a Copenhagen programme three times a week in pre-season and once a week after cut the risk of groin problems by 41%\./);
     expect(moveMd).not.toMatch(/It cut groin problems by 41%/);
   });
@@ -233,9 +236,12 @@ describe("Optimal 8 · Move · the movement block, every gym morning", () => {
     const CAT = sessionCatalog(["spp"]).filter((c) => c.set === "spp" && c.edge == null);
     const warm = CAT.find((c) => c.week === 1 && c.day === "mon" && c.kind === "warm");
     expect(warm.n).toBe("The movement block");
-    expect(warm.pres).toBe("8 min · hips, knees and lower back");
-    expect(warm.rows.map((r) => [r.n, r.lv, r.lib[0].n])).toEqual([["Easy bike", null, "EASY BIKE, TWO MINUTES"], ["90/90 hip switches", "mv_9090", "90/90 SWITCHES, BY LEVEL"],
-      ["Cossack squats", "mv_cossack", "COSSACK SQUAT, BY LEVEL"], ["Bird dog", "mv_birddog", "BIRD DOG"]]);
+    /* the catalog's weeks run the primal block, from 14 December: its lines carry their levels too */
+    expect(warm.pres).toBe("8 min · crawl and squat, then the hips");
+    expect(warm.rows.map((r) => [r.n, r.lv, r.lib[0].n])).toEqual([["Easy bike", null, "EASY BIKE, TWO MINUTES"], ["Wrist rocks", null, "WRIST ROCKS"],
+      ["The bear line", "pm_bear", "THE BEAR LINE"], ["The squat line", "pm_squat", "THE SQUAT LINE"], ["Cossack squats", "mv_cossack", "COSSACK SQUAT, BY LEVEL"]]);
+    /* the block as it was until 13 December */
+    expect(SPPROTO.S_MV_MON_A.i.map((r) => [r[0], r[2] || null])).toEqual([["Easy bike", null], ["90/90 hip switches", "mv_9090"], ["Cossack squats", "mv_cossack"], ["Bird dog", "mv_birddog"], ["Then three easy box jumps", null]]);
   });
 });
 
@@ -462,7 +468,7 @@ describe("Optimal 8 · Move · in every program — Prep, the camp and the trans
   const page = (prog, d) => withMove(prog, d, PAGE[prog](d));
   const rxOf = (mw, tw, extra) => Object.assign({}, prepRx(3), { mw, tw }, extra || {});
   const on = (S, rx) => S.b.filter((b) => !(b.hide && b.hide(rx)));
-  const names = (S, rx) => on(S, rx).map((b) => b.p || b.L + ":" + v(b.n, rx));
+  const names = (S, rx) => on(S, rx).map((b) => v(b.p, rx) || b.L + ":" + v(b.n, rx));
   const at = (S, rx, L) => on(S, rx).findIndex((b) => b.L === L);
   const DAYS = ["mon", "tue", "wed", "thu", "sat", "sun"];
   const KEY = { mon: "O_MV_MON", tue: "O_MV_TUE", wed: "O_MV_WED", thu: "O_MV_THU", sat: "O_MV_SAT", sun: "O_MV_SUN" };
@@ -477,7 +483,9 @@ describe("Optimal 8 · Move · in every program — Prep, the camp and the trans
     for (const prog of ["prep", "camp"]) for (const d of DAYS) {
       const want = KEY[d];
       const first = on(page(prog, d), rxOf(1, 0))[0];
-      expect([prog, d, first.p, first.n]).toEqual([prog, d, want, "Warm-up"]);
+      expect([prog, d, v(first.p, rxOf(1, 0)), first.n]).toEqual([prog, d, want, "Warm-up"]);
+      /* from 14 December, the tendon work's week 4, its primal block */
+      expect([prog, d, v(first.p, rxOf(5, 3)), v(first.p, rxOf(6, 4))]).toEqual([prog, d, want, want + "_P"]);
       expect(page(prog, d).b.filter((b) => b.L === first.L && !(b.hide && b.hide(rxOf(1, 0)))).length).toBe(1);
     }
     /* week 1 of MOVE, before the tendon work: no pushes, no hip pair, no towel; the back extension already on Sunday */

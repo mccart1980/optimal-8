@@ -454,6 +454,22 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **THE FIFTEEN STANDARDS** — Optimal 8 · Move's tests, in weeks 1, 5, 9 and 13 and every eight weeks after, on the Sunday weekly check: floor to standing, one leg with eyes closed, the deep squat, the 90/90, the toe touch, the wall overhead, hands behind the back, knee to wall, the dead hang, single-leg calf raises, the back hold (in Sunday's session), the couch position, the seated turn, the neck turn and the wrist bend. RANGE stays at about 20 minutes until the range standards are met, or marked as your end on the sheet once two tests in a row have fallen short.
 
+**WRIST ROCKS** — On all fours, palms flat, arms straight. Rock your shoulders forward over your hands and back again 10 times with your fingers pointing forward, then 10 with your fingers turned back towards your knees. Every crawl carries your weight on wrists bent back: this readies them. A wrist that hurts more than 2 out of 10 in a crawl: do it on your fists, or holding two dumbbells that can't roll, and stay on the level you're on.
+
+**THE BEAR LINE** — Primal movement: belly down on hands and feet, crawling, about 10 metres at a time and a walk back, or 30 seconds where there's no room. Slow and quiet, your back long and flat, hips level: nothing sways and nothing drags. Your level is the crawl you're on and how to do it: the bear walk, the bear walk in every direction, the low tiger crawl, the gator crawl, then the lizard crawl. Up a level when it's smooth and unbroken, both ways, two sessions running.
+
+**THE CRAB LINE** — Primal movement: belly up on hands and feet, walking, about 10 metres at a time and a walk back, or 30 seconds. Hips up, shoulders pulled down away from your ears, fingers pointing out to the sides. Your level is the walk you're on and how to do it: the crab walk, the table crab walk, the crab walk with toe touches, then the crab walk in every direction.
+
+**THE SQUAT LINE** — Primal movement: low on your feet, walking or jumping, about 10 metres at a time and a walk back, or 30 seconds. Chest up, heels down as far as they go, knees over your toes. Your level is the one you're on and how to do it: the low walk, the duck walk, the duck walk in every direction, the frog jump, then the duck walk with a knee drop.
+
+**THE LONG LINE** — Primal movement, in the evenings: hands and feet on the floor, hips high, walking. Your level is the walk you're on: the high bear walk, the elephant walk, then the walk-out and through.
+
+**THE APE LINE** — Primal movement, in the evenings: from a deep squat, your hands go to the floor and your feet travel after them. Your level is the one you're on: the gorilla shuffle, the travelling ape, the gorilla walk, then the travelling ape with the hips high.
+
+**THE SWITCHES** — Primal movement, in the evenings: the moves that turn one position into another. Your level is the switch you're on: bear to crab, the side kick, the front kick, the scorpion reach, then the rolling switch. Slowly, both sides, stopping for a moment in every position.
+
+**THE FLOW** — Primal movement, in the evenings: the moves you own, linked without a stop. Your level is the flow you're on, from the bear and the crab up to a free flow of your own. Slow enough to be silent; when it breaks, start it again.
+
 ## THE TENDON SYSTEM
 
 **HOW THE TENDON SYSTEM WORKS** — From Monday 14 December, every tendon the main lifts don't already load heavily, with a weight or a cable, so every set is logged in kg. Two styles, four weeks each, in turn, slow lifts first. Holds: lift the weight into place, hold it there 3 seconds, breathing out, then let it back and rest 3 seconds. Slow lifts: 3 seconds up and 3 seconds down through the whole range, no bounce and no swing. Four of either make a set; one side at a time, each side resting while the other works. The first two weeks of each style the first time round are easier: 8 out of 10 for holds, four left in you for lifts. After that: the heaviest you can hold steady, or a weight that leaves two more slow lifts in you. A red morning, half your usual weight. A shoulder, an elbow or a wrist at 3 or more on Sunday's check: that area at 7 out of 10, or four left in you.

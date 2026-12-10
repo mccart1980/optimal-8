@@ -1,6 +1,6 @@
 # THE HOME ROUTINES — CARD BY CARD
 
-**Exactly what every card says in the morning and evening routines: the morning, RANGE, the fight-week RANGE, the Keep, the movement session, Optimal 8 · Move's RANGE and its Sessions A and B, and the skill block. The moves, the order and the holds are the ones the Prep and Camp documents write. They're laid out here one card at a time, in plain words, so nothing is guessed.**
+**Exactly what every card says in the morning and evening routines: the morning, RANGE, the fight-week RANGE, the Keep, the movement session, Optimal 8 · Move's RANGE and its Sessions A and B, its primal practice, primal flows, home pushes and the hip pair at home from Monday 14 December, and the skill block. The moves, the order and the holds are the ones the Prep and Camp documents write. They're laid out here one card at a time, in plain words, so nothing is guessed.**
 
 ---
 
@@ -248,6 +248,8 @@ Stand tall with your eyes closed and notice where your body is.
 
 ## RANGE FOR MOVE · five evenings a week · about 21 minutes · Optimal 8 · Move
 
+Until Sunday 13 December. From Monday 14 December the five evenings are PRIMAL PRACTICE and RANGE FROM 14 DECEMBER, below.
+
 RANGE re-aimed: Monday, Tuesday, Thursday, Friday and Saturday evenings while Optimal 8 · Move runs. Out of RANGE: thread the needle, squat-to-stand, the sleeper stretch, wall slides and the light band rotations, and the roller's stiffest spot, the Cossack squats and the hip airplanes, which the mornings already cover. In: the hamstring, the cross-body and the doorway chest stretches, and one-leg balance. The couch and hamstring stretches are 2 minutes a side: about 10 minutes a week each, where range stops getting better. **How hard: 3 to 5 out of 10** — a clear stretch you can breathe through slowly, never forced.
 
 ### Settle
@@ -340,6 +342,8 @@ Left forearm flat on the door frame, elbow at shoulder height. Step through with
 
 ## SESSION A · Wednesday evening · about 30 minutes · Optimal 8 · Move
 
+Until Sunday 13 December. From Monday 14 December Wednesday evening is PRIMAL FLOW A, below.
+
 Hips, lower back, balance, getting up and down. In place of Wednesday's RANGE, at home with a mat and a chair.
 
 **1 · SETTLE** · HOLD 60 s
@@ -393,6 +397,8 @@ Left shin across the floor in front of you, right leg straight out behind. Fold 
 ---
 
 ## SESSION B · Sunday evening · about 30 minutes; 35 minutes with the upper pushes · Optimal 8 · Move
+
+Until Sunday 13 December. From Monday 14 December Sunday evening is PRIMAL FLOW B, below.
 
 Shoulders, mid-back, neck, wrists, ankles and feet. In place of Sunday's RANGE, at home with the bar, a mat, a stick (a broom handle) and a dumbbell. From Monday 23 November to Sunday 13 December, THE UPPER PUSHES' two cards took card 7's place: the shoulder pushes did the turn-out lifts' job harder. From Monday 14 December the shoulder and wrist tendons are loaded in the gym, with weights (Optimal 8 · Move, THE TENDON SYSTEM), and card 7 is the turn-out lifts again: about 30 minutes. In the week before a camp, whose gym sessions have no tendon cards, the upper pushes stay.
 
@@ -452,6 +458,264 @@ Stand side-on in a doorway, the frame beside your working arm. Elbow bent to a r
 
 **2 · WRIST PUSHES** · REPS 5 × 4 EACH ARM
 Arm out in front of you, elbow almost straight, palm down, hand in a fist, wrist dropped a little. Put your other palm on the back of the fist and push the fist up into it for 3 seconds, the wrist not moving, breathing out; relax for 3. Four pushes, then the other arm.
+
+---
+
+## PRIMAL PRACTICE · five evenings a week · about 10 minutes · Optimal 8 · Move
+
+Monday, Tuesday, Thursday, Friday and Saturday evenings from Monday 14 December, straight before RANGE. The moves that bend and twist are here, in the evening; the mornings keep the crawls and walks. The four line cards show the level you're on: the name of the move and how to do it. You own a level when it's smooth, quiet and unbroken, both ways, two sessions running; then go up one. On a clock card keep moving until the bell: turn round when you run out of floor, and stop for a breath whenever it gets ragged.
+
+**1 · WRIST PREP** · REPS 10 OF EACH
+On all fours, palms flat. Rock forward and back 10 times with your fingers pointing forward, then 10 with your fingers turned back towards your knees. Then fingers forward again: lift your palms off the floor 10 times, keeping your fingers down.
+
+**2 · DOWN DOG AND COBRA** · HOLD 45 s
+Hands and feet on the floor, hips pushed up and back as high as they go, heels reaching for the floor, head between your arms: three slow breaths. Then lower your hips towards the floor and lift your chest through your arms, shoulders down away from your ears: three slow breaths. Keep going from one to the other.
+
+**3 · THE LONG LINE** · HOLD 45 s
+Hands and feet on the floor, hips high, walking. Your level says which walk.
+
+**4 · THE APE LINE** · HOLD 45 s
+From a deep squat: hands to the floor, and your feet travel after them. Your level says which.
+
+**5 · THE SWITCHES** · HOLD 1:30 (practice time)
+Your level's switch, slowly, one side then the other, again and again. Stop for a moment in every position before you leave it.
+
+**6 · THE FLOW** · HOLD 4:00 (practice time)
+Your level's flow, on repeat, the other way round each time through. Slow enough to be silent: nothing held, nothing rushed. When it breaks, start it again.
+
+---
+
+## RANGE FROM 14 DECEMBER · five evenings a week · about 17 minutes · Optimal 8 · Move
+
+The long holds that open the positions the primal moves use: the hips, the hamstrings, the lower back and the shoulders. Monday, Tuesday, Thursday, Friday and Saturday evenings, straight after the primal practice. Out from 14 December: the settle, the roller, the open book and the loaded rotation, the 90/90's push-and-relax and lift cards, the deep squat hold, the prayer stretch, the arm bar and the doorway chest stretch: the primal practice and the two flow evenings move those joints now. In: the lower back rotation and the child's pose. The couch and hamstring stretches keep their 2 minutes a side.
+
+**1 · 90/90 — RIGHT LEG IN FRONT** · HOLD 45 s
+Sit on the floor. Right leg in front of you, knee bent to a right angle, shin across your body. Left leg out to the side behind you, knee bent to a right angle. Both sitting bones on the floor. Fold your chest down over your right shin, breathing out slowly. At halfway: press your right shin down into the floor for 5 seconds, relax, and fold further.
+
+**2 · 90/90 — LEFT LEG IN FRONT** · HOLD 45 s
+Swap over: left leg in front, knee bent to a right angle, shin across your body. Right leg out to the side behind you. Both sitting bones down. Fold your chest down over your left shin, breathing out slowly. At halfway: press your left shin down into the floor for 5 seconds, relax, and fold further.
+
+**3 · COUCH STRETCH — RIGHT KNEE DOWN** · HOLD 2:00
+Kneel with your right knee on a cushion against the sofa, right foot up on the sofa behind you, left foot flat on the floor in front. Squeeze your right buttock and lift your chest tall. At halfway: drive your right knee down into the cushion for 5 seconds, relax, and lift taller.
+
+**4 · COUCH STRETCH — LEFT KNEE DOWN** · HOLD 2:00
+Left knee on the cushion, left foot up on the sofa behind you, right foot flat in front. Squeeze your left buttock and lift your chest tall. At halfway: drive your left knee down for 5 seconds, relax, and lift taller.
+
+**5 · HAMSTRING STRETCH — RIGHT LEG UP** · HOLD 2:00
+Lie on your back in a doorway, your right leg straight up the door frame, your left leg straight along the floor through the doorway. Shuffle closer until you feel a clear stretch behind the thigh, your back flat on the floor. At halfway: press your right heel into the frame for 5 seconds, relax, and shuffle closer.
+
+**6 · HAMSTRING STRETCH — LEFT LEG UP** · HOLD 2:00
+In the doorway, your left leg straight up the door frame, your right leg straight along the floor. Shuffle closer until the back of the thigh stretches, your back flat. At halfway: press your left heel into the frame for 5 seconds, relax, and shuffle closer.
+
+**7 · LOWER BACK ROTATION — KNEES TO THE RIGHT** · HOLD 45 s
+Lie on your back, arms out wide, knees bent, feet on the floor. Let both knees fall slowly to the right, as far as they go with both shoulders staying on the floor, and turn your head to the left. Breathe out slowly and let them sink.
+
+**8 · LOWER BACK ROTATION — KNEES TO THE LEFT** · HOLD 45 s
+The same, both knees falling to the left, both shoulders down, your head turned to the right. Breathe out slowly and let them sink.
+
+**9 · HANG** · HOLD 60 s
+Hang from the bar with your feet on the floor as much as you need, shoulders relaxed up by your ears, breathing out. No bar: put your hands on a table, step back, bend at the hips and let your chest sink between your arms.
+
+**10 · CROSS-BODY STRETCH — RIGHT ARM** · HOLD 45 s
+Lie on your back. Bring your right arm across your chest at shoulder height and, with your left hand, pull it in by the elbow towards your left shoulder. At halfway: push the arm back against your hand for 5 seconds, relax, and pull further.
+
+**11 · CROSS-BODY STRETCH — LEFT ARM** · HOLD 45 s
+On your back, your left arm across your chest at shoulder height, your right hand pulling it in by the elbow towards your right shoulder. At halfway: push back against your hand for 5 seconds, relax, and pull further.
+
+**12 · ONE-LEG BALANCE — RIGHT LEG** · HOLD 30 s
+Stand on your right leg, arms folded across your chest, at your level: eyes open, then eyes closed, then eyes closed on a folded towel. If the other foot touches down, lift it and carry on.
+
+**13 · ONE-LEG BALANCE — LEFT LEG** · HOLD 30 s
+Stand on your left leg, arms folded, at your level. If the other foot touches down, lift it and carry on.
+
+**14 · CHILD'S POSE, ARMS LONG** · HOLD 60 s
+Kneel, big toes together, knees apart. Sit your hips back onto your heels and walk your hands forward along the floor as far as they go, forehead down, chest sinking between your arms. Slow breaths into your back.
+
+---
+
+## PRIMAL FLOW A · Wednesday evening · about 31 minutes · Optimal 8 · Move
+
+The hips and the floor: every line, the switches and the longest flow of the week, then the hip stretches. In Session A's place from Monday 14 December, at home with a mat and room to take four steps. The line cards show the level you're on.
+
+**1 · WRIST PREP** · REPS 10 OF EACH
+On all fours, palms flat. Rock forward and back 10 times with your fingers pointing forward, then 10 with your fingers turned back towards your knees. Then fingers forward again: lift your palms off the floor 10 times, keeping your fingers down.
+
+**2 · CAT-CAMEL** · REPS 8
+On all fours. Round your back up as high as it goes, chin to chest, then let it sink and lift your head. Move one bit of the spine at a time. Evenings only, never in your first hour up.
+
+**3 · DOWN DOG AND COBRA** · HOLD 60 s
+Hands and feet on the floor, hips pushed up and back as high as they go, heels reaching for the floor, head between your arms: three slow breaths. Then lower your hips towards the floor and lift your chest through your arms, shoulders down away from your ears: three slow breaths. Keep going from one to the other.
+
+**4 · DEEP SQUAT** · HOLD 2:00
+Sit right down into the bottom of a squat, heels down, chest up. Shift slowly side to side, then reach one arm overhead, then the other.
+
+**5 · THE LONG LINE** · HOLD 60 s
+Hands and feet on the floor, hips high, walking. Your level says which walk.
+
+**6 · THE BEAR LINE** · HOLD 60 s
+Belly down on hands and feet, crawling. Your level says which crawl.
+
+**7 · THE CRAB LINE** · HOLD 60 s
+Belly up on hands and feet, walking. Your level says which walk.
+
+**8 · THE SQUAT LINE** · HOLD 60 s
+Low on your feet, walking or jumping. Your level says which.
+
+**9 · THE APE LINE** · HOLD 60 s
+From a deep squat: hands to the floor, and your feet travel after them. Your level says which.
+
+**10 · THE SWITCHES** · HOLD 3:00 (practice time)
+Your level's switch, slowly, one side then the other, again and again. Stop for a moment in every position before you leave it.
+
+**11 · THE FLOW** · HOLD 5:00 (practice time)
+Your level's flow, on repeat, the other way round each time through. Slow enough to be silent: nothing held, nothing rushed. When it breaks, start it again.
+
+**12 · 90/90 TO KNEELING** · REPS 5 EACH SIDE
+From the 90/90, rise up onto both knees, then sit down to the other side.
+
+**13 · HIP FLEXOR AND HAMSTRING — RIGHT FOOT FORWARD** · HOLD 90 s
+Kneel on your left knee, right foot flat in front. Sink your hips forward and down until the front of your left hip stretches, chest tall: three slow breaths. Then sit your hips back towards your left heel, straighten your right leg with its toes up, and fold over it with a long back: three slow breaths. Keep going from one to the other.
+
+**14 · HIP FLEXOR AND HAMSTRING — LEFT FOOT FORWARD** · HOLD 90 s
+Kneel on your right knee, left foot flat in front. Sink your hips forward and down until the front of your right hip stretches: three slow breaths. Then sit back towards your right heel, straighten your left leg with its toes up, and fold over it: three slow breaths. Keep going from one to the other.
+
+**15 · FROG ROCKS** · REPS 10
+On all fours, knees as wide as they go, shins parallel, feet turned out. Rock your hips back towards your heels and forward again, slowly. Hold the last one for 30 seconds.
+
+**16 · PIGEON — RIGHT LEG IN FRONT** · HOLD 90 s
+Right shin across the floor in front of you, left leg straight out behind. Fold your chest down over your right shin, breathing out.
+
+**17 · PIGEON — LEFT LEG IN FRONT** · HOLD 90 s
+Left shin across the floor in front of you, right leg straight out behind. Fold your chest down over your left shin, breathing out.
+
+**18 · LOWER BACK ROTATION — KNEES TO THE RIGHT** · HOLD 45 s
+Lie on your back, arms out wide, knees bent, feet on the floor. Let both knees fall slowly to the right, as far as they go with both shoulders staying on the floor, and turn your head to the left. Breathe out slowly and let them sink.
+
+**19 · LOWER BACK ROTATION — KNEES TO THE LEFT** · HOLD 45 s
+The same, both knees falling to the left, both shoulders down, your head turned to the right. Breathe out slowly and let them sink.
+
+**20 · CHILD'S POSE, ARMS LONG** · HOLD 60 s
+Kneel, big toes together, knees apart. Sit your hips back onto your heels and walk your hands forward along the floor as far as they go, forehead down, chest sinking between your arms. Slow breaths into your back.
+
+---
+
+## PRIMAL FLOW B · Sunday evening · about 30 minutes · Optimal 8 · Move
+
+The shoulders and the spine: the lines, the crab reach, the switches and a long flow, then the shoulder, hamstring and ankle stretches. In Session B's place from Monday 14 December, at home with the bar, a mat, a stick (a broom handle), a dumbbell and room to take four steps. The line cards show the level you're on.
+
+**1 · WRIST PREP** · REPS 10 OF EACH
+On all fours, palms flat. Rock forward and back 10 times with your fingers pointing forward, then 10 with your fingers turned back towards your knees. Then fingers forward again: lift your palms off the floor 10 times, keeping your fingers down.
+
+**2 · NECK RANGE WITH PUSHES** · REPS 5 DIRECTIONS
+Sitting tall: turn left, turn right, ear to the left shoulder, ear to the right shoulder, chin to chest. Each way, go as far as you can, put your hand against your head and push into it for 5 seconds without moving, relax, go a little further, and hold 5 seconds. Slow and easy; never force the neck.
+
+**3 · DOWN DOG AND COBRA** · HOLD 60 s
+Hands and feet on the floor, hips pushed up and back as high as they go, heels reaching for the floor, head between your arms: three slow breaths. Then lower your hips towards the floor and lift your chest through your arms, shoulders down away from your ears: three slow breaths. Keep going from one to the other.
+
+**4 · THE LONG LINE** · HOLD 60 s
+Hands and feet on the floor, hips high, walking. Your level says which walk.
+
+**5 · THE BEAR LINE** · HOLD 60 s
+Belly down on hands and feet, crawling. Your level says which crawl.
+
+**6 · THE CRAB LINE** · HOLD 60 s
+Belly up on hands and feet, walking. Your level says which walk.
+
+**7 · CRAB REACH** · REPS 5 EACH SIDE
+From the crab, push through your feet and drive your hips as high as they go. Take one hand off the floor and reach it up and over towards the other side, looking down past it at the floor, the planted arm straight. Hold 3 seconds, sit back to the crab, and change sides.
+
+**8 · THE APE LINE** · HOLD 60 s
+From a deep squat: hands to the floor, and your feet travel after them. Your level says which.
+
+**9 · THE SWITCHES** · HOLD 3:00 (practice time)
+Your level's switch, slowly, one side then the other, again and again. Stop for a moment in every position before you leave it.
+
+**10 · THE FLOW** · HOLD 6:00 (practice time)
+Your level's flow, on repeat, the other way round each time through. Slow enough to be silent: nothing held, nothing rushed. When it breaks, start it again.
+
+**11 · SEATED TURN** · REPS 6 EACH WAY
+Sit on the floor, legs crossed, a stick across your shoulders. Turn as far as you can and hold 3 seconds. Then turn a little further with no help from your arms, and hold 3 more.
+
+**12 · SEATED REACH** · HOLD 90 s
+Sit on the floor, legs straight out in front and together, toes up. Sit tall, then reach both hands down your legs towards your toes, your chest leading, and breathe out slowly. At halfway: press your heels and the backs of your knees down into the floor for 5 seconds, relax, and reach further.
+
+**13 · DEAD HANG** · REPS 2 MINUTES IN TOTAL
+Hang from the bar, arms straight, feet off the floor. Two minutes in total, in as few goes as you can.
+
+**14 · BEHIND-THE-BACK SHOULDER STRETCH** · HOLD 60 s
+Sit on the floor, hands on a bench or step behind you, fingers pointing back. Slide your hips forward and let your chest lift.
+
+**15 · LOADED KNEE TO WALL — RIGHT FOOT FORWARD** · HOLD 60 s
+Half-kneel facing a wall, right foot forward a hand's length from it, the weight for your level resting on your right thigh just above the knee. Drive the knee forward over your toes, heel down, and hold.
+
+**16 · LOADED KNEE TO WALL — LEFT FOOT FORWARD** · HOLD 60 s
+Left foot forward a hand's length from the wall, the weight on your left thigh just above the knee. Drive the knee forward over your toes, heel down, and hold.
+
+**17 · CHILD'S POSE, ARMS LONG** · HOLD 60 s
+Kneel, big toes together, knees apart. Sit your hips back onto your heels and walk your hands forward along the floor as far as they go, forehead down, chest sinking between your arms. Slow breaths into your back.
+
+---
+
+## THE HOME PUSHES — SHOULDER · one evening a week · about 9 minutes · Optimal 8 · Move
+
+The shoulder's third tendon session of the week, at home, between the gym's two: Tuesday evening in every program, from Monday 14 December. You need a towel or a belt, and a doorway. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out the whole time, then relax for 3 seconds. Nothing moves: the push is the work. Four pushes make a set. Both arms at once.
+
+**1 · TURN-OUT PUSH, THEN TURN-IN PUSH** · REPS 5 × 4 OF EACH
+Stand tall, elbows bent to right angles and held against your ribs, forearms level, a rolled towel or a belt held in both hands. Turn-out: hold it taut, palms facing each other, hands a little closer together than your elbows, and try to pull it apart by swinging your forearms outward, elbows staying on your ribs. Four pushes. Turn-in: bring your fists together in front of your stomach, the towel bunched between them, and squeeze them into each other by turning your forearms inward. Four pushes. One after the other, five times round: each rests while the other works.
+
+**2 · THUMBS-UP RAISE PUSH** · REPS 5 × 4
+Stand in a doorway, arms straight and a little in front of your sides, thumbs pointing forward, the backs of your wrists against the two sides of the frame. Push both arms outward into the frame, as if lifting them out to shoulder height. Four pushes, then 20 seconds' rest. Five sets.
+
+---
+
+## THE HOME PUSHES — CALF AND KNEE · one evening a week · about 10 minutes · Optimal 8 · Move
+
+The Achilles' and the knee tendon's third session of the week, at home, between the gym's two: Wednesday evening in Strength, Power and Physique, Thursday evening in Prep and the camp. You need a chair and a strap that doesn't stretch, tied or buckled into a loop: a ratchet strap, a lifting strap or a strong belt. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes, then the other leg, so each leg rests while the other works; five sets each.
+
+**1 · CALF PUSH** · REPS 5 × 4 EACH LEG
+Sit on the chair, one foot flat, its knee bent to a right angle. Loop the strap under the ball of that foot and over the top of the same knee, a folded towel under it on the knee, pulled tight with your heel an inch off the floor. Push the ball of your foot down into the strap, as if rising onto your toes. Four pushes, then the other leg.
+
+**2 · KNEE PUSH** · REPS 5 × 4 EACH LEG
+Sit on the chair. Loop the strap round a back leg of the chair and the front of your ankle, over your sock, short enough that it stops your shin a third of the way up towards straight. Push your shin forward and up into the strap, as if straightening the leg. Four pushes, then the other leg.
+
+---
+
+## THE HOME PUSHES — ANKLE · one evening a week · about 10 minutes · Optimal 8 · Move
+
+The ankle's and the shin's third tendon session of the week, at home, between the gym's two: Thursday evening in every program. The chair and the strap again. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes make a set.
+
+**1 · ANKLE TURN-OUT PUSH, THEN TURN-IN PUSH** · REPS 5 × 4 OF EACH
+Sit on the chair, feet flat and a hand's width apart, the strap looped snugly round both feet at the widest part. Turn-out: keeping your heels where they are, push the fronts of both feet outward into the strap, as if turning your soles out. Four pushes. Turn-in: bring your feet together inside the strap, big toes side by side, and press the insides of your feet into each other, as if turning your soles in. Four pushes. One after the other, five times round: each rests while the other works.
+
+**2 · TOE PULL PUSH** · REPS 5 × 4 EACH FOOT
+Sit on the chair, one foot flat, the heel of the other foot resting on top of its toes. Pull the toes and the front of the bottom foot up towards your shin while the top foot holds them down. Four pushes, then swap feet; five sets each.
+
+---
+
+## THE HOME PUSHES — FOREARM · one evening a week · about 14 minutes · Optimal 8 · Move
+
+The elbow's, the wrist's and the hand's third tendon session of the week, at home, between the gym's two: Friday evening in Strength, Power and Physique, Saturday evening in Prep and the camp. Nothing needed but your hands: in every push one hand pushes while the other holds it still, so both forearms work at once. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes one way, four the other: that's a set, and each way rests while the other works. Five sets.
+
+**1 · WRIST PUSHES** · REPS 5 × 4 EACH WAY
+Elbows bent, one hand in a fist in front of your stomach, palm down, wrist straight; the palm of the other hand on the back of the fist. Push the fist up into the palm, as if bending the wrist back, while the top hand presses down just as hard. Four pushes, then swap the hands over.
+
+**2 · LEVER PUSHES** · REPS 5 × 4 EACH WAY
+Both hands in fists, thumbs on top, as if each held a hammer, one fist stacked on the other. The bottom fist pushes up with its thumb side while the top fist presses down with its little-finger side, wrists straight. Four pushes, then swap the fists over.
+
+**3 · TURN PUSHES** · REPS 5 × 4 EACH WAY
+Clasp your hands in front of your chest as if shaking your own hand, forearms level. Try to turn both palms up towards the ceiling at once, each hand stopping the other. Four pushes; then four trying to turn both palms down.
+
+---
+
+## THE HIP PAIR AT HOME · one evening a week · about 5 minutes · Optimal 8 · Move
+
+The groin's and the outer hip's third session of the week, at home, between the gym's two: Tuesday evening in Strength, Power and Physique, Monday evening in Prep and the camp. The gym's two cards, with the seat of a chair or the sofa in the bench's place. Each card shows the level you're on. Four lifts on one side, four on the other, 20 seconds, then once more.
+
+**1 · COPENHAGEN LIFTS** · REPS 2 × 4 EACH SIDE
+Lie on your side, propped on your forearm, elbow under your shoulder, your top leg on the seat of a chair or the sofa and your bottom leg underneath it. Lift your hips in a second until your body is a straight line, hold for 3 seconds, then lower for 3 until your hip touches down. Where your level says bench, use the chair or the sofa.
+
+**2 · STAR SIDE PLANK** · REPS 2 × 4 EACH SIDE
+A side plank on your forearm, elbow under your shoulder, feet stacked, body in a straight line. Lift your top leg straight up about 30 centimetres, toes pointing forward, hold for 3 seconds, then lower for 3. Your hips stay up the whole set.
 
 ---
 
