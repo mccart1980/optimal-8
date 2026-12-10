@@ -23,7 +23,8 @@ import { isMoveTestWeek } from "./move.js";
    shoulder three on Thursday and Sunday. The transition and the camp's
    final week keep the pushes they had (spp.js, lowerPushes), and the
    week before a camp, whose sessions have no tendon cards, its evening
-   upper pushes (App.jsx).
+   upper pushes (App.jsx); from brief 48 the transition's evenings have
+   every area's home pushes in its upper pushes' place (below).
 
    sysWeek: the system's week, from the tendon work's week (tw): the
    tendon work's week 4 is the system's week 1. 0 before it starts.
@@ -59,11 +60,19 @@ export const sysNumbers = (rx) => sysWeek(rx.tw) > 1 && isMoveTestWeek(rx.mw);
    Wednesday and Saturday), the gym's two cards on a chair or the sofa, by
    level: Tuesday evening, and in Prep and the camp Monday's.
    Never on that area's gym day, or the day either side of it.
-   Not in the transition, the camp's final week or the week before a
-   camp, which keep the pushes they had (App.jsx). */
+   The transition (brief 48), from its fourth day and never in a week the
+   head check holds (App.jsx): the shoulder on Monday (from its second
+   week) and Thursday evenings, in the upper pushes' old place; the ankle
+   and the hip pair on Friday's; the forearm on Saturday's; all at 7 out
+   of 10. The Achilles and the knee keep the gym's lower pushes on Monday
+   and Thursday, and the back-in Saturday between two fights. So no area
+   goes much more than two weeks unloaded, the camp's final week included.
+   Not in the camp's final week or the week before a camp, which keep the
+   pushes they had (App.jsx). */
 export const HOME_PUSH_DAYS = {
   spp: { tue: ["shoulder", "hip"], wed: ["leg"], thu: ["ankle"], fri: ["forearm"] },
   prep: { mon: ["hip"], tue: ["shoulder"], thu: ["leg", "ankle"], sat: ["forearm"] },
+  trans: { mon: ["shoulder"], thu: ["shoulder"], fri: ["ankle", "hip"], sat: ["forearm"] },
 };
 HOME_PUSH_DAYS.camp = HOME_PUSH_DAYS.prep;
 export const HOME_PUSH_AREAS = ["shoulder", "leg", "ankle", "forearm", "hip"];
@@ -71,12 +80,15 @@ export const HOME_PUSH_AREAS = ["shoulder", "leg", "ankle", "forearm", "hip"];
 export const GYM_TENDON_DAYS = {
   spp: { leg: ["mon", "sat"], ankle: ["mon", "sat"], shoulder: ["thu", "sun"], forearm: ["wed", "sun"], hip: ["thu", "sat"] },
   prep: { leg: ["tue", "sat"], ankle: ["tue", "sat"], shoulder: ["thu", "sun"], forearm: ["mon", "thu"], hip: ["wed", "sat"] },
+  /* the transition's gym: the lower pushes, Monday and Thursday, and the back-in Saturday between two fights */
+  trans: { leg: ["mon", "thu", "sat"], ankle: [], shoulder: [], forearm: [], hip: [] },
 };
 GYM_TENDON_DAYS.camp = GYM_TENDON_DAYS.prep;
 export const homePushAreas = (prog, day) => ((HOME_PUSH_DAYS[prog] || {})[day] || []);
 /* how hard, on the card: the first two weeks at 8 out of 10; a red day at
-   half effort; that area at 3 or more on Sunday's check, 7 out of 10 */
-export const homePushEffort = (rx, o) => (o && o.red ? "half effort, a red day" : o && o.gate ? "7 out of 10, the tendon gate"
+   half effort; the transition at 7 out of 10; that area at 3 or more on
+   Sunday's check, 7 out of 10 */
+export const homePushEffort = (rx, o) => (o && o.red ? "half effort, a red day" : o && o.trans ? "7 out of 10, the transition" : o && o.gate ? "7 out of 10, the tendon gate"
   : sysWeek(rx.tw) <= 2 ? "8 out of 10, the first two weeks" : "as hard as you can");
 /* the Sunday-check gate each area answers to: none for the ankle */
 export const homePushGate = (rx, area) => !!(rx && (area === "leg" ? rx.pushGate : area === "shoulder" ? rx.shGate : area === "forearm" ? rx.armGate : false));

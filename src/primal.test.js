@@ -9,7 +9,7 @@ import { PRIMAL_SINCE, primalOn } from "./primal.js";
 import { LEVELS, PRIMAL_LINES, levelOf, levelLine, stepLevel, tendonWeekOf, moveWeekOf, MOVE_SINCE } from "./move.js";
 import { SYSTEM_SINCE, sysOn, HOME_PUSH_DAYS, HOME_PUSH_AREAS, GYM_TENDON_DAYS, homePushAreas, homePushEffort, homePushGate } from "./tendons.js";
 import { sppRx, sppAudit, sppCards, sppSess, sppOrder, SPPROTO, ABS_UP_SINCE, absUp } from "./spp.js";
-import { prepSess } from "./prep.js";
+import { prepSess, transitionSess } from "./prep.js";
 import { campSess } from "./camp.js";
 import { OPROTO, moveKey, withMove } from "./movex.js";
 import { primalCards, PRIMAL_PRACTICE_CARDS, PRIMAL_RANGE_CARDS, PRIMAL_A_CARDS, PRIMAL_B_CARDS, HOME_PUSH_CARDS, HOME_PUSH_NAMES, homePushCards, homeHipCards,
@@ -339,6 +339,45 @@ describe("the third tendon session, at home", () => {
     expect(homeHipCards({}).map((c) => [c.lv, c.level])).toEqual([["mv_copen", "LEVEL 1 OF 3 — Knee on the bench"], ["mv_star", "LEVEL 1 OF 3 — From your bottom knee, the top leg straight"]]);
     expect(homeHipCards({ mv_copen: 2 })[0].level).toBe("LEVEL 2 OF 3 — Ankle on the bench");
     expect(HOME_PUSH_NAMES).toEqual({ shoulder: "The home pushes · shoulders", leg: "The home pushes · calves and knees", ankle: "The home pushes · ankles", forearm: "The home pushes · forearms", hip: "The hip pair at home" });
+  });
+});
+
+/* BRIEF 48: the transition's home pushes, from its fourth day, at 7 out of
+   10 — every area loaded, the shoulder's in the upper pushes' place */
+describe("brief 48: the transition's home pushes", () => {
+  it("the shoulder on Monday and Thursday evenings, the ankle and the hip pair on Friday's, the forearm on Saturday's; the Achilles and the knee keep the gym's lower pushes", () => {
+    expect(HOME_PUSH_DAYS.trans).toEqual({ mon: ["shoulder"], thu: ["shoulder"], fri: ["ankle", "hip"], sat: ["forearm"] });
+    const count = (a) => WEEK.filter((d) => homePushAreas("trans", d).indexOf(a) >= 0).length;
+    expect(HOME_PUSH_AREAS.map((a) => [a, count(a)])).toEqual([["shoulder", 2], ["leg", 0], ["ankle", 1], ["forearm", 1], ["hip", 1]]);
+    expect(GYM_TENDON_DAYS.trans).toEqual({ leg: ["mon", "thu", "sat"], ankle: [], shoulder: [], forearm: [], hip: [] });
+    /* the gym's lower pushes are where the transition's pages put them: Monday from its second week, Thursday, and the back-in Saturday */
+    const rx = { w: 2, tw: 20, mw: 21, backIn: 1 };
+    const lp = WEEK.filter((d) => { const S = withMove("trans", d, transitionSess(d, rx)); return !!(S && S.b && S.b.some((b) => b.L === "LP" && !(b.hide && b.hide(rx)))); });
+    expect(lp).toEqual(GYM_TENDON_DAYS.trans.leg);
+    /* no home push on its first three days: those are Monday to Wednesday, and only the shoulder's Monday falls there, which the app skips in week 1 */
+    expect(["tue", "wed"].map((d) => homePushAreas("trans", d))).toEqual([[], []]);
+  });
+  it("how hard: 7 out of 10, the transition; a red day still half effort; the gate changes nothing there", () => {
+    expect([homePushEffort({ tw: 20 }, { trans: true }), homePushEffort({ tw: 4 }, { trans: true }), homePushEffort({ tw: 20 }, { trans: true, gate: true }), homePushEffort({ tw: 20 }, { trans: true, red: true })])
+      .toEqual(["7 out of 10, the transition", "7 out of 10, the transition", "7 out of 10, the transition", "half effort, a red day"]);
+  });
+  it("the documents say where they run: Move's home pushes and its transition, the routines' own sections, the season builder", () => {
+    expect(moveMd).toMatch(/\*\*In the transition\*\*, from its fourth day: the shoulder pushes on Monday \(from its second week\) and Thursday evenings, in the upper pushes' old place; the ankle pushes and the hip pair at home on Friday's; the forearm pushes on Saturday's\. About 47 minutes a week, 38 in its first\./);
+    expect(moveMd).toMatch(/- \*\*The transition:\*\* 7 out of 10\./);
+    expect(moveMd).toMatch(/\*\*Where they don't run:\*\* the camp's final week and the week before a camp, which keep the pushes they had; the transition's first three days; and a week the head check holds\./);
+    expect(moveMd).toMatch(/A week the head check holds is RANGE alone every evening, and walking/);
+    expect(moveMd).not.toMatch(/the evenings stay as they were before 14 December, RANGE and Sessions A and B/);
+    expect(homeMd).toMatch(/In the transition, Monday \(from its second week\) and Thursday evenings, at 7 out of 10\./);
+    expect(homeMd).toMatch(/Friday evening in the transition, at 7 out of 10/);
+    expect(homeMd).toMatch(/Saturday evening in Prep, the camp and the transition \(at 7 out of 10 there\)/);
+    expect(homeMd).toMatch(/Monday evening in Prep and the camp, Friday evening in the transition\./);
+    expect(homeMd).toMatch(/## THE SKILL BLOCK · Monday to Thursday evenings · 5 minutes\n\nNot on the transition's first three days or in a week the head check holds: those evenings are RANGE alone\./);
+    /* 47 a week: the shoulder twice, the ankle, the hip pair and the forearm once; 38 in its first week, from Thursday */
+    const P = ROUTINE_MINS.push;
+    expect([2 * P.shoulder + P.ankle + P.hip + P.forearm, P.shoulder + P.ankle + P.hip + P.forearm]).toEqual([47, 38]);
+    /* about 30 more a week than the upper pushes they replace, twice a week at 8 */
+    expect([2 * P.shoulder + P.ankle + P.hip + P.forearm - 2 * ROUTINE_MINS.upper, P.shoulder + P.ankle + P.hip + P.forearm - ROUTINE_MINS.upper]).toEqual([31, 30]);
+    [campMd, prepMd].forEach((md) => expect(md).toMatch(/The transition has its own from its fourth day, at 7 out of 10: the shoulder pushes on Monday and Thursday evenings, the ankle pushes and the hip pair on Friday's, the forearm pushes on Saturday's\. A week the head check holds is RANGE alone every evening, until a doctor clears you\./));
   });
 });
 

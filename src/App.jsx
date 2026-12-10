@@ -2458,7 +2458,8 @@ function Today(props) {
     ev.push(im("ev-thirty", C.moss, em === 30 ? "The easy thirty" : "The Thursday easy session", em + " min · nose only" + (em === 40 ? " · engine-first" : ""), em, "thirty",
       Object.assign(fromLib("thursday easy thirty"), { easy: 1, tool: { label: "▶ START · " + em + " MIN", run: () => startZ({ kind: "z2", opt: { min: em, label: "EASY — NOSE ONLY" }, title: em === 30 ? "THE EASY THIRTY" : "THE EASY " + em }) } })));
   }
-  if (weekend) {
+  /* a week the head check holds: nothing before a doctor clears you (brief 48) */
+  if (weekend && !rx.hold) {
     const EH = MODE.camp ? CAMP_EASY_HOUR : EASY_HOUR;
     const ek = "m" + macro + "w" + week + "-easyhour", evl = log[ek] || {};
     const ehDone = { done: !!evl.ok, mark: (val) => { const n = Object.assign({}, log); n[ek] = Object.assign({}, evl, { ok: !!val, d: val ? day : null }); setLog(n); ftick("w-easy", val); },
@@ -2476,7 +2477,9 @@ function Today(props) {
      Sunday's, RANGE FOR MOVE the other five — THE KEEP once the last
      standards met every range target */
   /* in every program and every week but the camp's final week, the week
-     before a camp too; the transition's first three days are RANGE alone */
+     before a camp too; the transition's first three days, and every evening
+     of a week the head check holds, are RANGE alone (brief 48): the
+     stretches and walking, nothing else, until a doctor clears you */
   const fwk = MODE.camp && !!rx.fightWeek, trans3 = MODE.trans && rx.w === 1 && (day === "mon" || day === "tue" || day === "wed");
   const mvOn = !!rx.mw && !fwk;
   /* THE UPPER PUSHES: Tuesday and Thursday evenings before RANGE, and in
@@ -2484,40 +2487,45 @@ function Today(props) {
      system's week 1, Monday 14 December, when the shoulder and forearm
      work moves to the gym with weights (tendons.js) — but for the week
      before a camp, whose own sessions run without it. The transition's
-     are Monday's and Thursday's, at 7 out of 10, from its fourth day; the
-     camp's final week has one, on its Tuesday, at half effort. */
+     were Monday's and Thursday's, at 7 out of 10, from its fourth day,
+     until 13 December; from 14 December it has the home pushes, below
+     (brief 48). The camp's final week has one, on its Tuesday, at half
+     effort. */
   const upRed = effReady === "R";
   /* the week before a camp, from 14 December: Sunday's too, on their own
      card, because primal flow B has none inside it as Session B had */
   const prOn = mvOn && primalOn(rx);
-  const upOn = !!rx.tw && (fwk ? day === "tue" : !mvOn ? false : MODE.trans ? !rx.hold && (day === "thu" || (day === "mon" && rx.w > 1)) : (!sysOn(rx) || !!rx.pre) && (day === "tue" || day === "thu" || (day === "sun" && prOn)));
+  const upOn = !!rx.tw && (fwk ? day === "tue" : !mvOn ? false : MODE.trans ? !rx.hold && !sysOn(rx) && (day === "thu" || (day === "mon" && rx.w > 1)) : (!sysOn(rx) || !!rx.pre) && (day === "tue" || day === "thu" || (day === "sun" && prOn)));
   if (upOn) {
     ev.push(im("ev-upper", C.violet, "The upper pushes", ROUTINE_MINS.upper + " min · shoulders and wrists", ROUTINE_MINS.upper, "upper", routine(upperPushCards(rx.tw, upRed, { fw: fwk, trans: MODE.trans }))));
   }
   /* THE HOME PUSHES (tendons.js), from the tendon system's week 1: every
      area's third tendon session of the week, at home, on the evening
-     between its two gym days — four of pushes, and the hip pair. Not in
-     the transition, the camp's final week or the week before a camp,
-     which keep the pushes above. A red day at half effort; an area at 3
-     or more on Sunday's check at 7 out of 10; the hip pair by level. */
-  const hpOn = mvOn && sysOn(rx) && !rx.pre && !MODE.trans;
+     between its two gym days — four of pushes, and the hip pair. In the
+     transition (brief 48), from its fourth day, every area's pushes at
+     home at 7 out of 10, the shoulder's in the upper pushes' old place;
+     never in a week the head check holds. Not in the camp's final week
+     or the week before a camp, which keep the pushes above. A red day at
+     half effort; an area at 3 or more on Sunday's check at 7 out of 10;
+     the hip pair by level. */
+  const hpOn = mvOn && sysOn(rx) && !rx.pre && !rx.hold && !trans3;
   const mvLv = (log[LEVEL_KEY] || {}).lv || {};
   const mvStep = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = { lv: stepLevel(mvLv, id, by) }; setLog(n); buzz(20); };
   const withLevels = (cards) => Object.assign(routine(cards), { input: () => <MoveLevels ids={cards.filter((c) => c.lv).map((c) => c.lv)} lv={mvLv} onStep={mvStep} /> });
-  if (hpOn) homePushAreas(MODE.spp ? "spp" : MODE.camp ? "camp" : MODE.prep ? "prep" : "", day).forEach((area) => {
+  if (hpOn) homePushAreas(MODE.spp ? "spp" : MODE.camp ? "camp" : MODE.prep ? "prep" : MODE.trans ? "trans" : "", day).forEach((area) => {
     const pm = ROUTINE_MINS.push[area];
     /* the hip pair at home goes by level, as the gym's cards do */
     if (area === "hip") { ev.push(im("ev-push-hip", C.violet, HOME_PUSH_NAMES.hip, pm + " min · the groin and the outer hip", pm, "push-hip", withLevels(homeHipCards(mvLv)))); return; }
-    const eff = homePushEffort(rx, { red: upRed, gate: homePushGate(rx, area) });
+    const eff = homePushEffort(rx, { red: upRed, trans: MODE.trans, gate: homePushGate(rx, area) });
     ev.push(im("ev-push-" + area, C.violet, HOME_PUSH_NAMES[area], pm + " min · " + eff, pm, "push-" + area, routine(homePushCards(area, eff))));
   });
   /* PRIMAL MOVEMENT (primal.js), from Monday 14 December: primal flow A
      in Session A's place and primal flow B in Session B's; on the other
      five evenings the primal practice, then RANGE re-aimed at the
      positions the primal moves use. The transition's first three days
-     are RANGE alone; a week the head check holds has no tendon week, so
-     it keeps the evenings it had: RANGE and Sessions A and B. */
-  if (mvOn && (day === "sun" || (day === "wed" && !trans3))) {
+     are RANGE alone, and so is every evening of a week the head check
+     holds: no flow, no session, no practice (brief 48). */
+  if (mvOn && !rx.hold && (day === "sun" || (day === "wed" && !trans3))) {
     const isA = day === "wed";
     if (prOn) {
       const mins = isA ? ROUTINE_MINS.flowA : ROUTINE_MINS.flowB;
@@ -2537,7 +2545,10 @@ function Today(props) {
       : rangeRoutine(rw, MODE.camp && !!rx.fightWeek);
     ev.push(im("ev-range", C.violet, RG.n, RG.mins + " min", RG.mins, "mobility", RG.lv ? withLevels(RG.cards) : routine(RG.cards)));
   }
-  if (DAYS.indexOf(day) <= 3) {
+  /* the skill block, Monday to Thursday: not on the transition's first
+     three days or in a week the head check holds, which are RANGE alone —
+     the handstand is upside down (brief 48) */
+  if (DAYS.indexOf(day) <= 3 && !trans3 && !rx.hold) {
     const hs = curLevel(calis, "handstand");
     const o8 = MODE.prep || MODE.camp || MODE.spp;
     const sk = o8 ? skillCards(hs) : fighterSkillCards(hs, day === "tue" || day === "thu");

@@ -123,7 +123,12 @@ are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
   src/tendons.js; the cards in home-routines.md), the hip pair's too; and
   in Strength, Power and Physique the day's ab exercise moved up off the
   end of Tuesday, Thursday and Saturday, with five pairs of exercises that
-  share no muscle (absUp in src/spp.js). Set by set
+  share no muscle (absUp in src/spp.js). From the same Monday (brief 48)
+  the transition has every area's home pushes too, from its fourth day, at
+  7 out of 10 (HOME_PUSH_DAYS.trans), in the upper pushes' place; and a
+  week the head check holds is RANGE alone every evening — no flow, no
+  pushes, no skill block, no easy hour — and so are the transition's
+  first three days. Set by set
   (brief 45): on the size work that asks for one or two left, the set
   just logged decides the next one's weight (setNudge in src/metrics.js),
   and a weight changed in the box after a set is the one the sets still

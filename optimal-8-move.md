@@ -538,7 +538,9 @@ At home, in the evening, before the primal practice or the flow, on an evening w
 | Friday | The forearm pushes | — | 14 |
 | Saturday | — | The forearm pushes | 14 |
 
-About 48 minutes a week. **What you need:** a chair; a strap that doesn't stretch, tied or buckled into a loop (a ratchet strap, a lifting strap or a strong belt); a towel or a belt; a doorway.
+About 48 minutes a week.
+
+**In the transition**, from its fourth day: the shoulder pushes on Monday (from its second week) and Thursday evenings, in the upper pushes' old place; the ankle pushes and the hip pair at home on Friday's; the forearm pushes on Saturday's. About 47 minutes a week, 38 in its first. The Achilles and the knee keep the gym's lower pushes on Monday and Thursday. **What you need:** a chair; a strap that doesn't stretch, tied or buckled into a loop (a ratchet strap, a lifting strap or a strong belt); a towel or a belt; a doorway.
 
 **How every push is done.** Ease in over a second, push for 3 seconds, breathing out the whole time, relax for 3. Nothing moves: the push is the work. Four pushes make a set, five sets of everything. Either the sides take turns, or two pushes that work opposite muscles take turns, so each rests while the other works.
 
@@ -546,6 +548,7 @@ About 48 minutes a week. **What you need:** a chair; a strap that doesn't stretc
 - **The first two weeks, 14 to 27 December:** 8 out of 10.
 - **From 28 December:** as hard as you can.
 - **A red day:** half effort.
+- **The transition:** 7 out of 10.
 - **Achilles or knee, a shoulder, or an elbow or a wrist at 3 or more on Sunday's check:** that area's pushes at 7 out of 10 that week.
 
 **The shoulder pushes** — about 9 minutes, both arms at once.
@@ -567,7 +570,7 @@ About 48 minutes a week. **What you need:** a chair; a strap that doesn't stretc
 
 **The hip pair at home** — about 5 minutes: the gym's two cards, below, at your level, with the seat of a chair or the sofa in the bench's place.
 
-**Where they don't run:** the transition, the camp's final week and the week before a camp, which keep the pushes they had. A home session missed is missed; it never moves next to that area's gym day.
+**Where they don't run:** the camp's final week and the week before a camp, which keep the pushes they had; the transition's first three days; and a week the head check holds. A home session missed is missed; it never moves next to that area's gym day.
 
 ### The hip pair · Thursday and Saturday · about 5 minutes · as before
 
@@ -701,11 +704,11 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
 - **The lower pushes** on Tuesday, Thursday and Saturday: Tuesday after the pistol line, Thursday in the Spanish squat hold's and the Achilles hold's place, Saturday straight after the side bounds. **The hip pair** at the end of Wednesday and Saturday. **The towel calf raise** in Tuesday's Achilles hold's place, on the standing machine, 2 × 6–10. **The back extension** after Sunday's core block. THE BRACE's Copenhagen becomes the side plank, and Fighter's Tuesday trunk block loses its Copenhagen, so the groin rests the day before the hip pair.
 - **The tendon system from 14 December**, in the lower pushes' place: the lower tendons and the ankle three on Tuesday (the knee straight, and the week's tendon numbers) and Saturday (the knee bent), after the pistol line and the side bounds; the forearm five on Monday after the band deceleration catch, and on Thursday; the shoulder three on Thursday, in the lower pushes' place, before the forearm five, and on Sunday after the back extension. The hip pair and the towel calf raise as before.
 - **The evenings**, as here: RANGE on Monday, Tuesday, Thursday, Friday and Saturday, Session A on Wednesday, Session B on Sunday, and until 13 December the upper pushes on Tuesday and Thursday. The morning five and the old movement session go; the skill block stays.
-- **Primal movement from 14 December**, as here: the same blocks on the same mornings, with the crawls and low walks in the single-joint drills' place (Monday crawl, crab and squat · Tuesday crawl, squat and sprint prep · Wednesday crawl and squat, then the hips · Thursday crawl and crab, then the shoulders · Saturday crawl, squat and sprint prep · Sunday crawl, crab and the whole body, then the power prep); the primal practice and RANGE on Monday, Tuesday, Thursday, Friday and Saturday evenings, primal flow A on Wednesday's and primal flow B on Sunday's. The transition has them from its fourth day, with RANGE alone before it; while the head check holds, the evenings stay as they were before 14 December, RANGE and Sessions A and B, with nothing on the hands or upside down. The camp's final week keeps its own fight-week RANGE.
-- **The home pushes from 14 December:** the hip pair at home on Monday evening, the shoulder pushes on Tuesday's, the calf and knee pushes and the ankle pushes on Thursday's, the forearm pushes on Saturday's: each with a clear day either side of its two gym mornings. Not in the transition, the camp's final week or the week before a camp.
+- **Primal movement from 14 December**, as here: the same blocks on the same mornings, with the crawls and low walks in the single-joint drills' place (Monday crawl, crab and squat · Tuesday crawl, squat and sprint prep · Wednesday crawl and squat, then the hips · Thursday crawl and crab, then the shoulders · Saturday crawl, squat and sprint prep · Sunday crawl, crab and the whole body, then the power prep); the primal practice and RANGE on Monday, Tuesday, Thursday, Friday and Saturday evenings, primal flow A on Wednesday's and primal flow B on Sunday's. The transition has them from its fourth day, with RANGE alone before it. A week the head check holds is RANGE alone every evening, and walking, until a doctor clears you: no flow, no practice, no session, no skill block. The camp's final week keeps its own fight-week RANGE.
+- **The home pushes from 14 December:** the hip pair at home on Monday evening, the shoulder pushes on Tuesday's, the calf and knee pushes and the ankle pushes on Thursday's, the forearm pushes on Saturday's: each with a clear day either side of its two gym mornings. In the transition, from its fourth day, every area's pushes at home at 7 out of 10: below. Not in the camp's final week or the week before a camp.
 - **The tendon numbers** on Tuesday of a test week: the towel calf raise's and the single-leg leg extension's heaviest 5; from 11 January the ankle turn-out's on Tuesday, the wrist extension's on Monday and the cable turn-out's on Thursday too.
 - **The camp's final week** runs as the camp has it, with one dose of each: the lower pushes in its Tuesday session and the upper pushes that evening, both at half effort, before and after 14 December. **The week before a camp** keeps its own sessions as written, and its evenings are MOVE's, as here, with the upper pushes on Tuesday and Thursday and in Session B before and after 14 December (from that Monday, on their own card before primal flow B): its gym sessions have no tendon cards. In both weeks the morning five stays gone.
-- **The transition:** RANGE from the first day; from the fourth day Session A and Session B, and the lower pushes on Monday and Thursday with the upper pushes those evenings, at 7 out of 10, before and after 14 December: light, to keep the tendons ticking over while the body recovers. Nothing on a day the head check holds.
+- **The transition:** RANGE alone for the first three days, and walking: the skill block starts on the fourth. From the fourth day, until 13 December, Session A and Session B, and the lower pushes on Monday and Thursday with the upper pushes those evenings. From 14 December, the primal practice, RANGE and the two flows; the lower pushes on Monday and Thursday, as before; and every tendon area's pushes at home: the shoulder pushes on Monday (from the second week) and Thursday evenings, in the upper pushes' place, the ankle pushes and the hip pair at home on Friday's, the forearm pushes on Saturday's. All at 7 out of 10, a red day at half effort: light, to keep every tendon loaded while the body recovers, so none goes much more than two weeks without, the camp's final week included. A week the head check holds is RANGE alone every evening, and walking: nothing else until a doctor clears you.
 
 ---
 
@@ -748,6 +751,8 @@ MOVE and its tendon work run in Prep, the camp and the transition as they do in 
 - **Wednesday and Sunday evenings:** 31 and 30, as near as makes no difference to Sessions A and B.
 - **The home pushes:** 48 minutes a week, on Tuesday (14), Wednesday (10), Thursday (10) and Friday (14) evenings; in Prep and the camp, Monday (5), Tuesday (9), Thursday (20) and Saturday (14).
 - **Overall:** about 35 minutes a week more than now: 48 more of tendon work at home, 6 less in the gym and about 7 less across the five RANGE evenings. The primal movement is about 85 minutes a week of practice, inside the time movement already had.
+
+**From 14 December, the transition's home pushes:** about 30 minutes a week more at home than its upper pushes: the ankle pushes and the hip pair on Friday (15), the forearm pushes on Saturday (14), and the shoulder pushes a minute longer than the upper pushes they replace.
 
 ---
 

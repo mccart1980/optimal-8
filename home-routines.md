@@ -451,7 +451,7 @@ As RANGE card 25.
 
 ## THE UPPER PUSHES · Tuesday and Thursday evenings before RANGE, and in Session B · about 8 minutes · Optimal 8 · Move
 
-The shoulder and wrist tendons, in a doorway: three evenings a week from Monday 23 November to Sunday 13 December. From Monday 14 December the gym loads them with weights instead (Optimal 8 · Move, THE TENDON SYSTEM), and the pushes stay in three places only: the week before a camp, as before; the transition, Monday and Thursday at 7 out of 10; and the camp's final week, one evening, its Tuesday, at half effort. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out the whole time, then relax for 3 seconds. Nothing moves: the push is the work. Four pushes make a set. One arm at a time, the arms in turn, five sets each.
+The shoulder and wrist tendons, in a doorway: three evenings a week from Monday 23 November to Sunday 13 December. From Monday 14 December the gym loads them with weights instead (Optimal 8 · Move, THE TENDON SYSTEM), and the pushes stay in two places only: the week before a camp, as before, and the camp's final week, one evening, its Tuesday, at half effort. The transition had them on Monday and Thursday, at 7 out of 10, until 13 December; from 14 December it has the home pushes, below, at 7 out of 10. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out the whole time, then relax for 3 seconds. Nothing moves: the push is the work. Four pushes make a set. One arm at a time, the arms in turn, five sets each.
 
 **1 · SHOULDER PUSHES** · REPS 5 × 4 EACH ARM
 Stand side-on in a doorway, the frame beside your working arm. Elbow bent to a right angle and held against your side, a rolled towel squeezed between your elbow and your ribs. Turn your forearm a little way in across your stomach, then stand so the back of your wrist rests against the frame. Push the back of your wrist out into the frame, as if swinging your forearm out to the side, for 3 seconds, breathing out; relax for 3. Four pushes, then the other arm.
@@ -658,7 +658,7 @@ Kneel, big toes together, knees apart. Sit your hips back onto your heels and wa
 
 ## THE HOME PUSHES — SHOULDER · one evening a week · about 9 minutes · Optimal 8 · Move
 
-The shoulder's third tendon session of the week, at home, between the gym's two: Tuesday evening in every program, from Monday 14 December. You need a towel or a belt, and a doorway. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out the whole time, then relax for 3 seconds. Nothing moves: the push is the work. Four pushes make a set. Both arms at once.
+The shoulder's third tendon session of the week, at home, between the gym's two: Tuesday evening in every program, from Monday 14 December. In the transition, Monday (from its second week) and Thursday evenings, at 7 out of 10. You need a towel or a belt, and a doorway. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out the whole time, then relax for 3 seconds. Nothing moves: the push is the work. Four pushes make a set. Both arms at once.
 
 **1 · TURN-OUT PUSH, THEN TURN-IN PUSH** · REPS 5 × 4 OF EACH
 Stand tall, elbows bent to right angles and held against your ribs, forearms level, a rolled towel or a belt held in both hands. Turn-out: hold it taut, palms facing each other, hands a little closer together than your elbows, and try to pull it apart by swinging your forearms outward, elbows staying on your ribs. Four pushes. Turn-in: bring your fists together in front of your stomach, the towel bunched between them, and squeeze them into each other by turning your forearms inward. Four pushes. One after the other, five times round: each rests while the other works.
@@ -682,7 +682,7 @@ Sit on the chair. Loop the strap round a back leg of the chair and the front of 
 
 ## THE HOME PUSHES — ANKLE · one evening a week · about 10 minutes · Optimal 8 · Move
 
-The ankle's and the shin's third tendon session of the week, at home, between the gym's two: Thursday evening in every program. The chair and the strap again. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes make a set.
+The ankle's and the shin's third tendon session of the week, at home, between the gym's two: Thursday evening in every program; Friday evening in the transition, at 7 out of 10. The chair and the strap again. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes make a set.
 
 **1 · ANKLE TURN-OUT PUSH, THEN TURN-IN PUSH** · REPS 5 × 4 OF EACH
 Sit on the chair, feet flat and a hand's width apart, the strap looped snugly round both feet at the widest part. Turn-out: keeping your heels where they are, push the fronts of both feet outward into the strap, as if turning your soles out. Four pushes. Turn-in: bring your feet together inside the strap, big toes side by side, and press the insides of your feet into each other, as if turning your soles in. Four pushes. One after the other, five times round: each rests while the other works.
@@ -694,7 +694,7 @@ Sit on the chair, one foot flat, the heel of the other foot resting on top of it
 
 ## THE HOME PUSHES — FOREARM · one evening a week · about 14 minutes · Optimal 8 · Move
 
-The elbow's, the wrist's and the hand's third tendon session of the week, at home, between the gym's two: Friday evening in Strength, Power and Physique, Saturday evening in Prep and the camp. Nothing needed but your hands: in every push one hand pushes while the other holds it still, so both forearms work at once. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes one way, four the other: that's a set, and each way rests while the other works. Five sets.
+The elbow's, the wrist's and the hand's third tendon session of the week, at home, between the gym's two: Friday evening in Strength, Power and Physique, Saturday evening in Prep, the camp and the transition (at 7 out of 10 there). Nothing needed but your hands: in every push one hand pushes while the other holds it still, so both forearms work at once. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes one way, four the other: that's a set, and each way rests while the other works. Five sets.
 
 **1 · WRIST PUSHES** · REPS 5 × 4 EACH WAY
 Elbows bent, one hand in a fist in front of your stomach, palm down, wrist straight; the palm of the other hand on the back of the fist. Push the fist up into the palm, as if bending the wrist back, while the top hand presses down just as hard. Four pushes, then swap the hands over.
@@ -709,7 +709,7 @@ Clasp your hands in front of your chest as if shaking your own hand, forearms le
 
 ## THE HIP PAIR AT HOME · one evening a week · about 5 minutes · Optimal 8 · Move
 
-The groin's and the outer hip's third session of the week, at home, between the gym's two: Tuesday evening in Strength, Power and Physique, Monday evening in Prep and the camp. The gym's two cards, with the seat of a chair or the sofa in the bench's place. Each card shows the level you're on. Four lifts on one side, four on the other, 20 seconds, then once more.
+The groin's and the outer hip's third session of the week, at home, between the gym's two: Tuesday evening in Strength, Power and Physique, Monday evening in Prep and the camp, Friday evening in the transition. The gym's two cards, with the seat of a chair or the sofa in the bench's place. Each card shows the level you're on. Four lifts on one side, four on the other, 20 seconds, then once more.
 
 **1 · COPENHAGEN LIFTS** · REPS 2 × 4 EACH SIDE
 Lie on your side, propped on your forearm, elbow under your shoulder, your top leg on the seat of a chair or the sofa and your bottom leg underneath it. Lift your hips in a second until your body is a straight line, hold for 3 seconds, then lower for 3 until your hip touches down. Where your level says bench, use the chair or the sofa.
@@ -720,6 +720,8 @@ A side plank on your forearm, elbow under your shoulder, feet stacked, body in a
 ---
 
 ## THE SKILL BLOCK · Monday to Thursday evenings · 5 minutes
+
+Not on the transition's first three days or in a week the head check holds: those evenings are RANGE alone.
 
 **1 · WRIST CIRCLES** · REPS 10 EACH WAY
 Hands clasped or loose, circle your wrists slowly, 10 times each way.

@@ -1330,7 +1330,7 @@ describe("Optimal 8 · Move in every program — Prep, the camp and the transiti
       if (d[2] === 3) expect(r.indexOf("Primal flow B · the shoulders and the spine")).toBe(r.indexOf("The upper pushes") + 1);
     }
   });
-  it("the transition, the head check answered: none in its first days; Thursday 18 and Monday 22 March the lower and upper pushes at 7 out of 10", async () => {
+  it("the transition, the head check answered: none in its first days; Thursday 18 and Monday 22 March the lower pushes, and from 14 December the shoulder's home pushes in the upper pushes' place, at 7 out of 10", async () => {
     const H = { head: { "2027-03-13": { a: "no", at: "2027-03-14" } } };
     await at(2027, 3, 15, campNow(H));
     expect(wholeDay().filter((r) => /pushes|Session [AB]/.test(r))).toEqual([]);
@@ -1339,7 +1339,8 @@ describe("Optimal 8 · Move in every program — Prep, the camp and the transiti
       await at(2027, 3, d, campNow(H));
       expect(sl(wholeDay(), "Base — easy, nose only", 3)).toEqual(["Base — easy, nose only", "Achilles pushes", "Knee pushes"]);
       expect(pres(pick("Achilles pushes"))[0]).toBe("5 × 4 each leg · 3 s on, 3 s off · 7 out of 10, the transition · Rest while the other leg pushes");
-      expect(lvl(pick("The upper pushes"))).toEqual(["7 OUT OF 10, THE TRANSITION"]);
+      expect(wholeDay()).not.toContain("The upper pushes");
+      expect(lvl(pick("The home pushes · shoulders"))).toEqual(["7 OUT OF 10, THE TRANSITION"]);
     }
   });
   it("THE CORE, from 23 November: Prep's Monday ends with the crunch, the dead bug and the woodchop; its Tuesday's box jumps are the kneeling jump into box jump; Wednesday's sit-up and landmine rotation follow the hip pair", async () => {

@@ -596,8 +596,8 @@ describe("Optimal 8 · Move · in every program — Prep, the camp and the trans
     expect(campMd).toMatch(/^## OPTIMAL 8 · MOVE AND ITS TENDON WORK — IN THE CAMP TOO$/m);
     expect(campMd).toMatch(/\*\*The camp's final week\*\* runs as the camp has it, with one dose of each/);
     expect(moveMd).toMatch(/^## MOVE IN EVERY PROGRAM/m);
-    /* from 14 December the upper pushes stay only where the tendon system doesn't run */
-    expect(homeMd).toMatch(/the pushes stay in three places only: the week before a camp, as before; the transition, Monday and Thursday at 7 out of 10; and the camp's final week, one evening, its Tuesday, at half effort/);
+    /* from 14 December the upper pushes stay only where the tendon system doesn't run; the transition has the home pushes (brief 48) */
+    expect(homeMd).toMatch(/the pushes stay in two places only: the week before a camp, as before, and the camp's final week, one evening, its Tuesday, at half effort\. The transition had them on Monday and Thursday, at 7 out of 10, until 13 December; from 14 December it has the home pushes, below, at 7 out of 10\./);
     [prepMd, campMd].forEach((md) => expect(md).toMatch(/The morning five goes/));
   });
 });

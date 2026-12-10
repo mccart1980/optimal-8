@@ -273,7 +273,7 @@ describe("the third tendon session, at home", () => {
     const rows = wholeDay();
     expect(rows.indexOf("The home pushes · calves and knees")).toBe(rows.indexOf("The easy thirty") + 1);
   });
-  it("the camp: the home pushes in its weeks; none in its final week, which keeps its own pushes and its fight-week RANGE; the transition has neither, and the primal practice from its fourth day", async () => {
+  it("the camp: the home pushes in its weeks; none in its final week, which keeps its own pushes and its fight-week RANGE; the transition its own from its fourth day, and the primal practice", async () => {
     await at(2027, 1, 5, campNow());
     expect(evening()).toEqual(["The home pushes · shoulders", "Primal practice", "RANGE"]);
     again();
@@ -286,7 +286,62 @@ describe("the third tendon session, at home", () => {
     expect(pick("RANGE").textContent).toMatch(/CARD 1 OF 14/);
     again();
     await at(2027, 3, 18, campNow(H));
-    expect(evening()).toEqual(["The upper pushes", "Primal practice", "RANGE"]);
+    expect(evening()).toEqual(["The home pushes · shoulders", "Primal practice", "RANGE"]);
+  });
+});
+
+describe("brief 48: the transition's home pushes, and a week the head check holds", () => {
+  const H = { head: { "2027-03-13": { a: "no", at: "2027-03-14" } } };
+  const HOLD = { head: { "2027-03-13": { a: "yes", at: "2027-03-14" } } };
+  const rows = () => wholeDay().filter((r) => EVE.test(r) || /^(The skill block|The easy hour)$/.test(r));
+  it("the transition, week by week: the first three days RANGE alone, no skill block; then the shoulder pushes Thursday, the ankle pushes and the hip pair Friday, the forearm pushes Saturday; its second week the shoulder pushes Monday too", async () => {
+    const want = { 15: ["RANGE"], 16: ["RANGE"], 17: ["RANGE"],
+      18: ["The home pushes · shoulders", "Primal practice", "RANGE", "The skill block"],
+      19: ["The home pushes · ankles", "The hip pair at home", "Primal practice", "RANGE"],
+      20: ["The easy hour", "The home pushes · forearms", "Primal practice", "RANGE"],
+      21: ["The easy hour", "Primal flow B · the shoulders and the spine"],
+      22: ["The home pushes · shoulders", "Primal practice", "RANGE", "The skill block"],
+      23: ["Primal practice", "RANGE", "The skill block"],
+      24: ["Primal flow A · the hips and the floor", "The skill block"],
+      25: ["The home pushes · shoulders", "Primal practice", "RANGE", "The skill block"],
+      26: ["The home pushes · ankles", "The hip pair at home", "Primal practice", "RANGE"],
+      27: ["The easy hour", "The home pushes · forearms", "Primal practice", "RANGE"] };
+    for (const d of Object.keys(want).map(Number)) { await at(2027, 3, d, campNow(H)); expect([d, rows()]).toEqual([d, want[d]]); again(); }
+  });
+  it("every push in the transition at 7 out of 10, the minutes the routines give; a red day at half effort; the hip pair by its level", async () => {
+    await at(2027, 3, 19, campNow(H));
+    let c = pick("The home pushes · ankles");
+    expect(pres(c)[0]).toBe("10 min · 7 out of 10, the transition");
+    expect(lvl(c)).toEqual(["7 OUT OF 10, THE TRANSITION"]);
+    c = pick("The hip pair at home");
+    expect(pres(c)[0]).toBe("5 min · the groin and the outer hip");
+    expect(levelIds(c)).toEqual(["mv_copen", "mv_star"]);
+    again();
+    await at(2027, 3, 20, campNow(H));
+    c = pick("The home pushes · forearms");
+    expect(pres(c)[0]).toBe("14 min · 7 out of 10, the transition");
+    expect(lvl(c)).toEqual(["7 OUT OF 10, THE TRANSITION"]);
+    again();
+    await at(2027, 3, 18, campNow(H));
+    c = pick("The home pushes · shoulders");
+    expect(pres(c)[0]).toBe("9 min · 7 out of 10, the transition");
+    again();
+    await at(2027, 3, 18, campNow(H), { "o8s-ready": { "mTw1-thu": "R" } });
+    c = pick("The home pushes · shoulders");
+    expect(pres(c)[0]).toBe("9 min · half effort, a red day");
+    expect(lvl(c)).toEqual(["HALF EFFORT, A RED DAY"]);
+  });
+  it("a week the head check holds: every evening RANGE alone — no flow on Wednesday or Sunday, no practice, no pushes, no skill block, no easy hour", async () => {
+    for (let d = 15; d <= 21; d++) {
+      await at(2027, 3, d, campNow(HOLD));
+      /* a held morning opens on the head check's card, by an effect that runs once the page has loaded;
+         wait for it, so the whole day is read after that switch and not halfway through it (under jsdom
+         the effect lands either side of the first read, a different day each run) */
+      await waitFor(() => expect(document.querySelector("[data-testid='now-card'][data-flow-id='m-head']")).not.toBe(null));
+      expect([d, rows()]).toEqual([d, ["RANGE"]]);
+      expect([d, wholeDay().filter((r) => /pushes|Session [AB]|Primal|skill block|easy hour/i.test(r))]).toEqual([d, []]);
+      again();
+    }
   });
 });
 
