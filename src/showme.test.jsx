@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, fireEvent, within, cleanup } from "@testing-library/react";
 import { RoutineRunner } from "./now.jsx";
-import { primalCards } from "./routines.js";
+import { primalCards, homePushCards, UPPER_PUSH_CARDS } from "./routines.js";
 import { MOVES } from "./moves.js";
 
 /* ================================================================
@@ -13,6 +13,8 @@ import { MOVES } from "./moves.js";
      mirrored, with its note and PAUSE, SLOW, ANGLE and the way back
    · opening it stops a running clock, which stays stopped until GO ON
    · going back leaves the card exactly as it was
+   · (brief 53) the figure's screen sits on the page's own body, over
+     a rest timer's bar; the forearm pushes at home have their figures
    ================================================================ */
 afterEach(() => cleanup());
 const RANGE = primalCards("range", {}, {}), PRACTICE = primalCards("practice", {}, {});
@@ -47,6 +49,8 @@ describe("SHOW ME on a movement card", () => {
     const s = screen.getByTestId("showme");
     expect(s.getAttribute("data-figure")).toBe("s9090"); expect(s.getAttribute("data-flip")).toBe("0");
     expect(["3d", "flat", "none"]).toContain(s.getAttribute("data-kind"));
+    /* on the body itself, over everything: a rest timer's bar is at 70 */
+    expect(s.parentNode).toBe(document.body); expect(Number(s.style.zIndex)).toBeGreaterThan(70); expect(Number(s.style.zIndex)).toBeLessThan(100);
     expect(within(s).getByTestId("showme-name").textContent).toBe("90/90");
     expect(within(s).getByTestId("showme-note").textContent).toBe(MOVES.s9090.note + ".");
     /* the picture's own style is read only where there is a picture: a test's pretend browser has none */
@@ -98,5 +102,20 @@ describe("SHOW ME on a movement card", () => {
     expect(main().textContent).toBe("START");
     fireEvent.click(screen.getByTestId("showme-open")); fireEvent.click(screen.getByTestId("showme-close"));
     expect(main().textContent).toBe("START");
+  });
+  it("the forearm pushes at home: a figure on each of the three cards, and changing card shuts it", () => {
+    render(<RoutineRunner cards={homePushCards("forearm", "7 out of 10")} sound={false} />);
+    ["wrist_push", "lever_push", "turn_push"].forEach((id, i) => {
+      fireEvent.click(within(runner()).getByTestId("showme-open"));
+      const s = screen.getByTestId("showme");
+      expect(s.getAttribute("data-figure")).toBe(id); expect(s.getAttribute("data-flip")).toBe("0");
+      expect(within(s).getByTestId("showme-name").textContent).toBe(MOVES[id].name.toUpperCase());
+      if (i < 2) { next(); expect(screen.queryByTestId("showme")).toBe(null); }
+    });
+  });
+  it("the older wrist push, arm out in front, has no button", () => {
+    render(<RoutineRunner cards={UPPER_PUSH_CARDS.filter((c) => c.n === "WRIST PUSHES")} sound={false} />);
+    expect(within(runner()).getByTestId("routine-name").textContent).toBe("WRIST PUSHES");
+    expect(screen.queryByTestId("showme-open")).toBe(null);
   });
 });

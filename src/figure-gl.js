@@ -68,9 +68,12 @@ const SHAPES = () => ({
   ua: limb(D.UA, 0.054, 0.041, 0.012, 0.42, 0.3), fa: limb(D.FA, 0.043, 0.03, 0.011, 0.24, 0.22),
   handR: join([blob(0.056, 0.017, 0.046, [0.045, -0.006, 0]), blob(0.05, 0.012, 0.04, [0.1, -0.008, 0]), blob(0.03, 0.012, 0.014, [0.052, -0.008, -0.046])]),
   handL: join([blob(0.056, 0.017, 0.046, [0.045, -0.006, 0]), blob(0.05, 0.012, 0.04, [0.1, -0.008, 0]), blob(0.03, 0.012, 0.014, [0.052, -0.008, 0.046])]),
+  /* a fist: the knuckles ahead of the wrist, the fingers curled under, the thumb across them */
+  fistR: join([blob(0.045, 0.03, 0.046, [0.043, -0.008, 0]), blob(0.03, 0.022, 0.043, [0.058, -0.03, 0]), blob(0.026, 0.013, 0.016, [0.06, -0.022, -0.045])]),
+  fistL: join([blob(0.045, 0.03, 0.046, [0.043, -0.008, 0]), blob(0.03, 0.022, 0.043, [0.058, -0.03, 0]), blob(0.026, 0.013, 0.016, [0.06, -0.022, 0.045])]),
   th: limb(D.TH, 0.088, 0.058, 0.014, 0.34, 0.3), sn: limb(D.SN, 0.056, 0.036, 0.017, 0.27, 0.2),
   foot: limb(D.FT, 0.038, 0.033), heel: blob(0.037, 0.037, 0.037), toe: blob(0.045, 0.019, 0.044),
-  box: box(), ball: blob(1, 1, 1), tube: lathe([[0, 0], [1, 0], [1, 0.002], [1, 0.998], [1, 1], [0, 1]], 18), ring: ring(),
+  box: box(), ball: blob(1, 1, 1), tube: lathe([[0, 0], [1, 0], [1, 0.002], [1, 0.998], [1, 1], [0, 1]], 18), cone: lathe([[0, 0], [1, 0], [1, 0.002], [0, 1]], 18), ring: ring(),
   floor: { v: [-30, 0, -30, 0, 1, 0, 30, 0, -30, 0, 1, 0, 30, 0, 30, 0, 1, 0, -30, 0, 30, 0, 1, 0], ix: [0, 2, 1, 0, 3, 2] },
 });
 
@@ -87,24 +90,24 @@ export function layout(J) {
     out.push(["delt", M(I3[0], I3[1], I3[2], sub(J["sh" + S], mul(J.Xc, 0.008))), "ua" + S]);
     out.push(["glute", M(I3[0], I3[1], I3[2], sub(sub(hp, mul(J.Yp, 0.03)), mul(J.Xp, 0.035))), "pelvis"]);
     out.push(["ua", segM(J["sh" + S], J["el" + S], D.UA), "ua" + S], ["fa", segM(J["el" + S], J["wr" + S], D.FA), "fa" + S]);
-    out.push(["hand" + S, M(h.x, h.y, h.z, J["wr" + S]), "hd" + S]);
+    out.push([(J["g" + S] > 0.5 ? "fist" : "hand") + S, M(h.x, h.y, h.z, J["wr" + S]), "hd" + S]);
     out.push(["th", segM(hp, J["kn" + S], D.TH), "th" + S], ["sn", segM(J["kn" + S], an, D.SN), "sn" + S]);
     out.push(["foot", segM(an, bl, D.FT), "ft" + S], ["heel", M(I3[0], I3[1], I3[2], sub(sub(an, mul(f.x, 0.03)), mul(f.y, 0.042))), "ft" + S]);
     out.push(["toe", M(t.x, t.y, t.z, add(bl, sub(mul(t.x, 0.036), mul(t.y, 0.012)))), "ft" + S]);
   });
   return out;
 }
-/* a prop: { box: [x, y, z, sx, sy, sz], yaw } · { tube: [ax, ay, az, bx, by, bz], r } · { ball: [x, y, z], r } */
+/* a prop: { box: [x, y, z, sx, sy, sz], yaw } · { tube: [ax, ay, az, bx, by, bz], r } · { cone: the same, its point at b } · { ball: [x, y, z], r } */
 function propM(pr) {
   if (pr.box) { const b = pr.box, a = pr.yaw || 0, cs = Math.cos(a), sn = Math.sin(a); return ["box", [cs * b[3], 0, -sn * b[3], 0, 0, b[4], 0, 0, sn * b[5], 0, cs * b[5], 0, b[0], b[1], b[2], 1]]; }
   if (pr.ball) return ["ball", [pr.r, 0, 0, 0, 0, pr.r, 0, 0, 0, 0, pr.r, 0, pr.ball[0], pr.ball[1], pr.ball[2], 1]];
-  const t = pr.tube, A = [t[0], t[1], t[2]], d = sub([t[3], t[4], t[5]], A), Y = norm(d), X = orth([0.31, 0.2, 0.93], Y), Z = cross(X, Y), l = len(d), r = pr.r;
-  return ["tube", [X[0] * r, X[1] * r, X[2] * r, 0, Y[0] * l, Y[1] * l, Y[2] * l, 0, Z[0] * r, Z[1] * r, Z[2] * r, 0, A[0], A[1], A[2], 1]];
+  const t = pr.tube || pr.cone, A = [t[0], t[1], t[2]], d = sub([t[3], t[4], t[5]], A), Y = norm(d), X = orth([0.31, 0.2, 0.93], Y), Z = cross(X, Y), l = len(d), r = pr.r;
+  return [pr.cone ? "cone" : "tube", [X[0] * r, X[1] * r, X[2] * r, 0, Y[0] * l, Y[1] * l, Y[2] * l, 0, Z[0] * r, Z[1] * r, Z[2] * r, 0, A[0], A[1], A[2], 1]];
 }
 
 /* ---------- colours ---------- */
 const lin = (h) => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255].map((c) => Math.pow(c, 2.2));
-export const INK = { body: 0xb6bac1, hot: 0xe2703a, floor: 0x2e3138, prop: 0x5a606b, wood: 0x8a6f52, steel: 0x8d939c, soft: 0x6b7280, towel: 0xd9d4c7, back: 0x0d0e11 };
+export const INK = { body: 0xb6bac1, hot: 0xe2703a, floor: 0x2e3138, prop: 0x5a606b, wood: 0x8a6f52, steel: 0x8d939c, soft: 0x6b7280, towel: 0xd9d4c7, plate: 0x33373f, back: 0x0d0e11 };
 
 /* ---------- WebGL ---------- */
 const VS = `#version 300 es
@@ -167,14 +170,15 @@ function renderer(canvas) {
   /* s: { J, hot, props, rings, off, eye, aim, w, h } */
   return { gl, draw(s) {
     const items = layout(s.J).map((x) => [x[0], x[1], s.hot && s.hot[x[2]] ? C.hot : C.body]);
-    (s.props || []).forEach((pr) => { const pm = propM(pr); items.push([pm[0], pm[1], C[pr.ink || "prop"]]); });
+    /* an arrow (ink "hot") is a sign, not a thing in the room: drawn flat, and it casts no shadow */
+    (s.props || []).forEach((pr) => { const pm = propM(pr); items.push([pm[0], pm[1], C[pr.ink || "prop"], pr.ink === "hot"]); });
     const aim = s.aim, key = add(aim, [1.55, 3.2, 2.3]);
     const LV = mm(persp(0.82, 1, 1.5, 9), look(key, [aim[0] - 0.05, 0.2, aim[2]]));
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
     if (shadows) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(depth); put(depth, "uL", LV); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-      items.forEach((x) => one(depth, x[0], x[1]));
+      items.forEach((x) => { if (!x[3]) one(depth, x[0], x[1]); });
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     gl.viewport(0, 0, s.w, s.h);
@@ -185,7 +189,8 @@ function renderer(canvas) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U(main, "uSh"), 0);
     gl.uniform1f(U(main, "uFloor"), 1); gl.uniform3fv(U(main, "uCol"), C.floor); one(main, "floor", [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, aim[0], 0, aim[2], 1]);
     gl.uniform1f(U(main, "uFloor"), 0);
-    items.forEach((x) => { gl.uniform3fv(U(main, "uCol"), x[2]); one(main, x[0], x[1]); });
+    items.forEach((x) => { gl.uniform3fv(U(main, "uCol"), x[2]); gl.uniform1f(U(main, "uFlat"), x[3] ? 1 : 0); one(main, x[0], x[1]); });
+    gl.uniform1f(U(main, "uFlat"), 0);
     if (s.rings && s.rings.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(U(main, "uFlat"), 1);
       s.rings.forEach((r) => { gl.uniform3fv(U(main, "uCol"), r.hot ? C.hot : lin(0xc6cad0)); gl.uniform1f(U(main, "uA"), r.a); one(main, "ring", [r.k, 0, 0, 0, 0, 1, 0, 0, 0, 0, r.k, 0, r.x, 0.004, r.z, 1]); });
       gl.depthMask(true); gl.disable(gl.BLEND); }
@@ -203,7 +208,9 @@ function flatRenderer(canvas) {
     const J = s.J, hot = s.hot || {}, g = [182, 186, 193], o = [226, 112, 58], S = [[J.p, J.m, 0.14, "pelvis"], [J.m, J.c, 0.15, "chest"], [J.neck, J.head, 0.06, "neck"], [J.head, add(J.head, mul(J.hd, 0.02)), 0.1, "head"]];
     ["R", "L"].forEach((x) => { S.push([J["sh" + x], J["el" + x], 0.05, "ua" + x], [J["el" + x], J["wr" + x], 0.04, "fa" + x], [J["wr" + x], add(J["wr" + x], mul(J["h" + x].x, 0.1)), 0.03, "hd" + x],
       [J["hp" + x], J["kn" + x], 0.075, "th" + x], [J["kn" + x], J["an" + x], 0.05, "sn" + x], [J["an" + x], add(J["bl" + x], mul(J["t" + x].x, 0.05)), 0.035, "ft" + x]); });
-    S.map((x) => { const a = pr(x[0]), b = pr(x[1]); return { a, b, z: (a[2] + b[2]) / 2, w: x[2] * (a[3] + b[3]), c: hot[x[3]] ? o : g }; }).sort((x, y) => y.z - x.z)
+    (s.props || []).forEach((q) => { const t = q.tube || q.cone; if (t) S.push([[t[0], t[1], t[2]], [t[3], t[4], t[5]], q.r * (q.cone ? 0.6 : 1), q.ink === "hot" ? "hot!" : "prop!"]); });
+    const steel = [120, 126, 136];
+    S.map((x) => { const a = pr(x[0]), b = pr(x[1]); return { a, b, z: (a[2] + b[2]) / 2, w: x[2] * (a[3] + b[3]), c: x[3] === "prop!" ? steel : x[3] === "hot!" || hot[x[3]] ? o : g }; }).sort((x, y) => y.z - x.z)
       .forEach((x) => { const k = Math.max(0.55, Math.min(1, 1 - (x.z - len(sub(s.eye, s.aim))) * 1.1)); ctx.strokeStyle = "rgb(" + x.c.map((v) => Math.round(v * k)).join(",") + ")"; ctx.lineWidth = x.w; ctx.beginPath(); ctx.moveTo(x.a[0], x.a[1]); ctx.lineTo(x.b[0], x.b[1]); ctx.stroke(); });
   } };
 }

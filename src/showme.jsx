@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { C, soft, dsp, bdy, mno, RAD, FS, words } from "./ui.jsx";
 import { MOVES } from "./moves.js";
 import { mountFigure } from "./figure-gl.js";
@@ -11,7 +12,9 @@ import { mountFigure } from "./figure-gl.js";
    speed, ANGLE goes round four views, and a finger dragged across the
    picture turns it. A left-side card shows the right-side figure
    mirrored, so the picture is flipped and a drag is turned round to
-   match. Nothing is drawn until this opens.
+   match. Nothing is drawn until this opens. It is put on the page's
+   own body, over everything on the screen: a running rest timer's
+   bar would otherwise sit on top of its buttons.
    ================================================================ */
 const btn = (on) => Object.assign({}, dsp, {
   fontSize: FS.body, fontWeight: 800, letterSpacing: .6, border: "1px solid transparent", borderRadius: RAD.m, padding: "14px 8px", minHeight: 60,
@@ -40,9 +43,9 @@ export function ShowMe({ fig, onClose }) {
   const down = (e) => { drag.current = e.clientX; };
   const moved = (e) => { if (drag.current === null || !p()) return; const dx = e.clientX - drag.current; drag.current = e.clientX; p().turn(fig.flip ? -dx : dx); };
   const up = () => { drag.current = null; };
-  return (
+  return createPortal(
     <div data-testid="showme" data-figure={fig.id} data-flip={fig.flip ? "1" : "0"} data-kind={kind} role="dialog" aria-label={"Show me: " + move.name}
-      style={{ position: "fixed", inset: 0, zIndex: 60, background: C.ink, display: "flex", flexDirection: "column", justifyContent: "center", padding: "max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))", overflowY: "auto" }}>
+      style={{ position: "fixed", inset: 0, zIndex: 80, background: C.ink, display: "flex", flexDirection: "column", justifyContent: "center", padding: "max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))", overflowY: "auto" }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
         <h3 data-testid="showme-name" style={Object.assign({}, dsp, { margin: 0, fontSize: FS.name, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.1, color: C.chalk })}>{move.name.toUpperCase() + (fig.flip ? " — LEFT SIDE" : "")}</h3>
         <div style={{ position: "relative", marginTop: 12, borderRadius: RAD.l, overflow: "hidden", background: C.ink, aspectRatio: "1 / 1", maxHeight: "52vh", width: "100%" }}>
@@ -59,7 +62,7 @@ export function ShowMe({ fig, onClose }) {
         </div>
         <button data-testid="showme-close" style={Object.assign(btn(false), { width: "100%", marginTop: 8, background: C.accent, color: C.on })} onClick={onClose}>BACK TO THE CARD</button>
       </div>
-    </div>);
+    </div>, document.body);
 }
 
 /* the button on the card: only where the card has a figure */

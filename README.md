@@ -1020,6 +1020,11 @@ After changing the icon, raise the `?v=` number on the two icon links in
   stopped until GO ON. A card with no figure has no button, so figures
   arrive a batch at a time: add the move to `src/moves.js` and its card to
   `src/showme.js`, and `src/figures.test.js` holds both to each other.
+  In the gym (brief 53) the button is on the exercise's own card
+  (GymCardOne in `src/App.jsx`, so each half of a pair card has its own):
+  `figureOfGym` matches a tendon exercise by its id and a main lift by its
+  card's whole name, and only on a card of one exercise, never a round.
+  The figure's screen is put on the page's body, over a rest timer's bar.
 - `src/figure.js` — the figure's body: fixed bone lengths, two-bone limbs
   solved from where the hand or foot is (the elbow and knee follow), a
   two-part spine, timelines (`seq`, `both`), `mirror`, and `strain`, the
@@ -1029,6 +1034,9 @@ After changing the icon, raise the `?v=` number on the two icon links in
   app's own small WebGL2 renderer (one light with a soft shadow, a fill, a
   floor grid), drawn only while SHOW ME is open, with a flat 2D drawing for
   a phone without WebGL2. No library, nothing fetched: it works offline.
+  From brief 53 a hand can be a fist (`rg`, `lg`), a move's props can follow
+  the body (a barbell, a trap bar, dumbbells in the fists), and an orange
+  arrow, drawn flat and without a shadow, shows a push that moves nothing.
 - `src/library.js` — exercise-library.md read into entries, and the matching
   of a row's name to its entry. `src/library.test.jsx` is the build check.
 - `src/prep.js` — PREP as data: the fourteen-week calendar row by row, the lift

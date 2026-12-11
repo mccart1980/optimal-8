@@ -31,6 +31,8 @@ import {
 import { Lines, CheckTaps } from "./today.jsx";
 import { CardHead, BigBtn, SetButtons, Input, Checklist, RoutineRunner, Chapter, T1, T2, T3 } from "./now.jsx";
 import { Sheet } from "./sheet.jsx";
+import { figureOfGym } from "./showme.js";
+import { ShowMe, ShowMeBtn } from "./showme.jsx";
 import { withMove, withFinalWeek, OPROTO } from "./movex.js";
 import { sysOn, homePushAreas, homePushEffort, homePushGate } from "./tendons.js";
 import { primalOn } from "./primal.js";
@@ -1798,6 +1800,9 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const startRest = () => startTimer(card.restT ? v(card.restT, rx) : { kind: "rest", opt: { secs: restSecs }, title: "REST" });
   const needsCal = b.calib && card.first !== false && ((rx.cal && rx[b.calib === "tbdl" ? "tb" : "pp"] && rx[b.calib === "tbdl" ? "tb" : "pp"].cal) || !num(maxes[b.calib]));
   const [calIn, setCalIn] = useState("");
+  /* SHOW ME (brief 53): the moving figure for this exercise, if it has one, open or shut */
+  const [see, setSee] = useState(false);
+  const fig = figureOfGym(card);
   /* a card with a clock of its own: START is the button to press until it
      has been pressed, then NEXT is */
   const [ran, setRan] = useState(!!RAN[dkey + "|" + card.key]);
@@ -2089,6 +2094,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       {painStopped ? null : body}
       {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
       <CardHead lib={card.lib} desc={card.desc} part="words" />
+      {fig && !painStopped ? <ShowMeBtn on={() => setSee(true)} /> : null}
+      {fig && see ? <ShowMe fig={fig} onClose={() => setSee(false)} /> : null}
       {pain}
     </div>);
 }

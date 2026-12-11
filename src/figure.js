@@ -13,6 +13,7 @@
      pl, cl    left-to-right across the pelvis and across the chest
      hd, hf    where the head points from the neck, and where it faces
      rh, lh    the wrists;   re, le   which way the elbows point
+     rg, lg    [1, 0, 0] for a fist, nothing for an open hand
      rhd, lhd  where the fingers point;  rhn, lhn  the back of the hand
      rf, lf    the ankles;   rk, lk   which way the knees point
      rfd, lfd  ankle to the ball of the foot;  rfn, lfn  the top of it
@@ -81,6 +82,8 @@ export function solve(q) {
     const ball = add(an, mul(fx, D.FT));
     const tx = ball[1] < 0.07 ? flat(fx, fx) : fx, ty = orth(ball[1] < 0.07 ? [0, 1, 0] : fy, tx, [0, 1, 0]);
     J["sh" + S] = sh; J["hp" + S] = hip; J["wr" + S] = wr; J["el" + S] = el; J["an" + S] = an; J["kn" + S] = kn; J["bl" + S] = ball;
+    /* rg, lg: the hand closed into a fist, [1, 0, 0] for shut */
+    J["g" + S] = q[k + "g"] ? q[k + "g"][0] : 0;
     J["h" + S] = { x: hx, y: hy, z: cross(hx, hy) }; J["f" + S] = { x: fx, y: fy, z: cross(fx, fy) }; J["t" + S] = { x: tx, y: ty, z: cross(tx, ty) };
   });
   return J;

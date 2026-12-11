@@ -291,6 +291,135 @@ const mFlow = (() => {
   return { dur, net, travel: (t) => [net * t / dur, 0], at: (t) => { const tt = Math.max(0, Math.min(dur - 1e-6, t)); return place(world(tt), 1, 0, -net * tt / dur, 0); } };
 })();
 export const FLOW_NET = mFlow.net;
+/* the height of the chin-up bar, for the tests */
+export const CHIN_BAR = 2.3;
+
+/* ================================================================
+   THE GYM AND THE HOME PUSHES (brief 53)
+   ================================================================ */
+const DEG = PI / 180;
+/* a scalar that moves in time: prof(steps).at(t) is 0 to 1, eased */
+const prof = (steps) => { const s = seq({ u: [0, 0, 0] }, steps.map(([d, u, hold]) => [d, { u: [u, 0, 0] }, hold ? { hold } : undefined])); return { dur: s.dur, at: (t) => s.at(t).u[0] }; };
+/* a fist closed round a bar or handle at `at`: hx where the knuckles point, hy the back of the hand */
+const grip = (k, at, hx, hy) => { const x = norm(hx), y = norm(hy); return { [k + "h"]: [at[0] - 0.05 * x[0] + 0.022 * y[0], at[1] - 0.05 * x[1] + 0.022 * y[1], at[2] - 0.05 * x[2] + 0.022 * y[2]], [k + "hd"]: x, [k + "hn"]: y, [k + "g"]: [1, 0, 0] }; };
+/* a barbell along z through (x, y): the bar, its sleeves, a plate each side */
+const barbell = (x, y) => [{ tube: [x, y, -0.98, x, y, 0.98], r: 0.014, ink: "steel" },
+  { tube: [x, y, 0.66, x, y, 0.98], r: 0.025, ink: "steel" }, { tube: [x, y, -0.98, x, y, -0.66], r: 0.025, ink: "steel" },
+  { tube: [x, y, 0.67, x, y, 0.71], r: 0.17, ink: "plate" }, { tube: [x, y, -0.71, x, y, -0.67], r: 0.17, ink: "plate" }];
+const upright = (x, z, h) => ({ box: [x, h / 2, z, 0.06, h, 0.06], ink: "steel" });
+
+/* ---------- back squat ---------- */
+const squatPose = (u) => {
+  const th = (4 + 38 * u) * DEG, sn = Math.sin(th), cs = Math.cos(th), py = 0.94 - 0.49 * u, px = 0.04 - 0.535 * sn + 0.085 * cs;
+  const c = [px + 0.5 * sn, py + 0.5 * cs, 0], bar = [0.04, c[1] + 0.035 * cs + 0.085 * sn, 0], up = [sn, cs, 0], backOf = [-cs, sn, 0];
+  return P({ p: [px, py, 0], c, pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([sn * 0.45, 1, 0]), hf: norm([1, -0.12 * u, 0]), rk: [1, 0.2, 0.42], lk: [1, 0.2, -0.42], re: [-0.5, -1, 0.5], le: [-0.5, -1, -0.5] },
+    sole("r", 0, 0.2, 0.26), sole("l", 0, -0.2, -0.26), grip("r", [bar[0], bar[1], 0.36], up, backOf), grip("l", [bar[0], bar[1], -0.36], up, backOf), { bar });
+};
+const mSquat = (() => { const f = prof([[0.01, 0, 0.7], [1.7, 1, 0.25], [1.0, 0, 0.5]]); return { dur: f.dur, at: (t) => squatPose(f.at(t)) }; })();
+/* a half rack behind the lifter, its two safety arms just under the bar's lowest point */
+const RACK = [upright(-0.4, 0.58, 1.9), upright(-0.4, -0.58, 1.9), { tube: [-0.4, 1.87, -0.58, -0.4, 1.87, 0.58], r: 0.02, ink: "steel" },
+  { tube: [-0.4, 0.84, 0.58, 0.5, 0.84, 0.58], r: 0.022, ink: "steel" }, { tube: [-0.4, 0.84, -0.58, 0.5, 0.84, -0.58], r: 0.022, ink: "steel" }];
+
+/* ---------- trap bar deadlift ---------- */
+const trapPose = (u) => {
+  const h = 0.24 + 0.63 * u, th = (50 - 48 * u) * DEG, sn = Math.sin(th), cs = Math.cos(th), cy = h + 0.05 + 0.53, cx = 0.05;
+  return P({ p: [cx - 0.5 * sn, cy - 0.5 * cs, 0], c: [cx, cy, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([sn * 0.4, 1, 0]), hf: norm([1, -0.25 * (1 - u), 0]), rk: [1, 0, 0.25], lk: [1, 0, -0.25], re: [-1, 0, 0.3], le: [-1, 0, -0.3] },
+    sole("r", 0, 0.15, 0.12), sole("l", 0, -0.15, -0.12), grip("r", [cx, h, 0.312], [0, -1, 0], [0, 0, 1]), grip("l", [cx, h, -0.312], [0, -1, 0], [0, 0, -1]), { bar: [cx, h, 0] });
+};
+const mTrap = (() => { const f = prof([[0.01, 0, 0.8], [1.3, 1, 0.7], [1.5, 0, 0.3]]); return { dur: f.dur, at: (t) => trapPose(f.at(t)) }; })();
+const trapBar = (x, y) => { const V = [[x, 0.62], [x + 0.3, 0.312], [x + 0.3, -0.312], [x, -0.62], [x - 0.3, -0.312], [x - 0.3, 0.312]], out = [];
+  V.forEach((a, i) => { const b = V[(i + 1) % 6]; out.push({ tube: [a[0], y, a[1], b[0], y, b[1]], r: 0.015, ink: "steel" }); });
+  [1, -1].forEach((s) => out.push({ tube: [x - 0.3, y, 0.312 * s, x + 0.3, y, 0.312 * s], r: 0.015, ink: "steel" }, { tube: [x, y, 0.62 * s, x, y, 1.02 * s], r: 0.025, ink: "steel" },
+    { tube: [x, y, 0.66 * s, x, y, 0.71 * s], r: 0.225, ink: "plate" }));
+  return out; };
+
+/* ---------- bench press ---------- */
+const benchPose = (u) => {
+  const bar = [-0.5 + 0.1 * u, 1.145 - 0.445 * u, 0], hx = [-0.29, 0.957, 0], hy = [-0.957, -0.29, 0];
+  return P({ p: [0, 0.545, 0], c: [-0.495, 0.585, 0], bow: [0, 1, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: [-1, -0.12, 0], hf: [0, 1, 0], rk: [0.6, 1, 0.25], lk: [0.6, 1, -0.25],
+    re: [0.35, -0.6, 0.75], le: [0.35, -0.6, -0.75] }, sole("r", 0.42, 0.27, 0.2), sole("l", 0.42, -0.27, -0.2),
+    grip("r", [bar[0], bar[1], 0.38], hx, hy), grip("l", [bar[0], bar[1], -0.38], hx, hy), { bar });
+};
+const mBench = (() => { const f = prof([[0.01, 0, 0.7], [1.6, 1, 0.75], [0.95, 0, 0.4]]); return { dur: f.dur, at: (t) => benchPose(f.at(t)) }; })();
+const BENCH = [{ box: [-0.32, 0.4, 0, 1.2, 0.08, 0.3], ink: "soft" }, { box: [-0.82, 0.18, 0, 0.06, 0.36, 0.3], ink: "steel" }, { box: [0.18, 0.18, 0, 0.06, 0.36, 0.3], ink: "steel" },
+  upright(-0.72, 0.56, 1.25), upright(-0.72, -0.56, 1.25), { tube: [-0.72, 0.63, 0.56, -0.02, 0.63, 0.56], r: 0.02, ink: "steel" }, { tube: [-0.72, 0.63, -0.56, -0.02, 0.63, -0.56], r: 0.02, ink: "steel" }];
+
+/* ---------- weighted chin-up: palms toward you, or palms away and wider ---------- */
+const CHIN_H = CHIN_BAR;
+const chinPose = (u, over) => {
+  const gz = over ? 0.31 : 0.2, a = 9 * u * DEG, cy = CHIN_H - 0.05 - 0.54 + 0.505 * u, cx = -0.02 - 0.1 * u, s = over ? -1 : 1;
+  const p = [cx + 0.5 * Math.sin(a), cy - 0.5 * Math.cos(a), 0];
+  return P({ p, c: [cx, cy, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([-0.2 * u, 1, 0]), hf: norm([1, 0.25 * u, 0]),
+    re: over ? [-0.15, -1, 1.3] : [0.45, -1, 0.25], le: over ? [-0.15, -1, -1.3] : [0.45, -1, -0.25],
+    rf: [p[0] + 0.07, p[1] - 0.865, 0.1], lf: [p[0] + 0.07, p[1] - 0.865, -0.1], rfd: [0.5, -1, 0], lfd: [0.5, -1, 0], rfn: [1, 0.5, 0], lfn: [1, 0.5, 0], rk: [1, 0, 0.1], lk: [1, 0, -0.1] },
+    grip("r", [0, CHIN_H, gz], [0, 1, 0], [s, 0, 0]), grip("l", [0, CHIN_H, -gz], [0, 1, 0], [s, 0, 0]));
+};
+const chin = (over) => { const f = prof([[0.01, 0, 0.7], [1.3, 1, 0.45], [1.9, 0, 0.3]]); return { dur: f.dur, at: (t) => chinPose(f.at(t), over) }; };
+/* the belt, its chain and the plate hanging in front of the thighs */
+const beltOn = (J) => { const p = J.p; return BAR_HIGH.concat([{ box: [p[0], p[1] + 0.06, p[2], 0.25, 0.055, 0.37], ink: "prop" },
+  { tube: [p[0] + 0.1, p[1] + 0.05, 0.1, p[0] + 0.135, p[1] - 0.2, 0], r: 0.006, ink: "steel" }, { tube: [p[0] + 0.1, p[1] + 0.05, -0.1, p[0] + 0.135, p[1] - 0.2, 0], r: 0.006, ink: "steel" },
+  { tube: [p[0] + 0.135, p[1] - 0.34, -0.02, p[0] + 0.135, p[1] - 0.34, 0.02], r: 0.15, ink: "plate" }]); };
+
+/* ---------- the forearm five: dumbbells ---------- */
+/* a dumbbell in a fist, its handle across the palm: the bells start `lo` and `hi` metres from the middle of the fist, towards the thumb */
+const dumbbell = (J, S, lo, hi) => { const h = J["h" + S], c = add(J["wr" + S], sub(mul(h.x, 0.05), mul(h.y, 0.022))), t = mul(h.z, S === "R" ? -1 : 1);
+  const at = (k) => add(c, mul(t, k)), tube = (a, b, r, ink) => ({ tube: a.concat(b), r, ink });
+  return [tube(at(lo), at(hi), 0.013, "steel"), tube(at(lo - 0.04), at(lo), 0.038, "plate"), tube(at(hi), at(hi + 0.04), 0.038, "plate")]; };
+const bells = (lo, hi) => (J) => dumbbell(J, "R", lo, hi).concat(dumbbell(J, "L", lo, hi));
+/* both hands the same: the right hand's keys, and their mirror image for the left */
+const twoHands = (r) => P(r, mirror(r));
+const END_BENCH = [{ box: [-0.38, 0.39, 0, 0.98, 0.08, 0.3], ink: "soft" }, { box: [-0.8, 0.175, 0, 0.06, 0.35, 0.3], ink: "steel" }, { box: [0.04, 0.175, 0, 0.06, 0.35, 0.3], ink: "steel" }];
+/* sitting on the end of a bench, leaning forward, forearms along the thighs, wrists just past the knees */
+const SEATED = P({ p: [0, 0.555, 0], c: [0.395, 0.86, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([0.45, 1, 0]), hf: norm([1, -0.7, 0]), rk: [0, 1, 0.1], lk: [0, 1, -0.1], re: [-1, -0.3, 0.1], le: [-1, -0.3, -0.1] },
+  sole("r", 0.4, 0.17, 0.1), sole("l", 0.4, -0.17, -0.1));
+const WR = [0.485, 0.605, 0.17];
+/* the wrist bent `a` degrees up from level, palm down or palm up */
+const wristAt = (a, palmUp) => { const cs = Math.cos(a * DEG), sn = Math.sin(a * DEG); return twoHands({ rh: WR, rhd: [cs, sn, 0], rhn: palmUp ? [sn, -cs, 0] : [-sn, cs, 0], rg: [1, 0, 0] }); };
+const wristMove = (lo, hi, palmUp) => { const f = prof([[0.01, 0, 0.5], [1.7, 1, 1.3], [1.7, 0, 0.2]]); return { dur: f.dur, at: (t) => P(SEATED, wristAt(lo + (hi - lo) * f.at(t), palmUp)) }; };
+/* standing, arms straight down, the dumbbell out in front of the hand or behind it: the wrist cocked `a` degrees towards the thumb */
+const leverAt = (a) => { const cs = Math.cos(a * DEG), sn = Math.sin(a * DEG); return P(STAND, sole("r", 0, 0.12, 0.08), sole("l", 0, -0.12, -0.08), twoHands({ rh: [0.03, 0.9, 0.265], rhd: [sn, -cs, 0], rhn: [0, 0, 1], rg: [1, 0, 0], re: [-1, 0, 0.2] })); };
+const leverMove = (lo, hi) => { const f = prof([[0.01, 0, 0.5], [1.7, 1, 1.3], [1.7, 0, 0.2]]); return { dur: f.dur, at: (t) => leverAt(lo + (hi - lo) * f.at(t)) }; };
+/* forearms on the thighs, thumbs up: the forearm turned `b` degrees inward (palm turning down) or, below zero, outward */
+const turnAt = (b) => { const cs = Math.cos(b * DEG), sn = Math.sin(b * DEG); return twoHands({ rh: WR, rhd: [1, 0, 0], rhn: [0, sn, cs], rg: [1, 0, 0] }); };
+const mTurns = (() => { const s = seq({ u: [0, 0, 0] }, [[0.01, null, { hold: 0.5 }], [1.5, { u: [75, 0, 0] }, { hold: 0.7 }], [1.5, { u: [0, 0, 0] }, { hold: 0.4 }], [1.5, { u: [-75, 0, 0] }, { hold: 0.7 }], [1.5, { u: [0, 0, 0] }]]);
+  return { dur: s.dur, at: (t) => P(SEATED, turnAt(s.at(t).u[0])) }; })();
+
+/* ---------- the home pushes for the forearms: nothing moves, so arrows show the push ---------- */
+/* an arrow from a towards b, grown to k of its length: for a push against something that doesn't move */
+const arrow = (a, b, k) => { if (!(k > 0.08)) return []; const u = norm(sub(b, a)), tip = add(a, mul(sub(b, a), k)), neck = sub(tip, mul(u, 0.06));
+  return [{ tube: a.concat(neck), r: 0.012, ink: "hot" }, { cone: neck.concat(tip), r: 0.032, ink: "hot" }]; };
+/* an arrow bent round an axis through c: from angle a0 to a1 (degrees, from `up` towards `out`), grown to k */
+const arc = (c, axis, up, out, r, a0, a1, k) => { if (!(k > 0.08)) return []; const e1 = norm(sub(up, mul(axis, up[0] * axis[0] + up[1] * axis[1] + up[2] * axis[2]))), e2 = norm(sub(out, mul(axis, out[0] * axis[0] + out[1] * axis[1] + out[2] * axis[2])));
+  const at = (d) => add(c, add(mul(e1, r * Math.cos(d * DEG)), mul(e2, r * Math.sin(d * DEG)))), end = a0 + (a1 - a0) * k, n = 6, o = [];
+  for (let i = 0; i < n; i++) o.push({ tube: at(a0 + (end - a0) * i / n).concat(at(a0 + (end - a0) * (i + 1) / n)), r: 0.011, ink: "hot" });
+  const tip = at(end + (a1 > a0 ? 26 : -26)); o.push({ cone: at(end).concat(tip), r: 0.03, ink: "hot" }); return o; };
+const pushSteps = (key) => [[0.01, null, { hold: 0.7 }], [0.45, { [key]: [1, 0, 0] }, { hold: 2.1 }], [0.45, { [key]: [0, 0, 0] }, { hold: 0.8 }], [0.45, { [key]: [1, 0, 0] }, { hold: 2.1 }], [0.45, { [key]: [0, 0, 0] }, { hold: 0.4 }]];
+const HOME = P(STAND, sole("r", 0, 0.12, 0.08), sole("l", 0, -0.12, -0.08), { pu: [0, 0, 0], pd: [0, 0, 0], hd: norm([0.2, 1, 0]), hf: norm([1, -0.45, 0]) });
+/* the fist the right hand makes in front of the stomach, and where the hands go to change over */
+const FIST = [0.25, 1.08, 0.02];
+const mWristPush = (() => {
+  const base = P(HOME, grip("r", FIST, [0.75, 0, -0.66], [0, 1, 0]), { lh: [FIST[0] - 0.037, FIST[1] + 0.07, FIST[2] - 0.033], lhd: norm([0.75, 0, 0.66]), lhn: [0, 1, 0], lg: [0, 0, 0] });
+  const apart = P(grip("r", [0.25, 1.1, 0.17], [0.9, 0, -0.4], [0, 1, 0]), { lh: [0.2, 1.1, -0.2], lhd: norm([0.9, 0, 0.4]), lhn: [0, 1, 0] });
+  return both(base, pushSteps("pu").concat([[0.7, apart]]), 0.8);
+})();
+const mLeverPush = (() => {
+  const top = [FIST[0], FIST[1] + 0.096, 0];
+  const base = P(HOME, grip("r", [FIST[0], FIST[1], 0], [0.86, 0, -0.5], [0.5, 0, 0.86]), grip("l", top, [0.86, 0, 0.5], [0.5, 0, -0.86]));
+  const apart = P(grip("r", [0.25, 1.1, 0.16], [1, 0, -0.2], [0.2, 0, 1]), grip("l", [0.25, 1.1, -0.16], [1, 0, 0.2], [0.2, 0, -1]));
+  return both(base, pushSteps("pu").concat([[0.7, apart]]), 0.8);
+})();
+const mTurnPush = (() => {
+  const base = P(HOME, { rh: [0.22, 1.3, 0.07], rhd: norm([0.7, 0, -0.7]), rhn: norm([0.7, 0, 0.7]), lh: [0.22, 1.3, -0.07], lhd: norm([0.7, 0, 0.7]), lhn: norm([0.7, 0, -0.7]), re: [-0.2, -0.45, 1], le: [-0.2, -0.45, -1] });
+  return seq(base, pushSteps("pu").concat(pushSteps("pd").slice(1)));
+})();
+/* where a fist is: the middle of it */
+const fistAt = (J, S) => add(J["wr" + S], sub(mul(J["h" + S].x, 0.05), mul(J["h" + S].y, 0.022)));
+const stackArrows = (gapLo, gapHi) => (J, q) => { const k = q.pu[0], lo = J.wrR[1] < J.wrL[1] ? "R" : "L", hi = lo === "R" ? "L" : "R", a = fistAt(J, lo), b = fistAt(J, hi);
+  return arrow([a[0], a[1] - gapLo - 0.16, a[2]], [a[0], a[1] - gapLo, a[2]], k).concat(arrow([b[0], b[1] + gapHi + 0.16, b[2]], [b[0], b[1] + gapHi, b[2]], k)); };
+const turnArrows = (J, q) => { const o = [];
+  [["R", 1], ["L", -1]].forEach(([S, s]) => { const el = J["el" + S], wr = J["wr" + S], ax = norm(sub(wr, el)), c = add(el, mul(sub(wr, el), 0.5));
+    o.push(...arc(c, ax, [0, 1, 0], [0, 0, s], 0.12, -30, 80, q.pu[0]), ...arc(c, ax, [0, 1, 0], [0, 0, s], 0.12, 30, -80, q.pd[0])); });
+  return o; };
 
 export const MOVES = {
   bear_walk: Object.assign(bearWalk(2.6), { name: "Bear walk", tags: ["Shoulders", "Wrists", "Trunk"], hot: ["faR", "hdR", "snL", "ftL"], note: "The orange hand and foot step together", view: { d: 3, ty: 0.33, tx: -0.04 } }),
@@ -316,5 +445,18 @@ export const MOVES = {
   cat_camel: Object.assign(mCat, { name: "Cat-camel", tags: ["Spine"], hot: ["waist", "chest"], note: "Round the whole back up, then let it sink and look up; slow, no forcing", view: { d: 3.3, ty: 0.3, az: 0.35, el: 0.14 } }),
   frog_rocks: Object.assign(mFrogRocks, { name: "Frog rocks", tags: ["Inner thighs"], hot: ["thR", "thL"], note: "Rock back to your heels and forward, slowly; stay back on the last one", view: { d: 3.7, ty: 0.28 } }),
   dead_hang: Object.assign(mDeadHang, { name: "Dead hang", tags: ["Grip", "Shoulders"], hot: ["faR", "faL", "hdR", "hdL"], props: BAR_HIGH, note: "Arms straight, feet off the floor, as few goes as you can", view: { d: 5.9, ty: 1.2, az: 1.15, el: 0.1 } }),
+  squat: Object.assign(mSquat, { name: "Back squat", tags: ["Thighs", "Hips"], hot: ["thR", "thL", "pelvis"], props: (J, q) => RACK.concat(barbell(q.bar[0], q.bar[1])), note: "Sit down between your heels until your hip crease is below your knee, then drive up fast", view: { d: 5.3, ty: 0.92, az: 0.9, el: 0.16, fix: [0, 0] } }),
+  trap_bar: Object.assign(mTrap, { name: "Trap bar deadlift", tags: ["Thighs", "Hips"], hot: ["thR", "thL", "pelvis"], props: (J, q) => trapBar(q.bar[0], q.bar[1]), note: "Push the floor away until hips and knees lock out together; no leaning back", view: { d: 5.0, ty: 0.75, az: 0.8, el: 0.2, fix: [0, 0] } }),
+  bench: Object.assign(mBench, { name: "Bench press", tags: ["Chest", "Shoulders", "Arms"], hot: ["chest", "uaR", "uaL"], props: (J, q) => BENCH.concat(barbell(q.bar[0], q.bar[1])), note: "Lower to your lower chest, pause for a one-count, then press", view: { d: 4.6, ty: 0.7, az: 0.6, el: 0.32, fix: [-0.25, 0] } }),
+  chin_under: Object.assign(chin(false), { name: "Weighted chin-up, palms toward you", tags: ["Pulling", "Arms"], hot: ["chest", "uaR", "uaL"], props: beltOn, note: "From a dead hang, pull until your chin clears the bar, then lower all the way", view: { d: 5.7, ty: 1.32, az: 1.0, el: 0.1, fix: [0, 0] } }),
+  chin_over: Object.assign(chin(true), { name: "Weighted chin-up", tags: ["Pulling", "Arms"], hot: ["chest", "uaR", "uaL"], props: beltOn, note: "Palms away. From a dead hang, chin over the bar, then lower slowly", view: { d: 5.7, ty: 1.32, az: 1.0, el: 0.1, fix: [0, 0] } }),
+  wrist_ext: Object.assign(wristMove(-38, 50, false), { name: "Wrist extension", tags: ["Forearms", "Wrists"], hot: ["faR", "faL", "hdR", "hdL"], props: (J) => END_BENCH.concat(bells(-0.056, 0.056)(J)), note: "Palms down. Lift the backs of your hands as high as they go; forearms stay on your thighs", view: { d: 2.3, ty: 0.6, az: 0.88, el: 0.3, fix: [0.34, 0] } }),
+  wrist_curl: Object.assign(wristMove(-42, 55, true), { name: "Wrist curl", tags: ["Forearms", "Wrists"], hot: ["faR", "faL", "hdR", "hdL"], props: (J) => END_BENCH.concat(bells(-0.056, 0.056)(J)), note: "Palms up. Curl your hands up as high as they go; forearms stay on your thighs", view: { d: 2.3, ty: 0.6, az: 0.88, el: 0.3, fix: [0.34, 0] } }),
+  lever_thumb: Object.assign(leverMove(-32, 22), { name: "Thumb-side lever", tags: ["Forearms", "Wrists"], hot: ["faR", "faL", "hdR", "hdL"], props: bells(-0.05, 0.13), note: "Arms straight. Lift the front end by cocking your wrists up towards your thumbs", view: { d: 2.3, ty: 0.9, az: 0.45, el: 0.14, fix: [0.05, 0.1] } }),
+  lever_little: Object.assign(leverMove(20, -36), { name: "Little-finger-side lever", tags: ["Forearms", "Wrists"], hot: ["faR", "faL", "hdR", "hdL"], props: bells(-0.13, 0.05), note: "Arms straight. Lift the back end by cocking your wrists back towards your little fingers", view: { d: 2.3, ty: 0.9, az: 0.45, el: 0.14, fix: [0.05, 0.1] } }),
+  forearm_turns: Object.assign(mTurns, { name: "Forearm turns", tags: ["Forearms"], hot: ["faR", "faL", "hdR", "hdL"], props: (J) => END_BENCH.concat(bells(-0.05, 0.13)(J)), note: "Tip it in, palm turning down, and back up; then out, palm turning up, and back up", view: { d: 2.7, ty: 0.64, az: 1.1, el: 0.32, fix: [0.3, 0] } }),
+  wrist_push: Object.assign(mWristPush, { name: "Wrist pushes", tags: ["Forearms", "Wrists"], hot: ["faR", "hdR"], swap: true, props: stackArrows(0.05, 0.06), note: "The fist pushes up, the top hand presses down just as hard; nothing moves", view: { d: 2.5, ty: 1.16, az: 1.05, el: 0.16, fix: [0.1, 0] } }),
+  lever_push: Object.assign(mLeverPush, { name: "Lever pushes", tags: ["Forearms", "Wrists"], hot: ["faR", "hdR", "faL", "hdL"], props: stackArrows(0.065, 0.065), note: "Thumbs on top. The bottom fist pushes up, the top fist presses down; wrists straight", view: { d: 2.5, ty: 1.16, az: 1.05, el: 0.16, fix: [0.1, 0] } }),
+  turn_push: Object.assign(mTurnPush, { name: "Turn pushes", tags: ["Forearms"], hot: ["faR", "faL", "hdR", "hdL"], props: turnArrows, note: "Try to turn both palms up, each hand stopping the other; then both palms down", view: { d: 2.5, ty: 1.26, az: 1.2, el: 0.26, fix: [0.1, 0] } }),
   child: Object.assign(mChild, { name: "Child's pose, arms long", tags: ["Sides of the back", "Shoulders"], hot: ["chest"], note: "Forward, then both hands walked to each side", view: { d: 3.3, ty: 0.22, az: 0.8, el: 0.4 } }),
 };
