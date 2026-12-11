@@ -1,0 +1,70 @@
+import React, { useEffect, useRef, useState } from "react";
+import { C, soft, dsp, bdy, mno, RAD, FS, words } from "./ui.jsx";
+import { MOVES } from "./moves.js";
+import { mountFigure } from "./figure-gl.js";
+
+/* ================================================================
+   SHOW ME: the moving figure, over the page
+
+   Opened from a movement card. The figure loops until it's closed:
+   PAUSE stops it where it is, SLOW runs it at about a third of the
+   speed, ANGLE goes round four views, and a finger dragged across the
+   picture turns it. A left-side card shows the right-side figure
+   mirrored, so the picture is flipped and a drag is turned round to
+   match. Nothing is drawn until this opens.
+   ================================================================ */
+const btn = (on) => Object.assign({}, dsp, {
+  fontSize: FS.body, fontWeight: 800, letterSpacing: .6, border: "1px solid transparent", borderRadius: RAD.m, padding: "14px 8px", minHeight: 60,
+  cursor: "pointer", flex: 1, background: on ? C.chalk : soft(C.ash), color: on ? C.on : C.chalk,
+});
+const ANGLES = { angle: "FROM AN ANGLE", side: "FROM THE SIDE", front: "FROM THE FRONT", above: "FROM ABOVE" };
+
+export function ShowMe({ fig, onClose }) {
+  const move = MOVES[fig.id];
+  const box = useRef(null), player = useRef(null), drag = useRef(null);
+  /* "3d", then "flat" on a phone that can't do the 3D picture, on a fresh canvas each time */
+  const [mode, setMode] = useState("3d");
+  const [kind, setKind] = useState("");
+  const [playing, setPlaying] = useState(true), [slow, setSlow] = useState(false), [angle, setAngle] = useState("");
+  useEffect(() => {
+    if (!move || !box.current) return undefined;
+    const f = mountFigure(box.current, move, { flat: mode === "flat" });
+    if (f.kind === "failed" && mode !== "flat") { f.stop(); setMode("flat"); return undefined; }
+    player.current = f; setKind(f.kind); f.play(true); f.slow(false); setPlaying(true); setSlow(false); setAngle("");
+    return () => { f.stop(); player.current = null; };
+  }, [fig.id, mode]);
+  /* the page behind stays put while this is open */
+  useEffect(() => { const b = document.body, was = b.style.overflow; b.style.overflow = "hidden"; return () => { b.style.overflow = was; }; }, []);
+  if (!move) return null;
+  const p = () => player.current;
+  const down = (e) => { drag.current = e.clientX; };
+  const moved = (e) => { if (drag.current === null || !p()) return; const dx = e.clientX - drag.current; drag.current = e.clientX; p().turn(fig.flip ? -dx : dx); };
+  const up = () => { drag.current = null; };
+  return (
+    <div data-testid="showme" data-figure={fig.id} data-flip={fig.flip ? "1" : "0"} data-kind={kind} role="dialog" aria-label={"Show me: " + move.name}
+      style={{ position: "fixed", inset: 0, zIndex: 60, background: C.ink, display: "flex", flexDirection: "column", justifyContent: "center", padding: "max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))", overflowY: "auto" }}>
+      <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
+        <h3 data-testid="showme-name" style={Object.assign({}, dsp, { margin: 0, fontSize: FS.name, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.1, color: C.chalk })}>{move.name.toUpperCase() + (fig.flip ? " — LEFT SIDE" : "")}</h3>
+        <div style={{ position: "relative", marginTop: 12, borderRadius: RAD.l, overflow: "hidden", background: C.ink, aspectRatio: "1 / 1", maxHeight: "52vh", width: "100%" }}>
+          <canvas key={mode} ref={box} data-testid="showme-picture" onPointerDown={down} onPointerMove={moved} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}
+            style={{ width: "100%", height: "100%", display: "block", touchAction: "none", transform: fig.flip ? "scaleX(-1)" : "none" }} />
+        </div>
+        {kind === "none" ? <p data-testid="showme-none" style={Object.assign({}, bdy, { margin: "12px 0 0", fontSize: FS.body, lineHeight: 1.5, color: C.warn })}>This phone can't draw the figure. The words on the card say how.</p> : null}
+        <p data-testid="showme-note" style={Object.assign({}, bdy, { margin: "12px 0 0", fontSize: FS.body, lineHeight: 1.5, color: C.chalk })}>{move.note + "."}</p>
+        <p data-testid="showme-tags" style={Object.assign({}, mno, { margin: "6px 0 0", fontSize: FS.body, lineHeight: 1.5, color: C.ash, letterSpacing: .4 })}>{(angle ? ANGLES[angle] + " · " : "") + "DRAG THE PICTURE TO TURN IT"}</p>
+        <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+          <button data-testid="showme-play" aria-pressed={!playing} style={btn(!playing)} onClick={() => { const on = !playing; setPlaying(on); if (p()) p().play(on); }}>{playing ? "PAUSE" : "PLAY"}</button>
+          <button data-testid="showme-slow" aria-pressed={slow} style={btn(slow)} onClick={() => { const on = !slow; setSlow(on); if (p()) p().slow(on); }}>SLOW</button>
+          <button data-testid="showme-angle" style={btn(false)} onClick={() => { if (p()) setAngle(p().view() || ""); }}>ANGLE</button>
+        </div>
+        <button data-testid="showme-close" style={Object.assign(btn(false), { width: "100%", marginTop: 8, background: C.accent, color: C.on })} onClick={onClose}>BACK TO THE CARD</button>
+      </div>
+    </div>);
+}
+
+/* the button on the card: only where the card has a figure */
+export function ShowMeBtn({ on }) {
+  return <button data-testid="showme-open" onClick={on} style={Object.assign({}, dsp, {
+    fontSize: FS.body, fontWeight: 800, letterSpacing: .6, border: "1px solid " + soft(C.chalk), borderRadius: RAD.m, padding: "12px 14px", minHeight: 56,
+    cursor: "pointer", width: "100%", background: "transparent", color: C.chalk, marginTop: 14 })}>{words("▶ SHOW ME THE MOVE")}</button>;
+}

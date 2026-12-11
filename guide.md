@@ -77,6 +77,8 @@ It runs in every program from Monday 16 November: Strength, Power and Physique, 
 
 **Started early, on Friday 11 December 2026.** Everything above that's dated Monday 14 December — the tendon system, primal movement, the home pushes, the abs and the pairs, and the cuts — runs from Friday 11 December's evening, and on Saturday 12 and Sunday 13 December, in their own week. Monday 7 to Thursday 10 December stay as they were trained.
 
+**Show me the move** (brief 52). A movement card that has a moving figure carries a SHOW ME THE MOVE button under its words. Tap it and a figure does the move on a loop: PAUSE stops it where it is, SLOW runs it at about a third of the speed, ANGLE goes round four views, and a finger dragged across the picture turns it. The orange parts are the ones doing the work, or the hand and foot that move together. A left-side card shows the same move mirrored. A clock that's running stops while you look, and GO ON carries on from where it stopped. Every card of the primal practice and of RANGE has one, and so do the cards the flow evenings share with them, the bear line, the crab line, the cat-camel, the frog rocks and the dead hang; a ladder shows its level 1 move. The flow evenings' other cards, the morning blocks and the higher levels get theirs as they're drawn, and a card without one has no button.
+
 ## LIGHTER WEEKS
 The app marks them. Everything is lighter on purpose. Do not add anything. This is where the gains actually land.
 

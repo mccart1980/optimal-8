@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { C, soft, tone as toneOf, dsp, bdy, mno, big, mmss, buzz, Fld, RAD, FS, CheckDot, Icon, words } from "./ui.jsx";
 import { beep as tone, play } from "./sound.js";
 import { holdScreen } from "./screen.js";
+import { figureOf } from "./showme.js";
+import { ShowMe, ShowMeBtn } from "./showme.jsx";
 
 /* ================================================================
    ONE THING AT A TIME
@@ -136,6 +138,8 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
   /* the ref moves with every change, so a timer tick never reads a stale card */
   const setS = (x) => { ref.current = x; setS0(x); };
   const end = useRef(0), said = useRef("");
+  /* SHOW ME: the moving figure for this card, open or shut */
+  const [see, setSee] = useState(false);
   const keep = useRef(onAt); keep.current = onAt;
   const beep = useCallback((f, ms) => { if (sound) tone(f, ms); }, [sound]);
   const cue = useCallback((name) => { if (sound) play(name); }, [sound]);
@@ -147,7 +151,7 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
   /* a card coming up: a HOLD card gets its GET SET once the routine is going */
   const show = (k, armed) => {
     const i = Math.max(0, Math.min(n, k)), c = cards[i];
-    said.current = "";
+    said.current = ""; setSee(false);
     if (keep.current) keep.current(i);
     if (c && c.kind === "hold" && armed) { end.current = Date.now() + GET_SET * 1000; setS({ i, ph: "set", left: GET_SET, half: false, armed }); }
     else setS({ i, ph: "idle", left: c && c.kind === "hold" ? c.secs : 0, half: false, armed });
@@ -191,6 +195,9 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
     </div>);
   const c = cards[s.i], hold = c.kind === "hold";
   const going = s.ph === "set" || s.ph === "run";
+  /* the figure for this card, if it has one; opening it stops a running clock, which stays stopped until GO ON */
+  const fig = figureOf(c);
+  const look = () => { const cur = ref.current; if (cur.ph === "set" || cur.ph === "run") go(); setSee(true); };
   const setting = s.ph === "set" || s.ph === "pset";
   const frac = hold && !setting && c.secs ? Math.max(0, Math.min(1, 1 - s.left / c.secs)) : 0;
   return (
@@ -215,7 +222,9 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
         </div>
         <p data-testid="routine-words" style={Object.assign({}, bdy, { margin: "16px 0 0", fontSize: T3, lineHeight: 1.5, color: C.ash })}>{c.words}</p>
         {c.level ? <p data-testid="routine-level" style={Object.assign({}, mno, { margin: "10px 0 0", fontSize: T3, lineHeight: 1.5, color: C.chalk })}>{c.level}</p> : null}
+        {fig ? <ShowMeBtn on={look} /> : null}
       </div>
+      {fig && see ? <ShowMe fig={fig} onClose={() => setSee(false)} /> : null}
     </div>);
 }
 

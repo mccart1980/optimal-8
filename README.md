@@ -1011,6 +1011,24 @@ After changing the icon, raise the `?v=` number on the two icon links in
   prescription), the set buttons, the checklist, the move runner for the
   evening, and the whole day's chapters. `src/today.jsx` — the numbered lines
   and the check's four taps.
+- `src/showme.js`, `src/showme.jsx` — SHOW ME THE MOVE (brief 52): which
+  moving figure goes with which movement card, matched by the card's whole
+  name (a ladder card by its ladder and the level on its own line; the
+  left-side card shows the figure mirrored), the button the move runner
+  shows on a card that has one, and the full-screen figure with PAUSE, SLOW,
+  ANGLE and drag-to-turn. Opening it stops a running hold, which stays
+  stopped until GO ON. A card with no figure has no button, so figures
+  arrive a batch at a time: add the move to `src/moves.js` and its card to
+  `src/showme.js`, and `src/figures.test.js` holds both to each other.
+- `src/figure.js` — the figure's body: fixed bone lengths, two-bone limbs
+  solved from where the hand or foot is (the elbow and knee follow), a
+  two-part spine, timelines (`seq`, `both`), `mirror`, and `strain`, the
+  check that a pose is one a body could do. `src/moves.js` — the figures,
+  one timeline each, in metres, right side first; the walks run on the spot
+  with the floor moving under them. `src/figure-gl.js` — the picture: the
+  app's own small WebGL2 renderer (one light with a soft shadow, a fill, a
+  floor grid), drawn only while SHOW ME is open, with a flat 2D drawing for
+  a phone without WebGL2. No library, nothing fetched: it works offline.
 - `src/library.js` — exercise-library.md read into entries, and the matching
   of a row's name to its entry. `src/library.test.jsx` is the build check.
 - `src/prep.js` — PREP as data: the fourteen-week calendar row by row, the lift
