@@ -2,7 +2,7 @@ import { C } from "./ui.jsx";
 import { clusterTimer } from "./edge.js";
 import { jumpOf, jumpGate, TOP_CUE, STOP_RULE } from "./safety.js";
 import { SLED_FIELDS, roundFields, SETTLE_FIELDS, PACE_FIELDS, HONEST_FIELDS, LIGHTS_FIELDS, WW_CHECK_CUE, sessionBoxes, engHR } from "./camp.js";
-import { MON_WU, dipsAndRows, armsCircuit, shouldersCircuit, theBrace, carryBlock } from "./circuits.js";
+import { MON_WU, dipsAndRows, armsCircuit, shouldersCircuit, theBrace, carryBlock, circuitSecs } from "./circuits.js";
 import { lmPush, SPLEEFT_FAST, ARMS_THIRD, BIKE_THIRD, ROUNDS_LIB, ERG_ROUNDS_LIB, T20_LIB } from "./audit.js";
 import { primalOn } from "./primal.js";
 
@@ -242,7 +242,9 @@ const PSQ = { 1: psq(3, 65), 2: psq(3, 68), 3: psq(3, 70), 4: psq(3, 72), 5: psq
 export const prepPsq = (d) => (PSQ[d] ? Object.assign({}, PSQ[d]) : null);
 /* the week's pause squat: the week's own row, as the season builder hands
    it on (P4 again, the comeback, the Christmas rule), or the calendar's */
-export const psqOf = (rx) => (rx.psq !== undefined ? rx.psq : prepPsq(rx.d));
+export const psqOf = (rx) => { const q = rx.psq !== undefined ? rx.psq : prepPsq(rx.d);
+  /* THE CUTS, from 14 December (brief 51): the pause squat is out; the fast block's speed squat, power work, stays */
+  return q && rx.lean && !q.fast ? null : q; };
 export const psqLine = (q) => q.sets + " × " + q.reps + " @ " + q.pct + "%";
 /* Saturday's Romanian deadlift: the calendar's sets, six reps each */
 export const rdlOf = (rx) => Number(rx.rdl) || 0;
@@ -354,13 +356,21 @@ const engName = (key) => (rx) => (PENG[rx[key]] || PENG.easy).n;
 /* the week's circuits, dips and carries */
 const PREP_MON_PAIR = dipsAndRows({ L: "D", pfx: "p", rounds: (rx) => rx.dr, dips: (rx) => rx.dips,
   why: "Weighted dips are one of the best builders of chest and triceps there is, and the pressing strength carries straight to the bench; the rows balance them, pulling the shoulder back where punching pulls it forward. Strength rises with how often a lift is trained, and size with the hard sets a muscle gets a week: Monday adds both." });
-const PREP_MON_ARMS = armsCircuit({ L: "M", pfx: "p", rounds: (rx) => rx.circ,
+const PREP_MON_ARMS = armsCircuit({ L: "M", pfx: "p", rounds: (rx) => rx.circ, lean: (rx) => !!rx.lean,
   why: "Circuits build the same muscle as straight sets in far less time, and they train shoulders and arms that keep working when they're tired — a non-stop puncher's sixth round." });
 const PREP_MON = { pair: PREP_MON_PAIR, arms: PREP_MON_ARMS };
 const PREP_BRACE = theBrace({ L: "F", pfx: "p", rounds: (rx) => rx.circ, copen: (rx) => Math.min(rx.circ, 2),
   why: "Body-shot toughness comes down to the brace firing on time, the muscle wall that takes the shot, and the nerves. The drops train the timing and settle the nerves a little at a time; the ab wheel, the Pallof press, the Copenhagen plank and the carries build the wall. Being hit to the body for real is your coach's, when sparring starts." });
-const PREP_SHOULDERS = shouldersCircuit({ L: "I", pfx: "p", rounds: (rx) => rx.circ,
+const PREP_SHOULDERS = shouldersCircuit({ L: "I", pfx: "p", rounds: (rx) => rx.circ, hide: (rx) => !!rx.lean,
   why: "Your shoulders, traps and arms come first for the look, and a shoulder that keeps working tired is a guard that stays up in round six." });
+/* THE CUTS, from 14 December (brief 51): Thursday's circuit is the trap
+   bar shrugs alone, the circuit's rounds as sets; the lateral raises are
+   Monday's, the arms Monday's and Tuesday's */
+const PREP_SHRUGS = { L: "I", n: "Trap Bar Shrug", since: "2026-12-14", m: (rx) => Math.max(1, Math.round(circuitSecs([{ s: 35 }], rx.circ || 0, 0, 90) / 60)),
+  hide: (rx) => !rx.lean || !rx.circ, rest: "Rest 90 s", rt: 90, rxLine: (rx) => rx.circ + " × 10–12 · a second's hold at the top",
+  items: (rx) => [{ n: "Trap bar shrug", s: rx.circ + " × 10–12 · a second's hold at the top", cue: "Stand inside the trap bar, arms straight. Shrug straight up towards your ears, hold for a second, then lower to a full stretch. Never roll the shoulders.", id: "p_tbshrug", k: "wr", sets: rx.circ, reps: "10–12" }],
+  w: "Leave two reps in you. When every set reaches 12, go up next time.",
+  why: "The traps, for the look, heavy on the trap bar. The lateral raises are in Monday's arms circuit." };
 const PREP_FARMER = carryBlock({ L: "M", pfx: "p", kind: "farmer", runs: (rx) => rx.carry,
   why: "Grip, forearms and traps for the look, and a trunk that stays stiff under load. Last, so the grip is fresh for the chins." });
 const PREP_BEARHUG = carryBlock({ L: "H", pfx: "p", kind: "bear", runs: (rx) => (rx.testWeek ? 0 : rx.carry),
@@ -448,6 +458,9 @@ export const PS = {
 
   /* ---------------- WEDNESDAY ---------------- */
   wed: { n: "WEDNESDAY", t: "Strength — sled, drive and punch-position holds, the trap bar in its phase, the pause squat, the bench press and bench throws, chins and the muscle-up line, Nordics, neck holds, the farmer's carry", m: 60, ac: C.oxide, box: 1,
+    /* from THE CUTS: the pause squat out, the fast block's speed squat named */
+    tl: (rx) => (psqOf(rx) ? "Strength — sled, drive and punch-position holds, the trap bar in its phase, the speed squat, the bench press and bench throws, chins and the muscle-up line, Nordics, neck holds, the farmer's carry"
+      : "Strength — sled, drive and punch-position holds, the trap bar in its phase, the bench press and bench throws, chins and the muscle-up line, Nordics, neck holds, the farmer's carry"),
     intro: "The heavy morning, and the lift changes its shape by block. Every rep moves with intent; the watch says how fast, and the set ends at the velocity threshold. Then the week's second squat, lighter, with a pause.", b: [
     { L: "A", n: "Warm-up", m: 6, p: "P_WUW", rxLine: () => "6 min · then trap bar warm-up sets: bar × 5 · 50% × 3 · 70% × 2" },
     { L: "B", n: (rx) => (prepRepeatSled(rx) ? "Repeat Sled Starts" : "Heavy Sled Sprints"), m: 12, star: 1, hard: 1,
@@ -524,6 +537,7 @@ export const PS = {
 
   /* ---------------- THURSDAY ---------------- */
   thu: { n: "THURSDAY", t: "Throws + Engine 2 — throws and landmine, split squat, the Spanish hold, the second session, neck, hands, band catch, the shoulders circuit", m: 68, ac: C.brass, box: 1,
+    tl: "Throws + Engine 2 — throws and landmine, split squat, the Spanish hold, the second session, neck, hands, band catch, the trap bar shrugs",
     intro: "The third power dose, then the only loaded single-leg lift, the tendon hold, and the second conditioning session — always a different quality from Tuesday's.", b: [
     { L: "A", n: "Warm-up", m: 8, p: "P_WU", rxLine: () => "8 min · Tuesday's warm-up, then three easy throws of each at half effort",
       items: [{ n: "Three easy throws of each", s: "at half effort", cue: "A maximal rotational throw is the one movement in the morning nothing in the warm-up has rehearsed.", id: "p_easythrows", k: "chk" }] },
@@ -568,7 +582,8 @@ export const PS = {
     { L: "K", n: "Band Deceleration Catch", m: 2, rxLine: () => "2 × 8 per arm",
       items: [{ n: "Band deceleration catch", s: "2 × 8 per arm", cue: "As Monday: a light band anchored behind you at shoulder height, the end in your hand, in your stance. Punch the arm out fast; the band snatches it back — brake it hard and stop it dead in the last third of the return.", id: "p_decel_thu", k: "chk" }],
       why: "Twice a week, because the muscles that brake your arm have to keep up with your punching." },
-    PREP_SHOULDERS] },
+    PREP_SHOULDERS,
+    PREP_SHRUGS] },
 
   /* ---------------- FRIDAY ---------------- */
   fri: { n: "FRIDAY", t: "Sleep", m: 0, ac: C.moss, sleep: 1, free: 1,

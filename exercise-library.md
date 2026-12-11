@@ -240,9 +240,9 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 ## SHOULDERS, ARMS AND TRAPS
 
-**THE ARMS CIRCUIT** — Monday: incline dumbbell curls × 10–12, overhead triceps extensions × 10–12, lateral raises × 15 and rear-delt flies × 15, back to back. Twenty seconds between exercises, ninety seconds after each round. Leave two reps in you on each; when every round reaches the top of the range, go up a dumbbell next time.
+**THE ARMS CIRCUIT** — Monday: incline dumbbell curls × 10–12, overhead triceps extensions × 10–12 and lateral raises × 15, back to back; in the camp, rear-delt flies × 15 after them. Twenty seconds between exercises, ninety seconds after each round. Leave two reps in you on each; when every round reaches the top of the range, go up a dumbbell next time.
 
-**THE SHOULDERS CIRCUIT** — Thursday: lateral raises × 15, trap bar shrugs × 10–12, hammer curls × 10–12 and rope pushdowns × 12–15, back to back. Twenty seconds between exercises, ninety seconds after each round. Leave two reps in you on each; when every round reaches the top of the range, go up next time.
+**THE SHOULDERS CIRCUIT** — Thursday, until 14 December: lateral raises × 15, trap bar shrugs × 10–12, hammer curls × 10–12 and rope pushdowns × 12–15, back to back. From 14 December Prep's Thursday is the trap bar shrugs alone. Twenty seconds between exercises, ninety seconds after each round. Leave two reps in you on each; when every round reaches the top of the range, go up next time.
 
 **LATERAL RAISE** — A dumbbell in each hand at your sides. Raise them out to shoulder height, elbows leading, hands flat with your thumbs level with your little fingers, and lower slowly. A flat hand works the side of the shoulder hardest; thumbs up moves the work to the front, thumbs down to the back and the traps.
 

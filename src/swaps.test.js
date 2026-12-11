@@ -75,7 +75,7 @@ describe("THE SWAPS, from Monday 7 December", () => {
     [4, 8, 12].forEach((w) => expect(items("sun", "Preacher Curl + Overhead Triceps Extension", sw(w)).map((i) => i.s.slice(0, 3))).toEqual(["2 ×", "2 ×"]));
     const b = blk("sun", "Preacher Curl + Overhead Triceps Extension", sw(1));
     expect([b.L, b.since, b.pair, b.m]).toEqual(["EP", "2026-12-07", 1, 7]);
-    expect(b.why).toMatch(/Kassiano, 2025/);
+    expect(b.why(sw(1))).toMatch(/Kassiano, 2025\), so Sunday has both\. Overhead triceps extensions/);
   });
 
   it("the chest-supported shrug: in the dumbbell shrug's place, 3 × 10–15 with a second's hold, straight into the cable crunch, a minute after each pair", () => {
@@ -158,7 +158,9 @@ describe("the library and the document", () => {
     const card = (n) => sun.find((c) => c.n === n);
     expect(card("Preacher Curl + Overhead Triceps Extension").lib.map((e) => e.n)).toEqual(["PREACHER CURL", "OVERHEAD TRICEPS EXTENSION"]);
     expect(card("Chest-Supported Shrug + Cable Crunch").lib.map((e) => e.n)).toEqual(["CHEST-SUPPORTED SHRUG", "CABLE CRUNCHES"]);
-    expect(card("Seated Calf Raise + Dumbbell Side Bend").lib.map((e) => e.n)).toEqual(["SEATED CALF RAISE", "DUMBBELL SIDE BEND"]);
+    /* from THE CUTS (14 December, brief 51) the side bend is on its own, the calf raise out */
+    expect(card("Dumbbell Side Bend").lib.map((e) => e.n)).toEqual(["DUMBBELL SIDE BEND"]);
+    expect(card("Seated Calf Raise + Dumbbell Side Bend")).toBeUndefined();
   });
   it("the document: THE SWAPS, the week's table, Sunday's page and the reasons", () => {
     const sw41 = sppMd.slice(sppMd.indexOf("## THE SWAPS — FROM MONDAY 7 DECEMBER"), sppMd.indexOf("## MONDAY · LOWER STRENGTH"));

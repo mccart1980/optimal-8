@@ -79,7 +79,8 @@ describe("the mornings: the movement block", () => {
     expect(b.textContent).toMatch(/LEVEL 3 OF 6 — Low tiger crawl: the bear walk with your knees an inch off the floor/);
     expect(b.textContent).toMatch(/LEVEL 2 OF 4 — Table crab walk: /);
   });
-  it("the week's blocks: Wednesday three lengths of three lines, Thursday one of two, Saturday 8 minutes (7 the Saturday before), Sunday with the get-up and the carry", async () => {
+  /* Saturday 12 December is one of THE EARLY START's days (brief 51): the last Saturday of the old block is 5 December */
+  it("the week's blocks: Wednesday three lengths of three lines, Thursday one of two, Saturday 8 minutes (7 on Saturday 5 December, 8 already on the 12th), Sunday with the get-up and the carry", async () => {
     await at(2026, 12, 16, live());
     let b = pick("The movement block");
     expect(pres(b)[0]).toBe("9 min · crawl, crab and squat");
@@ -91,8 +92,11 @@ describe("the mornings: the movement block", () => {
     expect((b.textContent.match(/1 × 10 m · or 30 s/g) || []).length).toBe(2);
     expect([/Leg swings/.test(b.textContent), /World's greatest stretch/.test(b.textContent), /A-skips/.test(b.textContent), /Hip airplanes/.test(b.textContent)]).toEqual([true, true, true, false]);
     again();
-    await at(2026, 12, 12, live());
+    await at(2026, 12, 5, live());
     expect(pres(pick("The movement block"))[0]).toBe("7 min · mid-back and shoulders");
+    again();
+    await at(2026, 12, 12, live());
+    expect(pres(pick("The movement block"))[0]).toBe("8 min · crawl and crab, then the shoulders");
     again();
     await at(2026, 12, 19, live());
     expect(pres(pick("The movement block"))[0]).toBe("8 min · crawl and crab, then the shoulders");
@@ -116,13 +120,31 @@ describe("the mornings: the movement block", () => {
 });
 
 describe("the evenings: primal practice, RANGE and the two flows", () => {
-  it("the last evenings before: Saturday 12 December RANGE with its 26 cards, Sunday 13 December Session B; nothing primal and no home pushes", async () => {
-    await at(2026, 12, 12, live());
+  /* THE EARLY START (brief 51): primal movement ran from Friday 11 December, so the last evenings before it are that week's Thursday and the weekend before */
+  it("the last evenings before: Saturday 5 December RANGE with its 26 cards, Sunday 6 December Session B, Thursday 10 December the upper pushes and RANGE; nothing primal and no home pushes", async () => {
+    await at(2026, 12, 5, live());
     expect(evening()).toEqual(["RANGE"]);
     expect(pick("RANGE").textContent).toMatch(/CARD 1 OF 26/);
     again();
-    await at(2026, 12, 13, live());
+    await at(2026, 12, 6, live());
     expect(evening()).toEqual(["Session B · shoulders, mid-back, neck, wrists, ankles"]);
+    again();
+    await at(2026, 12, 10, live());
+    expect(wholeDay().filter((r) => /pushes|Primal|RANGE|Session/.test(r))).toEqual(["Achilles pushes", "Knee pushes", "The upper pushes", "RANGE"]);
+  });
+  it("started early: Friday 11 December the forearm pushes, the practice and RANGE; Saturday 12 the practice and RANGE; Sunday 13 primal flow B", async () => {
+    await at(2026, 12, 11, live());
+    expect(wholeDay().filter((r) => /home pushes|Primal|RANGE|Session|upper pushes/.test(r))).toEqual(["The home pushes · forearms", "Primal practice", "RANGE"]);
+    expect(pres(pick("Primal practice"))[0]).toBe("11 min");
+    expect(pres(pick("RANGE"))[0]).toBe("25 min");
+    expect(pres(pick("The home pushes · forearms"))[0]).toBe("14 min · 8 out of 10, the first two weeks");
+    again();
+    await at(2026, 12, 12, live());
+    expect(evening()).toEqual(["Primal practice", "RANGE"]);
+    again();
+    await at(2026, 12, 13, live());
+    expect(evening()).toEqual(["Primal flow B · the shoulders and the spine"]);
+    expect(pres(pick("Primal flow B · the shoulders and the spine"))[0]).toBe("31 min");
   });
   it("Monday 14 December: primal practice, 10 minutes and six cards, then RANGE, 17 minutes and fourteen cards", async () => {
     await at(2026, 12, 14, live());
@@ -415,7 +437,7 @@ describe("Strength, Power and Physique: the abs moved up, and the pairs", () => 
     expect(sl(wholeDay(), "Landmine Rotation", 5)).toEqual(["Landmine Rotation", "Assault Bike Bursts", "Pressure Rounds, Arms-Only Third Minute", "Ab Wheel Rollout", "Chest-Supported Row + Weighted Dip"]);
     expect(pres(pick("Ab Wheel Rollout"))[0]).toBe("3 × 8–10 · Rest 60 s");
   });
-  it("Thursday 10 December the shrug after the deadlift and the sit-up last; Thursday 17 December the Nordics, then the two back to back, then the hip pair", async () => {
+  it("Thursday 10 December the shrug after the deadlift and the sit-up last; Thursday 17 December the Nordics, then the two back to back, then the hip pair, the pause squat out (THE CUTS)", async () => {
     await at(2026, 12, 10, live());
     let rows = wholeDay();
     expect(sl(rows, "Trap Bar Deadlift", 2)).toEqual(["Trap Bar Deadlift", "Trap Bar Shrug"]);
@@ -423,7 +445,7 @@ describe("Strength, Power and Physique: the abs moved up, and the pairs", () => 
     again();
     await at(2026, 12, 17, live());
     rows = wholeDay();
-    expect(sl(rows, "Trap Bar Deadlift", 6)).toEqual(["Trap Bar Deadlift", "Pause Squat", "Nordic Curls", "Trap Bar Shrug + Weighted Decline Sit-Up", "Copenhagen lifts", "Star side plank"]);
+    expect(sl(rows, "Trap Bar Deadlift", 5)).toEqual(["Trap Bar Deadlift", "Nordic Curls", "Trap Bar Shrug + Weighted Decline Sit-Up", "Copenhagen lifts", "Star side plank"]);
     expect(rows.filter((r) => r === "Trap Bar Shrug" || r === "Weighted Decline Sit-Up")).toEqual([]);
   });
   it("the pair's card: each half its own line, weight box and three sets; a set of the shrug starts no clock, a set of the sit-up starts the 75 seconds; each logs under the name it always had", async () => {
@@ -440,12 +462,13 @@ describe("Strength, Power and Physique: the abs moved up, and the pairs", () => 
     fireEvent.click(screen.getByRole("button", { name: "Close timer" }));
     expect(logKeys().filter((k) => /-(s_tbshrug|s_situp)$/.test(k)).map((k) => k.replace(/^.*-/, "")).sort()).toEqual(["s_situp", "s_tbshrug"]);
   });
-  it("Wednesday 16 December: the lateral raise and the drops back to back, four sets to three, then the side neck raise and the woodchop; Wednesday 9 December as it was", async () => {
+  it("Wednesday 16 December: the cable crunch on its own (THE CUTS), the lateral raise and the drops back to back, four sets to three, then the side neck raise and the woodchop; Wednesday 9 December as it was", async () => {
     await at(2026, 12, 9, live());
     expect(sl(wholeDay(), "Reverse Pec-Deck + Cable Crunch", 5)).toEqual(["Reverse Pec-Deck + Cable Crunch", "Dumbbell Lateral Raise", "Side Neck Raise + Medicine-Ball Drops", "Cable Woodchop", "The Nasal Run"]);
     again();
     await at(2026, 12, 16, live());
-    expect(sl(wholeDay(), "Reverse Pec-Deck + Cable Crunch", 4)).toEqual(["Reverse Pec-Deck + Cable Crunch", "Dumbbell Lateral Raise + Medicine-Ball Drops", "Side Neck Raise + Cable Woodchop", "The Nasal Run"]);
+    expect(sl(wholeDay(), "Forearm Turns", 5)).toEqual(["Forearm Turns", "Cable Crunch", "Dumbbell Lateral Raise + Medicine-Ball Drops", "Side Neck Raise + Cable Woodchop", "The Nasal Run"]);
+    expect(pres(pick("Cable Crunch"))[0]).toBe("3 × 10–15 · one or two left · Rest 60 s");
     let card = pick("Dumbbell Lateral Raise + Medicine-Ball Drops");
     expect(pres(card)).toEqual(["back to back · 45 s after each pair · the lateral raise's last set on its own", "4 × 12–20 · the last set to failure, then 30% lighter and go again · straight into the drops", "3 × 8 · a 3 kg ball, up to 6 · Rest 45 s"]);
     expect([...card.querySelectorAll("[data-pair-part]")].map((p) => p.querySelectorAll("[data-set-btn]").length)).toEqual([4, 3]);
@@ -453,21 +476,22 @@ describe("Strength, Power and Physique: the abs moved up, and the pairs", () => 
     expect(pres(card)).toEqual(["back to back · 45 s after each pair", "3 × 12–15 each side · no weight to start · straight into the woodchop", "3 × 10 each side · low to high · Rest 45 s"]);
     expect([...card.querySelectorAll("[data-pair-part]")].map((p) => p.querySelectorAll("[data-set-btn]").length)).toEqual([3, 3]);
   });
-  it("Saturday 19 December: the landmine rotation after the bench and pull-ups, the lateral raise and the leg raise back to back, the hip pair last; Sunday 20 December the face pull and the drops back to back, three sets to two", async () => {
+  /* THE CUTS (brief 51) take the lateral raise out of Saturday's pair and the face pull out of Sunday's from the
+     same Monday: the leg raise and the drops run on their own */
+  it("Saturday 19 December: the 4 × 4, the pull-ups, the landmine rotation, the hanging leg raise on its own, the hip pair last; Sunday 20 December the drops on their own after the shrug and crunch", async () => {
     await at(2026, 12, 19, live());
-    expect(sl(wholeDay(), "Bench Press, Touch and Go + Pull-Up", 5)).toEqual(["Bench Press, Touch and Go + Pull-Up", "Landmine Rotation", "Cable Lateral Raise + Hanging Leg Raise", "Copenhagen lifts", "Star side plank"]);
-    let card = pick("Cable Lateral Raise + Hanging Leg Raise");
-    expect(pres(card)[0]).toBe("back to back · 60 s after each pair");
-    expect([...card.querySelectorAll("[data-pair-part]")].map((p) => p.querySelectorAll("[data-set-btn]").length)).toEqual([3, 3]);
+    expect(sl(wholeDay(), "The 4 × 4 Intervals", 6)).toEqual(["The 4 × 4 Intervals", "Pull-Up", "Landmine Rotation", "Hanging Leg Raise", "Copenhagen lifts", "Star side plank"]);
+    let card = pick("Hanging Leg Raise");
+    expect(pres(card)[0]).toBe("3 × 8–12 · Rest 60 s");
+    expect(card.querySelectorAll("[data-set-btn]").length).toBe(3);
     again();
     await at(2026, 12, 20, live());
-    expect(sl(wholeDay(), "Cable Lateral Raise", 3)).toEqual(["Cable Lateral Raise", "Face Pull + Medicine-Ball Drops", "Chest-Supported Shrug + Cable Crunch"]);
-    card = pick("Face Pull + Medicine-Ball Drops");
-    expect(pres(card)).toEqual(["back to back · 60 s after each pair · the face pull's last set on its own", "3 × 15–20 · one or two left · straight into the drops", "2 × 8 · Wednesday's ball · Rest 60 s"]);
-    expect([...card.querySelectorAll("[data-pair-part]")].map((p) => p.querySelectorAll("[data-set-btn]").length)).toEqual([3, 2]);
+    expect(sl(wholeDay(), "Forearm Turns", 3)).toEqual(["Forearm Turns", "Chest-Supported Shrug + Cable Crunch", "Medicine-Ball Drops"]);
+    card = pick("Medicine-Ball Drops");
+    expect(pres(card)[0]).toBe("2 × 8 · Wednesday's ball · Rest 45 s");
   });
-  it("Monday 14 December is in the order it had: the ankle three, then the calf raise and leg raises, the dead bug and woodchop, the rear delts", async () => {
+  it("Monday 14 December is in the order it had: the ankle three, then the calf raise and leg raises, the dead bug and woodchop; the rear delts out (THE CUTS)", async () => {
     await at(2026, 12, 14, live());
-    expect(sl(wholeDay(), "Bulgarian Split Squat", 7)).toEqual(["Bulgarian Split Squat", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow", "Towel Calf Raise + Hanging Leg Raise", "Dead Bug + Cable Woodchop", "Chest-Supported Rear-Delt Raise"]);
+    expect(sl(wholeDay(), "Bulgarian Split Squat", 7)).toEqual(["Bulgarian Split Squat", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow", "Towel Calf Raise + Hanging Leg Raise", "Dead Bug + Cable Woodchop", "300 ml water, the creatine in it"]);
   });
 });

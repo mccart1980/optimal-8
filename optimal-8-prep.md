@@ -82,6 +82,16 @@ Prep runs them at its circuits' rounds: three in weeks 1–4 and 6–8, two in w
 9. **Hanging leg raise** — Saturday, 8–12 a round. Hang from the bar, curl your pelvis up and lift your knees to your chest without swinging, then lower slowly. Straight legs once that gets easy.
 10. **Kneeling jump into box jump** — Tuesday, in the box jumps' place: 3 × 2, 4 × 2 in weeks 11–13. Rest 90 seconds. Kneel tall on a mat, toes tucked under, a knee-high box about a metre in front of you. Swing your arms back, then throw them forward and snap your hips through to jump onto your feet, landing in a half squat. Straight away, jump onto the box as high as you can, land soft and step down. Kneel again and start each rep still. Each rep is two jumps, so the reps go from 3 to 2. From your knees the legs can't use a dip and a bounce, so all of the jump comes from snapping your hips through: the same drive that turns a punch from the back foot.
 
+## THE CUTS — FROM MONDAY 14 DECEMBER
+
+**On 10 December you set the order: power first, then strength, then the look, with every movement block left as it is. From Monday 14 December Prep loses three pieces that added least for their time, as Strength, Power and Physique does. The camp doesn't change.** Before that Monday every page reads as it did.
+
+- **Wednesday's pause squat is out.** Saturday's squat in its phase is the week's heavy squat, and the trap bar comes before it on Wednesday. In weeks 11–13 the speed squat stays, 3 × 3 at 70%, 2 × 3 in week 13: it's power work, and power comes first.
+- **Monday's arms circuit loses the rear-delt fly:** incline curls, overhead triceps extensions and lateral raises. The ring rows and Sunday's face pulls keep the backs of the shoulders working.
+- **Thursday's shoulders circuit becomes the trap bar shrugs alone:** the circuit's rounds as sets, 10–12 reps with a second's hold at the top, 90 seconds between. The lateral raises are Monday's and in Wednesday's trap bar rest; the arms keep Monday's curls and extensions, the chins, the dips and the bench.
+
+In a week of three rounds that's Monday about 3 minutes shorter, Wednesday 8 and Thursday 8: about 19 minutes a week; about 13 in a week of two.
+
 ---
 
 ## THE CALENDAR — THE FOURTEEN WEEKS, THEN THE CAMP
@@ -251,6 +261,8 @@ Back to back, 20 seconds between exercises, 90 seconds after each round. Leave t
 
 Circuits build the same muscle as straight sets in far less time, which is how the extra work fits — and they train shoulders and arms that keep working when they're tired, which is a non-stop puncher's sixth round.
 
+**From Monday 14 December the rear-delt fly is out:** three exercises a round. THE CUTS, above.
+
 **4 · 0:29 — EASY, NOSE ONLY · 40 min**
 
 Bike, or a run once your legs and ankles are used to it — a run builds the base faster but costs more. Heart rate on the strap and the average logged: 65–75% of the peak heart rate from the 20-minute test, no higher. The output at that heart rate is the number that should climb. Nose the whole way; if you can't hold a sentence, slow down. Forty minutes every week, after the upper-body work. Boring on purpose. Fine on an empty stomach.
@@ -358,6 +370,8 @@ Warm-up sets: bar × 5, 50% × 3 — the trap bar has already warmed your legs. 
 
 A two-second pause takes 10–15% off what you can lift, so a paused triple at 75% is a hard triple, and it never goes above 75%. The week's second squat: Saturday's comes after the sprints and the jumps, so this one is lighter and on its own, and your legs get two squat days a week instead of one. The pause takes the bounce out — the drive starts from a dead stop.
 
+**From Monday 14 December the pause squat is out; the speed squat in weeks 11–13 stays:** THE CUTS, above.
+
 **6 · 0:42 — BENCH PRESS + BENCH THROWS · 12 min**
 
 **THE BENCH PRESS, every week from week 1.** Warm-up sets: bar × 10, 40% × 5, 60% × 3, 75% × 2. Pins at chest height, no collars — you're alone. The same phases as the trap bar: **weeks 1–3 SLOW LOWERING** — five seconds down to the chest, touch, then drive: 3 × 5 at 70%, then 3 × 5 at 72%, then 4 × 5 at 72%. **Weeks 4–5 NORMAL TEMPO** — 4 × 5 at 75%, then 3 × 5 at 70%; week 5 starts with the working-weight check. **Weeks 6–7 PAUSED** — 3 × 3 at 80%, then 84%, the bar dead still on the chest for 2 seconds, then drive. **Week 8 FAST** — 4 × 2 at 87%. **Week 9** — the top triple: sets of three going up until one is hard but leaves one or two in you, pins set; × 1.08 is the new working max; then 2 × 2 at 85% of it. **Week 10** — 2 × 3 at 65%, fast. **Weeks 11–13 CONTRAST** — 2 reps at 85% → rest 20 seconds → 3 bench throws → rest 2½ minutes; three rounds. **Week 14** — the top triple again, no back-off sets. Your main upper-body lift, and you don't test a lift you don't train.
@@ -436,6 +450,8 @@ Back to back, 20 seconds between exercises, 90 seconds after each round. Leave t
 - **Trap bar shrug × 10–12** — stand inside the bar, shrug straight up, hold 1–2 seconds at the top, lower slowly. Never roll the shoulders. The traps are part of the look, and they back up the neck.
 - **Hammer curl × 10–12** — dumbbells with your thumbs up and your elbows still; curl to the shoulder and lower slowly.
 - **Rope pushdown × 12–15** — a rope on a high cable, elbows pinned to your sides; push down and split the rope at the bottom, then let it back up slowly.
+
+**From Monday 14 December it's the trap bar shrugs alone:** the circuit's rounds as sets, 10–12 reps, a second's hold at the top, 90 seconds between. About 5 minutes in a week of three. THE CUTS, above.
 
 **Done · ~1:21 (~1:25 when the session is 28 minutes).** Tonight: the easy thirty, then the sauna in weeks 6–13, RANGE, the skill block.
 
@@ -566,6 +582,7 @@ Prep is the everyday program — the one you run whenever there's no fight — s
 - **Wednesday — the bench press every week, lateral raises in the trap bar's rest, and the farmer's carry.**
 - **Thursday — the shoulders circuit:** lateral raises, trap bar shrugs, hammer curls, rope pushdowns.
 - **Saturday — the bear-hug carry.** Sunday keeps the suitcase carries and the face pulls.
+- **From Monday 14 December:** the arms circuit without the rear-delt flies, and Thursday the trap bar shrugs alone, the circuit's rounds as sets. THE CUTS, above.
 
 | Weeks | The three circuits | Dips and ring rows | The two carries |
 |---|---|---|---|

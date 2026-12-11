@@ -67,6 +67,7 @@ import {
 import {
   SPP_PH, SPPENG, SPPENG_MENU, SPPROTO, SPP_READY_LINE, sppSess, sppRx, sppTests, sppVelPhase, sppPhotoDay, sppMainLine, sppPsq, sppPp, sppSprints,
   ENGINE_SINCE, sppEasyHour, sppSunRun, AUDIT_SINCE, sppAudit, spp44Short, sppTread, sppPrRounds, sppArms, FIT_SINCE, SWAP_SINCE, sppOrder, sppComeback,
+  LEAN_SINCE, sppLean,
 } from "./spp.js";
 import {
   buildSeason, rowOn, rowForDay, rowByKey, rowRx, rowDates, monOf as mondayIso, planStartFor, describeSeason, fitnessFromFade, headOpenOn,
@@ -172,8 +173,12 @@ const defaultStart = () => { const t = new Date(); const dow = (t.getDay() + 6) 
    names what the audit replaced says what the week holds now (`au`: the
    words that went, and the words in their place) */
 /* BETWEEN TWO FIGHTS (brief 40): the easy week and the weeks after it say what they are, not which of the camp's phases they borrow */
+/* a day's line under its name: the newest the week has — from THE CUTS
+   (brief 51) its lean line, which may read the week (tl) */
+const dayLineOf = (src, rx) => { const tl = rx && rx.lean && src.tl ? (typeof src.tl === "function" ? src.tl(rx) : src.tl) : null;
+  return String(tl || (sysOn(rx) && src.tn) || (rx.sw && src.ts) || (rx.fit && src.tf) || (rx.au && src.ta) || (rx.tw && src.tt) || src.t || ""); };
 const betweenUnder = (rx) => (!rx || !rx.between ? null : rx.trans ? "THE EASY WEEK BETWEEN FIGHTS" : "BETWEEN FIGHTS · " + String(rx.block || "").toUpperCase());
-const phNote = (P, rx) => (rx && rx.between && rx.trans ? BETWEEN_INTRO : betweenNote(rx) ? betweenNote(rx) : P && P.spp && rx && rx.afterSpp ? P.spp : P && P.note && rx && rx.au && P.au ? P.note.replace(P.au[0], P.au[1]) : (P || {}).note);
+const phNote = (P, rx) => (rx && rx.between && rx.trans ? BETWEEN_INTRO : betweenNote(rx) ? betweenNote(rx) : P && P.spp && rx && rx.afterSpp ? P.spp : P && P.note && rx && rx.lean && P.lean ? P.note.replace(P.lean[0], P.lean[1]) : P && P.note && rx && rx.au && P.au ? P.note.replace(P.au[0], P.au[1]) : (P || {}).note);
 const PH = {
   b1: { n: "BUILD", long: "BLOCK 1 · BUILD", ac: C.moss, vl: "25–30%",
     note: "The most volume in the cycle — four sets of rows, three of split squats. Drop landings. Jump circuit at 2 rounds, punch throws at 3, Nordics ramping up. Week 1 finds your trap bar and push press numbers.",
@@ -304,8 +309,22 @@ const jeffOn = (row) => { const k = lastMoveTest(row); if (!k) return false;
 const JEFF = new WeakMap();
 const jeffMemo = (row) => { const h = JEFF.get(row); if (h && h.log === GATE.log && h.start === MOVE.start) return h.v;
   const v = jeffOn(row); JEFF.set(row, { log: GATE.log, start: MOVE.start, v }); return v; };
-const moveOf = (row) => { const mw = row && row.mon ? moveWeekOf(row.mon, MOVE.start) : null;
-  return { mw, tw: mw ? tendonWeekOf(row.mon) : 0, jeff: mw && movePhase(mw) === "own" ? jeffMemo(row) : false, au: auditOn(row && row.mon) }; };
+/* THE EARLY START (brief 51). The changes of Monday 14 December 2026 —
+   the tendon system, primal movement, the third tendon session at home,
+   the abs moved up and the pairs, and THE CUTS — were started three days
+   early, at the user's word on Friday 11 December. Friday 11, Saturday 12
+   and Sunday 13 December keep their own week: its number, its
+   percentages, its MOVE week. They read those changes as the week of 14
+   December does: the tendon work's week is that Monday's (so the system's
+   week 1, eased in), and the cuts are on. Every day does its own sum, as
+   a comeback week's days do (rxFor); the week views read the week as
+   written; Monday 7 to Thursday 10 December stay as they were trained. */
+export const EARLY = { from: "2026-12-11", to: "2026-12-13", as: "2026-12-14" };
+export const earlyIso = (d) => !!d && d >= EARLY.from && d <= EARLY.to;
+/* the Monday a row's dated changes are read by: its own, but on an early day */
+const gateMon = (row, early) => (early ? EARLY.as : row && row.mon);
+const moveOf = (row, early) => { const mw = row && row.mon ? moveWeekOf(row.mon, MOVE.start) : null;
+  return Object.assign({ mw, tw: mw ? tendonWeekOf(gateMon(row, early)) : 0, jeff: mw && movePhase(mw) === "own" ? jeffMemo(row) : false, au: auditOn(row && row.mon) }, early ? { early: 1 } : null); };
 /* the classic's weeks have no rows: its Monday is counted from its start.
    The audit's changes run by the same Monday, with or without MOVE. */
 const classicMove = (rx, mac, w) => { const c = SEASON.cstart; if (!c || !c.start) return rx;
@@ -341,18 +360,20 @@ const baseRxFor = (w) => R[w] || R[1];
 const fLm = (rx) => (rx.pp && rx.pp.sc ? { sets: rx.pp.sets || 4, reps: rx.pp.reps || 3 } : { sets: 0, reps: 0 });
 /* A week of the season, as the builder writes it. The block phase names
    the week; the lift phase names what the bar does inside it. */
-const seasonRxFor = (mac, w, edge) => {
+const seasonRxFor = (mac, w, edge, early) => {
   const row = seasonRow(mac, w);
   if (!row) return mac === "P" ? Object.assign({}, prepRx(1), { w, lift: "slow", ph: "accumulate", doc: 1, prep: 1 }) : mac === "S" ? Object.assign({}, sppRx(1), { w, kw: w, doc: 1, spp: 1 }) : mac === "T" || mac === "H" ? transRx(w) : { w, ph: "c1", pre: 1 };
   const rx = rowRx(row, edge);
-  if (row.program === "prep") return gated(Object.assign({}, rx, { w, kw: w, lift: rx.ph, ph: prepPhaseOf(rx.doc), bw: null, prep: 1 }, moveOf(row)), "P", w);
+  /* THE CUTS, from Monday 14 December (brief 51): rx.lean, in Strength, Power and Physique and in Prep (spp.js, prep.js) */
+  const gm = gateMon(row, early), lean = !!gm && gm >= LEAN_SINCE;
+  if (row.program === "prep") return gated(Object.assign({}, rx, { w, kw: w, lift: rx.ph, ph: prepPhaseOf(rx.doc), bw: null, prep: 1, lean }, moveOf(row, early)), "P", w);
   if (row.program === "spp") { const mw = moveWeekOf(row.mon, MOVE.start);
-    return gated(sppAudit(Object.assign({}, rx, { w, kw: w, bw: null, spp: 1, mon: row.mon, mw, jeff: mw && movePhase(mw) === "own" ? jeffOn(row) : false,
-      eb: !!row.mon && row.mon >= ENGINE_SINCE, tw: mw ? tendonWeekOf(row.mon) : 0, au: !!row.mon && row.mon >= AUDIT_SINCE,
+    return gated(sppLean(sppAudit(Object.assign({}, rx, { w, kw: w, bw: null, spp: 1, mon: row.mon, mw, jeff: mw && movePhase(mw) === "own" ? jeffOn(row) : false, lean,
+      eb: !!row.mon && row.mon >= ENGINE_SINCE, tw: mw ? tendonWeekOf(gm) : 0, au: !!row.mon && row.mon >= AUDIT_SINCE,
       /* the trim, from Monday 30 November, and Sunday's swaps, from Monday 7 December (spp.js) */
-      fit: !!row.mon && row.mon >= FIT_SINCE, sw: !!row.mon && row.mon >= SWAP_SINCE })), "S", w); }
-  if (row.program === "camp" || row.program === "pre") return gated(Object.assign({}, rx, { kw: w }, moveOf(row)), "C", w);
-  return Object.assign({}, rx, { kw: w }, moveOf(row));
+      fit: !!row.mon && row.mon >= FIT_SINCE, sw: !!row.mon && row.mon >= SWAP_SINCE }, early ? { early: 1 } : null))), "S", w); }
+  if (row.program === "camp" || row.program === "pre") return gated(Object.assign({}, rx, { kw: w }, moveOf(row, early)), "C", w);
+  return Object.assign({}, rx, { kw: w }, moveOf(row, early));
 };
 /* THE TENDON GATE, from the Sunday check, separately from the colours:
    Achilles or knee at 3 or more — no reactive jumps next week, the tendon
@@ -425,9 +446,12 @@ const comebackRow = (w, day) => { if (!COMEBACK.spans.length || !day || !MODE.ma
   const row = seasonRow(MODE.mac, w); if (!row || !row.mon || (row.program !== "spp" && row.program !== "camp")) return null;
   const d = addDays(row.mon, DAYS.indexOf(day));
   return COMEBACK.spans.some((x) => d >= x.from && d <= x.to) ? row : null; };
+/* is this day of the season's week one of THE EARLY START's? */
+const earlyOn = (w, day) => { if (!day || !MODE.mac) return false; const row = seasonRow(MODE.mac, w);
+  return !!row && !!row.mon && earlyIso(addDays(row.mon, DAYS.indexOf(day))); };
 const rxFor = (w, day) => {
   if (MODE.mac) { const cb = comebackRow(w, day);
-    const rx = seasonRxFor(MODE.mac, w, MODE.trans || MODE.pre ? true : cb ? false : edgeOnFor(w, day));
+    const rx = seasonRxFor(MODE.mac, w, MODE.trans || MODE.pre ? true : cb ? false : edgeOnFor(w, day), earlyOn(w, day));
     /* between two fights the back-in Saturday runs only on a green morning */
     if (MODE.trans) return easyDayRx(rx, day, day ? (EDGE.ready || {})[dayKey(MODE.mac, w, day)] : null);
     return cb ? (cb.program === "spp" ? sppComeback(rx) : campComeback(rx)) : rx; }
@@ -988,7 +1012,9 @@ export const dayMinutes = (day, rx) => realBlocks(day, rx).filter((b) => !(b.rev
    carries its Monday (mon) where the season knows it. */
 export const countsOn = (block, isoDay) => !(isoDay && block.since && isoDay < block.since);
 const countedBlocks = (day, rx) => { const iso = rx && rx.mon ? addDays(rx.mon, DAYS.indexOf(day)) : null;
-  return realBlocks(day, rx).filter((x) => countsOn(x, iso)); };
+  /* an early day (THE EARLY START) counts the cards Monday 14 December does */
+  const at = rx && rx.early && iso && iso < EARLY.as ? EARLY.as : iso;
+  return realBlocks(day, rx).filter((x) => countsOn(x, at)); };
 /* The running order for today, with the day's readiness already resolved
    into it: on a red day the hard steps are not shown as struck-through
    conditions, they are simply not in the order. */
@@ -2093,7 +2119,7 @@ function Today(props) {
     calis, taper, rangeWeek, campLabel, peakHR, setEasyPeak,
     morning, setMorning, weekDates, st, imRec, setTick,
     checkA, setCheckA, readNow, openTool, sound, flowAt, setFlowAt, photoPrompt,
-    fday, setFday, menu, cook, fuelPhase, stopTimer, setHead, wt, focus, setFocus, nav, dockUp,
+    fday, setFday, menu, cook, fuelPhase, stopTimer, setHead, wt, focus, setFocus, nav, dockUp, boxNights,
   } = props;
 
   /* the log as it is now, for writes from inside a running timer */
@@ -2434,7 +2460,7 @@ function Today(props) {
   /* Strength, Power and Physique's easy hour is Saturday evening's, from
      the engine base's first week; before it, its easy work was the two
      nasal runs */
-  const sppEH = MODE.spp ? sppEasyHour(rx) : 0;
+  const sppEH = MODE.spp ? sppEasyHour(rx, boxNights) : 0;
   const weekend = MODE.spp ? (day === "sat" && sppEH > 0) : MODE.camp ? (day === "sun" && !!rx.sim) : (day === "sat" || day === "sun");
   const saunaWater = (a) => fuelItems.find((x) => x.anchor === a);
   /* the sauna and its two water rows: in PREP and CAMP straight after the
@@ -2637,7 +2663,7 @@ function Today(props) {
     if (!sessList.length) { const it = sessItems[0], blank = !!it && it.id === "S:blank";
       if (it && it.id === "S:ill") return { state: "rest", over, title: "Ill — no training today", text: ILL_TODAY + " " + ILL_BACK };
       return { state: "rest", over, title: blank ? titleCase(it.n) : "Rest day", text: blank ? (it.desc || []).join(" ") : "Sleep. No alarm." }; }
-    const src = sessFor(srcDay, rx) || own, line = String((sysOn(rx) && src.tn) || (rx.sw && src.ts) || (rx.fit && src.tf) || (rx.au && src.ta) || (rx.tw && src.tt) || src.t || ""), cut = line.indexOf(" — ");
+    const src = sessFor(srcDay, rx) || own, line = dayLineOf(src, rx), cut = line.indexOf(" — ");
     const state = sessDone >= sessList.length ? "done" : sessDone ? "going" : "todo";
     return { state, over, title: cut > 0 ? titleCase(line.slice(0, cut)) : (line || titleCase(src.n)), text: cut > 0 ? line.charAt(cut + 3).toUpperCase() + line.slice(cut + 4) : "",
       facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess ? null : "Starts " + hhmm(startMin)].filter(Boolean),
@@ -2776,7 +2802,7 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
           <Head>What this week actually is</Head>
           <Note s={{ marginTop: 4, marginBottom: 10 }}>{rx.em}</Note>
           <Row k="Trap bar and squat" val={PREP_PHASE_NAME[rx.lift] + " · " + rx.sc} />
-          <Row k={psqOf(rx) && psqOf(rx).fast ? "Speed squat (Wed)" : "Pause squat (Wed)"} val={psqOf(rx) ? (psqOf(rx).fast ? "fast · " : "2-second pause · ") + psqLine(psqOf(rx)) : "none this week"} />
+          {rx.lean && !psqOf(rx) ? null : <Row k={psqOf(rx) && psqOf(rx).fast ? "Speed squat (Wed)" : "Pause squat (Wed)"} val={psqOf(rx) ? (psqOf(rx).fast ? "fast · " : "2-second pause · ") + psqLine(psqOf(rx)) : "none this week"} />}
           <Row k="Romanian deadlift (Sat)" val={rdlOf(rx) ? rdlOf(rx) + " × 6" : "none this week"} />
           <Row k="Monday base" val={rx.base + " min"} />
           <Row k="Tuesday" val={(PENG[rx.e1] || PENG.easy).n} />
@@ -2794,14 +2820,14 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
           <Note s={{ marginTop: 4, marginBottom: 10 }}>{rx.em}</Note>
           <Row k="Squat · bench · trap bar" val={rx.profile ? "the profiles — five loads, two fast reps each" : rx.testWeek ? "the top triples — × 1.08 is the new working max" : sppMainLine(rx) + (rx.contrast ? " · three jumps or throws after each double" : "")} />
           <Row k="Landmine push press (Sat)" val={sppPp(rx).sets + " × " + sppPp(rx).reps + " each side, every rep fast"} />
-          <Row k="Pause squat (Thu)" val={sppPsq(rx) ? sppPsq(rx).sets + " × " + sppPsq(rx).reps + " @ " + sppPsq(rx).pct + "%" : "none this week"} />
+          {rx.lean ? null : <Row k="Pause squat (Thu)" val={sppPsq(rx) ? sppPsq(rx).sets + " × " + sppPsq(rx).reps + " @ " + sppPsq(rx).pct + "%" : "none this week"} />}
           <Row k={rx.fit ? "Flying sprints (Sat, outside)" : "Flying sprints (Thu)"} val={rx.testWeek ? "none this week" : rx.noFlying ? "none — the tendon gate" : sppSprints(rx) + " × 20 m " + (rx.spr90 ? "at 90%" : "flat out")} />
           <Row k="Jumps (Thu)" val={rx.testWeek ? "none this week" : !rx.jump ? "box jumps" : rx.noJumps ? "none — the tendon gate" : jumpOf(rx.jump).n + (rx.restart ? " · one stage down" : "")} />
           <Row k="The intervals (Sat)" val={(spp44Short(rx) ? "3 × 4" : "4 × 4") + (sppTread(rx) ? " on the treadmill at 5%" : "") + (rx.testWeek ? " — the engine test" : "")} />
           <Row k="Bursts (Tue)" val={(rx.bk === "sb4" ? "4" : "8") + " × 6 seconds on the assault bike"} />
           <Row k="Pressure rounds (Tue)" val={sppPrRounds(rx) + " × 3 minutes, straight after the bursts" + (sppArms(rx) ? ", the third minute arms only" + (rx.pr === "pa1" ? "; then the arms-only test" : "") : "")} />
           <Row k="Nasal runs" val={rx.eb ? "Wednesday 30 min · Sunday " + sppSunRun(rx) + " min" : "Wednesday and Sunday · 30 min"} />
-          {rx.eb ? <Row k="The easy hour (Sat evening)" val={sppEasyHour(rx) + " min on the bike, nose only"} /> : null}
+          {rx.eb ? <Row k="The easy hour (Sat evening)" val={sppEasyHour(rx) + " min on the bike, nose only" + (rx.lean ? " · not in a week you box on two evenings or more" : "")} /> : null}
           <Row k="Everything else" val={rx.half ? "half the sets, rounded up" : "as written"} />
           <Row k="Tests" val={sppTests(rx.doc, rx.au).join(" · ") || "none"} />
         </Card>) : null}
@@ -2827,7 +2853,7 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
                   <span style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{(sess ? sess.n : DSH[d])}{row ? " · " + shortDate(addDays(row.mon, di)) : ""}{sess && sess.pm ? " · PM" : ""}</span>
                   <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: "nowrap" })}>{sl || blank ? "" : !MODE.camp && d === "sat" && rx.test ? "TEST DAY" : Math.round(num((lens || {})[d]) > 0 ? num(lens[d]) : dayMinutes(d, rxd)) + (rxd.comeback ? " MIN · COMEBACK" : " MIN")}</span>
                 </div>
-                <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 4, lineHeight: 1.4 })}>{sl ? "SLEEP. No alarm." + (d === "fri" ? " RANGE at home in the evening." : "") : blank ? (MODE.camp ? campBlank(d, rx).h : "The head check holds the transition — nothing until a doctor has cleared you") : !MODE.camp && d === "sat" && rx.test ? "Sprint · jump · throws · squat · bench · pull · tape" : (rx.fit && sess.tf) || (rx.au && sess.ta) || (rx.tw && sess.tt) || sess.t}</div>
+                <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 4, lineHeight: 1.4 })}>{sl ? "SLEEP. No alarm." + (d === "fri" ? " RANGE at home in the evening." : "") : blank ? (MODE.camp ? campBlank(d, rx).h : "The head check holds the transition — nothing until a doctor has cleared you") : !MODE.camp && d === "sat" && rx.test ? "Sprint · jump · throws · squat · bench · pull · tape" : dayLineOf(sess, rxd)}</div>
               </span>
               <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flexShrink: 0, minWidth: 36 }}>
                 {full ? <CheckDot ok size={24} /> : null}
@@ -4108,6 +4134,8 @@ export default function App() {
     openRangeTests: () => setTool({ kind: "rangetests", macro: shown.macro, week: shown.week }),
     /* the food and the water */
     fday: fdays[shownIso] || {}, setFday: (patch) => setFdays(Object.assign({}, fdays, { [shownIso]: Object.assign({}, fdays[shownIso], patch) })),
+    /* the week's boxing evenings: Settings' days, with any day's BOXING TONIGHT switch (the easy hour, spp.js) */
+    boxNights: weekDates.filter((iso, i) => boxingTonight(fdays[iso], st, DAYS[i])).length,
     menu: menuAll.picks || {}, setMenu, cook, fuelPhase: fuelPhaseOf(st, shown.week, shownIso), wt };
 
   const exportData = async () => JSON.stringify({ st, done, log, maxes, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,

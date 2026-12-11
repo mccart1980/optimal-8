@@ -72,11 +72,13 @@ describe("the programs, as the gym runs them", () => {
   });
 
   it("PREP's legs: the pause squat after the trap bar on Wednesday, fast in the fast block; the Romanian deadlift after the push press on Saturday", () => {
-    /* the sixteen-week form: P4b is week 5, P5 week 6, P9 week 10, P11 week 12, P13 week 15, P14 week 16 */
-    const wed = names("prep", 1, "wed");
+    /* the sixteen-week form: P4b is week 5, P5 week 6, P9 week 10, P11 week 12, P13 week 15, P14 week 16;
+       the cycle's Prep, in 2026: before THE CUTS (brief 51), which take the pause squat out from 14 December */
+    const cyc = (w, d) => day("prep", w, d).filter((c) => c.set === "cycle");
+    const wed = cyc(1, "wed").map((c) => c.n);
     expect(before(wed, "Trap Bar Deadlift", "Pause Squat")).toBe(true);
     expect(before(wed, "Pause Squat", "Bench Press")).toBe(true);
-    const pq = (w) => day("prep", w, "wed").find((c) => /^(Pause|Speed) Squat$/.test(c.n));
+    const pq = (w) => cyc(w, "wed").find((c) => /^(Pause|Speed) Squat$/.test(c.n));
     expect(pq(1).pres).toMatch(/^2-SECOND PAUSE · 3 × 3 · 65% · Rest 2:00$/);
     expect(pq(1).lib.map((e) => e.n)).toEqual(["BACK SQUAT"]);
     expect(pq(1).lib[0].text).toMatch(/Paused: stop dead at the bottom for two seconds/);
@@ -89,6 +91,11 @@ describe("the programs, as the gym runs them", () => {
     expect(pq(12).pres).toMatch(/^FAST · 3 × 3 · 70%/);
     expect(pq(15).pres).toMatch(/^FAST · 2 × 3 · 70%/);
     expect(pq(16)).toBeUndefined();
+    /* the master season's Prep, in 2027, after THE CUTS: no pause squat; the fast block's speed squat stays */
+    const mPrep = CAT.filter((c) => c.set === "master" && c.program === "prep" && c.day === "wed");
+    expect(mPrep.length).toBeGreaterThan(0);
+    expect(mPrep.some((c) => c.n === "Pause Squat")).toBe(false);
+    mPrep.filter((c) => c.n === "Speed Squat").forEach((c) => expect(c.pres).toMatch(/^FAST · [23] × 3 · 70%/));
     /* the cycle's weeks are before the audit's switch, the master season's after it:
        there the push press is the one-arm landmine push press */
     const satOf = (set) => CAT.filter((c) => c.set === set && c.program === "prep" && c.week === 2 && c.day === "sat" && c.edge !== false && !c.lastTen).map((c) => c.n);

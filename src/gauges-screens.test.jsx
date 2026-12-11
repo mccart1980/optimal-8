@@ -189,9 +189,9 @@ describe("the comeback week in Strength, Power and Physique", () => {
     expect(title()).toMatch(/^Strength & Power · Week 6/);
     expect(screen.queryByTestId("comeback-offer")).not.toBeInTheDocument();
     expect(screen.getByTestId("comeback-on").textContent).toMatch(/^Comeback week, day 1 of 7: half the sets, about 10% off every bar, .+ Nothing flat out\. Full sessions from Mon,? 22 Feb\.$/);
-    /* week 6 is 5 × 3 @ 87.5%: 122.5 kg. The comeback week: 3 × 3, 10% off the bar */
+    /* week 6 is 3 × 3 @ 87.5% from THE CUTS (brief 51): 122.5 kg. The comeback week: 2 × 3, 10% off the bar */
     const card = pick("Back Squat");
-    expect(within(card).getByTestId("card-pres").textContent).toBe("3 × 3 · 110 kg · Rest 3:00");
+    expect(within(card).getByTestId("card-pres").textContent).toBe("2 × 3 · 110 kg · Rest 3:00");
     /* no target to be judged against: the bar is light on purpose */
     expect(within(card).getByTestId("bar-speed").textContent).not.toMatch(/target/);
     /* the week view marks its days */
@@ -210,7 +210,8 @@ describe("the comeback week in Strength, Power and Physique", () => {
     await at(2027, 2, 22, kept, Object.assign(store(), G("mSw8-mon")));
     expect(title()).toMatch(/^Strength & Power · Week 6/);
     expect(screen.queryByTestId("comeback-on")).not.toBeInTheDocument();
-    expect(within(pick("Back Squat")).getByTestId("card-pres").textContent).toBe("5 × 3 · 122.5 kg · Rest 3:00");
+    /* in full: THE CUTS' three sets (brief 51) */
+    expect(within(pick("Back Squat")).getByTestId("card-pres").textContent).toBe("3 × 3 · 122.5 kg · Rest 3:00");
     again();
     await at(2027, 3, 1, kept, Object.assign(store(), G("mSw9-mon")));
     expect(title()).toMatch(/^Strength & Power · Week 7/);

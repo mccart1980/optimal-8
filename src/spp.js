@@ -26,13 +26,16 @@ export const SPP_INTRO = "Twelve weeks to make you as strong, as explosive and a
 /* ---------- the blocks, for the headers and the week map ---------- */
 export const SPP_PH = {
   spp_size: { n: "SIZE", long: "BLOCK 1 · SIZE", ac: C.moss, vl: "4 × 6 @ 75–80%",
-    note: "Three weeks of size: the squat, bench and trap bar 4 × 6 at 75, 77.5 and 80%, and the most sets of the cycle for chest, back, shoulders and arms. Box jumps; the flying sprints at 90% for the first two weeks." },
+    note: "Three weeks of size: the squat, bench and trap bar 4 × 6 at 75, 77.5 and 80%, and the most sets of the cycle for chest, back, shoulders and arms. Box jumps; the flying sprints at 90% for the first two weeks.",
+    lean: ["4 × 6 at 75, 77.5 and 80%, and the most sets of the cycle for chest, back, shoulders and arms", "3 × 6 at 75, 77.5 and 80%"] },
   spp_lighter: { n: "LIGHTER", long: "THE LIGHTER WEEK", ac: C.moss, vl: "the profiles · half the sets",
     note: "The squat, bench and trap bar become their profiles — five loads, two fast reps each — and the trap bar jumps and bench throws theirs. Everything else is half the sets, rounded up, and the 4 × 4 is 3 × 4. Tape and photos on Sunday." },
   spp_strength: { n: "STRENGTH", long: "BLOCK 2 · STRENGTH", ac: C.oxide, vl: "5 × 3 @ 85–90%",
-    note: "Three weeks of strength: 5 × 3 at 85, 87.5 and 90%, three minutes between sets. Low-box depth jumps; four flying sprints, flat out. The size work keeps going." },
+    note: "Three weeks of strength: 5 × 3 at 85, 87.5 and 90%, three minutes between sets. Low-box depth jumps; four flying sprints, flat out. The size work keeps going.",
+    lean: ["5 × 3", "3 × 3"] },
   spp_power: { n: "POWER", long: "BLOCK 3 · POWER", ac: C.brass, vl: "4 × 2 @ 90–95% + jumps",
-    note: "Three weeks of power: 4 × 2 at 90, 92.5 and 95%, with three jumps or throws 90 seconds after every double. Depth jumps. The size work keeps going." },
+    note: "Three weeks of power: 4 × 2 at 90, 92.5 and 95%, with three jumps or throws 90 seconds after every double. Depth jumps. The size work keeps going.",
+    lean: ["4 × 2", "3 × 2"] },
   spp_test: { n: "TEST WEEK", long: "TEST WEEK", ac: C.cobalt, vl: "top triples · half the sets",
     note: "Monday the broad jump and the squat top triple; Tuesday the bench and the chin-up top triples; Thursday the trap bar top triple; Saturday the 4 × 4 as the engine test. Everything else half the sets. Tape and photos on Sunday." },
 };
@@ -99,6 +102,32 @@ export const FIT_SINCE = "2026-11-30";
    later one; before it Sunday reads as it did. Sunday 6 December may be
    trained before the change goes in, so the first Sunday is the 13th. */
 export const SWAP_SINCE = "2026-12-07";
+/* THE CUTS · from Monday 14 December 2026 (brief 51), to the user's
+   decision of 10 December: power first, then strength, then the look,
+   with the physique work that adds least taken out and every movement
+   block as it was. rx.lean is that week or a later one; before it every
+   page reads as it did.
+   The squat, bench, trap bar and weighted chin-ups: three work sets in
+   every block, 3 × 6, 3 × 3 and 3 × 2, at the same weights and with the
+   same bar-speed rule; the profiles and the top triples don't change.
+   Out: Monday's rear-delt raise; Tuesday's landmine press; Wednesday's
+   incline press and pulldown, cable fly and wide-grip row, and reverse
+   pec-deck (its cable crunch stays, on its own); Thursday's pause squat;
+   Saturday's touch-and-go bench (its pull-ups stay, on their own: the
+   week's second day of pulling) and its cable lateral raise (its
+   hanging leg raise stays, on its own); Sunday's cable lateral
+   raise, face pull (its drops stay, on their own), incline curl and
+   skull crusher, hammer curl, and seated calf raise (its side bend
+   stays, on its own). Kept: Wednesday's lateral raise and drops,
+   Sunday's preacher curl and overhead extension, every ab exercise, both
+   shrugs and the neck. And the Saturday easy hour runs only in a week
+   with fewer than two boxing evenings (sppEasyHour). */
+export const LEAN_SINCE = "2026-12-14";
+export const LEAN_SETS = 3;
+/* a lean week's main lifts: three work sets, and the week's own line says so */
+const LEAN_LINE = /\b(4 × 6|5 × 3|4 × 2)\b/g;
+export const sppLean = (rx) => (!rx || !rx.lean || !rx.main ? rx : Object.assign({}, rx, {
+  main: Object.assign({}, rx.main, { sets: LEAN_SETS }), em: String(rx.em || "").replace(LEAN_LINE, (m) => LEAN_SETS + " × " + m.slice(-1)) }));
 /* the lighter week's 3 × 4, on either machine · the 4 × 4 on the treadmill */
 export const spp44Short = (rx) => rx.e === "vo2s" || rx.e === "vts";
 export const sppTread = (rx) => rx.e === "vt" || rx.e === "vts";
@@ -179,7 +208,7 @@ export const sppComeback = (rx) => {
   for (let d = (rx.doc || 1) - 1; !src && d >= 1; d--) if (SR[d].main) src = SR[d];
   src = src || SR[1];
   return Object.assign({}, rx, { comeback: 1, half: 1, light: 0, testWeek: 0, profile: 0, contrast: 0, jump: null, spr90: 1, restart: 0, pushGate: 1,
-    main: Object.assign({}, src.main, { sets: Math.ceil(src.main.sets / 2) }),
+    main: Object.assign({}, src.main, { sets: Math.ceil((rx.lean ? Math.min(LEAN_SETS, src.main.sets) : src.main.sets) / 2) }),
     e: sppTread(rx) ? "vts" : "vo2s", bk: "sb4", pr: sppArms(rx) ? "pa2" : "pr2" });
 };
 /* any SPP row's week: the calendar's, as the season builder hands it on */
@@ -213,8 +242,12 @@ export const sppMainLine = (rx) => (rx.main ? rx.main.sets + " × " + rx.main.re
    least 5% under the day's working weight. A minute between. */
 const RAMP = [[0, 8], [40, 5], [55, 3], [65, 2], [75, 1], [85, 1]];
 export const sppRamp = (pct) => RAMP.filter((r) => r[0] <= Number(pct) - 5);
-/* a main lift's minutes, the ramp in them */
-const mainM = (rx) => (rx.testWeek || rx.contrast || (rx.main && rx.main.sets >= 5) ? 25 : 21);
+/* a main lift's minutes, the ramp in them; with three work sets (THE
+   CUTS) 17 in the size block, 18 in the strength block, 21 with the power
+   block's jumps */
+const leanMain = (rx) => !!rx.lean && !!rx.main && rx.main.sets <= LEAN_SETS;
+const mainM = (rx) => (rx.testWeek ? 25 : leanMain(rx) ? (rx.contrast ? 21 : rx.main.reps >= 6 ? 17 : 18)
+  : rx.contrast || (rx.main && rx.main.sets >= 5) ? 25 : 21);
 /* the power block's rest: 90 seconds, the three jumps or throws, two minutes */
 const thenRest = (what) => ({ kind: "rest", opt: { a: 90, then: what, w: 15, b: 120 }, title: "REST" });
 
@@ -223,12 +256,14 @@ const PSQ = { size: { sets: 3, reps: 5, pct: 65 }, strength: { sets: 3, reps: 3,
 const PP = { size: { sets: 4, reps: 5 }, strength: { sets: 5, reps: 3 }, power: { sets: 5, reps: 3 } };
 const BTG = { size: { reps: 8, pct: 70 }, strength: { reps: 6, pct: 75 }, power: { reps: 5, pct: 75 } };
 const CHIN = { size: [4, 6], strength: [5, 4], power: [4, 3] };
+/* the chin-ups' sets: three in every block from THE CUTS, as the bench has */
+const chinSets = (rx) => (rx.lean ? LEAN_SETS : by(rx, CHIN)[0]);
 /* Tuesday's one-arm landmine press, each side */
 const LMP = { size: [3, 8], strength: [4, 5], power: [3, 4] };
 const BSS = { size: [3, 8], strength: [3, 6], power: [2, 6] };
 /* Monday's Bulgarian split squat: two sets in every block from the trim */
 export const sppBss = (rx) => (rx.fit ? Math.min(2, by(rx, BSS)[0]) : by(rx, BSS)[0]);
-export const sppPsq = (rx) => (rx.testWeek ? null : Object.assign({}, by(rx, PSQ), { sets: hs(rx, by(rx, PSQ).sets) }));
+export const sppPsq = (rx) => (rx.testWeek || rx.lean ? null : Object.assign({}, by(rx, PSQ), { sets: hs(rx, by(rx, PSQ).sets) }));
 export const sppPp = (rx) => Object.assign({}, by(rx, PP), { sets: hs(rx, by(rx, PP).sets) });
 /* Thursday's flying sprints: three in the size block, four after */
 export const sppSprints = (rx) => hs(rx, by(rx, { size: 3, strength: 4, power: 4 }));
@@ -242,8 +277,9 @@ const CRUNCH = (rx) => ({ n: "Cable crunch", s: hs(rx, 3) + " × 10–15 · one 
 const SIDE_PLANK = (rx, o) => Object.assign({ n: "Side plank", s: hs(rx, 2) + " × 30–45 s each side", cue: "Lie on your side propped on your forearm, elbow under your shoulder. Lift your hips so you're straight from head to feet, and hold. Then the other side.", id: "s_splank", k: "chk" }, o || {});
 /* THE LANDMINE ROTATION: rotation under load, turned from the hips —
    Tuesday's, straight after the landmine press with the bar still in
-   the landmine, and Saturday's, before the 4 × 4. One exercise, so each
-   day's weight starts from the other's */
+   the landmine (after the bench and chins from THE CUTS), and Saturday's,
+   before the 4 × 4. One exercise, so each day's weight starts from the
+   other's */
 const LAND_ROT = (L, since) => ({ L, n: "Landmine Rotation", since, m: 4, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 6–8 each side",
   items: (rx) => [{ n: "Landmine rotation", s: hs(rx, 3) + " × 6–8 each side · controlled", cue: "One end of a barbell in a landmine or a corner, the other end at arm's length in front of your chest, feet wide. Swing it down to one hip by turning your hips and pivoting your back foot, arms straight, then across to the other side, trunk braced. Start with the bar plus 5–10 kg.", id: "s_landrot", k: "wr", sets: hs(rx, 3), reps: "6–8/side" }],
   why: "Rotation under load, driven from the hips: the force side of the turn the throws train fast." });
@@ -389,7 +425,15 @@ Object.assign(SPPROTO, {
    its week 1, the primal block from 14 December */
 const MOVE_MINS = { mon: 11, tue: 8, wed: 9, thu: 12, sat: 11, sun: 10 };
 const MOVE_MINS_T = { mon: 8, sat: 7 };
-const mvKey = (d, rx) => (primalOn(rx) ? "S_MV_" + d.toUpperCase() + "_P" : "S_MV_" + d.toUpperCase() + (rx.tw && MOVE_MINS_T[d] ? (d === "mon" && rx.au ? "_A" : "_T") : ""));
+const mvKey = (d, rx) => (primalOn(rx) ? "S_MV_" + d.toUpperCase() + "_P" + (rx.lean && LEAN_MV[d] ? "L" : "") : "S_MV_" + d.toUpperCase() + (rx.tw && MOVE_MINS_T[d] ? (d === "mon" && rx.au ? "_A" : "_T") : ""));
+/* THE CUTS: Wednesday's and Sunday's primal blocks without their last row,
+   the light set of the lifts that are out; the movement itself, and the
+   minutes, as they were */
+Object.assign(SPPROTO, {
+  S_MV_WED_PL: Object.assign({}, SPPROTO.S_MV_WED_P, { i: SPPROTO.S_MV_WED_P.i.filter((r) => r[0] !== "Then a light set") }),
+  S_MV_SUN_PL: Object.assign({}, SPPROTO.S_MV_SUN_P, { i: SPPROTO.S_MV_SUN_P.i.filter((r) => r[0] !== "Then a light set") }),
+});
+const LEAN_MV = { wed: 1, sun: 1 };
 /* the primal block's minutes, where they differ: Saturday's two lines take a minute more than the drills they replace */
 const MOVE_MINS_P = { sat: 8 };
 const mvMins = (d, rx) => (primalOn(rx) && MOVE_MINS_P[d] ? MOVE_MINS_P[d] : rx.tw && MOVE_MINS_T[d] ? MOVE_MINS_T[d] : MOVE_MINS[d]);
@@ -463,7 +507,11 @@ const checkItems = (rx) => [{ n: "Bodyweight", s: "kg", id: "wr_bw", k: "out", u
    test week. Before it, the two 30-minute runs held the engine where it was;
    the hard sessions don't change. */
 export const ENGINE_SINCE = "2026-11-16";
-export const sppEasyHour = (rx) => (rx.eb ? (rx.half ? 30 : 45) : 0);
+/* THE CUTS: from 14 December the easy hour runs only in a week with fewer
+   than two boxing evenings — Settings' boxing evenings, with any day's
+   BOXING TONIGHT switch — since the boxing is the engine work then */
+export const LEAN_BOX_NIGHTS = 2;
+export const sppEasyHour = (rx, boxNights) => (rx.eb && !(rx.lean && (Number(boxNights) || 0) >= LEAN_BOX_NIGHTS) ? (rx.half ? 30 : 45) : 0);
 export const sppSunRun = (rx) => (rx.eb && !rx.half ? 40 : 30);
 
 /* the nasal run, Wednesday and Sunday, after the session */
@@ -497,6 +545,7 @@ export const SS = {
     tt: "Lower strength — box jumps, the lower pushes, the squat, then Romanian deadlifts, Bulgarian split squats, leg curls, calves and leg raises, then the neck and rear delts",
     tf: "Lower strength — box jumps, the lower pushes, the squat, then Romanian deadlifts, Bulgarian split squats, calves and leg raises, the dead bug and woodchop, then the rear delts",
     tn: "Lower strength — box jumps, the lower tendons, the squat, then Romanian deadlifts, Bulgarian split squats, the ankle three, calves and leg raises, the dead bug and woodchop, then the rear delts",
+    tl: "Lower strength — box jumps, the lower tendons, the squat, then Romanian deadlifts, Bulgarian split squats, the ankle three, calves and leg raises, then the dead bug and woodchop",
     intro: "Box jumps while you're fresh, the squat heavy, then size for the legs, then the neck and rear delts.", b: [
     /* the week before a camp's first Monday: the pre-camp check, as Prep's
        last week and the camp's own Monday carry it */
@@ -529,7 +578,8 @@ export const SS = {
           id: "squat", k: "wr", mk: "squat", pct: rx.main.pct, sets: rx.main.sets, reps: rx.main.reps, ramp: sppRamp(rx.main.pct),
           also: rx.contrast ? "Box jumps" : null, restT: rx.contrast ? thenRest("3 BOX JUMPS — AS HIGH AS YOU CAN") : null }]),
       w: "The beep is the set's last rep: rack it, and the set counts.",
-      why: "The heaviest leg lift of the week, off your working max; Thursday's pause squat is the second.", tr: 2 },
+      /* from THE CUTS the pause squat is out: Thursday's trap bar is the week's other heavy leg lift */
+      why: (rx) => "The heaviest leg lift of the week, off your working max; " + (rx.lean ? "Thursday's trap bar deadlift is the other heavy one." : "Thursday's pause squat is the second."), tr: 2 },
     { L: "D", n: "Romanian Deadlift", m: 8, rest: "Rest 2:00", rt: 120,
       rxLine: (rx) => hs(rx, 3) + " × " + by(rx, { size: 8, strength: 6, power: 5 }),
       items: (rx) => [{ n: "Romanian deadlift", s: hs(rx, 3) + " × " + by(rx, { size: 8, strength: 6, power: 5 }) + " · one or two left", cue: "Barbell at arm's length, knees soft. Push your hips back and slide the bar down your thighs, back flat, until your hamstrings are at a deep stretch, then drive your hips forward to stand.", id: "rdl", k: "wr", sets: hs(rx, 3), reps: by(rx, { size: 8, strength: 6, power: 5 }) }],
@@ -565,13 +615,14 @@ export const SS = {
     /* THE NECK: front and back, light and slow, once a week — Sunday's from the trim */
     neckPair("N", "2026-11-08", (rx) => !!rx.fit),
     /* THE REAR DELTS' third dose: fresh, on the week's shortest session */
-    { L: "Q", n: "Chest-Supported Rear-Delt Raise", since: "2026-11-08", m: 4, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 15–20",
+    { L: "Q", n: "Chest-Supported Rear-Delt Raise", since: "2026-11-08", m: 4, hide: (rx) => !!rx.lean, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 15–20",
       items: (rx) => [{ n: "Chest-supported rear-delt raise", s: hs(rx, 3) + " × 15–20 · one or two left", cue: "Lie face down on an incline bench with light dumbbells hanging straight down. Raise your arms out to the sides to shoulder height, little fingers leading, squeeze the backs of your shoulders, then lower slowly.", id: "s_rdraise", k: "wr", sets: hs(rx, 3), reps: "15–20" }] }] },
 
   /* ---------------- TUESDAY ---------------- */
   tue: { n: "TUESDAY", t: "Upper strength — rotational throws, then bench and weighted chin-ups, the landmine press and landmine rotations, rows, dips, lateral raises and the ab wheel, then the bursts and the pressure rounds", ac: C.cobalt, box: 1,
     tf: "Upper strength — rotational throws, then bench and weighted chin-ups, the landmine press and landmine rotations, then the bursts and the pressure rounds, then rows, dips and the ab wheel",
     tn: "Upper strength — rotational throws, then bench and weighted chin-ups, the landmine press and landmine rotations, then the bursts and the pressure rounds, then the ab wheel, rows and dips",
+    tl: "Upper strength — rotational throws, then bench and weighted chin-ups and landmine rotations, then the bursts and the pressure rounds, then the ab wheel, rows and dips",
     intro: "Rotational throws while you're fresh, then bench, weighted chin-ups and the landmine press heavy, then landmine rotations, then rows and dips for size, then 6-second bursts and the pressure rounds on the assault bike.", b: [
     moveA("tue", "S_WU_TUE", 6, "6 min · bands, push-ups, two easy throws of each"),
     /* ROTATION: the second throws of the week, three and four days from
@@ -590,7 +641,7 @@ export const SS = {
       rxLine: () => "five loads × 2 reps, fast, the watch recording",
       items: [{ n: "Bench at five loads", s: FIVE, cue: "Two reps at each load, as fast as the bar will move, the watch recording the mean speed.", id: "s_prof_bp", k: "chk" }],
       why: PROFILE_WHY },
-    { L: "C", n: "Bench Press + Weighted Chin-Up", m: (rx) => (rx.contrast ? 30 : rx.main && rx.main.sets >= 5 ? 29 : 23), star: 1, hard: 1, pair: 1, mainLift: "bench", vel: "bench",
+    { L: "C", n: "Bench Press + Weighted Chin-Up", m: (rx) => (leanMain(rx) ? (rx.contrast ? 24 : rx.main.reps >= 6 ? 19 : 22) : rx.contrast ? 30 : rx.main && rx.main.sets >= 5 ? 29 : 23), star: 1, hard: 1, pair: 1, mainLift: "bench", vel: "bench",
       hide: (rx) => !!rx.profile || !!rx.testWeek,
       rxLine: (rx) => "alternate · a set of one, 90 s, a set of the other" + (rx.contrast ? " · 3 chest passes 90 s after each double" : ""),
       items: (rx) => [{ n: "Bench press", s: sppMainLine(rx), cue: "Feet flat, backside on the bench, shoulder blades squeezed together. Lower to your lower chest, pause for a one-count, then press. Pins at chest height, no collars.",
@@ -598,13 +649,13 @@ export const SS = {
           also: rx.contrast ? "Medicine-ball chest passes" : null,
           rest: rx.contrast ? "Rest 90 s · 3 chest passes · then the chin-up" : "Rest 90 s · then the chin-up", rt: rx.contrast ? 225 : 90,
           restT: rx.contrast ? thenRest("3 MEDICINE-BALL CHEST PASSES — AS HARD AS YOU CAN") : null },
-        { n: "Weighted chin-up, palms toward you", s: by(rx, CHIN)[0] + " × " + by(rx, CHIN)[1] + " · the heaviest that leaves two in you", cue: "Palms facing you, hands shoulder width, weight on a belt. From a dead hang, pull until your chin clears the bar, then lower all the way.",
-          id: "s_chin", k: "wr", sets: by(rx, CHIN)[0], reps: by(rx, CHIN)[1], rest: "Rest 90 s · then the bench", rt: 90 }],
+        { n: "Weighted chin-up, palms toward you", s: chinSets(rx) + " × " + by(rx, CHIN)[1] + " · the heaviest that leaves two in you", cue: "Palms facing you, hands shoulder width, weight on a belt. From a dead hang, pull until your chin clears the bar, then lower all the way.",
+          id: "s_chin", k: "wr", sets: chinSets(rx), reps: by(rx, CHIN)[1], rest: "Rest 90 s · then the bench", rt: 90 }],
       w: "The beep is the bench set's last rep: rack it, and the set counts.",
       why: "Go bench, 90 seconds, chins, 90 seconds, so each lift gets three minutes.", tr: 2 },
     { L: "U", n: "Weighted Chin-Up, Palms Toward You", m: 7, hide: (rx) => !rx.profile, rest: "Rest 2:00", rt: 120,
-      rxLine: (rx) => hs(rx, by(rx, CHIN)[0]) + " × " + by(rx, CHIN)[1],
-      items: (rx) => [{ n: "Weighted chin-up, palms toward you", s: hs(rx, by(rx, CHIN)[0]) + " × " + by(rx, CHIN)[1] + " · the heaviest that leaves two in you", cue: "Palms facing you, hands shoulder width, weight on a belt. From a dead hang, pull until your chin clears the bar, then lower all the way.", id: "s_chin", k: "wr", sets: hs(rx, by(rx, CHIN)[0]), reps: by(rx, CHIN)[1] }] },
+      rxLine: (rx) => hs(rx, chinSets(rx)) + " × " + by(rx, CHIN)[1],
+      items: (rx) => [{ n: "Weighted chin-up, palms toward you", s: hs(rx, chinSets(rx)) + " × " + by(rx, CHIN)[1] + " · the heaviest that leaves two in you", cue: "Palms facing you, hands shoulder width, weight on a belt. From a dead hang, pull until your chin clears the bar, then lower all the way.", id: "s_chin", k: "wr", sets: hs(rx, chinSets(rx)), reps: by(rx, CHIN)[1] }] },
     { L: "T", n: "Bench Press", m: 18, star: 1, hard: 1, mainLift: "bench", hide: (rx) => !rx.testWeek, rest: "Rest 3:00", rt: 180,
       items: [topItem("Bench press", "bench", "s_bench_top")],
       why: "Test week: × 1.08 is the new working max." },
@@ -612,8 +663,9 @@ export const SS = {
       items: [{ n: "Weighted chin-up, palms toward you — top triple", s: "sets of three, 2.5–5 kg more each, to one that's hard but leaves one or two in you · log the added weight", cue: "After a light set or two, sets of three adding 2.5–5 kg, three minutes apart. Stop at the set of three that's hard but leaves one or two in you. Log the weight on the belt.", id: "s_chin_top", k: "out", u: "added kg" }],
       why: "Test week: the heaviest added weight for a clean three." },
     /* THE LANDMINE PRESS: the bar goes up and forward, not straight
-       overhead, so the lower back never has to arch to finish it */
-    { L: "D", n: "One-Arm Landmine Press", m: 9, hard: 1, rest: "Rest 2:00", rt: 120,
+       overhead, so the lower back never has to arch to finish it; out
+       from THE CUTS, the bench and Saturday's push press keep the pressing */
+    { L: "D", n: "One-Arm Landmine Press", m: 9, hard: 1, hide: (rx) => !!rx.lean, rest: "Rest 2:00", rt: 120,
       rxLine: (rx) => hs(rx, by(rx, LMP)[0]) + " × " + by(rx, LMP)[1] + " each side",
       items: (rx) => [{ n: "One-arm landmine press", s: hs(rx, by(rx, LMP)[0]) + " × " + by(rx, LMP)[1] + " each side · the heaviest that leaves two in you", cue: "One end of a barbell in a landmine or a corner, the other end at your shoulder in one hand. Split stance, the opposite foot forward, ribs down. Press the bar up and forward until your arm is straight, leaning into it, then lower it under control. Never lean back. Log the weight you add to the bar.", id: "s_lmpress", k: "wr", sets: hs(rx, by(rx, LMP)[0]), reps: by(rx, LMP)[1] + "/side" }],
       why: "Shoulders pressed heavy, one side at a time, with no bar straight overhead." },
@@ -680,20 +732,26 @@ export const SS = {
   /* ---------------- WEDNESDAY ---------------- */
   wed: { n: "WEDNESDAY", t: "Physique A — chest and back for size, rear delts and cable crunches, lateral raises, the neck and medicine-ball drops, then the nasal run", ac: C.moss, box: 1,
     tn: "Physique A — the forearm five, then chest and back for size, rear delts and cable crunches, lateral raises and medicine-ball drops, the neck and the woodchop, then the nasal run",
+    tl: "Shoulders and abs — the forearm five, then cable crunches, lateral raises and medicine-ball drops, the neck and the woodchop, then the nasal run",
     intro: "Nothing heavy and nothing fast: Thursday is the power session.", b: [
     moveA("wed", "S_WU_WED", 5, "5 min · bands, push-ups, a light set of the first pair"),
     /* from the tendon system's week 1: the forearm five, first, while the forearms are fresh */
     ...forearmFive("F", { first: 1 }),
-    { L: "B", n: "Incline Dumbbell Press + Lat Pulldown", m: 11, pair: 1, rxLine: () => "alternate · 90 s after each",
+    /* out from THE CUTS: the bench, the chins and the rows carry the chest and back */
+    { L: "B", n: "Incline Dumbbell Press + Lat Pulldown", m: 11, pair: 1, hide: (rx) => !!rx.lean, rxLine: () => "alternate · 90 s after each",
       items: (rx) => [{ n: "Incline dumbbell press", s: hs(rx, 3) + " × 8–12 · one or two left", cue: "Bench at 30 degrees. Lower the dumbbells to the sides of your upper chest at a deep stretch, then press up and slightly in.", id: "s_incdb", k: "wr", sets: hs(rx, 3), reps: "8–12", rest: "Rest 90 s · then the pulldown", rt: 90 },
         { n: "Lat pulldown", s: hs(rx, 3) + " × 10–12 · one or two left", cue: "Lean back slightly and pull the bar to your upper chest, driving your elbows down, then let it all the way up to a full stretch.", id: "s_pulldown", k: "wr", sets: hs(rx, 3), reps: "10–12", rest: "Rest 90 s · then the press", rt: 90 }] },
-    { L: "C", n: "Low-to-High Cable Fly + Wide-Grip Seated Row", m: 9, pair: 1, rxLine: () => "alternate · 75 s after each",
+    { L: "C", n: "Low-to-High Cable Fly + Wide-Grip Seated Row", m: 9, pair: 1, hide: (rx) => !!rx.lean, rxLine: () => "alternate · 75 s after each",
       items: (rx) => [{ n: "Low-to-high cable fly", s: hs(rx, 3) + " × 12–15 · one or two left", cue: "Cables set low, step forward, and sweep your hands up and together to chin height, arms slightly bent. Lower to a full stretch.", id: "s_fly", k: "wr", sets: hs(rx, 3), reps: "12–15", rest: "Rest 75 s · then the row", rt: 75 },
         { n: "Wide-grip seated cable row", s: hs(rx, 3) + " × 10–12 · one or two left", cue: "Pull the bar to your upper chest with your elbows out, squeeze your upper back, then reach forward to a full stretch.", id: "s_wrow", k: "wr", sets: hs(rx, 3), reps: "10–12", rest: "Rest 75 s · then the fly", rt: 75 }] },
-    { L: "D", n: "Reverse Pec-Deck + Cable Crunch", m: 7, pair: 1, rxLine: () => "back to back · 60 s after each pair",
+    { L: "D", n: "Reverse Pec-Deck + Cable Crunch", m: 7, pair: 1, hide: (rx) => !!rx.lean, rxLine: () => "back to back · 60 s after each pair",
       items: (rx) => [{ n: "Reverse pec-deck", s: hs(rx, 3) + " × 15–20 · one or two left", cue: "Face the machine, palms facing each other on the upright handles, arms straight out in front, and sweep them back until they're level with your body.", id: "s_rpd", k: "wr", sets: hs(rx, 3), reps: "15–20", rest: "straight into the cable crunch", rt: 0 },
         CRUNCH(rx)],
       why: "Back to back, a minute after each pair." },
+    /* THE CUTS, from 14 December: the cable crunch on its own, the reverse pec-deck out */
+    { L: "CC", n: "Cable Crunch", since: LEAN_SINCE, m: (rx) => (rx.half ? 2 : 4), hide: (rx) => !rx.lean, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 10–15",
+      items: (rx) => [CRUNCH(rx)],
+      why: "The abs loaded, so they grow thick enough to show: with the drops and the woodchop, the day's three for the core." },
     { L: "E", n: "Dumbbell Lateral Raise", m: 6, hide: (rx) => absUp(rx), rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 4) + " × 12–20",
       items: (rx) => [{ n: "Dumbbell lateral raise", s: hs(rx, 4) + " × 12–20 · " + DROP, cue: "Lean slightly forward, raise the dumbbells out to the sides to shoulder height, elbows soft, hands flat with your thumbs level with your little fingers, and lower slowly.", id: "s_dblat", k: "wr", sets: hs(rx, 4), reps: "12–20" }] },
     /* DURABILITY: the neck side to side, and the brace that takes a body
@@ -725,6 +783,7 @@ export const SS = {
     tt: "Lower power — the sled, flying sprints and jumps, trap bar jumps, the lower pushes, the trap bar deadlift and shrugs, the pause squat, Nordics, then the hip pair",
     tf: "Lower power — the sled and jumps, trap bar jumps and the scoop throw, the lower pushes, the trap bar deadlift and shrugs, the pause squat, Nordics, then the hip pair and the decline sit-up",
     tn: "Lower power — the sled and jumps, trap bar jumps and the scoop throw, the shoulder three, the trap bar deadlift, the pause squat, Nordics, shrugs and the decline sit-up, then the hip pair",
+    tl: "Lower power — the sled and jumps, trap bar jumps and the scoop throw, the shoulder three, the trap bar deadlift, Nordics, shrugs and the decline sit-up, then the hip pair",
     intro: "Sled, sprints and jumps while you're fresh, then the trap bar heavy, heavy shrugs on the same bar and a second, lighter squat, then an ab finish. Friday's rest after it.", b: [
     moveA("thu", "S_WU_THU", 10, "10 min · bike, swings, skips, lunges, then the three build-ups"),
     { L: "B", n: "Heavy Sled Sprint", m: (rx) => (rx.half ? 8 : 12), star: 1, hard: 1, rest: "Rest 2:00", rt: 120,
@@ -822,6 +881,7 @@ export const SS = {
     tt: "Upper power — the lower pushes, then throws, bench throws and the landmine push press, then bench and back for size, the hip pair and landmine rotations, then the 4 × 4",
     tf: "Upper power — flying sprints outside, the lower pushes, then throws, bench throws and the landmine push press, then the 4 × 4, then bench and pull-ups for size, the hip pair, landmine rotations and leg raises",
     tn: "Upper power — flying sprints outside, the lower tendons and the ankle three, then throws, bench throws and the landmine push press, then the 4 × 4, then bench and pull-ups for size, landmine rotations, lateral raises and leg raises, then the hip pair",
+    tl: "Upper power — flying sprints outside, the lower tendons and the ankle three, then throws, bench throws and the landmine push press, then the 4 × 4, then pull-ups, landmine rotations and leg raises, then the hip pair",
     intro: "Throws, bench throws and the landmine push press while you're fresh from Friday's rest, then bench and back for size, an ab finish, then the 4 × 4.", b: [
     /* THE TRIM: the flying sprints, Thursday's until it — first, outside,
        after Friday's rest, with a warm-up of their own; the movement block
@@ -866,7 +926,8 @@ export const SS = {
         id: "s_lmpush", k: "wr", sets: sppPp(rx).sets, reps: sppPp(rx).reps + "/side" }],
       w: (rx) => (rx.au ? "Every rep as fast as you can make it. " + SPLEEFT_ARM : "Every rep as fast as you can make it. A rep clearly slower than the first ends the set."),
       why: "When every rep of every set is fast, add the smallest step next time.", tr: 1 },
-    { L: "E", n: "Bench Press, Touch and Go + Pull-Up", m: 11, pair: 1, rxLine: () => "alternate · 90 s after each",
+    /* out from THE CUTS: Tuesday's bench is the week's heavy press; the pull-ups stay, on their own (PU, below) */
+    { L: "E", n: "Bench Press, Touch and Go + Pull-Up", m: 11, pair: 1, hide: (rx) => !!rx.lean, rxLine: () => "alternate · 90 s after each",
       items: (rx) => [{ n: "Bench press, touch and go", s: hs(rx, 3) + " × " + by(rx, BTG).reps + " @ " + by(rx, BTG).pct + "%", cue: "Tuesday's bench without the pause: lower under control, touch your chest and press." + (rx.acc === "power" ? " Fast." : ""), id: "s_bench_tg", k: "wr", mk: "bench", pct: by(rx, BTG).pct, sets: hs(rx, 3), reps: by(rx, BTG).reps, rest: "Rest 90 s · then the pull-up", rt: 90 },
         { n: "Pull-up", s: hs(rx, 3) + " × 8–10 · one or two left", cue: "Palms facing away, hands just outside shoulder width. From a dead hang, pull until your chin is over the bar. Weight on a belt once 10 is easy.", id: "s_pullup", k: "wr", sets: hs(rx, 3), reps: "8–10", rest: "Rest 90 s · then the bench", rt: 90 }] },
     /* out from the trim */
@@ -878,10 +939,23 @@ export const SS = {
        hanging leg raise back to back, behind the landmine rotation, which
        moves in front of them, and in front of the hip pair, which closes
        the session as it was built to */
-    { L: "GL", n: "Cable Lateral Raise + Hanging Leg Raise", since: ABS_UP_SINCE, m: (rx) => (rx.half ? 4 : 6), pair: 1, hide: (rx) => !absUp(rx), rxLine: () => "back to back · 60 s after each pair",
+    { L: "GL", n: "Cable Lateral Raise + Hanging Leg Raise", since: ABS_UP_SINCE, m: (rx) => (rx.half ? 4 : 6), pair: 1, hide: (rx) => !absUp(rx) || !!rx.lean, rxLine: () => "back to back · 60 s after each pair",
       items: (rx) => [{ n: "Cable lateral raise", s: hs(rx, 3) + " × 15–20 · " + DROP, cue: "Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height, your hand flat, and lower slowly.", id: "s_clat_sat", k: "wr", sets: hs(rx, 3), reps: "15–20", rest: "straight into the leg raise", rt: 0 },
         coreItem("hlr", "Hanging leg raise", hs(rx, 3), "8–12", "hlr", "Rest 60 s", 60)],
       why: "The side of the shoulder, then the lower abs from a hang. " + PAIR_WHY },
+    /* THE CUTS, from 14 December: the pull-ups on their own, the touch-and-go
+       bench out. With Tuesday's chin-ups and rows they make pulling a
+       two-day lift, as the legs and the pressing are; without them every
+       pull of the week was Tuesday's. The 4 × 4 goes in front of them */
+    { L: "PU", n: "Pull-Up", since: LEAN_SINCE, m: (rx) => (rx.half ? 3 : 5), hide: (rx) => !rx.lean, rest: "Rest 90 s", rt: 90, rxLine: (rx) => hs(rx, 3) + " × 8–10",
+      items: (rx) => [{ n: "Pull-up", s: hs(rx, 3) + " × 8–10 · one or two left", cue: "Palms facing away, hands just outside shoulder width. From a dead hang, pull until your chin is over the bar. Weight on a belt once 10 is easy.", id: "s_pullup", k: "wr", sets: hs(rx, 3), reps: "8–10" }],
+      why: "The week's second day of pulling, with Tuesday's chin-ups and rows: palms away here, palms toward you there." },
+    /* THE CUTS, from 14 December: the hanging leg raise on its own, the
+       lateral raise out; the landmine rotation goes in front of it, the
+       hip pair after it */
+    { L: "LR", n: "Hanging Leg Raise", since: LEAN_SINCE, m: (rx) => (rx.half ? 2 : 4), hide: (rx) => !rx.lean, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 8–12",
+      items: (rx) => [coreItem("hlr", "Hanging leg raise", hs(rx, 3), "8–12", "hlr", "Rest 60 s", 60)],
+      why: "Monday's leg raise again: the abs' second heavy dose of the week, after the landmine rotation, before the hip pair." },
     /* THE ABS: the side plank, then rotation under load, turned from the
        hips — before the 4 × 4, with nothing heavy after it; from the trim
        the 4 × 4 has already been run, and they end the session */
@@ -894,7 +968,8 @@ export const SS = {
       items: (rx) => [{ n: "Copenhagen plank, knee or ankle", s: hs(rx, 2) + " × 20–30 s each side", cue: "Lie on your side, propped on your forearm, your top leg's knee (or ankle) on a bench and the bottom leg underneath. Lift your hips until your body is a straight line, and hold.", id: "s_copen", k: "chk", lv: "mv_copen" }],
       why: "The groin's second dose of the week, with Thursday's, and the side of the trunk the side plank trained." },
     hipPair("J"),
-    Object.assign(LAND_ROT("K", "2026-11-09"), { goesBefore: (rx) => (absUp(rx) ? "GL" : null) }),
+    /* from THE CUTS it goes in front of the hanging leg raise, behind the pull-ups */
+    Object.assign(LAND_ROT("K", "2026-11-09"), { goesBefore: (rx) => (rx.lean ? "LR" : absUp(rx) ? "GL" : null) }),
     /* THE CORE (core.js), from 23 November: with the landmine rotation and the star side plank, the day's three */
     { L: "HL", n: "Hanging Leg Raise", since: CORE_SINCE, m: (rx) => (rx.half ? 2 : 4), hide: (rx) => !rx.au || absUp(rx), rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 8–12",
       items: (rx) => [coreItem("hlr", "Hanging leg raise", hs(rx, 3), "8–12", "hlr", "Rest 60 s", 60)],
@@ -902,7 +977,7 @@ export const SS = {
     /* from the trim, straight after the landmine push press, before the
        size work: on a morning that runs out of time, it's the size work
        that gets cut, not the 4 × 4 */
-    { L: "H", n: (rx) => (spp44Short(rx) ? "The 3 × 4 Intervals" : "The 4 × 4 Intervals"), m: 30, star: 1, hard: 1, eng: 1, engKey: "e", goesBefore: (rx) => (rx.fit ? "E" : null),
+    { L: "H", n: (rx) => (spp44Short(rx) ? "The 3 × 4 Intervals" : "The 4 × 4 Intervals"), m: 30, star: 1, hard: 1, eng: 1, engKey: "e", goesBefore: (rx) => (rx.lean ? "PU" : rx.fit ? "E" : null),
       timer: (rx) => ({ kind: "vo2", opt: { n: 4, short: spp44Short(rx) ? 1 : 0, wu: 5, cd: 3 }, title: spp44Short(rx) ? "THE 3 × 4" : "THE 4 × 4" }),
       rxLine: (rx) => (SPPENG[rx.e] || SPPENG.vo2).d,
       items: (rx) => [sppTread(rx) ? { n: "Output", s: "the distance on the treadmill's screen · the peak heart rate", id: "s_44", k: "out", u: "distance / peak HR", fields: TREAD_FIELDS, lastKm: 1 }
@@ -915,15 +990,17 @@ export const SS = {
     tf: "Physique B — shoulders, traps and cable crunches, the neck, arms and calves, and the Pallof press, then the nasal run and the weekly check",
     ts: "Physique B — shoulders, traps and cable crunches, the neck, arms and calves, and the side bend, then the nasal run and the weekly check",
     tn: "Physique B — the shoulder three and the forearm five, then shoulders and medicine-ball drops, traps and cable crunches, the neck, arms and calves, and the side bend, then the nasal run and the weekly check",
+    tl: "Physique B — the shoulder three and the forearm five, then traps and cable crunches, medicine-ball drops, the neck and arms, the back extension and the side bend, then the nasal run and the weekly check",
     intro: "Shoulders, traps, abs, arms and calves for size, then the nasal run.", b: [
     moveA("sun", "S_WU_SUN", 4, "4 min · bands, a light set of the first two"),
     /* from the tendon system's week 1: the shoulder three and the forearm five, before the shoulders and arms work */
     shoulderThree("TS"),
     ...forearmFive("F"),
-    { L: "B", n: "Cable Lateral Raise", m: 6, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 4) + " × 12–20",
+    /* out from THE CUTS: Wednesday's lateral raise keeps the side of the shoulder */
+    { L: "B", n: "Cable Lateral Raise", m: 6, hide: (rx) => !!rx.lean, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 4) + " × 12–20",
       items: (rx) => [{ n: "Cable lateral raise", s: hs(rx, 4) + " × 12–20 · " + DROP, cue: "Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height, leading with the elbow, your hand flat, and lower slowly.", id: "s_clat_sun", k: "wr", sets: hs(rx, 4), reps: "12–20" }] },
     /* from 14 December (THE NEW PAIRS): the face pull with the medicine-ball drops, which move up */
-    { L: "CM", n: "Face Pull + Medicine-Ball Drops", since: ABS_UP_SINCE, m: (rx) => (rx.half ? 3 : 5), pair: 1, hide: (rx) => !absUp(rx),
+    { L: "CM", n: "Face Pull + Medicine-Ball Drops", since: ABS_UP_SINCE, m: (rx) => (rx.half ? 3 : 5), pair: 1, hide: (rx) => !absUp(rx) || !!rx.lean,
       rxLine: (rx) => "back to back · 60 s after each pair" + (hs(rx, 3) !== hs(rx, 2) ? " · the face pull's last set on its own" : ""),
       items: (rx) => [{ n: "Face pull", s: hs(rx, 3) + " × 15–20 · one or two left", cue: "Rope on a cable at forehead height. Pull the rope towards your forehead, hands apart and elbows high, and squeeze the backs of your shoulders.", id: "s_face", k: "wr", sets: hs(rx, 3), reps: "15–20", rest: "straight into the drops", rt: 0 },
         { n: "Medicine-ball drops", s: hs(rx, 2) + " × 8 · Wednesday's ball", cue: "Lie on your back, knees bent, the ball held at arm's length over your stomach. Breathe out hard through your teeth and brace as you let it go; it lands just above your belly button, and you catch it on the bounce. Never on the ribs.", id: "s_drops_sun", k: "chk", rest: "Rest 60 s", rt: 60 }],
@@ -941,8 +1018,9 @@ export const SS = {
       items: (rx) => [{ n: "Chest-supported shrug", s: hs(rx, 3) + " × 10–15 · a second's hold", cue: "Lie chest-down on a bench set at about 45 degrees, a dumbbell in each hand hanging straight down. Keeping your arms straight, squeeze your shoulder blades together behind you, hold for a second, then let them spread apart to a full stretch. The elbows never bend: it's a shrug, not a row. Start lighter than the dumbbells you shrugged with standing.", id: "s_csshrug", k: "wr", sets: hs(rx, 3), reps: "10–15", rest: "straight into the cable crunch", rt: 0 },
         CRUNCH(rx)],
       why: "Back to back, a minute after each pair. The standing shrug lifts the shoulders; this one pulls the shoulder blades together, for the middle of the traps, where most of the muscle is. Thursday's trap bar shrug keeps the top." },
-    /* THE DROPS' SECOND DOSE, with Wednesday's: the brace that fires on time */
-    { L: "M", n: "Medicine-Ball Drops", since: AUDIT_SINCE, m: 2, hide: (rx) => !rx.au || absUp(rx), rest: "Rest 45 s", rt: 45, rxLine: (rx) => hs(rx, 2) + " × 8",
+    /* THE DROPS' SECOND DOSE, with Wednesday's: the brace that fires on time;
+       on their own again from THE CUTS, the face pull out */
+    { L: "M", n: "Medicine-Ball Drops", since: AUDIT_SINCE, m: 2, hide: (rx) => !rx.au || (absUp(rx) && !rx.lean), rest: "Rest 45 s", rt: 45, rxLine: (rx) => hs(rx, 2) + " × 8",
       items: (rx) => [{ n: "Medicine-ball drops", s: hs(rx, 2) + " × 8 · Wednesday's ball", cue: "Lie on your back, knees bent, the ball held at arm's length over your stomach. Breathe out hard through your teeth and brace as you let it go; it lands just above your belly button, and you catch it on the bounce. Never on the ribs.", id: "s_drops_sun", k: "chk" }],
       why: "The brace's second dose of the week, with Wednesday's: a trunk that fires on time when something lands on it." },
     /* THE NECK, from the trim: Monday's pair, after the drops */
@@ -956,11 +1034,14 @@ export const SS = {
     { L: "EP", n: "Preacher Curl + Overhead Triceps Extension", since: SWAP_SINCE, m: 7, pair: 1, hide: (rx) => !!rx.upper4 || !rx.sw, rxLine: () => "alternate · 60 s after each",
       items: (rx) => [{ n: "Preacher curl", s: hs(rx, 3) + " × 8–12 · one or two left", cue: "An EZ bar on a preacher bench, the backs of your upper arms flat on the angled pad, its top snug under your armpits. Take two seconds to lower until your arms are nearly straight, never letting the bar drop into the bottom, then curl until your forearms are upright. Start lighter than your standing curl.", id: "s_preacher", k: "wr", sets: hs(rx, 3), reps: "8–12", rest: "Rest 60 s · then the triceps", rt: 60 },
         { n: "Overhead cable triceps extension", s: hs(rx, 3) + " × 10–15 · one or two left", cue: "Elbows pointing at the ceiling, lower your hands behind your head to a deep stretch, then straighten your arms.", id: "s_ohtri", k: "wr", sets: hs(rx, 3), reps: "10–15", rest: "Rest 60 s · then the curl", rt: 60 }],
-      why: "The preacher curl is hardest where the arm is nearly straight, where a standing curl is easiest. In 63 women over eight weeks, preacher curls grew the elbow flexors more near the elbow and incline curls more near the shoulder (Kassiano, 2025), so Sunday has both. Overhead triceps extensions grew the triceps 1.4 times as much as pushdowns (Maeo, 2023)." },
-    { L: "F", n: "Incline Dumbbell Curl + Dumbbell Skull Crusher", m: 7, pair: 1, hide: (rx) => !!rx.upper4, rxLine: () => "alternate · 60 s after each",
+      /* from THE CUTS the incline curl is out: the preacher curl is the week's one curl */
+      why: (rx) => "The preacher curl is hardest where the arm is nearly straight, where a standing curl is easiest. " + (rx.lean ? "It's the week's one curl, beside Tuesday's chin-ups and rows."
+        : "In 63 women over eight weeks, preacher curls grew the elbow flexors more near the elbow and incline curls more near the shoulder (Kassiano, 2025), so Sunday has both.") + " Overhead triceps extensions grew the triceps 1.4 times as much as pushdowns (Maeo, 2023)." },
+    /* out from THE CUTS, with the hammer curl: the preacher curl and the overhead extension keep the arms */
+    { L: "F", n: "Incline Dumbbell Curl + Dumbbell Skull Crusher", m: 7, pair: 1, hide: (rx) => !!rx.upper4 || !!rx.lean, rxLine: () => "alternate · 60 s after each",
       items: (rx) => [{ n: "Incline dumbbell curl", s: hs(rx, 3) + " × 10–12 · one or two left", cue: "Bench at 45 degrees, arms hanging straight down behind your body: the stretch is the point. Curl without letting your elbows move forward.", id: "s_inccurl", k: "wr", sets: hs(rx, 3), reps: "10–12", rest: "Rest 60 s · then the skull crusher", rt: 60 },
         { n: "Dumbbell skull crusher", s: hs(rx, 3) + " × 10–12 · one or two left", cue: "Lie on a flat bench, dumbbells above your shoulders, palms facing each other, then tilt your upper arms back a little, towards your head, and keep them there. Bend only at the elbows to lower the dumbbells past your ears to behind the top of your head, at a deep stretch, then straighten.", id: "s_skull", k: "wr", sets: hs(rx, 3), reps: "10–12", rest: "Rest 60 s · then the curl", rt: 60 }] },
-    { L: "G", n: "Hammer Curl", m: 3, hide: (rx) => !!rx.upper4, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 2) + " × 10–12",
+    { L: "G", n: "Hammer Curl", m: 3, hide: (rx) => !!rx.upper4 || !!rx.lean, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 2) + " × 10–12",
       items: (rx) => [{ n: "Hammer curl", s: hs(rx, 2) + " × 10–12 · one or two left", cue: "Thumbs up, elbows at your sides. Curl, then lower slowly.", id: "s_hammer", k: "wr", sets: hs(rx, 2), reps: "10–12" }] },
     /* THE BACK EXTENSION: MOVE's, straight after the hammer curls */
     { L: "J", n: "Back Extension", since: "2026-11-16", m: 3, hide: (rx) => !rx.mw, rest: "Rest 60 s", rt: 60, rxLine: (rx) => backExt(rx).s,
@@ -974,10 +1055,14 @@ export const SS = {
     /* THE SWAPS, from Monday 7 December: the sides of the waist bent and
        loaded, in the Pallof press's place: the week braces the trunk on six
        days and turns it on five, and since the trim nothing bent it sideways */
-    { L: "HS", n: "Seated Calf Raise + Dumbbell Side Bend", since: SWAP_SINCE, m: 7, pair: 1, hide: (rx) => !rx.sw, rxLine: () => "back to back · 60 s after each pair",
+    { L: "HS", n: "Seated Calf Raise + Dumbbell Side Bend", since: SWAP_SINCE, m: 7, pair: 1, hide: (rx) => !rx.sw || !!rx.lean, rxLine: () => "back to back · 60 s after each pair",
       items: (rx) => [{ n: "Seated calf raise", s: hs(rx, 3) + " × 12–15 · 2 s at the bottom", cue: "Pad on your knees. Lower your heels to a full stretch and hold for two seconds, then rise all the way up.", id: "s_scalf", k: "wr", sets: hs(rx, 3), reps: "12–15", rest: "straight into the side bend", rt: 0 },
         coreItem("sidebend", "Dumbbell side bend", hs(rx, 3), "12 each side", "s_sidebend", "Rest 60 s", 60)],
       why: "Back to back, a minute after each pair. The sides of the waist, bent and loaded through a full stretch: the week braces the trunk on six days and turns it on five, and since the trim nothing bent it sideways. It logs on the same exercise as Tuesday's side bend did until the trim, so any weights logged there show as last time's." },
+    /* THE CUTS, from 14 December: the side bend on its own, the seated calf raise out */
+    { L: "SD", n: "Dumbbell Side Bend", since: LEAN_SINCE, m: (rx) => (rx.half ? 2 : 4), hide: (rx) => !rx.lean, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 12 each side",
+      items: (rx) => [coreItem("sidebend", "Dumbbell side bend", hs(rx, 3), "12 each side", "s_sidebend", "Rest 60 s", 60)],
+      why: "The sides of the waist, bent and loaded through a full stretch: the week braces the trunk on six days and turns it on five, and this is the day it bends sideways." },
     nasalRun("R", 1),
     { L: "I", n: "Weekly Check", m: 2, review: 1, rangeTests: 1,
       items: (rx) => checkItems(rx),

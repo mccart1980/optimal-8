@@ -18,6 +18,8 @@ The aim is range you can use and load, and a body that takes what you throw at i
 
 **From Monday 14 December MOVE is built round primal movement: moving on your hands and feet, low to the floor, in every direction, and linking the moves without a stop. The stretches stay, re-aimed at the positions the primal moves need. The standards stay. What it's for is the way you move for the rest of your life: fluid, agile, strong in every position, without having to think about it.**
 
+**Started early, on Friday 11 December.** You asked for the changes of Monday 14 December to start at once. Friday 11 December's evening, and Saturday 12 and Sunday 13 December, run primal movement, the tendon system and the home pushes, in whichever program is running, in their own week. Monday 7 to Thursday 10 December stay as you trained them. Wherever this document says 14 December for those changes, read Friday 11 December.
+
 It should have been here from the start. When MOVE was written I checked this field and wrote it off in one line; that line was wrong, and the table near the end is corrected.
 
 ### What it is
@@ -564,7 +566,7 @@ Every tendon your training and your everyday life lean on, loaded hard enough to
 
 ### THE TENDON SYSTEM · from Monday 14 December
 
-Five areas, each loaded three times a week: twice in the gym, on the cards below, and once at home (THE HOME PUSHES, below). It makes the joints you use every day stronger — carrying, lifting, gripping, stairs, reaching overhead, catching a rolled ankle — as well as the ones you train and box on. The gym cards replace the lower pushes in the gym and the upper pushes at home.
+Started early, on Friday 11 December: PRIMAL MOVEMENT, above. Five areas, each loaded three times a week: twice in the gym, on the cards below, and once at home (THE HOME PUSHES, below). It makes the joints you use every day stronger — carrying, lifting, gripping, stairs, reaching overhead, catching a rolled ankle — as well as the ones you train and box on. The gym cards replace the lower pushes in the gym and the upper pushes at home.
 
 | Area | The cards | Strength, Power and Physique | Prep and the camp | Minutes |
 | --- | --- | --- | --- | --- |
@@ -672,25 +674,25 @@ In the Copenhagen plank's place, at the end of the session. 20 seconds between s
 
 ### Every tendon, mapped · from 14 December
 
-The wrists, elbows and shoulders also carry your bodyweight in every crawl from 14 December: lighter than these cards, and every day.
+The wrists, elbows and shoulders also carry your bodyweight in every crawl from 14 December: lighter than these cards, and every day. The first column is after THE CUTS of the same Monday (Strength, Power and Physique): the seated calf raise, the pause squat, the face pull and the hammer curls are out there.
 
 | Tendon | Already loaded heavily by | The tendon system | How often |
 | --- | --- | --- | --- |
-| **Achilles** | Sunday's seated calf raise · Monday's towel calf raise · the sprints and jumps | The calf hold or slow calf raise, Monday with the knee straight, Saturday with it bent · the calf push at home | 3 times a week, 6 loads in all |
+| **Achilles** | Monday's towel calf raise · the sprints and jumps | The calf hold or slow calf raise, Monday with the knee straight, Saturday with it bent · the calf push at home | 3 times a week, 6 loads in all |
 | **Sole of the foot** | The calf raises | The towel under Monday's | Once a week, with the sprints and jumps |
-| **Knee** | Squats, split squats, jumps | The knee hold or slow leg extension · the knee push at home | 3 times a week, with Thursday's trap bar and pause squat |
+| **Knee** | Squats, split squats, jumps | The knee hold or slow leg extension · the knee push at home | 3 times a week, with Thursday's trap bar |
 | **Outside of the ankle** | Calf raises, side bounds, one-leg balance | The ankle turn-out · its push at home | 3 times a week |
 | **Inside of the ankle and the arch** | Calf raises | The ankle turn-in · its push at home | 3 times a week |
 | **Shin** | Nothing heavy | The toe pull · its push at home | 3 times a week |
 | **Hamstring** | Thursday's Nordics · Monday's Romanian deadlifts | Nothing: already at the dose | 2 times a week |
 | **Groin** | Monday's Cossacks | The Copenhagen lifts, in the gym and at home | 3 times a week |
 | **Outer hip** | Split squats, single-leg work | The star side plank, in the gym and at home | 3 times a week |
-| **Shoulder, back of the cuff** | The cable rotations in Tuesday's and Saturday's blocks · face pulls | The cable turn-out · the turn-out push at home | 3 times a week |
+| **Shoulder, back of the cuff** | The cable rotations in Tuesday's and Saturday's blocks · Prep's face pulls | The cable turn-out · the turn-out push at home | 3 times a week |
 | **Shoulder, front of the cuff** | Presses, chins, pulldowns | The cable turn-in · the turn-in push at home | 3 times a week |
 | **Shoulder, top of the cuff** | Lateral raises | The thumbs-up raise · its push at home | 3 times a week |
 | **Outside of the elbow** | Gripping | The wrist extension · the wrist pushes at home | 3 times a week |
 | **Inside of the elbow** | Gripping, chins, rows, carries | The wrist curl · the wrist pushes at home | 3 times a week |
-| **Both sides of the wrist** | Hammer curls | The two levers · the lever pushes at home | 3 times a week |
+| **Both sides of the wrist** | Nothing heavy since the cuts took the hammer curls out | The two levers · the lever pushes at home | 3 times a week |
 | **Forearm turners** | Curls | The forearm turns · the turn pushes at home | 3 times a week |
 | **Biceps** | Chins, rows, curls | Nothing; one rule: control every lowering | 4 or more times a week |
 | **Triceps and chest** | Bench, dips, extensions | Nothing: already at the dose | 4 or more times a week |

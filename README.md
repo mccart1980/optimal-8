@@ -142,7 +142,26 @@ are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
   (collagenDaysFor in src/fuel.js) and a way up for the hanging leg raise,
   the ab wheel and the dead bug (exercise-library.md); and the ankle,
   shoulder and forearm cards at five sets in the hold blocks, three in
-  the slow-lift blocks (areaSets in src/tendons.js). Set by set
+  the slow-lift blocks (areaSets in src/tendons.js). Brief 51, the cuts,
+  from Monday 14 December (rx.lean, LEAN_SINCE in src/spp.js): power first,
+  then strength, then the look. In Strength, Power and Physique the squat,
+  bench, trap bar and weighted chin-ups are three work sets in every block
+  (sppLean); the rear-delt raise, the landmine press, Wednesday's chest and
+  back pairs and pec-deck, the pause squat, Saturday's touch-and-go bench
+  and lateral raise, and Sunday's lateral raise, face pull, incline curl
+  and skull crusher, hammer curl and seated calf raise are out (the
+  crunch, Saturday's pull-ups and leg raise, the drops and the side bend
+  stay, on their own); and the Saturday easy hour runs only in a week of
+  fewer than two boxing evenings (sppEasyHour, boxNights in src/App.jsx). In Prep the
+  pause squat (not the speed squat), the arms circuit's rear-delt fly, and
+  Thursday's circuit, now the trap bar shrugs alone (src/prep.js,
+  src/circuits.js). The camp doesn't change. The early start (EARLY,
+  earlyOn and rxFor in src/App.jsx): every change dated Monday 14 December
+  was started on Friday 11 December 2026, so Friday 11, Saturday 12 and
+  Sunday 13 December keep their own week and read the tendon system,
+  primal movement, the home pushes, the pairs and the cuts as the week of
+  14 December does; Monday 7 to Thursday 10 December stay as trained. Set
+  by set
   (brief 45): on the size work that asks for one or two left, the set
   just logged decides the next one's weight (setNudge in src/metrics.js),
   and a weight changed in the box after a set is the one the sets still

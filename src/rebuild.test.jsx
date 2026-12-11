@@ -68,9 +68,10 @@ describe("TODAY is a home screen", () => {
     /* the session, and the one button that starts it */
     const hero = screen.getByTestId("session-hero");
     expect(within(hero).getByTestId("hero-title").textContent).toBe("Lower Strength");
-    /* from 14 December the tendon system: the lower tendons in the lower pushes' place, and the ankle three */
-    expect(within(hero).getByTestId("hero-count").textContent).toBe("0 of 13");
-    expect(within(hero).getByText("13 exercises")).toBeInTheDocument();
+    /* from 14 December the tendon system: the lower tendons in the lower pushes' place, and the ankle three;
+       and THE CUTS (brief 51): the rear-delt raise out */
+    expect(within(hero).getByTestId("hero-count").textContent).toBe("0 of 12");
+    expect(within(hero).getByText("12 exercises")).toBeInTheDocument();
     expect(within(hero).getByTestId("hero-go").textContent).toBe("START SESSION");
     /* and the day's own list is still there under it */
     expect(wholeDay()).toContain("Back Squat");
@@ -81,16 +82,16 @@ describe("TODAY is a home screen", () => {
     await at(2027, 2, 15, spp(), { "o8s-ready": { "mSw1-mon": "G" } });
     fireEvent.click(screen.getByTestId("hero-go"));
     expect(screen.getByTestId("today-now")).toBeInTheDocument();
-    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 13$/);
+    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 12$/);
     expect(within(screen.getByTestId("now-card")).getByText("The movement block")).toBeInTheDocument();
     fireEvent.click(within(bar()).getByRole("button", { name: "NEXT" }));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/2 OF 13$/);
+    expect(screen.getByTestId("now-label").textContent).toMatch(/2 OF 12$/);
     /* the arrow in the bar goes back a card, the one at the top goes home */
     fireEvent.click(within(bar()).getByRole("button", { name: "Back to the item before" }));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 13$/);
+    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 12$/);
     fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
     expect(screen.getByTestId("whole-day")).toBeInTheDocument();
-    expect(screen.getByTestId("hero-count").textContent).toBe("1 of 13");
+    expect(screen.getByTestId("hero-count").textContent).toBe("1 of 12");
     expect(screen.getByTestId("hero-go").textContent).toBe("CONTINUE");
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("going");
   });
@@ -131,9 +132,9 @@ describe("the session screen is built for the thumb", () => {
   it("a lift: one row a set, LOG SET in the bar logs the next one, the rest clock docks above it, and NEXT stands down beside it", async () => {
     await at(2027, 2, 15, spp());
     const card = pick("Back Squat");
-    /* 4 × 6 at 75% of 140 */
-    expect(setRows(card).map((b) => b.getAttribute("aria-label"))).toEqual(["Set 1", "Set 2", "Set 3", "Set 4"]);
-    expect([...card.querySelectorAll("[data-set-label]")].map((e) => e.textContent)).toEqual(["105 kg × 6", "105 kg × 6", "105 kg × 6", "105 kg × 6"]);
+    /* 3 × 6 at 75% of 140: THE CUTS' three work sets (brief 51) */
+    expect(setRows(card).map((b) => b.getAttribute("aria-label"))).toEqual(["Set 1", "Set 2", "Set 3"]);
+    expect([...card.querySelectorAll("[data-set-label]")].map((e) => e.textContent)).toEqual(["105 kg × 6", "105 kg × 6", "105 kg × 6"]);
     expect(logSet().getAttribute("aria-label")).toBe("Log set 1");
     expect(logSet().textContent).toBe("LOG SET 1105 kg × 6");
     /* both buttons are big enough for a thumb */
@@ -163,7 +164,7 @@ describe("the session screen is built for the thumb", () => {
   it("all the sets done: the bar is NEXT alone, and it's the one to press", async () => {
     await at(2027, 2, 15, spp());
     const card = pick("Back Squat");
-    for (let i = 0; i < 4; i++) fireEvent.click(logSet());
+    for (let i = 0; i < 3; i++) fireEvent.click(logSet());
     expect(within(bar()).queryByTestId("log-set")).toBeNull();
     expect(setRows(card).every((b) => /^Undo set/.test(b.getAttribute("aria-label")))).toBe(true);
     expect(within(bar()).getByRole("button", { name: "NEXT" })).toBeInTheDocument();
@@ -172,14 +173,14 @@ describe("the session screen is built for the thumb", () => {
   it("last time's numbers sit under every set the next time the lift comes round", async () => {
     await at(2027, 2, 15, spp());
     pick("Back Squat");
-    for (let i = 0; i < 4; i++) fireEvent.click(logSet());
+    for (let i = 0; i < 3; i++) fireEvent.click(logSet());
     cleanup();
     /* the same Monday a week on */
     await at(2027, 2, 22, spp());
     const card = pick("Back Squat");
-    expect([...card.querySelectorAll("[data-set-prev]")].map((e) => e.textContent)).toEqual(Array(4).fill("Last time 105 kg × 6"));
+    expect([...card.querySelectorAll("[data-set-prev]")].map((e) => e.textContent)).toEqual(Array(3).fill("Last time 105 kg × 6"));
     /* and nothing is ticked for today */
-    expect(setRows(card).map((b) => b.getAttribute("aria-label"))).toEqual(["Set 1", "Set 2", "Set 3", "Set 4"]);
+    expect(setRows(card).map((b) => b.getAttribute("aria-label"))).toEqual(["Set 1", "Set 2", "Set 3"]);
   });
 
   it("a pair: LOG SET goes back and forth between the two, naming the one it logs", async () => {
@@ -266,11 +267,11 @@ describe("PROGRESS draws the numbers", () => {
   it("the pages are named in plain words, and Lifts draws each lift from what was logged", async () => {
     await at(2027, 2, 15, spp());
     pick("Back Squat");
-    for (let i = 0; i < 4; i++) fireEvent.click(logSet());
+    for (let i = 0; i < 3; i++) fireEvent.click(logSet());
     cleanup();
     await at(2027, 2, 22, spp());
     pick("Back Squat");
-    for (let i = 0; i < 4; i++) fireEvent.click(logSet());
+    for (let i = 0; i < 3; i++) fireEvent.click(logSet());
     fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
     tab("Progress");
     expect([...screen.getByTestId("track-pages").querySelectorAll("button")].map((b) => b.textContent))

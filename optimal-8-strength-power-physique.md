@@ -8,7 +8,7 @@ Picked while a Prep is running, the Prep carries on to its test day and the twel
 
 ## THE WEEK
 
-Six sessions: four heavy or fast, two for size with an easy run after, and an easy hour on the bike on Saturday evening. Friday is off. About ten and a quarter hours a week. That's the size block from Monday 30 November; the strength and power blocks run about a quarter of an hour longer.
+Six sessions: four heavy or fast, two for size with an easy run after, and an easy hour on the bike on Saturday evening. Friday is off. About ten and a quarter hours a week. That's the size block from Monday 30 November; the strength and power blocks run about a quarter of an hour longer. From Monday 14 December, with THE CUTS, about eight and three-quarter hours in the gym, and the easy hour on top in a week you box on fewer than two evenings.
 
 **Optimal 8 · Move runs beside it from Monday 16 November.** Every session opens with its movement block in the warm-up's place; Thursday's side plank and dead bug, and Saturday's side plank, become the Copenhagen plank; Sunday adds the back extension after the hammer curls; Monday's calf raise goes heavier and slower. Its evenings, its standards and every move's levels are in its own document, Optimal 8 · Move.
 
@@ -27,6 +27,10 @@ Six sessions: four heavy or fast, two for size with an easy run after, and an ea
 **The tendon system from Monday 14 December.** Every tendon the main lifts don't already load heavily, with weights and cables, logged in kg. The lower tendons and the ankle three on Monday and Saturday, in the lower pushes' place; the forearm five on Wednesday and Sunday; the shoulder three on Thursday, in the lower pushes' place, and on Sunday. Slow lifts and heavy holds, four weeks each, in turn. The upper pushes leave the evenings. Monday 9 minutes longer, Wednesday 9, Thursday 2 shorter, Saturday 9, Sunday 17; Tuesday the same. About 42 minutes a week more in the gym and 21 less at home. From 11 January, in the hold blocks only, the ankle, shoulder and forearm cards have five sets: Monday 6 minutes more, Wednesday 6, Thursday 5, Saturday 6 and Sunday 11. Every exercise and each morning's running order is in THE TENDON SYSTEM, below.
 
 **Primal movement, the third tendon session, and the abs moved up, from Monday 14 December.** Every movement block is crawls and low walks at the same minutes, Saturday's a minute more; the evenings are the primal practice and RANGE, and two primal flows. Every tendon area gets a third session of the week at home: about 48 minutes a week, on Tuesday, Wednesday, Thursday and Friday evenings. On the three days the abs came last, they move up: Tuesday's ab wheel ahead of the rows and dips, Thursday's sit-up back to back with the shrug ahead of the hip pair, Saturday's leg raise back to back with the lateral raise ahead of the hip pair. Two more pairs on Wednesday and one on Sunday. The mornings are about 6 minutes a week shorter between them. Everything is in PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, below, and in Optimal 8 · Move.
+
+**The cuts from Monday 14 December.** On 10 December you set the order: power first, then strength, then the look, with the movement work left as it is. The squat, bench, trap bar and weighted chin-ups have three work sets in every block. Out: Monday's rear-delt raise; Tuesday's landmine press; Wednesday's incline press and pulldown, cable fly and wide-grip row, and reverse pec-deck; Thursday's pause squat; Saturday's touch-and-go bench and its cable lateral raise; Sunday's cable lateral raise, face pull, incline curl and skull crusher, hammer curl and seated calf raise. Kept: every movement block, every ab exercise, both shrugs, the neck, Saturday's pull-ups, Wednesday's lateral raise, and Sunday's preacher curl and overhead extension. The easy hour runs only in a week you box on fewer than two evenings. The mornings are about an hour and a half a week shorter between them. Everything is in THE CUTS, below.
+
+**Started early, on Friday 11 December.** You asked for every change dated Monday 14 December to start at once: the tendon system, primal movement, the third tendon session at home, the abs moved up and the pairs, and the cuts. Friday 11 December's evening, and Saturday 12 and Sunday 13 December, run them. Those three days keep their own week's numbers and percentages. Monday 7 to Thursday 10 December stay as you trained them. Wherever this document says Monday 14 December for those changes, read Friday 11 December.
 
 | Day | Session | Time |
 | --- | --- | --- |
@@ -50,18 +54,20 @@ Three blocks of three hard weeks, each followed by a lighter week, then a test w
 
 | Week | Block | Squat, bench and trap bar | Everything else |
 | --- | --- | --- | --- |
-| S1 | Size | 4 × 6 @ 75% | As written |
-| S2 | Size | 4 × 6 @ 77.5% | As written |
-| S3 | Size | 4 × 6 @ 80% | As written |
+| S1 | Size | 3 × 6 @ 75% | As written |
+| S2 | Size | 3 × 6 @ 77.5% | As written |
+| S3 | Size | 3 × 6 @ 80% | As written |
 | S4 | Lighter | The profile: five loads, two fast reps each | Half the sets |
-| S5 | Strength | 5 × 3 @ 85% | As written |
-| S6 | Strength | 5 × 3 @ 87.5% | As written |
-| S7 | Strength | 5 × 3 @ 90% | As written |
+| S5 | Strength | 3 × 3 @ 85% | As written |
+| S6 | Strength | 3 × 3 @ 87.5% | As written |
+| S7 | Strength | 3 × 3 @ 90% | As written |
 | S8 | Lighter | The profile again | Half the sets |
-| S9 | Power | 4 × 2 @ 90%, three jumps after each set | As written |
-| S10 | Power | 4 × 2 @ 92.5%, three jumps after each set | As written |
-| S11 | Power | 4 × 2 @ 95%, three jumps after each set | As written |
+| S9 | Power | 3 × 2 @ 90%, three jumps after each set | As written |
+| S10 | Power | 3 × 2 @ 92.5%, three jumps after each set | As written |
+| S11 | Power | 3 × 2 @ 95%, three jumps after each set | As written |
 | S12 | Test | Top triple → new working max | Half the sets, plus the tests |
+
+The sets are THE CUTS', from Monday 14 December, below: until that Monday the size block was 4 × 6, the strength block 5 × 3 and the power block 4 × 2. The weighted chin-ups have three sets in every block too.
 
 The percentages are of your working max, the number in the app. The landmine presses, pause squat, chins and the other lifts have their own numbers on each day, block by block. A lighter week runs everything else as the block before it writes it, at half the sets, rounded up; test week runs the power block's, at half the sets.
 
@@ -381,7 +387,7 @@ A pair is two exercises that share no working muscle, done back to back, each in
 4. **Saturday · Cable lateral raise + hanging leg raise** — back to back, 60 seconds after each pair, 3 sets of each.
 5. **Sunday · Face pull + medicine-ball drops** — back to back, 60 seconds after each pair. The face pull's 3 sets and the drops' 2; the face pull's last set stands on its own.
 
-Every exercise is as it's described on its own day below, with the same sets, reps and weights, and its log carries on.
+Every exercise is as it's described on its own day below, with the same sets, reps and weights, and its log carries on. From the same Monday THE CUTS, below, take the cable lateral raise out of 4 and the face pull out of 5: the hanging leg raise and the drops run on their own.
 
 **What stays on its own, and why:** the Romanian deadlift, the split squat, the landmine press and the Nordics are heavy enough to need their full rest; the landmine rotation and the ab wheel have no partner on their mornings that doesn't share their muscles; Monday's rear-delt raise, Sunday's cable lateral raise and hammer curl have no partner left.
 
@@ -400,11 +406,74 @@ In the size block; the strength and power blocks add what they added before.
 
 In the lighter weeks and the test week the pairs save a little more: Wednesday 6 minutes, Thursday 2, Sunday 3.
 
+THE CUTS, below, take more out from the same Monday: the mornings as they run are there.
+
+---
+
+## THE CUTS — FROM MONDAY 14 DECEMBER
+
+**On 10 December you set the order this programme answers to: power first, then strength, then the look, with every movement block left as it is, and the abs, the traps and the neck kept. Against that order the week carried work that added least for its time. From Monday 14 December, the same Monday as the tendon system and primal movement, it comes out: about an hour and a half a week in the gym, and the easy hour in a week you box on two evenings or more.** Before that Monday every page reads as it did, but for the three days you started early: Friday 11, Saturday 12 and Sunday 13 December (THE WEEK, above).
+
+### The main lifts: three work sets
+
+The squat, the bench, the trap bar deadlift and the weighted chin-ups have three work sets in every block: 3 × 6 in the size block, 3 × 3 in the strength block, 3 × 2 in the power block, with the three jumps or throws after each double as before. The same percentages of your working max, the same ramp, the same bar-speed rule. The lighter weeks' profiles and test week's top triples don't change. The lighter weeks' chin-ups are two sets, and a comeback week's main lifts two.
+
+Strength and power come mainly from how heavy and how fast the sets are, more than from how many. Three hard sets at the block's weight keep the numbers climbing; a fourth and a fifth add little, and cost the freshness the jumps, sprints and throws on the same mornings need.
+
+### What comes out, and what stays
+
+| Day | Out | Stays, on its own |
+| --- | --- | --- |
+| Monday | The chest-supported rear-delt raise | — |
+| Tuesday | The one-arm landmine press | — |
+| Wednesday | The incline dumbbell press and lat pulldown · the low-to-high cable fly and wide-grip seated row · the reverse pec-deck | The cable crunch, 3 × 10–15, a minute's rest |
+| Thursday | The pause squat | — |
+| Saturday | The bench press, touch and go · the cable lateral raise | The pull-ups, 3 × 8–10, 90 seconds' rest · the hanging leg raise, 3 × 8–12, a minute's rest |
+| Sunday | The cable lateral raise · the face pull · the incline dumbbell curl and dumbbell skull crusher · the hammer curl · the seated calf raise | The medicine-ball drops, 2 × 8, 45 seconds' rest · the dumbbell side bend, 3 × 12 each side, a minute's rest |
+
+- **The chest and back size work** (Wednesday's two pairs and Saturday's touch-and-go bench). Tuesday's heavy bench and weighted chin-ups, and its rows and dips, train the chest and back hard every week. The extra sets added size slowly and cost time and freshness on the power mornings.
+- **Saturday's pull-ups stay, on their own.** Without them every pull of the week was Tuesday's, and Tuesday's rows are its last card, the first lost on a short morning. With them the pulling has two days a week, as the legs and the pressing have: weighted chin-ups and rows on Tuesday, palms toward you, and pull-ups on Saturday, palms away, straight after the 4 × 4. 3 × 8–10 with 90 seconds' rest, weight on a belt once 10 is easy; two sets in the lighter weeks and test week.
+- **The rear delts** (Monday's raise, Wednesday's pec-deck, Sunday's face pull). The rows and the chin-ups work the backs of the shoulders, and the cable rotations in Tuesday's and Saturday's movement blocks and the shoulder three keep the back of the shoulder strong.
+- **The landmine press.** Tuesday's bench and Saturday's landmine push press, the same press done fast, cover the pressing.
+- **The pause squat.** Monday's squat and Thursday's trap bar are the heavy leg lifts. A second squat on the power morning took the legs' freshness from the sled, the jumps and the trap bar.
+- **Saturday's and Sunday's lateral raises.** Wednesday's lateral raise, four sets with its drop set, stays: the side of the shoulder keeps one dose a week.
+- **The incline curl, skull crusher and hammer curl.** Sunday's preacher curl and overhead extension stay, with every chin-up, row, bench and dip; these were the third and fourth arm exercises of the week.
+- **The seated calf raise.** Monday's towel calf raise and the lower tendons' calf work load the calves heavily twice a week.
+
+**What doesn't change:** every movement block and its minutes; on Wednesday and Sunday only the block's last row goes, a light set of lifts that are out. The evenings, the tendon cards, the jumps, throws, sprints and sled, every engine session, every ab exercise, both shrugs, the neck and the Nordics. Prep's own cuts are in its document; the camp doesn't change.
+
+### The easy hour
+
+Saturday evening's easy hour runs only in a week you box on fewer than two evenings. The app counts the boxing evenings you've set in Settings, under Boxing evenings, and any day's BOXING TONIGHT switch on Food. In a week with two or more, Saturday evening is rest: the boxing is that week's extra engine work.
+
+### Each morning from Monday 14 December
+
+Week 7, the strength block, with the minutes the app's week view adds, the walk between cards in them:
+
+| Day | The running order | Time |
+| --- | --- | --- |
+| Monday | The movement block · the kneeling jump into box jump · the lower tendons · the squat, 3 × 3 · Romanian deadlift · split squat · the ankle three · towel calf raise + hanging leg raise · dead bug + cable woodchop | ~77 min, 11 less |
+| Tuesday | The movement block · the two throws · bench + weighted chin-up, three sets of each · landmine rotation · the bursts · the pressure rounds · the ab wheel · row + dip | ~80 min, 16 less |
+| Wednesday | The movement block · the forearm five · cable crunch · lateral raise + medicine-ball drops · side neck raise + cable woodchop · the nasal run | ~66 min, 23 less |
+| Thursday | The movement block · the sled · the jumps · trap bar jump · scoop throw · the shoulder three · trap bar deadlift, 3 × 3 · Nordics · trap bar shrug + decline sit-up · the hip pair | ~85 min, 14 less |
+| Saturday | The sprint warm-up · the flying sprints · the movement block · the lower tendons · the ankle three · chest pass + scoop throw · bench throw · landmine push press · the 4 × 4 · pull-ups · landmine rotation · hanging leg raise · the hip pair | ~124 min, 8 less, and the easy hour in a week you box on fewer than two evenings |
+| Sunday | The movement block · the shoulder three · the forearm five · chest-supported shrug + cable crunch · medicine-ball drops · the neck pair · preacher curl + overhead triceps extension · back extension · side bend · the nasal run · the weekly check | ~97 min, 22 less |
+
+| The week | Before the cuts | With them |
+| --- | --- | --- |
+| Strength block, week 7 | 10 h 23 | 8 h 49 |
+| Power block, weeks 9 and 10 | 10 h 24 | 8 h 57 |
+| Week 11, power and the first hold block | 11 h 00 | 9 h 33 |
+| Lighter week, week 8 | 8 h 56 | 7 h 39 |
+| Test week, week 12 | 9 h 48 | 8 h 38 |
+
+The gym only; the easy hour, when it runs, is 45 minutes on top, 30 in the lighter weeks and test week.
+
 ---
 
 ## MONDAY · LOWER STRENGTH
 
-Box jumps while you're fresh, then the lower pushes, then the squat heavy, then Romanian deadlifts, split squats and leg curls for size, then the neck and rear delts. From Monday 30 November the leg curl is out and the neck pair is Sunday's: THE TRIM, above. From Monday 14 December the movement block is the primal block: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above.
+Box jumps while you're fresh, then the lower pushes, then the squat heavy, then Romanian deadlifts, split squats and leg curls for size, then the neck and rear delts. From Monday 30 November the leg curl is out and the neck pair is Sunday's: THE TRIM, above. From Monday 14 December the movement block is the primal block: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above. From the same Monday the squat is three sets and the rear-delt raise is out: THE CUTS, above.
 
 **The movement block · 8 minutes** — hips, knees and lower back
 
@@ -436,7 +505,7 @@ Every move, its levels and the reasons are in Optimal 8 · Move. Before its week
 
 ## TUESDAY · UPPER STRENGTH
 
-Rotational throws while you're fresh, then bench, weighted chins and the landmine press heavy, then landmine rotations, then rows and dips for size, the knuckle hold, then 6-second bursts and the pressure rounds on the assault bike. From Monday 30 November the bursts and the pressure rounds come straight after the landmine rotation, before the rows and dips, and the cable lateral raise and the knuckle hold are out: THE TRIM, above. From Monday 14 December the movement block is the primal block, and the ab wheel comes straight after the pressure rounds, ahead of the rows and dips: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above.
+Rotational throws while you're fresh, then bench, weighted chins and the landmine press heavy, then landmine rotations, then rows and dips for size, the knuckle hold, then 6-second bursts and the pressure rounds on the assault bike. From Monday 30 November the bursts and the pressure rounds come straight after the landmine rotation, before the rows and dips, and the cable lateral raise and the knuckle hold are out: THE TRIM, above. From Monday 14 December the movement block is the primal block, and the ab wheel comes straight after the pressure rounds, ahead of the rows and dips: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above. From the same Monday the bench and chins are three sets each, and the landmine press is out, so the landmine rotation comes straight after them: THE CUTS, above.
 
 **The movement block · 8 minutes** — lower back and shoulders
 
@@ -469,7 +538,7 @@ Rotational throws while you're fresh, then bench, weighted chins and the landmin
 
 ## WEDNESDAY · PHYSIQUE A
 
-Chest and back for size, rear delts and cable crunches, the neck and medicine-ball drops, then a 30-minute nasal run. Nothing heavy and nothing fast, because Thursday is the power session. From Monday 14 December the forearm five come first, straight after the movement block: THE TENDON SYSTEM, above. From the same Monday the movement block is the primal block, the lateral raise is back to back with the medicine-ball drops, and the side neck raise with the cable woodchop: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above.
+Chest and back for size, rear delts and cable crunches, the neck and medicine-ball drops, then a 30-minute nasal run. Nothing heavy and nothing fast, because Thursday is the power session. From Monday 14 December the forearm five come first, straight after the movement block: THE TENDON SYSTEM, above. From the same Monday the movement block is the primal block, the lateral raise is back to back with the medicine-ball drops, and the side neck raise with the cable woodchop: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above. And from it the incline press and pulldown, the fly and row, and the reverse pec-deck are out; the cable crunch is on its own, straight after the forearm five: THE CUTS, above.
 
 **The movement block · 9 minutes** — hips, ankles and overhead
 
@@ -496,7 +565,7 @@ Easy, on the road or a treadmill, breathing in and out through your nose the who
 
 ## THURSDAY · LOWER POWER
 
-Sled, sprints and jumps while you're fresh, then the lower pushes, then the trap bar heavy, heavy shrugs on the same bar and a second, lighter squat, then the hip pair. Friday's rest after it. From Monday 30 November the flying sprints are Saturday's, and nothing else changes. From Monday 14 December the movement block is the primal block, and the trap bar shrug moves to after the Nordics, back to back with the decline sit-up, ahead of the hip pair: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above.
+Sled, sprints and jumps while you're fresh, then the lower pushes, then the trap bar heavy, heavy shrugs on the same bar and a second, lighter squat, then the hip pair. Friday's rest after it. From Monday 30 November the flying sprints are Saturday's, and nothing else changes. From Monday 14 December the movement block is the primal block, and the trap bar shrug moves to after the Nordics, back to back with the decline sit-up, ahead of the hip pair: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above. From the same Monday the trap bar is three sets and the pause squat is out, so the Nordics come straight after the trap bar: THE CUTS, above.
 
 **The movement block · 12 minutes** — hips, balance and sprint prep
 
@@ -526,7 +595,7 @@ Before Optimal 8 · Move the finish was the side plank, 2 × 30–45 seconds eac
 
 ## SATURDAY · UPPER POWER
 
-From Monday 30 November: the flying sprints first, outside, then the lower pushes, throws, bench throws and the landmine push press while you're fresh from Friday's rest, then the 4 × 4, then bench and pull-ups for size, the hip pair, landmine rotations and leg raises. About 122 minutes, and the easy hour in the evening. Before that Monday the session had no sprints, the one-arm dumbbell row was in it and the 4 × 4 came last: about 110 minutes. From Monday 14 December the movement block is the primal block, the landmine rotation comes straight after the bench and pull-ups, then the cable lateral raise back to back with the hanging leg raise, and the hip pair closes the session: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above.
+From Monday 30 November: the flying sprints first, outside, then the lower pushes, throws, bench throws and the landmine push press while you're fresh from Friday's rest, then the 4 × 4, then bench and pull-ups for size, the hip pair, landmine rotations and leg raises. About 122 minutes, and the easy hour in the evening. Before that Monday the session had no sprints, the one-arm dumbbell row was in it and the 4 × 4 came last: about 110 minutes. From Monday 14 December the movement block is the primal block, the landmine rotation comes straight after the bench and pull-ups, then the cable lateral raise back to back with the hanging leg raise, and the hip pair closes the session: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above. And from it the touch-and-go bench and the cable lateral raise are out: after the 4 × 4, the pull-ups on their own, the landmine rotation, then the hanging leg raise on its own, then the hip pair. The easy hour runs only in a week you box on fewer than two evenings: THE CUTS, above.
 
 **The flying sprints · first, outside · from Monday 30 November**
 
@@ -577,7 +646,7 @@ At least six hours after the session: 45 minutes on a bike, breathing in and out
 
 ## SUNDAY · PHYSIQUE B
 
-Shoulders, traps, abs, arms and calves for size, and the Pallof press, then a 40-minute nasal run and the weekly check. From Monday 30 November, Monday's neck pair too, after the medicine-ball drops. From Monday 7 December, the chest-supported shrug, the preacher curl and the side bend in place of the dumbbell shrug, the EZ-bar curl and the Pallof press: THE SWAPS, above. From Monday 14 December the shoulder three and the forearm five come first, straight after the movement block: THE TENDON SYSTEM, above. From the same Monday the movement block is the primal block, and the medicine-ball drops move up, back to back with the face pull: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above.
+Shoulders, traps, abs, arms and calves for size, and the Pallof press, then a 40-minute nasal run and the weekly check. From Monday 30 November, Monday's neck pair too, after the medicine-ball drops. From Monday 7 December, the chest-supported shrug, the preacher curl and the side bend in place of the dumbbell shrug, the EZ-bar curl and the Pallof press: THE SWAPS, above. From Monday 14 December the shoulder three and the forearm five come first, straight after the movement block: THE TENDON SYSTEM, above. From the same Monday the movement block is the primal block, and the medicine-ball drops move up, back to back with the face pull: PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, above. And from it the cable lateral raise, the face pull, the incline curl and skull crusher, the hammer curl and the seated calf raise are out; the drops follow the shrug and crunch on their own, and the side bend is on its own after the back extension: THE CUTS, above.
 
 **The movement block · 10 minutes** — the whole body
 
@@ -611,7 +680,7 @@ Easy, breathing through your nose only, as on Wednesday. 30 minutes in the light
 
 ## THE ENGINE
 
-The base is built and the hard work is held. The two nasal runs and the Saturday easy hour are about two hours a week of easy work: they build the base of your engine, the part that builds slowly and lasts. The 4 × 4 holds the top of it, and Tuesday's bursts and pressure rounds add a little power, repeat-effort fitness and fight pace on top. Intensity is what holds the top, so the hard session has to stay genuinely hard.
+The base is built and the hard work is held. The two nasal runs and the Saturday easy hour are about two hours a week of easy work: they build the base of your engine, the part that builds slowly and lasts. From Monday 14 December the easy hour runs only in a week you box on fewer than two evenings: THE CUTS, above. The 4 × 4 holds the top of it, and Tuesday's bursts and pressure rounds add a little power, repeat-effort fitness and fight pace on top. Intensity is what holds the top, so the hard session has to stay genuinely hard.
 
 There's no third hard session, and no hard engine work in the 24 hours before Monday or Thursday. Every free slot would put a third one within a day of Monday's squat or Thursday's sprints and jumps, which is where cardio costs power. It's also the part of the engine that fades within two or three weeks, so the camp brings it, closer to the fight.
 
@@ -738,9 +807,10 @@ Every choice below rests on trials where trials exist. Where it rests on coachin
 - **The knuckle hold and the second dose of drops.** In Great Britain's boxing squad the hand was injured more than any other part of the body, in training and in competition (Loosemore, 2015). Both are coaching calls: no trial has tested either. The knuckle hold came out on Monday 30 November.
 - **The hard engine work ahead of the size work, from Monday 30 November.** A morning that runs out of time loses whatever comes last, and the bursts, the pressure rounds and the 4 × 4 are the week's only hard engine work, so they now come before the size work. Across ten trials, lifting before the cardio in the same session built more leg strength than the other way round, and the order made no difference to muscle growth or to fitness (Eddens, 2018). So the heavy and fast work still comes first, and only the size work goes behind the conditioning.
 - **Flying sprints outside, on Saturday, from Monday 30 November.** Top speed needs room: about 50 metres to build up, sprint and slow down. Saturday is after Friday's rest, and the sprints come first, before anything has tired the legs. Thursday's Nordic curls are two days before them, which is why sore hamstrings mean 90%. Where they go in the week is a coaching call.
-- **The swaps, from Monday 7 December.** In 63 women over eight weeks, preacher curls grew the elbow flexors more near the elbow and incline curls more near the shoulder (Kassiano, 2025), so Sunday has one of each. In 19 trained men, palms facing each other on the reverse pec-deck worked the back of the shoulder harder than palms down (Schoenfeld, 2013). In ten bodybuilders, the lateral raise with the hand flat worked the side of the shoulder harder than with the thumb up or the elbow bent (Coratella, 2020). The chest-supported shrug, the side bend and the skull crusher behind the head are coaching calls, not trials: the shrug for the middle of the traps, which a shrug straight up doesn't reach; the side bend because nothing else bends the trunk sideways under load; the skull crusher for the same stretch on the long head of the triceps that made the overhead extension the better builder (Maeo, 2023).
+- **The swaps, from Monday 7 December.** In 63 women over eight weeks, preacher curls grew the elbow flexors more near the elbow and incline curls more near the shoulder (Kassiano, 2025), so Sunday has one of each. In 19 trained men, palms facing each other on the reverse pec-deck worked the back of the shoulder harder than palms down (Schoenfeld, 2013). In ten bodybuilders, the lateral raise with the hand flat worked the side of the shoulder harder than with the thumb up or the elbow bent (Coratella, 2020). The chest-supported shrug, the side bend and the skull crusher behind the head are coaching calls, not trials: the shrug for the middle of the traps, which a shrug straight up doesn't reach; the side bend because nothing else bends the trunk sideways under load; the skull crusher for the same stretch on the long head of the triceps that made the overhead extension the better builder (Maeo, 2023). From Monday 14 December the incline curl, the skull crusher and the reverse pec-deck are out, and the preacher curl is the week's one curl: THE CUTS, above.
 - **The abs ahead of the size work, and pairs that share no muscle, from Monday 14 December.** A morning that runs out of time loses whatever comes last, so the day's ab exercise no longer comes last on Tuesday, Thursday or Saturday; it still follows every heavy lift, because a tired trunk shouldn't hold one. Pooled over 19 studies and 313 people, two exercises done back to back got the same reps and the same total load done as straight sets, in a shorter session, and built the same strength and muscle over the weeks; they felt harder (Zhang, 2025). Pairs of two exercises for the same muscle got less load done, so none are paired here, and the main lifts keep their three minutes.
 - **A third tendon session, at home, from Monday 14 December.** Two and a half sessions and three minutes of hard loading a week is the least the Achilles trials tested (Tsai, 2024); two gym sessions a week sat under it. The reasons, and primal movement's, are in Optimal 8 · Move.
+- **The cuts, from Monday 14 December.** Where a line above gives the reason for work the cuts took out — the chest and back size pairs, the rear-delt work, the landmine press, the pause squat, the incline curl and the skull crusher — it's why that work was there until then. Why it came out is in THE CUTS, above.
 - **Hard days and easy days.** Heavy and fast sessions alternate with size work and easy running, and upper and lower body each get a heavy day and a fast day, as the conjugate method splits them. That shape comes from coaching practice — Charlie Francis's sprinters, Westside's lifters — more than from trials.
 
 ---

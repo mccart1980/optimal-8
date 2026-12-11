@@ -77,15 +77,17 @@ export function dipsAndRows(o) {
     why: o.why };
 }
 
-/* THE ARMS CIRCUIT · Monday */
+/* THE ARMS CIRCUIT · Monday. o.lean(rx): Prep's from 14 December (brief
+   51), without the rear-delt fly; the camp's keeps it */
 export function armsCircuit(o) {
+  const lean = (rx) => !!(o.lean && o.lean(rx));
   return circuitBlock({ L: o.L, n: "The Arms Circuit", title: "THE ARMS CIRCUIT", pfx: o.pfx, rounds: o.rounds, hide: o.hide, between: 20, rest: 90,
     list: (rx) => (rx.upper4 ? [] : [
       { id: "inccurl", n: "Incline dumbbell curl", l: "INCLINE CURLS × 10–12", s: 35, out: "Incline curl" },
       { id: "ohtri", n: "Overhead triceps extension", l: "OVERHEAD TRICEPS × 10–12", s: 35, out: "Overhead triceps" }]).concat([
-      { id: "lat", n: "Lateral raise", l: "LATERAL RAISES × 15", s: 35, out: "Lateral raise" },
+      { id: "lat", n: "Lateral raise", l: "LATERAL RAISES × 15", s: 35, out: "Lateral raise" }]).concat(lean(rx) ? [] : [
       { id: "rdf", n: "Rear-delt fly", l: "REAR-DELT FLIES × 15", s: 35, out: "Rear-delt fly" }]),
-    line: (rx) => (rx.upper4 ? " · lateral raises and rear-delt flies only — no curls or triceps this week" : ""),
+    line: (rx) => (rx.upper4 ? (lean(rx) ? " · lateral raises only — no curls or triceps this week" : " · lateral raises and rear-delt flies only — no curls or triceps this week") : ""),
     w: "Leave two reps in you on each. When every round reaches the top of the range, go up a dumbbell next time.",
     why: o.why });
 }
