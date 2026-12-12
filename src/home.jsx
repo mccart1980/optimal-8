@@ -142,10 +142,13 @@ export function Focus({ id, label, pct, onHome, list, onPick, canBack, onBack, o
     <div data-testid="today-now" className="fade" style={{ position: "fixed", inset: 0, zIndex: 60, background: C.ink, display: "flex", flexDirection: "column" }}>
       <div className="o8-glass" style={{ flexShrink: 0, background: C.slab, borderBottom: "1px solid " + C.line, paddingTop: "env(safe-area-inset-top)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, maxWidth: 640, margin: "0 auto", padding: "6px 12px 8px", paddingLeft: "max(12px, env(safe-area-inset-left))", paddingRight: "max(12px, env(safe-area-inset-right))" }}>
-          <button onClick={onHome} aria-label="WHOLE DAY" style={arrow(false)}><Icon n="left" size={22} w={2.6} /></button>
+          {/* (brief 59) the way back to the day page, and from it the tabs: an arrow with its word */}
+          <button onClick={onHome} aria-label="WHOLE DAY" data-testid="to-day" style={Object.assign({}, arrow(false), { width: 92, gap: 2, paddingRight: 6 })}>
+            <Icon n="left" size={20} w={2.6} /><span aria-hidden="true" style={Object.assign({}, mno, { fontSize: 15, fontWeight: 800, letterSpacing: .8 })}>DAY</span></button>
           <span data-testid="now-label" style={Object.assign({}, mno, { flex: 1, minWidth: 0, textAlign: "center", fontSize: FS.meta, fontWeight: 700, letterSpacing: .6, color: C.chalk, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" })}>{label}</span>
-          {list ? <button onClick={() => setOpen(true)} aria-label="SESSION LIST" aria-expanded={open} style={arrow(false)}><Icon n="list" size={22} w={2.4} /></button>
-            : <span aria-hidden="true" style={{ width: 48, flexShrink: 0 }} />}
+          {/* the same width as DAY on the left, so the title stays in the middle */}
+          <div style={{ width: 92, flexShrink: 0, display: "flex", justifyContent: "flex-end" }}>
+            {list ? <button onClick={() => setOpen(true)} aria-label="SESSION LIST" aria-expanded={open} style={arrow(false)}><Icon n="list" size={22} w={2.4} /></button> : null}</div>
         </div>
         <Meter v={pct / 100} h={3} label="The day" testid="day-progress" track="transparent" />
       </div>

@@ -462,6 +462,13 @@ phone is renamed, moved or rewritten.
   back to the top of the day. Ticking the current item in the day's list
   moves the place on. HOME's session button opens the place when it's in the
   session. `src/flow-screens.test.jsx` holds all of this.
+  Where it opens (brief 59): VIEW_KEY (o8s-view) keeps `at`, the last moment
+  the session screen was left (entering it, the page hidden, pagehide). On
+  loading, the session screen comes back only if that was today and less
+  than AWAY_MS (30 minutes) ago; otherwise the day page, with the tabs. The
+  app kept in memory and shown again after AWAY_MS or more goes to the day
+  page too. The session screen's top-left button reads ◀ DAY (aria-label
+  WHOLE DAY), the right side kept the same width so the title stays centred.
 - **The rest clock** docks above that bar, in amber, when a set is logged, and
   never covers the card. Rounds and intervals still take the whole screen
   (`src/timers.jsx`): work in red, rest in amber.

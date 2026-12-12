@@ -17,6 +17,10 @@ import App from "./App.jsx";
      back to the start of the day
    · a routine's look-ahead arrow stops at its last card; doing the
      last card ticks the step; a step not ticked never opens on DONE
+   · (brief 59) the app opens on the day page, with the tabs, unless the
+     step card was left less than half an hour ago; the app kept in memory
+     and come back to after longer goes to the day page too; the step
+     card's way back reads DAY
    The plan in use: Prep from 26 October, Strength, Power and Physique
    from Monday 2 November; Saturday 12 and Monday 14 December 2026.
    ================================================================ */
@@ -243,3 +247,55 @@ describe("a routine: one DONE", () => {
     expect(ticked()).toEqual([]);
   });
 });
+
+describe("where the app opens (brief 59)", () => {
+  const card = () => screen.queryByTestId("today-now");
+  const onDayPage = () => !card() && !!screen.queryByTestId("whole-day") && !!screen.queryByRole("navigation", { name: "Tabs" });
+  const seen = (mins) => ({ "o8s-view": { d: "2026-12-14", focus: true, at: new Date(2026, 11, 14, 9, 30 - mins, 0).getTime() } });
+  const vis = (state) => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state }); document.dispatchEvent(new Event("visibilitychange")); };
+  afterEach(() => { delete document.visibilityState; });
+  it("left on the step card 10 minutes ago: back on the card; 45 minutes ago: the day page, with the tabs", async () => {
+    await at(2026, 12, 14, 9, seen(10));
+    expect(card()).not.toBe(null);
+    again();
+    await at(2026, 12, 14, 9, seen(45));
+    expect(onDayPage()).toBe(true);
+  });
+  it("a screen saved before brief 59, with no time on it, opens on the day page; so does another day", async () => {
+    await at(2026, 12, 14, 9, { "o8s-view": { d: "2026-12-14", focus: true } });
+    expect(onDayPage()).toBe(true);
+    again();
+    await at(2026, 12, 14, 9, { "o8s-view": { d: "2026-12-13", focus: true, at: new Date(2026, 11, 14, 9, 25, 0).getTime() } });
+    expect(onDayPage()).toBe(true);
+  });
+  it("mid-session, the phone put away: back within half an hour, still on the card; after longer, the day page", async () => {
+    await at(2026, 12, 14, 9);
+    pick("Kneeling Jump into Box Jump");
+    /* going in is timed too */
+    expect(store("o8s-view")).toEqual({ d: "2026-12-14", focus: true, at: Date.now() });
+    vi.setSystemTime(new Date(2026, 11, 14, 9, 35, 0));
+    vis("hidden");
+    expect(store("o8s-view")).toEqual({ d: "2026-12-14", focus: true, at: Date.now() });
+    vi.setSystemTime(new Date(2026, 11, 14, 9, 50, 0));
+    vis("visible");
+    expect(card()).not.toBe(null);
+    vis("hidden");
+    vi.setSystemTime(new Date(2026, 11, 14, 10, 40, 0));
+    vis("visible");
+    await waitFor(() => expect(onDayPage()).toBe(true));
+    expect(store("o8s-view").focus).toBe(false);
+    /* and opening the app again stays there */
+    await reopen();
+    expect(onDayPage()).toBe(true);
+  });
+  it("the step card's way back says DAY, and takes you to the day page with the tabs", async () => {
+    await at(2026, 12, 14, 9);
+    pick("Kneeling Jump into Box Jump");
+    const b = screen.getByRole("button", { name: "WHOLE DAY" });
+    expect(b.textContent).toBe("DAY");
+    expect(b.querySelector("svg")).not.toBe(null);
+    fireEvent.click(b);
+    expect(onDayPage()).toBe(true);
+  });
+});
+

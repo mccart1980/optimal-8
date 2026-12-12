@@ -238,10 +238,10 @@ describe("the session screen is built for the thumb", () => {
     expect(within(screen.getByTestId("now-card")).getByRole("button", { name: "START" }).getAttribute("data-main")).toBeNull();
   });
 
-  it("the session screen comes back where it was left", async () => {
+  it("the session screen comes back where it was left (brief 59: within half an hour)", async () => {
     await at(2027, 2, 15, spp());
     pick("Back Squat");
-    expect(stored("o8s-view")).toEqual({ d: "2027-02-15", focus: true });
+    expect(stored("o8s-view")).toEqual({ d: "2027-02-15", focus: true, at: Date.now() });
     cleanup();
     await at(2027, 2, 15, spp());
     expect(screen.getByTestId("today-now")).toBeInTheDocument();

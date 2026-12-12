@@ -3665,6 +3665,8 @@ const MORE_ROWS = [["week", "This week", "The week's sessions, day by day", "cal
   ["docs", "The programmes", "Every document in full", "book"], ["guide", "Guide", "How the programme and the app work", "help"], ["settings", "Settings", "Fight, look, sound, rest clock, backup", "gear"]];
 /* which of TODAY's two screens the day was left on: kept beside the data, never in a backup */
 const VIEW_KEY = "o8s-view";
+/* (brief 59) how long away before the app opens on the day page instead of the session screen */
+const AWAY_MS = 30 * 60 * 1000;
 const DEF_ST = () => ({ start: defaultStart(), macroBase: 1, iron: false, sound: true, autoRest: true,
   medStage: 1, breathStage: 1, hardLevel: 1, sitLen: 30, imStart: null, rangeStart: null,
   camp: false, campStart: CAMP_START_DEFAULT, lastTen: false, taper: false, edge: true,
@@ -3882,8 +3884,9 @@ export default function App() {
     setCalisRaw(Object.assign(DEF_CALIS(), await load(KEYS.calis, null) || {}));
     setMorningRaw(await load(KEYS.morning, {})); setPhotosRaw(await load(KEYS.photos, {})); setFuelRaw(await load(KEYS.fuel, null));
     setFlowAtRaw(await load(KEYS.flow, {}));
-    /* left on the session screen today: it opens there again */
-    const seen = await load(VIEW_KEY, null); if (seen && seen.focus && seen.d === iso(new Date())) setFocusRaw(true);
+    /* left on the session screen today, less than half an hour ago: it opens there again; otherwise on the day page,
+       with the tabs (brief 59) */
+    const seen = await load(VIEW_KEY, null); if (seen && seen.focus && seen.d === iso(new Date()) && seen.at && Date.now() - seen.at < AWAY_MS) setFocusRaw(true);
     setFdaysRaw(await load(KEYS.fday, {})); setMenuAllRaw(await load(KEYS.menu, {})); setCookRaw(await load(KEYS.cook, null));
     setFoodsRaw(await load(KEYS.foods, [])); setShopRaw(await load(KEYS.shop, {})); setTapeRaw(await load(KEYS.tape, [])); setEatRaw(await load(KEYS.eat, {}));
     setImDayRaw(await load(IM_KEYS.day, {})); setImSitRaw(await load(IM_KEYS.sit, []));
@@ -4367,7 +4370,21 @@ export default function App() {
   const atFirst = shownRow ? shownRow.seq <= 0 : shown.week <= 1;
   const atLast = shownRow ? shownRow.seq >= season.rows.length - 1 : shown.week >= L;
   const goDay = (k) => { const x = dayRow(shownRow, k); setSelDay(x ? atDay(x.kw, k, x.mac) : atDay(shown.week, k)); setWeekPick(false); };
-  const setFocus = (val) => { setFocusRaw(!!val); save(VIEW_KEY, { d: dayIso, focus: !!val && isToday }); };
+  const setFocus = (val) => { setFocusRaw(!!val); save(VIEW_KEY, { d: dayIso, focus: !!val && isToday, at: Date.now() }); };
+  /* (brief 59) the moment you leave the session screen (the app put away, the
+     phone locked) is kept, so it opens there again only within half an hour;
+     and the app still in memory, back after longer, goes to the day page too */
+  const focusNow = useRef(false); focusNow.current = inFocus;
+  const awaySince = useRef(null);
+  useEffect(() => {
+    const hide = () => { awaySince.current = Date.now(); if (focusNow.current) save(VIEW_KEY, { d: iso(new Date()), focus: true, at: Date.now() }); };
+    const onVis = () => {
+      if (document.visibilityState === "hidden") { hide(); return; }
+      const t = awaySince.current; awaySince.current = null;
+      if (t != null && focusNow.current && Date.now() - t >= AWAY_MS) { setFocusRaw(false); save(VIEW_KEY, { d: iso(new Date()), focus: false, at: Date.now() }); } };
+    document.addEventListener("visibilitychange", onVis); window.addEventListener("pagehide", hide);
+    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", hide); };
+  }, []);
   /* HOME's week card: the programme line, where the week sits in it, the weeks to pick from and the seven days of the one on screen */
   const titleParts = shortTitle(shown.week).split(" · ");
   const stretch = shownSeg || Array.from({ length: L }, (_, i) => ({ kw: i + 1 }));
