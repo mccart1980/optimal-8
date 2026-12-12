@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, fireEvent, within, cleanup } from "@testing-library/react";
 import { RoutineRunner } from "./now.jsx";
-import { primalCards, homePushCards, UPPER_PUSH_CARDS } from "./routines.js";
+import { primalCards, homePushCards, homeHipCards, UPPER_PUSH_CARDS } from "./routines.js";
 import { MOVES } from "./moves.js";
 
 /* ================================================================
@@ -15,6 +15,7 @@ import { MOVES } from "./moves.js";
    · going back leaves the card exactly as it was
    · (brief 53) the figure's screen sits on the page's own body, over
      a rest timer's bar; the forearm pushes at home have their figures
+   · (brief 55) the hip pair at home opens the figure for its level
    · (brief 54) every card of the two flow evenings opens its own
      figure, a ladder card its level's; the shoulder, calf, knee and
      ankle pushes have theirs and the hip pair has none yet
@@ -150,6 +151,11 @@ describe("SHOW ME on a movement card", () => {
     expect(opened(homePushCards("leg", "7 out of 10"))).toEqual(["calf_push", "knee_push"]);
     expect(opened(homePushCards("ankle", "7 out of 10"))).toEqual(["ankle_push", "toe_pull"]);
     expect(opened(homePushCards("hip", "7 out of 10"))).toEqual(["", ""]);
+  });
+  it("(brief 55) the hip pair at home goes by level, and each level opens its own figure", () => {
+    expect(opened(homeHipCards({}))).toEqual(["copen_1", "star_1"]);
+    expect(opened(homeHipCards({ mv_copen: 2, mv_star: 3 }))).toEqual(["copen_2", "star_3"]);
+    expect(opened(homeHipCards({ mv_copen: 3, mv_star: 2 }))).toEqual(["copen_3", "star_2"]);
   });
   it("the older wrist push, arm out in front, has no button", () => {
     render(<RoutineRunner cards={UPPER_PUSH_CARDS.filter((c) => c.n === "WRIST PUSHES")} sound={false} />);

@@ -66,7 +66,8 @@ export function solve(q) {
   J.neck = add(c, mul(Yc, 0.06));
   J.hd = norm(q.hd || Yc); J.head = add(J.neck, mul(J.hd, D.NK)); J.hf = orth(q.hf || Xc, J.hd, Xc);
   [["R", 1, "r"], ["L", -1, "l"]].forEach(([S, s, k]) => {
-    const sh = add(c, mul(Zc, D.SW * s)), hip = sub(add(p, mul(Zp, D.HW * s)), mul(Yp, 0.03));
+    /* sho: both shoulders shrugged, [up towards the ears, back towards the spine, 0] in metres */
+    const sh = add(add(c, mul(Zc, D.SW * s)), q.sho ? add(mul(Yc, q.sho[0]), mul(Xc, -q.sho[1])) : [0, 0, 0]), hip = sub(add(p, mul(Zp, D.HW * s)), mul(Yp, 0.03));
     const wr = q[k + "h"] || add(sub(sh, mul(Yc, D.UA + D.FA - 0.03)), add(mul(Zc, 0.05 * s), mul(Xc, 0.04)));
     const el = ik(sh, wr, D.UA, D.FA, q[k + "e"] || add(mul(Yc, -1), add(mul(Zc, 0.4 * s), mul(Xc, -0.3))));
     const fore = norm(sub(wr, el));

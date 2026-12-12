@@ -1046,6 +1046,15 @@ After changing the icon, raise the `?v=` number on the two icon links in
   Brief 54 adds the flow evenings' own cards, the home pushes for the
   shoulders, calf, knee and ankles (with their towel, strap, chair and door
   frame) and the morning block's moves: 36 more figures, 73 in all.
+  Brief 55 adds the rest of the gym: 62 more, 135 in all. A gym card is
+  matched by its item's id (`GYM_IDS`; `GYM_ID_NAMES` keeps an id two
+  programmes share to the name it was drawn for; `GYM_LADDERS` gives the hip
+  pair the figure for its level). A card that is only ticked (kind `chk`)
+  gets a figure by its id and never by its name. In the body, the pose key
+  `sho` shrugs both shoulders; a move can say `fast` (a jump or a throw, in
+  metres a second) and `cut` (it ends somewhere else and starts again).
+  `sessionCatalog` carries each card's `itemId`, so the tests can check
+  that every id a figure is matched by is an item the programmes show.
 - `src/library.js` — exercise-library.md read into entries, and the matching
   of a row's name to its entry. `src/library.test.jsx` is the build check.
 - `src/prep.js` — PREP as data: the fourteen-week calendar row by row, the lift

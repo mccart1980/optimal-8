@@ -1252,7 +1252,7 @@ export function sessionCatalog(only, seasons) {
   const keepM = Object.assign({}, MODE), keepS = SEASON.s, keepE = Object.assign({}, EDGE);
   const out = [];
   const push = (program, w, day, rx, extra) => {
-    gymCards(realBlocks(day, rx), rx).forEach((c, i) => out.push(Object.assign({ program, week: w, day, edge: program === "prep" || program === "camp" ? EDGE.manual : null, lastTen: !!MODE.lastTen, i, n: c.n, kind: c.kind, lib: c.lib, desc: c.desc || null, pres: c.pres,
+    gymCards(realBlocks(day, rx), rx).forEach((c, i) => out.push(Object.assign({ program, week: w, day, edge: program === "prep" || program === "camp" ? EDGE.manual : null, lastTen: !!MODE.lastTen, i, n: c.n, kind: c.kind, itemId: c.item && c.item.id ? c.item.id : null, lv: c.item && c.item.lv ? c.item.lv : null, subs: (c.subs || []).map((s) => ({ n: s.n, kind: s.kind, itemId: s.item && s.item.id ? s.item.id : null })), lib: c.lib, desc: c.desc || null, pres: c.pres,
       rows: (c.list || []).filter((r) => r.move).concat(c.parts || []), say: sayOf(c, rx), timers: cardTimers(c, rx) }, extra)));
   };
   try {
@@ -1802,7 +1802,6 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const [calIn, setCalIn] = useState("");
   /* SHOW ME (brief 53): the moving figure for this exercise, if it has one, open or shut */
   const [see, setSee] = useState(false);
-  const fig = figureOfGym(card);
   /* a card with a clock of its own: START is the button to press until it
      has been pressed, then NEXT is */
   const [ran, setRan] = useState(!!RAN[dkey + "|" + card.key]);
@@ -1811,6 +1810,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   /* OPTIMAL 8 · MOVE: the level each move is on, kept for good, not by day */
   const lv = (log[LEVEL_KEY] || {}).lv || {};
   const stepLv = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = { lv: stepLevel(lv, id, by) }; setLog(n); buzz(20); };
+  const fig = figureOfGym(card, card.item && card.item.lv ? levelLine(lv, card.item.lv) : "");
   /* a jump, sprint or hold that hurts more than 3 out of 10 stops for the day */
   const painable = painRow(card.lib) || (card.parts || []).some((p) => painRow(p.lib)) || !!(b.painIf && b.painIf(rx));
   const painKey = "pain_" + card.key;
@@ -1901,7 +1901,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     body = (
       <div>
         <Checklist rows={card.list.map((r) => r.head ? r : { n: r.n, s: r.s, level: r.lv ? levelLine(lv, r.lv) : null, text: r.lib ? r.lib.map((e) => e.text).join(" ") : "",
-          fig: r.move ? figureOfRow(r, r.lv ? levelLine(lv, r.lv) : "") : null })} ticks={ticks} onShow={(f) => setSee(f)}
+          fig: figureOfRow(r, r.lv ? levelLine(lv, r.lv) : "") })} ticks={ticks} onShow={(f) => setSee(f)}
           onTick={(i) => { setE("wu_" + card.key, { t: Object.assign({}, ticks, { [i]: !ticks[i] }) }); buzz(20); }} />
         {lvIds.length ? <MoveLevels ids={lvIds} lv={lv} onStep={stepLv} /> : null}
       </div>);

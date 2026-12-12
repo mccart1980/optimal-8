@@ -2,8 +2,9 @@ import { describe, it, expect } from "vitest";
 import { DIM, solve, strain, mirror, seq, len, sub } from "./figure.js";
 import { MOVES, FLOW_NET, CHIN_BAR } from "./moves.js";
 import { VIEWS, layout } from "./figure-gl.js";
-import { ONE, TWO, NEEDS, BY_LEVEL, GYM_IDS, GYM_NAMES, ROWS, ROW_LADDERS, LADDER_CARD, figureOf, figureOfGym, figureOfRow, levelOn } from "./showme.js";
+import { ONE, TWO, NEEDS, BY_LEVEL, GYM_IDS, GYM_NAMES, GYM_ID_NAMES, GYM_LADDERS, ROWS, ROW_LADDERS, LADDER_CARD, figureOf, figureOfGym, figureOfRow, levelOn } from "./showme.js";
 import { OPROTO } from "./movex.js";
+import { homeHipCards } from "./routines.js";
 import { levelLine } from "./move.js";
 import { homePushCards, UPPER_PUSH_CARDS } from "./routines.js";
 import * as ROUTINES from "./routines.js";
@@ -22,6 +23,10 @@ import { primalCards } from "./routines.js";
      below its knees, the chin over the bar, the trap bar locked out,
      the wrists still while the hands move, and nothing moving in a
      home push; and a gym card gets a figure only for its own exercise
+   · (brief 55) the rest of the gym: every exercise card of Strength,
+     Power and Physique by its own item's id, a card that is only
+     ticked never by its name; the hip pair and the Turkish get-up by
+     level; and each new figure does what its card says
    · (brief 54) the flow evenings have a figure on every card, the
      ladders' own for each level drawn so far; the shoulder, calf,
      knee and ankle pushes have theirs; a row of the morning block
@@ -88,7 +93,8 @@ describe("every figure", () => {
     IDS.forEach((id) => { const m = MOVES[id]; let prev = null;
       for (let i = 0; i <= m.dur * 30; i++) { const t = i / 30, J = solve(m.at(t)), o = m.travel ? m.travel(t) : [0, 0];
         const now = {}; ["p", "c", "wrR", "wrL", "anR", "anL"].forEach((k) => { now[k] = [J[k][0] + o[0], J[k][1], J[k][2] + o[1]]; });
-        if (prev) Object.keys(now).forEach((k) => expect(d(now[k], prev[k]) * 30, id + " " + k + " at " + t.toFixed(2) + " s").toBeLessThan(3.2));
+        /* a jump or a throw is fast, and says so (fast, in metres a second); one that ends somewhere else starts again with a cut, and says so */
+        if (prev && !(m.cut && t > m.dur - 0.1)) Object.keys(now).forEach((k) => expect(d(now[k], prev[k]) * 30, id + " " + k + " at " + t.toFixed(2) + " s").toBeLessThan(m.fast || 3.2));
         prev = now; } });
   });
   it("Flow 1 comes round to a whole number of floor squares, so the loop has no seam", () => {
@@ -255,7 +261,7 @@ describe("which gym card shows which figure", () => {
     expect(figureOfGym(card("Weighted chin-up")).id).toBe("chin_over"); expect(figureOfGym(card("Weighted Chin-Ups")).id).toBe("chin_over");
   });
   it("a forearm exercise by its own id, a hold block or a slow one", () => {
-    expect(Object.keys(GYM_IDS).sort()).toEqual(["s_t_llittle_h", "s_t_llittle_l", "s_t_lthumb_h", "s_t_lthumb_l", "s_t_turns_h", "s_t_turns_l", "s_t_wcurl_h", "s_t_wcurl_l", "s_t_wext_h", "s_t_wext_l"]);
+    expect(Object.keys(GYM_IDS).filter((k) => /^s_t_(wext|wcurl|lthumb|llittle|turns)_/.test(k)).sort()).toEqual(["s_t_llittle_h", "s_t_llittle_l", "s_t_lthumb_h", "s_t_lthumb_l", "s_t_turns_h", "s_t_turns_l", "s_t_wcurl_h", "s_t_wcurl_l", "s_t_wext_h", "s_t_wext_l"]);
     expect(figureOfGym(card("Wrist extension hold", "lift", "s_t_wext_h")).id).toBe("wrist_ext"); expect(figureOfGym(card("Wrist curl, slow", "lift", "s_t_wcurl_l")).id).toBe("wrist_curl");
     expect(figureOfGym(card("Thumb-side lever hold", "lift", "s_t_lthumb_h")).id).toBe("lever_thumb"); expect(figureOfGym(card("Little-finger-side lever, slow", "lift", "s_t_llittle_l")).id).toBe("lever_little");
     expect(figureOfGym(card("Forearm Turns", "lift", "s_t_turns_h")).id).toBe("forearm_turns");
@@ -293,8 +299,12 @@ describe("which row of the morning block shows which figure", () => {
     expect(row("Cossack squats", "mv_cossack")).toBe("cossack_1"); expect(row("Cossack squats", "mv_cossack", 2)).toBe("cossack_2");
     /* a level not drawn yet, a ladder under another name, a ladder's row with no ladder, and rows that are not these moves */
     expect(row("Cossack squats", "mv_cossack", 3)).toBe(""); expect(row("The bear line", "pm_bear", 2)).toBe(""); expect(row("The squat line", "pm_squat", 2)).toBe("");
-    expect(row("The squat line", "pm_bear")).toBe(""); expect(row("Cossack squats")).toBe(""); expect(row("Turkish get-up", "mv_getup")).toBe("");
-    ["Easy bike", "Leg swings, slow", "Skips", "Bar", "20 m @ 60%", "Ring support hold", "Bodyweight dips", "Broad jumps", "Bike sprints"].forEach((n) => expect(row(n), n).toBe(""));
+    expect(row("The squat line", "pm_bear")).toBe(""); expect(row("Cossack squats")).toBe(""); expect(row("Turkish get-up")).toBe("");
+    ["Easy bike", "Leg swings, slow", "Skips", "Bar", "20 m @ 60%", "Bike sprints", "Practice throws", "Then two easy throws of each", "Push-up", "Dips", "Box jumps"].forEach((n) => expect(row(n), n).toBe(""));
+    /* brief 55: the ring hold, the dips, the jumps and the passes; the Turkish get-up with a shoe at level 1 and the weight from level 2 */
+    expect(row("Ring support hold")).toBe("ring_support"); expect(row("Bodyweight dips")).toBe("dip_bw"); expect(row("Broad jumps")).toBe("broad_jump");
+    expect(row("Then three easy box jumps")).toBe("box_jump"); expect(row("Med-ball chest passes")).toBe("chest_pass");
+    expect([1, 2, 3, 4, 5].map((n) => row("Turkish get-up", "mv_getup", n))).toEqual(["getup_1", "getup_2", "getup_2", "getup_2", "getup_2"]);
     expect(figureOfRow(null, "")).toBe(null); expect(figureOfRow({}, "")).toBe(null);
     Object.keys(ROW_LADDERS).forEach((n) => expect(BY_LEVEL[ROW_LADDERS[n]], n).toBeTruthy());
   });
@@ -305,7 +315,9 @@ describe("which row of the morning block shows which figure", () => {
     expect(got("O_MV_TUE_P")).toEqual(["Easy bike = ", "Leg swings = leg_swings", "Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The squat line = low_walk",
       "World's greatest stretch = worlds", "A-skips = a_skips", "20 m @ 60% = ", "20 m @ 75% = ", "20 m @ 90% = "]);
     expect(got("O_MV_WED_P").slice(0, 5)).toEqual(["Easy bike = ", "Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The squat line = low_walk", "Cossack squats = cossack_1"]);
-    expect(got("O_MV_SUN_P").filter((x) => !/ = $/.test(x))).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The crab line = crab_walk", "Suitcase carry = suitcase"]);
+    expect(got("O_MV_SUN_P").filter((x) => !/ = $/.test(x))).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The crab line = crab_walk", "Turkish get-up = getup_1", "Suitcase carry = suitcase",
+      "Broad jumps = broad_jump", "Med-ball chest passes = chest_pass"]);
+    expect(got("O_MV_MON_P").filter((x) => /Ring|dips/.test(x))).toEqual(["Ring support hold = ring_support", "Bodyweight dips = dip_bw"]);
   });
 });
 
@@ -386,3 +398,184 @@ describe("the figures of brief 54 do what their cards say", () => {
     expect(most("worlds", (J) => J.wrR[1])).toBeGreaterThan(1.1); each("worlds", (J) => expect(J.wrL[1]).toBeLessThan(0.04));
   });
 });
+
+/* ---------------- brief 55: the rest of the gym ---------------- */
+describe("which gym card shows which figure (brief 55)", () => {
+  const card = (n, kind, id, lv) => ({ n, kind: kind || "lift", item: id ? { id, lv } : undefined });
+  const fig = (n, kind, id, lv, line) => { const f = figureOfGym(card(n, kind, id, lv), line); return f ? f.id : ""; };
+  it("every exercise by its own item's id: the tendon cards, the lifts, the trunk, the neck, the jumps, the throws and the sled", () => {
+    const want = { s_t_calf_l: "calf_smith", s_t_calf_h: "calf_smith_hold", s_t_knee_l: "leg_ext", s_t_knee_h: "leg_ext_hold", s_tn_legext: "leg_ext", s_t_scalf_l: "seated_calf", s_t_scalf_h: "seated_calf_hold",
+      s_calf: "towel_calf", s_tn_calf: "towel_calf", s_t_aout_l: "ankle_out", s_t_aout_h: "ankle_out", s_tn_aout: "ankle_out", s_t_ain_l: "ankle_in", s_t_ain_h: "ankle_in", s_t_toe_l: "toe_cable", s_t_toe_h: "toe_cable",
+      s_t_ero_l: "cable_out", s_t_ero_h: "cable_out", s_tn_ero: "cable_out", s_t_eri_l: "cable_in", s_t_eri_h: "cable_in", s_t_scap_l: "thumbs_raise", s_t_scap_h: "thumbs_raise",
+      nordic: "nordic", rdl: "rdl", s_lmpush: "landmine_press", s_ppspeed: "landmine_press", s_landrot: "landmine_rot", s_csrow: "cs_row", s_csshrug: "cs_shrug", s_dip: "dip", s_dblat: "lat_raise",
+      s_tbshrug: "tb_shrug", s_preacher: "preacher", s_ohtri: "oh_tri", s_sidebend: "side_bend", s_bkext: "back_ext", mv11: "back_hold", throw: "bench_throw", s_pullup: "pull_up",
+      s_crunch: "cable_crunch", s_deadbug: "dead_bug", s_situp: "decline_situp", hlr: "hang_raise", abwheel: "ab_wheel", s_chop_hi: "woodchop_hi", s_chop_lo: "woodchop_lo", s_drops: "mb_drops", s_drops_sun: "mb_drops",
+      s_neckside: "side_neck", s_neckc: "neck_curl", s_necke: "neck_ext", s_kneelbox: "kneel_box", s_react: "depth_jump", s_bj: "broad_jump", s_tbjump: "tb_jump",
+      s_scoop: "scoop_throw", s_scoop_thu: "scoop_throw", s_shotput: "shotput_throw", s_hookthrow: "hook_throw", s_chestpass: "chest_pass", s_rthrow: "far_throw" };
+    Object.keys(want).forEach((id) => { expect(fig("Any name", "lift", id), id).toBe(want[id]); expect(fig("Any name", "chk", id), id).toBe(want[id]); expect(fig("Any name", "out", id), id).toBe(want[id]); });
+    /* with the forearm five, the three ids kept to one name each and nothing else */
+    const all = Object.assign({}, want, { rfess: "bulgarian", boxjump: "box_jump", sled: "sled", s_t_wext_h: "wrist_ext", s_t_wext_l: "wrist_ext", s_t_wcurl_h: "wrist_curl", s_t_wcurl_l: "wrist_curl", s_t_lthumb_h: "lever_thumb",
+      s_t_lthumb_l: "lever_thumb", s_t_llittle_h: "lever_little", s_t_llittle_l: "lever_little", s_t_turns_h: "forearm_turns", s_t_turns_l: "forearm_turns" });
+    expect(GYM_IDS).toEqual(all);
+  });
+  it("an id two programmes share is kept to the name it was drawn for; a card that is only ticked never gets a figure by its name", () => {
+    expect(GYM_ID_NAMES).toEqual({ rfess: ["bulgarian split squat"], boxjump: ["box jumps"], sled: ["heavy sled sprint"] });
+    expect(fig("Bulgarian Split Squat", "lift", "rfess")).toBe("bulgarian"); expect(fig("Split Squat, Rear Foot Elevated", "lift", "rfess")).toBe("");
+    expect(fig("Box Jumps", "chk", "boxjump")).toBe("box_jump"); expect(fig("Box jump", "chk", "boxjump")).toBe("");
+    expect(fig("Heavy Sled Sprint", "out", "sled")).toBe("sled"); expect(fig("Heavy Sled Sprints", "out", "sled")).toBe("");
+    ["Back Squat", "Bench Press", "Trap Bar Deadlift", "Weighted Chin-Up"].forEach((n) => { expect(fig(n, "chk"), n).toBe(""); expect(fig(n, "chk", "s_none"), n).toBe(""); });
+    expect(fig("Back Squat", "lift")).toBe("squat"); expect(fig("Flying Sprints, Outside", "chk", "s_sprint")).toBe(""); expect(fig("Wrist extension, heaviest 5", "out", "s_tn_wext")).toBe("");
+    ["round", "pair", "warm", "eng", "review"].forEach((k) => expect(fig("Nordic Curls", k, "nordic"), k).toBe(""));
+  });
+  it("the hip pair in the gym and at home, and the get-up: the figure for the level", () => {
+    expect(GYM_LADDERS).toEqual({ s_copenlift: "mv_copen", s_star: "mv_star" });
+    const line = (id, n) => levelLine({ [id]: n }, id);
+    expect([1, 2, 3].map((n) => fig("Copenhagen lifts", "chk", "s_copenlift", "mv_copen", line("mv_copen", n)))).toEqual(["copen_1", "copen_2", "copen_3"]);
+    expect([1, 2, 3].map((n) => fig("Star side plank", "chk", "s_star", "mv_star", line("mv_star", n)))).toEqual(["star_1", "star_2", "star_3"]);
+    /* no level line, or the item not on its ladder: nothing */
+    expect(fig("Copenhagen lifts", "chk", "s_copenlift", "mv_copen", "")).toBe(""); expect(fig("Copenhagen lifts", "chk", "s_copenlift", "mv_star", line("mv_star", 1))).toBe(""); expect(fig("Copenhagen lifts", "chk", "s_copenlift")).toBe("");
+    const home = (lv) => homeHipCards(lv).map((c) => { const f = figureOf(c); return c.n + " = " + (f ? f.id : ""); });
+    expect(home({})).toEqual(["COPENHAGEN LIFTS = copen_1", "STAR SIDE PLANK = star_1"]); expect(home({ mv_copen: 3, mv_star: 2 })).toEqual(["COPENHAGEN LIFTS = copen_3", "STAR SIDE PLANK = star_2"]);
+    expect(BY_LEVEL.mv_getup).toEqual(["getup_1", "getup_2", "getup_2", "getup_2", "getup_2"]);
+  });
+});
+
+describe("the figures of brief 55 do what their cards say", () => {
+  const each = (id, f, n) => { const m = MOVES[id]; for (let i = 0; i <= (n || 120); i++) { const t = m.dur * i / (n || 120), q = m.at(t); f(solve(q), q, t); } };
+  const most = (id, f) => { let v = -1e9; each(id, (J, q, t) => { v = Math.max(v, f(J, q, t)); }); return v; };
+  const least = (id, f) => -most(id, (J, q, t) => -f(J, q, t));
+  const still = (id, keys, tol) => { let a = null; each(id, (J) => { a = a || J; keys.forEach((k) => expect(d(J[k], a[k]), id + " " + k).toBeLessThan(tol || 1e-6)); }); };
+  const props = (id, t) => { const m = MOVES[id], q = m.at(t); return typeof m.props === "function" ? m.props(solve(q), q) : m.props || []; };
+  const norm = (v) => { const l = len(v); return [v[0] / l, v[1] / l, v[2] / l]; };
+  it("the calf, the knee and the seated calf: the slow lift goes all the way, the hold stops where the card says", () => {
+    const heel = (id) => [least(id, (J) => J.anR[1]), most(id, (J) => J.anR[1])];
+    const a = heel("calf_smith"), b = heel("calf_smith_hold"), level = 0.148 + 0.137 * 0.34;
+    expect(a[0]).toBeLessThan(level - 0.025); expect(a[1]).toBeGreaterThan(level + 0.04); expect(b[0]).toBeLessThan(level - 0.025); expect(Math.abs(b[1] - level)).toBeLessThan(0.004);
+    each("calf_smith", (J) => { expect(J.anL[1] - J.anR[1]).toBeGreaterThan(0.2); expect(d(J.hpR, J.anR)).toBeGreaterThan(0.84); expect(J.gR + J.gL).toBe(2); });
+    const c = heel("seated_calf"), e = heel("seated_calf_hold"); expect(c[1] - c[0]).toBeGreaterThan(0.07); expect(e[1] - e[0]).toBeLessThan(0.045); expect(e[1] - e[0]).toBeGreaterThan(0.025);
+    each("seated_calf", (J) => expect(J.anL[1]).toBeCloseTo(DIM.ANK, 6));
+    const t = heel("towel_calf"); expect(t[1] - t[0]).toBeGreaterThan(0.07); each("towel_calf", (J) => expect(Math.abs(J.anR[1] - J.anL[1])).toBeLessThan(1e-9));
+    const shin = (id) => most(id, (J) => Math.atan2(J.anR[0] - J.knR[0], J.knR[1] - J.anR[1]) * 180 / Math.PI);
+    expect(shin("leg_ext")).toBeGreaterThan(84); expect(shin("leg_ext_hold")).toBeGreaterThan(27); expect(shin("leg_ext_hold")).toBeLessThan(33);
+    still("leg_ext", ["anL", "p", "c"], 1e-6); still("leg_ext", ["knR"], 0.035); expect(props("leg_ext", 2).length).toBe(5);
+  });
+  it("the ankle turns, the toe pull, the cable turns and the thumbs-up raise: only the working part moves", () => {
+    still("ankle_out", ["anR", "anL", "knR", "p", "c"], 1e-6); still("ankle_in", ["anR", "anL", "knL", "p", "c"], 1e-6); still("toe_cable", ["anR", "anL", "p", "c"], 1e-6);
+    const turn = (id, k) => { const m = MOVES[id], a = m.at(0.2)[k], b = m.at(2.8)[k]; return Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 180 / Math.PI; };
+    expect(turn("ankle_out", "rfd")).toBeGreaterThan(40); expect(turn("ankle_out", "lfd")).toBeLessThan(1e-6); expect(turn("ankle_in", "lfd")).toBeGreaterThan(40); expect(turn("ankle_in", "rfd")).toBeLessThan(1e-6);
+    expect(MOVES.ankle_out.at(2.8).rfd[2]).toBeGreaterThan(MOVES.ankle_out.at(0.2).rfd[2]); expect(MOVES.ankle_in.at(2.8).lfd[2]).toBeGreaterThan(MOVES.ankle_in.at(0.2).lfd[2]);
+    expect(turn("toe_cable", "rfd")).toBeGreaterThan(45); expect(MOVES.toe_cable.at(2.8).rfd[0]).toBeLessThan(0);
+    still("cable_out", ["elR", "p", "c"], 0.02); still("cable_in", ["elL", "p", "c"], 0.02);
+    const out0 = solve(MOVES.cable_out.at(0.2)), out1 = solve(MOVES.cable_out.at(2.8)); expect(out0.wrR[2]).toBeLessThan(0.02); expect(out1.wrR[2]).toBeGreaterThan(out1.elR[2]); expect(out0.gR).toBe(1);
+    const in0 = solve(MOVES.cable_in.at(0.2)), in1 = solve(MOVES.cable_in.at(2.8)); expect(in0.wrL[2]).toBeLessThan(in0.elL[2]); expect(in1.wrL[2]).toBeGreaterThan(-0.02);
+    each("thumbs_raise", (J) => { expect(J.wrR[1]).toBeLessThan(J.shR[1] + 0.02); expect(d(J.shR, J.wrR)).toBeGreaterThan(0.53); });
+    const top = solve(MOVES.thumbs_raise.at(2.8)); expect(Math.abs(top.wrR[1] - top.shR[1])).toBeLessThan(0.03); expect(Math.abs((top.wrR[0] - top.shR[0]) - (top.wrR[2] - top.shR[2]))).toBeLessThan(0.02);
+    const side = solve(MOVES.lat_raise.at(2.6)); expect(Math.abs(side.wrR[1] - side.shR[1])).toBeLessThan(0.03); expect(side.wrR[2] - side.shR[2]).toBeGreaterThan(0.5); expect(side.hR.y[1]).toBeGreaterThan(0.95);
+  });
+  it("the lifts: the Nordic curl, the Romanian deadlift, the split squat and the two landmine lifts", () => {
+    still("nordic", ["knR", "knL", "anR"], 0.02);
+    each("nordic", (J, q, t) => { if (t < 3.2) { const a = norm(sub(J.c, J.p)), b = norm(sub(J.hpR, J.knR)); expect(a[0] * b[0] + a[1] * b[1]).toBeGreaterThan(0.995); } });
+    expect(least("nordic", (J) => J.wrR[1])).toBeLessThan(0.04); expect(most("nordic", (J) => J.c[0])).toBeGreaterThan(0.8);
+    each("rdl", (J, q) => { expect(q.bar[0] - J.anR[0]).toBeLessThan(0.14); expect(d(J.hpR, J.anR)).toBeGreaterThan(0.78); expect(d(J.shR, J.wrR)).toBeGreaterThan(0.5); expect(J.anR[1]).toBeCloseTo(DIM.ANK, 6); });
+    const lowBar = least("rdl", (J, q) => q.bar[1]); expect(lowBar).toBeGreaterThan(0.2); expect(lowBar).toBeLessThan(0.36); expect(most("rdl", (J, q) => q.bar[1])).toBeGreaterThan(0.8);
+    each("bulgarian", (J) => { expect(J.anL[1]).toBeGreaterThan(0.45); expect(J.anR[1]).toBeCloseTo(DIM.ANK, 6); expect(J.gR + J.gL).toBe(2); });
+    const knee = least("bulgarian", (J) => J.knL[1]); expect(knee).toBeLessThan(0.17); expect(knee).toBeGreaterThan(0.04);
+    ["landmine_press", "landmine_rot"].forEach((id) => { const A = MOVES[id].A; let L = null; each(id, (J, q) => { L = L || d(q.bar, A); expect(d(q.bar, A), id).toBeCloseTo(L, 6); }); });
+    const press = MOVES.landmine_press; expect(least("landmine_press", (J) => J.p[1])).toBeLessThan(solve(press.at(0)).p[1] - 0.06);
+    expect(most("landmine_press", (J) => d(J.shR, J.wrR))).toBeGreaterThan(0.53); expect(d(solve(press.at(0.2)).shR, solve(press.at(0.2)).wrR)).toBeLessThan(0.25);
+    each("landmine_press", (J) => expect(J.anL[0]).toBeGreaterThan(J.anR[0] + 0.4));
+    expect(most("landmine_rot", (J, q) => q.bar[2])).toBeGreaterThan(0.35); expect(least("landmine_rot", (J, q) => q.bar[2])).toBeLessThan(-0.35);
+    each("landmine_rot", (J) => { expect(J.gR + J.gL).toBe(2); expect(d(J.wrR, J.wrL)).toBeLessThan(0.16); });
+  });
+  it("the lifts: the rows, the shrugs, the dip, the curl, the triceps, the side bend, the back extension and the bench throw", () => {
+    still("cs_row", ["p", "c", "anR"], 1e-6); expect(most("cs_row", (J) => J.elR[1] - J.shR[1])).toBeGreaterThan(-0.08); expect(least("cs_row", (J) => J.wrR[1] - J.shR[1])).toBeLessThan(-0.48);
+    ["cs_shrug", "tb_shrug"].forEach((id) => { still(id, ["p", "c"], 1e-6); let lo = 9, hi = -9; each(id, (J) => { const v = id === "tb_shrug" ? J.shR[1] : J.shR[1] - J.shR[0]; lo = Math.min(lo, v); hi = Math.max(hi, v); expect(d(J.shR, J.wrR), id).toBeGreaterThan(0.5); });
+      expect(hi - lo, id).toBeGreaterThan(0.04); });
+    const dip0 = solve(MOVES.dip.at(0.2)), dip1 = solve(MOVES.dip.at(2.0)); expect(d(dip0.shR, dip0.wrR)).toBeGreaterThan(0.53); expect(Math.abs(dip1.shR[1] - dip1.elR[1])).toBeLessThan(0.07); expect(dip1.shR[0]).toBeGreaterThan(dip1.wrR[0] + 0.08);
+    still("dip", ["wrR", "wrL"], 1e-6); expect(props("dip", 1).length).toBe(props("dip_bw", 1).length + 4); expect(MOVES.dip_bw.at(1)).toEqual(MOVES.dip.at(1));
+    still("preacher", ["elR", "elL", "p", "c"], 0.02); const pr0 = solve(MOVES.preacher.at(0.2)), pr1 = solve(MOVES.preacher.at(2.6)); expect(Math.abs(pr0.wrR[0] - pr0.elR[0])).toBeLessThan(0.02); expect(pr0.wrR[1]).toBeGreaterThan(pr0.elR[1] + 0.24);
+    expect(d(pr1.shR, pr1.wrR)).toBeGreaterThan(0.52); expect(d(pr1.shR, pr1.wrR)).toBeLessThan(0.548);
+    still("oh_tri", ["p", "c"], 1e-6); still("oh_tri", ["elR", "elL"], 0.012); each("oh_tri", (J) => expect(J.elR[1]).toBeGreaterThan(J.shR[1] + 0.2)); expect(least("oh_tri", (J) => J.wrR[0] - J.head[0])).toBeLessThan(-0.1); expect(most("oh_tri", (J) => d(J.shR, J.wrR))).toBeGreaterThan(0.53);
+    still("side_bend", ["p", "anR", "anL"], 1e-6); still("side_bend", ["hpR", "hpL"], 0.004); expect(most("side_bend", (J) => J.c[2])).toBeGreaterThan(0.12); expect(least("side_bend", (J) => J.c[2])).toBeLessThan(-0.035); each("side_bend", (J) => expect(Math.abs(J.c[0])).toBeLessThan(1e-9));
+    ["back_ext", "back_hold"].forEach((id) => { still(id, ["anR", "anL", "p"], 1e-6); each(id, (J) => expect(Math.atan2(J.c[1] - J.p[1], J.c[0] - J.p[0]) * 180 / Math.PI, id).toBeLessThan(45.001)); });
+    expect(least("back_ext", (J) => J.c[1] - J.p[1])).toBeLessThan(-0.2); expect(least("back_hold", (J) => J.c[1] - J.p[1])).toBeGreaterThan(0.15);
+    const line = solve(MOVES.back_ext.at(0.3)), sp = norm(sub(line.c, line.p)), lg = norm(sub(line.hpR, line.anR)); expect(sp[0] * lg[0] + sp[1] * lg[1]).toBeGreaterThan(0.995);
+    expect(most("bench_throw", (J, q) => q.e[0])).toBeGreaterThan(0.95); each("bench_throw", (J, q) => { if (q.e[0] > 0.05) { expect(J.gR).toBe(0); expect(q.u[0]).toBeLessThan(0.01); } expect(q.u[0]).toBeLessThan(0.951); });
+    expect(MOVES.pull_up.props.length).toBeLessThan(props("chin_over", 1).length); expect(MOVES.pull_up.at(1.5)).toEqual(MOVES.chin_over.at(1.5));
+  });
+  it("the trunk: the crunch, the dead bug, the sit-up, the leg raise, the wheel, the woodchops and the ball drops", () => {
+    still("cable_crunch", ["p", "knR", "anR"], 0.012); expect(most("cable_crunch", (J) => J.c[1]) - least("cable_crunch", (J) => J.c[1])).toBeGreaterThan(0.2);
+    still("dead_bug", ["p", "c"], 1e-6); const bug = solve(MOVES.dead_bug.at(2.5)), bug2 = solve(MOVES.dead_bug.at(MOVES.dead_bug.dur / 2 + 2.5));
+    expect(bug.wrR[1]).toBeLessThan(0.2); expect(bug.anL[1]).toBeLessThan(0.2); expect(bug.wrL[1]).toBeGreaterThan(0.6); expect(bug.anR[1]).toBeGreaterThan(0.5); expect(bug2.wrL[1]).toBeLessThan(0.2); expect(bug2.anR[1]).toBeLessThan(0.2);
+    still("decline_situp", ["p", "anR", "anL"], 1e-6); expect(least("decline_situp", (J) => J.c[1] - J.p[1])).toBeLessThan(-0.15); expect(most("decline_situp", (J) => J.c[1] - J.p[1])).toBeGreaterThan(0.45);
+    still("hang_raise", ["wrR", "wrL", "c"], 1e-6); expect(most("hang_raise", (J) => J.knR[1] - J.hpR[1])).toBeGreaterThan(0.05); expect(least("hang_raise", (J) => J.knR[1] - J.hpR[1])).toBeLessThan(-0.4);
+    still("ab_wheel", ["knR", "knL", "anR"], 0.02); expect(most("ab_wheel", (J, q) => q.bar[0]) - least("ab_wheel", (J, q) => q.bar[0])).toBeGreaterThan(0.85);
+    each("ab_wheel", (J, q) => { expect(Math.abs(J.wrR[0] - q.bar[0])).toBeLessThan(0.08); expect(J.wrR[1]).toBeLessThan(0.2); expect(J.c[1]).toBeGreaterThan(0.2); });
+    const h0 = MOVES.woodchop_hi.at(0.2).bar, h1 = MOVES.woodchop_hi.at(1.8).bar, l0 = MOVES.woodchop_lo.at(0.2).bar, l1 = MOVES.woodchop_lo.at(1.8).bar;
+    expect(h0[1]).toBeGreaterThan(1.6); expect(h0[2]).toBeLessThan(-0.3); expect(h1[1]).toBeLessThan(0.75); expect(h1[2]).toBeGreaterThan(0.3);
+    expect(l0[1]).toBeLessThan(0.75); expect(l0[2]).toBeLessThan(-0.3); expect(l1[1]).toBeGreaterThan(1.6); expect(l1[2]).toBeGreaterThan(0.3);
+    expect(props("woodchop_hi", 1)[1].tube[4]).toBeGreaterThan(1.9); expect(props("woodchop_lo", 1)[1].tube[4]).toBeLessThan(0.2);
+    ["woodchop_hi", "woodchop_lo"].forEach((id) => each(id, (J) => { expect(J.gR + J.gL, id).toBe(2); expect(d(J.wrR, J.wrL), id).toBeLessThan(0.14); }));
+    still("mb_drops", ["p", "c", "anR"], 1e-6); expect(least("mb_drops", (J, q) => q.b[0])).toBeLessThan(0.33); expect(least("mb_drops", (J, q) => q.b[0])).toBeGreaterThan(0.3);
+    each("mb_drops", (J, q) => { if (q.b[0] < 0.4) expect(J.wrR[1] - q.b[0]).toBeGreaterThan(0.05); });
+  });
+  it("the neck: lying on a bench with the head off its end, only the head moves", () => {
+    ["side_neck", "neck_curl", "neck_ext"].forEach((id) => { still(id, ["p", "c", "anR", "shR"], 1e-6); const bench = MOVES[id].props === undefined ? [] : (typeof MOVES[id].props === "function" ? props(id, 1) : MOVES[id].props);
+      const pad = bench[0].box, end = pad[0] - pad[3] / 2; each(id, (J) => expect(J.head[0], id).toBeLessThan(end - 0.03));
+      expect(most(id, (J) => J.head[1]) - least(id, (J) => J.head[1]), id).toBeGreaterThan(0.12); });
+    each("neck_curl", (J, q) => expect(d(q.disc, J.head)).toBeLessThan(0.16)); each("neck_ext", (J, q) => expect(d(q.disc, J.head)).toBeLessThan(0.16));
+    expect(MOVES.neck_curl.at(1).pl[2]).toBe(1); expect(MOVES.neck_ext.at(1).pl[2]).toBe(-1); expect(MOVES.side_neck.at(1).pl[1]).toBe(-1);
+  });
+  it("the jumps: onto the box, off it and up, forward and held, and with the trap bar", () => {
+    const fast = Object.keys(MOVES).filter((id) => MOVES[id].fast).sort(), cut = Object.keys(MOVES).filter((id) => MOVES[id].cut).sort();
+    expect(fast).toEqual(["box_jump", "broad_jump", "chest_pass", "depth_jump", "far_throw", "hook_throw", "kneel_box", "scoop_throw", "shotput_throw", "tb_jump"]); fast.forEach((id) => expect(MOVES[id].fast).toBe(9.5));
+    expect(cut).toEqual(["broad_jump", "depth_jump", "far_throw", "kneel_box"]);
+    expect(most("box_jump", (J) => J.anR[1])).toBeGreaterThan(0.8); const on = solve(MOVES.box_jump.at(2.2)); expect(on.anR[1]).toBeCloseTo(0.6 + DIM.ANK, 6); expect(on.p[1]).toBeGreaterThan(1.5);
+    /* never jumps down: on the way back one foot is on the floor before the other leaves the box */
+    const down = solve(MOVES.box_jump.at(3.42)); expect(down.anR[1]).toBeCloseTo(DIM.ANK, 2); expect(down.anL[1]).toBeGreaterThan(0.6);
+    const k0 = solve(MOVES.kneel_box.at(0.3)); expect(k0.knR[1]).toBeLessThan(0.12); expect(k0.p[1]).toBeGreaterThan(0.45); expect(most("kneel_box", (J) => J.anR[1])).toBeGreaterThan(0.7);
+    const feet = solve(MOVES.kneel_box.at(1.46)); expect(feet.anR[1]).toBeCloseTo(DIM.ANK, 2); expect(solve(MOVES.kneel_box.at(3.0)).anR[1]).toBeCloseTo(0.5 + DIM.ANK, 6);
+    const d0 = solve(MOVES.depth_jump.at(0.2)); expect(d0.anR[1]).toBeCloseTo(0.35 + DIM.ANK, 6); expect(most("depth_jump", (J) => J.anR[1])).toBeGreaterThan(0.55); expect(most("depth_jump", (J) => J.wrR[1])).toBeGreaterThan(2.2);
+    let floor = 0; each("depth_jump", (J, q, t) => { if (t > 1.2 && t < 1.6 && J.anR[1] < DIM.ANK + 0.01) floor++; }, 600); expect(floor).toBeLessThan(40);
+    expect(most("broad_jump", (J) => J.anR[0])).toBeGreaterThan(1.7); let held = 0; each("broad_jump", (J) => { if (J.anR[0] > 1.74 && J.p[1] < 0.55) held++; }, 388); expect(held).toBeGreaterThan(80);
+    expect(most("tb_jump", (J) => J.anR[1])).toBeGreaterThan(0.3); each("tb_jump", (J, q) => { expect(J.gR + J.gL).toBe(2); expect(Math.abs(q.bar[1] - J.wrR[1])).toBeLessThan(0.08); });
+    expect(least("tb_jump", (J) => J.p[1])).toBeLessThan(solve(MOVES.tb_jump.at(0)).p[1] - 0.1);
+  });
+  it("the throws and the sled: the ball leaves the hands, reaches the wall and comes back; for distance it flies off", () => {
+    ["scoop_throw", "shotput_throw", "hook_throw", "chest_pass"].forEach((id) => { expect(most(id, (J, q) => q.b[0]), id).toBeGreaterThan(1.45); expect(most(id, (J, q) => q.b[0]), id).toBeLessThan(1.6);
+      const a = MOVES[id].at(0.2), J = solve(a); expect(d(a.b, J.wrR), id).toBeLessThan(0.2); expect(most(id, (J2, q) => d(q.b, J2.wrR)), id).toBeGreaterThan(0.7); expect(MOVES[id].props(J, a)[0].box[0], id).toBeGreaterThan(1.6); });
+    expect(MOVES.scoop_throw.at(0.2).b[1]).toBeLessThan(0.8); expect(MOVES.shotput_throw.at(0.2).b[1]).toBeGreaterThan(1.3); const hk = MOVES.hook_throw.at(0.2).b[1]; expect(hk).toBeGreaterThan(1.2); expect(hk).toBeLessThan(1.4);
+    /* side-on to start, turned to the wall at the release; the chest pass faces the wall all the way */
+    ["scoop_throw", "shotput_throw", "hook_throw", "far_throw"].forEach((id) => { expect(MOVES[id].at(0.2).cl[0], id).toBeLessThan(-0.9); expect(MOVES[id].at(1.02).cl[2], id).toBeGreaterThan(0.9); });
+    each("chest_pass", (J, q) => expect(q.cl[2]).toBe(1));
+    expect(most("far_throw", (J, q) => q.b[0])).toBeGreaterThan(4.5); expect(MOVES.far_throw.props(solve(MOVES.far_throw.at(1)), MOVES.far_throw.at(1)).length).toBe(1);
+    each("sled", (J) => { const a = Math.atan2(J.c[0] - J.p[0], J.c[1] - J.p[1]) * 180 / Math.PI; expect(a).toBeGreaterThan(40); expect(a).toBeLessThan(55); expect(J.gR + J.gL).toBe(2); expect(d(J.shR, J.wrR)).toBeGreaterThan(0.5); });
+    still("sled", ["wrR", "wrL", "p", "c"], 1e-6); expect(MOVES.sled.travel(1)[0]).toBeGreaterThan(0.3); expect(MOVES.sled.props.length).toBe(4);
+  });
+  it("the hip pair: a straight line at the top, the hip down at the bottom; the star lifts the top leg 30 cm with the hips still", () => {
+    ["copen_1", "copen_2", "copen_3"].forEach((id) => { const lo = solve(MOVES[id].at(0.3)), hi = solve(MOVES[id].at(2.6)); expect(lo.hpR[1], id).toBeLessThan(0.1); expect(hi.p[1] - lo.p[1], id).toBeGreaterThan(0.25);
+      const sp = norm(sub(hi.p, hi.c)), lg = norm(sub(hi.anL, hi.hpL)); expect(sp[0] * lg[0] + sp[1] * lg[1], id).toBeGreaterThan(0.998);
+      still(id, ["wrR"], 1e-6); each(id, (J) => expect(J.c[1], id).toBeGreaterThan(0.49)); });
+    each("copen_1", (J) => expect(Math.abs(J.knL[1] - 0.45)).toBeLessThan(0.012)); each("copen_2", (J) => { expect(J.anL[1]).toBeCloseTo(0.45, 6); expect(J.anR[1]).toBeCloseTo(0.07, 6); });
+    expect(solve(MOVES.copen_3.at(2.6)).anR[1]).toBeCloseTo(0.31, 6); expect(solve(MOVES.copen_3.at(0.3)).anR[1]).toBeCloseTo(0.07, 6);
+    expect(MOVES.copen_1.props[0].box[0]).toBeLessThan(0.5); expect(MOVES.copen_2.props[0].box[0]).toBeGreaterThan(0.8);
+    ["star_1", "star_2", "star_3"].forEach((id) => { still(id, ["p", "c", "hpL", "anR", "wrR"], 1e-6); const lo = solve(MOVES[id].at(0.3)), hi = solve(MOVES[id].at(2.6)); expect(hi.anL[1] - lo.anL[1], id).toBeGreaterThan(0.28); expect(hi.anL[1] - lo.anL[1], id).toBeLessThan(0.32);
+      expect(d(hi.hpL, hi.anL), id).toBeGreaterThan(0.84); const sp = norm(sub(lo.p, lo.c)), lg = norm(sub(id === "star_1" ? lo.knR : lo.anR, lo.hpR)); expect(sp[0] * lg[0] + sp[1] * lg[1], id).toBeGreaterThan(0.995); });
+    expect(solve(MOVES.star_1.at(1)).knR[1]).toBeLessThan(0.09); expect(solve(MOVES.star_2.at(1)).knR[1]).toBeGreaterThan(0.12);
+    const s3 = solve(MOVES.star_3.at(1)); expect(d(s3.shR, s3.wrR)).toBeGreaterThan(0.53); expect(s3.wrR[1]).toBeLessThan(0.04); expect(s3.wrL[1]).toBeGreaterThan(s3.shL[1] + 0.5);
+  });
+  it("the Turkish get-up and the ring hold", () => {
+    ["getup_1", "getup_2"].forEach((id) => { const m = MOVES[id]; each(id, (J) => { expect(J.wrR[1] - J.shR[1], id).toBeGreaterThan(0.5); expect(Math.hypot(J.wrR[0] - J.shR[0], J.wrR[2] - J.shR[2]), id).toBeLessThan(0.06); expect(J.gR, id).toBe(1); }, 400);
+      const lie = solve(m.at(0.3)), up = solve(m.at(m.dur / 2)); expect(lie.c[1], id).toBeLessThan(0.2); expect(up.p[1], id).toBeGreaterThan(0.9); expect(up.anL[1], id).toBeCloseTo(DIM.ANK, 6);
+      /* the way down is the way up, backwards */
+      [[1.9, 18.0], [3.4, 16.5], [4.9, 15.0], [6.5, 13.4], [8.0, 11.9]].forEach(([t, u]) => { const a = solve(m.at(t)), b = solve(m.at(u)); ["p", "c", "wrL", "wrR", "anL", "anR", "knL"].forEach((k) => expect(d(a[k], b[k]), id + " " + k + " " + t).toBeLessThan(1e-6)); });
+      /* on the elbow, then on the hand, then the hips up, then the knee down */
+      const el = solve(m.at(2.0)), hand = solve(m.at(3.5)), hips = solve(m.at(5.0)), knee = solve(m.at(6.6)), half = solve(m.at(8.1));
+      expect(el.elL[1], id).toBeLessThan(0.08); expect(hand.wrL[1], id).toBeLessThan(0.04); expect(d(hand.shL, hand.wrL), id).toBeGreaterThan(0.5); expect(hips.p[1] - hand.p[1], id).toBeGreaterThan(0.2);
+      expect(knee.knL[1], id).toBeLessThan(0.1); expect(d(knee.wrL, hand.wrL), id).toBeLessThan(1e-6); expect(half.knL[1], id).toBeLessThan(0.1); expect(half.wrL[1], id).toBeGreaterThan(0.4); expect(half.anR[1], id).toBeCloseTo(DIM.ANK, 6); });
+    expect(MOVES.getup_1.props(solve(MOVES.getup_1.at(1))).length).toBe(1); expect(MOVES.getup_2.props(solve(MOVES.getup_2.at(1)))[0].ball).toBeTruthy();
+    still("ring_support", ["wrR", "wrL"], 1e-6); each("ring_support", (J) => { expect(d(J.shR, J.wrR)).toBeGreaterThan(0.53); expect(J.gR + J.gL).toBe(2); expect(Math.abs(J.c[0] - J.p[0])).toBeLessThan(0.03); });
+    expect(MOVES.ring_support.at(0.2).sho[0]).toBeGreaterThan(0.03); expect(MOVES.ring_support.at(2.5).sho[0]).toBeLessThan(-0.015); expect(solve(MOVES.ring_support.at(2.5)).c[1]).toBeGreaterThan(solve(MOVES.ring_support.at(0.2)).c[1] + 0.05);
+  });
+});
+
