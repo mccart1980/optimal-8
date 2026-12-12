@@ -3,6 +3,8 @@
 ## WHAT TO DO TODAY
 Open the app. Today shows the day and what's next: tap it, or START SESSION at the gym. From there it shows one thing at a time. Do it, press NEXT; at the gym, LOG SET after each set. That's the whole system. If you only ever read this page, read this page.
 
+From brief 57, the button at the bottom says what it does. **NEXT** only moves you on: nothing is ticked. **DONE** ticks the thing and moves you on. At the gym it says NEXT until the card's sets are all logged (or, on the movement block and the warm-up, its rows all ticked), then DONE; a card with nothing to log (a run, the intervals) says DONE. To look at what's coming without touching anything, use the list at the top right. **BACK** goes to the step before, ticked or not, and Today now opens wherever you last were, ticked or not, until you move on: after the whole day, another tab, or the phone closing the app. Ticking the step you're on in the day's list moves you on, as DONE does. **A routine at home** (RANGE, the primal practice, the flows, the pushes) ticks itself when you finish its last card; the ▶ arrow for looking ahead stops at the last card.
+
 ## THE MORNING, IN ORDER
 1. **The scales, every morning, in every programme.** Toilet, then the scales — before you eat or drink, nothing on. Type the number. The app keeps the average of your last seven mornings and says which way the week has gone: holding, up or down. With a weight limit in, the same row runs the weight plan.
 2. Strap on, lie still one minute. Type the two numbers from the strap app: resting heart rate and HRV.

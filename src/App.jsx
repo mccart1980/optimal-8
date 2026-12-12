@@ -1474,6 +1474,16 @@ const setsLeft = (card, rx, log, dkey) => { const so = card && card.item ? setsO
   const rows = (log[dkey + "-" + card.item.id] || {}).sets || []; let d = 0;
   for (let i = 0; i < so.n; i++) if (rows[i] && rows[i].ok) d++;
   return { n: so.n, d }; };
+/* (brief 57) whether a gym card's own record is complete: every set logged
+   (both halves of a pair), or every row of a checklist ticked. A card that
+   keeps no such record (a run, a clock, a card ticked whole) has nothing to
+   wait for. Until it's complete the bar's button says NEXT and only moves
+   on; once it is, it says DONE and ticks the card. */
+const cardLogged = (card, rx, log, dkey) => {
+  if (!card) return true;
+  if (card.kind === "pair") return (card.subs || []).every((sc) => cardLogged(sc, rx, log, dkey));
+  if (card.kind === "warm") { const t = (log[dkey + "-wu_" + card.key] || {}).t || {}; return (card.list || []).every((r, i) => r.head || !!t[i]); }
+  const s = setsLeft(card, rx, log, dkey); return !s || s.d >= s.n; };
 /* the tendon work's pushes and lifts: their 3-second holds are in the line,
    but a set is counted in pushes or lifts, not seconds */
 const SET_REPS = { s_achpush: 1, s_kneepush: 1, s_copenlift: 1, s_star: 1 };
@@ -2633,20 +2643,30 @@ function Today(props) {
   /* ---------------- NOW ---------------- */
   /* only today remembers where it was; looking at another day never moves it */
   const curStored = isToday ? flowAt[dk] : null;
+  const nextAfter = (i) => all.slice(i + 1).find((x) => !x.done) || all.find((x, j) => j !== i && !x.done) || null;
+  /* (brief 57) the place holds: an item you went to that was already ticked
+     (BACK, or picked from a list) stays the place through the whole day,
+     another tab, and the app being closed. An item ticked while it was the
+     place, by any other way, hands on to the next one not yet ticked after
+     it, not back to the start of the day. */
   const curIdx = (() => {
     if (pick) { const i = all.findIndex((x) => x.id === pick); if (i >= 0) return i; }
-    if (curStored) { const i = all.findIndex((x) => x.id === curStored); if (i >= 0 && !all[i].done) return i; }
+    if (curStored) { const i = all.findIndex((x) => x.id === curStored); if (i >= 0) {
+      if (!all[i].done || flowAt[dk + ":held"]) return i;
+      const n = nextAfter(i); return n ? all.indexOf(n) : -1; } }
     return all.findIndex((x) => !x.done); })();
   const cur = curIdx >= 0 ? all[curIdx] : null;
   /* the morning after a fight, the head check is not left for HOME to offer: the day opens on its card */
   const headFirst = isToday && !!cur && cur.id === "m-head";
   useEffect(() => { if (headFirst && !focus) setFocus(true); }, [headFirst]);
-  const go = (id) => { setPick(id); if (isToday) setFlowAt(Object.assign({}, flowAt, { [dk]: id })); };
-  const nextAfter = (i) => all.slice(i + 1).find((x) => !x.done) || all.find((x, j) => j !== i && !x.done) || null;
+  const go = (id) => { setPick(id); if (isToday) { const to = id ? all.find((x) => x.id === id) : null; setFlowAt(Object.assign({}, flowAt, { [dk]: id, [dk + ":held"]: !!(to && to.done) })); } };
   const nxt = cur ? nextAfter(curIdx) : null;
+  /* (brief 57) a gym card whose sets or rows aren't all logged is only looked past */
+  const lookOnly = !!(cur && cur.gym && !cur.done && !cardLogged(cur.gym, rx, log, dk));
   const finish = () => { if (!cur) return;
     /* the check can't be passed without its answers */
     if (cur.need && !cur.done) { buzz([40, 60, 40]); return; }
+    if (lookOnly) { const n = nextAfter(curIdx); go(n ? n.id : null); buzz(30); return; }
     /* the app sets the working max off a logged top triple */
     if (cur.gym && cur.gym.kind === "top") { const e = log[dk + "-" + cur.gym.item.id] || {}, mk = cur.gym.item.mk, est = num(e.est);
       if (est && num(maxes[mk]) !== est) onSetMax(mk, est, "top triple × 1.08 · " + macro + week, (MODE.prep || MODE.spp) && rx.testWeek ? ["cw_" + mk] : []); }
@@ -2676,7 +2696,8 @@ function Today(props) {
     return { state, over, title: cut > 0 ? titleCase(line.slice(0, cut)) : (line || titleCase(src.n)), text: cut > 0 ? line.charAt(cut + 3).toUpperCase() + line.slice(cut + 4) : "",
       facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess ? null : "Starts " + hhmm(startMin)].filter(Boolean),
       /* today's session opens on the morning check until it's answered */
-      done: sessDone, total: sessList.length, go: () => openAt(checkOpen && state !== "done" ? mCheck : sessNext),
+      /* (brief 57) and once you're in it, on the card you were on, ticked or not */
+      done: sessDone, total: sessList.length, go: () => openAt(checkOpen && state !== "done" ? mCheck : isToday && cur && sessList.indexOf(cur) >= 0 ? cur : sessNext),
       label: !isToday ? "OPEN THE SESSION" : state === "done" ? "LOOK BACK AT IT" : state === "going" ? "CONTINUE" : "START SESSION" }; })();
 
   if (whole) {
@@ -2701,7 +2722,10 @@ function Today(props) {
         {chapters.map((ch) => (
           <Chapter key={ch} title={ch} items={all.filter((x) => x.chapter === ch)} open={isOpen(ch)}
             onToggle={() => setOpen(Object.assign({}, open, { [ch]: !isOpen(ch) }))}
-            onPick={(it) => { go(it.id); setWhole(false); }} onTick={(it) => it.mark(!it.done)} curId={isToday && cur ? cur.id : null} />))}
+            onPick={(it) => { go(it.id); setWhole(false); }} curId={isToday && cur ? cur.id : null}
+            onTick={(it) => { const was = it.done; it.mark(!was);
+              /* (brief 57) ticking the item you're on moves you on, as DONE does */
+              if (!was && isToday && cur && it.id === cur.id) { const n = nextAfter(curIdx); go(n ? n.id : null); } }} />))}
         <Card>
           <Input label={noSess ? "WAKE" : fightDayOf(rx, day) ? "THE BELL" : "SESSION START"} v={startStr} on={(val) => { const n = Object.assign({}, log); n[startKey] = { w: val }; setLog(n); }} ph={hhmm(clock.def)} type="text" />
           <label style={{ display: "block", marginTop: 12 }}>
@@ -2725,7 +2749,7 @@ function Today(props) {
   return (
     <Focus id={cur.id} label={(isToday ? "NOW" : DSH[day]) + " · " + cur.clock + (gymAt >= 0 ? " · " + (gymAt + 1) + " OF " + gymAll.length : "")} pct={pct}
       onHome={() => setWhole(true)} list={gymAt >= 0 ? gymAll.map((g) => ({ id: g.id, n: g.n, done: g.done, cur: g === cur })) : null} onPick={go}
-      canBack={curIdx > 0} onBack={back} onNext={finish} nextLabel={cur.gym ? "NEXT" : "DONE"} setSlot={setSlot} dockUp={dockUp}
+      canBack={curIdx > 0} onBack={back} onNext={finish} nextLabel={lookOnly ? "NEXT" : "DONE"} setSlot={setSlot} dockUp={dockUp}
       footer={nxt ? (
         <div data-testid="next-line" style={Object.assign({}, mno, { fontSize: FS.meta, color: C.ash, padding: "22px 0 0", marginTop: 22, borderTop: "1px solid " + C.line, lineHeight: 1.4 })}>
           NEXT · <span style={{ color: C.chalk }}>{nxt.clock}</span> · <span style={{ color: C.chalk }}>{nxt.n}</span>
@@ -2736,8 +2760,11 @@ function Today(props) {
           : cur.runner ? (
             <div>
               <CardHead name={cur.n} desc={cur.desc} pres={cur.s} colour={cur.colour} />
-              <RoutineRunner key={dk + cur.id} cards={cur.runner} sound={sound} colour={cur.colour} at={(log[rtKey(cur.id)] || {}).i}
-                onAt={(i) => { const n = Object.assign({}, logRef.current); n[rtKey(cur.id)] = { i }; setLog(n); }} />
+              {/* (brief 57) finishing the last card ticks the step; a step not ticked opens on a card, never on the end */}
+              <RoutineRunner key={dk + cur.id} cards={cur.runner} sound={sound} colour={cur.colour}
+                at={cur.done ? (log[rtKey(cur.id)] || {}).i : Math.min(Number((log[rtKey(cur.id)] || {}).i) || 0, cur.runner.length - 1)}
+                onAt={(i) => { const n = Object.assign({}, logRef.current); n[rtKey(cur.id)] = { i }; setLog(n); }}
+                onEnd={() => { if (!cur.done) cur.mark(true); }} />
             </div>)
           : <CardHead name={cur.n} lib={cur.lib} desc={cur.desc} pres={cur.s} colour={cur.colour} part={cur.input || cur.tool ? "top" : undefined} />}
         {cur.gym ? null : zonePanel}

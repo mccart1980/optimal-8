@@ -451,6 +451,17 @@ phone is renamed, moved or rewritten.
   thumb; LOG SET logs the next set that isn't done, exactly as a tap on its row
   does. The top-left arrow goes home, the top-right button lists the session.
   On a gym card the sets sit above the how-to text.
+  From brief 57 the bar's button says what it does: NEXT moves on and ticks
+  nothing; DONE ticks and moves on. A gym card is NEXT until its record is
+  complete (`cardLogged` in `src/App.jsx`: every set logged, both halves of a
+  pair, or every checklist row ticked) and DONE from then on, or straight
+  away when it keeps no record. The place is kept in `flowAt` (o8s-flow) by
+  day, with `<day>:held` set when the item was already ticked when you went
+  to it: such a place holds through HOME, the tabs and a reload; a place
+  ticked any other way hands on to the next unticked item after it, never
+  back to the top of the day. Ticking the current item in the day's list
+  moves the place on. HOME's session button opens the place when it's in the
+  session. `src/flow-screens.test.jsx` holds all of this.
 - **The rest clock** docks above that bar, in amber, when a set is logged, and
   never covers the card. Rounds and intervals still take the whole screen
   (`src/timers.jsx`): work in red, rest in amber.
@@ -1009,7 +1020,10 @@ After changing the icon, raise the `?v=` number on the two icon links in
   profile open in.
 - `src/now.jsx` — TODAY's pieces: the card head (name, library entry,
   prescription), the set buttons, the checklist, the move runner for the
-  evening, and the whole day's chapters. `src/today.jsx` — the numbered lines
+  evening, and the whole day's chapters. The runner (brief 57): its ▶ stops
+  at the last card; reaching the end (the last card's DONE, or its hold run
+  out) calls `onEnd`, which ticks the step; a step not ticked opens on a
+  card, never on the end. `src/today.jsx` — the numbered lines
   and the check's four taps.
 - `src/showme.js`, `src/showme.jsx` — SHOW ME THE MOVE (brief 52): which
   moving figure goes with which movement card, matched by the card's whole

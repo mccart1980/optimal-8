@@ -41,9 +41,11 @@ function walk(cards) {
     seen.push({ n: within(r).getByTestId("routine-name").textContent, words: within(r).getByTestId("routine-words").textContent,
       dose: within(r).getByTestId("routine-dose").textContent, clock: within(r).queryByTestId("routine-clock"),
       level: within(r).queryByTestId("routine-level"), lib: within(r).queryAllByTestId("card-lib").length, libText: hasLibText(r), kind: r.getAttribute("data-kind") });
-    fireEvent.click(within(r).getByRole("button", { name: "Next card" }));
+    if (i < cards.length - 1) fireEvent.click(within(r).getByRole("button", { name: "Next card" }));
+    else expect(within(r).getByRole("button", { name: "Next card" })).toBeDisabled();
   }
-  expect(screen.getByTestId("routine-done").textContent).toBe("DONE");
+  /* (brief 57) looking ahead stops at the last card: the end is reached only by doing it */
+  expect(screen.queryByTestId("routine-done")).toBe(null);
   cleanup();
   return seen;
 }
@@ -154,12 +156,27 @@ describe("how a routine card runs", () => {
     expect(vib.mock.calls.filter((c) => c[0] === 200).length).toBe(1);
   });
 
-  it("after the last card: DONE and BACK TO THE LAST CARD; it starts where the day left it", () => {
-    const onAt = vi.fn();
-    render(<RoutineRunner cards={SKILL_CARDS} sound={false} at={5} onAt={onAt} />);
+  it("after the last card: DONE and BACK TO THE LAST CARD; it starts where the day left it; (brief 57) only doing the last card gets there, and that's the routine done", () => {
+    const onAt = vi.fn(), onEnd = vi.fn();
+    render(<RoutineRunner cards={SKILL_CARDS} sound={false} at={5} onAt={onAt} onEnd={onEnd} />);
     expect(screen.getByTestId("routine-name").textContent).toBe("ARCH HOLD — 2 OF 2");
+    /* the look-ahead arrow stops at the last card */
+    expect(screen.getByRole("button", { name: "Next card" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Next card" }));
-    expect(onAt).toHaveBeenLastCalledWith(6);
+    expect(screen.getByTestId("routine-name").textContent).toBe("ARCH HOLD — 2 OF 2");
+    expect(screen.queryByTestId("routine-done")).toBe(null); expect(onEnd).not.toHaveBeenCalled();
+    cleanup();
+    /* a routine whose last card is a reps card: its DONE is the routine done, once */
+    const end = vi.fn(), at2 = vi.fn();
+    render(<RoutineRunner cards={[SKILL_CARDS[1], SKILL_CARDS[0]]} sound={false} at={1} onAt={at2} onEnd={end} />);
+    expect(screen.getByTestId("routine-name").textContent).toBe(SKILL_CARDS[0].n);
+    fireEvent.click(screen.getByRole("button", { name: "Done, next card" }));
+    expect(at2).toHaveBeenLastCalledWith(2); expect(end).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("routine-done").textContent).toBe("DONE");
+    cleanup();
+    /* a day that left it at the end opens on DONE */
+    render(<RoutineRunner cards={SKILL_CARDS} sound={false} at={6} onAt={onAt} onEnd={onEnd} />);
+    expect(onEnd).not.toHaveBeenCalled();
     expect(screen.getByTestId("routine-done").textContent).toBe("DONE");
     fireEvent.click(screen.getByRole("button", { name: "BACK TO THE LAST CARD" }));
     expect(screen.getByTestId("routine-name").textContent).toBe("ARCH HOLD — 2 OF 2");
@@ -280,6 +297,9 @@ describe("the routines and BACK, in TODAY", () => {
     fireEvent.click(within(document.querySelector('[data-flow-id="' + gid + '"]')).getAllByRole("button")[1]);
     const setBtn = within(screen.getByTestId("now-card")).queryByRole("button", { name: "Set 1" });
     if (setBtn) fireEvent.click(setBtn);
+    /* (brief 57) a card with sets still to log says NEXT and only looks past it; one with nothing left says DONE */
+    const looked = document.querySelector(".o8-next").textContent === "NEXT";
+    expect(looked).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "NEXT" }));
     fireEvent.click(screen.getByRole("button", { name: "Back to the item before" }));
     expect(nowId()).toBe(gid);
@@ -289,7 +309,8 @@ describe("the routines and BACK, in TODAY", () => {
       within(screen.getByTestId("now-card")).getAllByRole("textbox").forEach((x) => expect(x).not.toBeDisabled());
     }
     openWhole();
-    expect(within(document.querySelector('[data-flow-id="' + gid + '"]')).getByRole("button", { name: /^Untick/ })).toBeInTheDocument();
+    /* (brief 57) so it isn't ticked */
+    expect(within(document.querySelector('[data-flow-id="' + gid + '"]')).getByRole("button", { name: /^Tick / })).toBeInTheDocument();
   });
 });
 

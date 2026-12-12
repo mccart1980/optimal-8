@@ -133,7 +133,7 @@ export function Checklist({ rows, ticks, onTick, onShow }) {
    `at` is the card the day is on (cards.length is DONE); `onAt` keeps it.
    ================================================================ */
 export const GET_SET = 8;
-export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
+export function RoutineRunner({ cards, sound, colour, at, onAt, onEnd, label }) {
   const n = cards.length;
   const start = Math.max(0, Math.min(n, Number(at) || 0));
   const [s, setS0] = useState({ i: start, ph: "idle", left: start < n && cards[start].kind === "hold" ? cards[start].secs : 0, half: false, armed: false });
@@ -144,6 +144,7 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
   /* SHOW ME: the moving figure for this card, open or shut */
   const [see, setSee] = useState(false);
   const keep = useRef(onAt); keep.current = onAt;
+  const ended = useRef(onEnd); ended.current = onEnd;
   const beep = useCallback((f, ms) => { if (sound) tone(f, ms); }, [sound]);
   const cue = useCallback((name) => { if (sound) play(name); }, [sound]);
   /* the screen kept on while GET SET or a hold runs, as a timer keeps it (screen.js): a locked phone plays no clapper */
@@ -156,6 +157,8 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
     const i = Math.max(0, Math.min(n, k)), c = cards[i];
     said.current = ""; setSee(false);
     if (keep.current) keep.current(i);
+    /* (brief 57) the end is only reached by doing the last card (its DONE, or its clock running out): the routine is done */
+    if (i >= n && ended.current) ended.current();
     if (c && c.kind === "hold" && armed) { end.current = Date.now() + GET_SET * 1000; setS({ i, ph: "set", left: GET_SET, half: false, armed }); }
     else setS({ i, ph: "idle", left: c && c.kind === "hold" ? c.secs : 0, half: false, armed });
   };
@@ -221,7 +224,8 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, label }) {
           {hold
             ? <BigBtn main on={go} c={going ? C.ash : C.accent} fill={!going} s={{ flex: 3 }}>{going ? "PAUSE" : s.ph === "idle" ? "▶ START" : "GO ON"}</BigBtn>
             : <BigBtn main on={() => { buzz(30); show(s.i + 1, true); }} c={C.accent} fill s={{ flex: 3, fontSize: T2 }} label="Done, next card">DONE ▶</BigBtn>}
-          <BigBtn on={() => show(s.i + 1, s.armed)} c={C.ash} s={{ flex: 1 }} label="Next card">▶</BigBtn>
+          {/* looking ahead stops at the last card: past it is DONE, and only doing the card gets there */}
+          <BigBtn on={() => show(s.i + 1, s.armed)} c={C.ash} dis={s.i >= n - 1} s={{ flex: 1 }} label="Next card">▶</BigBtn>
         </div>
         <p data-testid="routine-words" style={Object.assign({}, bdy, { margin: "16px 0 0", fontSize: T3, lineHeight: 1.5, color: C.ash })}>{c.words}</p>
         {c.level ? <p data-testid="routine-level" style={Object.assign({}, mno, { margin: "10px 0 0", fontSize: T3, lineHeight: 1.5, color: C.chalk })}>{c.level}</p> : null}

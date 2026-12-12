@@ -91,6 +91,20 @@ describe("TODAY is a home screen", () => {
     expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 12$/);
     fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
     expect(screen.getByTestId("whole-day")).toBeInTheDocument();
+    /* (brief 57) NEXT past the movement block, its rows not ticked, only looked: nothing is done yet */
+    expect(screen.getByTestId("hero-count").textContent).toBe("0 of 12");
+    expect(screen.getByTestId("hero-go").textContent).toBe("START SESSION");
+    expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("todo");
+    /* and START SESSION goes back to where you were */
+    fireEvent.click(screen.getByTestId("hero-go"));
+    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 12$/);
+    /* its rows ticked, the button is DONE, and DONE ticks it */
+    const card = screen.getByTestId("now-card");
+    within(card).getAllByRole("button", { name: /^Tick / }).forEach((b) => fireEvent.click(b));
+    expect(bar().querySelector(".o8-next").textContent).toBe("DONE");
+    fireEvent.click(within(bar()).getByRole("button", { name: "DONE" }));
+    expect(screen.getByTestId("now-label").textContent).toMatch(/2 OF 12$/);
+    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
     expect(screen.getByTestId("hero-count").textContent).toBe("1 of 12");
     expect(screen.getByTestId("hero-go").textContent).toBe("CONTINUE");
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("going");
@@ -161,13 +175,14 @@ describe("the session screen is built for the thumb", () => {
     expect(e.sets.slice(2).some((s) => s.ok)).toBe(false);
   });
 
-  it("all the sets done: the bar is NEXT alone, and it's the one to press", async () => {
+  it("all the sets done: the bar is DONE alone (brief 57: it was NEXT), and it's the one to press", async () => {
     await at(2027, 2, 15, spp());
     const card = pick("Back Squat");
     for (let i = 0; i < 3; i++) fireEvent.click(logSet());
     expect(within(bar()).queryByTestId("log-set")).toBeNull();
     expect(setRows(card).every((b) => /^Undo set/.test(b.getAttribute("aria-label")))).toBe(true);
-    expect(within(bar()).getByRole("button", { name: "NEXT" })).toBeInTheDocument();
+    expect(within(bar()).getByRole("button", { name: "DONE" })).toBeInTheDocument();
+    expect(within(bar()).queryByRole("button", { name: "NEXT" })).toBeNull();
   });
 
   it("last time's numbers sit under every set the next time the lift comes round", async () => {
