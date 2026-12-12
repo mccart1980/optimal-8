@@ -31,6 +31,7 @@ The app works out every weight for you. Load the bar to the number it shows.
 - A rep that grinds ends the set. Never fight one.
 - **Top-triple weeks** are marked. You work up to one heavy set of three with a rep or two left in you, safety pins set. Never a true max.
 - **Your four numbers** — Progress → Lifts — are working maxes: your heaviest clean set of three with a rep or two left in you, × 1.08. Never a best single.
+- **The next programme's numbers follow yours** (brief 58). The programme that comes after this one keeps its own set of four. Where one of its numbers was never set, or yours was set more recently, it uses yours. A number it sets itself (its own top triple, or one you type on its page) is newer, so it stands.
 
 ## THE BIKE, WITHOUT THE JARGON
 - **Easy** — you could talk. Nose breathing. Heart rate in the zone the app shows. The first time, type your peak heart rate into the box on the session: the highest number you've seen on the strap.
@@ -86,6 +87,8 @@ The app marks them. Everything is lighter on purpose. Do not add anything. This 
 
 ## THE TESTS
 They fall in the lighter weeks and on test day, and the app puts each one on the right day: bursts on the bike, the 20-minute ride, jump, throw, push-ups, chins, the breath hold, the seven bend-and-reach tests, the tape, the photos. Do them exactly as the row says. They're how the app decides your next weights and paces.
+
+**Am I getting better?** (brief 58) — the top of Progress → Overview. Five lines, in the order the training is ranked: movement, power, strength, engine, weight. Each says Getting better, Holding, Mixed or Going back, and shows the numbers it was decided on, each against the one about four weeks before it. Weight says On the limit once you're within the limit's allowance. A line with nothing logged yet says what fills it. Nothing new to log: it reads what you already log on the cards and the morning scales.
 
 ## AT HOME
 Every evening: RANGE (the app times each stretch), the hollow and arch holds and the handstand on parallettes Monday to Thursday, casein, bed by half past eight. Wednesday and Saturday evenings in the build weeks, and Saturdays after: the movement session — the app times it. From Monday 16 November Optimal 8 · Move changes the evenings: RANGE five nights, Session A on Wednesday, Session B on Sunday, and from 23 November the upper pushes on Tuesday and Thursday; the movement session goes. From Monday 14 December: the home pushes first on their evenings, then the primal practice and RANGE five nights, primal flow A on Wednesday and primal flow B on Sunday.

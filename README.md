@@ -1002,7 +1002,23 @@ After changing the icon, raise the `?v=` number on the two icon links in
   averages, the bar-speed series, the fuel-export parser and the trend arrows.
 - `src/metrics-ui.jsx` — its screens: the morning card, the recovery heart rate
   and easy-zone panels, the per-interval output fields, the photos screen, the
-  dashboard and the settings block.
+  dashboard and the settings block. From brief 58, `BetterCard` heads the
+  Overview: "Am I getting better?", five lines (movement, power, strength,
+  engine, weight) from the same series the dashboard reads, plus the working
+  maxes' history and the ladders.
+- `src/better.js` — its verdicts (brief 58): `against` (the reading about four
+  weeks before, by date or programme week, else the one before), `verdictOf`
+  (better, back, mixed, holding, one reading, none), `maxRows` (a working max
+  by day, a same-day correction being one reading), `moveRows` (levels above
+  the first now and 28 days ago, from the steps `stepWith` in `src/move.js`
+  keeps in the level record's `h`), and `weightVerdict` (on the limit within
+  its tolerance). `src/better.test.js` and `src/better-screens.test.jsx`.
+- The next programme's working maxes (`cw_*`, brief 58): `withNext` in
+  `src/better.js` gives a lift's `cw_` number the working max when it is
+  missing or older (by the max history's dates). `App` keeps what's stored in
+  `maxesKept` and reads `maxes = withNext(maxesKept, maxHist)`, so opening the
+  app changes nothing stored; onSetMax, the backup and the welcome screen use
+  `maxesKept`.
 - `src/range.js` — the home block as data: THE MORNING FIVE, every RANGE move
   with its hold, THE KEEP, and the four tests, all in the document's wording.
 - `src/range-ui.jsx` — the four-tests screen and the TRACK charts for them.

@@ -9,6 +9,8 @@ import {
   BAR_SPEED_LIFTS, BAR_SPEED_FAST, barSpeeds, sameLoadSeries, PHOTO_VIEWS, PHOTO_NOTE, photoWeeks,
   bodyNow, trend, series, seriesMean, pairSeries, pairEntries, CAMP_TARGET, r1, scopeOf, DASH_IDS, SETTLE_IDS, ergSeries,
 } from "./metrics.js";
+import { verdictOf, maxRows, moveRows, weightVerdict } from "./better.js";
+import { LEVEL_KEY } from "./move.js";
 
 /* ================================================================
    THE MEASUREMENT LAYER — the screens.
@@ -363,6 +365,82 @@ function DashRow({ n, t, u, fmt, date, target, note }) {
       {target ? <div style={Object.assign({}, bdy, { fontSize: 12, fontWeight: 600, color: C.ash, marginTop: 5 })}>Camp target · {target}</div> : null}
       {note ? <Note s={{ marginTop: 5, fontSize: 15 }}>{note}</Note> : null}
     </div>);
+}
+
+/* ================================================================
+   AM I GETTING BETTER? (brief 58) — the top of the Overview: five lines,
+   in the order the training is ranked, each a verdict on its own numbers
+   (better.js), and the numbers it was made from
+   ================================================================ */
+const BETTER_ARROW = { up: "↑", down: "↓", flat: "→", mixed: "↕", on: "✓" };
+const f2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+function BetterLine({ id, title, v, detail, hint }) {
+  const col = v.key === "up" || v.key === "on" ? C.moss : v.key === "down" ? C.oxide : C.ash;
+  return (
+    <div data-better={id} data-verdict={v.key} style={{ padding: "12px 0", borderTop: "1px solid " + C.line }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+        <span style={Object.assign({}, dsp, { flex: 1, minWidth: 0, fontSize: 15, fontWeight: 800, letterSpacing: .8, color: C.chalk })}>{title}</span>
+        <span data-testid={"better-word-" + id} style={Object.assign({}, mno, { fontSize: 15, fontWeight: 700, color: col, textAlign: "right" })}>{v.word + (BETTER_ARROW[v.key] ? " " + BETTER_ARROW[v.key] : "")}</span>
+      </div>
+      {detail ? <div data-testid={"better-detail-" + id} style={Object.assign({}, bdy, { fontSize: 15, color: C.chalk, lineHeight: 1.45, marginTop: 4 })}>{detail}</div> : null}
+      {hint ? <div data-testid={"better-hint-" + id} style={Object.assign({}, bdy, { fontSize: 15, color: C.ash, lineHeight: 1.45, marginTop: 4 })}>{hint}</div> : null}
+    </div>);
+}
+/* a measure's latest number, and the one it was measured against */
+const said = (m) => m.n + " " + (m.fmt ? m.fmt(m.last.v) : r1(m.last.v)) + (m.unit ? " " + m.unit : "") + (m.was ? " (was " + (m.fmt ? m.fmt(m.was.v) : r1(m.was.v)) + ")" : "");
+const toRows = (rows) => (rows || []).map((r) => ({ macro: r.macro, week: r.week, d: r.d, v: r.v != null ? r.v : r.speed }));
+export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today }) {
+  const sc = scopeOf(view), spp = sc === "spp", ids = DASH_IDS[sc] || DASH_IDS.fighter, unit = ergUnitLabel((st || {}).ergUnit);
+  const L = useMemo(() => {
+    const bars = barSpeeds(log, view);
+    const bar = (id, n) => { const s = sameLoadSeries(bars[id] || []); return s ? { n: n + " (" + s.load + " kg)", unit: "m/s", dir: "up", fmt: f2, rows: toRows(s.rows) } : { n, unit: "m/s", dir: "up", fmt: f2, rows: [] }; };
+    const rec = SETTLE_IDS.reduce((a, id) => a.concat(series(log, id + "_drop", view)), []).sort((a, b) => a.week - b.week);
+    const power = (spp ? [
+      { n: "Broad jump", unit: "cm", dir: "up", rows: series(log, ids.bj, view) },
+      { n: "Throw", unit: "m", dir: "up", rows: series(log, ids.rt, view) },
+      { n: "Push press speed", unit: "m/s", dir: "up", fmt: f2, rows: seriesMean(log, ids.pps, view, ["w", "l"]) },
+    ] : sc === "prep" ? [
+      { n: "Broad jump", unit: "m", dir: "up", fmt: f2, rows: series(log, "p_jump", view) },
+      { n: "Throw", unit: "m", dir: "up", rows: series(log, "p_throw", view) },
+    ] : []).concat([bar("tbjump", "Trap bar jump speed"), bar("bthrow", "Bench throw speed"), bar("lmpush", "Landmine push press speed")]);
+    const keys = sc === "camp" ? ["cw_squat", "cw_bench", "cw_tbdl", "cw_pp"] : ["squat", "bench", "tbdl", "pp"];
+    const strength = keys.map((k, i) => ({ n: ["Squat", "Bench", "Trap bar", "Push press"][i], unit: "kg", dir: "up", rows: maxRows(maxes, maxHist, k) }));
+    const engine = spp ? [
+      { n: "4 × 4 total", unit, dir: "up", rows: ergSeries(log, ids.e44, view, "vo2") },
+      { n: "4 × 4 distance", unit: "km", dir: "up", fmt: f2, rows: series(log, ids.e44, view, "sat") },
+      { n: "Arms-only test", unit, dir: "up", rows: ergSeries(log, ids.arm3, view, "arm3") },
+      { n: "Heart rate drop", unit: "bpm", dir: "up", rows: rec },
+    ] : [
+      { n: "Fade held", unit: "%", dir: "up", rows: pairEntries(log, ids.rd1, ids.rd6, view, "sun", (a, b) => { const f = fadePct(a, b); return f == null ? null : r1(f); }) },
+      { n: "20-minute test", unit: "m", dir: "up", rows: series(log, ids.t20, view, ids.t20Day) },
+      { n: "Burst drop", unit: "%", dir: "down", rows: pairSeries(log, ids.b1, ids.b10, view, null, (a, b) => (a ? r1((a - b) / a * 100) : null)) },
+      { n: "Heart rate drop", unit: "bpm", dir: "up", rows: rec },
+    ];
+    return { power, strength, engine, move: [{ n: "Levels above the first", unit: "", dir: "up", fmt: (v) => String(v), rows: moveRows(log[LEVEL_KEY], today) }] };
+  }, [log, view, maxes, maxHist, today]);
+  const goal = num(((st || {}).season || {}).limit) || 76, tol = ((st || {}).season || {}).tol;
+  const lines = [
+    ["movement", "MOVEMENT", verdictOf(L.move), "The arrow starts with your next level up."],
+    ["power", "POWER", verdictOf(L.power), null],
+    ["strength", "STRENGTH", verdictOf(L.strength), "Your working maxes move at a test week's top triples."],
+    ["engine", "ENGINE", verdictOf(L.engine), null],
+    ["weight", "WEIGHT", weightVerdict(weights, goal, tol), null],
+  ];
+  return (
+    <Card>
+      <div data-testid="better">
+        <div style={Object.assign({}, dsp, { fontSize: 18, fontWeight: 700, color: C.chalk, lineHeight: 1.3 })}>Am I getting better?</div>
+        <Note s={{ marginTop: 4, marginBottom: 6, fontSize: 15 }}>Each number against the one about four weeks before it.</Note>
+        {lines.map(([id, title, v, one]) => {
+          const got = v.ms.filter((m) => m.last);
+          const detail = id === "weight" ? (got.length ? said(Object.assign({}, got[0], { fmt: r1 })) + " · limit " + goal + " kg" : null)
+            : id === "movement" ? (got.length ? got[0].last.v + (got[0].last.v === 1 ? " level" : " levels") + " above the first, across your ladders" + (got[0].was ? " (was " + got[0].was.v + ")" : "") : null)
+            : got.map(said).join(" · ");
+          const hint = v.key === "none" ? (id === "weight" ? "Fills in from the morning scales." : "Fills in from " + v.ms.map((m) => { const t = m.n.replace(/ \(\d.*$/, ""); return t.charAt(0).toLowerCase() + t.slice(1); }).join(", ") + ", on the days they're done.")
+            : v.key === "one" && one ? one : null;
+          return <BetterLine key={id} id={id} title={title} v={v} detail={detail || null} hint={hint} />; })}
+      </div>
+    </Card>);
 }
 
 /* `camp` is the view: true for the camp, "prep" for Prep, false for the

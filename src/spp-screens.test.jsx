@@ -887,7 +887,8 @@ describe("Optimal 8 · Move", () => {
     const cos = card.querySelector("[data-level-id='mv_cossack']");
     fireEvent.click(within(cos).getByRole("button", { name: "UP" }));
     expect(screen.getByTestId("now-card").querySelector("[data-level-id='mv_cossack'] [data-testid='move-level-line']").textContent).toBe("LEVEL 2 OF 5 — No support");
-    expect(JSON.parse(localStorage.getItem("o8s-log"))["move-lv"]).toEqual({ lv: { mv_cossack: 2 } });
+    /* (brief 58) the step is kept too, with its day */
+    expect(JSON.parse(localStorage.getItem("o8s-log"))["move-lv"]).toEqual({ lv: { mv_cossack: 2 }, h: [{ d: "2026-11-16", id: "mv_cossack", by: 1 }] });
     expect(within(screen.getByTestId("now-card")).getAllByTestId("row-level")[1].textContent).toBe("LEVEL 2 OF 5 — No support");
     again();
     await at(2026, 11, 9, live());

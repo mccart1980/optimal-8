@@ -39,7 +39,7 @@ import { primalOn } from "./primal.js";
 import { withCore } from "./core.js";
 import { auditOn, SPLEEFT_FAST, ARMS_THIRD, BIKE_THIRD, ROUNDS_LIB, T20_LIB, lmPush } from "./audit.js";
 import { SIGHS, MORNING_FIVE, RANGE_CARDS, FIGHT_WEEK_CARDS, KEEP_CARDS, MOVE_CARDS, moveRangeCards, sessionCards, upperPushCards, skillCards, ROUTINE_MINS, primalCards, homePushCards, homeHipCards, HOME_PUSH_NAMES } from "./routines.js";
-import { MOVE_SINCE, MOVE_PROGRAM_INTRO, MOVE_PH, moveWeekOf, movePhase, isMoveTestWeek, LEVEL_KEY, levelLine, stepLevel, MOVE_TEST_IDS, rangeStandardsMet, jeffersonGate, END_KEY, tendonWeekOf } from "./move.js";
+import { MOVE_SINCE, MOVE_PROGRAM_INTRO, MOVE_PH, moveWeekOf, movePhase, isMoveTestWeek, LEVEL_KEY, levelLine, stepLevel, stepWith, MOVE_TEST_IDS, rangeStandardsMet, jeffersonGate, END_KEY, tendonWeekOf } from "./move.js";
 import { MoveLevels, MoveTests, MoveTrack } from "./move-ui.jsx";
 import { SeasonView, GuideView, ProfileTool, planWords } from "./season-ui.jsx";
 import { programTitle, PROGRAM_NAME } from "./program.js";
@@ -89,8 +89,9 @@ import {
 } from "./metrics.js";
 import {
   MorningCard, RecoveryHR, EasyZonePanel, ErgPanel, BarSpeedField,
-  BarSpeedTrack, PhotosView, PhotoPrompt, Dashboard, MeasureSettings, SleepFields,
+  BarSpeedTrack, PhotosView, PhotoPrompt, Dashboard, BetterCard, MeasureSettings, SleepFields,
 } from "./metrics-ui.jsx";
+import { withNext } from "./better.js";
 import {
   fuelPlan, DEFAULT_BREAKS, LEN_DAYS, tMin, hhmm, HYDRA_RULES, MIDBANANA, SACHET, EASY_WATER, mlOf, PHASES as FUEL_PHASES, WEIGH_DEFAULT, B as MEAL_BLOCKS, slotOf as mealSlot0, SLOTS as MEAL_SLOTS, BASE_OF as MEAL_BASE,
   collagenDaysFor,
@@ -1819,7 +1820,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const ticks = (log[key("wu_" + card.key)] || {}).t || {};
   /* OPTIMAL 8 · MOVE: the level each move is on, kept for good, not by day */
   const lv = (log[LEVEL_KEY] || {}).lv || {};
-  const stepLv = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = { lv: stepLevel(lv, id, by) }; setLog(n); buzz(20); };
+  const stepLv = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = stepWith(log[LEVEL_KEY], id, by, iso(new Date())); setLog(n); buzz(20); };
   const fig = figureOfGym(card, card.item && card.item.lv ? levelLine(lv, card.item.lv) : "");
   /* a jump, sprint or hold that hurts more than 3 out of 10 stops for the day */
   const painable = painRow(card.lib) || (card.parts || []).some((p) => painRow(p.lib)) || !!(b.painIf && b.painIf(rx));
@@ -2555,7 +2556,7 @@ function Today(props) {
      the hip pair by level. */
   const hpOn = mvOn && sysOn(rx) && !rx.pre && !rx.hold && !trans3;
   const mvLv = (log[LEVEL_KEY] || {}).lv || {};
-  const mvStep = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = { lv: stepLevel(mvLv, id, by) }; setLog(n); buzz(20); };
+  const mvStep = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = stepWith(log[LEVEL_KEY], id, by, iso(new Date())); setLog(n); buzz(20); };
   const withLevels = (cards) => Object.assign(routine(cards), { input: () => <MoveLevels ids={cards.filter((c) => c.lv).map((c) => c.lv)} lv={mvLv} onStep={mvStep} /> });
   if (hpOn) homePushAreas(MODE.spp ? "spp" : MODE.camp ? "camp" : MODE.prep ? "prep" : MODE.trans ? "trans" : "", day).forEach((area) => {
     const pm = ROUTINE_MINS.push[area];
@@ -3028,6 +3029,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
 
       {sub === "dash" ? (
         <div data-testid="overview">
+          <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} />
           <StatRow>
             <Stat testid="stat-weight" label="Body weight" value={wLast ? String(Math.round(wLast.kg * 10) / 10) : null} unit="kg" values={wRows.slice(-12).map((r) => r.kg)}
               d={wLast && wPrev ? wLast.kg - wPrev.kg : null} good={wLast && wPrev && Math.abs(wLast.kg - wPrev.kg) > 1e-9 ? (wLast.kg > wGoal ? wLast.kg < wPrev.kg : wLast.kg > wPrev.kg) : null} sub="No weight yet" on={() => setSub("body")} />
@@ -3765,8 +3767,12 @@ export default function App() {
   const [photoDate, setPhotoDate] = useState(null);
   const [done, setDoneRaw] = useState({});
   const [log, setLogRaw] = useState({});
-  const [maxes, setMaxesRaw] = useState({});
+  const [maxesKept, setMaxesRaw] = useState({});
   const [maxHist, setMaxHistRaw] = useState([]);
+  /* (brief 58) the maxes as the app reads them: the next programme's numbers
+     follow yours (withNext, better.js), worked out here so nothing stored
+     changes. What's stored, and what a backup carries, is maxesKept. */
+  const maxes = useMemo(() => withNext(maxesKept, maxHist), [maxesKept, maxHist]);
   const [body, setBodyRaw] = useState([]);
   const [readyMap, setReadyRaw] = useState({});
   const [sparMap, setSparRaw] = useState({});
@@ -3936,7 +3942,7 @@ export default function App() {
   const bw = num(body[0] && body[0].bw) || 80;
   /* `also`: the other lifts the same number sets — test week's top
      triples are the camp's working weights too */
-  const onSetMax = (lift, kg, src, also) => { const ks = [lift].concat(also || []); const nx = Object.assign({}, maxes); ks.forEach((k) => { nx[k] = kg; }); setMaxes(nx);
+  const onSetMax = (lift, kg, src, also) => { const ks = [lift].concat(also || []); const nx = Object.assign({}, maxesKept); ks.forEach((k) => { nx[k] = kg; }); setMaxes(nx);
     setMaxHist(ks.map((k) => ({ d: new Date().toISOString().slice(0, 10), lift: k, kg, src, macro: current.macro, week: current.week })).concat(maxHist)); buzz([50, 30, 50]);
     toast("Working max saved · " + kg + " kg"); };
   const addBody = (t) => { setBody([Object.assign({ d: new Date().toISOString().slice(0, 10), m: current.macro }, t)].concat(body)); toast("Measurements saved"); };
@@ -4173,7 +4179,7 @@ export default function App() {
     boxNights: weekDates.filter((iso, i) => boxingTonight(fdays[iso], st, DAYS[i])).length,
     menu: menuAll.picks || {}, setMenu, cook, fuelPhase: fuelPhaseOf(st, shown.week, shownIso), wt };
 
-  const exportData = async () => JSON.stringify({ st, done, log, maxes, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,
+  const exportData = async () => JSON.stringify({ st, done, log, maxes: maxesKept, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,
     fdays, menuAll, cook, foods, shop, tape, eat });
   const importData = (s) => { try { const d = JSON.parse(s || "{}");
     setSt(Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true }));
@@ -4383,7 +4389,7 @@ export default function App() {
     <div className="o8-root" style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
       <style>{FONTS + ACT_CSS}</style>
       <span ref={probeRef} className="o8-probe" aria-hidden="true">A</span>
-      {loaded && st.welcome ? <Welcome st={st} upd={(p) => setSt(Object.assign({}, st, p))} maxes={maxes} onMaxes={setMaxes} onRestore={importData}
+      {loaded && st.welcome ? <Welcome st={st} upd={(p) => setSt(Object.assign({}, st, p))} maxes={maxesKept} onMaxes={setMaxes} onRestore={importData}
           onRun={(k) => { const from = defaultStart(), inputs = Object.assign({ booked: false }, FIGHT_DEFAULTS, { classic: false, spp: k === "spp" });
             setSt(Object.assign({}, st, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
           onDone={() => setSt(Object.assign({}, st, { welcome: false }))} /> : null}

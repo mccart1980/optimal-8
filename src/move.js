@@ -154,6 +154,14 @@ export const levelLine = (lv, id) => { const L = LEVELS[id]; if (!L) return "";
 export const stepLevel = (lv, id, by) => { const L = LEVELS[id]; if (!L) return lv || {};
   return Object.assign({}, lv || {}, { [id]: Math.max(1, Math.min(L.l.length, levelOf(lv, id) + by)) }); };
 
+/* (brief 58) one level up or down, as stepLevel, with the step kept and its
+   day ({ d, id, by } in the record's h, the last 200), so Progress can say
+   how many levels moved in the last four weeks. A step that changes nothing
+   (already at the top or the bottom) is not kept. */
+export const stepWith = (rec, id, by, day) => {
+  const lv = (rec && rec.lv) || {}, nx = stepLevel(lv, id, by), moved = LEVELS[id] ? levelOf(nx, id) - levelOf(lv, id) : 0, h = (rec && rec.h) || [];
+  return Object.assign({}, rec || {}, { lv: nx, h: moved ? h.concat([{ d: day, id, by: moved }]).slice(-200) : h }); };
+
 /* ---------------- THE FIFTEEN STANDARDS ----------------
    fields: k "n" a number, "yn" yes or no. range: one of the range
    standards that let RANGE drop to THE KEEP. gym: entered in Sunday's
