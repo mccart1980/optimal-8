@@ -244,21 +244,15 @@ export function secsOf(p, fallback) {
   return fallback || 60;
 }
 
-/* ---------- the day, in chapters ----------
-   One card a chapter. Its head says what's left and opens it; a row is a
-   tick to press and the item to open. The item the day is on is marked. */
-export function Chapter({ title, items, open, onToggle, onPick, onTick, curId }) {
-  const left = items.filter((x) => !x.done).length;
+/* ---------- the rows of a page of the day (brief 60) ----------
+   A row is a tick to press and the item to open. The item the day is on
+   is marked. */
+export function DayRows({ items, onPick, onTick, curId }) {
   if (!items.length) return null;
   return (
-    <div data-chapter={title} style={{ border: "1px solid " + C.edge, borderRadius: RAD.l, marginBottom: 12, background: C.card, overflow: "hidden" }}>
-      <button onClick={onToggle} aria-expanded={open} style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, background: "transparent", border: "none", padding: "14px 16px", cursor: "pointer", minHeight: 60 }}>
-        <span style={Object.assign({}, dsp, { flex: 1, textAlign: "left", fontSize: FS.body, fontWeight: 800, letterSpacing: .8, color: C.chalk })}>{title}</span>
-        <span style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 700, color: left ? C.chalk : C.accent, background: soft(left ? C.ash : C.accent), borderRadius: 999, padding: "4px 12px", whiteSpace: "nowrap" })}>{left ? left + " to do" : "✓"}</span>
-        <span style={{ color: C.ash }}><Icon n={open ? "up" : "down"} size={20} w={2.4} /></span>
-      </button>
-      {open ? items.map((it) => { const now = it.id === curId; return (
-        <div key={it.id} data-flow-id={it.id} data-flow-name={it.n} data-flow-time={it.clock || ""} style={{ display: "flex", alignItems: "center", gap: 6, borderTop: "1px solid " + C.line, padding: "6px 14px 6px 8px", background: now ? soft(C.accent) : "transparent" }}>
+    <div data-testid="day-rows" style={{ border: "1px solid " + C.edge, borderRadius: RAD.l, marginBottom: 12, background: C.card, overflow: "hidden" }}>
+      {items.map((it, i) => { const now = it.id === curId; return (
+        <div key={it.id} data-flow-id={it.id} data-flow-name={it.n} data-flow-time={it.clock || ""} data-flow-seq={it.seq} data-flow-part={it.chapter || ""} style={{ display: "flex", alignItems: "center", gap: 6, borderTop: i ? "1px solid " + C.line : "none", padding: "6px 14px 6px 8px", background: now ? soft(C.accent) : "transparent" }}>
           <button onClick={() => onTick(it)} aria-label={(it.done ? "Untick " : "Tick ") + it.n}
             style={{ width: 52, height: 52, flexShrink: 0, borderRadius: 999, cursor: "pointer", background: "transparent", border: "none", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><CheckDot ok={!!it.done} /></button>
           <button onClick={() => onPick(it)} style={{ flex: 1, minWidth: 0, textAlign: "left", background: "transparent", border: "none", cursor: "pointer", padding: "6px 0", minHeight: 52 }}>
@@ -267,6 +261,6 @@ export function Chapter({ title, items, open, onToggle, onPick, onTick, curId })
             {it.s ? <span data-row-pres style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.35, marginTop: 2 })}>{it.s}</span> : null}
           </button>
           <span aria-hidden="true" style={{ color: C.ring, flexShrink: 0 }}><Icon n="right" size={18} w={2.2} /></span>
-        </div>); }) : null}
+        </div>); })}
     </div>);
 }

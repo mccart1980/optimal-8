@@ -123,14 +123,14 @@ describe("the welcome: a phone with nothing saved", () => {
 describe("dark, or light", () => {
   const pick = (name) => fireEvent.click(within(screen.getByTestId("theme-pick")).getByRole("button", { name }));
   let meta;
-  beforeEach(() => { meta = document.createElement("meta"); meta.setAttribute("name", "theme-color"); meta.setAttribute("content", "#000000"); document.head.appendChild(meta); });
+  beforeEach(() => { meta = document.createElement("meta"); meta.setAttribute("name", "theme-color"); meta.setAttribute("content", "#0B0F14"); document.head.appendChild(meta); });
   afterEach(() => { meta.remove(); });
 
   it("DARK to begin with, whatever the phone is set to, and the page holds it", async () => {
     used();
     await up();
     expect(theme()).toBe("dark");
-    expect(meta.getAttribute("content")).toBe("#000000");
+    expect(meta.getAttribute("content")).toBe("#0B0F14");
     openSettings();
     const picks = within(screen.getByTestId("theme-pick")).getAllByRole("button");
     expect(picks.map((b) => b.textContent)).toEqual(["DARK", "LIGHT", "AUTO"]);
@@ -147,7 +147,7 @@ describe("dark, or light", () => {
     await waitFor(() => expect(saved().theme).toBe("light"));
     pick("DARK");
     expect(theme()).toBe("dark");
-    expect(meta.getAttribute("content")).toBe("#000000");
+    expect(meta.getAttribute("content")).toBe("#0B0F14");
     pick("AUTO");
     expect(theme()).toBe("auto");
     await waitFor(() => expect(saved().theme).toBe("auto"));

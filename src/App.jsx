@@ -17,7 +17,7 @@ import {
 import { TimerDock, TimerFull } from "./timers.jsx";
 import { dayType, targets as foodTargets, sundayChecks, bodyKg } from "./food.js";
 import { FoodToday, FoodRow, mealsFrom } from "./food-ui.jsx";
-import { WeekCard, Hero, NowRow, Section, Focus, LogSet, ACT_H, ACT_CSS } from "./home.jsx";
+import { WeekCard, Hero, NowRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
 import { Trend, ChartCard, Stat } from "./charts.jsx";
 import { shortDate, weightSeries, WeightCard, LiftsCharts, SprintsPage, boxSeries, StatRow } from "./progress.jsx";
 import { DocView } from "./mdview.jsx";
@@ -29,7 +29,7 @@ import {
   FRONT_LEVER_LINE, BACK_LEVER_LINE, PLANCHE_LINE, SUNDAY_LEVER, fighterSkillCards,
 } from "./calis.js";
 import { Lines, CheckTaps } from "./today.jsx";
-import { CardHead, BigBtn, SetButtons, Input, Checklist, RoutineRunner, Chapter, T1, T2, T3 } from "./now.jsx";
+import { CardHead, BigBtn, SetButtons, Input, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
 import { Sheet } from "./sheet.jsx";
 import { figureOfGym, figureOfRow } from "./showme.js";
 import { ShowMe, ShowMeBtn } from "./showme.jsx";
@@ -2138,7 +2138,7 @@ function Today(props) {
     calis, taper, rangeWeek, campLabel, peakHR, setEasyPeak,
     morning, setMorning, weekDates, st, imRec, setTick,
     checkA, setCheckA, readNow, openTool, sound, flowAt, setFlowAt, photoPrompt,
-    fday, setFday, menu, cook, fuelPhase, stopTimer, setHead, wt, focus, setFocus, nav, dockUp, boxNights,
+    fday, setFday, menu, cook, fuelPhase, stopTimer, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage,
   } = props;
 
   /* the log as it is now, for writes from inside a running timer */
@@ -2159,11 +2159,11 @@ function Today(props) {
         chimed.current[shownIso + x.id] = 1; beep(660, 200); setTimeout(() => beep(880, 350), 220); buzz([120, 60, 120]); }); }, 20000);
     return () => clearInterval(id);
   }, [isToday, sound, beep, shownIso]);
-  /* Every day opens on HOME: the week, the session and the day's running
-     order. One tap opens the session screen, one thing at a time; the
-     app keeps which of the two today was left on. */
+  /* Every day opens on HOME: the week, the morning's colour, what's up
+     next and the day in four tiles (brief 60). One tap opens the session
+     screen, one thing at a time; the app keeps which of the two today was
+     left on. */
   const whole = !focus, setWhole = (v) => setFocus(!v);
-  const [open, setOpen] = useState({});
   /* where a card puts its LOG SET button: the bar under the thumb */
   const [slot, setSlot] = useState(null);
   /* a row's own button (START, THE STANDARDS) is the one to press until it has been */
@@ -2210,7 +2210,9 @@ function Today(props) {
   const routine = (cards) => ({ runner: cards });
 
   /* ---------------- MORNING ---------------- */
-  const mNumbers = im("m-numbers", C.cobalt, "Resting heart rate and HRV", "", 1, "mnum",
+  /* (brief 60) the row says the numbers once they're in */
+  const mNumbers = im("m-numbers", C.cobalt, "Resting heart rate and HRV",
+    MORNING_FIELDS.map((f) => { const val = (morning[shownIso] || {})[f.id]; return val != null && String(val).trim() !== "" ? f.n + " " + String(val).trim() : null; }).filter(Boolean).join(" · "), 1, "mnum",
     { input: () => { const rec = morning[shownIso] || {};
         const put = (f, val) => setMorning(Object.assign({}, morning, { [shownIso]: Object.assign({}, rec, { [f]: val }) }));
         return <div>{MORNING_FIELDS.map((f) => <Input key={f.id} label={f.n.toUpperCase() + " (" + f.u.toUpperCase() + ")"} v={rec[f.id]} on={(val) => put(f.id, val)} />)}</div>; } });
@@ -2635,7 +2637,7 @@ function Today(props) {
   all.sort((a, b) => (a.t - b.t) || (a.k - b.k));
   const gymIds = {}; sessItems.forEach((x) => { gymIds[x.id] = 1; });
   const evIds = {}; ev.concat([lightsItem], weekly).forEach((x) => { evIds[x.id] = 1; });
-  all.forEach((x) => { x.clock = hhmm(x.t);
+  all.forEach((x, i) => { x.seq = i; x.clock = hhmm(x.t);
     /* a gym block with its own clock time ahead of the session — the morning primer — sits in the morning */
     const early = !!(x.gym && x.gym.b && x.gym.b.at != null && x.t < startMin);
     x.chapter = (gymIds[x.id] && !early) || x.id === "w-sess" ? "GYM" : evIds[x.id] || x.t >= evStart ? "EVENING"
@@ -2702,39 +2704,77 @@ function Today(props) {
       label: !isToday ? "OPEN THE SESSION" : state === "done" ? "LOOK BACK AT IT" : state === "going" ? "CONTINUE" : "START SESSION" }; })();
 
   if (whole) {
-    const chapters = ["MORNING", "GYM", "THE DAY", "EVENING"];
-    /* today opens the chapter the day is on, so what comes next is in sight; another day opens on its session */
-    const openFirst = isToday ? (cur && cur.chapter) : "GYM";
-    const isOpen = (ch) => (open[ch] !== undefined ? open[ch] : ch === openFirst);
+    /* (brief 60) THE DAY IN FOUR. Each row of the day goes to one tile:
+       the food and the water to FOOD; the session's cards to GYM; the
+       evening's work to EVENING; the rest — the scales, the numbers, the
+       check — to MORNING. Up next still follows the day's own order. */
+    const groups = {
+      MORNING: all.filter((x) => !x.fuel && (x.chapter === "MORNING" || x.chapter === "THE DAY")),
+      GYM: all.filter((x) => !x.fuel && x.chapter === "GYM"),
+      EVENING: all.filter((x) => !x.fuel && x.chapter === "EVENING"),
+      FOOD: all.filter((x) => !!x.fuel),
+    };
+    const count = (its) => ({ done: its.filter((x) => x.done).length, total: its.length });
+    const left = (its) => its.find((x) => !x.done) || null;
+    const mLeft = left(groups.MORNING), fLeft = left(groups.FOOD);
+    const evMins = Math.round(groups.EVENING.reduce((a, x) => a + (x.mins || 0), 0));
+    const tiles = [
+      Object.assign({ k: "MORNING", label: "Morning", icon: "sun", title: count(groups.MORNING).done + " of " + groups.MORNING.length + " done",
+        line: mLeft ? "Next · " + mLeft.n : "All done" }, count(groups.MORNING)),
+      { k: "GYM", label: "Gym", icon: "bar", title: hero.title, line: hero.state === "rest" ? "" : (hero.facts || []).filter((f) => !/^Starts /.test(f)).join(" · "),
+        done: sessList.length ? sessDone : 0, total: sessList.length },
+      Object.assign({ k: "EVENING", label: "Evening", icon: "moon", title: groups.EVENING.length ? groups.EVENING[0].n : "Nothing tonight",
+        line: groups.EVENING.length ? (evMins ? evMins + " min" : "") + (groups.EVENING.length > 1 ? (evMins ? " · " : "") + (groups.EVENING.length - 1) + " more" : "") : "" }, count(groups.EVENING)),
+      Object.assign({ k: "FOOD", label: "Food", icon: "food", title: groups.FOOD.length ? count(groups.FOOD).done + " of " + groups.FOOD.length + " ticked" : "The day's food",
+        line: fLeft ? "Next · " + fLeft.clock + " · " + fLeft.n : groups.FOOD.length ? "All ticked" : "" }, count(groups.FOOD)),
+    ];
+    /* the morning's colour: the check's answer and the numbers behind it; the card opens the check */
+    const rLine = ill ? "" : effReady ? (MODE.spp ? SPP_READY_LINE : READY_LINE)[effReady] || "" : "";
+    const rWords = rLine.indexOf(" — ") > 0 ? rLine.slice(rLine.indexOf(" — ") + 3) : rLine;
+    const mrec = morning[shownIso] || {};
+    const has = (val) => val != null && String(val).trim() !== "";
+    const ready = { level: effReady, ill, on: () => openAt(mCheck),
+      line: ill ? "No training today" : rWords ? rWords.charAt(0).toUpperCase() + rWords.slice(1) : checkOpen ? "Answer the morning check" : "The morning check",
+      nums: [has(mrec.hrv) ? "HRV " + String(mrec.hrv).trim() : null, has(mrec.rhr) ? "Resting heart rate " + String(mrec.rhr).trim() : null, has(mrec.kg) ? String(mrec.kg).trim() + " kg" : null].filter(Boolean) };
+    const openPage = (k) => { setPage(k); if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); };
+    const rows = (k) => <DayRows items={groups[k]} curId={isToday && cur ? cur.id : null}
+      onPick={(it) => { go(it.id); setWhole(false); }}
+      onTick={(it) => { const was = it.done; it.mark(!was);
+        /* (brief 57) ticking the item you're on moves you on, as DONE does */
+        if (!was && isToday && cur && it.id === cur.id) { const n = nextAfter(curIdx); go(n ? n.id : null); } }} />;
+    const none = (text) => <div data-testid="page-none" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.5, padding: "8px 4px 16px" })}>{text}</div>;
     return (
       <div data-testid="whole-day">
-        {nav ? <WeekCard nav={nav} /> : null}
-        {isToday ? null : (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-            <div data-testid="day-label" style={Object.assign({}, dsp, { flex: 1, fontSize: T2, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{fmtDate(shownIso).toUpperCase()}</div>
-            {nav ? <Btn small on={nav.toToday}>◀ BACK TO TODAY</Btn> : null}
-          </div>)}
-        <Hero hero={hero} />
-        {cur && sessList.indexOf(cur) < 0 ? <NowRow over={(isToday ? "Now" : "First") + " · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
-          : !cur && all.length ? <NowRow over={isToday ? "Today" : fmtDate(shownIso)} name="Everything is ticked" done on={() => setWhole(false)} /> : null}
-        {props.foodRow || null}
-        <Section right={doneN + " of " + all.length + " done"}>{isToday ? "The day" : "The day's list"}</Section>
-        <div style={{ margin: "0 4px 14px" }}><Meter v={pct / 100} label="The day" testid="day-progress" /></div>
-        {chapters.map((ch) => (
-          <Chapter key={ch} title={ch} items={all.filter((x) => x.chapter === ch)} open={isOpen(ch)}
-            onToggle={() => setOpen(Object.assign({}, open, { [ch]: !isOpen(ch) }))}
-            onPick={(it) => { go(it.id); setWhole(false); }} curId={isToday && cur ? cur.id : null}
-            onTick={(it) => { const was = it.done; it.mark(!was);
-              /* (brief 57) ticking the item you're on moves you on, as DONE does */
-              if (!was && isToday && cur && it.id === cur.id) { const n = nextAfter(curIdx); go(n ? n.id : null); } }} />))}
-        <Card>
-          <Input label={noSess ? "WAKE" : fightDayOf(rx, day) ? "THE BELL" : "SESSION START"} v={startStr} on={(val) => { const n = Object.assign({}, log); n[startKey] = { w: val }; setLog(n); }} ph={hhmm(clock.def)} type="text" />
-          <label style={{ display: "block", marginTop: 12 }}>
-            <span style={Object.assign({}, mno, { display: "block", fontSize: T3, fontWeight: 600, color: C.ash, marginBottom: 6 })}>SESSION NOTES</span>
-            <textarea value={note || ""} onChange={(e) => setNote(e.target.value)}
-              style={Object.assign({}, bdy, { width: "100%", minHeight: 96, background: C.ink, border: "1px solid " + C.line, borderRadius: RAD.m, color: C.chalk, fontSize: T3, padding: 12, resize: "vertical" })} />
-          </label>
-        </Card>
+        <div hidden={!!page} data-testid="day-home">
+          {nav ? <WeekCard nav={nav} /> : null}
+          {isToday ? null : (
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+              <div data-testid="day-label" style={Object.assign({}, dsp, { flex: 1, fontSize: T2, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{fmtDate(shownIso).toUpperCase()}</div>
+              {nav ? <Btn small on={nav.toToday}>◀ BACK TO TODAY</Btn> : null}
+            </div>)}
+          {isToday || effReady || ill ? <Readiness ready={ready} /> : null}
+          {cur ? <NowRow over={(isToday ? "Up next" : "First") + " · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
+            : all.length ? <NowRow over={isToday ? "Today" : fmtDate(shownIso)} name="Everything is ticked" done on={() => setWhole(false)} /> : null}
+          <Tiles tiles={tiles} onOpen={openPage} />
+        </div>
+        <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
+        <DayPage k="GYM" hidden={page !== "GYM"} onBack={() => openPage(null)}>
+          <Hero hero={hero} />
+          {rows("GYM")}
+          <Card>
+            <Input label={noSess ? "WAKE" : fightDayOf(rx, day) ? "THE BELL" : "SESSION START"} v={startStr} on={(val) => { const n = Object.assign({}, log); n[startKey] = { w: val }; setLog(n); }} ph={hhmm(clock.def)} type="text" />
+            <label style={{ display: "block", marginTop: 12 }}>
+              <span style={Object.assign({}, mno, { display: "block", fontSize: T3, fontWeight: 600, color: C.ash, marginBottom: 6 })}>SESSION NOTES</span>
+              <textarea value={note || ""} onChange={(e) => setNote(e.target.value)}
+                style={Object.assign({}, bdy, { width: "100%", minHeight: 96, background: C.ink, border: "1px solid " + C.line, borderRadius: RAD.m, color: C.chalk, fontSize: T3, padding: 12, resize: "vertical" })} />
+            </label>
+          </Card>
+        </DayPage>
+        <DayPage k="EVENING" hidden={page !== "EVENING"} onBack={() => openPage(null)}>{groups.EVENING.length ? rows("EVENING") : none("Nothing on tonight.")}</DayPage>
+        <DayPage k="FOOD" hidden={page !== "FOOD"} onBack={() => openPage(null)}>
+          {props.foodRow || null}
+          {groups.FOOD.length ? rows("FOOD") : props.foodRow ? null : none("Nothing to tick today.")}
+        </DayPage>
       </div>);
   }
 
@@ -3663,10 +3703,12 @@ const TAB_H = 66;
 /* MORE's list: the page, its name, what's on it, its icon */
 const MORE_ROWS = [["week", "This week", "The week's sessions, day by day", "calendar"], ["season", "The season", "Every week of the plan, with its date", "flag"],
   ["docs", "The programmes", "Every document in full", "book"], ["guide", "Guide", "How the programme and the app work", "help"], ["settings", "Settings", "Fight, look, sound, rest clock, backup", "gear"]];
-/* which of TODAY's two screens the day was left on: kept beside the data, never in a backup */
+/* which of TODAY's two screens the day was left on, and which of HOME's four pages (brief 60): kept beside the data, never in a backup */
 const VIEW_KEY = "o8s-view";
 /* (brief 59) how long away before the app opens on the day page instead of the session screen */
 const AWAY_MS = 30 * 60 * 1000;
+/* (brief 60) HOME's four pages */
+const DAY_PAGES = ["MORNING", "GYM", "EVENING", "FOOD"];
 const DEF_ST = () => ({ start: defaultStart(), macroBase: 1, iron: false, sound: true, autoRest: true,
   medStage: 1, breathStage: 1, hardLevel: 1, sitLen: 30, imStart: null, rangeStart: null,
   camp: false, campStart: CAMP_START_DEFAULT, lastTen: false, taper: false, edge: true,
@@ -3760,6 +3802,8 @@ export default function App() {
   const [tab, setTab] = useState("today");
   /* TODAY shows HOME, or the session screen over it (focus) */
   const [inFocus, setFocusRaw] = useState(false);
+  /* (brief 60) the page of the day HOME shows: null for HOME itself, or MORNING, GYM, EVENING or FOOD */
+  const [dayPage, setDayPageRaw] = useState(null);
   const [selDay, setSelDay] = useState(null);
   const [weekPick, setWeekPick] = useState(false);
   const [view, setViewRaw] = useState(null);
@@ -3885,8 +3929,11 @@ export default function App() {
     setMorningRaw(await load(KEYS.morning, {})); setPhotosRaw(await load(KEYS.photos, {})); setFuelRaw(await load(KEYS.fuel, null));
     setFlowAtRaw(await load(KEYS.flow, {}));
     /* left on the session screen today, less than half an hour ago: it opens there again; otherwise on the day page,
-       with the tabs (brief 59) */
-    const seen = await load(VIEW_KEY, null); if (seen && seen.focus && seen.d === iso(new Date()) && seen.at && Date.now() - seen.at < AWAY_MS) setFocusRaw(true);
+       with the tabs (brief 59) — and on the page of the day it was left on, under the same half hour (brief 60) */
+    const seen = await load(VIEW_KEY, null);
+    if (seen && seen.d === iso(new Date()) && seen.at && Date.now() - seen.at < AWAY_MS) {
+      if (seen.focus) setFocusRaw(true);
+      if (DAY_PAGES.indexOf(seen.page) >= 0) setDayPageRaw(seen.page); }
     setFdaysRaw(await load(KEYS.fday, {})); setMenuAllRaw(await load(KEYS.menu, {})); setCookRaw(await load(KEYS.cook, null));
     setFoodsRaw(await load(KEYS.foods, [])); setShopRaw(await load(KEYS.shop, {})); setTapeRaw(await load(KEYS.tape, [])); setEatRaw(await load(KEYS.eat, {}));
     setImDayRaw(await load(IM_KEYS.day, {})); setImSitRaw(await load(IM_KEYS.sit, []));
@@ -4370,18 +4417,22 @@ export default function App() {
   const atFirst = shownRow ? shownRow.seq <= 0 : shown.week <= 1;
   const atLast = shownRow ? shownRow.seq >= season.rows.length - 1 : shown.week >= L;
   const goDay = (k) => { const x = dayRow(shownRow, k); setSelDay(x ? atDay(x.kw, k, x.mac) : atDay(shown.week, k)); setWeekPick(false); };
-  const setFocus = (val) => { setFocusRaw(!!val); save(VIEW_KEY, { d: dayIso, focus: !!val && isToday, at: Date.now() }); };
+  const setFocus = (val) => { setFocusRaw(!!val); save(VIEW_KEY, { d: dayIso, focus: !!val && isToday, page: isToday ? dayPage : null, at: Date.now() }); };
+  /* the Today tab pressed on Today: the day page itself, today's, with nothing open */
+  const toHome = () => { setFocusRaw(false); setDayPageRaw(null); save(VIEW_KEY, { d: dayIso, focus: false, page: null, at: Date.now() }); };
+  const setDayPage = (k) => { const pg = DAY_PAGES.indexOf(k) >= 0 ? k : null; setDayPageRaw(pg); save(VIEW_KEY, { d: dayIso, focus: inFocus && isToday, page: isToday ? pg : null, at: Date.now() }); };
   /* (brief 59) the moment you leave the session screen (the app put away, the
      phone locked) is kept, so it opens there again only within half an hour;
      and the app still in memory, back after longer, goes to the day page too */
   const focusNow = useRef(false); focusNow.current = inFocus;
+  const pageNow = useRef(null); pageNow.current = isToday ? dayPage : null;
   const awaySince = useRef(null);
   useEffect(() => {
-    const hide = () => { awaySince.current = Date.now(); if (focusNow.current) save(VIEW_KEY, { d: iso(new Date()), focus: true, at: Date.now() }); };
+    const hide = () => { awaySince.current = Date.now(); if (focusNow.current || pageNow.current) save(VIEW_KEY, { d: iso(new Date()), focus: focusNow.current, page: pageNow.current, at: Date.now() }); };
     const onVis = () => {
       if (document.visibilityState === "hidden") { hide(); return; }
       const t = awaySince.current; awaySince.current = null;
-      if (t != null && focusNow.current && Date.now() - t >= AWAY_MS) { setFocusRaw(false); save(VIEW_KEY, { d: iso(new Date()), focus: false, at: Date.now() }); } };
+      if (t != null && (focusNow.current || pageNow.current) && Date.now() - t >= AWAY_MS) { setFocusRaw(false); setDayPageRaw(null); save(VIEW_KEY, { d: iso(new Date()), focus: false, page: null, at: Date.now() }); } };
     document.addEventListener("visibilitychange", onVis); window.addEventListener("pagehide", hide);
     return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", hide); };
   }, []);
@@ -4465,7 +4516,7 @@ export default function App() {
                 {wcfg && dayIso === addDays(wcfg.fight, 1) ? <Card ac={C.moss}><Note c={C.chalk} s={{ marginTop: 0 }}>{AFTER_FIGHT_TEXT}</Note></Card> : null}
                 {recalPrompt ? <Btn c={C.cobalt} fill s={{ width: "100%", marginBottom: 12 }}
                   on={() => { const r = recalibrated(morning, dayIso); setSt(Object.assign({}, st, { base: r, recalAt: curRow.mac + curRow.kw })); }}>{curRow ? curRow.id : ""} — RECALIBRATE BASELINE</Btn> : null}
-                <Today key={dk} {...todayProps} focus={inFocus} setFocus={setFocus} nav={nav} dockUp={dockUp} photoPrompt={shownPhotoDay
+                <Today key={dk} {...todayProps} focus={inFocus} setFocus={setFocus} page={dayPage} setPage={setDayPage} nav={nav} dockUp={dockUp} photoPrompt={shownPhotoDay
                   ? { done: !!(photosShown.front || photosShown.side || photosShown.back),
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />
@@ -4536,7 +4587,7 @@ export default function App() {
                           openWeek={(r) => { setViewRaw({ macro: r.mac, week: r.kw }); setWeekSub("week"); }} />
                       : weekSub === "week"
                       ? <WeekView view={vw} setView={setView} current={current} setCurrent={null} done={done} L={L} weekDoneMap={weekDoneMap} lens={st.len}
-                          openDay={(d) => { setSelDay({ macro: vw.macro, week: vw.week, day: d }); setFocusRaw(false); setTab("today"); }} />
+                          openDay={(d) => { setSelDay({ macro: vw.macro, week: vw.week, day: d }); setFocusRaw(false); setDayPageRaw(null); setTab("today"); }} />
                       : <PlanView program={program} title={headerTitle} />}
                   </div>) : null}
                 {moreSub === "guide" ? <GuideView md={guideDoc} md2={guideFuelDoc} blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
@@ -4552,7 +4603,7 @@ export default function App() {
       <TimerDock T={T} rounds={isRounds} bottom={"calc(" + (tab === "today" && inFocus ? ACT_H : TAB_H) + "px + env(safe-area-inset-bottom))"} />
       <nav aria-label="Tabs" className="o8-glass" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: C.slab, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ display: "flex", maxWidth: 640, margin: "0 auto" }}>
-          {TABS.map((x) => { const on = tab === x[0]; return <button key={x[0]} onClick={() => { if (x[0] === "today" && tab === "today") { setSelDay(null); setWeekPick(false); setFocus(false); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}
+          {TABS.map((x) => { const on = tab === x[0]; return <button key={x[0]} onClick={() => { if (x[0] === "today" && tab === "today") { setSelDay(null); setWeekPick(false); toHome(); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}
             style={Object.assign({}, dsp, { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: FS.micro, fontWeight: on ? 700 : 600, letterSpacing: .2, background: "transparent", border: "none", color: on ? C.chalk : C.ash, padding: "7px 2px 8px", cursor: "pointer", minHeight: TAB_H - 2 })}>
             <span aria-hidden="true" style={{ width: 60, height: 32, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: on ? soft(C.accent) : "transparent", color: on ? C.accent : C.ash, transition: "background-color .2s ease, color .2s ease" }}><Icon n={x[2]} size={24} w={on ? 2.4 : 2} /></span>{x[1]}</button>; })}
         </div>

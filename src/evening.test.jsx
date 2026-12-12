@@ -24,14 +24,13 @@ async function at(y, m, d, st) {
   render(<App />);
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
-/* the evening's rows, in order, feeds aside */
+/* the evening's rows, in the day's order, feeds aside — the drinks among them, which sit on the
+   FOOD page (brief 60): each row says which part of the day it falls in */
 const FEED = /kcal/;
 function evening() {
   { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
-  const ch = screen.getByText("EVENING").closest("[data-chapter]");
-  const closed = ch.querySelector("[aria-expanded=false]");
-  if (closed) fireEvent.click(closed);
-  return [...ch.querySelectorAll("[data-flow-name]")].filter((e) => !FEED.test(e.textContent)).map((e) => e.getAttribute("data-flow-name"));
+  return [...document.querySelectorAll('[data-flow-part="EVENING"]')].sort((a, b) => a.dataset.flowSeq - b.dataset.flowSeq)
+    .filter((e) => !FEED.test(e.textContent)).map((e) => e.getAttribute("data-flow-name"));
 }
 const EASY = /^The (easy thirty|Thursday easy session)$/;
 const BEFORE = "500 ml before the sauna", AFTER = "500 ml after the sauna, with a second sachet";

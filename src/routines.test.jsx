@@ -199,15 +199,11 @@ async function mount(at) {
   render(<App />);
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
-const openWhole = () => {
-  { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
-  ["MORNING", "GYM", "THE DAY", "EVENING"].forEach((ch) => {
-    const el = screen.getByText(ch).closest("[data-chapter]");
-    const b = within(el).getAllByRole("button")[0];
-    if (b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
-  });
-};
-const pickRow = (id) => { openWhole(); fireEvent.click(within(document.querySelector('[data-flow-id="' + id + '"]')).getAllByRole("button")[1]); };
+const openWhole = () => { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); };
+/* (brief 60) a row, with its page of the day open */
+const rowEl = (id) => { const el = document.querySelector('[data-flow-id="' + id + '"]'); const pg = el.closest("[data-page]");
+  if (pg.hidden) fireEvent.click(document.querySelector('[data-tile="' + pg.getAttribute("data-page") + '"]')); return el; };
+const pickRow = (id) => { openWhole(); fireEvent.click(within(rowEl(id)).getAllByRole("button")[1]); };
 const nowId = () => screen.getByTestId("now-card").getAttribute("data-flow-id");
 
 describe("the routines and BACK, in TODAY", () => {
@@ -264,10 +260,10 @@ describe("the routines and BACK, in TODAY", () => {
   it("BACK from every NOW card opens the item before it in the day's order, done or not", async () => {
     await mount(WED);
     openWhole();
-    const ids = Array.from(document.querySelectorAll("[data-flow-id]")).filter((el) => el.closest("[data-chapter]")).map((el) => el.getAttribute("data-flow-id"));
+    const ids = Array.from(document.querySelectorAll("[data-flow-id]")).filter((el) => el.closest("[data-chapter]")).sort((a, b) => a.dataset.flowSeq - b.dataset.flowSeq).map((el) => el.getAttribute("data-flow-id"));
     expect(ids.length).toBeGreaterThan(20);
     /* from the last item, BACK all the way to the first */
-    fireEvent.click(within(document.querySelector('[data-flow-id="' + ids[ids.length - 1] + '"]')).getAllByRole("button")[1]);
+    fireEvent.click(within(rowEl(ids[ids.length - 1])).getAllByRole("button")[1]);
     const seen = [nowId()];
     for (let i = 1; i < ids.length; i++) { fireEvent.click(screen.getByRole("button", { name: "Back to the item before" })); seen.push(nowId()); }
     expect(seen.reverse()).toEqual(ids);
@@ -289,12 +285,13 @@ describe("the routines and BACK, in TODAY", () => {
     fireEvent.change(field(), { target: { value: "54" } });
     expect(field().value).toBe("54");
     openWhole();
-    expect(within(document.querySelector('[data-flow-id="m-numbers"]')).getByRole("button", { name: /^Untick/ })).toBeInTheDocument();
+    expect(within(rowEl("m-numbers")).getByRole("button", { name: /^Untick/ })).toBeInTheDocument();
 
     /* a gym card: a set logged, NEXT, BACK: the set is still logged and editable */
     const gid = Array.from(document.querySelectorAll("[data-flow-id]")).map((el) => el.getAttribute("data-flow-id")).find((id) => /^G:/.test(id) && /tbdl|trap/i.test(id))
-      || Array.from(document.querySelectorAll('[data-chapter="GYM"] [data-flow-id]')).map((el) => el.getAttribute("data-flow-id"))[1];
-    fireEvent.click(within(document.querySelector('[data-flow-id="' + gid + '"]')).getAllByRole("button")[1]);
+      /* (brief 60) the GYM page's first card: the in-session drink, which stood first, is on the FOOD page now */
+      || Array.from(document.querySelectorAll('[data-chapter="GYM"] [data-flow-id]')).map((el) => el.getAttribute("data-flow-id")).find((id) => /^G:/.test(id));
+    fireEvent.click(within(rowEl(gid)).getAllByRole("button")[1]);
     const setBtn = within(screen.getByTestId("now-card")).queryByRole("button", { name: "Set 1" });
     if (setBtn) fireEvent.click(setBtn);
     /* (brief 57) a card with sets still to log says NEXT and only looks past it; one with nothing left says DONE */
@@ -310,7 +307,7 @@ describe("the routines and BACK, in TODAY", () => {
     }
     openWhole();
     /* (brief 57) so it isn't ticked */
-    expect(within(document.querySelector('[data-flow-id="' + gid + '"]')).getByRole("button", { name: /^Tick / })).toBeInTheDocument();
+    expect(within(rowEl(gid)).getByRole("button", { name: /^Tick / })).toBeInTheDocument();
   });
 });
 

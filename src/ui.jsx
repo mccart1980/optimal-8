@@ -5,29 +5,31 @@ import React, { useEffect, useState } from "react";
    spacing, the corners, the motion, the icons and the shared pieces
    every screen is built from. Nothing on a screen picks its own.
 
-   COLOUR. Dark is the main look: a black page, cards one step up,
-   white text. Three colours carry meaning and nothing else is
-   coloured:
-     accent (lime)  — go: the button to press, what's picked, progress, done
+   COLOUR. Dark is the main look (brief 60, "Steel"): a smoky graphite
+   page, cards one step up, soft white text. Three colours carry meaning
+   and nothing else is coloured:
+     accent (blue)  — go: the button to press, what's picked, progress, done
      warn   (amber) — wait: a rest, a heads-up, a yellow morning
      bad    (red)   — hard or stop: a work interval, a pain stop, an error
    The older names stay as other names for these, so the programme's
    own files and every older screen follow without being touched:
    brass, moss, cobalt and violet are the accent; oxide is the red.
+   One more, for the morning's colour alone: good (green) is a GREEN
+   morning, beside amber's YELLOW and red's RED.
    Every colour used as text clears 4.5:1 on the page, the bars and
    the cards, in both themes.
    ================================================================ */
 export const THEMES = {
   dark: {
-    ink: "#000000", bar: "#0C0D0F", card: "#141518", card2: "#1E2024", line: "#2A2D33", ash: "#A0A5B0", chalk: "#F5F6F8", on: "#050505",
-    accent: "#C5F240", warn: "#FFB629", bad: "#FF6257",
-    softAccent: "#323B1F", softWarn: "#3C301B", softBad: "#412424", softAsh: "#28292C", softChalk: "#38393C", thumb: "#3A3E47", ring: "#6B7280",
-    raise: "#1E2024",                                                // a row or a box that sits on the page itself, not on a card
-    markLit: "#F5F6F8", markShade: "#A0A5B0",                        // the bull, where it's drawn in the app
+    ink: "#0B0F14", bar: "#0F141B", card: "#151B24", card2: "#1E2632", line: "#29323F", ash: "#9AA6B6", chalk: "#EEF2F7", on: "#06121F",
+    accent: "#4F9DFF", warn: "#FFB629", bad: "#FF6257", good: "#3DD68C",
+    softAccent: "#142A45", softWarn: "#3C301B", softBad: "#412424", softAsh: "#232B37", softChalk: "#343D4A", thumb: "#3A4452", ring: "#64707F",
+    raise: "#1E2632",                                                // a row or a box that sits on the page itself, not on a card
+    markLit: "#EEF2F7", markShade: "#9AA6B6",                        // the bull, where it's drawn in the app
   },
   light: {
     ink: "#F3F4F6", bar: "#FFFFFF", card: "#FFFFFF", card2: "#F3F4F6", line: "#E1E4E9", ash: "#565D69", chalk: "#0B0C0E", on: "#FFFFFF",
-    accent: "#1D7044", warn: "#8F5300", bad: "#CC1F45",
+    accent: "#1D7044", warn: "#8F5300", bad: "#CC1F45", good: "#1D7044",
     softAccent: "#E4EEE9", softWarn: "#F2EAE0", softBad: "#FAE8EC", softAsh: "#F0F0F1", softChalk: "#E7E7E7", thumb: "#FFFFFF", ring: "#858C98",
     raise: "#FFFFFF",
     markLit: "#0B0C0E", markShade: "#565D69",
@@ -35,7 +37,7 @@ export const THEMES = {
 };
 /* what isn't a flat colour: the glass of the bars, the edge of a card, the shadows, the dimming behind a sheet */
 const EXTRA = {
-  dark: { glass: "rgba(0,0,0,.82)", edge: "rgba(255,255,255,.05)", shadow: "0 0 0 rgba(0,0,0,0)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(0,0,0,.66)" },
+  dark: { glass: "rgba(11,15,20,.82)", edge: "rgba(255,255,255,.05)", shadow: "0 0 0 rgba(0,0,0,0)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(5,8,12,.66)" },
   light: { glass: "rgba(255,255,255,.9)", edge: "#E1E4E9", shadow: "0 1px 2px rgba(11,12,14,.04)", lift: "0 -8px 30px rgba(11,12,14,.14)", scrim: "rgba(11,12,14,.45)" },
 };
 /* the older names, each another name for one of the three */
@@ -47,7 +49,7 @@ const varsOf = (name) => Object.keys(THEMES[name]).map((k) => "--o8-" + kebab(k)
 const cv = (k) => "var(--o8-" + kebab(SAME[k] || k) + ")";
 export const C = {
   ink: cv("ink"), slab: cv("glass"), card: cv("card"), card2: cv("card2"), line: cv("line"), edge: cv("edge"), ash: cv("ash"), chalk: cv("chalk"), on: cv("on"),
-  accent: cv("accent"), warn: cv("warn"), bad: cv("bad"),
+  accent: cv("accent"), warn: cv("warn"), bad: cv("bad"), good: cv("good"),
   moss: cv("moss"), oxide: cv("oxide"), brass: cv("brass"), cobalt: cv("cobalt"), violet: cv("violet"),
   shadow: cv("shadow"), lift: cv("lift"), scrim: cv("scrim"), thumb: cv("thumb"), ring: cv("ring"), raise: cv("raise"), markLit: cv("markLit"), markShade: cv("markShade"),
 };
@@ -189,6 +191,7 @@ const ICONS = {
   gear: <g><circle cx="12" cy="12" r="3.2" /><path d="M12 3.500v2.300M12 18.200v2.300M3.500 12h2.300M18.200 12h2.300M6 6l1.600 1.600M16.400 16.400L18 18M6 18l1.600-1.600M16.400 7.600L18 6" /></g>,
   help: <g><circle cx="12" cy="12" r="8.500" /><path d="M9.500 9.500a2.600 2.600 0 1 1 3.800 2.300c-.800.400-1.300 1-1.300 1.900M12 17h.01" /></g>,
   flag: <g><path d="M6 21V4.500M6 5h11l-2.200 3.800L17 12.500H6" /></g>,
+  sun: <g><circle cx="12" cy="12" r="4" /><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></g>,
   moon: <path d="M19 14.500A7.500 7.500 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500z" />,
   warn: <g><path d="M12 4l9 15.500H3z" /><path d="M12 10v4.500M12 17.200h.01" /></g>,
   inbox: <g><path d="M4 13.500l2.500-8h11l2.500 8v5.500H4z" /><path d="M4 13.500h4.500l1 2.500h5l1-2.500H20" /></g>,

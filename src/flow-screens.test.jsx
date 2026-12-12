@@ -272,10 +272,10 @@ describe("where the app opens (brief 59)", () => {
     await at(2026, 12, 14, 9);
     pick("Kneeling Jump into Box Jump");
     /* going in is timed too */
-    expect(store("o8s-view")).toEqual({ d: "2026-12-14", focus: true, at: Date.now() });
+    expect(store("o8s-view")).toEqual({ d: "2026-12-14", focus: true, page: null, at: Date.now() });
     vi.setSystemTime(new Date(2026, 11, 14, 9, 35, 0));
     vis("hidden");
-    expect(store("o8s-view")).toEqual({ d: "2026-12-14", focus: true, at: Date.now() });
+    expect(store("o8s-view")).toEqual({ d: "2026-12-14", focus: true, page: null, at: Date.now() });
     vi.setSystemTime(new Date(2026, 11, 14, 9, 50, 0));
     vis("visible");
     expect(card()).not.toBe(null);

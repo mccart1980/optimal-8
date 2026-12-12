@@ -362,7 +362,7 @@ describe("Optimal 8", () => {
     // and guide.md itself, with its contents
     expect(screen.getByText("Contents")).toBeInTheDocument();
     expect(screen.getAllByText("WHAT TO DO TODAY").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Open the app\. Today shows the day and what's next/)).toBeInTheDocument();
+    expect(screen.getByText(/Open the app\. Today shows the week, this morning's colour, what's up next, and four tiles/)).toBeInTheDocument();
     // "Setting a fight", as the new guide writes it
     expect(screen.getAllByText("SETTING A FIGHT").length).toBeGreaterThan(0);
     expect(screen.getByText(/The app builds everything from that\. The engine always comes first\./)).toBeInTheDocument();

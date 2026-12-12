@@ -27,8 +27,8 @@ export default defineConfig({
         scope: "/optimal-8/",
         display: "standalone",
         orientation: "portrait",
-        theme_color: "#000000",
-        background_color: "#000000",
+        theme_color: "#0B0F14",
+        background_color: "#0B0F14",
         lang: "en",
         icons: [
           { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

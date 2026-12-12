@@ -68,6 +68,64 @@ export function WeekCard({ nav }) {
     </div>);
 }
 
+/* ---------- (brief 60) the morning's colour, and the numbers behind it ----------
+   `ready`: { level: "G" | "Y" | "R" | "", ill, line, nums: [..], on() } —
+   the card opens the morning check */
+const LEVEL = { G: ["GREEN", "good"], Y: ["YELLOW", "warn"], R: ["RED", "bad"] };
+export function Readiness({ ready }) {
+  const lv = ready.ill ? ["ILL", C.bad] : LEVEL[ready.level] ? [LEVEL[ready.level][0], C[LEVEL[ready.level][1]]] : ["CHECK", null];
+  return (
+    <button onClick={ready.on} data-testid="readiness" data-level={ready.ill ? "ill" : ready.level || "none"}
+      style={{ display: "block", width: "100%", textAlign: "left", color: C.chalk, background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: "14px 14px 14px 16px", minHeight: 72, marginBottom: 12, cursor: "pointer" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span data-testid="readiness-pill" style={Object.assign({}, mno, { flexShrink: 0, fontSize: FS.cap, fontWeight: 800, letterSpacing: 1, borderRadius: 999, padding: "5px 11px", background: lv[1] || soft(C.ash), color: lv[1] ? C.on : C.chalk })}>{lv[0]}</span>
+        <span data-testid="readiness-line" style={Object.assign({}, bdy, { flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.3 })}>{ready.line}</span>
+        <span aria-hidden="true" style={{ color: C.ring, flexShrink: 0 }}><Icon n="right" size={18} w={2.2} /></span>
+      </span>
+      {ready.nums && ready.nums.length ? <span data-testid="readiness-nums" style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.4, marginTop: 8 })}>{ready.nums.join(" · ")}</span> : null}
+    </button>);
+}
+
+/* ---------- (brief 60) the day in four: the morning, the gym, the evening, the food ----------
+   `tiles`: [{ k, label, icon, title, line, done, total }] — each opens its page */
+const Ring = ({ v }) => { const c = 2 * Math.PI * 15;
+  return (
+    <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" style={{ display: "block", flexShrink: 0 }}>
+      <circle cx="18" cy="18" r="15" fill="none" stroke={C.line} strokeWidth="4" />
+      {v > 0 ? <circle cx="18" cy="18" r="15" fill="none" stroke={C.accent} strokeWidth="4" strokeLinecap="round" strokeDasharray={(c * Math.min(1, v)).toFixed(1) + " " + c.toFixed(1)} transform="rotate(-90 18 18)" /> : null}
+    </svg>); };
+export function Tiles({ tiles, onOpen }) {
+  return (
+    <div data-testid="day-tiles" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginBottom: 12 }}>
+      {tiles.map((t) => (
+        <button key={t.k} onClick={() => onOpen(t.k)} data-tile={t.k} data-tile-done={t.done} data-tile-total={t.total}
+          style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: 6, minWidth: 0, minHeight: 150, textAlign: "left", color: C.chalk, background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 14, cursor: "pointer" }}>
+          <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+            <span style={{ width: 36, height: 36, borderRadius: 10, background: soft(C.accent), color: C.accent, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n={t.icon} size={20} w={2.2} /></span>
+            {t.total ? <Ring v={t.done / t.total} /> : null}
+          </span>
+          <span style={Object.assign(cap(), { display: "block" })}>{t.label}</span>
+          <span data-tile-title style={Object.assign({}, dsp, { display: "block", fontSize: FS.body, fontWeight: 800, lineHeight: 1.25, color: C.chalk, overflowWrap: "anywhere" })}>{t.title}</span>
+          {t.line ? <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.35, overflowWrap: "anywhere" })}>{t.line}</span> : null}
+        </button>))}
+    </div>);
+}
+
+/* ---------- (brief 60) a tile's page: the way back to TODAY, its name, its rows ----------
+   Every page stays in the page, hidden while another shows, so going in
+   and out is instant and each keeps its place. */
+export function DayPage({ k, hidden, onBack, children }) {
+  return (
+    <div hidden={hidden} data-testid="day-page" data-page={k} data-chapter={k}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+        <button onClick={onBack} aria-label="TODAY" data-testid="page-back" style={Object.assign({}, arrow(false), { width: 112, gap: 2, paddingRight: 6 })}>
+          <Icon n="left" size={20} w={2.6} /><span aria-hidden="true" style={Object.assign({}, mno, { fontSize: 15, fontWeight: 800, letterSpacing: .8 })}>TODAY</span></button>
+        <h2 data-testid="day-page-title" style={Object.assign({}, dsp, { margin: 0, flex: 1, minWidth: 0, fontSize: FS.title, fontWeight: 800, letterSpacing: -.2, lineHeight: 1.1, color: C.chalk })}>{k}</h2>
+      </div>
+      {children}
+    </div>);
+}
+
 /* ---------- today's session, and the one button that starts it ----------
    `hero`: { over, title, text, facts: [..], done, total, state: "rest" |
    "todo" | "going" | "done", go(), label } */

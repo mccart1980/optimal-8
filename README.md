@@ -425,9 +425,13 @@ phone is renamed, moved or rewritten.
 
 - **Colour.** Dark is the look; LIGHT and AUTO are in Settings → Look. A phone
   that never chose opens dark; a phone that chose keeps its choice. Three
-  colours carry meaning and nothing else is coloured: the **accent** (lime in
+  colours carry meaning and nothing else is coloured: the **accent** (blue in
   dark, green in light) is go, yours and done; **amber** is rest, wait and
-  heads-up; **red** is hard work, stop and danger. The older colour names
+  heads-up; **red** is hard work, stop and danger. From brief 60 the dark look
+  is **Steel**: a smoky graphite page (#0B0F14), cards a step up (#151B24),
+  soft white text (#EEF2F7) and electric blue (#4F9DFF); a fourth colour,
+  **good** (green, #3DD68C), is used only for a GREEN morning. The home-screen
+  colour and the splash follow (`index.html`, `vite.config.js`). The older colour names
   (brass, moss, cobalt, violet, oxide) still exist as other names for these, so
   the programme's files never had to change.
 - **Type.** The phone's own font, with its rounded cut for big numbers. One
@@ -444,8 +448,21 @@ phone is renamed, moved or rewritten.
 **The screens.**
 
 - **Today is a home screen** (`src/home.jsx`): the date, the week of the
-  programme with a bar for where it sits, the seven days, today's session with
-  one button, then the day's list. Tap a day to look at it.
+  programme with a bar for where it sits, the seven days, then (brief 60) the
+  morning's colour (`Readiness`: GREEN, YELLOW, RED or ILL, the line that goes
+  with it, and the HRV, resting heart rate and weight once typed; it opens the
+  check), UP NEXT, and the day in four tiles (`Tiles`): MORNING, GYM, EVENING
+  and FOOD, each with how much is done and a ring. A tile opens its page
+  (`DayPage`), with ◀ TODAY to come back. Every row of the day is on one page:
+  the food and the water (`x.fuel`) on FOOD; the session's cards on GYM, with
+  the session, START SESSION, the session start and the notes; the evening's
+  work on EVENING; the rest — the scales, the numbers, the check — on MORNING.
+  All four pages stay rendered, hidden while another shows. Each row carries
+  `data-flow-seq` (its place in the day's order) and `data-flow-part` (the part
+  of the day its time falls in). The page open is `dayPage` in `App`, kept in
+  VIEW_KEY beside the session screen under the same half-hour rule; a new day
+  and the Today tab go back to HOME. Tap a day to look at it.
+  `src/today-tiles.test.jsx` holds this and Steel.
 - **The session screen** takes the whole phone. A set is a row, with last
   time's numbers under it. **LOG SET** and **NEXT** sit in a bar under the
   thumb; LOG SET logs the next set that isn't done, exactly as a tap on its row
@@ -671,10 +688,10 @@ Under it, one line: **NEXT**, with its time. The header is one line —
 is the week of its stretch, as the week picker numbers it: 1–16 in each Prep
 cycle, never a count of every Prep week since the start.
 
-**WHOLE DAY** opens the full timeline in four collapsible chapters —
-MORNING, GYM, THE DAY, EVENING — each row with its time and prescription;
-tapping a row makes it NOW. The session start and the session notes live
-there too. TODAY always opens on NOW.
+**The day page** (brief 60) has four tiles — MORNING, GYM, EVENING, FOOD —
+each opening its page of rows, each row with its time and prescription;
+tapping a row makes it NOW. The session start and the session notes live on
+the GYM page.
 
 **Looking at another day or week.** The top of TODAY is the week line with
 ◀ and ▶ either side — a week back, a week on — and the seven days under it.
@@ -1043,7 +1060,7 @@ After changing the icon, raise the `?v=` number on the two icon links in
   profile open in.
 - `src/now.jsx` — TODAY's pieces: the card head (name, library entry,
   prescription), the set buttons, the checklist, the move runner for the
-  evening, and the whole day's chapters. The runner (brief 57): its ▶ stops
+  evening, and the rows of a page of the day (`DayRows`). The runner (brief 57): its ▶ stops
   at the last card; reaching the end (the last card's DONE, or its hold run
   out) calls `onEnd`, which ticks the step; a step not ticked opens on a
   card, never on the end. `src/today.jsx` — the numbered lines

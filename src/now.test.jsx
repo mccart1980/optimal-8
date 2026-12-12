@@ -61,8 +61,18 @@ describe("TODAY — one thing at a time", () => {
     expect(screen.getByRole("button", { name: "SAT" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("todo");
     expect(screen.getByTestId("hero-go").textContent).toBe("START SESSION");
-    expect(screen.getByTestId("day-progress")).toBeInTheDocument();
-    ["MORNING", "GYM", "THE DAY", "EVENING"].forEach((c) => expect(screen.getByText(c)).toBeInTheDocument());
+    // (brief 60) the morning's colour, then the day in four tiles; the session and its button sit on the GYM page
+    expect(screen.getByTestId("readiness")).toBeInTheDocument();
+    expect([...screen.getByTestId("day-tiles").querySelectorAll("[data-tile]")].map((b) => b.getAttribute("data-tile"))).toEqual(["MORNING", "GYM", "EVENING", "FOOD"]);
+    const gym = document.querySelector('[data-page="GYM"]');
+    expect(gym.hidden).toBe(true);
+    fireEvent.click(document.querySelector('[data-tile="GYM"]'));
+    expect(gym.hidden).toBe(false);
+    expect(screen.getByTestId("day-home").hidden).toBe(true);
+    expect(within(gym).getByTestId("hero-go").textContent).toBe("START SESSION");
+    fireEvent.click(within(gym).getByTestId("page-back"));
+    expect(gym.hidden).toBe(true);
+    expect(screen.getByTestId("day-home").hidden).toBe(false);
     // one tap, and the day is one thing at a time
     openNow();
     expect(screen.getAllByTestId("now-card")).toHaveLength(1);
@@ -144,7 +154,7 @@ describe("TODAY — one thing at a time", () => {
     await mount(SAT);
     { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
     const ev = screen.getByText("EVENING").closest("[data-chapter]");
-    fireEvent.click(within(ev).getByRole("button", { expanded: false }));
+    fireEvent.click(document.querySelector('[data-tile="EVENING"]'));
     fireEvent.click(within(ev).getByText("RANGE"));
     const runner = screen.getByTestId("routine-runner");
     expect(within(runner).getByText("CARD 1 OF 27")).toBeInTheDocument();
