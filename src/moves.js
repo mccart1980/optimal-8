@@ -1,4 +1,4 @@
-import { DIM, add, sub, mul, norm, seq, both, mirror, solve } from "./figure.js";
+import { DIM, add, sub, mul, norm, seq, both, mirror, mix, solve } from "./figure.js";
 
 /* ================================================================
    THE MOVES (brief 52) — what SHOW ME plays
@@ -270,7 +270,7 @@ const POS = ["p", "c", "rh", "lh", "rf", "lf"];
 const place = (q, cs, sn, dx, dz) => { const o = {}; Object.keys(q).forEach((k) => { const v = q[k], x = v[0] * cs - v[2] * sn, z = v[0] * sn + v[2] * cs; o[k] = POS.indexOf(k) >= 0 ? [x + dx, v[1], z + dz] : [x, v[1], z]; }); return o; };
 /* Flow 1: four steps of the bear, switch, four steps of the crab, switch back; then the same again mirrored */
 export const FLOW_CRAB_STEP = 0.19022;
-const mFlow = (() => {
+const FLOW = (() => {
   const TB = 2.2, TC = 2.4, SW = 1.15, CS = -0.736, SN = 0.677, bear = bearWalk(TB), crab = crabGait(TC, FLOW_CRAB_STEP);
   const fullB = (q) => P({ hf: [0, -1, 0], rfn: [0.85, 0.52, 0], lfn: [0.85, 0.52, 0] }, q);
   const bw = (t) => { const o = bear.travel(t); return place(fullB(bear.at(t)), 1, 0, o[0], 0); };
@@ -288,8 +288,10 @@ const mFlow = (() => {
   const round = (t) => (t < 2 * TB ? bw(t) : t < 2 * TB + 2 * SW ? inn.at(t - 2 * TB) : t < 2 * TB + 2 * SW + 2 * TC ? cwW(t - 2 * TB - 2 * SW) : out.at(t - 2 * TB - 2 * SW - 2 * TC));
   const world = (t) => (t < R1 ? round(t) : place(mirror(round(t - R1)), 1, 0, T2[0], T2[1]));
   const net = 2 * T2[0], dur = 2 * R1;
-  return { dur, net, travel: (t) => [net * t / dur, 0], at: (t) => { const tt = Math.max(0, Math.min(dur - 1e-6, t)); return place(world(tt), 1, 0, -net * tt / dur, 0); } };
+  return { flow1: { dur, net, travel: (t) => [net * t / dur, 0], at: (t) => { const tt = Math.max(0, Math.min(dur - 1e-6, t)); return place(world(tt), 1, 0, -net * tt / dur, 0); } },
+    TB, bear, fullB, bw, b1, b2, inn, round, R1, T2 };
 })();
+const mFlow = FLOW.flow1;
 export const FLOW_NET = mFlow.net;
 /* the height of the chin-up bar, for the tests */
 export const CHIN_BAR = 2.3;
@@ -625,10 +627,10 @@ const mWorlds = (() => {
 const cossack = (lv) => {
   const UPR = [0.3, 0, 0];
   const top = P({ p: [0, 0.82, 0], c: [0.02, 1.3196, 0], pl: [0, 0, 1], cl: [0, 0, 1], rk: [1, 0.2, 0.4], lk: [1, 0.2, -0.4], re: [0, -1, 0.5], le: [0, -1, -0.5] }, sole("r", 0, 0.51, 0.35), sole("l", 0, -0.51, -0.35),
-    lv === 1 ? P(grip("r", [UPR[0], 1.06, 0.03], [0, 1, 0], [0, 0, 1]), grip("l", [UPR[0], 0.95, -0.03], [0, 1, 0], [0, 0, -1])) : chestHands([0.02, 1.3196, 0]));
+    lv === 1 ? P(grip("r", [UPR[0], 1.06, 0.03], [0, 1, 0], [0, 0, 1]), grip("l", [UPR[0], 0.95, -0.03], [0, 1, 0], [0, 0, -1])) : P(chestHands([0.02, 1.3196, 0]), lv === 3 ? { rg: [1, 0, 0], lg: [1, 0, 0] } : null));
   const reach = { rh: [0.56, 0.7, 0.45], rhd: [1, 0, 0], rhn: [0, 1, 0], rg: [0, 0, 0] };
   const low = P({ p: [-0.12, 0.3, 0.4], c: [0.1, 0.748, 0.37], rk: [1, 0.3, 0.3], lk: [0.4, 1, 0], lf: [0, 0.07, -0.51], lfd: norm([0.15, 0.95, -0.25]), lfn: norm([0, 0.25, 1]) },
-    lv === 1 ? P(reach, grip("l", [UPR[0], 0.84, 0.03], [0, 1, 0], [0, 0, -1])) : P(reach, { lh: [0.56, 0.7, 0.29], lhd: [1, 0, 0], lhn: [0, 1, 0] }));
+    lv === 1 ? P(reach, grip("l", [UPR[0], 0.84, 0.03], [0, 1, 0], [0, 0, -1])) : lv === 3 ? chestHands([0.1, 0.748, 0.37]) : P(reach, { lh: [0.56, 0.7, 0.29], lhd: [1, 0, 0], lhn: [0, 1, 0] }));
   const up = { p: top.p, c: top.c, rk: top.rk, lk: top.lk, lf: top.lf, lfd: top.lfd, lfn: top.lfn, rh: top.rh, rhd: top.rhd, rhn: top.rhn, lh: top.lh, lhd: top.lhd, lhn: top.lhn };
   if (lv === 1) { up.rg = [1, 0, 0]; }
   return both(top, [[0.01, null, { hold: 0.5 }], [1.8, low, { hold: 2.2 }], [1.6, up, { hold: 0.2 }]], 0.4);
@@ -1023,6 +1025,152 @@ const mRings = (() => { const f = prof([[0.01, 0, 0.5], [0.9, 1, 3.0], [0.9, 0, 
 const RINGS = [1, -1].reduce((o, s) => { const z = 0.26 * s, n = 10; o.push(tube([0.02, 2.7, z], [0.02, 1.31, z], 0.008, "towel"));
   for (let i = 0; i < n; i++) { const a = 2 * PI * i / n, b = 2 * PI * (i + 1) / n; o.push(tube([0.02 + 0.1 * Math.sin(a), 1.21 + 0.1 * Math.cos(a), z], [0.02 + 0.1 * Math.sin(b), 1.21 + 0.1 * Math.cos(b), z], 0.014, "wood")); } return o; }, []);
 
+/* ================================================================
+   THE LADDERS' LEVELS 2 AND 3 (brief 56)
+   ================================================================ */
+/* a walk on hands and feet: where the hips and the chest ride, where the hands and feet fall, and whether a hand goes with
+   the opposite foot or (ipsi) the same-side one. heel: the ankle's height with the foot flat-ish; without it, on the toes */
+function quadGait(o) {
+  const st = (ph) => { const g = stride(ph); return [g[0] * o.step / STEP, g[1]]; };
+  return { dur: o.T, rings: true, travel: (t) => [o.step / ((1 - SWING) * o.T) * t, 0],
+    at: (t) => { const ph = t / o.T, A = st(ph), B = st(ph + 0.5), a = (o.twist || 0) * (A[0] - B[0]) / o.step, sw = (o.sway || 0) * (A[0] - B[0]) / o.step, fd = o.fd || [0.81, -0.584, 0];
+      const hand = (k, g, z) => { const b = 0.5 * g[1]; return { [k + "h"]: [o.hx + g[0], 0.032 + 0.07 * g[1], z], [k + "hd"]: [Math.cos(b), -Math.sin(b), 0], [k + "hn"]: [Math.sin(b), Math.cos(b), 0] }; };
+      const foot = (k, g, z) => (o.heel ? { [k + "f"]: [o.fx + g[0], o.heel + 0.05 * g[1], z], [k + "fd"]: fd, [k + "fn"]: [-fd[1], fd[0], 0] } : P(tip(k, o.fx + g[0], z, 0.055 * g[1]), { [k + "fn"]: [0.85, 0.52, 0] }));
+      return P({ p: [o.p[0], o.p[1], 0], c: [o.c[0], o.c[1], sw], pl: [-Math.sin(a), 0, Math.cos(a)], cl: [0, 0, 1], hd: o.hd, hf: o.hf, re: o.re, le: [o.re[0], o.re[1], -o.re[2]], rk: o.rk, lk: [o.rk[0], o.rk[1], -o.rk[2]] },
+        o.bow ? { bow: o.bow } : null, hand("r", A, o.hz), hand("l", B, -o.hz), foot(o.ipsi ? "r" : "l", A, (o.ipsi ? 1 : -1) * o.fz), foot(o.ipsi ? "l" : "r", B, (o.ipsi ? -1 : 1) * o.fz)); } };
+}
+const TIGER = { T: 2.6, step: 0.14, p: [-0.25, 0.495], c: [0.25, 0.495], hx: 0.27, hz: 0.195, fx: -0.47, fz: 0.105, hd: norm([1, 0.06, 0]), hf: [0, -1, 0], re: [-1, 0.1, 0.45], rk: [1, -1, 0.2] };
+const mElephant = quadGait({ T: 3.6, step: 0.07, ipsi: true, twist: -0.37, sway: -0.05, p: [-0.2, 0.83], c: [0.12, 0.47], bow: [-0.77, -0.64, 0], hx: 0.435, hz: 0.19, fx: -0.525, fz: 0.105, heel: 0.085, fd: [0.92, -0.392, 0],
+  hd: [0.64, -0.77, 0], hf: [-0.77, -0.64, 0], re: [0, 0.3, 1], rk: [1, 0.3, 0.1] });
+/* the crab walk with the hips where you put them: head towards -x, travelling +x, feet first */
+function crabAt(o) {
+  const st = (ph) => { const g = stride(ph); return [g[0] * o.step / STEP, g[1]]; };
+  return { dur: o.T, rings: true, travel: (t) => [o.step / ((1 - SWING) * o.T) * t, 0],
+    at: (t) => { const ph = t / o.T, A = st(ph), B = st(ph + 0.5);
+      const hand = (k, g, z) => ({ [k + "h"]: [o.hx + g[0], 0.032 + 0.06 * g[1], z], [k + "hd"]: [0, -0.3 * g[1], z > 0 ? 1 : -1], [k + "hn"]: [0, 1, 0] });
+      const foot = (k, g, z) => ({ [k + "f"]: [o.fx + g[0], DIM.ANK + 0.05 * g[1], z], [k + "fd"]: [0.94, -0.34, 0], [k + "fn"]: [0.34, 0.94, 0] });
+      return P({ p: [0, o.py, 0], c: [o.cx, o.cy, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: o.hd, hf: o.hf, re: [-1, 0, 0.3], le: [-1, 0, -0.3], rk: [0, 1, 0.1], lk: [0, 1, -0.1] },
+        hand("r", A, 0.21), hand("l", B, -0.21), foot("l", A, -0.1), foot("r", B, 0.1)); } };
+}
+const TABLE = { T: 2.8, step: 0.18, py: 0.52, cx: -0.5, cy: 0.55, hx: -0.5, fx: 0.43, hd: norm([-1, 0.25, 0]), hf: norm([0.25, 1, 0]) };
+/* walking in a squat, hands at the chest: how deep, how wide, and how far in the swinging foot sweeps on its way past */
+const squatWalk = (o) => { const st = (ph) => { const g = stride(ph); return [g[0] * o.step / STEP, g[1]]; };
+  return { dur: o.T, rings: true, travel: (t) => [o.step / ((1 - SWING) * o.T) * t, 0],
+    at: (t) => { const ph = t / o.T, A = st(ph), B = st(ph + 0.5);
+      const foot = (k, g, s) => ({ [k + "f"]: [o.fx + g[0], DIM.ANK + o.lift * g[1], s * (o.fz - o.sweep * g[1])], [k + "fd"]: [0.94 * Math.cos(s * o.yaw), -0.34, 0.94 * Math.sin(s * o.yaw)], [k + "fn"]: [0, 1, 0] });
+      return P({ p: o.p, c: o.c, pl: [0, 0, 1], cl: [0, 0, 1], hd: [0, 1, 0], hf: [1, 0, 0], rk: [1, 0.4, o.kz], lk: [1, 0.4, -o.kz] }, foot("r", A, 1), foot("l", B, -1), chestHands(o.c)); } }; };
+const mHorse = squatWalk({ T: 3.2, step: 0.3, p: [0, 0.47, 0], c: [0.05, 0.9675, 0], fx: 0.02, fz: 0.32, sweep: 0.2, lift: 0.03, yaw: 0.35, kz: 1 });
+const mDuck = squatWalk({ T: 2.8, step: 0.2, p: [-0.1, 0.27, 0], c: [0.1, 0.7283, 0], fx: 0.05, fz: 0.2, sweep: 0.03, lift: 0.04, yaw: 0.3, kz: 0.6 });
+/* the bear walk forward, then backward, then sideways each way: back where it started */
+const mBearAll = (() => { const T = 2.2, BL = 0.45, bear = bearWalk(T), v = STEP / ((1 - SWING) * T);
+  const side = (ph, dir) => { const A = stride(ph), B = stride(ph + 0.5), hand = (k, g, z) => ({ [k + "h"]: [0.27, 0.032 + 0.07 * g[1], z + dir * g[0]], [k + "hd"]: [1, 0, 0], [k + "hn"]: [0, 1, 0] });
+    return P({ p: [-0.25, 0.65, 0], c: [0.25, 0.555, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([1, 0.06, 0]), re: [-1, 0.1, 0.45], le: [-1, 0.1, -0.45], rk: [1, -0.3, 0.2], lk: [1, -0.3, -0.2] },
+      hand("r", A, 0.195), hand("l", B, -0.195), tip("l", -0.5, -0.105 + dir * A[0], 0.055 * A[1]), tip("r", -0.5, 0.105 + dir * B[0], 0.055 * B[1])); };
+  const W = 2 * T, legs = [{ at: (u) => bear.at(u), off: (u) => [v * u, 0] }, { at: (u) => bear.at(W - u), off: (u) => [v * (W - u), 0] }, { at: (u) => side(u / T, 1), off: (u) => [0, v * u] }, { at: (u) => side(u / T, -1), off: (u) => [0, v * (W - u)] }];
+  const find = (t) => { const tt = ((t % (4 * (W + BL))) + 4 * (W + BL)) % (4 * (W + BL)), i = Math.floor(tt / (W + BL)), u = tt - i * (W + BL); return { i, u }; };
+  return { dur: 4 * (W + BL), rings: true, travel: (t) => { const { i, u } = find(t); return u < W ? legs[i].off(u) : legs[(i + 1) % 4].off(0); },
+    at: (t) => { const { i, u } = find(t); if (u < W) return legs[i].at(u); const k = (u - W) / BL; return mix(legs[i].at(W), legs[(i + 1) % 4].at(0), k * k * (3 - 2 * k)); } }; })();
+/* the table crab walk: three steps, stop, one hand and the opposite foot touched together above; three more, the other pair */
+const mCrabTouch = (() => { const crab = crabAt(TABLE), T = TABLE.T, W = 1.5 * T, D = 2.2, v = TABLE.step / ((1 - SWING) * T);
+  const touch = (q, h, f) => { const s = h === "r" ? 1 : -1, back = { [h + "h"]: q[h + "h"], [h + "hd"]: q[h + "hd"], [h + "hn"]: q[h + "hn"], [f + "f"]: q[f + "f"], [f + "fd"]: q[f + "fd"], [f + "fn"]: q[f + "fn"], [f + "k"]: q[f + "k"] };
+    return seq(q, [[0.8, { [h + "h"]: [-0.36, 1.02, 0.07 * s], [h + "hd"]: norm([0.3, 1, -0.3 * s]), [h + "hn"]: [-1, 0, 0], [f + "f"]: [-0.27, 0.98, 0], [f + "fd"]: norm([-0.3, 1, 0]), [f + "fn"]: norm([-1, -0.3, 0]), [f + "k"]: [0.5, 1, 0] }, { hold: 0.6 }], [0.8, back]]); };
+  const t1 = touch(crab.at(W), "r", "l"), t2 = touch(crab.at(2 * W), "l", "r");
+  return { dur: 2 * (W + D), rings: true, travel: (t) => [v * (t < W ? t : t < W + D ? W : t < 2 * W + D ? t - D : 2 * W), 0],
+    at: (t) => (t < W ? crab.at(t) : t < W + D ? t1.at(t - W) : t < 2 * W + D ? crab.at(t - D) : t2.at(Math.min(D - 1e-6, t - 2 * W - D))) }; })();
+/* a figure that ends further on than it began: the same poses, seen from a frame that drifts at a steady pace, so the loop has no jump */
+const drifting = (m, net) => ({ dur: m.dur, rings: true, travel: (t) => [net * t / m.dur, 0], at: (t) => { const tt = Math.max(0, Math.min(m.dur - 1e-6, t)); return place(m.at(tt), 1, 0, -net * tt / m.dur, 0); } });
+const mWalkOut = (() => {
+  const U = { pl: [0, 0, 1], cl: [0, 0, 1] };
+  const stand = (x) => P(U, { p: [x, 0.925, 0], c: [x + 0.02, 1.425, 0], hd: [0, 1, 0], hf: [1, 0, 0], rk: [1, 0, 0.1], lk: [1, 0, -0.1], re: [-1, -0.2, 0.3], le: [-1, -0.2, -0.3],
+    rh: [x + 0.05, 0.9, 0.26], lh: [x + 0.05, 0.9, -0.26], rhd: [0, -1, 0], lhd: [0, -1, 0], rhn: [0, 0, 1], lhn: [0, 0, -1] }, sole("r", x, 0.1, 0), sole("l", x, -0.1, 0));
+  const fold = (x) => P({ p: [x - 0.12, 0.84, 0], c: [x + 0.2, 0.47, 0], hd: norm([0.6, -0.8, 0]), hf: norm([-0.8, -0.6, 0]), rk: [1, 0.2, 0.1], lk: [1, 0.2, -0.1], re: [0, 0.3, 1], le: [0, 0.3, -1] }, palm("r", x + 0.36, 0.17, 0), palm("l", x + 0.36, -0.17, 0));
+  const plank = { p: [0.766, 0.406, 0], c: [1.243, 0.554, 0], hd: norm([1, 0.2, 0]), hf: [0, -1, 0], rk: [0.3, -1, 0], lk: [0.3, -1, 0] };
+  const toes = P(tip("r", 0, 0.1), tip("l", 0, -0.1), { rfn: [0.85, 0.52, 0], lfn: [0.85, 0.52, 0] });
+  const body = (a, b, k) => ({ p: lerp3(a.p, b.p, k), c: lerp3(a.c, b.c, k) }), F0 = fold(0), F9 = fold(0.9), pike = { p: [0.505, 0.757, 0], c: [0.863, 0.41, 0], hd: [0.64, -0.77, 0], hf: [-0.77, -0.64, 0], rk: [1, 0.3, 0.1], lk: [1, 0.3, -0.1] };
+  const hop = (k) => ({ lift: { [k]: 0.06 } });
+  const m = seq(stand(0), [[0.01, null, { hold: 0.5 }], [1.0, F0],
+    [0.45, P(body(F0, plank, 0.3), palm("r", 0.65, 0.17, 0)), hop("rh")], [0.45, P(body(F0, plank, 0.55), palm("l", 0.85, -0.17, 0), toes), hop("lh")],
+    [0.45, P(body(F0, plank, 0.8), palm("r", 1.1, 0.17, 0)), hop("rh")], [0.45, P(body(F0, plank, 1), palm("l", 1.25, -0.17, 0), { hd: plank.hd, hf: plank.hf, rk: plank.rk, lk: plank.lk }), hop("lh")], [0.35, palm("r", 1.25, 0.17, 0), hop("rh")],
+    [1.0, { p: [0.78, 0.2, 0], c: [1.2, 0.47, 0], hd: norm([0.3, 1, 0]), hf: [1, 0, 0] }, { hold: 0.7 }], [1.1, P(pike, sole("r", 0, 0.1, 0), sole("l", 0, -0.1, 0)), { hold: 0.5 }],
+    [0.45, sole("r", 0.3, 0.1, 0), hop("rf")], [0.45, P(body(pike, F9, 0.3), sole("l", 0.5, -0.1, 0)), hop("lf")], [0.45, P(body(pike, F9, 0.65), sole("r", 0.75, 0.1, 0)), hop("rf")],
+    [0.45, P(body(pike, F9, 1), sole("l", 0.9, -0.1, 0), { hd: F9.hd, hf: F9.hf, rk: F9.rk, lk: F9.lk }), hop("lf")], [0.35, sole("r", 0.9, 0.1, 0), hop("rf")], [1.1, stand(0.9), { hold: 0.3 }]]);
+  return drifting(m, 0.9); })();
+/* the deep squat, feet wide, hands on the floor in front: the ape line's home */
+const apeSquat = (x, z, fw) => P({ p: [x - 0.15, 0.27, z], c: [x + 0.26, 0.555, z], pl: [0, 0, 1], cl: [0, 0, 1], hd: [0.75, 0.66, 0], hf: [0.9, -0.4, 0], rk: [1, 0.5, 0.8], lk: [1, 0.5, -0.8], re: [-0.3, 0, 1], le: [-0.3, 0, -1] },
+  sole("r", x, z + fw, 0.4), sole("l", x, z - fw, -0.4));
+/* one hop of the travelling ape, sideways from z0: both hands down to that side, the feet hopped across, the hands set square again */
+const APE_S = 0.5, apeHands = (z) => P(palm("r", 0.36, z + 0.17, 0), palm("l", 0.36, z - 0.17, 0));
+const apeHop = (steps, z0, dir) => { const z1 = z0 + dir * APE_S, far = dir > 0 ? "r" : "l", near = dir > 0 ? "l" : "r";
+  steps.push([0.55, P(palm(far, 0.3, z0 + dir * 0.58, 0), palm(near, 0.3, z0 + dir * 0.22, 0), { p: [-0.15, 0.27, z0 + dir * 0.2], c: [0.24, 0.53, z0 + dir * 0.3] }), { lift: { rh: 0.07, lh: 0.07 } }]);
+  steps.push([0.45, apeSquat(0, z1, 0.22), { lift: { rf: 0.16, lf: 0.16, p: 0.2 } }]);
+  steps.push([0.35, P(apeHands(z1), { c: [0.26, 0.555, z1] }), { lift: { rh: 0.04, lh: 0.04 }, hold: 0.3 }]); };
+const mApe = (() => { const S = APE_S, steps = [[0.01, null, { hold: 0.5 }]];
+  [0, S, 2 * S].forEach((z) => apeHop(steps, z, 1)); [3 * S, 2 * S, S].forEach((z) => apeHop(steps, z, -1));
+  /* the frame goes with it, at a steady pace out and a steady pace back, so the figure stays in the middle */
+  const m = seq(P(apeSquat(0, 0, 0.22), apeHands(0)), steps), half = m.dur / 2, zc = (t) => { const tt = ((t % m.dur) + m.dur) % m.dur; return 3 * S * (tt < half ? tt / half : 2 - tt / half); };
+  return { dur: m.dur, rings: true, travel: (t) => [0, zc(t)], at: (t) => { const tt = Math.max(0, Math.min(m.dur - 1e-6, t)); return place(m.at(tt), 1, 0, 0, -zc(tt)); } }; })();
+const mGorillaWalk = (() => { const S = 0.58, steps = [[0.01, null, { hold: 0.4 }]], base = P(apeSquat(0, 0, 0.3), palm("r", 0.1, 0.15, 0), palm("l", 0.1, -0.15, 0));
+  const go = (x) => { steps.push([0.55, P(palm("r", x + 0.68, 0.15, 0), palm("l", x + 0.68, -0.15, 0), { p: [x - 0.05, 0.33, 0], c: [x + 0.42, 0.5, 0] }), { lift: { rh: 0.09, lh: 0.09 } }]);
+    steps.push([0.45, apeSquat(x + S, 0, 0.3), { lift: { rf: 0.18, lf: 0.18, p: 0.2 }, hold: 0.35 }]); };
+  go(0); go(S);
+  return drifting(seq(base, steps), 2 * S); })();
+/* the switches from the bear: its hands and toes, the turn-over half way, and the crab it lands in (as the bear to crab's own) */
+const SW_BEAR = P({ p: [-0.25, 0.65, 0], c: [0.25, 0.555, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([1, 0.06, 0]), hf: [0, -1, 0], re: [-1, 0.1, 0.45], le: [-1, 0.1, -0.45], rk: [1, -0.3, 0.2], lk: [1, -0.3, -0.2],
+  rfn: [0.85, 0.52, 0], lfn: [0.85, 0.52, 0] }, palm("r", 0.27, 0.195, 0), palm("l", 0.27, -0.195, 0), tip("r", -0.5, 0.105), tip("l", -0.5, -0.105));
+const SW_MID = P({ p: [-0.22, 0.5, 0], c: [0.24, 0.66, -0.13], pl: [-0.15, 1, 0.1], cl: [-0.25, 1, -0.1], hd: [1, 0.25, -0.2], hf: [0, 0, 1], rh: [0.14, 1.2, -0.4], rhd: [-0.2, 1, -0.3], rhn: [0, 0, -1], re: [-1, 0, 0],
+  lf: [-0.45, 0.14, 0.12], lfd: [-0.3, -0.5, 0.8], lfn: [-0.5, 0.6, 0.6], lk: [0.6, 0.2, 1], rk: [0.4, 0.3, 1] }, tip("r", -0.5, 0.105, 0, 1.2), { rfn: [0.3, 0.52, 0.8] });
+const SW_CRAB = P({ p: [-0.182, 0.23, -0.038], c: [0.127, 0.5, -0.322], pl: [-0.677, 0, -0.736], cl: [-0.677, 0, -0.736], hd: [0.45, 0.85, -0.4], hf: [-0.55, 0.6, 0.5], re: [0.736, 0, -0.677], le: [0.736, 0, -0.677],
+  rh: [0.02, 0.032, -0.48], rhd: [0.08, 0, -1], rhn: [0, 1, 0], rk: [0, 1, 0], lk: [0, 1, 0] }, sole("r", -0.5, 0.1, 2.398), sole("l", -0.412, 0.303, 2.398));
+const mSideKick = (() => {
+  const K = P({ p: [-0.15, 0.42, 0], c: [0.22, 0.68, -0.14], pl: [-0.15, 1, 0.1], cl: [-0.25, 1, -0.1], hd: norm([1, 0.3, 0.3]), hf: norm([-0.3, 0, 1]), rh: [0.2, 0.72, 0.03], rhd: norm([0.3, 0.5, -0.8]), rhn: [0, 0, 1], re: [-0.6, -1, 0.2],
+    lf: [0.05, 0.1, 0.78], lfd: norm([0, 0.35, 1]), lfn: norm([0, 1, -0.35]), lk: [0, 1, 0], rk: [0.4, 0.3, 1] }, tip("r", -0.5, 0.105, 0, 1.2), { rfn: [0.3, 0.52, 0.8] });
+  return both(SW_BEAR, [[0.01, null, { hold: 0.8 }], [1.1, K, { lin: true, hold: 1.0 }], [1.1, P(SW_BEAR), { lin: true, hold: 0.4 }]], 0.01); })();
+const mFrontKick = (() => { const hp = solve(SW_CRAB).hpL, L = Math.sqrt(0.84 * 0.84 - (hp[1] - 0.13) * (hp[1] - 0.13));
+  const K = P(SW_CRAB, { lf: [hp[0] - 0.736 * L, 0.13, hp[2] + 0.677 * L], lfd: norm([-0.15, 0.95, 0.14]), lfn: norm([0.736, 0.2, -0.677]) });
+  return both(SW_BEAR, [[0.01, null, { hold: 0.8 }], [1.25, SW_MID, { lin: true }], [1.25, K, { lin: true, hold: 1.1 }], [1.25, P(SW_MID), { lin: true }], [1.25, P(SW_BEAR), { lin: true, hold: 0.4 }]], 0.01); })();
+/* the rolls: in a ball, back onto the shoulder blades, forward onto the feet */
+const mRollSwitch = (() => {
+  const U = { pl: [0, 0, 1], cl: [0, 0, 1] };
+  const ball = P(U, { p: [0, 0.13, 0], c: [0.12, 0.575, 0], hd: norm([0.5, 0.85, 0]), hf: norm([0.85, -0.5, 0]), rk: [0, 1, 0.1], lk: [0, 1, -0.1], re: [0, -1, 0.4], le: [0, -1, -0.4],
+    rh: [0.36, 0.3, 0.15], lh: [0.36, 0.3, -0.15] }, sole("r", 0.33, 0.1, 0), sole("l", 0.33, -0.1, 0));
+  const back = P(U, { p: [-0.2, 0.52, 0], c: [-0.45, 0.14, 0], hd: norm([-0.9, 0.45, 0]), hf: norm([0.45, 0.9, 0]), rk: [-1, -0.2, 0.1], lk: [-1, -0.2, -0.1], rh: [-0.45, 0.6, 0.15], lh: [-0.45, 0.6, -0.15],
+    rf: [-0.42, 0.72, 0.1], lf: [-0.42, 0.72, -0.1], rfd: norm([-0.3, 1, 0]), lfd: norm([-0.3, 1, 0]), rfn: norm([-1, -0.3, 0]), lfn: norm([-1, -0.3, 0]) });
+  const sq0 = P(U, { p: [-0.15, 0.27, 0], c: [0.07, 0.719, 0], hd: [0, 1, 0], hf: [1, 0, 0], rk: [1, 0.4, 0.8], lk: [1, 0.4, -0.8], re: [0, -1, 0.4], le: [0, -1, -0.4], rh: [0.45, 0.72, 0.15], lh: [0.45, 0.72, -0.15] }, sole("r", 0, 0.2, 0.3), sole("l", 0, -0.2, -0.3));
+  const squat = place(sq0, 1, 0, 0.33, 0), turned = place(sq0, 0, 1, 0.33, 0);
+  return seq(ball, [[0.01, null, { hold: 0.6 }], [0.9, back, { lin: true }], [0.9, squat, { hold: 0.6 }], [0.9, ball, { hold: 0.2 }], [0.9, back, { lin: true }], [0.9, turned, { hold: 0.9 }], [0.01, ball]]); })();
+const mSideFall = (() => {
+  const SQ = P({ p: [-0.15, 0.25, 0], c: [0.07, 0.698, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: [0, 1, 0], hf: [1, 0, 0], rk: [1, 0.4, 0.8], lk: [1, 0.4, -0.8], re: [0, -1, 0.4], le: [0, -1, -0.4],
+    rh: [0.3, 0.62, 0.08], lh: [0.3, 0.62, -0.08], rhd: [1, 0, 0], lhd: [1, 0, 0], rhn: [0, 1, 0], lhn: [0, 1, 0] }, sole("r", 0, 0.2, 0.35), sole("l", 0, -0.2, -0.35));
+  const F1 = { p: [-0.2, 0.14, -0.06], c: [-0.42, 0.56, 0.02], pl: norm([0, -0.5, 0.87]), cl: norm([0, -0.3, 0.95]), hd: norm([-0.2, 1, 0]), hf: norm([1, 0.2, 0]), rf: [0.42, 0.08, -0.12], rfd: norm([0.9, 0.1, -0.4]), rfn: norm([0.2, 0.6, 0.77]),
+    rk: [0.3, 0.6, 1], lk: [0.3, 1, -0.2], rh: [0.0, 0.5, 0.3], lh: [0.0, 0.55, -0.15] };
+  const F2 = { p: [-0.3, 0.3, -0.02], c: [-0.68, 0.185, 0.12], pl: norm([0, -0.4, 0.92]), cl: norm([0, -0.55, 0.83]), hd: norm([-0.7, 0.7, 0]), hf: norm([0.6, 0.75, -0.2]), rf: [-0.25, 0.75, 0.05], rfd: norm([-0.3, 1, 0]), rfn: norm([-1, -0.3, 0]),
+    lf: [-0.3, 0.7, -0.2], lfd: norm([-0.3, 1, 0]), lfn: norm([-1, -0.3, 0]), rk: [-1, 0, 0.1], lk: [-1, 0, -0.1], rh: [-0.5, 0.04, 0.75], rhd: norm([0.3, 0, 1]), rhn: [0, 1, 0], re: [0, 1, 0], lh: [-0.5, 0.45, 0.0] };
+  const B1 = P(F1, { lf: SQ.lf, lfd: SQ.lfd, lfn: SQ.lfn, rhd: SQ.rhd, rhn: SQ.rhn });
+  return both(SQ, [[0.01, null, { hold: 0.6 }], [0.9, F1], [0.8, F2, { lin: true, hold: 0.3 }], [0.8, B1, { lin: true }], [0.9, P(SQ), { hold: 0.4 }]], 0.3); })();
+/* a run of pieces, one after another */
+const chain = (parts) => { const T = []; let a = 0; parts.forEach((m) => { T.push(a); a += m.dur; });
+  return { dur: a, at: (t) => { let i = parts.length - 1; while (i > 0 && t < T[i]) i -= 1; return parts[i].at(Math.max(0, Math.min(parts[i].dur - 1e-6, t - T[i]))); } }; };
+/* a flow that ends a little further on than it began, seen from a frame that goes with it at a steady pace */
+const flowing = (m, net) => ({ dur: m.dur, net, travel: (t) => [net[0] * t / m.dur, net[1] * t / m.dur], at: (t) => { const tt = Math.max(0, Math.min(m.dur - 1e-6, t)); return place(m.at(tt), 1, 0, -net[0] * tt / m.dur, -net[1] * tt / m.dur); } });
+/* the deep squat with the hands down, set where a bear's hands are: its feet a little behind them; and the hop that gets there */
+const flowSquat = (ox, oz) => place(P(apeSquat(0, 0, 0.22), apeHands(0)), 1, 0, ox - 0.05, oz);
+const hopTo = (hold) => ({ hold, lift: { rf: 0.16, lf: 0.16, p: 0.12 } });
+/* Flow 2: Flow 1's round, then the feet hopped up to the hands, stood tall, squatted, hands down, hopped back to the bear */
+const mFlow2 = (() => { const F = FLOW, ox = F.T2[0], oz = F.T2[1], sq = flowSquat(ox, oz), x = ox - 0.05;
+  const tall = { p: [x, 0.9, oz], c: [x + 0.02, 1.4, oz], hd: [0, 1, 0], hf: [1, 0, 0], rk: [1, 0, 0.1], lk: [1, 0, -0.1], re: [-1, -0.2, 0.3], le: [-1, -0.2, -0.3],
+    rh: [x + 0.05, 0.88, oz + 0.26], lh: [x + 0.05, 0.88, oz - 0.26], rhd: [0, -1, 0], lhd: [0, -1, 0], rhn: [0, 0, 1], lhn: [0, 0, -1] };
+  const down = {}; Object.keys(tall).forEach((k) => { down[k] = sq[k]; });
+  const tail = seq(F.b2, [[0.55, sq, hopTo(0.3)], [1.0, tall, { hold: 0.6 }], [1.0, down, { hold: 0.25 }], [0.55, place(F.fullB(F.bear.at(0)), 1, 0, ox, oz), hopTo(0.2)]]);
+  return flowing(chain([{ dur: F.R1, at: F.round }, tail]), [ox, oz]); })();
+/* Flow 3: four steps of the bear, the switch to the crab and straight back, the hop up, the travelling ape twice each way, the hop back */
+const mFlow3 = (() => { const F = FLOW, S = APE_S, ox = F.bear.travel(2 * F.TB)[0], sq = flowSquat(ox, 0), steps = [];
+  const back = { dur: F.inn.dur, at: (t) => F.inn.at(Math.max(1e-6, Math.min(F.inn.dur - 1e-6, F.inn.dur - t))) };
+  apeHop(steps, 0, 1); apeHop(steps, S, 1); apeHop(steps, 2 * S, -1); apeHop(steps, S, -1);
+  const ape0 = seq(P(apeSquat(0, 0, 0.22), apeHands(0)), steps), ape = { dur: ape0.dur, at: (t) => place(ape0.at(t), 1, 0, ox - 0.05, 0) };
+  return flowing(chain([{ dur: 2 * F.TB, at: F.bw }, F.inn, back, seq(F.b1, [[0.55, sq, hopTo(0.3)]]), ape, seq(sq, [[0.55, place(F.fullB(F.bear.at(0)), 1, 0, ox, 0), hopTo(0.2)]])]), [ox, 0]); })();
+/* the weight held at the chest in both fists */
+const goblet = (J) => { const a = fistAt(J, "R"), b = fistAt(J, "L"), m = [(a[0] + b[0]) / 2 + 0.03, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; return [{ ball: [m[0], m[1] - 0.05, m[2]], r: 0.095, ink: "plate" }, tube(a, b, 0.012, "plate")]; };
+
 export const MOVES = {
   bear_walk: Object.assign(bearWalk(2.6), { name: "Bear walk", tags: ["Shoulders", "Wrists", "Trunk"], hot: ["faR", "hdR", "snL", "ftL"], note: "The orange hand and foot step together", view: { d: 3, ty: 0.33, tx: -0.04 } }),
   s9090: Object.assign(m9090, { name: "90/90", tags: ["Hips"], hot: ["thR", "thL"], note: "Fold over the front shin, then sit tall and turn to the back leg", view: { d: 3.3, ty: 0.3, tx: 0.1 } }),
@@ -1158,5 +1306,22 @@ export const MOVES = {
   getup_1: Object.assign(getUp(), { name: "Turkish get-up", tags: ["Whole body", "Shoulder"], hot: ["uaR", "faR"], props: shoe, note: "A shoe balanced on your fist: onto the elbow, the hand, hips up, sweep the leg back to kneel, stand; then back down the same way", view: { d: 5.2, ty: 0.8, az: 0.7, el: 0.22, fix: [0, -0.1] } }),
   getup_2: Object.assign(getUp(), { name: "Turkish get-up", tags: ["Whole body", "Shoulder"], hot: ["uaR", "faR"], props: bellUp, note: "The weight points at the ceiling all the way: onto the elbow, the hand, hips up, sweep the leg back to kneel, stand; then back down", view: { d: 5.2, ty: 0.8, az: 0.7, el: 0.22, fix: [0, -0.1] } }),
   ring_support: Object.assign(mRings, { name: "Ring support hold", tags: ["Shoulders", "Arms"], hot: ["uaR", "uaL", "chest"], props: RINGS, note: "Arms locked, the rings still by your hips, shoulders pushed down away from your ears, body straight", view: { d: 5.0, ty: 1.35, az: 0.9, el: 0.1, fix: [0, 0] } }),
+  bear_3: Object.assign(quadGait(TIGER), { name: "Low tiger crawl", tags: ["Shoulders", "Trunk", "Thighs"], hot: ["faR", "hdR", "snL", "ftL"], note: "Knees an inch off the floor, hips level with your shoulders, back flat; short steps, nothing sways", view: { d: 3, ty: 0.3, tx: -0.04 } }),
+  long_2: Object.assign(mElephant, { name: "Elephant walk", tags: ["Back of the thighs", "Calves", "Shoulders"], hot: ["faR", "hdR", "snR", "ftR"], note: "Legs and arms straight, heels pressing towards the floor; the same-side hand and foot move together, slowly", view: { d: 3.9, ty: 0.42, tx: -0.05 } }),
+  crab_2: Object.assign(crabAt(TABLE), { name: "Table crab walk", tags: ["Shoulders", "Hips", "Back of the thighs"], hot: ["faR", "hdR", "snL", "ftL"], note: "Hips lifted level with your knees and shoulders, like a table top, the whole way", view: { d: 3.6, ty: 0.35, tx: 0.02 } }),
+  squat_2: Object.assign(mHorse, { name: "Horse walk", tags: ["Thighs", "Hips"], hot: ["thR", "thL"], note: "Feet wide, sat between your knees; swing one foot round in a half circle past the other and set it down wide", view: { d: 4.4, ty: 0.6, tx: 0.05, az: 0.85, el: 0.2 } }),
+  squat_3: Object.assign(mDuck, { name: "Duck walk", tags: ["Thighs", "Hips", "Ankles"], hot: ["thR", "thL"], note: "The walk in a deep squat: hips below your knees, heels down as far as they go, chest up", view: { d: 4.0, ty: 0.45, tx: 0.05, az: 0.6, el: 0.18 } }),
+  cossack_3: Object.assign(cossack(3), { name: "Cossack squat", tags: ["Hips", "Groin"], hot: ["thR", "thL"], props: goblet, note: "The weight held at your chest: sit all the way down over one leg, the other straight, toes up; pause 3 seconds", view: { d: 4.8, ty: 0.7, az: 1.25, el: 0.2, fix: [0, 0] } }),
+  bear_2: Object.assign(mBearAll, { name: "Bear walk, every direction", tags: ["Shoulders", "Wrists", "Trunk"], hot: ["faR", "hdR", "snL", "ftL"], note: "Forward, then backward, then sideways each way; the orange hand and foot step together", view: { d: 3.3, ty: 0.33, az: 0.7, el: 0.32 } }),
+  crab_3: Object.assign(mCrabTouch, { name: "Crab walk with toe touches", tags: ["Shoulders", "Hips", "Trunk"], hot: ["faR", "hdR", "snL", "ftL"], swap: true, note: "Every third step stop and touch one hand to the opposite foot above you; your hips stay up", view: { d: 3.8, ty: 0.5, tx: -0.05 } }),
+  long_3: Object.assign(mWalkOut, { name: "Walk-out and through", tags: ["Shoulders", "Back of the thighs", "Trunk"], hot: ["waist", "chest"], note: "Walk your hands out to one straight line, let your hips sink, push them up high, then walk your feet to your hands", view: { d: 4.4, ty: 0.65, tx: 0.3 } }),
+  ape_2: Object.assign(mApe, { name: "Travelling ape", tags: ["Hips", "Shoulders", "Ankles"], hot: ["hdR", "hdL", "faR", "faL"], note: "Both hands down to one side, lean onto them and hop both feet across to land softly beside them", view: { d: 3.6, ty: 0.36, az: 1.2, el: 0.26 } }),
+  ape_3: Object.assign(mGorillaWalk, { name: "Gorilla walk", tags: ["Hips", "Shoulders", "Ankles"], hot: ["hdR", "hdL", "faR", "faL"], note: "Reach both hands forward, lean onto them and hop both feet up to land outside your hands", view: { d: 3.7, ty: 0.38, tx: 0.3, az: 0.6, el: 0.24 } }),
+  switch_2: Object.assign(mSideKick, { name: "Side kick", tags: ["Shoulders", "Hips", "Trunk"], hot: ["faL", "hdL", "snR", "ftR"], swap: true, note: "Lift one hand and the opposite foot, turn and kick that leg straight out to the side, an inch off the floor", view: { d: 4.1, ty: 0.36, az: 0.5, el: 0.34, fix: [-0.1, 0.1] } }),
+  switch_3: Object.assign(mFrontKick, { name: "Front kick", tags: ["Shoulders", "Hips", "Trunk"], hot: ["faL", "hdL", "snR", "ftR"], swap: true, note: "Turn right over as if to the crab and kick the travelling leg straight out in front, heel off the floor, hips low", view: { d: 4.3, ty: 0.36, az: 0.5, el: 0.34, fix: [-0.2, 0.1] } }),
+  roll_2: Object.assign(mRollSwitch, { name: "Rolling switch", tags: ["Trunk", "Hips"], hot: ["waist", "chest"], cut: true, note: "Roll back onto your shoulder blades, never your neck, and rock up onto your feet; then again, landing sideways", view: { d: 4.2, ty: 0.4, az: 0.45, el: 0.2, fix: [0, 0] } }),
+  roll_3: Object.assign(mSideFall, { name: "Side fall and roll", tags: ["Trunk", "Hips"], hot: ["waist", "chest"], note: "Sit softly onto the outside of one hip and roll back along that side, chin tucked; rock back up the same path", view: { d: 4.4, ty: 0.35, az: 0.6, el: 0.3, fix: [-0.2, 0] } }),
+  flow_2: Object.assign(mFlow2, { name: "Flow 2, add the squat", tags: ["Whole body"], hot: [], note: "Flow 1, then hop your feet up to your hands into the deep squat and stand tall; squat, hands down, hop back to the bear", view: { d: 5.6, ty: 0.78, az: 0.66, el: 0.3 } }),
+  flow_3: Object.assign(mFlow3, { name: "Flow 3, add the ape", tags: ["Whole body"], hot: [], note: "Four steps of the bear, switch to the crab and back, hop up into the squat, the ape twice each way, hop back to the bear", view: { d: 4.6, ty: 0.36, az: 0.66, el: 0.3 } }),
   child: Object.assign(mChild, { name: "Child's pose, arms long", tags: ["Sides of the back", "Shoulders"], hot: ["chest"], note: "Forward, then both hands walked to each side", view: { d: 3.3, ty: 0.22, az: 0.8, el: 0.4 } }),
 };

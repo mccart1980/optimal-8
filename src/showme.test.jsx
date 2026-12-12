@@ -4,6 +4,7 @@ import { render, screen, fireEvent, within, cleanup } from "@testing-library/rea
 import { RoutineRunner } from "./now.jsx";
 import { primalCards, homePushCards, homeHipCards, UPPER_PUSH_CARDS } from "./routines.js";
 import { MOVES } from "./moves.js";
+import { mountFigure } from "./figure-gl.js";
 
 /* ================================================================
    SHOW ME, ON THE CARD: `npm test` stops unless
@@ -140,7 +141,7 @@ describe("SHOW ME on a movement card", () => {
     expect(of(B, b, "LOADED KNEE TO WALL — RIGHT FOOT FORWARD")).toBe("knee_wall"); expect(of(B, b, "LOADED KNEE TO WALL — LEFT FOOT FORWARD")).toBe("knee_wall flipped");
   });
   it("(brief 54) a ladder card further up shows that level's figure, and a level not drawn yet has no button", () => {
-    const up = { mv_squat: 2, mv_kneel: 3, mv_floor: 2, mv_slr: 3, mv_ktw: 3, pm_squat: 2 }, A = primalCards("A", {}, up), B = primalCards("B", {}, up);
+    const up = { mv_squat: 2, mv_kneel: 3, mv_floor: 2, mv_slr: 3, mv_ktw: 3, pm_squat: 4 }, A = primalCards("A", {}, up), B = primalCards("B", {}, up);
     const a = opened(A), b = opened(B), of = (cards, got, n) => got[cards.findIndex((c) => c.n === n)];
     expect(of(A, a, "DEEP SQUAT")).toBe("deep_squat_2"); expect(of(A, a, "90/90 TO KNEELING")).toBe("kneel_3"); expect(of(A, a, "FLOOR TO STANDING")).toBe("floor_stand_2");
     expect(of(A, a, "SEATED HIP MARCH")).toBe("hip_march_3"); expect(of(A, a, "THE SQUAT LINE")).toBe("");
@@ -156,6 +157,33 @@ describe("SHOW ME on a movement card", () => {
     expect(opened(homeHipCards({}))).toEqual(["copen_1", "star_1"]);
     expect(opened(homeHipCards({ mv_copen: 2, mv_star: 3 }))).toEqual(["copen_2", "star_3"]);
     expect(opened(homeHipCards({ mv_copen: 3, mv_star: 2 }))).toEqual(["copen_3", "star_2"]);
+  });
+  it("(brief 56) the evening's primal practice a level and two levels up: every line opens that level's own figure", () => {
+    const lines = ["pm_long", "pm_ape", "pm_switch", "pm_roll", "pm_flow"], at = (n) => { const lv = {}; lines.forEach((k) => { lv[k] = n; }); return opened(primalCards("practice", {}, lv)); };
+    expect(at(2)).toEqual(["wrist_prep", "dog_cobra", "long_2", "ape_2", "switch_2", "roll_2", "flow_2"]);
+    expect(at(3)).toEqual(["wrist_prep", "dog_cobra", "long_3", "ape_3", "switch_3", "roll_3", "flow_3"]);
+    expect(at(4)).toEqual(["wrist_prep", "dog_cobra", "", "", "", "", ""]);
+    const lv = { pm_bear: 3, pm_crab: 2, pm_squat: 3 }, A = primalCards("A", {}, lv), a = opened(A), of = (n) => a[A.findIndex((c) => c.n === n)];
+    expect(of("THE BEAR LINE")).toBe("bear_3"); expect(of("THE CRAB LINE")).toBe("crab_2"); expect(of("THE SQUAT LINE")).toBe("squat_3"); expect(of("THE LONG LINE")).toBe("high_bear");
+  });
+  it("(brief 56) the player comes round: a lap on, the figure is where it was, the floor has run on, and a two-sided figure shows its first side again", () => {
+    const canvas = () => { const c = document.createElement("canvas"); c.width = 240; c.height = 240; c.style.width = "240px"; c.style.height = "240px"; document.body.appendChild(c); return c; };
+    const m = MOVES.bear_crab, c1 = canvas(), f = mountFigure(c1, m); f.play(false);
+    expect(m.swap).toBe(true);
+    f.at(1); expect(f.where().t).toBeCloseTo(1, 9); expect(f.where().second).toBe(false);
+    f.at(m.dur * 0.75); expect(f.where().second).toBe(true);
+    f.at(m.dur + 1); expect(f.where().t).toBeCloseTo(1, 9); expect(f.where().second).toBe(false);
+    f.at(m.dur * 2.75); expect(f.where().second).toBe(true);
+    f.stop(); c1.remove();
+    const g = MOVES.flow_1, c2 = canvas(), h = mountFigure(c2, g); h.play(false);
+    h.at(g.dur + 5); expect(h.where().t).toBeCloseTo(5, 9); expect(h.where().off[0]).toBeCloseTo(g.travel(g.dur)[0] + g.travel(5)[0], 9);
+    /* Flow 1 a lap on is in the pose it was in, not stopped at its end */
+    const was = g.at(5).p, is = h.where().q.p; expect(Math.hypot(is[0] - was[0], is[1] - was[1], is[2] - was[2])).toBeLessThan(1e-9);
+    h.stop(); c2.remove();
+    /* a figure that draws its own kit (the weight at the chest) draws it on any lap */
+    const w = MOVES.cossack_3, c3 = canvas(), k = mountFigure(c3, w); k.play(false);
+    k.at(3); expect(k.where().t).toBeCloseTo(3, 9); k.at(w.dur + 3); expect(k.where().t).toBeCloseTo(3, 9);
+    k.stop(); c3.remove();
   });
   it("the older wrist push, arm out in front, has no button", () => {
     render(<RoutineRunner cards={UPPER_PUSH_CARDS.filter((c) => c.n === "WRIST PUSHES")} sound={false} />);

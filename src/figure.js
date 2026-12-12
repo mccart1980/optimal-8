@@ -101,6 +101,10 @@ export function mirror(q) {
   });
   return o;
 }
+/* where a looping move is at clock time t: the time within the lap, how far the floor has run (the laps add up, so the floor
+   never jumps back at a restart), and whether the lap is in its second half (a two-sided move shows its other side then) */
+export const lapAt = (move, t) => { const n = Math.max(0, Math.floor(t / move.dur)), tl = t - n * move.dur, a = move.travel ? move.travel(tl) : [0, 0], e = move.travel && n ? move.travel(move.dur) : [0, 0];
+  return { t: tl, off: [a[0] + n * e[0], a[1] + n * e[1]], second: tl >= move.dur / 2 }; };
 export const mix = (a, b, u) => { const o = {}; Object.keys(b).forEach((k) => { o[k] = a[k] ? lerp(a[k], b[k], u) : b[k]; }); return o; };
 const ease = (u) => u * u * (3 - 2 * u);
 

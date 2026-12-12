@@ -1,4 +1,4 @@
-import { DIM, add, sub, mul, dot, cross, len, norm, orth, solve } from "./figure.js";
+import { DIM, add, sub, mul, dot, cross, len, norm, orth, solve, lapAt } from "./figure.js";
 
 /* ================================================================
    THE FIGURE, DRAWN (brief 52)
@@ -225,15 +225,17 @@ export function mountFigure(canvas, move, o) {
   let R = null, kind = "none";
   /* nothing to draw on (a test's pretend browser): the caller shows the words alone */
   const can = typeof WebGL2RenderingContext !== "undefined" || typeof CanvasRenderingContext2D !== "undefined";
-  if (can && !(o && o.flat)) { try { R = renderer(canvas); if (R) kind = "3d"; } catch (e) { return { kind: "failed", play() {}, slow() {}, view() { return ""; }, turn() {}, at() {}, stop() {} }; } }
+  if (can && !(o && o.flat)) { try { R = renderer(canvas); if (R) kind = "3d"; } catch (e) { return { kind: "failed", play() {}, slow() {}, view() { return ""; }, turn() {}, at() {}, where() { const lap = lapAt(move, 0); return { t: lap.t, off: lap.off, second: lap.second, q: move.at(lap.t) }; }, stop() {} }; } }
   if (can && !R) { R = flatRenderer(canvas); if (R) kind = "flat"; }
   const mv = move.view || {}, dist = mv.d || 3, ty = mv.ty == null ? 0.33 : mv.ty;
   const cam = { az: mv.az == null ? VIEWS[0][1] : mv.az, el: mv.el == null ? VIEWS[0][2] : mv.el }, goal = { az: cam.az, el: cam.el };
-  let vi = 0, t = 0, playing = true, rate = 1, last = null, raf = 0, dead = false, still = false, rings = [], was = {}, foc = null;
+  let vi = 0, t = 0, playing = true, rate = 1, last = null, raf = 0, dead = false, still = false, rings = [], was = {}, foc = null, drawn = null;
   /* swap: the move does one side then the other, so the orange parts change sides at half time */
   const hotA = {}, hotB = {}; (move.hot || []).forEach((k) => { hotA[k] = 1; hotB[k.replace(/[RL]$/, (c) => (c === "R" ? "L" : "R"))] = 1; });
-  function frame(q) {
-    const J = solve(q), off = move.travel ? move.travel(t) : [0, 0], hot = move.swap && t >= move.dur / 2 ? hotB : hotA;
+  /* where the clock is in the loop, and the pose there: the one place the player works it out */
+  const head = () => { const lap = lapAt(move, t); return { t: lap.t, off: lap.off, second: lap.second, q: move.at(lap.t) }; };
+  function frame() {
+    const at = head(), q = at.q, J = solve(q), off = at.off, hot = move.swap && at.second ? hotB : hotA; drawn = at;
     const mid = mv.fix ? [mv.fix[0], 0, mv.fix[1]] : [(J.p[0] + J.c[0]) / 2, 0, (J.p[2] + J.c[2]) / 2];
     foc = foc ? [foc[0] + (mid[0] - foc[0]) * 0.08, 0, foc[2] + (mid[2] - foc[2]) * 0.08] : mid;
     if (move.rings) ["wrR", "wrL", "blR", "blL"].forEach((k) => { const down = J[k][1] < 0.05; if (down && was[k] === false) rings.push({ x: J[k][0] + off[0] + (k[0] === "w" ? 0.05 : 0.02), z: J[k][2] + off[1], t0: t, hot: !!hot[(k[0] === "w" ? "hd" : "ft") + k[2]] }); was[k] = down; });
@@ -253,7 +255,7 @@ export function mountFigure(canvas, move, o) {
     if (playing) t += dt * rate;
     const turn = Math.abs(goal.az - cam.az) + Math.abs(goal.el - cam.el);
     cam.az += (goal.az - cam.az) * 0.14; cam.el += (goal.el - cam.el) * 0.14;
-    if (R && (playing || turn > 0.0005 || !still)) { frame(move.at(t)); still = !playing && turn <= 0.0005; }
+    if (R && (playing || turn > 0.0005 || !still)) { frame(); still = !playing && turn <= 0.0005; }
     raf = requestAnimationFrame(tick);
   }
   if (R && typeof requestAnimationFrame === "function") raf = requestAnimationFrame(tick);
@@ -262,7 +264,9 @@ export function mountFigure(canvas, move, o) {
     play(on) { playing = !!on; still = false; }, slow(on) { rate = on ? 0.37 : 1; },
     view() { vi = (vi + 1) % VIEWS.length; const v = VIEWS[vi]; goal.az = v[1]; goal.el = v[2]; const two = 2 * Math.PI; cam.az = (((cam.az - goal.az + Math.PI) % two) + two) % two - Math.PI + goal.az; still = false; return v[0]; },
     turn(dx) { goal.az = cam.az = cam.az - dx * 0.012; still = false; },
-    at(sec, az, el) { t = sec; if (az != null) { cam.az = goal.az = az; cam.el = goal.el = el; } if (R) { foc = null; frame(move.at(t)); } },
+    at(sec, az, el) { t = sec; drawn = null; if (az != null) { cam.az = goal.az = az; cam.el = goal.el = el; } if (R) { foc = null; frame(); } },
+    /* where the frame last drawn was in the loop, and its pose (with nothing to draw on: where the clock is) */
+    where() { return drawn || head(); },
     stop() { dead = true; if (raf && typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf); },
   };
 }

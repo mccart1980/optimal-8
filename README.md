@@ -1055,6 +1055,14 @@ After changing the icon, raise the `?v=` number on the two icon links in
   metres a second) and `cut` (it ends somewhere else and starts again).
   `sessionCatalog` carries each card's `itemId`, so the tests can check
   that every id a figure is matched by is an item the programmes show.
+  Brief 56 adds levels 2 and 3 of the eight primal lines and the Cossack
+  squat's weight at the chest (levels 3 to 5): 17 more, 152 in all, mapped
+  in `BY_LEVEL`. The player now asks `lapAt(move, t)` (figure.js) where a
+  loop is: the time within the lap, the floor's run added up lap on lap,
+  and whether the lap is in its second half. Before, the clock ran on past
+  the end, so a figure that doesn't wrap its own time (Flow 1) stopped after
+  one lap and a `swap` figure's orange parts stayed on the second side.
+  The handle's `where()` gives the playhead and pose of the frame last drawn.
 - `src/library.js` — exercise-library.md read into entries, and the matching
   of a row's name to its entry. `src/library.test.jsx` is the build check.
 - `src/prep.js` — PREP as data: the fourteen-week calendar row by row, the lift

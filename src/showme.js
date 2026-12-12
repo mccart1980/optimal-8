@@ -35,13 +35,14 @@ export const TWO = {
 export const NEEDS = { s9090: "turn your chest round", wrist_push: "in front of your stomach" };
 /* the ladders: the figure for each level from level 1 on; a level with no figure yet is left off the end */
 export const BY_LEVEL = {
-  pm_long: ["high_bear"], pm_bear: ["bear_walk"], pm_crab: ["crab_walk"], pm_ape: ["gorilla"],
-  pm_switch: ["bear_crab"], pm_roll: ["reach_roll"], pm_flow: ["flow_1"],
+  /* brief 56: levels 2 and 3 of the eight primal lines */
+  pm_long: ["high_bear", "long_2", "long_3"], pm_bear: ["bear_walk", "bear_2", "bear_3"], pm_crab: ["crab_walk", "crab_2", "crab_3"], pm_ape: ["gorilla", "ape_2", "ape_3"],
+  pm_switch: ["bear_crab", "switch_2", "switch_3"], pm_roll: ["reach_roll", "roll_2", "roll_3"], pm_flow: ["flow_1", "flow_2", "flow_3"],
   mv_balance: ["balance", "balance", "balance"],
   /* brief 54: the flow evenings' ladders and the morning block's */
-  pm_squat: ["low_walk"], mv_squat: ["deep_squat_1", "deep_squat_2", "deep_squat_3"], mv_kneel: ["kneel_1", "kneel_2", "kneel_3"],
+  pm_squat: ["low_walk", "squat_2", "squat_3"], mv_squat: ["deep_squat_1", "deep_squat_2", "deep_squat_3"], mv_kneel: ["kneel_1", "kneel_2", "kneel_3"],
   mv_floor: ["floor_stand_1", "floor_stand_2"], mv_slr: ["hip_march_1", "hip_march_2", "hip_march_3"],
-  mv_ktw: ["knee_wall", "knee_wall_w", "knee_wall_w"], mv_cossack: ["cossack_1", "cossack_2"],
+  mv_ktw: ["knee_wall", "knee_wall_w", "knee_wall_w"], mv_cossack: ["cossack_1", "cossack_2", "cossack_3", "cossack_3", "cossack_3"],
   /* brief 55: the hip pair, at home and in the gym, and the Turkish get-up (a shoe at level 1, the weight from level 2) */
   mv_copen: ["copen_1", "copen_2", "copen_3"], mv_star: ["star_1", "star_2", "star_3"], mv_getup: ["getup_1", "getup_2", "getup_2", "getup_2", "getup_2"],
 };

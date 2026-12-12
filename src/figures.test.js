@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { DIM, solve, strain, mirror, seq, len, sub } from "./figure.js";
+import { DIM, solve, strain, mirror, seq, len, sub, lapAt } from "./figure.js";
 import { MOVES, FLOW_NET, CHIN_BAR } from "./moves.js";
 import { VIEWS, layout } from "./figure-gl.js";
 import { ONE, TWO, NEEDS, BY_LEVEL, GYM_IDS, GYM_NAMES, GYM_ID_NAMES, GYM_LADDERS, ROWS, ROW_LADDERS, LADDER_CARD, figureOf, figureOfGym, figureOfRow, levelOn } from "./showme.js";
@@ -32,6 +32,10 @@ import { primalCards } from "./routines.js";
      knee and ankle pushes have theirs; a row of the morning block
      gets a figure only for its own move; and each new figure does
      what its card says
+   · (brief 56) levels 2 and 3 of the eight primal lines and the
+     Cossack squat's weight at the chest each do what their level
+     says; and the player starts a figure again every lap, the floor
+     running on and a two-sided figure back on its first side
    ================================================================ */
 const IDS = Object.keys(MOVES);
 const PARTS = ["pelvis", "waist", "chest", "neck", "head", "uaR", "uaL", "faR", "faL", "hdR", "hdL", "thR", "thL", "snR", "snL", "ftR", "ftL"];
@@ -141,16 +145,17 @@ describe("which card shows which figure", () => {
   });
   it("the flow evenings (brief 54): a figure on every card at level 1, the left side mirrored", () => {
     const got = (w, lv) => primalCards(w, {}, lv || {}).map((c) => c.n + " = " + fig(c));
-    const own = (w, lv) => got(w, lv).filter((x) => /= (deep_|floor_|low_walk|kneel_|hip_|pigeon|neck_push|crab_reach|seated_|behind_|knee_wall)/.test(x) || / = $/.test(x));
+    const own = (w, lv) => got(w, lv).filter((x) => /= (deep_|floor_|low_walk|squat_|kneel_|hip_|pigeon|neck_push|crab_reach|seated_|behind_|knee_wall)/.test(x) || / = $/.test(x));
     expect(got("A").filter((x) => / = $/.test(x))).toEqual([]); expect(got("B").filter((x) => / = $/.test(x))).toEqual([]);
     expect(own("A")).toEqual(["DEEP SQUAT = deep_squat_1", "FLOOR HIP EXTENSION = floor_hip", "THE SQUAT LINE = low_walk", "90/90 TO KNEELING = kneel_1", "FLOOR TO STANDING = floor_stand_1",
       "SEATED HIP MARCH = hip_march_1", "HIP FLEXOR AND HAMSTRING — RIGHT FOOT FORWARD = hip_ham", "HIP FLEXOR AND HAMSTRING — LEFT FOOT FORWARD = hip_ham flipped",
       "PIGEON — RIGHT LEG IN FRONT = pigeon", "PIGEON — LEFT LEG IN FRONT = pigeon flipped"]);
     expect(own("B")).toEqual(["NECK RANGE WITH PUSHES = neck_push", "CRAB REACH = crab_reach", "SEATED TURN = seated_turn", "SEATED REACH = seated_reach",
       "BEHIND-THE-BACK SHOULDER STRETCH = behind_back", "LOADED KNEE TO WALL — RIGHT FOOT FORWARD = knee_wall", "LOADED KNEE TO WALL — LEFT FOOT FORWARD = knee_wall flipped"]);
-    /* each ladder's own figure for its level; the squat line past its low walk has none yet */
+    /* each ladder's own figure for its level; the squat line past its duck walk has none yet */
     const up = { mv_squat: 3, mv_kneel: 3, mv_floor: 2, mv_slr: 2, mv_ktw: 2, pm_squat: 2 };
-    expect(own("A", up)).toEqual(["DEEP SQUAT = deep_squat_3", "FLOOR HIP EXTENSION = floor_hip", "THE SQUAT LINE = ", "90/90 TO KNEELING = kneel_3", "FLOOR TO STANDING = floor_stand_2",
+    expect(own("A", { pm_squat: 3 })[2]).toBe("THE SQUAT LINE = squat_3"); expect(own("A", { pm_squat: 4 })[2]).toBe("THE SQUAT LINE = ");
+    expect(own("A", up)).toEqual(["DEEP SQUAT = deep_squat_3", "FLOOR HIP EXTENSION = floor_hip", "THE SQUAT LINE = squat_2", "90/90 TO KNEELING = kneel_3", "FLOOR TO STANDING = floor_stand_2",
       "SEATED HIP MARCH = hip_march_2", "HIP FLEXOR AND HAMSTRING — RIGHT FOOT FORWARD = hip_ham", "HIP FLEXOR AND HAMSTRING — LEFT FOOT FORWARD = hip_ham flipped",
       "PIGEON — RIGHT LEG IN FRONT = pigeon", "PIGEON — LEFT LEG IN FRONT = pigeon flipped"]);
     expect(own("B", up).slice(5)).toEqual(["LOADED KNEE TO WALL — RIGHT FOOT FORWARD = knee_wall_w", "LOADED KNEE TO WALL — LEFT FOOT FORWARD = knee_wall_w flipped"]);
@@ -163,7 +168,8 @@ describe("which card shows which figure", () => {
   it("a ladder card past the figures made so far has no button, and a level-1 figure never shows for level 2", () => {
     const c = primalCards("practice", {}, {}).find((x) => x.lv === "pm_long");
     expect(figureOf(c).id).toBe("high_bear");
-    expect(figureOf(Object.assign({}, c, { level: c.level.replace("LEVEL 1 OF", "LEVEL 2 OF") }))).toBe(null);
+    expect(figureOf(Object.assign({}, c, { level: c.level.replace("LEVEL 1 OF", "LEVEL 2 OF") })).id).toBe("long_2");
+    expect(figureOf(Object.assign({}, c, { level: c.level.replace("LEVEL 1 OF", "LEVEL 4 OF") }))).toBe(null);
     expect(figureOf(Object.assign({}, c, { level: "" }))).toBe(null);
   });
   it("no card of any routine picks up a figure by sharing part of a name", () => {
@@ -297,8 +303,12 @@ describe("which row of the morning block shows which figure", () => {
     expect(row("A-skips")).toBe("a_skips"); expect(row("Suitcase carry")).toBe("suitcase"); expect(row("Cable external rotation at shoulder height")).toBe("cable_turn");
     expect(row("The bear line", "pm_bear")).toBe("bear_walk"); expect(row("The crab line", "pm_crab")).toBe("crab_walk"); expect(row("The squat line", "pm_squat")).toBe("low_walk");
     expect(row("Cossack squats", "mv_cossack")).toBe("cossack_1"); expect(row("Cossack squats", "mv_cossack", 2)).toBe("cossack_2");
+    /* brief 56: levels 2 and 3 of the lines; the Cossack squat's weight at the chest from level 3 */
+    expect(row("The bear line", "pm_bear", 2)).toBe("bear_2"); expect(row("The bear line", "pm_bear", 3)).toBe("bear_3"); expect(row("The crab line", "pm_crab", 2)).toBe("crab_2"); expect(row("The crab line", "pm_crab", 3)).toBe("crab_3");
+    expect(row("The squat line", "pm_squat", 2)).toBe("squat_2"); expect(row("The squat line", "pm_squat", 3)).toBe("squat_3");
+    [3, 4, 5].forEach((n) => expect(row("Cossack squats", "mv_cossack", n)).toBe("cossack_3"));
     /* a level not drawn yet, a ladder under another name, a ladder's row with no ladder, and rows that are not these moves */
-    expect(row("Cossack squats", "mv_cossack", 3)).toBe(""); expect(row("The bear line", "pm_bear", 2)).toBe(""); expect(row("The squat line", "pm_squat", 2)).toBe("");
+    expect(row("The bear line", "pm_bear", 4)).toBe(""); expect(row("The crab line", "pm_crab", 4)).toBe(""); expect(row("The squat line", "pm_squat", 4)).toBe("");
     expect(row("The squat line", "pm_bear")).toBe(""); expect(row("Cossack squats")).toBe(""); expect(row("Turkish get-up")).toBe("");
     ["Easy bike", "Leg swings, slow", "Skips", "Bar", "20 m @ 60%", "Bike sprints", "Practice throws", "Then two easy throws of each", "Push-up", "Dips", "Box jumps"].forEach((n) => expect(row(n), n).toBe(""));
     /* brief 55: the ring hold, the dips, the jumps and the passes; the Turkish get-up with a shoe at level 1 and the weight from level 2 */
@@ -529,7 +539,7 @@ describe("the figures of brief 55 do what their cards say", () => {
   it("the jumps: onto the box, off it and up, forward and held, and with the trap bar", () => {
     const fast = Object.keys(MOVES).filter((id) => MOVES[id].fast).sort(), cut = Object.keys(MOVES).filter((id) => MOVES[id].cut).sort();
     expect(fast).toEqual(["box_jump", "broad_jump", "chest_pass", "depth_jump", "far_throw", "hook_throw", "kneel_box", "scoop_throw", "shotput_throw", "tb_jump"]); fast.forEach((id) => expect(MOVES[id].fast).toBe(9.5));
-    expect(cut).toEqual(["broad_jump", "depth_jump", "far_throw", "kneel_box"]);
+    expect(cut).toEqual(["broad_jump", "depth_jump", "far_throw", "kneel_box", "roll_2"]);
     expect(most("box_jump", (J) => J.anR[1])).toBeGreaterThan(0.8); const on = solve(MOVES.box_jump.at(2.2)); expect(on.anR[1]).toBeCloseTo(0.6 + DIM.ANK, 6); expect(on.p[1]).toBeGreaterThan(1.5);
     /* never jumps down: on the way back one foot is on the floor before the other leaves the box */
     const down = solve(MOVES.box_jump.at(3.42)); expect(down.anR[1]).toBeCloseTo(DIM.ANK, 2); expect(down.anL[1]).toBeGreaterThan(0.6);
@@ -576,6 +586,152 @@ describe("the figures of brief 55 do what their cards say", () => {
     expect(MOVES.getup_1.props(solve(MOVES.getup_1.at(1))).length).toBe(1); expect(MOVES.getup_2.props(solve(MOVES.getup_2.at(1)))[0].ball).toBeTruthy();
     still("ring_support", ["wrR", "wrL"], 1e-6); each("ring_support", (J) => { expect(d(J.shR, J.wrR)).toBeGreaterThan(0.53); expect(J.gR + J.gL).toBe(2); expect(Math.abs(J.c[0] - J.p[0])).toBeLessThan(0.03); });
     expect(MOVES.ring_support.at(0.2).sho[0]).toBeGreaterThan(0.03); expect(MOVES.ring_support.at(2.5).sho[0]).toBeLessThan(-0.015); expect(solve(MOVES.ring_support.at(2.5)).c[1]).toBeGreaterThan(solve(MOVES.ring_support.at(0.2)).c[1] + 0.05);
+  });
+});
+
+describe("the player comes round (brief 56)", () => {
+  it("after a lap the figure starts again, the floor keeps running on, and a two-sided figure shows its first side again", () => {
+    IDS.forEach((id) => { const m = MOVES[id], a = lapAt(m, 1), b = lapAt(m, m.dur + 1), c = lapAt(m, 3 * m.dur + 1);
+      expect(a.t, id).toBe(1); expect(b.t, id).toBeCloseTo(1, 9); expect(c.t, id).toBeCloseTo(1, 6);
+      expect(lapAt(m, m.dur * 0.25).second, id).toBe(false); expect(lapAt(m, m.dur * 0.75).second, id).toBe(true);
+      expect(lapAt(m, m.dur * 1.25).second, id).toBe(false); expect(lapAt(m, m.dur * 1.75).second, id).toBe(true);
+      /* the floor never jumps back at the restart, and every lap adds the same run */
+      const e0 = lapAt(m, m.dur - 1e-5).off, e1 = lapAt(m, m.dur + 1e-5).off; expect(Math.hypot(e1[0] - e0[0], e1[1] - e0[1]), id).toBeLessThan(0.001);
+      const n = m.travel ? m.travel(m.dur) : [0, 0]; expect(c.off[0], id).toBeCloseTo(a.off[0] + 3 * n[0], 6); expect(c.off[1], id).toBeCloseTo(a.off[1] + 3 * n[1], 6); });
+    /* Flow 1 used to stop after its first lap with the floor still running: a lap on, it is where it was */
+    const f = MOVES.flow_1, on = lapAt(f, f.dur + 5);
+    expect(d(solve(f.at(on.t)).p, solve(f.at(5)).p)).toBeLessThan(1e-9); expect(on.off[0]).toBeCloseTo(FLOW_NET + f.travel(5)[0], 9);
+    expect(d(solve(f.at(f.dur + 5)).p, solve(f.at(5)).p)).toBeGreaterThan(0.05);
+  });
+});
+
+describe("the figures of brief 56 do what their levels say", () => {
+  const norm = (v) => { const l = len(v); return [v[0] / l, v[1] / l, v[2] / l]; };
+  const scan = (id, fn, n) => { const m = MOVES[id], N = n || 240; let lo = Infinity, hi = -Infinity; for (let i = 0; i < N; i++) { const t = m.dur * i / N, v = fn(solve(m.at(t)), t, m); if (v == null) continue; lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; };
+  const LINES = { pm_long: ["high_bear", "long_2", "long_3"], pm_bear: ["bear_walk", "bear_2", "bear_3"], pm_crab: ["crab_walk", "crab_2", "crab_3"], pm_squat: ["low_walk", "squat_2", "squat_3"],
+    pm_ape: ["gorilla", "ape_2", "ape_3"], pm_switch: ["bear_crab", "switch_2", "switch_3"], pm_roll: ["reach_roll", "roll_2", "roll_3"], pm_flow: ["flow_1", "flow_2", "flow_3"] };
+  it("which level shows which figure: levels 1 to 3 of the eight primal lines, none yet at level 4; the Cossack squat's weight from level 3", () => {
+    Object.keys(LINES).forEach((k) => expect(BY_LEVEL[k], k).toEqual(LINES[k]));
+    expect(BY_LEVEL.mv_cossack).toEqual(["cossack_1", "cossack_2", "cossack_3", "cossack_3", "cossack_3"]);
+    /* the cards themselves, at each level: the level line picks the figure */
+    const at = (n) => { const lv = {}, got = {}; Object.keys(LINES).forEach((k) => { lv[k] = n; });
+      ["practice", "A", "B"].forEach((w) => primalCards(w, {}, lv).forEach((c) => { if (LINES[c.lv]) { expect(levelOn(c), c.lv).toBe(n); got[c.lv] = (figureOf(c) || {}).id || ""; } })); return got; };
+    [1, 2, 3].forEach((n) => { const got = at(n); Object.keys(LINES).forEach((k) => expect(got[k], k + " level " + n).toBe(LINES[k][n - 1])); });
+    const four = at(4); Object.keys(LINES).forEach((k) => expect(four[k], k + " level 4").toBe(""));
+    /* each has its own name, and a note that ends without a full stop */
+    [].concat(...Object.values(LINES)).concat(["cossack_3"]).forEach((id) => { expect(MOVES[id].name.length, id).toBeGreaterThan(5); expect(MOVES[id].note.length, id).toBeLessThan(134); });
+  });
+  it("the bear line: every direction and back to where it began; the low tiger crawl with its knees an inch off the floor and its back flat", () => {
+    const b = MOVES.bear_2, W = 4.4, L = W + 0.45, v = MOVES.bear_walk.travel(MOVES.bear_walk.dur)[0];
+    expect(b.dur).toBeCloseTo(4 * L, 9);
+    expect(b.travel(W - 0.01)[0]).toBeGreaterThan(2 * v - 0.01); expect(b.travel(W / 2)[1]).toBe(0); expect(b.travel(L + W - 0.01)[0]).toBeLessThan(0.01); expect(b.travel(L + W / 2)[0]).toBeCloseTo(v, 6);
+    expect(b.travel(2 * L + W - 0.01)[1]).toBeGreaterThan(2 * v - 0.01); expect(b.travel(2 * L + W / 2)[0]).toBe(0); expect(b.travel(3 * L + W - 0.01)[1]).toBeLessThan(0.01); expect(b.travel(b.dur - 0.01)).toEqual([0, 0]);
+    /* sideways the hands and feet step across, not along */
+    const s0 = solve(b.at(2 * L + 0.3)), s1 = solve(b.at(2 * L + 1.2)); expect(Math.abs(s0.wrR[0] - s1.wrR[0])).toBeLessThan(1e-9); expect(Math.abs(s0.wrL[2] - s1.wrL[2]) + Math.abs(s0.wrR[2] - s1.wrR[2])).toBeGreaterThan(0.05);
+    const kn = scan("bear_3", (J) => Math.min(J.knR[1], J.knL[1])), kx = scan("bear_3", (J) => Math.max(J.knR[1], J.knL[1]));
+    expect(kn[0]).toBeGreaterThan(0.06); expect(kx[1]).toBeLessThan(0.14); expect(kx[1]).toBeLessThan(scan("bear_walk", (J) => Math.min(J.knR[1], J.knL[1]))[0] - 0.08);
+    expect(scan("bear_3", (J) => Math.abs(J.p[1] - J.c[1]))[1]).toBeLessThan(0.001); expect(scan("bear_3", (J) => Math.abs(J.p[2]) + Math.abs(J.c[2]))[1]).toBe(0);
+    expect(MOVES.bear_3.travel(MOVES.bear_3.dur)[0]).toBeLessThan(v);
+  });
+  it("the crab line: the hips level with the knees and shoulders like a table top; one hand and the opposite foot touched together above, the hips staying up", () => {
+    expect(scan("crab_walk", (J) => J.p[1])[1]).toBeLessThan(0.25); expect(scan("crab_2", (J) => J.p[1])[0]).toBeGreaterThan(0.45);
+    expect(scan("crab_2", (J) => Math.max(Math.abs(J.knR[1] - J.p[1]), Math.abs(J.knL[1] - J.p[1]), Math.abs(J.shR[1] - J.p[1])))[1]).toBeLessThan(0.06);
+    expect(MOVES.crab_2.travel(1)[0]).toBeGreaterThan(0);
+    const c = MOVES.crab_3, lap = MOVES.crab_2.travel(MOVES.crab_2.dur)[0], W = 1.5 * MOVES.crab_2.dur, t1 = W + 1.1, t2 = c.dur / 2 + t1;
+    expect(c.swap).toBe(true); expect(c.travel(W)[0]).toBeCloseTo(1.5 * lap, 9); expect(c.travel(t1)[0]).toBeCloseTo(1.5 * lap, 9); expect(c.travel(c.dur)[0]).toBeCloseTo(3 * lap, 9);
+    const a = solve(c.at(t1)), b = solve(c.at(t2));
+    expect(d(a.wrR, a.anL)).toBeLessThan(0.2); expect(a.wrR[1]).toBeGreaterThan(0.9); expect(a.wrL[1]).toBeLessThan(0.05); expect(a.anR[1]).toBeLessThan(0.08);
+    expect(d(b.wrL, b.anR)).toBeLessThan(0.2); expect(b.wrL[1]).toBeGreaterThan(0.9); expect(b.wrR[1]).toBeLessThan(0.05); expect(b.anL[1]).toBeLessThan(0.08);
+    expect(scan("crab_3", (J) => J.p[1])[0]).toBeGreaterThan(0.45);
+  });
+  it("the squat line: the horse walk wide and level, the swinging foot coming round past the other; the duck walk with the hips below the knees and the heels down", () => {
+    const down = (J) => J.anR[1] < 0.076 && J.anL[1] < 0.076;
+    expect(scan("squat_2", (J) => (down(J) ? J.anR[2] - J.anL[2] : null))[0]).toBeGreaterThan(0.6); expect(scan("squat_2", (J) => J.anR[2])[0]).toBeLessThan(0.15);
+    expect(scan("squat_2", (J) => (down(J) ? Math.max(J.hpR[1] - J.knR[1], J.hpL[1] - J.knL[1]) : null))[1]).toBeLessThan(0.12);
+    expect(MOVES.squat_2.at(0).rfd[2]).toBeGreaterThan(0.2); expect(MOVES.squat_2.at(0).lfd[2]).toBeLessThan(-0.2);
+    ["squat_2", "squat_3"].forEach((id) => { const h = scan(id, (J) => J.head[1]); expect(h[1] - h[0], id).toBeLessThan(1e-9); expect(MOVES[id].travel(1)[0], id).toBeGreaterThan(0.05);
+      expect(scan(id, (J) => Math.min(J.anR[1], J.anL[1]))[1], id).toBeLessThan(0.08); expect(scan(id, (J) => Math.max(d(J.wrR, J.c), d(J.wrL, J.c)))[1], id).toBeLessThan(0.3); });
+    expect(scan("squat_3", (J) => J.p[1] - Math.min(J.knR[1], J.knL[1]))[1]).toBeLessThan(-0.05); expect(scan("squat_2", (J) => J.p[1] - Math.max(J.knR[1], J.knL[1]))[0]).toBeGreaterThan(-0.05); expect(scan("squat_3", (J) => J.c[1] - J.p[1])[0]).toBeGreaterThan(0.4);
+    expect(scan("squat_3", (J) => J.p[1])[1]).toBeLessThan(scan("squat_2", (J) => J.p[1])[0] - 0.15);
+  });
+  it("the long line: the elephant walk on straight arms and legs, the same-side hand and foot together; the walk-out through one straight line, hips sunk, hips high, feet walked to the hands", () => {
+    const m = MOVES.long_2; let same = 0, cross = 0;
+    for (let i = 0; i < 100; i++) { const J = solve(m.at(m.dur * i / 100)), h = J.wrR[1] > 0.06, fr = J.anR[1] > 0.1, fl = J.anL[1] > 0.1; if (h && fr) same++; if (h && fl) cross++; }
+    expect(same).toBeGreaterThan(15); expect(cross).toBe(0);
+    expect(scan("long_2", (J) => Math.min(J.wrR[1] < 0.036 ? d(J.shR, J.wrR) : 9, J.wrL[1] < 0.036 ? d(J.shL, J.wrL) : 9))[0]).toBeGreaterThan(0.525);
+    expect(scan("long_2", (J) => Math.min(J.anR[1] < 0.088 ? d(J.hpR, J.anR) : 9, J.anL[1] < 0.088 ? d(J.hpL, J.anL) : 9))[0]).toBeGreaterThan(0.82);
+    expect(scan("long_2", (J) => J.p[1])[0]).toBeGreaterThan(0.8); expect(scan("high_bear", (J) => Math.min(d(J.hpR, J.anR), d(J.hpL, J.anL)))[0]).toBeLessThan(0.8);
+    const w = MOVES.long_3, J = (t) => solve(w.at(t)), X = (t, k) => J(t)[k][0] + w.travel(t)[0];
+    expect(J(0.2).head[1]).toBeGreaterThan(1.6); expect(J(w.dur - 0.1).head[1]).toBeGreaterThan(1.6); expect(w.travel(w.dur)).toEqual([0.9, 0]);
+    /* the straight line: seen from the side, the hips on the line from the chest to the ankles; both hands down */
+    const p = J(3.66), a = [p.c[0] - p.anR[0], p.c[1] - p.anR[1]], h = [p.p[0] - p.anR[0], p.p[1] - p.anR[1]], away = Math.abs(a[0] * h[1] - a[1] * h[0]) / Math.hypot(a[0], a[1]);
+    expect(away).toBeLessThan(0.02); expect(Math.abs(J(5.0).p[1] - J(3.66).p[1])).toBeGreaterThan(0.15); expect(p.wrR[1]).toBeLessThan(0.05); expect(p.wrL[1]).toBeLessThan(0.05); expect(X(3.66, "wrR") - X(3.66, "anR")).toBeGreaterThan(1.2);
+    const sunk = J(5.0), high = J(6.7);
+    expect(sunk.p[1]).toBeLessThan(0.25); expect(sunk.c[1] - sunk.p[1]).toBeGreaterThan(0.2); expect(high.p[1]).toBeGreaterThan(0.7); expect(high.c[1]).toBeLessThan(high.p[1] - 0.25);
+    expect(high.wrR[1]).toBeLessThan(0.05); expect(high.anR[1]).toBeLessThan(0.08); expect(high.anL[1]).toBeLessThan(0.08);
+    /* the hands stay where they walked to and the feet come up to them */
+    expect(Math.abs(X(9.0, "wrR") - X(3.66, "wrR"))).toBeLessThan(0.01); expect(X(w.dur - 0.1, "anR") - X(3.66, "anR")).toBeGreaterThan(0.85);
+  });
+  it("the ape line: three hops one way and three back, hands down first; the gorilla walk forward, the feet landing outside the hands", () => {
+    const a = MOVES.ape_2, Z = (t, k) => solve(a.at(t))[k][2] + a.travel(t)[1];
+    [0, 0.5, 1, 1.5, 1, 0.5, 0].forEach((z, i) => expect(Z(Math.min(a.dur - 0.01, 0.2 + i * 1.65), "p"), "hop " + i).toBeCloseTo(z, 2));
+    expect(scan("ape_2", (J) => Math.min(J.anR[1], J.anL[1]))[1]).toBeGreaterThan(0.2);
+    expect((Z(1.06, "wrR") + Z(1.06, "wrL")) / 2 - (Z(1.06, "anR") + Z(1.06, "anL")) / 2).toBeGreaterThan(0.3); expect(solve(a.at(1.06)).anR[1]).toBeLessThan(0.08);
+    const g = MOVES.ape_3, J = (t) => solve(g.at(t)), X = (t, k) => J(t)[k][0] + g.travel(t)[0];
+    expect(g.travel(g.dur)[0]).toBeCloseTo(1.16, 9); expect(X(0.96, "wrR") - X(0.96, "anR")).toBeGreaterThan(0.6); expect(J(0.96).anR[1]).toBeLessThan(0.08);
+    expect(scan("ape_3", (J2) => Math.min(J2.anR[1], J2.anL[1]))[1]).toBeGreaterThan(0.2);
+    [1.6, 3.0].forEach((t) => { const q = J(t); expect(Math.abs(X(t, "wrR") - X(t, "anR")), "at " + t).toBeLessThan(0.15); expect(q.anR[2] - q.wrR[2]).toBeGreaterThan(0.1); expect(q.wrL[2] - q.anL[2]).toBeGreaterThan(0.1); expect(q.anR[1]).toBeLessThan(0.08); expect(q.wrR[1]).toBeLessThan(0.05); });
+  });
+  it("the switches: the side kick straight out to the side an inch off the floor, the free hand at the chest; the front kick straight out in front from the crab, heel off the floor, hips low; then the other side", () => {
+    const side = (m, t, K, O) => { const J = solve(m.at(t)), leg = sub(J["an" + K], J["hp" + K]); return { J, leg, L: len(leg), free: d(J["wr" + O], J.c), hand: J["wr" + K][1], ball: J["bl" + O][1], an: J["an" + K][1] }; };
+    const s = MOVES.switch_2; expect(s.swap).toBe(true);
+    [[2.4, "L", "R", 1], [s.dur / 2 + 2.4, "R", "L", -1]].forEach(([t, K, O, sg]) => { const k = side(s, t, K, O);
+      expect(k.L, K).toBeGreaterThan(0.83); expect(sg * k.leg[2] / k.L, K).toBeGreaterThan(0.85); expect(k.an).toBeGreaterThan(0.03); expect(k.an).toBeLessThan(0.15);
+      expect(k.free).toBeLessThan(0.25); expect(k.hand).toBeLessThan(0.05); expect(k.ball).toBeLessThan(0.05); });
+    const f = MOVES.switch_3; expect(f.swap).toBe(true);
+    [[3.9, "L", "R"], [f.dur / 2 + 3.9, "R", "L"]].forEach(([t, K, O]) => { const k = side(f, t, K, O), J = k.J, front = norm([J.p[0] - J.c[0], 0, J.p[2] - J.c[2]]);
+      expect(k.L, K).toBeGreaterThan(0.83); expect((k.leg[0] * front[0] + k.leg[2] * front[2]) / k.L, K).toBeGreaterThan(0.85); expect(k.an).toBeGreaterThan(0.1); expect(k.an).toBeLessThan(0.25);
+      expect(J.p[1]).toBeLessThan(0.3); expect(J.c[1]).toBeGreaterThan(J.p[1] + 0.2); expect(J.wrR[1]).toBeLessThan(0.05); expect(J.wrL[1]).toBeLessThan(0.05); expect(J["an" + O][1]).toBeLessThan(0.08); });
+    /* between the two sides each is back in the bear: both hands and the balls of both feet down, hips above the knees */
+    [s, f].forEach((m) => [m.dur / 2 - 0.2, m.dur - 0.2].forEach((t) => { const J = solve(m.at(t)); ["wrR", "wrL"].forEach((k) => expect(J[k][1]).toBeLessThan(0.05)); ["blR", "blL"].forEach((k) => expect(J[k][1]).toBeLessThan(0.06)); expect(J.p[1]).toBeGreaterThan(0.6); }));
+  });
+  it("the rolls: back onto the shoulder blades and up onto the feet, the second time landing sideways; the side fall down one side with that arm long on the mat, the head never touching", () => {
+    const r = MOVES.roll_2, J = (t) => solve(r.at(t)); expect(r.cut).toBe(true);
+    expect(J(0.3).p[1]).toBeLessThan(0.2); expect(d(J(0.3).wrR, J(0.3).anR)).toBeLessThan(0.3);
+    [1.5, 5.0].forEach((t) => { const q = J(t); expect(q.c[1]).toBeLessThan(0.2); expect(q.p[1]).toBeGreaterThan(q.c[1] + 0.3); expect(q.head[1]).toBeGreaterThan(0.15); expect(q.anR[1]).toBeGreaterThan(0.5); });
+    const up = J(2.7), turned = J(6.2);
+    [up, turned].forEach((q) => { expect(q.anR[1]).toBeLessThan(0.08); expect(q.anL[1]).toBeLessThan(0.08); expect(q.p[1]).toBeLessThan(0.35); expect(q.c[1]).toBeGreaterThan(q.p[1] + 0.4); });
+    expect(up.c[0] - up.p[0]).toBeGreaterThan(0.15); expect(Math.abs(up.c[2] - up.p[2])).toBeLessThan(1e-9);
+    expect(Math.abs(turned.c[2] - turned.p[2])).toBeGreaterThan(0.15); expect(Math.abs(turned.c[0] - turned.p[0])).toBeLessThan(1e-9);
+    expect(scan("roll_2", (q) => q.head[1])[0]).toBeGreaterThan(0.15);
+    const f = MOVES.roll_3, F = (t) => solve(f.at(t));
+    expect(scan("roll_3", (q) => q.head[1])[0]).toBeGreaterThan(0.25);
+    [[2.4, "R", 1], [f.dur / 2 + 2.4, "L", -1]].forEach(([t, K, sg]) => { const q = F(t); expect(q.c[1], K).toBeLessThan(0.2); expect(q["wr" + K][1]).toBeLessThan(0.06); expect(d(q["sh" + K], q["wr" + K])).toBeGreaterThan(0.45);
+      expect(sg * q["wr" + K][2]).toBeGreaterThan(0.6); expect(q["sh" + K][1] - q["sh" + (K === "R" ? "L" : "R")][1]).toBeLessThan(-0.1); expect(q["sh" + K][1]).toBeGreaterThan(0.05); });
+    [0.3, f.dur / 2 - 0.3, f.dur - 0.3].forEach((t) => { const q = F(t); expect(q.p[1]).toBeLessThan(0.3); expect(q.anR[1]).toBeLessThan(0.08); expect(q.anL[1]).toBeLessThan(0.08); expect(q.head[1]).toBeGreaterThan(0.85); });
+  });
+  it("the flows: Flow 2 is Flow 1's round, then the squat, stood tall, and the hop back; Flow 3 the bear, the switch there and back, the ape twice each way", () => {
+    const one = MOVES.flow_1, two = MOVES.flow_2, three = MOVES.flow_3, W = (m, t, k) => { const q = solve(m.at(t)), o = m.travel(t); return [q[k][0] + o[0], q[k][1], q[k][2] + o[1]]; };
+    [two, three].forEach((m) => { expect(m.dur).toBeLessThan(30); ["p", "wrR", "anL"].forEach((k) => expect(d(solve(m.at(m.dur - 1e-5))[k], solve(m.at(0))[k])).toBeLessThan(0.001)); });
+    /* Flow 2 goes exactly as Flow 1 does for the whole of Flow 1's first round */
+    [1, 3, 5.2, 7, 9.5, 12, 13.7].forEach((t) => ["p", "c", "wrL", "anR"].forEach((k) => expect(d(W(two, t, k), W(one, t, k)), t + " " + k).toBeLessThan(1e-9)));
+    const tall = []; for (let i = 0; i < 400; i++) { const t = two.dur * i / 400; if (solve(two.at(t)).head[1] > 1.5) tall.push(t); }
+    expect(tall[0]).toBeGreaterThan(one.dur / 2); expect(tall[tall.length - 1] - tall[0]).toBeGreaterThan(0.5); expect(two.travel(two.dur)[0]).toBeCloseTo(FLOW_NET / 2, 9);
+    const sq = solve(two.at(one.dur / 2 + 0.75)); expect(sq.p[1]).toBeLessThan(0.3); expect(sq.wrR[1]).toBeLessThan(0.05); expect(sq.anR[1]).toBeLessThan(0.08); expect(sq.anL[1]).toBeLessThan(0.08);
+    /* Flow 3: the bear's four steps as Flow 1's, never standing, two hops out to the side and two back */
+    [1, 2.5, 4.3].forEach((t) => expect(d(W(three, t, "p"), W(one, t, "p"))).toBeLessThan(1e-9));
+    expect(scan("flow_3", (q) => q.head[1], 400)[1]).toBeLessThan(1); expect(three.travel(three.dur)[0]).toBeCloseTo(2 * MOVES.bear_walk.travel(MOVES.bear_walk.dur)[0], 9); expect(three.travel(three.dur)[1]).toBe(0);
+    const z = scan("flow_3", (q, t, m) => q.p[2] + m.travel(t)[1], 400); expect(z[1]).toBeGreaterThan(0.95); expect(z[1]).toBeLessThan(1.05); expect(z[0]).toBeGreaterThan(-0.05);
+    /* the switch to the crab and straight back: chest up in the crab at its turn, then the bear again before the hop */
+    const crab = solve(three.at(4.4 + 2.3)), bear = solve(three.at(4.4 + 4.6 - 0.01)); expect(crab.c[1]).toBeGreaterThan(crab.p[1] + 0.2); expect(crab.p[1]).toBeLessThan(0.3); expect(bear.p[1]).toBeGreaterThan(0.6); expect(bear.wrR[1]).toBeLessThan(0.05);
+  });
+  it("the Cossack squat from level 3: the weight held at the chest all the way down each side", () => {
+    const m = MOVES.cossack_3; expect(typeof m.props).toBe("function"); expect(MOVES.cossack_2.props).toBeUndefined();
+    for (let i = 0; i < 60; i++) { const t = m.dur * i / 60, q = m.at(t), J = solve(q), pr = m.props(J), ball = pr.find((x) => x.ball);
+      expect(q.rg[0]).toBe(1); expect(q.lg[0]).toBe(1); expect(d(J.wrR, J.c)).toBeLessThan(0.25); expect(d(J.wrL, J.c)).toBeLessThan(0.25);
+      expect(ball.ink).toBe("plate"); expect(d(ball.ball, J.c)).toBeLessThan(0.3); }
+    const z = scan("cossack_3", (J) => (J.p[1] < 0.32 ? J.p[2] : null)); expect(z[0]).toBeLessThan(-0.3); expect(z[1]).toBeGreaterThan(0.3);
+    expect(d(solve(m.at(3)).p, solve(MOVES.cossack_2.at(3)).p)).toBeLessThan(1e-9);
   });
 });
 

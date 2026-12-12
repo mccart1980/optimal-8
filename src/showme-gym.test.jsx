@@ -159,11 +159,15 @@ describe("SHOW ME on a gym card", () => {
     const now = () => screen.getByTestId("now-card");
     expect(within(now()).getByRole("button", { name: "Untick Wrist rocks" })).toBeTruthy();
     expect(within(now()).getAllByTestId("showme-row").length).toBe(5);
-    /* one level up: no support; another: a weight at the chest, not drawn yet, so no button */
+    /* one level up: no support; another: the weight held at the chest (brief 56) */
     fireEvent.click(within(now().querySelector("[data-level-id='mv_cossack']")).getByRole("button", { name: "UP" }));
     expect(rowFigures(now())).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The squat line = low_walk", "Cossack squats = cossack_2", "Then three easy box jumps = box_jump"]);
     fireEvent.click(within(now().querySelector("[data-level-id='mv_cossack']")).getByRole("button", { name: "UP" }));
-    expect(rowFigures(now())).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The squat line = low_walk", "Then three easy box jumps = box_jump"]);
+    expect(rowFigures(now())).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The squat line = low_walk", "Cossack squats = cossack_3", "Then three easy box jumps = box_jump"]);
+    /* (brief 56) the lines a level up: the bear walk in every direction, the horse walk */
+    fireEvent.click(within(now().querySelector("[data-level-id='pm_bear']")).getByRole("button", { name: "UP" }));
+    fireEvent.click(within(now().querySelector("[data-level-id='pm_squat']")).getByRole("button", { name: "UP" }));
+    expect(rowFigures(now())).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_2", "The squat line = squat_2", "Cossack squats = cossack_3", "Then three easy box jumps = box_jump"]);
   });
   it("(brief 55) Sunday's Turkish get-up: a shoe at level 1, the weight from level 2", async () => {
     await at(2027, 2, 21);
