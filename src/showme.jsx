@@ -66,8 +66,8 @@ export function ShowMe({ fig, onClose }) {
 }
 
 /* the button on the card: only where the card has a figure */
-export function ShowMeBtn({ on }) {
-  return <button data-testid="showme-open" onClick={on} style={Object.assign({}, dsp, {
+export function ShowMeBtn({ on, row }) {
+  return <button data-testid={row ? "showme-row" : "showme-open"} onClick={on} style={Object.assign({}, dsp, {
     fontSize: FS.body, fontWeight: 800, letterSpacing: .6, border: "1px solid " + soft(C.chalk), borderRadius: RAD.m, padding: "12px 14px", minHeight: 56,
-    cursor: "pointer", width: "100%", background: "transparent", color: C.chalk, marginTop: 14 })}>{words("▶ SHOW ME THE MOVE")}</button>;
+    cursor: "pointer", width: "100%", background: "transparent", color: C.chalk, marginTop: 14 }, row ? { width: "auto", margin: "0 0 14px 52px", padding: "10px 16px", minHeight: 48 } : null)}>{words(row ? "▶ SHOW ME" : "▶ SHOW ME THE MOVE")}</button>;
 }

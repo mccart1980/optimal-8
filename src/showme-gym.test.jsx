@@ -15,6 +15,9 @@ import { GYM_NAMES } from "./showme.js";
      turns
    · an exercise without a figure has no button
    · every name a figure is matched by is a card the programmes show
+   · (brief 54) the morning movement block: a SHOW ME under each row
+     that has a figure, beside the row's tick and never inside it,
+     opening that row's own move; a row without one has no button
    Strength, Power and Physique, the week of Monday 15 February 2027.
    ================================================================ */
 const SPP = { booked: false, classic: false, spp: true, fitness: "moderate", rounds: 6, mins: 3, rest: 60, weighIn: "before", emphasis: "none" };
@@ -58,6 +61,22 @@ function figures(card) {
   });
 }
 
+/* (brief 54) the morning block: each row's name and the figure its button opens, in order, each opened and shut */
+function rowFigures(card) {
+  return within(card).queryAllByTestId("showme-row").map((b) => {
+    expect(b.textContent).toBe("SHOW ME");
+    const tick = b.parentNode.querySelector("button[aria-label]");
+    expect(tick).toBeTruthy(); expect(tick.contains(b)).toBe(false); expect(b.parentNode.closest("button")).toBe(null);
+    fireEvent.click(b);
+    const s = screen.getByTestId("showme"), id = s.getAttribute("data-figure");
+    expect(s.parentNode).toBe(document.body); expect(s.getAttribute("data-flip")).toBe("0");
+    expect(within(s).getByTestId("showme-name").textContent).toBe(MOVES[id].name.toUpperCase());
+    fireEvent.click(within(s).getByTestId("showme-close"));
+    expect(screen.queryByTestId("showme")).toBe(null);
+    return tick.getAttribute("aria-label").replace(/^(Tick|Untick) /, "") + " = " + id;
+  });
+}
+
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -98,6 +117,34 @@ describe("SHOW ME on a gym card", () => {
     expect(figures(pick("Heavy Sled Sprint"))).toEqual([]);
     expect(figures(pick("Nordic Curls"))).toEqual([]);
   });
+  it("(brief 54) Monday's movement block: wrist rocks, the two lines and the Cossack squat have one each, the bike and the box jumps none; a tick still ticks; the Cossack squat's follows its level", async () => {
+    await at(2027, 2, 15);
+    const card = pick("The movement block");
+    expect(rowFigures(card)).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The squat line = low_walk", "Cossack squats = cossack_1"]);
+    expect(within(card).queryAllByTestId("showme-open")).toEqual([]);
+    expect(within(card).getByRole("button", { name: "Tick Easy bike" }).parentNode.querySelector("[data-testid=showme-row]")).toBe(null);
+    expect(within(card).getByRole("button", { name: "Tick Then three easy box jumps" }).parentNode.querySelector("[data-testid=showme-row]")).toBe(null);
+    fireEvent.click(within(card).getByRole("button", { name: "Tick Wrist rocks" }));
+    expect(screen.queryByTestId("showme")).toBe(null);
+    const now = () => screen.getByTestId("now-card");
+    expect(within(now()).getByRole("button", { name: "Untick Wrist rocks" })).toBeTruthy();
+    expect(within(now()).getAllByTestId("showme-row").length).toBe(4);
+    /* one level up: no support; another: a weight at the chest, not drawn yet, so no button */
+    fireEvent.click(within(now().querySelector("[data-level-id='mv_cossack']")).getByRole("button", { name: "UP" }));
+    expect(rowFigures(now())).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The squat line = low_walk", "Cossack squats = cossack_2"]);
+    fireEvent.click(within(now().querySelector("[data-level-id='mv_cossack']")).getByRole("button", { name: "UP" }));
+    expect(rowFigures(now())).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The squat line = low_walk"]);
+  });
+  it("(brief 54) the other mornings: the cable turn; the leg swings, the stretch and the skips; the carry", async () => {
+    const fresh = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
+    await at(2027, 2, 16);
+    expect(rowFigures(pick("The movement block"))).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The crab line = crab_walk", "Cable external rotation at shoulder height = cable_turn"]);
+    fresh(); await at(2027, 2, 18);
+    expect(rowFigures(pick("The movement block"))).toEqual(["Leg swings = leg_swings", "Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The squat line = low_walk",
+      "World's greatest stretch = worlds", "A-skips = a_skips"]);
+    fresh(); await at(2027, 2, 21);
+    expect(rowFigures(pick("The movement block"))).toEqual(["Wrist rocks = wrist_rocks", "The bear line = bear_walk", "The crab line = crab_walk", "Suitcase carry = suitcase"]);
+  }, 60000);
   it("every name a lift's figure is matched by is a card or half of a pair the programmes show", () => {
     const seen = {};
     sessionCatalog().forEach((c) => { seen[String(c.n).toLowerCase()] = 1; if (c.kind === "pair") (c.rows || []).forEach((r) => { seen[String(r.n).toLowerCase()] = 1; }); });

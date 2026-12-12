@@ -17,12 +17,19 @@ export const ONE = {
   "HANG": "hang", "DEAD HANG": "dead_hang", "NECK TURNS": "neck_turns", "CHILD'S POSE, ARMS LONG": "child",
   /* the home pushes for the forearms (brief 53): each figure does one side, then the other */
   "WRIST PUSHES": "wrist_push", "LEVER PUSHES": "lever_push", "TURN PUSHES": "turn_push",
+  /* the flow evenings' own cards (brief 54) */
+  "FLOOR HIP EXTENSION": "floor_hip", "NECK RANGE WITH PUSHES": "neck_push", "CRAB REACH": "crab_reach", "SEATED TURN": "seated_turn",
+  "SEATED REACH": "seated_reach", "BEHIND-THE-BACK SHOULDER STRETCH": "behind_back",
+  /* the home pushes for the shoulders, the calf, the knee and the ankles (brief 54) */
+  "TURN-OUT PUSH, THEN TURN-IN PUSH": "shoulder_turn", "THUMBS-UP RAISE PUSH": "raise_push", "CALF PUSH": "calf_push", "KNEE PUSH": "knee_push",
+  "ANKLE TURN-OUT PUSH, THEN TURN-IN PUSH": "ankle_push", "TOE PULL PUSH": "toe_pull",
 };
 /* done a side at a time: # is RIGHT on one card and LEFT on the next */
 export const TWO = {
   "90/90 — # LEG IN FRONT": "s9090", "COUCH STRETCH — # KNEE DOWN": "couch", "HAMSTRING STRETCH — # LEG UP": "hamstring",
   "LOWER BACK ROTATION — KNEES TO THE #": "low_back", "CROSS-BODY STRETCH — # ARM": "cross_body", "TOWEL STRETCH — # HAND ON TOP": "towel",
   "ONE-LEG REACH — STANDING ON THE # LEG": "leg_reach", "ONE-LEG BALANCE — # LEG": "balance",
+  "HIP FLEXOR AND HAMSTRING — # FOOT FORWARD": "hip_ham", "PIGEON — # LEG IN FRONT": "pigeon", "LOADED KNEE TO WALL — # FOOT FORWARD": "knee_wall",
 };
 /* words a card must carry for the figure to be its own: the same name is a shorter stretch in other routines */
 export const NEEDS = { s9090: "turn your chest round", wrist_push: "in front of your stomach" };
@@ -31,7 +38,22 @@ export const BY_LEVEL = {
   pm_long: ["high_bear"], pm_bear: ["bear_walk"], pm_crab: ["crab_walk"], pm_ape: ["gorilla"],
   pm_switch: ["bear_crab"], pm_roll: ["reach_roll"], pm_flow: ["flow_1"],
   mv_balance: ["balance", "balance", "balance"],
+  /* brief 54: the flow evenings' ladders and the morning block's */
+  pm_squat: ["low_walk"], mv_squat: ["deep_squat_1", "deep_squat_2", "deep_squat_3"], mv_kneel: ["kneel_1", "kneel_2", "kneel_3"],
+  mv_floor: ["floor_stand_1", "floor_stand_2"], mv_slr: ["hip_march_1", "hip_march_2", "hip_march_3"],
+  mv_ktw: ["knee_wall", "knee_wall_w", "knee_wall_w"], mv_cossack: ["cossack_1", "cossack_2"],
 };
+
+/* a ladder two cards share, whose figure is drawn for one of them by name */
+export const LADDER_CARD = { mv_slr: "SEATED HIP MARCH" };
+
+/* THE MORNING MOVEMENT BLOCK (brief 54): a row of the gym's warm-up card. A row is matched by its whole name, in small
+   letters; a ladder's row by its name and its ladder together, and it shows the figure for the level on its own line. */
+export const ROWS = {
+  "wrist rocks": "wrist_rocks", "leg swings": "leg_swings", "world's greatest stretch": "worlds", "a-skips": "a_skips",
+  "suitcase carry": "suitcase", "cable external rotation at shoulder height": "cable_turn",
+};
+export const ROW_LADDERS = { "the bear line": "pm_bear", "the crab line": "pm_crab", "the squat line": "pm_squat", "cossack squats": "mv_cossack" };
 
 /* THE GYM (brief 53). A tendon exercise is matched by its own id (tendons.js), whether the block is holds or slow lifts;
    a main lift by its card's whole name, in small letters. Only a card of one exercise gets a figure: never a round or a circuit. */
@@ -62,11 +84,20 @@ Object.keys(TWO).forEach((n) => { NAMES[n.replace("#", "RIGHT")] = { id: TWO[n],
 /* the level a ladder card is showing, from its own line: "LEVEL 2 OF 6 — ..." */
 export const levelOn = (card) => { const m = /^LEVEL (\d+) OF /.exec((card && card.level) || ""); return m ? Number(m[1]) : 0; };
 
+/* { id, flip } for a row of the warm-up card ({ n, lv }) and its level line, or nothing */
+export function figureOfRow(row, line) {
+  if (!row || !row.n) return null;
+  const n = String(row.n).toLowerCase();
+  if (row.lv) { if (ROW_LADDERS[n] !== row.lv) return null; const id = (BY_LEVEL[row.lv] || [])[levelOn({ level: line }) - 1]; return id ? { id, flip: false } : null; }
+  return ROWS[n] ? { id: ROWS[n], flip: false } : null;
+}
+
 /* { id, flip } for a card, or nothing; flip is the left-side card of a move done a side at a time */
 export function figureOf(card) {
   if (!card || !card.n) return null;
   const named = NAMES[card.n] || null;
-  if (card.lv) { const id = (BY_LEVEL[card.lv] || [])[levelOn(card) - 1]; return id ? { id, flip: !!(named && named.flip) } : null; }
+  if (card.lv) { if (LADDER_CARD[card.lv] && LADDER_CARD[card.lv] !== card.n) return null;
+    const id = (BY_LEVEL[card.lv] || [])[levelOn(card) - 1]; return id ? { id, flip: !!(named && named.flip) } : null; }
   if (!named) return null;
   if (NEEDS[named.id] && String(card.words || "").indexOf(NEEDS[named.id]) < 0) return null;
   return named;

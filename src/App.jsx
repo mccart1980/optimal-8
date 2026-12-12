@@ -31,7 +31,7 @@ import {
 import { Lines, CheckTaps } from "./today.jsx";
 import { CardHead, BigBtn, SetButtons, Input, Checklist, RoutineRunner, Chapter, T1, T2, T3 } from "./now.jsx";
 import { Sheet } from "./sheet.jsx";
-import { figureOfGym } from "./showme.js";
+import { figureOfGym, figureOfRow } from "./showme.js";
 import { ShowMe, ShowMeBtn } from "./showme.jsx";
 import { withMove, withFinalWeek, OPROTO } from "./movex.js";
 import { sysOn, homePushAreas, homePushEffort, homePushGate } from "./tendons.js";
@@ -1900,7 +1900,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const lvIds = card.list.filter((r) => r.lv).map((r) => r.lv);
     body = (
       <div>
-        <Checklist rows={card.list.map((r) => r.head ? r : { n: r.n, s: r.s, level: r.lv ? levelLine(lv, r.lv) : null, text: r.lib ? r.lib.map((e) => e.text).join(" ") : "" })} ticks={ticks}
+        <Checklist rows={card.list.map((r) => r.head ? r : { n: r.n, s: r.s, level: r.lv ? levelLine(lv, r.lv) : null, text: r.lib ? r.lib.map((e) => e.text).join(" ") : "",
+          fig: r.move ? figureOfRow(r, r.lv ? levelLine(lv, r.lv) : "") : null })} ticks={ticks} onShow={(f) => setSee(f)}
           onTick={(i) => { setE("wu_" + card.key, { t: Object.assign({}, ticks, { [i]: !ticks[i] }) }); buzz(20); }} />
         {lvIds.length ? <MoveLevels ids={lvIds} lv={lv} onStep={stepLv} /> : null}
       </div>);
@@ -2095,7 +2096,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
       <CardHead lib={card.lib} desc={card.desc} part="words" />
       {fig && !painStopped ? <ShowMeBtn on={() => setSee(true)} /> : null}
-      {fig && see ? <ShowMe fig={fig} onClose={() => setSee(false)} /> : null}
+      {see && (see.id || fig) ? <ShowMe fig={see.id ? see : fig} onClose={() => setSee(false)} /> : null}
       {pain}
     </div>);
 }

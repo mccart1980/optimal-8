@@ -97,21 +97,24 @@ export function Input({ label, v, on, ph, type }) {
 }
 
 /* ---------- a checklist: the warm-up, the weekly rows ---------- */
-export function Checklist({ rows, ticks, onTick }) {
+export function Checklist({ rows, ticks, onTick, onShow }) {
   return (
     <div style={{ marginTop: 14 }}>
       {rows.map((r, i) => r.head
         ? <div key={i} style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.chalk, letterSpacing: .6, margin: "18px 0 6px" })}>{r.head}</div>
         : (
-          <button key={i} onClick={() => onTick(i)} aria-label={(ticks[i] ? "Untick " : "Tick ") + r.n}
-            style={{ display: "flex", gap: 12, width: "100%", textAlign: "left", alignItems: "flex-start", background: "transparent", border: "none", borderTop: "1px solid " + C.line, padding: "12px 0", cursor: "pointer", minHeight: TAP }}>
+          <div key={i} style={{ borderTop: "1px solid " + C.line }}>
+          <button onClick={() => onTick(i)} aria-label={(ticks[i] ? "Untick " : "Tick ") + r.n}
+            style={{ display: "flex", gap: 12, width: "100%", textAlign: "left", alignItems: "flex-start", background: "transparent", border: "none", padding: "12px 0", cursor: "pointer", minHeight: TAP }}>
             <span style={{ width: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><CheckDot ok={!!ticks[i]} size={32} /></span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, fontWeight: 700, color: ticks[i] ? C.ash : C.chalk })}>{r.n}{r.s ? <span style={Object.assign({}, mno, { fontWeight: 600, color: ticks[i] ? C.ash : C.accent })}>{"  " + r.s}</span> : null}</span>
               {r.level ? <span data-testid="row-level" style={Object.assign({}, mno, { display: "block", fontSize: T3, color: C.chalk, lineHeight: 1.4, marginTop: 4 })}>{r.level}</span> : null}
               {r.text ? <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, color: C.ash, lineHeight: 1.5, marginTop: 4 })}>{r.text}</span> : null}
             </span>
-          </button>))}
+          </button>
+          {r.fig && onShow ? <ShowMeBtn row on={() => onShow(r.fig)} /> : null}
+          </div>))}
     </div>);
 }
 

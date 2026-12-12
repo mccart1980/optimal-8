@@ -421,6 +421,247 @@ const turnArrows = (J, q) => { const o = [];
     o.push(...arc(c, ax, [0, 1, 0], [0, 0, s], 0.12, -30, 80, q.pu[0]), ...arc(c, ax, [0, 1, 0], [0, 0, s], 0.12, 30, -80, q.pd[0])); });
   return o; };
 
+/* ================================================================
+   THE FLOW EVENINGS' OWN CARDS, THE MORNING BLOCKS AND THE OTHER HOME PUSHES (brief 54)
+   ================================================================ */
+/* sitting cross-legged, tall */
+const CROSS = { p: [0, 0.13, 0], c: [0.03, 0.628, 0], pl: [0, 0, 1], cl: [0, 0, 1],
+  rf: [0.3, 0.07, -0.07], rk: [0.5, 0.35, 1], rfd: [0.2, -0.2, -1], rfn: [0.6, 0.6, 0.3],
+  lf: [0.21, 0.07, 0.09], lk: [0.5, 0.35, -1], lfd: [0.2, -0.2, 1], lfn: [0.6, 0.6, -0.3] };
+/* ---------- Flow B ---------- */
+const mSeatedTurn = (() => {
+  const s = seq({ u: [0, 0, 0] }, [[0.01, null, { hold: 0.6 }], [1.5, { u: [42, 0, 0] }, { hold: 1.3 }], [0.8, { u: [52, 0, 0] }, { hold: 1.3 }], [1.5, { u: [0, 0, 0] }, { hold: 0.4 }],
+    [1.5, { u: [-42, 0, 0] }, { hold: 1.3 }], [0.8, { u: [-52, 0, 0] }, { hold: 1.3 }], [1.5, { u: [0, 0, 0] }]]);
+  const at = (t) => { const a = s.at(t).u[0] * DEG, cl = [-Math.sin(a), 0, Math.cos(a)], f = [Math.cos(a), 0, Math.sin(a)], S = [CROSS.c[0] - 0.085 * f[0], CROSS.c[1] + 0.05, CROSS.c[2] - 0.085 * f[2]];
+    return P(CROSS, { cl, stick: S, re: [0, -1, 0.2], le: [0, -1, -0.2] }, grip("r", add(S, mul(cl, 0.4)), f, [0, 1, 0]), grip("l", add(S, mul(cl, -0.4)), f, [0, 1, 0])); };
+  return { dur: s.dur, at };
+})();
+const mSeatedReach = (() => {
+  const legs = P(lying("r", 0.845, 0.055), lying("l", 0.845, -0.055), { rk: [0, 1, 0], lk: [0, 1, 0] });
+  const hands = (x, y) => twoHands({ rh: [x, y, 0.09], rhd: norm([1, -0.2, 0]), rhn: norm([0.2, 1, 0]), re: [0, 0.3, 1] });
+  const tall = P({ p: [0, 0.125, 0], c: [0.02, 0.624, 0], pl: [0, 0, 1], cl: [0, 0, 1] }, legs, hands(0.3, 0.2));
+  return seq(tall, [[0.01, null, { hold: 0.8 }], [2.4, P({ p: [0.02, 0.125, 0], c: [0.385, 0.467, 0] }, hands(0.72, 0.17)), { hold: 2.2 }], [0.8, null, { hold: 1.2 }], [1.6, P({ c: [0.425, 0.418, 0] }, hands(0.81, 0.15)), { hold: 2.4 }], [2.2, tall]]);
+})();
+const STEP_BENCH = [{ box: [-0.6, 0.2, 0, 0.45, 0.4, 0.9], ink: "soft" }];
+const mBehind = (() => {
+  const hands = twoHands({ rh: [-0.45, 0.432, 0.21], rhd: [-1, 0, 0], rhn: [0, 1, 0], re: [-1, 0.3, 0.2] });
+  const feet = P(sole("r", 0.62, 0.11, 0), sole("l", 0.62, -0.11, 0), { rk: [0, 1, 0], lk: [0, 1, 0] });
+  const base = P({ p: [-0.12, 0.125, 0], c: [-0.2, 0.615, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: [0, 1, 0], hf: [1, 0, 0] }, hands, feet);
+  return seq(base, [[0.01, null, { hold: 0.8 }], [2.6, { p: [0.1, 0.125, 0], c: [-0.04, 0.6, 0], hd: norm([-0.25, 1, 0]), hf: norm([1, 0.25, 0]) }, { hold: 3 }], [2.2, base]]);
+})();
+/* half-kneeling at a wall, the right foot forward: the knee driven forward over the toes */
+const kneeWall = (weight) => {
+  const f = prof([[0.01, 0, 0.8], [2.2, 1, 2.6], [2.0, 0, 0.3]]);
+  const at = (t) => { const u = f.at(t), px = -0.02 + 0.14 * u, py = 0.52 - 0.02 * u, kx = 0.41 + 0.14 * u, ky = 0.49 - 0.045 * u;
+    return P({ p: [px, py, 0], c: [px + 0.03, py + 0.499, 0], pl: [0, 0, 1], cl: [0, 0, 1], rk: [1, 0.4, 0], lk: [1, -0.3, 0],
+      lf: [-0.44, 0.05, -0.1], lfd: [-1, -0.05, 0], lfn: [0, -1, 0], lh: [px + 0.02, py + 0.06, -0.2], lhd: norm([0.6, -0.7, 0.3]), lhn: norm([0.2, 0.2, -1]), le: [-0.6, 0, -1],
+      rh: [kx - 0.2, ky + 0.095, 0.1], rhd: norm([1, -0.12, 0]), rhn: norm([0.12, 1, 0]), rg: [weight ? 1 : 0, 0, 0], re: [-0.3, -0.2, 1] }, sole("r", 0.35, 0.1, 0)); };
+  return { dur: f.dur, at };
+};
+const WALL = [{ box: [0.635, 0.7, 0, 0.06, 1.4, 1.0], ink: "soft" }];
+const mCrabReach = (() => {
+  const feet = P(sole("r", 0.34, 0.12, 0.1), sole("l", 0.34, -0.12, -0.1), { rk: [0.2, 1, 0.1], lk: [0.2, 1, -0.1] });
+  const handR = { rh: [-0.45, 0.032, 0.22], rhd: norm([-0.2, 0, 1]), rhn: [0, 1, 0], re: [-1, 0, 0.3] }, handL = mirror(handR);
+  const sit = P({ p: [0, 0.2, 0], c: [-0.42, 0.47, 0], bow: [0, 1, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([-0.84, 0.54, 0]), hf: norm([0.54, 0.84, 0]) }, feet, handR, handL);
+  const up = { p: [-0.07, 0.53, 0], c: [-0.55, 0.555, 0], hd: norm([-1, 0.1, 0]), hf: [0, 1, 0] };
+  const reach = { p: [-0.06, 0.55, -0.01], c: [-0.53, 0.64, -0.02], cl: norm([0, 0.72, 0.69]), hd: norm([-1, 0, -0.3]), hf: norm([-0.2, -0.75, -0.6]), rh: [-0.5, 1.02, -0.32], rhd: norm([-0.2, 0.5, -1]), rhn: norm([0, 1, 0.5]), re: [-1, 0.3, 0] };
+  return both(sit, [[0.01, null, { hold: 0.6 }], [1.4, up, { hold: 0.4 }], [1.6, reach, { hold: 2 }], [1.6, P(up, handR, { cl: [0, 0, 1] })], [1.4, sit, { hold: 0.3 }]], 0.01);
+})();
+const mNeckPush = (() => {
+  const hc = (hd) => add(add(CROSS.c, [0, 0.06, 0]), mul(norm(hd), 0.16));
+  /* the right hand flat against the head on the side `t`, fingers along `up` */
+  const on = (hd, t, up) => { const n = norm(t), c0 = add(hc(hd), mul(n, 0.118)), f = norm(up); return { rh: sub(c0, mul(f, 0.05)), rhd: f, rhn: n }; };
+  const rest = twoHands({ rh: [0.2, 0.3, 0.2], rhd: norm([1, -0.3, 0]), rhn: norm([0.3, 1, 0]), re: [-0.3, -0.3, 1] });
+  const base = P(CROSS, rest, { hd: [0, 1, 0], hf: [1, 0, 0], pu: [0, 0, 0] });
+  const turnL = { hd: [0, 1, 0], hf: norm([0.34, 0, -0.94]) }, tiltL = { hd: norm([0, 0.8, -0.6]), hf: [1, 0, 0] }, chin = { hd: norm([0.6, 0.8, 0]), hf: norm([0.8, -0.6, 0]) };
+  const push = [[0.5, { pu: [1, 0, 0] }, { hold: 2 }], [0.5, { pu: [0, 0, 0] }]], R = { rh: rest.rh, rhd: rest.rhd, rhn: rest.rhn };
+  return seq(base, [[0.01, null, { hold: 0.5 }],
+    [1.6, turnL], [0.9, on(turnL.hd, [0.9, 0, -0.42], [0, 1, 0])], ...push, [1.0, P(R, { hf: norm([0.2, 0, -0.98]) }), { hold: 1.2 }], [1.2, { hf: [1, 0, 0] }],
+    [1.6, tiltL], [0.9, on(tiltL.hd, [0, 0.6, 0.8], [0, 0.8, -0.6])], ...push, [1.0, P(R, { hd: norm([0, 0.72, -0.69]) }), { hold: 1.2 }], [1.2, { hd: [0, 1, 0] }],
+    [1.6, chin], [0.9, on(chin.hd, [-0.8, 0.6, 0], [0.6, 0.8, 0])], ...push, [1.0, P(R, { hd: norm([0.68, 0.73, 0]), hf: norm([0.73, -0.68, 0]) }), { hold: 1.2 }], [1.4, base]]);
+})();
+/* the head pushing into the hand: an arrow out of the back of the hand */
+const headArrow = (J, q) => { const n = J.hR.y, a = add(add(J.wrR, mul(J.hR.x, 0.05)), mul(n, 0.03)); return arrow(a, add(a, mul(n, 0.17)), q.pu[0]); };
+
+/* ---------- Flow A ---------- */
+const hipMarch = (lv) => {
+  const hands = lv === 1 ? twoHands({ rh: [-0.02, 0.1, 0.25], rhd: [0, -1, 0], rhn: [1, 0, 0], re: [-1, 0, 0.3] })
+    : lv === 2 ? twoHands({ rh: [0.4, 0.14, 0.24], rhd: norm([0.1, -1, 0]), rhn: norm([1, 0.1, 0]), re: [-1, 0, 0.3] })
+      : twoHands({ rh: [0.3, 0.3, 0.24], rhd: norm([1, -0.1, 0]), rhn: norm([0.1, 1, 0]), re: [-1, 0, 0.3] });
+  const base = P({ p: [0, 0.125, 0], c: lv === 2 ? [0.15, 0.6, 0] : [0.02, 0.624, 0], pl: [0, 0, 1], cl: [0, 0, 1], rk: [0, 1, 0], lk: [0, 1, 0] }, lying("r", 0.845, 0.1), lying("l", 0.845, -0.1), hands);
+  return both(base, [[0.01, null, { hold: 0.6 }], [0.9, { rf: [0.84, 0.112, 0.1] }, { hold: 2 }], [0.9, { rf: [0.845, 0.06, 0.1] }, { hold: 0.5 }]], 0.01);
+};
+const mHipHam = (() => {
+  const back = { lf: [-0.62, 0.05, -0.1], lfd: [-1, -0.05, 0], lfn: [0, -1, 0], lk: [1, -0.3, 0], rk: [0.3, 1, 0] };
+  const A = P({ p: [0.03, 0.45, 0], c: [0.03, 0.95, 0], pl: [0, 0, 1], cl: [0, 0, 1] }, back, sole("r", 0.32, 0.1, 0),
+    twoHands({ rh: [0.08, 0.5, 0.21], rhd: norm([0.6, -0.7, -0.3]), rhn: norm([0.2, 0.2, 1]), re: [-0.6, 0, 1] }));
+  const M = { p: [-0.2, 0.52, 0], c: [-0.02, 0.98, 0] };
+  const B = P({ p: [-0.43, 0.44, 0], c: [0.005, 0.69, 0], rf: [0.32, 0.06, 0.1], rfd: norm([0.3, 1, 0]), rfn: norm([-1, 0.3, 0]) },
+    twoHands({ rh: [0.2, 0.2, 0.22], rhd: norm([0.5, -1, 0]), rhn: norm([1, 0.5, 0]), re: [-0.3, 0, 1] }));
+  return seq(A, [[0.01, null, { hold: 2.2 }], [1.0, M, { lin: true }], [1.4, B, { hold: 2.4 }], [1.2, P(M, { rf: A.rf, rfd: A.rfd, rfn: A.rfn, rh: A.rh, rhd: A.rhd, rhn: A.rhn, lh: A.lh, lhd: A.lhd, lhn: A.lhn }), { lin: true }], [1.2, A]]);
+})();
+const mPigeon = (() => {
+  const legs = { rf: [0.32, 0.06, -0.12], rk: [0.5, 0.1, 1], rfd: norm([0.2, -0.1, -1]), rfn: norm([1, 0.3, 0]), lf: [-0.855, 0.05, -0.1], lfd: [-1, -0.05, 0], lfn: [0, -1, 0], lk: [0, -1, 0] };
+  const up = P({ p: [0, 0.17, 0], c: [0.25, 0.56, 0], pl: [0, 0, 1], cl: [0, 0, 1] }, legs, palm("r", 0.36, 0.26, 0), palm("l", 0.36, -0.26, 0), { re: [-0.3, 0, 1], le: [-0.3, 0, -1] });
+  const arms = (x) => P(palm("r", x, 0.2, 0), palm("l", x, -0.2, 0), { re: [-0.2, 0.15, 1], le: [-0.2, 0.15, -1] });
+  return seq(up, [[0.01, null, { hold: 1 }], [2.4, P({ c: [0.42, 0.3, 0] }, arms(0.75)), { hold: 2.4 }], [0.8, null, { hold: 1 }], [1.4, P({ c: [0.45, 0.26, 0] }, arms(0.8)), { hold: 2.4 }], [2.2, up]]);
+})();
+/* the bottom of a squat, held: level 1 holding a post, 2 hands free, 3 both arms overhead at the end */
+const POST = [{ box: [0.52, 0.75, 0, 0.06, 1.5, 0.06], ink: "wood" }];
+const deepSquat = (lv) => {
+  const body = (z) => ({ p: [-0.15, 0.25, z * 1.2], c: [0.07, 0.698, z] });
+  const rDown = lv === 1 ? grip("r", [0.49, 0.82, 0.03], [0, 1, 0], [0, 0, 1]) : { rh: [0.3, 0.62, 0.05], rhd: norm([0.5, 1, -0.2]), rhn: [0, 0, 1], rg: [0, 0, 0] };
+  const lDown = lv === 1 ? grip("l", [0.49, 0.7, -0.03], [0, 1, 0], [0, 0, -1]) : { lh: [0.3, 0.62, -0.05], lhd: norm([0.5, 1, 0.2]), lhn: [0, 0, -1], lg: [0, 0, 0] };
+  const rUp = { rh: [0.12, 1.235, 0.2], rhd: [0, 1, 0], rhn: [0, 0, 1], rg: [0, 0, 0] }, lUp = { lh: [0.12, 1.235, -0.2], lhd: [0, 1, 0], lhn: [0, 0, -1], lg: [0, 0, 0] };
+  const base = P(body(0), { pl: [0, 0, 1], cl: [0, 0, 1], rk: [1, 0.4, 0.8], lk: [1, 0.4, -0.8], re: [0, -1, 0.4], le: [0, -1, -0.4] }, sole("r", 0, 0.2, 0.35), sole("l", 0, -0.2, -0.35), rDown, lDown);
+  const steps = [[0.01, null, { hold: 0.6 }], [1.2, body(0.06)], [1.8, body(-0.06)], [1.2, body(0), { hold: 0.3 }],
+    [1.3, rUp, { hold: 1.3 }], [1.1, rDown], [1.3, lUp, { hold: 1.3 }], [1.1, lDown]];
+  if (lv === 3) steps.push([1.3, P(rUp, lUp), { hold: 2 }], [1.2, P(rDown, lDown)]);
+  return seq(base, steps);
+};
+const mFloorHip = (() => {
+  const S = P({ p: [-0.13, 0.2, 0], c: [-0.34, 0.56, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([-0.3, 1, 0]), hf: norm([1, 0.2, 0]), rk: [1, 0.5, 0.5], lk: [1, 0.5, -0.5], re: [-1, 0.2, 0.3], le: [-1, 0.2, -0.3] },
+    sole("r", 0, 0.18, 0.3), sole("l", 0, -0.18, -0.3), palm("r", -0.38, 0.2, PI), palm("l", -0.38, -0.2, PI));
+  const E = { p: [0.05, 0.3, 0], c: [-0.383, 0.55, 0], hd: norm([-0.7, 0.7, 0]), hf: norm([0.5, 0.85, 0]), rk: [1, -0.6, 0.2], lk: [1, -0.6, -0.2],
+    rf: [0.03, 0.12, 0.18], rfd: norm([0.6, -0.8, 0]), rfn: norm([0.8, 0.6, 0]), lf: [0.03, 0.12, -0.18], lfd: norm([0.6, -0.8, 0]), lfn: norm([0.8, 0.6, 0]) };
+  return seq(S, [[0.01, null, { hold: 0.8 }], [2.2, E, { hold: 1.3 }], [2.2, S]]);
+})();
+const mLowWalk = (() => { const T = 2.4, step = 0.2, st = (ph) => { const g = stride(ph); return [g[0] * step / STEP, g[1]]; };
+  return { dur: T, rings: true, travel: (t) => [step / ((1 - SWING) * T) * t, 0],
+    at: (t) => { const ph = t / T, A = st(ph), B = st(ph + 0.5);
+      const foot = (k, g, z) => ({ [k + "f"]: [0.3 + g[0], DIM.ANK + 0.06 * g[1], z], [k + "fd"]: [0.94, -0.34, 0], [k + "fn"]: [0.34, 0.94, 0] });
+      return P({ p: [0, 0.53, 0], c: [0.12, 1.015, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: [0, 1, 0], hf: [1, 0, 0], rk: [1, 0.5, 0.15], lk: [1, 0.5, -0.15] },
+        foot("r", A, 0.11), foot("l", B, -0.11), twoHands({ rh: [0.3, 0.98, 0.05], rhd: norm([0.3, 1, -0.3]), rhn: norm([0.3, 0, 1]), re: [0, -1, 0.5] })); } }; })();
+
+/* ---------- Flow A's two get-ups ---------- */
+/* the 90/90, the right shin across in front; and kneeling up out of it, both knees where they were */
+const S90 = { p: [0, 0.125, 0], c: [0.1, 0.612, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: [0, 1, 0], hf: [1, 0, 0],
+  rf: [0.44, 0.05, -0.28], rk: [1, 0.1, 1], rfd: [0.1, -0.05, -1], rfn: [1, 0.3, 0], lf: [-0.31, 0.05, -0.56], lk: [1, 0.1, -0.7], lfd: [-1, -0.05, -0.1], lfn: [0, 1, 0] };
+const RISE90 = { p: [0.26, 0.455, -0.18], c: [0.3, 0.953, -0.18], rk: [0.3, -0.57, 1.28], lk: [1.2, -1.29, -0.87] };
+const chestHands = (c) => ({ rh: [c[0] + 0.18, c[1] - 0.035, c[2] + 0.05], rhd: norm([0.3, 1, -0.3]), rhn: norm([0.3, 0, 1]), lh: [c[0] + 0.18, c[1] - 0.035, c[2] - 0.05], lhd: norm([0.3, 1, 0.3]), lhn: norm([0.3, 0, -1]), re: [0, -1, 0.5], le: [0, -1, -0.5] });
+const sideHands = (c) => ({ rh: [c[0] + 0.03, c[1] - 0.52, c[2] + 0.25], rhd: [0, -1, 0], rhn: [0, 0, 1], lh: [c[0] + 0.03, c[1] - 0.52, c[2] - 0.25], lhd: [0, -1, 0], lhn: [0, 0, -1], re: [-0.5, 0, 1], le: [-0.5, 0, -1] });
+const kneel = (lv) => {
+  const sit = lv === 1 ? P(S90, { c: [0.3, 0.525, 0], re: [-0.5, 0, 1], le: [-0.5, 0, -1] }, palm("r", 0.25, 0.38, 0), palm("l", 0.3, -0.3, 0)) : P(S90, chestHands(S90.c));
+  const up = P(sit, RISE90, lv === 1 ? sideHands(RISE90.c) : chestHands(RISE90.c));
+  const top = lv === 3 ? 3 : 0.7;
+  return seq(sit, [[0.01, null, { hold: 0.8 }], [1.8, up, { hold: top }], [1.6, mirror(up), { hold: 0.3 }], [1.8, mirror(sit), { hold: 0.8 }],
+    [1.8, mirror(up), { hold: top }], [1.6, up, { hold: 0.3 }], [1.8, sit]]);
+};
+const floorStand = (lv) => {
+  const rest = twoHands({ rh: [0.3, 0.3, 0.2], rhd: norm([1, -0.3, 0]), rhn: norm([0.3, 1, 0]), re: [-0.3, -0.3, 1] });
+  const hands = (c) => (lv === 1 ? null : chestHands(c));
+  const S = P(CROSS, { hd: [0, 1, 0], hf: [1, 0, 0] }, lv === 1 ? rest : chestHands(CROSS.c));
+  const feet = P(sole("r", 0.3, -0.07, -0.3), sole("l", 0.21, 0.09, 0.3));
+  const F = P({ p: [0.03, 0.17, 0], c: [0.36, 0.545, 0] }, feet, hands([0.36, 0.545, 0]), lv === 1 ? P(palm("r", 0.28, 0.34, 0), { lh: [0.62, 0.42, -0.16], lhd: [1, 0, 0], lhn: [0, 1, 0] }) : null);
+  const L = P({ p: [0.2, 0.36, 0], c: [0.48, 0.774, 0], rk: [0.6, 0.3, 1], lk: [0.6, 0.3, -1] }, hands([0.48, 0.774, 0]), lv === 1 ? twoHands({ rh: [0.78, 0.7, 0.14], rhd: [1, 0, 0], rhn: [0, 1, 0] }) : null);
+  const U = P({ p: [0.26, 0.925, 0], c: [0.26, 1.425, 0], rk: [1, 0, 0.3], lk: [1, 0, -0.3] }, lv === 1 ? sideHands([0.26, 1.425, 0]) : chestHands([0.26, 1.425, 0]));
+  const back = { rf: S.rf, rfd: S.rfd, rfn: S.rfn, lf: S.lf, lfd: S.lfd, lfn: S.lfn, rk: S.rk, lk: S.lk, p: S.p, c: S.c, rh: S.rh, rhd: S.rhd, rhn: S.rhn, lh: S.lh, lhd: S.lhd, lhn: S.lhn, re: S.re, le: S.le };
+  return both(S, [[0.01, null, { hold: 0.8 }], [1.0, F], [1.1, L], [1.6, U, { hold: 1 }], [1.6, L], [1.1, F], [1.0, back, { hold: 0.4 }]], 0.8);
+};
+
+/* ---------- the other home pushes: nothing moves, the arrows show the push ---------- */
+const mShoulderTurn = (() => {
+  const apart = P(grip("r", [0.3, 1.15, 0.1], [1, 0, 0], [0, 0, 1]), grip("l", [0.3, 1.15, -0.1], [1, 0, 0], [0, 0, -1]));
+  const close = P(grip("r", [0.3, 1.15, 0.042], [1, 0, 0], [0, 0, 1]), grip("l", [0.3, 1.15, -0.042], [1, 0, 0], [0, 0, -1]));
+  const base = P(HOME, apart, { re: [-0.2, -1, 0.2], le: [-0.2, -1, -0.2] });
+  return seq(base, pushSteps("pu").concat([[0.7, close]], pushSteps("pd").slice(1), [[0.7, apart]]));
+})();
+const shoulderTurnProps = (J, q) => { const a = fistAt(J, "R"), b = fistAt(J, "L"), z = (v, d) => [v[0], v[1], v[2] + d];
+  return [{ tube: z(b, -0.07).concat(z(a, 0.07)), r: 0.016, ink: "towel" }]
+    .concat(arrow(z(a, 0.09), z(a, 0.27), q.pu[0]), arrow(z(b, -0.09), z(b, -0.27), q.pu[0]), arrow(z(a, 0.3), z(a, 0.1), q.pd[0]), arrow(z(b, -0.3), z(b, -0.1), q.pd[0])); };
+const DOORWAY = [{ box: [0.1, 1.0, 0.42, 0.08, 2.0, 0.06], ink: "wood" }, { box: [0.1, 1.0, -0.42, 0.08, 2.0, 0.06], ink: "wood" }, { box: [0.1, 2.03, 0, 0.08, 0.06, 0.9], ink: "wood" }];
+const mRaisePush = seq(P(HOME, twoHands({ rh: [0.1, 0.935, 0.35], rhd: norm([0.15, -1, 0.3]), rhn: norm([0, 0.3, 1]), re: [-1, 0, 0.3] })), pushSteps("pu"));
+const raiseProps = (J, q) => DOORWAY.concat(arrow([0.25, 0.97, 0.3], [0.25, 0.97, 0.62], q.pu[0]), arrow([0.25, 0.97, -0.3], [0.25, 0.97, -0.62], q.pu[0]));
+/* sitting tall on a chair, feet flat, knees at right angles */
+const CHAIR = [{ box: [-0.02, 0.38, 0, 0.46, 0.04, 0.46], ink: "wood" }, { box: [-0.235, 0.64, 0, 0.035, 0.5, 0.46], ink: "wood" }]
+  .concat([[-0.22, 0.2], [-0.22, -0.2], [0.18, 0.2], [0.18, -0.2]].map((v) => ({ box: [v[0], 0.18, v[1], 0.035, 0.36, 0.035], ink: "wood" })));
+const SIT = P({ p: [0, 0.525, 0], c: [0.02, 1.0246, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([0.25, 1, 0]), hf: norm([1, -0.5, 0]), rk: [0, 1, 0.05], lk: [0, 1, -0.05], pu: [0, 0, 0], pd: [0, 0, 0] },
+  sole("r", 0.43, 0.1, 0), sole("l", 0.43, -0.1, 0), twoHands({ rh: [0.22, 0.6, 0.13], rhd: norm([1, -0.15, 0]), rhn: norm([0.15, 1, 0]), re: [-1, -0.2, 0.4] }));
+const upSide = (J) => (J.anR[1] > J.anL[1] ? "R" : "L");
+const mCalfPush = both(P(SIT, { rf: [0.43, 0.1, 0.1], rfd: norm([0.9, -0.44, 0]), rfn: norm([0.44, 0.9, 0]) }), pushSteps("pu"), 0.9);
+const calfProps = (J, q) => { const S = upSide(J), an = J["an" + S], kn = J["kn" + S], bx = an[0] + 0.1, z = an[2];
+  return CHAIR.concat([{ tube: [bx + 0.02, 0.012, z, kn[0] + 0.02, kn[1] + 0.075, z], r: 0.011, ink: "towel" }, { tube: [bx - 0.03, 0.012, z, kn[0] - 0.05, kn[1] + 0.075, z], r: 0.011, ink: "towel" },
+    { box: [kn[0] - 0.015, kn[1] + 0.07, z, 0.12, 0.02, 0.1], ink: "towel" }], arrow([bx + 0.09, 0.26, z], [bx + 0.09, 0.05, z], q.pu[0])); };
+const mKneePush = both(P(SIT, { rf: [0.64, 0.136, 0.1], rfd: norm([0.984, 0.176, 0]), rfn: norm([-0.5, 0.866, 0]) }), pushSteps("pu"), 0.9);
+const kneeProps = (J, q) => { const S = upSide(J), an = J["an" + S], z = an[2], lz = S === "R" ? 0.2 : -0.2;
+  return CHAIR.concat([{ tube: [-0.22, 0.13, lz, an[0] + 0.05, an[1] + 0.01, z + 0.035], r: 0.011, ink: "towel" }, { tube: [-0.22, 0.13, lz, an[0] + 0.05, an[1] + 0.01, z - 0.035], r: 0.011, ink: "towel" },
+    { tube: [an[0] + 0.05, an[1] + 0.01, z - 0.035, an[0] + 0.05, an[1] + 0.01, z + 0.035], r: 0.011, ink: "towel" }], arrow([an[0] + 0.1, an[1] + 0.05, z], [an[0] + 0.27, an[1] + 0.15, z], q.pu[0])); };
+const mAnklePush = (() => { const wide = P(sole("r", 0.43, 0.09, 0.1), sole("l", 0.43, -0.09, -0.1)), close = P(sole("r", 0.43, 0.052, 0), sole("l", 0.43, -0.052, 0));
+  return seq(P(SIT, wide), pushSteps("pu").concat([[0.7, close]], pushSteps("pd").slice(1), [[0.7, wide]])); })();
+const ankleProps = (J, q) => { const x = J.anR[0] + 0.085, w = Math.abs(J.anR[2]) + 0.055, y = 0.082;
+  return CHAIR.concat([{ tube: [x, y, -w, x, y, w], r: 0.011, ink: "towel" }, { tube: [x, y, w, x, 0.012, w], r: 0.011, ink: "towel" }, { tube: [x, y, -w, x, 0.012, -w], r: 0.011, ink: "towel" }],
+    arrow([x + 0.03, 0.05, w + 0.03], [x + 0.03, 0.05, w + 0.2], q.pu[0]), arrow([x + 0.03, 0.05, -w - 0.03], [x + 0.03, 0.05, -w - 0.2], q.pu[0]),
+    arrow([x + 0.03, 0.05, w + 0.22], [x + 0.03, 0.05, w + 0.04], q.pd[0]), arrow([x + 0.03, 0.05, -w - 0.22], [x + 0.03, 0.05, -w - 0.04], q.pd[0])); };
+const mToePull = both(P(SIT, sole("r", 0.43, 0.08, 0), { lf: [0.575, 0.155, 0.07], lfd: norm([0.8, 0.5, 0]), lfn: norm([-0.5, 0.8, 0]) }), pushSteps("pu"), 0.9);
+const toeProps = (J, q) => { const S = J.anR[1] < J.anL[1] ? "R" : "L", an = J["an" + S], z = an[2] + (S === "R" ? 0.11 : -0.11);
+  return CHAIR.concat(arrow([an[0] + 0.1, 0.04, z], [an[0] + 0.1, 0.24, z], q.pu[0])); };
+
+/* ---------- the morning movement blocks ---------- */
+const mWristRocks = (() => {
+  const legs = { rf: [-0.69, 0.05, 0.1], lf: [-0.69, 0.05, -0.1], rfd: [-1, -0.05, 0], lfd: [-1, -0.05, 0], rfn: [0, -1, 0], lfn: [0, -1, 0], rk: [1, -0.3, 0], lk: [1, -0.3, 0] };
+  const hands = (ang) => P(palm("r", 0.27, 0.19, ang), palm("l", 0.27, -0.19, -ang)), up = { lift: { rh: 0.05, lh: 0.05 } };
+  const base = P({ p: [-0.25, 0.5, 0], c: [0.25, 0.55, 0], cl: [0, 0, 1], re: [-1, 0, 0.3], le: [-1, 0, -0.3] }, legs, hands(0));
+  const fwd = { p: [-0.13, 0.49, 0], c: [0.37, 0.535, 0] }, back = { p: [-0.34, 0.49, 0], c: [0.16, 0.535, 0] }, home = { p: base.p, c: base.c };
+  return seq(base, [[0.01, null, { hold: 0.4 }], [1, fwd], [1.1, back], [1.1, fwd], [0.9, home], [0.6, hands(PI / 2), up], [0.6, hands(PI * 0.97), up],
+    [1, back], [0.9, home], [1, back], [0.9, home], [0.6, hands(PI / 2), up], [0.6, hands(0), up]]);
+})();
+const mLegSwings = (() => {
+  const foot = (a) => ({ rfd: [0.94 * Math.cos(a) + 0.34 * Math.sin(a), 0.94 * Math.sin(a) - 0.34 * Math.cos(a), 0], rfn: [-Math.sin(a), Math.cos(a), 0] });
+  const base = P({ p: [0, 0.943, -0.03], c: [0, 1.443, -0.04], pl: [0, 0, 1], cl: [0, 0, 1], rk: [1, 0.15, 0], lk: [1, 0, 0], re: [-0.6, 0, 1], le: [-0.3, -0.5, -1],
+    rf: [0.02, 0.13, 0.1], rh: [0.08, 0.98, 0.26], rhd: norm([0.5, -0.6, -0.3]), rhn: [0, 0, 1] }, foot(0), sole("l", 0, -0.1, 0), grip("l", [0.05, 1.05, -0.5], [0, 1, 0], [0, 0, 1]));
+  const f = P({ rf: [0.56, 0.44, 0.1] }, foot(0.87)), b = P({ rf: [-0.48, 0.36, 0.1] }, foot(-0.7)), down = P({ rf: base.rf }, foot(0));
+  const x = P({ rf: [0.16, 0.3, -0.26] }, foot(0.2)), o = P({ rf: [0.05, 0.4, 0.6] }, foot(0));
+  return seq(base, [[0.01, null, { hold: 0.4 }], [0.5, f], [0.7, b], [0.7, f], [0.7, b], [0.7, f], [0.5, down, { hold: 0.3 }], [0.5, x], [0.7, o], [0.7, x], [0.7, o], [0.7, x], [0.5, down]]);
+})();
+const SWING_POST = [{ box: [0.05, 0.75, -0.53, 0.06, 1.5, 0.06], ink: "wood" }];
+const mWorlds = (() => {
+  const legs = P(sole("r", 0.55, 0.12, 0), { lf: [-0.75, 0.11, -0.1], lfd: norm([0.6, -0.8, 0]), lfn: norm([0.8, 0.6, 0]), rk: [0.3, 1, 0], lk: [1, -0.4, 0] });
+  const base = P({ p: [0.05, 0.42, 0], c: [0.543, 0.5, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([1, 0.2, 0]), hf: norm([0.3, -0.95, 0]), re: [-0.2, 0.2, 1], le: [-0.2, 0.2, -1] }, legs, palm("r", 0.56, -0.03, 0), palm("l", 0.55, -0.27, 0));
+  const elbow = { c: [0.545, 0.4, 0], rh: [0.72, 0.11, 0.0], rhd: norm([1, -0.1, 0]), rhn: [0, 1, 0], re: [-0.2, -1, 0] };
+  const sky = { c: [0.543, 0.5, 0], cl: norm([0, 0.85, 0.5]), rh: [0.49, 1.19, 0.23], rhd: norm([-0.1, 1, 0.25]), rhn: norm([1, 0, 0]), re: [-1, 0, 0.3], hf: norm([0, 0.5, 0.85]) };
+  return seq(base, [[0.01, null, { hold: 0.6 }], [1.3, elbow, { hold: 1.2 }], [1.7, sky, { hold: 1.6 }], [1.5, base]]);
+})();
+/* the Cossack squat: level 1 holding a rack upright, level 2 with no support */
+const cossack = (lv) => {
+  const UPR = [0.3, 0, 0];
+  const top = P({ p: [0, 0.82, 0], c: [0.02, 1.3196, 0], pl: [0, 0, 1], cl: [0, 0, 1], rk: [1, 0.2, 0.4], lk: [1, 0.2, -0.4], re: [0, -1, 0.5], le: [0, -1, -0.5] }, sole("r", 0, 0.51, 0.35), sole("l", 0, -0.51, -0.35),
+    lv === 1 ? P(grip("r", [UPR[0], 1.06, 0.03], [0, 1, 0], [0, 0, 1]), grip("l", [UPR[0], 0.95, -0.03], [0, 1, 0], [0, 0, -1])) : chestHands([0.02, 1.3196, 0]));
+  const reach = { rh: [0.56, 0.7, 0.45], rhd: [1, 0, 0], rhn: [0, 1, 0], rg: [0, 0, 0] };
+  const low = P({ p: [-0.12, 0.3, 0.4], c: [0.1, 0.748, 0.37], rk: [1, 0.3, 0.3], lk: [0.4, 1, 0], lf: [0, 0.07, -0.51], lfd: norm([0.15, 0.95, -0.25]), lfn: norm([0, 0.25, 1]) },
+    lv === 1 ? P(reach, grip("l", [UPR[0], 0.84, 0.03], [0, 1, 0], [0, 0, -1])) : P(reach, { lh: [0.56, 0.7, 0.29], lhd: [1, 0, 0], lhn: [0, 1, 0] }));
+  const up = { p: top.p, c: top.c, rk: top.rk, lk: top.lk, lf: top.lf, lfd: top.lfd, lfn: top.lfn, rh: top.rh, rhd: top.rhd, rhn: top.rhn, lh: top.lh, lhd: top.lhd, lhn: top.lhn };
+  if (lv === 1) { up.rg = [1, 0, 0]; }
+  return both(top, [[0.01, null, { hold: 0.5 }], [1.8, low, { hold: 2.2 }], [1.6, up, { hold: 0.2 }]], 0.4);
+};
+const UPRIGHT1 = [{ box: [0.335, 0.95, 0, 0.06, 1.9, 0.06], ink: "steel" }];
+const mCableTurn = (() => {
+  const f = prof([[0.01, 0, 0.6], [1.3, 1, 2.0], [1.8, 0, 0.3]]), E = [0, 1.443, 0.48];
+  const at = (t) => { const a = f.at(t) * PI / 2, d = [Math.cos(a), Math.sin(a), 0], w = [E[0] + 0.26 * d[0], E[1] + 0.26 * d[1], E[2]];
+    return P(STAND, sole("r", 0, 0.14, 0.1), sole("l", 0, -0.14, -0.1), { pl: [0, 0, 1], cl: [0, 0, 1], rh: w, rhd: d, rhn: [-d[1], d[0], 0], rg: [1, 0, 0], re: [0, 0, 1],
+      lh: [0.08, 0.98, -0.26], lhd: norm([0.5, -0.6, 0.3]), lhn: [0, 0, -1], le: [-0.6, 0, -1] }); };
+  return { dur: f.dur, at };
+})();
+const cableProps = (J) => [{ box: [1.16, 0.9, 0.48, 0.09, 1.8, 0.09], ink: "steel" }, { tube: fistAt(J, "R").concat([1.115, 1.443, 0.48]), r: 0.005, ink: "steel" }];
+const mSuitcase = (() => { const T = 2.2, step = 0.46, st = (ph) => { const g = stride(ph); return [g[0] * step / STEP, g[1]]; };
+  return { dur: T, rings: true, travel: (t) => [step / ((1 - SWING) * T) * t, 0],
+    at: (t) => { const ph = t / T, A = st(ph), B = st(ph + 0.5), sw = Math.sin(2 * PI * ph);
+      const foot = (k, g, z) => ({ [k + "f"]: [0.02 + g[0], DIM.ANK + 0.07 * g[1], z], [k + "fd"]: [0.94, -0.34, 0], [k + "fn"]: [0.34, 0.94, 0] });
+      return P({ p: [0, 0.925, 0], c: [0.015, 1.4248, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: [0, 1, 0], hf: [1, 0, 0], rk: [1, 0.1, 0], lk: [1, 0.1, 0], re: [-1, 0, 0.2], le: [-1, 0, -0.3] },
+        foot("r", A, 0.09), foot("l", B, -0.09), grip("r", [0.03, 0.84, 0.3], [0, -1, 0], [0, 0, 1]),
+        { lh: [0.03 + 0.14 * sw, 0.93 + 0.03 * Math.abs(sw), -0.27], lhd: norm([0.2 * sw, -1, 0]), lhn: [0, 0, -1] }); } }; })();
+const kettle = (J, S) => { const c = fistAt(J, S), t = (a, b) => ({ tube: [c[0] + a[0], c[1] + a[1], c[2], c[0] + b[0], c[1] + b[1], c[2]], r: 0.012, ink: "plate" });
+  return [{ ball: [c[0], c[1] - 0.15, c[2]], r: 0.105, ink: "plate" }, t([-0.055, 0], [0.055, 0]), t([-0.055, 0], [-0.05, -0.09]), t([0.055, 0], [0.05, -0.09])]; };
+const mSkips = (() => {
+  const base = P({ p: [0, 0.93, 0], c: [0.03, 1.4291, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: [0, 1, 0], hf: [1, 0, 0], rk: [1, 0.1, 0], lk: [1, 0.1, 0], re: [-1, -0.2, 0.3], le: [-1, -0.2, -0.3] },
+    sole("l", 0.06, -0.09, 0), { rf: [-0.12, 0.14, 0.09], rfd: norm([0.8, -0.6, 0]), rfn: norm([0.6, 0.8, 0]) },
+    { rh: [0.14, 1.02, 0.25], rhd: norm([0.7, -0.7, 0]), rhn: [0, 0, 1], lh: [0.14, 1.02, -0.25], lhd: norm([0.7, -0.7, 0]), lhn: [0, 0, -1] });
+  const drive = { p: [0, 0.97, 0], c: [0.03, 1.4691, 0], rf: [0.37, 0.52, 0.09], rfd: norm([0.98, 0.2, 0]), rfn: norm([-0.2, 0.98, 0]),
+    lf: [0, 0.115, -0.09], lfd: norm([0.75, -0.66, 0]), lfn: norm([0.66, 0.75, 0]),
+    lh: [0.27, 1.3, -0.2], lhd: norm([0.3, 1, 0]), lhn: [0, 0, -1], rh: [-0.2, 1.0, 0.25], rhd: norm([-0.6, -0.8, 0]), rhn: [0, 0, 1] };
+  const m = both(base, [[0.5, drive, { hold: 0.14 }]], 0.46);
+  return { dur: m.dur, at: m.at, rings: true, travel: (t) => [0.28 * t, 0] };
+})();
+
 export const MOVES = {
   bear_walk: Object.assign(bearWalk(2.6), { name: "Bear walk", tags: ["Shoulders", "Wrists", "Trunk"], hot: ["faR", "hdR", "snL", "ftL"], note: "The orange hand and foot step together", view: { d: 3, ty: 0.33, tx: -0.04 } }),
   s9090: Object.assign(m9090, { name: "90/90", tags: ["Hips"], hot: ["thR", "thL"], note: "Fold over the front shin, then sit tall and turn to the back leg", view: { d: 3.3, ty: 0.3, tx: 0.1 } }),
@@ -458,5 +699,41 @@ export const MOVES = {
   wrist_push: Object.assign(mWristPush, { name: "Wrist pushes", tags: ["Forearms", "Wrists"], hot: ["faR", "hdR"], swap: true, props: stackArrows(0.05, 0.06), note: "The fist pushes up, the top hand presses down just as hard; nothing moves", view: { d: 2.5, ty: 1.16, az: 1.05, el: 0.16, fix: [0.1, 0] } }),
   lever_push: Object.assign(mLeverPush, { name: "Lever pushes", tags: ["Forearms", "Wrists"], hot: ["faR", "hdR", "faL", "hdL"], props: stackArrows(0.065, 0.065), note: "Thumbs on top. The bottom fist pushes up, the top fist presses down; wrists straight", view: { d: 2.5, ty: 1.16, az: 1.05, el: 0.16, fix: [0.1, 0] } }),
   turn_push: Object.assign(mTurnPush, { name: "Turn pushes", tags: ["Forearms"], hot: ["faR", "faL", "hdR", "hdL"], props: turnArrows, note: "Try to turn both palms up, each hand stopping the other; then both palms down", view: { d: 2.5, ty: 1.26, az: 1.2, el: 0.26, fix: [0.1, 0] } }),
+  seated_turn: Object.assign(mSeatedTurn, { name: "Seated turn", tags: ["Mid-back"], hot: ["waist", "chest"], props: (J, q) => [{ tube: add(q.stick, mul(q.cl, -0.6)).concat(add(q.stick, mul(q.cl, 0.6))), r: 0.012, ink: "wood" }], note: "Turn as far as you can and hold; then a little further with no help from your arms", view: { d: 3.2, ty: 0.5, az: 1.15, el: 0.3, fix: [0.1, 0] } }),
+  seated_reach: Object.assign(mSeatedReach, { name: "Seated reach", tags: ["Back of the thighs"], hot: ["thR", "thL"], note: "Sit tall, then reach down your legs, chest leading; press your heels down, relax, reach further", view: { d: 3.4, ty: 0.3, az: 0.35, el: 0.16, fix: [0.4, 0] } }),
+  behind_back: Object.assign(mBehind, { name: "Behind-the-back shoulder stretch", tags: ["Front of the shoulders"], hot: ["uaR", "uaL"], props: STEP_BENCH, note: "Hands on the bench behind you, fingers back; slide your hips forward and let your chest lift", view: { d: 3.6, ty: 0.38, az: 0.4, el: 0.16, fix: [0, 0] } }),
+  knee_wall: Object.assign(kneeWall(false), { name: "Loaded knee to wall", tags: ["Ankle", "Calf"], hot: ["snR", "ftR"], props: WALL, note: "Drive the front knee forward over your toes to the wall; the heel stays down", view: { d: 3.6, ty: 0.5, az: 0.3, el: 0.14, fix: [0.1, 0] } }),
+  knee_wall_w: Object.assign(kneeWall(true), { name: "Loaded knee to wall", tags: ["Ankle", "Calf"], hot: ["snR", "ftR"], props: (J) => WALL.concat(dumbbell(J, "R", -0.056, 0.056)), note: "The weight on your thigh just above the knee; drive the knee forward, heel down", view: { d: 3.6, ty: 0.5, az: 0.3, el: 0.14, fix: [0.1, 0] } }),
+  crab_reach: Object.assign(mCrabReach, { name: "Crab reach", tags: ["Shoulders", "Hips", "Mid-back"], hot: ["uaR", "faR", "hdR"], swap: true, note: "Hips as high as they go, then reach up and over, looking down past your hand", view: { d: 3.8, ty: 0.5, az: 0.6, el: 0.3, fix: [-0.15, 0] } }),
+  neck_push: Object.assign(mNeckPush, { name: "Neck range with pushes", tags: ["Neck"], hot: ["neck"], props: headArrow, note: "Push your head into your hand, nothing moving; relax, then go a little further. The same to the right", view: { d: 2.6, ty: 0.68, az: 1.2, el: 0.14, fix: [0.05, 0] } }),
+  hip_march_1: Object.assign(hipMarch(1), { name: "Seated hip march", tags: ["Front of the hip"], hot: ["thR"], swap: true, note: "Lift one heel 5 cm without leaning back, hold 2 seconds; hands beside your hips", view: { d: 3.4, ty: 0.3, az: 0.5, el: 0.2, fix: [0.4, 0] } }),
+  hip_march_2: Object.assign(hipMarch(2), { name: "Seated hip march", tags: ["Front of the hip"], hot: ["thR"], swap: true, note: "Lift one heel 5 cm without leaning back, hold 2 seconds; hands beside your knees", view: { d: 3.4, ty: 0.3, az: 0.5, el: 0.2, fix: [0.4, 0] } }),
+  hip_march_3: Object.assign(hipMarch(3), { name: "Seated hip march", tags: ["Front of the hip"], hot: ["thR"], swap: true, note: "Lift one heel 5 cm without leaning back, hold 2 seconds; hands off the floor", view: { d: 3.4, ty: 0.3, az: 0.5, el: 0.2, fix: [0.4, 0] } }),
+  hip_ham: Object.assign(mHipHam, { name: "Hip flexor and hamstring", tags: ["Front of the hip", "Back of the thigh"], hot: ["thL", "thR"], note: "Sink forward, chest tall; then sit back, front leg straight, and fold over it", view: { d: 3.9, ty: 0.42, az: 0.3, el: 0.14, fix: [-0.1, 0] } }),
+  pigeon: Object.assign(mPigeon, { name: "Pigeon", tags: ["Hip"], hot: ["thR", "pelvis"], note: "Front shin across, back leg straight behind; fold your chest down over the shin", view: { d: 3.8, ty: 0.25, az: 0.7, el: 0.3, fix: [0, 0] } }),
+  deep_squat_1: Object.assign(deepSquat(1), { name: "Deep squat", tags: ["Hips", "Knees", "Ankles"], hot: ["thR", "thL"], props: POST, note: "Holding a post: heels down, chest up; shift side to side, then reach one arm up, then the other", view: { d: 3.9, ty: 0.6, az: 0.75, el: 0.2, fix: [0.05, 0] } }),
+  deep_squat_2: Object.assign(deepSquat(2), { name: "Deep squat", tags: ["Hips", "Knees", "Ankles"], hot: ["thR", "thL"], note: "Hands free: heels down, chest up; shift side to side, then reach one arm up, then the other", view: { d: 3.9, ty: 0.6, az: 0.75, el: 0.2, fix: [0.05, 0] } }),
+  deep_squat_3: Object.assign(deepSquat(3), { name: "Deep squat", tags: ["Hips", "Knees", "Ankles"], hot: ["thR", "thL"], note: "Hands free; both arms overhead for the last 30 seconds", view: { d: 3.9, ty: 0.6, az: 0.75, el: 0.2, fix: [0.05, 0] } }),
+  floor_hip: Object.assign(mFloorHip, { name: "Floor hip extension", tags: ["Front of the hips"], hot: ["pelvis", "thR", "thL"], note: "Hands behind you; push your hips forward and up until they're straight, knees down on the mat", view: { d: 3.6, ty: 0.3, az: 0.4, el: 0.16, fix: [-0.1, 0] } }),
+  low_walk: Object.assign(mLowWalk, { name: "Low walk", tags: ["Thighs", "Hips"], hot: ["thR", "thL"], note: "Thighs level with the floor, short steps, chest up; your head never bobs", view: { d: 4.2, ty: 0.6, tx: 0.05 } }),
+  kneel_1: Object.assign(kneel(1), { name: "90/90 to kneeling", tags: ["Hips"], hot: ["thR", "thL", "pelvis"], note: "Hands down to help: rise up onto both knees, then sit down to the other side", view: { d: 3.9, ty: 0.5, az: 1.0, el: 0.26, fix: [0.15, 0] } }),
+  kneel_2: Object.assign(kneel(2), { name: "90/90 to kneeling", tags: ["Hips"], hot: ["thR", "thL", "pelvis"], note: "No hands: rise up onto both knees, then sit down to the other side", view: { d: 3.9, ty: 0.5, az: 1.0, el: 0.26, fix: [0.15, 0] } }),
+  kneel_3: Object.assign(kneel(3), { name: "90/90 to kneeling", tags: ["Hips"], hot: ["thR", "thL", "pelvis"], note: "No hands, and hold 3 seconds kneeling tall before you sit to the other side", view: { d: 3.9, ty: 0.5, az: 1.0, el: 0.26, fix: [0.15, 0] } }),
+  floor_stand_1: Object.assign(floorStand(1), { name: "Floor to standing", tags: ["Hips", "Legs"], hot: ["thR", "thL"], note: "From cross-legged, one hand on the floor to help: stand up slowly and sit back down the same way", view: { d: 4.6, ty: 0.75, az: 0.8, el: 0.18, fix: [0.15, 0] } }),
+  floor_stand_2: Object.assign(floorStand(2), { name: "Floor to standing", tags: ["Hips", "Legs"], hot: ["thR", "thL"], note: "From cross-legged, no hands: stand up slowly and sit back down the same way", view: { d: 4.6, ty: 0.75, az: 0.8, el: 0.18, fix: [0.15, 0] } }),
+  shoulder_turn: Object.assign(mShoulderTurn, { name: "Turn-out push, then turn-in push", tags: ["Shoulders"], hot: ["uaR", "uaL"], props: shoulderTurnProps, note: "Elbows on your ribs. Pull the towel apart; then fists together and squeeze them in. Nothing moves", view: { d: 2.7, ty: 1.2, az: 1.2, el: 0.26, fix: [0.1, 0] } }),
+  raise_push: Object.assign(mRaisePush, { name: "Thumbs-up raise push", tags: ["Shoulders"], hot: ["uaR", "uaL"], props: raiseProps, note: "Backs of your wrists against the door frame, thumbs forward; push both arms outward", view: { d: 4.6, ty: 1.05, az: 1.2, el: 0.12, fix: [0.1, 0] } }),
+  calf_push: Object.assign(mCalfPush, { name: "Calf push", tags: ["Calf", "Achilles"], hot: ["snR", "ftR"], swap: true, props: calfProps, note: "The strap under the ball of your foot and over your knee; push the ball of the foot down", view: { d: 3.4, ty: 0.55, az: 0.55, el: 0.2, fix: [0.2, 0] } }),
+  knee_push: Object.assign(mKneePush, { name: "Knee push", tags: ["Knee", "Front of the thigh"], hot: ["thR"], swap: true, props: kneeProps, note: "The strap from the chair's back leg to the front of your ankle; push the shin forward and up", view: { d: 3.4, ty: 0.55, az: 0.55, el: 0.2, fix: [0.2, 0] } }),
+  ankle_push: Object.assign(mAnklePush, { name: "Ankle turn-out push, then turn-in push", tags: ["Ankles"], hot: ["ftR", "ftL", "snR", "snL"], props: ankleProps, note: "Heels still. Push the fronts of your feet out into the strap; then feet together and press them in", view: { d: 3.0, ty: 0.45, az: 1.05, el: 0.4, fix: [0.25, 0] } }),
+  toe_pull: Object.assign(mToePull, { name: "Toe pull push", tags: ["Shin", "Ankle"], hot: ["snR", "ftR"], swap: true, props: toeProps, note: "The top heel holds the toes down; the bottom foot pulls its toes up towards the shin", view: { d: 3.2, ty: 0.5, az: 0.7, el: 0.3, fix: [0.25, 0] } }),
+  wrist_rocks: Object.assign(mWristRocks, { name: "Wrist rocks", tags: ["Wrists"], hot: ["faR", "faL", "hdR", "hdL"], note: "Rock your shoulders over your hands and back: fingers forward, then turned back to your knees", view: { d: 3.3, ty: 0.3, az: 0.75, el: 0.3 } }),
+  leg_swings: Object.assign(mLegSwings, { name: "Leg swings", tags: ["Hips"], hot: ["thR"], props: SWING_POST, note: "Hold a support. Swing forward and back, then across your body and out; relaxed, getting bigger", view: { d: 4.8, ty: 0.9, az: 0.75, el: 0.14, fix: [0, 0] } }),
+  worlds: Object.assign(mWorlds, { name: "World's greatest stretch", tags: ["Hips", "Mid-back"], hot: ["thL", "chest"], note: "A long lunge: the same-side elbow down inside the front foot, then that arm up to the ceiling", view: { d: 4.2, ty: 0.5, az: 0.5, el: 0.2, fix: [0, 0] } }),
+  cossack_1: Object.assign(cossack(1), { name: "Cossack squat", tags: ["Hips", "Groin"], hot: ["thR", "thL"], props: UPRIGHT1, note: "Holding the upright: sit all the way down over one leg, the other straight, toes up; pause 3 seconds", view: { d: 4.8, ty: 0.7, az: 0.9, el: 0.2, fix: [0, 0] } }),
+  cossack_2: Object.assign(cossack(2), { name: "Cossack squat", tags: ["Hips", "Groin"], hot: ["thR", "thL"], note: "No support: sit all the way down over one leg, the other straight, toes up; pause 3 seconds", view: { d: 4.8, ty: 0.7, az: 1.25, el: 0.2, fix: [0, 0] } }),
+  cable_turn: Object.assign(mCableTurn, { name: "Cable external rotation", tags: ["Back of the shoulder"], hot: ["uaR"], props: cableProps, note: "Upper arm out at shoulder height; turn the forearm up to the ceiling, hold 2 seconds, lower slowly", view: { d: 3.9, ty: 1.1, az: 0.45, el: 0.16, fix: [0.45, 0.2] } }),
+  suitcase: Object.assign(mSuitcase, { name: "Suitcase carry", tags: ["Trunk", "Grip"], hot: ["waist"], props: (J) => kettle(J, "R"), note: "Walk tall with the weight in one hand; don't lean towards it or away from it", view: { d: 4.6, ty: 0.9, az: 0.9, el: 0.12 } }),
+  a_skips: Object.assign(mSkips, { name: "A-skips", tags: ["Hips", "Calves"], hot: ["thR"], swap: true, note: "Drive one knee up to hip height as the other foot paws down and back under you; tall and light", view: { d: 4.6, ty: 0.9, tx: 0.05 } }),
   child: Object.assign(mChild, { name: "Child's pose, arms long", tags: ["Sides of the back", "Shoulders"], hot: ["chest"], note: "Forward, then both hands walked to each side", view: { d: 3.3, ty: 0.22, az: 0.8, el: 0.4 } }),
 };

@@ -15,6 +15,9 @@ import { MOVES } from "./moves.js";
    · going back leaves the card exactly as it was
    · (brief 53) the figure's screen sits on the page's own body, over
      a rest timer's bar; the forearm pushes at home have their figures
+   · (brief 54) every card of the two flow evenings opens its own
+     figure, a ladder card its level's; the shoulder, calf, knee and
+     ankle pushes have theirs and the hip pair has none yet
    ================================================================ */
 afterEach(() => cleanup());
 const RANGE = primalCards("range", {}, {}), PRACTICE = primalCards("practice", {}, {});
@@ -112,6 +115,41 @@ describe("SHOW ME on a movement card", () => {
       expect(within(s).getByTestId("showme-name").textContent).toBe(MOVES[id].name.toUpperCase());
       if (i < 2) { next(); expect(screen.queryByTestId("showme")).toBe(null); }
     });
+  });
+  /* the figure each card of a routine opens, card by card: "" where a card has no button */
+  const opened = (cards) => { render(<RoutineRunner cards={cards} sound={false} />);
+    const out = cards.map((c, i) => { const b = within(runner()).queryByTestId("showme-open"); let got = "";
+      expect(within(runner()).getByTestId("routine-name").textContent).toBe(c.n);
+      if (b) { fireEvent.click(b); const s = screen.getByTestId("showme"); got = s.getAttribute("data-figure") + (s.getAttribute("data-flip") === "1" ? " flipped" : "");
+        expect(within(s).getByTestId("showme-note").textContent).toBe(MOVES[s.getAttribute("data-figure")].note + ".");
+        fireEvent.click(within(s).getByTestId("showme-close")); expect(screen.queryByTestId("showme")).toBe(null); }
+      if (i < cards.length - 1) next();
+      return got; });
+    cleanup(); return out; };
+  it("(brief 54) the two flow evenings: every card opens its own figure", () => {
+    const A = primalCards("A", {}, {}), B = primalCards("B", {}, {});
+    const a = opened(A), b = opened(B);
+    expect(a.filter((x) => !x)).toEqual([]); expect(b.filter((x) => !x)).toEqual([]);
+    const of = (cards, got, n) => got[cards.findIndex((c) => c.n === n)];
+    expect(of(A, a, "DEEP SQUAT")).toBe("deep_squat_1"); expect(of(A, a, "FLOOR HIP EXTENSION")).toBe("floor_hip"); expect(of(A, a, "THE SQUAT LINE")).toBe("low_walk");
+    expect(of(A, a, "90/90 TO KNEELING")).toBe("kneel_1"); expect(of(A, a, "FLOOR TO STANDING")).toBe("floor_stand_1"); expect(of(A, a, "SEATED HIP MARCH")).toBe("hip_march_1");
+    expect(of(A, a, "HIP FLEXOR AND HAMSTRING — LEFT FOOT FORWARD")).toBe("hip_ham flipped"); expect(of(A, a, "PIGEON — RIGHT LEG IN FRONT")).toBe("pigeon"); expect(of(A, a, "PIGEON — LEFT LEG IN FRONT")).toBe("pigeon flipped");
+    expect(of(B, b, "NECK RANGE WITH PUSHES")).toBe("neck_push"); expect(of(B, b, "CRAB REACH")).toBe("crab_reach"); expect(of(B, b, "SEATED TURN")).toBe("seated_turn");
+    expect(of(B, b, "SEATED REACH")).toBe("seated_reach"); expect(of(B, b, "BEHIND-THE-BACK SHOULDER STRETCH")).toBe("behind_back");
+    expect(of(B, b, "LOADED KNEE TO WALL — RIGHT FOOT FORWARD")).toBe("knee_wall"); expect(of(B, b, "LOADED KNEE TO WALL — LEFT FOOT FORWARD")).toBe("knee_wall flipped");
+  });
+  it("(brief 54) a ladder card further up shows that level's figure, and a level not drawn yet has no button", () => {
+    const up = { mv_squat: 2, mv_kneel: 3, mv_floor: 2, mv_slr: 3, mv_ktw: 3, pm_squat: 2 }, A = primalCards("A", {}, up), B = primalCards("B", {}, up);
+    const a = opened(A), b = opened(B), of = (cards, got, n) => got[cards.findIndex((c) => c.n === n)];
+    expect(of(A, a, "DEEP SQUAT")).toBe("deep_squat_2"); expect(of(A, a, "90/90 TO KNEELING")).toBe("kneel_3"); expect(of(A, a, "FLOOR TO STANDING")).toBe("floor_stand_2");
+    expect(of(A, a, "SEATED HIP MARCH")).toBe("hip_march_3"); expect(of(A, a, "THE SQUAT LINE")).toBe("");
+    expect(of(B, b, "LOADED KNEE TO WALL — RIGHT FOOT FORWARD")).toBe("knee_wall_w"); expect(of(B, b, "LOADED KNEE TO WALL — LEFT FOOT FORWARD")).toBe("knee_wall_w flipped");
+  });
+  it("(brief 54) the shoulder, calf, knee and ankle pushes at home each open their figure; the hip pair has no button yet", () => {
+    expect(opened(homePushCards("shoulder", "7 out of 10"))).toEqual(["shoulder_turn", "raise_push"]);
+    expect(opened(homePushCards("leg", "7 out of 10"))).toEqual(["calf_push", "knee_push"]);
+    expect(opened(homePushCards("ankle", "7 out of 10"))).toEqual(["ankle_push", "toe_pull"]);
+    expect(opened(homePushCards("hip", "7 out of 10"))).toEqual(["", ""]);
   });
   it("the older wrist push, arm out in front, has no button", () => {
     render(<RoutineRunner cards={UPPER_PUSH_CARDS.filter((c) => c.n === "WRIST PUSHES")} sound={false} />);

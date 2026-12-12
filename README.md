@@ -1025,6 +1025,12 @@ After changing the icon, raise the `?v=` number on the two icon links in
   `figureOfGym` matches a tendon exercise by its id and a main lift by its
   card's whole name, and only on a card of one exercise, never a round.
   The figure's screen is put on the page's body, over a rest timer's bar.
+  In the morning movement block (brief 54) each row of the warm-up card's
+  checklist can carry its own smaller button, beside the tick and never
+  inside it (`Checklist` in `src/now.jsx`): `figureOfRow` matches a row by
+  its whole name, a ladder's row by its name and its ladder together, and
+  shows the figure for the level on the row's own line. `LADDER_CARD` keeps
+  a ladder two cards share to the one card its figure is drawn for.
 - `src/figure.js` — the figure's body: fixed bone lengths, two-bone limbs
   solved from where the hand or foot is (the elbow and knee follow), a
   two-part spine, timelines (`seq`, `both`), `mirror`, and `strain`, the
@@ -1037,6 +1043,9 @@ After changing the icon, raise the `?v=` number on the two icon links in
   From brief 53 a hand can be a fist (`rg`, `lg`), a move's props can follow
   the body (a barbell, a trap bar, dumbbells in the fists), and an orange
   arrow, drawn flat and without a shadow, shows a push that moves nothing.
+  Brief 54 adds the flow evenings' own cards, the home pushes for the
+  shoulders, calf, knee and ankles (with their towel, strap, chair and door
+  frame) and the morning block's moves: 36 more figures, 73 in all.
 - `src/library.js` — exercise-library.md read into entries, and the matching
   of a row's name to its entry. `src/library.test.jsx` is the build check.
 - `src/prep.js` — PREP as data: the fourteen-week calendar row by row, the lift
