@@ -278,8 +278,9 @@ const persp = (fovy, asp, n, f) => { const t = 1 / Math.tan(fovy / 2); return [t
 const look = (e, c) => { const z = norm(sub(e, c)), x = norm(cross([0, 1, 0], z)), y = cross(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]; };
 const mm = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
 
-function renderer(canvas) {
-  const gl = canvas.getContext("webgl2", { antialias: true, alpha: false });
+/* clear: drawn on nothing, to be kept as a picture (the body map) */
+export function renderer(canvas, clear) {
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: !!clear, preserveDrawingBuffer: !!clear });
   if (!gl) return null;
   const prog = (vs, fs) => { const p = gl.createProgram(); [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([t, src]) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); });
@@ -322,7 +323,7 @@ function renderer(canvas) {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bodyGL.st); gl.uniform1i(U(p, "uSeg"), 1); gl.activeTexture(gl.TEXTURE0); };
   const drawBody = () => { gl.bindVertexArray(bodyGL.vao); gl.drawElements(gl.TRIANGLES, bodyGL.n, gl.UNSIGNED_INT, 0); };
   const one = (p, k, m) => { put(p, "uM", m); gl.bindVertexArray(mesh[k].vao); gl.drawElements(gl.TRIANGLES, mesh[k].n, gl.UNSIGNED_SHORT, 0); };
-  /* s: { J, hot, props, rings, off, eye, aim, w, h } */
+  /* s: { J, hot, props, rings, off, eye, aim, w, h }; for a picture also bare (no floor, no background, no haze) and key (where the light is, from aim) */
   return { gl, draw(s) {
     /* s.body: the built muscle body (then the figure is that body, bent to s.J and coloured by s.work); "wait" while it's being built; nothing for the grey figure */
     if (s.body && s.body !== "wait") sendBody(s.body);
@@ -331,7 +332,7 @@ function renderer(canvas) {
     const items = s.body ? [] : layout(s.J).map((x) => [x[0], x[1], s.hot && s.hot[x[2]] ? C.hot : C.body]);
     /* an arrow (ink "hot") is a sign, not a thing in the room: drawn flat, and it casts no shadow */
     (s.props || []).forEach((pr) => { const pm = propM(pr); items.push([pm[0], pm[1], C[pr.ink || "prop"], pr.ink === "hot"]); });
-    const aim = s.aim, key = add(aim, [1.55, 3.2, 2.3]);
+    const aim = s.aim, key = add(aim, s.key || [1.55, 3.2, 2.3]);
     const LV = mm(persp(0.82, 1, 1.5, 9), look(key, [aim[0] - 0.05, 0.2, aim[2]]));
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
     if (shadows) {
@@ -342,19 +343,19 @@ function renderer(canvas) {
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     gl.viewport(0, 0, s.w, s.h);
-    gl.clearColor(back[0], back[1], back[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (s.bare) gl.clearColor(0, 0, 0, 0); else gl.clearColor(back[0], back[1], back[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(main); put(main, "uVP", mm(persp(Math.PI / 6, s.w / s.h, 0.1, 40), look(s.eye, aim))); put(main, "uL", LV);
     gl.uniform3fv(U(main, "uCam"), s.eye); gl.uniform3fv(U(main, "uKey"), key); gl.uniform3fv(U(main, "uAim"), [aim[0] - 0.05, 0.2, aim[2]]); gl.uniform3fv(U(main, "uFog"), back); gl.uniform1f(U(main, "uShOn"), shadows ? 1 : 0); gl.uniform1f(U(main, "uFar"), Math.max(3, len(sub(s.eye, aim))));
     gl.uniform2fv(U(main, "uOff"), s.off || [0, 0]); gl.uniform1f(U(main, "uA"), 1); gl.uniform1f(U(main, "uFlat"), 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U(main, "uSh"), 0);
-    gl.uniform1f(U(main, "uFloor"), 1); gl.uniform3fv(U(main, "uCol"), C.floor); one(main, "floor", [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, aim[0], 0, aim[2], 1]);
+    if (!s.bare) { gl.uniform1f(U(main, "uFloor"), 1); gl.uniform3fv(U(main, "uCol"), C.floor); one(main, "floor", [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, aim[0], 0, aim[2], 1]); }
     gl.uniform1f(U(main, "uFloor"), 0);
     items.forEach((x) => { gl.uniform3fv(U(main, "uCol"), x[2]); gl.uniform1f(U(main, "uFlat"), x[3] ? 1 : 0); one(main, x[0], x[1]); });
     if (muscled) {
       gl.useProgram(bmain); put(bmain, "uVP", mm(persp(Math.PI / 6, s.w / s.h, 0.1, 40), look(s.eye, aim))); put(bmain, "uL", LV); bodyUniforms(bmain, bp, s.work || new Float32Array(80));
       gl.uniform1f(U(bmain, "uNM"), bodyGL.nm); ["muscle", "also", "hot", "deep", "pale", "head"].forEach((k, i) => gl.uniform3fv(U(bmain, ["cMus", "cAlso", "cHot", "cDeep", "cPale", "cHead"][i]), C[k]));
       gl.uniform3fv(U(bmain, "cTen"), C.tendon); gl.uniform3fv(U(bmain, "uCam"), s.eye); gl.uniform3fv(U(bmain, "uKey"), key); gl.uniform3fv(U(bmain, "uAim"), [aim[0] - 0.05, 0.2, aim[2]]); gl.uniform3fv(U(bmain, "uFog"), back);
-      gl.uniform1f(U(bmain, "uShOn"), shadows ? 1 : 0); gl.uniform1f(U(bmain, "uFar"), Math.max(3, len(sub(s.eye, aim)))); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U(bmain, "uSh"), 0);
+      gl.uniform1f(U(bmain, "uShOn"), shadows ? 1 : 0); gl.uniform1f(U(bmain, "uFar"), s.bare ? 99 : Math.max(3, len(sub(s.eye, aim)))); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U(bmain, "uSh"), 0);
       drawBody(); gl.bindVertexArray(null); gl.useProgram(main);
     }
     gl.uniform1f(U(main, "uFlat"), 0);

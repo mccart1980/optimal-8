@@ -1,9 +1,10 @@
-import React, { useMemo, useId } from "react";
+import React, { useMemo, useId, useState, useEffect } from "react";
 import { C, soft, dsp, bdy, mno, cap, RAD, FS, Icon, CheckDot } from "./ui.jsx";
 import { MAP_BOX, MAP_WIDEN, FRONT, BACK } from "./bodyshapes.js";
 import { MUSCLE_WORDS } from "./gymday.js";
 import { MOVES } from "./moves.js";
 import { stillOf } from "./still.js";
+import { muscleMap, muscleMapNow, canMuscleMap, MAP_INK } from "./muscle-map.js";
 
 /* ================================================================
    THE GYM PAGE (brief 61): what today works on the body, today's
@@ -42,21 +43,42 @@ function Side({ shapes, main, also, width, label }) {
       </g>
     </svg>);
 }
+/* the map drawn with Show me's muscle body: the picture with the main work at rest underneath, the red one over it beating */
+function Flesh({ pic, width, label }) {
+  const h = Math.round(width * 2.25);
+  return (
+    <div role="img" aria-label={label} data-map-body={pic ? "drawn" : "wait"} style={{ position: "relative", width, height: h, animation: pic ? "fade .5s ease-out" : undefined }}>
+      {pic ? [1, 0].map((i) => <img key={i} src={pic[i]} alt="" aria-hidden="true" width={width} height={h} draggable={false}
+        style={{ position: "absolute", left: 0, top: 0, display: "block", width, height: h, animation: i === 0 ? MAP_BEAT : undefined }} />) : null}
+    </div>);
+}
 const said = (ms) => ms.map((m) => MUSCLE_WORDS[m]).join(", ");
 export function BodyMap({ main, also, width, title, testid }) {
   const w = width || 140;
+  /* the muscle body where the phone can draw it ("wait" for the second it takes the first time), else the flat map */
+  const [pics, setPics] = useState(() => (canMuscleMap() ? muscleMapNow(main, also) || "wait" : null)), day = main.join(" ") + "|" + also.join(" ");
+  useEffect(() => {
+    if (!canMuscleMap()) return undefined;
+    const now = muscleMapNow(main, also);
+    if (now) { setPics(now); return undefined; }
+    let on = true; setPics("wait");
+    muscleMap(main, also).then((p) => { if (on) setPics(p); }, () => { if (on) setPics(null); });
+    return () => { on = false; };
+  }, [day]);
+  const ink = pics ? { main: MAP_INK.main, also: MAP_INK.also } : { main: C.mapMain, also: C.mapAlso };
   return (
     <section data-testid={testid || "body-map"} aria-label={title} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 16, marginBottom: 12 }}>
       <div style={cap()}>{title}</div>
       <div style={{ display: "flex", justifyContent: "center", gap: 28, marginTop: 10 }}>
         {[["front", FRONT, "Front"], ["back", BACK, "Back"]].map((x) => (
           <div key={x[0]} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-            <Side shapes={x[1]} main={main} also={also} width={w} label={x[2] + " of the body: " + (main.length ? said(main) : "nothing") + " worked"} />
+            {pics ? <Flesh pic={pics === "wait" ? null : pics[x[0]]} width={w} label={x[2] + " of the body: " + (main.length ? said(main) : "nothing") + " worked"} />
+              : <Side shapes={x[1]} main={main} also={also} width={w} label={x[2] + " of the body: " + (main.length ? said(main) : "nothing") + " worked"} />}
             <span style={Object.assign(cap(), { fontSize: FS.micro })}>{x[2]}</span>
           </div>))}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
-        {[["main", main, C.mapMain, "Main work"], ["also", also, C.mapAlso, "Also"]].filter((x) => x[1].length).map((x) => (
+        {[["main", main, ink.main, "Main work"], ["also", also, ink.also, "Also"]].filter((x) => x[1].length).map((x) => (
           <div key={x[0]} data-testid={"map-" + x[0]} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
             <span aria-hidden="true" style={{ flexShrink: 0, width: 14, height: 14, borderRadius: 3, marginTop: 3, background: x[2] }} />
             <span style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.chalk, lineHeight: 1.4 })}><b>{x[3]}</b> · {said(x[1])}</span>
