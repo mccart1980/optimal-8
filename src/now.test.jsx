@@ -56,7 +56,9 @@ describe("TODAY — one thing at a time", () => {
     expect(screen.getByTestId("whole-day")).toBeInTheDocument();
     expect(screen.queryByTestId("now-card")).not.toBeInTheDocument();
     expect(screen.getByTestId("week-title").textContent).toBe("Week 1 of 16 · P1 · Build");
-    expect(screen.getByTestId("programme-bar").getAttribute("aria-label")).toBe("Week 1 of 16");
+    // (brief 61) one line: the week and the programme
+    expect(screen.getByTestId("week-programme").textContent).toBe("Prep");
+    expect(screen.queryByTestId("programme-bar")).toBe(null);
     expect(Array.from(screen.getByTestId("day-strip").querySelectorAll("button")).map((b) => b.getAttribute("aria-label"))).toEqual(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]);
     expect(screen.getByRole("button", { name: "SAT" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("todo");
@@ -178,12 +180,12 @@ describe("TODAY — one thing at a time", () => {
     expect(within(gymOf()).getByText("SLOW LOWERING · 3 × 5 · 125 kg · Rest 2:30 · lateral raises × 15 in it, then sit")).toBeInTheDocument();
     expect(screen.getByTestId("day-label").textContent).toBe("WED 7 JAN");
     expect(screen.getByTestId("app-title").textContent).toBe("Prep · Week 1 · P1 · Build");
-    // a week on, the same day
+    // a week on, the same day: the week line opens the weeks either side, and stays open
+    fireEvent.click(screen.getByRole("button", { name: "Pick a week" }));
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     expect(screen.getByTestId("app-title").textContent).toBe("Prep · Week 2 · P2 · Build");
     expect(within(gymOf()).getByText("SLOW LOWERING · 4 × 5 · 130 kg · Rest 2:30 · lateral raises × 15 in it, then sit")).toBeInTheDocument();
     // any week, from the week line
-    fireEvent.click(screen.getByRole("button", { name: "Pick a week" }));
     fireEvent.click(within(screen.getByTestId("week-picker")).getByRole("button", { name: "Week 9" }));
     expect(screen.getByTestId("app-title").textContent).toBe("Prep · Week 9 · P8 · Heavy");
     expect(within(gymOf()).getByText(/^5 × \(2\+2\) · 157\.5 kg/)).toBeInTheDocument();

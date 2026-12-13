@@ -68,6 +68,67 @@ export function WeekCard({ nav }) {
     </div>);
 }
 
+/* ---------- (brief 61) TODAY's week: one line, then the seven days ----------
+   The same `nav` as the week card. The line says the week and the
+   programme; tapped, it opens the programme's dates and this week's
+   (nav.dates: { prog, week }), the weeks either side and every week. */
+export function WeekLine({ nav }) {
+  /* (brief 61) one line: the week and the programme. Tapped, the
+     programme's dates, this week's, the weeks either side and every week. */
+  return (
+    <div data-testid="week-card" style={{ marginBottom: 12 }}>
+      <button onClick={() => nav.setPickOpen(!nav.pickOpen)} aria-expanded={nav.pickOpen} aria-label="Pick a week"
+        style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 48, padding: "4px 2px", background: "transparent", border: "none", cursor: "pointer", textAlign: "left", color: C.chalk }}>
+        <span style={{ flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 2 }}>
+          <span data-testid="week-title" style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, letterSpacing: -.2, color: C.chalk })}>{nav.title}</span>
+          {nav.sub ? <span data-testid="week-programme" style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 600, color: C.ash })}>{nav.sub}</span> : null}
+        </span>
+        <span aria-hidden="true" style={{ color: C.ash, flexShrink: 0 }}><Icon n={nav.pickOpen ? "up" : "down"} size={20} w={2.6} /></span>
+      </button>
+      {nav.pickOpen ? (
+        <div data-testid="week-panel" className="rise" style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: "12px 12px 14px", margin: "4px 0 6px" }}>
+          {nav.dates ? (
+            <div data-testid="week-dates" style={{ display: "flex", flexDirection: "column", gap: 4, margin: "0 4px 10px" }}>
+              {[["The programme", nav.dates.prog], ["This week", nav.dates.week]].filter((x) => x[1]).map((x) => (
+                <div key={x[0]} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                  <span style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash })}>{x[0]}</span>
+                  <span style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 700, color: C.chalk, textAlign: "right" })}>{x[1]}</span>
+                </div>))}
+            </div>) : null}
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <button onClick={() => nav.step(-1)} disabled={nav.atFirst} aria-label={nav.prevLabel || "Previous week"} style={arrow(nav.atFirst)}><Icon n="left" size={22} w={2.6} /></button>
+            <span style={Object.assign(cap(), { flex: 1, textAlign: "center" })}>{nav.title.split(" · ")[0]}</span>
+            <button onClick={() => nav.step(1)} disabled={nav.atLast} aria-label={nav.nextLabel || "Next week"} style={arrow(nav.atLast)}><Icon n="right" size={22} w={2.6} /></button>
+          </div>
+          <div data-testid="week-picker" style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6, marginTop: 10 }}>
+            {nav.weeks.map((x, i) => <button key={x.w + "-" + i} onClick={() => nav.goWeek(x.w)} aria-label={x.name} data-week-tag={x.tag || undefined}
+              style={Object.assign({}, big, { minHeight: 52, fontSize: FS.body, fontWeight: 700, lineHeight: 1.1, borderRadius: RAD.s, cursor: "pointer", padding: "4px 0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
+                background: x.on ? C.accent : soft(C.ash), color: x.on ? C.on : C.chalk, border: "1.5px solid " + (x.on ? C.accent : x.now ? C.accent : "transparent") })}>
+              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>{x.label}{x.dot ? <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 999, background: x.on ? C.on : x.dot === "done" ? C.accent : C.warn }} /> : null}</span>
+              {x.tag ? <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 600, color: x.on ? C.on : C.ash })}>{x.tag}</span> : null}
+            </button>)}
+          </div>
+        </div>) : null}
+      {/* the seven days */}
+      {nav.days && nav.days.length ? <div data-testid="day-strip" style={{ display: "flex", gap: 4, marginTop: 14 }}>
+        {nav.days.map((d) => { const done = d.state === "done";
+          return (
+            <button key={d.k} onClick={() => nav.goDay(d.k)} aria-pressed={d.on} aria-label={d.name} data-day={d.k} data-day-state={d.state}
+              style={{ flex: 1, minWidth: 0, minHeight: 72, borderRadius: RAD.m, cursor: "pointer", padding: "8px 0 7px", display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
+                background: d.on ? C.accent : "transparent", color: d.on ? C.on : C.chalk, border: "1.5px solid " + (d.on ? C.accent : d.now ? C.accent : "transparent") }}>
+              <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, letterSpacing: .6, color: d.on ? C.on : C.ash })}>{d.letter}</span>
+              <span style={Object.assign({}, big, { fontSize: FS.body, fontWeight: 700, lineHeight: 1.1, opacity: d.state === "rest" && !d.on ? .5 : 1 })}>{d.date}</span>
+              <span aria-hidden="true" style={{ height: 14, display: "flex", alignItems: "center", justifyContent: "center", color: d.on ? C.on : C.accent }}>
+                {done ? <Icon n="check" size={14} w={3.4} />
+                  : d.state === "part" ? <span style={{ width: 6, height: 6, borderRadius: 999, background: d.on ? C.on : C.warn }} />
+                  : d.state === "rest" ? <span style={{ width: 8, height: 2, borderRadius: 999, background: d.on ? C.on : C.ring }} />
+                  : <span style={{ width: 6, height: 6, borderRadius: 999, border: "1.5px solid " + (d.on ? C.on : C.ring) }} />}
+              </span>
+            </button>); })}
+      </div> : null}
+    </div>);
+}
+
 /* ---------- (brief 60) the morning's colour, and the numbers behind it ----------
    `ready`: { level: "G" | "Y" | "R" | "", ill, line, nums: [..], on() } —
    the card opens the morning check */

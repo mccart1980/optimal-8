@@ -58,8 +58,12 @@ describe("TODAY is a home screen", () => {
     expect(screen.getByText(/Monday,? 15 February/i)).toBeInTheDocument();
     /* where he is in the programme */
     expect(screen.getByTestId("week-title").textContent).toBe("Week 1 of 12 · Size");
-    expect(screen.getByTestId("programme-bar").getAttribute("aria-label")).toBe("Week 1 of 12");
-    expect(screen.getByTestId("programme-bar").children.length).toBe(12);
+    // (brief 61) the week and the programme on one line, no bar; the programme's dates a tap away
+    expect(screen.queryByTestId("programme-bar")).toBe(null);
+    expect(screen.getByTestId("week-programme").textContent.length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Pick a week" }));
+    expect(within(screen.getByTestId("week-dates")).getByText("The programme")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pick a week" }));
     /* the seven days, each a button, today picked */
     const days = [...screen.getByTestId("day-strip").querySelectorAll("button")];
     expect(days.map((b) => b.getAttribute("aria-label"))).toEqual(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]);

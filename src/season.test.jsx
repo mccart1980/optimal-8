@@ -189,6 +189,7 @@ describe("no fight booked", () => {
   it("counts the week within the cycle: the second cycle's first week is week 1, not week 17", async () => {
     await mount(2026, 4, 27, settings({ plans: [{ from: "2026-01-05", made: "2026-01-05", inputs: CYC }], season: CYC, fightDate: null }));
     expect(raw()).toBe("Prep · Week 1 · P1 · Build");
+    fireEvent.click(screen.getByRole("button", { name: "Pick a week" }));
     fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
     expect(raw()).toBe("Prep · Week 16 · P14 · Test");
   });

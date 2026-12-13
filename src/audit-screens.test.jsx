@@ -64,7 +64,8 @@ const val = (label) => within(card()).getByLabelText(label).value;
 const log = () => JSON.parse(localStorage.getItem("o8s-log") || "{}");
 const entry = (re) => { const l = log(); const k = Object.keys(l).find((x) => re.test(x)); return k ? l[k] : undefined; };
 /* a row's clock time, as the whole day shows it */
-const clock = (name) => { const e = [...document.querySelectorAll("[data-flow-name]")].find((x) => x.getAttribute("data-flow-name") === name); return e ? e.textContent.slice(0, 5) : null; };
+/* a row's time, as the row gives it (brief 61: a gym card's text starts with its number) */
+const clock = (name) => { const e = [...document.querySelectorAll("[data-flow-name]")].find((x) => x.getAttribute("data-flow-name") === name); return e ? e.getAttribute("data-flow-time") : null; };
 const part = () => screen.getByTestId("timer-part").textContent;
 const skip = () => fireEvent.click(screen.getAllByRole("button", { name: "SKIP" }).pop());
 const bar = () => within(screen.getByRole("navigation", { name: "Tabs" }));

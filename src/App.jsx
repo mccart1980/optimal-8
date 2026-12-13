@@ -17,7 +17,9 @@ import {
 import { TimerDock, TimerFull } from "./timers.jsx";
 import { dayType, targets as foodTargets, sundayChecks, bodyKg } from "./food.js";
 import { FoodToday, FoodRow, mealsFrom } from "./food-ui.jsx";
-import { WeekCard, Hero, NowRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
+import { WeekCard, WeekLine, Hero, NowRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
+import { BodyMap, Targets, GymParts } from "./gym.jsx";
+import { partOf, sectionsOf, dayMuscles } from "./gymday.js";
 import { Trend, ChartCard, Stat } from "./charts.jsx";
 import { shortDate, weightSeries, WeightCard, LiftsCharts, SprintsPage, boxSeries, StatRow } from "./progress.jsx";
 import { DocView } from "./mdview.jsx";
@@ -1253,7 +1255,7 @@ export function sessionCatalog(only, seasons) {
   const keepM = Object.assign({}, MODE), keepS = SEASON.s, keepE = Object.assign({}, EDGE);
   const out = [];
   const push = (program, w, day, rx, extra) => {
-    gymCards(realBlocks(day, rx), rx).forEach((c, i) => out.push(Object.assign({ program, week: w, day, edge: program === "prep" || program === "camp" ? EDGE.manual : null, lastTen: !!MODE.lastTen, i, n: c.n, kind: c.kind, itemId: c.item && c.item.id ? c.item.id : null, lv: c.item && c.item.lv ? c.item.lv : null, subs: (c.subs || []).map((s) => ({ n: s.n, kind: s.kind, itemId: s.item && s.item.id ? s.item.id : null })), lib: c.lib, desc: c.desc || null, pres: c.pres,
+    gymCards(realBlocks(day, rx), rx).forEach((c, i) => out.push(Object.assign({ program, week: w, day, edge: program === "prep" || program === "camp" ? EDGE.manual : null, lastTen: !!MODE.lastTen, i, n: c.n, kind: c.kind, block: c.block, L: c.L, itemId: c.item && c.item.id ? c.item.id : null, lv: c.item && c.item.lv ? c.item.lv : null, subs: (c.subs || []).map((s) => ({ n: s.n, kind: s.kind, itemId: s.item && s.item.id ? s.item.id : null })), lib: c.lib, desc: c.desc || null, pres: c.pres,
       rows: (c.list || []).filter((r) => r.move).concat(c.parts || []), say: sayOf(c, rx), timers: cardTimers(c, rx) }, extra)));
   };
   try {
@@ -2742,11 +2744,38 @@ function Today(props) {
       onTick={(it) => { const was = it.done; it.mark(!was);
         /* (brief 57) ticking the item you're on moves you on, as DONE does */
         if (!was && isToday && cur && it.id === cur.id) { const n = nextAfter(curIdx); go(n ? n.id : null); } }} />;
+    /* (brief 61) THE GYM PAGE: the session, what it works on the body, today's
+       targets, then its exercises in its own order, a part at a time, a card each */
+    const gymItems = groups.GYM.filter((x) => x.gym), gymOther = groups.GYM.filter((x) => !x.gym);
+    const cardOf = (it) => it.gym;
+    const worked = dayMuscles(gymItems.map(cardOf));
+    const lvNow = (log[LEVEL_KEY] || {}).lv || {};
+    const figOfCard = (c) => figureOfGym(c, c.item && c.item.lv ? levelLine(lvNow, c.item.lv) : "");
+    const figsOf = (it) => { const c = it.gym;
+      if (c.kind === "pair") return (c.subs || []).map(figOfCard).filter(Boolean);
+      if (c.kind === "warm") { const f = (c.list || []).map((r) => (r.move ? figureOfRow(r, r.lv ? levelLine(lvNow, r.lv) : "") : null)).find(Boolean); return f ? [f] : []; }
+      const f = figOfCard(c); return f ? [f] : []; };
+    /* today's targets: each strength or power lift with a weight to aim at — the
+       day's own weight off the working max, or last time's — and last time's sets */
+    const targets = [];
+    gymItems.forEach((it) => { const c = it.gym, pk = partOf(c);
+      if (pk !== "strength" && pk !== "power" && !(pk === "pair" && (c.subs || []).some((x) => ["strength", "power"].indexOf(partOf(x)) >= 0))) return;
+      const one = (sc, j) => { const item = sc.item; if (!item || item.k !== "wr") return null;
+        const id = item.id, md = setMode(id), so = setsOf(sc, rx); if (!so) return null;
+        const auto = item.mk && item.pct != null ? calc(item.mk, v(item.pct, rx)) : null;
+        const last = lastSets(log, id, shownIso, md);
+        if (!auto && !last) return null;
+        const top = last && last.sets.length ? Math.max(...last.sets.map((x) => Number(x.w) || 0)) : 0;
+        const kg = auto ? auto.join("–") + " kg" : md === "bw" || !top ? "" : (md === "add" ? "+" : "") + (rx.comeback && !last.cb ? r25(top * 0.9) : top) + " kg";
+        return { id: it.id + (j == null ? "" : ":" + j), aim: sc.n + " · " + so.n + " × " + so.reps + (kg ? " at " + kg : ""), note: last ? lastLine(last, md) : "",
+          up: !auto && last && !rx.comeback && md !== "bw" && topOfRange(last, so.reps, so.n) ? "Top of the range on every set last time — add the smallest step today" : "" }; };
+      (c.kind === "pair" ? (c.subs || []).map((sc, j) => (["strength", "power"].indexOf(partOf(sc)) >= 0 ? one(sc, j) : null)) : [one(c)])
+        .filter(Boolean).forEach((t) => { if (targets.length < 5) targets.push(t); }); });
     const none = (text) => <div data-testid="page-none" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.5, padding: "8px 4px 16px" })}>{text}</div>;
     return (
       <div data-testid="whole-day">
         <div hidden={!!page} data-testid="day-home">
-          {nav ? <WeekCard nav={nav} /> : null}
+          {nav ? <WeekLine nav={nav} /> : null}
           {isToday ? null : (
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
               <div data-testid="day-label" style={Object.assign({}, dsp, { flex: 1, fontSize: T2, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{fmtDate(shownIso).toUpperCase()}</div>
@@ -2760,7 +2789,13 @@ function Today(props) {
         <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
         <DayPage k="GYM" hidden={page !== "GYM"} onBack={() => openPage(null)}>
           <Hero hero={hero} />
-          {rows("GYM")}
+          {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" /> : null}
+          <Targets targets={targets} />
+          {gymOther.length ? <DayRows items={gymOther} curId={isToday && cur ? cur.id : null} onPick={(it) => { go(it.id); setWhole(false); }}
+            onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextAfter(curIdx); go(n ? n.id : null); } }} /> : null}
+          <GymParts sections={sectionsOf(gymItems, cardOf)} curId={isToday && cur ? cur.id : null} numberOf={(it) => sessList.indexOf(it) + 1} figsOf={figsOf}
+            onPick={(it) => { go(it.id); setWhole(false); }}
+            onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextAfter(curIdx); go(n ? n.id : null); } }} />
           <Card>
             <Input label={noSess ? "WAKE" : fightDayOf(rx, day) ? "THE BELL" : "SESSION START"} v={startStr} on={(val) => { const n = Object.assign({}, log); n[startKey] = { w: val }; setLog(n); }} ph={hhmm(clock.def)} type="text" />
             <label style={{ display: "block", marginTop: 12 }}>
@@ -4441,9 +4476,13 @@ export default function App() {
   const stretch = shownSeg || Array.from({ length: L }, (_, i) => ({ kw: i + 1 }));
   const weekNo = (r, i) => (r && r.idx) || i + 1;
   const pos = { n: weekNo(shownRow, stretch.findIndex((r) => r.kw === shown.week)), m: stretch.reduce((a, r, i) => Math.max(a, weekNo(r, i)), 1) };
+  /* (brief 61) the programme's dates and this week's, for the week line */
+  const dm = (isoD) => { const d = parseISO(isoD); return d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]; };
+  const segRows = shownSeg ? shownSeg.filter((r) => r && r.mon) : [];
   const nav = {
     sub: titleParts[0], title: titleParts.slice(1).join(" · ").replace(/^Week (\d+)/, (m0, n) => (pos.m > 1 && Number(n) === pos.n ? "Week " + n + " of " + pos.m : m0)), pos,
-    atFirst, atLast, step: stepWeek, pickOpen: weekPick, setPickOpen: setWeekPick, goWeek, goDay, toToday: () => { setSelDay(null); setWeekPick(false); },
+    dates: shownRow ? { prog: segRows.length ? dm(segRows[0].mon) + " to " + dm(addDays(segRows[segRows.length - 1].mon, 6)) : "", week: rowDates(shownRow) } : null,
+    atFirst, atLast, step: (d) => { stepWeek(d); setWeekPick(true); }, pickOpen: weekPick, setPickOpen: setWeekPick, goWeek, goDay, toToday: () => { setSelDay(null); setWeekPick(false); },
     weeks: stretch.map((r, i) => ({ w: r.kw, label: r.hold ? "H" : weekNo(r, i), name: "Week " + weekNo(r, i), on: r.kw === shown.week, now: r.kw === current.week && shown.macro === current.macro, tag: weekKind(rxFor(r.kw)) })),
     days: DAYS.map((k, i) => { const rxk = rxFor(shown.week, k), n = (done[dayKey(shown.macro, shown.week, k)] || []).length;
       const tot = !MODE.camp && k === "sat" && rxk.test ? 1 : countedBlocks(k, rxk).length;
@@ -4502,7 +4541,6 @@ export default function App() {
                 {current.done ? <Card ac={C.moss}><Note c={C.moss} s={{ marginTop: 0 }}>{MODE.prep ? "PREP is over" : MODE.spp ? "The cycle is over" : MODE.trans ? "The two easy weeks are over" : "The camp is over"}</Note><Btn c={C.moss} fill s={{ marginTop: 8, width: "100%" }} on={() => openMore("settings")}>OPEN SETTINGS</Btn></Card> : null}
                 {noCampWork ? <Btn c={C.brass} fill s={{ width: "100%", marginBottom: 12 }} on={() => setTab("track")}>FIRST — SET THE WORKING WEIGHTS</Btn> : null}
                 {noMaxes ? <Btn c={C.brass} fill s={{ width: "100%", marginBottom: 12 }} on={() => setTab("track")}>FIRST — ENTER YOUR MAXES</Btn> : null}
-                {st.planNote && st.planNoteAt && addDays(st.planNoteAt, 7) > dayIso ? <Banner kind="ok" testid="plan-note">{planWords(st.planNote)}</Banner> : null}
                 {headOpen ? <Banner kind="bad" testid="head-open">{headOpen.state === "yes" ? HEAD_OPEN_YES : HEAD_OPEN_ASK}</Banner> : null}
                 {cbShow && isToday ? <Banner kind="warn" testid="comeback-offer" action={
                   <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>

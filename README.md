@@ -447,8 +447,10 @@ phone is renamed, moved or rewritten.
 
 **The screens.**
 
-- **Today is a home screen** (`src/home.jsx`): the date, the week of the
-  programme with a bar for where it sits, the seven days, then (brief 60) the
+- **Today is a home screen** (`src/home.jsx`): the date, the week on one
+  line (brief 61, `WeekLine`: the week and the programme; tapped, the
+  programme's dates and this week's, the weeks either side and every week;
+  the week's own page keeps the full `WeekCard`), the seven days, then (brief 60) the
   morning's colour (`Readiness`: GREEN, YELLOW, RED or ILL, the line that goes
   with it, and the HRV, resting heart rate and weight once typed; it opens the
   check), UP NEXT, and the day in four tiles (`Tiles`): MORNING, GYM, EVENING
@@ -691,7 +693,22 @@ cycle, never a count of every Prep week since the start.
 **The day page** (brief 60) has four tiles — MORNING, GYM, EVENING, FOOD —
 each opening its page of rows, each row with its time and prescription;
 tapping a row makes it NOW. The session start and the session notes live on
-the GYM page.
+the GYM page. The plan's note (what a new plan does) is on the plan's page,
+not on Today (brief 61).
+
+**The GYM page** (brief 61, `src/gym.jsx`, `src/gymday.js`): the session and
+its one button; WHAT TODAY WORKS, a front and a back of the body muscle by
+muscle (`BodyMap`, shapes in `src/bodyshapes.js`), main work bright, the rest
+dim, with the words; TODAY'S TARGETS, each strength or power lift with a
+weight to aim at — the day's weight off the working max, or last time's — and
+last time's sets; then the exercises in the session's own order, a part at a
+time (`partOf`, `sectionsOf`: warm-up, power, strength, the tendons and
+where, trunk, physique, neck, engine, rounds, settle, checks; a pair of two
+parts is BACK TO BACK), a card each with its number, time and a still of its
+Show me figure (`src/still.js`), a pair across the page with both. A card
+keeps the day's row marks, its tick first. `musclesOf` reads a card's muscles
+off its name (a pair off its halves, a circuit off its exercises); every card
+of every programme is covered by `src/gymday.test.js`.
 
 **Looking at another day or week.** The top of TODAY is the week line with
 ◀ and ▶ either side — a week back, a week on — and the seven days under it.
