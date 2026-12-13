@@ -15,8 +15,9 @@ import { SIGHS, MORNING_FIVE, RANGE_CARDS, FIGHT_WEEK_CARDS, KEEP_CARDS, MOVE_CA
    · RANGE is home-routines.md's 27 cards, in its order, the 90/90 as
      six cards named exactly as written
    · a REPS card never moves on by itself
-   · BACK, from any NOW card, opens the item before it, its inputs
-     editable, nothing unticked
+   · BACK, from any NOW card, opens the page it's on (brief 62), and
+     NEXT keeps to that page; a card picked again from its page has its
+     inputs editable, nothing unticked
    ================================================================ */
 
 const RANGE_NAMES = [
@@ -257,20 +258,44 @@ describe("the routines and BACK, in TODAY", () => {
     expect(screen.getByTestId("routine-name").textContent).toBe(RANGE_CARDS[2].n);
   });
 
-  it("BACK from every NOW card opens the item before it in the day's order, done or not", async () => {
+  /* (brief 62) BACK goes to the page you're working through, and NEXT keeps to it: the food and the water only on FOOD */
+  it("BACK from every NOW card opens the page it's on; NEXT walks that page and no other, then opens it", async () => {
     await mount(WED);
     openWhole();
-    const ids = Array.from(document.querySelectorAll("[data-flow-id]")).filter((el) => el.closest("[data-chapter]")).sort((a, b) => a.dataset.flowSeq - b.dataset.flowSeq).map((el) => el.getAttribute("data-flow-id"));
+    const els = Array.from(document.querySelectorAll("[data-flow-id]")).filter((el) => el.closest("[data-chapter]")).sort((a, b) => a.dataset.flowSeq - b.dataset.flowSeq);
+    const ids = els.map((el) => el.getAttribute("data-flow-id"));
+    const pageOf = {}, nameOf = {}; els.forEach((el) => { const id = el.getAttribute("data-flow-id"); pageOf[id] = el.closest("[data-page]").getAttribute("data-page"); nameOf[id] = el.getAttribute("data-flow-name"); });
     expect(ids.length).toBeGreaterThan(20);
-    /* from the last item, BACK all the way to the first */
-    fireEvent.click(within(rowEl(ids[ids.length - 1])).getAllByRole("button")[1]);
-    const seen = [nowId()];
-    for (let i = 1; i < ids.length; i++) { fireEvent.click(screen.getByRole("button", { name: "Back to the item before" })); seen.push(nowId()); }
-    expect(seen.reverse()).toEqual(ids);
-    expect(screen.getByRole("button", { name: "Back to the item before" })).toBeDisabled();
+    expect(new Set(Object.values(pageOf))).toEqual(new Set(["MORNING", "GYM", "EVENING", "FOOD"]));
+    const shown = () => Array.from(document.querySelectorAll('[data-testid="day-page"]')).filter((p) => !p.hidden).map((p) => p.getAttribute("data-page"));
+    const home = () => { const p = Array.from(document.querySelectorAll('[data-testid="day-page"]')).find((x) => !x.hidden); if (p) fireEvent.click(within(p).getByTestId("page-back")); };
+    ids.forEach((id) => {
+      home(); pickRow(id);
+      expect(nowId()).toBe(id);
+      expect(screen.getByRole("button", { name: "Back to the page" })).not.toBeDisabled();
+      fireEvent.click(screen.getByRole("button", { name: "Back to the page" }));
+      expect(screen.queryByTestId("now-card")).toBeNull();
+      expect(shown()).toEqual([pageOf[id]]);
+    });
+    /* the session and the food: NEXT from a page's first card walks that page's cards in order, never another page's; after its last, the page */
+    ["GYM", "FOOD"].forEach((pg) => {
+      const on = ids.filter((id) => pageOf[id] === pg);
+      expect(on.length).toBeGreaterThan(2);
+      home(); pickRow(on[0]);
+      const seen = [nowId()];
+      for (let i = 1; i < on.length; i++) {
+        const nl = screen.queryByTestId("next-line");
+        expect(nl && nl.textContent).toContain(nameOf[on[i]]);
+        fireEvent.click(document.querySelector(".o8-next")); seen.push(nowId()); }
+      expect(seen).toEqual(on);
+      expect(screen.queryByTestId("next-line")).toBeNull();
+      fireEvent.click(document.querySelector(".o8-next"));
+      expect(screen.queryByTestId("now-card")).toBeNull();
+      expect(shown()).toEqual([pg]);
+    });
   });
 
-  it("BACK reopens a done item with its inputs editable, and never unticks it", async () => {
+  it("a done item reopened from its page has its inputs editable, and is never unticked", async () => {
     await mount(WED);
     /* the morning numbers: typed, done; BACK from the next card */
     pickRow("m-numbers");
@@ -278,7 +303,9 @@ describe("the routines and BACK, in TODAY", () => {
     fireEvent.change(field(), { target: { value: "52" } });
     fireEvent.click(screen.getByRole("button", { name: "DONE" }));
     expect(nowId()).not.toBe("m-numbers");
-    fireEvent.click(screen.getByRole("button", { name: "Back to the item before" }));
+    /* (brief 62) BACK opens the page; the card is picked again from it */
+    fireEvent.click(screen.getByRole("button", { name: "Back to the page" }));
+    pickRow("m-numbers");
     expect(nowId()).toBe("m-numbers");
     expect(field()).not.toBeDisabled();
     expect(field().value).toBe("52");
@@ -298,7 +325,8 @@ describe("the routines and BACK, in TODAY", () => {
     const looked = document.querySelector(".o8-next").textContent === "NEXT";
     expect(looked).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "NEXT" }));
-    fireEvent.click(screen.getByRole("button", { name: "Back to the item before" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the page" }));
+    pickRow(gid);
     expect(nowId()).toBe(gid);
     if (setBtn) {
       expect(within(screen.getByTestId("now-card")).getByRole("button", { name: "Undo set 1" })).not.toBeDisabled();

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { C, soft, dsp, bdy, mno, RAD, FS, words } from "./ui.jsx";
 import { MOVES } from "./moves.js";
+import { cuesOf } from "./cardwords.js";
 import { mountFigure } from "./figure-gl.js";
 
 /* ================================================================
@@ -53,7 +54,12 @@ export function ShowMe({ fig, onClose }) {
             style={{ width: "100%", height: "100%", display: "block", touchAction: "none", transform: fig.flip ? "scaleX(-1)" : "none" }} />
         </div>
         {kind === "none" ? <p data-testid="showme-none" style={Object.assign({}, bdy, { margin: "12px 0 0", fontSize: FS.body, lineHeight: 1.5, color: C.warn })}>This phone can't draw the figure. The words on the card say how.</p> : null}
-        <p data-testid="showme-note" style={Object.assign({}, bdy, { margin: "12px 0 0", fontSize: FS.body, lineHeight: 1.5, color: C.chalk })}>{move.note + "."}</p>
+        {/* (brief 62) the cues, one to a line, big enough to read from the floor */}
+        <div data-testid="showme-note" style={{ marginTop: 14 }}>
+          {cuesOf(move.note).map((c, i) => { const t = c.replace(/^\s+/, ""), lead = c.slice(0, c.length - t.length);
+            return <div key={i} data-cue={i + 1} style={Object.assign({}, bdy, { marginTop: i ? 8 : 0, paddingLeft: 12, borderLeft: "3px solid " + C.accent, fontSize: FS.lead, fontWeight: 700, lineHeight: 1.3, color: C.chalk })}>
+              {lead}<span style={{ textTransform: "uppercase" }}>{t.charAt(0)}</span>{t.slice(1)}</div>; })}
+        </div>
         <p data-testid="showme-tags" style={Object.assign({}, mno, { margin: "6px 0 0", fontSize: FS.body, lineHeight: 1.5, color: C.ash, letterSpacing: .4 })}>{(angle ? ANGLES[angle] + " · " : "") + "DRAG THE PICTURE TO TURN IT"}</p>
         <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
           <button data-testid="showme-play" aria-pressed={!playing} style={btn(!playing)} onClick={() => { const on = !playing; setPlaying(on); if (p()) p().play(on); }}>{playing ? "PAUSE" : "PLAY"}</button>

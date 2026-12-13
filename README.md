@@ -710,6 +710,22 @@ keeps the day's row marks, its tick first. `musclesOf` reads a card's muscles
 off its name (a pair off its halves, a circuit off its exercises); every card
 of every programme is covered by `src/gymday.test.js`.
 
+**The step card and its pages** (brief 62, `src/cardwords.js`): BACK on a
+step card opens the page the step is on (`pageOf`: the food and the water on
+FOOD, the session on GYM, the evening's work on EVENING, the rest on
+MORNING); NEXT and DONE walk that page only (`nextOnPage`), and after its
+last, the page opens. The day's place (Up next) never lands on a meal or a
+drink while anything else is left; the morning check opened by START SESSION
+hands on to the session. On the exercise card: "Exercise N of M · about X min
+left"; the prescription as tiles (`presParts`: the sets, the weight with its
+unit small, the rest; how to lift it in capitals above; words under), its
+text unchanged; the working weight big with last time under it; a weight far
+off asked about once (`weightOff`, `weightAsk`, IT'S RIGHT keeps the answer
+as `wok`), never blocking the set; long words folded behind MORE (`foldAt`)
+on gym cards. Show me's line as up to three cues (`cuesOf`). A checklist row
+with a figure shows its still where the circle was (`hasStill`). The GYM
+page's session card says "Done by hh:mm".
+
 **Looking at another day or week.** The top of TODAY is the week line with
 ◀ and ▶ either side — a week back, a week on — and the seven days under it.
 Tap a day to look at it: it opens on its whole day with the session open,

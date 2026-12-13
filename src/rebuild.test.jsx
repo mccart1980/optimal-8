@@ -82,7 +82,7 @@ describe("TODAY is a home screen", () => {
   });
 
   /* the morning check answered (brief 39: until it is, the button opens the check) */
-  it("START SESSION opens the session on its first card, NEXT walks it, the arrow comes home, and the button then says CONTINUE", async () => {
+  it("START SESSION opens the session on its first card, NEXT walks it, the arrow goes to the session's page, and the button then says CONTINUE", async () => {
     await at(2027, 2, 15, spp(), { "o8s-ready": { "mSw1-mon": "G" } });
     fireEvent.click(screen.getByTestId("hero-go"));
     expect(screen.getByTestId("today-now")).toBeInTheDocument();
@@ -90,17 +90,21 @@ describe("TODAY is a home screen", () => {
     expect(within(screen.getByTestId("now-card")).getByText("The movement block")).toBeInTheDocument();
     fireEvent.click(within(bar()).getByRole("button", { name: "NEXT" }));
     expect(screen.getByTestId("now-label").textContent).toMatch(/2 OF 12$/);
-    /* the arrow in the bar goes back a card, the one at the top goes home */
-    fireEvent.click(within(bar()).getByRole("button", { name: "Back to the item before" }));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 12$/);
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    /* (brief 62) the arrow in the bar goes to the page the card is on — the session's — not to the card before */
+    fireEvent.click(within(bar()).getByRole("button", { name: "Back to the page" }));
+    expect(screen.queryByTestId("today-now")).toBeNull();
     expect(screen.getByTestId("whole-day")).toBeInTheDocument();
+    expect(Array.from(document.querySelectorAll('[data-testid="day-page"]')).filter((p) => !p.hidden).map((p) => p.getAttribute("data-page"))).toEqual(["GYM"]);
     /* (brief 57) NEXT past the movement block, its rows not ticked, only looked: nothing is done yet */
     expect(screen.getByTestId("hero-count").textContent).toBe("0 of 12");
     expect(screen.getByTestId("hero-go").textContent).toBe("START SESSION");
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("todo");
-    /* and START SESSION goes back to where you were */
+    /* and START SESSION goes back to where you were: the card NEXT moved on to */
     fireEvent.click(screen.getByTestId("hero-go"));
+    expect(screen.getByTestId("now-label").textContent).toMatch(/2 OF 12$/);
+    /* the card before, from the session's list */
+    fireEvent.click(screen.getByRole("button", { name: "SESSION LIST" }));
+    fireEvent.click(within(screen.getByTestId("session-list")).getByText("The movement block"));
     expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 12$/);
     /* its rows ticked, the button is DONE, and DONE ticks it */
     const card = screen.getByTestId("now-card");

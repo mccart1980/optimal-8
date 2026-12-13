@@ -4,6 +4,8 @@ import { beep as tone, play } from "./sound.js";
 import { holdScreen } from "./screen.js";
 import { figureOf } from "./showme.js";
 import { ShowMe, ShowMeBtn } from "./showme.jsx";
+import { PRES_SEP, presGroups, presTiles, foldAt, FOLD_OVER } from "./cardwords.js";
+import { Still, hasStill } from "./gym.jsx";
 
 /* ================================================================
    ONE THING AT A TIME
@@ -26,22 +28,65 @@ const bigBtn = (bg, fg) => Object.assign({}, dsp, {
    `part`: "top" is the name and the prescription alone, "words" the
    library entry or the description alone; without it, all three.
    `sub`: one of a pair, its name a size down under the pair's own. */
-export function CardHead({ name, lib, desc, pres, colour, part, sub }) {
+/* (brief 62) THE PRESCRIPTION AS TILES: the numbers big enough to read
+   between sets — the sets and reps, the weight, the rest — with how to
+   lift it in capitals above them and anything else in words under them.
+   The line's own words, in its own order: only the dots are kept out of
+   sight. */
+function PresTiles({ pres, col }) {
+  const gs = presGroups(pres);
+  /* a weight's number big, its unit small beside it: "107.5 kg" */
+  const unitOf = (t) => /^(\+?\d[\d.,–-]*)( (kg|%)|%)$/.exec(String(t).trim());
+  const mainOf = (g) => { const t = g.kind === "rest" ? g.t.slice(5) : g.t, u = unitOf(t); return u ? u[1] : t.trim(); };
+  /* one size for every tile on the card: the name's size while every number is short */
+  const size = gs.filter((g) => g.kind === "tile" || g.kind === "rest").every((g) => mainOf(g).length <= 7) ? T1 : T2;
+  const val = { fontSize: size, fontWeight: 800, letterSpacing: -.4, lineHeight: 1.1, color: C.chalk };
+  const small = Object.assign({}, mno, { fontSize: T3, fontWeight: 700, letterSpacing: .8, color: C.ash });
+  const show = (t) => { const u = unitOf(t); return u
+    ? <span data-pres-value="1" style={{ display: "flex", alignItems: "baseline", gap: 0, whiteSpace: "nowrap" }}><span style={Object.assign({}, dsp, val)}>{u[1]}</span><span style={Object.assign({}, small, { marginLeft: u[2].charAt(0) === " " ? 4 : 1 })}>{u[2]}</span></span>
+    : <span data-pres-value="1" style={Object.assign({}, dsp, val, { overflowWrap: "anywhere" })}>{t}</span>; };
+  return (
+    <div data-testid="card-pres" data-tiles="1" style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8 }}>
+      {gs.map((g, i) => [
+        i ? <span key={"s" + i} hidden>{PRES_SEP}</span> : null,
+        g.kind === "how" ? <div key={i} data-pres-kind="how" style={Object.assign({}, mno, { order: -1, flexBasis: "100%", fontSize: T3, fontWeight: 800, letterSpacing: .6, color: col, lineHeight: 1.3 })}>{g.t}</div>
+          : g.kind === "text" ? <div key={i} data-pres-kind="text" style={Object.assign({}, bdy, { order: 1, flexBasis: "100%", fontSize: T3, color: C.chalk, lineHeight: 1.45, overflowWrap: "anywhere" })}>{g.t}</div>
+          : <div key={i} data-pres-kind={g.kind} data-pres-tile="1" style={{ flex: "1 1 auto", minWidth: 88, minHeight: 76, background: C.raise, borderRadius: RAD.m, padding: "10px 8px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", boxSizing: "border-box" }}>
+            {g.kind === "rest"
+              ? [<span key="c" style={Object.assign({}, small, { textTransform: "uppercase" })}>{g.t.slice(0, 4)}</span>, <span key="v" style={{ display: "contents" }}>{show(g.t.slice(4))}</span>]
+              : show(g.t)}
+          </div>])}
+    </div>);
+}
+
+export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, fold }) {
+  const [open, setOpen] = useState(false);
   const entries = lib && lib.length ? lib : null;
   const descs = entries ? null : (Array.isArray(desc) ? desc : desc ? [desc] : []);
   const col = colour === C.bad ? C.bad : C.accent;
   const top = part !== "words", words = part !== "top";
+  /* (brief 62) long words fold behind MORE: the first lines stay on the
+     card, the rest is a tap away — never cut, only out of sight */
+  const texts = entries ? entries.map((e) => String(e.text == null ? "" : e.text)) : descs.map((d) => String(d));
+  const long = !!(words && fold && texts.reduce((a, t) => a + t.length, 0) > FOLD_OVER);
+  const cut = long ? foldAt(texts[0]) : -1;
+  const folds = long && (cut > 0 || texts.length > 1);
+  const shut = folds && !open;
+  const say = (t, i) => (i === 0 && folds && cut > 0 ? [t.slice(0, cut), <span key="f" data-folded="1" hidden={shut}>{t.slice(cut)}</span>] : t);
   return (
     <div>
       {top ? <h2 data-testid="card-name" style={Object.assign({}, dsp, { margin: 0, fontSize: sub ? T2 : T1, fontWeight: 800, letterSpacing: sub ? -.3 : -.6, lineHeight: sub ? 1.2 : 1.1, color: C.chalk, overflowWrap: "anywhere" })}>{name}</h2> : null}
-      {top && pres ? <div data-testid="card-pres" style={Object.assign({}, mno, { marginTop: 10, fontSize: T2, fontWeight: 700, color: col, lineHeight: 1.3, overflowWrap: "anywhere" })}>{pres}</div> : null}
+      {top && pres && tiles && presTiles(pres) ? <PresTiles pres={pres} col={col} /> : null}
+      {top && pres && !(tiles && presTiles(pres)) ? <div data-testid="card-pres" style={Object.assign({}, mno, { marginTop: 10, fontSize: T2, fontWeight: 700, color: col, lineHeight: 1.3, overflowWrap: "anywhere" })}>{pres}</div> : null}
       {words && entries ? entries.map((e, i) => (
-        <div key={i} data-testid="card-lib" style={{ marginTop: 14 }}>
+        <div key={i} data-testid="card-lib" data-folded={i && folds ? "1" : undefined} hidden={!!(i && shut)} style={{ marginTop: 14 }}>
           {entries.length > 1 ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.chalk, marginBottom: 2 })}>{e.n}</div> : null}
-          <p style={Object.assign({}, bdy, { margin: 0, fontSize: T3, lineHeight: 1.5, color: C.ash })}>{e.text}</p>
+          <p style={Object.assign({}, bdy, { margin: 0, fontSize: T3, lineHeight: 1.5, color: C.ash })}>{say(texts[i], i)}</p>
         </div>)) : null}
       {words && descs && descs.length ? descs.map((d, i) => (
-        <p key={i} data-testid="card-desc" style={Object.assign({}, bdy, { margin: (i ? 10 : 14) + "px 0 0", fontSize: T3, lineHeight: 1.5, color: C.ash })}>{d}</p>)) : null}
+        <p key={i} data-testid="card-desc" data-folded={i && folds ? "1" : undefined} hidden={!!(i && shut)} style={Object.assign({}, bdy, { margin: (i ? 10 : 14) + "px 0 0", fontSize: T3, lineHeight: 1.5, color: C.ash })}>{say(texts[i], i)}</p>)) : null}
+      {folds ? <button data-testid="card-more" aria-expanded={open} onClick={() => setOpen(!open)}
+        style={Object.assign({}, mno, { marginTop: 10, minHeight: TAP, padding: "0 16px", fontSize: T3, fontWeight: 800, letterSpacing: .6, color: C.chalk, background: soft(C.ash), border: "1px solid transparent", borderRadius: RAD.m })}>{open ? "LESS" : "MORE"}</button> : null}
     </div>);
 }
 
@@ -88,12 +133,24 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next })
 }
 
 /* ---------- a labelled field, one per number the row needs ---------- */
-export function Input({ label, v, on, ph, type }) {
+export function Input({ label, v, on, ph, type, big }) {
   return (
     <label style={{ display: "block", marginTop: 12 }}>
       <span style={Object.assign({}, mno, { display: "block", fontSize: T3, fontWeight: 600, color: C.ash, marginBottom: 6 })}>{label}</span>
-      <Fld v={v} on={on} ph={ph || "—"} type={type} a="left" s={{ fontSize: T2, minHeight: TAP }} />
+      <Fld v={v} on={on} ph={ph || "—"} type={type} a="left" s={big ? { fontSize: T1, fontWeight: 800, minHeight: 68 } : { fontSize: T2, minHeight: TAP }} />
     </label>);
+}
+
+/* (brief 62) A WEIGHT THAT LOOKS WRONG is asked about once, in amber,
+   under the box it was typed in: "46 kg — sure? Last time was 6 kg."
+   IT'S RIGHT puts the question away. The set logs either way. */
+export function WeightAsk({ testid, text, on }) {
+  return (
+    <div data-testid={testid} role="status" style={{ marginTop: 8, background: soft(C.warn), borderRadius: RAD.m, padding: "10px 12px", display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={Object.assign({}, mno, { flex: 1, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>{text}</div>
+      <button data-testid={testid + "-ok"} onClick={on}
+        style={Object.assign({}, mno, { flexShrink: 0, minHeight: TAP, padding: "0 12px", fontSize: T3, fontWeight: 800, letterSpacing: .4, color: C.warn, background: "transparent", border: "1.5px solid " + C.warn, borderRadius: RAD.m })}>IT'S RIGHT</button>
+    </div>);
 }
 
 /* ---------- a checklist: the warm-up, the weekly rows ---------- */
@@ -106,7 +163,13 @@ export function Checklist({ rows, ticks, onTick, onShow }) {
           <div key={i} style={{ borderTop: "1px solid " + C.line }}>
           <button onClick={() => onTick(i)} aria-label={(ticks[i] ? "Untick " : "Tick ") + r.n}
             style={{ display: "flex", gap: 12, width: "100%", textAlign: "left", alignItems: "flex-start", background: "transparent", border: "none", padding: "12px 0", cursor: "pointer", minHeight: TAP }}>
-            <span style={{ width: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><CheckDot ok={!!ticks[i]} size={32} /></span>
+            {/* (brief 62) a move with a figure shows the move where the circle was: tap to tick, a tick on it when it's done */}
+            {hasStill(r.fig) ? (
+              <span data-row-still={r.fig.id} data-ticked={ticks[i] ? "1" : "0"} style={{ width: 64, height: 64, flexShrink: 0, position: "relative" }}>
+                <span style={{ display: "block", borderRadius: RAD.s, overflow: "hidden", border: "1.5px solid " + (ticks[i] ? C.good : C.line), opacity: ticks[i] ? .55 : 1 }}><Still fig={r.fig} size={61} /></span>
+                {ticks[i] ? <span style={{ position: "absolute", right: -6, bottom: -6 }}><CheckDot ok size={26} /></span> : null}
+              </span>)
+              : <span style={{ width: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><CheckDot ok={!!ticks[i]} size={32} /></span>}
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, fontWeight: 700, color: ticks[i] ? C.ash : C.chalk })}>{r.n}{r.s ? <span style={Object.assign({}, mno, { fontWeight: 600, color: ticks[i] ? C.ash : C.accent })}>{"  " + r.s}</span> : null}</span>
               {r.level ? <span data-testid="row-level" style={Object.assign({}, mno, { display: "block", fontSize: T3, color: C.chalk, lineHeight: 1.4, marginTop: 4 })}>{r.level}</span> : null}

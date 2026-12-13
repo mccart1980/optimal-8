@@ -49,6 +49,8 @@ export function BodyMap({ main, also, width, title, testid }) {
 }
 
 /* ---------- a still of an exercise's figure ---------- */
+/* a figure that can be drawn still */
+export const hasStill = (fig) => !!(fig && MOVES[fig.id]);
 export function Still({ fig, size }) {
   const st = useMemo(() => (fig && MOVES[fig.id] ? stillOf(MOVES[fig.id]) : null), [fig && fig.id]);
   const z = size || 64;

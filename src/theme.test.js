@@ -154,7 +154,7 @@ describe("one system: every size, corner and colour on a screen comes from it", 
   });
   it("every button on the bar under the thumb, and every tab, is at least 48 high", () => {
     const home = read("src/home.jsx"), app = read("src/App.jsx");
-    expect(home).toMatch(/aria-label="Back to the item before"\s*\n?\s*style=\{\{ width: 60, minHeight: 64,/);
+    expect(home).toMatch(/aria-label="Back to the page"\s*\n?\s*style=\{\{ width: 60, minHeight: 64,/);
     expect(home).toMatch(/className="o8-next" style=\{Object\.assign\(\{\}, dsp, \{ minWidth: 0, minHeight: 64,/);
     expect(app).toMatch(/const TAB_H = 66;/);
   });

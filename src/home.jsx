@@ -279,7 +279,7 @@ export function Focus({ id, label, pct, onHome, list, onPick, canBack, onBack, o
       </div>
       <div className="o8-glass" data-testid="action-bar" style={{ flexShrink: 0, background: C.slab, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="o8-act" style={{ display: "flex", gap: 8, maxWidth: 640, margin: "0 auto", padding: "10px 12px", paddingLeft: "max(12px, env(safe-area-inset-left))", paddingRight: "max(12px, env(safe-area-inset-right))" }}>
-          <button onClick={onBack} disabled={!canBack} aria-label="Back to the item before"
+          <button onClick={onBack} disabled={!canBack} aria-label="Back to the page"
             style={{ width: 60, minHeight: 64, flexShrink: 0, borderRadius: RAD.m, border: "none", cursor: canBack ? "pointer" : "default", background: soft(C.ash), color: C.chalk, opacity: canBack ? 1 : .38, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={24} w={2.6} /></button>
           <span ref={setSlot} className="o8-slot" />
           <button onClick={onNext} className="o8-next" style={Object.assign({}, dsp, { minWidth: 0, minHeight: 64, borderRadius: RAD.m, border: "none", cursor: "pointer", fontSize: FS.lead, fontWeight: 800, letterSpacing: .8 })}>{nextLabel}</button>

@@ -31,7 +31,8 @@ import {
   FRONT_LEVER_LINE, BACK_LEVER_LINE, PLANCHE_LINE, SUNDAY_LEVER, fighterSkillCards,
 } from "./calis.js";
 import { Lines, CheckTaps } from "./today.jsx";
-import { CardHead, BigBtn, SetButtons, Input, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
+import { CardHead, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
+import { weightOff, weightAsk } from "./cardwords.js";
 import { Sheet } from "./sheet.jsx";
 import { figureOfGym, figureOfRow } from "./showme.js";
 import { ShowMe, ShowMeBtn } from "./showme.jsx";
@@ -1966,6 +1967,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const lastTop = last ? Math.max(...last.sets.map((x) => x.w)) : null;
     const w0 = boxOn ? (cur.w0 != null ? String(cur.w0) : last ? String(rx.comeback && !last.cb ? r25(lastTop * 0.9) : lastTop) : "") : "";
     const stepUp = boxOn && !rx.comeback && topOfRange(last, so.reps, so.n);
+    /* (brief 62) today's weight, typed far from last time's, is asked about once */
+    const boxAsk = boxOn && cur.w0 != null && cur.w0 !== "" && String(cur.w0) !== String(cur.wok) && weightOff(cur.w0, lastTop) ? weightAsk(cur.w0, lastTop, "last") : null;
     /* SET BY SET: on the size work's one or two left, the set just logged
        decides the next one's weight (metrics.js) — and a weight changed in
        the box after a set is the weight for the sets still to do */
@@ -2030,13 +2033,21 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
           ? <div style={Object.assign({}, mno, { fontSize: T3, color: C.moss, marginTop: 8 })}>WORKING MAX UP 2.5% · {cur.bumped} KG</div>
           : <BigBtn on={() => { const kg = r25(wmNow * 1.025); onSetMax(it.mk, kg, "bar speed fast two sessions running · " + macro + week); setE(id, Object.assign({}, cur, { bumped: kg })); }} c={C.moss} s={{ marginTop: 10 }}>ADD 2.5% FROM NOW ON · {r25(wmNow * 1.025)} KG</BigBtn>) : null}
       </div>) : null;
+    /* (brief 62) a set's weight typed far from today's — or, with nothing
+       set for today, from last time's — is asked about under its row */
+    const rowRef = auto ? auto[0] : (boxOn && num(w0)) || lastTop;
+    const rowFrom = auto || (boxOn && cur.w0 != null) ? "today" : "last";
     const adjust = (
       <div>
         {Array.from({ length: so.n }).map((_, i) => { const r = rows[i] || {};
+          const ask = md !== "bw" && r.w != null && r.w !== "" && String(r.w) !== String(r.wok) && weightOff(r.w, rowRef) ? weightAsk(r.w, rowRef, rowFrom) : null;
           return (
-            <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-              {md === "bw" ? null : <div style={{ flex: 1 }}><Input label={"SET " + (i + 1) + (md === "add" ? " +KG" : " KG")} v={r.w != null ? r.w : defW(i)} on={(val) => put(i, { w: val })} /></div>}
-              <div style={{ flex: 1 }}><Input label={"SET " + (i + 1) + (sec ? " SECONDS" : " REPS")} v={r.r != null ? r.r : repNum} on={(val) => put(i, { r: val })} /></div>
+            <div key={i}>
+              <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+                {md === "bw" ? null : <div style={{ flex: 1 }}><Input label={"SET " + (i + 1) + (md === "add" ? " +KG" : " KG")} v={r.w != null ? r.w : defW(i)} on={(val) => put(i, { w: val })} /></div>}
+                <div style={{ flex: 1 }}><Input label={"SET " + (i + 1) + (sec ? " SECONDS" : " REPS")} v={r.r != null ? r.r : repNum} on={(val) => put(i, { r: val })} /></div>
+              </div>
+              {ask ? <WeightAsk testid={"weight-check-" + (i + 1)} text={ask} on={() => put(i, { wok: String(r.w) })} /> : null}
             </div>); })}
       </div>);
     /* THE RAMP, on a main lift that carries one: bar × 8, then the steps
@@ -2049,10 +2060,12 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {ln ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, marginTop: 10 })}>Level {ln.l}</div> : null}
         {boxOn ? (
           <div data-testid="weight-box" style={{ marginTop: 14 }}>
-            {last ? <div data-testid="last-time" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.5 })}>{lastLine(last, md)}</div> : null}
+            {/* (brief 62) today's weight big, last time straight under it */}
+            <Input big label={md === "add" ? "ADDED WEIGHT (KG)" : "WORKING WEIGHT (KG)"} v={w0} on={(val) => setE(id, Object.assign({}, cur, { w0: val, w0n: rows.filter((r) => r && r.ok).length }, tag))} ph="kg" />
+            {boxAsk ? <WeightAsk testid="weight-check" text={boxAsk} on={() => setE(id, Object.assign({}, cur, { wok: String(cur.w0) }, tag))} /> : null}
+            {last ? <div data-testid="last-time" style={Object.assign({}, mno, { fontSize: T2, fontWeight: 600, color: C.chalk, lineHeight: 1.4, marginTop: 10 })}>{lastLine(last, md)}</div> : null}
             {stepUp ? <div data-testid="step-up" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 6 })}>Top of the range on every set last time — add the smallest step today</div> : null}
             {rx.comeback ? <div data-testid="comeback-weight" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.brass, lineHeight: 1.5, marginTop: 6 })}>Comeback week — about 10% under last time</div> : null}
-            <Input label={md === "add" ? "ADDED WEIGHT (KG)" : "WEIGHT (KG)"} v={w0} on={(val) => setE(id, Object.assign({}, cur, { w0: val, w0n: rows.filter((r) => r && r.ok).length }, tag))} ph="kg" />
             {nudge ? <div data-testid="set-nudge" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 8 })}>
               {nudge.kind === "down" ? "Set " + nudge.set + " fell short of the reps: take the smallest step off. Change the weight above, and the sets still to do take it."
                 : "Set " + nudge.set + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it."}</div> : null}
@@ -2102,12 +2115,12 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     <BigBtn on={() => (onPainStop ? onPainStop() : setE(painKey, { stop: 1 }))} c={C.oxide} label="Hurts more than 3 out of 10: stop it for today" s={{ marginTop: 22 }}>HURTS MORE THAN 3/10 · STOP IT</BigBtn>)) : null;
   return (
     <div data-gym-card={card.key}>
-      <CardHead name={card.n} pres={card.pres} part="top" sub={sub} />
+      <CardHead name={card.n} pres={card.pres} part="top" sub={sub} tiles />
       {zone || null}
       {painStopped ? null : extra}
       {painStopped ? null : body}
       {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
-      <CardHead lib={card.lib} desc={card.desc} part="words" />
+      <CardHead lib={card.lib} desc={card.desc} part="words" fold />
       {fig && !painStopped ? <ShowMeBtn on={() => setSee(true)} /> : null}
       {see && (see.id || fig) ? <ShowMe fig={see.id ? see : fig} onClose={() => setSee(false)} /> : null}
       {pain}
@@ -2140,11 +2153,13 @@ function Today(props) {
     calis, taper, rangeWeek, campLabel, peakHR, setEasyPeak,
     morning, setMorning, weekDates, st, imRec, setTick,
     checkA, setCheckA, readNow, openTool, sound, flowAt, setFlowAt, photoPrompt,
-    fday, setFday, menu, cook, fuelPhase, stopTimer, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage,
+    fday, setFday, menu, cook, fuelPhase, stopTimer, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage, toPage,
   } = props;
 
   /* the log as it is now, for writes from inside a running timer */
   const logRef = useRef(log); logRef.current = log;
+  /* (brief 62) the morning check opened by START SESSION hands on to the session, not back to its page */
+  const toSession = useRef(false);
   /* THE EASY ZONE: in PREP, CAMP, the week before camp and the
      transition, every easy session carries the zone, and its timer runs
      under it. The classic Fighter has none of it. */
@@ -2648,7 +2663,17 @@ function Today(props) {
   /* ---------------- NOW ---------------- */
   /* only today remembers where it was; looking at another day never moves it */
   const curStored = isToday ? flowAt[dk] : null;
-  const nextAfter = (i) => all.slice(i + 1).find((x) => !x.done) || all.find((x, j) => j !== i && !x.done) || null;
+  /* (brief 62) THE PAGE A ROW IS ON — the food and the water on FOOD, the
+     session on GYM, the evening's work on EVENING, the rest on MORNING —
+     and the day's two runs: the food on its own, and everything else */
+  const pageOf = (x) => (!x ? null : x.fuel ? "FOOD" : x.chapter === "GYM" ? "GYM" : x.chapter === "EVENING" ? "EVENING" : "MORNING");
+  const food = (x) => !!(x && x.fuel);
+  /* the place moves on through its own run: the food to the next food,
+     anything else to the next thing that isn't food */
+  const nextAfter = (i) => { const f = food(all[i]); const on = (x, j) => j !== i && !x.done && food(x) === f;
+    return all.find((x, j) => j > i && on(x, j)) || all.find(on) || all.find((x, j) => j !== i && !x.done && !food(x)) || all.find((x, j) => j !== i && !x.done) || null; };
+  /* NEXT and DONE keep to the page: the next row on it, after this one, not yet ticked */
+  const nextOnPage = (i) => { const pg = pageOf(all[i]); return all.find((x, j) => j > i && !x.done && pageOf(x) === pg) || null; };
   /* (brief 57) the place holds: an item you went to that was already ticked
      (BACK, or picked from a list) stays the place through the whole day,
      another tab, and the app being closed. An item ticked while it was the
@@ -2659,30 +2684,43 @@ function Today(props) {
     if (curStored) { const i = all.findIndex((x) => x.id === curStored); if (i >= 0) {
       if (!all[i].done || flowAt[dk + ":held"]) return i;
       const n = nextAfter(i); return n ? all.indexOf(n) : -1; } }
-    return all.findIndex((x) => !x.done); })();
+    /* (brief 62) the food is on its own page: the day's place is never a meal or a drink while there's anything else left */
+    const first = all.findIndex((x) => !x.done && !food(x));
+    return first >= 0 ? first : all.findIndex((x) => !x.done); })();
   const cur = curIdx >= 0 ? all[curIdx] : null;
   /* the morning after a fight, the head check is not left for HOME to offer: the day opens on its card */
   const headFirst = isToday && !!cur && cur.id === "m-head";
   useEffect(() => { if (headFirst && !focus) setFocus(true); }, [headFirst]);
   const go = (id) => { setPick(id); if (isToday) { const to = id ? all.find((x) => x.id === id) : null; setFlowAt(Object.assign({}, flowAt, { [dk]: id, [dk + ":held"]: !!(to && to.done) })); } };
-  const nxt = cur ? nextAfter(curIdx) : null;
+  const nxt = cur ? nextOnPage(curIdx) : null;
+  /* (brief 62) the page the card is on, opened at its top */
+  const toPageOf = (x) => { toSession.current = false; if (toPage) toPage(pageOf(x)); else setWhole(true); if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); };
+  /* onward from a card: the next row on its page — and after the page's
+     last, the page itself, the day's place moving on to what's next */
+  const onward = () => {
+    if (toSession.current && cur && mCheck && cur.id === mCheck.id) { toSession.current = false; const s = sessList.find((x) => !x.done); if (s) { go(s.id); return; } }
+    const n = nextOnPage(curIdx); if (n) { go(n.id); return; }
+    const d = nextAfter(curIdx); go(d ? d.id : null); toPageOf(cur); };
   /* (brief 57) a gym card whose sets or rows aren't all logged is only looked past */
   const lookOnly = !!(cur && cur.gym && !cur.done && !cardLogged(cur.gym, rx, log, dk));
   const finish = () => { if (!cur) return;
     /* the check can't be passed without its answers */
     if (cur.need && !cur.done) { buzz([40, 60, 40]); return; }
-    if (lookOnly) { const n = nextAfter(curIdx); go(n ? n.id : null); buzz(30); return; }
+    if (lookOnly) { onward(); buzz(30); return; }
     /* the app sets the working max off a logged top triple */
     if (cur.gym && cur.gym.kind === "top") { const e = log[dk + "-" + cur.gym.item.id] || {}, mk = cur.gym.item.mk, est = num(e.est);
       if (est && num(maxes[mk]) !== est) onSetMax(mk, est, "top triple × 1.08 · " + macro + week, (MODE.prep || MODE.spp) && rx.testWeek ? ["cw_" + mk] : []); }
-    cur.mark(true); const n = nextAfter(curIdx); go(n ? n.id : null); buzz(30); };
-  /* BACK: the item before this one in the day's order, done or not —
-     opened as it was, its inputs editable, nothing unticked */
-  const back = () => { if (curIdx > 0) { go(all[curIdx - 1].id); buzz(20); } };
+    cur.mark(true); onward(); buzz(30); };
+  /* (brief 62) BACK: to the page you're working through — the movement,
+     the gym — not the card before; the card before is on the page */
+  const back = () => { if (cur) { toPageOf(cur); buzz(20); } };
   const doneN = all.filter((x) => x.done).length;
   const pct = all.length ? Math.round(doneN / all.length * 100) : 0;
   const gymAll = sessItems.filter((x) => x.gym);
   const gymAt = cur && cur.gym ? gymAll.indexOf(cur) : -1;
+  /* (brief 62) where you are in the session, and the minutes it has left on the plan */
+  const gymLeft = gymAt >= 0 ? gymAll.slice(gymAt).reduce((a, x) => a + ((x.mins || 0) + (x.tr || 0)) * squeeze, 0) : 0;
+  const progLine = gymAt >= 0 ? "Exercise " + (gymAt + 1) + " of " + gymAll.length + (gymLeft >= 1 ? " · about " + Math.round(gymLeft) + " min left" : "") : null;
   const zonePanel = o8Zone && cur && (cur.easy || (cur.gym && isEasyTimer(cur.gym.timer))) ? <EasyZonePanel peak={peakHR} onSave={setEasyPeak} /> : null;
   const gp = { rx, week, macro, day, log, setLog, maxes, bw, ready: effReady, startTimer: startZ, stopTimer, autoRest, calis, st, openTool, onSetMax, weekDates, wt, slot };
 
@@ -2699,10 +2737,10 @@ function Today(props) {
     const src = sessFor(srcDay, rx) || own, line = dayLineOf(src, rx), cut = line.indexOf(" — ");
     const state = sessDone >= sessList.length ? "done" : sessDone ? "going" : "todo";
     return { state, over, title: cut > 0 ? titleCase(line.slice(0, cut)) : (line || titleCase(src.n)), text: cut > 0 ? line.charAt(cut + 3).toUpperCase() + line.slice(cut + 4) : "",
-      facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess ? null : "Starts " + hhmm(startMin)].filter(Boolean),
+      facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess ? null : "Starts " + hhmm(startMin), noSess || !len ? null : "Done by " + hhmm(startMin + Math.round(len))].filter(Boolean),
       /* today's session opens on the morning check until it's answered */
       /* (brief 57) and once you're in it, on the card you were on, ticked or not */
-      done: sessDone, total: sessList.length, go: () => openAt(checkOpen && state !== "done" ? mCheck : isToday && cur && sessList.indexOf(cur) >= 0 ? cur : sessNext),
+      done: sessDone, total: sessList.length, go: () => { const chk = checkOpen && state !== "done"; toSession.current = !!chk; openAt(chk ? mCheck : isToday && cur && sessList.indexOf(cur) >= 0 ? cur : sessNext); },
       label: !isToday ? "OPEN THE SESSION" : state === "done" ? "LOOK BACK AT IT" : state === "going" ? "CONTINUE" : "START SESSION" }; })();
 
   if (whole) {
@@ -2711,10 +2749,10 @@ function Today(props) {
        evening's work to EVENING; the rest — the scales, the numbers, the
        check — to MORNING. Up next still follows the day's own order. */
     const groups = {
-      MORNING: all.filter((x) => !x.fuel && (x.chapter === "MORNING" || x.chapter === "THE DAY")),
-      GYM: all.filter((x) => !x.fuel && x.chapter === "GYM"),
-      EVENING: all.filter((x) => !x.fuel && x.chapter === "EVENING"),
-      FOOD: all.filter((x) => !!x.fuel),
+      MORNING: all.filter((x) => pageOf(x) === "MORNING"),
+      GYM: all.filter((x) => pageOf(x) === "GYM"),
+      EVENING: all.filter((x) => pageOf(x) === "EVENING"),
+      FOOD: all.filter((x) => pageOf(x) === "FOOD"),
     };
     const count = (its) => ({ done: its.filter((x) => x.done).length, total: its.length });
     const left = (its) => its.find((x) => !x.done) || null;
@@ -2723,7 +2761,7 @@ function Today(props) {
     const tiles = [
       Object.assign({ k: "MORNING", label: "Morning", icon: "sun", title: count(groups.MORNING).done + " of " + groups.MORNING.length + " done",
         line: mLeft ? "Next · " + mLeft.n : "All done" }, count(groups.MORNING)),
-      { k: "GYM", label: "Gym", icon: "bar", title: hero.title, line: hero.state === "rest" ? "" : (hero.facts || []).filter((f) => !/^Starts /.test(f)).join(" · "),
+      { k: "GYM", label: "Gym", icon: "bar", title: hero.title, line: hero.state === "rest" ? "" : (hero.facts || []).filter((f) => !/^(Starts|Done by) /.test(f)).join(" · "),
         done: sessList.length ? sessDone : 0, total: sessList.length },
       Object.assign({ k: "EVENING", label: "Evening", icon: "moon", title: groups.EVENING.length ? groups.EVENING[0].n : "Nothing tonight",
         line: groups.EVENING.length ? (evMins ? evMins + " min" : "") + (groups.EVENING.length > 1 ? (evMins ? " · " : "") + (groups.EVENING.length - 1) + " more" : "") : "" }, count(groups.EVENING)),
@@ -2743,7 +2781,7 @@ function Today(props) {
       onPick={(it) => { go(it.id); setWhole(false); }}
       onTick={(it) => { const was = it.done; it.mark(!was);
         /* (brief 57) ticking the item you're on moves you on, as DONE does */
-        if (!was && isToday && cur && it.id === cur.id) { const n = nextAfter(curIdx); go(n ? n.id : null); } }} />;
+        if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} />;
     /* (brief 61) THE GYM PAGE: the session, what it works on the body, today's
        targets, then its exercises in its own order, a part at a time, a card each */
     const gymItems = groups.GYM.filter((x) => x.gym), gymOther = groups.GYM.filter((x) => !x.gym);
@@ -2792,10 +2830,10 @@ function Today(props) {
           {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" /> : null}
           <Targets targets={targets} />
           {gymOther.length ? <DayRows items={gymOther} curId={isToday && cur ? cur.id : null} onPick={(it) => { go(it.id); setWhole(false); }}
-            onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextAfter(curIdx); go(n ? n.id : null); } }} /> : null}
+            onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} /> : null}
           <GymParts sections={sectionsOf(gymItems, cardOf)} curId={isToday && cur ? cur.id : null} numberOf={(it) => sessList.indexOf(it) + 1} figsOf={figsOf}
             onPick={(it) => { go(it.id); setWhole(false); }}
-            onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextAfter(curIdx); go(n ? n.id : null); } }} />
+            onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} />
           <Card>
             <Input label={noSess ? "WAKE" : fightDayOf(rx, day) ? "THE BELL" : "SESSION START"} v={startStr} on={(val) => { const n = Object.assign({}, log); n[startKey] = { w: val }; setLog(n); }} ph={hhmm(clock.def)} type="text" />
             <label style={{ display: "block", marginTop: 12 }}>
@@ -2824,15 +2862,16 @@ function Today(props) {
     </Focus>);
   return (
     <Focus id={cur.id} label={(isToday ? "NOW" : DSH[day]) + " · " + cur.clock + (gymAt >= 0 ? " · " + (gymAt + 1) + " OF " + gymAll.length : "")} pct={pct}
-      onHome={() => setWhole(true)} list={gymAt >= 0 ? gymAll.map((g) => ({ id: g.id, n: g.n, done: g.done, cur: g === cur })) : null} onPick={go}
-      canBack={curIdx > 0} onBack={back} onNext={finish} nextLabel={lookOnly ? "NEXT" : "DONE"} setSlot={setSlot} dockUp={dockUp}
+      onHome={() => { toSession.current = false; setWhole(true); }} list={gymAt >= 0 ? gymAll.map((g) => ({ id: g.id, n: g.n, done: g.done, cur: g === cur })) : null} onPick={go}
+      canBack={!!cur} onBack={back} onNext={finish} nextLabel={lookOnly ? "NEXT" : "DONE"} setSlot={setSlot} dockUp={dockUp}
       footer={nxt ? (
         <div data-testid="next-line" style={Object.assign({}, mno, { fontSize: FS.meta, color: C.ash, padding: "22px 0 0", marginTop: 22, borderTop: "1px solid " + C.line, lineHeight: 1.4 })}>
           NEXT · <span style={{ color: C.chalk }}>{nxt.clock}</span> · <span style={{ color: C.chalk }}>{nxt.n}</span>
         </div>) : null}>
       <div data-testid="now-card" data-flow-id={cur.id} key={cur.id} className="rise">
+        {cur.gym && progLine ? <div data-testid="card-progress" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.ash, lineHeight: 1.4, marginBottom: 10 })}>{progLine}</div> : null}
         {cur.gym ? <GymCard key={cur.id} card={cur.gym} {...gp} zone={zonePanel}
-            onPainStop={cur.painStop ? () => { cur.painStop(); const n = nextAfter(curIdx); go(n ? n.id : null); buzz(30); } : null} />
+            onPainStop={cur.painStop ? () => { cur.painStop(); onward(); buzz(30); } : null} />
           : cur.runner ? (
             <div>
               <CardHead name={cur.n} desc={cur.desc} pres={cur.s} colour={cur.colour} />
@@ -4455,6 +4494,8 @@ export default function App() {
   const setFocus = (val) => { setFocusRaw(!!val); save(VIEW_KEY, { d: dayIso, focus: !!val && isToday, page: isToday ? dayPage : null, at: Date.now() }); };
   /* the Today tab pressed on Today: the day page itself, today's, with nothing open */
   const toHome = () => { setFocusRaw(false); setDayPageRaw(null); save(VIEW_KEY, { d: dayIso, focus: false, page: null, at: Date.now() }); };
+  /* (brief 62) out of a card, straight onto a page of the day */
+  const toPage = (k) => { const pg = DAY_PAGES.indexOf(k) >= 0 ? k : null; setFocusRaw(false); setDayPageRaw(pg); save(VIEW_KEY, { d: dayIso, focus: false, page: isToday ? pg : null, at: Date.now() }); };
   const setDayPage = (k) => { const pg = DAY_PAGES.indexOf(k) >= 0 ? k : null; setDayPageRaw(pg); save(VIEW_KEY, { d: dayIso, focus: inFocus && isToday, page: isToday ? pg : null, at: Date.now() }); };
   /* (brief 59) the moment you leave the session screen (the app put away, the
      phone locked) is kept, so it opens there again only within half an hour;
@@ -4554,7 +4595,7 @@ export default function App() {
                 {wcfg && dayIso === addDays(wcfg.fight, 1) ? <Card ac={C.moss}><Note c={C.chalk} s={{ marginTop: 0 }}>{AFTER_FIGHT_TEXT}</Note></Card> : null}
                 {recalPrompt ? <Btn c={C.cobalt} fill s={{ width: "100%", marginBottom: 12 }}
                   on={() => { const r = recalibrated(morning, dayIso); setSt(Object.assign({}, st, { base: r, recalAt: curRow.mac + curRow.kw })); }}>{curRow ? curRow.id : ""} — RECALIBRATE BASELINE</Btn> : null}
-                <Today key={dk} {...todayProps} focus={inFocus} setFocus={setFocus} page={dayPage} setPage={setDayPage} nav={nav} dockUp={dockUp} photoPrompt={shownPhotoDay
+                <Today key={dk} {...todayProps} focus={inFocus} setFocus={setFocus} page={dayPage} setPage={setDayPage} toPage={toPage} nav={nav} dockUp={dockUp} photoPrompt={shownPhotoDay
                   ? { done: !!(photosShown.front || photosShown.side || photosShown.back),
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />

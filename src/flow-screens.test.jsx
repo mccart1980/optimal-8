@@ -135,12 +135,15 @@ describe("the gym: NEXT looks, DONE ticks", () => {
 });
 
 describe("the place holds", () => {
-  it("a ticked card gone back to with BACK stays the place: in the day's list, behind CONTINUE, after another tab, and after the app is closed and opened again", async () => {
+  it("a ticked card gone back to from its page stays the place: in the day's list, behind CONTINUE, after another tab, and after the app is closed and opened again", async () => {
     await checked(2026, 12, 14, 9);
     pick("Kneeling Jump into Box Jump"); const jumps = onCard(); logAll(); fireEvent.click(barBtn("DONE"));
     const after = onCard();
     expect(after).not.toBe(jumps);
-    fireEvent.click(barBtn("Back to the item before"));
+    /* (brief 62) BACK opens the card's page, and the ticked card is picked again from it */
+    fireEvent.click(barBtn("Back to the page"));
+    expect(screen.queryByTestId("now-card")).toBeNull();
+    pick("Kneeling Jump into Box Jump");
     expect(onCard()).toBe(jumps);
     expect(ticked()).toEqual(["Kneeling Jump into Box Jump"]);
     expect(nowRow()).toBe("Kneeling Jump into Box Jump");
