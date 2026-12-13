@@ -61,7 +61,7 @@ function Left({ label, left, target, unit, testid }) {
     </div>);
 }
 
-export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals, now, recent, surplus, setSurplus, boxSw }) {
+export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals, now, recent, surplus, setSurplus, boxSw, mid }) {
   const [text, setText] = useState("");
   const [picked, setPicked] = useState(null);
   const [at, setAt] = useState("");
@@ -249,6 +249,9 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
         </div>
       </Card>
 
+      {/* (brief 63) on Today's FOOD page, the day's drinks come here: under what's been eaten, before the meals and the food list */}
+      {mid || null}
+
       {/* YOUR MEALS: the old menu, one tap each */}
       <Card s={{ padding: 0 }}>
         <button onClick={() => setShowMeals(!showMeals)} aria-expanded={showMeals} style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", background: "transparent", border: "none", padding: "0 16px", minHeight: 56, cursor: "pointer" }}>
@@ -358,6 +361,14 @@ function MyFoods({ mine, setMine, adding, setAdding }) {
 }
 
 /* TODAY's home: one row for the food — what's left and when to eat next */
+/* (brief 63) Today's FOOD tile: what's left, and when to eat next */
+export function foodSum(bud, entries, now) {
+  const left = leftOf(bud.t, eatenOf(entries));
+  const nm = nextMeal({ entries, now, left });
+  return { title: left.kcal < 0 ? n0(-left.kcal) + " kcal over" : n0(left.kcal) + " kcal left",
+    line: g0(Math.max(0, left.p)) + " g protein left" + (nm.first ? " · nothing logged yet" : nm.done ? "" : " · next meal " + (nm.now ? "now" : "about " + clock(nm.at))) };
+}
+
 export function FoodRow({ bud, entries, now, on }) {
   const left = leftOf(bud.t, eatenOf(entries));
   const nm = nextMeal({ entries, now, left });

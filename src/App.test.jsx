@@ -134,8 +134,10 @@ describe("Optimal 8", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Calisthenics" }));
     expect(await screen.findByText("Calisthenics — where each line stands")).toBeInTheDocument();
-    expect(screen.getByText("THE SLOW LANE")).toBeInTheDocument();
-    expect(screen.getAllByText("not yet").length).toBe(7);
+    /* (brief 63) only the lines the programme being run trains; the handstand is in every one */
+    expect(screen.getByText("HANDSTAND")).toBeInTheDocument();
+    expect(screen.queryByText("THE SLOW LANE")).toBe(null);
+    expect(screen.getAllByText("not yet").length).toBeLessThan(7);
 
     fireEvent.click(screen.getByRole("button", { name: "Movement" }));
     expect(await screen.findByText("RANGE — the four tests")).toBeInTheDocument();

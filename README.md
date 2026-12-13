@@ -726,6 +726,16 @@ on gym cards. Show me's line as up to three cues (`cuesOf`). A checklist row
 with a figure shows its still where the circle was (`hasStill`). The GYM
 page's session card says "Done by hh:mm".
 
+**Food on Today, the places kept, the lines by programme** (brief 63): the
+FOOD tile reads `foodSum` (what's left, when to eat next) and the FOOD page
+is `FoodToday` itself, with the drinks' rows passed in as `mid`, under what's
+been eaten; a day that keeps the set plan (fight day, the weigh-in) is as
+before. Each day page's scroll is kept when a card is opened from it
+(`pageY`) and given back on the way back (`restoreY`); a tab opens at its top.
+`linesFor(prog)` in `src/calis.js` lists the calisthenics lines each
+programme trains and where (`LINES_IN`); Progress and Settings show only
+those, the front lever alone for Prep's Sunday lever (`frontOnly`).
+
 **Looking at another day or week.** The top of TODAY is the week line with
 ◀ and ▶ either side — a week back, a week on — and the seven days under it.
 Tap a day to look at it: it opens on its whole day with the session open,

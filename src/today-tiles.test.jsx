@@ -124,7 +124,8 @@ describe("TODAY in four (brief 60)", () => {
     fireEvent.click(within(w).getByRole("button", { name: /^Tick / }));
     expect(within(page("FOOD").querySelector('[data-flow-id="' + w.getAttribute("data-flow-id") + '"]')).getByRole("button", { name: /^Untick / })).toBeInTheDocument();
     expect(Number(tile("FOOD").getAttribute("data-tile-done"))).toBe(1);
-    expect(tile("FOOD").querySelector("[data-tile-title]").textContent).toBe("1 of " + page("FOOD").querySelectorAll("[data-flow-id]").length + " ticked");
+    /* (brief 63) the FOOD tile is the day's budget; the drinks' ticks still count on it */
+    expect(tile("FOOD").querySelector("[data-tile-title]").textContent).toMatch(/^[\d,]+ kcal (left|over)$/);
   });
 
   it("the morning's colour: the check unanswered asks for it; answered GREEN, it says so in green, with the session as written; the numbers once typed; the card opens the check", async () => {

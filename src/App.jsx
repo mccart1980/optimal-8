@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { play, cueFor, beatAt, rehearse, soundLive, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
 import { holdScreen, screenRefused } from "./screen.js";
 import { Welcome } from "./welcome.jsx";
@@ -16,7 +16,7 @@ import {
 } from "./ui.jsx";
 import { TimerDock, TimerFull } from "./timers.jsx";
 import { dayType, targets as foodTargets, sundayChecks, bodyKg } from "./food.js";
-import { FoodToday, FoodRow, mealsFrom } from "./food-ui.jsx";
+import { FoodToday, FoodRow, mealsFrom, foodSum } from "./food-ui.jsx";
 import { WeekCard, WeekLine, Hero, NowRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
 import { BodyMap, Targets, GymParts } from "./gym.jsx";
 import { partOf, sectionsOf, dayMuscles } from "./gymday.js";
@@ -26,7 +26,7 @@ import { DocView } from "./mdview.jsx";
 import { whileBusy, checkNow, CHECK_SAID, BUILD, buildSay } from "./update.js";
 import { libFor, LIBRARY } from "./library.js";
 import {
-  LINES, lineById, curLevel, ownedDate, levelText, levelPres, calMode, DEF_CALIS,
+  LINES, lineById, curLevel, ownedDate, levelText, levelPres, calMode, DEF_CALIS, linesFor,
   CALIS_INTRO, CALIS_RULES, SLOW_LAWS, SLOW_WHY, SKILL_BLOCK, MODE_LINE,
   FRONT_LEVER_LINE, BACK_LEVER_LINE, PLANCHE_LINE, SUNDAY_LEVER, fighterSkillCards,
 } from "./calis.js";
@@ -342,6 +342,8 @@ const MAC_PROGRAM = { P: "prep", C: "camp", T: "transition", H: "transition", B:
 /* Point MODE at a row's program before anything reads a prescription.
    The weeks the head check holds (H) are the transition's. The Fighter
    keeps its macrocycle number, for the Sunday check it reads. */
+/* (brief 63) the programme the app is running, as the calisthenics lines know it */
+const progNow = () => (MODE.trans ? "trans" : MODE.prep ? "prep" : MODE.camp ? "camp" : MODE.spp ? "spp" : "fighter");
 function setModeFor(mac) {
   if (MAC_PROGRAM[mac]) {
     Object.assign(MODE, { program: MAC_PROGRAM[mac], prep: mac === "P", camp: mac === "C" || mac === "B", trans: mac === "T" || mac === "H", pre: mac === "B", spp: mac === "S", mac, fmac: null, lastTen: false });
@@ -2160,6 +2162,13 @@ function Today(props) {
   const logRef = useRef(log); logRef.current = log;
   /* (brief 62) the morning check opened by START SESSION hands on to the session, not back to its page */
   const toSession = useRef(false);
+  /* (brief 63) each page's place, kept when a card is opened from it and
+     given back when you come back to it: you land where you left it */
+  const pageY = useRef({}), restoreY = useRef(null);
+  const scrollY = () => (typeof window !== "undefined" ? window.scrollY || window.pageYOffset || 0 : 0);
+  useLayoutEffect(() => {
+    if (!focus && restoreY.current != null && typeof window !== "undefined" && window.scrollTo) { const y = restoreY.current; restoreY.current = null; window.scrollTo(0, y); }
+  });
   /* THE EASY ZONE: in PREP, CAMP, the week before camp and the
      transition, every easy session carries the zone, and its timer runs
      under it. The classic Fighter has none of it. */
@@ -2180,7 +2189,10 @@ function Today(props) {
      next and the day in four tiles (brief 60). One tap opens the session
      screen, one thing at a time; the app keeps which of the two today was
      left on. */
-  const whole = !focus, setWhole = (v) => setFocus(!v);
+  const whole = !focus, setWhole = (v) => {
+    if (!v && whole) pageY.current[page || ""] = scrollY();
+    if (v && !whole) restoreY.current = pageY.current[page || ""] || 0;
+    setFocus(!v); };
   /* where a card puts its LOG SET button: the bar under the thumb */
   const [slot, setSlot] = useState(null);
   /* a row's own button (START, THE STANDARDS) is the one to press until it has been */
@@ -2694,7 +2706,7 @@ function Today(props) {
   const go = (id) => { setPick(id); if (isToday) { const to = id ? all.find((x) => x.id === id) : null; setFlowAt(Object.assign({}, flowAt, { [dk]: id, [dk + ":held"]: !!(to && to.done) })); } };
   const nxt = cur ? nextOnPage(curIdx) : null;
   /* (brief 62) the page the card is on, opened at its top */
-  const toPageOf = (x) => { toSession.current = false; if (toPage) toPage(pageOf(x)); else setWhole(true); if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); };
+  const toPageOf = (x) => { toSession.current = false; if (toPage) { restoreY.current = pageY.current[pageOf(x)] || 0; toPage(pageOf(x)); } else setWhole(true); };
   /* onward from a card: the next row on its page — and after the page's
      last, the page itself, the day's place moving on to what's next */
   const onward = () => {
@@ -2765,8 +2777,9 @@ function Today(props) {
         done: sessList.length ? sessDone : 0, total: sessList.length },
       Object.assign({ k: "EVENING", label: "Evening", icon: "moon", title: groups.EVENING.length ? groups.EVENING[0].n : "Nothing tonight",
         line: groups.EVENING.length ? (evMins ? evMins + " min" : "") + (groups.EVENING.length > 1 ? (evMins ? " · " : "") + (groups.EVENING.length - 1) + " more" : "") : "" }, count(groups.EVENING)),
-      Object.assign({ k: "FOOD", label: "Food", icon: "food", title: groups.FOOD.length ? count(groups.FOOD).done + " of " + groups.FOOD.length + " ticked" : "The day's food",
-        line: fLeft ? "Next · " + fLeft.clock + " · " + fLeft.n : groups.FOOD.length ? "All ticked" : "" }, count(groups.FOOD)),
+      /* (brief 63) the FOOD tile is the day's budget: what's left and when to eat next */
+      Object.assign({ k: "FOOD", label: "Food", icon: "food", title: props.foodTile ? props.foodTile.title : groups.FOOD.length ? count(groups.FOOD).done + " of " + groups.FOOD.length + " ticked" : "The day's food",
+        line: props.foodTile ? props.foodTile.line : fLeft ? "Next · " + fLeft.clock + " · " + fLeft.n : groups.FOOD.length ? "All ticked" : "" }, count(groups.FOOD)),
     ];
     /* the morning's colour: the check's answer and the numbers behind it; the card opens the check */
     const rLine = ill ? "" : effReady ? (MODE.spp ? SPP_READY_LINE : READY_LINE)[effReady] || "" : "";
@@ -2845,8 +2858,14 @@ function Today(props) {
         </DayPage>
         <DayPage k="EVENING" hidden={page !== "EVENING"} onBack={() => openPage(null)}>{groups.EVENING.length ? rows("EVENING") : none("Nothing on tonight.")}</DayPage>
         <DayPage k="FOOD" hidden={page !== "FOOD"} onBack={() => openPage(null)}>
-          {props.foodRow || null}
-          {groups.FOOD.length ? rows("FOOD") : props.foodRow ? null : none("Nothing to tick today.")}
+          {/* (brief 63) today's FOOD page is the day's budget — what's left, the box to add what you ate, what's been eaten — with the drinks under it */}
+          {props.foodPage ? props.foodPage(groups.FOOD.length ? (
+            <div data-testid="food-drinks">
+              <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 800, letterSpacing: .8, color: C.ash, margin: "18px 0 8px" })}>DRINKS</div>
+              {rows("FOOD")}
+            </div>) : null) : [
+            <React.Fragment key="r">{props.foodRow || null}</React.Fragment>,
+            <React.Fragment key="d">{groups.FOOD.length ? rows("FOOD") : props.foodRow ? null : none("Nothing to tick today.")}</React.Fragment>]}
         </DayPage>
       </div>);
   }
@@ -3091,7 +3110,7 @@ function SessionGrid({ macro, week, L, done }) {
     </div>);
 }
 
-function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L, calis, camp, view: viewIn, title, rangeWeeks, rangeGet, moveWeeks, moveGet, moveEnds, campRows, fight, sub: subIn, setSub: setSubIn, st, morning, photos, setPhotos, fuel, dateOf, dayIso, photoDay, ergUnit, tape, setTape, fuelPhase, weightOn, weekStats, onWeigh, todayIso }) {
+function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L, calis, camp, prog, view: viewIn, title, rangeWeeks, rangeGet, moveWeeks, moveGet, moveEnds, campRows, fight, sub: subIn, setSub: setSubIn, st, morning, photos, setPhotos, fuel, dateOf, dayIso, photoDay, ergUnit, tape, setTape, fuelPhase, weightOn, weekStats, onWeigh, todayIso }) {
   const [subOwn, setSubOwn] = useState("dash");
   const sub = subIn || subOwn;
   const setSub = (x) => { setSubOwn(x); if (setSubIn) setSubIn(x); };
@@ -3306,9 +3325,10 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
           <Card ac={C.brass}>
             <Eye c={C.brass}>Calisthenics — where each line stands</Eye>
             <Note c={C.chalk} s={{ marginTop: 0 }}>{CALIS_INTRO}</Note>
-            {camp ? <Note c={C.oxide} bold>CAMP MODE — the five lines run at your current levels in the same slots: ring rows Monday, ring dips and the muscle-up line Wednesday, the pistol line Tuesday, the L-sit and the tuck front lever Sunday. Half the sets in week 5, holds only from week 9. The handstand and the planche leans are not on the camp's clock.</Note> : null}
+            {camp ? <Note c={C.oxide} bold>CAMP MODE — the lines run at your current levels on the days below. Half the sets in week 5, holds only from week 9. The handstand is in your home block, not on the camp's clock.</Note> : null}
           </Card>
-          {LINES.map((ln) => { const lev = curLevel(calis, ln.id); const own = ownedDate(calis, ln.id, lev.i);
+          {/* (brief 63) only the lines this programme trains, on its own days */}
+          {linesFor(prog).map((ln) => { const lev = curLevel(calis, ln.id); const own = ownedDate(calis, ln.id, lev.i);
             const hist = (calis && calis.owned && calis.owned[ln.id]) || {};
             return (
               <Card key={ln.id} ac={ln.c}>
@@ -3317,7 +3337,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
                   <Chip>LEVEL {lev.l} / {ln.levels.length}</Chip>
                 </div>
                 <div style={Object.assign({}, bdy, { fontSize: 15, color: C.ash, marginTop: 3 })}>{ln.where}</div>
-                <Note c={C.chalk}>{levelText(ln.id, lev, current.week)}</Note>
+                <Note c={C.chalk}>{levelText(ln.id, lev, current.week, ln.frontOnly)}</Note>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 9, paddingTop: 8, borderTop: "1px solid " + C.line }}>
                   <span style={cap()}>OWNED</span>
                   <span style={Object.assign({}, mno, { fontSize: 15, fontWeight: own ? 700 : 400, color: own ? C.accent : C.ash })}>{own ? fmtDate(own) : "not yet"}</span>
@@ -3680,8 +3700,9 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <SetCard id="calis" title="Calisthenics">
         <Eye>The lines and the levels</Eye>
         <Note c={C.chalk} s={{ marginTop: 0 }}>{CALIS_INTRO}</Note>
-        {isCamp ? <Note c={C.brass} bold>CAMP MODE — the five lines run at your current levels in the same slots. Half the sets in week 5, holds only from week 9. The handstand and the planche leans are not on the camp's clock; they stay in your home block as your own call.</Note> : null}
-        {LINES.map((ln) => { const lev = curLevel(calis, ln.id); const own = ownedDate(calis, ln.id, lev.i);
+        {isCamp ? <Note c={C.brass} bold>CAMP MODE — the lines run at your current levels on the days below. Half the sets in week 5, holds only from week 9. The handstand is in your home block, not on the camp's clock.</Note> : null}
+        {/* (brief 63) only the lines this programme trains; the others' levels stay saved */}
+        {linesFor(progNow()).map((ln) => { const lev = curLevel(calis, ln.id); const own = ownedDate(calis, ln.id, lev.i);
           return (
             <div key={ln.id} style={{ padding: "12px 0", borderBottom: "1px solid " + C.line }}>
               <Lab>{ln.n} — {ln.where}</Lab>
@@ -3694,7 +3715,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
               </div>
               <div style={{ background: C.ink, border: "1px solid " + C.line, borderRadius: 10, padding: "10px 11px", marginTop: 9 }}>
                 <div style={Object.assign({}, mno, { fontSize: 12, color: ln.c, letterSpacing: 1, marginBottom: 5 })}>LEVEL {lev.l} · WHAT YOU DO</div>
-                <div style={Object.assign({}, bdy, { fontSize: 13, color: C.chalk, lineHeight: 1.45 })}>{levelText(ln.id, lev, current.week)}</div>
+                <div style={Object.assign({}, bdy, { fontSize: 13, color: C.chalk, lineHeight: 1.45 })}>{levelText(ln.id, lev, current.week, ln.frontOnly)}</div>
                 <div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, letterSpacing: 1, margin: "9px 0 5px" })}>OWN IT WHEN</div>
                 <div style={Object.assign({}, bdy, { fontSize: 13, color: C.brass, lineHeight: 1.45 })}>{ln.slow ? ln.own : lev.own}</div>
                 {own ? <div style={Object.assign({}, mno, { fontSize: 12, color: C.moss, marginTop: 8, letterSpacing: 1 })}>OWNED {fmtDate(own)}</div> : null}
@@ -3874,6 +3895,8 @@ export default function App() {
   const [st, setStRaw] = useState(DEF_ST());
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState("today");
+  /* (brief 63) a tab opens at its top */
+  useEffect(() => { if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); }, [tab]);
   /* TODAY shows HOME, or the session screen over it (focus) */
   const [inFocus, setFocusRaw] = useState(false);
   /* (brief 60) the page of the day HOME shows: null for HOME itself, or MORNING, GYM, EVENING or FOOD */
@@ -4276,10 +4299,18 @@ export default function App() {
     ds.forEach((d) => (eat.days[d] || []).slice().reverse().forEach((x) => { const k = String(x.text || "").toLowerCase(); if (k && !seen[k] && !mealList.some((m) => m.n === x.text)) { seen[k] = 1; out.push(x.text); } }));
     return out; })();
   const openFood = () => { setTab("food"); setFoodSub("today"); };
+  /* the day's budget, as FOOD · TODAY has it — and, from brief 63, Today's FOOD page, with the drinks in `mid` */
+  const foodTodayEl = (mid) => (
+    <FoodToday boxSw={(() => { const F = todayFuel(); return F.plan.boxable ? <BoxingSwitch on={F.boxing} set={(val) => setTodayFday({ box: !!val })} /> : null; })()} bud={bud} entries={eatToday} setEntries={setEatToday} mine={eat.foods || []} setMine={(xs) => setEat(Object.assign({}, eat, { foods: xs }))}
+      cook={cook} meals={mealList} now={nowM} recent={recentEats} surplus={bud.surplus} mid={mid}
+      setSurplus={(on) => setEat(Object.assign({}, eat, { from: eat.from || dayIso, surplus: (eat.surplus || []).filter((x) => x.at !== dayIso).concat([{ at: dayIso, on: !!on }]) }))} />);
   /* FOOD opens on TODAY, or on MEALS on a day that keeps the set plan */
   const foodPage = foodSub || (bud.planDay ? "menu" : "today");
   const todayProps = { macro: shown.macro, week: shown.week, day: shown.day, isToday, shownIso, shownFuture,
     foodRow: isToday ? <FoodRow bud={bud} entries={eatToday} now={nowM} on={openFood} /> : null,
+    /* (brief 63) today's budget on Today's FOOD tile and page, but on a day that keeps the set plan */
+    foodTile: isToday && !bud.planDay ? foodSum(bud, eatToday, nowM) : null,
+    foodPage: isToday && !bud.planDay ? (mid) => foodTodayEl(mid) : null,
     done, setDone, log, setLog, maxes, bw,
     ergUnit: st.ergUnit || "w", peakHR, setEasyPeak: (val) => setSt(Object.assign({}, st, { easyPeak: val })), morning, setMorning, weekDates, st,
     imRec: imDay[shownIso] || {},
@@ -4600,7 +4631,7 @@ export default function App() {
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />
               </div>) : null}
-            {tab === "track" ? <Track current={current} maxes={maxes} onSetMax={onSetMax} maxHist={maxHist} log={log} body={body} addBody={addBody} done={done} L={L} calis={calis} camp={MODE.camp}
+            {tab === "track" ? <Track current={current} maxes={maxes} onSetMax={onSetMax} maxHist={maxHist} log={log} body={body} addBody={addBody} done={done} L={L} calis={calis} camp={MODE.camp} prog={progNow()}
               view={MODE.camp ? true : MODE.prep || MODE.trans ? "prep" : MODE.spp ? "spp" : false} title={headerTitle}
               rangeWeeks={rangeTestWeeks} rangeGet={rangeGet} moveWeeks={moveTestWeeks} moveGet={(k, id) => moveVal(log, k, id)} moveEnds={(log[END_KEY] || {}).ends} campRows={campRowsNow}
               sub={trackSub} setSub={(x) => { setTrackSub(x); setPhotoDate(null); }} st={st} morning={morning} photos={photos} setPhotos={setPhotos} fuel={fuelForDash} dateOf={dateOf}
@@ -4618,9 +4649,7 @@ export default function App() {
                 <div style={{ marginBottom: 14 }}>
                   <Seg opts={[["today", "TODAY"], ["menu", "MEALS"], ["cook", "COOK"], ["shop", "SHOP"], ["water", "WATER"]]} val={foodPage} on={setFoodSub} />
                 </div>
-                {foodPage === "today" ? <FoodToday boxSw={(() => { const F = todayFuel(); return F.plan.boxable ? <BoxingSwitch on={F.boxing} set={(val) => setTodayFday({ box: !!val })} /> : null; })()} bud={bud} entries={eatToday} setEntries={setEatToday} mine={eat.foods || []} setMine={(xs) => setEat(Object.assign({}, eat, { foods: xs }))}
-                    cook={cook} meals={mealList} now={nowM} recent={recentEats} surplus={bud.surplus}
-                    setSurplus={(on) => setEat(Object.assign({}, eat, { from: eat.from || dayIso, surplus: (eat.surplus || []).filter((x) => x.at !== dayIso).concat([{ at: dayIso, on: !!on }]) }))} /> : null}
+                {foodPage === "today" ? foodTodayEl(null) : null}
                 {foodPage === "menu" || foodPage === "water" ? (() => { const F = todayFuel();
                   const boxSw = F.plan.boxable ? <BoxingSwitch on={F.boxing} set={(val) => setTodayFday({ box: !!val })} /> : null;
                   return foodPage === "menu" ? (
@@ -4682,7 +4711,7 @@ export default function App() {
       <TimerDock T={T} rounds={isRounds} bottom={"calc(" + (tab === "today" && inFocus ? ACT_H : TAB_H) + "px + env(safe-area-inset-bottom))"} />
       <nav aria-label="Tabs" className="o8-glass" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: C.slab, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ display: "flex", maxWidth: 640, margin: "0 auto" }}>
-          {TABS.map((x) => { const on = tab === x[0]; return <button key={x[0]} onClick={() => { if (x[0] === "today" && tab === "today") { setSelDay(null); setWeekPick(false); toHome(); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}
+          {TABS.map((x) => { const on = tab === x[0]; return <button key={x[0]} onClick={() => { if (x[0] === tab && typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); if (x[0] === "today" && tab === "today") { setSelDay(null); setWeekPick(false); toHome(); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}
             style={Object.assign({}, dsp, { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: FS.micro, fontWeight: on ? 700 : 600, letterSpacing: .2, background: "transparent", border: "none", color: on ? C.chalk : C.ash, padding: "7px 2px 8px", cursor: "pointer", minHeight: TAB_H - 2 })}>
             <span aria-hidden="true" style={{ width: 60, height: 32, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: on ? soft(C.accent) : "transparent", color: on ? C.accent : C.ash, transition: "background-color .2s ease, color .2s ease" }}><Icon n={x[2]} size={24} w={on ? 2.4 : 2} /></span>{x[1]}</button>; })}
         </div>

@@ -281,13 +281,34 @@ describe("the box is a calculator over the food list", () => {
 });
 
 describe("the rest of the app", () => {
-  it("TODAY's home has a food row: what's left and when to eat next; it opens FOOD · TODAY", async () => {
+  /* (brief 63) the budget is on TODAY: the FOOD tile says what's left, and its page is the budget itself, the drinks under what's been eaten */
+  it("TODAY's FOOD tile is what's left and when to eat next; its page is the day's budget, the drinks in it", async () => {
     const eat = { from: "2027-02-15", days: { "2027-02-15": [{ id: "x", at: 300, text: "ufit", kcal: 288, p: 50, c: 18, f: 1 }] } };
     await at(2027, 2, 15, 6, 0, spp(), { "o8s-eat": eat });
-    const row = screen.getByTestId("food-row");
-    expect(row.textContent).toBe("Food2,912 kcal and 150 g protein left · next meal about 08:00");
-    fireEvent.click(row);
-    expect(screen.getByTestId("food-today")).toBeInTheDocument();
+    const tile = document.querySelector("[data-tile='FOOD']");
+    expect(tile.querySelector("[data-tile-title]").textContent).toBe("2,912 kcal left");
+    expect(tile.textContent).toContain("150 g protein left · next meal about 08:00");
+    expect(screen.queryByTestId("food-row")).toBe(null);
+    fireEvent.click(tile);
+    const pg = document.querySelector('[data-page="FOOD"]');
+    expect(pg.hidden).toBe(false);
+    const ft = within(pg).getByTestId("food-today");
+    expect(within(ft).getByTestId("kcal-left").textContent).toMatch(/^2,912/);
+    /* the drinks: under what's been eaten, before the meals */
+    const drinks = within(ft).getByTestId("food-drinks");
+    expect(drinks.querySelectorAll("[data-flow-id]").length).toBeGreaterThan(2);
+    expect(within(ft).getByTestId("food-log").compareDocumentPosition(drinks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(drinks.compareDocumentPosition(within(ft).getByText("Your meals, one tap each")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    /* food added on the page comes off the tile */
+    fireEvent.change(within(ft).getByTestId("food-text"), { target: { value: "2 eggs" } });
+    fireEvent.click(within(ft).getByRole("button", { name: /^ADD/ }));
+    expect(tile.querySelector("[data-tile-title]").textContent).not.toBe("2,912 kcal left");
+    const now = tile.querySelector("[data-tile-title]").textContent;
+    expect(now).toMatch(/^2,[0-9]{3} kcal left$/);
+    expect(within(ft).getByTestId("kcal-left").textContent.indexOf(now.replace(" kcal left", ""))).toBe(0);
+    /* FOOD · TODAY on the Food tab is the same budget */
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Food" }));
+    expect(screen.getByTestId("kcal-left").textContent.indexOf(now.replace(" kcal left", ""))).toBe(0);
   });
 
   it("the day's list keeps the drinks at their times, and no meal rows", async () => {

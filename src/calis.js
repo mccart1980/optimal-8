@@ -7,7 +7,7 @@ import { C } from "./ui.jsx";
    current level per line is a setting; owning a level records a date.
    ================================================================ */
 
-export const CALIS_INTRO = "Seven lines, each with levels. You own a level when you hit the top of its target for the prescribed sets on two occasions running. Then, and only then, move up. Adding reps at a level always comes before adding difficulty. When you go back to a lower level, that's your warm-up.";
+export const CALIS_INTRO = "The lines this programme trains, each with its levels; the others keep your level for the programme that trains them. You own a level when you hit the top of its target for the prescribed sets on two occasions running. Then, and only then, move up. Adding reps at a level always comes before adding difficulty. When you go back to a lower level, that's your warm-up.";
 
 export const CALIS_RULES = [
   "One to two reps in the tank on every set — the grinding lives on Saturday.",
@@ -144,9 +144,11 @@ export function curLevel(calis, id) {
 export const ownedDate = (calis, id, i) => (calis && calis.owned && calis.owned[id] ? calis.owned[id][i] || null : null);
 
 /* What this line's prescription reads as, at a level and in a week. */
-export function levelText(id, lev, week) {
+export function levelText(id, lev, week, frontOnly) {
   const L = lineById(id); if (!L || !lev) return "";
   if (!L.slow) return lev.what;
+  /* (brief 63) where the slow lane is only Sunday's front lever hold */
+  if (frontOnly) return "SUNDAY · " + lev.front;
   const front = (week || 1) % 2 === 1;
   return (front ? "SUNDAY, FRONT LEVER · " + lev.front : "SUNDAY, BACK LEVER · " + lev.back) + " · AT HOME, TUE + THU · " + lev.planche;
 }
@@ -174,3 +176,26 @@ export function levelPres(id, lev, week, mode) {
   const base = levelText(id, lev, week);
   return mode === "half" ? halveSets(base) : base;
 }
+
+/* (brief 63) THE LINES EACH PROGRAMME TRAINS, and where. Progress and
+   Settings show these, not all seven: Strength, Power and Physique trains
+   only the handstand, in the evening skill block; Prep and the programme
+   that follows it run five lines in the gym as well, on the same days; the
+   transition runs the ring dips and the ring rows on Wednesday. The others'
+   levels stay saved, out of sight, until a programme that trains them. */
+const HOME_HS = { id: "handstand", where: "home, Monday to Thursday evenings, in the skill block" };
+const PREP_LINES = [HOME_HS,
+  { id: "ringrow", where: "Monday, back to back with the dips" },
+  { id: "pistol", where: "Tuesday, 2 sets per leg" },
+  { id: "muscleup", where: "Wednesday, after the weighted chin-ups" },
+  { id: "lsit", where: "Sunday" },
+  { id: "slowlane", n: "THE FRONT LEVER", where: "Sunday, after the L-sit · the three elbow laws", frontOnly: 1 }];
+export const LINES_IN = {
+  spp: [HOME_HS],
+  prep: PREP_LINES,
+  camp: PREP_LINES,
+  trans: [{ id: "handstand", where: "home, Monday to Thursday evenings, from the transition's fourth day" },
+    { id: "ringdip", where: "Wednesday, half the sets" },
+    { id: "ringrow", where: "Wednesday, half the sets" }],
+};
+export const linesFor = (prog) => (LINES_IN[prog] ? LINES_IN[prog].map((x) => Object.assign({}, lineById(x.id), x)) : LINES);
