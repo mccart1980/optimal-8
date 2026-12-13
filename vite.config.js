@@ -40,6 +40,8 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}"],
         navigateFallback: "/optimal-8/index.html",
         cleanupOutdatedCaches: true,
+        // the app is one file of about 2.1 MB since brief 61: let it be stored for offline use (the default stops at 2 MiB)
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         clientsClaim: true,
         skipWaiting: true,
       },
