@@ -105,7 +105,7 @@ export function BigBtn({ children, on, c, fill, dis, label, s, pressed, main }) 
    bar-speed field sits under the sets of the first work set only.
    `prev(i)`: what set i was last time, or nothing. `next`: the row the
    LOG SET button will log. */
-export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next }) {
+export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, bests }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ marginTop: 16 }}>
@@ -119,6 +119,8 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next })
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span data-set-label style={Object.assign({}, big, { display: "block", fontSize: T2, fontWeight: 700, lineHeight: 1.2, color: C.chalk })}>{label(i)}</span>
                 {was ? <span data-set-prev style={Object.assign({}, mno, { display: "block", fontSize: T3, color: C.ash, lineHeight: 1.25, marginTop: 2 })}>{was}</span> : null}
+                {/* (brief 65) a set that beats the best before it */}
+                {ok && bests && bests.indexOf(i) >= 0 ? <span data-set-best style={Object.assign({}, mno, { display: "block", fontSize: T3, fontWeight: 800, letterSpacing: .6, color: C.warn, lineHeight: 1.25, marginTop: 2 })}>★ NEW BEST</span> : null}
               </span>
               <CheckDot ok={ok} size={32} />
             </button>); })}

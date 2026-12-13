@@ -26,8 +26,8 @@ export const THEMES = {
     softAccent: "#142A45", softWarn: "#3C301B", softBad: "#412424", softAsh: "#232B37", softChalk: "#343D4A", thumb: "#3A4452", ring: "#64707F",
     raise: "#1E2632",                                                // a row or a box that sits on the page itself, not on a card
     markLit: "#EEF2F7", markShade: "#9AA6B6",                        // the bull, where it's drawn in the app
-    mapSeam: "#0E131A", mapSkin: "#283240", mapOff: "#323D4C", mapMain: "#5AAEFF", mapAlso: "#24538A", // the body map (brief 61)
-    figHot: "#E2703A",                                               // the working parts of a figure's still, as Show me colours them
+    mapSeam: "#0E131A", mapSkin: "#283240", mapOff: "#323D4C", mapMain: "#FF453A", mapAlso: "#7D2A26", // the body map (brief 61; red from brief 65)
+    figHot: "#F0443A",                                               // the working parts of a figure's still, as Show me colours them (red from brief 65)
   },
   light: {
     ink: "#F3F4F6", bar: "#FFFFFF", card: "#FFFFFF", card2: "#F3F4F6", line: "#E1E4E9", ash: "#565D69", chalk: "#0B0C0E", on: "#FFFFFF",
@@ -35,8 +35,8 @@ export const THEMES = {
     softAccent: "#E4EEE9", softWarn: "#F2EAE0", softBad: "#FAE8EC", softAsh: "#F0F0F1", softChalk: "#E7E7E7", thumb: "#FFFFFF", ring: "#858C98",
     raise: "#FFFFFF",
     markLit: "#0B0C0E", markShade: "#565D69",
-    mapSeam: "#FFFFFF", mapSkin: "#D5D9E0", mapOff: "#C4C9D1", mapMain: "#1D7044", mapAlso: "#8FBFA5", // the body map (brief 61)
-    figHot: "#C85A24",
+    mapSeam: "#FFFFFF", mapSkin: "#D5D9E0", mapOff: "#C4C9D1", mapMain: "#D70F1E", mapAlso: "#EFA6A0", // the body map (brief 61; red from brief 65)
+    figHot: "#C2271D",
   },
 };
 /* what isn't a flat colour: the glass of the bars, the edge of a card, the shadows, the dimming behind a sheet */

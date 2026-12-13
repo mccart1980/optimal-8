@@ -747,6 +747,14 @@ last backup to a file; Today's front shows `BackupRow` once it's 7 days old
 or missing, and the app asks the browser to keep its storage
 (`navigator.storage.persist`).
 
+**Red, the steps, the best set** (brief 65): `mapMain`, `mapAlso` and
+`figHot` are red (with `INK.hot` in `src/figure-gl.js`). The weight box has
+− and + (`bump`, 1 kg where the card's words say dumbbell or kettlebell,
+otherwise 2.5). `setScore` and `bestSet` in `src/metrics.js` give the best
+set before a day (Epley; added weight counts the body's weight; no weight,
+the reps); the card shows it under last time, and `SetButtons`' `bests`
+marks today's sets that beat it, each against the best before it.
+
 **Looking at another day or week.** The top of TODAY is the week line with
 ◀ and ▶ either side — a week back, a week on — and the seven days under it.
 Tap a day to look at it: it opens on its whole day with the session open,

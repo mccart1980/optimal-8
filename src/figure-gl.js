@@ -107,7 +107,7 @@ function propM(pr) {
 
 /* ---------- colours ---------- */
 const lin = (h) => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255].map((c) => Math.pow(c, 2.2));
-export const INK = { body: 0xb6bac1, hot: 0xe2703a, floor: 0x2e3138, prop: 0x5a606b, wood: 0x8a6f52, steel: 0x8d939c, soft: 0x6b7280, towel: 0xd9d4c7, plate: 0x33373f, back: 0x0d0e11 };
+export const INK = { body: 0xb6bac1, hot: 0xf0443a, floor: 0x2e3138, prop: 0x5a606b, wood: 0x8a6f52, steel: 0x8d939c, soft: 0x6b7280, towel: 0xd9d4c7, plate: 0x33373f, back: 0x0d0e11 };
 
 /* ---------- WebGL ---------- */
 const VS = `#version 300 es
@@ -205,7 +205,7 @@ function flatRenderer(canvas) {
     const W = s.w, H = s.h, f = norm(sub(s.aim, s.eye)), rt = norm(cross(f, [0, 1, 0])), up = cross(rt, f), k0 = (H / 2) / Math.tan(Math.PI / 12);
     const pr = (p) => { const q = sub(p, s.eye), z = Math.max(0.2, dot(q, f)), k = k0 / z; return [W / 2 + dot(q, rt) * k, H / 2 - dot(q, up) * k, z, k]; };
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#0d0e11"; ctx.fillRect(0, 0, W, H); ctx.lineCap = "round";
-    const J = s.J, hot = s.hot || {}, g = [182, 186, 193], o = [226, 112, 58], S = [[J.p, J.m, 0.14, "pelvis"], [J.m, J.c, 0.15, "chest"], [J.neck, J.head, 0.06, "neck"], [J.head, add(J.head, mul(J.hd, 0.02)), 0.1, "head"]];
+    const J = s.J, hot = s.hot || {}, g = [182, 186, 193], o = [240, 68, 58], S = [[J.p, J.m, 0.14, "pelvis"], [J.m, J.c, 0.15, "chest"], [J.neck, J.head, 0.06, "neck"], [J.head, add(J.head, mul(J.hd, 0.02)), 0.1, "head"]];
     ["R", "L"].forEach((x) => { S.push([J["sh" + x], J["el" + x], 0.05, "ua" + x], [J["el" + x], J["wr" + x], 0.04, "fa" + x], [J["wr" + x], add(J["wr" + x], mul(J["h" + x].x, 0.1)), 0.03, "hd" + x],
       [J["hp" + x], J["kn" + x], 0.075, "th" + x], [J["kn" + x], J["an" + x], 0.05, "sn" + x], [J["an" + x], add(J["bl" + x], mul(J["t" + x].x, 0.05)), 0.035, "ft" + x]); });
     (s.props || []).forEach((q) => { const t = q.tube || q.cone; if (t) S.push([[t[0], t[1], t[2]], [t[3], t[4], t[5]], q.r * (q.cone ? 0.6 : 1), q.ink === "hot" ? "hot!" : "prop!"]); });

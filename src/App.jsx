@@ -88,7 +88,7 @@ import {
   morningFlag, recoveryDrop, easyZone, peakHeartRate, isEasyTimer, easyTimer, ergSlots, ergShapeFor, ergTotal, simFade, sleepWeek,
   readiness, READY_LINE, recalibrated, CHECK_ILL_Q, isIll, checkDone, ILL_LINE, ILL_TODAY, ILL_BACK, illHint,
   BAR_SPEED_ITEMS, isPhotoDay, parseFuelExport, parseKey, ergUnitLabel, r1, MORNING_FIELDS, strapBackBy, scopeOf, inScope, SETTLE_IDS,
-  lastSession, topOfRange, SET_BY_SET, setNudge,
+  lastSession, topOfRange, SET_BY_SET, setNudge, setScore, bestSet,
 } from "./metrics.js";
 import {
   MorningCard, RecoveryHR, EasyZonePanel, ErgPanel, BarSpeedField,
@@ -2008,6 +2008,18 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const wasRow = was ? (i) => { const p = was.sets[i]; if (!p) return null;
       const r0 = p.r != null && p.r !== "" ? p.r + unit : "";
       return "Last time " + (p.w != null ? (md === "add" ? "+" : "") + p.w + " kg" + (r0 ? " × " : "") : "") + r0; } : null;
+    /* (brief 65) THE BEST SET: the best set before today, under last time;
+       and today's sets that beat it, each marked as it's logged, so a
+       second one has to beat the first */
+    const prior = bestSet(log, id, engDay || "9999-12-31", keyDate, md, bw);
+    const bests = [];
+    if (prior) { let top = prior.score; rows.forEach((r, i) => { if (!r || !r.ok) return; const s = setScore(r.w, r.r, md, bw); if (s != null && s > top + 1e-9) { bests.push(i); top = s; } }); }
+    const bestLine = prior ? "Best · " + (md === "bw" ? prior.r + (unit || " reps") : (md === "add" ? "+" : "") + prior.w + " kg × " + prior.r + unit) + " · " + fmtDate(prior.d) : null;
+    /* (brief 65) the working weight a step at a time: 1 kg on dumbbells and kettlebells, 2.5 on everything else */
+    const cardWords = [card.n, card.pres, [].concat(card.desc || []).join(" ")].concat((card.lib || []).map((e) => (e.n || "") + " " + (e.text || ""))).join(" ");
+    const stepKg = /dumbbell|kettlebell/i.test(cardWords) ? 1 : 2.5;
+    const bump = (sg) => { const b = num(w0); const nv = Math.max(0, Math.round(((b != null ? b : 0) + sg * stepKg) * 100) / 100);
+      setE(id, Object.assign({}, cur, { w0: String(nv), w0n: rows.filter((r) => r && r.ok).length }, tag)); };
     /* the next set that isn't done: the one the LOG SET button logs */
     let nextI = -1; for (let i = 0; i < so.n; i++) if (!(rows[i] && rows[i].ok)) { nextI = i; break; }
     /* the bar speed: the main lifts' first work set, and nowhere else —
@@ -2064,6 +2076,12 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
           <div data-testid="weight-box" style={{ marginTop: 14 }}>
             {/* (brief 62) today's weight big, last time straight under it */}
             <Input big label={md === "add" ? "ADDED WEIGHT (KG)" : "WORKING WEIGHT (KG)"} v={w0} on={(val) => setE(id, Object.assign({}, cur, { w0: val, w0n: rows.filter((r) => r && r.ok).length }, tag))} ph="kg" />
+            {/* (brief 65) − and +: the weight changed with a thumb, mid-set */}
+            <div data-testid="weight-steps" style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              {[-1, 1].map((sg) => (
+                <button key={sg} data-step={sg} onClick={() => bump(sg)} aria-label={(sg < 0 ? "Take off " : "Add ") + stepKg + " kg"}
+                  style={Object.assign({}, mno, { flex: 1, minHeight: 56, fontSize: T2, fontWeight: 800, color: C.chalk, background: C.raise, border: "1px solid " + C.line, borderRadius: RAD.m, cursor: "pointer" })}>{(sg < 0 ? "− " : "+ ") + stepKg + " kg"}</button>))}
+            </div>
             {boxAsk ? <WeightAsk testid="weight-check" text={boxAsk} on={() => setE(id, Object.assign({}, cur, { wok: String(cur.w0) }, tag))} /> : null}
             {last ? <div data-testid="last-time" style={Object.assign({}, mno, { fontSize: T2, fontWeight: 600, color: C.chalk, lineHeight: 1.4, marginTop: 10 })}>{lastLine(last, md)}</div> : null}
             {stepUp ? <div data-testid="step-up" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 6 })}>Top of the range on every set last time — add the smallest step today</div> : null}
@@ -2072,7 +2090,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
               {nudge.kind === "down" ? "Set " + nudge.set + " fell short of the reps: take the smallest step off. Change the weight above, and the sets still to do take it."
                 : "Set " + nudge.set + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it."}</div> : null}
           </div>) : null}
-        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={adjust} speed={speed} prev={wasRow} next={slot ? nextI : -1} />
+        {bestLine ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
+        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={adjust} speed={speed} prev={wasRow} next={slot ? nextI : -1} bests={bests} />
         {nextI >= 0 ? <LogSet slot={slot} what="set" n={nextI + 1} text={label(nextI) + (sub ? " · " + String(card.n).split(",")[0] : "")} on={() => tap(nextI)} /> : null}
       </div>);
   } else if (card.kind === "out" || card.kind === "review") {

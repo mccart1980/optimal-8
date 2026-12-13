@@ -464,6 +464,26 @@ export function lastSession(log, id, before, dateOf) {
   });
   return best || light;
 }
+/* (brief 65) THE BEST SET. A set's worth is the weight it would carry for
+   one rep, by Epley's sum: weight × (1 + reps ÷ 30). A set with added
+   weight (weighted chin-ups, dips) counts the body's weight with it; a set
+   with no weight counts its reps, or its seconds. bestSet is the best of
+   every set logged before a day, the first to reach it kept on a tie. */
+export const setScore = (w, r, md, bw) => { const R = num(r); if (!(R > 0)) return null;
+  if (md === "bw") return R;
+  const W = num(w); if (W == null) return null;
+  const load = md === "add" ? W + (num(bw) || 0) : W;
+  return load * (1 + R / 30); };
+export function bestSet(log, id, before, dateOf, md, bw) {
+  let best = null;
+  Object.keys(log || {}).forEach((k) => {
+    const p = parseKey(k); if (!p || p.id !== id) return;
+    const e = log[k]; const d = e && (e.d || (dateOf ? dateOf(p) : null)); if (!d || d >= before) return;
+    ((e && e.sets) || []).forEach((x) => { if (!x || !x.ok) return; const s = setScore(x.w, x.r, md, bw); if (s == null) return;
+      if (!best || s > best.score + 1e-9 || (Math.abs(s - best.score) <= 1e-9 && d < best.d)) best = { d, w: md === "bw" ? null : num(x.w), r: num(x.r), score: s }; });
+  });
+  return best;
+}
 /* the top of a rep range: "10–12" → 12; a fixed count has none */
 export const rangeTop = (reps) => { const m = String(reps == null ? "" : reps).match(/^\s*\d+\s*[–-]\s*(\d+)/); return m ? Number(m[1]) : null; };
 /* every set at the top of its range last time, and at least as many

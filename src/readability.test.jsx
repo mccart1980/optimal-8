@@ -224,3 +224,60 @@ describe("the movement block's moves, drawn", () => {
     expect(now.closest("button").getAttribute("aria-label")).toMatch(/^Untick /);
   });
 });
+
+/* BRIEF 65 · the working weight a step at a time, and the best set */
+describe("− and + on the working weight", () => {
+  it("2.5 kg a tap on the bar, 1 kg on dumbbells; a set logged after a change takes the new weight", async () => {
+    await at(2026, 11, 9, live(), { "o8s-log": seed });
+    let card = pick("Romanian Deadlift");
+    expect(box(card).value).toBe("60");
+    const step = (sg) => within(card).getByTestId("weight-steps").querySelector("[data-step='" + sg + "']");
+    expect([step(-1).textContent, step(1).textContent]).toEqual(["− 2.5 kg", "+ 2.5 kg"]);
+    expect(step(1).getAttribute("aria-label")).toBe("Add 2.5 kg");
+    fireEvent.click(step(1));
+    expect(box(card).value).toBe("62.5");
+    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    expect(logged("mSw2-mon-rdl").sets[0]).toMatchObject({ ok: true, w: "62.5" });
+    fireEvent.click(step(-1)); fireEvent.click(step(-1));
+    expect(box(card).value).toBe("57.5");
+    fireEvent.click(within(card).getByRole("button", { name: "Set 2" }));
+    expect(logged("mSw2-mon-rdl").sets.filter((x) => x && x.ok).map((x) => x.w)).toEqual(["62.5", "57.5"]);
+    /* the split squat is held with dumbbells */
+    card = pick("Bulgarian Split Squat");
+    expect(within(card).getByTestId("weight-steps").querySelector("[data-step='1']").textContent).toBe("+ 1 kg");
+  });
+});
+
+describe("the best set", () => {
+  const hist = Object.assign({}, seed, { "mSw1-sat-rdl": { sets: [{ ok: true, w: "70", r: "6" }, { ok: true, w: "65", r: "6" }], n: "Romanian Deadlift", d: "2026-11-07" } });
+  it("the best before today under last time; a set that beats it marked NEW BEST, and the next has to beat that", async () => {
+    await at(2026, 11, 9, live(), { "o8s-log": hist });
+    const card = pick("Romanian Deadlift");
+    /* 70 × 6 is worth more than 60 × 8 */
+    expect(within(card).getByTestId("best-set").textContent).toMatch(/^★ Best · 70 kg × 6 · Sat,? 7 Nov$/);
+    const marked = () => [...card.querySelectorAll("[data-set-btn]")].filter((b) => b.querySelector("[data-set-best]")).map((b) => b.getAttribute("data-set-btn"));
+    /* last time was 70 and 65: the box starts at 70. 60 × 8 doesn't beat the best */
+    expect(box(card).value).toBe("70");
+    fireEvent.change(box(card), { target: { value: "60" } });
+    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    expect(logged("mSw2-mon-rdl").sets[0]).toMatchObject({ w: "60", r: "8" });
+    expect(marked()).toEqual([]);
+    /* 72.5 × 8 beats it; the same again doesn't beat that */
+    fireEvent.change(box(card), { target: { value: "72.5" } });
+    fireEvent.click(within(card).getByRole("button", { name: "Set 2" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Set 3" }));
+    expect(marked()).toEqual(["2"]);
+    expect(card.querySelector("[data-set-btn='2'] [data-set-best]").textContent).toBe("★ NEW BEST");
+    /* the best line is the best before today, whatever today brings */
+    expect(within(card).getByTestId("best-set").textContent).toMatch(/70 kg × 6/);
+  });
+  it("nothing logged before: no best line and no marks", async () => {
+    await at(2026, 11, 9, live());
+    const card = pick("Romanian Deadlift");
+    expect(within(card).queryByTestId("best-set")).toBeNull();
+    fireEvent.change(box(card), { target: { value: "100" } });
+    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    expect(card.querySelector("[data-set-best]")).toBeNull();
+  });
+});
+
