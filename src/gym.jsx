@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useId } from "react";
 import { C, soft, dsp, bdy, mno, cap, RAD, FS, Icon, CheckDot } from "./ui.jsx";
 import { MAP_BOX, MAP_WIDEN, FRONT, BACK } from "./bodyshapes.js";
 import { MUSCLE_WORDS } from "./gymday.js";
@@ -11,23 +11,40 @@ import { stillOf } from "./still.js";
    ================================================================ */
 
 /* ---------- the body map: the muscles worked, main work bright, the rest dim ---------- */
+/* (brief 64) the main work pulses: the muscle itself beats between full and
+   a little softer, and a glow of its own colour swells round it and fades,
+   about once every two seconds, so the day's muscles stand out at a glance.
+   The muscles that only help stay still and dim. */
+export const MAP_BEAT = "mapBeat 1.8s ease-in-out infinite";
+export const MAP_GLOW = "mapGlow 1.8s ease-in-out infinite";
 function Side({ shapes, main, also, width, label }) {
+  const glowId = "o8-glow-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const fill = (g) => (main.indexOf(g) >= 0 ? C.mapMain : also.indexOf(g) >= 0 ? C.mapAlso : C.mapOff);
   const outline = shapes.under.concat(shapes.skin, shapes.parts.map((p) => p[1])).join(" ");
+  const lit = shapes.parts.filter((p) => main.indexOf(p[0]) >= 0);
   return (
-    <svg role="img" aria-label={label} width={width} height={Math.round(width * 2.25)} viewBox={MAP_BOX} style={{ display: "block" }}>
+    <svg role="img" aria-label={label} width={width} height={Math.round(width * 2.25)} viewBox={MAP_BOX} style={{ display: "block", overflow: "visible" }}>
+      <defs>
+        <filter id={glowId} x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6" /></filter>
+      </defs>
       <g transform={MAP_WIDEN}>
         <path d={outline} fill={C.mapSeam} stroke={C.mapSeam} strokeWidth="6" strokeLinejoin="round" />
         <g stroke={C.mapSeam} strokeWidth="1.6" strokeLinejoin="round">
           {shapes.under.concat(shapes.skin).map((d, i) => <path key={"s" + i} d={d} fill={C.mapSkin} />)}
-          {shapes.parts.map((p, i) => <path key={"m" + i} d={p[1]} fill={fill(p[0])} data-muscle={p[0]} data-lit={main.indexOf(p[0]) >= 0 ? "main" : also.indexOf(p[0]) >= 0 ? "also" : "no"} />)}
+          {shapes.parts.map((p, i) => { const on = main.indexOf(p[0]) >= 0;
+            return <path key={"m" + i} d={p[1]} fill={fill(p[0])} data-muscle={p[0]} data-lit={on ? "main" : also.indexOf(p[0]) >= 0 ? "also" : "no"}
+              style={on ? { animation: MAP_BEAT } : undefined} />; })}
         </g>
+        {lit.length ? (
+          <g data-map-glow="1" filter={"url(#" + glowId + ")"} style={{ animation: MAP_GLOW, pointerEvents: "none" }}>
+            {lit.map((p, i) => <path key={"g" + i} d={p[1]} fill={C.mapMain} stroke={C.mapMain} strokeWidth="5" strokeLinejoin="round" />)}
+          </g>) : null}
       </g>
     </svg>);
 }
 const said = (ms) => ms.map((m) => MUSCLE_WORDS[m]).join(", ");
 export function BodyMap({ main, also, width, title, testid }) {
-  const w = width || 124;
+  const w = width || 140;
   return (
     <section data-testid={testid || "body-map"} aria-label={title} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 16, marginBottom: 12 }}>
       <div style={cap()}>{title}</div>

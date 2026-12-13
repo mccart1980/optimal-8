@@ -198,7 +198,7 @@ describe("the box is a calculator over the food list", () => {
     expect(screen.getByTestId("preview-after").textContent).toBe("After it: 1,600 kcal over and 29 g protein left");
   });
 
-  it("a food opened up: its numbers per 100 g, cooked or raw, and the other foods it could have been", async () => {
+  it("a food opened up: its numbers per 100 g, cooked and raw, and the other foods it could have been", async () => {
     await at(2027, 2, 15, 7, 0);
     food();
     type("150g chicken, 2 eggs");
@@ -209,15 +209,11 @@ describe("the box is a calculator over the food list", () => {
     expect(row().getAttribute("aria-expanded")).toBe("true");
     const ch = screen.getByTestId("food-change");
     expect(ch.textContent).toMatch(/Per 100 gCooked: 148 kcal · P 32 · C 0 · F 2\.2Raw: 106 kcal · P 24 · C 0 · F 1\.1/);
-    expect([...ch.querySelectorAll("[data-pick^=state]")].map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([["Weighed cooked", "true"], ["Weighed raw", "false"]]);
+    /* (brief 64) how it was weighed is picked under the food, not in here */
+    expect(ch.querySelector("[data-pick^=state]")).toBeNull();
     expect([...ch.querySelectorAll("[data-pick^='f-']")].map((b) => b.textContent)).toEqual(["Chicken thigh (no skin)", "Chicken thigh, skin on", "Chicken drumstick", "Chicken wings", "Roast chicken (meat only)", "Sliced chicken (deli)"]);
-    /* weighed raw: the entry is written again, and read again */
-    fireEvent.click(within(ch).getByRole("button", { name: "Weighed raw" }));
-    expect(screen.getByTestId("food-text").value).toBe("150g raw chicken, 2 eggs");
-    expect(row().textContent).toMatch(/^Chicken breast, raw150 g159 kcal/);
-    expect(within(screen.getByTestId("food-change")).getByRole("button", { name: "Weighed raw" }).getAttribute("aria-pressed")).toBe("true");
     /* it was thigh: one tap, and the food is shut again */
-    fireEvent.click(within(screen.getByTestId("food-change")).getByRole("button", { name: "Chicken thigh (no skin)" }));
+    fireEvent.click(within(ch).getByRole("button", { name: "Chicken thigh (no skin)" }));
     expect(screen.getByTestId("food-text").value).toBe("150g chicken thigh, 2 eggs");
     expect(row().textContent).toMatch(/^Chicken thigh \(no skin\), cooked150 g270 kcal/);
     expect(screen.queryByTestId("food-change")).toBeNull();
@@ -225,7 +221,45 @@ describe("the box is a calculator over the food list", () => {
     /* a food with one set of numbers has no cooked or raw to pick */
     fireEvent.click(screen.getByTestId("food-preview").querySelector('[data-preview-row="1"]'));
     expect(screen.getByTestId("food-change").textContent).toMatch(/Per 100 g131 kcal · P 12\.6 · C 0 · F 9/);
-    expect(screen.getByTestId("food-change").querySelector("[data-pick^=state]")).toBeNull();
+    expect(screen.queryByTestId("food-states-1")).toBeNull();
+  });
+
+  /* (brief 64) cooked or raw, side by side under the food, with what that weight comes to each way; the way it was weighed is kept for next time */
+  it("cooked and raw side by side, each with its count; a tap picks it; the next entry of that food is read the same way", async () => {
+    await at(2027, 2, 15, 7, 0);
+    food();
+    type("200g chicken breast");
+    const pair = () => [...screen.getByTestId("food-states-0").querySelectorAll("button")].map((b) => [b.textContent, b.getAttribute("aria-pressed")]);
+    expect(pair()).toEqual([["WEIGHED COOKED296 kcal · P 64", "true"], ["WEIGHED RAW212 kcal · P 48", "false"]]);
+    expect(screen.getByTestId("food-states-0").getAttribute("aria-label")).toBe("How the chicken breast was weighed");
+    expect(addBtn().textContent).toBe("ADD · 296 KCAL");
+    /* weighed raw: the entry is written again, and read again */
+    fireEvent.click(within(screen.getByTestId("food-states-0")).getByText("WEIGHED RAW").closest("button"));
+    expect(screen.getByTestId("food-text").value).toBe("200g raw chicken breast");
+    expect(pair()).toEqual([["WEIGHED COOKED296 kcal · P 64", "false"], ["WEIGHED RAW212 kcal · P 48", "true"]]);
+    expect(addBtn().textContent).toBe("ADD · 212 KCAL");
+    /* rice: cooked or dry */
+    type("100g rice");
+    expect([...screen.getByTestId("food-states-0").querySelectorAll("button")].map((b) => b.querySelector("span").textContent)).toEqual(["WEIGHED COOKED", "WEIGHED DRY"]);
+    /* logged raw, the next chicken is read raw */
+    type("200g raw chicken breast");
+    fireEvent.click(addBtn());
+    const usual = () => JSON.parse(localStorage.getItem("o8s-eat")).usual;
+    expect(Object.values(usual())).toEqual(["raw"]);
+    type("150g chicken");
+    expect(screen.getByTestId("food-preview").querySelector('[data-preview-row="0"]').textContent).toMatch(/^Chicken breast, raw150 g159 kcal/);
+    expect(pair()[1][1]).toBe("true");
+    /* a word in the entry still decides it */
+    type("150g cooked chicken");
+    expect(screen.getByTestId("food-preview").querySelector('[data-preview-row="0"]').textContent).toMatch(/^Chicken breast, cooked150 g222 kcal/);
+    /* logged cooked, it goes back to cooked */
+    fireEvent.click(addBtn());
+    expect(Object.values(usual())).toEqual(["cooked"]);
+    type("150g chicken");
+    expect(screen.getByTestId("food-preview").querySelector('[data-preview-row="0"]').textContent).toMatch(/^Chicken breast, cooked150 g222 kcal/);
+    /* a count of eggs has no cooked or raw */
+    type("2 eggs");
+    expect(screen.queryByTestId("food-states-0")).toBeNull();
   });
 
   it("a food it can't read: the closest names in the list, one tap each", async () => {

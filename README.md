@@ -736,6 +736,17 @@ before. Each day page's scroll is kept when a card is opened from it
 programme trains and where (`LINES_IN`); Progress and Settings show only
 those, the front lever alone for Prep's Sunday lever (`frontOnly`).
 
+**The pulse, cooked and raw, the weekly backup** (brief 64): BodyMap's
+main muscles carry `MAP_BEAT` and a blurred copy of them `MAP_GLOW` (the
+keyframes `mapBeat` and `mapGlow` in `src/ui.jsx`), each side's filter with
+its own id. `itemOf` gives `byState` (the same weight in each state a food
+has) and reads a food typed without a state the way it was last logged
+(`eat.usual`, saved with the entry through `setEatToday(list, more)`).
+`o8s-backed-at`, beside the data and never in a backup, keeps the day of the
+last backup to a file; Today's front shows `BackupRow` once it's 7 days old
+or missing, and the app asks the browser to keep its storage
+(`navigator.storage.persist`).
+
 **Looking at another day or week.** The top of TODAY is the week line with
 ◀ and ▶ either side — a week back, a week on — and the seven days under it.
 Tap a day to look at it: it opens on its whole day with the session open,

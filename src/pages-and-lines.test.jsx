@@ -144,3 +144,40 @@ describe("a page keeps its place", () => {
     expect(y()).toBe(0);
   });
 });
+
+/* (brief 64) THE BACKUP: everything the app knows lives on this phone alone */
+describe("the weekly backup", () => {
+  const blob = () => { if (typeof URL.createObjectURL !== "function") URL.createObjectURL = () => "blob:test"; if (typeof URL.revokeObjectURL !== "function") URL.revokeObjectURL = () => {}; };
+  it("never backed up: a row on Today's front; one tap makes the file, keeps the day, and the row goes; Settings says when", async () => {
+    blob();
+    await at(2027, 2, 15, spp());
+    const row = screen.getByTestId("backup-row");
+    expect(row.textContent).toBe("Not backed up yetBack up your dataOne tap: save it to Files or send it to yourself");
+    /* it sits under Up next, above the four tiles */
+    expect(screen.getByTestId("now-row").compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row.compareDocumentPosition(tile("MORNING")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(row);
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("o8s-backed-at"))).toBe("2027-02-15"));
+    await waitFor(() => expect(screen.queryByTestId("backup-row")).toBe(null));
+    fireEvent.click(tabBtn("More"));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByTestId("backed-at").textContent).toMatch(/^Last backup on this phone: Mon,? 15 Feb/);
+  });
+  it("backed up 6 days ago: no row; 7 days ago: the row, with the days", async () => {
+    await at(2027, 2, 15, spp(), { "o8s-backed-at": "2027-02-09" });
+    expect(screen.queryByTestId("backup-row")).toBe(null);
+    cleanup();
+    await at(2027, 2, 15, spp(), { "o8s-backed-at": "2027-02-08" });
+    expect(screen.getByTestId("backup-row").textContent).toMatch(/^Last backup · 7 days agoBack up your data/);
+    fireEvent.click(tabBtn("More"));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByTestId("backed-at").textContent).toMatch(/^Last backup on this phone: Mon,? 8 Feb/);
+  });
+  it("the row is today's alone: another day looked at doesn't have it", async () => {
+    await at(2027, 2, 15, spp(), { "o8s-backed-at": "2027-02-01" });
+    expect(screen.getByTestId("backup-row")).toBeInTheDocument();
+    const other = [...document.querySelectorAll("button[data-day]")].find((b) => b.getAttribute("aria-pressed") === "false");
+    fireEvent.click(other);
+    expect(screen.queryByTestId("backup-row")).toBe(null);
+  });
+});

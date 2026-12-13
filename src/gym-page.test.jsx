@@ -92,6 +92,29 @@ describe("the GYM page (brief 61)", () => {
     expect(map.querySelector('[data-lit="main"]').getAttribute("fill")).toBe("var(--o8-map-main)");
     expect(map.querySelector('[data-lit="also"]').getAttribute("fill")).toBe("var(--o8-map-also)");
     expect(map.querySelector('[data-lit="no"]').getAttribute("fill")).toBe("var(--o8-map-off)");
+    /* (brief 64) the main work pulses, with a glow of its own colour; what only helps stays still */
+    /* browsers write the animation back in their own order: read its parts */
+    const anim = (e) => { const a = e.style.animation || ""; return [/\bmapBeat\b/.test(a) ? "mapBeat" : /\bmapGlow\b/.test(a) ? "mapGlow" : "", /\b1\.8s\b/.test(a), /\binfinite\b/.test(a)].join(" "); };
+    [...map.querySelectorAll('[data-lit="main"]')].forEach((e) => expect(anim(e)).toBe("mapBeat true true"));
+    [...map.querySelectorAll('[data-lit="also"], [data-lit="no"]')].forEach((e) => expect(e.style.animation).toBe(""));
+    const glows = [...map.querySelectorAll("[data-map-glow]")];
+    expect(glows.length).toBe(2);
+    glows.forEach((g) => {
+      expect(anim(g)).toBe("mapGlow true true");
+      const id = g.getAttribute("filter").match(/^url\(#(.+)\)$/)[1];
+      expect(g.ownerSVGElement.querySelector("filter").getAttribute("id")).toBe(id);
+      expect(g.ownerSVGElement.querySelector("filter feGaussianBlur")).not.toBe(null);
+      /* the glow is the main work's own shapes, and only those */
+      const mainD = [...g.ownerSVGElement.querySelectorAll('[data-lit="main"]')].map((e) => e.getAttribute("d"));
+      expect([...g.querySelectorAll("path")].map((e) => e.getAttribute("d"))).toEqual(mainD);
+      g.querySelectorAll("path").forEach((e) => expect(e.getAttribute("fill")).toBe("var(--o8-map-main)"));
+    });
+    /* the two beats are in the app's own styles */
+    expect([...document.querySelectorAll("style")].some((t) => /@keyframes mapBeat \{/.test(t.textContent) && /@keyframes mapGlow \{/.test(t.textContent))).toBe(true);
+    /* each side's glow is its own */
+    expect(new Set(glows.map((g) => g.getAttribute("filter"))).size).toBe(2);
+    /* a little bigger: 140 wide */
+    [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(v.getAttribute("width")).toBe("140"));
   });
 
   it("today's targets: the squat at the day's weight off the working max; the Romanian deadlift and the split squats at last time's; each with last time's sets", async () => {

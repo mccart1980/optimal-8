@@ -229,6 +229,22 @@ export function NowRow({ over, name, sub, on, done }) {
     </button>);
 }
 
+/* (brief 64) THE BACKUP ROW: on Today's front only once a week has gone by
+   since the last backup on this phone, or when there's never been one.
+   Everything the app knows lives on this phone alone; one tap saves it all
+   to a file, and the row goes until next week. */
+export function BackupRow({ days, on }) {
+  return (
+    <button onClick={on} data-testid="backup-row" style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, textAlign: "left", background: C.card, border: "1px solid " + C.warn, borderRadius: RAD.l, padding: "12px 14px", marginBottom: 12, cursor: "pointer" }}>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={Object.assign(cap(C.warn), { display: "block" })}>{days == null ? "Not backed up yet" : "Last backup · " + days + " days ago"}</span>
+        <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.3, marginTop: 2 })}>Back up your data</span>
+        <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.35, marginTop: 2 })}>One tap: save it to Files or send it to yourself</span>
+      </span>
+      <span style={{ width: 44, height: 44, borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: soft(C.warn), color: C.warn }}><Icon n="down" size={20} /></span>
+    </button>);
+}
+
 /* a small heading over a block of the page */
 export const Section = ({ children, right }) => (
   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, margin: "20px 4px 10px" }}>

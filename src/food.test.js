@@ -190,3 +190,35 @@ describe("times", () => {
     expect(clock(735)).toBe("12:15");
   });
 });
+
+/* (brief 64) cooked and raw side by side, and a food read the way it was last logged */
+describe("cooked and raw, side by side", () => {
+  it("the same weight each way, the one read first marked; a count of eggs has none", () => {
+    const x = readEntry("200g chicken breast").items[0];
+    expect(x.state).toBe("cooked");
+    expect(x.byState).toEqual([{ state: "cooked", kcal: 296, p: 64, c: 0, f: 4.4 }, { state: "raw", kcal: 212, p: 48, c: 0, f: 2.2 }]);
+    expect(x.kcal).toBe(296);
+    expect(readEntry("100g rice").items[0].byState.map((b) => b.state)).toEqual(["cooked", "dry"]);
+    expect(readEntry("2 eggs").items[0].byState).toBe(null);
+    expect(readEntry("200g cooked mince, 250g pasta").items.map((i) => i.byState && i.byState.length)).toEqual([2, 2]);
+  });
+  it("with nothing said, the way it was last logged; a word in the entry still decides", () => {
+    const id = readEntry("200g chicken breast").items[0].id;
+    const usual = { [id]: "raw" };
+    expect(readEntry("150g chicken", { usual }).items[0]).toMatchObject({ state: "raw", kcal: 159 });
+    expect(readEntry("150g cooked chicken", { usual }).items[0]).toMatchObject({ state: "cooked", kcal: 222 });
+    expect(readEntry("150g chicken", { usual: { other: "raw" } }).items[0].state).toBe("cooked");
+    /* still asks the grams the same way */
+    expect(readEntry("chicken breast", { usual }).items[0]).toMatchObject({ needG: true, state: "raw" });
+  });
+});
+
+/* (brief 64) his rice comes in pouches: "1 pouch rice" is the pouch, not rice by the gram */
+describe("the rice pouch, the way it's typed", () => {
+  it("1 pouch rice, 2 pouches rice, a pouch of rice: the pouch; 100g rice is still rice", () => {
+    ["1 pouch rice", "a pouch of rice", "rice pouch"].forEach((t) => expect(readEntry(t).items[0]).toMatchObject({ name: "Ben's Original rice pouch", amount: "1 pouch", kcal: 360 }));
+    ["2 pouches rice", "2 pouches of rice"].forEach((t) => expect(readEntry(t).items[0]).toMatchObject({ amount: "2 pouches", kcal: 720 }));
+    expect(readEntry("200g chicken breast, 1 pouch rice").total.kcal).toBe(656);
+    expect(readEntry("100g rice").items[0]).toMatchObject({ name: "Rice, cooked", kcal: 130 });
+  });
+});

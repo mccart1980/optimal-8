@@ -36,8 +36,6 @@ function Change({ x, mine, cook, go }) {
         <span style={{ fontWeight: 700 }}>{per100Say(f)}</span>
         {perLines(f, cook).map((s, k) => <span key={k} style={{ display: "block" }}>{s}</span>)}
       </div>
-      {x.states && x.states.length > 1 ? (
-        <Pills>{x.states.map((s) => <Pill key={s} pick={"state-" + s} sel={s === x.state} on={() => go({ state: s })}>{"Weighed " + s}</Pill>)}</Pills>) : null}
       {alts.length ? (
         <div style={{ marginTop: 12 }}>
           <div style={cap()}>Or it was</div>
@@ -61,7 +59,7 @@ function Left({ label, left, target, unit, testid }) {
     </div>);
 }
 
-export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals, now, recent, surplus, setSurplus, boxSw, mid }) {
+export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals, now, recent, surplus, setSurplus, boxSw, mid, usual }) {
   const [text, setText] = useState("");
   const [picked, setPicked] = useState(null);
   const [at, setAt] = useState("");
@@ -72,7 +70,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const e = eatenOf(entries);
   const left = leftOf(t, e);
   const nm = nextMeal({ entries, now, left });
-  const read = useMemo(() => (picked ? null : readEntry(text, { mine, cook })), [text, picked, JSON.stringify(mine), JSON.stringify(cook)]);
+  const read = useMemo(() => (picked ? null : readEntry(text, { mine, cook, usual })), [text, picked, JSON.stringify(mine), JSON.stringify(cook), JSON.stringify(usual || {})]);
   const preview = picked ? { items: [Object.assign({ name: picked.n, amount: "1 meal" }, picked)], total: picked, ok: true } : read;
   const late = lateProtein(left, now);
   /* breakfasts before eleven, dinners from four, the rest any time */
@@ -84,7 +82,10 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
     const item = { id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: when, text: picked ? picked.n : text.trim(),
       kcal: preview.total.kcal, p: preview.total.p, c: preview.total.c, f: preview.total.f,
       items: preview.items.map((x) => ({ n: x.name, a: x.amount, kcal: x.kcal, p: x.p, c: x.c, f: x.f })) };
-    setEntries((entries || []).concat([item]).sort((a, b) => a.at - b.at));
+    /* (brief 64) the way each food was weighed, kept for next time */
+    const u = Object.assign({}, usual || {}); let kept = false;
+    if (!picked) preview.items.forEach((x) => { if (x.byState && x.state && u[x.id] !== x.state) { u[x.id] = x.state; kept = true; } });
+    setEntries((entries || []).concat([item]).sort((a, b) => a.at - b.at), kept ? { usual: u } : null);
     setText(""); setPicked(null); setAt(""); setOpen(null); buzz(20);
     toast("Logged · " + n0(item.kcal) + " kcal · " + g0(item.p) + " g protein");
   };
@@ -212,6 +213,17 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
                           const row = { display: "flex", width: "100%", justifyContent: "space-between", alignItems: "flex-start", gap: 10, textAlign: "left", background: "transparent", border: "none", padding: "8px 0", minHeight: 52 };
                           return can ? <button onClick={() => setOpen(isOpen ? null : i)} aria-expanded={isOpen} data-preview-row={i} style={Object.assign(row, { cursor: "pointer" })}>{inside}</button>
                             : <div data-preview-row={i} style={row}>{inside}</div>; })()}
+                        {/* (brief 64) WEIGHED COOKED or WEIGHED RAW, each with what that weight comes to: tap the way you weighed it */}
+                        {!picked && x.byState ? (
+                          <div data-testid={"food-states-" + i} role="group" aria-label={"How the " + String(x.name || "").split(",")[0].toLowerCase() + " was weighed"} style={{ display: "flex", gap: 6, paddingBottom: 10 }}>
+                            {x.byState.map((b) => { const on = b.state === x.state;
+                              return (
+                                <button key={b.state} data-state={b.state} aria-pressed={on} onClick={() => change(i)({ state: b.state })}
+                                  style={{ flex: 1, minWidth: 0, minHeight: 52, padding: "8px 10px", textAlign: "left", cursor: "pointer", borderRadius: RAD.m, background: on ? soft(C.accent) : soft(C.ash), border: "1.5px solid " + (on ? C.accent : "transparent") }}>
+                                  <span style={Object.assign({}, mno, { display: "block", fontSize: FS.micro, fontWeight: 800, letterSpacing: .8, color: on ? C.accent : C.ash })}>{"WEIGHED " + b.state.toUpperCase()}</span>
+                                  <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, fontWeight: 700, color: C.chalk, marginTop: 2 })}>{n0(b.kcal) + " kcal · P " + g0(b.p)}</span>
+                                </button>); })}
+                          </div>) : null}
                         {x.extra ? <div data-testid="food-extra" style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.warn, lineHeight: 1.45, paddingBottom: 8 })}>Read as {x.name.toLowerCase()}. It didn't use "{x.extra.join(" ")}": tap the food if it's the wrong one.</div> : null}
                         {isOpen ? <Change x={x} mine={mine} cook={cook} go={change(i)} /> : null}
                       </React.Fragment>)}

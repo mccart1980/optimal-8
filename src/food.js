@@ -131,7 +131,7 @@ export const CHECK_SAY = {
 const F = (id, n, keys, o) => Object.assign({ id, n, keys, grp: "Yours" }, o);
 const OWN = [
   F("ufit", "UFIT 50g bottle", ["ufit", "ufit bottle", "protein shake", "protein bottle", "shake", "bottle"], { each: { g: 500, w: "bottle", m: [288, 50, 18, 1] }, liquid: true }),
-  F("pouch", "Ben's Original rice pouch", ["rice pouch", "pouch of rice", "bens rice", "ben's rice", "bens", "uncle bens", "microwave rice", "pouch"], { each: { g: 250, w: "pouch", m: [360, 8, 72, 4] } }),
+  F("pouch", "Ben's Original rice pouch", ["rice pouch", "pouch of rice", "pouch rice", "pouches of rice", "pouches rice", "rice pouches", "bens rice", "ben's rice", "bens", "uncle bens", "microwave rice", "pouch"], { each: { g: 250, w: "pouch", m: [360, 8, 72, 4] } }),
   F("sachet", "Oat So Simple sachet", ["porridge sachet", "oat so simple", "porridge", "sachet"], { each: { g: 36, w: "sachet", m: [138, 3.2, 25.5, 2.2] } }),
   F("collagen", "Collagen powder", ["collagen", "gelatin", "gelatine"], { std: [360, 90, 0, 0], unit: { scoop: 15 } }),
   /* the batch, from the two pans weighed in COOK */
@@ -371,7 +371,7 @@ function toGrams(r, f) {
 const unitSay = (f) => (f.liquid ? " ml" : " g");
 
 /* one part → the item to log: { name, amount, kcal, p, c, f } — or what's missing */
-export function itemOf(r, cook) {
+export function itemOf(r, cook, usual) {
   if (r.unknown) return { text: r.text, unknown: true };
   const f = r.food, u = r.unit, q = r.qty;
   const more = { text: r.text, id: f.id, key: r.key, extra: r.extra && r.extra.length ? r.extra : null };
@@ -384,7 +384,9 @@ export function itemOf(r, cook) {
     return Object.assign(more, { name: f.n + (r.big ? ", big" : ""), amount: (n === 1 ? "1 portion" : n + " portions"), est: !weighed }, round(m));
   }
   const G = toGrams(r, f);
-  if (!G) return { text: r.text, needG: true, food: f, key: r.key, state: stateOf(f, r.state), extra: more.extra };
+  /* (brief 64) a food typed without "raw" or "cooked" is read the way it was last logged */
+  const said = r.state || (usual && usual[f.id]) || null;
+  if (!G) return { text: r.text, needG: true, food: f, key: r.key, state: stateOf(f, said), extra: more.extra };
   const g = G.g;
   if (f.batch === "both") {
     /* grams of the two together: shared as one standard portion of each */
@@ -392,19 +394,22 @@ export function itemOf(r, cook) {
     const tot = a.std + b.std, m = add(mOf(a.m, g * a.std / tot), mOf(b.m, g * b.std / tot));
     return Object.assign(more, { name: f.n, amount: r1(g) + " g", est: !(a.weighed && b.weighed) }, round(m));
   }
-  const st = stateOf(f, r.state);
-  const m = f.each && f.each.m && G.by === "each" ? mOf(f.each.m, g / f.each.g * 100) : mOf(per100(f, st, cook), g);
+  const st = stateOf(f, said);
+  const byCount = !!(f.each && f.each.m && G.by === "each");
+  const m = byCount ? mOf(f.each.m, g / f.each.g * 100) : mOf(per100(f, st, cook), g);
+  /* (brief 64) the same weight, cooked and raw (or dry), side by side */
+  const byState = !byCount && statesOf(f).length > 1 ? statesOf(f).map((s) => Object.assign({ state: s }, round(mOf(f[s], g)))) : null;
   const est = f.batch ? !batchPer100(cook, f.batch).weighed : false;
   const amount = G.by === "each" ? countSay(g / f.each.g, f.each.w) + (f.each.about ? " (about " + r0(g) + unitSay(f) + ")" : "")
     : G.by === "unit" ? countSay(q == null ? 1 : q, u === "tin" && f.liquid ? "can" : u) + " (" + r1(g) + unitSay(f) + ")"
     : r1(g) + unitSay(f);
-  return Object.assign(more, { name: f.n + (st ? ", " + st : ""), amount, est, g: r1(g), state: st, states: statesOf(f) }, round(m));
+  return Object.assign(more, { name: f.n + (st ? ", " + st : ""), amount, est, g: r1(g), state: st, states: statesOf(f), byState }, round(m));
 }
 
 /* the whole entry: every part read, and the total */
-export function readEntry(text, { mine, cook } = {}) {
+export function readEntry(text, { mine, cook, usual } = {}) {
   const foods = allFoods(mine);
-  const items = splitParts(text, foods).map((p) => itemOf(readPart(p, foods), cook));
+  const items = splitParts(text, foods).map((p) => itemOf(readPart(p, foods), cook, usual));
   const good = items.filter((x) => !x.unknown && !x.needG);
   const total = round(good.reduce((a, b) => add(a, b), ZERO));
   return { items, total, ok: good.length > 0 && good.length === items.length };

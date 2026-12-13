@@ -17,7 +17,7 @@ import {
 import { TimerDock, TimerFull } from "./timers.jsx";
 import { dayType, targets as foodTargets, sundayChecks, bodyKg } from "./food.js";
 import { FoodToday, FoodRow, mealsFrom, foodSum } from "./food-ui.jsx";
-import { WeekCard, WeekLine, Hero, NowRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
+import { WeekCard, WeekLine, Hero, NowRow, BackupRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
 import { BodyMap, Targets, GymParts } from "./gym.jsx";
 import { partOf, sectionsOf, dayMuscles } from "./gymday.js";
 import { Trend, ChartCard, Stat } from "./charts.jsx";
@@ -2835,6 +2835,7 @@ function Today(props) {
           {isToday || effReady || ill ? <Readiness ready={ready} /> : null}
           {cur ? <NowRow over={(isToday ? "Up next" : "First") + " · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
             : all.length ? <NowRow over={isToday ? "Today" : fmtDate(shownIso)} name="Everything is ticked" done on={() => setWhole(false)} /> : null}
+          {props.backup ? <BackupRow days={props.backup.days} on={props.backup.on} /> : null}
           <Tiles tiles={tiles} onOpen={openPage} />
         </div>
         <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
@@ -3567,7 +3568,7 @@ function WeightSettings({ wt, dayIso }) {
     </div>);
 }
 
-function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback }) {
+function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt }) {
   const [io, setIo] = useState(""); const [showIo, setShowIo] = useState(false); const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState(""); const fileRef = useRef(null);
   const [newer, setNewer] = useState("");
@@ -3738,13 +3739,15 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </SetCard>
 
         <SetCard id="backup" title="Backup">
+          {/* (brief 64) when the last backup was made on this phone */}
+          <div data-testid="backed-at" style={Object.assign({}, bdy, { fontSize: 13, fontWeight: 600, color: backedAt ? C.chalk : C.warn, marginBottom: 8 })}>{backedAt ? "Last backup on this phone: " + fmtDate(backedAt) : "No backup made on this phone yet."}</div>
         <div style={{ display: "flex", gap: 6 }}>
           <Btn small c={C.cobalt} s={{ flex: 1 }} on={async () => { setMsg(""); setIo(await exportData()); setShowIo(true); }}>EXPORT</Btn>
           <Btn small c={C.cobalt} s={{ flex: 1 }} on={() => { setMsg(""); setShowIo(true); }}>IMPORT</Btn>
         </div>
         <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
           <Btn small c={C.cobalt} s={{ flex: 1 }} on={async () => { setMsg("");
-            const r = await shareOrDownload(await exportData());
+            const r = await backUp();
             const said = r === "shared" ? "Backup sent." : r === "downloaded" ? "Backup file saved." : r === "cancelled" ? "Cancelled." : "Couldn't make the file — use EXPORT and paste the text somewhere safe.";
             setMsg(said); if (r === "shared" || r === "downloaded") toast(said); else if (r !== "cancelled") toast(said, "bad"); }}>EXPORT TO FILE</Btn>
           <Btn small c={C.cobalt} s={{ flex: 1 }} on={() => { setMsg(""); if (fileRef.current) fileRef.current.click(); }}>IMPORT FROM FILE</Btn>
@@ -3800,6 +3803,10 @@ const MORE_ROWS = [["week", "This week", "The week's sessions, day by day", "cal
   ["docs", "The programmes", "Every document in full", "book"], ["guide", "Guide", "How the programme and the app work", "help"], ["settings", "Settings", "Fight, look, sound, rest clock, backup", "gear"]];
 /* which of TODAY's two screens the day was left on, and which of HOME's four pages (brief 60): kept beside the data, never in a backup */
 const VIEW_KEY = "o8s-view";
+/* (brief 64) the day of the last backup made on this phone: kept beside the data, never in a backup */
+const BACKED_KEY = "o8s-backed-at";
+/* whole days from one ISO date to another */
+const daysBetween = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
 /* (brief 59) how long away before the app opens on the day page instead of the session screen */
 const AWAY_MS = 30 * 60 * 1000;
 /* (brief 60) HOME's four pages */
@@ -3937,6 +3944,7 @@ export default function App() {
   const [shop, setShopRaw] = useState({});
   const [tape, setTapeRaw] = useState([]);
   const [eat, setEatRaw] = useState({});
+  const [backedAt, setBackedAt] = useState(null);
   const [imDay, setImDayRaw] = useState({});
   const [imSit, setImSitRaw] = useState([]);
   const [imHard, setImHardRaw] = useState([]);
@@ -4027,6 +4035,9 @@ export default function App() {
     setFlowAtRaw(await load(KEYS.flow, {}));
     /* left on the session screen today, less than half an hour ago: it opens there again; otherwise on the day page,
        with the tabs (brief 59) — and on the page of the day it was left on, under the same half hour (brief 60) */
+    setBackedAt(await load(BACKED_KEY, null));
+    /* (brief 64) ask the phone to keep the app's data, not clear it when space runs short */
+    try { if (typeof navigator !== "undefined" && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* not on this browser */ }
     const seen = await load(VIEW_KEY, null);
     if (seen && seen.d === iso(new Date()) && seen.at && Date.now() - seen.at < AWAY_MS) {
       if (seen.focus) setFocusRaw(true);
@@ -4293,7 +4304,8 @@ export default function App() {
   };
   const bud = budgetOf();
   const eatToday = ((eat.days || {})[dayIso]) || [];
-  const setEatToday = (list) => setEat(Object.assign({}, eat, { from: eat.from || dayIso, days: Object.assign({}, eat.days || {}, { [dayIso]: list }) }));
+  /* `more`: anything else kept with the same save, so nothing races it (brief 64: how each food was weighed) */
+  const setEatToday = (list, more) => setEat(Object.assign({}, eat, { from: eat.from || dayIso, days: Object.assign({}, eat.days || {}, { [dayIso]: list }) }, more || {}));
   const mealList = useMemo(() => mealsFrom(MEAL_BLOCKS, MEAL_KEYS, mealSlot), []);
   const recentEats = (() => { const seen = {}, out = []; const ds = Object.keys(eat.days || {}).filter((d) => d <= dayIso && d >= addDays(dayIso, -14)).sort().reverse();
     ds.forEach((d) => (eat.days[d] || []).slice().reverse().forEach((x) => { const k = String(x.text || "").toLowerCase(); if (k && !seen[k] && !mealList.some((m) => m.n === x.text)) { seen[k] = 1; out.push(x.text); } }));
@@ -4302,7 +4314,7 @@ export default function App() {
   /* the day's budget, as FOOD · TODAY has it — and, from brief 63, Today's FOOD page, with the drinks in `mid` */
   const foodTodayEl = (mid) => (
     <FoodToday boxSw={(() => { const F = todayFuel(); return F.plan.boxable ? <BoxingSwitch on={F.boxing} set={(val) => setTodayFday({ box: !!val })} /> : null; })()} bud={bud} entries={eatToday} setEntries={setEatToday} mine={eat.foods || []} setMine={(xs) => setEat(Object.assign({}, eat, { foods: xs }))}
-      cook={cook} meals={mealList} now={nowM} recent={recentEats} surplus={bud.surplus} mid={mid}
+      cook={cook} meals={mealList} now={nowM} recent={recentEats} surplus={bud.surplus} mid={mid} usual={eat.usual || {}}
       setSurplus={(on) => setEat(Object.assign({}, eat, { from: eat.from || dayIso, surplus: (eat.surplus || []).filter((x) => x.at !== dayIso).concat([{ at: dayIso, on: !!on }]) }))} />);
   /* FOOD opens on TODAY, or on MEALS on a day that keeps the set plan */
   const foodPage = foodSub || (bud.planDay ? "menu" : "today");
@@ -4310,6 +4322,9 @@ export default function App() {
     foodRow: isToday ? <FoodRow bud={bud} entries={eatToday} now={nowM} on={openFood} /> : null,
     /* (brief 63) today's budget on Today's FOOD tile and page, but on a day that keeps the set plan */
     foodTile: isToday && !bud.planDay ? foodSum(bud, eatToday, nowM) : null,
+    /* (brief 64) a week since the last backup, or none yet: the row on Today's front */
+    backup: isToday && (!backedAt || daysBetween(backedAt, dayIso) >= 7) ? { days: backedAt ? daysBetween(backedAt, dayIso) : null,
+      on: async () => { const r = await backUp(); if (r === "shared" || r === "downloaded") toast(r === "shared" ? "Backup sent." : "Backup file saved."); else if (r !== "cancelled") toast("Couldn't make the file — try Settings › Backup.", "bad"); } } : null,
     foodPage: isToday && !bud.planDay ? (mid) => foodTodayEl(mid) : null,
     done, setDone, log, setLog, maxes, bw,
     ergUnit: st.ergUnit || "w", peakHR, setEasyPeak: (val) => setSt(Object.assign({}, st, { easyPeak: val })), morning, setMorning, weekDates, st,
@@ -4334,6 +4349,12 @@ export default function App() {
     boxNights: weekDates.filter((iso, i) => boxingTonight(fdays[iso], st, DAYS[i])).length,
     menu: menuAll.picks || {}, setMenu, cook, fuelPhase: fuelPhaseOf(st, shown.week, shownIso), wt };
 
+  /* (brief 64) a backup to a file, and the day it was made kept */
+  const backUp = async () => {
+    const r = await shareOrDownload(await exportData());
+    if (r === "shared" || r === "downloaded") { const d = iso(new Date()); setBackedAt(d); save(BACKED_KEY, d); }
+    return r;
+  };
   const exportData = async () => JSON.stringify({ st, done, log, maxes: maxesKept, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,
     fdays, menuAll, cook, foods, shop, tape, eat });
   const importData = (s) => { try { const d = JSON.parse(s || "{}");
@@ -4700,7 +4721,7 @@ export default function App() {
                   </div>) : null}
                 {moreSub === "guide" ? <GuideView md={guideDoc} md2={guideFuelDoc} blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
-                {moreSub === "settings" ? <Settings st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
+                {moreSub === "settings" ? <Settings st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
                     season={season} openProfile={() => setTool({ kind: "profile" })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}
                     comeback={{ on: cbOn, can: !!curRow && (curRow.program === "spp" || (curRow.program === "camp" && curRow.id !== "FW")), start: startComeback, end: endComeback }} /> : null}

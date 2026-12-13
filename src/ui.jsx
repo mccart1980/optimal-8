@@ -126,6 +126,8 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o
 /* read out, never seen */
 .o8-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
+@keyframes mapBeat { 0%,100% { opacity: 1 } 50% { opacity: .72 } }
+@keyframes mapGlow { 0%,100% { opacity: .12 } 50% { opacity: .8 } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
 @keyframes breathe { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
 @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.12); opacity: 1 } 100% { transform: scale(1) } }
