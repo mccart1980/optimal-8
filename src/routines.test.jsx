@@ -293,7 +293,8 @@ describe("the routines and BACK, in TODAY", () => {
       expect(screen.queryByTestId("now-card")).toBeNull();
       expect(shown()).toEqual([pg]);
     });
-  });
+    /* it opens and leaves every card of a whole day: on a slow machine (GitHub's) it can run past the usual 30 s, so it has three minutes */
+  }, 180000);
 
   it("a done item reopened from its page has its inputs editable, and is never unticked", async () => {
     await mount(WED);
