@@ -1,4 +1,8 @@
 import { DIM, add, sub, mul, dot, cross, len, norm, orth, solve, lapAt } from "./figure.js";
+import { body as anatomyOf, bones, lengths, restJ, workOf } from "./anatomy.js";
+import { getBody } from "./body-load.js";
+import { plan, place, pieces } from "./body-build.js";
+import { WORK, otherSide } from "./movework.js";
 
 /* ================================================================
    THE FIGURE, DRAWN (brief 52)
@@ -107,7 +111,141 @@ function propM(pr) {
 
 /* ---------- colours ---------- */
 const lin = (h) => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255].map((c) => Math.pow(c, 2.2));
-export const INK = { body: 0xb6bac1, hot: 0xf0443a, floor: 0x2e3138, prop: 0x5a606b, wood: 0x8a6f52, steel: 0x8d939c, soft: 0x6b7280, towel: 0xd9d4c7, plate: 0x33373f, back: 0x0d0e11 };
+export const INK = { body: 0xb6bac1, hot: 0xf0443a, floor: 0x2e3138, prop: 0x5a606b, wood: 0x8a6f52, steel: 0x8d939c, soft: 0x6b7280, towel: 0xd9d4c7, plate: 0x33373f, back: 0x0d0e11,
+  /* (brief 66) the muscle body: a muscle at rest, one helping, the tendons, the body under the muscles, the hands and feet, the head */
+  muscle: 0xbd8061, also: 0xd9776c, tendon: 0xede3d1, deep: 0x8f5442, pale: 0xcca385, head: 0xa87361 };
+
+/* ---------- the muscle body (brief 66): bent to the pose by its bones ---------- */
+/* a bone's turn and move from where it stands in the body as built, as a dual quaternion (8 numbers) */
+function dualQ(fr, fp, out, at) {
+  const r = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i][j] = fp.X[i] * fr.X[j] + fp.Y[i] * fr.Y[j] + fp.Z[i] * fr.Z[j];
+  let x, y, z, w; const tr = r[0][0] + r[1][1] + r[2][2];
+  if (tr > 0) { const k = 0.5 / Math.sqrt(tr + 1); w = 0.25 / k; x = (r[2][1] - r[1][2]) * k; y = (r[0][2] - r[2][0]) * k; z = (r[1][0] - r[0][1]) * k; }
+  else if (r[0][0] > r[1][1] && r[0][0] > r[2][2]) { const k = 2 * Math.sqrt(1 + r[0][0] - r[1][1] - r[2][2]); w = (r[2][1] - r[1][2]) / k; x = 0.25 * k; y = (r[0][1] + r[1][0]) / k; z = (r[0][2] + r[2][0]) / k; }
+  else if (r[1][1] > r[2][2]) { const k = 2 * Math.sqrt(1 + r[1][1] - r[0][0] - r[2][2]); w = (r[0][2] - r[2][0]) / k; x = (r[0][1] + r[1][0]) / k; y = 0.25 * k; z = (r[1][2] + r[2][1]) / k; }
+  else { const k = 2 * Math.sqrt(1 + r[2][2] - r[0][0] - r[1][1]); w = (r[1][0] - r[0][1]) / k; x = (r[0][2] + r[2][0]) / k; y = (r[1][2] + r[2][1]) / k; z = 0.25 * k; }
+  const l = Math.hypot(x, y, z, w); x /= l; y /= l; z /= l; w /= l;
+  const o = fr.o, t = [0, 1, 2].map((i) => fp.o[i] - (r[i][0] * o[0] + r[i][1] * o[1] + r[i][2] * o[2]));
+  out[at] = x; out[at + 1] = y; out[at + 2] = z; out[at + 3] = w;
+  out[at + 4] = 0.5 * (t[0] * w + t[1] * z - t[2] * y); out[at + 5] = 0.5 * (-t[0] * z + t[1] * w + t[2] * x);
+  out[at + 6] = 0.5 * (t[0] * y - t[1] * x + t[2] * w); out[at + 7] = -0.5 * (t[0] * x + t[1] * y + t[2] * z);
+}
+let REST = null;
+const rest = () => { if (!REST) { const J = restJ(), B = anatomyOf(J), PL = plan(B), n = pieces(PL); REST = { bones: bones(J), len: lengths(J, B), B, PL, n, rows: Math.ceil(n * 3 / 1024) }; } return REST; };
+/* for a pose: each bone's dual quaternion (the trunk, the limbs' bones, the hands, feet and head move by these), each muscle's fibres
+   laid for the pose (the muscles ride on them: 3 colours a piece, its two ends and the way it faces), and how much each muscle
+   thickens (it swells as it shortens, thins as it stretches) */
+export function bodyPose(J) {
+  const R = rest(), bp = bones(J), q = new Float32Array(bp.length * 8), B = anatomyOf(J, true);
+  bp.forEach((f, i) => dualQ(R.bones[i], f, q, i * 8));
+  const L = lengths(J, B), bulge = new Float32Array(80);
+  for (let i = 0; i < L.length; i++) bulge[i] = 0.9 * (Math.min(1.4, Math.max(0.8, Math.pow(R.len[i] / Math.max(L[i], 1e-4), 1.25))) - 1);
+  const at = place(B, R.PL, new Float32Array(R.n * 9)), tex = new Float32Array(R.rows * 1024 * 4);
+  for (let i = 0; i < R.n * 3; i++) { tex[i * 4] = at[i * 3]; tex[i * 4 + 1] = at[i * 3 + 1]; tex[i * 4 + 2] = at[i * 3 + 2]; }
+  return { q, bulge, tex, rows: R.rows };
+}
+/* the shaders' bend of one point of the body, in plain JavaScript, so the checks can test it: → [x, y, z, nx, ny, nz] */
+export function bendAt(b, bp, v) {
+  const q = bp.q, T = bp.tex, m = b.a0[v * 4], bg = m < 80 ? bp.bulge[m] : 0, sg = (i) => [T[i * 4], T[i * 4 + 1], T[i * 4 + 2]];
+  let pf = null, nf = null; const beta = b.seg[v * 2] > -0.5 ? b.seg[v * 2 + 1] : 0;
+  if (b.seg[v * 2] > -0.5) { const s = Math.round(b.seg[v * 2]) * 3, a = sg(s), e = sg(s + 1), f = sg(s + 2), t = sub(e, a), Tn = norm(t), N = norm(sub(f, mul(Tn, dot(f, Tn)))), W = cross(Tn, N);
+    const L = [b.loc[v * 3], b.loc[v * 3 + 1], b.loc[v * 3 + 2]], LN = [b.lnrm[v * 3], b.lnrm[v * 3 + 1], b.lnrm[v * 3 + 2]];
+    pf = add(add(add(a, mul(t, L[0])), mul(N, L[1] * (1 + bg))), mul(W, L[2] * (1 + bg * 0.5))); nf = add(add(mul(Tn, LN[0]), mul(N, LN[1])), mul(W, LN[2]));
+    if (beta > 0.999) { const n = norm(nf); return [pf[0], pf[1], pf[2], n[0], n[1], n[2]]; } }
+  const r = [0, 0, 0, 0], d = [0, 0, 0, 0], b0 = b.bi[v * 3] * 8;
+  for (let e = 0; e < 3; e++) { const bo = Math.round(b.bi[v * 3 + e]) * 8; let w = b.bw[v * 3 + e];
+    if (q[bo] * q[b0] + q[bo + 1] * q[b0 + 1] + q[bo + 2] * q[b0 + 2] + q[bo + 3] * q[b0 + 3] < 0) w = -w;
+    for (let k = 0; k < 4; k++) { r[k] += q[bo + k] * w; d[k] += q[bo + 4 + k] * w; } }
+  const l = Math.hypot(r[0], r[1], r[2], r[3]); for (let k = 0; k < 4; k++) { r[k] /= l; d[k] /= l; }
+  const rv = [r[0], r[1], r[2]], rot = (x) => add(x, mul(cross(rv, add(cross(rv, x), mul(x, r[3]))), 2));
+  let n = rot([b.nrm[v * 3], b.nrm[v * 3 + 1], b.nrm[v * 3 + 2]]);
+  let p = add(rot([b.pos[v * 3], b.pos[v * 3 + 1], b.pos[v * 3 + 2]]), mul(add(sub(mul([d[0], d[1], d[2]], r[3]), mul(rv, d[3])), cross(rv, [d[0], d[1], d[2]])), 2));
+  if (pf) { p = add(mul(p, 1 - beta), mul(pf, beta)); n = add(mul(n, 1 - beta), mul(nf, beta)); }
+  n = norm(n); return [p[0], p[1], p[2], n[0], n[1], n[2]];
+}
+/* a move's colours on the body: 2 worked, 1 helping */
+export function bodyWork(w) { const out = new Float32Array(80), c = workOf(rest().B, w.main, w.also); out.set(c); return out; }
+const BVS = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aA; layout(location=3) in vec2 aF; layout(location=4) in vec3 aBI; layout(location=5) in vec3 aBW;
+layout(location=6) in vec2 aSeg; layout(location=7) in vec3 aL; layout(location=8) in vec3 aLN;
+uniform mat4 uVP, uL; uniform vec4 uQ[32], uWk[20], uBg[20]; uniform float uNM;
+uniform vec3 cMus, cAlso, cHot, cDeep, cPale, cHead;
+out vec3 vP, vN, vC; out vec4 vS; out vec2 vF; out float vT, vO, vFib, vHot;
+uniform highp sampler2D uSeg;
+vec3 sg(int i) { return texelFetch(uSeg, ivec2(i % 1024, i / 1024), 0).xyz; }
+void dq(int b, float w, inout vec4 r, inout vec4 d, vec4 r0) { vec4 q = uQ[b * 2], e = uQ[b * 2 + 1]; if (dot(q, r0) < 0.) w = -w; r += q * w; d += e * w; }
+/* a muscle's point rides on its piece of fibre, the body close under a muscle mostly with it; the rest moves with its bones */
+void bend(out vec3 p, out vec3 n) {
+  int m = int(aA.x + .5); float bg = uBg[m / 4][m % 4];
+  vec3 pf = vec3(0.), nf = vec3(0.);
+  if (aSeg.x > -.5) { int s = int(aSeg.x + .5) * 3; vec3 a = sg(s), t = sg(s + 1) - a, f = sg(s + 2), T = normalize(t), N = normalize(f - T * dot(f, T)), W = cross(T, N);
+    pf = a + t * aL.x + N * aL.y * (1. + bg) + W * aL.z * (1. + bg * .5); nf = T * aLN.x + N * aLN.y + W * aLN.z;
+    if (aSeg.y > .999) { p = pf; n = normalize(nf); return; } }
+  int b0 = int(aBI.x + .5); vec4 r0 = uQ[b0 * 2], r = vec4(0.), d = vec4(0.);
+  dq(b0, aBW.x, r, d, r0); dq(int(aBI.y + .5), aBW.y, r, d, r0); dq(int(aBI.z + .5), aBW.z, r, d, r0);
+  float l = length(r); r /= l; d /= l;
+  n = aN + 2. * cross(r.xyz, cross(r.xyz, aN) + r.w * aN);
+  p = aP + 2. * cross(r.xyz, cross(r.xyz, aP) + r.w * aP) + 2. * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));
+  if (aSeg.x > -.5) { p = mix(p, pf, aSeg.y); n = normalize(mix(n, nf, aSeg.y)); }
+}
+void main(){
+  vec3 p, n; bend(p, n);
+  int m = int(aA.x + .5); float wk = uWk[m / 4][m % 4];
+  float k = aA.x - uNM;
+  vC = k < -.5 ? (wk > 1.5 ? cHot : wk > .5 ? cAlso : cMus) : k < 3.5 ? (wk > 1.5 ? cHot : wk > .5 ? cAlso : cPale) : k < 4.5 ? cHead : cDeep;
+  vFib = k < -.5 ? 1. : 0.; vHot = wk > 1.5 ? 1. : 0.;
+  vP = p; vN = n; vS = uL * vec4(p, 1.); vF = aF; vT = aA.y; vO = aA.z;
+  gl_Position = uVP * vec4(p, 1.);
+}`;
+const BFS = `#version 300 es
+precision highp float; precision highp sampler2DShadow;
+in vec3 vP, vN, vC; in vec4 vS; in vec2 vF; in float vT, vO, vFib, vHot; out vec4 o;
+uniform vec3 uCam, uKey, uAim, uFog, cTen; uniform sampler2DShadow uSh; uniform float uFar, uShOn;
+float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float nz(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), u.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), u.x), u.y); }
+float shade(){ vec3 s = vS.xyz / vS.w * .5 + .5; if (s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1. || s.z > 1.) return 1.;
+  float r = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) r += texture(uSh, vec3(s.xy + vec2(float(i), float(j)) * .0016, s.z - .002)); return r / 9.; }
+void main(){
+  vec3 N = normalize(vN), E = normalize(uCam - vP), L = normalize(uKey - vP), base = vC;
+  /* where a deep bend folds the surface over, light it as if it faced the eye */
+  float fe = dot(N, E); if (fe < 0.) N = normalize(N - 2. * fe * E);
+  /* the fibres run along each muscle; its tendons are pale, smooth and glossy */
+  float s1 = .5 + .5 * sin(vF.x * 6.2831 + nz(vec2(vF.x * 3., vF.y * 4.)) * 2.5), s2 = nz(vec2(vF.x * 9., vF.y * 12.)), ten = smoothstep(.5, .92, vT) * vFib;
+  base *= mix(1., mix(.8, 1.08, s1 * s1) * mix(.9, 1.05, s2), vFib);
+  base = mix(base, cTen, ten);
+  float nl = max(dot(N, L), 0.), cone = smoothstep(.814, 1., dot(-L, normalize(uAim - uKey))), sh = uShOn > .5 ? mix(1., shade(), .75) : 1.;
+  vec3 hemi = mix(vec3(.09, .08, .08), vec3(.62, .67, .8), N.y * .5 + .5) * .42;
+  vec3 fill = vec3(.92, .94, 1.) * .34 * max(dot(N, E), 0.);
+  float rim = pow(1. - max(dot(N, E), 0.), 2.6);
+  float sp = pow(max(dot(N, normalize(L + E)), 0.), mix(34., 70., ten)) * mix(.22, .5, ten) * cone * sh;
+  vec3 c = base * (hemi + vec3(1., .93, .84) * nl * cone * sh * 1.1 + fill) * vO + vec3(sp) + rim * .16 * vec3(.55, .68, 1.);
+  /* the muscles at work glow a little, so they read from any side */
+  c += base * vHot * (1. - ten) * .2;
+  o = vec4(mix(pow(c, vec3(1. / 2.2)), uFog, smoothstep(uFar + .7, uFar + 4.6, distance(uCam, vP))), 1.);
+}`;
+const BDVS = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aA; layout(location=4) in vec3 aBI; layout(location=5) in vec3 aBW;
+layout(location=6) in vec2 aSeg; layout(location=7) in vec3 aL; layout(location=8) in vec3 aLN;
+uniform mat4 uL; uniform vec4 uQ[32], uBg[20];
+uniform highp sampler2D uSeg;
+vec3 sg(int i) { return texelFetch(uSeg, ivec2(i % 1024, i / 1024), 0).xyz; }
+void dq(int b, float w, inout vec4 r, inout vec4 d, vec4 r0) { vec4 q = uQ[b * 2], e = uQ[b * 2 + 1]; if (dot(q, r0) < 0.) w = -w; r += q * w; d += e * w; }
+/* a muscle's point rides on its piece of fibre, the body close under a muscle mostly with it; the rest moves with its bones */
+void bend(out vec3 p, out vec3 n) {
+  int m = int(aA.x + .5); float bg = uBg[m / 4][m % 4];
+  vec3 pf = vec3(0.), nf = vec3(0.);
+  if (aSeg.x > -.5) { int s = int(aSeg.x + .5) * 3; vec3 a = sg(s), t = sg(s + 1) - a, f = sg(s + 2), T = normalize(t), N = normalize(f - T * dot(f, T)), W = cross(T, N);
+    pf = a + t * aL.x + N * aL.y * (1. + bg) + W * aL.z * (1. + bg * .5); nf = T * aLN.x + N * aLN.y + W * aLN.z;
+    if (aSeg.y > .999) { p = pf; n = normalize(nf); return; } }
+  int b0 = int(aBI.x + .5); vec4 r0 = uQ[b0 * 2], r = vec4(0.), d = vec4(0.);
+  dq(b0, aBW.x, r, d, r0); dq(int(aBI.y + .5), aBW.y, r, d, r0); dq(int(aBI.z + .5), aBW.z, r, d, r0);
+  float l = length(r); r /= l; d /= l;
+  n = aN + 2. * cross(r.xyz, cross(r.xyz, aN) + r.w * aN);
+  p = aP + 2. * cross(r.xyz, cross(r.xyz, aP) + r.w * aP) + 2. * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));
+  if (aSeg.x > -.5) { p = mix(p, pf, aSeg.y); n = normalize(mix(n, nf, aSeg.y)); }
+}
+void main(){ vec3 p, n; bend(p, n); gl_Position = uL * vec4(p, 1.); }`;
 
 /* ---------- WebGL ---------- */
 const VS = `#version 300 es
@@ -146,7 +284,7 @@ function renderer(canvas) {
   const prog = (vs, fs) => { const p = gl.createProgram(); [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([t, src]) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); });
     gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
-  const main = prog(VS, FS), depth = prog(DVS, DFS);
+  const main = prog(VS, FS), depth = prog(DVS, DFS), bmain = prog(BVS, BFS), bdepth = prog(BDVS, DFS);
   const U = (p, n) => gl.getUniformLocation(p, n);
   const shapes = SHAPES(), mesh = {};
   Object.keys(shapes).forEach((k) => { const g = shapes[k], vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -166,10 +304,31 @@ function renderer(canvas) {
   const C = {}; Object.keys(INK).forEach((k) => { C[k] = lin(INK[k]); });
   const back = [INK.back >> 16 & 255, INK.back >> 8 & 255, INK.back & 255].map((c) => c / 255);
   const put = (p, name, m) => gl.uniformMatrix4fv(U(p, name), false, new Float32Array(m));
+  /* the muscle body, sent to the phone's graphics once it's built */
+  let bodyOn = null, bodyGL = null;
+  const sendBody = (b) => { if (bodyOn === b) return; bodyOn = b; const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    [[b.pos, 3], [b.nrm, 3], [b.a0, 4], [b.fib, 2], [b.bi, 3], [b.bw, 3], [b.seg, 2], [b.loc, 3], [b.lnrm, 3]].forEach(([arr, k], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, 0, 0); });
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, b.index, gl.STATIC_DRAW); gl.bindVertexArray(null);
+    const st = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, st);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    bodyGL = { vao, n: b.index.length, nm: b.muscles, st, rows: 0 }; };
+  /* the fibres for this frame, then the pose's numbers to a program */
+  const sendPose = (bp) => { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bodyGL.st);
+    if (bodyGL.rows !== bp.rows) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, bp.rows, 0, gl.RGBA, gl.FLOAT, bp.tex); bodyGL.rows = bp.rows; }
+    else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1024, bp.rows, gl.RGBA, gl.FLOAT, bp.tex);
+    gl.activeTexture(gl.TEXTURE0); };
+  const bodyUniforms = (p, bp, work) => { gl.uniform4fv(U(p, "uQ"), bp.q); gl.uniform4fv(U(p, "uBg"), bp.bulge); if (work) gl.uniform4fv(U(p, "uWk"), work);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bodyGL.st); gl.uniform1i(U(p, "uSeg"), 1); gl.activeTexture(gl.TEXTURE0); };
+  const drawBody = () => { gl.bindVertexArray(bodyGL.vao); gl.drawElements(gl.TRIANGLES, bodyGL.n, gl.UNSIGNED_INT, 0); };
   const one = (p, k, m) => { put(p, "uM", m); gl.bindVertexArray(mesh[k].vao); gl.drawElements(gl.TRIANGLES, mesh[k].n, gl.UNSIGNED_SHORT, 0); };
   /* s: { J, hot, props, rings, off, eye, aim, w, h } */
   return { gl, draw(s) {
-    const items = layout(s.J).map((x) => [x[0], x[1], s.hot && s.hot[x[2]] ? C.hot : C.body]);
+    /* s.body: the built muscle body (then the figure is that body, bent to s.J and coloured by s.work); "wait" while it's being built; nothing for the grey figure */
+    if (s.body && s.body !== "wait") sendBody(s.body);
+    const muscled = !!(s.body && s.body !== "wait" && bodyGL), bp = muscled ? bodyPose(s.J) : null;
+    if (muscled) sendPose(bp);
+    const items = s.body ? [] : layout(s.J).map((x) => [x[0], x[1], s.hot && s.hot[x[2]] ? C.hot : C.body]);
     /* an arrow (ink "hot") is a sign, not a thing in the room: drawn flat, and it casts no shadow */
     (s.props || []).forEach((pr) => { const pm = propM(pr); items.push([pm[0], pm[1], C[pr.ink || "prop"], pr.ink === "hot"]); });
     const aim = s.aim, key = add(aim, [1.55, 3.2, 2.3]);
@@ -179,6 +338,7 @@ function renderer(canvas) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(depth); put(depth, "uL", LV); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
       items.forEach((x) => { if (!x[3]) one(depth, x[0], x[1]); });
+      if (muscled) { gl.useProgram(bdepth); put(bdepth, "uL", LV); bodyUniforms(bdepth, bp); drawBody(); }
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     gl.viewport(0, 0, s.w, s.h);
@@ -190,6 +350,13 @@ function renderer(canvas) {
     gl.uniform1f(U(main, "uFloor"), 1); gl.uniform3fv(U(main, "uCol"), C.floor); one(main, "floor", [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, aim[0], 0, aim[2], 1]);
     gl.uniform1f(U(main, "uFloor"), 0);
     items.forEach((x) => { gl.uniform3fv(U(main, "uCol"), x[2]); gl.uniform1f(U(main, "uFlat"), x[3] ? 1 : 0); one(main, x[0], x[1]); });
+    if (muscled) {
+      gl.useProgram(bmain); put(bmain, "uVP", mm(persp(Math.PI / 6, s.w / s.h, 0.1, 40), look(s.eye, aim))); put(bmain, "uL", LV); bodyUniforms(bmain, bp, s.work || new Float32Array(80));
+      gl.uniform1f(U(bmain, "uNM"), bodyGL.nm); ["muscle", "also", "hot", "deep", "pale", "head"].forEach((k, i) => gl.uniform3fv(U(bmain, ["cMus", "cAlso", "cHot", "cDeep", "cPale", "cHead"][i]), C[k]));
+      gl.uniform3fv(U(bmain, "cTen"), C.tendon); gl.uniform3fv(U(bmain, "uCam"), s.eye); gl.uniform3fv(U(bmain, "uKey"), key); gl.uniform3fv(U(bmain, "uAim"), [aim[0] - 0.05, 0.2, aim[2]]); gl.uniform3fv(U(bmain, "uFog"), back);
+      gl.uniform1f(U(bmain, "uShOn"), shadows ? 1 : 0); gl.uniform1f(U(bmain, "uFar"), Math.max(3, len(sub(s.eye, aim)))); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U(bmain, "uSh"), 0);
+      drawBody(); gl.bindVertexArray(null); gl.useProgram(main);
+    }
     gl.uniform1f(U(main, "uFlat"), 0);
     if (s.rings && s.rings.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(U(main, "uFlat"), 1);
       s.rings.forEach((r) => { gl.uniform3fv(U(main, "uCol"), r.hot ? C.hot : lin(0xc6cad0)); gl.uniform1f(U(main, "uA"), r.a); one(main, "ring", [r.k, 0, 0, 0, 0, 1, 0, 0, 0, 0, r.k, 0, r.x, 0.004, r.z, 1]); });
@@ -230,8 +397,12 @@ export function mountFigure(canvas, move, o) {
   const mv = move.view || {}, dist = mv.d || 3, ty = mv.ty == null ? 0.33 : mv.ty;
   const cam = { az: mv.az == null ? VIEWS[0][1] : mv.az, el: mv.el == null ? VIEWS[0][2] : mv.el }, goal = { az: cam.az, el: cam.el };
   let vi = 0, t = 0, playing = true, rate = 1, last = null, raf = 0, dead = false, still = false, rings = [], was = {}, foc = null, drawn = null;
-  /* swap: the move does one side then the other, so the orange parts change sides at half time */
+  /* swap: the move does one side then the other, so the red parts change sides at half time */
   const hotA = {}, hotB = {}; (move.hot || []).forEach((k) => { hotA[k] = 1; hotB[k.replace(/[RL]$/, (c) => (c === "R" ? "L" : "R"))] = 1; });
+  /* (brief 66) the muscle body: built once (about a second, the first time), then bent to every frame; the grey figure if it can't be built */
+  const w = move.work || (move.id && WORK[move.id]) || { main: [], also: [] };
+  let flesh = kind === "3d" ? "wait" : null, workA = null, workB = null;
+  if (flesh) getBody().then((b) => { if (dead) return; workA = bodyWork(w); workB = bodyWork(otherSide(w)); flesh = b; still = false; }, () => { flesh = null; still = false; });
   /* where the clock is in the loop, and the pose there: the one place the player works it out */
   const head = () => { const lap = lapAt(move, t); return { t: lap.t, off: lap.off, second: lap.second, q: move.at(lap.t) }; };
   function frame() {
@@ -245,7 +416,7 @@ export function mountFigure(canvas, move, o) {
     const aim = [foc[0] + (mv.tx || 0), ty, foc[2]], ce = Math.cos(cam.el);
     const eye = [aim[0] + dist * Math.sin(cam.az) * ce, aim[1] + dist * Math.sin(cam.el), aim[2] + dist * Math.cos(cam.az) * ce];
     const props = typeof move.props === "function" ? move.props(J, q) : move.props;
-    R.draw({ J, hot, props, off, eye, aim, w: canvas.width, h: canvas.height,
+    R.draw({ J, hot, props, off, eye, aim, w: canvas.width, h: canvas.height, body: flesh, work: move.swap && at.second ? workB : workA,
       rings: rings.map((r) => { const u = (t - r.t0) / 0.8; return { x: r.x - off[0], z: r.z - off[1], a: 0.75 * (1 - u) * (1 - u), k: 0.7 + 1.1 * u, hot: r.hot }; }) });
   }
   function tick(ts) {

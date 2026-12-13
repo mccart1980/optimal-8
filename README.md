@@ -1179,6 +1179,28 @@ After changing the icon, raise the `?v=` number on the two icon links in
   the end, so a figure that doesn't wrap its own time (Flow 1) stopped after
   one lap and a `swap` figure's orange parts stayed on the second side.
   The handle's `where()` gives the playhead and pose of the frame last drawn.
+  Brief 66 makes the figure a muscle body. `src/anatomy.js` lays the main
+  muscles over the joints (70 of them, each a set of fibres from where it
+  starts to where it ends) over the trunk, the bones, the head, the hands
+  and the feet, names the groups a move can colour, works out 16 bones'
+  frames (`limbs`: an upper arm or thigh faces the way it bends once it is
+  bent, and otherwise the way it faced standing, turned the shortest way,
+  so no limb flips over), and turns a move's work list into a colour for
+  every muscle.
+  `src/body-build.js` builds the body once, standing (`REST_POSE`): a
+  distance field on a 6 mm grid (fibres blended into bellies, muscles
+  creased against each other), its surface, and for each point the muscle,
+  fibre direction, tendon, crease shading, thickness and bones it goes
+  with. `src/body-load.js` builds it the first time SHOW ME opens (in
+  `src/body-worker.js` where the phone allows, about a second) and keeps
+  it. `src/figure-gl.js` bends it to every frame: a muscle's points ride on
+  that muscle's own fibres laid for the pose (sent each frame as a small
+  texture), the body close under a muscle goes mostly with it, and the rest
+  moves with its bones by dual quaternions; a muscle thickens as it
+  shortens. `src/movework.js` says what each of the 152 moves works: red
+  for the main work, pink for the muscles helping or being stretched. The
+  grey figure is kept for a phone that can't build the body, and the flat
+  2D drawing for one without WebGL2.
 - `src/library.js` — exercise-library.md read into entries, and the matching
   of a row's name to its entry. `src/library.test.jsx` is the build check.
 - `src/prep.js` — PREP as data: the fourteen-week calendar row by row, the lift

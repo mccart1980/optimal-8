@@ -1,4 +1,5 @@
 import { DIM, add, sub, mul, norm, seq, both, mirror, mix, solve } from "./figure.js";
+import { WORK } from "./movework.js";
 
 /* ================================================================
    THE MOVES (brief 52) — what SHOW ME plays
@@ -1172,7 +1173,7 @@ const mFlow3 = (() => { const F = FLOW, S = APE_S, ox = F.bear.travel(2 * F.TB)[
 const goblet = (J) => { const a = fistAt(J, "R"), b = fistAt(J, "L"), m = [(a[0] + b[0]) / 2 + 0.03, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; return [{ ball: [m[0], m[1] - 0.05, m[2]], r: 0.095, ink: "plate" }, tube(a, b, 0.012, "plate")]; };
 
 export const MOVES = {
-  bear_walk: Object.assign(bearWalk(2.6), { name: "Bear walk", tags: ["Shoulders", "Wrists", "Trunk"], hot: ["faR", "hdR", "snL", "ftL"], note: "The orange hand and foot step together", view: { d: 3, ty: 0.33, tx: -0.04 } }),
+  bear_walk: Object.assign(bearWalk(2.6), { name: "Bear walk", tags: ["Shoulders", "Wrists", "Trunk"], hot: ["faR", "hdR", "snL", "ftL"], note: "The red hand and foot step together", view: { d: 3, ty: 0.33, tx: -0.04 } }),
   s9090: Object.assign(m9090, { name: "90/90", tags: ["Hips"], hot: ["thR", "thL"], note: "Fold over the front shin, then sit tall and turn to the back leg", view: { d: 3.3, ty: 0.3, tx: 0.1 } }),
   couch: Object.assign(mCouch, { name: "Couch stretch", tags: ["Front of the hip", "Thigh"], hot: ["thR"], props: SOFA, note: "Squeeze the back leg's buttock and lift your chest tall", view: { d: 3.9, ty: 0.55, tx: 0 } }),
   hamstring: Object.assign(mHam, { name: "Hamstring stretch", tags: ["Back of the thigh"], hot: ["thR"], props: DOOR, note: "Shuffle closer until the leg is straight up the frame", view: { d: 4.1, ty: 0.5, fix: [0, 0] } }),
@@ -1186,11 +1187,11 @@ export const MOVES = {
   leg_reach: Object.assign(mReach, { name: "One-leg reach", tags: ["Ankle", "Hip", "Balance"], hot: ["snR", "ftR"], note: "Touch forward, out behind, then behind and across; the standing heel stays down", view: { d: 4.6, ty: 0.82, az: 0.75, el: 0.3 } }),
   wrist_prep: Object.assign(mWrist, { name: "Wrist prep", tags: ["Wrists", "Forearms"], hot: ["faR", "faL", "hdR", "hdL"], note: "Fingers forward, then turned back to your knees, then palm lifts", view: { d: 3.3, ty: 0.3, az: 0.75, el: 0.3 } }),
   dog_cobra: Object.assign(mDog, { name: "Down dog and cobra", tags: ["Calves", "Shoulders", "Front of the hips"], hot: ["snR", "snL", "waist"], note: "Three slow breaths in each, one to the other", view: { d: 4.2, ty: 0.42, az: 0.5, el: 0.16, fix: [0, 0] } }),
-  high_bear: Object.assign(mHighBear, { name: "High bear walk", tags: ["Shoulders", "Calves", "Back of the thighs"], hot: ["faR", "hdR", "snL", "ftL"], note: "Hips high, short steps, the orange hand and foot together", view: { d: 3.9, ty: 0.42, tx: -0.05 } }),
+  high_bear: Object.assign(mHighBear, { name: "High bear walk", tags: ["Shoulders", "Calves", "Back of the thighs"], hot: ["faR", "hdR", "snL", "ftL"], note: "Hips high, short steps, the red hand and foot together", view: { d: 3.9, ty: 0.42, tx: -0.05 } }),
   gorilla: Object.assign(mGorilla, { name: "Gorilla shuffle", tags: ["Hips", "Ankles", "Shoulders"], hot: ["hdR", "hdL", "faR", "faL"], note: "Hands move first, then the feet one at a time, staying low", view: { d: 3.9, ty: 0.33, az: 1.2, el: 0.24, fix: [0, 0.24] } }),
-  bear_crab: Object.assign(mSwitch, { name: "Bear to crab", tags: ["Shoulders", "Hips", "Trunk"], hot: ["faL", "hdL", "snR", "ftR"], swap: true, note: "The orange hand and foot stay down; the other foot steps through", view: { d: 4.1, ty: 0.36, az: 0.5, el: 0.34, fix: [-0.1, 0] } }),
-  reach_roll: Object.assign(mRoll, { name: "Reaching roll", tags: ["Trunk", "Shoulders"], hot: ["uaR", "faR", "hdR"], swap: true, note: "The orange arm leads; head, shoulder, ribs and hips follow in turn", view: { d: 4.6, ty: 0.15, az: 0.75, el: 0.5, fix: [-0.1, 0] } }),
-  crab_walk: Object.assign(crabGait(2.6, 0.2), { name: "Crab walk", tags: ["Shoulders", "Wrists", "Hips"], hot: ["faR", "hdR", "snL", "ftL"], note: "Feet first, the orange hand and foot together; then back, hands first", view: { d: 3.4, ty: 0.3, tx: 0.02 } }),
+  bear_crab: Object.assign(mSwitch, { name: "Bear to crab", tags: ["Shoulders", "Hips", "Trunk"], hot: ["faL", "hdL", "snR", "ftR"], swap: true, note: "The red hand and foot stay down; the other foot steps through", view: { d: 4.1, ty: 0.36, az: 0.5, el: 0.34, fix: [-0.1, 0] } }),
+  reach_roll: Object.assign(mRoll, { name: "Reaching roll", tags: ["Trunk", "Shoulders"], hot: ["uaR", "faR", "hdR"], swap: true, note: "The red arm leads; head, shoulder, ribs and hips follow in turn", view: { d: 4.6, ty: 0.15, az: 0.75, el: 0.5, fix: [-0.1, 0] } }),
+  crab_walk: Object.assign(crabGait(2.6, 0.2), { name: "Crab walk", tags: ["Shoulders", "Wrists", "Hips"], hot: ["faR", "hdR", "snL", "ftL"], note: "Feet first, the red hand and foot together; then back, hands first", view: { d: 3.4, ty: 0.3, tx: 0.02 } }),
   flow_1: Object.assign(mFlow, { name: "Flow 1, bear and crab", tags: ["Whole body"], hot: [], note: "Four steps of the bear, switch, four of the crab, switch back; then the other way", view: { d: 4.6, ty: 0.34, az: 0.66, el: 0.3 } }),
   cat_camel: Object.assign(mCat, { name: "Cat-camel", tags: ["Spine"], hot: ["waist", "chest"], note: "Round the whole back up, then let it sink and look up; slow, no forcing", view: { d: 3.3, ty: 0.3, az: 0.35, el: 0.14 } }),
   frog_rocks: Object.assign(mFrogRocks, { name: "Frog rocks", tags: ["Inner thighs"], hot: ["thR", "thL"], note: "Rock back to your heels and forward, slowly; stay back on the last one", view: { d: 3.7, ty: 0.28 } }),
@@ -1312,7 +1313,7 @@ export const MOVES = {
   squat_2: Object.assign(mHorse, { name: "Horse walk", tags: ["Thighs", "Hips"], hot: ["thR", "thL"], note: "Feet wide, sat between your knees; swing one foot round in a half circle past the other and set it down wide", view: { d: 4.4, ty: 0.6, tx: 0.05, az: 0.85, el: 0.2 } }),
   squat_3: Object.assign(mDuck, { name: "Duck walk", tags: ["Thighs", "Hips", "Ankles"], hot: ["thR", "thL"], note: "The walk in a deep squat: hips below your knees, heels down as far as they go, chest up", view: { d: 4.0, ty: 0.45, tx: 0.05, az: 0.6, el: 0.18 } }),
   cossack_3: Object.assign(cossack(3), { name: "Cossack squat", tags: ["Hips", "Groin"], hot: ["thR", "thL"], props: goblet, note: "The weight held at your chest: sit all the way down over one leg, the other straight, toes up; pause 3 seconds", view: { d: 4.8, ty: 0.7, az: 1.25, el: 0.2, fix: [0, 0] } }),
-  bear_2: Object.assign(mBearAll, { name: "Bear walk, every direction", tags: ["Shoulders", "Wrists", "Trunk"], hot: ["faR", "hdR", "snL", "ftL"], note: "Forward, then backward, then sideways each way; the orange hand and foot step together", view: { d: 3.3, ty: 0.33, az: 0.7, el: 0.32 } }),
+  bear_2: Object.assign(mBearAll, { name: "Bear walk, every direction", tags: ["Shoulders", "Wrists", "Trunk"], hot: ["faR", "hdR", "snL", "ftL"], note: "Forward, then backward, then sideways each way; the red hand and foot step together", view: { d: 3.3, ty: 0.33, az: 0.7, el: 0.32 } }),
   crab_3: Object.assign(mCrabTouch, { name: "Crab walk with toe touches", tags: ["Shoulders", "Hips", "Trunk"], hot: ["faR", "hdR", "snL", "ftL"], swap: true, note: "Every third step stop and touch one hand to the opposite foot above you; your hips stay up", view: { d: 3.8, ty: 0.5, tx: -0.05 } }),
   long_3: Object.assign(mWalkOut, { name: "Walk-out and through", tags: ["Shoulders", "Back of the thighs", "Trunk"], hot: ["waist", "chest"], note: "Walk your hands out to one straight line, let your hips sink, push them up high, then walk your feet to your hands", view: { d: 4.4, ty: 0.65, tx: 0.3 } }),
   ape_2: Object.assign(mApe, { name: "Travelling ape", tags: ["Hips", "Shoulders", "Ankles"], hot: ["hdR", "hdL", "faR", "faL"], note: "Both hands down to one side, lean onto them and hop both feet across to land softly beside them", view: { d: 3.6, ty: 0.36, az: 1.2, el: 0.26 } }),
@@ -1325,3 +1326,5 @@ export const MOVES = {
   flow_3: Object.assign(mFlow3, { name: "Flow 3, add the ape", tags: ["Whole body"], hot: [], note: "Four steps of the bear, switch to the crab and back, hop up into the squat, the ape twice each way, hop back to the bear", view: { d: 4.6, ty: 0.36, az: 0.66, el: 0.3 } }),
   child: Object.assign(mChild, { name: "Child's pose, arms long", tags: ["Sides of the back", "Shoulders"], hot: ["chest"], note: "Forward, then both hands walked to each side", view: { d: 3.3, ty: 0.22, az: 0.8, el: 0.4 } }),
 };
+/* (brief 66) what each move works: the red and the pink on SHOW ME's muscle body (movework.js) */
+Object.keys(MOVES).forEach((k) => { MOVES[k].work = WORK[k]; });
