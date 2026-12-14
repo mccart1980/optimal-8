@@ -755,6 +755,31 @@ set before a day (Epley; added weight counts the body's weight; no weight,
 the reps); the card shows it under last time, and `SetButtons`' `bests`
 marks today's sets that beat it, each against the best before it.
 
+**The muscle body on the gym page** (brief 66B): `src/muscle-map.js` draws
+BodyMap with Show me's muscle body (`getBody`), standing, front and back,
+once per day's muscles into four PNG pictures (the main work red, and at
+rest, so the red one can beat over it with `MAP_BEAT`), on a canvas of its
+own (`renderer(canvas, true)`: `s.bare`, `s.key`), then lets its WebGL go.
+`MAP_BODY` turns the map's 17 groups into the muscle body's names; `MAP_INK`
+is the key's red and pink. No WebGL 2 (or jsdom), or a failed drawing,
+keeps the flat map of brief 61.
+
+**The boxes, the small text, the week, the best sets** (brief 67): `Fld`
+(`src/ui.jsx`) selects a number box's contents when it's tapped and keeps a
+number typed with zeros in front as the number alone (`cleanNum`); a box
+for words, a date or a time is left alone. `FS.micro` and `FS.cap` are both
+14, and no screen sets a text size under it. `src/progress.jsx`:
+`weekNumbers` reads every ticked set between two days (the days with a set,
+the sets, the kilos lifted, each lift's best set by `setScore`),
+`weekAgainstLast` sets Monday to today against last week up to the same day
+and finds the lifts whose best set beat `bestSet` before the Monday, and
+`bestByWeek` gives the last four weeks' best set of up to six lifts, a ★
+where it beat every set before its week; `WeekAgainstCard` and
+`BestSetsCard` show them on Progress → Overview under "Am I getting
+better?". `trendSay` words `weightTrend` (`src/weight.js`, the
+seven-morning average TODAY's scales row reads, from `morningKgs`) for the
+week card and the body weight card.
+
 **Looking at another day or week.** The top of TODAY is the week line with
 ◀ and ▶ either side — a week back, a week on — and the seven days under it.
 Tap a day to look at it: it opens on its whole day with the session open,

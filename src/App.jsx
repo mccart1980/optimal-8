@@ -21,7 +21,7 @@ import { WeekCard, WeekLine, Hero, NowRow, BackupRow, Section, Focus, LogSet, AC
 import { BodyMap, Targets, GymParts } from "./gym.jsx";
 import { partOf, sectionsOf, dayMuscles } from "./gymday.js";
 import { Trend, ChartCard, Stat } from "./charts.jsx";
-import { shortDate, weightSeries, WeightCard, LiftsCharts, SprintsPage, boxSeries, StatRow } from "./progress.jsx";
+import { shortDate, weightSeries, WeightCard, LiftsCharts, SprintsPage, boxSeries, StatRow, WeekAgainstCard, BestSetsCard } from "./progress.jsx";
 import { DocView } from "./mdview.jsx";
 import { whileBusy, checkNow, CHECK_SAID, BUILD, buildSay } from "./update.js";
 import { libFor, LIBRARY } from "./library.js";
@@ -1459,6 +1459,8 @@ const SET_MODE = {}; BW_ITEMS.forEach((id) => { SET_MODE[id] = "bw"; }); ADD_ITE
 /* Strength, Power and Physique's bodyweight core: no weight box */
 const NO_LOAD = { hlr: 1, abwheel: 1 };
 /* a log key's date, off the season's rows */
+/* the morning scales' weights, day by day (a comma read as a point): what the seven-morning average reads, on TODAY and (brief 67) on PROGRESS */
+const morningKgs = (morning) => { const ws = {}; Object.keys(morning || {}).forEach((d) => { const x = num(String((morning[d] || {}).kg == null ? "" : (morning[d] || {}).kg).replace(",", ".")); if (x > 0) ws[d] = x; }); return ws; };
 const keyDate = (p) => { const row = seasonRow(p.macro, p.week); return row ? addDays(row.mon, DAYS.indexOf(p.day)) : null; };
 /* last time's sets as one line: "60 KG × 10 · 10 · 9", or each set's own weight when they differ */
 const lastLine = (last, md) => { const pre = md === "add" ? "+" : ""; const same = last.sets.every((x) => x.w === last.sets[0].w);
@@ -1568,14 +1570,14 @@ function ProtoSheet({ id, close }) {
     <div style={{ position: "fixed", inset: 0, background: C.scrim, zIndex: 90, display: "flex", alignItems: "flex-end" }} onClick={close}>
       <div className="rise" onClick={(e) => e.stopPropagation()} style={{ background: C.card, borderTop: "3px solid " + p.c, borderRadius: "12px 12px 0 0", width: "100%", maxWidth: 640, margin: "0 auto", maxHeight: "86vh", overflowY: "auto", padding: 16, paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <div><Eye c={p.c} s={{ marginBottom: 2 }}>Protocol</Eye><div style={Object.assign({}, dsp, { fontSize: 22, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{p.n}</div><div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, marginTop: 3 })}>{p.s.toUpperCase()}</div></div>
+          <div><Eye c={p.c} s={{ marginBottom: 2 }}>Protocol</Eye><div style={Object.assign({}, dsp, { fontSize: 22, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{p.n}</div><div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, marginTop: 3 })}>{p.s.toUpperCase()}</div></div>
           <Btn on={close} c={C.ash} small s={{ minWidth: 44, minHeight: 44 }}>CLOSE</Btn>
         </div>
         <div style={{ marginTop: 12 }}>
           {p.i.map((it, i) => it[1] ? (
             <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "9px 0", borderBottom: "1px solid " + C.line }}>
               <span style={Object.assign({}, bdy, { fontSize: 15, color: C.chalk, fontWeight: 600 })}>{it[0]}</span>
-              <span style={Object.assign({}, mno, { fontSize: 12, color: C.brass, textAlign: "right", flexShrink: 0, maxWidth: "58%" })}>{it[1]}</span>
+              <span style={Object.assign({}, mno, { fontSize: 14, color: C.brass, textAlign: "right", flexShrink: 0, maxWidth: "58%" })}>{it[1]}</span>
             </div>) : <Eye key={i} c={C.brass} s={{ margin: i ? "14px 0 6px" : "0 0 6px" }}>{it[0]}</Eye>)}
           {p.note ? <Note s={{ fontStyle: "italic", marginTop: 14 }}>{p.note}</Note> : null}
         </div>
@@ -2298,7 +2300,7 @@ function Today(props) {
   const plainScales = () => im("m-scales", C.brass, "Every morning — the scales", "kg to 0.1 · before you eat or drink", 1, "scales",
     { desc: SCALES_EVERY_TEXT,
       input: () => { const kg = (morning[shownIso] || {}).kg;
-        const ws = {}; Object.keys(morning || {}).forEach((d) => { const x = num(String((morning[d] || {}).kg == null ? "" : (morning[d] || {}).kg).replace(",", ".")); if (x > 0) ws[d] = x; });
+        const ws = morningKgs(morning);
         return (
           <div style={{ marginTop: 14 }}>
             <label style={{ display: "block" }}>
@@ -3159,7 +3161,9 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
   const dOf = (xs) => (xs.length > 1 ? xs[xs.length - 1] - xs[xs.length - 2] : null);
   const erg = ergByType(log, view, L, current.macro);
   const bursts = BURST_TYPES.filter((t) => erg[t]).map((t) => ({ n: erg[t].n, rows: ergChart(erg[t]) }));
-  const weightCard = <WeightCard rows={wRows} goal={wGoal} today={todayIso} onAdd={onWeigh} />;
+  /* (brief 67) the seven-morning average, worked out as TODAY's scales row does */
+  const wTrend = weightTrend(morningKgs(morning), todayIso);
+  const weightCard = <WeightCard rows={wRows} goal={wGoal} today={todayIso} onAdd={onWeigh} trend={wTrend} />;
   /* a box's number, session by session; and the cards for the ones that have any */
   const box = (id, field) => boxSeries(log, id, view, keyDate, field);
   const charts = (list) => { const got = list.filter((x) => x.data.length), none = list.filter((x) => !x.data.length);
@@ -3183,6 +3187,9 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
       {sub === "dash" ? (
         <div data-testid="overview">
           <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} />
+          {/* (brief 67) this week against last, and each lift's best set in each of the last four weeks */}
+          <WeekAgainstCard log={log} isoOf={keyDate} today={todayIso} modeOf={setMode} nameOf={liftName} bw={num(body && body[0] && body[0].bw) || 80} trend={wTrend} />
+          <BestSetsCard log={log} isoOf={keyDate} today={todayIso} modeOf={setMode} nameOf={liftName} bw={num(body && body[0] && body[0].bw) || 80} />
           <StatRow>
             <Stat testid="stat-weight" label="Body weight" value={wLast ? String(Math.round(wLast.kg * 10) / 10) : null} unit="kg" values={wRows.slice(-12).map((r) => r.kg)}
               d={wLast && wPrev ? wLast.kg - wPrev.kg : null} good={wLast && wPrev && Math.abs(wLast.kg - wPrev.kg) > 1e-9 ? (wLast.kg > wGoal ? wLast.kg < wPrev.kg : wLast.kg > wPrev.kg) : null} sub="No weight yet" on={() => setSub("body")} />
@@ -3240,7 +3247,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
                     <div style={{ flex: 1 }}><Fld v={edit[m[0]]} on={(val) => setEdit(Object.assign({}, edit, { [m[0]]: val }))} ph={MODE.mac ? "set of 3 × 1.08 (kg)" : "new max (kg)"} /></div>
                     <Btn small c={C.brass} dis={!num(edit[m[0]])} on={() => { onSetMax(m[0], num(edit[m[0]]), "entered by hand"); setEdit(Object.assign({}, edit, { [m[0]]: "" })); }}>SAVE</Btn>
                   </div>
-                  {h.length > 1 ? <div data-testid="max-history" style={Object.assign({}, mno, { fontSize: 13, color: C.ash, marginTop: 8 })}>{h.slice(0, 4).map((x) => x.kg + " kg").join(" ← ")}</div> : null}
+                  {h.length > 1 ? <div data-testid="max-history" style={Object.assign({}, mno, { fontSize: 14, color: C.ash, marginTop: 8 })}>{h.slice(0, 4).map((x) => x.kg + " kg").join(" ← ")}</div> : null}
                 </div>);
             })}
             {MODE.mac ? <Note>{SEASON_MAXES_RULE}</Note>
@@ -3255,8 +3262,8 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
             <Eye c={C.cobalt}>Fight-sim fade — scored weeks 4, 9 and 14</Eye>
             {[4, 9, 14].map((w) => { const f = fade(macro, w);
               return <div key={w} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid " + C.line }}>
-                <span style={Object.assign({}, bdy, { fontSize: 13, color: C.chalk })}>Week {w}</span>
-                <span style={Object.assign({}, mno, { fontSize: 13, fontWeight: 700, color: f == null ? C.ash : f <= 5 ? C.accent : f <= 10 ? C.warn : C.bad })}>{f == null ? "—" : f.toFixed(1) + "% drop"}</span></div>; })}
+                <span style={Object.assign({}, bdy, { fontSize: 14, color: C.chalk })}>Week {w}</span>
+                <span style={Object.assign({}, mno, { fontSize: 14, fontWeight: 700, color: f == null ? C.ash : f <= 5 ? C.accent : f <= 10 ? C.warn : C.bad })}>{f == null ? "—" : f.toFixed(1) + "% drop"}</span></div>; })}
             <Note>Round 6 against round 1. Under 5% is excellent, under 10% is the standard. The whole game is pushing it toward zero.</Note>
           </Card>)}
         </div>) : null}
@@ -3275,7 +3282,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
               <Card key={t.id}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                   <span style={Object.assign({}, bdy, { fontSize: 15, fontWeight: 600, color: C.chalk })}>{t.n}</span>
-                  <span style={Object.assign({}, mno, { fontSize: 12, color: d == null ? C.ash : good ? C.moss : C.oxide })}>{d == null ? "" : (d > 0 ? "+" : "") + d.toFixed(1) + "%"}</span>
+                  <span style={Object.assign({}, mno, { fontSize: 14, color: d == null ? C.ash : good ? C.moss : C.oxide })}>{d == null ? "" : (d > 0 ? "+" : "") + d.toFixed(1) + "%"}</span>
                 </div>
                 <Bars data={h} color={C.brass} />
               </Card>);
@@ -3284,7 +3291,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
             <Eye c={C.brass}>Top sets this macrocycle</Eye>
             {MAXES.map((m) => { const loc = LIFT_LOC[m[0]]; const h = [];
               for (let w = 1; w <= L; w++) { const ts = topSet(log["m" + macro + "w" + w + "-" + loc[0] + "-" + loc[1]]); if (ts != null) h.push(["w" + w, ts]); }
-              return <div key={m[0]} style={{ marginBottom: 6 }}><div style={Object.assign({}, bdy, { fontSize: 13, fontWeight: 600, color: C.chalk })}>{m[1]}</div>{h.length ? <Bars data={h.slice(-8)} /> : <Note s={{ fontStyle: "italic", marginTop: 2 }}>No sets confirmed yet.</Note>}</div>; })}
+              return <div key={m[0]} style={{ marginBottom: 6 }}><div style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: C.chalk })}>{m[1]}</div>{h.length ? <Bars data={h.slice(-8)} /> : <Note s={{ fontStyle: "italic", marginTop: 2 }}>No sets confirmed yet.</Note>}</div>; })}
           </Card>
           <Card ac={C.cobalt}>
             <Eye c={C.cobalt}>Sessions completed — macrocycle {macro}</Eye>
@@ -3292,14 +3299,14 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
               {Array.from({ length: L }, (_, i) => i + 1).map((w) => { const rx = rxFor(w);
                 return (
                   <div key={w} style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                    <span style={Object.assign({}, mno, { fontSize: 12, color: C.ash, width: 20 })}>{w}</span>
+                    <span style={Object.assign({}, mno, { fontSize: 14, color: C.ash, width: 20 })}>{w}</span>
                     {DAYS.map((d) => { const dk = dayKey(macro, w, d); const n = (done[dk] || []).length; const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length;
                       const f = tot ? n / tot : 0;
                       return <div key={d} style={{ flex: 1, height: 12, borderRadius: 2, background: tot === 0 ? "transparent" : f >= 1 ? C.accent : f > 0 ? soft(C.warn) : C.card, border: "1px solid " + C.line }} />; })}
                   </div>);
               })}
             </div>
-            <div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, marginTop: 5, display: "flex", justifyContent: "space-between" })}>{DAYS.map((d) => <span key={d} style={{ flex: 1, textAlign: "center" }}>{DSH[d][0]}</span>)}</div>
+            <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, marginTop: 5, display: "flex", justifyContent: "space-between" })}>{DAYS.map((d) => <span key={d} style={{ flex: 1, textAlign: "center" }}>{DSH[d][0]}</span>)}</div>
           </Card>
           <Card ac={C.oxide}>
             <Eye c={C.oxide}>If a test stalls — two macrocycles flat, not one</Eye>
@@ -3309,8 +3316,8 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
               ["Fight-sim fade", "Aerobic base eroded. Guard both bike sessions and the fight rounds — they are the engine now that Friday is a sleep day."],
               ["Everything", "Recovery, not programming. Take a full week off."]].map((r) => (
               <div key={r[0]} style={{ padding: "8px 0", borderBottom: "1px solid " + C.line }}>
-                <div style={Object.assign({}, bdy, { fontSize: 13, fontWeight: 600, color: C.chalk })}>{r[0]}</div>
-                <div style={Object.assign({}, bdy, { fontSize: 12, color: C.ash, marginTop: 2, lineHeight: 1.45 })}>{r[1]}</div>
+                <div style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: C.chalk })}>{r[0]}</div>
+                <div style={Object.assign({}, bdy, { fontSize: 14, color: C.ash, marginTop: 2, lineHeight: 1.45 })}>{r[1]}</div>
               </div>))}
           </Card>
         </div>) : null}
@@ -3334,8 +3341,8 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
           {body.slice(0, 8).map((e, i) => (
             <Card key={i} s={{ padding: "10px 14px" }}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={Object.assign({}, mno, { fontSize: 12, color: C.ash })}>{e.d}</span>
-                <span style={Object.assign({}, mno, { fontSize: 12, color: C.chalk })}>{e.bw} kg{e.arm ? " · arm " + e.arm : ""}{e.wa ? " · waist " + e.wa : ""}</span>
+                <span style={Object.assign({}, mno, { fontSize: 14, color: C.ash })}>{e.d}</span>
+                <span style={Object.assign({}, mno, { fontSize: 14, color: C.chalk })}>{e.bw} kg{e.arm ? " · arm " + e.arm : ""}{e.wa ? " · waist " + e.wa : ""}</span>
               </div>
             </Card>))}
         </div>) : null}
@@ -3362,7 +3369,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
                   <span style={cap()}>OWNED</span>
                   <span style={Object.assign({}, mno, { fontSize: 15, fontWeight: own ? 700 : 400, color: own ? C.accent : C.ash })}>{own ? fmtDate(own) : "not yet"}</span>
                 </div>
-                {Object.keys(hist).length ? <div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, marginTop: 6 })}>
+                {Object.keys(hist).length ? <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, marginTop: 6 })}>
                   {Object.keys(hist).sort((a, b) => Number(a) - Number(b)).map((k) => "L" + ln.levels[Number(k)].l + " " + hist[k]).join(" · ")}
                 </div> : null}
               </Card>); })}
@@ -3631,7 +3638,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {LEN_DAYS.map((x) => (
               <div key={x[0]} style={{ flex: "1 1 30%", minWidth: 0 }}>
-                <div style={Object.assign({}, mno, { fontSize: 13, color: C.ash, letterSpacing: 1, textAlign: "center", marginBottom: 3 })}>{x[1]}</div>
+                <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, letterSpacing: 1, textAlign: "center", marginBottom: 3 })}>{x[1]}</div>
                 <Fld v={(st.len || {})[x[0]] == null ? "" : st.len[x[0]]} ph="plan"
                   on={(val) => { const n = Object.assign({}, st.len); if (val === "" || num(val) == null) delete n[x[0]]; else n[x[0]] = num(val); upd({ len: n }); }} />
               </div>))}
@@ -3734,18 +3741,18 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
                       background: lev.i === i ? soft(ln.c) : "transparent", color: lev.i === i ? C.chalk : C.ash, border: "1px solid " + (lev.i === i ? ln.c : C.line) })}>{x.l}</button>))}
               </div>
               <div style={{ background: C.ink, border: "1px solid " + C.line, borderRadius: 10, padding: "10px 11px", marginTop: 9 }}>
-                <div style={Object.assign({}, mno, { fontSize: 12, color: ln.c, letterSpacing: 1, marginBottom: 5 })}>LEVEL {lev.l} · WHAT YOU DO</div>
-                <div style={Object.assign({}, bdy, { fontSize: 13, color: C.chalk, lineHeight: 1.45 })}>{levelText(ln.id, lev, current.week, ln.frontOnly)}</div>
-                <div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, letterSpacing: 1, margin: "9px 0 5px" })}>OWN IT WHEN</div>
-                <div style={Object.assign({}, bdy, { fontSize: 13, color: C.brass, lineHeight: 1.45 })}>{ln.slow ? ln.own : lev.own}</div>
-                {own ? <div style={Object.assign({}, mno, { fontSize: 12, color: C.moss, marginTop: 8, letterSpacing: 1 })}>OWNED {fmtDate(own)}</div> : null}
+                <div style={Object.assign({}, mno, { fontSize: 14, color: ln.c, letterSpacing: 1, marginBottom: 5 })}>LEVEL {lev.l} · WHAT YOU DO</div>
+                <div style={Object.assign({}, bdy, { fontSize: 14, color: C.chalk, lineHeight: 1.45 })}>{levelText(ln.id, lev, current.week, ln.frontOnly)}</div>
+                <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, letterSpacing: 1, margin: "9px 0 5px" })}>OWN IT WHEN</div>
+                <div style={Object.assign({}, bdy, { fontSize: 14, color: C.brass, lineHeight: 1.45 })}>{ln.slow ? ln.own : lev.own}</div>
+                {own ? <div style={Object.assign({}, mno, { fontSize: 14, color: C.moss, marginTop: 8, letterSpacing: 1 })}>OWNED {fmtDate(own)}</div> : null}
               </div>
             </div>); })}
         <div style={{ background: C.ink, border: "1px solid " + C.line, borderRadius: 10, padding: "10px 11px", marginTop: 12 }}>
-          <div style={Object.assign({}, mno, { fontSize: 12, color: C.brass, letterSpacing: 1, marginBottom: 6 })}>THE RULES THAT SIT OVER ALL OF IT</div>
-          {CALIS_RULES.map((r, i) => <div key={i} style={Object.assign({}, bdy, { fontSize: 12, color: C.chalk, lineHeight: 1.45, padding: "4px 0" })}>{r}</div>)}
-          <div style={Object.assign({}, mno, { fontSize: 12, color: C.violet, letterSpacing: 1, margin: "10px 0 6px" })}>THE SLOW LANE'S THREE LAWS</div>
-          {SLOW_LAWS.map((r, i) => <div key={i} style={Object.assign({}, bdy, { fontSize: 12, color: C.chalk, lineHeight: 1.45, padding: "4px 0" })}>{r}</div>)}
+          <div style={Object.assign({}, mno, { fontSize: 14, color: C.brass, letterSpacing: 1, marginBottom: 6 })}>THE RULES THAT SIT OVER ALL OF IT</div>
+          {CALIS_RULES.map((r, i) => <div key={i} style={Object.assign({}, bdy, { fontSize: 14, color: C.chalk, lineHeight: 1.45, padding: "4px 0" })}>{r}</div>)}
+          <div style={Object.assign({}, mno, { fontSize: 14, color: C.violet, letterSpacing: 1, margin: "10px 0 6px" })}>THE SLOW LANE'S THREE LAWS</div>
+          {SLOW_LAWS.map((r, i) => <div key={i} style={Object.assign({}, bdy, { fontSize: 14, color: C.chalk, lineHeight: 1.45, padding: "4px 0" })}>{r}</div>)}
           <Note>{SLOW_WHY}</Note>
           <Note s={{ fontStyle: "italic" }}>{FRONT_LEVER_LINE}</Note>
           <Note s={{ fontStyle: "italic" }}>{BACK_LEVER_LINE}</Note>
@@ -3759,7 +3766,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         <SetCard id="backup" title="Backup">
           {/* (brief 64) when the last backup was made on this phone */}
-          <div data-testid="backed-at" style={Object.assign({}, bdy, { fontSize: 13, fontWeight: 600, color: backedAt ? C.chalk : C.warn, marginBottom: 8 })}>{backedAt ? "Last backup on this phone: " + fmtDate(backedAt) : "No backup made on this phone yet."}</div>
+          <div data-testid="backed-at" style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: backedAt ? C.chalk : C.warn, marginBottom: 8 })}>{backedAt ? "Last backup on this phone: " + fmtDate(backedAt) : "No backup made on this phone yet."}</div>
         <div style={{ display: "flex", gap: 6 }}>
           <Btn small c={C.cobalt} s={{ flex: 1 }} on={async () => { setMsg(""); setIo(await exportData()); setShowIo(true); }}>EXPORT</Btn>
           <Btn small c={C.cobalt} s={{ flex: 1 }} on={() => { setMsg(""); setShowIo(true); }}>IMPORT</Btn>

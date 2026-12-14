@@ -53,7 +53,7 @@ export function Trend({ data, unit, goal, goalLabel, fmt, h, testid }) {
   const key = (e) => { if (e.key === "ArrowLeft") { setAt(sel == null ? last : Math.max(0, sel - 1)); e.preventDefault(); }
     else if (e.key === "ArrowRight") { setAt(sel == null ? 0 : Math.min(last, sel + 1)); e.preventDefault(); }
     else if (e.key === "Escape") setAt(null); };
-  const GUT = 40, FOOT = 24, TOP = 10, RIGHT = 12;
+  const GUT = 48, FOOT = 24, TOP = 10, RIGHT = 12;
   const dot = (i, r, fill) => <span key={"d" + i} aria-hidden="true" style={{ position: "absolute", left: xs[i] + "%", top: ys[i] + "%", width: r * 2, height: r * 2, margin: -r, borderRadius: 999, background: fill, boxShadow: "0 0 0 2px " + C.card, pointerEvents: "none" }} />;
   return (
     <div data-testid={testid || "trend"} data-points={rows.length} className="fade" style={{ position: "relative", height: H + FOOT + TOP, marginTop: 6 }}>

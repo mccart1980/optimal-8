@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { C, soft, dsp, bdy, mno, big, cap, RAD, FS, num, parseISO, Icon, Btn, Fld, Empty } from "./ui.jsx";
+import { C, soft, dsp, bdy, mno, big, cap, RAD, FS, num, parseISO, Icon, Btn, Fld, Empty, Card } from "./ui.jsx";
 import { Trend, Spark, Delta, Stat, ChartCard } from "./charts.jsx";
-import { parseKey, inScope, ergTotal } from "./metrics.js";
+import { parseKey, inScope, ergTotal, setScore, bestSet } from "./metrics.js";
 
 /* ================================================================
    PROGRESS — the numbers the training moves, drawn.
@@ -46,9 +46,19 @@ export function weightSeries({ morning, tape, body, fuel }) {
 }
 export const weightData = (rows) => rows.map((r) => [shortDate(r.d), r.kg, stamp(r.d)]);
 
-/* the chart, how far there is to go, and a box for today's weight */
-export function WeightCard({ rows, goal, today, onAdd }) {
+/* (brief 67) the seven-morning average, as TODAY's scales row works it out (weightTrend in weight.js: the morning and
+   the six before it, at least three of them, against the same seven days before): a day's weight moves a kilo or two
+   with food and water, so the week's average is the number to watch. → what to show, or null */
+export function trendSay(trend) {
+  if (!trend || !trend.n) return null;
+  if (trend.avg == null) { const k = 3 - Math.min(3, trend.n); return { value: null, words: k + (k === 1 ? " more morning" : " more mornings") + " to go" }; }
+  return { value: trend.avg.toFixed(1) + " kg", words: trend.word === "holding" ? "Holding: within 0.3 kg of the week before" : trend.word ? (trend.word === "up" ? "Up " : "Down ") + Math.abs(trend.d).toFixed(1) + " kg in a week" : "" };
+}
+
+/* the chart, how far there is to go, the week's average, and a box for today's weight */
+export function WeightCard({ rows, goal, today, onAdd, trend }) {
   const [kg, setKg] = useState("");
+  const wk = trendSay(trend);
   const n = rows.length, last = n ? rows[n - 1] : null, first = n ? rows[0] : null;
   const gap = last && goal != null ? Math.round((last.kg - goal) * 10) / 10 : null;
   const v = num(String(kg).replace(",", ".")), ok = v != null && v > 20 && v < 250;
@@ -68,6 +78,12 @@ export function WeightCard({ rows, goal, today, onAdd }) {
               <div style={Object.assign({}, big, { fontVariantNumeric: "normal", fontSize: FS.lead, fontWeight: 700, color: C.chalk, lineHeight: 1.2, marginTop: 2 })}>{(last.kg - first.kg > 0 ? "+" : last.kg - first.kg < 0 ? "−" : "") + one(Math.abs(last.kg - first.kg))}<span style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 600, color: C.ash })}> kg</span></div>
             </div>) : null}
         </div>) : null}
+      {wk ? (
+        <div data-testid="weight-week" style={{ background: soft(C.ash), borderRadius: RAD.m, padding: "10px 12px", marginTop: 8 }}>
+          <div style={cap()}>Seven-morning average</div>
+          {wk.value ? <div style={Object.assign({}, big, { fontVariantNumeric: "normal", fontSize: FS.lead, fontWeight: 700, color: C.chalk, lineHeight: 1.2, marginTop: 2 })}>{wk.value}</div> : null}
+          {wk.words ? <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 2 })}>{wk.words}</div> : null}
+        </div>) : null}
       <div style={{ display: "flex", gap: 8, alignItems: "flex-end", marginTop: 12 }}>
         <label style={{ flex: 1, minWidth: 0 }}>
           <span style={Object.assign(cap(), { display: "block", marginBottom: 6 })}>{has ? "Today's weight (kg) · change it" : "This morning's weight (kg)"}</span>
@@ -76,6 +92,126 @@ export function WeightCard({ rows, goal, today, onAdd }) {
         <Btn fill dis={!ok} on={() => { onAdd(String(v)); setKg(""); }} s={{ minWidth: 96 }}>SAVE</Btn>
       </div>
     </ChartCard>);
+}
+
+/* ---------- (brief 67) THIS WEEK AGAINST LAST, AND THE LAST FOUR WEEKS' BEST SETS ----------
+   Read from the sets already ticked: nothing new is asked for. */
+const pad2 = (n) => String(n).padStart(2, "0");
+export const isoAdd = (iso, n) => { const [y, m, d] = String(iso).split("-").map(Number), t = new Date(y, m - 1, d + n);
+  return t.getFullYear() + "-" + pad2(t.getMonth() + 1) + "-" + pad2(t.getDate()); };
+export const mondayOf = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return isoAdd(iso, -((new Date(y, m - 1, d).getDay() + 6) % 7)); };
+/* every ticked set from `from` to `to` (both days in), whichever programme it was logged in: the days with a set,
+   the sets, the kilos lifted (the weight on the bar or the weight added, times the reps), and each lift's best set
+   (weight and reps together: setScore) */
+export function weekNumbers(log, isoOf, from, to, modeOf, bw) {
+  const days = {}, lifts = {}; let sets = 0, kg = 0;
+  Object.keys(log || {}).forEach((k) => {
+    const p = parseKey(k); if (!p) return;
+    const e = log[k] || {}, d = e.d && /^\d{4}-\d\d-\d\d$/.test(e.d) ? e.d : (isoOf ? isoOf(p) : null), x = { p, e, d };
+    if (!x.d || x.d < from || x.d > to) return;
+    const md = modeOf ? modeOf(x.p.id) : "kg";
+    ((x.e && x.e.sets) || []).forEach((t) => {
+      if (!t || !t.ok) return;
+      const r = num(t.r), w = num(t.w); sets++; days[x.d] = 1;
+      if (md !== "bw" && w != null && r != null && r > 0) kg += w * r;
+      const sc = setScore(t.w, t.r, md, bw); if (sc == null) return;
+      const L = lifts[x.p.id] || (lifts[x.p.id] = { id: x.p.id, n: null, md, best: null, sessions: {} });
+      L.sessions[x.d] = 1; if (x.e.n) L.n = x.e.n;
+      if (!L.best || sc > L.best.score + 1e-9) L.best = { w: md === "bw" ? null : w, r, score: sc, d: x.d };
+    });
+  });
+  return { days: Object.keys(days).length, sets, kg: Math.round(kg), lifts };
+}
+/* Monday to today, against last week up to the same day; and the lifts whose best set this week beat every set before it */
+export function weekAgainstLast({ log, isoOf, today, modeOf, bw }) {
+  const mon = mondayOf(today), now = weekNumbers(log, isoOf, mon, today, modeOf, bw);
+  const was = weekNumbers(log, isoOf, isoAdd(mon, -7), isoAdd(today, -7), modeOf, bw);
+  const bests = Object.keys(now.lifts).map((id) => { const L = now.lifts[id], prior = bestSet(log, id, mon, isoOf, L.md, bw);
+    return prior && L.best.score > prior.score + 1e-9 ? Object.assign({ id, n: L.n, md: L.md, was: prior }, L.best) : null; }).filter(Boolean);
+  return { mon, now, was, bests };
+}
+/* the last four weeks (this one so far), each lift's best set in each; a ★ where it beat every set before that week.
+   The lifts are the ones done in the most of the four weeks, then the most sessions, weights before bodyweight */
+export function bestByWeek({ log, isoOf, today, modeOf, bw, weeks }) {
+  const W = weeks || 4, mon = mondayOf(today), cols = [];
+  for (let k = W - 1; k >= 0; k--) { const from = isoAdd(mon, -7 * k), to = k === 0 ? today : isoAdd(from, 6); cols.push({ from, to, nums: weekNumbers(log, isoOf, from, to, modeOf, bw) }); }
+  const by = {};
+  cols.forEach((c, i) => Object.keys(c.nums.lifts).forEach((id) => { const L = c.nums.lifts[id];
+    const b = by[id] || (by[id] = { id, n: null, md: L.md, weeks: 0, sessions: 0, cells: new Array(W).fill(null) });
+    b.weeks++; b.sessions += Object.keys(L.sessions).length; if (L.n) b.n = L.n;
+    const prior = bestSet(log, id, c.from, isoOf, L.md, bw);
+    b.cells[i] = Object.assign({}, L.best, { star: !!prior && L.best.score > prior.score + 1e-9 }); }));
+  const lifts = Object.keys(by).map((id) => by[id]).sort((a, b) => (a.md === "bw" ? 1 : 0) - (b.md === "bw" ? 1 : 0) || b.weeks - a.weeks || b.sessions - a.sessions || String(a.n || a.id).localeCompare(String(b.n || b.id))).slice(0, 6);
+  return { cols: cols.map((c) => ({ from: c.from, to: c.to })), lifts };
+}
+/* a lift's name as its sets were logged with it, the latest */
+const nameIn = (log, id) => { let n = null, at = ""; Object.keys(log || {}).forEach((k) => { const p = parseKey(k), e = log[k];
+  if (p && p.id === id && e && e.n && String(e.d || "") >= at) { n = e.n; at = String(e.d || ""); } }); return n; };
+const setSay = (c, md) => (md === "bw" ? c.r + " reps" : (md === "add" ? "+" : "") + one(c.w) + " kg × " + c.r);
+const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+export function WeekAgainstCard({ log, isoOf, today, modeOf, nameOf, bw, trend }) {
+  const A = weekAgainstLast({ log, isoOf, today, modeOf, bw }), wk = trendSay(trend);
+  const nameOfLift = (x) => x.n || nameIn(log, x.id) || (nameOf ? nameOf(x.id) : x.id);
+  const rows = [["days", "Days trained", A.now.days, A.was.days, String], ["sets", "Sets done", A.now.sets, A.was.sets, String]]
+    .concat(A.now.kg || A.was.kg ? [["kg", "Weight lifted", A.now.kg, A.was.kg, (v) => thousands(v) + " kg"]] : []);
+  const line = (id, label, now, was, say, extra) => (
+    <div key={id} data-week-row={id} style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "10px 0", borderTop: "1px solid " + C.line }}>
+      <span style={Object.assign({}, bdy, { flex: 1, minWidth: 0, fontSize: FS.body, color: C.chalk })}>{label}</span>
+      <span style={{ textAlign: "right" }}>
+        <span style={Object.assign({}, big, { fontVariantNumeric: "normal", display: "block", fontSize: FS.lead, fontWeight: 700, color: C.chalk, whiteSpace: "nowrap" })}>{say(now)}</span>
+        <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.meta, color: C.ash, whiteSpace: "nowrap" })}>{extra || "last week " + say(was)}</span>
+      </span>
+    </div>);
+  const none = !A.now.sets && !A.was.sets;
+  return (
+    <Card>
+      <div data-testid="week-vs-last">
+        <div style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 700, color: C.chalk })}>This week against last</div>
+        <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, lineHeight: 1.45, marginTop: 4, marginBottom: 6 })}>Monday to today, against last week up to the same day.</div>
+        {none ? <div data-testid="week-none" style={Object.assign({}, bdy, { fontSize: FS.body, color: C.ash, padding: "10px 0", borderTop: "1px solid " + C.line })}>No sets ticked this week or last yet.</div>
+          : rows.map((r) => line(r[0], r[1], r[2], r[3], r[4]))}
+        {wk && wk.value ? line("weight", "Body weight, seven-morning average", wk.value, null, String, wk.words || " ") : null}
+        {A.bests.length ? (
+          <div data-testid="week-bests" style={{ borderTop: "1px solid " + C.line, paddingTop: 10 }}>
+            <div style={cap(C.warn)}>{A.bests.length === 1 ? "A new best set this week" : A.bests.length + " new best sets this week"}</div>
+            {A.bests.map((b) => (
+              <div key={b.id} data-week-best={b.id} style={Object.assign({}, bdy, { fontSize: FS.body, color: C.chalk, lineHeight: 1.4, marginTop: 6 })}>
+                <span style={{ color: C.warn, fontWeight: 700 }}>★ </span>{nameOfLift(b)} · <b>{setSay(b, b.md)}</b>
+                <span style={{ color: C.ash }}> (was {setSay(b.was, b.md)})</span>
+              </div>))}
+          </div>) : null}
+      </div>
+    </Card>);
+}
+
+export function BestSetsCard({ log, isoOf, today, modeOf, nameOf, bw }) {
+  const B = bestByWeek({ log, isoOf, today, modeOf, bw });
+  if (!B.lifts.length) return null;
+  const head = (c, i) => (i === B.cols.length - 1 ? "This week" : shortDate(c.from));
+  const cell = (c, md, i) => (
+    <div key={i} data-best-cell={c ? (c.star ? "star" : "set") : "none"} style={{ minWidth: 0, textAlign: "center" }}>
+      {c ? (
+        <>
+          <div style={Object.assign({}, big, { fontVariantNumeric: "normal", fontSize: FS.body, fontWeight: 700, color: c.star ? C.warn : C.chalk, whiteSpace: "nowrap" })}>{(c.star ? "★" : "") + (md === "bw" ? c.r : (md === "add" ? "+" : "") + one(c.w))}</div>
+          <div style={Object.assign({}, mno, { fontSize: FS.meta, color: C.ash, whiteSpace: "nowrap" })}>{md === "bw" ? "reps" : "× " + c.r}</div>
+        </>) : <div style={Object.assign({}, mno, { fontSize: FS.body, color: C.ash })}>—</div>}
+    </div>);
+  return (
+    <Card>
+      <div data-testid="best-sets">
+        <div style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 700, color: C.chalk })}>Best sets, the last four weeks</div>
+        <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, lineHeight: 1.45, marginTop: 4 })}>Each lift's best set each week, weight and reps together. A ★ beat every set before it.</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(" + B.cols.length + ", 1fr)", gap: 4, marginTop: 12 }}>
+          {B.cols.map((c, i) => <div key={i} style={Object.assign(cap(), { textAlign: "center", whiteSpace: "nowrap" })}>{head(c, i)}</div>)}
+        </div>
+        {B.lifts.map((L) => (
+          <div key={L.id} data-best-lift={L.id} style={{ borderTop: "1px solid " + C.line, padding: "10px 0", marginTop: 8 }}>
+            <div style={Object.assign({}, bdy, { fontSize: FS.body, fontWeight: 600, color: C.chalk, marginBottom: 6 })}>{L.n || nameIn(log, L.id) || (nameOf ? nameOf(L.id) : L.id)}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(" + B.cols.length + ", 1fr)", gap: 4 }}>{L.cells.map((c, i) => cell(c, L.md, i))}</div>
+          </div>))}
+      </div>
+    </Card>);
 }
 
 /* ---------- the lifts ---------- */

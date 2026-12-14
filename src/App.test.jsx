@@ -181,8 +181,8 @@ describe("Optimal 8", () => {
     expect(dash.getByText("5200")).toBeInTheDocument();
     const waiting = screen.getByTestId("dash-waiting").textContent;
     ["Fade — round six against round one", "Burst decrement — first against last", "Recovery heart rate — the 60-second drop", "Bodyweight", "Waist"].forEach((n) => expect(waiting).toContain(n));
-    /* and above it: the tiles, the weight chart and the weeks' sessions */
-    ["stat-weight", "stat-week", "stat-rhr", "stat-hrv", "weight-card", "session-grid"].forEach((t) => expect(screen.getByTestId(t)).toBeInTheDocument());
+    /* and above it: the tiles, the weight chart, the weeks' sessions and (brief 67) this week against last */
+    ["stat-weight", "stat-week", "stat-rhr", "stat-hrv", "weight-card", "session-grid", "week-vs-last"].forEach((t) => expect(screen.getByTestId(t)).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole("button", { name: "Photos" }));
     expect(await screen.findByText("Photos — the Sunday of weeks 1, 5, 9 and 13")).toBeInTheDocument();

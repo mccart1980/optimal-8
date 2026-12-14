@@ -91,7 +91,8 @@ const RND = "ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'S
 /* the sizes, and no others: a tab's label and a chart's ticks; a small
    label in capitals; the quiet second line; reading text; a card's
    prescription and a section's title; a page's title; an exercise's name */
-export const FS = { micro: 12, cap: 13, meta: 15, body: 18, lead: 22, title: 28, name: 32 };
+/* (brief 67) the two smallest steps, once 12 and 13, are one step of 14: nothing on a screen is smaller */
+export const FS = { micro: 14, cap: 14, meta: 15, body: 18, lead: 22, title: 28, name: 32 };
 /* SPACE on a 4-point grid, and the corners: small for a box inside a
    card, medium for a button or a field, large for a card */
 export const SP = { x1: 4, x2: 8, x3: 12, x4: 16, x5: 20, x6: 24, x8: 32 };
@@ -293,8 +294,14 @@ export const Card = ({ children, s, mark }) => { const m = mark === "bad" ? C.ba
 /* a small label in capitals over a block, always quiet */
 export const Eye = ({ children, s }) => <div style={Object.assign(cap(), { lineHeight: 1.35, marginBottom: 8 }, s)}>{children}</div>;
 export const Lab = ({ children }) => <div style={Object.assign(cap(), { fontSize: FS.micro, fontWeight: 600, letterSpacing: .8, marginBottom: 6 })}>{children}</div>;
-export const Fld = ({ v, on, ph, a, type, s }) => <input value={v == null ? "" : v} onChange={(e) => on(e.target.value)} placeholder={ph} inputMode={type === "text" ? "text" : type === "time" ? undefined : "decimal"} type={type === "date" || type === "time" ? type : "text"}
-  style={Object.assign({}, mno, { width: "100%", background: C.ink, border: "1px solid " + C.line, borderRadius: RAD.m, color: C.chalk, fontSize: FS.body, fontWeight: 600, padding: "11px 12px", textAlign: a || "center", minHeight: 52 }, s)} />;
+/* (brief 67) a number box: tapping it selects what's in it, so the number typed replaces it ("6", not "06"); and a
+   number typed with zeros in front of it keeps the number alone ("06" → "6", "0.5" stays) */
+export const cleanNum = (x) => String(x).replace(/^0+(?=\d)/, "");
+const pickAll = (t) => setTimeout(() => { try { if (document.activeElement === t) t.setSelectionRange(0, t.value.length); } catch (e) { /* a box that can't be selected */ } }, 0);
+export const Fld = ({ v, on, ph, a, type, s }) => { const isNum = type !== "text" && type !== "time" && type !== "date"; return <input value={v == null ? "" : v} onChange={(e) => on(isNum ? cleanNum(e.target.value) : e.target.value)}
+  onFocus={isNum ? (e) => { e.target.dataset.fresh = "1"; pickAll(e.target); } : undefined} onClick={isNum ? (e) => { if (e.target.dataset.fresh) { delete e.target.dataset.fresh; pickAll(e.target); } } : undefined}
+  placeholder={ph} inputMode={type === "text" ? "text" : type === "time" ? undefined : "decimal"} type={type === "date" || type === "time" ? type : "text"}
+  style={Object.assign({}, mno, { width: "100%", background: C.ink, border: "1px solid " + C.line, borderRadius: RAD.m, color: C.chalk, fontSize: FS.body, fontWeight: 600, padding: "11px 12px", textAlign: a || "center", minHeight: 52 }, s)} />; };
 /* A button. `fill` is the one to press: solid, in the accent (or red,
    or amber). Without it the button is quiet: grey, with white words. */
 export const Btn = ({ children, on, c, fill, s, dis, small, label }) => { const t = tone(c || C.accent), quiet = t === C.accent || t === C.ash; return (

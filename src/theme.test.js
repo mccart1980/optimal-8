@@ -121,7 +121,8 @@ describe("two themes: dark is the main look, light is a setting", () => {
 describe("one system: every size, corner and colour on a screen comes from it", () => {
   const SIZES = [FS.micro, FS.cap, FS.meta, FS.body, FS.lead, FS.title, FS.name];
   it("the type scale is seven sizes, and a card's three are three of them", () => {
-    expect(SIZES).toEqual([12, 13, 15, 18, 22, 28, 32]);
+    /* (brief 67) the two smallest steps are one, 14: nothing on a screen is smaller */
+    expect(SIZES).toEqual([14, 14, 15, 18, 22, 28, 32]);
     const now = read("src/now.jsx");
     expect(now).toMatch(/export const T1 = FS\.name, T2 = FS\.lead, T3 = FS\.body;/);
   });

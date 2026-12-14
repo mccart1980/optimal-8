@@ -15,6 +15,10 @@ From brief 65 the body diagram is red: the day's main muscles bright red, pulsin
 
 From brief 66 Show me's figure is a muscle body: the main muscles laid over the skeleton, each with its fibres and its pale tendons, bending with every move, swelling as it shortens. The muscles doing the main work are red and the ones helping or being stretched are pink; the crawls whose cue is "the red hand and foot step together" keep that hand and foot red. The first time you open Show me after starting the app, the body takes about a second to build.
 
+From brief 66B the Gym page's body diagram is that same muscle body, from the front and the back: the day's main muscles red and pulsing, the ones that help pink. The first time it shows after the app starts it takes about a second, unless Show me has been opened.
+
+From brief 67, tapping a number box selects the number in it, so what you type replaces it (6, not 06), and a number typed with a 0 in front keeps the number alone. The smallest writing in the app is bigger: 14 where it was 12 and 13. PROGRESS → OVERVIEW has two new cards. THIS WEEK AGAINST LAST: days trained, sets done and weight lifted, Monday to today against last week up to the same day, the seven-morning average weight, and any new best sets. BEST SETS, THE LAST FOUR WEEKS: each lift's best set in each week, with a ★ where it beat every set before it. The body weight card shows the same seven-morning average as the scales row on TODAY.
+
 ## THE MORNING, IN ORDER
 1. **The scales, every morning, in every programme.** Toilet, then the scales — before you eat or drink, nothing on. Type the number. The app keeps the average of your last seven mornings and says which way the week has gone: holding, up or down. With a weight limit in, the same row runs the weight plan.
 2. Strap on, lie still one minute. Type the two numbers from the strap app: resting heart rate and HRV.

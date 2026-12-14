@@ -55,9 +55,9 @@ function TestBars({ data, color }) {
       {data.map((d, i) => { const has = d[1] != null; const rel = has ? (d[1] - mn) / span : 0; const h = has ? 18 + rel * 46 : 4;
         return (
           <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%", minWidth: 0 }}>
-            <div style={Object.assign({}, mno, { fontSize: 12, fontWeight: 700, color: has ? C.chalk : C.ash, marginBottom: 3 })}>{has ? d[1] : ""}</div>
+            <div style={Object.assign({}, mno, { fontSize: 14, fontWeight: 700, color: has ? C.chalk : C.ash, marginBottom: 3 })}>{has ? d[1] : ""}</div>
             <div style={{ width: "100%", height: h, background: has ? color : C.line, borderRadius: "3px 3px 0 0" }} />
-            <div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, marginTop: 4, whiteSpace: "nowrap" })}>{d[0]}</div>
+            <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, marginTop: 4, whiteSpace: "nowrap" })}>{d[0]}</div>
           </div>); })}
     </div>);
 }
@@ -73,24 +73,24 @@ export function RangeTrack({ weeks, get }) {
       </Card>
       {RANGE_CM.map((f) => (
         <Card key={f.id} ac={f.c}>
-          <div style={Object.assign({}, bdy, { fontSize: 13, fontWeight: 600, color: C.chalk })}>{f.n}</div>
-          <div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, letterSpacing: 1, marginTop: 3 })}>CENTIMETRES · LOWER IS BETTER</div>
+          <div style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: C.chalk })}>{f.n}</div>
+          <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, letterSpacing: 1, marginTop: 3 })}>CENTIMETRES · LOWER IS BETTER</div>
           <TestBars data={weeks.map((w) => [w.label, num(get(w.key, f.id))])} color={f.c} />
         </Card>))}
       <Card>
         <Eye c={C.brass}>The yes-or-nos</Eye>
         <div style={{ overflowX: "auto" }}>
-          <table style={Object.assign({}, bdy, { width: "100%", minWidth: 420, borderCollapse: "collapse", fontSize: 12 })}>
+          <table style={Object.assign({}, bdy, { width: "100%", minWidth: 420, borderCollapse: "collapse", fontSize: 14 })}>
             <thead><tr>
-              <th style={Object.assign({}, mno, { textAlign: "left", color: C.ash, fontSize: 12, letterSpacing: 1, padding: "6px 8px 6px 0", borderBottom: "1px solid " + C.line })}>TEST</th>
-              {weeks.map((w) => <th key={w.key} style={Object.assign({}, mno, { textAlign: "right", color: C.ash, fontSize: 12, letterSpacing: 1, padding: "6px 8px 6px 0", borderBottom: "1px solid " + C.line, whiteSpace: "nowrap" })}>{w.label.toUpperCase()}</th>)}
+              <th style={Object.assign({}, mno, { textAlign: "left", color: C.ash, fontSize: 14, letterSpacing: 1, padding: "6px 8px 6px 0", borderBottom: "1px solid " + C.line })}>TEST</th>
+              {weeks.map((w) => <th key={w.key} style={Object.assign({}, mno, { textAlign: "right", color: C.ash, fontSize: 14, letterSpacing: 1, padding: "6px 8px 6px 0", borderBottom: "1px solid " + C.line, whiteSpace: "nowrap" })}>{w.label.toUpperCase()}</th>)}
             </tr></thead>
             <tbody>
               {RANGE_TESTS.map((t) => t.fields.filter((f) => f.k === "yn").map((f) => (
                 <tr key={f.id}>
                   <td style={{ color: C.chalk, padding: "8px 8px 8px 0", borderBottom: "1px solid " + C.line, lineHeight: 1.4 }}>{t.n} — {f.n}</td>
                   {weeks.map((w) => { const v = get(w.key, f.id);
-                    return <td key={w.key} style={Object.assign({}, mno, { textAlign: "right", fontSize: 12, padding: "8px 8px 8px 0", borderBottom: "1px solid " + C.line, color: v === "y" ? C.moss : v === "n" ? C.oxide : C.ash })}>{yn(v)}</td>; })}
+                    return <td key={w.key} style={Object.assign({}, mno, { textAlign: "right", fontSize: 14, padding: "8px 8px 8px 0", borderBottom: "1px solid " + C.line, color: v === "y" ? C.moss : v === "n" ? C.oxide : C.ash })}>{yn(v)}</td>; })}
                 </tr>)))}
             </tbody>
           </table>

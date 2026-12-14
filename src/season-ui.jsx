@@ -65,13 +65,13 @@ export function SeasonView({ season, st, current, dayIso, openWeek }) {
         const showHead = head + r.plan !== lastHead ? (lastHead = head + r.plan) : null;
         return (
           <div key={r.mac + r.kw}>
-            {showHead ? <div style={Object.assign({}, mno, { fontSize: 13, fontWeight: 700, letterSpacing: 1, color: C.ash, padding: "18px 4px 8px" })}>{head}</div> : null}
+            {showHead ? <div style={Object.assign({}, mno, { fontSize: 14, fontWeight: 700, letterSpacing: 1, color: C.ash, padding: "18px 4px 8px" })}>{head}</div> : null}
             <Card s={{ padding: 0, marginBottom: 8, opacity: isNow ? 1 : r.sun < dayIso ? .6 : 1, border: "1.5px solid " + (isNow ? C.accent : "transparent") }}>
               <button onClick={() => openWeek && openWeek(r)} data-season-row={r.mac + r.kw} style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, textAlign: "left", background: "transparent", border: "none", padding: "12px 12px 12px 16px", minHeight: 60, cursor: "pointer" }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
                     <span data-season-title="1" style={Object.assign({}, dsp, { fontSize: 18, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{r.hold ? "HOLD" : r.program === "transition" ? "T" + r.idx : r.program === "spp" ? "WEEK " + r.doc : r.id} · {rowBlock(r)}</span>
-                    {isNow ? <span style={Object.assign({}, mno, { fontSize: 12, fontWeight: 700, letterSpacing: .6, color: C.on, background: C.accent, borderRadius: 999, padding: "3px 10px", whiteSpace: "nowrap" })}>THIS WEEK</span> : null}
+                    {isNow ? <span style={Object.assign({}, mno, { fontSize: 14, fontWeight: 700, letterSpacing: .6, color: C.on, background: C.accent, borderRadius: 999, padding: "3px 10px", whiteSpace: "nowrap" })}>THIS WEEK</span> : null}
                   </div>
                   <div style={Object.assign({}, mno, { fontSize: 15, color: C.ash, marginTop: 2 })}>{rowDates(r)}</div>
                   {r.preCamp ? <div style={Object.assign({}, bdy, { fontSize: 15, color: C.chalk, marginTop: 6 })}>The pre-camp check — bloods and blood pressure</div> : null}
@@ -187,7 +187,7 @@ export function ProfileTool({ profiles, setProfiles, maxes, dayIso, onClose }) {
                 <div style={Object.assign({}, bdy, { fontSize: 18, fontWeight: 600, color: C.chalk })}>{ph.n}</div>
                 <div style={Object.assign({}, mno, { fontSize: 15, color: C.ash, marginTop: 2 })}>{ph.line}</div>
               </span>
-              <span style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: t.own ? C.moss : C.ash })}>{t.v} <span style={{ fontSize: 13 }}>m/s</span></span>
+              <span style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: t.own ? C.moss : C.ash })}>{t.v} <span style={{ fontSize: 14 }}>m/s</span></span>
             </div>); })}
         {profileFault(cur) ? <Note c={C.bad} bold><span data-testid="profile-fault">This profile can't be used: {profileFault(cur)}. The targets above are the typical ones until it's put right.</span></Note>
           : <Note c={line ? C.chalk : C.ash}>{line ? "Drawn from your own five points" + (line.r2 != null ? " · fit " + Math.round(line.r2 * 100) + "%" : "") + "." : "Typical numbers, until two or more speeds are entered."}</Note>}

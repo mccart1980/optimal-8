@@ -106,7 +106,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
                 style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", cursor: "pointer", background: C.card, border: "1.5px solid " + (on ? C.brass : C.line), borderRadius: RAD.l, boxShadow: on ? "0 0 0 3px " + soft(C.brass) : C.shadow, padding: "14px 16px", marginBottom: 10 }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={Object.assign({}, bdy, { display: "block", fontSize: 18, fontWeight: 800, color: C.chalk, lineHeight: 1.25 })}>{r[1]}</span>
-                  <span style={Object.assign({}, mno, { display: "block", fontSize: 13, fontWeight: 700, letterSpacing: .6, color: C.brass, textTransform: "uppercase", marginTop: 3 })}>{r[2]}</span>
+                  <span style={Object.assign({}, mno, { display: "block", fontSize: 14, fontWeight: 700, letterSpacing: .6, color: C.brass, textTransform: "uppercase", marginTop: 3 })}>{r[2]}</span>
                   <span style={Object.assign({}, bdy, { display: "block", fontSize: 18, color: C.ash, lineHeight: 1.4, marginTop: 5 })}>{r[3]}</span>
                 </span>
                 <CheckDot ok={on} c={C.brass} size={28} />

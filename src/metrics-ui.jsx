@@ -35,11 +35,11 @@ const Against = ({ v, avg, base, dir, u }) => {
   const sign = (n) => (n > 0 ? "+" : "") + r1(n);
   return (
     <div style={{ display: "flex", gap: 12, marginTop: 6, flexWrap: "wrap" }}>
-      <span style={Object.assign({}, mno, { fontSize: 13, color: C.ash, letterSpacing: .6 })}>
+      <span style={Object.assign({}, mno, { fontSize: 14, color: C.ash, letterSpacing: .6 })}>
         7-DAY AVG <span style={{ color: C.chalk }}>{avg == null ? "—" : avg + (u ? " " + u : "")}</span>
         {d7 == null ? null : <span style={{ color: col(d7) }}> ({sign(d7)})</span>}
       </span>
-      <span style={Object.assign({}, mno, { fontSize: 13, color: C.ash, letterSpacing: .6 })}>
+      <span style={Object.assign({}, mno, { fontSize: 14, color: C.ash, letterSpacing: .6 })}>
         WEEK 1 <span style={{ color: C.chalk }}>{base == null ? "—" : base + (u ? " " + u : "")}</span>
         {db == null ? null : <span style={{ color: col(db) }}> ({sign(db)})</span>}
       </span>
@@ -59,7 +59,7 @@ export function MorningCard({ dayIso, morning, setMorning, st, camp, isToday, sl
     <Wrap>
       <div style={{ marginBottom: 4 }}>
         <div style={Object.assign({}, dsp, { fontSize: 18, fontWeight: 800, letterSpacing: .4, color: ac })}>THE MORNING NUMBERS</div>
-        <div style={Object.assign({}, mno, { fontSize: 12, color: isToday === false ? C.brass : C.ash, letterSpacing: 1, marginTop: 2 })}>
+        <div style={Object.assign({}, mno, { fontSize: 14, color: isToday === false ? C.brass : C.ash, letterSpacing: 1, marginTop: 2 })}>
           {isToday === false ? fmtDate(dayIso).toUpperCase() : "FROM THE CHEST STRAP"}
         </div>
       </div>
@@ -72,7 +72,7 @@ export function MorningCard({ dayIso, morning, setMorning, st, camp, isToday, sl
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ flex: 1 }}>
                 <div style={Object.assign({}, bdy, { fontSize: 15, fontWeight: 600, color: flagged ? C.brass : C.chalk })}>{f.n}</div>
-                <div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, letterSpacing: 1, marginTop: 2 })}>{f.u.toUpperCase()}</div>
+                <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, letterSpacing: 1, marginTop: 2 })}>{f.u.toUpperCase()}</div>
               </span>
               <span style={{ width: 108 }}>
                 <Fld v={rec[f.id]} on={(v) => put(f.id, v)} ph={f.u} s={{ fontSize: 18, fontWeight: 700 }} />
@@ -83,7 +83,7 @@ export function MorningCard({ dayIso, morning, setMorning, st, camp, isToday, sl
 
       {sleep === false ? null : (
         <div style={{ padding: "9px 0", borderBottom: "1px solid " + C.line }}>
-          <div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, letterSpacing: 1, marginBottom: 6 })}>SLEEP, LAST NIGHT</div>
+          <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, letterSpacing: 1, marginBottom: 6 })}>SLEEP, LAST NIGHT</div>
           <div style={{ display: "flex", gap: 8 }}>
             <div style={{ flex: 1 }}><Lab>Hours slept</Lab><Fld v={rec.sleep} on={(v) => put("sleep", v)} ph="hours" /></div>
             <div style={{ flex: 1 }}><Lab>Lights out</Lab><Fld v={rec.lights} on={(v) => put("lights", v)} ph="21:30" type="text" /></div>
@@ -112,10 +112,10 @@ export function MorningFlagLine({ flag }) {
   const ac = flag.level === "R" ? C.oxide : C.brass;
   return (
     <div style={{ background: C.ink, border: "1px solid " + ac, borderRadius: 10, padding: "9px 11px", marginBottom: 8 }}>
-      <div style={Object.assign({}, mno, { fontSize: 12, letterSpacing: 1, color: ac })}>
+      <div style={Object.assign({}, mno, { fontSize: 14, letterSpacing: 1, color: ac })}>
         {flag.level === "R" ? "THE MORNING NUMBERS SUGGEST RED" : "THE MORNING NUMBERS FLAG THIS YELLOW"}
       </div>
-      <div style={Object.assign({}, bdy, { fontSize: 12, color: C.chalk, marginTop: 4, lineHeight: 1.45 })}>{flag.why}</div>
+      <div style={Object.assign({}, bdy, { fontSize: 14, color: C.chalk, marginTop: 4, lineHeight: 1.45 })}>{flag.why}</div>
     </div>);
 }
 
@@ -152,13 +152,13 @@ export function EasyZonePanel({ peak, onSave }) {
       <Eye s={{ marginBottom: 4 }}>The easy zone — 65–75% of your peak heart rate</Eye>
       {zone ? (
         <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
-          <div data-testid="easy-zone-range" style={Object.assign({}, big, { fontSize: 28, fontWeight: 700, color: C.chalk, lineHeight: 1.15 })}>{zone[0]}–{zone[1]} <span style={Object.assign({}, mno, { fontSize: 13, fontWeight: 600, color: C.ash, letterSpacing: .4 })}>BPM · FROM A PEAK OF {peak}</span></div>
+          <div data-testid="easy-zone-range" style={Object.assign({}, big, { fontSize: 28, fontWeight: 700, color: C.chalk, lineHeight: 1.15 })}>{zone[0]}–{zone[1]} <span style={Object.assign({}, mno, { fontSize: 14, fontWeight: 600, color: C.ash, letterSpacing: .4 })}>BPM · FROM A PEAK OF {peak}</span></div>
           {open ? null : <Btn on={() => setOpen(true)} c={C.ash} small>CHANGE</Btn>}
         </div>) : null}
       {!zone || open ? (
         <div style={{ marginTop: zone ? 10 : 0 }}>
           <label style={{ display: "block" }}>
-            <span style={Object.assign({}, mno, { display: "block", fontSize: 13, color: C.ash, marginBottom: 4, letterSpacing: .8 })}>PEAK HEART RATE (BPM)</span>
+            <span style={Object.assign({}, mno, { display: "block", fontSize: 14, color: C.ash, marginBottom: 4, letterSpacing: .8 })}>PEAK HEART RATE (BPM)</span>
             <Fld v={typed} on={setTyped} ph="bpm" a="left" />
           </label>
           <Note s={{ marginTop: 6 }}>The highest number you've seen on the strap: in the rounds, an interval session or a test.</Note>
@@ -210,7 +210,7 @@ export function BarSpeedField({ v, on, prev }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-end", gap: 8, marginTop: 8 }}>
       <div style={{ flex: 1 }}><Lab>Bar speed — top set (m/s) · optional</Lab><Fld v={v} on={on} ph="m/s" /></div>
-      {prev ? <div style={{ flex: 1 }}><div style={Object.assign({}, mno, { fontSize: 12, color: C.brass, paddingBottom: 12 })}>LAST WEEK {prev.speed} m/s{prev.load != null ? " @ " + prev.load + " kg" : ""}</div></div> : null}
+      {prev ? <div style={{ flex: 1 }}><div style={Object.assign({}, mno, { fontSize: 14, color: C.brass, paddingBottom: 12 })}>LAST WEEK {prev.speed} m/s{prev.load != null ? " @ " + prev.load + " kg" : ""}</div></div> : null}
     </div>);
 }
 
@@ -225,8 +225,8 @@ export function BarSpeedTrack({ log, camp }) {
         return (
           <div key={l[0]} style={{ marginTop: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <span style={Object.assign({}, bdy, { fontSize: 13, fontWeight: 600, color: C.chalk })}>{l[1]}</span>
-              {same ? <span style={Object.assign({}, mno, { fontSize: 12, color: C.ash })}>AT {same.load} KG</span> : null}
+              <span style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: C.chalk })}>{l[1]}</span>
+              {same ? <span style={Object.assign({}, mno, { fontSize: 14, color: C.ash })}>AT {same.load} KG</span> : null}
             </div>
             {same && same.rows.length
               ? <MiniBars data={same.rows.map((r) => [r.label, r.speed])} color={C.brass} />
@@ -267,7 +267,7 @@ function PhotoSlot({ view, src, onFile, onClear }) {
   const ref = useRef(null);
   return (
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, letterSpacing: 1, marginBottom: 4 })}>{view[1]}</div>
+      <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, letterSpacing: 1, marginBottom: 4 })}>{view[1]}</div>
       <button onClick={() => ref.current && ref.current.click()} aria-label={"Add the " + view[1].toLowerCase() + " photo"}
         style={{ width: "100%", minHeight: 112, padding: 0, background: C.ink, border: "1px " + (src ? "solid " : "dashed ") + (src ? C.line : C.ring), borderRadius: 14, cursor: "pointer", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", color: C.ash }}>
         {src ? <img src={src} alt={view[1] + " photo"} style={{ width: "100%", display: "block" }} />
@@ -277,7 +277,7 @@ function PhotoSlot({ view, src, onFile, onClear }) {
         onChange={async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
           try { onFile(await downscale(f, 900)); } catch (err) {} }} />
       {src ? <button onClick={onClear} aria-label={"Remove the " + view[1].toLowerCase() + " photo"}
-        style={Object.assign({}, mno, { width: "100%", minHeight: 44, marginTop: 4, background: "transparent", border: "none", color: C.ash, fontSize: 13, fontWeight: 700, letterSpacing: .4, cursor: "pointer" })}>REMOVE</button> : null}
+        style={Object.assign({}, mno, { width: "100%", minHeight: 44, marginTop: 4, background: "transparent", border: "none", color: C.ash, fontSize: 14, fontWeight: 700, letterSpacing: .4, cursor: "pointer" })}>REMOVE</button> : null}
     </div>);
 }
 
@@ -312,8 +312,8 @@ export function PhotosView({ photos, setPhotos, camp, week, dayIso, isPhotoDay }
       {dates.map((d) => (
         <Card key={d}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <span style={Object.assign({}, bdy, { fontSize: 13, fontWeight: 600, color: C.chalk })}>{fmtDate(d)}</span>
-            <span style={Object.assign({}, mno, { fontSize: 12, color: C.ash })}>{PHOTO_VIEWS.filter((v) => photos[d][v[0]]).length} / 3</span>
+            <span style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: C.chalk })}>{fmtDate(d)}</span>
+            <span style={Object.assign({}, mno, { fontSize: 14, color: C.ash })}>{PHOTO_VIEWS.filter((v) => photos[d][v[0]]).length} / 3</span>
           </div>
           <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
             {PHOTO_VIEWS.map((v) => (
@@ -321,7 +321,7 @@ export function PhotosView({ photos, setPhotos, camp, week, dayIso, isPhotoDay }
                 {photos[d][v[0]]
                   ? <img src={photos[d][v[0]]} alt={v[1] + " " + d} style={{ width: "100%", display: "block", borderRadius: 10, border: "1px solid " + C.line }} />
                   : <div style={{ width: "100%", height: 70, borderRadius: 10, border: "1px dashed " + C.line }} />}
-                <div style={Object.assign({}, mno, { fontSize: 12, color: C.ash, letterSpacing: 1, marginTop: 3, textAlign: "center" })}>{v[1]}</div>
+                <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, letterSpacing: 1, marginTop: 3, textAlign: "center" })}>{v[1]}</div>
               </div>))}
           </div>
         </Card>))}
@@ -355,14 +355,14 @@ function DashRow({ n, t, u, fmt, date, target, note }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ flex: 1, minWidth: 0 }}>
           <div style={Object.assign({}, bdy, { fontSize: 15, fontWeight: 600, color: C.chalk, lineHeight: 1.3 })}>{n}</div>
-          <div style={Object.assign({}, bdy, { fontSize: 12, color: C.ash, marginTop: 2 })}>{date ? "Last logged " + date : "Not logged yet"}</div>
+          <div style={Object.assign({}, bdy, { fontSize: 14, color: C.ash, marginTop: 2 })}>{date ? "Last logged " + date : "Not logged yet"}</div>
         </span>
         <Arrow t={t} />
         <span style={Object.assign({}, mno, { fontSize: 18, fontWeight: 700, color: has ? C.chalk : C.ash, textAlign: "right", minWidth: 76, whiteSpace: "nowrap" })}>
-          {has ? (fmt ? fmt(t.v) : r1(t.v)) : "—"}{has && u ? <span style={{ fontSize: 12, fontWeight: 600, color: C.ash }}> {u}</span> : null}
+          {has ? (fmt ? fmt(t.v) : r1(t.v)) : "—"}{has && u ? <span style={{ fontSize: 14, fontWeight: 600, color: C.ash }}> {u}</span> : null}
         </span>
       </div>
-      {target ? <div style={Object.assign({}, bdy, { fontSize: 12, fontWeight: 600, color: C.ash, marginTop: 5 })}>Camp target · {target}</div> : null}
+      {target ? <div style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: C.ash, marginTop: 5 })}>Camp target · {target}</div> : null}
       {note ? <Note s={{ marginTop: 5, fontSize: 15 }}>{note}</Note> : null}
     </div>);
 }
@@ -506,7 +506,7 @@ export function Dashboard({ log, morning, st, camp: view, body, fuel, dateOf, we
         {rows}
         {waiting.length ? (
           <div data-testid="dash-waiting" style={{ padding: "12px 0 2px", borderTop: "1px solid " + C.line }}>
-            <div style={Object.assign({}, bdy, { fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: C.ash })}>Not logged yet</div>
+            <div style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: C.ash })}>Not logged yet</div>
             <div style={Object.assign({}, bdy, { fontSize: 15, color: C.ash, lineHeight: 1.5, marginTop: 4 })}>{waiting.join(" · ")}</div>
           </div>) : null}
       </Card>
