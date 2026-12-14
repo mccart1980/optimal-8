@@ -37,7 +37,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}", "bench-studio/*.{json,bin,jpg,mp4}"],
         navigateFallback: "/optimal-8/index.html",
         cleanupOutdatedCaches: true,
         // the app is one file of about 2.1 MB since brief 61: let it be stored for offline use (the default stops at 2 MiB)
