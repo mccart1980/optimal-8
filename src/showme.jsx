@@ -5,6 +5,8 @@ import { MOVES } from "./moves.js";
 import { cuesOf } from "./cardwords.js";
 import { mountFigure } from "./figure-gl.js";
 import { BenchStudio } from "./bench-studio-v2.jsx";
+import { StudioExercise } from "./studio-exercise.jsx";
+import { STUDIO_LIBRARY } from "./studio-library.js";
 
 /* ================================================================
    SHOW ME: the moving figure, over the page
@@ -27,6 +29,8 @@ const ANGLES = { angle: "FROM AN ANGLE", side: "FROM THE SIDE", front: "FROM THE
 export function ShowMe({ fig, onClose }) {
   const [original, setOriginal] = useState(false);
   if (fig.id === "bench" && !original && !fig.flip) return <BenchStudio onClose={onClose} onOriginal={() => setOriginal(true)} />;
+  const config = Object.hasOwn(STUDIO_LIBRARY, fig.id) ? STUDIO_LIBRARY[fig.id] : null;
+  if (config && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={config} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   return <OriginalShowMe fig={fig} onClose={onClose} />;
 }
 
