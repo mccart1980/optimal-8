@@ -106,7 +106,8 @@ describe("the welcome: a phone with nothing saved", () => {
       plans: [{ from: "2026-11-02", made: "2026-10-29", inputs: { booked: false, classic: false, spp: true } }] }, maxes: { squat: 150, bench: 105 } }));
     await waitFor(() => expect(screen.queryByTestId("welcome")).not.toBeInTheDocument());
     expect(title()).toMatch(/^Strength & Power · Week 4/);
-    expect(theme()).toBe("light");
+    /* the theme is put on the page by an effect just after the screen is drawn: a slow machine can look before it runs */
+    await waitFor(() => expect(theme()).toBe("light"));
     await waitFor(() => expect(maxes()).toEqual({ squat: 150, bench: 105 }));
     expect(saved().welcome).toBeFalsy();
   });
