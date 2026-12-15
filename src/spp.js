@@ -644,7 +644,7 @@ export const SS = {
     { L: "C", n: "Bench Press + Weighted Chin-Up", m: (rx) => (leanMain(rx) ? (rx.contrast ? 24 : rx.main.reps >= 6 ? 19 : 22) : rx.contrast ? 30 : rx.main && rx.main.sets >= 5 ? 29 : 23), star: 1, hard: 1, pair: 1, mainLift: "bench", vel: "bench",
       hide: (rx) => !!rx.profile || !!rx.testWeek,
       rxLine: (rx) => "alternate · a set of one, 90 s, a set of the other" + (rx.contrast ? " · 3 chest passes 90 s after each double" : ""),
-      items: (rx) => [{ n: "Bench press", s: sppMainLine(rx), cue: "Feet flat, backside on the bench, shoulder blades squeezed together. Lower to your upper chest, pause for a one-count, then press. Pins at chest height, no collars.",
+      items: (rx) => [{ n: "Bench press", s: sppMainLine(rx), cue: "Feet flat, backside on the bench, shoulder blades squeezed together. Lower to your lower chest, pause for a one-count, then press. Pins at chest height, no collars.",
           id: "bench", k: "wr", mk: "bench", pct: rx.main.pct, sets: rx.main.sets, reps: rx.main.reps, ramp: sppRamp(rx.main.pct),
           also: rx.contrast ? "Medicine-ball chest passes" : null,
           rest: rx.contrast ? "Rest 90 s · 3 chest passes · then the chin-up" : "Rest 90 s · then the chin-up", rt: rx.contrast ? 225 : 90,
