@@ -12,6 +12,7 @@ on:
       - "!render-lab/gpu-batch.json"
       - "!render-lab/gpu/**"
       - "!render-lab/viewer/**"
+      - "!render-lab/bake/**"
       - "!render-lab/**/*.md"
       - ".github/workflows/studio-render.yml"
 
