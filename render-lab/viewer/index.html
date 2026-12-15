@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Optimal 8 · Show me in 3D</title>
-<meta name="claude:search" content="A live 3D exercise demonstration from the Optimal 8 training app: a silver-grey athlete performs the barbell bench press on a dark gym set, with the working muscles in red. Drag to turn him all the way round while he moves, pinch to zoom, pause or slow the movement. Like a 360-degree exercise viewer or an interactive anatomy model.">
+<meta name="claude:search" content="Live 3D exercise demonstrations from the Optimal 8 training app: a silver-grey athlete performs the bench press, back squat, trap bar deadlift and pull-up in a dark premium gym, with the working muscles in red. Drag to turn him all the way round while he moves, pinch to zoom, pause or slow the movement. Like a 360-degree exercise viewer or an interactive anatomy model.">
 <style>
   :root { --bg: #0b0d12; --panel: #161a22; --line: #232936; --text: #eef1f6; --dim: #9aa4b5; --blue: #6f9dff; --red: #ff6a55; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -27,6 +27,9 @@
   button { appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 16px; min-height: 56px; padding: 14px 8px; font-size: 18px; font-weight: 900; text-transform: uppercase; }
   button.on { background: #eef1f6; color: #0b0d12; border-color: #eef1f6; }
   .speed { margin-top: 10px; color: var(--dim); font-size: 15px; font-weight: 700; text-align: center; }
+  .pick { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 8px; margin: 0 0 12px; }
+  .pick button { min-height: 48px; padding: 10px 4px; font-size: 15px; border-radius: 14px; }
+  .pick:empty { display: none; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -39,6 +42,7 @@
 <div class="wrap">
   <div class="kicker">Optimal 8 / Show me · 3D</div>
   <h1 id="title">Loading</h1>
+  <div class="pick" id="pick"></div>
   <div class="stage" id="stage">
     <div class="badge">360° · LIVE</div>
     <div class="loading" id="loading">Loading the athlete…</div>
@@ -60,8 +64,12 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { HorizontalBlurShader } from "three/addons/shaders/HorizontalBlurShader.js";
 import { VerticalBlurShader } from "three/addons/shaders/VerticalBlurShader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-const FILE = new URLSearchParams(location.search).get("file") || "bench.glb";
+// what to show: packed into the page (tools/pack_viewer.py), or files beside it when testing (?ex=bench,squat)
+const Q = new URLSearchParams(location.search);
+const packedList = document.getElementById("exercises");
+const EXERCISES = packedList ? JSON.parse(packedList.textContent) : (Q.get("ex") || "bench").split(",").map((id) => ({ id, label: id }));
 const stage = document.getElementById("stage");
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -75,21 +83,23 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 stage.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x050607);
-const camera = new THREE.PerspectiveCamera(28, 4 / 5, 0.05, 60);     // the films' lens: 60 mm on a 30 mm frame
+scene.background = new THREE.Color(0x020203);
+const camera = new THREE.PerspectiveCamera(28, 4 / 5, 0.05, 40);     // the films' lens: 60 mm on a 30 mm frame
 scene.add(camera);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, enablePan: false, rotateSpeed: 0.9, zoomSpeed: 0.9, minPolarAngle: 0.15, maxPolarAngle: Math.PI / 2 - 0.03 });
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
+const refl = { rt: new THREE.WebGLRenderTarget(16, 16, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }) };
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  refl.rt.setSize(Math.max(16, Math.round(w * dpr * 0.5)), Math.max(16, Math.round(h * dpr * 0.5)));
 }
 new ResizeObserver(resize).observe(stage); resize();
 
-// ---- the films' studio, as light: where each film light sits, turned from the camera's side (render.py "around")
+// ---- the films' studio lights: where each sits, turned from the camera's side (render.py "around")
 let centre = new THREE.Vector3(), radius = 1.2, home = null, az0 = 0.7;
 function around(turnDeg, rise, reach) {
   // in Blender's axes, as the films place their lights, then back to the app's
@@ -105,20 +115,98 @@ const LIGHTS = [   // turn, rise, reach, size, colour, film watts
   { name: "fill", turn: -35, rise: 0.9, reach: 3.6, w: 2.4, h: 2.4, col: [0.86, 0.9, 1.0], watts: 20 },
   { name: "kicker", turn: -95, rise: 0.5, reach: 2.4, w: 0.6, h: 1.2, col: [0.9, 0.93, 1.0], watts: 60 },
 ];
-// HDR environment: a black room with the films' softboxes in it, glowing far brighter than white, for reflections and soft light
+
+// ---- the gym (assets/gym.json, tools/gym.py): exactly the set the films are made in
+let GYM = null;
+const floorPool = { value: new THREE.Vector3() };
+const texLoader = new THREE.TextureLoader();
+function gymTexture(name, srgb, repeat) {
+  const src = GYM.textures ? GYM.textures[name] : "gym/" + name + ".jpg";
+  const t = texLoader.load(src);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function gymMaterial(name) {
+  const m = GYM.materials[name];
+  if (m.emit) return new THREE.MeshBasicMaterial({ color: new THREE.Color(m.emit[0] * m.strength, m.emit[1] * m.strength, m.emit[2] * m.strength) });
+  const mat = name === "floor" ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1.0, metalness: 0, specularIntensity: 0.45 })
+    : new THREE.MeshStandardMaterial({ color: new THREE.Color(m.color[0], m.color[1], m.color[2]), roughness: m.rough, metalness: m.metal });
+  if (m.tex) {
+    mat.map = gymTexture(m.tex + "_color", true); mat.normalMap = gymTexture(m.tex + "_normal", false);
+    if (name === "floor") {
+      // the floor's sheen near the athlete comes from its own reflection (below); the room's light seen from his middle
+      // would otherwise shine across the whole floor, which a real floor away from the lights doesn't
+      mat.roughnessMap = gymTexture(m.tex + "_rough", false); mat.roughness = 1.0; mat.envMapIntensity = 0.5;
+      // the studio lights are near the athlete, not at the far end of the room: their light pools round him on the floor
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.poolCentre = floorPool;
+        sh.vertexShader = "varying vec3 vFloorW;\n" + sh.vertexShader.replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\n\tvFloorW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+        sh.fragmentShader = "uniform vec3 poolCentre;\nvarying vec3 vFloorW;\n" + sh.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+          float pool = mix(0.12, 1.0, 1.0 - smoothstep(1.0, 4.8, distance(vFloorW.xz, poolCentre.xz)));
+          reflectedLight.indirectDiffuse *= pool; reflectedLight.indirectSpecular *= pool;
+          reflectedLight.directDiffuse *= pool; reflectedLight.directSpecular *= pool;`);
+      };
+    }
+  }
+  return mat;
+}
+function plane(w, h, tile) {          // a room surface, its picture repeating every tile metres
+  const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile);
+  return g;
+}
+const gymGroup = new THREE.Group(); scene.add(gymGroup);
+let floor = null;
+function buildGym() {
+  const R = GYM.room, H = R.half, tile = GYM.materials.floor.tile_m;
+  floor = new THREE.Mesh(plane(2 * H, 2 * H, tile).rotateX(-Math.PI / 2), gymMaterial("floor"));
+  floor.receiveShadow = true; gymGroup.add(floor);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * H, 2 * H).rotateX(Math.PI / 2).translate(0, R.height, 0), gymMaterial("ceiling"));
+  gymGroup.add(ceil);
+  const wallMat = gymMaterial("wall");
+  [[-H, 0, Math.PI / 2], [H, 0, -Math.PI / 2], [0, -H, 0], [0, H, Math.PI]].forEach(([x, z, ry]) => {
+    const w = new THREE.Mesh(plane(2 * H, R.height, GYM.materials.wall.tile_m), wallMat);
+    w.position.set(x, R.height / 2, z); w.rotation.y = ry; gymGroup.add(w);
+  });
+  // the pieces, merged into one shape per material: a handful of draws for the whole gym
+  const byMat = {};
+  for (const p of GYM.pieces) {
+    let g;
+    if (p.shape === "box") { g = new THREE.BoxGeometry(p.size[0], p.size[1], p.size[2]); if (p.yaw) g.rotateY(THREE.MathUtils.degToRad(p.yaw)); }
+    else if (p.shape === "cyl") { g = new THREE.CylinderGeometry(p.r, p.r, p.len, p.seg || 32); if (p.axis === "x") g.rotateZ(Math.PI / 2); else if (p.axis === "z") g.rotateX(Math.PI / 2); }
+    else g = new THREE.SphereGeometry(p.r, 32, 16);
+    g.translate(p.at[0], p.at[1], p.at[2]);
+    (byMat[p.mat] = byMat[p.mat] || []).push(g.index ? g.toNonIndexed() : g);
+  }
+  for (const [name, gs] of Object.entries(byMat)) {
+    gs.forEach((g) => { for (const k of Object.keys(g.attributes)) if (!["position", "normal"].includes(k)) g.deleteAttribute(k); });
+    gymGroup.add(new THREE.Mesh(mergeGeometries(gs), gymMaterial(name)));
+  }
+}
+
+// HDR environment: the gym's own light lines and the films' softboxes, seen from the athlete, for reflections and soft light
 function studioEnvironment() {
-  const env = new THREE.Scene();
-  env.add(new THREE.Mesh(new THREE.BoxGeometry(14, 9, 14), new THREE.MeshBasicMaterial({ color: 0x030304, side: THREE.BackSide })));
-  const floorEnv = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ color: 0x0b0c0e }));
-  floorEnv.rotation.x = -Math.PI / 2; floorEnv.position.y = -centre.y; env.add(floorEnv);
+  const env = new THREE.Scene(), R = GYM.room, H = R.half;
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(2 * H, R.height, 2 * H).translate(0, R.height / 2, 0), new THREE.MeshBasicMaterial({ color: 0x050504, side: THREE.BackSide }));
+  env.add(shell);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(2 * H, 2 * H).rotateX(-Math.PI / 2).translate(0, 0.001, 0), new THREE.MeshBasicMaterial({ color: 0x0a0a0b }));
+  env.add(fl);
+  for (const p of GYM.pieces) {
+    const m = GYM.materials[p.mat];
+    if (!m.emit || p.shape !== "box") continue;
+    const k = m.strength;
+    const e = new THREE.Mesh(new THREE.BoxGeometry(p.size[0], p.size[1], p.size[2]), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.emit[0] * k, m.emit[1] * k, m.emit[2] * k) }));
+    e.position.set(p.at[0], p.at[1], p.at[2]); env.add(e);
+  }
   for (const L of LIGHTS) {
     const k = L.watts / (L.w * L.h) / 18;                 // radiance, scaled like the films' area lights
     const m = new THREE.Mesh(new THREE.PlaneGeometry(L.w, L.h), new THREE.MeshBasicMaterial({ color: new THREE.Color(L.col[0] * k, L.col[1] * k, L.col[2] * k), side: THREE.DoubleSide }));
-    const p = around(L.turn, L.rise, L.reach).sub(centre);
-    m.position.copy(p); m.lookAt(0, 0, 0); env.add(m);
+    m.position.copy(around(L.turn, L.rise, L.reach)); m.lookAt(centre); env.add(m);
   }
   const top = new THREE.Mesh(new THREE.CircleGeometry(0.65, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.98, 0.95).multiplyScalar(75 / 1.33 / 18) }));
-  top.position.set(0, 3.2 - centre.y, 0); top.rotation.x = Math.PI / 2; env.add(top);
+  top.position.set(centre.x, 3.2, centre.z); top.rotation.x = Math.PI / 2; env.add(top);
+  env.position.sub(centre);                     // seen from the athlete's middle
   const pm = new THREE.PMREMGenerator(renderer);
   const tex = pm.fromScene(env, 0.0).texture; pm.dispose();
   return tex;
@@ -130,22 +218,49 @@ key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0003; key.shadow.normal
 const rimL = new THREE.DirectionalLight(0xd2e0ff, 1.5), rimR = new THREE.DirectionalLight(0xd2e0ff, 1.5);
 scene.add(key, key.target, rimL, rimL.target, rimR, rimR.target);
 
-// ---- the floor: black rubber matting fading into the dark, with soft contact shadows under everything that touches it
-function radial(inner, outer) {
-  const c = document.createElement("canvas"); c.width = c.height = 512;
-  const g = c.getContext("2d"), grad = g.createRadialGradient(256, 256, 256 * inner, 256, 256, 256 * outer);
-  grad.addColorStop(0, "#fff"); grad.addColorStop(1, "#000"); g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
-  return new THREE.CanvasTexture(c);
+// ---- the floor's sheen: a soft reflection of the athlete and the room in the rubber (a mirror camera below the floor,
+// blurred by distance into the reflection's smaller copies), strongest looking along the floor, as the films show it
+const reflCam = new THREE.PerspectiveCamera();
+const reflMat = new THREE.ShaderMaterial({
+  uniforms: { tRefl: { value: refl.rt.texture }, texMat: { value: new THREE.Matrix4() }, centre: { value: new THREE.Vector3() } },
+  vertexShader: `uniform mat4 texMat; varying vec4 vUv; varying vec3 vW;
+    void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vUv = texMat * w; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `uniform sampler2D tRefl; uniform vec3 centre; varying vec4 vUv; varying vec3 vW;
+    void main() {
+      vec3 v = normalize(cameraPosition - vW);
+      float f = 0.05 + 0.6 * pow(1.0 - clamp(v.y, 0.0, 1.0), 5.0);                  // more along the floor, as rubber does
+      float fade = 1.0 - smoothstep(2.5, 6.5, length(vW.xz - centre.xz));
+      vec3 c = texture2DProj(tRefl, vUv, 2.5).rgb;
+      gl_FragColor = vec4(c * f * fade * 0.85, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+});
+const reflPlane = new THREE.Mesh(new THREE.PlaneGeometry(15, 15).rotateX(-Math.PI / 2), reflMat);
+reflPlane.position.y = 0.0015; reflPlane.renderOrder = 2; scene.add(reflPlane);
+const _clip = new THREE.Vector4(), _q = new THREE.Vector4(), _pl = new THREE.Plane();
+function renderReflection() {
+  // the camera mirrored in the floor (y = 0), the floor itself the near clipping plane (as three.js's Reflector)
+  camera.updateMatrixWorld();
+  const cp = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld);
+  const look = new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld).add(cp);
+  const up = new THREE.Vector3(0, 1, 0).transformDirection(camera.matrixWorld);
+  reflCam.position.set(cp.x, -cp.y, cp.z); reflCam.up.set(up.x, -up.y, up.z); reflCam.lookAt(look.x, -look.y, look.z);
+  reflCam.far = camera.far; reflCam.updateMatrixWorld(); reflCam.projectionMatrix.copy(camera.projectionMatrix);
+  reflMat.uniforms.texMat.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
+  _pl.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3()).applyMatrix4(reflCam.matrixWorldInverse);
+  _clip.set(_pl.normal.x, _pl.normal.y, _pl.normal.z, _pl.constant);
+  const e = reflCam.projectionMatrix.elements;
+  _q.set((Math.sign(_clip.x) + e[8]) / e[0], (Math.sign(_clip.y) + e[9]) / e[5], -1.0, (1.0 + e[10]) / e[14]);
+  _clip.multiplyScalar(2.0 / _clip.dot(_q));
+  e[2] = _clip.x; e[6] = _clip.y; e[10] = _clip.z + 1.0 - 0.003; e[14] = _clip.w;
+  reflPlane.visible = false; contact.plane.visible = false; if (floor) floor.visible = false;
+  const sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(refl.rt); renderer.clear(); renderer.render(scene, reflCam); renderer.setRenderTarget(null);
+  renderer.shadowMap.autoUpdate = sm;
+  reflPlane.visible = true; contact.plane.visible = true; if (floor) floor.visible = true;
 }
-function grainTexture() {
-  const c = document.createElement("canvas"); c.width = c.height = 256;
-  const g = c.getContext("2d"), img = g.createImageData(256, 256);
-  for (let i = 0; i < img.data.length; i += 4) { const v = 118 + Math.random() * 20; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
-  g.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30); return t;
-}
-const floor = new THREE.Mesh(new THREE.CircleGeometry(4.5, 96), new THREE.MeshStandardMaterial({ color: 0x0e0f11, roughness: 0.8, roughnessMap: grainTexture(), metalness: 0, transparent: true, alphaMap: radial(0.0, 0.8) }));
-floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 const contact = (() => {
   const SIZE = 4.2, HEIGHT = 0.6, RES = 512;
@@ -174,17 +289,18 @@ const contact = (() => {
     blurPlane.visible = false;
   }
   return {
+    plane,
     at(x, z) { group.position.set(x, 0, z); },
     update() {
       const bg = scene.background; scene.background = null;
-      plane.visible = false; floor.visible = false;
+      plane.visible = false; gymGroup.visible = false; reflPlane.visible = false;
       scene.overrideMaterial = depth;
       const cc = renderer.getClearAlpha(); renderer.setClearAlpha(0);
       renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam);
       scene.overrideMaterial = null;
       blur(1.6); blur(0.6);
       renderer.setRenderTarget(null); renderer.setClearAlpha(cc);
-      plane.visible = true; floor.visible = true; scene.background = bg;
+      plane.visible = true; gymGroup.visible = true; reflPlane.visible = true; scene.background = bg;
     },
   };
 })();
@@ -208,56 +324,90 @@ function muscleShading(mesh) {
   m.needsUpdate = true;
 }
 
-let mixer = null;
+// ---- the exercises: one at a time, the last one's file let go before the next is opened
+let mixer = null, model = null, current = null, loading = false;
 const clock = new THREE.Clock();
-const packed = document.getElementById("glb");
-const loadModel = (done, fail) => {
-  if (!packed) return new GLTFLoader().load(FILE, done, undefined, fail);
-  const bin = Uint8Array.from(atob(packed.textContent.trim()), (c) => c.charCodeAt(0));
-  new GLTFLoader().parse(bin.buffer, "", done, fail);
-};
-loadModel((gltf) => {
-  const root = gltf.scene, info = gltf.parser.json.extras || {};
-  root.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = true; o.receiveShadow = true;
-      if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      if (o.material.normalMap) o.material.normalMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    }
-    if (o.isSkinnedMesh) { o.frustumCulled = false; muscleShading(o); }
+function glbBytes(id) {
+  return new Promise((ok, no) => {
+    if (packedList) {
+      const have = () => { const b = window.__GLB && window.__GLB[id]; if (!b) return false; ok(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)).buffer); return true; };
+      if (have()) return;
+      const sc = document.createElement("script"); sc.src = "ex-" + id + ".js"; sc.onload = () => { if (!have()) no(new Error("no file for " + id)); }; sc.onerror = no; document.head.append(sc);
+    } else fetch(Q.get("file") || id + ".glb").then((r) => r.arrayBuffer()).then(ok, no);
   });
-  scene.add(root);
-  mixer = new THREE.AnimationMixer(root);
-  mixer.clipAction(gltf.animations[0]).play();
-  // frame the whole repetition: every joint and every piece of equipment
-  const box = new THREE.Box3(), dur = gltf.animations[0].duration, p = new THREE.Vector3();
-  for (let i = 0; i <= 12; i++) {
-    mixer.setTime((dur * i) / 12); root.updateMatrixWorld(true);
-    root.traverse((o) => { if (o.isBone) box.expandByPoint(o.getWorldPosition(p)); else if (o.isMesh && !o.isSkinnedMesh) box.expandByObject(o); });
+}
+function dispose(root) {
+  root.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) [].concat(o.material).forEach((m) => { for (const v of Object.values(m)) if (v && v.isTexture) v.dispose(); m.dispose(); });
+  });
+}
+function show(id) {
+  if (loading || id === current) return;
+  loading = true; current = id;
+  document.querySelectorAll("#pick button").forEach((b) => b.classList.toggle("on", b.dataset.id === id));
+  const ld = document.getElementById("loading"); ld.style.display = "flex"; ld.textContent = "Loading the athlete…";
+  glbBytes(id).then((buf) => new GLTFLoader().parse(buf, "", (gltf) => {
+    if (model) { scene.remove(model); dispose(model); model = null; mixer = null; }
+    const root = gltf.scene, info = gltf.parser.json.extras || {};
+    root.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true; o.receiveShadow = true;
+        if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        if (o.material.normalMap) o.material.normalMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      }
+      if (o.isSkinnedMesh) { o.frustumCulled = false; muscleShading(o); }
+    });
+    scene.add(root); model = root;
+    mixer = new THREE.AnimationMixer(root);
+    mixer.clipAction(gltf.animations[0]).play();
+    // frame the whole repetition: every joint and every piece of equipment
+    const box = new THREE.Box3(), dur = gltf.animations[0].duration, p = new THREE.Vector3();
+    for (let i = 0; i <= 12; i++) {
+      mixer.setTime((dur * i) / 12); root.updateMatrixWorld(true);
+      root.traverse((o) => { if (o.isBone) box.expandByPoint(o.getWorldPosition(p)); else if (o.isMesh && !o.isSkinnedMesh) box.expandByObject(o); });
+    }
+    mixer.setTime(0);
+    box.expandByScalar(0.1);
+    box.getCenter(centre); radius = box.getSize(p).length() / 2;
+    az0 = info.camera?.az ?? 0.7;
+    const el = Math.max(info.camera?.el ?? 0.12, 0.06);
+    const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.72;
+    home = new THREE.Vector3(centre.x + dist * Math.sin(az0) * Math.cos(el), centre.y + dist * Math.sin(el), centre.z + dist * Math.cos(az0) * Math.cos(el));
+    camera.position.copy(home); controls.target.copy(centre);
+    controls.minDistance = dist * 0.3; controls.maxDistance = Math.min(dist * 1.8, GYM.room.half - 1.4); controls.update();   // never through the gym's walls
+    // the lights where the films have them
+    if (scene.environment) scene.environment.dispose();
+    scene.environment = studioEnvironment(); scene.environmentIntensity = 1.0;
+    if (floor) { floor.material.envMap = scene.environment; floor.material.needsUpdate = true; }
+    floorPool.value.copy(centre);
+    key.position.copy(around(48, 2.5, 2.7)); key.target.position.copy(centre);
+    rimL.position.copy(around(140, 1.7, 2.3)); rimL.target.position.copy(centre);
+    rimR.position.copy(around(-140, 1.7, 2.3)); rimR.target.position.copy(centre);
+    const sc = key.shadow.camera, r = radius * 1.25;
+    Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 12 }); sc.updateProjectionMatrix();
+    contact.at(centre.x, centre.z); reflMat.uniforms.centre.value.copy(centre);
+    document.getElementById("title").textContent = info.name || "Show me";
+    document.getElementById("muscles").textContent = info.muscles?.main_label ? "● " + info.muscles.main_label : "";
+    document.getElementById("also").textContent = info.muscles?.also_label ? "Also working: " + info.muscles.also_label : "";
+    document.getElementById("note").textContent = info.note ? info.note.replace(/\.?$/, ".") : "";
+    ld.style.display = "none";
+    loading = false; window.__ready = true;
+  }, fail)).catch(fail);
+  function fail(e) { loading = false; current = null; ld.textContent = "Couldn't load the 3D file"; console.error(e); }
+}
+
+const pick = document.getElementById("pick");
+if (EXERCISES.length > 1) {
+  pick.style.setProperty("--n", EXERCISES.length);
+  for (const ex of EXERCISES) {
+    const b = document.createElement("button"); b.textContent = ex.label; b.dataset.id = ex.id; b.onclick = () => show(ex.id); pick.append(b);
   }
-  mixer.setTime(0);
-  box.expandByScalar(0.1);
-  box.getCenter(centre); radius = box.getSize(p).length() / 2;
-  az0 = info.camera?.az ?? 0.7;
-  const el = Math.max(info.camera?.el ?? 0.12, 0.06);
-  const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.72;
-  home = new THREE.Vector3(centre.x + dist * Math.sin(az0) * Math.cos(el), centre.y + dist * Math.sin(el), centre.z + dist * Math.cos(az0) * Math.cos(el));
-  camera.position.copy(home); controls.target.copy(centre); controls.minDistance = dist * 0.3; controls.maxDistance = dist * 1.8; controls.update();
-  // the lights where the films have them
-  scene.environment = studioEnvironment(); scene.environmentIntensity = 1.0;
-  key.position.copy(around(48, 2.5, 2.7)); key.target.position.copy(centre);
-  rimL.position.copy(around(140, 1.7, 2.3)); rimL.target.position.copy(centre);
-  rimR.position.copy(around(-140, 1.7, 2.3)); rimR.target.position.copy(centre);
-  const sc = key.shadow.camera, r = radius * 1.25;
-  Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 12 }); sc.updateProjectionMatrix();
-  floor.position.set(centre.x, 0, centre.z); contact.at(centre.x, centre.z);
-  document.getElementById("title").textContent = info.name || "Show me";
-  document.getElementById("muscles").textContent = info.muscles?.main_label ? "● " + info.muscles.main_label : "";
-  document.getElementById("also").textContent = info.muscles?.also_label ? "Also working: " + info.muscles.also_label : "";
-  document.getElementById("note").textContent = info.note ? info.note.replace(/\.?$/, ".") : "";
-  document.getElementById("loading").remove();
-  window.__ready = true;
-}, (e) => { document.getElementById("loading").textContent = "Couldn't load the 3D file"; console.error(e); });
+}
+const packedGym = document.getElementById("gym");
+(packedGym ? Promise.resolve(JSON.parse(packedGym.textContent)) : fetch("gym.json").then((r) => r.json())).then((g) => {
+  GYM = g; buildGym(); show(EXERCISES[0].id);
+});
 
 // ---- play / pause, slow motion, back to the opening view
 let playing = true, si = 0;
@@ -280,12 +430,13 @@ function adapt(now) {
   renderer.setPixelRatio(dpr); resize();
 }
 window.__seek = (t) => { if (mixer) mixer.setTime(t); };      // for checking
+window.__show = (id) => { if (id !== current) { window.__ready = false; show(id); } };
 window.__view = (px, py, pz, tx, ty, tz) => { camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); };
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (mixer && playing && !window.__frozen) mixer.update(dt * speeds[si]);
   controls.update();
-  if (mixer) contact.update();
+  if (mixer) { contact.update(); renderReflection(); }
   renderer.render(scene, camera);
   if (!window.__frozen) adapt(now);
 });

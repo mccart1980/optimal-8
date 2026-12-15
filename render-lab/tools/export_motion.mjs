@@ -46,15 +46,18 @@ function retarget(q, J, held, st) {
   const kSp = ATH.SP / APP.SP, kArm = (ATH.UA + ATH.FA) / (APP.UA + APP.FA);
   /* settle (tools/settle.py): the trunk lifted onto what it lies on, a held bar moved clear of the body, each sole on the ground */
   const lift = st ? st.body : [0, 0, 0], clear = st ? st.held : [0, 0, 0], feet = st ? st.feet : [0, 0], chest = st && st.chest ? st.chest : [0, 0, 0];
+  const hang = !!(st && st.hang);           /* hanging from a fixed bar: the feet go wherever the body goes */
+  const reach = st && st.reach ? st.reach : 0;  /* hanging: the hands reach this far forward of the app's (the body hangs further back) */
   o.p = add(q.p, lift);
   o.c = add(add(add(q.p, mul(sub(q.c, q.p), kSp)), lift), chest);
   const cShift = sub(o.c, q.c);
   const hands = {};
   [["R", "r", 1], ["L", "l", -1]].forEach(([S, k, s]) => {
     const sh = J["sh" + S], shA = add(add(sh, cShift), mul(J.Zc, (ATH.SW - APP.SW) * s));
-    if (q[k + "h"]) { o[k + "h"] = add(add(shA, mul(sub(q[k + "h"], sh), kArm)), clear); hands[S] = sub(o[k + "h"], q[k + "h"]); }
+    const fix = st && st.hands ? st.hands[S] : [0, 0, 0];    /* settle: this hand onto the bar where the bar alone can't fit both */
+    if (q[k + "h"]) { o[k + "h"] = add(add(add(add(shA, mul(sub(q[k + "h"], sh), kArm)), clear), [reach, 0, 0]), fix); hands[S] = sub(o[k + "h"], q[k + "h"]); }
     else hands[S] = null;
-    if (q[k + "f"]) o[k + "f"] = add(add(q[k + "f"], mul(J["f" + S].y, ATH.ANK - APP.ANK)), [0, feet[S === "R" ? 0 : 1], 0]);
+    if (q[k + "f"]) o[k + "f"] = add(add(add(q[k + "f"], mul(J["f" + S].y, ATH.ANK - APP.ANK)), [0, feet[S === "R" ? 0 : 1], 0]), hang ? lift : [0, 0, 0]);
   });
   /* what the hands hold goes with them */
   const hs = [hands.R, hands.L].filter(Boolean);
@@ -77,7 +80,8 @@ function exportMove(id, cfg, settle) {
   for (let i = 0; i < n; i++) {
     const t = (i * mv.dur) / n;
     const q = mv.at(t), J = solve(q);
-    const st = settle ? { body: settle.body[i], held: settle.held[i], feet: settle.feet[i], chest: settle.chest ? settle.chest[i] : null } : null;
+    const st = settle ? { body: settle.body[i], held: settle.held[i], feet: settle.feet[i], chest: settle.chest ? settle.chest[i] : null, hang: settle.hang, reach: settle.reach ? settle.reach[i] : 0,
+      hands: settle.hands ? { R: settle.hands.R[i], L: settle.hands.L[i] } : null } : null;
     const r = retarget(q, J, held, st);
     const JA = withDims(ATH, () => solve(r.q));
     const props = typeof mv.props === "function" ? mv.props(JA, r.q) : (mv.props || []);
@@ -85,8 +89,29 @@ function exportMove(id, cfg, settle) {
     const joints = {}; JOINTS.forEach((k) => { joints[k] = v3(JA[k]); });
     frames.push({ t: +t.toFixed(5), joints, bones: B.map(frameOf), grip: [JA.gR || 0, JA.gL || 0],
       toe: { R: { x: v3(JA.tR.x), y: v3(JA.tR.y) }, L: { x: v3(JA.tL.x), y: v3(JA.tL.y) } }, props: props.map((p) => JSON.parse(JSON.stringify(p))), handShift: v3(r.handShift),
-      headPitch: settle && settle.head ? +settle.head[i].toFixed(5) : 0 });
+      headPitch: settle && settle.head ? +settle.head[i].toFixed(5) : 0, hands: { R: r.q.rh || null, L: r.q.lh || null }, appHands: { R: q.rh || null, L: q.lh || null } });
   }
+  /* which bar each hand holds, for the fingers to close round it (blender/retarget.py): the nearest bar or handle (not a plate)
+     within 8 cm of the hand; whether it moves with the hands (held: the exercise's hold, both or each) or stands fixed */
+  const np0 = frames[0].props.length, same = frames.every((f) => f.props.length === np0);
+  const moving = frames[0].props.map((p, k) => same && frames.some((f) => JSON.stringify(f.props[k]) !== JSON.stringify(p)));
+  const hold = cfg.hold || "both";
+  const segDist = (pt, t) => { const a = t.slice(0, 3), b = t.slice(3, 6), d = sub(b, a), dd = dot(d, d);
+    const u = dd > 1e-12 ? Math.max(0, Math.min(1, dot(sub(pt, a), d) / dd)) : 0; return len(sub(add(a, mul(d, u)), pt)); };
+  frames.forEach((f) => {
+    f.wrap = ["R", "L"].map((S) => {
+      let best = [-1, "fixed"], bd = 0.08;
+      f.props.forEach((p, k) => {
+        /* a held bar moved with the athlete's hands: against his hands; a fixed bar: against the app's own hands on it */
+        const pt = moving[k] ? f.hands[S] : f.appHands[S];
+        if (!pt || !p.tube || p.r > 0.035 || p.ink === "plate") return;
+        const g = segDist(pt, p.tube) - p.r;
+        if (g < bd) { bd = g; best = [k, moving[k] ? hold : "fixed"]; }
+      });
+      return best;
+    });
+    delete f.hands; delete f.appHands;
+  });
   /* the rest pose, solved at the athlete's proportions, for turning the app's frames onto the athlete's bones */
   const rest = withDims(ATH, () => ANA.bones(ANA.restJ())).map(frameOf);
   const B0 = ANA.body(ANA.restJ());

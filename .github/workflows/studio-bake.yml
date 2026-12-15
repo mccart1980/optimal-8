@@ -10,8 +10,6 @@ on:
 permissions:
   contents: write
 
-env:
-  BLENDER: "4.2.0"
 
 jobs:
   bake:
@@ -19,17 +17,20 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Which Blender (render-lab/blender.json)
+        id: bv
+        run: echo "v=$(python3 render-lab/tools/blender_version.py)" >> "$GITHUB_OUTPUT"
       - name: Blender, kept between runs
         id: cache
         uses: actions/cache@v4
         with:
           path: ~/blender
-          key: blender-${{ env.BLENDER }}-linux-x64
+          key: blender-${{ steps.bv.outputs.v }}-linux-x64
       - name: Download Blender (free, from blender.org)
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           set -e
-          V=${BLENDER}; M=${V%.*}
+          V=${{ steps.bv.outputs.v }}; M=${V%.*}
           mkdir -p ~/blender
           curl -fsSL --retry 3 "https://download.blender.org/release/Blender${M}/blender-${V}-linux-x64.tar.xz" -o /tmp/blender.tar.xz
           tar -xJf /tmp/blender.tar.xz -C ~/blender --strip-components=1

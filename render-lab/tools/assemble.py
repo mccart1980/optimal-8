@@ -8,8 +8,9 @@ For every exercise:
   1. every frame is there and the film runs at its frame rate for one repetition;
   2. the loop: the step from the last frame back to the first is no bigger than an ordinary step between frames;
   3. no blank or broken frames;
-  4. the hands are on what they hold, nothing sinks into the floor, and the body doesn't go into the
-     equipment (from Blender's own check of every frame);
+  4. the bar lies in the hands with the fingers round it (not through it), nothing sinks into the floor, the body
+     doesn't go into the equipment, the head passes clear of a bar, and plates set down rest on the floor
+     (from Blender's own check of every frame);
 - a contact sheet of 16 frames through the repetition, to look at on a phone.
 """
 import glob, json, os, subprocess, sys
@@ -89,8 +90,17 @@ for ex in plan["exercises"]:
         res["checks"]["body not inside the equipment"] = {"pass": into <= 2.0, "detail": f"deepest {into:.1f} cm (a bench pad may give up to 2 cm)"}
         res["checks"]["bar on the body, not in it"] = {"pass": bar <= 1.0, "detail": f"deepest {bar:.1f} cm (skin gives up to 1 cm under a bar)"}
         if gaps:
-            res["checks"]["hands on what they hold"] = {"pass": max(gaps) <= 3.5 and min(gaps) >= -1.5,
-                                                         "detail": f"from the middle of the hand to the bar's surface: {min(gaps):.1f} to {max(gaps):.1f} cm"}
+            res["checks"]["hands on the bar"] = {"pass": max(gaps) <= 1.0,
+                                                  "detail": f"the bar at most {max(gaps):.1f} cm from its place across the base of the fingers"}
+            fin = max(c.get("fingers_into_bar_cm", 0.0) for c in checks)
+            res["checks"]["fingers round the bar, not through it"] = {"pass": fin <= 0.8, "detail": f"deepest {fin:.1f} cm (skin gives under a grip)"}
+        head = max(c.get("head_into_bar_cm", 0.0) for c in checks)
+        res["checks"]["head clear of the bar"] = {"pass": head <= 0.3, "detail": f"deepest {head:.1f} cm"}
+        plates = [c["plates_low_cm"] for c in checks if c.get("plates_low_cm") is not None]
+        if plates:
+            lo = min(plates)
+            res["checks"]["plates on the floor, not in it"] = {"pass": lo >= -0.5 and (lo <= 1.0 or lo > 3.0),
+                                                                "detail": f"lowest {lo:.1f} cm above the floor" + (" (set down on the floor)" if lo <= 3.0 else " (never set down)")}
     else:
         res["checks"]["Blender's frame check"] = {"pass": False, "detail": f"{len(checks)} of {n} frames checked"}
     # the contact sheet

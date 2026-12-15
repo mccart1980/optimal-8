@@ -572,12 +572,7 @@ def make(motion_path, out_path):
         return C @ R_b, C @ t_b          # a piece's own axes -> the app's world
 
     def held_shift(fr, P, pos_b):
-        wr = {"Right": B(fr["joints"]["wrR"]), "Left": B(fr["joints"]["wrL"])}
-        delta = {s: P[s + "Hand"][1] - wr[s] for s in wr}
-        if hold == "each":
-            near = min(delta, key=lambda s: np.linalg.norm(pos_b - P[s + "Hand"][1]))
-            return delta[near]
-        return (delta["Right"] + delta["Left"]) / 2
+        return sk.athlete.held_shift(P, fr, pos_b, hold)        # the bar lying in his hands, as in the films
 
     # rows of soft rolls become one upholstered pad (as in the films)
     rolls = [i for i, pr in enumerate(frames[0]["props"]) if pr.get("ink") == "soft" and "tube" in pr and not moving[i]]

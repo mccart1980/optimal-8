@@ -10,7 +10,7 @@ frame, how far to move him so that he rests on what he lies on instead of sinkin
 
 The feet stay planted while the trunk moves: the app's own leg solver bends the knees to suit. It runs the
 exporter, poses the athlete's real skin (blender/skinning.py) on every frame, measures, and runs the exporter
-again with the corrections, three times, so what's left is a millimetre or two.
+again with the corrections, six times (damped after the first), so what's left is a millimetre or two.
 
 python3 render-lab/tools/settle.py <motion out dir> <id> [<id> ...]
 """
@@ -28,6 +28,8 @@ import retarget as RT  # noqa: E402
 from skinning import Skin  # noqa: E402
 
 GIVE = {"soft": 0.008, "held": 0.004}     # a pad gives a little under the body; a bar presses in a little
+PASSES = 6                                 # measure and correct this many times; after the first, the seat and back move
+DAMP = 0.6                                 # by 0.6 of what's measured (the thighs, seat and back pull on each other on a bench)
 
 
 def B(v):
@@ -120,31 +122,32 @@ def measure(M, sk, cfg):
     hold = cfg.get("hold", "both")
     feet = {"R": sk.points_of("RightFoot", "RightToeBase"), "L": sk.points_of("LeftFoot", "LeftToeBase")}
     hand_pts = np.char.find(sk.main_bone.astype(str), "Hand") >= 0          # hands and fingers grip; they don't push
-    body = np.zeros((n, 3)); held = np.zeros((n, 3)); foot = np.zeros((n, 2)); chest = np.zeros((n, 3)); head = np.zeros(n)
+    body = np.zeros((n, 3)); held = np.zeros((n, 3)); foot = np.zeros((n, 2)); chest = np.zeros((n, 3)); head = np.zeros(n); reach = np.zeros(n)
+    handfix = {"R": np.zeros((n, 3)), "L": np.zeros((n, 3))}     # each hand onto a bar it can't reach by the bar moving alone
     regions = {"pelvis": sk.points_of("Hips", "Spine"), "upper back": sk.points_of("Spine1", "Spine2", "LeftShoulder", "RightShoulder"),
                "head": sk.points_of("Head"), "thighs": sk.points_of("LeftUpLeg", "RightUpLeg")}
     worst = {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.0, "hand_gap_cm": []}
     worst.update({"pelvis_gap_cm": None, "upper_back_gap_cm": None, "head_gap_cm": None})
+    # hanging from a fixed bar (pull-ups, chin-ups): both hands hold a bar that doesn't move and the feet are well off the floor
+    hang = bool(cfg.get("hang")) or all(all(w[0] >= 0 and w[1] == "fixed" for w in fr.get("wrap", [[-1, ""]] * 2)) and
+                                        min(fr["joints"]["anR"][1], fr["joints"]["anL"][1]) > 0.2 for fr in frames)
+    worst["hang"] = hang
+    worst["plates_off_floor_cm"] = None
+    plate_low = np.full(n, np.nan)        # the lowest point of the held plates, as the app has them and as filmed
+    app_low = np.full(n, np.nan)
     for i, fr in enumerate(frames):
-        P, V = sk.pose(fr)
+        P, V = sk.pose(fr, wrap=False)        # the hands are left out of every measure here, so the fingers needn't close
         grip = {s: (P[s + "Hand"][1] + P[s + "HandMiddle1"][1]) / 2 for s in ("Right", "Left")}
         hands = hand_pts.copy()
         for g in grip.values():
             hands |= np.linalg.norm(V - g, axis=1) < 0.06
         trunk = ~hands & ~feet["R"] & ~feet["L"]
         props = fr["props"] if same else []
-        # held pieces sit where Blender puts them: following the athlete's actual hands (render.py held_shift)
-        wr = {"Right": B(fr["joints"]["wrR"]), "Left": B(fr["joints"]["wrL"])}
-        delta = {s_: P[s_ + "Hand"][1] - wr[s_] for s_ in wr}
-
+        # held pieces sit where Blender puts them: the bar lying in the athlete's hands (retarget.py held_shift)
         def shifted(pr):
             t = pr.get("tube") or pr.get("cone")
-            if hold == "each":
-                pos = B(t[:3]) if t else B(pr["box"][:3])
-                d = delta[min(delta, key=lambda s_: np.linalg.norm(pos - P[s_ + "Hand"][1]))]
-            else:
-                d = (delta["Right"] + delta["Left"]) / 2
-            d = RT.A2B.T @ d
+            pos = B(t[:3]) if t else B(pr["box"][:3])
+            d = RT.A2B.T @ sk.athlete.held_shift(P, fr, pos, hold)
             q = json.loads(json.dumps(pr))
             for key in ("tube", "cone", "box", "ball"):
                 if key in q:
@@ -152,7 +155,11 @@ def measure(M, sk, cfg):
                     if key in ("tube", "cone"):
                         q[key][3:6] = (np.array(q[key][3:6]) + d).tolist()
             return q
+        lows = [min(pr["tube"][1], pr["tube"][4]) - pr["r"] for k, pr in enumerate(props) if moving[k] and "tube" in pr and pr.get("ink") == "plate"]
         props = [shifted(pr) if moving[k] else pr for k, pr in enumerate(props)]
+        if lows:
+            app_low[i] = min(lows) - fr["handShift"][1]
+            plate_low[i] = min(min(pr["tube"][1], pr["tube"][4]) - pr["r"] for k, pr in enumerate(props) if moving[k] and "tube" in pr and pr.get("ink") == "plate")
         # the body on what it lies on: pads, benches (anything that doesn't move), pushed out through their upper faces only
         best = (0.0, None)
         for k, pr in enumerate(props):
@@ -203,6 +210,18 @@ def measure(M, sk, cfg):
             worst["head_gap_cm"] = max(worst["head_gap_cm"] or -9, gh * 100)
             if abs(gh - th) > 0.003:
                 head[i] = head_turn(sk, fr, regions["head"], gh - th)
+        # the head clear of any bar it passes. Hanging (the face passing a pull-up bar): the body hangs a little further back
+        # from the bar, the arms reaching forward to it, as a lifter's does; otherwise (a bar overhead) the head tips back a little
+        for k, pr in enumerate(props):
+            if "tube" not in pr or pr["r"] > 0.035 or pr.get("ink") == "plate":
+                continue
+            clear = float(tube_clear(V[regions["head"]], pr).min())
+            worst["head_into_bar_cm"] = max(worst.get("head_into_bar_cm", 0.0), max(0.0, -clear) * 100)
+            if clear < HEAD_CLEAR:
+                if hang:
+                    reach[i] = max(reach[i], HEAD_CLEAR - clear + 0.003)
+                else:
+                    head[i] = head_clear_turn(sk, fr, regions["head"], pr)
         # a bar in both hands: clear of the chest, the traps, the thighs
         if hold == "both":
             core = P["Spine2"][1]
@@ -225,16 +244,20 @@ def measure(M, sk, cfg):
                     bestb = (need - GIVE["held"], e)
             if bestb[1] is not None:
                 held[i] = bestb[1] * bestb[0]
-        # hands on what they hold
-        for s, g in grip.items():
-            gaps = []
-            for k, pr in enumerate(props):
-                if moving[k] and "tube" in pr:
-                    t = pr["tube"]; a, z = B(t[:3]), B(t[3:6]); d = z - a
-                    tt = np.clip(np.dot(g - a, d) / max(np.dot(d, d), 1e-12), 0, 1)
-                    gaps.append(np.linalg.norm(a + d * tt - g) - pr["r"])
-            if gaps:
-                worst["hand_gap_cm"].append(min(gaps) * 100)
+        # hands on what they hold: how far the bar (where it's filmed) is from its place in each hand. A bar in both hands
+        # moves as one piece, so if the athlete's hands are closer together or wider than the bar allows (a trap bar's
+        # handles), each hand goes the rest of the way to it (the arms find their own angle)
+        hs = sk.athlete.hand_shifts(P, fr)
+        if hs:
+            common = (np.mean([v for v, _, _ in hs.values()], 0) if hang else None)
+            for s, (v, mode, k) in hs.items():
+                if mode == "fixed" and not hang:
+                    continue
+                sh = common if hang else sk.athlete.held_shift(P, fr, B(fr["props"][k]["tube"][:3]), hold)
+                if hold == "both" and len(hs) == 2:
+                    handfix[s[0]][i] = -(v - sh)
+                if not hang:
+                    worst["hand_gap_cm"].append(float(np.linalg.norm(v - sh)) * 100)
         # each sole on the ground it stands on: the floor, or the top of a box under it. A foot that can't reach the
         # ground (the leg already straight: the athlete's legs are a touch shorter than the app's) brings the body down instead
         drop = 0.0
@@ -261,7 +284,54 @@ def measure(M, sk, cfg):
                     foot[i, j] = ground - low
         if drop > 0.001:
             body[i] = body[i] + np.array([0, 0, -drop])
-    return body, held, foot, worst, chest, head
+        # hanging: the body goes wherever puts the athlete's hands on the bar as the app's hands are (the bar stays put)
+        if hang:
+            hs = sk.athlete.hand_shifts(P, fr)
+            if hs:
+                gap = np.mean([v for v, _, _ in hs.values()], 0)
+                body[i] = -gap
+                worst["hand_gap_cm"].append(float(max(np.linalg.norm(v) for v, _, _ in hs.values())) * 100)
+    # plates lifted from the floor (deadlifts): where the app sets them down they rest on the floor, the difference easing out
+    # over the lift; they never go into it. The body goes down (or up) with them, the feet staying planted
+    if not np.isnan(app_low).all():
+        amin = np.nanmin(app_low)
+        down = np.where(app_low - amin < 0.005)[0]
+        if amin < 0.03 and len(down):
+            # one shift for the whole set-down (so the body is still while the bar rests), easing out smoothly over the lift
+            e = float(np.mean(plate_low[down]))
+            worst["plates_off_floor_cm"] = round(float(np.abs(plate_low[down]).max()) * 100, 2)
+            for i in range(n):
+                if np.isnan(plate_low[i]):
+                    continue
+                x = float(np.clip(1 - (app_low[i] - amin) / max(np.nanmax(app_low) - amin, 0.05), 0, 1))
+                body[i] = body[i] + np.array([0, 0, -e * x * x * (3 - 2 * x)])
+        for i in range(n):
+            if not np.isnan(plate_low[i]) and plate_low[i] < -0.002:
+                worst["plates_into_floor_cm"] = max(worst.get("plates_into_floor_cm", 0.0), -plate_low[i] * 100)
+    return body, held, foot, worst, chest, head, reach, handfix
+
+
+HEAD_CLEAR = 0.01          # the head passes a bar with a centimetre to spare
+
+
+def tube_clear(pts, pr):
+    """how far each point is outside a tube's surface (negative inside)"""
+    t = pr["tube"]
+    a, z = B(t[:3]), B(t[3:6])
+    d = z - a
+    tt = np.clip((pts - a) @ d / max(np.dot(d, d), 1e-12), 0, 1)
+    return np.linalg.norm(a + np.outer(tt, d) - pts, axis=1) - pr["r"]
+
+
+def head_clear_turn(sk, fr, head_pts, pr):
+    """the smallest tip of the head (either way, about the ears) that keeps it a centimetre clear of the bar"""
+    base = fr.get("headPitch", 0.0)
+    for deg in range(2, 16, 2):          # no more than 14 degrees: further than that looks forced
+        for sign in (1.0, -1.0):
+            f2 = dict(fr); f2["headPitch"] = base + sign * math.radians(deg)
+            if tube_clear(sk.pose_points(f2, head_pts), pr).min() >= HEAD_CLEAR:
+                return sign * math.radians(deg)
+    return 0.0
 
 
 def head_turn(sk, fr, head_pts, drop):
@@ -287,30 +357,40 @@ def main():
     os.makedirs(out, exist_ok=True)
     export(out, ids)
     totals, report, skins = {}, {}, {}
-    for it in range(3):
+    for it in range(PASSES):
         for eid in ids:
             M = json.load(open(os.path.join(out, eid + ".json")))
             if eid not in skins:
                 skins[eid] = Skin(os.path.join(LAB, "assets", ath["file"]), ath["scale"], M["rest"])
-            body, held, foot, worst, chest, head = measure(M, skins[eid], cfg_all.get(eid, {}))
+            body, held, foot, worst, chest, head, reach, handfix = measure(M, skins[eid], cfg_all.get(eid, {}))
             if it == 0:
                 report[eid] = {"before": worst}
             n = len(M["data"])
-            T = totals.setdefault(eid, {"body": np.zeros((n, 3)), "held": np.zeros((n, 3)), "foot": np.zeros((n, 2)), "chest": np.zeros((n, 3)), "head": np.zeros(n)})
-            T["chest"] = T["chest"] + circular_mean(chest)
+            T = totals.setdefault(eid, {"body": np.zeros((n, 3)), "held": np.zeros((n, 3)), "foot": np.zeros((n, 2)), "chest": np.zeros((n, 3)), "head": np.zeros(n), "reach": np.zeros(n),
+                                         "hands": {"R": np.zeros((n, 3)), "L": np.zeros((n, 3))}})
+            g = 1.0 if it == 0 or worst["hang"] else DAMP
+            T["chest"] = T["chest"] + g * circular_mean(chest)
             T["head"] = T["head"] + circular_mean(head[:, None])[:, 0]
-            T["body"] = T["body"] + circular_hold(body)
+            dr = circular_hold(reach, 6)
+            T["reach"] = T["reach"] + dr
+            T["body"] = T["body"] + (circular_mean(body, 2) if worst["hang"] else g * circular_hold(body))
+            if worst["hang"]:
+                T["body"][:, 0] -= dr          # the hands reach forward to the bar by as much as the body hangs back
+            T["hang"] = worst["hang"]
             T["held"] = T["held"] + circular_hold(held)
+            for s_ in ("R", "L"):
+                T["hands"][s_] = T["hands"][s_] + circular_mean(handfix[s_], 2)
             T["foot"] = T["foot"] + foot
             report[eid]["after"] = worst
         json.dump({eid: {"body": [toapp(v).round(5).tolist() for v in T["body"]], "held": [toapp(v).round(5).tolist() for v in T["held"]],
                          "feet": T["foot"].round(5).tolist(), "chest": [toapp(v).round(5).tolist() for v in T["chest"]],
-                         "head": T["head"].round(5).tolist()} for eid, T in totals.items()}, open(path, "w"))
+                         "head": T["head"].round(5).tolist(), "reach": T["reach"].round(5).tolist(), "hang": T["hang"],
+                         "hands": {s_: [toapp(v).round(5).tolist() for v in T["hands"][s_]] for s_ in ("R", "L")}} for eid, T in totals.items()}, open(path, "w"))
         export(out, ids, path)
     # what's left after the last pass
     for eid in ids:
         M = json.load(open(os.path.join(out, eid + ".json")))
-        _, _, _, worst, _, _ = measure(M, skins[eid], cfg_all.get(eid, {}))
+        _, _, _, worst, _, _, _, _ = measure(M, skins[eid], cfg_all.get(eid, {}))
         T = totals[eid]
         g = worst.pop("hand_gap_cm")
         worst["hand_gap_cm"] = [round(min(g), 1), round(max(g), 1)] if g else None
@@ -321,6 +401,8 @@ def main():
                        "moved_cm": {"body": round(float(np.linalg.norm(T["body"], axis=1).max()) * 100, 1),
                                     "upper_back": round(float(np.abs(T["chest"][:, 2]).max()) * 100, 1),
                                     "head_tilt_deg": round(float(np.degrees(np.abs(T["head"]).max())), 1),
+                                    "hang_back": round(float(T["reach"].max()) * 100, 1),
+                                    "hands_to_bar": round(float(max(np.linalg.norm(T["hands"][s_], axis=1).max() for s_ in ("R", "L"))) * 100, 1),
                                     "bar": round(float(np.linalg.norm(T["held"], axis=1).max()) * 100, 1),
                                     "feet": round(float(np.abs(T["foot"]).max()) * 100, 1)}}
         print(eid, json.dumps(report[eid]))

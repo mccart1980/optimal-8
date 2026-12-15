@@ -10,8 +10,9 @@ What it builds, every time the same way, so every exercise matches:
 - the athlete in silver-grey with black shorts; the working muscles deep red, the helping ones rose;
 - the equipment, from the app's own shapes for the exercise: black powder-coated steel, a knurled bar with
   polished sleeves, turned rubber plates with steel hubs, upholstered black leather pads;
-- a dark gym: a black rubber floor, a black backdrop with a faint glow behind the athlete, a soft key light,
-  two cool rim lights, a top light that pools on the floor, real shadows;
+- the gym (assets/gym.json, the same for every exercise and for the live 3D): rubber tiles with a soft sheen, dark
+  oak slat walls with light lines, gym equipment round the walls out of focus; a soft key light, two cool rim
+  lights, a top light that pools on the floor, real shadows; the camera drifting gently once a repetition;
 - a camera from the exercise's direction (exercises.json, else the app's), framed on the athlete's actual skin
   for the whole repetition.
 
@@ -618,13 +619,9 @@ log(f"equipment: {sum(o is not None for o in prop_objs)} pieces ({len([g for g i
 
 
 def held_shift(fr, P, k, pos):
-    """how far a moving piece goes to stay in the athlete's hands this frame"""
-    wr = {"Right": B(fr["joints"]["wrR"]), "Left": B(fr["joints"]["wrL"])}
-    delta = {s: P[s + "Hand"][1] - wr[s] for s in ("Right", "Left")}
-    if HOLD == "each":
-        near = min(("Right", "Left"), key=lambda s: np.linalg.norm(pos - P[s + "Hand"][1]))
-        return delta[near]
-    return (delta["Right"] + delta["Left"]) / 2
+    """how far a moving piece goes to stay in the athlete's hands this frame: the bar lying across the base of his
+    fingers (blender/retarget.py held_shift, the same rule the settling and the 3D use)"""
+    return ATHLETE.held_shift(P, fr, np.asarray(pos, float), HOLD)
 
 
 def place_props(fr, P):
@@ -699,54 +696,124 @@ cam_data.dof.use_dof = True
 cam_data.dof.focus_distance = float(np.dot(pts.mean(0) - eye, fwd))
 cam_data.dof.aperture_fstop = 4.0
 log(f"camera: {dist:.2f} m from the athlete, from az {az:.2f}, el {el:.2f}, {len(pts)} points framed")
+# a slow, controlled drift: the camera swings 2.5 degrees either way round the athlete and rises and falls half a degree,
+# once a repetition, so the film still loops without a jump (turntable pictures stay still)
+CAM_SWING, CAM_RISE = math.radians(2.5), math.radians(0.5)
+EYE0, AIM = np.array(eye), centre.copy()
 
-# ------------------------------------------------------------------ the studio: a dark gym floor, a black backdrop with a faint glow behind the athlete
-floor_mat = bpy.data.materials.new("gym floor")
-nt = nodes_of(floor_mat)
-fb = node(nt, "ShaderNodeBsdfPrincipled"); fo = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(fb.outputs[0], fo.inputs[0])
-tc = nt.nodes.new("ShaderNodeTexCoord")
-fine = node(nt, "ShaderNodeTexNoise", Scale=90.0, Detail=12.0); nt.links.new(tc.outputs["Object"], fine.inputs["Vector"])
-broad = node(nt, "ShaderNodeTexNoise", Scale=2.5, Detail=4.0); nt.links.new(tc.outputs["Object"], broad.inputs["Vector"])
-ramp = nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (0.006, 0.006, 0.007, 1); ramp.color_ramp.elements[1].color = (0.020, 0.020, 0.022, 1)
-nt.links.new(fine.outputs[0], ramp.inputs[0])
-mottle = nt.nodes.new("ShaderNodeMix"); mottle.data_type = "RGBA"; mottle.blend_type = "MULTIPLY"
-nt.links.new(broad.outputs[0], mottle.inputs["Factor"]); nt.links.new(ramp.outputs[0], mottle.inputs[6]); mottle.inputs[7].default_value = (0.75, 0.75, 0.75, 1)
-nt.links.new(mottle.outputs[2], fb.inputs["Base Color"])
-rr = node(nt, "ShaderNodeMapRange"); rr.inputs[3].default_value = 0.62; rr.inputs[4].default_value = 0.90
-nt.links.new(broad.outputs[0], rr.inputs[0]); nt.links.new(rr.outputs[0], fb.inputs["Roughness"])
-fb.inputs["Specular IOR Level"].default_value = 0.22          # rubber matting: a faint sheen, no mirror at a low camera
-grain = node(nt, "ShaderNodeTexNoise", Scale=400.0, Detail=4.0); nt.links.new(tc.outputs["Object"], grain.inputs["Vector"])
-fbump = node(nt, "ShaderNodeBump", Strength=0.12, Distance=0.002); nt.links.new(grain.outputs[0], fbump.inputs["Height"]); nt.links.new(fbump.outputs[0], fb.inputs["Normal"])
-bpy.ops.mesh.primitive_plane_add(size=40.0, location=(0, 0, 0))
-floor = bpy.context.active_object; floor.name = "floor"
-floor.data.materials.append(floor_mat)
+
+def camera_at(i):
+    if SHEET:
+        return
+    ph = 2 * math.pi * i / max(N, 1)
+    v = EYE0 - AIM
+    a = CAM_SWING * math.sin(ph)
+    c_, s_ = math.cos(a), math.sin(a)
+    v = np.array([v[0] * c_ - v[1] * s_, v[0] * s_ + v[1] * c_, v[2]])
+    side = RT.nrm(np.cross(v, [0, 0, 1.0]))
+    v = RT.axis_angle(side, CAM_RISE * math.cos(ph)) @ v
+    cam.location = Vector(AIM + v)
+    cam.rotation_euler = Vector(-v).to_track_quat("-Z", "Y").to_euler()
+
+# ------------------------------------------------------------------ the gym (assets/gym.json, tools/gym.py): the same set for every exercise
+# and for the live 3D: a rubber-tiled floor with a soft sheen, dark oak slat walls, cool light lines on the walls, a warm wash
+# at their feet, linear lights in the ceiling, and gym equipment round the walls, far enough back to fall out of focus
+GYM = json.load(open(os.path.join(ASSETS, "gym.json")))
+_gym_mats = {}
+
+
+def gym_image(name):
+    img = bpy.data.images.load(os.path.join(ASSETS, name + ".jpg"))
+    return img
+
+
+def gym_material(name, w=1.0, h=1.0):
+    """one of the gym's materials; a textured one repeats every tile_m metres over a w x h surface"""
+    key = (name, round(w, 3), round(h, 3)) if "tex" in GYM["materials"][name] else (name,)
+    if key in _gym_mats:
+        return _gym_mats[key]
+    spec = GYM["materials"][name]
+    m = bpy.data.materials.new("gym " + name)
+    nt = nodes_of(m)
+    out_ = nt.nodes.new("ShaderNodeOutputMaterial")
+    if "emit" in spec:
+        em = node(nt, "ShaderNodeEmission", Strength=spec["strength"])
+        em.inputs["Color"].default_value = (*spec["emit"], 1)
+        nt.links.new(em.outputs[0], out_.inputs[0])
+    else:
+        bs = node(nt, "ShaderNodeBsdfPrincipled", Roughness=spec["rough"], Metallic=spec["metal"])
+        bs.inputs["Base Color"].default_value = (*spec["color"], 1)
+        bs.inputs["Specular IOR Level"].default_value = spec.get("spec", 0.5)
+        if "tex" in spec:
+            uv = nt.nodes.new("ShaderNodeTexCoord")
+            mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (w / spec["tile_m"], h / spec["tile_m"], 1.0)
+            nt.links.new(uv.outputs["UV"], mp.inputs["Vector"])
+            col = nt.nodes.new("ShaderNodeTexImage"); col.image = gym_image(spec["tex"] + "_color")
+            nt.links.new(mp.outputs[0], col.inputs["Vector"]); nt.links.new(col.outputs["Color"], bs.inputs["Base Color"])
+            nm = nt.nodes.new("ShaderNodeTexImage"); nm.image = gym_image(spec["tex"] + "_normal"); nm.image.colorspace_settings.name = "Non-Color"
+            nt.links.new(mp.outputs[0], nm.inputs["Vector"])
+            nmap = node(nt, "ShaderNodeNormalMap", Strength=1.0)
+            nt.links.new(nm.outputs["Color"], nmap.inputs["Color"]); nt.links.new(nmap.outputs[0], bs.inputs["Normal"])
+            if os.path.exists(os.path.join(ASSETS, spec["tex"] + "_rough.jpg")):
+                rg = nt.nodes.new("ShaderNodeTexImage"); rg.image = gym_image(spec["tex"] + "_rough"); rg.image.colorspace_settings.name = "Non-Color"
+                nt.links.new(mp.outputs[0], rg.inputs["Vector"]); nt.links.new(rg.outputs["Color"], bs.inputs["Roughness"])
+        nt.links.new(bs.outputs[0], out_.inputs[0])
+    _gym_mats[key] = m
+    return m
+
+
+def gym_plane(name, centre_app, normal_app, w, h, mat):
+    """a flat surface of the room: w x h metres, facing along normal_app"""
+    bpy.ops.mesh.primitive_plane_add(size=1, location=tuple(B(centre_app)))
+    o = bpy.context.active_object; o.name = name
+    o.scale = (w, h, 1)
+    nb = B(normal_app)
+    up = np.array([0, 0, 1.0]) if abs(nb[2]) < 0.9 else np.array([1.0, 0, 0])
+    o.rotation_euler = Vector(nb).to_track_quat("Z", "Y" if abs(nb[2]) < 0.9 else "X").to_euler()
+    o.data.materials.append(gym_material(mat, w, h))
+    return o
+
+
+HALF_G, HEIGHT_G = GYM["room"]["half"], GYM["room"]["height"]
+floor = gym_plane("floor", (0, 0, 0), (0, 1, 0), 2 * HALF_G, 2 * HALF_G, "floor")
+gym_plane("ceiling", (0, HEIGHT_G, 0), (0, -1, 0), 2 * HALF_G, 2 * HALF_G, "ceiling")
+for c_, n_ in (((-HALF_G, HEIGHT_G / 2, 0), (1, 0, 0)), ((HALF_G, HEIGHT_G / 2, 0), (-1, 0, 0)),
+               ((0, HEIGHT_G / 2, -HALF_G), (0, 0, 1)), ((0, HEIGHT_G / 2, HALF_G), (0, 0, -1))):
+    gym_plane("wall", c_, n_, 2 * HALF_G, HEIGHT_G, "wall")
+_axis = {"x": Vector((0, 1, 0)), "y": None, "z": Vector((1, 0, 0))}      # the turn that lays Blender's z (a new cylinder's axis) along each app axis
+for pc in GYM["pieces"]:
+    loc = tuple(B(pc["at"]))
+    if pc["shape"] == "box":
+        bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+        o = bpy.context.active_object
+        sx, sy, sz = pc["size"]
+        o.scale = (sx, sz, sy)                    # app (x, y up, z) -> Blender (x, -z, y up)
+        o.rotation_euler = (0, 0, -math.radians(pc.get("yaw", 0.0)))
+    elif pc["shape"] == "cyl":
+        bpy.ops.mesh.primitive_cylinder_add(vertices=pc.get("seg", 32), radius=pc["r"], depth=pc["len"], location=loc)
+        o = bpy.context.active_object
+        if pc["axis"] == "x":
+            o.rotation_euler = (0, math.pi / 2, 0)
+        elif pc["axis"] == "z":
+            o.rotation_euler = (math.pi / 2, 0, 0)
+        if pc.get("seg", 32) >= 16:
+            for p_ in o.data.polygons:
+                p_.use_smooth = len(p_.vertices) == 4
+    else:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=pc["r"], location=loc)
+        o = bpy.context.active_object
+        for p_ in o.data.polygons:
+            p_.use_smooth = True
+    o.name = "gym " + pc["mat"]
+    o.data.materials.append(gym_material(pc["mat"]))
+    if pc["mat"].startswith("led"):
+        o.visible_shadow = False
+log(f"gym: {len(GYM['pieces'])} pieces in a {2 * HALF_G:.0f} m room")
 
 world = bpy.data.worlds.new("dark")
 scene.world = world
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs[0].default_value = (0.0008, 0.0009, 0.0011, 1)
-
-back = centre * np.array([1, 1, 0]) + RT.nrm(fwd * np.array([1, 1, 0])) * 4.5
-wall = bpy.data.materials.new("backdrop")
-nt = nodes_of(wall)
-wd = node(nt, "ShaderNodeBsdfDiffuse"); wd.inputs["Color"].default_value = (0.004, 0.004, 0.005, 1)
-we = node(nt, "ShaderNodeEmission"); we.inputs["Color"].default_value = (0.75, 0.80, 0.90, 1)
-tc = nt.nodes.new("ShaderNodeTexCoord")
-mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (6.0, 3.6, 1.0); mp.inputs["Location"].default_value = (0.0, 3.6 * (1.6 - float(centre[2])) / 9.0, 0.0)   # a glow about 3 m wide, level with the athlete
-gr = nt.nodes.new("ShaderNodeTexGradient"); gr.gradient_type = "SPHERICAL"
-nt.links.new(tc.outputs["Object"], mp.inputs["Vector"]); nt.links.new(mp.outputs[0], gr.inputs["Vector"])
-pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 2.2
-nt.links.new(gr.outputs["Fac"], pw.inputs[0])
-gs = nt.nodes.new("ShaderNodeMath"); gs.operation = "MULTIPLY"; gs.inputs[1].default_value = 0.04
-nt.links.new(pw.outputs[0], gs.inputs[0]); nt.links.new(gs.outputs[0], we.inputs["Strength"])
-ad = nt.nodes.new("ShaderNodeAddShader"); nt.links.new(wd.outputs[0], ad.inputs[0]); nt.links.new(we.outputs[0], ad.inputs[1])
-wo = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(ad.outputs[0], wo.inputs[0])
-bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, 0))
-sweep = bpy.context.active_object; sweep.name = "backdrop"
-sweep.scale = (18, 9, 1)
-sweep.location = Vector((back[0], back[1], 1.6))
-sweep.rotation_euler = Vector(-RT.nrm(fwd * np.array([1, 1, 0]))).to_track_quat("Z", "Y").to_euler()
-sweep.data.materials.append(wall)
 
 
 # ------------------------------------------------------------------ the lights, placed round the camera so every exercise is lit alike
@@ -760,6 +827,10 @@ def light(name, kind, power, color, loc, size=1.0, size_y=None, aim=None, spread
             d.spread = math.radians(spread)
     o = bpy.data.objects.new(name, d)
     scene.collection.objects.link(o)
+    try:
+        o.visible_camera = False          # the studio lights light the athlete; the camera never sees the fittings
+    except AttributeError:
+        pass
     o.location = Vector(loc)
     tgt = Vector(aim if aim is not None else centre)
     o.rotation_euler = (tgt - o.location).to_track_quat("-Z", "Y").to_euler()
@@ -850,6 +921,7 @@ def hand_grip(P, side):
 
 
 HAND_PTS = np.zeros(len(body.data.vertices), bool)
+HEAD_PTS = np.zeros(len(body.data.vertices), bool)
 try:
     _groups = {g.index: g.name.split(":")[-1] for g in body.vertex_groups}
     _main = np.empty(len(body.data.vertices), dtype=object)
@@ -860,6 +932,7 @@ try:
         else:
             _main[v.index] = ""
     HAND_PTS = np.array(["Hand" in str(n) for n in _main])
+    HEAD_PTS = np.array([str(n) == "Head" for n in _main])
 except Exception as e:
     log(f"hand points not found: {e}")
 
@@ -895,23 +968,40 @@ for i in range(FIRST, LAST + 1):
     fr = frames[i]
     P = apply_pose(fr)
     place_props(fr, P)
+    camera_at(i)
     bpy.context.view_layer.update()
     # the check, on the skin as Blender bends it and the equipment's own shapes
     V = evaluated_world_verts()
     floor_sink = float(max(0.0, -V[:, 2].min()))
     gaps, sink, bar = {}, 0.0, 0.0
+    # each hand on its bar: how far the bar's middle line is from its place across the base of the fingers
+    # (blender/retarget.py grip_point), whether the bar moves with the hands or stands fixed (a pull-up bar)
+    hs = ATHLETE.hand_shifts(P, fr)
+    fingers_in, plates_low, head_in = 0.0, None, 0.0
     for s in ("Right", "Left"):
-        g = hand_grip(P, s)
-        best = None
-        for k, pr in enumerate(fr["props"]):
-            if not moving[k] or "tube" not in pr:
-                continue
-            shift = held_shift(fr, P, k, B(pr["tube"][:3]))
-            _, a, z, rr_ = piece_geometry(pr, shift)
-            d = z - a; tt = np.clip(np.dot(g - a, d) / max(np.dot(d, d), 1e-9), 0, 1)
-            dist = float(np.linalg.norm(a + d * tt - g)) - rr_
-            best = dist if best is None else min(best, dist)
-        gaps[s] = best
+        if s not in hs:
+            gaps[s] = None
+            continue
+        v, mode, k = hs[s]
+        sh = np.zeros(3) if mode == "fixed" else held_shift(fr, P, k, B(fr["props"][k]["tube"][:3]))
+        gaps[s] = float(np.linalg.norm(v - sh))
+        # the fingers round the bar, not through it
+        _, a, z, rr_ = piece_geometry(fr["props"][k], sh)
+        Vh = V[HAND_PTS]
+        d = z - a; tt = np.clip((Vh - a) @ d / max(np.dot(d, d), 1e-9), 0, 1)
+        fingers_in = max(fingers_in, float(max(0.0, (rr_ - np.linalg.norm(a + np.outer(tt, d) - Vh, axis=1)).max())))
+    for k, pr in enumerate(fr["props"]):
+        if "tube" not in pr:
+            continue
+        shift = held_shift(fr, P, k, B(pr["tube"][:3])) if moving[k] else np.zeros(3)
+        _, a, z, rr_ = piece_geometry(pr, shift)
+        if moving[k] and pr.get("ink") == "plate":           # held plates: resting on the floor, never in it
+            low = min(a[2], z[2]) - rr_
+            plates_low = low if plates_low is None else min(plates_low, low)
+        if rr_ <= 0.035 and pr.get("ink") != "plate" and HEAD_PTS.any():     # the head clear of a bar it passes
+            Vh = V[HEAD_PTS]
+            d = z - a; tt = np.clip((Vh - a) @ d / max(np.dot(d, d), 1e-9), 0, 1)
+            head_in = max(head_in, float(max(0.0, (rr_ - np.linalg.norm(a + np.outer(tt, d) - Vh, axis=1)).max())))
     near_grip = np.zeros(len(V), bool)
     for s in ("Right", "Left"):
         near_grip |= np.linalg.norm(V - hand_grip(P, s), axis=1) < 0.06
@@ -943,7 +1033,9 @@ for i in range(FIRST, LAST + 1):
                 else:
                     sink = max(sink, dep)
     report.append({"frame": i, "floor_sink_cm": round(floor_sink * 100, 2), "hand_gap_cm": {s: (None if g is None else round(g * 100, 2)) for s, g in gaps.items()},
-                   "into_equipment_cm": round(sink * 100, 2), "bar_into_body_cm": round(bar * 100, 2)})
+                   "into_equipment_cm": round(sink * 100, 2), "bar_into_body_cm": round(bar * 100, 2),
+                   "fingers_into_bar_cm": round(fingers_in * 100, 2), "head_into_bar_cm": round(head_in * 100, 2),
+                   "plates_low_cm": None if plates_low is None else round(plates_low * 100, 2)})
     if OPT["quality"] == "probe":
         if i == FIRST:
             probe_dump(fr, P, V)

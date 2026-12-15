@@ -38,3 +38,13 @@ jobs:
       - name: Make sure every machine is gone
         if: always()
         run: python3 render-lab/tools/gpu_pod.py cleanup
+      - name: Keep the spend record on the branch (counts against the total budget)
+        if: always()
+        run: |
+          if [ -f render-lab/gpu/spend.json ]; then
+            git config user.name "studio-render-lab (GPU)"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add render-lab/gpu/spend.json
+            git commit -q -m "Studio render lab: GPU spend record [skip ci]" || true
+            for i in 1 2 3 4 5; do git pull -q --rebase origin studio-render-lab && git push -q origin HEAD:studio-render-lab && break; sleep $((i * 5)); done
+          fi

@@ -16,5 +16,68 @@
   "NK": 0.16,
   "SP": 0.3869
  },
- "foot_pitch_deg": 12.0
+ "foot_pitch_deg": 12.0,
+ "fingers": {
+  "Index1": [
+   0.0328,
+   0.0137
+  ],
+  "Index2": [
+   0.0284,
+   0.0126
+  ],
+  "Index3": [
+   0.0289,
+   0.0098
+  ],
+  "Middle1": [
+   0.0356,
+   0.0149
+  ],
+  "Middle2": [
+   0.0298,
+   0.0138
+  ],
+  "Middle3": [
+   0.0282,
+   0.0098
+  ],
+  "Ring1": [
+   0.0338,
+   0.015
+  ],
+  "Ring2": [
+   0.0273,
+   0.0125
+  ],
+  "Ring3": [
+   0.0261,
+   0.0096
+  ],
+  "Pinky1": [
+   0.0274,
+   0.0128
+  ],
+  "Pinky2": [
+   0.02,
+   0.0107
+  ],
+  "Pinky3": [
+   0.0201,
+   0.0084
+  ],
+  "Thumb1": [
+   0.0385,
+   0.0212
+  ],
+  "Thumb2": [
+   0.0366,
+   0.0144
+  ],
+  "Thumb3": [
+   0.0319,
+   0.0121
+  ]
+ },
+ "note_fingers": "fingers: for each finger bone, [length to the next joint (the last: to the fingertip), half its thickness], in metres, both hands averaged; used to wrap the fingers round a bar (blender/retarget.py)"
 }

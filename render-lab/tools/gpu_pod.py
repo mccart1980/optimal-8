@@ -28,10 +28,12 @@ from datetime import datetime, timedelta, timezone
 LAB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.runpod.io/v2"
 STATE = os.path.join(LAB, "build", "gpu-pods.json")
-# planning figures (refined from each run's own timing.json): seconds a 1080 frame on an RTX 4090 with OptiX, and the
-# minutes a machine spends starting (image, Blender, setting up) before its first frame
-SECONDS_A_FRAME = {"final": 5.0, "preview": 2.0, "probe": 0.5}
+# planning figures (refined from each run's own timing.json): seconds a 1080 frame in the gym on an RTX 5090 with OptiX
+# (an RTX 4090 takes about a third longer), and the minutes a machine spends starting (image, Blender, settling the
+# motion) before its first frame. Set high on purpose: the estimate must never be under the real cost
+SECONDS_A_FRAME = {"final": 6.0, "preview": 2.5, "probe": 0.8}
 SETUP_MINUTES = 12.0
+LEDGER = os.path.join(LAB, "gpu", "spend.json")       # every run's spend so far, against the total budget
 
 
 def cfg():
@@ -120,6 +122,13 @@ def run():
     if est["cost_usd_at_most"] > cap:
         summary("Estimate is over the cap: nothing rented. Raise max_spend_usd or film fewer exercises.")
         return 1
+    # the total budget: what every earlier run cost (counted at its machines' full hourly price) plus this run's cap
+    ledger = json.load(open(LEDGER)) if os.path.exists(LEDGER) else {"runs": []}
+    spent_before = sum(r.get("usd", 0.0) for r in ledger["runs"])
+    total = float(c.get("total_budget_usd", 25.0))
+    if spent_before + cap > total:
+        summary(f"Spent so far ${spent_before:.2f}; this run's cap ${cap:.2f} would pass the total budget ${total:.2f}: nothing rented.")
+        return 1
     max_minutes = min(max_minutes, 330)
     rate_cap = cap / (max_minutes / 60) / est["pods"]          # the most an hour each machine may cost and stay under the cap
     stop_at = (datetime.now(timezone.utc) + timedelta(minutes=max_minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -131,8 +140,11 @@ def run():
     started = time.time()
     try:
         for i, part in enumerate(est["parts"], 1):
-            body = {"name": f"optimal8-studio-{i}", "image": c.get("image", "nvidia/cuda:12.4.1-runtime-ubuntu22.04"),
-                    "gpu": {"id": c.get("gpu", "NVIDIA GeForce RTX 4090"), "count": 1}, "cloud": c.get("cloud", "COMMUNITY"), "disk": 40,
+            gpu = {"id": c.get("gpu", "NVIDIA GeForce RTX 5090"), "count": 1}
+            if c.get("min_cuda"):
+                gpu["minCudaVersion"] = c["min_cuda"]            # an RTX 50 card needs a host driver for CUDA 12.8 or later
+            body = {"name": f"optimal8-studio-{i}", "image": c.get("image", "nvidia/cuda:12.8.1-runtime-ubuntu22.04"),
+                    "gpu": gpu, "cloud": c.get("cloud", "COMMUNITY"), "disk": 40,
                     "env": {"REPO": repo, "BRANCH": branch, "GH_TOKEN": os.environ["GH_TOKEN"], "EXERCISES": ",".join(part), "PART": str(i),
                             "NVIDIA_DRIVER_CAPABILITIES": "all"},
                     "entrypoint": ["bash", "-c"], "cmd": [boot], "restarts": {"policy": "NEVER", "terminateOnExit": True}, "stopAt": stop_at}
@@ -169,6 +181,16 @@ def run():
         return 0
     finally:
         terminate_all("the run is over")
+        if pods:
+            mins = (time.time() - started) / 60 + 1.0            # a minute more than measured, to stay on the safe side
+            usd = round(sum(p["cost"] for p in pods) * mins / 60, 3)
+            ledger = json.load(open(LEDGER)) if os.path.exists(LEDGER) else {"runs": []}
+            ledger["runs"].append({"when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "machines": len(pods),
+                                   "minutes": round(mins, 1), "usd": usd, "exercises": [e for p in pods for e in p["exercises"]]})
+            ledger["total_usd"] = round(sum(r["usd"] for r in ledger["runs"]), 3)
+            os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
+            json.dump(ledger, open(LEDGER, "w"), indent=1)
+            summary(f"Recorded ${usd:.2f} in render-lab/gpu/spend.json (all runs: ${ledger['total_usd']:.2f} of ${float(c.get('total_budget_usd', 25.0)):.2f}).")
 
 
 if __name__ == "__main__":

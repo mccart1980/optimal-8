@@ -59,9 +59,9 @@ class Skin:
         self.changed |= smoothed
         self.main_bone = np.array(self.names)[self.dense.argmax(1)]          # the bone that moves each point most
 
-    def pose(self, fr):
+    def pose(self, fr, wrap=True):
         """(bone pose from retarget.py, posed skin points in Blender's world)"""
-        P = self.athlete.pose(fr)
+        P = self.athlete.pose(fr, wrap)
         M = np.zeros((len(self.names), 3, 4))
         for j, n in enumerate(self.names):
             R, h = P[n]
@@ -70,9 +70,9 @@ class Skin:
         moved = np.einsum("jik,nk->nji", M[:, :, :3], self.bind) + M[:, :, 3][None]       # every point by every bone
         return P, np.einsum("nj,nji->ni", self.dense, moved)
 
-    def pose_points(self, fr, mask):
+    def pose_points(self, fr, mask, wrap=False):
         """the posed skin for some points only (quicker, for searches)"""
-        P = self.athlete.pose(fr)
+        P = self.athlete.pose(fr, wrap)
         idx = np.where(mask)[0]
         M = np.zeros((len(self.names), 3, 4))
         for j, n in enumerate(self.names):

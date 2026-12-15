@@ -53,9 +53,19 @@ for S, side in (("R", "Right"), ("L", "Left")):
 FROM_REST = {"LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase"}
 # the athlete's soles as modelled slope from heel to ball (heels a few centimetres up); the feet are turned flat by this much
 try:
-    FOOT_PITCH = np.radians(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "athlete.json"))).get("foot_pitch_deg", 0.0))
+    _ATH = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "athlete.json")))
 except (OSError, ValueError):
-    FOOT_PITCH = 0.0
+    _ATH = {}
+FOOT_PITCH = np.radians(_ATH.get("foot_pitch_deg", 0.0))
+# each finger bone's length (the last: to the fingertip) and half its thickness, from the athlete's own skin
+FINGER = _ATH.get("fingers", {})
+FINGERS = ("Index", "Middle", "Ring", "Pinky", "Thumb")
+# where a bar lies in the athlete's hand: across the base of the fingers (this far from the wrist to the knuckles), on the
+# palm's skin (this far out from the hand's bones, a couple of millimetres pressed in); the palms face the thighs as made
+GRIP_ALONG = 0.78
+PALM_SKIN = _ATH.get("palm_skin_m", 0.006)
+PALM = {"Right": np.array([0.0, 1.0, 0.0]), "Left": np.array([0.0, -1.0, 0.0])}
+TWIST_SHARE = 0.5          # how much of the wrist's turn about the forearm the forearm itself takes (the radius rolling over the ulna)
 # bones that move with another as one piece
 RIGID = {"LeftShoulder": "Spine2", "RightShoulder": "Spine2"}
 CURL = {1: 75.0, 2: 95.0, 3: 65.0}           # degrees each finger joint bends in a full fist
@@ -149,6 +159,18 @@ class Athlete:
                     deg = (THUMB if f == "Thumb" else CURL)[i]
                     self.curl[b] = (ax, s * np.radians(deg), 0 if side == "Right" else 1)
 
+        # each finger bone's line as made (to the next joint; the last, on to the fingertip), for wrapping round a bar
+        self.seg = {}
+        for side in ("Right", "Left"):
+            for f in FINGERS:
+                for i in (1, 2, 3):
+                    b = f"{side}Hand{f}{i}"
+                    if b not in self.h:
+                        continue
+                    nxt = self.h.get(f"{side}Hand{f}{i + 1}")
+                    d = (nxt - self.h[b]) if nxt is not None else nrm(self.h[b] - self.h[f"{side}Hand{f}{i - 1}"]) * FINGER.get(f"{f}{i}", [0.025])[0]
+                    self.seg[b] = (d, FINGER.get(f"{f}{i}", [0, 0.011])[1])
+
     def _rest_X(self, k):
         if isinstance(k, str):      # a toe: its foot's
             return self.rest[PART["ft" + k[-1]]][:, 0]
@@ -161,8 +183,9 @@ class Athlete:
             return FWD
         return self.h[z] - self.h[a]
 
-    def pose(self, fr):
-        """one frame of the export -> {bone: (R, head)}: the bone's turn from as made, and where its joint is now"""
+    def pose(self, fr, wrap=True):
+        """one frame of the export -> {bone: (R, head)}: the bone's turn from as made, and where its joint is now
+        (wrap=False leaves the fingers at the app's grip: quicker, and nothing but the fingers differs)"""
         F = [app_frame(b) for b in fr["bones"]]
         toe = {S: frame3(A2B @ np.array(fr["toe"][S]["y"]), A2B @ np.array(fr["toe"][S]["x"])) for S in ("R", "L")}
         out = {}
@@ -206,7 +229,128 @@ class Athlete:
                     if np.linalg.norm(ax) > 1e-9:
                         R = axis_angle(ax, np.arccos(np.clip(np.dot(d, flat), -1, 1))) @ R
             out[b] = (R, head)
+        self._twist(out)
+        if wrap:
+            self._wrap(out, fr)
         return out
+
+    def _twist(self, out):
+        """the forearm takes part of the hand's turn about the forearm's line, as the radius rolls over the ulna, so the
+        skin turns along the whole forearm instead of wringing at the wrist. Only the forearm's turn about its own line
+        changes: the wrist, the hand and everything after it stay exactly where they were."""
+        for side in ("Right", "Left"):
+            fa, hd = side + "ForeArm", side + "Hand"
+            if fa not in out or hd not in out:
+                continue
+            Rf, Rh = out[fa][0], out[hd][0]
+            u = nrm(self.h[hd] - self.h[fa])                       # the forearm's line, as made
+            rel = Rf.T @ Rh                                        # the hand's turn against the forearm's, as made
+            w = np.sqrt(max(0.0, 1 + np.trace(rel))) / 2
+            v = np.array([rel[2, 1] - rel[1, 2], rel[0, 2] - rel[2, 0], rel[1, 0] - rel[0, 1]]) / (4 * max(w, 1e-9))
+            tw = 2 * np.arctan2(np.dot(v, u), w)                   # its twist about the forearm's line (swing-twist)
+            tw = (tw + np.pi) % (2 * np.pi) - np.pi
+            out[fa] = (Rf @ axis_angle(u, TWIST_SHARE * tw), out[fa][1])
+
+    def grip_point(self, out, side, r):
+        """where the middle line of a bar of radius r lies in this hand: across the base of the fingers, on the palm"""
+        Rh, w = out[side + "Hand"]
+        kn = np.mean([out[f"{side}Hand{f}1"][1] for f in ("Index", "Middle", "Ring", "Pinky")], 0)
+        u = nrm(kn - w)
+        n = Rh @ PALM[side]
+        n = nrm(n - u * np.dot(n, u))
+        return w + (kn - w) * GRIP_ALONG + n * (PALM_SKIN + r)
+
+    def hand_shifts(self, out, fr):
+        """for each hand holding a bar: (how far the bar, as exported, is from lying in that hand, the hold, the bar)"""
+        res = {}
+        for side, w in zip(("Right", "Left"), fr.get("wrap") or []):
+            k, mode = w
+            if k is None or k < 0 or side + "Hand" not in out:
+                continue
+            pr = fr["props"][k]
+            t = pr["tube"]
+            a, z = A2B @ np.array(t[:3]), A2B @ np.array(t[3:6])
+            g = self.grip_point(out, side, pr["r"])
+            d = z - a
+            tt = np.clip(np.dot(g - a, d) / max(np.dot(d, d), 1e-12), 0, 1)
+            res[side] = (g - (a + d * tt), mode, k)
+        return res
+
+    def held_shift(self, out, fr, pos, hold="both"):
+        """how far a piece of equipment the hands hold moves this frame so the bar lies in the athlete's hands: one
+        move for a bar in both hands (the middle of the two), each hand's own for dumbbells (the piece nearest it)"""
+        hs = {s: v for s, (v, mode, _) in self.hand_shifts(out, fr).items() if mode != "fixed"}
+        if not hs:          # nothing recognised in the hands: keep the app's wrist-to-equipment spacing
+            hs = {s: out[s + "Hand"][1] - A2B @ np.array(fr["joints"]["wr" + s[0]]) for s in ("Right", "Left")}
+        if hold == "each":
+            near = min(hs, key=lambda s_: np.linalg.norm(pos - out[s_ + "Hand"][1]))
+            return hs[near]
+        return np.mean(list(hs.values()), 0)
+
+    def _wrap(self, out, fr):
+        """each finger closes round the bar the hand holds: joint by joint from the knuckle, a finger bends until its
+        skin meets the bar, so the fingers lie round it instead of making a fist beside it. The bar is where the film
+        puts it (render.py held_shift): moved with the athlete's hands if it is held, or where it stands if it is fixed."""
+        info = fr.get("wrap")
+        if not info or not self.seg:
+            return
+        hs = self.hand_shifts(out, fr)
+        for side, (k, mode) in zip(("Right", "Left"), info):
+            if k is None or k < 0 or side + "Hand" not in out:
+                continue
+            t = fr["props"][k]["tube"]
+            a0 = A2B @ np.array(t[:3])
+            sh = np.zeros(3) if mode == "fixed" else (hs[side][0] if mode == "each" else self.held_shift(out, fr, a0, "both"))
+            a, z, r = a0 + sh, A2B @ np.array(t[3:6]) + sh, fr["props"][k]["r"]
+            for f in FINGERS:
+                parent = side + "Hand"
+                for i in (1, 2, 3):
+                    b = f"{side}Hand{f}{i}"
+                    if b not in self.seg or b not in self.curl:
+                        break
+                    Rp, hp = out[parent]
+                    head = hp + Rp @ (self.h[b] - self.h[parent])
+                    ax, full, s = self.curl[b]
+                    ang = contact_angle(Rp, head, ax, full, self.seg[b], a, z, r, fr["grip"][s])
+                    out[b] = (Rp @ axis_angle(ax, ang), head)
+                    parent = b
+
+
+def _bar_dist(pts, a, z):
+    d = z - a
+    tt = np.clip((pts - a) @ d / max(np.dot(d, d), 1e-12), 0, 1)
+    return np.linalg.norm(a + np.outer(tt, d) - pts, axis=1)
+
+
+def contact_angle(Rp, head, ax, full, seg, a, z, r, grip):
+    """how far one finger bone bends (towards the palm, the way a fist closes) until its skin first meets the bar.
+    It may open up to 20 degrees if the bar sits right in the knuckle; if it never meets the bar, the app's grip."""
+    d, thick = seg
+    sgn = 1.0 if full >= 0 else -1.0
+    lim = abs(full) * 1.25
+    S = np.array([0.33, 0.66, 1.0])
+
+    def gap(th):
+        pts = head + np.outer(S, Rp @ (axis_angle(ax, sgn * th) @ d))
+        return float(_bar_dist(pts, a, z).min() - (r + thick))
+    lo = -np.radians(20)
+    if gap(lo) <= 0:
+        return sgn * lo
+    step = np.radians(4)
+    th = lo
+    while th < lim:
+        nxt = min(th + step, lim)
+        if gap(nxt) <= 0:
+            a_, b_ = th, nxt
+            for _ in range(8):
+                m = (a_ + b_) / 2
+                if gap(m) <= 0:
+                    b_ = m
+                else:
+                    a_ = m
+            return sgn * a_
+        th = nxt
+    return full * grip
 
 
 def from_glb(path, scale, rest_frames):

@@ -29,14 +29,15 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 python3 - <<PY
 import json
 g = json.load(open("render-lab/gpu-batch.json"))
-json.dump({"quality": g.get("quality", "final"), "fps": g.get("fps", 60), "exercises": "${EXERCISES}".split(",")}, open("render-lab/batch.json", "w"))
+json.dump({"quality": g.get("quality", "final"), "fps": g.get("fps", 30), "exercises": "${EXERCISES}".split(",")}, open("render-lab/batch.json", "w"))
 PY
 python3 render-lab/tools/plan.py
 
-V=4.2.0
+V=$(python3 render-lab/tools/blender_version.py)          # the same Blender as the free machines (render-lab/blender.json)
 say "fetching Blender $V"
 mkdir -p /opt/blender
-curl -fsSL "https://download.blender.org/release/Blender4.2/blender-${V}-linux-x64.tar.xz" | tar -xJ -C /opt/blender --strip-components=1
+curl -fsSL "https://download.blender.org/release/Blender${V%.*}/blender-${V}-linux-x64.tar.xz" | tar -xJ -C /opt/blender --strip-components=1
+nvidia-smi --query-gpu=name,driver_version --format=csv,noheader || true
 
 QUALITY=$(python3 -c "import json;print(json.load(open('render-lab/build/plan.json'))['quality'])")
 mkdir -p render-lab/build/frames
