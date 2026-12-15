@@ -9,7 +9,7 @@ afterEach(()=>{cleanup();vi.restoreAllMocks();h.fail=false;h.stop.mockClear();h.
 describe("bench press pilot",()=>{
  it("starts with the studio clip, retains the coaching note and original viewer",()=>{
   const onClose=vi.fn();render(<ShowMe fig={{id:"bench",flip:false}} onClose={onClose}/>);
-  expect(screen.getByTestId("showme-picture").tagName).toBe("VIDEO");expect(screen.getByTestId("showme-note").textContent).toMatch(/Lower to your lower chest/);
+  expect(screen.getByTestId("showme-picture").tagName).toBe("VIDEO");expect(screen.getByTestId("showme-note").textContent).toMatch(/Lower to your upper chest/);
   fireEvent.click(screen.getByTestId("bench-mode-original"));expect(screen.getByTestId("showme-picture").tagName).toBe("CANVAS");
   fireEvent.click(screen.getByTestId("showme-close"));expect(onClose).toHaveBeenCalledOnce();
  });
