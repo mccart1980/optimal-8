@@ -15,6 +15,9 @@ is placed. The fingers curl about the knuckles by the app's grip (0 open, 1 a fi
 Coordinates: everything here is Blender's world (z up, x forward, -y the body's right). The app's are
 x forward, y up, z right; A2B turns one into the other.
 """
+import json
+import os
+
 import numpy as np
 
 A2B = np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]])
@@ -42,12 +45,17 @@ for S, side in (("R", "Right"), ("L", "Left")):
         side + "UpLeg": (PART["th" + S], side + "UpLeg", side + "Leg"),
         side + "Leg": (PART["sn" + S], side + "Leg", side + "Foot"),
         side + "Foot": (PART["ft" + S], side + "Foot", side + "ToeBase"),
-        side + "ToeBase": ("toe" + S, side + "ToeBase", "+fwd"),
+        side + "ToeBase": (PART["ft" + S], side + "ToeBase", "+fwd"),
     })
 # bones turned by how the app's part turns from its own rest pose, rather than laid along the app's line: the feet.
 # The athlete's foot (ankle to the ball of the foot) slopes more steeply than the app's, so laying it along the
 # app's line would lift the toes off the floor; turning it as the app's foot turns keeps the sole flat
-FROM_REST = {"LeftFoot", "RightFoot"}
+FROM_REST = {"LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase"}
+# the athlete's soles as modelled slope from heel to ball (heels a few centimetres up); the feet are turned flat by this much
+try:
+    FOOT_PITCH = np.radians(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "athlete.json"))).get("foot_pitch_deg", 0.0))
+except (OSError, ValueError):
+    FOOT_PITCH = 0.0
 # bones that move with another as one piece
 RIGID = {"LeftShoulder": "Spine2", "RightShoulder": "Spine2"}
 CURL = {1: 75.0, 2: 95.0, 3: 65.0}           # degrees each finger joint bends in a full fist
@@ -167,6 +175,8 @@ class Athlete:
                     Fk = toe[k[-1]] if isinstance(k, str) else F[k]
                     Rs.append(Fk @ G.T)
                 R = Rs[0] if len(Rs) == 1 else slerp_rot(Rs[0], Rs[1], 0.5)
+                if b in ("LeftFoot", "RightFoot") and FOOT_PITCH:
+                    R = R @ axis_angle(np.array([0.0, 1.0, 0.0]), -FOOT_PITCH)     # toes up about the ankle: the sole flat
             elif b in RIGID:
                 R = out[RIGID[b]][0]
             elif b in self.curl and par in out:
@@ -183,6 +193,14 @@ class Athlete:
             else:
                 Rp, hp = out[par]
                 head = hp + Rp @ (self.h[b] - self.h[par])
+            if b in ("LeftToeBase", "RightToeBase") and head[2] < 0.08:
+                # toes bend at the ball of the foot and never go into the floor: up on the balls of the feet, they lie flat
+                d = R @ FWD
+                if d[2] < 0:
+                    flat = nrm(np.array([d[0], d[1], 0.0]))
+                    ax = np.cross(d, flat)
+                    if np.linalg.norm(ax) > 1e-9:
+                        R = axis_angle(ax, np.arccos(np.clip(np.dot(d, flat), -1, 1))) @ R
             out[b] = (R, head)
         return out
 

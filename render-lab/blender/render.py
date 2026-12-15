@@ -205,6 +205,19 @@ else:
         p_, i_, d_ = kd.find(v.co)
         lab[v.index] = labels[i_]; far = max(far, d_)
     log(f"muscle map: by nearest point, furthest {far:.5f}")
+# the heels belong to the feet (the model has them on the shins, so they'd lift whenever a shin leans): the same
+# weights the settling used (blender/skinning.py), given to Blender's armature
+import skinning  # noqa: E402
+SKIN = skinning.Skin(os.path.join(ASSETS, ATH["file"]), S, MOTION["rest"])
+if nv == len(SKIN.bind):
+    groups = {g.name.split(":")[-1]: g for g in body.vertex_groups}
+    for vi in np.where(SKIN.changed)[0]:
+        for j in np.where(SKIN.dense[vi] > 0)[0]:
+            groups[SKIN.names[j]].add([int(vi)], float(SKIN.dense[vi, j]), "REPLACE")
+        for j in np.where((SKIN.dense[vi] == 0))[0]:
+            if SKIN.names[j] in ("RightLeg", "LeftLeg"):
+                groups[SKIN.names[j]].remove([int(vi)])
+    log(f"heels: {int(SKIN.changed.sum())} points of skin handed from the shins to the feet")
 work = np.array(MOTION["work"], dtype=float)
 w = np.where(lab < len(work), work[np.minimum(lab, len(work) - 1)], 0.0)
 red, pink = (w >= 1.5).astype(float), ((w >= 0.5) & (w < 1.5)).astype(float)
@@ -689,14 +702,15 @@ def around(turn, rise, reach):
     return np.array([centre[0], centre[1], 0.0]) + d * reach + np.array([0, 0, rise])
 
 
-LIGHTS = {"key": 420.0, "top": 520.0, "rim": 560.0, "fill": 45.0, "kick": 140.0}
+# watts, set so the key gives the silver skin about 5 W/m2 (bright mid-tones), the floor under the athlete about 1.5 W/m2
+LIGHTS = {"key": 180.0, "top": 60.0, "rim": 150.0, "fill": 20.0, "kick": 50.0}
 LIGHTS.update(CFG.get("lights", {}))
-light("key", "AREA", LIGHTS["key"], (1.0, 0.96, 0.92), around(48, 2.5, 2.7), size=1.6, size_y=1.1, spread=75)
-light("top", "AREA", LIGHTS["top"], (1.0, 0.98, 0.95), np.array([centre[0], centre[1], 3.2]), size=1.3, shape="DISK", aim=np.array([centre[0], centre[1], 0.0]), spread=55)
-light("rim left", "AREA", LIGHTS["rim"], (0.82, 0.88, 1.0), around(140, 1.7, 2.3), size=0.35, size_y=2.0, spread=50)
-light("rim right", "AREA", LIGHTS["rim"], (0.82, 0.88, 1.0), around(-140, 1.7, 2.3), size=0.35, size_y=2.0, spread=50)
-light("fill", "AREA", LIGHTS["fill"], (0.86, 0.9, 1.0), around(-35, 0.9, 3.6), size=2.4, spread=90)
-light("kicker", "AREA", LIGHTS["kick"], (0.9, 0.93, 1.0), around(-95, 0.5, 2.4), size=0.6, size_y=1.2, spread=45)
+light("key", "AREA", LIGHTS["key"], (1.0, 0.96, 0.92), around(48, 2.5, 2.7), size=1.6, size_y=1.1)
+light("top", "AREA", LIGHTS["top"], (1.0, 0.98, 0.95), np.array([centre[0], centre[1], 3.2]), size=1.3, shape="DISK", aim=np.array([centre[0], centre[1], 0.0]))
+light("rim left", "AREA", LIGHTS["rim"], (0.82, 0.88, 1.0), around(140, 1.7, 2.3), size=0.35, size_y=2.0)
+light("rim right", "AREA", LIGHTS["rim"], (0.82, 0.88, 1.0), around(-140, 1.7, 2.3), size=0.35, size_y=2.0)
+light("fill", "AREA", LIGHTS["fill"], (0.86, 0.9, 1.0), around(-35, 0.9, 3.6), size=2.4)
+light("kicker", "AREA", LIGHTS["kick"], (0.9, 0.93, 1.0), around(-95, 0.5, 2.4), size=0.6, size_y=1.2)
 
 # ------------------------------------------------------------------ render settings
 r = scene.render
@@ -806,7 +820,10 @@ for i in range(FIRST, LAST + 1):
             dist = float(np.linalg.norm(a + d * tt - g)) - rr_
             best = dist if best is None else min(best, dist)
         gaps[s] = best
-    Vb = V[~HAND_PTS]
+    near_grip = np.zeros(len(V), bool)
+    for s in ("Right", "Left"):
+        near_grip |= np.linalg.norm(V - hand_grip(P, s), axis=1) < 0.06
+    Vb = V[~HAND_PTS & ~near_grip]
     for k, pr in enumerate(fr["props"]):
         if pr.get("ink") == "hot" or "ring" in pr or "ball" in pr:
             continue

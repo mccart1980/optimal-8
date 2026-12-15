@@ -50,8 +50,11 @@ class Skin:
         sk = G["skins"][0]
         self.names = [G["nodes"][k]["name"].split(":")[-1] for k in sk["joints"]]
         self.athlete = RT.from_glb(glb_path, scale, rest_frames)
-        top = self.joint[np.arange(len(self.joint)), self.weight.argmax(1)]
-        self.main_bone = np.array(self.names)[top]          # the bone that moves each point most
+        dense = np.zeros((len(self.bind), len(self.names)))
+        for k in range(self.joint.shape[1]):
+            np.add.at(dense, (np.arange(len(self.bind)), self.joint[:, k]), self.weight[:, k])
+        self.dense, self.changed = heel_to_foot(dense, self.names, self.bind, self.athlete.h)
+        self.main_bone = np.array(self.names)[self.dense.argmax(1)]          # the bone that moves each point most
 
     def pose(self, fr):
         """(bone pose from retarget.py, posed skin points in Blender's world)"""
@@ -61,11 +64,26 @@ class Skin:
             R, h = P[n]
             M[j, :, :3] = R
             M[j, :, 3] = h - R @ self.athlete.h[n]
-        V = np.zeros_like(self.bind)
-        for k in range(4):
-            Mk = M[self.joint[:, k]]
-            V += self.weight[:, k:k + 1] * (np.einsum("nij,nj->ni", Mk[:, :, :3], self.bind) + Mk[:, :, 3])
-        return P, V
+        moved = np.einsum("jik,nk->nji", M[:, :, :3], self.bind) + M[:, :, 3][None]       # every point by every bone
+        return P, np.einsum("nj,nji->ni", self.dense, moved)
 
     def points_of(self, *bones):
         return np.isin(self.main_bone, bones)
+
+
+def heel_to_foot(dense, names, bind, heads):
+    """The athlete's heels are weighted to the shins, so they'd lift whenever the shin leans (a squat, a lunge).
+    Skin below the ankle belongs to the foot: hand it over, fully from 3 cm below the ankle, none above it.
+    Returns the new weights and the points changed (Blender's armature gets the same weights, render.py)."""
+    dense = dense.copy()
+    changed = np.zeros(len(bind), bool)
+    for side in ("Right", "Left"):
+        leg, foot = names.index(side + "Leg"), names.index(side + "Foot")
+        ank = heads[side + "Foot"]
+        near = (np.abs(bind[:, 1] - ank[1]) < 0.09) & (dense[:, leg] > 0)
+        f = np.clip((ank[2] + 0.005 - bind[:, 2]) / 0.035, 0.0, 1.0) * near
+        moving = f > 0
+        dense[moving, foot] += dense[moving, leg] * f[moving]
+        dense[moving, leg] *= 1.0 - f[moving]
+        changed |= moving
+    return dense, changed
