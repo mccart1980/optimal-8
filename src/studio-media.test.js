@@ -12,7 +12,8 @@ import { MOVES } from "./moves.js";
    its own to fall back to, and the offline store keeps them.
    Bench press Studio v4 (brief 69); Batch 1A: the dip and the
    weighted dip; Batch 1B: the back squat, the pull-up and the two
-   weighted chin-ups (their SHA256.json).
+   weighted chin-ups (their SHA256.json); Batch 1C: the Romanian
+   deadlift (its SHA256.json).
    ================================================================ */
 const APPROVED = {
   "bench-studio-v4/front.jpg": "9652ce68a4041701228bdf6c9618f55d6febff9744cf4649134ccbe38f9a873e",
@@ -33,6 +34,8 @@ const APPROVED = {
   "studio/chin_under-approved/quarter.mp4": "a5792040d851ce2577a909ddfca5d2cec3cb6a34bc1ddd6bbd73b975f2845395",
   "studio/chin_over-approved/front.jpg": "a538556b7ff9c8e3050f4a85609d55cd88385fbd053eaf86326f4a1913bd05d2",
   "studio/chin_over-approved/front.mp4": "6a47907de45eb6cf33ada0848d61f9b32521226ca33ef264bb3a07ac59abf995",
+  "studio/rdl-trial/quarter.jpg": "f0f665dc20ed2bbdf2d398d986ad7b875e1b440ac85e2340893d8e37a1d3df49",
+  "studio/rdl-trial/quarter.mp4": "8d632f7294e2b2ed107982cd78d9a6a03e20d2ddd81ec63c28346d42d33f1091",
 };
 const repo = (p) => new URL("../" + p, import.meta.url), pub = (p) => repo("public/" + p);
 const sha = (p) => createHash("sha256").update(readFileSync(pub(p))).digest("hex");
@@ -46,7 +49,7 @@ describe("the approved studio clips", () => {
     expect(shipped).toEqual(Object.keys(APPROVED).filter((p) => p.startsWith("studio/")).sort());
   });
   it("every exercise in the studio library has its clip, its poster and its own figure, and only the approved ones are there", () => {
-    expect(Object.keys(STUDIO_LIBRARY)).toEqual(["dip_bw", "dip", "squat", "pull_up", "chin_under", "chin_over"]);
+    expect(Object.keys(STUDIO_LIBRARY)).toEqual(["dip_bw", "dip", "squat", "pull_up", "chin_under", "chin_over", "rdl"]);
     Object.entries(STUDIO_LIBRARY).forEach(([id, e]) => {
       expect([id, !!MOVES[id]]).toEqual([id, true]);
       expect(e.views).toContain(e.defaultView);

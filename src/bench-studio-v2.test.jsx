@@ -27,7 +27,7 @@ describe("Bench studio v2", () => {
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
   it("does not alter other exercise viewers", () => {
-    render(<ShowMe fig={{ id: "rdl", flip: false }} onClose={() => {}} />);
+    render(<ShowMe fig={{ id: "cs_row", flip: false }} onClose={() => {}} />);
     expect(screen.queryByTestId("studio-stage")).toBeNull();
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
