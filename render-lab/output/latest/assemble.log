@@ -3,11 +3,14 @@
 Quality: probe
 
 ## Bench press (bench): NOT PASSED
-- ✓ probe: 132 frames checked: floor 7.6 cm, equipment 4.0 cm, hands (15.4, 17.34)
+- settled onto the equipment: body moved 2.6 cm, bar 3.5 cm, feet 2.9 cm (body into pads 3.4 → 0.8 cm, bar into body 1.4 → 0.4 cm)
+- ✓ probe: 132 frames checked: floor 0.0 cm, equipment 0.8 cm, bar into body 1.4 cm, hands (1.28, 1.35)
 
 ## Back squat (squat): NOT PASSED
-- ✓ probe: 125 frames checked: floor 4.1 cm, equipment 1.2 cm, hands (13.83, 18.34)
+- settled onto the equipment: body moved 0.0 cm, bar 3.5 cm, feet 2.9 cm (body into pads 0.0 → 0.0 cm, bar into body 1.3 → 0.4 cm)
+- ✓ probe: 125 frames checked: floor 0.0 cm, equipment 0.0 cm, bar into body 0.0 cm, hands (1.16, 1.47)
 
 ## Chest-supported dumbbell row (cs_row): NOT PASSED
-- ✓ probe: 120 frames checked: floor 9.1 cm, equipment 5.0 cm, hands (1.28, 1.56)
+- settled onto the equipment: body moved 4.1 cm, bar 0.0 cm, feet 2.0 cm (body into pads 4.1 → 0.8 cm, bar into body 0.0 → 0.0 cm)
+- ✓ probe: 120 frames checked: floor 0.0 cm, equipment 0.8 cm, bar into body 0.0 cm, hands (1.28, 1.56)
 
