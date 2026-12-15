@@ -4,6 +4,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { ShowMe } from "./showme.jsx";
 import { MOVES } from "./moves.js";
 import { C } from "./ui.jsx";
+import { STUDIO_LIBRARY } from "./studio-library.js";
 vi.mock("./figure-gl.js", () => ({ mountFigure: () => ({ kind: "3d", play() {}, slow() {}, stop() {}, turn() {}, view() { return "front"; } }) }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe("Bodyweight dip studio trial", () => {
@@ -96,5 +97,68 @@ describe("Dip studio playback", () => {
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
     expect(screen.getByTestId("showme").getAttribute("data-flip")).toBe("1");
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+/* Batch 1B: the back squat, the pull-up and the two weighted chin-ups, each on its one approved view; the dips as they were */
+describe("Batch 1B studio clips", () => {
+  const B = { squat: ["studio/squat-approved", "front", "QUADS / GLUTES / ADDUCTORS"], pull_up: ["studio/pull_up-approved", "front", "LATS / BICEPS / UPPER BACK"],
+    chin_under: ["studio/chin_under-approved", "quarter", "LATS / BICEPS / UPPER BACK"], chin_over: ["studio/chin_over-approved", "front", "LATS / BICEPS / UPPER BACK"] };
+  const esc = (s) => s.replace(/[/.]/g, "\\$&");
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => "blob:studio/1"); URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(4);
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  });
+  afterEach(() => { vi.restoreAllMocks(); delete URL.createObjectURL; delete URL.revokeObjectURL; });
+  for (const id of Object.keys(B)) it(id + ": its own approved clip on its one view, enlarged with its framed poster; PAUSE, SLOW and the original figure", async () => {
+    const [folder, view, muscles] = B[id];
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array(64)], { type: "video/mp4" }) })));
+    render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
+    const s = screen.getByTestId("showme");
+    expect([s.getAttribute("data-kind"), s.getAttribute("data-figure")]).toEqual(["studio", id]);
+    expect(screen.getByTestId("showme-name").textContent).toBe(MOVES[id].name.toUpperCase());
+    expect(screen.getByTestId("showme-note").textContent).toBe(MOVES[id].note + ".");
+    expect([...s.querySelectorAll("[data-testid^=studio-angle-]")].map((b) => b.getAttribute("data-testid") + "=" + b.getAttribute("aria-pressed"))).toEqual(["studio-angle-" + view + "=true"]);
+    expect(screen.getByTestId("showme-angle").textContent).toBe("ONE VIEW"); expect(screen.getByTestId("showme-angle").disabled).toBe(true);
+    expect([...s.querySelectorAll("div")].some((d) => d.textContent === "● " + muscles && d.style.color === C.bad)).toBe(true);
+    const video = await waitFor(() => { const v = document.querySelector("video"); expect(v).toBeTruthy(); return v; });
+    expect(fetch).toHaveBeenCalledTimes(1); expect(fetch.mock.calls[0][0]).toMatch(new RegExp(esc(folder + "/" + view) + "\\.mp4$"));
+    /* the picture is 300×300 centred in the 540×540 clip, and the poster likewise: both enlarged ×1.8 together */
+    expect(video.getAttribute("poster")).toMatch(new RegExp(esc(folder + "/" + view) + "\\.jpg$"));
+    expect(video.style.transform).toBe("scale(1.8)"); expect(video.style.opacity).toBe("1"); expect(screen.queryByTestId("studio-poster")).toBeNull();
+    fireEvent.loadedMetadata(video);
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled(); expect(video.playbackRate).toBe(1);
+    fireEvent.click(screen.getByTestId("showme-slow")); expect(video.playbackRate).toBeCloseTo(1 / 3);
+    fireEvent.click(screen.getByTestId("showme-play")); expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled(); expect(screen.getByTestId("showme-play").textContent).toBe("PLAY");
+    fireEvent.click(screen.getByTestId("studio-original"));
+    expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
+    expect(screen.getByTestId("showme").getAttribute("data-figure")).toBe(id);
+  });
+  it("a clip that can't be had: its framed poster, enlarged the same, and the original figure still offered", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
+    render(<ShowMe fig={{ id: "squat", flip: false }} onClose={() => {}} />);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/unavailable/));
+    const img = screen.getByTestId("showme-picture");
+    expect(img.tagName).toBe("IMG"); expect(img.getAttribute("src")).toMatch(/studio\/squat-approved\/front\.jpg$/); expect(img.style.transform).toBe("scale(1.8)");
+    fireEvent.click(screen.getByTestId("studio-original"));
+    expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
+  });
+  it("a left-side card opens the original figure, mirrored", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    render(<ShowMe fig={{ id: "pull_up", flip: true }} onClose={() => {}} />);
+    expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d"); expect(screen.getByTestId("showme").getAttribute("data-flip")).toBe("1");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("the dips keep their entries exactly; the bench press keeps its own Studio v4", () => {
+    expect(JSON.parse(JSON.stringify(STUDIO_LIBRARY.dip_bw))).toEqual({ folder: "studio/dip_bw-approved", defaultView: "quarter", views: ["quarter"], muscles: "CHEST / TRICEPS / FRONT DELTS" });
+    expect(JSON.parse(JSON.stringify(STUDIO_LIBRARY.dip))).toEqual({ folder: "studio/dip", defaultView: "quarter", views: ["quarter"], muscles: "CHEST / TRICEPS / FRONT DELTS",
+      insets: { quarter: { frame: [540, 680], picture: [276, 346] } } });
+    expect(Object.hasOwn(STUDIO_LIBRARY, "bench")).toBe(false);
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
+    render(<ShowMe fig={{ id: "bench", flip: false }} onClose={() => {}} />);
+    expect(screen.getByTestId("studio-angle-side").getAttribute("aria-pressed")).toBe("true");
+    expect([...screen.getByTestId("showme").querySelectorAll("[data-testid^=studio-angle-]")].length).toBe(3);
   });
 });

@@ -61,11 +61,13 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
   };
   const unavailable = !!failed[angle];
   // An inset clip (studio-library.js) is enlarged about its centre on screen until its picture fills the stage
-  // as a whole clip would; the file is untouched. Its own poster is the picture alone, so it waits unscaled
-  // under the video until the first frame is ready rather than being enlarged with it.
+  // as a whole clip would; the file is untouched. A poster with the clip's frame is enlarged with it; a poster
+  // that is the picture alone waits unscaled under the video until the first frame is ready.
   const inset = config.insets && config.insets[angle];
   const zoom = inset ? Math.min(inset.frame[0] / inset.picture[0], inset.frame[1] / inset.picture[1]) : 1;
-  const ready = !inset || !!shown[angle];
+  const posterZoom = inset && inset.posterFramed ? zoom : 1;
+  const underlay = !!inset && !inset.posterFramed;
+  const ready = !underlay || !!shown[angle];
   const firstFrame = () => setShown(old => old[angle] ? old : { ...old, [angle]: true });
   return createPortal(
     <div data-testid="showme" data-figure={fig.id} data-flip="0" data-kind="studio" role="dialog" aria-label={"Show me: " + move.name}
@@ -79,8 +81,8 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
           onPointerDown={e => { swipe.current = e.clientX; }} onPointerCancel={() => { swipe.current = null; }} onPointerUp={e => { if (swipe.current !== null) { const dx = e.clientX - swipe.current; if (Math.abs(dx) > 35) cycle(dx < 0 ? 1 : -1); } swipe.current = null; }}>
           {src && !unavailable ? <>
             {ready ? null : <img data-testid="studio-poster" src={asset(angle, "jpg")} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", display: "block" }} />}
-            <video key={angle} ref={video} data-testid="showme-picture" data-zoom={zoom === 1 ? undefined : zoom.toFixed(4)} src={src} poster={inset ? undefined : asset(angle, "jpg")} muted playsInline loop preload="auto" onLoadedMetadata={onMetadata} onLoadedData={firstFrame} onPlaying={firstFrame} onError={() => setFailed(old => ({ ...old, [angle]: true }))} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: zoom === 1 ? "none" : `scale(${zoom})`, opacity: ready ? 1 : 0 }} />
-          </> : <img data-testid="showme-picture" src={asset(angle, "jpg")} alt={move.name + " studio view"} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: "none" }} />}
+            <video key={angle} ref={video} data-testid="showme-picture" data-zoom={zoom === 1 ? undefined : zoom.toFixed(4)} src={src} poster={underlay ? undefined : asset(angle, "jpg")} muted playsInline loop preload="auto" onLoadedMetadata={onMetadata} onLoadedData={firstFrame} onPlaying={firstFrame} onError={() => setFailed(old => ({ ...old, [angle]: true }))} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: zoom === 1 ? "none" : `scale(${zoom})`, opacity: ready ? 1 : 0 }} />
+          </> : <img data-testid="showme-picture" src={asset(angle, "jpg")} alt={move.name + " studio view"} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: posterZoom === 1 ? "none" : `scale(${posterZoom})` }} />}
           <span style={{ ...mno, position: "absolute", top: 8, left: 8, background: C.card2, color: C.chalk, borderRadius: RAD.s, padding: "5px 8px", fontSize: FS.cap, fontWeight: 800 }}>{VIEWS.find(x => x[0] === angle)[1]} VIEW</span>
         </div>
         {(!src || unavailable) && <p role="status" style={{ ...bdy, color: C.ash, margin: "6px 0" }}>{unavailable ? "Studio clip unavailable. Choose another view or the original illustration." : "Loading studio animation…"}</p>}
