@@ -1,0 +1,35 @@
+{
+ "file": "bench.glb",
+ "bytes": 2245716,
+ "checks": {
+  "well formed": {
+   "pass": true,
+   "detail": "glTF 2.0, 8 meshes, 67 nodes, 1 skin, 1 animation, numbers all finite: True"
+  },
+  "every frame, at its frame rate": {
+   "pass": true,
+   "detail": "265 frames at 60.0 a second (265 expected at 60), 4.42 s a repetition"
+  },
+  "seamless loop": {
+   "pass": true,
+   "detail": "last sample to first: 0.00e+00"
+  },
+  "same movement as the films": {
+   "pass": true,
+   "detail": "skin within 0.00 mm of the films' settled pose on 9 frames; lowest point 0.0 cm off the floor"
+  },
+  "working muscles coloured": {
+   "pass": true,
+   "detail": "872 points of skin red for chest, triceps, frontDelt"
+  },
+  "nothing broken": {
+   "pass": true,
+   "detail": "18828 triangles, weights sum to 1, every index in range"
+  },
+  "small enough for phones": {
+   "pass": true,
+   "detail": "2.25 MB"
+  }
+ },
+ "pass": true
+}
