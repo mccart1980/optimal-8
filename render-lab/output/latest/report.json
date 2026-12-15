@@ -1,13 +1,13 @@
 [
  {
-  "id": "bench",
-  "name": "Bench press",
-  "frames_expected": 132,
-  "frames_rendered": 132,
+  "id": "squat",
+  "name": "Back squat",
+  "frames_expected": 125,
+  "frames_rendered": 125,
   "checks": {
    "movement true to the app": {
     "pass": true,
-    "detail": "largest change to a joint's bend 6.1 degrees (knee R); 12 at most"
+    "detail": "largest change to a joint's bend 8.2 degrees (knee R); 12 at most"
    },
    "every frame rendered": {
     "pass": true,
@@ -15,11 +15,11 @@
    },
    "30 fps, one repetition": {
     "pass": true,
-    "detail": "132 frames at 30/1 fps, 4.40 s, 1080x1080, h264 yuv420p"
+    "detail": "125 frames at 30/1 fps, 4.17 s, 1080x1080, h264 yuv420p"
    },
    "seamless loop": {
     "pass": true,
-    "detail": "last frame to first 2.27; ordinary step up to 3.03"
+    "detail": "last frame to first 1.89; ordinary step up to 5.43"
    },
    "no blank frames": {
     "pass": true,
@@ -31,11 +31,11 @@
    },
    "body not inside the equipment": {
     "pass": true,
-    "detail": "deepest 1.8 cm (a bench pad may give up to 2 cm)"
+    "detail": "deepest 0.0 cm (a bench pad may give up to 2 cm)"
    },
    "bar on the body, not in it": {
     "pass": true,
-    "detail": "deepest 0.1 cm (skin gives up to 1 cm under a bar)"
+    "detail": "deepest 0.0 cm (skin gives up to 1 cm under a bar)"
    },
    "hands on the bar": {
     "pass": true,
@@ -51,181 +51,23 @@
    },
    "plates on the floor, not in it": {
     "pass": true,
-    "detail": "lowest 53.6 cm above the floor (never set down)"
+    "detail": "lowest 68.4 cm above the floor (never set down)"
    }
   },
   "video": {
    "codec": "h264",
    "size": "1080x1080",
    "fps": "30/1",
-   "frames": 132,
+   "frames": 125,
    "pix_fmt": "yuv420p",
-   "seconds": 4.4
+   "seconds": 4.166667
   },
   "contacts": {
    "floor_sink_cm": 0.0,
-   "into_equipment_cm": 1.79,
+   "into_equipment_cm": 0.0,
    "hand_gap_cm": [
     0.0,
     0.0
-   ]
-  },
-  "pass": true
- },
- {
-  "id": "squat",
-  "name": "Back squat",
-  "frames_expected": 125,
-  "frames_rendered": 100,
-  "checks": {
-   "movement true to the app": {
-    "pass": true,
-    "detail": "largest change to a joint's bend 8.2 degrees (knee R); 12 at most"
-   },
-   "every frame rendered": {
-    "pass": false,
-    "detail": "missing frames [75, 76, 77, 78, 79, 80, 81, 82, 83, 84]"
-   }
-  }
- },
- {
-  "id": "trap_bar",
-  "name": "Trap bar deadlift",
-  "frames_expected": 138,
-  "frames_rendered": 138,
-  "checks": {
-   "movement true to the app": {
-    "pass": true,
-    "detail": "largest change to a joint's bend 6.2 degrees (shoulder R); 12 at most"
-   },
-   "every frame rendered": {
-    "pass": true,
-    "detail": "all there"
-   },
-   "30 fps, one repetition": {
-    "pass": true,
-    "detail": "138 frames at 30/1 fps, 4.60 s, 1080x1080, h264 yuv420p"
-   },
-   "seamless loop": {
-    "pass": true,
-    "detail": "last frame to first 1.89; ordinary step up to 5.36"
-   },
-   "no blank frames": {
-    "pass": true,
-    "detail": "none"
-   },
-   "nothing through the floor": {
-    "pass": true,
-    "detail": "deepest 0.0 cm"
-   },
-   "body not inside the equipment": {
-    "pass": true,
-    "detail": "deepest 0.0 cm (a bench pad may give up to 2 cm)"
-   },
-   "bar on the body, not in it": {
-    "pass": true,
-    "detail": "deepest 0.0 cm (skin gives up to 1 cm under a bar)"
-   },
-   "hands on the bar": {
-    "pass": true,
-    "detail": "the bar at most 0.1 cm from its place across the base of the fingers"
-   },
-   "fingers round the bar, not through it": {
-    "pass": true,
-    "detail": "fingers at most 0.0 cm into the bar's surface (0.8 allowed); the base of the hand, where the skin folds round the bar, 1.4 cm (2.0 allowed)"
-   },
-   "head clear of the bar": {
-    "pass": true,
-    "detail": "deepest 0.0 cm"
-   },
-   "plates on the floor, not in it": {
-    "pass": true,
-    "detail": "lowest -0.0 cm above the floor (set down on the floor)"
-   }
-  },
-  "video": {
-   "codec": "h264",
-   "size": "1080x1080",
-   "fps": "30/1",
-   "frames": 138,
-   "pix_fmt": "yuv420p",
-   "seconds": 4.6
-  },
-  "contacts": {
-   "floor_sink_cm": 0.0,
-   "into_equipment_cm": 0.0,
-   "hand_gap_cm": [
-    0.05,
-    0.05
-   ]
-  },
-  "pass": true
- },
- {
-  "id": "pull_up",
-  "name": "Pull-up",
-  "frames_expected": 140,
-  "frames_rendered": 140,
-  "checks": {
-   "movement true to the app": {
-    "pass": true,
-    "detail": "largest change to a joint's bend 10.0 degrees (elbow R); 12 at most"
-   },
-   "every frame rendered": {
-    "pass": true,
-    "detail": "all there"
-   },
-   "30 fps, one repetition": {
-    "pass": true,
-    "detail": "140 frames at 30/1 fps, 4.67 s, 1080x1080, h264 yuv420p"
-   },
-   "seamless loop": {
-    "pass": true,
-    "detail": "last frame to first 2.43; ordinary step up to 2.59"
-   },
-   "no blank frames": {
-    "pass": true,
-    "detail": "none"
-   },
-   "nothing through the floor": {
-    "pass": true,
-    "detail": "deepest 0.0 cm"
-   },
-   "body not inside the equipment": {
-    "pass": true,
-    "detail": "deepest 0.0 cm (a bench pad may give up to 2 cm)"
-   },
-   "bar on the body, not in it": {
-    "pass": true,
-    "detail": "deepest 0.0 cm (skin gives up to 1 cm under a bar)"
-   },
-   "hands on the bar": {
-    "pass": true,
-    "detail": "the bar at most 0.2 cm from its place across the base of the fingers"
-   },
-   "fingers round the bar, not through it": {
-    "pass": true,
-    "detail": "fingers at most 0.0 cm into the bar's surface (0.8 allowed); the base of the hand, where the skin folds round the bar, 1.6 cm (2.0 allowed)"
-   },
-   "head clear of the bar": {
-    "pass": true,
-    "detail": "deepest 0.0 cm"
-   }
-  },
-  "video": {
-   "codec": "h264",
-   "size": "1080x1080",
-   "fps": "30/1",
-   "frames": 140,
-   "pix_fmt": "yuv420p",
-   "seconds": 4.666667
-  },
-  "contacts": {
-   "floor_sink_cm": 0.0,
-   "into_equipment_cm": 0.0,
-   "hand_gap_cm": [
-    0.0,
-    0.2
    ]
   },
   "pass": true
