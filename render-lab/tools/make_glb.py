@@ -33,7 +33,7 @@ from skinning import Skin, read_glb  # noqa: E402
 from subdivide import smooth_normals, subdivide, tangents  # noqa: E402
 
 C = RT.A2B.T                      # Blender's axes -> the app's / glTF's (x forward, y up, z right)
-SILVER = np.array([0.280, 0.288, 0.304])      # times the pictures' grey (brought up 2.5 times): the films' silver-grey
+SILVER = np.array([0.264, 0.270, 0.280])      # times the pictures' grey (brought up 2.5 times): the films' satin silver-grey
 RED = np.array([0.980, 0.144, 0.096])         # the working muscles
 ROSE = np.array([0.560, 0.200, 0.180])        # the helping muscles: a darker, quieter red
 BRIGHTEN = 2.5
@@ -380,7 +380,9 @@ def make(motion_path, out_path):
         arr[:] = f[weld]            # the smoothed amount; sharpened to a clean edge where it's drawn
 
     # one level of smoothing for the skin (as the films have), seams kept; texture, weights and muscles carried
-    P2, T2, A2 = subdivide(pos, idx.reshape(-1, 3), {"uv": uv, "w": dense, "m": np.stack([red, rose], 1)})
+    from skinning import cavity
+    crease, crown = cavity(sk.bind, idx.reshape(-1, 3).astype(np.int64))
+    P2, T2, A2 = subdivide(pos, idx.reshape(-1, 3), {"uv": uv, "w": dense, "m": np.stack([red, rose, crease, crown], 1)})
     pos, tri2, uv = P2.astype(np.float32), T2, np.clip(A2["uv"], 0, 1)
     nor = smooth_normals(P2, T2)
     tan = tangents(P2, nor, uv, T2)
@@ -393,7 +395,7 @@ def make(motion_path, out_path):
     wq[np.arange(nv), wq.argmax(1)] += 255 - wq.sum(1)                 # whole bytes that add to exactly 255
     top[wq <= 0] = 0
     mus = np.clip(A2["m"], 0, 1)
-    sharp = np.clip((mus - 0.30) / 0.32, 0, 1); sharp = sharp * sharp * (3 - 2 * sharp)
+    sharp = np.clip((mus[:, :2] - 0.30) / 0.32, 0, 1); sharp = sharp * sharp * (3 - 2 * sharp)
     col = SILVER[None] * (1 - sharp[:, 1:2] * 0.85) + ROSE[None] * sharp[:, 1:2] * 0.85
     col = col * (1 - sharp[:, 0:1]) + RED[None] * sharp[:, 0:1]
 
@@ -421,7 +423,7 @@ def make(motion_path, out_path):
     skin2 = np.asarray(Image.fromarray((texfill.resize_mask(mask, (2048, 2048)) * 255).astype(np.uint8)).resize((2048, 2048)), dtype=np.float32) / 255
     bw = np.asarray(base_img.convert("L"), dtype=np.float32) / 255
     skinmask = np.clip((bw - 0.30) / 0.25, 0, 1)                       # the brightened skin; the shorts stay dark
-    metal = 0.25 * skinmask
+    metal = 0.0 * skinmask                      # satin skin, not metal
     ao_path = os.path.join(LAB, "assets", "athlete_ao.png")
     if os.path.exists(ao_path):
         ao = np.asarray(Image.open(ao_path).convert("L").resize((2048, 2048), Image.LANCZOS), dtype=np.float32) / 255
@@ -452,9 +454,9 @@ def make(motion_path, out_path):
     t_orm = texture(webp(orm_img, 94), "athlete occlusion, roughness, metal")
     gltf["materials"][0] = {"name": "athlete silver-grey satin", "doubleSided": True,
                             "pbrMetallicRoughness": {"baseColorTexture": {"index": t_base}, "metallicRoughnessTexture": {"index": t_orm}, "metallicFactor": 1.0, "roughnessFactor": 1.0},
-                            "normalTexture": {"index": t_norm, "scale": 1.4}, "occlusionTexture": {"index": t_orm, "strength": 1.0},
-                            "extensions": {"KHR_materials_clearcoat": {"clearcoatFactor": 0.3, "clearcoatRoughnessFactor": 0.28},
-                                           "KHR_materials_sheen": {"sheenColorFactor": [0.22, 0.22, 0.24], "sheenRoughnessFactor": 0.5}}}
+                            "normalTexture": {"index": t_norm, "scale": 1.6}, "occlusionTexture": {"index": t_orm, "strength": 1.0},
+                            "extensions": {"KHR_materials_clearcoat": {"clearcoatFactor": 0.14, "clearcoatRoughnessFactor": 0.32},
+                                           "KHR_materials_sheen": {"sheenColorFactor": [0.36, 0.37, 0.39], "sheenRoughnessFactor": 0.45}}}
     # fine surface grain for the equipment: leather, knurling, powder coat (small repeating normal pictures)
     grain = {k: texture(webp(Image.fromarray(v), 95), k + " grain", sampler=1) for k, v in grain_maps().items()}
     for mi, (gk, scale) in {MAT["black leather"]: ("leather", 0.8), MAT["knurled bar"]: ("knurl", 1.0), MAT["black powder-coated steel"]: ("powder", 0.35)}.items():
@@ -514,7 +516,7 @@ def make(motion_path, out_path):
                            "JOINTS_0": out.accessor(top, "VEC4", comp=5121 if len(names) < 256 else 5123, target=34962),
                            "WEIGHTS_0": out.accessor(wq, "VEC4", comp=5121, normalized=True, target=34962),
                            "COLOR_0": out.accessor(np.round(np.hstack([col, np.ones((nv, 1))]) * 255), "VEC4", comp=5121, normalized=True, target=34962),
-                           "_MUSCLES": out.accessor(np.round(np.hstack([mus, np.zeros((nv, 2))]) * 255), "VEC4", comp=5121, normalized=True, target=34962)},
+                           "_MUSCLES": out.accessor(np.round(mus * 255), "VEC4", comp=5121, normalized=True, target=34962)},
             "indices": out.accessor(tri2.reshape(-1).astype(np.uint16 if nv < 65536 else np.uint32), "SCALAR", comp=5123 if nv < 65536 else 5125, target=34963), "material": 0}
     gltf["meshes"].append({"name": "athlete", "primitives": [prim]})
     gltf["nodes"].append({"name": "athlete skin", "mesh": 0, "skin": 0})

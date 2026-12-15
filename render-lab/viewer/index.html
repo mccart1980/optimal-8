@@ -190,18 +190,19 @@ const contact = (() => {
 })();
 
 // ---- the athlete's muscles: the films' clean red edges, worked out per pixel from the smooth amounts in the file
-const SILVER = "vec3(0.280, 0.288, 0.304)", ROSE = "vec3(0.560, 0.200, 0.180)", RED = "vec3(0.980, 0.144, 0.096)";
+const SILVER = "vec3(0.264, 0.270, 0.280)", ROSE = "vec3(0.560, 0.200, 0.180)", RED = "vec3(0.980, 0.144, 0.096)";
 function muscleShading(mesh) {
   const m = mesh.material;
   if (!mesh.geometry.attributes._muscles) return;           // an older file: its point colours carry the muscles
   m.vertexColors = false;
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = "attribute vec4 _muscles;\nvarying vec2 vMus;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvMus = _muscles.xy;");
-    sh.fragmentShader = "varying vec2 vMus;\n" + sh.fragmentShader
+    sh.vertexShader = "attribute vec4 _muscles;\nvarying vec2 vMus;\nvarying vec2 vMus2;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvMus = _muscles.xy; vMus2 = _muscles.zw;");
+    sh.fragmentShader = "varying vec2 vMus;\nvarying vec2 vMus2;\n" + sh.fragmentShader
       .replace("#include <color_fragment>", `#include <color_fragment>
         float mRed = smoothstep(0.30, 0.62, vMus.x);
         float mRose = smoothstep(0.30, 0.62, vMus.y) * 0.85;
-        diffuseColor.rgb *= mix(mix(${SILVER}, ${ROSE}, mRose), ${RED}, mRed);`)
+        diffuseColor.rgb *= mix(mix(${SILVER}, ${ROSE}, mRose), ${RED}, mRed);
+        diffuseColor.rgb *= (1.0 - 0.30 * smoothstep(0.05, 0.9, vMus2.x)) * (1.0 + 0.07 * vMus2.y);   // muscle definition: creases deeper, crowns lighter`)
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n\tmetalnessFactor *= (1.0 - mRed);");
   };
   m.needsUpdate = true;
@@ -279,6 +280,7 @@ function adapt(now) {
   renderer.setPixelRatio(dpr); resize();
 }
 window.__seek = (t) => { if (mixer) mixer.setTime(t); };      // for checking
+window.__view = (px, py, pz, tx, ty, tz) => { camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); };
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (mixer && playing && !window.__frozen) mixer.update(dt * speeds[si]);

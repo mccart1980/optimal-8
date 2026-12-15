@@ -237,7 +237,7 @@ if nv == len(SKIN.bind) and not ORIGINAL:
             groups[SKIN.names[j]].add([int(vi)], float(SKIN.dense[vi, j]), "REPLACE")
     log(f"weights: {int(SKIN.changed.sum())} points of skin re-weighted (heels to the feet, joints eased)")
 crease, crown = skinning.cavity(SKIN.bind, SKIN.tri) if nv == len(SKIN.bind) else (np.zeros(nv), np.zeros(nv))
-work = np.array(MOTION["work"], dtype=float)
+work = np.array(MOTION["work"], dtype=float) * (0.0 if SHEET else 1.0)      # turnaround pictures show the athlete plain
 w = np.where(lab < len(work), work[np.minimum(lab, len(work) - 1)], 0.0)
 red, pink = (w >= 1.5).astype(float), ((w >= 0.5) & (w < 1.5)).astype(float)
 ev = np.zeros(len(me.edges) * 2, dtype=np.int32)
@@ -400,7 +400,7 @@ def athlete_material():
     L.new(red_f, m2.inputs["Factor"]); L.new(m1.outputs[2], m2.inputs[6]); L.new(tint(RED), m2.inputs[7])
     # the shorts: the texture's own near-black, a touch of fabric sheen
     m3 = nt.nodes.new("ShaderNodeMix"); m3.data_type = "RGBA"
-    L.new(skin.outputs[0], m3.inputs["Factor"]); m3.inputs[6].default_value = (0.012, 0.012, 0.013, 1); L.new(m2.outputs[2], m3.inputs[7])
+    L.new(skin.outputs[0], m3.inputs["Factor"]); L.new(grey.outputs[0], m3.inputs[6]); L.new(m2.outputs[2], m3.inputs[7])   # the shorts keep their fabric folds
     # muscle definition: the creases between muscles a shade deeper, the crowns a touch lighter (skinning.cavity)
     crease_f = mulf(sharpen(sep.outputs[2], 0.05, 0.9), 0.30)
     crown_f = mulf(attr.outputs["Alpha"], 0.07)
@@ -425,7 +425,10 @@ def athlete_material():
         tr = nt.nodes.new("ShaderNodeTexImage"); tr.image = imgs["rm"]; tr.image.colorspace_settings.name = "Non-Color"
         sp = nt.nodes.new("ShaderNodeSeparateColor"); L.new(tr.outputs["Color"], sp.inputs[0])
         rr = node(nt, "ShaderNodeMapRange"); rr.inputs[3].default_value = 0.30; rr.inputs[4].default_value = 0.52
-        L.new(sp.outputs[1], rr.inputs[0]); L.new(rr.outputs[0], bsdf.inputs["Roughness"])
+        L.new(sp.outputs[1], rr.inputs[0])
+        fabric = nt.nodes.new("ShaderNodeMix"); fabric.data_type = "FLOAT"          # the shorts matte fabric, the skin satin
+        L.new(skin.outputs[0], fabric.inputs["Factor"]); fabric.inputs[2].default_value = 0.8; L.new(rr.outputs[0], fabric.inputs[3])
+        L.new(fabric.outputs[0], bsdf.inputs["Roughness"])
     else:
         bsdf.inputs["Roughness"].default_value = 0.42
     bsdf.inputs["Specular IOR Level"].default_value = 0.5
