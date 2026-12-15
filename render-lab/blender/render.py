@@ -116,7 +116,12 @@ _left = max(float(np.linalg.norm(np.array(arm.matrix_world @ b.head_local) - REF
 log(f"skeleton lined up with the file's bind pose: turned {math.degrees(math.acos(max(-1, min(1, (np.trace(_Rk) - 1) / 2)))):.0f} degrees, every joint within {_left * 1000:.1f} mm")
 if _left > 0.002:
     raise SystemExit("the athlete's skeleton doesn't match the file's bind pose")
-# smoother skin when filmed (one level of subdivision at render time only; the checks use the skin as made)
+# smoother skin when filmed (one level of subdivision at render time only; the checks use the skin as made).
+# The model's skin is split along its texture seams (the same point twice, once for each side's texture), so
+# the seams are joined first: smoothed apart, they'd open into small dark cracks
+weld = body.modifiers.new("join texture seams", "WELD")
+weld.merge_threshold = 1e-5
+weld.show_viewport = False
 sub = body.modifiers.new("smooth skin", "SUBSURF")
 sub.levels = 0
 sub.render_levels = 1
