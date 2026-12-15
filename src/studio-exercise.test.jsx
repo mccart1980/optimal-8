@@ -61,7 +61,21 @@ describe("Dip studio playback", () => {
     const video = await waitFor(() => { const v = document.querySelector("video"); expect(v).toBeTruthy(); return v; });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0][0]).toMatch(new RegExp(clip[id].replace(/[/.]/g, "\\$&") + "\\.mp4$"));
-    expect(video.getAttribute("poster")).toMatch(new RegExp(clip[id].replace(/[/.]/g, "\\$&") + "\\.jpg$"));
+    const jpg = new RegExp(clip[id].replace(/[/.]/g, "\\$&") + "\\.jpg$");
+    if (id === "dip_bw") {
+      /* a whole clip: shown as it is, its poster on the video */
+      expect(video.getAttribute("poster")).toMatch(jpg); expect(video.style.transform).toBe("none"); expect(video.style.opacity).toBe("1");
+      expect(screen.queryByTestId("studio-poster")).toBeNull();
+    } else {
+      /* the weighted dip's picture sits centred in a dark frame: the video is enlarged on screen until the picture fills
+         the stage; its poster (the picture alone) waits unscaled underneath until the first frame */
+      expect(video.hasAttribute("poster")).toBe(false);
+      expect(video.style.transform).toBe("scale(" + Math.min(540 / 276, 680 / 346) + ")");
+      expect(screen.getByTestId("studio-poster").getAttribute("src")).toMatch(jpg); expect(screen.getByTestId("studio-poster").style.transform).toBe("");
+      expect(video.style.opacity).toBe("0");
+      fireEvent.loadedData(video);
+      expect(video.style.opacity).toBe("1"); expect(screen.queryByTestId("studio-poster")).toBeNull();
+    }
     expect(video.muted).toBe(true); expect(video.loop).toBe(true); expect(video.hasAttribute("playsinline")).toBe(true);
     fireEvent.loadedMetadata(video);
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled(); expect(video.playbackRate).toBe(1);
