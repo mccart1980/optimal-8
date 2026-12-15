@@ -30,7 +30,7 @@ const { MOVES } = await import(path.join(src, "moves.js"));
 const { WORK } = await import(path.join(src, "movework.js"));
 const ANA = await import(path.join(src, "anatomy.js"));
 
-const FPS = 30;
+const FPS = Number(process.env.LAB_FPS || 30);          /* frames a second: 30, or 60 (batch.json "fps") */
 const APP = Object.assign({}, DIM);
 const ATH = athlete.dims;
 const withDims = (D, f) => { const keep = Object.assign({}, DIM); Object.assign(DIM, D); try { return f(); } finally { Object.assign(DIM, keep); } };
@@ -106,7 +106,7 @@ const summary = [];
 for (const id of ids) {
   const m = exportMove(id, config[id] || {}, settleAll[id]);
   fs.writeFileSync(path.join(out, id + ".json"), JSON.stringify(m));
-  summary.push({ id, name: m.name, frames: m.frames, seconds: +m.dur.toFixed(3) });
+  summary.push({ id, name: m.name, frames: m.frames, fps: FPS, seconds: +m.dur.toFixed(3) });
   console.log(`${id}: ${m.name}, ${m.frames} frames (${m.dur.toFixed(2)} s at ${FPS} fps)`);
 }
 fs.writeFileSync(path.join(out, "summary.json"), JSON.stringify(summary, null, 1));

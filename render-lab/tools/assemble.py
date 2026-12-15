@@ -3,9 +3,9 @@
 python3 render-lab/tools/assemble.py <frames dir> <plan.json> <out dir>
 
 For every exercise:
-- the MP4: H.264, 30 frames a second, every rendered frame once and in order, nothing mixed or added;
+- the MP4: H.264, at the batch's frame rate (30 or 60 a second), every rendered frame once and in order, nothing mixed or added;
 - the checks, each passed or failed in REPORT.md:
-  1. every frame is there and the film runs at 30 frames a second for one repetition;
+  1. every frame is there and the film runs at its frame rate for one repetition;
   2. the loop: the step from the last frame back to the first is no bigger than an ordinary step between frames;
   3. no blank or broken frames;
   4. the hands are on what they hold, nothing sinks into the floor, and the body doesn't go into the
@@ -35,6 +35,7 @@ def probe(path):
 
 for ex in plan["exercises"]:
     eid, n = ex["id"], ex["frames"]
+    fps = int(ex.get("fps", plan.get("fps", 30)))
     files = sorted(glob.glob(os.path.join(frames_dir, eid, f"{eid}_*.png")))
     res = {"id": eid, "name": ex["name"], "frames_expected": n, "frames_rendered": len(files), "checks": {}}
     results.append(res)
@@ -57,11 +58,11 @@ for ex in plan["exercises"]:
     if missing:
         continue
     mp4 = os.path.join(out, f"{eid}.mp4")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-start_number", "0", "-i", os.path.join(frames_dir, eid, f"{eid}_%04d.png"),
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-start_number", "0", "-i", os.path.join(frames_dir, eid, f"{eid}_%04d.png"),
                     "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", "-tag:v", "avc1", "-movflags", "+faststart", mp4], check=True)
     pr = probe(mp4)
     res["video"] = pr
-    res["checks"]["30 fps, one repetition"] = {"pass": pr["fps"] == "30/1" and pr["frames"] == n and abs(pr["seconds"] - n / 30) < 0.05,
+    res["checks"][f"{fps} fps, one repetition"] = {"pass": pr["fps"] == f"{fps}/1" and pr["frames"] == n and abs(pr["seconds"] - n / fps) < 0.05,
                                              "detail": f'{pr["frames"]} frames at {pr["fps"]} fps, {pr["seconds"]:.2f} s, {pr["size"]}, {pr["codec"]} {pr["pix_fmt"]}'}
     # the pictures themselves
     small = [np.asarray(Image.open(f).convert("L").resize((180, 180)), dtype=np.float32) for f in files]

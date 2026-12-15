@@ -1,9 +1,8 @@
 {
- "_about": "Edit this file on GitHub (on your phone) to film a batch: list up to 20 exercise ids from the app, set quality to probe (checks every frame, films two), preview (quick, 540 x 540) or final (1080 x 1080), and commit to studio-render-lab. The films appear in render-lab/output/latest and on the run's page under Actions.",
+ "_about": "Edit this file on GitHub (on your phone) to film a batch: list up to 20 exercise ids from the app, set quality to probe (checks every frame, films two), preview (quick, 540 x 540) or final (1080 x 1080), fps to 30 or 60, and commit to studio-render-lab. The films appear in render-lab/output/latest (passed finals also in render-lab/output/films).",
  "quality": "final",
  "exercises": [
-  "bench",
-  "squat",
-  "cs_row"
- ]
+  "bench"
+ ],
+ "fps": 60
 }

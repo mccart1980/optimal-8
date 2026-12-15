@@ -8,6 +8,10 @@ import json, math, os, subprocess, sys
 LAB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 batch = json.load(open(os.path.join(LAB, "batch.json")))
 quality = batch.get("quality", "preview")
+fps = int(batch.get("fps", 30))
+if fps not in (30, 60):
+    sys.exit(f"batch.json: fps must be 30 or 60, not {fps}")
+os.environ["LAB_FPS"] = str(fps)          # the exporter (run by settle.py) times every frame at this rate
 ids = [i.strip() for i in batch.get("exercises", []) if i.strip()]
 if quality not in ("probe", "preview", "final"):
     sys.exit(f"batch.json: quality must be probe, preview or final, not {quality!r}")
@@ -34,9 +38,9 @@ for m in summary:
         a, b = j * step, min(n, (j + 1) * step) - 1
         if a <= b:
             jobs.append({"id": m["id"], "first": a, "last": b})
-plan = {"quality": quality, "exercises": summary, "jobs": jobs, "settle": json.load(open(os.path.join(out, "settle_report.json")))}
+plan = {"quality": quality, "fps": fps, "exercises": summary, "jobs": jobs, "settle": json.load(open(os.path.join(out, "settle_report.json")))}
 json.dump(plan, open(os.path.join(LAB, "build", "plan.json"), "w"), indent=1)
-print(f"{len(summary)} exercises, {sum(m['frames'] for m in summary)} frames, {len(jobs)} jobs, quality {quality}")
+print(f"{len(summary)} exercises, {sum(m['frames'] for m in summary)} frames at {fps} fps, {len(jobs)} jobs, quality {quality}")
 gh = os.environ.get("GITHUB_OUTPUT")
 if gh:
     with open(gh, "a") as f:
