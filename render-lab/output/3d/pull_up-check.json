@@ -1,6 +1,6 @@
 {
  "file": "pull_up.glb",
- "bytes": 3296048,
+ "bytes": 3417040,
  "checks": {
   "well formed": {
    "pass": true,
@@ -8,7 +8,7 @@
   },
   "every frame, at its frame rate": {
    "pass": true,
-   "detail": "140 frames at 30.0 a second (140 expected at 30), 4.67 s a repetition"
+   "detail": "280 frames at 60.0 a second (280 expected at 60), 4.67 s a repetition"
   },
   "seamless loop": {
    "pass": true,
@@ -16,7 +16,7 @@
   },
   "same movement as the films": {
    "pass": true,
-   "detail": "skin within 0.01 mm of the films' settled pose on 9 frames; lowest point 33.6 cm off the floor"
+   "detail": "skin within 0.00 mm of the films' settled pose on 9 frames; lowest point 33.6 cm off the floor"
   },
   "working muscles coloured": {
    "pass": true,
@@ -28,7 +28,7 @@
   },
   "small enough for phones": {
    "pass": true,
-   "detail": "3.30 MB"
+   "detail": "3.42 MB"
   }
  },
  "pass": true

@@ -1,6 +1,6 @@
 {
  "file": "trap_bar.glb",
- "bytes": 3463020,
+ "bytes": 3603180,
  "checks": {
   "well formed": {
    "pass": true,
@@ -8,7 +8,7 @@
   },
   "every frame, at its frame rate": {
    "pass": true,
-   "detail": "138 frames at 30.0 a second (138 expected at 30), 4.60 s a repetition"
+   "detail": "277 frames at 60.0 a second (277 expected at 60), 4.62 s a repetition"
   },
   "seamless loop": {
    "pass": true,
@@ -28,7 +28,7 @@
   },
   "small enough for phones": {
    "pass": true,
-   "detail": "3.46 MB"
+   "detail": "3.60 MB"
   }
  },
  "pass": true

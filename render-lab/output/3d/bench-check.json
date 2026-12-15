@@ -1,6 +1,6 @@
 {
  "file": "bench.glb",
- "bytes": 3557680,
+ "bytes": 3680588,
  "checks": {
   "well formed": {
    "pass": true,
@@ -8,7 +8,7 @@
   },
   "every frame, at its frame rate": {
    "pass": true,
-   "detail": "132 frames at 30.0 a second (132 expected at 30), 4.40 s a repetition"
+   "detail": "265 frames at 60.0 a second (265 expected at 60), 4.42 s a repetition"
   },
   "seamless loop": {
    "pass": true,
@@ -28,7 +28,7 @@
   },
   "small enough for phones": {
    "pass": true,
-   "detail": "3.56 MB"
+   "detail": "3.68 MB"
   }
  },
  "pass": true
