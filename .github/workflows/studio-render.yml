@@ -91,8 +91,11 @@ jobs:
           tar -xJf /tmp/blender.tar.xz -C ~/blender --strip-components=1
       - name: Libraries Blender needs without a screen
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libxkbcommon-x11-0 > /dev/null
+          # tried up to three times: a package mirror that's briefly down shouldn't cost a machine its frames
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libxkbcommon-x11-0 > /dev/null && break
+            sleep $((i * 20))
+          done
       - name: Render frames ${{ matrix.first }} to ${{ matrix.last }}
         run: |
           ~/blender/blender -b --factory-startup -noaudio -P render-lab/blender/render.py -- \
@@ -110,6 +113,7 @@ jobs:
         with:
           name: frames-${{ matrix.id }}-${{ matrix.first }}
           path: render-lab/build/frames
+          overwrite: true          # a re-run of a failed job replaces its earlier attempt's upload
 
   assemble:
     needs: [plan, render]
