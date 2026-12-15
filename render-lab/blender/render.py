@@ -703,8 +703,8 @@ def around(turn, rise, reach):
     return np.array([centre[0], centre[1], 0.0]) + d * reach + np.array([0, 0, rise])
 
 
-# watts, set so the key gives the silver skin about 5 W/m2 (bright mid-tones), the floor under the athlete about 1.5 W/m2
-LIGHTS = {"key": 180.0, "top": 60.0, "rim": 150.0, "fill": 20.0, "kick": 50.0}
+# watts, set so the key gives the silver skin about 7 W/m2 (bright mid-tones, strong highlights), the floor under the athlete about 2 W/m2
+LIGHTS = {"key": 250.0, "top": 75.0, "rim": 200.0, "fill": 20.0, "kick": 60.0}
 LIGHTS.update(CFG.get("lights", {}))
 light("key", "AREA", LIGHTS["key"], (1.0, 0.96, 0.92), around(48, 2.5, 2.7), size=1.6, size_y=1.1)
 light("top", "AREA", LIGHTS["top"], (1.0, 0.98, 0.95), np.array([centre[0], centre[1], 3.2]), size=1.3, shape="DISK", aim=np.array([centre[0], centre[1], 0.0]))
