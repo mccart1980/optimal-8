@@ -73,8 +73,15 @@ scene = bpy.context.scene
 
 # ------------------------------------------------------------------ the athlete
 bpy.ops.import_scene.gltf(filepath=os.path.join(ASSETS, ATH["file"]))
+for o in bpy.data.objects:
+    extra = ""
+    if o.type == "MESH":
+        extra = f"{len(o.data.vertices)} points, {len(o.data.polygons)} faces, {len(o.data.materials)} materials, {len(o.vertex_groups)} groups, modifiers {[m.type for m in o.modifiers]}"
+    if o.type == "ARMATURE":
+        extra = f"{len(o.data.bones)} bones"
+    log(f"imported {o.type} {o.name!r} parent {o.parent.name if o.parent else None!r} {extra}")
 arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-body = next(o for o in bpy.data.objects if o.type == "MESH")
+body = max((o for o in bpy.data.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))
 S = float(ATH["scale"])
 worlds = {o.name: o.matrix_world.copy() for o in bpy.data.objects}
 for o in list(bpy.data.objects):
@@ -160,9 +167,19 @@ for i, p in enumerate(gp):
 kd.balance()
 me = body.data
 nv = len(me.vertices)
-lab = np.empty(nv, dtype=np.int32)
-for v in me.vertices:
-    lab[v.index] = labels[kd.find(v.co)[1]]
+co = np.zeros(nv * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+conv = np.stack([gp[:, 0], -gp[:, 2], gp[:, 1]], 1)
+log(f"skin: {nv} points in Blender, {len(gp)} in the file; Blender's span {co.min(0).round(3)} to {co.max(0).round(3)}, the file's {conv.min(0).round(3)} to {conv.max(0).round(3)}")
+if nv == len(gp) and np.abs(co - conv).max() < 1e-4:
+    lab = labels.astype(np.int32)
+    log("muscle map: by the file's own order")
+else:
+    lab = np.empty(nv, dtype=np.int32)
+    far = 0.0
+    for v in me.vertices:
+        p_, i_, d_ = kd.find(v.co)
+        lab[v.index] = labels[i_]; far = max(far, d_)
+    log(f"muscle map: by nearest point, furthest {far:.5f}")
 work = np.array(MOTION["work"], dtype=float)
 w = np.where(lab < len(work), work[np.minimum(lab, len(work) - 1)], 0.0)
 red, pink = (w >= 1.5).astype(float), ((w >= 0.5) & (w < 1.5)).astype(float)
@@ -204,14 +221,35 @@ def principled(name, base, rough, metal=0.0, coat=0.0, spec=0.5):
     return m
 
 
+def glb_images(path):
+    """the athlete's three pictures, taken straight out of the .glb by the material's own slots"""
+    import struct, tempfile
+    raw = open(path, "rb").read()
+    o, ch = 12, []
+    while o < len(raw):
+        cl, ct = struct.unpack("<I4s", raw[o:o + 8]); ch.append(raw[o + 8:o + 8 + cl]); o += 8 + cl
+    G, Bn = json.loads(ch[0]), ch[1]
+    m = G["materials"][0]
+    slots = {"base": m["pbrMetallicRoughness"]["baseColorTexture"]["index"], "rm": m["pbrMetallicRoughness"].get("metallicRoughnessTexture", {}).get("index"),
+             "normal": m.get("normalTexture", {}).get("index")}
+    out = {}
+    tmp = tempfile.mkdtemp()
+    for key, ti in slots.items():
+        if ti is None:
+            continue
+        im = G["images"][G["textures"][ti]["source"]]
+        bv = G["bufferViews"][im["bufferView"]]
+        ext = ".png" if "png" in im.get("mimeType", "") else ".jpg"
+        f = os.path.join(tmp, key + ext)
+        open(f, "wb").write(Bn[bv.get("byteOffset", 0):bv.get("byteOffset", 0) + bv["byteLength"]])
+        out[key] = bpy.data.images.load(f)
+        out[key].pack()
+    log("pictures: " + ", ".join(f"{k} {v.size[0]}x{v.size[1]}" for k, v in out.items()))
+    return out
+
+
 def athlete_material():
-    old = body.data.materials[0]
-    imgs = {}
-    for n in old.node_tree.nodes:
-        if n.type == "TEX_IMAGE" and n.image:
-            nm = n.image.name.lower()
-            key = "normal" if "normal" in nm else ("rm" if "_rm" in nm or "rough" in nm or "metal" in nm else "base")
-            imgs[key] = n.image
+    imgs = glb_images(os.path.join(ASSETS, ATH["file"]))
     m = bpy.data.materials.new("athlete")
     nt = nodes_of(m)
     L = nt.links
