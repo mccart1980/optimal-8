@@ -49,7 +49,8 @@ for ex in plan["exercises"]:
         if checks:
             gaps = [g for c in checks for g in c["hand_gap_cm"].values() if g is not None]
             res["checks"]["probe"] = {"pass": True, "detail": f"{len(checks)} frames checked: floor {max(c['floor_sink_cm'] for c in checks):.1f} cm, "
-                                      f"equipment {max(c['into_equipment_cm'] for c in checks):.1f} cm, hands {(min(gaps), max(gaps)) if gaps else None}"}
+                                      f"equipment {max(c['into_equipment_cm'] for c in checks):.1f} cm, bar into body {max(c.get('bar_into_body_cm', 0) for c in checks):.1f} cm, "
+                                      f"hands {(min(gaps), max(gaps)) if gaps else None}"}
         continue
     missing = sorted(set(range(n)) - have)
     res["checks"]["every frame rendered"] = {"pass": not missing, "detail": "all there" if not missing else f"missing frames {missing[:10]}"}
@@ -80,10 +81,12 @@ for ex in plan["exercises"]:
     if len(checks) == n:
         sink = max(c["floor_sink_cm"] for c in checks)
         into = max(c["into_equipment_cm"] for c in checks)
+        bar = max(c.get("bar_into_body_cm", 0.0) for c in checks)
         gaps = [g for c in checks for g in c["hand_gap_cm"].values() if g is not None]
         res["contacts"] = {"floor_sink_cm": sink, "into_equipment_cm": into, "hand_gap_cm": [min(gaps), max(gaps)] if gaps else None}
         res["checks"]["nothing through the floor"] = {"pass": sink <= 1.0, "detail": f"deepest {sink:.1f} cm"}
         res["checks"]["body not inside the equipment"] = {"pass": into <= 2.0, "detail": f"deepest {into:.1f} cm (a bench pad may give up to 2 cm)"}
+        res["checks"]["bar on the body, not in it"] = {"pass": bar <= 1.0, "detail": f"deepest {bar:.1f} cm (skin gives up to 1 cm under a bar)"}
         if gaps:
             res["checks"]["hands on what they hold"] = {"pass": max(gaps) <= 3.5 and min(gaps) >= -1.5,
                                                          "detail": f"from the middle of the hand to the bar's surface: {min(gaps):.1f} to {max(gaps):.1f} cm"}
@@ -102,6 +105,11 @@ for ex in plan["exercises"]:
 lines = ["# Studio render lab: the latest batch", "", f"Quality: {plan['quality']}", ""]
 for r in results:
     lines.append(f"## {r['name']} ({r['id']}): {'PASSED' if r.get('pass') else 'NOT PASSED'}")
+    st = plan.get("settle", {}).get(r["id"])
+    if st:
+        lines.append(f"- settled onto the equipment: body moved {st['moved_cm']['body']} cm, bar {st['moved_cm']['bar']} cm, feet {st['moved_cm']['feet']} cm "
+                     f"(body into pads {st['before']['body_in_support_cm']} → {st['after']['body_in_support_cm']} cm, bar into body "
+                     f"{st['before']['body_in_bar_cm']} → {st['after']['body_in_bar_cm']} cm)")
     for k, c in r["checks"].items():
         lines.append(f"- {'✓' if c['pass'] else '✗'} {k}: {c['detail']}")
     lines.append("")

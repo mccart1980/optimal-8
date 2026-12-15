@@ -41,17 +41,20 @@ const BODY_KEYS = new Set(["p", "c", "pl", "cl", "bow", "hd", "hf", "sho", "rh",
 
 /* the app's pose, made for the athlete: same pelvis, the trunk along the same line at the athlete's length, the hands where they
    sit relative to the shoulders at the athlete's arm length, the soles where the app's soles are */
-function retarget(q, J, held) {
+function retarget(q, J, held, st) {
   const o = Object.assign({}, q);
   const kSp = ATH.SP / APP.SP, kArm = (ATH.UA + ATH.FA) / (APP.UA + APP.FA);
-  o.c = add(q.p, mul(sub(q.c, q.p), kSp));
+  /* settle (tools/settle.py): the trunk lifted onto what it lies on, a held bar moved clear of the body, each sole on the ground */
+  const lift = st ? st.body : [0, 0, 0], clear = st ? st.held : [0, 0, 0], feet = st ? st.feet : [0, 0];
+  o.p = add(q.p, lift);
+  o.c = add(add(q.p, mul(sub(q.c, q.p), kSp)), lift);
   const cShift = sub(o.c, q.c);
   const hands = {};
   [["R", "r", 1], ["L", "l", -1]].forEach(([S, k, s]) => {
     const sh = J["sh" + S], shA = add(add(sh, cShift), mul(J.Zc, (ATH.SW - APP.SW) * s));
-    if (q[k + "h"]) { o[k + "h"] = add(shA, mul(sub(q[k + "h"], sh), kArm)); hands[S] = sub(o[k + "h"], q[k + "h"]); }
+    if (q[k + "h"]) { o[k + "h"] = add(add(shA, mul(sub(q[k + "h"], sh), kArm)), clear); hands[S] = sub(o[k + "h"], q[k + "h"]); }
     else hands[S] = null;
-    if (q[k + "f"]) o[k + "f"] = add(q[k + "f"], mul(J["f" + S].y, ATH.ANK - APP.ANK));
+    if (q[k + "f"]) o[k + "f"] = add(add(q[k + "f"], mul(J["f" + S].y, ATH.ANK - APP.ANK)), [0, feet[S === "R" ? 0 : 1], 0]);
   });
   /* what the hands hold goes with them */
   const hs = [hands.R, hands.L].filter(Boolean);
@@ -64,7 +67,7 @@ const v3 = (a) => a.map((x) => +x.toFixed(5));
 const frameOf = (f) => ({ o: v3(f.o), X: v3(f.X), Y: v3(f.Y), Z: v3(f.Z) });
 const JOINTS = ["p", "m", "c", "neck", "head", "shR", "elR", "wrR", "hpR", "knR", "anR", "blR", "shL", "elL", "wrL", "hpL", "knL", "anL", "blL"];
 
-function exportMove(id, cfg) {
+function exportMove(id, cfg, settle) {
   const mv = MOVES[id];
   if (!mv) throw new Error("no exercise called " + id);
   if (mv.travel) throw new Error(id + " travels across the floor; the lab films exercises done on the spot for now");
@@ -74,7 +77,7 @@ function exportMove(id, cfg) {
   for (let i = 0; i < n; i++) {
     const t = (i * mv.dur) / n;
     const q = mv.at(t), J = solve(q);
-    const r = retarget(q, J, held);
+    const r = retarget(q, J, held, settle ? { body: settle.body[i], held: settle.held[i], feet: settle.feet[i] } : null);
     const JA = withDims(ATH, () => solve(r.q));
     const props = typeof mv.props === "function" ? mv.props(JA, r.q) : (mv.props || []);
     const B = withDims(ATH, () => ANA.bones(JA));
@@ -91,13 +94,17 @@ function exportMove(id, cfg) {
     muscles: B0.muscles.map((m) => ({ key: m.key, group: m.group, side: m.side })), dims: { app: APP, athlete: ATH }, data: frames };
 }
 
-const [out, ...ids] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const si = argv.indexOf("--settle");
+const settleAll = si >= 0 ? JSON.parse(fs.readFileSync(argv[si + 1], "utf8")) : {};
+if (si >= 0) argv.splice(si, 2);
+const [out, ...ids] = argv;
 if (!out || !ids.length) { console.error("usage: export_motion.mjs <out dir> <id> [<id> ...]"); process.exit(2); }
 const config = JSON.parse(fs.readFileSync(path.resolve(here, "../exercises.json"), "utf8"));
 fs.mkdirSync(out, { recursive: true });
 const summary = [];
 for (const id of ids) {
-  const m = exportMove(id, config[id] || {});
+  const m = exportMove(id, config[id] || {}, settleAll[id]);
   fs.writeFileSync(path.join(out, id + ".json"), JSON.stringify(m));
   summary.push({ id, name: m.name, frames: m.frames, seconds: +m.dur.toFixed(3) });
   console.log(`${id}: ${m.name}, ${m.frames} frames (${m.dur.toFixed(2)} s at ${FPS} fps)`);

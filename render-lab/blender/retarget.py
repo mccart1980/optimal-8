@@ -44,6 +44,10 @@ for S, side in (("R", "Right"), ("L", "Left")):
         side + "Foot": (PART["ft" + S], side + "Foot", side + "ToeBase"),
         side + "ToeBase": ("toe" + S, side + "ToeBase", "+fwd"),
     })
+# bones turned by how the app's part turns from its own rest pose, rather than laid along the app's line: the feet.
+# The athlete's foot (ankle to the ball of the foot) slopes more steeply than the app's, so laying it along the
+# app's line would lift the toes off the floor; turning it as the app's foot turns keeps the sole flat
+FROM_REST = {"LeftFoot", "RightFoot"}
 # bones that move with another as one piece
 RIGID = {"LeftShoulder": "Spine2", "RightShoulder": "Spine2"}
 CURL = {1: 75.0, 2: 95.0, 3: 65.0}           # degrees each finger joint bends in a full fist
@@ -115,6 +119,9 @@ class Athlete:
             parts = part if isinstance(part, tuple) else (part,)
             Gs = []
             for k in parts:
+                if b in FROM_REST:
+                    Gs.append(self.rest[k])
+                    continue
                 Xref = self._rest_X(k)
                 Gs.append(frame3(Xref, self._line(a, z)))
             self.G[b] = (parts, Gs)

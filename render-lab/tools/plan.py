@@ -18,7 +18,8 @@ if len(ids) > 20:
 if len(set(ids)) != len(ids):
     sys.exit("batch.json: an exercise is listed twice")
 out = os.path.join(LAB, "build", "motion")
-subprocess.run(["node", os.path.join(LAB, "tools", "export_motion.mjs"), out, *ids], check=True)
+# export, then settle the athlete onto the equipment (tools/settle.py runs the exporter itself)
+subprocess.run([sys.executable, os.path.join(LAB, "tools", "settle.py"), out, *ids], check=True)
 summary = json.load(open(os.path.join(out, "summary.json")))
 # frames a job: final frames take minutes each, so a repetition is shared out between several machines
 per_job = {"probe": 10_000, "preview": 45, "final": 22}[quality]   # a probe checks every frame but films only two
@@ -31,7 +32,7 @@ for m in summary:
         a, b = j * step, min(n, (j + 1) * step) - 1
         if a <= b:
             jobs.append({"id": m["id"], "first": a, "last": b})
-plan = {"quality": quality, "exercises": summary, "jobs": jobs}
+plan = {"quality": quality, "exercises": summary, "jobs": jobs, "settle": json.load(open(os.path.join(out, "settle_report.json")))}
 json.dump(plan, open(os.path.join(LAB, "build", "plan.json"), "w"), indent=1)
 print(f"{len(summary)} exercises, {sum(m['frames'] for m in summary)} frames, {len(jobs)} jobs, quality {quality}")
 gh = os.environ.get("GITHUB_OUTPUT")

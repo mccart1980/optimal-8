@@ -1,19 +1,31 @@
 {
- "_about": "Per-exercise settings for the studio render lab. held: the pose keys of equipment the hands carry (they move with the athlete's hands). hold: 'both' when one thing is held in both hands (a bar), 'each' when each hand holds its own (dumbbells). camera: { az, el } in radians, only if the app's own view of the exercise isn't the best for a film.",
+ "_about": "Per-exercise settings for the studio render lab. held: the pose keys of equipment the hands carry (they move with the athlete's hands). hold: 'both' when one thing is held in both hands (a bar), 'each' when each hand holds its own (dumbbells). camera: { az, el } in radians: az 0 looks from the athlete's right, pi from his left, pi/2 from in front; el lifts the camera. Optional: exposure (stops, + brighter), lights: { key, top, rim, fill, kick } in watts.",
  "bench": {
   "held": [
    "bar"
   ],
-  "hold": "both"
+  "hold": "both",
+  "camera": {
+   "az": 2.92,
+   "el": 0.06
+  }
  },
  "squat": {
   "held": [
    "bar"
   ],
-  "hold": "both"
+  "hold": "both",
+  "camera": {
+   "az": 1.05,
+   "el": 0.1
+  }
  },
  "cs_row": {
   "held": [],
-  "hold": "each"
+  "hold": "each",
+  "camera": {
+   "az": 0.32,
+   "el": 0.08
+  }
  }
 }

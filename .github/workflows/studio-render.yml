@@ -32,7 +32,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Export each exercise's motion from the app's own code
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy
+      - name: Export each exercise's motion from the app's own code, settled onto the equipment
         id: plan
         run: python3 render-lab/tools/plan.py
       - uses: actions/upload-artifact@v4
