@@ -30,6 +30,7 @@ sys.path.insert(0, os.path.join(LAB, "blender"))
 import retarget as RT  # noqa: E402
 import texfill  # noqa: E402
 from skinning import Skin, read_glb  # noqa: E402
+from subdivide import smooth_normals, subdivide, tangents  # noqa: E402
 
 C = RT.A2B.T                      # Blender's axes -> the app's / glTF's (x forward, y up, z right)
 SILVER = np.array([0.280, 0.288, 0.304])      # times the pictures' grey (brought up 2.5 times): the films' silver-grey
@@ -44,20 +45,27 @@ class GLB:
         self.bin = bytearray()
         self.views, self.accessors = [], []
 
-    def view(self, data, target=None):
+    def view(self, data, target=None, stride=None):
         while len(self.bin) % 4:
             self.bin.append(0)
         v = {"buffer": 0, "byteOffset": len(self.bin), "byteLength": len(data)}
         if target:
             v["target"] = target
+        if stride:
+            v["byteStride"] = stride
         self.bin += data
         self.views.append(v)
         return len(self.views) - 1
 
     def accessor(self, arr, kind, comp=5126, normalized=False, target=None, minmax=False):
-        dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[comp]
+        dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5122: np.int16, 5121: np.uint8, 5120: np.int8}[comp]
         a = np.ascontiguousarray(arr, dtype=dt)
-        acc = {"bufferView": self.view(a.tobytes(), target), "componentType": comp, "count": int(a.shape[0]), "type": kind}
+        raw, stride = a, None
+        if target == 34962 and a.ndim == 2 and (a.shape[1] * a.itemsize) % 4:      # vertex data must step in fours: pad each point
+            per = -(-a.shape[1] * a.itemsize // 4) * 4 // a.itemsize
+            raw = np.zeros((a.shape[0], per), dtype=dt); raw[:, :a.shape[1]] = a
+            stride = per * a.itemsize
+        acc = {"bufferView": self.view(np.ascontiguousarray(raw).tobytes(), target, stride), "componentType": comp, "count": int(a.shape[0]), "type": kind}
         if normalized:
             acc["normalized"] = True
         if minmax:
@@ -109,15 +117,43 @@ def continuous(qs):
 
 
 # ------------------------------------------------------------------ the equipment's shapes (in each piece's own axes, as render.py builds them)
-def rounded_box(size, r, n=4):
-    """a box of the given full size with every edge rounded to radius r: points, normals, triangles"""
+def grain_maps(size=256, seed=8):
+    """small repeating normal pictures: leather's pebbled grain, a bar's diamond knurling, powder coat's fine texture"""
+    rng = np.random.default_rng(seed)
+    fy, fx = np.meshgrid(np.fft.fftfreq(size), np.fft.fftfreq(size), indexing="ij")
+    f = np.hypot(fx, fy)
+
+    def band(lo, hi, power):
+        spec = np.fft.fft2(rng.standard_normal((size, size))) * ((f > lo) & (f < hi)) / np.maximum(f, 1e-3) ** power
+        h = np.real(np.fft.ifft2(spec))
+        return (h - h.mean()) / (h.std() + 1e-9)
+
+    def to_normal(h, strength):
+        gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5 * strength
+        gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5 * strength
+        n = np.stack([-gx, -gy, np.ones_like(h)], 2)
+        n /= np.linalg.norm(n, axis=2, keepdims=True)
+        return ((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)
+    leather = np.tanh(band(0.02, 0.12, 0.6) * 1.4) + 0.25 * band(0.1, 0.45, 0.2)
+    y, x = np.mgrid[0:size, 0:size] / size
+    k = 8
+    knurl = (1 - np.abs(np.sin(np.pi * k * (x + y)))) * (1 - np.abs(np.sin(np.pi * k * (x - y))))
+    powder = band(0.15, 0.5, 0.0)
+    return {"leather": to_normal(leather, 0.9), "knurl": to_normal(knurl * 3.0, 3.0), "powder": to_normal(powder, 0.5)}
+
+
+TILE = {"black leather": 0.06, "knurled bar": 0.012, "black powder-coated steel": 0.04}
+
+
+def rounded_box(size, r, n=4, tile=0.05):
+    """a box of the given full size with every edge rounded to radius r: points, normals, triangles, texture places"""
     h = np.array(size, float) / 2
     r = float(min(r, 0.49 * h.min()))
     ang = np.linspace(0, math.pi / 2, n + 1)
     def axis_samples(hh):
         lo = -hh + r - r * np.cos(ang)          # the rounded edge, from the face's rim inwards
         return np.unique(np.concatenate([lo, [0.0], -lo]))
-    P, N, T = [], [], []
+    P, N, T, UV = [], [], [], []
     for ax in range(3):
         for sgn in (-1, 1):
             u, v = [a for a in range(3) if a != ax]
@@ -129,7 +165,7 @@ def rounded_box(size, r, n=4):
                     inner = np.clip(p, -(h - r), h - r)
                     d = p - inner
                     nrm = d / np.linalg.norm(d) if np.linalg.norm(d) > 1e-12 else np.eye(3)[ax] * sgn
-                    P.append(inner + nrm * r if r > 0 else p); N.append(nrm)
+                    P.append(inner + nrm * r if r > 0 else p); N.append(nrm); UV.append((p[u] / tile, p[v] / tile))
             nu = len(us)
             for j in range(len(vs) - 1):
                 for i in range(nu - 1):
@@ -140,7 +176,7 @@ def rounded_box(size, r, n=4):
                     for t in tri:
                         e = np.cross(np.array(P[t[1]]) - P[t[0]], np.array(P[t[2]]) - P[t[0]])
                         T.append(t if np.dot(e, N[t[0]] + N[t[1]] + N[t[2]]) >= 0 else (t[0], t[2], t[1]))
-    return np.array(P), np.array(N), np.array(T)
+    return np.array(P), np.array(N), np.array(T), np.array(UV)
 
 
 def lathe(profile, seg=64):
@@ -170,26 +206,28 @@ def lathe(profile, seg=64):
     return P, N, T, np.array(M)
 
 
-def tube(r, L, seg=48):
+def tube(r, L, seg=48, tile=0.05):
     """radius r along z from 0 to L, smooth sides, flat ends"""
-    P, N, T = [], [], []
+    P, N, T, UV = [], [], [], []
     for j in range(seg + 1):
         a = 2 * math.pi * j / seg
         c, s = math.cos(a), math.sin(a)
         P += [(r * c, r * s, 0.0), (r * c, r * s, L)]; N += [(c, s, 0), (c, s, 0)]
+        UV += [(a * r / tile, 0.0), (a * r / tile, L / tile)]
     for j in range(seg):
         a0 = 2 * j
         T += [(a0, a0 + 2, a0 + 3), (a0, a0 + 3, a0 + 1)]
     for z, nz in ((0.0, -1.0), (L, 1.0)):
         c0 = len(P); P.append((0, 0, z)); N.append((0, 0, nz))
         ring = len(P)
+        UV.append((0.0, 0.0))
         for j in range(seg):
             a = 2 * math.pi * j / seg
-            P.append((r * math.cos(a), r * math.sin(a), z)); N.append((0, 0, nz))
+            P.append((r * math.cos(a), r * math.sin(a), z)); N.append((0, 0, nz)); UV.append((r * math.cos(a) / tile, r * math.sin(a) / tile))
         for j in range(seg):
             t = (c0, ring + j, ring + (j + 1) % seg)
             T.append(t if nz > 0 else (t[0], t[2], t[1]))
-    return np.array(P), np.array(N), np.array(T)
+    return np.array(P), np.array(N), np.array(T), np.array(UV)
 
 
 def sphere(r, seg=32, rings=16):
@@ -317,12 +355,7 @@ def make(motion_path, out_path):
     jindex = {k: j for j, k in enumerate(sk0["joints"])}
     jparent = [jindex.get(parent_node.get(k)) for k in sk0["joints"]]
 
-    # weights as the films have them (heels on the feet): the four biggest per point
-    dense = sk.dense
-    top = np.argsort(-dense, axis=1)[:, :4]
-    w = np.take_along_axis(dense, top, 1)
-    w = w / np.maximum(w.sum(1, keepdims=True), 1e-9)
-    top[w <= 0] = 0
+    dense = sk.dense            # weights as the films have them (heels on the feet)
 
     # the muscles' colours on the skin's points, smoothed across the texture seams
     labels = np.fromfile(os.path.join(LAB, "assets", "athlete_muscles.bin"), dtype=np.uint8).astype(int)
@@ -344,11 +377,25 @@ def make(motion_path, out_path):
             acc = np.zeros(nw)
             np.add.at(acc, ev[:, 0], f[ev[:, 1]]); np.add.at(acc, ev[:, 1], f[ev[:, 0]])
             f = 0.5 * f + 0.5 * acc / np.maximum(deg, 1)
-        s = np.clip((f[weld] - 0.30) / 0.32, 0, 1)
-        arr[:] = s * s * (3 - 2 * s)
-    col = SILVER[None] * (1 - rose[:, None]) + ROSE[None] * rose[:, None]
-    col = col * (1 - red[:, None]) + RED[None] * red[:, None]
-    col4 = np.hstack([col, np.ones((nv, 1))])
+        arr[:] = f[weld]            # the smoothed amount; sharpened to a clean edge where it's drawn
+
+    # one level of smoothing for the skin (as the films have), seams kept; texture, weights and muscles carried
+    P2, T2, A2 = subdivide(pos, idx.reshape(-1, 3), {"uv": uv, "w": dense, "m": np.stack([red, rose], 1)})
+    pos, tri2, uv = P2.astype(np.float32), T2, np.clip(A2["uv"], 0, 1)
+    nor = smooth_normals(P2, T2)
+    tan = tangents(P2, nor, uv, T2)
+    nv = len(pos)
+    d2 = A2["w"]
+    top = np.argsort(-d2, axis=1)[:, :4]
+    w = np.take_along_axis(d2, top, 1)
+    w = w / np.maximum(w.sum(1, keepdims=True), 1e-9)
+    wq = np.round(w * 255).astype(int)
+    wq[np.arange(nv), wq.argmax(1)] += 255 - wq.sum(1)                 # whole bytes that add to exactly 255
+    top[wq <= 0] = 0
+    mus = np.clip(A2["m"], 0, 1)
+    sharp = np.clip((mus - 0.30) / 0.32, 0, 1); sharp = sharp * sharp * (3 - 2 * sharp)
+    col = SILVER[None] * (1 - sharp[:, 1:2] * 0.85) + ROSE[None] * sharp[:, 1:2] * 0.85
+    col = col * (1 - sharp[:, 0:1]) + RED[None] * sharp[:, 0:1]
 
     # the pictures: gaps filled, the colour brought up so the point colours can tint it, 2048 for phones
     def image(slot):
@@ -367,20 +414,51 @@ def make(motion_path, out_path):
     nimg = np.asarray(image(mat0["normalTexture"]), dtype=np.float32) / 255
     nimg = texfill.push_pull(nimg, texfill.resize_mask(mask, nimg.shape[:2]))
     normal_img = Image.fromarray((nimg * 255 + 0.5).astype(np.uint8)).resize((2048, 2048), Image.LANCZOS)
+    # occlusion (baked once, bake/bake_ao.py), roughness (the model's own, set to the films' range) and metal (a silver
+    # sheen on the skin, none on the shorts), packed as glTF wants them: red, green, blue
+    rm = np.asarray(image(mat0["pbrMetallicRoughness"]["metallicRoughnessTexture"]).resize((2048, 2048), Image.LANCZOS), dtype=np.float32) / 255
+    rough = 0.30 + 0.22 * rm[..., 1]
+    skin2 = np.asarray(Image.fromarray((texfill.resize_mask(mask, (2048, 2048)) * 255).astype(np.uint8)).resize((2048, 2048)), dtype=np.float32) / 255
+    bw = np.asarray(base_img.convert("L"), dtype=np.float32) / 255
+    skinmask = np.clip((bw - 0.30) / 0.25, 0, 1)                       # the brightened skin; the shorts stay dark
+    metal = 0.25 * skinmask
+    ao_path = os.path.join(LAB, "assets", "athlete_ao.png")
+    if os.path.exists(ao_path):
+        ao = np.asarray(Image.open(ao_path).convert("L").resize((2048, 2048), Image.LANCZOS), dtype=np.float32) / 255
+        ao = texfill.push_pull(ao[..., None], texfill.resize_mask(mask, (2048, 2048)))[..., 0]
+        ao = np.clip(ao, 0.15, 1.0)
+    else:
+        ao = np.ones((2048, 2048), np.float32)
+    orm_img = Image.fromarray((np.stack([ao, rough, metal], 2) * 255 + 0.5).astype(np.uint8))
 
-    def jpeg(img, q):
-        b = io.BytesIO(); img.save(b, "JPEG", quality=q, optimize=True, progressive=False); return b.getvalue()
+    def webp(img, q, lossless=False):
+        b = io.BytesIO(); img.save(b, "WEBP", quality=q, method=6, lossless=lossless); return b.getvalue()
 
     out = GLB()
     gltf = {"asset": {"version": "2.0", "generator": "Optimal 8 studio render lab (make_glb.py)"},
-            "extensionsUsed": ["KHR_materials_clearcoat"], "scene": 0, "scenes": [{"name": M["name"], "nodes": []}], "nodes": [], "meshes": [],
-            "materials": [dict(m) for m in MATERIALS], "textures": [], "images": [], "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
+            "extensionsUsed": ["KHR_materials_clearcoat", "KHR_materials_sheen", "KHR_mesh_quantization", "EXT_texture_webp"],
+            "extensionsRequired": ["KHR_mesh_quantization", "EXT_texture_webp"],
+            "scene": 0, "scenes": [{"name": M["name"], "nodes": []}], "nodes": [], "meshes": [],
+            "materials": [json.loads(json.dumps(m)) for m in MATERIALS], "textures": [], "images": [],
+            "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}, {"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}],
             "skins": [], "animations": []}
-    gltf["images"] = [{"bufferView": out.view(jpeg(base_img, 90)), "mimeType": "image/jpeg", "name": "athlete colour"},
-                      {"bufferView": out.view(jpeg(normal_img, 92)), "mimeType": "image/jpeg", "name": "athlete normals"}]
-    gltf["textures"] = [{"sampler": 0, "source": 0}, {"sampler": 0, "source": 1}]
-    gltf["materials"][0] = {"name": "athlete silver-grey", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.25, "roughnessFactor": 0.42},
-                            "normalTexture": {"index": 1, "scale": 1.5}, "doubleSided": True, "extensions": {"KHR_materials_clearcoat": {"clearcoatFactor": 0.3, "clearcoatRoughnessFactor": 0.28}}}
+
+    def texture(data, name, sampler=0):
+        gltf["images"].append({"bufferView": out.view(data), "mimeType": "image/webp", "name": name})
+        gltf["textures"].append({"sampler": sampler, "extensions": {"EXT_texture_webp": {"source": len(gltf["images"]) - 1}}})
+        return len(gltf["textures"]) - 1
+    t_base = texture(webp(base_img, 92), "athlete colour")
+    t_norm = texture(webp(normal_img, 95), "athlete normals")
+    t_orm = texture(webp(orm_img, 94), "athlete occlusion, roughness, metal")
+    gltf["materials"][0] = {"name": "athlete silver-grey satin", "doubleSided": True,
+                            "pbrMetallicRoughness": {"baseColorTexture": {"index": t_base}, "metallicRoughnessTexture": {"index": t_orm}, "metallicFactor": 1.0, "roughnessFactor": 1.0},
+                            "normalTexture": {"index": t_norm, "scale": 1.4}, "occlusionTexture": {"index": t_orm, "strength": 1.0},
+                            "extensions": {"KHR_materials_clearcoat": {"clearcoatFactor": 0.3, "clearcoatRoughnessFactor": 0.28},
+                                           "KHR_materials_sheen": {"sheenColorFactor": [0.22, 0.22, 0.24], "sheenRoughnessFactor": 0.5}}}
+    # fine surface grain for the equipment: leather, knurling, powder coat (small repeating normal pictures)
+    grain = {k: texture(webp(Image.fromarray(v), 95), k + " grain", sampler=1) for k, v in grain_maps().items()}
+    for mi, (gk, scale) in {MAT["black leather"]: ("leather", 0.8), MAT["knurled bar"]: ("knurl", 1.0), MAT["black powder-coated steel"]: ("powder", 0.35)}.items():
+        gltf["materials"][mi]["normalTexture"] = {"index": grain[gk], "scale": scale}
     root = 0
     gltf["nodes"].append({"name": "Optimal 8 " + M["name"], "children": []})
     gltf["scenes"][0]["nodes"] = [root]
@@ -427,10 +505,17 @@ def make(motion_path, out_path):
     gltf["nodes"][root]["children"] += roots
     gltf["skins"].append({"name": "athlete", "joints": jnode, "skeleton": roots[0],
                           "inverseBindMatrices": out.accessor(ibm.transpose(0, 2, 1).reshape(-1, 16), "MAT4")})
-    prim = {"attributes": {"POSITION": out.accessor(pos, "VEC3", target=34962, minmax=True), "NORMAL": out.accessor(nor, "VEC3", target=34962),
-                           "TEXCOORD_0": out.accessor(uv, "VEC2", target=34962), "JOINTS_0": out.accessor(top, "VEC4", comp=5121 if len(names) < 256 else 5123, target=34962),
-                           "WEIGHTS_0": out.accessor(w, "VEC4", target=34962), "COLOR_0": out.accessor(col4, "VEC4", target=34962)},
-            "indices": out.accessor(idx.astype(np.uint16 if nv < 65536 else np.uint32), "SCALAR", comp=5123 if nv < 65536 else 5125, target=34963), "material": 0}
+    # compact: directions as signed bytes, texture places as shorts, weights and colours as bytes (KHR_mesh_quantization)
+    q8 = lambda a: np.clip(np.round(a * 127), -127, 127)
+    prim = {"attributes": {"POSITION": out.accessor(pos, "VEC3", target=34962, minmax=True),
+                           "NORMAL": out.accessor(q8(nor), "VEC3", comp=5120, normalized=True, target=34962),
+                           "TANGENT": out.accessor(q8(tan), "VEC4", comp=5120, normalized=True, target=34962),
+                           "TEXCOORD_0": out.accessor(np.round(uv * 65535), "VEC2", comp=5123, normalized=True, target=34962),
+                           "JOINTS_0": out.accessor(top, "VEC4", comp=5121 if len(names) < 256 else 5123, target=34962),
+                           "WEIGHTS_0": out.accessor(wq, "VEC4", comp=5121, normalized=True, target=34962),
+                           "COLOR_0": out.accessor(np.round(np.hstack([col, np.ones((nv, 1))]) * 255), "VEC4", comp=5121, normalized=True, target=34962),
+                           "_MUSCLES": out.accessor(np.round(np.hstack([mus, np.zeros((nv, 2))]) * 255), "VEC4", comp=5121, normalized=True, target=34962)},
+            "indices": out.accessor(tri2.reshape(-1).astype(np.uint16 if nv < 65536 else np.uint32), "SCALAR", comp=5123 if nv < 65536 else 5125, target=34963), "material": 0}
     gltf["meshes"].append({"name": "athlete", "primitives": [prim]})
     gltf["nodes"].append({"name": "athlete skin", "mesh": 0, "skin": 0})
     gltf["nodes"][root]["children"].append(len(gltf["nodes"]) - 1)
@@ -445,13 +530,17 @@ def make(motion_path, out_path):
     def add_mesh(name, parts):
         """parts: [(points, normals, triangles, material)]"""
         prims = []
-        for P_, N_, T_, m_ in parts:
+        for part in parts:
+            P_, N_, T_, m_ = part[:4]
+            UV_ = part[4] if len(part) > 4 else None
             T_ = np.array(T_)
             e = np.cross(P_[T_[:, 1]] - P_[T_[:, 0]], P_[T_[:, 2]] - P_[T_[:, 0]])
             flip = (e * (N_[T_[:, 0]] + N_[T_[:, 1]] + N_[T_[:, 2]])).sum(1) < 0     # every face outwards
             T_[flip] = T_[flip][:, [0, 2, 1]]
-            prims.append({"attributes": {"POSITION": out.accessor(P_, "VEC3", target=34962, minmax=True), "NORMAL": out.accessor(N_, "VEC3", target=34962)},
-                          "indices": out.accessor(T_.reshape(-1).astype(np.uint32), "SCALAR", comp=5125, target=34963), "material": int(m_)})
+            att = {"POSITION": out.accessor(P_, "VEC3", target=34962, minmax=True), "NORMAL": out.accessor(N_, "VEC3", target=34962)}
+            if UV_ is not None:
+                att["TEXCOORD_0"] = out.accessor(UV_, "VEC2", target=34962)
+            prims.append({"attributes": att, "indices": out.accessor(T_.reshape(-1).astype(np.uint32), "SCALAR", comp=5125, target=34963), "material": int(m_)})
         gltf["meshes"].append({"name": name, "primitives": prims})
         return len(gltf["meshes"]) - 1
 
@@ -460,10 +549,11 @@ def make(motion_path, out_path):
         keyc = (kind, tuple(np.round(size, 5)), mat, pr.get("ink") == "soft")
         if keyc in mesh_cache:
             return mesh_cache[keyc]
+        tile = TILE.get(MATERIALS[mat]["name"], 0.05)
         if kind == "box":
             soft = pr.get("ink") == "soft"
-            P_, N_, T_ = rounded_box(size, min(0.03, 0.3 * min(size)) if soft else min(0.005, 0.3 * min(size)), n=6 if soft else 3)
-            parts = [(P_, N_, T_, mat)]
+            P_, N_, T_, UV_ = rounded_box(size, min(0.03, 0.3 * min(size)) if soft else min(0.005, 0.3 * min(size)), n=6 if soft else 3, tile=tile)
+            parts = [(P_, N_, T_, mat, UV_)]
         elif kind == "plate":
             P_, N_, T_, Mi = lathe(PLATE)
             P_ = P_ * np.array([size[0], size[1], size[2]])
@@ -471,7 +561,7 @@ def make(motion_path, out_path):
         elif kind == "ball":
             P_, N_, T_ = sphere(size[0]); parts = [(P_, N_, T_, mat)]
         else:
-            P_, N_, T_ = tube(size[0], size[2]); parts = [(P_, N_, T_, mat)]
+            P_, N_, T_, UV_ = tube(size[0], size[2], tile=tile); parts = [(P_, N_, T_, mat, UV_)]
         mi = add_mesh(f"{kind} {pr.get('ink', '')}", parts)
         mesh_cache[keyc] = mi
         return mi
@@ -511,8 +601,8 @@ def make(motion_path, out_path):
         if wv[2] < 0:
             wv, v = -wv, -v
         span = float((mids @ v).max() - (mids @ v).min()) + 2 * r_
-        P_, N_, T_ = rounded_box((Lp + 0.02, span, 2 * r_), 0.9 * r_, n=6)
-        mi = add_mesh("upholstered pad", [(P_, N_, T_, MAT["black leather"])])
+        P_, N_, T_, UV_ = rounded_box((Lp + 0.02, span, 2 * r_), 0.9 * r_, n=6, tile=TILE["black leather"])
+        mi = add_mesh("upholstered pad", [(P_, N_, T_, MAT["black leather"], UV_)])
         Rw, tw = place(np.stack([u, v, wv], 1), mids.mean(0))
         gltf["nodes"].append({"name": "pad", "mesh": mi, "rotation": quat(Rw).tolist(), "translation": tw.tolist()})
         gltf["nodes"][root]["children"].append(len(gltf["nodes"]) - 1)

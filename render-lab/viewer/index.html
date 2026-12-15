@@ -11,19 +11,20 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; }
   body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   .wrap { max-width: 560px; margin: 0 auto; padding: 14px 16px 24px; }
-  .kicker { color: var(--blue); font-weight: 800; letter-spacing: 0.08em; font-size: 14px; text-transform: uppercase; }
-  h1 { margin: 6px 0 12px; font-size: 34px; line-height: 1.05; font-weight: 900; letter-spacing: -0.01em; text-transform: uppercase; }
+  .kicker { color: var(--blue); font-weight: 800; letter-spacing: 0.06em; font-size: 14px; }
+  h1 { margin: 6px 0 12px; font-size: 34px; line-height: 1.05; font-weight: 900; text-transform: uppercase; }
   .stage { position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: #050607; touch-action: none; }
   .stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  .badge { position: absolute; left: 12px; top: 12px; background: rgba(22, 26, 34, 0.86); border: 1px solid var(--line); border-radius: 12px; padding: 7px 12px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; }
+  .badge { position: absolute; left: 12px; top: 12px; background: rgba(22, 26, 34, 0.86); border: 1px solid var(--line); border-radius: 12px; padding: 7px 12px; font-weight: 800; font-size: 15px; }
   .hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; color: var(--dim); font-size: 15px; font-weight: 600; pointer-events: none; transition: opacity 0.6s; }
   .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 17px; font-weight: 700; }
-  .muscles { margin: 14px 0 4px; color: var(--red); font-weight: 900; font-size: 17px; letter-spacing: 0.02em; }
+  .muscles { margin: 14px 0 4px; color: var(--red); font-weight: 900; font-size: 17px; }
   .also { color: #c98e86; font-weight: 700; font-size: 15px; margin-bottom: 8px; }
   .note { border-left: 4px solid var(--blue); padding: 2px 0 2px 14px; font-size: 20px; font-weight: 700; line-height: 1.3; margin: 10px 0 16px; }
   .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-  button { appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 16px; padding: 16px 8px; font-size: 18px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; }
+  button { appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 16px; min-height: 56px; padding: 14px 8px; font-size: 18px; font-weight: 900; text-transform: uppercase; }
   button.on { background: #eef1f6; color: #0b0d12; border-color: #eef1f6; }
   .speed { margin-top: 10px; color: var(--dim); font-size: 15px; font-weight: 700; text-align: center; }
 </style>
@@ -57,50 +58,27 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { HorizontalBlurShader } from "three/addons/shaders/HorizontalBlurShader.js";
+import { VerticalBlurShader } from "three/addons/shaders/VerticalBlurShader.js";
 
 const FILE = new URLSearchParams(location.search).get("file") || "bench.glb";
 const stage = document.getElementById("stage");
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+const maxDpr = Math.min(window.devicePixelRatio || 1, 3);
+renderer.setPixelRatio(dpr);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 1.3;
+renderer.toneMapping = THREE.AgXToneMapping;          // the films' colour handling
+renderer.toneMappingExposure = 1.2;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 stage.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x060708);
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.3;
-
-const camera = new THREE.PerspectiveCamera(30, 4 / 5, 0.05, 60);
+scene.background = new THREE.Color(0x050607);
+const camera = new THREE.PerspectiveCamera(28, 4 / 5, 0.05, 60);     // the films' lens: 60 mm on a 30 mm frame
 scene.add(camera);
 
-// the studio: a dark rubber floor that fades into the black, lit like the films (key, two cool rims, a top light)
-function radial(inner, outer) {
-  const c = document.createElement("canvas"); c.width = c.height = 512;
-  const g = c.getContext("2d"), grad = g.createRadialGradient(256, 256, 256 * inner, 256, 256, 256 * outer);
-  grad.addColorStop(0, "#fff"); grad.addColorStop(1, "#000");
-  g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
-  const t = new THREE.CanvasTexture(c); return t;
-}
-const floor = new THREE.Mesh(new THREE.CircleGeometry(4.5, 96), new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.86, metalness: 0, transparent: true, alphaMap: radial(0.0, 0.75) }));
-floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-
-const key = new THREE.DirectionalLight(0xfff4ea, 3.0); key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
-Object.assign(key.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2, near: 0.5, far: 14 });
-scene.add(key, key.target);
-const rimL = new THREE.DirectionalLight(0xd2e0ff, 2.4), rimR = new THREE.DirectionalLight(0xd2e0ff, 2.4);
-const top = new THREE.DirectionalLight(0xfff8f0, 0.9);
-scene.add(rimL, rimR, top, rimL.target, rimR.target, top.target);
-const fill = new THREE.DirectionalLight(0xdfe8ff, 0.35); fill.position.set(0, 0.3, 1); camera.add(fill);   // turns with the view so he's never lost in the dark
-
-let mixer = null, action = null, centre = new THREE.Vector3(), radius = 1.2, home = null;
-const clock = new THREE.Clock();
 const controls = new OrbitControls(camera, renderer.domElement);
 Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, enablePan: false, rotateSpeed: 0.9, zoomSpeed: 0.9, minPolarAngle: 0.15, maxPolarAngle: Math.PI / 2 - 0.03 });
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
@@ -111,12 +89,126 @@ function resize() {
 }
 new ResizeObserver(resize).observe(stage); resize();
 
-function place(lightObj, az, el, dist) {
-  lightObj.position.set(centre.x + dist * Math.sin(az) * Math.cos(el), dist * Math.sin(el), centre.z + dist * Math.cos(az) * Math.cos(el));
-  lightObj.target.position.copy(centre);
+// ---- the films' studio, as light: where each film light sits, turned from the camera's side (render.py "around")
+let centre = new THREE.Vector3(), radius = 1.2, home = null, az0 = 0.7;
+function around(turnDeg, rise, reach) {
+  // in Blender's axes, as the films place their lights, then back to the app's
+  const hx = Math.sin(az0), hy = -Math.cos(az0), n = Math.hypot(hx, hy);
+  const c = Math.cos(THREE.MathUtils.degToRad(turnDeg)), s = Math.sin(THREE.MathUtils.degToRad(turnDeg));
+  const dx = (hx * c - hy * s) / n, dy = (hx * s + hy * c) / n;
+  return new THREE.Vector3(centre.x + dx * reach, rise, centre.z - dy * reach);
+}
+const LIGHTS = [   // turn, rise, reach, size, colour, film watts
+  { name: "key", turn: 48, rise: 2.5, reach: 2.7, w: 1.6, h: 1.1, col: [1.0, 0.96, 0.92], watts: 250 },
+  { name: "rim left", turn: 140, rise: 1.7, reach: 2.3, w: 0.35, h: 2.0, col: [0.82, 0.88, 1.0], watts: 200 },
+  { name: "rim right", turn: -140, rise: 1.7, reach: 2.3, w: 0.35, h: 2.0, col: [0.82, 0.88, 1.0], watts: 200 },
+  { name: "fill", turn: -35, rise: 0.9, reach: 3.6, w: 2.4, h: 2.4, col: [0.86, 0.9, 1.0], watts: 20 },
+  { name: "kicker", turn: -95, rise: 0.5, reach: 2.4, w: 0.6, h: 1.2, col: [0.9, 0.93, 1.0], watts: 60 },
+];
+// HDR environment: a black room with the films' softboxes in it, glowing far brighter than white, for reflections and soft light
+function studioEnvironment() {
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(14, 9, 14), new THREE.MeshBasicMaterial({ color: 0x030304, side: THREE.BackSide })));
+  const floorEnv = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ color: 0x0b0c0e }));
+  floorEnv.rotation.x = -Math.PI / 2; floorEnv.position.y = -centre.y; env.add(floorEnv);
+  for (const L of LIGHTS) {
+    const k = L.watts / (L.w * L.h) / 18;                 // radiance, scaled like the films' area lights
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(L.w, L.h), new THREE.MeshBasicMaterial({ color: new THREE.Color(L.col[0] * k, L.col[1] * k, L.col[2] * k), side: THREE.DoubleSide }));
+    const p = around(L.turn, L.rise, L.reach).sub(centre);
+    m.position.copy(p); m.lookAt(0, 0, 0); env.add(m);
+  }
+  const top = new THREE.Mesh(new THREE.CircleGeometry(0.65, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.98, 0.95).multiplyScalar(75 / 1.33 / 18) }));
+  top.position.set(0, 3.2 - centre.y, 0); top.rotation.x = Math.PI / 2; env.add(top);
+  const pm = new THREE.PMREMGenerator(renderer);
+  const tex = pm.fromScene(env, 0.0).texture; pm.dispose();
+  return tex;
 }
 
-// the file: alongside the page, or carried inside it (a <script id="glb"> of base64) where a host can't serve .glb files
+// direct lights for shadows and crisp edges, at the same places
+const key = new THREE.DirectionalLight(0xfff4ea, 1.6); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.015; key.shadow.radius = 5;
+const rimL = new THREE.DirectionalLight(0xd2e0ff, 1.5), rimR = new THREE.DirectionalLight(0xd2e0ff, 1.5);
+scene.add(key, key.target, rimL, rimL.target, rimR, rimR.target);
+
+// ---- the floor: black rubber matting fading into the dark, with soft contact shadows under everything that touches it
+function radial(inner, outer) {
+  const c = document.createElement("canvas"); c.width = c.height = 512;
+  const g = c.getContext("2d"), grad = g.createRadialGradient(256, 256, 256 * inner, 256, 256, 256 * outer);
+  grad.addColorStop(0, "#fff"); grad.addColorStop(1, "#000"); g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
+  return new THREE.CanvasTexture(c);
+}
+function grainTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d"), img = g.createImageData(256, 256);
+  for (let i = 0; i < img.data.length; i += 4) { const v = 118 + Math.random() * 20; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30); return t;
+}
+const floor = new THREE.Mesh(new THREE.CircleGeometry(4.5, 96), new THREE.MeshStandardMaterial({ color: 0x0e0f11, roughness: 0.8, roughnessMap: grainTexture(), metalness: 0, transparent: true, alphaMap: radial(0.0, 0.8) }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const contact = (() => {
+  const SIZE = 4.2, HEIGHT = 0.6, RES = 512;
+  const group = new THREE.Group(); scene.add(group);
+  const rt = new THREE.WebGLRenderTarget(RES, RES), rtBlur = new THREE.WebGLRenderTarget(RES, RES);
+  rt.texture.generateMipmaps = rtBlur.texture.generateMipmaps = false;
+  const geo = new THREE.PlaneGeometry(SIZE, SIZE).rotateX(Math.PI / 2);
+  const plane = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: rt.texture, opacity: 0.9, transparent: true, depthWrite: false }));
+  plane.renderOrder = 1; plane.scale.y = -1; plane.position.y = 0.002; group.add(plane);
+  const blurPlane = new THREE.Mesh(geo); blurPlane.visible = false; group.add(blurPlane);
+  const cam = new THREE.OrthographicCamera(-SIZE / 2, SIZE / 2, SIZE / 2, -SIZE / 2, 0, HEIGHT); cam.rotation.x = Math.PI / 2; group.add(cam);
+  const depth = new THREE.MeshDepthMaterial(); depth.userData.darkness = { value: 1.6 };
+  depth.onBeforeCompile = (sh) => {
+    sh.uniforms.darkness = depth.userData.darkness;
+    sh.fragmentShader = "uniform float darkness;\n" + sh.fragmentShader.replace("gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );", "gl_FragColor = vec4( vec3( 0.0 ), ( 1.0 - fragCoordZ ) * darkness );");
+  };
+  depth.depthTest = depth.depthWrite = false;
+  const hb = new THREE.ShaderMaterial(HorizontalBlurShader), vb = new THREE.ShaderMaterial(VerticalBlurShader);
+  hb.depthTest = vb.depthTest = false;
+  function blur(a) {
+    blurPlane.visible = true;
+    blurPlane.material = hb; hb.uniforms.tDiffuse.value = rt.texture; hb.uniforms.h.value = a / 256;
+    renderer.setRenderTarget(rtBlur); renderer.render(blurPlane, cam);
+    blurPlane.material = vb; vb.uniforms.tDiffuse.value = rtBlur.texture; vb.uniforms.v.value = a / 256;
+    renderer.setRenderTarget(rt); renderer.render(blurPlane, cam);
+    blurPlane.visible = false;
+  }
+  return {
+    at(x, z) { group.position.set(x, 0, z); },
+    update() {
+      const bg = scene.background; scene.background = null;
+      plane.visible = false; floor.visible = false;
+      scene.overrideMaterial = depth;
+      const cc = renderer.getClearAlpha(); renderer.setClearAlpha(0);
+      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam);
+      scene.overrideMaterial = null;
+      blur(1.6); blur(0.6);
+      renderer.setRenderTarget(null); renderer.setClearAlpha(cc);
+      plane.visible = true; floor.visible = true; scene.background = bg;
+    },
+  };
+})();
+
+// ---- the athlete's muscles: the films' clean red edges, worked out per pixel from the smooth amounts in the file
+const SILVER = "vec3(0.280, 0.288, 0.304)", ROSE = "vec3(0.560, 0.200, 0.180)", RED = "vec3(0.980, 0.144, 0.096)";
+function muscleShading(mesh) {
+  const m = mesh.material;
+  if (!mesh.geometry.attributes._muscles) return;           // an older file: its point colours carry the muscles
+  m.vertexColors = false;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = "attribute vec4 _muscles;\nvarying vec2 vMus;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvMus = _muscles.xy;");
+    sh.fragmentShader = "varying vec2 vMus;\n" + sh.fragmentShader
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        float mRed = smoothstep(0.30, 0.62, vMus.x);
+        float mRose = smoothstep(0.30, 0.62, vMus.y) * 0.85;
+        diffuseColor.rgb *= mix(mix(${SILVER}, ${ROSE}, mRose), ${RED}, mRed);`)
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n\tmetalnessFactor *= (1.0 - mRed);");
+  };
+  m.needsUpdate = true;
+}
+
+let mixer = null;
+const clock = new THREE.Clock();
 const packed = document.getElementById("glb");
 const loadModel = (done, fail) => {
   if (!packed) return new GLTFLoader().load(FILE, done, undefined, fail);
@@ -126,29 +218,38 @@ const loadModel = (done, fail) => {
 loadModel((gltf) => {
   const root = gltf.scene, info = gltf.parser.json.extras || {};
   root.traverse((o) => {
-    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
-    if (o.isSkinnedMesh) o.frustumCulled = false;      // he moves far from where he stands as made
+    if (o.isMesh) {
+      o.castShadow = true; o.receiveShadow = true;
+      if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      if (o.material.normalMap) o.material.normalMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    }
+    if (o.isSkinnedMesh) { o.frustumCulled = false; muscleShading(o); }
   });
   scene.add(root);
   mixer = new THREE.AnimationMixer(root);
-  action = mixer.clipAction(gltf.animations[0]); action.play();
-  // frame him: every joint and every piece of equipment over the whole repetition
+  mixer.clipAction(gltf.animations[0]).play();
+  // frame the whole repetition: every joint and every piece of equipment
   const box = new THREE.Box3(), dur = gltf.animations[0].duration, p = new THREE.Vector3();
   for (let i = 0; i <= 12; i++) {
     mixer.setTime((dur * i) / 12); root.updateMatrixWorld(true);
     root.traverse((o) => { if (o.isBone) box.expandByPoint(o.getWorldPosition(p)); else if (o.isMesh && !o.isSkinnedMesh) box.expandByObject(o); });
   }
   mixer.setTime(0);
-  box.expandByScalar(0.12);
+  box.expandByScalar(0.1);
   box.getCenter(centre); radius = box.getSize(p).length() / 2;
-  const az = info.camera?.az ?? 0.7, el = Math.max(info.camera?.el ?? 0.12, 0.1);
-  const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.82;
-  home = new THREE.Vector3(centre.x + dist * Math.sin(az) * Math.cos(el), centre.y + dist * Math.sin(el), centre.z + dist * Math.cos(az) * Math.cos(el));
-  camera.position.copy(home); controls.target.copy(centre); controls.minDistance = dist * 0.35; controls.maxDistance = dist * 1.8; controls.update();
-  // lights fixed to the set, placed from the opening view like the films' (key front-left high, rims behind, a top light)
-  place(key, az + 0.84, 0.75, 6); place(rimL, az + 2.45, 0.55, 6); place(rimR, az - 2.45, 0.55, 6); place(top, az, 1.45, 6);
-  key.shadow.camera.left = key.shadow.camera.bottom = -radius * 1.4; key.shadow.camera.right = key.shadow.camera.top = radius * 1.4; key.shadow.camera.updateProjectionMatrix();
-  floor.position.set(centre.x, 0, centre.z);
+  az0 = info.camera?.az ?? 0.7;
+  const el = Math.max(info.camera?.el ?? 0.12, 0.06);
+  const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.72;
+  home = new THREE.Vector3(centre.x + dist * Math.sin(az0) * Math.cos(el), centre.y + dist * Math.sin(el), centre.z + dist * Math.cos(az0) * Math.cos(el));
+  camera.position.copy(home); controls.target.copy(centre); controls.minDistance = dist * 0.3; controls.maxDistance = dist * 1.8; controls.update();
+  // the lights where the films have them
+  scene.environment = studioEnvironment(); scene.environmentIntensity = 1.0;
+  key.position.copy(around(48, 2.5, 2.7)); key.target.position.copy(centre);
+  rimL.position.copy(around(140, 1.7, 2.3)); rimL.target.position.copy(centre);
+  rimR.position.copy(around(-140, 1.7, 2.3)); rimR.target.position.copy(centre);
+  const sc = key.shadow.camera, r = radius * 1.25;
+  Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 12 }); sc.updateProjectionMatrix();
+  floor.position.set(centre.x, 0, centre.z); contact.at(centre.x, centre.z);
   document.getElementById("title").textContent = info.name || "Show me";
   document.getElementById("muscles").textContent = info.muscles?.main_label ? "● " + info.muscles.main_label : "";
   document.getElementById("also").textContent = info.muscles?.also_label ? "Also working: " + info.muscles.also_label : "";
@@ -157,21 +258,34 @@ loadModel((gltf) => {
   window.__ready = true;
 }, (e) => { document.getElementById("loading").textContent = "Couldn't load the 3D file"; console.error(e); });
 
-// play / pause, slow motion (full, half, quarter), back to the opening view
-let playing = true, speeds = [1, 0.5, 0.25], si = 0;
+// ---- play / pause, slow motion, back to the opening view
+let playing = true, si = 0;
+const speeds = [1, 0.5, 0.25];
 const playBtn = document.getElementById("play"), slowBtn = document.getElementById("slow"), speedTxt = document.getElementById("speed");
 playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? "Pause" : "Play"; playBtn.classList.toggle("on", !playing); };
-slowBtn.onclick = () => { si = (si + 1) % speeds.length; slowBtn.classList.toggle("on", si > 0); speedTxt.textContent = si === 0 ? "Full speed" : si === 1 ? "Half speed" : "Quarter speed"; };
+slowBtn.onclick = () => { si = (si + 1) % speeds.length; slowBtn.classList.toggle("on", si > 0); speedTxt.textContent = ["Full speed", "Half speed", "Quarter speed"][si]; };
 document.getElementById("reset").onclick = () => { if (home) { camera.position.copy(home); controls.target.copy(centre); controls.update(); } };
-let hintGone = false;
-renderer.domElement.addEventListener("pointerdown", () => { if (!hintGone) { hintGone = true; document.getElementById("hint").style.opacity = 0; } });
+renderer.domElement.addEventListener("pointerdown", () => { document.getElementById("hint").style.opacity = 0; }, { once: true });
 
-window.__seek = (t) => { if (mixer) { mixer.setTime(t); } };      // for checking
-renderer.setAnimationLoop(() => {
+// ---- 60 frames a second: the picture gets sharper while the phone keeps up, and softer if it starts to struggle
+let frames = 0, spent = 0, last = performance.now();
+function adapt(now) {
+  spent += now - last; last = now; frames++;
+  if (frames < 90) return;
+  const ms = spent / frames; frames = 0; spent = 0;
+  if (ms < 14 && dpr < maxDpr) dpr = Math.min(maxDpr, dpr + 0.25);
+  else if (ms > 20 && dpr > 1.25) dpr = Math.max(1.25, dpr - 0.25);
+  else return;
+  renderer.setPixelRatio(dpr); resize();
+}
+window.__seek = (t) => { if (mixer) mixer.setTime(t); };      // for checking
+renderer.setAnimationLoop((now) => {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (mixer && playing && !window.__frozen) mixer.update(dt * speeds[si]);
   controls.update();
+  if (mixer) contact.update();
   renderer.render(scene, camera);
+  if (!window.__frozen) adapt(now);
 });
 </script>
 </body>

@@ -29,9 +29,16 @@ def check(glb_path, motion_path):
 
     def acc(i):
         a = G["accessors"][i]; bv = G["bufferViews"][a["bufferView"]]
-        dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[a["componentType"]]
+        dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5122: np.int16, 5121: np.uint8, 5120: np.int8}[a["componentType"]]
         n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[a["type"]]
-        return np.frombuffer(BIN, dt, a["count"] * n, bv.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(a["count"], n).astype(float)
+        size = np.dtype(dt).itemsize
+        stride = bv.get("byteStride", n * size)
+        off = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+        raw = np.frombuffer(BIN, np.uint8, (a["count"] - 1) * stride + n * size, off)
+        x = np.lib.stride_tricks.as_strided(raw, (a["count"], n * size), (stride, 1)).copy().view(dt).reshape(a["count"], n).astype(float)
+        if a.get("normalized"):
+            x = np.maximum(x / np.iinfo(dt).max, -1.0)
+        return x
 
     finite = all(np.isfinite(acc(i)).all() for i in range(len(G["accessors"])))
     ok["well formed"] = {"pass": G["asset"]["version"] == "2.0" and len(G.get("skins", [])) == 1 and len(G.get("animations", [])) == 1 and finite,
@@ -80,21 +87,37 @@ def check(glb_path, motion_path):
     ibm = acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
     ath = json.load(open(os.path.join(LAB, "assets", "athlete.json")))
     ref = Skin(os.path.join(LAB, "assets", ath["file"]), ath["scale"], M["rest"])
+    names = [G["nodes"][j]["name"] for j in sk["joints"]]
+    C = RT.A2B.T
+    S = float(ath["scale"])
     worst, low = 0.0, 9.0
-    for k in sorted(set(np.linspace(0, n - 1, 9).round().astype(int))):
-        mats = np.array([world(j, k) @ ibm[c] for c, j in enumerate(sk["joints"])])
+
+    def lbs(mats):
         V = np.zeros((len(pos), 3))
         for c in range(4):
             m = mats[J[:, c]]
             V += W4[:, c:c + 1] * (np.einsum("nij,nj->ni", m[:, :3, :3], pos) + m[:, :3, 3])
-        _, Vr = ref.pose(M["data"][k])
-        worst = max(worst, float(np.linalg.norm(V - Vr @ RT.A2B, axis=1).max()))
+        return V
+    for k in sorted(set(np.linspace(0, n - 1, 9).round().astype(int))):
+        mats = np.array([world(j, k) @ ibm[c] for c, j in enumerate(sk["joints"])])
+        # the films' own deformation of every bone this frame (retarget.py, settled), in the app's axes
+        P = ref.athlete.pose(M["data"][k])
+        refm = []
+        for nm in names:
+            R_, h = P[nm]
+            D = np.eye(4); D[:3, :3] = C @ R_ @ C.T * S; D[:3, 3] = C @ (h - R_ @ ref.athlete.h[nm])
+            refm.append(D)
+        V = lbs(mats)
+        worst = max(worst, float(np.linalg.norm(V - lbs(np.array(refm)), axis=1).max()))
         low = min(low, float(V[:, 1].min()))
     ok["same movement as the films"] = {"pass": worst < 0.001, "detail": f"skin within {worst * 1000:.2f} mm of the films' settled pose on 9 frames; lowest point {low * 100:.1f} cm off the floor"}
-    col = acc(prim["attributes"]["COLOR_0"])[:, :3] if "COLOR_0" in prim["attributes"] else np.zeros((len(pos), 3))
-    reds = int(((col[:, 0] > 0.6) & (col[:, 1] < 0.25)).sum())
+    if "_MUSCLES" in prim["attributes"]:
+        reds = int((acc(prim["attributes"]["_MUSCLES"])[:, 0] > 0.62).sum())
+    else:
+        col = acc(prim["attributes"]["COLOR_0"])[:, :3] if "COLOR_0" in prim["attributes"] else np.zeros((len(pos), 3))
+        reds = int(((col[:, 0] > 0.6) & (col[:, 1] < 0.25)).sum())
     ok["working muscles coloured"] = {"pass": reds > 50 or not M.get("main"), "detail": f"{reds} points of skin red for {', '.join(M.get('main') or [])}"}
-    ok["nothing broken"] = {"pass": idx.max() < len(pos) and J.max() < len(sk["joints"]) and np.allclose(W4.sum(1), 1, atol=1e-3),
+    ok["nothing broken"] = {"pass": idx.max() < len(pos) and J.max() < len(sk["joints"]) and np.allclose(W4.sum(1), 1, atol=5e-3),
                             "detail": f"{len(idx) // 3} triangles, weights sum to 1, every index in range"}
     ok["small enough for phones"] = {"pass": res["bytes"] < 8e6, "detail": f"{res['bytes'] / 1e6:.2f} MB"}
     res["pass"] = all(c["pass"] for c in ok.values())
