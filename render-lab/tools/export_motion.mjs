@@ -1,0 +1,105 @@
+/* ================================================================
+   STUDIO RENDER LAB — the motion exporter
+
+   Runs the app's own movement code (src/moves.js, src/figure.js) for
+   each exercise asked for, and writes what Blender needs to film it:
+
+   - every frame of one repetition at 30 frames a second, timed exactly
+     as the app times it, the last frame running straight into the first;
+   - the body's joints and the frames its parts sit in, solved again for
+     the athlete's own proportions (render-lab/assets/athlete.json):
+     hands, feet and pelvis keep the app's contacts with the bar, the
+     floor and the bench; the arms and the trunk keep their shape at the
+     athlete's lengths; whatever the hands hold moves with them;
+   - the equipment, as the app draws it (boxes, tubes, cones, balls);
+   - the muscles the exercise works, red and pink, from src/movework.js;
+   - the camera's direction from the exercise's own view in the app.
+
+   node render-lab/tools/export_motion.mjs <out dir> <id> [<id> ...]
+   ================================================================ */
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const src = path.resolve(here, "../../src");
+const athlete = JSON.parse(fs.readFileSync(path.resolve(here, "../assets/athlete.json"), "utf8"));
+const FIG = await import(path.join(src, "figure.js"));
+const { DIM, solve, add, sub, mul, len, norm, dot } = FIG;
+const { MOVES } = await import(path.join(src, "moves.js"));
+const { WORK } = await import(path.join(src, "movework.js"));
+const ANA = await import(path.join(src, "anatomy.js"));
+
+const FPS = 30;
+const APP = Object.assign({}, DIM);
+const ATH = athlete.dims;
+const withDims = (D, f) => { const keep = Object.assign({}, DIM); Object.assign(DIM, D); try { return f(); } finally { Object.assign(DIM, keep); } };
+
+/* the keys of a pose that are the body's own; anything else (a bar, a ball) is equipment */
+const BODY_KEYS = new Set(["p", "c", "pl", "cl", "bow", "hd", "hf", "sho", "rh", "lh", "re", "le", "rhd", "lhd", "rhn", "lhn", "rg", "lg",
+  "rf", "lf", "rk", "lk", "rfd", "lfd", "rfn", "lfn"]);
+
+/* the app's pose, made for the athlete: same pelvis, the trunk along the same line at the athlete's length, the hands where they
+   sit relative to the shoulders at the athlete's arm length, the soles where the app's soles are */
+function retarget(q, J, held) {
+  const o = Object.assign({}, q);
+  const kSp = ATH.SP / APP.SP, kArm = (ATH.UA + ATH.FA) / (APP.UA + APP.FA);
+  o.c = add(q.p, mul(sub(q.c, q.p), kSp));
+  const cShift = sub(o.c, q.c);
+  const hands = {};
+  [["R", "r", 1], ["L", "l", -1]].forEach(([S, k, s]) => {
+    const sh = J["sh" + S], shA = add(add(sh, cShift), mul(J.Zc, (ATH.SW - APP.SW) * s));
+    if (q[k + "h"]) { o[k + "h"] = add(shA, mul(sub(q[k + "h"], sh), kArm)); hands[S] = sub(o[k + "h"], q[k + "h"]); }
+    else hands[S] = null;
+    if (q[k + "f"]) o[k + "f"] = add(q[k + "f"], mul(J["f" + S].y, ATH.ANK - APP.ANK));
+  });
+  /* what the hands hold goes with them */
+  const hs = [hands.R, hands.L].filter(Boolean);
+  const dh = hs.length ? mul(hs.reduce((a, b) => add(a, b), [0, 0, 0]), 1 / hs.length) : [0, 0, 0];
+  Object.keys(q).forEach((key) => { if (!BODY_KEYS.has(key) && held.includes(key) && Array.isArray(q[key]) && q[key].length === 3) o[key] = add(q[key], dh); });
+  return { q: o, handShift: dh };
+}
+
+const v3 = (a) => a.map((x) => +x.toFixed(5));
+const frameOf = (f) => ({ o: v3(f.o), X: v3(f.X), Y: v3(f.Y), Z: v3(f.Z) });
+const JOINTS = ["p", "m", "c", "neck", "head", "shR", "elR", "wrR", "hpR", "knR", "anR", "blR", "shL", "elL", "wrL", "hpL", "knL", "anL", "blL"];
+
+function exportMove(id, cfg) {
+  const mv = MOVES[id];
+  if (!mv) throw new Error("no exercise called " + id);
+  if (mv.travel) throw new Error(id + " travels across the floor; the lab films exercises done on the spot for now");
+  const n = Math.max(2, Math.round(mv.dur * FPS));
+  const held = cfg.held || ["bar"];
+  const frames = [];
+  for (let i = 0; i < n; i++) {
+    const t = (i * mv.dur) / n;
+    const q = mv.at(t), J = solve(q);
+    const r = retarget(q, J, held);
+    const JA = withDims(ATH, () => solve(r.q));
+    const props = typeof mv.props === "function" ? mv.props(JA, r.q) : (mv.props || []);
+    const B = withDims(ATH, () => ANA.bones(JA));
+    const joints = {}; JOINTS.forEach((k) => { joints[k] = v3(JA[k]); });
+    frames.push({ t: +t.toFixed(5), joints, bones: B.map(frameOf), grip: [JA.gR || 0, JA.gL || 0],
+      toe: { R: { x: v3(JA.tR.x), y: v3(JA.tR.y) }, L: { x: v3(JA.tL.x), y: v3(JA.tL.y) } }, props: props.map((p) => JSON.parse(JSON.stringify(p))), handShift: v3(r.handShift) });
+  }
+  /* the rest pose, solved at the athlete's proportions, for turning the app's frames onto the athlete's bones */
+  const rest = withDims(ATH, () => ANA.bones(ANA.restJ())).map(frameOf);
+  const B0 = ANA.body(ANA.restJ());
+  const w = WORK[id] || { main: [], also: [] };
+  const work = Array.from(ANA.workOf(B0, w.main, w.also)).slice(0, B0.muscles.length);
+  return { id, name: mv.name, note: mv.note || "", fps: FPS, dur: mv.dur, frames: n, view: mv.view || {}, rest, work, main: w.main, also: w.also,
+    muscles: B0.muscles.map((m) => ({ key: m.key, group: m.group, side: m.side })), dims: { app: APP, athlete: ATH }, data: frames };
+}
+
+const [out, ...ids] = process.argv.slice(2);
+if (!out || !ids.length) { console.error("usage: export_motion.mjs <out dir> <id> [<id> ...]"); process.exit(2); }
+const config = JSON.parse(fs.readFileSync(path.resolve(here, "../exercises.json"), "utf8"));
+fs.mkdirSync(out, { recursive: true });
+const summary = [];
+for (const id of ids) {
+  const m = exportMove(id, config[id] || {});
+  fs.writeFileSync(path.join(out, id + ".json"), JSON.stringify(m));
+  summary.push({ id, name: m.name, frames: m.frames, seconds: +m.dur.toFixed(3) });
+  console.log(`${id}: ${m.name}, ${m.frames} frames (${m.dur.toFixed(2)} s at ${FPS} fps)`);
+}
+fs.writeFileSync(path.join(out, "summary.json"), JSON.stringify(summary, null, 1));

@@ -1,0 +1,138 @@
+# STUDIO RENDER LAB — films a batch of exercises in Blender (render-lab/README.md).
+# Runs only on the studio-render-lab branch, when render-lab changes (edit render-lab/batch.json to film a batch).
+# It never touches main or the live app: the app deploys only from main (deploy.yml).
+name: Studio render lab
+
+on:
+  push:
+    branches: [studio-render-lab]
+    paths:
+      - "render-lab/**"
+      - "!render-lab/output/**"
+      - ".github/workflows/studio-render.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio-render
+  cancel-in-progress: true
+
+env:
+  BLENDER: "4.2.0"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      quality: ${{ steps.plan.outputs.quality }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Export each exercise's motion from the app's own code
+        id: plan
+        run: python3 render-lab/tools/plan.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motion
+          path: |
+            render-lab/build/motion
+            render-lab/build/plan.json
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    name: render ${{ matrix.id }} ${{ matrix.first }}-${{ matrix.last }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: motion
+          path: render-lab/build
+      - name: Blender, kept between runs
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - name: Download Blender (free, from blender.org)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          V=${BLENDER}; M=${V%.*}
+          mkdir -p ~/blender
+          for U in \
+            "https://download.blender.org/release/Blender${M}/blender-${V}-linux-x64.tar.xz" \
+            "https://mirrors.ocf.berkeley.edu/blender/release/Blender${M}/blender-${V}-linux-x64.tar.xz" \
+            "https://mirror.clarkson.edu/blender/release/Blender${M}/blender-${V}-linux-x64.tar.xz"; do
+            if curl -fsSL --retry 3 "$U" -o /tmp/blender.tar.xz; then break; fi
+          done
+          tar -xJf /tmp/blender.tar.xz -C ~/blender --strip-components=1
+      - name: Libraries Blender needs without a screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libxkbcommon-x11-0 > /dev/null
+      - name: Render frames ${{ matrix.first }} to ${{ matrix.last }}
+        run: |
+          ~/blender/blender -b --factory-startup -noaudio -P render-lab/blender/render.py -- \
+            --motion render-lab/build/motion/${{ matrix.id }}.json --out render-lab/build/frames/${{ matrix.id }} \
+            --first ${{ matrix.first }} --last ${{ matrix.last }} --quality ${{ needs.plan.outputs.quality }} 2>&1 | tee /tmp/render.log
+          cp /tmp/render.log render-lab/build/frames/${{ matrix.id }}/log_$(printf %04d ${{ matrix.first }}).txt
+          test -f render-lab/build/frames/${{ matrix.id }}/check_${{ matrix.id }}_$(printf %04d ${{ matrix.first }}).json
+      - name: Keep the log even if Blender stopped
+        if: failure()
+        run: |
+          mkdir -p render-lab/build/frames/${{ matrix.id }}
+          cp /tmp/render.log render-lab/build/frames/${{ matrix.id }}/log_$(printf %04d ${{ matrix.first }}).txt || echo "no log" > render-lab/build/frames/${{ matrix.id }}/log_$(printf %04d ${{ matrix.first }}).txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.id }}-${{ matrix.first }}
+          path: render-lab/build/frames
+
+  assemble:
+    needs: [plan, render]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pillow
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: motion
+          path: render-lab/build
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: render-lab/build/all
+          merge-multiple: true
+      - name: Join and check the films
+        run: |
+          rm -rf render-lab/output/latest
+          mkdir -p render-lab/output/latest/logs
+          python3 render-lab/tools/assemble.py render-lab/build/all render-lab/build/plan.json render-lab/output/latest 2>&1 | tee render-lab/output/latest/assemble.log || true
+          for f in render-lab/build/all/*/log_*.txt; do [ -f "$f" ] && cp "$f" "render-lab/output/latest/logs/$(basename $(dirname $f))_$(basename $f)"; done || true
+          echo "run ${{ github.run_id }}, commit ${{ github.sha }}, $(date -u)" > render-lab/output/latest/RUN.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-films
+          path: render-lab/output/latest
+      - name: Put the films on the branch
+        run: |
+          git config user.name "studio-render-lab"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add render-lab/output/latest
+          git commit -q -m "Studio render lab: films from run ${{ github.run_id }}" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin studio-render-lab && git push -q origin HEAD:studio-render-lab && break; sleep 5; done

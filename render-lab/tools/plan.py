@@ -1,0 +1,41 @@
+"""STUDIO RENDER LAB — plans a batch: checks render-lab/batch.json, exports every exercise's motion,
+and splits the frames into jobs that render side by side (at most 20 exercises a batch).
+
+python3 render-lab/tools/plan.py            (in GitHub Actions it also writes the job list for the next step)
+"""
+import json, math, os, subprocess, sys
+
+LAB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+batch = json.load(open(os.path.join(LAB, "batch.json")))
+quality = batch.get("quality", "preview")
+ids = [i.strip() for i in batch.get("exercises", []) if i.strip()]
+if quality not in ("preview", "final"):
+    sys.exit(f"batch.json: quality must be preview or final, not {quality!r}")
+if not ids:
+    sys.exit("batch.json: no exercises listed")
+if len(ids) > 20:
+    sys.exit(f"batch.json: {len(ids)} exercises listed; a batch is at most 20")
+if len(set(ids)) != len(ids):
+    sys.exit("batch.json: an exercise is listed twice")
+out = os.path.join(LAB, "build", "motion")
+subprocess.run(["node", os.path.join(LAB, "tools", "export_motion.mjs"), out, *ids], check=True)
+summary = json.load(open(os.path.join(out, "summary.json")))
+# frames a job: final frames take minutes each, so a repetition is shared out between several machines
+per_job = 45 if quality == "preview" else 22
+jobs = []
+for m in summary:
+    n = m["frames"]
+    k = max(1, math.ceil(n / per_job))
+    step = math.ceil(n / k)
+    for j in range(k):
+        a, b = j * step, min(n, (j + 1) * step) - 1
+        if a <= b:
+            jobs.append({"id": m["id"], "first": a, "last": b})
+plan = {"quality": quality, "exercises": summary, "jobs": jobs}
+json.dump(plan, open(os.path.join(LAB, "build", "plan.json"), "w"), indent=1)
+print(f"{len(summary)} exercises, {sum(m['frames'] for m in summary)} frames, {len(jobs)} jobs, quality {quality}")
+gh = os.environ.get("GITHUB_OUTPUT")
+if gh:
+    with open(gh, "a") as f:
+        f.write("matrix=" + json.dumps({"include": jobs}) + "\n")
+        f.write("quality=" + quality + "\n")
