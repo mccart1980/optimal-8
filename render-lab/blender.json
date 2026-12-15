@@ -1,5 +1,5 @@
 {
- "_about": "The one Blender used for every film, free machines and GPU machines alike (the RTX 50 series needs 4.4 or later). series: the long-term-support line; version: pinned once a run has used it (tools/blender_version.py prints the pinned one, or the newest of the series if none is pinned yet).",
+ "_about": "The one Blender used for every film, free machines and GPU machines alike (the RTX 50 series needs 4.4 or later). series: the long-term-support line; version: pinned once a run has used it (tools/blender_version.py prints the pinned one, or the newest of the series if none is pinned yet). Pinned to 4.5.18 LTS, the version the locked look was approved in (first used 15 December 2026).",
  "series": "4.5",
- "version": ""
+ "version": "4.5.18"
 }

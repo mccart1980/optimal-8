@@ -12,7 +12,16 @@ fps = int(batch.get("fps", 30))
 if fps not in (30, 60):
     sys.exit(f"batch.json: fps must be 30 or 60, not {fps}")
 os.environ["LAB_FPS"] = str(fps)          # the exporter (run by settle.py) times every frame at this rate
-ids = [i.strip() for i in batch.get("exercises", []) if i.strip()]
+ex = batch.get("exercises", [])
+library = None
+if isinstance(ex, str) and ex.startswith("library:"):           # batch N of the whole library (tools/library.py)
+    lib = json.load(open(os.path.join(LAB, "library.json")))
+    n = int(ex.split(":")[1])
+    if not 1 <= n <= len(lib["batches"]):
+        sys.exit(f"batch.json: the library has batches 1 to {len(lib['batches'])}, not {n}")
+    ex = lib["batches"][n - 1]
+    library = {"batch": n, "of": len(lib["batches"])}
+ids = [i.strip() for i in ex if i.strip()]
 if quality not in ("probe", "preview", "final"):
     sys.exit(f"batch.json: quality must be probe, preview or final, not {quality!r}")
 if not ids:
@@ -38,7 +47,7 @@ for m in summary:
         a, b = j * step, min(n, (j + 1) * step) - 1
         if a <= b:
             jobs.append({"id": m["id"], "first": a, "last": b})
-plan = {"quality": quality, "fps": fps, "exercises": summary, "jobs": jobs, "settle": json.load(open(os.path.join(out, "settle_report.json")))}
+plan = {"quality": quality, "fps": fps, "library": library, "auto_next": bool(batch.get("auto_next")), "exercises": summary, "jobs": jobs, "settle": json.load(open(os.path.join(out, "settle_report.json")))}
 json.dump(plan, open(os.path.join(LAB, "build", "plan.json"), "w"), indent=1)
 print(f"{len(summary)} exercises, {sum(m['frames'] for m in summary)} frames at {fps} fps, {len(jobs)} jobs, quality {quality}")
 gh = os.environ.get("GITHUB_OUTPUT")

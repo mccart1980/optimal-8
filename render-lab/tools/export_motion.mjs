@@ -75,7 +75,9 @@ function exportMove(id, cfg, settle) {
   if (!mv) throw new Error("no exercise called " + id);
   if (mv.travel) throw new Error(id + " travels across the floor; the lab films exercises done on the spot for now");
   const n = Math.max(2, Math.round(mv.dur * FPS));
-  const held = cfg.held || ["bar"];
+  /* what the hands carry: as set in exercises.json, or whichever of the app's carried things this exercise has */
+  const q0 = mv.at(0);
+  const held = cfg.held || ["bar", "stick", "b", "disc"].filter((k) => Array.isArray(q0[k]) && q0[k].length === 3);
   const frames = [];
   for (let i = 0; i < n; i++) {
     const t = (i * mv.dur) / n;

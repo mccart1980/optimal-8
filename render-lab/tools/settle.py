@@ -349,6 +349,26 @@ def head_turn(sk, fr, head_pts, drop):
     return best
 
 
+def joint_angles(M):
+    """the main joints' bends every frame, in degrees (from the exported joints, the app's own skeleton at the
+    athlete's lengths): knees, hips (trunk to thigh), elbows, shoulders (trunk to upper arm)"""
+    def ang(a, b):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        return math.degrees(math.acos(float(np.clip(np.dot(a, b) / max(np.linalg.norm(a) * np.linalg.norm(b), 1e-9), -1, 1))))
+    out = []
+    for fr in M["data"]:
+        J = {k: np.array(v) for k, v in fr["joints"].items()}
+        trunk = J["c"] - J["p"]
+        row = {}
+        for S in ("R", "L"):
+            row["knee " + S] = ang(J["hp" + S] - J["kn" + S], J["an" + S] - J["kn" + S])
+            row["hip " + S] = ang(trunk, J["kn" + S] - J["hp" + S])
+            row["elbow " + S] = ang(J["sh" + S] - J["el" + S], J["wr" + S] - J["el" + S])
+            row["shoulder " + S] = ang(trunk, J["el" + S] - J["sh" + S])
+        out.append(row)
+    return out
+
+
 def main():
     out, ids = sys.argv[1], sys.argv[2:]
     cfg_all = json.load(open(os.path.join(LAB, "exercises.json")))
@@ -356,6 +376,7 @@ def main():
     path = os.path.join(out, "settle.json")
     os.makedirs(out, exist_ok=True)
     export(out, ids)
+    app_angles = {eid: joint_angles(json.load(open(os.path.join(out, eid + ".json")))) for eid in ids}     # the app's movement, before settling
     totals, report, skins = {}, {}, {}
     for it in range(PASSES):
         for eid in ids:
@@ -405,6 +426,11 @@ def main():
                                     "hands_to_bar": round(float(max(np.linalg.norm(T["hands"][s_], axis=1).max() for s_ in ("R", "L"))) * 100, 1),
                                     "bar": round(float(np.linalg.norm(T["held"], axis=1).max()) * 100, 1),
                                     "feet": round(float(np.abs(T["foot"]).max()) * 100, 1)}}
+        # the movement against the app's: how far settling changed each main joint's bend, at worst
+        now = joint_angles(M)
+        diff = {k: round(max(abs(a[k] - b[k]) for a, b in zip(app_angles[eid], now)), 1) for k in now[0]}
+        worst_k = max(diff, key=diff.get)
+        report[eid]["movement"] = {"largest_change_deg": diff[worst_k], "joint": worst_k, "by_joint": diff}
         print(eid, json.dumps(report[eid]))
     json.dump(report, open(os.path.join(out, "settle_report.json"), "w"), indent=1)
 

@@ -780,33 +780,76 @@ gym_plane("ceiling", (0, HEIGHT_G, 0), (0, -1, 0), 2 * HALF_G, 2 * HALF_G, "ceil
 for c_, n_ in (((-HALF_G, HEIGHT_G / 2, 0), (1, 0, 0)), ((HALF_G, HEIGHT_G / 2, 0), (-1, 0, 0)),
                ((0, HEIGHT_G / 2, -HALF_G), (0, 0, 1)), ((0, HEIGHT_G / 2, HALF_G), (0, 0, -1))):
     gym_plane("wall", c_, n_, 2 * HALF_G, HEIGHT_G, "wall")
-_axis = {"x": Vector((0, 1, 0)), "y": None, "z": Vector((1, 0, 0))}      # the turn that lays Blender's z (a new cylinder's axis) along each app axis
-for pc in GYM["pieces"]:
-    loc = tuple(B(pc["at"]))
+def gym_shape(pc):
+    """one piece as points and faces in Blender's axes, and which faces are smooth (round sides)"""
+    at = B(pc["at"])
     if pc["shape"] == "box":
-        bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
-        o = bpy.context.active_object
         sx, sy, sz = pc["size"]
-        o.scale = (sx, sz, sy)                    # app (x, y up, z) -> Blender (x, -z, y up)
-        o.rotation_euler = (0, 0, -math.radians(pc.get("yaw", 0.0)))
-    elif pc["shape"] == "cyl":
-        bpy.ops.mesh.primitive_cylinder_add(vertices=pc.get("seg", 32), radius=pc["r"], depth=pc["len"], location=loc)
-        o = bpy.context.active_object
-        if pc["axis"] == "x":
-            o.rotation_euler = (0, math.pi / 2, 0)
-        elif pc["axis"] == "z":
-            o.rotation_euler = (math.pi / 2, 0, 0)
-        if pc.get("seg", 32) >= 16:
-            for p_ in o.data.polygons:
-                p_.use_smooth = len(p_.vertices) == 4
-    else:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=pc["r"], location=loc)
-        o = bpy.context.active_object
-        for p_ in o.data.polygons:
-            p_.use_smooth = True
-    o.name = "gym " + pc["mat"]
-    o.data.materials.append(gym_material(pc["mat"]))
-    if pc["mat"].startswith("led"):
+        h = np.array([sx, sz, sy]) / 2                       # app (x, y up, z) -> Blender (x, -z, y up)
+        yaw = -math.radians(pc.get("yaw", 0.0))
+        Rz = np.array([[math.cos(yaw), -math.sin(yaw), 0], [math.sin(yaw), math.cos(yaw), 0], [0, 0, 1.0]])
+        v = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float) * h
+        f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        return v @ Rz.T + at, f, [False] * 6
+    if pc["shape"] == "cyl":
+        n, r, L = pc.get("seg", 32), pc["r"], pc["len"]
+        ang = np.linspace(0, 2 * math.pi, n, endpoint=False)
+        ring = np.stack([r * np.cos(ang), r * np.sin(ang)], 1)
+        v = np.vstack([np.column_stack([ring, np.full(n, -L / 2)]), np.column_stack([ring, np.full(n, L / 2)])])
+        f = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)] + [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+        # turns laying the cylinder (made along Blender's z) along the app's x (Blender x), y (Blender z) or z (Blender y)
+        axis = {"x": np.array([[0, 0, 1.0], [0, 1, 0], [-1, 0, 0]]), "y": np.eye(3), "z": np.array([[1.0, 0, 0], [0, 0, 1], [0, -1, 0]])}[pc["axis"]]
+        return v @ axis.T + at, f, [n >= 16] * n + [False, False]
+    r = pc["r"]
+    rows, cols = 12, 24
+    v = [(0, 0, r)]
+    for i in range(1, rows):
+        th = math.pi * i / rows
+        for j in range(cols):
+            ph = 2 * math.pi * j / cols
+            v.append((r * math.sin(th) * math.cos(ph), r * math.sin(th) * math.sin(ph), r * math.cos(th)))
+    v.append((0, 0, -r))
+    f = [(0, 1 + (j + 1) % cols, 1 + j) for j in range(cols)]
+    for i in range(rows - 2):
+        for j in range(cols):
+            a_, b_ = 1 + i * cols + j, 1 + i * cols + (j + 1) % cols
+            f.append((a_, b_, b_ + cols, a_ + cols))
+    last = len(v) - 1
+    f += [(last, 1 + (rows - 2) * cols + j, 1 + (rows - 2) * cols + (j + 1) % cols) for j in range(cols)]
+    return np.array(v) + at, f, [True] * len(f)
+
+
+def outward(v, f):
+    """every face turned to face out of its (convex) piece"""
+    c = v.mean(0)
+    out = []
+    for fc in f:
+        p_ = v[list(fc)]
+        nrm_ = np.cross(p_[1] - p_[0], p_[2] - p_[0])
+        out.append(fc if np.dot(nrm_, p_.mean(0) - c) >= 0 else tuple(reversed(fc)))
+    return out
+
+
+# every piece of one material as one mesh: built straight from the points (no editing operators), so quick
+by_mat = {}
+for pc in GYM["pieces"]:
+    v_, f_, s_ = gym_shape(pc)
+    by_mat.setdefault(pc["mat"], []).append((v_, outward(np.asarray(v_, float), f_), s_))
+for mat, parts in by_mat.items():
+    verts, faces, smooth = [], [], []
+    for v_, f_, s_ in parts:
+        base = len(verts)
+        verts += [tuple(map(float, p_)) for p_ in v_]
+        faces += [tuple(base + k for k in fc) for fc in f_]
+        smooth += s_
+    me = bpy.data.meshes.new("gym " + mat)
+    me.from_pydata(verts, [], faces)
+    me.polygons.foreach_set("use_smooth", smooth)
+    me.update()
+    o = bpy.data.objects.new("gym " + mat, me)
+    scene.collection.objects.link(o)
+    me.materials.append(gym_material(mat))
+    if mat.startswith("led"):
         o.visible_shadow = False
 log(f"gym: {len(GYM['pieces'])} pieces in a {2 * HALF_G:.0f} m room")
 
@@ -854,6 +897,11 @@ light("rim left", "AREA", LIGHTS["rim"], (0.82, 0.88, 1.0), around(140, 1.7, 2.3
 light("rim right", "AREA", LIGHTS["rim"], (0.82, 0.88, 1.0), around(-140, 1.7, 2.3), size=0.35, size_y=2.0)
 light("fill", "AREA", LIGHTS["fill"], (0.86, 0.9, 1.0), around(-35, 0.9, 3.6), size=2.4)
 light("kicker", "AREA", LIGHTS["kick"], (0.9, 0.93, 1.0), around(-95, 0.5, 2.4), size=0.6, size_y=1.2)
+# the gym's own light: a narrow wash down each wall from the ceiling, so the equipment round the walls reads softly behind
+# him (a tight 40-degree spread: none of it reaches the athlete, whose light above is unchanged)
+for c_, a_ in (((-HALF_G + 0.9, 3.9, 0.0), (-HALF_G + 0.6, 0.5, 0.0)), ((HALF_G - 0.9, 3.9, 0.0), (HALF_G - 0.6, 0.5, 0.0)),
+               ((0.0, 3.9, -HALF_G + 0.9), (0.0, 0.5, -HALF_G + 0.6)), ((0.0, 3.9, HALF_G - 0.9), (0.0, 0.5, HALF_G - 0.6))):
+    light("wall wash", "AREA", 300.0, (1.0, 0.95, 0.88), B(c_), size=2 * HALF_G - 3.0, size_y=0.25, aim=B(a_), spread=40)
 
 # ------------------------------------------------------------------ render settings
 r = scene.render

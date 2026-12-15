@@ -40,6 +40,11 @@ for ex in plan["exercises"]:
     files = sorted(glob.glob(os.path.join(frames_dir, eid, f"{eid}_*.png")))
     res = {"id": eid, "name": ex["name"], "frames_expected": n, "frames_rendered": len(files), "checks": {}}
     results.append(res)
+    # the movement against the app's own: settling may move him onto the equipment, never change the exercise
+    mv = plan.get("settle", {}).get(eid, {}).get("movement")
+    if mv:
+        res["checks"]["movement true to the app"] = {"pass": mv["largest_change_deg"] <= 12.0,
+                                                     "detail": f"largest change to a joint's bend {mv['largest_change_deg']} degrees ({mv['joint']}); 12 at most"}
     have = {int(os.path.basename(f)[len(eid) + 1:-4]) for f in files}
     if plan["quality"] == "probe":           # a probe films two frames and keeps the numbers
         import shutil
@@ -50,9 +55,13 @@ for ex in plan["exercises"]:
             checks += json.load(open(f))
         if checks:
             gaps = [g for c in checks for g in c["hand_gap_cm"].values() if g is not None]
+            plates = [c["plates_low_cm"] for c in checks if c.get("plates_low_cm") is not None]
             res["checks"]["probe"] = {"pass": True, "detail": f"{len(checks)} frames checked: floor {max(c['floor_sink_cm'] for c in checks):.1f} cm, "
                                       f"equipment {max(c['into_equipment_cm'] for c in checks):.1f} cm, bar into body {max(c.get('bar_into_body_cm', 0) for c in checks):.1f} cm, "
-                                      f"hands {(min(gaps), max(gaps)) if gaps else None}"}
+                                      f"bar from its place in the hands up to {max(gaps) if gaps else 0:.1f} cm, fingers into the bar {max(c.get('fingers_into_bar_cm', 0) for c in checks):.1f} cm, "
+                                      f"head into a bar {max(c.get('head_into_bar_cm', 0) for c in checks):.1f} cm"
+                                      + (f", plates lowest {min(plates):.1f} cm above the floor" if plates else "")}
+        res["pass"] = all(c["pass"] for c in res["checks"].values())
         continue
     missing = sorted(set(range(n)) - have)
     res["checks"]["every frame rendered"] = {"pass": not missing, "detail": "all there" if not missing else f"missing frames {missing[:10]}"}

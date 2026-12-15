@@ -16,9 +16,11 @@ on:
       - "!render-lab/athlete-sheet/**"
       - "!render-lab/**/*.md"
       - ".github/workflows/studio-render.yml"
+  workflow_dispatch:          # the next automated library batch starts itself this way (a push by the workflow wouldn't)
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: studio-render
@@ -147,10 +149,41 @@ jobs:
         with:
           name: studio-films
           path: render-lab/output/latest
+      - name: Library batches keep their films outside the branch (a release), so the branch stays small
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LIB=$(python3 -c "import json;l=json.load(open('render-lab/build/plan.json')).get('library');print(l['batch'] if l else '')")
+          if [ -n "$LIB" ] && [ "${{ needs.plan.outputs.quality }}" = "final" ]; then
+            gh release view studio-library >/dev/null 2>&1 || gh release create studio-library --prerelease --target studio-render-lab \
+              --title "Studio library films" --notes "Exercise films and 3D files from the studio render lab, each checked on its own. Not the live app."
+            for ID in $(python3 -c "import json;print(' '.join(r['id'] for r in json.load(open('render-lab/output/latest/report.json')) if r.get('pass')))"); do
+              gh release upload studio-library "render-lab/output/latest/$ID.mp4" "render-lab/output/3d/$ID.glb" "render-lab/output/latest/$ID-sheet.jpg" --clobber
+            done
+            rm -f render-lab/output/latest/*.mp4 render-lab/output/films/*.mp4
+            for ID in $(python3 -c "import json;print(' '.join(e['id'] for e in json.load(open('render-lab/build/plan.json'))['exercises']))"); do rm -f "render-lab/output/3d/$ID.glb"; done
+          fi
       - name: Put the films on the branch
         run: |
           git config user.name "studio-render-lab"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add render-lab/output
-          git commit -q -m "Studio render lab: films from run ${{ github.run_id }}" || exit 0
+          git add -A render-lab/output
+          git commit -q -m "Studio render lab: films from run ${{ github.run_id }}" || true
+          # automated library batches (batch.json "auto_next": true): when a final library batch is done, the next one is
+          # set going on the free machines (an exercise that failed its checks is listed in the report, not refilmed)
+          python3 - <<'PY'
+          import json
+          p = json.load(open("render-lab/build/plan.json"))
+          lib = p.get("library")
+          if p.get("auto_next") and lib and p["quality"] == "final" and lib["batch"] < lib["of"]:
+              b = json.load(open("render-lab/batch.json"))
+              b["exercises"] = f"library:{lib['batch'] + 1}"
+              json.dump(b, open("render-lab/batch.json", "w"), indent=1)
+              open("/tmp/next", "w").write(str(lib["batch"] + 1))
+          PY
+          if [ -f /tmp/next ]; then
+            git add render-lab/batch.json
+            git commit -q -m "Studio render lab: library batch $(cat /tmp/next) next"
+          fi
           for i in 1 2 3; do git pull -q --rebase origin studio-render-lab && git push -q origin HEAD:studio-render-lab && break; sleep 5; done
+          if [ -f /tmp/next ]; then GH_TOKEN=${{ github.token }} gh workflow run studio-render.yml --ref studio-render-lab; fi

@@ -1,0 +1,950 @@
+{
+ "_about": "Every on-the-spot exercise in the app, in batches of 20 (tools/library.py writes this). Film batch N with batch.json \"exercises\": \"library:N\".",
+ "exercises": [
+  {
+   "id": "s9090",
+   "name": "90/90",
+   "seconds": 14.41,
+   "frames_30": 432
+  },
+  {
+   "id": "couch",
+   "name": "Couch stretch",
+   "seconds": 8.61,
+   "frames_30": 258
+  },
+  {
+   "id": "hamstring",
+   "name": "Hamstring stretch",
+   "seconds": 9.21,
+   "frames_30": 276
+  },
+  {
+   "id": "frog",
+   "name": "Frog",
+   "seconds": 13,
+   "frames_30": 390
+  },
+  {
+   "id": "low_back",
+   "name": "Lower back rotation",
+   "seconds": 8.61,
+   "frames_30": 258
+  },
+  {
+   "id": "hang",
+   "name": "Hang",
+   "seconds": 6.6,
+   "frames_30": 198
+  },
+  {
+   "id": "cross_body",
+   "name": "Cross-body stretch",
+   "seconds": 11.01,
+   "frames_30": 330
+  },
+  {
+   "id": "towel",
+   "name": "Towel stretch",
+   "seconds": 11.21,
+   "frames_30": 336
+  },
+  {
+   "id": "neck_turns",
+   "name": "Neck turns",
+   "seconds": 23.81,
+   "frames_30": 714
+  },
+  {
+   "id": "balance",
+   "name": "One-leg balance",
+   "seconds": 9.51,
+   "frames_30": 285
+  },
+  {
+   "id": "leg_reach",
+   "name": "One-leg reach",
+   "seconds": 11.91,
+   "frames_30": 357
+  },
+  {
+   "id": "wrist_prep",
+   "name": "Wrist prep",
+   "seconds": 14.46,
+   "frames_30": 434
+  },
+  {
+   "id": "dog_cobra",
+   "name": "Down dog and cobra",
+   "seconds": 9.61,
+   "frames_30": 288
+  },
+  {
+   "id": "gorilla",
+   "name": "Gorilla shuffle",
+   "seconds": 7.31,
+   "frames_30": 219
+  },
+  {
+   "id": "bear_crab",
+   "name": "Bear to crab",
+   "seconds": 15.24,
+   "frames_30": 457
+  },
+  {
+   "id": "reach_roll",
+   "name": "Reaching roll",
+   "seconds": 22.24,
+   "frames_30": 667
+  },
+  {
+   "id": "cat_camel",
+   "name": "Cat-camel",
+   "seconds": 7.83,
+   "frames_30": 235
+  },
+  {
+   "id": "frog_rocks",
+   "name": "Frog rocks",
+   "seconds": 13.01,
+   "frames_30": 390
+  },
+  {
+   "id": "dead_hang",
+   "name": "Dead hang",
+   "seconds": 5,
+   "frames_30": 150
+  },
+  {
+   "id": "squat",
+   "name": "Back squat",
+   "seconds": 4.16,
+   "frames_30": 125
+  },
+  {
+   "id": "trap_bar",
+   "name": "Trap bar deadlift",
+   "seconds": 4.61,
+   "frames_30": 138
+  },
+  {
+   "id": "bench",
+   "name": "Bench press",
+   "seconds": 4.41,
+   "frames_30": 132
+  },
+  {
+   "id": "chin_under",
+   "name": "Weighted chin-up, palms toward you",
+   "seconds": 4.66,
+   "frames_30": 140
+  },
+  {
+   "id": "chin_over",
+   "name": "Weighted chin-up",
+   "seconds": 4.66,
+   "frames_30": 140
+  },
+  {
+   "id": "wrist_ext",
+   "name": "Wrist extension",
+   "seconds": 5.41,
+   "frames_30": 162
+  },
+  {
+   "id": "wrist_curl",
+   "name": "Wrist curl",
+   "seconds": 5.41,
+   "frames_30": 162
+  },
+  {
+   "id": "lever_thumb",
+   "name": "Thumb-side lever",
+   "seconds": 5.41,
+   "frames_30": 162
+  },
+  {
+   "id": "lever_little",
+   "name": "Little-finger-side lever",
+   "seconds": 5.41,
+   "frames_30": 162
+  },
+  {
+   "id": "forearm_turns",
+   "name": "Forearm turns",
+   "seconds": 8.31,
+   "frames_30": 249
+  },
+  {
+   "id": "wrist_push",
+   "name": "Wrist pushes",
+   "seconds": 18.82,
+   "frames_30": 565
+  },
+  {
+   "id": "lever_push",
+   "name": "Lever pushes",
+   "seconds": 18.82,
+   "frames_30": 565
+  },
+  {
+   "id": "turn_push",
+   "name": "Turn pushes",
+   "seconds": 15.11,
+   "frames_30": 453
+  },
+  {
+   "id": "seated_turn",
+   "name": "Seated turn",
+   "seconds": 13.81,
+   "frames_30": 414
+  },
+  {
+   "id": "seated_reach",
+   "name": "Seated reach",
+   "seconds": 13.61,
+   "frames_30": 408
+  },
+  {
+   "id": "behind_back",
+   "name": "Behind-the-back shoulder stretch",
+   "seconds": 8.61,
+   "frames_30": 258
+  },
+  {
+   "id": "knee_wall",
+   "name": "Loaded knee to wall",
+   "seconds": 7.91,
+   "frames_30": 237
+  },
+  {
+   "id": "knee_wall_w",
+   "name": "Loaded knee to wall",
+   "seconds": 7.91,
+   "frames_30": 237
+  },
+  {
+   "id": "crab_reach",
+   "name": "Crab reach",
+   "seconds": 18.64,
+   "frames_30": 559
+  },
+  {
+   "id": "neck_push",
+   "name": "Neck range with pushes",
+   "seconds": 27.41,
+   "frames_30": 822
+  },
+  {
+   "id": "hip_march_1",
+   "name": "Seated hip march",
+   "seconds": 9.84,
+   "frames_30": 295
+  },
+  {
+   "id": "hip_march_2",
+   "name": "Seated hip march",
+   "seconds": 9.84,
+   "frames_30": 295
+  },
+  {
+   "id": "hip_march_3",
+   "name": "Seated hip march",
+   "seconds": 9.84,
+   "frames_30": 295
+  },
+  {
+   "id": "hip_ham",
+   "name": "Hip flexor and hamstring",
+   "seconds": 9.41,
+   "frames_30": 282
+  },
+  {
+   "id": "pigeon",
+   "name": "Pigeon",
+   "seconds": 13.61,
+   "frames_30": 408
+  },
+  {
+   "id": "deep_squat_1",
+   "name": "Deep squat",
+   "seconds": 12.51,
+   "frames_30": 375
+  },
+  {
+   "id": "deep_squat_2",
+   "name": "Deep squat",
+   "seconds": 12.51,
+   "frames_30": 375
+  },
+  {
+   "id": "deep_squat_3",
+   "name": "Deep squat",
+   "seconds": 17.01,
+   "frames_30": 510
+  },
+  {
+   "id": "floor_hip",
+   "name": "Floor hip extension",
+   "seconds": 6.51,
+   "frames_30": 195
+  },
+  {
+   "id": "kneel_1",
+   "name": "90/90 to kneeling",
+   "seconds": 14.01,
+   "frames_30": 420
+  },
+  {
+   "id": "kneel_2",
+   "name": "90/90 to kneeling",
+   "seconds": 14.01,
+   "frames_30": 420
+  },
+  {
+   "id": "kneel_3",
+   "name": "90/90 to kneeling",
+   "seconds": 18.61,
+   "frames_30": 558
+  },
+  {
+   "id": "floor_stand_1",
+   "name": "Floor to standing",
+   "seconds": 20.82,
+   "frames_30": 625
+  },
+  {
+   "id": "floor_stand_2",
+   "name": "Floor to standing",
+   "seconds": 20.82,
+   "frames_30": 625
+  },
+  {
+   "id": "shoulder_turn",
+   "name": "Turn-out push, then turn-in push",
+   "seconds": 16.51,
+   "frames_30": 495
+  },
+  {
+   "id": "raise_push",
+   "name": "Thumbs-up raise push",
+   "seconds": 7.91,
+   "frames_30": 237
+  },
+  {
+   "id": "calf_push",
+   "name": "Calf push",
+   "seconds": 17.62,
+   "frames_30": 529
+  },
+  {
+   "id": "knee_push",
+   "name": "Knee push",
+   "seconds": 17.62,
+   "frames_30": 529
+  },
+  {
+   "id": "ankle_push",
+   "name": "Ankle turn-out push, then turn-in push",
+   "seconds": 16.51,
+   "frames_30": 495
+  },
+  {
+   "id": "toe_pull",
+   "name": "Toe pull push",
+   "seconds": 17.62,
+   "frames_30": 529
+  },
+  {
+   "id": "wrist_rocks",
+   "name": "Wrist rocks",
+   "seconds": 10.71,
+   "frames_30": 321
+  },
+  {
+   "id": "leg_swings",
+   "name": "Leg swings",
+   "seconds": 8.31,
+   "frames_30": 249
+  },
+  {
+   "id": "worlds",
+   "name": "World's greatest stretch",
+   "seconds": 7.91,
+   "frames_30": 237
+  },
+  {
+   "id": "cossack_1",
+   "name": "Cossack squat",
+   "seconds": 13.42,
+   "frames_30": 403
+  },
+  {
+   "id": "cossack_2",
+   "name": "Cossack squat",
+   "seconds": 13.42,
+   "frames_30": 403
+  },
+  {
+   "id": "cable_turn",
+   "name": "Cable external rotation",
+   "seconds": 6.01,
+   "frames_30": 180
+  },
+  {
+   "id": "calf_smith",
+   "name": "Single-leg calf raise",
+   "seconds": 5.51,
+   "frames_30": 165
+  },
+  {
+   "id": "calf_smith_hold",
+   "name": "Single-leg calf hold",
+   "seconds": 6.71,
+   "frames_30": 201
+  },
+  {
+   "id": "leg_ext",
+   "name": "Single-leg leg extension",
+   "seconds": 5.31,
+   "frames_30": 159
+  },
+  {
+   "id": "leg_ext_hold",
+   "name": "Single-leg knee hold",
+   "seconds": 6.71,
+   "frames_30": 201
+  },
+  {
+   "id": "seated_calf",
+   "name": "Single-leg seated calf raise",
+   "seconds": 5.51,
+   "frames_30": 165
+  },
+  {
+   "id": "seated_calf_hold",
+   "name": "Single-leg seated calf hold",
+   "seconds": 6.71,
+   "frames_30": 201
+  },
+  {
+   "id": "towel_calf",
+   "name": "Towel calf raise",
+   "seconds": 6.21,
+   "frames_30": 186
+  },
+  {
+   "id": "ankle_out",
+   "name": "Ankle turn-out",
+   "seconds": 5.71,
+   "frames_30": 171
+  },
+  {
+   "id": "ankle_in",
+   "name": "Ankle turn-in",
+   "seconds": 5.71,
+   "frames_30": 171
+  },
+  {
+   "id": "toe_cable",
+   "name": "Toe pull",
+   "seconds": 5.71,
+   "frames_30": 171
+  },
+  {
+   "id": "cable_out",
+   "name": "Cable turn-out",
+   "seconds": 5.71,
+   "frames_30": 171
+  },
+  {
+   "id": "cable_in",
+   "name": "Cable turn-in",
+   "seconds": 5.71,
+   "frames_30": 171
+  },
+  {
+   "id": "thumbs_raise",
+   "name": "Thumbs-up raise",
+   "seconds": 5.81,
+   "frames_30": 174
+  },
+  {
+   "id": "nordic",
+   "name": "Nordic curl",
+   "seconds": 6.31,
+   "frames_30": 189
+  },
+  {
+   "id": "rdl",
+   "name": "Romanian deadlift",
+   "seconds": 4.81,
+   "frames_30": 144
+  },
+  {
+   "id": "bulgarian",
+   "name": "Bulgarian split squat",
+   "seconds": 4.21,
+   "frames_30": 126
+  },
+  {
+   "id": "landmine_press",
+   "name": "One-arm landmine push press",
+   "seconds": 3.23,
+   "frames_30": 97
+  },
+  {
+   "id": "landmine_rot",
+   "name": "Landmine rotation",
+   "seconds": 5.01,
+   "frames_30": 150
+  },
+  {
+   "id": "cs_row",
+   "name": "Chest-supported dumbbell row",
+   "seconds": 4.01,
+   "frames_30": 120
+  },
+  {
+   "id": "cs_shrug",
+   "name": "Chest-supported shrug",
+   "seconds": 4.21,
+   "frames_30": 126
+  },
+  {
+   "id": "dip",
+   "name": "Weighted dip",
+   "seconds": 3.61,
+   "frames_30": 108
+  },
+  {
+   "id": "dip_bw",
+   "name": "Dip",
+   "seconds": 3.61,
+   "frames_30": 108
+  },
+  {
+   "id": "lat_raise",
+   "name": "Dumbbell lateral raise",
+   "seconds": 5.11,
+   "frames_30": 153
+  },
+  {
+   "id": "tb_shrug",
+   "name": "Trap bar shrug",
+   "seconds": 4.71,
+   "frames_30": 141
+  },
+  {
+   "id": "preacher",
+   "name": "Preacher curl",
+   "seconds": 4.41,
+   "frames_30": 132
+  },
+  {
+   "id": "oh_tri",
+   "name": "Overhead cable triceps extension",
+   "seconds": 4.11,
+   "frames_30": 123
+  },
+  {
+   "id": "side_bend",
+   "name": "Dumbbell side bend",
+   "seconds": 5.01,
+   "frames_30": 150
+  },
+  {
+   "id": "back_ext",
+   "name": "Back extension",
+   "seconds": 7.11,
+   "frames_30": 213
+  },
+  {
+   "id": "back_hold",
+   "name": "The back hold",
+   "seconds": 9.11,
+   "frames_30": 273
+  },
+  {
+   "id": "bench_throw",
+   "name": "Bench throw",
+   "seconds": 3.1,
+   "frames_30": 93
+  },
+  {
+   "id": "pull_up",
+   "name": "Pull-up",
+   "seconds": 4.66,
+   "frames_30": 140
+  },
+  {
+   "id": "cable_crunch",
+   "name": "Cable crunch",
+   "seconds": 4.41,
+   "frames_30": 132
+  },
+  {
+   "id": "dead_bug",
+   "name": "Dead bug",
+   "seconds": 9.24,
+   "frames_30": 277
+  },
+  {
+   "id": "decline_situp",
+   "name": "Weighted decline sit-up",
+   "seconds": 4.91,
+   "frames_30": 147
+  },
+  {
+   "id": "hang_raise",
+   "name": "Hanging leg raise",
+   "seconds": 4.61,
+   "frames_30": 138
+  },
+  {
+   "id": "ab_wheel",
+   "name": "Ab wheel rollout",
+   "seconds": 4.81,
+   "frames_30": 144
+  },
+  {
+   "id": "woodchop_hi",
+   "name": "Cable woodchop, high to low",
+   "seconds": 3.91,
+   "frames_30": 117
+  },
+  {
+   "id": "woodchop_lo",
+   "name": "Cable woodchop, low to high",
+   "seconds": 3.91,
+   "frames_30": 117
+  },
+  {
+   "id": "mb_drops",
+   "name": "Medicine-ball drops",
+   "seconds": 2.28,
+   "frames_30": 68
+  },
+  {
+   "id": "side_neck",
+   "name": "Side neck raise",
+   "seconds": 4.31,
+   "frames_30": 129
+  },
+  {
+   "id": "neck_curl",
+   "name": "Lying neck curl",
+   "seconds": 4.31,
+   "frames_30": 129
+  },
+  {
+   "id": "neck_ext",
+   "name": "Lying neck extension",
+   "seconds": 4.31,
+   "frames_30": 129
+  },
+  {
+   "id": "box_jump",
+   "name": "Box jump",
+   "seconds": 4.02,
+   "frames_30": 121
+  },
+  {
+   "id": "kneel_box",
+   "name": "Kneeling jump into box jump",
+   "seconds": 3.73,
+   "frames_30": 112
+  },
+  {
+   "id": "depth_jump",
+   "name": "Depth jump",
+   "seconds": 3.34,
+   "frames_30": 100
+  },
+  {
+   "id": "broad_jump",
+   "name": "Broad jump",
+   "seconds": 3.88,
+   "frames_30": 116
+  },
+  {
+   "id": "tb_jump",
+   "name": "Trap bar jump",
+   "seconds": 2.19,
+   "frames_30": 66
+  },
+  {
+   "id": "scoop_throw",
+   "name": "Rotational scoop throw",
+   "seconds": 2.42,
+   "frames_30": 73
+  },
+  {
+   "id": "shotput_throw",
+   "name": "Rotational shot-put throw",
+   "seconds": 2.4,
+   "frames_30": 72
+  },
+  {
+   "id": "hook_throw",
+   "name": "Hook throw",
+   "seconds": 2.4,
+   "frames_30": 72
+  },
+  {
+   "id": "chest_pass",
+   "name": "Medicine-ball chest pass",
+   "seconds": 2.11,
+   "frames_30": 63
+  },
+  {
+   "id": "far_throw",
+   "name": "Rotational throw for distance",
+   "seconds": 2.47,
+   "frames_30": 74
+  },
+  {
+   "id": "copen_1",
+   "name": "Copenhagen lifts",
+   "seconds": 6.61,
+   "frames_30": 198
+  },
+  {
+   "id": "copen_2",
+   "name": "Copenhagen lifts",
+   "seconds": 6.61,
+   "frames_30": 198
+  },
+  {
+   "id": "copen_3",
+   "name": "Copenhagen lifts",
+   "seconds": 6.61,
+   "frames_30": 198
+  },
+  {
+   "id": "star_1",
+   "name": "Star side plank",
+   "seconds": 6.61,
+   "frames_30": 198
+  },
+  {
+   "id": "star_2",
+   "name": "Star side plank",
+   "seconds": 6.61,
+   "frames_30": 198
+  },
+  {
+   "id": "star_3",
+   "name": "Star side plank",
+   "seconds": 6.61,
+   "frames_30": 198
+  },
+  {
+   "id": "getup_1",
+   "name": "Turkish get-up",
+   "seconds": 19.21,
+   "frames_30": 576
+  },
+  {
+   "id": "getup_2",
+   "name": "Turkish get-up",
+   "seconds": 19.21,
+   "frames_30": 576
+  },
+  {
+   "id": "ring_support",
+   "name": "Ring support hold",
+   "seconds": 5.61,
+   "frames_30": 168
+  },
+  {
+   "id": "cossack_3",
+   "name": "Cossack squat",
+   "seconds": 13.42,
+   "frames_30": 403
+  },
+  {
+   "id": "switch_2",
+   "name": "Side kick",
+   "seconds": 8.84,
+   "frames_30": 265
+  },
+  {
+   "id": "switch_3",
+   "name": "Front kick",
+   "seconds": 14.64,
+   "frames_30": 439
+  },
+  {
+   "id": "roll_2",
+   "name": "Rolling switch",
+   "seconds": 6.82,
+   "frames_30": 205
+  },
+  {
+   "id": "roll_3",
+   "name": "Side fall and roll",
+   "seconds": 10.02,
+   "frames_30": 301
+  },
+  {
+   "id": "child",
+   "name": "Child's pose, arms long",
+   "seconds": 16.01,
+   "frames_30": 480
+  }
+ ],
+ "batches": [
+  [
+   "s9090",
+   "couch",
+   "hamstring",
+   "frog",
+   "low_back",
+   "hang",
+   "cross_body",
+   "towel",
+   "neck_turns",
+   "balance",
+   "leg_reach",
+   "wrist_prep",
+   "dog_cobra",
+   "gorilla",
+   "bear_crab",
+   "reach_roll",
+   "cat_camel",
+   "frog_rocks",
+   "dead_hang",
+   "squat"
+  ],
+  [
+   "trap_bar",
+   "bench",
+   "chin_under",
+   "chin_over",
+   "wrist_ext",
+   "wrist_curl",
+   "lever_thumb",
+   "lever_little",
+   "forearm_turns",
+   "wrist_push",
+   "lever_push",
+   "turn_push",
+   "seated_turn",
+   "seated_reach",
+   "behind_back",
+   "knee_wall",
+   "knee_wall_w",
+   "crab_reach",
+   "neck_push",
+   "hip_march_1"
+  ],
+  [
+   "hip_march_2",
+   "hip_march_3",
+   "hip_ham",
+   "pigeon",
+   "deep_squat_1",
+   "deep_squat_2",
+   "deep_squat_3",
+   "floor_hip",
+   "kneel_1",
+   "kneel_2",
+   "kneel_3",
+   "floor_stand_1",
+   "floor_stand_2",
+   "shoulder_turn",
+   "raise_push",
+   "calf_push",
+   "knee_push",
+   "ankle_push",
+   "toe_pull",
+   "wrist_rocks"
+  ],
+  [
+   "leg_swings",
+   "worlds",
+   "cossack_1",
+   "cossack_2",
+   "cable_turn",
+   "calf_smith",
+   "calf_smith_hold",
+   "leg_ext",
+   "leg_ext_hold",
+   "seated_calf",
+   "seated_calf_hold",
+   "towel_calf",
+   "ankle_out",
+   "ankle_in",
+   "toe_cable",
+   "cable_out",
+   "cable_in",
+   "thumbs_raise",
+   "nordic",
+   "rdl"
+  ],
+  [
+   "bulgarian",
+   "landmine_press",
+   "landmine_rot",
+   "cs_row",
+   "cs_shrug",
+   "dip",
+   "dip_bw",
+   "lat_raise",
+   "tb_shrug",
+   "preacher",
+   "oh_tri",
+   "side_bend",
+   "back_ext",
+   "back_hold",
+   "bench_throw",
+   "pull_up",
+   "cable_crunch",
+   "dead_bug",
+   "decline_situp",
+   "hang_raise"
+  ],
+  [
+   "ab_wheel",
+   "woodchop_hi",
+   "woodchop_lo",
+   "mb_drops",
+   "side_neck",
+   "neck_curl",
+   "neck_ext",
+   "box_jump",
+   "kneel_box",
+   "depth_jump",
+   "broad_jump",
+   "tb_jump",
+   "scoop_throw",
+   "shotput_throw",
+   "hook_throw",
+   "chest_pass",
+   "far_throw",
+   "copen_1",
+   "copen_2",
+   "copen_3"
+  ],
+  [
+   "star_1",
+   "star_2",
+   "star_3",
+   "getup_1",
+   "getup_2",
+   "ring_support",
+   "cossack_3",
+   "switch_2",
+   "switch_3",
+   "roll_2",
+   "roll_3",
+   "child"
+  ]
+ ],
+ "total": {
+  "exercises": 132,
+  "seconds": 1165.4,
+  "frames_30": 34939
+ }
+}

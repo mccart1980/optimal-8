@@ -157,14 +157,14 @@ function plane(w, h, tile) {          // a room surface, its picture repeating e
   return g;
 }
 const gymGroup = new THREE.Group(); scene.add(gymGroup);
-let floor = null;
+let floor = null, wallMat = null;
 function buildGym() {
   const R = GYM.room, H = R.half, tile = GYM.materials.floor.tile_m;
   floor = new THREE.Mesh(plane(2 * H, 2 * H, tile).rotateX(-Math.PI / 2), gymMaterial("floor"));
   floor.receiveShadow = true; gymGroup.add(floor);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * H, 2 * H).rotateX(Math.PI / 2).translate(0, R.height, 0), gymMaterial("ceiling"));
   gymGroup.add(ceil);
-  const wallMat = gymMaterial("wall");
+  wallMat = gymMaterial("wall"); wallMat.envMapIntensity = 0.45;        // the walls as dark as the films show them
   [[-H, 0, Math.PI / 2], [H, 0, -Math.PI / 2], [0, -H, 0], [0, H, Math.PI]].forEach(([x, z, ry]) => {
     const w = new THREE.Mesh(plane(2 * H, R.height, GYM.materials.wall.tile_m), wallMat);
     w.position.set(x, R.height / 2, z); w.rotation.y = ry; gymGroup.add(w);
@@ -379,7 +379,7 @@ function show(id) {
     // the lights where the films have them
     if (scene.environment) scene.environment.dispose();
     scene.environment = studioEnvironment(); scene.environmentIntensity = 1.0;
-    if (floor) { floor.material.envMap = scene.environment; floor.material.needsUpdate = true; }
+    for (const m of [floor && floor.material, wallMat]) if (m) { m.envMap = scene.environment; m.needsUpdate = true; }   // their own strengths, not the scene's
     floorPool.value.copy(centre);
     key.position.copy(around(48, 2.5, 2.7)); key.target.position.copy(centre);
     rimL.position.copy(around(140, 1.7, 2.3)); rimL.target.position.copy(centre);
