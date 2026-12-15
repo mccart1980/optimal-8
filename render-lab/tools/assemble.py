@@ -58,7 +58,8 @@ for ex in plan["exercises"]:
             plates = [c["plates_low_cm"] for c in checks if c.get("plates_low_cm") is not None]
             res["checks"]["probe"] = {"pass": True, "detail": f"{len(checks)} frames checked: floor {max(c['floor_sink_cm'] for c in checks):.1f} cm, "
                                       f"equipment {max(c['into_equipment_cm'] for c in checks):.1f} cm, bar into body {max(c.get('bar_into_body_cm', 0) for c in checks):.1f} cm, "
-                                      f"bar from its place in the hands up to {max(gaps) if gaps else 0:.1f} cm, fingers into the bar {max(c.get('fingers_into_bar_cm', 0) for c in checks):.1f} cm, "
+                                      f"bar from its place in the hands up to {max(gaps) if gaps else 0:.1f} cm, fingers into the bar {max(c.get('fingers_into_bar_cm', 0) for c in checks):.1f} cm "
+                                      f"(base of the hand {max(c.get('hand_base_into_bar_cm', 0) for c in checks):.1f} cm), "
                                       f"head into a bar {max(c.get('head_into_bar_cm', 0) for c in checks):.1f} cm"
                                       + (f", plates lowest {min(plates):.1f} cm above the floor" if plates else "")}
         res["pass"] = all(c["pass"] for c in res["checks"].values())
@@ -102,7 +103,10 @@ for ex in plan["exercises"]:
             res["checks"]["hands on the bar"] = {"pass": max(gaps) <= 1.0,
                                                   "detail": f"the bar at most {max(gaps):.1f} cm from its place across the base of the fingers"}
             fin = max(c.get("fingers_into_bar_cm", 0.0) for c in checks)
-            res["checks"]["fingers round the bar, not through it"] = {"pass": fin <= 0.8, "detail": f"deepest {fin:.1f} cm (skin gives under a grip)"}
+            base = max(c.get("hand_base_into_bar_cm", 0.0) for c in checks)
+            res["checks"]["fingers round the bar, not through it"] = {"pass": fin <= 0.8 and base <= 2.0,
+                                                                     "detail": f"fingers at most {fin:.1f} cm into the bar's surface (0.8 allowed); the base of the hand, "
+                                                                               f"where the skin folds round the bar, {base:.1f} cm (2.0 allowed)"}
         head = max(c.get("head_into_bar_cm", 0.0) for c in checks)
         res["checks"]["head clear of the bar"] = {"pass": head <= 0.3, "detail": f"deepest {head:.1f} cm"}
         plates = [c["plates_low_cm"] for c in checks if c.get("plates_low_cm") is not None]

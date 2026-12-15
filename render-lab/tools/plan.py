@@ -38,10 +38,20 @@ summary = json.load(open(os.path.join(out, "summary.json")))
 # a probe checks every frame but films only two; a final batch is shared out over the 20 machines GitHub runs at once
 total = sum(m["frames"] for m in summary)
 per_job = {"probe": 10_000, "preview": 45, "final": max(8, math.ceil(total / 20))}[quality]
+# how many jobs each exercise gets: for a final batch, the 20 machines shared out by frame count (never more than 20 jobs,
+# so none waits for a machine); otherwise by the frames a job takes
+if quality == "final":
+    share = [max(1, int(20 * m["frames"] / total)) for m in summary]
+    while sum(share) < min(20, total // 8):
+        rest = [20 * m["frames"] / total - k for m, k in zip(summary, share)]
+        share[rest.index(max(rest))] += 1
+    # and no job longer than GitHub allows (6 hours; 80 frames is about 4.5): a big batch then queues for free machines
+    share = [max(k, math.ceil(m["frames"] / 80)) for m, k in zip(summary, share)]
+else:
+    share = [max(1, math.ceil(m["frames"] / per_job)) for m in summary]
 jobs = []
-for m in summary:
+for m, k in zip(summary, share):
     n = m["frames"]
-    k = max(1, math.ceil(n / per_job))
     step = math.ceil(n / k)
     for j in range(k):
         a, b = j * step, min(n, (j + 1) * step) - 1

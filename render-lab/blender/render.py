@@ -970,6 +970,7 @@ def hand_grip(P, side):
 
 HAND_PTS = np.zeros(len(body.data.vertices), bool)
 HEAD_PTS = np.zeros(len(body.data.vertices), bool)
+FINGER_PTS = np.zeros(len(body.data.vertices), bool)
 try:
     _groups = {g.index: g.name.split(":")[-1] for g in body.vertex_groups}
     _main = np.empty(len(body.data.vertices), dtype=object)
@@ -981,6 +982,10 @@ try:
             _main[v.index] = ""
     HAND_PTS = np.array(["Hand" in str(n) for n in _main])
     HEAD_PTS = np.array([str(n) == "Head" for n in _main])
+    # the fingers proper (middle and end joints, the thumb's tip) and the base of the hand (palm, first joints, thumb base)
+    import re as _re
+    _fp = [_re.search(r"Hand(Index|Middle|Ring|Pinky|Thumb)(\d)", str(n)) for n in _main]
+    FINGER_PTS = np.array([bool(m) and ((m.group(1) != "Thumb" and int(m.group(2)) >= 2) or (m.group(1) == "Thumb" and m.group(2) == "3")) for m in _fp])
 except Exception as e:
     log(f"hand points not found: {e}")
 
@@ -1025,7 +1030,7 @@ for i in range(FIRST, LAST + 1):
     # each hand on its bar: how far the bar's middle line is from its place across the base of the fingers
     # (blender/retarget.py grip_point), whether the bar moves with the hands or stands fixed (a pull-up bar)
     hs = ATHLETE.hand_shifts(P, fr)
-    fingers_in, plates_low, head_in = 0.0, None, 0.0
+    fingers_in, base_in, plates_low, head_in = 0.0, 0.0, None, 0.0
     for s in ("Right", "Left"):
         if s not in hs:
             gaps[s] = None
@@ -1033,11 +1038,18 @@ for i in range(FIRST, LAST + 1):
         v, mode, k = hs[s]
         sh = np.zeros(3) if mode == "fixed" else held_shift(fr, P, k, B(fr["props"][k]["tube"][:3]))
         gaps[s] = float(np.linalg.norm(v - sh))
-        # the fingers round the bar, not through it
+        # the fingers round the bar, not through it; the base of the hand pressed on it (where the skin folds round the bar)
         _, a, z, rr_ = piece_geometry(fr["props"][k], sh)
-        Vh = V[HAND_PTS]
-        d = z - a; tt = np.clip((Vh - a) @ d / max(np.dot(d, d), 1e-9), 0, 1)
-        fingers_in = max(fingers_in, float(max(0.0, (rr_ - np.linalg.norm(a + np.outer(tt, d) - Vh, axis=1)).max())))
+        for sel, which in ((HAND_PTS & FINGER_PTS, "fingers"), (HAND_PTS & ~FINGER_PTS, "base")):
+            Vh = V[sel]
+            if not len(Vh):
+                continue
+            d = z - a; tt = np.clip((Vh - a) @ d / max(np.dot(d, d), 1e-9), 0, 1)
+            dep_ = float(max(0.0, (rr_ - np.linalg.norm(a + np.outer(tt, d) - Vh, axis=1)).max()))
+            if which == "fingers":
+                fingers_in = max(fingers_in, dep_)
+            else:
+                base_in = max(base_in, dep_)
     for k, pr in enumerate(fr["props"]):
         if "tube" not in pr:
             continue
@@ -1082,7 +1094,7 @@ for i in range(FIRST, LAST + 1):
                     sink = max(sink, dep)
     report.append({"frame": i, "floor_sink_cm": round(floor_sink * 100, 2), "hand_gap_cm": {s: (None if g is None else round(g * 100, 2)) for s, g in gaps.items()},
                    "into_equipment_cm": round(sink * 100, 2), "bar_into_body_cm": round(bar * 100, 2),
-                   "fingers_into_bar_cm": round(fingers_in * 100, 2), "head_into_bar_cm": round(head_in * 100, 2),
+                   "fingers_into_bar_cm": round(fingers_in * 100, 2), "hand_base_into_bar_cm": round(base_in * 100, 2), "head_into_bar_cm": round(head_in * 100, 2),
                    "plates_low_cm": None if plates_low is None else round(plates_low * 100, 2)})
     if OPT["quality"] == "probe":
         if i == FIRST:

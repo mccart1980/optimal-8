@@ -60,6 +60,11 @@ FOOT_PITCH = np.radians(_ATH.get("foot_pitch_deg", 0.0))
 # each finger bone's length (the last: to the fingertip) and half its thickness, from the athlete's own skin
 FINGER = _ATH.get("fingers", {})
 FINGERS = ("Index", "Middle", "Ring", "Pinky", "Thumb")
+# each finger bone's own skin, relative to its joint as made (tools/finger_points.py): what actually meets the bar
+try:
+    FINGER_PTS = {k: np.array(v, float) for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "finger_points.json")))["points"].items()}
+except (OSError, ValueError, KeyError):
+    FINGER_PTS = {}
 # where a bar lies in the athlete's hand: across the base of the fingers (this far from the wrist to the knuckles), on the
 # palm's skin (this far out from the hand's bones, a couple of millimetres pressed in); the palms face the thighs as made
 GRIP_ALONG = 0.78
@@ -170,6 +175,28 @@ class Athlete:
                     nxt = self.h.get(f"{side}Hand{f}{i + 1}")
                     d = (nxt - self.h[b]) if nxt is not None else nrm(self.h[b] - self.h[f"{side}Hand{f}{i - 1}"]) * FINGER.get(f"{f}{i}", [0.025])[0]
                     self.seg[b] = (d, FINGER.get(f"{f}{i}", [0, 0.011])[1])
+
+        # each finger bone with everything beyond it held straight, as made: a joint closes until any of that meets the
+        # bar, so a fingertip can't end up inside the bar because the joint before it closed too far
+        self.chain_pts = {}
+        for side in ("Right", "Left"):
+            for f in FINGERS:
+                for i in (1, 2, 3):
+                    b = f"{side}Hand{f}{i}"
+                    if b not in FINGER_PTS or b not in self.h:
+                        continue
+                    parts = [FINGER_PTS[b]]
+                    for j in range(i + 1, 4):
+                        c = f"{side}Hand{f}{j}"
+                        if c in FINGER_PTS and c in self.h:
+                            parts.append(FINGER_PTS[c] + (self.h[c] - self.h[b]))
+                    self.chain_pts[b] = np.vstack(parts)
+        # each hand's long line as made (wrist to the middle of the knuckles), for swinging the thumb round a bar
+        self.hand_axis = {}
+        for side in ("Right", "Left"):
+            if side + "Hand" in self.h and side + "HandIndex1" in self.h:
+                kn = np.mean([self.h[f"{side}Hand{f}1"] for f in ("Index", "Middle", "Ring", "Pinky")], 0)
+                self.hand_axis[side] = nrm(kn - self.h[side + "Hand"])
 
     def _rest_X(self, k):
         if isinstance(k, str):      # a toe: its foot's
@@ -311,7 +338,11 @@ class Athlete:
                     Rp, hp = out[parent]
                     head = hp + Rp @ (self.h[b] - self.h[parent])
                     ax, full, s = self.curl[b]
-                    ang = contact_angle(Rp, head, ax, full, self.seg[b], a, z, r, fr["grip"][s])
+                    if f == "Thumb" and i == 1 and b in self.chain_pts:
+                        # the thumb swings out from beside the palm (about the hand's long line) just far enough to
+                        # clear the bar, then closes round it from the other side, as a hand wraps a bar
+                        Rp = Rp @ axis_angle(self.hand_axis[side], thumb_swing(Rp, head, self.hand_axis[side], self.chain_pts[b], a, z, r))
+                    ang = contact_angle(Rp, head, ax, full, self.seg[b], a, z, r, fr["grip"][s], self.chain_pts.get(b))
                     out[b] = (Rp @ axis_angle(ax, ang), head)
                     parent = b
 
@@ -322,16 +353,38 @@ def _bar_dist(pts, a, z):
     return np.linalg.norm(a + np.outer(tt, d) - pts, axis=1)
 
 
-def contact_angle(Rp, head, ax, full, seg, a, z, r, grip):
-    """how far one finger bone bends (towards the palm, the way a fist closes) until its skin first meets the bar.
-    It may open up to 20 degrees if the bar sits right in the knuckle; if it never meets the bar, the app's grip."""
+def thumb_swing(Rp, head, axis, skin, a, z, r):
+    """the smallest swing of the thumb about the hand's long line (either way, up to 70 degrees) that keeps its skin
+    off the bar; none if it's already clear, the clearest found if nothing is"""
+    def gap(al):
+        return float(_bar_dist(head + skin @ (Rp @ axis_angle(axis, al)).T, a, z).min() - r)
+    if gap(0.0) >= 0:
+        return 0.0
+    best, bg = 0.0, gap(0.0)
+    for deg in range(5, 75, 5):
+        for sg in (1.0, -1.0):
+            g = gap(sg * np.radians(deg))
+            if g >= 0:
+                return sg * np.radians(deg)
+            if g > bg:
+                best, bg = sg * np.radians(deg), g
+    return best
+
+
+def contact_angle(Rp, head, ax, full, seg, a, z, r, grip, skin=None):
+    """how far one finger bone bends (towards the palm, the way a fist closes) until its skin first meets the bar:
+    the bone's own skin points (tools/finger_points.py), or failing those its line and thickness. It may open up to
+    20 degrees if the bar sits right in the knuckle; if it never meets the bar, the app's grip."""
     d, thick = seg
     sgn = 1.0 if full >= 0 else -1.0
     lim = abs(full) * 1.25
     S = np.array([0.33, 0.66, 1.0])
 
     def gap(th):
-        pts = head + np.outer(S, Rp @ (axis_angle(ax, sgn * th) @ d))
+        R = Rp @ axis_angle(ax, sgn * th)
+        if skin is not None and len(skin):
+            return float(_bar_dist(head + skin @ R.T, a, z).min() - r)
+        pts = head + np.outer(S, R @ d)
         return float(_bar_dist(pts, a, z).min() - (r + thick))
     lo = -np.radians(20)
     if gap(lo) <= 0:

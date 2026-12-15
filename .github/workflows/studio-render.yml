@@ -120,6 +120,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: pip install -q numpy pillow
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
       - uses: actions/download-artifact@v4
@@ -136,8 +139,11 @@ jobs:
           rm -rf render-lab/output/latest
           mkdir -p render-lab/output/latest/logs
           python3 render-lab/tools/assemble.py render-lab/build/all render-lab/build/plan.json render-lab/output/latest 2>&1 | tee render-lab/output/latest/assemble.log || true
-          # the rotatable 3D version of every exercise, checked (free: seconds on this machine)
-          python3 render-lab/tools/make_3d.py render-lab/build/motion render-lab/build/plan.json render-lab/output/3d render-lab/output/latest/REPORT.md || true
+          # the rotatable 3D version of every exercise, checked (free: a few minutes on this machine), sampled 60 times a
+          # second whatever the films' rate, so a phone drawing it at 60 frames a second has a pose for every frame
+          IDS=$(python3 -c "import json;print(' '.join(e['id'] for e in json.load(open('render-lab/build/plan.json'))['exercises']))")
+          LAB_FPS=60 python3 render-lab/tools/settle.py render-lab/build/motion3d $IDS > /dev/null || true
+          python3 render-lab/tools/make_3d.py render-lab/build/motion3d render-lab/build/plan.json render-lab/output/3d render-lab/output/latest/REPORT.md || true
           for f in render-lab/build/all/*/log_*.txt; do [ -f "$f" ] && cp "$f" "render-lab/output/latest/logs/$(basename $(dirname $f))_$(basename $f)"; done || true
           echo "run ${{ github.run_id }}, commit ${{ github.sha }}, $(date -u)" > render-lab/output/latest/RUN.txt
           # final films that passed every check are kept in output/films (a later batch replaces only its own)

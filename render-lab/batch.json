@@ -1,11 +1,12 @@
 {
- "_about": "Edit this file on GitHub (on your phone) to film a batch: list up to 20 exercise ids from the app, set quality to probe (checks every frame, films two), preview (quick, 540 x 540) or final (1080 x 1080), fps to 30 or 60, and commit to studio-render-lab. The films appear in render-lab/output/latest (passed finals also in render-lab/output/films).",
- "quality": "probe",
+ "_about": "Edit this file on GitHub (on your phone) to film a batch: list up to 20 exercise ids from the app, or \"library:N\" for batch N of the whole library (render-lab/library.json); set quality to probe (checks every frame, films two), preview (quick, 540 x 540) or final (1080 x 1080), fps to 30 or 60, and commit to studio-render-lab. auto_next: true starts the next library batch by itself when a final library batch is done (free machines only). The films appear in render-lab/output/latest (passed finals also in render-lab/output/films; library films in the studio-library release).",
+ "quality": "final",
  "exercises": [
   "bench",
   "squat",
   "trap_bar",
   "pull_up"
  ],
- "fps": 30
+ "fps": 30,
+ "auto_next": false
 }
