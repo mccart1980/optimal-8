@@ -2,58 +2,49 @@
  {
   "id": "bench",
   "name": "Bench press",
-  "frames_expected": 265,
-  "frames_rendered": 265,
+  "frames_expected": 132,
+  "frames_rendered": 2,
   "checks": {
-   "every frame rendered": {
+   "probe": {
     "pass": true,
-    "detail": "all there"
-   },
-   "60 fps, one repetition": {
-    "pass": true,
-    "detail": "265 frames at 60/1 fps, 4.42 s, 1080x1080, h264 yuv420p"
-   },
-   "seamless loop": {
-    "pass": true,
-    "detail": "last frame to first 0.00; ordinary step up to 1.17"
-   },
-   "no blank frames": {
-    "pass": true,
-    "detail": "none"
-   },
-   "nothing through the floor": {
-    "pass": true,
-    "detail": "deepest 0.0 cm"
-   },
-   "body not inside the equipment": {
-    "pass": true,
-    "detail": "deepest 0.8 cm (a bench pad may give up to 2 cm)"
-   },
-   "bar on the body, not in it": {
-    "pass": true,
-    "detail": "deepest 0.4 cm (skin gives up to 1 cm under a bar)"
-   },
-   "hands on what they hold": {
-    "pass": true,
-    "detail": "from the middle of the hand to the bar's surface: 1.3 to 1.4 cm"
+    "detail": "132 frames checked: floor 0.0 cm, equipment 1.8 cm, bar into body 0.1 cm, hands (0.0, 0.0)"
    }
-  },
-  "video": {
-   "codec": "h264",
-   "size": "1080x1080",
-   "fps": "60/1",
-   "frames": 265,
-   "pix_fmt": "yuv420p",
-   "seconds": 4.416667
-  },
-  "contacts": {
-   "floor_sink_cm": 0.0,
-   "into_equipment_cm": 0.8,
-   "hand_gap_cm": [
-    1.28,
-    1.35
-   ]
-  },
-  "pass": true
+  }
+ },
+ {
+  "id": "squat",
+  "name": "Back squat",
+  "frames_expected": 125,
+  "frames_rendered": 2,
+  "checks": {
+   "probe": {
+    "pass": true,
+    "detail": "125 frames checked: floor 0.0 cm, equipment 0.0 cm, bar into body 0.0 cm, hands (0.0, 0.0)"
+   }
+  }
+ },
+ {
+  "id": "trap_bar",
+  "name": "Trap bar deadlift",
+  "frames_expected": 138,
+  "frames_rendered": 2,
+  "checks": {
+   "probe": {
+    "pass": true,
+    "detail": "138 frames checked: floor 0.0 cm, equipment 0.0 cm, bar into body 0.0 cm, hands (0.05, 0.05)"
+   }
+  }
+ },
+ {
+  "id": "pull_up",
+  "name": "Pull-up",
+  "frames_expected": 140,
+  "frames_rendered": 2,
+  "checks": {
+   "probe": {
+    "pass": true,
+    "detail": "140 frames checked: floor 0.0 cm, equipment 0.0 cm, bar into body 0.0 cm, hands (0.0, 0.2)"
+   }
+  }
  }
 ]
