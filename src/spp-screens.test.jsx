@@ -1150,7 +1150,7 @@ describe("Optimal 8 · Move · the tendon work, from Monday 23 November", () => 
     expect(rows.slice(rows.indexOf("Kneeling Jump into Box Jump"), rows.indexOf("Kneeling Jump into Box Jump") + 4)).toEqual(["Kneeling Jump into Box Jump", "Single-leg calf raise, slow", "Single-leg leg extension, heaviest 5", "Back Squat"]);
     expect(pres(pick("Single-leg calf raise, slow"))).toEqual(["5 × 4 each leg · 3 s up, 3 s down · four left in you, the first two weeks · Rest while the other leg works"]);
     const t = pick("Single-leg leg extension, heaviest 5");
-    expect(pres(t)).toEqual(["the heaviest you can lift for 5 slow, full reps, each leg · a tendon number · Rest 2:00 between the heavy sets"]);
+    expect(pres(t)).toEqual(["5 sets each leg · 2 warm-ups, then 3 heavy sets of 5 · 3 s up, 3 s down · a tendon number · Rest 2:00 between the heavy sets"]);
     expect(t.querySelectorAll("input")).toHaveLength(2);
     expect(pick("Towel Calf Raise + Hanging Leg Raise").textContent).toMatch(/Towel calf raise, heaviest 5/);
   });

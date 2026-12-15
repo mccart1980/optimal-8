@@ -161,7 +161,8 @@ describe("the numbers, the red morning and the gates", () => {
     expect(items("wed", "FX", rx).map((x) => x.id)).toEqual(["s_tn_wext", "s_t_wcurl_h"]);
     [tn("mon", "TT", 1), tn("mon", "TA", 0), tn("thu", "TS", 0), items("wed", "FX", rx)[0]].forEach((x) => {
       expect(x.k).toBe("out"); expect(x.fields).toHaveLength(2);
-      expect(x.s).toMatch(/^the heaviest you can lift for 5 slow, full reps, each (leg|foot|arm|hand) · a tendon number$/);
+      expect(x.s).toMatch(/^5 sets each (leg|foot|arm|hand) · 2 warm-ups, then 3 heavy sets of 5 · 3 s up, 3 s down · a tendon number$/);
+      expect(x.cue).toMatch(/Set 1, warm-up: 5 reps .* Set 2, warm-up: 3 reps .* Sets 3, 4 and 5, heavy: 5 reps each/);
     });
     /* the second morning of the area's week has no number */
     expect(items("sun", "TS", rx)[0].id).toBe("s_t_ero_h");

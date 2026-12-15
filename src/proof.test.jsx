@@ -64,7 +64,7 @@ describe("proof 1 — the master camp's session pages", () => {
       expect(pres("master", w, "tue", "THE BRACE")).toMatch(new RegExp("^" + (w === 5 ? 2 : 3) + " rounds · the side plank in " + (w === 5 ? "every round" : "the first 2")));
       expect(pres("master", w, "tue", "Seated calf raise")).toMatch(/^3 × 12/);
       /* the camp's weeks 2 and 6 are Optimal 8 · Move's weeks 9 and 13, test weeks: the tendon numbers */
-      if (w === 2 || w === 6) expect(pres("master", w, "tue", "Towel calf raise, heaviest 5")).toMatch(/^the heaviest you can lift for 5 clean reps · a tendon number/);
+      if (w === 2 || w === 6) expect(pres("master", w, "tue", "Towel calf raise, heaviest 5")).toMatch(/^5 sets · 2 warm-ups, then 3 heavy sets of 5 · a tendon number/);
       else expect(pres("master", w, "tue", "Towel calf raise")).toMatch(/^2 × 6–10 · 3 s up, 2 s at the top, 3 s down, 2 s at the bottom/);
     });
     /* the camp test week hands on: the burst decrement was measured there */

@@ -123,8 +123,11 @@ const ex = (rx, o, x) => { const h = holdsOn(rx), sets = x.area ? areaSets(rx) :
 /* a test week's number: the heaviest five slow, full reps, each side */
 const SIDES = { leg: ["RIGHT LEG (KG)", "LEFT LEG (KG)"], foot: ["RIGHT FOOT (KG)", "LEFT FOOT (KG)"], arm: ["RIGHT ARM (KG)", "LEFT ARM (KG)"], hand: ["RIGHT HAND (KG)", "LEFT HAND (KG)"] };
 const fieldsOf = (each) => [{ k: "r", l: SIDES[each][0] }, { k: "l", l: SIDES[each][1] }];
-const number = (n, id, each, instead) => ({ n, s: "the heaviest you can lift for 5 slow, full reps, each " + each + " · a tendon number",
-  cue: "In place of today's " + instead + " sets: set up as usual and work up in a few sets to the heaviest you can lift for 5 slow, full reps, 3 seconds up and 3 down, one " + each + " at a time. Log both.",
+const number = (n, id, each, instead) => ({ n, s: "5 sets each " + each + " · 2 warm-ups, then 3 heavy sets of 5 · 3 s up, 3 s down · a tendon number",
+  cue: "In place of today's " + instead + " sets. Set up as usual. Every set is one " + each + " at a time, the right then the left, every rep 3 seconds up and 3 down, all the way through. "
+    + "Set 1, warm-up: 5 reps at about half the weight you'll start the heavy sets with. Set 2, warm-up: 3 reps at about three-quarters of it. "
+    + "Sets 3, 4 and 5, heavy: 5 reps each, and rest 2 minutes once both sides have done the set. Start the heavy sets at your last test's weight; the first time, a weight you're sure you can lift 5 times. "
+    + "If all 5 reps were slow and full, add the smallest step for the next heavy set; if one wasn't, take one step off. Log the heaviest weight you did 5 slow, full reps with, each " + each + ".",
   id, k: "out", u: "kg each " + each, fields: fieldsOf(each), rest: "Rest 2:00 between the heavy sets", rt: 120 });
 
 /* a block and its red-morning twin */
