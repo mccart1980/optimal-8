@@ -19,6 +19,10 @@ vi.mock("./athlete-studio.js", () => ({
   }),
 }));
 vi.mock("./figure-gl.js", () => ({ mountFigure: () => ({ kind: "3d", play() {}, slow() {}, stop() {}, turn() {}, view() { return "front"; } }) }));
+/* the recovery update's studio clip is the lateral raise's Show me, ahead of
+   this pilot, as on the live app (studio-exercise.test.jsx checks that); it is
+   taken out here so these tests reach the pilot behind it */
+vi.mock("./studio-repair-v1.js", () => ({ STUDIO_REPAIR_V1: Object.freeze({}) }));
 const fakeApi = () => ({ kind: "athlete", play: vi.fn(), slow: vi.fn(), view: vi.fn(), turn: vi.fn(), stop: vi.fn(), thumbs: vi.fn(() => ({ front: "data:image/jpeg;base64,AA", quarter: "data:image/jpeg;base64,BB", side: "data:image/jpeg;base64,CC" })) });
 beforeEach(() => { h.calls = []; h.api = fakeApi(); h.fail = false; h.pending = null; });
 afterEach(() => { cleanup(); });
