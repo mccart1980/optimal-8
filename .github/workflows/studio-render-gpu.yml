@@ -1,0 +1,40 @@
+# STUDIO RENDER LAB — films a batch on rented NVIDIA GPUs (RunPod), within a hard budget (render-lab/gpu/README.md).
+# Runs only when render-lab/gpu-batch.json changes on studio-render-lab. Rents nothing unless that file says
+# "approved": true AND the RUNPOD_API_KEY secret exists. Every machine is terminated at the end, whatever happens.
+name: Studio render lab (GPU)
+
+on:
+  push:
+    branches: [studio-render-lab]
+    paths:
+      - "render-lab/gpu-batch.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio-render-gpu
+  cancel-in-progress: false
+
+jobs:
+  gpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: studio-render-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pillow
+      - name: Rent the GPU machines, film, and terminate them
+        run: python3 render-lab/tools/gpu_pod.py run
+      - name: Make sure every machine is gone
+        if: always()
+        run: python3 render-lab/tools/gpu_pod.py cleanup

@@ -9,6 +9,10 @@ on:
     paths:
       - "render-lab/**"
       - "!render-lab/output/**"
+      - "!render-lab/gpu-batch.json"
+      - "!render-lab/gpu/**"
+      - "!render-lab/viewer/**"
+      - "!render-lab/**/*.md"
       - ".github/workflows/studio-render.yml"
 
 permissions:
@@ -127,6 +131,8 @@ jobs:
           rm -rf render-lab/output/latest
           mkdir -p render-lab/output/latest/logs
           python3 render-lab/tools/assemble.py render-lab/build/all render-lab/build/plan.json render-lab/output/latest 2>&1 | tee render-lab/output/latest/assemble.log || true
+          # the rotatable 3D version of every exercise, checked (free: seconds on this machine)
+          python3 render-lab/tools/make_3d.py render-lab/build/motion render-lab/build/plan.json render-lab/output/3d render-lab/output/latest/REPORT.md || true
           for f in render-lab/build/all/*/log_*.txt; do [ -f "$f" ] && cp "$f" "render-lab/output/latest/logs/$(basename $(dirname $f))_$(basename $f)"; done || true
           echo "run ${{ github.run_id }}, commit ${{ github.sha }}, $(date -u)" > render-lab/output/latest/RUN.txt
           # final films that passed every check are kept in output/films (a later batch replaces only its own)

@@ -6,11 +6,12 @@ This branch (`studio-render-lab`) films the app's exercises in Blender, on GitHu
 
 1. On GitHub, open the `studio-render-lab` branch, then `render-lab/batch.json`, and tap the pencil to edit it.
 2. List up to 20 exercise ids from the app, for example `"bench"`, `"squat"` or `"cs_row"`.
-3. Set `"quality"`:
+3. Set `"fps"` to 30 or 60.
+4. Set `"quality"`:
    - `"probe"` checks every frame and films two stills. It takes about 4 minutes. Use it on a new exercise first.
    - `"preview"` films every frame at 540 × 540. It takes about 15 minutes. Use it to check the movement.
    - `"final"` films every frame at 1080 × 1080 with full lighting quality. It takes about 1 to 2 hours.
-4. Commit the change to `studio-render-lab`.
+5. Commit the change to `studio-render-lab`.
 
 GitHub then:
 
@@ -22,6 +23,16 @@ GitHub then:
 When it's done, the latest batch is in `render-lab/output/latest`. `REPORT.md` there says what passed. Final films are also kept in `render-lab/output/films`. A later batch only replaces the films it makes again.
 
 Commits whose message contains `[skip ci]` don't film anything.
+
+## The rotatable 3D version
+
+Every batch also makes each exercise as an animated 3D file (`render-lab/output/3d/<id>.glb`). A phone draws it live, so you can turn the athlete all the way round while he moves, pinch to zoom, pause, and slow it down. It's the same athlete, the same settled movement (checked to within 1 mm of the films), the same muscle colours and the same equipment. It's sampled at the batch's frame rate (60 a second for a 60 fps batch), and it loops without a jump. `tools/check_glb.py` checks each file, and the results go in `REPORT.md`. `viewer/index.html` is the viewer: open it with `?file=` pointing at a .glb.
+
+Making the 3D files costs nothing. It takes seconds on the free machines.
+
+## GPU films
+
+See `gpu/README.md`. A rented NVIDIA GPU films in minutes rather than hours. It's switched off until you approve it, and every batch has a hard spend limit.
 
 ## What each film is
 

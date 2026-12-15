@@ -39,7 +39,7 @@ ASSETS = os.path.join(LAB, "assets")
 
 def args():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    o = {"quality": "preview", "first": "0", "last": "-1"}
+    o = {"quality": "preview", "first": "0", "last": "-1", "device": "CPU"}
     for i in range(0, len(a) - 1, 2):
         o[a[i].lstrip("-")] = a[i + 1]
     return o
@@ -741,6 +741,26 @@ light("kicker", "AREA", LIGHTS["kick"], (0.9, 0.93, 1.0), around(-95, 0.5, 2.4),
 r = scene.render
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
+if OPT["device"].upper() in ("OPTIX", "CUDA", "GPU"):
+    # an NVIDIA card (the GPU machines, render-lab/gpu): OptiX, the card's ray-tracing cores, or CUDA if OptiX isn't there
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    used = None
+    for kind in (["OPTIX", "CUDA"] if OPT["device"].upper() != "CUDA" else ["CUDA"]):
+        try:
+            prefs.compute_device_type = kind
+            prefs.get_devices()
+            cards = [d for d in prefs.devices if d.type == kind]
+        except Exception:
+            cards = []
+        if cards:
+            for d in prefs.devices:
+                d.use = d.type == kind
+            used = kind
+            break
+    if used is None:
+        raise SystemExit("asked to render on the graphics card, but Blender found no NVIDIA card")
+    scene.cycles.device = "GPU"
+    log(f"rendering on the graphics card with {used}: " + ", ".join(d.name for d in prefs.devices if d.use))
 scene.cycles.samples = QUALITY["samples"]
 scene.cycles.use_adaptive_sampling = True
 scene.cycles.adaptive_threshold = QUALITY["noise"]

@@ -1,0 +1,13 @@
+{
+ "_about": "GPU films (render-lab/gpu/README.md). Nothing is rented until approved is true AND the RunPod key is in the repository's secrets. Every limit here is enforced by tools/gpu_pod.py: the run refuses to start if its estimate is over max_spend_usd, and terminates every machine at max_spend_usd or max_minutes, whichever comes first.",
+ "approved": false,
+ "exercises": ["bench"],
+ "quality": "final",
+ "fps": 60,
+ "gpu": "NVIDIA GeForce RTX 4090",
+ "cloud": "COMMUNITY",
+ "pods": 1,
+ "max_rate_usd_an_hour": 0.69,
+ "max_spend_usd": 2.5,
+ "max_minutes": 90
+}

@@ -1,0 +1,181 @@
+"""STUDIO RENDER LAB — rents NVIDIA GPU machines on RunPod for a batch, with hard limits on spend, and makes sure
+every machine is gone at the end.
+
+python3 render-lab/tools/gpu_pod.py run        (GitHub Actions: render-lab/gpu-batch.json, RUNPOD_API_KEY, GH_TOKEN)
+python3 render-lab/tools/gpu_pod.py estimate   (what a batch would take and cost; spends nothing)
+python3 render-lab/tools/gpu_pod.py cleanup    (terminates any machine this run started; safe to repeat)
+
+Nothing is rented unless gpu-batch.json says "approved": true AND the RunPod key is in the repository's secrets.
+Limits, every one enforced here, not left to the provider:
+- the estimate must be under max_spend_usd before anything starts;
+- a machine whose hourly price is over the most the budget allows is terminated at once;
+- each machine is created to stop itself at max_minutes (RunPod's stopAt), to terminate itself when its work
+  ends (restarts NEVER, terminateOnExit), and this script terminates it too, in a finally block and again in a
+  separate clean-up step, so a crash, a cancelled run or a stuck machine never keeps billing;
+- while waiting, the running cost is added up and every machine is terminated if it reaches max_spend_usd.
+Standard library only (urllib).
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+LAB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+API = "https://api.runpod.io/v2"
+STATE = os.path.join(LAB, "build", "gpu-pods.json")
+# planning figures (refined from each run's own timing.json): seconds a 1080 frame on an RTX 4090 with OptiX, and the
+# minutes a machine spends starting (image, Blender, setting up) before its first frame
+SECONDS_A_FRAME = {"final": 5.0, "preview": 2.0, "probe": 0.5}
+SETUP_MINUTES = 12.0
+
+
+def cfg():
+    return json.load(open(os.path.join(LAB, "gpu-batch.json")))
+
+
+def api(method, path, body=None):
+    key = os.environ.get("RUNPOD_API_KEY", "")
+    req = urllib.request.Request(API + path, method=method, data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            txt = r.read().decode()
+            return r.status, (json.loads(txt) if txt.strip() else {})
+    except urllib.error.HTTPError as e:
+        txt = e.read().decode(errors="replace")
+        try:
+            return e.code, json.loads(txt)
+        except ValueError:
+            return e.code, {"error": txt[:500]}
+
+
+def frames_in_batch(c):
+    """runs the planner (settling included) on this machine for the GPU batch's exercises, to count frames"""
+    env = dict(os.environ)
+    bpath = os.path.join(LAB, "batch.json")
+    keep = open(bpath).read()
+    try:
+        json.dump({"quality": c.get("quality", "final"), "fps": c.get("fps", 60), "exercises": c["exercises"]}, open(bpath, "w"))
+        subprocess.run([sys.executable, os.path.join(LAB, "tools", "plan.py")], check=True, env=env, stdout=subprocess.DEVNULL)
+        plan = json.load(open(os.path.join(LAB, "build", "plan.json")))
+    finally:
+        open(bpath, "w").write(keep)
+    return {e["id"]: e["frames"] for e in plan["exercises"]}
+
+
+def estimate(c, frames):
+    pods = max(1, min(int(c.get("pods", 1)), 8, len(frames)))
+    spf = SECONDS_A_FRAME.get(c.get("quality", "final"), 5.0)
+    # share the exercises out so each machine has about the same number of frames
+    parts = [[] for _ in range(pods)]
+    load = [0] * pods
+    for eid, n in sorted(frames.items(), key=lambda kv: -kv[1]):
+        k = load.index(min(load)); parts[k].append(eid); load[k] += n
+    minutes = [SETUP_MINUTES + l * spf / 60 for l in load]
+    rate = float(c.get("max_rate_usd_an_hour", 0.69))
+    cost = sum(m / 60 * rate for m in minutes)
+    return {"pods": pods, "parts": parts, "frames": sum(frames.values()), "minutes_each": [round(m, 1) for m in minutes],
+            "wall_minutes": round(max(minutes), 1), "cost_usd_at_most": round(cost, 2), "rate_usd_an_hour_at_most": rate}
+
+
+def save_state(pods):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    json.dump(pods, open(STATE, "w"))
+
+
+def terminate_all(why):
+    pods = json.load(open(STATE)) if os.path.exists(STATE) else []
+    for p in pods:
+        code, _ = api("DELETE", f"/pods/{p['id']}")
+        print(f"terminated {p['id']} ({why}): HTTP {code}")
+    return pods
+
+
+def summary(text):
+    print(text)
+    s = os.environ.get("GITHUB_STEP_SUMMARY")
+    if s:
+        open(s, "a").write(text + "\n")
+
+
+def run():
+    c = cfg()
+    if not c.get("approved"):
+        summary("GPU batch not approved (render-lab/gpu-batch.json \"approved\" is false): nothing rented, nothing spent.")
+        return 0
+    if not os.environ.get("RUNPOD_API_KEY"):
+        summary("No RunPod key in the repository's secrets (RUNPOD_API_KEY): nothing rented, nothing spent.")
+        return 0
+    frames = frames_in_batch(c)
+    est = estimate(c, frames)
+    cap = float(c.get("max_spend_usd", 2.5))
+    max_minutes = int(c.get("max_minutes", 90))
+    summary(f"GPU batch: {len(frames)} exercises, {est['frames']} frames on {est['pods']} machine(s); estimated {est['wall_minutes']} min, "
+            f"at most ${est['cost_usd_at_most']} (cap ${cap}).")
+    if est["cost_usd_at_most"] > cap:
+        summary("Estimate is over the cap: nothing rented. Raise max_spend_usd or film fewer exercises.")
+        return 1
+    max_minutes = min(max_minutes, 330)
+    rate_cap = cap / (max_minutes / 60) / est["pods"]          # the most an hour each machine may cost and stay under the cap
+    stop_at = (datetime.now(timezone.utc) + timedelta(minutes=max_minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    repo, branch = os.environ["GITHUB_REPOSITORY"], os.environ.get("BRANCH", "studio-render-lab")
+    boot = ("set -e; apt-get update -qq; apt-get install -y -qq git ca-certificates > /dev/null; "
+            "git clone -q --depth 1 -b \"$BRANCH\" \"https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git\" /root/boot; "
+            "bash /root/boot/render-lab/gpu/run_on_pod.sh")
+    pods = []
+    started = time.time()
+    try:
+        for i, part in enumerate(est["parts"], 1):
+            body = {"name": f"optimal8-studio-{i}", "image": c.get("image", "nvidia/cuda:12.4.1-runtime-ubuntu22.04"),
+                    "gpu": {"id": c.get("gpu", "NVIDIA GeForce RTX 4090"), "count": 1}, "cloud": c.get("cloud", "COMMUNITY"), "disk": 40,
+                    "env": {"REPO": repo, "BRANCH": branch, "GH_TOKEN": os.environ["GH_TOKEN"], "EXERCISES": ",".join(part), "PART": str(i),
+                            "NVIDIA_DRIVER_CAPABILITIES": "all"},
+                    "entrypoint": ["bash", "-c"], "cmd": [boot], "restarts": {"policy": "NEVER", "terminateOnExit": True}, "stopAt": stop_at}
+            code, pod = api("POST", "/pods", body)
+            if code not in (200, 201) or "id" not in pod:
+                summary(f"RunPod refused machine {i}: HTTP {code} {json.dumps(pod)[:400]}")
+                return 1
+            pods.append({"id": pod["id"], "part": i, "cost": float(pod.get("cost") or 0), "exercises": part})
+            save_state(pods)
+            print(f"machine {i}: {pod['id']} at ${pod.get('cost')}/hour for {','.join(part)}")
+            if float(pod.get("cost") or 0) > rate_cap:
+                summary(f"Machine {i} costs ${pod.get('cost')}/hour, over the ${rate_cap:.2f}/hour the cap allows: terminated, nothing filmed.")
+                return 1
+        live = {p["id"] for p in pods}
+        spent = 0.0
+        while live:
+            time.sleep(30)
+            mins = (time.time() - started) / 60
+            spent = sum(p["cost"] for p in pods) * mins / 60
+            for p in pods:
+                if p["id"] not in live:
+                    continue
+                code, info = api("GET", f"/pods/{p['id']}")
+                status = info.get("status") if code == 200 else ("TERMINATED" if code == 404 else "UNKNOWN")
+                if status in ("EXITED", "TERMINATED", "ERROR"):
+                    live.discard(p["id"]); print(f"machine {p['part']} finished: {status} after {mins:.1f} min")
+            if spent >= cap:
+                summary(f"Spend reached the cap (${spent:.2f}): every machine terminated.")
+                return 1
+            if mins > max_minutes + 5:
+                summary(f"Ran past {max_minutes} minutes: every machine terminated.")
+                return 1
+        summary(f"All machines finished in {(time.time() - started) / 60:.1f} min; about ${spent:.2f} spent (RunPod's own bill is the exact figure).")
+        return 0
+    finally:
+        terminate_all("the run is over")
+
+
+if __name__ == "__main__":
+    what = sys.argv[1] if len(sys.argv) > 1 else "estimate"
+    if what == "run":
+        sys.exit(run())
+    if what == "cleanup":
+        terminate_all("clean-up step"); sys.exit(0)
+    c = cfg()
+    print(json.dumps(estimate(c, frames_in_batch(c)), indent=1))
