@@ -2,19 +2,23 @@
 
 Quality: probe
 
-## Bench press (bench): NOT PASSED
+## Bench press (bench): PASSED
 - settled onto the equipment: body moved 1.4 cm, bar 1.4 cm, feet 2.3 cm (body into pads 3.4 → 1.8 cm, bar into body 0.5 → 0.1 cm)
-- ✓ probe: 132 frames checked: floor 0.0 cm, equipment 1.8 cm, bar into body 0.1 cm, hands (0.0, 0.0)
+- ✓ movement true to the app: largest change to a joint's bend 6.1 degrees (knee R); 12 at most
+- ✓ probe: 132 frames checked: floor 0.0 cm, equipment 1.8 cm, bar into body 0.1 cm, bar from its place in the hands up to 0.0 cm, fingers into the bar 1.3 cm, head into a bar 0.0 cm, plates lowest 53.6 cm above the floor
 
-## Back squat (squat): NOT PASSED
+## Back squat (squat): PASSED
 - settled onto the equipment: body moved 2.3 cm, bar 0.0 cm, feet 2.3 cm (body into pads 0.0 → 0.0 cm, bar into body 0.0 → 0.0 cm)
-- ✓ probe: 125 frames checked: floor 0.0 cm, equipment 0.0 cm, bar into body 0.0 cm, hands (0.0, 0.0)
+- ✓ movement true to the app: largest change to a joint's bend 8.2 degrees (knee R); 12 at most
+- ✓ probe: 125 frames checked: floor 0.0 cm, equipment 0.0 cm, bar into body 0.0 cm, bar from its place in the hands up to 0.0 cm, fingers into the bar 1.3 cm, head into a bar 0.0 cm, plates lowest 68.4 cm above the floor
 
-## Trap bar deadlift (trap_bar): NOT PASSED
+## Trap bar deadlift (trap_bar): PASSED
 - settled onto the equipment: body moved 2.5 cm, bar 0.0 cm, feet 2.3 cm (body into pads 0.0 → 0.0 cm, bar into body 0.0 → 0.0 cm)
-- ✓ probe: 138 frames checked: floor 0.0 cm, equipment 0.0 cm, bar into body 0.0 cm, hands (0.05, 0.05)
+- ✓ movement true to the app: largest change to a joint's bend 6.2 degrees (shoulder R); 12 at most
+- ✓ probe: 138 frames checked: floor 0.0 cm, equipment 0.0 cm, bar into body 0.0 cm, bar from its place in the hands up to 0.1 cm, fingers into the bar 1.4 cm, head into a bar 0.0 cm, plates lowest -0.0 cm above the floor
 
-## Pull-up (pull_up): NOT PASSED
+## Pull-up (pull_up): PASSED
 - settled onto the equipment: body moved 17.4 cm, bar 0.0 cm, feet 0.0 cm (body into pads 0.8 → 0.0 cm, bar into body 0.0 → 0.0 cm)
-- ✓ probe: 140 frames checked: floor 0.0 cm, equipment 0.0 cm, bar into body 0.0 cm, hands (0.0, 0.2)
+- ✓ movement true to the app: largest change to a joint's bend 10.0 degrees (elbow R); 12 at most
+- ✓ probe: 140 frames checked: floor 0.0 cm, equipment 0.0 cm, bar into body 0.0 cm, bar from its place in the hands up to 0.2 cm, fingers into the bar 1.4 cm, head into a bar 0.0 cm
 
