@@ -1,3 +1,4 @@
+import { STUDIO_REPAIR_V1 } from "./studio-repair-v1.js";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { C, soft, dsp, bdy, mno, RAD, FS, words } from "./ui.jsx";
@@ -28,6 +29,8 @@ const ANGLES = { angle: "FROM AN ANGLE", side: "FROM THE SIDE", front: "FROM THE
 
 export function ShowMe({ fig, onClose }) {
   const [original, setOriginal] = useState(false);
+  const repairedStudio = Object.hasOwn(STUDIO_REPAIR_V1, fig.id) ? STUDIO_REPAIR_V1[fig.id] : null;
+  if (repairedStudio && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={repairedStudio} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   if (fig.id === "bench" && !original && !fig.flip) return <BenchStudio onClose={onClose} onOriginal={() => setOriginal(true)} />;
   const config = Object.hasOwn(STUDIO_LIBRARY, fig.id) ? STUDIO_LIBRARY[fig.id] : null;
   if (config && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={config} onClose={onClose} onOriginal={() => setOriginal(true)} />;

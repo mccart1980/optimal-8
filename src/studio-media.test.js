@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { STUDIO_LIBRARY } from "./studio-library.js";
+import { STUDIO_REPAIR_V1 } from "./studio-repair-v1.js";
 import { MOVES } from "./moves.js";
 
 /* ================================================================
@@ -13,7 +14,10 @@ import { MOVES } from "./moves.js";
    Bench press Studio v4 (brief 69); Batch 1A: the dip and the
    weighted dip; Batch 1B: the back squat, the pull-up and the two
    weighted chin-ups (their SHA256.json); Batch 1C: the Romanian
-   deadlift (its SHA256.json).
+   deadlift (its SHA256.json); the recovery update: the lateral
+   raise, the chest-supported row and the preacher curl, remade from
+   complete frames (its SHA256.json). The earlier defective lateral
+   raise, row and curl clips were never installed.
    ================================================================ */
 const APPROVED = {
   "bench-studio-v4/front.jpg": "9652ce68a4041701228bdf6c9618f55d6febff9744cf4649134ccbe38f9a873e",
@@ -36,6 +40,12 @@ const APPROVED = {
   "studio/chin_over-approved/front.mp4": "6a47907de45eb6cf33ada0848d61f9b32521226ca33ef264bb3a07ac59abf995",
   "studio/rdl-trial/quarter.jpg": "f0f665dc20ed2bbdf2d398d986ad7b875e1b440ac85e2340893d8e37a1d3df49",
   "studio/rdl-trial/quarter.mp4": "8d632f7294e2b2ed107982cd78d9a6a03e20d2ddd81ec63c28346d42d33f1091",
+  "studio/lat_raise-repair-v1/front.jpg": "4112284e6a3703920c6de96d78b493ff6219229ae1b572b20698e6e99201339a",
+  "studio/lat_raise-repair-v1/front.mp4": "19f953a71640d4aea03441139a69c825ef260cf864b600b97af0ec27b8a7496a",
+  "studio/cs_row-repair-v1/quarter.jpg": "64d1561a17f850f4575b17018e741d91f0614c8e988a116324b2d6b7e7d6ed90",
+  "studio/cs_row-repair-v1/quarter.mp4": "d13828436b52bf0c8accd3aaf3d96b274a4661dfea35419de4b979649df77580",
+  "studio/preacher-repair-v1/front.jpg": "784357b487cf7baaf92ac42fb1fdc8e83eccca94abb303b127028a870c896132",
+  "studio/preacher-repair-v1/front.mp4": "321db68ceb059689ff2b0fd3ebe724fb26d56f8ef845aab7287ccb84a4550a86",
 };
 const repo = (p) => new URL("../" + p, import.meta.url), pub = (p) => repo("public/" + p);
 const sha = (p) => createHash("sha256").update(readFileSync(pub(p))).digest("hex");
@@ -53,6 +63,14 @@ describe("the approved studio clips", () => {
     Object.entries(STUDIO_LIBRARY).forEach(([id, e]) => {
       expect([id, !!MOVES[id]]).toEqual([id, true]);
       expect(e.views).toContain(e.defaultView);
+      e.views.forEach((v) => ["mp4", "jpg"].forEach((x) => { const p = e.folder + "/" + v + "." + x; expect([p, existsSync(pub(p)), p in APPROVED]).toEqual([p, true, true]); }));
+    });
+  });
+  it("the recovery update's three exercises have their clip, poster and own figure, and are in no other studio list", () => {
+    expect(Object.keys(STUDIO_REPAIR_V1)).toEqual(["lat_raise", "cs_row", "preacher"]);
+    Object.entries(STUDIO_REPAIR_V1).forEach(([id, e]) => {
+      expect([id, !!MOVES[id], Object.hasOwn(STUDIO_LIBRARY, id)]).toEqual([id, true, false]);
+      expect(e.views).toEqual([e.defaultView]);
       e.views.forEach((v) => ["mp4", "jpg"].forEach((x) => { const p = e.folder + "/" + v + "." + x; expect([p, existsSync(pub(p)), p in APPROVED]).toEqual([p, true, true]); }));
     });
   });

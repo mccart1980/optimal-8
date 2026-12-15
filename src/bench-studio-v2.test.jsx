@@ -27,7 +27,8 @@ describe("Bench studio v2", () => {
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
   it("does not alter other exercise viewers", () => {
-    render(<ShowMe fig={{ id: "cs_row", flip: false }} onClose={() => {}} />);
+    /* the chest-supported row was the example here until the recovery update gave it a studio clip; the trap-bar deadlift has none */
+    render(<ShowMe fig={{ id: "trap_bar", flip: false }} onClose={() => {}} />);
     expect(screen.queryByTestId("studio-stage")).toBeNull();
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
