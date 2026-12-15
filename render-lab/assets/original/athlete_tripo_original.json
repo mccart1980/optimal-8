@@ -1,0 +1,20 @@
+{
+ "name": "Optimal 8 athlete",
+ "file": "athlete.glb",
+ "made_with": "Tripo (the user's model, 15 December 2026)",
+ "scale": 1.7,
+ "note": "The athlete is scaled so his legs match the app's figure (hip height 0.92 m); he stands 1.66 m. dims are his limb lengths at that scale, in the app's own terms (src/figure.js DIM). foot_pitch_deg: the athlete's feet are modelled with the heels up; turned 12 degrees toes-up (with the heels moved from the shins to the feet, blender/skinning.py) the soles sit flat, heel, ball and toes within 4 mm.",
+ "dims": {
+  "UA": 0.2351,
+  "FA": 0.211,
+  "TH": 0.4029,
+  "SN": 0.4007,
+  "ANK": 0.1265,
+  "FT": 0.1387,
+  "HW": 0.1037,
+  "SW": 0.1751,
+  "NK": 0.16,
+  "SP": 0.3869
+ },
+ "foot_pitch_deg": 12.0
+}

@@ -45,9 +45,9 @@ function retarget(q, J, held, st) {
   const o = Object.assign({}, q);
   const kSp = ATH.SP / APP.SP, kArm = (ATH.UA + ATH.FA) / (APP.UA + APP.FA);
   /* settle (tools/settle.py): the trunk lifted onto what it lies on, a held bar moved clear of the body, each sole on the ground */
-  const lift = st ? st.body : [0, 0, 0], clear = st ? st.held : [0, 0, 0], feet = st ? st.feet : [0, 0];
+  const lift = st ? st.body : [0, 0, 0], clear = st ? st.held : [0, 0, 0], feet = st ? st.feet : [0, 0], chest = st && st.chest ? st.chest : [0, 0, 0];
   o.p = add(q.p, lift);
-  o.c = add(add(q.p, mul(sub(q.c, q.p), kSp)), lift);
+  o.c = add(add(add(q.p, mul(sub(q.c, q.p), kSp)), lift), chest);
   const cShift = sub(o.c, q.c);
   const hands = {};
   [["R", "r", 1], ["L", "l", -1]].forEach(([S, k, s]) => {
@@ -77,13 +77,15 @@ function exportMove(id, cfg, settle) {
   for (let i = 0; i < n; i++) {
     const t = (i * mv.dur) / n;
     const q = mv.at(t), J = solve(q);
-    const r = retarget(q, J, held, settle ? { body: settle.body[i], held: settle.held[i], feet: settle.feet[i] } : null);
+    const st = settle ? { body: settle.body[i], held: settle.held[i], feet: settle.feet[i], chest: settle.chest ? settle.chest[i] : null } : null;
+    const r = retarget(q, J, held, st);
     const JA = withDims(ATH, () => solve(r.q));
     const props = typeof mv.props === "function" ? mv.props(JA, r.q) : (mv.props || []);
     const B = withDims(ATH, () => ANA.bones(JA));
     const joints = {}; JOINTS.forEach((k) => { joints[k] = v3(JA[k]); });
     frames.push({ t: +t.toFixed(5), joints, bones: B.map(frameOf), grip: [JA.gR || 0, JA.gL || 0],
-      toe: { R: { x: v3(JA.tR.x), y: v3(JA.tR.y) }, L: { x: v3(JA.tL.x), y: v3(JA.tL.y) } }, props: props.map((p) => JSON.parse(JSON.stringify(p))), handShift: v3(r.handShift) });
+      toe: { R: { x: v3(JA.tR.x), y: v3(JA.tR.y) }, L: { x: v3(JA.tL.x), y: v3(JA.tL.y) } }, props: props.map((p) => JSON.parse(JSON.stringify(p))), handShift: v3(r.handShift),
+      headPitch: settle && settle.head ? +settle.head[i].toFixed(5) : 0 });
   }
   /* the rest pose, solved at the athlete's proportions, for turning the app's frames onto the athlete's bones */
   const rest = withDims(ATH, () => ANA.bones(ANA.restJ())).map(frameOf);

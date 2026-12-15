@@ -187,6 +187,10 @@ class Athlete:
                 R = out[par][0]
             else:
                 R = np.eye(3)
+            if b in ("Neck", "Head") and fr.get("headPitch"):
+                # resting the head on a bench (tools/settle.py): tipped about the line through the ears, half at the neck, half at the head
+                ear = F[CHEST][:, 2]
+                R = axis_angle(ear, 0.5 * fr["headPitch"] * (1 if b == "Neck" else 2)) @ R
             if par is None or par not in out:
                 p = A2B @ np.array(fr["joints"]["p"])
                 head = p + R @ (self.h[b] - self.p_bind)

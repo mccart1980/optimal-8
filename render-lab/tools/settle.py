@@ -15,6 +15,7 @@ again with the corrections, three times, so what's left is a millimetre or two.
 python3 render-lab/tools/settle.py <motion out dir> <id> [<id> ...]
 """
 import json
+import math
 import os
 import subprocess
 import sys
@@ -51,19 +52,31 @@ def box_of(pr):
     return B(b[:3]), Rz, np.array([b[3], b[5], b[4]]) / 2
 
 
+def edge_radius(pr):
+    """how round a box's edges are drawn (render.py, make_glb.py): pads well rounded, steel barely"""
+    b = pr["box"]
+    return min(0.03, 0.3 * min(b[3], b[4], b[5])) if pr.get("ink") == "soft" else min(0.005, 0.3 * min(b[3], b[4], b[5]))
+
+
+def box_depth(loc, half, r):
+    """how deep each point is inside a box with rounded edges (positive inside), and its way out"""
+    q = np.abs(loc) - (half - r)
+    out = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - r
+    return -out
+
+
 def box_push(V, pr):
-    """the deepest point inside a box, and the way out through its nearest face"""
+    """the deepest point inside a box (its edges rounded as drawn), and the way out through its nearest face"""
     c, Rz, half = box_of(pr)
     loc = (V - c) @ Rz
-    room = half - np.abs(loc)
-    inside = np.all(room > 0, 1)
-    if not inside.any():
+    dep = box_depth(loc, half, edge_radius(pr))
+    if not (dep > 0).any():
         return 0.0, None
-    idx = np.where(inside)[0]
-    k = idx[room[idx].min(1).argmax()]
-    ax = room[k].argmin()
+    k = int(dep.argmax())
+    room = half - np.abs(loc[k])
+    ax = room.argmin()
     d = np.zeros(3); d[ax] = np.sign(loc[k, ax]) or 1.0
-    return float(room[k, ax]), Rz @ d
+    return float(dep[k]), Rz @ d
 
 
 def tube_push(V, pr):
@@ -84,6 +97,12 @@ def tube_push(V, pr):
     return float(pr["r"] - rad[k]), radial[k] / max(rad[k], 1e-9)
 
 
+def circular_mean(vs, half=4):
+    """a gentle running mean round the loop"""
+    n = len(vs)
+    return np.array([vs[[(i + k) % n for k in range(-half, half + 1)]].mean(0) for i in range(n)])
+
+
 def circular_hold(vs, half=4):
     """keep each frame clear for its neighbours too (the biggest push nearby), then ease it (a running mean); the loop wraps"""
     n = len(vs)
@@ -101,8 +120,11 @@ def measure(M, sk, cfg):
     hold = cfg.get("hold", "both")
     feet = {"R": sk.points_of("RightFoot", "RightToeBase"), "L": sk.points_of("LeftFoot", "LeftToeBase")}
     hand_pts = np.char.find(sk.main_bone.astype(str), "Hand") >= 0          # hands and fingers grip; they don't push
-    body = np.zeros((n, 3)); held = np.zeros((n, 3)); foot = np.zeros((n, 2))
+    body = np.zeros((n, 3)); held = np.zeros((n, 3)); foot = np.zeros((n, 2)); chest = np.zeros((n, 3)); head = np.zeros(n)
+    regions = {"pelvis": sk.points_of("Hips", "Spine"), "upper back": sk.points_of("Spine1", "Spine2", "LeftShoulder", "RightShoulder"),
+               "head": sk.points_of("Head"), "thighs": sk.points_of("LeftUpLeg", "RightUpLeg")}
     worst = {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.0, "hand_gap_cm": []}
+    worst.update({"pelvis_gap_cm": None, "upper_back_gap_cm": None, "head_gap_cm": None})
     for i, fr in enumerate(frames):
         P, V = sk.pose(fr)
         grip = {s: (P[s + "Hand"][1] + P[s + "HandMiddle1"][1]) / 2 for s in ("Right", "Left")}
@@ -145,6 +167,42 @@ def measure(M, sk, cfg):
                 best = (dep - give, d)
         if best[1] is not None:
             body[i] = best[1] * best[0]
+        # lying on a bench: the seat and the upper back each rest on its top (the athlete is thicker than the app's figure,
+        # and his back is shaped differently, so one lift can't do both), and the back of the head rests on it too
+        gaps = {}
+        for k, pr in enumerate(props):
+            if moving[k] or "box" not in pr or pr.get("ink") == "hot":
+                continue
+            c_, Rz, half = box_of(pr)
+            loc = (V - c_) @ Rz
+            over = (np.abs(loc[:, 0]) < half[0] - 0.01) & (np.abs(loc[:, 1]) < half[1] - 0.01)
+            th = regions["thighs"]
+            if th.any():
+                gaps["thigh_depth"] = max(gaps.get("thigh_depth", 0.0), float(box_depth(loc[th], half, edge_radius(pr)).max()))
+            for name, m in regions.items():
+                if name == "thighs":
+                    continue
+                sel = m & over
+                if sel.sum() > 5:
+                    g = float(loc[sel, 2].min() - half[2])
+                    if -0.05 < g < (0.15 if name == "head" else 0.08):
+                        target = -GIVE["soft"] / 2 if pr.get("ink") == "soft" else 0.0
+                        gaps[name] = (g, target)
+        if "pelvis" in gaps and "upper back" in gaps:
+            gp, tp = gaps["pelvis"]; gu, tu = gaps["upper back"]
+            seat = tp - gp
+            extra = gaps.get("thigh_depth", 0.0) - 0.015          # the backs of the thighs may sink 1.5 cm into the pad's end, no more
+            if extra > 0:
+                seat += extra
+            body[i] = np.array([0, 0, seat])                      # the seat onto the bench (replaces the push above)
+            chest[i] = np.array([0, 0, (tu - gu) - seat])         # then the upper back down (or up) onto it
+            worst["pelvis_gap_cm"] = max(worst["pelvis_gap_cm"] or -9, gp * 100)
+            worst["upper_back_gap_cm"] = max(worst["upper_back_gap_cm"] or -9, gu * 100)
+        if "head" in gaps:
+            gh, th = gaps["head"]
+            worst["head_gap_cm"] = max(worst["head_gap_cm"] or -9, gh * 100)
+            if abs(gh - th) > 0.003:
+                head[i] = head_turn(sk, fr, regions["head"], gh - th)
         # a bar in both hands: clear of the chest, the traps, the thighs
         if hold == "both":
             core = P["Spine2"][1]
@@ -203,7 +261,22 @@ def measure(M, sk, cfg):
                     foot[i, j] = ground - low
         if drop > 0.001:
             body[i] = body[i] + np.array([0, 0, -drop])
-    return body, held, foot, worst
+    return body, held, foot, worst, chest, head
+
+
+def head_turn(sk, fr, head_pts, drop):
+    """how far to tip the head back (about the line through both ears) so its lowest point comes down by drop"""
+    base = fr.get("headPitch", 0.0)
+    low0 = sk.pose_points(fr, head_pts)[:, 2].min()
+    best, err = 0.0, abs(drop)
+    for sign in (1.0, -1.0):
+        for deg in range(2, 46, 2):
+            f2 = dict(fr); f2["headPitch"] = base + sign * math.radians(deg)
+            low = sk.pose_points(f2, head_pts)[:, 2].min()
+            e = abs((low0 - low) - drop)
+            if e < err:
+                best, err = sign * math.radians(deg), e
+    return best
 
 
 def main():
@@ -219,22 +292,25 @@ def main():
             M = json.load(open(os.path.join(out, eid + ".json")))
             if eid not in skins:
                 skins[eid] = Skin(os.path.join(LAB, "assets", ath["file"]), ath["scale"], M["rest"])
-            body, held, foot, worst = measure(M, skins[eid], cfg_all.get(eid, {}))
+            body, held, foot, worst, chest, head = measure(M, skins[eid], cfg_all.get(eid, {}))
             if it == 0:
                 report[eid] = {"before": worst}
             n = len(M["data"])
-            T = totals.setdefault(eid, {"body": np.zeros((n, 3)), "held": np.zeros((n, 3)), "foot": np.zeros((n, 2))})
+            T = totals.setdefault(eid, {"body": np.zeros((n, 3)), "held": np.zeros((n, 3)), "foot": np.zeros((n, 2)), "chest": np.zeros((n, 3)), "head": np.zeros(n)})
+            T["chest"] = T["chest"] + circular_mean(chest)
+            T["head"] = T["head"] + circular_mean(head[:, None])[:, 0]
             T["body"] = T["body"] + circular_hold(body)
             T["held"] = T["held"] + circular_hold(held)
             T["foot"] = T["foot"] + foot
             report[eid]["after"] = worst
         json.dump({eid: {"body": [toapp(v).round(5).tolist() for v in T["body"]], "held": [toapp(v).round(5).tolist() for v in T["held"]],
-                         "feet": T["foot"].round(5).tolist()} for eid, T in totals.items()}, open(path, "w"))
+                         "feet": T["foot"].round(5).tolist(), "chest": [toapp(v).round(5).tolist() for v in T["chest"]],
+                         "head": T["head"].round(5).tolist()} for eid, T in totals.items()}, open(path, "w"))
         export(out, ids, path)
     # what's left after the last pass
     for eid in ids:
         M = json.load(open(os.path.join(out, eid + ".json")))
-        _, _, _, worst = measure(M, skins[eid], cfg_all.get(eid, {}))
+        _, _, _, worst, _, _ = measure(M, skins[eid], cfg_all.get(eid, {}))
         T = totals[eid]
         g = worst.pop("hand_gap_cm")
         worst["hand_gap_cm"] = [round(min(g), 1), round(max(g), 1)] if g else None
@@ -243,6 +319,8 @@ def main():
         report[eid] = {"before": {k: (round(v, 1) if isinstance(v, float) else v) for k, v in before.items()},
                        "after": {k: (round(v, 1) if isinstance(v, float) else v) for k, v in worst.items()},
                        "moved_cm": {"body": round(float(np.linalg.norm(T["body"], axis=1).max()) * 100, 1),
+                                    "upper_back": round(float(np.abs(T["chest"][:, 2]).max()) * 100, 1),
+                                    "head_tilt_deg": round(float(np.degrees(np.abs(T["head"]).max())), 1),
                                     "bar": round(float(np.linalg.norm(T["held"], axis=1).max()) * 100, 1),
                                     "feet": round(float(np.abs(T["foot"]).max()) * 100, 1)}}
         print(eid, json.dumps(report[eid]))

@@ -39,13 +39,15 @@ ASSETS = os.path.join(LAB, "assets")
 
 def args():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    o = {"quality": "preview", "first": "0", "last": "-1", "device": "CPU"}
+    o = {"quality": "preview", "first": "0", "last": "-1", "device": "CPU", "look": "studio", "sheet": "", "frame": "0"}
     for i in range(0, len(a) - 1, 2):
         o[a[i].lstrip("-")] = a[i + 1]
     return o
 
 
 OPT = args()
+ORIGINAL = OPT["look"] == "original"        # the Tripo model exactly as delivered (for before-and-after pictures)
+SHEET = OPT["sheet"]                         # a still of the athlete alone: front, side, rear (as made) or joints (bent, from a frame)
 MOTION = json.load(open(OPT["motion"]))
 ATH = json.load(open(os.path.join(ASSETS, "athlete.json")))
 CFG = json.load(open(os.path.join(LAB, "exercises.json"))).get(MOTION["id"], {})
@@ -119,12 +121,13 @@ if _left > 0.002:
 # smoother skin when filmed (one level of subdivision at render time only; the checks use the skin as made).
 # The model's skin is split along its texture seams (the same point twice, once for each side's texture), so
 # the seams are joined first: smoothed apart, they'd open into small dark cracks
-weld = body.modifiers.new("join texture seams", "WELD")
-weld.merge_threshold = 1e-5
-weld.show_viewport = False
-sub = body.modifiers.new("smooth skin", "SUBSURF")
-sub.levels = 0
-sub.render_levels = 1
+if not ORIGINAL:
+    weld = body.modifiers.new("join texture seams", "WELD")
+    weld.merge_threshold = 1e-5
+    weld.show_viewport = False
+    sub = body.modifiers.new("smooth skin", "SUBSURF")
+    sub.levels = 0
+    sub.render_levels = 1
 
 W = arm.matrix_world.copy()
 Winv = W.inverted()
@@ -176,6 +179,14 @@ def apply_pose(fr):
     return P
 
 
+if SHEET in ("front", "side", "rear"):
+    def apply_pose(fr):
+        """the athlete as made (his bind pose), for turnaround pictures"""
+        for pb in pbones.values():
+            pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
+        return {n: (np.eye(3), heads[n]) for n in order}
+
+
 # ------------------------------------------------------------------ the working muscles on the skin
 def glb_positions(path):
     import struct
@@ -214,15 +225,18 @@ else:
 # weights the settling used (blender/skinning.py), given to Blender's armature
 import skinning  # noqa: E402
 SKIN = skinning.Skin(os.path.join(ASSETS, ATH["file"]), S, MOTION["rest"])
-if nv == len(SKIN.bind):
+if nv == len(SKIN.bind) and not ORIGINAL:
+    # the heels on the feet, and the weights eased round every joint (skinning.py): exactly what the settling used
     groups = {g.name.split(":")[-1]: g for g in body.vertex_groups}
     for vi in np.where(SKIN.changed)[0]:
+        for g in body.data.vertices[int(vi)].groups:
+            name = body.vertex_groups[g.group].name.split(":")[-1]
+            if name in SKIN.names and SKIN.dense[vi, SKIN.names.index(name)] <= 0:
+                body.vertex_groups[g.group].remove([int(vi)])
         for j in np.where(SKIN.dense[vi] > 0)[0]:
             groups[SKIN.names[j]].add([int(vi)], float(SKIN.dense[vi, j]), "REPLACE")
-        for j in np.where((SKIN.dense[vi] == 0))[0]:
-            if SKIN.names[j] in ("RightLeg", "LeftLeg"):
-                groups[SKIN.names[j]].remove([int(vi)])
-    log(f"heels: {int(SKIN.changed.sum())} points of skin handed from the shins to the feet")
+    log(f"weights: {int(SKIN.changed.sum())} points of skin re-weighted (heels to the feet, joints eased)")
+crease, crown = skinning.cavity(SKIN.bind, SKIN.tri) if nv == len(SKIN.bind) else (np.zeros(nv), np.zeros(nv))
 work = np.array(MOTION["work"], dtype=float)
 w = np.where(lab < len(work), work[np.minimum(lab, len(work) - 1)], 0.0)
 red, pink = (w >= 1.5).astype(float), ((w >= 0.5) & (w < 1.5)).astype(float)
@@ -236,7 +250,7 @@ for _ in range(3):                               # a soft edge, sharpened again 
         np.add.at(acc, ev[:, 0], arr[ev[:, 1]]); np.add.at(acc, ev[:, 1], arr[ev[:, 0]])
         arr[:] = 0.5 * arr + 0.5 * acc / np.maximum(deg, 1)
 col = me.color_attributes.new(name="work", type="FLOAT_COLOR", domain="POINT")
-cols = np.zeros((nv, 4)); cols[:, 0] = red; cols[:, 1] = pink; cols[:, 3] = 1
+cols = np.zeros((nv, 4)); cols[:, 0] = red; cols[:, 1] = pink; cols[:, 2] = crease; cols[:, 3] = crown
 col.data.foreach_set("color", cols.ravel())
 log(f"muscles: {int((w >= 1.5).sum())} points working, {int(((w >= 0.5) & (w < 1.5)).sum())} helping")
 
@@ -326,7 +340,7 @@ def glb_images(path):
     return out
 
 
-SILVER = (0.70, 0.72, 0.76)     # times the texture's own grey (about 0.26): a cool silver-grey, about 0.19
+SILVER = (0.66, 0.675, 0.70)    # times the texture's own grey (about 0.26): a cool satin silver-grey, about 0.18
 RED = (2.45, 0.36, 0.24)        # times the same grey: the working muscles, a deep anatomical red
 PINK = (1.55, 0.72, 0.66)       # the helping muscles, a muted rose
 
@@ -341,8 +355,14 @@ def athlete_material():
     L.new(bsdf.outputs[0], out.inputs[0])
     tb = nt.nodes.new("ShaderNodeTexImage"); tb.image = imgs["base"]
     tn = nt.nodes.new("ShaderNodeTexImage"); tn.image = imgs["normal"]; tn.image.colorspace_settings.name = "Non-Color"
-    nm = node(nt, "ShaderNodeNormalMap", Strength=1.35)
-    L.new(tn.outputs["Color"], nm.inputs["Color"]); L.new(nm.outputs[0], bsdf.inputs["Normal"])
+    nm = node(nt, "ShaderNodeNormalMap", Strength=1.6)
+    L.new(tn.outputs["Color"], nm.inputs["Color"])
+    # skin's own fine grain (pores) over the muscle detail
+    tcp = nt.nodes.new("ShaderNodeTexCoord")
+    pores = node(nt, "ShaderNodeTexNoise", Scale=900.0, Detail=4.0, Roughness=0.6)
+    L.new(tcp.outputs["Object"], pores.inputs["Vector"])
+    pb = node(nt, "ShaderNodeBump", Strength=0.06, Distance=0.0006)
+    L.new(pores.outputs[0], pb.inputs["Height"]); L.new(nm.outputs[0], pb.inputs["Normal"]); L.new(pb.outputs[0], bsdf.inputs["Normal"])
     grey = node(nt, "ShaderNodeHueSaturation", Saturation=0.0, Value=1.0)
     L.new(tb.outputs["Color"], grey.inputs["Color"])
     bw = nt.nodes.new("ShaderNodeRGBToBW"); L.new(tb.outputs["Color"], bw.inputs[0])
@@ -381,11 +401,26 @@ def athlete_material():
     # the shorts: the texture's own near-black, a touch of fabric sheen
     m3 = nt.nodes.new("ShaderNodeMix"); m3.data_type = "RGBA"
     L.new(skin.outputs[0], m3.inputs["Factor"]); m3.inputs[6].default_value = (0.012, 0.012, 0.013, 1); L.new(m2.outputs[2], m3.inputs[7])
-    L.new(m3.outputs[2], bsdf.inputs["Base Color"])
-    # silver sheen on the grey skin only
-    metal = mulf(skin.outputs[0], 0.28)
-    inv_red = nt.nodes.new("ShaderNodeMath"); inv_red.operation = "SUBTRACT"; inv_red.inputs[0].default_value = 1.0; L.new(red_f, inv_red.inputs[1])
-    L.new(mulf(metal, inv_red.outputs[0]), bsdf.inputs["Metallic"])
+    # muscle definition: the creases between muscles a shade deeper, the crowns a touch lighter (skinning.cavity)
+    crease_f = mulf(sharpen(sep.outputs[2], 0.05, 0.9), 0.30)
+    crown_f = mulf(attr.outputs["Alpha"], 0.07)
+    dk = nt.nodes.new("ShaderNodeMath"); dk.operation = "SUBTRACT"; dk.inputs[0].default_value = 1.0; L.new(crease_f, dk.inputs[1])
+    lt = nt.nodes.new("ShaderNodeMath"); lt.operation = "ADD"; lt.inputs[0].default_value = 1.0; L.new(crown_f, lt.inputs[1])
+    shade = nt.nodes.new("ShaderNodeMath"); shade.operation = "MULTIPLY"; L.new(dk.outputs[0], shade.inputs[0]); L.new(lt.outputs[0], shade.inputs[1])
+    shaded = nt.nodes.new("ShaderNodeMix"); shaded.data_type = "RGBA"; shaded.blend_type = "MULTIPLY"; shaded.inputs["Factor"].default_value = 1.0
+    L.new(m3.outputs[2], shaded.inputs[6])
+    cg = nt.nodes.new("ShaderNodeCombineColor"); L.new(shade.outputs[0], cg.inputs[0]); L.new(shade.outputs[0], cg.inputs[1]); L.new(shade.outputs[0], cg.inputs[2])
+    L.new(cg.outputs[0], shaded.inputs[7])
+    L.new(shaded.outputs[2], bsdf.inputs["Base Color"])
+    # satin, not metal: no metal at all; light passes a little way into the skin (soft, like real skin), a satin sheen
+    bsdf.inputs["Metallic"].default_value = 0.0
+    try:
+        bsdf.inputs["Subsurface Weight"].default_value = 0.12
+        bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.55, 0.4)
+        bsdf.inputs["Subsurface Scale"].default_value = 0.006
+        L.new(shaded.outputs[2], bsdf.inputs["Subsurface Color"]) if "Subsurface Color" in bsdf.inputs else None
+    except KeyError:
+        pass
     if "rm" in imgs:
         tr = nt.nodes.new("ShaderNodeTexImage"); tr.image = imgs["rm"]; tr.image.colorspace_settings.name = "Non-Color"
         sp = nt.nodes.new("ShaderNodeSeparateColor"); L.new(tr.outputs["Color"], sp.inputs[0])
@@ -393,15 +428,18 @@ def athlete_material():
         L.new(sp.outputs[1], rr.inputs[0]); L.new(rr.outputs[0], bsdf.inputs["Roughness"])
     else:
         bsdf.inputs["Roughness"].default_value = 0.42
-    bsdf.inputs["Specular IOR Level"].default_value = 0.55
-    L.new(mulf(skin.outputs[0], 0.30), bsdf.inputs["Coat Weight"])
-    bsdf.inputs["Coat Roughness"].default_value = 0.28
-    bsdf.inputs["Sheen Weight"].default_value = 0.0
+    bsdf.inputs["Specular IOR Level"].default_value = 0.5
+    L.new(mulf(skin.outputs[0], 0.14), bsdf.inputs["Coat Weight"])
+    bsdf.inputs["Coat Roughness"].default_value = 0.32
+    L.new(mulf(skin.outputs[0], 0.45), bsdf.inputs["Sheen Weight"])
+    bsdf.inputs["Sheen Roughness"].default_value = 0.45
+    bsdf.inputs["Sheen Tint"].default_value = (0.85, 0.87, 0.9, 1)
     return m
 
 
-body.data.materials.clear()
-body.data.materials.append(athlete_material())
+if not ORIGINAL:
+    body.data.materials.clear()
+    body.data.materials.append(athlete_material())
 for poly in body.data.polygons:
     poly.use_smooth = True
 
@@ -500,6 +538,10 @@ def prop_matrix(pr):
 
 
 frames = MOTION["data"]
+if SHEET:
+    # one still of the athlete alone: no equipment
+    frames = [dict(frames[int(OPT["frame"])], props=[])]
+    N, FIRST, LAST = 1, 0, 0
 nprops = len(frames[0]["props"])
 props_ok = all(len(f["props"]) == nprops for f in frames)
 moving = [props_ok and any(json.dumps(f["props"][i]) != json.dumps(pr) for f in frames) for i, pr in enumerate(frames[0]["props"])]
@@ -607,6 +649,8 @@ def evaluated_world_verts():
 view = dict(MOTION.get("view", {}))
 view.update(CFG.get("camera", {}))
 az, el = view.get("az", 0.7), view.get("el", 0.12)
+if SHEET in ("front", "side", "rear"):
+    az, el = {"front": math.pi / 2, "side": 0.0, "rear": -math.pi / 2}[SHEET], 0.06
 dirn = B([math.sin(az) * math.cos(el), math.sin(el), math.cos(az) * math.cos(el)])   # from the athlete towards the camera
 pts = []
 for fr in frames[:: max(1, N // 12)]:
@@ -878,10 +922,12 @@ for i in range(FIRST, LAST + 1):
             continue
         if geo[0] == "box":
             _, c, Rz, halfs = geo
-            room = halfs - np.abs((Vb - c) @ Rz)
-            inside = np.all(room > 0, axis=1)
-            if inside.any():
-                sink = max(sink, float(room[inside].min(1).max()))
+            bb = pr["box"]
+            rr_ = min(0.03, 0.3 * min(bb[3], bb[4], bb[5])) if pr.get("ink") == "soft" else min(0.005, 0.3 * min(bb[3], bb[4], bb[5]))
+            q = np.abs((Vb - c) @ Rz) - (halfs - rr_)
+            dep = -(np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - rr_)      # inside the box as drawn, edges rounded
+            if (dep > 0).any():
+                sink = max(sink, float(dep.max()))
         else:
             _, a, z, rr_ = geo
             u = z - a; Lt = float(np.linalg.norm(u)); u = u / Lt
@@ -901,7 +947,7 @@ for i in range(FIRST, LAST + 1):
         if i not in (0, N // 2):
             continue
     scene.frame_set(i + 1)
-    r.filepath = os.path.join(OUT, f"{MOTION['id']}_{i:04d}.png")
+    r.filepath = os.path.join(OUT, f"sheet_{OPT['look']}_{SHEET}.png" if SHEET else f"{MOTION['id']}_{i:04d}.png")
     bpy.ops.render.render(write_still=True)
     log(f"frame {i + 1}/{N} done, {time.time() - t0:.0f} s so far")
 

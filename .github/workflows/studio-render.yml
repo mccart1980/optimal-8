@@ -13,6 +13,7 @@ on:
       - "!render-lab/gpu/**"
       - "!render-lab/viewer/**"
       - "!render-lab/bake/**"
+      - "!render-lab/athlete-sheet/**"
       - "!render-lab/**/*.md"
       - ".github/workflows/studio-render.yml"
 
