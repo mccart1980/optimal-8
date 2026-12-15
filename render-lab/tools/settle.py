@@ -111,6 +111,26 @@ def measure(M, sk, cfg):
             hands |= np.linalg.norm(V - g, axis=1) < 0.06
         trunk = ~hands & ~feet["R"] & ~feet["L"]
         props = fr["props"] if same else []
+        # held pieces sit where Blender puts them: following the athlete's actual hands (render.py held_shift)
+        wr = {"Right": B(fr["joints"]["wrR"]), "Left": B(fr["joints"]["wrL"])}
+        delta = {s_: P[s_ + "Hand"][1] - wr[s_] for s_ in wr}
+
+        def shifted(pr):
+            t = pr.get("tube") or pr.get("cone")
+            if hold == "each":
+                pos = B(t[:3]) if t else B(pr["box"][:3])
+                d = delta[min(delta, key=lambda s_: np.linalg.norm(pos - P[s_ + "Hand"][1]))]
+            else:
+                d = (delta["Right"] + delta["Left"]) / 2
+            d = RT.A2B.T @ d
+            q = json.loads(json.dumps(pr))
+            for key in ("tube", "cone", "box", "ball"):
+                if key in q:
+                    q[key][:3] = (np.array(q[key][:3]) + d).tolist()
+                    if key in ("tube", "cone"):
+                        q[key][3:6] = (np.array(q[key][3:6]) + d).tolist()
+            return q
+        props = [shifted(pr) if moving[k] else pr for k, pr in enumerate(props)]
         # the body on what it lies on: pads, benches (anything that doesn't move), pushed out through their upper faces only
         best = (0.0, None)
         for k, pr in enumerate(props):

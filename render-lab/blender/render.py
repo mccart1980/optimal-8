@@ -52,7 +52,7 @@ CFG = json.load(open(os.path.join(LAB, "exercises.json"))).get(MOTION["id"], {})
 QUALITY = {
     "probe": {"res": 540, "samples": 16, "noise": 0.1},
     "preview": {"res": 540, "samples": 32, "noise": 0.04},
-    "final": {"res": 1080, "samples": 160, "noise": 0.012},
+    "final": {"res": 1080, "samples": 128, "noise": 0.015},
 }[OPT["quality"]]
 OUT = OPT["out"]
 os.makedirs(OUT, exist_ok=True)
@@ -636,13 +636,14 @@ fb = node(nt, "ShaderNodeBsdfPrincipled"); fo = nt.nodes.new("ShaderNodeOutputMa
 tc = nt.nodes.new("ShaderNodeTexCoord")
 fine = node(nt, "ShaderNodeTexNoise", Scale=90.0, Detail=12.0); nt.links.new(tc.outputs["Object"], fine.inputs["Vector"])
 broad = node(nt, "ShaderNodeTexNoise", Scale=2.5, Detail=4.0); nt.links.new(tc.outputs["Object"], broad.inputs["Vector"])
-ramp = nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (0.010, 0.010, 0.011, 1); ramp.color_ramp.elements[1].color = (0.034, 0.034, 0.036, 1)
+ramp = nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (0.006, 0.006, 0.007, 1); ramp.color_ramp.elements[1].color = (0.020, 0.020, 0.022, 1)
 nt.links.new(fine.outputs[0], ramp.inputs[0])
 mottle = nt.nodes.new("ShaderNodeMix"); mottle.data_type = "RGBA"; mottle.blend_type = "MULTIPLY"
 nt.links.new(broad.outputs[0], mottle.inputs["Factor"]); nt.links.new(ramp.outputs[0], mottle.inputs[6]); mottle.inputs[7].default_value = (0.75, 0.75, 0.75, 1)
 nt.links.new(mottle.outputs[2], fb.inputs["Base Color"])
-rr = node(nt, "ShaderNodeMapRange"); rr.inputs[3].default_value = 0.48; rr.inputs[4].default_value = 0.78
+rr = node(nt, "ShaderNodeMapRange"); rr.inputs[3].default_value = 0.62; rr.inputs[4].default_value = 0.90
 nt.links.new(broad.outputs[0], rr.inputs[0]); nt.links.new(rr.outputs[0], fb.inputs["Roughness"])
+fb.inputs["Specular IOR Level"].default_value = 0.22          # rubber matting: a faint sheen, no mirror at a low camera
 grain = node(nt, "ShaderNodeTexNoise", Scale=400.0, Detail=4.0); nt.links.new(tc.outputs["Object"], grain.inputs["Vector"])
 fbump = node(nt, "ShaderNodeBump", Strength=0.12, Distance=0.002); nt.links.new(grain.outputs[0], fbump.inputs["Height"]); nt.links.new(fbump.outputs[0], fb.inputs["Normal"])
 bpy.ops.mesh.primitive_plane_add(size=40.0, location=(0, 0, 0))
@@ -665,7 +666,7 @@ gr = nt.nodes.new("ShaderNodeTexGradient"); gr.gradient_type = "SPHERICAL"
 nt.links.new(tc.outputs["Object"], mp.inputs["Vector"]); nt.links.new(mp.outputs[0], gr.inputs["Vector"])
 pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 2.2
 nt.links.new(gr.outputs["Fac"], pw.inputs[0])
-gs = nt.nodes.new("ShaderNodeMath"); gs.operation = "MULTIPLY"; gs.inputs[1].default_value = 0.028
+gs = nt.nodes.new("ShaderNodeMath"); gs.operation = "MULTIPLY"; gs.inputs[1].default_value = 0.04
 nt.links.new(pw.outputs[0], gs.inputs[0]); nt.links.new(gs.outputs[0], we.inputs["Strength"])
 ad = nt.nodes.new("ShaderNodeAddShader"); nt.links.new(wd.outputs[0], ad.inputs[0]); nt.links.new(we.outputs[0], ad.inputs[1])
 wo = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(ad.outputs[0], wo.inputs[0])
