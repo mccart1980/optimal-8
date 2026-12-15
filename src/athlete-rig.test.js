@@ -1,34 +1,18 @@
 /* The athlete model posed by the app's own lateral raise: the real model file, its textures left out
    (there is nothing to draw on here), the same rig code as the phone runs. */
 import { describe, it, expect, beforeAll } from "vitest";
-import { readFileSync } from "node:fs";
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { fitModel, makeRig, muscleMap } from "./athlete-studio.js";
 import { MOVES } from "./moves.js";
 import { solve, sub, norm } from "./figure.js";
+import { loadAthlete } from "./test/athlete-model.js";
 
-const file = (p) => new URL("../" + p, import.meta.url);
-/* the model with its pictures taken off: the skin, skeleton and shape are untouched */
-function withoutPictures(buf) {
-  const jl = buf.readUInt32LE(12), js = JSON.parse(buf.subarray(20, 20 + jl).toString("utf8")), bin = buf.subarray(20 + jl);
-  delete js.images; delete js.textures; delete js.samplers;
-  (js.materials || []).forEach((m) => { delete m.normalTexture; delete m.occlusionTexture; delete m.emissiveTexture; if (m.pbrMetallicRoughness) { delete m.pbrMetallicRoughness.baseColorTexture; delete m.pbrMetallicRoughness.metallicRoughnessTexture; } });
-  let j = Buffer.from(JSON.stringify(js)); j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, 0x20)]);
-  const head = Buffer.alloc(12), jh = Buffer.alloc(8);
-  head.write("glTF", 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + j.length + bin.length, 8);
-  jh.writeUInt32LE(j.length, 0); jh.write("JSON", 4);
-  const out = Buffer.concat([head, jh, j, bin]), ab = new ArrayBuffer(out.length);
-  new Uint8Array(ab).set(out);
-  return ab;
-}
 const toScene = (a) => new THREE.Vector3(-a[2], a[1], a[0]);
 const deg = (a, b) => (Math.acos(Math.max(-1, Math.min(1, a.clone().normalize().dot(b.clone().normalize())))) * 180) / Math.PI;
 
 let model, rig;
 beforeAll(async () => {
-  const gltf = await new GLTFLoader().parseAsync(withoutPictures(readFileSync(file("public/athlete/athlete.glb"))), "");
-  model = fitModel(gltf.scene); rig = makeRig(model);
+  model = fitModel(await loadAthlete()); rig = makeRig(model);
 });
 const P = (k) => rig.B[k].getWorldPosition(new THREE.Vector3());
 
@@ -87,6 +71,20 @@ describe("the athlete's rig, moved by the app's lateral raise", () => {
         expect(deg(g.axis, across)).toBeLessThan(12);
         /* the handle runs the way the figure's does: across the hand */
         expect(Math.min(deg(g.axis, toScene(J["h" + S].z)), deg(g.axis, toScene(J["h" + S].z).negate()))).toBeLessThan(20);
+      });
+    });
+  });
+
+  it("the upper arms swing into place with little roll about their length, so the deltoid doesn't fold under itself", () => {
+    [0, 1.3, 1.75, 2.1, 2.6, 3.6].forEach((t) => {
+      rig.pose(solve(MOVES.lat_raise.at(t)));
+      ["Left", "Right"].forEach((N) => {
+        /* the arm's turn from rest, less the plain swing from its rest direction to its posed one, leaves its roll */
+        const turn = rig.B[N + "Arm"].getWorldQuaternion(new THREE.Quaternion()).multiply(rig.R[N + "Arm"].world.clone().invert());
+        const d0 = rig.R[N + "ForeArm"].pos.clone().sub(rig.R[N + "Arm"].pos).normalize(), d1 = P(N + "ForeArm").sub(P(N + "Arm")).normalize();
+        const roll = turn.multiply(new THREE.Quaternion().setFromUnitVectors(d0, d1).invert());
+        /* rolled in fully, as the elbow's hinge alone would have it, this was 41° to 55° */
+        expect([t, N, (2 * Math.acos(Math.min(1, Math.abs(roll.w))) * 180) / Math.PI < 36]).toEqual([t, N, true]);
       });
     });
   });

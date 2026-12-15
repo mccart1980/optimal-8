@@ -8,9 +8,11 @@
    the pelvis, waist and chest take their frames, the arms and legs aim
    at the solved elbows, wrists, knees and ankles and bend about the
    same hinges, the hands and feet copy their frames, and the feet are
-   kept where the figure's feet are. The working muscles are painted
-   red on the body, found from the skeleton (no separate muscle model
-   is needed). Lit like the studio clips: a dark stage, a key light,
+   kept where the figure's feet are. The skin follows the bones by
+   turning about worked-out centres of rotation rather than three.js's
+   plain blend, so the shoulders keep their shape as the arms rise (see
+   "the skin" below). The working muscles are painted red on the body,
+   found from the skeleton (no separate muscle model is needed). Lit like the studio clips: a dark stage, a key light,
    two rim lights and a soft floor shadow.
 
    This file is loaded only when a 3D studio demonstration is opened.
@@ -26,6 +28,8 @@ const FWD = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0);
 export const ATHLETE_VIEWS = Object.freeze({ front: 0, quarter: -0.72, side: -Math.PI / 2 });
 const SIDES = [["Left", "L", 1], ["Right", "R", -1]];
 const FINGERS = ["Index", "Middle", "Ring", "Pinky"];
+/* how much of its roll about its own length the upper arm takes (the forearm takes the rest) */
+export const ARM_ROLL = 0.6;
 const HOT = new THREE.Color(0xd9341f), BG = 0x0b0b0c;
 
 const v3 = () => new THREE.Vector3(), q4 = () => new THREE.Quaternion();
@@ -117,7 +121,13 @@ export function makeRig(model) {
       /* the collarbone lifts a little as the arm rises past halfway, as a real shoulder's does */
       const rise = Math.max(0, Math.acos(Math.max(-1, Math.min(1, -ua.dot(toScene(J.Yc))))) - 0.6);
       T[N + "Shoulder"] = q4().setFromAxisAngle(toScene(J.Xc), -0.28 * rise * s.out).multiply(chest);
-      T[N + "Arm"] = frameTurn(s.ua, s.uaFront, ua, front);
+      /* the upper arm swings to its place but keeps only part of the roll the elbow's hinge asks for (ARM_ROLL): the
+         rest is taken below the elbow. Rolled in fully, the side of the deltoid slides under its front and creases the
+         shoulder; kept a little over half, the side deltoid still faces forward enough to be seen from the front. */
+      const swing = q4().setFromUnitVectors(s.ua, ua), full = frameTurn(s.ua, s.uaFront, ua, front);
+      const roll = full.clone().multiply(swing.clone().invert()), sgn = roll.w < 0 ? -1 : 1;
+      const rollBy = 2 * Math.atan2(sgn * v3().set(roll.x, roll.y, roll.z).dot(ua), sgn * roll.w);
+      T[N + "Arm"] = q4().setFromAxisAngle(ua, ARM_ROLL * rollBy).multiply(swing);
       const hinge = v3().crossVectors(ua, front).normalize();
       const fore = frameTurn(s.fa, s.hinge, fa, hinge);
       /* the hand: its own frame; the forearm takes most of the twist so the wrist doesn't wring */
@@ -239,11 +249,13 @@ export function muscleMap(rig) {
       const phi = Math.atan2(xf, xo) / DEG;
       /* the deltoid: a cap over the shoulder narrowing to its point part way down the arm, not reaching in over the chest or back */
       const width = 112 - 84 * smooth(0.1, 0.52, along);
-      const cap = smooth(-0.34, -0.26, along) * (1 - smooth(0.46, 0.54, along)) * smooth(0.35, 0.5, w) * smooth(-0.05, -0.025, xo);
-      const inside = 1 - smooth(width - 6, width + 4, Math.abs(phi));
+      /* each edge fades over two or three of the body's triangles, so it reads as a soft edge, not a jagged one */
+      const cap = smooth(-0.34, -0.26, along) * (1 - smooth(0.4, 0.58, along)) * smooth(0.3, 0.55, w) * smooth(-0.05, -0.02, xo);
+      const inside = 1 - smooth(width - 4, width + 12, Math.abs(phi));
       const d = cap * inside;
       if (d <= 0) continue;
-      const sideW = 1 - smooth(48, 56, Math.abs(phi));
+      /* the side deltoid reaches a little forward of the arm's outer line: as it is seen from the front through the raise */
+      const sideW = 1 - smooth(52, 78, Math.abs(phi));
       out.sideDelt[v] = Math.max(out.sideDelt[v], d * sideW);
       out.frontDelt[v] = Math.max(out.frontDelt[v], d * (1 - sideW) * (phi > 0 ? 1 : 0));
       out.rearDelt[v] = Math.max(out.rearDelt[v], d * (1 - sideW) * (phi < 0 ? 1 : 0));
@@ -263,6 +275,190 @@ export function muscleMap(rig) {
   return out;
 }
 
+/* ---------------- the shoulders' skin weights, evened out ----------------
+   The model hands the skin at the front of each shoulder from the collarbone
+   to the upper arm over only one or two of its points, so that skin creases
+   as the arm rises. Around each shoulder (and nowhere else) each point's
+   weights are blended a few times with its neighbours', in memory only (the
+   model file is untouched), so the skin bends over a wider band. */
+export function smoothShoulderWeights(rig, rounds = 4, amount = 0.5, reach = 0.16) {
+  const g = rig.mesh.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count;
+  const index = g.index ? g.index.array : Array.from({ length: n }, (_, i) => i);
+  const names = rig.mesh.skeleton.bones.map((b) => b.name.replace(/^mixamorig:?/, ""));
+  /* points at the same place (seams in the texture) are one point here */
+  const group = new Int32Array(n), keyAt = new Map(); let groups = 0;
+  for (let v = 0; v < n; v++) {
+    const k = Math.round(P.getX(v) * 1e5) + "," + Math.round(P.getY(v) * 1e5) + "," + Math.round(P.getZ(v) * 1e5);
+    let id = keyAt.get(k); if (id === undefined) keyAt.set(k, (id = groups++)); group[v] = id;
+  }
+  const near = Array.from({ length: groups }, () => new Set());
+  for (let t = 0; t < index.length; t += 3) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) near[group[index[t + a]]].add(group[index[t + b]]);
+  const weightsOf = (v) => { const m = new Map(); for (let j = 0; j < 4; j++) { const w = SW.getComponent(v, j); if (w > 1e-4) m.set(SI.getComponent(v, j), (m.get(SI.getComponent(v, j)) || 0) + w); } return m; };
+  const W = new Array(groups), first = new Int32Array(groups).fill(-1);
+  for (let v = 0; v < n; v++) if (first[group[v]] < 0) { first[group[v]] = v; W[group[v]] = weightsOf(v); }
+  /* which points: near either shoulder joint and moved by its collarbone or upper arm */
+  const inv = rig.mesh.matrixWorld.clone().invert(), pos = v3();
+  const joints = SIDES.map(([N]) => ({ at: rig.R[N + "Arm"].pos.clone().applyMatrix4(inv), bones: new Set([N + "Shoulder", N + "Arm"].map((k) => names.indexOf(k))) }));
+  const scale = v3().setFromMatrixScale(rig.mesh.matrixWorld).x || 1, r = reach / scale;
+  const fade = new Float32Array(groups);
+  for (let gi = 0; gi < groups; gi++) {
+    pos.fromBufferAttribute(P, first[gi]);
+    joints.forEach((j) => { let on = 0; W[gi].forEach((w, b) => { if (j.bones.has(b)) on += w; }); if (on > 0.05) fade[gi] = Math.max(fade[gi], 1 - smooth(0.6 * r, r, pos.distanceTo(j.at))); });
+  }
+  let cur = W;
+  for (let round = 0; round < rounds; round++) {
+    const next = cur.slice();
+    for (let gi = 0; gi < groups; gi++) {
+      if (!(fade[gi] > 0) || !near[gi].size) continue;
+      const avg = new Map(); near[gi].forEach((o) => cur[o].forEach((w, b) => avg.set(b, (avg.get(b) || 0) + w / near[gi].size)));
+      const k = amount * fade[gi], m = new Map();
+      cur[gi].forEach((w, b) => m.set(b, (1 - k) * w));
+      avg.forEach((w, b) => m.set(b, (m.get(b) || 0) + k * w));
+      next[gi] = m;
+    }
+    cur = next;
+  }
+  /* back into the body: the four largest, adding to one */
+  for (let v = 0; v < n; v++) {
+    const gi = group[v]; if (!(fade[gi] > 0)) continue;
+    const top = [...cur[gi].entries()].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((s, e) => s + e[1], 0) || 1;
+    for (let j = 0; j < 4; j++) { SI.setComponent(v, j, top[j] ? top[j][0] : 0); SW.setComponent(v, j, top[j] ? top[j][1] / sum : 0); }
+  }
+  SI.needsUpdate = true; SW.needsUpdate = true;
+  let changed = 0; for (let gi = 0; gi < groups; gi++) if (fade[gi] > 0) changed++;
+  return changed;
+}
+
+/* ---------------- the skin: skinning with centres of rotation ----------------
+   three.js blends the bones' matrices (linear blend skinning). Where a joint
+   both swings and twists, as the shoulder does all through a raise, the
+   blended matrices shrink the skin between the bones: the top of the
+   shoulder pinches and the deltoid folds in against the chest and traps.
+   Blending the bones' turns as dual quaternions keeps that volume but swells
+   the skin further from the joint (the lats and armpit balloon out).
+   So each point of the skin is given a centre of rotation, worked out once
+   from the points around it that move with the same bones in the same
+   proportions (Le and Hodgins, "Real-time skeletal skinning with optimized
+   centers of rotation", 2016). Each frame the point turns by the blend of
+   its bones' turns, about that centre, and the centre moves with the plain
+   blend: no pinching at the joint and no swelling away from it. The shadow
+   is cast from the same skin. */
+
+/* → for each point of the body, its centre of rotation (in the body's own space) */
+export function centresOfRotation(geometry) {
+  const P = geometry.attributes.position, SI = geometry.attributes.skinIndex, SW = geometry.attributes.skinWeight, n = P.count;
+  const index = geometry.index ? geometry.index.array : Array.from({ length: n }, (_, i) => i);
+  const out = new Float32Array(n * 3);
+  for (let v = 0; v < n; v++) { out[v * 3] = P.getX(v); out[v * 3 + 1] = P.getY(v); out[v * 3 + 2] = P.getZ(v); }
+  /* each point's bones and weights, the ones that count */
+  const bones = [], weights = [];
+  for (let v = 0; v < n; v++) {
+    const b = [], w = []; let sum = 0;
+    for (let j = 0; j < 4; j++) { const x = SW.getComponent(v, j); if (x > 1e-4) { b.push(SI.getComponent(v, j)); w.push(x); sum += x; } }
+    bones.push(b); weights.push(w.map((x) => x / (sum || 1)));
+  }
+  /* each triangle: its middle, its area and its points' weights averaged; filed under every pair of bones it has,
+     with triangles whose two weights are nearly the same (within 1/32) taken together: a few times quicker, and
+     no centre moves by more than about 5 mm for it */
+  const bins = new Map(), key = (j, k) => (j < k ? j * 4096 + k : k * 4096 + j);
+  const a = v3(), b = v3(), c = v3();
+  for (let t = 0; t < index.length; t += 3) {
+    const i0 = index[t], i1 = index[t + 1], i2 = index[t + 2];
+    a.fromBufferAttribute(P, i0); b.fromBufferAttribute(P, i1); c.fromBufferAttribute(P, i2);
+    const mid = [(a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3];
+    const area = v3().subVectors(b, a).cross(v3().subVectors(c, a)).length() / 2;
+    if (!(area > 0)) continue;
+    const tw = new Map();
+    [i0, i1, i2].forEach((v) => bones[v].forEach((j, q) => tw.set(j, (tw.get(j) || 0) + weights[v][q] / 3)));
+    const tb = [...tw.keys()];
+    for (let p = 0; p < tb.length; p++) for (let q = p + 1; q < tb.length; q++) {
+      const k = key(tb[p], tb[q]); let bin = bins.get(k); if (!bin) bins.set(k, (bin = new Map()));
+      const tj = tb[p] < tb[q] ? tw.get(tb[p]) : tw.get(tb[q]), tk = tb[p] < tb[q] ? tw.get(tb[q]) : tw.get(tb[p]);
+      const bk = Math.round(tj * 32) * 33 + Math.round(tk * 32); let e = bin.get(bk); if (!e) bin.set(bk, (e = [0, 0, 0, 0, 0, 0]));
+      e[0] += area * tj; e[1] += area * tk; e[2] += area; e[3] += area * mid[0]; e[4] += area * mid[1]; e[5] += area * mid[2];
+    }
+  }
+  const pairs = new Map();
+  bins.forEach((bin, k) => {
+    const list = new Float64Array(bin.size * 6); let i = 0;
+    bin.forEach((e) => { list[i] = e[0] / e[2]; list[i + 1] = e[1] / e[2]; list[i + 2] = e[2]; list[i + 3] = e[3] / e[2]; list[i + 4] = e[4] / e[2]; list[i + 5] = e[5] / e[2]; i += 6; });
+    pairs.set(k, list);
+  });
+  /* each point's centre: the triangles weighted by how alike their weights are to the point's (σ = 0.1) */
+  const S2 = 0.01;
+  for (let v = 0; v < n; v++) {
+    const bv = bones[v], wv = weights[v]; if (bv.length < 2) continue;
+    let den = 0, x = 0, y = 0, z = 0;
+    for (let p = 0; p < bv.length; p++) for (let q = p + 1; q < bv.length; q++) {
+      const lo = bv[p] < bv[q], wj = lo ? wv[p] : wv[q], wk = lo ? wv[q] : wv[p];
+      const list = pairs.get(key(bv[p], bv[q])); if (!list) continue;
+      for (let i = 0; i < list.length; i += 6) {
+        const tj = list[i], tk = list[i + 1], d = wj * tk - wk * tj;
+        const s = wj * wk * tj * tk * Math.exp(-(d * d) / S2) * list[i + 2];
+        den += s; x += s * list[i + 3]; y += s * list[i + 4]; z += s * list[i + 5];
+      }
+    }
+    if (den > 1e-12) { out[v * 3] = x / den; out[v * 3 + 1] = y / den; out[v * 3 + 2] = z / den; }
+  }
+  return out;
+}
+
+const COR_PARS = `
+#ifdef USE_SKINNING
+attribute vec3 aCoR;
+vec4 boneTurn( const in mat4 b ) {
+	mat3 m = mat3( normalize( b[0].xyz ), normalize( b[1].xyz ), normalize( b[2].xyz ) );
+	float t = m[0][0] + m[1][1] + m[2][2]; vec4 q;
+	if ( t > 0.0 ) { float s = sqrt( t + 1.0 ) * 2.0; q = vec4( ( m[1][2] - m[2][1] ) / s, ( m[2][0] - m[0][2] ) / s, ( m[0][1] - m[1][0] ) / s, 0.25 * s ); }
+	else if ( m[0][0] > m[1][1] && m[0][0] > m[2][2] ) { float s = sqrt( 1.0 + m[0][0] - m[1][1] - m[2][2] ) * 2.0; q = vec4( 0.25 * s, ( m[1][0] + m[0][1] ) / s, ( m[2][0] + m[0][2] ) / s, ( m[1][2] - m[2][1] ) / s ); }
+	else if ( m[1][1] > m[2][2] ) { float s = sqrt( 1.0 + m[1][1] - m[0][0] - m[2][2] ) * 2.0; q = vec4( ( m[1][0] + m[0][1] ) / s, 0.25 * s, ( m[2][1] + m[1][2] ) / s, ( m[2][0] - m[0][2] ) / s ); }
+	else { float s = sqrt( 1.0 + m[2][2] - m[0][0] - m[1][1] ) * 2.0; q = vec4( ( m[2][0] + m[0][2] ) / s, ( m[2][1] + m[1][2] ) / s, 0.25 * s, ( m[0][1] - m[1][0] ) / s ); }
+	return normalize( q );
+}
+vec3 turnBy( const in vec4 q, const in vec3 v ) { return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) + q.w * v ); }
+#endif
+`;
+const COR_BLEND = `
+vec4 corQ = vec4( 0.0, 0.0, 0.0, 1.0 ); vec3 corP = vec3( 0.0 );
+#ifdef USE_SKINNING
+{
+	mat4 mX = bindMatrixInverse * boneMatX * bindMatrix, mY = bindMatrixInverse * boneMatY * bindMatrix;
+	mat4 mZ = bindMatrixInverse * boneMatZ * bindMatrix, mW = bindMatrixInverse * boneMatW * bindMatrix;
+	vec4 qX = boneTurn( mX ), qY = boneTurn( mY ), qZ = boneTurn( mZ ), qW = boneTurn( mW );
+	float wMax = max( max( skinWeight.x, skinWeight.y ), max( skinWeight.z, skinWeight.w ) );
+	vec4 pivot = skinWeight.x == wMax ? qX : skinWeight.y == wMax ? qY : skinWeight.z == wMax ? qZ : qW;
+	vec4 k = skinWeight * vec4( dot( pivot, qX ) < 0.0 ? - 1.0 : 1.0, dot( pivot, qY ) < 0.0 ? - 1.0 : 1.0, dot( pivot, qZ ) < 0.0 ? - 1.0 : 1.0, dot( pivot, qW ) < 0.0 ? - 1.0 : 1.0 );
+	corQ = normalize( k.x * qX + k.y * qY + k.z * qZ + k.w * qW );
+	vec4 c = vec4( aCoR, 1.0 );
+	corP = ( skinWeight.x * ( mX * c ) + skinWeight.y * ( mY * c ) + skinWeight.z * ( mZ * c ) + skinWeight.w * ( mW * c ) ).xyz / dot( skinWeight, vec4( 1.0 ) );
+}
+#endif
+`;
+const COR_NORMAL = `
+#ifdef USE_SKINNING
+	objectNormal = turnBy( corQ, objectNormal );
+	#ifdef USE_TANGENT
+		objectTangent = turnBy( corQ, objectTangent );
+	#endif
+#endif
+`;
+const COR_POINT = `
+#ifdef USE_SKINNING
+	transformed = turnBy( corQ, transformed - aCoR ) + corP;
+#endif
+`;
+/* a shader's vertex stage, skinned about the centres of rotation in place of three.js's own blend */
+export function corSkin(vertexShader) {
+  const parts = ["#include <skinning_pars_vertex>", "#include <skinbase_vertex>", "#include <skinning_vertex>"];
+  /* a three.js whose shaders differ keeps its own skinning rather than drawing nothing */
+  if (!parts.every((p) => vertexShader.includes(p))) return vertexShader;
+  return vertexShader
+    .replace("#include <skinning_pars_vertex>", "#include <skinning_pars_vertex>\n" + COR_PARS)
+    .replace("#include <skinbase_vertex>", "#include <skinbase_vertex>\n" + COR_BLEND)
+    .replace("#include <skinnormal_vertex>", COR_NORMAL)
+    .replace("#include <skinning_vertex>", COR_POINT);
+}
+
 /* the red on the body: main muscles full, helpers fainter */
 function paint(mesh, map, work) {
   const n = mesh.geometry.attributes.position.count, hot = new Float32Array(n * 2);
@@ -275,16 +471,22 @@ function paint(mesh, map, work) {
     hot[v * 2] = a; hot[v * 2 + 1] = b * (1 - a);
   }
   mesh.geometry.setAttribute("aHot", new THREE.BufferAttribute(hot, 2));
+  mesh.geometry.setAttribute("aCoR", new THREE.BufferAttribute(centresOfRotation(mesh.geometry), 3));
   const mat = mesh.material.clone();
   mat.color.multiplyScalar(0.68);
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uHot = { value: new THREE.Vector3(HOT.r, HOT.g, HOT.b) };
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aHot;\nvarying vec2 vHot;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvHot = aHot;");
+    sh.vertexShader = corSkin(sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aHot;\nvarying vec2 vHot;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvHot = aHot;"));
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uHot;\nvarying vec2 vHot;")
       .replace("#include <map_fragment>", "#include <map_fragment>\n{ float k = clamp(vHot.x + 0.42 * vHot.y, 0.0, 1.0); float l = dot(diffuseColor.rgb, vec3(0.3333)); diffuseColor.rgb = mix(diffuseColor.rgb, uHot * (0.5 + 0.8 * l), k); }");
   };
-  mat.customProgramCacheKey = () => "athlete-hot";
+  mat.customProgramCacheKey = () => "athlete-hot-cor";
   mesh.material = mat;
+  /* its shadow, cast from the same skin */
+  const depth = new THREE.MeshDepthMaterial();
+  depth.onBeforeCompile = (sh) => { sh.vertexShader = corSkin(sh.vertexShader); };
+  depth.customProgramCacheKey = () => "athlete-depth-cor";
+  mesh.customDepthMaterial = depth;
   return { main: hot.reduce((s, x, i) => s + (i % 2 === 0 && x > 0.5 ? 1 : 0), 0) };
 }
 
@@ -359,8 +561,11 @@ export async function mountAthlete(canvas, move, o) {
     model.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; x.frustumCulled = false; } });
     const rig = makeRig(model);
     const map = muscleMap(rig);
+    /* after the muscles are found (they are placed from the model's own weights) */
+    smoothShoulderWeights(rig);
     const work = opts.work || { main: [], also: [] };
     const painted = paint(rig.mesh, map, work);
+    cleanup.push(rig.mesh.customDepthMaterial);
     /* the props the move holds */
     const bells = {};
     const holds = opts.props === "dumbbells";
