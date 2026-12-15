@@ -22,7 +22,9 @@ out = os.path.join(LAB, "build", "motion")
 subprocess.run([sys.executable, os.path.join(LAB, "tools", "settle.py"), out, *ids], check=True)
 summary = json.load(open(os.path.join(out, "summary.json")))
 # frames a job: final frames take minutes each, so a repetition is shared out between several machines
-per_job = {"probe": 10_000, "preview": 45, "final": 22}[quality]   # a probe checks every frame but films only two
+# a probe checks every frame but films only two; a final batch is shared out over the 20 machines GitHub runs at once
+total = sum(m["frames"] for m in summary)
+per_job = {"probe": 10_000, "preview": 45, "final": max(8, math.ceil(total / 20))}[quality]
 jobs = []
 for m in summary:
     n = m["frames"]

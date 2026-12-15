@@ -129,6 +129,11 @@ jobs:
           python3 render-lab/tools/assemble.py render-lab/build/all render-lab/build/plan.json render-lab/output/latest 2>&1 | tee render-lab/output/latest/assemble.log || true
           for f in render-lab/build/all/*/log_*.txt; do [ -f "$f" ] && cp "$f" "render-lab/output/latest/logs/$(basename $(dirname $f))_$(basename $f)"; done || true
           echo "run ${{ github.run_id }}, commit ${{ github.sha }}, $(date -u)" > render-lab/output/latest/RUN.txt
+          # final films that passed every check are kept in output/films (a later batch replaces only its own)
+          if [ "${{ needs.plan.outputs.quality }}" = "final" ]; then
+            mkdir -p render-lab/output/films
+            python3 -c "import json,shutil; [shutil.copy(f'render-lab/output/latest/{r[\"id\"]}{x}', 'render-lab/output/films/') for r in json.load(open('render-lab/output/latest/report.json')) if r.get('pass') for x in ('.mp4', '-sheet.jpg')]" || true
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: studio-films
@@ -137,6 +142,6 @@ jobs:
         run: |
           git config user.name "studio-render-lab"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add render-lab/output/latest
+          git add render-lab/output
           git commit -q -m "Studio render lab: films from run ${{ github.run_id }}" || exit 0
           for i in 1 2 3; do git pull -q --rebase origin studio-render-lab && git push -q origin HEAD:studio-render-lab && break; sleep 5; done

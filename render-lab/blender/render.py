@@ -50,9 +50,9 @@ MOTION = json.load(open(OPT["motion"]))
 ATH = json.load(open(os.path.join(ASSETS, "athlete.json")))
 CFG = json.load(open(os.path.join(LAB, "exercises.json"))).get(MOTION["id"], {})
 QUALITY = {
-    "probe": {"res": 540, "samples": 16, "noise": 0.1},
+    "probe": {"res": 1080, "samples": 48, "noise": 0.03},
     "preview": {"res": 540, "samples": 32, "noise": 0.04},
-    "final": {"res": 1080, "samples": 128, "noise": 0.015},
+    "final": {"res": 1080, "samples": 96, "noise": 0.02},
 }[OPT["quality"]]
 OUT = OPT["out"]
 os.makedirs(OUT, exist_ok=True)
@@ -297,8 +297,27 @@ def glb_images(path):
         f = os.path.join(tmp, key + ext)
         open(f, "wb").write(Bn[bv.get("byteOffset", 0):bv.get("byteOffset", 0) + bv["byteLength"]])
         out[key] = bpy.data.images.load(f)
-        out[key].pack()
-    log("pictures: " + ", ".join(f"{k} {v.size[0]}x{v.size[1]}" for k, v in out.items()))
+    # fill the black gaps between the texture islands with the nearby skin (blender/texfill.py), so no face
+    # that reaches past its island picks up black; each picture is saved filled and filmed from that file
+    import texfill
+    t0_ = time.time()
+    px = {}
+    for key, img in out.items():
+        w_, h_ = img.size
+        a = np.empty(w_ * h_ * 4, dtype=np.float32)
+        img.pixels.foreach_get(a)
+        px[key] = a.reshape(h_, w_, 4)
+    mask = texfill.islands(px["base"][..., :3])
+    for key, img in out.items():
+        a = px[key]
+        m = texfill.resize_mask(mask, a.shape[:2])
+        a[..., :3] = texfill.push_pull(a[..., :3], m)
+        img.pixels.foreach_set(a.ravel())
+        img.filepath_raw = os.path.join(tmp, key + "_filled.png")
+        img.file_format = "PNG"
+        img.save()
+    log(f"pictures: " + ", ".join(f"{k} {v.size[0]}x{v.size[1]}" for k, v in out.items()) +
+        f"; gaps between islands filled ({100 * (1 - mask.mean()):.0f}% of the picture) in {time.time() - t0_:.0f} s")
     return out
 
 
