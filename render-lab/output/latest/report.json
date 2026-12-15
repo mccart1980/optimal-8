@@ -11,11 +11,11 @@
    },
    "30 fps, one repetition": {
     "pass": true,
-    "detail": "132 frames at 30/1 fps, 4.40 s, 540x540, h264 yuv420p"
+    "detail": "132 frames at 30/1 fps, 4.40 s, 1080x1080, h264 yuv420p"
    },
    "seamless loop": {
     "pass": true,
-    "detail": "last frame to first 0.00; ordinary step up to 1.68"
+    "detail": "last frame to first 0.00; ordinary step up to 1.83"
    },
    "no blank frames": {
     "pass": true,
@@ -40,7 +40,7 @@
   },
   "video": {
    "codec": "h264",
-   "size": "540x540",
+   "size": "1080x1080",
    "fps": "30/1",
    "frames": 132,
    "pix_fmt": "yuv420p",
@@ -68,11 +68,11 @@
    },
    "30 fps, one repetition": {
     "pass": true,
-    "detail": "125 frames at 30/1 fps, 4.17 s, 540x540, h264 yuv420p"
+    "detail": "125 frames at 30/1 fps, 4.17 s, 1080x1080, h264 yuv420p"
    },
    "seamless loop": {
     "pass": true,
-    "detail": "last frame to first 0.00; ordinary step up to 5.35"
+    "detail": "last frame to first 0.00; ordinary step up to 5.46"
    },
    "no blank frames": {
     "pass": true,
@@ -97,7 +97,7 @@
   },
   "video": {
    "codec": "h264",
-   "size": "540x540",
+   "size": "1080x1080",
    "fps": "30/1",
    "frames": 125,
    "pix_fmt": "yuv420p",
@@ -125,11 +125,11 @@
    },
    "30 fps, one repetition": {
     "pass": true,
-    "detail": "120 frames at 30/1 fps, 4.00 s, 540x540, h264 yuv420p"
+    "detail": "120 frames at 30/1 fps, 4.00 s, 1080x1080, h264 yuv420p"
    },
    "seamless loop": {
     "pass": true,
-    "detail": "last frame to first 0.00; ordinary step up to 0.80"
+    "detail": "last frame to first 0.00; ordinary step up to 0.81"
    },
    "no blank frames": {
     "pass": true,
@@ -154,7 +154,7 @@
   },
   "video": {
    "codec": "h264",
-   "size": "540x540",
+   "size": "1080x1080",
    "fps": "30/1",
    "frames": 120,
    "pix_fmt": "yuv420p",
