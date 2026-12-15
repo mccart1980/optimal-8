@@ -9,8 +9,8 @@ LAB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 batch = json.load(open(os.path.join(LAB, "batch.json")))
 quality = batch.get("quality", "preview")
 ids = [i.strip() for i in batch.get("exercises", []) if i.strip()]
-if quality not in ("preview", "final"):
-    sys.exit(f"batch.json: quality must be preview or final, not {quality!r}")
+if quality not in ("probe", "preview", "final"):
+    sys.exit(f"batch.json: quality must be probe, preview or final, not {quality!r}")
 if not ids:
     sys.exit("batch.json: no exercises listed")
 if len(ids) > 20:
@@ -21,7 +21,7 @@ out = os.path.join(LAB, "build", "motion")
 subprocess.run(["node", os.path.join(LAB, "tools", "export_motion.mjs"), out, *ids], check=True)
 summary = json.load(open(os.path.join(out, "summary.json")))
 # frames a job: final frames take minutes each, so a repetition is shared out between several machines
-per_job = 45 if quality == "preview" else 22
+per_job = {"probe": 10_000, "preview": 45, "final": 22}[quality]   # a probe checks every frame but films only two
 jobs = []
 for m in summary:
     n = m["frames"]

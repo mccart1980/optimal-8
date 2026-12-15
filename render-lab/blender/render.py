@@ -47,6 +47,7 @@ MOTION = json.load(open(OPT["motion"]))
 ATH = json.load(open(os.path.join(ASSETS, "athlete.json")))
 CFG = json.load(open(os.path.join(LAB, "exercises.json"))).get(MOTION["id"], {})
 QUALITY = {
+    "probe": {"res": 540, "samples": 16, "noise": 0.1},
     "preview": {"res": 540, "samples": 32, "noise": 0.04},
     "final": {"res": 1080, "samples": 160, "noise": 0.012},
 }[OPT["quality"]]
@@ -89,7 +90,7 @@ for o in list(bpy.data.objects):
         o.parent = None
         o.matrix_world = Matrix.Scale(S, 4) @ worlds[o.name]
 for o in list(bpy.data.objects):
-    if o.type not in ("ARMATURE", "MESH"):
+    if o.type not in ("ARMATURE", "MESH") or (o.type == "MESH" and o is not body):     # the importer's bone shapes and empties
         bpy.data.objects.remove(o, do_unlink=True)
 for m in body.modifiers:
     if m.type == "ARMATURE":
@@ -564,6 +565,20 @@ def hand_grip(P, side):
     return (P[side + "Hand"][1] + P[side + "HandMiddle1"][1]) / 2
 
 
+def probe_dump(fr, P, V):
+    """the numbers behind a frame, for finding what's wrong without filming"""
+    ref = RT.from_glb(os.path.join(ASSETS, ATH["file"]), S, MOTION["rest"])
+    d = {"arm_world": [list(r_) for r_ in W], "body_world": [list(r_) for r_ in body.matrix_world],
+         "heads_blender": {n: heads[n].round(4).tolist() for n in order}, "heads_file": {n: ref.h[n].round(4).tolist() for n in ref.h},
+         "pose": {n: {"R": P[n][0].round(4).tolist(), "head": P[n][1].round(4).tolist()} for n in order},
+         "props": [None if o is None else [list(r_) for r_ in o.matrix_world] for o in prop_objs],
+         "lowest": V[V[:, 2].argmin()].round(4).tolist(), "lowest_index": int(V[:, 2].argmin())}
+    json.dump(d, open(os.path.join(OUT, f"probe_{MOTION['id']}.json"), "w"))
+    np.save(os.path.join(OUT, f"probe_{MOTION['id']}_skin.npy"), V.astype(np.float32))
+    mx = max(float(np.linalg.norm(heads[n] - ref.h[n])) for n in order if n in ref.h)
+    log(f"probe: joints differ from the file's by up to {mx * 100:.1f} cm; lowest skin point {d['lowest']} (index {d['lowest_index']})")
+
+
 report = []
 t0 = time.time()
 for i in range(FIRST, LAST + 1):
@@ -632,6 +647,11 @@ for i in range(FIRST, LAST + 1):
                     sink = max(sink, float(((1 - rr[inside]) * pr["r"]).max()))
     report.append({"frame": i, "floor_sink_cm": round(floor_sink * 100, 2), "hand_gap_cm": {s: (None if g is None else round(g * 100, 2)) for s, g in gaps.items()},
                    "into_equipment_cm": round(sink * 100, 2)})
+    if OPT["quality"] == "probe":
+        if i == FIRST:
+            probe_dump(fr, P, V)
+        if i not in (0, N // 2):
+            continue
     scene.frame_set(i + 1)
     r.filepath = os.path.join(OUT, f"{MOTION['id']}_{i:04d}.png")
     bpy.ops.render.render(write_still=True)

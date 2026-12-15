@@ -1,5 +1,5 @@
 {
   "_about": "Edit this file on GitHub (on your phone) to film a batch: list up to 20 exercise ids from the app, set quality to preview (quick, small) or final (1080 x 1080), and commit to studio-render-lab. The films appear in render-lab/output/latest and on the run's page under Actions.",
-  "quality": "preview",
+  "quality": "probe",
   "exercises": ["bench", "squat", "cs_row"]
 }

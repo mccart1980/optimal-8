@@ -39,6 +39,18 @@ for ex in plan["exercises"]:
     res = {"id": eid, "name": ex["name"], "frames_expected": n, "frames_rendered": len(files), "checks": {}}
     results.append(res)
     have = {int(os.path.basename(f)[len(eid) + 1:-4]) for f in files}
+    if plan["quality"] == "probe":           # a probe films two frames and keeps the numbers
+        import shutil
+        for f in files + glob.glob(os.path.join(frames_dir, eid, "probe_*")):
+            shutil.copy(f, out)
+        checks = []
+        for f in sorted(glob.glob(os.path.join(frames_dir, eid, f"check_{eid}_*.json"))):
+            checks += json.load(open(f))
+        if checks:
+            gaps = [g for c in checks for g in c["hand_gap_cm"].values() if g is not None]
+            res["checks"]["probe"] = {"pass": True, "detail": f"{len(checks)} frames checked: floor {max(c['floor_sink_cm'] for c in checks):.1f} cm, "
+                                      f"equipment {max(c['into_equipment_cm'] for c in checks):.1f} cm, hands {(min(gaps), max(gaps)) if gaps else None}"}
+        continue
     missing = sorted(set(range(n)) - have)
     res["checks"]["every frame rendered"] = {"pass": not missing, "detail": "all there" if not missing else f"missing frames {missing[:10]}"}
     if missing:
