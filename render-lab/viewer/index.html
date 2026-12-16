@@ -59,6 +59,28 @@
   <div class="speed" id="speed">Full speed</div>
 </div>
 <script type="module">
+  // the working muscles in plain words: the app's group names, a side (right or left) where only one side works
+  const MUSCLE_WORDS = { chest: "chest", triceps: "triceps", frontDelt: "front shoulders", sideDelt: "side shoulders", rearDelt: "rear shoulders",
+    biceps: "biceps", forearms: "forearms", lats: "lats", traps: "traps", upperTraps: "upper traps", quads: "front of the thighs",
+    glutes: "glutes", glu: "glutes", gmed: "side of the hips", hamstrings: "hamstrings", adductors: "inner thighs", erectors: "lower back",
+    abs: "abs", obliques: "obliques", calves: "calves", gaI: "calves", gaO: "calves", sol: "lower calves", serratus: "serratus (side of the ribs)",
+    cuff: "rotator cuff", neck: "neck", scm: "front of the neck", spl: "back of the neck", hipFlexors: "hip flexors", tibialis: "shins",
+    shins: "shins", peroneals: "outside of the shins", rf: "front of the thighs", vl: "outer thighs", vm: "inner front thighs",
+    br: "forearms (thumb side)", ex: "forearms (top)", fl: "forearms (underside)", feet: "feet", hands: "hands" };
+  function plainMuscles(keys) {
+    if (!keys || !keys.length) return "";
+    const seen = new Map();
+    for (const k of keys) {
+      const m = /^(.*?)([RL])$/.exec(k), base = m && MUSCLE_WORDS[m[1]] ? m[1] : k, side = m && MUSCLE_WORDS[m[1]] ? m[2] : "";
+      const word = MUSCLE_WORDS[base] || base.replace(/([A-Z])/g, " $1").toLowerCase();
+      const sides = seen.get(word) || new Set(); if (side) sides.add(side); else sides.add("both"); seen.set(word, sides);
+    }
+    const one = (w) => w.replace("shoulders", "shoulder").replace("thighs", "thigh").replace("calves", "calf").replace("hips", "hip")
+      .replace("shins", "shin").replace(/^forearms/, "forearm").replace(/^hamstrings$/, "hamstring").replace(/^glutes$/, "glute")
+      .replace(/^hands$/, "hand").replace(/^feet$/, "foot").replace(/^lats$/, "lat").replace(/^obliques$/, "oblique");
+    return [...seen].map(([w, sd]) => (sd.has("both") || sd.size === 2) ? w : one(w) + (sd.has("R") ? " (right)" : " (left)")).join(" / ").toUpperCase();
+  }
+
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -411,8 +433,9 @@ function show(id) {
     Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 12 }); sc.updateProjectionMatrix();
     contact.at(centre.x, centre.z); reflMat.uniforms.centre.value.copy(centre);
     document.getElementById("title").textContent = info.name || "Show me";
-    document.getElementById("muscles").textContent = info.muscles?.main_label ? "● " + info.muscles.main_label : "";
-    document.getElementById("also").textContent = info.muscles?.also_label ? "Also working: " + info.muscles.also_label : "";
+    const ml = plainMuscles(info.muscles?.main), al = plainMuscles(info.muscles?.also);
+    document.getElementById("muscles").textContent = ml ? "● " + ml : (info.muscles?.main_label ? "● " + info.muscles.main_label : "");
+    document.getElementById("also").textContent = al ? "Also working: " + al : (info.muscles?.also_label ? "Also working: " + info.muscles.also_label : "");
     document.getElementById("note").textContent = info.note ? info.note.replace(/\.?$/, ".") : "";
     ld.style.display = "none";
     loading = false; window.__ready = true;
