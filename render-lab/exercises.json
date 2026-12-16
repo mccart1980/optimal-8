@@ -109,5 +109,14 @@
  },
  "hang": {
   "hang": true
+ },
+ "knee_push": {
+  "hold": "none"
+ },
+ "calf_push": {
+  "hold": "none"
+ },
+ "ankle_push": {
+  "hold": "none"
  }
 }
