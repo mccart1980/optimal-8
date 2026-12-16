@@ -1089,7 +1089,8 @@ for i in range(FIRST, LAST + 1):
             if inside.any():
                 dep = float((rr_ - rad[inside]).max())
                 if moving[k]:
-                    bar = max(bar, dep)
+                    # a towel or strap round a limb is soft cloth: it squashes 6 mm against the skin before it is "in" it
+                    bar = max(bar, dep - (0.006 if pr.get("ink") == "towel" else 0.0))
                 else:
                     sink = max(sink, dep)
     report.append({"frame": i, "floor_sink_cm": round(floor_sink * 100, 2), "hand_gap_cm": {s: (None if g is None else round(g * 100, 2)) for s, g in gaps.items()},
