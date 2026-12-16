@@ -20,6 +20,61 @@ export const VEL_LIFTS = [
 /* The loads the document asks for, as percentages of the working max. */
 export const PROFILE_LOADS = [50, 60, 70, 80, 85];
 
+/* (brief 70) The lifts a session's profile card draws, in its order, read
+   off its items: the id names the lift (…_prof_sq the squat, _bp the bench,
+   _tb the trap bar, _tj the trap bar jump, _bt the bench throw) and the
+   item's line gives the loads ("50 · 60 · 70 · 80%"). "Bench and push
+   press" is the two, at the same loads. */
+const PROF_OF = { sq: "squat", bp: "bench", tb: "tbdl", tj: "tbjump", bt: "bthrow" };
+export function profileLifts(items) {
+  const out = [];
+  (items || []).forEach((it) => {
+    const m = String((it && it.id) || "").match(/_prof_([a-z]+)$/), id = m ? PROF_OF[m[1]] : null;
+    if (!id || out.some((x) => x.id === id)) return;
+    const pcts = (String((it && it.s) || "").split("%")[0].match(/\d+(\.\d+)?/g) || []).map(Number);
+    const loads = pcts.length >= 2 ? pcts : null;
+    out.push({ id, loads });
+    if (id === "bench" && /push press/i.test(String(it.n || ""))) out.push({ id: "pp", loads });
+  });
+  return out;
+}
+/* The rest before each load: 1:30 up to 60%, 2:00 up to 80%, 3:00 above
+   that (two fast reps cost little, but the heavy end needs its speed back);
+   the jumps and throws 2:00 at every load, the power is the reading; and
+   3:00 to change from one lift to the next. */
+export const profileRest = (pct, ballistic) => (ballistic ? 120 : num(pct) != null && num(pct) <= 60 ? 90 : num(pct) != null && num(pct) <= 80 ? 120 : 180);
+export const PROFILE_SWAP = 180;
+/* (brief 70) A profile against the one before it: the speed at each load
+   both have, and the mean change. Within 0.03 m/s either way is the same
+   (the watch's own error); more is faster or slower. `day`: only the
+   speeds typed that day count (the drawing under way). */
+export const PROFILE_SAME = 0.03;
+export function compareProfile(now, before, day) {
+  const rows = (now || []).map((p) => {
+    const pct = num(p && p.load), sp = readSpeed(p && p.speed);
+    if (pct == null || sp == null || (day && p.d !== day)) return null;
+    const b = (before || []).find((q) => num(q && q.load) === pct), bs = b ? readSpeed(b.speed) : null;
+    return { pct, now: sp, before: bs, diff: bs != null ? Math.round((sp - bs) * 100) / 100 : null };
+  }).filter(Boolean);
+  const paired = rows.filter((r) => r.diff != null);
+  const mean = paired.length ? Math.round(paired.reduce((a, r) => a + r.diff, 0) / paired.length * 100) / 100 : null;
+  return { rows, paired: paired.length, mean, verdict: mean == null ? null : mean > PROFILE_SAME ? "faster" : mean < -PROFILE_SAME ? "slower" : "same" };
+}
+/* (brief 70) Where a session's profile card stands on a day: how many of
+   its loads have a speed typed that day, and, once all have, each lift's
+   verdict against its last profile (first, faster, same, slower). */
+export function profileStatus(profiles, lifts, day) {
+  let typed = 0, total = 0;
+  const kinds = [];
+  (lifts || []).forEach((e) => {
+    const bal = ballisticOf(e.id), loads = e.loads && e.loads.length ? e.loads : bal ? bal.loads : PROFILE_LOADS;
+    const p = (profiles || {})[e.id] || {}, pts = loads.map((pc, i) => (p.points || [])[i] || { load: pc, speed: "" });
+    typed += pts.filter((q) => q.d === day && String(q.speed == null ? "" : q.speed).trim() !== "").length; total += loads.length;
+    kinds.push({ id: e.id, kind: !p.prev ? "first" : compareProfile(pts, p.prev.points, day).verdict || "none" });
+  });
+  return { typed, total, done: total > 0 && typed >= total, kinds };
+}
+
 /* The phases a target is read at, and the percentage each one sits at.
    No true maxes: the heaviest phase is the top triple, about 90% on its
    first rep. */

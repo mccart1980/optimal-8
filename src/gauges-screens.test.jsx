@@ -128,7 +128,10 @@ describe("a bar speed typed without its point", () => {
   it("the profile tool reads 61 as 0.61 and says so, and refuses a number no bar moves at", async () => {
     await at(2027, 2, 16, base(), G("mSw7-tue"));
     more("Settings");
-    fireEvent.click(await screen.findByRole("button", { name: "OPEN THE PROFILE" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open the back squat profile" }));
+    /* (brief 70) it opens on the lift picked, with no lift to choose inside it */
+    expect(screen.getByTestId("profile-lift").textContent).toBe("BACK SQUAT");
+    expect(screen.queryByRole("button", { name: "BENCH" })).not.toBeInTheDocument();
     const speeds = () => [...document.querySelectorAll("input")].filter((i) => i.getAttribute("placeholder") === "0.61");
     expect(speeds().length).toBe(5);
     fireEvent.change(speeds()[0], { target: { value: "92" } });
