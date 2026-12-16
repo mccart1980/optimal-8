@@ -1,5 +1,5 @@
 {
- "_about": "GPU films (render-lab/gpu/README.md). Nothing is rented until approved is true AND the RunPod key is in the repository's secrets. Every limit here is enforced by tools/gpu_pod.py: the run refuses to start if its estimate is over max_spend_usd or if it could take the spend recorded in gpu/spend.json past total_budget_usd, and terminates every machine at max_spend_usd or max_minutes, whichever comes first. Budgets in US dollars as RunPod bills. On 16 December 2026 the owner put the whole RunPod credit, $21.13, to the films (auto-pay off): total_budget_usd 20.50 keeps a little back so the last machine always finishes cleanly. Each batch says what it may spend.",
+ "_about": "GPU films (render-lab/gpu/README.md). Nothing is rented until approved is true AND the RunPod key is in the repository's secrets. Every limit here is enforced by tools/gpu_pod.py: the run refuses to start if its estimate is over max_spend_usd or if it could take the spend recorded in gpu/spend.json past total_budget_usd, and terminates every machine at max_spend_usd or max_minutes, whichever comes first. Budgets in US dollars as RunPod bills. On 16 December 2026 the owner put the whole RunPod credit, $21.13, to the films (auto-pay off): total_budget_usd 20.50 keeps a little back so the last machine always finishes cleanly. Each batch says what it may spend. gpus and clouds: tried in order for each machine until RunPod has one free at no more than the cap allows an hour.",
  "approved": true,
  "exercises": [
   "bench",
@@ -10,14 +10,20 @@
  ],
  "quality": "final",
  "fps": 30,
- "gpu": "NVIDIA GeForce RTX 5090",
  "min_cuda": "12.8",
  "image": "nvidia/cuda:12.8.1-runtime-ubuntu24.04",
- "cloud": "COMMUNITY",
  "pods": 2,
- "max_rate_usd_an_hour": 0.69,
- "max_spend_usd": 1.8,
+ "max_rate_usd_an_hour": 0.99,
+ "max_spend_usd": 3.0,
  "total_budget_usd": 20.5,
- "max_minutes": 75,
- "note": "films 1 again: the main lifts (the cap must cover every machine at full price for max_minutes: 2 x $0.69 x 75 min = $1.73)"
+ "max_minutes": 90,
+ "note": "films 1, third try: 5090s were sold out, so a 4090 or the secure cloud is taken when they are (cap: 2 x $0.99 x 90 min = $2.97)",
+ "gpus": [
+  "NVIDIA GeForce RTX 5090",
+  "NVIDIA GeForce RTX 4090"
+ ],
+ "clouds": [
+  "COMMUNITY",
+  "SECURE"
+ ]
 }

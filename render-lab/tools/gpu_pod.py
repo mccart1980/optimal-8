@@ -167,18 +167,32 @@ def run():
     started = time.time()
     try:
         for i, part in enumerate(est["parts"], 1):
-            gpu = {"id": c.get("gpu", "NVIDIA GeForce RTX 5090"), "count": 1}
-            if c.get("min_cuda"):
-                gpu["minCudaVersion"] = c["min_cuda"]            # an RTX 50 card needs a host driver for CUDA 12.8 or later
-            body = {"name": f"optimal8-studio-{i}", "image": c.get("image", "nvidia/cuda:12.8.1-runtime-ubuntu22.04"),
-                    "gpu": gpu, "cloud": c.get("cloud", "COMMUNITY"), "disk": 40,
-                    "env": {"REPO": repo, "BRANCH": branch, "GH_TOKEN": os.environ["GH_TOKEN"], "EXERCISES": ",".join(part), "PART": str(i),
-                            "NVIDIA_DRIVER_CAPABILITIES": "all"},
-                    "entrypoint": ["bash", "-c"], "cmd": [boot], "restarts": {"policy": "NEVER", "terminateOnExit": True}, "stopAt": stop_at}
-            code, pod = api("POST", "/pods", body)
+            # the card and the cloud: the first of the batch's choices RunPod has free right now (5090s sell out)
+            choices = [(g_, cl) for g_ in (c.get("gpus") or [c.get("gpu", "NVIDIA GeForce RTX 5090")])
+                       for cl in (c.get("clouds") or [c.get("cloud", "COMMUNITY")])]
+            pod, code = {}, 0
+            for g_, cl in choices:
+                gpu = {"id": g_, "count": 1}
+                if c.get("min_cuda"):
+                    gpu["minCudaVersion"] = c["min_cuda"]            # the image needs a host driver for CUDA 12.8 or later
+                body = {"name": f"optimal8-studio-{i}", "image": c.get("image", "nvidia/cuda:12.8.1-runtime-ubuntu22.04"),
+                        "gpu": gpu, "cloud": cl, "disk": 40,
+                        "env": {"REPO": repo, "BRANCH": branch, "GH_TOKEN": os.environ["GH_TOKEN"], "EXERCISES": ",".join(part), "PART": str(i),
+                                "NVIDIA_DRIVER_CAPABILITIES": "all"},
+                        "entrypoint": ["bash", "-c"], "cmd": [boot], "restarts": {"policy": "NEVER", "terminateOnExit": True}, "stopAt": stop_at}
+                code, pod = api("POST", "/pods", body)
+                if code in (200, 201) and "id" in pod:
+                    if float(pod.get("cost") or 0) > rate_cap:     # dearer than the cap allows: given back at once, the next choice tried
+                        api("DELETE", f"/pods/{pod['id']}")
+                        print(f"machine {i}: {g_} ({cl.lower()} cloud) at ${pod.get('cost')}/hour is over the ${rate_cap:.2f}/hour cap: given back")
+                        code, pod = 0, {}
+                        continue
+                    print(f"machine {i}: {g_} ({cl.lower()} cloud)")
+                    break
+                print(f"machine {i}: no {g_} in the {cl.lower()} cloud just now (HTTP {code})")
             if code not in (200, 201) or "id" not in pod:
-                summary(f"RunPod refused machine {i}: HTTP {code} {json.dumps(pod)[:400]}")
-                return 1
+                summary(f"RunPod had no machine for part {i} ({','.join(part)}): HTTP {code} {json.dumps(pod)[:300]}; the other parts go on")
+                continue
             pods.append({"id": pod["id"], "part": i, "cost": float(pod.get("cost") or 0), "exercises": part})
             save_state(pods)
             logs = os.path.join(LAB, "output", "gpu", f"podlog-part{i}.txt")
@@ -187,22 +201,22 @@ def run():
             stops.append(threading.Event())
             threading.Thread(target=follow_logs, args=(pod["id"], logs, stops[-1]), daemon=True).start()
             print(f"machine {i}: {pod['id']} at ${pod.get('cost')}/hour for {','.join(part)}")
-            if float(pod.get("cost") or 0) > rate_cap:
-                summary(f"Machine {i} costs ${pod.get('cost')}/hour, over the ${rate_cap:.2f}/hour the cap allows: terminated, nothing filmed.")
-                return 1
+        if not pods:
+            summary("RunPod had no machine free for any part: nothing rented, nothing spent.")
+            return 1
         live = {p["id"] for p in pods}
         spent = 0.0
         while live:
             time.sleep(30)
             mins = (time.time() - started) / 60
-            spent = sum(p["cost"] for p in pods) * mins / 60
+            spent = sum(p["cost"] * p.get("ended", mins) for p in pods) / 60      # each machine bills until it ends
             for p in pods:
                 if p["id"] not in live:
                     continue
                 code, info = api("GET", f"/pods/{p['id']}")
                 status = info.get("status") if code == 200 else ("TERMINATED" if code == 404 else "UNKNOWN")
                 if status in ("EXITED", "TERMINATED", "ERROR"):
-                    live.discard(p["id"]); print(f"machine {p['part']} finished: {status} after {mins:.1f} min")
+                    live.discard(p["id"]); p["ended"] = mins; print(f"machine {p['part']} finished: {status} after {mins:.1f} min")
                     print("  what RunPod says about it: " + json.dumps(info)[:1500])
             if spent >= cap:
                 summary(f"Spend reached the cap (${spent:.2f}): every machine terminated.")
@@ -224,7 +238,7 @@ def run():
         terminate_all("the run is over")
         if pods:
             mins = (time.time() - started) / 60 + 1.0            # a minute more than measured, to stay on the safe side
-            usd = round(sum(p["cost"] for p in pods) * mins / 60, 3)
+            usd = round(sum(p["cost"] * (p.get("ended", mins) + 1.0) for p in pods) / 60, 3)
             ledger = json.load(open(LEDGER)) if os.path.exists(LEDGER) else {"runs": []}
             ledger["runs"].append({"when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "machines": len(pods),
                                    "minutes": round(mins, 1), "usd": usd, "exercises": [e for p in pods for e in p["exercises"]]})
