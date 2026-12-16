@@ -1,9 +1,13 @@
-import React, { useState } from "react";
-import { C, dsp, bdy, mno, cap, FS, num, fmtDate, addDays, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, Icon } from "./ui.jsx";
+import React, { useState, useEffect, useRef } from "react";
+import { C, dsp, bdy, mno, cap, big, mmss, buzz, FS, num, fmtDate, addDays, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, Icon } from "./ui.jsx";
+import { BigBtn } from "./now.jsx";
+import { play } from "./sound.js";
+import { holdScreen } from "./screen.js";
+import { readSpeed } from "./metrics.js";
 import { Sheet } from "./sheet.jsx";
 import { DocView } from "./mdview.jsx";
 import { rowDates } from "./builder.js";
-import { VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, TYPICAL, BALLISTIC, ballisticOf, BALLISTIC_DEFAULT, powerRows, peakPower, speedNote, speedState, profileFault } from "./velocity.js";
+import { VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, TYPICAL, BALLISTIC, ballisticOf, BALLISTIC_DEFAULT, powerRows, peakPower, speedNote, speedState, profileFault, profileRest, PROFILE_SWAP, compareProfile, PROFILE_SAME, VEL_BAND } from "./velocity.js";
 
 /* ================================================================
    THE SEASON — the whole plan as one dated strip
@@ -119,35 +123,158 @@ export function GuideView({ md, md2, blockName, emphasis, tests, after, phase, n
 
 /* ================================================================
    THE PROFILE — five loads, five speeds, one line per lift
+   (brief 70) It opens on the lift it was opened for, never a choice.
+   From a session's profile card it DRAWS: that card's lifts one after
+   another, one load at a time, big, with the rest before the next load
+   on its own clock (the 3-2-1, the clapper with ten seconds left, one
+   bell). From the settings it opens the one lift picked there, every
+   load in a table, to look at or put right.
    ================================================================ */
-export function ProfileTool({ profiles, setProfiles, maxes, dayIso, onClose }) {
-  const [lift, setLift] = useState("squat");
-  const P = profiles || {};
-  const cur = P[lift] || { points: [] };
-  const bal = ballisticOf(lift);
-  const of = bal ? bal.of : lift;
+const COUNT_WORD = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX"];
+export const liftName = (id) => { const x = VEL_LIFTS.find((l) => l.id === id) || BALLISTIC.find((l) => l.id === id); return x ? x.n : String(id || ""); };
+const kgAt = (work, pct) => (work && num(pct) != null ? Math.round(work * num(pct) / 100 / 2.5) * 2.5 : null);
+const loadLine = (pct, kg) => pct + "%" + (kg != null ? " · " + kg + " kg" : "");
+/* a lift's loads and its points as they're kept */
+function liftOf(entry, profiles, maxes) {
+  const lift = entry.id, bal = ballisticOf(lift), of = bal ? bal.of : lift;
+  const cur = (profiles || {})[lift] || { points: [] };
   const work = num(maxes[of]) || num(maxes["cw_" + of]) || null;
-  const loads = bal ? bal.loads : PROFILE_LOADS;
+  const loads = entry.loads && entry.loads.length ? entry.loads : bal ? bal.loads : PROFILE_LOADS;
   const pts = loads.map((pc, i) => (cur.points && cur.points[i]) || { load: pc, speed: "" });
+  return { lift, bal, of, cur, work, loads, pts };
+}
+/* a speed typed for today's drawing, not last time's */
+const typedToday = (pt, dayIso) => !!pt && pt.d === dayIso && String(pt.speed == null ? "" : pt.speed).trim() !== "";
+const firstOpen = (pts, dayIso) => { const k = pts.findIndex((p) => !typedToday(p, dayIso)); return k < 0 ? pts.length - 1 : k; };
+
+export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClose, draw, sound }) {
+  const list = (lifts && lifts.length ? lifts : [{ id: "squat" }]).map((x) => (typeof x === "string" ? { id: x } : x));
+  const P = profiles || {};
+  const [li, setLi] = useState(0);
+  const L = liftOf(list[Math.min(li, list.length - 1)], P, maxes);
+  const { lift, bal, of, cur, work, loads, pts } = L;
+  const [at, setAt] = useState(() => firstOpen(pts, dayIso));
+  /* the rest between loads: when it ends, and where it goes */
+  const [rest, setRest] = useState(null);
+  const [left, setLeft] = useState(0);
+  /* every load of every lift typed today: the page is HOW YOU DID */
+  const [done, setDone] = useState(() => !!draw && list.every((e) => liftOf(e, P, maxes).pts.every((p) => typedToday(p, dayIso))));
+  const restRef = useRef(null); restRef.current = rest;
+  const said = useRef("");
+  const cue = (name) => { if (sound) play(name); };
+  const once = (key, name) => { if (said.current.indexOf("|" + key + "|") >= 0) return; said.current += "|" + key + "|"; cue(name); };
+  /* a speed typed: the first of a new drawing keeps the profile before it (prev), so this one can be read against it */
   const put = (i, field, val) => {
-    const next = pts.slice(); next[i] = Object.assign({}, next[i], { [field]: val });
-    setProfiles(Object.assign({}, P, { [lift]: { points: next, drawn: dayIso } }));
+    const next = pts.slice(); next[i] = Object.assign({}, next[i], { [field]: val }, draw && field === "speed" ? { d: dayIso } : {});
+    const fresh = draw && !pts.some((p) => p.d === dayIso), had = (cur.points || []).some((p) => readSpeed(p && p.speed) != null);
+    const prev = fresh && had ? { points: cur.points, drawn: cur.drawn || null, work: cur.work || null } : cur.prev;
+    setProfiles(Object.assign({}, P, { [lift]: Object.assign({}, cur, { points: next, drawn: dayIso }, prev ? { prev } : {}, draw && work ? { work } : {}) }));
   };
-  const line = bal ? null : fitLine(pts);
+  const land = (r) => { setRest(null); setLi(r.li); setAt(r.at); };
+  useEffect(() => {
+    if (!rest) return undefined;
+    holdScreen("profile", true);
+    const id = setInterval(() => {
+      const r = restRef.current; if (!r) return;
+      const rem = Math.ceil((r.end - Date.now()) / 1000);
+      if (rem > 0) {
+        if (rem <= 3) once("t" + rem, "tick");
+        if (r.secs >= 20 && rem <= 10 && rem >= 8) once("w", "warn");
+        setLeft(rem); return;
+      }
+      /* the rest's over: one bell, the way a round starts, and the next load is up */
+      cue("bell1"); buzz([150, 80, 150, 80, 320]); land(r);
+    }, 250);
+    return () => { clearInterval(id); holdScreen("profile", false); };
+  }, [rest]);
+  const restThen = (secs, then) => { said.current = ""; setLeft(secs); cue("tick"); buzz(30); setRest({ end: Date.now() + secs * 1000, secs, li: then.li, at: then.at, n: then.n }); };
   const pw = bal ? powerRows(pts, work) : null;
   const peak = bal ? peakPower(P, lift, work) : null;
+  const many = list.length > 1;
+  const reps = lift === "bthrow" ? "throws" : lift === "tbjump" ? "jumps" : "reps";
+  const sub = liftName(lift).toUpperCase() + " · " + (COUNT_WORD[loads.length] || loads.length) + " LOADS · TWO " + reps.toUpperCase() + " EACH" + (many ? " · LIFT " + (li + 1) + " OF " + list.length : "");
+
+  /* ---------- DRAWING, from a session: one load at a time ---------- */
+  let drawUI = null;
+  if (draw) {
+    const k = Math.max(0, Math.min(at, pts.length - 1)), pt = pts[k];
+    const last = pt && !typedToday(pt, dayIso) && String(pt.speed || "").trim() ? pt.speed : null;
+    const nextLift = li + 1 < list.length ? liftOf(list[li + 1], P, maxes) : null;
+    /* what the button under the load does: rest, then the next load or the next lift; the last of all ends it */
+    const step = k + 1 < pts.length ? { secs: profileRest(loads[k + 1], !!bal), li, at: k + 1, n: loadLine(loads[k + 1], kgAt(work, loads[k + 1])), then: loads[k + 1] + "%" }
+      : nextLift ? { secs: PROFILE_SWAP, li: li + 1, at: firstOpen(nextLift.pts, dayIso), n: liftName(nextLift.lift).toUpperCase() + " · " + loadLine(nextLift.loads[0], kgAt(nextLift.work, nextLift.loads[0])), then: "THE " + liftName(nextLift.lift).toUpperCase() }
+      : null;
+    const restLift = rest ? liftOf(list[rest.li], P, maxes) : null;
+    /* the how-to leads until the first speed is in; then the load leads, and the how-to waits under the list */
+    const started = pts.some((p) => typedToday(p, dayIso));
+    const howTo = (
+        <Card>
+          <Eye>How it goes</Eye>
+          <div style={Object.assign({}, bdy, { fontSize: FS.body, lineHeight: 1.5, color: C.chalk })}>
+            <div>1. Warm up: {bal ? "two easy " + reps + " at the first load." : "the empty bar × 8, then 40% × 5" + (kgAt(work, 40) != null ? " (" + kgAt(work, 40) + " kg)" : "") + "."}</div>
+            <div style={{ marginTop: 6 }}>2. At each load: two {reps}, as fast as {bal ? "you can make them" : "the bar will move"}, the watch recording.</div>
+            <div style={{ marginTop: 6 }}>3. Type the watch's mean speed for the two, then tap REST. The rest runs on the clock here; one bell, and the next load is up.</div>
+          </div>
+          {work ? null : <Note>No working max for this lift yet, so no kilos: the percentages still draw the line.</Note>}
+        </Card>);
+    drawUI = (
+      <div>
+        <div data-testid="profile-lift" style={Object.assign({}, dsp, { fontSize: FS.name, fontWeight: 800, letterSpacing: -.4, lineHeight: 1.1, color: C.chalk, margin: "4px 0 12px" })}>{liftName(lift).toUpperCase()}{many ? <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, fontWeight: 700, letterSpacing: .6, color: C.ash, marginTop: 4 })}>{"LIFT " + (li + 1) + " OF " + list.length}</span> : null}</div>
+        {started ? null : howTo}
+        {rest ? (
+          <Card>
+            <div data-testid="profile-rest" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
+              <span style={Object.assign({}, mno, { fontSize: FS.lead, fontWeight: 700, letterSpacing: .6, color: C.warn })}>REST</span>
+              <span data-testid="profile-rest-clock" style={Object.assign({}, big, { fontSize: 64, fontWeight: 700, lineHeight: 1, letterSpacing: -1, color: C.warn })}>{mmss(left)}</span>
+            </div>
+            <div data-testid="profile-next" style={Object.assign({}, mno, { fontSize: FS.lead, fontWeight: 700, color: C.chalk, marginTop: 12, lineHeight: 1.3 })}>NEXT: {rest.n}</div>
+            <Note c={C.chalk}>{restLift && restLift.lift !== lift ? "Set up the " + liftName(restLift.lift).toLowerCase() + " now." : "Load the bar now."} The 3-2-1, then one bell: that's the next load.</Note>
+            <BigBtn on={() => land(rest)} c={C.ash} s={{ marginTop: 14, width: "100%" }}>SKIP THE REST ▶</BigBtn>
+          </Card>
+        ) : (
+          <Card>
+            <Eye>{"LOAD " + (k + 1) + " OF " + pts.length}</Eye>
+            <div data-testid="profile-load" style={Object.assign({}, big, { fontSize: 48, fontWeight: 700, lineHeight: 1.05, letterSpacing: -1, color: C.chalk })}>{loadLine(loads[k], kgAt(work, loads[k]))}</div>
+            <div style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, letterSpacing: .4, color: C.accent, marginTop: 8 })}>TWO {reps.toUpperCase()}, AS FAST AS {bal ? "YOU CAN MAKE THEM" : "THE BAR WILL MOVE"}</div>
+            <div style={{ marginTop: 14 }}><Lab>The watch's mean speed (m/s)</Lab>
+              <Fld v={typedToday(pt, dayIso) ? pt.speed : ""} on={(v) => put(k, "speed", v)} ph={last ? "last time " + last : "0.61"} />
+              {typedToday(pt, dayIso) && speedNote(pt.speed) ? <div data-testid="speed-note-now" style={Object.assign({}, mno, { fontSize: FS.meta, lineHeight: 1.35, marginTop: 4, color: speedState(pt.speed) === "bad" ? C.bad : C.ash })}>{speedNote(pt.speed)}</div> : null}
+            </div>
+            {step ? <BigBtn main fill c={C.accent} on={() => restThen(step.secs, step)} s={{ marginTop: 14, width: "100%" }} label={"Rest " + mmss(step.secs) + ", then " + step.then}>{"REST " + mmss(step.secs) + " ▶ THEN " + step.then}</BigBtn>
+              : <BigBtn main fill c={C.accent} dis={!typedToday(pt, dayIso)} on={() => { setDone(true); buzz([60, 40, 60]); }} s={{ marginTop: 14, width: "100%" }} label="Finish, see how you did">FINISH ▶ SEE HOW YOU DID</BigBtn>}
+          </Card>)}
+        <Card>
+          <Eye>The {(COUNT_WORD[loads.length] || loads.length).toLowerCase()} loads · tap one to go back to it</Eye>
+          {pts.map((p, i) => (
+            <button key={i} data-testid={"profile-row-" + i} onClick={() => { setRest(null); setAt(i); }} aria-current={!rest && i === k ? "step" : undefined}
+              style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "baseline", gap: 10, padding: "12px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", cursor: "pointer", textAlign: "left" }}>
+              <span style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: !rest && i === k ? 800 : 600, color: !rest && i === k ? C.accent : C.chalk })}>{loadLine(loads[i], kgAt(work, loads[i]))}</span>
+              <span style={Object.assign({}, mno, { fontSize: FS.body, color: typedToday(p, dayIso) ? C.chalk : C.ash })}>
+                {typedToday(p, dayIso) ? (readSpeed(p.speed) != null ? readSpeed(p.speed) : p.speed) + " m/s" : String(p.speed || "").trim() ? "last " + p.speed : "—"}
+                {bal && pw[i].power != null && typedToday(p, dayIso) ? " · " + pw[i].power : ""}
+              </span>
+            </button>))}
+        </Card>
+        {started ? howTo : null}
+      </div>);
+  }
+
+  if (draw && done) return (
+    <Sheet title="HOW YOU DID" sub={list.map((e) => liftName(e.id).toUpperCase()).join(" · ") + " · DRAWN " + fmtDate(dayIso).toUpperCase()} colour={C.brass} onClose={onClose}>
+      {list.map((e) => { const X = liftOf(e, P, maxes);
+        return <div key={e.id} data-testid={"profile-result-" + e.id}><Verdict L={X} P={P} dayIso={dayIso} draw /><TargetsCard L={X} P={P} /></div>; })}
+      <BigBtn main fill c={C.accent} on={onClose} s={{ width: "100%" }} label="Back to the session">BACK TO THE SESSION</BigBtn>
+      <BigBtn c={C.ash} on={() => { setDone(false); setRest(null); }} s={{ width: "100%", marginTop: 8 }}>CHANGE A SPEED</BigBtn>
+    </Sheet>);
   return (
-    <Sheet title="LOAD-VELOCITY PROFILE" sub={bal ? "FOUR LOADS · TWO REPS EACH · THE WATCH RECORDING" : "FIVE LOADS · TWO REPS EACH · THE WATCH RECORDING"} colour={C.brass} onClose={onClose}>
+    <Sheet title={draw ? "DRAW THE PROFILE" : "THE PROFILE"} sub={sub} colour={C.brass} onClose={onClose}>
+      {drawUI || (<div>
       <Card ac={C.brass}>
+        <div data-testid="profile-lift" style={Object.assign({}, dsp, { fontSize: FS.title, fontWeight: 800, letterSpacing: -.3, lineHeight: 1.1, color: C.chalk, marginBottom: 6 })}>{liftName(lift).toUpperCase()}</div>
         <Note c={C.chalk} s={{ marginTop: 0 }}>
           {bal ? "Two reps at each load, as fast as it will go, and the mean speed from the watch typed in beside it. Power is load times speed; the load with the highest number is the one the rows use until the next profile."
             : "Two reps at each load, as fast as the bar will move, and the mean speed from the watch typed in beside it. The line the five points draw is what every phase target is read off from then on."}
         </Note>
-      </Card>
-      <Card>
-        <Lab>Lift</Lab>
-        <Seg opts={VEL_LIFTS.map((x) => [x.id, x.n.split(" ")[0].toUpperCase()])} val={lift} on={setLift} c={C.brass} />
-        <div style={{ marginTop: 8 }}><Seg opts={BALLISTIC.map((x) => [x.id, x.n.toUpperCase()])} val={lift} on={setLift} c={C.oxide} /></div>
         {work ? <Note>{bal ? (of === "bench" ? "Bench " : "Trap bar ") : "Working max "}{work} kg — the loads below are percentages of it.</Note> : <Note>No working max for this lift yet. The percentages still draw the line.</Note>}
       </Card>
       <Card>
@@ -167,34 +294,100 @@ export function ProfileTool({ profiles, setProfiles, maxes, dayIso, onClose }) {
               </div></div> : null}
           </div>))}
       </Card>
-      {bal ? (
-        <Card ac={peak ? C.moss : C.line}>
-          <Eye c={peak ? C.moss : C.ash}>The peak-power load</Eye>
-          <div data-testid="peak-power" style={Object.assign({}, mno, { fontSize: 28, fontWeight: 700, color: peak ? C.moss : C.ash })}>
-            {peak ? peak.pct + "%" + (peak.kg != null ? " · " + peak.kg + " kg" : "") : BALLISTIC_DEFAULT[lift] + "% until a speed is entered"}
-          </div>
-          <Note>{bal.n} rows load from this until the next profile.</Note>
-          {cur.drawn ? <Note>Last drawn {fmtDate(cur.drawn)}.</Note> : null}
-        </Card>
-      ) : (
-      <Card ac={line ? C.moss : C.line}>
-        <Eye c={line ? C.moss : C.ash}>The targets this draws</Eye>
-        {VEL_PHASES.map((ph) => { const t = targetFor(P, lift, ph.id);
-          if (!t) return null;
-          return (
-            <div key={ph.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "9px 0", borderBottom: "1px solid " + C.line }}>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <div style={Object.assign({}, bdy, { fontSize: 18, fontWeight: 600, color: C.chalk })}>{ph.n}</div>
-                <div style={Object.assign({}, mno, { fontSize: 15, color: C.ash, marginTop: 2 })}>{ph.line}</div>
-              </span>
-              <span style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: t.own ? C.moss : C.ash })}>{t.v} <span style={{ fontSize: 14 }}>m/s</span></span>
-            </div>); })}
-        {profileFault(cur) ? <Note c={C.bad} bold><span data-testid="profile-fault">This profile can't be used: {profileFault(cur)}. The targets above are the typical ones until it's put right.</span></Note>
-          : <Note c={line ? C.chalk : C.ash}>{line ? "Drawn from your own five points" + (line.r2 != null ? " · fit " + Math.round(line.r2 * 100) + "%" : "") + "." : "Typical numbers, until two or more speeds are entered."}</Note>}
-        {cur.drawn ? <Note>Last drawn {fmtDate(cur.drawn)}.</Note> : null}
-      </Card>)}
+      </div>)}
+      <TargetsCard L={L} P={P} />
+      {draw || !cur.prev ? null : <Verdict L={L} P={P} dayIso={dayIso} draw={false} />}
       <Btn on={onClose} c={C.brass} fill s={{ width: "100%" }}>DONE — IT'S SAVED</Btn>
     </Sheet>);
+}
+
+/* the line a profile draws: the phase targets, or a jump's or throw's peak-power load */
+function TargetsCard({ L, P }) {
+  const { lift, bal, cur, work, pts } = L;
+  const line = bal ? null : fitLine(pts);
+  const peak = bal ? peakPower(P, lift, work) : null;
+  if (bal) return (
+    <Card ac={peak ? C.moss : C.line}>
+      <Eye c={peak ? C.moss : C.ash}>The peak-power load</Eye>
+      <div data-testid="peak-power" style={Object.assign({}, mno, { fontSize: 28, fontWeight: 700, color: peak ? C.moss : C.ash })}>
+        {peak ? peak.pct + "%" + (peak.kg != null ? " · " + peak.kg + " kg" : "") : BALLISTIC_DEFAULT[lift] + "% until a speed is entered"}
+      </div>
+      <Note>{bal.n} rows load from this until the next profile.</Note>
+      {cur.drawn ? <Note>Last drawn {fmtDate(cur.drawn)}.</Note> : null}
+    </Card>);
+  return (
+    <Card ac={line ? C.moss : C.line}>
+      <Eye c={line ? C.moss : C.ash}>The targets this draws</Eye>
+      {VEL_PHASES.map((ph) => { const t = targetFor(P, lift, ph.id);
+        if (!t) return null;
+        return (
+          <div key={ph.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "9px 0", borderBottom: "1px solid " + C.line }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <div style={Object.assign({}, bdy, { fontSize: 18, fontWeight: 600, color: C.chalk })}>{ph.n}</div>
+              <div style={Object.assign({}, mno, { fontSize: 15, color: C.ash, marginTop: 2 })}>{ph.line}</div>
+            </span>
+            <span style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: t.own ? C.moss : C.ash })}>{t.v} <span style={{ fontSize: 14 }}>m/s</span></span>
+          </div>); })}
+      {profileFault(cur) ? <Note c={C.bad} bold><span data-testid="profile-fault">This profile can't be used: {profileFault(cur)}. The targets above are the typical ones until it's put right.</span></Note>
+        : <Note c={line ? C.chalk : C.ash}>{line ? "Drawn from your own " + (COUNT_WORD[pts.length] || pts.length).toLowerCase() + " points" + (line.r2 != null ? " · fit " + Math.round(line.r2 * 100) + "%" : "") + "." : "Typical numbers, until two or more speeds are entered."}</Note>}
+      {cur.drawn ? <Note>Last drawn {fmtDate(cur.drawn)}.</Note> : null}
+    </Card>);
+}
+
+/* (brief 70) HOW YOU DID: this profile against the one before it — faster,
+   the same or slower at the same loads — said straight, with what it
+   means, and what it does to the weights. A squat, bench, trap bar or push
+   press profile moves no weight by itself: it sets the speed every set is
+   checked against. A jump or throw profile moves that lift's load to its
+   new peak-power load. */
+export const VERDICT_HEAD = { first: "YOUR FIRST PROFILE", faster: "IMPROVED", same: "THE SAME", slower: "SLOWER TODAY", none: "DRAWN" };
+export function verdictOf(L, dayIso, draw) {
+  const prev = L.cur.prev || null;
+  const cmp = compareProfile(L.pts, prev && prev.points, draw ? dayIso : null);
+  const kind = !prev ? "first" : cmp.verdict || "none";
+  return Object.assign({ kind, head: VERDICT_HEAD[kind], prev }, cmp);
+}
+function Verdict({ L, P, dayIso, draw }) {
+  const { lift, bal, work } = L;
+  const V = verdictOf(L, dayIso, draw);
+  if (!V.rows.length) return null;
+  const prev = V.prev;
+  const when = prev && prev.drawn ? fmtDate(prev.drawn) : "last time";
+  const col = V.kind === "faster" ? C.good : V.kind === "slower" ? C.warn : C.chalk;
+  const abs = (x) => Math.abs(x).toFixed(2);
+  const workUp = prev && prev.work && work && work > prev.work ? Math.round((work - prev.work) * 10) / 10 : 0;
+  const peak = bal ? peakPower(P, lift, work) : null;
+  const prevPeak = bal && prev ? peakPower({ [lift]: prev }, lift, work) : null;
+  const name = liftName(lift).toLowerCase();
+  const fact = V.kind === "first" ? "Your line is drawn from today's speeds."
+    : V.kind === "faster" ? (V.mean > 0 ? "+" : "") + abs(V.mean) + " m/s on average at the same loads, against " + when + "."
+    : V.kind === "slower" ? "−" + abs(V.mean) + " m/s on average at the same loads, against " + when + "."
+    : V.kind === "same" ? "Within " + PROFILE_SAME.toFixed(2) + " m/s of " + when + " at the same loads: the watch's own margin."
+    : "None of today's loads match the last profile's, so there's nothing to set it against.";
+  const cheer = V.kind === "first" ? "Every profile from here is measured against this one. Beat it."
+    : V.kind === "faster" ? (workUp ? "Quicker at the same percentages of a working max that's gone up " + workUp + " kg: more weight, moving faster. That's strength and speed you've built. Keep it coming."
+      : "The same weights are moving quicker than on " + when + ": you're stronger and faster than you were. The work is landing. Keep it coming.")
+    : V.kind === "same" ? (workUp ? "And your working max has gone up " + workUp + " kg since, so the same speed means more weight moved just as fast. That's progress."
+      : "No change you can measure yet. Speed holds before it climbs: this is the line to beat next time.")
+    : V.kind === "slower" ? "One profile on a tired day reads low, and a hard block shows here first. It's one reading, not a trend. The targets now match how the bar moves today, and the next profile is the one to beat."
+    : "";
+  return (
+    <Card>
+      <Eye>{liftName(lift)}</Eye>
+      <div data-testid="profile-verdict" style={Object.assign({}, dsp, { fontSize: 40, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.05, color: col })}>{V.head}</div>
+      <div data-testid="profile-fact" style={Object.assign({}, mno, { fontSize: FS.lead, fontWeight: 700, lineHeight: 1.3, color: C.chalk, marginTop: 10 })}>{fact}</div>
+      {cheer ? <div data-testid="profile-cheer" style={Object.assign({}, bdy, { fontSize: FS.body, lineHeight: 1.5, color: C.chalk, marginTop: 10 })}>{cheer}</div> : null}
+      {prev && V.paired ? <div style={{ marginTop: 12 }}>{V.rows.filter((r) => r.diff != null).map((r) => (
+        <div key={r.pct} data-testid={"profile-vs-" + r.pct} style={Object.assign({}, mno, { fontSize: FS.body, display: "flex", justifyContent: "space-between", gap: 8, padding: "8px 0", borderBottom: "1px solid " + C.line, color: C.chalk })}>
+          <span>{r.pct}%{kgAt(work, r.pct) != null ? " · " + kgAt(work, r.pct) + " kg" : ""}</span>
+          <span>{r.now.toFixed(2)} <span style={{ color: C.ash }}>was {r.before.toFixed(2)}</span> <span style={{ fontWeight: 700, color: r.diff > PROFILE_SAME ? C.good : r.diff < -PROFILE_SAME ? C.warn : C.ash }}>{(r.diff > 0 ? "+" : r.diff < 0 ? "−" : "±") + abs(r.diff)}</span></span>
+        </div>))}</div> : null}
+      <Eye s={{ marginTop: 16 }}>What happens to the weights</Eye>
+      <div data-testid="profile-weights" style={Object.assign({}, bdy, { fontSize: FS.body, lineHeight: 1.5, color: C.chalk })}>
+        {bal ? (peak ? "Your " + name + "s load at " + peak.pct + "%" + (peak.kg != null ? " (" + peak.kg + " kg)" : "") + " from the next session" + (prevPeak && prevPeak.pct !== peak.pct ? ": " + (peak.pct > prevPeak.pct ? "up" : "down") + " from " + prevPeak.pct + "%." : prevPeak ? ", the same load as before." : ".") : "Type a speed and the peak-power load shows here.")
+          : "Nothing changes on the bar today: the " + name + "'s weights still come off your working max" + (work ? " of " + work + " kg" : "") + ". What's new is the speed each set is checked against, the targets below. More than " + VEL_BAND + " m/s faster than target at two " + name + " sessions running and 2.5% goes on your working max from then on. More than " + VEL_BAND + " m/s slower, and that day's sets come off 5%."}
+      </div>
+    </Card>);
 }
 
 /* ================================================================

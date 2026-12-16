@@ -593,7 +593,7 @@ describe("10 · the pressure rounds and the ab finishes", () => {
     const sp = items("sat", "Side Plank", 1)[0], lr = items("sat", "Landmine Rotation", 1)[0];
     expect([sp.id, sp.k, sp.s, block("sat", "Side Plank").rt]).toEqual(["s_splank", "chk", "2 × 30–45 s each side", 30]);
     expect([lr.id, lr.k, lr.s, lr.sets, lr.reps, block("sat", "Landmine Rotation").rt]).toEqual(["s_landrot", "wr", "3 × 6–8 each side · controlled", 3, "6–8/side", 60]);
-    expect(lr.cue).toMatch(/Start with the bar plus 5–10 kg/);
+    expect(lr.cue).toMatch(/Weight: the bar plus 5–10 kg to start/);
     expect(items("sat", "Landmine Rotation", 8)[0].s).toMatch(/^2 ×/);
     expect(items("sat", "Side Plank", 12)[0].s).toMatch(/^1 ×/);
     expect(card(1, "sat", "Landmine Rotation").lib.map((e) => e.n)).toEqual(["LANDMINE ROTATION"]);
@@ -869,7 +869,8 @@ describe("14 · Tuesday's landmine rotation", () => {
     ALL.forEach((w) => expect(t.items(sppRx(w))[0].s).toBe(([4, 8, 12].includes(w) ? "2" : "3") + " × 6–8 each side · controlled"));
     const i = t.items(sppRx(1))[0];
     expect([i.id, i.k, i.sets, i.reps, t.m, t.rt, t.rest]).toEqual(["s_landrot", "wr", 3, "6–8/side", 4, 60, "Rest 60 s"]);
-    expect(i.cue).toMatch(/Start with the bar plus 5–10 kg\.$/);
+    /* (brief 70) the instructions written out in full, ending with the weight */
+    expect(i.cue).toMatch(/Weight: the bar plus 5–10 kg to start; add 2\.5 kg when every rep of every set is smooth\.$/);
     expect(card(1, "tue", "Landmine Rotation").pres).toBe(card(1, "sat", "Landmine Rotation").pres);
     expect(card(1, "tue", "Landmine Rotation").lib.map((e) => e.n)).toEqual(["LANDMINE ROTATION"]);
   });
