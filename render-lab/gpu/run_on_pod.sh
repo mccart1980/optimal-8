@@ -9,12 +9,30 @@ set -euo pipefail
 : "${REPO:?}" "${BRANCH:?}" "${GH_TOKEN:?}" "${EXERCISES:?}" "${PART:=1}"
 T0=$(date +%s)
 say() { echo "[pod $(( $(date +%s) - T0 ))s] $*"; }
+# everything this machine prints is kept, and if the script stops early the log is pushed to the branch
+# (render-lab/output/gpu/part-N/FAILED.txt), so a failed machine always says why
+exec > >(tee -a /root/pod.log) 2>&1
+on_exit() {
+  local code=$?
+  [ "$code" = 0 ] && return
+  local dir=/root/repo; [ -d "$dir/.git" ] || dir=/root/boot
+  [ -d "$dir/.git" ] || return
+  cd "$dir"
+  git config user.name "studio-render-lab (GPU)"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  local out="render-lab/output/gpu/part-$PART"; mkdir -p "$out"
+  { echo "GPU part $PART stopped with code $code, $(date -u)"; echo; tail -n 300 /root/pod.log
+    for f in render-lab/build/frames/*/log.txt; do [ -f "$f" ] && { echo; echo "== $f"; tail -n 120 "$f"; }; done; } > "$out/FAILED.txt" 2>/dev/null || true
+  git add "$out/FAILED.txt" && git commit -q -m "Studio render lab: GPU part $PART stopped early, its log [skip ci]" || true
+  for i in 1 2 3; do git pull -q --rebase origin "$BRANCH" && git push -q origin "HEAD:$BRANCH" && break; sleep 5; done
+}
+trap on_exit EXIT
 
 say "setting up"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends git curl ca-certificates xz-utils ffmpeg python3 python3-numpy python3-pil \
-  libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 > /dev/null
+  libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libxkbcommon-x11-0 > /dev/null
+say "python $(python3 --version 2>&1), numpy $(python3 -c 'import numpy;print(numpy.__version__)')"
 curl -fsSL https://nodejs.org/dist/v22.11.0/node-v22.11.0-linux-x64.tar.xz | tar -xJ -C /opt
 export PATH="/opt/node-v22.11.0-linux-x64/bin:$PATH"
 
@@ -38,6 +56,7 @@ say "fetching Blender $V"
 mkdir -p /opt/blender
 curl -fsSL "https://download.blender.org/release/Blender${V%.*}/blender-${V}-linux-x64.tar.xz" | tar -xJ -C /opt/blender --strip-components=1
 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader || true
+/opt/blender/blender --version | head -1
 
 QUALITY=$(python3 -c "import json;print(json.load(open('render-lab/build/plan.json'))['quality'])")
 mkdir -p render-lab/build/frames
@@ -46,7 +65,8 @@ for ID in ${EXERCISES//,/ }; do
   mkdir -p "render-lab/build/frames/$ID"
   /opt/blender/blender -b --factory-startup -noaudio -P render-lab/blender/render.py -- \
     --motion "render-lab/build/motion/$ID.json" --out "render-lab/build/frames/$ID" --first 0 --last -1 --quality "$QUALITY" --device OPTIX \
-    2>&1 | tee "render-lab/build/frames/$ID/log.txt" | grep -E "^\[lab\]|Error|Traceback" || true
+    2>&1 | tee "render-lab/build/frames/$ID/log.txt" | grep -E "^\[lab\]|Error|Traceback|OPTIX|CUDA|device" || true
+  say "$ID: $(ls render-lab/build/frames/$ID/*.png 2>/dev/null | wc -l) frames made"
 done
 
 OUT="render-lab/output/gpu/part-$PART"

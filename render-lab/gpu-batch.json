@@ -10,7 +10,7 @@
  "fps": 30,
  "gpu": "NVIDIA GeForce RTX 5090",
  "min_cuda": "12.8",
- "image": "nvidia/cuda:12.8.1-runtime-ubuntu22.04",
+ "image": "nvidia/cuda:12.8.1-runtime-ubuntu24.04",
  "cloud": "COMMUNITY",
  "pods": 1,
  "max_rate_usd_an_hour": 0.69,
