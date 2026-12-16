@@ -4,7 +4,7 @@ name: Studio 3D (every exercise, no filming)
 # the app's own movement, settled onto the equipment, and put through the same checks as a film: Blender poses
 # the real skin on every frame and measures the floor, the equipment, the hands on the bar, the fingers, the
 # head and the plates (a probe: every frame checked, two pictures drawn to look at). The checked files land on
-# the branch studio-3d (one commit, replaced each run, so the repository keeps no old copies). Free.
+# the branch studio-3d (one commit, replaced each run, so the repository keeps no old copies). Free: GitHub's machines.
 on:
   push:
     branches: [studio-render-lab]
