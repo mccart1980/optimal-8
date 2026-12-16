@@ -272,6 +272,25 @@ def measure(M, sk, cfg):
                     handfix[s[0]][i] = -(v - sh)
                 if not hang:
                     worst["hand_gap_cm"].append(float(np.linalg.norm(v - sh)) * 100)
+        # dumbbells, one in each hand (or one hand only): each hand takes its own piece clear of the body (a thigh, the
+        # hip), as far as the piece is in, less the skin's give; the arm finds its own angle
+        if hold == "each":
+            hand_at = {S_: P[("Right" if S_ == "R" else "Left") + "Hand"][1] for S_ in ("R", "L")}
+            outs = {"R": (0.0, None), "L": (0.0, None)}
+            for k, pr in enumerate(props):
+                if not moving[k] or "tube" not in pr:
+                    continue
+                t_ = pr["tube"]; a_, z_ = B(t_[:3]), B(t_[3:6]); mid = (a_ + z_) / 2
+                S_ = min(hand_at, key=lambda q: np.linalg.norm(hand_at[q] - mid))
+                dep, d = tube_push(V[trunk], pr)
+                if d is None:
+                    continue
+                worst["body_in_bar_cm"] = max(worst["body_in_bar_cm"], dep * 100)
+                if dep - GIVE["held"] > outs[S_][0]:
+                    outs[S_] = (dep - GIVE["held"], -d)                     # straight out, the way it went in
+            for S_, (amt, d) in outs.items():
+                if d is not None:
+                    handfix[S_][i] = handfix[S_][i] + d * amt
         # the body on the floor it lies, sits, kneels or leans on: the athlete is thicker than the app's figure, so where
         # the app's figure touches the floor his skin would go into it. The body comes up by as much, so he rests on the
         # floor instead of sinking into it (the feet stay where they stand: the app's leg solver bends the legs to suit)
@@ -433,7 +452,7 @@ def main():
             T["hang"] = worst["hang"]
             T["held"] = T["held"] + circular_hold(held)
             for s_ in ("R", "L"):
-                T["hands"][s_] = T["hands"][s_] + circular_mean(handfix[s_], 2)
+                T["hands"][s_] = T["hands"][s_] + (g if cfg_all.get(eid, {}).get("hold") == "each" else 1.0) * circular_mean(handfix[s_], 2)
             T["foot"] = T["foot"] + foot
             report[eid]["after"] = worst
         json.dump({eid: {"body": [toapp(v).round(5).tolist() for v in T["body"]], "held": [toapp(v).round(5).tolist() for v in T["held"]],
