@@ -147,7 +147,7 @@ describe("how a routine card runs", () => {
     expect(screen.getByTestId("routine-clock").textContent).toBe("0:" + GET_SET);
     fireEvent.click(screen.getByRole("button", { name: "I'm ready, start the clock" }));
     expect(screen.getByTestId("routine-dose").textContent).toMatch(/^HOLD/);
-    tick((RANGE_CARDS[3].secs + 1) * 1000);
+    tick((RANGE_CARDS[3].secs + 0.5) * 1000);
     expect(screen.getByTestId("routine-name").textContent).toBe("OPEN BOOK — LEFT ARM");
     expect(screen.getByTestId("routine-dose").textContent).toMatch(/^GET INTO POSITION/);
     expect(screen.getByTestId("routine-clock").textContent).toBe("0:" + SIDE_SWAP);
