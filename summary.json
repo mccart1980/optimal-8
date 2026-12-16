@@ -1,0 +1,17 @@
+[
+ {
+  "id": "knee_push",
+  "name": "Knee push",
+  "pass": true
+ },
+ {
+  "id": "calf_push",
+  "name": "Calf push",
+  "pass": false
+ },
+ {
+  "id": "ankle_push",
+  "name": "Ankle turn-out push, then turn-in push",
+  "pass": false
+ }
+]

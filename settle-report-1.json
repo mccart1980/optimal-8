@@ -1,0 +1,161 @@
+{
+ "knee_push": {
+  "before": {
+   "body_in_support_cm": 1.9,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 3.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 2.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 0.0,
+   "feet": 3.0
+  },
+  "movement": {
+   "largest_change_deg": 7.2,
+   "joint": "hip R",
+   "by_joint": {
+    "knee R": 7.1,
+    "hip R": 7.2,
+    "elbow R": 0.0,
+    "shoulder R": 0.0,
+    "knee L": 7.0,
+    "hip L": 7.1,
+    "elbow L": 0.0,
+    "shoulder L": 0.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 7.2 degrees (hip R); 12 at most"
+  }
+ },
+ "calf_push": {
+  "before": {
+   "body_in_support_cm": 1.8,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 3.2,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 2.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 0.0,
+   "feet": 3.2
+  },
+  "movement": {
+   "largest_change_deg": 7.6,
+   "joint": "hip L",
+   "by_joint": {
+    "knee R": 7.1,
+    "hip R": 7.5,
+    "elbow R": 0.0,
+    "shoulder R": 0.0,
+    "knee L": 7.2,
+    "hip L": 7.6,
+    "elbow L": 0.0,
+    "shoulder L": 0.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 7.6 degrees (hip L); 12 at most"
+  }
+ },
+ "ankle_push": {
+  "before": {
+   "body_in_support_cm": 1.8,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 2.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 0.0,
+   "feet": 2.3
+  },
+  "movement": {
+   "largest_change_deg": 6.3,
+   "joint": "knee R",
+   "by_joint": {
+    "knee R": 6.3,
+    "hip R": 6.3,
+    "elbow R": 0.0,
+    "shoulder R": 0.0,
+    "knee L": 6.2,
+    "hip L": 6.3,
+    "elbow L": 0.0,
+    "shoulder L": 0.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 6.3 degrees (knee R); 12 at most"
+  }
+ }
+}
