@@ -1,0 +1,142 @@
+[
+ {
+  "id": "trap_bar",
+  "name": "Trap bar deadlift",
+  "frames": 138,
+  "fps": 30,
+  "seconds": 4.61
+ },
+ {
+  "id": "bench",
+  "name": "Bench press",
+  "frames": 132,
+  "fps": 30,
+  "seconds": 4.41
+ },
+ {
+  "id": "chin_under",
+  "name": "Weighted chin-up, palms toward you",
+  "frames": 140,
+  "fps": 30,
+  "seconds": 4.66
+ },
+ {
+  "id": "chin_over",
+  "name": "Weighted chin-up",
+  "frames": 140,
+  "fps": 30,
+  "seconds": 4.66
+ },
+ {
+  "id": "wrist_ext",
+  "name": "Wrist extension",
+  "frames": 162,
+  "fps": 30,
+  "seconds": 5.41
+ },
+ {
+  "id": "wrist_curl",
+  "name": "Wrist curl",
+  "frames": 162,
+  "fps": 30,
+  "seconds": 5.41
+ },
+ {
+  "id": "lever_thumb",
+  "name": "Thumb-side lever",
+  "frames": 162,
+  "fps": 30,
+  "seconds": 5.41
+ },
+ {
+  "id": "lever_little",
+  "name": "Little-finger-side lever",
+  "frames": 162,
+  "fps": 30,
+  "seconds": 5.41
+ },
+ {
+  "id": "forearm_turns",
+  "name": "Forearm turns",
+  "frames": 249,
+  "fps": 30,
+  "seconds": 8.31
+ },
+ {
+  "id": "wrist_push",
+  "name": "Wrist pushes",
+  "frames": 565,
+  "fps": 30,
+  "seconds": 18.82
+ },
+ {
+  "id": "lever_push",
+  "name": "Lever pushes",
+  "frames": 565,
+  "fps": 30,
+  "seconds": 18.82
+ },
+ {
+  "id": "turn_push",
+  "name": "Turn pushes",
+  "frames": 453,
+  "fps": 30,
+  "seconds": 15.11
+ },
+ {
+  "id": "seated_turn",
+  "name": "Seated turn",
+  "frames": 414,
+  "fps": 30,
+  "seconds": 13.81
+ },
+ {
+  "id": "seated_reach",
+  "name": "Seated reach",
+  "frames": 408,
+  "fps": 30,
+  "seconds": 13.61
+ },
+ {
+  "id": "behind_back",
+  "name": "Behind-the-back shoulder stretch",
+  "frames": 258,
+  "fps": 30,
+  "seconds": 8.61
+ },
+ {
+  "id": "knee_wall",
+  "name": "Loaded knee to wall",
+  "frames": 237,
+  "fps": 30,
+  "seconds": 7.91
+ },
+ {
+  "id": "knee_wall_w",
+  "name": "Loaded knee to wall",
+  "frames": 237,
+  "fps": 30,
+  "seconds": 7.91
+ },
+ {
+  "id": "crab_reach",
+  "name": "Crab reach",
+  "frames": 559,
+  "fps": 30,
+  "seconds": 18.64
+ },
+ {
+  "id": "neck_push",
+  "name": "Neck range with pushes",
+  "frames": 822,
+  "fps": 30,
+  "seconds": 27.41
+ },
+ {
+  "id": "hip_march_1",
+  "name": "Seated hip march",
+  "frames": 295,
+  "fps": 30,
+  "seconds": 9.84
+ }
+]

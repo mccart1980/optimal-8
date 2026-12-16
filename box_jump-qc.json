@@ -1,0 +1,39 @@
+{
+ "id": "box_jump",
+ "checks": {
+  "3D file sound": {
+   "pass": true,
+   "detail": "every check passed"
+  },
+  "movement true to the app": {
+   "pass": false,
+   "detail": "largest change to a joint's bend 57.7 degrees (knee L); 12 at most; over: knee R 24.5, knee L 57.7, hip L 29.9"
+  },
+  "every frame checked on the skin": {
+   "pass": true,
+   "detail": "121 of 121 frames"
+  },
+  "nothing through the floor": {
+   "pass": true,
+   "detail": "deepest 0.0 cm"
+  },
+  "body not inside the equipment": {
+   "pass": false,
+   "detail": "deepest 19.5 cm (a bench pad may give up to 2 cm)"
+  },
+  "bar on the body, not in it": {
+   "pass": true,
+   "detail": "deepest 0.0 cm (skin gives up to 1 cm under a bar)"
+  },
+  "head clear of the bar": {
+   "pass": true,
+   "detail": "deepest 0.0 cm"
+  },
+  "two pictures drawn": {
+   "pass": true,
+   "detail": "2 drawn"
+  }
+ },
+ "name": "Box jump",
+ "pass": false
+}

@@ -1,0 +1,142 @@
+[
+ {
+  "id": "bulgarian",
+  "name": "Bulgarian split squat",
+  "frames": 126,
+  "fps": 30,
+  "seconds": 4.21
+ },
+ {
+  "id": "landmine_press",
+  "name": "One-arm landmine push press",
+  "frames": 97,
+  "fps": 30,
+  "seconds": 3.23
+ },
+ {
+  "id": "landmine_rot",
+  "name": "Landmine rotation",
+  "frames": 150,
+  "fps": 30,
+  "seconds": 5.01
+ },
+ {
+  "id": "cs_row",
+  "name": "Chest-supported dumbbell row",
+  "frames": 120,
+  "fps": 30,
+  "seconds": 4.01
+ },
+ {
+  "id": "cs_shrug",
+  "name": "Chest-supported shrug",
+  "frames": 126,
+  "fps": 30,
+  "seconds": 4.21
+ },
+ {
+  "id": "dip",
+  "name": "Weighted dip",
+  "frames": 108,
+  "fps": 30,
+  "seconds": 3.61
+ },
+ {
+  "id": "dip_bw",
+  "name": "Dip",
+  "frames": 108,
+  "fps": 30,
+  "seconds": 3.61
+ },
+ {
+  "id": "lat_raise",
+  "name": "Dumbbell lateral raise",
+  "frames": 153,
+  "fps": 30,
+  "seconds": 5.11
+ },
+ {
+  "id": "tb_shrug",
+  "name": "Trap bar shrug",
+  "frames": 141,
+  "fps": 30,
+  "seconds": 4.71
+ },
+ {
+  "id": "preacher",
+  "name": "Preacher curl",
+  "frames": 132,
+  "fps": 30,
+  "seconds": 4.41
+ },
+ {
+  "id": "oh_tri",
+  "name": "Overhead cable triceps extension",
+  "frames": 123,
+  "fps": 30,
+  "seconds": 4.11
+ },
+ {
+  "id": "side_bend",
+  "name": "Dumbbell side bend",
+  "frames": 150,
+  "fps": 30,
+  "seconds": 5.01
+ },
+ {
+  "id": "back_ext",
+  "name": "Back extension",
+  "frames": 213,
+  "fps": 30,
+  "seconds": 7.11
+ },
+ {
+  "id": "back_hold",
+  "name": "The back hold",
+  "frames": 273,
+  "fps": 30,
+  "seconds": 9.11
+ },
+ {
+  "id": "bench_throw",
+  "name": "Bench throw",
+  "frames": 93,
+  "fps": 30,
+  "seconds": 3.1
+ },
+ {
+  "id": "pull_up",
+  "name": "Pull-up",
+  "frames": 140,
+  "fps": 30,
+  "seconds": 4.66
+ },
+ {
+  "id": "cable_crunch",
+  "name": "Cable crunch",
+  "frames": 132,
+  "fps": 30,
+  "seconds": 4.41
+ },
+ {
+  "id": "dead_bug",
+  "name": "Dead bug",
+  "frames": 277,
+  "fps": 30,
+  "seconds": 9.24
+ },
+ {
+  "id": "decline_situp",
+  "name": "Weighted decline sit-up",
+  "frames": 147,
+  "fps": 30,
+  "seconds": 4.91
+ },
+ {
+  "id": "hang_raise",
+  "name": "Hanging leg raise",
+  "frames": 138,
+  "fps": 30,
+  "seconds": 4.61
+ }
+]

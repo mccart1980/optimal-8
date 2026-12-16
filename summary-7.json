@@ -1,0 +1,86 @@
+[
+ {
+  "id": "star_1",
+  "name": "Star side plank",
+  "frames": 198,
+  "fps": 30,
+  "seconds": 6.61
+ },
+ {
+  "id": "star_2",
+  "name": "Star side plank",
+  "frames": 198,
+  "fps": 30,
+  "seconds": 6.61
+ },
+ {
+  "id": "star_3",
+  "name": "Star side plank",
+  "frames": 198,
+  "fps": 30,
+  "seconds": 6.61
+ },
+ {
+  "id": "getup_1",
+  "name": "Turkish get-up",
+  "frames": 576,
+  "fps": 30,
+  "seconds": 19.21
+ },
+ {
+  "id": "getup_2",
+  "name": "Turkish get-up",
+  "frames": 576,
+  "fps": 30,
+  "seconds": 19.21
+ },
+ {
+  "id": "ring_support",
+  "name": "Ring support hold",
+  "frames": 168,
+  "fps": 30,
+  "seconds": 5.61
+ },
+ {
+  "id": "cossack_3",
+  "name": "Cossack squat",
+  "frames": 403,
+  "fps": 30,
+  "seconds": 13.42
+ },
+ {
+  "id": "switch_2",
+  "name": "Side kick",
+  "frames": 265,
+  "fps": 30,
+  "seconds": 8.84
+ },
+ {
+  "id": "switch_3",
+  "name": "Front kick",
+  "frames": 439,
+  "fps": 30,
+  "seconds": 14.64
+ },
+ {
+  "id": "roll_2",
+  "name": "Rolling switch",
+  "frames": 205,
+  "fps": 30,
+  "seconds": 6.82
+ },
+ {
+  "id": "roll_3",
+  "name": "Side fall and roll",
+  "frames": 301,
+  "fps": 30,
+  "seconds": 10.02
+ },
+ {
+  "id": "child",
+  "name": "Child's pose, arms long",
+  "frames": 480,
+  "fps": 30,
+  "seconds": 16.01
+ }
+]

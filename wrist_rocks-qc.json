@@ -1,0 +1,39 @@
+{
+ "id": "wrist_rocks",
+ "checks": {
+  "3D file sound": {
+   "pass": true,
+   "detail": "every check passed"
+  },
+  "movement true to the app": {
+   "pass": true,
+   "detail": "largest change to a joint's bend 10.5 degrees (knee R); 12 at most for the arms, 20 for the hips and knees as he rests on the floor"
+  },
+  "every frame checked on the skin": {
+   "pass": true,
+   "detail": "321 of 321 frames"
+  },
+  "nothing through the floor": {
+   "pass": true,
+   "detail": "deepest 0.3 cm"
+  },
+  "body not inside the equipment": {
+   "pass": true,
+   "detail": "deepest 0.0 cm (a bench pad may give up to 2 cm)"
+  },
+  "bar on the body, not in it": {
+   "pass": true,
+   "detail": "deepest 0.0 cm (skin gives up to 1 cm under a bar)"
+  },
+  "head clear of the bar": {
+   "pass": true,
+   "detail": "deepest 0.0 cm"
+  },
+  "two pictures drawn": {
+   "pass": true,
+   "detail": "2 drawn"
+  }
+ },
+ "name": "Wrist rocks",
+ "pass": true
+}

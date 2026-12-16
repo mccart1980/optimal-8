@@ -1,0 +1,39 @@
+{
+ "id": "kneel_box",
+ "checks": {
+  "3D file sound": {
+   "pass": true,
+   "detail": "every check passed"
+  },
+  "movement true to the app": {
+   "pass": true,
+   "detail": "largest change to a joint's bend 9.0 degrees (knee R); 12 at most"
+  },
+  "every frame checked on the skin": {
+   "pass": true,
+   "detail": "112 of 112 frames"
+  },
+  "nothing through the floor": {
+   "pass": false,
+   "detail": "deepest 2.8 cm"
+  },
+  "body not inside the equipment": {
+   "pass": true,
+   "detail": "deepest 1.2 cm (a bench pad may give up to 2 cm)"
+  },
+  "bar on the body, not in it": {
+   "pass": true,
+   "detail": "deepest 0.0 cm (skin gives up to 1 cm under a bar)"
+  },
+  "head clear of the bar": {
+   "pass": true,
+   "detail": "deepest 0.0 cm"
+  },
+  "two pictures drawn": {
+   "pass": true,
+   "detail": "2 drawn"
+  }
+ },
+ "name": "Kneeling jump into box jump",
+ "pass": false
+}

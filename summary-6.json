@@ -1,0 +1,142 @@
+[
+ {
+  "id": "ab_wheel",
+  "name": "Ab wheel rollout",
+  "frames": 144,
+  "fps": 30,
+  "seconds": 4.81
+ },
+ {
+  "id": "woodchop_hi",
+  "name": "Cable woodchop, high to low",
+  "frames": 117,
+  "fps": 30,
+  "seconds": 3.91
+ },
+ {
+  "id": "woodchop_lo",
+  "name": "Cable woodchop, low to high",
+  "frames": 117,
+  "fps": 30,
+  "seconds": 3.91
+ },
+ {
+  "id": "mb_drops",
+  "name": "Medicine-ball drops",
+  "frames": 68,
+  "fps": 30,
+  "seconds": 2.28
+ },
+ {
+  "id": "side_neck",
+  "name": "Side neck raise",
+  "frames": 129,
+  "fps": 30,
+  "seconds": 4.31
+ },
+ {
+  "id": "neck_curl",
+  "name": "Lying neck curl",
+  "frames": 129,
+  "fps": 30,
+  "seconds": 4.31
+ },
+ {
+  "id": "neck_ext",
+  "name": "Lying neck extension",
+  "frames": 129,
+  "fps": 30,
+  "seconds": 4.31
+ },
+ {
+  "id": "box_jump",
+  "name": "Box jump",
+  "frames": 121,
+  "fps": 30,
+  "seconds": 4.02
+ },
+ {
+  "id": "kneel_box",
+  "name": "Kneeling jump into box jump",
+  "frames": 112,
+  "fps": 30,
+  "seconds": 3.73
+ },
+ {
+  "id": "depth_jump",
+  "name": "Depth jump",
+  "frames": 100,
+  "fps": 30,
+  "seconds": 3.34
+ },
+ {
+  "id": "broad_jump",
+  "name": "Broad jump",
+  "frames": 116,
+  "fps": 30,
+  "seconds": 3.88
+ },
+ {
+  "id": "tb_jump",
+  "name": "Trap bar jump",
+  "frames": 66,
+  "fps": 30,
+  "seconds": 2.19
+ },
+ {
+  "id": "scoop_throw",
+  "name": "Rotational scoop throw",
+  "frames": 73,
+  "fps": 30,
+  "seconds": 2.42
+ },
+ {
+  "id": "shotput_throw",
+  "name": "Rotational shot-put throw",
+  "frames": 72,
+  "fps": 30,
+  "seconds": 2.4
+ },
+ {
+  "id": "hook_throw",
+  "name": "Hook throw",
+  "frames": 72,
+  "fps": 30,
+  "seconds": 2.4
+ },
+ {
+  "id": "chest_pass",
+  "name": "Medicine-ball chest pass",
+  "frames": 63,
+  "fps": 30,
+  "seconds": 2.11
+ },
+ {
+  "id": "far_throw",
+  "name": "Rotational throw for distance",
+  "frames": 74,
+  "fps": 30,
+  "seconds": 2.47
+ },
+ {
+  "id": "copen_1",
+  "name": "Copenhagen lifts",
+  "frames": 198,
+  "fps": 30,
+  "seconds": 6.61
+ },
+ {
+  "id": "copen_2",
+  "name": "Copenhagen lifts",
+  "frames": 198,
+  "fps": 30,
+  "seconds": 6.61
+ },
+ {
+  "id": "copen_3",
+  "name": "Copenhagen lifts",
+  "frames": 198,
+  "fps": 30,
+  "seconds": 6.61
+ }
+]
