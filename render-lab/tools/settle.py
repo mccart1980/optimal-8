@@ -135,11 +135,12 @@ def measure(M, sk, cfg):
                                         min(fr["joints"]["anR"][1], fr["joints"]["anL"][1]) > 0.2 for fr in frames)
     worst["hang"] = hang
     worst["plates_off_floor_cm"] = None
-    # each of the app's ankles: how far above its own lowest, and how fast it moves up or down (metres a second)
+    # each of the app's feet (the lower of the ankle and the ball of the foot, so a heel lifting in a calf raise or a
+    # pivot still counts as standing on the ball): how far above its own lowest, and how fast it moves (metres a second)
     fps = float(M.get("fps") or 30)
     ankle_low, ankle_speed = {}, {}
     for S in ("R", "L"):
-        ah = np.array([f["joints"]["an" + S][1] for f in frames], float)
+        ah = np.array([min(f["joints"]["an" + S][1], f["joints"]["bl" + S][1]) for f in frames], float)
         ankle_low[S] = ah - ah.min()
         ankle_speed[S] = np.abs(np.roll(ah, -1) - np.roll(ah, 1)) / 2 * fps
     plate_low = np.full(n, np.nan)        # the lowest point of the held plates, as the app has them and as filmed
@@ -304,12 +305,15 @@ def measure(M, sk, cfg):
                 worst["feet_off_floor_cm"] = max(worst["feet_off_floor_cm"], abs(low - ground) * 100)
                 planted[j] = low - ground
         drop = 0.0
-        if planted:
-            if not rests and all(g > 0 for g in planted.values()):
-                drop = min(min(planted.values()), max(low_body, 0.0))   # never down into the floor
-            for j, g in planted.items():
-                foot[i, j] = -g
-        if drop > 0.001:
+        if planted and not rests:
+            gs = list(planted.values())
+            if all(g > 0 for g in gs):
+                drop = min(min(gs), max(low_body, 0.0))                # never down into the floor
+            elif all(g < 0 for g in gs):
+                drop = max(gs)                                          # every foot sinking (a landing): the body comes up
+        for j, g in planted.items():
+            foot[i, j] = -g
+        if abs(drop) > 0.001:
             body[i] = body[i] + np.array([0, 0, -drop])
         # hanging: the body goes wherever puts the athlete's hands on the bar as the app's hands are (the bar stays put)
         if hang:
