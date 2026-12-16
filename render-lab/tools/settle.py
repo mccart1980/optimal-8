@@ -146,7 +146,7 @@ def measure(M, sk, cfg):
         # held pieces sit where Blender puts them: the bar lying in the athlete's hands (retarget.py held_shift)
         def shifted(pr):
             t = pr.get("tube") or pr.get("cone")
-            pos = B(t[:3]) if t else B(pr["box"][:3])
+            pos = B(t[:3]) if t else B((pr["box"] if "box" in pr else pr["ball"])[:3])     # a medicine ball moves too
             d = RT.A2B.T @ sk.athlete.held_shift(P, fr, pos, hold)
             q = json.loads(json.dumps(pr))
             for key in ("tube", "cone", "box", "ball"):
