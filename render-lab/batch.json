@@ -1,6 +1,8 @@
 {
-  "quality": "final",
+  "quality": "probe",
   "fps": 30,
   "auto_next": false,
-  "exercises": ["s9090", "couch", "hamstring", "frog", "low_back", "hang", "cross_body", "towel", "neck_turns", "balance", "leg_reach", "wrist_prep", "dog_cobra", "gorilla", "bear_crab", "reach_roll", "cat_camel", "frog_rocks", "dead_hang"]
+  "exercises": [
+    "bench"
+  ]
 }
