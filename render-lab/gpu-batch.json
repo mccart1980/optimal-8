@@ -55,7 +55,7 @@
  "max_spend_usd": 16.6,
  "total_budget_usd": 20.5,
  "max_minutes": 180,
- "note": "films 2: 43 exercises that passed every check of the 30-frame sweep (83 of 132 passed), gym and power work first, 10,453 frames on 8 machines (cap: 8 x $0.69 x 180 min = $16.56)",
+ "note": "films 2 again, with the start-up watchdog: 43 exercises that passed every check, 8 machines (cap 8 x $0.69 x 180 min = $16.56; spent so far $3.35)",
  "gpus": [
   "NVIDIA GeForce RTX 5090",
   "NVIDIA GeForce RTX 4090"

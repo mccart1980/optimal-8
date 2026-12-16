@@ -55,7 +55,16 @@
     "trap_bar",
     "squat"
    ]
+  },
+  {
+   "when": "2026-12-16 23:06 UTC",
+   "machines": 5,
+   "minutes": 4.0,
+   "usd": 0.3,
+   "exercises": [
+    "films 2, cancelled at start: machines up to 4 minutes, recorded by hand on the safe side"
+   ]
   }
  ],
- "total_usd": 3.049
+ "total_usd": 3.349
 }
