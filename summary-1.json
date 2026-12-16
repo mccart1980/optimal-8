@@ -1,0 +1,37 @@
+[
+ {
+  "id": "lat_raise",
+  "name": "Dumbbell lateral raise",
+  "frames": 153,
+  "fps": 30,
+  "seconds": 5.11
+ },
+ {
+  "id": "lever_thumb",
+  "name": "Thumb-side lever",
+  "frames": 162,
+  "fps": 30,
+  "seconds": 5.41
+ },
+ {
+  "id": "lever_little",
+  "name": "Little-finger-side lever",
+  "frames": 162,
+  "fps": 30,
+  "seconds": 5.41
+ },
+ {
+  "id": "far_throw",
+  "name": "Rotational throw for distance",
+  "frames": 74,
+  "fps": 30,
+  "seconds": 2.47
+ },
+ {
+  "id": "depth_jump",
+  "name": "Depth jump",
+  "frames": 100,
+  "fps": 30,
+  "seconds": 3.34
+ }
+]

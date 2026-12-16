@@ -1,0 +1,27 @@
+[
+ {
+  "id": "lat_raise",
+  "name": "Dumbbell lateral raise",
+  "pass": true
+ },
+ {
+  "id": "lever_thumb",
+  "name": "Thumb-side lever",
+  "pass": true
+ },
+ {
+  "id": "lever_little",
+  "name": "Little-finger-side lever",
+  "pass": true
+ },
+ {
+  "id": "far_throw",
+  "name": "Rotational throw for distance",
+  "pass": true
+ },
+ {
+  "id": "depth_jump",
+  "name": "Depth jump",
+  "pass": false
+ }
+]
