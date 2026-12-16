@@ -6,7 +6,7 @@ import App from "./App.jsx";
 /* BRIEF 62 · THE EXERCISE CARD MADE EASY TO READ MID-SET, on the screen:
    the prescription as tiles, where you are in the session and the minutes
    it has left, the working weight big with last time under it, a weight
-   that looks wrong asked about once, long words folded behind MORE, the
+   that looks wrong asked about once, the words shown in full, the
    session's finish time on the GYM page, and the moves of the movement
    block drawn where their circles were. The plans and maxes are the ones
    spp-screens.test.jsx uses; none of them are real. */
@@ -182,25 +182,18 @@ describe("the working weight", () => {
   });
 });
 
-describe("long words fold behind MORE", () => {
-  it("the first lines stay; the rest is a tap away and never cut", async () => {
+describe("the words show in full (brief 71)", () => {
+  it("every word of a long instruction is on the card: no MORE, nothing hidden", async () => {
     await at(2027, 2, 15, spp());
     const card = pick("Back Squat");
-    const more = within(card).getByTestId("card-more");
-    expect(more.textContent).toBe("MORE");
-    expect(more.getAttribute("aria-expanded")).toBe("false");
-    const folded = [...card.querySelectorAll("[data-folded]")];
-    expect(folded.length).toBeGreaterThan(0);
-    folded.forEach((e) => expect(e.hidden).toBe(true));
-    /* what shows ends on a full stop, and every word is still there */
+    expect(within(card).queryByTestId("card-more")).toBeNull();
+    expect(card.querySelectorAll("[data-folded]").length).toBe(0);
     const libs = within(card).queryAllByTestId("card-lib").concat(within(card).queryAllByTestId("card-desc"));
+    expect(libs.length).toBeGreaterThan(0);
+    libs.forEach((e) => { expect(e.hidden).toBe(false); expect(e.closest("[hidden]")).toBeNull(); });
     const all = libs.map((e) => e.textContent).join(" ");
-    const seen = libs[0].firstChild.nodeType === 3 ? libs[0].textContent.slice(0, libs[0].textContent.length - (libs[0].querySelector("[data-folded]") || { textContent: "" }).textContent.length) : "";
-    if (seen) expect(seen).toMatch(/[.!?]$/);
-    fireEvent.click(more);
-    expect(more.textContent).toBe("LESS");
-    card.querySelectorAll("[data-folded]").forEach((e) => expect(e.hidden).toBe(false));
-    expect(libs.map((e) => e.textContent).join(" ")).toBe(all);
+    expect(all.length).toBeGreaterThan(240);
+    expect(all).toMatch(/[.!?]$/);
   });
 });
 

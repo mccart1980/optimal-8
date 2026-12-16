@@ -4,7 +4,7 @@ import { beep as tone, play } from "./sound.js";
 import { holdScreen } from "./screen.js";
 import { figureOf } from "./showme.js";
 import { ShowMe, ShowMeBtn } from "./showme.jsx";
-import { PRES_SEP, presGroups, presTiles, foldAt, FOLD_OVER } from "./cardwords.js";
+import { PRES_SEP, presGroups, presTiles, wordParts } from "./cardwords.js";
 import { Still, hasStill } from "./gym.jsx";
 
 /* ================================================================
@@ -59,34 +59,36 @@ function PresTiles({ pres, col }) {
     </div>);
 }
 
-export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, fold }) {
-  const [open, setOpen] = useState(false);
+/* (brief 71) an instruction in short paragraphs, each "Set up:" label in
+   bold, every word shown; the text is unchanged, only broken up */
+function Paras({ text }) {
+  const parts = wordParts(text);
+  if (parts.length < 2 && !(parts[0] && parts[0].label)) return text;
+  return parts.map((p, i) => (
+    <span key={i} data-para="1" style={{ display: "block", marginTop: i ? 10 : 0 }}>
+      {p.label ? <b style={{ fontWeight: 700, color: C.chalk }}>{p.label}</b> : null}{p.body}
+    </span>));
+}
+
+export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles }) {
   const entries = lib && lib.length ? lib : null;
   const descs = entries ? null : (Array.isArray(desc) ? desc : desc ? [desc] : []);
   const col = colour === C.bad ? C.bad : C.accent;
   const top = part !== "words", words = part !== "top";
-  /* (brief 62) long words fold behind MORE: the first lines stay on the
-     card, the rest is a tap away — never cut, only out of sight */
+  /* (brief 71) the words show in full on every card: no MORE, nothing out of sight */
   const texts = entries ? entries.map((e) => String(e.text == null ? "" : e.text)) : descs.map((d) => String(d));
-  const long = !!(words && fold && texts.reduce((a, t) => a + t.length, 0) > FOLD_OVER);
-  const cut = long ? foldAt(texts[0]) : -1;
-  const folds = long && (cut > 0 || texts.length > 1);
-  const shut = folds && !open;
-  const say = (t, i) => (i === 0 && folds && cut > 0 ? [t.slice(0, cut), <span key="f" data-folded="1" hidden={shut}>{t.slice(cut)}</span>] : t);
   return (
     <div>
       {top ? <h2 data-testid="card-name" style={Object.assign({}, dsp, { margin: 0, fontSize: sub ? T2 : T1, fontWeight: 800, letterSpacing: sub ? -.3 : -.6, lineHeight: sub ? 1.2 : 1.1, color: C.chalk, overflowWrap: "anywhere" })}>{name}</h2> : null}
       {top && pres && tiles && presTiles(pres) ? <PresTiles pres={pres} col={col} /> : null}
       {top && pres && !(tiles && presTiles(pres)) ? <div data-testid="card-pres" style={Object.assign({}, mno, { marginTop: 10, fontSize: T2, fontWeight: 700, color: col, lineHeight: 1.3, overflowWrap: "anywhere" })}>{pres}</div> : null}
       {words && entries ? entries.map((e, i) => (
-        <div key={i} data-testid="card-lib" data-folded={i && folds ? "1" : undefined} hidden={!!(i && shut)} style={{ marginTop: 14 }}>
+        <div key={i} data-testid="card-lib" style={{ marginTop: 14 }}>
           {entries.length > 1 ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.chalk, marginBottom: 2 })}>{e.n}</div> : null}
-          <p style={Object.assign({}, bdy, { margin: 0, fontSize: T3, lineHeight: 1.5, color: C.ash })}>{say(texts[i], i)}</p>
+          <p style={Object.assign({}, bdy, { margin: 0, fontSize: T3, lineHeight: 1.5, color: C.ash })}><Paras text={texts[i]} /></p>
         </div>)) : null}
       {words && descs && descs.length ? descs.map((d, i) => (
-        <p key={i} data-testid="card-desc" data-folded={i && folds ? "1" : undefined} hidden={!!(i && shut)} style={Object.assign({}, bdy, { margin: (i ? 10 : 14) + "px 0 0", fontSize: T3, lineHeight: 1.5, color: C.ash })}>{say(texts[i], i)}</p>)) : null}
-      {folds ? <button data-testid="card-more" aria-expanded={open} onClick={() => setOpen(!open)}
-        style={Object.assign({}, mno, { marginTop: 10, minHeight: TAP, padding: "0 16px", fontSize: T3, fontWeight: 800, letterSpacing: .6, color: C.chalk, background: soft(C.ash), border: "1px solid transparent", borderRadius: RAD.m })}>{open ? "LESS" : "MORE"}</button> : null}
+        <p key={i} data-testid="card-desc" style={Object.assign({}, bdy, { margin: (i ? 10 : 14) + "px 0 0", fontSize: T3, lineHeight: 1.5, color: C.ash })}><Paras text={texts[i]} /></p>)) : null}
     </div>);
 }
 
