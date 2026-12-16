@@ -24,7 +24,7 @@ permissions:
 
 concurrency:
   group: studio-render
-  cancel-in-progress: true
+  cancel-in-progress: false        # a push never cancels hours of filming; a new run waits its turn
 
 
 jobs:
