@@ -20,6 +20,7 @@ import math
 import os
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -54,6 +55,31 @@ def api(method, path, body=None):
             return e.code, json.loads(txt)
         except ValueError:
             return e.code, {"error": txt[:500]}
+
+
+def follow_logs(pid, path, stop):
+    """keeps a machine's own log (RunPod streams it: GET /v2/pods/{id}/logs, Server-Sent Events), so a machine that
+    stops early always says why, even when it couldn't push anything itself"""
+    key = os.environ.get("RUNPOD_API_KEY", "")
+    while not stop.is_set():
+        try:
+            req = urllib.request.Request(API + f"/pods/{pid}/logs", headers={"Authorization": f"Bearer {key}", "Accept": "text/event-stream"})
+            with urllib.request.urlopen(req, timeout=300) as r, open(path, "a") as f:
+                for raw in r:
+                    line = raw.decode(errors="replace").rstrip("\n")
+                    if line.startswith("data:"):
+                        try:
+                            d = json.loads(line[5:].strip())
+                            f.write(f"{d.get('ts', '')} {d.get('source', '')} {d.get('line', '')}\n")
+                        except ValueError:
+                            f.write(line[5:].strip() + "\n")
+                        f.flush()
+                    if stop.is_set():
+                        break
+        except Exception as e:                      # a dropped stream is picked up again until the machine is gone
+            with open(path, "a") as f:
+                f.write(f"[log stream: {type(e).__name__}: {str(e)[:200]}]\n")
+        stop.wait(10)
 
 
 def frames_in_batch(c):
@@ -137,6 +163,7 @@ def run():
             "git clone -q --depth 1 -b \"$BRANCH\" \"https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git\" /root/boot; "
             "bash /root/boot/render-lab/gpu/run_on_pod.sh")
     pods = []
+    stops = []
     started = time.time()
     try:
         for i, part in enumerate(est["parts"], 1):
@@ -154,6 +181,11 @@ def run():
                 return 1
             pods.append({"id": pod["id"], "part": i, "cost": float(pod.get("cost") or 0), "exercises": part})
             save_state(pods)
+            logs = os.path.join(LAB, "output", "gpu", f"podlog-part{i}.txt")
+            os.makedirs(os.path.dirname(logs), exist_ok=True)
+            open(logs, "w").write(f"machine {i}: {pod['id']}, {','.join(part)}, started {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}\n")
+            stops.append(threading.Event())
+            threading.Thread(target=follow_logs, args=(pod["id"], logs, stops[-1]), daemon=True).start()
             print(f"machine {i}: {pod['id']} at ${pod.get('cost')}/hour for {','.join(part)}")
             if float(pod.get("cost") or 0) > rate_cap:
                 summary(f"Machine {i} costs ${pod.get('cost')}/hour, over the ${rate_cap:.2f}/hour the cap allows: terminated, nothing filmed.")
@@ -171,6 +203,7 @@ def run():
                 status = info.get("status") if code == 200 else ("TERMINATED" if code == 404 else "UNKNOWN")
                 if status in ("EXITED", "TERMINATED", "ERROR"):
                     live.discard(p["id"]); print(f"machine {p['part']} finished: {status} after {mins:.1f} min")
+                    print("  what RunPod says about it: " + json.dumps(info)[:1500])
             if spent >= cap:
                 summary(f"Spend reached the cap (${spent:.2f}): every machine terminated.")
                 return 1
@@ -180,6 +213,14 @@ def run():
         summary(f"All machines finished in {(time.time() - started) / 60:.1f} min; about ${spent:.2f} spent (RunPod's own bill is the exact figure).")
         return 0
     finally:
+        time.sleep(5)
+        for e in stops:
+            e.set()
+        for p in pods:                              # the last of each machine's own log, here too
+            logs = os.path.join(LAB, "output", "gpu", f"podlog-part{p['part']}.txt")
+            if os.path.exists(logs):
+                tail = open(logs, errors="replace").read().splitlines()[-80:]
+                print(f"---- machine {p['part']}'s log, last {len(tail)} lines ----"); print("\n".join(tail))
         terminate_all("the run is over")
         if pods:
             mins = (time.time() - started) / 60 + 1.0            # a minute more than measured, to stay on the safe side

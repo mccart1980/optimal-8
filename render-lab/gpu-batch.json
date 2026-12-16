@@ -16,5 +16,6 @@
  "max_rate_usd_an_hour": 0.69,
  "max_spend_usd": 2.5,
  "total_budget_usd": 20.5,
- "max_minutes": 120
+ "max_minutes": 120,
+ "note": "test 3: the machines' own logs recorded"
 }

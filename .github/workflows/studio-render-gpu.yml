@@ -45,6 +45,7 @@ jobs:
             git config user.name "studio-render-lab (GPU)"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add render-lab/gpu/spend.json
-            git commit -q -m "Studio render lab: GPU spend record [skip ci]" || true
+            git add render-lab/output/gpu/podlog-*.txt 2>/dev/null || true
+            git commit -q -m "Studio render lab: GPU spend record and the machines' own logs [skip ci]" || true
             for i in 1 2 3 4 5; do git pull -q --rebase origin studio-render-lab && git push -q origin HEAD:studio-render-lab && break; sleep $((i * 5)); done
           fi
