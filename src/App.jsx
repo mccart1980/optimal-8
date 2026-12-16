@@ -1931,7 +1931,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {b.profile ? (() => {
           /* (brief 70) straight onto this card's lifts, in order: no choosing; once drawn, the card says how it went */
           const ls0 = profileLifts((card.checks || []).map((x) => ({ id: x.id, n: v(x.n, rx), s: v(x.s, rx) }))), ls = ls0.length ? ls0 : [{ id: b.profile }];
-          const ps = profileStatus(st.profiles, ls, engDay || iso(new Date()));
+          /* read on today's date, the day the profile tool stamps each speed with, whichever day's card it was drawn from */
+          const ps = profileStatus(st.profiles, ls, iso(new Date()));
           return (<div>
             {ps.done ? <div data-testid="profile-card-result" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, lineHeight: 1.45, color: ps.kinds.every((k) => k.kind === "faster") ? C.good : C.chalk, marginTop: 14 })}>
                 {"DRAWN TODAY · " + ps.kinds.map((k) => (ls.length > 1 ? profileLiftName(k.id).toUpperCase() + ": " : "") + VERDICT_HEAD[k.kind]).join(" · ")}</div>
