@@ -57,6 +57,11 @@ mkdir -p /opt/blender
 curl -fsSL "https://download.blender.org/release/Blender${V%.*}/blender-${V}-linux-x64.tar.xz" | tar -xJ -C /opt/blender --strip-components=1
 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader || true
 /opt/blender/blender --version | head -1
+# the card must work before any time is spent on it: Blender has to see it for OptiX (a host with a broken driver says
+# "CUDA cuInit: Unknown error" and films nothing); the machine stops at once and the runner rents another
+DEV=$(/opt/blender/blender -b --factory-startup -noaudio --python-expr "import bpy; p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type='OPTIX'; p.get_devices(); print('OPTIX-DEVICES:' + ','.join(d.name for d in p.devices if d.type=='OPTIX'))" 2>&1 | grep -o 'OPTIX-DEVICES:.*' || true)
+say "graphics card for Blender: ${DEV#OPTIX-DEVICES:}"
+if [ -z "${DEV#OPTIX-DEVICES:}" ]; then say "GPU NOT USABLE: Blender sees no OptiX card here"; exit 3; fi
 
 QUALITY=$(python3 -c "import json;print(json.load(open('render-lab/build/plan.json'))['quality'])")
 OUT="render-lab/output/gpu/part-$PART"
@@ -80,7 +85,9 @@ for ID in ${EXERCISES//,/ }; do
   /opt/blender/blender -b --factory-startup -noaudio -P render-lab/blender/render.py -- \
     --motion "render-lab/build/motion/$ID.json" --out "render-lab/build/frames/$ID" --first 0 --last -1 --quality "$QUALITY" --device OPTIX \
     2>&1 | tee "render-lab/build/frames/$ID/log.txt" | grep -E "^\[lab\]|Error|Traceback|OPTIX|CUDA|device" || true
-  say "$ID: $(ls render-lab/build/frames/$ID/*.png 2>/dev/null | wc -l) frames made; joining and checking"
+  MADE=$(ls render-lab/build/frames/$ID/*.png 2>/dev/null | wc -l)
+  say "$ID: $MADE frames made; joining and checking"
+  if [ "$MADE" = 0 ]; then say "GPU NOT USABLE: no frames made for $ID"; exit 3; fi
   # this exercise alone: joined, checked, its 3D made, and on the branch before the next is filmed
   python3 - <<PY
 import json

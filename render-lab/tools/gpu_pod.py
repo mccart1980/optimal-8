@@ -17,6 +17,7 @@ Standard library only (urllib).
 """
 import json
 import math
+import re
 import os
 import subprocess
 import sys
@@ -171,8 +172,10 @@ def run():
     pods = []
     stops = []
     started = time.time()
-    choices = [(g_, cl) for g_ in (c.get("gpus") or [c.get("gpu", "NVIDIA GeForce RTX 5090")])
-               for cl in (c.get("clouds") or [c.get("cloud", "COMMUNITY")])]
+    gpus_ = c.get("gpus") or [c.get("gpu", "NVIDIA GeForce RTX 5090")]
+    clouds_ = c.get("clouds") or [c.get("cloud", "COMMUNITY")]
+    # every card in the cheaper community cloud first, then the secure cloud ("cloud_first"), or each card in both clouds in turn
+    choices = ([(g_, cl) for cl in clouds_ for g_ in gpus_] if c.get("cloud_first") else [(g_, cl) for g_ in gpus_ for cl in clouds_])
 
     def rent(i, part, tries=0):
         """a machine for part i: the first of the batch's cards and clouds RunPod has free right now (5090s sell out);
@@ -180,12 +183,12 @@ def run():
         pod, code = {}, 0
         for g_, cl in choices[tries % len(choices):] + choices[:tries % len(choices)]:
             gpu = {"id": g_, "count": 1}
-            if c.get("min_cuda"):
-                gpu["minCudaVersion"] = c["min_cuda"]            # the image needs a host driver for CUDA 12.8 or later
+            if c.get("min_cuda") and re.search(r"(^|\s)50[0-9]0", g_):
+                gpu["minCudaVersion"] = c["min_cuda"]            # an RTX 50 card needs a host driver for CUDA 12.8 or later
             body = {"name": f"optimal8-studio-{i}", "image": c.get("image", "nvidia/cuda:12.8.1-runtime-ubuntu22.04"),
                     "gpu": gpu, "cloud": cl, "disk": 40,
                     "env": {"REPO": repo, "BRANCH": branch, "GH_TOKEN": os.environ["GH_TOKEN"], "EXERCISES": ",".join(part), "PART": str(i),
-                            "NVIDIA_DRIVER_CAPABILITIES": "all"},
+                            "NVIDIA_DRIVER_CAPABILITIES": "all", "NVIDIA_DISABLE_REQUIRE": "1"},     # Blender brings its own CUDA
                     "entrypoint": ["bash", "-c"], "cmd": [boot], "restarts": {"policy": "NEVER", "terminateOnExit": True}, "stopAt": stop_at}
             code, pod = api("POST", "/pods", body)
             if code in (200, 201) and "id" in pod:
@@ -252,6 +255,16 @@ def run():
                 if status in ("EXITED", "TERMINATED", "ERROR"):
                     live.discard(p["id"]); p["ended"] = mins; print(f"machine {p['part']} finished: {status} after {mins:.1f} min")
                     print("  what RunPod says about it: " + json.dumps(info)[:1500])
+                    # a machine whose card turned out unusable stops itself at once: another is rented for its part
+                    tail = ""
+                    if os.path.exists(p["log"]):
+                        with open(p["log"], errors="replace") as f:
+                            f.seek(p.get("log_from", 0)); tail = f.read()
+                    if "GPU NOT USABLE" in tail and p.get("tries", 0) < 3 and mins < max_minutes - 30:
+                        print(f"machine {p['part']}: its card was unusable; renting another")
+                        new = rent(p["part"], p["exercises"], p.get("tries", 0) + 1)
+                        if new:
+                            live.add(new["id"])
             if spent >= cap:
                 summary(f"Spend reached the cap (${spent:.2f}): every machine terminated.")
                 return 1
