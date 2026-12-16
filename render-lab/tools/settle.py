@@ -179,7 +179,10 @@ def measure(M, sk, cfg):
         # lying on a bench: the seat and the upper back each rest on its top (the athlete is thicker than the app's figure,
         # and his back is shaped differently, so one lift can't do both), and the back of the head rests on it too
         gaps = {}
-        for k, pr in enumerate(props):
+        # only lying face up: face down on a pad (a chest-supported row, a back extension) the plain push above is right
+        Jn = {k_: np.array(v_, float) for k_, v_ in fr["joints"].items()}
+        face_up = -np.cross(Jn["shR"] - Jn["shL"], Jn["c"] - Jn["p"])[1] > 0.5 * np.linalg.norm(Jn["shR"] - Jn["shL"]) * np.linalg.norm(Jn["c"] - Jn["p"])
+        for k, pr in enumerate(props if face_up else []):
             if moving[k] or "box" not in pr or pr.get("ink") == "hot":
                 continue
             c_, Rz, half = box_of(pr)

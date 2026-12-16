@@ -106,5 +106,8 @@
  },
  "decline_situp": {
   "hold": "none"
+ },
+ "hang": {
+  "hang": true
  }
 }
