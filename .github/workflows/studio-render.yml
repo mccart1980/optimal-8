@@ -11,6 +11,7 @@ on:
       - "!render-lab/output/**"
       - "!render-lab/gpu-batch.json"
       - "!render-lab/gpu/**"
+      - "!render-lab/tools/gpu_pod.py"
       - "!render-lab/viewer/**"
       - "!render-lab/bake/**"
       - "!render-lab/athlete-sheet/**"
