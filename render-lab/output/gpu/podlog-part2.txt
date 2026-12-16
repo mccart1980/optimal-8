@@ -1,0 +1,1166 @@
+machine 2: ggfq5idmckxh8e, pull_up,trap_bar,squat, started 2026-12-16 21:33:21 UTC
+2026-12-16T21:33:21Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:33:21Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:33:21Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:33:37Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:33:37Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:33:37Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:33:52Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:33:52Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:33:52Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:34:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:34:07Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:34:07Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:34:23Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:34:23Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:34:23Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:34:38Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:34:38Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:34:38Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:34:53Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:34:53Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:34:53Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:35:09Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:35:09Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:35:09Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:35:24Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:35:24Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:35:24Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:35:40Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:35:40Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:35:40Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:35:55Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:35:55Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:35:55Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:36:10Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:36:10Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:36:10Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:36:26Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:36:26Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:36:26Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:36:41Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:36:41Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:36:41Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:36:56Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:36:56Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:36:56Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:37:12Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:37:12Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:37:12Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:37:27Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:37:27Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:37:27Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:37:42Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:37:42Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:37:42Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:37:58Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:37:58Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:37:58Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:38:13Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:38:13Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:38:13Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:38:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:38:28Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:38:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:38:44Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:38:44Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:38:44Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:38:59Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:38:59Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:38:59Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:39:14Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:39:14Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:39:14Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:39:30Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:39:30Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:39:30Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:39:45Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:39:45Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:39:45Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:40:01Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:40:01Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:40:01Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:40:16Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:40:16Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:40:16Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:40:31Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:40:31Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:40:31Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:40:47Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:40:47Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:40:47Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:41:02Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:41:02Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:41:02Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:41:17Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:41:17Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:41:17Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:41:33Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:41:33Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:41:33Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:41:48Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:41:48Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:41:48Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:42:03Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:42:03Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:42:03Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:42:19Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:42:19Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:42:19Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:42:34Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:42:34Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:42:34Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:42:49Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:42:49Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:42:49Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:43:05Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:43:05Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:43:05Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:43:20Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:43:20Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:43:20Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:43:35Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:43:35Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:43:35Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:43:51Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:43:51Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:43:51Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:44:06Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:44:06Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:44:06Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:44:21Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:44:21Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:44:21Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:44:37Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:44:37Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:44:37Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:44:52Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:44:52Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:44:52Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:45:08Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:45:08Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:45:08Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:45:23Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:45:23Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:45:23Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:45:38Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:45:38Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:45:38Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:45:54Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:45:54Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:45:54Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:46:09Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:46:09Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:46:09Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:46:24Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:46:24Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:46:24Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:46:40Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:46:40Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:46:40Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:46:55Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:46:55Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:46:55Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:47:11Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:47:11Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:47:11Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:47:26Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:47:26Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:47:26Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:47:41Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:47:41Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:47:41Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:47:57Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:47:57Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:47:57Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:48:12Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:48:12Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:48:12Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:48:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:48:28Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:48:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:48:43Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:48:43Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:48:43Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:48:58Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:48:58Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:48:58Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:49:14Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:49:14Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:49:14Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:49:29Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:49:29Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:49:29Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:49:44Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:49:44Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:49:44Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:50:00Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:50:00Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:50:00Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:50:15Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:50:15Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:50:15Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:50:30Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:50:30Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:50:30Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:50:46Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:50:46Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:50:46Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:51:01Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:51:01Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:51:01Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:51:16Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:51:16Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:51:16Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:51:32Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:51:32Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:51:32Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:51:47Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:51:47Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:51:47Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:52:03Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:52:03Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:52:03Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:52:18Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:52:18Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:52:18Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:52:33Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:52:33Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:52:33Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:52:49Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:52:49Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:52:49Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:53:04Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:53:04Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:53:04Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:53:19Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:53:19Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:53:19Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:53:35Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:53:35Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:53:35Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:53:50Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:53:50Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:53:50Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:54:05Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:54:05Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:54:05Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:54:21Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:54:21Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:54:21Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:54:36Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:54:36Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:54:36Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:54:52Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:54:52Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:54:52Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:55:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:55:07Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:55:07Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:55:22Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:55:22Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:55:22Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:55:38Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:55:38Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:55:38Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:55:53Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:55:53Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:55:53Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:56:08Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:56:08Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:56:08Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:56:24Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:56:24Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:56:24Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:56:39Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:56:39Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:56:39Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:56:54Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:56:54Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:56:54Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:57:10Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:57:10Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:57:10Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:57:25Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:57:25Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:57:25Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:57:40Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:57:40Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:57:40Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:57:56Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:57:56Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:57:56Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:58:11Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:58:11Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:58:11Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:58:26Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:58:26Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:58:26Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:58:42Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:58:42Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:58:42Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:58:57Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:58:57Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:58:57Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:59:12Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:59:12Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:59:12Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:59:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:59:28Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:59:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:59:43Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:59:43Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:59:43Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:59:58Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T21:59:58Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T21:59:58Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:00:14Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:00:14Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:00:14Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:00:29Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:00:29Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:00:29Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:00:45Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:00:45Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:00:45Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+container not found after polling
+2026-12-16T22:01:00Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:01:00Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:01:00Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:01:15Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:01:15Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:01:15Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:01:31Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:01:31Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:01:31Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:01:46Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:01:46Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:01:46Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:02:01Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:02:01Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:02:01Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:02:17Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:02:17Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:02:17Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:02:32Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:02:32Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:02:32Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:02:48Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:02:48Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:02:48Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:03:03Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:03:03Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:03:03Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:03:18Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:03:18Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:03:18Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:03:34Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:03:34Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:03:34Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:03:49Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:03:49Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:03:49Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:04:04Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:04:04Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:04:04Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:04:20Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:04:20Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:04:20Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:04:35Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:04:35Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:04:35Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:04:50Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:04:50Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:04:50Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:05:06Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:05:06Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:05:06Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:05:21Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:05:21Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:05:21Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:05:37Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:05:37Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:05:37Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:05:52Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:05:52Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:05:52Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:06:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:06:07Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:06:07Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:06:23Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:06:23Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:06:23Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:06:38Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:06:38Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:06:38Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:06:53Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:06:53Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:06:53Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:07:09Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:07:09Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:07:09Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:07:24Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:07:24Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:07:24Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:07:39Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:07:39Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:07:39Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:07:55Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:07:55Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:07:55Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:08:10Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:08:10Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:08:10Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:08:25Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:08:25Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:08:25Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:08:41Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:08:41Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:08:41Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:08:56Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:08:56Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:08:56Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:09:11Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:09:11Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:09:11Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:09:27Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:09:27Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:09:27Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:09:42Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:09:42Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:09:42Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:09:57Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:09:57Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:09:57Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:10:13Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:10:13Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:10:13Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:10:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:10:28Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:10:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:10:43Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:10:43Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:10:43Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:10:59Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:10:59Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:10:59Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:11:14Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:11:14Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:11:14Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:11:29Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:11:29Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:11:29Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:11:45Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:11:45Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:11:45Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:12:00Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:12:00Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:12:00Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:12:16Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:12:16Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:12:16Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:12:31Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:12:31Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:12:31Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:12:46Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:12:46Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:12:46Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:13:02Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:13:02Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:13:02Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:13:17Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:13:17Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:13:17Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:13:32Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:13:32Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:13:32Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:13:48Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:13:48Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:13:48Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:14:03Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:14:03Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:14:03Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:14:18Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:14:18Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:14:18Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:14:34Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:14:34Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:14:34Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:14:49Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:14:49Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:14:49Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:15:04Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:15:04Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:15:04Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:15:20Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:15:20Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:15:20Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:15:35Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:15:35Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:15:35Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:15:50Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:15:50Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:15:50Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:16:06Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:16:06Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:16:06Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:16:21Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:16:21Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:16:21Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:16:36Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:16:36Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:16:36Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:16:52Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:16:52Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:16:52Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:17:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:17:07Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:17:07Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:17:23Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:17:23Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:17:23Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:17:38Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:17:38Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:17:38Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:17:53Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:17:53Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:17:53Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:18:09Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:18:09Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:18:09Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:18:24Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:18:24Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:18:24Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:18:39Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:18:39Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:18:39Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:18:55Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:18:55Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:18:55Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:19:10Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:19:10Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:19:10Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:19:25Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:19:25Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:19:25Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:19:41Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:19:41Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:19:41Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:19:56Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:19:56Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:19:56Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:20:11Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:20:11Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:20:11Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:20:27Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:20:27Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:20:27Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:20:42Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:20:42Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:20:42Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:20:57Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:20:57Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:20:57Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:21:13Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:21:13Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:21:13Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:21:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:21:28Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:21:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:21:43Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:21:43Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:21:43Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:21:59Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:21:59Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:21:59Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:22:14Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:22:14Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:22:14Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:22:29Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:22:29Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:22:29Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:22:45Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:22:45Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:22:45Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:23:00Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:23:00Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:23:00Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:23:16Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:23:16Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:23:16Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:23:31Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:23:31Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:23:31Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:23:46Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:23:46Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:23:46Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:24:02Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:24:02Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:24:02Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:24:17Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:24:17Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:24:17Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:24:32Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:24:32Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:24:32Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:24:48Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:24:48Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:24:48Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:03Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:25:03Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:03Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:18Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:25:18Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:18Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:34Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:25:34Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:34Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:49Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:25:49Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:49Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:04Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:26:04Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:04Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:20Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:26:20Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:20Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:35Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:26:35Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:35Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:50Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:26:50Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:50Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:06Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:27:06Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:06Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:21Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:27:21Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:21Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:36Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:27:36Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:36Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:52Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:27:52Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:52Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:28:07Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:07Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:22Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:28:22Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:22Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:38Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:28:38Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:38Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:53Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:28:53Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:53Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:08Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:29:08Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:08Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:24Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:29:24Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:24Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:39Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:29:39Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:39Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:55Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:29:55Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:55Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:10Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:30:10Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:10Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:25Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:30:25Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:25Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:41Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:30:41Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:41Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:56Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:30:56Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:56Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:11Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:31:11Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:11Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:27Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:31:27Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:27Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:42Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:31:42Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:42Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:57Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:31:57Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:57Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:13Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:32:13Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:13Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:32:28Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:43Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:32:43Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:43Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:59Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:32:59Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:59Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:33:14Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:33:14Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:33:14Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+max stream duration reached
+2026-12-16T22:25:03Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:18Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:25:18Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:18Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:34Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:25:34Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:34Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:49Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:25:49Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:25:49Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:04Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:26:04Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:04Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:20Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:26:20Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:20Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:35Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:26:35Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:35Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:50Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:26:50Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:26:50Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:06Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:27:06Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:06Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:21Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:27:21Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:21Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:36Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:27:36Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:36Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:52Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:27:52Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:27:52Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:28:07Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:07Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:22Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:28:22Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:22Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:38Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:28:38Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:38Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:53Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:28:53Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:28:53Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:08Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:29:08Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:08Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:24Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:29:24Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:24Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:39Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:29:39Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:39Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:55Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:29:55Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:29:55Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:10Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:30:10Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:10Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:25Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:30:25Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:25Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:41Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:30:41Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:41Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:56Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:30:56Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:30:56Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:11Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:31:11Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:11Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:27Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:31:27Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:27Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:42Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:31:42Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:42Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:57Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:31:57Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:31:57Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:13Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:32:13Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:13Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:32:28Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:43Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:32:43Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:43Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:59Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:32:59Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:32:59Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:33:14Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:33:14Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:33:14Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:33:31Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:33:31Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:33:31Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:33:46Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:33:46Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:33:46Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:34:01Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:34:01Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:34:01Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:34:17Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:34:17Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:34:17Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:34:32Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:34:32Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:34:32Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:34:47Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:34:47Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:34:47Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:35:03Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:35:03Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:35:03Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:35:18Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:35:18Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:35:18Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:35:34Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:35:34Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:35:34Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:35:49Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:35:49Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:35:49Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:36:04Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:36:04Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:36:04Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:36:20Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:36:20Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:36:20Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:36:35Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:36:35Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:36:35Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:36:50Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:36:50Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:36:50Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:37:06Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:37:06Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:37:06Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:37:21Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:37:21Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:37:21Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:37:36Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:37:36Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:37:36Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:37:52Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:37:52Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:37:52Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:38:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:38:07Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:38:07Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:38:22Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:38:22Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:38:22Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:38:38Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:38:38Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:38:38Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:38:53Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:38:53Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:38:53Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:39:08Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:39:08Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:39:08Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:39:24Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:39:24Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:39:24Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:39:39Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:39:39Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:39:39Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:39:54Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:39:54Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:39:54Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:40:10Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:40:10Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:40:10Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:40:25Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:40:25Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:40:25Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:40:40Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:40:40Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:40:40Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:40:56Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:40:56Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:40:56Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:41:11Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:41:11Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:41:11Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:41:26Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:41:26Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:41:26Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:41:42Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:41:42Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:41:42Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:41:57Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:41:57Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:41:57Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:42:12Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:42:12Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:42:12Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:42:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:42:28Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:42:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:42:43Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:42:43Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:42:43Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:42:58Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:42:58Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:42:58Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:43:14Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:43:14Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:43:14Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:43:29Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:43:29Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:43:29Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:43:44Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:43:44Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:43:44Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:44:00Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:44:00Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:44:00Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:44:15Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:44:15Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:44:15Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:44:30Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:44:30Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:44:30Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:44:46Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:44:46Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:44:46Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:45:01Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:45:01Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:45:01Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:45:16Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:45:16Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:45:16Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:45:32Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:45:32Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:45:32Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:45:47Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:45:47Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:45:47Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:46:02Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:46:02Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:46:02Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:46:18Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:46:18Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:46:18Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:46:33Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:46:33Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:46:33Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:46:48Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:46:48Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:46:48Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:47:04Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:47:04Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:47:04Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:47:19Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:47:19Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:47:19Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:47:34Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:47:34Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:47:34Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:47:50Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:47:50Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:47:50Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:48:05Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:48:05Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:48:05Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:48:20Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:48:20Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:48:20Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:48:36Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:48:36Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:48:36Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:48:51Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:48:51Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:48:51Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:49:06Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:49:06Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:49:06Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:49:21Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:49:21Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:49:21Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:49:37Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:49:37Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:49:37Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:49:52Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:49:52Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:49:52Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:50:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:50:07Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:50:07Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:50:23Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:50:23Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:50:23Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:50:38Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:50:38Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:50:38Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:50:53Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:50:53Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:50:53Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:51:09Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:51:09Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:51:09Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:51:24Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:51:24Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:51:24Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:51:39Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:51:39Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:51:39Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:51:55Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:51:55Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:51:55Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:52:10Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:52:10Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:52:10Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:52:25Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:52:25Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:52:25Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:52:41Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:52:41Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:52:41Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:52:56Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:52:56Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:52:56Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:53:11Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:53:11Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:53:11Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:53:27Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:53:27Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:53:27Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:53:42Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:53:42Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:53:42Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:53:57Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:53:57Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:53:57Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:54:13Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:54:13Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:54:13Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:54:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:54:28Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:54:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:54:43Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:54:43Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:54:43Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:54:59Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:54:59Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:54:59Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:55:14Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:55:14Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:55:14Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:55:30Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:55:30Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:55:30Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:55:45Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:55:45Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:55:45Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:56:00Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:56:00Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:56:00Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:56:16Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:56:16Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:56:16Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:56:31Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:56:31Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:56:31Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:56:46Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:56:46Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:56:46Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:57:02Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:57:02Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:57:02Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:57:17Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:57:17Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:57:17Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:57:32Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:57:32Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:57:32Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:57:48Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:57:48Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:57:48Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:58:03Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:58:03Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:58:03Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:58:18Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:58:18Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:58:18Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:58:34Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:58:34Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:58:34Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:58:49Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:58:49Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:58:49Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:59:04Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:59:04Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:59:04Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:59:20Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:59:20Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:59:20Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:59:35Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:59:35Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:59:35Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:59:50Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T22:59:50Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T22:59:50Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:00:06Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:00:06Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:00:06Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:00:21Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:00:21Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:00:21Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:00:37Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:00:37Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:00:37Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:00:52Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:00:52Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:00:52Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:01:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:01:07Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:01:07Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+container not found after polling
+2026-12-16T23:01:23Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:01:23Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:01:23Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:01:38Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:01:38Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:01:38Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:01:53Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:01:53Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:01:53Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:02:09Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:02:09Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:02:09Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:02:24Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:02:24Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:02:24Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:02:39Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:02:39Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:02:39Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:02:55Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:02:55Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:02:55Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:03:10Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:03:10Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:03:10Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:03:26Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:03:26Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:03:26Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:03:41Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:03:41Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:03:41Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:03:56Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:03:56Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:03:56Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving

@@ -42,7 +42,20 @@
     "dead_hang",
     "bench"
    ]
+  },
+  {
+   "when": "2026-12-16 23:04 UTC",
+   "machines": 2,
+   "minutes": 92.2,
+   "usd": 2.118,
+   "exercises": [
+    "dead_hang",
+    "bench",
+    "pull_up",
+    "trap_bar",
+    "squat"
+   ]
   }
  ],
- "total_usd": 0.931
+ "total_usd": 3.049
 }
