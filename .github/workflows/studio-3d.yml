@@ -52,7 +52,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q numpy
+      - run: pip install -q numpy pillow
       - name: Settle every exercise of the batch onto its equipment, 60 poses a second
         run: |
           mkdir -p out3d
@@ -67,14 +67,15 @@ jobs:
           tail -5 out3d/settle-${{ matrix.batch }}.log
           cp render-lab/build/motion3d/settle_report.json out3d/settle-report-${{ matrix.batch }}.json
           cp render-lab/build/motion3d/summary.json out3d/summary-${{ matrix.batch }}.json
-      - name: Make each 3D file and check it
-        run: python3 render-lab/tools/make_3d.py render-lab/build/motion3d plan3d.json out3d out3d/REPORT-${{ matrix.batch }}.md
       - uses: actions/upload-artifact@v4
         with:
           name: motion-${{ matrix.batch }}
           path: render-lab/build/motion3d
           retention-days: 7
+      - name: Make each 3D file and check it
+        run: python3 render-lab/tools/make_3d.py render-lab/build/motion3d plan3d.json out3d out3d/REPORT-${{ matrix.batch }}.md
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: glb-${{ matrix.batch }}
           path: out3d
