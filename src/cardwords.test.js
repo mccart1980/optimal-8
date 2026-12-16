@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { presParts, presGroups, presTiles, cuesOf, foldAt, FOLD_OVER, weightOff, weightAsk, PRES_SEP } from "./cardwords.js";
+import { presParts, presGroups, presTiles, cuesOf, foldAt, FOLD_OVER, wordParts, PARA_OVER, weightOff, weightAsk, PRES_SEP } from "./cardwords.js";
+import { LIBRARY } from "./library.js";
 import { sessionCatalog } from "./App.jsx";
 import { MOVES } from "./moves.js";
 
@@ -84,5 +85,28 @@ describe("a weight that looks wrong", () => {
     expect(weightAsk(46, 6, "last")).toBe("46 kg — sure? Last time was 6 kg.");
     expect(weightAsk("1050", 105, "today")).toBe("1050 kg — sure? Today's weight is 105 kg.");
     expect(weightAsk(500, null)).toBe("500 kg — sure?");
+  });
+});
+
+describe("the words in short paragraphs (brief 71)", () => {
+  const join = (ps) => ps.map((p) => p.label + p.body).join("");
+  it("a new paragraph at each label, and once one runs long; joined back, it's the text word for word", () => {
+    const t = "Turn the bar from hip to hip. Set up: one end in a landmine. Face it, feet wide. The move: turn to the right, arms straight. Weight: the bar plus 5 kg.";
+    const ps = wordParts(t);
+    expect(ps.map((p) => p.label)).toEqual(["", "Set up: ", "The move: ", "Weight: "]);
+    expect(ps[1].body).toBe("one end in a landmine. Face it, feet wide. ");
+    expect(join(ps)).toBe(t);
+    expect(wordParts("")).toEqual([]);
+    expect(wordParts("One sentence only.")).toEqual([{ label: "", body: "One sentence only." }]);
+    const long = Array.from({ length: 8 }, (_, i) => "Sentence number " + (i + 1) + " of a long instruction that keeps on going.").join(" ");
+    const lp = wordParts(long);
+    expect(lp.length).toBeGreaterThan(1);
+    lp.slice(0, -1).forEach((p) => expect(p.body.length).toBeGreaterThanOrEqual(PARA_OVER));
+    expect(join(lp)).toBe(long);
+  });
+  it("every entry in the library reads the same, broken into paragraphs", () => {
+    LIBRARY.forEach((e) => expect(join(wordParts(e.text))).toBe(e.text));
+    const lm = LIBRARY.find((e) => e.n === "LANDMINE ROTATION");
+    expect(wordParts(lm.text).map((p) => p.label.trim())).toEqual(["", "Set up:", "", "The move:", "", "Each hip is one rep:", "Speed:", "Wrong:", "Weight:"]);
   });
 });

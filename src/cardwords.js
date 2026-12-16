@@ -4,7 +4,11 @@
    into its pieces, so the card can show the numbers as big tiles. Joined
    back with " · ", the pieces are the line, word for word.
    cuesOf — Show me's line cut into up to three cues, one per line.
-   foldAt — where a long instruction folds behind MORE.
+   foldAt — where a long instruction used to fold behind MORE (brief 62;
+   the card shows every word since brief 71).
+   wordParts — (brief 71) a long instruction in short paragraphs: a new
+   one at each "Label:" sentence (Set up:, The move:, Weight:…) or once a
+   paragraph runs long. Joined back, the parts are the text, word for word.
    weightOff / weightAsk — a typed weight far from last time's, or from
    today's, is asked about once; it never stops the set being logged. */
 
@@ -67,6 +71,28 @@ export function foldAt(text, max = 150) {
   const before = ends.filter((i) => i <= max);
   const at = before.length ? before[before.length - 1] : ends[0];
   return at < s.length ? at : -1;
+}
+
+/* (brief 71) The instruction in paragraphs: [{ label, body }], label the
+   "Set up:" that opens a sentence, if it has one. Every character of the
+   text is in exactly one part, in order, so the card's words read the same
+   to a test or a screen reader as one paragraph would. */
+export const PARA_OVER = 170;
+const LABEL = /^([A-Z][^.:!?]{0,28}:)(\s+)/;
+export function wordParts(text) {
+  const s = String(text == null ? "" : text);
+  if (!s) return [];
+  const starts = [0], re = /[.!?]["”’)]?\s+(?=[A-Z0-9"“(])/g;
+  let m;
+  while ((m = re.exec(s))) starts.push(m.index + m[0].length);
+  const sentences = starts.map((a, i) => s.slice(a, i + 1 < starts.length ? starts[i + 1] : s.length));
+  const paras = [];
+  sentences.forEach((t) => {
+    const lab = t.match(LABEL), cur = paras[paras.length - 1];
+    if (!cur || lab || cur.text.length >= PARA_OVER) paras.push({ text: t, lab: lab ? lab[1] + lab[2] : "" });
+    else cur.text += t;
+  });
+  return paras.map((p) => ({ label: p.lab, body: p.text.slice(p.lab.length) }));
 }
 
 /* the words fold once there's more of them than this */

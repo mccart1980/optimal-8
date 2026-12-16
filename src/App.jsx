@@ -2152,7 +2152,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       {painStopped ? null : extra}
       {painStopped ? null : body}
       {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
-      <CardHead lib={card.lib} desc={card.desc} part="words" fold />
+      <CardHead lib={card.lib} desc={card.desc} part="words" />
       {fig && !painStopped ? <ShowMeBtn on={() => setSee(true)} /> : null}
       {see && (see.id || fig) ? <ShowMe fig={see.id ? see : fig} onClose={() => setSee(false)} /> : null}
       {pain}
