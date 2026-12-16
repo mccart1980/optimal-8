@@ -1240,3 +1240,129 @@ container not found after polling
 2026-12-16T23:03:58Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
 2026-12-16T23:03:58Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
 2026-12-16T23:03:58Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+machine 1: m765a3qwm5f6v9, getup_1,forearm_turns,star_1,wrist_curl,bench_throw, started 2026-12-16 23:09:11 UTC
+2026-12-16T23:09:11Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:09:11Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:11Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:26Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:09:26Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:26Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:42Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:09:42Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:42Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:57Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:09:57Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:57Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:12Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:10:12Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:12Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:10:28Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+machine 1: edpg6zq8bxktu4, getup_1,forearm_turns,star_1,wrist_curl,bench_throw, started 2026-12-16 23:10:42 UTC
+2026-12-16T23:10:42Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:10:42Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:42Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:57Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:10:57Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:57Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:11:13Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:11:13Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:11:13Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:11:28Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:11:28Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:11:28Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:11:43Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:11:43Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:11:43Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+machine 1: r8n6pjnncyxi3r, getup_1,forearm_turns,star_1,wrist_curl,bench_throw, started 2026-12-16 23:11:51 UTC
+2026-12-16T23:11:51Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:11:51Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:11:51Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:12:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:12:07Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:12:07Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:12:22Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:12:22Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:12:22Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:12:37Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:12:37Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:12:37Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:12:53Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:12:53Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:12:53Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:13:08Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:13:08Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:13:08Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:13:23Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:13:23Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:13:23Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]

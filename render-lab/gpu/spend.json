@@ -64,7 +64,42 @@
    "exercises": [
     "films 2, cancelled at start: machines up to 4 minutes, recorded by hand on the safe side"
    ]
+  },
+  {
+   "when": "2026-12-16 23:31 UTC",
+   "machines": 5,
+   "minutes": 23.4,
+   "usd": 0.218,
+   "exercises": [
+    "getup_1",
+    "forearm_turns",
+    "star_1",
+    "wrist_curl",
+    "bench_throw",
+    "wrist_push",
+    "switch_2",
+    "star_2",
+    "leg_ext",
+    "scoop_throw",
+    "mb_drops",
+    "getup_1",
+    "forearm_turns",
+    "star_1",
+    "wrist_curl",
+    "bench_throw",
+    "wrist_push",
+    "switch_2",
+    "star_2",
+    "leg_ext",
+    "scoop_throw",
+    "mb_drops",
+    "getup_1",
+    "forearm_turns",
+    "star_1",
+    "wrist_curl",
+    "bench_throw"
+   ]
   }
  ],
- "total_usd": 3.349
+ "total_usd": 3.567
 }

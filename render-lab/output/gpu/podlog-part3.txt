@@ -1,0 +1,336 @@
+machine 3: jf3zm626x88kc5, wrist_push,switch_2,star_2,leg_ext,scoop_throw,mb_drops, started 2026-12-16 23:09:18 UTC
+2026-12-16T23:09:18Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:09:18Z system error pulling image: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:18Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:33Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:09:33Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:33Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:49Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:09:49Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:09:49Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:04Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:10:04Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:04Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:19Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:10:19Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:19Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:35Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:10:35Z system Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+2026-12-16T23:10:35Z system error creating container: Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: server misbehaving
+machine 3: 0b88o5ryh0onhd, wrist_push,switch_2,star_2,leg_ext,scoop_throw,mb_drops, started 2026-12-16 23:10:45 UTC
+2026-12-16T23:10:47Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:10:55Z system create container: still fetching image nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:11:05Z system 12.8.1-runtime-ubuntu24.04 Pulling from nvidia/cuda
+2026-12-16T23:11:05Z system Digest: sha256:ebef3c171eeef0298e4eb2e4be843105edf3b8b0ac45e0b43acee358e8046867
+2026-12-16T23:11:05Z system Status: Image is up to date for nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:11:07Z system create container nvidia/cuda:12.8.1-runtime-ubuntu24.04
+2026-12-16T23:11:11Z system start container for nvidia/cuda:12.8.1-runtime-ubuntu24.04: begin
+2026-12-16T23:12:03.995385551Z container W: https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/InRelease: Key is stored in legacy trusted.gpg keyring (/etc/apt/trusted.gpg), see the DEPRECATION section in apt-key(8) for details.
+2026-12-16T23:12:47.690733305Z container debconf: delaying package configuration, since apt-utils is not installed
+2026-12-16T23:21:09.677824820Z container [pod 0s] setting up
+2026-12-16T23:21:17.527902458Z container W: https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/InRelease: Key is stored in legacy trusted.gpg keyring (/etc/apt/trusted.gpg), see the DEPRECATION section in apt-key(8) for details.
+2026-12-16T23:25:02.808112242Z container debconf: delaying package configuration, since apt-utils is not installed
+2026-12-16T23:25:18.814397735Z container [pod 249s] python Python 3.12.3, numpy 1.26.4
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:28:23.772101803Z container wrist_push {"before": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 2.3, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "after": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.0, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "moved_cm": {"body": 2.2, "upper_back": 0.0, "head_tilt_deg": 0.0, "hang_back": 0.0, "hands_to_bar": 0.0, "bar": 0.0, "feet": 2.3}, "movement": {"largest_change_deg": 0.4, "joint": "knee R", "by_joint": {"knee R": 0.4, "hip R": 0.2, "elbow R": 0.0, "shoulder R": 0.0, "knee L": 0.0, "hip L": 0.0, "elbow L": 0.0, "shoulder L": 0.0}, "pass": true, "detail": "largest change to a joint's bend 0.4 degrees (knee R); 12 at most"}}
+2026-12-16T23:28:23.772168085Z container switch_2 {"before": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.5, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "after": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.5, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "moved_cm": {"body": 1.9, "upper_back": 0.0, "head_tilt_deg": 0.0, "hang_back": 0.0, "hands_to_bar": 0.0, "bar": 0.0, "feet": 0.5}, "movement": {"largest_change_deg": 3.0, "joint": "knee R", "by_joint": {"knee R": 3.0, "hip R": 0.6, "elbow R": 0.0, "shoulder R": 0.0, "knee L": 2.4, "hip L": 0.9, "elbow L": 0.0, "shoulder L": 0.0}, "pass": true, "detail": "largest change to a joint's bend 3.0 degrees (knee R); 12 at most"}}
+2026-12-16T23:28:23.772176128Z container star_2 {"before": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 1.3, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "after": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.6, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "moved_cm": {"body": 3.1, "upper_back": 0.0, "head_tilt_deg": 0.0, "hang_back": 0.0, "hands_to_bar": 0.0, "bar": 0.0, "feet": 0.7}, "movement": {"largest_change_deg": 8.8, "joint": "knee L", "by_joint": {"knee R": 7.3, "hip R": 3.3, "elbow R": 0.0, "shoulder R": 0.0, "knee L": 8.8, "hip L": 4.8, "elbow L": 0.0, "shoulder L": 0.0}, "pass": true, "detail": "largest change to a joint's bend 8.8 degrees (knee L); 12 at most"}}
+2026-12-16T23:28:23.772181209Z container leg_ext {"before": {"body_in_support_cm": 2.8, "body_in_bar_cm": 0.1, "feet_off_floor_cm": 0.0, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "head_into_bar_cm": 0.0, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "after": {"body_in_support_cm": 0.8, "body_in_bar_cm": 0.1, "feet_off_floor_cm": 0.0, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "head_into_bar_cm": 0.0, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "moved_cm": {"body": 2.2, "upper_back": 0.0, "head_tilt_deg": 0.0, "hang_back": 0.0, "hands_to_bar": 0.0, "bar": 0.7, "feet": 0.0}, "movement": {"largest_change_deg": 3.2, "joint": "knee R", "by_joint": {"knee R": 3.2, "hip R": 3.2, "elbow R": 0.9, "shoulder R": 0.3, "knee L": 3.0, "hip L": 3.1, "elbow L": 0.9, "shoulder L": 0.3}, "pass": true, "detail": "largest change to a joint's bend 3.2 degrees (knee R); 12 at most"}}
+2026-12-16T23:28:23.772207603Z container scoop_throw {"before": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 2.3, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "after": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.6, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "moved_cm": {"body": 2.2, "upper_back": 0.0, "head_tilt_deg": 0.0, "hang_back": 0.0, "hands_to_bar": 0.0, "bar": 0.0, "feet": 2.3}, "movement": {"largest_change_deg": 9.3, "joint": "knee R", "by_joint": {"knee R": 9.3, "hip R": 3.7, "elbow R": 0.0, "shoulder R": 0.0, "knee L": 9.1, "hip L": 4.8, "elbow L": 0.0, "shoulder L": 0.0}, "pass": true, "detail": "largest change to a joint's bend 9.3 degrees (knee R); 12 at most"}}
+2026-12-16T23:28:23.772224489Z container mb_drops {"before": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 2.3, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 2.7, "hand_gap_cm": null}, "after": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.0, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "moved_cm": {"body": 2.7, "upper_back": 0.0, "head_tilt_deg": 0.0, "hang_back": 0.0, "hands_to_bar": 0.0, "bar": 0.0, "feet": 2.3}, "movement": {"largest_change_deg": 5.9, "joint": "hip R", "by_joint": {"knee R": 0.1, "hip R": 5.9, "elbow R": 0.0, "shoulder R": 0.0, "knee L": 0.1, "hip L": 5.8, "elbow L": 0.0, "shoulder L": 0.0}, "pass": true, "detail": "largest change to a joint's bend 5.9 degrees (hip R); 12 at most for the arms, 20 for the hips and knees as he rests on the floor"}}
+2026-12-16T23:28:23.791291635Z container 6 exercises, 1328 frames at 30 fps, 20 jobs, quality final
+2026-12-16T23:28:23.869835161Z container [pod 434s] fetching Blender 4.5.18
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:28:44.988361475Z container NVIDIA GeForce RTX 4090, 580.196.07
+2026-12-16T23:28:45.091263092Z container Blender 4.5.18 LTS
+2026-12-16T23:28:45.129352852Z container [pod 456s] filming wrist_push
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:28:53.093127434Z container [lab] imported ARMATURE 'Armature' parent 'node_0' 53 bones
+2026-12-16T23:28:53.093173678Z container [lab] imported MESH 'Icosphere' parent None 42 points, 80 faces, 0 materials, 0 groups, modifiers []
+2026-12-16T23:28:53.093180396Z container [lab] imported EMPTY 'mixamorig:HeadTop_End' parent 'Armature' 
+2026-12-16T23:28:53.093185378Z container [lab] imported EMPTY 'mixamorig:LeftHandIndex4' parent 'Armature' 
+2026-12-16T23:28:53.093190742Z container [lab] imported EMPTY 'mixamorig:LeftHandMiddle4' parent 'Armature' 
+2026-12-16T23:28:53.093195566Z container [lab] imported EMPTY 'mixamorig:LeftHandPinky4' parent 'Armature' 
+2026-12-16T23:28:53.093200318Z container [lab] imported EMPTY 'mixamorig:LeftHandRing4' parent 'Armature' 
+2026-12-16T23:28:53.093204810Z container [lab] imported EMPTY 'mixamorig:LeftHandThumb4' parent 'Armature' 
+2026-12-16T23:28:53.093242582Z container [lab] imported EMPTY 'mixamorig:RightHandIndex4' parent 'Armature' 
+2026-12-16T23:28:53.093247461Z container [lab] imported EMPTY 'mixamorig:RightHandMiddle4' parent 'Armature' 
+2026-12-16T23:28:53.093251982Z container [lab] imported EMPTY 'mixamorig:RightHandPinky4' parent 'Armature' 
+2026-12-16T23:28:53.093256502Z container [lab] imported EMPTY 'mixamorig:RightHandRing4' parent 'Armature' 
+2026-12-16T23:28:53.093261297Z container [lab] imported EMPTY 'mixamorig:RightHandThumb4' parent 'Armature' 
+2026-12-16T23:28:53.093285268Z container [lab] imported EMPTY 'mixamorig:RightToe_End' parent 'Armature' 
+2026-12-16T23:28:53.093295597Z container [lab] imported EMPTY 'Node_0' parent None 
+2026-12-16T23:28:53.093300686Z container [lab] imported EMPTY 'node_0' parent 'Node_0' 
+2026-12-16T23:28:53.093309282Z container [lab] imported MESH 'tripo_node_da8ad017-3f03-4780-954f-f5b7ce8a5e6c' parent 'Armature' 11227 points, 18828 faces, 1 materials, 53 groups, modifiers ['ARMATURE']
+2026-12-16T23:28:53.093318330Z container [lab] skeleton lined up with the file's bind pose: turned 90 degrees, every joint within 0.0 mm
+2026-12-16T23:28:53.093323437Z container [lab] skin: 11227 points in Blender, 11227 in the file; Blender's span [-0.095 -0.248 -0.   ] to [0.095 0.247 0.976], the file's [-0.095 -0.247  0.   ] to [0.095 0.247 0.976]
+2026-12-16T23:28:53.093328293Z container [lab] muscle map: by the file's own order
+2026-12-16T23:28:53.093332929Z container [lab] weights: 1631 points of skin re-weighted (heels to the feet, joints eased)
+2026-12-16T23:28:53.093337689Z container [lab] muscles: 336 points working, 0 helping
+2026-12-16T23:28:53.093342386Z container [lab] pictures: base 4096x4096, rm 2048x2048, normal 2048x2048; gaps between islands filled (25% of the picture) in 5 s
+2026-12-16T23:28:53.093347522Z container [lab] equipment: 0 pieces (0 upholstered pads), 0 moving with the hands
+2026-12-16T23:28:53.093352027Z container [lab] camera: 4.18 m from the athlete, from az 1.05, el 0.16, 20852 points framed
+2026-12-16T23:28:53.093356661Z container [lab] gym: 262 pieces in a 15 m room
+2026-12-16T23:28:53.093363281Z container CUDA cuInit: Unknown error
+2026-12-16T23:28:53.101112139Z container [pod 464s] wrist_push: 0 frames made; joining and checking
+2026-12-16T23:28:53.235648029Z container # Studio render lab: the latest batch
+2026-12-16T23:28:53.235677314Z container 
+2026-12-16T23:28:53.235684136Z container Quality: final
+2026-12-16T23:28:53.235689543Z container 
+2026-12-16T23:28:53.235694302Z container ## Wrist pushes (wrist_push): NOT PASSED
+2026-12-16T23:28:53.235699583Z container - settled onto the equipment: body moved 2.2 cm, bar 0.0 cm, feet 2.3 cm (body into pads 0.0 → 0.0 cm, bar into body 0.0 → 0.0 cm)
+2026-12-16T23:28:53.235705630Z container - ✓ movement true to the app: largest change to a joint's bend 0.4 degrees (knee R); 12 at most
+2026-12-16T23:28:53.235710406Z container - ✗ every frame rendered: missing frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+2026-12-16T23:28:53.235718948Z container 
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:29:04.451908337Z container wrist_push: 3D passed
+2026-12-16T23:29:04.504729014Z container wrist_push: NOT PASSED
+2026-12-16T23:29:05.819622121Z container Created autostash: 397fc26
+2026-12-16T23:29:05.830759308Z container Applied autostash.
+2026-12-16T23:29:08.804255442Z container [pod 479s] filming switch_2
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:29:16.045149504Z container [lab] imported ARMATURE 'Armature' parent 'node_0' 53 bones
+2026-12-16T23:29:16.045201916Z container [lab] imported MESH 'Icosphere' parent None 42 points, 80 faces, 0 materials, 0 groups, modifiers []
+2026-12-16T23:29:16.045209402Z container [lab] imported EMPTY 'mixamorig:HeadTop_End' parent 'Armature' 
+2026-12-16T23:29:16.045215811Z container [lab] imported EMPTY 'mixamorig:LeftHandIndex4' parent 'Armature' 
+2026-12-16T23:29:16.045221302Z container [lab] imported EMPTY 'mixamorig:LeftHandMiddle4' parent 'Armature' 
+2026-12-16T23:29:16.045226476Z container [lab] imported EMPTY 'mixamorig:LeftHandPinky4' parent 'Armature' 
+2026-12-16T23:29:16.045231271Z container [lab] imported EMPTY 'mixamorig:LeftHandRing4' parent 'Armature' 
+2026-12-16T23:29:16.045235951Z container [lab] imported EMPTY 'mixamorig:LeftHandThumb4' parent 'Armature' 
+2026-12-16T23:29:16.045240609Z container [lab] imported EMPTY 'mixamorig:RightHandIndex4' parent 'Armature' 
+2026-12-16T23:29:16.045245231Z container [lab] imported EMPTY 'mixamorig:RightHandMiddle4' parent 'Armature' 
+2026-12-16T23:29:16.045249744Z container [lab] imported EMPTY 'mixamorig:RightHandPinky4' parent 'Armature' 
+2026-12-16T23:29:16.045254220Z container [lab] imported EMPTY 'mixamorig:RightHandRing4' parent 'Armature' 
+2026-12-16T23:29:16.045258871Z container [lab] imported EMPTY 'mixamorig:RightHandThumb4' parent 'Armature' 
+2026-12-16T23:29:16.045263551Z container [lab] imported EMPTY 'mixamorig:RightToe_End' parent 'Armature' 
+2026-12-16T23:29:16.045268151Z container [lab] imported EMPTY 'Node_0' parent None 
+2026-12-16T23:29:16.046291402Z container [lab] imported EMPTY 'node_0' parent 'Node_0' 
+2026-12-16T23:29:16.048252159Z container [lab] imported MESH 'tripo_node_da8ad017-3f03-4780-954f-f5b7ce8a5e6c' parent 'Armature' 11227 points, 18828 faces, 1 materials, 53 groups, modifiers ['ARMATURE']
+2026-12-16T23:29:16.048357070Z container [lab] skeleton lined up with the file's bind pose: turned 90 degrees, every joint within 0.0 mm
+2026-12-16T23:29:16.048427144Z container [lab] skin: 11227 points in Blender, 11227 in the file; Blender's span [-0.095 -0.248 -0.   ] to [0.095 0.247 0.976], the file's [-0.095 -0.247  0.   ] to [0.095 0.247 0.976]
+2026-12-16T23:29:16.048437982Z container [lab] muscle map: by the file's own order
+2026-12-16T23:29:16.048446752Z container [lab] weights: 1631 points of skin re-weighted (heels to the feet, joints eased)
+2026-12-16T23:29:16.048461118Z container [lab] muscles: 1780 points working, 605 helping
+2026-12-16T23:29:16.048472724Z container [lab] pictures: base 4096x4096, rm 2048x2048, normal 2048x2048; gaps between islands filled (25% of the picture) in 5 s
+2026-12-16T23:29:16.048558498Z container [lab] equipment: 0 pieces (0 upholstered pads), 0 moving with the hands
+2026-12-16T23:29:16.048761221Z container [lab] camera: 2.80 m from the athlete, from az 0.50, el 0.34, 20852 points framed
+2026-12-16T23:29:16.048788532Z container [lab] gym: 262 pieces in a 15 m room
+2026-12-16T23:29:16.048797820Z container CUDA cuInit: Unknown error
+2026-12-16T23:29:16.051536593Z container [pod 487s] switch_2: 0 frames made; joining and checking
+2026-12-16T23:29:16.235585282Z container # Studio render lab: the latest batch
+2026-12-16T23:29:16.235641309Z container 
+2026-12-16T23:29:16.235646962Z container Quality: final
+2026-12-16T23:29:16.235652242Z container 
+2026-12-16T23:29:16.235656858Z container ## Side kick (switch_2): NOT PASSED
+2026-12-16T23:29:16.235661938Z container - settled onto the equipment: body moved 1.9 cm, bar 0.0 cm, feet 0.5 cm (body into pads 0.0 → 0.0 cm, bar into body 0.0 → 0.0 cm)
+2026-12-16T23:29:16.235668881Z container - ✓ movement true to the app: largest change to a joint's bend 3.0 degrees (knee R); 12 at most
+2026-12-16T23:29:16.235674454Z container - ✗ every frame rendered: missing frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+2026-12-16T23:29:16.235680985Z container 
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:29:25.724431121Z container switch_2: 3D passed
+2026-12-16T23:29:25.767114468Z container switch_2: NOT PASSED
+2026-12-16T23:29:26.540551064Z container Created autostash: 9f01299
+2026-12-16T23:29:26.550958124Z container Applied autostash.
+2026-12-16T23:29:30.052673490Z container [pod 501s] filming star_2
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:29:37.361925956Z container [lab] imported ARMATURE 'Armature' parent 'node_0' 53 bones
+2026-12-16T23:29:37.361979968Z container [lab] imported MESH 'Icosphere' parent None 42 points, 80 faces, 0 materials, 0 groups, modifiers []
+2026-12-16T23:29:37.361989620Z container [lab] imported EMPTY 'mixamorig:HeadTop_End' parent 'Armature' 
+2026-12-16T23:29:37.361994735Z container [lab] imported EMPTY 'mixamorig:LeftHandIndex4' parent 'Armature' 
+2026-12-16T23:29:37.362000068Z container [lab] imported EMPTY 'mixamorig:LeftHandMiddle4' parent 'Armature' 
+2026-12-16T23:29:37.362005406Z container [lab] imported EMPTY 'mixamorig:LeftHandPinky4' parent 'Armature' 
+2026-12-16T23:29:37.362010126Z container [lab] imported EMPTY 'mixamorig:LeftHandRing4' parent 'Armature' 
+2026-12-16T23:29:37.362014746Z container [lab] imported EMPTY 'mixamorig:LeftHandThumb4' parent 'Armature' 
+2026-12-16T23:29:37.362019528Z container [lab] imported EMPTY 'mixamorig:RightHandIndex4' parent 'Armature' 
+2026-12-16T23:29:37.362024404Z container [lab] imported EMPTY 'mixamorig:RightHandMiddle4' parent 'Armature' 
+2026-12-16T23:29:37.362055866Z container [lab] imported EMPTY 'mixamorig:RightHandPinky4' parent 'Armature' 
+2026-12-16T23:29:37.362074733Z container [lab] imported EMPTY 'mixamorig:RightHandRing4' parent 'Armature' 
+2026-12-16T23:29:37.362080311Z container [lab] imported EMPTY 'mixamorig:RightHandThumb4' parent 'Armature' 
+2026-12-16T23:29:37.362119405Z container [lab] imported EMPTY 'mixamorig:RightToe_End' parent 'Armature' 
+2026-12-16T23:29:37.362124491Z container [lab] imported EMPTY 'Node_0' parent None 
+2026-12-16T23:29:37.362130105Z container [lab] imported EMPTY 'node_0' parent 'Node_0' 
+2026-12-16T23:29:37.362135418Z container [lab] imported MESH 'tripo_node_da8ad017-3f03-4780-954f-f5b7ce8a5e6c' parent 'Armature' 11227 points, 18828 faces, 1 materials, 53 groups, modifiers ['ARMATURE']
+2026-12-16T23:29:37.362140938Z container [lab] skeleton lined up with the file's bind pose: turned 90 degrees, every joint within 0.0 mm
+2026-12-16T23:29:37.362146619Z container [lab] skin: 11227 points in Blender, 11227 in the file; Blender's span [-0.095 -0.248 -0.   ] to [0.095 0.247 0.976], the file's [-0.095 -0.247  0.   ] to [0.095 0.247 0.976]
+2026-12-16T23:29:37.362173105Z container [lab] muscle map: by the file's own order
+2026-12-16T23:29:37.362206290Z container [lab] weights: 1631 points of skin re-weighted (heels to the feet, joints eased)
+2026-12-16T23:29:37.362218183Z container [lab] muscles: 73 points working, 469 helping
+2026-12-16T23:29:37.362223905Z container [lab] pictures: base 4096x4096, rm 2048x2048, normal 2048x2048; gaps between islands filled (25% of the picture) in 5 s
+2026-12-16T23:29:37.362229572Z container [lab] equipment: 0 pieces (0 upholstered pads), 0 moving with the hands
+2026-12-16T23:29:37.362236290Z container [lab] camera: 3.98 m from the athlete, from az 0.12, el 0.16, 20852 points framed
+2026-12-16T23:29:37.362247910Z container [lab] gym: 262 pieces in a 15 m room
+2026-12-16T23:29:37.362255292Z container CUDA cuInit: Unknown error
+2026-12-16T23:29:37.369423039Z container [pod 508s] star_2: 0 frames made; joining and checking
+2026-12-16T23:29:37.558646308Z container # Studio render lab: the latest batch
+2026-12-16T23:29:37.558686947Z container 
+2026-12-16T23:29:37.558692439Z container Quality: final
+2026-12-16T23:29:37.558697791Z container 
+2026-12-16T23:29:37.558702371Z container ## Star side plank (star_2): NOT PASSED
+2026-12-16T23:29:37.558707399Z container - settled onto the equipment: body moved 3.1 cm, bar 0.0 cm, feet 0.7 cm (body into pads 0.0 → 0.0 cm, bar into body 0.0 → 0.0 cm)
+2026-12-16T23:29:37.558714127Z container - ✓ movement true to the app: largest change to a joint's bend 8.8 degrees (knee L); 12 at most
+2026-12-16T23:29:37.558719649Z container - ✗ every frame rendered: missing frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+2026-12-16T23:29:37.558724883Z container 
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:29:46.789673412Z container star_2: 3D passed
+2026-12-16T23:29:46.832443613Z container star_2: NOT PASSED
+2026-12-16T23:29:48.460785683Z container Created autostash: 95e4bbf
+2026-12-16T23:29:48.469659209Z container Applied autostash.
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:29:56.762893784Z container [pod 527s] filming leg_ext
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:30:04.964859583Z container [lab] imported ARMATURE 'Armature' parent 'node_0' 53 bones
+2026-12-16T23:30:04.964892061Z container [lab] imported MESH 'Icosphere' parent None 42 points, 80 faces, 0 materials, 0 groups, modifiers []
+2026-12-16T23:30:04.964895567Z container [lab] imported EMPTY 'mixamorig:HeadTop_End' parent 'Armature' 
+2026-12-16T23:30:04.964897634Z container [lab] imported EMPTY 'mixamorig:LeftHandIndex4' parent 'Armature' 
+2026-12-16T23:30:04.964900793Z container [lab] imported EMPTY 'mixamorig:LeftHandMiddle4' parent 'Armature' 
+2026-12-16T23:30:04.964904595Z container [lab] imported EMPTY 'mixamorig:LeftHandPinky4' parent 'Armature' 
+2026-12-16T23:30:04.964906783Z container [lab] imported EMPTY 'mixamorig:LeftHandRing4' parent 'Armature' 
+2026-12-16T23:30:04.964908842Z container [lab] imported EMPTY 'mixamorig:LeftHandThumb4' parent 'Armature' 
+2026-12-16T23:30:04.964911641Z container [lab] imported EMPTY 'mixamorig:RightHandIndex4' parent 'Armature' 
+2026-12-16T23:30:04.964913776Z container [lab] imported EMPTY 'mixamorig:RightHandMiddle4' parent 'Armature' 
+2026-12-16T23:30:04.964915704Z container [lab] imported EMPTY 'mixamorig:RightHandPinky4' parent 'Armature' 
+2026-12-16T23:30:04.964917621Z container [lab] imported EMPTY 'mixamorig:RightHandRing4' parent 'Armature' 
+2026-12-16T23:30:04.964919551Z container [lab] imported EMPTY 'mixamorig:RightHandThumb4' parent 'Armature' 
+2026-12-16T23:30:04.964921474Z container [lab] imported EMPTY 'mixamorig:RightToe_End' parent 'Armature' 
+2026-12-16T23:30:04.964923474Z container [lab] imported EMPTY 'Node_0' parent None 
+2026-12-16T23:30:04.964925932Z container [lab] imported EMPTY 'node_0' parent 'Node_0' 
+2026-12-16T23:30:04.964927877Z container [lab] imported MESH 'tripo_node_da8ad017-3f03-4780-954f-f5b7ce8a5e6c' parent 'Armature' 11227 points, 18828 faces, 1 materials, 53 groups, modifiers ['ARMATURE']
+2026-12-16T23:30:04.964930745Z container [lab] skeleton lined up with the file's bind pose: turned 90 degrees, every joint within 0.0 mm
+2026-12-16T23:30:04.964934254Z container [lab] skin: 11227 points in Blender, 11227 in the file; Blender's span [-0.095 -0.248 -0.   ] to [0.095 0.247 0.976], the file's [-0.095 -0.247  0.   ] to [0.095 0.247 0.976]
+2026-12-16T23:30:04.964936705Z container [lab] muscle map: by the file's own order
+2026-12-16T23:30:04.964938663Z container [lab] weights: 1631 points of skin re-weighted (heels to the feet, joints eased)
+2026-12-16T23:30:04.964940675Z container [lab] muscles: 521 points working, 0 helping
+2026-12-16T23:30:04.964942550Z container [lab] pictures: base 4096x4096, rm 2048x2048, normal 2048x2048; gaps between islands filled (25% of the picture) in 6 s
+2026-12-16T23:30:04.964964001Z container [lab] equipment: 5 pieces (0 upholstered pads), 2 moving with the hands
+2026-12-16T23:30:04.964966217Z container [lab] camera: 3.22 m from the athlete, from az 0.50, el 0.16, 20852 points framed
+2026-12-16T23:30:04.964970708Z container [lab] gym: 262 pieces in a 15 m room
+2026-12-16T23:30:04.964972660Z container CUDA cuInit: Unknown error
+2026-12-16T23:30:04.969380679Z container [pod 535s] leg_ext: 0 frames made; joining and checking
+2026-12-16T23:30:05.157432339Z container # Studio render lab: the latest batch
+2026-12-16T23:30:05.157478945Z container 
+2026-12-16T23:30:05.157483998Z container Quality: final
+2026-12-16T23:30:05.157488825Z container 
+2026-12-16T23:30:05.157492939Z container ## Single-leg leg extension (leg_ext): NOT PASSED
+2026-12-16T23:30:05.157497624Z container - settled onto the equipment: body moved 2.2 cm, bar 0.7 cm, feet 0.0 cm (body into pads 2.8 → 0.8 cm, bar into body 0.1 → 0.1 cm)
+2026-12-16T23:30:05.157502867Z container - ✓ movement true to the app: largest change to a joint's bend 3.2 degrees (knee R); 12 at most
+2026-12-16T23:30:05.157507545Z container - ✗ every frame rendered: missing frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+2026-12-16T23:30:05.157512517Z container 
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:30:15.268255127Z container leg_ext: 3D passed
+2026-12-16T23:30:15.324603616Z container leg_ext: NOT PASSED
+2026-12-16T23:30:16.362967598Z container Created autostash: 85d62b1
+2026-12-16T23:30:16.372066497Z container Applied autostash.
+2026-12-16T23:30:20.006756426Z container [pod 551s] filming scoop_throw
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:30:28.072751597Z container [lab] imported ARMATURE 'Armature' parent 'node_0' 53 bones
+2026-12-16T23:30:28.072796813Z container [lab] imported MESH 'Icosphere' parent None 42 points, 80 faces, 0 materials, 0 groups, modifiers []
+2026-12-16T23:30:28.072803138Z container [lab] imported EMPTY 'mixamorig:HeadTop_End' parent 'Armature' 
+2026-12-16T23:30:28.072808113Z container [lab] imported EMPTY 'mixamorig:LeftHandIndex4' parent 'Armature' 
+2026-12-16T23:30:28.072813289Z container [lab] imported EMPTY 'mixamorig:LeftHandMiddle4' parent 'Armature' 
+2026-12-16T23:30:28.072818018Z container [lab] imported EMPTY 'mixamorig:LeftHandPinky4' parent 'Armature' 
+2026-12-16T23:30:28.072822601Z container [lab] imported EMPTY 'mixamorig:LeftHandRing4' parent 'Armature' 
+2026-12-16T23:30:28.072827265Z container [lab] imported EMPTY 'mixamorig:LeftHandThumb4' parent 'Armature' 
+2026-12-16T23:30:28.072831889Z container [lab] imported EMPTY 'mixamorig:RightHandIndex4' parent 'Armature' 
+2026-12-16T23:30:28.072836557Z container [lab] imported EMPTY 'mixamorig:RightHandMiddle4' parent 'Armature' 
+2026-12-16T23:30:28.072841077Z container [lab] imported EMPTY 'mixamorig:RightHandPinky4' parent 'Armature' 
+2026-12-16T23:30:28.072845545Z container [lab] imported EMPTY 'mixamorig:RightHandRing4' parent 'Armature' 
+2026-12-16T23:30:28.072849983Z container [lab] imported EMPTY 'mixamorig:RightHandThumb4' parent 'Armature' 
+2026-12-16T23:30:28.072854583Z container [lab] imported EMPTY 'mixamorig:RightToe_End' parent 'Armature' 
+2026-12-16T23:30:28.072890557Z container [lab] imported EMPTY 'Node_0' parent None 
+2026-12-16T23:30:28.072895825Z container [lab] imported EMPTY 'node_0' parent 'Node_0' 
+2026-12-16T23:30:28.072900596Z container [lab] imported MESH 'tripo_node_da8ad017-3f03-4780-954f-f5b7ce8a5e6c' parent 'Armature' 11227 points, 18828 faces, 1 materials, 53 groups, modifiers ['ARMATURE']
+2026-12-16T23:30:28.072906212Z container [lab] skeleton lined up with the file's bind pose: turned 90 degrees, every joint within 0.0 mm
+2026-12-16T23:30:28.072911209Z container [lab] skin: 11227 points in Blender, 11227 in the file; Blender's span [-0.095 -0.248 -0.   ] to [0.095 0.247 0.976], the file's [-0.095 -0.247  0.   ] to [0.095 0.247 0.976]
+2026-12-16T23:30:28.072915989Z container [lab] muscle map: by the file's own order
+2026-12-16T23:30:28.073082695Z container [lab] weights: 1631 points of skin re-weighted (heels to the feet, joints eased)
+2026-12-16T23:30:28.073221131Z container [lab] muscles: 611 points working, 1547 helping
+2026-12-16T23:30:28.073239115Z container [lab] pictures: base 4096x4096, rm 2048x2048, normal 2048x2048; gaps between islands filled (25% of the picture) in 5 s
+2026-12-16T23:30:28.073257811Z container [lab] equipment: 2 pieces (0 upholstered pads), 1 moving with the hands
+2026-12-16T23:30:28.073265423Z container [lab] camera: 4.14 m from the athlete, from az 0.20, el 0.14, 20852 points framed
+2026-12-16T23:30:28.073270750Z container [lab] gym: 262 pieces in a 15 m room
+2026-12-16T23:30:28.073279683Z container CUDA cuInit: Unknown error
+2026-12-16T23:30:28.079132671Z container [pod 559s] scoop_throw: 0 frames made; joining and checking
+2026-12-16T23:30:28.263982099Z container # Studio render lab: the latest batch
+2026-12-16T23:30:28.264044426Z container 
+2026-12-16T23:30:28.264053044Z container Quality: final
+2026-12-16T23:30:28.264058722Z container 
+2026-12-16T23:30:28.264063335Z container ## Rotational scoop throw (scoop_throw): NOT PASSED
+2026-12-16T23:30:28.264069457Z container - settled onto the equipment: body moved 2.2 cm, bar 0.0 cm, feet 2.3 cm (body into pads 0.0 → 0.0 cm, bar into body 0.0 → 0.0 cm)
+2026-12-16T23:30:28.264075206Z container - ✓ movement true to the app: largest change to a joint's bend 9.3 degrees (knee R); 12 at most
+2026-12-16T23:30:28.264080506Z container - ✗ every frame rendered: missing frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+2026-12-16T23:30:28.264085731Z container 
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:30:38.137399096Z container scoop_throw: 3D passed
+2026-12-16T23:30:38.184818454Z container scoop_throw: NOT PASSED
+2026-12-16T23:30:38.874276120Z container Created autostash: 729c9cf
+2026-12-16T23:30:38.886392560Z container Applied autostash.
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:30:42.727623246Z container [pod 573s] filming mb_drops
+2026-12-16T23:30:50.796959036Z container [lab] imported ARMATURE 'Armature' parent 'node_0' 53 bones
+2026-12-16T23:30:50.796995228Z container [lab] imported MESH 'Icosphere' parent None 42 points, 80 faces, 0 materials, 0 groups, modifiers []
+2026-12-16T23:30:50.797002777Z container [lab] imported EMPTY 'mixamorig:HeadTop_End' parent 'Armature' 
+2026-12-16T23:30:50.797005294Z container [lab] imported EMPTY 'mixamorig:LeftHandIndex4' parent 'Armature' 
+2026-12-16T23:30:50.797008670Z container [lab] imported EMPTY 'mixamorig:LeftHandMiddle4' parent 'Armature' 
+2026-12-16T23:30:50.797011079Z container [lab] imported EMPTY 'mixamorig:LeftHandPinky4' parent 'Armature' 
+2026-12-16T23:30:50.797013188Z container [lab] imported EMPTY 'mixamorig:LeftHandRing4' parent 'Armature' 
+2026-12-16T23:30:50.797015770Z container [lab] imported EMPTY 'mixamorig:LeftHandThumb4' parent 'Armature' 
+2026-12-16T23:30:50.797017999Z container [lab] imported EMPTY 'mixamorig:RightHandIndex4' parent 'Armature' 
+2026-12-16T23:30:50.797020396Z container [lab] imported EMPTY 'mixamorig:RightHandMiddle4' parent 'Armature' 
+2026-12-16T23:30:50.797022499Z container [lab] imported EMPTY 'mixamorig:RightHandPinky4' parent 'Armature' 
+2026-12-16T23:30:50.797024805Z container [lab] imported EMPTY 'mixamorig:RightHandRing4' parent 'Armature' 
+2026-12-16T23:30:50.797026910Z container [lab] imported EMPTY 'mixamorig:RightHandThumb4' parent 'Armature' 
+2026-12-16T23:30:50.797033848Z container [lab] imported EMPTY 'mixamorig:RightToe_End' parent 'Armature' 
+2026-12-16T23:30:50.797037679Z container [lab] imported EMPTY 'Node_0' parent None 
+2026-12-16T23:30:50.797040603Z container [lab] imported EMPTY 'node_0' parent 'Node_0' 
+2026-12-16T23:30:50.797042841Z container [lab] imported MESH 'tripo_node_da8ad017-3f03-4780-954f-f5b7ce8a5e6c' parent 'Armature' 11227 points, 18828 faces, 1 materials, 53 groups, modifiers ['ARMATURE']
+2026-12-16T23:30:50.797046010Z container [lab] skeleton lined up with the file's bind pose: turned 90 degrees, every joint within 0.0 mm
+2026-12-16T23:30:50.797048825Z container [lab] skin: 11227 points in Blender, 11227 in the file; Blender's span [-0.095 -0.248 -0.   ] to [0.095 0.247 0.976], the file's [-0.095 -0.247  0.   ] to [0.095 0.247 0.976]
+2026-12-16T23:30:50.797051297Z container [lab] muscle map: by the file's own order
+2026-12-16T23:30:50.797053541Z container [lab] weights: 1631 points of skin re-weighted (heels to the feet, joints eased)
+2026-12-16T23:30:50.797055861Z container [lab] muscles: 362 points working, 379 helping
+2026-12-16T23:30:50.797057999Z container [lab] pictures: base 4096x4096, rm 2048x2048, normal 2048x2048; gaps between islands filled (25% of the picture) in 6 s
+2026-12-16T23:30:50.797060785Z container [lab] equipment: 1 pieces (0 upholstered pads), 1 moving with the hands
+2026-12-16T23:30:50.797062912Z container [lab] camera: 3.09 m from the athlete, from az 0.60, el 0.26, 22456 points framed
+2026-12-16T23:30:50.797065057Z container [lab] gym: 262 pieces in a 15 m room
+2026-12-16T23:30:50.797067354Z container CUDA cuInit: Unknown error
+2026-12-16T23:30:50.803411407Z container [pod 581s] mb_drops: 0 frames made; joining and checking
+2026-12-16T23:30:50.989053082Z container # Studio render lab: the latest batch
+2026-12-16T23:30:50.989099025Z container 
+2026-12-16T23:30:50.989104825Z container Quality: final
+2026-12-16T23:30:50.989110010Z container 
+2026-12-16T23:30:50.989114512Z container ## Medicine-ball drops (mb_drops): NOT PASSED
+2026-12-16T23:30:50.989119481Z container - settled onto the equipment: body moved 2.7 cm, bar 0.0 cm, feet 2.3 cm (body into pads 0.0 → 0.0 cm, bar into body 0.0 → 0.0 cm)
+2026-12-16T23:30:50.989144221Z container - ✓ movement true to the app: largest change to a joint's bend 5.9 degrees (hip R); 12 at most for the arms, 20 for the hips and knees as he rests on the floor
+2026-12-16T23:30:50.989150312Z container - ✗ every frame rendered: missing frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+2026-12-16T23:30:50.989192153Z container 
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:31:00.700968701Z container mb_drops: 3D passed
+2026-12-16T23:31:00.751608583Z container mb_drops: NOT PASSED
+2026-12-16T23:31:01.647989617Z container Created autostash: c375f6b
+2026-12-16T23:31:01.664418153Z container Applied autostash.
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:31:05.174624874Z container [pod 596s] done
+2026-12-16T23:31:10Z system container exited with code 0
+2026-12-16T23:31:10Z system restart policy: terminate the pod
+[log stream: HTTPError: HTTP Error 404: Not Found]
+2026-12-16T23:31:12Z system remove container
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
