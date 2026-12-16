@@ -1,8 +1,27 @@
 {
-  "quality": "probe",
-  "fps": 30,
-  "auto_next": false,
-  "exercises": [
-    "bench"
-  ]
+ "quality": "final",
+ "fps": 30,
+ "auto_next": false,
+ "exercises": [
+  "floor_hip",
+  "hang",
+  "gorilla",
+  "cat_camel",
+  "knee_wall",
+  "raise_push",
+  "behind_back",
+  "couch",
+  "low_back",
+  "balance",
+  "hip_march_1",
+  "hip_march_2",
+  "wrist_rocks",
+  "cross_body",
+  "leg_reach",
+  "deep_squat_1",
+  "deep_squat_2",
+  "frog",
+  "frog_rocks",
+  "pigeon"
+ ]
 }

@@ -58,7 +58,7 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 14          # six machines left free for the 3D re-checks
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     name: render ${{ matrix.id }} ${{ matrix.first }}-${{ matrix.last }}
     steps:
