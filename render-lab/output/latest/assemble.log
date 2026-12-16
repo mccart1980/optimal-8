@@ -5,5 +5,4 @@ Quality: probe
 ## Bench press (bench): PASSED
 - settled onto the equipment: body moved 1.4 cm, bar 1.4 cm, feet 2.3 cm (body into pads 3.4 → 1.8 cm, bar into body 0.5 → 0.1 cm)
 - ✓ movement true to the app: largest change to a joint's bend 6.1 degrees (knee R); 12 at most
-- ✓ probe: 132 frames checked: floor 0.0 cm, equipment 1.8 cm, bar into body 0.1 cm, bar from its place in the hands up to 0.0 cm, fingers into the bar 0.0 cm (base of the hand 1.4 cm), head into a bar 0.0 cm, plates lowest 53.6 cm above the floor
 
