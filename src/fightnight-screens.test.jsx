@@ -144,7 +144,7 @@ describe("a timer of rounds, run with the sound on", () => {
 
 describe("a Move routine's hold, with the sound on", () => {
   const tick = (ms) => act(() => { vi.advanceTimersByTime(ms); });
-  it("GET SET counts 3-2-1 into the hold, which starts on the work sound; a minute's hold gets the clapper with ten seconds left, the 3-2-1, and the rest sound at the end", async () => {
+  it("GET INTO POSITION counts 3-2-1 into the hold, which starts on one strike of the bell; a minute's hold gets the clapper with ten seconds left, the 3-2-1, and three strikes of the bell at the end", async () => {
     await ready();
     vi.useFakeTimers();
     render(<RoutineRunner cards={RANGE_CARDS} sound={true} />);
@@ -155,7 +155,7 @@ describe("a Move routine's hold, with the sound on", () => {
     tick((GET_SET - 3) * 1000 + 100);
     expect(heard()).toEqual(["TICK"]);
     tick(3000);
-    expect(heard()).toEqual(["TICK", "TICK", "GO"]);
+    expect(heard()).toEqual(["TICK", "TICK", decodes ? "BELL ×1" : "BELL (made)"]);
     tick(49 * 1000);
     expect(heard()).toEqual([]);
     tick(2000);
@@ -163,7 +163,7 @@ describe("a Move routine's hold, with the sound on", () => {
     tick(6000);
     expect(heard()).toEqual(["TICK"]);
     tick(3000);
-    expect(heard()).toEqual(["TICK", "TICK", "EASE"]);
+    expect(heard()).toEqual(["TICK", "TICK", decodes ? "BELL ×3" : "BELL (made)"]);
     expect(screen.getByTestId("routine-name").textContent).toBe("FOAM ROLLER — ARCH OVER IT");
   });
 });

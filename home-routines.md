@@ -7,7 +7,7 @@
 ## HOW THE CARDS WORK
 
 - **One thing per card.** The side is in the card's name: "right arm", "left knee down", "right leg in front".
-- **HOLD cards have a clock.** When the card comes up you get 8 seconds to get into position (GET SET), then the clock starts. When it runs out the phone buzzes and the next card comes up by itself. A card that says "at halfway" buzzes once at the halfway point.
+- **HOLD cards have a clock, and the card says what it's for.** When the card comes up you get 15 seconds to move and get into position (GET INTO POSITION; 10 seconds when it's the other side of the same move), with a 3-2-1 at the end. Tap I'M READY to start sooner. One strike of the bell starts the clock: HOLD means stay in that position until the bell; KEEP MOVING means do the move non-stop until the bell. With 10 seconds left you hear the timekeeper's clapper, then the 3-2-1, and three strikes of the bell end the card; the next card comes up by itself. A card that says "at halfway" beeps and buzzes at the halfway point and shows what to do then. The bottom of every card says what's next.
 - **REPS cards have no clock.** Do them at your own pace and tap DONE. A card never shows both a rep count and a clock.
 - **◀ goes back a card, ▶ goes forward.** Nothing you've done is lost by going back.
 - **"Same position"** means you stay exactly where the card before put you.
