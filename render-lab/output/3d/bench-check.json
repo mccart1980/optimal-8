@@ -1,6 +1,6 @@
 {
  "file": "bench.glb",
- "bytes": 3680580,
+ "bytes": 3680588,
  "checks": {
   "well formed": {
    "pass": true,
