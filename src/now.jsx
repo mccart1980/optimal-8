@@ -186,19 +186,47 @@ export function Checklist({ rows, ticks, onTick, onShow }) {
 /* ================================================================
    THE ROUTINE RUNNER — the morning and evening routines, one card at a
    time, each card exactly as home-routines.md writes it: the name, its
-   own words, then one line — HOLD with a clock, or the reps with none.
+   own words, then one line — a clock, or the reps with none.
 
-   A HOLD card gives 8 seconds of GET SET with the card on screen, the
-   3-2-1 at its end, then the clock on the work sound; "at halfway" in its
-   words buzzes once at halfway; a hold of 10 seconds or more gets the 3-2-1,
-   one of 30 or more the timekeeper's clapper with ten seconds left, as
-   every timer in the app does; at zero the rest sound (the bell after the
-   last card) and the next card comes up. A REPS card has no clock and
-   never moves on by itself: DONE ▶ does. ◀ and ▶ are on every card.
+   Every clock says what it's for, in words, under it:
+   · GET INTO POSITION — the changeover before a timed card: 15 seconds
+     to move and set up (10 when it's the other side of the same move,
+     in the same spot), I'M READY to start sooner; 3-2-1 at its end.
+   · HOLD — stay in the position until the bell. KEEP MOVING — a move
+     done non-stop until the bell (the primal lines, and anything timed
+     as practice time).
+   The sounds are the fight timer's: one strike of the bell starts the
+   clock, the timekeeper's clapper with ten seconds left (any card of 20
+   seconds or more), the 3-2-1, and three strikes of the bell end the
+   card; six at the end of the routine. "At halfway" buzzes, beeps and
+   shows what to do then. A REPS card has no clock and never moves on by
+   itself: DONE ▶ does. What's next is on every card, and ◀ and ▶ too.
    `at` is the card the day is on (cards.length is DONE); `onAt` keeps it.
+   `onSound(patch)`, when given, lets the card switch the bells on, or on
+   for a phone on silent too.
    ================================================================ */
-export const GET_SET = 8;
-export function RoutineRunner({ cards, sound, colour, at, onAt, onEnd, label }) {
+export const GET_SET = 15;      /* seconds to get into position for a timed card */
+export const SIDE_SWAP = 10;    /* the other side of the same move, in the same spot */
+/* a card's name without its side: "COUCH STRETCH — RIGHT KNEE DOWN" is "COUCH STRETCH" */
+const moveOf = (n) => String(n || "").replace(/\s*—\s*(RIGHT|LEFT)\b.*$/i, "").replace(/\s*—\s*\d+ OF \d+$/i, "").trim();
+export const setSecs = (cards, i) => {
+  const c = cards[i], p = cards[i - 1];
+  return c && p && moveOf(c.n) === moveOf(p.n) && moveOf(c.n) !== String(c.n).trim() ? SIDE_SWAP : GET_SET;
+};
+/* a timed card that is a move done non-stop, not a position held */
+export const movingCard = (c) => !!c && c.kind === "hold" && ((!!c.lv && /^pm_/.test(c.lv)) || /practice time/i.test(c.amt || ""));
+/* what a card's "at halfway" asks for */
+const halfwayOf = (w) => { const m = String(w || "").match(/\bAt halfway[:,]?\s*([\s\S]+)$/i), t = m ? m[1].trim() : ""; return t ? t.charAt(0).toUpperCase() + t.slice(1) : ""; };
+/* what the clock is for, in a line */
+const WHY = {
+  set: "Move into the position on this card. The clock starts by itself on the bell — tap I'M READY to start now.",
+  hold: "Hold the position below until the bell, breathing out slowly. Three bells end it and the next card comes up.",
+  moving: "Keep the move going, non-stop, until the bell. Turn round when you run out of room; take a breath if it gets ragged.",
+  reps: "No clock: do the reps at your own pace, then tap DONE.",
+  paused: "Paused. GO ON carries on from here.",
+  idle: "Tap START: you get time to get into position, then the bell starts the clock.",
+};
+export function RoutineRunner({ cards, sound, colour, at, onAt, onEnd, label, soundMode, onSound }) {
   const n = cards.length;
   const start = Math.max(0, Math.min(n, Number(at) || 0));
   const [s, setS0] = useState({ i: start, ph: "idle", left: start < n && cards[start].kind === "hold" ? cards[start].secs : 0, half: false, armed: false });
@@ -212,21 +240,25 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, onEnd, label }) 
   const ended = useRef(onEnd); ended.current = onEnd;
   const beep = useCallback((f, ms) => { if (sound) tone(f, ms); }, [sound]);
   const cue = useCallback((name) => { if (sound) play(name); }, [sound]);
-  /* the screen kept on while GET SET or a hold runs, as a timer keeps it (screen.js): a locked phone plays no clapper */
+  /* the screen kept on while GET INTO POSITION or a hold runs, as a timer keeps it (screen.js): a locked phone plays no clapper */
   useEffect(() => { holdScreen("routine", s.ph === "set" || s.ph === "run"); }, [s.ph]);
   useEffect(() => () => holdScreen("routine", false), []);
   /* each sound once: the 3-2-1 once a second, the clapper once a hold */
   const once = (key, name) => { if (said.current.indexOf("|" + key + "|") >= 0) return; said.current = (said.current + "|" + key + "|").slice(-200); cue(name); };
-  /* a card coming up: a HOLD card gets its GET SET once the routine is going */
+  /* the changeover into a timed card */
+  const setUp = (i, armed) => { const g = setSecs(cards, i); end.current = Date.now() + g * 1000; setS({ i, ph: "set", left: g, half: false, armed }); };
+  /* a card coming up: a timed card gets its changeover once the routine is going */
   const show = (k, armed) => {
     const i = Math.max(0, Math.min(n, k)), c = cards[i];
     said.current = ""; setSee(false);
     if (keep.current) keep.current(i);
     /* (brief 57) the end is only reached by doing the last card (its DONE, or its clock running out): the routine is done */
     if (i >= n && ended.current) ended.current();
-    if (c && c.kind === "hold" && armed) { end.current = Date.now() + GET_SET * 1000; setS({ i, ph: "set", left: GET_SET, half: false, armed }); }
+    if (c && c.kind === "hold" && armed) setUp(i, armed);
     else setS({ i, ph: "idle", left: c && c.kind === "hold" ? c.secs : 0, half: false, armed });
   };
+  /* the clock starts: one strike of the bell */
+  const begin = (cur, c) => { end.current = Date.now() + c.secs * 1000; said.current = ""; cue("bell1"); setS(Object.assign({}, cur, { ph: "run", left: c.secs, half: false, armed: true })); };
   useEffect(() => {
     if (s.ph !== "set" && s.ph !== "run") return undefined;
     const id = setInterval(() => {
@@ -234,19 +266,19 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, onEnd, label }) 
       const rem = Math.ceil((end.current - Date.now()) / 1000);
       if (cur.ph === "set") {
         if (rem > 0) { if (rem <= 3) once(cur.i + "s" + rem, "tick"); if (rem !== cur.left) setS(Object.assign({}, cur, { left: rem })); return; }
-        end.current = Date.now() + c.secs * 1000; said.current = ""; cue("go");
-        setS(Object.assign({}, cur, { ph: "run", left: c.secs, half: false })); return;
+        begin(cur, c); return;
       }
       if (rem > 0) {
         const patch = {};
         if (c.secs >= 10 && rem <= 3) once(cur.i + "r" + rem, "tick");
-        if (c.secs >= 30 && rem <= 10 && rem >= 8) once(cur.i + "w", "warn");
+        if (c.secs >= 20 && rem <= 10 && rem >= 8) once(cur.i + "w", "warn");
         if (c.halfway && !cur.half && rem <= c.secs / 2) { patch.half = true; buzz(200); cue("half"); }
         if (rem !== cur.left) patch.left = rem;
         if (Object.keys(patch).length) setS(Object.assign({}, cur, patch));
         return;
       }
-      buzz([120, 60, 120]); cue(cur.i + 1 < n ? "ease" : "done");
+      /* the card's over: three strikes of the bell; after the last card, six */
+      buzz([120, 60, 120]); cue(cur.i + 1 < n ? "bell2" : "done");
       show(cur.i + 1, true);
     }, 250);
     return () => clearInterval(id);
@@ -254,7 +286,9 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, onEnd, label }) 
   const go = () => { const cur = ref.current, c = cards[cur.i]; if (!c) return;
     if (cur.ph === "set" || cur.ph === "run") { setS(Object.assign({}, cur, { ph: cur.ph === "set" ? "pset" : "pause", left: Math.max(0, Math.ceil((end.current - Date.now()) / 1000)) })); return; }
     if (cur.ph === "pause" || cur.ph === "pset") { end.current = Date.now() + cur.left * 1000; setS(Object.assign({}, cur, { ph: cur.ph === "pset" ? "set" : "run", armed: true })); return; }
-    end.current = Date.now() + GET_SET * 1000; setS(Object.assign({}, cur, { ph: "set", left: GET_SET, half: false, armed: true })); beep(660, 80); };
+    setUp(cur.i, true); beep(660, 80); };
+  /* I'M READY: the changeover cut short, the clock on the bell now */
+  const ready = () => { const cur = ref.current, c = cards[cur.i]; if (!c || (cur.ph !== "set" && cur.ph !== "pset")) return; buzz(30); begin(cur, c); };
   if (!n) return null;
   if (s.i >= n) return (
     <div data-testid="routine-runner" className="rise" style={{ marginTop: 16, display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
@@ -264,13 +298,21 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, onEnd, label }) 
       </div>
       <BigBtn on={() => show(n - 1, false)} c={C.ash} s={{ marginTop: 14 }}>◀ BACK TO THE LAST CARD</BigBtn>
     </div>);
-  const c = cards[s.i], hold = c.kind === "hold";
+  const c = cards[s.i], hold = c.kind === "hold", mov = movingCard(c);
   const going = s.ph === "set" || s.ph === "run";
   /* the figure for this card, if it has one; opening it stops a running clock, which stays stopped until GO ON */
   const fig = figureOf(c);
   const look = () => { const cur = ref.current; if (cur.ph === "set" || cur.ph === "run") go(); setSee(true); };
   const setting = s.ph === "set" || s.ph === "pset";
   const frac = hold && !setting && c.secs ? Math.max(0, Math.min(1, 1 - s.left / c.secs)) : 0;
+  const what = !hold ? "REPS " + c.amt : setting ? "GET INTO POSITION" : mov ? "KEEP MOVING" : "HOLD";
+  const why = !hold ? WHY.reps : s.ph === "pause" || s.ph === "pset" ? WHY.paused : s.ph === "set" ? WHY.set : s.ph === "run" ? (mov ? WHY.moving : WHY.hold) : WHY.idle;
+  const half = c.halfway ? halfwayOf(c.words) : "";
+  const next = cards[s.i + 1];
+  /* the primal lines: the level is the move itself — it leads the card's words */
+  const ladder = !!c.lv && /^pm_/.test(c.lv) && !!c.level;
+  const levelEl = c.level ? <p data-testid="routine-level" style={Object.assign({}, ladder ? bdy : mno, { margin: ladder ? "6px 0 0" : "10px 0 0", fontSize: T3, fontWeight: ladder ? 700 : 400, lineHeight: 1.5, color: C.chalk })}>{c.level}</p> : null;
+  const quiet = !sound || soundMode !== "loud";
   return (
     <div data-testid="routine-runner" data-routine-card={s.i + 1} data-kind={c.kind} style={{ marginTop: 16 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -280,21 +322,42 @@ export function RoutineRunner({ cards, sound, colour, at, onAt, onEnd, label }) 
       <div key={s.i} className="slide" style={{ background: C.raise, borderRadius: RAD.l, padding: 16, marginTop: 10, overflow: "hidden", position: "relative" }}>
         <h3 data-testid="routine-name" style={Object.assign({}, dsp, { margin: 0, fontSize: T1, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.1, color: C.chalk, overflowWrap: "anywhere" })}>{c.n}</h3>
         <div data-testid="routine-dose" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginTop: 12 }}>
-          <span style={Object.assign({}, mno, { fontSize: T2, fontWeight: 700, color: setting ? C.warn : C.accent, letterSpacing: .6 })}>{hold ? (setting ? "GET SET" : "HOLD") : "REPS " + c.amt}</span>
-          {hold ? <span data-testid="routine-clock" style={Object.assign({}, big, { fontSize: 64, fontWeight: 700, color: setting ? C.ash : C.chalk, lineHeight: 1, letterSpacing: -1 })}>{mmss(s.left)}</span> : null}
+          <span style={Object.assign({}, mno, { fontSize: T2, fontWeight: 700, color: setting ? C.warn : C.accent, letterSpacing: .6 })}>{what}</span>
+          {hold ? <span data-testid="routine-clock" style={Object.assign({}, big, { fontSize: 64, fontWeight: 700, color: setting ? C.warn : C.chalk, lineHeight: 1, letterSpacing: -1 })}>{mmss(s.left)}</span> : null}
         </div>
+        {/* what the clock is for, every moment it's on the card */}
+        <p data-testid="routine-why" style={Object.assign({}, bdy, { margin: "8px 0 0", fontSize: T3, lineHeight: 1.45, color: setting ? C.warn : C.chalk })}>{why}</p>
         {hold ? <div aria-hidden="true" style={{ height: 6, borderRadius: 999, background: soft(C.chalk), overflow: "hidden", marginTop: 12 }}><div style={{ width: (frac * 100) + "%", height: "100%", background: C.accent, borderRadius: 999, transition: "width .3s linear" }} /></div> : null}
+        {/* at halfway: what to do, the moment it's time */}
+        {half && s.half && s.ph === "run" ? <div data-testid="routine-halfway" role="status" style={{ marginTop: 12, background: soft(C.warn), borderRadius: RAD.m, padding: "10px 12px" }}>
+          <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 800, letterSpacing: .6, color: C.warn })}>HALFWAY — NOW</div>
+          <div style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, lineHeight: 1.45, color: C.chalk, marginTop: 4 })}>{half}</div>
+        </div> : null}
         <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
           <BigBtn on={() => show(s.i - 1, s.armed)} c={C.ash} dis={s.i === 0} s={{ flex: 1 }} label="Previous card">◀</BigBtn>
           {hold
-            ? <BigBtn main on={go} c={going ? C.ash : C.accent} fill={!going} s={{ flex: 3 }}>{going ? "PAUSE" : s.ph === "idle" ? "▶ START" : "GO ON"}</BigBtn>
+            ? (s.ph === "set"
+              ? <BigBtn main on={ready} c={C.accent} fill s={{ flex: 3 }} label="I'm ready, start the clock">I'M READY ▶</BigBtn>
+              : <BigBtn main on={go} c={going ? C.ash : C.accent} fill={!going} s={{ flex: 3 }}>{going ? "PAUSE" : s.ph === "idle" ? "▶ START" : "GO ON"}</BigBtn>)
             : <BigBtn main on={() => { buzz(30); show(s.i + 1, true); }} c={C.accent} fill s={{ flex: 3, fontSize: T2 }} label="Done, next card">DONE ▶</BigBtn>}
           {/* looking ahead stops at the last card: past it is DONE, and only doing the card gets there */}
           <BigBtn on={() => show(s.i + 1, s.armed)} c={C.ash} dis={s.i >= n - 1} s={{ flex: 1 }} label="Next card">▶</BigBtn>
         </div>
-        <p data-testid="routine-words" style={Object.assign({}, bdy, { margin: "16px 0 0", fontSize: T3, lineHeight: 1.5, color: C.ash })}>{c.words}</p>
-        {c.level ? <p data-testid="routine-level" style={Object.assign({}, mno, { margin: "10px 0 0", fontSize: T3, lineHeight: 1.5, color: C.chalk })}>{c.level}</p> : null}
+        {s.ph === "set" ? <BigBtn on={go} c={C.ash} s={{ marginTop: 8 }}>PAUSE</BigBtn> : null}
+        {/* HOW: the move first (the primal lines' level is the move), then the card's own words */}
+        <div style={Object.assign({}, mno, { marginTop: 18, fontSize: T3, fontWeight: 800, letterSpacing: .6, color: C.ash })}>{ladder ? "YOUR MOVE" : "HOW TO DO IT"}</div>
+        {ladder ? levelEl : null}
+        <p data-testid="routine-words" style={Object.assign({}, bdy, { margin: "8px 0 0", fontSize: T3, lineHeight: 1.5, color: ladder ? C.ash : C.chalk })}>{c.words}</p>
+        {!ladder ? levelEl : null}
         {fig ? <ShowMeBtn on={look} /> : null}
+        {next ? <div data-testid="routine-next" style={Object.assign({}, mno, { marginTop: 16, paddingTop: 12, borderTop: "1px solid " + C.line, fontSize: T3, color: C.ash, lineHeight: 1.4 })}>
+          {"NEXT: " + next.n + (next.kind === "hold" ? " · " + (movingCard(next) ? "KEEP MOVING " : "HOLD ") + mmss(next.secs) : " · REPS " + next.amt)}</div>
+          : <div data-testid="routine-next" style={Object.assign({}, mno, { marginTop: 16, paddingTop: 12, borderTop: "1px solid " + C.line, fontSize: T3, color: C.ash })}>THE LAST CARD</div>}
+        {/* no bells: say why, and put it right in one tap */}
+        {onSound && quiet && s.i === 0 && s.ph === "idle" ? <div data-testid="routine-sound" style={{ marginTop: 14, background: soft(C.warn), borderRadius: RAD.m, padding: "10px 12px" }}>
+          <div style={Object.assign({}, bdy, { fontSize: T3, lineHeight: 1.45, color: C.chalk })}>{!sound ? "The bells are switched off, so the clocks are silent." : "On silent, the phone mutes the bells."}</div>
+          <BigBtn on={() => onSound({ sound: true, soundMode: "loud" })} c={C.warn} s={{ marginTop: 8 }} label="Play the bells, even on silent">PLAY THE BELLS, EVEN ON SILENT</BigBtn>
+        </div> : null}
       </div>
       {fig && see ? <ShowMe fig={fig} onClose={() => setSee(false)} /> : null}
     </div>);

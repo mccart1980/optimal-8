@@ -2175,7 +2175,7 @@ function Today(props) {
     startTimer, onSetMax, autoRest, addBody,
     calis, taper, rangeWeek, campLabel, peakHR, setEasyPeak,
     morning, setMorning, weekDates, st, imRec, setTick,
-    checkA, setCheckA, readNow, openTool, sound, flowAt, setFlowAt, photoPrompt,
+    checkA, setCheckA, readNow, openTool, sound, soundMode, setSound, flowAt, setFlowAt, photoPrompt,
     fday, setFday, menu, cook, fuelPhase, stopTimer, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage, toPage,
   } = props;
 
@@ -2917,7 +2917,7 @@ function Today(props) {
             <div>
               <CardHead name={cur.n} desc={cur.desc} pres={cur.s} colour={cur.colour} />
               {/* (brief 57) finishing the last card ticks the step; a step not ticked opens on a card, never on the end */}
-              <RoutineRunner key={dk + cur.id} cards={cur.runner} sound={sound} colour={cur.colour}
+              <RoutineRunner key={dk + cur.id} cards={cur.runner} sound={sound} soundMode={soundMode} onSound={setSound} colour={cur.colour}
                 at={cur.done ? (log[rtKey(cur.id)] || {}).i : Math.min(Number((log[rtKey(cur.id)] || {}).i) || 0, cur.runner.length - 1)}
                 onAt={(i) => { const n = Object.assign({}, logRef.current); n[rtKey(cur.id)] = { i }; setLog(n); }}
                 onEnd={() => { if (!cur.done) cur.mark(true); }} />
@@ -4366,7 +4366,7 @@ export default function App() {
     weekStats, addBody,
     calis, setCalis, taper: taperNow, checkA, setCheckA, readNow,
     openTool: (t) => setTool(t.kind === "rangetests" || t.kind === "movetests" ? { kind: t.kind, macro: shown.macro, week: shown.week } : t),
-    sound: st.sound, flowAt, setFlowAt,
+    sound: st.sound, soundMode: st.soundMode, setSound: (patch) => setSt(Object.assign({}, st, patch)), flowAt, setFlowAt,
     rangeWeek: shownRangeWeek, campLabel,
     openRangeTests: () => setTool({ kind: "rangetests", macro: shown.macro, week: shown.week }),
     /* the food and the water */

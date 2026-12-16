@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, act, cleanup } from "@testing-library/react";
 import homeMd from "../home-routines.md?raw";
 import App, { sessionCatalog, rangeRoutine } from "./App.jsx";
-import { RoutineRunner, GET_SET } from "./now.jsx";
+import { RoutineRunner, GET_SET, SIDE_SWAP } from "./now.jsx";
 import { LIBRARY } from "./library.js";
 import { SIGHS, MORNING_FIVE, RANGE_CARDS, FIGHT_WEEK_CARDS, KEEP_CARDS, MOVE_CARDS, SKILL_CARDS, skillCards } from "./routines.js";
 
@@ -117,15 +117,19 @@ describe("how a routine card runs", () => {
   afterEach(() => { cleanup(); vi.useRealTimers(); });
   const tick = (ms) => act(() => { vi.advanceTimersByTime(ms); });
 
-  it("a HOLD card: 8 seconds of GET SET, the clock, then the next card by itself; a REPS card never moves on", () => {
+  it("a HOLD card: 15 seconds to get into position, the clock, then the next card by itself; a REPS card never moves on", () => {
     render(<RoutineRunner cards={RANGE_CARDS} sound={false} />);
     const name = () => screen.getByTestId("routine-name").textContent;
     expect(name()).toBe("SETTLE");
     fireEvent.click(screen.getByRole("button", { name: "START" }));
-    expect(screen.getByTestId("routine-dose").textContent).toMatch(/^GET SET/);
-    expect(screen.getByTestId("routine-clock").textContent).toBe("0:0" + GET_SET);
+    expect(screen.getByTestId("routine-dose").textContent).toMatch(/^GET INTO POSITION/);
+    expect(screen.getByTestId("routine-clock").textContent).toBe("0:" + GET_SET);
+    /* what the clock is for is said on the card */
+    expect(screen.getByTestId("routine-why").textContent).toMatch(/Move into the position/);
     tick(GET_SET * 1000 + 500);
     expect(screen.getByTestId("routine-dose").textContent).toMatch(/^HOLD/);
+    expect(screen.getByTestId("routine-why").textContent).toMatch(/Hold the position below until the bell/);
+    expect(screen.getByTestId("routine-next").textContent).toBe("NEXT: FOAM ROLLER — ARCH OVER IT · REPS " + RANGE_CARDS[1].amt);
     tick(61 * 1000);
     expect(name()).toBe("FOAM ROLLER — ARCH OVER IT");
     /* a REPS card: no clock, and ten minutes later it is still there */
@@ -134,6 +138,28 @@ describe("how a routine card runs", () => {
     expect(screen.queryByTestId("routine-clock")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Done, next card" }));
     expect(name()).toBe("FOAM ROLLER — THE STIFFEST SPOT");
+  });
+
+  it("I'M READY starts the clock at once; the other side of the same move gets 10 seconds to change over", () => {
+    render(<RoutineRunner cards={RANGE_CARDS} sound={false} at={3} />);
+    expect(screen.getByTestId("routine-name").textContent).toBe("OPEN BOOK — RIGHT ARM");
+    fireEvent.click(screen.getByRole("button", { name: "START" }));
+    expect(screen.getByTestId("routine-clock").textContent).toBe("0:" + GET_SET);
+    fireEvent.click(screen.getByRole("button", { name: "I'm ready, start the clock" }));
+    expect(screen.getByTestId("routine-dose").textContent).toMatch(/^HOLD/);
+    tick((RANGE_CARDS[3].secs + 0.5) * 1000);
+    expect(screen.getByTestId("routine-name").textContent).toBe("OPEN BOOK — LEFT ARM");
+    expect(screen.getByTestId("routine-dose").textContent).toMatch(/^GET INTO POSITION/);
+    expect(screen.getByTestId("routine-clock").textContent).toBe("0:" + SIDE_SWAP);
+  });
+
+  it("at halfway the card shows what to do then", () => {
+    render(<RoutineRunner cards={RANGE_CARDS} sound={false} at={3} />);
+    fireEvent.click(screen.getByRole("button", { name: "START" }));
+    fireEvent.click(screen.getByRole("button", { name: "I'm ready, start the clock" }));
+    expect(screen.queryByTestId("routine-halfway")).toBe(null);
+    tick((RANGE_CARDS[3].secs / 2 + 1) * 1000);
+    expect(screen.getByTestId("routine-halfway").textContent).toMatch(/^HALFWAY — NOW[A-Z]/);
   });
 
   it("a REPS card opened on its own doesn't move on either", () => {

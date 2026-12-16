@@ -92,6 +92,8 @@ describe("SHOW ME on a movement card", () => {
     render(<RoutineRunner cards={RANGE} sound={false} />);
     const main = () => runner().querySelector('button[data-main="1"]');
     fireEvent.click(main());
+    expect(main().textContent).toBe("I'M READY");
+    fireEvent.click(main());
     expect(main().textContent).toBe("PAUSE");
     fireEvent.click(screen.getByTestId("showme-open"));
     expect(main().textContent).toBe("GO ON");
@@ -100,6 +102,18 @@ describe("SHOW ME on a movement card", () => {
     expect(screen.queryByTestId("showme")).toBe(null);
     fireEvent.click(main());
     expect(main().textContent).toBe("PAUSE");
+  });
+  it("opening it while getting into position stops that clock too; GO ON carries on with it", () => {
+    render(<RoutineRunner cards={RANGE} sound={false} />);
+    const main = () => runner().querySelector('button[data-main="1"]');
+    fireEvent.click(main());
+    expect(main().textContent).toBe("I'M READY");
+    fireEvent.click(screen.getByTestId("showme-open"));
+    expect(main().textContent).toBe("GO ON");
+    fireEvent.click(screen.getByTestId("showme-close"));
+    fireEvent.click(main());
+    expect(main().textContent).toBe("I'M READY");
+    expect(within(runner()).getByTestId("routine-dose").textContent).toMatch(/^GET INTO POSITION/);
   });
   it("a card that isn't running stays not running", () => {
     render(<RoutineRunner cards={RANGE} sound={false} />);
