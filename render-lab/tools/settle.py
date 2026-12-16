@@ -29,6 +29,7 @@ from skinning import Skin  # noqa: E402
 
 GIVE = {"soft": 0.008, "held": 0.004}     # a pad gives a little under the body; a bar presses in a little
 PASSES = 6                                 # measure and correct this many times; after the first, the seat and back move
+FLOOR_GIVE = 0.006                         # how far a sole may press into the rubber floor (the check allows 1 cm)
 MOVE_LIMIT = 12.0                          # degrees a joint's bend may differ from the app's after settling
 LEG_ON_FLOOR = 20.0                        # hips and knees, when the body is lifted out of the floor onto it
 DAMP = 0.6                                 # by 0.6 of what's measured (the thighs, seat and back pull on each other on a bench)
@@ -312,7 +313,8 @@ def measure(M, sk, cfg):
             elif all(g < 0 for g in gs):
                 drop = max(gs)                                          # every foot sinking (a landing): the body comes up
         for j, g in planted.items():
-            foot[i, j] = -g
+            # a sole may press 6 mm into the rubber floor (the check allows 10): a sinking foot comes up only past that
+            foot[i, j] = -g if g > 0 else -min(0.0, g + FLOOR_GIVE)
         if abs(drop) > 0.001:
             body[i] = body[i] + np.array([0, 0, -drop])
         # hanging: the body goes wherever puts the athlete's hands on the bar as the app's hands are (the bar stays put)
