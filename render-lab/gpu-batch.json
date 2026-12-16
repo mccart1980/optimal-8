@@ -16,8 +16,8 @@
  "cloud": "COMMUNITY",
  "pods": 2,
  "max_rate_usd_an_hour": 0.69,
- "max_spend_usd": 1.6,
+ "max_spend_usd": 1.8,
  "total_budget_usd": 20.5,
- "max_minutes": 100,
- "note": "films 1: the main lifts first (test 3 filmed fine at 5.4 s a frame, $0.74; its films were lost to a push that now can't fail)"
+ "max_minutes": 75,
+ "note": "films 1 again: the main lifts (the cap must cover every machine at full price for max_minutes: 2 x $0.69 x 75 min = $1.73)"
 }
