@@ -83,7 +83,12 @@ def follow_logs(pid, path, stop):
 
 
 def frames_in_batch(c):
-    """runs the planner (settling included) on this machine for the GPU batch's exercises, to count frames"""
+    """the frames each of the GPU batch's exercises takes: from the library (render-lab/library.json) at 30 a second,
+    else by running the planner (settling included) on this machine"""
+    lib = json.load(open(os.path.join(LAB, "library.json")))
+    have = {e["id"]: e["frames_30"] for e in lib["exercises"]}
+    if int(c.get("fps", 30)) == 30 and all(i in have for i in c["exercises"]):
+        return {i: have[i] for i in c["exercises"]}
     env = dict(os.environ)
     bpath = os.path.join(LAB, "batch.json")
     keep = open(bpath).read()
