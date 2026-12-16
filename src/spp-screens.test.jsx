@@ -608,6 +608,26 @@ describe("the landmine presses, the side neck raise and the medicine-ball drops"
     expect(test).toContain("Load-Velocity Profile — Bench Throw");
     expect(sets(pick("One-Arm Landmine Push Press"))).toEqual(["3 × 3 each side", 3]);
   });
+  it("(brief 70) a profile drawn from another day's card: Tuesday's bench profile done on the Wednesday, and that card says DRAWN TODAY with SEE HOW YOU DID", async () => {
+    await at(2026, 11, 25, live());
+    fireEvent.click(within(screen.getByTestId("day-strip")).getByRole("button", { name: "TUE" }));
+    const card = pick("Load-Velocity Profile — Bench");
+    fireEvent.click(within(card).getByRole("button", { name: "DRAW THE PROFILE" }));
+    const sheet = screen.getByRole("dialog", { name: "DRAW THE PROFILE" });
+    ["1.02", "0.9", "0.76", "0.6"].forEach((v) => {
+      fireEvent.change(sheet.querySelector("input"), { target: { value: v } });
+      fireEvent.click(sheet.querySelector('button[data-main="1"]'));
+      fireEvent.click(within(sheet).getByRole("button", { name: "SKIP THE REST" }));
+    });
+    fireEvent.change(sheet.querySelector("input"), { target: { value: "0.52" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Finish, see how you did" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "HOW YOU DID" })).getByRole("button", { name: "Back to the session" }));
+    /* the speeds carry the day they were typed, and the card reads its status on that day */
+    expect(saved().profiles.bench.points.map((x) => x.d)).toEqual(Array(5).fill("2026-11-25"));
+    const now = screen.getByTestId("now-card");
+    expect(within(now).getByTestId("profile-card-result").textContent).toBe("DRAWN TODAY · YOUR FIRST PROFILE");
+    expect(within(now).getByRole("button", { name: "SEE HOW YOU DID" })).toBeInTheDocument();
+  });
   it("Wednesday: the side neck raise and the medicine-ball drops, back to back, after the lateral raise and before the nasal run; the neck's set goes straight into the drops, the drops' set starts 0:45; two sets each in week 4; they run on a red morning", async () => {
     await at(2026, 11, 4, live());
     const rows = wholeDay();
