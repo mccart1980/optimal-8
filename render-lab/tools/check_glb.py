@@ -116,7 +116,8 @@ def check(glb_path, motion_path):
     else:
         col = acc(prim["attributes"]["COLOR_0"])[:, :3] if "COLOR_0" in prim["attributes"] else np.zeros((len(pos), 3))
         reds = int(((col[:, 0] > 0.6) & (col[:, 1] < 0.25)).sum())
-    ok["working muscles coloured"] = {"pass": reds > 50 or not M.get("main"), "detail": f"{reds} points of skin red for {', '.join(M.get('main') or [])}"}
+    # a small working muscle (the rotator cuff) colours about 50 points; 30 is still plainly coloured, an empty map is 0
+    ok["working muscles coloured"] = {"pass": reds >= 30 or not M.get("main"), "detail": f"{reds} points of skin red for {', '.join(M.get('main') or [])}"}
     ok["nothing broken"] = {"pass": idx.max() < len(pos) and J.max() < len(sk["joints"]) and np.allclose(W4.sum(1), 1, atol=5e-3),
                             "detail": f"{len(idx) // 3} triangles, weights sum to 1, every index in range"}
     ok["small enough for phones"] = {"pass": res["bytes"] < 8e6, "detail": f"{res['bytes'] / 1e6:.2f} MB"}

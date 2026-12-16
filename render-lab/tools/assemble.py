@@ -43,8 +43,8 @@ for ex in plan["exercises"]:
     # the movement against the app's own: settling may move him onto the equipment, never change the exercise
     mv = plan.get("settle", {}).get(eid, {}).get("movement")
     if mv:
-        res["checks"]["movement true to the app"] = {"pass": mv["largest_change_deg"] <= 12.0,
-                                                     "detail": f"largest change to a joint's bend {mv['largest_change_deg']} degrees ({mv['joint']}); 12 at most"}
+        res["checks"]["movement true to the app"] = {"pass": mv.get("pass", mv["largest_change_deg"] <= 12.0),
+                                                     "detail": mv.get("detail") or f"largest change to a joint's bend {mv['largest_change_deg']} degrees ({mv['joint']}); 12 at most"}
     have = {int(os.path.basename(f)[len(eid) + 1:-4]) for f in files}
     if plan["quality"] == "probe":           # a probe films two frames and keeps the numbers
         import shutil

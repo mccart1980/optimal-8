@@ -53,7 +53,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q numpy pillow
-      - name: Settle every exercise of the batch onto its equipment, 60 poses a second
+      - name: Settle every exercise of the batch onto its equipment, 30 poses a second (as the films, so the 3D and the films are the same movement)
         run: |
           mkdir -p out3d
           python3 - <<'PY'
@@ -63,7 +63,7 @@ jobs:
           json.dump({"exercises": [{"id": i, "name": byid[i]["name"]} for i in ids]}, open("plan3d.json", "w"))
           open("ids.txt", "w").write(" ".join(ids))
           PY
-          LAB_FPS=60 python3 render-lab/tools/settle.py render-lab/build/motion3d $(cat ids.txt) > out3d/settle-${{ matrix.batch }}.log 2>&1 || { tail -60 out3d/settle-${{ matrix.batch }}.log; exit 1; }
+          LAB_FPS=30 python3 render-lab/tools/settle.py render-lab/build/motion3d $(cat ids.txt) > out3d/settle-${{ matrix.batch }}.log 2>&1 || { tail -60 out3d/settle-${{ matrix.batch }}.log; exit 1; }
           tail -5 out3d/settle-${{ matrix.batch }}.log
           cp render-lab/build/motion3d/settle_report.json out3d/settle-report-${{ matrix.batch }}.json
           cp render-lab/build/motion3d/summary.json out3d/summary-${{ matrix.batch }}.json

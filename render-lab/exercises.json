@@ -1,5 +1,5 @@
 {
- "_about": "Per-exercise settings for the studio render lab. held: the pose keys of equipment the hands carry (they move with the athlete's hands). hold: 'both' when one thing is held in both hands (a bar), 'each' when each hand holds its own (dumbbells). camera: { az, el } in radians: az 0 looks from the athlete's right, pi from his left, pi/2 from in front; el lifts the camera. Optional: exposure (stops, + brighter), lights: { key, top, rim, fill, kick } in watts. hang: true for exercises hanging from a fixed bar (pull-ups): the body goes where puts the hands on the bar (found by itself too, when both hands hold a fixed bar and the feet are off the floor).",
+ "_about": "Per-exercise settings for the studio render lab. held: the pose keys of equipment the hands carry (they move with the athlete's hands). hold: 'both' when one thing is held in both hands (a bar), 'each' when each hand holds its own (dumbbells) or only one hand holds anything; 'none' when the moving equipment is worn, not held (a dip belt, a neck harness, an ankle strap): it is placed on the athlete as the app has it and never pushed clear with the hands. camera: { az, el } in radians: az 0 looks from the athlete's right, pi from his left, pi/2 from in front; el lifts the camera. Optional: exposure (stops, + brighter), lights: { key, top, rim, fill, kick } in watts. hang: true for exercises hanging from a fixed bar (pull-ups): the body goes where puts the hands on the bar (found by itself too, when both hands hold a fixed bar and the feet are off the floor).",
  "bench": {
   "held": [
    "bar"
@@ -46,5 +46,65 @@
    "az": 0.6,
    "el": 0.1
   }
+ },
+ "lat_raise": {
+  "hold": "each"
+ },
+ "thumbs_raise": {
+  "hold": "each"
+ },
+ "side_bend": {
+  "hold": "each"
+ },
+ "knee_wall_w": {
+  "hold": "each"
+ },
+ "landmine_press": {
+  "hold": "each"
+ },
+ "cable_in": {
+  "hold": "each"
+ },
+ "cable_out": {
+  "hold": "each"
+ },
+ "cable_turn": {
+  "hold": "each"
+ },
+ "bulgarian": {
+  "hold": "each"
+ },
+ "lever_thumb": {
+  "hold": "each"
+ },
+ "lever_little": {
+  "hold": "each"
+ },
+ "chin_under": {
+  "hold": "none"
+ },
+ "chin_over": {
+  "hold": "none"
+ },
+ "dip": {
+  "hold": "none"
+ },
+ "neck_curl": {
+  "hold": "none"
+ },
+ "neck_ext": {
+  "hold": "none"
+ },
+ "ankle_in": {
+  "hold": "none"
+ },
+ "ankle_out": {
+  "hold": "none"
+ },
+ "toe_cable": {
+  "hold": "none"
+ },
+ "decline_situp": {
+  "hold": "none"
  }
 }

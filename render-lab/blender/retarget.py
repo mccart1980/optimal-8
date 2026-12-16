@@ -306,6 +306,8 @@ class Athlete:
     def held_shift(self, out, fr, pos, hold="both"):
         """how far a piece of equipment the hands hold moves this frame so the bar lies in the athlete's hands: one
         move for a bar in both hands (the middle of the two), each hand's own for dumbbells (the piece nearest it)"""
+        if hold == "none":  # worn, not held (a dip belt, a neck harness, an ankle strap): placed on the athlete as the app has it
+            return np.zeros(3)
         hs = {s: v for s, (v, mode, _) in self.hand_shifts(out, fr).items() if mode != "fixed"}
         if not hs:          # nothing recognised in the hands: keep the app's wrist-to-equipment spacing
             hs = {s: out[s + "Hand"][1] - A2B @ np.array(fr["joints"]["wr" + s[0]]) for s in ("Right", "Left")}
@@ -327,7 +329,7 @@ class Athlete:
                 continue
             t = fr["props"][k]["tube"]
             a0 = A2B @ np.array(t[:3])
-            sh = np.zeros(3) if mode == "fixed" else (hs[side][0] if mode == "each" else self.held_shift(out, fr, a0, "both"))
+            sh = np.zeros(3) if mode in ("fixed", "none") else (hs[side][0] if mode == "each" else self.held_shift(out, fr, a0, "both"))
             a, z, r = a0 + sh, A2B @ np.array(t[3:6]) + sh, fr["props"][k]["r"]
             for f in FINGERS:
                 parent = side + "Hand"

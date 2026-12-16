@@ -87,10 +87,12 @@ function exportMove(id, cfg, settle) {
     const r = retarget(q, J, held, st);
     const JA = withDims(ATH, () => solve(r.q));
     const props = typeof mv.props === "function" ? mv.props(JA, r.q) : (mv.props || []);
+    /* the app's red arrows (ink "hot": which way to push) are never filmed; left out here, the equipment that is filmed
+       is the same in every frame even when the arrows come and go */
     const B = withDims(ATH, () => ANA.bones(JA));
     const joints = {}; JOINTS.forEach((k) => { joints[k] = v3(JA[k]); });
     frames.push({ t: +t.toFixed(5), joints, bones: B.map(frameOf), grip: [JA.gR || 0, JA.gL || 0],
-      toe: { R: { x: v3(JA.tR.x), y: v3(JA.tR.y) }, L: { x: v3(JA.tL.x), y: v3(JA.tL.y) } }, props: props.map((p) => JSON.parse(JSON.stringify(p))), handShift: v3(r.handShift),
+      toe: { R: { x: v3(JA.tR.x), y: v3(JA.tR.y) }, L: { x: v3(JA.tL.x), y: v3(JA.tL.y) } }, props: props.filter((p) => p.ink !== "hot").map((p) => JSON.parse(JSON.stringify(p))), handShift: v3(r.handShift),
       headPitch: settle && settle.head ? +settle.head[i].toFixed(5) : 0, hands: { R: r.q.rh || null, L: r.q.lh || null }, appHands: { R: q.rh || null, L: q.lh || null } });
   }
   /* which bar each hand holds, for the fingers to close round it (blender/retarget.py): the nearest bar or handle (not a plate)

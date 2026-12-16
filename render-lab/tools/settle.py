@@ -29,6 +29,8 @@ from skinning import Skin  # noqa: E402
 
 GIVE = {"soft": 0.008, "held": 0.004}     # a pad gives a little under the body; a bar presses in a little
 PASSES = 6                                 # measure and correct this many times; after the first, the seat and back move
+MOVE_LIMIT = 12.0                          # degrees a joint's bend may differ from the app's after settling
+LEG_ON_FLOOR = 20.0                        # hips and knees, when the body is lifted out of the floor onto it
 DAMP = 0.6                                 # by 0.6 of what's measured (the thighs, seat and back pull on each other on a bench)
 
 
@@ -258,9 +260,22 @@ def measure(M, sk, cfg):
                     handfix[s[0]][i] = -(v - sh)
                 if not hang:
                     worst["hand_gap_cm"].append(float(np.linalg.norm(v - sh)) * 100)
-        # each sole on the ground it stands on: the floor, or the top of a box under it. A foot that can't reach the
-        # ground (the leg already straight: the athlete's legs are a touch shorter than the app's) brings the body down instead
-        drop = 0.0
+        # the body on the floor it lies, sits, kneels or leans on: the athlete is thicker than the app's figure, so where
+        # the app's figure touches the floor his skin would go into it. The body comes up by as much, so he rests on the
+        # floor instead of sinking into it (the feet stay where they stand: the app's leg solver bends the legs to suit)
+        rests = best[1] is not None or "pelvis" in gaps or hang      # held up by something else: a pad, a bench, a bar
+        not_feet = ~feet["R"] & ~feet["L"]
+        low_body = float(V[not_feet, 2].min()) + body[i][2]
+        worst["body_in_floor_cm"] = max(worst.get("body_in_floor_cm", 0.0), max(0.0, -low_body) * 100)
+        if low_body < 0 and not rests:
+            body[i] = body[i] + np.array([0, 0, -low_body])
+            low_body = 0.0
+        # each sole on the ground it stands on: the floor, or the top of a box under it. The feet are where the app's leg
+        # solver reaches for, so each foot is set on the ground by itself. When every foot on the ground floats (the app's
+        # feet sit a little high for the athlete) and nothing else holds him up, the body comes down by the smallest gap
+        # too, so the legs keep the app's bend instead of straightening to reach. A foot that can't reach the ground (the
+        # leg already straight: the athlete's legs are a touch shorter than the app's) brings the body down instead
+        planted = {}
         for j, S in enumerate(("R", "L")):
             pts = V[feet[S]]
             low = pts[:, 2].min()
@@ -278,10 +293,15 @@ def measure(M, sk, cfg):
                 worst["feet_off_floor_cm"] = max(worst["feet_off_floor_cm"], abs(low - ground) * 100)
                 hip, kn, an = P[S.replace("R", "Right").replace("L", "Left") + "UpLeg"][1], P[("Right" if S == "R" else "Left") + "Leg"][1], P[("Right" if S == "R" else "Left") + "Foot"][1]
                 straight = np.linalg.norm(an - hip) > 0.985 * (np.linalg.norm(kn - hip) + np.linalg.norm(an - kn))
-                if low > ground and straight:
-                    drop = max(drop, low - ground)
-                else:
-                    foot[i, j] = ground - low
+                planted[j] = (low - ground, straight)
+        drop = 0.0
+        if planted:
+            if not rests and all(g > 0 for g, _ in planted.values()):
+                drop = min(g for g, _ in planted.values())
+            drop = max([drop] + [g for g, st in planted.values() if g > 0 and st])
+            drop = min(drop, max(low_body, 0.0))                         # never down into the floor
+            for j, (g, st) in planted.items():
+                foot[i, j] = 0.0 if (g > 0 and st) else -g
         if drop > 0.001:
             body[i] = body[i] + np.array([0, 0, -drop])
         # hanging: the body goes wherever puts the athlete's hands on the bar as the app's hands are (the bar stays put)
@@ -430,7 +450,16 @@ def main():
         now = joint_angles(M)
         diff = {k: round(max(abs(a[k] - b[k]) for a, b in zip(app_angles[eid], now)), 1) for k in now[0]}
         worst_k = max(diff, key=diff.get)
-        report[eid]["movement"] = {"largest_change_deg": diff[worst_k], "joint": worst_k, "by_joint": diff}
+        # the limit: 12 degrees for every joint. Where the app has him sitting or lying in the floor (he is bigger than the
+        # app's figure, so resting on the floor lifts his hips while his feet stay down), his hips and knees may bend up
+        # to 20 degrees more or less than the app's, as a bigger body's must; his arms still 12
+        on_floor = (before.get("body_in_floor_cm") or 0.0) >= 1.0
+        limit = {k: (LEG_ON_FLOOR if on_floor and k.split()[0] in ("hip", "knee") else MOVE_LIMIT) for k in diff}
+        over = {k: v for k, v in diff.items() if v > limit[k]}
+        report[eid]["movement"] = {"largest_change_deg": diff[worst_k], "joint": worst_k, "by_joint": diff, "pass": not over,
+                                   "detail": (f"largest change to a joint's bend {diff[worst_k]} degrees ({worst_k}); " +
+                                              (f"12 at most for the arms, {LEG_ON_FLOOR:.0f} for the hips and knees as he rests on the floor" if on_floor else "12 at most") +
+                                              (f"; over: {', '.join(f'{k} {v}' for k, v in over.items())}" if over else ""))}
         print(eid, json.dumps(report[eid]))
     json.dump(report, open(os.path.join(out, "settle_report.json"), "w"), indent=1)
 

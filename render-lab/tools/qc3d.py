@@ -40,7 +40,7 @@ def qc(eid):
     st = settled.get(eid)
     if st and st.get("movement"):
         mv = st["movement"]
-        c["movement true to the app"] = {"pass": mv["largest_change_deg"] <= 12.0, "detail": f"largest change to a joint's bend {mv['largest_change_deg']} degrees ({mv['joint']}); 12 at most"}
+        c["movement true to the app"] = {"pass": mv.get("pass", mv["largest_change_deg"] <= 12.0), "detail": mv.get("detail") or f"largest change to a joint's bend {mv['largest_change_deg']} degrees ({mv['joint']}); 12 at most"}
     else:
         c["movement true to the app"] = {"pass": False, "detail": "no settle report"}
     ck = os.path.join(checks_dir, eid, f"check_{eid}_0000.json")
