@@ -1,0 +1,105 @@
+name: Studio 3D (every exercise, no filming)
+
+# The rotatable 3D version of every on-the-spot exercise in the library (render-lab/library.json), made
+# straight from the app's own movement, settled onto the equipment and checked, with no filming at all.
+# The library's batches run side by side; the checked files land on the branch studio-3d (one commit,
+# replaced each run, so the repository doesn't keep old copies). Free: GitHub's own machines.
+on:
+  push:
+    branches: [studio-render-lab]
+    paths: [".github/workflows/studio-3d.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio-3d
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      batches: ${{ steps.b.outputs.batches }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: b
+        run: python3 -c "import json;l=json.load(open('render-lab/library.json'));print('batches='+json.dumps(list(range(1,len(l['batches'])+1))))" >> "$GITHUB_OUTPUT"
+
+  make:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: ${{ fromJson(needs.plan.outputs.batches) }}
+    name: 3d batch ${{ matrix.batch }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy
+      - name: Settle every exercise of the batch onto its equipment, 60 poses a second
+        run: |
+          mkdir -p out3d
+          python3 - <<'PY'
+          import json
+          l = json.load(open("render-lab/library.json")); n = ${{ matrix.batch }}
+          ids = l["batches"][n - 1]; byid = {e["id"]: e for e in l["exercises"]}
+          json.dump({"exercises": [{"id": i, "name": byid[i]["name"]} for i in ids]}, open("plan3d.json", "w"))
+          open("ids.txt", "w").write(" ".join(ids))
+          PY
+          LAB_FPS=60 python3 render-lab/tools/settle.py render-lab/build/motion3d $(cat ids.txt) > out3d/settle-${{ matrix.batch }}.log 2>&1 || { tail -60 out3d/settle-${{ matrix.batch }}.log; exit 1; }
+          tail -20 out3d/settle-${{ matrix.batch }}.log
+          cp render-lab/build/motion3d/settle.json out3d/settle-${{ matrix.batch }}.json 2>/dev/null || true
+          cp render-lab/build/motion3d/summary.json out3d/summary-${{ matrix.batch }}.json 2>/dev/null || true
+      - name: Make and check each 3D file
+        run: |
+          python3 render-lab/tools/make_3d.py render-lab/build/motion3d plan3d.json out3d out3d/REPORT-${{ matrix.batch }}.md
+          ls -la out3d | head -50
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 3d-${{ matrix.batch }}
+          path: out3d
+          retention-days: 7
+
+  collect:
+    needs: make
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 3d-*
+          path: all3d
+          merge-multiple: true
+      - name: What passed
+        run: |
+          python3 - <<'PY'
+          import glob, json, os
+          rows = []
+          for f in sorted(glob.glob("all3d/*-check.json")):
+              r = json.load(open(f)); i = os.path.basename(f)[:-len("-check.json")]
+              bad = [k + ": " + str(v.get("detail", ""))[:120] for k, v in r.get("checks", {}).items() if not v.get("pass")]
+              rows.append((i, bool(r.get("pass")), "; ".join(bad)))
+          ok = sum(1 for r in rows if r[1])
+          lines = [f"# The 3D versions: {ok} of {len(rows)} passed every check", ""] + [f"- {i}: {'PASSED' if p else 'NOT PASSED — ' + b}" for i, p, b in rows]
+          open("all3d/SUMMARY.md", "w").write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          PY
+      - name: Put them on the branch studio-3d (one commit, replaced each run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd all3d
+          git init -q -b studio-3d
+          git config user.name "studio-3d"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Studio 3D: every on-the-spot exercise, run ${{ github.run_id }} [skip ci]"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" studio-3d
