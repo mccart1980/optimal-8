@@ -59,42 +59,58 @@ nvidia-smi --query-gpu=name,driver_version --format=csv,noheader || true
 /opt/blender/blender --version | head -1
 
 QUALITY=$(python3 -c "import json;print(json.load(open('render-lab/build/plan.json'))['quality'])")
-mkdir -p render-lab/build/frames
+OUT="render-lab/output/gpu/part-$PART"
+rm -rf "$OUT"; mkdir -p "$OUT/logs" render-lab/output/films render-lab/output/3d render-lab/build/frames
+
+# put what's done so far on the branch: after every exercise, so a machine stopped early never loses finished films
+push_results() {
+  git add render-lab/output
+  git commit -q -m "Studio render lab: GPU films, part $PART: $1 [skip ci]" || true
+  pushed=0
+  for i in 1 2 3 4 5 6; do git pull -q --rebase --autostash origin "$BRANCH" && git push -q origin "HEAD:$BRANCH" && { pushed=1; break; }; sleep $((i * 5)); done
+  if [ "$pushed" = 0 ]; then   # never lose paid films: they go on a branch of their own, which needs no merging
+    keep="gpu-films-part-$PART-$(date -u +%Y%m%d%H%M%S)"
+    git push -q origin "HEAD:refs/heads/$keep" && say "the branch was busy: films kept on branch $keep" || say "could not push the films"
+  fi
+}
+
 for ID in ${EXERCISES//,/ }; do
   say "filming $ID"
   mkdir -p "render-lab/build/frames/$ID"
   /opt/blender/blender -b --factory-startup -noaudio -P render-lab/blender/render.py -- \
     --motion "render-lab/build/motion/$ID.json" --out "render-lab/build/frames/$ID" --first 0 --last -1 --quality "$QUALITY" --device OPTIX \
     2>&1 | tee "render-lab/build/frames/$ID/log.txt" | grep -E "^\[lab\]|Error|Traceback|OPTIX|CUDA|device" || true
-  say "$ID: $(ls render-lab/build/frames/$ID/*.png 2>/dev/null | wc -l) frames made"
-done
-
-OUT="render-lab/output/gpu/part-$PART"
-rm -rf "$OUT"; mkdir -p "$OUT/logs" render-lab/output/films render-lab/output/3d
-say "joining and checking"
-python3 render-lab/tools/assemble.py render-lab/build/frames render-lab/build/plan.json "$OUT" || true
-python3 render-lab/tools/make_3d.py render-lab/build/motion render-lab/build/plan.json render-lab/output/3d "$OUT/REPORT.md" || true
-for f in render-lab/build/frames/*/log.txt; do cp "$f" "$OUT/logs/$(basename "$(dirname "$f")").txt"; done
-python3 - <<PY
-import json, shutil, time
-r = json.load(open("$OUT/report.json"))
+  say "$ID: $(ls render-lab/build/frames/$ID/*.png 2>/dev/null | wc -l) frames made; joining and checking"
+  # this exercise alone: joined, checked, its 3D made, and on the branch before the next is filmed
+  python3 - <<PY
+import json
+p = json.load(open("render-lab/build/plan.json"))
+p["exercises"] = [e for e in p["exercises"] if e["id"] == "$ID"]
+p["jobs"] = [j for j in p.get("jobs", []) if j["id"] == "$ID"]
+json.dump(p, open("render-lab/build/plan-one.json", "w"))
+PY
+  mkdir -p "$OUT/$ID"
+  python3 render-lab/tools/assemble.py render-lab/build/frames render-lab/build/plan-one.json "$OUT/$ID" || true
+  python3 render-lab/tools/make_3d.py render-lab/build/motion render-lab/build/plan-one.json render-lab/output/3d "$OUT/$ID/REPORT.md" || true
+  cp "render-lab/build/frames/$ID/log.txt" "$OUT/logs/$ID.txt" || true
+  python3 - <<PY
+import json, os, shutil, time
+r = json.load(open("$OUT/$ID/report.json"))
 for x in r:
     if x.get("pass"):
         for ext in (".mp4", "-sheet.jpg"):
-            shutil.copy(f"$OUT/{x['id']}{ext}", "render-lab/output/films/")
+            if os.path.exists(f"$OUT/$ID/{x['id']}{ext}"):
+                shutil.copy(f"$OUT/$ID/{x['id']}{ext}", "render-lab/output/films/")
 secs = time.time() - $T0
-frames = sum(x["frames_expected"] for x in r)
-json.dump({"seconds": round(secs), "frames": frames, "seconds_a_frame_overall": round(secs / max(frames, 1), 2)}, open("$OUT/timing.json", "w"))
+t = json.load(open("$OUT/timing.json")) if os.path.exists("$OUT/timing.json") else {"frames": 0}
+t["frames"] = t["frames"] + sum(x.get("frames_expected", 0) for x in r)
+t["seconds"] = round(secs); t["seconds_a_frame_overall"] = round(secs / max(t["frames"], 1), 2)
+json.dump(t, open("$OUT/timing.json", "w"))
+print("$ID:", "PASSED" if all(x.get("pass") for x in r) else "NOT PASSED")
 PY
-echo "GPU part $PART: exercises $EXERCISES, $(date -u)" > "$OUT/RUN.txt"
+  rm -f render-lab/build/frames/$ID/*.png             # the film holds them now; the disk stays small
+  echo "GPU part $PART: exercises $EXERCISES, $(date -u)" > "$OUT/RUN.txt"
+  push_results "$ID"
+done
 
-say "putting the results on the branch"
-git add render-lab/output
-git commit -q -m "Studio render lab: GPU films, part $PART ($EXERCISES) [skip ci]" || true
-pushed=0
-for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin "$BRANCH" && git push -q origin "HEAD:$BRANCH" && { pushed=1; break; }; sleep $((i * 5)); done
-if [ "$pushed" = 0 ]; then   # never lose paid films: they go on a branch of their own, which needs no merging
-  keep="gpu-films-part-$PART-$(date -u +%Y%m%d%H%M%S)"
-  git push -q origin "HEAD:refs/heads/$keep" && say "the branch was busy: films kept on branch $keep" || say "could not push the films"
-fi
 say "done"
