@@ -3,11 +3,15 @@
   "id": "bench",
   "name": "Bench press",
   "frames_expected": 132,
-  "frames_rendered": 1,
+  "frames_rendered": 2,
   "checks": {
    "movement true to the app": {
     "pass": true,
     "detail": "largest change to a joint's bend 6.1 degrees (knee R); 12 at most"
+   },
+   "probe": {
+    "pass": true,
+    "detail": "132 frames checked: floor 0.0 cm, equipment 1.8 cm, bar into body 0.1 cm, bar from its place in the hands up to 0.0 cm, fingers into the bar 0.0 cm (base of the hand 1.4 cm), head into a bar 0.0 cm, plates lowest 53.6 cm above the floor"
    }
   },
   "pass": true
