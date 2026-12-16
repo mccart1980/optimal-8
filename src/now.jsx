@@ -216,11 +216,11 @@ export const setSecs = (cards, i) => {
 /* a timed card that is a move done non-stop, not a position held */
 export const movingCard = (c) => !!c && c.kind === "hold" && ((!!c.lv && /^pm_/.test(c.lv)) || /practice time/i.test(c.amt || ""));
 /* what a card's "at halfway" asks for */
-const halfwayOf = (w) => { const m = String(w || "").match(/\bAt halfway:?\s*([\s\S]+)$/i); return m ? m[1].trim() : ""; };
+const halfwayOf = (w) => { const m = String(w || "").match(/\bAt halfway[:,]?\s*([\s\S]+)$/i), t = m ? m[1].trim() : ""; return t ? t.charAt(0).toUpperCase() + t.slice(1) : ""; };
 /* what the clock is for, in a line */
 const WHY = {
   set: "Move into the position on this card. The clock starts by itself on the bell — tap I'M READY to start now.",
-  hold: "Stay in this position until the bell, breathing out slowly. Three bells end it and the next card comes up.",
+  hold: "Hold the position below until the bell, breathing out slowly. Three bells end it and the next card comes up.",
   moving: "Keep the move going, non-stop, until the bell. Turn round when you run out of room; take a breath if it gets ragged.",
   reps: "No clock: do the reps at your own pace, then tap DONE.",
   paused: "Paused. GO ON carries on from here.",

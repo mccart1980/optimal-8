@@ -128,7 +128,7 @@ describe("how a routine card runs", () => {
     expect(screen.getByTestId("routine-why").textContent).toMatch(/Move into the position/);
     tick(GET_SET * 1000 + 500);
     expect(screen.getByTestId("routine-dose").textContent).toMatch(/^HOLD/);
-    expect(screen.getByTestId("routine-why").textContent).toMatch(/Stay in this position until the bell/);
+    expect(screen.getByTestId("routine-why").textContent).toMatch(/Hold the position below until the bell/);
     expect(screen.getByTestId("routine-next").textContent).toBe("NEXT: FOAM ROLLER — ARCH OVER IT · REPS " + RANGE_CARDS[1].amt);
     tick(61 * 1000);
     expect(name()).toBe("FOAM ROLLER — ARCH OVER IT");
@@ -159,7 +159,7 @@ describe("how a routine card runs", () => {
     fireEvent.click(screen.getByRole("button", { name: "I'm ready, start the clock" }));
     expect(screen.queryByTestId("routine-halfway")).toBe(null);
     tick((RANGE_CARDS[3].secs / 2 + 1) * 1000);
-    expect(screen.getByTestId("routine-halfway").textContent).toMatch(/^HALFWAY — NOW/);
+    expect(screen.getByTestId("routine-halfway").textContent).toMatch(/^HALFWAY — NOW[A-Z]/);
   });
 
   it("a REPS card opened on its own doesn't move on either", () => {
