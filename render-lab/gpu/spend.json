@@ -32,7 +32,17 @@
     "hang",
     "dead_hang"
    ]
+  },
+  {
+   "when": "2026-12-16 21:21 UTC",
+   "machines": 1,
+   "minutes": 1.1,
+   "usd": 0.013,
+   "exercises": [
+    "dead_hang",
+    "bench"
+   ]
   }
  ],
- "total_usd": 0.918
+ "total_usd": 0.931
 }
