@@ -23,7 +23,7 @@ on_exit() {
   { echo "GPU part $PART stopped with code $code, $(date -u)"; echo; tail -n 300 /root/pod.log
     for f in render-lab/build/frames/*/log.txt; do [ -f "$f" ] && { echo; echo "== $f"; tail -n 120 "$f"; }; done; } > "$out/FAILED.txt" 2>/dev/null || true
   git add "$out/FAILED.txt" && git commit -q -m "Studio render lab: GPU part $PART stopped early, its log [skip ci]" || true
-  for i in 1 2 3; do git pull -q --rebase origin "$BRANCH" && git push -q origin "HEAD:$BRANCH" && break; sleep 5; done
+  for i in 1 2 3; do git pull -q --rebase --autostash origin "$BRANCH" && git push -q origin "HEAD:$BRANCH" && break; sleep 5; done
 }
 trap on_exit EXIT
 
@@ -91,5 +91,10 @@ echo "GPU part $PART: exercises $EXERCISES, $(date -u)" > "$OUT/RUN.txt"
 say "putting the results on the branch"
 git add render-lab/output
 git commit -q -m "Studio render lab: GPU films, part $PART ($EXERCISES) [skip ci]" || true
-for i in 1 2 3 4 5; do git pull -q --rebase origin "$BRANCH" && git push -q origin "HEAD:$BRANCH" && break; sleep $((i * 5)); done
+pushed=0
+for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin "$BRANCH" && git push -q origin "HEAD:$BRANCH" && { pushed=1; break; }; sleep $((i * 5)); done
+if [ "$pushed" = 0 ]; then   # never lose paid films: they go on a branch of their own, which needs no merging
+  keep="gpu-films-part-$PART-$(date -u +%Y%m%d%H%M%S)"
+  git push -q origin "HEAD:refs/heads/$keep" && say "the branch was busy: films kept on branch $keep" || say "could not push the films"
+fi
 say "done"

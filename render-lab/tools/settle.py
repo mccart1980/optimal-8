@@ -135,6 +135,13 @@ def measure(M, sk, cfg):
                                         min(fr["joints"]["anR"][1], fr["joints"]["anL"][1]) > 0.2 for fr in frames)
     worst["hang"] = hang
     worst["plates_off_floor_cm"] = None
+    # each of the app's ankles: how far above its own lowest, and how fast it moves up or down (metres a second)
+    fps = float(M.get("fps") or 30)
+    ankle_low, ankle_speed = {}, {}
+    for S in ("R", "L"):
+        ah = np.array([f["joints"]["an" + S][1] for f in frames], float)
+        ankle_low[S] = ah - ah.min()
+        ankle_speed[S] = np.abs(np.roll(ah, -1) - np.roll(ah, 1)) / 2 * fps
     plate_low = np.full(n, np.nan)        # the lowest point of the held plates, as the app has them and as filmed
     app_low = np.full(n, np.nan)
     for i, fr in enumerate(frames):
@@ -276,8 +283,8 @@ def measure(M, sk, cfg):
         # each sole on the ground it stands on: the floor, or the top of a box under it. The feet are where the app's leg
         # solver reaches for, so each foot is set on the ground by itself. When every foot on the ground floats (the app's
         # feet sit a little high for the athlete) and nothing else holds him up, the body comes down by the smallest gap
-        # too, so the legs keep the app's bend instead of straightening to reach. A foot that can't reach the ground (the
-        # leg already straight: the athlete's legs are a touch shorter than the app's) brings the body down instead
+        # too, so the legs keep the app's bend instead of straightening (or bending) to suit. A foot is on the ground when
+        # it is near it and the app has it standing: at its lowest, or still; a foot swinging past the floor is left alone
         planted = {}
         for j, S in enumerate(("R", "L")):
             pts = V[feet[S]]
@@ -292,19 +299,16 @@ def measure(M, sk, cfg):
                 top = c[2] + half[2]
                 if abs(loc[0]) < half[0] and abs(loc[1]) < half[1] and abs(low - top) < 0.06:
                     ground = top
-            if abs(low - ground) < 0.04:
+            standing = ankle_low[S][i] < 0.015 or ankle_speed[S][i] < 0.06 or low < ground - 0.003   # (a landing foot never goes in)
+            if abs(low - ground) < 0.04 and standing:
                 worst["feet_off_floor_cm"] = max(worst["feet_off_floor_cm"], abs(low - ground) * 100)
-                hip, kn, an = P[S.replace("R", "Right").replace("L", "Left") + "UpLeg"][1], P[("Right" if S == "R" else "Left") + "Leg"][1], P[("Right" if S == "R" else "Left") + "Foot"][1]
-                straight = np.linalg.norm(an - hip) > 0.985 * (np.linalg.norm(kn - hip) + np.linalg.norm(an - kn))
-                planted[j] = (low - ground, straight)
+                planted[j] = low - ground
         drop = 0.0
         if planted:
-            if not rests and all(g > 0 for g, _ in planted.values()):
-                drop = min(g for g, _ in planted.values())
-            drop = max([drop] + [g for g, st in planted.values() if g > 0 and st])
-            drop = min(drop, max(low_body, 0.0))                         # never down into the floor
-            for j, (g, st) in planted.items():
-                foot[i, j] = 0.0 if (g > 0 and st) else -g
+            if not rests and all(g > 0 for g in planted.values()):
+                drop = min(min(planted.values()), max(low_body, 0.0))   # never down into the floor
+            for j, g in planted.items():
+                foot[i, j] = -g
         if drop > 0.001:
             body[i] = body[i] + np.array([0, 0, -drop])
         # hanging: the body goes wherever puts the athlete's hands on the bar as the app's hands are (the bar stays put)
