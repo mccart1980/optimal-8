@@ -1,0 +1,18 @@
+[
+ {
+  "id": "mb_drops",
+  "name": "Medicine-ball drops",
+  "frames_expected": 68,
+  "frames_rendered": 0,
+  "checks": {
+   "movement true to the app": {
+    "pass": true,
+    "detail": "largest change to a joint's bend 5.9 degrees (hip R); 12 at most for the arms, 20 for the hips and knees as he rests on the floor"
+   },
+   "every frame rendered": {
+    "pass": false,
+    "detail": "missing frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]"
+   }
+  }
+ }
+]
