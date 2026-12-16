@@ -44,7 +44,7 @@ import { auditOn, SPLEEFT_FAST, ARMS_THIRD, BIKE_THIRD, ROUNDS_LIB, T20_LIB, lmP
 import { SIGHS, MORNING_FIVE, RANGE_CARDS, FIGHT_WEEK_CARDS, KEEP_CARDS, MOVE_CARDS, moveRangeCards, sessionCards, upperPushCards, skillCards, ROUTINE_MINS, primalCards, homePushCards, homeHipCards, HOME_PUSH_NAMES } from "./routines.js";
 import { MOVE_SINCE, MOVE_PROGRAM_INTRO, MOVE_PH, moveWeekOf, movePhase, isMoveTestWeek, LEVEL_KEY, levelLine, stepLevel, stepWith, MOVE_TEST_IDS, rangeStandardsMet, jeffersonGate, END_KEY, tendonWeekOf } from "./move.js";
 import { MoveLevels, MoveTests, MoveTrack } from "./move-ui.jsx";
-import { SeasonView, GuideView, ProfileTool, planWords } from "./season-ui.jsx";
+import { SeasonView, GuideView, ProfileTool, planWords, liftName as profileLiftName, VERDICT_HEAD } from "./season-ui.jsx";
 import { programTitle, PROGRAM_NAME } from "./program.js";
 import {
   isTestWeek, isKeepWeek, rangeTitle, RANGE_INTRO,
@@ -82,7 +82,7 @@ import {
 import {
   VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, verdictFor, adjustLoad,
   phaseOfWeek, stopPct, VEL_BAND, campPhaseOfWeek, ballisticPct, isFast, prevReading,
-  speedNote, speedState,
+  speedNote, speedState, profileLifts, profileStatus, BALLISTIC as BALLISTIC_LIFTS,
 } from "./velocity.js";
 import {
   morningFlag, recoveryDrop, easyZone, peakHeartRate, isEasyTimer, easyTimer, ergSlots, ergShapeFor, ergTotal, simFade, sleepWeek,
@@ -1928,7 +1928,16 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     body = (
       <div>
         {tm && !(red && b.hard) ? <BigBtn on={() => run(tm)} c={C.accent} fill={!ran} main={!ran} s={{ marginTop: 16 }}>▶ START{card.kind === "round" ? " THE ROUNDS" : ""}</BigBtn> : null}
-        {b.profile ? <BigBtn on={() => openTool({ kind: "profile" })} c={C.brass} s={{ marginTop: 12 }}>DRAW THE PROFILE</BigBtn> : null}
+        {b.profile ? (() => {
+          /* (brief 70) straight onto this card's lifts, in order: no choosing; once drawn, the card says how it went */
+          const ls0 = profileLifts((card.checks || []).map((x) => ({ id: x.id, n: v(x.n, rx), s: v(x.s, rx) }))), ls = ls0.length ? ls0 : [{ id: b.profile }];
+          const ps = profileStatus(st.profiles, ls, engDay || iso(new Date()));
+          return (<div>
+            {ps.done ? <div data-testid="profile-card-result" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, lineHeight: 1.45, color: ps.kinds.every((k) => k.kind === "faster") ? C.good : C.chalk, marginTop: 14 })}>
+                {"DRAWN TODAY · " + ps.kinds.map((k) => (ls.length > 1 ? profileLiftName(k.id).toUpperCase() + ": " : "") + VERDICT_HEAD[k.kind]).join(" · ")}</div>
+              : ps.typed ? <div data-testid="profile-card-result" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, color: C.ash, marginTop: 14 })}>{"STARTED · " + ps.typed + " OF " + ps.total + " LOADS IN"}</div> : null}
+            <BigBtn on={() => openTool({ kind: "profile", draw: true, lifts: ls })} c={C.brass} fill={!ps.done} s={{ marginTop: 12 }}>{ps.done ? "SEE HOW YOU DID" : ps.typed ? "CARRY ON DRAWING" : "DRAW THE PROFILE"}</BigBtn>
+          </div>); })() : null}
         {outs}
         {fadeUI}
         {stopUI}
@@ -3658,8 +3667,11 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </SetCard>
 
         <SetCard id="speed" title="Loading by bar speed">
-        <Note c={C.chalk} s={{ marginTop: 0 }}>Five loads and their mean speeds draw a line per lift, and the line gives every phase target.</Note>
-        <Btn s={{ width: "100%", marginTop: 12 }} on={openProfile}>OPEN THE PROFILE</Btn>
+        <Note c={C.chalk} s={{ marginTop: 0 }}>Five loads and their mean speeds draw a line per lift, and the line gives every phase target. Each lift's profile opens on its own.</Note>
+        {/* (brief 70) one button a lift: the profile opens on that lift, with nothing to choose inside it */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 12 }}>
+          {VEL_LIFTS.concat(BALLISTIC_LIFTS).map((x) => <Btn key={x.id} s={{ width: "100%" }} label={"Open the " + x.n.toLowerCase() + " profile"} on={() => openProfile(x.id)}>{x.n.toUpperCase()}</Btn>)}
+        </div>
         </SetCard>
 
         <SetCard id="look" title="Look">
@@ -4623,7 +4635,7 @@ export default function App() {
       {plates !== null && plates !== undefined ? <Plates kg={plates} onClose={() => setPlates(null)} /> : null}
       {proto ? <ProtoSheet id={proto} close={() => setProto(null)} /> : null}
       {tool ? (
-        tool.kind === "profile" ? <ProfileTool profiles={st.profiles} setProfiles={(pr) => setSt(Object.assign({}, st, { profiles: pr }))} maxes={maxes} dayIso={dayIso} onClose={() => setTool(null)} />
+        tool.kind === "profile" ? <ProfileTool lifts={tool.lifts} draw={!!tool.draw} sound={st.sound} profiles={st.profiles} setProfiles={(pr) => setSt(Object.assign({}, st, { profiles: pr }))} maxes={maxes} dayIso={dayIso} onClose={() => setTool(null)} />
         : tool.kind === "move" ? <MoveTool sound={st.sound} onClose={() => setTool(null)} />
         : tool.kind === "rangetests" ? (() => { const k = rangeKey(tool.macro || current.macro, tool.week || current.week);
             return <RangeTests week={tool.week || current.week} rangeWeek={rangeWeekOf(tool.macro || current.macro, tool.week || current.week)}
@@ -4749,7 +4761,7 @@ export default function App() {
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
                 {moreSub === "settings" ? <Settings st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
-                    season={season} openProfile={() => setTool({ kind: "profile" })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}
+                    season={season} openProfile={(id) => setTool({ kind: "profile", lifts: [{ id }] })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}
                     comeback={{ on: cbOn, can: !!curRow && (curRow.program === "spp" || (curRow.program === "camp" && curRow.id !== "FW")), start: startComeback, end: endComeback }} /> : null}
               </div>) : null}
           </Guard>)}
