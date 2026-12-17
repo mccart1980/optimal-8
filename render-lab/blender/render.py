@@ -226,6 +226,7 @@ else:
 # weights the settling used (blender/skinning.py), given to Blender's armature
 import skinning  # noqa: E402
 SKIN = skinning.Skin(os.path.join(ASSETS, ATH["file"]), S, MOTION["rest"])
+ATHLETE.skin = SKIN                 # a worn strap is set on the skin (retarget.py worn_shift), as the settling and the 3D do
 if nv == len(SKIN.bind) and not ORIGINAL:
     # the heels on the feet, and the weights eased round every joint (skinning.py): exactly what the settling used
     groups = {g.name.split(":")[-1]: g for g in body.vertex_groups}

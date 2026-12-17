@@ -50,6 +50,7 @@ class Skin:
         sk = G["skins"][0]
         self.names = [G["nodes"][k]["name"].split(":")[-1] for k in sk["joints"]]
         self.athlete = RT.from_glb(glb_path, scale, rest_frames)
+        self.athlete.skin = self        # a worn strap is set on the skin (retarget.py worn_shift)
         dense = np.zeros((len(self.bind), len(self.names)))
         for k in range(self.joint.shape[1]):
             np.add.at(dense, (np.arange(len(self.bind)), self.joint[:, k]), self.weight[:, k])

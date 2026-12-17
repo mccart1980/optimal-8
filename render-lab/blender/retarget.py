@@ -303,11 +303,53 @@ class Athlete:
             res[side] = (g - (a + d * tt), mode, k)
         return res
 
+    WORN_GIVE = 0.003       # a strap pulled snug presses 3 mm into the skin
+
+    def worn_shift(self, fr):
+        """a strap the app puts round a foot or an ankle (a towel-cloth tube with a cable from its middle): the athlete's
+        foot is bigger than the app's, so the strap as placed is partly inside it. The strap and its cable slide together
+        along the cable, the way the cable pulls, until the strap sits on the skin (pressed in 3 mm). Sliding along its
+        own line leaves the cable where it was drawn; its far end goes into the machine's column. Needs the skin
+        (blender/skinning.py) set on the athlete as .skin; worked out once a frame"""
+        if "_worn" in fr:
+            return np.array(fr["_worn"])
+        sh = np.zeros(3)
+        sk = getattr(self, "skin", None)
+        props = fr.get("props", [])
+        straps = [p for p in props if "tube" in p and p.get("ink") == "towel"]
+        if sk is not None and straps:
+            pr = max(straps, key=lambda p: p["r"])
+            t = pr["tube"]; a, z = A2B @ np.array(t[:3]), A2B @ np.array(t[3:6]); r = pr["r"]
+            mid = (a + z) / 2
+            cables = [p for p in props if "tube" in p and p is not pr and p["r"] <= 0.01]
+            cab = min(cables, key=lambda p: np.linalg.norm(A2B @ np.array(p["tube"][:3]) - mid)) if cables else None
+            if cab is not None and np.linalg.norm(A2B @ np.array(cab["tube"][:3]) - mid) < 0.03:
+                u = A2B @ np.array(cab["tube"][3:6]) - A2B @ np.array(cab["tube"][:3]); u = u / max(np.linalg.norm(u), 1e-9)
+                _, V = sk.pose(fr, wrap=False)
+                V = V[np.linalg.norm(V - mid, axis=1) < np.linalg.norm(z - a) / 2 + r + 0.2]
+                d = z - a; L = float(np.linalg.norm(d)); d = d / L
+
+                def depth(s_):
+                    rel = V - (a + s_ * u); along = rel @ d
+                    rad = np.linalg.norm(rel - np.outer(along, d), axis=1)
+                    inside = (along > 0) & (along < L) & (rad < r)
+                    return float((r - rad[inside]).max()) if inside.any() else 0.0
+                # the first place along the cable where it sits on the skin (a scan, so a strap leaving one ankle
+                # stops there instead of running on into the other foot)
+                for s_ in np.arange(0.0, 0.15, 0.002):
+                    if depth(s_) <= self.WORN_GIVE:
+                        sh = s_ * u
+                        break
+        fr["_worn"] = sh.tolist()
+        return sh
+
     def held_shift(self, out, fr, pos, hold="both"):
         """how far a piece of equipment the hands hold moves this frame so the bar lies in the athlete's hands: one
         move for a bar in both hands (the middle of the two), each hand's own for dumbbells (the piece nearest it)"""
         if hold == "none":  # worn, not held (a dip belt, a neck harness, an ankle strap): placed on the athlete as the app has it
             return np.zeros(3)
+        if hold == "worn":  # a strap on the foot or ankle, pulled by a cable: it sits on his skin, not inside it
+            return self.worn_shift(fr)
         hs = {s: v for s, (v, mode, _) in self.hand_shifts(out, fr).items() if mode != "fixed"}
         if not hs:          # nothing recognised in the hands: keep the app's wrist-to-equipment spacing
             hs = {s: out[s + "Hand"][1] - A2B @ np.array(fr["joints"]["wr" + s[0]]) for s in ("Right", "Left")}
