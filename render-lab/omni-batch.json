@@ -1,13 +1,12 @@
 {
- "_about": "Google clips (render-lab/omni/make.py). The 3 test moves, each starting from its checked start picture (render-lab/omni/start), three camera views in 15 seconds; plus the bear walk with the camera circling all the way round him, to compare.",
+ "_about": "Google clips (render-lab/omni/make.py). The Cossack squat again: front and two front three-quarter views only (the view from behind moved the post through his leg), all the way down, no lighting gear in view.",
  "mode": "clips",
  "model": "gemini-omni-1.2-flash",
- "exercises": ["bear_walk", "crab_walk", "cossack_1"],
- "orbit_too": ["bear_walk"],
+ "exercises": ["cossack_1"],
  "takes": 1,
  "seconds": 15,
  "resolution": "1080p",
  "aspect_ratio": "16:9",
  "usd_a_second": 0.12,
- "max_usd": 8.0
+ "max_usd": 2.0
 }

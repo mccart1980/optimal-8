@@ -62,6 +62,19 @@ for k in range(segs):
     elif hi > 2.2 * max(lo, 1e-4) and hi - lo > 0.01:
         say("LOOK", f"segment {k + 1}: coral swings from {lo:.3f} to {hi:.3f} of the picture")
 
+# 2b. the background: a bright light or lamp appearing at the edges of the picture within a segment
+def edge_bright(f):
+    sm = cv2.cvtColor(cv2.resize(f, (320, 180)), cv2.COLOR_BGR2GRAY)
+    band = np.concatenate([sm[:, :40].ravel(), sm[:, -40:].ravel()])   # the left and right edges: the athlete is kept centred
+    return float(np.percentile(band, 99.5))
+eb = np.array([edge_bright(f) for f in fr])
+for k in range(segs):
+    a, b = (cuts[k - 1] if k else 0) + 2, (cuts[k] if k < len(cuts) else N) - 2
+    seg = eb[a:b]
+    if len(seg) >= 5 and (seg.max() > 200 or seg.max() - seg.min() > 60):
+        i = int(np.argmax(seg)) + a
+        say("LOOK", f"segment {k + 1}: a bright light in the background (edge brightness up to {seg.max():.0f}, at {i / fps:.1f} s)")
+
 # 3. the start picture
 sp = os.path.join(LAB, "omni", "start", eid + ".jpg")
 if os.path.exists(sp):
