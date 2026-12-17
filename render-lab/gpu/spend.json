@@ -225,7 +225,16 @@
    "exercises": [
     "films 2f, stopped early by hand; its own record failed to save, so this counts every machine at the full $0.69 an hour for 45 minutes (the most it can have cost)"
    ]
+  },
+  {
+   "when": "2026-12-17 06:39 UTC",
+   "machines": 1,
+   "minutes": 46.6,
+   "usd": 0.17,
+   "exercises": [
+    "squat"
+   ]
   }
  ],
- "total_usd": 12.934
+ "total_usd": 13.104
 }

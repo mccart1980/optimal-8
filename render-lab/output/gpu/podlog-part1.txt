@@ -5415,3 +5415,930 @@ max stream duration reached
 [log stream: HTTPError: HTTP Error 404: Not Found]
 [log stream: HTTPError: HTTP Error 404: Not Found]
 [log stream: HTTPError: HTTP Error 404: Not Found]
+machine 1: 7vxyffivhi13o3, squat, started 2026-12-17 05:54:07 UTC
+2026-12-17T05:54:08Z system create container ubuntu:24.04
+2026-12-17T05:54:09Z system 24.04 Pulling from library/ubuntu
+2026-12-17T05:54:09Z system 973cd1c1109b Pulling fs layer
+2026-12-17T05:54:09Z system 973cd1c1109b Downloading [>                                                  ]  310.7kB/29.8MB
+2026-12-17T05:54:09Z system 973cd1c1109b Downloading [=>                                                 ]  933.3kB/29.8MB
+2026-12-17T05:54:09Z system 973cd1c1109b Downloading [===>                                               ]  2.178MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [=====>                                             ]  3.112MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [======>                                            ]  3.735MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [=======>                                           ]  4.358MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [========>                                          ]   4.98MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [=========>                                         ]  5.603MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [===========>                                       ]  6.848MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [=============>                                     ]  7.782MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [=============>                                     ]  8.093MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [==============>                                    ]  8.716MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [================>                                  ]   9.65MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [==================>                                ]  10.89MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [===================>                               ]  11.83MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [====================>                              ]  12.14MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [=====================>                             ]  12.76MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [======================>                            ]   13.7MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [========================>                          ]  14.32MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [=========================>                         ]  14.94MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [==========================>                        ]  15.56MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [===========================>                       ]  16.19MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [============================>                      ]  16.81MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [=============================>                     ]  17.74MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [===============================>                   ]  18.68MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [================================>                  ]  19.61MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [=================================>                 ]  20.23MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [===================================>               ]  21.17MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [=====================================>             ]   22.1MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [======================================>            ]  23.04MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [========================================>          ]  23.97MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [========================================>          ]  24.28MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [=========================================>         ]   24.9MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [==========================================>        ]  25.53MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [===========================================>       ]  26.15MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [=============================================>     ]  27.08MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [===============================================>   ]  28.02MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [================================================>  ]  28.64MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [=================================================> ]  29.26MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Verifying Checksum
+2026-12-17T05:54:14Z system 973cd1c1109b Download complete
+2026-12-17T05:54:14Z system 973cd1c1109b Extracting [>                                                  ]  327.7kB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Extracting [=================>                                 ]  10.49MB/29.8MB
+2026-12-17T05:54:15Z system 973cd1c1109b Extracting [========================================>          ]  24.25MB/29.8MB
+2026-12-17T05:54:15Z system 973cd1c1109b Extracting [===============================================>   ]  28.18MB/29.8MB
+2026-12-17T05:54:15Z system 973cd1c1109b Extracting [==================================================>]   29.8MB/29.8MB
+2026-12-17T05:54:15Z system 973cd1c1109b Extracting [==================================================>]   29.8MB/29.8MB
+2026-12-17T05:54:15Z system 973cd1c1109b Pull complete
+2026-12-17T05:54:15Z system Digest: sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+2026-12-17T05:54:15Z system Status: Downloaded newer image for ubuntu:24.04
+2026-12-17T05:54:15Z system start container for ubuntu:24.04: begin
+2026-12-17T05:54:15.790599453Z container [boot] getting git
+2026-12-17T05:54:15.987610928Z container Get:1 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T05:54:16.001845204Z container Get:2 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-17T05:54:16.467393609Z container Get:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T05:54:16.479957255Z container Get:4 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1620 kB]
+2026-12-17T05:54:16.596174163Z container Get:5 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-12-17T05:54:16.713289687Z container Get:6 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+2026-12-17T05:54:16.804609882Z container Get:7 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T05:54:17.084451295Z container Get:8 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+2026-12-17T05:54:17.099736176Z container Get:9 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1639 kB]
+2026-12-17T05:54:17.796945970Z container Get:10 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+2026-12-17T05:54:20.190979645Z container Get:11 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+2026-12-17T05:54:20.295791077Z container Get:12 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+2026-12-17T05:54:20.310355055Z container Get:13 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1915 kB]
+2026-12-17T05:54:20.759136142Z container Get:14 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+2026-12-17T05:54:20.759310110Z container Get:15 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2234 kB]
+2026-12-17T05:54:21.167753522Z container Get:16 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T05:54:21.405238280Z container Get:17 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+2026-12-17T05:54:21.405811786Z container Get:18 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+2026-12-17T05:54:21.405986027Z container Get:19 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+2026-12-17T05:54:21.492534211Z container Fetched 34.8 MB in 6s (6123 kB/s)
+2026-12-17T05:54:22.043173640Z container Reading package lists...
+2026-12-17T05:54:55.601470871Z container [pod 0s] setting up
+2026-12-17T05:56:11.355661478Z container [pod 76s] python Python 3.12.3, numpy 1.26.4
+2026-12-17T05:56:59.403458607Z container squat {"before": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 2.3, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "head_into_bar_cm": 0.0, "body_in_floor_cm": 0.0, "hand_gap_cm": [0.1, 0.2]}, "after": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.0, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "head_into_bar_cm": 0.0, "body_in_floor_cm": 0.0, "hand_gap_cm": [0.0, 0.0]}, "moved_cm": {"body": 2.2, "upper_back": 0.0, "head_tilt_deg": 0.0, "hang_back": 0.0, "hands_to_bar": 0.2, "bar": 0.0, "feet": 2.3}, "movement": {"largest_change_deg": 0.5, "joint": "knee R", "by_joint": {"knee R": 0.5, "hip R": 0.2, "elbow R": 0.2, "shoulder R": 0.4, "knee L": 0.0, "hip L": 0.0, "elbow L": 0.2, "shoulder L": 0.4}, "pass": true, "detail": "largest change to a joint's bend 0.5 degrees (knee R); 12 at most"}}
+2026-12-17T05:56:59.415212016Z container 1 exercises, 125 frames at 30 fps, 18 jobs, quality final
+2026-12-17T05:56:59.452153467Z container [pod 124s] fetching Blender 4.5.18
+2026-12-17T05:56:59.559856429Z container curl: (22) The requested URL returned error: 403
+2026-12-17T05:56:59.567296862Z container [pod 124s] Blender download refused at https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz; trying the next mirror
+2026-12-17T05:58:37.760789876Z container NVIDIA GeForce RTX 3090, 550.163.01
+2026-12-17T05:58:37.827604663Z container Blender 4.5.18 LTS
+2026-12-17T05:58:38.093157272Z container [pod 223s] graphics card for Blender: OPTIX NVIDIA GeForce RTX 3090, CUDA NVIDIA GeForce RTX 3090
+2026-12-17T05:58:38.830333815Z container Created autostash: c15b44d
+2026-12-17T05:58:38.840574778Z container Applied autostash.
+2026-12-17T05:58:40.078178169Z container [pod 225s] filming squat
+2026-12-17T05:59:57.753099515Z container [lab] imported ARMATURE 'Armature' parent 'node_0' 53 bones
+2026-12-17T05:59:57.753118818Z container [lab] imported MESH 'Icosphere' parent None 42 points, 80 faces, 0 materials, 0 groups, modifiers []
+2026-12-17T05:59:57.753121135Z container [lab] imported EMPTY 'mixamorig:HeadTop_End' parent 'Armature' 
+2026-12-17T05:59:57.753203561Z container [lab] imported EMPTY 'mixamorig:LeftHandIndex4' parent 'Armature' 
+2026-12-17T05:59:57.753205932Z container [lab] imported EMPTY 'mixamorig:LeftHandMiddle4' parent 'Armature' 
+2026-12-17T05:59:57.753207339Z container [lab] imported EMPTY 'mixamorig:LeftHandPinky4' parent 'Armature' 
+2026-12-17T05:59:57.753208684Z container [lab] imported EMPTY 'mixamorig:LeftHandRing4' parent 'Armature' 
+2026-12-17T05:59:57.753210016Z container [lab] imported EMPTY 'mixamorig:LeftHandThumb4' parent 'Armature' 
+2026-12-17T05:59:57.753212283Z container [lab] imported EMPTY 'mixamorig:RightHandIndex4' parent 'Armature' 
+2026-12-17T05:59:57.753213768Z container [lab] imported EMPTY 'mixamorig:RightHandMiddle4' parent 'Armature' 
+2026-12-17T05:59:57.753215143Z container [lab] imported EMPTY 'mixamorig:RightHandPinky4' parent 'Armature' 
+2026-12-17T05:59:57.753216492Z container [lab] imported EMPTY 'mixamorig:RightHandRing4' parent 'Armature' 
+2026-12-17T05:59:57.753217876Z container [lab] imported EMPTY 'mixamorig:RightHandThumb4' parent 'Armature' 
+2026-12-17T05:59:57.753219229Z container [lab] imported EMPTY 'mixamorig:RightToe_End' parent 'Armature' 
+2026-12-17T05:59:57.753220612Z container [lab] imported EMPTY 'Node_0' parent None 
+2026-12-17T05:59:57.753222549Z container [lab] imported EMPTY 'node_0' parent 'Node_0' 
+2026-12-17T05:59:57.753224068Z container [lab] imported MESH 'tripo_node_da8ad017-3f03-4780-954f-f5b7ce8a5e6c' parent 'Armature' 11227 points, 18828 faces, 1 materials, 53 groups, modifiers ['ARMATURE']
+2026-12-17T05:59:57.753226442Z container [lab] skeleton lined up with the file's bind pose: turned 90 degrees, every joint within 0.0 mm
+2026-12-17T05:59:57.753228493Z container [lab] skin: 11227 points in Blender, 11227 in the file; Blender's span [-0.095 -0.248 -0.   ] to [0.095 0.247 0.976], the file's [-0.095 -0.247  0.   ] to [0.095 0.247 0.976]
+2026-12-17T05:59:57.753232851Z container [lab] muscle map: by the file's own order
+2026-12-17T05:59:57.753235040Z container [lab] weights: 1631 points of skin re-weighted (heels to the feet, joints eased)
+2026-12-17T05:59:57.753238627Z container [lab] muscles: 1271 points working, 1728 helping
+2026-12-17T05:59:57.753240518Z container [lab] pictures: base 4096x4096, rm 2048x2048, normal 2048x2048; gaps between islands filled (25% of the picture) in 4 s
+2026-12-17T05:59:57.753244214Z container [lab] equipment: 10 pieces (0 upholstered pads), 5 moving with the hands
+2026-12-17T05:59:57.753248702Z container [lab] camera: 4.36 m from the athlete, from az 1.05, el 0.10, 21164 points framed
+2026-12-17T05:59:57.753252561Z container [lab] gym: 262 pieces in a 15 m room
+2026-12-17T05:59:57.753384220Z container [lab] rendering on the graphics card with OPTIX: NVIDIA GeForce RTX 3090
+2026-12-17T05:59:57.753387360Z container Fra:1 Mem:54.49M (Peak 95.77M) | Time:00:04.83 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T05:59:57.753389680Z container Fra:1 Mem:54.50M (Peak 95.77M) | Time:00:04.83 | Mem:0.03M, Peak:0.03M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+2026-12-17T05:59:57.753392308Z container Fra:1 Mem:70.42M (Peak 95.77M) | Time:00:04.86 | Mem:0.03M, Peak:0.03M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T05:59:57.753393720Z container Fra:1 Mem:70.41M (Peak 95.77M) | Time:00:04.88 | Mem:12.76M, Peak:20.90M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T05:59:57.753395094Z container Fra:1 Mem:74.27M (Peak 95.77M) | Time:00:04.88 | Mem:12.76M, Peak:20.90M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T05:59:57.753396481Z container [lab] frame 1/125 done, 27 s so far
+2026-12-17T05:59:57.753397935Z container Fra:2 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T05:59:57.753399313Z container Fra:2 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T05:59:57.753490416Z container Fra:2 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T05:59:57.753493283Z container Fra:2 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T05:59:57.753494678Z container [lab] frame 2/125 done, 50 s so far
+2026-12-17T05:59:57.753496097Z container Fra:3 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T05:59:57.753497461Z container Fra:3 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T05:59:57.753498858Z container Fra:3 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.03M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T05:59:57.753502628Z container Fra:3 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.03M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T05:59:57.753514655Z container [lab] frame 3/125 done, 72 s so far
+2026-12-17T06:02:18.992211812Z container Fra:4 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992241916Z container Fra:4 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992244653Z container Fra:4 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992245804Z container Fra:4 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992246995Z container [lab] frame 4/125 done, 96 s so far
+2026-12-17T06:02:18.992248490Z container Fra:5 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992249726Z container Fra:5 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992251049Z container Fra:5 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992252295Z container Fra:5 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992253405Z container [lab] frame 5/125 done, 120 s so far
+2026-12-17T06:02:18.992254551Z container Fra:6 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992255697Z container Fra:6 Mem:275.74M (Peak 287.49M) | Time:00:00.38 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992256895Z container Fra:6 Mem:275.74M (Peak 287.49M) | Time:00:00.39 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992265548Z container Fra:6 Mem:279.59M (Peak 287.49M) | Time:00:00.39 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992267006Z container [lab] frame 6/125 done, 143 s so far
+2026-12-17T06:02:18.992268100Z container Fra:7 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992269281Z container Fra:7 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992276684Z container Fra:7 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992278092Z container Fra:7 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992279423Z container [lab] frame 7/125 done, 166 s so far
+2026-12-17T06:02:18.992287542Z container Fra:8 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992291113Z container Fra:8 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992294419Z container Fra:8 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992295570Z container Fra:8 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992298861Z container [lab] frame 8/125 done, 190 s so far
+2026-12-17T06:02:18.992304188Z container Fra:9 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992307165Z container Fra:9 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992309254Z container Fra:9 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992311338Z container Fra:9 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992314085Z container [lab] frame 9/125 done, 214 s so far
+2026-12-17T06:02:18.992316694Z container Fra:10 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992318779Z container Fra:10 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992320868Z container Fra:10 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862296776Z container Fra:10 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862322419Z container [lab] frame 10/125 done, 237 s so far
+2026-12-17T06:04:59.862324509Z container Fra:11 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862326062Z container Fra:11 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862326867Z container Fra:11 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862327629Z container Fra:11 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862328392Z container [lab] frame 11/125 done, 260 s so far
+2026-12-17T06:04:59.862329177Z container Fra:12 Mem:273.13M (Peak 287.49M) | Time:00:00.31 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862329929Z container Fra:12 Mem:275.74M (Peak 287.49M) | Time:00:00.35 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862330674Z container Fra:12 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862331425Z container Fra:12 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862332200Z container [lab] frame 12/125 done, 283 s so far
+2026-12-17T06:04:59.862332942Z container Fra:13 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862333688Z container Fra:13 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862339579Z container Fra:13 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862340463Z container Fra:13 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862341227Z container [lab] frame 13/125 done, 306 s so far
+2026-12-17T06:04:59.862343750Z container Fra:14 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862350353Z container Fra:14 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862353158Z container Fra:14 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.02M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862355925Z container Fra:14 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.02M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862356738Z container [lab] frame 14/125 done, 329 s so far
+2026-12-17T06:04:59.862357490Z container Fra:15 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862358238Z container Fra:15 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862358990Z container Fra:15 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862359764Z container Fra:15 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862360506Z container [lab] frame 15/125 done, 352 s so far
+2026-12-17T06:04:59.862361269Z container Fra:16 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862362024Z container Fra:16 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862362781Z container Fra:16 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862363527Z container Fra:16 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862364280Z container [lab] frame 16/125 done, 374 s so far
+2026-12-17T06:04:59.862365019Z container Fra:17 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862365764Z container Fra:17 Mem:275.74M (Peak 287.49M) | Time:00:00.35 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439695366Z container Fra:17 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439715974Z container Fra:17 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439717018Z container [lab] frame 17/125 done, 399 s so far
+2026-12-17T06:07:45.439718128Z container Fra:18 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439720032Z container Fra:18 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439721317Z container Fra:18 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439722566Z container Fra:18 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439734371Z container [lab] frame 18/125 done, 421 s so far
+2026-12-17T06:07:45.439742970Z container Fra:19 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439744735Z container Fra:19 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439748881Z container Fra:19 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439749681Z container Fra:19 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439750458Z container [lab] frame 19/125 done, 445 s so far
+2026-12-17T06:07:45.439751464Z container Fra:20 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439752245Z container Fra:20 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439753031Z container Fra:20 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439754808Z container Fra:20 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439755583Z container [lab] frame 20/125 done, 469 s so far
+2026-12-17T06:07:45.439756341Z container Fra:21 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.70M, Peak:967.70M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439757103Z container Fra:21 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.70M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439757861Z container Fra:21 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439758622Z container Fra:21 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439759384Z container [lab] frame 21/125 done, 493 s so far
+2026-12-17T06:07:45.439760198Z container Fra:22 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.70M, Peak:967.70M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439761385Z container Fra:22 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.70M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439762285Z container Fra:22 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439763790Z container Fra:22 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439767092Z container [lab] frame 22/125 done, 516 s so far
+2026-12-17T06:07:45.439770417Z container Fra:23 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439772124Z container Fra:23 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439773853Z container Fra:23 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439776284Z container Fra:23 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439777317Z container [lab] frame 23/125 done, 540 s so far
+2026-12-17T05:54:08Z system create container ubuntu:24.04
+2026-12-17T05:54:09Z system 24.04 Pulling from library/ubuntu
+2026-12-17T05:54:09Z system 973cd1c1109b Pulling fs layer
+2026-12-17T05:54:09Z system 973cd1c1109b Downloading [>                                                  ]  310.7kB/29.8MB
+2026-12-17T05:54:09Z system 973cd1c1109b Downloading [=>                                                 ]  933.3kB/29.8MB
+2026-12-17T05:54:09Z system 973cd1c1109b Downloading [===>                                               ]  2.178MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [=====>                                             ]  3.112MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [======>                                            ]  3.735MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [=======>                                           ]  4.358MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [========>                                          ]   4.98MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [=========>                                         ]  5.603MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [===========>                                       ]  6.848MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [=============>                                     ]  7.782MB/29.8MB
+2026-12-17T05:54:10Z system 973cd1c1109b Downloading [=============>                                     ]  8.093MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [==============>                                    ]  8.716MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [================>                                  ]   9.65MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [==================>                                ]  10.89MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [===================>                               ]  11.83MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [====================>                              ]  12.14MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [=====================>                             ]  12.76MB/29.8MB
+2026-12-17T05:54:11Z system 973cd1c1109b Downloading [======================>                            ]   13.7MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [========================>                          ]  14.32MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [=========================>                         ]  14.94MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [==========================>                        ]  15.56MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [===========================>                       ]  16.19MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [============================>                      ]  16.81MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [=============================>                     ]  17.74MB/29.8MB
+2026-12-17T05:54:12Z system 973cd1c1109b Downloading [===============================>                   ]  18.68MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [================================>                  ]  19.61MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [=================================>                 ]  20.23MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [===================================>               ]  21.17MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [=====================================>             ]   22.1MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [======================================>            ]  23.04MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [========================================>          ]  23.97MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [========================================>          ]  24.28MB/29.8MB
+2026-12-17T05:54:13Z system 973cd1c1109b Downloading [=========================================>         ]   24.9MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [==========================================>        ]  25.53MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [===========================================>       ]  26.15MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [=============================================>     ]  27.08MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [===============================================>   ]  28.02MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [================================================>  ]  28.64MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Downloading [=================================================> ]  29.26MB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Verifying Checksum
+2026-12-17T05:54:14Z system 973cd1c1109b Download complete
+2026-12-17T05:54:14Z system 973cd1c1109b Extracting [>                                                  ]  327.7kB/29.8MB
+2026-12-17T05:54:14Z system 973cd1c1109b Extracting [=================>                                 ]  10.49MB/29.8MB
+2026-12-17T05:54:15Z system 973cd1c1109b Extracting [========================================>          ]  24.25MB/29.8MB
+2026-12-17T05:54:15Z system 973cd1c1109b Extracting [===============================================>   ]  28.18MB/29.8MB
+2026-12-17T05:54:15Z system 973cd1c1109b Extracting [==================================================>]   29.8MB/29.8MB
+2026-12-17T05:54:15Z system 973cd1c1109b Extracting [==================================================>]   29.8MB/29.8MB
+2026-12-17T05:54:15Z system 973cd1c1109b Pull complete
+2026-12-17T05:54:15Z system Digest: sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+2026-12-17T05:54:15Z system Status: Downloaded newer image for ubuntu:24.04
+2026-12-17T05:54:15Z system start container for ubuntu:24.04: begin
+2026-12-17T06:02:18.992211812Z container Fra:4 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992241916Z container Fra:4 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992244653Z container Fra:4 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992245804Z container Fra:4 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992246995Z container [lab] frame 4/125 done, 96 s so far
+2026-12-17T06:02:18.992248490Z container Fra:5 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992249726Z container Fra:5 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992251049Z container Fra:5 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992252295Z container Fra:5 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992253405Z container [lab] frame 5/125 done, 120 s so far
+2026-12-17T06:02:18.992254551Z container Fra:6 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992255697Z container Fra:6 Mem:275.74M (Peak 287.49M) | Time:00:00.38 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992256895Z container Fra:6 Mem:275.74M (Peak 287.49M) | Time:00:00.39 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992265548Z container Fra:6 Mem:279.59M (Peak 287.49M) | Time:00:00.39 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992267006Z container [lab] frame 6/125 done, 143 s so far
+2026-12-17T06:02:18.992268100Z container Fra:7 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992269281Z container Fra:7 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992276684Z container Fra:7 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992278092Z container Fra:7 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992279423Z container [lab] frame 7/125 done, 166 s so far
+2026-12-17T06:02:18.992287542Z container Fra:8 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992291113Z container Fra:8 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992294419Z container Fra:8 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992295570Z container Fra:8 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992298861Z container [lab] frame 8/125 done, 190 s so far
+2026-12-17T06:02:18.992304188Z container Fra:9 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992307165Z container Fra:9 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992309254Z container Fra:9 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:02:18.992311338Z container Fra:9 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:02:18.992314085Z container [lab] frame 9/125 done, 214 s so far
+2026-12-17T06:02:18.992316694Z container Fra:10 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:02:18.992318779Z container Fra:10 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:02:18.992320868Z container Fra:10 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862296776Z container Fra:10 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862322419Z container [lab] frame 10/125 done, 237 s so far
+2026-12-17T06:04:59.862324509Z container Fra:11 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862326062Z container Fra:11 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862326867Z container Fra:11 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862327629Z container Fra:11 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862328392Z container [lab] frame 11/125 done, 260 s so far
+2026-12-17T06:04:59.862329177Z container Fra:12 Mem:273.13M (Peak 287.49M) | Time:00:00.31 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862329929Z container Fra:12 Mem:275.74M (Peak 287.49M) | Time:00:00.35 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862330674Z container Fra:12 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862331425Z container Fra:12 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862332200Z container [lab] frame 12/125 done, 283 s so far
+2026-12-17T06:04:59.862332942Z container Fra:13 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862333688Z container Fra:13 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862339579Z container Fra:13 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862340463Z container Fra:13 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862341227Z container [lab] frame 13/125 done, 306 s so far
+2026-12-17T06:04:59.862343750Z container Fra:14 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862350353Z container Fra:14 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862353158Z container Fra:14 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.02M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862355925Z container Fra:14 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.02M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862356738Z container [lab] frame 14/125 done, 329 s so far
+2026-12-17T06:04:59.862357490Z container Fra:15 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862358238Z container Fra:15 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862358990Z container Fra:15 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862359764Z container Fra:15 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862360506Z container [lab] frame 15/125 done, 352 s so far
+2026-12-17T06:04:59.862361269Z container Fra:16 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862362024Z container Fra:16 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:04:59.862362781Z container Fra:16 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:04:59.862363527Z container Fra:16 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:04:59.862364280Z container [lab] frame 16/125 done, 374 s so far
+2026-12-17T06:04:59.862365019Z container Fra:17 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:04:59.862365764Z container Fra:17 Mem:275.74M (Peak 287.49M) | Time:00:00.35 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439695366Z container Fra:17 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439715974Z container Fra:17 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439717018Z container [lab] frame 17/125 done, 399 s so far
+2026-12-17T06:07:45.439718128Z container Fra:18 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439720032Z container Fra:18 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439721317Z container Fra:18 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439722566Z container Fra:18 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439734371Z container [lab] frame 18/125 done, 421 s so far
+2026-12-17T06:07:45.439742970Z container Fra:19 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439744735Z container Fra:19 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439748881Z container Fra:19 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439749681Z container Fra:19 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439750458Z container [lab] frame 19/125 done, 445 s so far
+2026-12-17T06:07:45.439751464Z container Fra:20 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439752245Z container Fra:20 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439753031Z container Fra:20 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439754808Z container Fra:20 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439755583Z container [lab] frame 20/125 done, 469 s so far
+2026-12-17T06:07:45.439756341Z container Fra:21 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.70M, Peak:967.70M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439757103Z container Fra:21 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.70M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439757861Z container Fra:21 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439758622Z container Fra:21 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439759384Z container [lab] frame 21/125 done, 493 s so far
+2026-12-17T06:07:45.439760198Z container Fra:22 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.70M, Peak:967.70M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439761385Z container Fra:22 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.70M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439762285Z container Fra:22 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439763790Z container Fra:22 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439767092Z container [lab] frame 22/125 done, 516 s so far
+2026-12-17T06:07:45.439770417Z container Fra:23 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:07:45.439772124Z container Fra:23 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:07:45.439773853Z container Fra:23 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:07:45.439776284Z container Fra:23 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:07:45.439777317Z container [lab] frame 23/125 done, 540 s so far
+2026-12-17T06:10:05.085214189Z container Fra:24 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:10:05.085240912Z container Fra:24 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:10:05.085251870Z container Fra:24 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:10:05.085254003Z container Fra:24 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:10:05.085260698Z container [lab] frame 24/125 done, 563 s so far
+2026-12-17T06:10:05.085262179Z container Fra:25 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:10:05.085263608Z container Fra:25 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:10:05.085264884Z container Fra:25 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:10:05.085267729Z container Fra:25 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:10:05.085268904Z container [lab] frame 25/125 done, 587 s so far
+2026-12-17T06:10:05.085270088Z container Fra:26 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:10:05.085271255Z container Fra:26 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:10:05.085273197Z container Fra:26 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.86M, Peak:972.03M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:10:05.085274354Z container Fra:26 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.86M, Peak:972.03M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:10:05.085275555Z container [lab] frame 26/125 done, 610 s so far
+2026-12-17T06:10:05.085276785Z container Fra:27 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:10:05.085279857Z container Fra:27 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:10:05.085282184Z container Fra:27 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:10:05.085283419Z container Fra:27 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:10:05.085285238Z container [lab] frame 27/125 done, 634 s so far
+2026-12-17T06:10:05.085287370Z container Fra:28 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:10:05.085289068Z container Fra:28 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:10:05.085290708Z container Fra:28 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.86M, Peak:972.03M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:10:05.085292825Z container Fra:28 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.03M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:10:05.085294418Z container [lab] frame 28/125 done, 658 s so far
+2026-12-17T06:10:05.085296124Z container Fra:29 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:10:05.085300604Z container Fra:29 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:10:05.085302310Z container Fra:29 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:10:05.085304293Z container Fra:29 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:10:05.085311014Z container [lab] frame 29/125 done, 680 s so far
+2026-12-17T06:10:05.085315578Z container Fra:30 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:10:05.085316868Z container Fra:30 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:10:05.085318199Z container Fra:30 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.84M, Peak:972.03M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:12:48.677172585Z container Fra:30 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.84M, Peak:972.03M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:12:48.677200926Z container [lab] frame 30/125 done, 703 s so far
+2026-12-17T06:12:48.677202272Z container Fra:31 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.70M, Peak:967.70M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:12:48.677204185Z container Fra:31 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.70M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:12:48.677205174Z container Fra:31 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:12:48.677205941Z container Fra:31 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:12:48.677206694Z container [lab] frame 31/125 done, 726 s so far
+2026-12-17T06:12:48.677207461Z container Fra:32 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:12:48.677208216Z container Fra:32 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:12:48.677208956Z container Fra:32 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:12:48.677209705Z container Fra:32 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:12:48.677210455Z container [lab] frame 32/125 done, 749 s so far
+2026-12-17T06:12:48.677211246Z container Fra:33 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.70M, Peak:967.70M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:12:48.677211996Z container Fra:33 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.70M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:12:48.677212751Z container Fra:33 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:12:48.677213513Z container Fra:33 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:12:48.677214262Z container [lab] frame 33/125 done, 773 s so far
+2026-12-17T06:12:48.677215821Z container Fra:34 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:12:48.677216577Z container Fra:34 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:12:48.677217332Z container Fra:34 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:12:48.677218108Z container Fra:34 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:12:48.677218870Z container [lab] frame 34/125 done, 796 s so far
+2026-12-17T06:12:48.677220934Z container Fra:35 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:12:48.677234794Z container Fra:35 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:12:48.677237916Z container Fra:35 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.87M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:12:48.677238709Z container Fra:35 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.87M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:12:48.677239473Z container [lab] frame 35/125 done, 820 s so far
+2026-12-17T06:12:48.677240295Z container Fra:36 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:12:48.677242111Z container Fra:36 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:12:48.677242909Z container Fra:36 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:12:48.677243684Z container Fra:36 Mem:279.59M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:12:48.677244470Z container [lab] frame 36/125 done, 843 s so far
+2026-12-17T06:12:48.677245284Z container Fra:37 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:12:48.677246064Z container Fra:37 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:15:23.728875393Z container Fra:37 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:15:23.728902545Z container Fra:37 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:15:23.728904320Z container [lab] frame 37/125 done, 866 s so far
+2026-12-17T06:15:23.728905913Z container Fra:38 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:15:23.728910103Z container Fra:38 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:15:23.728911527Z container Fra:38 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:15:23.728912931Z container Fra:38 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:15:23.728914332Z container [lab] frame 38/125 done, 889 s so far
+2026-12-17T06:15:23.728915725Z container Fra:39 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:15:23.728917128Z container Fra:39 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:15:23.728918746Z container Fra:39 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:15:23.728920161Z container Fra:39 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:15:23.728921543Z container [lab] frame 39/125 done, 912 s so far
+2026-12-17T06:15:23.728922920Z container Fra:40 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:15:23.728924332Z container Fra:40 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:15:23.728925712Z container Fra:40 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:15:23.728936712Z container Fra:40 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:15:23.728938220Z container [lab] frame 40/125 done, 936 s so far
+2026-12-17T06:15:23.728939568Z container Fra:41 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:15:23.728940941Z container Fra:41 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:15:23.728942317Z container Fra:41 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:15:23.728943714Z container Fra:41 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:15:23.728945071Z container [lab] frame 41/125 done, 958 s so far
+2026-12-17T06:15:23.728946462Z container Fra:42 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:15:23.728947829Z container Fra:42 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:15:23.728949278Z container Fra:42 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:15:23.728950644Z container Fra:42 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:15:23.728952023Z container [lab] frame 42/125 done, 980 s so far
+2026-12-17T06:15:23.728953373Z container Fra:43 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:15:23.728954764Z container Fra:43 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:15:23.728956155Z container Fra:43 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:15:23.728957521Z container Fra:43 Mem:279.59M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:15:23.728958624Z container [lab] frame 43/125 done, 998 s so far
+2026-12-17T06:17:29.396017024Z container Fra:44 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:17:29.396046327Z container Fra:44 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:17:29.396048214Z container Fra:44 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:17:29.396049018Z container Fra:44 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:17:29.396049821Z container [lab] frame 44/125 done, 1019 s so far
+2026-12-17T06:17:29.396051139Z container Fra:45 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:17:29.396053324Z container Fra:45 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:17:29.396054224Z container Fra:45 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:17:29.396055010Z container Fra:45 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:17:29.396055824Z container [lab] frame 45/125 done, 1038 s so far
+2026-12-17T06:17:29.396056618Z container Fra:46 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:17:29.396061936Z container Fra:46 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:17:29.396062841Z container Fra:46 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:17:29.396063624Z container Fra:46 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:17:29.396064390Z container [lab] frame 46/125 done, 1061 s so far
+2026-12-17T06:17:29.396065175Z container Fra:47 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.73M, Peak:967.73M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:17:29.396065964Z container Fra:47 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.43M, Peak:967.73M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:17:29.396067379Z container Fra:47 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:17:29.396068137Z container Fra:47 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:17:29.396068896Z container [lab] frame 47/125 done, 1082 s so far
+2026-12-17T06:17:29.396069644Z container Fra:48 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.73M, Peak:967.73M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:17:29.396070393Z container Fra:48 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.43M, Peak:967.73M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:17:29.396071146Z container Fra:48 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:17:29.396071936Z container Fra:48 Mem:279.60M (Peak 287.49M) | Time:00:00.36 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:17:29.396072688Z container [lab] frame 48/125 done, 1103 s so far
+2026-12-17T06:17:29.396073429Z container Fra:49 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.73M, Peak:967.73M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:17:29.396074174Z container Fra:49 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.43M, Peak:967.73M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:17:29.396074924Z container Fra:49 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:17:29.396075672Z container Fra:49 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:17:29.396076424Z container [lab] frame 49/125 done, 1124 s so far
+2026-12-17T06:17:29.396078980Z container Fra:50 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:17:29.396079735Z container Fra:50 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:17:29.396080487Z container Fra:50 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:19:59.995780614Z container Fra:50 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:19:59.995803022Z container [lab] frame 50/125 done, 1145 s so far
+2026-12-17T06:19:59.995804458Z container Fra:51 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.73M, Peak:967.73M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:19:59.995806762Z container Fra:51 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:954.43M, Peak:967.73M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:19:59.995811408Z container Fra:51 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:19:59.995812388Z container Fra:51 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:19:59.995813182Z container [lab] frame 51/125 done, 1166 s so far
+2026-12-17T06:19:59.995813972Z container Fra:52 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.73M, Peak:967.73M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:19:59.995814728Z container Fra:52 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.43M, Peak:967.73M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:19:59.995815476Z container Fra:52 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:19:59.995816219Z container Fra:52 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:19:59.995817203Z container [lab] frame 52/125 done, 1190 s so far
+2026-12-17T06:19:59.995818092Z container Fra:53 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:19:59.995818875Z container Fra:53 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:19:59.995819620Z container Fra:53 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:19:59.995820362Z container Fra:53 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:19:59.995821120Z container [lab] frame 53/125 done, 1210 s so far
+2026-12-17T06:19:59.995823134Z container Fra:54 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:19:59.995823900Z container Fra:54 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:19:59.995824649Z container Fra:54 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:19:59.995825394Z container Fra:54 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:19:59.995826156Z container [lab] frame 54/125 done, 1231 s so far
+2026-12-17T06:19:59.995826963Z container Fra:55 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.73M, Peak:967.73M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:19:59.995827734Z container Fra:55 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.43M, Peak:967.73M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:19:59.995828631Z container Fra:55 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:19:59.995829372Z container Fra:55 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:19:59.995830120Z container [lab] frame 55/125 done, 1252 s so far
+2026-12-17T06:19:59.995830871Z container Fra:56 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:19:59.995831604Z container Fra:56 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:19:59.995832381Z container Fra:56 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:19:59.995833125Z container Fra:56 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:19:59.995835583Z container [lab] frame 56/125 done, 1275 s so far
+2026-12-17T06:19:59.995836406Z container Fra:57 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:19:59.995837197Z container Fra:57 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:22:23.634153936Z container Fra:57 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.09M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:22:23.634172603Z container Fra:57 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.09M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:22:23.634174325Z container [lab] frame 57/125 done, 1296 s so far
+2026-12-17T06:22:23.634175948Z container Fra:58 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:22:23.634178803Z container Fra:58 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:22:23.634186938Z container Fra:58 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:22:23.634188384Z container Fra:58 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:22:23.634189795Z container [lab] frame 58/125 done, 1316 s so far
+2026-12-17T06:22:23.634191193Z container Fra:59 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:22:23.634192612Z container Fra:59 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:22:23.634199083Z container Fra:59 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:22:23.634200552Z container Fra:59 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:22:23.634201932Z container [lab] frame 59/125 done, 1336 s so far
+2026-12-17T06:22:23.634204489Z container Fra:60 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:22:23.634205884Z container Fra:60 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:22:23.634207298Z container Fra:60 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:22:23.634210103Z container Fra:60 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:22:23.634211504Z container [lab] frame 60/125 done, 1356 s so far
+2026-12-17T06:22:23.634212929Z container Fra:61 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:22:23.634214328Z container Fra:61 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:22:23.634215713Z container Fra:61 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:22:23.634217093Z container Fra:61 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:22:23.634222319Z container [lab] frame 61/125 done, 1379 s so far
+2026-12-17T06:22:23.634239587Z container Fra:62 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:22:23.634241020Z container Fra:62 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:22:23.634245613Z container Fra:62 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:22:23.634248719Z container Fra:62 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:22:23.634250144Z container [lab] frame 62/125 done, 1398 s so far
+2026-12-17T06:22:23.634251522Z container Fra:63 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:22:23.634253703Z container Fra:63 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:22:23.634255125Z container Fra:63 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:22:23.634256486Z container Fra:63 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:22:23.634257844Z container [lab] frame 63/125 done, 1418 s so far
+2026-12-17T06:24:16.295706351Z container Fra:64 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:24:16.295724289Z container Fra:64 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:24:16.295725483Z container Fra:64 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:24:16.295726259Z container Fra:64 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:24:16.295727042Z container [lab] frame 64/125 done, 1437 s so far
+2026-12-17T06:24:16.295728018Z container Fra:65 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:24:16.295728799Z container Fra:65 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.43M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:24:16.295729565Z container Fra:65 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:24:16.295730434Z container Fra:65 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:24:16.295731201Z container [lab] frame 65/125 done, 1455 s so far
+2026-12-17T06:24:16.295731969Z container Fra:66 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:24:16.295732744Z container Fra:66 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:24:16.295737767Z container Fra:66 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:24:16.295738638Z container Fra:66 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:24:16.295739386Z container [lab] frame 66/125 done, 1477 s so far
+2026-12-17T06:24:16.295740123Z container Fra:67 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:24:16.295740889Z container Fra:67 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:24:16.295751038Z container Fra:67 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:24:16.295751793Z container Fra:67 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:24:16.295756260Z container [lab] frame 67/125 done, 1494 s so far
+2026-12-17T06:24:16.295757127Z container Fra:68 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:24:16.295757903Z container Fra:68 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:24:16.295758637Z container Fra:68 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:24:16.295760554Z container Fra:68 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:24:16.295761418Z container [lab] frame 68/125 done, 1512 s so far
+2026-12-17T06:24:16.295762489Z container Fra:69 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:24:16.295763466Z container Fra:69 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:24:16.295765025Z container Fra:69 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:24:16.295766563Z container Fra:69 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:24:16.295767431Z container [lab] frame 69/125 done, 1531 s so far
+2026-12-17T06:24:16.295768179Z container Fra:70 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:24:16.295768957Z container Fra:70 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:24:16.295769819Z container Fra:70 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:26:23.856413844Z container Fra:70 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:26:23.856428894Z container [lab] frame 70/125 done, 1549 s so far
+2026-12-17T06:26:23.856430333Z container Fra:71 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:26:23.856431566Z container Fra:71 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:26:23.856432346Z container Fra:71 Mem:275.74M (Peak 287.49M) | Time:00:00.38 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:26:23.856433103Z container Fra:71 Mem:279.60M (Peak 287.49M) | Time:00:00.38 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:26:23.856433966Z container [lab] frame 71/125 done, 1570 s so far
+2026-12-17T06:26:23.856434759Z container Fra:72 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:26:23.856435538Z container Fra:72 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:26:23.856436321Z container Fra:72 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:26:23.856437064Z container Fra:72 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:26:23.856437818Z container [lab] frame 72/125 done, 1591 s so far
+2026-12-17T06:26:23.856438584Z container Fra:73 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:26:23.856445769Z container Fra:73 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:26:23.856448888Z container Fra:73 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:26:23.856449663Z container Fra:73 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:26:23.856450417Z container [lab] frame 73/125 done, 1608 s so far
+2026-12-17T06:26:23.856452146Z container Fra:74 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:26:23.856452960Z container Fra:74 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:26:23.856453715Z container Fra:74 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:26:23.856454479Z container Fra:74 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:26:23.856455220Z container [lab] frame 74/125 done, 1625 s so far
+2026-12-17T06:26:23.856455981Z container Fra:75 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:26:23.856456733Z container Fra:75 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:26:23.856457474Z container Fra:75 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:26:23.856458207Z container Fra:75 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:26:23.856458949Z container [lab] frame 75/125 done, 1642 s so far
+2026-12-17T06:26:23.856459690Z container Fra:76 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:26:23.856460439Z container Fra:76 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:26:23.856461178Z container Fra:76 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:26:23.856461937Z container Fra:76 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:26:23.856462695Z container [lab] frame 76/125 done, 1658 s so far
+2026-12-17T06:26:23.856463439Z container Fra:77 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:26:23.856466485Z container Fra:77 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:28:30.724002690Z container Fra:77 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:28:30.724027199Z container Fra:77 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:28:30.724028873Z container [lab] frame 77/125 done, 1677 s so far
+2026-12-17T06:28:30.724030564Z container Fra:78 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:28:30.724032726Z container Fra:78 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:28:30.724034137Z container Fra:78 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:28:30.724048607Z container Fra:78 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:28:30.724215526Z container [lab] frame 78/125 done, 1698 s so far
+2026-12-17T06:28:30.724290969Z container Fra:79 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:28:30.724337940Z container Fra:79 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:28:30.724339547Z container Fra:79 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:28:30.724341000Z container Fra:79 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:28:30.724342367Z container [lab] frame 79/125 done, 1717 s so far
+2026-12-17T06:28:30.724343802Z container Fra:80 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:28:30.724345203Z container Fra:80 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:28:30.724346587Z container Fra:80 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:28:30.724349350Z container Fra:80 Mem:279.60M (Peak 287.49M) | Time:00:00.38 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:28:30.724350733Z container [lab] frame 80/125 done, 1734 s so far
+2026-12-17T06:28:30.724352099Z container Fra:81 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:28:30.724353491Z container Fra:81 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:28:30.724354873Z container Fra:81 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:28:30.724357955Z container Fra:81 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.90M, Peak:972.09M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:28:30.724359348Z container [lab] frame 81/125 done, 1751 s so far
+2026-12-17T06:28:30.724360727Z container Fra:82 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:28:30.724362120Z container Fra:82 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:28:30.724363492Z container Fra:82 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:28:30.724364850Z container Fra:82 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:28:30.724366257Z container [lab] frame 82/125 done, 1768 s so far
+2026-12-17T06:28:30.724367638Z container Fra:83 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.75M, Peak:967.75M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:28:30.724369075Z container Fra:83 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.45M, Peak:967.75M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:28:30.724372518Z container Fra:83 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:28:30.724373914Z container Fra:83 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:28:30.724375266Z container [lab] frame 83/125 done, 1785 s so far
+2026-12-17T06:30:08.315771791Z container Fra:84 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:30:08.315806527Z container Fra:84 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:30:08.315807774Z container Fra:84 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:30:08.315808570Z container Fra:84 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:30:08.315809352Z container [lab] frame 84/125 done, 1807 s so far
+2026-12-17T06:30:08.315810388Z container Fra:85 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:30:08.315811171Z container Fra:85 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:30:08.315811964Z container Fra:85 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:30:08.315812745Z container Fra:85 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:30:08.315813536Z container [lab] frame 85/125 done, 1823 s so far
+2026-12-17T06:30:08.315814299Z container Fra:86 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:30:08.315815049Z container Fra:86 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:30:08.315815800Z container Fra:86 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:30:08.315817930Z container Fra:86 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:30:08.315826158Z container [lab] frame 86/125 done, 1840 s so far
+2026-12-17T06:30:08.315828706Z container Fra:87 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:30:08.315830468Z container Fra:87 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:30:08.315833110Z container Fra:87 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:30:08.315833941Z container Fra:87 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:30:08.315836237Z container [lab] frame 87/125 done, 1855 s so far
+2026-12-17T06:30:08.315837013Z container Fra:88 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:30:08.315837770Z container Fra:88 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:30:08.315838518Z container Fra:88 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:30:08.315839272Z container Fra:88 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:30:08.315840022Z container [lab] frame 88/125 done, 1870 s so far
+2026-12-17T06:30:08.315840808Z container Fra:89 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.73M, Peak:967.73M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:30:08.315841636Z container Fra:89 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.43M, Peak:967.73M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:30:08.315843045Z container Fra:89 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:30:08.315847811Z container Fra:89 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:30:08.315850491Z container [lab] frame 89/125 done, 1883 s so far
+2026-12-17T06:30:08.315851267Z container Fra:90 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:30:08.315853114Z container Fra:90 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:30:08.315856542Z container Fra:90 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:31:23.599298408Z container Fra:90 Mem:279.60M (Peak 287.49M) | Time:00:00.38 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:31:23.599316440Z container [lab] frame 90/125 done, 1892 s so far
+2026-12-17T06:31:23.599317722Z container Fra:91 Mem:273.13M (Peak 287.49M) | Time:00:00.34 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:31:23.599319326Z container Fra:91 Mem:275.75M (Peak 287.49M) | Time:00:00.38 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:31:23.599320118Z container Fra:91 Mem:275.74M (Peak 287.49M) | Time:00:00.39 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:31:23.599320906Z container Fra:91 Mem:279.60M (Peak 287.49M) | Time:00:00.39 | Mem:963.88M, Peak:972.07M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:31:23.599321690Z container [lab] frame 91/125 done, 1908 s so far
+2026-12-17T06:31:23.599322650Z container Fra:92 Mem:273.13M (Peak 287.49M) | Time:00:00.34 | Mem:967.73M, Peak:967.73M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:31:23.599323456Z container Fra:92 Mem:275.75M (Peak 287.49M) | Time:00:00.38 | Mem:954.43M, Peak:967.73M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:31:23.599324256Z container Fra:92 Mem:275.74M (Peak 287.49M) | Time:00:00.39 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:31:23.599325025Z container Fra:92 Mem:279.60M (Peak 287.49M) | Time:00:00.39 | Mem:963.89M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:31:23.599325792Z container [lab] frame 92/125 done, 1919 s so far
+2026-12-17T06:31:23.599326553Z container Fra:93 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:31:23.599327310Z container Fra:93 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:31:23.599328098Z container Fra:93 Mem:275.74M (Peak 287.49M) | Time:00:00.38 | Mem:963.88M, Peak:972.08M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:31:23.599328932Z container Fra:93 Mem:279.60M (Peak 287.49M) | Time:00:00.38 | Mem:963.88M, Peak:972.08M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:31:23.599329715Z container [lab] frame 93/125 done, 1929 s so far
+2026-12-17T06:31:23.599331408Z container Fra:94 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.74M, Peak:967.74M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:31:23.599332693Z container Fra:94 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.44M, Peak:967.74M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:31:23.599333930Z container Fra:94 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:31:23.599335190Z container Fra:94 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:31:23.599340977Z container [lab] frame 94/125 done, 1939 s so far
+2026-12-17T06:31:23.599347170Z container Fra:95 Mem:273.13M (Peak 287.49M) | Time:00:00.35 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:31:23.599349203Z container Fra:95 Mem:275.75M (Peak 287.49M) | Time:00:00.39 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:31:23.599349977Z container Fra:95 Mem:275.74M (Peak 287.49M) | Time:00:00.40 | Mem:963.86M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:31:23.599350731Z container Fra:95 Mem:279.60M (Peak 287.49M) | Time:00:00.40 | Mem:963.86M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:31:23.599351485Z container [lab] frame 95/125 done, 1948 s so far
+2026-12-17T06:31:23.599352230Z container Fra:96 Mem:273.13M (Peak 287.49M) | Time:00:00.37 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:31:23.599352985Z container Fra:96 Mem:275.75M (Peak 287.49M) | Time:00:00.41 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:31:23.599353746Z container Fra:96 Mem:275.74M (Peak 287.49M) | Time:00:00.42 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:31:23.599354533Z container Fra:96 Mem:279.60M (Peak 287.49M) | Time:00:00.42 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:31:23.599355320Z container [lab] frame 96/125 done, 1958 s so far
+2026-12-17T06:31:23.599356079Z container Fra:97 Mem:273.13M (Peak 287.49M) | Time:00:00.35 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:31:23.599356846Z container Fra:97 Mem:275.75M (Peak 287.49M) | Time:00:00.39 | Mem:954.41M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:32:32.988566415Z container Fra:97 Mem:275.74M (Peak 287.49M) | Time:00:00.40 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:32:32.988590605Z container Fra:97 Mem:279.60M (Peak 287.49M) | Time:00:00.40 | Mem:963.87M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:32:32.988592407Z container [lab] frame 97/125 done, 1967 s so far
+2026-12-17T06:32:32.988594252Z container Fra:98 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:32:32.988596945Z container Fra:98 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:32:32.988598390Z container Fra:98 Mem:275.74M (Peak 287.49M) | Time:00:00.38 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:32:32.988599751Z container Fra:98 Mem:279.60M (Peak 287.49M) | Time:00:00.38 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:32:32.988609700Z container [lab] frame 98/125 done, 1981 s so far
+2026-12-17T06:32:32.988615275Z container Fra:99 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:32:32.988618922Z container Fra:99 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.41M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:32:32.988620338Z container Fra:99 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:32:32.988621729Z container Fra:99 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:32:32.988622980Z container [lab] frame 99/125 done, 1991 s so far
+2026-12-17T06:32:32.988624322Z container Fra:100 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:32:32.988625690Z container Fra:100 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:32:32.988629964Z container Fra:100 Mem:275.74M (Peak 287.49M) | Time:00:00.38 | Mem:963.86M, Peak:972.06M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:32:32.988632543Z container Fra:100 Mem:279.60M (Peak 287.49M) | Time:00:00.38 | Mem:963.86M, Peak:972.06M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:32:32.988635040Z container [lab] frame 100/125 done, 2001 s so far
+2026-12-17T06:32:32.988643459Z container Fra:101 Mem:273.13M (Peak 287.49M) | Time:00:00.35 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:32:32.988648555Z container Fra:101 Mem:275.75M (Peak 287.49M) | Time:00:00.40 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:32:32.988651338Z container Fra:101 Mem:275.74M (Peak 287.49M) | Time:00:00.40 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:32:32.988654543Z container Fra:101 Mem:279.60M (Peak 287.49M) | Time:00:00.40 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:32:32.988656685Z container [lab] frame 101/125 done, 2009 s so far
+2026-12-17T06:32:32.988659714Z container Fra:102 Mem:273.13M (Peak 287.49M) | Time:00:00.37 | Mem:967.70M, Peak:967.70M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:32:32.988661897Z container Fra:102 Mem:275.75M (Peak 287.49M) | Time:00:00.41 | Mem:954.40M, Peak:967.70M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:32:32.988664012Z container Fra:102 Mem:275.74M (Peak 287.49M) | Time:00:00.42 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:32:32.988666153Z container Fra:102 Mem:279.60M (Peak 287.49M) | Time:00:00.42 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:32:32.988669768Z container [lab] frame 102/125 done, 2018 s so far
+2026-12-17T06:32:32.988674369Z container Fra:103 Mem:273.13M (Peak 287.49M) | Time:00:00.35 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:32:32.988677083Z container Fra:103 Mem:275.75M (Peak 287.49M) | Time:00:00.39 | Mem:954.42M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:32:32.988678951Z container Fra:103 Mem:275.74M (Peak 287.49M) | Time:00:00.40 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:32:32.988681669Z container Fra:103 Mem:279.60M (Peak 287.49M) | Time:00:00.40 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:32:32.988683533Z container [lab] frame 103/125 done, 2028 s so far
+2026-12-17T06:33:34.787545520Z container Fra:104 Mem:273.13M (Peak 287.49M) | Time:00:00.36 | Mem:967.70M, Peak:967.70M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:33:34.787567033Z container Fra:104 Mem:275.75M (Peak 287.49M) | Time:00:00.41 | Mem:954.40M, Peak:967.70M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:33:34.787569213Z container Fra:104 Mem:275.74M (Peak 287.49M) | Time:00:00.41 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:33:34.787570051Z container Fra:104 Mem:279.60M (Peak 287.49M) | Time:00:00.41 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:33:34.787570836Z container [lab] frame 104/125 done, 2037 s so far
+2026-12-17T06:33:34.787571874Z container Fra:105 Mem:273.13M (Peak 287.49M) | Time:00:00.34 | Mem:967.70M, Peak:967.70M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:33:34.787572666Z container Fra:105 Mem:275.75M (Peak 287.49M) | Time:00:00.39 | Mem:954.40M, Peak:967.70M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:33:34.787573409Z container Fra:105 Mem:275.74M (Peak 287.49M) | Time:00:00.42 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:33:34.787574171Z container Fra:105 Mem:279.60M (Peak 287.49M) | Time:00:00.42 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:33:34.787576884Z container [lab] frame 105/125 done, 2046 s so far
+2026-12-17T06:33:34.787577791Z container Fra:106 Mem:273.13M (Peak 287.49M) | Time:00:00.35 | Mem:967.70M, Peak:967.70M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:33:34.787578562Z container Fra:106 Mem:275.75M (Peak 287.49M) | Time:00:00.39 | Mem:954.40M, Peak:967.70M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:33:34.787579319Z container Fra:106 Mem:275.74M (Peak 287.49M) | Time:00:00.40 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:33:34.787580332Z container Fra:106 Mem:279.60M (Peak 287.49M) | Time:00:00.40 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:33:34.787581126Z container [lab] frame 106/125 done, 2055 s so far
+2026-12-17T06:33:34.787581888Z container Fra:107 Mem:273.13M (Peak 287.49M) | Time:00:00.36 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:33:34.787583207Z container Fra:107 Mem:275.75M (Peak 287.49M) | Time:00:00.40 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:33:34.787583968Z container Fra:107 Mem:275.74M (Peak 287.49M) | Time:00:00.41 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:33:34.787584757Z container Fra:107 Mem:279.60M (Peak 287.49M) | Time:00:00.41 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:33:34.787585503Z container [lab] frame 107/125 done, 2064 s so far
+2026-12-17T06:33:34.787586247Z container Fra:108 Mem:273.13M (Peak 287.49M) | Time:00:00.39 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:33:34.787586990Z container Fra:108 Mem:275.75M (Peak 287.49M) | Time:00:00.44 | Mem:954.41M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:33:34.787587731Z container Fra:108 Mem:275.74M (Peak 287.49M) | Time:00:00.45 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:33:34.787588483Z container Fra:108 Mem:279.60M (Peak 287.49M) | Time:00:00.45 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:33:34.787589240Z container [lab] frame 108/125 done, 2073 s so far
+2026-12-17T06:33:34.787589994Z container Fra:109 Mem:273.13M (Peak 287.49M) | Time:00:00.39 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:33:34.787590776Z container Fra:109 Mem:275.75M (Peak 287.49M) | Time:00:00.44 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:33:34.787591514Z container Fra:109 Mem:275.74M (Peak 287.49M) | Time:00:00.45 | Mem:963.85M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:33:34.787592267Z container Fra:109 Mem:279.60M (Peak 287.49M) | Time:00:00.45 | Mem:963.85M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:33:34.787593020Z container [lab] frame 109/125 done, 2089 s so far
+2026-12-17T06:33:34.787593760Z container Fra:110 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:33:34.787594526Z container Fra:110 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:33:34.787595272Z container Fra:110 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:36:10.359437910Z container Fra:110 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.86M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:36:10.359454043Z container [lab] frame 110/125 done, 2111 s so far
+2026-12-17T06:36:10.359455291Z container Fra:111 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.72M, Peak:967.72M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:36:10.359458385Z container Fra:111 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.72M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:36:10.359459219Z container Fra:111 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:36:10.359459995Z container Fra:111 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:36:10.359460755Z container [lab] frame 111/125 done, 2134 s so far
+2026-12-17T06:36:10.359461529Z container Fra:112 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:36:10.359462352Z container Fra:112 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.40M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:36:10.359463113Z container Fra:112 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.05M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:36:10.359463876Z container Fra:112 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.05M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:36:10.359464618Z container [lab] frame 112/125 done, 2156 s so far
+2026-12-17T06:36:10.359465360Z container Fra:113 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:36:10.359466104Z container Fra:113 Mem:275.75M (Peak 287.49M) | Time:00:00.35 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:36:10.359466834Z container Fra:113 Mem:275.74M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:36:10.359467570Z container Fra:113 Mem:279.60M (Peak 287.49M) | Time:00:00.36 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:36:10.359468356Z container [lab] frame 113/125 done, 2177 s so far
+2026-12-17T06:36:10.359469598Z container Fra:114 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:36:10.359470362Z container Fra:114 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:36:10.359471097Z container Fra:114 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:36:10.359471854Z container Fra:114 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:36:10.359472606Z container [lab] frame 114/125 done, 2199 s so far
+2026-12-17T06:36:10.359473335Z container Fra:115 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:36:10.359474069Z container Fra:115 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:36:10.359474826Z container Fra:115 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:36:10.359475562Z container Fra:115 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:36:10.359476303Z container [lab] frame 115/125 done, 2222 s so far
+2026-12-17T06:36:10.359477035Z container Fra:116 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:36:10.359477769Z container Fra:116 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:36:10.359478522Z container Fra:116 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:36:10.359480267Z container Fra:116 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:36:10.359481048Z container [lab] frame 116/125 done, 2245 s so far
+2026-12-17T06:36:10.359481807Z container Fra:117 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:38:37.579481336Z container Fra:117 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:38:37.579499676Z container Fra:117 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:38:37.579500708Z container Fra:117 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:38:37.579501528Z container [lab] frame 117/125 done, 2268 s so far
+2026-12-17T06:38:37.579502460Z container Fra:118 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:38:37.579503951Z container Fra:118 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:38:37.579504828Z container Fra:118 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:38:37.579505617Z container Fra:118 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:38:37.579506378Z container [lab] frame 118/125 done, 2290 s so far
+2026-12-17T06:38:37.579507132Z container Fra:119 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:38:37.579507880Z container Fra:119 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:38:37.579508637Z container Fra:119 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:38:37.579509390Z container Fra:119 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:38:37.579510148Z container [lab] frame 119/125 done, 2313 s so far
+2026-12-17T06:38:37.579510930Z container Fra:120 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:38:37.579511716Z container Fra:120 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:38:37.579513007Z container Fra:120 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:38:37.579513784Z container Fra:120 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:38:37.579514540Z container [lab] frame 120/125 done, 2335 s so far
+2026-12-17T06:38:37.579515290Z container Fra:121 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:38:37.579516033Z container Fra:121 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:38:37.579516770Z container Fra:121 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:38:37.579517548Z container Fra:121 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:38:37.579518305Z container [lab] frame 121/125 done, 2358 s so far
+2026-12-17T06:38:37.579521350Z container Fra:122 Mem:273.13M (Peak 287.49M) | Time:00:00.32 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:38:37.579522155Z container Fra:122 Mem:275.75M (Peak 287.49M) | Time:00:00.36 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:38:37.579522916Z container Fra:122 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:38:37.579523691Z container Fra:122 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:38:37.579524452Z container [lab] frame 122/125 done, 2375 s so far
+2026-12-17T06:38:37.579525199Z container Fra:123 Mem:273.13M (Peak 287.49M) | Time:00:00.33 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:38:37.579525962Z container Fra:123 Mem:275.75M (Peak 287.49M) | Time:00:00.37 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:38:37.579526708Z container Fra:123 Mem:275.74M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:38:37.579527484Z container Fra:123 Mem:279.60M (Peak 287.49M) | Time:00:00.37 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:38:57.736774006Z container [lab] frame 123/125 done, 2393 s so far
+2026-12-17T06:38:57.736788522Z container Fra:124 Mem:273.13M (Peak 287.49M) | Time:00:00.34 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:38:57.736790392Z container Fra:124 Mem:275.75M (Peak 287.49M) | Time:00:00.38 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:38:57.736792351Z container Fra:124 Mem:275.74M (Peak 287.49M) | Time:00:00.39 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:38:57.736793602Z container Fra:124 Mem:279.60M (Peak 287.49M) | Time:00:00.39 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:38:57.736795389Z container [lab] frame 124/125 done, 2402 s so far
+2026-12-17T06:38:57.736804780Z container Fra:125 Mem:273.13M (Peak 287.49M) | Time:00:00.34 | Mem:967.71M, Peak:967.71M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+2026-12-17T06:38:57.736807176Z container Fra:125 Mem:275.75M (Peak 287.49M) | Time:00:00.38 | Mem:954.41M, Peak:967.71M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+2026-12-17T06:38:57.736808519Z container Fra:125 Mem:275.74M (Peak 287.49M) | Time:00:00.38 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+2026-12-17T06:38:57.736809716Z container Fra:125 Mem:279.60M (Peak 287.49M) | Time:00:00.38 | Mem:963.85M, Peak:972.04M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+2026-12-17T06:38:57.736810893Z container [lab] frame 125/125 done, 2413 s so far
+2026-12-17T06:38:57.739384031Z container [pod 2642s] squat: 125 frames made; joining and checking
+2026-12-17T06:39:05.171169567Z container # Studio render lab: the latest batch
+2026-12-17T06:39:05.171182835Z container 
+2026-12-17T06:39:05.171183910Z container Quality: final
+2026-12-17T06:39:05.171185313Z container 
+2026-12-17T06:39:05.171186100Z container ## Back squat (squat): PASSED
+2026-12-17T06:39:05.171187269Z container - settled onto the equipment: body moved 2.2 cm, bar 0.0 cm, feet 2.3 cm (body into pads 0.0 → 0.0 cm, bar into body 0.0 → 0.0 cm)
+2026-12-17T06:39:05.171188661Z container - ✓ movement true to the app: largest change to a joint's bend 0.5 degrees (knee R); 12 at most
+2026-12-17T06:39:05.171192088Z container - ✓ every frame rendered: all there
+2026-12-17T06:39:05.171195024Z container - ✓ 30 fps, one repetition: 125 frames at 30/1 fps, 4.17 s, 1080x1080, h264 yuv420p
+2026-12-17T06:39:05.171198101Z container - ✓ seamless loop: last frame to first 1.91; ordinary step up to 5.95
+2026-12-17T06:39:05.171199653Z container - ✓ no blank frames: none
+2026-12-17T06:39:05.171200914Z container - ✓ nothing through the floor: deepest 0.0 cm
+2026-12-17T06:39:05.171202148Z container - ✓ body not inside the equipment: deepest 0.0 cm (a bench pad may give up to 2 cm)
+2026-12-17T06:39:05.171205178Z container - ✓ bar on the body, not in it: deepest 0.0 cm (skin gives up to 1 cm under a bar)
+2026-12-17T06:39:05.171206216Z container - ✓ hands on the bar: the bar at most 0.0 cm from its place across the base of the fingers
+2026-12-17T06:39:05.171207068Z container - ✓ fingers round the bar, not through it: fingers at most 0.0 cm into the bar's surface (0.8 allowed); the base of the hand, where the skin folds round the bar, 1.4 cm (2.0 allowed)
+2026-12-17T06:39:05.171208345Z container - ✓ head clear of the bar: deepest 0.0 cm
+2026-12-17T06:39:05.171209541Z container - ✓ plates on the floor, not in it: lowest 66.2 cm above the floor (never set down)
+2026-12-17T06:39:05.171210881Z container 
+2026-12-17T06:39:15.342882450Z container squat: 3D passed
+2026-12-17T06:39:15.373724728Z container squat: PASSED
+2026-12-17T06:39:15.801488443Z container Created autostash: 062219c
+2026-12-17T06:39:15.924995856Z container Applying autostash resulted in conflicts.
+2026-12-17T06:39:15.925006319Z container Your changes are safe in the stash.
+2026-12-17T06:39:15.925007652Z container You can run "git stash pop" or "git stash drop" at any time.
+2026-12-17T06:39:18.253001772Z container [pod 2663s] done
+2026-12-17T06:39:20Z system container exited with code 0
+2026-12-17T06:39:20Z system restart policy: terminate the pod
+2026-12-17T06:39:22Z system remove container
