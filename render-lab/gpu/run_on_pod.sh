@@ -54,6 +54,22 @@ json.dump({"quality": g.get("quality", "final"), "fps": g.get("fps", 30), "exerc
 PY
 python3 render-lab/tools/plan.py
 
+if [ "${DIAG:-0}" = 1 ]; then   # a look at why CUDA won't start on some hosts, nothing filmed
+  say "DIAG devices: $(ls -la /dev/nvidia* 2>&1 | tr '\n' ';')"
+  say "DIAG env: $(env | grep -iE 'nvidia|cuda' | tr '\n' ';')"
+  say "DIAG smi: $(nvidia-smi --query-gpu=name,driver_version,compute_mode --format=csv,noheader 2>&1)"
+  say "DIAG libs: $(ldconfig -p | grep -E 'libcuda|libnvidia-ml|libnvoptix' | tr '\n' ';')"
+  python3 - <<'PY' 2>&1 | while read -r l; do say "DIAG $l"; done
+import ctypes, os
+c = ctypes.CDLL("libcuda.so.1")
+v = ctypes.c_int(); print("cuDriverGetVersion", c.cuDriverGetVersion(ctypes.byref(v)), v.value)
+print("cuInit", c.cuInit(0))
+n = ctypes.c_int(); print("cuDeviceGetCount", c.cuDeviceGetCount(ctypes.byref(n)), n.value)
+s = ctypes.c_char_p(); c.cuGetErrorString(999, ctypes.byref(s)); print("999 means", s.value)
+PY
+  say "DIAG uvm: $(cat /proc/driver/nvidia/version 2>&1 | head -1); $(ls /proc/driver/nvidia/ 2>&1 | tr '\n' ' ')"
+  say "done"; exit 0
+fi
 V=$(python3 render-lab/tools/blender_version.py)          # the same Blender as the free machines (render-lab/blender.json)
 say "fetching Blender $V"
 mkdir -p /opt/blender
