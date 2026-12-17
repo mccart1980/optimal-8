@@ -216,7 +216,16 @@
     "cs_shrug",
     "scoop_throw"
    ]
+  },
+  {
+   "when": "2026-12-17 05:46 UTC",
+   "machines": 6,
+   "minutes": 45.0,
+   "usd": 3.1,
+   "exercises": [
+    "films 2f, stopped early by hand; its own record failed to save, so this counts every machine at the full $0.69 an hour for 45 minutes (the most it can have cost)"
+   ]
   }
  ],
- "total_usd": 9.834
+ "total_usd": 12.934
 }
