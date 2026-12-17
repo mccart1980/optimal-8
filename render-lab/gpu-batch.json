@@ -13,7 +13,7 @@
  "max_spend_usd": 0.6,
  "total_budget_usd": 20.5,
  "max_minutes": 40,
- "note": "test 5: plain Ubuntu, no CUDA libraries of its own (the CUDA 12.8 image's libraries clash with newer drivers: 'CUDA cuInit: Unknown error' on 5090s and 4090s); Blender brings its own and uses the host's driver",
+ "note": "test 6: plain Ubuntu 24.04, package downloads retried (test 5's machine stopped in 20 seconds at its first download), a machine that stops before its work is done is replaced",
  "gpus": [
   "NVIDIA GeForce RTX 5090",
   "NVIDIA GeForce RTX 4090",

@@ -108,7 +108,16 @@
    "exercises": [
     "films 2b, stopped: the card check wrongly turned every machine away (it asked for OptiX only); 14 machines of about 7 minutes each, recorded by hand on the safe side"
    ]
+  },
+  {
+   "when": "2026-12-17 00:09 UTC",
+   "machines": 2,
+   "minutes": 5.0,
+   "usd": 0.15,
+   "exercises": [
+    "test 4, stopped: 2 machines that couldn't start CUDA, recorded by hand on the safe side"
+   ]
   }
  ],
- "total_usd": 4.867
+ "total_usd": 5.017
 }

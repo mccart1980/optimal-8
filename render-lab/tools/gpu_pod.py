@@ -166,7 +166,9 @@ def run():
     rate_cap = cap / (max_minutes / 60) / est["pods"]          # the most an hour each machine may cost and stay under the cap
     stop_at = (datetime.now(timezone.utc) + timedelta(minutes=max_minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
     repo, branch = os.environ["GITHUB_REPOSITORY"], os.environ.get("BRANCH", "studio-render-lab")
-    boot = ("set -e; apt-get update -qq; apt-get install -y -qq git ca-certificates > /dev/null; "
+    boot = ("set -e; export DEBIAN_FRONTEND=noninteractive; echo '[boot] getting git'; "
+            "for i in 1 2 3 4; do apt-get update -q && apt-get install -y -q --no-install-recommends git ca-certificates > /tmp/apt.log 2>&1 && break; "
+            "echo \"[boot] apt try $i failed: $(tail -3 /tmp/apt.log)\"; sleep $((i * 10)); done; command -v git > /dev/null; "
             "git clone -q --depth 1 -b \"$BRANCH\" \"https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git\" /root/boot; "
             "bash /root/boot/render-lab/gpu/run_on_pod.sh")
     pods = []
@@ -260,8 +262,8 @@ def run():
                     if os.path.exists(p["log"]):
                         with open(p["log"], errors="replace") as f:
                             f.seek(p.get("log_from", 0)); tail = f.read()
-                    if "GPU NOT USABLE" in tail and p.get("tries", 0) < 3 and mins < max_minutes - 30:
-                        print(f"machine {p['part']}: its card was unusable; renting another")
+                    if ("GPU NOT USABLE" in tail or "] done" not in tail) and p.get("tries", 0) < 3 and mins < max_minutes - 30:
+                        print(f"machine {p['part']}: it stopped before its work was done ({'card unusable' if 'GPU NOT USABLE' in tail else 'see its log'}); renting another")
                         new = rent(p["part"], p["exercises"], p.get("tries", 0) + 1)
                         if new:
                             live.add(new["id"])

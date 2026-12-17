@@ -29,10 +29,12 @@ trap on_exit EXIT
 
 say "setting up"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-apt-get install -y -qq --no-install-recommends git curl ca-certificates xz-utils ffmpeg python3 python3-numpy python3-pil \
-  libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libxkbcommon-x11-0 \
-  libx11-6 libxext6 libgomp1 libfontconfig1 libfreetype6 libdbus-1-3 > /dev/null
+for i in 1 2 3 4; do
+  apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl ca-certificates xz-utils ffmpeg python3 python3-numpy python3-pil \
+    libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libxkbcommon-x11-0 \
+    libx11-6 libxext6 libgomp1 libfontconfig1 libfreetype6 libdbus-1-3 > /tmp/apt2.log 2>&1 && break
+  say "packages, try $i failed: $(tail -2 /tmp/apt2.log)"; sleep $((i * 10))
+done
 say "python $(python3 --version 2>&1), numpy $(python3 -c 'import numpy;print(numpy.__version__)')"
 curl -fsSL https://nodejs.org/dist/v22.11.0/node-v22.11.0-linux-x64.tar.xz | tar -xJ -C /opt
 export PATH="/opt/node-v22.11.0-linux-x64/bin:$PATH"
