@@ -1,0 +1,12 @@
+[
+ {
+  "id": "ankle_in",
+  "name": "Ankle turn-in",
+  "pass": false
+ },
+ {
+  "id": "ankle_out",
+  "name": "Ankle turn-out",
+  "pass": false
+ }
+]

@@ -1,0 +1,16 @@
+[
+ {
+  "id": "ankle_in",
+  "name": "Ankle turn-in",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "ankle_out",
+  "name": "Ankle turn-out",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ }
+]
