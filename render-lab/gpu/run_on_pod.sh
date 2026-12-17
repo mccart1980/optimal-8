@@ -57,7 +57,15 @@ python3 render-lab/tools/plan.py
 V=$(python3 render-lab/tools/blender_version.py)          # the same Blender as the free machines (render-lab/blender.json)
 say "fetching Blender $V"
 mkdir -p /opt/blender
-curl -fsSL "https://download.blender.org/release/Blender${V%.*}/blender-${V}-linux-x64.tar.xz" | tar -xJ -C /opt/blender --strip-components=1
+for U in "https://download.blender.org/release/Blender${V%.*}/blender-${V}-linux-x64.tar.xz" \
+         "https://mirrors.ocf.berkeley.edu/blender/release/Blender${V%.*}/blender-${V}-linux-x64.tar.xz" \
+         "https://mirror.clarkson.edu/blender/release/Blender${V%.*}/blender-${V}-linux-x64.tar.xz" \
+         "https://ftp.halifax.rwth-aachen.de/blender/release/Blender${V%.*}/blender-${V}-linux-x64.tar.xz"; do
+  # blender.org sometimes refuses a machine (403): the official mirrors have the same file
+  if curl -fsSL --retry 2 "$U" -o /tmp/blender.tar.xz; then break; fi
+  say "Blender download refused at $U; trying the next mirror"
+done
+tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1 && rm -f /tmp/blender.tar.xz
 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader || true
 /opt/blender/blender --version | head -1
 # the card must work before any time is spent on it: Blender has to see it, by OptiX or else CUDA, as render.py uses it
