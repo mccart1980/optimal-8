@@ -1,0 +1,61 @@
+{
+ "squat": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": [
+    0.1,
+    0.2
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 2.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.2,
+   "bar": 0.0,
+   "feet": 2.3
+  },
+  "movement": {
+   "largest_change_deg": 0.5,
+   "joint": "knee R",
+   "by_joint": {
+    "knee R": 0.5,
+    "hip R": 0.2,
+    "elbow R": 0.2,
+    "shoulder R": 0.4,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 0.2,
+    "shoulder L": 0.4
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 0.5 degrees (knee R); 12 at most"
+  }
+ }
+}
