@@ -98,4 +98,7 @@ for k, r in enumerate(rows):
 cv2.imwrite(sheet_path, sheet, [cv2.IMWRITE_JPEG_QUALITY, 82])
 print(f"{os.path.basename(clip)}: {W}x{H}, {N} frames, {dur:.1f} s, {segs} segment(s), cuts at {cuts}, usual change {med:.2f}, coral {np.median(cf):.3f}")
 print("\n".join(out) if out else "no automatic faults")
+print("MUST SHOW (find each in a frame and look at it; any one missing fails the clip):")
+for i, x in enumerate(m.get("must", []), 1):
+    print(f"  {i}. {x}")
 print("sheet", sheet_path)

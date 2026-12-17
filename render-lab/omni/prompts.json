@@ -1,5 +1,5 @@
 {
- "_about": "Google prompts for the level 1 moves (render-lab/omni/make.py). One look for every picture and clip. Each move: 'red' = the muscle groups shaded coral (keys of 'groups'); every other group is named in the prompt as staying grey. 'one_side' (when set) says which side alone is coral. 'start' = the opening position, drawn first as a still (mode stills), checked, then used as the clip's first frame. 'views' = the camera plan, one line a segment of the clip. 'action' = the movement. 'words' = the app's own instructions, one line for each camera segment, put on the clip afterwards (omni/words.py), never drawn by Google. Rule: a move with equipment in front of him is never filmed from behind (the post moved behind him and through his leg on 17 Dec); no camera view leaves the front half. 'motion_ref' = a few seconds of our own checked film of the move, sent with the clip so Google copies the movement (not the look).",
+ "_about": "Google prompts for the level 1 moves (render-lab/omni/make.py). One look for every picture and clip. Each move: 'red' = the muscle groups shaded coral (keys of 'groups'); every other group is named in the prompt as staying grey. 'one_side' (when set) says which side alone is coral. 'start' = the opening position, drawn first as a still (mode stills), checked, then used as the clip's first frame. 'views' = the camera plan, one line a segment of the clip. 'action' = the movement. 'words' = the app's own instructions, one line for each camera segment, put on the clip afterwards (omni/words.py), never drawn by Google. Rule: a move with equipment in front of him is never filmed from behind (the post moved behind him and through his leg on 17 Dec); no camera view leaves the front half. 'motion_ref' = a few seconds of our own checked film of the move, sent with the clip so Google copies the movement (not the look). 'must' = what the clip must show, from the card: each point is found in a frame and looked at before a clip passes.",
  "moves": {
   "bear_walk": {
    "name": "Bear walk",
@@ -23,16 +23,16 @@
     "Hips a little higher than your shoulders, back flat",
     "Step the opposite hand and foot together, hands landing quietly"
    ],
-   "motion_ref": {
-    "film": "output/films/bear_walk.mp4",
-    "start": 0,
-    "seconds": 3
-   }
+   "must": [
+    "knees off the floor all the time",
+    "hips a little higher than the shoulders, back flat",
+    "opposite hand and foot move together"
+   ]
   },
   "high_bear": {
    "name": "High bear walk",
    "camera": "a side view from his right at hip height, his whole body in frame with space around it",
-   "action": "High bear walk. Hips high, knees soft, heels reaching down, arms straight. He walks forward in short steps, pressing the floor away, the opposite hand and foot moving together. The right hand and the left foot leave the floor at the same moment and land at the same moment; then the left hand and the right foot do the same. Never one hand or one foot on its own. A smooth, continuous, flowing rhythm, about one step a second, his weight shifting naturally from side to side; no pauses and no stiffness. Eight steps, the hips staying high and level.",
+   "action": "High bear walk. Hips high, knees soft, heels reaching down, arms straight. He walks forward in short steps, pressing the floor away, the opposite hand and foot moving together. The right hand and the left foot leave the floor at the same moment and land at the same moment; then the left hand and the right foot do the same. Never one hand or one foot on its own. A smooth, continuous, flowing rhythm, about one step a second, his weight shifting naturally from side to side; no pauses and no stiffness. Eight steps, the hips staying high and level. His hips stay pushed HIGH the whole time, his body an upside-down V with the legs nearly straight; they never drop into a crouch.",
    "red": [
     "front_delts",
     "side_delts",
@@ -50,11 +50,11 @@
     "Heels reaching down; press the floor away",
     "Walk the opposite hand and foot forward in short steps"
    ],
-   "motion_ref": {
-    "film": "output/films/high_bear.mp4",
-    "start": 0,
-    "seconds": 3
-   }
+   "must": [
+    "hips high, upside-down V",
+    "knees soft, heels reaching down",
+    "opposite hand and foot move together"
+   ]
   },
   "crab_walk": {
    "name": "Crab walk",
@@ -76,12 +76,17 @@
     "Knees bent, feet flat, hands on the floor behind you",
     "Lift your hips a few inches; walk feet first",
     "Opposite hand and foot together; then walk back, hands first"
+   ],
+   "must": [
+    "face up the whole time, hips off the floor",
+    "hands behind, opposite hand and foot together",
+    "walks forward feet first"
    ]
   },
   "low_walk": {
    "name": "Low walk",
    "camera": "a three-quarter front view from his right at hip height, his whole body in frame",
-   "action": "Low walk. Thighs level with the floor, hands at his chest, chest up. He walks forward in short, smooth steps at that same low height, rolling through each foot, a steady flowing rhythm; his head and hips never bob up or down. Eight steps.",
+   "action": "Low walk. Thighs level with the floor, hands at his chest, chest up. He walks forward in short, smooth steps at that same low height, rolling through each foot, a steady flowing rhythm; his head and hips never bob up or down. Eight steps. His thighs stay level with the floor the whole time, a deep sit with his hips at the height of his knees; he never rises.",
    "red": [
     "quads",
     "glutes"
@@ -97,11 +102,11 @@
     "Walk forward at that height in short steps, chest up",
     "Your head never bobs"
    ],
-   "motion_ref": {
-    "film": "output/films/low_walk.mp4",
-    "start": 0,
-    "seconds": 3
-   }
+   "must": [
+    "thighs level with the floor the whole time",
+    "hands at the chest, chest up",
+    "head stays at one height"
+   ]
   },
   "flow_1": {
    "name": "Flow 1, bear and crab",
@@ -131,12 +136,17 @@
      "image": "omni/start/crab_walk.jpg",
      "text": "<IMAGE_REF_0> shows the FULL crab position he must reach every time: sitting facing up, both hands flat on the floor behind his hips, both feet flat on the floor in front, knees bent, hips lifted off the floor, chest and face to the ceiling. Never stop halfway."
     }
+   ],
+   "must": [
+    "four bear steps, knees off the floor",
+    "switch goes ALL the way into the full crab (hands behind, hips up, chest to ceiling)",
+    "four crab steps, then all the way back to the bear"
    ]
   },
   "gorilla": {
    "name": "Gorilla shuffle",
    "camera": "a front view at hip height, his whole body in frame with space on both sides",
-   "action": "Gorilla shuffle. Staying low in the deep squat the whole time, he moves sideways to his right: both hands step a short way to the side and take his weight, then his feet shuffle after them one at a time, heels landing flat. Three shuffles to his right, then three back to his left. A smooth, steady rhythm; his hips never rise.",
+   "action": "Gorilla shuffle. Staying low in the deep squat the whole time, he moves sideways to his right: both hands step a short way to the side and take his weight, then his feet shuffle after them one at a time, heels landing flat. Three shuffles to his right, then three back to his left. A smooth, steady rhythm; his hips never rise. His hips stay LOW, below his knees, the whole time; he never stands up and never steps into a lunge.",
    "red": [
     "front_delts",
     "side_delts",
@@ -154,11 +164,11 @@
     "Move both hands a step to the side, then shuffle your feet after them",
     "Stay low; a few steps one way, then back"
    ],
-   "motion_ref": {
-    "film": "output/films/gorilla.mp4",
-    "start": 0,
-    "seconds": 3
-   }
+   "must": [
+    "deep squat, hips low the whole time",
+    "both hands move first, then the feet one at a time",
+    "a few steps one way, then back"
+   ]
   },
   "bear_crab": {
    "name": "Bear to crab",
@@ -187,12 +197,17 @@
      "image": "omni/start/crab_walk.jpg",
      "text": "<IMAGE_REF_0> shows the FULL crab position he must reach every time: sitting facing up, both hands flat on the floor behind his hips, both feet flat on the floor in front, knees bent, hips lifted off the floor, chest and face to the ceiling. Never stop halfway."
     }
+   ],
+   "must": [
+    "starts in the bear, knees off the floor",
+    "goes ALL the way into the full crab: both hands behind, both feet flat, hips up, chest to the ceiling",
+    "back to the bear, then the other side"
    ]
   },
   "reach_roll": {
    "name": "Reaching roll",
    "camera": "a high three-quarter view from beside his feet, looking down at him, his whole body in frame",
-   "action": "Reaching roll. Lying on his back, arms long above his head, he reaches ONLY his right arm across his body towards the floor on his left and lets it pull him over: first the arm, then the head, then the shoulder, the ribs and finally the hips follow in turn until he is face down. His left arm and both legs stay long and heavy and do nothing. Then he reaches the same right arm back behind him and rolls home onto his back the same way, so the clip ends with him lying on his back. Slow and smooth.",
+   "action": "Reaching roll. Lying on his back, arms long above his head, he reaches ONLY his right arm across his body towards the floor on his left and lets it pull him over: first the arm, then the head, then the shoulder, the ribs and finally the hips follow in turn until he is face down. His left arm and both legs stay long and heavy and do nothing. Then he reaches the same right arm back behind him and rolls home onto his back the same way, so the clip ends with him lying on his back. Slow and smooth. Timing: [0-6s] the roll onto his front; [6-8s] he rests face down; [8-15s] he rolls back onto his back.",
    "red": [
     "obliques",
     "rear_delts",
@@ -209,12 +224,17 @@
     "Lie on your back, arms long above your head, legs long",
     "Reach one arm across; head, shoulder, ribs and hips follow, legs heavy",
     "Reach the same arm back to roll home. Then the other arm"
+   ],
+   "must": [
+    "one arm reaches across and leads",
+    "rolls all the way onto his front, legs doing nothing",
+    "rolls all the way back onto his back"
    ]
   },
   "balance": {
    "name": "One-leg balance",
    "camera": "a three-quarter front view from his right at waist height, his whole body in frame",
-   "action": "One-leg balance. He stands tall on his right leg with his arms folded across his chest, the left foot lifted a little off the floor beside the right ankle. He stays very still, only tiny natural adjustments in the standing ankle, breathing calmly.",
+   "action": "One-leg balance. He stands tall on his right leg with his arms folded across his chest, the left foot lifted a little off the floor beside the right ankle. He stays very still, only tiny natural adjustments in the standing ankle, breathing calmly. The lifted foot never touches the floor: he stays on one leg for the whole clip, in every camera angle.",
    "red": [
     "calves",
     "shins"
@@ -230,6 +250,11 @@
     "Stand on one leg, arms folded",
     "Stand tall and still; the ankle does the work",
     "Eyes open"
+   ],
+   "must": [
+    "on one leg, other foot just off the floor",
+    "arms folded",
+    "standing still"
    ]
   },
   "deep_squat_1": {
@@ -251,16 +276,16 @@
     "Shift your weight slowly side to side",
     "Then reach one arm up, then the other"
    ],
-   "motion_ref": {
-    "film": "output/films/deep_squat_1.mp4",
-    "start": 0,
-    "seconds": 3
-   }
+   "must": [
+    "all the way down, heels flat, chest up, holding the post",
+    "shifts side to side",
+    "one arm reaches up, then the other"
+   ]
   },
   "kneel_1": {
    "name": "90/90 to kneeling",
    "camera": "a three-quarter front view from his right at chest height, his whole body in frame",
-   "action": "90/90 to kneeling. From the 90/90 seat, hands down to help, he rises up onto both knees and kneels tall, hips forward, then sits back down to the other side so the legs swap into the 90/90 the other way. Then he rises again and sits back to the first side. Slow, smooth and controlled.",
+   "action": "90/90 to kneeling. From the 90/90 seat, hands down to help, he rises up onto both knees and kneels tall, hips forward, then sits back down to the other side so the legs swap into the 90/90 the other way. Then he rises again and sits back to the first side. Slow, smooth and controlled. At the top he kneels tall: hips straight above his knees, chest up. Then he sits down to the OTHER side, so the legs swap into the 90/90 the other way.",
    "red": [
     "glutes"
    ],
@@ -275,16 +300,16 @@
     "Rise up onto both knees, kneeling tall",
     "Then sit down to the other side"
    ],
-   "motion_ref": {
-    "film": "output/films/kneel_1.mp4",
-    "start": 1.0,
-    "seconds": 3
-   }
+   "must": [
+    "starts in 90/90 with hands down",
+    "rises all the way up to kneeling tall",
+    "sits down to the OTHER side"
+   ]
   },
   "floor_stand_1": {
    "name": "Floor to standing",
    "camera": "a three-quarter front view from his right at chest height, far enough back that his whole body, head to feet, stays in frame when he stands",
-   "action": "Floor to standing. From sitting cross-legged, he puts one hand on the floor beside him to help and stands up slowly, taking about four seconds, until he stands tall; then he sits back down to cross-legged the same way, one hand on the floor, taking about four seconds. Then once more. Smooth and slow, never a jump.",
+   "action": "Floor to standing. From sitting cross-legged, he puts one hand on the floor beside him to help and stands up slowly, taking about four seconds, until he stands tall; then he sits back down to cross-legged the same way, one hand on the floor, taking about four seconds. Then once more. Smooth and slow, never a jump. ONLY ONE hand goes to the floor; the other stays free. Standing up takes about four seconds and sitting down about four seconds: slow, never a jump or a drop.",
    "red": [
     "quads",
     "glutes"
@@ -299,12 +324,17 @@
     "Sit cross-legged",
     "One hand on the floor to help: stand up slowly",
     "Sit back down the same way"
+   ],
+   "must": [
+    "starts cross-legged",
+    "stands all the way up with one hand on the floor to help",
+    "sits all the way back down to cross-legged"
    ]
   },
   "hip_march_1": {
    "name": "Seated hip march",
    "camera": "a side view from his right at floor-to-chest height, his whole body in frame",
-   "action": "Seated hip march. Sitting tall, without leaning back, he lifts his straight right leg so the heel rises about 5 cm off the floor, holds it still for two seconds, and lowers it slowly. Three times in all. His chest stays up and his hands stay beside his hips.",
+   "action": "Seated hip march. Sitting tall, without leaning back, he lifts his straight right leg so the heel rises about 5 cm off the floor, holds it still for two seconds, and lowers it slowly. Three times in all. His chest stays up and his hands stay beside his hips. He stays sitting on the floor the whole time and never stands. Only the heel lifts, about 5 cm, the leg staying straight.",
    "red": [
     "hip_flexors"
    ],
@@ -320,16 +350,16 @@
     "Lift one heel 5 cm without leaning back",
     "Hold 2 seconds, lower slowly"
    ],
-   "motion_ref": {
-    "film": "output/films/hip_march_1.mp4",
-    "start": 0,
-    "seconds": 3
-   }
+   "must": [
+    "sitting tall, legs straight, hands beside the hips",
+    "heel lifts about 5 cm with no lean back",
+    "holds 2 seconds, lowers slowly"
+   ]
   },
   "knee_wall": {
    "name": "Loaded knee to wall",
    "camera": "a side view from his right at knee height, his whole body and the wall in frame",
-   "action": "Knee to wall. Half-kneeling facing the wall, he drives the front knee slowly forward over his toes until it touches the wall, keeping the front heel flat on the floor, then eases back. Three slow reps. The wall never moves.",
+   "action": "Knee to wall. Half-kneeling facing the wall, he drives the front knee slowly forward over his toes until it touches the wall, keeping the front heel flat on the floor, then eases back. Three slow reps. The wall never moves. His front foot stays where it is, a hand's length from the wall; only the knee travels forward over the toes until the kneecap touches the wall.",
    "red": [
     "calves",
     "shins"
@@ -346,11 +376,11 @@
     "Drive the front knee forward over your toes to the wall",
     "The heel stays down"
    ],
-   "motion_ref": {
-    "film": "output/films/knee_wall.mp4",
-    "start": 0,
-    "seconds": 3
-   }
+   "must": [
+    "half-kneeling facing the wall",
+    "front knee travels over the toes and touches the wall",
+    "front heel stays flat"
+   ]
   },
   "cossack_1": {
    "name": "Cossack squat",
@@ -372,16 +402,16 @@
     "Sit all the way down over one leg, the other straight, toes up",
     "Pause 3 seconds at the bottom, then the other side"
    ],
-   "motion_ref": {
-    "film": "output/films/cossack_1.mp4",
-    "start": 1.0,
-    "seconds": 3
-   }
+   "must": [
+    "holding the upright",
+    "hips below the bent knee, heel flat",
+    "straight leg with toes up; both sides"
+   ]
   },
   "copen_1": {
    "name": "Copenhagen lifts",
    "camera": "a front view at bench height, facing his chest, his whole body and the bench in frame",
-   "action": "Copenhagen lifts. His top knee and shin stay resting on the bench the whole time. He lifts his hips until his body is a straight line from head to knee, holds still for three seconds, then lowers until his hip touches the floor. Twice. Slow and controlled; the bench never moves.",
+   "action": "Copenhagen lifts. His top knee and shin stay resting on the bench the whole time. He lifts his hips until his body is a straight line from head to knee, holds still for three seconds, then lowers until his hip touches the floor. Twice. Slow and controlled; the bench never moves. The movement must be clear: [0-3s] he lowers his hips until his bottom hip touches the floor; [3-6s] he lifts his hips up to a straight line and holds 3 seconds; then he lowers and lifts again.",
    "red": [
     "adductors"
    ],
@@ -396,12 +426,17 @@
     "Top knee on the bench or chair",
     "Lift your hips until your body is a straight line",
     "Hold 3 seconds; lower until your hip touches down"
+   ],
+   "must": [
+    "top knee resting on the bench all the time",
+    "hips lift to a straight line head to knee",
+    "holds 3 seconds, lowers until the hip touches"
    ]
   },
   "star_1": {
    "name": "Star side plank",
    "camera": "a front view at floor height, facing his chest, his whole body in frame",
-   "action": "Star side plank from the knee. Holding the side plank with his hips up, he lifts his straight top leg about 30 cm, toes pointing forward, holds still for three seconds, and lowers it slowly. Twice. His hips never drop.",
+   "action": "Star side plank from the knee. Holding the side plank with his hips up, he lifts his straight top leg about 30 cm, toes pointing forward, holds still for three seconds, and lowers it slowly. Twice. His hips never drop. The top foot rises only about 30 cm, to about the height of his hip and never higher.",
    "red": [
     "glutes",
     "obliques"
@@ -418,11 +453,11 @@
     "Lift the top leg straight up about 30 cm, toes forward",
     "Hold 3 seconds, lower slowly"
    ],
-   "motion_ref": {
-    "film": "output/films/star_1.mp4",
-    "start": 0,
-    "seconds": 3
-   }
+   "must": [
+    "side plank from the bottom knee, hips up",
+    "top leg lifts straight about 30 cm, toes forward",
+    "holds 3 seconds, lowers slowly"
+   ]
   },
   "getup_1": {
    "name": "Turkish get-up",
@@ -445,6 +480,11 @@
     "A shoe balanced on your fist, arm straight up",
     "Onto the elbow, the hand, hips up, sweep the leg back to kneel",
     "Stand; then back down the same way"
+   ],
+   "must": [
+    "shoe balanced on the fist, arm vertical all the way",
+    "elbow, hand, hips up, leg swept back to kneel",
+    "stands all the way up"
    ]
   }
  },
@@ -469,7 +509,7 @@
   "calves": "the calves",
   "shins": "the shins"
  },
- "look": "A bald, smooth, semi-realistic 3D anatomical fitness figure with a sharp jawline, defined brow and cheekbones and a focused, neutral expression; no facial hair, no visible skin pores. Lean, muscular athletic build with crisp muscle separation in the shoulders, chest, core, arms, forearms, glutes, quads, hamstrings and calves. Matte light silver-grey skin. Minimal black athletic compression shorts. Barefoot. Setting: a dark charcoal-to-black studio with moody top lighting and rim lighting that carves out the muscle definition, a clean, uncluttered dark matte studio floor, and soft, out-of-focus gym depth far behind. No lighting equipment, light stands, softboxes, lamps or windows anywhere in view; the background stays the same dark studio in every angle.",
+ "look": "A bald, smooth, semi-realistic 3D anatomical fitness figure with a sharp jawline, defined brow and cheekbones and a focused, neutral expression; no facial hair, no visible skin pores. Lean, muscular athletic build with crisp muscle separation in the shoulders, chest, core, arms, forearms, glutes, quads, hamstrings and calves. Matte light silver-grey skin. Minimal black athletic compression shorts. Barefoot. Setting: a dark charcoal-to-black studio with moody top lighting and rim lighting that carves out the muscle definition, a clean, uncluttered dark matte studio floor. The background is a plain, dark, empty studio in every camera angle: no gym equipment, racks, benches, weights, slatted walls, ceiling lights, lighting equipment, light stands, softboxes, lamps or windows anywhere in view; the background stays the same dark studio in every angle.",
  "colour": "Colour: ONLY {red} are shaded warm reddish-orange coral{sides}. Everything else is plain matte silver-grey with no coral or red on it at all, including {grey}. The coral stays on exactly those muscles the whole time.",
  "motion": "Movement: smooth, controlled and biomechanically correct, with natural weight shifts and clean joint tracking. Hands and feet grip the floor and never slide or sink into it; the body never passes through itself, the floor or any equipment; proportions stay constant; five fingers on each hand and five toes on each foot. The athlete, the lighting and the studio stay exactly the same in every camera angle. No text, no captions, no logos, no particles, no lens flares, no extra people. Any equipment stays exactly where it is, solid, and on the same side of him in every camera angle; it never passes through him.",
  "still": "A single high-detail still frame, 16:9, for an exercise app: the opening position of the exercise. The athlete is the character in the reference images, which show only his look (face, build, skin, shorts), not his pose. {look} {colour} Hands with five separate fingers, feet with five toes, flat on the floor where they touch it. Nothing passes through anything. No text, no logos. Camera: {camera}. Position: {start}",
