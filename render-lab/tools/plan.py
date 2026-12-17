@@ -31,8 +31,31 @@ if len(ids) > 20:
 if len(set(ids)) != len(ids):
     sys.exit("batch.json: an exercise is listed twice")
 out = os.path.join(LAB, "build", "motion")
-# export, then settle the athlete onto the equipment (tools/settle.py runs the exporter itself)
-subprocess.run([sys.executable, os.path.join(LAB, "tools", "settle.py"), out, *ids], check=True)
+if os.environ.get("LAB_COUNT_ONLY"):
+    # only how many frames each exercise has (tools/gpu_pod.py, to share them out and cost them before any machine is
+    # rented): the export alone says that in seconds; settling 18 exercises first took the runner over 20 minutes
+    subprocess.run(["node", os.path.join(LAB, "tools", "export_motion.mjs"), out, *ids], check=True, stdout=subprocess.DEVNULL)
+    summary = json.load(open(os.path.join(out, "summary.json")))
+    json.dump({"quality": quality, "fps": fps, "library": library, "exercises": summary, "jobs": [], "settle": {}}, open(os.path.join(LAB, "build", "plan.json"), "w"), indent=1)
+    print(f"{len(summary)} exercises, {sum(m['frames'] for m in summary)} frames at {fps} fps (counted only)")
+    sys.exit(0)
+# a fit that has been checked and kept (tools/store_settled.py, render-lab/settled/<id>.json) is used as it is: the
+# exporter makes the same movement again from its settings in seconds, so the film is the movement that was looked at.
+# Only when an exercise of the batch has none is the batch settled afresh here (tools/settle.py runs the exporter itself)
+kept = {i: os.path.join(LAB, "settled", i + ".json") for i in ids}
+if all(os.path.exists(p) for p in kept.values()):
+    os.makedirs(out, exist_ok=True)
+    stored = {i: json.load(open(p)) for i, p in kept.items()}
+    json.dump({i: s["tracks"] for i, s in stored.items()}, open(os.path.join(out, "settle.json"), "w"))
+    subprocess.run(["node", os.path.join(LAB, "tools", "export_motion.mjs"), "--settle", os.path.join(out, "settle.json"), out, *ids], check=True)
+    json.dump({i: s["report"] for i, s in stored.items()}, open(os.path.join(out, "settle_report.json"), "w"), indent=1)
+    for i, s in stored.items():
+        n = len(json.load(open(os.path.join(out, i + ".json")))["data"])
+        if n != s["frames"]:
+            sys.exit(f"{i}: the kept fit is for {s['frames']} frames, the movement now has {n}: settle it again and keep the new fit")
+    print(f"{len(ids)} checked fits used as kept")
+else:
+    subprocess.run([sys.executable, os.path.join(LAB, "tools", "settle.py"), out, *ids], check=True)
 summary = json.load(open(os.path.join(out, "summary.json")))
 # frames a job: final frames take minutes each, so a repetition is shared out between several machines
 # a probe checks every frame but films only two; a final batch is shared out over the 20 machines GitHub runs at once
