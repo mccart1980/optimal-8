@@ -512,8 +512,7 @@
    "name": "Elephant walk",
    "red": [
     "hamstrings",
-    "calves",
-    "front_delts"
+    "calves"
    ],
    "camera": "a side view from his right at hip height, his whole body in frame with space around it",
    "start": "on his hands and the balls of his feet, hips pushed high so his body makes an upside-down V, both legs completely straight with the knees locked, heels pressing down towards the floor, arms straight, hands flat under his shoulders with the fingers spread and pointing forward, head between his arms.",
@@ -577,7 +576,7 @@
     "[5-10s] cut to a three-quarter front view from his right at hip height, travelling with him.",
     "[10-15s] cut to a low side view from his right at hip height: his hips level with his knees and shoulders."
    ],
-   "action": "Table crab walk, face up the whole time. Keeping his hips lifted level with his knees and shoulders like a table top the whole way, he walks forward feet first with short, slow steps, the opposite hand and foot moving together: right hand with left foot, then left hand with right foot, fingers pointing out to the sides. After three steps he walks back the same way, hands first, three steps. His hips NEVER sag; his body stays flat as a table top from knees to shoulders in every step.",
+   "action": "Table crab walk, face up the whole time. Keeping his hips lifted level with his knees and shoulders like a table top the whole way, he walks forward feet first with short, slow steps, the opposite hand and foot moving together: right hand with left foot, then left hand with right foot, fingers pointing out to the sides. After three steps he walks back the same way, hands first, three steps. His hips NEVER sag; his body stays flat as a table top from knees to shoulders in every step. The hips are pushed UP so the shorts are level with his knees and chest: no sag at all, from the first frame to the last.",
    "words": [
     "Crab position: hands behind, fingers out to the sides",
     "Hips lifted level with your knees and shoulders, like a table top",
@@ -685,7 +684,7 @@
     "[5-10s] cut to a front view at hip height, the camera moving backwards ahead of him.",
     "[10-15s] cut to a high front view looking down at his feet, moving backwards ahead of him: each foot swinging round in a half circle."
    ],
-   "action": "Horse walk. Staying low at the same height the whole time, thighs nearly level with the floor, knees out, back tall, hands at his chest, he walks forward: he lifts one foot and swings it round in a half circle, in past the other foot and out again, and sets it down wide, toes turned out a little; then the other foot the same way. Six slow steps. His head never bobs up or down; he never stands up.",
+   "action": "Horse walk. Staying low at the same height the whole time, thighs nearly level with the floor, knees out, back tall, hands at his chest, he walks forward: he lifts one foot and swings it round in a half circle, in past the other foot and out again, and sets it down wide, toes turned out a little; then the other foot the same way. Six slow steps. His head never bobs up or down; he never stands up. His hips stay at the same low height for every step: as each foot swings round he does NOT rise or stand up; the camera always shows his whole body from head to feet.",
    "words": [
     "Feet wide, toes out a little, sit down between your knees",
     "Swing one foot round in a half circle past the other and set it down wide",
@@ -700,8 +699,8 @@
   "deep_squat_2": {
    "name": "Deep squat",
    "red": [
-    "glutes",
-    "adductors"
+    "quads",
+    "glutes"
    ],
    "camera": "a three-quarter front view from his right at chest height, his whole body in frame",
    "start": "sitting all the way down in a deep squat with no support, hips below his knees, heels flat, feet about shoulder width apart and turned out a little, chest up, hands together in front of his chest with the elbows just inside his knees.",
@@ -955,5 +954,6 @@
  "motion": "Movement: smooth, controlled and biomechanically correct, with natural weight shifts and clean joint tracking. Hands and feet grip the floor and never slide or sink into it; the body never passes through itself, the floor or any equipment; proportions stay constant; five fingers on each hand and five toes on each foot. The athlete, the lighting and the studio stay exactly the same in every camera angle. No text, no captions, no logos, no particles, no lens flares, no extra people. Any equipment stays exactly where it is, solid, and on the same side of him in every camera angle; it never passes through him.",
  "still": "A single high-detail still frame, 16:9, for an exercise app: the opening position of the exercise. The athlete is the character in the reference images, which show only his look (face, build, skin, shorts), not his pose. {look} {colour} Hands with five separate fingers, feet with five toes, flat on the floor where they touch it. Nothing passes through anything. No text, no logos. Camera: {camera}. Position: {start}",
  "clip": "Instructional fitness demonstration clip for an exercise app. The video starts exactly from the first image, which shows the athlete in the opening position; keep his look, the coral muscles, the studio and the lighting exactly as in that image. {look} {colour} {motion} Camera plan: {views} The exercise: {action}",
- "orbit": "Camera: a single smooth shot; the camera circles slowly all the way round him once over the whole clip, at hip height, keeping his whole body in frame and travelling with him, ending where it started."
+ "orbit": "Camera: a single smooth shot; the camera circles slowly all the way round him once over the whole clip, at hip height, keeping his whole body in frame and travelling with him, ending where it started.",
+ "_level2_status": "17 Dec 2026 19:40, credit used up. Clips checked: bear_2-1 (steps on the spot, knees near the floor), switch_2-1 (kick far higher than an inch), floor_stand_2-1 (up in under a second, legs tangle, head cut off), ape_2-1 (never hops), crab_2-1 (hips sag), squat_2-1 (stands up between steps, head cut off): all FAILED. Start pictures passed: roll_2, cossack_2, kneel_2 (edit 3), deep_squat_2 (edit 3), long_2 (edit 3); bear_2, switch_2, ape_2, floor_stand_2 reuse level 1 pictures. Still needed: hip_march_2, copen_2, star_2 and getup_2 (plain studio background), knee_wall_w, flow_2."
 }
