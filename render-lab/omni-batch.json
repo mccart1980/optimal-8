@@ -1,8 +1,8 @@
 {
- "_about": "Google clips, level 1 retakes round 4: seated hip march (heel only 5 cm), knee to wall (views), reaching roll (one arm only), floor to standing (wide start picture, head never cut off). Two takes each.",
+ "_about": "Knee to wall: Google never moved the knee to the wall, so the clip will be made between two checked pictures (start, and the knee touching the wall). First the end picture, an edit of the checked start picture.",
  "aspect_ratio": "16:9",
  "jobs": [
-  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["hip_march_1", "knee_wall", "reach_roll", "floor_stand_1"],
-   "takes": 2, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 15.0}
+  {"mode": "edit", "edits": [{"exercise": "knee_wall", "from": "knee_wall-3.jpg", "change": "his front (right) knee now drives forward over his toes until the front of the kneecap touches the wall; his front foot stays exactly where it is with the heel flat on the floor; his back knee stays on the floor; his hand stays resting on top of his front thigh."}],
+   "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 0.6}
  ]
 }
