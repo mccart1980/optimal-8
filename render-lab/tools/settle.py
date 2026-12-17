@@ -134,6 +134,7 @@ def measure(M, sk, cfg):
              "L": sk.points_of("LeftUpLeg") & (np.linalg.norm(sk.bind - sk.athlete.h["LeftLeg"], axis=1) < 0.08)}
     hands_of = {"R": np.char.find(sk.main_bone.astype(str), "RightHand") >= 0, "L": np.char.find(sk.main_bone.astype(str), "LeftHand") >= 0}
     seat = sk.points_of("Hips", "RightUpLeg", "LeftUpLeg")
+    forearms = {"R": sk.points_of("RightForeArm"), "L": sk.points_of("LeftForeArm")}
     clear_box = bool(cfg.get("clear_box"))
     box_lift = np.zeros((n, 2))       # a foot in the air over a box (stepping off it) kept out of it
     shins = {"R": sk.points_of("RightLeg"), "L": sk.points_of("LeftLeg")}
@@ -321,7 +322,7 @@ def measure(M, sk, cfg):
             body[i] = body[i] + np.array([0, 0, -low_body])
             low_body = 0.0
         if floor_contacts and not rests:
-            # kneeling, sitting or on his hands on the floor: where the app has a knee, the seat or a hand down on the
+            # kneeling, sitting or on his hands on the floor: where the app has a knee, the seat, a hand or a forearm down on the
             # floor, he rests on it instead of hovering over it (the app's pose can hold his bigger knee a few cm up).
             # The body comes down until the nearest of them touches, never past anything else; the feet stay planted
             j_ = fr["joints"]
@@ -331,6 +332,8 @@ def measure(M, sk, cfg):
                     down.append(shins[side] | knees[side])
                 if j_["wr" + side][1] < 0.08:
                     down.append(hands_of[side])
+                if j_["el" + side][1] < 0.08:      # on a forearm (a side plank on the elbow)
+                    down.append(forearms[side])
             if j_["p"][1] < 0.18:
                 down.append(seat)
             if down:

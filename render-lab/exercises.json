@@ -154,5 +154,8 @@
  },
  "s9090": {
   "floor_contacts": true
+ },
+ "floor_hip": {
+  "floor_contacts": true
  }
 }
