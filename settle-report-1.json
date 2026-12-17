@@ -1,0 +1,114 @@
+{
+ "back_hold": {
+  "before": {
+   "body_in_support_cm": 6.6,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 1.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 8.1,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 0.0,
+   "feet": 7.4
+  },
+  "movement": {
+   "largest_change_deg": 19.1,
+   "joint": "knee R",
+   "by_joint": {
+    "knee R": 19.1,
+    "hip R": 13.0,
+    "elbow R": 0.0,
+    "shoulder R": 0.0,
+    "knee L": 19.1,
+    "hip L": 13.0,
+    "elbow L": 0.0,
+    "shoulder L": 0.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 19.1 degrees (knee R); 12 at most for the arms, 20 for the hips and knees as he rests on the pad"
+  }
+ },
+ "preacher": {
+  "before": {
+   "body_in_support_cm": 5.0,
+   "body_in_bar_cm": 1.1,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 1.1,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": [
+    0.1,
+    0.1
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 4.9,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 13.5,
+   "upper_back": 0.0,
+   "head_tilt_deg": 14.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.1,
+   "bar": 4.4,
+   "feet": 2.3
+  },
+  "movement": {
+   "largest_change_deg": 19.2,
+   "joint": "hip L",
+   "by_joint": {
+    "knee R": 10.5,
+    "hip R": 19.0,
+    "elbow R": 10.5,
+    "shoulder R": 10.1,
+    "knee L": 11.8,
+    "hip L": 19.2,
+    "elbow L": 11.2,
+    "shoulder L": 10.6
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 19.2 degrees (hip L); 12 at most for the arms, 20 for the hips and knees as he rests on the pad"
+  }
+ }
+}

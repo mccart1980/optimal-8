@@ -1,0 +1,16 @@
+[
+ {
+  "id": "back_hold",
+  "name": "The back hold",
+  "frames": 273,
+  "fps": 30,
+  "seconds": 9.11
+ },
+ {
+  "id": "preacher",
+  "name": "Preacher curl",
+  "frames": 132,
+  "fps": 30,
+  "seconds": 4.41
+ }
+]

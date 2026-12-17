@@ -1,0 +1,12 @@
+[
+ {
+  "id": "back_hold",
+  "name": "The back hold",
+  "pass": false
+ },
+ {
+  "id": "preacher",
+  "name": "Preacher curl",
+  "pass": false
+ }
+]
