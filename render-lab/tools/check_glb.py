@@ -53,7 +53,10 @@ def check(glb_path, motion_path):
     seam = 0.0
     for ch in anim["channels"]:
         v = acc(anim["samplers"][ch["sampler"]]["output"])
-        seam = max(seam, float(np.abs(v[-1] - v[0]).max()))
+        d = float(np.abs(v[-1] - v[0]).max())
+        if ch["target"]["path"] == "rotation":       # a turn and its negative are the same turn (a bone that has wound once round ends on the other sign)
+            d = min(d, float(np.abs(v[-1] + v[0]).max()))
+        seam = max(seam, d)
     ok["seamless loop"] = {"pass": seam < 1e-5, "detail": f"last sample to first: {seam:.2e}"}
     # skin it as a viewer would
     vals = {(ch["target"]["node"], ch["target"]["path"]): acc(anim["samplers"][ch["sampler"]]["output"]) for ch in anim["channels"]}
