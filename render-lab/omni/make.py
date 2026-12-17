@@ -26,7 +26,38 @@ IMAGE_MODELS = ["gemini-3.1-flash-image", "gemini-nano-banana-2.1"]
 SIZES = {"720p": (1280, 720), "1080p": (1920, 1080), "4k": (3840, 2160)}
 
 
+CAP_FILE = os.path.join(LAB, "omni", "cap.json")            # the most the owner allows in total; changed only when he says
+LEDGER = os.path.join(LAB, "output", "omni", "spend.json")  # running total of everything sent, at the highest price
+
+
+def call_cost(body):
+    """the most one request can cost: video at $0.12 a second, a picture at $0.15"""
+    fmt = body.get("response_format")
+    fmt = fmt[0] if isinstance(fmt, list) else (fmt or {})
+    if fmt.get("type") == "video":
+        return 0.12 * float(str(fmt.get("duration", "15s")).rstrip("s"))
+    return 0.15
+
+
 def post(body, timeout=900):
+    """every paid request goes through here: refused if it could take the running total past the owner's cap"""
+    try:
+        cap = float(json.load(open(CAP_FILE))["max_total_usd"])
+    except Exception:
+        sys.exit("no spending cap (render-lab/omni/cap.json): nothing sent")
+    ledger = json.load(open(LEDGER)) if os.path.exists(LEDGER) else {"spent_usd": 0.0}
+    cost = call_cost(body)
+    if ledger["spent_usd"] + cost > cap + 1e-9:
+        sys.exit(f"CAP: ${ledger['spent_usd']:.2f} spent of ${cap:.2f} allowed; this request (${cost:.2f}) would pass it: nothing sent")
+    code, resp = _post(body, timeout)
+    if code == 200:
+        ledger["spent_usd"] = round(ledger["spent_usd"] + cost, 2)
+        json.dump(ledger, open(LEDGER, "w"), indent=1)
+        print(f"  running total ${ledger['spent_usd']:.2f} of ${cap:.2f}", flush=True)
+    return code, resp
+
+
+def _post(body, timeout=900):
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "x-goog-api-key": KEY})
     try:
