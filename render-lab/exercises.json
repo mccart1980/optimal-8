@@ -219,5 +219,11 @@
  },
  "kneel_1": {
   "feet_through": true
+ },
+ "floor_stand_1": {
+  "hands_ease": 4.0
+ },
+ "kneel_2": {
+  "feet_through": true
  }
 }
