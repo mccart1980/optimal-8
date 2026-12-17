@@ -1,0 +1,22 @@
+[
+ {
+  "id": "cable_out",
+  "name": "Cable turn-out",
+  "pass": true
+ },
+ {
+  "id": "cable_in",
+  "name": "Cable turn-in",
+  "pass": true
+ },
+ {
+  "id": "towel_calf",
+  "name": "Towel calf raise",
+  "pass": false
+ },
+ {
+  "id": "toe_cable",
+  "name": "Toe pull",
+  "pass": false
+ }
+]

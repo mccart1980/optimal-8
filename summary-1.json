@@ -1,0 +1,30 @@
+[
+ {
+  "id": "cable_out",
+  "name": "Cable turn-out",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "cable_in",
+  "name": "Cable turn-in",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "towel_calf",
+  "name": "Towel calf raise",
+  "frames": 186,
+  "fps": 30,
+  "seconds": 6.21
+ },
+ {
+  "id": "toe_cable",
+  "name": "Toe pull",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ }
+]
