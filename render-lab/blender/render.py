@@ -1093,7 +1093,8 @@ for i in range(FIRST, LAST + 1):
                     # a towel or strap round a limb is soft cloth: it squashes 6 mm against the skin before it is "in" it
                     bar = max(bar, dep - (0.006 if pr.get("ink") == "towel" else 0.0))
                 else:
-                    sink = max(sink, dep)
+                    # a rolled towel stood on (under the balls of the feet) squashes the same 6 mm as one held
+                    sink = max(sink, dep - (0.006 if pr.get("ink") == "towel" else 0.0))
     report.append({"frame": i, "floor_sink_cm": round(floor_sink * 100, 2), "hand_gap_cm": {s: (None if g is None else round(g * 100, 2)) for s, g in gaps.items()},
                    "into_equipment_cm": round(sink * 100, 2), "bar_into_body_cm": round(bar * 100, 2),
                    "fingers_into_bar_cm": round(fingers_in * 100, 2), "hand_base_into_bar_cm": round(base_in * 100, 2), "head_into_bar_cm": round(head_in * 100, 2),
