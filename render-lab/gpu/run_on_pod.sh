@@ -122,6 +122,10 @@ push_results() {
   fi
 }
 
+# a note on the branch that this machine is filming, so its progress shows before its first film lands
+echo "GPU part $PART: filming $EXERCISES since $(date -u), on $(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader 2>/dev/null)" > "$OUT/STARTED.txt"
+push_results "started"
+
 for ID in ${EXERCISES//,/ }; do
   say "filming $ID"
   mkdir -p "render-lab/build/frames/$ID"

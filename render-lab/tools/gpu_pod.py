@@ -109,7 +109,8 @@ def estimate(c, frames):
     # share the exercises out so each machine has about the same number of frames
     parts = [[] for _ in range(pods)]
     load = [0] * pods
-    for eid, n in sorted(frames.items(), key=lambda kv: -kv[1]):
+    # in the batch's own order (its first exercises are wanted first), each to the machine with the least to do so far
+    for eid, n in frames.items():
         k = load.index(min(load)); parts[k].append(eid); load[k] += n
     minutes = [SETUP_MINUTES + l * spf / 60 for l in load]
     rate = float(c.get("max_rate_usd_an_hour", 0.69))
