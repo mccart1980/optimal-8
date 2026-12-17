@@ -1,1 +1,1 @@
-GPU part 6: filming hook_throw,hang_raise,cable_in,seated_reach since Thu Dec 17 05:40:30 UTC 2026, on NVIDIA GeForce RTX 4090, 560.35.03
+GPU part 6: filming kneel_1,high_bear since Thu Dec 17 09:19:55 UTC 2026, on NVIDIA L40S, 550.144.03
