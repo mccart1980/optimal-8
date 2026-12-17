@@ -144,7 +144,16 @@
    "exercises": [
     "chest_pass"
    ]
+  },
+  {
+   "when": "2026-12-17 01:32 UTC",
+   "machines": 1,
+   "minutes": 2.6,
+   "usd": 0.014,
+   "exercises": [
+    "chest_pass"
+   ]
   }
  ],
- "total_usd": 7.121
+ "total_usd": 7.135
 }

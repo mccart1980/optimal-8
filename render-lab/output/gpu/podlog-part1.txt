@@ -2298,3 +2298,111 @@ machine 1: ramggfpzp320oc, chest_pass, started 2026-12-17 01:22:03 UTC
 2026-12-17T01:25:34Z system container exited with code 0
 2026-12-17T01:25:34Z system restart policy: terminate the pod
 2026-12-17T01:25:36Z system remove container
+machine 1: 1f0lyqjt53w5xr, chest_pass, started 2026-12-17 01:30:55 UTC
+2026-12-17T01:30:56Z system create container ubuntu:24.04
+2026-12-17T01:30:56Z system 24.04 Pulling from library/ubuntu
+2026-12-17T01:30:56Z system 973cd1c1109b Pulling fs layer
+2026-12-17T01:30:57Z system 973cd1c1109b Downloading [>                                                  ]  310.7kB/29.8MB
+2026-12-17T01:30:57Z system 973cd1c1109b Downloading [===========>                                       ]  6.848MB/29.8MB
+2026-12-17T01:30:57Z system 973cd1c1109b Downloading [======================>                            ]  13.39MB/29.8MB
+2026-12-17T01:30:57Z system 973cd1c1109b Downloading [=================================>                 ]  20.23MB/29.8MB
+2026-12-17T01:30:57Z system 973cd1c1109b Downloading [============================================>      ]  26.77MB/29.8MB
+2026-12-17T01:30:57Z system 973cd1c1109b Verifying Checksum
+2026-12-17T01:30:57Z system 973cd1c1109b Download complete
+2026-12-17T01:30:57Z system 973cd1c1109b Extracting [>                                                  ]  327.7kB/29.8MB
+2026-12-17T01:30:57Z system 973cd1c1109b Extracting [=========>                                         ]  5.898MB/29.8MB
+2026-12-17T01:30:57Z system 973cd1c1109b Extracting [==============>                                    ]  8.847MB/29.8MB
+2026-12-17T01:30:57Z system 973cd1c1109b Extracting [=======================>                           ]  13.76MB/29.8MB
+2026-12-17T01:30:58Z system 973cd1c1109b Extracting [====================================>              ]  21.95MB/29.8MB
+2026-12-17T01:30:58Z system 973cd1c1109b Extracting [==========================================>        ]  25.56MB/29.8MB
+2026-12-17T01:30:58Z system 973cd1c1109b Extracting [===============================================>   ]  28.18MB/29.8MB
+2026-12-17T01:30:58Z system 973cd1c1109b Extracting [=================================================> ]  29.49MB/29.8MB
+2026-12-17T01:30:58Z system 973cd1c1109b Extracting [==================================================>]   29.8MB/29.8MB
+2026-12-17T01:30:58Z system 973cd1c1109b Extracting [==================================================>]   29.8MB/29.8MB
+2026-12-17T01:30:58Z system 973cd1c1109b Pull complete
+2026-12-17T01:30:58Z system Digest: sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+2026-12-17T01:30:58Z system Status: Downloaded newer image for ubuntu:24.04
+2026-12-17T01:30:58Z system start container for ubuntu:24.04: begin
+2026-12-17T01:30:59.552908121Z container [boot] getting git
+2026-12-17T01:30:59.823468013Z container Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-17T01:30:59.828468988Z container Get:2 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T01:31:00.453013037Z container Get:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T01:31:00.507422074Z container Get:4 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1620 kB]
+2026-12-17T01:31:00.605730468Z container Get:5 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-12-17T01:31:00.760546334Z container Get:6 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+2026-12-17T01:31:00.882348462Z container Get:7 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T01:31:01.838437831Z container Get:8 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+2026-12-17T01:31:01.914352978Z container Get:9 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+2026-12-17T01:31:01.916461752Z container Get:10 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T01:31:02.023950581Z container Get:11 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1915 kB]
+2026-12-17T01:31:02.087933731Z container Get:12 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+2026-12-17T01:31:02.088603519Z container Get:13 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2234 kB]
+2026-12-17T01:31:02.180404611Z container Get:14 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+2026-12-17T01:31:02.180712611Z container Get:15 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+2026-12-17T01:31:02.180835990Z container Get:16 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+2026-12-17T01:31:03.210936421Z container Get:17 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+2026-12-17T01:31:07.880068346Z container Get:18 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+2026-12-17T01:31:08.111672986Z container Get:19 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1639 kB]
+2026-12-17T01:31:09.708288088Z container Fetched 34.8 MB in 10s (3445 kB/s)
+2026-12-17T01:31:10.558836222Z container Reading package lists...
+2026-12-17T01:31:19.714298894Z container [pod 0s] setting up
+2026-12-17T01:31:46.956296457Z container [pod 27s] python Python 3.12.3, numpy 1.26.4
+2026-12-17T01:32:02.805787363Z container chest_pass {"before": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 2.3, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "after": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.0, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "moved_cm": {"body": 2.2, "upper_back": 0.0, "head_tilt_deg": 0.0, "hang_back": 0.0, "hands_to_bar": 0.0, "bar": 0.0, "feet": 2.3}, "movement": {"largest_change_deg": 0.2, "joint": "knee R", "by_joint": {"knee R": 0.2, "hip R": 0.1, "elbow R": 0.0, "shoulder R": 0.0, "knee L": 0.0, "hip L": 0.0, "elbow L": 0.0, "shoulder L": 0.0}, "pass": true, "detail": "largest change to a joint's bend 0.2 degrees (knee R); 12 at most"}}
+2026-12-17T01:32:02.828144760Z container 1 exercises, 63 frames at 30 fps, 16 jobs, quality final
+2026-12-17T01:32:02.840669105Z container [pod 43s] DIAG devices: crw-rw-rw- 1 nobody nogroup 195, 254 Nov 18 02:00 /dev/nvidia-modeset;crw-rw-rw- 1 nobody nogroup 234,   0 Nov 18 02:00 /dev/nvidia-uvm;crw-rw-rw- 1 nobody nogroup 234,   1 Nov 18 02:00 /dev/nvidia-uvm-tools;crw-rw-rw- 1 nobody nogroup 195,   3 Nov 18 02:00 /dev/nvidia3;crw-rw-rw- 1 nobody nogroup 195, 255 Nov 18 02:00 /dev/nvidiactl;
+2026-12-17T01:32:02.846898298Z container [pod 43s] DIAG env: NVIDIA_VISIBLE_DEVICES=GPU-71c38496-71cd-9c93-c763-777420f6afa8;NVIDIA_DRIVER_CAPABILITIES=compute,display,graphics,utility,video;RUNPOD_GPU_NAME=NVIDIA+GeForce+RTX+4090;
+2026-12-17T01:32:02.878377019Z container [pod 43s] DIAG smi: NVIDIA GeForce RTX 4090, 550.54.15, Default
+2026-12-17T01:32:02.884064224Z container [pod 43s] DIAG libs: 	libnvoptix.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libnvoptix.so.1;	libnvidia-ml.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libnvidia-ml.so.1;	libcudadebugger.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libcudadebugger.so.1;	libcuda.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libcuda.so.1;	libcuda.so (libc6,x86-64) => /lib/x86_64-linux-gnu/libcuda.so;
+2026-12-17T01:32:02.939379268Z container [pod 43s] DIAG as-is cuInit 0 devices 1
+2026-12-17T01:32:03.005736122Z container [pod 44s] DIAG CUDA_VISIBLE_DEVICES=0 cuInit 0 devices 1
+2026-12-17T01:32:03.073303043Z container [pod 44s] DIAG CUDA_DEVICE_ORDER=PCI_BUS_ID cuInit 0 devices 1
+2026-12-17T01:32:03.139938536Z container [pod 44s] DIAG NVIDIA_VISIBLE_DEVICES=all cuInit 0 devices 1
+2026-12-17T01:32:03.208243144Z container [pod 44s] DIAG CUDA_DISABLE_PERF_BOOST=1 cuInit 0 devices 1
+2026-12-17T01:32:03.231956248Z container [pod 44s] DIAG gpus: 0000:82:00.0; Model: 		 NVIDIA GeForce RTX 4090;IRQ:   		 312;GPU UUID: 	 GPU-71c38496-71cd-9c93-c763-777420f6afa8;Video BIOS: 	 95.02.3c.40.b7;Bus Type: 	 PCIe;DMA Size: 	 47 bits;DMA Mask: 	 0x7fffffffffff;Bus Location: 	 0000:82:00.0;Device Minor: 	 3;GPU Excluded:	 No;
+2026-12-17T01:32:03.552837118Z container [pod 44s] DIAG smi-q:  Persistence Mode : Enabled; Addressing Mode : None; MIG Mode; GSP Firmware Version : N/A; Bus Id : 00000000:82:00.0; Compute Mode : Default;
+2026-12-17T01:32:03.560915715Z container [pod 44s] DIAG dmesg-free hints: ls: cannot access '/dev/nvidia-caps': No such file or directory;; id: uid=0(root) gid=0(root) groups=0(root)
+2026-12-17T01:32:03.569457591Z container [pod 44s] DIAG uvm: NVRM version: NVIDIA UNIX x86_64 Kernel Module  550.54.15  Tue Mar  5 22:23:56 UTC 2024; gpus params registry version 
+2026-12-17T01:32:03.571586985Z container [pod 44s] done
+2026-12-17T01:30:59.552908121Z container [boot] getting git
+2026-12-17T01:30:59.823468013Z container Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-17T01:30:59.828468988Z container Get:2 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T01:31:00.453013037Z container Get:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T01:31:00.507422074Z container Get:4 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1620 kB]
+2026-12-17T01:31:00.605730468Z container Get:5 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-12-17T01:31:00.760546334Z container Get:6 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+2026-12-17T01:31:00.882348462Z container Get:7 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T01:31:01.838437831Z container Get:8 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+2026-12-17T01:31:01.914352978Z container Get:9 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+2026-12-17T01:31:01.916461752Z container Get:10 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T01:31:02.023950581Z container Get:11 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1915 kB]
+2026-12-17T01:31:02.087933731Z container Get:12 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+2026-12-17T01:31:02.088603519Z container Get:13 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2234 kB]
+2026-12-17T01:31:02.180404611Z container Get:14 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+2026-12-17T01:31:02.180712611Z container Get:15 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+2026-12-17T01:31:02.180835990Z container Get:16 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+2026-12-17T01:31:03.210936421Z container Get:17 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+2026-12-17T01:31:07.880068346Z container Get:18 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+2026-12-17T01:31:08.111672986Z container Get:19 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1639 kB]
+2026-12-17T01:31:09.708288088Z container Fetched 34.8 MB in 10s (3445 kB/s)
+2026-12-17T01:31:10.558836222Z container Reading package lists...
+2026-12-17T01:31:19.714298894Z container [pod 0s] setting up
+2026-12-17T01:31:46.956296457Z container [pod 27s] python Python 3.12.3, numpy 1.26.4
+2026-12-17T01:32:02.805787363Z container chest_pass {"before": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 2.3, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "after": {"body_in_support_cm": 0.0, "body_in_bar_cm": 0.0, "feet_off_floor_cm": 0.0, "pelvis_gap_cm": null, "upper_back_gap_cm": null, "head_gap_cm": null, "hang": false, "plates_off_floor_cm": null, "body_in_floor_cm": 0.0, "hand_gap_cm": null}, "moved_cm": {"body": 2.2, "upper_back": 0.0, "head_tilt_deg": 0.0, "hang_back": 0.0, "hands_to_bar": 0.0, "bar": 0.0, "feet": 2.3}, "movement": {"largest_change_deg": 0.2, "joint": "knee R", "by_joint": {"knee R": 0.2, "hip R": 0.1, "elbow R": 0.0, "shoulder R": 0.0, "knee L": 0.0, "hip L": 0.0, "elbow L": 0.0, "shoulder L": 0.0}, "pass": true, "detail": "largest change to a joint's bend 0.2 degrees (knee R); 12 at most"}}
+2026-12-17T01:32:02.828144760Z container 1 exercises, 63 frames at 30 fps, 16 jobs, quality final
+2026-12-17T01:32:02.840669105Z container [pod 43s] DIAG devices: crw-rw-rw- 1 nobody nogroup 195, 254 Nov 18 02:00 /dev/nvidia-modeset;crw-rw-rw- 1 nobody nogroup 234,   0 Nov 18 02:00 /dev/nvidia-uvm;crw-rw-rw- 1 nobody nogroup 234,   1 Nov 18 02:00 /dev/nvidia-uvm-tools;crw-rw-rw- 1 nobody nogroup 195,   3 Nov 18 02:00 /dev/nvidia3;crw-rw-rw- 1 nobody nogroup 195, 255 Nov 18 02:00 /dev/nvidiactl;
+2026-12-17T01:32:02.846898298Z container [pod 43s] DIAG env: NVIDIA_VISIBLE_DEVICES=GPU-71c38496-71cd-9c93-c763-777420f6afa8;NVIDIA_DRIVER_CAPABILITIES=compute,display,graphics,utility,video;RUNPOD_GPU_NAME=NVIDIA+GeForce+RTX+4090;
+2026-12-17T01:32:02.878377019Z container [pod 43s] DIAG smi: NVIDIA GeForce RTX 4090, 550.54.15, Default
+2026-12-17T01:32:02.884064224Z container [pod 43s] DIAG libs: 	libnvoptix.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libnvoptix.so.1;	libnvidia-ml.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libnvidia-ml.so.1;	libcudadebugger.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libcudadebugger.so.1;	libcuda.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libcuda.so.1;	libcuda.so (libc6,x86-64) => /lib/x86_64-linux-gnu/libcuda.so;
+2026-12-17T01:32:02.939379268Z container [pod 43s] DIAG as-is cuInit 0 devices 1
+2026-12-17T01:32:03.005736122Z container [pod 44s] DIAG CUDA_VISIBLE_DEVICES=0 cuInit 0 devices 1
+2026-12-17T01:32:03.073303043Z container [pod 44s] DIAG CUDA_DEVICE_ORDER=PCI_BUS_ID cuInit 0 devices 1
+2026-12-17T01:32:03.139938536Z container [pod 44s] DIAG NVIDIA_VISIBLE_DEVICES=all cuInit 0 devices 1
+2026-12-17T01:32:03.208243144Z container [pod 44s] DIAG CUDA_DISABLE_PERF_BOOST=1 cuInit 0 devices 1
+2026-12-17T01:32:03.231956248Z container [pod 44s] DIAG gpus: 0000:82:00.0; Model: 		 NVIDIA GeForce RTX 4090;IRQ:   		 312;GPU UUID: 	 GPU-71c38496-71cd-9c93-c763-777420f6afa8;Video BIOS: 	 95.02.3c.40.b7;Bus Type: 	 PCIe;DMA Size: 	 47 bits;DMA Mask: 	 0x7fffffffffff;Bus Location: 	 0000:82:00.0;Device Minor: 	 3;GPU Excluded:	 No;
+2026-12-17T01:32:03.552837118Z container [pod 44s] DIAG smi-q:  Persistence Mode : Enabled; Addressing Mode : None; MIG Mode; GSP Firmware Version : N/A; Bus Id : 00000000:82:00.0; Compute Mode : Default;
+2026-12-17T01:32:03.560915715Z container [pod 44s] DIAG dmesg-free hints: ls: cannot access '/dev/nvidia-caps': No such file or directory;; id: uid=0(root) gid=0(root) groups=0(root)
+2026-12-17T01:32:03.569457591Z container [pod 44s] DIAG uvm: NVRM version: NVIDIA UNIX x86_64 Kernel Module  550.54.15  Tue Mar  5 22:23:56 UTC 2024; gpus params registry version 
+2026-12-17T01:32:03.571586985Z container [pod 44s] done
+2026-12-17T01:32:17Z system container exited with code 0
+2026-12-17T01:32:17Z system restart policy: terminate the pod
+2026-12-17T01:32:18Z system remove container
