@@ -1,0 +1,64 @@
+{
+ "exercise": "low_walk",
+ "take": 2,
+ "model": "gemini-3.1-flash-image",
+ "attempt": 1,
+ "http": 200,
+ "prompt": "A single high-detail still frame, 16:9, for an exercise app: the opening position of the exercise. The athlete is the character in the reference images, which show only his look (face, build, skin, shorts), not his pose. A bald, smooth, semi-realistic 3D anatomical fitness figure with a sharp jawline, defined brow and cheekbones and a focused, neutral expression; no facial hair, no visible skin pores. Lean, muscular athletic build with crisp muscle separation in the shoulders, chest, core, arms, forearms, glutes, quads, hamstrings and calves. Matte light silver-grey skin. Minimal black athletic compression shorts. Barefoot. Setting: a dark charcoal-to-black studio with moody top lighting and rim lighting that carves out the muscle definition, a clean, uncluttered dark matte studio floor, and soft, out-of-focus gym depth far behind. No lighting equipment, light stands, softboxes, lamps or windows anywhere in view; the background stays the same dark studio in every angle. Colour: ONLY the quadriceps (front of the thighs) and the glutes are shaded warm reddish-orange coral, the same on the left and the right side. Everything else is plain matte silver-grey with no coral or red on it at all, including the chest (pectorals), the front of the shoulders, the side of the shoulders, the back of the shoulders, the trapezius, the lats and the upper back, the biceps, the triceps, the forearms, the abdominals, the obliques, the lower back, the hip flexors, the hamstrings (back of the thighs), the inner thighs (adductors), the calves and the shins. The coral stays on exactly those muscles the whole time. Hands with five separate fingers, feet with five toes, flat on the floor where they touch it. Nothing passes through anything. No text, no logos. Camera: a three-quarter front view from his right at hip height, his whole body in frame. Position: in a low squat with his thighs level with the floor, feet hip-width apart and flat on the floor, hands together in front of his chest, chest up, looking straight ahead.",
+ "settings": {
+  "type": "image",
+  "mime_type": "image/jpeg",
+  "aspect_ratio": "16:9",
+  "image_size": "2K"
+ },
+ "response": {
+  "id": "v1_ChdnaElrYTRhNEVQcWxvX1VQODlMSndBZxIXZ2hJa2E0YTRFUHFsb19VUDg5TEp3QWc",
+  "status": "completed",
+  "usage": {
+   "total_tokens": 4767,
+   "total_input_tokens": 2706,
+   "input_tokens_by_modality": [
+    {
+     "modality": "text",
+     "tokens": 466
+    },
+    {
+     "modality": "image",
+     "tokens": 2240
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 2061,
+   "output_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 1680
+    }
+   ],
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 0,
+   "initial_input_tokens": 2706
+  },
+  "created": "2026-12-17T16:49:18Z",
+  "updated": "2026-12-17T16:49:18Z",
+  "service_tier": "standard",
+  "steps": [
+   {
+    "signature": "<3217956 characters>",
+    "type": "thought"
+   },
+   {
+    "content": [
+     {
+      "data": "<1894880 characters>",
+      "mime_type": "image/jpeg",
+      "type": "image"
+     }
+    ],
+    "type": "model_output"
+   }
+  ],
+  "object": "interaction",
+  "model": "gemini-3.1-flash-image"
+ }
+}
