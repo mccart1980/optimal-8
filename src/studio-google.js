@@ -192,5 +192,14 @@ export const STUDIO_GOOGLE = Object.freeze({
     ],
     "muscles": "QUADS / GLUTES",
     "note": "Sit cross-legged; one hand on the floor to help: stand up slowly; sit back down the same way"
+  },
+  "knee_wall": {
+    "folder": "google/knee_wall-g1",
+    "defaultView": "side",
+    "views": [
+      "side"
+    ],
+    "muscles": "CALVES / SHINS",
+    "note": "Half-kneeling, front foot a short way from the wall; drive the front knee forward over your toes to the wall; the heel stays down"
   }
 });
