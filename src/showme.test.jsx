@@ -4,6 +4,7 @@ import { render, screen, fireEvent, within, cleanup } from "@testing-library/rea
 import { RoutineRunner } from "./now.jsx";
 import { primalCards, homePushCards, homeHipCards, UPPER_PUSH_CARDS } from "./routines.js";
 import { MOVES } from "./moves.js";
+import { STUDIO_GOOGLE } from "./studio-google.js";
 import { mountFigure } from "./figure-gl.js";
 
 /* ================================================================
@@ -137,7 +138,9 @@ describe("SHOW ME on a movement card", () => {
     const out = cards.map((c, i) => { const b = within(runner()).queryByTestId("showme-open"); let got = "";
       expect(within(runner()).getByTestId("routine-name").textContent).toBe(c.n);
       if (b) { fireEvent.click(b); const s = screen.getByTestId("showme"); got = s.getAttribute("data-figure") + (s.getAttribute("data-flip") === "1" ? " flipped" : "");
-        expect(within(s).getByTestId("showme-note").textContent).toBe(MOVES[s.getAttribute("data-figure")].note + ".");
+        /* (brief 75) a move with a Google studio clip shows the clip's own instructions; a left-side card still opens the drawing, with the card's note */
+        const id = s.getAttribute("data-figure"), clip = s.getAttribute("data-flip") !== "1" && Object.hasOwn(STUDIO_GOOGLE, id);
+        expect(within(s).getByTestId("showme-note").textContent).toBe((clip ? STUDIO_GOOGLE[id].note : MOVES[id].note) + ".");
         fireEvent.click(within(s).getByTestId("showme-close")); expect(screen.queryByTestId("showme")).toBe(null); }
       if (i < cards.length - 1) next();
       return got; });

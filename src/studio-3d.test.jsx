@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { ShowMe } from "./showme.jsx";
 import { MOVES } from "./moves.js";
 import { STUDIO_3D, STUDIO_3D_VERSION, hasStudio3d, studio3dUrl } from "./studio-3d.js";
+import { STUDIO_GOOGLE } from "./studio-google.js";
 import { STUDIO_3D_WAIT_MS } from "./studio-3d.jsx";
 import { STUDIO_LIBRARY } from "./studio-library.js";
 import { STUDIO_REPAIR_V1 } from "./studio-repair-v1.js";
@@ -37,27 +38,30 @@ describe("Show me in 3D", () => {
   });
   it("opens the 3D page for the exercise, with the card's own note, and goes back to the card", () => {
     const closed = vi.fn();
-    render(<ShowMe fig={{ id: "cossack_1", flip: false }} onClose={closed} />);
+    /* a 3D exercise with no studio clip in front of it (a Google clip, where there is one, opens first) */
+    const id = STUDIO_3D.find((x) => !Object.hasOwn(STUDIO_GOOGLE, x));
+    render(<ShowMe fig={{ id, flip: false }} onClose={closed} />);
     const s = screen.getByTestId("showme");
-    expect([s.getAttribute("data-kind"), s.getAttribute("data-figure"), s.getAttribute("data-flip")]).toEqual(["studio3d", "cossack_1", "0"]);
+    expect([s.getAttribute("data-kind"), s.getAttribute("data-figure"), s.getAttribute("data-flip")]).toEqual(["studio3d", id, "0"]);
     expect(s.parentNode).toBe(document.body);
-    expect(screen.getByTestId("showme-name").textContent).toBe(MOVES.cossack_1.name.toUpperCase());
-    expect(screen.getByTestId("showme-note").textContent).toBe(MOVES.cossack_1.note + ".");
+    expect(screen.getByTestId("showme-name").textContent).toBe(MOVES[id].name.toUpperCase());
+    expect(screen.getByTestId("showme-note").textContent).toBe(MOVES[id].note + ".");
     const frame = screen.getByTestId("showme-picture");
     expect(frame.tagName).toBe("IFRAME");
-    expect(frame.getAttribute("src")).toBe(studio3dUrl("cossack_1"));
-    expect(frame.getAttribute("src")).toMatch(new RegExp("studio3d/index\\.html\\?ex=cossack_1&embed=1&v=" + STUDIO_3D_VERSION + "$"));
+    expect(frame.getAttribute("src")).toBe(studio3dUrl(id));
+    expect(frame.getAttribute("src")).toMatch(new RegExp("studio3d/index\\.html\\?ex=" + id + "&embed=1&v=" + STUDIO_3D_VERSION + "$"));
     expect(screen.getByRole("status").textContent).toMatch(/Loading/);
     fireEvent.click(screen.getByTestId("showme-close"));
     expect(closed).toHaveBeenCalledTimes(1);
   });
   it("the loading line goes when the page says its picture is up, and only for this exercise", () => {
-    render(<ShowMe fig={{ id: "balance", flip: false }} onClose={() => {}} />);
+    const id = STUDIO_3D.find((x) => !Object.hasOwn(STUDIO_GOOGLE, x));
+    render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
     act(() => { window.dispatchEvent(new MessageEvent("message", { origin: window.location.origin, data: { studio3d: "ready", ex: "gorilla" } })); });
     expect(screen.queryByRole("status")).not.toBeNull();
-    act(() => { window.dispatchEvent(new MessageEvent("message", { origin: "https://elsewhere.example", data: { studio3d: "ready", ex: "balance" } })); });
+    act(() => { window.dispatchEvent(new MessageEvent("message", { origin: "https://elsewhere.example", data: { studio3d: "ready", ex: id } })); });
     expect(screen.queryByRole("status")).not.toBeNull();
-    act(() => { window.dispatchEvent(new MessageEvent("message", { origin: window.location.origin, data: { studio3d: "ready", ex: "balance" } })); });
+    act(() => { window.dispatchEvent(new MessageEvent("message", { origin: window.location.origin, data: { studio3d: "ready", ex: id } })); });
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("studio3d");
   });
@@ -69,14 +73,15 @@ describe("Show me in 3D", () => {
   });
   it("if the 3D page never comes up, the drawing is shown instead; once it is up, it stays", () => {
     vi.useFakeTimers();
-    render(<ShowMe fig={{ id: "kneel_1", flip: false }} onClose={() => {}} />);
+    const id = STUDIO_3D.find((x) => !Object.hasOwn(STUDIO_GOOGLE, x));
+    render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
     act(() => { vi.advanceTimersByTime(STUDIO_3D_WAIT_MS - 100); });
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("studio3d");
     act(() => { vi.advanceTimersByTime(200); });
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
     cleanup();
-    render(<ShowMe fig={{ id: "kneel_1", flip: false }} onClose={() => {}} />);
-    act(() => { window.dispatchEvent(new MessageEvent("message", { origin: window.location.origin, data: { studio3d: "ready", ex: "kneel_1" } })); });
+    render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
+    act(() => { window.dispatchEvent(new MessageEvent("message", { origin: window.location.origin, data: { studio3d: "ready", ex: id } })); });
     act(() => { vi.advanceTimersByTime(STUDIO_3D_WAIT_MS + 1000); });
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("studio3d");
   });

@@ -4,12 +4,13 @@ import { C, soft, dsp, bdy, mno, RAD, FS } from "./ui.jsx";
 import { MOVES } from "./moves.js";
 import { cuesOf } from "./cardwords.js";
 
-const ALL_VIEWS = [["front", "FRONT"], ["quarter", "3/4"], ["side", "SIDE"]];
+// the views a clip can have; a clip shows its own views in its own order (config.views)
+const ALL_VIEWS = [["front", "FRONT"], ["quarter", "3/4"], ["side", "SIDE"], ["quarter_l", "3/4 LEFT"], ["above", "ABOVE"], ["close", "CLOSE"]];
 const btn = (active) => ({ ...dsp, flex: 1, minWidth: 0, minHeight: 48, padding: "8px 5px", border: "1px solid " + (active ? C.chalk : C.line), borderRadius: RAD.m, background: active ? C.chalk : soft(C.ash), color: active ? C.on : C.chalk, fontWeight: 800, fontSize: FS.body, cursor: "pointer" });
 
 // Reusable viewer for individually approved, fixed-angle studio clips.
 export function StudioExercise({ fig, config, onClose, onOriginal }) {
-  const VIEWS = ALL_VIEWS.filter(([id]) => !config.views || config.views.includes(id));
+  const VIEWS = config.views ? config.views.map((id) => ALL_VIEWS.find(([v]) => v === id) || [id, id.toUpperCase()]) : ALL_VIEWS;
   const asset = (id, ext) => `${import.meta.env.BASE_URL}${config.folder}/${id}.${ext}`;
   const [angle, setAngle] = useState(config.defaultView || "quarter"), [playing, setPlaying] = useState(true), [slow, setSlow] = useState(false);
   const [urls, setUrls] = useState({}), [failed, setFailed] = useState({}), [blocked, setBlocked] = useState(false), [shown, setShown] = useState({});
@@ -88,7 +89,7 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
         {(!src || unavailable) && <p role="status" style={{ ...bdy, color: C.ash, margin: "6px 0" }}>{unavailable ? "Studio clip unavailable. Choose another view or the original illustration." : "Loading studio animation…"}</p>}
         <div style={{ ...mno, color: C.bad, fontWeight: 800, margin: "10px 0 8px", fontSize: FS.cap }}>● {config.muscles}</div>
         <div data-testid="showme-note" style={{ marginTop: 8 }}>
-          {cuesOf(move.note).map((c, i) => { const t = c.replace(/^\s+/, ""), lead = c.slice(0, c.length - t.length); return <div key={i} data-cue={i + 1} style={{ ...bdy, marginTop: i ? 8 : 0, paddingLeft: 12, borderLeft: "3px solid " + C.accent, fontSize: FS.lead, fontWeight: 700, lineHeight: 1.3, color: C.chalk }}>{lead}<span style={{ textTransform: "uppercase" }}>{t.charAt(0)}</span>{t.slice(1)}</div>; })}
+          {cuesOf(config.note || move.note).map((c, i) => { const t = c.replace(/^\s+/, ""), lead = c.slice(0, c.length - t.length); return <div key={i} data-cue={i + 1} style={{ ...bdy, marginTop: i ? 8 : 0, paddingLeft: 12, borderLeft: "3px solid " + C.accent, fontSize: FS.lead, fontWeight: 700, lineHeight: 1.3, color: C.chalk }}>{lead}<span style={{ textTransform: "uppercase" }}>{t.charAt(0)}</span>{t.slice(1)}</div>; })}
         </div>
         <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
           <button type="button" data-testid="showme-play" aria-pressed={!playing || blocked} onClick={playButton} style={btn(!playing || blocked)}>{playing && !blocked ? "PAUSE" : "PLAY"}</button>
