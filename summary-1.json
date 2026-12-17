@@ -1,0 +1,142 @@
+[
+ {
+  "id": "hamstring",
+  "name": "Hamstring stretch",
+  "frames": 276,
+  "fps": 30,
+  "seconds": 9.21
+ },
+ {
+  "id": "towel",
+  "name": "Towel stretch",
+  "frames": 336,
+  "fps": 30,
+  "seconds": 11.21
+ },
+ {
+  "id": "dog_cobra",
+  "name": "Down dog and cobra",
+  "frames": 288,
+  "fps": 30,
+  "seconds": 9.61
+ },
+ {
+  "id": "chin_under",
+  "name": "Weighted chin-up, palms toward you",
+  "frames": 140,
+  "fps": 30,
+  "seconds": 4.66
+ },
+ {
+  "id": "chin_over",
+  "name": "Weighted chin-up",
+  "frames": 140,
+  "fps": 30,
+  "seconds": 4.66
+ },
+ {
+  "id": "seated_turn",
+  "name": "Seated turn",
+  "frames": 414,
+  "fps": 30,
+  "seconds": 13.81
+ },
+ {
+  "id": "seated_reach",
+  "name": "Seated reach",
+  "frames": 408,
+  "fps": 30,
+  "seconds": 13.61
+ },
+ {
+  "id": "knee_wall_w",
+  "name": "Loaded knee to wall",
+  "frames": 237,
+  "fps": 30,
+  "seconds": 7.91
+ },
+ {
+  "id": "hip_march_3",
+  "name": "Seated hip march",
+  "frames": 295,
+  "fps": 30,
+  "seconds": 9.84
+ },
+ {
+  "id": "hip_ham",
+  "name": "Hip flexor and hamstring",
+  "frames": 282,
+  "fps": 30,
+  "seconds": 9.41
+ },
+ {
+  "id": "calf_smith",
+  "name": "Single-leg calf raise",
+  "frames": 165,
+  "fps": 30,
+  "seconds": 5.51
+ },
+ {
+  "id": "calf_smith_hold",
+  "name": "Single-leg calf hold",
+  "frames": 201,
+  "fps": 30,
+  "seconds": 6.71
+ },
+ {
+  "id": "towel_calf",
+  "name": "Towel calf raise",
+  "frames": 186,
+  "fps": 30,
+  "seconds": 6.21
+ },
+ {
+  "id": "ankle_out",
+  "name": "Ankle turn-out",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "ankle_in",
+  "name": "Ankle turn-in",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "toe_cable",
+  "name": "Toe pull",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "cable_out",
+  "name": "Cable turn-out",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "cable_in",
+  "name": "Cable turn-in",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "thumbs_raise",
+  "name": "Thumbs-up raise",
+  "frames": 174,
+  "fps": 30,
+  "seconds": 5.81
+ },
+ {
+  "id": "rdl",
+  "name": "Romanian deadlift",
+  "frames": 144,
+  "fps": 30,
+  "seconds": 4.81
+ }
+]

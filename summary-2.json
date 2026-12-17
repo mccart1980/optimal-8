@@ -1,0 +1,142 @@
+[
+ {
+  "id": "bulgarian",
+  "name": "Bulgarian split squat",
+  "frames": 126,
+  "fps": 30,
+  "seconds": 4.21
+ },
+ {
+  "id": "landmine_rot",
+  "name": "Landmine rotation",
+  "frames": 150,
+  "fps": 30,
+  "seconds": 5.01
+ },
+ {
+  "id": "dip",
+  "name": "Weighted dip",
+  "frames": 108,
+  "fps": 30,
+  "seconds": 3.61
+ },
+ {
+  "id": "dip_bw",
+  "name": "Dip",
+  "frames": 108,
+  "fps": 30,
+  "seconds": 3.61
+ },
+ {
+  "id": "preacher",
+  "name": "Preacher curl",
+  "frames": 132,
+  "fps": 30,
+  "seconds": 4.41
+ },
+ {
+  "id": "oh_tri",
+  "name": "Overhead cable triceps extension",
+  "frames": 123,
+  "fps": 30,
+  "seconds": 4.11
+ },
+ {
+  "id": "side_bend",
+  "name": "Dumbbell side bend",
+  "frames": 150,
+  "fps": 30,
+  "seconds": 5.01
+ },
+ {
+  "id": "back_ext",
+  "name": "Back extension",
+  "frames": 213,
+  "fps": 30,
+  "seconds": 7.11
+ },
+ {
+  "id": "back_hold",
+  "name": "The back hold",
+  "frames": 273,
+  "fps": 30,
+  "seconds": 9.11
+ },
+ {
+  "id": "cable_crunch",
+  "name": "Cable crunch",
+  "frames": 132,
+  "fps": 30,
+  "seconds": 4.41
+ },
+ {
+  "id": "decline_situp",
+  "name": "Weighted decline sit-up",
+  "frames": 147,
+  "fps": 30,
+  "seconds": 4.91
+ },
+ {
+  "id": "ab_wheel",
+  "name": "Ab wheel rollout",
+  "frames": 144,
+  "fps": 30,
+  "seconds": 4.81
+ },
+ {
+  "id": "woodchop_hi",
+  "name": "Cable woodchop, high to low",
+  "frames": 117,
+  "fps": 30,
+  "seconds": 3.91
+ },
+ {
+  "id": "woodchop_lo",
+  "name": "Cable woodchop, low to high",
+  "frames": 117,
+  "fps": 30,
+  "seconds": 3.91
+ },
+ {
+  "id": "neck_curl",
+  "name": "Lying neck curl",
+  "frames": 129,
+  "fps": 30,
+  "seconds": 4.31
+ },
+ {
+  "id": "neck_ext",
+  "name": "Lying neck extension",
+  "frames": 129,
+  "fps": 30,
+  "seconds": 4.31
+ },
+ {
+  "id": "box_jump",
+  "name": "Box jump",
+  "frames": 121,
+  "fps": 30,
+  "seconds": 4.02
+ },
+ {
+  "id": "kneel_box",
+  "name": "Kneeling jump into box jump",
+  "frames": 112,
+  "fps": 30,
+  "seconds": 3.73
+ },
+ {
+  "id": "depth_jump",
+  "name": "Depth jump",
+  "frames": 100,
+  "fps": 30,
+  "seconds": 3.34
+ },
+ {
+  "id": "shotput_throw",
+  "name": "Rotational shot-put throw",
+  "frames": 72,
+  "fps": 30,
+  "seconds": 2.4
+ }
+]

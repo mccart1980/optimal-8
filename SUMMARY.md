@@ -1,0 +1,44 @@
+# The 3D versions: 7 of 42 passed every check
+
+- Hamstring stretch (hamstring): PASSED
+- Towel stretch (towel): NOT PASSED: movement true to the app (largest change to a joint's bend 75.2 degrees (elbow L); 12 at most; over: elbow R 35.0, shoulder R 17.9, elbow L 75.2); fingers round the bar, not through it (fingers 1.5 cm into the bar (0.8 allowed), base of the hand 2.0 cm (2.0 allowed))
+- Down dog and cobra (dog_cobra): PASSED
+- Weighted chin-up, palms toward you (chin_under): NOT PASSED: movement true to the app (largest change to a joint's bend 16.6 degrees (elbow R); 12 at most; over: elbow R 16.6, elbow L 16.6); body not inside the equipment (deepest 2.8 cm (a bench pad may give up to 2 cm)); bar on the body, not in it (deepest 6.2 cm (skin gives up to 1 cm under a bar))
+- Weighted chin-up (chin_over): NOT PASSED: body not inside the equipment (deepest 2.8 cm (a bench pad may give up to 2 cm)); bar on the body, not in it (deepest 6.2 cm (skin gives up to 1 cm under a bar))
+- Seated turn (seated_turn): NOT PASSED: movement true to the app (largest change to a joint's bend 22.7 degrees (shoulder R); 12 at most; over: elbow R 17.2, shoulder R 22.7, elbow L 15.1, shoulder L 21.7)
+- Seated reach (seated_reach): NOT PASSED: nothing through the floor (deepest 1.4 cm)
+- Loaded knee to wall (knee_wall_w): NOT PASSED: movement true to the app (largest change to a joint's bend 25.6 degrees (elbow R); 12 at most for the arms, 20 for the hips and knees as he rests on the floor; over: elbow R 25.6); bar on the body, not in it (deepest 3.6 cm (skin gives up to 1 cm under a bar))
+- Seated hip march (hip_march_3): NOT PASSED: nothing through the floor (deepest 1.5 cm)
+- Hip flexor and hamstring (hip_ham): PASSED
+- Single-leg calf raise (calf_smith): PASSED
+- Single-leg calf hold (calf_smith_hold): PASSED
+- Towel calf raise (towel_calf): NOT PASSED: body not inside the equipment (deepest 2.1 cm (a bench pad may give up to 2 cm))
+- Ankle turn-out (ankle_out): NOT PASSED: bar on the body, not in it (deepest 2.2 cm (skin gives up to 1 cm under a bar))
+- Ankle turn-in (ankle_in): NOT PASSED: bar on the body, not in it (deepest 2.2 cm (skin gives up to 1 cm under a bar))
+- Toe pull (toe_cable): NOT PASSED: bar on the body, not in it (deepest 1.7 cm (skin gives up to 1 cm under a bar))
+- Cable turn-out (cable_out): NOT PASSED: body not inside the equipment (deepest 2.5 cm (a bench pad may give up to 2 cm))
+- Cable turn-in (cable_in): NOT PASSED: body not inside the equipment (deepest 2.5 cm (a bench pad may give up to 2 cm))
+- Thumbs-up raise (thumbs_raise): NOT PASSED: bar on the body, not in it (deepest 2.9 cm (skin gives up to 1 cm under a bar))
+- Romanian deadlift (rdl): NOT PASSED: movement true to the app (largest change to a joint's bend 21.2 degrees (elbow L); 12 at most; over: elbow R 21.0, elbow L 21.2); bar on the body, not in it (deepest 1.4 cm (skin gives up to 1 cm under a bar))
+- Bulgarian split squat (bulgarian): NOT PASSED: movement true to the app (largest change to a joint's bend 24.0 degrees (knee R); 12 at most; over: knee R 24.0, hip R 12.7); body not inside the equipment (deepest 4.0 cm (a bench pad may give up to 2 cm))
+- Landmine rotation (landmine_rot): NOT PASSED: movement true to the app (largest change to a joint's bend 48.4 degrees (elbow R); 12 at most; over: elbow R 48.4, shoulder R 22.4, elbow L 14.1); fingers round the bar, not through it (fingers 1.4 cm into the bar (0.8 allowed), base of the hand 1.4 cm (2.0 allowed))
+- Weighted dip (dip): NOT PASSED: body not inside the equipment (deepest 2.8 cm (a bench pad may give up to 2 cm)); bar on the body, not in it (deepest 3.7 cm (skin gives up to 1 cm under a bar)); hands on the bar (the bar at most 4.3 cm from its place across the base of the fingers)
+- Dip (dip_bw): NOT PASSED: movement true to the app (largest change to a joint's bend 18.7 degrees (elbow L); 12 at most; over: elbow R 12.5, elbow L 18.7)
+- Preacher curl (preacher): NOT PASSED: movement true to the app (largest change to a joint's bend 19.2 degrees (hip L); 12 at most; over: hip R 19.0, hip L 19.2); body not inside the equipment (deepest 4.9 cm (a bench pad may give up to 2 cm))
+- Overhead cable triceps extension (oh_tri): NOT PASSED: movement true to the app (largest change to a joint's bend 28.2 degrees (elbow R); 12 at most; over: elbow R 28.2, shoulder R 14.2, elbow L 12.3); hands on the bar (the bar at most 1.5 cm from its place across the base of the fingers)
+- Dumbbell side bend (side_bend): NOT PASSED: movement true to the app (largest change to a joint's bend 27.2 degrees (elbow R); 12 at most; over: elbow R 27.2); bar on the body, not in it (deepest 3.6 cm (skin gives up to 1 cm under a bar))
+- Back extension (back_ext): NOT PASSED: movement true to the app (largest change to a joint's bend 29.6 degrees (knee R); 12 at most; over: knee R 29.6, hip R 19.5, knee L 29.6, hip L 19.5); body not inside the equipment (deepest 6.9 cm (a bench pad may give up to 2 cm))
+- The back hold (back_hold): NOT PASSED: movement true to the app (largest change to a joint's bend 19.1 degrees (knee R); 12 at most; over: knee R 19.1, hip R 13.0, knee L 19.1, hip L 13.0); body not inside the equipment (deepest 3.7 cm (a bench pad may give up to 2 cm))
+- Cable crunch (cable_crunch): NOT PASSED: movement true to the app (largest change to a joint's bend 23.6 degrees (elbow L); 12 at most for the arms, 20 for the hips and knees as he rests on the floor; over: elbow R 17.7, elbow L 23.6); head clear of the bar (deepest 1.1 cm)
+- Weighted decline sit-up (decline_situp): NOT PASSED: movement true to the app (largest change to a joint's bend 12.4 degrees (knee R); 12 at most; over: knee R 12.4, knee L 12.4); body not inside the equipment (deepest 4.0 cm (a bench pad may give up to 2 cm)); bar on the body, not in it (deepest 10.1 cm (skin gives up to 1 cm under a bar))
+- Ab wheel rollout (ab_wheel): PASSED
+- Cable woodchop, high to low (woodchop_hi): NOT PASSED: movement true to the app (largest change to a joint's bend 42.4 degrees (elbow R); 12 at most; over: elbow R 42.4, shoulder R 14.0); hands on the bar (the bar at most 1.3 cm from its place across the base of the fingers)
+- Cable woodchop, low to high (woodchop_lo): NOT PASSED: movement true to the app (largest change to a joint's bend 36.3 degrees (elbow L); 12 at most; over: elbow L 36.3, shoulder L 12.1)
+- Lying neck curl (neck_curl): NOT PASSED: body not inside the equipment (deepest 4.0 cm (a bench pad may give up to 2 cm)); bar on the body, not in it (deepest 9.5 cm (skin gives up to 1 cm under a bar))
+- Lying neck extension (neck_ext): NOT PASSED: body not inside the equipment (deepest 4.0 cm (a bench pad may give up to 2 cm)); bar on the body, not in it (deepest 7.4 cm (skin gives up to 1 cm under a bar))
+- Box jump (box_jump): NOT PASSED: movement true to the app (largest change to a joint's bend 41.9 degrees (knee L); 12 at most; over: knee R 24.0, knee L 41.9, hip L 21.3); body not inside the equipment (deepest 18.5 cm (a bench pad may give up to 2 cm))
+- Kneeling jump into box jump (kneel_box): NOT PASSED: movement true to the app (largest change to a joint's bend 12.8 degrees (knee L); 12 at most; over: knee R 12.7, knee L 12.8)
+- Depth jump (depth_jump): NOT PASSED: body not inside the equipment (deepest 2.7 cm (a bench pad may give up to 2 cm))
+- Rotational shot-put throw (shotput_throw): NOT PASSED: movement true to the app (largest change to a joint's bend 12.1 degrees (knee L); 12 at most; over: knee L 12.1)
+- Hook throw (hook_throw): NOT PASSED: movement true to the app (largest change to a joint's bend 12.1 degrees (knee L); 12 at most; over: knee L 12.1)
+- Copenhagen lifts (copen_1): PASSED

@@ -1,0 +1,212 @@
+[
+ {
+  "id": "hamstring",
+  "name": "Hamstring stretch",
+  "pass": true
+ },
+ {
+  "id": "towel",
+  "name": "Towel stretch",
+  "pass": false
+ },
+ {
+  "id": "dog_cobra",
+  "name": "Down dog and cobra",
+  "pass": true
+ },
+ {
+  "id": "chin_under",
+  "name": "Weighted chin-up, palms toward you",
+  "pass": false
+ },
+ {
+  "id": "chin_over",
+  "name": "Weighted chin-up",
+  "pass": false
+ },
+ {
+  "id": "seated_turn",
+  "name": "Seated turn",
+  "pass": false
+ },
+ {
+  "id": "seated_reach",
+  "name": "Seated reach",
+  "pass": false
+ },
+ {
+  "id": "knee_wall_w",
+  "name": "Loaded knee to wall",
+  "pass": false
+ },
+ {
+  "id": "hip_march_3",
+  "name": "Seated hip march",
+  "pass": false
+ },
+ {
+  "id": "hip_ham",
+  "name": "Hip flexor and hamstring",
+  "pass": true
+ },
+ {
+  "id": "calf_smith",
+  "name": "Single-leg calf raise",
+  "pass": true
+ },
+ {
+  "id": "calf_smith_hold",
+  "name": "Single-leg calf hold",
+  "pass": true
+ },
+ {
+  "id": "towel_calf",
+  "name": "Towel calf raise",
+  "pass": false
+ },
+ {
+  "id": "ankle_out",
+  "name": "Ankle turn-out",
+  "pass": false
+ },
+ {
+  "id": "ankle_in",
+  "name": "Ankle turn-in",
+  "pass": false
+ },
+ {
+  "id": "toe_cable",
+  "name": "Toe pull",
+  "pass": false
+ },
+ {
+  "id": "cable_out",
+  "name": "Cable turn-out",
+  "pass": false
+ },
+ {
+  "id": "cable_in",
+  "name": "Cable turn-in",
+  "pass": false
+ },
+ {
+  "id": "thumbs_raise",
+  "name": "Thumbs-up raise",
+  "pass": false
+ },
+ {
+  "id": "rdl",
+  "name": "Romanian deadlift",
+  "pass": false
+ },
+ {
+  "id": "bulgarian",
+  "name": "Bulgarian split squat",
+  "pass": false
+ },
+ {
+  "id": "landmine_rot",
+  "name": "Landmine rotation",
+  "pass": false
+ },
+ {
+  "id": "dip",
+  "name": "Weighted dip",
+  "pass": false
+ },
+ {
+  "id": "dip_bw",
+  "name": "Dip",
+  "pass": false
+ },
+ {
+  "id": "preacher",
+  "name": "Preacher curl",
+  "pass": false
+ },
+ {
+  "id": "oh_tri",
+  "name": "Overhead cable triceps extension",
+  "pass": false
+ },
+ {
+  "id": "side_bend",
+  "name": "Dumbbell side bend",
+  "pass": false
+ },
+ {
+  "id": "back_ext",
+  "name": "Back extension",
+  "pass": false
+ },
+ {
+  "id": "back_hold",
+  "name": "The back hold",
+  "pass": false
+ },
+ {
+  "id": "cable_crunch",
+  "name": "Cable crunch",
+  "pass": false
+ },
+ {
+  "id": "decline_situp",
+  "name": "Weighted decline sit-up",
+  "pass": false
+ },
+ {
+  "id": "ab_wheel",
+  "name": "Ab wheel rollout",
+  "pass": true
+ },
+ {
+  "id": "woodchop_hi",
+  "name": "Cable woodchop, high to low",
+  "pass": false
+ },
+ {
+  "id": "woodchop_lo",
+  "name": "Cable woodchop, low to high",
+  "pass": false
+ },
+ {
+  "id": "neck_curl",
+  "name": "Lying neck curl",
+  "pass": false
+ },
+ {
+  "id": "neck_ext",
+  "name": "Lying neck extension",
+  "pass": false
+ },
+ {
+  "id": "box_jump",
+  "name": "Box jump",
+  "pass": false
+ },
+ {
+  "id": "kneel_box",
+  "name": "Kneeling jump into box jump",
+  "pass": false
+ },
+ {
+  "id": "depth_jump",
+  "name": "Depth jump",
+  "pass": false
+ },
+ {
+  "id": "shotput_throw",
+  "name": "Rotational shot-put throw",
+  "pass": false
+ },
+ {
+  "id": "hook_throw",
+  "name": "Hook throw",
+  "pass": false
+ },
+ {
+  "id": "copen_1",
+  "name": "Copenhagen lifts",
+  "pass": true
+ }
+]

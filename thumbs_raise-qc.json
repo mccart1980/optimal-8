@@ -1,0 +1,51 @@
+{
+ "id": "thumbs_raise",
+ "checks": {
+  "3D file sound": {
+   "pass": true,
+   "detail": "every check passed"
+  },
+  "movement true to the app": {
+   "pass": true,
+   "detail": "largest change to a joint's bend 11.1 degrees (elbow R); 12 at most"
+  },
+  "every frame checked on the skin": {
+   "pass": true,
+   "detail": "174 of 174 frames"
+  },
+  "nothing through the floor": {
+   "pass": true,
+   "detail": "deepest 0.0 cm"
+  },
+  "body not inside the equipment": {
+   "pass": true,
+   "detail": "deepest 0.0 cm (a bench pad may give up to 2 cm)"
+  },
+  "bar on the body, not in it": {
+   "pass": false,
+   "detail": "deepest 2.9 cm (skin gives up to 1 cm under a bar)"
+  },
+  "hands on the bar": {
+   "pass": true,
+   "detail": "the bar at most 0.0 cm from its place across the base of the fingers"
+  },
+  "fingers round the bar, not through it": {
+   "pass": true,
+   "detail": "fingers 0.0 cm into the bar (0.8 allowed), base of the hand 1.2 cm (2.0 allowed)"
+  },
+  "head clear of the bar": {
+   "pass": true,
+   "detail": "deepest 0.0 cm"
+  },
+  "plates on the floor, not in it": {
+   "pass": true,
+   "detail": "lowest 72.3 cm above the floor"
+  },
+  "two pictures drawn": {
+   "pass": true,
+   "detail": "2 drawn"
+  }
+ },
+ "name": "Thumbs-up raise",
+ "pass": false
+}

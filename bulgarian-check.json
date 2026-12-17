@@ -1,0 +1,35 @@
+{
+ "file": "bulgarian.glb",
+ "bytes": 3393080,
+ "checks": {
+  "well formed": {
+   "pass": true,
+   "detail": "glTF 2.0, 5 meshes, 64 nodes, 1 skin, 1 animation, numbers all finite: True"
+  },
+  "every frame, at its frame rate": {
+   "pass": true,
+   "detail": "126 frames at 30.0 a second (126 expected at 30), 4.20 s a repetition"
+  },
+  "seamless loop": {
+   "pass": true,
+   "detail": "last sample to first: 0.00e+00"
+  },
+  "same movement as the films": {
+   "pass": true,
+   "detail": "skin within 0.01 mm of the films' settled pose on 9 frames; lowest point 0.0 cm off the floor"
+  },
+  "working muscles coloured": {
+   "pass": true,
+   "detail": "2208 points of skin red for quadsR, gluR"
+  },
+  "nothing broken": {
+   "pass": true,
+   "detail": "75312 triangles, weights sum to 1, every index in range"
+  },
+  "small enough for phones": {
+   "pass": true,
+   "detail": "3.39 MB"
+  }
+ },
+ "pass": true
+}
