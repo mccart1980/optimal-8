@@ -3,25 +3,10 @@
  "fps": 30,
  "auto_next": false,
  "exercises": [
-  "floor_hip",
-  "hang",
-  "gorilla",
-  "cat_camel",
-  "knee_wall",
-  "raise_push",
-  "behind_back",
-  "couch",
-  "low_back",
-  "balance",
-  "hip_march_1",
-  "hip_march_2",
-  "wrist_rocks",
-  "cross_body",
-  "leg_reach",
-  "deep_squat_1",
-  "deep_squat_2",
-  "frog",
-  "frog_rocks",
-  "pigeon"
- ]
+  "bench",
+  "trap_bar",
+  "pull_up",
+  "cs_row"
+ ],
+ "note": "films B: the four lifts the owner approved on 15 December, filmed again with the smoother movement (minimum-jerk easing)"
 }
