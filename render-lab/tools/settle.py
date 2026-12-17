@@ -307,7 +307,7 @@ def measure(M, sk, cfg):
                            for S in ("R", "L")], 1)
         flat_a = np.stack([steady((KN[:, j] < 0.17) & (AN[:, j] < 0.11) & (Ap - KN[:, j] > 0.2)) for j in range(2)], 1) & bent_a
         low_a = seated_a | lying_a
-        rest_a = np.stack([steady((~low_a & (KN[:, j] < KNEE_DOWN) & bent_a[:, j]) | flat_a[:, j] | (low_a & (KN[:, j] < KNEE_LYING) & (AN[:, j] < 0.09))) for j in range(2)], 1) & (not legs_rest)
+        rest_a = np.stack([steady((~low_a & (KN[:, j] < KNEE_DOWN) & bent_a[:, j]) | flat_a[:, j] | (low_a & (KN[:, j] < KNEE_LYING) & (AN[:, j] < 0.09))) for j in range(2)], 1) & (not legs_rest) & (not cfg.get("hover_knees"))   # ("hover_knees": a crawl with the knees an inch off the floor: never knelt on)
         # a knee the app brings down to the floor and lifts again (a get-up, a lunge to the floor) is on the floor at the
         # app's lowest and comes up off it as the app's does; held down while the app's lifts, the hips would be dragged
         # down after it. (Up on his knees with the shins along the floor, or the leg lying under him, it stays down)
@@ -1014,7 +1014,7 @@ def main():
                     # (hands on the floor: eased, so a landing hand doesn't snap; a weight held against the body, a dumbbell
                     # resting on a thigh, a hand brought out of his own body onto his skin: eased too, or the hand shakes
                     # as it is kept out frame by frame)
-                    T["hands"][s_] = gauss(T["hands"][s_], 2.0 if (cfg_all.get(eid, {}).get("hold") == "each" or T["self"]) else 1.5)
+                    T["hands"][s_] = gauss(T["hands"][s_], float(cfg_all.get(eid, {}).get("hands_ease") or (2.0 if (cfg_all.get(eid, {}).get("hold") == "each" or T["self"]) else 1.5)))
             T["foot"] = T["foot"] + foot
             # a foot kept out of the other leg: while it stands it has one setting (the most it needs while standing there,
             # so it never skates), and it eases to and from that as it lifts and lands

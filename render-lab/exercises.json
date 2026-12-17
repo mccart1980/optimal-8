@@ -203,16 +203,19 @@
   "roll": true
  },
  "bear_3": {
-  "soft_reach": true
+  "soft_reach": true,
+  "hover_knees": true
  },
  "long_3": {
-  "soft_reach": true
+  "soft_reach": true,
+  "hands_ease": 3.0
  },
  "ape_3": {
   "soft_reach": true
  },
  "switch_3": {
-  "soft_reach": true
+  "soft_reach": true,
+  "hands_ease": 3.0
  },
  "flow_3": {
   "soft_reach": true
@@ -224,6 +227,9 @@
   "hands_ease": 4.0
  },
  "kneel_2": {
+  "feet_through": true
+ },
+ "kneel_3": {
   "feet_through": true
  }
 }

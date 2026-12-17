@@ -567,7 +567,8 @@ const kneel = (lv) => {
     [1.8, mirror(up), { hold: top }], [1.6, up, { hold: 0.3, lift: over }], [1.8, sit]]);
 };
 const floorStand = (lv) => {
-  const rest = twoHands({ rh: [0.3, 0.3, 0.2], rhd: norm([1, -0.3, 0]), rhn: norm([0.3, 1, 0]), re: [-0.3, -0.3, 1] });
+  /* (the hands rest on top of the knees: a man's thighs are thick, so they sit higher than the drawn figure's) */
+  const rest = twoHands({ rh: [0.31, 0.37, 0.22], rhd: norm([1, -0.3, 0]), rhn: norm([0.3, 1, 0]), re: [-0.3, -0.3, 1] });
   const hands = (c) => (lv === 1 ? null : chestHands(c));
   const S = P(CROSS, { hd: [0, 1, 0], hf: [1, 0, 0] }, lv === 1 ? rest : chestHands(CROSS.c));
   const feet = P(sole("r", 0.3, -0.07, -0.3), sole("l", 0.21, 0.09, 0.3));
@@ -996,6 +997,8 @@ const SIDE = { pl: [0, -1, 0], cl: [0, -1, 0], hd: norm([-1, 0.15, 0]), hf: [0, 
 const sideFoot = (k, x, y, z) => ({ [k + "f"]: [x, y, z], [k + "fd"]: norm([0.2, 0, 0.98]), [k + "fn"]: norm([-1, 0, 0.2]) });
 const forearmDown = (x) => ({ rh: [x + 0.03, 0.035, 0.26], rhd: [0, 0, 1], rhn: [0, 1, 0] });
 const hipHand = (pp) => ({ lh: [pp[0] + 0.02, pp[1] + 0.2, 0.06], lhd: [1, 0, 0], lhn: [0, 1, 0] });
+/* a pad running along the body's line, from x0 to x1: the short-lever Copenhagen's bench, knee and shin on it */
+const longPad = (x0, x1) => [{ box: [(x0 + x1) / 2, 0.38, 0.05, x1 - x0, 0.04, 0.4], ink: "soft" }].concat([[x0 + 0.05, -0.1], [x1 - 0.05, -0.1], [x0 + 0.05, 0.2], [x1 - 0.05, 0.2]].map((v) => ({ box: [v[0], 0.18, v[1], 0.04, 0.36, 0.04], ink: "steel" })));
 const sidePad = (x) => [{ box: [x, 0.38, 0.1, 0.36, 0.04, 0.95], ink: "soft" }].concat([[x - 0.15, -0.34], [x + 0.15, -0.34], [x - 0.15, 0.54], [x + 0.15, 0.54]].map((v) => ({ box: [v[0], 0.18, v[1], 0.04, 0.36, 0.04], ink: "steel" })));
 /* the body in one line from the shoulders, sloping down towards the feet by `deg`; its solved hips are where the legs start */
 const sideLine = (deg, cx, cy) => { const a = deg * DEG, d = [Math.cos(a), -Math.sin(a), 0], c = [cx, cy, 0], pp = add(c, mul(d, 0.5)), J = solve(P(SIDE, { p: pp, c })); return { p: pp, c, d, hpL: J.hpL, hpR: J.hpR, shR: J.shR, shL: J.shL }; };
@@ -1004,9 +1007,17 @@ const reachX = (h, y, len) => h[0] + Math.sqrt(Math.max(0, len * len - (y - h[1]
 const lineOnto = (len) => { let lo = 2, hi = 30; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2, B = sideLine(m, -0.497, 0.51); if (Math.asin((B.hpL[1] - 0.45) / len) / DEG > m) lo = m; else hi = m; } return (lo + hi) / 2; };
 const copen = (lv) => { const f = prof([[0.01, 0, 0.6], [1.0, 1, 2.2], [2.4, 0, 0.4]]), top = lineOnto(lv === 1 ? DIM.TH : 0.845);
   return { dur: f.dur, at: (t) => { const u = f.at(t), B = sideLine(43 - (43 - top) * u, -0.497, 0.5 + 0.01 * u);
-    let T; if (lv === 1) { const K = [reachX(B.hpL, 0.45, DIM.TH), 0.45, 0], k = norm(sub(K, [B.hpL[0], B.hpL[1], 0])); T = [B.hpL[0] + 0.845 * k[0], B.hpL[1] + 0.845 * k[1]]; } else T = [reachX(B.hpL, 0.45, 0.845), 0.45];
+    /* level 1: the knee on the bench and the shin lying along it, the foot on the pad beyond the knee (a straight leg
+       through the knee would lift the foot into the air as the hips come down) */
+    let T; if (lv === 1) { const K = [reachX(B.hpL, 0.45, DIM.TH), 0.45, 0]; T = [K[0] + DIM.SN, 0.45]; } else T = [reachX(B.hpL, 0.45, 0.845), 0.45];
     const floorY = 0.07 + (lv === 3 ? 0.24 * u : 0), F = [reachX(B.hpR, floorY, 0.84), floorY];
-    return P(SIDE, { p: B.p, c: B.c }, sideFoot("l", T[0], T[1], 0), sideFoot("r", F[0], F[1], 0.03), forearmDown(-0.49), hipHand(B.p)); } }; };
+    const q = P(SIDE, { p: B.p, c: B.c }, sideFoot("l", T[0], T[1], 0), sideFoot("r", F[0], F[1], 0.03), forearmDown(-0.49), hipHand(B.p));
+    if (lv !== 1) return q;
+    /* the knee exactly on the pad: from the hip as solved, the thigh's length to the pad, the shin along it; the knee bends
+       towards the pad (up when the hip is below it, down when above), so it never leaves it */
+    const H = solve(q).hpL, K = [reachX(H, 0.45, DIM.TH), 0.45];
+    const s = Math.max(-1, Math.min(1, (0.45 - H[1]) / 0.04));      /* (eased through the straight-leg moment, so the knee never flips) */
+    return P(q, sideFoot("l", K[0] + DIM.SN, 0.45, 0), { lk: norm([0, s, 0.35]) }); } }; };
 const star = (lv) => { const f = prof([[0.01, 0, 0.6], [1.0, 1, 2.2], [2.4, 0, 0.4]]), B = lv === 1 ? sideLine(22.15, -0.497, 0.51) : lv === 2 ? sideLine(15.1, -0.497, 0.51) : sideLine(26.1, -0.38, 0.7506);
   const K = add([B.hpR[0], B.hpR[1], 0], mul(B.d, DIM.TH)), bottom = lv === 1 ? { rf: [K[0] + 0.05, 0.07, -0.41], rfd: norm([0.1, 0, -1]), rfn: [0, 1, 0], rk: [B.d[0], B.d[1], 0.15] } : sideFoot("r", B.hpR[0] + 0.845 * B.d[0], B.hpR[1] + 0.845 * B.d[1], 0);
   const arms = lv === 3 ? P(palm("r", B.shR[0], 0, PI / 2), { lh: [B.shL[0], B.shL[1] + 0.53, 0], lhd: [0, 1, 0], lhn: [-1, 0, 0], le: [-1, 0, 0] }) : P(forearmDown(B.shR[0] - 0.02), hipHand(B.p));
@@ -1116,15 +1127,18 @@ const mWalkOut = (() => {
 const apeSquat = (x, z, fw) => P({ p: [x - 0.15, 0.27, z], c: [x + 0.26, 0.555, z], pl: [0, 0, 1], cl: [0, 0, 1], hd: [0.75, 0.66, 0], hf: [0.9, -0.4, 0], rk: [1, 0.5, 0.8], lk: [1, 0.5, -0.8], re: [-0.3, 0, 1], le: [-0.3, 0, -1] },
   sole("r", x, z + fw, 0.4), sole("l", x, z - fw, -0.4));
 /* one hop of the travelling ape, sideways from z0: both hands down to that side, the feet hopped across, the hands set square again */
+/* (the feet land 8 cm further back than the drawn figure's: a man's feet and arms are thick, and landing level with
+   the hands puts a foot against the arm) */
+const APE_X = -0.08;
 const APE_S = 0.5, apeHands = (z) => P(palm("r", 0.36, z + 0.17, 0), palm("l", 0.36, z - 0.17, 0));
 const apeHop = (steps, z0, dir) => { const z1 = z0 + dir * APE_S, far = dir > 0 ? "r" : "l", near = dir > 0 ? "l" : "r";
   steps.push([0.55, P(palm(far, 0.3, z0 + dir * 0.58, 0), palm(near, 0.3, z0 + dir * 0.22, 0), { p: [-0.15, 0.27, z0 + dir * 0.2], c: [0.24, 0.53, z0 + dir * 0.3] }), { lift: { rh: 0.07, lh: 0.07 } }]);
-  steps.push([0.45, apeSquat(0, z1, 0.22), { lift: { rf: 0.16, lf: 0.16, p: 0.2 } }]);
+  steps.push([0.45, apeSquat(APE_X, z1, 0.22), { lift: { rf: 0.16, lf: 0.16, p: 0.2 } }]);
   steps.push([0.35, P(apeHands(z1), { c: [0.26, 0.555, z1] }), { lift: { rh: 0.04, lh: 0.04 }, hold: 0.3 }]); };
 const mApe = (() => { const S = APE_S, steps = [[0.01, null, { hold: 0.5 }]];
   [0, S, 2 * S].forEach((z) => apeHop(steps, z, 1)); [3 * S, 2 * S, S].forEach((z) => apeHop(steps, z, -1));
   /* the frame goes with it, at a steady pace out and a steady pace back, so the figure stays in the middle */
-  const m = seq(P(apeSquat(0, 0, 0.22), apeHands(0)), steps), half = m.dur / 2, zc = (t) => { const tt = ((t % m.dur) + m.dur) % m.dur; return 3 * S * (tt < half ? tt / half : 2 - tt / half); };
+  const m = seq(P(apeSquat(APE_X, 0, 0.22), apeHands(0)), steps), half = m.dur / 2, zc = (t) => { const tt = ((t % m.dur) + m.dur) % m.dur; return 3 * S * (tt < half ? tt / half : 2 - tt / half); };
   return { dur: m.dur, rings: true, travel: (t) => [0, zc(t)], at: (t) => { const tt = Math.max(0, Math.min(m.dur - 1e-6, t)); return place(m.at(tt), 1, 0, 0, -zc(tt)); } }; })();
 const mGorillaWalk = (() => { const S = 0.58, steps = [[0.01, null, { hold: 0.4 }]], base = P(apeSquat(0, 0, 0.3), palm("r", 0.1, 0.15, 0), palm("l", 0.1, -0.15, 0));
   const go = (x) => { steps.push([0.55, P(palm("r", x + 0.68, 0.15, 0), palm("l", x + 0.68, -0.15, 0), { p: [x - 0.05, 0.33, 0], c: [x + 0.42, 0.5, 0] }), { lift: { rh: 0.09, lh: 0.09 } }]);
@@ -1335,7 +1349,7 @@ export const MOVES = {
   chest_pass: Object.assign(mChestPass, { fast: 9.5,  name: "Medicine-ball chest pass", tags: ["Chest", "Arms"], hot: ["chest", "uaR", "uaL"], props: (J, q) => THROW_WALL.concat(ballOf(J, q)), note: "The ball at your chest: throw it hard at the wall with both hands, catch it, repeat", view: { d: 5.2, ty: 1.0, az: 0.3, el: 0.14, fix: [0.7, 0] } }),
   far_throw: Object.assign(shotPut(true), { fast: 9.5, cut: true,  name: "Rotational throw for distance", tags: ["Hips", "Trunk", "Shoulder"], hot: ["waist", "uaR"], props: ballOf, note: "Open floor, the ball at your rear shoulder: drive off the back hip and throw it flat and as far as you can", view: { d: 8.0, ty: 1.0, az: 0.15, el: 0.14, fix: [1.4, 0] } }),
   sled: Object.assign(mSled, { name: "Heavy sled sprint", tags: ["Legs", "Hips"], hot: ["thR", "thL"], props: SLED, note: "Lean into it at about 45 degrees and sprint, driving through your whole foot", view: { d: 5.4, ty: 0.75, tx: 0.45 } }),
-  copen_1: Object.assign(copen(1), { name: "Copenhagen lifts", tags: ["Inner thigh"], hot: ["thL"], props: sidePad(0.44), note: "Top knee on the bench or chair: lift your hips until your body is a straight line, hold 3 seconds, lower until your hip touches down", view: { d: 4.2, ty: 0.4, az: 0.12, el: 0.16, fix: [0.15, 0] } }),
+  copen_1: Object.assign(copen(1), { name: "Copenhagen lifts", tags: ["Inner thigh"], hot: ["thL"], props: longPad(0.2, 1.0), note: "Top knee on the bench or chair: lift your hips until your body is a straight line, hold 3 seconds, lower until your hip touches down", view: { d: 4.2, ty: 0.4, az: 0.12, el: 0.16, fix: [0.15, 0] } }),
   copen_2: Object.assign(copen(2), { name: "Copenhagen lifts", tags: ["Inner thigh"], hot: ["thL"], props: sidePad(0.84), note: "Top ankle on the bench or chair: lift your hips until your body is a straight line, hold 3 seconds, lower until your hip touches down", view: { d: 4.2, ty: 0.4, az: 0.12, el: 0.16, fix: [0.15, 0] } }),
   copen_3: Object.assign(copen(3), { name: "Copenhagen lifts", tags: ["Inner thigh"], hot: ["thL", "thR"], props: sidePad(0.84), note: "Top ankle on the bench or chair: lift your hips to a straight line and the bottom leg up to touch it; hold 3 seconds", view: { d: 4.2, ty: 0.4, az: 0.12, el: 0.16, fix: [0.15, 0] } }),
   star_1: Object.assign(star(1), { name: "Star side plank", tags: ["Outside of the hip"], hot: ["thL", "pelvis"], note: "From your bottom knee, hips up: lift the top leg straight up about 30 cm, toes forward, hold 3 seconds, lower slowly", view: { d: 4.2, ty: 0.4, az: 0.12, el: 0.16, fix: [0.15, 0] } }),
