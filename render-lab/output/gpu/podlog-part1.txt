@@ -12115,3 +12115,803 @@ max stream duration reached
 [log stream: HTTPError: HTTP Error 404: Not Found]
 [log stream: HTTPError: HTTP Error 404: Not Found]
 [log stream: HTTPError: HTTP Error 404: Not Found]
+machine 1: 7x881et3bnu8tj, reach_roll, started 2026-12-17 13:58:21 UTC
+2026-12-17T13:58:21Z system create container ubuntu:24.04
+2026-12-17T13:58:26Z system 24.04 Pulling from library/ubuntu
+2026-12-17T13:58:26Z system 973cd1c1109b Pulling fs layer
+2026-12-17T13:58:26Z system 973cd1c1109b Downloading [>                                                  ]  310.7kB/29.8MB
+2026-12-17T13:58:27Z system 973cd1c1109b Downloading [===========>                                       ]  6.848MB/29.8MB
+2026-12-17T13:58:27Z system 973cd1c1109b Downloading [===============>                                   ]  9.338MB/29.8MB
+2026-12-17T13:58:27Z system 973cd1c1109b Downloading [===================>                               ]  11.52MB/29.8MB
+2026-12-17T13:58:27Z system 973cd1c1109b Downloading [======================>                            ]  13.39MB/29.8MB
+2026-12-17T13:58:27Z system 973cd1c1109b Downloading [=========================>                         ]  15.25MB/29.8MB
+2026-12-17T13:58:27Z system 973cd1c1109b Downloading [==================================================>]   29.8MB/29.8MB
+2026-12-17T13:58:27Z system 973cd1c1109b Retrying in 5 seconds
+2026-12-17T13:58:28Z system 973cd1c1109b Retrying in 4 seconds
+2026-12-17T13:58:29Z system 973cd1c1109b Retrying in 3 seconds
+2026-12-17T13:58:29Z system create container: still fetching image ubuntu:24.04
+2026-12-17T13:58:30Z system 973cd1c1109b Retrying in 2 seconds
+2026-12-17T13:58:31Z system 973cd1c1109b Retrying in 1 second
+2026-12-17T13:58:33Z system 973cd1c1109b Downloading [==================================================>]  13.26MB/13.26MB
+2026-12-17T13:58:33Z system 973cd1c1109b Retrying in 10 seconds
+2026-12-17T13:58:34Z system 973cd1c1109b Retrying in 9 seconds
+2026-12-17T13:58:35Z system 973cd1c1109b Retrying in 8 seconds
+2026-12-17T13:58:36Z system 973cd1c1109b Retrying in 7 seconds
+2026-12-17T13:58:37Z system 973cd1c1109b Retrying in 6 seconds
+2026-12-17T13:58:38Z system 973cd1c1109b Retrying in 5 seconds
+2026-12-17T13:58:39Z system 973cd1c1109b Retrying in 4 seconds
+2026-12-17T13:58:40Z system 973cd1c1109b Retrying in 3 seconds
+2026-12-17T13:58:41Z system 973cd1c1109b Retrying in 2 seconds
+2026-12-17T13:58:42Z system 973cd1c1109b Retrying in 1 second
+2026-12-17T13:58:43Z system 973cd1c1109b Downloading [>                                                  ]  140.5kB/13.2MB
+2026-12-17T13:58:43Z system 973cd1c1109b Verifying Checksum
+2026-12-17T13:58:43Z system 973cd1c1109b Download complete
+2026-12-17T13:58:43Z system 973cd1c1109b Extracting [>                                                  ]  327.7kB/29.8MB
+2026-12-17T13:58:43Z system 973cd1c1109b Extracting [=======>                                           ]  4.588MB/29.8MB
+2026-12-17T13:58:43Z system 973cd1c1109b Extracting [=============>                                     ]  7.864MB/29.8MB
+2026-12-17T13:58:43Z system 973cd1c1109b Extracting [===============>                                   ]  9.503MB/29.8MB
+2026-12-17T13:58:43Z system 973cd1c1109b Extracting [======================>                            ]  13.43MB/29.8MB
+2026-12-17T13:58:44Z system 973cd1c1109b Extracting [==================================>                ]  20.64MB/29.8MB
+2026-12-17T13:58:44Z system 973cd1c1109b Extracting [==========================================>        ]  25.23MB/29.8MB
+2026-12-17T13:58:44Z system 973cd1c1109b Extracting [==========================================>        ]  25.56MB/29.8MB
+2026-12-17T13:58:44Z system 973cd1c1109b Extracting [==============================================>    ]  27.85MB/29.8MB
+2026-12-17T13:58:44Z system 973cd1c1109b Extracting [================================================>  ]  29.16MB/29.8MB
+2026-12-17T13:58:44Z system 973cd1c1109b Extracting [=================================================> ]  29.49MB/29.8MB
+2026-12-17T13:58:44Z system 973cd1c1109b Extracting [==================================================>]   29.8MB/29.8MB
+2026-12-17T13:58:44Z system 973cd1c1109b Extracting [==================================================>]   29.8MB/29.8MB
+2026-12-17T13:58:44Z system 973cd1c1109b Pull complete
+2026-12-17T13:58:44Z system Digest: sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+2026-12-17T13:58:44Z system Status: Downloaded newer image for ubuntu:24.04
+2026-12-17T13:58:45Z system create container ubuntu:24.04
+2026-12-17T13:58:46Z system start container for ubuntu:24.04: begin
+2026-12-17T13:58:46.811966567Z container [boot] getting git
+2026-12-17T13:58:46.905361042Z container Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-17T13:58:47.051737987Z container Get:2 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T13:58:47.123910609Z container Get:3 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+2026-12-17T13:58:47.177264488Z container Get:4 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1639 kB]
+2026-12-17T13:58:47.380541218Z container Err:4 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+2026-12-17T13:58:47.380568950Z container   Hash Sum mismatch
+2026-12-17T13:58:47.380576334Z container   Hashes of expected file:
+2026-12-17T13:58:47.380582727Z container    - Filesize:1639187 [weak]
+2026-12-17T13:58:47.380588106Z container    - SHA256:145ee5e04a383f3446f3a98c4618054861c4c18db089bc1e84c8c7be4e532b45
+2026-12-17T13:58:47.380594158Z container    - SHA1:154c7065ab051bfa707df958071521e8cacce25a [weak]
+2026-12-17T13:58:47.380599808Z container    - MD5Sum:56eb9c02253ddb12b8d37d8cdbb17208 [weak]
+2026-12-17T13:58:47.380605339Z container   Hashes of received file:
+2026-12-17T13:58:47.380610669Z container    - SHA256:40eafab6cdab68a5c337f33aca0738dd4034e5c7de538a2bc6b2bf05a7f55344
+2026-12-17T13:58:47.380626879Z container    - SHA1:75a00ed6bc76a11db1a8486fc2dd4ee4d6a427be [weak]
+2026-12-17T13:58:47.380663248Z container    - MD5Sum:3cb1eb10fce3d21570076018a8c32719 [weak]
+2026-12-17T13:58:47.380669450Z container    - Filesize:1639187 [weak]
+2026-12-17T13:58:47.380674559Z container   Last modification reported: Wed, 16 Dec 2026 18:56:51 +0000
+2026-12-17T13:58:47.380679358Z container   Release file created at: Thu, 17 Dec 2026 08:07:55 +0000
+2026-12-17T13:58:47.380690028Z container Get:5 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1620 kB]
+2026-12-17T13:58:47.467036681Z container Err:5 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+2026-12-17T13:58:47.467070435Z container   
+2026-12-17T13:58:47.467076426Z container Get:6 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+2026-12-17T13:58:47.534237766Z container Err:6 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+2026-12-17T13:58:47.534249779Z container   
+2026-12-17T13:58:47.626338478Z container Get:7 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T13:58:47.762490237Z container Get:8 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-12-17T13:58:47.904604006Z container Get:9 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+2026-12-17T13:58:47.939801747Z container Get:10 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+2026-12-17T13:58:48.238540991Z container Get:11 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+2026-12-17T13:58:48.267293873Z container Get:12 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T13:58:49.158053101Z container Get:13 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T13:58:49.249033777Z container Get:14 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T13:58:49.373840906Z container Get:15 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+2026-12-17T13:58:49.374153073Z container Get:16 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T13:58:49.478627020Z container Get:17 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+2026-12-17T13:58:49.479573589Z container Get:18 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+2026-12-17T13:58:49.479853445Z container Get:19 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+2026-12-17T13:58:49.950444353Z container Fetched 34.8 MB in 3s (11.2 MB/s)
+2026-12-17T13:58:50.714730891Z container Reading package lists...
+2026-12-17T13:58:50.732819442Z container E: Failed to fetch http://security.ubuntu.com/ubuntu/dists/noble-security/universe/binary-amd64/by-hash/SHA256/145ee5e04a383f3446f3a98c4618054861c4c18db089bc1e84c8c7be4e532b45  Hash Sum mismatch
+2026-12-17T13:58:50.732865339Z container    Hashes of expected file:
+2026-12-17T13:58:50.732869056Z container     - Filesize:1639187 [weak]
+2026-12-17T13:58:50.732871670Z container     - SHA256:145ee5e04a383f3446f3a98c4618054861c4c18db089bc1e84c8c7be4e532b45
+2026-12-17T13:58:50.732874917Z container     - SHA1:154c7065ab051bfa707df958071521e8cacce25a [weak]
+2026-12-17T13:58:50.732899192Z container     - MD5Sum:56eb9c02253ddb12b8d37d8cdbb17208 [weak]
+2026-12-17T13:58:50.732902308Z container    Hashes of received file:
+2026-12-17T13:58:50.732905164Z container     - SHA256:40eafab6cdab68a5c337f33aca0738dd4034e5c7de538a2bc6b2bf05a7f55344
+2026-12-17T13:58:50.732907598Z container     - SHA1:75a00ed6bc76a11db1a8486fc2dd4ee4d6a427be [weak]
+2026-12-17T13:58:50.732910203Z container     - MD5Sum:3cb1eb10fce3d21570076018a8c32719 [weak]
+2026-12-17T13:58:50.732912778Z container     - Filesize:1639187 [weak]
+2026-12-17T13:58:50.732915413Z container    Last modification reported: Wed, 16 Dec 2026 18:56:51 +0000
+2026-12-17T13:58:50.732917948Z container    Release file created at: Thu, 17 Dec 2026 08:07:55 +0000
+2026-12-17T13:58:50.732920622Z container E: Failed to fetch http://security.ubuntu.com/ubuntu/dists/noble-security/main/binary-amd64/by-hash/SHA256/47402d4b9307fa368cc5946e438de032c002b7bcffec20951282db80a8bf7200  
+2026-12-17T13:58:50.732925502Z container E: Failed to fetch http://security.ubuntu.com/ubuntu/dists/noble-security/restricted/binary-amd64/by-hash/SHA256/7a72b533ebf24a8cb23543eda72ddf5c42f4aea7f6cc0d2fdf2e49edafaf125f  
+2026-12-17T13:58:50.732931052Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T13:58:50.736876060Z container tail: cannot open '/tmp/apt.log' for reading: No such file or directory
+2026-12-17T13:58:50.737022705Z container [boot] apt try 1 failed: 
+2026-12-17T13:59:00.808092283Z container Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-17T13:59:00.958741881Z container Get:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1620 kB]
+2026-12-17T13:59:01.007511430Z container Get:3 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+2026-12-17T13:59:01.023207974Z container Get:4 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1639 kB]
+2026-12-17T13:59:01.037032417Z container Err:4 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+2026-12-17T13:59:01.037050611Z container   Hash Sum mismatch
+2026-12-17T13:59:01.037054619Z container   Hashes of expected file:
+2026-12-17T13:59:01.037058095Z container    - Filesize:1639187 [weak]
+2026-12-17T13:59:01.037060560Z container    - SHA256:145ee5e04a383f3446f3a98c4618054861c4c18db089bc1e84c8c7be4e532b45
+2026-12-17T13:59:01.037063105Z container    - SHA1:154c7065ab051bfa707df958071521e8cacce25a [weak]
+2026-12-17T13:59:01.037066201Z container    - MD5Sum:56eb9c02253ddb12b8d37d8cdbb17208 [weak]
+2026-12-17T13:59:01.037068645Z container   Hashes of received file:
+2026-12-17T13:59:01.037071661Z container    - SHA256:d630d2942476678b8072cfd4df7eddd8567419c8bf73c92fe879ef20ca665e9b
+2026-12-17T13:59:01.037075178Z container    - SHA1:ec5e3c7b39b72fa4341544465f3b19149353ff89 [weak]
+2026-12-17T13:59:01.037077552Z container    - MD5Sum:5c52e0b0c44c159416343db33f0febc6 [weak]
+2026-12-17T13:59:01.037079916Z container    - Filesize:1639187 [weak]
+2026-12-17T13:59:01.037082291Z container   Last modification reported: Wed, 16 Dec 2026 18:56:51 +0000
+2026-12-17T13:59:01.037084635Z container   Release file created at: Thu, 17 Dec 2026 08:07:55 +0000
+2026-12-17T13:59:01.037088583Z container Get:5 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+2026-12-17T13:59:01.045625845Z container Hit:6 http://archive.ubuntu.com/ubuntu noble InRelease
+2026-12-17T13:59:01.052611640Z container Err:5 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+2026-12-17T13:59:01.052626448Z container   
+2026-12-17T13:59:01.172291588Z container Hit:7 http://archive.ubuntu.com/ubuntu noble-updates InRelease
+2026-12-17T13:59:01.298879925Z container Hit:8 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T13:59:01.415823639Z container Fetched 5827 kB in 1s (9096 kB/s)
+2026-12-17T13:59:02.120589553Z container Reading package lists...
+2026-12-17T13:59:02.140947651Z container E: Failed to fetch http://security.ubuntu.com/ubuntu/dists/noble-security/universe/binary-amd64/by-hash/SHA256/145ee5e04a383f3446f3a98c4618054861c4c18db089bc1e84c8c7be4e532b45  Hash Sum mismatch
+2026-12-17T13:59:02.140979812Z container    Hashes of expected file:
+2026-12-17T13:59:02.140983749Z container     - Filesize:1639187 [weak]
+2026-12-17T13:59:02.140986715Z container     - SHA256:145ee5e04a383f3446f3a98c4618054861c4c18db089bc1e84c8c7be4e532b45
+2026-12-17T13:59:02.140990773Z container     - SHA1:154c7065ab051bfa707df958071521e8cacce25a [weak]
+2026-12-17T13:59:02.140994179Z container     - MD5Sum:56eb9c02253ddb12b8d37d8cdbb17208 [weak]
+2026-12-17T13:59:02.141025999Z container    Hashes of received file:
+2026-12-17T13:59:02.141076674Z container     - SHA256:d630d2942476678b8072cfd4df7eddd8567419c8bf73c92fe879ef20ca665e9b
+2026-12-17T13:59:02.141079289Z container     - SHA1:ec5e3c7b39b72fa4341544465f3b19149353ff89 [weak]
+2026-12-17T13:59:02.141081683Z container     - MD5Sum:5c52e0b0c44c159416343db33f0febc6 [weak]
+2026-12-17T13:59:02.141084258Z container     - Filesize:1639187 [weak]
+2026-12-17T13:59:02.141087695Z container    Last modification reported: Wed, 16 Dec 2026 18:56:51 +0000
+2026-12-17T13:59:02.141090360Z container    Release file created at: Thu, 17 Dec 2026 08:07:55 +0000
+2026-12-17T13:59:02.141095129Z container E: Failed to fetch http://security.ubuntu.com/ubuntu/dists/noble-security/restricted/binary-amd64/by-hash/SHA256/7a72b533ebf24a8cb23543eda72ddf5c42f4aea7f6cc0d2fdf2e49edafaf125f  
+2026-12-17T13:59:02.141099076Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T13:59:02.145127320Z container tail: cannot open '/tmp/apt.log' for reading: No such file or directory
+2026-12-17T13:59:02.145421964Z container [boot] apt try 2 failed: 
+2026-12-17T13:59:22.415448019Z container Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease
+2026-12-17T13:59:22.504399229Z container Hit:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease
+2026-12-17T13:59:22.517144884Z container Get:3 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-17T13:59:22.636490924Z container Hit:4 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T13:59:22.994364195Z container Get:5 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+2026-12-17T13:59:23.019673753Z container Get:6 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1620 kB]
+2026-12-17T13:59:23.134191375Z container Get:7 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1639 kB]
+2026-12-17T13:59:26.852627025Z container Get:8 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+2026-12-17T13:59:28.145230540Z container Fetched 4208 kB in 6s (707 kB/s)
+2026-12-17T13:59:28.900191845Z container Reading package lists...
+2026-12-17T13:59:48.597625383Z container error: RPC failed; curl 56 GnuTLS recv error (-24): Decryption has failed.
+2026-12-17T13:59:48.597699792Z container error: 22115 bytes of body are still expected
+2026-12-17T13:59:48.603710043Z container fetch-pack: unexpected disconnect while reading sideband packet
+2026-12-17T13:59:48.603798179Z container fatal: early EOF
+2026-12-17T13:59:48.604585439Z container fatal: fetch-pack: invalid index-pack output
+2026-12-17T14:00:03Z system container exited with code 128
+2026-12-17T14:00:03Z system restart policy: terminate the pod
+2026-12-17T14:00:05Z system remove container
+machine 1: wno7gukyyy9yjw, reach_roll, started 2026-12-17 14:00:19 UTC
+2026-12-17T14:00:19Z system create container ubuntu:24.04
+2026-12-17T14:00:20Z system 24.04 Pulling from library/ubuntu
+2026-12-17T14:00:20Z system Digest: sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+2026-12-17T14:00:20Z system Status: Image is up to date for ubuntu:24.04
+2026-12-17T14:00:20Z system start container for ubuntu:24.04: begin
+2026-12-17T14:00:21.352590968Z container [boot] getting git
+2026-12-17T14:00:21.441777020Z container Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-17T14:00:21.586493012Z container Get:2 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T14:00:21.675325949Z container Get:3 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+2026-12-17T14:00:21.729891426Z container Get:4 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1620 kB]
+2026-12-17T14:00:21.841912033Z container Get:5 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1639 kB]
+2026-12-17T14:00:21.869798657Z container Get:6 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+2026-12-17T14:00:22.620814673Z container Get:7 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:00:22.995212564Z container Get:8 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-12-17T14:00:23.324391421Z container Get:9 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+2026-12-17T14:00:23.778062366Z container Get:10 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+2026-12-17T14:00:23.890155749Z container Get:11 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:01:25.549173228Z container Get:12 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+2026-12-17T14:01:32.194747245Z container Get:13 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+2026-12-17T14:01:32.276665562Z container Get:14 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T14:01:39.393019842Z container Get:15 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2234 kB]
+2026-12-17T14:01:46.382911070Z container Get:16 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1915 kB]
+2026-12-17T14:01:53.640604893Z container Get:17 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+2026-12-17T14:01:53.684714150Z container Get:18 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+2026-12-17T14:01:53.738812839Z container Get:19 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+2026-12-17T14:01:53.765053818Z container Fetched 34.8 MB in 1min 32s (377 kB/s)
+2026-12-17T14:01:54.537630875Z container Reading package lists...
+2026-12-17T14:01:57.232084215Z container [boot] apt try 1 failed:     - Filesize:330968 [weak]
+2026-12-17T14:01:57.232120934Z container    Last modification reported: Mon, 26 Oct 2026 16:52:22 +0000
+2026-12-17T14:01:57.232126905Z container E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+2026-12-17T14:02:07.310433596Z container Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease
+2026-12-17T14:02:07.310476807Z container Get:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:02:07.319971892Z container Hit:3 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:02:07.534126642Z container Get:4 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:02:07.536526414Z container Hit:5 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:02:07.563073194Z container Err:4 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+2026-12-17T14:02:07.563097781Z container   Hash Sum mismatch
+2026-12-17T14:02:07.563104463Z container   Hashes of expected file:
+2026-12-17T14:02:07.563109122Z container    - Filesize:1920379 [weak]
+2026-12-17T14:02:07.563113660Z container    - SHA256:fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f
+2026-12-17T14:02:07.563118149Z container    - SHA1:95fd6a416dea8683cb8a8ca8cb494134f0c2cfe6 [weak]
+2026-12-17T14:02:07.563132446Z container    - MD5Sum:495b2384212e8ade4a67edaf7f49dd9a [weak]
+2026-12-17T14:02:07.563137044Z container   Hashes of received file:
+2026-12-17T14:02:07.563141533Z container    - SHA256:423ded1678748556327990a41ce5c511de062172c14d679327b5cc4a5ef95e4e
+2026-12-17T14:02:07.563152774Z container    - SHA1:004572af7051a2ebf8c416db005c6928c0ad31d3 [weak]
+2026-12-17T14:02:07.563163284Z container    - MD5Sum:5735129226bda0ff33cea423e7bccf97 [weak]
+2026-12-17T14:02:07.563172291Z container    - Filesize:1920379 [weak]
+2026-12-17T14:02:07.563178032Z container   Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:02:07.563191487Z container   Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:02:07.570579079Z container Get:6 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T14:02:07.592095149Z container Err:6 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+2026-12-17T14:02:07.592167335Z container   
+2026-12-17T14:02:07.752509191Z container Fetched 4287 kB in 0s (8979 kB/s)
+2026-12-17T14:02:08.569525988Z container Reading package lists...
+2026-12-17T14:02:08.588604134Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/main/binary-amd64/by-hash/SHA256/fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f  Hash Sum mismatch
+2026-12-17T14:02:08.588647105Z container    Hashes of expected file:
+2026-12-17T14:02:08.588653316Z container     - Filesize:1920379 [weak]
+2026-12-17T14:02:08.588658266Z container     - SHA256:fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f
+2026-12-17T14:02:08.588663596Z container     - SHA1:95fd6a416dea8683cb8a8ca8cb494134f0c2cfe6 [weak]
+2026-12-17T14:02:08.588668365Z container     - MD5Sum:495b2384212e8ade4a67edaf7f49dd9a [weak]
+2026-12-17T14:02:08.588672873Z container    Hashes of received file:
+2026-12-17T14:02:08.588677382Z container     - SHA256:423ded1678748556327990a41ce5c511de062172c14d679327b5cc4a5ef95e4e
+2026-12-17T14:02:08.588681840Z container     - SHA1:004572af7051a2ebf8c416db005c6928c0ad31d3 [weak]
+2026-12-17T14:02:08.588686258Z container     - MD5Sum:5735129226bda0ff33cea423e7bccf97 [weak]
+2026-12-17T14:02:08.588690717Z container     - Filesize:1920379 [weak]
+2026-12-17T14:02:08.588695185Z container    Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:02:08.588699964Z container    Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:02:08.588704583Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/universe/binary-amd64/by-hash/SHA256/07f34af6d45f31ef9a220156fff09701b24eaa8d45871f0254f8cf682cd424be  
+2026-12-17T14:02:08.588715994Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:02:08.592625376Z container [boot] apt try 2 failed:     - Filesize:330968 [weak]
+2026-12-17T14:02:08.592650463Z container    Last modification reported: Mon, 26 Oct 2026 16:52:22 +0000
+2026-12-17T14:02:08.592656584Z container E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+2026-12-17T14:02:28.675543779Z container Hit:1 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:02:28.718105895Z container Hit:2 http://archive.ubuntu.com/ubuntu noble InRelease
+2026-12-17T14:02:28.791804322Z container Hit:3 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:02:28.829161721Z container Get:4 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:02:29.172378396Z container Get:5 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T14:02:29.358625587Z container Err:5 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+2026-12-17T14:02:29.358672735Z container   Hash Sum mismatch
+2026-12-17T14:02:29.358679929Z container   Hashes of expected file:
+2026-12-17T14:02:29.358686491Z container    - Filesize:2240207 [weak]
+2026-12-17T14:02:29.358691460Z container    - SHA256:07f34af6d45f31ef9a220156fff09701b24eaa8d45871f0254f8cf682cd424be
+2026-12-17T14:02:29.358696780Z container    - SHA1:9b6f23e63213823e5943ef28f3e0e8508824656d [weak]
+2026-12-17T14:02:29.358702772Z container    - MD5Sum:d29059868ed01b3327dca3dab5c551f7 [weak]
+2026-12-17T14:02:29.358737607Z container   Hashes of received file:
+2026-12-17T14:02:29.358742496Z container    - SHA256:79638d6d1d69591a9ac72e2010fd5b94c15f73e38ee79f2876df9d15462e46f1
+2026-12-17T14:02:29.358747025Z container    - SHA1:84678a8dcae528657fa59025e6e07c36c3cbfbe4 [weak]
+2026-12-17T14:02:29.358753497Z container    - MD5Sum:ea09ec6e1bf906cd58bef21258035cba [weak]
+2026-12-17T14:02:29.358759448Z container    - Filesize:2240207 [weak]
+2026-12-17T14:02:29.358802639Z container   Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:02:29.358807929Z container   Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:02:29.395840798Z container Get:6 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:02:29.451504482Z container Err:6 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+2026-12-17T14:02:29.451569444Z container   
+2026-12-17T14:02:29.464984430Z container Fetched 4287 kB in 1s (5161 kB/s)
+2026-12-17T14:02:30.238573182Z container Reading package lists...
+2026-12-17T14:02:30.259166687Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/universe/binary-amd64/by-hash/SHA256/07f34af6d45f31ef9a220156fff09701b24eaa8d45871f0254f8cf682cd424be  Hash Sum mismatch
+2026-12-17T14:02:30.259252128Z container    Hashes of expected file:
+2026-12-17T14:02:30.259259352Z container     - Filesize:2240207 [weak]
+2026-12-17T14:02:30.259264141Z container     - SHA256:07f34af6d45f31ef9a220156fff09701b24eaa8d45871f0254f8cf682cd424be
+2026-12-17T14:02:30.259270523Z container     - SHA1:9b6f23e63213823e5943ef28f3e0e8508824656d [weak]
+2026-12-17T14:02:30.259275893Z container     - MD5Sum:d29059868ed01b3327dca3dab5c551f7 [weak]
+2026-12-17T14:02:30.259280602Z container    Hashes of received file:
+2026-12-17T14:02:30.259285080Z container     - SHA256:79638d6d1d69591a9ac72e2010fd5b94c15f73e38ee79f2876df9d15462e46f1
+2026-12-17T14:02:30.259289749Z container     - SHA1:84678a8dcae528657fa59025e6e07c36c3cbfbe4 [weak]
+2026-12-17T14:02:30.259294107Z container     - MD5Sum:ea09ec6e1bf906cd58bef21258035cba [weak]
+2026-12-17T14:02:30.259298495Z container     - Filesize:2240207 [weak]
+2026-12-17T14:02:30.259303575Z container    Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:02:30.259308955Z container    Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:02:30.259313744Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/main/binary-amd64/by-hash/SHA256/fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f  
+2026-12-17T14:02:30.259318844Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:02:30.264940224Z container [boot] apt try 3 failed:     - Filesize:330968 [weak]
+2026-12-17T14:02:30.264970451Z container    Last modification reported: Mon, 26 Oct 2026 16:52:22 +0000
+2026-12-17T14:02:30.264976944Z container E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+2026-12-17T14:03:00.410131843Z container Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease
+2026-12-17T14:03:00.469541580Z container Hit:2 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:03:00.506665079Z container Get:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:03:00.529233449Z container Hit:4 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:03:00.843984265Z container Get:5 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T14:03:01.074654100Z container Get:6 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:03:01.178275826Z container Fetched 4287 kB in 1s (4942 kB/s)
+2026-12-17T14:03:01.951905315Z container Reading package lists...
+2026-12-17T14:03:07.597277317Z container [boot] apt try 4 failed:     - Filesize:336534 [weak]
+2026-12-17T14:03:07.597335857Z container    Last modification reported: Wed, 14 Oct 2026 19:17:53 +0000
+2026-12-17T14:03:07.597344173Z container E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+2026-12-17T14:00:21.352590968Z container [boot] getting git
+2026-12-17T14:00:21.441777020Z container Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-17T14:00:21.586493012Z container Get:2 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T14:00:21.675325949Z container Get:3 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+2026-12-17T14:00:21.729891426Z container Get:4 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1620 kB]
+2026-12-17T14:00:21.841912033Z container Get:5 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1639 kB]
+2026-12-17T14:00:21.869798657Z container Get:6 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+2026-12-17T14:00:22.620814673Z container Get:7 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:00:22.995212564Z container Get:8 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-12-17T14:00:23.324391421Z container Get:9 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+2026-12-17T14:00:23.778062366Z container Get:10 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+2026-12-17T14:00:23.890155749Z container Get:11 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:01:25.549173228Z container Get:12 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+2026-12-17T14:01:32.194747245Z container Get:13 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+2026-12-17T14:01:32.276665562Z container Get:14 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T14:01:39.393019842Z container Get:15 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2234 kB]
+2026-12-17T14:01:46.382911070Z container Get:16 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1915 kB]
+2026-12-17T14:01:53.640604893Z container Get:17 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+2026-12-17T14:01:53.684714150Z container Get:18 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+2026-12-17T14:01:53.738812839Z container Get:19 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+2026-12-17T14:01:53.765053818Z container Fetched 34.8 MB in 1min 32s (377 kB/s)
+2026-12-17T14:01:54.537630875Z container Reading package lists...
+2026-12-17T14:01:57.232084215Z container [boot] apt try 1 failed:     - Filesize:330968 [weak]
+2026-12-17T14:01:57.232120934Z container    Last modification reported: Mon, 26 Oct 2026 16:52:22 +0000
+2026-12-17T14:01:57.232126905Z container E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+2026-12-17T14:02:07.310433596Z container Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease
+2026-12-17T14:02:07.310476807Z container Get:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:02:07.319971892Z container Hit:3 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:02:07.534126642Z container Get:4 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:02:07.536526414Z container Hit:5 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:02:07.563073194Z container Err:4 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+2026-12-17T14:02:07.563097781Z container   Hash Sum mismatch
+2026-12-17T14:02:07.563104463Z container   Hashes of expected file:
+2026-12-17T14:02:07.563109122Z container    - Filesize:1920379 [weak]
+2026-12-17T14:02:07.563113660Z container    - SHA256:fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f
+2026-12-17T14:02:07.563118149Z container    - SHA1:95fd6a416dea8683cb8a8ca8cb494134f0c2cfe6 [weak]
+2026-12-17T14:02:07.563132446Z container    - MD5Sum:495b2384212e8ade4a67edaf7f49dd9a [weak]
+2026-12-17T14:02:07.563137044Z container   Hashes of received file:
+2026-12-17T14:02:07.563141533Z container    - SHA256:423ded1678748556327990a41ce5c511de062172c14d679327b5cc4a5ef95e4e
+2026-12-17T14:02:07.563152774Z container    - SHA1:004572af7051a2ebf8c416db005c6928c0ad31d3 [weak]
+2026-12-17T14:02:07.563163284Z container    - MD5Sum:5735129226bda0ff33cea423e7bccf97 [weak]
+2026-12-17T14:02:07.563172291Z container    - Filesize:1920379 [weak]
+2026-12-17T14:02:07.563178032Z container   Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:02:07.563191487Z container   Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:02:07.570579079Z container Get:6 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T14:02:07.592095149Z container Err:6 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+2026-12-17T14:02:07.592167335Z container   
+2026-12-17T14:02:07.752509191Z container Fetched 4287 kB in 0s (8979 kB/s)
+2026-12-17T14:02:08.569525988Z container Reading package lists...
+2026-12-17T14:02:08.588604134Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/main/binary-amd64/by-hash/SHA256/fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f  Hash Sum mismatch
+2026-12-17T14:02:08.588647105Z container    Hashes of expected file:
+2026-12-17T14:02:08.588653316Z container     - Filesize:1920379 [weak]
+2026-12-17T14:02:08.588658266Z container     - SHA256:fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f
+2026-12-17T14:02:08.588663596Z container     - SHA1:95fd6a416dea8683cb8a8ca8cb494134f0c2cfe6 [weak]
+2026-12-17T14:02:08.588668365Z container     - MD5Sum:495b2384212e8ade4a67edaf7f49dd9a [weak]
+2026-12-17T14:02:08.588672873Z container    Hashes of received file:
+2026-12-17T14:02:08.588677382Z container     - SHA256:423ded1678748556327990a41ce5c511de062172c14d679327b5cc4a5ef95e4e
+2026-12-17T14:02:08.588681840Z container     - SHA1:004572af7051a2ebf8c416db005c6928c0ad31d3 [weak]
+2026-12-17T14:02:08.588686258Z container     - MD5Sum:5735129226bda0ff33cea423e7bccf97 [weak]
+2026-12-17T14:02:08.588690717Z container     - Filesize:1920379 [weak]
+2026-12-17T14:02:08.588695185Z container    Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:02:08.588699964Z container    Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:02:08.588704583Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/universe/binary-amd64/by-hash/SHA256/07f34af6d45f31ef9a220156fff09701b24eaa8d45871f0254f8cf682cd424be  
+2026-12-17T14:02:08.588715994Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:02:08.592625376Z container [boot] apt try 2 failed:     - Filesize:330968 [weak]
+2026-12-17T14:02:08.592650463Z container    Last modification reported: Mon, 26 Oct 2026 16:52:22 +0000
+2026-12-17T14:02:08.592656584Z container E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+2026-12-17T14:02:28.675543779Z container Hit:1 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:02:28.718105895Z container Hit:2 http://archive.ubuntu.com/ubuntu noble InRelease
+2026-12-17T14:02:28.791804322Z container Hit:3 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:02:28.829161721Z container Get:4 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:02:29.172378396Z container Get:5 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T14:02:29.358625587Z container Err:5 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+2026-12-17T14:02:29.358672735Z container   Hash Sum mismatch
+2026-12-17T14:02:29.358679929Z container   Hashes of expected file:
+2026-12-17T14:02:29.358686491Z container    - Filesize:2240207 [weak]
+2026-12-17T14:02:29.358691460Z container    - SHA256:07f34af6d45f31ef9a220156fff09701b24eaa8d45871f0254f8cf682cd424be
+2026-12-17T14:02:29.358696780Z container    - SHA1:9b6f23e63213823e5943ef28f3e0e8508824656d [weak]
+2026-12-17T14:02:29.358702772Z container    - MD5Sum:d29059868ed01b3327dca3dab5c551f7 [weak]
+2026-12-17T14:02:29.358737607Z container   Hashes of received file:
+2026-12-17T14:02:29.358742496Z container    - SHA256:79638d6d1d69591a9ac72e2010fd5b94c15f73e38ee79f2876df9d15462e46f1
+2026-12-17T14:02:29.358747025Z container    - SHA1:84678a8dcae528657fa59025e6e07c36c3cbfbe4 [weak]
+2026-12-17T14:02:29.358753497Z container    - MD5Sum:ea09ec6e1bf906cd58bef21258035cba [weak]
+2026-12-17T14:02:29.358759448Z container    - Filesize:2240207 [weak]
+2026-12-17T14:02:29.358802639Z container   Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:02:29.358807929Z container   Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:02:29.395840798Z container Get:6 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:02:29.451504482Z container Err:6 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+2026-12-17T14:02:29.451569444Z container   
+2026-12-17T14:02:29.464984430Z container Fetched 4287 kB in 1s (5161 kB/s)
+2026-12-17T14:02:30.238573182Z container Reading package lists...
+2026-12-17T14:02:30.259166687Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/universe/binary-amd64/by-hash/SHA256/07f34af6d45f31ef9a220156fff09701b24eaa8d45871f0254f8cf682cd424be  Hash Sum mismatch
+2026-12-17T14:02:30.259252128Z container    Hashes of expected file:
+2026-12-17T14:02:30.259259352Z container     - Filesize:2240207 [weak]
+2026-12-17T14:02:30.259264141Z container     - SHA256:07f34af6d45f31ef9a220156fff09701b24eaa8d45871f0254f8cf682cd424be
+2026-12-17T14:02:30.259270523Z container     - SHA1:9b6f23e63213823e5943ef28f3e0e8508824656d [weak]
+2026-12-17T14:02:30.259275893Z container     - MD5Sum:d29059868ed01b3327dca3dab5c551f7 [weak]
+2026-12-17T14:02:30.259280602Z container    Hashes of received file:
+2026-12-17T14:02:30.259285080Z container     - SHA256:79638d6d1d69591a9ac72e2010fd5b94c15f73e38ee79f2876df9d15462e46f1
+2026-12-17T14:02:30.259289749Z container     - SHA1:84678a8dcae528657fa59025e6e07c36c3cbfbe4 [weak]
+2026-12-17T14:02:30.259294107Z container     - MD5Sum:ea09ec6e1bf906cd58bef21258035cba [weak]
+2026-12-17T14:02:30.259298495Z container     - Filesize:2240207 [weak]
+2026-12-17T14:02:30.259303575Z container    Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:02:30.259308955Z container    Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:02:30.259313744Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/main/binary-amd64/by-hash/SHA256/fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f  
+2026-12-17T14:02:30.259318844Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:02:30.264940224Z container [boot] apt try 3 failed:     - Filesize:330968 [weak]
+2026-12-17T14:02:30.264970451Z container    Last modification reported: Mon, 26 Oct 2026 16:52:22 +0000
+2026-12-17T14:02:30.264976944Z container E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+2026-12-17T14:03:00.410131843Z container Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease
+2026-12-17T14:03:00.469541580Z container Hit:2 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:03:00.506665079Z container Get:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:03:00.529233449Z container Hit:4 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:03:00.843984265Z container Get:5 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T14:03:01.074654100Z container Get:6 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:03:01.178275826Z container Fetched 4287 kB in 1s (4942 kB/s)
+2026-12-17T14:03:01.951905315Z container Reading package lists...
+2026-12-17T14:03:07.597277317Z container [boot] apt try 4 failed:     - Filesize:336534 [weak]
+2026-12-17T14:03:07.597335857Z container    Last modification reported: Wed, 14 Oct 2026 19:17:53 +0000
+2026-12-17T14:03:07.597344173Z container E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+2026-12-17T14:04:13Z system container exited with code 1
+2026-12-17T14:04:13Z system restart policy: terminate the pod
+2026-12-17T14:04:15Z system remove container
+container not found after polling
+container not found after polling
+max stream duration reached
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+max stream duration reached
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]

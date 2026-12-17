@@ -9866,3 +9866,551 @@ max stream duration reached
 [log stream: HTTPError: HTTP Error 404: Not Found]
 [log stream: HTTPError: HTTP Error 404: Not Found]
 [log stream: HTTPError: HTTP Error 404: Not Found]
+machine 2: y5hxi0rdydabt4, getup_1, started 2026-12-17 14:19:57 UTC
+2026-12-17T14:19:57Z system create container ubuntu:24.04
+2026-12-17T14:19:58Z system 24.04 Pulling from library/ubuntu
+2026-12-17T14:19:58Z system Digest: sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+2026-12-17T14:19:58Z system Status: Image is up to date for ubuntu:24.04
+2026-12-17T14:19:58Z system start container for ubuntu:24.04: begin
+2026-12-17T14:19:59.097987725Z container [boot] getting git
+2026-12-17T14:19:59.335216665Z container Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-17T14:19:59.343593120Z container Get:2 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T14:19:59.891325664Z container Get:3 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+2026-12-17T14:20:00.045831649Z container Get:4 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1639 kB]
+2026-12-17T14:20:00.440075744Z container Get:5 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1620 kB]
+2026-12-17T14:20:00.541253021Z container Get:6 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+2026-12-17T14:20:00.957844208Z container Get:7 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:20:01.880534410Z container Get:8 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-12-17T14:20:02.729839901Z container Get:9 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+2026-12-17T14:20:03.218812233Z container Get:10 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+2026-12-17T14:20:05.322562824Z container Get:11 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:22:14.879953674Z container Err:11 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+2026-12-17T14:22:14.880056458Z container   Hash Sum mismatch
+2026-12-17T14:22:14.880063621Z container   Hashes of expected file:
+2026-12-17T14:22:14.880068921Z container    - Filesize:19315644 [weak]
+2026-12-17T14:22:14.880073950Z container    - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:22:14.880078760Z container    - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:22:14.880083689Z container    - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:22:14.880088959Z container   Hashes of received file:
+2026-12-17T14:22:14.880093708Z container    - SHA256:4d100a132b15b12d850addb859c7c3f64251966998d213222bffcf8de6a9a93b
+2026-12-17T14:22:14.880098266Z container    - SHA1:ecd525d13f645a5a71b29f96715eb4d24ad7a2c3 [weak]
+2026-12-17T14:22:14.880102705Z container    - MD5Sum:67f8078117a43979789502bd475a3d08 [weak]
+2026-12-17T14:22:14.880107113Z container    - Filesize:19315644 [weak]
+2026-12-17T14:22:14.880111822Z container   Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:22:14.880116160Z container   Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:22:14.880120658Z container Get:12 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+2026-12-17T14:22:28.537540480Z container Get:13 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T14:22:47.817923604Z container Get:14 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+2026-12-17T14:22:48.239396755Z container Get:15 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1915 kB]
+2026-12-17T14:23:01.237380474Z container Get:16 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2234 kB]
+2026-12-17T14:23:17.076262477Z container Err:16 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+2026-12-17T14:23:17.076345473Z container   Hash Sum mismatch
+2026-12-17T14:23:17.076352015Z container   Hashes of expected file:
+2026-12-17T14:23:17.076357095Z container    - Filesize:2233827 [weak]
+2026-12-17T14:23:17.076361633Z container    - SHA256:ec5e24c10a883c37ac21e89184272093bbb5e237bbb37734981b4b928007a4d3
+2026-12-17T14:23:17.076366612Z container    - SHA1:ab301d7b485281d07902db042c63aa04e4dd598c [weak]
+2026-12-17T14:23:17.076372043Z container    - MD5Sum:50df83305ee41954c7a4e84860108a0c [weak]
+2026-12-17T14:23:17.076376561Z container   Hashes of received file:
+2026-12-17T14:23:17.076381000Z container    - SHA256:1730d46db4001021dc3cb26301e0bd3f8ae72bd20ac65b389190fde916a5f8b9
+2026-12-17T14:23:17.076385418Z container    - SHA1:66473571568871eb3e7eabe2b75a040a98de798d [weak]
+2026-12-17T14:23:17.076389786Z container    - MD5Sum:69f3f36afd0ac10d82d6ea74d322ae46 [weak]
+2026-12-17T14:23:17.076394194Z container    - Filesize:2233827 [weak]
+2026-12-17T14:23:17.076398613Z container   Last modification reported: Sun, 13 Dec 2026 06:17:03 +0000
+2026-12-17T14:23:17.076402971Z container   Release file created at: Thu, 17 Dec 2026 08:08:49 +0000
+2026-12-17T14:23:17.076407489Z container Get:17 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+2026-12-17T14:23:17.316618018Z container Get:18 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+2026-12-17T14:23:17.656593136Z container Get:19 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+2026-12-17T14:23:17.680285941Z container Fetched 34.8 MB in 3min 19s (175 kB/s)
+2026-12-17T14:23:17.837289142Z container Reading package lists...
+2026-12-17T14:23:17.846168233Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble/universe/binary-amd64/by-hash/SHA256/ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a  Hash Sum mismatch
+2026-12-17T14:23:17.846209230Z container    Hashes of expected file:
+2026-12-17T14:23:17.846216163Z container     - Filesize:19315644 [weak]
+2026-12-17T14:23:17.846221353Z container     - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:23:17.846227765Z container     - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:23:17.846232654Z container     - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:23:17.846237063Z container    Hashes of received file:
+2026-12-17T14:23:17.846242313Z container     - SHA256:4d100a132b15b12d850addb859c7c3f64251966998d213222bffcf8de6a9a93b
+2026-12-17T14:23:17.846246781Z container     - SHA1:ecd525d13f645a5a71b29f96715eb4d24ad7a2c3 [weak]
+2026-12-17T14:23:17.846251129Z container     - MD5Sum:67f8078117a43979789502bd475a3d08 [weak]
+2026-12-17T14:23:17.846255908Z container     - Filesize:19315644 [weak]
+2026-12-17T14:23:17.846260286Z container    Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:23:17.846264995Z container    Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:23:17.846269824Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/universe/binary-amd64/by-hash/SHA256/ec5e24c10a883c37ac21e89184272093bbb5e237bbb37734981b4b928007a4d3  Hash Sum mismatch
+2026-12-17T14:23:17.846274533Z container    Hashes of expected file:
+2026-12-17T14:23:17.846282648Z container     - Filesize:2233827 [weak]
+2026-12-17T14:23:17.846328014Z container     - SHA256:ec5e24c10a883c37ac21e89184272093bbb5e237bbb37734981b4b928007a4d3
+2026-12-17T14:23:17.846333083Z container     - SHA1:ab301d7b485281d07902db042c63aa04e4dd598c [weak]
+2026-12-17T14:23:17.846338253Z container     - MD5Sum:50df83305ee41954c7a4e84860108a0c [weak]
+2026-12-17T14:23:17.846345096Z container    Hashes of received file:
+2026-12-17T14:23:17.846366356Z container     - SHA256:1730d46db4001021dc3cb26301e0bd3f8ae72bd20ac65b389190fde916a5f8b9
+2026-12-17T14:23:17.846383698Z container     - SHA1:66473571568871eb3e7eabe2b75a040a98de798d [weak]
+2026-12-17T14:23:17.846403566Z container     - MD5Sum:69f3f36afd0ac10d82d6ea74d322ae46 [weak]
+2026-12-17T14:23:17.846415178Z container     - Filesize:2233827 [weak]
+2026-12-17T14:23:17.846424866Z container    Last modification reported: Sun, 13 Dec 2026 06:17:03 +0000
+2026-12-17T14:23:17.846442669Z container    Release file created at: Thu, 17 Dec 2026 08:08:49 +0000
+2026-12-17T14:23:17.846459090Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:23:17.849756492Z container tail: cannot open '/tmp/apt.log' for reading: No such file or directory
+2026-12-17T14:23:17.849940579Z container [boot] apt try 1 failed: 
+2026-12-17T14:23:27.992040749Z container Hit:1 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:23:28.236443023Z container Get:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:23:28.726933870Z container Hit:3 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:23:28.829834699Z container Get:4 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T14:23:29.042042777Z container Get:5 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T14:23:29.058828840Z container Get:6 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T14:23:29.152105417Z container Get:6 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T14:23:37.243318198Z container Get:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:23:37.245462652Z container Get:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:23:37.252005047Z container Get:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:23:37.252567575Z container Get:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:23:45.941462683Z container Err:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+2026-12-17T14:23:45.941532073Z container   Hash Sum mismatch
+2026-12-17T14:23:45.941539788Z container   Hashes of expected file:
+2026-12-17T14:23:45.941545248Z container    - Filesize:1920379 [weak]
+2026-12-17T14:23:45.941550518Z container    - SHA256:fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f
+2026-12-17T14:23:45.941555608Z container    - SHA1:95fd6a416dea8683cb8a8ca8cb494134f0c2cfe6 [weak]
+2026-12-17T14:23:45.941561389Z container    - MD5Sum:495b2384212e8ade4a67edaf7f49dd9a [weak]
+2026-12-17T14:23:45.941566047Z container   Hashes of received file:
+2026-12-17T14:23:45.941570796Z container    - SHA256:01724052e0d20afdf40a9420da5f4bb96b3f9d37ef1822d4474ed891a8e194af
+2026-12-17T14:23:45.941575405Z container    - SHA1:7997f8c00c9d7722dac25617215e3c97785a6756 [weak]
+2026-12-17T14:23:45.941580094Z container    - MD5Sum:544adf37c30d8a661e185f74feb8842c [weak]
+2026-12-17T14:23:45.941584542Z container    - Filesize:1920379 [weak]
+2026-12-17T14:23:45.941588920Z container   Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:23:45.941593599Z container   Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:23:45.941598489Z container Get:12 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:25:08.255072270Z container Err:12 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+2026-12-17T14:25:08.255183228Z container   Hash Sum mismatch
+2026-12-17T14:25:08.255190653Z container   Hashes of expected file:
+2026-12-17T14:25:08.255195992Z container    - Filesize:19315644 [weak]
+2026-12-17T14:25:08.255200731Z container    - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:25:08.255205821Z container    - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:25:08.255211181Z container    - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:25:08.255215960Z container   Hashes of received file:
+2026-12-17T14:25:08.255220539Z container    - SHA256:f059d142533320e3424e7d74289dc89db1ae62d9e60de438cdb81b665c71f228
+2026-12-17T14:25:08.255225027Z container    - SHA1:68d4cf1e770a3e99fd68954f45d0fce564d81d63 [weak]
+2026-12-17T14:25:08.255229916Z container    - MD5Sum:1c17499b946d94309e137d597f2a5025 [weak]
+2026-12-17T14:25:08.255234375Z container    - Filesize:19315644 [weak]
+2026-12-17T14:25:08.255239214Z container   Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:25:08.255243813Z container   Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:25:08.269583978Z container Fetched 23.9 MB in 1min 40s (238 kB/s)
+2026-12-17T14:25:08.425240641Z container Reading package lists...
+2026-12-17T14:25:08.435584744Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/main/binary-amd64/by-hash/SHA256/fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f  Hash Sum mismatch
+2026-12-17T14:25:08.435615973Z container    Hashes of expected file:
+2026-12-17T14:25:08.435622816Z container     - Filesize:1920379 [weak]
+2026-12-17T14:25:08.435627996Z container     - SHA256:fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f
+2026-12-17T14:25:08.435636482Z container     - SHA1:95fd6a416dea8683cb8a8ca8cb494134f0c2cfe6 [weak]
+2026-12-17T14:25:08.435642032Z container     - MD5Sum:495b2384212e8ade4a67edaf7f49dd9a [weak]
+2026-12-17T14:25:08.435646781Z container    Hashes of received file:
+2026-12-17T14:25:08.435668672Z container     - SHA256:01724052e0d20afdf40a9420da5f4bb96b3f9d37ef1822d4474ed891a8e194af
+2026-12-17T14:25:08.435705211Z container     - SHA1:7997f8c00c9d7722dac25617215e3c97785a6756 [weak]
+2026-12-17T14:25:08.435719258Z container     - MD5Sum:544adf37c30d8a661e185f74feb8842c [weak]
+2026-12-17T14:25:08.435734506Z container     - Filesize:1920379 [weak]
+2026-12-17T14:25:08.435753031Z container    Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:25:08.435827171Z container    Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:25:08.435891391Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble/universe/binary-amd64/by-hash/SHA256/ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a  Hash Sum mismatch
+2026-12-17T14:25:08.435912351Z container    Hashes of expected file:
+2026-12-17T14:25:08.435927259Z container     - Filesize:19315644 [weak]
+2026-12-17T14:25:08.435931958Z container     - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:25:08.435948078Z container     - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:25:08.436183361Z container     - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:25:08.436220441Z container    Hashes of received file:
+2026-12-17T14:25:08.436256509Z container     - SHA256:f059d142533320e3424e7d74289dc89db1ae62d9e60de438cdb81b665c71f228
+2026-12-17T14:25:08.436277128Z container     - SHA1:68d4cf1e770a3e99fd68954f45d0fce564d81d63 [weak]
+2026-12-17T14:25:08.436290483Z container     - MD5Sum:1c17499b946d94309e137d597f2a5025 [weak]
+2026-12-17T14:25:08.436305491Z container     - Filesize:19315644 [weak]
+2026-12-17T14:25:08.436321050Z container    Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:25:08.436339415Z container    Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:25:08.436354493Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:25:08.439979708Z container tail: cannot open '/tmp/apt.log' for reading: No such file or directory
+2026-12-17T14:25:08.440334386Z container [boot] apt try 2 failed: 
+2026-12-17T14:25:28.545426036Z container Hit:1 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:25:28.925293216Z container Hit:2 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:25:29.031151655Z container Get:3 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T14:25:29.552646589Z container Get:4 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:25:29.594018040Z container Get:5 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:25:29.610473508Z container Get:5 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:25:29.610712708Z container Get:5 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:25:29.703168245Z container Get:5 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:25:30.914329756Z container Err:5 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+2026-12-17T14:25:30.914390370Z container   Hash Sum mismatch
+2026-12-17T14:25:30.914397594Z container   Hashes of expected file:
+2026-12-17T14:25:30.914402964Z container    - Filesize:19315644 [weak]
+2026-12-17T14:25:30.914407533Z container    - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:25:30.914412562Z container    - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:25:30.914417902Z container    - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:25:30.914422411Z container   Hashes of received file:
+2026-12-17T14:25:30.914426959Z container    - SHA256:d563ece017dc20bc4828f54232151b74182e8564afb64a2b467e59951e923118
+2026-12-17T14:25:30.914431598Z container    - SHA1:8cd23ee867b76b533626e7d2208b74555460ebd7 [weak]
+2026-12-17T14:25:30.914436658Z container    - MD5Sum:005a4360cf9ea170341c5351b9d3350d [weak]
+2026-12-17T14:25:30.914441126Z container    - Filesize:19315644 [weak]
+2026-12-17T14:25:30.914445554Z container   Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:25:30.914449943Z container   Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:25:30.923523083Z container Get:9 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T14:25:30.923948444Z container Get:10 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:25:30.931889643Z container Get:10 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:25:31.034446897Z container Get:10 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:25:31.149443769Z container Fetched 21.6 MB in 3s (8151 kB/s)
+2026-12-17T14:25:31.368437905Z container Reading package lists...
+2026-12-17T14:25:31.378855115Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble/universe/binary-amd64/by-hash/SHA256/ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a  Hash Sum mismatch
+2026-12-17T14:25:31.378895822Z container    Hashes of expected file:
+2026-12-17T14:25:31.378904448Z container     - Filesize:19315644 [weak]
+2026-12-17T14:25:31.378909788Z container     - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:25:31.378916290Z container     - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:25:31.378921821Z container     - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:25:31.378926890Z container    Hashes of received file:
+2026-12-17T14:25:31.378931579Z container     - SHA256:d563ece017dc20bc4828f54232151b74182e8564afb64a2b467e59951e923118
+2026-12-17T14:25:31.378969390Z container     - SHA1:8cd23ee867b76b533626e7d2208b74555460ebd7 [weak]
+2026-12-17T14:25:31.379001461Z container     - MD5Sum:005a4360cf9ea170341c5351b9d3350d [weak]
+2026-12-17T14:25:31.379022360Z container     - Filesize:19315644 [weak]
+2026-12-17T14:25:31.379036466Z container    Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:25:31.379047928Z container    Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:25:31.379065201Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:25:31.383255088Z container tail: cannot open '/tmp/apt.log' for reading: No such file or directory
+2026-12-17T14:25:31.383400472Z container [boot] apt try 3 failed: 
+2026-12-17T14:26:01.470874032Z container Hit:1 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:26:01.849890451Z container Hit:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease
+2026-12-17T14:26:01.950036085Z container Hit:3 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:26:02.052093177Z container Get:4 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T14:26:02.734806996Z container Get:5 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+2026-12-17T14:26:02.751838848Z container Get:6 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+2026-12-17T14:26:02.754524223Z container Get:7 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:26:02.859239540Z container Get:7 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:26:05.804120416Z container Err:7 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+2026-12-17T14:26:05.804188234Z container   Hash Sum mismatch
+2026-12-17T14:26:05.804195968Z container   Hashes of expected file:
+2026-12-17T14:26:05.804202411Z container    - Filesize:19315644 [weak]
+2026-12-17T14:26:05.804208993Z container    - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:26:05.804215064Z container    - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:26:05.804221396Z container    - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:26:05.804226887Z container   Hashes of received file:
+2026-12-17T14:26:05.804232287Z container    - SHA256:a5922d794f9973caaf9921237f733504c6d54bc84d7e90e628d8ad9a64118547
+2026-12-17T14:26:05.804238418Z container    - SHA1:9a498af257820ec73afcda23d27ee3293617451a [weak]
+2026-12-17T14:26:05.804244079Z container    - MD5Sum:bda6388201b6872dffa2fe32d7a506fc [weak]
+2026-12-17T14:26:05.804249339Z container    - Filesize:19315644 [weak]
+2026-12-17T14:26:05.804255350Z container   Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:26:05.804260670Z container   Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:26:05.818194350Z container Fetched 19.6 MB in 4s (4463 kB/s)
+2026-12-17T14:26:06.061864259Z container Reading package lists...
+2026-12-17T14:26:06.072607373Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble/universe/binary-amd64/by-hash/SHA256/ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a  Hash Sum mismatch
+2026-12-17T14:26:06.072637359Z container    Hashes of expected file:
+2026-12-17T14:26:06.072645064Z container     - Filesize:19315644 [weak]
+2026-12-17T14:26:06.072650093Z container     - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:26:06.072655824Z container     - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:26:06.072661334Z container     - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:26:06.072666113Z container    Hashes of received file:
+2026-12-17T14:26:06.072671533Z container     - SHA256:a5922d794f9973caaf9921237f733504c6d54bc84d7e90e628d8ad9a64118547
+2026-12-17T14:26:06.072677124Z container     - SHA1:9a498af257820ec73afcda23d27ee3293617451a [weak]
+2026-12-17T14:26:06.072682384Z container     - MD5Sum:bda6388201b6872dffa2fe32d7a506fc [weak]
+2026-12-17T14:26:06.072687814Z container     - Filesize:19315644 [weak]
+2026-12-17T14:26:06.072692303Z container    Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:26:06.072701540Z container    Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:26:06.072752877Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:26:06.076531650Z container tail: cannot open '/tmp/apt.log' for reading: No such file or directory
+2026-12-17T14:26:06.076703213Z container [boot] apt try 4 failed: 
+2026-12-17T14:19:59.097987725Z container [boot] getting git
+2026-12-17T14:19:59.335216665Z container Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-17T14:19:59.343593120Z container Get:2 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T14:19:59.891325664Z container Get:3 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+2026-12-17T14:20:00.045831649Z container Get:4 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1639 kB]
+2026-12-17T14:20:00.440075744Z container Get:5 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1620 kB]
+2026-12-17T14:20:00.541253021Z container Get:6 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+2026-12-17T14:20:00.957844208Z container Get:7 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:20:01.880534410Z container Get:8 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-12-17T14:20:02.729839901Z container Get:9 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+2026-12-17T14:20:03.218812233Z container Get:10 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+2026-12-17T14:20:05.322562824Z container Get:11 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:22:14.879953674Z container Err:11 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+2026-12-17T14:22:14.880056458Z container   Hash Sum mismatch
+2026-12-17T14:22:14.880063621Z container   Hashes of expected file:
+2026-12-17T14:22:14.880068921Z container    - Filesize:19315644 [weak]
+2026-12-17T14:22:14.880073950Z container    - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:22:14.880078760Z container    - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:22:14.880083689Z container    - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:22:14.880088959Z container   Hashes of received file:
+2026-12-17T14:22:14.880093708Z container    - SHA256:4d100a132b15b12d850addb859c7c3f64251966998d213222bffcf8de6a9a93b
+2026-12-17T14:22:14.880098266Z container    - SHA1:ecd525d13f645a5a71b29f96715eb4d24ad7a2c3 [weak]
+2026-12-17T14:22:14.880102705Z container    - MD5Sum:67f8078117a43979789502bd475a3d08 [weak]
+2026-12-17T14:22:14.880107113Z container    - Filesize:19315644 [weak]
+2026-12-17T14:22:14.880111822Z container   Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:22:14.880116160Z container   Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:22:14.880120658Z container Get:12 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+2026-12-17T14:22:28.537540480Z container Get:13 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T14:22:47.817923604Z container Get:14 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+2026-12-17T14:22:48.239396755Z container Get:15 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1915 kB]
+2026-12-17T14:23:01.237380474Z container Get:16 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2234 kB]
+2026-12-17T14:23:17.076262477Z container Err:16 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+2026-12-17T14:23:17.076345473Z container   Hash Sum mismatch
+2026-12-17T14:23:17.076352015Z container   Hashes of expected file:
+2026-12-17T14:23:17.076357095Z container    - Filesize:2233827 [weak]
+2026-12-17T14:23:17.076361633Z container    - SHA256:ec5e24c10a883c37ac21e89184272093bbb5e237bbb37734981b4b928007a4d3
+2026-12-17T14:23:17.076366612Z container    - SHA1:ab301d7b485281d07902db042c63aa04e4dd598c [weak]
+2026-12-17T14:23:17.076372043Z container    - MD5Sum:50df83305ee41954c7a4e84860108a0c [weak]
+2026-12-17T14:23:17.076376561Z container   Hashes of received file:
+2026-12-17T14:23:17.076381000Z container    - SHA256:1730d46db4001021dc3cb26301e0bd3f8ae72bd20ac65b389190fde916a5f8b9
+2026-12-17T14:23:17.076385418Z container    - SHA1:66473571568871eb3e7eabe2b75a040a98de798d [weak]
+2026-12-17T14:23:17.076389786Z container    - MD5Sum:69f3f36afd0ac10d82d6ea74d322ae46 [weak]
+2026-12-17T14:23:17.076394194Z container    - Filesize:2233827 [weak]
+2026-12-17T14:23:17.076398613Z container   Last modification reported: Sun, 13 Dec 2026 06:17:03 +0000
+2026-12-17T14:23:17.076402971Z container   Release file created at: Thu, 17 Dec 2026 08:08:49 +0000
+2026-12-17T14:23:17.076407489Z container Get:17 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+2026-12-17T14:23:17.316618018Z container Get:18 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+2026-12-17T14:23:17.656593136Z container Get:19 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+2026-12-17T14:23:17.680285941Z container Fetched 34.8 MB in 3min 19s (175 kB/s)
+2026-12-17T14:23:17.837289142Z container Reading package lists...
+2026-12-17T14:23:17.846168233Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble/universe/binary-amd64/by-hash/SHA256/ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a  Hash Sum mismatch
+2026-12-17T14:23:17.846209230Z container    Hashes of expected file:
+2026-12-17T14:23:17.846216163Z container     - Filesize:19315644 [weak]
+2026-12-17T14:23:17.846221353Z container     - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:23:17.846227765Z container     - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:23:17.846232654Z container     - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:23:17.846237063Z container    Hashes of received file:
+2026-12-17T14:23:17.846242313Z container     - SHA256:4d100a132b15b12d850addb859c7c3f64251966998d213222bffcf8de6a9a93b
+2026-12-17T14:23:17.846246781Z container     - SHA1:ecd525d13f645a5a71b29f96715eb4d24ad7a2c3 [weak]
+2026-12-17T14:23:17.846251129Z container     - MD5Sum:67f8078117a43979789502bd475a3d08 [weak]
+2026-12-17T14:23:17.846255908Z container     - Filesize:19315644 [weak]
+2026-12-17T14:23:17.846260286Z container    Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:23:17.846264995Z container    Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:23:17.846269824Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/universe/binary-amd64/by-hash/SHA256/ec5e24c10a883c37ac21e89184272093bbb5e237bbb37734981b4b928007a4d3  Hash Sum mismatch
+2026-12-17T14:23:17.846274533Z container    Hashes of expected file:
+2026-12-17T14:23:17.846282648Z container     - Filesize:2233827 [weak]
+2026-12-17T14:23:17.846328014Z container     - SHA256:ec5e24c10a883c37ac21e89184272093bbb5e237bbb37734981b4b928007a4d3
+2026-12-17T14:23:17.846333083Z container     - SHA1:ab301d7b485281d07902db042c63aa04e4dd598c [weak]
+2026-12-17T14:23:17.846338253Z container     - MD5Sum:50df83305ee41954c7a4e84860108a0c [weak]
+2026-12-17T14:23:17.846345096Z container    Hashes of received file:
+2026-12-17T14:23:17.846366356Z container     - SHA256:1730d46db4001021dc3cb26301e0bd3f8ae72bd20ac65b389190fde916a5f8b9
+2026-12-17T14:23:17.846383698Z container     - SHA1:66473571568871eb3e7eabe2b75a040a98de798d [weak]
+2026-12-17T14:23:17.846403566Z container     - MD5Sum:69f3f36afd0ac10d82d6ea74d322ae46 [weak]
+2026-12-17T14:23:17.846415178Z container     - Filesize:2233827 [weak]
+2026-12-17T14:23:17.846424866Z container    Last modification reported: Sun, 13 Dec 2026 06:17:03 +0000
+2026-12-17T14:23:17.846442669Z container    Release file created at: Thu, 17 Dec 2026 08:08:49 +0000
+2026-12-17T14:23:17.846459090Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:23:17.849756492Z container tail: cannot open '/tmp/apt.log' for reading: No such file or directory
+2026-12-17T14:23:17.849940579Z container [boot] apt try 1 failed: 
+2026-12-17T14:23:27.992040749Z container Hit:1 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:23:28.236443023Z container Get:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:23:28.726933870Z container Hit:3 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:23:28.829834699Z container Get:4 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T14:23:29.042042777Z container Get:5 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T14:23:29.058828840Z container Get:6 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T14:23:29.152105417Z container Get:6 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2240 kB]
+2026-12-17T14:23:37.243318198Z container Get:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:23:37.245462652Z container Get:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:23:37.252005047Z container Get:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:23:37.252567575Z container Get:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:23:45.941462683Z container Err:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+2026-12-17T14:23:45.941532073Z container   Hash Sum mismatch
+2026-12-17T14:23:45.941539788Z container   Hashes of expected file:
+2026-12-17T14:23:45.941545248Z container    - Filesize:1920379 [weak]
+2026-12-17T14:23:45.941550518Z container    - SHA256:fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f
+2026-12-17T14:23:45.941555608Z container    - SHA1:95fd6a416dea8683cb8a8ca8cb494134f0c2cfe6 [weak]
+2026-12-17T14:23:45.941561389Z container    - MD5Sum:495b2384212e8ade4a67edaf7f49dd9a [weak]
+2026-12-17T14:23:45.941566047Z container   Hashes of received file:
+2026-12-17T14:23:45.941570796Z container    - SHA256:01724052e0d20afdf40a9420da5f4bb96b3f9d37ef1822d4474ed891a8e194af
+2026-12-17T14:23:45.941575405Z container    - SHA1:7997f8c00c9d7722dac25617215e3c97785a6756 [weak]
+2026-12-17T14:23:45.941580094Z container    - MD5Sum:544adf37c30d8a661e185f74feb8842c [weak]
+2026-12-17T14:23:45.941584542Z container    - Filesize:1920379 [weak]
+2026-12-17T14:23:45.941588920Z container   Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:23:45.941593599Z container   Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:23:45.941598489Z container Get:12 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:25:08.255072270Z container Err:12 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+2026-12-17T14:25:08.255183228Z container   Hash Sum mismatch
+2026-12-17T14:25:08.255190653Z container   Hashes of expected file:
+2026-12-17T14:25:08.255195992Z container    - Filesize:19315644 [weak]
+2026-12-17T14:25:08.255200731Z container    - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:25:08.255205821Z container    - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:25:08.255211181Z container    - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:25:08.255215960Z container   Hashes of received file:
+2026-12-17T14:25:08.255220539Z container    - SHA256:f059d142533320e3424e7d74289dc89db1ae62d9e60de438cdb81b665c71f228
+2026-12-17T14:25:08.255225027Z container    - SHA1:68d4cf1e770a3e99fd68954f45d0fce564d81d63 [weak]
+2026-12-17T14:25:08.255229916Z container    - MD5Sum:1c17499b946d94309e137d597f2a5025 [weak]
+2026-12-17T14:25:08.255234375Z container    - Filesize:19315644 [weak]
+2026-12-17T14:25:08.255239214Z container   Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:25:08.255243813Z container   Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:25:08.269583978Z container Fetched 23.9 MB in 1min 40s (238 kB/s)
+2026-12-17T14:25:08.425240641Z container Reading package lists...
+2026-12-17T14:25:08.435584744Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/main/binary-amd64/by-hash/SHA256/fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f  Hash Sum mismatch
+2026-12-17T14:25:08.435615973Z container    Hashes of expected file:
+2026-12-17T14:25:08.435622816Z container     - Filesize:1920379 [weak]
+2026-12-17T14:25:08.435627996Z container     - SHA256:fb719c5636bf607d0a43d87c4baeebfed690b1d81bc259f6c8c736fabd76eb4f
+2026-12-17T14:25:08.435636482Z container     - SHA1:95fd6a416dea8683cb8a8ca8cb494134f0c2cfe6 [weak]
+2026-12-17T14:25:08.435642032Z container     - MD5Sum:495b2384212e8ade4a67edaf7f49dd9a [weak]
+2026-12-17T14:25:08.435646781Z container    Hashes of received file:
+2026-12-17T14:25:08.435668672Z container     - SHA256:01724052e0d20afdf40a9420da5f4bb96b3f9d37ef1822d4474ed891a8e194af
+2026-12-17T14:25:08.435705211Z container     - SHA1:7997f8c00c9d7722dac25617215e3c97785a6756 [weak]
+2026-12-17T14:25:08.435719258Z container     - MD5Sum:544adf37c30d8a661e185f74feb8842c [weak]
+2026-12-17T14:25:08.435734506Z container     - Filesize:1920379 [weak]
+2026-12-17T14:25:08.435753031Z container    Last modification reported: Thu, 17 Dec 2026 11:24:59 +0000
+2026-12-17T14:25:08.435827171Z container    Release file created at: Thu, 17 Dec 2026 11:24:13 +0000
+2026-12-17T14:25:08.435891391Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble/universe/binary-amd64/by-hash/SHA256/ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a  Hash Sum mismatch
+2026-12-17T14:25:08.435912351Z container    Hashes of expected file:
+2026-12-17T14:25:08.435927259Z container     - Filesize:19315644 [weak]
+2026-12-17T14:25:08.435931958Z container     - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:25:08.435948078Z container     - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:25:08.436183361Z container     - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:25:08.436220441Z container    Hashes of received file:
+2026-12-17T14:25:08.436256509Z container     - SHA256:f059d142533320e3424e7d74289dc89db1ae62d9e60de438cdb81b665c71f228
+2026-12-17T14:25:08.436277128Z container     - SHA1:68d4cf1e770a3e99fd68954f45d0fce564d81d63 [weak]
+2026-12-17T14:25:08.436290483Z container     - MD5Sum:1c17499b946d94309e137d597f2a5025 [weak]
+2026-12-17T14:25:08.436305491Z container     - Filesize:19315644 [weak]
+2026-12-17T14:25:08.436321050Z container    Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:25:08.436339415Z container    Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:25:08.436354493Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:25:08.439979708Z container tail: cannot open '/tmp/apt.log' for reading: No such file or directory
+2026-12-17T14:25:08.440334386Z container [boot] apt try 2 failed: 
+2026-12-17T14:25:28.545426036Z container Hit:1 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:25:28.925293216Z container Hit:2 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:25:29.031151655Z container Get:3 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T14:25:29.552646589Z container Get:4 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-17T14:25:29.594018040Z container Get:5 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:25:29.610473508Z container Get:5 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:25:29.610712708Z container Get:5 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:25:29.703168245Z container Get:5 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:25:30.914329756Z container Err:5 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+2026-12-17T14:25:30.914390370Z container   Hash Sum mismatch
+2026-12-17T14:25:30.914397594Z container   Hashes of expected file:
+2026-12-17T14:25:30.914402964Z container    - Filesize:19315644 [weak]
+2026-12-17T14:25:30.914407533Z container    - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:25:30.914412562Z container    - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:25:30.914417902Z container    - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:25:30.914422411Z container   Hashes of received file:
+2026-12-17T14:25:30.914426959Z container    - SHA256:d563ece017dc20bc4828f54232151b74182e8564afb64a2b467e59951e923118
+2026-12-17T14:25:30.914431598Z container    - SHA1:8cd23ee867b76b533626e7d2208b74555460ebd7 [weak]
+2026-12-17T14:25:30.914436658Z container    - MD5Sum:005a4360cf9ea170341c5351b9d3350d [weak]
+2026-12-17T14:25:30.914441126Z container    - Filesize:19315644 [weak]
+2026-12-17T14:25:30.914445554Z container   Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:25:30.914449943Z container   Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:25:30.923523083Z container Get:9 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+2026-12-17T14:25:30.923948444Z container Get:10 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:25:30.931889643Z container Get:10 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:25:31.034446897Z container Get:10 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1920 kB]
+2026-12-17T14:25:31.149443769Z container Fetched 21.6 MB in 3s (8151 kB/s)
+2026-12-17T14:25:31.368437905Z container Reading package lists...
+2026-12-17T14:25:31.378855115Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble/universe/binary-amd64/by-hash/SHA256/ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a  Hash Sum mismatch
+2026-12-17T14:25:31.378895822Z container    Hashes of expected file:
+2026-12-17T14:25:31.378904448Z container     - Filesize:19315644 [weak]
+2026-12-17T14:25:31.378909788Z container     - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:25:31.378916290Z container     - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:25:31.378921821Z container     - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:25:31.378926890Z container    Hashes of received file:
+2026-12-17T14:25:31.378931579Z container     - SHA256:d563ece017dc20bc4828f54232151b74182e8564afb64a2b467e59951e923118
+2026-12-17T14:25:31.378969390Z container     - SHA1:8cd23ee867b76b533626e7d2208b74555460ebd7 [weak]
+2026-12-17T14:25:31.379001461Z container     - MD5Sum:005a4360cf9ea170341c5351b9d3350d [weak]
+2026-12-17T14:25:31.379022360Z container     - Filesize:19315644 [weak]
+2026-12-17T14:25:31.379036466Z container    Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:25:31.379047928Z container    Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:25:31.379065201Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:25:31.383255088Z container tail: cannot open '/tmp/apt.log' for reading: No such file or directory
+2026-12-17T14:25:31.383400472Z container [boot] apt try 3 failed: 
+2026-12-17T14:26:01.470874032Z container Hit:1 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-12-17T14:26:01.849890451Z container Hit:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease
+2026-12-17T14:26:01.950036085Z container Hit:3 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+2026-12-17T14:26:02.052093177Z container Get:4 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+2026-12-17T14:26:02.734806996Z container Get:5 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+2026-12-17T14:26:02.751838848Z container Get:6 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+2026-12-17T14:26:02.754524223Z container Get:7 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:26:02.859239540Z container Get:7 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+2026-12-17T14:26:05.804120416Z container Err:7 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+2026-12-17T14:26:05.804188234Z container   Hash Sum mismatch
+2026-12-17T14:26:05.804195968Z container   Hashes of expected file:
+2026-12-17T14:26:05.804202411Z container    - Filesize:19315644 [weak]
+2026-12-17T14:26:05.804208993Z container    - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:26:05.804215064Z container    - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:26:05.804221396Z container    - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:26:05.804226887Z container   Hashes of received file:
+2026-12-17T14:26:05.804232287Z container    - SHA256:a5922d794f9973caaf9921237f733504c6d54bc84d7e90e628d8ad9a64118547
+2026-12-17T14:26:05.804238418Z container    - SHA1:9a498af257820ec73afcda23d27ee3293617451a [weak]
+2026-12-17T14:26:05.804244079Z container    - MD5Sum:bda6388201b6872dffa2fe32d7a506fc [weak]
+2026-12-17T14:26:05.804249339Z container    - Filesize:19315644 [weak]
+2026-12-17T14:26:05.804255350Z container   Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:26:05.804260670Z container   Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:26:05.818194350Z container Fetched 19.6 MB in 4s (4463 kB/s)
+2026-12-17T14:26:06.061864259Z container Reading package lists...
+2026-12-17T14:26:06.072607373Z container E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble/universe/binary-amd64/by-hash/SHA256/ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a  Hash Sum mismatch
+2026-12-17T14:26:06.072637359Z container    Hashes of expected file:
+2026-12-17T14:26:06.072645064Z container     - Filesize:19315644 [weak]
+2026-12-17T14:26:06.072650093Z container     - SHA256:ce57756edcce0a5f7993ceb89057e1510148e04e3b85a066d780e4bc00485c8a
+2026-12-17T14:26:06.072655824Z container     - SHA1:ef633f3a2e945efe405b431a8ef94d9a427fa2d5 [weak]
+2026-12-17T14:26:06.072661334Z container     - MD5Sum:ea0378e08533f7eb5896793d7b16ce05 [weak]
+2026-12-17T14:26:06.072666113Z container    Hashes of received file:
+2026-12-17T14:26:06.072671533Z container     - SHA256:a5922d794f9973caaf9921237f733504c6d54bc84d7e90e628d8ad9a64118547
+2026-12-17T14:26:06.072677124Z container     - SHA1:9a498af257820ec73afcda23d27ee3293617451a [weak]
+2026-12-17T14:26:06.072682384Z container     - MD5Sum:bda6388201b6872dffa2fe32d7a506fc [weak]
+2026-12-17T14:26:06.072687814Z container     - Filesize:19315644 [weak]
+2026-12-17T14:26:06.072692303Z container    Last modification reported: Thu, 25 Apr 2024 11:56:24 +0000
+2026-12-17T14:26:06.072701540Z container    Release file created at: Thu, 25 Apr 2024 15:10:33 +0000
+2026-12-17T14:26:06.072752877Z container E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-17T14:26:06.076531650Z container tail: cannot open '/tmp/apt.log' for reading: No such file or directory
+2026-12-17T14:26:06.076703213Z container [boot] apt try 4 failed: 
+2026-12-17T14:26:53Z system container exited with code 1
+2026-12-17T14:26:53Z system restart policy: terminate the pod
+2026-12-17T14:26:55Z system remove container
+container not found after polling
+max stream duration reached
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
+[log stream: HTTPError: HTTP Error 404: Not Found]
