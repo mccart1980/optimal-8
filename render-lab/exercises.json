@@ -118,5 +118,11 @@
  },
  "ankle_push": {
   "hold": "none"
+ },
+ "seated_reach": {
+  "legs_rest": true
+ },
+ "hip_march_3": {
+  "legs_rest": true
  }
 }

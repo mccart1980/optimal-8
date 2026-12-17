@@ -29,6 +29,7 @@ from skinning import Skin  # noqa: E402
 
 GIVE = {"soft": 0.008, "held": 0.004}     # a pad gives a little under the body; a bar presses in a little
 PASSES = 6                                 # measure and correct this many times; after the first, the seat and back move
+CALF_GIVE = 0.008                          # how far a calf lying on the floor may press into it (the check allows 1 cm)
 FLOOR_GIVE = 0.006                         # how far a sole may press into the rubber floor (the check allows 1 cm)
 MOVE_LIMIT = 12.0                          # degrees a joint's bend may differ from the app's after settling
 LEG_ON_FLOOR = 20.0                        # hips and knees, when the body is lifted out of the floor onto it
@@ -124,6 +125,10 @@ def measure(M, sk, cfg):
     moving = [same and any(json.dumps(f["props"][k]) != json.dumps(frames[0]["props"][k]) for f in frames) for k in range(np0)]
     hold = cfg.get("hold", "both")
     feet = {"R": sk.points_of("RightFoot", "RightToeBase"), "L": sk.points_of("LeftFoot", "LeftToeBase")}
+    # sitting with the legs along the floor: the calves, with the heels, lie on it (a big calf lifts the heel a touch),
+    # so each leg is set on the floor by its lowest point, calf or heel, and the body rests on the seat it sits on
+    legs_rest = bool(cfg.get("legs_rest"))
+    shins = {"R": sk.points_of("RightLeg"), "L": sk.points_of("LeftLeg")}
     hand_pts = np.char.find(sk.main_bone.astype(str), "Hand") >= 0          # hands and fingers grip; they don't push
     free = np.zeros((n, 2), bool)
     body = np.zeros((n, 3)); held = np.zeros((n, 3)); foot = np.zeros((n, 2)); chest = np.zeros((n, 3)); head = np.zeros(n); reach = np.zeros(n)
@@ -299,6 +304,11 @@ def measure(M, sk, cfg):
         not_feet = ~feet["R"] & ~feet["L"]
         low_body = float(V[not_feet, 2].min()) + body[i][2]
         worst["body_in_floor_cm"] = max(worst.get("body_in_floor_cm", 0.0), max(0.0, -low_body) * 100)
+        if legs_rest:   # the lower legs are set on the floor with the feet (below); the body sits on the rest of him
+            low_body = float(V[not_feet & ~shins["R"] & ~shins["L"], 2].min()) + body[i][2]
+            if low_body > 0.002:        # sitting, not hovering: the seat comes down onto the floor
+                body[i] = body[i] + np.array([0, 0, -low_body])
+                low_body = 0.0
         if low_body < 0 and not rests:
             body[i] = body[i] + np.array([0, 0, -low_body])
             low_body = 0.0
@@ -312,6 +322,8 @@ def measure(M, sk, cfg):
         for j, S in enumerate(("R", "L")):
             pts = V[feet[S]]
             low = pts[:, 2].min()
+            if legs_rest:   # a calf is soft: it may press 8 mm into the floor (the check allows 10) so the heel comes down too
+                low = min(low, float(V[shins[S], 2].min()) + CALF_GIVE)
             ground = 0.0
             xy = pts[pts[:, 2].argmin()]
             for k, pr in enumerate(props):
@@ -337,7 +349,7 @@ def measure(M, sk, cfg):
             free_now[j] = j not in planted
         for j, g in planted.items():
             # a sole may press 6 mm into the rubber floor (the check allows 10): a sinking foot comes up only past that
-            foot[i, j] = -g if g > 0 else -min(0.0, g + FLOOR_GIVE)
+            foot[i, j] = -g if (g > 0 or legs_rest) else -min(0.0, g + FLOOR_GIVE)
         if abs(drop) > 0.001:
             body[i] = body[i] + np.array([0, 0, -drop])
         # hanging: the body goes wherever puts the athlete's hands on the bar as the app's hands are (the bar stays put)
