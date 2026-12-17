@@ -543,14 +543,14 @@
     "abs",
     "quads"
    ],
-   "camera": "a wide three-quarter front view from his right at hip height, his whole body in frame with plenty of space around it",
+   "camera": "a wide side view from his right at hip height, the camera still, his whole body in frame with plenty of floor around him",
    "start": "on his hands and the balls of his feet, hands flat on the floor directly under his shoulders with the fingers spread and pointing forward, feet under his hips, knees bent to 90 degrees and hovering about 5 cm above the floor, back flat and level, hips a little higher than his shoulders, head neutral looking at the floor just ahead.",
    "views": [
-    "[0-5s] a wide three-quarter front view from his right at hip height, the camera travelling with him as he walks forward.",
-    "[5-10s] cut to a wide side view from his right at hip height as he walks backward.",
-    "[10-15s] cut to a wide front view at hip height as he walks sideways to his right and then to his left."
+    "[0-5s] a wide side view from his right at hip height; the camera stays still and he crawls forward across the picture.",
+    "[5-10s] cut to the same wide side view; the camera stays still and he crawls backward across the picture, back to where he started.",
+    "[10-15s] cut to a wide front view at hip height; the camera stays still and he crawls sideways across the picture to his right, then back to his left."
    ],
-   "action": "Bear walk in every direction. Knees bent and hovering about 5 cm above the floor the whole time, hips a little higher than his shoulders, back flat, head neutral, the opposite hand and foot always moving together. Three steps forward; then three steps backward; then three steps sideways to his right; then three steps sideways to his left. Smooth and steady, about one step a second, hands landing quietly. His knees never touch the floor.",
+   "action": "Bear walk in every direction, travelling clearly across the floor in each direction, about a metre each way. Knees bent and hovering about 5 cm above the floor the whole time, never touching it; hips a little higher than his shoulders, back flat, head neutral; the opposite hand and foot always step together. [0-5s] four steps FORWARD, moving across the picture. [5-10s] four steps BACKWARD, feet leading, back across the picture. [10-15s] three steps SIDEWAYS to his right, then three steps sideways back to his left: hand and opposite foot step out to the side together. He really travels each time; he never steps on the spot.",
    "words": [
     "Bear walk: knees off the floor, back flat",
     "Forward, then backward",
@@ -599,11 +599,11 @@
    "camera": "a front view at hip height, his whole body in frame with plenty of space on both sides",
    "start": "in a deep squat with his feet wide and turned out, heels flat, palms flat on the floor in front of him between his feet, arms straight, chest up, looking ahead.",
    "views": [
-    "[0-5s] a front view at hip height, the camera moving sideways with him.",
-    "[5-10s] cut to a three-quarter front view from his right at hip height.",
-    "[10-15s] cut to a three-quarter front view from his left at hip height."
+    "[0-5s] a wide front view at hip height, the camera still: he hops across the picture to his right.",
+    "[5-10s] cut to a wide three-quarter front view from his right at hip height, the camera still.",
+    "[10-15s] cut to a wide front view at hip height, the camera still: he hops back across to his left."
    ],
-   "action": "Travelling ape. From the deep squat he puts both hands flat on the floor a short way to his right side, leans his weight onto them with his arms straight, and hops both feet across together, low, landing softly back in the deep squat beside his hands, heels flat. Three hops to his right, then three hops back to his left. Both feet always leave the floor together and land together, quietly. His hips stay low; he never stands up.",
+   "action": "Travelling ape. From the deep squat he puts both hands flat on the floor about half a metre to his right side, leans his weight onto them with his arms straight, and HOPS: both feet leave the floor at the same moment, swing across to the right, and land together softly beside his hands, back in the deep squat. He has clearly travelled about half a metre to his right with each hop. Three hops to his right, then three hops back to his left. Both feet always leave the floor together and land together, quietly. His hips stay low; he never stands up. The camera stays still and wide so you see him travel across the floor.",
    "words": [
     "From the deep squat, both hands down to one side",
     "Lean onto them and hop both feet across",
@@ -619,6 +619,9 @@
   "switch_2": {
    "name": "Side kick",
    "red": [
+    "front_delts",
+    "side_delts",
+    "triceps",
     "abs",
     "obliques",
     "quads"
@@ -630,7 +633,7 @@
     "[5-10s] cut to a wide front view at hip height.",
     "[10-15s] cut to a wide three-quarter front view from his left at hip height."
    ],
-   "action": "Side kick from the bear. He lifts his right hand and his left foot together; his left hand and right foot stay planted. He pivots onto the outside edge of his planted right foot as his hips turn to face his right, and kicks his left leg straight through underneath him and out to his right side, the leg long and straight and about 3 cm off the floor, while his right hand comes in to his chest. His left arm stays straight with the hand planted. He holds for a moment, pulls the leg back and returns to the bear. Then the other side: his left hand and right foot lift, and his right leg kicks through out to his left, his left hand coming to his chest. Smooth and controlled.",
+   "action": "Side kick from the bear. He lifts his right hand and his left foot together; his left hand and right foot stay planted. He pivots onto the outside edge of his planted right foot as his hips turn to face his right, and kicks his left leg straight through underneath him and out to his right side, the leg long and straight and about 3 cm off the floor, while his right hand comes in to his chest. His left arm stays straight with the hand planted. He holds for a moment, pulls the leg back and returns to the bear. Then the other side: his left hand and right foot lift, and his right leg kicks through out to his left, his left hand coming to his chest. Smooth and controlled. The kicking leg stays LOW the whole time: its foot skims just above the floor, about 3 cm up, never higher than the ankle of his planted foot. It is a low sweep along the floor, never a high kick.",
    "words": [
     "From the bear, lift one hand and the opposite foot",
     "Turn and kick that leg straight out to the side, an inch off the floor",
@@ -757,7 +760,7 @@
     "[5-10s] cut to a wide side view from his right, from far back, his whole body with space above his head.",
     "[10-15s] cut to a wide front view from far back, his whole body with space above his head."
    ],
-   "action": "Floor to standing with no hands. From sitting cross-legged, without using his hands at all, arms reaching forward for balance, he stands up slowly, taking about four seconds, until he stands tall; then he sits back down to cross-legged the same way, no hands, taking about four seconds. Then once more. Smooth and slow, never a jump or a drop. His hands NEVER touch the floor or his legs. The camera is far back: his whole body, head and feet, is in the picture all the time, with space above his head when he stands.",
+   "action": "Floor to standing with no hands. From sitting cross-legged, he leans forward, arms reaching straight out in front for balance, rolls forward over his crossed feet onto the soles of both feet and rises slowly, taking about four full seconds, until he stands tall. Then he sits back down the same way, slowly, about four seconds, crossing his feet and lowering himself to cross-legged. Then once more. Smooth and slow, never a jump or a drop; his legs never tangle. His hands NEVER touch the floor or his legs. The camera is far back and does not move: his whole body, head and feet, is in the picture all the time, with plenty of space above his head when he stands.",
    "words": [
     "From cross-legged, no hands",
     "Stand up slowly",
