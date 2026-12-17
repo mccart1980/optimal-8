@@ -125,6 +125,7 @@ def measure(M, sk, cfg):
     hold = cfg.get("hold", "both")
     feet = {"R": sk.points_of("RightFoot", "RightToeBase"), "L": sk.points_of("LeftFoot", "LeftToeBase")}
     hand_pts = np.char.find(sk.main_bone.astype(str), "Hand") >= 0          # hands and fingers grip; they don't push
+    free = np.zeros((n, 2), bool)
     body = np.zeros((n, 3)); held = np.zeros((n, 3)); foot = np.zeros((n, 2)); chest = np.zeros((n, 3)); head = np.zeros(n); reach = np.zeros(n)
     handfix = {"R": np.zeros((n, 3)), "L": np.zeros((n, 3))}     # each hand onto a bar it can't reach by the bar moving alone
     regions = {"pelvis": sk.points_of("Hips", "Spine"), "upper back": sk.points_of("Spine1", "Spine2", "LeftShoulder", "RightShoulder"),
@@ -307,6 +308,7 @@ def measure(M, sk, cfg):
         # too, so the legs keep the app's bend instead of straightening (or bending) to suit. A foot is on the ground when
         # it is near it and the app has it standing: at its lowest, or still; a foot swinging past the floor is left alone
         planted = {}
+        free_now = free[i]
         for j, S in enumerate(("R", "L")):
             pts = V[feet[S]]
             low = pts[:, 2].min()
@@ -331,6 +333,8 @@ def measure(M, sk, cfg):
                 drop = min(min(gs), max(low_body, 0.0))                # never down into the floor
             elif all(g < 0 for g in gs):
                 drop = max(gs)                                          # every foot sinking (a landing): the body comes up
+        for j in range(2):
+            free_now[j] = j not in planted
         for j, g in planted.items():
             # a sole may press 6 mm into the rubber floor (the check allows 10): a sinking foot comes up only past that
             foot[i, j] = -g if g > 0 else -min(0.0, g + FLOOR_GIVE)
@@ -360,6 +364,7 @@ def measure(M, sk, cfg):
         for i in range(n):
             if not np.isnan(plate_low[i]) and plate_low[i] < -0.002:
                 worst["plates_into_floor_cm"] = max(worst.get("plates_into_floor_cm", 0.0), -plate_low[i] * 100)
+    measure.free = free          # which feet are off the ground, each frame (main() moves them with the body)
     return body, held, foot, worst, chest, head, reach, handfix
 
 
@@ -454,6 +459,12 @@ def main():
             for s_ in ("R", "L"):
                 T["hands"][s_] = T["hands"][s_] + (g if cfg_all.get(eid, {}).get("hold") == "each" else 1.0) * circular_mean(handfix[s_], 2)
             T["foot"] = T["foot"] + foot
+            # a foot off the ground (a leg held up, a foot in the air) goes wherever the body goes, so lifting or lowering
+            # the body never bends that leg (hanging, the exporter already moves the feet with the body)
+            if not worst["hang"]:
+                fr_ = measure.free
+                T["foot"][fr_[:, 0], 0] = T["body"][fr_[:, 0], 2]
+                T["foot"][fr_[:, 1], 1] = T["body"][fr_[:, 1], 2]
             report[eid]["after"] = worst
         json.dump({eid: {"body": [toapp(v).round(5).tolist() for v in T["body"]], "held": [toapp(v).round(5).tolist() for v in T["held"]],
                          "feet": T["foot"].round(5).tolist(), "chest": [toapp(v).round(5).tolist() for v in T["chest"]],
