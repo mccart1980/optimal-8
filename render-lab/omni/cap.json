@@ -1,1 +1,4 @@
-{"_about": "The most Google may be charged in total for this work, in dollars. make.py refuses any request that could take the running total (output/omni/spend.json) past it. Raised only when the owner says how much he has put on.", "max_total_usd": 116.0}
+{
+ "_about": "The most Google may be charged in total for this work, in dollars at the highest price. make.py refuses any request that could take the running total (output/omni/spend.json) past it. 17 Dec 2026, 19:09: prepay, auto-reload off, GBP 31.06 credit left at $116 spent; set to $116 + $36 (about GBP 28, leaving a margin).",
+ "max_total_usd": 152.0
+}
