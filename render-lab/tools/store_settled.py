@@ -30,6 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
         worst = max(abs(x - y) for fa, fb in zip(a["data"], b["data"]) for k in fa["joints"] for x, y in zip(fa["joints"][k], fb["joints"][k]))
         if worst > 1e-5:
             sys.exit(f"{i}: made again from its settings it differs from the checked movement by {worst * 1000:.3f} mm: not kept")
-        json.dump({"id": i, "frames": len(a["data"]), "fps": a.get("fps"), "code": code, "tracks": tracks[i], "report": reports[i]},
+        fp = hashlib.sha1(json.dumps([[round(v, 4) for k in sorted(f["joints"]) for v in f["joints"][k]] for f in a["data"]]).encode()).hexdigest()[:16]
+        json.dump({"id": i, "frames": len(a["data"]), "fps": a.get("fps"), "code": code, "fingerprint": fp, "tracks": tracks[i], "report": reports[i]},
                   open(os.path.join(LAB, "settled", i + ".json"), "w"), separators=(",", ":"))
         print(f"{i}: kept ({len(a['data'])} frames; made again within {worst * 1000:.4f} mm)")

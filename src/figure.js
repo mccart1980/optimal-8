@@ -130,7 +130,9 @@ export function seq(base, steps) {
     const tt = ((time % t) + t) % t; let s = segs[segs.length - 1];
     for (let i = 0; i < segs.length; i++) if (tt < segs[i].t0 + segs[i].d) { s = segs[i]; break; }
     const u0 = Math.max(0, Math.min(1, (tt - s.t0) / s.d)), u = s.lin ? u0 : ease(u0), q = mix(s.a, s.b, u);
-    if (s.lift) Object.keys(s.lift).forEach((k) => { const h = s.lift[k], w = Math.sin(Math.PI * u); q[k] = add(q[k], typeof h === "number" ? [0, h * w, 0] : mul(h, w)); });
+    /* a lift is a hump over the step; a soft one ("soft" beside it) starts and ends with no speed of its own, for a hand that
+       swings wide on its way to the floor and must not arrive still moving sideways */
+    if (s.lift) Object.keys(s.lift).forEach((k) => { if (k === "soft") return; const h = s.lift[k], w0 = Math.sin(Math.PI * u), w = s.lift.soft ? w0 * w0 : w0; q[k] = add(q[k], typeof h === "number" ? [0, h * w, 0] : mul(h, w)); });
     return q;
   };
   /* a straight-line join ("lin": one position flowing into the next without a stop) starts, ends and turns its corner all at
@@ -153,7 +155,7 @@ export function seq(base, steps) {
 }
 /* one side, then the other: the steps, across to the mirrored base, the
    mirrored steps, and back */
-const liftMirror = (L) => { const o = {}; Object.keys(L).forEach((k) => { const key = SWAP[k[0]] ? SWAP[k[0]] + k.slice(1) : k, v = L[k]; o[key] = typeof v === "number" ? v : [v[0], v[1], -v[2]]; }); return o; };
+const liftMirror = (L) => { const o = {}; Object.keys(L).forEach((k) => { if (k === "soft") { o.soft = L.soft; return; } const key = SWAP[k[0]] ? SWAP[k[0]] + k.slice(1) : k, v = L[k]; o[key] = typeof v === "number" ? v : [v[0], v[1], -v[2]]; }); return o; };
 export function both(base, steps, turn) {
   const other = steps.map(([d, patch, o]) => [d, patch ? mirror(patch) : patch, o && o.lift ? Object.assign({}, o, { lift: liftMirror(o.lift) }) : o]);
   return seq(base, steps.concat([[turn || 0.9, mirror(base)]], other, [[turn || 0.9, base]]));

@@ -100,7 +100,9 @@ function retarget(q, J, held, st) {
       if (grip[S]) o[k + "h"] = add(mul(o[k + "h"], 1 - grip[S].w), mul(add(add(q[k + "h"], grip[S].off), fix), grip[S].w));
       hands[S] = sub(o[k + "h"], q[k + "h"]); }
     else hands[S] = null;
-    if (q[k + "f"]) o[k + "f"] = add(add(add(q[k + "f"], mul(J["f" + S].y, ATH.ANK - APP.ANK)), [0, feet[S === "R" ? 0 : 1], 0]), hang ? lift : [0, 0, 0]);
+    /* settle: a foot kept out of his other leg (his feet are bigger than the app figure's): slid along the floor while it stands */
+    const slide = st && st.slide ? st.slide[S === "R" ? 0 : 1] : [0, 0, 0];
+    if (q[k + "f"]) o[k + "f"] = add(add(add(add(q[k + "f"], mul(J["f" + S].y, ATH.ANK - APP.ANK)), [0, feet[S === "R" ? 0 : 1], 0]), hang ? lift : [0, 0, 0]), slide);
     /* a straight leg stays straight. His legs are a little shorter than the app figure's, and settling moves his hips, so a leg
        the app holds straight (a plank, a side plank, a leg lying along the floor, a leg lifted) would have to bend to reach the
        app's foot. Instead the foot goes to where his own straight leg reaches: slid along the floor if it stands on it, along the
@@ -232,7 +234,7 @@ function exportMove(id, cfg, settle) {
     const gripNow = {}; [["R", "r"], ["L", "l"]].forEach(([S, k]) => { const po = postOf(q, J, k, S);
       gripNow[S] = po && POST[po.m] ? { off: add(POST[po.m], (cfg.nudge && cfg.nudge[po.m]) || [0, 0, 0]), w: po.w } : null; });
     const st = settle ? { body: settle.body[i], held: settle.held[i], feet: settle.feet[i], chest: settle.chest ? settle.chest[i] : null, hang: settle.hang, reach: settle.reach ? settle.reach[i] : 0,
-      hands: settle.hands ? { R: settle.hands.R[i], L: settle.hands.L[i] } : null, knee: settle.knee ? settle.knee[i] : null, sho: settle.sho ? settle.sho[i] : null, sup: supNow, grip: gripNow, soft: !!cfg.soft_reach } : { body: [0, 0, 0], held: [0, 0, 0], feet: [0, 0], sup: supNow, grip: gripNow, soft: !!cfg.soft_reach };
+      hands: settle.hands ? { R: settle.hands.R[i], L: settle.hands.L[i] } : null, slide: settle.slide ? settle.slide[i] : null, knee: settle.knee ? settle.knee[i] : null, sho: settle.sho ? settle.sho[i] : null, sup: supNow, grip: gripNow, soft: !!cfg.soft_reach } : { body: [0, 0, 0], held: [0, 0, 0], feet: [0, 0], sup: supNow, grip: gripNow, soft: !!cfg.soft_reach };
     const r = retarget(q, J, held, st);
     const JA = withDims(ATH, () => solve(r.q));
     const props0 = typeof mv.props === "function" ? mv.props(JA, r.q) : (mv.props || []);

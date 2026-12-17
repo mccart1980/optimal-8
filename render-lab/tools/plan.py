@@ -49,10 +49,18 @@ if all(os.path.exists(p) for p in kept.values()):
     json.dump({i: s["tracks"] for i, s in stored.items()}, open(os.path.join(out, "settle.json"), "w"))
     subprocess.run(["node", os.path.join(LAB, "tools", "export_motion.mjs"), "--settle", os.path.join(out, "settle.json"), out, *ids], check=True)
     json.dump({i: s["report"] for i, s in stored.items()}, open(os.path.join(out, "settle_report.json"), "w"), indent=1)
+    import hashlib
     for i, s in stored.items():
-        n = len(json.load(open(os.path.join(out, i + ".json")))["data"])
+        mo = json.load(open(os.path.join(out, i + ".json")))
+        n = len(mo["data"])
         if n != s["frames"]:
             sys.exit(f"{i}: the kept fit is for {s['frames']} frames, the movement now has {n}: settle it again and keep the new fit")
+        # the movement made here must be the one that was checked, to a tenth of a millimetre: if the app's movement or the
+        # exporter has changed since, the kept fit no longer describes it and nothing is filmed
+        if s.get("fingerprint"):
+            fp = hashlib.sha1(json.dumps([[round(v, 4) for k in sorted(f["joints"]) for v in f["joints"][k]] for f in mo["data"]]).encode()).hexdigest()[:16]
+            if fp != s["fingerprint"]:
+                sys.exit(f"{i}: the movement made from the kept fit is not the one that was checked (the code has changed since): settle it again")
     print(f"{len(ids)} checked fits used as kept")
 else:
     subprocess.run([sys.executable, os.path.join(LAB, "tools", "settle.py"), out, *ids], check=True)

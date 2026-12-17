@@ -207,12 +207,23 @@ const mSwitch = (() => {
   const A = [0.736, -0.677], R = [-0.677, -0.736];
   const bear = P({ p: [-0.25, 0.65, 0], c: [0.25, 0.555, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([1, 0.06, 0]), hf: [0, -1, 0], re: [-1, 0.1, 0.45], le: [-1, 0.1, -0.45], rk: [1, -0.3, 0.2], lk: [1, -0.3, -0.2],
     rfn: [0.85, 0.52, 0], lfn: [0.85, 0.52, 0] }, palm("r", 0.27, 0.195, 0), palm("l", 0.27, -0.195, 0), tip("r", -0.5, 0.105), tip("l", -0.5, -0.105));
-  const mid = P({ p: [-0.22, 0.5, 0], c: [0.24, 0.66, -0.13], pl: [-0.15, 1, 0.1], cl: [-0.25, 1, -0.1], hd: [1, 0.25, -0.2], hf: [0, 0, 1], rh: [0.16, 0.9, -0.3], rhd: [-0.2, 1, -0.3], rhn: [0, 0, -1], re: [-1, 0, 0],
-    lf: [-0.45, 0.14, 0.12], lfd: [-0.3, -0.5, 0.8], lfn: [-0.5, 0.6, 0.6], lk: [0.6, 0.2, 1], rk: [0.4, 0.3, 1] }, tip("r", -0.5, 0.105, 0, 1.2), { rfn: [0.3, 0.52, 0.8] });
+  /* (the free hand is well clear of its own shoulder at the top, a forearm's length up, not beside the neck; and the foot
+     that steps through passes in front of the planted foot's toes, not through the foot. A man's shoulders and feet are
+     thick where the diagram's are lines) */
+  const mid = P({ p: [-0.22, 0.5, 0], c: [0.24, 0.66, -0.13], pl: [-0.15, 1, 0.1], cl: [-0.25, 1, -0.1], hd: [1, 0.25, -0.2], hf: [0, 0, 1], rh: [0.19, 1.17, -0.34], rhd: [-0.2, 1, -0.3], rhn: [0, 0, -1], re: [-1, 0, 0],
+    lf: [-0.2, 0.14, 0.12], lfd: [-0.3, -0.5, 0.8], lfn: [-0.5, 0.6, 0.6], lk: [0.6, 0.2, 1], rk: [0.4, 0.3, 1] }, tip("r", -0.5, 0.105, 0, 1.2), { rfn: [0.3, 0.52, 0.8] });
   const crab = P({ p: [-0.182, 0.23, -0.038], c: [0.127, 0.5, -0.322], pl: [R[0], 0, R[1]], cl: [R[0], 0, R[1]], hd: [0.45, 0.85, -0.4], hf: [-0.55, 0.6, 0.5], re: [A[0], 0, A[1]], le: [A[0], 0, A[1]],
     rh: [0.02, 0.032, -0.48], rhd: [0.08, 0, -1], rhn: [0, 1, 0], rk: [0, 1, 0], lk: [0, 1, 0] }, sole("r", -0.5, 0.1, 2.398), sole("l", -0.412, 0.303, 2.398));
   const home = P(bear), back = P(mid);
-  return both(bear, [[0.01, null, { hold: 0.9 }], [1.25, mid, { lin: true }], [1.25, crab, { lin: true, hold: 1.3 }], [1.25, back, { lin: true }], [1.25, home, { lin: true, hold: 0.4 }]], 0.01);
+  /* the free hand never goes straight from the floor under his chest to above his shoulder (that line runs through his
+     chest): as the chest turns open the hand swings out in front of it, and on the way down to the floor behind him it
+     swings out behind his back */
+  const open = { rh: [0.07, 0, 0.6], soft: true }, round = { rh: [-0.2, 0, -0.28], soft: true };
+  /* (the last of the hand's way back down to the floor is slowed: it is over its place, a hand's breadth up, an eighth
+     before the end, and sets down from there, so the arm takes his weight over a few frames and not in one) */
+  const nearly = P(mix(back, home, 0.88), { rh: [home.rh[0], home.rh[1] + 0.07, home.rh[2]] });
+  return both(bear, [[0.01, null, { hold: 0.9 }], [1.25, mid, { lin: true, lift: open }], [1.25, crab, { lin: true, hold: 1.3, lift: round }], [1.25, back, { lin: true, lift: round }],
+    [1.05, nearly, { lin: true, lift: open }], [0.2, home, { lin: true, hold: 0.4 }]], 0.01);
 })();
 const mRoll = (() => {
   const W = 0.36, long = (z) => P({ rh: [-1.04, 0.05, z + 0.2], lh: [-1.04, 0.05, z - 0.2], rhd: [-1, 0, 0], lhd: [-1, 0, 0], rhn: [0, 1, 0], lhn: [0, 1, 0], re: [0, 1, 0.3], le: [0, 1, -0.3] });
@@ -278,13 +289,16 @@ const FLOW = (() => {
   const cw = (t) => { const o = crab.travel(t); return place(crab.at(t + TC / 2), 1, 0, o[0], 0); };
   /* the turn-over pose, set off the hand and the ball of the foot that stay down */
   const over = (lh, ball) => { const dx = lh[0] - 0.27, dz = lh[2] + 0.195; return P({ p: [-0.22 + dx, 0.5, dz], c: [0.24 + dx, 0.66, -0.13 + dz], pl: [-0.15, 1, 0.1], cl: [-0.25, 1, -0.1], hd: [1, 0.25, -0.2], hf: [0, 0, 1],
-    rh: [0.14 + dx, 1.2, -0.4 + dz], rhd: [-0.2, 1, -0.3], rhn: [0, 0, -1], re: [-1, 0, 0], lf: [-0.45 + dx, 0.14, 0.12 + dz], lfd: [-0.3, -0.5, 0.8], lfn: [-0.5, 0.6, 0.6], lk: [0.6, 0.2, 1], rk: [0.4, 0.3, 1] },
+    rh: [0.14 + dx, 1.2, -0.4 + dz], rhd: [-0.2, 1, -0.3], rhn: [0, 0, -1], re: [-1, 0, 0], lf: [ball[0] + 0.3, 0.14, ball[1] + 0.015], lfd: [-0.3, -0.5, 0.8], lfn: [-0.5, 0.6, 0.6], lk: [0.6, 0.2, 1], rk: [0.4, 0.3, 1] },
     tip("r", ball[0], ball[1], 0, 1.2), { rfn: [0.3, 0.52, 0.8] }); };
   const b1 = bw(2 * TB), r0 = place(cw(0), CS, SN, 0, 0), T1 = [b1.lh[0] - r0.lh[0], b1.lh[2] - r0.lh[2]];
   const cwW = (t) => place(cw(t), CS, SN, T1[0], T1[1]), c0 = cwW(0), c1 = cwW(2 * TC);
   const half = fullB(bear.at(TB / 2)), T2 = [c1.lh[0] - half.lh[0], c1.lh[2] - half.lh[2]], b2 = place(half, 1, 0, T2[0], T2[1]);
-  const inn = seq(b1, [[SW, over(b1.lh, [b1.rf[0] + 0.07, b1.rf[2]]), { lin: true }], [SW, c0, { lin: true }]]);
-  const out = seq(c1, [[SW, over(c1.lh, [c1.rf[0] + 0.129 * CS, c1.rf[2] + 0.129 * SN]), { lin: true }], [SW, b2, { lin: true }]]);
+  /* (as in the bear to crab: the foot that steps through passes in front of the planted foot's toes, and the free hand
+     swings out in front of his chest on the way up and out behind his back on the way down, never through him) */
+  const open = { rh: [0.07, 0, 0.6], lf: [0.15, 0.05, -0.05], soft: true }, behind = { rh: [-0.2, 0, -0.28], lf: [0.15, 0.05, -0.05], soft: true };
+  const inn = seq(b1, [[SW, over(b1.lh, [b1.rf[0] + 0.07, b1.rf[2]]), { lin: true, lift: open }], [SW, c0, { lin: true, lift: behind }]]);
+  const out = seq(c1, [[SW, over(c1.lh, [c1.rf[0] + 0.129 * CS, c1.rf[2] + 0.129 * SN]), { lin: true, lift: behind }], [SW, b2, { lin: true, lift: open }]]);
   const R1 = 2 * TB + 2 * SW + 2 * TC + 2 * SW;
   const round = (t) => (t < 2 * TB ? bw(t) : t < 2 * TB + 2 * SW ? inn.at(t - 2 * TB) : t < 2 * TB + 2 * SW + 2 * TC ? cwW(t - 2 * TB - 2 * SW) : out.at(t - 2 * TB - 2 * SW - 2 * TC));
   const world = (t) => (t < R1 ? round(t) : place(mirror(round(t - R1)), 1, 0, T2[0], T2[1]));
@@ -547,8 +561,10 @@ const kneel = (lv) => {
   const sit = lv === 1 ? P(S90, { c: [0.3, 0.525, 0], re: [-0.5, 0, 1], le: [-0.5, 0, -1] }, palm("r", 0.25, 0.38, 0), palm("l", 0.3, -0.3, 0)) : P(S90, chestHands(S90.c));
   const up = P(sit, RISE90, lv === 1 ? sideHands(RISE90.c) : chestHands(RISE90.c));
   const top = lv === 3 ? 3 : 0.7;
-  return seq(sit, [[0.01, null, { hold: 0.8 }], [1.8, up, { hold: top }], [1.6, mirror(up), { hold: 0.3 }], [1.8, mirror(sit), { hold: 0.8 }],
-    [1.8, mirror(up), { hold: top }], [1.6, up, { hold: 0.3 }], [1.8, sit]]);
+  /* (changing sides his thighs swing out under his hands: hands that hang at his sides come forward and up over them) */
+  const over = lv === 1 ? { rh: [0.13, 0.2, 0], lh: [0.13, 0.2, 0], soft: true } : undefined;
+  return seq(sit, [[0.01, null, { hold: 0.8 }], [1.8, up, { hold: top }], [1.6, mirror(up), { hold: 0.3, lift: over }], [1.8, mirror(sit), { hold: 0.8 }],
+    [1.8, mirror(up), { hold: top }], [1.6, up, { hold: 0.3, lift: over }], [1.8, sit]]);
 };
 const floorStand = (lv) => {
   const rest = twoHands({ rh: [0.3, 0.3, 0.2], rhd: norm([1, -0.3, 0]), rhn: norm([0.3, 1, 0]), re: [-0.3, -0.3, 1] });
@@ -1118,8 +1134,8 @@ const mGorillaWalk = (() => { const S = 0.58, steps = [[0.01, null, { hold: 0.4 
 /* the switches from the bear: its hands and toes, the turn-over half way, and the crab it lands in (as the bear to crab's own) */
 const SW_BEAR = P({ p: [-0.25, 0.65, 0], c: [0.25, 0.555, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: norm([1, 0.06, 0]), hf: [0, -1, 0], re: [-1, 0.1, 0.45], le: [-1, 0.1, -0.45], rk: [1, -0.3, 0.2], lk: [1, -0.3, -0.2],
   rfn: [0.85, 0.52, 0], lfn: [0.85, 0.52, 0] }, palm("r", 0.27, 0.195, 0), palm("l", 0.27, -0.195, 0), tip("r", -0.5, 0.105), tip("l", -0.5, -0.105));
-const SW_MID = P({ p: [-0.22, 0.5, 0], c: [0.24, 0.66, -0.13], pl: [-0.15, 1, 0.1], cl: [-0.25, 1, -0.1], hd: [1, 0.25, -0.2], hf: [0, 0, 1], rh: [0.16, 0.9, -0.3], rhd: [-0.2, 1, -0.3], rhn: [0, 0, -1], re: [-1, 0, 0],
-  lf: [-0.45, 0.14, 0.12], lfd: [-0.3, -0.5, 0.8], lfn: [-0.5, 0.6, 0.6], lk: [0.6, 0.2, 1], rk: [0.4, 0.3, 1] }, tip("r", -0.5, 0.105, 0, 1.2), { rfn: [0.3, 0.52, 0.8] });
+const SW_MID = P({ p: [-0.22, 0.5, 0], c: [0.24, 0.66, -0.13], pl: [-0.15, 1, 0.1], cl: [-0.25, 1, -0.1], hd: [1, 0.25, -0.2], hf: [0, 0, 1], rh: [0.19, 1.17, -0.34], rhd: [-0.2, 1, -0.3], rhn: [0, 0, -1], re: [-1, 0, 0],
+  lf: [-0.2, 0.14, 0.12], lfd: [-0.3, -0.5, 0.8], lfn: [-0.5, 0.6, 0.6], lk: [0.6, 0.2, 1], rk: [0.4, 0.3, 1] }, tip("r", -0.5, 0.105, 0, 1.2), { rfn: [0.3, 0.52, 0.8] });
 const SW_CRAB = P({ p: [-0.182, 0.23, -0.038], c: [0.127, 0.5, -0.322], pl: [-0.677, 0, -0.736], cl: [-0.677, 0, -0.736], hd: [0.45, 0.85, -0.4], hf: [-0.55, 0.6, 0.5], re: [0.736, 0, -0.677], le: [0.736, 0, -0.677],
   rh: [0.02, 0.032, -0.48], rhd: [0.08, 0, -1], rhn: [0, 1, 0], rk: [0, 1, 0], lk: [0, 1, 0] }, sole("r", -0.5, 0.1, 2.398), sole("l", -0.412, 0.303, 2.398));
 const mSideKick = (() => {
@@ -1128,7 +1144,8 @@ const mSideKick = (() => {
   return both(SW_BEAR, [[0.01, null, { hold: 0.8 }], [1.1, K, { lin: true, hold: 1.0 }], [1.1, P(SW_BEAR), { lin: true, hold: 0.4 }]], 0.01); })();
 const mFrontKick = (() => { const hp = solve(SW_CRAB).hpL, L = Math.sqrt(0.84 * 0.84 - (hp[1] - 0.13) * (hp[1] - 0.13));
   const K = P(SW_CRAB, { lf: [hp[0] - 0.736 * L, 0.13, hp[2] + 0.677 * L], lfd: norm([-0.15, 0.95, 0.14]), lfn: norm([0.736, 0.2, -0.677]) });
-  return both(SW_BEAR, [[0.01, null, { hold: 0.8 }], [1.25, SW_MID, { lin: true }], [1.25, K, { lin: true, hold: 1.1 }], [1.25, P(SW_MID), { lin: true }], [1.25, P(SW_BEAR), { lin: true, hold: 0.4 }]], 0.01); })();
+  const open = { rh: [0.07, 0, 0.6], lf: [0.15, 0.05, -0.05], soft: true }, behind = { rh: [-0.2, 0, -0.28], lf: [0.15, 0.05, -0.05], soft: true };      /* (the free hand round his chest and his back, as in the bear to crab) */
+  return both(SW_BEAR, [[0.01, null, { hold: 0.8 }], [1.25, SW_MID, { lin: true, lift: open }], [1.25, K, { lin: true, hold: 1.1, lift: behind }], [1.25, P(SW_MID), { lin: true, lift: behind }], [1.25, P(SW_BEAR), { lin: true, hold: 0.4, lift: open }]], 0.01); })();
 /* the rolls: in a ball, back onto the shoulder blades, forward onto the feet */
 const mRollSwitch = (() => {
   const U = { pl: [0, 0, 1], cl: [0, 0, 1] };

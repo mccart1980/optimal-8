@@ -122,6 +122,60 @@ def vertex_normals(V, tri):
     return vn / np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-12)
 
 
+TRUNK_BONES = ("Hips", "Spine", "Spine1", "Spine2", "Neck", "RightShoulder", "LeftShoulder")
+NEXT_BONE = {"UpLeg": "Leg", "Leg": "Foot", "Foot": "ToeBase", "Arm": "ForeArm", "ForeArm": "Hand"}
+
+
+def away_from(P, V, bone, c, head_pts):
+    """the way out of a part of him for something at c: straight away from the part's middle line (a limb's bone, the trunk's
+    spine; beyond an end of it, away from that end), or from the middle of his head. None when c is on the line itself"""
+    if bone == "Head":
+        d = c - V[head_pts].mean(0)
+    else:
+        if bone in TRUNK_BONES:
+            a, b = P["Hips"][1], P["Neck"][1]
+        else:
+            side = "Right" if bone.startswith("Right") else "Left"
+            part = bone[len(side):]
+            if part == "ToeBase":
+                a, b = P[side + "Foot"][1], P[side + "ToeBase"][1]
+            elif part in NEXT_BONE:
+                a, b = P[bone][1], P[side + NEXT_BONE[part]][1]
+            else:
+                return None
+        L = float(np.linalg.norm(b - a)); u = (b - a) / max(L, 1e-9)
+        d = c - (a + float(np.clip((c - a) @ u, 0.0, L)) * u)
+    n_ = float(np.linalg.norm(d))
+    return d / n_ if n_ > 0.015 else None
+
+
+def out_towards(P, bone, at, towards):
+    """the way out of a limb for a hand that is in it at `at`: round the limb's middle line to the side `towards` is on (his own
+    elbow: the side his arm comes from, so a hand sunk right through a thigh comes back out of the top, where the arm is)"""
+    side = "Right" if bone.startswith("Right") else "Left"
+    part = bone[len(side):]
+    if part == "ToeBase":
+        a, b = P[side + "Foot"][1], P[side + "ToeBase"][1]
+    elif part in NEXT_BONE:
+        a, b = P[bone][1], P[side + NEXT_BONE[part]][1]
+    else:
+        return None
+    L = float(np.linalg.norm(b - a)); u = (b - a) / max(L, 1e-9)
+    q = a + float(np.clip((at - a) @ u, 0.0, L)) * u
+    d = (towards - q) - ((towards - q) @ u) * u
+    n_ = float(np.linalg.norm(d))
+    return d / n_ if n_ > 0.03 else None
+
+
+def inside_depth(Pp, V, cand, Nn, window):
+    """how far each point of Pp is inside the skin at the nearest of the points cand (0 if none is within the window)"""
+    Vc = V[cand]
+    D2 = (Pp ** 2).sum(1)[:, None] + (Vc ** 2).sum(1)[None, :] - 2.0 * Pp @ Vc.T
+    jn = D2.argmin(1); near = cand[jn]
+    dn = np.sqrt(np.maximum(D2[np.arange(len(Pp)), jn], 0.0))
+    return np.where(dn < window, -np.einsum("ij,ij->i", Pp - V[near], Nn[near]), 0.0), near
+
+
 def circular_mean(vs, half=4):
     """a gentle running mean round the loop"""
     n = len(vs)
@@ -200,6 +254,10 @@ def measure(M, sk, cfg):
     self_probe = {S_: hands_of[S_] | forearms[S_] for S_ in ("R", "L")}
     self_body = {"R": ~own_arm["R"] & ~hands_of["L"] & ~forearms["L"], "L": ~own_arm["L"] & ~hands_of["R"] & ~forearms["R"]}
     self_push = np.zeros(n)
+    self_dir = {S_: np.zeros((n, 3)) for S_ in ("R", "L")}; self_amt = {S_: np.zeros(n) for S_ in ("R", "L")}; self_flat = {S_: np.zeros(n, bool) for S_ in ("R", "L")}
+    # his feet against his other leg (below): each foot, and the other leg and foot
+    leg_of = {S_: np.isin(mbs_, [n_ + "UpLeg", n_ + "Leg", n_ + "Foot", n_ + "ToeBase"]) for S_, n_ in (("R", "Right"), ("L", "Left"))}
+    footfix = np.zeros((n, 2, 3)); footneed = np.zeros((n, 2))
     free = np.zeros((n, 2), bool)
     body = np.zeros((n, 3)); held = np.zeros((n, 3)); foot = np.zeros((n, 2)); chest = np.zeros((n, 3)); head = np.zeros(n); reach = np.zeros(n)
     handfix = {"R": np.zeros((n, 3)), "L": np.zeros((n, 3))}     # each hand onto a bar it can't reach by the bar moving alone
@@ -449,30 +507,28 @@ def measure(M, sk, cfg):
                 if abs(need) > 0.002:
                     handfix[S_][i] = handfix[S_][i] + np.array([0, 0, need])
         # HIS HANDS AGAINST HIS OWN BODY. The app's figure is thin: a hand it rests on a thigh, a hip or its chest, or
-        # swings past its back, is inside a thicker man's. Each hand (and forearm) comes out the way the skin faces at
-        # the deepest point, until it rests on him (the skin gives 6 mm). A point on the forearm moves less than the
-        # hand does, so the hand goes further for it. A hand planted on the floor slides along it; a hand on a bar in
-        # both hands or on a post stays where that puts it. Read on his own skin, every frame, every pass
+        # swings past its back or its head, is inside a thicker man's. Each hand (and forearm) comes out of the part it
+        # is in, straight away from that part's middle line (so a hand deep in a thigh comes out of the side it is on,
+        # not the nearest side), until it rests on him (the skin gives 6 mm). A point on the forearm moves less than
+        # the hand does, so the hand goes further for it. A hand planted on the floor slides along it; a hand on a bar
+        # in both hands or on a post stays where that puts it. Read on his own skin, every frame, every pass
+        Nn_ = None
         if not hang and not cfg.get("hands_through"):
-            Nn_ = None
             fixed_ = {s_[0] for s_ in (hs or {})} if hold == "both" else set()
             sup_ = fr.get("sup") or [[0, 0], [0, 0]]
             post_ = fr.get("post") or [0, 0]
             for j_, S_ in enumerate(("R", "L")):
                 if S_ in fixed_ or post_[j_] > 0.5:
                     continue
-                Pp = V[self_probe[S_]]
+                pm_ = self_probe[S_]
+                Pp = V[pm_]; is_hand_ = hands_of[S_][pm_]
                 c_ = Pp.mean(0); rad_ = float(np.linalg.norm(Pp - c_, axis=1).max())
-                cand = np.where(self_body[S_] & (np.linalg.norm(V - c_, axis=1) < rad_ + 0.06))[0]
+                cand = np.where(self_body[S_] & (np.linalg.norm(V - c_, axis=1) < rad_ + 0.12))[0]
                 if not len(cand):
                     continue
                 if Nn_ is None:
                     Nn_ = vertex_normals(V, sk.tri)
-                Vc = V[cand]
-                D2 = (Pp ** 2).sum(1)[:, None] + (Vc ** 2).sum(1)[None, :] - 2.0 * Pp @ Vc.T
-                jn = D2.argmin(1); near_ = cand[jn]
-                dn = np.sqrt(np.maximum(D2[np.arange(len(Pp)), jn], 0.0))
-                dep_ = np.where(dn < 0.06, -np.einsum("ij,ij->i", Pp - V[near_], Nn_[near_]), 0.0)
+                dep_, near_ = inside_depth(Pp, V, cand, Nn_, 0.12)
                 if dep_.max() > worst.get("hand_in_body_cm", 0.0) / 100:
                     worst["hand_in_body_cm"] = float(dep_.max()) * 100
                 dep_ = dep_ - SELF_GIVE
@@ -481,14 +537,59 @@ def measure(M, sk, cfg):
                 side_ = "Right" if S_ == "R" else "Left"
                 wr_, el_ = P[side_ + "Hand"][1], P[side_ + "ForeArm"][1]
                 ax_ = wr_ - el_
-                frac_ = np.clip(((Pp - el_) @ ax_) / max(float(ax_ @ ax_), 1e-9), 0.35, 1.0)
+                frac_ = np.where(is_hand_, 1.0, np.clip(((Pp - el_) @ ax_) / max(float(ax_ @ ax_), 1e-9), 0.35, 1.0))
                 need_ = dep_ / frac_
                 k_ = int(need_.argmax())
-                push_ = Nn_[near_[k_]] * float(need_[k_])
-                if sup_[j_][0] > 0.5:
-                    push_ = push_ * np.array([1.0, 1.0, 0.0])
-                handfix[S_][i] = handfix[S_][i] + 0.8 * push_
+                bone_ = mbs_[near_[k_]]
+                ref_ = Pp[is_hand_ == is_hand_[k_]].mean(0)
+                d_ = None
+                if is_hand_[k_] and bone_ not in TRUNK_BONES and bone_ != "Head" and sup_[j_][0] <= 0.5:
+                    d_ = out_towards(P, bone_, ref_, el_)          # a hand in a leg, a foot or his other arm: out of the side his arm comes from
+                if d_ is None:
+                    d_ = away_from(P, V, bone_, ref_, regions["head"])   # his trunk or head (or a forearm): straight away from its middle
+                if d_ is None:
+                    d_ = Nn_[near_[k_]]
+                self_dir[S_][i] = d_; self_amt[S_][i] = float(need_[k_]); self_flat[S_][i] = sup_[j_][0] > 0.5
                 self_push[i] = max(self_push[i], float(need_[k_]))
+        # HIS FEET AGAINST HIS OTHER LEG. His feet are bigger than the app figure's: two feet the app sets close together
+        # (a pivot, feet passing as he changes sides) run into each other, or a foot into the other shin. Each foot moves
+        # away from the other leg's middle line, half the way each when it is foot against foot; a foot on the floor
+        # slides along it (and by one amount for the whole time it stands, set after the frames are read: it never skates)
+        # (sitting or lying, a foot tucked under the other thigh or lying against the other shin is where it belongs: the
+        # legs rest on each other there, and the rule is for feet he stands or steps on)
+        if not hang and not cfg.get("feet_through") and not (have_app and (seated_a[i] or lying_a[i])):
+            for j_, S_ in enumerate(("R", "L")):
+                O_ = "L" if S_ == "R" else "R"
+                Pf = V[feet[S_]]
+                c_ = Pf.mean(0); rad_ = float(np.linalg.norm(Pf - c_, axis=1).max())
+                cand = np.where(leg_of[O_] & (np.linalg.norm(V - c_, axis=1) < rad_ + 0.08))[0]
+                if not len(cand):
+                    continue
+                if Nn_ is None:
+                    Nn_ = vertex_normals(V, sk.tri)
+                dep_, near_ = inside_depth(Pf, V, cand, Nn_, 0.08)
+                if dep_.max() > worst.get("foot_in_leg_cm", 0.0) / 100:
+                    worst["foot_in_leg_cm"] = float(dep_.max()) * 100
+                dep_ = dep_ - 0.008
+                if dep_.max() <= 0:
+                    continue
+                k_ = int(dep_.argmax())
+                bone_ = mbs_[near_[k_]]
+                # apart sideways, along the line through his hips: the way a stance widens. Each foot to the side of the
+                # other leg it is already on (its own side when one is right on top of the other)
+                flat_ = np.array([1.0, 1.0, 0.0]) if (app_down[S_][i] or (have_app and bool(rest_a[i, j_]))) else np.ones(3)
+                foot2_ = "Foot" in bone_ or "ToeBase" in bone_
+                # apart along the line from the other foot's middle (or the point of the shin it is in) to this foot's middle;
+                # one right on top of the other: sideways, along the line through his hips, each to its own side
+                lat_ = (c_ - (V[feet[O_]].mean(0) if foot2_ else V[near_[k_]])) * flat_
+                if np.linalg.norm(lat_) < 0.02:
+                    lat_ = (P["RightUpLeg"][1] - P["LeftUpLeg"][1]) * flat_ * (1.0 if S_ == "R" else -1.0)
+                if np.linalg.norm(lat_) < 0.02:
+                    continue
+                lat_ = lat_ / np.linalg.norm(lat_)
+                amt_ = float(dep_[k_]) * (0.5 if foot2_ else 1.0)
+                footfix[i, j_] = 0.8 * lat_ * amt_
+                footneed[i, j_] = amt_
         # THE FLOOR. What rests on it is read from the app's own figure (fr["app"]: how high its joints are; fr["sup"]:
         # which hands are down), and each part of him answers to its own control, so one part's fit never lifts another off:
         #   a kneeling leg         the knee and the upper half of the shin: the body (up or down); the lower half and the foot: that foot
@@ -761,7 +862,44 @@ def measure(M, sk, cfg):
                 worst["plates_into_floor_cm"] = max(worst.get("plates_into_floor_cm", 0.0), -plate_low[i] * 100)
     measure.free = free          # which feet are off the ground, each frame (main() moves them with the body)
     measure.down, measure.knee, measure.sho = down + floor_up, knee, sho
+    # a hand passing through a part of him (an arm swung past his neck or his back as he turns over): frame by frame the way
+    # out flips from one side to the other as it goes through the middle, and the two cancel. Over such a run the hand goes
+    # round one way: from the way out as it goes in to the way out as it leaves, over the top when those are opposite
+    for S_ in ("R", "L"):
+        amt_, dir_ = self_amt[S_], self_dir[S_]
+        i_ = 0
+        while i_ < n:
+            if amt_[i_] <= 0:
+                i_ += 1; continue
+            e_ = i_
+            while e_ + 1 < n and amt_[e_ + 1] > 0:
+                e_ += 1
+            if e_ > i_ and min(float(dir_[k_] @ dir_[k_ + 1]) for k_ in range(i_, e_)) < 0.3:
+                da_, db_ = dir_[i_].copy(), dir_[e_].copy()
+                over_ = np.zeros(3)
+                if float(da_ @ db_) < -0.2:
+                    ax_ = (db_ - da_) / max(float(np.linalg.norm(db_ - da_)), 1e-9)
+                    over_ = np.array([0, 0, 1.0]) - ax_[2] * ax_
+                    over_ = over_ / max(float(np.linalg.norm(over_)), 1e-9)
+                for k_ in range(i_, e_ + 1):
+                    u_ = (k_ - i_) / (e_ - i_)
+                    v_ = (1 - u_) * da_ + u_ * db_ + 4 * u_ * (1 - u_) * over_
+                    dir_[k_] = v_ / max(float(np.linalg.norm(v_)), 1e-9)
+            i_ = e_ + 1
+        push_ = dir_ * amt_[:, None]
+        push_[self_flat[S_], 2] = 0.0
+        # the corrections are made smooth in time afterwards, which would shave the top off a short one (a hand brushing
+        # past his head for a few frames) and leave it part way in: each frame takes the biggest push within 3 frames of
+        # it, so the hand starts to give way before it touches and is fully clear at the worst moment
+        if np.abs(push_).max() > 0:
+            mag_ = np.linalg.norm(push_, axis=1)
+            idx_ = (np.arange(n)[:, None] + np.arange(-3, 4)[None, :]) % n
+            push_ = push_[idx_[np.arange(n), mag_[idx_].argmax(1)]]
+        handfix[S_] = handfix[S_] + 0.8 * push_
     measure.self_push = self_push
+    measure.footfix = footfix
+    measure.footneed = footneed
+    measure.stands = np.stack([np.asarray(app_down["R"], bool), np.asarray(app_down["L"], bool)], 1)
     measure.floor_move = bool(have_app and (seated_a.any() or lying_a.any() or rest_a.any()))     # he is down on the floor at some point
     if head0 and M.get("id") not in HEAD0:
         HEAD0[M.get("id")] = float(np.median(head0))
@@ -852,7 +990,7 @@ def main():
                 report[eid] = {"before": worst}
             n = len(M["data"])
             T = totals.setdefault(eid, {"body": np.zeros((n, 3)), "held": np.zeros((n, 3)), "foot": np.zeros((n, 2)), "chest": np.zeros((n, 3)), "head": np.zeros(n), "reach": np.zeros(n),
-                                         "hands": {"R": np.zeros((n, 3)), "L": np.zeros((n, 3))}, "knee": np.zeros((n, 2)), "sho": np.zeros((n, 2))})
+                                         "hands": {"R": np.zeros((n, 3)), "L": np.zeros((n, 3))}, "knee": np.zeros((n, 2)), "sho": np.zeros((n, 2)), "slide": np.zeros((n, 2, 3))})
             g = 1.0 if it == 0 or worst["hang"] else DAMP
             T["chest"] = T["chest"] + g * circular_mean(chest)
             T["head"] = T["head"] + circular_mean(head[:, None])[:, 0]
@@ -878,6 +1016,24 @@ def main():
                     # as it is kept out frame by frame)
                     T["hands"][s_] = gauss(T["hands"][s_], 2.0 if (cfg_all.get(eid, {}).get("hold") == "each" or T["self"]) else 1.5)
             T["foot"] = T["foot"] + foot
+            # a foot kept out of the other leg: while it stands it has one setting (the most it needs while standing there,
+            # so it never skates), and it eases to and from that as it lifts and lands
+            if np.abs(measure.footfix).max() > 0.001 or np.abs(T["slide"]).max() > 0:
+                for j_ in range(2):
+                    st_ = measure.stands[:, j_]
+                    add_ = measure.footfix[:, j_].copy()
+                    i_ = 0
+                    while i_ < n:
+                        if not st_[i_]:
+                            i_ += 1; continue
+                        e_ = i_
+                        while e_ + 1 < n and st_[e_ + 1]:
+                            e_ += 1
+                        k_ = i_ + int(measure.footneed[i_:e_ + 1, j_].argmax()); add_[i_:e_ + 1] = measure.footfix[k_, j_]
+                        i_ = e_ + 1
+                    T["slide"][:, j_] = gauss(T["slide"][:, j_] + add_, 2.0)
+                    big_ = np.linalg.norm(T["slide"][:, j_], axis=1)
+                    T["slide"][:, j_] = T["slide"][:, j_] * np.minimum(1.0, 0.10 / np.maximum(big_, 1e-9))[:, None]      # (never more than 10 cm)
             # a foot off the ground (a leg held up, a foot in the air) goes wherever the body goes, so lifting or lowering
             # the body never bends that leg (hanging, the exporter already moves the feet with the body)
             if not worst["hang"]:
@@ -898,7 +1054,8 @@ def main():
                          "feet": T["foot"].round(5).tolist(), "chest": [toapp(v).round(5).tolist() for v in T["chest"]],
                          "head": T["head"].round(5).tolist(), "reach": T["reach"].round(5).tolist(), "hang": T["hang"],
                          "hands": {s_: [toapp(v).round(5).tolist() for v in T["hands"][s_]] for s_ in ("R", "L")},
-                         "knee": T["knee"].round(5).tolist(), "sho": T["sho"].round(5).tolist()} for eid, T in totals.items()}, open(path, "w"))
+                         "knee": T["knee"].round(5).tolist(), "sho": T["sho"].round(5).tolist(),
+                         **({"slide": [[toapp(v).round(5).tolist() for v in fr_] for fr_ in T["slide"]]} if np.abs(T["slide"]).max() > 0 else {})} for eid, T in totals.items()}, open(path, "w"))
         export(out, ids, path)
     # what's left after the last pass
     for eid in ids:

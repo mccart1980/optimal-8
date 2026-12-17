@@ -198,5 +198,26 @@
  },
  "roll_2": {
   "roll": true
+ },
+ "roll_3": {
+  "roll": true
+ },
+ "bear_3": {
+  "soft_reach": true
+ },
+ "long_3": {
+  "soft_reach": true
+ },
+ "ape_3": {
+  "soft_reach": true
+ },
+ "switch_3": {
+  "soft_reach": true
+ },
+ "flow_3": {
+  "soft_reach": true
+ },
+ "kneel_1": {
+  "feet_through": true
  }
 }
