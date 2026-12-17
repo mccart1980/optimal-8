@@ -1,0 +1,53 @@
+{
+ "floor_hip": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "body_in_floor_cm": 0.6,
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.6,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "body_in_floor_cm": 0.2,
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 3.5,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 0.0,
+   "feet": 2.3
+  },
+  "movement": {
+   "largest_change_deg": 4.0,
+   "joint": "knee L",
+   "by_joint": {
+    "knee R": 3.9,
+    "hip R": 3.0,
+    "elbow R": 0.0,
+    "shoulder R": 0.0,
+    "knee L": 4.0,
+    "hip L": 2.9,
+    "elbow L": 0.0,
+    "shoulder L": 0.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 4.0 degrees (knee L); 12 at most for the arms, 20 for the hips and knees as he rests on the floor"
+  }
+ }
+}
