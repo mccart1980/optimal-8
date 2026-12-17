@@ -1,0 +1,22 @@
+[
+ {
+  "id": "depth_jump",
+  "name": "Depth jump",
+  "pass": false
+ },
+ {
+  "id": "shotput_throw",
+  "name": "Rotational shot-put throw",
+  "pass": true
+ },
+ {
+  "id": "hook_throw",
+  "name": "Hook throw",
+  "pass": true
+ },
+ {
+  "id": "far_throw",
+  "name": "Rotational throw for distance",
+  "pass": true
+ }
+]

@@ -1,0 +1,30 @@
+[
+ {
+  "id": "depth_jump",
+  "name": "Depth jump",
+  "frames": 100,
+  "fps": 30,
+  "seconds": 3.34
+ },
+ {
+  "id": "shotput_throw",
+  "name": "Rotational shot-put throw",
+  "frames": 72,
+  "fps": 30,
+  "seconds": 2.4
+ },
+ {
+  "id": "hook_throw",
+  "name": "Hook throw",
+  "frames": 72,
+  "fps": 30,
+  "seconds": 2.4
+ },
+ {
+  "id": "far_throw",
+  "name": "Rotational throw for distance",
+  "frames": 74,
+  "fps": 30,
+  "seconds": 2.47
+ }
+]
