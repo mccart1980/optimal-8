@@ -1,0 +1,71 @@
+[
+ {
+  "id": "dead_hang",
+  "name": "Dead hang",
+  "frames_expected": 150,
+  "frames_rendered": 150,
+  "checks": {
+   "movement true to the app": {
+    "pass": true,
+    "detail": "largest change to a joint's bend 1.2 degrees (elbow L); 12 at most"
+   },
+   "every frame rendered": {
+    "pass": true,
+    "detail": "all there"
+   },
+   "30 fps, one repetition": {
+    "pass": true,
+    "detail": "150 frames at 30/1 fps, 5.00 s, 1080x1080, h264 yuv420p"
+   },
+   "seamless loop": {
+    "pass": true,
+    "detail": "last frame to first 1.86; ordinary step up to 2.13"
+   },
+   "no blank frames": {
+    "pass": true,
+    "detail": "none"
+   },
+   "nothing through the floor": {
+    "pass": true,
+    "detail": "deepest 0.0 cm"
+   },
+   "body not inside the equipment": {
+    "pass": true,
+    "detail": "deepest 0.0 cm (a bench pad may give up to 2 cm)"
+   },
+   "bar on the body, not in it": {
+    "pass": true,
+    "detail": "deepest 0.0 cm (skin gives up to 1 cm under a bar)"
+   },
+   "hands on the bar": {
+    "pass": true,
+    "detail": "the bar at most 0.0 cm from its place across the base of the fingers"
+   },
+   "fingers round the bar, not through it": {
+    "pass": true,
+    "detail": "fingers at most 0.0 cm into the bar's surface (0.8 allowed); the base of the hand, where the skin folds round the bar, 1.5 cm (2.0 allowed)"
+   },
+   "head clear of the bar": {
+    "pass": true,
+    "detail": "deepest 0.0 cm"
+   }
+  },
+  "video": {
+   "codec": "h264",
+   "size": "1080x1080",
+   "fps": "30/1",
+   "frames": 150,
+   "pix_fmt": "yuv420p",
+   "seconds": 5.0
+  },
+  "contacts": {
+   "floor_sink_cm": 0.0,
+   "into_equipment_cm": 0.0,
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "pass": true
+ }
+]
