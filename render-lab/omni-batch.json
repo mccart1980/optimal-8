@@ -1,8 +1,8 @@
 {
- "_about": "Knee to wall: Google never moved the knee to the wall, so the clip will be made between two checked pictures (start, and the knee touching the wall). First the end picture, an edit of the checked start picture.",
+ "_about": "Knee to wall from two checked pictures posed from our own film: the start (knee back) and the end (kneecap touching the wall). The clip will be made between them.",
  "aspect_ratio": "16:9",
  "jobs": [
-  {"mode": "edit", "edits": [{"exercise": "knee_wall", "from": "knee_wall-3.jpg", "change": "his front (right) knee now drives forward over his toes until the front of the kneecap touches the wall; his front foot stays exactly where it is with the heel flat on the floor; his back knee stays on the floor; his hand stays resting on top of his front thigh."}],
-   "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 0.6}
+  {"mode": "stills", "exercises": ["knee_wall", "knee_wall_end"], "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 0.7,
+   "poses": {"knee_wall": {"film": "output/films/knee_wall.mp4", "t": 0.0}, "knee_wall_end": {"film": "output/films/knee_wall.mp4", "t": 4.0}}}
  ]
 }

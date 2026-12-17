@@ -365,7 +365,7 @@
     "shins"
    ],
    "one_side": "on the front leg only",
-   "start": "half-kneeling facing a plain flat wall: his right foot flat on the floor a hand's length from the wall, right knee bent above it, his left knee on the floor behind him, chest up, his right hand resting on top of his right thigh.",
+   "start": "half-kneeling facing a plain flat wall: his right foot flat on the floor close to the wall, heel down, his right shin upright and his knee a short way back from the wall, his left knee on the floor behind him, chest up, his right hand resting on top of his right thigh.",
    "views": [
     "[0-5s] a side view from his right at knee height, the wall in front of him.",
     "[5-10s] cut to a closer side view from his right of the front foot, knee and the wall: the heel flat, the knee touching the wall.",
@@ -485,6 +485,27 @@
     "shoe balanced on the fist, arm vertical all the way",
     "elbow, hand, hips up, leg swept back to kneel",
     "stands all the way up"
+   ]
+  },
+  "knee_wall_end": {
+   "name": "Loaded knee to wall (knee at the wall)",
+   "camera": "a side view from his right at knee height, his whole body and the wall in frame",
+   "action": "Knee to wall. Half-kneeling facing the wall, he drives the front knee slowly forward over his toes until it touches the wall, keeping the front heel flat on the floor, then eases back. Three slow reps. The wall never moves. His front foot stays where it is, a hand's length from the wall; only the knee travels forward over the toes until the kneecap touches the wall. There is a clear gap of about 15 cm between his toes and the wall the whole time; only the knee reaches the wall.",
+   "red": [
+    "calves",
+    "shins"
+   ],
+   "one_side": "on the front leg only",
+   "start": "half-kneeling facing a plain flat wall: his right foot flat on the floor close to the wall, heel down, his right knee driven forward over his toes so the kneecap touches the wall, his left knee on the floor behind him, chest up, his right hand resting on top of his right thigh.",
+   "views": [
+    "[0-5s] a side view from his right at knee height, the wall in front of him.",
+    "[5-10s] cut to a closer side view from his right of the front foot, knee and the wall: the heel flat, the knee touching the wall.",
+    "[10-15s] cut to a three-quarter view from behind his right shoulder at hip height, looking past him to the wall: the knee over the toes touching the wall."
+   ],
+   "words": [
+    "Half-kneeling, front foot a short way from the wall",
+    "Drive the front knee forward over your toes to the wall",
+    "The heel stays down"
    ]
   }
  },
