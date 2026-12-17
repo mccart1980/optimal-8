@@ -129,6 +129,11 @@ def measure(M, sk, cfg):
     # so each leg is set on the floor by its lowest point, calf or heel, and the body rests on the seat it sits on
     legs_rest = bool(cfg.get("legs_rest"))
     share_feet = bool(cfg.get("share_feet"))
+    floor_contacts = bool(cfg.get("floor_contacts"))
+    knees = {"R": sk.points_of("RightUpLeg") & (np.linalg.norm(sk.bind - sk.athlete.h["RightLeg"], axis=1) < 0.08),
+             "L": sk.points_of("LeftUpLeg") & (np.linalg.norm(sk.bind - sk.athlete.h["LeftLeg"], axis=1) < 0.08)}
+    hands_of = {"R": np.char.find(sk.main_bone.astype(str), "RightHand") >= 0, "L": np.char.find(sk.main_bone.astype(str), "LeftHand") >= 0}
+    seat = sk.points_of("Hips", "RightUpLeg", "LeftUpLeg")
     clear_box = bool(cfg.get("clear_box"))
     box_lift = np.zeros((n, 2))       # a foot in the air over a box (stepping off it) kept out of it
     shins = {"R": sk.points_of("RightLeg"), "L": sk.points_of("LeftLeg")}
@@ -315,6 +320,25 @@ def measure(M, sk, cfg):
         if low_body < 0 and not rests:
             body[i] = body[i] + np.array([0, 0, -low_body])
             low_body = 0.0
+        if floor_contacts and not rests:
+            # kneeling, sitting or on his hands on the floor: where the app has a knee, the seat or a hand down on the
+            # floor, he rests on it instead of hovering over it (the app's pose can hold his bigger knee a few cm up).
+            # The body comes down until the nearest of them touches, never past anything else; the feet stay planted
+            j_ = fr["joints"]
+            down = []
+            for side in ("R", "L"):
+                if j_["kn" + side][1] < 0.16:
+                    down.append(shins[side] | knees[side])
+                if j_["wr" + side][1] < 0.08:
+                    down.append(hands_of[side])
+            if j_["p"][1] < 0.18:
+                down.append(seat)
+            if down:
+                d_ = min(float(V[m, 2].min()) for m in down) + body[i][2]
+                d_ = min(d_, low_body)
+                if d_ > 0.003:
+                    body[i] = body[i] + np.array([0, 0, -d_])
+                    low_body -= d_
         # each sole on the ground it stands on: the floor, or the top of a box under it. The feet are where the app's leg
         # solver reaches for, so each foot is set on the ground by itself. When every foot on the ground floats (the app's
         # feet sit a little high for the athlete) and nothing else holds him up, the body comes down by the smallest gap
@@ -534,7 +558,7 @@ def main():
         # the limit: 12 degrees for every joint. Where the app has him sitting or lying in the floor (he is bigger than the
         # app's figure, so resting on the floor lifts his hips while his feet stay down), his hips and knees may bend up
         # to 20 degrees more or less than the app's, as a bigger body's must; his arms still 12
-        on_floor = (before.get("body_in_floor_cm") or 0.0) >= 1.0
+        on_floor = (before.get("body_in_floor_cm") or 0.0) >= 1.0 or bool(cfg_all.get(eid, {}).get("floor_contacts"))   # kneeling or sitting set down onto the floor counts too
         limit = {k: (LEG_ON_FLOOR if on_floor and k.split()[0] in ("hip", "knee") else MOVE_LIMIT) for k in diff}
         over = {k: v for k, v in diff.items() if v > limit[k]}
         report[eid]["movement"] = {"largest_change_deg": diff[worst_k], "joint": worst_k, "by_joint": diff, "pass": not over,
