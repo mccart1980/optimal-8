@@ -1,0 +1,16 @@
+[
+ {
+  "id": "seated_reach",
+  "name": "Seated reach",
+  "frames": 408,
+  "fps": 30,
+  "seconds": 13.61
+ },
+ {
+  "id": "hip_march_3",
+  "name": "Seated hip march",
+  "frames": 295,
+  "fps": 30,
+  "seconds": 9.84
+ }
+]

@@ -1,0 +1,104 @@
+{
+ "seated_reach": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.5,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "body_in_floor_cm": 2.5,
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "body_in_floor_cm": 0.8,
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 2.8,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 0.0,
+   "feet": 2.5
+  },
+  "movement": {
+   "largest_change_deg": 5.4,
+   "joint": "hip R",
+   "by_joint": {
+    "knee R": 3.2,
+    "hip R": 5.4,
+    "elbow R": 0.0,
+    "shoulder R": 0.0,
+    "knee L": 3.2,
+    "hip L": 5.4,
+    "elbow L": 0.0,
+    "shoulder L": 0.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 5.4 degrees (hip R); 12 at most for the arms, 20 for the hips and knees as he rests on the floor"
+  }
+ },
+ "hip_march_3": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.4,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "body_in_floor_cm": 2.4,
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "body_in_floor_cm": 0.8,
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 2.9,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 0.0,
+   "feet": 3.7
+  },
+  "movement": {
+   "largest_change_deg": 6.4,
+   "joint": "hip R",
+   "by_joint": {
+    "knee R": 3.5,
+    "hip R": 6.4,
+    "elbow R": 0.0,
+    "shoulder R": 0.0,
+    "knee L": 3.4,
+    "hip L": 6.3,
+    "elbow L": 0.0,
+    "shoulder L": 0.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 6.4 degrees (hip R); 12 at most for the arms, 20 for the hips and knees as he rests on the floor"
+  }
+ }
+}

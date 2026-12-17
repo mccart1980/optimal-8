@@ -1,0 +1,12 @@
+[
+ {
+  "id": "seated_reach",
+  "name": "Seated reach",
+  "pass": true
+ },
+ {
+  "id": "hip_march_3",
+  "name": "Seated hip march",
+  "pass": true
+ }
+]
