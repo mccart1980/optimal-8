@@ -5,6 +5,7 @@ import App, { sessionCatalog } from "./App.jsx";
 import { MOVES } from "./moves.js";
 import { GYM_NAMES, GYM_IDS, GYM_ID_NAMES, GYM_LADDERS } from "./showme.js";
 import { cuesOf } from "./cardwords.js";
+import { STUDIO_GOOGLE } from "./studio-google.js";
 
 /* ================================================================
    SHOW ME IN THE GYM (brief 53): `npm test` stops unless
@@ -59,10 +60,12 @@ function figures(card) {
     const s = screen.getByTestId("showme"), id = s.getAttribute("data-figure");
     expect(s.parentNode).toBe(document.body);
     expect(within(s).getByTestId("showme-name").textContent).toBe(MOVES[id].name.toUpperCase());
-    expect(within(s).getByTestId("showme-note").textContent).toBe(MOVES[id].note + ".");
+    /* (brief 75) a move with a Google studio clip shows the clip's own instructions; a left-side card still opens the drawing, with the card's note */
+    const note = s.getAttribute("data-flip") !== "1" && Object.hasOwn(STUDIO_GOOGLE, id) ? STUDIO_GOOGLE[id].note : MOVES[id].note;
+    expect(within(s).getByTestId("showme-note").textContent).toBe(note + ".");
     /* (brief 62) the cues one to a line, in the lead size */
     const cues = [...within(s).getByTestId("showme-note").querySelectorAll("[data-cue]")];
-    expect(cues.map((c) => c.textContent)).toEqual(cuesOf(MOVES[id].note));
+    expect(cues.map((c) => c.textContent)).toEqual(cuesOf(note));
     cues.forEach((c) => expect(c.style.fontSize).toBe("22px"));
     fireEvent.click(within(s).getByTestId("showme-close"));
     expect(screen.queryByTestId("showme")).toBe(null);

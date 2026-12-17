@@ -5,7 +5,7 @@ import { MOVES } from "./moves.js";
 import { cuesOf } from "./cardwords.js";
 
 // the views a clip can have; a clip shows its own views in its own order (config.views)
-const ALL_VIEWS = [["front", "FRONT"], ["quarter", "3/4"], ["side", "SIDE"], ["quarter_l", "3/4 LEFT"], ["above", "ABOVE"], ["close", "CLOSE"]];
+const ALL_VIEWS = [["front", "FRONT"], ["quarter", "3/4"], ["side", "SIDE"], ["quarter_l", "3/4 LEFT"], ["above", "ABOVE"], ["close", "CLOSE"], ["high", "HIGH"], ["head", "HEAD END"], ["feet", "FEET END"]];
 const btn = (active) => ({ ...dsp, flex: 1, minWidth: 0, minHeight: 48, padding: "8px 5px", border: "1px solid " + (active ? C.chalk : C.line), borderRadius: RAD.m, background: active ? C.chalk : soft(C.ash), color: active ? C.on : C.chalk, fontWeight: 800, fontSize: FS.body, cursor: "pointer" });
 
 // Reusable viewer for individually approved, fixed-angle studio clips.
