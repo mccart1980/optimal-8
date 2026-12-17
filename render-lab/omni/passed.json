@@ -1,0 +1,11 @@
+{
+ "_about": "The Google clips that passed every check, including every point of the move's 'must' list, looked at frame by frame. Only these go to the app (render-lab/omni/app_pack.py).",
+ "bear_walk": "bear_walk/bear_walk-6.mp4",
+ "crab_walk": "crab_walk/crab_walk-2.mp4",
+ "bear_crab": "bear_crab/bear_crab-2.mp4",
+ "getup_1": "getup_1/getup_1-1.mp4",
+ "deep_squat_1": "deep_squat_1/deep_squat_1-1.mp4",
+ "cossack_1": "cossack_1/cossack_1-5.mp4",
+ "flow_1": "flow_1/flow_1-3.mp4",
+ "low_walk": "low_walk/low_walk-2.mp4"
+}

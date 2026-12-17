@@ -32,7 +32,7 @@
   "high_bear": {
    "name": "High bear walk",
    "camera": "a side view from his right at hip height, his whole body in frame with space around it",
-   "action": "High bear walk. Hips high, knees soft, heels reaching down, arms straight. He walks forward in short steps, pressing the floor away, the opposite hand and foot moving together. The right hand and the left foot leave the floor at the same moment and land at the same moment; then the left hand and the right foot do the same. Never one hand or one foot on its own. A smooth, continuous, flowing rhythm, about one step a second, his weight shifting naturally from side to side; no pauses and no stiffness. Eight steps, the hips staying high and level. His hips stay pushed HIGH the whole time, his body an upside-down V with the legs nearly straight; they never drop into a crouch.",
+   "action": "High bear walk. Hips high, knees soft, heels reaching down, arms straight. He walks forward in short steps, pressing the floor away, the opposite hand and foot moving together. The right hand and the left foot leave the floor at the same moment and land at the same moment; then the left hand and the right foot do the same. Never one hand or one foot on its own. A smooth, continuous, flowing rhythm, about one step a second, his weight shifting naturally from side to side; no pauses and no stiffness. Eight steps, the hips staying high and level. His hips stay pushed HIGH the whole time, his body an upside-down V with the legs nearly straight; they never drop into a crouch. In EVERY camera angle his hips stay high above his shoulders, legs nearly straight, an upside-down V.",
    "red": [
     "front_delts",
     "side_delts",
@@ -146,7 +146,7 @@
   "gorilla": {
    "name": "Gorilla shuffle",
    "camera": "a front view at hip height, his whole body in frame with space on both sides",
-   "action": "Gorilla shuffle. Staying low in the deep squat the whole time, he moves sideways to his right: both hands step a short way to the side and take his weight, then his feet shuffle after them one at a time, heels landing flat. Three shuffles to his right, then three back to his left. A smooth, steady rhythm; his hips never rise. His hips stay LOW, below his knees, the whole time; he never stands up and never steps into a lunge.",
+   "action": "Gorilla shuffle. Staying low in the deep squat the whole time, he moves sideways to his right: both hands step a short way to the side and take his weight, then his feet shuffle after them one at a time, heels landing flat. Three shuffles to his right, then three back to his left. A smooth, steady rhythm; his hips never rise. His hips stay LOW, below his knees, the whole time; he never stands up and never steps into a lunge. In EVERY camera angle his hips stay below his knees; he never rises, never straightens his legs.",
    "red": [
     "front_delts",
     "side_delts",
@@ -207,7 +207,7 @@
   "reach_roll": {
    "name": "Reaching roll",
    "camera": "a high three-quarter view from beside his feet, looking down at him, his whole body in frame",
-   "action": "Reaching roll. Lying on his back, arms long above his head, he reaches ONLY his right arm across his body towards the floor on his left and lets it pull him over: first the arm, then the head, then the shoulder, the ribs and finally the hips follow in turn until he is face down. His left arm and both legs stay long and heavy and do nothing. Then he reaches the same right arm back behind him and rolls home onto his back the same way, so the clip ends with him lying on his back. Slow and smooth. Timing: [0-6s] the roll onto his front; [6-8s] he rests face down; [8-15s] he rolls back onto his back.",
+   "action": "Reaching roll. Lying on his back, arms long above his head, he reaches ONLY his right arm across his body towards the floor on his left and lets it pull him over: first the arm, then the head, then the shoulder, the ribs and finally the hips follow in turn until he is face down. His left arm and both legs stay long and heavy and do nothing. Then he reaches the same right arm back behind him and rolls home onto his back the same way, so the clip ends with him lying on his back. Slow and smooth. Timing: [0-6s] the roll onto his front; [6-8s] he rests face down; [8-15s] he rolls back onto his back. His left arm stays on the floor above his head the whole time; only the right arm moves. The coral is only on his right side.",
    "red": [
     "obliques",
     "rear_delts",
@@ -234,7 +234,7 @@
   "balance": {
    "name": "One-leg balance",
    "camera": "a three-quarter front view from his right at waist height, his whole body in frame",
-   "action": "One-leg balance. He stands tall on his right leg with his arms folded across his chest, the left foot lifted a little off the floor beside the right ankle. He stays very still, only tiny natural adjustments in the standing ankle, breathing calmly. The lifted foot never touches the floor: he stays on one leg for the whole clip, in every camera angle.",
+   "action": "One-leg balance. He stands tall on his right leg with his arms folded across his chest, the left foot lifted a little off the floor beside the right ankle. He stays very still, only tiny natural adjustments in the standing ankle, breathing calmly. The lifted foot never touches the floor: he stays on one leg for the whole clip, in every camera angle. In every camera angle his whole body is in frame, the lifted foot clearly off the floor.",
    "red": [
     "calves",
     "shins"
@@ -242,9 +242,9 @@
    "one_side": "on the standing leg only",
    "start": "standing tall on his right leg, arms folded across his chest, his left foot lifted a few centimetres off the floor beside his right ankle, eyes open looking ahead.",
    "views": [
-    "[0-5s] a three-quarter front view from his right at waist height.",
-    "[5-10s] cut to a closer side view from his right at knee height: the standing foot and ankle making tiny adjustments.",
-    "[10-15s] cut to a front view at chest height."
+    "[0-5s] a three-quarter front view from his right at waist height, his whole body in frame.",
+    "[5-10s] cut to a side view from his right at waist height, his whole body in frame.",
+    "[10-15s] cut to a front view at waist height, his whole body in frame."
    ],
    "words": [
     "Stand on one leg, arms folded",
@@ -285,7 +285,7 @@
   "kneel_1": {
    "name": "90/90 to kneeling",
    "camera": "a three-quarter front view from his right at chest height, his whole body in frame",
-   "action": "90/90 to kneeling. From the 90/90 seat, hands down to help, he rises up onto both knees and kneels tall, hips forward, then sits back down to the other side so the legs swap into the 90/90 the other way. Then he rises again and sits back to the first side. Slow, smooth and controlled. At the top he kneels tall: hips straight above his knees, chest up. Then he sits down to the OTHER side, so the legs swap into the 90/90 the other way.",
+   "action": "90/90 to kneeling. From the 90/90 seat, hands down to help, he rises up onto both knees and kneels tall, hips forward, then sits back down to the other side so the legs swap into the 90/90 the other way. Then he rises again and sits back to the first side. Slow, smooth and controlled. At the top he kneels tall: hips straight above his knees, chest up. Then he sits down to the OTHER side, so the legs swap into the 90/90 the other way. He never sits cross-legged and never goes onto his hands and knees.",
    "red": [
     "glutes"
    ],
@@ -308,8 +308,8 @@
   },
   "floor_stand_1": {
    "name": "Floor to standing",
-   "camera": "a three-quarter front view from his right at chest height, far enough back that his whole body, head to feet, stays in frame when he stands",
-   "action": "Floor to standing. From sitting cross-legged, he puts one hand on the floor beside him to help and stands up slowly, taking about four seconds, until he stands tall; then he sits back down to cross-legged the same way, one hand on the floor, taking about four seconds. Then once more. Smooth and slow, never a jump. ONLY ONE hand goes to the floor; the other stays free. Standing up takes about four seconds and sitting down about four seconds: slow, never a jump or a drop.",
+   "camera": "a wide shot from far back, three-quarter front from his right at chest height; clear space above his head even when he stands",
+   "action": "Floor to standing. From sitting cross-legged, he puts one hand on the floor beside him to help and stands up slowly, taking about four seconds, until he stands tall; then he sits back down to cross-legged the same way, one hand on the floor, taking about four seconds. Then once more. Smooth and slow, never a jump. ONLY ONE hand goes to the floor; the other stays free. Standing up takes about four seconds and sitting down about four seconds: slow, never a jump or a drop. The camera is far back: there is always clear space above his head and below his feet, even when he stands tall.",
    "red": [
     "quads",
     "glutes"
@@ -334,7 +334,7 @@
   "hip_march_1": {
    "name": "Seated hip march",
    "camera": "a side view from his right at floor-to-chest height, his whole body in frame",
-   "action": "Seated hip march. Sitting tall, without leaning back, he lifts his straight right leg so the heel rises about 5 cm off the floor, holds it still for two seconds, and lowers it slowly. Three times in all. His chest stays up and his hands stay beside his hips. He stays sitting on the floor the whole time and never stands. Only the heel lifts, about 5 cm, the leg staying straight.",
+   "action": "Seated hip march. Sitting tall, without leaning back, he lifts his straight right leg so the heel rises about 5 cm off the floor, holds it still for two seconds, and lowers it slowly. Three times in all. His chest stays up and his hands stay beside his hips. He stays sitting on the floor the whole time and never stands. Only the heel lifts, about 5 cm, the leg staying straight. The heel rises ONLY about 5 cm, barely off the floor; the leg never lifts higher than that.",
    "red": [
     "hip_flexors"
    ],
@@ -359,7 +359,7 @@
   "knee_wall": {
    "name": "Loaded knee to wall",
    "camera": "a side view from his right at knee height, his whole body and the wall in frame",
-   "action": "Knee to wall. Half-kneeling facing the wall, he drives the front knee slowly forward over his toes until it touches the wall, keeping the front heel flat on the floor, then eases back. Three slow reps. The wall never moves. His front foot stays where it is, a hand's length from the wall; only the knee travels forward over the toes until the kneecap touches the wall.",
+   "action": "Knee to wall. Half-kneeling facing the wall, he drives the front knee slowly forward over his toes until it touches the wall, keeping the front heel flat on the floor, then eases back. Three slow reps. The wall never moves. His front foot stays where it is, a hand's length from the wall; only the knee travels forward over the toes until the kneecap touches the wall. There is a clear gap of about 15 cm between his toes and the wall the whole time; only the knee reaches the wall.",
    "red": [
     "calves",
     "shins"
@@ -411,7 +411,7 @@
   "copen_1": {
    "name": "Copenhagen lifts",
    "camera": "a front view at bench height, facing his chest, his whole body and the bench in frame",
-   "action": "Copenhagen lifts. His top knee and shin stay resting on the bench the whole time. He lifts his hips until his body is a straight line from head to knee, holds still for three seconds, then lowers until his hip touches the floor. Twice. Slow and controlled; the bench never moves. The movement must be clear: [0-3s] he lowers his hips until his bottom hip touches the floor; [3-6s] he lifts his hips up to a straight line and holds 3 seconds; then he lowers and lifts again.",
+   "action": "Copenhagen lifts. His top knee and shin stay resting on the bench the whole time. He lifts his hips until his body is a straight line from head to knee, holds still for three seconds, then lowers until his hip touches the floor. Twice. Slow and controlled; the bench never moves. The movement must be clear: [0-3s] he lowers his hips until his bottom hip touches the floor; [3-6s] he lifts his hips up to a straight line and holds 3 seconds; then he lowers and lifts again. The hips move through a big, clearly visible range: right down to the floor and right up to the straight line.",
    "red": [
     "adductors"
    ],
@@ -436,7 +436,7 @@
   "star_1": {
    "name": "Star side plank",
    "camera": "a front view at floor height, facing his chest, his whole body in frame",
-   "action": "Star side plank from the knee. Holding the side plank with his hips up, he lifts his straight top leg about 30 cm, toes pointing forward, holds still for three seconds, and lowers it slowly. Twice. His hips never drop. The top foot rises only about 30 cm, to about the height of his hip and never higher.",
+   "action": "Star side plank from the knee. Holding the side plank with his hips up, he lifts his straight top leg about 30 cm, toes pointing forward, holds still for three seconds, and lowers it slowly. Twice. His hips never drop. The top foot rises only about 30 cm, to about the height of his hip and never higher. His bottom knee stays on the floor the whole time; he never lifts onto his feet.",
    "red": [
     "glutes",
     "obliques"
