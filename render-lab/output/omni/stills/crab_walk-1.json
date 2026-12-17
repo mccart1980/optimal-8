@@ -1,0 +1,64 @@
+{
+ "exercise": "crab_walk",
+ "take": 1,
+ "model": "gemini-3.1-flash-image",
+ "attempt": 1,
+ "http": 200,
+ "prompt": "A single high-detail still frame, 16:9, for an exercise app: the opening position of the exercise. The athlete is the character in the reference images, which show only his look (face, build, skin, shorts), not his pose. A bald, smooth, semi-realistic 3D anatomical fitness figure with a sharp jawline, defined brow and cheekbones and a focused, neutral expression; no facial hair, no visible skin pores. Lean, muscular athletic build with crisp muscle separation in the shoulders, chest, core, arms, forearms, glutes, quads, hamstrings and calves. Matte light silver-grey skin. Minimal black athletic compression shorts. Barefoot. Setting: a dark charcoal-to-black studio with moody top lighting and rim lighting that carves out the muscle definition, a clean, uncluttered dark matte studio floor, and soft, out-of-focus gym depth far behind. Colour: ONLY the triceps, the back of the shoulders, the glutes and the hamstrings (back of the thighs) are shaded warm reddish-orange coral, the same on the left and the right side. Everything else is plain matte silver-grey with no coral or red on it at all, including the chest (pectorals), the front of the shoulders, the side of the shoulders, the trapezius, the lats and the upper back, the biceps, the forearms, the abdominals, the obliques, the lower back, the hip flexors, the quadriceps (front of the thighs), the inner thighs (adductors), the calves and the shins. The coral stays on exactly those muscles the whole time. Hands with five separate fingers, feet with five toes, flat on the floor where they touch it. Nothing passes through anything. No text, no logos. Camera: a side view from his right at hip height, his whole body in frame with space around it. Position: sitting facing up, hands flat on the floor behind his hips with the fingers pointing back towards his feet, arms straight, feet flat on the floor in front with the knees bent to about 90 degrees, hips lifted a few centimetres off the floor, chest open, looking forward. His front and his face point up and forward, never down.",
+ "settings": {
+  "type": "image",
+  "mime_type": "image/jpeg",
+  "aspect_ratio": "16:9",
+  "image_size": "2K"
+ },
+ "response": {
+  "id": "v1_ChdEQXNrYTlibEdiZkpqZG9QMWNqRnlRWRIXREFza2E5YmxHYmZKamRvUDFjakZ5UVk",
+  "status": "completed",
+  "usage": {
+   "total_tokens": 4715,
+   "total_input_tokens": 2711,
+   "input_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 2240
+    },
+    {
+     "modality": "text",
+     "tokens": 471
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 2004,
+   "output_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 1680
+    }
+   ],
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 0,
+   "initial_input_tokens": 2711
+  },
+  "created": "2026-12-17T16:17:28Z",
+  "updated": "2026-12-17T16:17:28Z",
+  "service_tier": "standard",
+  "steps": [
+   {
+    "signature": "<3356808 characters>",
+    "type": "thought"
+   },
+   {
+    "content": [
+     {
+      "data": "<2022152 characters>",
+      "mime_type": "image/jpeg",
+      "type": "image"
+     }
+    ],
+    "type": "model_output"
+   }
+  ],
+  "object": "interaction",
+  "model": "gemini-3.1-flash-image"
+ }
+}
