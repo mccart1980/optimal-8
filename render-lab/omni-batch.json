@@ -1,9 +1,15 @@
 {
- "_about": "Knee to wall: a start picture made from the checked end picture (same camera, same wall), with the knee brought back, so the clip between them needs no camera move.",
+ "_about": "Level 2, round 1: start pictures for 11 moves (2 takes each; get-up and Cossack posed from our own films), the dumbbell added to both knee-to-wall pictures, and clips for the 4 moves whose start picture already passed (bear every direction, side kick, floor to standing no hands, travelling ape). Every request is held to the spending lock.",
  "aspect_ratio": "16:9",
  "jobs": [
-  {"mode": "edit", "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 0.4,
-   "edits": [{"exercise": "knee_wall", "from": "knee_wall_end-1.jpg",
-     "change": "bring his right knee back so his right shin is upright, straight above his ankle, with a clear gap of about 10 cm between his kneecap and the wall. His right foot stays exactly where it is, flat on the floor. His hands stay resting on top of his right thigh. The camera, the framing, the wall, the floor, his back leg and the coral calf stay exactly the same."}]}
+  {"mode": "stills", "exercises": ["crab_2", "long_2", "squat_2", "roll_2", "deep_squat_2", "kneel_2", "hip_march_2", "cossack_2", "copen_2", "star_2", "getup_2"],
+   "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 3.5,
+   "poses": {"cossack_2": {"film": "output/films/cossack_2.mp4", "t": 3.0}, "getup_2": {"film": "output/films/getup_2.mp4", "t": 0.3}}},
+  {"mode": "edit", "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 0.7,
+   "edits": [
+    {"exercise": "knee_wall_w", "from": "knee_wall-7.jpg", "change": "add a black hexagonal 10 kg dumbbell lying across the top of his right thigh just above the knee, both his hands resting on it holding it in place. His legs, his knee, his feet, the wall and the camera do not move."},
+    {"exercise": "knee_wall_w", "from": "knee_wall_end-1.jpg", "change": "add a black hexagonal 10 kg dumbbell lying across the top of his right thigh just above the knee, both his hands resting on it holding it in place. His legs, his knee touching the wall, his feet, the wall and the camera do not move."}]},
+  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["bear_2", "switch_2", "floor_stand_2", "ape_2"],
+   "takes": 1, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 7.5}
  ]
 }

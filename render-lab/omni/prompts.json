@@ -507,6 +507,423 @@
     "Drive the front knee forward over your toes to the wall",
     "The heel stays down"
    ]
+  },
+  "long_2": {
+   "name": "Elephant walk",
+   "red": [
+    "hamstrings",
+    "calves",
+    "front_delts"
+   ],
+   "camera": "a side view from his right at hip height, his whole body in frame with space around it",
+   "start": "on his hands and the balls of his feet, hips pushed high so his body makes an upside-down V, both legs completely straight with the knees locked, heels pressing down towards the floor, arms straight, hands flat under his shoulders with the fingers spread and pointing forward, head between his arms.",
+   "views": [
+    "[0-5s] a side view from his right at hip height, the camera travelling alongside him.",
+    "[5-10s] cut to a three-quarter front view from his right at hip height, travelling with him.",
+    "[10-15s] cut to a low side view from his right of his legs and feet, travelling with him: legs straight, heels pressing down."
+   ],
+   "action": "Elephant walk. Hips high, legs completely straight with the knees locked the whole time, heels pressing down towards the floor, arms straight. He walks forward slowly, the SAME-side hand and foot moving together: his right hand and right foot step forward together, then his left hand and left foot step forward together. Slow, about one step every two seconds, smooth and controlled. His knees never bend and his hips stay high.",
+   "words": [
+    "Legs and arms straight, hips high",
+    "Heels pressing towards the floor",
+    "The same-side hand and foot move together, slowly"
+   ],
+   "must": [
+    "legs straight, knees never bend",
+    "heels pressing towards the floor",
+    "the same-side hand and foot step together (right with right, left with left)"
+   ]
+  },
+  "bear_2": {
+   "name": "Bear walk, every direction",
+   "red": [
+    "front_delts",
+    "side_delts",
+    "triceps",
+    "abs",
+    "quads"
+   ],
+   "camera": "a wide three-quarter front view from his right at hip height, his whole body in frame with plenty of space around it",
+   "start": "on his hands and the balls of his feet, hands flat on the floor directly under his shoulders with the fingers spread and pointing forward, feet under his hips, knees bent to 90 degrees and hovering about 5 cm above the floor, back flat and level, hips a little higher than his shoulders, head neutral looking at the floor just ahead.",
+   "views": [
+    "[0-5s] a wide three-quarter front view from his right at hip height, the camera travelling with him as he walks forward.",
+    "[5-10s] cut to a wide side view from his right at hip height as he walks backward.",
+    "[10-15s] cut to a wide front view at hip height as he walks sideways to his right and then to his left."
+   ],
+   "action": "Bear walk in every direction. Knees bent and hovering about 5 cm above the floor the whole time, hips a little higher than his shoulders, back flat, head neutral, the opposite hand and foot always moving together. Three steps forward; then three steps backward; then three steps sideways to his right; then three steps sideways to his left. Smooth and steady, about one step a second, hands landing quietly. His knees never touch the floor.",
+   "words": [
+    "Bear walk: knees off the floor, back flat",
+    "Forward, then backward",
+    "Then sideways each way"
+   ],
+   "must": [
+    "knees off the floor the whole time",
+    "walks forward, then backward",
+    "walks sideways to his right and to his left",
+    "the opposite hand and foot step together"
+   ]
+  },
+  "crab_2": {
+   "name": "Table crab walk",
+   "red": [
+    "glutes",
+    "hamstrings",
+    "triceps"
+   ],
+   "camera": "a side view from his right at hip height, seeing him in profile, his whole body in frame with space around it",
+   "start": "face up in a table-top position: knees bent 90 degrees with the feet flat on the floor hip-width apart, hands flat on the floor behind his shoulders with the fingers pointing out to the sides, arms straight, hips lifted HIGH so his knees, hips and shoulders make one flat level line like a table top, chest open, looking up and forward. His front and his face point up, never down.",
+   "views": [
+    "[0-5s] a side view from his right at hip height, the camera travelling alongside: his body flat as a table.",
+    "[5-10s] cut to a three-quarter front view from his right at hip height, travelling with him.",
+    "[10-15s] cut to a low side view from his right at hip height: his hips level with his knees and shoulders."
+   ],
+   "action": "Table crab walk, face up the whole time. Keeping his hips lifted level with his knees and shoulders like a table top the whole way, he walks forward feet first with short, slow steps, the opposite hand and foot moving together: right hand with left foot, then left hand with right foot, fingers pointing out to the sides. After three steps he walks back the same way, hands first, three steps. His hips NEVER sag; his body stays flat as a table top from knees to shoulders in every step.",
+   "words": [
+    "Crab position: hands behind, fingers out to the sides",
+    "Hips lifted level with your knees and shoulders, like a table top",
+    "Walk the opposite hand and foot together, hips up the whole way"
+   ],
+   "must": [
+    "hips level with knees and shoulders the whole way",
+    "the opposite hand and foot step together",
+    "face up the whole time"
+   ]
+  },
+  "ape_2": {
+   "name": "Travelling ape",
+   "red": [
+    "forearms",
+    "front_delts",
+    "glutes"
+   ],
+   "camera": "a front view at hip height, his whole body in frame with plenty of space on both sides",
+   "start": "in a deep squat with his feet wide and turned out, heels flat, palms flat on the floor in front of him between his feet, arms straight, chest up, looking ahead.",
+   "views": [
+    "[0-5s] a front view at hip height, the camera moving sideways with him.",
+    "[5-10s] cut to a three-quarter front view from his right at hip height.",
+    "[10-15s] cut to a three-quarter front view from his left at hip height."
+   ],
+   "action": "Travelling ape. From the deep squat he puts both hands flat on the floor a short way to his right side, leans his weight onto them with his arms straight, and hops both feet across together, low, landing softly back in the deep squat beside his hands, heels flat. Three hops to his right, then three hops back to his left. Both feet always leave the floor together and land together, quietly. His hips stay low; he never stands up.",
+   "words": [
+    "From the deep squat, both hands down to one side",
+    "Lean onto them and hop both feet across",
+    "Land softly in the squat beside your hands; three each way"
+   ],
+   "must": [
+    "both hands go down to the side first",
+    "both feet leave the floor together and hop across",
+    "lands softly in the deep squat",
+    "goes both ways"
+   ]
+  },
+  "switch_2": {
+   "name": "Side kick",
+   "red": [
+    "abs",
+    "obliques",
+    "quads"
+   ],
+   "camera": "a wide three-quarter front view from his right at hip height, his whole body in frame with plenty of space around it",
+   "start": "on his hands and the balls of his feet, hands flat on the floor directly under his shoulders with the fingers spread and pointing forward, feet under his hips, knees bent to 90 degrees and hovering about 5 cm above the floor, back flat and level, hips a little higher than his shoulders, head neutral looking at the floor just ahead.",
+   "views": [
+    "[0-5s] a wide three-quarter front view from his right at hip height.",
+    "[5-10s] cut to a wide front view at hip height.",
+    "[10-15s] cut to a wide three-quarter front view from his left at hip height."
+   ],
+   "action": "Side kick from the bear. He lifts his right hand and his left foot together; his left hand and right foot stay planted. He pivots onto the outside edge of his planted right foot as his hips turn to face his right, and kicks his left leg straight through underneath him and out to his right side, the leg long and straight and about 3 cm off the floor, while his right hand comes in to his chest. His left arm stays straight with the hand planted. He holds for a moment, pulls the leg back and returns to the bear. Then the other side: his left hand and right foot lift, and his right leg kicks through out to his left, his left hand coming to his chest. Smooth and controlled.",
+   "words": [
+    "From the bear, lift one hand and the opposite foot",
+    "Turn and kick that leg straight out to the side, an inch off the floor",
+    "Free hand to your chest; back to the bear, then the other side"
+   ],
+   "must": [
+    "the opposite hand and foot lift together",
+    "the leg kicks straight out to the side, just off the floor",
+    "the free hand comes to the chest",
+    "back to the bear, then the other side"
+   ]
+  },
+  "roll_2": {
+   "name": "Rolling switch",
+   "red": [
+    "obliques",
+    "abs"
+   ],
+   "camera": "a wide side view from his right at hip height, his whole body in frame with space around it",
+   "start": "sitting on the floor in a tight ball: knees pulled up to his chest, feet flat on the floor close to his hips, both arms hugging his shins, chin tucked, back rounded.",
+   "views": [
+    "[0-5s] a wide side view from his right at hip height.",
+    "[5-10s] cut to a wide three-quarter front view from his right at hip height.",
+    "[10-15s] cut to a wide front view at hip height."
+   ],
+   "action": "Rolling switch. Hugging his shins, he rolls back onto his upper back, onto his shoulder blades, never onto his neck or head, then rocks forward with the momentum and comes up onto his feet into a deep squat, heels down, arms reaching forward, chest up. He sits back down into the ball and does it again, but this time he turns a quarter as he rocks up, so he lands in the deep squat facing sideways, to his right. Smooth and rounded, like a rocking chair; his head and neck never take his weight.",
+   "words": [
+    "Sit in a ball, hugging your shins",
+    "Roll back onto your shoulder blades, never your neck, and rock up into the deep squat",
+    "Then again, turning to land facing sideways"
+   ],
+   "must": [
+    "rolls onto the shoulder blades, never the neck",
+    "rocks up onto his feet into the deep squat",
+    "the second time he lands facing sideways"
+   ]
+  },
+  "squat_2": {
+   "name": "Horse walk",
+   "red": [
+    "quads",
+    "adductors",
+    "glutes"
+   ],
+   "camera": "a three-quarter front view from his right at hip height, his whole body in frame",
+   "start": "in a wide horse stance: feet about twice shoulder width apart with the toes turned out a little, sitting down between his knees until his thighs are nearly level with the floor, knees pushed out over his toes, back tall, hands together in front of his chest, looking ahead.",
+   "views": [
+    "[0-5s] a three-quarter front view from his right at hip height, the camera travelling alongside him.",
+    "[5-10s] cut to a front view at hip height, the camera moving backwards ahead of him.",
+    "[10-15s] cut to a high front view looking down at his feet, moving backwards ahead of him: each foot swinging round in a half circle."
+   ],
+   "action": "Horse walk. Staying low at the same height the whole time, thighs nearly level with the floor, knees out, back tall, hands at his chest, he walks forward: he lifts one foot and swings it round in a half circle, in past the other foot and out again, and sets it down wide, toes turned out a little; then the other foot the same way. Six slow steps. His head never bobs up or down; he never stands up.",
+   "words": [
+    "Feet wide, toes out a little, sit down between your knees",
+    "Swing one foot round in a half circle past the other and set it down wide",
+    "Back tall; your head never bobs"
+   ],
+   "must": [
+    "wide stance, thighs near level, knees out over the toes",
+    "each foot swings round in a half circle and lands wide",
+    "his head stays at one height"
+   ]
+  },
+  "deep_squat_2": {
+   "name": "Deep squat",
+   "red": [
+    "glutes",
+    "adductors"
+   ],
+   "camera": "a three-quarter front view from his right at chest height, his whole body in frame",
+   "start": "sitting all the way down in a deep squat with no support, hips below his knees, heels flat, feet about shoulder width apart and turned out a little, chest up, hands together in front of his chest with the elbows just inside his knees.",
+   "views": [
+    "[0-5s] a three-quarter front view from his right at chest height.",
+    "[5-10s] cut to a side view from his right at hip height: heels down, chest up.",
+    "[10-15s] cut to a three-quarter front view from his left at chest height."
+   ],
+   "action": "Deep squat, hands free, staying all the way down the whole time, heels flat, chest up. He shifts his weight slowly from side to side, then reaches his right arm straight up overhead and brings it back to his chest, then reaches his left arm straight up and brings it back. Nothing to hold; he never stands up and his heels never lift.",
+   "words": [
+    "Hands free: sit all the way down, heels down, chest up",
+    "Shift your weight slowly side to side",
+    "Then reach one arm up, then the other"
+   ],
+   "must": [
+    "deep squat, hips below the knees, heels flat",
+    "no support, hands free",
+    "shifts side to side",
+    "reaches one arm up, then the other"
+   ]
+  },
+  "kneel_2": {
+   "name": "90/90 to kneeling",
+   "red": [
+    "glutes"
+   ],
+   "camera": "a three-quarter front view from his right at chest height, his whole body in frame",
+   "start": "sitting on the floor in a 90/90 position: his right leg bent 90 degrees in front of him, his left leg bent 90 degrees out to the side behind him, chest up, arms folded across his chest, hands off the floor.",
+   "views": [
+    "[0-5s] a three-quarter front view from his right at chest height.",
+    "[5-10s] cut to a front view at chest height.",
+    "[10-15s] cut to a three-quarter front view from his left at chest height."
+   ],
+   "action": "90/90 to kneeling with no hands. Arms folded across his chest the whole time, from the 90/90 seat he rises up onto both knees and kneels tall, hips forward, then sits back down to the OTHER side so the legs swap into the 90/90 the other way. Then he rises again and sits back to the first side. Slow, smooth and controlled. His hands NEVER touch the floor. At the top he kneels tall: hips straight above his knees, chest up. He never sits cross-legged and never goes onto his hands and knees.",
+   "words": [
+    "Sit in 90/90, no hands",
+    "Rise up onto both knees, kneeling tall",
+    "Then sit down to the other side"
+   ],
+   "must": [
+    "his hands never touch the floor",
+    "rises all the way up to kneeling tall",
+    "sits down to the OTHER side"
+   ]
+  },
+  "floor_stand_2": {
+   "name": "Floor to standing",
+   "red": [
+    "quads",
+    "glutes"
+   ],
+   "camera": "a wide shot from far back, three-quarter front from his right at chest height; clear space above his head even when he stands",
+   "start": "sitting cross-legged on the floor, chest up, hands resting on his knees.",
+   "views": [
+    "[0-5s] a wide shot from far back, three-quarter front from his right: his whole body small in the picture with lots of space above his head.",
+    "[5-10s] cut to a wide side view from his right, from far back, his whole body with space above his head.",
+    "[10-15s] cut to a wide front view from far back, his whole body with space above his head."
+   ],
+   "action": "Floor to standing with no hands. From sitting cross-legged, without using his hands at all, arms reaching forward for balance, he stands up slowly, taking about four seconds, until he stands tall; then he sits back down to cross-legged the same way, no hands, taking about four seconds. Then once more. Smooth and slow, never a jump or a drop. His hands NEVER touch the floor or his legs. The camera is far back: his whole body, head and feet, is in the picture all the time, with space above his head when he stands.",
+   "words": [
+    "From cross-legged, no hands",
+    "Stand up slowly",
+    "Sit back down the same way"
+   ],
+   "must": [
+    "his hands never touch the floor",
+    "all the way up to standing",
+    "all the way back down to cross-legged",
+    "head and feet in the picture"
+   ]
+  },
+  "hip_march_2": {
+   "name": "Seated hip march",
+   "red": [
+    "hip_flexors"
+   ],
+   "one_side": "on the right side only",
+   "camera": "a side view from his right at floor-to-chest height, his whole body in frame",
+   "start": "sitting tall on the floor with both legs straight in front of him and together, toes up, hands flat on the floor beside his knees, chest up.",
+   "views": [
+    "[0-5s] a side view from his right at floor-to-chest height.",
+    "[5-10s] cut to a three-quarter front view from his right.",
+    "[10-15s] cut to a closer side view from his right of his hips and legs."
+   ],
+   "action": "Seated hip march. He sits tall on the floor, both legs straight in front of him, hands flat on the floor beside his KNEES, chest up, and stays sitting the whole time. Without leaning back, he lifts his straight right heel just 5 cm off the floor, about two fingers' height, holds it still for two seconds, then lowers it slowly. Three times. The leg NEVER rises higher than 5 cm and his hands stay beside his knees.",
+   "words": [
+    "Sit tall, legs straight, hands beside your knees",
+    "Lift one heel 5 cm without leaning back",
+    "Hold 2 seconds; lower slowly"
+   ],
+   "must": [
+    "hands beside the knees",
+    "the heel lifts only about 5 cm, no lean back",
+    "holds, then lowers"
+   ]
+  },
+  "knee_wall_w": {
+   "name": "Loaded knee to wall",
+   "red": [
+    "calves",
+    "shins"
+   ],
+   "one_side": "on the front leg only",
+   "camera": "one continuous side view from his right at knee height, his whole body and the wall in frame, the camera easing slowly a little closer over the clip; no cuts",
+   "start": "half-kneeling facing a plain flat wall: his right foot flat on the floor close to the wall, heel down, his right shin upright and his knee a short way back from the wall, his left knee on the floor behind him, chest up, his right hand resting on top of his right thigh.",
+   "views": [
+    "[0-8s] a side view from his right at knee height, the wall in front of him."
+   ],
+   "last_frame": "omni/start/knee_wall_w_end.jpg",
+   "seconds": 8,
+   "action": "Loaded knee to wall. Half-kneeling facing the wall, a dumbbell resting across the top of his front thigh just above the knee, held there by his hands, his front foot planted flat and still. He slowly drives his front knee forward over his toes until the kneecap touches the wall, keeping the front heel flat on the floor the whole time, and holds it there at the end. The wall never moves; the dumbbell stays on his thigh; his front foot never slides or lifts. Smooth and controlled, one slow rep.",
+   "words": [
+    "The weight on your thigh just above the knee",
+    "Drive the knee forward over your toes to the wall",
+    "The heel stays down"
+   ],
+   "must": [
+    "the weight on the thigh just above the knee all the time",
+    "the knee travels over the toes and touches the wall",
+    "the front heel stays flat"
+   ]
+  },
+  "cossack_2": {
+   "name": "Cossack squat",
+   "red": [
+    "adductors"
+   ],
+   "camera": "a three-quarter front view from his left at hip height, about 45 degrees to the side, his whole body in frame",
+   "start": "at the bottom of a cossack squat over his right leg with no support: hips sitting all the way down below the bent right knee, right heel flat, left leg straight out to the side with its heel on the floor and toes pointing up, chest up, hands together in front of his chest.",
+   "views": [
+    "[0-5s] a three-quarter front view from his left at hip height, his whole body in frame.",
+    "[5-10s] cut to a front view at hip height.",
+    "[10-15s] cut to a three-quarter front view from his right at hip height."
+   ],
+   "action": "Cossack squat, no support. He starts at the bottom over his right leg: hips below the bent right knee, right heel flat, left leg straight out to the side with its heel down and toes up, hands together at his chest. He holds 3 seconds, shifts through the middle staying low, and sits all the way down over the left leg the same way, hips below the knee, right leg straight with the toes up, holding 3 seconds; then back to the right. Slow and controlled; nothing to hold.",
+   "words": [
+    "No support: sit all the way down over one leg",
+    "The other leg straight, toes up",
+    "Pause 3 seconds; then the other side"
+   ],
+   "must": [
+    "no support, hands at the chest",
+    "hips all the way down over the bent leg, heel flat",
+    "the other leg straight, toes up",
+    "3-second pause each side"
+   ]
+  },
+  "copen_2": {
+   "name": "Copenhagen lifts",
+   "red": [
+    "adductors"
+   ],
+   "one_side": "on the top leg only",
+   "camera": "a front view at bench height, facing his chest, his whole body and the bench in frame",
+   "start": "lying on his right side propped on his right forearm with the elbow under the shoulder, his top (left) leg straight with only the inside of his left ankle resting on top of a flat padded bench, the left knee in the air between his hips and the bench, his bottom (right) leg underneath him, his right hip on the floor, his left hand on his hip.",
+   "views": [
+    "[0-5s] a front view at bench height, facing his chest.",
+    "[5-10s] cut to a three-quarter front view from his head end.",
+    "[10-15s] cut to a three-quarter front view from his feet end."
+   ],
+   "action": "Copenhagen lifts from the ankle. Only his top ankle rests on the bench the whole time; the top leg stays straight. He lifts his hips until his body is a straight line from head to ankle, holds still for three seconds, then lowers until his hip touches the floor. Twice. Slow and controlled; the bench never moves. The hips move through a big, clearly visible range: right down to the floor and right up to the straight line.",
+   "words": [
+    "Top ankle on the bench or chair",
+    "Lift your hips until your body is a straight line",
+    "Hold 3 seconds; lower until your hip touches down"
+   ],
+   "must": [
+    "only the top ankle on the bench, the top leg straight",
+    "hips lift to a straight line head to ankle",
+    "holds 3 seconds, lowers until the hip touches"
+   ]
+  },
+  "star_2": {
+   "name": "Star side plank",
+   "red": [
+    "glutes",
+    "obliques"
+   ],
+   "one_side": "on the top side only",
+   "camera": "a front view at floor height, facing his chest, his whole body in frame",
+   "start": "in a side plank on his right forearm with the elbow under the shoulder and on his FEET: both legs straight and stacked, the outside edge of his right foot on the floor, hips lifted so his body is straight from head to feet, his left hand on his hip.",
+   "views": [
+    "[0-5s] a front view at floor height, facing his chest.",
+    "[5-10s] cut to a three-quarter front view from his head end.",
+    "[10-15s] cut to a front view a little higher, looking slightly down."
+   ],
+   "action": "Star side plank from the feet. Holding the side plank on his forearm and feet with his hips up, he lifts his straight top leg about 30 cm, toes pointing forward, holds still for three seconds, and lowers it slowly. Twice. His hips never drop. His bottom leg stays straight with the foot on the floor; his knees never touch the floor.",
+   "words": [
+    "From your feet, hips up",
+    "Lift the top leg straight up about 30 cm, toes forward",
+    "Hold 3 seconds; lower slowly"
+   ],
+   "must": [
+    "on his feet, not his knee",
+    "hips stay up",
+    "the top leg lifts about 30 cm and holds 3 seconds"
+   ]
+  },
+  "getup_2": {
+   "name": "Turkish get-up",
+   "red": [
+    "front_delts",
+    "side_delts",
+    "obliques",
+    "glutes"
+   ],
+   "one_side": "the shoulder on the raised-arm side only; the obliques and glutes on both sides",
+   "camera": "a wide three-quarter view from his left at chest height, his whole body and the raised fist in frame, also when he stands",
+   "start": "lying on his back, his right arm pointing straight up at the ceiling holding a kettlebell by the handle with the bell resting on the back of his forearm, right knee bent with the foot flat, left leg straight, left arm on the floor at 45 degrees from his body, eyes on the kettlebell.",
+   "views": [
+    "[0-5s] a wide three-quarter view from his left at chest height.",
+    "[5-10s] cut to a wide side view from his left at hip height.",
+    "[10-15s] cut to a wide front view at chest height as he stands."
+   ],
+   "action": "Turkish get-up with a kettlebell, getting up. Keeping the right arm vertical, the kettlebell pointing at the ceiling all the way and his eyes on it, he rolls onto his left elbow, then onto his left hand, lifts his hips, sweeps his left leg back underneath him to kneel, and stands up tall. Smooth and controlled; the arm never bends and the kettlebell never wobbles.",
+   "words": [
+    "The weight points at the ceiling all the way",
+    "Onto the elbow, the hand, hips up, sweep the leg back to kneel",
+    "Stand; then back down the same way"
+   ],
+   "must": [
+    "kettlebell straight up, arm vertical all the way",
+    "elbow, hand, hips up, leg swept back to kneel",
+    "stands all the way up"
+   ]
   }
  },
  "groups": {
