@@ -106,7 +106,9 @@ export function mirror(q) {
 export const lapAt = (move, t) => { const n = Math.max(0, Math.floor(t / move.dur)), tl = t - n * move.dur, a = move.travel ? move.travel(tl) : [0, 0], e = move.travel && n ? move.travel(move.dur) : [0, 0];
   return { t: tl, off: [a[0] + n * e[0], a[1] + n * e[1]], second: tl >= move.dur / 2 }; };
 export const mix = (a, b, u) => { const o = {}; Object.keys(b).forEach((k) => { o[k] = a[k] ? lerp(a[k], b[k], u) : b[k]; }); return o; };
-const ease = (u) => u * u * (3 - 2 * u);
+/* the way a person moves from one position to the next: the minimum-jerk curve (speed rises and falls as a smooth bell, no jolt
+   as a move starts or stops) */
+const ease = (u) => u * u * u * (10 - 15 * u + 6 * u * u);
 
 /* seq(base, steps): poses joined in time, each step a few seconds to
    the next pose (the last pose with a patch laid over it).

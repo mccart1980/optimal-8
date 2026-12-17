@@ -86,7 +86,12 @@ function exportMove(id, cfg, settle) {
       hands: settle.hands ? { R: settle.hands.R[i], L: settle.hands.L[i] } : null } : null;
     const r = retarget(q, J, held, st);
     const JA = withDims(ATH, () => solve(r.q));
-    const props = typeof mv.props === "function" ? mv.props(JA, r.q) : (mv.props || []);
+    const props0 = typeof mv.props === "function" ? mv.props(JA, r.q) : (mv.props || []);
+    /* a fixed piece set where the lift needs it (exercises.json "nudge": piece number -> [x, y, z] metres): a rack's safety arms
+       below the bar's lowest point, as a lifter sets them, so the bar never passes through them */
+    const props = props0.map((p, k) => { const d = cfg.nudge && cfg.nudge[k]; if (!d) return p;
+      const q = JSON.parse(JSON.stringify(p)); ["tube", "cone", "box", "ball"].forEach((key) => { if (q[key]) { q[key][0] += d[0]; q[key][1] += d[1]; q[key][2] += d[2];
+        if (key === "tube" || key === "cone") { q[key][3] += d[0]; q[key][4] += d[1]; q[key][5] += d[2]; } } }); return q; });
     /* the app's red arrows (ink "hot": which way to push) are never filmed; left out here, the equipment that is filmed
        is the same in every frame even when the arrows come and go */
     const B = withDims(ATH, () => ANA.bones(JA));
