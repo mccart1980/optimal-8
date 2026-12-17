@@ -1,0 +1,16 @@
+[
+ {
+  "id": "calf_push",
+  "name": "Calf push",
+  "frames": 529,
+  "fps": 30,
+  "seconds": 17.62
+ },
+ {
+  "id": "ankle_push",
+  "name": "Ankle turn-out push, then turn-in push",
+  "frames": 495,
+  "fps": 30,
+  "seconds": 16.51
+ }
+]
