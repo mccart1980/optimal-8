@@ -1,21 +1,29 @@
-"""STUDIO RENDER LAB — demonstration clips from Google's video model (Gemini Omni Flash, gemini-omni-1.2-flash).
+"""STUDIO RENDER LAB — demonstration clips from Google (Gemini Omni Flash for video, Nano Banana for stills).
 
 Run by .github/workflows/studio-omni.yml when render-lab/omni-batch.json is pushed. Needs the repository secret
-GEMINI_API_KEY (a paid Gemini API key from Google AI Studio; the owner adds it himself, it is never written anywhere).
+GEMINI_API_KEY (a paid key from Google AI Studio; the owner adds it himself, it is never written anywhere).
 
-For each exercise in the batch: the prompt from render-lab/omni/prompts.json (one look for every clip, then the move's
-own action, camera and working muscles), the character stills from the owner's reference video as subject references,
-sent to the Interactions API. The clip is saved without its sound to render-lab/output/omni/<id>/<id>-<n>.mp4 with a
-poster .jpg, the request (without the key) and what the API returned (without the video bytes).
+Two modes (omni-batch.json "mode"):
+  stills  For each exercise, "takes" pictures of the athlete in the move's opening position (prompts.json "start"),
+          drawn from the character stills (his look only). Saved to output/omni/stills/<id>-<n>.jpg. Each one is checked
+          by eye; the one kept is copied to render-lab/omni/start/<id>.jpg.
+  clips   For each exercise, "takes" clips that START from the kept still (render-lab/omni/start/<id>.jpg, sent as the
+          first frame), follow the move's camera plan (prompts.json "views", one cut a segment) or, with "orbit": true,
+          one slow full circle round him. Saved without sound to output/omni/<id>/<id>[-orbit]-<n>.mp4.
 
-Never spends more than the batch allows: clips x seconds x the price a second must fit max_usd, or nothing is sent.
+Every prompt names the coral muscles AND the muscles that must stay grey (the rest of prompts.json "groups").
+Never spends more than the batch allows: the estimate must fit max_usd, or nothing is sent.
+A request Google blocks as prohibited content is tried again as it was (up to 3 times in all): it is never sent again
+without its size and length settings. A clip that comes back at the wrong size is marked WRONG SIZE in its record.
 """
 import base64, json, os, subprocess, sys, time, urllib.request, urllib.error
 
 LAB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEY = os.environ.get("GEMINI_API_KEY", "")
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
-MODEL_DEFAULT = "gemini-omni-1.2-flash"
+VIDEO_MODEL = "gemini-omni-1.2-flash"
+IMAGE_MODELS = ["gemini-3.1-flash-image", "gemini-nano-banana-2.1"]
+SIZES = {"720p": (1280, 720), "1080p": (1920, 1080), "4k": (3840, 2160)}
 
 
 def post(body, timeout=900):
@@ -30,6 +38,8 @@ def post(body, timeout=900):
             return e.code, json.loads(txt)
         except Exception:
             return e.code, {"raw": txt[:4000]}
+    except Exception as e:
+        return 0, {"raw": repr(e)[:2000]}
 
 
 def get(url, timeout=300):
@@ -38,39 +48,103 @@ def get(url, timeout=300):
         return r.read()
 
 
-def find_video(o):
-    """the first {"type": "video", "data"|"uri": ...} anywhere in the response"""
+def find(o, kind):
+    """the first {"type": kind, "data"|"uri": ...} anywhere in the response"""
     if isinstance(o, dict):
-        if o.get("type") == "video" and (o.get("data") or o.get("uri")):
+        if o.get("type") == kind and (o.get("data") or o.get("uri")):
             return o
-        if isinstance(o.get("output_video"), dict) and (o["output_video"].get("data") or o["output_video"].get("uri")):
-            return o["output_video"]
+        for key in ("output_" + kind,):
+            if isinstance(o.get(key), dict) and (o[key].get("data") or o[key].get("uri")):
+                return o[key]
         for v in o.values():
-            f = find_video(v)
+            f = find(v, kind)
             if f:
                 return f
     elif isinstance(o, list):
         for v in o:
-            f = find_video(v)
+            f = find(v, kind)
             if f:
                 return f
     return None
 
 
 def strip(o):
-    """the response without the video bytes, to keep as a record"""
+    """the response without the picture or video bytes, to keep as a record"""
     if isinstance(o, dict):
-        return {k: (f"<{len(v)} base64 characters>" if k == "data" and isinstance(v, str) and len(v) > 200 else strip(v)) for k, v in o.items()}
+        return {k: (f"<{len(v)} characters>" if k in ("data", "signature") and isinstance(v, str) and len(v) > 200 else strip(v)) for k, v in o.items()}
     if isinstance(o, list):
         return [strip(v) for v in o]
     return o
 
 
-def main():
-    batch = json.load(open(os.path.join(LAB, "omni-batch.json")))
-    P = json.load(open(os.path.join(LAB, "omni", "prompts.json")))
-    ids, takes = batch["exercises"], int(batch.get("takes", 1))
-    secs, res, aspect = int(batch.get("seconds", 8)), batch.get("resolution", "1080p"), batch.get("aspect_ratio", "16:9")
+def err_code(resp):
+    e = resp.get("error") if isinstance(resp, dict) else None
+    return (e or {}).get("code", "") if isinstance(e, dict) else ""
+
+
+def b64(path):
+    return base64.b64encode(open(path, "rb").read()).decode()
+
+
+def colour(P, m):
+    groups = P["groups"]
+    red = [groups[g] for g in m["red"]]
+    grey = [w for g, w in groups.items() if g not in m["red"]]
+    join = lambda xs: ", ".join(xs[:-1]) + " and " + xs[-1] if len(xs) > 1 else xs[0]
+    sides = f", {m['one_side']}" if m.get("one_side") else ", the same on the left and the right side"
+    return P["colour"].replace("{red}", join(red)).replace("{sides}", sides).replace("{grey}", join(grey))
+
+
+def save_record(path, rec):
+    json.dump(rec, open(path, "w"), indent=1)
+
+
+def stills(batch, P, ids, takes):
+    est = len(ids) * takes * float(batch.get("usd_an_image", 0.15))
+    print(f"{len(ids)} exercises x {takes} picture(s) at ${batch.get('usd_an_image', 0.15)} = about ${est:.2f} (allowed ${batch['max_usd']})")
+    if est > float(batch["max_usd"]):
+        sys.exit("over the allowed spend: nothing sent")
+    if not KEY:
+        sys.exit("no GEMINI_API_KEY secret in the repository: nothing sent")
+    refs = [{"type": "image", "mime_type": "image/jpeg", "data": b64(os.path.join(LAB, f))}
+            for f in batch.get("references", ["omni/character-1.jpg", "omni/character-2.jpg"])]
+    d = os.path.join(LAB, "output", "omni", "stills"); os.makedirs(d, exist_ok=True)
+    for eid in ids:
+        m = P["moves"][eid]
+        prompt = (P["still"].replace("{look}", P["look"]).replace("{colour}", colour(P, m))
+                  .replace("{camera}", m["camera"]).replace("{start}", m["start"]))
+        for t in range(takes):
+            n = len([f for f in os.listdir(d) if f.startswith(eid + "-") and f.endswith(".jpg")]) + 1
+            base = os.path.join(d, f"{eid}-{n}")
+            fmt = {"type": "image", "mime_type": "image/jpeg", "aspect_ratio": batch.get("aspect_ratio", "16:9"), "image_size": batch.get("image_size", "2K")}
+            done = False
+            for model in IMAGE_MODELS:
+                for attempt in range(3):
+                    t0 = time.time()
+                    code, resp = post({"model": model, "input": refs + [{"type": "text", "text": prompt}], "response_format": fmt})
+                    save_record(base + ".json", {"exercise": eid, "take": n, "model": model, "attempt": attempt + 1, "http": code,
+                                                 "prompt": prompt, "settings": fmt, "response": strip(resp)})
+                    print(eid, n, model, "try", attempt + 1, "HTTP", code, err_code(resp), f"{time.time() - t0:.0f}s", flush=True)
+                    if code == 200:
+                        im = find(resp, "image")
+                        if im:
+                            open(base + ".jpg", "wb").write(base64.b64decode(im["data"]) if im.get("data") else get(im["uri"]))
+                            done = True
+                        else:
+                            print("  no picture in the response", json.dumps(strip(resp))[:600])
+                        break
+                    if err_code(resp) == "prohibited_content" or code in (0, 429, 500, 503):
+                        time.sleep(5); continue
+                    break
+                if done:
+                    break
+            if not done:
+                print(eid, n, "FAILED", flush=True)
+
+
+def clips(batch, P, ids, takes):
+    secs, res, aspect = int(batch.get("seconds", 15)), batch.get("resolution", "1080p"), batch.get("aspect_ratio", "16:9")
+    orbit = bool(batch.get("orbit", False))
     price = float(batch.get("usd_a_second", 0.12))
     est = len(ids) * takes * secs * price
     print(f"{len(ids)} exercises x {takes} take(s) x {secs} s at ${price}/s = about ${est:.2f} (allowed ${batch['max_usd']})")
@@ -78,34 +152,34 @@ def main():
         sys.exit("over the allowed spend: nothing sent")
     if not KEY:
         sys.exit("no GEMINI_API_KEY secret in the repository: nothing sent")
-    refs = []
-    for f in batch.get("references", ["omni/character-1.jpg", "omni/character-2.jpg"]):
-        refs.append({"type": "image", "mime_type": "image/jpeg", "data": base64.b64encode(open(os.path.join(LAB, f), "rb").read()).decode()})
+    for eid in ids:
+        if not os.path.exists(os.path.join(LAB, "omni", "start", eid + ".jpg")):
+            sys.exit(f"{eid}: no checked start picture (render-lab/omni/start/{eid}.jpg): nothing sent")
     out_root = os.path.join(LAB, "output", "omni")
     for eid in ids:
         m = P["moves"][eid]
-        prompt = P["style"].replace("{muscles}", m["muscles"]).replace("{camera}", m["camera"]).replace("{action}", m["action"])
-        prompt = f"{secs} second, {aspect} video. Use the images only as references for the athlete's look (his face, build, skin and shorts), not for his pose. " + prompt
+        views = P["orbit"] if orbit else " ".join(m["views"])
+        prompt = (P["clip"].replace("{look}", P["look"]).replace("{colour}", colour(P, m)).replace("{motion}", P["motion"])
+                  .replace("{views}", views).replace("{action}", m["action"]))
+        prompt = f"<FIRST_FRAME> {secs} second, {aspect} video. " + prompt
+        first = {"type": "image", "mime_type": "image/jpeg", "data": b64(os.path.join(LAB, "omni", "start", eid + ".jpg"))}
         d = os.path.join(out_root, eid); os.makedirs(d, exist_ok=True)
+        tag = f"{eid}-orbit" if orbit else eid
         for t in range(takes):
-            n = len([f for f in os.listdir(d) if f.endswith(".mp4")]) + 1
-            base = os.path.join(d, f"{eid}-{n}")
+            n = len([f for f in os.listdir(d) if f.startswith(tag + "-") and f[len(tag) + 1:-4].isdigit() and f.endswith(".mp4")]) + 1
+            base = os.path.join(d, f"{tag}-{n}")
             fmt = {"type": "video", "aspect_ratio": aspect, "resolution": res, "duration": f"{secs}s"}
-            bodies = [
-                {"model": batch.get("model", MODEL_DEFAULT), "input": refs + [{"type": "text", "text": prompt}], "response_format": [fmt]},
-                {"model": batch.get("model", MODEL_DEFAULT), "input": refs + [{"type": "text", "text": prompt}],
-                 "generation_config": {"video_config": {k: v for k, v in fmt.items() if k != "type"}}},
-                {"model": batch.get("model", MODEL_DEFAULT), "input": refs + [{"type": "text", "text": prompt}]},
-            ]
-            t0 = time.time(); ok = False
-            for k, body in enumerate(bodies):
+            body = {"model": batch.get("model", VIDEO_MODEL), "input": [first, {"type": "text", "text": prompt}], "response_format": [fmt]}
+            ok = False
+            for attempt in range(3):
+                t0 = time.time()
                 code, resp = post(body)
-                rec = {"exercise": eid, "take": n, "request_shape": k, "http": code, "seconds_waited": round(time.time() - t0),
+                rec = {"exercise": eid, "take": n, "orbit": orbit, "attempt": attempt + 1, "http": code, "seconds_waited": round(time.time() - t0),
                        "prompt": prompt, "settings": fmt, "response": strip(resp)}
-                json.dump(rec, open(base + f"-request{k}.json", "w"), indent=1)
-                print(eid, n, "shape", k, "HTTP", code, f"{time.time() - t0:.0f}s", flush=True)
+                save_record(base + ".json", rec)
+                print(tag, n, "try", attempt + 1, "HTTP", code, err_code(resp), f"{time.time() - t0:.0f}s", flush=True)
                 if code == 200:
-                    v = find_video(resp)
+                    v = find(resp, "video")
                     if not v:
                         print("  no video in the response", json.dumps(strip(resp))[:600]); break
                     raw = base64.b64decode(v["data"]) if v.get("data") else get(v["uri"])
@@ -113,11 +187,32 @@ def main():
                     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", base + "-sound.mp4", "-an", "-c:v", "copy", base + ".mp4"], check=True)
                     os.remove(base + "-sound.mp4")
                     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "0.5", "-i", base + ".mp4", "-frames:v", "1", "-q:v", "3", base + ".jpg"], check=True)
+                    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                                            "-show_entries", "format=duration", "-of", "json", base + ".mp4"], capture_output=True, text=True).stdout
+                    pj = json.loads(probe); s = pj["streams"][0]; dur = float(pj["format"]["duration"])
+                    want = SIZES.get(res)
+                    rec["got"] = {"width": s["width"], "height": s["height"], "seconds": round(dur, 2)}
+                    if want and (s["width"], s["height"]) != want and (s["height"], s["width"]) != want:
+                        rec["got"]["fault"] = "WRONG SIZE"; print("  WRONG SIZE", s["width"], s["height"])
+                    if abs(dur - secs) > 1.0:
+                        rec["got"]["fault"] = (rec["got"].get("fault", "") + " WRONG LENGTH").strip(); print("  WRONG LENGTH", dur)
+                    save_record(base + ".json", rec)
                     ok = True; break
-                if code != 400:
-                    print("  ", json.dumps(strip(resp))[:800]); break
+                if err_code(resp) == "prohibited_content" or code in (0, 429, 500, 503):
+                    time.sleep(5); continue
+                print("  ", json.dumps(strip(resp))[:800]); break
             if not ok:
-                print(eid, n, "FAILED", flush=True)
+                print(tag, n, "FAILED", flush=True)
+
+
+def main():
+    batch = json.load(open(os.path.join(LAB, "omni-batch.json")))
+    P = json.load(open(os.path.join(LAB, "omni", "prompts.json")))
+    ids, takes = batch["exercises"], int(batch.get("takes", 1))
+    if batch.get("mode", "clips") == "stills":
+        stills(batch, P, ids, takes)
+    else:
+        clips(batch, P, ids, takes)
 
 
 if __name__ == "__main__":
