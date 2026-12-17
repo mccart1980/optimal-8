@@ -1,0 +1,72 @@
+{
+ "exercise": "balance",
+ "take": 3,
+ "orbit": false,
+ "attempt": 1,
+ "http": 200,
+ "seconds_waited": 63,
+ "motion_ref": null,
+ "position_refs": null,
+ "prompt": "<FIRST_FRAME> 15 second, 16:9 video. Instructional fitness demonstration clip for an exercise app. The video starts exactly from the first image, which shows the athlete in the opening position; keep his look, the coral muscles, the studio and the lighting exactly as in that image. A bald, smooth, semi-realistic 3D anatomical fitness figure with a sharp jawline, defined brow and cheekbones and a focused, neutral expression; no facial hair, no visible skin pores. Lean, muscular athletic build with crisp muscle separation in the shoulders, chest, core, arms, forearms, glutes, quads, hamstrings and calves. Matte light silver-grey skin. Minimal black athletic compression shorts. Barefoot. Setting: a dark charcoal-to-black studio with moody top lighting and rim lighting that carves out the muscle definition, a clean, uncluttered dark matte studio floor. The background is a plain, dark, empty studio in every camera angle: no gym equipment, racks, benches, weights, slatted walls, ceiling lights, lighting equipment, light stands, softboxes, lamps or windows anywhere in view; the background stays the same dark studio in every angle. Colour: ONLY the calves and the shins are shaded warm reddish-orange coral, on the standing leg only. Everything else is plain matte silver-grey with no coral or red on it at all, including the chest (pectorals), the front of the shoulders, the side of the shoulders, the back of the shoulders, the trapezius, the lats and the upper back, the biceps, the triceps, the forearms, the abdominals, the obliques, the lower back, the glutes, the hip flexors, the quadriceps (front of the thighs), the hamstrings (back of the thighs) and the inner thighs (adductors). The coral stays on exactly those muscles the whole time. Movement: smooth, controlled and biomechanically correct, with natural weight shifts and clean joint tracking. Hands and feet grip the floor and never slide or sink into it; the body never passes through itself, the floor or any equipment; proportions stay constant; five fingers on each hand and five toes on each foot. The athlete, the lighting and the studio stay exactly the same in every camera angle. No text, no captions, no logos, no particles, no lens flares, no extra people. Any equipment stays exactly where it is, solid, and on the same side of him in every camera angle; it never passes through him. Camera plan: [0-5s] a three-quarter front view from his right at waist height, his whole body in frame. [5-10s] cut to a side view from his right at waist height, his whole body in frame. [10-15s] cut to a front view at waist height, his whole body in frame. The exercise: One-leg balance. He stands tall on his right leg with his arms folded across his chest, the left foot lifted a little off the floor beside the right ankle. He stays very still, only tiny natural adjustments in the standing ankle, breathing calmly. The lifted foot never touches the floor: he stays on one leg for the whole clip, in every camera angle. In every camera angle his whole body is in frame, the lifted foot clearly off the floor.",
+ "settings": {
+  "type": "video",
+  "aspect_ratio": "16:9",
+  "resolution": "1080p",
+  "duration": "15s"
+ },
+ "response": {
+  "id": "v1_ChdPeVlrYTV1dE5xcWlvX1VQOElXdG9BbxIXT3lZa2E1dXROcXFpb19VUDhJV3RvQW8",
+  "status": "completed",
+  "usage": {
+   "total_tokens": 132582,
+   "total_input_tokens": 1797,
+   "input_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 1100
+    },
+    {
+     "modality": "text",
+     "tokens": 697
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 130320,
+   "output_tokens_by_modality": [
+    {
+     "modality": "video",
+     "tokens": 130320
+    }
+   ],
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 465,
+   "initial_input_tokens": 1797
+  },
+  "created": "2026-12-17T18:13:15Z",
+  "updated": "2026-12-17T18:13:15Z",
+  "service_tier": "standard",
+  "steps": [
+   {
+    "signature": "<13268 characters>",
+    "type": "thought"
+   },
+   {
+    "content": [
+     {
+      "data": "<7382368 characters>",
+      "mime_type": "video/mp4",
+      "type": "video"
+     }
+    ],
+    "type": "model_output"
+   }
+  ],
+  "object": "interaction",
+  "model": "gemini-omni-1.2-flash"
+ },
+ "got": {
+  "width": 1920,
+  "height": 1080,
+  "seconds": 15.0
+ }
+}
