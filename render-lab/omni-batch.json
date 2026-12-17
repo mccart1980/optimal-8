@@ -1,7 +1,9 @@
 {
- "_about": "Knee to wall, made between two checked pictures: knee back (start) and kneecap touching the wall (end). 8 seconds, one side view, 2 takes.",
+ "_about": "Knee to wall: a start picture made from the checked end picture (same camera, same wall), with the knee brought back, so the clip between them needs no camera move.",
  "aspect_ratio": "16:9",
  "jobs": [
-  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["knee_wall"], "takes": 2, "seconds": 8, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 2.5}
+  {"mode": "edit", "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 0.4,
+   "edits": [{"exercise": "knee_wall", "from": "knee_wall_end-1.jpg",
+     "change": "bring his right knee back so his right shin is upright, straight above his ankle, with a clear gap of about 10 cm between his kneecap and the wall. His right foot stays exactly where it is, flat on the floor. His hands stay resting on top of his right thigh. The camera, the framing, the wall, the floor, his back leg and the coral calf stay exactly the same."}]}
  ]
 }
