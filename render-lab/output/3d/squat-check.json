@@ -1,6 +1,6 @@
 {
  "file": "squat.glb",
- "bytes": 3578032,
+ "bytes": 3462540,
  "checks": {
   "well formed": {
    "pass": true,
@@ -8,7 +8,7 @@
   },
   "every frame, at its frame rate": {
    "pass": true,
-   "detail": "250 frames at 60.0 a second (250 expected at 60), 4.17 s a repetition"
+   "detail": "125 frames at 30.0 a second (125 expected at 30), 4.17 s a repetition"
   },
   "seamless loop": {
    "pass": true,
@@ -28,7 +28,7 @@
   },
   "small enough for phones": {
    "pass": true,
-   "detail": "3.58 MB"
+   "detail": "3.46 MB"
   }
  },
  "pass": true
