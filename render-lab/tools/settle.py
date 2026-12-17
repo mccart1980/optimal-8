@@ -562,11 +562,15 @@ def main():
         # app's figure, so resting on the floor lifts his hips while his feet stay down), his hips and knees may bend up
         # to 20 degrees more or less than the app's, as a bigger body's must; his arms still 12
         on_floor = (before.get("body_in_floor_cm") or 0.0) >= 1.0 or bool(cfg_all.get(eid, {}).get("floor_contacts"))   # kneeling or sitting set down onto the floor counts too
-        limit = {k: (LEG_ON_FLOOR if on_floor and k.split()[0] in ("hip", "knee") else MOVE_LIMIT) for k in diff}
+        # the same for a body set onto a pad or bench it lies, sits or leans on (a back extension, a preacher bench): the
+        # bigger body is lifted off it at the hips and thighs while the feet stay hooked or planted
+        on_pad = not on_floor and (before.get("body_in_support_cm") or 0.0) >= 1.0
+        limit = {k: (LEG_ON_FLOOR if (on_floor or on_pad) and k.split()[0] in ("hip", "knee") else MOVE_LIMIT) for k in diff}
         over = {k: v for k, v in diff.items() if v > limit[k]}
         report[eid]["movement"] = {"largest_change_deg": diff[worst_k], "joint": worst_k, "by_joint": diff, "pass": not over,
                                    "detail": (f"largest change to a joint's bend {diff[worst_k]} degrees ({worst_k}); " +
-                                              (f"12 at most for the arms, {LEG_ON_FLOOR:.0f} for the hips and knees as he rests on the floor" if on_floor else "12 at most") +
+                                              (f"12 at most for the arms, {LEG_ON_FLOOR:.0f} for the hips and knees as he rests on the floor" if on_floor else
+                                               f"12 at most for the arms, {LEG_ON_FLOOR:.0f} for the hips and knees as he rests on the pad" if on_pad else "12 at most") +
                                               (f"; over: {', '.join(f'{k} {v}' for k, v in over.items())}" if over else ""))}
         print(eid, json.dumps(report[eid]))
     json.dump(report, open(os.path.join(out, "settle_report.json"), "w"), indent=1)
