@@ -142,6 +142,40 @@ def stills(batch, P, ids, takes):
                 print(eid, n, "FAILED", flush=True)
 
 
+def edit(batch, takes):
+    """change one detail of a start picture: batch "edits" = [{"exercise", "from" (a stills file name), "change"}]"""
+    est = len(batch["edits"]) * takes * float(batch.get("usd_an_image", 0.15))
+    print(f"{len(batch['edits'])} edit(s) x {takes} = about ${est:.2f} (allowed ${batch['max_usd']})")
+    if est > float(batch["max_usd"]):
+        sys.exit("over the allowed spend: nothing sent")
+    if not KEY:
+        sys.exit("no GEMINI_API_KEY secret in the repository: nothing sent")
+    d = os.path.join(LAB, "output", "omni", "stills")
+    for e in batch["edits"]:
+        eid = e["exercise"]
+        src = {"type": "image", "mime_type": "image/jpeg", "data": b64(os.path.join(d, e["from"]))}
+        text = ("Edit this picture. Change ONLY this, and keep everything else exactly the same (the athlete, his face, his pose, "
+                "the coral muscles, the lighting, the studio and the camera): " + e["change"])
+        for t in range(takes):
+            n = len([f for f in os.listdir(d) if f.startswith(eid + "-") and f.endswith(".jpg")]) + 1
+            base = os.path.join(d, f"{eid}-{n}")
+            fmt = {"type": "image", "mime_type": "image/jpeg", "aspect_ratio": batch.get("aspect_ratio", "16:9"), "image_size": batch.get("image_size", "2K")}
+            done = False
+            for model in IMAGE_MODELS:
+                code, resp = post({"model": model, "input": [src, {"type": "text", "text": text}], "response_format": fmt})
+                save_record(base + ".json", {"exercise": eid, "take": n, "model": model, "edit_of": e["from"], "http": code,
+                                             "prompt": text, "settings": fmt, "response": strip(resp)})
+                print(eid, n, "edit of", e["from"], model, "HTTP", code, err_code(resp), flush=True)
+                if code == 200:
+                    im = find(resp, "image")
+                    if im:
+                        open(base + ".jpg", "wb").write(base64.b64decode(im["data"]) if im.get("data") else get(im["uri"]))
+                        done = True
+                    break
+            if not done:
+                print(eid, n, "FAILED", flush=True)
+
+
 def clips(batch, P, ids, takes):
     secs, res, aspect = int(batch.get("seconds", 15)), batch.get("resolution", "1080p"), batch.get("aspect_ratio", "16:9")
     orbit = bool(batch.get("orbit", False))
@@ -211,6 +245,8 @@ def main():
     ids, takes = batch["exercises"], int(batch.get("takes", 1))
     if batch.get("mode", "clips") == "stills":
         stills(batch, P, ids, takes)
+    elif batch["mode"] == "edit":
+        edit(batch, takes)
     else:
         clips(batch, P, ids, takes)
 
