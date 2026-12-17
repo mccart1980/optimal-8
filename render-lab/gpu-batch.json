@@ -42,14 +42,13 @@
  ],
  "quality": "final",
  "fps": 30,
- "min_cuda": "12.8",
  "image": "ubuntu:24.04",
  "pods": 6,
  "max_rate_usd_an_hour": 0.69,
- "max_spend_usd": 14.9,
+ "max_spend_usd": 12.8,
  "total_budget_usd": 20.5,
- "max_minutes": 215,
- "note": "films 2c: test 6 filmed the chest pass and it passed every check (RTX 4090, OptiX, about 10 s a frame); now the 5 main lifts and the next 32 passing exercises, 7494 frames on 6 machines (cap 6 x $0.69 x 215 min = $14.84; spent so far $5.10)",
+ "max_minutes": 185,
+ "note": "films 2d: the same 37 exercises (main lifts first), now only on hosts with a CUDA 12 driver, where Blender's CUDA starts (cap 6 x $0.69 x 185 min = $12.77)",
  "gpus": [
   "NVIDIA GeForce RTX 5090",
   "NVIDIA GeForce RTX 4090",
@@ -63,5 +62,13 @@
   "COMMUNITY",
   "SECURE"
  ],
- "cloud_first": true
+ "cloud_first": true,
+ "allowed_cuda": [
+  "12.4",
+  "12.5",
+  "12.6",
+  "12.7",
+  "12.8",
+  "12.9"
+ ]
 }

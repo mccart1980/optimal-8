@@ -126,7 +126,16 @@
    "exercises": [
     "chest_pass"
    ]
+  },
+  {
+   "when": "2026-12-17 01:03 UTC",
+   "machines": 15,
+   "minutes": 32.0,
+   "usd": 2.0,
+   "exercises": [
+    "films 2c, stopped: most hosts' newer drivers couldn't start CUDA for Blender; 15 machines over 32 minutes, recorded by hand on the safe side"
+   ]
   }
  ],
- "total_usd": 5.095
+ "total_usd": 7.095
 }
