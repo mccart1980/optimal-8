@@ -1,0 +1,20 @@
+{
+ "exercise": "cossack_1",
+ "take": 1,
+ "request_shape": 0,
+ "http": 400,
+ "seconds_waited": 48,
+ "prompt": "8 second, 16:9 video. Use the images only as references for the athlete's look (his face, build, skin and shorts), not for his pose. Instructional fitness demonstration clip for an exercise app. One continuous shot, no cuts. The athlete is the same character as in the reference images: a bald, smooth, semi-realistic 3D anatomical fitness figure with a sharp jawline, defined brow and cheekbones and a focused, neutral expression; no facial hair, no visible skin pores. Lean, muscular athletic build with crisp muscle separation in the shoulders, chest, core, arms, forearms, glutes, quads, hamstrings and calves. Matte light silver-grey skin. Minimal black athletic compression shorts. Barefoot. Setting: a dark charcoal-to-black studio with moody top lighting and rim lighting that carves out the muscle definition, a clean, uncluttered dark matte studio floor, and soft, out-of-focus gym depth far behind. Colour: ONLY these working muscles are shaded warm reddish-orange coral: the inner thighs (adductors), the glutes and the quadriceps. Every other muscle stays neutral silver-grey, and the coral stays on exactly those muscles for the whole clip. Movement: smooth, controlled and biomechanically correct, with natural weight shifts and clean joint tracking. Hands and feet grip the floor and never slide or sink into it; the body never passes through itself or the floor; proportions stay constant; five fingers on each hand and five toes on each foot. No text, no captions, no logos, no particles, no lens flares, no camera cuts, no extra people. Camera: a fixed front view at hip height, the whole body and the post in frame. The exercise: Cossack squat holding a post. He stands in a very wide stance beside a vertical post, holding it with one hand. He sits all the way down over his right leg, heel flat, while the left leg stays straight with its toes pointing up, pauses, rises through the middle and sits down over the other leg the same way.",
+ "settings": {
+  "type": "video",
+  "aspect_ratio": "16:9",
+  "resolution": "1080p",
+  "duration": "8s"
+ },
+ "response": {
+  "error": {
+   "message": "Request blocked due to prohibited content guidelines. Please modify your input and retry.",
+   "code": "prohibited_content"
+  }
+ }
+}
