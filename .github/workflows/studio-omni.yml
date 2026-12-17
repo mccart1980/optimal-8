@@ -1,0 +1,37 @@
+# STUDIO RENDER LAB — demonstration clips from Google's video model (render-lab/omni/make.py).
+# Runs only when render-lab/omni-batch.json changes on studio-render-lab, and sends nothing unless the GEMINI_API_KEY
+# secret exists and the batch's estimate is within its max_usd. The clips are committed to render-lab/output/omni/.
+name: Studio render lab (Google video)
+
+on:
+  push:
+    branches: [studio-render-lab]
+    paths:
+      - "render-lab/omni-batch.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio-omni
+  cancel-in-progress: false
+
+jobs:
+  omni:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Make the clips
+        run: python3 render-lab/omni/make.py
+      - name: Keep the clips on the branch
+        if: always()
+        run: |
+          git config user.name "studio-render-lab (Google video)"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add render-lab/output/omni 2>/dev/null || true
+          git commit -q -m "Studio render lab: Google video clips [skip ci]" || true
+          for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin studio-render-lab && git push -q origin HEAD:studio-render-lab && break; sleep $((i * 5)); done
