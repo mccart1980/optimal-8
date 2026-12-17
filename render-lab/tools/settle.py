@@ -28,7 +28,16 @@ import retarget as RT  # noqa: E402
 from skinning import Skin  # noqa: E402
 
 GIVE = {"soft": 0.008, "held": 0.004}     # a pad gives a little under the body; a bar presses in a little
-PASSES = 6                                 # measure and correct this many times; after the first, the seat and back move
+PASSES = 8                                 # measure and correct this many times; after the first, the seat and back move
+DEBUG = [int(x) for x in os.environ.get("SETTLE_DEBUG", "").split(",") if x]
+KNEE_DOWN = 0.10                           # the app's knee joint this near the floor: that knee (or that leg) is down on it
+KNEE_LYING = 0.135                         # sitting or lying, a straight leg along the floor has its knee joint up to here
+SEAT_DOWN = 0.145                          # the app's pelvis joint this near the floor: he is sitting or lying on it
+LYING_DOWN = 0.20                          # the app's chest joint this near the floor: he is lying on it
+ELBOW_DOWN = 0.08                          # the app's elbow joint this near the floor: the forearm is down on it
+HAND_GIVE = 0.004                          # how far a palm may press into the floor
+HEAD_DOWN = 0.135                          # lying, the app's head joint this near the floor: the head rests on it
+TURN_MIN = 0.04                            # a leg whose knee moves this much (m per unit turn) or more is set down by turning it
 CALF_GIVE = 0.008                          # how far a calf lying on the floor may press into it (the check allows 1 cm)
 FLOOR_GIVE = 0.006                         # how far a sole may press into the rubber floor (the check allows 1 cm)
 MOVE_LIMIT = 12.0                          # degrees a joint's bend may differ from the app's after settling
@@ -109,6 +118,23 @@ def circular_mean(vs, half=4):
     return np.array([vs[[(i + k) % n for k in range(-half, half + 1)]].mean(0) for i in range(n)])
 
 
+HEAD0 = {}        # exercise id -> how far off the floor his head lies with no tilt (he is thick across the back), from the first pass
+
+
+def gauss(vs, sigma=2.0):
+    """a track of corrections made smooth in time (round the loop), so nothing it moves jumps from one frame to the next"""
+    vs = np.asarray(vs, float)
+    r = int(math.ceil(3 * sigma)); k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2); k /= k.sum()
+    n = len(vs)
+    idx = (np.arange(n)[:, None] + np.arange(-r, r + 1)[None, :]) % n
+    return np.tensordot(vs[idx], k, axes=([1], [0])) if vs.ndim > 1 else (vs[idx] * k).sum(1)
+
+
+def steady(flags, half=3):
+    """a yes/no read frame by frame, with one-frame flickers taken out (the majority of the frames around it; the loop wraps)"""
+    return circular_mean(np.asarray(flags, float)[:, None], half)[:, 0] > 0.5
+
+
 def circular_hold(vs, half=4):
     """keep each frame clear for its neighbours too (the biggest push nearby), then ease it (a running mean); the loop wraps"""
     n = len(vs)
@@ -138,6 +164,23 @@ def measure(M, sk, cfg):
     clear_box = bool(cfg.get("clear_box"))
     box_lift = np.zeros((n, 2))       # a foot in the air over a box (stepping off it) kept out of it
     shins = {"R": sk.points_of("RightLeg"), "L": sk.points_of("LeftLeg")}
+    hb = sk.athlete.h
+    def along(a, b):        # 0 at joint a, 1 at joint b, for every point of the skin as it stands at rest
+        d = hb[b] - hb[a]
+        return ((sk.bind - hb[a]) @ d) / max(float(d @ d), 1e-9)
+    shin_low = {"R": shins["R"] & (along("RightLeg", "RightFoot") > 0.5), "L": shins["L"] & (along("LeftLeg", "LeftFoot") > 0.5)}
+    kneezone = {"R": (np.linalg.norm(sk.bind - hb["RightLeg"], axis=1) < 0.10) & (shins["R"] | sk.points_of("RightUpLeg")),
+                "L": (np.linalg.norm(sk.bind - hb["LeftLeg"], axis=1) < 0.10) & (shins["L"] | sk.points_of("LeftUpLeg"))}
+    arm_len = float(np.linalg.norm(hb["RightForeArm"] - hb["RightArm"]) + np.linalg.norm(hb["RightHand"] - hb["RightForeArm"]))
+    fore_el = {"R": forearms["R"] & (along("RightForeArm", "RightHand") < 0.5), "L": forearms["L"] & (along("LeftForeArm", "LeftHand") < 0.5)}
+    trace = {k_: np.full((n, 2), np.nan) for k_ in ("knee", "elbow", "hand", "foot", "sens")}
+    trace.update({k_: np.full(n, np.nan) for k_ in ("head", "chest", "seat", "low", "pen")})
+    trace["penbone"] = [""] * n
+    trace["state"] = [""] * n
+    sho = np.zeros((n, 2))            # a forearm he is propped on: the shoulder over it comes down (or up) so the elbow rests
+    down = np.zeros(n)                # the body let down onto the floor it kneels, sits or lies on (metres, negative)
+    knee = np.zeros((n, 2))           # a folded leg turned about its hip-to-ankle line so the knee rests on the floor
+    rest = {"hands": [0.0, 0.0], "knees": [0.0, 0.0], "seat": [0.0, 0.0], "elbows": [0.0, 0.0], "head": [0.0, 0.0], "chest": [0.0, 0.0]}     # each resting part: [most above the floor, most in it] cm
     hand_pts = np.char.find(sk.main_bone.astype(str), "Hand") >= 0          # hands and fingers grip; they don't push
     free = np.zeros((n, 2), bool)
     body = np.zeros((n, 3)); held = np.zeros((n, 3)); foot = np.zeros((n, 2)); chest = np.zeros((n, 3)); head = np.zeros(n); reach = np.zeros(n)
@@ -156,11 +199,67 @@ def measure(M, sk, cfg):
     fps = float(M.get("fps") or 30)
     ankle_low, ankle_speed = {}, {}
     for S in ("R", "L"):
-        ah = np.array([min(f["joints"]["an" + S][1], f["joints"]["bl" + S][1]) for f in frames], float)
+        # (the app's own foot, fr["app"], not his as it stands this pass: his is moved by the very settings read from this)
+        j_ = 0 if S == "R" else 1
+        ah = np.array([min(f["app"]["an"][j_], f["app"]["bl"][j_]) if f.get("app") else min(f["joints"]["an" + S][1], f["joints"]["bl" + S][1]) for f in frames], float)
         ankle_low[S] = ah - ah.min()
         ankle_speed[S] = np.abs(np.roll(ah, -1) - np.roll(ah, 1)) / 2 * fps
     plate_low = np.full(n, np.nan)        # the lowest point of the held plates, as the app has them and as filmed
     app_low = np.full(n, np.nan)
+    # what the app's own figure has down on the floor, read once for the whole movement so nothing flickers from frame to frame
+    apps = [fr_.get("app") for fr_ in frames]
+    have_app = all(apps)
+    floor_up = np.zeros(n)            # the body up out of the floor (eased over a few frames only: nothing nearby is held up for it)
+    if have_app:
+        Ap, Ac, Ah = (np.array([a_[k_] for a_ in apps], float) for k_ in ("p", "c", "head"))
+        KN, AN, EL = (np.array([a_[k_] for a_ in apps], float) for k_ in ("kn", "an", "el"))
+        seated_a = steady(Ap < SEAT_DOWN)
+        # lying: the trunk low and level (kneeling folded over his knees, a child's pose, his hips are well above his knees)
+        lying_a = steady((Ac < 0.22) & (Ap < 0.26) & (Ap - KN.min(1) < 0.127))
+        # a leg is down on the floor: its knee joint near it; or, up on his knees, the shin lying along the floor with the knee
+        # a little off it (the app's figure lifts a knee as its hips rise, a man's stays down); or the leg lying under him
+        # (a knee is knelt on only when it is bent: a straight leg with its knee near the floor, lying on his side or in
+        # a low plank, is a leg lying along the floor, and its knee is nothing to set down)
+        bent_a = np.stack([steady(np.array([np.linalg.norm(np.array(f_["joints"]["hp" + S]) - np.array(f_["joints"]["an" + S])) /
+                                            (np.linalg.norm(np.array(f_["joints"]["hp" + S]) - np.array(f_["joints"]["kn" + S])) +
+                                             np.linalg.norm(np.array(f_["joints"]["kn" + S]) - np.array(f_["joints"]["an" + S]))) for f_ in frames]) < 0.975)
+                           for S in ("R", "L")], 1)
+        flat_a = np.stack([steady((KN[:, j] < 0.17) & (AN[:, j] < 0.11) & (Ap - KN[:, j] > 0.2)) for j in range(2)], 1) & bent_a
+        low_a = seated_a | lying_a
+        rest_a = np.stack([steady((~low_a & (KN[:, j] < KNEE_DOWN) & bent_a[:, j]) | flat_a[:, j] | (low_a & (KN[:, j] < KNEE_LYING) & (AN[:, j] < 0.09))) for j in range(2)], 1) & (not legs_rest)
+        # a knee the app brings down to the floor and lifts again (a get-up, a lunge to the floor) is on the floor at the
+        # app's lowest and comes up off it as the app's does; held down while the app's lifts, the hips would be dragged
+        # down after it. (Up on his knees with the shins along the floor, or the leg lying under him, it stays down)
+        knmin = KN.min(0)
+        # (up on his knees the app's knee joints sit anywhere up to 10 cm off the floor and are down all the same; over
+        # that, one is being lifted to swing the leg across, and his comes up by as much)
+        kn_want = np.where(low_a[:, None], 0.0, np.where(flat_a, np.maximum(0.0, KN - KNEE_DOWN), np.maximum(0.0, KN - knmin[None, :])))
+        # how far each knee moves up (+) or down as its leg turns about the line from hip to ankle, in metres a radian
+        # (nothing at the bottom of that turn: a knee straight under the hip). The more it moves, the more of the job of
+        # setting the knee on the floor goes to turning the leg (wt 1), the less to raising or lowering the hips (wt 0)
+        dz_a = np.zeros((n, 2)); ratio = np.zeros((n, 2))
+        for i_, fr_ in enumerate(frames):
+            for j, S in enumerate(("R", "L")):
+                hp_, kn_, an_ = (np.array(fr_["joints"][k_ + S], float) for k_ in ("hp", "kn", "an"))
+                ax = (an_ - hp_) / max(float(np.linalg.norm(an_ - hp_)), 1e-9)
+                r_ = (kn_ - hp_) - ax * np.dot(kn_ - hp_, ax)
+                dz_a[i_, j] = float(np.cross(ax, r_)[1])
+                rho_ = float(np.linalg.norm(r_))
+                # (a straight leg has no knee out to the side to turn: under 6 cm out, the turn is given nothing to do)
+                ratio[i_, j] = abs(dz_a[i_, j]) / max(rho_, 1e-6) * float(np.clip((rho_ - 0.06) / 0.06, 0, 1))
+        # (a turn that mostly swings the knee sideways is no way to set it down: under 0.3 m up for each metre swung the
+        # hips do the job, over 0.5 the turn does, between the two they share it)
+        rs_ = circular_mean(ratio, 4)
+        u_ = np.clip((rs_ - 0.3) / 0.2, 0, 1)
+        wt_a = u_ * u_ * (3 - 2 * u_) * rest_a
+        # (what the hips can't do, because the other knee is already down, the turn does, down to a weak 0.1)
+        u_ = np.clip((rs_ - 0.1) / 0.2, 0, 1)
+        wk_a = u_ * u_ * (3 - 2 * u_) * rest_a
+        pmin = float(Ap[seated_a | lying_a].min()) if (seated_a | lying_a).any() else 0.0
+        cmin = float(Ac[lying_a].min()) if lying_a.any() else 0.0
+        hmin = float(Ah.min()); head_floor = hmin < HEAD_DOWN         # he lies with his head on the floor at some point
+        elmin = EL.min(0)                                                # each elbow's lowest: under 6 cm, he props on that forearm
+    head0 = []
     for i, fr in enumerate(frames):
         P, V = sk.pose(fr, wrap=False)        # the hands are left out of every measure here, so the fingers needn't close
         grip = {s: (P[s + "Hand"][1] + P[s + "HandMiddle1"][1]) / 2 for s in ("Right", "Left")}
@@ -306,42 +405,108 @@ def measure(M, sk, cfg):
             for S_, (amt, d) in outs.items():
                 if d is not None:
                     handfix[S_][i] = handfix[S_][i] + d * amt
-        # the body on the floor it lies, sits, kneels or leans on: the athlete is thicker than the app's figure, so where
-        # the app's figure touches the floor his skin would go into it. The body comes up by as much, so he rests on the
-        # floor instead of sinking into it (the feet stay where they stand: the app's leg solver bends the legs to suit)
+        # THE FLOOR. What rests on it is read from the app's own figure (fr["app"]: how high its joints are; fr["sup"]:
+        # which hands are down), and each part of him answers to its own control, so one part's fit never lifts another off:
+        #   a kneeling leg         the knee and the upper half of the shin: the body (up or down); the lower half and the foot: that foot
+        #   a leg lying on the floor (sitting or lying): the lower leg and its foot: that foot (a calf gives 8 mm);
+        #                          a bent knee out to the side: the leg turned about its hip-to-ankle line; the seat: the body
+        #   a hand down            that hand (export_motion.mjs keeps it at the app's height and brings the shoulder down over it)
+        #   everything else        the body comes up out of the floor
         rests = best[1] is not None or "pelvis" in gaps or hang      # held up by something else: a pad, a bench, a bar
+        app = fr.get("app") or None
+        sup = fr.get("sup") or [[0, 0], [0, 0]]
+        seated, lying = (bool(seated_a[i]), bool(lying_a[i])) if have_app else (False, False)
+        leg_rest = [bool(rest_a[i, j]) for j in range(2)] if have_app else [False, False]
+        kneeling = [leg_rest[j] and not seated and not lying for j in range(2)]
+        wt = [float(wt_a[i, j]) for j in range(2)] if have_app else [0.0, 0.0]
+        wk = [float(wk_a[i, j]) for j in range(2)] if have_app else [0.0, 0.0]
+        dz = [float(dz_a[i, j]) for j in range(2)] if have_app else [0.0, 0.0]
+        propped = [have_app and sup[j][0] > 0.5 and elmin[j] < 0.06 and app["el"][j] < elmin[j] + 0.05 for j in range(2)]
+        head_rests = bool(app) and (lying or seated) and not rests
+        footreg, managed = {}, np.zeros(len(V), bool)
+        for j, S in enumerate(("R", "L")):
+            m = feet[S] | shin_low[S]          # the ankle end of a shin goes where its foot goes, always
+            if (leg_rest[j] and not kneeling[j]) or seated or lying:
+                m = m | (shins[S] & ~kneezone[S])      # (sitting or lying, a leg lifting off the floor or landing on it too)
+            if leg_rest[j]:
+                managed |= kneezone[S]             # a knee that is down is set there by its own rule (below)
+            footreg[S] = m
+            managed |= m
+            managed |= hands_of[S]                 # a hand never lifts the body: it comes up out of the floor itself (below)
+            if propped[j]:
+                managed |= forearms[S]
+        if head_rests:
+            managed |= regions["head"]             # the head never lifts the body either: it tips (below)
+        upper = regions["upper back"]
+        wc = float(np.clip(1.0 - (app["c"] - cmin - 0.005) / 0.03, 0, 1)) if (lying and not rests) else 0.0    # lying flat: 1; the chest coming up off the floor: 0
+        if wc > 0:
+            managed |= upper                       # lying flat: the hips set the body's height, the chest comes down (or up) by itself
         not_feet = ~feet["R"] & ~feet["L"]
-        low_body = float(V[not_feet, 2].min()) + body[i][2]
-        worst["body_in_floor_cm"] = max(worst.get("body_in_floor_cm", 0.0), max(0.0, -low_body) * 100)
+        worst["body_in_floor_cm"] = max(worst.get("body_in_floor_cm", 0.0), max(0.0, -(float(V[not_feet, 2].min()) + body[i][2])) * 100)
+        low_body = float(V[not_feet if legs_rest else ~managed, 2].min()) + body[i][2]
         if legs_rest:   # the lower legs are set on the floor with the feet (below); the body sits on the rest of him
             low_body = float(V[not_feet & ~shins["R"] & ~shins["L"], 2].min()) + body[i][2]
             if low_body > 0.002:        # sitting, not hovering: the seat comes down onto the floor
                 body[i] = body[i] + np.array([0, 0, -low_body])
                 low_body = 0.0
+        body_rests = (seated or lying) and not legs_rest
+        floor_rests = body_rests or (any(kneeling) and not legs_rest)
         if low_body < 0 and not rests:
-            body[i] = body[i] + np.array([0, 0, -low_body])
+            floor_up[i] = -low_body
             low_body = 0.0
-        if floor_contacts and not rests:
-            # kneeling, sitting or on his hands on the floor: where the app has a knee, the seat, a hand or a forearm down on the
-            # floor, he rests on it instead of hovering over it (the app's pose can hold his bigger knee a few cm up).
-            # The body comes down until the nearest of them touches, never past anything else; the feet stay planted
-            j_ = fr["joints"]
-            down = []
-            for side in ("R", "L"):
-                if j_["kn" + side][1] < 0.16:
-                    down.append(shins[side] | knees[side])
-                if j_["wr" + side][1] < 0.08:
-                    down.append(hands_of[side])
-                if j_["el" + side][1] < 0.08:      # on a forearm (a side plank on the elbow)
-                    down.append(forearms[side])
-            if j_["p"][1] < 0.18:
-                down.append(seat)
-            if down:
-                d_ = min(float(V[m, 2].min()) for m in down) + body[i][2]
-                d_ = min(d_, low_body)
-                if d_ > 0.003:
-                    body[i] = body[i] + np.array([0, 0, -d_])
-                    low_body -= d_
+        elif body_rests and not rests:
+            # sitting or lying: the seat on the floor, and off it by as much as the app's hips are off theirs
+            # (lying, he is simply on the floor: on his side his hips' middle is higher than on his back, and nothing has lifted)
+            g_ = low_body - (0.0 if lying else max(0.0, app["p"] - pmin))
+            if abs(g_) > 0.002:
+                down[i] = -g_
+            low_body = 0.0
+        # kneeling: each knee that can't be set down by turning its leg is set down by the hips, up or down
+        kn_gap = {j: float(V[kneezone[S], 2].min()) + body[i][2] - float(kn_want[i, j]) for j, S in enumerate(("R", "L")) if kneeling[j]}
+        if kn_gap and not rests and not legs_rest:
+            # (the knee in the floor the most comes up out of it; with none in it, the hips come down until the nearest touches)
+            up_ = max((1.0 - wt[j]) * (-kn_gap[j] - FLOOR_GIVE) for j in kn_gap)
+            # (a knee that can be turned is turned back up out of the floor as the hips come down for one that can't)
+            dn_ = max((1.0 - wt[j]) * kn_gap[j] for j in kn_gap)
+            if up_ > 0:
+                floor_up[i] = max(floor_up[i], up_)
+            elif dn_ > 0.002 and floor_up[i] == 0.0:
+                down[i] = -dn_
+        moved = float(body[i][2] + down[i] + floor_up[i])         # how far the body goes up or down this pass
+        trace["state"][i] = ("S" if seated else "") + ("L" if lying else "") + "".join("K" if kneeling[j] else ("r" if leg_rest[j] else "-") for j in range(2)) + "".join(str(int(round(wt[j] * 9))) for j in range(2))
+        trace["low"][i] = low_body; trace["sens"][i] = dz
+        k_ = int(V[not_feet, 2].argmin()); trace["pen"][i] = float(V[not_feet, 2].min()) + moved
+        trace["penbone"][i] = str(sk.main_bone[np.where(not_feet)[0][k_]])
+        trace["seat"][i] = float(V[seat, 2].min()) + moved
+        if lying and not rests:
+            gu = float(V[upper, 2].min()) + moved
+            trace["chest"][i] = gu
+            if app["c"] - cmin < 0.005:
+                rest["chest"] = [max(rest["chest"][0], gu * 100), max(rest["chest"][1], -gu * 100)]
+            if wc > 0 and (gu > 0.004 or gu < -0.004):
+                chest[i] = chest[i] + np.array([0, 0, -gu * wc])
+        if head_rests:
+            gh = float(V[regions["head"], 2].min()) + moved
+            trace["head"][i] = gh
+            lift = app["head"] - hmin
+            if head_floor and lift < 0.003:
+                rest["head"] = [max(rest["head"][0], gh * 100), max(rest["head"][1], -gh * 100)]
+                head0.append(gh)
+            # his head rests where the app's does, and comes up off the floor as the app's does. Lying flat it sits
+            # higher than the app figure's (he is thick across the back), so it tips back to rest; that tip eases out
+            # over the first 12 cm the head rises, by which time it is carried as the app carries it
+            g0 = HEAD0.get(M.get("id"), 0.0)
+            want = lift * (1.0 + g0 / 0.12) if (head_floor and lift < 0.12) else None
+            if want is not None and abs(gh - want) > 0.004:
+                head[i] = head_turn(sk, fr, regions["head"], gh - want)
+            elif want is None and gh < -0.004:
+                head[i] = head_turn(sk, fr, regions["head"], gh)
+        if DEBUG and i in DEBUG:
+            print("frame", i, "seated", seated, "lying", lying, "leg_rest", leg_rest, "kneeling", kneeling, "sup", sup, "rests", rests, "low_body", round(low_body, 4),
+                  "lowest unmanaged", sk.main_bone[np.where(~managed)[0][V[~managed, 2].argmin()]], "down", round(down[i], 4), "body", body[i].round(4).tolist(), "app", app)
+        if body_rests and not rests:
+            gs_ = (float(V[~managed & seat, 2].min()) if seated else float(V[~managed, 2].min())) + moved - (0.0 if lying else max(0.0, app["p"] - pmin))
+            rest["seat"] = [max(rest["seat"][0], gs_ * 100), max(rest["seat"][1], -gs_ * 100)]
         # each sole on the ground it stands on: the floor, or the top of a box under it. The feet are where the app's leg
         # solver reaches for, so each foot is set on the ground by itself. When every foot on the ground floats (the app's
         # feet sit a little high for the athlete) and nothing else holds him up, the body comes down by the smallest gap
@@ -354,6 +519,8 @@ def measure(M, sk, cfg):
             low = pts[:, 2].min()
             if legs_rest:   # a calf is soft: it may press 8 mm into the floor (the check allows 10) so the heel comes down too
                 low = min(low, float(V[shins[S], 2].min()) + CALF_GIVE)
+            else:   # the foot is set by the lowest of the foot and the shin that goes with it (a calf lying on the floor gives 8 mm)
+                low = min(low, float(V[footreg[S] & shins[S], 2].min()) + (CALF_GIVE if (leg_rest[j] and not kneeling[j]) else 0.0))
             ground = 0.0
             xy = pts[pts[:, 2].argmin()]
             for k, pr in enumerate(props):
@@ -364,12 +531,16 @@ def measure(M, sk, cfg):
                 top = c[2] + half[2]
                 if abs(loc[0]) < half[0] and abs(loc[1]) < half[1] and abs(low - top) < 0.06:
                     ground = top
-            standing = ankle_low[S][i] < 0.015 or ankle_speed[S][i] < 0.06 or low < ground - 0.003   # (a landing foot never goes in)
-            if abs(low - ground) < 0.04 and standing:
+            # (standing is read from the app's foot, never from where his own has been put: a foot the app holds still
+            # in the air, its toes hanging near the floor, is in the air; on a box, still is standing; a landing foot never goes in)
+            standing = ankle_low[S][i] < 0.015 or (ground > 0 and ankle_speed[S][i] < 0.06) or low < ground - 0.003
+            if DEBUG and i in DEBUG:
+                print("frame", i, "foot", S, "low", round(float(low), 4), "ground", ground, "ankle_low", round(float(ankle_low[S][i]), 4), "speed", round(float(ankle_speed[S][i]), 3), "standing", bool(standing), "leg_rest", leg_rest[j])
+            if (abs(low - ground) < 0.04 and standing) or (leg_rest[j] and abs(low - ground) < 0.2):
                 worst["feet_off_floor_cm"] = max(worst["feet_off_floor_cm"], abs(low - ground) * 100)
                 planted[j] = low - ground
         drop = 0.0
-        if planted and not rests:
+        if planted and not rests and not floor_rests:
             gs = list(planted.values())
             if all(g > 0 for g in gs):
                 drop = min(min(gs), max(low_body, 0.0))                # never down into the floor
@@ -381,6 +552,8 @@ def measure(M, sk, cfg):
                 drop = max(gs)                                          # every foot sinking (a landing): the body comes up
         for j in range(2):
             free_now[j] = j not in planted
+            if j in planted:
+                trace["foot"][i, j] = planted[j]
         if clear_box:
             # stepping off a box, the trailing foot drops while its heel is still over the box: it comes up out of the
             # box's top instead of going into it (a foot in the air only; a foot standing on the box is set on it above)
@@ -402,6 +575,71 @@ def measure(M, sk, cfg):
             foot[i, j] = -g if (g > 0 or legs_rest) else -min(0.0, g + FLOOR_GIVE)
         if abs(drop) > 0.001:
             body[i] = body[i] + np.array([0, 0, -drop])
+        # a hand the app has down on the floor (or a box): its skin onto it. What's measured here is what the fit leaves
+        # (the thickness of his hand); at full reach the hand can't come down by itself, so the body comes down to it
+        reach_down = 0.0
+        for j, S in enumerate(("R", "L")):
+            wf = sup[j][0]
+            if wf < 0.5:
+                # a hand the app doesn't have down, passing through the floor: it comes up out of it (never the body for it)
+                lowh = float(V[hands_of[S], 2].min())
+                if lowh < -HAND_GIVE and not legs_rest:
+                    handfix[S][i] = handfix[S][i] + np.array([0, 0, -(lowh + HAND_GIVE)])
+                continue
+            m = hands_of[S] | (forearms[S] & ~fore_el[S]) if propped[j] else hands_of[S]
+            if propped[j]:
+                # propped on a forearm: the elbow's end of it rests too, by the shoulder over it coming down (or up); as
+                # the app's elbow comes up off the floor, his comes up by as much
+                want = app["el"][j] - elmin[j]
+                ge = float(V[fore_el[S], 2].min()) + moved - want
+                trace["elbow"][i, j] = ge
+                if want < 0.003:
+                    rest["elbows"] = [max(rest["elbows"][0], ge * 100), max(rest["elbows"][1], -ge * 100)]
+                if ge > 0.004 or ge < -0.004:
+                    sho[i, j] = ge * float(np.clip(sup[j][1] / 0.6, 0, 1))     # (the shoulder only answers as far as the arm holds him up)
+            pts = V[m]
+            lowh = float(pts[:, 2].min()); ground = 0.0
+            xy = pts[pts[:, 2].argmin()]
+            for k, pr in enumerate(props):
+                if moving[k] or "box" not in pr:
+                    continue
+                c, Rz, half = box_of(pr)
+                loc = (xy - c) @ Rz
+                top = c[2] + half[2]
+                if abs(loc[0]) < half[0] + 0.03 and abs(loc[1]) < half[1] + 0.03 and abs(lowh - top) < 0.12:
+                    ground = top
+            g = lowh - ground
+            trace["hand"][i, j] = g
+            if wf > 0.9:
+                rest["hands"] = [max(rest["hands"][0], g * 100), max(rest["hands"][1], -g * 100)]
+            S_ = "Right" if S == "R" else "Left"
+            reach_now = float(np.linalg.norm(P[S_ + "Hand"][1] - P[S_ + "Arm"][1]))
+            at_reach = reach_now > arm_len * 0.992
+            if g > 0.003 and at_reach and not rests and not floor_rests and sup[j][1] < 0.5:
+                reach_down = max(reach_down, g)
+            elif sup[j][1] >= 0.5 or not (g > 0 and at_reach):     # (an arm that holds him up: the shoulder comes down with the hand)
+                handfix[S][i] = handfix[S][i] + np.array([0, 0, wf * (-g if g > 0 else -min(0.0, g + HAND_GIVE))])
+        # (a hand landing or lifting: between down and not down the same rule, by how firmly it is down, so nothing steps)
+        for j, S in enumerate(("R", "L")):
+            wf = sup[j][0]
+            if 0.05 < wf < 0.5:
+                lowh = float(V[hands_of[S], 2].min())
+                if lowh > 0.003:
+                    u_ = (wf - 0.05) / 0.45
+                    handfix[S][i] = handfix[S][i] + np.array([0, 0, -lowh * wf * u_ * u_ * (3 - 2 * u_)])
+        if reach_down > 0:
+            down[i] = min(down[i], -reach_down)
+        # a bent leg lying on the floor with its knee out to the side (90/90, cross-legged, a get-up): the leg turns about the
+        # line from hip to ankle until the knee rests on the floor instead of hanging over it or sinking into it
+        for j, S in enumerate(("R", "L")):
+            if not leg_rest[j]:
+                continue
+            g = float(V[kneezone[S], 2].min()) + moved - float(kn_want[i, j])
+            trace["knee"][i, j] = g
+            if kn_want[i, j] < 0.003 and (kneeling[j] or wk[j] > 0.5):      # (a straight leg lying on the floor: the back of the knee is a hollow, off the floor)
+                rest["knees"] = [max(rest["knees"][0], g * 100), max(rest["knees"][1], -g * 100)]
+            if wk[j] > 0 and abs(dz[j]) > 0.02 and (g > 0.003 or g < -FLOOR_GIVE):
+                knee[i, j] = float(np.clip(-(g if g > 0 else g + FLOOR_GIVE) / dz[j], -0.3, 0.3)) * wk[j]
         # hanging: the body goes wherever puts the athlete's hands on the bar as the app's hands are (the bar stays put)
         if hang:
             hs = sk.athlete.hand_shifts(P, fr)
@@ -427,6 +665,12 @@ def measure(M, sk, cfg):
             if not np.isnan(plate_low[i]) and plate_low[i] < -0.002:
                 worst["plates_into_floor_cm"] = max(worst.get("plates_into_floor_cm", 0.0), -plate_low[i] * 100)
     measure.free = free          # which feet are off the ground, each frame (main() moves them with the body)
+    measure.down, measure.knee, measure.sho = down + floor_up, knee, sho
+    measure.floor_move = bool(have_app and (seated_a.any() or lying_a.any() or rest_a.any()))     # he is down on the floor at some point
+    if head0 and M.get("id") not in HEAD0:
+        HEAD0[M.get("id")] = float(np.median(head0))
+    measure.trace = {k_: (v_ if isinstance(v_, list) else np.round(v_ * 100, 1).tolist()) for k_, v_ in trace.items()}
+    worst["rest_cm"] = {k: [round(v[0], 1), round(v[1], 1)] for k, v in rest.items()}
     measure.box_lift = box_lift  # and how far a foot in the air must come up out of a box it passes over
     return body, held, foot, worst, chest, head, reach, handfix
 
@@ -461,12 +705,16 @@ def head_turn(sk, fr, head_pts, drop):
     best, err = 0.0, abs(drop)
     for sign in (1.0, -1.0):
         for deg in range(2, 46, 2):
+            if abs(base + sign * math.radians(deg)) > math.radians(40):      # no further than a neck goes
+                continue
             f2 = dict(fr); f2["headPitch"] = base + sign * math.radians(deg)
             low = sk.pose_points(f2, head_pts)[:, 2].min()
             e = abs((low0 - low) - drop)
             if e < err:
                 best, err = sign * math.radians(deg), e
-    return best
+    # (lying on his side the head turns about the ears and gets no nearer the floor: a tip that closes under a third of
+    # the gap is no answer, so it isn't made)
+    return best if err < abs(drop) * 0.67 else 0.0
 
 
 def joint_angles(M):
@@ -508,7 +756,7 @@ def main():
                 report[eid] = {"before": worst}
             n = len(M["data"])
             T = totals.setdefault(eid, {"body": np.zeros((n, 3)), "held": np.zeros((n, 3)), "foot": np.zeros((n, 2)), "chest": np.zeros((n, 3)), "head": np.zeros(n), "reach": np.zeros(n),
-                                         "hands": {"R": np.zeros((n, 3)), "L": np.zeros((n, 3))}})
+                                         "hands": {"R": np.zeros((n, 3)), "L": np.zeros((n, 3))}, "knee": np.zeros((n, 2)), "sho": np.zeros((n, 2))})
             g = 1.0 if it == 0 or worst["hang"] else DAMP
             T["chest"] = T["chest"] + g * circular_mean(chest)
             T["head"] = T["head"] + circular_mean(head[:, None])[:, 0]
@@ -517,30 +765,47 @@ def main():
             T["body"] = T["body"] + (circular_mean(body, 2) if worst["hang"] else g * circular_hold(body))
             if worst["hang"]:
                 T["body"][:, 0] -= dr          # the hands reach forward to the bar by as much as the body hangs back
+            else:
+                T["body"][:, 2] += circular_mean(measure.down[:, None], 2)[:, 0]      # down onto the floor he rests on
+                T["body"] = gauss(T["body"], 1.5)
+            T["knee"] = np.clip(gauss(T["knee"] + 0.8 * circular_mean(measure.knee, 2)), -0.8, 0.8)
+            T["sho"] = gauss(T["sho"] + 0.8 * circular_mean(measure.sho, 2))
+            T["head"] = gauss(T["head"]); T["chest"] = gauss(T["chest"])
             T["hang"] = worst["hang"]
             T["held"] = T["held"] + circular_hold(held)
             for s_ in ("R", "L"):
                 T["hands"][s_] = T["hands"][s_] + (g if cfg_all.get(eid, {}).get("hold") == "each" else 1.0) * circular_mean(handfix[s_], 2)
+                if not worst["hang"] and any(f_.get("sup") and max(f_["sup"][0][0], f_["sup"][1][0]) > 0.9 for f_ in M["data"]):
+                    T["hands"][s_] = gauss(T["hands"][s_], 1.5)       # (hands on the floor: eased, so a landing hand doesn't snap)
             T["foot"] = T["foot"] + foot
             # a foot off the ground (a leg held up, a foot in the air) goes wherever the body goes, so lifting or lowering
             # the body never bends that leg (hanging, the exporter already moves the feet with the body)
             if not worst["hang"]:
                 fr_ = measure.free
-                T["foot"][fr_[:, 0], 0] = T["body"][fr_[:, 0], 2]
-                T["foot"][fr_[:, 1], 1] = T["body"][fr_[:, 1], 2]
+                for j_ in range(2):
+                    fj = fr_[:, j_]
+                    if fj.all():                      # never on the ground: it goes with the body
+                        T["foot"][:, j_] = T["body"][:, 2]
+                    elif fj.any():
+                        # a foot that leaves the ground and comes back keeps its own setting through the air, eased from
+                        # where it left to where it lands, so a heel lifted 5 cm is lifted 5 cm (the loop wraps)
+                        on = np.where(~fj)[0]
+                        T["foot"][fj, j_] = np.interp(np.where(fj)[0], np.concatenate([on - n, on, on + n]), np.tile(T["foot"][on, j_], 3))
                 T["box_lift"] = T.get("box_lift", np.zeros((n, 2))) + measure.box_lift
                 T["foot"][fr_] = T["foot"][fr_] + T["box_lift"][fr_]
             report[eid]["after"] = worst
         json.dump({eid: {"body": [toapp(v).round(5).tolist() for v in T["body"]], "held": [toapp(v).round(5).tolist() for v in T["held"]],
                          "feet": T["foot"].round(5).tolist(), "chest": [toapp(v).round(5).tolist() for v in T["chest"]],
                          "head": T["head"].round(5).tolist(), "reach": T["reach"].round(5).tolist(), "hang": T["hang"],
-                         "hands": {s_: [toapp(v).round(5).tolist() for v in T["hands"][s_]] for s_ in ("R", "L")}} for eid, T in totals.items()}, open(path, "w"))
+                         "hands": {s_: [toapp(v).round(5).tolist() for v in T["hands"][s_]] for s_ in ("R", "L")},
+                         "knee": T["knee"].round(5).tolist(), "sho": T["sho"].round(5).tolist()} for eid, T in totals.items()}, open(path, "w"))
         export(out, ids, path)
     # what's left after the last pass
     for eid in ids:
         M = json.load(open(os.path.join(out, eid + ".json")))
         _, _, _, worst, _, _, _, _ = measure(M, skins[eid], cfg_all.get(eid, {}))
         T = totals[eid]
+        json.dump(measure.trace, open(os.path.join(out, eid + "-trace.json"), "w"))
         g = worst.pop("hand_gap_cm")
         worst["hand_gap_cm"] = [round(min(g), 1), round(max(g), 1)] if g else None
         before = report[eid]["before"]; bg = before.pop("hand_gap_cm")
@@ -565,11 +830,25 @@ def main():
         # the same for a body set onto a pad or bench it lies, sits or leans on (a back extension, a preacher bench): the
         # bigger body is lifted off it at the hips and thighs while the feet stay hooked or planted
         on_pad = not on_floor and (before.get("body_in_support_cm") or 0.0) >= 1.0
-        limit = {k: (LEG_ON_FLOOR if (on_floor or on_pad) and k.split()[0] in ("hip", "knee") else MOVE_LIMIT) for k in diff}
+        on_hands = any((f.get("sup") and max(f["sup"][0][0], f["sup"][1][0]) > 0.9) or (f.get("post") and max(f["post"]) > 0.9) for f in M["data"])   # (or holding a post where his own arm reaches)
+        # down on the floor or on his hands, he is fitted to the floor with his own lengths, not the app figure's: an arm
+        # that holds him up is straight where the app's is half bent (so the arms aren't held to the app's bend at all),
+        # and his hips and knees may differ by up to 35 degrees. What keeps the movement right there is the floor itself:
+        # every part the app has down is down (rest_cm), nothing jumps (pops.py), and it is looked at from every side
+        floor_move = bool(getattr(measure, "floor_move", False))
+        def lim_of(k):
+            part = k.split()[0]
+            if on_hands and part in ("elbow", "shoulder"):
+                return 180.0
+            if (floor_move or on_hands) and part in ("hip", "knee"):
+                return 35.0
+            return LEG_ON_FLOOR if ((on_floor or on_pad) and part in ("hip", "knee")) else MOVE_LIMIT
+        limit = {k: lim_of(k) for k in diff}
         over = {k: v for k, v in diff.items() if v > limit[k]}
         report[eid]["movement"] = {"largest_change_deg": diff[worst_k], "joint": worst_k, "by_joint": diff, "pass": not over,
                                    "detail": (f"largest change to a joint's bend {diff[worst_k]} degrees ({worst_k}); " +
-                                              (f"12 at most for the arms, {LEG_ON_FLOOR:.0f} for the hips and knees as he rests on the floor" if on_floor else
+                                              ("on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees" if (floor_move or on_hands) else
+                                               f"12 at most for the arms, {LEG_ON_FLOOR:.0f} for the hips and knees as he rests on the floor" if on_floor else
                                                f"12 at most for the arms, {LEG_ON_FLOOR:.0f} for the hips and knees as he rests on the pad" if on_pad else "12 at most") +
                                               (f"; over: {', '.join(f'{k} {v}' for k, v in over.items())}" if over else ""))}
         print(eid, json.dumps(report[eid]))

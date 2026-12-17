@@ -69,7 +69,8 @@
   "hold": "each"
  },
  "knee_wall_w": {
-  "hold": "each"
+  "hold": "each",
+  "advance": 0.055
  },
  "landmine_press": {
   "hold": "each"
@@ -160,5 +161,8 @@
  },
  "floor_hip": {
   "floor_contacts": true
+ },
+ "knee_wall": {
+  "advance": 0.055
  }
 }

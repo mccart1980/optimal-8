@@ -643,6 +643,11 @@ def make(motion_path, out_path):
     gltf["extras"] = {"exercise": M["id"], "name": M["name"], "note": M.get("note", ""), "fps": fps, "seconds": n / fps,
                       "muscles": {"main": M.get("main"), "also": M.get("also"), "main_label": label(M.get("main")), "also_label": label(M.get("also"))},
                       "camera": {"az": dict(M.get("view", {}), **cfg.get("camera", {})).get("az", 0.7), "el": dict(M.get("view", {}), **cfg.get("camera", {})).get("el", 0.12)}}
+    # a move that travels: how far he has gone at each frame (metres forward, metres to his right) and over the whole loop, so
+    # the viewer slides the floor back under him by as much (he stays in the middle of the picture)
+    if M.get("travels"):
+        gltf["extras"]["travel"] = {"loop": [M["travels"][0], M["travels"][2]],
+                                    "at": [[round(fr["travel"][0], 4), round(fr["travel"][2], 4)] for fr in frames]}
     out.write(gltf, out_path)
     return {"frames": n, "fps": fps, "bytes": os.path.getsize(out_path), "JW": JW, "skin": sk, "names": names, "ibm": ibm}
 

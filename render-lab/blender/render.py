@@ -1018,8 +1018,22 @@ def probe_dump(fr, P, V):
     log(f"probe: joints differ from the file's by up to {mx * 100:.1f} cm; lowest skin point {d['lowest']}")
 
 
+# a move that travels (a bear walk, a carry): the camera travels beside him, so he stays in the middle of the picture and the
+# floor goes back under him by as far as he has gone. The floor's tiles are laid by where they are in the room (not by the
+# plane's own UVs), then shifted each frame: his way forward is the room's x, his right its -y
+FLOOR_MAP = None
+if MOTION.get("travels"):
+    nt_ = floor.data.materials[0].node_tree
+    FLOOR_MAP = next(n_ for n_ in nt_.nodes if n_.type == "MAPPING")
+    geo_ = nt_.nodes.new("ShaderNodeNewGeometry")
+    nt_.links.new(geo_.outputs["Position"], FLOOR_MAP.inputs["Vector"])
+    tile_ = MOTION.get("floor_tile") or GYM["materials"]["floor"]["tile_m"]      # (sized so the film's whole travel is a whole number of tiles)
+    FLOOR_MAP.inputs["Scale"].default_value = (1.0 / tile_, 1.0 / tile_, 1.0)
+
 for i in range(FIRST, LAST + 1):
     fr = frames[i]
+    if FLOOR_MAP is not None and fr.get("travel"):
+        FLOOR_MAP.inputs["Location"].default_value = (fr["travel"][0] / tile_, -fr["travel"][2] / tile_, 0.0)
     P = apply_pose(fr)
     place_props(fr, P)
     camera_at(i)

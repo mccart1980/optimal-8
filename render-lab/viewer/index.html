@@ -348,6 +348,19 @@ function muscleShading(mesh) {
 
 // ---- the exercises: one at a time, the last one's file let go before the next is opened
 let mixer = null, model = null, current = null, loading = false;
+// a move that travels (a bear walk, a carry): he stays in the middle and the floor goes back under him by as far as he has gone
+let travel = null;
+function slideFloor(x, z) {
+  if (!floor) return;
+  const tile = GYM.materials.floor.tile_m, m = floor.material;
+  [m.map, m.normalMap, m.roughnessMap].forEach((t) => { if (t) t.offset.set(((x / tile) % 1 + 1) % 1, ((-z / tile) % 1 + 1) % 1); });
+}
+function travelNow() {
+  if (!travel || !mixer) return;
+  const T = mixer.time, loops = Math.floor(T / travel.dur), u = (T - loops * travel.dur) * travel.fps, n = travel.at.length;
+  const i = Math.min(n - 1, Math.floor(u)), f = u - i, a = travel.at[i], b = i + 1 < n ? travel.at[i + 1] : travel.loop;
+  slideFloor(loops * travel.loop[0] + a[0] + (b[0] - a[0]) * f, loops * travel.loop[1] + a[1] + (b[1] - a[1]) * f);
+}
 const clock = new THREE.Clock();
 function glbBytes(id) {
   return new Promise((ok, no) => {
@@ -381,6 +394,8 @@ function show(id) {
       if (o.isSkinnedMesh) { o.frustumCulled = false; muscleShading(o); }
     });
     scene.add(root); model = root;
+    travel = info.travel ? { loop: info.travel.loop, at: info.travel.at, fps: info.fps, dur: gltf.animations[0].duration } : null;
+    slideFloor(0, 0);
     mixer = new THREE.AnimationMixer(root);
     mixer.clipAction(gltf.animations[0]).play();
     // frame the whole repetition: every joint and every piece of equipment
@@ -482,6 +497,7 @@ renderer.setAnimationLoop((now) => {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (mixer && playing && !window.__frozen) mixer.update(dt * speeds[si]);
   controls.update();
+  travelNow();
   if (mixer) { contact.update(); renderReflection(); }
   renderer.render(scene, camera);
   if (!window.__frozen) adapt(now);

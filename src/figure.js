@@ -126,12 +126,28 @@ export function seq(base, steps) {
   const keys = {}; segs.forEach((s) => Object.keys(s.b).forEach((k) => { keys[k] = 1; }));
   Object.keys(keys).forEach((k) => { let first = null; segs.forEach((s) => { if (!first && s.b[k]) first = s.b[k]; });
     segs.forEach((s) => { if (!s.a[k]) s.a = Object.assign({}, s.a, { [k]: first }); if (!s.b[k]) s.b = Object.assign({}, s.b, { [k]: first }); }); });
-  const at = (time) => {
+  const raw = (time) => {
     const tt = ((time % t) + t) % t; let s = segs[segs.length - 1];
     for (let i = 0; i < segs.length; i++) if (tt < segs[i].t0 + segs[i].d) { s = segs[i]; break; }
     const u0 = Math.max(0, Math.min(1, (tt - s.t0) / s.d)), u = s.lin ? u0 : ease(u0), q = mix(s.a, s.b, u);
     if (s.lift) Object.keys(s.lift).forEach((k) => { const h = s.lift[k], w = Math.sin(Math.PI * u); q[k] = add(q[k], typeof h === "number" ? [0, h * w, 0] : mul(h, w)); });
     return q;
+  };
+  /* a straight-line join ("lin": one position flowing into the next without a stop) starts, ends and turns its corner all at
+     once, which a body can't do: round and near those joins the movement is the average over a quarter of a second, so it
+     gathers speed, flows through the corner and settles, as a person does */
+  const H = 0.06, W = [1, 4, 6, 4, 1], lins = segs.filter((s) => s.lin);
+  const at = (time) => {
+    if (!lins.length) return raw(time);
+    const tt = ((time % t) + t) % t;
+    const near = lins.some((s) => [0, t, -t].some((o) => tt + o > s.t0 - 2 * H && tt + o < s.t0 + s.d + 2 * H));
+    if (!near) return raw(tt);
+    const qs = W.map((w, i) => raw(tt + (i - 2) * H)), o = {};
+    Object.keys(qs[2]).forEach((k) => { const v = qs[2][k];
+      if (Array.isArray(v)) o[k] = v.map((x, j) => qs.reduce((a, q, i) => a + W[i] * (q[k] ? q[k][j] : x), 0) / 16);
+      else if (typeof v === "number") o[k] = qs.reduce((a, q, i) => a + W[i] * (typeof q[k] === "number" ? q[k] : v), 0) / 16;
+      else o[k] = v; });
+    return o;
   };
   return { dur: t, at, end: cur };
 }
