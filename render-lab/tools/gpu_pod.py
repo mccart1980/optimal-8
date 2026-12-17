@@ -185,7 +185,13 @@ def run():
         pod, code = {}, 0
         for g_, cl in choices[tries % len(choices):] + choices[:tries % len(choices)]:
             gpu = {"id": g_, "count": 1}
-            if c.get("min_cuda") and re.search(r"(^|\s)50[0-9]0", g_):
+            rtx50 = bool(re.search(r"(^|\s)50[0-9]0", g_))
+            if c.get("allowed_cuda"):
+                # hosts whose driver Blender can start CUDA on: on 16-17 December every host with a CUDA 13 driver (580 and
+                # later) failed "cuInit: Unknown error" inside the container, while a 4090 on driver 560 (CUDA 12.6) filmed;
+                # an RTX 50 card needs CUDA 12.8 or later
+                gpu["allowedCudaVersions"] = [v for v in c["allowed_cuda"] if not rtx50 or tuple(map(int, v.split("."))) >= (12, 8)]
+            elif c.get("min_cuda") and rtx50:
                 gpu["minCudaVersion"] = c["min_cuda"]            # an RTX 50 card needs a host driver for CUDA 12.8 or later
             body = {"name": f"optimal8-studio-{i}", "image": c.get("image", "nvidia/cuda:12.8.1-runtime-ubuntu22.04"),
                     "gpu": gpu, "cloud": cl, "disk": 40,
