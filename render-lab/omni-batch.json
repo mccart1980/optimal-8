@@ -1,8 +1,8 @@
 {
- "_about": "Google clips, level 1 retakes round 3 (render-lab/omni/make.py): the 10 moves still failing a point on their card, each fault written into its instruction.",
+ "_about": "Google clips, level 1 retakes round 4: seated hip march (heel only 5 cm), knee to wall (views), reaching roll (one arm only), floor to standing (wide start picture, head never cut off). Two takes each.",
  "aspect_ratio": "16:9",
  "jobs": [
-  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["high_bear", "gorilla", "hip_march_1", "kneel_1", "knee_wall", "balance", "copen_1", "reach_roll", "floor_stand_1", "star_1"],
-   "takes": 1, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 19.0}
+  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["hip_march_1", "knee_wall", "reach_roll", "floor_stand_1"],
+   "takes": 2, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 15.0}
  ]
 }

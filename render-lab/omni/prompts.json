@@ -207,7 +207,7 @@
   "reach_roll": {
    "name": "Reaching roll",
    "camera": "a high three-quarter view from beside his feet, looking down at him, his whole body in frame",
-   "action": "Reaching roll. Lying on his back, arms long above his head, he reaches ONLY his right arm across his body towards the floor on his left and lets it pull him over: first the arm, then the head, then the shoulder, the ribs and finally the hips follow in turn until he is face down. His left arm and both legs stay long and heavy and do nothing. Then he reaches the same right arm back behind him and rolls home onto his back the same way, so the clip ends with him lying on his back. Slow and smooth. Timing: [0-6s] the roll onto his front; [6-8s] he rests face down; [8-15s] he rolls back onto his back. His left arm stays on the floor above his head the whole time; only the right arm moves. The coral is only on his right side.",
+   "action": "Reaching roll. [0-1s] He lies still on his back, both arms resting flat on the floor above his head, legs long. Then he lifts ONLY his right arm and reaches it across his body towards the floor on his left, letting it pull him over: the head, the shoulder, the ribs and finally the hips follow in turn until he is face down. His left arm stays flat on the floor above his head the whole time and both legs stay long and heavy. [8-15s] He reaches the same right arm back behind him and rolls home onto his back the same way, ending lying on his back. Slow and smooth. The coral is only on his right side.",
    "red": [
     "obliques",
     "rear_delts",
@@ -316,9 +316,9 @@
    ],
    "start": "sitting cross-legged on the floor, chest up, hands resting on his knees.",
    "views": [
-    "[0-5s] a three-quarter front view from his right at chest height, far enough back to keep his head and feet in frame when he stands.",
-    "[5-10s] cut to a side view from his right at hip height, far enough back to keep his head and feet in frame when he stands.",
-    "[10-15s] cut to a front view at chest height, far enough back to keep his head and feet in frame when he stands."
+    "[0-5s] a wide shot from far back, three-quarter front from his right: his whole body small in the picture with lots of space above his head.",
+    "[5-10s] cut to a wide side view from his right, from far back, his whole body with space above his head.",
+    "[10-15s] cut to a wide front view from far back, his whole body with space above his head."
    ],
    "words": [
     "Sit cross-legged",
@@ -334,7 +334,7 @@
   "hip_march_1": {
    "name": "Seated hip march",
    "camera": "a side view from his right at floor-to-chest height, his whole body in frame",
-   "action": "Seated hip march. Sitting tall, without leaning back, he lifts his straight right leg so the heel rises about 5 cm off the floor, holds it still for two seconds, and lowers it slowly. Three times in all. His chest stays up and his hands stay beside his hips. He stays sitting on the floor the whole time and never stands. Only the heel lifts, about 5 cm, the leg staying straight. The heel rises ONLY about 5 cm, barely off the floor; the leg never lifts higher than that.",
+   "action": "Seated hip march. He sits tall on the floor, both legs straight in front of him, hands flat beside his hips, chest up, and stays sitting the whole time. Without leaning back, he lifts his straight right heel just 5 cm off the floor, about two fingers' height, so the leg barely leaves the floor; he holds it still for two seconds, then lowers it slowly. Three times. The leg NEVER rises higher than 5 cm.",
    "red": [
     "hip_flexors"
    ],
@@ -368,8 +368,8 @@
    "start": "half-kneeling facing a plain flat wall: his right foot flat on the floor a hand's length from the wall, right knee bent above it, his left knee on the floor behind him, chest up, his right hand resting on top of his right thigh.",
    "views": [
     "[0-5s] a side view from his right at knee height, the wall in front of him.",
-    "[5-10s] cut to a closer side view from his right of the front foot and knee: the heel stays flat.",
-    "[10-15s] cut to a high view from above his right shoulder looking down at the knee travelling over the toes to the wall."
+    "[5-10s] cut to a closer side view from his right of the front foot, knee and the wall: the heel flat, the knee touching the wall.",
+    "[10-15s] cut to a three-quarter view from behind his right shoulder at hip height, looking past him to the wall: the knee over the toes touching the wall."
    ],
    "words": [
     "Half-kneeling, front foot a short way from the wall",
