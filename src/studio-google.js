@@ -159,5 +159,47 @@ export const STUDIO_GOOGLE = Object.freeze({
     ],
     "muscles": "GLUTES / OBLIQUES",
     "note": "From your bottom knee, hips up; lift the top leg straight up about 30 cm, toes forward; hold 3 seconds, lower slowly"
+  },
+  "hip_march_1": {
+    "folder": "google/hip_march_1-g1",
+    "defaultView": "side",
+    "views": [
+      "side",
+      "quarter",
+      "close"
+    ],
+    "muscles": "HIP FLEXORS",
+    "note": "Sit tall, legs straight, hands beside your hips; lift one heel 5 cm without leaning back; hold 2 seconds, lower slowly"
+  },
+  "reach_roll": {
+    "folder": "google/reach_roll-g1",
+    "defaultView": "quarter",
+    "views": [
+      "quarter",
+      "side",
+      "above"
+    ],
+    "muscles": "OBLIQUES / REAR DELTS / LATS",
+    "note": "Lie on your back, arms long above your head, legs long; reach one arm across; head, shoulder, ribs and hips follow, legs heavy; reach the same arm back to roll home. Then the other arm"
+  },
+  "floor_stand_1": {
+    "folder": "google/floor_stand_1-g1",
+    "defaultView": "quarter",
+    "views": [
+      "quarter",
+      "side",
+      "front"
+    ],
+    "muscles": "QUADS / GLUTES",
+    "note": "Sit cross-legged; one hand on the floor to help: stand up slowly; sit back down the same way"
+  },
+  "knee_wall": {
+    "folder": "google/knee_wall-g1",
+    "defaultView": "side",
+    "views": [
+      "side"
+    ],
+    "muscles": "CALVES / SHINS",
+    "note": "Half-kneeling, front foot a short way from the wall; drive the front knee forward over your toes to the wall; the heel stays down"
   }
 });
