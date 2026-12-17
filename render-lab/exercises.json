@@ -124,5 +124,14 @@
  },
  "hip_march_3": {
   "legs_rest": true
+ },
+ "shotput_throw": {
+  "share_feet": true
+ },
+ "hook_throw": {
+  "share_feet": true
+ },
+ "far_throw": {
+  "share_feet": true
  }
 }

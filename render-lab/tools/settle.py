@@ -128,6 +128,7 @@ def measure(M, sk, cfg):
     # sitting with the legs along the floor: the calves, with the heels, lie on it (a big calf lifts the heel a touch),
     # so each leg is set on the floor by its lowest point, calf or heel, and the body rests on the seat it sits on
     legs_rest = bool(cfg.get("legs_rest"))
+    share_feet = bool(cfg.get("share_feet"))
     shins = {"R": sk.points_of("RightLeg"), "L": sk.points_of("LeftLeg")}
     hand_pts = np.char.find(sk.main_bone.astype(str), "Hand") >= 0          # hands and fingers grip; they don't push
     free = np.zeros((n, 2), bool)
@@ -343,6 +344,10 @@ def measure(M, sk, cfg):
             gs = list(planted.values())
             if all(g > 0 for g in gs):
                 drop = min(min(gs), max(low_body, 0.0))                # never down into the floor
+                if share_feet and len(gs) == 2:
+                    # both feet high by different amounts (a throw's stance): the body comes down by their average, so
+                    # each leg makes up half the difference instead of one leg straightening for all of it
+                    drop = min(float(np.mean(gs)), max(low_body, 0.0))
             elif all(g < 0 for g in gs):
                 drop = max(gs)                                          # every foot sinking (a landing): the body comes up
         for j in range(2):
