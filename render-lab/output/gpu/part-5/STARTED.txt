@@ -1,1 +1,1 @@
-GPU part 5: filming shotput_throw,depth_jump,cable_out,towel_calf,lever_thumb since Thu Dec 17 05:24:41 UTC 2026, on NVIDIA GeForce RTX 4090, 550.54.15
+GPU part 5: filming bear_crab,bear_walk since Thu Dec 17 09:14:21 UTC 2026, on NVIDIA GeForce RTX 3090, 565.57.01
