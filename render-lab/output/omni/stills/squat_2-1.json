@@ -1,0 +1,65 @@
+{
+ "exercise": "squat_2",
+ "take": 1,
+ "model": "gemini-3.1-flash-image",
+ "attempt": 1,
+ "http": 200,
+ "pose": null,
+ "prompt": "A single high-detail still frame, 16:9, for an exercise app: the opening position of the exercise. The athlete is the character in the reference images, which show only his look (face, build, skin, shorts), not his pose. A bald, smooth, semi-realistic 3D anatomical fitness figure with a sharp jawline, defined brow and cheekbones and a focused, neutral expression; no facial hair, no visible skin pores. Lean, muscular athletic build with crisp muscle separation in the shoulders, chest, core, arms, forearms, glutes, quads, hamstrings and calves. Matte light silver-grey skin. Minimal black athletic compression shorts. Barefoot. Setting: a dark charcoal-to-black studio with moody top lighting and rim lighting that carves out the muscle definition, a clean, uncluttered dark matte studio floor. The background is a plain, dark, empty studio in every camera angle: no gym equipment, racks, benches, weights, slatted walls, ceiling lights, lighting equipment, light stands, softboxes, lamps or windows anywhere in view; the background stays the same dark studio in every angle. Colour: ONLY the quadriceps (front of the thighs), the inner thighs (adductors) and the glutes are shaded warm reddish-orange coral, the same on the left and the right side. Everything else is plain matte silver-grey with no coral or red on it at all, including the chest (pectorals), the front of the shoulders, the side of the shoulders, the back of the shoulders, the trapezius, the lats and the upper back, the biceps, the triceps, the forearms, the abdominals, the obliques, the lower back, the hip flexors, the hamstrings (back of the thighs), the calves and the shins. The coral stays on exactly those muscles the whole time. Hands with five separate fingers, feet with five toes, flat on the floor where they touch it. Nothing passes through anything. No text, no logos. Camera: a three-quarter front view from his right at hip height, his whole body in frame. Position: in a wide horse stance: feet about twice shoulder width apart with the toes turned out a little, sitting down between his knees until his thighs are nearly level with the floor, knees pushed out over his toes, back tall, hands together in front of his chest, looking ahead.",
+ "settings": {
+  "type": "image",
+  "mime_type": "image/jpeg",
+  "aspect_ratio": "16:9",
+  "image_size": "2K"
+ },
+ "response": {
+  "id": "v1_Chc5elFrYS11RUNLS055dE1QN0plTzBBbxIXOXpRa2EtdUVDS0tOeXRNUDdKZU8wQW8",
+  "status": "completed",
+  "usage": {
+   "total_tokens": 4731,
+   "total_input_tokens": 2742,
+   "input_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 2240
+    },
+    {
+     "modality": "text",
+     "tokens": 502
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 1989,
+   "output_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 1680
+    }
+   ],
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 0,
+   "initial_input_tokens": 2742
+  },
+  "created": "2026-12-17T19:16:20Z",
+  "updated": "2026-12-17T19:16:20Z",
+  "service_tier": "standard",
+  "steps": [
+   {
+    "signature": "<3274860 characters>",
+    "type": "thought"
+   },
+   {
+    "content": [
+     {
+      "data": "<1937148 characters>",
+      "mime_type": "image/jpeg",
+      "type": "image"
+     }
+    ],
+    "type": "model_output"
+   }
+  ],
+  "object": "interaction",
+  "model": "gemini-3.1-flash-image"
+ }
+}

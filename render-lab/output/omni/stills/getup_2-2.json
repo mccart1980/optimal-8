@@ -1,0 +1,68 @@
+{
+ "exercise": "getup_2",
+ "take": 2,
+ "model": "gemini-3.1-flash-image",
+ "attempt": 1,
+ "http": 200,
+ "pose": {
+  "film": "output/films/getup_2.mp4",
+  "t": 0.3
+ },
+ "prompt": "The FIRST image shows only the pose: copy exactly the position of his body, arms, legs, hands and feet, how deep he is, and where any equipment stands relative to him. Ignore everything else in the first image: its figure, its face, its colours, its lighting and its room. The other images show the athlete's look. A single high-detail still frame, 16:9, for an exercise app: the opening position of the exercise. The athlete is the character in the reference images, which show only his look (face, build, skin, shorts), not his pose. A bald, smooth, semi-realistic 3D anatomical fitness figure with a sharp jawline, defined brow and cheekbones and a focused, neutral expression; no facial hair, no visible skin pores. Lean, muscular athletic build with crisp muscle separation in the shoulders, chest, core, arms, forearms, glutes, quads, hamstrings and calves. Matte light silver-grey skin. Minimal black athletic compression shorts. Barefoot. Setting: a dark charcoal-to-black studio with moody top lighting and rim lighting that carves out the muscle definition, a clean, uncluttered dark matte studio floor. The background is a plain, dark, empty studio in every camera angle: no gym equipment, racks, benches, weights, slatted walls, ceiling lights, lighting equipment, light stands, softboxes, lamps or windows anywhere in view; the background stays the same dark studio in every angle. Colour: ONLY the front of the shoulders, the side of the shoulders, the obliques and the glutes are shaded warm reddish-orange coral, the shoulder on the raised-arm side only; the obliques and glutes on both sides. Everything else is plain matte silver-grey with no coral or red on it at all, including the chest (pectorals), the back of the shoulders, the trapezius, the lats and the upper back, the biceps, the triceps, the forearms, the abdominals, the lower back, the hip flexors, the quadriceps (front of the thighs), the hamstrings (back of the thighs), the inner thighs (adductors), the calves and the shins. The coral stays on exactly those muscles the whole time. Hands with five separate fingers, feet with five toes, flat on the floor where they touch it. Nothing passes through anything. No text, no logos. Camera: a wide three-quarter view from his left at chest height, his whole body and the raised fist in frame, also when he stands. Position: lying on his back, his right arm pointing straight up at the ceiling holding a kettlebell by the handle with the bell resting on the back of his forearm, right knee bent with the foot flat, left leg straight, left arm on the floor at 45 degrees from his body, eyes on the kettlebell.",
+ "settings": {
+  "type": "image",
+  "mime_type": "image/jpeg",
+  "aspect_ratio": "16:9",
+  "image_size": "2K"
+ },
+ "response": {
+  "id": "v1_Chc5VFVrYTVXa0NJelRpTE1QanVPT2lBWRIXOVRVa2E1V2tDSXpUaUxNUGp1T09pQVk",
+  "status": "completed",
+  "usage": {
+   "total_tokens": 6132,
+   "total_input_tokens": 3959,
+   "input_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 3360
+    },
+    {
+     "modality": "text",
+     "tokens": 599
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 2173,
+   "output_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 1680
+    }
+   ],
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 0,
+   "initial_input_tokens": 3959
+  },
+  "created": "2026-12-17T19:20:36Z",
+  "updated": "2026-12-17T19:20:36Z",
+  "service_tier": "standard",
+  "steps": [
+   {
+    "signature": "<3725468 characters>",
+    "type": "thought"
+   },
+   {
+    "content": [
+     {
+      "data": "<1975308 characters>",
+      "mime_type": "image/jpeg",
+      "type": "image"
+     }
+    ],
+    "type": "model_output"
+   }
+  ],
+  "object": "interaction",
+  "model": "gemini-3.1-flash-image"
+ }
+}
