@@ -1,1 +1,1 @@
-GPU part 7: filming cossack_1,star_1 since Thu Dec 17 09:33:25 UTC 2026, on NVIDIA RTX 6000 Ada Generation, 550.78
+GPU part 7: filming star_1 since Thu Dec 17 14:22:02 UTC 2026, on NVIDIA GeForce RTX 4090, 550.54.15
