@@ -54,7 +54,10 @@ def main():
         parts_of = {"js": js, "pieces": pieces, "raw": raw}
         uses.setdefault("__ex", {})[p] = parts_of
     exes = uses.pop("__ex")
-    shared = {h for h, ps in uses.items() if len(ps) > 1}
+    # shared.js is fetched whichever exercise is opened, so it holds only what at least half of them use (the athlete,
+    # his skin). A piece two or three exercises have in common (a move's two levels colour the same muscles) stays in
+    # each one's own file: a phone opening one exercise never downloads the others' pieces
+    shared = {h for h, ps in uses.items() if len(ps) >= max(2, (len(paths) + 1) // 2)}
     # every .glb rebuilds byte for byte from its pieces
     for p, e in exes.items():
         assert glb(e["js"], b"".join(parts[h] for h in e["pieces"])) == e["raw"], p
@@ -75,6 +78,12 @@ def main():
     data = (f'<script type="application/json" id="exercises">{json.dumps(exercises)}</script>\n'
             f'<script type="application/json" id="gym">{json.dumps(gym, separators=(",", ":"))}</script>\n')
     page = page.replace('<script type="module">', data + '<script type="module">', 1)
+    # every pack asks for its own files by a stamp of what is in them, so a phone or a browser never puts a file kept
+    # from an older pack beside a new one (the app passes its own version in the address, which is used instead)
+    stamp = hashlib.sha1(("|".join(sorted(shared)) + "|" + "|".join(sorted(h for e in exes.values() for h in e["pieces"]))).encode()).hexdigest()[:10]
+    oldv = 'const VQ = Q.get("v") ? "?v=" + encodeURIComponent(Q.get("v")) : "";'
+    assert page.count(oldv) == 1, "version query"
+    page = page.replace(oldv, f'const VQ = "?v=" + encodeURIComponent(Q.get("v") || "{stamp}");')
     # the file: rebuilt from the shared pieces and the exercise's own
     old = '      const have = () => { const b = window.__GLB && window.__GLB[id]; if (!b) return false; ok(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)).buffer); return true; };'
     new = ('      const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));\n'

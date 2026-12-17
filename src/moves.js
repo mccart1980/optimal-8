@@ -1137,8 +1137,28 @@ const mRollSwitch = (() => {
   const back = P(U, { p: [-0.2, 0.52, 0], c: [-0.45, 0.14, 0], hd: norm([-0.9, 0.45, 0]), hf: norm([0.45, 0.9, 0]), rk: [-1, -0.2, 0.1], lk: [-1, -0.2, -0.1], rh: [-0.45, 0.6, 0.15], lh: [-0.45, 0.6, -0.15],
     rf: [-0.42, 0.72, 0.1], lf: [-0.42, 0.72, -0.1], rfd: norm([-0.3, 1, 0]), lfd: norm([-0.3, 1, 0]), rfn: norm([-1, -0.3, 0]), lfn: norm([-1, -0.3, 0]) });
   const sq0 = P(U, { p: [-0.15, 0.27, 0], c: [0.07, 0.719, 0], hd: [0, 1, 0], hf: [1, 0, 0], rk: [1, 0.4, 0.8], lk: [1, 0.4, -0.8], re: [0, -1, 0.4], le: [0, -1, -0.4], rh: [0.45, 0.72, 0.15], lh: [0.45, 0.72, -0.15] }, sole("r", 0, 0.2, 0.3), sole("l", 0, -0.2, -0.3));
-  const squat = place(sq0, 1, 0, 0.33, 0), turned = place(sq0, 0, 1, 0.33, 0);
-  return seq(ball, [[0.01, null, { hold: 0.6 }], [0.9, back, { lin: true }], [0.9, squat, { hold: 0.6 }], [0.9, ball, { hold: 0.2 }], [0.9, back, { lin: true }], [0.9, turned, { hold: 0.9 }], [0.01, ball]]); })();
+  /* A roll is the body turning over on the floor, never a straight blend from sitting to upside down (half way through
+     that he is a metre long knot in the air). Each position on the way is the shape half way between the two, turned as
+     far as his trunk has turned: his seat on the floor until he is flat, his hips rising over his shoulder blades after.
+     Rocking forward he lands on his seat with his feet already where the squat has them, and stands up out of that
+     without stopping; the second time he turns a quarter of a circle on his back as he comes, to land sideways. */
+  const ang = (q) => Math.atan2(q.c[1] - q.p[1], q.c[0] - q.p[0]);
+  const tilt = (v, a) => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]];
+  const own = (q) => { const a = -ang(q), o = {}; Object.keys(q).forEach((k) => { o[k] = tilt(POS.indexOf(k) >= 0 ? sub(q[k], q.p) : q[k], a); }); return o; };
+  const roller = (A, B) => { const a0 = ang(A), LA = own(A), LB = own(B); let a1 = ang(B); while (a1 < a0) a1 += 2 * PI;
+    return (u) => { const a = a0 + (a1 - a0) * u, S = mix(LA, LB, u), o = {};
+      const pp = [A.p[0] + (B.p[0] - A.p[0]) * u, Math.max(A.p[1], B.c[1] - tilt(S.c, a)[1]), A.p[2] + (B.p[2] - A.p[2]) * u];
+      Object.keys(S).forEach((k) => { const v = tilt(S[k], a); o[k] = POS.indexOf(k) >= 0 ? add(pp, v) : v; }); return o; }; };
+  const ease = (u) => u * u * u * (10 - 15 * u + 6 * u * u);
+  const upside = P(ball, back), wide = P(ball, sole("r", 0.33, 0.2, 0.3), sole("l", 0.33, -0.2, -0.3)), squat = P(upside, place(sq0, 1, 0, 0.33, 0));
+  const goBack = roller(ball, upside), comeUp = roller(wide, upside), L = { lin: true };
+  /* back: gathering speed from still and slowing to the top; up: quickening all the way down onto his seat, then slowing as he stands */
+  const rollBack = (n, T) => Array.from({ length: n }, (_, i) => [T / n, goBack(ease((i + 1) / n)), L]);
+  const rockUp = (yaw, n1, T1, n2, T2, hold) => { const at = (q, w) => place(q, Math.cos(yaw * w), Math.sin(yaw * w), 0, 0);
+    const down = Array.from({ length: n1 }, (_, i) => { const x = (i + 1) / n1, u = 1 - x * x; return [T1 / n1, at(comeUp(u), 1 - u), L]; });
+    const up = Array.from({ length: n2 }, (_, i) => { const x = (i + 1) / n2, v = 1 - (1 - x) * (1 - x); return [T2 / n2, at(mix(wide, squat, v), 1), i === n2 - 1 ? { lin: true, hold } : L]; });
+    return down.concat(up); };
+  return seq(ball, [[0.01, null, { hold: 0.6 }]].concat(rollBack(18, 0.9), rockUp(0, 12, 0.55, 6, 0.5, 0.6), [[0.9, ball, { hold: 0.2 }]], rollBack(18, 0.9), rockUp(PI / 2, 12, 0.55, 6, 0.5, 0.9), [[0.01, ball]])); })();
 const mSideFall = (() => {
   const SQ = P({ p: [-0.15, 0.25, 0], c: [0.07, 0.698, 0], pl: [0, 0, 1], cl: [0, 0, 1], hd: [0, 1, 0], hf: [1, 0, 0], rk: [1, 0.4, 0.8], lk: [1, 0.4, -0.8], re: [0, -1, 0.4], le: [0, -1, -0.4],
     rh: [0.3, 0.62, 0.08], lh: [0.3, 0.62, -0.08], rhd: [1, 0, 0], lhd: [1, 0, 0], rhn: [0, 1, 0], lhn: [0, 1, 0] }, sole("r", 0, 0.2, 0.35), sole("l", 0, -0.2, -0.35));

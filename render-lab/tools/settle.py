@@ -164,6 +164,7 @@ def measure(M, sk, cfg):
     clear_box = bool(cfg.get("clear_box"))
     box_lift = np.zeros((n, 2))       # a foot in the air over a box (stepping off it) kept out of it
     shins = {"R": sk.points_of("RightLeg"), "L": sk.points_of("LeftLeg")}
+    legs_all = shins["R"] | shins["L"] | sk.points_of("RightUpLeg") | sk.points_of("LeftUpLeg")
     hb = sk.athlete.h
     def along(a, b):        # 0 at joint a, 1 at joint b, for every point of the skin as it stands at rest
         d = hb[b] - hb[a]
@@ -396,11 +397,28 @@ def measure(M, sk, cfg):
         if hold == "each":
             hand_at = {S_: P[("Right" if S_ == "R" else "Left") + "Hand"][1] for S_ in ("R", "L")}
             outs = {"R": (0.0, None), "L": (0.0, None)}
+            lift_need = {}
             for k, pr in enumerate(props):
                 if not moving[k] or "tube" not in pr:
                     continue
                 t_ = pr["tube"]; a_, z_ = B(t_[:3]), B(t_[3:6]); mid = (a_ + z_) / 2
                 S_ = min(hand_at, key=lambda q: np.linalg.norm(hand_at[q] - mid))
+                if cfg.get("on_thigh"):
+                    # a weight resting on his thigh ("on_thigh" in exercises.json): the app's thin figure has the fist on its
+                    # thigh line, which is the middle of his. It comes straight up until every piece of it sits on top of
+                    # the leg under it (the skin gives 4 mm), the hand with it. Read from the leg's skin over the piece's
+                    # whole footprint, so a piece buried right inside the thigh is seen too (no skin is inside the piece then)
+                    u_ = (z_ - a_) / np.linalg.norm(z_ - a_); Ln = float(np.linalg.norm(z_ - a_))
+                    rel = V[legs_all] - a_; s__ = rel @ u_
+                    w_ = rel - np.outer(s__, u_)
+                    wh = np.hypot(w_[:, 0], w_[:, 1]) if abs(u_[2]) > 0.7 else np.linalg.norm(w_ - np.outer(w_[:, 2], [0, 0, 1.0]), axis=1)
+                    r_ = max(pr["r"], 0.033)      # (the handle in his fist: his fingers go round under it, 2 cm of them)
+                    over = (s__ > -0.004) & (s__ < Ln + 0.004) & (wh < r_) & (w_[:, 2] > -0.16)
+                    if over.any():
+                        need = float((w_[over, 2] + np.sqrt(np.maximum(r_ ** 2 - wh[over] ** 2, 0))).max())
+                        worst["body_in_bar_cm"] = max(worst["body_in_bar_cm"], need * 100)
+                        lift_need[S_] = max(lift_need[S_], need - GIVE["held"]) if S_ in lift_need else need - GIVE["held"]
+                    continue
                 dep, d = tube_push(V[trunk], pr)
                 if d is None:
                     continue
@@ -410,6 +428,9 @@ def measure(M, sk, cfg):
             for S_, (amt, d) in outs.items():
                 if d is not None:
                     handfix[S_][i] = handfix[S_][i] + d * amt
+            for S_, need in lift_need.items():       # (up when it is in the leg, and back down onto it when it has come too far)
+                if abs(need) > 0.002:
+                    handfix[S_][i] = handfix[S_][i] + np.array([0, 0, need])
         # THE FLOOR. What rests on it is read from the app's own figure (fr["app"]: how high its joints are; fr["sup"]:
         # which hands are down), and each part of him answers to its own control, so one part's fit never lifts another off:
         #   a kneeling leg         the knee and the upper half of the shin: the body (up or down); the lower half and the foot: that foot
@@ -422,6 +443,12 @@ def measure(M, sk, cfg):
         sup = fr.get("sup") or [[0, 0], [0, 0]]
         seated, lying = (bool(seated_a[i]), bool(lying_a[i])) if have_app else (False, False)
         leg_rest = [bool(rest_a[i, j]) for j in range(2)] if have_app else [False, False]
+        # a roll ("roll" in exercises.json): with neither foot down he is on his back, somewhere between his seat and his
+        # shoulder blades, and whatever part of him is lowest rests on the floor (below). Nothing is sat, lain or knelt on
+        rolling = bool(cfg.get("roll")) and have_app and not rests and not (app_down["R"][i] or app_down["L"][i])
+        if rolling:
+            seated = lying = False
+            leg_rest = [False, False]
         kneeling = [leg_rest[j] and not seated and not lying for j in range(2)]
         wt = [float(wt_a[i, j]) for j in range(2)] if have_app else [0.0, 0.0]
         wk = [float(wk_a[i, j]) for j in range(2)] if have_app else [0.0, 0.0]
@@ -456,7 +483,12 @@ def measure(M, sk, cfg):
                 low_body = 0.0
         body_rests = (seated or lying) and not legs_rest
         floor_rests = body_rests or (any(kneeling) and not legs_rest)
-        if low_body < 0 and not rests:
+        if rolling:
+            g_ = float(V[:, 2].min()) + body[i][2]
+            if abs(g_) > 0.002:
+                down[i] = -g_
+            low_body = 0.0
+        elif low_body < 0 and not rests:
             floor_up[i] = -low_body
             low_body = 0.0
         elif body_rests and not rests:
@@ -780,8 +812,10 @@ def main():
             T["held"] = T["held"] + circular_hold(held)
             for s_ in ("R", "L"):
                 T["hands"][s_] = T["hands"][s_] + (g if cfg_all.get(eid, {}).get("hold") == "each" else 1.0) * circular_mean(handfix[s_], 2)
-                if not worst["hang"] and any(f_.get("sup") and max(f_["sup"][0][0], f_["sup"][1][0]) > 0.9 for f_ in M["data"]):
-                    T["hands"][s_] = gauss(T["hands"][s_], 1.5)       # (hands on the floor: eased, so a landing hand doesn't snap)
+                if not worst["hang"] and (cfg_all.get(eid, {}).get("hold") == "each" or any(f_.get("sup") and max(f_["sup"][0][0], f_["sup"][1][0]) > 0.9 for f_ in M["data"])):
+                    # (hands on the floor: eased, so a landing hand doesn't snap; a weight held against the body, a dumbbell
+                    # resting on a thigh: eased too, or the hand shakes as the weight is kept out of the leg frame by frame)
+                    T["hands"][s_] = gauss(T["hands"][s_], 2.0 if cfg_all.get(eid, {}).get("hold") == "each" else 1.5)
             T["foot"] = T["foot"] + foot
             # a foot off the ground (a leg held up, a foot in the air) goes wherever the body goes, so lifting or lowering
             # the body never bends that leg (hanging, the exporter already moves the feet with the body)
@@ -835,7 +869,7 @@ def main():
         # the same for a body set onto a pad or bench it lies, sits or leans on (a back extension, a preacher bench): the
         # bigger body is lifted off it at the hips and thighs while the feet stay hooked or planted
         on_pad = not on_floor and (before.get("body_in_support_cm") or 0.0) >= 1.0
-        on_hands = any((f.get("sup") and max(f["sup"][0][0], f["sup"][1][0]) > 0.9) or (f.get("post") and max(f["post"]) > 0.9) for f in M["data"])   # (or holding a post where his own arm reaches)
+        on_hands = bool(cfg_all.get(eid, {}).get("on_thigh")) or any((f.get("sup") and max(f["sup"][0][0], f["sup"][1][0]) > 0.5) or (f.get("post") and max(f["post"]) > 0.9) for f in M["data"])   # (or holding a post where his own arm reaches)
         # down on the floor or on his hands, he is fitted to the floor with his own lengths, not the app figure's: an arm
         # that holds him up is straight where the app's is half bent (so the arms aren't held to the app's bend at all),
         # and his hips and knees may differ by up to 35 degrees. What keeps the movement right there is the floor itself:

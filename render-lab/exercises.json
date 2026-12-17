@@ -70,7 +70,8 @@
  },
  "knee_wall_w": {
   "hold": "each",
-  "advance": 0.055
+  "advance": 0.055,
+  "on_thigh": true
  },
  "landmine_press": {
   "hold": "each"
@@ -194,5 +195,8 @@
  },
  "flow_2": {
   "soft_reach": true
+ },
+ "roll_2": {
+  "roll": true
  }
 }
