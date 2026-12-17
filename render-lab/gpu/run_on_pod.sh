@@ -57,11 +57,23 @@ mkdir -p /opt/blender
 curl -fsSL "https://download.blender.org/release/Blender${V%.*}/blender-${V}-linux-x64.tar.xz" | tar -xJ -C /opt/blender --strip-components=1
 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader || true
 /opt/blender/blender --version | head -1
-# the card must work before any time is spent on it: Blender has to see it for OptiX (a host with a broken driver says
-# "CUDA cuInit: Unknown error" and films nothing); the machine stops at once and the runner rents another
-DEV=$(/opt/blender/blender -b --factory-startup -noaudio --python-expr "import bpy; p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type='OPTIX'; p.get_devices(); print('OPTIX-DEVICES:' + ','.join(d.name for d in p.devices if d.type=='OPTIX'))" 2>&1 | grep -o 'OPTIX-DEVICES:.*' || true)
-say "graphics card for Blender: ${DEV#OPTIX-DEVICES:}"
-if [ -z "${DEV#OPTIX-DEVICES:}" ]; then say "GPU NOT USABLE: Blender sees no OptiX card here"; exit 3; fi
+# the card must work before any time is spent on it: Blender has to see it, by OptiX or else CUDA, as render.py uses it
+# (a host with a broken driver says "CUDA cuInit: Unknown error" and films nothing); if not, the machine stops at once
+# and the runner rents another
+DEV=$(/opt/blender/blender -b --factory-startup -noaudio --python-expr "
+import bpy
+p = bpy.context.preferences.addons['cycles'].preferences
+found = []
+for kind in ('OPTIX', 'CUDA'):
+    try:
+        p.compute_device_type = kind; p.get_devices()
+        found += [kind + ' ' + d.name for d in p.devices if d.type == kind]
+    except Exception as e:
+        print('device check', kind, e)
+print('CARD-DEVICES:' + ', '.join(found))
+" 2>&1 | tee /root/devices.log | grep -o 'CARD-DEVICES:.*' || true)
+say "graphics card for Blender: ${DEV#CARD-DEVICES:}"
+if [ -z "${DEV#CARD-DEVICES:}" ]; then say "GPU NOT USABLE: Blender sees no NVIDIA card here ($(grep -iE 'cuda|optix|error' /root/devices.log | head -3 | tr '\n' ' '))"; exit 3; fi
 
 QUALITY=$(python3 -c "import json;print(json.load(open('render-lab/build/plan.json'))['quality'])")
 OUT="render-lab/output/gpu/part-$PART"

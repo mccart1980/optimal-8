@@ -188,7 +188,7 @@ def run():
             body = {"name": f"optimal8-studio-{i}", "image": c.get("image", "nvidia/cuda:12.8.1-runtime-ubuntu22.04"),
                     "gpu": gpu, "cloud": cl, "disk": 40,
                     "env": {"REPO": repo, "BRANCH": branch, "GH_TOKEN": os.environ["GH_TOKEN"], "EXERCISES": ",".join(part), "PART": str(i),
-                            "NVIDIA_DRIVER_CAPABILITIES": "all", "NVIDIA_DISABLE_REQUIRE": "1"},     # Blender brings its own CUDA
+                            "NVIDIA_DRIVER_CAPABILITIES": "all"},
                     "entrypoint": ["bash", "-c"], "cmd": [boot], "restarts": {"policy": "NEVER", "terminateOnExit": True}, "stopAt": stop_at}
             code, pod = api("POST", "/pods", body)
             if code in (200, 201) and "id" in pod:

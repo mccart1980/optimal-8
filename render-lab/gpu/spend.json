@@ -99,7 +99,16 @@
     "wrist_curl",
     "bench_throw"
    ]
+  },
+  {
+   "when": "2026-12-17 00:01 UTC",
+   "machines": 14,
+   "minutes": 7.0,
+   "usd": 1.3,
+   "exercises": [
+    "films 2b, stopped: the card check wrongly turned every machine away (it asked for OptiX only); 14 machines of about 7 minutes each, recorded by hand on the safe side"
+   ]
   }
  ],
- "total_usd": 3.567
+ "total_usd": 4.867
 }
