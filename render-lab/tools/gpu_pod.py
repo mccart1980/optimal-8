@@ -225,16 +225,32 @@ def run():
         return rec
 
     try:
+        waiting = []                    # parts RunPod had no machine for yet: asked again every 5 minutes while there's time
         for i, part in enumerate(est["parts"], 1):
-            rent(i, part)
-        if not pods:
-            summary("RunPod had no machine free for any part: nothing rented, nothing spent.")
-            return 1
+            if rent(i, part) is None:
+                waiting.append((i, part))
         live = {p["id"] for p in pods}
         spent = 0.0
-        while live:
+        last_ask = time.time()
+        wait_limit = float(c.get("wait_for_machines_minutes", 0))
+        if not pods and not wait_limit:
+            summary("RunPod had no machine free for any part: nothing rented, nothing spent.")
+            return 1
+        while live or (waiting and (time.time() - started) / 60 < min(wait_limit, max_minutes - 60)):
             time.sleep(30)
             mins = (time.time() - started) / 60
+            if waiting and time.time() - last_ask > 300 and mins < max_minutes - 60:
+                last_ask = time.time()
+                still = []
+                for i, part in waiting:
+                    new = rent(i, part)
+                    if new:
+                        live.add(new["id"])
+                    else:
+                        still.append((i, part))
+                waiting = still
+                if waiting:
+                    print(f"{mins:.0f} min: still no machine for {len(waiting)} part(s); asking again in 5 minutes")
             spent = sum(p["cost"] * (p.get("ended", mins) - p.get("born", 0)) for p in pods) / 60      # each machine bills until it ends
             # the start-up watchdog: a machine whose container never starts (its host can't pull the image, as happened
             # twice on 16 December: 90 minutes billed, nothing filmed) is given back and a replacement rented elsewhere
