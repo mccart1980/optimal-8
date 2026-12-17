@@ -137,15 +137,6 @@
  "depth_jump": {
   "clear_box": true
  },
- "kneel_1": {
-  "floor_contacts": true
- },
- "kneel_2": {
-  "floor_contacts": true
- },
- "kneel_3": {
-  "floor_contacts": true
- },
  "frog": {
   "floor_contacts": true
  },
