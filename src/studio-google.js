@@ -93,5 +93,71 @@ export const STUDIO_GOOGLE = Object.freeze({
     ],
     "muscles": "QUADS / GLUTES",
     "note": "Hands at your chest; sit down until your thighs are level with the floor; walk forward at that height in short steps, chest up; your head never bobs"
+  },
+  "high_bear": {
+    "folder": "google/high_bear-g1",
+    "defaultView": "side",
+    "views": [
+      "side",
+      "quarter",
+      "above"
+    ],
+    "muscles": "FRONT DELTS / SIDE DELTS / CALVES / HAMSTRINGS",
+    "note": "Hands and feet on the floor, hips high, knees soft; heels reaching down; press the floor away; walk the opposite hand and foot forward in short steps"
+  },
+  "gorilla": {
+    "folder": "google/gorilla-g1",
+    "defaultView": "front",
+    "views": [
+      "front",
+      "quarter",
+      "quarter_l"
+    ],
+    "muscles": "FRONT DELTS / SIDE DELTS / FOREARMS / GLUTES",
+    "note": "A deep squat, feet wide, palms on the floor in front of you; move both hands a step to the side, then shuffle your feet after them; stay low; a few steps one way, then back"
+  },
+  "kneel_1": {
+    "folder": "google/kneel_1-g1",
+    "defaultView": "quarter",
+    "views": [
+      "quarter",
+      "front",
+      "quarter_l"
+    ],
+    "muscles": "GLUTES",
+    "note": "Sit in 90/90, hands on the floor to help; rise up onto both knees, kneeling tall; then sit down to the other side"
+  },
+  "balance": {
+    "folder": "google/balance-g1",
+    "defaultView": "quarter",
+    "views": [
+      "quarter",
+      "side",
+      "front"
+    ],
+    "muscles": "CALVES / SHINS",
+    "note": "Stand on one leg, arms folded; stand tall and still; the ankle does the work; eyes open"
+  },
+  "copen_1": {
+    "folder": "google/copen_1-g1",
+    "defaultView": "front",
+    "views": [
+      "front",
+      "head",
+      "feet"
+    ],
+    "muscles": "INNER THIGHS",
+    "note": "Top knee on the bench or chair; lift your hips until your body is a straight line; hold 3 seconds; lower until your hip touches down"
+  },
+  "star_1": {
+    "folder": "google/star_1-g1",
+    "defaultView": "front",
+    "views": [
+      "front",
+      "head",
+      "high"
+    ],
+    "muscles": "GLUTES / OBLIQUES",
+    "note": "From your bottom knee, hips up; lift the top leg straight up about 30 cm, toes forward; hold 3 seconds, lower slowly"
   }
 });
