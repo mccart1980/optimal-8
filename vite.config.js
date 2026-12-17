@@ -38,6 +38,21 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}", "bench-studio-v4/*.{mp4,jpg}", "studio/**/*.{mp4,jpg}", "athlete/*.glb"],
+        // the rotatable 3D exercises (public/studio3d, a page of its own shown in a frame): not stored when the app is
+        // installed (about 1 MB an exercise, and the library is growing), but each one is kept once it has been looked
+        // at, so it opens again with no connection. Its page must never be answered with the app's own page.
+        globIgnores: ["**/node_modules/**/*", "**/studio3d/**", "**/google/**"],
+        navigateFallbackDenylist: [/\/studio3d\//],
+        runtimeCaching: [{
+          urlPattern: /\/studio3d\//,
+          handler: "CacheFirst",
+          options: { cacheName: "studio3d", expiration: { maxEntries: 600 }, cacheableResponse: { statuses: [200] } },
+        }, {
+          // the Google studio clips: kept the first time each is watched, not at install (several MB in all)
+          urlPattern: /\/google\//,
+          handler: "CacheFirst",
+          options: { cacheName: "google-clips", expiration: { maxEntries: 800 }, cacheableResponse: { statuses: [200] } },
+        }],
         navigateFallback: "/optimal-8/index.html",
         cleanupOutdatedCaches: true,
         // the app is one file of about 2.1 MB since brief 61: let it be stored for offline use (the default stops at 2 MiB)

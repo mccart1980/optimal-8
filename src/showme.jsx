@@ -10,6 +10,9 @@ import { StudioExercise } from "./studio-exercise.jsx";
 import { STUDIO_LIBRARY } from "./studio-library.js";
 import { AthleteExercise } from "./athlete-exercise.jsx";
 import { ATHLETE_LIBRARY } from "./athlete-library.js";
+import { STUDIO_GOOGLE } from "./studio-google.js";
+import { Studio3D } from "./studio-3d.jsx";
+import { hasStudio3d } from "./studio-3d.js";
 
 /* ================================================================
    SHOW ME: the moving figure, over the page
@@ -38,6 +41,11 @@ export function ShowMe({ fig, onClose }) {
   if (config && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={config} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   const athlete = Object.hasOwn(ATHLETE_LIBRARY, fig.id) ? ATHLETE_LIBRARY[fig.id] : null;
   if (athlete && !original && !fig.flip) return <AthleteExercise key={fig.id} fig={fig} config={athlete} onClose={onClose} onOriginal={() => setOriginal(true)} />;
+  /* the Google studio clips, checked against their cards (studio-google.js) */
+  const google = Object.hasOwn(STUDIO_GOOGLE, fig.id) ? STUDIO_GOOGLE[fig.id] : null;
+  if (google && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={google} onClose={onClose} onOriginal={() => setOriginal(true)} />;
+  /* the lab's rotatable 3D athlete, for the exercises that have one (studio-3d.js) */
+  if (hasStudio3d(fig.id) && !original && !fig.flip) return <Studio3D key={fig.id} fig={fig} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   return <OriginalShowMe fig={fig} onClose={onClose} />;
 }
 
