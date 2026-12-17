@@ -59,14 +59,18 @@ if [ "${DIAG:-0}" = 1 ]; then   # a look at why CUDA won't start on some hosts, 
   say "DIAG env: $(env | grep -iE 'nvidia|cuda' | tr '\n' ';')"
   say "DIAG smi: $(nvidia-smi --query-gpu=name,driver_version,compute_mode --format=csv,noheader 2>&1)"
   say "DIAG libs: $(ldconfig -p | grep -E 'libcuda|libnvidia-ml|libnvoptix' | tr '\n' ';')"
-  python3 - <<'PY' 2>&1 | while read -r l; do say "DIAG $l"; done
-import ctypes, os
+  cat > /tmp/cuinit.py <<'PY'
+import ctypes, os, sys
 c = ctypes.CDLL("libcuda.so.1")
-v = ctypes.c_int(); print("cuDriverGetVersion", c.cuDriverGetVersion(ctypes.byref(v)), v.value)
-print("cuInit", c.cuInit(0))
-n = ctypes.c_int(); print("cuDeviceGetCount", c.cuDeviceGetCount(ctypes.byref(n)), n.value)
-s = ctypes.c_char_p(); c.cuGetErrorString(999, ctypes.byref(s)); print("999 means", s.value)
+n = ctypes.c_int(); r = c.cuInit(0); c.cuDeviceGetCount(ctypes.byref(n))
+print(sys.argv[1], "cuInit", r, "devices", n.value)
 PY
+  for v in "as-is" "CUDA_VISIBLE_DEVICES=0" "CUDA_DEVICE_ORDER=PCI_BUS_ID" "NVIDIA_VISIBLE_DEVICES=all" "CUDA_DISABLE_PERF_BOOST=1"; do
+    if [ "$v" = as-is ]; then python3 /tmp/cuinit.py "$v" 2>&1; else env "$v" python3 /tmp/cuinit.py "$v" 2>&1; fi
+  done | while read -r l; do say "DIAG $l"; done
+  say "DIAG gpus: $(ls /proc/driver/nvidia/gpus/ 2>&1); $(cat /proc/driver/nvidia/gpus/*/information 2>&1 | tr '\n' ';' | head -c 400)"
+  say "DIAG smi-q: $(nvidia-smi -q 2>&1 | grep -iE 'persistence|MIG M|compute mode|bus id|GSP|addressing' | tr -s ' ' | tr '\n' ';' | head -c 600)"
+  say "DIAG dmesg-free hints: $(ls -la /dev/nvidia-caps 2>&1 | tr '\n' ';'); id: $(id)"
   say "DIAG uvm: $(cat /proc/driver/nvidia/version 2>&1 | head -1); $(ls /proc/driver/nvidia/ 2>&1 | tr '\n' ' ')"
   say "done"; exit 0
 fi

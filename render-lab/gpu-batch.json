@@ -12,7 +12,7 @@
  "max_spend_usd": 0.4,
  "total_budget_usd": 20.5,
  "max_minutes": 30,
- "note": "diagnosis: one machine on a newer-driver host, nothing filmed, to see why Blender's CUDA won't start there (no host with an older driver was free at 01:10)",
+ "note": "diagnosis 2: on a CUDA 13 host, cuInit with a few settings, NVIDIA_DRIVER_CAPABILITIES left as RunPod sets it (diagnosis 1: devices and libcuda present, NVIDIA_VISIBLE_DEVICES=void, cuInit 999)",
  "gpus": [
   "NVIDIA GeForce RTX 4090",
   "NVIDIA GeForce RTX 5090"

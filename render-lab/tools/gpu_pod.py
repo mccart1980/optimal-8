@@ -195,8 +195,9 @@ def run():
                 gpu["minCudaVersion"] = c["min_cuda"]            # an RTX 50 card needs a host driver for CUDA 12.8 or later
             body = {"name": f"optimal8-studio-{i}", "image": c.get("image", "nvidia/cuda:12.8.1-runtime-ubuntu22.04"),
                     "gpu": gpu, "cloud": cl, "disk": 40,
-                    "env": {"REPO": repo, "BRANCH": branch, "GH_TOKEN": os.environ["GH_TOKEN"], "EXERCISES": ",".join(part), "PART": str(i), "DIAG": "1" if c.get("diag") else "0",
-                            "NVIDIA_DRIVER_CAPABILITIES": "all"},
+                    "env": dict({"REPO": repo, "BRANCH": branch, "GH_TOKEN": os.environ["GH_TOKEN"], "EXERCISES": ",".join(part), "PART": str(i),
+                                 "DIAG": "1" if c.get("diag") else "0"},
+                                **({"NVIDIA_DRIVER_CAPABILITIES": c["driver_capabilities"]} if c.get("driver_capabilities") else {})),
                     "entrypoint": ["bash", "-c"], "cmd": [boot], "restarts": {"policy": "NEVER", "terminateOnExit": True}, "stopAt": stop_at}
             code, pod = api("POST", "/pods", body)
             if code in (200, 201) and "id" in pod:
