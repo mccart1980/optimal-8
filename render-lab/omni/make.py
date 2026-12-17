@@ -210,7 +210,7 @@ def clips(batch, P, ids, takes):
     secs, res, aspect = int(batch.get("seconds", 15)), batch.get("resolution", "1080p"), batch.get("aspect_ratio", "16:9")
     jobs = [(e, bool(batch.get("orbit", False))) for e in ids] + [(e, True) for e in batch.get("orbit_too", [])]
     price = float(batch.get("usd_a_second", 0.12))
-    est = len(jobs) * takes * secs * price
+    est = sum(takes * (min(int(P["moves"][e].get("seconds", 6)), 10) if P["moves"][e].get("last_frame") else secs) * price for e, _ in jobs)
     print(f"{len(jobs)} clip(s) x {takes} take(s) x {secs} s at ${price}/s = about ${est:.2f} (allowed ${batch['max_usd']})")
     if est > float(batch["max_usd"]):
         sys.exit("over the allowed spend: nothing sent")
@@ -233,10 +233,22 @@ def clips(batch, P, ids, takes):
             n = len([f for f in os.listdir(d) if f.startswith(tag + "-") and f[len(tag) + 1:-4].isdigit() and f.endswith(".mp4")]) + 1
             base = os.path.join(d, f"{tag}-{n}")
             fmt = {"type": "video", "aspect_ratio": aspect, "resolution": res, "duration": f"{secs}s"}
+            if m.get("last_frame"):
+                # between two checked pictures: Google allows at most 10 seconds for this
+                secs_i = min(int(m.get("seconds", 6)), 10)
+                fmt_i = {"type": "video", "aspect_ratio": aspect, "resolution": res, "duration": f"{secs_i}s"}
+                last = {"type": "image", "mime_type": "image/jpeg", "data": b64(os.path.join(LAB, m["last_frame"]))}
+                text_i = (f"<FIRST_FRAME> {secs_i} second, {aspect} video, one continuous shot. It starts exactly on the first image and ends exactly on the second image. " +
+                          P["clip"].replace("{look}", P["look"]).replace("{colour}", colour(P, m)).replace("{motion}", P["motion"])
+                          .replace("{views}", m["camera"] + ".").replace("{action}", m["action"]))
+                body = {"model": batch.get("model", VIDEO_MODEL), "input": [first, last, {"type": "text", "text": text_i}], "response_format": [fmt_i]}
+                fmt, secs_use = fmt_i, secs_i
             mref = m.get("motion_ref") if batch.get("use_motion_ref", True) and not orbit else None
-            extra = [{"type": "image", "mime_type": "image/jpeg", "data": b64(os.path.join(LAB, r["image"]))} for r in m.get("position_refs", [])]
+            extra = [] if m.get("last_frame") else [{"type": "image", "mime_type": "image/jpeg", "data": b64(os.path.join(LAB, r["image"]))} for r in m.get("position_refs", [])]
             note = "".join(" " + r["text"] for r in m.get("position_refs", []))
-            if extra and not mref:
+            if m.get("last_frame"):
+                pass
+            elif extra and not mref:
                 body = {"model": batch.get("model", VIDEO_MODEL), "input": [first] + extra + [{"type": "text", "text": prompt + note}], "response_format": [fmt]}
             elif mref:
                 vid = {"type": "video", "mime_type": "video/mp4", "data": b64(film_piece(mref, f"/tmp/motion-{eid}.mp4"))}
@@ -267,13 +279,13 @@ def clips(batch, P, ids, takes):
                     rec["got"] = {"width": s["width"], "height": s["height"], "seconds": round(dur, 2)}
                     if want and (s["width"], s["height"]) != want and (s["height"], s["width"]) != want:
                         rec["got"]["fault"] = "WRONG SIZE"; print("  WRONG SIZE", s["width"], s["height"])
-                    if abs(dur - secs) > 1.0:
+                    if abs(dur - (secs_use if m.get("last_frame") else secs)) > 1.0:
                         rec["got"]["fault"] = (rec["got"].get("fault", "") + " WRONG LENGTH").strip(); print("  WRONG LENGTH", dur)
                     save_record(base + ".json", rec)
                     ok = True; break
                 if err_code(resp) == "prohibited_content" or code in (0, 429, 500, 503):
                     time.sleep(5); continue
-                if code == 400 and len(body["input"]) >= 3:
+                if code == 400 and len(body["input"]) >= 3 and not m.get("last_frame"):
                     print("  the extra reference was refused; sending again without it:", json.dumps(strip(resp))[:300])
                     body = {**body, "input": [first, {"type": "text", "text": prompt}]}; continue
                 print("  ", json.dumps(strip(resp))[:800]); break

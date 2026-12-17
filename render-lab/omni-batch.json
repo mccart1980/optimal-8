@@ -1,8 +1,7 @@
 {
- "_about": "Knee to wall from two checked pictures posed from our own film: the start (knee back) and the end (kneecap touching the wall). The clip will be made between them.",
+ "_about": "Knee to wall, made between two checked pictures: knee back (start) and kneecap touching the wall (end). 8 seconds, one side view, 2 takes.",
  "aspect_ratio": "16:9",
  "jobs": [
-  {"mode": "stills", "exercises": ["knee_wall", "knee_wall_end"], "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 0.7,
-   "poses": {"knee_wall": {"film": "output/films/knee_wall.mp4", "t": 0.0}, "knee_wall_end": {"film": "output/films/knee_wall.mp4", "t": 4.0}}}
+  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["knee_wall"], "takes": 2, "seconds": 8, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 2.5}
  ]
 }

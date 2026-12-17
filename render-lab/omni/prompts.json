@@ -358,8 +358,8 @@
   },
   "knee_wall": {
    "name": "Loaded knee to wall",
-   "camera": "a side view from his right at knee height, his whole body and the wall in frame",
-   "action": "Knee to wall. Half-kneeling facing the wall, he drives the front knee slowly forward over his toes until it touches the wall, keeping the front heel flat on the floor, then eases back. Three slow reps. The wall never moves. His front foot stays where it is, a hand's length from the wall; only the knee travels forward over the toes until the kneecap touches the wall. There is a clear gap of about 15 cm between his toes and the wall the whole time; only the knee reaches the wall.",
+   "camera": "one continuous side view from his right at knee height, his whole body and the wall in frame, the camera easing slowly a little closer over the clip; no cuts",
+   "action": "Knee to wall. Half-kneeling facing the wall, his front foot planted flat and still, he slowly drives his front knee forward over his toes until the kneecap touches the wall, keeping the front heel flat on the floor the whole time, and holds it there at the end. The wall never moves. His front foot never slides or lifts; only the knee travels forward. Smooth and controlled, one slow rep.",
    "red": [
     "calves",
     "shins"
@@ -367,9 +367,7 @@
    "one_side": "on the front leg only",
    "start": "half-kneeling facing a plain flat wall: his right foot flat on the floor close to the wall, heel down, his right shin upright and his knee a short way back from the wall, his left knee on the floor behind him, chest up, his right hand resting on top of his right thigh.",
    "views": [
-    "[0-5s] a side view from his right at knee height, the wall in front of him.",
-    "[5-10s] cut to a closer side view from his right of the front foot, knee and the wall: the heel flat, the knee touching the wall.",
-    "[10-15s] cut to a three-quarter view from behind his right shoulder at hip height, looking past him to the wall: the knee over the toes touching the wall."
+    "[0-8s] a side view from his right at knee height, the wall in front of him."
    ],
    "words": [
     "Half-kneeling, front foot a short way from the wall",
@@ -380,7 +378,9 @@
     "half-kneeling facing the wall",
     "front knee travels over the toes and touches the wall",
     "front heel stays flat"
-   ]
+   ],
+   "last_frame": "omni/start/knee_wall_end.jpg",
+   "seconds": 8
   },
   "cossack_1": {
    "name": "Cossack squat",

@@ -31,8 +31,14 @@ for c in plan:
 
 def name(text, taken):
     t = text.lower()
-    if "above" in t:
+    if re.search(r"(directly above|view from above|from above,|from above\.)", t):
         v = "above"
+    elif "head end" in t:
+        v = "head"
+    elif "feet end" in t:
+        v = "feet"
+    elif "higher" in t or "high view" in t:
+        v = "high"
     elif "closer" in t or "close" in t:
         v = "close"
     elif "three-quarter" in t:
@@ -41,8 +47,9 @@ def name(text, taken):
         v = "side"
     else:
         v = "front"
+    base, n = v, 2
     while v in taken:
-        v += "2"
+        v = f"{base}{n}"; n += 1
     return v
 
 
