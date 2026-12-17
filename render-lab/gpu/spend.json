@@ -234,7 +234,46 @@
    "exercises": [
     "squat"
    ]
+  },
+  {
+   "when": "2026-12-17 11:24 UTC",
+   "machines": 20,
+   "minutes": 144.4,
+   "usd": 5.784,
+   "exercises": [
+    "flow_1",
+    "floor_stand_1",
+    "hip_march_1",
+    "gorilla",
+    "crab_walk",
+    "flow_1",
+    "flow_1",
+    "reach_roll",
+    "getup_1",
+    "bear_crab",
+    "bear_walk",
+    "getup_1",
+    "reach_roll",
+    "kneel_1",
+    "high_bear",
+    "reach_roll",
+    "getup_1",
+    "getup_1",
+    "cossack_1",
+    "star_1",
+    "cossack_1",
+    "star_1",
+    "deep_squat_1",
+    "copen_1",
+    "deep_squat_1",
+    "copen_1",
+    "deep_squat_1",
+    "copen_1",
+    "balance",
+    "knee_wall",
+    "low_walk"
+   ]
   }
  ],
- "total_usd": 13.104
+ "total_usd": 18.888
 }
