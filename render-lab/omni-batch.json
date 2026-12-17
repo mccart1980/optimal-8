@@ -1,14 +1,13 @@
 {
- "_about": "Google stills and clips (render-lab/omni/make.py). Edits of two start pictures: the crab walk's fingers out to the sides (the app's instruction), the Cossack upright taller and a little further in front.",
- "mode": "edit",
- "exercises": ["crab_walk", "cossack_1"],
- "edits": [
-  {"exercise": "crab_walk", "from": "crab_walk-3.jpg", "change": "turn both hands on the floor so that the fingers point out to the sides, away from his body (left hand fingers to his left, right hand fingers to his right), palms still flat on the floor behind his hips, five fingers on each hand."},
-  {"exercise": "cossack_1", "from": "cossack_1-2.jpg", "change": "make the black post a tall square steel rack upright that reaches from the floor to well above the top of his head, standing about a forearm's length in front of his belly (a clear gap between the post and his body), still centred between his feet, his hands still gripping it at chest height."}
- ],
- "takes": 2,
+ "_about": "Google clips (render-lab/omni/make.py). The 3 test moves, each starting from its checked start picture (render-lab/omni/start), three camera views in 15 seconds; plus the bear walk with the camera circling all the way round him, to compare.",
+ "mode": "clips",
+ "model": "gemini-omni-1.2-flash",
+ "exercises": ["bear_walk", "crab_walk", "cossack_1"],
+ "orbit_too": ["bear_walk"],
+ "takes": 1,
+ "seconds": 15,
+ "resolution": "1080p",
  "aspect_ratio": "16:9",
- "image_size": "2K",
- "usd_an_image": 0.15,
- "max_usd": 1.0
+ "usd_a_second": 0.12,
+ "max_usd": 8.0
 }

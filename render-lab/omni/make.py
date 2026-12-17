@@ -178,10 +178,10 @@ def edit(batch, takes):
 
 def clips(batch, P, ids, takes):
     secs, res, aspect = int(batch.get("seconds", 15)), batch.get("resolution", "1080p"), batch.get("aspect_ratio", "16:9")
-    orbit = bool(batch.get("orbit", False))
+    jobs = [(e, bool(batch.get("orbit", False))) for e in ids] + [(e, True) for e in batch.get("orbit_too", [])]
     price = float(batch.get("usd_a_second", 0.12))
-    est = len(ids) * takes * secs * price
-    print(f"{len(ids)} exercises x {takes} take(s) x {secs} s at ${price}/s = about ${est:.2f} (allowed ${batch['max_usd']})")
+    est = len(jobs) * takes * secs * price
+    print(f"{len(jobs)} clip(s) x {takes} take(s) x {secs} s at ${price}/s = about ${est:.2f} (allowed ${batch['max_usd']})")
     if est > float(batch["max_usd"]):
         sys.exit("over the allowed spend: nothing sent")
     if not KEY:
@@ -190,7 +190,7 @@ def clips(batch, P, ids, takes):
         if not os.path.exists(os.path.join(LAB, "omni", "start", eid + ".jpg")):
             sys.exit(f"{eid}: no checked start picture (render-lab/omni/start/{eid}.jpg): nothing sent")
     out_root = os.path.join(LAB, "output", "omni")
-    for eid in ids:
+    for eid, orbit in jobs:
         m = P["moves"][eid]
         views = P["orbit"] if orbit else " ".join(m["views"])
         prompt = (P["clip"].replace("{look}", P["look"]).replace("{colour}", colour(P, m)).replace("{motion}", P["motion"])
