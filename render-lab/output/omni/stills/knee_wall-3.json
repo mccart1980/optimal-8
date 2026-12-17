@@ -1,0 +1,64 @@
+{
+ "exercise": "knee_wall",
+ "take": 3,
+ "model": "gemini-3.1-flash-image",
+ "edit_of": "knee_wall-1.jpg",
+ "http": 200,
+ "prompt": "Edit this picture. Change ONLY this, and keep everything else exactly the same (the athlete, his face, his pose, the coral muscles, the lighting, the studio and the camera): make the calf and shin of his BACK (kneeling) leg plain matte silver-grey with no coral at all; only the front leg's calf and shin stay coral.",
+ "settings": {
+  "type": "image",
+  "mime_type": "image/jpeg",
+  "aspect_ratio": "16:9",
+  "image_size": "2K"
+ },
+ "response": {
+  "id": "v1_ChdraFlrYTdITEM4YW9qZG9QNlkzbWtBZxIXa2hZa2E3SExDOGFvamRvUDZZM21rQWc",
+  "status": "completed",
+  "usage": {
+   "total_tokens": 3160,
+   "total_input_tokens": 1195,
+   "input_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 1120
+    },
+    {
+     "modality": "text",
+     "tokens": 75
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 1965,
+   "output_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 1680
+    }
+   ],
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 0,
+   "initial_input_tokens": 1195
+  },
+  "created": "2026-12-17T17:06:44Z",
+  "updated": "2026-12-17T17:06:44Z",
+  "service_tier": "standard",
+  "steps": [
+   {
+    "signature": "<2853176 characters>",
+    "type": "thought"
+   },
+   {
+    "content": [
+     {
+      "data": "<1854128 characters>",
+      "mime_type": "image/jpeg",
+      "type": "image"
+     }
+    ],
+    "type": "model_output"
+   }
+  ],
+  "object": "interaction",
+  "model": "gemini-3.1-flash-image"
+ }
+}
