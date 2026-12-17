@@ -1,0 +1,28 @@
+/* ================================================================
+   THE NEW FIGURES' SMALL PICTURES (brief 79)
+
+   The small picture on a gym card and a movement row, for every move
+   Show me now opens on a new figure: the studio clip's athlete, the
+   Google clip's athlete, or the 3D athlete. Each is a square picture,
+   256 × 256, made in the lab from the same thing Show me plays:
+   - a studio or Google clip: its opening picture, cut square round him;
+   - the 3D athlete: him at the move's own still moment, as Show me
+     opens it (its camera, its gym).
+   A move without one keeps its drawing (still.js). Kept on the phone
+   with the app, so they show with no connection.
+   ================================================================ */
+export const THUMBS_DIR = "thumbs-1";
+export const THUMB_IDS = Object.freeze([
+  /* the studio clips (studio-repair-v1.js, the bench, studio-library.js) */
+  "lat_raise", "cs_row", "preacher", "bench", "dip_bw", "dip", "squat", "pull_up", "chin_under", "chin_over", "rdl",
+  /* the Google clips, level 1 (studio-google.js) */
+  "bear_walk", "crab_walk", "bear_crab", "getup_1", "deep_squat_1", "cossack_1", "flow_1", "low_walk", "high_bear", "gorilla",
+  "kneel_1", "balance", "copen_1", "star_1", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",
+  /* the 3D athlete, levels 2 and 3 (studio-3d.js) */
+  "long_2", "bear_2", "crab_2", "switch_2", "flow_2", "squat_2", "deep_squat_2", "kneel_2", "floor_stand_2", "hip_march_2",
+  "knee_wall_w", "cossack_2", "copen_2", "star_2", "getup_2", "hip_march_3", "deep_squat_3", "kneel_3", "copen_3", "star_3",
+  "bear_3", "squat_3", "cossack_3", "crab_3", "long_3", "ape_3", "switch_3",
+]);
+const HAS = new Set(THUMB_IDS);
+export const hasThumb = (id) => HAS.has(id);
+export const thumbUrl = (id) => `${import.meta.env.BASE_URL}${THUMBS_DIR}/${id}.jpg`;

@@ -203,7 +203,7 @@ describe("the movement block's moves, drawn", () => {
     const card = pick("The movement block");
     const drawn = [...card.querySelectorAll("[data-row-still]")];
     expect(drawn.length).toBeGreaterThan(3);
-    drawn.forEach((d) => { expect(d.querySelector("svg[data-still]")).not.toBeNull(); expect(d.getAttribute("data-ticked")).toBe("0"); expect(d.children.length).toBe(1); });
+    drawn.forEach((d) => { expect(d.querySelector("[data-still]")).not.toBeNull(); expect(d.getAttribute("data-ticked")).toBe("0"); expect(d.children.length).toBe(1); });
     /* a row with no figure keeps its circle */
     const rows = [...card.querySelectorAll("button[aria-label^='Tick ']")];
     expect(rows.length).toBeGreaterThan(drawn.length);

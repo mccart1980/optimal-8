@@ -37,7 +37,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}", "bench-studio-v4/*.{mp4,jpg}", "studio/**/*.{mp4,jpg}"],
+        globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}", "bench-studio-v4/*.{mp4,jpg}", "studio/**/*.{mp4,jpg}",
+          // (brief 79) the new figures' small pictures and the 3D athlete's body map: small, kept with the app
+          "thumbs-1/*.jpg", "athlete-map-1/*.{webp,png}"],
         // the rotatable 3D exercises (public/studio3d, a page of its own shown in a frame): not stored when the app is
         // installed (about 1 MB an exercise, and the library is growing), but each one is kept once it has been looked
         // at, so it opens again with no connection. Its page must never be answered with the app's own page.
