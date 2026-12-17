@@ -17,12 +17,12 @@
    whenever the files in public/studio3d change, so a phone that has
    kept the old ones for offline use takes the new.
    ================================================================ */
-export const STUDIO_3D_VERSION = "2026-12-17c";
+export const STUDIO_3D_VERSION = "2026-12-17d";
 
 export const STUDIO_3D = Object.freeze([
-  /* level 1 (17 December 2026; floor to standing follows) */
+  /* level 1 (17 December 2026; floor to standing and the Copenhagen lifts follow) */
   "high_bear", "bear_walk", "crab_walk", "gorilla", "bear_crab", "reach_roll", "flow_1", "balance", "low_walk",
-  "deep_squat_1", "kneel_1", "hip_march_1", "knee_wall", "cossack_1", "copen_1", "star_1", "getup_1",
+  "deep_squat_1", "kneel_1", "hip_march_1", "knee_wall", "cossack_1", "star_1", "getup_1",
   /* level 2 (17 December 2026; the rolling switch and the travelling ape follow) */
   "long_2", "bear_2", "crab_2", "switch_2", "flow_2", "squat_2", "deep_squat_2",
   "kneel_2", "floor_stand_2", "hip_march_2", "knee_wall_w", "cossack_2", "copen_2", "star_2", "getup_2",
