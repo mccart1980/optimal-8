@@ -1080,7 +1080,8 @@ for i in range(FIRST, LAST + 1):
             q = np.abs((Vb - c) @ Rz) - (halfs - rr_)
             dep = -(np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - rr_)      # inside the box as drawn, edges rounded
             if (dep > 0).any():
-                sink = max(sink, float(dep.max()))
+                # a rolled towel (between the elbow and the side) is soft cloth: it squashes 6 mm before the body is "in" it
+                sink = max(sink, float(dep.max()) - (0.006 if pr.get("ink") == "towel" else 0.0))
         else:
             _, a, z, rr_ = geo
             u = z - a; Lt = float(np.linalg.norm(u)); u = u / Lt
