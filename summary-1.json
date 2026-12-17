@@ -1,0 +1,44 @@
+[
+ {
+  "id": "kneel_1",
+  "name": "90/90 to kneeling",
+  "frames": 420,
+  "fps": 30,
+  "seconds": 14.01
+ },
+ {
+  "id": "kneel_2",
+  "name": "90/90 to kneeling",
+  "frames": 420,
+  "fps": 30,
+  "seconds": 14.01
+ },
+ {
+  "id": "kneel_3",
+  "name": "90/90 to kneeling",
+  "frames": 558,
+  "fps": 30,
+  "seconds": 18.61
+ },
+ {
+  "id": "frog",
+  "name": "Frog",
+  "frames": 390,
+  "fps": 30,
+  "seconds": 13
+ },
+ {
+  "id": "frog_rocks",
+  "name": "Frog rocks",
+  "frames": 390,
+  "fps": 30,
+  "seconds": 13.01
+ },
+ {
+  "id": "s9090",
+  "name": "90/90",
+  "frames": 432,
+  "fps": 30,
+  "seconds": 14.41
+ }
+]
