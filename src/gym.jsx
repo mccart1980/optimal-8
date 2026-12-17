@@ -5,6 +5,8 @@ import { MUSCLE_WORDS } from "./gymday.js";
 import { MOVES } from "./moves.js";
 import { stillOf } from "./still.js";
 import { muscleMap, muscleMapNow, canMuscleMap, MAP_INK } from "./muscle-map.js";
+import { athleteMap, athleteMapNow, canAthleteMap, ATHLETE_INK } from "./athlete-map.js";
+import { hasThumb, thumbUrl } from "./thumbs.js";
 
 /* ================================================================
    THE GYM PAGE (brief 61): what today works on the body, today's
@@ -55,17 +57,23 @@ function Flesh({ pic, width, label }) {
 const said = (ms) => ms.map((m) => MUSCLE_WORDS[m]).join(", ");
 export function BodyMap({ main, also, width, title, testid }) {
   const w = width || 140;
-  /* the muscle body where the phone can draw it ("wait" for the second it takes the first time), else the flat map */
-  const [pics, setPics] = useState(() => (canMuscleMap() ? muscleMapNow(main, also) || "wait" : null)), day = main.join(" ") + "|" + also.join(" ");
+  /* (brief 79) Show me's 3D athlete where the phone can put his pictures together, else the muscle body where it can draw it
+     ("wait" for the second it takes the first time), else the flat map */
+  const kind = canAthleteMap() ? "athlete" : canMuscleMap() ? "body" : null;
+  const now = (k) => (k === "athlete" ? athleteMapNow(main, also) : k === "body" ? muscleMapNow(main, also) : null);
+  const [pics, setPics] = useState(() => (kind ? now(kind) || "wait" : null)), day = main.join(" ") + "|" + also.join(" ");
   useEffect(() => {
-    if (!canMuscleMap()) return undefined;
-    const now = muscleMapNow(main, also);
-    if (now) { setPics(now); return undefined; }
+    if (!kind) return undefined;
+    const got = now(kind);
+    if (got) { setPics(got); return undefined; }
     let on = true; setPics("wait");
-    muscleMap(main, also).then((p) => { if (on) setPics(p); }, () => { if (on) setPics(null); });
+    const make = kind === "athlete" ? athleteMap : muscleMap;
+    /* the athlete's pictures not there (offline the first time): the muscle body, if the phone can draw it */
+    make(main, also).catch((e) => (kind === "athlete" && canMuscleMap() ? muscleMap(main, also) : Promise.reject(e)))
+      .then((p) => { if (on) setPics(p); }, () => { if (on) setPics(null); });
     return () => { on = false; };
   }, [day]);
-  const ink = pics ? { main: MAP_INK.main, also: MAP_INK.also } : { main: C.mapMain, also: C.mapAlso };
+  const ink = !pics ? { main: C.mapMain, also: C.mapAlso } : kind === "athlete" ? ATHLETE_INK : { main: MAP_INK.main, also: MAP_INK.also };
   return (
     <section data-testid={testid || "body-map"} aria-label={title} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 16, marginBottom: 12 }}>
       <div style={cap()}>{title}</div>
@@ -89,10 +97,14 @@ export function BodyMap({ main, also, width, title, testid }) {
 
 /* ---------- a still of an exercise's figure ---------- */
 /* a figure that can be drawn still */
-export const hasStill = (fig) => !!(fig && MOVES[fig.id]);
+export const hasStill = (fig) => !!(fig && (MOVES[fig.id] || hasThumb(fig.id)));
 export function Still({ fig, size }) {
   const st = useMemo(() => (fig && MOVES[fig.id] ? stillOf(MOVES[fig.id]) : null), [fig && fig.id]);
   const z = size || 64;
+  /* (brief 79) the new figure's own small picture, where it has one: the studio clip's, the Google clip's or the 3D athlete's */
+  if (fig && hasThumb(fig.id)) return (
+    <img data-still={fig.id} data-thumb="1" src={thumbUrl(fig.id)} alt="" aria-hidden="true" width={z} height={z} loading="lazy" decoding="async" draggable={false}
+      style={{ display: "block", flexShrink: 0, width: z, height: z, objectFit: "cover", borderRadius: RAD.s, background: C.ink, transform: fig.flip ? "scaleX(-1)" : "none" }} />);
   if (!st) return null;
   const ink = { body: C.chalk, hot: C.figHot, prop: C.ring };
   return (
