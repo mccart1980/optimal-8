@@ -1,6 +1,6 @@
 {
  "file": "star_1.glb",
- "bytes": 3327124,
+ "bytes": 3327120,
  "checks": {
   "well formed": {
    "pass": true,
@@ -16,7 +16,7 @@
   },
   "same movement as the films": {
    "pass": true,
-   "detail": "skin within 0.00 mm of the films' settled pose on 9 frames; lowest point -0.6 cm off the floor"
+   "detail": "skin within 0.01 mm of the films' settled pose on 9 frames; lowest point -0.6 cm off the floor"
   },
   "working muscles coloured": {
    "pass": true,
