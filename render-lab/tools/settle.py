@@ -129,6 +129,8 @@ def measure(M, sk, cfg):
     # so each leg is set on the floor by its lowest point, calf or heel, and the body rests on the seat it sits on
     legs_rest = bool(cfg.get("legs_rest"))
     share_feet = bool(cfg.get("share_feet"))
+    clear_box = bool(cfg.get("clear_box"))
+    box_lift = np.zeros((n, 2))       # a foot in the air over a box (stepping off it) kept out of it
     shins = {"R": sk.points_of("RightLeg"), "L": sk.points_of("LeftLeg")}
     hand_pts = np.char.find(sk.main_bone.astype(str), "Hand") >= 0          # hands and fingers grip; they don't push
     free = np.zeros((n, 2), bool)
@@ -352,6 +354,22 @@ def measure(M, sk, cfg):
                 drop = max(gs)                                          # every foot sinking (a landing): the body comes up
         for j in range(2):
             free_now[j] = j not in planted
+        if clear_box:
+            # stepping off a box, the trailing foot drops while its heel is still over the box: it comes up out of the
+            # box's top instead of going into it (a foot in the air only; a foot standing on the box is set on it above)
+            for j, S in enumerate(("R", "L")):
+                if j in planted:
+                    continue
+                pts = V[feet[S]]
+                for k, pr in enumerate(props):
+                    if moving[k] or "box" not in pr:
+                        continue
+                    c, Rz, half = box_of(pr)
+                    loc = (pts - c) @ Rz
+                    ins = (np.abs(loc) < half).all(1)
+                    if ins.any():
+                        # the box's top is held to the floor's standard: a sole may be up to 8 mm in (the check allows 10)
+                        box_lift[i, j] = max(box_lift[i, j], float((c[2] + half[2] - pts[ins, 2]).max()) - 0.008)
         for j, g in planted.items():
             # a sole may press 6 mm into the rubber floor (the check allows 10): a sinking foot comes up only past that
             foot[i, j] = -g if (g > 0 or legs_rest) else -min(0.0, g + FLOOR_GIVE)
@@ -382,6 +400,7 @@ def measure(M, sk, cfg):
             if not np.isnan(plate_low[i]) and plate_low[i] < -0.002:
                 worst["plates_into_floor_cm"] = max(worst.get("plates_into_floor_cm", 0.0), -plate_low[i] * 100)
     measure.free = free          # which feet are off the ground, each frame (main() moves them with the body)
+    measure.box_lift = box_lift  # and how far a foot in the air must come up out of a box it passes over
     return body, held, foot, worst, chest, head, reach, handfix
 
 
@@ -482,6 +501,8 @@ def main():
                 fr_ = measure.free
                 T["foot"][fr_[:, 0], 0] = T["body"][fr_[:, 0], 2]
                 T["foot"][fr_[:, 1], 1] = T["body"][fr_[:, 1], 2]
+                T["box_lift"] = T.get("box_lift", np.zeros((n, 2))) + measure.box_lift
+                T["foot"][fr_] = T["foot"][fr_] + T["box_lift"][fr_]
             report[eid]["after"] = worst
         json.dump({eid: {"body": [toapp(v).round(5).tolist() for v in T["body"]], "held": [toapp(v).round(5).tolist() for v in T["held"]],
                          "feet": T["foot"].round(5).tolist(), "chest": [toapp(v).round(5).tolist() for v in T["chest"]],

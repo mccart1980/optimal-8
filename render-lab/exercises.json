@@ -133,5 +133,8 @@
  },
  "far_throw": {
   "share_feet": true
+ },
+ "depth_jump": {
+  "clear_box": true
  }
 }
