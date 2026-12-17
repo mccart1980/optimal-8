@@ -239,16 +239,28 @@ def clips(batch, P, ids, takes):
                 print(tag, n, "FAILED", flush=True)
 
 
-def main():
-    batch = json.load(open(os.path.join(LAB, "omni-batch.json")))
-    P = json.load(open(os.path.join(LAB, "omni", "prompts.json")))
-    ids, takes = batch["exercises"], int(batch.get("takes", 1))
+def run(batch, P):
+    ids, takes = batch.get("exercises", []), int(batch.get("takes", 1))
     if batch.get("mode", "clips") == "stills":
         stills(batch, P, ids, takes)
     elif batch["mode"] == "edit":
         edit(batch, takes)
     else:
         clips(batch, P, ids, takes)
+
+
+def main():
+    batch = json.load(open(os.path.join(LAB, "omni-batch.json")))
+    P = json.load(open(os.path.join(LAB, "omni", "prompts.json")))
+    # "jobs": several stills, edits or clips runs one after the other, each with its own settings and its own max_usd
+    for job in batch.get("jobs", [batch]):
+        merged = {k: v for k, v in batch.items() if k != "jobs"}
+        merged.update(job)
+        print("==", merged.get("mode", "clips"), merged.get("exercises") or [e["exercise"] for e in merged.get("edits", [])], flush=True)
+        try:
+            run(merged, P)
+        except SystemExit as e:
+            print("  stopped:", e, flush=True)
 
 
 if __name__ == "__main__":

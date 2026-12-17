@@ -1,12 +1,11 @@
 {
- "_about": "Google clips (render-lab/omni/make.py). The Cossack squat again: front and two front three-quarter views only (the view from behind moved the post through his leg), all the way down, no lighting gear in view.",
- "mode": "clips",
- "model": "gemini-omni-1.2-flash",
- "exercises": ["cossack_1"],
- "takes": 1,
- "seconds": 15,
- "resolution": "1080p",
+ "_about": "Google stills and clips (render-lab/omni/make.py). Level 1: start pictures for the other 15 moves (each checked by eye before any clip); the Cossack start moved to the bottom position so the clip reaches full depth; the bear walk again with a flowing, diagonal (opposite hand and foot) step.",
  "aspect_ratio": "16:9",
- "usd_a_second": 0.12,
- "max_usd": 2.0
+ "jobs": [
+  {"mode": "stills", "exercises": ["high_bear", "low_walk", "flow_1", "gorilla", "bear_crab", "reach_roll", "balance", "deep_squat_1", "kneel_1", "floor_stand_1", "hip_march_1", "knee_wall", "copen_1", "star_1", "getup_1"],
+   "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 5.0},
+  {"mode": "edit", "edits": [{"exercise": "cossack_1", "from": "cossack_1-2.jpg", "change": "he now sits all the way down over his right leg in a deep Cossack squat: his hips drop below the height of his right knee, the right heel stays flat on the floor and the right knee points over the toes; his left leg is straight out to the side with its heel on the floor and its toes pointing up; both hands still grip the post at chest height, chest up."}],
+   "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 0.6},
+  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["bear_walk"], "takes": 2, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 4.0}
+ ]
 }
