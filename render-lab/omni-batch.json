@@ -1,0 +1,11 @@
+{
+ "_about": "Google video clips (render-lab/omni/make.py, .github/workflows/studio-omni.yml). The test the owner asked for on 17 December: the first clips, the bear walk included, for him to judge against his reference before the rest of the 18.",
+ "model": "gemini-omni-1.2-flash",
+ "exercises": ["bear_walk", "crab_walk", "cossack_1"],
+ "takes": 1,
+ "seconds": 8,
+ "resolution": "1080p",
+ "aspect_ratio": "16:9",
+ "usd_a_second": 0.12,
+ "max_usd": 4.0
+}
