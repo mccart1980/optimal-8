@@ -1,15 +1,17 @@
 {
- "_about": "Level 2, round 1: start pictures for 11 moves (2 takes each; get-up and Cossack posed from our own films), the dumbbell added to both knee-to-wall pictures, and clips for the 4 moves whose start picture already passed (bear every direction, side kick, floor to standing no hands, travelling ape). Every request is held to the spending lock.",
+ "_about": "Level 2, round 2. Pictures that failed their card are remade as edits of the level 1 start pictures that already passed (the same athlete and studio; only the level 2 change): get-up with a kettlebell, deep squat with no post, 90/90 with arms folded, hip march with hands beside the knees, star plank on the feet, Copenhagen on the ankle, elephant walk with straight legs. Clips for the 4 pictures that passed: table crab, horse walk, rolling switch, Cossack with no support.",
  "aspect_ratio": "16:9",
  "jobs": [
-  {"mode": "stills", "exercises": ["crab_2", "long_2", "squat_2", "roll_2", "deep_squat_2", "kneel_2", "hip_march_2", "cossack_2", "copen_2", "star_2", "getup_2"],
-   "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 3.5,
-   "poses": {"cossack_2": {"film": "output/films/cossack_2.mp4", "t": 3.0}, "getup_2": {"film": "output/films/getup_2.mp4", "t": 0.3}}},
-  {"mode": "edit", "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 0.7,
+  {"mode": "edit", "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 2.2,
    "edits": [
-    {"exercise": "knee_wall_w", "from": "knee_wall-7.jpg", "change": "add a black hexagonal 10 kg dumbbell lying across the top of his right thigh just above the knee, both his hands resting on it holding it in place. His legs, his knee, his feet, the wall and the camera do not move."},
-    {"exercise": "knee_wall_w", "from": "knee_wall_end-1.jpg", "change": "add a black hexagonal 10 kg dumbbell lying across the top of his right thigh just above the knee, both his hands resting on it holding it in place. His legs, his knee touching the wall, his feet, the wall and the camera do not move."}]},
-  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["bear_2", "switch_2", "floor_stand_2", "ape_2"],
+    {"exercise": "getup_2", "from": "base_getup_1.jpg", "change": "replace the trainer balanced on his raised fist with a black kettlebell held in that hand by its handle, the round bell resting against the back of his forearm, his arm still pointing straight up at the ceiling."},
+    {"exercise": "deep_squat_2", "from": "base_deep_squat_1.jpg", "change": "remove the wooden post completely, and bring both his hands together in front of his chest, palms together, elbows just inside his knees. He stays in exactly the same deep squat."},
+    {"exercise": "kneel_2", "from": "base_kneel_1.jpg", "change": "lift both his hands off the floor and fold his arms across his chest. His legs stay exactly where they are in the same 90/90 seat."},
+    {"exercise": "hip_march_2", "from": "base_hip_march_1.jpg", "change": "move both his hands forward so each hand rests flat on the floor beside his knees instead of beside his hips. He still sits tall with both legs straight."},
+    {"exercise": "star_2", "from": "base_star_1.jpg", "change": "straighten his bottom leg so he is up on his feet instead of his knee: both legs straight and stacked, the outside edge of his bottom foot on the floor, hips lifted, body straight from head to feet. He stays on his forearm with the elbow under the shoulder."},
+    {"exercise": "copen_2", "from": "base_copen_1.jpg", "change": "straighten his top leg and move it along so only the inside of his top ankle rests on the end of the bench, the top knee now in the air between his hips and the bench. He stays on his forearm with the elbow under the shoulder."},
+    {"exercise": "long_2", "from": "base_high_bear.jpg", "change": "straighten both his legs completely, knees locked straight, heels pressing down towards the floor. His hands, arms, hips and head stay where they are."}]},
+  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["crab_2", "squat_2", "roll_2", "cossack_2"],
    "takes": 1, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 7.5}
  ]
 }
