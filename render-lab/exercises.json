@@ -179,5 +179,20 @@
  },
  "flow_1": {
   "soft_reach": true
+ },
+ "long_2": {
+  "soft_reach": true
+ },
+ "bear_2": {
+  "soft_reach": true
+ },
+ "ape_2": {
+  "soft_reach": true
+ },
+ "switch_2": {
+  "soft_reach": true
+ },
+ "flow_2": {
+  "soft_reach": true
  }
 }

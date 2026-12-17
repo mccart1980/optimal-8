@@ -90,7 +90,7 @@ def main():
     page = page.replace(old, new)
     old2 = '      const sc = document.createElement("script"); sc.src = "ex-" + id + ".js"; sc.onload = () => { if (!have()) no(new Error("no file for " + id)); }; sc.onerror = no; document.head.append(sc);'
     new2 = ('      const load = (src) => new Promise((y, n) => { const sc = document.createElement("script"); sc.src = src; sc.onload = y; sc.onerror = n; document.head.append(sc); });\n'
-            '      (window.__BLOB ? Promise.resolve() : load("shared.js")).then(() => load("ex-" + id + ".js")).then(() => { if (!have()) no(new Error("no file for " + id)); }, no);')
+            '      (window.__BLOB ? Promise.resolve() : load("shared.js" + VQ)).then(() => load("ex-" + id + ".js" + VQ)).then(() => { if (!have()) no(new Error("no file for " + id)); }, no);')
     assert page.count(old2) == 1
     page = page.replace(old2, new2)
     # a list to pick from: too many exercises for a row of buttons

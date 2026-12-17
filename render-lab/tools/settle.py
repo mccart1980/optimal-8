@@ -656,11 +656,11 @@ def measure(M, sk, cfg):
     # over the lift; they never go into it. The body goes down (or up) with them, the feet staying planted
     if not np.isnan(app_low).all():
         amin = np.nanmin(app_low)
-        down = np.where(app_low - amin < 0.005)[0]
-        if amin < 0.03 and len(down):
+        set_down = np.where(app_low - amin < 0.005)[0]
+        if amin < 0.03 and len(set_down):
             # one shift for the whole set-down (so the body is still while the bar rests), easing out smoothly over the lift
-            e = float(np.mean(plate_low[down]))
-            worst["plates_off_floor_cm"] = round(float(np.abs(plate_low[down]).max()) * 100, 2)
+            e = float(np.mean(plate_low[set_down]))
+            worst["plates_off_floor_cm"] = round(float(np.abs(plate_low[set_down]).max()) * 100, 2)
             for i in range(n):
                 if np.isnan(plate_low[i]):
                     continue

@@ -30,6 +30,13 @@
   .pick { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 8px; margin: 0 0 12px; }
   .pick button { min-height: 48px; padding: 10px 4px; font-size: 15px; border-radius: 14px; }
   .pick:empty { display: none; }
+  /* inside the app (index.html?ex=<id>&embed=1): the picture and its three buttons only; the app's own card names the move */
+  .embed body { padding: 0; }
+  .embed .wrap { max-width: none; padding: 0; }
+  .embed .kicker, .embed h1, .embed .pick, .embed .count, .embed .muscles, .embed .also, .embed .note { display: none; }
+  .embed .stage { border-radius: 0; aspect-ratio: auto; height: calc(100vh - 96px); min-height: 240px; }
+  .embed .row { padding: 8px 8px 0; }
+  .embed .speed { margin-top: 4px; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -90,6 +97,9 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // what to show: packed into the page (tools/pack_viewer.py), or files beside it when testing (?ex=bench,squat)
 const Q = new URLSearchParams(location.search);
+if (Q.has("embed")) document.documentElement.classList.add("embed");
+// index.html?v=<n>: the same n is put on every file this page asks for, so an app that keeps these files for offline use takes new ones when n changes
+const VQ = Q.get("v") ? "?v=" + encodeURIComponent(Q.get("v")) : "";
 const packedList = document.getElementById("exercises");
 const EXERCISES = packedList ? JSON.parse(packedList.textContent) : (Q.get("ex") || "bench").split(",").map((id) => ({ id, label: id }));
 const stage = document.getElementById("stage");
@@ -454,6 +464,8 @@ function show(id) {
     document.getElementById("note").textContent = info.note ? info.note.replace(/\.?$/, ".") : "";
     ld.style.display = "none";
     loading = false; window.__ready = true;
+    // inside the app: tell the page that holds this one that the picture is up (it shows its own drawing until then)
+    if (window.parent !== window) { try { window.parent.postMessage({ studio3d: "ready", ex: id }, location.origin); } catch (e) { /* not in a frame of the same site */ } }
   }, fail)).catch(fail);
   function fail(e) { loading = false; current = null; ld.textContent = "Couldn't load the 3D file"; console.error(e); }
 }
