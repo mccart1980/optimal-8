@@ -86,6 +86,31 @@ def b64(path):
     return base64.b64encode(open(path, "rb").read()).decode()
 
 
+def film_frame(spec, out):
+    """a still from one of our own checked films (spec: {"film": path under render-lab, "t": seconds}) or a picture ({"image": path})"""
+    if "image" in spec:
+        return os.path.join(LAB, spec["image"])
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(spec.get("t", 0)), "-i", os.path.join(LAB, spec["film"]),
+                    "-frames:v", "1", "-vf", "scale=1024:-2", "-q:v", "3", out], check=True)
+    return out
+
+
+def film_piece(spec, out):
+    """a few seconds of one of our own checked films, small and silent: the movement for Google to copy"""
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(spec.get("start", 0)), "-t", str(spec.get("seconds", 3)),
+                    "-i", os.path.join(LAB, spec["film"]), "-an", "-vf", "scale=480:-2,fps=24", "-c:v", "libx264", "-crf", "28",
+                    "-pix_fmt", "yuv420p", out], check=True)
+    return out
+
+
+POSE_NOTE = ("The FIRST image shows only the pose: copy exactly the position of his body, arms, legs, hands and feet, how deep he is, "
+             "and where any equipment stands relative to him. Ignore everything else in the first image: its figure, its face, its "
+             "colours, its lighting and its room. The other images show the athlete's look. ")
+MOTION_NOTE = (" Movement reference <VIDEO_REF_0>: a plain grey figure in a gym doing this exact exercise, checked to be correct. Copy ONLY "
+               "its movement: which hand and which foot move together, the rhythm and speed, how deep he goes and the positions he passes "
+               "through. Never copy its look, its face, its colours, its shorts or its room.")
+
+
 def colour(P, m):
     groups = P["groups"]
     red = [groups[g] for g in m["red"]]
@@ -113,6 +138,11 @@ def stills(batch, P, ids, takes):
         m = P["moves"][eid]
         prompt = (P["still"].replace("{look}", P["look"]).replace("{colour}", colour(P, m))
                   .replace("{camera}", m["camera"]).replace("{start}", m["start"]))
+        pose = batch.get("poses", {}).get(eid)
+        lead, text = [], prompt
+        if pose:
+            lead = [{"type": "image", "mime_type": "image/jpeg", "data": b64(film_frame(pose, f"/tmp/pose-{eid}.jpg"))}]
+            text = POSE_NOTE + prompt
         for t in range(takes):
             n = len([f for f in os.listdir(d) if f.startswith(eid + "-") and f.endswith(".jpg")]) + 1
             base = os.path.join(d, f"{eid}-{n}")
@@ -121,9 +151,9 @@ def stills(batch, P, ids, takes):
             for model in IMAGE_MODELS:
                 for attempt in range(3):
                     t0 = time.time()
-                    code, resp = post({"model": model, "input": refs + [{"type": "text", "text": prompt}], "response_format": fmt})
+                    code, resp = post({"model": model, "input": lead + refs + [{"type": "text", "text": text}], "response_format": fmt})
                     save_record(base + ".json", {"exercise": eid, "take": n, "model": model, "attempt": attempt + 1, "http": code,
-                                                 "prompt": prompt, "settings": fmt, "response": strip(resp)})
+                                                 "pose": pose, "prompt": text, "settings": fmt, "response": strip(resp)})
                     print(eid, n, model, "try", attempt + 1, "HTTP", code, err_code(resp), f"{time.time() - t0:.0f}s", flush=True)
                     if code == 200:
                         im = find(resp, "image")
@@ -203,13 +233,18 @@ def clips(batch, P, ids, takes):
             n = len([f for f in os.listdir(d) if f.startswith(tag + "-") and f[len(tag) + 1:-4].isdigit() and f.endswith(".mp4")]) + 1
             base = os.path.join(d, f"{tag}-{n}")
             fmt = {"type": "video", "aspect_ratio": aspect, "resolution": res, "duration": f"{secs}s"}
-            body = {"model": batch.get("model", VIDEO_MODEL), "input": [first, {"type": "text", "text": prompt}], "response_format": [fmt]}
+            mref = m.get("motion_ref") if batch.get("use_motion_ref", True) and not orbit else None
+            if mref:
+                vid = {"type": "video", "mime_type": "video/mp4", "data": b64(film_piece(mref, f"/tmp/motion-{eid}.mp4"))}
+                body = {"model": batch.get("model", VIDEO_MODEL), "input": [first, vid, {"type": "text", "text": prompt + MOTION_NOTE}], "response_format": [fmt]}
+            else:
+                body = {"model": batch.get("model", VIDEO_MODEL), "input": [first, {"type": "text", "text": prompt}], "response_format": [fmt]}
             ok = False
             for attempt in range(3):
                 t0 = time.time()
                 code, resp = post(body)
                 rec = {"exercise": eid, "take": n, "orbit": orbit, "attempt": attempt + 1, "http": code, "seconds_waited": round(time.time() - t0),
-                       "prompt": prompt, "settings": fmt, "response": strip(resp)}
+                       "motion_ref": mref if len(body["input"]) == 3 else None, "prompt": body["input"][-1]["text"], "settings": fmt, "response": strip(resp)}
                 save_record(base + ".json", rec)
                 print(tag, n, "try", attempt + 1, "HTTP", code, err_code(resp), f"{time.time() - t0:.0f}s", flush=True)
                 if code == 200:
@@ -234,6 +269,9 @@ def clips(batch, P, ids, takes):
                     ok = True; break
                 if err_code(resp) == "prohibited_content" or code in (0, 429, 500, 503):
                     time.sleep(5); continue
+                if code == 400 and len(body["input"]) == 3:
+                    print("  the movement reference was refused; sending again without it:", json.dumps(strip(resp))[:300])
+                    body = {**body, "input": [first, {"type": "text", "text": prompt}]}; continue
                 print("  ", json.dumps(strip(resp))[:800]); break
             if not ok:
                 print(tag, n, "FAILED", flush=True)

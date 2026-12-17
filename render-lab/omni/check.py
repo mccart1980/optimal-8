@@ -40,7 +40,7 @@ cuts = [round(i * N / segs) for i in range(1, segs)]
 g = [cv2.cvtColor(cv2.resize(f, (320, 180)), cv2.COLOR_BGR2GRAY).astype(np.float32) for f in fr]
 step = np.array([float(np.abs(g[i + 1] - g[i]).mean()) for i in range(N - 1)])
 med = float(np.median(step))
-near_cut = lambda i: any(abs(i + 1 - c) <= 1 for c in cuts)
+near_cut = lambda i: any(abs(i + 1 - c) <= 4 for c in cuts)   # Google puts its cuts within a few frames of the plan
 jumps = [i for i in range(N - 1) if step[i] > max(3.0 * med, med + 4.0) and not near_cut(i)]
 if jumps:
     say("LOOK", f"sudden changes at frames {jumps[:12]} (usual change {med:.2f}, these {[round(float(step[i]), 1) for i in jumps[:6]]})")
