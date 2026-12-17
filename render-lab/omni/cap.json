@@ -1,4 +1,4 @@
 {
- "_about": "The most Google may be charged in total for this work, in dollars at the highest price. make.py refuses any request that could take the running total (output/omni/spend.json) past it. 17 Dec 2026, 19:09: prepay, auto-reload off, GBP 31.06 credit left at $116 spent; set to $116 + $36 (about GBP 28, leaving a margin).",
- "max_total_usd": 152.0
+ "_about": "The most Google may be charged in total for this work, counted in dollars at the highest price. make.py refuses any request that could take the running total (output/omni/spend.json) past it. 17 Dec 2026: GBP 89 put on (30 + 59), GBP 31.06 left at 19:09 when the count was $116, so GBP 57.94 real for $116 counted (about GBP 0.50 per counted dollar). Set to $116 + $56 (about GBP 28 of the GBP 31.06 left, a GBP 3 margin).",
+ "max_total_usd": 172.0
 }
