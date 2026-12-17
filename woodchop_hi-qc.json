@@ -1,0 +1,11 @@
+{
+ "id": "woodchop_hi",
+ "checks": {
+  "3D file made": {
+   "pass": false,
+   "detail": "no 3D file"
+  }
+ },
+ "name": "Cable woodchop, high to low",
+ "pass": false
+}

@@ -1,0 +1,93 @@
+# The 3D versions: 57 of 91 passed every check
+
+- 90/90 (s9090): PASSED
+- Couch stretch (couch): NOT PASSED: body not inside the equipment (deepest 17.4 cm (a bench pad may give up to 2 cm))
+- Hamstring stretch (hamstring): NOT PASSED: body not inside the equipment (deepest 2.0 cm (a bench pad may give up to 2 cm))
+- Frog (frog): PASSED
+- Lower back rotation (low_back): PASSED
+- Hang (hang): PASSED
+- Cross-body stretch (cross_body): PASSED
+- Towel stretch (towel): NOT PASSED: movement true to the app (largest change to a joint's bend 93.1 degrees (elbow L); 12 at most; over: elbow R 54.3, shoulder R 28.0, elbow L 93.1, shoulder L 15.2); bar on the body, not in it (deepest 1.0 cm (skin gives up to 1 cm under a bar)); fingers round the bar, not through it (fingers 1.9 cm into the bar (0.8 allowed), base of the hand 2.1 cm (2.0 allowed))
+- Neck turns (neck_turns): PASSED
+- One-leg reach (leg_reach): PASSED
+- Wrist prep (wrist_prep): PASSED
+- Down dog and cobra (dog_cobra): PASSED
+- Cat-camel (cat_camel): PASSED
+- Frog rocks (frog_rocks): PASSED
+- Dead hang (dead_hang): PASSED
+- Trap bar deadlift (trap_bar): PASSED
+- Wrist extension (wrist_ext): PASSED
+- Wrist curl (wrist_curl): PASSED
+- Thumb-side lever (lever_thumb): PASSED
+- Little-finger-side lever (lever_little): PASSED
+- Forearm turns (forearm_turns): PASSED
+- Wrist pushes (wrist_push): PASSED
+- Lever pushes (lever_push): PASSED
+- Turn pushes (turn_push): PASSED
+- Seated turn (seated_turn): NOT PASSED: movement true to the app (largest change to a joint's bend 22.7 degrees (shoulder R); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees; over: elbow R 17.2, shoulder R 22.7, elbow L 15.1, shoulder L 21.7)
+- Seated reach (seated_reach): PASSED
+- Behind-the-back shoulder stretch (behind_back): PASSED
+- Crab reach (crab_reach): PASSED
+- Neck range with pushes (neck_push): PASSED
+- Hip flexor and hamstring (hip_ham): PASSED
+- Pigeon (pigeon): NOT PASSED: nothing through the floor (deepest 1.2 cm)
+- Floor hip extension (floor_hip): PASSED
+- Turn-out push, then turn-in push (shoulder_turn): PASSED
+- Thumbs-up raise push (raise_push): PASSED
+- Calf push (calf_push): PASSED
+- Knee push (knee_push): PASSED
+- Ankle turn-out push, then turn-in push (ankle_push): PASSED
+- Toe pull push (toe_pull): PASSED
+- Wrist rocks (wrist_rocks): PASSED
+- Leg swings (leg_swings): PASSED
+- World's greatest stretch (worlds): PASSED
+- Cable external rotation (cable_turn): PASSED
+- Single-leg calf raise (calf_smith): PASSED
+- Single-leg calf hold (calf_smith_hold): PASSED
+- Single-leg leg extension (leg_ext): PASSED
+- Single-leg knee hold (leg_ext_hold): PASSED
+- Single-leg seated calf raise (seated_calf): PASSED
+- Single-leg seated calf hold (seated_calf_hold): PASSED
+- Towel calf raise (towel_calf): PASSED
+- Ankle turn-out (ankle_out): NOT PASSED: bar on the body, not in it (deepest 2.2 cm (skin gives up to 1 cm under a bar))
+- Ankle turn-in (ankle_in): NOT PASSED: bar on the body, not in it (deepest 2.2 cm (skin gives up to 1 cm under a bar))
+- Toe pull (toe_cable): PASSED
+- Cable turn-out (cable_out): PASSED
+- Cable turn-in (cable_in): PASSED
+- Thumbs-up raise (thumbs_raise): NOT PASSED: bar on the body, not in it (deepest 3.3 cm (skin gives up to 1 cm under a bar))
+- Nordic curl (nordic): NOT PASSED: nothing through the floor (deepest 2.1 cm)
+- Bulgarian split squat (bulgarian): NOT PASSED: body not inside the equipment (deepest 4.0 cm (a bench pad may give up to 2 cm))
+- One-arm landmine push press (landmine_press): NOT PASSED: movement true to the app (largest change to a joint's bend 12.8 degrees (knee L); 12 at most; over: knee L 12.8)
+- Landmine rotation (landmine_rot): NOT PASSED: movement true to the app (largest change to a joint's bend 52.5 degrees (elbow R); 12 at most; over: elbow R 52.5, shoulder R 25.0, elbow L 13.9); fingers round the bar, not through it (fingers 1.4 cm into the bar (0.8 allowed), base of the hand 1.4 cm (2.0 allowed))
+- Chest-supported shrug (cs_shrug): PASSED
+- Trap bar shrug (tb_shrug): NOT PASSED: 3D file made (no 3D file)
+- Overhead cable triceps extension (oh_tri): NOT PASSED: 3D file made (no 3D file)
+- Dumbbell side bend (side_bend): NOT PASSED: 3D file made (no 3D file)
+- Back extension (back_ext): NOT PASSED: 3D file made (no 3D file)
+- The back hold (back_hold): NOT PASSED: 3D file made (no 3D file)
+- Bench throw (bench_throw): NOT PASSED: 3D file made (no 3D file)
+- Cable crunch (cable_crunch): NOT PASSED: 3D file made (no 3D file)
+- Dead bug (dead_bug): NOT PASSED: 3D file made (no 3D file)
+- Weighted decline sit-up (decline_situp): NOT PASSED: 3D file made (no 3D file)
+- Hanging leg raise (hang_raise): NOT PASSED: 3D file made (no 3D file)
+- Ab wheel rollout (ab_wheel): NOT PASSED: 3D file made (no 3D file)
+- Cable woodchop, high to low (woodchop_hi): NOT PASSED: 3D file made (no 3D file)
+- Cable woodchop, low to high (woodchop_lo): NOT PASSED: 3D file made (no 3D file)
+- Medicine-ball drops (mb_drops): NOT PASSED: 3D file made (no 3D file)
+- Side neck raise (side_neck): NOT PASSED: 3D file made (no 3D file)
+- Lying neck curl (neck_curl): NOT PASSED: 3D file made (no 3D file)
+- Lying neck extension (neck_ext): NOT PASSED: 3D file made (no 3D file)
+- Box jump (box_jump): NOT PASSED: 3D file made (no 3D file)
+- Kneeling jump into box jump (kneel_box): NOT PASSED: 3D file made (no 3D file)
+- Depth jump (depth_jump): NOT PASSED: 3D file made (no 3D file)
+- Broad jump (broad_jump): PASSED
+- Trap bar jump (tb_jump): PASSED
+- Rotational scoop throw (scoop_throw): PASSED
+- Rotational shot-put throw (shotput_throw): PASSED
+- Hook throw (hook_throw): PASSED
+- Medicine-ball chest pass (chest_pass): PASSED
+- Rotational throw for distance (far_throw): PASSED
+- Ring support hold (ring_support): PASSED
+- Rolling switch (roll_2): NOT PASSED: nothing through the floor (deepest 1.3 cm)
+- Side fall and roll (roll_3): NOT PASSED: nothing through the floor (deepest 1.0 cm)
+- Child's pose, arms long (child): PASSED

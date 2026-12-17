@@ -1,0 +1,142 @@
+[
+ {
+  "id": "s9090",
+  "name": "90/90",
+  "frames": 432,
+  "fps": 30,
+  "seconds": 14.41
+ },
+ {
+  "id": "couch",
+  "name": "Couch stretch",
+  "frames": 258,
+  "fps": 30,
+  "seconds": 8.61
+ },
+ {
+  "id": "hamstring",
+  "name": "Hamstring stretch",
+  "frames": 276,
+  "fps": 30,
+  "seconds": 9.21
+ },
+ {
+  "id": "frog",
+  "name": "Frog",
+  "frames": 390,
+  "fps": 30,
+  "seconds": 13
+ },
+ {
+  "id": "low_back",
+  "name": "Lower back rotation",
+  "frames": 258,
+  "fps": 30,
+  "seconds": 8.61
+ },
+ {
+  "id": "hang",
+  "name": "Hang",
+  "frames": 198,
+  "fps": 30,
+  "seconds": 6.6
+ },
+ {
+  "id": "cross_body",
+  "name": "Cross-body stretch",
+  "frames": 330,
+  "fps": 30,
+  "seconds": 11.01
+ },
+ {
+  "id": "towel",
+  "name": "Towel stretch",
+  "frames": 336,
+  "fps": 30,
+  "seconds": 11.21
+ },
+ {
+  "id": "neck_turns",
+  "name": "Neck turns",
+  "frames": 714,
+  "fps": 30,
+  "seconds": 23.81
+ },
+ {
+  "id": "leg_reach",
+  "name": "One-leg reach",
+  "frames": 357,
+  "fps": 30,
+  "seconds": 11.91
+ },
+ {
+  "id": "wrist_prep",
+  "name": "Wrist prep",
+  "frames": 434,
+  "fps": 30,
+  "seconds": 14.46
+ },
+ {
+  "id": "dog_cobra",
+  "name": "Down dog and cobra",
+  "frames": 288,
+  "fps": 30,
+  "seconds": 9.61
+ },
+ {
+  "id": "cat_camel",
+  "name": "Cat-camel",
+  "frames": 235,
+  "fps": 30,
+  "seconds": 7.83
+ },
+ {
+  "id": "frog_rocks",
+  "name": "Frog rocks",
+  "frames": 390,
+  "fps": 30,
+  "seconds": 13.01
+ },
+ {
+  "id": "dead_hang",
+  "name": "Dead hang",
+  "frames": 150,
+  "fps": 30,
+  "seconds": 5
+ },
+ {
+  "id": "trap_bar",
+  "name": "Trap bar deadlift",
+  "frames": 138,
+  "fps": 30,
+  "seconds": 4.61
+ },
+ {
+  "id": "wrist_ext",
+  "name": "Wrist extension",
+  "frames": 162,
+  "fps": 30,
+  "seconds": 5.41
+ },
+ {
+  "id": "wrist_curl",
+  "name": "Wrist curl",
+  "frames": 162,
+  "fps": 30,
+  "seconds": 5.41
+ },
+ {
+  "id": "lever_thumb",
+  "name": "Thumb-side lever",
+  "frames": 162,
+  "fps": 30,
+  "seconds": 5.41
+ },
+ {
+  "id": "lever_little",
+  "name": "Little-finger-side lever",
+  "frames": 162,
+  "fps": 30,
+  "seconds": 5.41
+ }
+]

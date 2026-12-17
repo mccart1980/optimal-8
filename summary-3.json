@@ -1,0 +1,142 @@
+[
+ {
+  "id": "worlds",
+  "name": "World's greatest stretch",
+  "frames": 237,
+  "fps": 30,
+  "seconds": 7.91
+ },
+ {
+  "id": "cable_turn",
+  "name": "Cable external rotation",
+  "frames": 180,
+  "fps": 30,
+  "seconds": 6.01
+ },
+ {
+  "id": "calf_smith",
+  "name": "Single-leg calf raise",
+  "frames": 165,
+  "fps": 30,
+  "seconds": 5.51
+ },
+ {
+  "id": "calf_smith_hold",
+  "name": "Single-leg calf hold",
+  "frames": 201,
+  "fps": 30,
+  "seconds": 6.71
+ },
+ {
+  "id": "leg_ext",
+  "name": "Single-leg leg extension",
+  "frames": 159,
+  "fps": 30,
+  "seconds": 5.31
+ },
+ {
+  "id": "leg_ext_hold",
+  "name": "Single-leg knee hold",
+  "frames": 201,
+  "fps": 30,
+  "seconds": 6.71
+ },
+ {
+  "id": "seated_calf",
+  "name": "Single-leg seated calf raise",
+  "frames": 165,
+  "fps": 30,
+  "seconds": 5.51
+ },
+ {
+  "id": "seated_calf_hold",
+  "name": "Single-leg seated calf hold",
+  "frames": 201,
+  "fps": 30,
+  "seconds": 6.71
+ },
+ {
+  "id": "towel_calf",
+  "name": "Towel calf raise",
+  "frames": 186,
+  "fps": 30,
+  "seconds": 6.21
+ },
+ {
+  "id": "ankle_out",
+  "name": "Ankle turn-out",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "ankle_in",
+  "name": "Ankle turn-in",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "toe_cable",
+  "name": "Toe pull",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "cable_out",
+  "name": "Cable turn-out",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "cable_in",
+  "name": "Cable turn-in",
+  "frames": 171,
+  "fps": 30,
+  "seconds": 5.71
+ },
+ {
+  "id": "thumbs_raise",
+  "name": "Thumbs-up raise",
+  "frames": 174,
+  "fps": 30,
+  "seconds": 5.81
+ },
+ {
+  "id": "nordic",
+  "name": "Nordic curl",
+  "frames": 189,
+  "fps": 30,
+  "seconds": 6.31
+ },
+ {
+  "id": "bulgarian",
+  "name": "Bulgarian split squat",
+  "frames": 126,
+  "fps": 30,
+  "seconds": 4.21
+ },
+ {
+  "id": "landmine_press",
+  "name": "One-arm landmine push press",
+  "frames": 97,
+  "fps": 30,
+  "seconds": 3.23
+ },
+ {
+  "id": "landmine_rot",
+  "name": "Landmine rotation",
+  "frames": 150,
+  "fps": 30,
+  "seconds": 5.01
+ },
+ {
+  "id": "cs_shrug",
+  "name": "Chest-supported shrug",
+  "frames": 126,
+  "fps": 30,
+  "seconds": 4.21
+ }
+]

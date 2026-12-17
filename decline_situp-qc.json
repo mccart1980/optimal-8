@@ -1,0 +1,11 @@
+{
+ "id": "decline_situp",
+ "checks": {
+  "3D file made": {
+   "pass": false,
+   "detail": "no 3D file"
+  }
+ },
+ "name": "Weighted decline sit-up",
+ "pass": false
+}

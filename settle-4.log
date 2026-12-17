@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/runner/work/optimal-8/optimal-8/render-lab/tools/settle.py", line 1116, in <module>
+    main()
+  File "/home/runner/work/optimal-8/optimal-8/render-lab/tools/settle.py", line 988, in main
+    body, held, foot, worst, chest, head, reach, handfix = measure(M, skins[eid], cfg_all.get(eid, {}))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/optimal-8/optimal-8/render-lab/tools/settle.py", line 676, in measure
+    trace["seat"][i] = float(V[seat, 2].min()) + moved
+                             ~^^^^^^^^^
+IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices

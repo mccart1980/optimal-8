@@ -1,0 +1,11 @@
+{
+ "id": "hang_raise",
+ "checks": {
+  "3D file made": {
+   "pass": false,
+   "detail": "no 3D file"
+  }
+ },
+ "name": "Hanging leg raise",
+ "pass": false
+}

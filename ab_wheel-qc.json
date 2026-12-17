@@ -1,0 +1,11 @@
+{
+ "id": "ab_wheel",
+ "checks": {
+  "3D file made": {
+   "pass": false,
+   "detail": "no 3D file"
+  }
+ },
+ "name": "Ab wheel rollout",
+ "pass": false
+}

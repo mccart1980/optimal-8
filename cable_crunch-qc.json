@@ -1,0 +1,11 @@
+{
+ "id": "cable_crunch",
+ "checks": {
+  "3D file made": {
+   "pass": false,
+   "detail": "no 3D file"
+  }
+ },
+ "name": "Cable crunch",
+ "pass": false
+}

@@ -1,0 +1,11 @@
+{
+ "id": "oh_tri",
+ "checks": {
+  "3D file made": {
+   "pass": false,
+   "detail": "no 3D file"
+  }
+ },
+ "name": "Overhead cable triceps extension",
+ "pass": false
+}

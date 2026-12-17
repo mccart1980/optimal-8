@@ -1,0 +1,11 @@
+{
+ "id": "kneel_box",
+ "checks": {
+  "3D file made": {
+   "pass": false,
+   "detail": "no 3D file"
+  }
+ },
+ "name": "Kneeling jump into box jump",
+ "pass": false
+}

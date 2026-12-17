@@ -1,0 +1,11 @@
+{
+ "id": "tb_shrug",
+ "checks": {
+  "3D file made": {
+   "pass": false,
+   "detail": "no 3D file"
+  }
+ },
+ "name": "Trap bar shrug",
+ "pass": false
+}

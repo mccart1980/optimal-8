@@ -1,0 +1,2182 @@
+{
+ "worlds": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "hand_in_body_cm": 8.8,
+   "body_in_floor_cm": 2.8,
+   "rest_cm": {
+    "hands": [
+     1.3,
+     2.8
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.6,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "body_in_floor_cm": 0.4,
+   "hand_in_body_cm": 10.0,
+   "rest_cm": {
+    "hands": [
+     0.2,
+     0.4
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 0.0,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 67.1,
+   "bar": 0.0,
+   "feet": 2.3
+  },
+  "movement": {
+   "largest_change_deg": 103.6,
+   "joint": "elbow R",
+   "by_joint": {
+    "knee R": 2.8,
+    "hip R": 6.2,
+    "elbow R": 103.6,
+    "shoulder R": 53.2,
+    "knee L": 2.9,
+    "hip L": 5.0,
+    "elbow L": 30.5,
+    "shoulder L": 7.1
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 103.6 degrees (elbow R); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  }
+ },
+ "cable_turn": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 3.1,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 0.6,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 2.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 3.8,
+   "bar": 0.0,
+   "feet": 2.3
+  },
+  "movement": {
+   "largest_change_deg": 4.3,
+   "joint": "shoulder L",
+   "by_joint": {
+    "knee R": 0.4,
+    "hip R": 0.2,
+    "elbow R": 0.0,
+    "shoulder R": 0.0,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 2.4,
+    "shoulder L": 4.3
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 4.3 degrees (shoulder L); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  }
+ },
+ "calf_smith": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.2,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.1,
+    0.1
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.1,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 1.6,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.1,
+   "bar": 0.0,
+   "feet": 2.4
+  },
+  "movement": {
+   "largest_change_deg": 9.9,
+   "joint": "knee R",
+   "by_joint": {
+    "knee R": 9.9,
+    "hip R": 4.9,
+    "elbow R": 0.1,
+    "shoulder R": 0.4,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 0.1,
+    "shoulder L": 0.4
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 9.9 degrees (knee R); 12 at most"
+  }
+ },
+ "calf_smith_hold": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.2,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.1,
+    0.1
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 2.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.1,
+   "bar": 0.0,
+   "feet": 2.2
+  },
+  "movement": {
+   "largest_change_deg": 9.9,
+   "joint": "knee R",
+   "by_joint": {
+    "knee R": 9.9,
+    "hip R": 4.9,
+    "elbow R": 0.1,
+    "shoulder R": 0.4,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 0.1,
+    "shoulder L": 0.4
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 9.9 degrees (knee R); 12 at most"
+  }
+ },
+ "leg_ext": {
+  "before": {
+   "body_in_support_cm": 2.8,
+   "body_in_bar_cm": 0.1,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.8,
+   "body_in_bar_cm": 0.1,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 2.0,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 1.1,
+   "feet": 2.0
+  },
+  "movement": {
+   "largest_change_deg": 0.8,
+   "joint": "elbow R",
+   "by_joint": {
+    "knee R": 0.0,
+    "hip R": 0.0,
+    "elbow R": 0.8,
+    "shoulder R": 0.4,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 0.8,
+    "shoulder L": 0.4
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 0.8 degrees (elbow R); 12 at most for the arms, 20 for the hips and knees as he rests on the pad"
+  }
+ },
+ "leg_ext_hold": {
+  "before": {
+   "body_in_support_cm": 2.5,
+   "body_in_bar_cm": 0.1,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.8,
+   "body_in_bar_cm": 0.1,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 1.7,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 1.1,
+   "feet": 1.7
+  },
+  "movement": {
+   "largest_change_deg": 0.8,
+   "joint": "elbow R",
+   "by_joint": {
+    "knee R": 0.0,
+    "hip R": 0.0,
+    "elbow R": 0.8,
+    "shoulder R": 0.4,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 0.8,
+    "shoulder L": 0.4
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 0.8 degrees (elbow R); 12 at most for the arms, 20 for the hips and knees as he rests on the pad"
+  }
+ },
+ "seated_calf": {
+  "before": {
+   "body_in_support_cm": 2.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.4,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 6.9,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.9,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.6,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 4.6,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 8.3,
+   "bar": 0.0,
+   "feet": 2.2
+  },
+  "movement": {
+   "largest_change_deg": 26.7,
+   "joint": "elbow R",
+   "by_joint": {
+    "knee R": 8.9,
+    "hip R": 9.7,
+    "elbow R": 26.7,
+    "shoulder R": 14.4,
+    "knee L": 11.1,
+    "hip L": 9.6,
+    "elbow L": 15.7,
+    "shoulder L": 6.7
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 26.7 degrees (elbow R); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  }
+ },
+ "seated_calf_hold": {
+  "before": {
+   "body_in_support_cm": 2.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.2,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 5.6,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.9,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 4.6,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 4.5,
+   "bar": 0.0,
+   "feet": 2.2
+  },
+  "movement": {
+   "largest_change_deg": 15.7,
+   "joint": "elbow L",
+   "by_joint": {
+    "knee R": 9.0,
+    "hip R": 9.8,
+    "elbow R": 15.3,
+    "shoulder R": 7.3,
+    "knee L": 11.1,
+    "hip L": 9.6,
+    "elbow L": 15.7,
+    "shoulder L": 6.7
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 15.7 degrees (elbow L); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  }
+ },
+ "towel_calf": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 3.9,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    2.1,
+    2.1
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 3.6,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 2.1,
+   "bar": 0.0,
+   "feet": 6.0
+  },
+  "movement": {
+   "largest_change_deg": 9.9,
+   "joint": "knee R",
+   "by_joint": {
+    "knee R": 9.9,
+    "hip R": 5.0,
+    "elbow R": 0.6,
+    "shoulder R": 1.3,
+    "knee L": 9.9,
+    "hip L": 5.0,
+    "elbow L": 1.1,
+    "shoulder L": 0.4
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 9.9 degrees (knee R); 12 at most"
+  }
+ },
+ "ankle_out": {
+  "before": {
+   "body_in_support_cm": 2.6,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.8,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 1.8,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 0.0,
+   "feet": 1.8
+  },
+  "movement": {
+   "largest_change_deg": 0.0,
+   "joint": "knee R",
+   "by_joint": {
+    "knee R": 0.0,
+    "hip R": 0.0,
+    "elbow R": 0.0,
+    "shoulder R": 0.0,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 0.0,
+    "shoulder L": 0.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 0.0 degrees (knee R); 12 at most for the arms, 20 for the hips and knees as he rests on the pad"
+  }
+ },
+ "ankle_in": {
+  "before": {
+   "body_in_support_cm": 2.6,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.8,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 1.8,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 0.0,
+   "bar": 0.0,
+   "feet": 1.8
+  },
+  "movement": {
+   "largest_change_deg": 0.0,
+   "joint": "knee R",
+   "by_joint": {
+    "knee R": 0.0,
+    "hip R": 0.0,
+    "elbow R": 0.0,
+    "shoulder R": 0.0,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 0.0,
+    "shoulder L": 0.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 0.0 degrees (knee R); 12 at most for the arms, 20 for the hips and knees as he rests on the pad"
+  }
+ },
+ "toe_cable": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.5,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 4.1,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     4.1
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.4,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.4
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 2.5,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 3.7,
+   "bar": 0.0,
+   "feet": 2.5
+  },
+  "movement": {
+   "largest_change_deg": 12.9,
+   "joint": "elbow L",
+   "by_joint": {
+    "knee R": 1.8,
+    "hip R": 3.4,
+    "elbow R": 4.5,
+    "shoulder R": 3.3,
+    "knee L": 1.8,
+    "hip L": 3.6,
+    "elbow L": 12.9,
+    "shoulder L": 5.4
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 12.9 degrees (elbow L); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  }
+ },
+ "cable_out": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 7.5,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 2.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 2.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 19.3,
+   "bar": 0.0,
+   "feet": 2.3
+  },
+  "movement": {
+   "largest_change_deg": 7.1,
+   "joint": "shoulder R",
+   "by_joint": {
+    "knee R": 0.4,
+    "hip R": 0.2,
+    "elbow R": 5.4,
+    "shoulder R": 7.1,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 2.5,
+    "shoulder L": 3.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 7.1 degrees (shoulder R); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  }
+ },
+ "cable_in": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.3,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 7.8,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 1.3,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 2.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 21.3,
+   "bar": 0.0,
+   "feet": 2.3
+  },
+  "movement": {
+   "largest_change_deg": 7.8,
+   "joint": "shoulder L",
+   "by_joint": {
+    "knee R": 0.4,
+    "hip R": 0.2,
+    "elbow R": 2.4,
+    "shoulder R": 2.9,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 5.7,
+    "shoulder L": 7.8
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 7.8 degrees (shoulder L); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  }
+ },
+ "thumbs_raise": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 3.3,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 4.4,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 3.3,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 1.8,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 2.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 7.0,
+   "bar": 0.0,
+   "feet": 2.3
+  },
+  "movement": {
+   "largest_change_deg": 11.1,
+   "joint": "elbow R",
+   "by_joint": {
+    "knee R": 0.4,
+    "hip R": 0.2,
+    "elbow R": 11.1,
+    "shoulder R": 3.5,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 11.1,
+    "shoulder L": 5.3
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 11.1 degrees (elbow R); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  }
+ },
+ "nordic": {
+  "before": {
+   "body_in_support_cm": 1.2,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.8,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "hand_in_body_cm": 2.4,
+   "body_in_floor_cm": 2.8,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     2.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "after": {
+   "body_in_support_cm": 1.2,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.7,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "body_in_floor_cm": 2.1,
+   "hand_in_body_cm": 0.8,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     1.0
+    ],
+    "knees": [
+     2.2,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": null
+  },
+  "moved_cm": {
+   "body": 6.4,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 5.8,
+   "bar": 0.0,
+   "feet": 2.2
+  },
+  "movement": {
+   "largest_change_deg": 26.2,
+   "joint": "elbow R",
+   "by_joint": {
+    "knee R": 20.5,
+    "hip R": 9.6,
+    "elbow R": 26.2,
+    "shoulder R": 9.6,
+    "knee L": 20.5,
+    "hip L": 9.6,
+    "elbow L": 18.6,
+    "shoulder L": 9.7
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 26.2 degrees (elbow R); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  }
+ },
+ "bulgarian": {
+  "before": {
+   "body_in_support_cm": 2.8,
+   "body_in_bar_cm": 0.9,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 4.7,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 1.3,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.2,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 1.3,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 3.6,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 6.3,
+   "bar": 0.0,
+   "feet": 3.7
+  },
+  "movement": {
+   "largest_change_deg": 28.0,
+   "joint": "elbow R",
+   "by_joint": {
+    "knee R": 24.5,
+    "hip R": 13.0,
+    "elbow R": 28.0,
+    "shoulder R": 9.7,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 0.0,
+    "shoulder L": 0.0
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 28.0 degrees (elbow R); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  }
+ },
+ "landmine_press": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 2.6,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 1.9,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 1.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "hand_in_body_cm": 0.8,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.0
+   ]
+  },
+  "moved_cm": {
+   "body": 1.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 2.3,
+   "bar": 0.0,
+   "feet": 14.3
+  },
+  "movement": {
+   "largest_change_deg": 12.8,
+   "joint": "knee L",
+   "by_joint": {
+    "knee R": 4.3,
+    "hip R": 0.8,
+    "elbow R": 4.9,
+    "shoulder R": 3.7,
+    "knee L": 12.8,
+    "hip L": 6.7,
+    "elbow L": 1.2,
+    "shoulder L": 1.1
+   },
+   "pass": false,
+   "detail": "largest change to a joint's bend 12.8 degrees (knee L); 12 at most; over: knee L 12.8"
+  }
+ },
+ "landmine_rot": {
+  "before": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 1.1,
+   "feet_off_floor_cm": 2.3,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    2.4,
+    4.5
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.0,
+   "body_in_bar_cm": 0.5,
+   "feet_off_floor_cm": 0.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.0,
+    0.2
+   ]
+  },
+  "moved_cm": {
+   "body": 2.2,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 4.7,
+   "bar": 10.7,
+   "feet": 2.3
+  },
+  "movement": {
+   "largest_change_deg": 52.5,
+   "joint": "elbow R",
+   "by_joint": {
+    "knee R": 0.3,
+    "hip R": 0.1,
+    "elbow R": 52.5,
+    "shoulder R": 25.0,
+    "knee L": 0.0,
+    "hip L": 0.0,
+    "elbow L": 13.9,
+    "shoulder L": 6.3
+   },
+   "pass": false,
+   "detail": "largest change to a joint's bend 52.5 degrees (elbow R); 12 at most; over: elbow R 52.5, shoulder R 25.0, elbow L 13.9"
+  }
+ },
+ "cs_shrug": {
+  "before": {
+   "body_in_support_cm": 4.0,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 1.0,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.2,
+    0.2
+   ]
+  },
+  "after": {
+   "body_in_support_cm": 0.8,
+   "body_in_bar_cm": 0.0,
+   "feet_off_floor_cm": 0.6,
+   "pelvis_gap_cm": null,
+   "upper_back_gap_cm": null,
+   "head_gap_cm": null,
+   "hang": false,
+   "plates_off_floor_cm": null,
+   "head_into_bar_cm": 0.0,
+   "body_in_floor_cm": 0.0,
+   "rest_cm": {
+    "hands": [
+     0.0,
+     0.0
+    ],
+    "knees": [
+     0.0,
+     0.0
+    ],
+    "seat": [
+     0.0,
+     0.0
+    ],
+    "elbows": [
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0
+    ],
+    "chest": [
+     0.0,
+     0.0
+    ]
+   },
+   "hand_gap_cm": [
+    0.2,
+    0.2
+   ]
+  },
+  "moved_cm": {
+   "body": 4.1,
+   "upper_back": 0.0,
+   "head_tilt_deg": 0.0,
+   "hang_back": 0.0,
+   "hands_to_bar": 1.4,
+   "bar": 0.0,
+   "feet": 0.4
+  },
+  "movement": {
+   "largest_change_deg": 6.6,
+   "joint": "elbow L",
+   "by_joint": {
+    "knee R": 2.4,
+    "hip R": 3.7,
+    "elbow R": 6.4,
+    "shoulder R": 2.8,
+    "knee L": 3.6,
+    "hip L": 3.5,
+    "elbow L": 6.6,
+    "shoulder L": 2.3
+   },
+   "pass": true,
+   "detail": "largest change to a joint's bend 6.6 degrees (elbow L); 12 at most for the arms, 20 for the hips and knees as he rests on the pad"
+  }
+ }
+}

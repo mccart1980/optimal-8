@@ -1,0 +1,39 @@
+{
+ "id": "hook_throw",
+ "checks": {
+  "3D file sound": {
+   "pass": true,
+   "detail": "every check passed"
+  },
+  "movement true to the app": {
+   "pass": true,
+   "detail": "largest change to a joint's bend 9.6 degrees (knee R); 12 at most"
+  },
+  "every frame checked on the skin": {
+   "pass": true,
+   "detail": "72 of 72 frames"
+  },
+  "nothing through the floor": {
+   "pass": true,
+   "detail": "deepest 0.6 cm"
+  },
+  "body not inside the equipment": {
+   "pass": true,
+   "detail": "deepest 0.0 cm (a bench pad may give up to 2 cm)"
+  },
+  "bar on the body, not in it": {
+   "pass": true,
+   "detail": "deepest 0.0 cm (skin gives up to 1 cm under a bar)"
+  },
+  "head clear of the bar": {
+   "pass": true,
+   "detail": "deepest 0.0 cm"
+  },
+  "two pictures drawn": {
+   "pass": true,
+   "detail": "2 drawn"
+  }
+ },
+ "name": "Hook throw",
+ "pass": true
+}

@@ -1,0 +1,35 @@
+{
+ "file": "low_back.glb",
+ "bytes": 3378916,
+ "checks": {
+  "well formed": {
+   "pass": true,
+   "detail": "glTF 2.0, 1 meshes, 55 nodes, 1 skin, 1 animation, numbers all finite: True"
+  },
+  "every frame, at its frame rate": {
+   "pass": true,
+   "detail": "258 frames at 30.0 a second (258 expected at 30), 8.60 s a repetition"
+  },
+  "seamless loop": {
+   "pass": true,
+   "detail": "last sample to first: 0.00e+00"
+  },
+  "same movement as the films": {
+   "pass": true,
+   "detail": "skin within 0.01 mm of the films' settled pose on 9 frames; lowest point -0.6 cm off the floor"
+  },
+  "working muscles coloured": {
+   "pass": true,
+   "detail": "1999 points of skin red for erectors, obliques"
+  },
+  "nothing broken": {
+   "pass": true,
+   "detail": "75312 triangles, weights sum to 1, every index in range"
+  },
+  "small enough for phones": {
+   "pass": true,
+   "detail": "3.38 MB"
+  }
+ },
+ "pass": true
+}

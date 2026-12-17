@@ -1,0 +1,39 @@
+{
+ "id": "s9090",
+ "checks": {
+  "3D file sound": {
+   "pass": true,
+   "detail": "every check passed"
+  },
+  "movement true to the app": {
+   "pass": true,
+   "detail": "largest change to a joint's bend 53.8 degrees (elbow R); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+  },
+  "every frame checked on the skin": {
+   "pass": true,
+   "detail": "432 of 432 frames"
+  },
+  "nothing through the floor": {
+   "pass": true,
+   "detail": "deepest 0.6 cm"
+  },
+  "body not inside the equipment": {
+   "pass": true,
+   "detail": "deepest 0.0 cm (a bench pad may give up to 2 cm)"
+  },
+  "bar on the body, not in it": {
+   "pass": true,
+   "detail": "deepest 0.0 cm (skin gives up to 1 cm under a bar)"
+  },
+  "head clear of the bar": {
+   "pass": true,
+   "detail": "deepest 0.0 cm"
+  },
+  "two pictures drawn": {
+   "pass": true,
+   "detail": "2 drawn"
+  }
+ },
+ "name": "90/90",
+ "pass": true
+}

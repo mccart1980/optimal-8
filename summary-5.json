@@ -1,0 +1,79 @@
+[
+ {
+  "id": "broad_jump",
+  "name": "Broad jump",
+  "frames": 116,
+  "fps": 30,
+  "seconds": 3.88
+ },
+ {
+  "id": "tb_jump",
+  "name": "Trap bar jump",
+  "frames": 66,
+  "fps": 30,
+  "seconds": 2.19
+ },
+ {
+  "id": "scoop_throw",
+  "name": "Rotational scoop throw",
+  "frames": 73,
+  "fps": 30,
+  "seconds": 2.42
+ },
+ {
+  "id": "shotput_throw",
+  "name": "Rotational shot-put throw",
+  "frames": 72,
+  "fps": 30,
+  "seconds": 2.4
+ },
+ {
+  "id": "hook_throw",
+  "name": "Hook throw",
+  "frames": 72,
+  "fps": 30,
+  "seconds": 2.4
+ },
+ {
+  "id": "chest_pass",
+  "name": "Medicine-ball chest pass",
+  "frames": 63,
+  "fps": 30,
+  "seconds": 2.11
+ },
+ {
+  "id": "far_throw",
+  "name": "Rotational throw for distance",
+  "frames": 74,
+  "fps": 30,
+  "seconds": 2.47
+ },
+ {
+  "id": "ring_support",
+  "name": "Ring support hold",
+  "frames": 168,
+  "fps": 30,
+  "seconds": 5.61
+ },
+ {
+  "id": "roll_2",
+  "name": "Rolling switch",
+  "frames": 214,
+  "fps": 30,
+  "seconds": 7.12
+ },
+ {
+  "id": "roll_3",
+  "name": "Side fall and roll",
+  "frames": 301,
+  "fps": 30,
+  "seconds": 10.02
+ },
+ {
+  "id": "child",
+  "name": "Child's pose, arms long",
+  "frames": 480,
+  "fps": 30,
+  "seconds": 16.01
+ }
+]

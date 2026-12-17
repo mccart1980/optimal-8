@@ -1,0 +1,11 @@
+{
+ "id": "dead_bug",
+ "checks": {
+  "3D file made": {
+   "pass": false,
+   "detail": "no 3D file"
+  }
+ },
+ "name": "Dead bug",
+ "pass": false
+}
