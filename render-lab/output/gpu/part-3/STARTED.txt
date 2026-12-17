@@ -1,1 +1,1 @@
-GPU part 3: filming floor_stand_1 since Thu Dec 17 09:07:16 UTC 2026, on NVIDIA GeForce RTX 4090, 550.54.15
+GPU part 3: filming bear_crab since Thu Dec 17 14:25:02 UTC 2026, on NVIDIA GeForce RTX 3090, 570.211.01
