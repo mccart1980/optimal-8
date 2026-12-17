@@ -31,7 +31,8 @@ say "setting up"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends git curl ca-certificates xz-utils ffmpeg python3 python3-numpy python3-pil \
-  libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libxkbcommon-x11-0 > /dev/null
+  libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libxkbcommon-x11-0 \
+  libx11-6 libxext6 libgomp1 libfontconfig1 libfreetype6 libdbus-1-3 > /dev/null
 say "python $(python3 --version 2>&1), numpy $(python3 -c 'import numpy;print(numpy.__version__)')"
 curl -fsSL https://nodejs.org/dist/v22.11.0/node-v22.11.0-linux-x64.tar.xz | tar -xJ -C /opt
 export PATH="/opt/node-v22.11.0-linux-x64/bin:$PATH"
@@ -73,7 +74,7 @@ for kind in ('OPTIX', 'CUDA'):
 print('CARD-DEVICES:' + ', '.join(found))
 " 2>&1 | tee /root/devices.log | grep -o 'CARD-DEVICES:.*' || true)
 say "graphics card for Blender: ${DEV#CARD-DEVICES:}"
-if [ -z "${DEV#CARD-DEVICES:}" ]; then say "GPU NOT USABLE: Blender sees no NVIDIA card here ($(grep -iE 'cuda|optix|error' /root/devices.log | head -3 | tr '\n' ' '))"; exit 3; fi
+if [ -z "${DEV#CARD-DEVICES:}" ]; then say "GPU NOT USABLE: Blender sees no NVIDIA card here ($(grep -iE 'cuda|optix|error' /root/devices.log | head -3 | tr '\n' ' '); driver libraries: $(ldconfig -p | grep -oE 'libcuda[^ ]*|libnvoptix[^ ]*' | sort -u | tr '\n' ' '))"; exit 3; fi
 
 QUALITY=$(python3 -c "import json;print(json.load(open('render-lab/build/plan.json'))['quality'])")
 OUT="render-lab/output/gpu/part-$PART"
