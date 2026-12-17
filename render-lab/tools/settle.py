@@ -197,12 +197,17 @@ def measure(M, sk, cfg):
     # each of the app's feet (the lower of the ankle and the ball of the foot, so a heel lifting in a calf raise or a
     # pivot still counts as standing on the ball): how far above its own lowest, and how fast it moves (metres a second)
     fps = float(M.get("fps") or 30)
-    ankle_low, ankle_speed = {}, {}
+    ankle_low, ankle_speed, app_down = {}, {}, {}
     for S in ("R", "L"):
         # (the app's own foot, fr["app"], not his as it stands this pass: his is moved by the very settings read from this)
         j_ = 0 if S == "R" else 1
         ah = np.array([min(f["app"]["an"][j_], f["app"]["bl"][j_]) if f.get("app") else min(f["joints"]["an" + S][1], f["joints"]["bl" + S][1]) for f in frames], float)
         ankle_low[S] = ah - ah.min()
+        # the app's foot is on the floor when its ankle joint is no higher than a foot standing or lying on its heel has it
+        # (8.5 cm), or its ball is down with the heel up (4.5 cm). Read as heights off the floor itself, not off the foot's
+        # own lowest moment: a foot resting on its heel with the toes up (a leg lying out in front of him, a Cossack's
+        # straight leg) is down, though the same foot stands lower, on its ball, elsewhere in the movement
+        app_down[S] = np.array([(f["app"]["an"][j_] <= 0.085 or f["app"]["bl"][j_] <= 0.045) if f.get("app") else False for f in frames]) if all(f.get("app") for f in frames) else (ankle_low[S] < 0.015)
         ankle_speed[S] = np.abs(np.roll(ah, -1) - np.roll(ah, 1)) / 2 * fps
     plate_low = np.full(n, np.nan)        # the lowest point of the held plates, as the app has them and as filmed
     app_low = np.full(n, np.nan)
@@ -533,7 +538,7 @@ def measure(M, sk, cfg):
                     ground = top
             # (standing is read from the app's foot, never from where his own has been put: a foot the app holds still
             # in the air, its toes hanging near the floor, is in the air; on a box, still is standing; a landing foot never goes in)
-            standing = ankle_low[S][i] < 0.015 or (ground > 0 and ankle_speed[S][i] < 0.06) or low < ground - 0.003
+            standing = bool(app_down[S][i]) or (ground > 0 and ankle_speed[S][i] < 0.06) or low < ground - 0.003
             if DEBUG and i in DEBUG:
                 print("frame", i, "foot", S, "low", round(float(low), 4), "ground", ground, "ankle_low", round(float(ankle_low[S][i]), 4), "speed", round(float(ankle_speed[S][i]), 3), "standing", bool(standing), "leg_rest", leg_rest[j])
             if (abs(low - ground) < 0.04 and standing) or (leg_rest[j] and abs(low - ground) < 0.2):

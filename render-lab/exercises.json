@@ -164,5 +164,20 @@
  },
  "knee_wall": {
   "advance": 0.055
+ },
+ "gorilla": {
+  "soft_reach": true
+ },
+ "bear_crab": {
+  "soft_reach": true
+ },
+ "bear_walk": {
+  "soft_reach": true
+ },
+ "high_bear": {
+  "soft_reach": true
+ },
+ "flow_1": {
+  "soft_reach": true
  }
 }

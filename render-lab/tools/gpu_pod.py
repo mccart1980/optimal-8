@@ -104,7 +104,7 @@ def frames_in_batch(c):
 
 
 def estimate(c, frames):
-    pods = max(1, min(int(c.get("pods", 1)), 8, len(frames)))
+    pods = max(1, min(int(c.get("pods", 1)), 12, len(frames)))
     spf = SECONDS_A_FRAME.get(c.get("quality", "final"), 5.0)
     # share the exercises out so each machine has about the same number of frames
     parts = [[] for _ in range(pods)]

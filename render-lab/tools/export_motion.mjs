@@ -54,6 +54,7 @@ function retarget(q, J, held, st) {
      hanging over them. His arms are shorter than the app figure's, so the shoulder over a hand that holds him up comes down to
      keep the arm's shape (the arm's triangle is scaled about the hand, not about the shoulder), and the chest goes with it */
   const sup = st && st.sup ? st.sup : { R: [0, 0], L: [0, 0] };       /* [on the floor 0..1, holding the trunk up 0..1] */
+  const softReach = !!(st && st.soft);
   const grip = st && st.grip ? st.grip : { R: null, L: null };        /* closed on a post: { off: where his hand sits less where the app's does, w: how firmly } */
   /* an arm that holds him up is straight unless the app bends it on purpose. The app's figure stands on its hands with the
      elbows 35 to 60 degrees bent, which reads as soft elbows on a diagram and as half a press-up on a man: up to 62 degrees
@@ -132,7 +133,14 @@ function retarget(q, J, held, st) {
       const d = (len(sub(o[k + "h"], JA["sh" + S])) - armL) * sup[S][0]; if (d > 0) need = Math.max(need, d); });     /* (by how firmly the hand is down: no step as it lands) */
     if (need > 0) { o.sho = add(o.sho || [0, 0, 0], [-Math.min(need * 1.05, 0.04), 0, 0]); JA = withDims(ATH, () => solve(o)); }
     [["R", "r"], ["L", "l"]].forEach(([S, k]) => {
-      if (o[k + "h"]) { const v = sub(o[k + "h"], JA["sh" + S]), d = len(v); if (d > armL) { o[k + "h"] = add(JA["sh" + S], mul(v, armL / d)); if (q[k + "h"]) hands[S] = sub(o[k + "h"], q[k + "h"]); } }
+      if (o[k + "h"]) { const v = sub(o[k + "h"], JA["sh" + S]), d = len(v);
+        /* exercises.json "soft_reach": a hand coming down onto the floor (a walk on the hands, a hop) meets it with the elbow
+           a little soft. An arm that locks dead straight the instant it lands snaps at the elbow (the last few degrees of a
+           straightening arm move the elbow a long way), so over the last 3% of its reach the arm eases to its end instead */
+        let lim = armL;
+        if (softReach && sup[S][0] > 0) { const L = ATH.UA + ATH.FA, da = 0.97 * L, span = L * 0.998 - da, ds = d <= da ? d : da + span * (1 - Math.exp(-(d - da) / span));
+          lim = Math.min(armL, d * (1 - sup[S][0]) + ds * sup[S][0]); }
+        if (d > lim) { o[k + "h"] = add(JA["sh" + S], mul(v, lim / d)); if (q[k + "h"]) hands[S] = sub(o[k + "h"], q[k + "h"]); } }
       if (o[k + "f"]) { const v = sub(o[k + "f"], JA["hp" + S]), d = len(v); if (d > legL) o[k + "f"] = add(JA["hp" + S], mul(v, legL / d)); }
     });
   }
@@ -210,7 +218,7 @@ function exportMove(id, cfg, settle) {
   { const acc = {};
     for (let i = 0; i < n; i++) { const q = poseAt((i * DUR) / n), J = solve(q);
       const po = { R: postOf(q, J, "r", "R"), L: postOf(q, J, "l", "L") }; if (!po.R && !po.L) continue;
-      const r0 = retarget(q, J, held, { body: [0, 0, 0], held: [0, 0, 0], feet: [0, 0], sup: SUP[i], grip: { R: null, L: null } });
+      const r0 = retarget(q, J, held, { body: [0, 0, 0], held: [0, 0, 0], feet: [0, 0], sup: SUP[i], grip: { R: null, L: null }, soft: !!cfg.soft_reach });
       [["R", "r"], ["L", "l"]].forEach(([S, k]) => { if (!po[S]) return; const a = acc[po[S].m] || (acc[po[S].m] = { v: [0, 0, 0], w: 0 });
         a.v = add(a.v, mul(sub(r0.q[k + "h"], q[k + "h"]), po[S].w)); a.w += po[S].w; }); }
     Object.keys(acc).forEach((m) => { if (acc[m].w > 0) POST[m] = mul(acc[m].v, 1 / acc[m].w); }); }
@@ -224,7 +232,7 @@ function exportMove(id, cfg, settle) {
     const gripNow = {}; [["R", "r"], ["L", "l"]].forEach(([S, k]) => { const po = postOf(q, J, k, S);
       gripNow[S] = po && POST[po.m] ? { off: add(POST[po.m], (cfg.nudge && cfg.nudge[po.m]) || [0, 0, 0]), w: po.w } : null; });
     const st = settle ? { body: settle.body[i], held: settle.held[i], feet: settle.feet[i], chest: settle.chest ? settle.chest[i] : null, hang: settle.hang, reach: settle.reach ? settle.reach[i] : 0,
-      hands: settle.hands ? { R: settle.hands.R[i], L: settle.hands.L[i] } : null, knee: settle.knee ? settle.knee[i] : null, sho: settle.sho ? settle.sho[i] : null, sup: supNow, grip: gripNow } : { body: [0, 0, 0], held: [0, 0, 0], feet: [0, 0], sup: supNow, grip: gripNow };
+      hands: settle.hands ? { R: settle.hands.R[i], L: settle.hands.L[i] } : null, knee: settle.knee ? settle.knee[i] : null, sho: settle.sho ? settle.sho[i] : null, sup: supNow, grip: gripNow, soft: !!cfg.soft_reach } : { body: [0, 0, 0], held: [0, 0, 0], feet: [0, 0], sup: supNow, grip: gripNow, soft: !!cfg.soft_reach };
     const r = retarget(q, J, held, st);
     const JA = withDims(ATH, () => solve(r.q));
     const props0 = typeof mv.props === "function" ? mv.props(JA, r.q) : (mv.props || []);
