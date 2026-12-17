@@ -1,13 +1,8 @@
 {
- "_about": "Google stills and clips (render-lab/omni/make.py). Level 1: start pictures posed from our own checked films for balance, deep squat, Cossack (the bottom) and Copenhagen (top knee on the bench); the knee-to-wall picture with only the front calf red; the bear walk copying our film's diagonal step; five clips from checked start pictures.",
+ "_about": "Google clips, level 1 (render-lab/omni/make.py): the moves whose start pictures are checked, each copying our own checked film's movement where that film is good; retakes of flow 1 (red spilling onto the trunk), reaching roll (both arms, no roll home) and floor to standing (head out of frame).",
  "aspect_ratio": "16:9",
  "jobs": [
-  {"mode": "stills", "exercises": ["balance", "deep_squat_1", "cossack_1", "copen_1"], "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 1.5,
-   "poses": {"balance": {"film": "output/films/balance.mp4", "t": 2.0}, "deep_squat_1": {"film": "output/films/deep_squat_1.mp4", "t": 0.5},
-             "cossack_1": {"film": "output/films/cossack_1.mp4", "t": 3.67}, "copen_1": {"image": "omni/pose/copen_1.jpg"}}},
-  {"mode": "edit", "edits": [{"exercise": "knee_wall", "from": "knee_wall-1.jpg", "change": "make the calf and shin of his BACK (kneeling) leg plain matte silver-grey with no coral at all; only the front leg's calf and shin stay coral."}],
-   "takes": 2, "image_size": "2K", "usd_an_image": 0.15, "max_usd": 0.6},
-  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["bear_walk"], "takes": 2, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 4.0},
-  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["flow_1", "bear_crab", "reach_roll", "floor_stand_1", "getup_1"], "takes": 1, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 9.5}
+  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["high_bear", "low_walk", "gorilla", "hip_march_1", "star_1", "kneel_1", "cossack_1", "deep_squat_1", "knee_wall", "balance", "copen_1", "flow_1", "reach_roll", "floor_stand_1"],
+   "takes": 1, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 26.0}
  ]
 }

@@ -49,7 +49,12 @@
     "Hands and feet on the floor, hips high, knees soft",
     "Heels reaching down; press the floor away",
     "Walk the opposite hand and foot forward in short steps"
-   ]
+   ],
+   "motion_ref": {
+    "film": "output/films/high_bear.mp4",
+    "start": 0,
+    "seconds": 3
+   }
   },
   "crab_walk": {
    "name": "Crab walk",
@@ -91,12 +96,17 @@
     "Hands at your chest; sit down until your thighs are level with the floor",
     "Walk forward at that height in short steps, chest up",
     "Your head never bobs"
-   ]
+   ],
+   "motion_ref": {
+    "film": "output/films/low_walk.mp4",
+    "start": 0,
+    "seconds": 3
+   }
   },
   "flow_1": {
    "name": "Flow 1, bear and crab",
    "camera": "a wide three-quarter front view from his right at hip height, his whole body in frame with plenty of space around it",
-   "action": "Flow 1, bear and crab, one smooth continuous movement with no pauses. Four steps of the bear walk forward, the opposite hand and foot together, knees hovering just off the floor. Then he switches to the crab: his left hand and right foot stay planted, he lifts his right hand and left foot, turns his hips up to the ceiling and steps the left foot through underneath him, sitting into the crab facing up with his hips lifted. Four steps of the crab walk, opposite hand and foot together. Then he switches back to the bear the same way.",
+   "action": "Flow 1, bear and crab, one smooth continuous movement with no pauses. Four steps of the bear walk forward, the opposite hand and foot together, knees hovering just off the floor. Then he switches to the crab: his left hand and right foot stay planted, he lifts his right hand and left foot, turns his hips up to the ceiling and steps the left foot through underneath him, sitting into the crab facing up with his hips lifted. Four steps of the crab walk, opposite hand and foot together. Then he switches back to the bear the same way. His chest, obliques and back stay plain grey the whole time.",
    "red": [
     "front_delts",
     "side_delts",
@@ -137,7 +147,12 @@
     "A deep squat, feet wide, palms on the floor in front of you",
     "Move both hands a step to the side, then shuffle your feet after them",
     "Stay low; a few steps one way, then back"
-   ]
+   ],
+   "motion_ref": {
+    "film": "output/films/gorilla.mp4",
+    "start": 0,
+    "seconds": 3
+   }
   },
   "bear_crab": {
    "name": "Bear to crab",
@@ -165,7 +180,7 @@
   "reach_roll": {
    "name": "Reaching roll",
    "camera": "a high three-quarter view from beside his feet, looking down at him, his whole body in frame",
-   "action": "Reaching roll. Lying on his back, he reaches his right arm across his body towards the floor on his left and lets it pull him over: first the arm, then the head, then the shoulder, the ribs and finally the hips follow in turn until he is face down. His legs stay heavy and do nothing, and he never pushes with the other arm. Then he reaches the same right arm back behind him and rolls home onto his back the same way. Slow and smooth.",
+   "action": "Reaching roll. Lying on his back, arms long above his head, he reaches ONLY his right arm across his body towards the floor on his left and lets it pull him over: first the arm, then the head, then the shoulder, the ribs and finally the hips follow in turn until he is face down. His left arm and both legs stay long and heavy and do nothing. Then he reaches the same right arm back behind him and rolls home onto his back the same way, so the clip ends with him lying on his back. Slow and smooth.",
    "red": [
     "obliques",
     "rear_delts",
@@ -223,7 +238,12 @@
     "Holding a post: sit all the way down, heels down, chest up",
     "Shift your weight slowly side to side",
     "Then reach one arm up, then the other"
-   ]
+   ],
+   "motion_ref": {
+    "film": "output/films/deep_squat_1.mp4",
+    "start": 0,
+    "seconds": 3
+   }
   },
   "kneel_1": {
    "name": "90/90 to kneeling",
@@ -242,21 +262,26 @@
     "Sit in 90/90, hands on the floor to help",
     "Rise up onto both knees, kneeling tall",
     "Then sit down to the other side"
-   ]
+   ],
+   "motion_ref": {
+    "film": "output/films/kneel_1.mp4",
+    "start": 1.0,
+    "seconds": 3
+   }
   },
   "floor_stand_1": {
    "name": "Floor to standing",
-   "camera": "a three-quarter front view from his right at chest height, his whole body in frame, also when he stands",
-   "action": "Floor to standing. From sitting cross-legged, he puts one hand on the floor to help and stands up slowly and smoothly without his feet uncrossing more than needed, then sits back down to cross-legged the same way, one hand on the floor, slowly.",
+   "camera": "a three-quarter front view from his right at chest height, far enough back that his whole body, head to feet, stays in frame when he stands",
+   "action": "Floor to standing. From sitting cross-legged, he puts one hand on the floor beside him to help and stands up slowly, taking about four seconds, until he stands tall; then he sits back down to cross-legged the same way, one hand on the floor, taking about four seconds. Then once more. Smooth and slow, never a jump.",
    "red": [
     "quads",
     "glutes"
    ],
    "start": "sitting cross-legged on the floor, chest up, hands resting on his knees.",
    "views": [
-    "[0-5s] a three-quarter front view from his right at chest height.",
-    "[5-10s] cut to a side view from his right at hip height.",
-    "[10-15s] cut to a front view at chest height."
+    "[0-5s] a three-quarter front view from his right at chest height, far enough back to keep his head and feet in frame when he stands.",
+    "[5-10s] cut to a side view from his right at hip height, far enough back to keep his head and feet in frame when he stands.",
+    "[10-15s] cut to a front view at chest height, far enough back to keep his head and feet in frame when he stands."
    ],
    "words": [
     "Sit cross-legged",
@@ -282,7 +307,12 @@
     "Sit tall, legs straight, hands beside your hips",
     "Lift one heel 5 cm without leaning back",
     "Hold 2 seconds, lower slowly"
-   ]
+   ],
+   "motion_ref": {
+    "film": "output/films/hip_march_1.mp4",
+    "start": 0,
+    "seconds": 3
+   }
   },
   "knee_wall": {
    "name": "Loaded knee to wall",
@@ -303,12 +333,17 @@
     "Half-kneeling, front foot a short way from the wall",
     "Drive the front knee forward over your toes to the wall",
     "The heel stays down"
-   ]
+   ],
+   "motion_ref": {
+    "film": "output/films/knee_wall.mp4",
+    "start": 0,
+    "seconds": 3
+   }
   },
   "cossack_1": {
    "name": "Cossack squat",
    "camera": "a three-quarter front view from his left at hip height, about 45 degrees to the side, his whole body and the whole post in frame",
-   "action": "Cossack squat holding the post in front of him with both hands. From the wide stance he sits all the way down over his right leg, his hips dropping below the height of his bent knee, the right heel flat and the right knee over the toes, while the left leg stays straight with its heel on the floor and its toes pointing up; he holds the bottom still for 3 seconds, rises through the middle, and sits all the way down over the left leg the same way, holding 3 seconds. Both hands stay on the post the whole time; his legs never touch the post. Slow and controlled.",
+   "action": "Cossack squat holding the upright. He starts at the bottom over his right leg: hips below the bent right knee, right heel flat, left leg straight out to the side with its heel down and toes up, one hand on the upright. He holds 3 seconds, rises through the middle staying low, and sits all the way down over the left leg the same way, hips below the knee, holding 3 seconds; then back to the right. Slow and controlled; the upright never moves and his legs never touch it.",
    "red": [
     "adductors",
     "glutes",
@@ -316,15 +351,20 @@
    ],
    "start": "standing tall in a very wide stance, feet about twice shoulder width apart and turned slightly out, heels flat. In front of him stands a tall vertical black steel rack upright, a square post taller than he is, reaching from the floor to well above his head, about 40 cm in front of his belly and centred between his feet. His arms are bent and both hands grip the post at chest height, one above the other. Clear space between the post and his body and legs.",
    "views": [
-    "[0-5s] a front view at hip height, the whole body and the post in frame.",
-    "[5-10s] cut to a three-quarter front view from his left at hip height, about 45 degrees to the side: the post in front of him, his legs wide and clear of it.",
-    "[10-15s] cut to a three-quarter front view from his right at hip height, about 45 degrees to the side."
+    "[0-5s] a three-quarter front view from his left at hip height, the whole body and the upright in frame.",
+    "[5-10s] cut to a front view at hip height.",
+    "[10-15s] cut to a three-quarter front view from his right at hip height."
    ],
    "words": [
     "Holding the upright, feet wide",
     "Sit all the way down over one leg, the other straight, toes up",
     "Pause 3 seconds at the bottom, then the other side"
-   ]
+   ],
+   "motion_ref": {
+    "film": "output/films/cossack_1.mp4",
+    "start": 1.0,
+    "seconds": 3
+   }
   },
   "copen_1": {
    "name": "Copenhagen lifts",
@@ -365,7 +405,12 @@
     "From your bottom knee, hips up",
     "Lift the top leg straight up about 30 cm, toes forward",
     "Hold 3 seconds, lower slowly"
-   ]
+   ],
+   "motion_ref": {
+    "film": "output/films/star_1.mp4",
+    "start": 0,
+    "seconds": 3
+   }
   },
   "getup_1": {
    "name": "Turkish get-up",
