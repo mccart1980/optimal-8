@@ -1,0 +1,60 @@
+[
+ {
+  "id": "bear_crab",
+  "name": "Bear to crab",
+  "frames_expected": 457,
+  "frames_rendered": 457,
+  "checks": {
+   "movement true to the app": {
+    "pass": true,
+    "detail": "largest change to a joint's bend 27.8 degrees (elbow R); on the floor or on his hands he is fitted with his own lengths: 35 at most for the hips and knees"
+   },
+   "every frame rendered": {
+    "pass": true,
+    "detail": "all there"
+   },
+   "30 fps, one repetition": {
+    "pass": true,
+    "detail": "457 frames at 30/1 fps, 15.23 s, 1080x1080, h264 yuv420p"
+   },
+   "seamless loop": {
+    "pass": true,
+    "detail": "last frame to first 0.41; ordinary step up to 3.12"
+   },
+   "no blank frames": {
+    "pass": true,
+    "detail": "none"
+   },
+   "nothing through the floor": {
+    "pass": false,
+    "detail": "deepest 1.1 cm"
+   },
+   "body not inside the equipment": {
+    "pass": true,
+    "detail": "deepest 0.0 cm (a bench pad may give up to 2 cm)"
+   },
+   "bar on the body, not in it": {
+    "pass": true,
+    "detail": "deepest 0.0 cm (skin gives up to 1 cm under a bar)"
+   },
+   "head clear of the bar": {
+    "pass": true,
+    "detail": "deepest 0.0 cm"
+   }
+  },
+  "video": {
+   "codec": "h264",
+   "size": "1080x1080",
+   "fps": "30/1",
+   "frames": 457,
+   "pix_fmt": "yuv420p",
+   "seconds": 15.233333
+  },
+  "contacts": {
+   "floor_sink_cm": 1.1,
+   "into_equipment_cm": 0.0,
+   "hand_gap_cm": null
+  },
+  "pass": false
+ }
+]
