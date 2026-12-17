@@ -1,0 +1,64 @@
+{
+ "exercise": "knee_wall",
+ "take": 5,
+ "model": "gemini-3.1-flash-image",
+ "edit_of": "knee_wall-3.jpg",
+ "http": 200,
+ "prompt": "Edit this picture. Change ONLY this, and keep everything else exactly the same (the athlete, his face, his pose, the coral muscles, the lighting, the studio and the camera): his front (right) knee now drives forward over his toes until the front of the kneecap touches the wall; his front foot stays exactly where it is with the heel flat on the floor; his back knee stays on the floor; his hand stays resting on top of his front thigh.",
+ "settings": {
+  "type": "image",
+  "mime_type": "image/jpeg",
+  "aspect_ratio": "16:9",
+  "image_size": "2K"
+ },
+ "response": {
+  "id": "v1_ChdkU3NrYThLbEV2TGNzTllQbE1TcHNRbxIXZFNza2E4S2xFdkxjc05ZUGxNU3BzUW8",
+  "status": "completed",
+  "usage": {
+   "total_tokens": 3248,
+   "total_input_tokens": 1218,
+   "input_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 1120
+    },
+    {
+     "modality": "text",
+     "tokens": 98
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 2030,
+   "output_tokens_by_modality": [
+    {
+     "modality": "image",
+     "tokens": 1680
+    }
+   ],
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 0,
+   "initial_input_tokens": 1218
+  },
+  "created": "2026-12-17T18:35:45Z",
+  "updated": "2026-12-17T18:35:45Z",
+  "service_tier": "standard",
+  "steps": [
+   {
+    "signature": "<2949004 characters>",
+    "type": "thought"
+   },
+   {
+    "content": [
+     {
+      "data": "<1909172 characters>",
+      "mime_type": "image/jpeg",
+      "type": "image"
+     }
+    ],
+    "type": "model_output"
+   }
+  ],
+  "object": "interaction",
+  "model": "gemini-3.1-flash-image"
+ }
+}
