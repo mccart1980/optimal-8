@@ -234,7 +234,11 @@ def clips(batch, P, ids, takes):
             base = os.path.join(d, f"{tag}-{n}")
             fmt = {"type": "video", "aspect_ratio": aspect, "resolution": res, "duration": f"{secs}s"}
             mref = m.get("motion_ref") if batch.get("use_motion_ref", True) and not orbit else None
-            if mref:
+            extra = [{"type": "image", "mime_type": "image/jpeg", "data": b64(os.path.join(LAB, r["image"]))} for r in m.get("position_refs", [])]
+            note = "".join(" " + r["text"] for r in m.get("position_refs", []))
+            if extra and not mref:
+                body = {"model": batch.get("model", VIDEO_MODEL), "input": [first] + extra + [{"type": "text", "text": prompt + note}], "response_format": [fmt]}
+            elif mref:
                 vid = {"type": "video", "mime_type": "video/mp4", "data": b64(film_piece(mref, f"/tmp/motion-{eid}.mp4"))}
                 body = {"model": batch.get("model", VIDEO_MODEL), "input": [first, vid, {"type": "text", "text": prompt + MOTION_NOTE}], "response_format": [fmt]}
             else:
@@ -244,7 +248,7 @@ def clips(batch, P, ids, takes):
                 t0 = time.time()
                 code, resp = post(body)
                 rec = {"exercise": eid, "take": n, "orbit": orbit, "attempt": attempt + 1, "http": code, "seconds_waited": round(time.time() - t0),
-                       "motion_ref": mref if len(body["input"]) == 3 else None, "prompt": body["input"][-1]["text"], "settings": fmt, "response": strip(resp)}
+                       "motion_ref": mref if len(body["input"]) == 3 and mref else None, "position_refs": [r["image"] for r in m.get("position_refs", [])] if extra and len(body["input"]) > 2 else None, "prompt": body["input"][-1]["text"], "settings": fmt, "response": strip(resp)}
                 save_record(base + ".json", rec)
                 print(tag, n, "try", attempt + 1, "HTTP", code, err_code(resp), f"{time.time() - t0:.0f}s", flush=True)
                 if code == 200:
@@ -269,8 +273,8 @@ def clips(batch, P, ids, takes):
                     ok = True; break
                 if err_code(resp) == "prohibited_content" or code in (0, 429, 500, 503):
                     time.sleep(5); continue
-                if code == 400 and len(body["input"]) == 3:
-                    print("  the movement reference was refused; sending again without it:", json.dumps(strip(resp))[:300])
+                if code == 400 and len(body["input"]) >= 3:
+                    print("  the extra reference was refused; sending again without it:", json.dumps(strip(resp))[:300])
                     body = {**body, "input": [first, {"type": "text", "text": prompt}]}; continue
                 print("  ", json.dumps(strip(resp))[:800]); break
             if not ok:

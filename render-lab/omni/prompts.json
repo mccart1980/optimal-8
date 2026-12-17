@@ -125,6 +125,12 @@
     "Four steps of the bear walk, then switch to the crab",
     "Four steps of the crab walk, then switch back to the bear",
     "Round again, turning the other way at each switch"
+   ],
+   "position_refs": [
+    {
+     "image": "omni/start/crab_walk.jpg",
+     "text": "<IMAGE_REF_0> shows the FULL crab position he must reach every time: sitting facing up, both hands flat on the floor behind his hips, both feet flat on the floor in front, knees bent, hips lifted off the floor, chest and face to the ceiling. Never stop halfway."
+    }
    ]
   },
   "gorilla": {
@@ -157,7 +163,7 @@
   "bear_crab": {
    "name": "Bear to crab",
    "camera": "a three-quarter front view from his right at hip height, his whole body in frame with space around it",
-   "action": "Bear to crab. From the bear he lifts his right hand and his left foot together; his left hand and right foot stay planted. He turns his hips up to the ceiling and steps the left foot through underneath him, so he sits into the crab facing up with his hips lifted. He pauses, then reverses smoothly back into the bear. Then the other side: his right hand and left foot stay planted while his left hand and right foot lift and the right foot steps through into the crab, then back to the bear. Smooth and controlled, no jerks.",
+   "action": "Bear to crab. From the bear he lifts his right hand and his left foot together; his left hand and right foot stay planted. He turns his hips up to the ceiling and steps the left foot through underneath him, and goes ALL the way into the full crab: both hands flat on the floor behind his hips, both feet flat on the floor in front, hips lifted, chest and face to the ceiling. He holds the full crab for two seconds, then reverses smoothly back into the bear. Then the other side the same way, all the way into the full crab and back. Smooth and controlled.",
    "red": [
     "front_delts",
     "side_delts",
@@ -175,6 +181,12 @@
     "From the bear, lift one hand and the opposite foot",
     "Turn your hips to the ceiling; step that foot through into the crab",
     "Reverse it back to the bear. Then the other side"
+   ],
+   "position_refs": [
+    {
+     "image": "omni/start/crab_walk.jpg",
+     "text": "<IMAGE_REF_0> shows the FULL crab position he must reach every time: sitting facing up, both hands flat on the floor behind his hips, both feet flat on the floor in front, knees bent, hips lifted off the floor, chest and face to the ceiling. Never stop halfway."
+    }
    ]
   },
   "reach_roll": {

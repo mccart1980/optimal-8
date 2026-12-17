@@ -1,8 +1,7 @@
 {
- "_about": "Google clips, level 1 (render-lab/omni/make.py): the moves whose start pictures are checked, each copying our own checked film's movement where that film is good; retakes of flow 1 (red spilling onto the trunk), reaching roll (both arms, no roll home) and floor to standing (head out of frame).",
+ "_about": "Google clips, level 1 (render-lab/omni/make.py): bear to crab again, all the way into the full crab each time (he stopped halfway), with a picture of the full crab position for Google to match.",
  "aspect_ratio": "16:9",
  "jobs": [
-  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["high_bear", "low_walk", "gorilla", "hip_march_1", "star_1", "kneel_1", "cossack_1", "deep_squat_1", "knee_wall", "balance", "copen_1", "flow_1", "reach_roll", "floor_stand_1"],
-   "takes": 1, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 26.0}
+  {"mode": "clips", "model": "gemini-omni-1.2-flash", "exercises": ["bear_crab"], "takes": 2, "seconds": 15, "resolution": "1080p", "usd_a_second": 0.12, "max_usd": 4.0}
  ]
 }
