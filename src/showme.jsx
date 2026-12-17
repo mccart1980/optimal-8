@@ -8,6 +8,8 @@ import { mountFigure } from "./figure-gl.js";
 import { BenchStudio } from "./bench-studio-v2.jsx";
 import { StudioExercise } from "./studio-exercise.jsx";
 import { STUDIO_LIBRARY } from "./studio-library.js";
+import { Studio3D } from "./studio-3d.jsx";
+import { hasStudio3d } from "./studio-3d.js";
 
 /* ================================================================
    SHOW ME: the moving figure, over the page
@@ -34,6 +36,8 @@ export function ShowMe({ fig, onClose }) {
   if (fig.id === "bench" && !original && !fig.flip) return <BenchStudio onClose={onClose} onOriginal={() => setOriginal(true)} />;
   const config = Object.hasOwn(STUDIO_LIBRARY, fig.id) ? STUDIO_LIBRARY[fig.id] : null;
   if (config && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={config} onClose={onClose} onOriginal={() => setOriginal(true)} />;
+  /* the lab's rotatable 3D athlete, for the exercises that have one (studio-3d.js) */
+  if (hasStudio3d(fig.id) && !original && !fig.flip) return <Studio3D key={fig.id} fig={fig} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   return <OriginalShowMe fig={fig} onClose={onClose} />;
 }
 
