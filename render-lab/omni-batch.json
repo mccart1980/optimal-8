@@ -1,10 +1,10 @@
 {
- "_about": "Google stills and clips (render-lab/omni/make.py, .github/workflows/studio-omni.yml). Start pictures for the 3 test moves, each checked by eye before any clip is made from it.",
+ "_about": "Google stills and clips (render-lab/omni/make.py, .github/workflows/studio-omni.yml). Start pictures again for the crab walk (fingers out to the sides, hips up, side view) and the Cossack squat (a tall upright in front).",
  "mode": "stills",
- "exercises": ["bear_walk", "crab_walk", "cossack_1"],
+ "exercises": ["crab_walk", "cossack_1"],
  "takes": 2,
  "aspect_ratio": "16:9",
  "image_size": "2K",
  "usd_an_image": 0.15,
- "max_usd": 2.0
+ "max_usd": 1.0
 }

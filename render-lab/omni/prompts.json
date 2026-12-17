@@ -1,10 +1,10 @@
 {
- "_about": "Google prompts for the level 1 moves (render-lab/omni/make.py). One look for every picture and clip. Each move: 'red' = the muscle groups shaded coral (keys of 'groups'); every other group is named in the prompt as staying grey. 'one_side' (when set) says which side alone is coral. 'start' = the opening position, drawn first as a still (mode stills), checked, then used as the clip's first frame. 'views' = the camera plan, one line a segment of the clip. 'action' = the movement.",
+ "_about": "Google prompts for the level 1 moves (render-lab/omni/make.py). One look for every picture and clip. Each move: 'red' = the muscle groups shaded coral (keys of 'groups'); every other group is named in the prompt as staying grey. 'one_side' (when set) says which side alone is coral. 'start' = the opening position, drawn first as a still (mode stills), checked, then used as the clip's first frame. 'views' = the camera plan, one line a segment of the clip. 'action' = the movement. 'words' = the app's own instructions, one line for each camera segment, put on the clip afterwards (omni/words.py), never drawn by Google.",
  "moves": {
   "bear_walk": {
    "name": "Bear walk",
    "camera": "a three-quarter front view from his right at hip height, his whole body in frame with space around it",
-   "action": "Bear walk. He is on his hands and the balls of his feet, hands under his shoulders and feet under his hips, knees bent to 90 degrees and hovering about 5 cm above the floor, back flat and level, hips at the height of his shoulders, head neutral looking at the floor just ahead. He crawls forward with short, slow steps, moving the opposite hand and foot together: right hand with left foot, then left hand with right foot. Six slow, even steps in total. His knees never touch the floor, his hips do not sway or rise, his back stays flat.",
+   "action": "Bear walk. He is on his hands and the balls of his feet, hands under his shoulders and feet under his hips, knees bent to 90 degrees and hovering about 5 cm above the floor, back flat and level, hips a little higher than his shoulders, head neutral looking at the floor just ahead. He crawls forward with short, slow steps, moving the opposite hand and foot together: right hand with left foot, then left hand with right foot. Six slow, even steps in total, his hands landing quietly. His knees never touch the floor, his hips do not sway or rise, his back stays flat.",
    "red": [
     "front_delts",
     "side_delts",
@@ -12,11 +12,16 @@
     "abs",
     "quads"
    ],
-   "start": "on his hands and the balls of his feet, hands flat on the floor directly under his shoulders with the fingers spread and pointing forward, feet under his hips, knees bent to 90 degrees and hovering about 5 cm above the floor, back flat and level, hips at the height of his shoulders, head neutral looking at the floor just ahead.",
+   "start": "on his hands and the balls of his feet, hands flat on the floor directly under his shoulders with the fingers spread and pointing forward, feet under his hips, knees bent to 90 degrees and hovering about 5 cm above the floor, back flat and level, hips a little higher than his shoulders, head neutral looking at the floor just ahead.",
    "views": [
     "[0-5s] a three-quarter front view from his right at hip height, the camera travelling alongside so he stays centred.",
     "[5-10s] cut to a side view from his right at hip height, travelling with him: his back flat and level, his knees hovering just off the floor.",
     "[10-15s] cut to a view from directly above, travelling with him: the opposite hand and foot stepping together."
+   ],
+   "words": [
+    "On hands and feet, knees bent and off the floor",
+    "Hips a little higher than your shoulders, back flat",
+    "Step the opposite hand and foot together, hands landing quietly"
    ]
   },
   "high_bear": {
@@ -32,19 +37,24 @@
   },
   "crab_walk": {
    "name": "Crab walk",
-   "camera": "a side view from his right at hip height, his whole body in frame with space around it",
-   "action": "Crab walk, face up the whole time. From the opening position he walks forward, feet first, with short, slow steps, the opposite hand and foot moving together: right hand with left foot, then left hand with right foot. His hips stay up off the floor, his chest stays open, his front faces up. He never turns over and never goes onto all fours. Six steps in total.",
+   "camera": "a side view from his right, seeing him in profile at hip height, his whole body in frame with space around it",
+   "action": "Crab walk, face up the whole time. From the opening position he walks forward feet first with short, slow steps, the opposite hand and foot moving together: right hand with left foot, then left hand with right foot, fingers pointing out to the sides at every step. After three steps he walks back the same way, hands first, three steps. His hips stay a few inches off the floor, his chest stays open, his front faces up. He never turns over and never goes onto all fours.",
    "red": [
     "triceps",
     "rear_delts",
     "glutes",
     "hamstrings"
    ],
-   "start": "sitting facing up, hands flat on the floor behind his hips with the fingers pointing back towards his feet, arms straight, feet flat on the floor in front with the knees bent to about 90 degrees, hips lifted a few centimetres off the floor, chest open, looking forward. His front and his face point up and forward, never down.",
+   "start": "sitting facing up, knees bent and feet flat on the floor in front, hands flat on the floor behind his hips with the fingers pointing out to the sides, arms straight, hips lifted a few inches off the floor, chest open, looking forward. His front and his face point up and forward, never down.",
    "views": [
     "[0-5s] a side view from his right at hip height, the camera travelling alongside: his hips held up off the floor.",
     "[5-10s] cut to a three-quarter front view from his right at hip height, travelling with him.",
     "[10-15s] cut to a view from directly above, travelling with him: the opposite hand and foot stepping together."
+   ],
+   "words": [
+    "Knees bent, feet flat, hands behind you, fingers out to the sides",
+    "Lift your hips a few inches; walk feet first",
+    "Opposite hand and foot together; then walk back, hands first"
    ]
   },
   "low_walk": {
@@ -160,18 +170,23 @@
   },
   "cossack_1": {
    "name": "Cossack squat",
-   "camera": "a three-quarter front view from his left at hip height, his whole body and the post in frame",
-   "action": "Cossack squat holding the post in front of him with both hands. From the wide stance he sits all the way down over his right leg, the right heel flat and the right knee over the toes, while the left leg stays straight with its heel on the floor and its toes pointing up; he pauses, rises through the middle and sits down over the left leg the same way, then over the right once more. Both hands stay on the post the whole time; his legs never touch the post. Slow and controlled.",
+   "camera": "a three-quarter front view from his left at hip height, about 45 degrees to the side, his whole body and the whole post in frame",
+   "action": "Cossack squat holding the post in front of him with both hands. From the wide stance he sits all the way down over his right leg, the right heel flat and the right knee over the toes, while the left leg stays straight with its heel on the floor and its toes pointing up; he holds the bottom still for 3 seconds, rises through the middle, and sits all the way down over the left leg the same way, holding 3 seconds. Both hands stay on the post the whole time; his legs never touch the post. Slow and controlled.",
    "red": [
     "adductors",
     "glutes",
     "quads"
    ],
-   "start": "standing tall in a very wide stance, feet about twice shoulder width apart and turned slightly out, holding a vertical black steel post with both hands at chest height. The post stands on the floor directly in front of him at arm's length, in the middle between his feet, so his legs are well away from it on both sides.",
+   "start": "standing tall in a very wide stance, feet about twice shoulder width apart and turned slightly out, heels flat. In front of him stands a tall vertical black steel rack upright, a square post taller than he is, reaching from the floor to well above his head, about 40 cm in front of his belly and centred between his feet. His arms are bent and both hands grip the post at chest height, one above the other. Clear space between the post and his body and legs.",
    "views": [
     "[0-5s] a three-quarter front view from his left at hip height.",
     "[5-10s] cut to a front view from just above head height looking down at him: the post in front, both legs wide.",
     "[10-15s] cut to a three-quarter view from behind his right at hip height: his hips sitting back and down, the bent leg's heel flat."
+   ],
+   "words": [
+    "Holding the upright, feet wide",
+    "Sit all the way down over one leg, the other straight, toes up",
+    "Pause 3 seconds at the bottom, then the other side"
    ]
   },
   "copen_1": {
