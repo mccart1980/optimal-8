@@ -43,6 +43,7 @@ FLOOR_GIVE = 0.006                         # how far a sole may press into the r
 MOVE_LIMIT = 12.0                          # degrees a joint's bend may differ from the app's after settling
 LEG_ON_FLOOR = 20.0                        # hips and knees, when the body is lifted out of the floor onto it
 DAMP = 0.6                                 # by 0.6 of what's measured (the thighs, seat and back pull on each other on a bench)
+SELF_GIVE = 0.006                          # how far a hand may press into his own skin where it rests on him
 
 
 def B(v):
@@ -110,6 +111,15 @@ def tube_push(V, pr):
     idx = np.where(inside)[0]
     k = idx[rad[idx].argmin()]
     return float(pr["r"] - rad[k]), radial[k] / max(rad[k], 1e-9)
+
+
+def vertex_normals(V, tri):
+    """the way out of the skin at each point of it (the faces round the point, averaged)"""
+    fn = np.cross(V[tri[:, 1]] - V[tri[:, 0]], V[tri[:, 2]] - V[tri[:, 0]])
+    vn = np.zeros_like(V)
+    for k in range(3):
+        np.add.at(vn, tri[:, k], fn)
+    return vn / np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-12)
 
 
 def circular_mean(vs, half=4):
@@ -183,6 +193,13 @@ def measure(M, sk, cfg):
     knee = np.zeros((n, 2))           # a folded leg turned about its hip-to-ankle line so the knee rests on the floor
     rest = {"hands": [0.0, 0.0], "knees": [0.0, 0.0], "seat": [0.0, 0.0], "elbows": [0.0, 0.0], "head": [0.0, 0.0], "chest": [0.0, 0.0]}     # each resting part: [most above the floor, most in it] cm
     hand_pts = np.char.find(sk.main_bone.astype(str), "Hand") >= 0          # hands and fingers grip; they don't push
+    # his hands against his own body (below): each hand and forearm, and the rest of him it can run into. Not its own
+    # arm and shoulder, and not the other hand and forearm (hands held together are set together by the exporter)
+    mbs_ = sk.main_bone.astype(str)
+    own_arm = {S_: np.isin(mbs_, [n_ + "Arm", n_ + "ForeArm", n_ + "Shoulder"]) | (np.char.find(mbs_, n_ + "Hand") >= 0) for S_, n_ in (("R", "Right"), ("L", "Left"))}
+    self_probe = {S_: hands_of[S_] | forearms[S_] for S_ in ("R", "L")}
+    self_body = {"R": ~own_arm["R"] & ~hands_of["L"] & ~forearms["L"], "L": ~own_arm["L"] & ~hands_of["R"] & ~forearms["R"]}
+    self_push = np.zeros(n)
     free = np.zeros((n, 2), bool)
     body = np.zeros((n, 3)); held = np.zeros((n, 3)); foot = np.zeros((n, 2)); chest = np.zeros((n, 3)); head = np.zeros(n); reach = np.zeros(n)
     handfix = {"R": np.zeros((n, 3)), "L": np.zeros((n, 3))}     # each hand onto a bar it can't reach by the bar moving alone
@@ -431,6 +448,47 @@ def measure(M, sk, cfg):
             for S_, need in lift_need.items():       # (up when it is in the leg, and back down onto it when it has come too far)
                 if abs(need) > 0.002:
                     handfix[S_][i] = handfix[S_][i] + np.array([0, 0, need])
+        # HIS HANDS AGAINST HIS OWN BODY. The app's figure is thin: a hand it rests on a thigh, a hip or its chest, or
+        # swings past its back, is inside a thicker man's. Each hand (and forearm) comes out the way the skin faces at
+        # the deepest point, until it rests on him (the skin gives 6 mm). A point on the forearm moves less than the
+        # hand does, so the hand goes further for it. A hand planted on the floor slides along it; a hand on a bar in
+        # both hands or on a post stays where that puts it. Read on his own skin, every frame, every pass
+        if not hang and not cfg.get("hands_through"):
+            Nn_ = None
+            fixed_ = {s_[0] for s_ in (hs or {})} if hold == "both" else set()
+            sup_ = fr.get("sup") or [[0, 0], [0, 0]]
+            post_ = fr.get("post") or [0, 0]
+            for j_, S_ in enumerate(("R", "L")):
+                if S_ in fixed_ or post_[j_] > 0.5:
+                    continue
+                Pp = V[self_probe[S_]]
+                c_ = Pp.mean(0); rad_ = float(np.linalg.norm(Pp - c_, axis=1).max())
+                cand = np.where(self_body[S_] & (np.linalg.norm(V - c_, axis=1) < rad_ + 0.06))[0]
+                if not len(cand):
+                    continue
+                if Nn_ is None:
+                    Nn_ = vertex_normals(V, sk.tri)
+                Vc = V[cand]
+                D2 = (Pp ** 2).sum(1)[:, None] + (Vc ** 2).sum(1)[None, :] - 2.0 * Pp @ Vc.T
+                jn = D2.argmin(1); near_ = cand[jn]
+                dn = np.sqrt(np.maximum(D2[np.arange(len(Pp)), jn], 0.0))
+                dep_ = np.where(dn < 0.06, -np.einsum("ij,ij->i", Pp - V[near_], Nn_[near_]), 0.0)
+                if dep_.max() > worst.get("hand_in_body_cm", 0.0) / 100:
+                    worst["hand_in_body_cm"] = float(dep_.max()) * 100
+                dep_ = dep_ - SELF_GIVE
+                if dep_.max() <= 0:
+                    continue
+                side_ = "Right" if S_ == "R" else "Left"
+                wr_, el_ = P[side_ + "Hand"][1], P[side_ + "ForeArm"][1]
+                ax_ = wr_ - el_
+                frac_ = np.clip(((Pp - el_) @ ax_) / max(float(ax_ @ ax_), 1e-9), 0.35, 1.0)
+                need_ = dep_ / frac_
+                k_ = int(need_.argmax())
+                push_ = Nn_[near_[k_]] * float(need_[k_])
+                if sup_[j_][0] > 0.5:
+                    push_ = push_ * np.array([1.0, 1.0, 0.0])
+                handfix[S_][i] = handfix[S_][i] + 0.8 * push_
+                self_push[i] = max(self_push[i], float(need_[k_]))
         # THE FLOOR. What rests on it is read from the app's own figure (fr["app"]: how high its joints are; fr["sup"]:
         # which hands are down), and each part of him answers to its own control, so one part's fit never lifts another off:
         #   a kneeling leg         the knee and the upper half of the shin: the body (up or down); the lower half and the foot: that foot
@@ -703,6 +761,7 @@ def measure(M, sk, cfg):
                 worst["plates_into_floor_cm"] = max(worst.get("plates_into_floor_cm", 0.0), -plate_low[i] * 100)
     measure.free = free          # which feet are off the ground, each frame (main() moves them with the body)
     measure.down, measure.knee, measure.sho = down + floor_up, knee, sho
+    measure.self_push = self_push
     measure.floor_move = bool(have_app and (seated_a.any() or lying_a.any() or rest_a.any()))     # he is down on the floor at some point
     if head0 and M.get("id") not in HEAD0:
         HEAD0[M.get("id")] = float(np.median(head0))
@@ -812,10 +871,12 @@ def main():
             T["held"] = T["held"] + circular_hold(held)
             for s_ in ("R", "L"):
                 T["hands"][s_] = T["hands"][s_] + (g if cfg_all.get(eid, {}).get("hold") == "each" else 1.0) * circular_mean(handfix[s_], 2)
-                if not worst["hang"] and (cfg_all.get(eid, {}).get("hold") == "each" or any(f_.get("sup") and max(f_["sup"][0][0], f_["sup"][1][0]) > 0.9 for f_ in M["data"])):
+                T["self"] = T.get("self", False) or float(measure.self_push.max()) > 0.003
+                if not worst["hang"] and (cfg_all.get(eid, {}).get("hold") == "each" or T["self"] or any(f_.get("sup") and max(f_["sup"][0][0], f_["sup"][1][0]) > 0.9 for f_ in M["data"])):
                     # (hands on the floor: eased, so a landing hand doesn't snap; a weight held against the body, a dumbbell
-                    # resting on a thigh: eased too, or the hand shakes as the weight is kept out of the leg frame by frame)
-                    T["hands"][s_] = gauss(T["hands"][s_], 2.0 if cfg_all.get(eid, {}).get("hold") == "each" else 1.5)
+                    # resting on a thigh, a hand brought out of his own body onto his skin: eased too, or the hand shakes
+                    # as it is kept out frame by frame)
+                    T["hands"][s_] = gauss(T["hands"][s_], 2.0 if (cfg_all.get(eid, {}).get("hold") == "each" or T["self"]) else 1.5)
             T["foot"] = T["foot"] + foot
             # a foot off the ground (a leg held up, a foot in the air) goes wherever the body goes, so lifting or lowering
             # the body never bends that leg (hanging, the exporter already moves the feet with the body)
@@ -869,7 +930,7 @@ def main():
         # the same for a body set onto a pad or bench it lies, sits or leans on (a back extension, a preacher bench): the
         # bigger body is lifted off it at the hips and thighs while the feet stay hooked or planted
         on_pad = not on_floor and (before.get("body_in_support_cm") or 0.0) >= 1.0
-        on_hands = bool(cfg_all.get(eid, {}).get("on_thigh")) or any((f.get("sup") and max(f["sup"][0][0], f["sup"][1][0]) > 0.5) or (f.get("post") and max(f["post"]) > 0.9) for f in M["data"])   # (or holding a post where his own arm reaches)
+        on_hands = bool(cfg_all.get(eid, {}).get("on_thigh")) or (before.get("hand_in_body_cm") or 0.0) >= 2.0 or any((f.get("sup") and max(f["sup"][0][0], f["sup"][1][0]) > 0.5) or (f.get("post") and max(f["post"]) > 0.9) for f in M["data"])   # (or holding a post where his own arm reaches)
         # down on the floor or on his hands, he is fitted to the floor with his own lengths, not the app figure's: an arm
         # that holds him up is straight where the app's is half bent (so the arms aren't held to the app's bend at all),
         # and his hips and knees may differ by up to 35 degrees. What keeps the movement right there is the floor itself:
