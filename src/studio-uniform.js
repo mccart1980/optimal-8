@@ -39,6 +39,8 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 82) Monday evening: the hip pair and the primal practice */
   wrist_prep: clip("wrist_prep", "FOREARMS / HANDS",
     "On all fours, palms flat; rock forward and back with your fingers forward, then with them turned back towards your knees; then fingers forward again and lift your palms, fingers staying down"),
+  copen_1: clip("copen_1", "INNER THIGHS / OBLIQUES",
+    "Top knee on the bench or chair: lift your hips until your body is a straight line, hold 3 seconds, lower until your hip touches down"),
   star_1: clip("star_1", "GLUTES / OBLIQUES",
     "From your bottom knee, hips up; lift the top leg straight up about 30 cm, toes forward; hold 3 seconds, lower slowly"),
   dog_cobra: clip("dog_cobra", "CALVES / ABS",
