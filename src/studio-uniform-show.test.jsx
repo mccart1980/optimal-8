@@ -34,7 +34,8 @@ describe("the uniform studio clips in Show me", () => {
   it("a move with a Google clip too opens the uniform one", () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
     const both = Object.keys(STUDIO_UNIFORM).filter((id) => Object.hasOwn(STUDIO_GOOGLE, id));
-    expect(both.sort()).toEqual(["bear_walk", "crab_walk", "low_walk"]);
+    /* (brief 82) the star side plank, the high bear walk and the gorilla shuffle joined them */
+    expect(both.sort()).toEqual(["bear_walk", "crab_walk", "gorilla", "high_bear", "low_walk", "star_1"]);
     both.forEach((id) => {
       render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
       expect(screen.getByTestId("showme-picture").getAttribute("src")).toMatch(/\/uniform\//);
