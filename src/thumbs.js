@@ -18,8 +18,9 @@ export const THUMB_IDS = Object.freeze([
   /* (brief 80) the uniform studio clips (studio-uniform.js): their 3/4 view's opening picture */
   "trap_bar", "wrist_rocks", "bear_walk", "crab_walk", "low_walk", "ring_support", "wrist_ext", "wrist_curl",
   "lever_thumb", "lever_little", "forearm_turns", "star_1", "dog_cobra", "high_bear", "gorilla", "wrist_prep", "copen_1",
+  "bear_crab", "flow_1", "s9090",
   /* the Google clips, level 1 (studio-google.js) */
-  "bear_crab", "getup_1", "deep_squat_1", "cossack_1", "flow_1",
+  "getup_1", "deep_squat_1", "cossack_1",
   "kneel_1", "balance", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",
   /* the 3D athlete, levels 2 and 3 (studio-3d.js) */
   "long_2", "bear_2", "crab_2", "switch_2", "flow_2", "squat_2", "deep_squat_2", "kneel_2", "floor_stand_2", "hip_march_2",

@@ -49,4 +49,11 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Hands and feet on the floor, hips high, knees soft; heels reaching down; press the floor away; walk the opposite hand and foot forward in short steps"),
   gorilla: clip("gorilla", "FOREARMS / HANDS",
     "A deep squat, feet wide, palms on the floor in front of you; move both hands a step to the side, then shuffle your feet after them; stay low; a few steps one way, then back"),
+  /* (brief 85) Monday evening: the switches, the flow and the 90/90 */
+  bear_crab: clip("bear_crab", "FRONT DELTS / TRICEPS / ABS / GLUTES",
+    "From the bear, lift one hand and the opposite foot; turn your hips to the ceiling; step that foot through into the crab; reverse it back to the bear. Then the other side"),
+  flow_1: clip("flow_1", "FRONT DELTS / TRICEPS / ABS / QUADS / GLUTES",
+    "Four steps of the bear walk, then switch to the crab; four steps of the crab walk, then switch back to the bear; round again, turning the other way at each switch"),
+  s9090: clip("s9090", "GLUTES / OUTER HIPS / INNER THIGHS",
+    "Fold over the front shin, then sit tall and turn to the back leg"),
 });

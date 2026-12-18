@@ -55,11 +55,12 @@ describe("SHOW ME on a movement card", () => {
     fireEvent.click(screen.getByTestId("showme-open"));
     const s = screen.getByTestId("showme");
     expect(s.getAttribute("data-figure")).toBe("s9090"); expect(s.getAttribute("data-flip")).toBe("0");
-    expect(["3d", "flat", "none"]).toContain(s.getAttribute("data-kind"));
+    /* (brief 85) the 90/90 now opens its uniform studio clip, "studio"; the left-side card still opens the drawing */
+    expect(["3d", "flat", "none", "studio"]).toContain(s.getAttribute("data-kind"));
     /* on the body itself, over everything: a rest timer's bar is at 70 */
     expect(s.parentNode).toBe(document.body); expect(Number(s.style.zIndex)).toBeGreaterThan(70); expect(Number(s.style.zIndex)).toBeLessThan(100);
     expect(within(s).getByTestId("showme-name").textContent).toBe("90/90");
-    expect(within(s).getByTestId("showme-note").textContent).toBe(MOVES.s9090.note + ".");
+    expect(within(s).getByTestId("showme-note").textContent).toBe((Object.hasOwn(STUDIO_UNIFORM, "s9090") ? STUDIO_UNIFORM.s9090.note : MOVES.s9090.note) + ".");
     /* the picture's own style is read only where there is a picture: a test's pretend browser has none */
     if (s.getAttribute("data-kind") !== "none") expect(within(s).getByTestId("showme-picture").style.transform).toBe("none");
     expect(!!within(s).queryByTestId("showme-none")).toBe(s.getAttribute("data-kind") === "none");
