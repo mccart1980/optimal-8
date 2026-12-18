@@ -63,4 +63,15 @@ export const STUDIO_UNIFORM = Object.freeze({
     "The top hand pulls the bottom hand higher up your back"),
   neck_turns: clip("neck_turns", "NECK / UPPER TRAPS",
     "Turn, then ear to shoulder, then chin to chest; never forced"),
+  /* (brief 87) Monday evening's range: the couch, hamstring and cross-body stretches, the frog and the lower back rotation */
+  couch: clip("couch", "HIP FLEXORS / QUADS / GLUTES",
+    "Squeeze the back leg's buttock and lift your chest tall"),
+  hamstring: clip("hamstring", "HAMSTRINGS / CALVES",
+    "Shuffle closer until the leg is straight up the frame"),
+  frog: clip("frog", "INNER THIGHS / GLUTES",
+    "Rock back and forward five times, then sit back and stay"),
+  low_back: clip("low_back", "LOWER BACK / OBLIQUES / GLUTES",
+    "Both shoulders stay down; the head turns the other way"),
+  cross_body: clip("cross_body", "REAR DELTS / ROTATOR CUFF / UPPER BACK",
+    "Pull the arm across by the elbow, at shoulder height"),
 });
