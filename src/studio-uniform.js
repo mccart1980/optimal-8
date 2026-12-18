@@ -37,6 +37,8 @@ export const STUDIO_UNIFORM = Object.freeze({
   forearm_turns: clip("forearm_turns", "FOREARMS",
     "Tip it in, palm turning down, and back up; then out, palm turning up, and back up"),
   /* (brief 82) Monday evening: the hip pair and the primal practice */
+  wrist_prep: clip("wrist_prep", "FOREARMS / HANDS",
+    "On all fours, palms flat; rock forward and back with your fingers forward, then with them turned back towards your knees; then fingers forward again and lift your palms, fingers staying down"),
   star_1: clip("star_1", "GLUTES / OBLIQUES",
     "From your bottom knee, hips up; lift the top leg straight up about 30 cm, toes forward; hold 3 seconds, lower slowly"),
   dog_cobra: clip("dog_cobra", "CALVES / ABS",
