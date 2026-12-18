@@ -74,4 +74,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Both shoulders stay down; the head turns the other way"),
   cross_body: clip("cross_body", "REAR DELTS / ROTATOR CUFF / UPPER BACK",
     "Pull the arm across by the elbow, at shoulder height"),
+  /* (brief 88) Monday's core pair: the cable crunch */
+  cable_crunch: clip("cable_crunch", "ABS / OBLIQUES",
+    "The rope either side of your head: curl your ribs down towards your hips so your back rounds; your hips stay still"),
 });

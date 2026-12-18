@@ -21,6 +21,7 @@ export const THUMB_IDS = Object.freeze([
   "bear_crab", "flow_1", "s9090",
   "hang", "towel", "neck_turns",
   "couch", "hamstring", "frog", "low_back", "cross_body",
+  "cable_crunch",
   /* the Google clips, level 1 (studio-google.js) */
   "getup_1", "deep_squat_1", "cossack_1",
   "kneel_1", "balance", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",
