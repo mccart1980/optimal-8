@@ -56,4 +56,11 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Four steps of the bear walk, then switch to the crab; four steps of the crab walk, then switch back to the bear; round again, turning the other way at each switch"),
   s9090: clip("s9090", "GLUTES / OUTER HIPS / INNER THIGHS",
     "Fold over the front shin, then sit tall and turn to the back leg"),
+  /* (brief 86) Monday evening's range: the hang, the towel stretch and the neck turns */
+  hang: clip("hang", "LATS / FOREARMS / HANDS",
+    "Shoulders relaxed up by your ears, feet as light as you need"),
+  towel: clip("towel", "ROTATOR CUFF / FRONT DELTS / TRICEPS / LATS",
+    "The top hand pulls the bottom hand higher up your back"),
+  neck_turns: clip("neck_turns", "NECK / UPPER TRAPS",
+    "Turn, then ear to shoulder, then chin to chest; never forced"),
 });
