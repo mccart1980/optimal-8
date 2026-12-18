@@ -36,4 +36,13 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Arms straight. Lift the back end by cocking your wrists back towards your little fingers"),
   forearm_turns: clip("forearm_turns", "FOREARMS",
     "Tip it in, palm turning down, and back up; then out, palm turning up, and back up"),
+  /* (brief 82) Monday evening: the hip pair and the primal practice */
+  star_1: clip("star_1", "GLUTES / OBLIQUES",
+    "From your bottom knee, hips up; lift the top leg straight up about 30 cm, toes forward; hold 3 seconds, lower slowly"),
+  dog_cobra: clip("dog_cobra", "CALVES / ABS",
+    "Three slow breaths in each, one to the other"),
+  high_bear: clip("high_bear", "FRONT DELTS / TRICEPS / ABS / HAMSTRINGS",
+    "Hands and feet on the floor, hips high, knees soft; heels reaching down; press the floor away; walk the opposite hand and foot forward in short steps"),
+  gorilla: clip("gorilla", "FOREARMS / HANDS",
+    "A deep squat, feet wide, palms on the floor in front of you; move both hands a step to the side, then shuffle your feet after them; stay low; a few steps one way, then back"),
 });

@@ -28,7 +28,7 @@ describe("the uniform studio clips", () => {
     expect(shipped).toEqual(Object.keys(SHA).sort());
   });
   it("every exercise listed has the 3/4 and side views, a figure and a note, and is in none of the older studio lists", () => {
-    expect(Object.keys(STUDIO_UNIFORM).sort()).toEqual(["bear_walk", "crab_walk", "forearm_turns", "lever_little", "lever_thumb", "low_walk", "ring_support", "trap_bar", "wrist_curl", "wrist_ext", "wrist_rocks"]);
+    expect(Object.keys(STUDIO_UNIFORM).sort()).toEqual(["bear_walk", "crab_walk", "dog_cobra", "forearm_turns", "gorilla", "high_bear", "lever_little", "lever_thumb", "low_walk", "ring_support", "star_1", "trap_bar", "wrist_curl", "wrist_ext", "wrist_rocks"]);
     Object.entries(STUDIO_UNIFORM).forEach(([id, e]) => {
       expect([id, !!MOVES[id], typeof (MOVES[id] || {}).note]).toEqual([id, true, "string"]);
       expect([id, Object.hasOwn(STUDIO_LIBRARY, id) || Object.hasOwn(STUDIO_REPAIR_V1, id) || id === "bench"]).toEqual([id, false]);
