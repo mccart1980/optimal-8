@@ -29,4 +29,11 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Palms down. Lift the backs of your hands as high as they go; forearms stay on your thighs"),
   wrist_curl: clip("wrist_curl", "FOREARMS / HANDS",
     "Palms up. Curl your hands up as high as they go; forearms stay on your thighs"),
+  /* (brief 81) the rest of the wrist and forearm work */
+  lever_thumb: clip("lever_thumb", "FOREARMS / HANDS",
+    "Arms straight. Lift the front end by cocking your wrists up towards your thumbs"),
+  lever_little: clip("lever_little", "FOREARMS / HANDS",
+    "Arms straight. Lift the back end by cocking your wrists back towards your little fingers"),
+  forearm_turns: clip("forearm_turns", "FOREARMS",
+    "Tip it in, palm turning down, and back up; then out, palm turning up, and back up"),
 });
