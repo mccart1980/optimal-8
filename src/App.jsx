@@ -4455,8 +4455,9 @@ export default function App() {
     return { plan, phase, checks, sauna, boxing, progSauna, weekProgSauna, weekendDay, total: sum(feeds), eaten: sum(feeds.filter((r) => ticks[r.id])), drunk };
   };
   const zoom = Math.round(devScale * stepScale(st.textSize) * 1000) / 1000;
-  /* dark, or light: the setting's own choice, or the phone's when it is on auto */
-  useEffect(() => { applyTheme(st.theme);
+  /* dark, or light: the setting's own choice, or the phone's when it is on auto. Set as the screen is drawn, not after it,
+     so a phone set to light never shows a dark frame first (and a test reading the theme as LOADING… goes always finds it set) */
+  useLayoutEffect(() => { applyTheme(st.theme);
     if (st.theme !== "auto" || typeof window === "undefined" || !window.matchMedia) return undefined;
     const mq = window.matchMedia("(prefers-color-scheme: dark)"), on = () => applyTheme(st.theme);
     if (mq.addEventListener) mq.addEventListener("change", on); else if (mq.addListener) mq.addListener(on);
