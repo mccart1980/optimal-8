@@ -15,8 +15,10 @@ export const THUMBS_DIR = "thumbs-1";
 export const THUMB_IDS = Object.freeze([
   /* the studio clips (studio-repair-v1.js, the bench, studio-library.js) */
   "lat_raise", "cs_row", "preacher", "bench", "dip_bw", "dip", "squat", "pull_up", "chin_under", "chin_over", "rdl",
+  /* (brief 80) the uniform studio clips (studio-uniform.js): their 3/4 view's opening picture */
+  "trap_bar", "wrist_rocks", "bear_walk", "crab_walk", "low_walk", "ring_support", "wrist_ext", "wrist_curl",
   /* the Google clips, level 1 (studio-google.js) */
-  "bear_walk", "crab_walk", "bear_crab", "getup_1", "deep_squat_1", "cossack_1", "flow_1", "low_walk", "high_bear", "gorilla",
+  "bear_crab", "getup_1", "deep_squat_1", "cossack_1", "flow_1", "high_bear", "gorilla",
   "kneel_1", "balance", "copen_1", "star_1", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",
   /* the 3D athlete, levels 2 and 3 (studio-3d.js) */
   "long_2", "bear_2", "crab_2", "switch_2", "flow_2", "squat_2", "deep_squat_2", "kneel_2", "floor_stand_2", "hip_march_2",

@@ -8,6 +8,7 @@ import { THUMB_IDS, THUMBS_DIR, hasThumb, thumbUrl } from "./thumbs.js";
 import { MUSCLE_WORDS } from "./gymday.js";
 import { MOVES } from "./moves.js";
 import { STUDIO_GOOGLE } from "./studio-google.js";
+import { STUDIO_UNIFORM } from "./studio-uniform.js";
 import { STUDIO_3D } from "./studio-3d.js";
 import { STUDIO_LIBRARY } from "./studio-library.js";
 import { STUDIO_REPAIR_V1 } from "./studio-repair-v1.js";
@@ -39,7 +40,7 @@ describe("the body map as the 3D athlete", () => {
 
 describe("the new figures' small pictures", () => {
   it("every move Show me opens on a new figure has one, and only those", () => {
-    const want = new Set([...Object.keys(STUDIO_REPAIR_V1), "bench", ...Object.keys(STUDIO_LIBRARY), ...Object.keys(STUDIO_GOOGLE), ...STUDIO_3D]);
+    const want = new Set([...Object.keys(STUDIO_UNIFORM), ...Object.keys(STUDIO_REPAIR_V1), "bench", ...Object.keys(STUDIO_LIBRARY), ...Object.keys(STUDIO_GOOGLE), ...STUDIO_3D]);
     expect([...THUMB_IDS].sort()).toEqual([...want].sort());
     THUMB_IDS.forEach((id) => expect(MOVES[id], id).toBeTruthy());
   });

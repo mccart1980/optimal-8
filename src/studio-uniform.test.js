@@ -1,0 +1,49 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { STUDIO_UNIFORM } from "./studio-uniform.js";
+import { STUDIO_LIBRARY } from "./studio-library.js";
+import { STUDIO_REPAIR_V1 } from "./studio-repair-v1.js";
+import { MOVES } from "./moves.js";
+
+/* ================================================================
+   THE UNIFORM STUDIO CLIPS (brief 80), BYTE FOR BYTE: every clip and
+   poster in public/uniform is the file that was checked (its SHA256 in
+   studio-uniform-sha.json), every exercise listed has its two views, a
+   figure and a note, nothing unlisted is shipped, no exercise is in the
+   older studio lists, and the offline store keeps the clips only once
+   they are watched.
+   ================================================================ */
+const repo = (p) => new URL("../" + p, import.meta.url), pub = (p) => repo("public/" + p);
+/* read through repo(): Vite turns a literal new URL("./file", import.meta.url) into a web address, which readFileSync cannot open */
+const SHA = JSON.parse(readFileSync(repo("src/studio-uniform-sha.json"), "utf8"));
+const sha = (p) => createHash("sha256").update(readFileSync(pub(p))).digest("hex");
+
+describe("the uniform studio clips", () => {
+  it("every clip and poster is the checked file, byte for byte", () => {
+    Object.keys(SHA).forEach((p) => expect([p, sha(p)]).toEqual([p, SHA[p]]));
+  });
+  it("nothing else is in public/uniform", () => {
+    const shipped = readdirSync(pub("uniform")).flatMap((d) => readdirSync(pub("uniform/" + d)).map((f) => "uniform/" + d + "/" + f)).sort();
+    expect(shipped).toEqual(Object.keys(SHA).sort());
+  });
+  it("every exercise listed has the 3/4 and side views, a figure and a note, and is in none of the older studio lists", () => {
+    expect(Object.keys(STUDIO_UNIFORM).sort()).toEqual(["bear_walk", "crab_walk", "low_walk", "ring_support", "trap_bar", "wrist_curl", "wrist_ext", "wrist_rocks"]);
+    Object.entries(STUDIO_UNIFORM).forEach(([id, e]) => {
+      expect([id, !!MOVES[id], typeof (MOVES[id] || {}).note]).toEqual([id, true, "string"]);
+      expect([id, Object.hasOwn(STUDIO_LIBRARY, id) || Object.hasOwn(STUDIO_REPAIR_V1, id) || id === "bench"]).toEqual([id, false]);
+      expect(e.folder).toBe("uniform/" + id + "-u1");
+      expect(e.views).toEqual(["quarter", "side"]);
+      expect(e.defaultView).toBe("quarter");
+      expect(e.note.length).toBeGreaterThan(20);
+      expect(e.muscles).toMatch(/^[A-Z /]+$/);
+      e.views.forEach((v) => ["mp4", "jpg"].forEach((x) => { const p = e.folder + "/" + v + "." + x; expect([p, existsSync(pub(p)), p in SHA]).toEqual([p, true, true]); }));
+    });
+  });
+  it("the offline store keeps them once watched, not at install", () => {
+    const cfg = readFileSync(repo("vite.config.js"), "utf8");
+    expect(cfg).toContain('"**/uniform/**"');
+    expect(cfg).toContain("urlPattern: /\\/uniform\\//");
+    expect(cfg).toContain('cacheName: "uniform-clips"');
+  });
+});

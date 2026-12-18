@@ -9,6 +9,7 @@ import { BenchStudio } from "./bench-studio-v2.jsx";
 import { StudioExercise } from "./studio-exercise.jsx";
 import { STUDIO_LIBRARY } from "./studio-library.js";
 import { STUDIO_GOOGLE } from "./studio-google.js";
+import { STUDIO_UNIFORM } from "./studio-uniform.js";
 import { Studio3D } from "./studio-3d.jsx";
 import { hasStudio3d } from "./studio-3d.js";
 
@@ -32,6 +33,9 @@ const ANGLES = { angle: "FROM AN ANGLE", side: "FROM THE SIDE", front: "FROM THE
 
 export function ShowMe({ fig, onClose }) {
   const [original, setOriginal] = useState(false);
+  /* (brief 80) the uniform studio clips come first, ahead of every older picture of the same exercise (studio-uniform.js) */
+  const uniform = Object.hasOwn(STUDIO_UNIFORM, fig.id) ? STUDIO_UNIFORM[fig.id] : null;
+  if (uniform && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={uniform} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   const repairedStudio = Object.hasOwn(STUDIO_REPAIR_V1, fig.id) ? STUDIO_REPAIR_V1[fig.id] : null;
   if (repairedStudio && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={repairedStudio} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   if (fig.id === "bench" && !original && !fig.flip) return <BenchStudio onClose={onClose} onOriginal={() => setOriginal(true)} />;

@@ -1,0 +1,32 @@
+/* ================================================================
+   THE UNIFORM STUDIO CLIPS (brief 80): the one look every exercise
+   is moving to — the same bald, barefoot athlete in the same dark
+   studio, his working muscles in red. Each clip was made from the
+   exercise's own words and checked frame by frame against them and
+   against the fault list (claude/clip-fault-list.txt in the Project)
+   before it was packed. Two views each, 3/4 and side, square loops.
+   Show me opens these first, ahead of every older picture of the
+   same exercise. The files' SHA256 are in studio-uniform-sha.json and
+   the test checks them byte for byte.
+   ================================================================ */
+const BOTH = Object.freeze(["quarter", "side"]);
+const clip = (id, muscles, note) => Object.freeze({ folder: "uniform/" + id + "-u1", defaultView: "quarter", views: BOTH, muscles, note });
+
+export const STUDIO_UNIFORM = Object.freeze({
+  trap_bar: clip("trap_bar", "QUADS / GLUTES / HAMSTRINGS",
+    "Push the floor away until hips and knees lock out together; no leaning back"),
+  wrist_rocks: clip("wrist_rocks", "FOREARMS / HANDS",
+    "Rock your shoulders over your hands and back: fingers forward, then turned back to your knees"),
+  bear_walk: clip("bear_walk", "FRONT DELTS / TRICEPS / SERRATUS / ABS / QUADS",
+    "On hands and feet, knees bent and off the floor; hips a little higher than your shoulders, back flat; step the opposite hand and foot together, hands landing quietly"),
+  crab_walk: clip("crab_walk", "TRICEPS / REAR DELTS / GLUTES / HAMSTRINGS",
+    "Knees bent, feet flat, hands on the floor behind you; lift your hips a few inches; walk feet first; opposite hand and foot together; then walk back, hands first"),
+  low_walk: clip("low_walk", "QUADS / GLUTES",
+    "Hands at your chest; sit down until your thighs are level with the floor; walk forward at that height in short steps, chest up; your head never bobs"),
+  ring_support: clip("ring_support", "TRICEPS / CHEST / FRONT DELTS",
+    "Arms locked, the rings still by your hips, shoulders pushed down away from your ears, body straight"),
+  wrist_ext: clip("wrist_ext", "FOREARMS",
+    "Palms down. Lift the backs of your hands as high as they go; forearms stay on your thighs"),
+  wrist_curl: clip("wrist_curl", "FOREARMS / HANDS",
+    "Palms up. Curl your hands up as high as they go; forearms stay on your thighs"),
+});
