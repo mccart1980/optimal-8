@@ -2944,8 +2944,8 @@ function Today(props) {
           {nav ? <WeekLine nav={nav} /> : null}
           {isToday ? null : (
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-              <div data-testid="day-label" style={Object.assign({}, dsp, { flex: 1, fontSize: T2, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{fmtDate(shownIso).toUpperCase()}</div>
-              {nav ? <Btn small on={nav.toToday}>◀ BACK TO TODAY</Btn> : null}
+              <div data-testid="day-label" style={Object.assign({}, dsp, { flex: 1, fontSize: T2, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{(nav && nav.preHome ? "FIRST DAY · " : "") + fmtDate(shownIso).toUpperCase()}</div>
+              {nav && !nav.preHome ? <Btn small on={nav.toToday}>◀ BACK TO TODAY</Btn> : null}
             </div>)}
           {isToday || effReady || ill ? <Readiness ready={ready} /> : null}
           {cur ? <NowRow over={(isToday ? "Up next" : "First") + " · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
@@ -4203,8 +4203,14 @@ export default function App() {
     return { macro: "P", week: 1, pre: true }; },
     [curRow, dayIso]);
   const today = todayKey();
-  const shown = selDay || { macro: current.macro, week: current.week, day: today };
-  const isToday = shown.macro === current.macro && shown.week === current.week && shown.day === today;
+  /* (brief 99) Before week 1 begins (a new install at the weekend starts on
+     the next Monday) no day of the programme is today: TODAY opens on week
+     1's Monday as a preview, under today's real date, and no day in the
+     strip is marked as today. */
+  const homeDay = current.pre ? "mon" : today;
+  const shown = selDay || { macro: current.macro, week: current.week, day: homeDay };
+  const isToday = !current.pre && shown.macro === current.macro && shown.week === current.week && shown.day === today;
+  const preHome = current.pre && !selDay;
   const vw = view || { macro: current.macro, week: current.week };
   const setView = (x) => setViewRaw(x);
   /* the week on screen points MODE at its program */
@@ -4668,7 +4674,7 @@ export default function App() {
   /* Looking at another day or another week from the top of TODAY. The
      day you are on comes back as plain today, so its NOW is the one that
      remembers where you were. */
-  const atDay = (w, k, mac) => { const m = mac == null ? shown.macro : mac; return w === current.week && m === current.macro && k === today ? null : { macro: m, week: w, day: k }; };
+  const atDay = (w, k, mac) => { const m = mac == null ? shown.macro : mac; return w === current.week && m === current.macro && k === homeDay ? null : { macro: m, week: w, day: k }; };
   /* the season's weeks run on from one program into the next */
   const shownSeg = shownRow ? segmentOf(shownRow) : null;
   /* a re-plan made mid-week takes that week from the day it was made: the
@@ -4713,11 +4719,11 @@ export default function App() {
   const nav = {
     sub: titleParts[0], title: titleParts.slice(1).join(" · ").replace(/^Week (\d+)/, (m0, n) => (pos.m > 1 && Number(n) === pos.n ? "Week " + n + " of " + pos.m : m0)), pos,
     dates: shownRow ? { prog: segRows.length ? dm(segRows[0].mon) + " to " + dm(addDays(segRows[segRows.length - 1].mon, 6)) : "", week: rowDates(shownRow) } : null,
-    atFirst, atLast, step: (d) => { stepWeek(d); setWeekPick(true); }, pickOpen: weekPick, setPickOpen: setWeekPick, goWeek, goDay, toToday: () => { setSelDay(null); setWeekPick(false); },
+    preHome, atFirst, atLast, step: (d) => { stepWeek(d); setWeekPick(true); }, pickOpen: weekPick, setPickOpen: setWeekPick, goWeek, goDay, toToday: () => { setSelDay(null); setWeekPick(false); },
     weeks: stretch.map((r, i) => ({ w: r.kw, label: r.hold ? "H" : weekNo(r, i), name: "Week " + weekNo(r, i), on: r.kw === shown.week, now: r.kw === current.week && shown.macro === current.macro, tag: weekKind(rxFor(r.kw)) })),
     days: DAYS.map((k, i) => { const rxk = rxFor(shown.week, k), n = (done[dayKey(shown.macro, shown.week, k)] || []).length;
       const tot = !MODE.camp && k === "sat" && rxk.test ? 1 : countedBlocks(k, rxk).length;
-      return { k, letter: DSH[k], date: Number(String(weekDates[i] || "").slice(8)) || "", name: DSH[k], on: shown.day === k, now: k === today && shown.week === current.week && shown.macro === current.macro,
+      return { k, letter: DSH[k], date: Number(String(weekDates[i] || "").slice(8)) || "", name: DSH[k], on: shown.day === k, now: !current.pre && k === today && shown.week === current.week && shown.macro === current.macro,
         state: !tot || sleepDay(k, rxk) ? "rest" : n >= tot ? "done" : n ? "part" : "todo" }; }),
   };
   const isRounds = (kind) => BELL_KINDS.indexOf(kind) >= 0;
@@ -4751,12 +4757,12 @@ export default function App() {
       <header className="o8-glass" style={{ borderBottom: "1px solid " + C.line, background: C.slab, position: "sticky", top: 0, zIndex: 30, paddingTop: "env(safe-area-inset-top)" }}>
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 20px 12px", paddingLeft: "max(20px, env(safe-area-inset-left))", paddingRight: "max(20px, env(safe-area-inset-right))" }}>
           {/* TODAY's line is the date; the programme and the week are in the week card under it, and said here for a screen reader */}
-          <div style={Object.assign(cap(), { lineHeight: 1.35, overflowWrap: "anywhere" })}>{tab === "today" ? (isToday ? longDate(dayIso) : "Looking at another day") : <span data-testid="app-title">{headerTitle}</span>}</div>
+          <div style={Object.assign(cap(), { lineHeight: 1.35, overflowWrap: "anywhere" })}>{tab === "today" ? (isToday || preHome ? longDate(dayIso) : "Looking at another day") : <span data-testid="app-title">{headerTitle}</span>}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
             {tab === "more" && moreSub !== "menu" ? (
               <button onClick={() => setMoreSub("menu")} aria-label="Back to More" style={{ width: 44, height: 44, marginLeft: -10, flexShrink: 0, borderRadius: 999, border: "none", background: "transparent", color: C.chalk, cursor: "pointer", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={24} w={2.6} /></button>) : null}
             <h1 data-testid="page-title" style={Object.assign({}, dsp, { margin: 0, fontSize: FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.15, color: C.chalk, overflowWrap: "anywhere" })}>
-              {tab === "today" ? (isToday ? "Today" : longDate(shownIso)) : tab === "more" ? moreTitle : (TABS.find((x) => x[0] === tab) || TABS[0])[1]}
+              {tab === "today" ? (isToday ? "Today" : preHome ? "Starts " + fmtDate(weekDates[0]) : longDate(shownIso)) : tab === "more" ? moreTitle : (TABS.find((x) => x[0] === tab) || TABS[0])[1]}
               {tab === "today" ? <span className="o8-sr" data-testid="app-title">{shortTitle(shown.week)}</span> : null}
             </h1>
           </div>
@@ -4768,7 +4774,7 @@ export default function App() {
           <Guard at={tab}>
             {tab === "today" ? (
               <div>
-                {current.pre ? <Card ac={C.brass}><Note c={C.brass} s={{ marginTop: 0 }}>Week 1 begins {fmtDate(current.row ? current.row.mon : monOf(current.macro, 1))}</Note></Card> : null}
+                {current.pre && !preHome ? <Card ac={C.brass}><Note c={C.brass} s={{ marginTop: 0 }}>Week 1 begins {fmtDate(current.row ? current.row.mon : monOf(current.macro, 1))}</Note></Card> : null}
                 {current.done ? <Card ac={C.moss}><Note c={C.moss} s={{ marginTop: 0 }}>{MODE.prep ? "PREP is over" : MODE.spp ? "The cycle is over" : MODE.trans ? "The two easy weeks are over" : "The camp is over"}</Note><Btn c={C.moss} fill s={{ marginTop: 8, width: "100%" }} on={() => openMore("settings")}>OPEN SETTINGS</Btn></Card> : null}
                 {noCampWork ? <Btn c={C.brass} fill s={{ width: "100%", marginBottom: 12 }} on={() => setTab("track")}>FIRST — SET THE WORKING WEIGHTS</Btn> : null}
                 {noMaxes ? <Btn c={C.brass} fill s={{ width: "100%", marginBottom: 12 }} on={() => setTab("track")}>FIRST — ENTER YOUR MAXES</Btn> : null}
