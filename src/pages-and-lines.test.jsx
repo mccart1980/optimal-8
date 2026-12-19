@@ -148,14 +148,14 @@ describe("a page keeps its place", () => {
 /* (brief 64) THE BACKUP: everything the app knows lives on this phone alone */
 describe("the weekly backup", () => {
   const blob = () => { if (typeof URL.createObjectURL !== "function") URL.createObjectURL = () => "blob:test"; if (typeof URL.revokeObjectURL !== "function") URL.revokeObjectURL = () => {}; };
-  it("never backed up: a row on Today's front; one tap makes the file, keeps the day, and the row goes; Settings says when", async () => {
+  it("never backed up: a line on Today's front; one tap makes the file, keeps the day, and the line goes; Settings says when", async () => {
     blob();
     await at(2027, 2, 15, spp());
     const row = screen.getByTestId("backup-row");
-    expect(row.textContent).toBe("Not backed up yetBack up your dataOne tap: save it to Files or send it to yourself");
-    /* it sits under Up next, above the four tiles */
+    expect(row.textContent).toBe("Not backed up yetBACK UP");
+    /* (brief 100) a small line under the four tiles, not a card above them: it doesn't compete with the next thing to do */
     expect(screen.getByTestId("now-row").compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(row.compareDocumentPosition(tile("MORNING")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tile("FOOD").compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(row);
     await waitFor(() => expect(JSON.parse(localStorage.getItem("o8s-backed-at"))).toBe("2027-02-15"));
     await waitFor(() => expect(screen.queryByTestId("backup-row")).toBe(null));
@@ -168,7 +168,7 @@ describe("the weekly backup", () => {
     expect(screen.queryByTestId("backup-row")).toBe(null);
     cleanup();
     await at(2027, 2, 15, spp(), { "o8s-backed-at": "2027-02-08" });
-    expect(screen.getByTestId("backup-row").textContent).toMatch(/^Last backup · 7 days agoBack up your data/);
+    expect(screen.getByTestId("backup-row").textContent).toBe("Last backup 7 days agoBACK UP");
     fireEvent.click(tabBtn("More"));
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByTestId("backed-at").textContent).toMatch(/^Last backup on this phone: Mon,? 8 Feb/);

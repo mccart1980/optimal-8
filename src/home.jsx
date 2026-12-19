@@ -196,7 +196,6 @@ export function Hero({ hero }) {
     <div data-testid="session-hero" data-state={hero.state} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 18, marginBottom: 12 }}>
       <div style={cap()}>{hero.over}</div>
       <h2 data-testid="hero-title" style={Object.assign({}, dsp, { margin: "6px 0 0", fontSize: FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.12, color: C.chalk, overflowWrap: "anywhere" })}>{hero.title}</h2>
-      {hero.text ? <p style={Object.assign({}, bdy, { margin: "8px 0 0", fontSize: FS.meta, lineHeight: 1.45, color: C.ash })}>{hero.text}</p> : null}
       {hero.facts && hero.facts.length ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
           {hero.facts.map((f) => <span key={f} style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 700, color: C.chalk, background: soft(C.ash), borderRadius: 999, padding: "6px 12px", whiteSpace: "nowrap" })}>{f}</span>)}
@@ -213,7 +212,60 @@ export function Hero({ hero }) {
         <button onClick={hero.go} data-testid="hero-go" style={Object.assign({}, dsp, { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", minHeight: 64, marginTop: 16, borderRadius: RAD.m, border: "none", cursor: "pointer",
           background: fin ? soft(C.ash) : C.accent, color: fin ? C.chalk : C.on, fontSize: FS.lead, fontWeight: 800, letterSpacing: .8 })}>
           {fin ? null : <Icon n="play" size={20} />}{hero.label}</button>) : null}
+      {/* (brief 100) what the session is, under its button: the button comes first */}
+      {hero.text ? <p data-testid="hero-text" style={Object.assign({}, bdy, { margin: "14px 0 0", fontSize: FS.meta, lineHeight: 1.45, color: C.ash })}>{hero.text}</p> : null}
     </div>);
+}
+
+/* ---------- (brief 100) TODAY's one card: what to do now ----------
+   The whole card is one button, so a thumb anywhere on it does the thing.
+   kind "next": the next thing on the day's list, with START.
+   kind "going": the session under way, how far through, what comes next
+   in it, with RESUME. `pic` is the next exercise's small picture. */
+export function UpNext({ kind, over, title, sub, then, done, total, nextName, nextLine, pic, label, on }) {
+  const going = kind === "going";
+  return (
+    <button onClick={on} data-testid="now-row" data-kind={kind}
+      style={{ display: "block", width: "100%", textAlign: "left", color: C.chalk, background: C.card, border: "1px solid " + (going ? C.accent : C.edge), borderRadius: RAD.l, padding: "18px 18px 16px", marginBottom: 12, cursor: "pointer" }}>
+      <span style={Object.assign(cap(), { display: "block" })}>{over}</span>
+      <span data-testid="up-next-title" style={Object.assign({}, dsp, { display: "block", fontSize: FS.title, fontWeight: 800, letterSpacing: -.5, lineHeight: 1.15, color: C.chalk, marginTop: 4, overflowWrap: "anywhere" })}>{title}</span>
+      {sub ? <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.body, color: C.ash, lineHeight: 1.35, marginTop: 4, overflowWrap: "anywhere" })}>{sub}</span> : null}
+      {going ? (
+        <span style={{ display: "block", marginTop: 10 }}>
+          <Meter v={total ? done / total : 0} h={8} label="The session" testid="up-next-progress" />
+        </span>) : null}
+      {going && nextName ? (
+        <span data-testid="up-next-next" style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, padding: 10, borderRadius: RAD.m, background: C.card2 || soft(C.ash) }}>
+          {pic || null}
+          <span style={{ display: "block", minWidth: 0, flex: 1 }}>
+            <span style={Object.assign(cap(), { display: "block" })}>Next</span>
+            <span style={Object.assign({}, dsp, { display: "block", fontSize: FS.body, fontWeight: 800, lineHeight: 1.25, color: C.chalk, overflowWrap: "anywhere" })}>{nextName}</span>
+            {nextLine ? <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.35, overflowWrap: "anywhere" })}>{nextLine}</span> : null}
+          </span>
+        </span>) : null}
+      <span data-testid="up-next-go" style={Object.assign({}, dsp, { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 60, marginTop: 14, borderRadius: RAD.m, background: C.accent, color: C.on, fontSize: FS.body, fontWeight: 800, letterSpacing: .8 })}>
+        <Icon n="play" size={18} />{label}</span>
+      {then ? <span data-testid="up-next-then" style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, fontWeight: 600, color: C.ash, lineHeight: 1.35, marginTop: 10 })}>{then}</span> : null}
+    </button>);
+}
+
+/* ---------- (brief 100) GET SET: what a new phone still needs, as one card ----------
+   `setup`: { over, title, items: [{ label, done }], label, on, then } */
+export function GetSet({ setup }) {
+  return (
+    <section data-testid="get-set" aria-label={setup.title} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: "18px 18px 16px", marginBottom: 12 }}>
+      <div style={cap()}>{setup.over}</div>
+      <h2 style={Object.assign({}, dsp, { margin: "4px 0 0", fontSize: FS.title, fontWeight: 800, letterSpacing: -.5, lineHeight: 1.15, color: C.chalk })}>{setup.title}</h2>
+      <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0 }}>
+        {setup.items.map((x) => (
+          <li key={x.label} data-done={x.done ? "1" : "0"} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, borderTop: "1px solid " + C.line }}>
+            <CheckDot ok={x.done} size={28} />
+            <span style={Object.assign({}, bdy, { flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: x.done ? 600 : 700, color: x.done ? C.ash : C.chalk, lineHeight: 1.3 })}>{x.label}</span>
+          </li>))}
+      </ul>
+      <button onClick={setup.on} data-testid="get-set-go" style={Object.assign({}, dsp, { display: "block", width: "100%", minHeight: 60, marginTop: 8, borderRadius: RAD.m, border: "none", cursor: "pointer", background: C.accent, color: C.on, fontSize: FS.body, fontWeight: 800, letterSpacing: .8 })}>{setup.label}</button>
+      {setup.then ? <div style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 600, color: C.ash, lineHeight: 1.35, marginTop: 10 })}>{setup.then}</div> : null}
+    </section>);
 }
 
 /* ---------- what the day is on, when it isn't the session ---------- */
@@ -233,15 +285,13 @@ export function NowRow({ over, name, sub, on, done }) {
    since the last backup on this phone, or when there's never been one.
    Everything the app knows lives on this phone alone; one tap saves it all
    to a file, and the row goes until next week. */
+/* (brief 100) a small line under the four tiles, not a card above them: it
+   mustn't compete with the next thing to do, and one tap still does it all */
 export function BackupRow({ days, on }) {
   return (
-    <button onClick={on} data-testid="backup-row" style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, textAlign: "left", background: C.card, border: "1px solid " + C.warn, borderRadius: RAD.l, padding: "12px 14px", marginBottom: 12, cursor: "pointer" }}>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={Object.assign(cap(C.warn), { display: "block" })}>{days == null ? "Not backed up yet" : "Last backup · " + days + " days ago"}</span>
-        <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.3, marginTop: 2 })}>Back up your data</span>
-        <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.35, marginTop: 2 })}>One tap: save it to Files or send it to yourself</span>
-      </span>
-      <span style={{ width: 44, height: 44, borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: soft(C.warn), color: C.warn }}><Icon n="down" size={20} /></span>
+    <button onClick={on} data-testid="backup-row" style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, textAlign: "left", background: "transparent", border: "none", borderTop: "1px solid " + C.line, padding: "12px 2px 4px", marginBottom: 12, cursor: "pointer", color: C.chalk }}>
+      <span style={Object.assign({}, bdy, { flex: 1, minWidth: 0, fontSize: FS.meta, color: C.ash, lineHeight: 1.35 })}>{days == null ? "Not backed up yet" : "Last backup " + days + " days ago"}</span>
+      <span style={Object.assign({}, mno, { flexShrink: 0, minHeight: 44, padding: "0 14px", borderRadius: RAD.m, border: "1px solid " + C.line, display: "flex", alignItems: "center", fontSize: FS.meta, fontWeight: 800, letterSpacing: .4, color: C.accent })}>BACK UP</span>
     </button>);
 }
 

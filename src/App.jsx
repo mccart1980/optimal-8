@@ -18,8 +18,8 @@ import {
 import { TimerDock, TimerFull } from "./timers.jsx";
 import { dayType, targets as foodTargets, sundayChecks, bodyKg } from "./food.js";
 import { FoodToday, FoodRow, mealsFrom, foodSum } from "./food-ui.jsx";
-import { WeekCard, WeekLine, Hero, NowRow, BackupRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
-import { BodyMap, Targets, GymParts } from "./gym.jsx";
+import { WeekCard, WeekLine, Hero, NowRow, UpNext, GetSet, BackupRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
+import { BodyMap, Targets, GymParts, RunningOrder, Still } from "./gym.jsx";
 import { partOf, sectionsOf, dayMuscles } from "./gymday.js";
 import { Trend, ChartCard, Stat } from "./charts.jsx";
 import { shortDate, weightSeries, WeightCard, LiftsCharts, SprintsPage, boxSeries, StatRow, WeekAgainstCard, BestSetsCard } from "./progress.jsx";
@@ -2936,31 +2936,45 @@ function Today(props) {
           up: !auto && last && !rx.comeback && md !== "bw" && topOfRange(last, so.reps, so.n) ? "Top of the range on every set last time — add the smallest step today" : "" }; };
       (c.kind === "pair" ? (c.subs || []).map((sc, j) => (["strength", "power"].indexOf(partOf(sc)) >= 0 ? one(sc, j) : null)) : [one(c)])
         .filter(Boolean).forEach((t) => { if (targets.length < 5) targets.push(t); }); });
+    const gymSections = sectionsOf(gymItems, cardOf);
+    /* (brief 100) TODAY's one card: the session under way, or the next thing on the list */
+    const going = isToday && hero.state === "going" && !ended;
+    const sessNow = isToday && cur && sessList.indexOf(cur) >= 0 ? cur : sessNext;
+    const nowFig = going && sessNow && sessNow.gym ? (figsOf(sessNow)[0] || null) : null;
+    const leftMin = going && len && hero.total ? Math.round(len * (1 - hero.done / hero.total)) : 0;
+    const thenIt = isToday && cur && !going ? nextAfter(curIdx) : null;
+    const thenLine = !thenIt ? "" : "Then " + (thenIt.clock ? thenIt.clock + " · " : "") + (thenIt.gym && hero.state !== "rest" ? "Gym · " + hero.title : thenIt.n);
     const none = (text) => <div data-testid="page-none" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.5, padding: "8px 4px 16px" })}>{text}</div>;
     return (
       <div data-testid="whole-day">
         {summaryEl}
         <div hidden={!!page} data-testid="day-home">
           {nav ? <WeekLine nav={nav} /> : null}
+          {props.setup ? <GetSet setup={props.setup} /> : null}
           {isToday ? null : (
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
               <div data-testid="day-label" style={Object.assign({}, dsp, { flex: 1, fontSize: T2, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{(nav && nav.preHome ? "FIRST DAY · " : "") + fmtDate(shownIso).toUpperCase()}</div>
               {nav && !nav.preHome ? <Btn small on={nav.toToday}>◀ BACK TO TODAY</Btn> : null}
             </div>)}
-          {isToday || effReady || ill ? <Readiness ready={ready} /> : null}
-          {cur ? <NowRow over={(isToday ? "Up next" : "First") + " · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
+          {/* (brief 100) the morning's colour once the check is answered; until then the check is on the list like the rest */}
+          {effReady || ill ? <Readiness ready={ready} /> : null}
+          {going ? <UpNext kind="going" over="In progress" title={hero.title} sub={hero.done + " of " + hero.total + " done" + (leftMin > 0 ? " · about " + leftMin + " min left" : "")}
+              done={hero.done} total={hero.total} nextName={sessNow ? sessNow.n : ""} nextLine={sessNow ? sessNow.s : ""} pic={nowFig ? <Still fig={nowFig} size={56} /> : null} label="RESUME" on={() => openAt(sessNow)} />
+            : isToday && cur ? <UpNext kind="next" over={"Up next · " + cur.clock} title={cur.n} sub={cur.s} then={thenLine} label="START" on={() => openAt(cur)} />
+            : cur ? <NowRow over={"First · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
             : all.length ? <NowRow over={isToday ? "Today" : fmtDate(shownIso)} name="Everything is ticked" done on={() => setWhole(false)} /> : null}
-          {props.backup ? <BackupRow days={props.backup.days} on={props.backup.on} /> : null}
           <Tiles tiles={tiles} onOpen={openPage} />
+          {props.backup ? <BackupRow days={props.backup.days} on={props.backup.on} /> : null}
         </div>
         <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
         <DayPage k="GYM" hidden={page !== "GYM"} onBack={() => openPage(null)}>
           <Hero hero={hero} />
-          {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" /> : null}
+          <RunningOrder sections={gymSections} />
+          {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" compact /> : null}
           <Targets targets={targets} />
           {gymOther.length ? <DayRows items={gymOther} curId={isToday && cur ? cur.id : null} onPick={(it) => { go(it.id); setWhole(false); }}
             onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} /> : null}
-          <GymParts sections={sectionsOf(gymItems, cardOf)} curId={isToday && cur ? cur.id : null} numberOf={(it) => sessList.indexOf(it) + 1} figsOf={figsOf}
+          <GymParts sections={gymSections} curId={isToday && cur ? cur.id : null} numberOf={(it) => sessList.indexOf(it) + 1} figsOf={figsOf}
             onPick={(it) => { go(it.id); setWhole(false); }}
             onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} />
           {endRow}
@@ -4670,6 +4684,10 @@ export default function App() {
   const headOpen = loaded ? headOpenOn(season, st.head, shownIso) : null;
   const noMaxes = loaded && !MODE.camp && !num(maxes.squat) && !num(maxes.bench);
   const noCampWork = loaded && MODE.camp && !num(maxes.cw_squat) && !num(maxes.cw_tbdl);
+  /* (brief 100) GET SET: what a new phone still needs, one card under the week, one button */
+  const setup = noMaxes || noCampWork ? { over: (current.pre ? "Before Monday · " : "") + "1 of 2 done", title: current.pre ? "Get set for week 1" : "Get set",
+    items: [{ label: "Programme chosen", done: true }, { label: noCampWork ? "Your working weights · squat, trap bar" : "Your maxes · squat, bench", done: false }],
+    label: noCampWork ? "SET THE WORKING WEIGHTS" : "ENTER YOUR MAXES", on: () => setTab("track"), then: current.pre ? "Then Monday · your first morning check" : "" } : null;
   const dayAc = (k) => { const sx = sessFor(k, rxFor(shown.week)); return sx ? sx.ac : C.ash; };
   /* Looking at another day or another week from the top of TODAY. The
      day you are on comes back as plain today, so its NOW is the one that
@@ -4776,8 +4794,6 @@ export default function App() {
               <div>
                 {current.pre && !preHome ? <Card ac={C.brass}><Note c={C.brass} s={{ marginTop: 0 }}>Week 1 begins {fmtDate(current.row ? current.row.mon : monOf(current.macro, 1))}</Note></Card> : null}
                 {current.done ? <Card ac={C.moss}><Note c={C.moss} s={{ marginTop: 0 }}>{MODE.prep ? "PREP is over" : MODE.spp ? "The cycle is over" : MODE.trans ? "The two easy weeks are over" : "The camp is over"}</Note><Btn c={C.moss} fill s={{ marginTop: 8, width: "100%" }} on={() => openMore("settings")}>OPEN SETTINGS</Btn></Card> : null}
-                {noCampWork ? <Btn c={C.brass} fill s={{ width: "100%", marginBottom: 12 }} on={() => setTab("track")}>FIRST — SET THE WORKING WEIGHTS</Btn> : null}
-                {noMaxes ? <Btn c={C.brass} fill s={{ width: "100%", marginBottom: 12 }} on={() => setTab("track")}>FIRST — ENTER YOUR MAXES</Btn> : null}
                 {headOpen ? <Banner kind="bad" testid="head-open">{headOpen.state === "yes" ? HEAD_OPEN_YES : HEAD_OPEN_ASK}</Banner> : null}
                 {cbShow && isToday ? <Banner kind="warn" testid="comeback-offer" action={
                   <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
@@ -4791,7 +4807,7 @@ export default function App() {
                 {wcfg && dayIso === addDays(wcfg.fight, 1) ? <Card ac={C.moss}><Note c={C.chalk} s={{ marginTop: 0 }}>{AFTER_FIGHT_TEXT}</Note></Card> : null}
                 {recalPrompt ? <Btn c={C.cobalt} fill s={{ width: "100%", marginBottom: 12 }}
                   on={() => { const r = recalibrated(morning, dayIso); setSt(Object.assign({}, st, { base: r, recalAt: curRow.mac + curRow.kw })); }}>{curRow ? curRow.id : ""} — RECALIBRATE BASELINE</Btn> : null}
-                <Today key={dk} {...todayProps} focus={inFocus} setFocus={setFocus} page={dayPage} setPage={setDayPage} toPage={toPage} nav={nav} dockUp={dockUp} photoPrompt={shownPhotoDay
+                <Today key={dk} {...todayProps} setup={setup} focus={inFocus} setFocus={setFocus} page={dayPage} setPage={setDayPage} toPage={toPage} nav={nav} dockUp={dockUp} photoPrompt={shownPhotoDay
                   ? { done: !!(photosShown.front || photosShown.side || photosShown.back),
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />

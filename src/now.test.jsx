@@ -63,8 +63,10 @@ describe("TODAY — one thing at a time", () => {
     expect(screen.getByRole("button", { name: "SAT" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("todo");
     expect(screen.getByTestId("hero-go").textContent).toBe("START SESSION");
-    // (brief 60) the morning's colour, then the day in four tiles; the session and its button sit on the GYM page
-    expect(screen.getByTestId("readiness")).toBeInTheDocument();
+    // (brief 100) one card first: the next thing to do, with START; the morning's colour once the check is answered; then the day in four tiles
+    expect(screen.queryByTestId("readiness")).toBe(null);
+    expect(screen.getByTestId("now-row").getAttribute("data-kind")).toBe("next");
+    expect(screen.getByTestId("up-next-go").textContent).toBe("START");
     expect([...screen.getByTestId("day-tiles").querySelectorAll("[data-tile]")].map((b) => b.getAttribute("data-tile"))).toEqual(["MORNING", "GYM", "EVENING", "FOOD"]);
     const gym = document.querySelector('[data-page="GYM"]');
     expect(gym.hidden).toBe(true);

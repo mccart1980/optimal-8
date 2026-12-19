@@ -55,8 +55,8 @@ function Flesh({ pic, width, label }) {
     </div>);
 }
 const said = (ms) => ms.map((m) => MUSCLE_WORDS[m]).join(", ");
-export function BodyMap({ main, also, width, title, testid }) {
-  const w = width || 140;
+export function BodyMap({ main, also, width, title, testid, compact }) {
+  const w = width || (compact ? 60 : 140);
   /* (brief 79) Show me's 3D athlete where the phone can put his pictures together, else the muscle body where it can draw it
      ("wait" for the second it takes the first time), else the flat map */
   const kind = canAthleteMap() ? "athlete" : canMuscleMap() ? "body" : null;
@@ -75,17 +75,19 @@ export function BodyMap({ main, also, width, title, testid }) {
   }, [day]);
   const ink = !pics ? { main: C.mapMain, also: C.mapAlso } : kind === "athlete" ? ATHLETE_INK : { main: MAP_INK.main, also: MAP_INK.also };
   return (
-    <section data-testid={testid || "body-map"} aria-label={title} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 16, marginBottom: 12 }}>
-      <div style={cap()}>{title}</div>
-      <div style={{ display: "flex", justifyContent: "center", gap: 28, marginTop: 10 }}>
+    <section data-testid={testid || "body-map"} data-compact={compact ? "1" : undefined} aria-label={title} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: compact ? 14 : 16, marginBottom: 12,
+      display: compact ? "flex" : "block", alignItems: "center", gap: 14 }}>
+      {compact ? null : <div style={cap()}>{title}</div>}
+      <div style={{ display: "flex", justifyContent: "center", gap: compact ? 8 : 28, marginTop: compact ? 0 : 10, flexShrink: 0 }}>
         {[["front", FRONT, "Front"], ["back", BACK, "Back"]].map((x) => (
           <div key={x[0]} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
             {pics ? <Flesh pic={pics === "wait" ? null : pics[x[0]]} width={w} label={x[2] + " of the body: " + (main.length ? said(main) : "nothing") + " worked"} />
               : <Side shapes={x[1]} main={main} also={also} width={w} label={x[2] + " of the body: " + (main.length ? said(main) : "nothing") + " worked"} />}
-            <span style={Object.assign(cap(), { fontSize: FS.micro })}>{x[2]}</span>
+            {compact ? null : <span style={Object.assign(cap(), { fontSize: FS.micro })}>{x[2]}</span>}
           </div>))}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: compact ? 0 : 12, minWidth: 0, flex: 1 }}>
+        {compact ? <div style={cap()}>{title}</div> : null}
         {[["main", main, ink.main, "Main work"], ["also", also, ink.also, "Also"]].filter((x) => x[1].length).map((x) => (
           <div key={x[0]} data-testid={"map-" + x[0]} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
             <span aria-hidden="true" style={{ flexShrink: 0, width: 14, height: 14, borderRadius: 3, marginTop: 3, background: x[2] }} />
@@ -134,6 +136,31 @@ export function Targets({ targets }) {
     </section>);
 }
 
+/* ---------- (brief 100) THE RUNNING ORDER: the session at a glance ----------
+   One row a part: when it starts, its name, how many exercises (or how
+   many done, once it's going). A row takes you down to that part. */
+export function RunningOrder({ sections }) {
+  if (sections.length < 2) return null;
+  const jump = (i) => { if (typeof document === "undefined") return; const el = document.getElementById("gym-part-" + i); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  return (
+    <section data-testid="running-order" aria-label="The running order" style={{ marginBottom: 12 }}>
+      <div style={Object.assign(cap(), { padding: "0 2px 8px" })}>The running order</div>
+      <div style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, overflow: "hidden" }}>
+        {sections.map((sec, i) => { const n = sec.items.length, d = sec.items.filter((x) => x.done).length, first = sec.items[0] || {};
+          const name = String(sec.label || "").charAt(0) + String(sec.label || "").slice(1).toLowerCase();
+          return (
+            <button key={i} onClick={() => jump(i)} data-run-part={sec.key} aria-label={name + ", " + (d >= n ? "done" : d ? d + " of " + n + " done" : n + (n === 1 ? " exercise" : " exercises")) + (first.clock ? ", from " + first.clock : "")}
+              style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", minHeight: 56, padding: "0 16px", border: "none", borderTop: i ? "1px solid " + C.line : "none", background: "transparent", color: C.chalk, textAlign: "left", cursor: "pointer" }}>
+              <span style={Object.assign({}, mno, { width: 52, flexShrink: 0, fontSize: FS.meta, fontWeight: 700, color: C.ash })}>{first.clock || ""}</span>
+              <span style={Object.assign({}, dsp, { flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 700, color: d >= n ? C.ash : C.chalk, overflowWrap: "anywhere" })}>{name}</span>
+              {d >= n ? <CheckDot ok size={24} />
+                : <span style={Object.assign({}, mno, { flexShrink: 0, fontSize: FS.meta, fontWeight: 700, color: C.ash })}>{d ? d + " of " + n : n}</span>}
+              <span aria-hidden="true" style={{ color: C.ring, flexShrink: 0, display: "flex" }}><Icon n="right" size={18} w={2.4} /></span>
+            </button>); })}
+      </div>
+    </section>);
+}
+
 /* ---------- the session's exercises, a part at a time, a card each ----------
    Each card keeps the day's row marks (data-flow-*), its tick first and
    the card itself second, as the rows of the other pages do. A pair is
@@ -164,7 +191,7 @@ export function GymParts({ sections, curId, numberOf, figsOf, onPick, onTick }) 
   return (
     <div data-testid="gym-parts">
       {sections.map((sec, i) => (
-        <section key={i} data-part={sec.key} aria-label={sec.label} style={{ marginBottom: 16 }}>
+        <section key={i} id={"gym-part-" + i} data-part={sec.key} aria-label={sec.label} style={{ marginBottom: 16, scrollMarginTop: 120 }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, margin: "4px 2px 8px" }}>
             <h3 data-part-label style={Object.assign({}, dsp, { margin: 0, fontSize: FS.meta, fontWeight: 800, letterSpacing: 1.2, color: C.chalk })}>{sec.label}</h3>
             <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: "nowrap" })}>{sec.items.length + (sec.items.length === 1 ? " exercise" : " exercises")}</span>

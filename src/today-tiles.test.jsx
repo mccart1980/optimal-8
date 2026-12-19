@@ -49,15 +49,16 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); localStorage.clear();
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("TODAY in four (brief 60)", () => {
-  it("HOME is the week, the morning's colour, up next and four tiles, and no rows; every page shut", async () => {
+  it("HOME is the week, one card with the next thing to do, and four tiles, and no rows; every page shut", async () => {
     await at(2026, 12, 14, 9, 30);
     const h = home();
     expect(h.hidden).toBe(false);
     expect(within(h).getByTestId("week-card")).toBeInTheDocument();
-    expect(within(h).getByTestId("readiness").getAttribute("data-level")).toBe("none");
-    expect(within(h).getByTestId("readiness-pill").textContent).toBe("CHECK");
-    expect(within(h).getByTestId("readiness-line").textContent).toBe("Answer the morning check");
+    /* (brief 100) the morning's colour only once the check is answered: until then the next thing to do is the one card */
+    expect(within(h).queryByTestId("readiness")).toBe(null);
     expect(within(h).getByTestId("now-row").textContent).toMatch(/^Up next · \d\d:\d\d/);
+    expect(within(h).getByTestId("now-row").getAttribute("data-kind")).toBe("next");
+    expect(within(h).getByTestId("up-next-go").textContent).toBe("START");
     expect([...within(h).getByTestId("day-tiles").querySelectorAll("[data-tile]")].map((b) => b.getAttribute("data-tile"))).toEqual(["MORNING", "GYM", "EVENING", "FOOD"]);
     expect(ids(h)).toEqual([]);
     expect(shown()).toEqual([]);
