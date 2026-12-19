@@ -25,7 +25,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   crab_walk: clip("crab_walk", "TRICEPS / REAR DELTS / GLUTES / HAMSTRINGS",
     "Knees bent, feet flat, hands on the floor behind you; lift your hips a few inches; walk feet first; opposite hand and foot together; then walk back, hands first"),
   low_walk: clip("low_walk", "QUADS / GLUTES",
-    "Hands at your chest; sit down until your thighs are level with the floor; walk forward at that height in short steps, chest up; your head never bobs"),
+    "Hands at your chest; sit down until your thighs are level with the floor; walk forward at that height in short steps, chest up; your head never bobs", 2),
   ring_support: clip("ring_support", "TRICEPS / CHEST / FRONT DELTS",
     "Arms locked, the rings still by your hips, shoulders pushed down away from your ears, body straight"),
   wrist_ext: clip("wrist_ext", "FOREARMS",
