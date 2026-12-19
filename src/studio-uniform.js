@@ -80,4 +80,11 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 88) Monday's core pair: the cable crunch */
   cable_crunch: clip("cable_crunch", "ABS / OBLIQUES",
     "The rope either side of your head: curl your ribs down towards your hips so your back rounds; your hips stay still"),
+  /* (brief 94) the one-leg balance and reach, and the child's pose */
+  balance: clip("balance", "CALVES / SHINS / FEET",
+    "Arms folded, standing still on one leg"),
+  leg_reach: clip("leg_reach", "CALVES / SHINS / FEET",
+    "Touch forward, out behind, then behind and across; the standing heel stays down"),
+  child: clip("child", "LATS / LOWER BACK",
+    "Forward, then both hands walked to each side"),
 });

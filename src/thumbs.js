@@ -22,9 +22,10 @@ export const THUMB_IDS = Object.freeze([
   "hang", "towel", "neck_turns",
   "couch", "hamstring", "frog", "low_back", "cross_body",
   "cable_crunch",
+  "balance", "leg_reach", "child",
   /* the Google clips, level 1 (studio-google.js) */
   "getup_1", "deep_squat_1", "cossack_1",
-  "kneel_1", "balance", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",
+  "kneel_1", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",
   /* the 3D athlete, levels 2 and 3 (studio-3d.js) */
   "long_2", "bear_2", "crab_2", "switch_2", "flow_2", "squat_2", "deep_squat_2", "kneel_2", "floor_stand_2", "hip_march_2",
   "knee_wall_w", "cossack_2", "copen_2", "star_2", "getup_2", "hip_march_3", "deep_squat_3", "kneel_3", "copen_3", "star_3",
