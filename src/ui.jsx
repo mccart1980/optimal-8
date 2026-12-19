@@ -28,6 +28,7 @@ export const THEMES = {
     markLit: "#EEF2F7", markShade: "#9AA6B6",                        // the bull, where it's drawn in the app
     mapSeam: "#0E131A", mapSkin: "#283240", mapOff: "#323D4C", mapMain: "#FF453A", mapAlso: "#7D2A26", // the body map (brief 61; red from brief 65)
     figHot: "#F0443A",                                               // the working parts of a figure's still, as Show me colours them (red from brief 65)
+    doneEdge: "#142A45",                                             // (brief 90) a logged set's edge: here the fill's own colour, so it doesn't show
   },
   light: {
     ink: "#F3F4F6", bar: "#FFFFFF", card: "#FFFFFF", card2: "#F3F4F6", line: "#E1E4E9", ash: "#565D69", chalk: "#0B0C0E", on: "#FFFFFF",
@@ -37,8 +38,27 @@ export const THEMES = {
     markLit: "#0B0C0E", markShade: "#565D69",
     mapSeam: "#FFFFFF", mapSkin: "#D5D9E0", mapOff: "#C4C9D1", mapMain: "#D70F1E", mapAlso: "#EFA6A0", // the body map (brief 61; red from brief 65)
     figHot: "#C2271D",
+    doneEdge: "#E4EEE9",
   },
 };
+/* (brief 90) SILVER AND BLACK — the dark look's other colours, and the one it
+   opens in: the page the same neutral black as the studio clips behind the
+   athlete (11–14 in each channel), graphite cards, silver text and a silver
+   accent. Amber and red keep their meanings, and the body's red is the
+   figures' own. A logged set has a silver edge as well as its fill. The blue
+   (Steel, above) stays one tap away in Settings › Look. Every pair clears the
+   same contrast as the other two looks. */
+export const SILVER = {
+  ink: "#0B0B0C", bar: "#0F0F10", card: "#161718", card2: "#1F2022", line: "#2C2D30", ash: "#A4A8AE", chalk: "#F1F2F4", on: "#0B0B0C",
+  accent: "#D3D7DD", warn: "#FFB629", bad: "#FF6257", good: "#3DD68C",
+  softAccent: "#34373C", softWarn: "#3C301B", softBad: "#412424", softAsh: "#242528", softChalk: "#3A3B3F", thumb: "#3D3F43", ring: "#6E7176",
+  raise: "#1F2022",
+  markLit: "#F1F2F4", markShade: "#A4A8AE",
+  mapSeam: "#0E0E0F", mapSkin: "#2E3034", mapOff: "#393B40", mapMain: "#FF453A", mapAlso: "#7D2A26",
+  figHot: "#F0443A",
+  doneEdge: "#D3D7DD",
+};
+const SILVER_EXTRA = { glass: "rgba(11,11,12,.82)", edge: "rgba(255,255,255,.06)", shadow: "0 0 0 rgba(0,0,0,0)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(6,6,7,.7)" };
 /* what isn't a flat colour: the glass of the bars, the edge of a card, the shadows, the dimming behind a sheet */
 const EXTRA = {
   dark: { glass: "rgba(11,15,20,.82)", edge: "rgba(255,255,255,.05)", shadow: "0 0 0 rgba(0,0,0,0)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(5,8,12,.66)" },
@@ -51,12 +71,15 @@ const kebab = (k) => k.replace(/[A-Z0-9]/g, (m) => "-" + m.toLowerCase());
 const varsOf = (name) => Object.keys(THEMES[name]).map((k) => "--o8-" + kebab(k) + ": " + THEMES[name][k] + ";").join(" ")
   + " " + Object.keys(EXTRA[name]).map((k) => "--o8-" + k + ": " + EXTRA[name][k] + ";").join(" ");
 const cv = (k) => "var(--o8-" + kebab(SAME[k] || k) + ")";
+const silverVars = () => Object.keys(SILVER).map((k) => "--o8-" + kebab(k) + ": " + SILVER[k] + ";").join(" ")
+  + " " + Object.keys(SILVER_EXTRA).map((k) => "--o8-" + k + ": " + SILVER_EXTRA[k] + ";").join(" ");
 export const C = {
   ink: cv("ink"), slab: cv("glass"), card: cv("card"), card2: cv("card2"), line: cv("line"), edge: cv("edge"), ash: cv("ash"), chalk: cv("chalk"), on: cv("on"),
   accent: cv("accent"), warn: cv("warn"), bad: cv("bad"), good: cv("good"),
   mapSeam: cv("mapSeam"), mapSkin: cv("mapSkin"), mapOff: cv("mapOff"), mapMain: cv("mapMain"), mapAlso: cv("mapAlso"), figHot: cv("figHot"),
   moss: cv("moss"), oxide: cv("oxide"), brass: cv("brass"), cobalt: cv("cobalt"), violet: cv("violet"),
   shadow: cv("shadow"), lift: cv("lift"), scrim: cv("scrim"), thumb: cv("thumb"), ring: cv("ring"), raise: cv("raise"), markLit: cv("markLit"), markShade: cv("markShade"),
+  doneEdge: cv("doneEdge"),
 };
 const SOFT = { [C.accent]: cv("softAccent"), [C.warn]: cv("softWarn"), [C.bad]: cv("softBad"), [C.ash]: cv("softAsh"), [C.chalk]: cv("softChalk") };
 /* the tint of a colour, for a fill with text on it */
@@ -69,12 +92,16 @@ export const tone = (c) => (c === C.bad ? C.bad : c === C.warn ? C.warn : c === 
 export const THEME_STEPS = [["dark", "DARK"], ["light", "LIGHT"], ["auto", "AUTO"]];
 export const themeNow = (k) => (k === "light" ? "light" : k === "auto"
   ? (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : "dark");
-export function applyTheme(k) {
+/* (brief 90) the dark look's colours: SILVER (and black) unless BLUE is picked */
+export const COLOUR_STEPS = [["silver", "SILVER"], ["blue", "BLUE"]];
+export const coloursNow = (c) => (c === "blue" ? "blue" : "silver");
+export function applyTheme(k, colours) {
   if (typeof document === "undefined") return;
-  const root = document.documentElement, name = themeNow(k);
+  const root = document.documentElement, name = themeNow(k), cs = coloursNow(colours);
   root.setAttribute("data-theme", k === "light" || k === "auto" ? k : "dark");
+  root.setAttribute("data-colours", cs);
   const meta = document.querySelector('meta[name="theme-color"]:not([media])') || document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", THEMES[name].ink);
+  if (meta) meta.setAttribute("content", name === "dark" && cs === "silver" ? SILVER.ink : THEMES[name].ink);
 }
 
 /* The three steps of the text-size setting, on top of whatever the
@@ -102,6 +129,7 @@ export const EASE = "cubic-bezier(.2,.8,.2,1)";
 
 export const FONTS = `
 :root { color-scheme: dark; ${varsOf("dark")} }
+:root[data-colours="silver"] { ${silverVars()} }
 :root[data-theme="light"] { color-scheme: light; ${varsOf("light")} }
 @media (prefers-color-scheme: light) { :root[data-theme="auto"] { color-scheme: light; ${varsOf("light")} } }
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }

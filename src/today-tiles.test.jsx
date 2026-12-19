@@ -204,12 +204,19 @@ describe("Steel (brief 60)", () => {
   const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  it("the dark look is graphite and blue, on the page itself", async () => {
+  it("the dark look is graphite and blue, on the page itself, when BLUE is picked (brief 90: silver and black otherwise)", async () => {
     const d = THEMES.dark;
     expect([d.ink, d.bar, d.card, d.card2, d.line, d.ash, d.chalk, d.on, d.accent, d.good]).toEqual(["#0B0F14", "#0F141B", "#151B24", "#1E2632", "#29323F", "#9AA6B6", "#EEF2F7", "#06121F", "#4F9DFF", "#3DD68C"]);
+    await at(2026, 12, 14, 9, 30, { "o8s-settings": Object.assign(live(), { colours: "blue" }) });
+    const root = getComputedStyle(document.documentElement);
+    expect(document.documentElement.getAttribute("data-colours")).toBe("blue");
+    expect([root.getPropertyValue("--o8-ink").trim(), root.getPropertyValue("--o8-accent").trim()]).toEqual(["#0B0F14", "#4F9DFF"]);
+  });
+  it("(brief 90) with nothing picked, the dark look is silver and black", async () => {
     await at(2026, 12, 14, 9, 30);
     const root = getComputedStyle(document.documentElement);
-    expect([root.getPropertyValue("--o8-ink").trim(), root.getPropertyValue("--o8-accent").trim()]).toEqual(["#0B0F14", "#4F9DFF"]);
+    expect(document.documentElement.getAttribute("data-colours")).toBe("silver");
+    expect([root.getPropertyValue("--o8-ink").trim(), root.getPropertyValue("--o8-accent").trim()]).toEqual(["#0B0B0C", "#D3D7DD"]);
   });
   it("every text colour clears 4.5:1 on the page, the bars and the cards; the button words on blue, green, amber and red too", () => {
     const d = THEMES.dark;

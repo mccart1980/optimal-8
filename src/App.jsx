@@ -12,7 +12,7 @@ import guideDoc from "../guide.md?raw";
 import guideFuelDoc from "../guide-fuel.md?raw";
 import {
   C, soft, FONTS, RAD, Icon, CheckDot, dsp, bdy, mno, buzz, r25, num, DAYS, DSH, iso, mondayOf, parseISO, todayKey, addDays, weeksApart, addWeeks, fmtDate,
-  load, save, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, TEXT_STEPS, stepScale, THEME_STEPS, applyTheme,
+  load, save, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, TEXT_STEPS, stepScale, THEME_STEPS, applyTheme, COLOUR_STEPS, coloursNow,
   FS, big, cap, longDate, toast, Toasts, Guard, Skeleton, Banner, NavRow, Meter, Knob,
 } from "./ui.jsx";
 import { TimerDock, TimerFull } from "./timers.jsx";
@@ -3770,6 +3770,11 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <div data-testid="theme-pick"><Seg opts={THEME_STEPS} val={st.theme === "light" || st.theme === "auto" ? st.theme : "dark"} on={(v) => upd({ theme: v })} /></div>
         <Note>AUTO follows the phone: light when the phone is light, dark when it goes dark.</Note>
 
+        <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
+        <Eye>Dark colours</Eye>
+        <div data-testid="colours-pick"><Seg opts={COLOUR_STEPS} val={coloursNow(st.colours)} on={(v) => upd({ colours: v })} /></div>
+        <Note>SILVER is black and silver, to match the athlete. BLUE is the blue steel. The light look stays as it is.</Note>
+
         </SetCard>
 
         <SetCard id="sound" title="Sound">
@@ -3942,7 +3947,7 @@ const DEF_ST = () => ({ start: defaultStart(), macroBase: 1, iron: false, sound:
   /* the measurement layer */
   ergUnit: "w", base: null,
   /* the season */
-  program: "fighter", fightDate: null, profiles: null, textSize: "n", theme: "dark", soundMode: "mix",
+  program: "fighter", fightDate: null, profiles: null, textSize: "n", theme: "dark", colours: "silver", soundMode: "mix",
   /* the season builder: the answers, and every plan they have made */
   season: null, plans: null, planNote: "", planNoteAt: null, fadeDone: {},
   /* the day's clock, from the fuel app */
@@ -4550,11 +4555,11 @@ export default function App() {
   const zoom = Math.round(devScale * stepScale(st.textSize) * 1000) / 1000;
   /* dark, or light: the setting's own choice, or the phone's when it is on auto. Set as the screen is drawn, not after it,
      so a phone set to light never shows a dark frame first (and a test reading the theme as LOADING… goes always finds it set) */
-  useLayoutEffect(() => { applyTheme(st.theme);
+  useLayoutEffect(() => { applyTheme(st.theme, st.colours);
     if (st.theme !== "auto" || typeof window === "undefined" || !window.matchMedia) return undefined;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)"), on = () => applyTheme(st.theme);
+    const mq = window.matchMedia("(prefers-color-scheme: dark)"), on = () => applyTheme(st.theme, st.colours);
     if (mq.addEventListener) mq.addEventListener("change", on); else if (mq.addListener) mq.addListener(on);
-    return () => { if (mq.removeEventListener) mq.removeEventListener("change", on); else if (mq.removeListener) mq.removeListener(on); }; }, [st.theme]);
+    return () => { if (mq.removeEventListener) mq.removeEventListener("change", on); else if (mq.removeListener) mq.removeListener(on); }; }, [st.theme, st.colours]);
   /* the timers' sound when the phone is on silent */
   useEffect(() => { setSoundMode(st.soundMode); }, [st.soundMode]);
   /* The two easy weeks are offered the moment the fight is behind you, and
