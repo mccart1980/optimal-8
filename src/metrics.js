@@ -157,6 +157,50 @@ export function morningFlag(entry, morning, st, onDate) {
   };
 }
 
+/* (brief 89) THE CHECK'S FIRST QUESTION, ANSWERED FROM THE NUMBER. The
+   question asks whether the resting heart rate is five or more over its
+   normal: once the morning's number is typed, the app has both, so it
+   answers it — the same sum morningFlag does — and says how. Nothing
+   typed, or no normal yet: null, and the question is a tap as before. */
+const say1 = (n) => { const x = Math.round(n * 10) / 10; return String(Object.is(x, -0) ? 0 : x); };
+export function rhrCheck(flag) {
+  const f = flag || {}, b = f.base || {};
+  if (f.rhr == null || b.rhr == null) return null;
+  const d = f.rhr - b.rhr;
+  const by = Math.abs(d) < 0.05 ? "level with it" : say1(Math.abs(d)) + (d > 0 ? " over" : " under");
+  return { a: d >= RHR_OVER ? "y" : "n", rhr: f.rhr, base: b.rhr, over: d, by,
+    said: "Resting heart rate " + say1(f.rhr) + " · your normal " + say1(b.rhr) + " · " + by,
+    line: "From this morning's number: " + say1(f.rhr) + " against your normal of " + say1(b.rhr) + ", " + by + "." };
+}
+/* the answers with the first one the number's, when there is one */
+export const withRhr = (answers, q) => { const a = (answers || []).slice(); if (!q) return a; if (!a.length) a.push(""); a[0] = q.a; return a; };
+
+/* (brief 89) THE MORNING'S HRV, SAID. The check already reads the HRV
+   against its seven-day average (12% or more under is a yellow on its
+   own); this says so every morning. When it's low it says what the app
+   knows that explains it — the heart rate up as well, or yesterday's
+   training — and only when it knows of nothing does it ask. `ctx`:
+   { trained: something was trained or logged yesterday, why: "y" | "n"
+   | "" the answer to the question }. Nothing typed: null. */
+export const HRV_ASK = "Anything you know of behind it: a drink last night, a late heavy meal, or a stressful day?";
+export function hrvNote(flag, ctx) {
+  const f = flag || {}, c = ctx || {};
+  if (f.hrv == null) return null;
+  const avg = f.avg7 && f.avg7.hrv;
+  if (avg == null || !(avg > 0)) return { level: "", line: "HRV " + say1(f.hrv) + " · your seven-day average starts tomorrow", why: "", ask: false };
+  if (!f.hrvDown) return { level: "ok", line: "HRV " + say1(f.hrv) + " · your seven-day average " + say1(avg) + " · normal", why: "", ask: false };
+  const line = "HRV " + say1(f.hrv) + " · " + Math.round((1 - f.hrv / avg) * 100) + "% under your seven-day average of " + say1(avg) + " · LOW";
+  if (f.rhrUp) return { level: "low", line, ask: false,
+    why: "Your resting heart rate is up as well. The two together are often the first sign of an illness coming: answer the ill question honestly." };
+  if (c.trained) return { level: "low", line, ask: false,
+    why: "You trained yesterday, and a low reading the morning after is normal. On its own it makes today yellow: train to the colour." };
+  if (c.why === "y") return { level: "low", line, ask: true,
+    why: "That explains it: one low morning after that is normal. On its own it makes today yellow: train to the colour." };
+  if (c.why === "n") return { level: "low", line, ask: true,
+    why: "No reason you know of, so watch for an illness coming: answer the ill question honestly. If it's still low tomorrow, keep that day easy." };
+  return { level: "low", line, ask: true, why: "No training yesterday to explain it." };
+}
+
 /* ================================================================
    2 · THE RECOVERY HEART RATE
    The 60-second settle already sits at the end of every conditioning

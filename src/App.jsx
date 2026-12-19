@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { play, cueFor, beatAt, rehearse, soundLive, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
 import { holdScreen, screenRefused } from "./screen.js";
 import { Welcome } from "./welcome.jsx";
@@ -31,6 +32,8 @@ import {
   FRONT_LEVER_LINE, BACK_LEVER_LINE, PLANCHE_LINE, SUNDAY_LEVER, fighterSkillCards,
 } from "./calis.js";
 import { Lines, CheckTaps } from "./today.jsx";
+import { workoutSummary } from "./summary.js";
+import { WorkoutSummary } from "./summary-ui.jsx";
 import { CardHead, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
 import { weightOff, weightAsk } from "./cardwords.js";
 import { Sheet } from "./sheet.jsx";
@@ -88,7 +91,7 @@ import {
   morningFlag, recoveryDrop, easyZone, peakHeartRate, isEasyTimer, easyTimer, ergSlots, ergShapeFor, ergTotal, simFade, sleepWeek,
   readiness, READY_LINE, recalibrated, CHECK_ILL_Q, isIll, checkDone, ILL_LINE, ILL_TODAY, ILL_BACK, illHint,
   BAR_SPEED_ITEMS, isPhotoDay, parseFuelExport, parseKey, ergUnitLabel, r1, MORNING_FIELDS, strapBackBy, scopeOf, inScope, SETTLE_IDS,
-  lastSession, topOfRange, SET_BY_SET, setNudge, setScore, bestSet,
+  lastSession, topOfRange, SET_BY_SET, setNudge, setScore, bestSet, rhrCheck, withRhr, hrvNote, HRV_ASK,
 } from "./metrics.js";
 import {
   MorningCard, RecoveryHR, EasyZonePanel, ErgPanel, BarSpeedField,
@@ -2185,7 +2188,7 @@ function Today(props) {
     startTimer, onSetMax, autoRest, addBody,
     calis, taper, rangeWeek, campLabel, peakHR, setEasyPeak,
     morning, setMorning, weekDates, st, imRec, setTick,
-    checkA, setCheckA, readNow, openTool, sound, soundMode, setSound, flowAt, setFlowAt, photoPrompt,
+    checkA, setCheckA, readNow, checkStored, q1, mFlag, trainedPrev, openTool, sound, soundMode, setSound, flowAt, setFlowAt, photoPrompt,
     fday, setFday, menu, cook, fuelPhase, stopTimer, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage, toPage,
   } = props;
 
@@ -2230,6 +2233,9 @@ function Today(props) {
   const [toolRan, setToolRan] = useState({});
   /* a row picked from the whole day: shown as the card even when ticked */
   const [pick, setPick] = useState(null);
+  /* (brief 89) the workout summary open, and END WORKOUT asking first when exercises are left */
+  const [sumOpen, setSumOpen] = useState(false);
+  const [endAsk, setEndAsk] = useState(false);
 
   const effReady = sparPrev && !swapped ? "R" : ready;
   const rx = easyDayRx(rxFor(week, day), day, effReady);
@@ -2271,11 +2277,37 @@ function Today(props) {
 
   /* ---------------- MORNING ---------------- */
   /* (brief 60) the row says the numbers once they're in */
+  /* (brief 89) the morning's two numbers, said: the heart rate against its
+     normal, and the HRV against its seven-day average — with what explains
+     a low one, and the one question when nothing does */
+  const hrvSaid = hrvNote(mFlag, { trained: !!trainedPrev, why: (morning[shownIso] || {}).hrvWhy || "" });
   const mNumbers = im("m-numbers", C.cobalt, "Resting heart rate and HRV",
     MORNING_FIELDS.map((f) => { const val = (morning[shownIso] || {})[f.id]; return val != null && String(val).trim() !== "" ? f.n + " " + String(val).trim() : null; }).filter(Boolean).join(" · "), 1, "mnum",
     { input: () => { const rec = morning[shownIso] || {};
-        const put = (f, val) => setMorning(Object.assign({}, morning, { [shownIso]: Object.assign({}, rec, { [f]: val }) }));
-        return <div>{MORNING_FIELDS.map((f) => <Input key={f.id} label={f.n.toUpperCase() + " (" + f.u.toUpperCase() + ")"} v={rec[f.id]} on={(val) => put(f.id, val)} />)}</div>; } });
+        /* a number changed after the check was answered: the check, and the day's colour, follow it */
+        const put = (f, val) => { const nr = Object.assign({}, rec, { [f]: val }), nm = Object.assign({}, morning, { [shownIso]: nr });
+          setMorning(nm);
+          if ((checkStored || []).some((x) => x === "y" || x === "n")) setCheckA(checkStored, morningFlag(nr, nm, st, shownIso)); };
+        const said = (testid, c, line, why) => (
+          <div data-testid={testid} style={{ background: C.ink, border: "1px solid " + c, borderRadius: 10, padding: "10px 12px", marginTop: 12 }}>
+            <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: c, lineHeight: 1.45 })}>{line}</div>
+            {why ? <div data-testid={testid + "-why"} style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, lineHeight: 1.45, marginTop: 6 })}>{why}</div> : null}
+          </div>);
+        const hrOver = q1 ? q1.a === "y" : false;
+        return (
+          <div>
+            {MORNING_FIELDS.map((f) => <Input key={f.id} label={f.n.toUpperCase() + " (" + f.u.toUpperCase() + ")"} v={rec[f.id]} on={(val) => put(f.id, val)} />)}
+            {q1 ? said("rhr-said", hrOver ? C.warn : C.ash, q1.said.toUpperCase(),
+              hrOver ? "Five or more over: a yellow on its own, and a YES to the check's first question." : "") : null}
+            {hrvSaid ? said("hrv-said", hrvSaid.level === "low" ? C.warn : C.ash, hrvSaid.line.toUpperCase(), hrvSaid.why) : null}
+            {hrvSaid && hrvSaid.ask ? (
+              <div data-testid="hrv-ask" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0 2px" }}>
+                <span style={Object.assign({}, bdy, { flex: 1, minWidth: 0, fontSize: T3, fontWeight: 600, color: C.chalk, lineHeight: 1.35 })}>{HRV_ASK}</span>
+                <span style={{ width: 150, flexShrink: 0 }}>
+                  <Seg opts={[["y", "YES", C.oxide], ["n", "NO", C.moss]]} val={rec.hrvWhy || ""} on={(val) => { setMorning(Object.assign({}, morning, { [shownIso]: Object.assign({}, rec, { hrvWhy: rec.hrvWhy === val ? "" : val }) })); buzz(15); }} />
+                </span>
+              </div>) : null}
+          </div>); } });
   /* the morning five: one card, five rows to tick, no clocks */
   const m5Key = dk + "-m5", m5Ticks = (log[m5Key] || {}).t || {};
   const mFive = im("m-five", C.moss, "The morning five", "5 rows · tick each as you finish it", 5, "morning5",
@@ -2288,12 +2320,12 @@ function Today(props) {
   const ill = isIll(checkA);
   const checkIsDone = checkDone(checkA);
   /* today's check still to answer — a day's colour set without the taps (an older day's) counts as answered */
-  const checkLegacy = !!readyStored && !(checkA || []).some((x) => x === "y" || x === "n");
+  const checkLegacy = !!readyStored && !(checkStored || []).some((x) => x === "y" || x === "n");
   const checkOpen = isToday && !checkIsDone && !checkLegacy;
   const mCheck = Object.assign(im("m-check", C.cobalt, "The check", "5 yes / no", 1, "check",
     { input: () => (
         <div>
-          <CheckTaps qs={CHECK_ALL} answers={checkA} setAnswers={setCheckA} result={readNow.level}
+          <CheckTaps qs={CHECK_ALL} answers={checkA} setAnswers={(a) => setCheckA(a)} result={readNow.level} auto={q1 ? { 0: q1 } : null}
             line={ill ? ILL_LINE : (MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} notes={ill ? [ILL_TODAY, ILL_BACK] : rx.backInOff ? [BACK_IN_EASY] : null} />
           {illHint(readNow.over) && !ill ? <div data-testid="ill-hint" style={Object.assign({}, bdy, { fontSize: T3, color: C.warn, lineHeight: 1.45, marginTop: 10 })}>{illHint(readNow.over)}</div> : null}
           {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>All five, then NEXT. The session's loads come off these answers.</div> : null}
@@ -2753,7 +2785,9 @@ function Today(props) {
     /* the app sets the working max off a logged top triple */
     if (cur.gym && cur.gym.kind === "top") { const e = log[dk + "-" + cur.gym.item.id] || {}, mk = cur.gym.item.mk, est = num(e.est);
       if (est && num(maxes[mk]) !== est) onSetMax(mk, est, "top triple × 1.08 · " + macro + week, (MODE.prep || MODE.spp) && rx.testWeek ? ["cw_" + mk] : []); }
-    cur.mark(true); onward(); buzz(30); };
+    cur.mark(true); onward();
+    /* (brief 89) the session's last card: its button says END WORKOUT, and the summary opens */
+    if (endHere) endWorkout(); else buzz(30); };
   /* (brief 62) BACK: to the page you're working through — the movement,
      the gym — not the card before; the card before is on the page */
   const back = () => { if (cur) { toPageOf(cur); buzz(20); } };
@@ -2772,6 +2806,15 @@ function Today(props) {
   const sessDone = sessList.filter((x) => x.done).length;
   const sessNext = sessList.find((x) => !x.done) || sessList[0] || null;
   const openAt = (it) => { if (it) go(it.id); setWhole(false); };
+  /* (brief 89) END WORKOUT: the time it was pressed kept in the log, and the summary opened. It's
+     pressed on the GYM page, or on the session's last card, whose button it is once that card is done */
+  const endKey = dk + "-wkend", ended = log[endKey] || null;
+  const endWorkout = () => { const t = new Date(), at = hhmm(t.getHours() * 60 + t.getMinutes());
+    /* after this tap's own writes are in: the card just ticked may have written the log too */
+    setTimeout(() => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now() }; setLog(n); }, 0);
+    if (stopTimer) stopTimer(); setEndAsk(false); setSumOpen(true); buzz([30, 40, 60]); };
+  const endHere = isToday && !ended && !noSess && !!cur && !cur.done && !lookOnly && sessList.indexOf(cur) >= 0 && sessList.every((x) => x === cur || x.done);
+  const sessLeft = sessList.filter((x) => !x.done).length;
   const hero = (() => {
     const over = isToday ? "Today's session" : fmtDate(shownIso);
     if (!sessList.length) { const it = sessItems[0], blank = !!it && it.id === "S:blank";
@@ -2785,6 +2828,46 @@ function Today(props) {
       /* (brief 57) and once you're in it, on the card you were on, ticked or not */
       done: sessDone, total: sessList.length, go: () => { const chk = checkOpen && state !== "done"; toSession.current = !!chk; openAt(chk ? mCheck : isToday && cur && sessList.indexOf(cur) >= 0 ? cur : sessNext); },
       label: !isToday ? "OPEN THE SESSION" : state === "done" ? "LOOK BACK AT IT" : state === "going" ? "CONTINUE" : "START SESSION" }; })();
+  /* (brief 89) a workout ended: the session's own button opens its summary */
+  if (ended && hero.state !== "rest") { hero.label = "WORKOUT SUMMARY"; hero.go = () => { setSumOpen(true); buzz(20); }; }
+
+  /* (brief 89) THE WORKOUT SUMMARY: worked out from the log each time it opens */
+  const summaryEl = (() => {
+    if (!sumOpen) return null;
+    const plan = [], nums = [];
+    const say = (t) => { const x = String(t || "").trim().toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+    sessList.forEach((it) => { const c = it.gym; if (!c) return;
+      (c.kind === "pair" ? (c.subs || []) : [c]).forEach((sc) => {
+        const so = sc.item ? setsOf(sc, rx) : null, sl = so ? setsLeft(sc, rx, log, dk) : null;
+        if (so) plan.push({ id: sc.item.id, n: sc.n ? titleCase(sc.n) : null, planned: so.n, done: sl ? sl.d : 0 });
+        (sc.outs || []).forEach((o) => { const e = log[dk + "-" + o.id] || {}, fs = v(o.fields, rx);
+          if (Array.isArray(fs) && fs.length) fs.forEach((f) => { if (!f.ch) nums.push({ label: say(f.l), value: e[f.k], unit: "" }); });
+          else if (!o.erg) nums.push({ label: say(v(o.n, rx)), value: e.w, unit: o.u && String(o.u).length <= 4 ? o.u : "" });
+          if (o.recov) nums.push({ label: "Heart rate drop over a minute", value: (log[dk + "-" + o.id + "_drop"] || {}).w, unit: "bpm" }); }); }); });
+    const days = nav && nav.days ? nav.days : null;
+    const S = workoutSummary({ log, day: shownIso, isoOf: keyDate, modeOf: setMode, nameOf: liftName, bw, plan,
+      start: startMin, end: ended ? parseHHMM(ended.at, null) : null, nums,
+      week: days ? { done: days.filter((d) => d.state === "done").length, total: days.filter((d) => d.state !== "rest").length } : null });
+    const el = <WorkoutSummary S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} />;
+    const to = typeof document !== "undefined" ? document.querySelector(".o8-root") || document.body : null;
+    return to ? createPortal(el, to) : el; })();
+  /* the GYM page's foot: END WORKOUT, asking first when exercises are left; once it's ended, or on a day gone by, the summary */
+  const endRow = !sessList.length || noSess ? null : isToday && !ended ? (
+    <div data-testid="end-row" style={{ margin: "4px 0 16px" }}>
+      {endAsk ? (
+        <div data-testid="end-ask" style={{ background: C.card, border: "1px solid " + C.warn, borderRadius: RAD.l, padding: 16 }}>
+          <div style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.chalk, lineHeight: 1.45 })}>{sessLeft + (sessLeft === 1 ? " exercise isn't" : " exercises aren't") + " ticked. End the workout anyway?"}</div>
+          <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
+            <BigBtn on={() => { setEndAsk(false); buzz(20); }} c={C.ash} s={{ flex: 1 }}>KEEP GOING</BigBtn>
+            <BigBtn on={endWorkout} c={C.warn} fill main s={{ flex: 1 }}>END ANYWAY</BigBtn>
+          </div>
+        </div>)
+        : <BigBtn on={() => { if (sessLeft) { setEndAsk(true); buzz(20); } else endWorkout(); }} c={C.accent} fill main label="End the workout and see its summary">END WORKOUT</BigBtn>}
+    </div>)
+    : ended || sessDone ? (
+      <div data-testid="end-row" style={{ margin: "4px 0 16px" }}>
+        <BigBtn on={() => { setSumOpen(true); buzz(20); }} c={C.accent} label="Open the workout summary">{ended ? "WORKOUT SUMMARY · ENDED " + ended.at : "WORKOUT SUMMARY"}</BigBtn>
+      </div>) : null;
 
   if (whole) {
     /* (brief 60) THE DAY IN FOUR. Each row of the day goes to one tile:
@@ -2856,6 +2939,7 @@ function Today(props) {
     const none = (text) => <div data-testid="page-none" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.5, padding: "8px 4px 16px" })}>{text}</div>;
     return (
       <div data-testid="whole-day">
+        {summaryEl}
         <div hidden={!!page} data-testid="day-home">
           {nav ? <WeekLine nav={nav} /> : null}
           {isToday ? null : (
@@ -2879,6 +2963,7 @@ function Today(props) {
           <GymParts sections={sectionsOf(gymItems, cardOf)} curId={isToday && cur ? cur.id : null} numberOf={(it) => sessList.indexOf(it) + 1} figsOf={figsOf}
             onPick={(it) => { go(it.id); setWhole(false); }}
             onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} />
+          {endRow}
           <Card>
             <Input label={noSess ? "WAKE" : fightDayOf(rx, day) ? "THE BELL" : "SESSION START"} v={startStr} on={(val) => { const n = Object.assign({}, log); n[startKey] = { w: val }; setLog(n); }} ph={hhmm(clock.def)} type="text" />
             <label style={{ display: "block", marginTop: 12 }}>
@@ -2904,17 +2989,17 @@ function Today(props) {
 
   /* ---------------- THE SESSION SCREEN: one thing at a time ---------------- */
   if (!cur) return (
-    <Focus id="done" label="DONE" pct={100} onHome={() => setWhole(true)} canBack={false} onBack={back} onNext={() => setWhole(true)} nextLabel="THE WHOLE DAY" setSlot={setSlot} dockUp={dockUp}>
+    <>{summaryEl}<Focus id="done" label="DONE" pct={100} onHome={() => setWhole(true)} canBack={false} onBack={back} onNext={() => setWhole(true)} nextLabel="THE WHOLE DAY" setSlot={setSlot} dockUp={dockUp}>
       <div data-testid="now-card" className="rise" style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", padding: "48px 12px" }}>
         <CheckDot ok size={72} />
         <div style={Object.assign({}, dsp, { fontSize: T1, fontWeight: 800, letterSpacing: .4, color: C.accent, marginTop: 18 })}>DONE</div>
         <div style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.5, marginTop: 8 })}>Everything on the day's list is ticked.</div>
       </div>
-    </Focus>);
+    </Focus></>);
   return (
-    <Focus id={cur.id} label={(isToday ? "NOW" : DSH[day]) + " · " + cur.clock + (gymAt >= 0 ? " · " + (gymAt + 1) + " OF " + gymAll.length : "")} pct={pct}
+    <>{summaryEl}<Focus id={cur.id} label={(isToday ? "NOW" : DSH[day]) + " · " + cur.clock + (gymAt >= 0 ? " · " + (gymAt + 1) + " OF " + gymAll.length : "")} pct={pct}
       onHome={() => { toSession.current = false; setWhole(true); }} list={gymAt >= 0 ? gymAll.map((g) => ({ id: g.id, n: g.n, done: g.done, cur: g === cur })) : null} onPick={go}
-      canBack={!!cur} onBack={back} onNext={finish} nextLabel={lookOnly ? "NEXT" : "DONE"} setSlot={setSlot} dockUp={dockUp}
+      canBack={!!cur} onBack={back} onNext={finish} nextLabel={lookOnly ? "NEXT" : endHere ? "END WORKOUT" : "DONE"} setSlot={setSlot} dockUp={dockUp}
       footer={nxt ? (
         <div data-testid="next-line" style={Object.assign({}, mno, { fontSize: FS.meta, color: C.ash, padding: "22px 0 0", marginTop: 22, borderTop: "1px solid " + C.line, lineHeight: 1.4 })}>
           NEXT · <span style={{ color: C.chalk }}>{nxt.clock}</span> · <span style={{ color: C.chalk }}>{nxt.n}</span>
@@ -2938,7 +3023,7 @@ function Today(props) {
         {cur.tool ? <BigBtn on={() => { setToolRan(Object.assign({}, toolRan, { [cur.id]: true })); cur.tool.run(); }} c={C.accent} fill={!toolRan[cur.id]} main={!toolRan[cur.id]} s={{ marginTop: 16 }}>{cur.tool.label}</BigBtn> : null}
         {!cur.gym && !cur.runner && (cur.input || cur.tool) ? <CardHead lib={cur.lib} desc={cur.desc} part="words" /> : null}
       </div>
-    </Focus>);
+    </Focus></>);
 }
 
 /* ================================================================
@@ -4260,7 +4345,11 @@ export default function App() {
 
   /* The four yes/no taps live in the log beside everything else, and they
      resolve the day's readiness — so nothing downstream asks again. */
-  const checkA = (log[dk + "-check"] || {}).a || [];
+  const checkStored = (log[dk + "-check"] || {}).a || [];
+  /* (brief 89) the first question is the morning's number against its
+     normal: once the number is typed, the app answers it */
+  const q1 = useMemo(() => rhrCheck(mFlag), [mFlag]);
+  const checkA = withRhr(checkStored, q1);
   /* the two days before this one, for the three-yellows rule */
   const recentLevels = useMemo(() => {
     const i = DAYS.indexOf(shown.day); const out = [];
@@ -4268,8 +4357,12 @@ export default function App() {
     return out;
   }, [readyMap, shown.macro, shown.week, shown.day]);
   const readNow = useMemo(() => readiness(checkA, mFlag, recentLevels), [checkA, mFlag, recentLevels]);
-  const setCheckA = (a) => { const n = Object.assign({}, log); n[dk + "-check"] = { a }; setLog(n);
-    setReadyMap(Object.assign({}, readyMap, { [dk]: readiness(a, mFlag, recentLevels).level })); };
+  /* `flag`: the morning's numbers as they are about to be, when they're what changed */
+  const setCheckA = (a, flag) => { const f = flag || mFlag, eff = withRhr(a, rhrCheck(f)); const n = Object.assign({}, log); n[dk + "-check"] = { a: eff }; setLog(n);
+    setReadyMap(Object.assign({}, readyMap, { [dk]: readiness(eff, f, recentLevels).level })); };
+  /* (brief 89) yesterday trained: a session block ticked, or a set logged */
+  const trainedPrev = useMemo(() => (done[pdk] || []).length > 0 || Object.keys(log).some((k) => { if (k.indexOf(pdk + "-") !== 0) return false; const e = log[k];
+    return !!e && Array.isArray(e.sets) && e.sets.some((x) => x && x.ok); }), [done, log, pdk]);
   const readyNow = readyMap[dk] || readNow.level || "";
 
   /* ---------------- MAKING WEIGHT ----------------
@@ -4377,7 +4470,7 @@ export default function App() {
     openProto: setProto, startTimer: T.start, stopTimer: T.close, openPlates: setPlates, onSetMax, autoRest: st.autoRest,
     setHead: (f, rec) => setSt(Object.assign({}, st, { head: Object.assign({}, st.head, { [f]: rec }) })),
     weekStats, addBody,
-    calis, setCalis, taper: taperNow, checkA, setCheckA, readNow,
+    calis, setCalis, taper: taperNow, checkA, setCheckA, readNow, checkStored, q1, mFlag, trainedPrev,
     openTool: (t) => setTool(t.kind === "rangetests" || t.kind === "movetests" ? { kind: t.kind, macro: shown.macro, week: shown.week } : t),
     sound: st.sound, soundMode: st.soundMode, setSound: (patch) => setSt(Object.assign({}, st, patch)), flowAt, setFlowAt,
     rangeWeek: shownRangeWeek, campLabel,
