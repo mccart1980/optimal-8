@@ -87,4 +87,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Touch forward, out behind, then behind and across; the standing heel stays down"),
   child: clip("child", "LATS / LOWER BACK",
     "Forward, then both hands walked to each side"),
+  /* (brief 98) the trap bar shrug */
+  tb_shrug: clip("tb_shrug", "UPPER TRAPS / FOREARMS / HANDS",
+    "Arms straight: shrug your shoulders straight up towards your ears, hold, lower slowly; don't roll them"),
 });
