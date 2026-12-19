@@ -19,7 +19,7 @@ const repo = (p) => new URL("../" + p, import.meta.url), pub = (p) => repo("publ
 const SHA = JSON.parse(readFileSync(repo("src/studio-uniform-sha.json"), "utf8"));
 const sha = (p) => createHash("sha256").update(readFileSync(pub(p))).digest("hex");
 /* (brief 91) remade clips and the folder each is now in: a new folder, so a phone that kept the old clip fetches the new one */
-const REMADE = { bear_walk: 2, high_bear: 2 };
+const REMADE = { bear_walk: 2, high_bear: 2, gorilla: 2 };
 
 describe("the uniform studio clips", () => {
   it("every clip and poster is the checked file, byte for byte", () => {
