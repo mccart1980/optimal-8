@@ -1,77 +1,81 @@
-// Draws Fighter's icon and writes it at every size a phone asks for.
-// No image files are read: the bull is a handful of flat shapes listed
-// here on a 1024 grid, filled onto a blue ground.
+// Makes Fighter's icon at every size a phone asks for, from one picture:
+// scripts/icon-minotaur.png, the minotaur bust (silver-grey on black, red eyes),
+// 512 × 512. Nothing but Node's own tools: the picture is read, shrunk and
+// written here.
 //
 //   node scripts/generate-icons.mjs        (or: npm run icons)
 //
-// The mark: a bull's head, facing you, horns up. White where the light
-// falls, pale blue in the planes that turn away, and the ground showing
-// through at the eyes and nostrils.
-import { writeFileSync, mkdirSync } from "node:fs";
-import { deflateSync } from "node:zlib";
+// To change the icon: replace scripts/icon-minotaur.png (512 × 512, on the plain
+// black #0B0B0C), run this, and raise the ?v= on the icon links in index.html.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { deflateSync, inflateSync } from "node:zlib";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "icons");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.join(HERE, "..", "public", "icons");
+export const ART = path.join(HERE, "icon-minotaur.png");
+export const GROUND = [11, 11, 12];                              // the picture's own black, #0B0B0C
 
-/* each shape: its tone, then its corners as x, y pairs. Later shapes sit on top.
-   a, a2: the lit face, left and right · b, b2: the planes in shade · k: cut through to the ground */
-export const MARK = [
-  ["a", [415, 348, 372, 400, 307, 406, 237, 368, 190, 301, 179, 222, 206, 161, 235, 238, 276, 289, 332, 314, 393, 318]],
-  ["a2", [631, 318, 692, 314, 748, 289, 789, 238, 818, 161, 845, 222, 834, 301, 787, 368, 717, 406, 652, 400, 609, 348]],
-  ["b", [348, 424, 267, 417, 215, 449, 276, 492, 345, 487]],
-  ["b2", [679, 487, 748, 492, 809, 449, 757, 417, 676, 424]],
-  ["a", [512, 318, 415, 348, 348, 420, 345, 512, 379, 607, 397, 670, 372, 737, 386, 813, 440, 852, 512, 863]],
-  ["a2", [512, 863, 584, 852, 638, 813, 652, 737, 627, 670, 645, 607, 679, 512, 676, 420, 609, 348, 512, 318]],
-  ["b", [345, 512, 379, 607, 397, 670, 372, 737, 386, 813, 426, 755, 440, 669, 409, 582]],
-  ["b2", [615, 582, 584, 669, 598, 755, 638, 813, 652, 737, 627, 670, 645, 607, 679, 512]],
-  ["k", [386, 489, 478, 530, 474, 568, 399, 541]],
-  ["k", [625, 541, 550, 568, 546, 530, 638, 489]],
-  ["k", [433, 753, 487, 768, 481, 805, 442, 796]],
-  ["k", [582, 796, 543, 805, 537, 768, 591, 753]],
-];
-export const GROUND = [[59, 123, 255], [20, 56, 166]];          // the blue, top to bottom
-const TONE = { a: [255, 255, 255], a2: [238, 243, 255], b: [201, 218, 255], b2: [220, 231, 255] };
-
-/* is the point inside the shape? (crossings of a line running right from it) */
-function inside(pts, x, y) {
-  let hit = false;
-  for (let i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) {
-    const xi = pts[i], yi = pts[i + 1], xj = pts[j], yj = pts[j + 1];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+/* the picture: a PNG of 8-bit colour, red green blue or with see-through, not interlaced */
+export function readArt(file = ART) {
+  const b = readFileSync(file);
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20), depth = b[24], type = b[25], lace = b[28];
+  if (depth !== 8 || (type !== 2 && type !== 6) || lace !== 0) throw new Error("icon picture must be an 8-bit, non-interlaced RGB or RGBA PNG");
+  const ch = type === 6 ? 4 : 3, parts = [];
+  for (let i = 8; i < b.length;) { const n = b.readUInt32BE(i), t = b.toString("ascii", i + 4, i + 8); if (t === "IDAT") parts.push(b.subarray(i + 8, i + 8 + n)); i += 12 + n; }
+  const raw = inflateSync(Buffer.concat(parts)), row = w * ch, px = Buffer.alloc(w * h * ch);
+  for (let y = 0; y < h; y++) {                                  // undo each line's filter
+    const f = raw[y * (row + 1)], src = y * (row + 1) + 1, dst = y * row;
+    for (let x = 0; x < row; x++) {
+      const a = x >= ch ? px[dst + x - ch] : 0, up = y ? px[dst - row + x] : 0, c = x >= ch && y ? px[dst - row + x - ch] : 0, v = raw[src + x];
+      let p = 0;
+      if (f === 1) p = a; else if (f === 2) p = up; else if (f === 3) p = (a + up) >> 1;
+      else if (f === 4) { const q = a + up - c, pa = Math.abs(q - a), pb = Math.abs(q - up), pc = Math.abs(q - c); p = pa <= pb && pa <= pc ? a : pb <= pc ? up : c; }
+      px[dst + x] = (v + p) & 255;
+    }
   }
-  return hit;
+  const rgb = new Float32Array(w * h * 3);                       // see-through parts sit on the black
+  for (let i = 0; i < w * h; i++) for (let k = 0; k < 3; k++) {
+    const al = ch === 4 ? px[i * 4 + 3] / 255 : 1;
+    rgb[i * 3 + k] = px[i * ch + k] * al + GROUND[k] * (1 - al);
+  }
+  return { w, h, rgb };
 }
-const SHAPES = MARK.map(([tone, pts]) => {
-  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (let i = 0; i < pts.length; i += 2) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); y0 = Math.min(y0, pts[i + 1]); y1 = Math.max(y1, pts[i + 1]); }
-  return { tone, pts, x0, x1, y0, y1 };
-});
 
-/* the colour at a point of the 1024 grid; `scale` shrinks the bull about the middle */
-function colourAt(gx, gy, scale) {
-  const t = Math.min(1, Math.max(0, gy / 1024));
-  const ground = GROUND[0].map((c, i) => c + (GROUND[1][i] - c) * t);
-  const x = 512 + (gx - 512) / scale, y = 512 + (gy - 512) / scale;
-  let out = ground;
-  for (const s of SHAPES) {
-    if (x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1 || !inside(s.pts, x, y)) continue;
-    out = s.tone === "k" ? ground : TONE[s.tone];
+/* shrink one way (a Lanczos filter, three lobes wide): n points along each line become m */
+const lanczos = (x) => (x === 0 ? 1 : Math.abs(x) >= 3 ? 0 : (3 * Math.sin(Math.PI * x) * Math.sin((Math.PI * x) / 3)) / (Math.PI * Math.PI * x * x));
+function shrink(src, w, h, m, across) {
+  const n = across ? w : h, lines = across ? h : w, out = new Float32Array((across ? m * h : w * m) * 3), s = Math.max(1, n / m);
+  for (let i = 0; i < m; i++) {
+    const c = (i + 0.5) * (n / m) - 0.5, lo = Math.ceil(c - 3 * s), hi = Math.floor(c + 3 * s), wt = [];
+    let sum = 0;
+    for (let j = lo; j <= hi; j++) { const v = lanczos((j - c) / s); wt.push(v); sum += v; }
+    for (let l = 0; l < lines; l++) {
+      let r = 0, g = 0, b = 0;
+      for (let j = lo, k = 0; j <= hi; j++, k++) {
+        const jj = Math.min(n - 1, Math.max(0, j)), o = (across ? l * w + jj : jj * w + l) * 3, v = wt[k] / sum;
+        r += src[o] * v; g += src[o + 1] * v; b += src[o + 2] * v;
+      }
+      const o = (across ? l * m + i : i * w + l) * 3;
+      out[o] = r; out[o + 1] = g; out[o + 2] = b;
+    }
   }
   return out;
 }
 
-/* one icon, `size` pixels square: every pixel is the mean of a 4 × 4 grid of points inside it */
-export function draw(size, scale) {
-  const N = 4, px = Buffer.alloc(size * size * 4);
+/* one icon, `size` pixels square, every pixel solid. `scale` below 1 makes the
+   minotaur smaller and stands him on the bottom edge, on the black, so his chest
+   still runs off the bottom (the maskable icon) */
+export function draw(size, scale = 1, art = readArt()) {
+  const m = Math.round(size * scale);
+  let a = art.rgb, w = art.w, h = art.h;
+  if (m !== w || m !== h) { a = shrink(a, w, h, m, true); w = m; a = shrink(a, w, h, m, false); h = m; }
+  const px = Buffer.alloc(size * size * 4), x0 = Math.round((size - m) / 2), y0 = size - m;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    let r = 0, g = 0, b = 0;
-    for (let sy = 0; sy < N; sy++) for (let sx = 0; sx < N; sx++) {
-      const c = colourAt(((x + (sx + 0.5) / N) / size) * 1024, ((y + (sy + 0.5) / N) / size) * 1024, scale || 1);
-      r += c[0]; g += c[1]; b += c[2];
-    }
-    const o = (y * size + x) * 4;
-    px[o] = Math.round(r / (N * N)); px[o + 1] = Math.round(g / (N * N)); px[o + 2] = Math.round(b / (N * N)); px[o + 3] = 255;
+    const o = (y * size + x) * 4, ax = x - x0, ay = y - y0, on = ax >= 0 && ax < m && ay >= 0 && ay < m;
+    for (let k = 0; k < 3; k++) px[o + k] = on ? Math.min(255, Math.max(0, Math.round(a[(ay * m + ax) * 3 + k]))) : GROUND[k];
+    px[o + 3] = 255;
   }
   return px;
 }
@@ -92,13 +96,14 @@ export function png(size, px) {
 }
 
 /* The sizes. The phone rounds the corners itself, so every icon is a full
-   square. The maskable one keeps the bull inside the middle four-fifths,
+   square. The maskable one keeps the minotaur inside the middle four-fifths,
    which is all some Android launchers show. */
-const ICONS = [["apple-touch-icon.png", 180, 1], ["favicon-32.png", 32, 1.12], ["icon-192.png", 192, 1], ["icon-512.png", 512, 1], ["icon-maskable-512.png", 512, 0.8]];
+export const ICONS = [["apple-touch-icon.png", 180, 1], ["favicon-32.png", 32, 1], ["icon-192.png", 192, 1], ["icon-512.png", 512, 1], ["icon-maskable-512.png", 512, 0.8]];
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   mkdirSync(OUT, { recursive: true });
+  const art = readArt();
   for (const [name, size, scale] of ICONS) {
-    const file = png(size, draw(size, scale));
+    const file = png(size, draw(size, scale, art));
     writeFileSync(path.join(OUT, name), file);
     console.log("wrote public/icons/" + name + " (" + file.length + " bytes)");
   }

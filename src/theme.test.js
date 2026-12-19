@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { C, soft, tone, THEMES, THEME_STEPS, themeNow, FONTS, RAD, FS, SP } from "./ui.jsx";
-import { draw, GROUND, MARK } from "../scripts/generate-icons.mjs";
+import { draw, GROUND, readArt } from "../scripts/generate-icons.mjs";
 
 /* ================================================================
    FIGHTER'S LOOK — one design system.
@@ -178,35 +178,44 @@ describe("the name: Fighter", () => {
   });
 });
 
-describe("the icon: the bull, white on blue", () => {
-  const FILES = [["public/icons/apple-touch-icon.png", 180, 1], ["public/icons/favicon-32.png", 32, 1.12], ["public/icons/icon-192.png", 192, 1], ["public/icons/icon-512.png", 512, 1], ["public/icons/icon-maskable-512.png", 512, 0.8]];
-  const blue = ([r, g, b]) => b > 150 && b - r > 100;
-  const white = ([r, g, b]) => r > 225 && g > 225 && b > 240;
-  it("five icons at their sizes, each a full square of blue with nothing see-through", () => {
+describe("the icon: the minotaur, silver-grey on black, red eyes (brief 95)", () => {
+  const FILES = [["public/icons/apple-touch-icon.png", 180, 1], ["public/icons/favicon-32.png", 32, 1], ["public/icons/icon-192.png", 192, 1], ["public/icons/icon-512.png", 512, 1], ["public/icons/icon-maskable-512.png", 512, 0.8]];
+  const black = ([r, g, b]) => Math.abs(r - 11) <= 3 && Math.abs(g - 11) <= 3 && Math.abs(b - 12) <= 3;
+  const red = ([r, g, b]) => r > 200 && g < 110 && b < 110;
+  const silver = ([r, g, b]) => r > 100 && Math.abs(r - g) <= 6 && b - r >= 0 && b - r <= 12;
+  it("five icons at their sizes, each a full square of the black with nothing see-through", () => {
     FILES.forEach(([f, n]) => { const p = pixels(f); expect([f, p.w, p.h]).toEqual([f, n, n]);
-      [[0, 0], [n - 1, 0], [0, n - 1], [n - 1, n - 1]].forEach(([x, y]) => expect([f, x, y, blue(p.at(x, y))]).toEqual([f, x, y, true])); });
-    /* lighter blue at the top than at the bottom */
+      [[0, 0], [n - 1, 0], [0, n - 1], [n - 1, n - 1]].forEach(([x, y]) => expect([f, x, y, black(p.at(x, y))]).toEqual([f, x, y, true])); });
+    expect(GROUND).toEqual([11, 11, 12]);
+  });
+  it("the minotaur: red eyes, a silver-grey face, black above the horns, nothing else red, never warm", () => {
     const p = pixels("public/icons/icon-512.png");
-    expect(p.at(4, 4)[1]).toBeGreaterThan(p.at(4, 507)[1] + 40);
-    expect(GROUND).toEqual([[59, 123, 255], [20, 56, 166]]);
-  });
-  it("the bull: a white forehead, the blue showing through at the eyes, horns either side", () => {
-    const p = pixels("public/icons/icon-512.png"), at = (gx, gy) => p.at(Math.round(gx / 2), Math.round(gy / 2));
-    expect(white(at(470, 420))).toBe(true);                       // the forehead
-    expect(blue(at(434, 532))).toBe(true);                        // the left eye
-    expect(blue(at(590, 532))).toBe(true);                        // the right eye
-    expect(white(at(215, 250))).toBe(true);                       // the left horn
-    expect(blue(at(512, 200))).toBe(true);                        // between the horns
-    /* the same bull, smaller, inside the middle four-fifths of the maskable icon */
+    expect(red(p.at(219, 233))).toBe(true);                       // the left eye
+    expect(red(p.at(295, 233))).toBe(true);                       // the right eye
+    expect(silver(p.at(256, 265))).toBe(true);                    // the nose
+    expect(silver(p.at(90, 400))).toBe(true);                     // the left shoulder
+    for (let y = 0; y < 40; y += 4) for (let x = 0; x < 512; x += 4) expect(black(p.at(x, y))).toBe(true); // clear above the horn tips
+    let stray = 0, warm = 0, lit = 0;
+    for (let y = 0; y < 512; y += 2) for (let x = 0; x < 512; x += 2) { const c = p.at(x, y);
+      if (red(c) && !(y >= 220 && y <= 246 && ((x >= 205 && x <= 235) || (x >= 280 && x <= 310)))) stray++;
+      if (c[0] > 70 && c[0] - c[1] < 30) { lit++; warm += c[0] - c[2]; } }
+    expect(stray).toBe(0);                                         // red only at the eyes
+    expect(warm / lit).toBeLessThanOrEqual(0);                     // silver-grey: no tan, brown or pink
+    /* the same minotaur, smaller, standing on the bottom edge of the maskable icon: a clear black band top and sides */
     const m = pixels("public/icons/icon-maskable-512.png");
-    expect(white(m.at(Math.round((512 + (470 - 512) * 0.8) / 2), Math.round((512 + (420 - 512) * 0.8) / 2)))).toBe(true);
-    for (let x = 0; x < 512; x += 8) [0, 50, 461, 511].forEach((y) => { expect(blue(m.at(x, y))).toBe(true); expect(blue(m.at(y, x))).toBe(true); });
+    expect(red(m.at(226, 288))).toBe(true);
+    expect(red(m.at(287, 288))).toBe(true);
+    for (let x = 0; x < 512; x += 8) [0, 50].forEach((y) => { expect(black(m.at(x, y))).toBe(true); });
+    for (let y = 0; y < 512; y += 8) [0, 50, 461, 511].forEach((x) => { expect(black(m.at(x, y))).toBe(true); });
+    let chest = 0; for (let x = 150; x < 360; x += 4) if (!black(m.at(x, 511))) chest++;
+    expect(chest).toBeGreaterThan(40);                             // his chest runs off the bottom edge
   });
-  it("drawn by the script from a list of shapes, with no image file read, and the files are what it draws", () => {
+  it("made by the script from the minotaur picture, and the files are what it makes", () => {
     const s = read("scripts/generate-icons.mjs");
-    expect(s).not.toMatch(/readFileSync/);
-    expect(MARK.length).toBe(12);
-    FILES.filter((x) => x[1] <= 192).forEach(([f, n, scale]) => { const p = pixels(f), px = draw(n, scale); let same = true;
+    expect(s).toMatch(/icon-minotaur\.png/);
+    const art = readArt(path.join(root, "scripts/icon-minotaur.png"));
+    expect([art.w, art.h]).toEqual([512, 512]);
+    FILES.forEach(([f, n, scale]) => { const p = pixels(f), px = draw(n, scale, art); let same = true;
       for (let y = 0; y < n && same; y++) for (let x = 0; x < n; x++) { const o = (y * n + x) * 4, q = p.at(x, y); if (q[0] !== px[o] || q[1] !== px[o + 1] || q[2] !== px[o + 2]) { same = false; break; } }
       expect([f, same]).toEqual([f, true]); });
   });

@@ -13,7 +13,8 @@ import { C, soft, dsp, bdy, mno, RAD, Icon, Btn, Seg, Fld, Note, Lab, CheckDot, 
    be changed later in More → Settings and Progress → Lifts.
    ================================================================ */
 
-/* the bull: the same shapes as the icon (scripts/generate-icons.mjs), on a 1024 grid */
+/* the bull: the shapes of the old icon (and the loading screen in index.html), on a 1024 grid.
+   The home-screen icon is now the minotaur picture (scripts/generate-icons.mjs, brief 95). */
 const MARK = [
   ["a", "415 348 372 400 307 406 237 368 190 301 179 222 206 161 235 238 276 289 332 314 393 318"],
   ["a2", "631 318 692 314 748 289 789 238 818 161 845 222 834 301 787 368 717 406 652 400 609 348"],
