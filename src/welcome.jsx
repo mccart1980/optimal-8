@@ -13,28 +13,13 @@ import { C, soft, dsp, bdy, mno, RAD, Icon, Btn, Seg, Fld, Note, Lab, CheckDot, 
    be changed later in More → Settings and Progress → Lifts.
    ================================================================ */
 
-/* the bull: the shapes of the old icon (and the loading screen in index.html), on a 1024 grid.
-   The home-screen icon is now the minotaur picture (scripts/generate-icons.mjs, brief 95). */
-const MARK = [
-  ["a", "415 348 372 400 307 406 237 368 190 301 179 222 206 161 235 238 276 289 332 314 393 318"],
-  ["a2", "631 318 692 314 748 289 789 238 818 161 845 222 834 301 787 368 717 406 652 400 609 348"],
-  ["b", "348 424 267 417 215 449 276 492 345 487"],
-  ["b2", "679 487 748 492 809 449 757 417 676 424"],
-  ["a", "512 318 415 348 348 420 345 512 379 607 397 670 372 737 386 813 440 852 512 863"],
-  ["a2", "512 863 584 852 638 813 652 737 627 670 645 607 679 512 676 420 609 348 512 318"],
-  ["b", "345 512 379 607 397 670 372 737 386 813 426 755 440 669 409 582"],
-  ["b2", "615 582 584 669 598 755 638 813 652 737 627 670 645 607 679 512"],
-  ["k", "386 489 478 530 474 568 399 541"],
-  ["k", "625 541 550 568 546 530 638 489"],
-  ["k", "433 753 487 768 481 805 442 796"],
-  ["k", "582 796 543 805 537 768 591 753"],
-];
-export function Mark({ size, lit, shade, ground }) {
-  const fill = { a: lit || C.markLit, a2: lit || C.markLit, b: shade || C.markShade, b2: shade || C.markShade, k: ground || C.ink };
-  return (
-    <svg viewBox="0 0 1024 1024" width={size || 132} height={size || 132} aria-hidden="true" style={{ display: "block" }}>
-      {MARK.map((m, i) => <polygon key={i} points={m[1]} style={{ fill: fill[m[0]] }} />)}
-    </svg>);
+/* (brief 96) the mark: the home-screen icon itself, the minotaur, in the phone's own icon shape
+   (its corners are about 22% of its width: the icon's shape, not a card's corner) */
+export const ICON_CORNER = 0.2237;
+export function Mark({ size }) {
+  const n = size || 132;
+  return <img src={import.meta.env.BASE_URL + "icons/icon-512.png"} alt="" aria-hidden="true" width={n} height={n}
+    style={{ display: "block", width: n, height: n, borderRadius: n * ICON_CORNER }} />;
 }
 
 /* what can run when no fight is booked: its key, its name, its length, one line */

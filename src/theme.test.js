@@ -210,6 +210,13 @@ describe("the icon: the minotaur, silver-grey on black, red eyes (brief 95)", ()
     let chest = 0; for (let x = 150; x < 360; x += 4) if (!black(m.at(x, 511))) chest++;
     expect(chest).toBeGreaterThan(40);                             // his chest runs off the bottom edge
   });
+  it("the loading flash and the welcome show the same minotaur, the icon itself (brief 96)", () => {
+    const html = read("index.html"), w = read("src/welcome.jsx");
+    expect(html).toMatch(/<div class="o8-splash"><img src="\/optimal-8\/icons\/icon-512\.png" width="132" height="132" alt="" \/><\/div>/);
+    expect(html).not.toMatch(/<polygon/);
+    expect(w).toMatch(/import\.meta\.env\.BASE_URL \+ "icons\/icon-512\.png"/);
+    expect(w).not.toMatch(/<polygon/);
+  });
   it("made by the script from the minotaur picture, and the files are what it makes", () => {
     const s = read("scripts/generate-icons.mjs");
     expect(s).toMatch(/icon-minotaur\.png/);
