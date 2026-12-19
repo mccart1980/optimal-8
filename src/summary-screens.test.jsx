@@ -101,7 +101,8 @@ describe("END WORKOUT and the summary", () => {
     expect(bar().querySelector(".o8-next").textContent).toBe("END WORKOUT");
     vi.setSystemTime(new Date(2027, 1, 16, 5, 32, 0));
     fireEvent.click(bar().querySelector(".o8-next"));
-    expect(screen.getByTestId("summary-title").textContent).toBe("WORKOUT DONE");
+    /* the end time is written just after the tap (after the card's own writes), and the title and the time follow it */
+    await waitFor(() => expect(screen.getByTestId("summary-title").textContent).toBe("WORKOUT DONE"));
     expect(screen.getByTestId("summary-headline").textContent).toBe("A new best set today.");
     expect(screen.getByTestId("sum-time").textContent).toMatch(/^Time122 min03:30 to 05:32$/);
     expect(screen.getByTestId("sum-bests").textContent).toMatch(/^New bests1/);
@@ -130,7 +131,8 @@ describe("END WORKOUT and the summary", () => {
     expect(screen.queryByTestId("workout-summary")).not.toBeInTheDocument();
     fireEvent.click(end());
     fireEvent.click(within(screen.getByTestId("end-ask")).getByRole("button", { name: "END ANYWAY" }));
-    expect(screen.getByTestId("summary-title").textContent).toBe("WORKOUT DONE");
+    expect(screen.getByTestId("workout-summary")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("summary-title").textContent).toBe("WORKOUT DONE"));
     await waitFor(() => expect(saved("o8s-log")["mSw7-tue-wkend"].at).toBe("04:40"));
   });
 });
