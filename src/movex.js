@@ -5,7 +5,7 @@ import { lowerTendons, ankleThree, shoulderThree, forearmFive } from "./tendons.
 import { primalOn } from "./primal.js";
 
 /* ================================================================
-   OPTIMAL 8 · MOVE IN EVERY PROGRAM
+   OPTIMAL FIGHTER · MOVE IN EVERY PROGRAM
 
    Prep, the camp and the transition, as Strength, Power and Physique
    runs it: from MOVE's week 1 the movement

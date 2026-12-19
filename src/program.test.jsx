@@ -40,7 +40,7 @@ describe("the programs, as the gym runs them", () => {
     expect(n.some((x) => /throw/i.test(x))).toBe(false);
   });
 
-  it("PREP opens the Sunday with the warm-up and then the four punch throws; from Optimal 8 · Move's week 1, with the movement block", () => {
+  it("PREP opens the Sunday with the warm-up and then the four punch throws; from Optimal Fighter · Move's week 1, with the movement block", () => {
     const at = (set) => CAT.filter((c) => c.set === set && c.program === "prep" && c.week === 2 && c.day === "sun" && c.edge !== false && !c.lastTen).map((c) => c.n);
     expect(at("cycle").slice(0, 2)).toEqual(["Warm-up", "The Four Punch Throws"]);
     expect(at("master").slice(0, 2)).toEqual(["The movement block", "The Four Punch Throws"]);
@@ -127,7 +127,7 @@ describe("the programs, as the gym runs them", () => {
   it("runs Monday's dips and ring rows and the arms circuit before the base, in PREP and in CAMP", () => {
     ["prep", "camp"].forEach((p) => {
       const n = names(p, 2, "mon");
-      /* the master season runs Optimal 8 · Move: its movement block in the warm-up's place */
+      /* the master season runs Optimal Fighter · Move: its movement block in the warm-up's place */
       expect(before(n, "The movement block", "Dips + Ring Rows")).toBe(true);
       expect(before(n, "Dips + Ring Rows", "The Arms Circuit")).toBe(true);
       expect(before(n, "The Arms Circuit", p === "prep" ? "Base — easy, nose only" : "Easy, nose only")).toBe(true);

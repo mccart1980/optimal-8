@@ -17,7 +17,7 @@ import { prepSess, prepRx, psqOf } from "./prep.js";
 import { armsCircuit } from "./circuits.js";
 
 /* ================================================================
-   OPTIMAL 8 · STRENGTH, POWER AND PHYSIQUE — the proof.
+   OPTIMAL FIGHTER · STRENGTH, POWER AND PHYSIQUE — the proof.
    1 · the season: picked inside a Prep, the Prep carries on to its
        test day and the twelve weeks start the Monday after; on repeat;
        a cycle that's running carries on; START NOW and START AGAIN; a
@@ -500,7 +500,7 @@ describe("9 · the abs, the traps, the rear delts and the neck", () => {
     expect(sppMd).toMatch(/\*\*Chest-supported rear-delt raise\*\* — 3 × 15–20\. Rest 60 seconds\./);
     expect(sppMd).toMatch(/\| Wednesday \| \*\*Physique A\*\* — chest and back for size, rear delts and cable crunches/);
   });
-  it("the week's minutes and the document: before Optimal 8 · Move, Monday 71 to 75, Wednesday 75, Thursday 89 to 93; the document's table is the trim's — Monday ~75, Wednesday ~83, Thursday ~98, about ten and a quarter hours with the easy hour", () => {
+  it("the week's minutes and the document: before Optimal Fighter · Move, Monday 71 to 75, Wednesday 75, Thursday 89 to 93; the document's table is the trim's — Monday ~75, Wednesday ~83, Thursday ~98, about ten and a quarter hours with the easy hour", () => {
     const mv = (w) => Object.assign({}, sppRx(w), { mw: 1 });
     expect([1, 5, 9].map((w) => sppSess("mon").m(sppRx(w)))).toEqual([71, 75, 75]);
     expect([1, 5, 9].map((w) => sppSess("mon").m(mv(w)))).toEqual([77, 81, 81]);
@@ -556,7 +556,7 @@ describe("10 · the pressure rounds and the ab finishes", () => {
     expect(sppMd).toMatch(/\| Tuesday \|[^\n]*then 6-second bursts and the pressure rounds on the assault bike, then rows and dips and the ab wheel \| ~90 min \|/);
     expect(sppMd).toMatch(/two weeks running, the Saturday easy hour comes out first\. If it happens again, two more weeks running, the pressure rounds come out too, for the rest of the twelve weeks\./);
   });
-  it("Thursday's ab finish: before Optimal 8 · Move, the side plank back to back with the dead bug; from its week 1, the Copenhagen plank, 2 × 20–30 s each side, 30 seconds between, last, with its level; from the tendon work's week 1, the hip pair", () => {
+  it("Thursday's ab finish: before Optimal Fighter · Move, the side plank back to back with the dead bug; from its week 1, the Copenhagen plank, 2 × 20–30 s each side, 30 seconds between, last, with its level; from the tendon work's week 1, the hip pair", () => {
     const thu = names(1, "thu");
     /* from 14 December the hip pair closes the session, the sit-up back to back with the shrug in front of it */
     expect(thu.slice(-3)).toEqual(["Trap Bar Shrug + Weighted Decline Sit-Up", "Copenhagen lifts", "Star side plank"]);
@@ -574,9 +574,9 @@ describe("10 · the pressure rounds and the ab finishes", () => {
     expect(items("thu", "Side Plank + Dead Bug", 4).map((i) => i.s)).toEqual(["1 × 30–45 s each side", "1 × 10 each side · slow"]);
     expect(block("thu", "Side Plank + Dead Bug").m).toBe(5);
     expect(sppMd).toMatch(/10\. \*\*The hip pair\*\* — about 5 minutes, at your levels\. Rest 20 seconds between sets\./);
-    expect(sppMd).toMatch(/Before Optimal 8 · Move the finish was the side plank, 2 × 30–45 seconds each side, back to back with the dead bug, 2 × 10 each side, 30 seconds after each pair\. From Optimal 8 · Move's week 1 to Monday 23 November it was the Copenhagen plank, 2 × 20–30 seconds each side\./);
+    expect(sppMd).toMatch(/Before Optimal Fighter · Move the finish was the side plank, 2 × 30–45 seconds each side, back to back with the dead bug, 2 × 10 each side, 30 seconds after each pair\. From Optimal Fighter · Move's week 1 to Monday 23 November it was the Copenhagen plank, 2 × 20–30 seconds each side\./);
   });
-  it("Saturday's ab finish: the side plank until Optimal 8 · Move, the Copenhagen plank from its week 1, then the landmine rotation in added kilos — before the 4 × 4 until the trim, the session's end from it; neither comes off on a red morning", () => {
+  it("Saturday's ab finish: the side plank until Optimal Fighter · Move, the Copenhagen plank from its week 1, then the landmine rotation in added kilos — before the 4 × 4 until the trim, the session's end from it; neither comes off on a red morning", () => {
     const sat = names(1, "sat");
     /* from 14 December: the pull-ups, the landmine rotation, then the leg raise on its own (THE CUTS), then the hip pair, which closes the session */
     expect(sat.slice(-6)).toEqual(["The 4 × 4 Intervals", "Pull-Up", "Landmine Rotation", "Hanging Leg Raise", "Copenhagen lifts", "Star side plank"]);
@@ -589,7 +589,7 @@ describe("10 · the pressure rounds and the ab finishes", () => {
     expect(items("sat", "Copenhagen Plank, Knee or Ankle", 12)[0].s).toMatch(/^1 ×/);
     expect(shown(Object.assign({}, sppRx(1), { mw: 1, tw: 1 })).filter((n) => /Copenhagen|Side Plank|Hip Pair/.test(n))).toEqual(["The Hip Pair"]);
     expect(sppMd).toMatch(/10\. \*\*The hip pair\*\* — the Copenhagen lifts and the star side plank, 2 × 4 each side of each, at your levels, as on Thursday/);
-    expect(sppMd).toMatch(/Before Optimal 8 · Move it was the side plank, 2 × 30–45 seconds each side; then, until Monday 23 November, the Copenhagen plank, 2 × 20–30 seconds each side\./);
+    expect(sppMd).toMatch(/Before Optimal Fighter · Move it was the side plank, 2 × 30–45 seconds each side; then, until Monday 23 November, the Copenhagen plank, 2 × 20–30 seconds each side\./);
     const sp = items("sat", "Side Plank", 1)[0], lr = items("sat", "Landmine Rotation", 1)[0];
     expect([sp.id, sp.k, sp.s, block("sat", "Side Plank").rt]).toEqual(["s_splank", "chk", "2 × 30–45 s each side", 30]);
     expect([lr.id, lr.k, lr.s, lr.sets, lr.reps, block("sat", "Landmine Rotation").rt]).toEqual(["s_landrot", "wr", "3 × 6–8 each side · controlled", 3, "6–8/side", 60]);
@@ -732,7 +732,7 @@ describe("12 · more power: Monday's box jumps and Thursday's five sled runs", (
     /* the power block's jumps after each double are still there, on top, after each of THE CUTS' three doubles */
     expect(card(11, "mon", "Back Squat").pres).toBe("3 × 2 · 95% · Rest 90 s · 3 box jumps · rest 2:00");
   });
-  it("Monday's warm-up, before Optimal 8 · Move, is the bike and the hold: five minutes, the box jumps no longer in it; from its week 1 the movement block, 11 minutes", () => {
+  it("Monday's warm-up, before Optimal Fighter · Move, is the bike and the hold: five minutes, the box jumps no longer in it; from its week 1 the movement block, 11 minutes", () => {
     expect(SPPROTO.S_WU_MON.s).toBe("5 min · Mon");
     expect(SPPROTO.S_WU_MON.i.map((x) => x[0])).toEqual(["Easy bike", "Spanish squat hold"]);
     /* the first card is the pre-camp check, shown only in the week before a camp; the warm-up follows it */
@@ -776,7 +776,7 @@ describe("12 · more power: Monday's box jumps and Thursday's five sled runs", (
     expect([1, 4, 5, 9, 12].map((w) => sppSess("mon").m(sppRx(w)))).toEqual([71, 58, 75, 75, 77]);
     expect([1, 4, 5, 9, 12].map((w) => sppSess("thu").m(sppRx(w)))).toEqual([89, 68, 93, 93, 66]);
     expect(sppMd).toMatch(/\| Monday \| \*\*Lower strength\*\* — the movement block, box jumps, the lower pushes, then the squat heavy,[^\n]*\| ~75 min \|/);
-    expect(sppMd).toMatch(/\*\*The movement block · 8 minutes\*\* — hips, knees and lower back\n\n1\. \*\*Easy bike\*\*, 2 minutes\.\n2\. \*\*90\/90 hip switches\*\*[^\n]*\n3\. \*\*Three easy box jumps\*\*, at half effort, from Monday 23 November[^\n]*\n\nEvery move, its levels and the reasons are in Optimal 8 · Move\. Before its week 1 this was the warm-up: the easy bike for 3 minutes and the Spanish squat hold, 2 × 30 seconds\. Until Monday 23 November the block was 11 minutes, with the Spanish squat hold, 3 × 45 seconds; the knee pushes do its job harder\.\n\n\*\*The session\*\*\n\n1\. \*\*Box jump\*\* — 4 × 3, all twelve weeks\. Rest 60 seconds\./);
+    expect(sppMd).toMatch(/\*\*The movement block · 8 minutes\*\* — hips, knees and lower back\n\n1\. \*\*Easy bike\*\*, 2 minutes\.\n2\. \*\*90\/90 hip switches\*\*[^\n]*\n3\. \*\*Three easy box jumps\*\*, at half effort, from Monday 23 November[^\n]*\n\nEvery move, its levels and the reasons are in Optimal Fighter · Move\. Before its week 1 this was the warm-up: the easy bike for 3 minutes and the Spanish squat hold, 2 × 30 seconds\. Until Monday 23 November the block was 11 minutes, with the Spanish squat hold, 3 × 45 seconds; the knee pushes do its job harder\.\n\n\*\*The session\*\*\n\n1\. \*\*Box jump\*\* — 4 × 3, all twelve weeks\. Rest 60 seconds\./);
     expect(sppMd).toMatch(/3\. \*\*Back squat\*\* — the table's sets and percentages/);
     expect(sppMd).toMatch(/11\. \*\*Chest-supported rear-delt raise\*\*/);
     expect(sppMd).toMatch(/1\. \*\*Heavy sled sprint\*\* — 5 × 20 metres\. Rest 2 minutes\. Load 40–60% of your bodyweight on the sled\./);
@@ -893,7 +893,7 @@ describe("14 · Tuesday's landmine rotation", () => {
     expect([countsOn(b, "2026-11-10"), countsOn(b, "2026-11-17")]).toEqual([false, true]);
     expect(sppSess("tue").b.filter((x) => x.L).map((x) => x.L).filter((L, i, a) => a.indexOf(L) !== i)).toEqual([]);
   });
-  it("Tuesday about 96 minutes before Optimal 8 · Move, 98 with it; the week about nine and three-quarter hours with it and the easy hour; the title lines name it", () => {
+  it("Tuesday about 96 minutes before Optimal Fighter · Move, 98 with it; the week about nine and three-quarter hours with it and the easy hour; the title lines name it", () => {
     expect([1, 4, 5, 8, 9, 12].map((w) => sppSess("tue").m(sppRx(w)))).toEqual([92, 80, 98, 80, 99, 89]);
     const week = (w) => ["mon", "tue", "wed", "thu", "sat", "sun"].reduce((a, d) => a + sppSess(d).m(sppRx(w)), 0);
     expect([1, 5, 9].map(week)).toEqual([496, 512, 513]);

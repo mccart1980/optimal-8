@@ -17,7 +17,7 @@ import { theBrace } from "./circuits.js";
 import { jumpGate, JUMP_GATE_LINE, JUMP_GATE_PUSHES } from "./safety.js";
 
 /* ================================================================
-   OPTIMAL 8 · MOVE — the data: its weeks and phases, the levels, the
+   OPTIMAL FIGHTER · MOVE — the data: its weeks and phases, the levels, the
    fifteen standards and the keep, the Jefferson curl's gate, the
    evening routines, and what it changes in Strength, Power and Physique
    ================================================================ */
@@ -27,7 +27,7 @@ const block = (d, n) => sppSess(d).b.find((b) => (typeof b.n === "function" ? b.
 const shown = (d, rx) => sppSess(d).b.filter((b) => b.L && !(b.hide && b.hide(rx))).map((b) => (typeof b.n === "function" ? b.n(rx) : b.n));
 const v = (x, rx) => (typeof x === "function" ? x(rx) : x);
 
-describe("Optimal 8 · Move · its weeks", () => {
+describe("Optimal Fighter · Move · its weeks", () => {
   it("week 1 is Monday 16 November; the weeks before it have none; any day of a week is that week; Settings can move it", () => {
     expect(MOVE_SINCE).toBe("2026-11-16");
     expect(["2026-11-02", "2026-11-09", "2026-11-15"].map((d) => moveWeekOf(d, MOVE_SINCE))).toEqual([null, null, null]);
@@ -47,7 +47,7 @@ describe("Optimal 8 · Move · its weeks", () => {
   });
 });
 
-describe("Optimal 8 · Move · the levels", () => {
+describe("Optimal Fighter · Move · the levels", () => {
   it("every move starts at level 1, a step stays inside its levels, and the line names the level", () => {
     expect(LEVEL_KEY).toBe("move-lv");
     /* 21 moves with levels, and from 14 December the eight primal ladders (src/primal.test.js) */
@@ -77,7 +77,7 @@ describe("Optimal 8 · Move · the levels", () => {
   });
 });
 
-describe("Optimal 8 · Move · the fifteen standards", () => {
+describe("Optimal Fighter · Move · the fifteen standards", () => {
   const ALL_MET = { mv1: "10", mv2_r: "20", mv2_l: "25", mv3: "120", mv4_r: "y", mv4_l: "y", mv4_sw: "y", mv5: "y", mv6: "y", mv7_r: "0", mv7_l: "-2",
     mv8_r: "12", mv8_l: "13", mv9: "60", mv10_r: "25", mv10_l: "25", mv11: "180", mv12_r: "y", mv12_l: "y", mv13_r: "50", mv13_l: "55", mv14_r: "72", mv14_l: "78", mv15_r: "y", mv15_l: "y" };
   const g = (o) => (id) => (o[id] == null ? "" : o[id]);
@@ -111,7 +111,7 @@ describe("Optimal 8 · Move · the fifteen standards", () => {
   });
 });
 
-describe("Optimal 8 · Move · the targets put right, and YOUR END", () => {
+describe("Optimal Fighter · Move · the targets put right, and YOUR END", () => {
   const T = (id) => MOVE_TESTS.find((x) => x.id === id);
   const g = (o) => (id) => (o[id] == null ? "" : o[id]);
   it("the seated turn is 50° each way; the neck turn 70° each way, within 10° of each other, in degrees; the deep squat's back flat", () => {
@@ -161,7 +161,7 @@ describe("Optimal 8 · Move · the targets put right, and YOUR END", () => {
   });
 });
 
-describe("Optimal 8 · Move · the Jefferson curl's gate", () => {
+describe("Optimal Fighter · Move · the Jefferson curl's gate", () => {
   const ok = { backHold: "120", palms: "n", toeCm: "0", backScores: ["0", "0", "0", "0"] };
   it("a back hold of 2 minutes, fingertips to the floor, and four weeks with no back pain at all", () => {
     expect(jeffersonGate(ok)).toBe(true);
@@ -175,7 +175,7 @@ describe("Optimal 8 · Move · the Jefferson curl's gate", () => {
   });
 });
 
-describe("Optimal 8 · Move · the movement block, every gym morning", () => {
+describe("Optimal Fighter · Move · the movement block, every gym morning", () => {
   const DAYS = { mon: ["S_MV_MON", 11, "hips, knees and lower back", "S_WU_MON", 5], tue: ["S_MV_TUE", 8, "lower back and shoulders"], wed: ["S_MV_WED", 9, "hips, ankles and overhead"],
     thu: ["S_MV_THU", 12, "hips, balance and sprint prep"], sat: ["S_MV_SAT", 11, "mid-back, shoulders and Achilles"], sun: ["S_MV_SUN", 10, "the whole body"] };
   it("from MOVE week 1 the first block is the day's movement block, its minutes the document's; before it, the old warm-up", () => {
@@ -245,14 +245,14 @@ describe("Optimal 8 · Move · the movement block, every gym morning", () => {
   });
 });
 
-describe("Optimal 8 · Move · what it changes in the sessions", () => {
+describe("Optimal Fighter · Move · what it changes in the sessions", () => {
   it("Monday's standing calf raise: heavier and slower from MOVE week 1, the same time", () => {
     const calf = (rx) => block("mon", "Standing Calf Raise + Hanging Leg Raise").items(rx)[0];
     expect([calf(mv(1, 1)).s, calf(mv(1, 1)).reps]).toEqual(["3 × 6–10 · 3 s up, 3 s down, 2 s at the bottom", "6–10"]);
     expect([calf(sppRx(1)).s, calf(sppRx(1)).reps]).toEqual(["3 × 10–15 · 2 s at the bottom", "10–15"]);
     expect(block("mon", "Standing Calf Raise + Hanging Leg Raise").m).toBe(6);
     expect(sppMd).toMatch(/\*\*Towel calf raise\*\*, 3 × 6–10, back to back with 8\./);
-    expect(sppMd).toMatch(/Before Monday 23 November it was the standing calf raise without the towel or the pause at the top; before Optimal 8 · Move, 3 × 10–15\./);
+    expect(sppMd).toMatch(/Before Monday 23 November it was the standing calf raise without the towel or the pause at the top; before Optimal Fighter · Move, 3 × 10–15\./);
     expect(moveMd).toMatch(/3 × 6–10, 3 seconds up and 3 seconds down, 2 seconds at the bottom stretch/);
   });
   it("Thursday: the Copenhagen plank in place of the side plank and dead bug, only from MOVE week 1", () => {
@@ -304,7 +304,7 @@ describe("Optimal 8 · Move · what it changes in the sessions", () => {
   });
 });
 
-describe("Optimal 8 · Move · the evenings", () => {
+describe("Optimal Fighter · Move · the evenings", () => {
   it("RANGE FOR MOVE: 26 cards, about 21 minutes; the hamstring, cross-body and doorway stretches and one-leg balance in; the couch and hamstring at 2 minutes a side; RANGE itself unchanged for the other programs", () => {
     expect(MOVE_RANGE_CARDS.length).toBe(26);
     expect(ROUTINE_MINS.moveRange).toBe(21);
@@ -320,7 +320,7 @@ describe("Optimal 8 · Move · the evenings", () => {
     expect(n.slice(24)).toEqual(["DOORWAY CHEST STRETCH — RIGHT ARM", "DOORWAY CHEST STRETCH — LEFT ARM"]);
     expect(n.some((x) => /THREAD|SQUAT-TO-STAND|SLEEPER|WALL SLIDE|STIFFEST SPOT|COSSACK|AIRPLANE/.test(x))).toBe(false);
     expect(RANGE_CARDS.map((c) => c.n).some((x) => /THREAD/.test(x))).toBe(true);
-    expect(homeMd).toMatch(/## RANGE FOR MOVE · five evenings a week · about 21 minutes · Optimal 8 · Move/);
+    expect(homeMd).toMatch(/## RANGE FOR MOVE · five evenings a week · about 21 minutes · Optimal Fighter · Move/);
     /* the balance cards show your balance level */
     expect(moveRangeCards({ mv_balance: 2 }).filter((c) => c.level).map((c) => [c.n, c.level])).toEqual([
       ["ONE-LEG BALANCE — RIGHT LEG", "LEVEL 2 OF 3 — Eyes closed"], ["ONE-LEG BALANCE — LEFT LEG", "LEVEL 2 OF 3 — Eyes closed"]]);
@@ -357,7 +357,7 @@ describe("Optimal 8 · Move · the evenings", () => {
   });
 });
 
-describe("Optimal 8 · Move · the tendon work, from Monday 23 November", () => {
+describe("Optimal Fighter · Move · the tendon work, from Monday 23 November", () => {
   const tw = (w, t, extra) => mv(w, 2, Object.assign({ tw: t }, extra || {}));
   const pushes = (d) => sppSess(d).b.find((b) => b.n === "The Lower Pushes");
   it("its week 1 is Monday 23 November; before it, none; the first two weeks at 8 out of 10, then as hard as you can; a red day at half effort; the tendon gate at 7", () => {
@@ -445,8 +445,8 @@ describe("Optimal 8 · Move · the tendon work, from Monday 23 November", () => 
     expect(b.slice(5, 9)).toEqual(["OVERHEAD LIFT-OFFS", "SHOULDER PUSHES", "WRIST PUSHES", "TURN-IN LIFTS"]);
     expect(sessionCards("B", 3, {}, 0).map((c) => c.n)).toContain("TURN-OUT LIFTS");
     expect(sessionCards("A", 3, {}, 1).length).toBe(SESSION_A_CARDS.length);
-    expect(homeMd).toMatch(/## THE UPPER PUSHES · Tuesday and Thursday evenings before RANGE, and in Session B · about 8 minutes · Optimal 8 · Move/);
-    expect(homeMd).toMatch(/## SESSION B · Sunday evening · about 30 minutes; 35 minutes with the upper pushes · Optimal 8 · Move/);
+    expect(homeMd).toMatch(/## THE UPPER PUSHES · Tuesday and Thursday evenings before RANGE, and in Session B · about 8 minutes · Optimal Fighter · Move/);
+    expect(homeMd).toMatch(/## SESSION B · Sunday evening · about 30 minutes; 35 minutes with the upper pushes · Optimal Fighter · Move/);
   });
   it("the document: the tendon work, its rules and its time", () => {
     /* from 14 December the tendon system (src/tendons.test.js); the pushes kept as they were, for the transition and the camp's final week */
@@ -463,7 +463,7 @@ describe("Optimal 8 · Move · the tendon work, from Monday 23 November", () => 
   });
 });
 
-describe("Optimal 8 · Move · in every program — Prep, the camp and the transition", () => {
+describe("Optimal Fighter · Move · in every program — Prep, the camp and the transition", () => {
   const PAGE = { prep: (d) => prepSess(d), camp: (d) => campSess(d, {}) };
   const page = (prog, d) => withMove(prog, d, PAGE[prog](d));
   const rxOf = (mw, tw, extra) => Object.assign({}, prepRx(3), { mw, tw }, extra || {});
@@ -592,8 +592,8 @@ describe("Optimal 8 · Move · in every program — Prep, the camp and the trans
     expect(C.why({ tw: 0 })).toMatch(/the tendon holds carry on/);
   });
   it("the documents: each program's page says how MOVE lays over it, and MOVE's own says it runs in every program", () => {
-    expect(prepMd).toMatch(/^## OPTIMAL 8 · MOVE AND ITS TENDON WORK — IN PREP TOO$/m);
-    expect(campMd).toMatch(/^## OPTIMAL 8 · MOVE AND ITS TENDON WORK — IN THE CAMP TOO$/m);
+    expect(prepMd).toMatch(/^## OPTIMAL FIGHTER · MOVE AND ITS TENDON WORK — IN PREP TOO$/m);
+    expect(campMd).toMatch(/^## OPTIMAL FIGHTER · MOVE AND ITS TENDON WORK — IN THE CAMP TOO$/m);
     expect(campMd).toMatch(/\*\*The camp's final week\*\* runs as the camp has it, with one dose of each/);
     expect(moveMd).toMatch(/^## MOVE IN EVERY PROGRAM/m);
     /* from 14 December the upper pushes stay only where the tendon system doesn't run; the transition has the home pushes (brief 48) */

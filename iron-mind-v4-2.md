@@ -2,7 +2,7 @@
 
 **RETIRED on 20 November 2026.** Iron Mind is no longer in the app. The 60-second settle after the intervals stays on the training pages. This document stays in the repository as the record of what it was.
 
-*Runs inside Optimal 8 Fighter. One app, one day, one streak.*
+*Runs inside Optimal Fighter Classic. One app, one day, one streak.*
 
 **One page runs the day. Three curricula run the years: meditation, breath, hardship. Each has stages, gates and a ceiling, and each week you know exactly what's yours.**
 
@@ -20,7 +20,7 @@ It costs 20–30 minutes a day, most of it sitting down, plus one hardship sessi
 | Slow breathing only; everything stimulating out. | Four stages of breath, from foundation to the heavy tools — with the gates that make the heavy tools safe, and the bridge practice that earns them. |
 | Hardship cut to one optional line. | The ladder is back — cold, heat, silence, holds, the hungry hour — plus the five weekly tests and the Crossover gap, the only number that proves any of this transferred. |
 | Three numbers. | Four. The fourth is the Crossover gap. |
-| A second app with its own Today. | No second app. The drills that happen inside training sessions are written on the Optimal 8 Fighter session pages and run from that app; the seated practices, the pacer, the sit timer and the numbers live in the same app's IRON tab. |
+| A second app with its own Today. | No second app. The drills that happen inside training sessions are written on the Optimal Fighter Classic session pages and run from that app; the seated practices, the pacer, the sit timer and the numbers live in the same app's IRON tab. |
 | The one-page day, the floor, never miss twice, the Thoughts page, the Day's Work page. | Unchanged. That's the spine, and it stays simple. |
 
 ---
@@ -34,7 +34,7 @@ Your stage (Progression page) decides what goes in the three slots marked ★. E
 1. **Three physiological sighs.** Full breath in through the nose, a second short sip on top, one long slow exhale through the mouth, longer than the inhale. Three times. The fastest reliable way to bring the body down, and you're rehearsing the rescue tool while calm so it's automatic under stress.
 2. **The one thing.** Sixty seconds, in your head, four questions in order: *What is the one thing that, done today, makes the day a win?* → *See it done.* → *What's most likely to stop me?* → *When that happens, I will…* Marcus Aurelius did a version of this at dawn every day; the modern research on if-then planning shows it roughly doubles the odds a hard intention gets acted on.
 
-**IN THE SESSION · free — written on the Optimal 8 Fighter session pages, run from that app**
+**IN THE SESSION · free — written on the Optimal Fighter Classic session pages, run from that app**
 
 Nose breathing and Ujjayi on everything easy; round-recovery breathing in every fight-sim rest; the 60-second settle after the last interval on Tuesday and Thursday; the post-max sit after Sunday's rounds; and this week's hardship test, wherever it rides. None of it is looked up here. It's on the page of the session it belongs to, and the app puts it in front of you at the moment it happens.
 
@@ -267,7 +267,7 @@ Each **replaces** a finisher or rides an existing session — never added on top
 
 ### THE COLLISION RULES — precedence, fixed
 
-1. **Optimal 8 Fighter owns your body's budget.** Iron Mind attaches to what remains; its only standalone claims are seated minutes and the shower.
+1. **Optimal Fighter Classic owns your body's budget.** Iron Mind attaches to what remains; its only standalone claims are seated minutes and the shower.
 2. **Cold:** weekdays in the after-work shower. Never within the hour before training. Weekends, not within four hours after the session — cold straight after lifting blunts the adaptation you just paid for — so Saturday and Sunday cold is evening cold. Hell Week's cold finishes are fine; there's no lifting adaptation that week to blunt.
 3. **Holds and cold never together.**
 4. **Fasts:** none in a training week beyond the hungry hour. Extended fasts happen on Hell Week day six only — never in a training week; they fight the 5pm feeds that run your weekend.
@@ -338,7 +338,7 @@ The training cycle and this program don't have to line up; when the training pro
 3. **BOLT** — Sunday morning.
 4. **The Crossover gap** — this week's test: where the mind quit, where the body quit, the difference. Closing over months is the only real evidence any of this arrived where you fight.
 
-Ten seconds each, in the Optimal 8 app's IRON tab. If a fifth number ever appears, something has wandered.
+Ten seconds each, in the Optimal Fighter app's IRON tab. If a fifth number ever appears, something has wandered.
 
 ---
 

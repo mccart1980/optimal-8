@@ -7,7 +7,7 @@ import { lmPush, SPLEEFT_FAST, ARMS_THIRD, BIKE_THIRD, ROUNDS_LIB, ERG_ROUNDS_LI
 import { primalOn } from "./primal.js";
 
 /* ================================================================
-   OPTIMAL 8 · PREP — as data
+   OPTIMAL FIGHTER · PREP — as data
 
    Three blocks with one job each: ACCUMULATE (volume, base, tissue,
    size, movement), INTENSIFY (heavy, paused then fast, the top

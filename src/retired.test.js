@@ -15,13 +15,13 @@ import { prepSess } from "./prep.js";
 import { campSess } from "./camp.js";
 
 /* ================================================================
-   OPTIMAL 8 FIGHTER AND HELL WEEK, RETIRED on 23 November 2026. With
+   OPTIMAL FIGHTER CLASSIC AND HELL WEEK, RETIRED on 23 November 2026. With
    no fight booked, Strength, Power and Physique or Prep runs; a booked
    fight runs the camp. Fighter can't be picked, nothing lays new work
    over its old pages, and Hell Week is gone from Iron Mind with it.
    ================================================================ */
 
-describe("Optimal 8 Fighter, retired", () => {
+describe("Optimal Fighter Classic, retired", () => {
   it("can't be picked: the welcome offers Strength, Power and Physique and Prep", () => {
     expect(RUNS.map((r) => r[0])).toEqual(["spp", "prep"]);
   });
@@ -34,9 +34,9 @@ describe("Optimal 8 Fighter, retired", () => {
     expect(Object.keys(OPROTO).filter((k) => /_F$/.test(k))).toEqual([]);
   });
   it("its document says it's retired, and the others no longer offer it", () => {
-    expect(fighterMd).toMatch(/^\*\*RETIRED on 23 November 2026\.\*\* Optimal 8 Fighter and its Hell Week are no longer in the app/m);
-    expect(guideMd).toMatch(/Optimal 8 Fighter, the classic, was retired on 23 November 2026\./);
-    expect(guideMd).not.toMatch(/Or \*\*Optimal 8 Fighter\*\*/);
+    expect(fighterMd).toMatch(/^\*\*RETIRED on 23 November 2026\.\*\* Optimal Fighter Classic and its Hell Week are no longer in the app/m);
+    expect(guideMd).toMatch(/Optimal Fighter Classic was retired on 23 November 2026\./);
+    expect(guideMd).not.toMatch(/Or \*\*Optimal Fighter Classic\*\*/);
     expect(guideMd).toMatch(/It runs in every program from Monday 16 November: Strength, Power and Physique, Prep, the camp and the transition\./);
     expect(moveMd).toMatch(/MOVE and its tendon work run in Prep, the camp and the transition as they do in Strength, Power and Physique\./);
     expect(campMd).toMatch(/Prep and Strength, Power and Physique are untouched\./);

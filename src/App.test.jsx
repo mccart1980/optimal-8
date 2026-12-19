@@ -54,7 +54,7 @@ async function mount(extra) {
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
 
-describe("Optimal 8", () => {
+describe("Optimal Fighter", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(WED);

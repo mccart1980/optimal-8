@@ -796,7 +796,7 @@ describe("Strength, Power and Physique: the abs moved up, and the pairs", () => 
 });
 
 describe("the documents", () => {
-  it("Optimal 8 · Move: primal movement's section, the evenings at the app's minutes, the home pushes at the app's minutes, three sessions a week on the tendon map, the field check put right", () => {
+  it("Optimal Fighter · Move: primal movement's section, the evenings at the app's minutes, the home pushes at the app's minutes, three sessions a week on the tendon map, the field check put right", () => {
     expect(moveMd).toMatch(/^## PRIMAL MOVEMENT · FROM MONDAY 14 DECEMBER$/m);
     expect(moveMd).toMatch(/\| Monday, Tuesday, Thursday, Friday, Saturday \| \*\*PRIMAL PRACTICE\*\*, then \*\*RANGE\*\* \| 11, then 25 \|/);
     expect(moveMd).toMatch(/\| Wednesday \| \*\*PRIMAL FLOW A\*\* · the hips and the floor · in Session A's place \| 37 \|/);
@@ -817,7 +817,7 @@ describe("the documents", () => {
     expect(moveMd).not.toMatch(/\| Ido Portal, GMB, Animal Flow \| Movement practice, floor work \| No trials \|/);
     ["Buxton J.D. et al.", "Matthews M.J. et al.", "Radovanovic G. et al."].forEach((a) => expect([a, moveMd.includes("- " + a)]).toEqual([a, true]));
   });
-  it("Optimal 8 · Move's week for the evenings is the app's: each program's home pushes on the evenings the app runs them", () => {
+  it("Optimal Fighter · Move's week for the evenings is the app's: each program's home pushes on the evenings the app runs them", () => {
     const sec = moveMd.slice(moveMd.indexOf("### THE HOME PUSHES · from Monday 14 December"));
     expect(sec).toMatch(/\| Monday \| — \| The hip pair at home \| 5 \|/);
     expect(sec).toMatch(/\| Tuesday \| The shoulder pushes · the hip pair at home \| The shoulder pushes \| 9 · 5 \|/);
@@ -843,10 +843,10 @@ describe("the documents", () => {
     expect(guideMd).toMatch(/\*\*The abs and the pairs in Strength, Power and Physique\*\*, from Monday 14 December:/);
   });
   it("the routines' document: each new routine under its own heading, its minutes in it", () => {
-    ["## PRIMAL PRACTICE · five evenings a week · about 11 minutes · Optimal 8 · Move", "## RANGE FROM 14 DECEMBER · five evenings a week · about 25 minutes · Optimal 8 · Move",
-      "## PRIMAL FLOW A · Wednesday evening · about 37 minutes · Optimal 8 · Move", "## PRIMAL FLOW B · Sunday evening · about 31 minutes · Optimal 8 · Move",
-      "## THE HOME PUSHES — SHOULDER · one evening a week · about 9 minutes · Optimal 8 · Move", "## THE HOME PUSHES — CALF AND KNEE · one evening a week · about 10 minutes · Optimal 8 · Move",
-      "## THE HOME PUSHES — ANKLE · one evening a week · about 10 minutes · Optimal 8 · Move", "## THE HOME PUSHES — FOREARM · one evening a week · about 14 minutes · Optimal 8 · Move",
-      "## THE HIP PAIR AT HOME · one evening a week · about 5 minutes · Optimal 8 · Move"].forEach((h) => expect([h, homeMd.includes("\n" + h + "\n")]).toEqual([h, true]));
+    ["## PRIMAL PRACTICE · five evenings a week · about 11 minutes · Optimal Fighter · Move", "## RANGE FROM 14 DECEMBER · five evenings a week · about 25 minutes · Optimal Fighter · Move",
+      "## PRIMAL FLOW A · Wednesday evening · about 37 minutes · Optimal Fighter · Move", "## PRIMAL FLOW B · Sunday evening · about 31 minutes · Optimal Fighter · Move",
+      "## THE HOME PUSHES — SHOULDER · one evening a week · about 9 minutes · Optimal Fighter · Move", "## THE HOME PUSHES — CALF AND KNEE · one evening a week · about 10 minutes · Optimal Fighter · Move",
+      "## THE HOME PUSHES — ANKLE · one evening a week · about 10 minutes · Optimal Fighter · Move", "## THE HOME PUSHES — FOREARM · one evening a week · about 14 minutes · Optimal Fighter · Move",
+      "## THE HIP PAIR AT HOME · one evening a week · about 5 minutes · Optimal Fighter · Move"].forEach((h) => expect([h, homeMd.includes("\n" + h + "\n")]).toEqual([h, true]));
   });
 });

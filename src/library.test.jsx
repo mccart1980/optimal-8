@@ -7,7 +7,7 @@ import { sessionCatalog } from "./App.jsx";
    card's checklist rows and a round card's parts each name one too.
    `npm run build` runs this first and stops if it fails. The weekly
    check is the week's numbers, not an exercise, and is left out.
-   Optimal 8 Fighter was retired on 23 November 2026, and its pages are
+   Optimal Fighter Classic was retired on 23 November 2026, and its pages are
    no longer in the catalog. The activation's three sighs show
    home-routines.md's THREE BIG SIGHS words and no library entry: the
    only row allowed through. */

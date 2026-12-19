@@ -1,4 +1,4 @@
-# FUEL — OPTIMAL 8 · THE MENU
+# FUEL — OPTIMAL FIGHTER · THE MENU
 
 **Every feed of the day, three to six ways, all matched to the number the feed has to hit. Pick by the slot, not by the day. The times don't move, the totals don't move; only what's on the plate does.**
 

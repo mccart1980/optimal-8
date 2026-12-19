@@ -36,7 +36,7 @@ describe("the welcome: a phone with nothing saved", () => {
 
     expect(step()).toBe("Step 2 of 4");
     expect(welcome().getByText("What do you want to run?")).toBeInTheDocument();
-    /* Optimal 8 Fighter was retired on 23 November 2026: two to choose from */
+    /* Optimal Fighter Classic was retired on 23 November 2026: two to choose from */
     expect(runs()).toEqual([["spp", "true"], ["prep", "false"]]);
     fireEvent.click(welcome().getByRole("button", { name: "CONTINUE" }));
 

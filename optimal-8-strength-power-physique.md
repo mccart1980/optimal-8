@@ -1,4 +1,4 @@
-# OPTIMAL 8 · STRENGTH, POWER AND PHYSIQUE
+# OPTIMAL FIGHTER · STRENGTH, POWER AND PHYSIQUE
 
 **Twelve weeks to make you as strong, as explosive and as muscular as you can be, six days a week, with the base of your engine built underneath. It runs in three blocks — size, then strength, then power — and every block keeps all three going. It's its own programme, beside Prep: Settings → Fight booked? No → What runs → STRENGTH, POWER, PHYSIQUE. Prep doesn't change.**
 
@@ -10,9 +10,9 @@ Picked while a Prep is running, the Prep carries on to its test day and the twel
 
 Six sessions: four heavy or fast, two for size with an easy run after, and an easy hour on the bike on Saturday evening. Friday is off. About ten and a quarter hours a week. That's the size block from Monday 30 November; the strength and power blocks run about a quarter of an hour longer. From Monday 14 December, with THE CUTS, about eight and three-quarter hours in the gym, and the easy hour on top in a week you box on fewer than two evenings.
 
-**Optimal 8 · Move runs beside it from Monday 16 November.** Every session opens with its movement block in the warm-up's place; Thursday's side plank and dead bug, and Saturday's side plank, become the Copenhagen plank; Sunday adds the back extension after the hammer curls; Monday's calf raise goes heavier and slower. Its evenings, its standards and every move's levels are in its own document, Optimal 8 · Move.
+**Optimal Fighter · Move runs beside it from Monday 16 November.** Every session opens with its movement block in the warm-up's place; Thursday's side plank and dead bug, and Saturday's side plank, become the Copenhagen plank; Sunday adds the back extension after the hammer curls; Monday's calf raise goes heavier and slower. Its evenings, its standards and every move's levels are in its own document, Optimal Fighter · Move.
 
-**Its tendon work goes in from Monday 23 November.** The lower pushes on Monday, Thursday and Saturday; the hip pair in the Copenhagen plank's place on Thursday and Saturday; Monday's calf raise on a towel; and at home, the upper pushes on Tuesday and Thursday evenings and in Session B. Every push and the reasons are in Optimal 8 · Move. From Monday 14 December the tendon system takes over from the pushes: below.
+**Its tendon work goes in from Monday 23 November.** The lower pushes on Monday, Thursday and Saturday; the hip pair in the Copenhagen plank's place on Thursday and Saturday; Monday's calf raise on a towel; and at home, the upper pushes on Tuesday and Thursday evenings and in Session B. Every push and the reasons are in Optimal Fighter · Move. From Monday 14 December the tendon system takes over from the pushes: below.
 
 **The engine base from Monday 16 November.** Saturday evening gets the easy hour, 45 minutes on the bike, and Sunday's nasal run goes to 40 minutes. The lifting and the hard engine sessions don't change. Before that week, the two 30-minute runs held the engine where it was.
 
@@ -26,7 +26,7 @@ Six sessions: four heavy or fast, two for size with an easy run after, and an ea
 
 **The tendon system from Monday 14 December.** Every tendon the main lifts don't already load heavily, with weights and cables, logged in kg. The lower tendons and the ankle three on Monday and Saturday, in the lower pushes' place; the forearm five on Wednesday and Sunday; the shoulder three on Thursday, in the lower pushes' place, and on Sunday. Slow lifts and heavy holds, four weeks each, in turn. The upper pushes leave the evenings. Monday 9 minutes longer, Wednesday 9, Thursday 2 shorter, Saturday 9, Sunday 17; Tuesday the same. About 42 minutes a week more in the gym and 21 less at home. From 11 January, in the hold blocks only, the ankle, shoulder and forearm cards have five sets: Monday 6 minutes more, Wednesday 6, Thursday 5, Saturday 6 and Sunday 11. Every exercise and each morning's running order is in THE TENDON SYSTEM, below.
 
-**Primal movement, the third tendon session, and the abs moved up, from Monday 14 December.** Every movement block is crawls and low walks at the same minutes, Saturday's a minute more; the evenings are the primal practice and RANGE, and two primal flows. Every tendon area gets a third session of the week at home: about 48 minutes a week, on Tuesday, Wednesday, Thursday and Friday evenings. On the three days the abs came last, they move up: Tuesday's ab wheel ahead of the rows and dips, Thursday's sit-up back to back with the shrug ahead of the hip pair, Saturday's leg raise back to back with the lateral raise ahead of the hip pair. Two more pairs on Wednesday and one on Sunday. The mornings are about 6 minutes a week shorter between them. Everything is in PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, below, and in Optimal 8 · Move.
+**Primal movement, the third tendon session, and the abs moved up, from Monday 14 December.** Every movement block is crawls and low walks at the same minutes, Saturday's a minute more; the evenings are the primal practice and RANGE, and two primal flows. Every tendon area gets a third session of the week at home: about 48 minutes a week, on Tuesday, Wednesday, Thursday and Friday evenings. On the three days the abs came last, they move up: Tuesday's ab wheel ahead of the rows and dips, Thursday's sit-up back to back with the shrug ahead of the hip pair, Saturday's leg raise back to back with the lateral raise ahead of the hip pair. Two more pairs on Wednesday and one on Sunday. The mornings are about 6 minutes a week shorter between them. Everything is in PRIMAL MOVEMENT, THE THIRD TENDON SESSION AND THE PAIRS, below, and in Optimal Fighter · Move.
 
 **The cuts from Monday 14 December.** On 10 December you set the order: power first, then strength, then the look, with the movement work left as it is. The squat, bench, trap bar and weighted chin-ups have three work sets in every block. Out: Monday's rear-delt raise; Tuesday's landmine press; Wednesday's incline press and pulldown, cable fly and wide-grip row, and reverse pec-deck; Thursday's pause squat; Saturday's touch-and-go bench and its cable lateral raise; Sunday's cable lateral raise, face pull, incline curl and skull crusher, hammer curl and seated calf raise. Kept: every movement block, every ab exercise, both shrugs, the neck, Saturday's pull-ups, Wednesday's lateral raise, and Sunday's preacher curl and overhead extension. The easy hour runs only in a week you box on fewer than two evenings. The mornings are about an hour and a half a week shorter between them. Everything is in THE CUTS, below.
 
@@ -281,13 +281,13 @@ Every set is logged on its own exercise, with a weight box where it takes weight
 
 ## THE TENDON SYSTEM — FROM MONDAY 14 DECEMBER
 
-**Every tendon the main lifts don't already load heavily, in five areas, each twice a week in the gym, never two days running, and from the same Monday a third time at home: the next section.** In the gym it replaces the lower pushes, and the upper pushes at home, so every set has a weight to log and you can see it go up. The whole system, the reasons and the rules are in Optimal 8 · Move, THE TENDON WORK.
+**Every tendon the main lifts don't already load heavily, in five areas, each twice a week in the gym, never two days running, and from the same Monday a third time at home: the next section.** In the gym it replaces the lower pushes, and the upper pushes at home, so every set has a weight to log and you can see it go up. The whole system, the reasons and the rules are in Optimal Fighter · Move, THE TENDON WORK.
 
 **Two styles, four weeks each, in turn.** Slow lifts first, 14 December to 10 January: 3 seconds up and 3 down, all the way through the range. Then holds, 11 January to 7 February: lift the weight into place, hold it there 3 seconds, breathing out, then let it back and rest 3 seconds. Then slow lifts again, and so on. Four reps make a set; one side at a time, the sides in turn, so each side rests while the other works. The legs keep five sets; the rest have three in the slow-lift blocks and five in the hold blocks, from 11 January: the audit of 10 December found three sets of holds left those tendons under the dose the trials tested.
 
 **How hard.** The first two weeks of each style, the first time round: holds at 8 out of 10, slow lifts at a weight that leaves four more in you. After that: the heaviest you can hold steady, or a weight that leaves two in you, and when every set is clean, the smallest step up next time. A red morning, half your usual weight. Sunday's check at 3 or more: the Achilles or the knee, the lower tendons at 7 out of 10, or four left; a shoulder, the shoulder three; an elbow or a wrist, the forearm five.
 
-**The tendon system's numbers.** In Optimal 8 · Move's test weeks, on Monday, the single-leg leg extension, heaviest 5, in the knee's place, as before, now slow, full reps, and the towel calf raise, heaviest 5. From 11 January also the ankle turn-out, heaviest 5, on Monday, the wrist extension, heaviest 5, on Wednesday and the cable turn-out, heaviest 5, on Thursday, each side, in place of that exercise's sets.
+**The tendon system's numbers.** In Optimal Fighter · Move's test weeks, on Monday, the single-leg leg extension, heaviest 5, in the knee's place, as before, now slow, full reps, and the towel calf raise, heaviest 5. From 11 January also the ankle turn-out, heaviest 5, on Monday, the wrist extension, heaviest 5, on Wednesday and the cable turn-out, heaviest 5, on Thursday, each side, in place of that exercise's sets.
 
 **Each morning from Monday 14 December**, in the size block:
 
@@ -329,7 +329,7 @@ In the strength and power blocks Monday and Thursday run about 4 minutes longer,
 
 ### Primal movement
 
-Every movement block keeps its place and its minutes (Saturday's is 8, a minute more), with crawls and low walks in the place of the single-joint drills, and each morning's own preparation where it was. The evenings: the primal practice, then RANGE, on Monday, Tuesday, Thursday, Friday and Saturday; primal flow A on Wednesday and primal flow B on Sunday. Every move, its levels and the reasons are in Optimal 8 · Move, PRIMAL MOVEMENT.
+Every movement block keeps its place and its minutes (Saturday's is 8, a minute more), with crawls and low walks in the place of the single-joint drills, and each morning's own preparation where it was. The evenings: the primal practice, then RANGE, on Monday, Tuesday, Thursday, Friday and Saturday; primal flow A on Wednesday and primal flow B on Sunday. Every move, its levels and the reasons are in Optimal Fighter · Move, PRIMAL MOVEMENT.
 
 | Day | The movement block from 14 December | Minutes |
 | --- | --- | --- |
@@ -345,7 +345,7 @@ Every movement block keeps its place and its minutes (Saturday's is 8, a minute 
 - **The crab line:** belly up on hands and feet. Level 1 is the crab walk: sit with your knees bent and feet flat, hands on the floor behind you, fingers pointing out to the sides; lift your hips a few inches and walk feet first, the opposite hand and foot together, then walk back hands first.
 - **The squat line:** low on your feet. Level 1 is the low walk: hands at your chest, sit down until your thighs are level with the floor, and walk forward at that height in short steps, chest up, your head never bobbing.
 
-The app shows the level you're on for each line; the levels above the first are in Optimal 8 · Move.
+The app shows the level you're on for each line; the levels above the first are in Optimal Fighter · Move.
 
 ### The third tendon session, at home
 
@@ -358,7 +358,7 @@ Two sessions a week in the gym sat below the lowest dose the tendon trials teste
 | Thursday | The ankle pushes | 10 |
 | Friday | The forearm pushes | 14 |
 
-Pushes against something that can't move, five sets of four, 3 seconds each: a strap and a chair for the calf, the knee and the ankle, a towel and a doorway for the shoulder, your own hands for the forearm. The first two weeks at 8 out of 10, then as hard as you can; a red day at half effort. Every push is described in Optimal 8 · Move, THE HOME PUSHES, and on its card in the app.
+Pushes against something that can't move, five sets of four, 3 seconds each: a strap and a chair for the calf, the knee and the ankle, a towel and a doorway for the shoulder, your own hands for the forearm. The first two weeks at 8 out of 10, then as hard as you can; a red day at half effort. Every push is described in Optimal Fighter · Move, THE HOME PUSHES, and on its card in the app.
 
 ### The abs, moved up
 
@@ -481,7 +481,7 @@ Box jumps while you're fresh, then the lower pushes, then the squat heavy, then 
 2. **90/90 hip switches**, 2 × 5 each way. **Cossack squats**, 1 × 5 each side, a 3-second pause at the bottom. **Bird dog**, 5 each side.
 3. **Three easy box jumps**, at half effort, from Monday 23 November: the build-up before the hard sets on the next card.
 
-Every move, its levels and the reasons are in Optimal 8 · Move. Before its week 1 this was the warm-up: the easy bike for 3 minutes and the Spanish squat hold, 2 × 30 seconds. Until Monday 23 November the block was 11 minutes, with the Spanish squat hold, 3 × 45 seconds; the knee pushes do its job harder.
+Every move, its levels and the reasons are in Optimal Fighter · Move. Before its week 1 this was the warm-up: the easy bike for 3 minutes and the Spanish squat hold, 2 × 30 seconds. Until Monday 23 November the block was 11 minutes, with the Spanish squat hold, 3 × 45 seconds; the knee pushes do its job harder.
 
 **The session**
 
@@ -489,13 +489,13 @@ Every move, its levels and the reasons are in Optimal 8 · Move. Before its week
 2. **The lower pushes** — about 10 minutes, from Monday 23 November. Every push: ease in over a second, push for 3 seconds, breathing out the whole time, relax for 3. Nothing moves: the push is the work. Four pushes make a set; one leg at a time, the legs in turn, five sets each. The first two weeks at 8 out of 10, then as hard as you can; a red morning at half effort; Achilles or knee at 3 or more on Sunday's check, 7 out of 10.
    - **Achilles pushes.** On the Smith machine, with the safety stops set just above the bar so it can't rise. Stand on one leg, the ball of that foot on the edge of a plate and the heel dropped a little below it, knee straight, the bar across your upper back and pressed up against the stops. Push the ball of your foot down, as if rising onto your toes.
    - **Knee pushes.** On the leg extension, one leg: the seat set so your knee lines up with the machine's pivot, the pad on the front of your ankle, the start position set so your knee is bent to a right angle, and the pin at the bottom of the stack. Push your shin forward into the pad.
-   - In Optimal 8 · Move's test weeks the knee pushes become the single-leg leg extension, the heaviest you can lift for 5 clean reps each leg: one of the two tendon numbers.
+   - In Optimal Fighter · Move's test weeks the knee pushes become the single-leg leg extension, the heaviest you can lift for 5 clean reps each leg: one of the two tendon numbers.
    - **From Monday 14 December, the lower tendons in their place, and the ankle three after the split squat:** THE TENDON SYSTEM, above.
 3. **Back squat** — the table's sets and percentages, after the ramp. Rest 3 minutes. In the power block, do three box jumps 90 seconds after each double, then rest 2 minutes. Bar on your upper back, feet about shoulder width, toes slightly out. Brace, sit down between your heels until the crease of your hip is below the top of your knee, then drive up. Pins set just below your lowest point.
 4. **Romanian deadlift** — size 3 × 8, strength 3 × 6, power 3 × 5. Rest 2 minutes. Barbell at arm's length, knees soft. Push your hips back and slide the bar down your thighs, back flat, until your hamstrings are at a deep stretch, then drive your hips forward to stand.
 5. **Bulgarian split squat** — size 3 × 8 each leg, strength 3 × 6, power 2 × 6; from Monday 30 November, 2 sets in every block. Rest 90 seconds. Back foot on a bench behind you, a dumbbell in each hand, front foot far enough forward that its shin stays fairly upright. Lower until the back knee nearly touches the floor, then drive up through the front heel.
 6. **Seated leg curl** — 3 × 10–12, all twelve weeks, the last set to failure. Rest 75 seconds. Knees lined up with the machine's pivot, the pad behind your legs just above your heels, the top pad down on your thighs, chest leaning slightly forward. Curl all the way, then lower slowly to a full stretch. Out from Monday 30 November.
-7. **Towel calf raise**, 3 × 6–10, back to back with 8. A rolled towel under your toes, so they're bent up as far as they go at the top: 3 seconds up, 2 at the top, 3 down, 2 at the bottom stretch, all the way down and all the way up. Heavy and slow for the Achilles, and the towel loads the sole of the foot too. Before Monday 23 November it was the standing calf raise without the towel or the pause at the top; before Optimal 8 · Move, 3 × 10–15. In Optimal 8 · Move's test weeks: the heaviest 5 clean reps, the other tendon number.
+7. **Towel calf raise**, 3 × 6–10, back to back with 8. A rolled towel under your toes, so they're bent up as far as they go at the top: 3 seconds up, 2 at the top, 3 down, 2 at the bottom stretch, all the way down and all the way up. Heavy and slow for the Achilles, and the towel loads the sole of the foot too. Before Monday 23 November it was the standing calf raise without the towel or the pause at the top; before Optimal Fighter · Move, 3 × 10–15. In Optimal Fighter · Move's test weeks: the heaviest 5 clean reps, the other tendon number.
 8. **Hanging leg raise**, 3 × 8–12. Rest 60 seconds after each pair. Hang from the bar, curl your pelvis up and lift your knees to your chest without swinging, then lower slowly. Straight legs once that gets easy.
 9. **Lying neck curl**, 3 × 15–20, back to back with 10. Slow, never jerked. Lie face up on a bench with your head off the end, a folded towel and a light plate on your forehead, held with both hands. Let your head go back slowly, then curl your chin to your chest. Start with 2.5–5 kg and add a little only when 20 is easy. From Monday 30 November the neck pair is Sunday's.
 10. **Lying neck extension**, 3 × 15–20. Rest 45 seconds after each pair. Lie face down on a bench with your head off the end, a folded towel and a light plate on the back of your head, held with both hands. Lower your chin towards your chest, then lift your head until you're looking straight ahead. Start light, as for the curl.
@@ -589,7 +589,7 @@ Sled, sprints and jumps while you're fresh, then the lower pushes, then the trap
    - **Star side plank**, 2 × 4 each side. A side plank on your forearm, feet stacked, body in a straight line. Lift your top leg straight up about 30 cm, toes forward, hold for 3 seconds, lower for 3; hips up the whole set. Level 1: from your bottom knee, the top leg straight. Level 2: from your feet. Level 3: on your straight arm, the top arm reaching to the ceiling.
    - Twice a week, with Saturday's: in footballers, a Copenhagen programme three times a week in pre-season and once a week after cut the risk of groin problems by 41%, and of 18 hip exercises the side plank with the leg lift worked the outer hip hardest.
 
-Before Optimal 8 · Move the finish was the side plank, 2 × 30–45 seconds each side, back to back with the dead bug, 2 × 10 each side, 30 seconds after each pair. From Optimal 8 · Move's week 1 to Monday 23 November it was the Copenhagen plank, 2 × 20–30 seconds each side.
+Before Optimal Fighter · Move the finish was the side plank, 2 × 30–45 seconds each side, back to back with the dead bug, 2 × 10 each side, 30 seconds after each pair. From Optimal Fighter · Move's week 1 to Monday 23 November it was the Copenhagen plank, 2 × 20–30 seconds each side.
 
 ---
 
@@ -631,7 +631,7 @@ Until Monday 23 November the block was 11 minutes, with the Achilles pushes in i
 7. **Pull-up** — 3 × 8–10, with weight on a belt once 10 is easy. Palms facing away, hands just outside shoulder width. From a dead hang, pull until your chin is over the bar.
 8. **One-arm dumbbell row** — 3 × 8–12 each side. Rest 60 seconds. One knee and one hand on a bench, the dumbbell hanging at full stretch. Row it to your hip, then lower slowly. Out from Monday 30 November.
 9. **Cable lateral raise** — 3 × 15–20. Rest 60 seconds. Cable at hand height, the handle in your far hand with the cable behind your back. Raise your arm out to shoulder height, your hand flat, and lower slowly. On the last set, at failure, drop the weight by about 30% and go again.
-10. **The hip pair** — the Copenhagen lifts and the star side plank, 2 × 4 each side of each, at your levels, as on Thursday: the groin's and the outer hip's second dose of the week. Before Optimal 8 · Move it was the side plank, 2 × 30–45 seconds each side; then, until Monday 23 November, the Copenhagen plank, 2 × 20–30 seconds each side.
+10. **The hip pair** — the Copenhagen lifts and the star side plank, 2 × 4 each side of each, at your levels, as on Thursday: the groin's and the outer hip's second dose of the week. Before Optimal Fighter · Move it was the side plank, 2 × 30–45 seconds each side; then, until Monday 23 November, the Copenhagen plank, 2 × 20–30 seconds each side.
 11. **Landmine rotation** — 3 × 6–8 each side, controlled. Rest 60 seconds. One end of a barbell in a landmine or a corner, the other end at arm's length in front of your chest, feet wide. Swing it down to one hip by turning your hips and pivoting your back foot, arms straight, then across to the other side, trunk braced. Start with the bar plus 5–10 kg.
 
 **Then · the 4 × 4 intervals, about 30 minutes**
@@ -666,7 +666,7 @@ Shoulders, traps, abs, arms and calves for size, and the Pallof press, then a 40
 7. **Incline dumbbell curl**, alternated with 8 — 3 × 10–12. Bench at 45 degrees, arms hanging straight down behind your body: the stretch is the point. Curl without letting your elbows move forward.
 8. **Dumbbell skull crusher** — 3 × 10–12. Rest 60 seconds between each exercise. Lie on a flat bench, dumbbells above your shoulders, palms facing each other, then tilt your upper arms back a little, towards your head, and keep them there. Bend only at the elbows to lower the dumbbells past your ears to behind the top of your head, at a deep stretch, then straighten.
 9. **Hammer curl** — 2 × 10–12. Rest 60 seconds. Thumbs up, elbows at your sides. Curl, then lower slowly.
-10. **Back extension** — Optimal 8 · Move's, by its phase. Rest 60 seconds. On the 45-degree back extension: weeks 1–4, a hold, 3 × 30 seconds, body straight; weeks 5–8, 2 × 12 through the full range, curling down one bit of the spine at a time and rising to a straight line; weeks 9–12, the Jefferson curl, 2 × 8, once its gate is passed. Its test weeks: the back hold, as long as you can.
+10. **Back extension** — Optimal Fighter · Move's, by its phase. Rest 60 seconds. On the 45-degree back extension: weeks 1–4, a hold, 3 × 30 seconds, body straight; weeks 5–8, 2 × 12 through the full range, curling down one bit of the spine at a time and rising to a straight line; weeks 9–12, the Jefferson curl, 2 × 8, once its gate is passed. Its test weeks: the back hold, as long as you can.
 11. **Seated calf raise**, 3 × 12–15, back to back with 12. Pad on your knees. Lower your heels to a full stretch and hold for two seconds, then rise all the way up.
 12. **Pallof press**, 3 × 10 each side. Rest 60 seconds after each pair. A band or cable at chest height beside you, standing side-on. Hold the handle at your chest, press your hands straight out and hold two seconds without letting it twist you, then bring them back. When 10 is easy, stand further from the anchor. From Monday 7 December it's the **dumbbell side bend**, 3 × 12 each side: THE SWAPS, above.
 
@@ -674,7 +674,7 @@ Shoulders, traps, abs, arms and calves for size, and the Pallof press, then a 40
 
 Easy, breathing through your nose only, as on Wednesday. 30 minutes in the lighter weeks and test week.
 
-**The weekly check.** Bodyweight, waist, resting heart rate, the morning colours, your joints and your lower back, sleep, lights-out, energy and your evenings of RANGE or a movement session — Prep's weekly check. In Optimal 8 · Move's test weeks, its fifteen standards too. In weeks 4, 8 and 12 it takes your arm and shoulders too, and the app asks for the photos.
+**The weekly check.** Bodyweight, waist, resting heart rate, the morning colours, your joints and your lower back, sleep, lights-out, energy and your evenings of RANGE or a movement session — Prep's weekly check. In Optimal Fighter · Move's test weeks, its fifteen standards too. In weeks 4, 8 and 12 it takes your arm and shoulders too, and the app asks for the photos.
 
 ---
 
@@ -754,7 +754,7 @@ Week 12 resets every number and shows what the twelve weeks did. Everything not 
 | Saturday | The bench throw's profile and the push press speed test, then the 4 × 4 as the engine test. |
 | Sunday | Tape and photos: the same spots and the same light every time. |
 
-From Monday 14 December the lower tendons are in the lower pushes' place on Monday and the shoulder three on Thursday; the tendon numbers come in Optimal 8 · Move's test weeks, on their own dates: THE TENDON SYSTEM, above.
+From Monday 14 December the lower tendons are in the lower pushes' place on Monday and the shoulder three on Thursday; the tendon numbers come in Optimal Fighter · Move's test weeks, on their own dates: THE TENDON SYSTEM, above.
 
 **The top triple.** After the ramp on its card, work up in sets of 3, adding 2.5–5% a set, 3 minutes apart. Stop at the set of 3 that's hard but leaves one or two in you, or when the Spleeft beeps. That weight × 1.08, rounded to 2.5 kg, is your new working max — the app saves it, and it's the camp's working weight too if a fight comes next. For chins, record the heaviest added weight for a clean 3.
 
@@ -809,7 +809,7 @@ Every choice below rests on trials where trials exist. Where it rests on coachin
 - **Flying sprints outside, on Saturday, from Monday 30 November.** Top speed needs room: about 50 metres to build up, sprint and slow down. Saturday is after Friday's rest, and the sprints come first, before anything has tired the legs. Thursday's Nordic curls are two days before them, which is why sore hamstrings mean 90%. Where they go in the week is a coaching call.
 - **The swaps, from Monday 7 December.** In 63 women over eight weeks, preacher curls grew the elbow flexors more near the elbow and incline curls more near the shoulder (Kassiano, 2025), so Sunday has one of each. In 19 trained men, palms facing each other on the reverse pec-deck worked the back of the shoulder harder than palms down (Schoenfeld, 2013). In ten bodybuilders, the lateral raise with the hand flat worked the side of the shoulder harder than with the thumb up or the elbow bent (Coratella, 2020). The chest-supported shrug, the side bend and the skull crusher behind the head are coaching calls, not trials: the shrug for the middle of the traps, which a shrug straight up doesn't reach; the side bend because nothing else bends the trunk sideways under load; the skull crusher for the same stretch on the long head of the triceps that made the overhead extension the better builder (Maeo, 2023). From Monday 14 December the incline curl, the skull crusher and the reverse pec-deck are out, and the preacher curl is the week's one curl: THE CUTS, above.
 - **The abs ahead of the size work, and pairs that share no muscle, from Monday 14 December.** A morning that runs out of time loses whatever comes last, so the day's ab exercise no longer comes last on Tuesday, Thursday or Saturday; it still follows every heavy lift, because a tired trunk shouldn't hold one. Pooled over 19 studies and 313 people, two exercises done back to back got the same reps and the same total load done as straight sets, in a shorter session, and built the same strength and muscle over the weeks; they felt harder (Zhang, 2025). Pairs of two exercises for the same muscle got less load done, so none are paired here, and the main lifts keep their three minutes.
-- **A third tendon session, at home, from Monday 14 December.** Two and a half sessions and three minutes of hard loading a week is the least the Achilles trials tested (Tsai, 2024); two gym sessions a week sat under it. The reasons, and primal movement's, are in Optimal 8 · Move.
+- **A third tendon session, at home, from Monday 14 December.** Two and a half sessions and three minutes of hard loading a week is the least the Achilles trials tested (Tsai, 2024); two gym sessions a week sat under it. The reasons, and primal movement's, are in Optimal Fighter · Move.
 - **The cuts, from Monday 14 December.** Where a line above gives the reason for work the cuts took out — the chest and back size pairs, the rear-delt work, the landmine press, the pause squat, the incline curl and the skull crusher — it's why that work was there until then. Why it came out is in THE CUTS, above.
 - **Hard days and easy days.** Heavy and fast sessions alternate with size work and easy running, and upper and lower body each get a heavy day and a fast day, as the conjugate method splits them. That shape comes from coaching practice — Charlie Francis's sprinters, Westside's lifters — more than from trials.
 

@@ -58,7 +58,7 @@ describe("how many weeks", () => {
   });
 });
 
-describe("a phone saved on Optimal 8 Fighter, on the screen", () => {
+describe("a phone saved on Optimal Fighter Classic, on the screen", () => {
   /* the classic's settings from Monday 5 January 2026. Fighter was retired
      on 23 November 2026, so they run Prep's 16-week cycle from that Monday:
      the third cycle's week 1 is Monday 17 August, the fourth's Monday 7 December */

@@ -161,12 +161,18 @@ describe("one system: every size, corner and colour on a screen comes from it", 
   });
 });
 
-describe("the name: Fighter", () => {
-  it("on the home screen, the tab, the manifest and the backup", () => {
+describe("the name: Optimal Fighter, and Fighter under the icon (brief 97)", () => {
+  it("the full name in the tab, the manifest, the welcome and More; Fighter on the home screen and the backup", () => {
     const html = read("index.html"), vite = read("vite.config.js"), app = read("src/App.jsx");
-    expect(html).toMatch(/<title>Fighter<\/title>/);
+    expect(html).toMatch(/<title>Optimal Fighter<\/title>/);
     expect(html).toMatch(/<meta name="apple-mobile-web-app-title" content="Fighter" \/>/);
-    expect(vite).toMatch(/name: "Fighter",\s*short_name: "Fighter",/);
+    expect(vite).toMatch(/name: "Optimal Fighter",\s*short_name: "Fighter",/);
+    expect(read("src/welcome.jsx")).toMatch(/>OPTIMAL FIGHTER<\/div>/);
+    expect(app).toMatch(/>Optimal Fighter<\/div>/);
+    /* the old name is gone from everything the app shows: its code, the documents on its pages and the 3D page */
+    const shown = fs.readdirSync(path.join(root, "src")).filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f)).map((f) => "src/" + f)
+      .concat(fs.readdirSync(root).filter((f) => /\.md$/.test(f)), ["index.html", "vite.config.js", "public/studio3d/index.html"]);
+    shown.forEach((f) => expect([f, /optimal 8\b/i.test(read(f))]).toEqual([f, false]));
     expect(app).toMatch(/"fighter-backup-"/);
     expect(app).toMatch(/title: "Fighter backup"/);
     expect(app).toMatch(/That file isn't a Fighter backup\./);
@@ -174,7 +180,7 @@ describe("the name: Fighter", () => {
     expect(vite).toMatch(/base: "\/optimal-8\/"/);
   });
   it("the programmes keep their own names", () => {
-    expect(read("src/program.js")).toMatch(/fighter: "OPTIMAL 8 FIGHTER"/);
+    expect(read("src/program.js")).toMatch(/fighter: "OPTIMAL FIGHTER CLASSIC"/);
   });
 });
 

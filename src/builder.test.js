@@ -12,11 +12,11 @@ import { weightCfg, runPlan } from "./weight.js";
    THE PROOF — the six tests. `npm run build` runs this file and
    proof.test.jsx first and stops if any of either fails.
      1 · 6 × 3, 60 s, good, no emphasis, fight Sat 13 Mar 2027, plan
-         from Mon 4 Jan 2027: Optimal 8 · Camp's week table
+         from Mon 4 Jan 2027: Optimal Fighter · Camp's week table
      2 · no fight: the 16-week cycle
      3 · fight Sat 28 Nov 2026, 3 × 2, 60 s, low, durability, plan from
          Mon 12 Oct 2026: Worked Example 1, week by week
-     4 · Prep with 14 weeks is Optimal 8 · Prep; with 4, P4 P7 P8 P14
+     4 · Prep with 14 weeks is Optimal Fighter · Prep; with 4, P4 P7 P8 P14
      5 · nothing outside the three documents (proof.test.jsx)
      6 · no released-weight jump, no true max, no full depth jumps
          before the tendon ramp allows them — every fitness, format and
@@ -228,7 +228,7 @@ describe("proof 3 — Worked Example 1, week by week", () => {
 
 /* ---------------- 4 · Prep fitted ---------------- */
 describe("proof 4 — Prep fitted by the N table", () => {
-  it("with 14 weeks is Optimal 8 · Prep, every calendar row", () => {
+  it("with 14 weeks is Optimal Fighter · Prep, every calendar row", () => {
     const s = buildSeason({ plans: [plan("2026-09-28", "2026-09-28", { fight: "2027-03-13", rounds: 6, mins: 3, fitness: "good" })], today: "2026-09-28" });
     const prep = s.rows.filter((r) => r.program === "prep" && r.mon < "2027-01-04");
     expect(prep.map((r) => r.id)).toEqual(Array.from({ length: 14 }, (_, i) => "P" + (i + 1)));
@@ -579,9 +579,9 @@ describe("proof 6 — the weight plan", () => {
   });
 });
 
-/* OPTIMAL 8 FIGHTER, RETIRED on 23 November 2026 — a plan saved on it
+/* OPTIMAL FIGHTER CLASSIC, RETIRED on 23 November 2026 — a plan saved on it
    builds Prep's cycle from its Monday, and nothing says "the classic" */
-describe("Optimal 8 Fighter is retired", () => {
+describe("Optimal Fighter Classic is retired", () => {
   it("a plan saved on the classic builds Prep's cycle from its Monday, after the plan before it", () => {
     const s = buildSeason({ plans: [{ from: "2026-11-30", made: "2026-11-29", inputs: { booked: false, classic: true } }], today: "2026-12-02" });
     expect("classic" in s).toBe(false);
@@ -590,7 +590,7 @@ describe("Optimal 8 Fighter is retired", () => {
     const two = buildSeason({ plans: [{ from: "2026-11-02", made: "2026-10-29", inputs: { booked: false, spp: true } }, { from: "2026-11-30", made: "2026-11-29", inputs: { booked: false, classic: true } }], today: "2026-12-02" });
     expect(two.rows.filter((r) => r.mon < "2026-11-30").every((r) => r.program === "spp")).toBe(true);
     expect(two.rows.filter((r) => r.mon >= "2026-11-30").length).toBeGreaterThan(0);
-    expect(builderMd).toMatch(/Optimal 8 Fighter, the classic, was retired on 23 November 2026; settings saved on it run Prep's cycle from the Monday its clock ran from\./);
-    expect(builderMd).not.toMatch(/or Optimal 8 Fighter, the classic\./);
+    expect(builderMd).toMatch(/Optimal Fighter Classic was retired on 23 November 2026; settings saved on it run Prep's cycle from the Monday its clock ran from\./);
+    expect(builderMd).not.toMatch(/or Optimal Fighter Classic, the classic\./);
   });
 });

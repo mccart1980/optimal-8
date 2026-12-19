@@ -4,7 +4,7 @@ import { Sheet } from "./sheet.jsx";
 import { LEVELS, levelOf, MOVE_TESTS, rangeStandardsMet, testSummary, canMarkEnd } from "./move.js";
 
 /* ================================================================
-   OPTIMAL 8 · MOVE — the levels on a card, the fifteen standards'
+   OPTIMAL FIGHTER · MOVE — the levels on a card, the fifteen standards'
    sheet from the Sunday weekly check, and TRACK's table of them.
    ================================================================ */
 

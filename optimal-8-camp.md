@@ -1,4 +1,4 @@
-# OPTIMAL 8 · CAMP — TEN WEEKS TO SATURDAY 13 MARCH
+# OPTIMAL FIGHTER · CAMP — TEN WEEKS TO SATURDAY 13 MARCH
 
 **Your camp, from Monday 4 January, built on what Prep hands it: test week's top triples, a fourteen-week base, tendons with three months of holds behind them, hips and shoulders that pass their tests, and every conditioning number already on the board. Ten weeks to the first bell, at your best — and if the date moves, the last three rows move with it.**
 
@@ -45,9 +45,9 @@ About seven and three-quarter hours in the gym a week at peak and three at home.
 
 ---
 
-## OPTIMAL 8 · MOVE AND ITS TENDON WORK — IN THE CAMP TOO
+## OPTIMAL FIGHTER · MOVE AND ITS TENDON WORK — IN THE CAMP TOO
 
-**Optimal 8 · Move and its tendon work run through the camp.** The pages below are the camp as written; MOVE lays over them like this:
+**Optimal Fighter · Move and its tendon work run through the camp.** The pages below are the camp as written; MOVE lays over them like this:
 
 | Day | The morning | The evening |
 | --- | --- | --- |
@@ -61,9 +61,9 @@ About seven and three-quarter hours in the gym a week at peak and three at home.
 
 **The camp's final week** runs as the camp has it, with one dose of each: the lower pushes in its Tuesday session and the upper pushes that evening, both at half effort. None after that until the transition. **The week before a camp** keeps its own sessions as written, and its evenings are MOVE's: RANGE, Session A on Wednesday, Session B on Sunday, the upper pushes on Tuesday and Thursday, before and after 14 December, because its sessions have no tendon cards. In both weeks the morning five stays gone: no end-range back bending in the first hour up.
 
-Every push is eased in over a second, held 3 seconds, breathing out, with 3 seconds off: the first two weeks of the tendon work at 8 out of 10, then as hard as you can; a red morning at half effort; Achilles or knee at 3 or more on Sunday's check, the lower pushes at 7 out of 10 in the holds' place, and no reactive jumps. Move's fifteen standards take the range and flexibility tests' place, in Move's test weeks, and its week count carries on from whatever ran before. Every exercise, level and rule is in Optimal 8 · Move.
+Every push is eased in over a second, held 3 seconds, breathing out, with 3 seconds off: the first two weeks of the tendon work at 8 out of 10, then as hard as you can; a red morning at half effort; Achilles or knee at 3 or more on Sunday's check, the lower pushes at 7 out of 10 in the holds' place, and no reactive jumps. Move's fifteen standards take the range and flexibility tests' place, in Move's test weeks, and its week count carries on from whatever ran before. Every exercise, level and rule is in Optimal Fighter · Move.
 
-**From Monday 14 December, the tendon system** takes over from the pushes, as in Optimal 8 · Move's THE TENDON WORK: every tendon the main lifts don't already load heavily, with weights and cables, logged in kg, each twice a week in the gym, never two days running, and from the same Monday a third time at home (below).
+**From Monday 14 December, the tendon system** takes over from the pushes, as in Optimal Fighter · Move's THE TENDON WORK: every tendon the main lifts don't already load heavily, with weights and cables, logged in kg, each twice a week in the gym, never two days running, and from the same Monday a third time at home (below).
 
 | Day | From Monday 14 December |
 | --- | --- |
@@ -76,7 +76,7 @@ Every push is eased in over a second, held 3 seconds, breathing out, with 3 seco
 
 Slow lifts and holds, four weeks each, in turn: 3 seconds up and 3 down through the whole range, or the weight held in place 3 seconds and let back for 3; four a set, one side at a time. The legs five sets, the rest three, and five in the hold blocks from 11 January. The first two weeks of each style the first time round, holds at 8 out of 10 and lifts with four left in you; then the heaviest you can hold steady, or two left. A red morning, half your usual weight; Sunday's check at 3 or more, that area at 7 out of 10 or four left. About 42 minutes a week more in the gym, and 21 less in the evenings; the hold blocks' five sets add about 34 more, four weeks in every eight: Monday 6, Tuesday 6, Thursday 11, Saturday 6 and Sunday 5. The camp's final week and the transition keep the pushes as they were.
 
-**From Monday 14 December, primal movement, and a third tendon session at home**, as in Optimal 8 · Move's PRIMAL MOVEMENT and THE HOME PUSHES. The movement blocks keep their mornings and their minutes, with crawls and low walks in the single-joint drills' place; the evenings are the primal practice and RANGE, and two primal flows; and every tendon area has a third session of the week at home, with a clear day either side of its gym mornings.
+**From Monday 14 December, primal movement, and a third tendon session at home**, as in Optimal Fighter · Move's PRIMAL MOVEMENT and THE HOME PUSHES. The movement blocks keep their mornings and their minutes, with crawls and low walks in the single-joint drills' place; the evenings are the primal practice and RANGE, and two primal flows; and every tendon area has a third session of the week at home, with a clear day either side of its gym mornings.
 
 | Day | The movement block from 14 December | The evening from 14 December |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Slow lifts and holds, four weeks each, in turn: 3 seconds up and 3 down through 
 | Saturday | Crawl, squat and sprint prep, as Tuesday | The forearm pushes, then the primal practice and RANGE |
 | Sunday | Crawl, crab and the whole body: wrist rocks, the bear line and the crab line, two lengths of each, the Turkish get-up and the suitcase carry; then the power prep | Primal flow B |
 
-A length is about 10 metres with a walk back, or 30 seconds. The bear line is belly down on hands and feet, crawling; the crab line belly up on hands and feet; the squat line low on your feet. Each starts at level 1 and shows the level you're on: the bear walk, the crab walk and the low walk. The home pushes are 3-second pushes against a strap, a towel, a doorway or your own hands, five sets of four; the hip pair at home is the gym's two cards on a chair or the sofa. About 48 minutes a week at home: Monday 5, Tuesday 9, Thursday 20, Saturday 14. They don't run in the camp's final week or the week before a camp, which keep the pushes they had; in the week before a camp the upper pushes are on Tuesday and Thursday evenings and before primal flow B on Sunday. The transition has its own from its fourth day, at 7 out of 10: the shoulder pushes on Monday and Thursday evenings, the ankle pushes and the hip pair on Friday's, the forearm pushes on Saturday's. A week the head check holds is RANGE alone every evening, until a doctor clears you. Every move, level and push is described in Optimal 8 · Move.
+A length is about 10 metres with a walk back, or 30 seconds. The bear line is belly down on hands and feet, crawling; the crab line belly up on hands and feet; the squat line low on your feet. Each starts at level 1 and shows the level you're on: the bear walk, the crab walk and the low walk. The home pushes are 3-second pushes against a strap, a towel, a doorway or your own hands, five sets of four; the hip pair at home is the gym's two cards on a chair or the sofa. About 48 minutes a week at home: Monday 5, Tuesday 9, Thursday 20, Saturday 14. They don't run in the camp's final week or the week before a camp, which keep the pushes they had; in the week before a camp the upper pushes are on Tuesday and Thursday evenings and before primal flow B on Sunday. The transition has its own from its fourth day, at 7 out of 10: the shoulder pushes on Monday and Thursday evenings, the ankle pushes and the hip pair on Friday's, the forearm pushes on Saturday's. A week the head check holds is RANGE alone every evening, until a doctor clears you. Every move, level and push is described in Optimal Fighter · Move.
 
 ---
 
@@ -154,7 +154,7 @@ Targets over the camp: fade 5–8 points better than Prep's last read · burst d
 
 ## MONDAY · BASE + KEEP · ~75 min
 
-The base is the thing Optimal 8 was thin on and the thing the camp will lean on hardest. It decides how fast you recover between exchanges and between rounds — roughly three-quarters of a 6 × 3 is aerobic — and it's the floor that lets Tuesday and Thursday be as hard as they are. It's the low day in a high/low week for your legs and your engine, and it must stay low. Forty-five minutes through the camp, thirty in the easy week and the sharpen week. Before it, through week 8, the camp keeps what Prep built for your upper body: the dips and the rows, and one round of the arms circuit.
+The base is the thing Optimal Fighter was thin on and the thing the camp will lean on hardest. It decides how fast you recover between exchanges and between rounds — roughly three-quarters of a 6 × 3 is aerobic — and it's the floor that lets Tuesday and Thursday be as hard as they are. It's the low day in a high/low week for your legs and your engine, and it must stay low. Forty-five minutes through the camp, thirty in the easy week and the sharpen week. Before it, through week 8, the camp keeps what Prep built for your upper body: the dips and the rows, and one round of the arms circuit.
 
 **1 · 0:00 — WARM-UP · 4 min · weeks 1–8** — band pull-aparts × 20 → band external rotations × 15 per arm → ring support hold, 2 × 20 seconds: arms locked at the top of the rings, the rings dead still by your hips, shoulders pushed down → dips at bodyweight × 5.
 

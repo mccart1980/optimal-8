@@ -114,7 +114,7 @@ import fuelMenuBMd from "../fuel-menu-b.md?raw";
 import fuelSeasonMd from "../fuel-season.md?raw";
 
 /* ================================================================
-   OPTIMAL 8 — THE FIGHTER BUILD v1.5 · companion app
+   OPTIMAL FIGHTER — THE FIGHTER BUILD v1.5 · companion app
    The phase colour drives the screen: BUILD moss, FORCE oxide,
    VELOCITY brass, TAPER/TEST cobalt. Durability work is violet.
    ================================================================ */
@@ -200,7 +200,7 @@ const PH = {
   taper: { n: "TAPER", long: "TAPER & TEST", ac: C.cobalt, vl: "≤10%",
     note: "Volume −40% then −60%. Intensity held. A deload drops intensity to restore you; a taper drops volume and keeps intensity, because fatigue sheds faster than fitness. Sprints and jumps stay in both weeks — reduce their volume, never their intent. Saturday of week 16 is test day." },
   hell: { n: "HELL WEEK", long: "HELL WEEK", ac: C.oxide, vl: "—",
-    note: "You've just tapered for two weeks — the freshest you'll be all cycle, the only sensible place for a maximal test battery. No Optimal 8 volume. One flagship test per day, drawn from the cards each morning. Run it from the IRON tab." },
+    note: "You've just tapered for two weeks — the freshest you'll be all cycle, the only sensible place for a maximal test battery. No Optimal Fighter volume. One flagship test per day, drawn from the cards each morning. Run it from the IRON tab." },
   reload: { n: "RELOAD", long: "RELOAD", ac: C.moss, vl: "—",
     note: "Sets −40%, intensity ~70%. Light movement, full food. The adaptation happens now, not during the testing. Sprints and jumps stay in at reduced volume. Then straight into week 1 of the next macrocycle." },
 };
@@ -266,7 +266,7 @@ wk(10, { sc: "2 × 4 @ 65% — deload", sets: 2, reps: 4, pct: 65, cr: 1, spr: 3
   eng: ["vo2", "lac", "rz", "vo2"][i], sim: [{ rest: 60 }, { rest: 45 }, { rest: 60 }, { rest: 60, tested: 1 }][i], upperC: 1, lowerLead: 1, bw: i + 1 }));
 wk(15, { sc: "2 × 2 @ 85%", sets: 2, reps: 2, pct: 85, cr: 2, spr: 3, acc: 2, nor: [2, 4], tb: tbB("2 × 2 @ 85%", 2, 2, 85), pp: tbB("2 × 2 @ 85%", 2, 2, 85), vec: 2, jump: "depth", js: [2, 5], bound: "cont", eng: "rz3", sim: { rounds: 3, rest: 60 }, tp: 1 });
 wk(16, { sc: "1 × 2 @ 85%", sets: 1, reps: 2, pct: 85, bsc: "2 × 2 @ 85%", bsets: 2, cr: 1, spr: 3, acc: 1, nor: null, tb: tbB("1 × 2 @ 80%", 1, 2, 80), pp: null, vec: 2, jump: "depth", js: [2, 3], bound: "cont", z2wed: 20, z2sun: 30, eng: "easy15", sim: SIMB[5], throw: [3, 3], tp: 1, test: 1 });
-wk(17, { sc: "NO OPTIMAL 8 VOLUME", hell: 1, eng: null, sim: SIMB[5] });
+wk(17, { sc: "NO OPTIMAL FIGHTER VOLUME", hell: 1, eng: null, sim: SIMB[5] });
 wk(18, { sc: "2 × 5 @ 70% — reload", sets: 2, reps: 5, pct: 70, cr: 1, spr: 3, sprPct: 90, acc: 2, nor: [2, 3], tb: tbB("2 × 3 @ 65%", 2, 3, 65), pp: tbB("2 × 3 @ 65%", 2, 3, 65), vec: 2, js: [2, 4], eng: "easy", sim: SIMB[5], dl: 1, sled: 3, reload: 1 });
 const ENG2 = { 1: "lac", 2: "rz", 3: "vo2", 4: "lac", 5: "easy", 6: "lac", 7: "rz", 8: "vo2", 9: "lac", 10: "easy", 11: "lac", 12: "rz", 13: "vo2", 14: "lac", 15: "easy", 16: null, 17: null, 18: "easy" };
 const pqB = (sc, pct, sets, reps, fast) => ({ sc, pct, sets: sets || 3, reps: reps || 3, fast: !!fast });
@@ -278,7 +278,7 @@ const PQ = { 1: pqB("3 × 3 @ 65%", 65), 2: pqB("3 × 3 @ 68%", 68), 3: pqB("3 �
 Object.keys(R).forEach((w) => { R[w].eng2 = ENG2[w] === undefined ? null : ENG2[w]; R[w].pq = PQ[w] || null; });
 
 /* ---------------- CAMP MODE ----------------
-   ON, the ten-week camp runs in place of Optimal 8 Fighter: its own
+   ON, the ten-week camp runs in place of Optimal Fighter Classic: its own
    dated week table, its own session pages, its own tests, counting from
    its own start date. OFF, the Fighter is exactly as it was.
    THE EDGE rides on PREP and CAMP: on unless the switch in settings is
@@ -294,7 +294,7 @@ const GATE = { log: {}, profiles: null };
 /* The season the builder made, rebuilt whenever a plan changes. Every
    prescription and every date reads it from here. */
 const SEASON = { s: null };
-/* OPTIMAL 8 · MOVE: the Monday its week 1 began, set from the settings */
+/* OPTIMAL FIGHTER · MOVE: the Monday its week 1 began, set from the settings */
 const MOVE = { start: MOVE_SINCE };
 const seasonRow = (mac, kw) => (SEASON.s ? rowByKey(SEASON.s, mac, kw) : null);
 const prevRow = (row) => (row && SEASON.s && row.seq > 0 ? SEASON.s.rows[row.seq - 1] : null);
@@ -312,7 +312,7 @@ const jeffOn = (row) => { const k = lastMoveTest(row); if (!k) return false;
   const scores = []; let r = prevRow(row);
   for (let i = 0; r && i < 4; i++, r = prevRow(r)) { const e = GATE.log["m" + r.mac + "w" + r.kw + "-sun-wr_lb"]; scores.push(e ? e.w : ""); }
   return jeffersonGate({ backHold: moveVal(GATE.log, k, "mv11"), palms: moveVal(GATE.log, k, "mv5"), toeCm: moveVal(GATE.log, k, "mv5_cm"), backScores: scores }); };
-/* OPTIMAL 8 · MOVE in every program: a row's MOVE week, its tendon week
+/* OPTIMAL FIGHTER · MOVE in every program: a row's MOVE week, its tendon week
    and the Jefferson curl's gate, by the row's Monday. Not under `mon`,
    which a row's ticks are dated by. */
 const JEFF = new WeakMap();
@@ -689,7 +689,7 @@ const engTimer = (key) => (rx) => { const e = rx[key]; const sh = key === "eng2"
     : e === "rz3" ? { kind: "rz", opt: { sets: 1 }, title: "REPEAT BURSTS · ONE SET" } : e === "easy" ? { kind: "z2", opt: { min: 20, label: "EASY ZONE 2" }, title: "EASY" } : { kind: "z2", opt: { min: 15, label: "EASY FLUSH" }, title: "EASY" }; };
 const engMin = (key) => (rx) => (rx[key] === "easy" || rx[key] === "easy15" ? 20 : 24);
 
-/* OPTIMAL 8 FIGHTER's own pages. Fighter was retired as a program on 23
+/* OPTIMAL FIGHTER CLASSIC's own pages. Fighter was retired as a program on 23
    November 2026 and nothing runs these weeks any more; the table stays
    because the light session after head contact and a blank day's start
    time still read it. */
@@ -978,7 +978,7 @@ const S = {
 const sessFor = (day, rx) => {
   if (MODE.spp) return sppSess(day);
   const S0 = MODE.trans ? transitionSess(day, rx) : MODE.prep ? prepSess(day) : MODE.camp ? campSess(day, rx || rxFor(1)) : S[day];
-  /* OPTIMAL 8 · MOVE, laid over the day: the camp's final week has only
+  /* OPTIMAL FIGHTER · MOVE, laid over the day: the camp's final week has only
      its speed session's lower pushes — wherever the fight's weekday puts
      it — and the week before a camp has none */
   if (MODE.camp && rx && rx.pre) return S0;
@@ -1828,7 +1828,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const [ran, setRan] = useState(!!RAN[dkey + "|" + card.key]);
   const run = (tm) => { RAN[dkey + "|" + card.key] = true; setRan(true); startTimer(tm); };
   const ticks = (log[key("wu_" + card.key)] || {}).t || {};
-  /* OPTIMAL 8 · MOVE: the level each move is on, kept for good, not by day */
+  /* OPTIMAL FIGHTER · MOVE: the level each move is on, kept for good, not by day */
   const lv = (log[LEVEL_KEY] || {}).lv || {};
   const stepLv = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = stepWith(log[LEVEL_KEY], id, by, iso(new Date())); setLog(n); buzz(20); };
   const fig = figureOfGym(card, card.item && card.item.lv ? levelLine(lv, card.item.lv) : "");
@@ -2482,7 +2482,7 @@ function Today(props) {
 
   /* Sunday's week: the tests */
   if (day === "sun") {
-    /* OPTIMAL 8 · MOVE: its fifteen standards take the range tests' place */
+    /* OPTIMAL FIGHTER · MOVE: its fifteen standards take the range tests' place */
     if (rx.mw && isMoveTestWeek(rx.mw)) {
       weekly.push(im("S:movetests", C.violet, "The fifteen standards", "measured · about 12 min", 12, "movetests",
         { lib: libFor("the fifteen standards"), tool: { label: "▶ THE STANDARDS", run: () => openTool({ kind: "movetests" }) } }));
@@ -2613,7 +2613,7 @@ function Today(props) {
   if (!rx.mw && ((MODE.prep && moveTonight(rx, day)) || (MODE.camp && !rx.fightWeek && (day === "sat" || (day === "wed" && rx.move))))) {
     ev.push(im("ev-move", C.violet, "The movement session", ROUTINE_MINS.move + " min", ROUTINE_MINS.move, "move", routine(MOVE_CARDS)));
   }
-  /* OPTIMAL 8 · MOVE: Session A on Wednesday evening, Session B on
+  /* OPTIMAL FIGHTER · MOVE: Session A on Wednesday evening, Session B on
      Sunday's, RANGE FOR MOVE the other five — THE KEEP once the last
      standards met every range target */
   /* in every program and every week but the camp's final week, the week
@@ -2718,7 +2718,7 @@ function Today(props) {
 
   if (headItem) headItem.t = wake - 1;
   if (mScales) mScales.t = wake;
-  /* OPTIMAL 8 · MOVE: no morning five — the movement block does its job,
+  /* OPTIMAL FIGHTER · MOVE: no morning five — the movement block does its job,
      and nothing bends the back to its end in the first hour up */
   const all = (headItem ? [headItem] : []).concat(mScales ? [mScales] : [], [mNumbers], fuelItems.filter((x) => x.id === "w-wake"), rx.mw ? [mCheck] : [mFive, mCheck],
     fuelItems.filter((x) => x.id !== "w-wake" && !x.anchor && x.id !== "w-sess" && x.t <= startMin),
@@ -3817,7 +3817,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </div>
 
         <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
-        <Eye c={C.violet}>Optimal 8 · Move</Eye>
+        <Eye c={C.violet}>Optimal Fighter · Move</Eye>
         <Note c={C.chalk} s={{ marginTop: 0 }}>{MOVE_PROGRAM_INTRO}</Note>
         <div style={{ padding: "12px 0", borderBottom: "1px solid " + C.line }}>
           <Lab>MOVE week 1 began</Lab>
@@ -3958,7 +3958,7 @@ const DEF_ST = () => ({ start: defaultStart(), macroBase: 1, iron: false, sound:
 /* Settings saved before the season builder: the program switch and the
    fight date become the first plan, from the Monday the old clock ran
    from, so every week already logged keeps its place. A fresh install
-   starts Prep's cycle. Optimal 8 Fighter, the classic, was retired on 23
+   starts Prep's cycle. Optimal Fighter Classic was retired on 23
    November 2026: settings saved on it start Prep's cycle from the Monday
    its clock ran from, and so do settings saved with no plans at all. */
 function migratePlans(st, fresh) {
@@ -3984,9 +3984,9 @@ const FIELD_NAMES = { booked: "fight booked", fight: "date", rounds: "rounds", m
 const WEIGH_NAME = { am: "day before, morning", before: "day before, afternoon or evening", day: "on the day" };
 const blankKg = (x) => (x == null || String(x).trim() === "" ? "—" : String(x).replace(",", ".") + " kg");
 /* what runs with no fight booked */
-const PROG_SAY = { prep: "Prep", spp: "Strength, Power and Physique", classic: "Optimal 8 Fighter" };
+const PROG_SAY = { prep: "Prep", spp: "Strength, Power and Physique", classic: "Optimal Fighter Classic" };
 const progOf = (x) => (x.classic ? "classic" : x.spp ? "spp" : "prep");
-const showVal = (k, x) => (k === "booked" ? (x ? "yes" : "no") : k === "classic" ? (x ? "Optimal 8 Fighter" : "Prep") : k === "program" ? PROG_SAY[x] || String(x) : k === "fight" ? (x ? fmtDate(x) : "—") : k === "rest" ? x + " s"
+const showVal = (k, x) => (k === "booked" ? (x ? "yes" : "no") : k === "classic" ? (x ? "Optimal Fighter Classic" : "Prep") : k === "program" ? PROG_SAY[x] || String(x) : k === "fight" ? (x ? fmtDate(x) : "—") : k === "rest" ? x + " s"
   : k === "weighIn" ? WEIGH_NAME[x] || WEIGH_NAME.before : WEIGHT_FIELDS.indexOf(k) >= 0 ? blankKg(x) : String(x));
 /* The weight plan never changes the training: a change to the limit, the
    tolerance, the natural weight, or the weigh-in's time of day re-draws
@@ -4222,7 +4222,7 @@ export default function App() {
       const r = rowByKey(season, mac, wk);
       return r ? r.mon : mondayIso(dayIso);
     }
-    /* a week logged on Optimal 8 Fighter, before it was retired: dated off its old clock */
+    /* a week logged on Optimal Fighter Classic, before it was retired: dated off its old clock */
     return iso(addWeeks(mondayOf(parseISO(st.start)), ((mac - st.macroBase) * (st.iron ? 18 : 16)) + (wk - 1)));
   }, [season, st.start, st.macroBase, st.iron, dayIso]);
 
@@ -4264,7 +4264,7 @@ export default function App() {
     season.rows.filter((r) => r.mon <= dayIso).forEach((r) => { const rw = rangeWeekOf(r.mac, r.kw); if (!isTestWeek(rw)) return;
       out.push({ key: "m" + r.mac + "w" + r.kw, label: "rw" + rw, rangeWeek: rw }); });
     return out.slice(-8); }, [rangeWeekOf, season, dayIso]);
-  /* OPTIMAL 8 · MOVE's test weeks, for TRACK */
+  /* OPTIMAL FIGHTER · MOVE's test weeks, for TRACK */
   const moveTestWeeks = useMemo(() => season.rows.filter((r) => r.mon <= dayIso).map((r) => ({ r, mw: moveWeekOf(r.mon, st.moveStart || MOVE_SINCE) }))
     .filter((x) => isMoveTestWeek(x.mw)).map((x) => ({ key: "m" + x.r.mac + "w" + x.r.kw, label: "Week " + x.mw })).slice(-8), [season, dayIso, st.moveStart]);
   const taperNow = !!st.taper;
@@ -4844,7 +4844,7 @@ export default function App() {
                         <path style={{ fill: C.markLit }} d="M512 16L396 44L290 46L256 142L364 186L409 316L441 330L493 388L497 398L489 414L449 416L395 400L344 315L338 238L256 174Z" />
                         <path style={{ fill: C.markShade }} d="M0 16L116 44L222 46L256 142L148 186L103 316L71 330L19 388L15 398L23 414L63 416L117 400L168 315L174 238L256 174Z" />
                       </svg>
-                      <div style={Object.assign(cap(), { letterSpacing: 1 })}>Fighter</div>
+                      <div style={Object.assign(cap(), { letterSpacing: 1 })}>Optimal Fighter</div>
                     </div>
                   </div>) : null}
                 {moreSub === "plan" ? (

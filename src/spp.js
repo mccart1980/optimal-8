@@ -9,7 +9,7 @@ import { sysOn, SYSTEM_SINCE, lowerTendons, ankleThree, shoulderThree, forearmFi
 import { primalOn } from "./primal.js";
 
 /* ================================================================
-   OPTIMAL 8 · STRENGTH, POWER AND PHYSIQUE — as data
+   OPTIMAL FIGHTER · STRENGTH, POWER AND PHYSIQUE — as data
 
    optimal-8-strength-power-physique.md, as the app runs it. Twelve
    weeks, six days: three hard weeks of size, a lighter week, three of
@@ -17,7 +17,7 @@ import { primalOn } from "./primal.js";
    squat, bench and trap bar move through the blocks off the working
    max; everything else keeps going all the way through, block by block.
    Its own programme, picked in Settings when no fight is booked: Prep,
-   the camp and Optimal 8 Fighter don't change.
+   the camp and Optimal Fighter Classic don't change.
    ================================================================ */
 
 export const SPP_NAME = "Strength, Power and Physique";
@@ -340,7 +340,7 @@ export const SPPROTO = {
 };
 
 /* ---------- THE MOVEMENT BLOCK ----------
-   Optimal 8 · Move's gym mornings, in place of the warm-up from MOVE
+   Optimal Fighter · Move's gym mornings, in place of the warm-up from MOVE
    week 1: optimal-8-move.md, day by day. A row's third entry is the move
    whose level the card shows; a fourth, the library entry its words come
    from, where the warm-up's own entry would say otherwise. */

@@ -1,4 +1,4 @@
-# MAKING WEIGHT — OPTIMAL 8
+# MAKING WEIGHT — OPTIMAL FIGHTER
 
 **When a fight has a weight limit, the app runs your food down to it. You put in the limit and step on the scales each morning. Every Sunday the app compares your week with the plan and moves the food one step down, one step up, or leaves it. The weight comes off through food only: never water, never extra training. The sessions don't change.**
 

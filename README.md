@@ -1,6 +1,6 @@
-# Fighter
+# Optimal Fighter
 
-Fighter is the companion app for the Optimal 8 programs — Strength, Power and
+Optimal Fighter (Fighter on the home screen) is the app for the Optimal Fighter programs — Strength, Power and
 Physique, Prep and the camp: the training and the twenty minutes of RANGE
 that runs at home every evening. One app, one day, one streak. It runs in your phone's browser,
 keeps everything on the phone itself, and works with no signal once you've
@@ -50,7 +50,7 @@ version in the background.
 
 ## ONE APP — THE FUEL APP LIVES IN HERE NOW
 
-Fuel · Optimal 8 has been merged into this app, and this is the only app. There
+Fuel · Optimal Fighter has been merged into this app, and this is the only app. There
 are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
 
 - **TODAY** is one thing at a time — see *TODAY — one thing at a time* below.
@@ -101,10 +101,10 @@ are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
 
 - **No:** what runs. Prep's 16-week cycle, on repeat (P1–P14 with P4b and
   P12b), and how fit you are right now — from low, a new cycle's first weeks
-  ease you back in. Or Optimal 8 · Strength, Power and Physique
+  ease you back in. Or Optimal Fighter · Strength, Power and Physique
   (optimal-8-strength-power-physique.md): its twelve weeks, S1–S12, on repeat —
   picked inside a Prep, the Prep carries on to its test day first, unless you
-  START NOW. Optimal 8 · Move (optimal-8-move.md) runs in every program from
+  START NOW. Optimal Fighter · Move (optimal-8-move.md) runs in every program from
   Monday 16 November: the movement block every gym morning, RANGE re-aimed,
   Sessions A and B, levels and fifteen standards (src/move.js), and from
   Monday 23 November its tendon work — the lower pushes, the hip pair, the
@@ -199,7 +199,7 @@ are four tabs: **TODAY · PROGRESS · FOOD · MORE**.
   side bend logs under Tuesday's old id, so any weights logged there carry on.
   The reverse pec-deck, the lateral raises and the dumbbell skull crusher have
   new cues on every week's cards and in exercise-library.md.
-  Optimal 8 Fighter, the classic, and its Hell Week were retired on 23
+  Optimal Fighter Classic and its Hell Week were retired on 23
   November 2026: settings saved on it run Prep's cycle from the Monday its
   clock ran from, and the weeks logged on it stay in the app's data and its
   backups.
@@ -282,10 +282,10 @@ and the transition waits.
 
 **The proof.** `npm run build` runs six tests first and stops if any fails:
 6 × 3 at 60 s, good fitness, no emphasis, the fight on Saturday 13 March 2027
-from Monday 4 January reproduces Optimal 8 · Camp's week table and session
+from Monday 4 January reproduces Optimal Fighter · Camp's week table and session
 pages; no fight gives the 16-week cycle; the 28 November fight (3 × 2, 60 s,
 low, durability, from Monday 12 October) reproduces Worked Example 1 week by
-week; Prep with 14 weeks is Optimal 8 · Prep and with 4 weeks P4, P7, P8, P14;
+week; Prep with 14 weeks is Optimal Fighter · Prep and with 4 weeks P4, P7, P8, P14;
 a scan of every generated week finds no exercise, load or session type outside
 the three documents; and a scan of every generated week — every fitness level,
 format and emphasis, at every camp length — finds
@@ -963,7 +963,7 @@ Prep or Strength, Power and Physique. With a fight date of **Saturday 13 March 2
   a week: the Spanish hold on Tuesday and Thursday, the Achilles hold on
   Tuesday and Thursday.
 - **No maxes.** Every lift loads from a **working weight** off test day, reset
-  in week 5 with a set of 3. Your Optimal 8 maxes are never touched.
+  in week 5 with a set of 3. Your Optimal Fighter maxes are never touched.
 - **The lift phases** — slow lowering (week 1), paused (2–3), fast in clusters
   (4), easy (5), contrast into the jump circuit (6–8), 2 × 2 at 80% (9).
 - **Sunday's simulation** — six rounds, eight in weeks 6 and 7, ten in week 8,

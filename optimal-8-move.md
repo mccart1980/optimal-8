@@ -1,4 +1,4 @@
-# OPTIMAL 8 · MOVE
+# OPTIMAL FIGHTER · MOVE
 
 **Twelve weeks, then for good, in every program, to give you the best range of movement you can have in every joint, and to make you strong in every position you can get into. The joints are your hips, lower back, mid-back, shoulders, knees, ankles and feet, neck and wrists. Balance, landing and getting up and down are trained too, and every tendon that takes your training gets loaded on purpose. MOVE sits beside Strength, Power and Physique as a full part of the program, equal to strength, power and the engine. Every gym morning starts with it, five evenings finish with it, and Wednesday and Sunday evenings are all of it. It uses whatever works for each job, an exercise or a stretch, and every move has levels you climb and standards you test. From Monday 14 December it's built round primal movement: crawls, low walks, switches and flows, practised every day.**
 

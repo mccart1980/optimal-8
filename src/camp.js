@@ -6,7 +6,7 @@ import { MON_WU, dipsAndRows, armsCircuit, theBrace, carryBlock } from "./circui
 import { AUDIT_SINCE, lmPush, primer, SPLEEFT_FAST, ARMS_THIRD, BIKE_THIRD, ROUNDS_LIB, ERG_ROUNDS_LIB, T20_LIB, bikeFields } from "./audit.js";
 
 /* ================================================================
-   OPTIMAL 8 · CAMP — ten weeks to the fight.
+   OPTIMAL FIGHTER · CAMP — ten weeks to the fight.
    The camp document as data: the dated week table, the seven session
    pages in their running order, the lift phases, the conditioning
    session types, the rounds, the tests, fight week, and THE EDGE —
@@ -597,7 +597,7 @@ const minsIf = (B, rx) => (B.hide(rx) ? 0 : Number(vv2(B.m, rx)) || 0);
 export const CS = {
   /* ---------------- MONDAY · BASE ---------------- */
   mon: { n: "MONDAY", t: "BASE + KEEP — weighted dips and ring rows, a round of the arms circuit, easy nasal ride or run, 45 min · neck · hands · band deceleration catch", m: (rx) => (rx.base || 0) + 19 + (keeps(rx) ? 4 + minsIf(CAMP_PAIR, rx) + minsIf(CAMP_ARMS, rx) - 5 : 0), ac: C.moss,
-    intro: "The base is the thing Optimal 8 was thin on and the thing the camp will lean on hardest. It decides how fast you recover between exchanges and between rounds — roughly three-quarters of a 6 × 3 is aerobic — and it's the floor that lets Tuesday and Thursday be as hard as they are. It's the low day in a high/low week, and it must stay low.",
+    intro: "The base is the thing Optimal Fighter was thin on and the thing the camp will lean on hardest. It decides how fast you recover between exchanges and between rounds — roughly three-quarters of a 6 × 3 is aerobic — and it's the floor that lets Tuesday and Thursday be as hard as they are. It's the low day in a high/low week, and it must stay low.",
     b: [
     { L: "Y", n: "The Pre-Camp Check", m: 0, hide: (rx) => !rx.preCamp, rxLine: () => "this week — bloods and blood pressure",
       items: [{ n: "Pre-camp check", s: "full blood count, lipids, liver and kidneys · blood pressure", cue: PRE_CAMP_CUE, id: "c_precamp", k: "chk" }],

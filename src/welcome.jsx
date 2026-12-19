@@ -59,7 +59,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
           <div key="s0" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", margin: "10px 0 22px" }}>
               <Mark size={132} />
-              <div style={Object.assign({}, dsp, { fontSize: 40, fontWeight: 800, letterSpacing: .4, color: C.chalk, marginTop: 4 })}>FIGHTER</div>
+              <div style={Object.assign({}, dsp, { fontSize: 40, fontWeight: 800, letterSpacing: .4, color: C.chalk, marginTop: 4 })}>OPTIMAL FIGHTER</div>
               <div style={Object.assign({}, bdy, { fontSize: 18, lineHeight: 1.4, color: C.ash, marginTop: 6, maxWidth: 320 })}>Strength, power and engine for the ring. One thing at a time.</div>
             </div>
             <div style={{ background: C.card, border: "1px solid " + C.line, borderRadius: RAD.l, boxShadow: C.shadow, padding: "6px 16px", marginBottom: 20 }}>

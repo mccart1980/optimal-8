@@ -1,6 +1,6 @@
-# OPTIMAL 8 — FIGHTER · v1.5
+# OPTIMAL FIGHTER CLASSIC · v1.5
 
-**RETIRED on 23 November 2026.** Optimal 8 Fighter and its Hell Week are no longer in the app: with no fight booked, Strength, Power and Physique or Prep runs, and a booked fight runs the camp. This document stays in the repository as the record of what it was.
+**RETIRED on 23 November 2026.** Optimal Fighter Classic and its Hell Week are no longer in the app: with no fight booked, Strength, Power and Physique or Prep runs, and a booked fight runs the camp. This document stays in the repository as the record of what it was.
 
 **The fighter's build. Four weekday mornings of about an hour, Friday asleep, Saturday 90 minutes, Sunday 75. Calisthenics threaded through the week where each piece belongs. RANGE — twenty minutes of real mobility work — at home every evening, the joint circles every morning. The mind trained inside the sessions, where it's tested. Nothing in the gym that doesn't make you a better fighter.**
 
@@ -70,9 +70,9 @@ After a max-single week or test day, your new number becomes the max, and every 
 
 ---
 
-## OPTIMAL 8 · MOVE AND ITS TENDON WORK — IN FIGHTER TOO
+## OPTIMAL FIGHTER · MOVE AND ITS TENDON WORK — IN FIGHTER TOO
 
-**Optimal 8 · Move runs in Fighter for any week from Monday 16 November 2026, and its tendon work from Monday 23 November.** The pages below are Fighter as written; MOVE lays over them like this:
+**Optimal Fighter · Move runs in Fighter for any week from Monday 16 November 2026, and its tendon work from Monday 23 November.** The pages below are Fighter as written; MOVE lays over them like this:
 
 | Day | The morning | The evening |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ After a max-single week or test day, your new number becomes the max, and every 
 | Sunday | Move's whole-body block, then the power prep · the back extension after the core block | Session B, the upper pushes in it |
 | Every day | The morning five goes | The skill block and the sit stay |
 
-Every push is eased in over a second, held 3 seconds, breathing out, with 3 seconds off: the first two weeks of the tendon work at 8 out of 10, then as hard as you can; a red morning at half effort; Achilles or knee at 3 or more on Sunday's check, the lower pushes at 7 out of 10 in the holds' place, and no reactive jumps. Move's fifteen standards take the four range tests' place, in Move's test weeks, and its week count carries on from whatever ran before. Every exercise, level and rule is in Optimal 8 · Move.
+Every push is eased in over a second, held 3 seconds, breathing out, with 3 seconds off: the first two weeks of the tendon work at 8 out of 10, then as hard as you can; a red morning at half effort; Achilles or knee at 3 or more on Sunday's check, the lower pushes at 7 out of 10 in the holds' place, and no reactive jumps. Move's fifteen standards take the four range tests' place, in Move's test weeks, and its week count carries on from whatever ran before. Every exercise, level and rule is in Optimal Fighter · Move.
 
 ---
 
@@ -790,7 +790,7 @@ This program is a base phase: it assumes the evenings are free. The day your coa
 | Saturday | The leg & power session, as written — sprints, drop jumps, side bounds, squat, jump circuit, push press. If Sunday is sparring, the jump circuit is cut to one round. | ~85 min |
 | Sunday | Punch throws (2 rounds), trunk, Nordics, weekly check. No fight sim — the ring did it. | ~40 min |
 
-RANGE stays in camp — it's the cheapest injury insurance you own (the morning five went with Optimal 8 · Move: the movement block does its job). Calisthenics in camp: the handstand at home stays; the rings, the pistols, the L-sits and the slow lane stop — boxing nights leave no room for a fourth pressing exposure or a tendon experiment.
+RANGE stays in camp — it's the cheapest injury insurance you own (the morning five went with Optimal Fighter · Move: the movement block does its job). Calisthenics in camp: the handstand at home stays; the rings, the pistols, the L-sits and the slow lane stop — boxing nights leave no room for a fourth pressing exposure or a tendon experiment.
 
 Boxing nights: the head-contact rule is the law. The morning after any sparring is the LIGHT SESSION or nothing — no heavy lifts, no sprints, no jumps for 24 hours.
 
@@ -820,7 +820,7 @@ Total training time is about three hours a week lower than the Singles version. 
 
 **What the November audit changed, and why.** The audit of 19 November 2026 read every program against the brief, and four things changed here. **No maximum singles.** Weeks 4 and 9 and test day are top triples: a set of three that leaves one or two in you, × 1.08, sets the same loads without the risk of failing a lift alone under the bar. The app already ran them that way; these pages now say so. The other three run from the week of Monday 23 November 2026, and the app shows every week before that Monday as it was. **The SkiErg is out:** you can't pace on it, so its numbers said nothing. In the fight rounds minute 1 is the assault bike with the arms only, feet on the pegs, and a round logs the bike's calories; the engine sessions and the 20-minute test are on the bike. **The push press** was the barbell's, bar on the front of the shoulders and driven overhead, with its own max found in week 1; it's now the one-arm landmine push press, by weight and reps, because pressing straight overhead isn't for your shoulders. **A speed on every fast rep:** Spleeft reads every rep of Monday's bench throws and the landmine push press, and a rep 10% slower than the set's fastest ends the set.
 
-**What this version is.** Optimal 8 Singles with the aesthetics taken out, the mobility taken home, the weekday sessions capped under an hour, the weekend sessions cut to what the fighter needs, shorter strength rests, and one new rule. Everything that makes you hit harder, move faster, last longer or stay in one piece is unchanged and at the same numbers.
+**What this version is.** Optimal Fighter Singles with the aesthetics taken out, the mobility taken home, the weekday sessions capped under an hour, the weekend sessions cut to what the fighter needs, shorter strength rests, and one new rule. Everything that makes you hit harder, move faster, last longer or stay in one piece is unchanged and at the same numbers.
 
 **What changed in v1.1, and the coaching behind it.** Friday became sleep because the ride was the lowest-value session in the week and the alarm was the highest-cost one; a coach who lets a shift worker lose an hour of sleep for a token aerobic dose isn't coaching. The tendon block went in because the strength this program builds will outrun tendon adaptation — that's true for any fast-gaining lifter, and the sprints, depth jumps and Nordics are where the bill would land; two still holds a week, one Achilles, one patellar, is the cheapest insurance in sport. The mental drills that live inside sessions moved onto these pages because a drill you have to look up in a second document at heart rate 170 is a drill you don't do. And Camp Mode exists because the program was only ever the base phase of a boxer's year, and a boxer's program has to know what to do when the boxing comes back.
 

@@ -74,7 +74,7 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
     <div data-testid="showme" data-figure={fig.id} data-flip="0" data-kind="studio" role="dialog" aria-label={"Show me: " + move.name}
       style={{ position: "fixed", inset: 0, zIndex: 80, background: C.ink, padding: "max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))", overflowY: "auto", overscrollBehavior: "contain" }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
-        <div style={{ ...mno, fontSize: FS.cap, color: C.accent, fontWeight: 800, letterSpacing: 1.2 }}>OPTIMAL 8 / SHOW ME · STUDIO</div>
+        <div style={{ ...mno, fontSize: FS.cap, color: C.accent, fontWeight: 800, letterSpacing: 1.2 }}>OPTIMAL FIGHTER / SHOW ME · STUDIO</div>
         <h3 data-testid="showme-name" style={{ ...dsp, fontSize: FS.name, color: C.chalk, fontWeight: 800, margin: "8px 0 12px", lineHeight: 1.1 }}>{move.name.toUpperCase()}</h3>
         <div data-testid="studio-stage" style={{ position: "relative", aspectRatio: "1", maxHeight: "49dvh", background: C.ink, borderRadius: RAD.l, overflow: "hidden", touchAction: "pan-y",
           // Safari: keep an enlarged video inside the rounded corners

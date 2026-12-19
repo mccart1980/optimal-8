@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
 import App from "./App.jsx";
 
-/* OPTIMAL 8 · STRENGTH, POWER AND PHYSIQUE on the screen: the week's
+/* OPTIMAL FIGHTER · STRENGTH, POWER AND PHYSIQUE on the screen: the week's
    title, the ramp and the bar-speed target on a main lift, a pair card,
    the power block's rest with its jumps in it, the 4 × 4's timer, the
    nasal run's zone, the photos and the tape, the morning check, test
@@ -316,7 +316,7 @@ describe("the sprints' buttons", () => {
     cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true");
     await at(2026, 11, 23, live());
     const light = wholeDay();
-    /* Optimal 8 · Move's week 2: the movement block in the warm-up's place */
+    /* Optimal Fighter · Move's week 2: the movement block in the warm-up's place */
     expect(light.slice(light.indexOf("The movement block"), light.indexOf("The movement block") + 3)).toEqual(["The movement block", "Kneeling Jump into Box Jump", "Load-Velocity Profile — Squat"]);
     /* from 23 November: the kneeling jump into box jump, the same sets, two reps each */
     const kneel = pick("Kneeling Jump into Box Jump");
@@ -466,7 +466,7 @@ describe("the pressure rounds and the ab finishes", () => {
     await at(2026, 11, 10, live(), { "o8s-ready": { "mSw2-tue": "R" } });
     expect(wholeDay()).not.toContain("Pressure Rounds");
   });
-  it("Thursday ends with the side plank and the dead bug, back to back, until Optimal 8 · Move: the plank counts seconds with no clock after it, the dead bug's set starts 0:30; from the tendon work's week 1 the hip pair, two sets each, in week 4 too", async () => {
+  it("Thursday ends with the side plank and the dead bug, back to back, until Optimal Fighter · Move: the plank counts seconds with no clock after it, the dead bug's set starts 0:30; from the tendon work's week 1 the hip pair, two sets each, in week 4 too", async () => {
     await at(2026, 11, 5, live());
     const rows = wholeDay();
     expect(rows.indexOf("Side Plank + Dead Bug")).toBe(rows.indexOf("Nordic Curls") + 1);
@@ -809,8 +809,8 @@ describe("picking it in Settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     await screen.findByText("Fight booked?");
     ["PREP · 16-WEEK CYCLE", "STRENGTH, POWER, PHYSIQUE · 12 WEEKS"].forEach((n) => expect(screen.getByRole("button", { name: n })).toBeInTheDocument());
-    /* Optimal 8 Fighter was retired on 23 November 2026 */
-    expect(screen.queryByRole("button", { name: "OPTIMAL 8 FIGHTER" })).toBe(null);
+    /* Optimal Fighter Classic was retired on 23 November 2026 */
+    expect(screen.queryByRole("button", { name: "OPTIMAL FIGHTER CLASSIC" })).toBe(null);
     fireEvent.click(screen.getByRole("button", { name: "STRENGTH, POWER, PHYSIQUE · 12 WEEKS" }));
     expect(screen.queryByText("How fit you are right now")).toBe(null);
     const run = screen.getByTestId("prep-running");
@@ -886,7 +886,7 @@ describe("repeat the week", () => {
   });
 });
 
-describe("Optimal 8 · Move", () => {
+describe("Optimal Fighter · Move", () => {
   /* the plan in use: Prep from 26 October, Strength, Power and Physique from Monday 2 November; Move's week 1 is 16 November, SPP's week 3 */
   const live = (extra) => base(Object.assign({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP }, extra || {}));
   const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
@@ -1024,7 +1024,7 @@ describe("the engine base", () => {
   });
 });
 
-describe("Optimal 8 · Move, put right", () => {
+describe("Optimal Fighter · Move, put right", () => {
   const live = (extra) => base(Object.assign({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP }, extra || {}));
   const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
   /* the range standards all met at Move's weeks 1 and 5 (SPP weeks 3 and 7) but the toe touch */
@@ -1079,7 +1079,7 @@ describe("Optimal 8 · Move, put right", () => {
   });
 });
 
-describe("Optimal 8 · Move · the tendon work, from Monday 23 November", () => {
+describe("Optimal Fighter · Move · the tendon work, from Monday 23 November", () => {
   const live = (extra) => base(Object.assign({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP }, extra || {}));
   const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
   const pres = (card) => within(card).getAllByTestId("card-pres").map((e) => e.textContent);
@@ -1267,7 +1267,7 @@ describe("the tendon system, from Monday 14 December", () => {
   });
 });
 
-describe("Optimal 8 · Move in every program — Prep, the camp and the transition", () => {
+describe("Optimal Fighter · Move in every program — Prep, the camp and the transition", () => {
   const CI = { booked: true, fight: "2027-03-13", rounds: 6, mins: 3, rest: 60, weighIn: "before", fitness: "moderate", emphasis: "none" };
   const prepNow = () => base({ plans: [{ from: "2026-11-30", made: "2026-11-29", inputs: PREP }], season: PREP });
   const campNow = (x) => base(Object.assign({ plans: [{ from: "2027-01-04", made: "2027-01-01", inputs: CI }], season: CI, fightDate: "2027-03-13" }, x || {}));

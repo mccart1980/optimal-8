@@ -3,7 +3,7 @@ import { r25 } from "./ui.jsx";
 /* ================================================================
    THE OCTOBER REVIEW — the safety rules every program shares
 
-   Optimal 8 · Prep, Optimal 8 · Camp and season-builder.md, as the
+   Optimal Fighter · Prep, Optimal Fighter · Camp and season-builder.md, as the
    review rewrote them:
      · no released weights — the reactive slot climbs from drop
        landings to low-box depth jumps to depth jumps

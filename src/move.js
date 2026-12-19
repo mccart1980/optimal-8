@@ -2,7 +2,7 @@ import { C, num, parseISO, mondayOf, iso } from "./ui.jsx";
 import { isTestWeek } from "./range.js";
 
 /* ================================================================
-   OPTIMAL 8 · MOVE — as data
+   OPTIMAL FIGHTER · MOVE — as data
 
    optimal-8-move.md, as the app runs it. Twelve weeks beside Strength,
    Power and Physique: a movement block every gym morning in place of
@@ -13,7 +13,7 @@ import { isTestWeek } from "./range.js";
    dose until the range standards are met; then THE KEEP.
    ================================================================ */
 
-export const MOVE_NAME = "Optimal 8 · Move";
+export const MOVE_NAME = "Optimal Fighter · Move";
 /* week 1: the Monday it went in, unless Settings says otherwise */
 export const MOVE_SINCE = "2026-11-16";
 export const MOVE_PROGRAM_INTRO = "Twelve weeks to give you the best range of movement you can have in every joint, and to make you strong in every position you can get into: hips, lower back, mid-back, shoulders, knees, ankles and feet, neck and wrists, with balance, landing and getting up and down. Get there, own it, load it.";

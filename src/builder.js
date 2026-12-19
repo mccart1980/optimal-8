@@ -560,7 +560,7 @@ function genPlan(plan, ctx, horizon) {
      opens Thursday, unless the camp follows a Prep test week, which has
      just measured both. Good fitness is test week's numbers: a camp from
      good fitness with nothing before it in the season is the camp Prep's
-     test week hands on — Optimal 8 · Camp itself. */
+     test week hands on — Optimal Fighter · Camp itself. */
   const offTestWeek = afterTest || (fitness === "good" && !lastBefore && !rows.length);
   const weekOneTests = !offTestWeek && !continuation;
   const ef = fitness === "low" || lay.short;

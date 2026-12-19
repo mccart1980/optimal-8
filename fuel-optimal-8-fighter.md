@@ -1,4 +1,4 @@
-# FUEL — OPTIMAL 8 FIGHTER
+# FUEL — OPTIMAL FIGHTER
 
 **Your foods. Your shifts. The Fighter week exactly as it runs: four early mornings, Friday asleep, two weekend mornings, the easy hour, and nothing here you've told me you won't eat.**
 

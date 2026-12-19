@@ -194,7 +194,7 @@ export function CampNumbers({ rows, log, maxes, onSetMax }) {
             </div>);
         })}
         <Note>{WORKING_WEIGHT_RULE}</Note>
-        <Note c={C.ash} s={{ fontStyle: "italic" }}>Your Optimal 8 maxes are untouched by a camp — they're still on the Lifts page when the switch goes off.</Note>
+        <Note c={C.ash} s={{ fontStyle: "italic" }}>Your Optimal Fighter maxes are untouched by a camp — they're still on the Lifts page when the switch goes off.</Note>
       </Card>
 
       <Card ac={C.cobalt}>

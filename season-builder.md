@@ -1,13 +1,13 @@
 # THE SEASON BUILDER — HOW THE APP BUILDS YOUR TRAINING
 
-**You answer a few questions in Settings. The app builds the whole season from them — Prep when there's no fight, a camp fitted to the date and format when there is, the transition after it — out of the two master programs, Optimal 8 · Prep and Optimal 8 · Camp. It invents nothing. Shorter camps are made by removing weeks in a fixed order; every option swaps in an alternative written on these pages. The proof is a test the app must pass: enter the March fight and it reproduces the camp exactly, week for week.**
+**You answer a few questions in Settings. The app builds the whole season from them — Prep when there's no fight, a camp fitted to the date and format when there is, the transition after it — out of the two master programs, Optimal Fighter · Prep and Optimal Fighter · Camp. It invents nothing. Shorter camps are made by removing weeks in a fixed order; every option swaps in an alternative written on these pages. The proof is a test the app must pass: enter the March fight and it reproduces the camp exactly, week for week.**
 
 ---
 
 ## WHAT YOU ENTER
 
 1. **Fight booked?** No or Yes.
-2. **If no:** **what runs** — Prep's 16-week cycle or Strength, Power and Physique's 12 weeks. Optimal 8 Fighter, the classic, was retired on 23 November 2026; settings saved on it run Prep's cycle from the Monday its clock ran from. With Prep the app asks **how fit you are right now** — low, moderate or good. Coming back from time off is low, and a new cycle eases you back in.
+2. **If no:** **what runs** — Prep's 16-week cycle or Strength, Power and Physique's 12 weeks. Optimal Fighter Classic was retired on 23 November 2026; settings saved on it run Prep's cycle from the Monday its clock ran from. With Prep the app asks **how fit you are right now** — low, moderate or good. Coming back from time off is low, and a new cycle eases you back in.
 3. **If yes:**
    - **The date.** The app counts the weeks.
    - **The format:** rounds × minutes, e.g. 3 × 2 or 6 × 3.
@@ -42,7 +42,7 @@ Weeks are counted in whole training weeks, Monday to Sunday, from the Monday the
 
 ## THE CAMP — THE MASTER, AND HOW IT SHORTENS
 
-**The master is ten weeks**, exactly as Optimal 8 · Camp writes them: **F** foundation · **B1 B2 B3** build · **E** easy + tests · **P1 P2 P3** peak (P3 is the last hard week) · **S** sharpen · **FW** fight week.
+**The master is ten weeks**, exactly as Optimal Fighter · Camp writes them: **F** foundation · **B1 B2 B3** build · **E** easy + tests · **P1 P2 P3** peak (P3 is the last hard week) · **S** sharpen · **FW** fight week.
 
 **From moderate or good fitness:**
 
@@ -164,7 +164,7 @@ When the fight is closer than the shortest camp:
 | P3 | 40-second repeats | repeat bursts |
 | Sharpen | as the master | fight-pace rounds, as above |
 
-**The check that this is right:** 6 × 3 at 1 minute's rest, ten weeks, no emphasis, gives every number in Optimal 8 · Camp — six rounds through the build, six in the easy week, eight in P1 and P2, ten in P3, six at the rehearsal, seven and eight rounds on the erg.
+**The check that this is right:** 6 × 3 at 1 minute's rest, ten weeks, no emphasis, gives every number in Optimal Fighter · Camp — six rounds through the build, six in the easy week, eight in P1 and P2, ten in P3, six at the rehearsal, seven and eight rounds on the erg.
 
 ---
 
@@ -255,7 +255,7 @@ On automatically from low fitness, and in every short-notice camp. It doesn't ad
 
 ## PREP — WITH NO FIGHT, AND BEFORE A CAMP
 
-Prep's fourteen weeks are **P1 to P14** as Optimal 8 · Prep writes them.
+Prep's fourteen weeks are **P1 to P14** as Optimal Fighter · Prep writes them.
 
 **With no fight: the 16-week cycle, on repeat.** The fourteen weeks plus two:
 
@@ -341,7 +341,7 @@ On what you're running, muscle comes back faster than tendons do, and that gap i
 
 ## STRENGTH, POWER AND PHYSIQUE — WITH NO FIGHT, IF YOU PICK IT
 
-Its twelve weeks are **S1 · S2 · S3 · S4 · S5 · S6 · S7 · S8 · S9 · S10 · S11 · S12**, as Optimal 8 · Strength, Power and Physique writes them: size in S1–S3, lighter in S4, strength in S5–S7, lighter in S8, power in S9–S11, and the test week in S12. Then the cycle again, from the new working maxes, on repeat. Nothing in Prep, the camp or Optimal 8 Fighter changes.
+Its twelve weeks are **S1 · S2 · S3 · S4 · S5 · S6 · S7 · S8 · S9 · S10 · S11 · S12**, as Optimal Fighter · Strength, Power and Physique writes them: size in S1–S3, lighter in S4, strength in S5–S7, lighter in S8, power in S9–S11, and the test week in S12. Then the cycle again, from the new working maxes, on repeat. Nothing in Prep, the camp or Optimal Fighter Classic changes.
 
 - **Picked with a Prep running:** the Prep carries on in its own order to its test day, and S1 is the Monday after — unless you choose **START NOW**, and S1 is the plan's Monday. Picked on Thursday 29 October with Prep's cycle running from 26 October: Prep to test day on Saturday 13 February, then S1 on Monday 15 February.
 - **A cycle that's running:** pick Prep and the cycle carries on to S12, then Prep's cycle; **START NOW** starts Prep on the plan's Monday. **START AGAIN** under *The cycle you're on* is S1 again from the plan's Monday.
@@ -427,7 +427,7 @@ Two conditions:
 
 - The first three days: RANGE and walking.
 - Then easy: base rides, the movement session, calisthenics at half sets, nothing above 70%, no sprints, no rounds.
-- With Optimal 8 · Move: its RANGE from the first day, alone for the first three days; the skill block from the fourth. From the fourth day, until 13 December, Session A on Wednesday and Session B on Sunday in the movement session's place, and the lower pushes in Monday's and Thursday's sessions with the upper pushes those evenings, at 7 out of 10. From 14 December, the primal practice and RANGE, primal flow A on Wednesday and primal flow B on Sunday; the lower pushes in Monday's and Thursday's sessions; and every tendon area's pushes at home, at 7 out of 10: the shoulder pushes on Monday (from the second week) and Thursday evenings, the ankle pushes and the hip pair on Friday's, the forearm pushes on Saturday's. That keeps every tendon's longest stretch without loading to about two weeks, the camp's final week included.
+- With Optimal Fighter · Move: its RANGE from the first day, alone for the first three days; the skill block from the fourth. From the fourth day, until 13 December, Session A on Wednesday and Session B on Sunday in the movement session's place, and the lower pushes in Monday's and Thursday's sessions with the upper pushes those evenings, at 7 out of 10. From 14 December, the primal practice and RANGE, primal flow A on Wednesday and primal flow B on Sunday; the lower pushes in Monday's and Thursday's sessions; and every tendon area's pushes at home, at 7 out of 10: the shoulder pushes on Monday (from the second week) and Thursday evenings, the ankle pushes and the hip pair on Friday's, the forearm pushes on Saturday's. That keeps every tendon's longest stretch without loading to about two weeks, the camp's final week included.
 - A week the head check holds: RANGE alone every evening, and walking. No session, no flow, no pushes, no skill block, no easy hour, until a doctor has cleared you.
 
 **First, the head check.** If you were stopped or dropped, or have any symptoms after the fight — headache, fogginess, feeling slowed down, dizziness, sensitivity to light or noise — see a doctor before any training, and nothing hard until you're cleared and symptom-free. A medical suspension overrides everything here. A severe or worsening headache, repeated vomiting, confusion or drowsiness is A&E, straight away. The app asks the morning after the fight, and the transition doesn't start until you've answered.
@@ -478,7 +478,7 @@ The sauna runs twice a week in weeks 2–5: Thursday straight after the easy ses
 |---|---|
 | Mon 30 Nov – Sun 6 Dec | **The transition** — one week after a 3 × 2, longer if the strap isn't back |
 | Mon 7 Dec – Sun 3 Jan | **Prep, four weeks:** P4 (7–13 Dec, normal tempo 5 × 5 @ 75%) · P7 (14–20 Dec, paused 4 × 3 @ 84%) · P8 (21–27 Dec, fast in clusters at 87–90%, Christmas week at three-quarters volume) · P14 (28 Dec – 3 Jan, the test week — the 20-minute test Thursday 31 December, test day Saturday 2 January) |
-| Mon 4 Jan – Sat 13 Mar | **The camp — the master, ten weeks**, good fitness off test week, as Optimal 8 · Camp writes it |
+| Mon 4 Jan – Sat 13 Mar | **The camp — the master, ten weeks**, good fitness off test week, as Optimal Fighter · Camp writes it |
 
 ---
 
@@ -509,9 +509,9 @@ Entered: fight Saturday 13 March 2027 · 6 rounds × 3 minutes · 1 minute's res
 
 ## THE PROOF — WHAT THE BUILD MUST PASS
 
-1. **The master camp.** 6 × 3, 1 minute's rest, good fitness, no emphasis, fight Saturday 13 March 2027, plan starting Monday 4 January 2027: every week table row and session page of Optimal 8 · Camp, exactly.
+1. **The master camp.** 6 × 3, 1 minute's rest, good fitness, no emphasis, fight Saturday 13 March 2027, plan starting Monday 4 January 2027: every week table row and session page of Optimal Fighter · Camp, exactly.
 2. **The no-fight cycle.** No fight: the 16-week cycle above. From low fitness, its first weeks eased in. The fight called off inside a Prep: Prep carried on to its test week, as Worked Example 3 writes it. START AGAIN: week 1 from the plan's Monday.
 3. **The short camp.** Fight Saturday 28 November 2026, 3 × 2, 1 minute's rest, low fitness, durability, plan starting Monday 12 October 2026: Worked Example 1, week by week.
-4. **Prep fitted.** Prep with 14 weeks: Optimal 8 · Prep, exactly. Prep with 4 weeks: P4, P7, P8, P14. The comeback: Worked Example 3, week by week, and the re-plan inside it carried on.
+4. **Prep fitted.** Prep with 14 weeks: Optimal Fighter · Prep, exactly. Prep with 4 weeks: P4, P7, P8, P14. The comeback: Worked Example 3, week by week, and the re-plan inside it carried on.
 5. **Nothing invented.** Not one exercise, load or session type in any generated week that isn't written in Prep, the Camp or these pages.
 6. **The weight plan.** Making Weight's proof tests, exactly — and with no weight limit, no trace of it anywhere.

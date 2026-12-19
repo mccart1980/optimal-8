@@ -3,7 +3,7 @@ import { sysOn, SYSTEM_SINCE } from "./tendons.js";
 /* ================================================================
    PRIMAL MOVEMENT — from Monday 14 December 2026 (brief 47)
 
-   Optimal 8 · Move rebuilt around moving: crawling, walking low,
+   Optimal Fighter · Move rebuilt around moving: crawling, walking low,
    switching from one position to the next and linking them into a flow,
    with the long stretches that open those positions. It starts the day
    the tendon system does, in every program MOVE runs in.

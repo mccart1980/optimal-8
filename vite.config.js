@@ -19,9 +19,9 @@ export default defineConfig({
       injectRegister: "auto",
       includeAssets: ["icons/apple-touch-icon.png", "icons/favicon-32.png"],
       manifest: {
-        name: "Fighter",
+        name: "Optimal Fighter",
         short_name: "Fighter",
-        description: "Fighter — the strength and conditioning companion.",
+        description: "Optimal Fighter — the strength and conditioning companion.",
         id: "/optimal-8/",
         start_url: "/optimal-8/",
         scope: "/optimal-8/",

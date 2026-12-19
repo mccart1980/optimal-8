@@ -1,6 +1,6 @@
 # THE HOME ROUTINES — CARD BY CARD
 
-**Exactly what every card says in the morning and evening routines: the morning, RANGE, the fight-week RANGE, the Keep, the movement session, Optimal 8 · Move's RANGE and its Sessions A and B, its primal practice, primal flows, home pushes and the hip pair at home from Monday 14 December, and the skill block. The moves, the order and the holds are the ones the Prep and Camp documents write. They're laid out here one card at a time, in plain words, so nothing is guessed.**
+**Exactly what every card says in the morning and evening routines: the morning, RANGE, the fight-week RANGE, the Keep, the movement session, Optimal Fighter · Move's RANGE and its Sessions A and B, its primal practice, primal flows, home pushes and the hip pair at home from Monday 14 December, and the skill block. The moves, the order and the holds are the ones the Prep and Camp documents write. They're laid out here one card at a time, in plain words, so nothing is guessed.**
 
 ---
 
@@ -11,7 +11,7 @@
 - **REPS cards have no clock.** Do them at your own pace and tap DONE. A card never shows both a rep count and a clock.
 - **◀ goes back a card, ▶ goes forward.** Nothing you've done is lost by going back.
 - **"Same position"** means you stay exactly where the card before put you.
-- **A level on the card** is the version of the move you're on (Optimal 8 · Move). You own a level when the whole card is clean, no pain over 2 out of 10, two sessions running; then go up a level.
+- **A level on the card** is the version of the move you're on (Optimal Fighter · Move). You own a level when the whole card is clean, no pain over 2 out of 10, two sessions running; then go up a level.
 
 ---
 
@@ -143,7 +143,7 @@ Every card's words are as written for RANGE above (its RANGE card number is in b
 
 ---
 
-## THE KEEP · every evening · about 10 minutes · from week 13 for good; with Optimal 8 · Move, once the range standards are met
+## THE KEEP · every evening · about 10 minutes · from week 13 for good; with Optimal Fighter · Move, once the range standards are met
 
 Every card's words are as written for RANGE above; only the holds change.
 
@@ -246,11 +246,11 @@ Stand tall with your eyes closed and notice where your body is.
 
 ---
 
-## RANGE FOR MOVE · five evenings a week · about 21 minutes · Optimal 8 · Move
+## RANGE FOR MOVE · five evenings a week · about 21 minutes · Optimal Fighter · Move
 
 Until Sunday 13 December. From Monday 14 December the five evenings are PRIMAL PRACTICE and RANGE FROM 14 DECEMBER, below.
 
-RANGE re-aimed: Monday, Tuesday, Thursday, Friday and Saturday evenings while Optimal 8 · Move runs. Out of RANGE: thread the needle, squat-to-stand, the sleeper stretch, wall slides and the light band rotations, and the roller's stiffest spot, the Cossack squats and the hip airplanes, which the mornings already cover. In: the hamstring, the cross-body and the doorway chest stretches, and one-leg balance. The couch and hamstring stretches are 2 minutes a side: about 10 minutes a week each, where range stops getting better. **How hard: 3 to 5 out of 10** — a clear stretch you can breathe through slowly, never forced.
+RANGE re-aimed: Monday, Tuesday, Thursday, Friday and Saturday evenings while Optimal Fighter · Move runs. Out of RANGE: thread the needle, squat-to-stand, the sleeper stretch, wall slides and the light band rotations, and the roller's stiffest spot, the Cossack squats and the hip airplanes, which the mornings already cover. In: the hamstring, the cross-body and the doorway chest stretches, and one-leg balance. The couch and hamstring stretches are 2 minutes a side: about 10 minutes a week each, where range stops getting better. **How hard: 3 to 5 out of 10** — a clear stretch you can breathe through slowly, never forced.
 
 ### Settle
 
@@ -340,7 +340,7 @@ Left forearm flat on the door frame, elbow at shoulder height. Step through with
 
 ---
 
-## SESSION A · Wednesday evening · about 30 minutes · Optimal 8 · Move
+## SESSION A · Wednesday evening · about 30 minutes · Optimal Fighter · Move
 
 Until Sunday 13 December. From Monday 14 December Wednesday evening is PRIMAL FLOW A, below.
 
@@ -396,11 +396,11 @@ Left shin across the floor in front of you, right leg straight out behind. Fold 
 
 ---
 
-## SESSION B · Sunday evening · about 30 minutes; 35 minutes with the upper pushes · Optimal 8 · Move
+## SESSION B · Sunday evening · about 30 minutes; 35 minutes with the upper pushes · Optimal Fighter · Move
 
 Until Sunday 13 December. From Monday 14 December Sunday evening is PRIMAL FLOW B, below.
 
-Shoulders, mid-back, neck, wrists, ankles and feet. In place of Sunday's RANGE, at home with the bar, a mat, a stick (a broom handle) and a dumbbell. From Monday 23 November to Sunday 13 December, THE UPPER PUSHES' two cards took card 7's place: the shoulder pushes did the turn-out lifts' job harder. From Monday 14 December the shoulder and wrist tendons are loaded in the gym, with weights (Optimal 8 · Move, THE TENDON SYSTEM), and card 7 is the turn-out lifts again: about 30 minutes. In the week before a camp, whose gym sessions have no tendon cards, the upper pushes stay.
+Shoulders, mid-back, neck, wrists, ankles and feet. In place of Sunday's RANGE, at home with the bar, a mat, a stick (a broom handle) and a dumbbell. From Monday 23 November to Sunday 13 December, THE UPPER PUSHES' two cards took card 7's place: the shoulder pushes did the turn-out lifts' job harder. From Monday 14 December the shoulder and wrist tendons are loaded in the gym, with weights (Optimal Fighter · Move, THE TENDON SYSTEM), and card 7 is the turn-out lifts again: about 30 minutes. In the week before a camp, whose gym sessions have no tendon cards, the upper pushes stay.
 
 **1 · SETTLE** · HOLD 60 s
 Lie on your back, calves up on a chair. Slow breaths: in through your nose for a count of 4, out for a count of 8.
@@ -449,9 +449,9 @@ As RANGE card 25.
 
 ---
 
-## THE UPPER PUSHES · Tuesday and Thursday evenings before RANGE, and in Session B · about 8 minutes · Optimal 8 · Move
+## THE UPPER PUSHES · Tuesday and Thursday evenings before RANGE, and in Session B · about 8 minutes · Optimal Fighter · Move
 
-The shoulder and wrist tendons, in a doorway: three evenings a week from Monday 23 November to Sunday 13 December. From Monday 14 December the gym loads them with weights instead (Optimal 8 · Move, THE TENDON SYSTEM), and the pushes stay in two places only: the week before a camp, as before, and the camp's final week, one evening, its Tuesday, at half effort. The transition had them on Monday and Thursday, at 7 out of 10, until 13 December; from 14 December it has the home pushes, below, at 7 out of 10. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out the whole time, then relax for 3 seconds. Nothing moves: the push is the work. Four pushes make a set. One arm at a time, the arms in turn, five sets each.
+The shoulder and wrist tendons, in a doorway: three evenings a week from Monday 23 November to Sunday 13 December. From Monday 14 December the gym loads them with weights instead (Optimal Fighter · Move, THE TENDON SYSTEM), and the pushes stay in two places only: the week before a camp, as before, and the camp's final week, one evening, its Tuesday, at half effort. The transition had them on Monday and Thursday, at 7 out of 10, until 13 December; from 14 December it has the home pushes, below, at 7 out of 10. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out the whole time, then relax for 3 seconds. Nothing moves: the push is the work. Four pushes make a set. One arm at a time, the arms in turn, five sets each.
 
 **1 · SHOULDER PUSHES** · REPS 5 × 4 EACH ARM
 Stand side-on in a doorway, the frame beside your working arm. Elbow bent to a right angle and held against your side, a rolled towel squeezed between your elbow and your ribs. Turn your forearm a little way in across your stomach, then stand so the back of your wrist rests against the frame. Push the back of your wrist out into the frame, as if swinging your forearm out to the side, for 3 seconds, breathing out; relax for 3. Four pushes, then the other arm.
@@ -461,7 +461,7 @@ Arm out in front of you, elbow almost straight, palm down, hand in a fist, wrist
 
 ---
 
-## PRIMAL PRACTICE · five evenings a week · about 11 minutes · Optimal 8 · Move
+## PRIMAL PRACTICE · five evenings a week · about 11 minutes · Optimal Fighter · Move
 
 Monday, Tuesday, Thursday, Friday and Saturday evenings from Monday 14 December, straight before RANGE, on a mat. The moves that bend and twist are here, in the evening; the mornings keep the crawls and walks. The five line cards show the level you're on: the name of the move and how to do it. You own a level when it's smooth, quiet and unbroken, both ways, two sessions running; then go up one. A flow goes up only when you own every move in the next one. On a clock card keep moving until the bell: turn round when you run out of floor, and stop for a breath whenever it gets ragged.
 
@@ -488,7 +488,7 @@ Your level's flow, on repeat, the other way round each time through. Slow enough
 
 ---
 
-## RANGE FROM 14 DECEMBER · five evenings a week · about 25 minutes · Optimal 8 · Move
+## RANGE FROM 14 DECEMBER · five evenings a week · about 25 minutes · Optimal Fighter · Move
 
 The long holds that open the positions the primal moves use, the balance and the neck, each at the dose that works: about 10 minutes a week for every stiff area. Monday, Tuesday, Thursday, Friday and Saturday evenings, straight after the primal practice, with a mat, a towel, a cushion and the bar. Out from 14 December: the settle, the roller, the open book and the loaded rotation, the 90/90's push-and-relax and lift cards, the deep squat hold, the prayer stretch, the arm bar and the doorway chest stretch: the primal practice and the two flow evenings move those joints now. In: the frog, the lower back rotation, the towel stretch, the neck turns, the one-leg reach and the child's pose; and the 90/90 is 90 seconds a side, the second half for the back hip. The couch and hamstring stretches keep their 2 minutes a side.
 
@@ -554,7 +554,7 @@ Kneel, big toes together, knees apart. Sit your hips back onto your heels and wa
 
 ---
 
-## PRIMAL FLOW A · Wednesday evening · about 37 minutes · Optimal 8 · Move
+## PRIMAL FLOW A · Wednesday evening · about 37 minutes · Optimal Fighter · Move
 
 The hips and the floor: every line, the switches, the rolls and a long flow, then getting up off the floor and the hip stretches. In Session A's place from Monday 14 December, at home with a mat and room to take four steps. The line cards show the level you're on.
 
@@ -632,7 +632,7 @@ Kneel, big toes together, knees apart. Sit your hips back onto your heels and wa
 
 ---
 
-## PRIMAL FLOW B · Sunday evening · about 31 minutes · Optimal 8 · Move
+## PRIMAL FLOW B · Sunday evening · about 31 minutes · Optimal Fighter · Move
 
 The shoulders and the spine: the lines, the crab reach, the switches, the rolls and the longest flow of the week, then the shoulder, hamstring and ankle stretches. In Session B's place from Monday 14 December, at home with the bar, a mat, a stick (a broom handle), a dumbbell and room to take four steps. The line cards show the level you're on.
 
@@ -692,7 +692,7 @@ Kneel, big toes together, knees apart. Sit your hips back onto your heels and wa
 
 ---
 
-## THE HOME PUSHES — SHOULDER · one evening a week · about 9 minutes · Optimal 8 · Move
+## THE HOME PUSHES — SHOULDER · one evening a week · about 9 minutes · Optimal Fighter · Move
 
 The shoulder's third tendon session of the week, at home, between the gym's two: Tuesday evening in every program, from Monday 14 December. In the transition, Monday (from its second week) and Thursday evenings, at 7 out of 10. You need a towel or a belt, and a doorway. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out the whole time, then relax for 3 seconds. Nothing moves: the push is the work. Four pushes make a set. Both arms at once.
 
@@ -704,7 +704,7 @@ Stand in a doorway, arms straight and a little in front of your sides, thumbs po
 
 ---
 
-## THE HOME PUSHES — CALF AND KNEE · one evening a week · about 10 minutes · Optimal 8 · Move
+## THE HOME PUSHES — CALF AND KNEE · one evening a week · about 10 minutes · Optimal Fighter · Move
 
 The Achilles' and the knee tendon's third session of the week, at home, between the gym's two: Wednesday evening in Strength, Power and Physique, Thursday evening in Prep and the camp. You need a chair and a strap that doesn't stretch, tied or buckled into a loop: a ratchet strap, a lifting strap or a strong belt. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes, then the other leg, so each leg rests while the other works; five sets each.
 
@@ -716,7 +716,7 @@ Sit on the chair. Loop the strap round a back leg of the chair and the front of 
 
 ---
 
-## THE HOME PUSHES — ANKLE · one evening a week · about 10 minutes · Optimal 8 · Move
+## THE HOME PUSHES — ANKLE · one evening a week · about 10 minutes · Optimal Fighter · Move
 
 The ankle's and the shin's third tendon session of the week, at home, between the gym's two: Thursday evening in every program; Friday evening in the transition, at 7 out of 10. The chair and the strap again. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes make a set.
 
@@ -728,7 +728,7 @@ Sit on the chair, one foot flat, the heel of the other foot resting on top of it
 
 ---
 
-## THE HOME PUSHES — FOREARM · one evening a week · about 14 minutes · Optimal 8 · Move
+## THE HOME PUSHES — FOREARM · one evening a week · about 14 minutes · Optimal Fighter · Move
 
 The elbow's, the wrist's and the hand's third tendon session of the week, at home, between the gym's two: Friday evening in Strength, Power and Physique, Saturday evening in Prep, the camp and the transition (at 7 out of 10 there). Nothing needed but your hands: in every push one hand pushes while the other holds it still, so both forearms work at once. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes one way, four the other: that's a set, and each way rests while the other works. Five sets.
 
@@ -743,7 +743,7 @@ Clasp your hands in front of your chest as if shaking your own hand, forearms le
 
 ---
 
-## THE HIP PAIR AT HOME · one evening a week · about 5 minutes · Optimal 8 · Move
+## THE HIP PAIR AT HOME · one evening a week · about 5 minutes · Optimal Fighter · Move
 
 The groin's and the outer hip's third session of the week, at home, between the gym's two: Tuesday evening in Strength, Power and Physique, Monday evening in Prep and the camp, Friday evening in the transition. The gym's two cards, with the seat of a chair or the sofa in the bench's place. Each card shows the level you're on. Four lifts on one side, four on the other, 20 seconds, then once more.
 

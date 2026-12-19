@@ -103,7 +103,7 @@ export const MOVE_CARDS = numberedCards(sectionOf(S, "THE MOVEMENT SESSION")).ma
   return card(src ? Object.assign({}, c, { words: src.words, from: src.no }) : c);
 });
 
-/* ---------------- OPTIMAL 8 · MOVE ----------------
+/* ---------------- OPTIMAL FIGHTER · MOVE ----------------
    RANGE FOR MOVE: RANGE re-aimed, the five evenings Sessions A and B
    don't take. Session A on Wednesday evening, Session B on Sunday's. A
    card whose move has levels shows the level you're on; in OWN (week 9

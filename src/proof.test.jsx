@@ -9,7 +9,7 @@ import { GRID } from "./proof-grid.js";
 
 /* ================================================================
    THE PROOF, CONTINUED — the session pages the builder generates.
-   1 · the master camp's session pages, as Optimal 8 · Camp writes them
+   1 · the master camp's session pages, as Optimal Fighter · Camp writes them
    3 · Worked Example 1's pages: two-thirds, engine-first, durability
    5 · nothing invented: every exercise, load and session type in every
        generated week is written in Prep, the Camp, season-builder.md or
@@ -63,7 +63,7 @@ describe("proof 1 — the master camp's session pages", () => {
       expect(has("master", w, "tue", "Ankle turn-out, heaviest 5")).toBe(w === 2 || w === 6);
       expect(pres("master", w, "tue", "THE BRACE")).toMatch(new RegExp("^" + (w === 5 ? 2 : 3) + " rounds · the side plank in " + (w === 5 ? "every round" : "the first 2")));
       expect(pres("master", w, "tue", "Seated calf raise")).toMatch(/^3 × 12/);
-      /* the camp's weeks 2 and 6 are Optimal 8 · Move's weeks 9 and 13, test weeks: the tendon numbers */
+      /* the camp's weeks 2 and 6 are Optimal Fighter · Move's weeks 9 and 13, test weeks: the tendon numbers */
       if (w === 2 || w === 6) expect(pres("master", w, "tue", "Towel calf raise, heaviest 5")).toMatch(/^5 sets · 2 warm-ups, then 3 heavy sets of 5 · a tendon number/);
       else expect(pres("master", w, "tue", "Towel calf raise")).toMatch(/^2 × 6–10 · 3 s up, 2 s at the top, 3 s down, 2 s at the bottom/);
     });
