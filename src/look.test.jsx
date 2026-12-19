@@ -131,7 +131,8 @@ describe("dark, or light", () => {
     used();
     await up();
     expect(theme()).toBe("dark");
-    expect(meta.getAttribute("content")).toBe("#0B0F14");
+    /* (brief 90) the dark look opens in silver and black: the phone's bar is the studio clips' black */
+    expect(meta.getAttribute("content")).toBe("#0B0B0C");
     openSettings();
     const picks = within(screen.getByTestId("theme-pick")).getAllByRole("button");
     expect(picks.map((b) => b.textContent)).toEqual(["DARK", "LIGHT", "AUTO"]);
@@ -148,7 +149,17 @@ describe("dark, or light", () => {
     await waitFor(() => expect(saved().theme).toBe("light"));
     pick("DARK");
     expect(theme()).toBe("dark");
+    expect(meta.getAttribute("content")).toBe("#0B0B0C");
+    /* (brief 90) Dark colours: BLUE brings the blue steel's black back to the page and the bar, SILVER returns it */
+    const colours = (name) => fireEvent.click(within(screen.getByTestId("colours-pick")).getByRole("button", { name }));
+    colours("BLUE");
+    expect(document.documentElement.getAttribute("data-colours")).toBe("blue");
     expect(meta.getAttribute("content")).toBe("#0B0F14");
+    await waitFor(() => expect(saved().colours).toBe("blue"));
+    colours("SILVER");
+    expect(document.documentElement.getAttribute("data-colours")).toBe("silver");
+    expect(meta.getAttribute("content")).toBe("#0B0B0C");
+    await waitFor(() => expect(saved().colours).toBe("silver"));
     pick("AUTO");
     expect(theme()).toBe("auto");
     await waitFor(() => expect(saved().theme).toBe("auto"));
