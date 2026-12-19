@@ -116,7 +116,7 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, b
           return (
             <button key={i} data-set-btn={i + 1} data-set-next={up ? "1" : undefined} onClick={() => onTap(i)} aria-label={(ok ? "Undo set " : "Set ") + (i + 1)}
               style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", minHeight: 68, borderRadius: RAD.m, cursor: "pointer", padding: "10px 14px",
-                background: ok ? soft(C.accent) : C.raise, color: C.chalk, border: "1.5px solid " + (up ? C.accent : "transparent") }}>
+                background: ok ? soft(C.accent) : C.raise, color: C.chalk, border: "1.5px solid " + (up ? C.accent : ok ? C.doneEdge : "transparent") }}>
               <span style={Object.assign({}, mno, { flexShrink: 0, minWidth: 58, fontSize: T3, fontWeight: 700, letterSpacing: .6, color: ok ? C.accent : C.ash })}>SET {i + 1}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span data-set-label style={Object.assign({}, big, { display: "block", fontSize: T2, fontWeight: 700, lineHeight: 1.2, color: C.chalk })}>{label(i)}</span>
