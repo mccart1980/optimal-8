@@ -33,8 +33,10 @@ async function mount(at, extra) {
 function pick(name) {
   { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
   const chapter = screen.getByText("GYM").closest("[data-chapter]");
-  if (!within(chapter).queryByText(name)) fireEvent.click(within(chapter).getByRole("button", { expanded: false }));
-  fireEvent.click(within(chapter).getByText(name));
+  /* (brief 100) the gym page's running order names the parts too: the row to tap is in the list itself */
+  const row = () => within(chapter).queryAllByText(name).find((e) => !e.closest('[data-testid="running-order"]'));
+  if (!row()) fireEvent.click(within(chapter).getByRole("button", { expanded: false }));
+  fireEvent.click(row());
 }
 
 describe("TODAY — one thing at a time", () => {

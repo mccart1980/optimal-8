@@ -113,8 +113,9 @@ describe("the GYM page (brief 61)", () => {
     expect([...document.querySelectorAll("style")].some((t) => /@keyframes mapBeat \{/.test(t.textContent) && /@keyframes mapGlow \{/.test(t.textContent))).toBe(true);
     /* each side's glow is its own */
     expect(new Set(glows.map((g) => g.getAttribute("filter"))).size).toBe(2);
-    /* a little bigger: 140 wide */
-    [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(v.getAttribute("width")).toBe("140"));
+    /* (brief 100) small, beside its words, so the running order and the exercises come sooner: 60 wide */
+    expect(map.getAttribute("data-compact")).toBe("1");
+    [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(v.getAttribute("width")).toBe("60"));
   });
 
   it("today's targets: the squat at the day's weight off the working max; the Romanian deadlift and the split squats at last time's; each with last time's sets", async () => {
