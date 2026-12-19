@@ -31,7 +31,7 @@ describe("the welcome: a phone with nothing saved", () => {
   it("four steps — what it is, what to run, the working maxes, how it looks and sounds — then TODAY", async () => {
     await up();
     expect(step()).toBe("Step 1 of 4");
-    expect(welcome().getByText("FIGHTER")).toBeInTheDocument();
+    expect(welcome().getByText("OPTIMAL FIGHTER")).toBeInTheDocument();
     fireEvent.click(welcome().getByRole("button", { name: "GET STARTED" }));
 
     expect(step()).toBe("Step 2 of 4");
