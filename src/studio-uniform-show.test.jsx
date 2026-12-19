@@ -21,7 +21,7 @@ describe("the uniform studio clips in Show me", () => {
       render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
       const s = screen.getByTestId("showme");
       expect([s.getAttribute("data-figure"), s.getAttribute("data-kind")]).toEqual([id, "studio"]);
-      expect(screen.getByTestId("showme-picture").getAttribute("src")).toMatch(new RegExp("uniform/" + id + "-u1/quarter\\.jpg$"));
+      expect(screen.getByTestId("showme-picture").getAttribute("src")).toMatch(new RegExp(e.folder + "/quarter\\.jpg$"));
       expect(screen.getByTestId("studio-angle-quarter").getAttribute("aria-pressed")).toBe("true");
       fireEvent.click(screen.getByTestId("studio-angle-side"));
       expect(screen.getByTestId("studio-angle-side").getAttribute("aria-pressed")).toBe("true");

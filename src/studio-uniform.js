@@ -8,9 +8,12 @@
    Show me opens these first, ahead of every older picture of the
    same exercise. The files' SHA256 are in studio-uniform-sha.json and
    the test checks them byte for byte.
+   (brief 91) A remade clip goes in a new folder, -u2 and on, never
+   over the old files: the phone keeps each clip by its address once
+   it has been watched, so only a new address brings the new clip.
    ================================================================ */
 const BOTH = Object.freeze(["quarter", "side"]);
-const clip = (id, muscles, note) => Object.freeze({ folder: "uniform/" + id + "-u1", defaultView: "quarter", views: BOTH, muscles, note });
+const clip = (id, muscles, note, v = 1) => Object.freeze({ folder: "uniform/" + id + "-u" + v, defaultView: "quarter", views: BOTH, muscles, note });
 
 export const STUDIO_UNIFORM = Object.freeze({
   trap_bar: clip("trap_bar", "QUADS / GLUTES / HAMSTRINGS",
@@ -18,7 +21,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   wrist_rocks: clip("wrist_rocks", "FOREARMS / HANDS",
     "Rock your shoulders over your hands and back: fingers forward, then turned back to your knees"),
   bear_walk: clip("bear_walk", "FRONT DELTS / TRICEPS / SERRATUS / ABS / QUADS",
-    "On hands and feet, knees bent and off the floor; hips a little higher than your shoulders, back flat; step the opposite hand and foot together, hands landing quietly"),
+    "On hands and feet, knees bent and off the floor; hips a little higher than your shoulders, back flat; step the opposite hand and foot together, hands landing quietly", 2),
   crab_walk: clip("crab_walk", "TRICEPS / REAR DELTS / GLUTES / HAMSTRINGS",
     "Knees bent, feet flat, hands on the floor behind you; lift your hips a few inches; walk feet first; opposite hand and foot together; then walk back, hands first"),
   low_walk: clip("low_walk", "QUADS / GLUTES",
@@ -46,7 +49,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   dog_cobra: clip("dog_cobra", "CALVES / ABS",
     "Three slow breaths in each, one to the other"),
   high_bear: clip("high_bear", "FRONT DELTS / TRICEPS / ABS / HAMSTRINGS",
-    "Hands and feet on the floor, hips high, knees soft; heels reaching down; press the floor away; walk the opposite hand and foot forward in short steps"),
+    "Hands and feet on the floor, hips high, knees soft; heels reaching down; press the floor away; walk the opposite hand and foot forward in short steps", 2),
   gorilla: clip("gorilla", "FOREARMS / HANDS",
     "A deep squat, feet wide, palms on the floor in front of you; move both hands a step to the side, then shuffle your feet after them; stay low; a few steps one way, then back"),
   /* (brief 85) Monday evening: the switches, the flow and the 90/90 */

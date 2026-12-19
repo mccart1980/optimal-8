@@ -18,6 +18,8 @@ const repo = (p) => new URL("../" + p, import.meta.url), pub = (p) => repo("publ
 /* read through repo(): Vite turns a literal new URL("./file", import.meta.url) into a web address, which readFileSync cannot open */
 const SHA = JSON.parse(readFileSync(repo("src/studio-uniform-sha.json"), "utf8"));
 const sha = (p) => createHash("sha256").update(readFileSync(pub(p))).digest("hex");
+/* (brief 91) remade clips and the folder each is now in: a new folder, so a phone that kept the old clip fetches the new one */
+const REMADE = { bear_walk: 2, high_bear: 2 };
 
 describe("the uniform studio clips", () => {
   it("every clip and poster is the checked file, byte for byte", () => {
@@ -32,12 +34,18 @@ describe("the uniform studio clips", () => {
     Object.entries(STUDIO_UNIFORM).forEach(([id, e]) => {
       expect([id, !!MOVES[id], typeof (MOVES[id] || {}).note]).toEqual([id, true, "string"]);
       expect([id, Object.hasOwn(STUDIO_LIBRARY, id) || Object.hasOwn(STUDIO_REPAIR_V1, id) || id === "bench"]).toEqual([id, false]);
-      expect(e.folder).toBe("uniform/" + id + "-u1");
+      expect(e.folder).toBe("uniform/" + id + "-u" + (REMADE[id] || 1));
       expect(e.views).toEqual(["quarter", "side"]);
       expect(e.defaultView).toBe("quarter");
       expect(e.note.length).toBeGreaterThan(20);
       expect(e.muscles).toMatch(/^[A-Z /]+$/);
       e.views.forEach((v) => ["mp4", "jpg"].forEach((x) => { const p = e.folder + "/" + v + "." + x; expect([p, existsSync(pub(p)), p in SHA]).toEqual([p, true, true]); }));
+    });
+  });
+  it("a remade clip is in a new folder, and the old folder has gone", () => {
+    Object.entries(REMADE).forEach(([id, v]) => {
+      expect(STUDIO_UNIFORM[id].folder).toBe("uniform/" + id + "-u" + v);
+      for (let k = 1; k < v; k++) expect([id, k, existsSync(pub("uniform/" + id + "-u" + k))]).toEqual([id, k, false]);
     });
   });
   it("the offline store keeps them once watched, not at install", () => {
