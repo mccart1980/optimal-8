@@ -95,4 +95,13 @@ export const STUDIO_UNIFORM = Object.freeze({
     "The fist pushes up, the top hand presses down just as hard; nothing moves"),
   knee_push: clip("knee_push", "QUADS",
     "The strap from the chair's back leg to the front of your ankle; push the shin forward and up"),
+  /* (brief 102) the other first home pushes, also shown as held positions */
+  lever_push: clip("lever_push", "FOREARMS / HANDS",
+    "Thumbs on top. The bottom fist pushes up, the top fist presses down; wrists straight"),
+  turn_push: clip("turn_push", "FOREARMS / BICEPS / HANDS",
+    "Try to turn both palms up, each hand stopping the other; then both palms down"),
+  raise_push: clip("raise_push", "SIDE DELTS / FRONT DELTS / UPPER TRAPS",
+    "Backs of your wrists against the door frame, thumbs forward; push both arms outward"),
+  calf_push: clip("calf_push", "CALVES / FEET",
+    "The strap under the ball of your foot and over your knee; push the ball of the foot down"),
 });
