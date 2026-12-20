@@ -104,4 +104,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Backs of your wrists against the door frame, thumbs forward; push both arms outward"),
   calf_push: clip("calf_push", "CALVES / FEET",
     "The strap under the ball of your foot and over your knee; push the ball of the foot down"),
+  /* (brief 103) the toe pull push, shown as its held position */
+  toe_pull: clip("toe_pull", "SHINS / FEET",
+    "The top heel holds the toes down; the bottom foot pulls its toes up towards the shin"),
 });
