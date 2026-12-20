@@ -90,4 +90,9 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 98) the trap bar shrug */
   tb_shrug: clip("tb_shrug", "UPPER TRAPS / FOREARMS / HANDS",
     "Arms straight: shrug your shoulders straight up towards your ears, hold, lower slowly; don't roll them"),
+  /* (brief 101) the first home pushes: a push with no movement is shown as a held position */
+  wrist_push: clip("wrist_push", "FOREARMS / HANDS",
+    "The fist pushes up, the top hand presses down just as hard; nothing moves"),
+  knee_push: clip("knee_push", "QUADS",
+    "The strap from the chair's back leg to the front of your ankle; push the shin forward and up"),
 });
