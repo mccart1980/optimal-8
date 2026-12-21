@@ -107,4 +107,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 103) the toe pull push, shown as its held position */
   toe_pull: clip("toe_pull", "SHINS / FEET",
     "The top heel holds the toes down; the bottom foot pulls its toes up towards the shin"),
+  /* (brief 105) the first of A2, the tendon holds: the back hold on the 45-degree bench */
+  back_hold: clip("back_hold", "LOWER BACK / GLUTES / HAMSTRINGS",
+    "Arms crossed: come up to a straight line from head to heels and hold it there"),
 });
