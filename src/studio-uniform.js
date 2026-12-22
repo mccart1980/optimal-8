@@ -110,4 +110,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 105) the first of A2, the tendon holds: the back hold on the 45-degree bench */
   back_hold: clip("back_hold", "LOWER BACK / GLUTES / HAMSTRINGS",
     "Arms crossed: come up to a straight line from head to heels and hold it there"),
+  /* (brief 106) A2: the single-leg knee hold on the leg extension */
+  leg_ext_hold: clip("leg_ext_hold", "QUADS",
+    "One leg: lift until your shin is a third of the way up and hold it there; then lower until the weight just touches"),
 });
