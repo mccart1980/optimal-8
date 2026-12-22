@@ -161,15 +161,15 @@ describe("Batch 1B studio clips", () => {
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d"); expect(screen.getByTestId("showme").getAttribute("data-flip")).toBe("1");
     expect(fetch).not.toHaveBeenCalled();
   });
-  it("the dips keep their entries exactly; the bench press keeps its own Studio v4", () => {
+  it("the dips keep their entries exactly; (brief 110) the bench press opens its uniform clip, its Studio v4 files kept", () => {
     expect(JSON.parse(JSON.stringify(STUDIO_LIBRARY.dip_bw))).toEqual({ folder: "studio/dip_bw-approved", defaultView: "quarter", views: ["quarter"], muscles: "CHEST / TRICEPS / FRONT DELTS" });
     expect(JSON.parse(JSON.stringify(STUDIO_LIBRARY.dip))).toEqual({ folder: "studio/dip", defaultView: "quarter", views: ["quarter"], muscles: "CHEST / TRICEPS / FRONT DELTS",
       insets: { quarter: { frame: [540, 680], picture: [276, 346] } } });
     expect(Object.hasOwn(STUDIO_LIBRARY, "bench")).toBe(false);
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
     render(<ShowMe fig={{ id: "bench", flip: false }} onClose={() => {}} />);
-    expect(screen.getByTestId("studio-angle-side").getAttribute("aria-pressed")).toBe("true");
-    expect([...screen.getByTestId("showme").querySelectorAll("[data-testid^=studio-angle-]")].length).toBe(3);
+    expect(screen.getByTestId("studio-angle-quarter").getAttribute("aria-pressed")).toBe("true");
+    expect([...screen.getByTestId("showme").querySelectorAll("[data-testid^=studio-angle-]")].length).toBe(2);
   });
 });
 

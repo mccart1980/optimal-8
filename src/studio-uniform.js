@@ -124,4 +124,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Palms toward you, hands shoulder width, weight on a belt: from a dead hang, pull until your chin clears the bar, then lower all the way"),
   pull_up: clip("pull_up", "LATS / BICEPS / UPPER BACK",
     "Palms away, hands just outside shoulder width: from a dead hang until your chin is over the bar, then all the way down"),
+  /* (brief 110) the bench press, made the same way, nine key pictures; it takes over from the bench's Studio v4 in Show me */
+  bench: clip("bench", "CHEST / TRICEPS / FRONT DELTS",
+    "Feet flat, backside on the bench, shoulder blades squeezed together; lower to your lower chest, pause for a one-count, then press"),
 });
