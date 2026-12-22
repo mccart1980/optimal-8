@@ -149,4 +149,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "A straight line from head to heels; from week 5 curl down slowly, then rise back up to the line and no further"),
   calf_smith: clip("calf_smith", "CALVES",
     "The ball of the foot on the edge: rise as high as you can onto your toes, then lower the heel below the edge"),
+  /* (brief 115) the dead hang (Chat B), a held position: one picture per view, on the same bar and cameras as the pull-up */
+  dead_hang: clip("dead_hang", "FOREARMS / HANDS / LATS",
+    "Arms straight, feet off the floor, as few goes as you can"),
 });
