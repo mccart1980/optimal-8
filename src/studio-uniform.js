@@ -135,4 +135,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Straight arms up in a V, halfway between ahead and out to the sides, thumbs up, to shoulder height and no higher"),
   toe_cable: clip("toe_cable", "SHINS / FEET",
     "The strap over the top of your foot near the toes: pull your toes up towards your shin, the heel on the floor"),
+  /* (brief 113) A3: the single-leg seated calf raise, its eight pictures from Chat A slowed here to the card's 3 seconds up and 3 down */
+  seated_calf: clip("seated_calf", "CALVES",
+    "The pad on your thigh just above the knee: rise as high as you can, then lower the heel as low as it goes"),
 });
