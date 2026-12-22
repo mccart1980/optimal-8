@@ -130,4 +130,9 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 111) the weighted dip, made the same way */
   dip: clip("dip", "CHEST / TRICEPS / FRONT DELTS",
     "Lower until your shoulders are level with your elbows, chest slightly forward, then press back up to locked arms"),
+  /* (brief 112) A2 continued: the thumbs-up raise (its in-between pictures lined up and levelled to its start picture here) and the cable toe pull */
+  thumbs_raise: clip("thumbs_raise", "SIDE DELTS / FRONT DELTS / UPPER TRAPS",
+    "Straight arms up in a V, halfway between ahead and out to the sides, thumbs up, to shoulder height and no higher"),
+  toe_cable: clip("toe_cable", "SHINS / FEET",
+    "The strap over the top of your foot near the toes: pull your toes up towards your shin, the heel on the floor"),
 });
