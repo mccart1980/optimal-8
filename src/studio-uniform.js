@@ -141,4 +141,12 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 114) the weighted decline sit-up, from Chat B's six key pictures per view, the movement between them made here */
   decline_situp: clip("decline_situp", "ABS / HIP FLEXORS / OBLIQUES",
     "A plate on your chest: curl up one bit of your spine at a time until your chest faces your knees, then lower slowly"),
+  /* (brief 115) from key pictures, the movement between them made here: the frog rocks (Chat B), the back extension and the
+     single-leg calf raise (Chat A), the calf raise at the card's 3 seconds up and 3 down */
+  frog_rocks: clip("frog_rocks", "INNER THIGHS / GLUTES",
+    "Rock back to your heels and forward, slowly; stay back on the last one"),
+  back_ext: clip("back_ext", "LOWER BACK / GLUTES / HAMSTRINGS",
+    "A straight line from head to heels; from week 5 curl down slowly, then rise back up to the line and no further"),
+  calf_smith: clip("calf_smith", "CALVES",
+    "The ball of the foot on the edge: rise as high as you can onto your toes, then lower the heel below the edge"),
 });
