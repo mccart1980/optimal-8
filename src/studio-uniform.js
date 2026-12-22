@@ -176,4 +176,10 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 118) the single-leg calf hold (Chat A, five per view): up to level, held, then 3 seconds down as the card says */
   calf_smith_hold: clip("calf_smith_hold", "CALVES",
     "Push up until your heel is level with the edge and hold it there; then lower the heel below the edge"),
+  /* (brief 119) the cat-camel (Chat A, eight per view) and the floor hip extension (Chat A, six per view; its first picture
+     given the same mat end as the rest here) */
+  cat_camel: clip("cat_camel", "LOWER BACK / ABS / OBLIQUES",
+    "Round the whole back up, then let it sink and look up; slow, no forcing"),
+  floor_hip: clip("floor_hip", "GLUTES / HAMSTRINGS / HIP FLEXORS",
+    "Hands behind you; push your hips forward and up until they're straight, knees down on the mat"),
 });

@@ -27,6 +27,7 @@ export const THUMB_IDS = Object.freeze([
   "thumbs_raise", "toe_cable", "seated_calf", "decline_situp",
   "frog_rocks", "back_ext", "calf_smith", "dead_hang",
   "neck_curl", "neck_ext", "side_neck", "seated_reach", "calf_smith_hold",
+  "cat_camel", "floor_hip",
   /* the Google clips, level 1 (studio-google.js); (brief 117) knee_wall's is now its uniform clip's 3/4 opening picture */
   "getup_1", "deep_squat_1", "cossack_1",
   "kneel_1", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",
