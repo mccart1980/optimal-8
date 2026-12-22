@@ -20,6 +20,8 @@ const SHA = JSON.parse(readFileSync(repo("src/studio-uniform-sha.json"), "utf8")
 const sha = (p) => createHash("sha256").update(readFileSync(pub(p))).digest("hex");
 /* (brief 91) remade clips and the folder each is now in: a new folder, so a phone that kept the old clip fetches the new one */
 const REMADE = { bear_walk: 2, high_bear: 2, gorilla: 2, low_walk: 2, knee_push: 2 };
+/* (brief 107) a main lift whose older studio clip it takes over in Show me: the older clip's files and entry are kept, not deleted */
+const TAKES_OVER = ["squat"];
 
 describe("the uniform studio clips", () => {
   it("every clip and poster is the checked file, byte for byte", () => {
@@ -30,10 +32,10 @@ describe("the uniform studio clips", () => {
     expect(shipped).toEqual(Object.keys(SHA).sort());
   });
   it("every exercise listed has the 3/4 and side views, a figure and a note, and is in none of the older studio lists", () => {
-    expect(Object.keys(STUDIO_UNIFORM).sort()).toEqual(["back_hold",  "balance",  "bear_crab",  "bear_walk",  "cable_crunch",  "calf_push",  "child",  "copen_1",  "couch",  "crab_walk",  "cross_body",  "dog_cobra",  "flow_1",  "forearm_turns",  "frog",  "gorilla",  "hamstring",  "hang",  "high_bear",  "knee_push",  "leg_ext_hold",  "leg_reach",  "lever_little",  "lever_push",  "lever_thumb",  "low_back",  "low_walk",  "neck_turns",  "raise_push",  "ring_support",  "s9090",  "star_1",  "tb_shrug",  "toe_pull",  "towel",  "trap_bar",  "turn_push",  "wrist_curl",  "wrist_ext",  "wrist_prep",  "wrist_push",  "wrist_rocks"]);
+    expect(Object.keys(STUDIO_UNIFORM).sort()).toEqual(["back_hold",  "balance",  "bear_crab",  "bear_walk",  "cable_crunch",  "calf_push",  "child",  "copen_1",  "couch",  "crab_walk",  "cross_body",  "dog_cobra",  "flow_1",  "forearm_turns",  "frog",  "gorilla",  "hamstring",  "hang",  "high_bear",  "knee_push",  "leg_ext_hold",  "leg_reach",  "lever_little",  "lever_push",  "lever_thumb",  "low_back",  "low_walk",  "neck_turns",  "raise_push",  "ring_support",  "s9090",  "squat",  "star_1",  "tb_shrug",  "toe_pull",  "towel",  "trap_bar",  "turn_push",  "wrist_curl",  "wrist_ext",  "wrist_prep",  "wrist_push",  "wrist_rocks"]);
     Object.entries(STUDIO_UNIFORM).forEach(([id, e]) => {
       expect([id, !!MOVES[id], typeof (MOVES[id] || {}).note]).toEqual([id, true, "string"]);
-      expect([id, Object.hasOwn(STUDIO_LIBRARY, id) || Object.hasOwn(STUDIO_REPAIR_V1, id) || id === "bench"]).toEqual([id, false]);
+      expect([id, Object.hasOwn(STUDIO_LIBRARY, id) || Object.hasOwn(STUDIO_REPAIR_V1, id) || id === "bench"]).toEqual([id, TAKES_OVER.includes(id)]);
       expect(e.folder).toBe("uniform/" + id + "-u" + (REMADE[id] || 1));
       expect(e.views).toEqual(["quarter", "side"]);
       expect(e.defaultView).toBe("quarter");

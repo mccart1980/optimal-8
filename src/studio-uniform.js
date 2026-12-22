@@ -113,4 +113,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 106) A2: the single-leg knee hold on the leg extension */
   leg_ext_hold: clip("leg_ext_hold", "QUADS",
     "One leg: lift until your shin is a third of the way up and hold it there; then lower until the weight just touches"),
+  /* (brief 107) the first main lift made from ChatGPT's five key pictures, the movement between them made here */
+  squat: clip("squat", "QUADS / GLUTES",
+    "Bar on your upper back; sit down between your heels until your hip crease is below the top of your knee; drive up as fast as the bar will go"),
 });
