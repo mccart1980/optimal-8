@@ -9,16 +9,18 @@ import { STUDIO_REPAIR_V1 } from "./studio-repair-v1.js";
 vi.mock("./figure-gl.js", () => ({ mountFigure: () => ({ kind: "3d", play() {}, slow() {}, stop() {}, turn() {}, view() { return "front"; } }) }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe("Bodyweight dip studio trial", () => {
-  it("uses only the approved three-quarter view and keeps the original viewer available", async () => {
+  /* (brief 120) the bodyweight dip now opens its uniform clip; its trial clip's files and entry are kept, not opened */
+  it("(brief 120) opens its uniform clip, 3/4 first with the side a tap away, and keeps the original viewer available", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
     render(<ShowMe fig={{ id: "dip_bw", flip: false }} onClose={() => {}} />);
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("studio");
     expect(screen.getByTestId("studio-angle-quarter").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("studio-angle-side").getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByTestId("showme-note").textContent).toBe(MOVES.dip_bw.note + ".");
     fireEvent.click(screen.getByTestId("studio-angle-quarter"));
     expect(screen.getByTestId("studio-angle-quarter").getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByTestId("studio-angle-front")).toBeNull();
-    expect(screen.queryByTestId("studio-angle-side")).toBeNull();
+    expect(fetch.mock.calls.some((c) => /dip_bw-approved\//.test(c[0]))).toBe(false);
     fireEvent.click(screen.getByTestId("showme-slow"));
     expect(screen.getByTestId("showme-slow").getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByTestId("showme-play"));
@@ -58,15 +60,16 @@ describe("Dip studio playback", () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array(64)], { type: "video/mp4" }) })));
   });
   afterEach(() => { vi.restoreAllMocks(); delete URL.createObjectURL; delete URL.revokeObjectURL; });
-  /* (brief 111) the weighted dip now opens its uniform clip, shown as it is; its older framed clip is kept, not deleted */
-  const clip = { dip_bw: "studio/dip_bw-approved/quarter", dip: "uniform/dip-u1/quarter" };
+  /* (brief 111) the weighted dip now opens its uniform clip, shown as it is; its older framed clip is kept, not deleted;
+     (brief 120) so does the bodyweight dip, its trial clip kept */
+  const clip = { dip_bw: "uniform/dip_bw-u1/quarter", dip: "uniform/dip-u1/quarter" };
   for (const id of ["dip_bw", "dip"]) it(id + ": fetches only its own clip; PAUSE and SLOW drive the video; the working muscles are named in red", async () => {
     const { unmount } = render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
     const video = await waitFor(() => { const v = document.querySelector("video"); expect(v).toBeTruthy(); return v; });
     /* (brief 111) a two-view uniform clip fetches its side view too, after its 3/4 */
-    expect(fetch).toHaveBeenCalledTimes(id === "dip" ? 2 : 1);
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(fetch.mock.calls[0][0]).toMatch(new RegExp(clip[id].replace(/[/.]/g, "\\$&") + "\\.mp4$"));
-    if (id === "dip") expect(fetch.mock.calls[1][0]).toMatch(/uniform\/dip-u1\/side\.mp4$/);
+    expect(fetch.mock.calls[1][0]).toMatch(new RegExp("uniform/" + id + "-u1/side\\.mp4$"));
     const jpg = new RegExp(clip[id].replace(/[/.]/g, "\\$&") + "\\.jpg$");
     if (id === "dip_bw" || id === "dip") {
       /* a whole clip: shown as it is, its poster on the video */
@@ -105,12 +108,9 @@ describe("Dip studio playback", () => {
   });
 });
 
-/* Batch 1B: the overhand weighted chin-up on its one approved view; the dips as they were.
-   (brief 107, 109) The back squat's, the pull-up's and the palms-toward-you chin-up's Batch 1B clips are kept, but Show me
-   now opens their uniform clips (studio-uniform.js). */
+/* Batch 1B: (brief 107, 109, 120) the back squat's, the pull-up's and both weighted chin-ups' Batch 1B clips are kept,
+   but Show me now opens their uniform clips (studio-uniform.js); the dips as they were. */
 describe("Batch 1B studio clips", () => {
-  const B = { chin_over: ["studio/chin_over-approved", "front", "LATS / BICEPS / UPPER BACK"] };
-  const esc = (s) => s.replace(/[/.]/g, "\\$&");
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => "blob:studio/1"); URL.revokeObjectURL = vi.fn();
     vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(4);
@@ -118,31 +118,7 @@ describe("Batch 1B studio clips", () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   });
   afterEach(() => { vi.restoreAllMocks(); delete URL.createObjectURL; delete URL.revokeObjectURL; });
-  for (const id of Object.keys(B)) it(id + ": its own approved clip on its one view, enlarged with its framed poster; PAUSE, SLOW and the original figure", async () => {
-    const [folder, view, muscles] = B[id];
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array(64)], { type: "video/mp4" }) })));
-    render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
-    const s = screen.getByTestId("showme");
-    expect([s.getAttribute("data-kind"), s.getAttribute("data-figure")]).toEqual(["studio", id]);
-    expect(screen.getByTestId("showme-name").textContent).toBe(MOVES[id].name.toUpperCase());
-    expect(screen.getByTestId("showme-note").textContent).toBe(MOVES[id].note + ".");
-    expect([...s.querySelectorAll("[data-testid^=studio-angle-]")].map((b) => b.getAttribute("data-testid") + "=" + b.getAttribute("aria-pressed"))).toEqual(["studio-angle-" + view + "=true"]);
-    expect(screen.getByTestId("showme-angle").textContent).toBe("ONE VIEW"); expect(screen.getByTestId("showme-angle").disabled).toBe(true);
-    expect([...s.querySelectorAll("div")].some((d) => d.textContent === "● " + muscles && d.style.color === C.bad)).toBe(true);
-    const video = await waitFor(() => { const v = document.querySelector("video"); expect(v).toBeTruthy(); return v; });
-    expect(fetch).toHaveBeenCalledTimes(1); expect(fetch.mock.calls[0][0]).toMatch(new RegExp(esc(folder + "/" + view) + "\\.mp4$"));
-    /* the picture is 300×300 centred in the 540×540 clip, and the poster likewise: both enlarged ×1.8 together */
-    expect(video.getAttribute("poster")).toMatch(new RegExp(esc(folder + "/" + view) + "\\.jpg$"));
-    expect(video.style.transform).toBe("scale(1.8)"); expect(video.style.opacity).toBe("1"); expect(screen.queryByTestId("studio-poster")).toBeNull();
-    fireEvent.loadedMetadata(video);
-    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled(); expect(video.playbackRate).toBe(1);
-    fireEvent.click(screen.getByTestId("showme-slow")); expect(video.playbackRate).toBeCloseTo(1 / 3);
-    fireEvent.click(screen.getByTestId("showme-play")); expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled(); expect(screen.getByTestId("showme-play").textContent).toBe("PLAY");
-    fireEvent.click(screen.getByTestId("studio-original"));
-    expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
-    expect(screen.getByTestId("showme").getAttribute("data-figure")).toBe(id);
-  });
-  for (const id of ["squat", "pull_up", "chin_under"]) it("(brief 107, 109) " + id + " opens its uniform clip, 3/4 first, not its Batch 1B clip", async () => {
+  for (const id of ["squat", "pull_up", "chin_under", "chin_over"]) it("(brief 107, 109, 120) " + id + " opens its uniform clip, 3/4 first, not its Batch 1B clip", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array(64)], { type: "video/mp4" }) })));
     render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
     expect(screen.getByTestId("showme").getAttribute("data-figure")).toBe(id);
@@ -150,12 +126,12 @@ describe("Batch 1B studio clips", () => {
     expect(fetch.mock.calls[0][0]).toMatch(new RegExp("uniform/" + id + "-u1/quarter\\.mp4$"));
     expect(fetch.mock.calls.some((c) => /-approved\//.test(c[0]))).toBe(false);
   });
-  it("a clip that can't be had: its framed poster, enlarged the same, and the original figure still offered", async () => {
+  it("a clip that can't be had: its poster, shown as it is, and the original figure still offered", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
     render(<ShowMe fig={{ id: "chin_over", flip: false }} onClose={() => {}} />);
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/unavailable/));
     const img = screen.getByTestId("showme-picture");
-    expect(img.tagName).toBe("IMG"); expect(img.getAttribute("src")).toMatch(/studio\/chin_over-approved\/front\.jpg$/); expect(img.style.transform).toBe("scale(1.8)");
+    expect(img.tagName).toBe("IMG"); expect(img.getAttribute("src")).toMatch(/uniform\/chin_over-u1\/quarter\.jpg$/); expect(img.style.transform).toBe("none");
     fireEvent.click(screen.getByTestId("studio-original"));
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
@@ -207,10 +183,10 @@ describe("Batch 1C studio clip: the Romanian deadlift", () => {
 });
 
 /* The recovery update: the lateral raise, the chest-supported row and the preacher curl, each on its one view,
-   shown as supplied (480×480 clips that fill their own frame); the cards' own cues kept */
+   shown as supplied (480×480 clips that fill their own frame); the cards' own cues kept.
+   (brief 120) The chest-supported row now opens its uniform clip; its recovery clip's files and entry are kept */
 describe("Recovery update studio clips: lateral raise, chest-supported row, preacher curl", () => {
-  const R = { lat_raise: ["studio/lat_raise-repair-v1", "front", "SIDE DELTOIDS"], cs_row: ["studio/cs_row-repair-v1", "quarter", "LATS / UPPER BACK / REAR DELTS"],
-    preacher: ["studio/preacher-repair-v1", "front", "BICEPS"] };
+  const R = { lat_raise: ["studio/lat_raise-repair-v1", "front", "SIDE DELTOIDS"], preacher: ["studio/preacher-repair-v1", "front", "BICEPS"] };
   const esc = (s) => s.replace(/[/.]/g, "\\$&");
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => "blob:studio/1"); URL.revokeObjectURL = vi.fn();
@@ -240,6 +216,17 @@ describe("Recovery update studio clips: lateral raise, chest-supported row, prea
     fireEvent.click(screen.getByTestId("showme-play")); expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled(); expect(screen.getByTestId("showme-play").textContent).toBe("PLAY");
     fireEvent.click(screen.getByTestId("studio-original"));
     expect([screen.getByTestId("showme").getAttribute("data-kind"), screen.getByTestId("showme").getAttribute("data-figure")]).toEqual(["3d", id]);
+  });
+  it("(brief 120) cs_row opens its uniform clip, 3/4 first, not its recovery clip, whose entry is kept", async () => {
+    expect(JSON.parse(JSON.stringify(STUDIO_REPAIR_V1.cs_row))).toEqual({ folder: "studio/cs_row-repair-v1", defaultView: "quarter", views: ["quarter"], muscles: "LATS / UPPER BACK / REAR DELTS" });
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array(64)], { type: "video/mp4" }) })));
+    render(<ShowMe fig={{ id: "cs_row", flip: false }} onClose={() => {}} />);
+    expect(screen.getByTestId("showme").getAttribute("data-figure")).toBe("cs_row");
+    expect(screen.getByTestId("studio-angle-quarter").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("studio-angle-side").getAttribute("aria-pressed")).toBe("false");
+    await waitFor(() => expect(document.querySelector("video")).toBeTruthy());
+    expect(fetch.mock.calls[0][0]).toMatch(/uniform\/cs_row-u1\/quarter\.mp4$/);
+    expect(fetch.mock.calls.some((c) => /repair-v1\//.test(c[0]))).toBe(false);
   });
   it("a clip that can't be had: its poster, and the original figure still offered", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));

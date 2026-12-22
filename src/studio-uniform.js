@@ -182,4 +182,12 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Round the whole back up, then let it sink and look up; slow, no forcing"),
   floor_hip: clip("floor_hip", "GLUTES / HAMSTRINGS / HIP FLEXORS",
     "Hands behind you; push your hips forward and up until they're straight, knees down on the mat"),
+  chin_over: clip("chin_over", "LATS / BICEPS / UPPER BACK",
+    "Palms away. From a dead hang, chin over the bar, then lower slowly"),
+  cs_row: clip("cs_row", "LATS / UPPER BACK / REAR DELTS",
+    "Chest on the bench: row your elbows back towards your hips, squeeze, then lower to a full stretch"),
+  landmine_press: clip("landmine_press", "FRONT DELTS / TRICEPS / CHEST",
+    "Opposite foot forward: a quick dip of the knees, then drive with the legs and punch the bar up and forward to a straight arm"),
+  dip_bw: clip("dip_bw", "CHEST / TRICEPS / FRONT DELTS",
+    "Lower until your shoulders are level with your elbows, chest slightly forward, then press back up to locked arms"),
 });

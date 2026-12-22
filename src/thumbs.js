@@ -13,7 +13,7 @@
    ================================================================ */
 export const THUMBS_DIR = "thumbs-1";
 export const THUMB_IDS = Object.freeze([
-  /* the studio clips (studio-repair-v1.js, the bench, studio-library.js); (brief 107-111) the squat's, the RDL's, the pull-up's, the weighted chin-up's, the bench's and the weighted dip's are now their uniform clips' 3/4 opening pictures */
+  /* the studio clips (studio-repair-v1.js, the bench, studio-library.js); (brief 107-111) the squat's, the RDL's, the pull-up's, the weighted chin-up's, the bench's and the weighted dip's are now their uniform clips' 3/4 opening pictures; (brief 120) so are chin_over's, cs_row's and dip_bw's */
   "lat_raise", "cs_row", "preacher", "bench", "dip_bw", "dip", "squat", "pull_up", "chin_under", "chin_over", "rdl",
   /* (brief 80) the uniform studio clips (studio-uniform.js): their 3/4 view's opening picture */
   "trap_bar", "wrist_rocks", "bear_walk", "crab_walk", "low_walk", "ring_support", "wrist_ext", "wrist_curl",
@@ -28,6 +28,7 @@ export const THUMB_IDS = Object.freeze([
   "frog_rocks", "back_ext", "calf_smith", "dead_hang",
   "neck_curl", "neck_ext", "side_neck", "seated_reach", "calf_smith_hold",
   "cat_camel", "floor_hip",
+  "landmine_press",
   /* the Google clips, level 1 (studio-google.js); (brief 117) knee_wall's is now its uniform clip's 3/4 opening picture */
   "getup_1", "deep_squat_1", "cossack_1",
   "kneel_1", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",
