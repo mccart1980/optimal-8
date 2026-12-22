@@ -167,4 +167,10 @@ export const STUDIO_UNIFORM = Object.freeze({
     "From your feet, hips up: lift the top leg straight up about 30 cm, toes forward, hold 3 seconds, lower slowly"),
   star_3: clip("star_3", "GLUTES / OBLIQUES",
     "On your straight arm, the top arm to the ceiling: lift the top leg about 30 cm, toes forward, hold 3 seconds"),
+  /* (brief 117) the seated reach (Chat A, eight per view) and the knee to wall, level 1 (Chat B, six per view), which opens
+     ahead of its Google clip (studio-google.js keeps it) */
+  seated_reach: clip("seated_reach", "HAMSTRINGS / LOWER BACK / CALVES",
+    "Sit tall, then reach down your legs, chest leading; press your heels down, relax, reach further"),
+  knee_wall: clip("knee_wall", "CALVES / SHINS / FEET",
+    "Drive the front knee forward over your toes to the wall; the heel stays down"),
 });

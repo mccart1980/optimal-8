@@ -26,8 +26,8 @@ export const THUMB_IDS = Object.freeze([
   "wrist_push", "knee_push", "lever_push", "turn_push", "raise_push", "calf_push", "toe_pull", "back_hold", "leg_ext_hold",
   "thumbs_raise", "toe_cable", "seated_calf", "decline_situp",
   "frog_rocks", "back_ext", "calf_smith", "dead_hang",
-  "neck_curl", "neck_ext", "side_neck",
-  /* the Google clips, level 1 (studio-google.js) */
+  "neck_curl", "neck_ext", "side_neck", "seated_reach",
+  /* the Google clips, level 1 (studio-google.js); (brief 117) knee_wall's is now its uniform clip's 3/4 opening picture */
   "getup_1", "deep_squat_1", "cossack_1",
   "kneel_1", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",
   /* the 3D athlete, levels 2 and 3 (studio-3d.js); (brief 116) knee_wall_w's, star_2's and star_3's are now their uniform clips' 3/4 opening pictures */
