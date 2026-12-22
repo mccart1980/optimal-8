@@ -152,4 +152,19 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 115) the dead hang (Chat B), a held position: one picture per view, on the same bar and cameras as the pull-up */
   dead_hang: clip("dead_hang", "FOREARMS / HANDS / LATS",
     "Arms straight, feet off the floor, as few goes as you can"),
+  /* (brief 116) from key pictures, the movement between them made here: the three neck lifts (Chat A, eight per view) */
+  neck_curl: clip("neck_curl", "NECK",
+    "Face up, head off the end, the plate on your forehead: let your head go back slowly, then curl your chin to your chest"),
+  neck_ext: clip("neck_ext", "NECK / UPPER TRAPS",
+    "Face down, head off the end, the plate on the back of your head: chin towards your chest, then lift until you're looking ahead"),
+  side_neck: clip("side_neck", "NECK / UPPER TRAPS",
+    "On your side, head off the end: lower your ear slowly towards the floor, then lift it towards the ceiling"),
+  /* (brief 116) the loaded knee to wall and the star side plank's levels 2 and 3 (Chat B), which take over from their
+     3D athlete pictures in Show me (studio-3d.js keeps them; a uniform clip opens first) */
+  knee_wall_w: clip("knee_wall_w", "CALVES / SHINS / FEET",
+    "The weight on your thigh just above the knee; drive the knee forward, heel down"),
+  star_2: clip("star_2", "GLUTES / OBLIQUES",
+    "From your feet, hips up: lift the top leg straight up about 30 cm, toes forward, hold 3 seconds, lower slowly"),
+  star_3: clip("star_3", "GLUTES / OBLIQUES",
+    "On your straight arm, the top arm to the ceiling: lift the top leg about 30 cm, toes forward, hold 3 seconds"),
 });
