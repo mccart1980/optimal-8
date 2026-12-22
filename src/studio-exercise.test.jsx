@@ -173,7 +173,7 @@ describe("Batch 1B studio clips", () => {
   });
 });
 
-/* Batch 1C: the Romanian deadlift on its one approved 3/4 view, shown as supplied (the clip fills its own frame) */
+/* Batch 1C: the Romanian deadlift. (brief 108) Show me now opens its uniform clip; the trial clip is kept, not deleted */
 describe("Batch 1C studio clip: the Romanian deadlift", () => {
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => "blob:studio/1"); URL.revokeObjectURL = vi.fn();
@@ -182,19 +182,18 @@ describe("Batch 1C studio clip: the Romanian deadlift", () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   });
   afterEach(() => { vi.restoreAllMocks(); delete URL.createObjectURL; delete URL.revokeObjectURL; });
-  it("rdl: its own clip on its one view at its own size, its cue kept; PAUSE, SLOW and the original figure", async () => {
+  it("(brief 108) rdl: its uniform clip, 3/4 first with the side a tap away, the card's cue kept; PAUSE, SLOW and the original figure; its older trial clip kept but not opened", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array(64)], { type: "video/mp4" }) })));
     render(<ShowMe fig={{ id: "rdl", flip: false }} onClose={() => {}} />);
     const s = screen.getByTestId("showme");
     expect([s.getAttribute("data-kind"), s.getAttribute("data-figure")]).toEqual(["studio", "rdl"]);
     expect(screen.getByTestId("showme-name").textContent).toBe("ROMANIAN DEADLIFT");
     expect(screen.getByTestId("showme-note").textContent).toBe("Knees soft, back flat: push your hips back, the bar close to your legs, to about mid-shin; then drive your hips forward.");
-    expect([...s.querySelectorAll("[data-testid^=studio-angle-]")].map((b) => b.getAttribute("data-testid") + "=" + b.getAttribute("aria-pressed"))).toEqual(["studio-angle-quarter=true"]);
-    expect(screen.getByTestId("showme-angle").disabled).toBe(true);
+    expect([...s.querySelectorAll("[data-testid^=studio-angle-]")].map((b) => b.getAttribute("data-testid") + "=" + b.getAttribute("aria-pressed"))).toEqual(["studio-angle-quarter=true", "studio-angle-side=false"]);
     expect([...s.querySelectorAll("div")].some((d) => d.textContent === "● HAMSTRINGS / GLUTES" && d.style.color === C.bad)).toBe(true);
     const video = await waitFor(() => { const v = document.querySelector("video"); expect(v).toBeTruthy(); return v; });
-    expect(fetch).toHaveBeenCalledTimes(1); expect(fetch.mock.calls[0][0]).toMatch(/studio\/rdl-trial\/quarter\.mp4$/);
-    expect(video.getAttribute("poster")).toMatch(/studio\/rdl-trial\/quarter\.jpg$/); expect(video.style.transform).toBe("none"); expect(video.hasAttribute("data-zoom")).toBe(false);
+    expect(fetch.mock.calls[0][0]).toMatch(/uniform\/rdl-u1\/quarter\.mp4$/); expect(fetch.mock.calls.some((c) => /rdl-trial/.test(c[0]))).toBe(false);
+    expect(video.getAttribute("poster")).toMatch(/uniform\/rdl-u1\/quarter\.jpg$/);
     fireEvent.loadedMetadata(video); expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("showme-slow")); expect(video.playbackRate).toBeCloseTo(1 / 3);
     fireEvent.click(screen.getByTestId("showme-play")); expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled(); expect(screen.getByTestId("showme-play").textContent).toBe("PLAY");

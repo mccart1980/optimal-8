@@ -116,4 +116,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 107) the first main lift made from ChatGPT's five key pictures, the movement between them made here */
   squat: clip("squat", "QUADS / GLUTES",
     "Bar on your upper back; sit down between your heels until your hip crease is below the top of your knee; drive up as fast as the bar will go"),
+  /* (brief 108) the Romanian deadlift, made the same way */
+  rdl: clip("rdl", "HAMSTRINGS / GLUTES",
+    "Knees soft, back flat: push your hips back, the bar close to your legs, to about mid-shin; then drive your hips forward"),
 });
