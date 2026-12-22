@@ -138,4 +138,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 113) A3: the single-leg seated calf raise, its eight pictures from Chat A slowed here to the card's 3 seconds up and 3 down */
   seated_calf: clip("seated_calf", "CALVES",
     "The pad on your thigh just above the knee: rise as high as you can, then lower the heel as low as it goes"),
+  /* (brief 114) the weighted decline sit-up, from Chat B's six key pictures per view, the movement between them made here */
+  decline_situp: clip("decline_situp", "ABS / HIP FLEXORS / OBLIQUES",
+    "A plate on your chest: curl up one bit of your spine at a time until your chest faces your knees, then lower slowly"),
 });
