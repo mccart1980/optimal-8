@@ -173,4 +173,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Sit tall, then reach down your legs, chest leading; press your heels down, relax, reach further"),
   knee_wall: clip("knee_wall", "CALVES / SHINS / FEET",
     "Drive the front knee forward over your toes to the wall; the heel stays down"),
+  /* (brief 118) the single-leg calf hold (Chat A, five per view): up to level, held, then 3 seconds down as the card says */
+  calf_smith_hold: clip("calf_smith_hold", "CALVES",
+    "Push up until your heel is level with the edge and hold it there; then lower the heel below the edge"),
 });
