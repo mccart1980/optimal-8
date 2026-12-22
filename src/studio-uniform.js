@@ -119,4 +119,9 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 108) the Romanian deadlift, made the same way */
   rdl: clip("rdl", "HAMSTRINGS / GLUTES",
     "Knees soft, back flat: push your hips back, the bar close to your legs, to about mid-shin; then drive your hips forward"),
+  /* (brief 109) the weighted chin-up and the pull-up, made the same way, seven key pictures each */
+  chin_under: clip("chin_under", "LATS / BICEPS / UPPER BACK",
+    "Palms toward you, hands shoulder width, weight on a belt: from a dead hang, pull until your chin clears the bar, then lower all the way"),
+  pull_up: clip("pull_up", "LATS / BICEPS / UPPER BACK",
+    "Palms away, hands just outside shoulder width: from a dead hang until your chin is over the bar, then all the way down"),
 });

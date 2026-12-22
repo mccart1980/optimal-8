@@ -101,11 +101,11 @@ describe("Dip studio playback", () => {
   });
 });
 
-/* Batch 1B: the pull-up and the two weighted chin-ups, each on its one approved view; the dips as they were.
-   (brief 107) The back squat's Batch 1B clip is kept, but Show me now opens its uniform clip (studio-uniform.js). */
+/* Batch 1B: the overhand weighted chin-up on its one approved view; the dips as they were.
+   (brief 107, 109) The back squat's, the pull-up's and the palms-toward-you chin-up's Batch 1B clips are kept, but Show me
+   now opens their uniform clips (studio-uniform.js). */
 describe("Batch 1B studio clips", () => {
-  const B = { pull_up: ["studio/pull_up-approved", "front", "LATS / BICEPS / UPPER BACK"],
-    chin_under: ["studio/chin_under-approved", "quarter", "LATS / BICEPS / UPPER BACK"], chin_over: ["studio/chin_over-approved", "front", "LATS / BICEPS / UPPER BACK"] };
+  const B = { chin_over: ["studio/chin_over-approved", "front", "LATS / BICEPS / UPPER BACK"] };
   const esc = (s) => s.replace(/[/.]/g, "\\$&");
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => "blob:studio/1"); URL.revokeObjectURL = vi.fn();
@@ -138,20 +138,20 @@ describe("Batch 1B studio clips", () => {
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
     expect(screen.getByTestId("showme").getAttribute("data-figure")).toBe(id);
   });
-  it("(brief 107) the back squat opens its uniform clip, 3/4 first, not its Batch 1B clip", async () => {
+  for (const id of ["squat", "pull_up", "chin_under"]) it("(brief 107, 109) " + id + " opens its uniform clip, 3/4 first, not its Batch 1B clip", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array(64)], { type: "video/mp4" }) })));
-    render(<ShowMe fig={{ id: "squat", flip: false }} onClose={() => {}} />);
-    expect(screen.getByTestId("showme").getAttribute("data-figure")).toBe("squat");
+    render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
+    expect(screen.getByTestId("showme").getAttribute("data-figure")).toBe(id);
     await waitFor(() => expect(document.querySelector("video")).toBeTruthy());
-    expect(fetch.mock.calls[0][0]).toMatch(/uniform\/squat-u1\/quarter\.mp4$/);
-    expect(fetch.mock.calls.some((c) => /squat-approved/.test(c[0]))).toBe(false);
+    expect(fetch.mock.calls[0][0]).toMatch(new RegExp("uniform/" + id + "-u1/quarter\\.mp4$"));
+    expect(fetch.mock.calls.some((c) => /-approved\//.test(c[0]))).toBe(false);
   });
   it("a clip that can't be had: its framed poster, enlarged the same, and the original figure still offered", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
-    render(<ShowMe fig={{ id: "pull_up", flip: false }} onClose={() => {}} />);
+    render(<ShowMe fig={{ id: "chin_over", flip: false }} onClose={() => {}} />);
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/unavailable/));
     const img = screen.getByTestId("showme-picture");
-    expect(img.tagName).toBe("IMG"); expect(img.getAttribute("src")).toMatch(/studio\/pull_up-approved\/front\.jpg$/); expect(img.style.transform).toBe("scale(1.8)");
+    expect(img.tagName).toBe("IMG"); expect(img.getAttribute("src")).toMatch(/studio\/chin_over-approved\/front\.jpg$/); expect(img.style.transform).toBe("scale(1.8)");
     fireEvent.click(screen.getByTestId("studio-original"));
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
