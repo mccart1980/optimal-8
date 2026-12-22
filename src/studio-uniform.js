@@ -127,4 +127,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 110) the bench press, made the same way, nine key pictures; it takes over from the bench's Studio v4 in Show me */
   bench: clip("bench", "CHEST / TRICEPS / FRONT DELTS",
     "Feet flat, backside on the bench, shoulder blades squeezed together; lower to your lower chest, pause for a one-count, then press"),
+  /* (brief 111) the weighted dip, made the same way */
+  dip: clip("dip", "CHEST / TRICEPS / FRONT DELTS",
+    "Lower until your shoulders are level with your elbows, chest slightly forward, then press back up to locked arms"),
 });

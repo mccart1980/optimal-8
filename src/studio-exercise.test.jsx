@@ -27,11 +27,12 @@ describe("Bodyweight dip studio trial", () => {
     fireEvent.click(screen.getByTestId("studio-original"));
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
-  it("uses only the available weighted dip view", () => {
+  it("(brief 111) the weighted dip opens its uniform clip: 3/4 first, the side a tap away", () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
     render(<ShowMe fig={{ id: "dip", flip: false }} onClose={() => {}} />);
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("studio");
-    expect(screen.getByTestId("studio-angle-quarter")).toBeTruthy();
+    expect(screen.getByTestId("studio-angle-quarter").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("studio-angle-side").getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByTestId("studio-angle-front")).toBeNull();
     expect(screen.getByTestId("showme-note").textContent).toBe(MOVES.dip.note + ".");
     fireEvent.click(screen.getByTestId("studio-original"));
@@ -57,14 +58,15 @@ describe("Dip studio playback", () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array(64)], { type: "video/mp4" }) })));
   });
   afterEach(() => { vi.restoreAllMocks(); delete URL.createObjectURL; delete URL.revokeObjectURL; });
-  const clip = { dip_bw: "studio/dip_bw-approved/quarter", dip: "studio/dip/quarter" };
-  for (const id of ["dip_bw", "dip"]) it(id + ": fetches only its own approved clip; PAUSE and SLOW drive the video; the working muscles are named in red", async () => {
+  /* (brief 111) the weighted dip now opens its uniform clip, shown as it is; its older framed clip is kept, not deleted */
+  const clip = { dip_bw: "studio/dip_bw-approved/quarter", dip: "uniform/dip-u1/quarter" };
+  for (const id of ["dip_bw", "dip"]) it(id + ": fetches only its own clip; PAUSE and SLOW drive the video; the working muscles are named in red", async () => {
     const { unmount } = render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
     const video = await waitFor(() => { const v = document.querySelector("video"); expect(v).toBeTruthy(); return v; });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0][0]).toMatch(new RegExp(clip[id].replace(/[/.]/g, "\\$&") + "\\.mp4$"));
     const jpg = new RegExp(clip[id].replace(/[/.]/g, "\\$&") + "\\.jpg$");
-    if (id === "dip_bw") {
+    if (id === "dip_bw" || id === "dip") {
       /* a whole clip: shown as it is, its poster on the video */
       expect(video.getAttribute("poster")).toMatch(jpg); expect(video.style.transform).toBe("none"); expect(video.style.opacity).toBe("1");
       expect(screen.queryByTestId("studio-poster")).toBeNull();

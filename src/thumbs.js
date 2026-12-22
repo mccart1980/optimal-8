@@ -13,7 +13,7 @@
    ================================================================ */
 export const THUMBS_DIR = "thumbs-1";
 export const THUMB_IDS = Object.freeze([
-  /* the studio clips (studio-repair-v1.js, the bench, studio-library.js); (brief 107-110) the squat's, the RDL's, the pull-up's, the weighted chin-up's and the bench's are now their uniform clips' 3/4 opening pictures */
+  /* the studio clips (studio-repair-v1.js, the bench, studio-library.js); (brief 107-111) the squat's, the RDL's, the pull-up's, the weighted chin-up's, the bench's and the weighted dip's are now their uniform clips' 3/4 opening pictures */
   "lat_raise", "cs_row", "preacher", "bench", "dip_bw", "dip", "squat", "pull_up", "chin_under", "chin_over", "rdl",
   /* (brief 80) the uniform studio clips (studio-uniform.js): their 3/4 view's opening picture */
   "trap_bar", "wrist_rocks", "bear_walk", "crab_walk", "low_walk", "ring_support", "wrist_ext", "wrist_curl",
