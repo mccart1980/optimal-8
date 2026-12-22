@@ -63,8 +63,10 @@ describe("Dip studio playback", () => {
   for (const id of ["dip_bw", "dip"]) it(id + ": fetches only its own clip; PAUSE and SLOW drive the video; the working muscles are named in red", async () => {
     const { unmount } = render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
     const video = await waitFor(() => { const v = document.querySelector("video"); expect(v).toBeTruthy(); return v; });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    /* (brief 111) a two-view uniform clip fetches its side view too, after its 3/4 */
+    expect(fetch).toHaveBeenCalledTimes(id === "dip" ? 2 : 1);
     expect(fetch.mock.calls[0][0]).toMatch(new RegExp(clip[id].replace(/[/.]/g, "\\$&") + "\\.mp4$"));
+    if (id === "dip") expect(fetch.mock.calls[1][0]).toMatch(/uniform\/dip-u1\/side\.mp4$/);
     const jpg = new RegExp(clip[id].replace(/[/.]/g, "\\$&") + "\\.jpg$");
     if (id === "dip_bw" || id === "dip") {
       /* a whole clip: shown as it is, its poster on the video */
