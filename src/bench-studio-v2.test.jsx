@@ -22,8 +22,8 @@ describe("Bench studio v2", () => {
   });
   it("does not alter other exercise viewers", () => {
     /* the chest-supported row was the example here until the recovery update gave it a studio clip, then the trap-bar deadlift
-       until brief 80 gave it a uniform one, then the Nordic curl until brief 132 and the chest pass until brief 135; the box jump has none yet */
-    render(<ShowMe fig={{ id: "box_jump", flip: false }} onClose={() => {}} />);
+       until brief 80 gave it a uniform one, then the Nordic curl until brief 132, the chest pass until brief 135 and the box jump until brief 136; Flow 3 has none yet */
+    render(<ShowMe fig={{ id: "flow_3", flip: false }} onClose={() => {}} />);
     expect(screen.queryByTestId("studio-stage")).toBeNull();
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });

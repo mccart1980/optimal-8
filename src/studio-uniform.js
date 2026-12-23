@@ -268,4 +268,9 @@ export const STUDIO_UNIFORM = Object.freeze({
     "The ball at your chest: throw it hard at the wall with both hands, catch it, repeat"),
   kneel_box: clip("kneel_box", "GLUTES / QUADS",
     "From kneeling, throw your arms forward and snap your hips through onto your feet; straight away, jump onto the box"),
+  /* (brief 136) reaching roll (its 3/4 view as held pictures) and box jump, joined with clean switches */
+  reach_roll: clip("reach_roll", "SHOULDER / ARM",
+    "The red arm leads; head, shoulder, ribs and hips follow in turn"),
+  box_jump: clip("box_jump", "QUADS / CALVES",
+    "Quick dip, jump onto the box, land softly in a quarter squat, stand up, step down; never jump down"),
 });
