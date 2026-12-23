@@ -218,4 +218,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "No support: sit all the way down over one leg, the other straight, toes up; pause 3 seconds"),
   cossack_3: clip("cossack_3", "INNER THIGHS / QUADS / GLUTES",
     "The weight held at your chest: sit all the way down over one leg, the other straight, toes up; pause 3 seconds"),
+  /* (brief 128) Copenhagen lifts, level 3 */
+  copen_3: clip("copen_3", "INNER THIGHS / OBLIQUES",
+    "Top ankle on the bench or chair: lift your hips to a straight line and the bottom leg up to touch it; hold 3 seconds"),
 });
