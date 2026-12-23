@@ -210,4 +210,6 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Arms straight: swing the bar down to one hip by turning your hips and pivoting the back foot, then across to the other"),
   oh_tri: clip("oh_tri", "TRICEPS",
     "Back to the cable, elbows pointing at the ceiling and still: lower behind your head to a full stretch, then straighten your arms"),
+  mb_drops: clip("mb_drops", "ABS / OBLIQUES",
+    "Let the ball go and breathe out hard as you brace; it lands just above your belly button; catch it on the bounce"),
 });
