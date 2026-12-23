@@ -1,7 +1,7 @@
-name: Capture Fighter screen comparisons (public UI only)
-# This repository and preview branch are public. Screenshots use invented,
-# fixed test data only. No compiled files, repository contents, credentials,
-# workout history or deployment are uploaded.
+name: Capture Fighter comparisons and build authorised review download
+# This repository and preview branch are public. Ian approved a temporary
+# compiled-app download, using app code and public assets only. Screenshots
+# contain invented sample settings. No user logs, credentials or deployment.
 on:
   push:
     branches: [fighter-interface-preview-1]
@@ -87,12 +87,16 @@ jobs:
               await overflow();
               await page.evaluate(()=>window.scrollTo(0,0));
               await snap("session");
+              const fixed = await page.addStyleTag({content:'header,nav[aria-label="Tabs"]{visibility:hidden!important}'});
               await snap("map",gym.getByTestId("body-map"));
+              await fixed.evaluate(el=>el.remove());
               await page.getByRole("navigation",{name:"Tabs"}).getByRole("button",{name:"More"}).click();
               await page.getByRole("button",{name:"Settings",exact:true}).click();
               const sound=page.locator("#set-sound");
               await sound.waitFor({state:"visible"});
+              const fixedSound = await page.addStyleTag({content:'header,nav[aria-label="Tabs"]{visibility:hidden!important}'});
               await snap("sound",sound);
+              await fixedSound.evaluate(el=>el.remove());
               if(errors.length) throw new Error(version+" browser errors: "+errors.join("; "));
               console.log(version+" captured all four real screens; no viewport overflow or uncaught browser errors.");
               await ctx.close();
@@ -114,4 +118,19 @@ jobs:
           path: |
             ${{ runner.temp }}/fighter-screens/*.png
             ${{ runner.temp }}/fighter-screens/Optimal_Fighter_Actual_Screen_Comparison.pdf
+          retention-days: 7
+      - name: Collect authorised compiled review app (no deployment or logs)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/fighter-working-preview/optimal-8"
+          # Interface review contains the real compiled app, sound cues, human
+          # maps, icons and stills. Large exercise videos / 3D scenes are omitted.
+          rsync -a --exclude='*.mp4' --exclude='*.webm' --exclude='studio3d/' --exclude='uniform/' --exclude='google/' --exclude='sw.js' --exclude='registerSW.js' --exclude='workbox-*.js' dist/ "$RUNNER_TEMP/fighter-working-preview/optimal-8/"
+          sed -i -E 's@<script[^>]*src="[^"]*registerSW.js"[^>]*></script>@@g' "$RUNNER_TEMP/fighter-working-preview/optimal-8/index.html"
+          printf '%s\n' 'Interface-only preview. Use a static HTTP server from this folder and open /optimal-8/. This is the actual built app with the redesigned theme, human maps and approved sound cues. The original production app was not changed. Large exercise videos and offline installation files are not included. No personal logs are stored in this archive.' >"$RUNNER_TEMP/fighter-working-preview/README.txt"
+      - name: Upload Ian's temporary working review download
+        uses: actions/upload-artifact@v4
+        with:
+          name: fighter-working-preview
+          path: ${{ runner.temp }}/fighter-working-preview/
           retention-days: 7
