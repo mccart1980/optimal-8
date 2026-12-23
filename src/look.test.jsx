@@ -276,8 +276,9 @@ describe("the timer's last ten seconds", () => {
     used({ sound: false });
     await up();
     openSettings();
-    expect(screen.getByText("The bells are OFF, so the timers make no sound. Switch Bell sounds on, above.")).toBeInTheDocument();
+    expect(screen.getByText("The bells are OFF for workouts. You can still audition each cue here.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Bell sounds and the feed chime"));
-    expect(screen.getByText(/^Plays every sound a timer makes, in order/)).toBeInTheDocument();
+    expect(screen.getByText(/^Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "TEST FULL SEQUENCE" })).toBeInTheDocument();
   });
 });
