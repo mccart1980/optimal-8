@@ -3792,7 +3792,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
   const [io, setIo] = useState(""); const [showIo, setShowIo] = useState(false); const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState(""); const fileRef = useRef(null);
   const [newer, setNewer] = useState("");
-  const upd = (patch) => setSt(Object.assign({}, st, patch));
+  const upd = (patch) => { if(patch.colours==="fighter"&&coloursNow(st.colours)!=="fighter")setCategory("look");setSt(Object.assign({}, st, patch)); };
   const isCamp = MODE.camp;
   const fighterSettings = coloursNow(st.colours)==="fighter";
   const [category,setCategory] = useState(null);
@@ -3812,6 +3812,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </div>
   </div>);
   const settingsMenu = <div data-testid="fighter-settings-menu">
+    <RestQuick onStart={openRestClock}/>
     {groups.map(([title,items])=><div key={title} style={{marginBottom:14}}>
       <div style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk,margin:"2px 0 9px"})}>{title}</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
@@ -3902,7 +3903,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
         <Eye>Dark colours</Eye>
-        <div data-testid="colours-pick"><Seg opts={COLOUR_STEPS} val={coloursNow(st.colours)} on={(v) => { if(v==="fighter")setCategory("look");upd({ colours: v }); }} /></div>
+        <div data-testid="colours-pick"><Seg opts={COLOUR_STEPS} val={coloursNow(st.colours)} on={(v) => upd({ colours: v })} /></div>
         <Note>FIGHTER combines obsidian, gunmetal and crimson for the main training actions. Steel blue marks selections; green marks completed sets. Red remains on muscle highlights and critical alerts. SILVER and BLUE remain available.</Note>
 
         </SetCard>
