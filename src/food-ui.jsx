@@ -45,8 +45,14 @@ function Change({ x, mine, cook, go }) {
 }
 
 /* one of the three: what's left of it, and a bar of what's eaten */
-function Left({ label, left, target, unit, testid }) {
+function Left({ label, left, target, unit, testid, fighter }) {
   const over = left < 0;
+  if (fighter) return <div data-testid={testid} style={{ flex:1,minWidth:0,background:C.card2,padding:"10px 8px",borderRadius:RAD.m }}>
+    <div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,fontWeight:600})}>{label}</div>
+    <div style={Object.assign({},big,{fontSize:FS.lead,color:over?C.warn:C.chalk,fontWeight:800,marginTop:4})}>{g0(Math.abs(left))} g</div>
+    <div style={Object.assign({},bdy,{fontSize:FS.micro,color:C.ash,margin:"1px 0 9px"})}>{over?"over":"left"} of {g0(target)}</div>
+    <Meter v={(target-left)/(target||1)} c={over?C.warn:C.accent} label={label+" eaten"} />
+  </div>;
   return (
     <div data-testid={testid} style={{ padding: "10px 0", borderTop: "1px solid " + C.line }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
@@ -59,7 +65,7 @@ function Left({ label, left, target, unit, testid }) {
     </div>);
 }
 
-export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals, now, recent, surplus, setSurplus, boxSw, mid, usual }) {
+export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals, now, recent, surplus, setSurplus, boxSw, mid, usual, fighter }) {
   const [text, setText] = useState("");
   const [picked, setPicked] = useState(null);
   const [at, setAt] = useState("");
@@ -96,36 +102,11 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const change = (i) => (ch, shut) => { setText(rewrite(text, i, ch, { mine })); if (shut) setOpen(null); };
   const aimP = nm.first || nm.done ? 40 : Math.max(20, Math.min(60, Math.round(nm.aim.p)));
   const after = preview && preview.ok ? leftOf(left, preview.total) : null;
-  const toTop = () => { if (typeof window !== "undefined" && window.scrollTo) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { /* old phones */ } } };
+  const toTop = () => { if (fighter && typeof document !== "undefined") { document.querySelector("[data-testid=food-add]")?.scrollIntoView({block:"start",behavior:"smooth"}); return; } if (typeof window !== "undefined" && window.scrollTo) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { /* old phones */ } } };
   const isOver = left.kcal < 0;
   const modeSay = bud.mode === "cut" ? "Cutting · the weight plan's step " + bud.step : bud.mode === "surplus" ? "Slight surplus" : "Maintenance";
-  return (
-    <div data-testid="food-today">
-      {bud.planDay ? <Banner kind="warn" testid="plan-day">{bud.planDay}</Banner> : null}
-      {boxSw || null}
-
-      {/* WHAT'S LEFT */}
-      <Card s={{ paddingBottom: 6 }}>
-        <div data-testid="food-left">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-            <span style={cap()}>Left today</span>
-            <span data-testid="day-type" style={Object.assign({}, bdy, { fontSize: FS.meta, fontWeight: 600, color: C.ash })}>{DAY_NAME[bud.type]} · {n0(t.kcal)} kcal</span>
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8, margin: "4px 0 10px" }}>
-            <span data-testid="kcal-left" style={Object.assign({}, big, { fontSize: 56, fontWeight: 700, letterSpacing: -1.5, lineHeight: 1.05, color: isOver ? C.warn : C.chalk })}>{n0(Math.abs(left.kcal))}</span>
-            <span style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 600, color: C.ash })}>{isOver ? "kcal over" : "kcal"}</span>
-          </div>
-          <Left label="Protein" left={left.p} target={t.p} unit="g" testid="left-p" />
-          <Left label="Carbs" left={left.c} target={t.c} unit="g" testid="left-c" />
-          <Left label="Fat" left={left.f} target={t.f} unit="g" testid="left-f" />
-          <div data-testid="food-mode" style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, padding: "10px 0 8px", borderTop: "1px solid " + C.line, lineHeight: 1.45 })}>
-            {modeSay}{bud.adj ? " · " + (bud.adj > 0 ? "+" : "−") + Math.abs(bud.adj) + " kcal a day from the Sunday checks" : ""}{t.floor ? " · at the floor: carbs 3 g and fat 0.6 g per kilo" : ""}
-          </div>
-        </div>
-      </Card>
-
-      {/* THE NEXT MEAL */}
-      <Card>
+  const nextMealCard = (
+<Card>
         <div data-testid="next-meal">
           <Eye>Next meal</Eye>
           {nm.first ? (
@@ -145,7 +126,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
                 <div style={{ marginTop: 12 }}>
                   <div style={Object.assign(cap(), { marginBottom: 6 })}>Fits it</div>
                   {ideas.map((m) => (
-                    <button key={m.id} onClick={() => pick(m)} data-idea={m.id} style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 10, textAlign: "left", background: soft(C.ash), border: "none", borderRadius: RAD.m, padding: "10px 12px", marginTop: 6, minHeight: 52, cursor: "pointer" }}>
+                    <button key={m.id} onClick={() => { pick(m); if (fighter) toTop(); }} data-idea={m.id} style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 10, textAlign: "left", background: soft(C.ash), border: "none", borderRadius: RAD.m, padding: "10px 12px", marginTop: 6, minHeight: 52, cursor: "pointer" }}>
                       <span style={Object.assign({}, bdy, { fontSize: FS.body, fontWeight: 600, color: C.chalk, lineHeight: 1.25 })}>{m.n}</span>
                       <span style={Object.assign({}, mno, { fontSize: FS.meta, color: C.ash, whiteSpace: "nowrap" })}>{n0(m.kcal)} · {g0(m.p)} g</span>
                     </button>))}
@@ -154,11 +135,50 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
           {late ? <Note c={C.chalk} s={{ marginTop: 10 }}>{late}</Note> : null}
         </div>
       </Card>
+  );
+  return (
+    <div data-testid="food-today">
+      {bud.planDay ? <Banner kind="warn" testid="plan-day">{bud.planDay}</Banner> : null}
+      {boxSw || null}
+
+      {/* WHAT'S LEFT */}
+      <Card s={{ paddingBottom: 6 }}>
+        <div data-testid="food-left" className={fighter ? "o8-fuel-summary" : undefined}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+            <span style={cap()} className={fighter ? "o8-fighter-red" : undefined}>Left today</span>
+            <span data-testid="day-type" style={Object.assign({}, bdy, { fontSize: FS.meta, fontWeight: 600, color: C.ash })}>{DAY_NAME[bud.type]} · {n0(t.kcal)} kcal</span>
+          </div>
+          {fighter ? <div style={{ display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,margin:"8px 0 14px" }}>
+            <div style={{ flex:1,minWidth:0 }}>
+              <div style={Object.assign({},big,{fontSize:48,fontWeight:800,color:isOver?C.warn:C.chalk,lineHeight:1.05})}><span data-testid="kcal-left">{n0(Math.abs(left.kcal))}</span></div>
+              <div style={Object.assign({},mno,{fontSize:FS.meta,color:C.ash,marginTop:4})}>{isOver?"kcal over":"kcal remaining"}</div>
+              <div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.chalk,marginTop:8})}><strong>{n0(e.kcal)}</strong> / {n0(t.kcal)} logged</div>
+            </div>
+            <div style={{ width:100,height:100,position:"relative",flexShrink:0 }}>
+              <svg width="100" height="100" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke={C.line} strokeWidth="7"/><circle cx="50" cy="50" r="42" fill="none" stroke={isOver?C.warn:C.accent} strokeWidth="7" strokeLinecap="round" strokeDasharray={2*Math.PI*42} strokeDashoffset={2*Math.PI*42*(1-Math.max(0,Math.min(1,e.kcal/(t.kcal||1))))} transform="rotate(-90 50 50)"/></svg>
+              <div style={Object.assign({},big,{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:FS.title,fontWeight:800,color:C.chalk})}>{Math.round(e.kcal/(t.kcal||1)*100)}%</div>
+            </div>
+          </div> : <div style={{ display: "flex", alignItems: "baseline", gap: 8, margin: "4px 0 10px" }}>
+            <span data-testid="kcal-left" style={Object.assign({}, big, { fontSize: 56, fontWeight: 700, letterSpacing: -1.5, lineHeight: 1.05, color: isOver ? C.warn : C.chalk })}>{n0(Math.abs(left.kcal))}</span>
+            <span style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 600, color: C.ash })}>{isOver ? "kcal over" : "kcal"}</span>
+          </div>}
+          <div style={fighter ? {display:"flex",gap:6,marginBottom:8} : undefined}>
+          <Left fighter={fighter} label="Protein" left={left.p} target={t.p} unit="g" testid="left-p" />
+          <Left fighter={fighter} label="Carbs" left={left.c} target={t.c} unit="g" testid="left-c" />
+          <Left fighter={fighter} label="Fat" left={left.f} target={t.f} unit="g" testid="left-f" />
+          </div>
+          <div data-testid="food-mode" style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, padding: "10px 0 8px", borderTop: "1px solid " + C.line, lineHeight: 1.45 })}>
+            {modeSay}{bud.adj ? " · " + (bud.adj > 0 ? "+" : "−") + Math.abs(bud.adj) + " kcal a day from the Sunday checks" : ""}{t.floor ? " · at the floor: carbs 3 g and fat 0.6 g per kilo" : ""}
+          </div>
+        </div>
+      </Card>
+
+      {!fighter ? nextMealCard : null}
 
       {/* WHAT YOU ATE */}
       <Card>
-        <div data-testid="food-add">
-          <Eye>What did you eat?</Eye>
+        <div data-testid="food-add" style={fighter ? {scrollMarginTop:88} : undefined}>
+          <Eye>{fighter ? "LOG FOOD" : "What did you eat?"}</Eye>
           {picked ? (
             <div style={{ display: "flex", alignItems: "center", gap: 10, background: soft(C.accent), borderRadius: RAD.m, padding: "10px 12px" }}>
               <span style={Object.assign({}, bdy, { flex: 1, fontSize: FS.body, fontWeight: 600, color: C.chalk })}>{picked.n}</span>
@@ -237,10 +257,12 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
               <div style={Object.assign(cap(), { fontSize: FS.micro, marginBottom: 4 })}>At</div>
               <Fld type="text" v={at} on={setAt} ph={clock(now)} s={{ minHeight: 56 }} />
             </div>
-            <Btn fill dis={!preview || !preview.ok} on={logIt} s={{ flex: 1, minHeight: 56 }}>{preview && preview.ok ? "ADD · " + n0(preview.total.kcal) + " KCAL" : "ADD"}</Btn>
+            <Btn className={fighter ? "o8-commit" : undefined} fill dis={!preview || !preview.ok} on={logIt} s={{ flex: 1, minHeight: 56 }}>{preview && preview.ok ? "ADD · " + n0(preview.total.kcal) + " KCAL" : "ADD"}</Btn>
           </div>
         </div>
       </Card>
+
+      {fighter ? nextMealCard : null}
 
       {/* TODAY'S LOG */}
       <Card>

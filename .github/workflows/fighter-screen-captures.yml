@@ -21,13 +21,13 @@ jobs:
         run: npx vite build
       - uses: actions/checkout@v5
         with:
-          ref: 036f4e0566a2fbe06f613525aa6eb7944df8a847
+          ref: c940eac7581b3aac7c2a7385fca868d40b4fa9e0
           path: baseline-review
-      - name: Compile original interface locally
+      - name: Compile approved revision 3 locally
         run: |
           cd baseline-review
           ln -s ../node_modules node_modules
-          GITHUB_SHA=036f4e0566a2fbe06f613525aa6eb7944df8a847 ../node_modules/.bin/vite build
+          GITHUB_SHA=c940eac7581b3aac7c2a7385fca868d40b4fa9e0 ../node_modules/.bin/vite build
       - name: Prepare browser
         run: |
           npm install --prefix "$RUNNER_TEMP/fighter-review-tools" --no-save playwright@1.56.1
@@ -48,8 +48,8 @@ jobs:
           import { join } from "node:path";
           const dir = join(process.env.RUNNER_TEMP, "fighter-screens");
           const browser = await chromium.launch({headless:true,...(existsSync("/usr/bin/google-chrome")?{executablePath:"/usr/bin/google-chrome"}:{})});
-          const images = ["today", "session", "map", "exercise", "rest-dock", "rest-full", "rest-warning", "sound"];
-          const labels = ["Today — session-first layout", "Gym — session overview", "Muscles worked — front and back", "Active exercise — demonstration and set layout", "After logging set 1 — rest dock", "Expanded between-set timer", "Ten-second warning", "Sound — boxing timer auditions"];
+          const images = ["progress", "weight", "food", "food-entry", "food-updated", "today"];
+          const labels = ["Progress — at a glance", "Body weight — actual trend", "Food — daily overview", "Food — check an entry before logging", "Food — totals after logging", "Today — approved training design retained"];
           const SPP = {booked:false,classic:false,spp:true,fitness:"moderate",rounds:6,mins:3,rest:60,weighIn:"before",emphasis:"none"};
           const PREP = {...SPP,spp:false};
           const settings = {macroBase:1,iron:false,sound:true,autoRest:true,medStage:1,breathStage:1,hardLevel:1,sitLen:30,v12:true,v16:true,start:"2026-10-26",imStart:"2026-10-26",rangeStart:"2026-10-26",levelStart:"2026-10-26",program:"prep",easyPeak:"180",theme:"dark",welcome:false,plans:[{from:"2026-10-26",made:"2026-10-25",inputs:PREP},{from:"2026-11-02",made:"2026-11-01",inputs:{...SPP,restart:true}}],season:SPP};
@@ -64,6 +64,9 @@ jobs:
                 localStorage.setItem("o8s-migrated","true");
                 localStorage.setItem("o8s-settings",JSON.stringify({...settings,colours:colour}));
                 localStorage.setItem("o8s-maxes",JSON.stringify({squat:140,bench:100,tbdl:180,pp:70,cw_squat:120,cw_tbdl:160,cw_bench:90,cw_pp:60}));
+                localStorage.setItem("o8s-morning",JSON.stringify({"2026-12-02":{kg:82.4,rhr:63,hrv:47},"2026-12-04":{kg:82.1,rhr:64,hrv:45},"2026-12-06":{kg:82.3,rhr:62,hrv:50},"2026-12-08":{kg:82.0,rhr:62,hrv:51},"2026-12-10":{kg:82.2,rhr:61,hrv:52},"2026-12-12":{kg:81.8,rhr:60,hrv:54},"2026-12-14":{kg:81.9,rhr:61,hrv:53}}));
+                localStorage.setItem("o8s-eat",JSON.stringify({from:"2026-12-14",days:{"2026-12-14":[{id:"sample-breakfast",at:420,text:"Example breakfast",kcal:680,p:38,c:87,f:20,items:[]}]},foods:[],surplus:[]}));
+
               },{settings,colour});
               await page.goto("http://127.0.0.1:"+port+"/optimal-8/",{waitUntil:"load"});
               await page.getByTestId("week-card").waitFor({state:"visible",timeout:30000});
@@ -80,59 +83,47 @@ jobs:
               };
               await overflow();
               await snap("today");
-              if(version==="after"){
-                const train=page.getByRole("navigation",{name:"Tabs"}).getByRole("button",{name:"Train",exact:true});
-                await train.click();
-                if(await train.getAttribute("aria-current")!=="page") throw new Error("Train not selected");
-              }else await page.locator('[data-tile="GYM"]').click();
-              const gym = page.locator('[data-page="GYM"]');
-              await gym.getByTestId("session-hero").waitFor({state:"visible"});
-              await gym.locator('[data-testid="body-map"] [data-map-body="drawn"]').first().waitFor({state:"visible",timeout:30000});
-              await overflow();
+              const nav = page.getByRole("navigation",{name:"Tabs"});
+              await nav.getByRole("button",{name:"Progress",exact:true}).click();
+              await page.getByTestId("overview").waitFor({state:"visible"});
+              if(version==="after") await page.getByTestId("fighter-progress-hero").waitFor({state:"visible"});
               await page.evaluate(()=>window.scrollTo(0,0));
-              await snap("session");
-              const fixed = await page.addStyleTag({content:'header,nav[aria-label="Tabs"]{visibility:hidden!important}'});
-              await snap("map",gym.getByTestId("body-map"));
+              await overflow(); await snap("progress");
+              if(version==="after") await page.getByRole("button",{name:"View Body",exact:true}).click();
+              else await page.getByTestId("track-pages").getByRole("button",{name:"Body",exact:true}).click();
+              await page.getByTestId("body-page").waitFor({state:"visible"});
+              const wc=page.getByTestId("weight-card");
+              await wc.waitFor({state:"visible"});
+              if(Number(await wc.getAttribute("data-chart-points"))<2) throw new Error("Sample trend not loaded");
+              await page.evaluate(()=>window.scrollTo(0,0));
+              await overflow(); await snap("weight");
+              await nav.getByRole("button",{name:"Food",exact:true}).click();
+              await page.getByRole("button",{name:"TODAY",exact:true}).click();
+              await page.getByTestId("food-today").waitFor({state:"visible"});
+              await page.evaluate(()=>window.scrollTo(0,0));
+              await overflow(); await snap("food");
+              const original=await page.getByTestId("kcal-left").innerText();
+              await page.getByTestId("food-text").fill("banana");
+              await page.getByTestId("preview-total").waitFor({state:"visible"});
+              const input=page.getByTestId("food-add");
+              const fixed=await page.addStyleTag({content:'header,nav[aria-label="Tabs"]{visibility:hidden!important}'});
+              await snap("food-entry",input);
               await fixed.evaluate(el=>el.remove());
-              const squat=gym.locator('[data-flow-name="Back Squat"]');
-              await squat.getByRole("button").nth(1).click();
-              const exercise=page.getByTestId("now-card");
-              await exercise.waitFor({state:"visible"});
-              if(version==="after") await exercise.getByTestId("fighter-exercise-preview").waitFor({state:"visible"});
-              await overflow(); await snap("exercise");
-              await exercise.locator('[data-set-btn="1"]').first().click();
-              const dock=page.getByTestId("timer-dock");
-              await dock.waitFor({state:"visible"});
-              const time=(await dock.getByTestId("timer-count").innerText()).split(":").map(Number);
-              const total=time[0]*60+time[1];
-              await overflow();
-              await snap("rest-dock");
-              await dock.getByRole("button",{name:"Open the timer"}).click();
-              const timer=page.getByTestId("timer-full");
-              await timer.waitFor({state:"visible"});
-              await snap("rest-full");
-              await page.clock.setFixedTime(new Date(new Date("2026-12-14T09:30:00Z").valueOf()+(total-10)*1000));
-              await page.waitForFunction(()=>document.querySelector('[data-testid="timer-count"]')?.textContent==="0:10",{},{timeout:5000});
-              await snap("rest-warning");
-              await timer.getByRole("button",{name:"CLOSE TIMER"}).click();
-              await page.getByRole("button",{name:"WHOLE DAY",exact:true}).click();
-              await page.getByRole("navigation",{name:"Tabs"}).getByRole("button",{name:"More"}).click();
-              await page.getByRole("button",{name:"Settings",exact:true}).click();
-              const sound=page.locator("#set-sound");
-              await sound.waitFor({state:"visible"});
-              const fixedSound = await page.addStyleTag({content:'header,nav[aria-label="Tabs"]{visibility:hidden!important}'});
-              await snap("sound",sound);
-              await fixedSound.evaluate(el=>el.remove());
+              await input.getByRole("button",{name:/^ADD ·/}).click();
+              await page.getByTestId("food-log").getByText("banana",{exact:true}).waitFor({state:"visible"});
+              if(original===await page.getByTestId("kcal-left").innerText()) throw new Error("Food totals did not update");
+              await page.evaluate(()=>window.scrollTo(0,0));
+              await overflow(); await snap("food-updated");
               if(errors.length) throw new Error(version+" browser errors: "+errors.join("; "));
-              console.log(version+" captured all eight real screens; no viewport overflow or uncaught browser errors.");
+              console.log(version+" captured six screens; demo chart and food logging verified; no viewport overflow or uncaught browser errors.");
               await ctx.close();
             }
             const data=(v,n)=>"data:image/png;base64,"+readFileSync(join(dir,v+"-"+n+".png")).toString("base64");
-            const notes=["A cinematic workout hero with Minotaur, crimson training CTA and steel-blue selection.","The session hero, clear timing metrics and dedicated Train navigation; the actual rest test remains accessible.","The same original human anatomy and exact muscle groups.", "Show me is now above the workout prescription, with a real exercise still. Log sets remains under the thumb.","In both builds a real logged squat set starts the actual between-set clock automatically.","A watch-style countdown ring, large numerals and the same +15-second extension.","Ten seconds remaining: the new clock uses amber; crimson is reserved for the final three seconds.","The approved boxing sounds remain the same. Steel-blue marks normal controls."];
-            const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#18212a;font:16px Arial,sans-serif}.sheet{break-after:page;display:flex;flex-direction:column;height:182mm}.sheet:last-child{break-after:auto}h1{font-size:25px;margin:0 0 5px}p{margin:0 0 10px;color:#45535f}.compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0}.panel{display:flex;flex-direction:column;align-items:center;min-height:0}h2{font-size:17px;margin:0 0 6px}img{object-fit:contain;max-height:146mm;max-width:100%;min-height:0;border:1px solid #ddd;border-radius:7px}footer{margin-top:5px;color:#61707d;font-size:11px}</style></head><body>'+images.map((n,i)=>'<section class="sheet"><h1>'+labels[i]+'</h1><p>'+notes[i]+'</p><div class="compare"><div class="panel"><h2>Revision 2</h2><img src="'+data("before",n)+'"></div><div class="panel"><h2>Revision 3</h2><img src="'+data("after",n)+'"></div></div><footer>Actual Chromium render • 390px phone viewport • demonstration data only • no production deployment</footer></section>').join("")+'</body></html>';
+            const notes=["A weekly completion ring and direct routes to lifts, fitness and body; all the original detailed reports remain below.","The existing body-weight graph still uses the same readings, reached in one tap.","The actual calorie balance and three macro tiles are visible together, with logging moved directly below.","The real calculator previews the food and nutritional totals before saving.","The added food updates the remaining budget immediately.","The approved revision 3 training home is retained unchanged."];
+            const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#18212a;font:16px Arial,sans-serif}.sheet{break-after:page;display:flex;flex-direction:column;height:182mm}.sheet:last-child{break-after:auto}h1{font-size:25px;margin:0 0 5px}p{margin:0 0 10px;color:#45535f}.compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0}.panel{display:flex;flex-direction:column;align-items:center;min-height:0}h2{font-size:17px;margin:0 0 6px}img{object-fit:contain;max-height:146mm;max-width:100%;min-height:0;border:1px solid #ddd;border-radius:7px}footer{margin-top:5px;color:#61707d;font-size:11px}</style></head><body>'+images.map((n,i)=>'<section class="sheet"><h1>'+labels[i]+'</h1><p>'+notes[i]+'</p><div class="compare"><div class="panel"><h2>Approved revision 3</h2><img src="'+data("before",n)+'"></div><div class="panel"><h2>Proposed revision 4</h2><img src="'+data("after",n)+'"></div></div><footer>Actual Chromium render • 390px phone viewport • demonstration data only • no production deployment</footer></section>').join("")+'</body></html>';
             const pdf=await browser.newPage();
             await pdf.setContent(html,{waitUntil:"load"});
-            await pdf.pdf({path:join(dir,"Optimal_Fighter_Review_03_Actual_Screen_Comparison.pdf"),preferCSSPageSize:true,printBackground:true});
+            await pdf.pdf({path:join(dir,"Optimal_Fighter_Review_04_Actual_Screen_Comparison.pdf"),preferCSSPageSize:true,printBackground:true});
             await pdf.close();
           } finally { await browser.close(); }
           JS
@@ -143,7 +134,7 @@ jobs:
           name: fighter-comparison-screens
           path: |
             ${{ runner.temp }}/fighter-screens/*.png
-            ${{ runner.temp }}/fighter-screens/Optimal_Fighter_Review_03_Actual_Screen_Comparison.pdf
+            ${{ runner.temp }}/fighter-screens/Optimal_Fighter_Review_04_Actual_Screen_Comparison.pdf
           retention-days: 7
       - name: Collect authorised compiled review app (no deployment or logs)
         shell: bash

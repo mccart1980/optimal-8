@@ -22,7 +22,7 @@ import { WeekCard, WeekLine, Hero, NowRow, UpNext, GetSet, BackupRow, Section, F
 import { BodyMap, Targets, GymParts, RunningOrder, Still, hasStill } from "./gym.jsx";
 import { partOf, sectionsOf, dayMuscles } from "./gymday.js";
 import { Trend, ChartCard, Stat } from "./charts.jsx";
-import { shortDate, weightSeries, WeightCard, LiftsCharts, SprintsPage, boxSeries, StatRow, WeekAgainstCard, BestSetsCard } from "./progress.jsx";
+import { shortDate, weightSeries, WeightCard, LiftsCharts, SprintsPage, boxSeries, StatRow, WeekAgainstCard, BestSetsCard, FighterProgressLead } from "./progress.jsx";
 import { DocView } from "./mdview.jsx";
 import { whileBusy, checkNow, CHECK_SAID, BUILD, buildSay } from "./update.js";
 import { libFor, LIBRARY } from "./library.js";
@@ -3275,6 +3275,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
   const pagesRef = useRef(null);
   useEffect(() => { const row = pagesRef.current, el = row && row.querySelector("[data-on]");
     if (row && el) row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2; }, [sub]);
+  const fighterProgress = coloursNow(st && st.colours) === "fighter";
   const macro = current.macro;
   /* whose weeks the charts read: the camp's, Prep's or the classic's */
   const view = viewIn !== undefined ? viewIn : camp;
@@ -3319,10 +3320,15 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
 
       {sub === "dash" ? (
         <div data-testid="overview">
+          {fighterProgress ? <FighterProgressLead week={current.week} stats={weekStats} onLifts={() => setSub("numbers")} onFitness={() => setSub("measure")} onBody={() => setSub("body")} /> : null}
+          <div style={fighterProgress ? { display: "flex", flexDirection: "column" } : undefined}>
+            <div style={fighterProgress ? { order: 3 } : undefined}>
           <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} />
           {/* (brief 67) this week against last, and each lift's best set in each of the last four weeks */}
           <WeekAgainstCard log={log} isoOf={keyDate} today={todayIso} modeOf={setMode} nameOf={liftName} bw={num(body && body[0] && body[0].bw) || 80} trend={wTrend} />
           <BestSetsCard log={log} isoOf={keyDate} today={todayIso} modeOf={setMode} nameOf={liftName} bw={num(body && body[0] && body[0].bw) || 80} />
+            </div>
+            <div style={fighterProgress ? { order: 1 } : undefined}>
           <StatRow>
             <Stat testid="stat-weight" label="Body weight" value={wLast ? String(Math.round(wLast.kg * 10) / 10) : null} unit="kg" values={wRows.slice(-12).map((r) => r.kg)}
               d={wLast && wPrev ? wLast.kg - wPrev.kg : null} good={wLast && wPrev && Math.abs(wLast.kg - wPrev.kg) > 1e-9 ? (wLast.kg > wGoal ? wLast.kg < wPrev.kg : wLast.kg > wPrev.kg) : null} sub="No weight yet" on={() => setSub("body")} />
@@ -3332,7 +3338,9 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
             <Stat testid="stat-rhr" label="Resting pulse" value={rhr.length ? String(rhr[rhr.length - 1]) : null} unit="bpm" values={rhr.slice(-12)} d={dOf(rhr)} good={dOf(rhr) == null || Math.abs(dOf(rhr)) < 1e-9 ? null : dOf(rhr) < 0} sub="Not logged yet" />
             <Stat testid="stat-hrv" label="HRV" value={hrv.length ? String(hrv[hrv.length - 1]) : null} unit="ms" values={hrv.slice(-12)} d={dOf(hrv)} good={dOf(hrv) == null || Math.abs(dOf(hrv)) < 1e-9 ? null : dOf(hrv) > 0} sub="Not logged yet" />
           </StatRow>
-          {weightCard}
+            </div>
+            <div style={fighterProgress ? { order: 2 } : undefined}>{weightCard}</div>
+          </div>
           <Card>
             <div style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 700, color: C.chalk, marginBottom: 12 })}>Sessions done, week by week</div>
             <SessionGrid macro={macro} week={current.week} L={L} done={done} />
@@ -4502,7 +4510,7 @@ export default function App() {
   const openFood = () => { setTab("food"); setFoodSub("today"); };
   /* the day's budget, as FOOD · TODAY has it — and, from brief 63, Today's FOOD page, with the drinks in `mid` */
   const foodTodayEl = (mid) => (
-    <FoodToday boxSw={(() => { const F = todayFuel(); return F.plan.boxable ? <BoxingSwitch on={F.boxing} set={(val) => setTodayFday({ box: !!val })} /> : null; })()} bud={bud} entries={eatToday} setEntries={setEatToday} mine={eat.foods || []} setMine={(xs) => setEat(Object.assign({}, eat, { foods: xs }))}
+    <FoodToday fighter={coloursNow(st.colours) === "fighter"} boxSw={(() => { const F = todayFuel(); return F.plan.boxable ? <BoxingSwitch on={F.boxing} set={(val) => setTodayFday({ box: !!val })} /> : null; })()} bud={bud} entries={eatToday} setEntries={setEatToday} mine={eat.foods || []} setMine={(xs) => setEat(Object.assign({}, eat, { foods: xs }))}
       cook={cook} meals={mealList} now={nowM} recent={recentEats} surplus={bud.surplus} mid={mid} usual={eat.usual || {}}
       setSurplus={(on) => setEat(Object.assign({}, eat, { from: eat.from || dayIso, surplus: (eat.surplus || []).filter((x) => x.at !== dayIso).concat([{ at: dayIso, on: !!on }]) }))} />);
   /* FOOD opens on TODAY, or on MEALS on a day that keeps the set plan */

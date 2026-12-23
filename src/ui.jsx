@@ -183,6 +183,11 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o
 .o8-hero-portrait { position:absolute; right:-2%; top:0; width:54%; max-width:240px; height:192px; object-fit:contain; object-position: right top; pointer-events:none; z-index:-1; mix-blend-mode:lighten; mask-image:linear-gradient(90deg,transparent 0%,#000 25%,#000 95%,transparent 100%); }
 .o8-fighter-hero-content { min-height:150px; max-width:57%; position:relative; padding-right:2px; }
 .o8-fighter-heading { text-wrap:balance; font-size:clamp(27px,8.6vw,38px); line-height:1.03; }
+.o8-performance-hero { background:linear-gradient(135deg,#18202B,#14161C 70%); }
+.o8-fuel-summary { position:relative; }
+.o8-fuel-summary::before { content:"";position:absolute;top:-16px;left:0;right:0;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#D42A43,transparent); }
+:root[data-theme="light"] .o8-performance-hero { background:var(--o8-card); }
+@media (prefers-color-scheme:light) { :root[data-theme="auto"] .o8-performance-hero {background:var(--o8-card)} }
 .o8-fighter-red { color:var(--o8-fighter-red-lit)!important; }
 .o8-fighter-rail { height:5px; border-radius:999px; background:#313843; overflow:hidden; }
 .o8-fighter-rail > div { height:100%; background:linear-gradient(90deg,#A81730,#ED4055); }
@@ -397,8 +402,8 @@ export const Fld = ({ v, on, ph, a, type, s }) => { const isNum = type !== "text
   style={Object.assign({}, mno, { width: "100%", background: C.ink, border: "1px solid " + C.line, borderRadius: RAD.m, color: C.chalk, fontSize: FS.body, fontWeight: 600, padding: "11px 12px", textAlign: a || "center", minHeight: 52 }, s)} />; };
 /* A button. `fill` is the one to press: solid, in the accent (or red,
    or amber). Without it the button is quiet: grey, with white words. */
-export const Btn = ({ children, on, c, fill, s, dis, small, label }) => { const t = tone(c || C.accent), quiet = t === C.accent || t === C.ash; return (
-  <button className={fill && t === C.accent ? "o8-fighter-action" : undefined} onClick={on} disabled={dis} aria-label={label} style={Object.assign({}, dsp, { fontSize: small ? FS.meta : FS.body, fontWeight: 700, letterSpacing: .4,
+export const Btn = ({ children, on, c, fill, s, dis, small, label, className }) => { const t = tone(c || C.accent), quiet = t === C.accent || t === C.ash; return (
+  <button className={!dis && className ? className : fill && t === C.accent ? "o8-fighter-action" : undefined} onClick={on} disabled={dis} aria-label={label} style={Object.assign({}, dsp, { fontSize: small ? FS.meta : FS.body, fontWeight: 700, letterSpacing: .4,
     background: fill ? (t === C.ash ? C.chalk : t) : quiet ? soft(C.ash) : soft(t), color: fill ? C.on : quiet ? C.chalk : t, border: "1px solid transparent", borderRadius: RAD.m,
     padding: small ? "10px 14px" : "14px 18px", cursor: dis ? "default" : "pointer", opacity: dis ? .38 : 1, minHeight: small ? 48 : 52 }, s)}>{words(children)}</button>); };
 export const Chip = ({ children, c, s }) => { const t = c === C.ash || !c ? C.ash : tone(c); return (
