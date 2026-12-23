@@ -41,7 +41,8 @@ describe("Bodyweight dip studio trial", () => {
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
   it("does not alter other exercise viewers", () => {
-    render(<ShowMe fig={{ id: "bench_throw", flip: false }} onClose={() => {}} />);
+    /* (brief 129) the bench throw has its uniform clip now; the sled has no studio clip */
+    render(<ShowMe fig={{ id: "sled", flip: false }} onClose={() => {}} />);
     expect(screen.queryByTestId("studio-stage")).toBeNull();
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
