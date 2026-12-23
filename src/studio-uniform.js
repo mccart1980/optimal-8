@@ -212,4 +212,10 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Back to the cable, elbows pointing at the ceiling and still: lower behind your head to a full stretch, then straighten your arms"),
   mb_drops: clip("mb_drops", "ABS / OBLIQUES",
     "Let the ball go and breathe out hard as you brace; it lands just above your belly button; catch it on the bounce"),
+  cossack_1: clip("cossack_1", "INNER THIGHS / QUADS / GLUTES",
+    "Holding the upright: sit all the way down over one leg, the other straight, toes up; pause 3 seconds"),
+  cossack_2: clip("cossack_2", "INNER THIGHS / QUADS / GLUTES",
+    "No support: sit all the way down over one leg, the other straight, toes up; pause 3 seconds"),
+  cossack_3: clip("cossack_3", "INNER THIGHS / QUADS / GLUTES",
+    "The weight held at your chest: sit all the way down over one leg, the other straight, toes up; pause 3 seconds"),
 });
