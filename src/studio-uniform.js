@@ -260,4 +260,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 133) ankle turn-in */
   ankle_in: clip("ankle_in", "SHIN / DEEP CALF",
     "The foot nearer the cable: turn the sole inward, away from the cable; only the foot turns"),
+  /* (brief 134) cable turn-out */
+  cable_out: clip("cable_out", "ROTATOR CUFF / REAR SHOULDER",
+    "The hand further from the machine, elbow on the towel at your ribs: turn the forearm outward; only the forearm moves"),
 });
