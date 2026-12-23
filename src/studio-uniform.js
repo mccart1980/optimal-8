@@ -194,4 +194,6 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Upper arms flat on the pad: two seconds down until your arms are nearly straight, then curl until your forearms are upright"),
   hang_raise: clip("hang_raise", "ABS / HIP FLEXORS",
     "No swinging: lift your legs to hip height or above, curl your hips up towards your ribs at the top, lower slowly"),
+  cs_shrug: clip("cs_shrug", "MIDDLE TRAPS / UPPER BACK",
+    "Arms straight the whole time: squeeze your shoulder blades together behind you, hold, then let them spread apart"),
 });
