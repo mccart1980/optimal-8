@@ -58,13 +58,12 @@ export const SILVER = {
   figHot: "#F0443A",
   doneEdge: "#D3D7DD",
 };
-/* Fighter: a separate, opt-in dark look; the older themes and their settings
-   stay intact. The brighter accent remains legible on dark cards; solid
-   primary action buttons use the deeper crimson with white text. */
+/* Fighter: obsidian and gunmetal, with silver for interaction. Crimson is
+   not the navigation accent: warning, active work and muscles keep red. */
 export const FIGHTER = { ...SILVER, ink: "#0C0D10", bar: "#111318", card: "#191C22", card2: "#252932", line: "#343941",
-  ash: "#B3B9C3", chalk: "#F2F3F5", on: "#17090B", accent: "#FF7885",
-  softAccent: "#43252D", softAsh: "#272C34", softChalk: "#404650", thumb: "#3C424D", ring: "#838B98",
-  raise: "#20252D", doneEdge: "#FF7885" };
+  ash: "#B3B9C3", chalk: "#F2F3F5", on: "#0C0D10", accent: "#D7DDE4",
+  softAccent: "#363D47", softAsh: "#272C34", softChalk: "#404650", thumb: "#3C424D", ring: "#838B98",
+  raise: "#20252D", doneEdge: "#D7DDE4" };
 const FIGHTER_EXTRA = { glass: "rgba(17,19,24,.94)", edge: "#343941", shadow: "0 2px 8px rgba(0,0,0,.15)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(6,6,7,.72)" };
 const SILVER_EXTRA = { glass: "rgba(11,11,12,.82)", edge: "rgba(255,255,255,.06)", shadow: "0 0 0 rgba(0,0,0,0)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(6,6,7,.7)" };
 /* what isn't a flat colour: the glass of the bars, the edge of a card, the shadows, the dimming behind a sheet */
@@ -165,13 +164,18 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o
 .o8-row { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 /* Fighter visual layer. Original theme and all underlying interaction targets stay unchanged. */
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-hero { border-color: var(--o8-line) !important; }
-:root[data-colours="fighter"]:not([data-theme="light"]) .o8-fighter-action { background: #C52839 !important; color: #FFFFFF !important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-fighter-action { background: linear-gradient(165deg,#E8EBEF,#C3CAD3) !important; color: #101318 !important; box-shadow: 0 1px 0 rgba(255,255,255,.35) inset; }
 :root[data-colours="fighter"]:not([data-theme="light"]) [aria-current="page"] { color: var(--o8-accent) !important; }
 @media (prefers-color-scheme: light) {
  :root[data-colours="fighter"][data-theme="auto"] .o8-fighter-action { background: var(--o8-accent) !important; color: var(--o8-on) !important; }
  :root[data-colours="fighter"][data-theme="auto"] [aria-current="page"] { color: var(--o8-chalk) !important; }
 }
 .o8-brand { display: block; border-radius: 10px; object-fit: contain; flex-shrink: 0; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-gym-feature { background: linear-gradient(115deg,#20242c 0%,#191c22 55%,#0e1014 100%) !important; box-shadow: 0 7px 22px rgba(0,0,0,.23); }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-session-feature { background: linear-gradient(145deg,#242932 0%,#191c22 55%) !important; }
+@media (prefers-color-scheme: light) { :root[data-colours="fighter"][data-theme="auto"] .o8-gym-feature, :root[data-colours="fighter"][data-theme="auto"] .o8-session-feature { background:var(--o8-card) !important; box-shadow:none; } }
+.o8-session-title { text-wrap:balance; }
+.o8-rest-clock { font-variant-numeric: tabular-nums; }
 .o8-map-feature { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
 .o8-map-feature .o8-map-figures { display: flex; justify-content: center; gap: 8px; flex: 1 1 220px; min-width: 0; }
 .o8-map-feature .o8-map-side { width: min(108px, calc((100% - 8px)/2)); min-width: 0; }

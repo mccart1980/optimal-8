@@ -282,3 +282,35 @@ describe("the timer's last ten seconds", () => {
     expect(screen.getByRole("button", { name: "TEST FULL SEQUENCE" })).toBeInTheDocument();
   });
 });
+
+describe("Fighter rest clock review", () => {
+  it("tests a real rest without logging, minimises it, pauses, extends it and marks the warning and final seconds", async () => {
+    used({ colours: "fighter", sound: false });
+    await up();
+    openSettings();
+    const cycle = document.getElementById("set-cycle");
+    fireEvent.click(within(cycle).getByRole("button", {name:"TEST 20s"}));
+    let full = screen.getByTestId("timer-full");
+    expect(full).toHaveAttribute("data-rest-state","recover");
+    expect(within(full).getByTestId("timer-count").textContent).toBe("0:20");
+    expect(within(full).getByTestId("timer-title").textContent).toBe("REST TIMER TEST");
+    fireEvent.click(within(full).getByRole("button",{name:"MINIMISE"}));
+    const dock = screen.getByTestId("timer-dock");
+    fireEvent.click(within(dock).getByRole("button",{name:"PAUSE"}));
+    expect(dock).toHaveAttribute("data-rest-state","paused");
+    fireEvent.click(within(dock).getByRole("button",{name:"Add 15 seconds"}));
+    expect(within(dock).getByTestId("timer-count").textContent).toBe("0:35");
+    fireEvent.click(within(dock).getByRole("button",{name:"Open the timer"}));
+    full=screen.getByTestId("timer-full");
+    fireEvent.click(within(full).getByRole("button",{name:"START"}));
+    vi.setSystemTime(new Date(Date.now()+25000));
+    await waitFor(()=>expect(full).toHaveAttribute("data-rest-state","warning"));
+    expect(within(full).getByTestId("timer-count").textContent).toBe("0:10");
+    vi.setSystemTime(new Date(Date.now()+7000));
+    await waitFor(()=>expect(full).toHaveAttribute("data-rest-state","final"));
+    expect(within(full).getByTestId("timer-count").textContent).toBe("0:03");
+    fireEvent.click(within(full).getByRole("button",{name:"CLOSE TIMER"}));
+    expect(screen.queryByTestId("timer-full")).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem("o8s-log")||"{}")).toEqual({});
+  });
+});

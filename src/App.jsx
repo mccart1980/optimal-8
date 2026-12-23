@@ -13,9 +13,9 @@ import guideFuelDoc from "../guide-fuel.md?raw";
 import {
   C, soft, FONTS, RAD, Icon, CheckDot, dsp, bdy, mno, buzz, r25, num, DAYS, DSH, iso, mondayOf, parseISO, todayKey, addDays, weeksApart, addWeeks, fmtDate,
   load, save, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, TEXT_STEPS, stepScale, THEME_STEPS, applyTheme, COLOUR_STEPS, coloursNow,
-  FS, big, cap, longDate, toast, Toasts, Guard, Skeleton, Banner, NavRow, Meter, Knob,
+  FS, big, cap, mmss, longDate, toast, Toasts, Guard, Skeleton, Banner, NavRow, Meter, Knob,
 } from "./ui.jsx";
-import { TimerDock, TimerFull } from "./timers.jsx";
+import { TimerDock, TimerFull, RestQuick } from "./timers.jsx";
 import { dayType, targets as foodTargets, sundayChecks, bodyKg } from "./food.js";
 import { FoodToday, FoodRow, mealsFrom, foodSum } from "./food-ui.jsx";
 import { WeekCard, WeekLine, Hero, NowRow, UpNext, GetSet, BackupRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
@@ -1406,11 +1406,23 @@ function useTimer(sound) {
   const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
   const skip = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, [hush]);
   const reset = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); endRef.current = Date.now() + cur.steps[0].s * 1000; runRef.current += 1; beepRef.current = ""; setT(Object.assign({}, cur, { i: 0, left: cur.steps[0].s, run: false, done: false })); }, [hush]);
+  const extendRest = useCallback(() => {
+    const cur = tRef.current;
+    if (!cur || cur.done || cur.kind !== "rest" || cur.steps.length !== 1) return;
+    const left = cur.run ? Math.max(0, Math.ceil((endRef.current - Date.now()) / 1000)) : cur.left;
+    if (cur.run && left <= 0) return;
+    const add = 15;
+    if (cur.run) endRef.current += add * 1000;
+    if (left <= 10) { runRef.current += 1; beepRef.current = ""; }
+    const next = Object.assign({}, cur, { steps: [Object.assign({}, cur.steps[0], { s: cur.steps[0].s + add })], left: left + add });
+    tRef.current = next;
+    setT(next);
+  }, []);
   const close = useCallback(() => { hush(); setT(null); setOpen(false); }, [hush]);
   /* the NO SOUND strip touched: the touch has given the sound back (sound.js, wake), so a tick says it's back; a rest already over goes */
   const unmute = useCallback(() => { const cur = tRef.current; muteRef.current = 0; cueNow("tick");
     if (!cur) return; if (cur.done && cur.kind === "rest") { setT(null); setOpen(false); } else setT(Object.assign({}, cur, { mute: false, missed: false })); }, [cueNow]);
-  return { t, open, setOpen, start, toggle, skip, reset, close, unmute };
+  return { t, open, setOpen, start, toggle, skip, reset, close, unmute, extendRest };
 }
 
 /* ================================================================
@@ -2107,6 +2119,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
           </div>) : null}
         {bestLine ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
         <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={adjust} speed={speed} prev={wasRow} next={slot ? nextI : -1} bests={bests} />
+        {slot && coloursNow(st && st.colours) === "fighter" && card.rt !== 0 ? <button data-testid="manual-set-rest" onClick={startRest} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",minHeight:52,marginTop:10,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> START REST · {mmss(restSecs)}</button> : null}
         {nextI >= 0 ? <LogSet slot={slot} what="set" n={nextI + 1} text={label(nextI) + (sub ? " · " + String(card.n).split(",")[0] : "")} on={() => tap(nextI)} /> : null}
       </div>);
   } else if (card.kind === "out" || card.kind === "review") {
@@ -2185,7 +2198,7 @@ function Today(props) {
   const {
     macro, week, day, isToday, shownIso, done, setDone, log, setLog, maxes, bw,
     ready, readyStored, sparPrev, swapped, note, setNote,
-    startTimer, onSetMax, autoRest, addBody,
+    startTimer, onSetMax, autoRest, addBody, openRestClock,
     calis, taper, rangeWeek, campLabel, peakHR, setEasyPeak,
     morning, setMorning, weekDates, st, imRec, setTick,
     checkA, setCheckA, readNow, checkStored, q1, mFlag, trainedPrev, openTool, sound, soundMode, setSound, flowAt, setFlowAt, photoPrompt,
@@ -2965,12 +2978,13 @@ function Today(props) {
             : cur ? <NowRow over={"First · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
             : all.length ? <NowRow over={isToday ? "Today" : fmtDate(shownIso)} name="Everything is ticked" done on={() => setWhole(false)} /> : null}
           {props.setup && fighterLook ? <GetSet setup={props.setup} /> : null}
-          <Tiles tiles={tiles} onOpen={openPage} />
+          <Tiles tiles={tiles} onOpen={openPage} branded={fighterLook} />
           {props.backup ? <BackupRow days={props.backup.days} on={props.backup.on} /> : null}
         </div>
         <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
         <DayPage k="GYM" hidden={page !== "GYM"} onBack={() => openPage(null)}>
           <Hero hero={hero} branded={fighterLook} />
+          {fighterLook ? <RestQuick onStart={openRestClock} /> : null}
           {!fighterLook ? <RunningOrder sections={gymSections} /> : null}
           {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" compact={!fighterLook} feature={fighterLook} /> : null}
           {fighterLook ? <RunningOrder sections={gymSections} /> : null}
@@ -3706,7 +3720,7 @@ function WeightSettings({ wt, dayIso }) {
     </div>);
 }
 
-function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt }) {
+function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt, openRestClock }) {
   useEffect(() => () => stopAudition(), []);
   const [io, setIo] = useState(""); const [showIo, setShowIo] = useState(false); const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState(""); const fileRef = useRef(null);
@@ -3791,7 +3805,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
         <Eye>Dark colours</Eye>
         <div data-testid="colours-pick"><Seg opts={COLOUR_STEPS} val={coloursNow(st.colours)} on={(v) => upd({ colours: v })} /></div>
-        <Note>FIGHTER is obsidian, gunmetal and crimson with the Minotaur brand. SILVER and BLUE remain available. The light look stays as it is.</Note>
+        <Note>FIGHTER uses obsidian, gunmetal and brushed silver for ordinary controls. Crimson marks important work, warnings and muscle highlights. SILVER and BLUE remain available.</Note>
 
         </SetCard>
 
@@ -3814,6 +3828,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         <SetCard id="cycle" title="Rest clock">
         <Toggle last on={!!st.autoRest} set={() => upd({ autoRest: !st.autoRest })} n="Auto rest clock" s="Logging a set starts that exercise's rest countdown by itself." />
+        <RestQuick onStart={openRestClock} settings />
         </SetCard>
 
         {/* THE EDGE rides on Prep and the camp; Strength, Power and Physique has none */}
@@ -4485,7 +4500,13 @@ export default function App() {
       setSurplus={(on) => setEat(Object.assign({}, eat, { from: eat.from || dayIso, surplus: (eat.surplus || []).filter((x) => x.at !== dayIso).concat([{ at: dayIso, on: !!on }]) }))} />);
   /* FOOD opens on TODAY, or on MEALS on a day that keeps the set plan */
   const foodPage = foodSub || (bud.planDay ? "menu" : "today");
-  const todayProps = { macro: shown.macro, week: shown.week, day: shown.day, isToday, shownIso, shownFuture,
+  const openRestClock = (secs, test) => {
+    if (T.t && !T.t.done) { T.setOpen(true); return; }
+    stopAudition();
+    T.start({ kind: "rest", opt: { secs }, title: test ? "REST TIMER TEST" : "REST BETWEEN SETS" });
+    if (test) T.setOpen(true);
+  };
+  const todayProps = { openRestClock, macro: shown.macro, week: shown.week, day: shown.day, isToday, shownIso, shownFuture,
     foodRow: isToday ? <FoodRow bud={bud} entries={eatToday} now={nowM} on={openFood} /> : null,
     /* (brief 63) today's budget on Today's FOOD tile and page, but on a day that keeps the set plan */
     foodTile: isToday && !bud.planDay ? foodSum(bud, eatToday, nowM) : null,
@@ -4765,7 +4786,7 @@ export default function App() {
           onRun={(k) => { const from = defaultStart(), inputs = Object.assign({ booked: false }, FIGHT_DEFAULTS, { classic: false, spp: k === "spp" });
             setSt(Object.assign({}, st, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
           onDone={() => setSt(Object.assign({}, st, { welcome: false }))} /> : null}
-      {T.t ? <TimerFull T={T} rounds={isRounds} /> : null}
+      {T.t ? <TimerFull T={T} rounds={isRounds} fighter={coloursNow(st.colours) === "fighter"} /> : null}
       {plates !== null && plates !== undefined ? <Plates kg={plates} onClose={() => setPlates(null)} /> : null}
       {proto ? <ProtoSheet id={proto} close={() => setProto(null)} /> : null}
       {tool ? (
@@ -4894,7 +4915,7 @@ export default function App() {
                   </div>) : null}
                 {moreSub === "guide" ? <GuideView md={guideDoc} md2={guideFuelDoc} blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
-                {moreSub === "settings" ? <Settings st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
+                {moreSub === "settings" ? <Settings openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
                     season={season} openProfile={(id) => setTool({ kind: "profile", lifts: [{ id }] })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}
                     comeback={{ on: cbOn, can: !!curRow && (curRow.program === "spp" || (curRow.program === "camp" && curRow.id !== "FW")), start: startComeback, end: endComeback }} /> : null}
@@ -4902,7 +4923,7 @@ export default function App() {
           </Guard>)}
       </div>
 
-      <TimerDock T={T} rounds={isRounds} bottom={"calc(" + (tab === "today" && inFocus ? ACT_H : TAB_H) + "px + env(safe-area-inset-bottom))"} />
+      <TimerDock T={T} rounds={isRounds} fighter={coloursNow(st.colours) === "fighter"} bottom={"calc(" + (tab === "today" && inFocus ? ACT_H : TAB_H) + "px + env(safe-area-inset-bottom))"} />
       <nav aria-label="Tabs" className="o8-glass" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: C.slab, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ display: "flex", maxWidth: 640, margin: "0 auto" }}>
           {TABS.map((x) => { const on = tab === x[0]; return <button key={x[0]} onClick={() => { if (x[0] === tab && typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); if (x[0] === "today" && tab === "today") { setSelDay(null); setWeekPick(false); toHome(); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}

@@ -21,13 +21,13 @@ jobs:
         run: npx vite build
       - uses: actions/checkout@v5
         with:
-          ref: 8644851c01847c1a3eb6f5841742f9e28b430427
+          ref: 6c86b050c52bd41100f05843c9ff58d7ee442b3d
           path: baseline-review
       - name: Compile original interface locally
         run: |
           cd baseline-review
           ln -s ../node_modules node_modules
-          GITHUB_SHA=8644851c01847c1a3eb6f5841742f9e28b430427 ../node_modules/.bin/vite build
+          GITHUB_SHA=6c86b050c52bd41100f05843c9ff58d7ee442b3d ../node_modules/.bin/vite build
       - name: Prepare browser
         run: |
           npm install --prefix "$RUNNER_TEMP/fighter-review-tools" --no-save playwright@1.56.1
@@ -48,13 +48,13 @@ jobs:
           import { join } from "node:path";
           const dir = join(process.env.RUNNER_TEMP, "fighter-screens");
           const browser = await chromium.launch({headless:true,...(existsSync("/usr/bin/google-chrome")?{executablePath:"/usr/bin/google-chrome"}:{})});
-          const images = ["today", "session", "map", "sound"];
-          const labels = ["Today — the next action", "Gym — session overview", "Muscles worked — front and back", "Sound — boxing timer auditions"];
+          const images = ["today", "session", "map", "rest-dock", "rest-full", "rest-warning", "sound"];
+          const labels = ["Today — session-first layout", "Gym — session overview", "Muscles worked — front and back", "After logging set 1 — rest dock", "Expanded between-set timer", "Ten-second warning", "Sound — boxing timer auditions"];
           const SPP = {booked:false,classic:false,spp:true,fitness:"moderate",rounds:6,mins:3,rest:60,weighIn:"before",emphasis:"none"};
           const PREP = {...SPP,spp:false};
           const settings = {macroBase:1,iron:false,sound:true,autoRest:true,medStage:1,breathStage:1,hardLevel:1,sitLen:30,v12:true,v16:true,start:"2026-10-26",imStart:"2026-10-26",rangeStart:"2026-10-26",levelStart:"2026-10-26",program:"prep",easyPeak:"180",theme:"dark",welcome:false,plans:[{from:"2026-10-26",made:"2026-10-25",inputs:PREP},{from:"2026-11-02",made:"2026-11-01",inputs:{...SPP,restart:true}}],season:SPP};
           try {
-            for (const [version,port,colour] of [["before",4173,"silver"],["after",4174,"fighter"]]) {
+            for (const [version,port,colour] of [["before",4173,"fighter"],["after",4174,"fighter"]]) {
               const ctx = await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,colorScheme:"dark",reducedMotion:"reduce",timezoneId:"Europe/London",serviceWorkers:"block"});
               const page = await ctx.newPage();
               const errors = [];
@@ -90,6 +90,25 @@ jobs:
               const fixed = await page.addStyleTag({content:'header,nav[aria-label="Tabs"]{visibility:hidden!important}'});
               await snap("map",gym.getByTestId("body-map"));
               await fixed.evaluate(el=>el.remove());
+              const squat=gym.locator('[data-flow-name="Back Squat"]');
+              await squat.getByRole("button").nth(1).click();
+              const exercise=page.getByTestId("now-card");
+              await exercise.locator('[data-set-btn="1"]').first().click();
+              const dock=page.getByTestId("timer-dock");
+              await dock.waitFor({state:"visible"});
+              const time=(await dock.getByTestId("timer-count").innerText()).split(":").map(Number);
+              const total=time[0]*60+time[1];
+              await overflow();
+              await snap("rest-dock");
+              await dock.getByRole("button",{name:"Open the timer"}).click();
+              const timer=page.getByTestId("timer-full");
+              await timer.waitFor({state:"visible"});
+              await snap("rest-full");
+              await page.clock.setFixedTime(new Date(new Date("2026-12-14T09:30:00Z").valueOf()+(total-10)*1000));
+              await page.waitForFunction(()=>document.querySelector('[data-testid="timer-count"]')?.textContent==="0:10",{},{timeout:5000});
+              await snap("rest-warning");
+              await timer.getByRole("button",{name:"CLOSE TIMER"}).click();
+              await page.getByRole("button",{name:"WHOLE DAY",exact:true}).click();
               await page.getByRole("navigation",{name:"Tabs"}).getByRole("button",{name:"More"}).click();
               await page.getByRole("button",{name:"Settings",exact:true}).click();
               const sound=page.locator("#set-sound");
@@ -102,11 +121,11 @@ jobs:
               await ctx.close();
             }
             const data=(v,n)=>"data:image/png;base64,"+readFileSync(join(dir,v+"-"+n+".png")).toString("base64");
-            const notes=["Same date, programme and sample data. Minotaur brand and stronger primary action.","The real session, with the original human anatomy and clearer priorities.","The actual muscle groups for the same workout, not a mocked or replaced body.","The original sound settings versus individual previews and full countdown."];
-            const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#18212a;font:16px Arial,sans-serif}.sheet{break-after:page;display:flex;flex-direction:column;height:182mm}.sheet:last-child{break-after:auto}h1{font-size:25px;margin:0 0 5px}p{margin:0 0 10px;color:#45535f}.compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0}.panel{display:flex;flex-direction:column;align-items:center;min-height:0}h2{font-size:17px;margin:0 0 6px}img{object-fit:contain;max-height:146mm;max-width:100%;min-height:0;border:1px solid #ddd;border-radius:7px}footer{margin-top:5px;color:#61707d;font-size:11px}</style></head><body>'+images.map((n,i)=>'<section class="sheet"><h1>'+labels[i]+'</h1><p>'+notes[i]+'</p><div class="compare"><div class="panel"><h2>Existing interface</h2><img src="'+data("before",n)+'"></div><div class="panel"><h2>Proposed FIGHTER theme</h2><img src="'+data("after",n)+'"></div></div><footer>Actual Chromium render • 390px phone viewport • demonstration data only • no production deployment</footer></section>').join("")+'</body></html>';
+            const notes=["The previous Fighter review versus the revised layout: ordinary selections now silver, the gym is the focal point.","The workout now includes a directly accessible rest clock and quick 20-second test.","The same original human anatomy and exact muscle groups.","In both builds a real logged squat set starts the actual between-set clock automatically.","The revised full-screen timer has larger digital numerals, a progress bar and +15-second extension.","Ten seconds remaining: the new clock uses amber; crimson is reserved for the final three seconds.","The approved sounds stay the same; the controls are now calm, neutral silver."];
+            const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#18212a;font:16px Arial,sans-serif}.sheet{break-after:page;display:flex;flex-direction:column;height:182mm}.sheet:last-child{break-after:auto}h1{font-size:25px;margin:0 0 5px}p{margin:0 0 10px;color:#45535f}.compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0}.panel{display:flex;flex-direction:column;align-items:center;min-height:0}h2{font-size:17px;margin:0 0 6px}img{object-fit:contain;max-height:146mm;max-width:100%;min-height:0;border:1px solid #ddd;border-radius:7px}footer{margin-top:5px;color:#61707d;font-size:11px}</style></head><body>'+images.map((n,i)=>'<section class="sheet"><h1>'+labels[i]+'</h1><p>'+notes[i]+'</p><div class="compare"><div class="panel"><h2>Previous Fighter preview</h2><img src="'+data("before",n)+'"></div><div class="panel"><h2>Revised Fighter preview</h2><img src="'+data("after",n)+'"></div></div><footer>Actual Chromium render • 390px phone viewport • demonstration data only • no production deployment</footer></section>').join("")+'</body></html>';
             const pdf=await browser.newPage();
             await pdf.setContent(html,{waitUntil:"load"});
-            await pdf.pdf({path:join(dir,"Optimal_Fighter_Actual_Screen_Comparison.pdf"),preferCSSPageSize:true,printBackground:true});
+            await pdf.pdf({path:join(dir,"Optimal_Fighter_Review_02_Actual_Screen_Comparison.pdf"),preferCSSPageSize:true,printBackground:true});
             await pdf.close();
           } finally { await browser.close(); }
           JS
@@ -117,7 +136,7 @@ jobs:
           name: fighter-comparison-screens
           path: |
             ${{ runner.temp }}/fighter-screens/*.png
-            ${{ runner.temp }}/fighter-screens/Optimal_Fighter_Actual_Screen_Comparison.pdf
+            ${{ runner.temp }}/fighter-screens/Optimal_Fighter_Review_02_Actual_Screen_Comparison.pdf
           retention-days: 7
       - name: Collect authorised compiled review app (no deployment or logs)
         shell: bash

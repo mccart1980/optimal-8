@@ -155,7 +155,41 @@ const Ring = ({ v }) => { const c = 2 * Math.PI * 15;
       <circle cx="18" cy="18" r="15" fill="none" stroke={C.line} strokeWidth="4" />
       {v > 0 ? <circle cx="18" cy="18" r="15" fill="none" stroke={C.accent} strokeWidth="4" strokeLinecap="round" strokeDasharray={(c * Math.min(1, v)).toFixed(1) + " " + c.toFixed(1)} transform="rotate(-90 18 18)" /> : null}
     </svg>); };
-export function Tiles({ tiles, onOpen }) {
+export function Tiles({ tiles, onOpen, branded }) {
+  if (branded) {
+    const gym = tiles.find((t) => t.k === "GYM"), others = tiles.filter((t) => t.k !== "GYM");
+    const open = (t) => onOpen(t.k);
+    return <div data-testid="day-tiles" style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+      {gym ? <button data-tile="GYM" data-tile-done={gym.done} data-tile-total={gym.total} className="o8-gym-feature" onClick={() => open(gym)}
+        style={{ position: "relative", overflow: "hidden", display: "block", width: "100%", border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 16, background: C.card, color: C.chalk, cursor: "pointer", textAlign: "left" }}>
+        <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <span style={{ minWidth: 0, flex: 1 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}><span aria-hidden="true" style={{ background: C.bad, height: 3, width: 18, borderRadius: 2 }} /><span style={cap()}>GYM</span></span>
+            <span data-tile-title className="o8-session-title" style={Object.assign({}, dsp, { display: "block", fontSize: FS.name, fontWeight: 850, lineHeight: 1.05, letterSpacing: -1, overflowWrap: "anywhere" })}>{gym.title}</span>
+            {gym.line ? <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, marginTop: 7, lineHeight: 1.3 })}>{gym.line}</span> : null}
+          </span>
+          <img className="o8-brand" src={import.meta.env.BASE_URL + "icons/icon-512.png"} alt="" width="100" height="100" style={{ borderRadius: 16 }} />
+        </span>
+        <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderTop: "1px solid " + C.line, paddingTop: 10, marginTop: 12 }}>
+          <span style={Object.assign({}, mno, { color: C.ash, fontSize: FS.meta, fontWeight: 700 })}>{gym.total ? gym.done + " of " + gym.total + " complete" : "View the day"}</span>
+          <span style={Object.assign({}, dsp, { display: "flex", alignItems: "center", gap: 4, color: C.chalk, fontSize: FS.meta, fontWeight: 800 })}>VIEW SESSION <Icon n="right" size={18} /></span>
+        </span>
+        {gym.total ? <Meter v={gym.done / gym.total} h={4} label="Gym progress" /> : null}
+      </button> : null}
+      <div style={{ background: C.card, borderRadius: RAD.l, border: "1px solid " + C.edge, overflow: "hidden" }}>
+        {others.map((t,i) => <button key={t.k} data-tile={t.k} data-tile-done={t.done} data-tile-total={t.total} onClick={() => open(t)}
+          style={{ display: "flex", alignItems: "center", width: "100%", gap: 12, padding: "12px 14px", minHeight: 79, border: "none", borderTop: i ? "1px solid " + C.line : "none", background: "transparent", textAlign: "left", cursor: "pointer", color: C.chalk }}>
+          <span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: 13, display: "flex", justifyContent: "center", alignItems: "center", flexShrink: 0, color: C.accent, background: C.raise }}><Icon n={t.icon} size={22} /></span>
+          <span style={{ minWidth: 0, flex: 1 }}>
+            <span style={Object.assign(cap(),{display:"block",fontSize:FS.micro})}>{t.label}</span>
+            <span data-tile-title style={Object.assign({}, dsp, { display: "block", fontSize: FS.body, fontWeight: 800, lineHeight: 1.2, overflowWrap: "anywhere" })}>{t.title}</span>
+            {t.line ? <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.3, overflowWrap: "anywhere" })}>{t.line}</span> : null}
+          </span>
+          {t.total ? <Ring v={t.done / t.total} /> : null}<Icon n="right" size={17} c={C.ring} />
+        </button>)}
+      </div>
+    </div>;
+  }
   return (
     <div data-testid="day-tiles" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginBottom: 12 }}>
       {tiles.map((t) => (
@@ -193,11 +227,11 @@ export function DayPage({ k, hidden, onBack, children }) {
 export function Hero({ hero, branded }) {
   const rest = hero.state === "rest", fin = hero.state === "done";
   return (
-    <div className="o8-hero" data-testid="session-hero" data-state={hero.state} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 18, marginBottom: 12 }}>
+    <div className={branded ? "o8-hero o8-session-feature" : "o8-hero"} data-testid="session-hero" data-state={hero.state} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 18, marginBottom: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         {branded ? <img className="o8-brand" src={import.meta.env.BASE_URL + "icons/icon-512.png"} alt="" width="65" height="65" /> : null}
         <div style={{ flex: 1, minWidth: 0 }}><div style={cap()}>{hero.over}</div>
-      <h2 data-testid="hero-title" style={Object.assign({}, dsp, { margin: "6px 0 0", fontSize: FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.12, color: C.chalk, overflowWrap: "anywhere" })}>{hero.title}</h2></div></div>
+      <h2 data-testid="hero-title" style={Object.assign({}, dsp, { margin: "6px 0 0", fontSize: branded ? FS.name : FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.12, color: C.chalk, overflowWrap: "anywhere" })}>{hero.title}</h2></div></div>
       {hero.facts && hero.facts.length ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
           {hero.facts.map((f) => <span key={f} style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 700, color: C.chalk, background: soft(C.ash), borderRadius: 999, padding: "6px 12px", whiteSpace: "nowrap" })}>{f}</span>)}
@@ -226,6 +260,15 @@ export function Hero({ hero, branded }) {
    in it, with RESUME. `pic` is the next exercise's small picture. */
 export function UpNext({ kind, over, title, sub, then, done, total, nextName, nextLine, pic, label, on, branded }) {
   const going = kind === "going";
+  if (branded && !going) return <button data-testid="now-row" data-kind={kind} onClick={on} style={{ display: "flex", width: "100%", gap: 12, alignItems: "center", padding: "12px 14px", marginBottom: 10, background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, color: C.chalk, textAlign: "left", cursor: "pointer" }}>
+    <span style={{ flex:1, minWidth:0 }}>
+      <span style={Object.assign(cap(),{display:"block"})}>{over}</span>
+      <span data-testid="up-next-title" style={Object.assign({}, dsp, { display:"block", marginTop:3, fontSize:FS.lead, fontWeight:800, lineHeight:1.18, letterSpacing:-.35, overflowWrap:"anywhere" })}>{title}</span>
+      {sub ? <span style={Object.assign({}, bdy, { display:"block", color:C.ash, fontSize:FS.meta, marginTop:3, lineHeight:1.35, overflowWrap:"anywhere" })}>{sub}</span> : null}
+      {then ? <span data-testid="up-next-then" style={Object.assign({}, mno, { display:"block", fontSize:FS.micro, color:C.ash, marginTop:5, lineHeight:1.3 })}>{then}</span> : null}
+    </span>
+    <span className="o8-fighter-action" data-testid="up-next-go" style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:5,flexShrink:0,minWidth:82,minHeight:54,padding:"0 10px",borderRadius:RAD.m,background:C.accent,color:C.on,fontWeight:800,fontSize:FS.meta})}><Icon n="play" size={15}/>{label}</span>
+  </button>;
   return (
     <button className="o8-hero" onClick={on} data-testid="now-row" data-kind={kind}
       style={{ display: "block", width: "100%", textAlign: "left", color: C.chalk, background: C.card, border: "1px solid " + (going ? C.accent : C.edge), borderRadius: RAD.l, padding: "18px 18px 16px", marginBottom: 12, cursor: "pointer" }}>

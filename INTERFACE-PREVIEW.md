@@ -12,3 +12,10 @@ Ian approved the deep V3 clacker and the three one-second steel ticks, declined 
 
 ## Next phase, after this is reviewed
 - Exercise logging and Studio playback layout; progress/food and navigation usability; loading and offline performance. No fifth navigation tab yet. No data or training changes.
+
+## Revision 2 — user feedback
+- Keep gunmetal and obsidian. Neutral brushed silver now drives normal selections, navigation, fields and actions; crimson is limited to meaningful status, muscle highlights, and the final three seconds of the rest countdown.
+- Today's next step is compact; Gym becomes a distinct full-width session card with Minotaur identity and real workout progress; the other day destinations become stacked, easy-to-scan rows. All four destinations and their existing actions remain.
+- The Gym overview and Settings > Rest clock include a 20-second real-clock test and optional 30/60/90/120-second standalone rest; the exercise screen also exposes its prescribed rest. Automatic rest after logging still uses the existing timer.
+- The simple Fighter rest clock is larger and has a true +15 seconds control, pause/resume, expand/minimise, reset, skip and close. The first warning is amber at ten seconds, final three crimson, approved clacker/ticks/bell unchanged.
+- Demo has sample logs only; videos and offline installation are excluded from the preview download. Device audio still requires Ian's confirmation. No production deployment.
