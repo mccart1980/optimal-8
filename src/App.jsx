@@ -3812,7 +3812,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </div>
   </div>);
   const settingsMenu = <div data-testid="fighter-settings-menu">
-    <RestQuick onStart={openRestClock}/>
+    <section id="set-cycle" aria-label="Rest clock"><RestQuick onStart={openRestClock}/></section>
     {groups.map(([title,items])=><div key={title} style={{marginBottom:14}}>
       <div style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk,margin:"2px 0 9px"})}>{title}</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
@@ -3920,7 +3920,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         </SetCard>
 
-        <SetCard hidden={fighterSettings && category!=="cycle"} id="cycle" title="Rest clock">
+        <SetCard hidden={fighterSettings && category!=="cycle"} id={fighterSettings && !category ? "cycle-detail" : "cycle"} title="Rest clock">
         <Toggle last on={!!st.autoRest} set={() => upd({ autoRest: !st.autoRest })} n="Auto rest clock" s="Logging a set starts that exercise's rest countdown by itself." />
         <RestQuick onStart={openRestClock} settings />
         </SetCard>
