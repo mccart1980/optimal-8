@@ -196,4 +196,10 @@ export const STUDIO_UNIFORM = Object.freeze({
     "No swinging: lift your legs to hip height or above, curl your hips up towards your ribs at the top, lower slowly"),
   cs_shrug: clip("cs_shrug", "MIDDLE TRAPS / UPPER BACK",
     "Arms straight the whole time: squeeze your shoulder blades together behind you, hold, then let them spread apart"),
+  lat_raise: clip("lat_raise", "SIDE DELTS / UPPER TRAPS",
+    "Out to shoulder height, elbows leading, hands flat with your thumbs level with your little fingers; lower slowly"),
+  tb_jump: clip("tb_jump", "QUADS / HAMSTRINGS / CALVES",
+    "Dip and jump as high as you can holding the bar, land soft, reset"),
+  bulgarian: clip("bulgarian", "QUADS / GLUTES",
+    "Back foot up on the bench: drop straight down until the back knee nearly touches the floor, then drive up through the front heel"),
 });

@@ -182,13 +182,10 @@ describe("Batch 1C studio clip: the Romanian deadlift", () => {
   });
 });
 
-/* The recovery update: the lateral raise, the chest-supported row and the preacher curl, each on its one view,
-   shown as supplied (480×480 clips that fill their own frame); the cards' own cues kept.
+/* The recovery update: the lateral raise, the chest-supported row and the preacher curl, each on its one view.
    (brief 120) The chest-supported row now opens its uniform clip; its recovery clip's files and entry are kept;
-   (brief 121) so does the preacher curl */
+   (brief 121) so does the preacher curl; (brief 123) and the lateral raise */
 describe("Recovery update studio clips: lateral raise, chest-supported row, preacher curl", () => {
-  const R = { lat_raise: ["studio/lat_raise-repair-v1", "front", "SIDE DELTOIDS"] };
-  const esc = (s) => s.replace(/[/.]/g, "\\$&");
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => "blob:studio/1"); URL.revokeObjectURL = vi.fn();
     vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(4);
@@ -196,27 +193,16 @@ describe("Recovery update studio clips: lateral raise, chest-supported row, prea
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   });
   afterEach(() => { vi.restoreAllMocks(); delete URL.createObjectURL; delete URL.revokeObjectURL; });
-  for (const id of Object.keys(R)) it(id + ": its own clip on its one view at its own size, its card's cue kept; PAUSE, SLOW and the original figure", async () => {
-    const [folder, view, muscles] = R[id];
-    expect(JSON.parse(JSON.stringify(STUDIO_REPAIR_V1[id]))).toEqual({ folder, defaultView: view, views: [view], muscles });
+  it("(brief 123) lat_raise opens its uniform clip, 3/4 first, not its recovery clip, whose entry is kept", async () => {
+    expect(JSON.parse(JSON.stringify(STUDIO_REPAIR_V1.lat_raise))).toEqual({ folder: "studio/lat_raise-repair-v1", defaultView: "front", views: ["front"], muscles: "SIDE DELTOIDS" });
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array(64)], { type: "video/mp4" }) })));
-    render(<ShowMe fig={{ id, flip: false }} onClose={() => {}} />);
-    const s = screen.getByTestId("showme");
-    expect([s.getAttribute("data-kind"), s.getAttribute("data-figure")]).toEqual(["studio", id]);
-    expect(screen.getByTestId("showme-name").textContent).toBe(MOVES[id].name.toUpperCase());
-    expect(screen.getByTestId("showme-note").textContent).toBe(MOVES[id].note + ".");
-    expect([...s.querySelectorAll("[data-testid^=studio-angle-]")].map((b) => b.getAttribute("data-testid") + "=" + b.getAttribute("aria-pressed"))).toEqual(["studio-angle-" + view + "=true"]);
-    expect(screen.getByTestId("showme-angle").disabled).toBe(true);
-    expect([...s.querySelectorAll("div")].some((d) => d.textContent === "● " + muscles && d.style.color === C.bad)).toBe(true);
-    const video = await waitFor(() => { const v = document.querySelector("video"); expect(v).toBeTruthy(); return v; });
-    expect(fetch).toHaveBeenCalledTimes(1); expect(fetch.mock.calls[0][0]).toMatch(new RegExp(esc(folder + "/" + view) + "\\.mp4$"));
-    expect(video.getAttribute("poster")).toMatch(new RegExp(esc(folder + "/" + view) + "\\.jpg$")); expect(video.style.transform).toBe("none");
-    expect(video.muted).toBe(true); expect(video.loop).toBe(true); expect(video.hasAttribute("playsinline")).toBe(true);
-    fireEvent.loadedMetadata(video); expect(HTMLMediaElement.prototype.play).toHaveBeenCalled(); expect(video.playbackRate).toBe(1);
-    fireEvent.click(screen.getByTestId("showme-slow")); expect(video.playbackRate).toBeCloseTo(1 / 3);
-    fireEvent.click(screen.getByTestId("showme-play")); expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled(); expect(screen.getByTestId("showme-play").textContent).toBe("PLAY");
-    fireEvent.click(screen.getByTestId("studio-original"));
-    expect([screen.getByTestId("showme").getAttribute("data-kind"), screen.getByTestId("showme").getAttribute("data-figure")]).toEqual(["3d", id]);
+    render(<ShowMe fig={{ id: "lat_raise", flip: false }} onClose={() => {}} />);
+    expect(screen.getByTestId("showme").getAttribute("data-figure")).toBe("lat_raise");
+    expect(screen.getByTestId("studio-angle-quarter").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("studio-angle-side").getAttribute("aria-pressed")).toBe("false");
+    await waitFor(() => expect(document.querySelector("video")).toBeTruthy());
+    expect(fetch.mock.calls[0][0]).toMatch(/uniform\/lat_raise-u1\/quarter\.mp4$/);
+    expect(fetch.mock.calls.some((c) => /repair-v1\//.test(c[0]))).toBe(false);
   });
   it("(brief 120) cs_row opens its uniform clip, 3/4 first, not its recovery clip, whose entry is kept", async () => {
     expect(JSON.parse(JSON.stringify(STUDIO_REPAIR_V1.cs_row))).toEqual({ folder: "studio/cs_row-repair-v1", defaultView: "quarter", views: ["quarter"], muscles: "LATS / UPPER BACK / REAR DELTS" });
@@ -245,7 +231,7 @@ describe("Recovery update studio clips: lateral raise, chest-supported row, prea
     render(<ShowMe fig={{ id: "lat_raise", flip: false }} onClose={() => {}} />);
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/unavailable/));
     const img = screen.getByTestId("showme-picture");
-    expect(img.tagName).toBe("IMG"); expect(img.getAttribute("src")).toMatch(/studio\/lat_raise-repair-v1\/front\.jpg$/);
+    expect(img.tagName).toBe("IMG"); expect(img.getAttribute("src")).toMatch(/uniform\/lat_raise-u1\/quarter\.jpg$/);
     fireEvent.click(screen.getByTestId("studio-original"));
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
