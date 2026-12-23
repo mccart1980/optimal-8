@@ -48,8 +48,8 @@ jobs:
           import { join } from "node:path";
           const dir = join(process.env.RUNNER_TEMP, "fighter-screens");
           const browser = await chromium.launch({headless:true,...(existsSync("/usr/bin/google-chrome")?{executablePath:"/usr/bin/google-chrome"}:{})});
-          const images = ["today", "gym", "more", "week", "season", "settings", "sound", "progress", "food"];
-          const labels = ["Today — the Gym entrance", "Gym — approved training screen", "More — plan and navigate", "Weekly programme — day-by-day", "Season — training phases and milestones", "Settings — categories", "Sound — boxing cue tests", "Progress — approved design", "Food — approved design"];
+          const images = ["today", "gym", "more", "week", "season", "settings", "sound", "progress", "food", "programme"];
+          const labels = ["Today — the Gym entrance", "Gym — approved training screen", "More — plan and navigate", "Weekly programme — day-by-day", "Season — training phases and milestones", "Settings — categories", "Sound — boxing cue tests", "Progress — approved design", "Food — approved design", "Programme — actual document reader"];
           const SPP = {booked:false,classic:false,spp:true,fitness:"moderate",rounds:6,mins:3,rest:60,weighIn:"before",emphasis:"none"};
           const PREP = {...SPP,spp:false};
           const settings = {macroBase:1,iron:false,sound:true,autoRest:true,medStage:1,breathStage:1,hardLevel:1,sitLen:30,v12:true,v16:true,start:"2026-10-26",imStart:"2026-10-26",rangeStart:"2026-10-26",levelStart:"2026-10-26",program:"prep",easyPeak:"180",theme:"dark",welcome:false,plans:[{from:"2026-10-26",made:"2026-10-25",inputs:PREP},{from:"2026-11-02",made:"2026-11-01",inputs:{...SPP,restart:true}}],season:SPP};
@@ -71,6 +71,9 @@ jobs:
               await page.goto("http://127.0.0.1:"+port+"/optimal-8/",{waitUntil:"load"});
               await page.getByTestId("week-card").waitFor({state:"visible",timeout:30000});
               await page.getByTestId("now-row").waitFor({state:"visible"});
+              const startup=await page.evaluate(()=>performance.getEntriesByType("resource").filter(x=>x.name.includes("/assets/")&&x.name.endsWith(".js")).map(x=>({file:x.name.split("/").pop(),decoded:x.decodedBodySize})));
+              console.log(version+" startup JS "+JSON.stringify(startup));
+              writeFileSync(join(dir,version+"-startup.json"),JSON.stringify(startup));
               const snap = async (name,locator) => {
                 await page.waitForTimeout(300);
                 const p=join(dir,version+"-"+name+".png");
@@ -85,8 +88,13 @@ jobs:
               await snap("today");
               const nav = page.getByRole("navigation",{name:"Tabs"});
               const gymTile=page.locator('[data-tile="GYM"]');
-              if(version==="after"&&!(await gymTile.innerText()).includes("OPEN GYM")) throw new Error("Gym entrance not identified");
-              await gymTile.click();
+              if(version==="after"){
+                if(!(await gymTile.innerText()).includes("OPEN GYM")) throw new Error("Gym entrance not identified");
+                const shortcut=page.getByTestId("fighter-day-shortcuts");
+                await shortcut.waitFor({state:"visible"});
+                if(await shortcut.getByRole("button").count()!==4)throw new Error("Four daily area shortcuts required");
+                await shortcut.getByRole("button",{name:"Open Gym",exact:true}).click();
+              }else await gymTile.click();
               await page.locator('[data-page="GYM"]').getByTestId("session-hero").waitFor({state:"visible"});
               await overflow(); await snap("gym");
               await nav.getByRole("button",{name:"More",exact:true}).click();
@@ -141,16 +149,56 @@ jobs:
               await page.getByRole("button",{name:"TODAY",exact:true}).click();
               await page.getByTestId("food-today").waitFor({state:"visible"});
               await page.evaluate(()=>window.scrollTo(0,0)); await overflow(); await snap("food");
+              await nav.getByRole("button",{name:"More",exact:true}).click();
+              await page.getByRole("button",{name:"The programmes",exact:true}).click();
+              await page.getByTestId("plan-docs").waitFor({state:"visible"});
+              if(version==="after"){
+                await page.getByTestId("programme-document").waitFor({state:"visible",timeout:15000});
+                if((await page.getByTestId("programme-document").innerText()).length<1000)throw new Error("Programme text incomplete");
+              }
+              await page.evaluate(()=>window.scrollTo(0,0)); await overflow(); await snap("programme");
+              if(version==="after"){
+                await page.getByTestId("plan-docs").getByRole("button",{name:"Prep",exact:true}).click();
+                await page.getByTestId("programme-document").waitFor({state:"visible",timeout:15000});
+                if((await page.getByTestId("programme-document").innerText()).length<1000)throw new Error("Prep document missing");
+                await nav.getByRole("button",{name:"More",exact:true}).click();
+                await page.getByRole("button",{name:"Guide",exact:true}).click();
+                await page.getByTestId("guide-document").waitFor({state:"visible",timeout:15000});
+                if((await page.getByTestId("guide-document").innerText()).length<1000)throw new Error("Guide text incomplete");
+                await nav.getByRole("button",{name:"Train",exact:true}).click();
+                await page.locator('[data-page="GYM"]').getByTestId("hero-go").click();
+                await page.getByTestId("today-now").waitFor({state:"visible"});
+                if(await nav.isVisible())throw new Error("Underlying navigation remains exposed while training");
+                await page.getByTestId("to-day").click();
+                await nav.waitFor({state:"visible"});
+                for(const width of [320,430]){
+                  await page.setViewportSize({width,height:844});
+                  await nav.getByRole("button",{name:"Today",exact:true}).click();
+                  await page.getByTestId("fighter-day-shortcuts").waitFor({state:"visible"});await overflow();
+                  await nav.getByRole("button",{name:"More",exact:true}).click();
+                  await page.getByRole("button",{name:"This week",exact:true}).click();
+                  await page.getByTestId("fighter-week-calendar").waitFor({state:"visible"});await overflow();
+                  await nav.getByRole("button",{name:"More",exact:true}).click();
+                  await page.getByRole("button",{name:"The season",exact:true}).click();
+                  await page.getByTestId("fighter-season-timeline").waitFor({state:"visible"});await overflow();
+                  await nav.getByRole("button",{name:"More",exact:true}).click();
+                  await page.getByRole("button",{name:"Settings",exact:true}).click();
+                  await page.getByTestId("fighter-settings-menu").waitFor({state:"visible"});await overflow();
+                  await nav.getByRole("button",{name:"Food",exact:true}).click();
+                  await page.getByTestId("food-today").waitFor({state:"visible"});await overflow();
+                  console.log("after responsive width "+width+" passed");
+                }
+              }
               if(errors.length) throw new Error(version+" browser errors: "+errors.join("; "));
-              console.log(version+" captured nine screens; Gym, week-day navigation, season navigation and settings verified; no viewport overflow or browser errors.");
+              console.log(version+" captured ten screens; Gym, week-day navigation, season navigation and settings verified; no viewport overflow or browser errors.");
               await ctx.close();
             }
             const data=(v,n)=>"data:image/png;base64,"+readFileSync(join(dir,v+"-"+n+".png")).toString("base64");
-            const notes=["An explicit GYM label and OPEN GYM action on the approved Minotaur training hero.","The approved gym overview and human muscle map remain intact.","The week and season are now the primary planning routes.","Actual seven-day calendar with training, rest and completion indicators; the day's sessions appear above technical details.","Actual current phase, cycle position, next milestone and access to every dated week.","Settings grouped by purpose; select a category to open only its controls.","The approved boxing sounds and full-sequence trial remain.","Revision 4's progress dashboard remains intact.","Revision 4's nutrition dashboard and faster logging remain intact."];
-            const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#18212a;font:16px Arial,sans-serif}.sheet{break-after:page;display:flex;flex-direction:column;height:182mm}.sheet:last-child{break-after:auto}h1{font-size:25px;margin:0 0 5px}p{margin:0 0 10px;color:#45535f}.compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0}.panel{display:flex;flex-direction:column;align-items:center;min-height:0}h2{font-size:17px;margin:0 0 6px}img{object-fit:contain;max-height:146mm;max-width:100%;min-height:0;border:1px solid #ddd;border-radius:7px}footer{margin-top:5px;color:#61707d;font-size:11px}</style></head><body>'+images.map((n,i)=>'<section class="sheet"><h1>'+labels[i]+'</h1><p>'+notes[i]+'</p><div class="compare"><div class="panel"><h2>Approved revision 4</h2><img src="'+data("before",n)+'"></div><div class="panel"><h2>Proposed revision 5</h2><img src="'+data("after",n)+'"></div></div><footer>Actual Chromium render • 390px phone viewport • demonstration data only • no production deployment</footer></section>').join("")+'</body></html>';
+            const notes=["Four explicit daily shortcuts and the GYM label on the approved Minotaur training hero.","The approved gym overview and human muscle map remain intact.","The week and season are now the primary planning routes.","Actual seven-day calendar with training, rest and completion indicators; the day's sessions appear above technical details.","Actual current phase, cycle position, next milestone and access to every dated week.","Four essential settings, followed by training and app categories. Select a category to open only its controls.","The approved boxing sounds and full-sequence trial are at the top of Sound.","Revision 4's progress dashboard remains intact.","Revision 4's nutrition dashboard and faster logging remain intact.","The full programme is loaded only when requested; the same document and navigation remain."];
+            const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#18212a;font:16px Arial,sans-serif}.sheet{break-after:page;display:flex;flex-direction:column;height:182mm}.sheet:last-child{break-after:auto}h1{font-size:25px;margin:0 0 5px}p{margin:0 0 10px;color:#45535f}.compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0}.panel{display:flex;flex-direction:column;align-items:center;min-height:0}h2{font-size:17px;margin:0 0 6px}img{object-fit:contain;max-height:146mm;max-width:100%;min-height:0;border:1px solid #ddd;border-radius:7px}footer{margin-top:5px;color:#61707d;font-size:11px}</style></head><body>'+images.map((n,i)=>'<section class="sheet"><h1>'+labels[i]+'</h1><p>'+notes[i]+'</p><div class="compare"><div class="panel"><h2>Approved revision 4</h2><img src="'+data("before",n)+'"></div><div class="panel"><h2>Proposed final redesign</h2><img src="'+data("after",n)+'"></div></div><footer>Actual Chromium render • 390px phone viewport • demonstration data only • no production deployment</footer></section>').join("")+'</body></html>';
             const pdf=await browser.newPage();
             await pdf.setContent(html,{waitUntil:"load"});
-            await pdf.pdf({path:join(dir,"Optimal_Fighter_Review_05_Actual_Screen_Comparison.pdf"),preferCSSPageSize:true,printBackground:true});
+            await pdf.pdf({path:join(dir,"Optimal_Fighter_Final_Actual_Screen_Comparison.pdf"),preferCSSPageSize:true,printBackground:true});
             await pdf.close();
           } finally { await browser.close(); }
           JS
@@ -161,7 +209,8 @@ jobs:
           name: fighter-comparison-screens
           path: |
             ${{ runner.temp }}/fighter-screens/*.png
-            ${{ runner.temp }}/fighter-screens/Optimal_Fighter_Review_05_Actual_Screen_Comparison.pdf
+            ${{ runner.temp }}/fighter-screens/*-startup.json
+            ${{ runner.temp }}/fighter-screens/Optimal_Fighter_Final_Actual_Screen_Comparison.pdf
           retention-days: 7
       - name: Collect authorised compiled review app (no deployment or logs)
         shell: bash

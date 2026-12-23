@@ -4,12 +4,6 @@ import { play, cueFor, beatAt, rehearse, previewCue, previewCountdown, stopAudit
 import { holdScreen, screenRefused } from "./screen.js";
 import { Welcome } from "./welcome.jsx";
 import "./storage.js"; // installs window.storage (localStorage-backed)
-import campDoc from "../optimal-8-camp.md?raw";
-import prepDocMd from "../optimal-8-prep.md?raw";
-import sppDocMd from "../optimal-8-strength-power-physique.md?raw";
-import moveDocMd from "../optimal-8-move.md?raw";
-import guideDoc from "../guide.md?raw";
-import guideFuelDoc from "../guide-fuel.md?raw";
 import {
   C, soft, FONTS, RAD, Icon, CheckDot, dsp, bdy, mno, buzz, r25, num, DAYS, DSH, iso, mondayOf, parseISO, todayKey, addDays, weeksApart, addWeeks, fmtDate,
   load, save, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, TEXT_STEPS, stepScale, THEME_STEPS, applyTheme, COLOUR_STEPS, coloursNow,
@@ -108,10 +102,6 @@ import {
 } from "./weight.js";
 import { LineCard, WeightResult, ScalesLine, WeightBanner, lightDaysNotes } from "./weight-ui.jsx";
 import { FeedBody, WaterBody, DayFuel, Cook, Shop, Referee, useBeep, useKTimer, KDock } from "./fuel-ui.jsx";
-import fuelDocMd from "../fuel-optimal-8-fighter.md?raw";
-import fuelMenuMd from "../fuel-the-menu.md?raw";
-import fuelMenuBMd from "../fuel-menu-b.md?raw";
-import fuelSeasonMd from "../fuel-season.md?raw";
 
 /* ================================================================
    OPTIMAL FIGHTER — THE FIGHTER BUILD v1.5 · companion app
@@ -3117,9 +3107,13 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
         const sl = sleepDay(d, rxd);
         const blank = (MODE.camp || MODE.trans) && !sess;
         const date = row ? addDays(row.mon, di) : null;
-        return {d,di,n,tot,full,sl,blank,sess,rxd,date,now: !!date && !current.pre && date===dayIso};
+        const description = sl ? "SLEEP. No alarm." + (d === "fri" ? " RANGE at home in the evening." : "") : blank ? (MODE.camp ? campBlank(d, rx).h : "The head check holds the transition — nothing until a doctor has cleared you") : !MODE.camp && d === "sat" && rx.test ? "Sprint · jump · throws · squat · bench · pull · tape" : dayLineOf(sess, rxd);
+        const pieces = String(description||"").split(" — ");
+        const focus = sl ? "Recovery" : blank ? "Rest / transition" : !MODE.camp && d==="sat" && rx.test ? "Test day" : (pieces.length>1?pieces[0]:sess?.n||DSH[d]);
+        const detail = !sl&&!blank&&pieces.length>1?pieces.slice(1).join(" — "):description;
+        return {d,di,n,tot,full,sl,blank,sess,rxd,date,description,focus,detail,now: !!date && !current.pre && date===dayIso};
       });
-  const dayCards = dayRows.map(({d,di,n,tot,full,sl,blank,sess,rxd,date,now}) => (
+  const dayCards = dayRows.map(({d,di,n,tot,full,sl,blank,sess,rxd,date,now,description,focus,detail}) => (
           <Card key={d} s={{ padding: 0, opacity: blank ? .6 : 1, ...(fighter ? {marginBottom:8,border:"1px solid "+(now?C.accent:C.line)} : {}) }}>
             <button onClick={() => openDay(d)} style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, textAlign: "left", background: "transparent", border: "none", padding: "14px 12px 14px 16px", cursor: "pointer", minHeight: 64 }}>
               {fighter ? <span style={{width:46,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,alignSelf:"stretch",minHeight:56,borderRadius:RAD.m,background:now?soft(C.accent):C.card2,color:now?C.accent:C.ash}}>
@@ -3128,10 +3122,10 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
               </span> : null}
               <span style={{ flex: 1, minWidth: 0 }}>
                 <div style={fighter ? {display:"flex",flexDirection:"column",gap:3} : { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                  <span style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{(sess ? sess.n : DSH[d])}{row && !fighter ? " · " + shortDate(addDays(row.mon, di)) : ""}{sess && sess.pm ? " · PM" : ""}</span>
+                  <span style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{fighter?focus:(sess ? sess.n : DSH[d])}{row && !fighter ? " · " + shortDate(addDays(row.mon, di)) : ""}{sess && sess.pm ? " · PM" : ""}</span>
                   <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: fighter ? "normal" : "nowrap" })}>{sl || blank ? "" : !MODE.camp && d === "sat" && rx.test ? "TEST DAY" : Math.round(num((lens || {})[d]) > 0 ? num(lens[d]) : dayMinutes(d, rxd)) + (rxd.comeback ? " MIN · COMEBACK" : " MIN")}</span>
                 </div>
-                <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 4, lineHeight: 1.4 })}>{sl ? "SLEEP. No alarm." + (d === "fri" ? " RANGE at home in the evening." : "") : blank ? (MODE.camp ? campBlank(d, rx).h : "The head check holds the transition — nothing until a doctor has cleared you") : !MODE.camp && d === "sat" && rx.test ? "Sprint · jump · throws · squat · bench · pull · tape" : dayLineOf(sess, rxd)}</div>
+                <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 4, lineHeight: 1.4 },fighter?{display:"-webkit-box",WebkitBoxOrient:"vertical",WebkitLineClamp:3,overflow:"hidden"}:{})}>{fighter?detail:description}</div>
               </span>
               <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flexShrink: 0, minWidth: 36 }}>
                 {full ? <CheckDot ok size={24} /> : null}
@@ -3147,11 +3141,11 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
         <div style={cap()}><span className="o8-fighter-red">WEEK {pos.n}</span> · {isCur?"CURRENT PROGRAMME":"PROGRAMME"}</div>
         <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,marginTop:8}}>
           <div style={Object.assign({},dsp,{fontSize:FS.title,fontWeight:800,color:C.chalk})}>Training week</div>
-          <div style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,color:C.accent,whiteSpace:"nowrap"})}>{finished}/{planned.length}</div>
+          <div style={{textAlign:"right",flexShrink:0}}><div style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,color:C.accent,whiteSpace:"nowrap"})}>{finished}/{planned.length}</div><div style={Object.assign({},bdy,{fontSize:FS.micro,color:C.ash})}>days complete</div></div>
         </div>
-        <div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,marginTop:3})}>{row?rowDates(row):nav.sub} · days complete</div>
+        <div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,marginTop:3})}>{row?rowDates(row):nav.sub}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:4,marginTop:14}}>
-          {dayRows.map(x=><button key={x.d} data-week-day={x.d} onClick={()=>openDay(x.d)} aria-label={"Open "+x.d.toUpperCase()+": "+(x.sess?.n||"Rest or recovery")+(x.now?" — today":"")} style={{minWidth:0,minHeight:82,display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",gap:4,padding:"8px 0",borderRadius:RAD.m,background:x.now?soft(C.accent):C.card2,border:"1px solid "+(x.now?C.accent:C.line),color:x.now?C.accent:C.chalk,cursor:"pointer"}}>
+          {dayRows.map(x=><button key={x.d} data-week-day={x.d} onClick={()=>openDay(x.d)} aria-label={"Open "+x.d.toUpperCase()+": "+(x.focus||"Rest or recovery")+(x.now?" — today":"")} style={{minWidth:0,minHeight:82,display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",gap:4,padding:"8px 0",borderRadius:RAD.m,background:x.now?soft(C.accent):C.card2,border:"1px solid "+(x.now?C.accent:C.line),color:x.now?C.accent:C.chalk,cursor:"pointer"}}>
             <span style={Object.assign({},mno,{fontSize:FS.micro,fontWeight:700,color:x.now?C.accent:C.ash})}>{x.d.slice(0,2).toUpperCase()}</span>
             <span style={Object.assign({},big,{fontSize:FS.body,fontWeight:800})}>{x.date?parseISO(x.date).getDate():x.di+1}</span>
             <span style={{color:x.full?C.accent:x.n?C.warn:x.sl||x.blank||!x.tot?C.ash:C.chalk,display:"flex"}}><Icon n={x.full?"check":x.sl||x.blank||!x.tot?"moon":x.n?"timer":"bar"} size={17}/></span>
@@ -3341,6 +3335,23 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
             <Note>Each one draws its own line here once it has been logged on its card.</Note>
           </Card>) : null}
       </div>); };
+  const overviewReports=(<div>
+          <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} />
+          {/* (brief 67) this week against last, and each lift's best set in each of the last four weeks */}
+          <WeekAgainstCard log={log} isoOf={keyDate} today={todayIso} modeOf={setMode} nameOf={liftName} bw={num(body && body[0] && body[0].bw) || 80} trend={wTrend} />
+          <BestSetsCard log={log} isoOf={keyDate} today={todayIso} modeOf={setMode} nameOf={liftName} bw={num(body && body[0] && body[0].bw) || 80} />
+  </div>);
+  const overviewStats=(<div>
+          <StatRow>
+            <Stat testid="stat-weight" label="Body weight" value={wLast ? String(Math.round(wLast.kg * 10) / 10) : null} unit="kg" values={wRows.slice(-12).map((r) => r.kg)}
+              d={wLast && wPrev ? wLast.kg - wPrev.kg : null} good={wLast && wPrev && Math.abs(wLast.kg - wPrev.kg) > 1e-9 ? (wLast.kg > wGoal ? wLast.kg < wPrev.kg : wLast.kg > wPrev.kg) : null} sub="No weight yet" on={() => setSub("body")} />
+            <Stat testid="stat-week" label="This week" value={weekStats ? weekStats.done + " / " + weekStats.planned : null} sub="sessions done" />
+          </StatRow>
+          <StatRow>
+            <Stat testid="stat-rhr" label="Resting pulse" value={rhr.length ? String(rhr[rhr.length - 1]) : null} unit="bpm" values={rhr.slice(-12)} d={dOf(rhr)} good={dOf(rhr) == null || Math.abs(dOf(rhr)) < 1e-9 ? null : dOf(rhr) < 0} sub="Not logged yet" />
+            <Stat testid="stat-hrv" label="HRV" value={hrv.length ? String(hrv[hrv.length - 1]) : null} unit="ms" values={hrv.slice(-12)} d={dOf(hrv)} good={dOf(hrv) == null || Math.abs(dOf(hrv)) < 1e-9 ? null : dOf(hrv) > 0} sub="Not logged yet" />
+          </StatRow>
+  </div>);
   return (
     <div>
       <div ref={pagesRef} data-testid="track-pages" className="o8-row" style={{ display: "flex", gap: 8, margin: "0 -16px 14px", padding: "2px 16px" }}>
@@ -3351,26 +3362,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
       {sub === "dash" ? (
         <div data-testid="overview">
           {fighterProgress ? <FighterProgressLead week={current.week} stats={weekStats} onLifts={() => setSub("numbers")} onFitness={() => setSub("measure")} onBody={() => setSub("body")} /> : null}
-          <div style={fighterProgress ? { display: "flex", flexDirection: "column" } : undefined}>
-            <div style={fighterProgress ? { order: 3 } : undefined}>
-          <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} />
-          {/* (brief 67) this week against last, and each lift's best set in each of the last four weeks */}
-          <WeekAgainstCard log={log} isoOf={keyDate} today={todayIso} modeOf={setMode} nameOf={liftName} bw={num(body && body[0] && body[0].bw) || 80} trend={wTrend} />
-          <BestSetsCard log={log} isoOf={keyDate} today={todayIso} modeOf={setMode} nameOf={liftName} bw={num(body && body[0] && body[0].bw) || 80} />
-            </div>
-            <div style={fighterProgress ? { order: 1 } : undefined}>
-          <StatRow>
-            <Stat testid="stat-weight" label="Body weight" value={wLast ? String(Math.round(wLast.kg * 10) / 10) : null} unit="kg" values={wRows.slice(-12).map((r) => r.kg)}
-              d={wLast && wPrev ? wLast.kg - wPrev.kg : null} good={wLast && wPrev && Math.abs(wLast.kg - wPrev.kg) > 1e-9 ? (wLast.kg > wGoal ? wLast.kg < wPrev.kg : wLast.kg > wPrev.kg) : null} sub="No weight yet" on={() => setSub("body")} />
-            <Stat testid="stat-week" label="This week" value={weekStats ? weekStats.done + " / " + weekStats.planned : null} sub="sessions done" />
-          </StatRow>
-          <StatRow>
-            <Stat testid="stat-rhr" label="Resting pulse" value={rhr.length ? String(rhr[rhr.length - 1]) : null} unit="bpm" values={rhr.slice(-12)} d={dOf(rhr)} good={dOf(rhr) == null || Math.abs(dOf(rhr)) < 1e-9 ? null : dOf(rhr) < 0} sub="Not logged yet" />
-            <Stat testid="stat-hrv" label="HRV" value={hrv.length ? String(hrv[hrv.length - 1]) : null} unit="ms" values={hrv.slice(-12)} d={dOf(hrv)} good={dOf(hrv) == null || Math.abs(dOf(hrv)) < 1e-9 ? null : dOf(hrv) > 0} sub="Not logged yet" />
-          </StatRow>
-            </div>
-            <div style={fighterProgress ? { order: 2 } : undefined}>{weightCard}</div>
-          </div>
+          {fighterProgress ? <>{overviewStats}{weightCard}{overviewReports}</> : <>{overviewReports}{overviewStats}{weightCard}</>}
           <Card>
             <div style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 700, color: C.chalk, marginBottom: 12 })}>Sessions done, week by week</div>
             <SessionGrid macro={macro} week={current.week} L={L} done={done} />
@@ -3554,13 +3546,43 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
    PLAN — both documents, read offline, with a table of contents
    ================================================================ */
 const PLAN_DOCS = [
-  ["prep", "Prep", C.moss, prepDocMd], ["camp", "Camp", C.brass, campDoc], ["spp", "Strength & Power", C.oxide, sppDocMd], ["move", "Move", C.violet, moveDocMd],
-  ["fuel", "Fuel · Fighter", C.brass, fuelDocMd], ["menu", "The menu", C.brass, fuelMenuMd],
-  ["menub", "Menu B + water", C.cobalt, fuelMenuBMd], ["fseason", "Fuel · Season", C.moss, fuelSeasonMd],
+  ["prep", "Prep", C.moss, () => import("../optimal-8-prep.md?raw").then(m => m.default)], ["camp", "Camp", C.brass, () => import("../optimal-8-camp.md?raw").then(m => m.default)], ["spp", "Strength & Power", C.oxide, () => import("../optimal-8-strength-power-physique.md?raw").then(m => m.default)], ["move", "Move", C.violet, () => import("../optimal-8-move.md?raw").then(m => m.default)],
+  ["fuel", "Fuel · Fighter", C.brass, () => import("../fuel-optimal-8-fighter.md?raw").then(m => m.default)], ["menu", "The menu", C.brass, () => import("../fuel-the-menu.md?raw").then(m => m.default)],
+  ["menub", "Menu B + water", C.cobalt, () => import("../fuel-menu-b.md?raw").then(m => m.default)], ["fseason", "Fuel · Season", C.moss, () => import("../fuel-season.md?raw").then(m => m.default)],
 ];
+const DOCUMENT_CACHE = new Map();
+const loadGuideText = () => Promise.all([import("../guide.md?raw"),import("../guide-fuel.md?raw")]).then(([a,b])=>a.default+"\n\n"+b.default);
+function useDocument(key, loader) {
+  const [attempt,setAttempt] = useState(0);
+  const [state,setState] = useState(()=>({key,text:DOCUMENT_CACHE.get(key)??null,error:false}));
+  useEffect(()=>{
+    let live=true;
+    const cached=DOCUMENT_CACHE.get(key);
+    if(cached!=null){setState({key,text:cached,error:false});return ()=>{live=false;};}
+    setState({key,text:null,error:false});
+    loader().then(text=>{
+      if(typeof text!=="string")throw new Error("Document did not load");
+      DOCUMENT_CACHE.set(key,text);if(live)setState({key,text,error:false});
+    }).catch(()=>{if(live)setState({key,text:null,error:true});});
+    return ()=>{live=false;};
+  },[key,attempt]);
+  const actual=state.key===key?state:{key,text:DOCUMENT_CACHE.get(key)??null,error:false};
+  return {...actual,retry:()=>setAttempt(n=>n+1)};
+}
+function DocumentStatus({state}) {
+  return <Card>
+    {state.error ? <><Note c={C.chalk} s={{marginTop:0}}>This document could not be loaded. Your programme and records are safe.</Note><Btn fill s={{marginTop:10,width:"100%"}} on={state.retry}>TRY AGAIN</Btn></> :
+      <div data-testid="doc-loading" role="status" aria-busy="true"><Eye>Loading document…</Eye><div className="o8-skel" style={{height:96,borderRadius:RAD.m}}/></div>}
+  </Card>;
+}
+function LiveGuide(props) {
+  const state=useDocument("guide",loadGuideText);
+  return <GuideView {...props} md={state.text} after={state.text==null?<DocumentStatus state={state}/>:null}/>;
+}
 function PlanView({ program, title }) {
   const [doc, setDoc] = useState(program === "camp" ? "camp" : program === "spp" ? "spp" : "prep");
   const D0 = PLAN_DOCS.find((x) => x[0] === doc) || PLAN_DOCS[0];
+  const documentState=useDocument(D0[0],D0[3]);
   /* the programme being run leads the row, so its pages need no scroll */
   const mine = program === "camp" ? "camp" : program === "spp" ? "spp" : "prep";
   const docs = PLAN_DOCS.filter((x) => x[0] === mine).concat(PLAN_DOCS.filter((x) => x[0] !== mine));
@@ -3572,7 +3594,7 @@ function PlanView({ program, title }) {
             style={Object.assign({}, dsp, { flex: "0 0 auto", fontSize: FS.meta, fontWeight: 700, letterSpacing: .2, padding: "10px 16px", borderRadius: 999, cursor: "pointer", minHeight: 48, whiteSpace: "nowrap", background: doc === x[0] ? C.accent : soft(C.ash), color: doc === x[0] ? C.on : C.chalk, border: "none" })}>{x[1]}</button>))}
       </div>
       <Note s={{ marginTop: 0, marginBottom: 12, fontSize: FS.meta }}>Every document in full, on the phone, with no signal. Everything the app runs comes off these pages.</Note>
-      <DocView key={D0[0]} md={D0[3]} />
+      {documentState.text!=null?<div data-testid="programme-document"><DocView key={D0[0]} md={documentState.text}/></div>:<DocumentStatus state={documentState}/>} 
     </div>);
 }
 
@@ -3776,10 +3798,19 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
   const [category,setCategory] = useState(null);
   const choose = (id) => { stopAudition();setCategory(id);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0); };
   const groups = [
-    ["Personalise",[["look","Appearance","Colours, text size, light or dark","gear"],["sound","Sound","Boxing cues and sound tests","sound"],["cycle","Rest clock","Automatic rest and timer test","timer"]]],
+    ["Essentials",[["look","Appearance","Colours, text size, light or dark","gear"],["sound","Sound","Boxing cues and sound tests","sound"],["cycle","Rest clock","Automatic rest and timer test","timer"],["backup","Backup","Save or restore your records","inbox"]]],
     ["Training",[["season","Season","Fight and programme settings","flag"],["day","Daily schedule","Session times, work breaks","calendar"],["speed","Bar speed","Velocity and loading","bolt"],["measure","Measurements","Heart rate and measurement options","heart"],["range","Range and Move","Movement and mobility","move"],["calis","Calisthenics","Progressions and levels","body"]].concat(current?.row?.program==="spp"?[]:[["edge","The edge","Prep and camp options","bar"]])],
-    ["Data and app",[["backup","Backup","Save or restore your records","inbox"],["app","App version","Check for updates","help"],["reset","Reset","Manage app data","gear"]]]
+    ["Data and app",[["app","App version","Check for updates","help"],["reset","Reset","Manage app data","gear"]]]
   ];
+  const soundTrials = (<div style={fighterSettings?{marginBottom:16}:undefined}>
+        <div style={{ marginTop: 14 }}><Eye>Try the boxing timekeeper</Eye></div>
+        <div style={{ display: "grid", gap: 8 }}>
+          <Btn s={{ width: "100%" }} on={() => previewCue("warn")}>TEST CLACKER · 10s</Btn>
+          <Btn s={{ width: "100%" }} on={previewCountdown}>TEST STEEL TICKS · 3–2–1</Btn>
+          <Btn s={{ width: "100%" }} on={() => previewCue("bell1")}>TEST THE BELL</Btn>
+          <Btn fill s={{ width: "100%" }} on={rehearse}>TEST FULL SEQUENCE</Btn>
+        </div>
+  </div>);
   const settingsMenu = <div data-testid="fighter-settings-menu">
     {groups.map(([title,items])=><div key={title} style={{marginBottom:14}}>
       <div style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk,margin:"2px 0 9px"})}>{title}</div>
@@ -3877,18 +3908,13 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="sound"} id="sound" title="Sound">
+        {fighterSettings ? soundTrials : null}
         <Toggle on={!!st.sound} set={() => upd({ sound: !st.sound })} n="Bell sounds and the feed chime"
           s="Round bells, the clapper with 10 seconds left and the 3-2-1 on the timers, and a chime when a feed or a drink is due while the app is open. Off, the full-screen timer still flashes at every change and marks the last 10 seconds." />
         <div style={{ marginTop: 12 }}><Lab>When the phone is on silent</Lab></div>
         <div data-testid="sound-mode"><Seg opts={SOUND_MODES} val={st.soundMode === "loud" ? "loud" : "mix"} on={(v) => upd({ soundMode: v })} c={C.brass} /></div>
         <Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>
-        <div style={{ marginTop: 14 }}><Eye>Try the boxing timekeeper</Eye></div>
-        <div style={{ display: "grid", gap: 8 }}>
-          <Btn s={{ width: "100%" }} on={() => previewCue("warn")}>TEST CLACKER · 10s</Btn>
-          <Btn s={{ width: "100%" }} on={previewCountdown}>TEST STEEL TICKS · 3–2–1</Btn>
-          <Btn s={{ width: "100%" }} on={() => previewCue("bell1")}>TEST THE BELL</Btn>
-          <Btn fill s={{ width: "100%" }} on={rehearse}>TEST FULL SEQUENCE</Btn>
-        </div>
+        {!fighterSettings ? soundTrials : null}
         <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? "Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1, and the original ringside bell. The full test includes the actual ten-second warning interval and round-end bell. Nothing? Check the phone's silent switch and volume." : "The bells are OFF for workouts. You can still audition each cue here."}</Note>
 
         </SetCard>
@@ -4979,13 +5005,13 @@ export default function App() {
                       {MORE_ROWS.map((r, i) => <NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i === MORE_ROWS.length - 1} on={() => openMorePage(r[0])} />)}
                     </Card>}
 
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "22px 0 8px" }}>
+                    {!fighterTabs ? <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "22px 0 8px" }}>
                       <svg aria-hidden="true" width="44" height="33" viewBox="-32 0 576 432" fill="none">
                         <path style={{ fill: C.markLit }} d="M512 16L396 44L290 46L256 142L364 186L409 316L441 330L493 388L497 398L489 414L449 416L395 400L344 315L338 238L256 174Z" />
                         <path style={{ fill: C.markShade }} d="M0 16L116 44L222 46L256 142L148 186L103 316L71 330L19 388L15 398L23 414L63 416L117 400L168 315L174 238L256 174Z" />
                       </svg>
                       <div style={Object.assign(cap(), { letterSpacing: 1 })}>Optimal Fighter</div>
-                    </div>
+                    </div> : null}
                   </div>) : null}
                 {moreSub === "plan" ? (
                   <div className="fade">
@@ -4997,7 +5023,7 @@ export default function App() {
                           openDay={(d) => { setSelDay({ macro: vw.macro, week: vw.week, day: d }); setFocusRaw(false); setDayPageRaw(null); setTab("today"); }} />
                       : <PlanView program={program} title={headerTitle} />}
                   </div>) : null}
-                {moreSub === "guide" ? <GuideView md={guideDoc} md2={guideFuelDoc} blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
+                {moreSub === "guide" ? <LiveGuide blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
                 {moreSub === "settings" ? <Settings openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
@@ -5008,7 +5034,7 @@ export default function App() {
       </div>
 
       <TimerDock T={T} rounds={isRounds} fighter={coloursNow(st.colours) === "fighter"} bottom={"calc(" + (tab === "today" && inFocus ? ACT_H : TAB_H) + "px + env(safe-area-inset-bottom))"} />
-      <nav aria-label="Tabs" className="o8-glass" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: C.slab, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <nav hidden={fighterTabs && tab==="today" && inFocus} aria-label="Tabs" className="o8-glass" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: C.slab, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ display: "flex", maxWidth: 640, margin: "0 auto" }}>
           {navTabs.map((x) => { const gymTab=fighterTabs && tab==="today" && dayPage==="GYM"; const on=x[0]==="train"?gymTab:x[0]==="today"?tab==="today"&&!gymTab:tab===x[0]; return <button key={x[0]} onClick={() => { if(x[0]==="train"){setSelDay(null);setWeekPick(false);toPage("GYM");setTab("today");setProto(null);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);return;} if (x[0] === tab && typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); if (x[0] === "today" && (tab === "today" || fighterTabs)) { setSelDay(null); setWeekPick(false); toHome(); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}
             style={Object.assign({}, dsp, { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: FS.micro, fontWeight: on ? 700 : 600, letterSpacing: .2, background: "transparent", border: "none", color: on ? C.chalk : C.ash, padding: "7px 2px 8px", cursor: "pointer", minHeight: TAB_H - 2 })}>

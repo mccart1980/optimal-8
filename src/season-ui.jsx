@@ -142,7 +142,7 @@ export function GuideView({ md, md2, blockName, emphasis, tests, after, phase, n
         </div>
       </Card>
       {after || null}
-      <DocView md={md2 ? md + "\n\n" + md2 : md} />
+      {md!=null?<div data-testid="guide-document"><DocView md={md2 ? md + "\n\n" + md2 : md}/></div>:null}
     </div>);
 }
 

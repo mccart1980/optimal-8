@@ -165,6 +165,9 @@ export function Tiles({ tiles, onOpen, branded, hero, nextAction, setup, nextGym
       <span style={{flex:1,minWidth:0}}><span data-tile-title style={Object.assign({},dsp,{display:"block",fontSize:FS.body,fontWeight:800,lineHeight:1.2,overflowWrap:"anywhere"})}>{t.title}</span>{t.line?<span style={Object.assign({},mno,{display:"block",color:C.ash,fontSize:FS.meta,lineHeight:1.3,marginTop:5,overflowWrap:"anywhere"})}>{t.line}</span>:null}</span>{wide?<Icon n="right" size={19} c={C.ash}/>:null}
     </button>;
     return <div data-testid="day-tiles" style={{display:"flex",flexDirection:"column",gap:10,marginBottom:12}}>
+      <div data-testid="fighter-day-shortcuts" aria-label="Daily areas" style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:6}}>
+        {tiles.map(t=><button key={t.k} data-day-shortcut={t.k} aria-label={"Open "+t.label} onClick={()=>onOpen(t.k)} style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:4,minHeight:56,minWidth:0,padding:"6px 1px",borderRadius:RAD.m,background:t.k==="GYM"?soft(C.accent):C.card,border:"1px solid "+(t.k==="GYM"?C.accent:C.line),color:t.k==="GYM"?C.accent:C.ash,cursor:"pointer"}}><Icon n={t.icon} size={20}/><span style={Object.assign({},dsp,{fontSize:FS.micro,fontWeight:700,color:t.k==="GYM"?C.accent:C.chalk})}>{t.label}</span></button>)}
+      </div>
       {gym?<section className="o8-gym-feature o8-fighter-hero" aria-label="Gym — today's training session" style={{background:C.card,border:"1px solid "+C.edge}}>
         <img className="o8-brand o8-hero-portrait" src={import.meta.env.BASE_URL+"icons/icon-512.png"} alt="" />
         <button data-tile="GYM" aria-label={"Open Gym: "+gym.title} data-tile-done={gym.done} data-tile-total={gym.total} onClick={()=>onOpen("GYM")} style={{display:"block",width:"100%",background:"transparent",border:"none",textAlign:"left",padding:0,color:C.chalk,cursor:"pointer"}}>
