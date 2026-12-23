@@ -257,4 +257,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "On your knees: roll the wheel forward only as far as your lower back stays flat, then pull it back"),
   nordic: clip("nordic", "HAMSTRINGS / CALVES / GLUTES",
     "Straight from knees to head: lower as slowly as you can, catch yourself with your hands, push back up"),
+  /* (brief 133) ankle turn-in */
+  ankle_in: clip("ankle_in", "SHIN / DEEP CALF",
+    "The foot nearer the cable: turn the sole inward, away from the cable; only the foot turns"),
 });
