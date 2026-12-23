@@ -273,4 +273,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "The red arm leads; head, shoulder, ribs and hips follow in turn"),
   box_jump: clip("box_jump", "QUADS / CALVES",
     "Quick dip, jump onto the box, land softly in a quarter squat, stand up, step down; never jump down"),
+  /* (brief 137) the single-leg seated calf hold (Chat A, three per view): up, held 2 seconds at level, then down */
+  seated_calf_hold: clip("seated_calf_hold", "DEEP CALF / CALF",
+    "Push up until your heel is level with the platform and hold it there; then lower the heel below it"),
 });
