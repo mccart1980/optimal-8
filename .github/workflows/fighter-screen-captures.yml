@@ -105,7 +105,7 @@ jobs:
               await nav.getByRole("button",{name:"More",exact:true}).click();
               await page.getByRole("button",{name:"The season",exact:true}).click();
               await page.getByTestId("season-runs").waitFor({state:"visible"});
-              if(version==="after") await page.getByTestId("fighter-season-timeline").waitFor({state:"visible"});
+              if(version==="after"){const timeline=page.getByTestId("fighter-season-timeline");await timeline.waitFor({state:"visible"});if(await timeline.getAttribute("data-cycle-weeks")!=="12")throw new Error("Expected current 12-week demonstration cycle only");}
               await page.evaluate(()=>window.scrollTo(0,0));
               await overflow(); await snap("season");
               if(version==="after"){

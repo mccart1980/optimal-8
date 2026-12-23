@@ -47,7 +47,7 @@ export function SeasonView({ season, st, current, dayIso, openWeek, fighter }) {
   const [earlier,setEarlier]=useState(false);
   const activeIndex=rows.findIndex(r=>r.mac===current.macro&&r.kw===current.week);
   const active=activeIndex>=0?rows[activeIndex]:null;
-  const sameCycle=(r)=>active&&r.program===active.program&&r.mac===active.mac&&r.plan===active.plan;
+  const sameCycle=(r)=>active&&r.program===active.program&&r.mac===active.mac&&r.plan===active.plan&&r.cycle===active.cycle;
   const cycle=active?rows.filter(sameCycle):[];
   const at=cycle.findIndex(r=>r.mac===current.macro&&r.kw===current.week);
   const phases=[];
@@ -58,7 +58,7 @@ export function SeasonView({ season, st, current, dayIso, openWeek, fighter }) {
   return (
     <div>
       {fighter&&active ? <Card s={{padding:0,overflow:"hidden"}}>
-        <div className="o8-fighter-hero o8-performance-hero" data-testid="fighter-season-timeline" style={{padding:16}}>
+        <div className="o8-fighter-hero o8-performance-hero" data-testid="fighter-season-timeline" data-cycle-weeks={cycle.length} style={{padding:16}}>
           <div style={cap()}><span className="o8-fighter-red">CURRENT PHASE</span> · {PROG_N[active.program]}</div>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:10}}>
             <div style={{minWidth:0}}><div style={Object.assign({},dsp,{fontSize:FS.title,fontWeight:800,color:C.chalk,lineHeight:1.1})}>{rowBlock(active)}</div><div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,marginTop:5})}>{rowDates(active)}</div></div>
