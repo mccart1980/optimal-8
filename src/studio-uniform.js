@@ -202,4 +202,8 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Dip and jump as high as you can holding the bar, land soft, reset"),
   bulgarian: clip("bulgarian", "QUADS / GLUTES",
     "Back foot up on the bench: drop straight down until the back knee nearly touches the floor, then drive up through the front heel"),
+  deep_squat_3: clip("deep_squat_3", "GLUTES / INNER THIGHS / QUADS",
+    "Hands free; both arms overhead for the last 30 seconds"),
+  side_bend: clip("side_bend", "OBLIQUES",
+    "Bend straight sideways towards the dumbbell as far as you can, then pull back up past upright; no twisting"),
 });

@@ -28,11 +28,11 @@ export const THUMB_IDS = Object.freeze([
   "frog_rocks", "back_ext", "calf_smith", "dead_hang",
   "neck_curl", "neck_ext", "side_neck", "seated_reach", "calf_smith_hold",
   "cat_camel", "floor_hip",
-  "landmine_press", "hang_raise", "cs_shrug", "tb_jump", "bulgarian",
+  "landmine_press", "hang_raise", "cs_shrug", "tb_jump", "bulgarian", "side_bend",
   /* the Google clips, level 1 (studio-google.js); (brief 117) knee_wall's is now its uniform clip's 3/4 opening picture */
   "getup_1", "deep_squat_1", "cossack_1",
   "kneel_1", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",
-  /* the 3D athlete, levels 2 and 3 (studio-3d.js); (brief 116) knee_wall_w's, star_2's and star_3's are now their uniform clips' 3/4 opening pictures */
+  /* the 3D athlete, levels 2 and 3 (studio-3d.js); (brief 116) knee_wall_w's, star_2's and star_3's are now their uniform clips' 3/4 opening pictures; (brief 124) and deep_squat_3's */
   "long_2", "bear_2", "crab_2", "switch_2", "flow_2", "squat_2", "deep_squat_2", "kneel_2", "floor_stand_2", "hip_march_2",
   "knee_wall_w", "cossack_2", "copen_2", "star_2", "getup_2", "hip_march_3", "deep_squat_3", "kneel_3", "copen_3", "star_3",
   "bear_3", "squat_3", "cossack_3", "crab_3", "long_3", "ape_3", "switch_3",
