@@ -19,3 +19,9 @@ Ian approved the deep V3 clacker and the three one-second steel ticks, declined 
 - The Gym overview and Settings > Rest clock include a 20-second real-clock test and optional 30/60/90/120-second standalone rest; the exercise screen also exposes its prescribed rest. Automatic rest after logging still uses the existing timer.
 - The simple Fighter rest clock is larger and has a true +15 seconds control, pause/resume, expand/minimise, reset, skip and close. The first warning is amber at ten seconds, final three crimson, approved clacker/ticks/bell unchanged.
 - Demo has sample logs only; videos and offline installation are excluded from the preview download. Device audio still requires Ian's confirmation. No production deployment.
+
+## Revision 3 — crimson for commitment, steel blue for selection
+- Red identity returned: atmospheric Minotaur-led training hero and crimson start/resume/log actions. Steel-blue selections, green logged-set feedback, amber countdown at ten seconds; red in last three seconds. Neutral utility controls. 
+- Dashboard integrates the real gym destination, immediate real start, next gym exercise, and genuine completion. Morning and evening grouped; nutrition separate. Direct Train navigation opens today's existing gym page without duplicating program or logging logic.
+- Gym session has real start/finish/completed metrics, large human muscle figure map and actual rest test. Exercise card brings real exercise artwork and Show me above the numbers, concise set table, existing logging and next control maintained. Rest timer uses a watch-style dial without losing the existing pause/reset/minimise/+15 functionality or approved sounds.
+- Review only; no production release. Exercise videos omitted from interface-only build. 

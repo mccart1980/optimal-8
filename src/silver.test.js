@@ -78,13 +78,13 @@ describe("silver and black", () => {
   });
 });
 
-describe("Fighter brushed-metal appearance", () => {
+describe("Fighter crimson-and-steel appearance", () => {
   it("retains all palette fields with legible text, distinct warning colours and accessible action text", () => {
     expect(Object.keys(FIGHTER)).toEqual(Object.keys(SILVER));
     ["chalk", "ash", "accent", "warn", "bad"].forEach((t) => ["ink", "bar", "card", "card2"].forEach((b) => expect([t, b, ratio(FIGHTER[t], FIGHTER[b]) >= 4.5]).toEqual([t, b, true])));
     ["accent", "warn", "bad"].forEach((a) => expect(ratio(FIGHTER.on, FIGHTER[a])).toBeGreaterThanOrEqual(4.5));
-    expect(ratio("#101318", "#C3CAD3")).toBeGreaterThanOrEqual(4.5);
-    expect(FIGHTER.accent).toBe("#D7DDE4");
+    expect(ratio("#101318", "#8CB6C5")).toBeGreaterThanOrEqual(4.5);
+    expect(FIGHTER.accent).toBe("#9AC6D4");
     expect(FIGHTER.doneEdge).toBe(FIGHTER.accent);
     expect(FIGHTER.accent).not.toBe(FIGHTER.bad);
     expect(FONTS).not.toContain("background: #C52839 !important");

@@ -19,7 +19,7 @@ import { TimerDock, TimerFull, RestQuick } from "./timers.jsx";
 import { dayType, targets as foodTargets, sundayChecks, bodyKg } from "./food.js";
 import { FoodToday, FoodRow, mealsFrom, foodSum } from "./food-ui.jsx";
 import { WeekCard, WeekLine, Hero, NowRow, UpNext, GetSet, BackupRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
-import { BodyMap, Targets, GymParts, RunningOrder, Still } from "./gym.jsx";
+import { BodyMap, Targets, GymParts, RunningOrder, Still, hasStill } from "./gym.jsx";
 import { partOf, sectionsOf, dayMuscles } from "./gymday.js";
 import { Trend, ChartCard, Stat } from "./charts.jsx";
 import { shortDate, weightSeries, WeightCard, LiftsCharts, SprintsPage, boxSeries, StatRow, WeekAgainstCard, BestSetsCard } from "./progress.jsx";
@@ -2164,13 +2164,16 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     <BigBtn on={() => (onPainStop ? onPainStop() : setE(painKey, { stop: 1 }))} c={C.oxide} label="Hurts more than 3 out of 10: stop it for today" s={{ marginTop: 22 }}>HURTS MORE THAN 3/10 · STOP IT</BigBtn>)) : null;
   return (
     <div data-gym-card={card.key}>
-      <CardHead name={card.n} pres={card.pres} part="top" sub={sub} tiles />
+      <CardHead name={card.n} pres={card.pres} part="top" sub={sub} tiles lead={coloursNow(st && st.colours)==="fighter" && fig && !painStopped ? <div className="o8-exercise-preview" data-testid="fighter-exercise-preview" style={{display:"flex",alignItems:"center",gap:12,border:"1px solid "+C.edge,borderRadius:RAD.l,padding:8,marginTop:12,background:C.card}}>
+        {hasStill(fig)?<Still fig={fig} size={112}/>:<div style={{width:64,flexShrink:0,color:C.ash,textAlign:"center"}}><Icon n="play" size={32}/></div>}
+        <div style={{flex:1,minWidth:0,paddingRight:4}}><div className="o8-fighter-red" style={cap()}>EXERCISE DEMONSTRATION</div><div style={Object.assign({},dsp,{fontSize:FS.lead,fontWeight:800,color:C.chalk,marginTop:5,lineHeight:1.15})}>See the movement</div><ShowMeBtn on={()=>setSee(true)}/></div>
+      </div>:null} />
       {zone || null}
       {painStopped ? null : extra}
       {painStopped ? null : body}
       {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
       <CardHead lib={card.lib} desc={card.desc} part="words" />
-      {fig && !painStopped ? <ShowMeBtn on={() => setSee(true)} /> : null}
+      {fig && !painStopped && coloursNow(st && st.colours)!=="fighter" ? <ShowMeBtn on={() => setSee(true)} /> : null}
       {see && (see.id || fig) ? <ShowMe fig={see.id ? see : fig} onClose={() => setSee(false)} /> : null}
       {pain}
     </div>);
@@ -2972,20 +2975,24 @@ function Today(props) {
             </div>)}
           {/* (brief 100) the morning's colour once the check is answered; until then the check is on the list like the rest */}
           {effReady || ill ? <Readiness ready={ready} /> : null}
+          {fighterLook ? <Tiles tiles={tiles} onOpen={openPage} branded hero={hero} nextGym={sessNow?.n} nextAction={going ? <UpNext branded={fighterLook} kind="going" over="In progress" title={hero.title} sub={hero.done + " of " + hero.total + " done" + (leftMin > 0 ? " · about " + leftMin + " min left" : "")}
+              done={hero.done} total={hero.total} nextName={sessNow ? sessNow.n : ""} nextLine={sessNow ? sessNow.s : ""} pic={nowFig ? <Still fig={nowFig} size={56} /> : null} label="RESUME" on={() => openAt(sessNow)} />
+            : isToday && cur ? <UpNext branded={fighterLook} kind="next" over={"Up next · " + cur.clock} title={cur.n} sub={cur.s} then={thenLine} label="START" on={() => openAt(cur)} />
+            : cur ? <NowRow over={"First · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
+            : all.length ? <NowRow over={isToday ? "Today" : fmtDate(shownIso)} name="Everything is ticked" done on={() => setWhole(false)} /> : null} setup={props.setup?<GetSet setup={props.setup}/>:null}/> : <>
           {going ? <UpNext branded={fighterLook} kind="going" over="In progress" title={hero.title} sub={hero.done + " of " + hero.total + " done" + (leftMin > 0 ? " · about " + leftMin + " min left" : "")}
               done={hero.done} total={hero.total} nextName={sessNow ? sessNow.n : ""} nextLine={sessNow ? sessNow.s : ""} pic={nowFig ? <Still fig={nowFig} size={56} /> : null} label="RESUME" on={() => openAt(sessNow)} />
             : isToday && cur ? <UpNext branded={fighterLook} kind="next" over={"Up next · " + cur.clock} title={cur.n} sub={cur.s} then={thenLine} label="START" on={() => openAt(cur)} />
             : cur ? <NowRow over={"First · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
             : all.length ? <NowRow over={isToday ? "Today" : fmtDate(shownIso)} name="Everything is ticked" done on={() => setWhole(false)} /> : null}
-          {props.setup && fighterLook ? <GetSet setup={props.setup} /> : null}
-          <Tiles tiles={tiles} onOpen={openPage} branded={fighterLook} />
+          <Tiles tiles={tiles} onOpen={openPage} />
+          </>}
           {props.backup ? <BackupRow days={props.backup.days} on={props.backup.on} /> : null}
         </div>
         <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
         <DayPage k="GYM" hidden={page !== "GYM"} onBack={() => openPage(null)}>
           <Hero hero={hero} branded={fighterLook} />
-          {fighterLook ? <RestQuick onStart={openRestClock} /> : null}
-          {!fighterLook ? <RunningOrder sections={gymSections} /> : null}
+          {fighterLook ? <RestQuick onStart={openRestClock} /> : <RunningOrder sections={gymSections} />}
           {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" compact={!fighterLook} feature={fighterLook} /> : null}
           {fighterLook ? <RunningOrder sections={gymSections} /> : null}
           <Targets targets={targets} />
@@ -3805,7 +3812,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
         <Eye>Dark colours</Eye>
         <div data-testid="colours-pick"><Seg opts={COLOUR_STEPS} val={coloursNow(st.colours)} on={(v) => upd({ colours: v })} /></div>
-        <Note>FIGHTER uses obsidian, gunmetal and brushed silver for ordinary controls. Crimson marks important work, warnings and muscle highlights. SILVER and BLUE remain available.</Note>
+        <Note>FIGHTER combines obsidian, gunmetal and crimson for the main training actions. Steel blue marks selections; green marks completed sets. Red remains on muscle highlights and critical alerts. SILVER and BLUE remain available.</Note>
 
         </SetCard>
 
@@ -4576,6 +4583,8 @@ export default function App() {
   })();
   /* four tabs: TODAY · PROGRESS · FOOD · MORE */
   const TABS = [["today", "Today", "today"], ["track", "Progress", "progress"], ["food", "Food", "food"], ["more", "More", "more"]];
+  const fighterTabs = coloursNow(st.colours)==="fighter";
+  const navTabs = fighterTabs?[TABS[0],["train","Train","bar"],...TABS.slice(1)]:TABS;
   const openMore = (sub) => { setMoreSub(sub); setTab("more"); };
   /* a row of MORE's list, opened */
   const openMorePage = (k) => { if (k === "week" || k === "season" || k === "docs") { setWeekSub(k); setMoreSub("plan"); } else setMoreSub(k); };
@@ -4813,7 +4822,7 @@ export default function App() {
             {tab === "more" && moreSub !== "menu" ? (
               <button onClick={() => setMoreSub("menu")} aria-label="Back to More" style={{ width: 44, height: 44, marginLeft: -10, flexShrink: 0, borderRadius: 999, border: "none", background: "transparent", color: C.chalk, cursor: "pointer", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={24} w={2.6} /></button>) : null}
             <h1 data-testid="page-title" style={Object.assign({}, dsp, { margin: 0, fontSize: FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.15, color: C.chalk, overflowWrap: "anywhere" })}>
-              {tab === "today" ? (isToday ? "Today" : preHome ? "Starts " + fmtDate(weekDates[0]) : longDate(shownIso)) : tab === "more" ? moreTitle : (TABS.find((x) => x[0] === tab) || TABS[0])[1]}
+              {tab === "today" ? (fighterTabs && dayPage==="GYM" ? "Train" : isToday ? "Today" : preHome ? "Starts " + fmtDate(weekDates[0]) : longDate(shownIso)) : tab === "more" ? moreTitle : (TABS.find((x) => x[0] === tab) || TABS[0])[1]}
               {tab === "today" ? <span className="o8-sr" data-testid="app-title">{shortTitle(shown.week)}</span> : null}
             </h1>
           </div>
@@ -4926,7 +4935,7 @@ export default function App() {
       <TimerDock T={T} rounds={isRounds} fighter={coloursNow(st.colours) === "fighter"} bottom={"calc(" + (tab === "today" && inFocus ? ACT_H : TAB_H) + "px + env(safe-area-inset-bottom))"} />
       <nav aria-label="Tabs" className="o8-glass" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: C.slab, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ display: "flex", maxWidth: 640, margin: "0 auto" }}>
-          {TABS.map((x) => { const on = tab === x[0]; return <button key={x[0]} onClick={() => { if (x[0] === tab && typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); if (x[0] === "today" && tab === "today") { setSelDay(null); setWeekPick(false); toHome(); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}
+          {navTabs.map((x) => { const gymTab=fighterTabs && tab==="today" && dayPage==="GYM"; const on=x[0]==="train"?gymTab:x[0]==="today"?tab==="today"&&!gymTab:tab===x[0]; return <button key={x[0]} onClick={() => { if(x[0]==="train"){setSelDay(null);setWeekPick(false);toPage("GYM");setTab("today");setProto(null);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);return;} if (x[0] === tab && typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); if (x[0] === "today" && (tab === "today" || fighterTabs)) { setSelDay(null); setWeekPick(false); toHome(); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}
             style={Object.assign({}, dsp, { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: FS.micro, fontWeight: on ? 700 : 600, letterSpacing: .2, background: "transparent", border: "none", color: on ? C.chalk : C.ash, padding: "7px 2px 8px", cursor: "pointer", minHeight: TAB_H - 2 })}>
             <span aria-hidden="true" style={{ width: 60, height: 32, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: on ? soft(C.accent) : "transparent", color: on ? C.accent : C.ash, transition: "background-color .2s ease, color .2s ease" }}><Icon n={x[2]} size={24} w={on ? 2.4 : 2} /></span>{x[1]}</button>; })}
         </div>

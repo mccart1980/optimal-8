@@ -59,7 +59,7 @@ export function RestQuick({ onStart, settings }) {
 }
 const simpleRest = (t) => t && t.kind === "rest" && t.steps.length === 1;
 const restState = (t) => t.done ? "done" : !t.run ? "paused" : t.left <= 3 ? "final" : t.left <= 10 ? "warning" : "recover";
-const restColour = (state) => state === "final" ? C.bad : state === "warning" ? C.warn : state === "done" ? C.good : C.chalk;
+const restColour = (state) => state === "final" ? C.bad : state === "warning" ? C.warn : state === "done" ? C.good : state === "recover" ? C.accent : C.chalk;
 const restLabel = (t,state) => t.done ? (t.missed ? "REST OVER" : "COMPLETE") : state==="paused" ? "PAUSED" : state==="final" ? "GET READY" : state==="warning" ? "LAST 10 SECONDS" : "REST";
 const restRemaining = (t) => Math.max(0,Math.min(1,t.left/(t.steps[0].s||1)));
 function RestDock({ T, bottom }) {
@@ -72,7 +72,7 @@ function RestDock({ T, bottom }) {
         <button aria-label="Open the timer" onClick={()=>T.setOpen(true)} style={{flex:1,minWidth:0,background:"transparent",border:"none",padding:0,cursor:"pointer",textAlign:"left",color:C.chalk}}>
           <span data-testid="timer-title" className="o8-sr">{t.title}</span>
           <span style={{display:"flex",alignItems:"center",gap:4,minWidth:0}}><Icon n="timer" size={15} c={C.ash}/><span data-testid="timer-part" style={Object.assign(cap(col),{fontSize:FS.micro,overflowWrap:"anywhere"})}>{ten?"REST":restLabel(t,state)}</span>{ten?<span data-testid="dock-ten" style={Object.assign(cap(col),{fontSize:FS.micro,whiteSpace:"nowrap"})}>LAST 10</span>:null}</span>
-          <span data-testid="timer-count" style={Object.assign({},big,{fontSize:43,lineHeight:1.06,fontWeight:800,letterSpacing:-1.5,color:col})}>{t.done?"0:00":mmss(t.left)}</span>
+          <span data-testid="timer-count" style={Object.assign({},big,{fontSize:"clamp(32px,10vw,43px)",lineHeight:1.06,fontWeight:800,letterSpacing:-1.5,color:col})}>{t.done?"0:00":mmss(t.left)}</span>
         </button>
         {!t.done?<button onClick={T.extendRest} aria-label="Add 15 seconds" style={Object.assign(roundBtn(48),{borderRadius:RAD.m,background:C.card,color:C.chalk,fontSize:FS.meta,fontWeight:800})}>+15</button>:null}
         <button onClick={T.toggle} disabled={t.done} aria-label={t.run?"PAUSE":"START"} style={Object.assign(roundBtn(48),{background:C.accent,color:C.on,opacity:t.done ? .4 : 1})}><Icon n={t.run?"pause":"play"} size={22}/></button>
@@ -93,10 +93,17 @@ function RestFull({ T }) {
     {t.mute||t.missed||(t.scr&&!t.done)?<div style={{marginTop:12}}><PhoneAlerts T={T}/></div>:null}
     <div style={{flex:1,minHeight:250,display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",textAlign:"center",padding:"12px 0",gap:14}}>
       <span data-testid="timer-part" style={Object.assign(cap(col),{fontSize:FS.body,fontWeight:800,letterSpacing:1.8})}>{restLabel(t,state)}</span>
-      <div style={{width:"100%",maxWidth:440,borderRadius:25,background:C.card,border:"1px solid "+C.edge,padding:"30px 6px 25px"}}>
-        <div data-testid="timer-count" style={Object.assign({},big,{fontWeight:850,fontSize:"clamp(58px,23vw,112px)",lineHeight:1,letterSpacing:"-.055em",color:col})}>{mmss(t.left)}</div>
-        <div aria-hidden="true" style={{height:7,borderRadius:4,overflow:"hidden",background:soft(C.chalk),margin:"24px 18px 10px"}}><div style={{height:"100%",width:(restRemaining(t)*100)+"%",borderRadius:4,background:col,transition:"width .25s linear"}}/></div>
-        <span style={Object.assign(cap(C.ash),{fontSize:FS.meta})}>{mmss(t.steps[0].s)} TOTAL REST</span>
+      <div className="o8-rest-ring" style={{position:"relative",width:"min(100%,350px)",aspectRatio:"1",display:"grid",placeItems:"center"}}>
+        <svg viewBox="0 0 320 320" aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%"}}>
+          <circle cx="160" cy="160" r="144" fill="none" stroke={C.line} strokeWidth="3" />
+          {Array.from({length:60},(_,i)=>{const a=(i/60)*Math.PI*2,r=i%5===0?128:132;return <line key={i} x1={160+Math.sin(a)*r} y1={160-Math.cos(a)*r} x2={160+Math.sin(a)*138} y2={160-Math.cos(a)*138} stroke={i%5===0?C.ash:C.line} strokeWidth={i%5===0?2.4:1.4}/>})}
+          <circle cx="160" cy="160" r="116" fill="none" stroke={C.line} strokeWidth="13" />
+          <circle cx="160" cy="160" r="116" fill="none" stroke={col} strokeWidth="13" strokeLinecap="round" strokeDasharray={(2*Math.PI*116*restRemaining(t))+" "+(2*Math.PI*116)} transform="rotate(-90 160 160)" style={{transition:"stroke-dasharray .25s linear,stroke .3s ease"}}/>
+        </svg>
+        <div style={{position:"relative",maxWidth:"74%",textAlign:"center"}}>
+          <div data-testid="timer-count" style={Object.assign({},big,{fontWeight:850,fontSize:"clamp(54px,19vw,91px)",lineHeight:1,letterSpacing:"-.055em",color:col})}>{mmss(t.left)}</div>
+          <span style={Object.assign(cap(C.ash),{display:"block",fontSize:FS.meta,marginTop:8})}>{mmss(t.steps[0].s)} TOTAL REST</span>
+        </div>
       </div>
       {ten?<span data-testid="timer-ten" style={Object.assign(cap(col),{fontSize:FS.meta,fontWeight:800})}>LAST 10 SECONDS</span>:null}
       <span style={Object.assign({},bdy,{color:C.ash,fontSize:FS.meta})}>{t.done?"Ready for your next set.":state==="paused"?"Resume when you are ready.":"Next set when the bell rings"}</span>

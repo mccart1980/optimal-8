@@ -58,12 +58,12 @@ export const SILVER = {
   figHot: "#F0443A",
   doneEdge: "#D3D7DD",
 };
-/* Fighter: obsidian and gunmetal, with silver for interaction. Crimson is
+/* Fighter: obsidian and gunmetal, with cool steel-blue for interaction. Crimson is
    not the navigation accent: warning, active work and muscles keep red. */
 export const FIGHTER = { ...SILVER, ink: "#0C0D10", bar: "#111318", card: "#191C22", card2: "#252932", line: "#343941",
-  ash: "#B3B9C3", chalk: "#F2F3F5", on: "#0C0D10", accent: "#D7DDE4",
-  softAccent: "#363D47", softAsh: "#272C34", softChalk: "#404650", thumb: "#3C424D", ring: "#838B98",
-  raise: "#20252D", doneEdge: "#D7DDE4" };
+  ash: "#B3B9C3", chalk: "#F2F3F5", on: "#0C0D10", accent: "#9AC6D4",
+  softAccent: "#203743", softAsh: "#272C34", softChalk: "#404650", thumb: "#3C424D", ring: "#838B98",
+  raise: "#20252D", doneEdge: "#9AC6D4" };
 const FIGHTER_EXTRA = { glass: "rgba(17,19,24,.94)", edge: "#343941", shadow: "0 2px 8px rgba(0,0,0,.15)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(6,6,7,.72)" };
 const SILVER_EXTRA = { glass: "rgba(11,11,12,.82)", edge: "rgba(255,255,255,.06)", shadow: "0 0 0 rgba(0,0,0,0)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(6,6,7,.7)" };
 /* what isn't a flat colour: the glass of the bars, the edge of a card, the shadows, the dimming behind a sheet */
@@ -164,16 +164,47 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o
 .o8-row { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 /* Fighter visual layer. Original theme and all underlying interaction targets stay unchanged. */
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-hero { border-color: var(--o8-line) !important; }
-:root[data-colours="fighter"]:not([data-theme="light"]) .o8-fighter-action { background: linear-gradient(165deg,#E8EBEF,#C3CAD3) !important; color: #101318 !important; box-shadow: 0 1px 0 rgba(255,255,255,.35) inset; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-fighter-action { background: linear-gradient(165deg,#B7D8E1,#8CB6C5) !important; color: #101318 !important; box-shadow: 0 1px 0 rgba(255,255,255,.35) inset; }
 :root[data-colours="fighter"]:not([data-theme="light"]) [aria-current="page"] { color: var(--o8-accent) !important; }
 @media (prefers-color-scheme: light) {
  :root[data-colours="fighter"][data-theme="auto"] .o8-fighter-action { background: var(--o8-accent) !important; color: var(--o8-on) !important; }
  :root[data-colours="fighter"][data-theme="auto"] [aria-current="page"] { color: var(--o8-chalk) !important; }
 }
 .o8-brand { display: block; border-radius: 10px; object-fit: contain; flex-shrink: 0; }
-:root[data-colours="fighter"]:not([data-theme="light"]) .o8-gym-feature { background: linear-gradient(115deg,#20242c 0%,#191c22 55%,#0e1014 100%) !important; box-shadow: 0 7px 22px rgba(0,0,0,.23); }
-:root[data-colours="fighter"]:not([data-theme="light"]) .o8-session-feature { background: linear-gradient(145deg,#242932 0%,#191c22 55%) !important; }
-@media (prefers-color-scheme: light) { :root[data-colours="fighter"][data-theme="auto"] .o8-gym-feature, :root[data-colours="fighter"][data-theme="auto"] .o8-session-feature { background:var(--o8-card) !important; box-shadow:none; } }
+/* A distinct Fighter identity: crimson commits to work, steel-blue selects. */
+:root { --o8-fighter-red: #C8223B; --o8-fighter-red-lit: #FF7787; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-commit { background: linear-gradient(145deg,#D42A43,#A81730) !important; color: #FFFFFF !important; box-shadow: 0 5px 16px #B619342c; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-gym-feature, :root[data-colours="fighter"]:not([data-theme="light"]) .o8-session-feature { background: radial-gradient(ellipse at 90% 10%,#42202A 0%,#211921 28%,#171B22 61%,#12161B 100%) !important; border:1px solid #4B303B !important; box-shadow:0 12px 28px #0005; }
+.o8-fighter-programme {display:none}
+:root[data-colours="fighter"] .o8-fighter-programme {display:block;margin:0 2px 4px}
+:root[data-colours="fighter"] .o8-set-sheet-heading {display:block!important;font-size:14px;font-weight:800;color:var(--o8-ash);letter-spacing:.8px;padding:0 3px 9px}
+.o8-fighter-hero { position:relative; overflow:hidden; isolation:isolate; padding:16px; border-radius:20px; }
+.o8-fighter-hero::before { content:""; position:absolute; top:0;left:16px;right:16px;height:3px;background:linear-gradient(90deg,#D42A43,transparent);z-index:2;border-radius:0 0 3px 3px; pointer-events:none; }
+.o8-hero-portrait { position:absolute; right:-12%; top:-3%; width:64%; max-width:280px; height:100%; object-fit:contain; object-position: right 20%; pointer-events:none; z-index:-1; mix-blend-mode:lighten; mask-image:linear-gradient(90deg,transparent 1%,#000 25%,#000 90%,transparent 100%); }
+.o8-fighter-hero-content { min-height:142px; max-width:69%; position:relative; padding-right:2px; }
+.o8-fighter-heading { text-wrap:balance; font-size:clamp(27px,8.6vw,38px); line-height:1.03; }
+.o8-fighter-red { color:var(--o8-fighter-red-lit)!important; }
+.o8-fighter-rail { height:5px; border-radius:999px; background:#313843; overflow:hidden; }
+.o8-fighter-rail > div { height:100%; background:linear-gradient(90deg,#A81730,#ED4055); }
+:root[data-colours="fighter"]:not([data-theme="light"]) [data-testid="day-strip"] [aria-pressed="true"] { color:var(--o8-chalk)!important;background:var(--o8-soft-accent)!important;border-color:var(--o8-accent)!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) [data-testid="day-strip"] [aria-pressed="true"] span { color:var(--o8-accent)!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) [data-testid="whole-day"] [data-testid="week-card"] { margin-bottom:16px!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) [data-gym-card] [data-testid="card-name"] { font-size:clamp(30px,8.5vw,42px)!important; letter-spacing:-1.1px!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) [data-pres-tile] { border:1px solid #323B46; background:linear-gradient(155deg,#242B34,#181D25)!important; box-shadow:0 2px 8px #0002 }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-exercise-preview { background:linear-gradient(135deg,#111317,#222830); border-color:#35404A!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-exercise-preview button { background:#36212A!important;color:#FF8B99!important;border:1px solid #663240!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet { background:var(--o8-card);border:1px solid var(--o8-edge);padding:10px 10px 12px;border-radius:20px; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet [data-set-btn] { min-height:52px!important; padding:9px 10px!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet [data-set-logged="1"] { background:#17342E!important;border-color:#3B7864!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet [data-set-logged="1"] [data-set-caption] { color:#8CDBBC!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-map-feature .o8-map-side { width:min(125px,calc((100% - 8px)/2)); }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-ring { filter:drop-shadow(0 0 12px #A1CDDB19); }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-clock[data-rest-state="final"] { background:radial-gradient(ellipse at 50% 48%,#381521,#0C0D10 70%)!important; }
+:root[data-colours="fighter"] [data-testid="track-pages"] [aria-pressed="true"] { border:1px solid var(--o8-accent)!important; background:var(--o8-soft-accent)!important;color:var(--o8-accent)!important; }
+@media(max-width:360px){.o8-fighter-hero-content{max-width:75%}.o8-hero-portrait{right:-17%;width:69%}}
+@media (prefers-color-scheme: light) { :root[data-colours="fighter"][data-theme="auto"] .o8-gym-feature, :root[data-colours="fighter"][data-theme="auto"] .o8-session-feature { background:var(--o8-card) !important; box-shadow:none; } :root[data-colours="fighter"][data-theme="auto"] .o8-commit { background:var(--o8-accent)!important;color:var(--o8-on)!important; } }
+:root[data-theme="light"] .o8-fighter-red {color:var(--o8-bad)!important} 
+:root[data-theme="light"] .o8-hero-portrait {mix-blend-mode:multiply;opacity:.4}
 .o8-session-title { text-wrap:balance; }
 .o8-rest-clock { font-variant-numeric: tabular-nums; }
 .o8-map-feature { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
