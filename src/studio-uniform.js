@@ -263,4 +263,9 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 134) cable turn-out */
   cable_out: clip("cable_out", "ROTATOR CUFF / REAR SHOULDER",
     "The hand further from the machine, elbow on the towel at your ribs: turn the forearm outward; only the forearm moves"),
+  /* (brief 135) medicine-ball chest pass, kneeling jump into box jump, joined as held pictures */
+  chest_pass: clip("chest_pass", "CHEST / TRICEPS",
+    "The ball at your chest: throw it hard at the wall with both hands, catch it, repeat"),
+  kneel_box: clip("kneel_box", "GLUTES / QUADS",
+    "From kneeling, throw your arms forward and snap your hips through onto your feet; straight away, jump onto the box"),
 });
