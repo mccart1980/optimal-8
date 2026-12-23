@@ -250,4 +250,11 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Step off, don't jump off; the instant your feet touch, jump straight up as high as you can"),
   broad_jump: clip("broad_jump", "QUADS / CALVES",
     "Swing your arms and jump forward off both feet as far as you can; land soft and hold the landing still"),
+  /* (brief 132) ankle turn-out, ab wheel rollout, Nordic curl */
+  ankle_out: clip("ankle_out", "OUTER LOWER LEG",
+    "The foot further from the cable: turn the sole outward, away from the cable; only the foot turns"),
+  ab_wheel: clip("ab_wheel", "ABS / OBLIQUES / TRICEPS",
+    "On your knees: roll the wheel forward only as far as your lower back stays flat, then pull it back"),
+  nordic: clip("nordic", "HAMSTRINGS / CALVES / GLUTES",
+    "Straight from knees to head: lower as slowly as you can, catch yourself with your hands, push back up"),
 });
