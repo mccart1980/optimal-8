@@ -92,7 +92,7 @@ function RestFull({ T }) {
     </div>
     {t.mute||t.missed||(t.scr&&!t.done)?<div style={{marginTop:12}}><PhoneAlerts T={T}/></div>:null}
     <div style={{flex:1,minHeight:250,display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",textAlign:"center",padding:"12px 0",gap:14}}>
-      <span data-testid="timer-part" style={Object.assign(cap(col),{fontSize:FS.body,fontWeight:800,letterSpacing:1.8})}>{restLabel(t,state)}</span>
+      <span data-testid="timer-part" style={Object.assign(cap(col),{fontSize:FS.body,fontWeight:800,letterSpacing:1.8})}>{ten?<span data-testid="timer-ten">{restLabel(t,state)}</span>:restLabel(t,state)}</span>
       <div className="o8-rest-ring" style={{position:"relative",width:"min(100%,350px)",aspectRatio:"1",display:"grid",placeItems:"center"}}>
         <svg viewBox="0 0 320 320" aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%"}}>
           <circle cx="160" cy="160" r="144" fill="none" stroke={C.line} strokeWidth="3" />
@@ -105,7 +105,6 @@ function RestFull({ T }) {
           <span style={Object.assign(cap(C.ash),{display:"block",fontSize:FS.meta,marginTop:8})}>{mmss(t.steps[0].s)} TOTAL REST</span>
         </div>
       </div>
-      {ten?<span data-testid="timer-ten" style={Object.assign(cap(col),{fontSize:FS.meta,fontWeight:800})}>LAST 10 SECONDS</span>:null}
       <span style={Object.assign({},bdy,{color:C.ash,fontSize:FS.meta})}>{t.done?"Ready for your next set.":state==="paused"?"Resume when you are ready.":"Next set when the bell rings"}</span>
     </div>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1.35fr 1fr",gap:8}}>

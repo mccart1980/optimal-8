@@ -174,13 +174,13 @@ export function Tiles({ tiles, onOpen, branded, hero, nextAction, setup, nextGym
             {gym.line?<span style={Object.assign({},mno,{display:"block",fontSize:FS.meta,color:C.ash,fontWeight:700,marginTop:7,lineHeight:1.3})}>{gym.line}</span>:null}
             {nextGym&&hero?.state!=="rest"&&hero?.state!=="done"?<span style={{marginTop:10}}><span style={cap()}>NEXT EXERCISE</span><span style={Object.assign({},dsp,{display:"block",fontSize:FS.body,fontWeight:800,lineHeight:1.2,marginTop:3,overflowWrap:"anywhere"})}>{nextGym}</span></span>:null}
           </span>
-          <span style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:6,marginTop:10}}><span style={Object.assign({},mno,{color:C.ash,fontSize:FS.meta,fontWeight:700})}>{gym.total?gym.done+" of "+gym.total+" complete":"View the day"}</span><span style={Object.assign({},mno,{fontSize:FS.meta,color:C.chalk,fontWeight:800,display:"flex",alignItems:"center",gap:2})}>VIEW SESSION <Icon n="right" size={16}/></span></span>
+          <span style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:6,marginTop:10,position:"relative",background:C.card,borderRadius:RAD.s,padding:"6px 7px"}}><span style={Object.assign({},mno,{color:C.ash,fontSize:FS.meta,fontWeight:700})}>{gym.total?gym.done+" of "+gym.total+" complete":"View the day"}</span><span style={Object.assign({},mno,{fontSize:FS.meta,color:C.chalk,fontWeight:800,display:"flex",alignItems:"center",gap:2})}>VIEW SESSION <Icon n="right" size={16}/></span></span>
           {gym.total?<div className="o8-fighter-rail" style={{marginTop:6}} role="progressbar" aria-label="Gym progress" aria-valuenow={gym.done} aria-valuemax={gym.total}><div style={{width:(gym.done/gym.total*100)+"%"}}/></div>:null}
         </button>
         {hero?.go?<button className={hero.state==="done"?"":"o8-commit"} onClick={hero.go} style={Object.assign({},dsp,{width:"100%",marginTop:12,display:"flex",alignItems:"center",justifyContent:"center",gap:8,minHeight:60,borderRadius:RAD.m,border:"none",background:C.accent,color:C.on,fontSize:FS.lead,fontWeight:850,cursor:"pointer"})}><Icon n="play" size={18}/>{hero.label}</button>:null}
       </section>:null}
       {nextAction}
-      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:2}}><span style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk})}>Your day</span><span style={cap()}>DAILY ROUTINES</span></div>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:2}}><span style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk})}>Your day</span></div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{dayTiles.map(t=>item(t))}</div>
       {food?item(food,true):null}
       {setup}
