@@ -3080,7 +3080,7 @@ const segmentOf = (row) => (SEASON.s && row ? SEASON.s.rows.filter((r) => segKey
 const weekKind = (r) => (MODE.spp ? (r.light ? "light" : r.testWeek ? "test" : "") : MODE.camp ? "" : (r.dl || r.reload ? "light" : r.test || r.tp ? "test" : ""));
 /* a week's place in its stretch: week 1–16 of a cycle, not every Prep week since the start */
 const weekIn = (row) => SEASON.s.rows.filter((r) => r.seq < row.seq && segKey(r) === segKey(row)).length + 1;
-function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDoneMap, lens }) {
+function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDoneMap, lens, fighter, dayIso }) {
   const { macro, week } = view; const rx = rxFor(week), P = PH[rx.ph] || PH.c1;
   const row = MODE.mac ? seasonRow(MODE.mac, week) : null;
   const seg = row ? segmentOf(row) : null;
@@ -3109,9 +3109,63 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
     weeks: list.map((r, i) => ({ w: r.kw, label: r.hold ? "H" : no(r, i), name: "Week " + no(r, i), on: r.kw === week, now: r.kw === current.week && macro === current.macro, tag: weekKind(rxFor(r.kw)),
       dot: weekDoneMap && weekDoneMap[r.kw] != null ? (weekDoneMap[r.kw] >= 1 ? "done" : weekDoneMap[r.kw] > 0 ? "part" : "") : "" })),
   };
+  const dayRows = DAYS.map((d, di) => { const dk = dayKey(macro, week, d); const n = (done[dk] || []).length;
+        /* the day's own prescription: a comeback week's days read at its dose */
+        const rxd = rxFor(week, d);
+        const sess = sessFor(d, rxd);
+        const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rxd).length; const full = tot > 0 && n >= tot;
+        const sl = sleepDay(d, rxd);
+        const blank = (MODE.camp || MODE.trans) && !sess;
+        const date = row ? addDays(row.mon, di) : null;
+        return {d,di,n,tot,full,sl,blank,sess,rxd,date,now: !!date && !current.pre && date===dayIso};
+      });
+  const dayCards = dayRows.map(({d,di,n,tot,full,sl,blank,sess,rxd,date,now}) => (
+          <Card key={d} s={{ padding: 0, opacity: blank ? .6 : 1, ...(fighter ? {marginBottom:8,border:"1px solid "+(now?C.accent:C.line)} : {}) }}>
+            <button onClick={() => openDay(d)} style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, textAlign: "left", background: "transparent", border: "none", padding: "14px 12px 14px 16px", cursor: "pointer", minHeight: 64 }}>
+              {fighter ? <span style={{width:46,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,alignSelf:"stretch",minHeight:56,borderRadius:RAD.m,background:now?soft(C.accent):C.card2,color:now?C.accent:C.ash}}>
+                <span style={Object.assign({},mno,{fontSize:FS.micro,fontWeight:700})}>{d.toUpperCase()}</span>
+                <span style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,color:now?C.accent:C.chalk})}>{date?parseISO(date).getDate():di+1}</span>
+              </span> : null}
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <div style={fighter ? {display:"flex",flexDirection:"column",gap:3} : { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                  <span style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{(sess ? sess.n : DSH[d])}{row && !fighter ? " · " + shortDate(addDays(row.mon, di)) : ""}{sess && sess.pm ? " · PM" : ""}</span>
+                  <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: fighter ? "normal" : "nowrap" })}>{sl || blank ? "" : !MODE.camp && d === "sat" && rx.test ? "TEST DAY" : Math.round(num((lens || {})[d]) > 0 ? num(lens[d]) : dayMinutes(d, rxd)) + (rxd.comeback ? " MIN · COMEBACK" : " MIN")}</span>
+                </div>
+                <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 4, lineHeight: 1.4 })}>{sl ? "SLEEP. No alarm." + (d === "fri" ? " RANGE at home in the evening." : "") : blank ? (MODE.camp ? campBlank(d, rx).h : "The head check holds the transition — nothing until a doctor has cleared you") : !MODE.camp && d === "sat" && rx.test ? "Sprint · jump · throws · squat · bench · pull · tape" : dayLineOf(sess, rxd)}</div>
+              </span>
+              <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flexShrink: 0, minWidth: 36 }}>
+                {full ? <CheckDot ok size={24} /> : null}
+                <span data-day-count={d} style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: full ? C.accent : n ? C.warn : C.ash })}>{tot ? (MODE.spp ? Math.min(n, tot) : n) + "/" + tot : ""}</span>
+              </span>
+              <span aria-hidden="true" style={{ color: C.ring, flexShrink: 0 }}><Icon n="right" size={18} w={2.2} /></span>
+            </button>
+          </Card>));
+  const planned = dayRows.filter(x=>x.tot>0), finished=planned.filter(x=>x.full).length;
+  const visualWeek = <div data-testid="fighter-week-calendar">
+    <Card s={{padding:0,overflow:"hidden"}}>
+      <div className="o8-fighter-hero o8-performance-hero" style={{padding:14}}>
+        <div style={cap()}><span className="o8-fighter-red">WEEK {pos.n}</span> · {isCur?"CURRENT PROGRAMME":"PROGRAMME"}</div>
+        <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,marginTop:8}}>
+          <div style={Object.assign({},dsp,{fontSize:FS.title,fontWeight:800,color:C.chalk})}>Training week</div>
+          <div style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,color:C.accent,whiteSpace:"nowrap"})}>{finished}/{planned.length}</div>
+        </div>
+        <div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,marginTop:3})}>{row?rowDates(row):nav.sub} · days complete</div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:4,marginTop:14}}>
+          {dayRows.map(x=><button key={x.d} data-week-day={x.d} onClick={()=>openDay(x.d)} aria-label={"Open "+x.d.toUpperCase()+": "+(x.sess?.n||"Rest or recovery")+(x.now?" — today":"")} style={{minWidth:0,minHeight:82,display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",gap:4,padding:"8px 0",borderRadius:RAD.m,background:x.now?soft(C.accent):C.card2,border:"1px solid "+(x.now?C.accent:C.line),color:x.now?C.accent:C.chalk,cursor:"pointer"}}>
+            <span style={Object.assign({},mno,{fontSize:FS.micro,fontWeight:700,color:x.now?C.accent:C.ash})}>{x.d.slice(0,2).toUpperCase()}</span>
+            <span style={Object.assign({},big,{fontSize:FS.body,fontWeight:800})}>{x.date?parseISO(x.date).getDate():x.di+1}</span>
+            <span style={{color:x.full?C.accent:x.n?C.warn:x.sl||x.blank||!x.tot?C.ash:C.chalk,display:"flex"}}><Icon n={x.full?"check":x.sl||x.blank||!x.tot?"moon":x.n?"timer":"bar"} size={17}/></span>
+          </button>)}
+        </div>
+      </div>
+    </Card>
+    <div style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk,margin:"16px 0 10px"})}>Daily sessions</div>
+    {dayCards}
+  </div>;
   return (
     <div className="fade">
       <WeekCard nav={nav} />
+      {fighter ? visualWeek : null}
       <Card>
         {isCur ? <Chip c={C.accent}>This is the current week</Chip>
           : !setCurrent ? null : <Btn on={() => setCurrent(macro, week)} small>MAKE THIS THE CURRENT WEEK</Btn>}
@@ -3162,31 +3216,7 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
           {(rx.between ? BETWEEN_RULES : TRANSITION_RULES).map((r, i) => <Row key={i} k={"Rule " + (i + 1)} val={r} />)}
         </Card>) : null}
 
-      {DAYS.map((d, di) => { const dk = dayKey(macro, week, d); const n = (done[dk] || []).length;
-        /* the day's own prescription: a comeback week's days read at its dose */
-        const rxd = rxFor(week, d);
-        const sess = sessFor(d, rxd);
-        const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rxd).length; const full = tot > 0 && n >= tot;
-        const sl = sleepDay(d, rxd);
-        const blank = (MODE.camp || MODE.trans) && !sess;
-        return (
-          <Card key={d} s={{ padding: 0, opacity: blank ? .6 : 1 }}>
-            <button onClick={() => openDay(d)} style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, textAlign: "left", background: "transparent", border: "none", padding: "14px 12px 14px 16px", cursor: "pointer", minHeight: 64 }}>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                  <span style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{(sess ? sess.n : DSH[d])}{row ? " · " + shortDate(addDays(row.mon, di)) : ""}{sess && sess.pm ? " · PM" : ""}</span>
-                  <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: "nowrap" })}>{sl || blank ? "" : !MODE.camp && d === "sat" && rx.test ? "TEST DAY" : Math.round(num((lens || {})[d]) > 0 ? num(lens[d]) : dayMinutes(d, rxd)) + (rxd.comeback ? " MIN · COMEBACK" : " MIN")}</span>
-                </div>
-                <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 4, lineHeight: 1.4 })}>{sl ? "SLEEP. No alarm." + (d === "fri" ? " RANGE at home in the evening." : "") : blank ? (MODE.camp ? campBlank(d, rx).h : "The head check holds the transition — nothing until a doctor has cleared you") : !MODE.camp && d === "sat" && rx.test ? "Sprint · jump · throws · squat · bench · pull · tape" : dayLineOf(sess, rxd)}</div>
-              </span>
-              <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flexShrink: 0, minWidth: 36 }}>
-                {full ? <CheckDot ok size={24} /> : null}
-                <span data-day-count={d} style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: full ? C.accent : n ? C.warn : C.ash })}>{tot ? (MODE.spp ? Math.min(n, tot) : n) + "/" + tot : ""}</span>
-              </span>
-              <span aria-hidden="true" style={{ color: C.ring, flexShrink: 0 }}><Icon n="right" size={18} w={2.2} /></span>
-            </button>
-          </Card>);
-      })}
+      {!fighter ? dayCards : null}
     </div>);
 }
 
@@ -3553,8 +3583,8 @@ function PlanView({ program, title }) {
 const SET_JUMPS = [["day", "The day"], ["look", "Look"], ["sound", "Sound"], ["cycle", "Rest clock"], ["range", "Range and Move"], ["calis", "Calisthenics"], ["backup", "Backup"]];
 const jumpTo = (k) => { const e = document.getElementById("set-" + k); if (e && e.scrollIntoView) e.scrollIntoView({ block: "start" }); };
 /* one group of settings: its name, then its card */
-const SetCard = ({ id, title, children }) => (
-  <section id={"set-" + id} style={{ scrollMarginTop: "calc(64px + env(safe-area-inset-top))" }}>
+const SetCard = ({ id, title, children, hidden }) => (
+  <section hidden={hidden} id={"set-" + id} style={{ scrollMarginTop: "calc(64px + env(safe-area-inset-top))" }}>
     <Section>{title}</Section>
     <Card>{children}</Card>
   </section>);
@@ -3742,14 +3772,36 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
   const [newer, setNewer] = useState("");
   const upd = (patch) => setSt(Object.assign({}, st, patch));
   const isCamp = MODE.camp;
+  const fighterSettings = coloursNow(st.colours)==="fighter";
+  const [category,setCategory] = useState(null);
+  const choose = (id) => { stopAudition();setCategory(id);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0); };
+  const groups = [
+    ["Personalise",[["look","Appearance","Colours, text size, light or dark","gear"],["sound","Sound","Boxing cues and sound tests","sound"],["cycle","Rest clock","Automatic rest and timer test","timer"]]],
+    ["Training",[["season","Season","Fight and programme settings","flag"],["day","Daily schedule","Session times, work breaks","calendar"],["speed","Bar speed","Velocity and loading","bolt"],["measure","Measurements","Heart rate and measurement options","heart"],["range","Range and Move","Movement and mobility","move"],["calis","Calisthenics","Progressions and levels","body"]].concat(current?.row?.program==="spp"?[]:[["edge","The edge","Prep and camp options","bar"]])],
+    ["Data and app",[["backup","Backup","Save or restore your records","inbox"],["app","App version","Check for updates","help"],["reset","Reset","Manage app data","gear"]]]
+  ];
+  const settingsMenu = <div data-testid="fighter-settings-menu">
+    {groups.map(([title,items])=><div key={title} style={{marginBottom:14}}>
+      <div style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk,margin:"2px 0 9px"})}>{title}</div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
+      {items.map(([id,label,desc,ic])=><button key={id} data-settings-category={id} aria-label={label} onClick={()=>choose(id)} style={{minWidth:0,minHeight:102,display:"flex",flexDirection:"column",alignItems:"flex-start",justifyContent:"flex-start",gap:6,background:C.card,border:"1px solid "+C.edge,borderRadius:RAD.m,padding:12,textAlign:"left",cursor:"pointer",color:C.chalk}}>
+        <span style={{display:"flex",justifyContent:"space-between",width:"100%",alignItems:"center",color:C.accent}}><Icon n={ic} size={22}/><Icon n="right" size={16} c={C.ash}/></span>
+        <span style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,lineHeight:1.15})}>{label}</span>
+        <span style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,lineHeight:1.3})}>{desc}</span>
+      </button>)}
+      </div>
+    </div>)}
+  </div>;
   return (
     <div>
       <div data-testid="settings">
-        <div data-testid="settings-jumps" className="o8-row" style={{ display: "flex", gap: 8, margin: "0 -16px", padding: "2px 16px" }}>
+        {fighterSettings ? (category ? <button data-testid="all-settings" onClick={()=>choose(null)} style={Object.assign({},dsp,{display:"flex",alignItems:"center",gap:8,width:"100%",minHeight:48,padding:"10px 12px",marginBottom:10,background:soft(C.accent),border:"1px solid "+C.line,borderRadius:RAD.m,color:C.accent,fontSize:FS.meta,fontWeight:800,cursor:"pointer"})}><Icon n="left" size={20}/> ALL SETTINGS</button> : settingsMenu) : (
+          <div data-testid="settings-jumps" className="o8-row" style={{ display: "flex", gap: 8, margin: "0 -16px", padding: "2px 16px" }}>
           {SET_JUMPS.map((x) => <button key={x[0]} onClick={() => jumpTo(x[0])}
             style={Object.assign({}, dsp, { flex: "0 0 auto", fontSize: FS.meta, fontWeight: 700, letterSpacing: .2, padding: "10px 16px", borderRadius: 999, cursor: "pointer", minHeight: 48, whiteSpace: "nowrap", background: soft(C.ash), color: C.chalk, border: "none" })}>{x[1]}</button>)}
         </div>
-        <SetCard id="season" title="The season">
+        )}
+        <SetCard hidden={fighterSettings && category!=="season"} id="season" title="The season">
         <FightSettings st={st} replan={replan} season={season} dayIso={dayIso} />
         {comeback ? (
           <div data-testid="comeback-settings" style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid " + C.line }}>
@@ -3765,7 +3817,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <Note>{fuelPhase ? <span>The food reads today as <span style={{ color: C.chalk, fontWeight: 600 }}>{FUEL_PHASES[fuelPhase].n}</span> — {FUEL_PHASES[fuelPhase].chg || "the day as printed"}.</span> : "The food runs the day as printed."}</Note>
         </SetCard>
 
-        <SetCard id="day" title="The day's clock">
+        <SetCard hidden={fighterSettings && category!=="day"} id="day" title="The day's clock">
         <Note c={C.chalk} s={{ marginTop: 0 }}>What Today works from, with the session start you type at the top of it.</Note>
         <div style={{ marginTop: 10 }}>
           <Lab>Break times at work — where the two mid-shift feeds land</Lab>
@@ -3799,7 +3851,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </div>
         </SetCard>
 
-        <SetCard id="speed" title="Loading by bar speed">
+        <SetCard hidden={fighterSettings && category!=="speed"} id="speed" title="Loading by bar speed">
         <Note c={C.chalk} s={{ marginTop: 0 }}>Five loads and their mean speeds draw a line per lift, and the line gives every phase target. Each lift's profile opens on its own.</Note>
         {/* (brief 70) one button a lift: the profile opens on that lift, with nothing to choose inside it */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 12 }}>
@@ -3807,7 +3859,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </div>
         </SetCard>
 
-        <SetCard id="look" title="Look">
+        <SetCard hidden={fighterSettings && category!=="look"} id="look" title="Look">
         <Eye>Text size</Eye>
         <Seg opts={TEXT_STEPS.map((x) => [x[0], x[1]])} val={st.textSize || "n"} on={(v) => upd({ textSize: v })} c={C.cobalt} />
         <Note>The phone's own text-size setting is read as well, and the two multiply.</Note>
@@ -3819,12 +3871,12 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
         <Eye>Dark colours</Eye>
-        <div data-testid="colours-pick"><Seg opts={COLOUR_STEPS} val={coloursNow(st.colours)} on={(v) => upd({ colours: v })} /></div>
+        <div data-testid="colours-pick"><Seg opts={COLOUR_STEPS} val={coloursNow(st.colours)} on={(v) => { if(v==="fighter")setCategory("look");upd({ colours: v }); }} /></div>
         <Note>FIGHTER combines obsidian, gunmetal and crimson for the main training actions. Steel blue marks selections; green marks completed sets. Red remains on muscle highlights and critical alerts. SILVER and BLUE remain available.</Note>
 
         </SetCard>
 
-        <SetCard id="sound" title="Sound">
+        <SetCard hidden={fighterSettings && category!=="sound"} id="sound" title="Sound">
         <Toggle on={!!st.sound} set={() => upd({ sound: !st.sound })} n="Bell sounds and the feed chime"
           s="Round bells, the clapper with 10 seconds left and the 3-2-1 on the timers, and a chime when a feed or a drink is due while the app is open. Off, the full-screen timer still flashes at every change and marks the last 10 seconds." />
         <div style={{ marginTop: 12 }}><Lab>When the phone is on silent</Lab></div>
@@ -3841,14 +3893,14 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         </SetCard>
 
-        <SetCard id="cycle" title="Rest clock">
+        <SetCard hidden={fighterSettings && category!=="cycle"} id="cycle" title="Rest clock">
         <Toggle last on={!!st.autoRest} set={() => upd({ autoRest: !st.autoRest })} n="Auto rest clock" s="Logging a set starts that exercise's rest countdown by itself." />
         <RestQuick onStart={openRestClock} settings />
         </SetCard>
 
         {/* THE EDGE rides on Prep and the camp; Strength, Power and Physique has none */}
         {!(current && current.row && current.row.program === "spp") ? (
-          <SetCard id="edge" title="The edge">
+          <SetCard hidden={fighterSettings && category!=="edge"} id="edge" title="The edge">
             <Toggle on={st.edge !== false} set={() => upd({ edge: st.edge === false })}
               n="THE EDGE" s={EDGE_INTRO + " Off, PREP and CAMP run the base program: no Tuesday speed, no Thursday thirty, straight sets for the clusters, the contacts back, the rounds back to the fight's. The sauna is twice a week either way."} />
             {EDGE_ITEMS[current && current.row && (current.row.program === "camp" || current.row.program === "pre") ? "camp" : "prep"].map((x, i) =>
@@ -3857,11 +3909,11 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
             <Note>{TENDON_GATE}</Note>
           </SetCard>) : null}
 
-        <SetCard id="measure" title="Measuring">
+        <SetCard hidden={fighterSettings && category!=="measure"} id="measure" title="Measuring">
         <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
         </SetCard>
 
-        <SetCard id="range" title="Range and Move">
+        <SetCard hidden={fighterSettings && category!=="range"} id="range" title="Range and Move">
         <Eye>RANGE — the home block</Eye>
         <Note c={C.chalk} s={{ marginTop: 0 }}>{RANGE_INTRO}</Note>
         <div style={{ padding: "12px 0", borderBottom: "1px solid " + C.line }}>
@@ -3881,7 +3933,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         </SetCard>
 
-        <SetCard id="calis" title="Calisthenics">
+        <SetCard hidden={fighterSettings && category!=="calis"} id="calis" title="Calisthenics">
         <Eye>The lines and the levels</Eye>
         <Note c={C.chalk} s={{ marginTop: 0 }}>{CALIS_INTRO}</Note>
         {isCamp ? <Note c={C.brass} bold>CAMP MODE — the lines run at your current levels on the days below. Half the sets in week 5, holds only from week 9. The handstand is in your home block, not on the camp's clock.</Note> : null}
@@ -3921,7 +3973,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         </SetCard>
 
-        <SetCard id="backup" title="Backup">
+        <SetCard hidden={fighterSettings && category!=="backup"} id="backup" title="Backup">
           {/* (brief 64) when the last backup was made on this phone */}
           <div data-testid="backed-at" style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: backedAt ? C.chalk : C.warn, marginBottom: 8 })}>{backedAt ? "Last backup on this phone: " + fmtDate(backedAt) : "No backup made on this phone yet."}</div>
         <div style={{ display: "flex", gap: 6 }}>
@@ -3947,14 +3999,14 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </div> : null}
         </SetCard>
 
-        <SetCard id="app" title="This copy of the app">
+        <SetCard hidden={fighterSettings && category!=="app"} id="app" title="This copy of the app">
         <div data-testid="app-version" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.4 })}>{buildSay(BUILD)}</div>
         <Note>The app keeps a copy of itself on the phone, so it opens with no signal. It looks for a newer one every time it comes onto the screen, and refreshes itself once it has it — never while a clock is running.</Note>
         <Btn small s={{ width: "100%", marginTop: 12 }} on={async () => { setNewer("Looking…"); setNewer(CHECK_SAID[await checkNow()]); }}>CHECK FOR AN UPDATE NOW</Btn>
         {newer ? <Note c={C.chalk} s={{ fontSize: FS.meta }}><span data-testid="update-said">{newer}</span></Note> : null}
         </SetCard>
 
-        <SetCard id="reset" title="Reset">
+        <SetCard hidden={fighterSettings && category!=="reset"} id="reset" title="Reset">
         <Note c={C.chalk} s={{ marginTop: 0, marginBottom: 12 }}>{confirm ? "This wipes every tick, weight, number and photo on this phone, and it can't be undone." : "Wipes everything on this phone and starts the app from new. Export a backup first."}</Note>
         {!confirm ? <Btn c={C.oxide} s={{ width: "100%" }} on={() => setConfirm(true)}>RESET ALL DATA…</Btn>
           : <div data-testid="reset-confirm" style={{ display: "flex", gap: 8 }}>
@@ -4909,9 +4961,24 @@ export default function App() {
               <div>
                 {moreSub === "menu" ? (
                   <div data-testid="more-menu" className="fade">
-                    <Card s={{ padding: "4px 16px" }}>
+                    {fighterTabs ? <>
+                      <Card s={{padding:0,overflow:"hidden"}}>
+                        <div className="o8-fighter-hero o8-performance-hero" style={{padding:16}}>
+                          <div className="o8-fighter-red" style={cap()}>TRAINING PROGRAMME</div>
+                          <div style={Object.assign({},dsp,{fontSize:FS.title,fontWeight:800,color:C.chalk,marginTop:7})}>Plan your training</div>
+                          <div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,margin:"4px 0 15px"})}>{headerTitle}</div>
+                          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
+                            {MORE_ROWS.slice(0,2).map(r=><button key={r[0]} onClick={()=>openMorePage(r[0])} aria-label={r[1]} style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:7,minHeight:94,padding:12,background:C.card2,border:"1px solid "+C.line,borderRadius:RAD.m,cursor:"pointer",color:C.accent,textAlign:"left"}}><span style={{display:"flex",width:"100%",justifyContent:"space-between"}}><Icon n={r[3]} size={25}/><Icon n="right" size={18}/></span><span style={Object.assign({},dsp,{fontSize:FS.body,color:C.chalk,fontWeight:800})}>{r[1]}</span><span style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash})}>{r[0]==="week"?"Daily sessions":"Phases & milestones"}</span></button>)}
+                          </div>
+                        </div>
+                      </Card>
+                      <Card s={{padding:"4px 16px"}}>
+                        {MORE_ROWS.slice(2).map((r,i)=><NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i===2} on={()=>openMorePage(r[0])}/>)}
+                      </Card>
+                    </> : <Card s={{ padding: "4px 16px" }}>
                       {MORE_ROWS.map((r, i) => <NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i === MORE_ROWS.length - 1} on={() => openMorePage(r[0])} />)}
-                    </Card>
+                    </Card>}
+
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "22px 0 8px" }}>
                       <svg aria-hidden="true" width="44" height="33" viewBox="-32 0 576 432" fill="none">
                         <path style={{ fill: C.markLit }} d="M512 16L396 44L290 46L256 142L364 186L409 316L441 330L493 388L497 398L489 414L449 416L395 400L344 315L338 238L256 174Z" />
@@ -4923,10 +4990,10 @@ export default function App() {
                 {moreSub === "plan" ? (
                   <div className="fade">
                     {weekSub === "season"
-                      ? <SeasonView season={season} st={st} current={current} dayIso={dayIso}
+                      ? <SeasonView fighter={fighterTabs} season={season} st={st} current={current} dayIso={dayIso}
                           openWeek={(r) => { setViewRaw({ macro: r.mac, week: r.kw }); setWeekSub("week"); }} />
                       : weekSub === "week"
-                      ? <WeekView view={vw} setView={setView} current={current} setCurrent={null} done={done} L={L} weekDoneMap={weekDoneMap} lens={st.len}
+                      ? <WeekView fighter={fighterTabs} dayIso={dayIso} view={vw} setView={setView} current={current} setCurrent={null} done={done} L={L} weekDoneMap={weekDoneMap} lens={st.len}
                           openDay={(d) => { setSelDay({ macro: vw.macro, week: vw.week, day: d }); setFocusRaw(false); setDayPageRaw(null); setTab("today"); }} />
                       : <PlanView program={program} title={headerTitle} />}
                   </div>) : null}
