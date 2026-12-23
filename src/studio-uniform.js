@@ -206,4 +206,8 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Hands free; both arms overhead for the last 30 seconds"),
   side_bend: clip("side_bend", "OBLIQUES",
     "Bend straight sideways towards the dumbbell as far as you can, then pull back up past upright; no twisting"),
+  landmine_rot: clip("landmine_rot", "OBLIQUES / ABS / GLUTES",
+    "Arms straight: swing the bar down to one hip by turning your hips and pivoting the back foot, then across to the other"),
+  oh_tri: clip("oh_tri", "TRICEPS",
+    "Back to the cable, elbows pointing at the ceiling and still: lower behind your head to a full stretch, then straighten your arms"),
 });
