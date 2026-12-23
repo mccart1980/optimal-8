@@ -89,9 +89,9 @@ describe("Show me in 3D", () => {
     render(<ShowMe fig={{ id: "copen_1", flip: true }} onClose={() => {}} />);
     expect([screen.getByTestId("showme").getAttribute("data-kind"), screen.getByTestId("showme").getAttribute("data-flip")]).toEqual(["3d", "1"]);
     cleanup();
-    /* (brief 129) the bench throw has its uniform clip now; (brief 130) so has the sled, so the hook throw stands in as an exercise with neither */
-    expect(hasStudio3d("hook_throw")).toBe(false);
-    render(<ShowMe fig={{ id: "hook_throw", flip: false }} onClose={() => {}} />);
+    /* (brief 129) the bench throw has its uniform clip now; (brief 130) so has the sled; (brief 131) and the hook throw, so the chest pass stands in as an exercise with neither */
+    expect(hasStudio3d("chest_pass")).toBe(false);
+    render(<ShowMe fig={{ id: "chest_pass", flip: false }} onClose={() => {}} />);
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
   it("the offline store leaves the 3D files out when the app is installed, keeps each once looked at, and never answers their page with the app's", () => {

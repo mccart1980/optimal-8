@@ -41,8 +41,8 @@ describe("Bodyweight dip studio trial", () => {
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
   it("does not alter other exercise viewers", () => {
-    /* (brief 129) the bench throw has its uniform clip now; (brief 130) so has the sled; the hook throw has no studio clip */
-    render(<ShowMe fig={{ id: "hook_throw", flip: false }} onClose={() => {}} />);
+    /* (brief 129) the bench throw has its uniform clip now; (brief 130) so has the sled; (brief 131) and the hook throw; the chest pass has no studio clip */
+    render(<ShowMe fig={{ id: "chest_pass", flip: false }} onClose={() => {}} />);
     expect(screen.queryByTestId("studio-stage")).toBeNull();
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });

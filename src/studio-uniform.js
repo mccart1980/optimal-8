@@ -237,4 +237,17 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Side-on, the ball low at your back hip: drive off the back foot, turn your hips through and throw it into the wall, arms long"),
   far_throw: clip("far_throw", "OBLIQUES / GLUTES / CHEST",
     "Open floor, the ball at your rear shoulder: drive off the back hip and throw it flat and as far as you can"),
+  /* (brief 131) hook throw, suitcase carry, dead bug, low-to-high woodchop, depth jump, broad jump */
+  hook_throw: clip("hook_throw", "OBLIQUES",
+    "The ball at chest height in bent arms: pivot hard off your lead leg and sling it sideways into the wall"),
+  suitcase: clip("suitcase", "OBLIQUES / FOREARMS / TRAPS",
+    "Walk tall with the weight in one hand; don't lean towards it or away from it"),
+  dead_bug: clip("dead_bug", "ABS / OBLIQUES",
+    "Lower back pressed into the floor: slowly lower one arm and the opposite leg to just above the floor, then the other pair"),
+  woodchop_lo: clip("woodchop_lo", "OBLIQUES / ABS",
+    "Arms long: pull up and across from outside your near knee to above your far shoulder, hips and shoulders turning together"),
+  depth_jump: clip("depth_jump", "QUADS / CALVES",
+    "Step off, don't jump off; the instant your feet touch, jump straight up as high as you can"),
+  broad_jump: clip("broad_jump", "QUADS / CALVES",
+    "Swing your arms and jump forward off both feet as far as you can; land soft and hold the landing still"),
 });
