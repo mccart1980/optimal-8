@@ -228,4 +228,13 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Arms long: pull down and across to outside your far knee by turning hips and shoulders together, the back foot pivoting"),
   copen_2: clip("copen_2", "INNER THIGHS / OBLIQUES",
     "Top ankle on the bench or chair: lift your hips until your body is a straight line, hold 3 seconds, lower until your hip touches down"),
+  /* (brief 130) the sled and three medicine-ball throws, joined as held pictures */
+  sled: clip("sled", "QUADS / GLUTES / CALVES",
+    "Lean into it at about 45 degrees and sprint, driving through your whole foot"),
+  shotput_throw: clip("shotput_throw", "OBLIQUES / CHEST / TRICEPS",
+    "Side-on, the ball at your rear shoulder: drive off the back hip and put it into the wall hard and flat"),
+  scoop_throw: clip("scoop_throw", "OBLIQUES / GLUTES",
+    "Side-on, the ball low at your back hip: drive off the back foot, turn your hips through and throw it into the wall, arms long"),
+  far_throw: clip("far_throw", "OBLIQUES / GLUTES / CHEST",
+    "Open floor, the ball at your rear shoulder: drive off the back hip and throw it flat and as far as you can"),
 });
