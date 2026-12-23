@@ -190,4 +190,8 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Opposite foot forward: a quick dip of the knees, then drive with the legs and punch the bar up and forward to a straight arm"),
   dip_bw: clip("dip_bw", "CHEST / TRICEPS / FRONT DELTS",
     "Lower until your shoulders are level with your elbows, chest slightly forward, then press back up to locked arms"),
+  preacher: clip("preacher", "BICEPS",
+    "Upper arms flat on the pad: two seconds down until your arms are nearly straight, then curl until your forearms are upright"),
+  hang_raise: clip("hang_raise", "ABS / HIP FLEXORS",
+    "No swinging: lift your legs to hip height or above, curl your hips up towards your ribs at the top, lower slowly"),
 });

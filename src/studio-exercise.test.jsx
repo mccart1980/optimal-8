@@ -184,9 +184,10 @@ describe("Batch 1C studio clip: the Romanian deadlift", () => {
 
 /* The recovery update: the lateral raise, the chest-supported row and the preacher curl, each on its one view,
    shown as supplied (480×480 clips that fill their own frame); the cards' own cues kept.
-   (brief 120) The chest-supported row now opens its uniform clip; its recovery clip's files and entry are kept */
+   (brief 120) The chest-supported row now opens its uniform clip; its recovery clip's files and entry are kept;
+   (brief 121) so does the preacher curl */
 describe("Recovery update studio clips: lateral raise, chest-supported row, preacher curl", () => {
-  const R = { lat_raise: ["studio/lat_raise-repair-v1", "front", "SIDE DELTOIDS"], preacher: ["studio/preacher-repair-v1", "front", "BICEPS"] };
+  const R = { lat_raise: ["studio/lat_raise-repair-v1", "front", "SIDE DELTOIDS"] };
   const esc = (s) => s.replace(/[/.]/g, "\\$&");
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => "blob:studio/1"); URL.revokeObjectURL = vi.fn();
@@ -228,12 +229,23 @@ describe("Recovery update studio clips: lateral raise, chest-supported row, prea
     expect(fetch.mock.calls[0][0]).toMatch(/uniform\/cs_row-u1\/quarter\.mp4$/);
     expect(fetch.mock.calls.some((c) => /repair-v1\//.test(c[0]))).toBe(false);
   });
+  it("(brief 121) preacher opens its uniform clip, 3/4 first, not its recovery clip, whose entry is kept", async () => {
+    expect(JSON.parse(JSON.stringify(STUDIO_REPAIR_V1.preacher))).toEqual({ folder: "studio/preacher-repair-v1", defaultView: "front", views: ["front"], muscles: "BICEPS" });
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array(64)], { type: "video/mp4" }) })));
+    render(<ShowMe fig={{ id: "preacher", flip: false }} onClose={() => {}} />);
+    expect(screen.getByTestId("showme").getAttribute("data-figure")).toBe("preacher");
+    expect(screen.getByTestId("studio-angle-quarter").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("studio-angle-side").getAttribute("aria-pressed")).toBe("false");
+    await waitFor(() => expect(document.querySelector("video")).toBeTruthy());
+    expect(fetch.mock.calls[0][0]).toMatch(/uniform\/preacher-u1\/quarter\.mp4$/);
+    expect(fetch.mock.calls.some((c) => /repair-v1\//.test(c[0]))).toBe(false);
+  });
   it("a clip that can't be had: its poster, and the original figure still offered", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
-    render(<ShowMe fig={{ id: "preacher", flip: false }} onClose={() => {}} />);
+    render(<ShowMe fig={{ id: "lat_raise", flip: false }} onClose={() => {}} />);
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/unavailable/));
     const img = screen.getByTestId("showme-picture");
-    expect(img.tagName).toBe("IMG"); expect(img.getAttribute("src")).toMatch(/studio\/preacher-repair-v1\/front\.jpg$/);
+    expect(img.tagName).toBe("IMG"); expect(img.getAttribute("src")).toMatch(/studio\/lat_raise-repair-v1\/front\.jpg$/);
     fireEvent.click(screen.getByTestId("studio-original"));
     expect(screen.getByTestId("showme").getAttribute("data-kind")).toBe("3d");
   });
