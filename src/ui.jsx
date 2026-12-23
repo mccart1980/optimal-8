@@ -58,6 +58,14 @@ export const SILVER = {
   figHot: "#F0443A",
   doneEdge: "#D3D7DD",
 };
+/* Fighter: a separate, opt-in dark look; the older themes and their settings
+   stay intact. The brighter accent remains legible on dark cards; solid
+   primary action buttons use the deeper crimson with white text. */
+export const FIGHTER = { ...SILVER, ink: "#0C0D10", bar: "#111318", card: "#191C22", card2: "#252932", line: "#343941",
+  ash: "#B3B9C3", chalk: "#F2F3F5", on: "#17090B", accent: "#FF7885",
+  softAccent: "#43252D", softAsh: "#272C34", softChalk: "#404650", thumb: "#3C424D", ring: "#838B98",
+  raise: "#20252D", doneEdge: "#FF7885" };
+const FIGHTER_EXTRA = { glass: "rgba(17,19,24,.94)", edge: "#343941", shadow: "0 2px 8px rgba(0,0,0,.15)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(6,6,7,.72)" };
 const SILVER_EXTRA = { glass: "rgba(11,11,12,.82)", edge: "rgba(255,255,255,.06)", shadow: "0 0 0 rgba(0,0,0,0)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(6,6,7,.7)" };
 /* what isn't a flat colour: the glass of the bars, the edge of a card, the shadows, the dimming behind a sheet */
 const EXTRA = {
@@ -73,6 +81,8 @@ const varsOf = (name) => Object.keys(THEMES[name]).map((k) => "--o8-" + kebab(k)
 const cv = (k) => "var(--o8-" + kebab(SAME[k] || k) + ")";
 const silverVars = () => Object.keys(SILVER).map((k) => "--o8-" + kebab(k) + ": " + SILVER[k] + ";").join(" ")
   + " " + Object.keys(SILVER_EXTRA).map((k) => "--o8-" + k + ": " + SILVER_EXTRA[k] + ";").join(" ");
+const fighterVars = () => Object.keys(FIGHTER).map((k) => "--o8-" + kebab(k) + ": " + FIGHTER[k] + ";").join(" ")
+  + " " + Object.keys(FIGHTER_EXTRA).map((k) => "--o8-" + k + ": " + FIGHTER_EXTRA[k] + ";").join(" ");
 export const C = {
   ink: cv("ink"), slab: cv("glass"), card: cv("card"), card2: cv("card2"), line: cv("line"), edge: cv("edge"), ash: cv("ash"), chalk: cv("chalk"), on: cv("on"),
   accent: cv("accent"), warn: cv("warn"), bad: cv("bad"), good: cv("good"),
@@ -93,15 +103,15 @@ export const THEME_STEPS = [["dark", "DARK"], ["light", "LIGHT"], ["auto", "AUTO
 export const themeNow = (k) => (k === "light" ? "light" : k === "auto"
   ? (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : "dark");
 /* (brief 90) the dark look's colours: SILVER (and black) unless BLUE is picked */
-export const COLOUR_STEPS = [["silver", "SILVER"], ["blue", "BLUE"]];
-export const coloursNow = (c) => (c === "blue" ? "blue" : "silver");
+export const COLOUR_STEPS = [["silver", "SILVER"], ["blue", "BLUE"], ["fighter", "FIGHTER"]];
+export const coloursNow = (c) => (c === "blue" || c === "fighter" ? c : "silver");
 export function applyTheme(k, colours) {
   if (typeof document === "undefined") return;
   const root = document.documentElement, name = themeNow(k), cs = coloursNow(colours);
   root.setAttribute("data-theme", k === "light" || k === "auto" ? k : "dark");
   root.setAttribute("data-colours", cs);
   const meta = document.querySelector('meta[name="theme-color"]:not([media])') || document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", name === "dark" && cs === "silver" ? SILVER.ink : THEMES[name].ink);
+  if (meta) meta.setAttribute("content", name === "dark" && cs === "silver" ? SILVER.ink : name === "dark" && cs === "fighter" ? FIGHTER.ink : THEMES[name].ink);
 }
 
 /* The three steps of the text-size setting, on top of whatever the
@@ -130,6 +140,7 @@ export const EASE = "cubic-bezier(.2,.8,.2,1)";
 export const FONTS = `
 :root { color-scheme: dark; ${varsOf("dark")} }
 :root[data-colours="silver"] { ${silverVars()} }
+:root[data-colours="fighter"] { ${fighterVars()} }
 :root[data-theme="light"] { color-scheme: light; ${varsOf("light")} }
 @media (prefers-color-scheme: light) { :root[data-theme="auto"] { color-scheme: light; ${varsOf("light")} } }
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
@@ -152,7 +163,26 @@ input::placeholder, textarea::placeholder { color: var(--o8-ash); opacity: .5; }
 button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o8-accent); outline-offset: 2px; }
 .o8-glass { -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px); }
 .o8-row { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-/* read out, never seen */
+/* Fighter visual layer. Original theme and all underlying interaction targets stay unchanged. */
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-hero { border-color: var(--o8-line) !important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-fighter-action { background: #C52839 !important; color: #FFFFFF !important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) [aria-current="page"] { color: var(--o8-accent) !important; }
+@media (prefers-color-scheme: light) {
+ :root[data-colours="fighter"][data-theme="auto"] .o8-fighter-action { background: var(--o8-accent) !important; color: var(--o8-on) !important; }
+ :root[data-colours="fighter"][data-theme="auto"] [aria-current="page"] { color: var(--o8-chalk) !important; }
+}
+.o8-brand { display: block; border-radius: 10px; object-fit: contain; flex-shrink: 0; }
+.o8-map-feature { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.o8-map-feature .o8-map-figures { display: flex; justify-content: center; gap: 8px; flex: 1 1 220px; min-width: 0; }
+.o8-map-feature .o8-map-side { width: min(108px, calc((100% - 8px)/2)); min-width: 0; }
+.o8-map-feature .o8-map-side > [role="img"] { width: 100% !important; height: auto !important; aspect-ratio: 4 / 9; }
+.o8-map-feature .o8-map-side img { width: 100% !important; height: 100% !important; object-fit: contain; }
+.o8-map-feature .o8-map-legend { flex: 1 1 156px; min-width: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .o8-root [role="img"] img, .o8-root [data-lit], .o8-root [data-map-glow] { animation: none !important; }
+  .o8-root button, .o8-root input, .o8-root textarea { transition: none !important; }
+}
+ /* read out, never seen */
 .o8-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
 @keyframes mapBeat { 0%,100% { opacity: 1 } 50% { opacity: .72 } }
@@ -333,7 +363,7 @@ export const Fld = ({ v, on, ph, a, type, s }) => { const isNum = type !== "text
 /* A button. `fill` is the one to press: solid, in the accent (or red,
    or amber). Without it the button is quiet: grey, with white words. */
 export const Btn = ({ children, on, c, fill, s, dis, small, label }) => { const t = tone(c || C.accent), quiet = t === C.accent || t === C.ash; return (
-  <button onClick={on} disabled={dis} aria-label={label} style={Object.assign({}, dsp, { fontSize: small ? FS.meta : FS.body, fontWeight: 700, letterSpacing: .4,
+  <button className={fill && t === C.accent ? "o8-fighter-action" : undefined} onClick={on} disabled={dis} aria-label={label} style={Object.assign({}, dsp, { fontSize: small ? FS.meta : FS.body, fontWeight: 700, letterSpacing: .4,
     background: fill ? (t === C.ash ? C.chalk : t) : quiet ? soft(C.ash) : soft(t), color: fill ? C.on : quiet ? C.chalk : t, border: "1px solid transparent", borderRadius: RAD.m,
     padding: small ? "10px 14px" : "14px 18px", cursor: dis ? "default" : "pointer", opacity: dis ? .38 : 1, minHeight: small ? 48 : 52 }, s)}>{words(children)}</button>); };
 export const Chip = ({ children, c, s }) => { const t = c === C.ash || !c ? C.ash : tone(c); return (

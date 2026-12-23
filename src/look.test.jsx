@@ -156,6 +156,10 @@ describe("dark, or light", () => {
     expect(document.documentElement.getAttribute("data-colours")).toBe("blue");
     expect(meta.getAttribute("content")).toBe("#0B0F14");
     await waitFor(() => expect(saved().colours).toBe("blue"));
+    colours("FIGHTER");
+    expect(document.documentElement.getAttribute("data-colours")).toBe("fighter");
+    expect(meta.getAttribute("content")).toBe("#0C0D10");
+    await waitFor(() => expect(saved().colours).toBe("fighter"));
     colours("SILVER");
     expect(document.documentElement.getAttribute("data-colours")).toBe("silver");
     expect(meta.getAttribute("content")).toBe("#0B0B0C");
@@ -192,6 +196,9 @@ describe("the sound, in one place in the settings", () => {
       /* the switch for the bells themselves sits with it */
       fireEvent.click(screen.getByText("Bell sounds and the feed chime"));
       await waitFor(() => expect(saved().sound).toBe(true));
+      expect(screen.getByRole("button", { name: "TEST CLACKER · 10s" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "TEST STEEL TICKS · 3–2–1" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "TEST FULL SEQUENCE" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "TEST THE BELL" }));
     } finally { delete navigator.audioSession; }
   });

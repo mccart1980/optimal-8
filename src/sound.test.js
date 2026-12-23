@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { cueFor, beatAt, inRound, play, beep, cue, audio, wake, rehearse, setMode, MODES, REHEARSAL, LATE, load, samples, strikeAt, soundLive, clapsAt, CLAPS, CLAPPER_RATE, CLAPPER_LINE, BELL_LINE, CLAP_LEAD, CLAP_GATE, CLAP_FADE, CEILING, ceilingCurve } from "./sound.js";
+import { cueFor, beatAt, inRound, play, beep, cue, audio, wake, rehearse, setMode, MODES, REHEARSAL, COUNTDOWN, LATE, load, samples, strikeAt, soundLive, clapsAt, CLAPS, CLAPPER_RATE, CLAPPER_LINE, BELL_LINE, CLAP_LEAD, CLAP_GATE, CLAP_FADE, CEILING, ceilingCurve } from "./sound.js";
 import { BELL_MP3, CLAPPER_MP3, SHA256 } from "./samples.js";
+import { APPROVED_CLACKER_MP3, APPROVED_STEEL_MP3 } from "./approved-cues.js";
 import { createHash } from "crypto";
 
 /* ================================================================
@@ -231,6 +232,10 @@ describe("the clapper and the bell", () => {
     expect(REHEARSAL.map((x) => x[1])).toEqual(["bell1", "warn", "tick", "tick", "tick", "bell2"]);
     expect(cue.whistle).toBeUndefined();                    // no whistle: at a fight the ten seconds is the clapper
     expect(REHEARSAL.map((x) => x[0])).toEqual([...REHEARSAL.map((x) => x[0])].sort((a, b) => a - b));
+    const warn = REHEARSAL.find((x) => x[1] === "warn")[0], end = REHEARSAL.at(-1)[0];
+    expect(end - warn).toBe(10000);
+    expect(REHEARSAL.filter((x) => x[1] === "tick").map((x) => end - x[0])).toEqual([3000, 2000, 1000]);
+    expect(COUNTDOWN).toEqual([[0, "tick"], [1000, "tick"], [2000, "tick"]]);
   });
 
   it("a phone that can't shape the noise still gets the notes of the clapper and the bell, and never an error", () => {
@@ -299,7 +304,11 @@ describe("the clapper and the bell", () => {
     /* a pretend decoder: the bell as three strikes at 0.015, 0.254 and 0.504 seconds, each dying away; the clapper as three claps */
     const R = 44100, wave = (len, at) => { const d = new Float32Array(Math.round(len * R)); at.forEach((t0) => { for (let i = Math.round(t0 * R); i < d.length; i++) d[i] += Math.sin(i * 0.37) * Math.exp(-(i - t0 * R) / (R * 0.4)); }); return d; };
     const BELL_D = wave(4.6, [0.015, 0.254, 0.504]), CLAPPER_D = wave(0.92, [0.003, 0.303, 0.603]);
-    class Offline { decodeAudioData(ab, ok) { const n = ab.byteLength, d = n > 40000 ? BELL_D : CLAPPER_D; ok({ sampleRate: R, length: d.length, duration: d.length / R, getChannelData: () => d, k: n > 40000 ? "bell" : "clapper" }); } }
+    class Offline { decodeAudioData(ab, ok) {
+      const n = ab.byteLength, k = n === raw(APPROVED_CLACKER_MP3).length ? "approvedClapper" : n === raw(APPROVED_STEEL_MP3).length ? "steelTick" : n > 40000 ? "bell" : "clapper";
+      const d = k === "bell" ? BELL_D : k === "approvedClapper" ? wave(1.48, [0.006, 0.506, 1.006]) : k === "steelTick" ? wave(.36, [.008]) : CLAPPER_D;
+      ok({ sampleRate: R, length: d.length, duration: d.length / R, getChannelData: () => d, k });
+    } }
     beforeAll(() => { window.OfflineAudioContext = Offline; window.atob = (x) => Buffer.from(x, "base64").toString("binary"); load(); });
     afterAll(() => { delete window.OfflineAudioContext; });
 
@@ -316,7 +325,11 @@ describe("the clapper and the bell", () => {
     });
     const played = (s) => s.filter((n) => n.kind === "noise" && n.buffer && n.buffer.k);
     it("ten seconds left is the recorded clapper, clap by clap from just before each lands, at 0.6 of its speed, so half a second apart; each let go a tenth of a second after it lands, through the clapper's line; nothing made", () => {
-      const s = heard(() => play("warn")), p = played(s), now = audio().currentTime;
+      // The existing recording is retained as a tested fallback if the approved clip cannot decode.
+      const approved = samples().approvedClapper; delete samples().approvedClapper;
+      let s;
+      try { s = heard(() => play("warn")); } finally { samples().approvedClapper = approved; }
+      const p = played(s), now = audio().currentTime;
       const from = samples().claps.map((x) => Math.max(0, x - CLAP_LEAD));
       expect(p.map((n) => [n.buffer.k, n.playbackRate.value])).toEqual([["clapper", 0.6], ["clapper", 0.6], ["clapper", 0.6]]);
       p.forEach((n, i) => { expect(n.from).toBeCloseTo(from[i], 9); expect(n.at - now).toBeCloseTo((from[i] - from[0]) / 0.6, 9); });
@@ -346,9 +359,17 @@ describe("the clapper and the bell", () => {
       expect(fades).toEqual([[0.83], []]);
       played(heard(() => play("done"))).forEach((n) => expect(n.to[0].to[0]).toMatchObject(lineHead("bell")));
     });
-    it("the beeps are still made, not recorded; there's no whistle at all", () => {
+    it("the approved clacker and steel tick are the mastered, offline MP3s and the engine does not alter their pitch", () => {
+      expect(createHash("sha256").update(raw(APPROVED_CLACKER_MP3)).digest("hex")).toBe("13fc11dc32623d13349aad7e2b5708822c3d76bc125d4a480d4cdc18a8afc967");
+      expect(createHash("sha256").update(raw(APPROVED_STEEL_MP3)).digest("hex")).toBe("1e924a80082ad3a55b09b50b90527ae3d327a9aaedb651202aeca46b912b50bc");
+      const warn = played(heard(() => play("warn"))), tick = played(heard(() => play("tick")));
+      expect(warn.map((n) => n.buffer.k)).toEqual(["approvedClapper"]);
+      expect(tick.map((n) => n.buffer.k)).toEqual(["steelTick"]);
+      expect([warn[0].playbackRate.value, tick[0].playbackRate.value]).toEqual([0, 0]);
       expect(heard(() => play("whistle")).length).toBe(0);
-      expect(played(heard(() => { play("tick"); play("go"); })).length).toBe(0);
+      expect(played(heard(() => play("go"))).length).toBe(0);
+      const steel = samples().steelTick; delete samples().steelTick;
+      try { expect(heard(() => play("tick")).filter((n) => n.kind === "tone").length).toBeGreaterThan(0); } finally { samples().steelTick = steel; }
     });
   });
 });

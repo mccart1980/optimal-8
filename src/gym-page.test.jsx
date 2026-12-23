@@ -118,6 +118,20 @@ describe("the GYM page (brief 61)", () => {
     [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(v.getAttribute("width")).toBe("60"));
   });
 
+  it("Fighter makes the same human front and back muscle map a larger feature before the running order", async () => {
+    await at(2026, 12, 14, 9, 30, {}, { colours: "fighter" });
+    fireEvent.click(tile("GYM"));
+    const g = gym(), map = within(g).getByTestId("body-map");
+    expect(map.getAttribute("data-feature")).toBe("1");
+    expect(map.getAttribute("data-compact")).toBe(null);
+    expect(map.querySelectorAll("svg[role=img]").length).toBe(2);
+    [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(v.getAttribute("width")).toBe("108"));
+    expect(within(map).getByTestId("map-main").textContent).toMatch(/quads/);
+    expect(map.querySelector('[data-muscle="chest"][data-lit="no"]')).not.toBeNull();
+    expect(g.querySelector('[data-testid="session-hero"] img.o8-brand')).not.toBeNull();
+    expect(map.compareDocumentPosition(within(g).getByRole("region", { name: "The running order" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("today's targets: the squat at the day's weight off the working max; the Romanian deadlift and the split squats at last time's; each with last time's sets", async () => {
     await at(2026, 12, 14, 9, 30, { "o8s-log": LAST });
     const t = within(gym()).getByTestId("targets");

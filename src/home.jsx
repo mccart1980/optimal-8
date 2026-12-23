@@ -190,12 +190,14 @@ export function DayPage({ k, hidden, onBack, children }) {
 /* ---------- today's session, and the one button that starts it ----------
    `hero`: { over, title, text, facts: [..], done, total, state: "rest" |
    "todo" | "going" | "done", go(), label } */
-export function Hero({ hero }) {
+export function Hero({ hero, branded }) {
   const rest = hero.state === "rest", fin = hero.state === "done";
   return (
-    <div data-testid="session-hero" data-state={hero.state} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 18, marginBottom: 12 }}>
-      <div style={cap()}>{hero.over}</div>
-      <h2 data-testid="hero-title" style={Object.assign({}, dsp, { margin: "6px 0 0", fontSize: FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.12, color: C.chalk, overflowWrap: "anywhere" })}>{hero.title}</h2>
+    <div className="o8-hero" data-testid="session-hero" data-state={hero.state} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 18, marginBottom: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        {branded ? <img className="o8-brand" src={import.meta.env.BASE_URL + "icons/icon-512.png"} alt="" width="65" height="65" /> : null}
+        <div style={{ flex: 1, minWidth: 0 }}><div style={cap()}>{hero.over}</div>
+      <h2 data-testid="hero-title" style={Object.assign({}, dsp, { margin: "6px 0 0", fontSize: FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.12, color: C.chalk, overflowWrap: "anywhere" })}>{hero.title}</h2></div></div>
       {hero.facts && hero.facts.length ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
           {hero.facts.map((f) => <span key={f} style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 700, color: C.chalk, background: soft(C.ash), borderRadius: 999, padding: "6px 12px", whiteSpace: "nowrap" })}>{f}</span>)}
@@ -209,7 +211,7 @@ export function Hero({ hero }) {
           <Meter v={hero.total ? hero.done / hero.total : 0} h={8} label="The session" testid="session-progress" />
         </div>)}
       {hero.go ? (
-        <button onClick={hero.go} data-testid="hero-go" style={Object.assign({}, dsp, { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", minHeight: 64, marginTop: 16, borderRadius: RAD.m, border: "none", cursor: "pointer",
+        <button className={fin ? undefined : "o8-fighter-action"} onClick={hero.go} data-testid="hero-go" style={Object.assign({}, dsp, { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", minHeight: 64, marginTop: 16, borderRadius: RAD.m, border: "none", cursor: "pointer",
           background: fin ? soft(C.ash) : C.accent, color: fin ? C.chalk : C.on, fontSize: FS.lead, fontWeight: 800, letterSpacing: .8 })}>
           {fin ? null : <Icon n="play" size={20} />}{hero.label}</button>) : null}
       {/* (brief 100) what the session is, under its button: the button comes first */}
@@ -222,14 +224,17 @@ export function Hero({ hero }) {
    kind "next": the next thing on the day's list, with START.
    kind "going": the session under way, how far through, what comes next
    in it, with RESUME. `pic` is the next exercise's small picture. */
-export function UpNext({ kind, over, title, sub, then, done, total, nextName, nextLine, pic, label, on }) {
+export function UpNext({ kind, over, title, sub, then, done, total, nextName, nextLine, pic, label, on, branded }) {
   const going = kind === "going";
   return (
-    <button onClick={on} data-testid="now-row" data-kind={kind}
+    <button className="o8-hero" onClick={on} data-testid="now-row" data-kind={kind}
       style={{ display: "block", width: "100%", textAlign: "left", color: C.chalk, background: C.card, border: "1px solid " + (going ? C.accent : C.edge), borderRadius: RAD.l, padding: "18px 18px 16px", marginBottom: 12, cursor: "pointer" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <span style={{ flex: 1, minWidth: 0 }}>
       <span style={Object.assign(cap(), { display: "block" })}>{over}</span>
       <span data-testid="up-next-title" style={Object.assign({}, dsp, { display: "block", fontSize: FS.title, fontWeight: 800, letterSpacing: -.5, lineHeight: 1.15, color: C.chalk, marginTop: 4, overflowWrap: "anywhere" })}>{title}</span>
       {sub ? <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.body, color: C.ash, lineHeight: 1.35, marginTop: 4, overflowWrap: "anywhere" })}>{sub}</span> : null}
+        </span>{branded ? <img className="o8-brand" src={import.meta.env.BASE_URL + "icons/icon-512.png"} alt="" width="76" height="76" /> : null}</span>
       {going ? (
         <span style={{ display: "block", marginTop: 10 }}>
           <Meter v={total ? done / total : 0} h={8} label="The session" testid="up-next-progress" />
@@ -243,7 +248,7 @@ export function UpNext({ kind, over, title, sub, then, done, total, nextName, ne
             {nextLine ? <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.35, overflowWrap: "anywhere" })}>{nextLine}</span> : null}
           </span>
         </span>) : null}
-      <span data-testid="up-next-go" style={Object.assign({}, dsp, { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 60, marginTop: 14, borderRadius: RAD.m, background: C.accent, color: C.on, fontSize: FS.body, fontWeight: 800, letterSpacing: .8 })}>
+      <span className="o8-fighter-action" data-testid="up-next-go" style={Object.assign({}, dsp, { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 60, marginTop: 14, borderRadius: RAD.m, background: C.accent, color: C.on, fontSize: FS.body, fontWeight: 800, letterSpacing: .8 })}>
         <Icon n="play" size={18} />{label}</span>
       {then ? <span data-testid="up-next-then" style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, fontWeight: 600, color: C.ash, lineHeight: 1.35, marginTop: 10 })}>{then}</span> : null}
     </button>);

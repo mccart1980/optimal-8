@@ -96,7 +96,7 @@ export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles }) {
    quiet. Red and amber keep their meaning; any other colour is the accent. */
 export function BigBtn({ children, on, c, fill, dis, label, s, pressed, main }) {
   const t = toneOf(c || C.accent), quiet = t === C.accent || t === C.ash;
-  return <button onClick={on} disabled={dis} aria-label={label} aria-pressed={pressed} data-main={main ? "1" : undefined}
+  return <button className={fill && t === C.accent ? "o8-fighter-action" : undefined} onClick={on} disabled={dis} aria-label={label} aria-pressed={pressed} data-main={main ? "1" : undefined}
     style={Object.assign(bigBtn(fill ? (t === C.ash ? C.chalk : t) : quiet ? soft(C.ash) : soft(t), fill ? C.on : quiet ? C.chalk : t), { opacity: dis ? .38 : 1 }, s)}>{words(children)}</button>;
 }
 

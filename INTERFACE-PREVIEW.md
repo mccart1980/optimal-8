@@ -1,0 +1,14 @@
+# Optimal Fighter interface preview — phase 1
+Base: 8644851c (brief 131), isolated branch. Do not merge to main until device review.
+
+Ian approved the deep V3 clacker and the three one-second steel ticks, declined a Minotaur muscle-map body, and liked the initial visual direction. This phase keeps the original ringside bell, human athlete, all per-session muscle data, programme logic, storage, exercise clips, four navigation tabs and other themes.
+
+## Review on device
+- In More > Settings > Look choose FIGHTER, with Dark. Silver and Blue remain available. Fighter is deliberately opt-in.
+- Today: the next action is above setup; the approved Minotaur is confined to branding and session headers. Review at 320/375/390px and system larger text.
+- Gym session: human front/back muscle figures are enlarged and brought before running order; the workout remains scrollable.
+- Sound: test clacker, steel ticks, bell individually and full sequence. The new recordings are embedded and survive offline; three ticks are scheduled by existing clock logic at 3, 2 and 1 seconds. Existing clacker and pip remain fallback for decode failure.
+- Verify alarm audibility on iPhone with speaker, earbuds, music and silent mode, and after interruption. The full rehearsal gives an actual ten-second interval. Bell strike semantics are unchanged.
+
+## Next phase, after this is reviewed
+- Exercise logging and Studio playback layout; progress/food and navigation usability; loading and offline performance. No fifth navigation tab yet. No data or training changes.

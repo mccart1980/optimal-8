@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { play, cueFor, beatAt, rehearse, soundLive, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
+import { play, cueFor, beatAt, rehearse, previewCue, previewCountdown, stopAudition, soundLive, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
 import { holdScreen, screenRefused } from "./screen.js";
 import { Welcome } from "./welcome.jsx";
 import "./storage.js"; // installs window.storage (localStorage-backed)
@@ -2192,6 +2192,7 @@ function Today(props) {
     fday, setFday, menu, cook, fuelPhase, stopTimer, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage, toPage,
   } = props;
 
+  const fighterLook = coloursNow(st.colours) === "fighter";
   /* the log as it is now, for writes from inside a running timer */
   const logRef = useRef(log); logRef.current = log;
   /* (brief 62) the morning check opened by START SESSION hands on to the session, not back to its page */
@@ -2950,7 +2951,7 @@ function Today(props) {
         {summaryEl}
         <div hidden={!!page} data-testid="day-home">
           {nav ? <WeekLine nav={nav} /> : null}
-          {props.setup ? <GetSet setup={props.setup} /> : null}
+          {props.setup && !fighterLook ? <GetSet setup={props.setup} /> : null}
           {isToday ? null : (
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
               <div data-testid="day-label" style={Object.assign({}, dsp, { flex: 1, fontSize: T2, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{(nav && nav.preHome ? "FIRST DAY · " : "") + fmtDate(shownIso).toUpperCase()}</div>
@@ -2958,19 +2959,21 @@ function Today(props) {
             </div>)}
           {/* (brief 100) the morning's colour once the check is answered; until then the check is on the list like the rest */}
           {effReady || ill ? <Readiness ready={ready} /> : null}
-          {going ? <UpNext kind="going" over="In progress" title={hero.title} sub={hero.done + " of " + hero.total + " done" + (leftMin > 0 ? " · about " + leftMin + " min left" : "")}
+          {going ? <UpNext branded={fighterLook} kind="going" over="In progress" title={hero.title} sub={hero.done + " of " + hero.total + " done" + (leftMin > 0 ? " · about " + leftMin + " min left" : "")}
               done={hero.done} total={hero.total} nextName={sessNow ? sessNow.n : ""} nextLine={sessNow ? sessNow.s : ""} pic={nowFig ? <Still fig={nowFig} size={56} /> : null} label="RESUME" on={() => openAt(sessNow)} />
-            : isToday && cur ? <UpNext kind="next" over={"Up next · " + cur.clock} title={cur.n} sub={cur.s} then={thenLine} label="START" on={() => openAt(cur)} />
+            : isToday && cur ? <UpNext branded={fighterLook} kind="next" over={"Up next · " + cur.clock} title={cur.n} sub={cur.s} then={thenLine} label="START" on={() => openAt(cur)} />
             : cur ? <NowRow over={"First · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
             : all.length ? <NowRow over={isToday ? "Today" : fmtDate(shownIso)} name="Everything is ticked" done on={() => setWhole(false)} /> : null}
+          {props.setup && fighterLook ? <GetSet setup={props.setup} /> : null}
           <Tiles tiles={tiles} onOpen={openPage} />
           {props.backup ? <BackupRow days={props.backup.days} on={props.backup.on} /> : null}
         </div>
         <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
         <DayPage k="GYM" hidden={page !== "GYM"} onBack={() => openPage(null)}>
-          <Hero hero={hero} />
-          <RunningOrder sections={gymSections} />
-          {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" compact /> : null}
+          <Hero hero={hero} branded={fighterLook} />
+          {!fighterLook ? <RunningOrder sections={gymSections} /> : null}
+          {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" compact={!fighterLook} feature={fighterLook} /> : null}
+          {fighterLook ? <RunningOrder sections={gymSections} /> : null}
           <Targets targets={targets} />
           {gymOther.length ? <DayRows items={gymOther} curId={isToday && cur ? cur.id : null} onPick={(it) => { go(it.id); setWhole(false); }}
             onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} /> : null}
@@ -3704,6 +3707,7 @@ function WeightSettings({ wt, dayIso }) {
 }
 
 function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt }) {
+  useEffect(() => () => stopAudition(), []);
   const [io, setIo] = useState(""); const [showIo, setShowIo] = useState(false); const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState(""); const fileRef = useRef(null);
   const [newer, setNewer] = useState("");
@@ -3787,7 +3791,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
         <Eye>Dark colours</Eye>
         <div data-testid="colours-pick"><Seg opts={COLOUR_STEPS} val={coloursNow(st.colours)} on={(v) => upd({ colours: v })} /></div>
-        <Note>SILVER is black and silver, to match the athlete. BLUE is the blue steel. The light look stays as it is.</Note>
+        <Note>FIGHTER is obsidian, gunmetal and crimson with the Minotaur brand. SILVER and BLUE remain available. The light look stays as it is.</Note>
 
         </SetCard>
 
@@ -3797,8 +3801,14 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <div style={{ marginTop: 12 }}><Lab>When the phone is on silent</Lab></div>
         <div data-testid="sound-mode"><Seg opts={SOUND_MODES} val={st.soundMode === "loud" ? "loud" : "mix"} on={(v) => upd({ soundMode: v })} c={C.brass} /></div>
         <Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>
-        <Btn s={{ width: "100%", marginTop: 12 }} on={() => { rehearse(); }}>TEST THE BELL</Btn>
-        <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? "Plays every sound a timer makes, in order: one strike of the bell to start a round, the clapper at 10 seconds, the 3-2-1, three strikes to end it. The bell and the clapper are real recordings. Nothing? The phone is on silent, or its volume is down." : "The bells are OFF, so the timers make no sound. Switch Bell sounds on, above."}</Note>
+        <div style={{ marginTop: 14 }}><Eye>Try the boxing timekeeper</Eye></div>
+        <div style={{ display: "grid", gap: 8 }}>
+          <Btn s={{ width: "100%" }} on={() => previewCue("warn")}>TEST CLACKER · 10s</Btn>
+          <Btn s={{ width: "100%" }} on={previewCountdown}>TEST STEEL TICKS · 3–2–1</Btn>
+          <Btn s={{ width: "100%" }} on={() => previewCue("bell1")}>TEST THE BELL</Btn>
+          <Btn fill s={{ width: "100%" }} on={rehearse}>TEST FULL SEQUENCE</Btn>
+        </div>
+        <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? "Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1, and the original ringside bell. The full test includes the actual ten-second warning interval and round-end bell. Nothing? Check the phone's silent switch and volume." : "The bells are OFF for workouts. You can still audition each cue here."}</Note>
 
         </SetCard>
 
@@ -4773,7 +4783,9 @@ export default function App() {
         : null) : null}
 
       <header className="o8-glass" style={{ borderBottom: "1px solid " + C.line, background: C.slab, position: "sticky", top: 0, zIndex: 30, paddingTop: "env(safe-area-inset-top)" }}>
-        <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 20px 12px", paddingLeft: "max(20px, env(safe-area-inset-left))", paddingRight: "max(20px, env(safe-area-inset-right))" }}>
+        <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 20px 12px", paddingLeft: "max(20px, env(safe-area-inset-left))", paddingRight: "max(20px, env(safe-area-inset-right))", display: "flex", alignItems: "center", gap: 12 }}>
+          {coloursNow(st.colours) === "fighter" ? <img className="o8-brand" src={import.meta.env.BASE_URL + "icons/icon-512.png"} width="48" height="48" alt="Optimal Fighter" /> : null}
+          <div style={{ flex: 1, minWidth: 0 }}>
           {/* TODAY's line is the date; the programme and the week are in the week card under it, and said here for a screen reader */}
           <div style={Object.assign(cap(), { lineHeight: 1.35, overflowWrap: "anywhere" })}>{tab === "today" ? (isToday || preHome ? longDate(dayIso) : "Looking at another day") : <span data-testid="app-title">{headerTitle}</span>}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
@@ -4783,6 +4795,7 @@ export default function App() {
               {tab === "today" ? (isToday ? "Today" : preHome ? "Starts " + fmtDate(weekDates[0]) : longDate(shownIso)) : tab === "more" ? moreTitle : (TABS.find((x) => x[0] === tab) || TABS[0])[1]}
               {tab === "today" ? <span className="o8-sr" data-testid="app-title">{shortTitle(shown.week)}</span> : null}
             </h1>
+          </div>
           </div>
         </div>
       </header>
