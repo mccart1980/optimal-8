@@ -221,4 +221,11 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 128) Copenhagen lifts, level 3 */
   copen_3: clip("copen_3", "INNER THIGHS / OBLIQUES",
     "Top ankle on the bench or chair: lift your hips to a straight line and the bottom leg up to touch it; hold 3 seconds"),
+  /* (brief 129) bench throw, high-to-low woodchop, Copenhagen lifts level 2 */
+  bench_throw: clip("bench_throw", "CHEST / TRICEPS",
+    "Lower the bar to the stops, throw it so hard it leaves your hands, catch it with soft elbows"),
+  woodchop_hi: clip("woodchop_hi", "OBLIQUES / ABS",
+    "Arms long: pull down and across to outside your far knee by turning hips and shoulders together, the back foot pivoting"),
+  copen_2: clip("copen_2", "INNER THIGHS / OBLIQUES",
+    "Top ankle on the bench or chair: lift your hips until your body is a straight line, hold 3 seconds, lower until your hip touches down"),
 });
