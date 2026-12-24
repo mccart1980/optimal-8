@@ -39,6 +39,7 @@ function drop() {
 /* `who` wants the screen on, or doesn't any more: the timer, a routine */
 export function holdScreen(who, on) {
   if (on) want[who] = 1; else delete want[who];
+  if(import.meta.env.MODE==="native"){const enabled=wanted();import("./native-timekeeper.js").then(({nativeKeepAwake})=>nativeKeepAwake(enabled)).catch(()=>{refused=enabled;});return;}
   if (wanted()) return take();
   drop(); refused = false;
   return undefined;

@@ -330,7 +330,7 @@ export const words = (kids) => {
 };
 
 /* ---------- small helpers ---------- */
-export const buzz = (m) => { try { if (navigator.vibrate) navigator.vibrate(m); } catch (e) {} };
+export const buzz = (m) => { if(import.meta.env.MODE==="native"){import("./native-timekeeper.js").then(({nativeImpact})=>nativeImpact(m)).catch(()=>{});return;} try { if (navigator.vibrate) navigator.vibrate(m); } catch (e) {} };
 export const mmss = (s) => { const a = Math.abs(Math.round(s)), m = Math.floor(a / 60), x = a % 60; return (s < 0 ? "-" : "") + m + ":" + (x < 10 ? "0" : "") + x; };
 export const r25 = (n) => Math.round(n / 2.5) * 2.5;
 export const num = (v) => { if (v === "" || v === null || v === undefined) return null; const n = Number(v); return isNaN(n) ? null : n; };

@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F20000000000000000000004 /* TimerBell.caf in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* TimerBell.caf */; };
+		F20000000000000000000003 /* FighterTimekeeperPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* FighterTimekeeperPlugin.swift */; };
 		F20000000000000000000002 /* FighterStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* FighterStorePlugin.swift */; };
 		F20000000000000000000001 /* FighterRecordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* FighterRecordStore.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -21,6 +23,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		F10000000000000000000004 /* TimerBell.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = TimerBell.caf; sourceTree = "<group>"; };
+		F10000000000000000000003 /* FighterTimekeeperPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterTimekeeperPlugin.swift; sourceTree = "<group>"; };
 		F10000000000000000000002 /* FighterStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterStorePlugin.swift; sourceTree = "<group>"; };
 		F10000000000000000000001 /* FighterRecordStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterRecordStore.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -69,6 +73,8 @@
 			isa = PBXGroup;
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
+				F10000000000000000000004 /* TimerBell.caf */,
+				F10000000000000000000003 /* FighterTimekeeperPlugin.swift */,
 				F10000000000000000000002 /* FighterStorePlugin.swift */,
 				F10000000000000000000001 /* FighterRecordStore.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
@@ -154,6 +160,7 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				F20000000000000000000004 /* TimerBell.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -166,6 +173,7 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				F20000000000000000000003 /* FighterTimekeeperPlugin.swift in Sources */,
 				F20000000000000000000002 /* FighterStorePlugin.swift in Sources */,
 				F20000000000000000000001 /* FighterRecordStore.swift in Sources */,
 			);

@@ -37,6 +37,7 @@ import { BELL_MP3, CLAPPER_MP3 } from "./samples.js";
 import { APPROVED_CLACKER_MP3, APPROVED_STEEL_MP3 } from "./approved-cues.js";
 
 let ac = null, out = null, room = null, hiss = null, stale = false, pending = [];
+let nativeAudioReady=false, nativeLoud=false;
 /* the clapper's and the bell's own lines into the engine (CLAPPER_LINE, BELL_LINE) */
 let line = {};
 /* how long a sound asked for while the engine is stopped may wait for it */
@@ -92,7 +93,7 @@ function rebuild() {
    the screen locks, when another app comes to the front, and when another
    app takes the phone's sound (a call, an app that speaks or beeps); only a
    touch on the app gives it back. The timers show it (App.jsx). */
-export function soundLive() { return !!ac && !stale && ac.state === "running"; }
+export function soundLive() { return (import.meta.env.MODE==="native" && nativeAudioReady) || (!!ac && !stale && ac.state === "running"); }
 
 /* An iPhone only lets a stopped engine start again from a touch. So once
    it exists, any touch on the app that finds it stopped wakes it, with a
@@ -115,7 +116,7 @@ export function wake(e) {
 if (typeof window !== "undefined" && window.addEventListener) {
   ["pointerdown", "touchend", "keydown", "click"].forEach((e) => window.addEventListener(e, wake, { capture: true, passive: true }));
   if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") wake(); else if (ac) stale = true; });
+    if (document.visibilityState === "visible") wake(); else {nativeAudioReady=false;if(ac)stale=true;} });
 }
 
 /* THE RECORDINGS (samples.js), decoded once, away from the phone's audio
@@ -251,6 +252,7 @@ function lineOf(a, into, o, hall) {
 
 export const MODES = [["mix", "STAY SILENT"], ["loud", "PLAY ANYWAY"]];
 export function setMode(mode) {
+  nativeLoud=mode==="loud";
   try { if (typeof navigator !== "undefined" && navigator.audioSession) navigator.audioSession.type = mode === "loud" ? "playback" : "ambient"; } catch (e) {}
 }
 
@@ -483,6 +485,16 @@ function mediaCue(name) {
   } catch(e) {return false;}
 }
 export function play(name) {
+  if(import.meta.env.MODE==="native" && ["warn","tick","bell1"].includes(name)){
+    const requested=Date.now();
+    import("./native-timekeeper.js").then(({playNativeCue})=>playNativeCue(name,nativeLoud)).then(()=>{nativeAudioReady=true;},()=>{
+      nativeAudioReady=false;if(Date.now()-requested<=LATE)playWeb(name);
+    });
+    return;
+  }
+  playWeb(name);
+}
+function playWeb(name) {
   const c = audio(); if (!c) { mediaCue(name); return; }
   if (!c.state || c.state === "running") { sound(name); return; }
   const now = Date.now();
