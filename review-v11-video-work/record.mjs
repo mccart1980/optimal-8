@@ -157,7 +157,7 @@ try{
  for(let i=0;i<3;i++)await click(gym(i).locator('[data-flow-name="Back Squat"][data-gym-tile]').locator("button").nth(1));
  await all(i=>t(i,"now-card").getByTestId("card-name").waitFor({state:"visible"}));
  exact((await t(2,"workout-previous").textContent())==="105 kg","Previous actual correctly retained");
- exact(/^dd:dd$/.test((await t(2,"now-label").textContent()).trim()),"R11 clock-only exercise header");
+ exact(/^[0-9]{2}:[0-9]{2}$/.test((await t(2,"now-label").textContent()).trim()),"R11 clock-only exercise header");
  await stage("Exercise: less scrolling","Revision 11 removes the repeated edit links. Tap numbers to edit; tap the circle or bottom Log Set to record. Full time and prescription remain.",4);
  const initial=await setLabels(2);
  await click(t(1,"quick-adjust"));await click(t(2,"quick-adjust"));
@@ -264,7 +264,19 @@ try{
    const RD=Date,delta=RD.parse("2026-12-14T09:30:00Z")-RD.now();class DD extends RD{constructor(...a){super(...(a.length?a:[RD.now()+delta]))}static now(){return RD.now()+delta}}window.Date=DD;
  },{settings});
  const p2=await ctx2.newPage();
- const open2=async()=>{await p2.getByTestId("week-card").waitFor({state:"visible",timeout:30000});await p2.getByTestId("fighter-day-shortcuts").getByRole("button",{name:"Open Gym",exact:true}).click();await p2.locator('[data-flow-name="Back Squat"][data-gym-tile]').locator("button").nth(1).click();await p2.getByTestId("now-card").waitFor({state:"visible"});};
+ const open2=async()=>{
+ await p2.getByTestId("week-card").or(p2.getByTestId("now-card")).or(p2.locator('[data-page="GYM"]')).first().waitFor({state:"visible",timeout:30000});
+ const now=p2.getByTestId("now-card");
+ if(await now.isVisible()&&(await now.getByTestId("card-name").textContent()).includes("Back Squat"))return;
+ const g=p2.locator('[data-page="GYM"]');
+ if(!(await g.isVisible())){
+  if(await p2.getByTestId("to-day").isVisible())await p2.getByTestId("to-day").click();
+  else if(await p2.getByTestId("fighter-day-shortcuts").isVisible())await p2.getByTestId("fighter-day-shortcuts").getByRole("button",{name:"Open Gym",exact:true}).click();
+  else await p2.getByRole("navigation",{name:"Tabs"}).getByRole("button",{name:"Train",exact:true}).click();
+ }
+ await p2.locator('[data-flow-name="Back Squat"][data-gym-tile]').locator("button").nth(1).click();
+ await now.waitFor({state:"visible"});
+};
  await p2.goto("http://127.0.0.1:4176/optimal-8/");await open2();
  await ctx2.setOffline(true);
  await p2.getByTestId("quick-adjust").click();
