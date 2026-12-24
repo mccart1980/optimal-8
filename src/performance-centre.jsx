@@ -17,13 +17,13 @@ function metricTile(id,title,icon,v,route) {
   // Prefer a measure with an actual comparison, rather than a single baseline.
   const compared=v?.ms?.filter(m=>m.was && m.last && finite(m.was.v)&&finite(m.last.v))||[];
   const m=compared[0] || v?.ms?.find(m=>m.last && finite(m.last.v));
-  if(!m) return {id,title,icon,route,value:"—",status:"No readings yet",detail:"Log a test or training entry.",measures:[]};
+  if(!m) return {id,title,icon,route,value:"—",status:"No readings yet",detail:"",next:"Next: first scheduled reading",measures:[]};
   const d=m.was?m.last.v-m.was.v:null;
   const eligiblePercent = ["strength","power","engine"].includes(id) && m.was && m.was.v>0 && m.unit!=="%";
   const delta=d==null?null:eligiblePercent? signed(d/m.was.v*100)+"%":signed(d)+(m.unit?" "+m.unit:"");
   const date=dateLabel(m.was);
   return {id,title,icon,route,value:describe(m),label:id==="strength"?m.n+" working max":m.n,status:v.word,key:v.key,delta,deltaColour:m.move>0?C.good:C.ash,
-    detail:m.was?"vs "+(date||"previous reading"):"Baseline only",values:(m.rows||[]).filter(x=>finite(x.v)).map(x=>Number(x.v)).slice(-12),measures:v.ms.filter(x=>x.last)};
+    detail:m.was?"vs "+(date||"previous reading"):"Baseline only",next:id==="strength"?"Next: scheduled max test":id==="movement"?"Next: progress a level when ready":m.dir==="down"?"Next test: match or improve "+describe(m):"Next test: match or beat "+describe(m),values:(m.rows||[]).filter(x=>finite(x.v)).map(x=>Number(x.v)).slice(-12),measures:v.ms.filter(x=>x.last)};
 }
 function morningSeries(morning, field, today) {
   return Object.keys(morning||{}).filter(d=>d<=today && finite(morning[d]?.[field])).sort().map(d=>({d,v:Number(morning[d][field])}));
@@ -38,14 +38,14 @@ function recoveryTile(morning,today) {
   return {id:"recovery",title:"Recovery",icon:"heart",value:a!=null?a+" bpm":last(r)?last(r).v+" bpm":"—",
     label:a!=null?"7-day resting pulse":last(r)?"Latest resting pulse":"Resting pulse",
     delta:d==null?null:signed(d)+" bpm",deltaColour:C.ash,status:a==null?(last(r)?"More readings needed":"No readings yet"):"7-day average",
-    detail:d==null?(ah==null?"3 readings per week for a comparison":"HRV average "+ah+" ms"):"vs preceding 7 days",
+    detail:d==null?(ah==null?"3 readings per week for a comparison":"HRV average "+ah+" ms"):"vs preceding 7 days",next:"Next: morning check",
     values:r.map(x=>x.v).slice(-12),measures:[{n:"Resting pulse",unit:"bpm",rows:r,last:last(r)},{n:"HRV",unit:"ms",rows:h,last:last(h)}].filter(x=>x.last)};
 }
 function physiqueTile(weights,body,today){
   const w=(weights||[]).filter(x=>finite(x.kg)&&x.d<=today).map(x=>({d:x.d,v:Number(x.kg)})), waist=(body||[]).filter(x=>x.d<=today&&finite(x.wa)).slice().sort((a,b)=>a.d.localeCompare(b.d)).map(x=>({d:x.d,v:Number(x.wa)}));
   const a=last(w),b=w.length>1?w[0]:null, wa=last(waist);
   return {id:"physique",title:"Physique",icon:"body",route:"body",value:a?a.v+" kg":"—",label:"Body weight",delta:a&&b?signed(a.v-b.v)+" kg":null,deltaColour:C.ash,
-    key:"flat",status:a?wa?"Waist "+wa.v+" cm":"Weight recorded":"No readings yet",detail:b?"since "+shortDate(b.d):"Record measurements to compare",values:w.map(x=>x.v).slice(-12),measures:[{n:"Body weight",unit:"kg",rows:w,last:a},{n:"Waist",unit:"cm",rows:waist,last:wa}].filter(m=>m.last)};
+    key:"flat",status:a?wa?"Waist "+wa.v+" cm":"Weight recorded":"No readings yet",detail:b?"since "+shortDate(b.d):"Record measurements to compare",next:"Next: scheduled measurement",values:w.map(x=>x.v).slice(-12),measures:[{n:"Body weight",unit:"kg",rows:w,last:a},{n:"Waist",unit:"cm",rows:waist,last:wa}].filter(m=>m.last)};
 }
 export function periodReport({log,isoOf,today,modeOf,bw,period}) {
   const start=period==="month"?isoAdd(today,-27):mondayOf(today);
@@ -79,6 +79,7 @@ export default function PerformanceCentre({lines,weights,body,morning,weekStats,
   const behind=Math.max(0,pastDue-donePast), status=!due?"Upcoming week":behind?behind+" earlier planned "+(behind===1?"day":"days")+" incomplete":"On track";
   const report=useMemo(()=>periodReport({log,isoOf,today,modeOf,bw,period}),[log,isoOf,today,modeOf,bw,period]);
   const active=tiles.find(x=>x.id===selected);
+  const loggedDays=useMemo(()=>weekNumbers(log,isoOf,mondayOf(today),today,modeOf,bw).days,[log,isoOf,today,modeOf,bw]);
   const reportRows=[["Days with logged sets",report.now.days,report.was.days],["Sets logged",report.now.sets,report.was.sets],["Recorded load × reps",report.now.kg,report.was.kg," kg"]];
   return <section data-testid="performance-centre" aria-label="Athlete performance">
     <div className="o8-fighter-hero" style={{padding:16,marginBottom:10}}>
@@ -88,19 +89,20 @@ export default function PerformanceCentre({lines,weights,body,morning,weekStats,
     </div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8,marginBottom:10}}>
       {tiles.map(t=><button type="button" key={t.id} data-performance={t.id} aria-expanded={selected===t.id} aria-label={"View "+t.title+" performance"} onClick={()=>setSelected(x=>x===t.id?null:t.id)}
-        style={{minWidth:0,minHeight:162,textAlign:"left",display:"flex",flexDirection:"column",gap:5,padding:12,borderRadius:RAD.m,border:"1px solid "+(selected===t.id?C.accent:C.edge),background:C.card,color:C.chalk,cursor:"pointer"}}>
+        style={{minWidth:0,minHeight:174,textAlign:"left",display:"flex",flexDirection:"column",gap:5,padding:12,borderRadius:RAD.m,border:"1px solid "+(selected===t.id?C.accent:C.edge),background:C.card,color:C.chalk,cursor:"pointer"}}>
         <div style={{display:"flex",alignItems:"center",gap:6,color:C.accent}}><Icon n={t.icon} size={19}/><span style={{...dsp,fontSize:FS.meta,fontWeight:800,color:C.chalk}}>{t.title}</span></div>
         <div style={{...big,fontSize:FS.lead,fontWeight:800,lineHeight:1.13,color:C.chalk,overflowWrap:"anywhere",marginTop:3}}>{t.value}</div>
         <div style={{...subStyle(),minHeight:20}}>{t.label||t.status}</div>
-        {t.delta!=null?<div style={{...mno,fontSize:FS.meta,fontWeight:800,color:t.deltaColour}}>{t.delta}</div>:<div style={{...subStyle(),color:colour(t.key)}}>{t.status}</div>}
+        {t.delta!=null?<div style={{...mno,fontSize:FS.meta,fontWeight:800,color:t.deltaColour}}>{t.delta}</div>:t.label&&t.status!==t.label?<div style={{...subStyle(),color:colour(t.key)}}>{t.status}</div>:null}
         <div style={{marginTop:"auto",minHeight:28,display:"flex",alignItems:"center"}}>{t.values?.length>1?<Spark values={t.values} w={104} h={28}/>:null}</div>
-        <div style={{...subStyle(),fontSize:FS.micro}}>{t.detail}</div>
+        {t.detail?<div style={{...subStyle(),fontSize:FS.micro}}>{t.detail}</div>:null}
+        <div style={{...subStyle(),fontSize:FS.micro,color:C.chalk}}>{t.next}</div>
       </button>)}
       <button type="button" data-performance="consistency" aria-expanded={selected==="consistency"} onClick={()=>setSelected(x=>x==="consistency"?null:"consistency")}
         style={{gridColumn:"1/-1",minWidth:0,textAlign:"left",padding:14,borderRadius:RAD.m,border:"1px solid "+(selected==="consistency"?C.accent:C.edge),background:C.card,color:C.chalk,cursor:"pointer"}}>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><div><div style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.accent}}>Training consistency</div><div data-testid="consistency-status" style={{...dsp,fontSize:FS.lead,fontWeight:800,marginTop:5,color:behind?C.chalk:C.good}}>{status}</div><div style={subStyle()}>{due?doneDue+" of "+due+" planned days due so far":"No training days due yet"}</div>{weekStats?.todayPlanned&&!weekStats.todayDone?<div style={subStyle()}>Today's planned day is still open</div>:null}</div><div style={{...big,color:C.chalk,fontSize:FS.lead,fontWeight:800,textAlign:"right"}}>{complete} / {planned||"—"}<div style={subStyle()}>Full week</div></div></div>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><div><div style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.accent}}>Training consistency</div><div data-testid="consistency-status" style={{...dsp,fontSize:FS.lead,fontWeight:800,marginTop:5,color:behind?C.chalk:C.good}}>{status}</div><div style={subStyle()}>{due?doneDue+" of "+due+" planned days due so far":"No training days due yet"}</div>{weekStats?.todayPlanned&&!weekStats.todayDone?<div style={subStyle()}>Today's planned day is still open</div>:null}</div><div style={{...big,color:C.chalk,fontSize:FS.lead,fontWeight:800,textAlign:"right"}}>{complete} / {planned||"—"}<div style={subStyle()}>Full days planned</div></div></div>
         <div role="progressbar" aria-label="Planned training days completed" aria-valuemax={planned||1} aria-valuenow={complete} style={{display:"flex",gap:4,marginTop:12}}>{Array.from({length:planned||1},(_,i)=><span key={i} style={{flex:1,height:6,borderRadius:9,background:i<complete?C.moss:C.line}}/>)}</div>
-        {selected==="consistency"?<div style={{...subStyle(),marginTop:8}}>A day only counts when all planned work is completed. Sets and personal bests can be recorded before that day is complete. Future days do not count as missed.</div>:null}
+        <div data-testid="consistency-logged-days" style={{...subStyle(),marginTop:8}}>{loggedDays} {loggedDays===1?"day":"days"} with logged sets this week. Full days count after all planned work is complete.</div>{selected==="consistency"?<div style={{...subStyle(),marginTop:6}}>Sets and personal bests can be recorded before that day is complete. Future days do not count as missed.</div>:null}
       </button>
     </div>
     {active?<Details tile={active} onOpen={onOpen}/>:null}

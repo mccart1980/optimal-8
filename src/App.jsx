@@ -3040,7 +3040,7 @@ function Today(props) {
         </div>
         <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
         <DayPage k="GYM" hidden={page !== "GYM"} onBack={() => openPage(null)}>
-          <Hero hero={hero} branded={fighterLook} />
+          <Hero hero={fighterLook&&gymCheckOpen?{...hero,go:null}:hero} branded={fighterLook} />
           {fighterLook && page==="GYM" && isToday && hero.state!=="rest" ? <Card s={{padding:14,marginBottom:10}}>
             <div data-testid="gym-readiness" style={{scrollMarginTop:96}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><div><div style={cap(C.ash)}>TRAINING READINESS</div><div style={{...dsp,color:checkOpen?C.warn:effReady==="R"?C.bad:C.chalk,fontWeight:800,fontSize:FS.body,marginTop:5}}>{checkOpen?"Check outstanding":effReady==="R"?"Reduced or recovery session":effReady==="Y"?"Adjusted session":"Check complete"}</div></div>
@@ -4445,14 +4445,19 @@ export default function App() {
   const dk = dayKey(shown.macro, shown.week, shown.day);
   const pdk = prevDayKey(shown.macro, shown.week, shown.day, L);
   const weekStats = useMemo(() => { let g = 0, y = 0, r = 0, slow = 0, spr = 0, dn = 0, planned = 0, due=0, doneDue=0, pastDue=0, donePast=0, todayPlanned=false, todayDone=false;
-    const monday=monOf(shown.macro,shown.week);
-    DAYS.forEach((d,i) => { const rx = rxFor(shown.week, d); const k = dayKey(shown.macro, shown.week, d); const rv = readyMap[k]; if (rv === "G") g++; if (rv === "Y") y++; if (rv === "R") r++;
+    const fighter=coloursNow(st.colours)==="fighter";
+    const statWeek=fighter?current:shown;
+    const monday=monOf(statWeek.macro,statWeek.week);
+    if(fighter)setModeFor(statWeek.macro);
+    try {
+    DAYS.forEach((d,i) => { const rx = rxFor(statWeek.week, d); const k = dayKey(statWeek.macro, statWeek.week, d); const rv = readyMap[k]; if (rv === "G") g++; if (rv === "Y") y++; if (rv === "R") r++;
       if (boxMap[k] === "slow") slow++; if (sparMap[k]) spr++;
       const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length; if (tot) { planned++; const completed=(done[k]||[]).length>=tot; if (completed) dn++;
         const date=addDays(monday,i); if(date<=dayIso){due++;if(completed)doneDue++;} if(date<dayIso){pastDue++;if(completed)donePast++;}
         if(date===dayIso){todayPlanned=true;todayDone=completed;}
       } });
-    return {g,y,r,slow,spar:spr,done:dn,planned,due,doneDue,pastDue,donePast,todayPlanned,todayDone}; }, [readyMap,boxMap,sparMap,done,shown.macro,shown.week,program,season,st.edge,st.lastTen,st.comeback,dayIso,monOf]);
+    } finally { if(fighter)setModeFor(focus.macro); }
+    return {g,y,r,slow,spar:spr,done:dn,planned,due,doneDue,pastDue,donePast,todayPlanned,todayDone}; }, [readyMap,boxMap,sparMap,done,shown.macro,shown.week,program,season,st.edge,st.lastTen,st.comeback,dayIso,monOf,st.colours,current.macro,current.week,focus.macro]);
   const weekDoneMap = useMemo(() => { const out = {};
     const wks = MODE.mac ? segmentOf(seasonRow(vw.macro, vw.week)).map((r) => r.kw) : Array.from({ length: L }, (_, i) => i + 1);
     for (const w of wks) { let dn = 0, tot = 0;

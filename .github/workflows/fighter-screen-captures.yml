@@ -82,8 +82,8 @@ jobs:
           import { join } from "node:path";
           const dir = join(process.env.RUNNER_TEMP, "fighter-screens");
           const browser = await chromium.launch({headless:true,...(existsSync("/usr/bin/google-chrome")?{executablePath:"/usr/bin/google-chrome"}:{})});
-          const images = ["today", "gym", "readiness", "exercise", "exercise-sets", "showme", "more", "week", "season", "settings", "sound", "progress", "report", "food", "programme"];
-          const labels = ["Today — the Gym entrance", "Gym — focused training overview", "Readiness — remain inside Gym", "Exercise — prior weight and today’s target", "Set logging — previous and current values", "Exercise demonstration — actual studio video", "More — plan and navigate", "Weekly programme — day-by-day", "Season — training phases and milestones", "Settings — categories", "Sound — boxing cue tests", "Progress — seven performance areas", "Weekly report — recorded workload and best sets", "Food — approved design", "Programme — actual document reader"];
+          const images = ["today", "gym", "readiness", "exercise", "exercise-sets", "rest", "showme", "more", "week", "season", "settings", "sound", "progress", "report", "food", "programme"];
+          const labels = ["Today — the Gym entrance", "Gym — focused training overview", "Readiness — remain inside Gym", "Exercise — prior weight and today’s target", "Set logging — previous and current values", "Rest — working live countdown", "Exercise demonstration — actual studio video", "More — plan and navigate", "Weekly programme — day-by-day", "Season — training phases and milestones", "Settings — categories", "Sound — boxing cue tests", "Progress — seven performance areas", "Weekly report — recorded workload and best sets", "Food — approved design", "Programme — actual document reader"];
           const SPP = {booked:false,classic:false,spp:true,fitness:"moderate",rounds:6,mins:3,rest:60,weighIn:"before",emphasis:"none"};
           const PREP = {...SPP,spp:false};
           const settings = {macroBase:1,iron:false,sound:true,soundMode:"loud",autoRest:true,medStage:1,breathStage:1,hardLevel:1,sitLen:30,v12:true,v16:true,start:"2026-10-26",imStart:"2026-10-26",rangeStart:"2026-10-26",levelStart:"2026-10-26",program:"prep",easyPeak:"180",theme:"dark",welcome:false,plans:[{from:"2026-10-26",made:"2026-10-25",inputs:PREP},{from:"2026-11-02",made:"2026-11-01",inputs:{...SPP,restart:true}}],season:SPP};
@@ -146,6 +146,7 @@ jobs:
                 if(await check.getAttribute("data-flow-id")!=="m-check")throw new Error("Live app readiness screen was not captured");
               }
               await snap("readiness");
+              if(version==="after"&&await g.getByTestId("hero-go").isVisible())throw new Error("Duplicate readiness CTA");
               for(const row of await check.locator("[data-check-q]").all()){
                 if(await row.getAttribute("data-auto")===null)await row.getByRole("button",{name:"NO",exact:true}).click();
               }
@@ -166,9 +167,22 @@ jobs:
               await snap("exercise");
               await active.locator('[data-set-btn="1"]').scrollIntoViewIfNeeded();
               await snap("exercise-sets");
+              if(version==="before"){
+                await page.getByTestId("log-set").click();
+                const oldDock=page.getByTestId("timer-dock");await oldDock.waitFor({state:"visible"});
+                await oldDock.getByRole("button",{name:"Open the timer",exact:true}).click();await snap("rest");
+                await page.getByRole("button",{name:"MINIMISE",exact:true}).click();
+                await oldDock.getByRole("button",{name:"Close timer",exact:true}).click();
+                await active.locator('[data-set-btn="1"]').click();
+              }
               if(version==="after"){
                 const first=active.locator('[data-set-btn="1"]');
                 if((await first.locator("[data-set-prev]").innerText())!=="105 kg × 5")throw new Error("Set-specific prior not displayed");
+                await active.getByTestId("quick-adjust").click();
+                await active.getByTestId("quick-weight-plus").click();
+                await active.getByTestId("quick-set-edit").scrollIntoViewIfNeeded();await snap("adjust");
+                await active.getByTestId("quick-weight-minus").click();
+                await active.getByTestId("quick-adjust").click();
                 await page.getByTestId("log-set").click();
                 const dock=page.getByTestId("timer-dock");await dock.waitFor({state:"visible"});
                 await dock.getByRole("button",{name:"Open the timer",exact:true}).click();
