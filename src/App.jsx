@@ -2040,7 +2040,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       if (!fighterCard) for (let k = i - 1; k >= 0; k--) if (rows[k] && rows[k].w) return rows[k].w;
       if (i > 0 && afterKg != null) return String(afterKg); return md === "add" || !auto ? w0 : String(auto[0]); };
     /* Strength, Power and Physique's sets carry the exercise's name and the day, for NUMBERS */
-    const tag = Object.assign(MODE.spp ? { n: card.n, d: engDay } : {}, rx.comeback ? { cb: 1 } : {});
+    const tag = Object.assign((MODE.spp || fighterCard) ? { n: card.n, d: engDay } : {}, rx.comeback ? { cb: 1 } : {});
     const put = (i, p) => { const next = rows.slice(); while (next.length < so.n) next.push({}); next[i] = Object.assign({}, next[i], p); setE(id, Object.assign({}, cur, { sets: next }, tag)); };
     // An explicit bulk edit touches pending rows only. Never write to a logged row.
     const putPending = (patch) => { const next=rows.slice(); while(next.length<so.n)next.push({});
@@ -2279,6 +2279,8 @@ function Today(props) {
   const toSession = useRef(false);
   const pendingGym = useRef(null);
   const [gymCheckOpen,setGymCheckOpen] = useState(false);
+  // Leaving Gym dismisses the readiness view. A later explicit Start is a fresh intention.
+  useEffect(()=>{if(page!=="GYM"){pendingGym.current=null;setGymCheckOpen(false)}},[page]);
   /* (brief 63) each page's place, kept when a card is opened from it and
      given back when you come back to it: you land where you left it */
   const pageY = useRef({}), restoreY = useRef(null);
@@ -2897,7 +2899,7 @@ function Today(props) {
     logRef.current=n;setLog(n);
   };
   const showGymReadiness=(it)=>{
-    markSessionStart();
+    if(it)markSessionStart();
     pendingGym.current=it?.id||null;
     setGymCheckOpen(true);
     if(toPage)toPage("GYM"); else {setPage("GYM");setWhole(true);}
@@ -2961,7 +2963,7 @@ function Today(props) {
           if (o.recov) nums.push({ label: "Heart rate drop over a minute", value: (log[dk + "-" + o.id + "_drop"] || {}).w, unit: "bpm" }); }); }); });
     const days = nav && nav.days ? nav.days : null;
     const S = workoutSummary({ log, day: shownIso, isoOf: keyDate, modeOf: setMode, nameOf: liftName, bw, plan,
-      start: fighterLook?parseHHMM(log[actualStartKey]?.manual?log[actualStartKey].at:null, null):startMin, actualStart:log[actualStartKey], priorEvidence:props.sessionEvidence?.(isoPlus(shownIso,-7)), end: ended ? parseHHMM(ended.at, null) : null, endTs:ended?.ts, allowLogTime:fighterLook, allExercises:fighterLook?sessLeft===0:undefined, nums,
+      start: fighterLook?parseHHMM(log[actualStartKey]?.manual?log[actualStartKey].at:null, null):startMin, actualStart:log[actualStartKey], priorEvidence:props.sessionEvidence?.(isoPlus(shownIso,-7)), end: ended ? parseHHMM(ended.at, null) : null, endTs:ended?.ts, allowLogTime:fighterLook, allExercises:fighterLook?sessLeft===0:undefined, incompleteExercises:fighterLook?sessLeft:undefined, nums,
       week: days ? { done: days.filter((d) => d.state === "done").length, total: days.filter((d) => d.state !== "rest").length } : null });
     const el = <WorkoutSummary S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[actualStartKey]:{at:value,manual:true,d:shownIso}});setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
     const to = typeof document !== "undefined" ? document.querySelector(".o8-root") || document.body : null;

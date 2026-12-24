@@ -6,6 +6,7 @@ import { C, dsp, bdy, mno, big, cap, RAD, FS, Icon, Card, Btn } from "./ui.jsx";
 import { Trend, Spark } from "./charts.jsx";
 import { weekNumbers, isoAdd, mondayOf, shortDate } from "./progress.jsx";
 import { bestSet } from "./metrics.js";
+import { exerciseDisplayName } from "./exercise-names.js";
 const round = (v, n=1) => Number.isFinite(v) ? Number(v.toFixed(n)) : null;
 const signed = (v) => (v>0?"+":v<0?"−":"") + Math.abs(round(v));
 const finite = (x) => x!=null && x!=="" && Number.isFinite(Number(x));
@@ -54,7 +55,7 @@ export function periodReport({log,isoOf,today,modeOf,bw,period,sessionEvidence})
   const previousStart=period==="month"?isoAdd(start,-28):isoAdd(start,-7);
   const previousEnd=period==="month"?isoAdd(start,-1):isoAdd(previousStart,days-1);
   const now=weekNumbers(log,isoOf,start,today,modeOf,bw),was=weekNumbers(log,isoOf,previousStart,previousEnd,modeOf,bw);
-  const bests=Object.values(now.lifts).map(L=>{const prior=bestSet(log,L.id,start,isoOf,L.md,bw);return prior&&L.best.score>prior.score+1e-9?{...L.best,n:L.n||L.id,id:L.id,md:L.md,prior}:null;}).filter(Boolean);
+  const bests=Object.values(now.lifts).map(L=>{const prior=bestSet(log,L.id,start,isoOf,L.md,bw);return prior&&L.best.score>prior.score+1e-9?{...L.best,n:exerciseDisplayName(L.id,L.n),id:L.id,md:L.md,prior}:null;}).filter(Boolean);
   const todayEvidence=sessionEvidence?.(today);
   const open=!!todayEvidence?.scheduled&&!sessionState(todayEvidence,workingByLift(log,today,isoOf)).complete;
   const pairs=[];
@@ -138,8 +139,12 @@ export default function PerformanceCentre({lines,weights,body,morning,weekStats,
         {report.workload.reason?<div style={{...subStyle(),marginTop:4}}>{report.workload.reason}</div>:<div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",marginTop:4}}><div style={subStyle()}>Previously {report.workload.was.toLocaleString("en-GB")} kg · {report.workload.pairs} matching completed {report.workload.pairs===1?"session":"sessions"} only</div><div style={{...big,fontSize:FS.lead,fontWeight:800,color:C.chalk,flexShrink:0}}>{report.workload.now.toLocaleString("en-GB")} kg</div></div>}
       </div>
       <div style={{borderTop:"1px solid "+C.line,paddingTop:10}}>
-        <div style={cap(C.moss)}>PERSONAL BESTS · {report.bests.length}</div>
-        {report.bests.length?report.bests.map(b=><div key={b.id} style={{...bdy,fontSize:FS.body,color:C.chalk,marginTop:7}}><b>{b.n}</b> · {b.md==="bw"?b.r+" reps":(b.md==="add"?"+":"")+b.w+" kg × "+b.r} <span style={{color:C.moss}}>{b.md==="bw"?"NEW COUNT BEST":"ESTIMATED STRENGTH BEST"}</span></div>):<div style={{...subStyle(),marginTop:6}}>{report.now.sets?"No new bests against older records in this period.":"Log completed sets to establish your history."}</div>}
+        <div data-testid="weekly-bests">
+          {report.bests.length?[["Estimated strength bests",report.bests.filter(b=>b.md!=="bw")],["Count bests",report.bests.filter(b=>b.md==="bw")]].filter(([,rows])=>rows.length).map(([heading,rows],i)=><div key={heading} style={{marginTop:i?12:0}}>
+            <div style={{...bdy,fontSize:FS.meta,fontWeight:800,color:C.moss}}>{heading} · {rows.length}</div>
+            {rows.map(b=><div key={b.id} data-testid="weekly-best-row" style={{...bdy,fontSize:FS.body,color:C.chalk,marginTop:7}}><b>{b.n}</b> · {b.md==="bw"?b.r+" reps":(b.md==="add"?"+":"")+b.w+" kg × "+b.r}</div>)}
+          </div>):<><div style={{...bdy,fontSize:FS.meta,fontWeight:800,color:C.moss}}>Personal bests · 0</div><div style={{...subStyle(),marginTop:6}}>{report.now.sets?"No new bests against older records in this period.":"Log completed sets to establish your history."}</div></>}
+        </div>
       </div>
       <div style={{...subStyle(),marginTop:12}}>Training volume measures workload, not improvement by itself.</div>
     </Card>

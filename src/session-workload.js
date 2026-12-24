@@ -34,7 +34,7 @@ export function compareWorkload({log,day,priorDay,current,previous,isoOf,modeOf,
   const a=workingByLift(log,day,isoOf),b=workingByLift(log,priorDay,isoOf);
   const A=sessionState(current,a),B=sessionState(previous,b);
   const no=reason=>({comparison:null,reason});
-  if(!A.complete)return no(A.reason);
+  if(!A.complete)return {...no(A.reason), currentIncomplete: A.planned>0 && (A.done<A.planned || current.allExercises===false)};
   if(!B.complete)return no(label+" wasn't completed");
   const aw=expectedWeighted(current,modeOf),bw=expectedWeighted(previous,modeOf);
   if(ids(aw)!==ids(bw))return no("different lifts from "+label);

@@ -1,0 +1,40 @@
+name: Revision 14 review evidence
+on:
+  push:
+    branches: [fighter-interface-revision-14]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/checkout@v5
+        with:
+          ref: 64ce5787c53492832a87a051310705ef16ed519f
+          path: baseline-r13
+      - name: Compare the real app and component screens without deploying
+        run: |
+          npm install --prefix "$RUNNER_TEMP/review-r14-tools" --no-save playwright@1.56.1
+          ln -s "$GITHUB_WORKSPACE/node_modules" baseline-r13/node_modules
+          for d in . baseline-r13; do
+            cp review-r14/harness.jsx "$d/review-evidence.jsx"
+            printf '%s' '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><script type="module" src="/review-evidence.jsx"></script></body></html>' > "$d/review-evidence.html"
+          done
+          (cd baseline-r13 && ../node_modules/.bin/vite --host 127.0.0.1 --port 4176 > /tmp/rev13.log 2>&1) &
+          ./node_modules/.bin/vite --host 127.0.0.1 --port 4177 > /tmp/rev14.log 2>&1 &
+          for p in 4176 4177; do for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$p/optimal-8/review-evidence.html" >/dev/null && break || sleep 1; done; done
+          cp review-r14/capture.mjs "$RUNNER_TEMP/review-r14-tools/capture.mjs"
+          node "$RUNNER_TEMP/review-r14-tools/capture.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: revision-14-evidence
+          path: ${{ runner.temp }}/revision-14-evidence/
+          retention-days: 7
