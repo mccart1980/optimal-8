@@ -20,6 +20,19 @@ const options={viewport:{width:390,height:844},deviceScaleFactor:2,timezoneId:"E
 const SPP={booked:false,classic:false,spp:true,fitness:"moderate",rounds:6,mins:3,rest:60,weighIn:"before",emphasis:"none"};
 const settings={macroBase:1,iron:false,sound:false,autoRest:false,medStage:1,breathStage:1,hardLevel:1,sitLen:30,v12:true,v16:true,start:"2026-10-26",imStart:"2026-10-26",rangeStart:"2026-10-26",levelStart:"2026-10-26",program:"prep",easyPeak:"180",theme:"dark",colours:"fighter",welcome:false,plans:[{from:"2026-10-26",made:"2026-10-25",inputs:{...SPP,spp:false}},{from:"2026-11-02",made:"2026-11-01",inputs:{...SPP,restart:true}}],season:SPP};
 const fake=d=>new Date("2026-12-14T"+d+":00Z");
+// Vite can reload on first module optimisation. A DOM assertion before a
+// screenshot is not sufficient: wait again, and reject blank/transient frames.
+async function stableScreenshot(page,ready,path,clip=null){
+ for(let attempt=0;attempt<5;attempt++){
+  await page.waitForTimeout(1100);
+  await ready.waitFor({state:"visible"});
+  try{
+   const png=clip?await clip.screenshot({animations:"disabled"}):await page.screenshot({animations:"disabled"});
+   if(png.length>40000){writeFileSync(path,png);return}
+  }catch(e){if(attempt===4)throw e}
+ }
+ throw Error("Screenshot failed visual-content size gate: "+path);
+}
 async function timing(rev,port,peek){
  const ctx=await browser.newContext({...options,isMobile:true,hasTouch:true});const page=await ctx.newPage();page.setDefaultTimeout(15000);
  const base="http://127.0.0.1:"+port+"/optimal-8/", key="mSw7-mon-actual-start";
@@ -92,7 +105,7 @@ try{
        const names=await bests.locator("b").allTextContents();
        assert(JSON.stringify(names)===JSON.stringify(["Back squat","Romanian deadlift","Bench press","Push press","Trap bar deadlift","Weighted chin-up"]),"E2 six exact exercise names, no codes");
      }
-     await report.screenshot({path:join(OUT,rev+"-"+name+".png"),animations:"disabled"});
+     await stableScreenshot(page,weekly,join(OUT,rev+"-"+name+".png"),report);
    }else{
      await page.getByTestId("workout-summary").waitFor();
      if(rev==="14"){
@@ -100,7 +113,7 @@ try{
        assert(line.includes((yet?"Not comparable yet: ":"Not comparable: ")+reason),name+" correct current/definitive reason");
        if(name==="not-all-exercises")assert((await page.getByTestId("sum-sets").innerText()).includes("1 planned exercise not done"),"E3 actual unfinished card count");
      }
-     await page.screenshot({path:join(OUT,rev+"-"+name+".png"),animations:"disabled"});
+     await stableScreenshot(page,page.getByTestId("workout-summary"),join(OUT,rev+"-"+name+".png"));
    }
   }
   if(rev==="14")for(const id of ["getup_1","getup_2"]){
