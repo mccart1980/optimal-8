@@ -4,7 +4,7 @@ import { play, cueFor, beatAt, rehearse, previewCue, previewCountdown, stopAudit
 import { holdScreen, screenRefused } from "./screen.js";
 import { Welcome } from "./welcome.jsx";
 import "./storage.js"; // installs window.storage (localStorage-backed)
-import { NATIVE_TIMER_KEY, recoverNativeTimer, nativeTimerSnapshot, timerEndAt } from "./native-timer-state.js";
+import { NATIVE_TIMER_KEY, recoverNativeTimer, nativeTimerSnapshot, nativeTimerAlerts, nativeActivityState } from "./native-timer-state.js";
 import {
   C, soft, FONTS, RAD, Icon, CheckDot, dsp, bdy, mno, buzz, r25, num, DAYS, DSH, iso, mondayOf, parseISO, todayKey, addDays, weeksApart, addWeeks, fmtDate,
   load, save, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, TEXT_STEPS, stepScale, THEME_STEPS, applyTheme, COLOUR_STEPS, coloursNow,
@@ -1337,7 +1337,7 @@ export const timerSteps = (kind, o) => steps(kind, o);
 export const SAY_AFTER = 1300;
 /* the sound found off this many looks running (a fifth of a second each) before the timer says so: never a flicker as the phone starts it */
 export const MUTE_AFTER = 3;
-function useTimer(sound) {
+function useTimer(sound,liveClock) {
   const [t, setT] = useState(null);
   const [open, setOpen] = useState(false);
   const [nativeTimerReady,setNativeTimerReady] = useState(import.meta.env.MODE !== "native");
@@ -1374,9 +1374,13 @@ function useTimer(sound) {
     if(import.meta.env.MODE!=="native"||!nativeTimerReady)return;
     if(!t)save(NATIVE_TIMER_KEY,null);
     else save(NATIVE_TIMER_KEY,nativeTimerSnapshot(t,endRef.current));
-    import("./native-timekeeper.js").then(({queueEndAlert})=>queueEndAlert(sound?timerEndAt(t,endRef.current):null,t?.kind==="rest")).catch(()=>{});
+    import("./native-timekeeper.js").then(({queueTimerAlerts,queueLiveActivity})=>{
+      const alerts=sound?nativeTimerAlerts(t,endRef.current,BELL_KINDS.includes(t?.kind)):[];
+      const state=nativeActivityState(t,endRef.current,liveClock===true);
+      return Promise.all([queueTimerAlerts(alerts),queueLiveActivity(state)]);
+    }).catch(()=>{});
     // Running clocks only write on a phase/control change, not each visual second.
-  },[nativeTimerReady,t?.i,t?.run,t?.done,t?.steps,t?.run?null:t?.left,t?.title,sound]);
+  },[nativeTimerReady,t?.i,t?.run,t?.done,t?.steps,t?.run?null:t?.left,t?.title,sound,liveClock]);
 
   /* the parts of a timer are said out loud as they start: on a timer of rounds, as each round starts and ends and at its minutes; on any other, each part of 10 seconds or more */
   const say = useCallback((text) => { if (!sound) return; clearTimeout(sayRef.current);
@@ -3964,7 +3968,7 @@ function NativeTimerAlertSettings(){
   const [status,setStatus]=useState("");
   const refresh=()=>import("./native-timekeeper.js").then(({timerAlertPermission})=>timerAlertPermission()).then(r=>setStatus(r.enabled?(r.sounds?"Timer alerts allowed.":"Alerts allowed; iPhone notification sounds are off."):"Timer alerts not enabled.")).catch(()=>setStatus("Timer alerts unavailable."));
   useEffect(()=>{refresh();},[]);
-  return <div style={{marginTop:12}}><Lab>Locked-screen end alert</Lab><Note>Allow a notification when the clock ends, even if the phone is locked. Focus and notification settings can silence it. The full countdown still needs real-device verification.</Note><Btn small s={{width:"100%"}} on={async()=>{try{const {requestTimerAlerts}=await import("./native-timekeeper.js");await requestTimerAlerts();await refresh();}catch{setStatus("Open iPhone Settings to check notification permission.");}}}>ALLOW TIMER ALERTS</Btn><Note>{status}</Note></div>;
+  return <div style={{marginTop:12}}><Lab>Locked-screen timer alerts</Lab><Note>Allow a bell notification at the end of a rest or session and at boxing round transitions, even if the phone is locked. Focus and notification settings can silence it. The full countdown still needs real-device verification.</Note><Btn small s={{width:"100%"}} on={async()=>{try{const {requestTimerAlerts}=await import("./native-timekeeper.js");await requestTimerAlerts();await refresh();}catch{setStatus("Open iPhone Settings to check notification permission.");}}}>ALLOW TIMER ALERTS</Btn><Note>{status}</Note></div>;
 }
 
 function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt, openRestClock, canReplace }) {
@@ -4104,6 +4108,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="cycle"} id={fighterSettings && !category ? "cycle-detail" : "cycle"} title="Rest clock">
+        {import.meta.env.MODE==="native" ? <Toggle on={st.nativeLiveClock===true} set={()=>upd({nativeLiveClock:st.nativeLiveClock!==true})} n="Lock Screen timer" s="Show the total time left in a Live Activity on compatible iPhones (iOS 16.2 or later). No personal workout detail is shown."/> : null}
         <Toggle last on={!!st.autoRest} set={() => upd({ autoRest: !st.autoRest })} n="Auto rest clock" s="Logging a set starts that exercise's rest countdown by itself." />
         <RestQuick onStart={openRestClock} settings />
         </SetCard>
@@ -4405,7 +4410,7 @@ export default function App() {
   const [moreSub, setMoreSub] = useState("menu");
   const [devScale, setDevScale] = useState(1);
   const probeRef = useRef(null);
-  const T = useTimer(st.sound);
+  const T = useTimer(st.sound,st.nativeLiveClock);
 
   /* The phone's own text size, measured once off a probe styled with the
      system body font, multiplied by the app's own three steps. */

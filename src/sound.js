@@ -485,7 +485,7 @@ function mediaCue(name) {
   } catch(e) {return false;}
 }
 export function play(name) {
-  if(import.meta.env.MODE==="native" && ["warn","tick","bell1"].includes(name)){
+  if(import.meta.env.MODE==="native" && ["warn","tick","bell1","bell2","bell3","done"].includes(name)){
     const requested=Date.now();
     import("./native-timekeeper.js").then(({playNativeCue})=>playNativeCue(name,nativeLoud)).then(()=>{nativeAudioReady=true;},()=>{
       nativeAudioReady=false;if(Date.now()-requested<=LATE)playWeb(name);

@@ -36,6 +36,8 @@ jobs:
           grep -q 'href="/icons/apple-touch-icon.png?v=' dist-native/index.html
           grep -q 'src="/icons/icon-512.png"' dist-native/index.html
           test -s ios/App/App/TimerBell.caf
+          test -s ios/App/App/TimerRoundBell.caf
+          test -s ios/App/App/TimerDoneBell.caf
           test ! -f dist-native/sw.js
           test ! -f dist-native/registerSW.js
           test -s dist-native/uniform/getup_2-u1/quarter.mp4
@@ -53,6 +55,7 @@ jobs:
           xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/fighter-iphone" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcode.log" 2>&1 || { tail -n 120 "$RUNNER_TEMP/xcode.log"; exit 1; }
           tail -n 8 "$RUNNER_TEMP/xcode.log"
+          test -d "$RUNNER_TEMP/fighter-iphone/Build/Products/Debug-iphonesimulator/App.app/PlugIns/TimerWidget.appex"
           du -sh "$RUNNER_TEMP/fighter-iphone/Build/Products/Debug-iphonesimulator/App.app"
       - name: Launch the real simulator app with its bundled assets
         run: |
@@ -80,11 +83,14 @@ jobs:
           sleep 8
           xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/native-proof/relaunch.png"
           xcrun simctl shutdown "$DEVICE"
+      - name: Keep concise build evidence
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-proof"
+          if test -f "$RUNNER_TEMP/xcode.log"; then tail -n 200 "$RUNNER_TEMP/xcode.log" > "$RUNNER_TEMP/native-proof/xcode-tail.log"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-iphone-proof
-          path: |
-            ${{ runner.temp }}/native-proof/
-            ${{ runner.temp }}/xcode.log
+          path: ${{ runner.temp }}/native-proof/
           retention-days: 7

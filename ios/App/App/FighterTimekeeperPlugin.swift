@@ -12,12 +12,14 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "permission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestPermission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "scheduleEnd", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "schedulePlan", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancelEnd", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "playCue", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "impact", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise)
     ]
     private let alertID = "fighter.timer.end"
+    private var timerAlertIDs:[String] { [alertID]+(0..<48).map{"fighter.timer.boundary."+String($0)} }
     private var players: [AVAudioPlayer] = []
     private var hapticGeneration = 0
     private func allowed(_ settings: UNNotificationSettings) -> Bool {
@@ -53,12 +55,43 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
     }
+    @objc func schedulePlan(_ call: CAPPluginCall) {
+        guard let raw=call.getArray("alerts"),raw.count<=48 else {call.reject("Invalid timer alert plan.");return}
+        let allowedKinds:Set<String>=["rest-end","timer-end","round-start","round-end"]
+        var events:[(Double,String)]=[]
+        for value in raw {
+            guard let item=value as? [String:Any],let at=item["at"] as? Double,at.isFinite,
+                  let kind=item["kind"] as? String,allowedKinds.contains(kind) else {call.reject("Invalid timer alert.");return}
+            events.append((at,kind))
+        }
+        let center=UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers:timerAlertIDs)
+        center.getNotificationSettings { settings in
+            guard self.allowed(settings) else {call.resolve(["scheduled":false]);return}
+            let descriptions=["rest-end":"Rest over.","timer-end":"Timer complete.","round-start":"Round starts.","round-end":"Round over."]
+            func add(_ index:Int,_ count:Int) {
+                if index>=events.count {call.resolve(["scheduled":count>0,"count":count]);return}
+                let (at,kind)=events[index],delay=at/1000-Date().timeIntervalSince1970
+                guard delay>0 else {add(index+1,count);return}
+                let content=UNMutableNotificationContent()
+                content.title="Optimal Fighter";content.body=descriptions[kind] ?? "Timer."
+                let filename=kind=="timer-end" ? "TimerDoneBell.caf" : kind=="round-end" ? "TimerRoundBell.caf" : "TimerBell.caf"
+                content.sound=settings.soundSetting == .enabled ? UNNotificationSound(named:UNNotificationSoundName(rawValue:filename)) : nil
+                let request=UNNotificationRequest(identifier:"fighter.timer.boundary."+String(index),content:content,trigger:UNTimeIntervalNotificationTrigger(timeInterval:max(1,delay),repeats:false))
+                center.add(request){error in
+                    if error != nil {center.removePendingNotificationRequests(withIdentifiers:self.timerAlertIDs);call.reject("Could not schedule timer alerts.");return}
+                    add(index+1,count+1)
+                }
+            }
+            add(0,0)
+        }
+    }
     @objc func cancelEnd(_ call: CAPPluginCall) {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers:[alertID])
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers:timerAlertIDs)
         call.resolve()
     }
     @objc func playCue(_ call: CAPPluginCall) {
-        let names=["tick":"steel","warn":"clacker","bell1":"bell"]
+        let names=["tick":"steel","warn":"clacker","bell1":"bell","bell2":"TimerRoundBell","bell3":"TimerDoneBell","done":"TimerDoneBell"]
         guard let name=call.getString("name"),let file=names[name] else {call.reject("Unknown recorded cue.");return}
         let loud=call.getBool("loud") == true
         DispatchQueue.main.async {
@@ -67,7 +100,8 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
                 // Respect the ring switch in mix mode; loud mode still mixes with other music.
                 try audio.setCategory(loud ? .playback : .ambient,mode:.default,options:loud ? [.mixWithOthers] : [])
                 try audio.setActive(true)
-                guard let url=Bundle.main.url(forResource:file,withExtension:"mp3",subdirectory:"public/timekeeper") else {call.reject("Cue missing.");return}
+                let nativeBell=file.hasPrefix("Timer")
+                guard let url=Bundle.main.url(forResource:file,withExtension:nativeBell ? "caf":"mp3",subdirectory:nativeBell ? nil:"public/timekeeper") else {call.reject("Cue missing.");return}
                 let player=try AVAudioPlayer(contentsOf:url)
                 self.players.removeAll{!$0.isPlaying}
                 self.players.append(player)

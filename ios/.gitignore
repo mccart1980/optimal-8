@@ -13,3 +13,6 @@ App/App/capacitor.config.json
 App/App/config.xml
 
 App/App/TimerBell.caf
+
+App/App/TimerRoundBell.caf
+App/App/TimerDoneBell.caf

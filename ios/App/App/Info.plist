@@ -22,6 +22,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Show your latest resting heart rate, heart rate variability and body weight in Fighter. These readings stay on this phone and are not automatically added to your training records or uploaded.</string>
 	<key>LSRequiresIPhoneOS</key>

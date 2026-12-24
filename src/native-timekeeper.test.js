@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {makeEndAlertQueue} from "./native-timekeeper.js";
+import {makeEndAlertQueue,makeSerialNativeQueue} from "./native-timekeeper.js";
 describe("native end alert ordering",()=>{
   it("serialises timer extension, pause and restart so the final deadline wins",async()=>{
     let release,waiting=new Promise(r=>release=r),calls=[];
@@ -14,4 +14,12 @@ describe("native end alert ordering",()=>{
     await expect(q(123)).rejects.toThrow("not available");
     await q(null);expect(cancels).toBe(1);
   });
+});
+
+it("serialises a Live Activity update then ends it, so stale state cannot win",async()=>{
+ let release;const wait=new Promise(r=>release=r),calls=[];
+ const queue=makeSerialNativeQueue(async v=>{calls.push(v);if(v.active)await wait});
+ const a=queue({active:true,remaining:12}),b=queue({active:false});
+ await Promise.resolve();expect(calls).toEqual([{active:true,remaining:12}]);
+ release();await Promise.all([a,b]);expect(calls.at(-1)).toEqual({active:false});
 });

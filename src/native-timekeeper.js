@@ -14,3 +14,10 @@ export const timerAlertPermission=()=>native.permission();
 export const playNativeCue=(name,loud)=>native.playCue({name,loud});
 export const nativeImpact=(pattern)=>native.impact({pattern:Array.isArray(pattern)?pattern:[pattern]});
 export const nativeKeepAwake=(enabled)=>native.keepAwake({enabled});
+export function makeSerialNativeQueue(fn){
+ let pending=Promise.resolve();
+ return value=>{const job=pending.then(()=>fn(value));pending=job.catch(()=>{});return job;};
+}
+const live=registerPlugin("FighterLiveActivity");
+export const queueTimerAlerts=makeSerialNativeQueue(alerts=>alerts.length?native.schedulePlan({alerts}):native.cancelEnd());
+export const queueLiveActivity=makeSerialNativeQueue(value=>live.sync(value));
