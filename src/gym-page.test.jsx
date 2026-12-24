@@ -118,7 +118,7 @@ describe("the GYM page (brief 61)", () => {
     [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(v.getAttribute("width")).toBe("60"));
   });
 
-  it("Fighter makes the same human front and back muscle map a larger feature before the running order", async () => {
+  it("Fighter preserves the larger human map, with an immediately discoverable shortcut before running order", async () => {
     await at(2026, 12, 14, 9, 30, {}, { colours: "fighter" });
     fireEvent.click(tile("GYM"));
     const g = gym(), map = within(g).getByTestId("body-map");
@@ -129,7 +129,13 @@ describe("the GYM page (brief 61)", () => {
     expect(within(map).getByTestId("map-main").textContent).toMatch(/quads/);
     expect(map.querySelector('[data-muscle="chest"][data-lit="no"]')).not.toBeNull();
     expect(g.querySelector('[data-testid="session-hero"] img.o8-brand')).not.toBeNull();
-    expect(map.compareDocumentPosition(within(g).getByRole("region", { name: "The running order" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const link=within(g).getByTestId("gym-muscles-link"), order=within(g).getByRole("region",{name:"The running order"});
+    expect(link.compareDocumentPosition(order)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(order.compareDocumentPosition(map)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(link);
+    expect(within(g).getByTestId("gym-muscles-anchor")).toHaveFocus();
+    fireEvent.click(within(g).getByTestId("gym-memo-link"));
+    expect(within(g).getByTestId("gym-memo-anchor").querySelector("textarea")).toHaveFocus();
   });
 
   it("today's targets: the squat at the day's weight off the working max; the Romanian deadlift and the split squats at last time's; each with last time's sets", async () => {
@@ -214,10 +220,15 @@ describe("Fighter session-first dashboard and rest", () => {
     const dock=screen.getByTestId("timer-dock");
     expect(dock).toHaveAttribute("data-rest-state","recover");
     expect(within(dock).getByRole("button",{name:"Add 15 seconds"})).toBeInTheDocument();
-    fireEvent.click(within(dock).getByRole("button",{name:"Close timer"}));
-    expect(screen.queryByTestId("timer-dock")).not.toBeInTheDocument();
     fireEvent.click(within(card).getByTestId("undo-last-set"));
     expect(first).not.toHaveAttribute("data-set-logged");
+    expect(screen.queryByTestId("timer-dock")).not.toBeInTheDocument();
+    fireEvent.click(first);
+    fireEvent.click(within(card).getByTestId("manual-set-rest"));
+    fireEvent.click(within(card).getByTestId("undo-last-set"));
+    expect(first).not.toHaveAttribute("data-set-logged");
+    expect(screen.getByTestId("timer-dock")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByTestId("timer-dock")).getByRole("button",{name:"Close timer"}));
   });
   it("keeps the readiness check in Gym and continues to the exact exercise after answering it once", async()=>{
     await at(2026,12,14,9,30,{"o8s-log":LAST},{colours:"fighter"});

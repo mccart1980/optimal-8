@@ -1395,7 +1395,7 @@ function useTimer(sound) {
     return () => clearInterval(id);
   }, [t && t.run, t && t.i, t && t.steps]);
   const start = useCallback((preset) => { const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
-    setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, kind: preset.kind, done: false }); setOpen(preset.kind !== "rest"); cueNow(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
+    setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, restOwner: preset.restOwner || null, kind: preset.kind, done: false }); setOpen(preset.kind !== "rest"); cueNow(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
     if (st.length > 1) say(st[0].l); }, [cueNow, say]);
   const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
   const skip = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, [hush]);
@@ -1413,10 +1413,11 @@ function useTimer(sound) {
     setT(next);
   }, []);
   const close = useCallback(() => { hush(); setT(null); setOpen(false); }, [hush]);
+  const cancelRestFor = useCallback((owner) => { const cur=tRef.current; if(owner && cur?.kind==="rest" && cur.restOwner===owner)close(); }, [close]);
   /* the NO SOUND strip touched: the touch has given the sound back (sound.js, wake), so a tick says it's back; a rest already over goes */
   const unmute = useCallback(() => { const cur = tRef.current; muteRef.current = 0; cueNow("tick");
     if (!cur) return; if (cur.done && cur.kind === "rest") { setT(null); setOpen(false); } else setT(Object.assign({}, cur, { mute: false, missed: false })); }, [cueNow]);
-  return { t, open, setOpen, start, toggle, skip, reset, close, unmute, extendRest };
+  return { t, open, setOpen, start, toggle, skip, reset, close, cancelRestFor, unmute, extendRest };
 }
 
 /* ================================================================
@@ -1809,7 +1810,7 @@ function GymCard(props) {
 }
 /* the clocks started since the app opened, by day and card */
 const RAN = {};
-function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub }) {
+function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub }) {
   const b = card.b, it = card.item;
   const dkey = "m" + macro + "w" + week + "-" + day;
   const key = (id) => dkey + "-" + id;
@@ -1824,8 +1825,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const patchOut = (id, val) => setE(id, Object.assign({}, log[key(id)], { w: val }, engKind ? { kind: engKind, d: engDay } : {}));
   const restSecs = Number(card.rt) || 60;
   /* the power block's rest carries its three jumps or throws */
-  const startRest = (next) => { const preset=card.restT ? v(card.restT, rx) : { kind:"rest",opt:{secs:restSecs},title:"REST" };
-    startTimer(fighterCard && typeof next==="string" ? {...preset,next} : preset); };
+  const startRest = (next, restOwner) => { const preset=card.restT ? v(card.restT, rx) : { kind:"rest",opt:{secs:restSecs},title:"REST" };
+    startTimer(fighterCard && typeof next==="string" ? {...preset,next,...(restOwner?{restOwner}:{})} : preset); };
   const needsCal = b.calib && card.first !== false && ((rx.cal && rx[b.calib === "tbdl" ? "tb" : "pp"] && rx[b.calib === "tbdl" ? "tb" : "pp"].cal) || !num(maxes[b.calib]));
   const [calIn, setCalIn] = useState("");
   /* SHOW ME (brief 53): the moving figure for this exercise, if it has one, open or shut */
@@ -2019,13 +2020,14 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     /* Strength, Power and Physique's sets carry the exercise's name and the day, for NUMBERS */
     const tag = Object.assign(MODE.spp ? { n: card.n, d: engDay } : {}, rx.comeback ? { cb: 1 } : {});
     const put = (i, p) => { const next = rows.slice(); while (next.length < so.n) next.push({}); next[i] = Object.assign({}, next[i], p); setE(id, Object.assign({}, cur, { sets: next }, tag)); };
+    const restOwnerFor = i => dkey + "|" + card.key + "|" + id + "|" + i;
     const tap = (i) => { const r = rows[i] || {};
-      if (r.ok) { put(i, { ok: false }); return; }
+      if (r.ok) { put(i, { ok: false }); if(fighterCard)cancelRestFor?.(restOwnerFor(i)); return; }
       const d = { ok: true, r: r.r != null && r.r !== "" ? r.r : repNum, ...(fighterCard ? { loggedAt: Date.now() } : {}) };
       if (md !== "bw") d.w = r.w != null && r.w !== "" ? r.w : defW(i);
       put(i, d); buzz(30); if (autoRest !== false && card.rt !== 0) {
       const j=Array.from({length:so.n},(_,k)=>k).find(k=>k!==i && !rows[k]?.ok);
-      startRest(j==null ? "Exercise complete" : "Next: Set "+(j+1)+" of "+so.n);
+      startRest(j==null ? "Exercise complete" : "Next: Set "+(j+1)+" of "+so.n, fighterCard?restOwnerFor(i):null);
     } };
     const label = (i) => { const r = rows[i] || {}; const reps = r.r != null && r.r !== "" ? r.r : repNum; const w = md === "bw" ? "" : (r.w != null && r.w !== "" ? r.w : defW(i));
       const rs = reps ? reps + unit : (sec ? "hold" : "go");
@@ -2105,12 +2107,12 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const quickRow=quickI>=0?(rows[quickI]||{}):{};
     const quickW=quickI>=0?(quickRow.w!=null&&quickRow.w!==""?quickRow.w:defW(quickI)):"";
     const quickR=quickI>=0?(quickRow.r!=null&&quickRow.r!==""?quickRow.r:repNum):"";
-    const stepVal=(field,value,delta)=>{const k=Number(value);if(!Number.isFinite(k)||quickI<0)return;
+    const stepVal=(field,value,delta)=>{const k=Number(value);if(value==null||String(value).trim()===""||!Number.isFinite(k)||quickI<0)return;
       put(quickI,{[field]:String(Math.max(0,Math.round((k+delta)*100)/100))});};
     const quickEdit=quickI<0?null:<div data-testid="quick-set-edit" style={{display:"grid",gap:10}}>
       <div style={{...dsp,fontSize:FS.body,fontWeight:800}}>Edit set {quickI+1}</div>
       {md!=="bw"?<div><Input label={md==="add"?"Added weight (kg)":"Weight (kg)"} v={quickW} on={val=>put(quickI,{w:val})}/>
-      <div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-weight-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" weight by "+stepKg+" kg"} onClick={()=>stepVal("w",quickW,sg*stepKg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}{stepKg} kg</button>)}</div>
+      <div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-weight-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" weight by "+stepKg+" kg"} disabled={quickW==null||String(quickW).trim()===""||!Number.isFinite(Number(quickW))} onClick={()=>stepVal("w",quickW,sg*stepKg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}{stepKg} kg</button>)}</div>
       {quickRow.w!=null&&quickRow.w!==""&&String(quickRow.w)!==String(quickRow.wok)&&weightOff(quickRow.w,rowRef)?<WeightAsk testid={"quick-weight-check"} text={weightAsk(quickRow.w,rowRef,rowFrom)} on={()=>put(quickI,{wok:String(quickRow.w)})}/>:null}</div>:null}
       <div><Input label={sec?"Seconds":unit===" m"?"Metres":"Reps"} v={quickR} on={val=>put(quickI,{r:val})}/>
       {String(quickR).trim()!==""&&Number.isFinite(Number(quickR))?<div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-reps-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" "+(sec?"seconds":unit===" m"?"metres":"reps")+" by 1"} onClick={()=>stepVal("r",quickR,sg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}1</button>)}</div>:null}</div>
@@ -2231,7 +2233,7 @@ function Today(props) {
     calis, taper, rangeWeek, campLabel, peakHR, setEasyPeak,
     morning, setMorning, weekDates, st, imRec, setTick,
     checkA, setCheckA, readNow, checkStored, q1, mFlag, trainedPrev, openTool, sound, soundMode, setSound, flowAt, setFlowAt, photoPrompt,
-    fday, setFday, menu, cook, fuelPhase, stopTimer, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage, toPage,
+    fday, setFday, menu, cook, fuelPhase, stopTimer, cancelRestFor, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage, toPage,
   } = props;
 
   const fighterLook = coloursNow(st.colours) === "fighter";
@@ -2845,7 +2847,7 @@ function Today(props) {
   const gymLeft = gymAt >= 0 ? gymAll.slice(gymAt).reduce((a, x) => a + ((x.mins || 0) + (x.tr || 0)) * squeeze, 0) : 0;
   const progLine = gymAt >= 0 ? "Exercise " + (gymAt + 1) + " of " + gymAll.length + (gymLeft >= 1 ? " · about " + Math.round(gymLeft) + " min left" : "") : null;
   const zonePanel = o8Zone && cur && (cur.easy || (cur.gym && isEasyTimer(cur.gym.timer))) ? <EasyZonePanel peak={peakHR} onSave={setEasyPeak} /> : null;
-  const gp = { rx, week, macro, day, log, setLog, maxes, bw, ready: effReady, startTimer: startZ, stopTimer, autoRest, calis, st, openTool, onSetMax, weekDates, wt, slot };
+  const gp = { rx, week, macro, day, log, setLog, maxes, bw, ready: effReady, startTimer: startZ, stopTimer, cancelRestFor, autoRest, calis, st, openTool, onSetMax, weekDates, wt, slot };
 
   /* ---------------- HOME: the day at a glance ---------------- */
   const sessList = sessItems.filter((x) => x.id !== "S:sleep" && x.id !== "S:blank" && x.id !== "S:ill" && (!fighterLook || pageOf(x)==="GYM"));
@@ -3049,8 +3051,13 @@ function Today(props) {
               {!checkOpen&&gymCheckOpen?<BigBtn on={()=>openGymAt(sessList.find(x=>x.id===pendingGym.current&&!x.done)||gymNext)} c={C.accent} fill s={{marginTop:12}}>CONTINUE TO WORKOUT</BigBtn>:null}
             </div>
           </Card>:null}
+
+          {fighterLook&&!gymCheckOpen&&!noSess?<div data-testid="gym-quick-links" style={{display:"grid",gridTemplateColumns:worked.main.length?"repeat(2,minmax(0,1fr))":"1fr",gap:8,marginBottom:12}}>
+            {worked.main.length?<button data-testid="gym-muscles-link" onClick={()=>{const target=document.querySelector('[data-testid="gym-muscles-anchor"]');target?.focus?.({preventScroll:true});target?.scrollIntoView?.({block:"start"});}} style={{...dsp,background:C.card,border:"1px solid "+C.line,color:C.chalk,minHeight:52,borderRadius:RAD.m,display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"8px",fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}><Icon n="body" size={20} c={C.accent}/>Muscles worked</button>:null}
+            <button data-testid="gym-memo-link" onClick={()=>{const target=document.querySelector('[data-testid="gym-memo-anchor"]');target?.scrollIntoView?.({block:"start"});target?.querySelector("textarea")?.focus?.({preventScroll:true});}} style={{...dsp,background:C.card,border:"1px solid "+C.line,color:C.chalk,minHeight:52,borderRadius:RAD.m,display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"8px",fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}><Icon n="book" size={20} c={C.accent}/>Gym memo{note?.trim()?<span aria-label="Memo saved" style={{color:C.good}}>✓</span>:null}</button>
+          </div>:null}
           {<RunningOrder sections={gymSections} compact={fighterLook}/> }
-          {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" compact={!fighterLook} feature={fighterLook} /> : null}
+          {worked.main.length ? <div data-testid="gym-muscles-anchor" tabIndex={-1} style={{scrollMarginTop:96,outlineOffset:3}}><BodyMap main={worked.main} also={worked.also} title="What today works" compact={!fighterLook} feature={fighterLook} /></div> : null}
           
           <Targets targets={targets} />
           {gymOther.length ? <DayRows items={gymOther} curId={isToday && cur ? cur.id : null} onPick={(it) => fighterLook?openGymAt(it):openAt(it)}
@@ -3059,14 +3066,14 @@ function Today(props) {
             onPick={(it) => fighterLook?openGymAt(it):openAt(it)}
             onTick={(it) => { if(fighterLook&&checkOpen&&!it.done){showGymReadiness(it);return;} const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} />
           {endRow}
-          <Card>
+          <div data-testid="gym-memo-anchor" style={{scrollMarginTop:96}}><Card>
             <Input label={noSess ? "WAKE" : fightDayOf(rx, day) ? "THE BELL" : "SESSION START"} v={startStr} on={(val) => { const n = Object.assign({}, log); n[startKey] = { w: val }; setLog(n); }} ph={hhmm(clock.def)} type="text" />
             <label style={{ display: "block", marginTop: 12 }}>
               <span style={Object.assign({}, mno, { display: "block", fontSize: T3, fontWeight: 600, color: C.ash, marginBottom: 6 })}>SESSION NOTES</span>
               <textarea value={note || ""} onChange={(e) => setNote(e.target.value)}
                 style={Object.assign({}, bdy, { width: "100%", minHeight: 96, background: C.ink, border: "1px solid " + C.line, borderRadius: RAD.m, color: C.chalk, fontSize: T3, padding: 12, resize: "vertical" })} />
             </label>
-          </Card>
+          </Card></div>
         </DayPage>
         <DayPage k="EVENING" hidden={page !== "EVENING"} onBack={() => openPage(null)}>{groups.EVENING.length ? rows("EVENING") : none("Nothing on tonight.")}</DayPage>
         <DayPage k="FOOD" hidden={page !== "FOOD"} onBack={() => openPage(null)}>
@@ -4695,7 +4702,7 @@ export default function App() {
     swapped: !!swapMap[dk], setSwapped: (val) => setSwapMap(Object.assign({}, swapMap, { [dk]: val })),
     box: boxMap[dk] || "", setBox: (val) => setBoxMap(Object.assign({}, boxMap, { [dk]: val })),
     note: notes[dk] || "", setNote: (val) => setNotes(Object.assign({}, notes, { [dk]: val })),
-    openProto: setProto, startTimer: T.start, stopTimer: T.close, openPlates: setPlates, onSetMax, autoRest: st.autoRest,
+    openProto: setProto, startTimer: T.start, stopTimer: T.close, cancelRestFor: T.cancelRestFor, openPlates: setPlates, onSetMax, autoRest: st.autoRest,
     setHead: (f, rec) => setSt(Object.assign({}, st, { head: Object.assign({}, st.head, { [f]: rec }) })),
     weekStats, addBody,
     calis, setCalis, taper: taperNow, checkA, setCheckA, readNow, checkStored, q1, mFlag, trainedPrev,

@@ -53,10 +53,11 @@ describe("the body map on the page", () => {
     expect(container.querySelectorAll('[data-lit="main"]').length).toBeGreaterThan(0);
   });
 
-  it("with it, the muscle body: a front and a back, the red picture over the resting one, beating", async () => {
+  it("with it, an immediate highlighted human fallback, then the muscle body in front and back", async () => {
     pretend();
-    const { container, getByRole } = render(<BodyMap main={["quads", "glutes"]} also={["hamstrings"]} title="What today works" />);
-    expect(container.querySelectorAll('[data-map-body="wait"]').length).toBe(2);
+    const { container, getByRole, rerender } = render(<BodyMap main={["quads", "glutes"]} also={["hamstrings"]} title="What today works" />);
+    expect(container.querySelectorAll('svg[role="img"]').length).toBe(2);
+    expect(container.querySelectorAll('[data-muscle="quads"][data-lit="main"]').length).toBeGreaterThan(0);
     await waitFor(() => expect(container.querySelectorAll('[data-map-body="drawn"]').length).toBe(2));
     expect(container.querySelector('[data-lit]')).toBeNull();
     expect(getByRole("img", { name: "Front of the body: quads, glutes worked" })).toBeTruthy();
@@ -71,6 +72,12 @@ describe("the body map on the page", () => {
     });
     const sw = (k) => container.querySelector('[data-testid="map-' + k + '"] span').style.background;
     expect([sw("main"), sw("also")]).toEqual(["rgb(240, 68, 58)", "rgb(217, 119, 108)"]);
+    // When the day changes, do not flash the previous day's studio figure.
+    rerender(<BodyMap main={["glutes"]} also={[]} title="What today works" />);
+    expect(container.querySelectorAll('svg[role="img"]').length).toBe(2);
+    expect(container.querySelectorAll('[data-muscle="quads"][data-lit="main"]').length).toBe(0);
+    expect(container.querySelectorAll('[data-muscle="glutes"][data-lit="main"]').length).toBeGreaterThan(0);
+    await waitFor(()=>expect(container.querySelectorAll('[data-map-body="drawn"]').length).toBe(2));
   });
 
   it("it's drawn four times, bare: the front and the back, each with the main work red and at rest", async () => {
