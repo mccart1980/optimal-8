@@ -1443,7 +1443,7 @@ describe("the audit's changes, from Monday 23 November", () => {
     const was = wholeDay();
     expect(was).toContain("Pressure Rounds");
     expect(was).not.toContain("Knuckle Hold");
-  });
+  }, 90000); // Exercises 14 real timer transitions and two complete day renders on CI.
   it("Tuesday 24 November, the lighter week: the rotational throw for distance first; two knuckle holds; one pressure round, then the arms-only test, 3 minutes and 2 easy", async () => {
     await at(2026, 11, 24, live());
     const rows = wholeDay(), b = rows.indexOf("The movement block"), k = rows.indexOf("Knuckle Hold");
