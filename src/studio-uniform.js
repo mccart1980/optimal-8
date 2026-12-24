@@ -291,4 +291,10 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 140) Chat A: the cable turn-in, eight 3/4 pictures (three in-betweens added) and five side pictures with the machine behind the camera */
   cable_in: clip("cable_in", "FRONT SHOULDER / CHEST",
     "The hand nearer the machine, elbow on the towel at your ribs: turn the forearm in until your hand reaches your stomach"),
+  /* (brief 141) Turkish get-up, both levels (Chat B): level 1 with the shoe on the fist, level 2 with the kettlebell in both views;
+     the leg sweep, the rise to kneeling and the stand-up are joined with clean switches */
+  getup_1: clip("getup_1", "SHOULDER / ARM / ABS",
+    "A shoe balanced on your fist: onto the elbow, the hand, hips up, sweep the leg back to kneel, stand; then back down the same way"),
+  getup_2: clip("getup_2", "SHOULDER / ARM / ABS",
+    "The weight points at the ceiling all the way: onto the elbow, the hand, hips up, sweep the leg back to kneel, stand; then back down"),
 });
