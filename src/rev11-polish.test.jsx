@@ -25,7 +25,8 @@ describe("Revision 11 number credibility",()=>{
  it("compares workload only for matching weighted lifts on the same weekday",()=>{
   const s=(w,r)=>({sets:[{w,r,ok:true}]});
   const log={"mSw6-mon-squat":{d:"2026-12-07",...s(105,5)},"mSw7-mon-squat":{d:"2026-12-14",...s(125,5)}};
-  const args={log,day:"2026-12-14",modeOf:()=>"kg",bw:80,plan:[{id:"squat",planned:1,done:1}]};
+  const plan=[{id:"squat",planned:1,done:1}];
+  const args={log,day:"2026-12-14",modeOf:()=>"kg",bw:80,plan,priorEvidence:{plan,allExercises:true}};
   expect(workoutSummary(args).loadComparison).toEqual({d:"2026-12-07",previous:525,delta:100});
   expect(workoutSummary({...args,log:{...log,"mSw7-mon-rdl":{d:"2026-12-14",...s(80,5)}}}).loadComparison).toBeNull();
  });
