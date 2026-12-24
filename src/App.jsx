@@ -33,6 +33,7 @@ import {
 import { Lines, CheckTaps } from "./today.jsx";
 import { workoutSummary, isoPlus } from "./summary.js";
 import { parseFighterBackup } from "./backup-check.js";
+import { NativeAccountPanel } from "./native-account-ui.jsx";
 import { WorkoutSummary } from "./summary-ui.jsx";
 import { CardHead, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
 import { weightOff, weightAsk } from "./cardwords.js";
@@ -3965,7 +3966,7 @@ function NativeTimerAlertSettings(){
   return <div style={{marginTop:12}}><Lab>Locked-screen end alert</Lab><Note>Allow a notification when the clock ends, even if the phone is locked. Focus and notification settings can silence it. The full countdown still needs real-device verification.</Note><Btn small s={{width:"100%"}} on={async()=>{try{const {requestTimerAlerts}=await import("./native-timekeeper.js");await requestTimerAlerts();await refresh();}catch{setStatus("Open iPhone Settings to check notification permission.");}}}>ALLOW TIMER ALERTS</Btn><Note>{status}</Note></div>;
 }
 
-function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt, openRestClock }) {
+function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt, openRestClock, canReplace }) {
   useEffect(() => () => stopAudition(), []);
   const [io, setIo] = useState(""); const [showIo, setShowIo] = useState(false); const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState(""); const fileRef = useRef(null);
@@ -4182,6 +4183,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="backup"} id="backup" title="Backup">
+          {import.meta.env.MODE==="native" && category==="backup" ? <NativeAccountPanel canReplace={canReplace} onExportSafety={shareOrDownload}/> : null}
           {/* (brief 64) when the last backup was made on this phone */}
           <div data-testid="backed-at" style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: backedAt ? C.chalk : C.warn, marginBottom: 8 })}>{backedAt ? "Last backup on this phone: " + fmtDate(backedAt) : "No backup made on this phone yet."}</div>
         <div style={{ display: "flex", gap: 6 }}>
@@ -4198,6 +4200,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: "none" }} aria-hidden="true" tabIndex={-1}
           onChange={async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
             try { const txt = await readTextFile(f); JSON.parse(txt); importData(txt); } catch (err) { setMsg("That file isn't a Fighter backup."); } }} />
+        {import.meta.env.MODE==="native"?<Note>Manual restore or reset pauses automatic account backup. Review your records before enabling it again.</Note>:null}
         <Note>Save a .json backup in Files or send it to yourself. Keep it somewhere separate from this app. Restoring replaces the records on this device; export the current records first. The backup includes sets, readiness, memos, food, measurements, settings and photos.</Note>
         {msg ? <Note c={C.chalk}>{msg}</Note> : null}
         {showIo ? <div style={{ marginTop: 8 }}>
@@ -4869,7 +4872,8 @@ export default function App() {
     if (typeof window.storage?.setMany === "function") {
       // Native storage commits the whole restore atomically before replacing visible state.
       const values=Object.fromEntries(writes.map(([setter,value])=>[setter.storeKey,JSON.stringify(value)]));
-      window.storage.setMany(values).then(()=>{writes.forEach(([setter,value])=>setter.applyState(value));success();},()=>toast("Restore failed. Your previous records are unchanged.","bad"));
+      const pauseBackup = import.meta.env.MODE==="native" ? import("./native-account-runtime.js").then(({getNativeAccountRuntime})=>getNativeAccountRuntime()?.controller.disableBackup()) : Promise.resolve();
+      pauseBackup.then(()=>window.storage.setMany(values)).then(()=>{writes.forEach(([setter,value])=>setter.applyState(value));success();},()=>toast("Restore failed. Your previous records are unchanged.","bad"));
     } else Promise.all(writes.map(([setter,value])=>setter(value))).then(results=>{if(results.every(x=>x===true))success();else toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");});
   } catch (e) { toast("That isn't a Fighter backup. Nothing was changed.", "bad"); } };
 
@@ -5248,7 +5252,7 @@ export default function App() {
                   </div>) : null}
                 {moreSub === "guide" ? <LiveGuide blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
-                {moreSub === "settings" ? <Settings openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
+                {moreSub === "settings" ? <Settings canReplace={()=>!busyRef.current} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
                     season={season} openProfile={(id) => setTool({ kind: "profile", lifts: [{ id }] })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}
                     comeback={{ on: cbOn, can: !!curRow && (curRow.program === "spp" || (curRow.program === "camp" && curRow.id !== "FW")), start: startComeback, end: endComeback }} /> : null}

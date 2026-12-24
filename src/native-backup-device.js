@@ -1,0 +1,44 @@
+import {parseFighterBackup} from "./backup-check.js";
+const META="o8s-account-sync",SAFETY="o8s-account-safety";
+// Exactly the manual export's training records. Credentials, sync bookkeeping,
+// ephemeral timers/navigation and future HealthKit-only data are excluded.
+export const BACKUP_FIELDS=Object.freeze({
+ st:"o8s-settings",done:"o8s-done",log:"o8s-log",maxes:"o8s-maxes",maxHist:"o8s-maxhist",body:"o8s-body",
+ readyMap:"o8s-ready",sparMap:"o8s-spar",swapMap:"o8s-swap",boxMap:"o8s-box",notes:"o8s-notes",forge:"o8s-forge",fweek:"o8s-fweek",
+ hwLog:"o8s-hw",imDay:"o8s-imday",imSit:"o8s-imsit",imHard:"o8s-imhard",imWk:"o8s-imwk",calis:"o8s-calis",
+ morning:"o8s-morning",photos:"o8s-photos",fuel:"o8s-fuel",flowAt:"o8s-flow",fdays:"o8s-fday",menuAll:"o8s-menu",
+ cook:"o8s-cook",foods:"o8s-foods",shop:"o8s-shop",tape:"o8s-tape",eat:"o8s-eat"
+});
+const keys=new Set(Object.values(BACKUP_FIELDS));
+const listKeys=new Set(["maxHist","body","forge","hwLog","imSit","imHard","foods","tape"]);
+const defaultFor=k=>k==="fweek"?1:k==="fuel"||k==="cook"?null:listKeys.has(k)?[]:{};
+const parse=(json,fallback)=>json==null?fallback:JSON.parse(json);
+export function createNativeBackupDevice(storage){
+ const readMeta=async()=>parse((await storage.get(META))?.value,null);
+ return {
+  isTrainingChange:changed=>changed.some(k=>keys.has(k)),
+  readMeta,
+  writeMeta:m=>storage.set(META,JSON.stringify(m)),
+  readSafety:async()=>parse((await storage.get(SAFETY))?.value,null),
+  async snapshot(){
+    const raw=await storage.snapshot("o8s-"),out={};
+    for(const [field,key] of Object.entries(BACKUP_FIELDS))out[field]=parse(raw[key],defaultFor(field));
+    // No uninitialised welcome/empty profile can be backed up automatically.
+    if(!raw[BACKUP_FIELDS.st])throw Error("Training profile not yet ready");
+    return parseFighterBackup(JSON.stringify(out));
+  },
+  async restoreAtomically(snapshot,meta,previous){
+    const d=parseFighterBackup(JSON.stringify(snapshot));
+    // This path restores modern account snapshots. Older browser backups
+    // continue through the existing manual migration/import screen.
+    if(!d.done||!d.log)throw Error("Account backup is not a current app snapshot");
+    const values=Object.fromEntries(Object.entries(BACKUP_FIELDS).map(([field,key])=>[key,JSON.stringify(field in d?d[field]:defaultFor(field))]));
+    values[META]=JSON.stringify(meta);values[SAFETY]=JSON.stringify(previous);values["o8s-migrated"]="true";
+    await storage.transaction(values,["o8s-native-timer","o8s-view"]);
+  },
+  async eraseLocal(){
+    const raw=await storage.snapshot();
+    await storage.transaction({},Object.keys(raw).filter(k=>/^o[5-8]s?-[a-zA-Z0-9-]+$/.test(k)));
+  },
+ };
+}

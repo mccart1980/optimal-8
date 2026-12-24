@@ -43,5 +43,6 @@ final class FighterBridgeController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(FighterStorePlugin())
         bridge?.registerPluginInstance(FighterTimekeeperPlugin())
+        bridge?.registerPluginInstance(FighterAccountVaultPlugin())
     }
 }

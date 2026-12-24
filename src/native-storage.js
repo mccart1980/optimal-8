@@ -5,11 +5,14 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 export function createNativeStorage(bridge, initial = {}) {
   let records = Object.assign(Object.create(null), initial);
   let pending = Promise.resolve();
+  const listeners=new Set();
   const enqueue = (change) => {
     const job = pending.then(async () => {
       await bridge.write(change);
       for (const [key,value] of Object.entries(change.values || {})) records[key] = value;
       for (const key of change.remove || []) delete records[key];
+      const keys=[...Object.keys(change.values||{}),...(change.remove||[])];
+      for(const listener of listeners){try{listener(keys)}catch{}}
     });
     pending = job.catch(() => {});
     return job;
@@ -17,6 +20,9 @@ export function createNativeStorage(bridge, initial = {}) {
   return {
     async get(key) { await pending; return Object.hasOwn(records,key) ? {key,value:records[key]} : null; },
     async list(prefix="") { await pending; return {keys:Object.keys(records).filter(k=>k.startsWith(prefix))}; },
+    async snapshot(prefix=""){await pending;return Object.fromEntries(Object.entries(records).filter(([k])=>k.startsWith(prefix)));},
+    subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener);},
+    transaction(values={},remove=[]){return enqueue({values:Object.fromEntries(Object.entries(values).map(([k,v])=>[k,String(v)])),remove:[...remove]});},
     set(key,value) { return enqueue({values:{[key]:String(value)}}); },
     delete(key) { return enqueue({remove:[key]}); },
     setMany(values) {

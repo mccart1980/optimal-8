@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F20000000000000000000005 /* FighterAccountVaultPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* FighterAccountVaultPlugin.swift */; };
 		F20000000000000000000004 /* TimerBell.caf in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* TimerBell.caf */; };
 		F20000000000000000000003 /* FighterTimekeeperPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* FighterTimekeeperPlugin.swift */; };
 		F20000000000000000000002 /* FighterStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* FighterStorePlugin.swift */; };
@@ -23,6 +24,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		F10000000000000000000005 /* FighterAccountVaultPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterAccountVaultPlugin.swift; sourceTree = "<group>"; };
 		F10000000000000000000004 /* TimerBell.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = TimerBell.caf; sourceTree = "<group>"; };
 		F10000000000000000000003 /* FighterTimekeeperPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterTimekeeperPlugin.swift; sourceTree = "<group>"; };
 		F10000000000000000000002 /* FighterStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterStorePlugin.swift; sourceTree = "<group>"; };
@@ -73,6 +75,7 @@
 			isa = PBXGroup;
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
+				F10000000000000000000005 /* FighterAccountVaultPlugin.swift */,
 				F10000000000000000000004 /* TimerBell.caf */,
 				F10000000000000000000003 /* FighterTimekeeperPlugin.swift */,
 				F10000000000000000000002 /* FighterStorePlugin.swift */,
@@ -173,6 +176,7 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				F20000000000000000000005 /* FighterAccountVaultPlugin.swift in Sources */,
 				F20000000000000000000003 /* FighterTimekeeperPlugin.swift in Sources */,
 				F20000000000000000000002 /* FighterStorePlugin.swift in Sources */,
 				F20000000000000000000001 /* FighterRecordStore.swift in Sources */,

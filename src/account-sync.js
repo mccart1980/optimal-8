@@ -1,0 +1,132 @@
+// Offline-first, explicit account binding. The server version is a compare-and-
+// swap guard, not a last-write-wins rule. All synced data starts as a durable
+// local snapshot. Retry the same operation after a lost response.
+const plain=v=>v&&typeof v==="object"&&!Array.isArray(v);
+function canonical(v){
+  if(Array.isArray(v))return v.map(canonical);
+  if(plain(v))return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));
+  return v;
+}
+const detachedMeta=()=>({accountId:null,enabled:false,revision:0,fingerprint:null,pending:null,conflict:null});
+export async function snapshotFingerprint(snapshot){
+  const text=JSON.stringify(canonical(snapshot));
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,"0")).join("");
+}
+export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now}){
+  let serial=Promise.resolve();
+  const run=fn=>{const job=serial.then(fn);serial=job.catch(()=>{});return job;};
+  const say=(status,extra={})=>{const result={status,...extra};onStatus(result);return result;};
+  const meta=async()=>({...detachedMeta(),...(await device.readMeta()||{})});
+  const session=async()=>{const s=await vault.read();if(!s||typeof s.token!=="string"||!s.account?.id||s.expiresAt<=now())throw Object.assign(Error("Sign in again"),{status:401});return s;};
+  async function signedIn(){
+    const s=await session(),m=await meta();
+    if(m.accountId!==s.account.id)throw Error("This phone holds a different athlete's records.");
+    return {s,m};
+  }
+  async function authorize(create,email,password){
+    const previous=await meta();
+    if(create&&previous.accountId)throw Error("This phone is already bound to an athlete. Use that account.");
+    const s=await (create?api.register(email,password):api.login(email,password));
+    if(!s?.account?.id||typeof s?.token!=="string"||!Number.isFinite(s.expiresAt))throw Error("Invalid account session");
+    if(previous.accountId&&previous.accountId!==s.account.id){
+      await api.logout(s.token).catch(()=>{});
+      throw Error("These saved records belong to a different athlete. Nothing has been uploaded.");
+    }
+    // Signing in is not backup consent. A bound profile remains local.
+    try{await device.writeMeta({...previous,accountId:s.account.id,enabled:false});await vault.write(s);}
+    catch(e){await api.logout(s.token).catch(()=>{});await vault.clear().catch(()=>{});throw e;}
+    return say("signed-in",{account:s.account});
+  }
+  async function sync(){
+    let {s,m}=await signedIn();
+    if(m.conflict!==null&&m.conflict!==undefined)return say("conflict",{revision:m.conflict});
+    if(!m.enabled)return say("off");
+    try{
+      // At most two operations per wake. If a local edit happens during a
+      // request, the next local-change or resume event sends the newer version.
+      for(let pass=0;pass<2;pass++){
+        const snapshot=await device.snapshot(),fingerprint=await snapshotFingerprint(snapshot);
+        if(!m.pending&&m.fingerprint===fingerprint)return say("backed-up",{revision:m.revision,updatedAt:m.updatedAt});
+        if(!m.pending){
+          m={...m,pending:{operationId:crypto.randomUUID(),expectedRevision:m.revision,snapshot,fingerprint}};
+          await device.writeMeta(m); // save before the network can see the operation
+        }
+        const p=m.pending,result=await api.putBackup(s.token,{expectedRevision:p.expectedRevision,operationId:p.operationId,snapshot:p.snapshot});
+        if(!Number.isSafeInteger(result.revision)||result.revision!==p.expectedRevision+1)throw Error("Invalid backup version");
+        m={...m,revision:result.revision,fingerprint:p.fingerprint,pending:null,updatedAt:result.updatedAt||now()};
+        await device.writeMeta(m);
+        if(await snapshotFingerprint(await device.snapshot())===m.fingerprint)return say("backed-up",{revision:m.revision,updatedAt:m.updatedAt});
+      }
+      return say("pending");
+    }catch(e){
+      if(e.status===409){const conflict=e.revision??-1;await device.writeMeta({...m,conflict});return say("conflict",{revision:conflict});}
+      if(e.status===401)return say("sign-in-required");
+      return say("pending",{message:"Saved on this phone. Backup has not been confirmed."});
+    }
+  }
+  return {
+    signIn:(email,password)=>run(()=>authorize(false,email,password)),
+    register:(email,password)=>run(()=>authorize(true,email,password)),
+    async status(){
+      const m=await meta();
+      try {const s=await session();if(m.accountId!==s.account.id)throw Error("Profile mismatch");return {account:s.account,enabled:m.enabled,revision:m.revision,updatedAt:m.updatedAt||null,pending:!!m.pending,conflict:m.conflict??null};}
+      catch{return {account:null,enabled:false,pending:!!m.pending,bound:!!m.accountId};}
+    },
+    enableBackup:(consent)=>run(async()=>{
+      if(consent!==true)throw Error("Backup requires explicit consent");
+      const {s,m}=await signedIn();
+      const remote=await api.getBackup(s.token);
+      if(remote.revision!==m.revision){await device.writeMeta({...m,enabled:false,conflict:remote.revision});return say("conflict",{revision:remote.revision});}
+      await device.writeMeta({...m,enabled:true,conflict:null});
+      return sync();
+    }),
+    disableBackup:()=>run(async()=>{const m=await meta();await device.writeMeta({...m,enabled:false});return say("off");}),
+    syncNow:()=>run(sync),
+    checkRemote:()=>run(async()=>{const {s}=await signedIn();const r=await api.getBackup(s.token);return {revision:r.revision,updatedAt:r.updatedAt,hasBackup:!!r.snapshot};}),
+    // A restore always needs a specific displayed revision and explicit action.
+    // The device transaction must include a safety snapshot and sync metadata.
+    restoreRemote:({revision,confirmed})=>run(async()=>{
+      requireConfirm(confirmed);
+      const {s,m}=await signedIn(),r=await api.getBackup(s.token);
+      if(r.revision!==revision||!r.snapshot)return say("conflict",{revision:r.revision});
+      const previous=await device.snapshot(),fingerprint=await snapshotFingerprint(r.snapshot);
+      await device.restoreAtomically(r.snapshot,{...m,accountId:s.account.id,enabled:false,revision:r.revision,fingerprint,pending:null,conflict:null,updatedAt:r.updatedAt},previous);
+      return say("restored",{revision:r.revision});
+    }),
+    keepLocal:({revision,confirmed})=>run(async()=>{
+      requireConfirm(confirmed);
+      const {s,m}=await signedIn(),r=await api.getBackup(s.token);
+      if(r.revision!==revision)return say("conflict",{revision:r.revision});
+      // A newly chosen compare-and-swap version; a third device may still win
+      // before the next PUT, and that is another conflict, never a blind write.
+      await device.writeMeta({...m,enabled:true,revision:r.revision,pending:null,fingerprint:null,conflict:null});
+      return sync();
+    }),
+    signOut:()=>run(async()=>{
+      const m=await meta();await device.writeMeta({...m,enabled:false});
+      let revoked=false;
+      try{const s=await session();await api.logout(s.token);revoked=true;}catch{}
+      await vault.clear();
+      return say("signed-out",{revoked});
+    }),
+    deleteAccount:({password,confirmed})=>run(async()=>{
+      requireConfirm(confirmed);const {s,m}=await signedIn();
+      // Disable future automatic uploads before deleting the server account.
+      await device.writeMeta({...m,enabled:false});
+      const r=await api.deleteAccount(s.token,password);
+      if(!r.deleted)throw Error("Deletion not confirmed");
+      let localCleanup=true;
+      try{await vault.clear();await device.writeMeta({...detachedMeta(),accountId:m.accountId,deleted:true});}catch{localCleanup=false;}
+      return say("deleted",{localCleanup}); // local records deliberately retained for explicit export/reset
+    }),
+    eraseLocal:({confirmed})=>run(async()=>{
+      requireConfirm(confirmed);
+      const stored=await vault.read();if(stored&&stored.expiresAt>now())throw Error("Sign out before removing this phone's records");
+      if(stored)await vault.clear();
+      await device.eraseLocal();
+      return say("local-erased");
+    }),
+  };
+}
+function requireConfirm(confirmed){if(confirmed!==true)throw Error("Explicit choice required");}

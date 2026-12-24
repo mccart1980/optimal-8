@@ -12,7 +12,8 @@
     "test:library": "vitest run src/library.test.jsx",
     "test:proof": "vitest run src/builder.test.js src/proof.test.jsx src/spp.test.js src/weight.test.js src/weight-food.test.js src/weight-ui.test.jsx src/routines.test.jsx src/evening.test.jsx src/easyzone.test.jsx src/boxes.test.jsx",
     "build:native": "vite build --mode native",
-    "sync:ios": "npm run build:native && cap sync ios && node native-proof/prepare-bell.mjs"
+    "sync:ios": "npm run build:native && cap sync ios && node native-proof/prepare-bell.mjs",
+    "test:accounts": "node --test accounts-dev/*.test.mjs"
   },
   "dependencies": {
     "@capacitor/core": "8.7.2",

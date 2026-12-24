@@ -19,7 +19,9 @@ jobs:
       - name: Check production security advisories
         run: npm audit --omit=dev --audit-level=high
       - name: Verify app restore and storage transactions
-        run: npx vitest run src/native-storage.test.js src/native-restore-ui.test.jsx src/native-timer-state.test.js src/native-timekeeper.test.js src/native-timer-ui.test.jsx
+        run: npx vitest run src/native-storage.test.js src/native-restore-ui.test.jsx src/native-timer-state.test.js src/native-timekeeper.test.js src/native-timer-ui.test.jsx src/native-account-ui.test.jsx
+      - name: Verify local synthetic accounts and conflict-safe backups
+        run: npm run test:accounts
       - name: Verify actual Swift file storage
         run: |
           swiftc ios/App/App/FighterRecordStore.swift native-proof/StoreProof.swift -o "$RUNNER_TEMP/store-proof"
