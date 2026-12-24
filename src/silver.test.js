@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { C, THEMES, SILVER, COLOUR_STEPS, coloursNow, FONTS } from "./ui.jsx";
+import { C, THEMES, SILVER, FIGHTER, COLOUR_STEPS, coloursNow, FONTS } from "./ui.jsx";
 
 /* ================================================================
    BRIEF 90 — SILVER AND BLACK. The dark look's other colours, and the
@@ -22,8 +22,9 @@ const kebab = (s) => s.replace(/[A-Z0-9]/g, (m) => "-" + m.toLowerCase());
 const S = SILVER;
 
 describe("silver and black", () => {
-  it("the setting: SILVER unless BLUE is picked", () => {
-    expect(COLOUR_STEPS.map((x) => x[0])).toEqual(["silver", "blue"]);
+  it("the setting: SILVER unless BLUE or FIGHTER is picked", () => {
+    expect(COLOUR_STEPS.map((x) => x[0])).toEqual(["silver", "blue", "fighter"]);
+    expect(coloursNow("fighter")).toBe("fighter");
     expect([coloursNow(undefined), coloursNow(""), coloursNow("silver"), coloursNow("blue")]).toEqual(["silver", "silver", "silver", "blue"]);
   });
   it("every colour the dark look has, the page the studio clips' black, neutral, with silver for the accent", () => {
@@ -64,9 +65,9 @@ describe("silver and black", () => {
   });
   it("the page before the first paint: silver unless the setting says BLUE, with the bar at the top and the start-up screen the same black", () => {
     const html = read("index.html");
-    expect(html).toMatch(/root\.setAttribute\("data-colours", blue \? "blue" : "silver"\)/);
+    expect(html).toMatch(/root\.setAttribute\("data-colours", fighter \? "fighter" : blue \? "blue" : "silver"\)/);
     expect(html).toMatch(/blue = s\.colours === "blue"/);
-    expect(html).toMatch(/setAttribute\("content", light \? "#F3F4F6" : blue \? "#0B0F14" : "#0B0B0C"\)/);
+    expect(html).toMatch(/setAttribute\("content", light \? "#F3F4F6" : fighter \? "#0C0D10" : blue \? "#0B0F14" : "#0B0B0C"\)/);
     expect(html).toMatch(/html\[data-colours="silver"\], html\[data-colours="silver"\] body \{ background: #0B0B0C; \}/);
     expect(html.indexOf('html[data-colours="silver"], html[data-colours="silver"] body')).toBeLessThan(html.indexOf('html[data-theme="light"], html[data-theme="light"] body'));
   });
@@ -74,5 +75,20 @@ describe("silver and black", () => {
     const app = read("src/App.jsx");
     expect(app).toMatch(/<Eye>Dark colours<\/Eye>\s*<div data-testid="colours-pick"><Seg opts=\{COLOUR_STEPS\} val=\{coloursNow\(st\.colours\)\} on=\{\(v\) => upd\(\{ colours: v \}\)\} \/><\/div>/);
     expect(app).toMatch(/applyTheme\(st\.theme, st\.colours\)/);
+  });
+});
+
+describe("Fighter crimson-and-steel appearance", () => {
+  it("retains all palette fields with legible text, distinct warning colours and accessible action text", () => {
+    expect(Object.keys(FIGHTER)).toEqual(Object.keys(SILVER));
+    ["chalk", "ash", "accent", "warn", "bad"].forEach((t) => ["ink", "bar", "card", "card2"].forEach((b) => expect([t, b, ratio(FIGHTER[t], FIGHTER[b]) >= 4.5]).toEqual([t, b, true])));
+    ["accent", "warn", "bad"].forEach((a) => expect(ratio(FIGHTER.on, FIGHTER[a])).toBeGreaterThanOrEqual(4.5));
+    expect(ratio("#101318", "#8CB6C5")).toBeGreaterThanOrEqual(4.5);
+    expect(FIGHTER.accent).toBe("#9AC6D4");
+    expect(FIGHTER.doneEdge).toBe(FIGHTER.accent);
+    expect(FIGHTER.accent).not.toBe(FIGHTER.bad);
+    expect(FONTS).not.toContain("background: #C52839 !important");
+    expect(FIGHTER.mapMain).toBe(SILVER.mapMain);
+    expect(FIGHTER.mapAlso).toBe(SILVER.mapAlso);
   });
 });

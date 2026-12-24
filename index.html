@@ -30,6 +30,7 @@
       .o8-splash img { display: block; width: 132px; height: 132px; border-radius: 29.5px; }
       /* (brief 90) silver and black, unless BLUE is picked: the page the studio clips' own black */
       html[data-colours="silver"], html[data-colours="silver"] body { background: #0B0B0C; }
+      html[data-colours="fighter"], html[data-colours="fighter"] body { background: #0C0D10; }
       html[data-theme="light"], html[data-theme="light"] body { background: #F3F4F6; }
       @media (prefers-color-scheme: light) {
         html[data-theme="auto"], html[data-theme="auto"] body { background: #F3F4F6; }
@@ -38,11 +39,11 @@
     <!-- the app's own setting, read before anything is drawn so the screen never flashes the wrong look: dark unless LIGHT is picked, or AUTO and the phone is light -->
     <script>
       (function () { try {
-        var s = JSON.parse(localStorage.getItem("o8s-settings") || "{}") || {}, t = s.theme, blue = s.colours === "blue", root = document.documentElement;
+        var s = JSON.parse(localStorage.getItem("o8s-settings") || "{}") || {}, t = s.theme, blue = s.colours === "blue", fighter = s.colours === "fighter", root = document.documentElement;
         root.setAttribute("data-theme", t === "light" || t === "auto" ? t : "dark");
-        root.setAttribute("data-colours", blue ? "blue" : "silver");
+        root.setAttribute("data-colours", fighter ? "fighter" : blue ? "blue" : "silver");
         var light = t === "light" || (t === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
-        document.querySelector('meta[name="theme-color"]').setAttribute("content", light ? "#F3F4F6" : blue ? "#0B0F14" : "#0B0B0C");
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", light ? "#F3F4F6" : fighter ? "#0C0D10" : blue ? "#0B0F14" : "#0B0B0C");
       } catch (e) {} })();
     </script>
   </head>

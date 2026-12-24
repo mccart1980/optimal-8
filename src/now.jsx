@@ -70,7 +70,7 @@ function Paras({ text }) {
     </span>));
 }
 
-export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles }) {
+export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, lead, compact }) {
   const entries = lib && lib.length ? lib : null;
   const descs = entries ? null : (Array.isArray(desc) ? desc : desc ? [desc] : []);
   const col = colour === C.bad ? C.bad : C.accent;
@@ -80,8 +80,9 @@ export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles }) {
   return (
     <div>
       {top ? <h2 data-testid="card-name" style={Object.assign({}, dsp, { margin: 0, fontSize: sub ? T2 : T1, fontWeight: 800, letterSpacing: sub ? -.3 : -.6, lineHeight: sub ? 1.2 : 1.1, color: C.chalk, overflowWrap: "anywhere" })}>{name}</h2> : null}
+      {top && lead ? lead : null}
       {top && pres && tiles && presTiles(pres) ? <PresTiles pres={pres} col={col} /> : null}
-      {top && pres && !(tiles && presTiles(pres)) ? <div data-testid="card-pres" style={Object.assign({}, mno, { marginTop: 10, fontSize: T2, fontWeight: 700, color: col, lineHeight: 1.3, overflowWrap: "anywhere" })}>{pres}</div> : null}
+      {top && pres && !(tiles && presTiles(pres)) ? <div data-testid="card-pres" style={Object.assign({}, mno, { marginTop: 10, fontSize: compact?FS.meta:T2, fontWeight: 700, color: col, lineHeight: 1.3, overflowWrap: "anywhere" })}>{pres}</div> : null}
       {words && entries ? entries.map((e, i) => (
         <div key={i} data-testid="card-lib" style={{ marginTop: 14 }}>
           {entries.length > 1 ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.chalk, marginBottom: 2 })}>{e.n}</div> : null}
@@ -96,7 +97,7 @@ export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles }) {
    quiet. Red and amber keep their meaning; any other colour is the accent. */
 export function BigBtn({ children, on, c, fill, dis, label, s, pressed, main }) {
   const t = toneOf(c || C.accent), quiet = t === C.accent || t === C.ash;
-  return <button onClick={on} disabled={dis} aria-label={label} aria-pressed={pressed} data-main={main ? "1" : undefined}
+  return <button className={fill && t === C.accent ? "o8-fighter-action" : undefined} onClick={on} disabled={dis} aria-label={label} aria-pressed={pressed} data-main={main ? "1" : undefined}
     style={Object.assign(bigBtn(fill ? (t === C.ash ? C.chalk : t) : quiet ? soft(C.ash) : soft(t), fill ? C.on : quiet ? C.chalk : t), { opacity: dis ? .38 : 1 }, s)}>{words(children)}</button>;
 }
 
@@ -107,17 +108,38 @@ export function BigBtn({ children, on, c, fill, dis, label, s, pressed, main }) 
    bar-speed field sits under the sets of the first work set only.
    `prev(i)`: what set i was last time, or nothing. `next`: the row the
    LOG SET button will log. */
-export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, bests }) {
-  const [open, setOpen] = useState(false);
+export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, bests, branded, editRow, bulkEdit, bulkWeight, bulkUnit, nextPending }) {
+  const [open, setOpen] = useState(false), [editing,setEditing]=useState(null), [bulkOpen,setBulkOpen]=useState(false);
+  const [bw,setBw]=useState(""),[br,setBr]=useState("");
+  const bulkValid=value=>String(value).trim()!==""&&Number.isFinite(Number(value))&&Number(value)>=0;
+  const applyBulk=()=>{const patch={};if(bulkWeight&&bulkValid(bw))patch.w=bw;if(bulkValid(br))patch.r=br;
+    if(Object.keys(patch).length){bulkEdit(patch);setBw("");setBr("");setBulkOpen(false);}};
+
   return (
-    <div style={{ marginTop: 16 }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <div className="o8-set-sheet" style={{ marginTop: 16 }}>
+      {branded?<div data-testid="workout-set-headings" style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) minmax(0,1fr) 44px",gap:5,alignItems:"center",margin:"0 8px 5px",...mno,fontSize:FS.meta,fontWeight:700,color:C.ash}}><span>Set</span><span>Previous</span><span>Today</span><span/></div>:<div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>}
+      {branded&&editRow?<div data-testid="set-edit-hint" style={{...bdy,fontSize:FS.meta,color:C.ash,margin:"0 8px 8px",lineHeight:1.3}}>Tap numbers to edit · circle to log</div>:null}
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {Array.from({ length: n }).map((_, i) => { const ok = !!(sets[i] && sets[i].ok), up = !ok && next === i, was = prev ? prev(i) : null;
+          if(branded)return <div key={i} style={{minWidth:0}}>
+            <div data-set-btn={i+1} data-set-logged={ok?"1":undefined} data-set-next={up?"1":undefined} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 44px",gap:2,alignItems:"stretch",width:"100%",minHeight:58,borderRadius:RAD.s,background:ok?soft(C.accent):C.raise,color:C.chalk,border:"1px solid "+(up?C.accent:ok?C.doneEdge:C.line),padding:"2px 4px"}}>
+              <button type="button" data-testid={!ok&&i===nextPending?"quick-adjust":"edit-set-"+(i+1)} aria-expanded={editing===i} aria-label={ok?"Correct logged set "+(i+1):i===nextPending?"Adjust next set":"Adjust set "+(i+1)} disabled={!editRow} onClick={()=>{setEditing(editing===i?null:i);setBulkOpen(false)}} style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) minmax(0,1fr)",gap:5,alignItems:"center",minWidth:0,minHeight:52,textAlign:"left",border:"none",borderRadius:RAD.s,background:editing===i?soft(C.accent):"transparent",color:C.chalk,padding:"5px 4px",cursor:editRow?"pointer":"default"}}>
+                <span data-set-caption style={{...mno,fontSize:FS.body,fontWeight:800,color:C.ash}}>{i+1}</span>
+                <span data-set-prev style={{...mno,fontSize:FS.meta,fontWeight:600,color:C.ash,overflowWrap:"normal"}}>{was||"—"}</span>
+                <span style={{minWidth:0}}><span data-set-label style={{...big,fontSize:FS.body,fontWeight:800,color:C.chalk,overflowWrap:"normal"}}>{label(i)}</span>
+                  {ok&&editRow?<span style={{display:"block",...mno,fontSize:FS.meta,color:C.accent,fontWeight:700,marginTop:3}}>{editing===i?"Done editing":"Correct set"}</span>:null}
+                  {ok&&bests?.includes(i)?<span data-set-best style={{display:"block",...mno,fontSize:FS.micro,color:C.warn,fontWeight:800}}>NEW BEST</span>:null}
+                </span>
+              </button>
+              <button type="button" data-set-log={i+1} aria-label={(ok?"Undo set ":"Log set ")+(i+1)} onClick={()=>{onTap(i);setEditing(null)}} style={{minWidth:44,minHeight:44,border:0,borderRadius:RAD.s,background:"transparent",color:C.chalk,display:"grid",placeItems:"center",cursor:"pointer",padding:0}}><CheckDot ok={ok} size={28}/></button>
+            </div>
+            {editing===i&&editRow?editRow(i):null}
+          </div>;
           return (
-            <button key={i} data-set-btn={i + 1} data-set-next={up ? "1" : undefined} onClick={() => onTap(i)} aria-label={(ok ? "Undo set " : "Set ") + (i + 1)}
+            <button key={i} data-set-btn={i + 1} data-set-logged={ok?"1":undefined} data-set-next={up ? "1" : undefined} onClick={() => onTap(i)} aria-label={(ok ? "Undo set " : "Set ") + (i + 1)}
               style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", minHeight: 68, borderRadius: RAD.m, cursor: "pointer", padding: "10px 14px",
                 background: ok ? soft(C.accent) : C.raise, color: C.chalk, border: "1.5px solid " + (up ? C.accent : ok ? C.doneEdge : "transparent") }}>
-              <span style={Object.assign({}, mno, { flexShrink: 0, minWidth: 58, fontSize: T3, fontWeight: 700, letterSpacing: .6, color: ok ? C.accent : C.ash })}>SET {i + 1}</span>
+              <span data-set-caption style={Object.assign({}, mno, { flexShrink: 0, minWidth: 58, fontSize: T3, fontWeight: 700, letterSpacing: .6, color: ok ? C.accent : C.ash })}>SET {i + 1}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span data-set-label style={Object.assign({}, big, { display: "block", fontSize: T2, fontWeight: 700, lineHeight: 1.2, color: C.chalk })}>{label(i)}</span>
                 {was ? <span data-set-prev style={Object.assign({}, mno, { display: "block", fontSize: T3, color: C.ash, lineHeight: 1.25, marginTop: 2 })}>{was}</span> : null}
@@ -127,12 +149,21 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, b
               <CheckDot ok={ok} size={32} />
             </button>); })}
       </div>
+      {branded&&bulkEdit?<div style={{marginTop:8}}>
+        <button data-testid="bulk-adjust" aria-expanded={bulkOpen} onClick={()=>{setBulkOpen(!bulkOpen);setEditing(null)}} style={{...dsp,minHeight:48,width:"100%",padding:8,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}>{bulkOpen?"Close":"Edit all sets"}</button>
+        {bulkOpen?<div style={{padding:8}}>
+          <div style={{...bdy,fontSize:FS.meta,color:C.chalk}}>Only unlogged sets change. Leave a field blank to keep its value.</div>
+          {bulkWeight?<Input label="All remaining weights (kg)" v={bw} on={setBw} ph="Keep current"/>:null}
+          <Input label={"All remaining "+bulkUnit.toLowerCase()} v={br} on={setBr} ph="Keep current"/>
+          <BigBtn fill c={C.accent} dis={!(bulkWeight&&bulkValid(bw))&&!bulkValid(br)} on={applyBulk} s={{marginTop:10}}>Apply to unlogged sets</BigBtn>
+        </div>:null}
+      </div>:null}
       {adjust ? (
         <div style={{ marginTop: 10 }}>
-          <button onClick={() => setOpen(!open)} aria-expanded={open} style={Object.assign({}, dsp, { background: soft(C.ash), border: "none", color: C.chalk, fontSize: T3, fontWeight: 700, letterSpacing: .4, borderRadius: RAD.m, minHeight: 52, padding: "8px 18px", cursor: "pointer" })}>{open ? "CLOSE" : "ADJUST"}</button>
+          <button onClick={() => setOpen(!open)} aria-expanded={open} style={Object.assign({}, dsp, { background: soft(C.ash), border: "none", color: C.chalk, fontSize: T3, fontWeight: 700, letterSpacing: .4, borderRadius: RAD.m, minHeight: 52, padding: "8px 18px", cursor: "pointer" })}>{open ? "CLOSE" : branded?"Edit all sets":"ADJUST"}</button>
           {open ? <div className="rise" style={{ marginTop: 10 }}>{adjust}</div> : null}
         </div>) : null}
-      {speed ? <div style={{ marginTop: 14 }}>{speed}</div> : null}
+      {speed ? branded?<details className="o8-workout-disclosure" style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,fontWeight:700,color:C.chalk,cursor:"pointer",minHeight:44,padding:"10px 0"}}>Bar speed &amp; targets</summary>{speed}</details>:<div style={{marginTop:14}}>{speed}</div> : null}
     </div>);
 }
 
@@ -158,7 +189,7 @@ export function WeightAsk({ testid, text, on }) {
 }
 
 /* ---------- a checklist: the warm-up, the weekly rows ---------- */
-export function Checklist({ rows, ticks, onTick, onShow }) {
+export function Checklist({ rows, ticks, onTick, onShow, compact }) {
   return (
     <div style={{ marginTop: 14 }}>
       {rows.map((r, i) => r.head
@@ -177,9 +208,10 @@ export function Checklist({ rows, ticks, onTick, onShow }) {
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, fontWeight: 700, color: ticks[i] ? C.ash : C.chalk })}>{r.n}{r.s ? <span style={Object.assign({}, mno, { fontWeight: 600, color: ticks[i] ? C.ash : C.accent })}>{"  " + r.s}</span> : null}</span>
               {r.level ? <span data-testid="row-level" style={Object.assign({}, mno, { display: "block", fontSize: T3, color: C.chalk, lineHeight: 1.4, marginTop: 4 })}>{r.level}</span> : null}
-              {r.text ? <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, color: C.ash, lineHeight: 1.5, marginTop: 4 })}>{r.text}</span> : null}
+              {r.text&&!compact ? <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, color: C.ash, lineHeight: 1.5, marginTop: 4 })}>{r.text}</span> : null}
             </span>
           </button>
+          {compact&&r.text?<details style={{margin:"0 0 6px 0",padding:"0 4px"}}><summary style={{...dsp,color:C.accent,fontSize:FS.meta,fontWeight:700,minHeight:44,padding:"10px 0",cursor:"pointer"}}>How to move</summary><p style={{...bdy,fontSize:FS.body,color:C.chalk,lineHeight:1.5,margin:"0 0 10px"}}>{r.text}</p></details>:null}
           {r.fig && onShow ? <ShowMeBtn row on={() => onShow(r.fig)} /> : null}
           </div>))}
     </div>);

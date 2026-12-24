@@ -1,52 +1,27 @@
-/* ================================================================
-   STORAGE SHIM
-   The original artifact ran inside claude.ai and used window.storage:
-     get(key)     -> Promise<{ key, value } | null>
-     set(key, v)  -> Promise<void>
-     delete(key)  -> Promise<void>
-     list(prefix) -> Promise<{ keys: string[] }>
-   This is the same API backed by localStorage, so load()/save() in
-   App.jsx work unchanged and the existing "o8s-…" keys are preserved.
-   If localStorage is unavailable (private mode, blocked cookies) it
-   quietly falls back to memory for the life of the page.
-   ================================================================ */
-const mem = new Map();
-
-function backing() {
-  try {
-    const t = "__o8s_probe__";
-    window.localStorage.setItem(t, "1");
-    window.localStorage.removeItem(t);
-    return window.localStorage;
-  } catch (e) {
-    return null;
+/* Local storage is synchronous and network-independent. Volatile values are
+   retained for export after a failure, but the caller MUST receive the error. */
+const mem=new Map(), deleted=new Set();
+function local(){try{return typeof window!=="undefined"?window.localStorage:null}catch{return null}}
+const storage={
+  async get(key){
+    if(deleted.has(key))return null;
+    if(mem.has(key))return {key,value:mem.get(key)};
+    let value=null;try{value=local()?.getItem(key)??null}catch{}
+    return value==null?null:{key,value};
+  },
+  async set(key,value){
+    const v=String(value);deleted.delete(key);
+    try{const ls=local();if(!ls)throw Error("Local storage unavailable");ls.setItem(key,v);mem.delete(key)}
+    catch(e){mem.set(key,v);throw e}
+  },
+  async delete(key){
+    mem.delete(key);try{const ls=local();if(!ls)throw Error("Local storage unavailable");ls.removeItem(key);deleted.delete(key)}
+    catch(e){deleted.add(key);throw e}
+  },
+  async list(prefix){
+    let keys=[];try{keys=Object.keys(local()||{})}catch{}
+    return {keys:[...new Set([...keys,...mem.keys()])].filter(k=>!deleted.has(k)&&k.startsWith(prefix||""))};
   }
-}
-
-const storage = {
-  async get(key) {
-    const ls = backing();
-    const value = ls ? ls.getItem(key) : mem.has(key) ? mem.get(key) : null;
-    if (value === null || value === undefined) return null;
-    return { key, value };
-  },
-  async set(key, value) {
-    const v = String(value);
-    const ls = backing();
-    if (ls) ls.setItem(key, v); else mem.set(key, v);
-  },
-  async delete(key) {
-    const ls = backing();
-    if (ls) ls.removeItem(key); else mem.delete(key);
-  },
-  async list(prefix) {
-    const p = prefix || "";
-    const ls = backing();
-    const all = ls ? Object.keys(ls) : Array.from(mem.keys());
-    return { keys: all.filter((k) => k.indexOf(p) === 0) };
-  },
 };
-
-if (typeof window !== "undefined" && !window.storage) window.storage = storage;
-
+if(typeof window!=="undefined"&&!window.storage)window.storage=storage;
 export default storage;

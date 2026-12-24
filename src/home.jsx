@@ -76,7 +76,7 @@ export function WeekLine({ nav }) {
   /* (brief 61) one line: the week and the programme. Tapped, the
      programme's dates, this week's, the weeks either side and every week. */
   return (
-    <div data-testid="week-card" style={{ marginBottom: 12 }}>
+    <div data-testid="week-card" className="o8-week-line" style={{ marginBottom: 12 }}>
       <button onClick={() => nav.setPickOpen(!nav.pickOpen)} aria-expanded={nav.pickOpen} aria-label="Pick a week"
         style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 48, padding: "4px 2px", background: "transparent", border: "none", cursor: "pointer", textAlign: "left", color: C.chalk }}>
         <span style={{ flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 2 }}>
@@ -109,6 +109,7 @@ export function WeekLine({ nav }) {
             </button>)}
           </div>
         </div>) : null}
+      {nav.pos && nav.pos.m > 1 ? <div className="o8-fighter-programme" aria-hidden="true"><div className="o8-fighter-rail"><div style={{width:(nav.pos.n/nav.pos.m*100)+"%"}}/></div></div>:null}
       {/* the seven days */}
       {nav.days && nav.days.length ? <div data-testid="day-strip" style={{ display: "flex", gap: 4, marginTop: 14 }}>
         {nav.days.map((d) => { const done = d.state === "done";
@@ -143,7 +144,7 @@ export function Readiness({ ready }) {
         <span data-testid="readiness-line" style={Object.assign({}, bdy, { flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.3 })}>{ready.line}</span>
         <span aria-hidden="true" style={{ color: C.ring, flexShrink: 0 }}><Icon n="right" size={18} w={2.2} /></span>
       </span>
-      {ready.nums && ready.nums.length ? <span data-testid="readiness-nums" style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.4, marginTop: 8 })}>{ready.nums.join(" · ")}</span> : null}
+      {ready.nums && ready.nums.length && !ready.pending ? <span data-testid="readiness-nums" style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.4, marginTop: 8 })}>{ready.nums.join(" · ")}</span> : null}
     </button>);
 }
 
@@ -155,7 +156,31 @@ const Ring = ({ v }) => { const c = 2 * Math.PI * 15;
       <circle cx="18" cy="18" r="15" fill="none" stroke={C.line} strokeWidth="4" />
       {v > 0 ? <circle cx="18" cy="18" r="15" fill="none" stroke={C.accent} strokeWidth="4" strokeLinecap="round" strokeDasharray={(c * Math.min(1, v)).toFixed(1) + " " + c.toFixed(1)} transform="rotate(-90 18 18)" /> : null}
     </svg>); };
-export function Tiles({ tiles, onOpen }) {
+export function Tiles({ tiles, onOpen, branded, hero, nextAction, setup, nextGym }) {
+  if (branded) {
+    const gym = tiles.find((t) => t.k === "GYM");
+    return <div data-testid="day-tiles" style={{display:"flex",flexDirection:"column",gap:10,marginBottom:12}}>
+      <div data-testid="fighter-day-shortcuts" aria-label="Daily areas" style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:6}}>
+        {tiles.map(t=><button key={t.k} data-day-shortcut={t.k} data-tile={t.k!=="GYM"?t.k:undefined} data-tile-done={t.done} data-tile-total={t.total} aria-label={"Open "+t.label} onClick={()=>onOpen(t.k)} style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:4,minHeight:56,minWidth:0,padding:"6px 1px",borderRadius:RAD.m,background:C.card,border:"1px solid "+C.line,color:C.ash,cursor:"pointer"}}><Icon n={t.icon} size={20}/><span style={Object.assign({},dsp,{fontSize:FS.micro,fontWeight:700,color:C.chalk})}>{t.label}</span>{t.total>0&&t.k!=="FOOD"?<span style={{...mno,color:C.ash,fontSize:FS.micro,lineHeight:1}}>{t.done}/{t.total}</span>:null}</button>)}
+      </div>
+      {gym?<section className="o8-gym-feature o8-fighter-hero" aria-label="Gym — today's training session" style={{background:C.card,border:"1px solid "+C.edge}}>
+        <img className="o8-brand o8-hero-portrait" src={import.meta.env.BASE_URL+"icons/icon-512.png"} alt="" />
+        <button data-tile="GYM" aria-label={"Open Gym: "+gym.title} data-tile-done={gym.done} data-tile-total={gym.total} onClick={()=>onOpen("GYM")} style={{display:"block",width:"100%",background:"transparent",border:"none",textAlign:"left",padding:0,color:C.chalk,cursor:"pointer"}}>
+          <span className="o8-fighter-hero-content" style={{display:"flex",flexDirection:"column",justifyContent:"center"}}>
+            <span className="o8-fighter-red" style={Object.assign(cap(),{fontWeight:800,letterSpacing:.5,display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"})}><Icon n="bar" size={19} /> GYM <span style={{color:C.ash}}>· {hero?.over||"Today's session"}</span></span>
+            <span data-tile-title className="o8-fighter-heading" style={Object.assign({},dsp,{display:"block",fontWeight:900,marginTop:8,letterSpacing:-1,overflowWrap:"anywhere"})}>{gym.title}</span>
+            {gym.line?<span style={Object.assign({},mno,{display:"block",fontSize:FS.meta,color:C.ash,fontWeight:700,marginTop:7,lineHeight:1.3})}>{gym.line}</span>:null}
+            {nextGym&&hero?.state!=="rest"&&hero?.state!=="done"?<span style={{marginTop:10}}><span style={cap()}>Next exercise</span><span style={Object.assign({},dsp,{display:"block",fontSize:FS.body,fontWeight:800,lineHeight:1.2,marginTop:3,overflowWrap:"anywhere"})}>{nextGym}</span></span>:null}
+          </span>
+          <span style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:6,marginTop:10,position:"relative",background:C.card,borderRadius:RAD.s,padding:"6px 7px"}}><span style={Object.assign({},mno,{color:C.ash,fontSize:FS.meta,fontWeight:700})}>{gym.total?gym.done+" of "+gym.total+" complete":"View the day"}</span><span style={Object.assign({},mno,{fontSize:FS.meta,color:C.chalk,fontWeight:800,display:"flex",alignItems:"center",gap:2})}>OPEN GYM <Icon n="right" size={16}/></span></span>
+          {gym.total?<div className="o8-fighter-rail" style={{marginTop:6}} role="progressbar" aria-label="Gym progress" aria-valuenow={gym.done} aria-valuemax={gym.total}><div style={{width:(gym.done/gym.total*100)+"%"}}/></div>:null}
+        </button>
+        
+      </section>:null}
+      {nextAction}
+      {setup}
+    </div>;
+  }
   return (
     <div data-testid="day-tiles" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginBottom: 12 }}>
       {tiles.map((t) => (
@@ -190,12 +215,29 @@ export function DayPage({ k, hidden, onBack, children }) {
 /* ---------- today's session, and the one button that starts it ----------
    `hero`: { over, title, text, facts: [..], done, total, state: "rest" |
    "todo" | "going" | "done", go(), label } */
-export function Hero({ hero }) {
+export function Hero({ hero, branded }) {
   const rest = hero.state === "rest", fin = hero.state === "done";
+  if(branded) {
+    const facts=hero.facts||[], timing=facts.filter(x=>/^(Starts|Done by) /.test(x)), basic=facts.filter(x=>!timing.includes(x));
+    return <section className="o8-gym-feature o8-session-feature o8-fighter-hero" data-testid="session-hero" data-state={hero.state} style={{background:C.card,border:"1px solid "+C.edge,marginBottom:12}}>
+      <img className="o8-brand o8-hero-portrait" src={import.meta.env.BASE_URL+"icons/icon-512.png"} alt=""/>
+      <div className="o8-fighter-hero-content" style={{display:"flex",justifyContent:"center",flexDirection:"column"}}><div className="o8-fighter-red" style={cap()}>{hero.over}</div>
+      <h2 data-testid="hero-title" className="o8-fighter-heading" style={Object.assign({},dsp,{margin:"8px 0",fontWeight:900,letterSpacing:-1,color:C.chalk,overflowWrap:"anywhere"})}>{hero.title}</h2>
+      <div style={Object.assign({},mno,{fontSize:FS.meta,color:C.ash,fontWeight:700,lineHeight:1.4})}>{basic.join(" · ")}</div></div>
+      {!rest?<><div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:6,marginTop:10}}>
+        {timing.map(f=><div key={f} style={{border:"1px solid "+C.line,background:C.card2,borderRadius:RAD.s,padding:"9px 8px"}}><div style={cap()}>{f.startsWith("Starts")?"START":"FINISH"}</div><div style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,marginTop:3})}>{f.split(" ").at(-1)}</div></div>)}
+        <div style={{border:"1px solid "+C.line,background:C.card2,borderRadius:RAD.s,padding:"9px 8px"}}><div style={cap()}>DONE</div><div data-testid="hero-count" style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,marginTop:3,color:C.accent})}>{hero.done} of {hero.total}</div></div></div>
+        <div style={{marginTop:10}}><Meter v={hero.total?hero.done/hero.total:0} h={5} label="The session" testid="session-progress"/></div></>:null}
+      {hero.go?<button className={fin?"":"o8-commit"} onClick={hero.go} data-testid="hero-go" style={Object.assign({},dsp,{width:"100%",minHeight:60,marginTop:12,display:"flex",alignItems:"center",justifyContent:"center",gap:8,borderRadius:RAD.m,border:"none",background:fin?C.raise:C.accent,color:fin?C.chalk:C.on,fontSize:FS.lead,fontWeight:800,cursor:"pointer"})}>{fin?null:<Icon n="play" size={19}/>}{hero.label}</button>:null}
+      {hero.text?<details style={{marginTop:10}}><summary style={{...dsp,color:C.chalk,minHeight:44,padding:"10px 0",fontSize:FS.meta,fontWeight:700,cursor:"pointer"}}>Session overview</summary><p data-testid="hero-text" style={{...bdy,fontSize:FS.meta,lineHeight:1.45,color:C.ash,margin:"4px 0"}}>{hero.text}</p></details>:null}
+    </section>;
+  }
   return (
-    <div data-testid="session-hero" data-state={hero.state} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 18, marginBottom: 12 }}>
-      <div style={cap()}>{hero.over}</div>
-      <h2 data-testid="hero-title" style={Object.assign({}, dsp, { margin: "6px 0 0", fontSize: FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.12, color: C.chalk, overflowWrap: "anywhere" })}>{hero.title}</h2>
+    <div className={branded ? "o8-hero o8-session-feature" : "o8-hero"} data-testid="session-hero" data-state={hero.state} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 18, marginBottom: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        {branded ? <img className="o8-brand" src={import.meta.env.BASE_URL + "icons/icon-512.png"} alt="" width="65" height="65" /> : null}
+        <div style={{ flex: 1, minWidth: 0 }}><div style={cap()}>{hero.over}</div>
+      <h2 data-testid="hero-title" style={Object.assign({}, dsp, { margin: "6px 0 0", fontSize: branded ? FS.name : FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.12, color: C.chalk, overflowWrap: "anywhere" })}>{hero.title}</h2></div></div>
       {hero.facts && hero.facts.length ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
           {hero.facts.map((f) => <span key={f} style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 700, color: C.chalk, background: soft(C.ash), borderRadius: 999, padding: "6px 12px", whiteSpace: "nowrap" })}>{f}</span>)}
@@ -209,7 +251,7 @@ export function Hero({ hero }) {
           <Meter v={hero.total ? hero.done / hero.total : 0} h={8} label="The session" testid="session-progress" />
         </div>)}
       {hero.go ? (
-        <button onClick={hero.go} data-testid="hero-go" style={Object.assign({}, dsp, { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", minHeight: 64, marginTop: 16, borderRadius: RAD.m, border: "none", cursor: "pointer",
+        <button className={fin ? undefined : "o8-fighter-action"} onClick={hero.go} data-testid="hero-go" style={Object.assign({}, dsp, { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", minHeight: 64, marginTop: 16, borderRadius: RAD.m, border: "none", cursor: "pointer",
           background: fin ? soft(C.ash) : C.accent, color: fin ? C.chalk : C.on, fontSize: FS.lead, fontWeight: 800, letterSpacing: .8 })}>
           {fin ? null : <Icon n="play" size={20} />}{hero.label}</button>) : null}
       {/* (brief 100) what the session is, under its button: the button comes first */}
@@ -222,14 +264,26 @@ export function Hero({ hero }) {
    kind "next": the next thing on the day's list, with START.
    kind "going": the session under way, how far through, what comes next
    in it, with RESUME. `pic` is the next exercise's small picture. */
-export function UpNext({ kind, over, title, sub, then, done, total, nextName, nextLine, pic, label, on }) {
+export function UpNext({ kind, over, title, sub, then, done, total, nextName, nextLine, pic, label, on, branded }) {
   const going = kind === "going";
+  if (branded) return <button data-testid="now-row" data-kind={kind} onClick={on} style={{ display: "flex", width: "100%", gap: 12, alignItems: "center", padding: "12px 14px", marginBottom: 10, background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, color: C.chalk, textAlign: "left", cursor: "pointer" }}>
+    <span style={{ flex:1, minWidth:0 }}>
+      <span style={Object.assign(cap(),{display:"block"})}>{over}</span>
+      <span data-testid="up-next-title" style={Object.assign({}, dsp, { display:"block", marginTop:3, fontSize:FS.lead, fontWeight:800, lineHeight:1.18, letterSpacing:-.35, overflowWrap:"anywhere" })}>{going && nextName ? nextName : title}</span>
+      {sub ? <span style={Object.assign({}, bdy, { display:"block", color:C.ash, fontSize:FS.meta, marginTop:3, lineHeight:1.35, overflowWrap:"anywhere" })}>{going && nextLine ? nextLine : sub}</span> : null}
+      {then ? <span data-testid="up-next-then" style={Object.assign({}, mno, { display:"block", fontSize:FS.micro, color:C.ash, marginTop:5, lineHeight:1.3 })}>{then}</span> : null}
+    </span>
+    <span className="o8-fighter-action" data-testid="up-next-go" style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:5,flexShrink:0,minWidth:82,minHeight:54,padding:"0 10px",borderRadius:RAD.m,background:C.accent,color:C.on,fontWeight:800,fontSize:FS.meta})}><Icon n="play" size={15}/>{label}</span>
+  </button>;
   return (
-    <button onClick={on} data-testid="now-row" data-kind={kind}
+    <button className="o8-hero" onClick={on} data-testid="now-row" data-kind={kind}
       style={{ display: "block", width: "100%", textAlign: "left", color: C.chalk, background: C.card, border: "1px solid " + (going ? C.accent : C.edge), borderRadius: RAD.l, padding: "18px 18px 16px", marginBottom: 12, cursor: "pointer" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <span style={{ flex: 1, minWidth: 0 }}>
       <span style={Object.assign(cap(), { display: "block" })}>{over}</span>
       <span data-testid="up-next-title" style={Object.assign({}, dsp, { display: "block", fontSize: FS.title, fontWeight: 800, letterSpacing: -.5, lineHeight: 1.15, color: C.chalk, marginTop: 4, overflowWrap: "anywhere" })}>{title}</span>
       {sub ? <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.body, color: C.ash, lineHeight: 1.35, marginTop: 4, overflowWrap: "anywhere" })}>{sub}</span> : null}
+        </span>{branded ? <img className="o8-brand" src={import.meta.env.BASE_URL + "icons/icon-512.png"} alt="" width="76" height="76" /> : null}</span>
       {going ? (
         <span style={{ display: "block", marginTop: 10 }}>
           <Meter v={total ? done / total : 0} h={8} label="The session" testid="up-next-progress" />
@@ -243,7 +297,7 @@ export function UpNext({ kind, over, title, sub, then, done, total, nextName, ne
             {nextLine ? <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.35, overflowWrap: "anywhere" })}>{nextLine}</span> : null}
           </span>
         </span>) : null}
-      <span data-testid="up-next-go" style={Object.assign({}, dsp, { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 60, marginTop: 14, borderRadius: RAD.m, background: C.accent, color: C.on, fontSize: FS.body, fontWeight: 800, letterSpacing: .8 })}>
+      <span className="o8-fighter-action" data-testid="up-next-go" style={Object.assign({}, dsp, { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 60, marginTop: 14, borderRadius: RAD.m, background: C.accent, color: C.on, fontSize: FS.body, fontWeight: 800, letterSpacing: .8 })}>
         <Icon n="play" size={18} />{label}</span>
       {then ? <span data-testid="up-next-then" style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, fontWeight: 600, color: C.ash, lineHeight: 1.35, marginTop: 10 })}>{then}</span> : null}
     </button>);
@@ -312,7 +366,7 @@ export const ACT_H = 84;      // the bar under the thumb, before the phone's own
 export function LogSet({ slot, n, what, text, on }) {
   if (!slot) return null;
   return createPortal(
-    <button onClick={on} data-testid="log-set" aria-label={"Log " + what + " " + n}
+    <button className="o8-commit" onClick={on} data-testid="log-set" aria-label={"Log " + what + " " + n}
       style={Object.assign({}, dsp, { flex: 1, minWidth: 0, minHeight: 64, borderRadius: RAD.m, border: "none", cursor: "pointer", background: C.accent, color: C.on, padding: "6px 10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1 })}>
       <span style={{ fontSize: FS.lead, fontWeight: 800, letterSpacing: .8, lineHeight: 1.15, whiteSpace: "nowrap" }}>LOG {what.toUpperCase()} {n}</span>
       {text ? <span style={Object.assign({}, mno, { fontSize: FS.cap, fontWeight: 700, lineHeight: 1.2, opacity: .8, maxWidth: "100%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" })}>{text}</span> : null}
@@ -321,21 +375,21 @@ export function LogSet({ slot, n, what, text, on }) {
 
 /* `label`: "NOW · 03:43 · 3 OF 9". `list`: the session's cards, for the
    jump list. `setSlot`: where a card puts its LOG SET button. */
-export function Focus({ id, label, pct, onHome, list, onPick, canBack, onBack, onNext, nextLabel, setSlot, dockUp, children, footer }) {
+export function Focus({ id, label, pct, onHome, homeLabel="DAY", list, onPick, canBack, onBack, onNext, nextLabel, setSlot, dockUp, children, footer }) {
   const [open, setOpen] = useState(false);
   return (
     <div data-testid="today-now" className="fade" style={{ position: "fixed", inset: 0, zIndex: 60, background: C.ink, display: "flex", flexDirection: "column" }}>
       <div className="o8-glass" style={{ flexShrink: 0, background: C.slab, borderBottom: "1px solid " + C.line, paddingTop: "env(safe-area-inset-top)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, maxWidth: 640, margin: "0 auto", padding: "6px 12px 8px", paddingLeft: "max(12px, env(safe-area-inset-left))", paddingRight: "max(12px, env(safe-area-inset-right))" }}>
           {/* (brief 59) the way back to the day page, and from it the tabs: an arrow with its word */}
-          <button onClick={onHome} aria-label="WHOLE DAY" data-testid="to-day" style={Object.assign({}, arrow(false), { width: 92, gap: 2, paddingRight: 6 })}>
-            <Icon n="left" size={20} w={2.6} /><span aria-hidden="true" style={Object.assign({}, mno, { fontSize: 15, fontWeight: 800, letterSpacing: .8 })}>DAY</span></button>
+          <button onClick={onHome} aria-label={homeLabel==="GYM"?"GYM OVERVIEW":"WHOLE DAY"} data-testid="to-day" style={Object.assign({}, arrow(false), { width: 92, gap: 2, paddingRight: 6 })}>
+            <Icon n="left" size={20} w={2.6} /><span aria-hidden="true" style={Object.assign({}, mno, { fontSize: 15, fontWeight: 800, letterSpacing: .8 })}>{homeLabel}</span></button>
           <span data-testid="now-label" style={Object.assign({}, mno, { flex: 1, minWidth: 0, textAlign: "center", fontSize: FS.meta, fontWeight: 700, letterSpacing: .6, color: C.chalk, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" })}>{label}</span>
           {/* the same width as DAY on the left, so the title stays in the middle */}
           <div style={{ width: 92, flexShrink: 0, display: "flex", justifyContent: "flex-end" }}>
             {list ? <button onClick={() => setOpen(true)} aria-label="SESSION LIST" aria-expanded={open} style={arrow(false)}><Icon n="list" size={22} w={2.4} /></button> : null}</div>
         </div>
-        <Meter v={pct / 100} h={3} label="The day" testid="day-progress" track="transparent" />
+        <Meter v={pct / 100} h={3} label={homeLabel==="GYM"?"The session":"The day"} testid="day-progress" track="transparent" />
       </div>
       <div key={id} data-testid="focus-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "20px 16px " + (dockUp ? 120 : 28) + "px", paddingLeft: "max(16px, env(safe-area-inset-left))", paddingRight: "max(16px, env(safe-area-inset-right))" }}>

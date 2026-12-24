@@ -34,7 +34,7 @@ export function scaleFor(values, goal) {
    grows with the date) spaces the readings by when they were; without
    it they sit one after another. `goal` draws the target. `fmt` writes
    a value; `unit` follows it. */
-export function Trend({ data, unit, goal, goalLabel, fmt, h, testid }) {
+export function Trend({ data, unit, goal, goalLabel, fmt, h, testid, lineOnly=false }) {
   const [at, setAt] = useState(null);
   const rows = (data || []).filter((d) => d && d[1] != null && !isNaN(d[1]));
   if (rows.length < 2) return null;
@@ -68,7 +68,7 @@ export function Trend({ data, unit, goal, goalLabel, fmt, h, testid }) {
         onPointerDown={pickAt} onPointerMove={(e) => { if (e.buttons || e.pointerType === "mouse") pickAt(e); }} onKeyDown={key} onBlur={() => setAt(null)}
         style={{ position: "absolute", left: GUT, right: RIGHT, top: TOP, height: H, touchAction: "pan-y", cursor: "crosshair", outlineOffset: 4, borderRadius: RAD.s }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
-          <path d={line + " L" + xs[last].toFixed(2) + " 100 L" + xs[0].toFixed(2) + " 100 Z"} style={{ fill: C.accent, opacity: .1 }} />
+          {!lineOnly?<path d={line + " L" + xs[last].toFixed(2) + " 100 L" + xs[0].toFixed(2) + " 100 Z"} style={{ fill: C.accent, opacity: .1 }} />:null}
           {goal != null ? <line x1="0" x2="100" y1={yOf(goal)} y2={yOf(goal)} vectorEffect="non-scaling-stroke" style={{ stroke: C.chalk, strokeWidth: 1.5, strokeDasharray: "5 5", opacity: .7 }} /> : null}
           <path d={line} vectorEffect="non-scaling-stroke" style={{ fill: "none", stroke: C.accent, strokeWidth: 2, strokeLinejoin: "round", strokeLinecap: "round" }} />
           {sel != null ? <line x1={xs[sel]} x2={xs[sel]} y1="0" y2="100" vectorEffect="non-scaling-stroke" style={{ stroke: C.ash, strokeWidth: 1 }} /> : null}

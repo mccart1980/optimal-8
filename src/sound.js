@@ -3,12 +3,11 @@
    they sound like one app and share one audio line to the phone.
 
    The sounds a fight is run on are the real ones, recorded (samples.js):
-   the ring bell, struck by hand, and the timekeeper's wooden clapper, two
-   boards clapped together three times with ten seconds left, as in every
-   bout. The clapper is played deeper than it was recorded and both are
-   squeezed louder, each through its own line (CLAPPER_LINE, BELL_LINE). The
-   rest are made here, from tones and noise, loud and long enough to hear
-   across a gym.
+   the ring bell, struck by hand. The approved deeper wooden clacker
+   (three strikes at ten seconds) and single steel countdown hit are
+   mastered assets in approved-cues.js; original clapper and synthesized
+   cues remain as offline/decoder fallbacks. The ring bell is unchanged.
+   Other cues are made here from tones and noise.
      tick      the last three seconds of a part of 10 seconds or more
      warn      ten seconds left of a round, of a rest, or of any part of 30
                seconds or more: the clapper, three claps half a second apart
@@ -35,6 +34,7 @@
    has been away builds the engine fresh, so the sounds after it are heard.
    ================================================================ */
 import { BELL_MP3, CLAPPER_MP3 } from "./samples.js";
+import { APPROVED_CLACKER_MP3, APPROVED_STEEL_MP3 } from "./approved-cues.js";
 
 let ac = null, out = null, room = null, hiss = null, stale = false, pending = [];
 /* the clapper's and the bell's own lines into the engine (CLAPPER_LINE, BELL_LINE) */
@@ -165,10 +165,10 @@ export function clapsAt(buf) {
 }
 function decode(c) {
   if (!c || !c.decodeAudioData || typeof window === "undefined" || !window.atob) return;
-  [["bell", BELL_MP3], ["clapper", CLAPPER_MP3]].forEach(([k, b64]) => {
+  [["bell", BELL_MP3], ["clapper", CLAPPER_MP3], ["approvedClapper", APPROVED_CLACKER_MP3], ["steelTick", APPROVED_STEEL_MP3]].forEach(([k, b64]) => {
     try {
       let got = false;
-      const ok = (buf) => { if (got || !buf) return; got = true; SAMPLE[k] = buf; if (k === "bell") SAMPLE.strike = strikeAt(buf); else SAMPLE.claps = clapsAt(buf); };
+      const ok = (buf) => { if (got || !buf) return; got = true; SAMPLE[k] = buf; if (k === "bell") SAMPLE.strike = strikeAt(buf); else if (k === "clapper") SAMPLE.claps = clapsAt(buf); };
       const p = c.decodeAudioData(bytes(b64), ok, () => {});
       if (p && p.then) p.then(ok, () => {});
     } catch (e) {}
@@ -396,9 +396,12 @@ const TRIPLE = [0, 0.25, 0.5];
 const AGAIN = 0.75;
 
 export const cue = {
-  tick: () => blip(1000, 0, 0.15, 0.55),
+  /* The approved steel hit is ONE beat. Existing clocks request it separately for 3, 2 and 1. */
+  tick: () => { if (!sample("steelTick", 0, 0)) blip(1000, 0, 0.15, 0.55); },
   /* the recorded clapper, clap by clap, as far apart as the recording has them at CLAPPER_RATE; the made one if it isn't ready */
   warn: () => {
+    /* Pre-mastered sample: no second EQ, speed change or hall effect. The original recording and synthesized clapper remain fallbacks. */
+    if (sample("approvedClapper", 0, 0)) return;
     const t = SAMPLE.claps || CLAPS, from = t.map((x) => Math.max(0, x - CLAP_LEAD));
     if (!SAMPLE.clapper || !from.map((f) => sample("clapper", (f - from[0]) / CLAPPER_RATE, f, 1, CLAP_GATE / CLAPPER_RATE, CLAP_FADE)).every(Boolean)) KNOCKS.forEach(([a, k], n) => knock(a, k, n));
   },
@@ -449,7 +452,7 @@ export function cueFor(prev, next, rounds) {
             `seg`, the round's (or the part's) first part
      ten    inside the last ten seconds
      left   seconds to the end of the round, or of the part */
-export function beatAt(steps, i, rem, rounds) {
+export function beatAt(steps, i, rem, rounds, restClock = false) {
   const here = steps && steps[i];
   if (!here || !(rem > 0)) return { tick: false, warn: false, ten: false, left: 0, seg: i };
   let left = rem, len = here.s, seg = i;
@@ -458,7 +461,7 @@ export function beatAt(steps, i, rem, rounds) {
     for (let k = i + 1; k < steps.length && inRound(steps[k]); k++) { left += steps[k].s; len += steps[k].s; }
     for (let k = i - 1; k >= 0 && inRound(steps[k]); k--) { len += steps[k].s; seg = k; }
   }
-  const long = len >= 30;
+  const long = len >= 30 || (restClock && here.t === "r" && len >= 10);
   return { tick: rem <= 3 && here.s >= 10, warn: long && left <= 10 && left >= 8, ten: long && left <= 10, left, seg };
 }
 
@@ -467,8 +470,20 @@ function sound(name) {
   else if (cue[name]) cue[name]();
 }
 /* a sound now, or, with the engine stopped, as soon as it starts again if that's soon enough */
+const MEDIA_CUES={warn:"clacker",tick:"steel",bell1:"bell",done:"bell"};
+let mediaFallback=null;
+function mediaCue(name) {
+  if (typeof window==="undefined"||!window.Audio||!MEDIA_CUES[name]) return false;
+  try {
+    if (!mediaFallback) mediaFallback=new window.Audio();
+    const path=import.meta.env.BASE_URL+"timekeeper/"+MEDIA_CUES[name]+".mp3";
+    mediaFallback.pause();mediaFallback.src=path;const p=mediaFallback.play();
+    if(p?.catch)p.catch(()=>{});
+    return true;
+  } catch(e) {return false;}
+}
 export function play(name) {
-  const c = audio(); if (!c) return;
+  const c = audio(); if (!c) { mediaCue(name); return; }
   if (!c.state || c.state === "running") { sound(name); return; }
   const now = Date.now();
   pending = pending.filter((p) => now - p.t <= LATE).concat([{ name, t: now }]);
@@ -477,7 +492,18 @@ export function play(name) {
 /* the test in the settings: every sound a timer makes, in the order a
    round meets them — the bell to start, the clapper at ten seconds, the
    3-2-1, the bell to end */
-export const REHEARSAL = [[0, "bell1"], [2600, "warn"], [4000, "tick"], [4500, "tick"], [5000, "tick"], [5500, "bell2"]];
-export function rehearse() {
-  REHEARSAL.forEach(([ms, n]) => (ms ? setTimeout(() => play(n), ms) : play(n)));
+export const COUNTDOWN = [[0, "tick"], [1000, "tick"], [2000, "tick"]];
+/* The warning-to-bell interval is exactly ten seconds, with ticks at 3, 2, 1. */
+export const REHEARSAL = [[0, "bell1"], [2600, "warn"], [9600, "tick"], [10600, "tick"], [11600, "tick"], [12600, "bell2"]];
+let auditionTimers = [];
+export function stopAudition() {
+  auditionTimers.forEach(clearTimeout); auditionTimers = [];
 }
+function audition(sequence) {
+  stopAudition();
+  if (!audio()) return;
+  sequence.forEach(([ms, name]) => { if (ms) auditionTimers.push(setTimeout(() => play(name), ms)); else play(name); });
+}
+export function rehearse() { audition(REHEARSAL); }
+export function previewCountdown() { audition(COUNTDOWN); }
+export function previewCue(name) { audition([[0, name]]); }

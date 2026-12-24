@@ -58,6 +58,13 @@ export const SILVER = {
   figHot: "#F0443A",
   doneEdge: "#D3D7DD",
 };
+/* Fighter: obsidian and gunmetal, with cool steel-blue for interaction. Crimson is
+   not the navigation accent: warning, active work and muscles keep red. */
+export const FIGHTER = { ...SILVER, ink: "#0C0D10", bar: "#111318", card: "#191C22", card2: "#252932", line: "#343941",
+  ash: "#B3B9C3", chalk: "#F2F3F5", on: "#0C0D10", accent: "#9AC6D4",
+  softAccent: "#203743", softAsh: "#272C34", softChalk: "#404650", thumb: "#3C424D", ring: "#838B98",
+  raise: "#20252D", doneEdge: "#9AC6D4" };
+const FIGHTER_EXTRA = { glass: "rgba(17,19,24,.94)", edge: "#343941", shadow: "0 2px 8px rgba(0,0,0,.15)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(6,6,7,.72)" };
 const SILVER_EXTRA = { glass: "rgba(11,11,12,.82)", edge: "rgba(255,255,255,.06)", shadow: "0 0 0 rgba(0,0,0,0)", lift: "0 -10px 40px rgba(0,0,0,.6)", scrim: "rgba(6,6,7,.7)" };
 /* what isn't a flat colour: the glass of the bars, the edge of a card, the shadows, the dimming behind a sheet */
 const EXTRA = {
@@ -73,6 +80,8 @@ const varsOf = (name) => Object.keys(THEMES[name]).map((k) => "--o8-" + kebab(k)
 const cv = (k) => "var(--o8-" + kebab(SAME[k] || k) + ")";
 const silverVars = () => Object.keys(SILVER).map((k) => "--o8-" + kebab(k) + ": " + SILVER[k] + ";").join(" ")
   + " " + Object.keys(SILVER_EXTRA).map((k) => "--o8-" + k + ": " + SILVER_EXTRA[k] + ";").join(" ");
+const fighterVars = () => Object.keys(FIGHTER).map((k) => "--o8-" + kebab(k) + ": " + FIGHTER[k] + ";").join(" ")
+  + " " + Object.keys(FIGHTER_EXTRA).map((k) => "--o8-" + k + ": " + FIGHTER_EXTRA[k] + ";").join(" ");
 export const C = {
   ink: cv("ink"), slab: cv("glass"), card: cv("card"), card2: cv("card2"), line: cv("line"), edge: cv("edge"), ash: cv("ash"), chalk: cv("chalk"), on: cv("on"),
   accent: cv("accent"), warn: cv("warn"), bad: cv("bad"), good: cv("good"),
@@ -93,15 +102,15 @@ export const THEME_STEPS = [["dark", "DARK"], ["light", "LIGHT"], ["auto", "AUTO
 export const themeNow = (k) => (k === "light" ? "light" : k === "auto"
   ? (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : "dark");
 /* (brief 90) the dark look's colours: SILVER (and black) unless BLUE is picked */
-export const COLOUR_STEPS = [["silver", "SILVER"], ["blue", "BLUE"]];
-export const coloursNow = (c) => (c === "blue" ? "blue" : "silver");
+export const COLOUR_STEPS = [["silver", "SILVER"], ["blue", "BLUE"], ["fighter", "FIGHTER"]];
+export const coloursNow = (c) => (c === "blue" || c === "fighter" ? c : "silver");
 export function applyTheme(k, colours) {
   if (typeof document === "undefined") return;
   const root = document.documentElement, name = themeNow(k), cs = coloursNow(colours);
   root.setAttribute("data-theme", k === "light" || k === "auto" ? k : "dark");
   root.setAttribute("data-colours", cs);
   const meta = document.querySelector('meta[name="theme-color"]:not([media])') || document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", name === "dark" && cs === "silver" ? SILVER.ink : THEMES[name].ink);
+  if (meta) meta.setAttribute("content", name === "dark" && cs === "silver" ? SILVER.ink : name === "dark" && cs === "fighter" ? FIGHTER.ink : THEMES[name].ink);
 }
 
 /* The three steps of the text-size setting, on top of whatever the
@@ -130,6 +139,7 @@ export const EASE = "cubic-bezier(.2,.8,.2,1)";
 export const FONTS = `
 :root { color-scheme: dark; ${varsOf("dark")} }
 :root[data-colours="silver"] { ${silverVars()} }
+:root[data-colours="fighter"] { ${fighterVars()} }
 :root[data-theme="light"] { color-scheme: light; ${varsOf("light")} }
 @media (prefers-color-scheme: light) { :root[data-theme="auto"] { color-scheme: light; ${varsOf("light")} } }
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
@@ -152,7 +162,70 @@ input::placeholder, textarea::placeholder { color: var(--o8-ash); opacity: .5; }
 button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o8-accent); outline-offset: 2px; }
 .o8-glass { -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px); }
 .o8-row { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-/* read out, never seen */
+/* Fighter visual layer. Original theme and all underlying interaction targets stay unchanged. */
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-hero { border-color: var(--o8-line) !important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-fighter-action { background: linear-gradient(165deg,#B7D8E1,#8CB6C5) !important; color: #101318 !important; box-shadow: 0 1px 0 rgba(255,255,255,.35) inset; }
+:root[data-colours="fighter"]:not([data-theme="light"]) [aria-current="page"] { color: var(--o8-accent) !important; }
+@media (prefers-color-scheme: light) {
+ :root[data-colours="fighter"][data-theme="auto"] .o8-fighter-action { background: var(--o8-accent) !important; color: var(--o8-on) !important; }
+ :root[data-colours="fighter"][data-theme="auto"] [aria-current="page"] { color: var(--o8-chalk) !important; }
+}
+.o8-brand { display: block; border-radius: 10px; object-fit: contain; flex-shrink: 0; }
+/* A distinct Fighter identity: crimson commits to work, steel-blue selects. */
+:root { --o8-fighter-red: #C8223B; --o8-fighter-red-lit: #FF7787; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-commit { background: linear-gradient(145deg,#D42A43,#A81730) !important; color: #FFFFFF !important; box-shadow: 0 5px 16px #B619342c; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-gym-feature, :root[data-colours="fighter"]:not([data-theme="light"]) .o8-session-feature { background: radial-gradient(ellipse at 90% 10%,#42202A 0%,#211921 28%,#171B22 61%,#12161B 100%) !important; border:1px solid #4B303B !important; box-shadow:0 12px 28px #0005; }
+.o8-fighter-programme {display:none}
+:root[data-colours="fighter"] .o8-fighter-programme {display:block;margin:0 2px 4px}
+:root[data-colours="fighter"] .o8-set-sheet-heading {display:block!important;font-size:14px;font-weight:800;color:var(--o8-ash);letter-spacing:.8px;padding:0 3px 9px}
+.o8-fighter-hero { position:relative; overflow:hidden; isolation:isolate; padding:16px; border-radius:20px; }
+.o8-fighter-hero::before { content:""; position:absolute; top:0;left:16px;right:16px;height:3px;background:linear-gradient(90deg,#D42A43,transparent);z-index:2;border-radius:0 0 3px 3px; pointer-events:none; }
+.o8-hero-portrait { position:absolute; right:-2%; top:0; width:36%; max-width:156px; height:136px; object-fit:contain; object-position: right top; pointer-events:none; z-index:-1; mix-blend-mode:lighten; mask-image:linear-gradient(90deg,transparent 0%,#000 25%,#000 95%,transparent 100%); }
+.o8-fighter-hero-content { min-height:112px; max-width:67%; position:relative; padding-right:2px; }
+.o8-fighter-heading { text-wrap:balance; font-size:clamp(25px,7.5vw,34px); line-height:1.03; }
+.o8-performance-hero { background:linear-gradient(135deg,#18202B,#14161C 70%); }
+.o8-fuel-summary { position:relative; }
+.o8-fuel-summary::before { content:"";position:absolute;top:-16px;left:0;right:0;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#D42A43,transparent); }
+:root[data-theme="light"] .o8-performance-hero { background:var(--o8-card); }
+@media (prefers-color-scheme:light) { :root[data-theme="auto"] .o8-performance-hero {background:var(--o8-card)} }
+.o8-fighter-red { color:var(--o8-fighter-red-lit)!important; }
+.o8-fighter-rail { height:5px; border-radius:999px; background:#313843; overflow:hidden; }
+.o8-fighter-rail > div { height:100%; background:linear-gradient(90deg,#679BBA,#A1CDDB); }
+:root[data-colours="fighter"]:not([data-theme="light"]) [data-testid="day-strip"] [aria-pressed="true"] { color:var(--o8-chalk)!important;background:var(--o8-soft-accent)!important;border-color:var(--o8-accent)!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) [data-testid="day-strip"] [aria-pressed="true"] span { color:var(--o8-accent)!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) [data-testid="whole-day"] [data-testid="week-card"] { margin-bottom:16px!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) [data-gym-card] [data-testid="card-name"] { font-size:clamp(30px,8.5vw,42px)!important; letter-spacing:-1.1px!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) [data-pres-tile] { border:1px solid #323B46; background:linear-gradient(155deg,#242B34,#181D25)!important; box-shadow:0 2px 8px #0002 }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-exercise-preview { background:linear-gradient(135deg,#111317,#222830); border-color:#35404A!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-exercise-preview button { background:#202C37!important;color:#C9E4F3!important;border:1px solid #425E70!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet { background:var(--o8-card);border:1px solid var(--o8-edge);padding:10px 10px 12px;border-radius:20px; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet [data-set-btn] { min-height:58px!important; padding:2px 4px!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet [data-set-logged="1"] { background:#17342E!important;border-color:#3B7864!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet [data-set-logged="1"] [data-set-caption] { color:#8CDBBC!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-map-feature .o8-map-side { width:min(125px,calc((100% - 8px)/2)); }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-ring { filter:drop-shadow(0 0 12px #A1CDDB19); }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-clock[data-rest-state="final"] { background:linear-gradient(145deg,#56202D,#37151F)!important; }
+:root[data-colours="fighter"] [data-testid="track-pages"] [aria-pressed="true"] { border:1px solid var(--o8-accent)!important; background:var(--o8-soft-accent)!important;color:var(--o8-accent)!important; }
+@media(max-width:360px){.o8-fighter-hero-content{max-width:66%}.o8-hero-portrait{right:0;width:34%;height:124px}}
+:root[data-colours="fighter"] .o8-workout-disclosure {border-top:1px solid var(--o8-line)}
+:root[data-colours="fighter"] button, :root[data-colours="fighter"] button span {overflow-wrap:normal!important;word-break:normal!important;}
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-clock[data-rest-state="warning"] {background:linear-gradient(150deg,#73501A,#49310F 60%,#37270F)!important;}
+@media (prefers-color-scheme: light) { :root[data-colours="fighter"][data-theme="auto"] .o8-gym-feature, :root[data-colours="fighter"][data-theme="auto"] .o8-session-feature { background:var(--o8-card) !important; box-shadow:none; } :root[data-colours="fighter"][data-theme="auto"] .o8-commit { background:var(--o8-accent)!important;color:var(--o8-on)!important; } }
+:root[data-theme="light"] .o8-fighter-red {color:var(--o8-bad)!important} 
+:root[data-theme="light"] .o8-hero-portrait {mix-blend-mode:multiply;opacity:.4}
+.o8-session-title { text-wrap:balance; }
+.o8-rest-clock { font-variant-numeric: tabular-nums; }
+.o8-map-feature { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.o8-map-feature .o8-map-figures { display: flex; justify-content: center; gap: 8px; flex: 1 1 220px; min-width: 0; }
+.o8-map-feature .o8-map-side { width: min(108px, calc((100% - 8px)/2)); min-width: 0; }
+.o8-map-feature .o8-map-side > [role="img"] { width: 100% !important; height: auto !important; aspect-ratio: 4 / 9; }
+.o8-map-feature .o8-map-side img { width: 100% !important; height: 100% !important; object-fit: contain; }
+.o8-map-feature .o8-map-legend { flex: 1 1 156px; min-width: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .o8-root [role="img"] img, .o8-root [data-lit], .o8-root [data-map-glow] { animation: none !important; }
+  .o8-root button, .o8-root input, .o8-root textarea { transition: none !important; }
+}
+ /* read out, never seen */
 .o8-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
 @keyframes mapBeat { 0%,100% { opacity: 1 } 50% { opacity: .72 } }
@@ -177,6 +250,8 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o
 .o8-pulse { animation: pulse 1s ease-in-out infinite; }
 .o8-skel { border-radius: 14px; background: linear-gradient(90deg, var(--o8-card) 25%, var(--o8-card2) 50%, var(--o8-card) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 .o8-toast { animation: toast 2.6s ${EASE} forwards; }
+.o8-pr-toast {animation:toast 1.75s ${EASE} forwards;border-color:var(--o8-accent)!important;}
+@media(prefers-reduced-motion:reduce){.o8-pr-toast{animation:none}}
 .o8-draw { stroke-dasharray: var(--o8-len, 1000); animation: draw .7s ${EASE}; }
 .o8-grow { transform-origin: 50% 100%; transform-box: fill-box; animation: grow .45s ${EASE}; }
 @media (prefers-reduced-motion: reduce) { .rise, .pop, .fade, .sheet, .slide, .o8-flash, .o8-pulse, .o8-skel, .o8-draw, .o8-grow { animation: none } .o8-toast { animation-timing-function: step-end } * { transition: none !important } }
@@ -285,8 +360,14 @@ export const longDate = (s) => { try { return parseISO(s).toLocaleDateString("en
 export async function load(k, f) { try { const r = await window.storage.get(k); return r ? JSON.parse(r.value) : f; } catch { return f; } }
 /* a save that fails says so on the screen, once, instead of failing quietly */
 let saveFailed = false;
-export async function save(k, v) { try { await window.storage.set(k, JSON.stringify(v)); saveFailed = false; }
-  catch (e) { console.error(e); if (!saveFailed) { saveFailed = true; toast("That didn't save. The phone's storage may be full.", "bad"); } } }
+const failedWrites = new Set();
+export async function save(k,v){try{await window.storage.set(k,JSON.stringify(v));failedWrites.delete(k);if(saveFailed&&!failedWrites.size){saveFailed=false;window.dispatchEvent(new CustomEvent("o8-save-state",{detail:false}));}}
+  catch(e){console.error(e);failedWrites.add(k);window.dispatchEvent(new CustomEvent("o8-save-state",{detail:true}));if(!saveFailed){saveFailed=true;toast("Not saved to this device. Keep the app open and make a backup.","bad");}}}
+export function SaveWarning(){
+  const [failed,setFailed]=useState(()=>failedWrites.size>0);
+  useEffect(()=>{const f=e=>setFailed(!!e.detail);window.addEventListener("o8-save-state",f);return()=>window.removeEventListener("o8-save-state",f)},[]);
+  return failed?<div role="alert" data-testid="save-warning" style={{position:"fixed",top:"max(8px, env(safe-area-inset-top))",left:8,right:8,zIndex:410,maxWidth:600,margin:"0 auto",border:"1px solid "+C.bad,borderRadius:RAD.m,background:C.card,padding:12,color:C.chalk,fontSize:FS.meta,lineHeight:1.35,fontWeight:700}}>Storage unavailable. Recent changes may not survive a reload. Keep the app open and export a backup in Settings.</div>:null;
+}
 
 /* ---------- the toast: one line that says a thing was done ---------- */
 const TOAST = "o8-toast";
@@ -295,7 +376,7 @@ export function Toasts() {
   const [t, setT] = useState(null);
   useEffect(() => {
     let timer = null;
-    const on = (e) => { setT(Object.assign({ id: Date.now() + Math.random() }, e.detail)); clearTimeout(timer); timer = setTimeout(() => setT(null), 2600); };
+    const on = (e) => { setT(Object.assign({ id: Date.now() + Math.random() }, e.detail)); clearTimeout(timer); timer = setTimeout(() => setT(null), e.detail?.kind==="best"?1750:2600); };
     window.addEventListener(TOAST, on);
     return () => { window.removeEventListener(TOAST, on); clearTimeout(timer); };
   }, []);
@@ -303,8 +384,8 @@ export function Toasts() {
   return (
     <div aria-live="polite" role="status" data-testid="toasts" style={{ position: "fixed", left: 0, right: 0, top: "calc(10px + env(safe-area-inset-top))", zIndex: 400, display: "flex", justifyContent: "center", pointerEvents: "none", padding: "0 16px" }}>
       {t ? (
-        <div key={t.id} data-testid="toast" data-kind={t.kind} className="o8-toast" style={Object.assign({}, bdy, { display: "flex", alignItems: "center", gap: 10, maxWidth: 480, background: C.card2, color: C.chalk, border: "1px solid " + C.line, borderRadius: 999, padding: "12px 18px 12px 12px", fontSize: FS.meta, fontWeight: 600, lineHeight: 1.3, boxShadow: C.lift })}>
-          <span style={{ width: 28, height: 28, borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: col, color: C.on }}><Icon n={t.kind === "bad" || t.kind === "warn" ? "warn" : "check"} size={17} w={2.8} /></span>
+        <div key={t.id} data-testid="toast" data-kind={t.kind} className={"o8-toast"+(t.kind==="best"?" o8-pr-toast":"")} style={Object.assign({}, bdy, { display: "flex", alignItems: "center", gap: 10, maxWidth: 480, background: C.card2, color: C.chalk, border: "1px solid " + C.line, borderRadius: 999, padding: "12px 18px 12px 12px", fontSize: FS.meta, fontWeight: 600, lineHeight: 1.3, boxShadow: C.lift })}>
+          {t.kind==="best"?<img src={import.meta.env.BASE_URL+"icons/icon-512.png"} alt="" width="45" height="45" style={{borderRadius:10,objectFit:"contain",flexShrink:0}}/>:<span style={{ width: 28, height: 28, borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: col, color: C.on }}><Icon n={t.kind === "bad" || t.kind === "warn" ? "warn" : "check"} size={17} w={2.8} /></span>}
           <span>{t.text}</span>
         </div>) : null}
     </div>);
@@ -332,8 +413,8 @@ export const Fld = ({ v, on, ph, a, type, s }) => { const isNum = type !== "text
   style={Object.assign({}, mno, { width: "100%", background: C.ink, border: "1px solid " + C.line, borderRadius: RAD.m, color: C.chalk, fontSize: FS.body, fontWeight: 600, padding: "11px 12px", textAlign: a || "center", minHeight: 52 }, s)} />; };
 /* A button. `fill` is the one to press: solid, in the accent (or red,
    or amber). Without it the button is quiet: grey, with white words. */
-export const Btn = ({ children, on, c, fill, s, dis, small, label }) => { const t = tone(c || C.accent), quiet = t === C.accent || t === C.ash; return (
-  <button onClick={on} disabled={dis} aria-label={label} style={Object.assign({}, dsp, { fontSize: small ? FS.meta : FS.body, fontWeight: 700, letterSpacing: .4,
+export const Btn = ({ children, on, c, fill, s, dis, small, label, className }) => { const t = tone(c || C.accent), quiet = t === C.accent || t === C.ash; return (
+  <button className={!dis && className ? className : fill && t === C.accent ? "o8-fighter-action" : undefined} onClick={on} disabled={dis} aria-label={label} style={Object.assign({}, dsp, { fontSize: small ? FS.meta : FS.body, fontWeight: 700, letterSpacing: .4,
     background: fill ? (t === C.ash ? C.chalk : t) : quiet ? soft(C.ash) : soft(t), color: fill ? C.on : quiet ? C.chalk : t, border: "1px solid transparent", borderRadius: RAD.m,
     padding: small ? "10px 14px" : "14px 18px", cursor: dis ? "default" : "pointer", opacity: dis ? .38 : 1, minHeight: small ? 48 : 52 }, s)}>{words(children)}</button>); };
 export const Chip = ({ children, c, s }) => { const t = c === C.ash || !c ? C.ash : tone(c); return (

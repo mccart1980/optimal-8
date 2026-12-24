@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { C, dsp, bdy, mno, cap, big, mmss, buzz, FS, num, fmtDate, addDays, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, Icon } from "./ui.jsx";
+import { C, dsp, bdy, mno, cap, big, mmss, buzz, FS, RAD, soft, num, fmtDate, addDays, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, Icon } from "./ui.jsx";
 import { BigBtn } from "./now.jsx";
 import { play } from "./sound.js";
 import { holdScreen } from "./screen.js";
@@ -39,14 +39,39 @@ export const planWords = (t) => BACK_WORDS(String(t || "")).replace(/(^|[^A-Za-z
   const runs = []; n.forEach((v, i) => { if (i && v === n[i - 1] + 1) runs[runs.length - 1].push(v); else runs.push([v]); });
   return runs.map((r) => (r.length === 1 ? "week " + r[0] : "weeks " + r[0] + " to " + r[r.length - 1])).join(", then "); });
 
-export function SeasonView({ season, st, current, dayIso, openWeek }) {
+export function SeasonView({ season, st, current, dayIso, openWeek, fighter }) {
   const s = st.season || {};
   const rows = season.rows.filter((r) => r.mon >= addDays(dayIso, -7 * 20)).slice(0, 60);
   /* the first Monday of Strength, Power and Physique, when a Prep finishes first */
   const sppFrom = ((season.rows || []).find((r) => r.program === "spp" && r.sun >= dayIso) || {}).mon || null;
+  const [earlier,setEarlier]=useState(false);
+  const activeIndex=rows.findIndex(r=>r.mac===current.macro&&r.kw===current.week);
+  const active=activeIndex>=0?rows[activeIndex]:null;
+  const sameCycle=(r)=>active&&r.program===active.program&&r.mac===active.mac&&r.plan===active.plan&&r.cycle===active.cycle;
+  const cycle=active?rows.filter(sameCycle):[];
+  const at=cycle.findIndex(r=>r.mac===current.macro&&r.kw===current.week);
+  const phases=[];
+  cycle.forEach(r=>{const label=rowBlock(r)||"Training";const last=phases[phases.length-1];if(last&&last.label===label)last.weeks.push(r);else phases.push({label,weeks:[r]});});
+  const nextMilestone=rows.slice(Math.max(0,activeIndex)).find(r=>r.program==="camp"&&r.id==="FW"||r.program==="spp"&&r.doc===12||r.program==="prep"&&r.doc===14);
+  const shownRows=fighter&&!earlier&&activeIndex>=0?rows.slice(activeIndex):rows;
   let lastHead = null;
   return (
     <div>
+      {fighter&&active ? <Card s={{padding:0,overflow:"hidden"}}>
+        <div className="o8-fighter-hero o8-performance-hero" data-testid="fighter-season-timeline" data-cycle-weeks={cycle.length} style={{padding:16}}>
+          <div style={cap()}><span className="o8-fighter-red">CURRENT PHASE</span> · {PROG_N[active.program]}</div>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:10}}>
+            <div style={{minWidth:0}}><div style={Object.assign({},dsp,{fontSize:FS.title,fontWeight:800,color:C.chalk,lineHeight:1.1})}>{rowBlock(active)}</div><div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,marginTop:5})}>{rowDates(active)}</div></div>
+            {cycle.length>0?<div style={{flexShrink:0,textAlign:"right"}}><div style={Object.assign({},big,{fontSize:FS.title,fontWeight:800,color:C.accent})}>{at+1}<span style={Object.assign({},mno,{fontSize:FS.meta,color:C.ash})}> / {cycle.length}</span></div><div style={cap()}>Week</div></div>:null}
+          </div>
+          {cycle.length>0?<div style={{display:"grid",gridTemplateColumns:"repeat(6,minmax(0,1fr))",gap:5,marginTop:16}} aria-label="Position in the training cycle">{cycle.map((r,i)=><button key={r.mac+r.kw} aria-label={"Open week "+(r.doc||r.idx)+" — "+rowBlock(r)} title={rowBlock(r)} onClick={()=>openWeek(r)} style={{flex:1,minWidth:0,minHeight:44,padding:0,background:i===at?C.accent:i<at?C.card2:C.ink,border:"1px solid "+(i===at?C.accent:C.line),borderRadius:RAD.s,color:i===at?C.on:C.ash,cursor:"pointer",fontWeight:700,fontSize:FS.micro}}>{i+1}</button>)}</div>:null}
+          <div data-testid="fighter-season-phases" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,136px),1fr))",gap:6,marginTop:14}}>
+            {phases.map((p,i)=>{const here=p.weeks.some(r=>r.mac===active.mac&&r.kw===active.kw);const first=p.weeks[0],last=p.weeks[p.weeks.length-1];return <button key={i} onClick={()=>openWeek(here?active:first)} aria-label={"Open "+p.label+" phase"} style={{display:"grid",gridTemplateColumns:"5px minmax(0,1fr)",width:"100%",alignItems:"stretch",gap:7,textAlign:"left",padding:"9px 8px",minHeight:60,border:"1px solid "+(here?C.accent:C.line),borderRadius:RAD.m,background:here?soft(C.accent):C.card2,color:here?C.accent:C.chalk,cursor:"pointer"}}>
+              <span style={{width:5,borderRadius:999,background:here?C.accent:C.ring}}/><span style={{minWidth:0,display:"flex",flexDirection:"column",gap:4,justifyContent:"center"}}><span data-phase-label style={{...dsp,fontSize:FS.meta,fontWeight:800,lineHeight:1.2,wordBreak:"normal",overflowWrap:"normal"}}>{p.label.charAt(0)+p.label.slice(1).toLowerCase()}</span><span style={{...mno,fontSize:FS.meta,color:C.ash}}>Week{p.weeks.length>1?"s":""} {first.doc||first.idx}{p.weeks.length>1?"–"+(last.doc||last.idx):""}</span></span></button>})}
+          </div>
+          {nextMilestone?<button onClick={()=>openWeek(nextMilestone)} style={{display:"flex",width:"100%",alignItems:"center",gap:10,textAlign:"left",padding:"12px 8px 0",marginTop:12,border:"none",borderTop:"1px solid "+C.line,background:"transparent",color:C.chalk,cursor:"pointer"}}><span className="o8-fighter-red"><Icon n="flag" size={22}/></span><span style={{flex:1}}><span style={cap()}>NEXT MILESTONE</span><span style={Object.assign({},dsp,{display:"block",fontSize:FS.body,fontWeight:800,marginTop:4})}>{rowBlock(nextMilestone)}</span><span style={Object.assign({},bdy,{display:"block",fontSize:FS.meta,color:C.ash})}>{rowDates(nextMilestone)}</span></span><Icon n="right" size={18}/></button>:null}
+        </div>
+      </Card>:null}
       <Card>
         {s.booked && s.fight ? (
           <div style={Object.assign({}, dsp, { fontSize: FS.title, fontWeight: 800, letterSpacing: -.4, color: C.chalk, lineHeight: 1.1 })}>FIGHT · {fmtDate(s.fight).toUpperCase()}</div>
@@ -63,7 +88,8 @@ export function SeasonView({ season, st, current, dayIso, openWeek }) {
         {st.planNote ? <Note c={C.chalk}>{planWords(st.planNote)}</Note> : null}
       </Card>
 
-      {rows.map((r) => {
+      {fighter&&activeIndex>0?<button onClick={()=>setEarlier(!earlier)} aria-pressed={earlier} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",minHeight:48,background:C.card,border:"1px solid "+C.line,borderRadius:RAD.m,color:C.accent,fontSize:FS.meta,fontWeight:700,cursor:"pointer",marginBottom:8})}><Icon n={earlier?"up":"down"} size={18}/>{earlier?"HIDE EARLIER WEEKS":"SHOW "+activeIndex+" EARLIER WEEKS"}</button>:null}
+      {shownRows.map((r) => {
         const isNow = r.mac === current.macro && r.kw === current.week;
         const head = PROG_N[r.program] + (r.program === "camp" ? " · " + fmtDate(r.camp.fight) : (r.program === "prep" || r.program === "spp") && r.cycle ? " · CYCLE " + r.cycle : "");
         const showHead = head + r.plan !== lastHead ? (lastHead = head + r.plan) : null;
@@ -117,7 +143,7 @@ export function GuideView({ md, md2, blockName, emphasis, tests, after, phase, n
         </div>
       </Card>
       {after || null}
-      <DocView md={md2 ? md + "\n\n" + md2 : md} />
+      {md!=null?<div data-testid="guide-document"><DocView md={md2 ? md + "\n\n" + md2 : md}/></div>:null}
     </div>);
 }
 

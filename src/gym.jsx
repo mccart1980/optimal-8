@@ -55,44 +55,51 @@ function Flesh({ pic, width, label }) {
     </div>);
 }
 const said = (ms) => ms.map((m) => MUSCLE_WORDS[m]).join(", ");
-export function BodyMap({ main, also, width, title, testid, compact }) {
-  const w = width || (compact ? 60 : 140);
+export function BodyMap({ main, also, width, title, testid, compact, feature }) {
+  const w = width || (feature ? 108 : compact ? 60 : 140);
   /* (brief 79) Show me's 3D athlete where the phone can put his pictures together, else the muscle body where it can draw it
      ("wait" for the second it takes the first time), else the flat map */
   const kind = canAthleteMap() ? "athlete" : canMuscleMap() ? "body" : null;
   const now = (k) => (k === "athlete" ? athleteMapNow(main, also) : k === "body" ? muscleMapNow(main, also) : null);
-  const [pics, setPics] = useState(() => (kind ? now(kind) || "wait" : null)), day = main.join(" ") + "|" + also.join(" ");
+  const day = main.join(" ") + "|" + also.join(" ");
+  const [picState, setPics] = useState(() => ({day,source:kind,pics:kind?now(kind)||null:null}));
+  // While studio assets load, immediately show the correct human fallback;
+  // never leave the map blank or show yesterday's muscles.
+  const pics=picState.day===day?picState.pics:null;
+  const source=picState.day===day?picState.source:null;
   useEffect(() => {
     if (!kind) return undefined;
     const got = now(kind);
-    if (got) { setPics(got); return undefined; }
-    let on = true; setPics("wait");
+    if (got) { setPics({day,source:kind,pics:got}); return undefined; }
+    let on = true;
     const make = kind === "athlete" ? athleteMap : muscleMap;
-    /* the athlete's pictures not there (offline the first time): the muscle body, if the phone can draw it */
-    make(main, also).catch((e) => (kind === "athlete" && canMuscleMap() ? muscleMap(main, also) : Promise.reject(e)))
-      .then((p) => { if (on) setPics(p); }, () => { if (on) setPics(null); });
+    make(main, also).then(p=>({day,source:kind,pics:p}))
+      .catch(e=>kind==="athlete"&&canMuscleMap()?muscleMap(main,also).then(p=>({day,source:"body",pics:p})):Promise.reject(e))
+      .then(p=>{if(on)setPics(p)},()=>{if(on)setPics({day,source:null,pics:null})});
     return () => { on = false; };
-  }, [day]);
-  const ink = !pics ? { main: C.mapMain, also: C.mapAlso } : kind === "athlete" ? ATHLETE_INK : { main: MAP_INK.main, also: MAP_INK.also };
+  }, [day,kind]);
+  const ink = !pics ? { main: C.mapMain, also: C.mapAlso } : source === "athlete" ? ATHLETE_INK : { main: MAP_INK.main, also: MAP_INK.also };
   return (
-    <section data-testid={testid || "body-map"} data-compact={compact ? "1" : undefined} aria-label={title} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: compact ? 14 : 16, marginBottom: 12,
+    <section data-testid={testid || "body-map"} data-compact={compact ? "1" : undefined} data-feature={feature ? "1" : undefined} aria-label={title} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: compact ? 14 : 16, marginBottom: 12,
       display: compact ? "flex" : "block", alignItems: "center", gap: 14 }}>
       {compact ? null : <div style={cap()}>{title}</div>}
-      <div style={{ display: "flex", justifyContent: "center", gap: compact ? 8 : 28, marginTop: compact ? 0 : 10, flexShrink: 0 }}>
+      <div className={feature ? "o8-map-feature" : undefined} style={feature ? undefined : { display: "contents" }}>
+      <div className={feature ? "o8-map-figures" : undefined} style={feature ? { marginTop: 10 } : { display: "flex", justifyContent: "center", gap: compact ? 8 : 28, marginTop: compact ? 0 : 10, flexShrink: 0 }}>
         {[["front", FRONT, "Front"], ["back", BACK, "Back"]].map((x) => (
-          <div key={x[0]} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-            {pics ? <Flesh pic={pics === "wait" ? null : pics[x[0]]} width={w} label={x[2] + " of the body: " + (main.length ? said(main) : "nothing") + " worked"} />
+          <div key={x[0]} className={feature ? "o8-map-side" : undefined} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+            {pics ? <Flesh pic={pics[x[0]]} width={w} label={x[2] + " of the body: " + (main.length ? said(main) : "nothing") + " worked"} />
               : <Side shapes={x[1]} main={main} also={also} width={w} label={x[2] + " of the body: " + (main.length ? said(main) : "nothing") + " worked"} />}
             {compact ? null : <span style={Object.assign(cap(), { fontSize: FS.micro })}>{x[2]}</span>}
           </div>))}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: compact ? 0 : 12, minWidth: 0, flex: 1 }}>
+      <div className={feature ? "o8-map-legend" : undefined} style={{ display: "flex", flexDirection: "column", gap: feature ? 12 : 6, marginTop: compact ? 0 : 12, minWidth: 0, ...(feature ? {} : { flex: 1 }) }}>
         {compact ? <div style={cap()}>{title}</div> : null}
         {[["main", main, ink.main, "Main work"], ["also", also, ink.also, "Also"]].filter((x) => x[1].length).map((x) => (
           <div key={x[0]} data-testid={"map-" + x[0]} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
             <span aria-hidden="true" style={{ flexShrink: 0, width: 14, height: 14, borderRadius: 3, marginTop: 3, background: x[2] }} />
             <span style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.chalk, lineHeight: 1.4 })}><b>{x[3]}</b> · {said(x[1])}</span>
           </div>))}
+      </div>
       </div>
     </section>);
 }

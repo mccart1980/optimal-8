@@ -125,10 +125,14 @@ export function workoutSummary({ log, day, isoOf, modeOf, nameOf, bw, plan, star
   if (planned > 0 && doneSets >= planned) ach.push({ k: "sets", title: "Every set done", line: doneSets + " of " + planned });
   if (D.kg > 0 && prev.length >= 3 && D.kg > prevMax + TINY) ach.push({ k: "kg", title: "Your most weight lifted in a session", line: thousands(D.kg) + " kg, the best before " + thousands(prevMax) + " kg" });
   if (week && week.total > 0 && week.done >= week.total) ach.push({ k: "week", title: "Every session this week done", line: week.done + " of " + week.total });
+  const priorDay=isoPlus(day,-7), priorDayLifts=dayLifts(log,priorDay,isoOf,modeOf,bw);
+  const weighted=(x)=>Object.values(x.lifts).filter(l=>l.md!=="bw"&&l.kg>0).map(l=>l.id).sort();
+  const a=weighted(D), b=weighted(priorDayLifts);
+  const loadComparison=a.length&&a.length===b.length&&a.every((id,i)=>id===b[i])&&priorDayLifts.kg>0?{d:priorDay,previous:priorDayLifts.kg,delta:D.kg-priorDayLifts.kg}:null;
   const graphs = lifts.filter((x) => x.md !== "bw" && x.best && x.best.w != null).slice(0, 3)
     .map((x) => ({ id: x.id, n: x.n, data: heaviestBy(log, x.id, isoPlus(day, -55), day, isoOf) }));
   const speeds = daySpeeds(log, day, isoOf).map((s) => ({ id: s.id, n: name(s.id), v: s.v }));
-  return { day, mins, start, end, sets: { done: doneSets, planned, all: D.sets }, kg: D.kg, lifts, records, achievements: ach, graphs, speeds,
+  return { day, mins, start, end, sets: { done: doneSets, planned, all: D.sets }, kg: D.kg, loadComparison, lifts, records, achievements: ach, graphs, speeds,
     week: week || null, nums: (nums || []).filter((x) => x && x.value != null && String(x.value).trim() !== "") };
 }
 

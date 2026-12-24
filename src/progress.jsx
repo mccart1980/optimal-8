@@ -293,3 +293,34 @@ export function ergRows(log, id, view, isoOf, kinds) {
 /* ---------- a row of two number cards ---------- */
 export const StatRow = ({ children }) => <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>{children}</div>;
 export { Stat, ChartCard, Trend };
+
+/* Fighter: the weekly dashboard starts with an actual adherence measure.
+   All detailed charts and their existing data sources remain unchanged. */
+export function FighterProgressLead({ week, stats, onLifts, onFitness, onBody }) {
+  const complete = stats ? stats.done : 0, planned = stats ? stats.planned : 0;
+  const f = planned ? Math.max(0, Math.min(1, complete / planned)) : 0;
+  return <Card s={{ padding: 0, overflow: "hidden" }}>
+    <div className="o8-fighter-hero o8-performance-hero" data-testid="fighter-progress-hero" style={{ padding: 16 }}>
+      <div style={Object.assign(cap(), { marginBottom: 10 })}><span className="o8-fighter-red">WEEK {week}</span> · PERFORMANCE</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={Object.assign({}, dsp, { fontSize: FS.title, fontWeight: 800, color: C.chalk, lineHeight: 1.08 })}>Training progress</div>
+          <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 8 })}>{planned ? complete + " of " + planned + " planned days completed" : "No planned days in this week"}</div>
+          <div role="progressbar" aria-label="Planned training days completed" aria-valuemin={0} aria-valuemax={planned || 1} aria-valuenow={complete} style={{ display: "flex", gap: 4, marginTop: 14 }}>
+            {Array.from({length: planned || 1}, (_,i) => <span key={i} style={{ flex: 1, height: 6, borderRadius: 3, background: i < complete ? C.moss : C.line }} />)}
+          </div>
+        </div>
+        <div style={{ width: 108, height: 108, position: "relative", flexShrink: 0 }}>
+          <svg width="108" height="108" viewBox="0 0 108 108" aria-hidden="true">
+            <circle cx="54" cy="54" r="45" fill="none" stroke={C.line} strokeWidth="7" />
+            <circle cx="54" cy="54" r="45" fill="none" stroke={C.accent} strokeWidth="7" strokeLinecap="round" strokeDasharray={2*Math.PI*45} strokeDashoffset={2*Math.PI*45*(1-f)} transform="rotate(-90 54 54)" />
+          </svg>
+          <div style={Object.assign({}, big,{ position: "absolute", inset: 0, display:"flex", alignItems:"center", justifyContent:"center", fontSize: FS.title, fontWeight:800, color:C.chalk })}>{planned ? Math.round(f*100)+"%" : "—"}</div>
+        </div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginTop: 16 }}>
+        {[["bar","Lifts",onLifts],["heart","Fitness",onFitness],["body","Body",onBody]].map(([ic,label,on]) => <button key={label} onClick={on} aria-label={"View "+label} style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:5, minHeight: 64, borderRadius:RAD.m, background:C.card2, border:"1px solid "+C.line, color:C.accent, cursor:"pointer" }}><Icon n={ic} size={21}/><span style={Object.assign({},bdy,{fontSize:FS.meta,color:C.chalk,fontWeight:700})}>{label}</span></button>)}
+      </div>
+    </div>
+  </Card>;
+}

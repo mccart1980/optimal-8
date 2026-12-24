@@ -2,6 +2,7 @@ import React, { useState, useRef, useMemo } from "react";
 import { C, dsp, bdy, mno, big, num, buzz, fmtDate, addDays, Card, Eye, Lab, Fld, Btn, Note, Seg, Icon, Empty, toast } from "./ui.jsx";
 import { Input, T3 } from "./now.jsx";
 import { Trend } from "./charts.jsx";
+import PerformanceCentre from "./performance-centre.jsx";
 import { fadePct } from "./safety.js";
 import {
   MORNING_FIELDS, rolling7, baseline, morningFlag, RHR_OVER, HRV_UNDER,
@@ -389,7 +390,7 @@ function BetterLine({ id, title, v, detail, hint }) {
 /* a measure's latest number, and the one it was measured against */
 const said = (m) => m.n + " " + (m.fmt ? m.fmt(m.last.v) : r1(m.last.v)) + (m.unit ? " " + m.unit : "") + (m.was ? " (was " + (m.fmt ? m.fmt(m.was.v) : r1(m.was.v)) + ")" : "");
 const toRows = (rows) => (rows || []).map((r) => ({ macro: r.macro, week: r.week, d: r.d, v: r.v != null ? r.v : r.speed }));
-export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today }) {
+export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today, fighter, body, morning, weekStats, isoOf, modeOf, bw, onOpen }) {
   const sc = scopeOf(view), spp = sc === "spp", ids = DASH_IDS[sc] || DASH_IDS.fighter, unit = ergUnitLabel((st || {}).ergUnit);
   const L = useMemo(() => {
     const bars = barSpeeds(log, view);
@@ -404,7 +405,11 @@ export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today
       { n: "Throw", unit: "m", dir: "up", rows: series(log, "p_throw", view) },
     ] : []).concat([bar("tbjump", "Trap bar jump speed"), bar("bthrow", "Bench throw speed"), bar("lmpush", "Landmine push press speed")]);
     const keys = sc === "camp" ? ["cw_squat", "cw_bench", "cw_tbdl", "cw_pp"] : ["squat", "bench", "tbdl", "pp"];
-    const strength = keys.map((k, i) => ({ n: ["Squat", "Bench", "Trap bar", "Push press"][i], unit: "kg", dir: "up", rows: maxRows(maxes, maxHist, k) }));
+    const strength = keys.map((k,i)=>{
+      const rows=maxRows(maxes,maxHist,k), last=rows[rows.length-1];
+      const h=last?.d?(maxHist||[]).find(x=>x.lift===k&&x.d===last.d&&num(x.kg)===last.v):null;
+      return {n:["Squat","Bench","Trap bar","Push press"][i],unit:"kg",dir:"up",rows,source:last?(h?"Working max (recorded "+fmtDate(h.d).replace(/^[A-Za-z]{3} /,"")+")"+(h.src?" · "+(h.src==="Example working max entry"?"Manual entry":h.src):""):"Working max in settings; original test not recorded"):null};
+    });
     const engine = spp ? [
       { n: "4 × 4 total", unit, dir: "up", rows: ergSeries(log, ids.e44, view, "vo2") },
       { n: "4 × 4 distance", unit: "km", dir: "up", fmt: f2, rows: series(log, ids.e44, view, "sat") },
@@ -426,6 +431,7 @@ export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today
     ["engine", "ENGINE", verdictOf(L.engine), null],
     ["weight", "WEIGHT", weightVerdict(weights, goal, tol), null],
   ];
+  if (fighter) return <PerformanceCentre lines={log[LEVEL_KEY] ? lines : lines.map(row=>row[0]==="movement"?[row[0],row[1],verdictOf([]),row[3]]:row)} weights={weights} body={body} morning={morning} weekStats={weekStats} today={today} log={log} isoOf={isoOf} modeOf={modeOf} bw={bw} onOpen={onOpen}/>;
   return (
     <Card>
       <div data-testid="better">
@@ -560,3 +566,4 @@ export function MeasureSettings({ st, upd, morning, dayIso, fuel, setFuel, impor
         : null}
     </div>);
 }
+

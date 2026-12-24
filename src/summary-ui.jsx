@@ -23,7 +23,7 @@ const Box = ({ children, testid, edge }) => (
 const Row = ({ children, last, testid, id }) => (
   <div data-testid={testid} data-id={id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: last ? "none" : "1px solid " + C.line }}>{children}</div>);
 
-export function WorkoutSummary({ S, title, sub, ended, days, onClose }) {
+export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, onFood }) {
   const close = () => { buzz(20); onClose(); };
   const recs = S.records;
   const tiles = [
@@ -40,7 +40,7 @@ export function WorkoutSummary({ S, title, sub, ended, days, onClose }) {
           <span aria-hidden="true" style={{ width: 84, height: 84, borderRadius: 999, background: soft(C.accent), color: C.accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Icon n={recs.length ? "target" : "check"} size={46} w={2.6} />
           </span>
-          <div data-testid="summary-title" style={Object.assign({}, dsp, { fontSize: FS.name, fontWeight: 800, letterSpacing: .4, color: C.chalk, marginTop: 14, lineHeight: 1.1 })}>{ended ? "WORKOUT DONE" : "THE WORKOUT"}</div>
+          <div data-testid="summary-title" style={Object.assign({}, dsp, { fontSize: FS.name, fontWeight: 800, letterSpacing: .4, color: C.chalk, marginTop: 14, lineHeight: 1.1 })}>{ended?(onToday?(S.sets.planned>0&&S.sets.done<S.sets.planned?"SESSION ENDED":"SESSION COMPLETE"):"WORKOUT DONE"):"THE WORKOUT"}</div>
           {title ? <div style={Object.assign({}, bdy, { fontSize: FS.body, fontWeight: 600, color: C.chalk, marginTop: 6 })}>{title}</div> : null}
           <div data-testid="summary-headline" style={Object.assign({}, bdy, { fontSize: FS.body, color: recs.length ? C.warn : C.ash, fontWeight: recs.length ? 700 : 400, marginTop: 6, lineHeight: 1.45 })}>{headline(S)}</div>
         </div>
@@ -49,6 +49,11 @@ export function WorkoutSummary({ S, title, sub, ended, days, onClose }) {
           {tiles.map((t) => <Stat key={t.k} testid={"sum-" + t.k} label={t.label} value={t.value} unit={t.value != null ? t.unit : ""} sub={t.sub} />)}
         </div>
 
+        {onToday&&S.kg>0?<Box testid="summary-load-delta"><div style={{padding:"11px 0",...bdy,fontSize:FS.body,color:C.chalk}}>
+          <div style={{fontWeight:800}}>Recorded workload</div>
+          {S.loadComparison?<><div style={{...mno,fontSize:FS.lead,fontWeight:800,marginTop:6}}>{S.loadComparison.delta>0?"+":S.loadComparison.delta<0?"−":""}{thousands(Math.abs(S.loadComparison.delta))} kg</div><div style={{fontSize:FS.meta,color:C.ash,marginTop:5}}>Against the same weighted lifts on {dm(S.loadComparison.d)} · {thousands(S.loadComparison.previous)} kg. Workload, not a measure of improvement.</div></>:<div style={{fontSize:FS.meta,color:C.ash,marginTop:5}}>No like-for-like weighted session recorded last week.</div>}
+        </div></Box>:null}
+        {onToday&&ended?<div style={{display:"flex",gap:8,margin:"10px 0"}}><button data-testid="summary-today" onClick={onToday} style={{...dsp,flex:1,minHeight:48,border:0,borderRadius:RAD.m,background:C.accent,color:C.on,fontWeight:800,fontSize:FS.body}}>Back to Today</button><button data-testid="summary-food" onClick={onFood} style={{...dsp,flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.m,background:C.card,color:C.chalk,fontWeight:800,fontSize:FS.body}}>Open Food</button></div>:null}
         {S.achievements.length ? (
           <>
             <Head>Achievements</Head>

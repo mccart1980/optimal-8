@@ -362,7 +362,7 @@ describe("Optimal Fighter", () => {
     expect(await screen.findByText(/This week is ACCUMULATE/)).toBeInTheDocument();
     expect(screen.getByText(/Tests this week: none/)).toBeInTheDocument();
     // and guide.md itself, with its contents
-    expect(screen.getByText("Contents")).toBeInTheDocument();
+    expect(await screen.findByText("Contents",{},{timeout:15000})).toBeInTheDocument();
     expect(screen.getAllByText("WHAT TO DO TODAY").length).toBeGreaterThan(0);
     expect(screen.getByText(/Open the app\. Today shows the week, this morning's colour, what's up next, and four tiles/)).toBeInTheDocument();
     // "Setting a fight", as the new guide writes it

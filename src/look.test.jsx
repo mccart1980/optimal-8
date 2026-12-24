@@ -156,6 +156,10 @@ describe("dark, or light", () => {
     expect(document.documentElement.getAttribute("data-colours")).toBe("blue");
     expect(meta.getAttribute("content")).toBe("#0B0F14");
     await waitFor(() => expect(saved().colours).toBe("blue"));
+    colours("FIGHTER");
+    expect(document.documentElement.getAttribute("data-colours")).toBe("fighter");
+    expect(meta.getAttribute("content")).toBe("#0C0D10");
+    await waitFor(() => expect(saved().colours).toBe("fighter"));
     colours("SILVER");
     expect(document.documentElement.getAttribute("data-colours")).toBe("silver");
     expect(meta.getAttribute("content")).toBe("#0B0B0C");
@@ -192,6 +196,9 @@ describe("the sound, in one place in the settings", () => {
       /* the switch for the bells themselves sits with it */
       fireEvent.click(screen.getByText("Bell sounds and the feed chime"));
       await waitFor(() => expect(saved().sound).toBe(true));
+      expect(screen.getByRole("button", { name: "TEST CLACKER · 10s" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "TEST STEEL TICKS · 3–2–1" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "TEST FULL SEQUENCE" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "TEST THE BELL" }));
     } finally { delete navigator.audioSession; }
   });
@@ -269,8 +276,41 @@ describe("the timer's last ten seconds", () => {
     used({ sound: false });
     await up();
     openSettings();
-    expect(screen.getByText("The bells are OFF, so the timers make no sound. Switch Bell sounds on, above.")).toBeInTheDocument();
+    expect(screen.getByText("The bells are OFF for workouts. You can still audition each cue here.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Bell sounds and the feed chime"));
-    expect(screen.getByText(/^Plays every sound a timer makes, in order/)).toBeInTheDocument();
+    expect(screen.getByText(/^Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "TEST FULL SEQUENCE" })).toBeInTheDocument();
+  });
+});
+
+describe("Fighter rest clock review", () => {
+  it("tests a real rest without logging, minimises it, pauses, extends it and marks the warning and final seconds", async () => {
+    used({ colours: "fighter", sound: false });
+    await up();
+    openSettings();
+    const cycle = document.getElementById("set-cycle");
+    fireEvent.click(within(cycle).getByRole("button", {name:"TEST 20s"}));
+    let full = screen.getByTestId("timer-full");
+    expect(full).toHaveAttribute("data-rest-state","recover");
+    expect(within(full).getByTestId("timer-count").textContent).toBe("0:20");
+    expect(within(full).getByTestId("timer-title").textContent).toBe("REST TIMER TEST");
+    fireEvent.click(within(full).getByRole("button",{name:"MINIMISE"}));
+    const dock = screen.getByTestId("timer-dock");
+    fireEvent.click(within(dock).getByRole("button",{name:"PAUSE"}));
+    expect(dock).toHaveAttribute("data-rest-state","paused");
+    fireEvent.click(within(dock).getByRole("button",{name:"Add 15 seconds"}));
+    expect(within(dock).getByTestId("timer-count").textContent).toBe("0:35");
+    fireEvent.click(within(dock).getByRole("button",{name:"Open the timer"}));
+    full=screen.getByTestId("timer-full");
+    fireEvent.click(within(full).getByRole("button",{name:"START"}));
+    vi.setSystemTime(new Date(Date.now()+25000));
+    await waitFor(()=>expect(full).toHaveAttribute("data-rest-state","warning"));
+    expect(within(full).getByTestId("timer-count").textContent).toBe("0:10");
+    vi.setSystemTime(new Date(Date.now()+7000));
+    await waitFor(()=>expect(full).toHaveAttribute("data-rest-state","final"));
+    expect(within(full).getByTestId("timer-count").textContent).toBe("0:03");
+    fireEvent.click(within(full).getByRole("button",{name:"CLOSE TIMER"}));
+    expect(screen.queryByTestId("timer-full")).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem("o8s-log")||"{}")).toEqual({});
   });
 });
