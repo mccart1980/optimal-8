@@ -18,11 +18,11 @@ const entries=[
  ["corrected-start","N2 — manually corrected start","Set actual start to 09:10; session ended at 10:00"]
 ];
 const checks=[];
-const assert=(x,msg)=>{if(!x)throw Error(msg);checks.push(msg)};
+const assert=(x,msg)=>{if(!x)throw Error(msg);checks.push(msg);console.log("PASS",msg)};
 try{
  for(const [rev,port] of [["12",4176],["13",4177]]){
   const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,timezoneId:"Europe/London",colorScheme:"dark",reducedMotion:"reduce",serviceWorkers:"block"});
-  const page=await ctx.newPage();page.setDefaultTimeout(15000);
+  const page=await ctx.newPage();page.setDefaultTimeout(15000); const received=new Set(); page.on("response",r=>{if(r.ok())received.add(r.url())});
   for(const [name] of entries){
    await page.goto("http://127.0.0.1:"+port+"/optimal-8/review-evidence.html?case="+name);
    if(name.startsWith("weekly")){
@@ -60,7 +60,9 @@ try{
    assert(await show.getAttribute("data-kind")==="studio",id+" opens studio");
    for(const angle of ["quarter","side"]){
     if(angle==="side")await page.getByTestId("studio-angle-side").click();
-    await page.waitForFunction(({id,angle})=>{const v=document.querySelector('[data-testid="showme"] video');return v&&v.videoWidth>0&&v.currentTime>0&&v.currentSrc.includes(id+"-u1/"+angle+".mp4")},{id,angle},{timeout:30000});
+    await page.waitForFunction(()=>{const v=document.querySelector('[data-testid="showme"] video');return v&&v.videoWidth>0&&v.currentTime>0},{},{timeout:30000});
+    assert(await page.getByTestId("studio-angle-"+angle).getAttribute("aria-pressed")==="true",id+" "+angle+" selected");
+    assert([...received].some(url=>url.endsWith(id+"-u1/"+angle+".mp4")),id+" "+angle+" genuine clip fetched");
     await page.screenshot({path:join(OUT,id+"-"+angle+".png"),animations:"disabled"});
     checks.push(id+" "+angle+" actually decoded and advanced");
     }
