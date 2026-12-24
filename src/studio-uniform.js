@@ -282,4 +282,10 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Elbows on your ribs. Pull the towel apart; then fists together and squeeze them in. Nothing moves"),
   behind_back: clip("behind_back", "FRONT SHOULDERS / CHEST / BICEPS",
     "Hands on the bench behind you, fingers back; slide your hips forward and let your chest lift"),
+  /* (brief 139) Chat A: the seated turn (turn and hold, then a little further with the hands lifted, each held 1.5 seconds)
+     and the towel calf raise (3 seconds up, 1 at the top, 3 down) */
+  seated_turn: clip("seated_turn", "SIDES OF THE WAIST / LOWER BACK",
+    "Turn as far as you can and hold; then a little further with no help from your arms"),
+  towel_calf: clip("towel_calf", "CALVES / FEET",
+    "A rolled towel under your toes: 3 seconds up, 2 at the top, 3 down, 2 in the bottom stretch"),
 });
