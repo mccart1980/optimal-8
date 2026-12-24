@@ -43,6 +43,13 @@ try{
  const complete=await p.evaluate(()=>({log:JSON.parse(localStorage.getItem("o8s-log")||"{}"),done:JSON.parse(localStorage.getItem("o8s-done")||"{}")}));
  // The previous week is synthetic: same actual set counts, 2.5 kg less
  // where a numeric positive load exists. Other readings are unchanged.
+ // Synthetic working weights for the recorded sets whose default targets were
+ // blank. The sets themselves were actually logged via the app above.
+ const exampleLoads={rdl:80,rfess:20,s_chop_hi:15,s_t_calf_l:20};
+ for(const [id,w] of Object.entries(exampleLoads)){
+   const e=complete.log["mSw7-mon-"+id];
+   if(e?.sets)e.sets=e.sets.map(t=>t?{...t,w:String(w)}:t);
+ }
  for(const [key,e] of Object.entries(complete.log)){
    if(!key.startsWith("mSw7-mon-")||!Array.isArray(e.sets))continue;
    const prev=key.replace("mSw7-mon-","mSw6-mon-");

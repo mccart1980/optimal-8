@@ -254,8 +254,9 @@ try{
    const fr=frame(i);
    await fr.evaluate(data=>{localStorage.setItem("o8s-log",JSON.stringify(data.log));localStorage.setItem("o8s-done",JSON.stringify(data.done));localStorage.removeItem("o8s-view");},full);
    await fr.goto(fr.url(),{waitUntil:"load"});
-   await t(i,"week-card").waitFor({state:"visible",timeout:30000});
-   await openGym(i);
+   await nav(i,"Today").waitFor({state:"visible",timeout:30000});
+   await click(nav(i,"Today"));
+   if(!(await gym(i).isVisible())){await t(i,"week-card").waitFor({state:"visible",timeout:15000});await openGym(i);}
    await click(gym(i).getByTestId("hero-go"));
    await t(i,"workout-summary").waitFor({state:"visible"});
  }
