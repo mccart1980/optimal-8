@@ -276,4 +276,10 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 137) the single-leg seated calf hold (Chat A, three per view): up, held 2 seconds at level, then down */
   seated_calf_hold: clip("seated_calf_hold", "DEEP CALF / CALF",
     "Push up until your heel is level with the platform and hold it there; then lower the heel below it"),
+  /* (brief 138) Chat A: the towel turn-out push, a switch, then the turn-in push (each held 2 seconds; the clip cuts back to the start);
+     and the behind-the-back shoulder stretch */
+  shoulder_turn: clip("shoulder_turn", "ROTATOR CUFF / CHEST",
+    "Elbows on your ribs. Pull the towel apart; then fists together and squeeze them in. Nothing moves"),
+  behind_back: clip("behind_back", "FRONT SHOULDERS / CHEST / BICEPS",
+    "Hands on the bench behind you, fingers back; slide your hips forward and let your chest lift"),
 });
