@@ -1,3 +1,4 @@
+import {compareWorkload} from "./session-workload.js";
 import { num, parseKey, setScore, bestSet, readSpeed } from "./metrics.js";
 
 /* ================================================================
@@ -101,7 +102,7 @@ export function daySpeeds(log, day, isoOf) {
    start, end: minutes after midnight, or null
    week:  { done, total } — the week's sessions, rest days left out
    nums:  numbers typed on the session's cards: [{ label, value, unit }] */
-export function workoutSummary({ log, day, isoOf, modeOf, nameOf, bw, plan, start, end, endTs, allowLogTime=false, allExercises, week, nums }) {
+export function workoutSummary({ log, day, isoOf, modeOf, nameOf, bw, plan, start, end, endTs, allowLogTime=false, allExercises, week, nums, priorEvidence, actualStart }) {
   const D = dayLifts(log, day, isoOf, modeOf, bw);
   const P = plan || [];
   const planName = {}; P.forEach((x) => { if (x.n) planName[x.id] = x.n; });
@@ -118,6 +119,9 @@ export function workoutSummary({ log, day, isoOf, modeOf, nameOf, bw, plan, star
   const doneSets = P.reduce((a, x) => a + Math.min(x.done || 0, x.planned || 0), 0);
   let mins = start != null && end != null && end - start >= 0 && end - start <= 300 && (allowLogTime || end-start>=5) ? Math.round(end - start) : null;
   let timeSource=mins!=null?"manual":null;
+  if(allowLogTime&&mins==null&&Number.isFinite(actualStart?.ts)&&Number.isFinite(endTs)&&endTs>=actualStart.ts&&endTs-actualStart.ts<=300*60000){
+    const t=new Date(actualStart.ts); start=t.getHours()*60+t.getMinutes();mins=Math.round((endTs-actualStart.ts)/60000);timeSource="session-start";
+  }
   // A scheduled start is not an actual start. Use the first dated, completed set
   // only if there is a real end timestamp on that same session.
   if(allowLogTime&&mins==null&&Number.isFinite(endTs)){
@@ -134,19 +138,13 @@ export function workoutSummary({ log, day, isoOf, modeOf, nameOf, bw, plan, star
   if (planned > 0 && doneSets >= planned) ach.push({ k: "sets", title: "Every set done", line: doneSets + " of " + planned });
   if (D.kg > 0 && prev.length >= 3 && D.kg > prevMax + TINY) ach.push({ k: "kg", title: "Your most weight lifted in a session", line: thousands(D.kg) + " kg, the best before " + thousands(prevMax) + " kg" });
   if (week && week.total > 0 && week.done >= week.total) ach.push({ k: "week", title: "Every session this week done", line: week.done + " of " + week.total });
-  const priorDay=isoPlus(day,-7), priorDayLifts=dayLifts(log,priorDay,isoOf,modeOf,bw);
-  const weighted=(x)=>Object.values(x.lifts).filter(l=>l.md!=="bw"&&l.weightedSets>0).sort((a,b)=>a.id.localeCompare(b.id));
-  const a=weighted(D), b=weighted(priorDayLifts);
-  const expected=Object.create(null);for(const x of P)expected[x.id]=(expected[x.id]||0)+(x.planned||0);
-  const complete=planned>0&&doneSets===planned&&allExercises!==false;
-  // A partial session NEVER gets a delta; a full session must also have the
-  // same count of valid, recorded weighted sets for EACH lift in both weeks.
-  const comparable=complete&&a.length>0&&a.length===b.length&&a.every((l,i)=>l.id===b[i].id&&l.weightedSets===b[i].weightedSets&&l.weightedSets===l.sets&&b[i].weightedSets===b[i].sets&&expected[l.id]===l.weightedSets)&&priorDayLifts.kg>0;
-  const loadComparison=comparable?{d:priorDay,previous:priorDayLifts.kg,delta:D.kg-priorDayLifts.kg}:null;
+  const priorDay=isoPlus(day,-7);
+  const workload=compareWorkload({log,day,priorDay,current:{plan:P,allExercises:allExercises!==false},previous:priorEvidence,isoOf,modeOf,label:dm(priorDay)});
+  const loadComparison=workload.comparison, loadReason=workload.reason;
   const graphs = lifts.filter((x) => x.md !== "bw" && x.best && x.best.w != null).slice(0, 3)
     .map((x) => ({ id: x.id, n: x.n, data: heaviestBy(log, x.id, isoPlus(day, -55), day, isoOf) }));
   const speeds = daySpeeds(log, day, isoOf).map((s) => ({ id: s.id, n: name(s.id), v: s.v }));
-  return { day, mins, start, end, timeSource, allExercises, sets: { done: doneSets, planned, all: D.sets }, kg: D.kg, loadComparison, lifts, records, achievements: ach, graphs, speeds,
+  return { day, mins, start, end, timeSource, allExercises, sets: { done: doneSets, planned, all: D.sets }, kg: D.kg, loadComparison, loadReason, lifts, records, achievements: ach, graphs, speeds,
     week: week || null, nums: (nums || []).filter((x) => x && x.value != null && String(x.value).trim() !== "") };
 }
 

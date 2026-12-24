@@ -1,3 +1,4 @@
+import {compareWorkload,sessionState,workingByLift} from "./session-workload.js";
 /* Read-only performance presentation. No estimated composite athlete score:
    each tile identifies the exact recorded measure and its comparison. */
 import React, { useState, useMemo } from "react";
@@ -47,14 +48,26 @@ function physiqueTile(weights,body,today){
   return {id:"physique",title:"Physique",icon:"body",route:"body",value:a?a.v+" kg":"—",label:"Body weight",delta:a&&b?signed(a.v-b.v)+" kg":null,deltaColour:C.ash,
     key:"flat",status:a?wa?"Waist "+wa.v+" cm":"Weight recorded":"No readings yet",detail:b?"since "+shortDate(b.d):"Record measurements to compare",next:"Next: scheduled measurement",unit:"kg",values:w.map(x=>x.v).slice(-12),measures:[{n:"Body weight",unit:"kg",rows:w,last:a},{n:"Waist",unit:"cm",rows:waist,last:wa}].filter(m=>m.last)};
 }
-export function periodReport({log,isoOf,today,modeOf,bw,period}) {
+export function periodReport({log,isoOf,today,modeOf,bw,period,sessionEvidence}) {
   const start=period==="month"?isoAdd(today,-27):mondayOf(today);
   const days=period==="month"?28:Math.round((Date.parse(today)-Date.parse(start))/86400000)+1;
   const previousStart=period==="month"?isoAdd(start,-28):isoAdd(start,-7);
   const previousEnd=period==="month"?isoAdd(start,-1):isoAdd(previousStart,days-1);
   const now=weekNumbers(log,isoOf,start,today,modeOf,bw),was=weekNumbers(log,isoOf,previousStart,previousEnd,modeOf,bw);
   const bests=Object.values(now.lifts).map(L=>{const prior=bestSet(log,L.id,start,isoOf,L.md,bw);return prior&&L.best.score>prior.score+1e-9?{...L.best,n:L.n||L.id,id:L.id,md:L.md,prior}:null;}).filter(Boolean);
-  return {start,previousStart,previousEnd,now,was,bests,days};
+  const todayEvidence=sessionEvidence?.(today);
+  const open=!!todayEvidence?.scheduled&&!sessionState(todayEvidence,workingByLift(log,today,isoOf)).complete;
+  const pairs=[];
+  if(!open&&sessionEvidence)for(let i=0;i<days;i++){
+    const day=isoAdd(start,i),priorDay=isoAdd(previousStart,i);
+    const a=sessionEvidence(day),b=sessionEvidence(priorDay);
+    if(!a?.scheduled||!b?.scheduled)continue;
+    const match=compareWorkload({log,day,priorDay,current:a,previous:b,isoOf,modeOf,label:shortDate(priorDay)});
+    if(match.comparison)pairs.push(match);
+  }
+  const workload=open?{reason:"Today's session isn't finished yet"}:pairs.length?{now:pairs.reduce((n,x)=>n+x.now,0),was:pairs.reduce((n,x)=>n+x.prior,0),pairs:pairs.length}: {reason:"No matching completed sessions to compare"};
+  return {start,previousStart,previousEnd,now,was,bests,days,open,workload};
+
 }
 export function twoPointComparison(values,unit="kg"){
   if(values.length!==2)return null;const [a,b]=values;if(!finite(a)||!finite(b))return null;
@@ -72,7 +85,7 @@ function Details({tile,onOpen}) {
     {tile.route?<Btn s={{width:"100%",marginTop:12}} on={()=>onOpen(tile.route)}>VIEW {tile.title.toUpperCase()} RECORDS</Btn>:null}
   </Card>;
 }
-export default function PerformanceCentre({lines,weights,body,morning,weekStats,today,log,isoOf,modeOf,bw,onOpen}) {
+export default function PerformanceCentre({lines,weights,body,morning,weekStats,today,log,isoOf,modeOf,bw,onOpen,sessionEvidence}) {
   const [selected,setSelected]=useState(null),[period,setPeriod]=useState("week");
   const vals=Object.fromEntries(lines.map(([id,title,v])=>[id,v]));
   const tiles=[metricTile("strength","Strength","bar",vals.strength,"numbers"),
@@ -83,10 +96,10 @@ export default function PerformanceCentre({lines,weights,body,morning,weekStats,
   const complete=weekStats?.done||0, planned=weekStats?.planned||0;
   const due=weekStats?.due??planned, doneDue=weekStats?.doneDue??complete, pastDue=weekStats?.pastDue??0, donePast=weekStats?.donePast??0;
   const behind=Math.max(0,pastDue-donePast), status=!due?"Upcoming week":behind?behind+" earlier planned "+(behind===1?"day":"days")+" incomplete":"On track";
-  const report=useMemo(()=>periodReport({log,isoOf,today,modeOf,bw,period}),[log,isoOf,today,modeOf,bw,period]);
+  const report=useMemo(()=>periodReport({log,isoOf,today,modeOf,bw,period,sessionEvidence}),[log,isoOf,today,modeOf,bw,period,sessionEvidence]);
   const active=tiles.find(x=>x.id===selected);
   const loggedDays=useMemo(()=>weekNumbers(log,isoOf,mondayOf(today),today,modeOf,bw).days,[log,isoOf,today,modeOf,bw]);
-  const reportRows=[["Days with logged sets",report.now.days,report.was.days],["Sets logged",report.now.sets,report.was.sets],["Recorded load × reps",report.now.kg,report.was.kg," kg"]];
+  const reportRows=[["Days with logged sets",report.now.days,report.was.days],["Sets logged",report.now.sets,report.was.sets]];
   return <section data-testid="performance-centre" aria-label="Athlete performance">
     <div className="o8-fighter-hero" style={{padding:16,marginBottom:10}}>
       <div style={cap(C.accent)}>YOUR ATHLETE PERFORMANCE</div>
@@ -119,6 +132,11 @@ export default function PerformanceCentre({lines,weights,body,morning,weekStats,
       <div style={{display:"flex",gap:6,margin:"12px 0"}}>{[["week","THIS WEEK"],["month","LAST 28 DAYS"]].map(([k,label])=><button key={k} type="button" aria-pressed={period===k} onClick={()=>setPeriod(k)} style={{...mno,flex:1,minWidth:0,minHeight:44,borderRadius:RAD.s,border:"1px solid "+C.line,color:period===k?C.on:C.chalk,background:period===k?C.accent:C.card2,fontSize:FS.meta,fontWeight:700}}>{label}</button>)}</div>
       <div style={subStyle()}>{period==="week"?"So far this week, against the same days last week":shortDate(report.start)+" – "+shortDate(today)+" · compared with "+shortDate(report.previousStart)+" – "+shortDate(report.previousEnd)}</div>
       {reportRows.map(([label,n,p,u])=><div key={label} style={{borderTop:"1px solid "+C.line,padding:"10px 0",display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginTop:5}}><div><div style={{...bdy,fontSize:FS.body,fontWeight:700,color:C.chalk}}>{label}</div><div style={subStyle()}>{report.was.sets?"Previously "+p.toLocaleString("en-GB")+(u||""):"No prior sets recorded"}</div></div><div style={{...big,fontSize:FS.lead,fontWeight:800,color:C.chalk,textAlign:"right"}}>{report.now.sets?n.toLocaleString("en-GB")+(u||""):"—"}</div></div>)}
+      {report.open?<div data-testid="weekly-open" style={subStyle()}>Today is still open · counts include sets logged so far.</div>:null}
+      <div data-testid="weekly-workload" style={{borderTop:"1px solid "+C.line,padding:"10px 0",marginTop:5}}>
+        <div style={{...bdy,fontSize:FS.body,fontWeight:700,color:C.chalk}}>Recorded load × reps</div>
+        {report.workload.reason?<div style={{...subStyle(),marginTop:4}}>{report.workload.reason}</div>:<div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",marginTop:4}}><div style={subStyle()}>Previously {report.workload.was.toLocaleString("en-GB")} kg · {report.workload.pairs} matching completed {report.workload.pairs===1?"session":"sessions"} only</div><div style={{...big,fontSize:FS.lead,fontWeight:800,color:C.chalk,flexShrink:0}}>{report.workload.now.toLocaleString("en-GB")} kg</div></div>}
+      </div>
       <div style={{borderTop:"1px solid "+C.line,paddingTop:10}}>
         <div style={cap(C.moss)}>PERSONAL BESTS · {report.bests.length}</div>
         {report.bests.length?report.bests.map(b=><div key={b.id} style={{...bdy,fontSize:FS.body,color:C.chalk,marginTop:7}}><b>{b.n}</b> · {b.md==="bw"?b.r+" reps":(b.md==="add"?"+":"")+b.w+" kg × "+b.r} <span style={{color:C.moss}}>{b.md==="bw"?"NEW COUNT BEST":"ESTIMATED STRENGTH BEST"}</span></div>):<div style={{...subStyle(),marginTop:6}}>{report.now.sets?"No new bests against older records in this period.":"Log completed sets to establish your history."}</div>}

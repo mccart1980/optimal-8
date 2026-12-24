@@ -15,7 +15,7 @@ const complete={
   "mSw7-mon-squat":entry(now,110),"mSw7-mon-rdl":entry(now,75)
 };
 const plan=[{id:"squat",planned:2,done:2},{id:"rdl",planned:2,done:2}];
-const sum=(log=complete,P=plan,extra={})=>workoutSummary({log,day:now,plan:P,modeOf:()=>"kg",bw:80,...extra});
+const sum=(log=complete,P=plan,extra={})=>workoutSummary({log,day:now,plan:P,modeOf:()=>"kg",bw:80,priorEvidence:{plan,allExercises:true},...extra});
 describe("Revision 12 workload comparison",()=>{
  it("rejects an incomplete session even if exactly the same lifts have been logged",()=>{
   const log={...complete,"mSw7-mon-squat":entry(now,110,1),"mSw7-mon-rdl":entry(now,75,1)};

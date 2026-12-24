@@ -390,7 +390,7 @@ function BetterLine({ id, title, v, detail, hint }) {
 /* a measure's latest number, and the one it was measured against */
 const said = (m) => m.n + " " + (m.fmt ? m.fmt(m.last.v) : r1(m.last.v)) + (m.unit ? " " + m.unit : "") + (m.was ? " (was " + (m.fmt ? m.fmt(m.was.v) : r1(m.was.v)) + ")" : "");
 const toRows = (rows) => (rows || []).map((r) => ({ macro: r.macro, week: r.week, d: r.d, v: r.v != null ? r.v : r.speed }));
-export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today, fighter, body, morning, weekStats, isoOf, modeOf, bw, onOpen }) {
+export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today, fighter, body, morning, weekStats, isoOf, modeOf, bw, onOpen, sessionEvidence }) {
   const sc = scopeOf(view), spp = sc === "spp", ids = DASH_IDS[sc] || DASH_IDS.fighter, unit = ergUnitLabel((st || {}).ergUnit);
   const L = useMemo(() => {
     const bars = barSpeeds(log, view);
@@ -431,7 +431,7 @@ export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today
     ["engine", "ENGINE", verdictOf(L.engine), null],
     ["weight", "WEIGHT", weightVerdict(weights, goal, tol), null],
   ];
-  if (fighter) return <PerformanceCentre lines={log[LEVEL_KEY] ? lines : lines.map(row=>row[0]==="movement"?[row[0],row[1],verdictOf([]),row[3]]:row)} weights={weights} body={body} morning={morning} weekStats={weekStats} today={today} log={log} isoOf={isoOf} modeOf={modeOf} bw={bw} onOpen={onOpen}/>;
+  if (fighter) return <PerformanceCentre lines={log[LEVEL_KEY] ? lines : lines.map(row=>row[0]==="movement"?[row[0],row[1],verdictOf([]),row[3]]:row)} weights={weights} body={body} morning={morning} weekStats={weekStats} today={today} log={log} isoOf={isoOf} modeOf={modeOf} bw={bw} onOpen={onOpen} sessionEvidence={sessionEvidence}/>;
   return (
     <Card>
       <div data-testid="better">

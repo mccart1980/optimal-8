@@ -30,7 +30,7 @@ import {
   FRONT_LEVER_LINE, BACK_LEVER_LINE, PLANCHE_LINE, SUNDAY_LEVER, fighterSkillCards,
 } from "./calis.js";
 import { Lines, CheckTaps } from "./today.jsx";
-import { workoutSummary } from "./summary.js";
+import { workoutSummary, isoPlus } from "./summary.js";
 import { parseFighterBackup } from "./backup-check.js";
 import { WorkoutSummary } from "./summary-ui.jsx";
 import { CardHead, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
@@ -1757,6 +1757,19 @@ function setsOf(card, rx) {
   return null;
 }
 
+// Retain the actual session prescription alongside its end record. Older sessions
+// reconstruct their prescription from the dated season; never infer it from sets alone.
+function workloadPlan(cards,rx,log,dk) {
+  const plan=[];
+  cards.forEach(c=>(c.kind==="pair"?(c.subs||[]):[c]).forEach(sc=>{
+    const so=setsOf(sc,rx);if(!so)return;
+    const id=sc.item.id,md=so.tick?"bw":setMode(id);
+    const sec=!!SET_SECS[id]||(!SET_REPS[id]&&md!=="kg"&&(holdish(so.reps)||holdish(v(sc.item.s,rx))));
+    const metres=/^\d+(\.\d+)?\s*m\b/.test(String(so.reps||""));
+    plan.push({id,n:sc.n?titleCase(sc.n):null,planned:so.n,done:setsLeft(sc,rx,log,dk)?.d||0,weighted:md!=="bw"&&!NO_LOAD[id]&&!sec&&!metres});
+  }));
+  return plan;
+}
 /* the working maxes the day's top triples set: the back-off sets read
    them the moment the triple is logged */
 const topsOn = (log, dk) => { const o = {}; Object.keys(log || {}).forEach((k) => { if (k.indexOf(dk + "-") !== 0) return; const e = log[k];
@@ -2876,7 +2889,15 @@ function Today(props) {
   const sessDone = sessList.filter((x) => x.done).length;
   const sessNext = sessList.find((x) => !x.done) || sessList[0] || null;
   const openAt = (it) => { if (it) go(it.id); setWhole(false); };
+  const actualStartKey=dk+"-actual-start";
+  const markSessionStart=()=>{
+    if(!fighterLook||!isToday||!sessList.length||sessDone===sessList.length||logRef.current[dk+"-wkend"]||logRef.current[actualStartKey])return;
+    const t=new Date();
+    const n={...logRef.current,[actualStartKey]:{at:hhmm(t.getHours()*60+t.getMinutes()),ts:t.getTime(),d:shownIso}};
+    logRef.current=n;setLog(n);
+  };
   const showGymReadiness=(it)=>{
+    markSessionStart();
     pendingGym.current=it?.id||null;
     setGymCheckOpen(true);
     if(toPage)toPage("GYM"); else {setPage("GYM");setWhole(true);}
@@ -2887,6 +2908,7 @@ function Today(props) {
   const gymNext= (isToday&&gymRemembered)|| (isToday&&cur&&sessList.includes(cur)&&!cur.done?cur:null) || sessNext;
   const openGymAt=(it)=>{
     if(!it)return;
+    if(!it.done)markSessionStart();
     if(fighterLook && isToday && checkOpen && !it.done){showGymReadiness(it);return;}
     pendingGym.current=null;setGymCheckOpen(false);
     if(fighterLook&&page!=="GYM")setPage("GYM");
@@ -2899,7 +2921,7 @@ function Today(props) {
   useEffect(()=>{holdScreen("gym-session",sessionAwake);return()=>holdScreen("gym-session",false)},[sessionAwake]);
   const endWorkout = () => { const t = new Date(), at = hhmm(t.getHours() * 60 + t.getMinutes());
     /* after this tap's own writes are in: the card just ticked may have written the log too */
-    setTimeout(() => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now() }; setLog(n); }, 0);
+    setTimeout(() => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now(), ...(fighterLook?{workload:{plan:workloadPlan(sessList.map(x=>x.gym).filter(Boolean),rx,n,dk).map(({done,...x})=>x),cards:sessList.filter(x=>x.gym).map(x=>({key:x.gym.key,L:x.gym.L}))}}:{}) }; setLog(n); }, 0);
     if (stopTimer) stopTimer(); setEndAsk(false); setSumOpen(true); buzz([30, 40, 60]); };
   const endHere = isToday && !ended && !noSess && !!cur && !cur.done && !lookOnly && sessList.indexOf(cur) >= 0 && sessList.every((x) => x === cur || x.done);
   const sessLeft = sessList.filter((x) => !x.done).length;
@@ -2929,21 +2951,19 @@ function Today(props) {
   /* (brief 89) THE WORKOUT SUMMARY: worked out from the log each time it opens */
   const summaryEl = (() => {
     if (!sumOpen) return null;
-    const plan = [], nums = [];
+    const plan = workloadPlan(sessList.map(x=>x.gym).filter(Boolean),rx,log,dk), nums = [];
     const say = (t) => { const x = String(t || "").trim().toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
     sessList.forEach((it) => { const c = it.gym; if (!c) return;
       (c.kind === "pair" ? (c.subs || []) : [c]).forEach((sc) => {
-        const so = sc.item ? setsOf(sc, rx) : null, sl = so ? setsLeft(sc, rx, log, dk) : null;
-        if (so) plan.push({ id: sc.item.id, n: sc.n ? titleCase(sc.n) : null, planned: so.n, done: sl ? sl.d : 0 });
         (sc.outs || []).forEach((o) => { const e = log[dk + "-" + o.id] || {}, fs = v(o.fields, rx);
           if (Array.isArray(fs) && fs.length) fs.forEach((f) => { if (!f.ch) nums.push({ label: say(f.l), value: e[f.k], unit: "" }); });
           else if (!o.erg) nums.push({ label: say(v(o.n, rx)), value: e.w, unit: o.u && String(o.u).length <= 4 ? o.u : "" });
           if (o.recov) nums.push({ label: "Heart rate drop over a minute", value: (log[dk + "-" + o.id + "_drop"] || {}).w, unit: "bpm" }); }); }); });
     const days = nav && nav.days ? nav.days : null;
     const S = workoutSummary({ log, day: shownIso, isoOf: keyDate, modeOf: setMode, nameOf: liftName, bw, plan,
-      start: fighterLook?parseHHMM((log[startKey]||{}).w, null):startMin, end: ended ? parseHHMM(ended.at, null) : null, endTs:ended?.ts, allowLogTime:fighterLook, allExercises:fighterLook?sessLeft===0:undefined, nums,
+      start: fighterLook?parseHHMM(log[actualStartKey]?.manual?log[actualStartKey].at:null, null):startMin, actualStart:log[actualStartKey], priorEvidence:props.sessionEvidence?.(isoPlus(shownIso,-7)), end: ended ? parseHHMM(ended.at, null) : null, endTs:ended?.ts, allowLogTime:fighterLook, allExercises:fighterLook?sessLeft===0:undefined, nums,
       week: days ? { done: days.filter((d) => d.state === "done").length, total: days.filter((d) => d.state !== "rest").length } : null });
-    const el = <WorkoutSummary S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[startKey]:{w:value}});setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
+    const el = <WorkoutSummary S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[actualStartKey]:{at:value,manual:true,d:shownIso}});setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
     const to = typeof document !== "undefined" ? document.querySelector(".o8-root") || document.body : null;
     return to ? createPortal(el, to) : el; })();
   /* the GYM page's foot: END WORKOUT, asking first when exercises are left; once it's ended, or on a day gone by, the summary */
@@ -3387,7 +3407,7 @@ function SessionGrid({ macro, week, L, done }) {
     </div>);
 }
 
-function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L, calis, camp, prog, view: viewIn, title, rangeWeeks, rangeGet, moveWeeks, moveGet, moveEnds, campRows, fight, sub: subIn, setSub: setSubIn, st, morning, photos, setPhotos, fuel, dateOf, dayIso, photoDay, ergUnit, tape, setTape, fuelPhase, weightOn, weekStats, onWeigh, todayIso }) {
+function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L, calis, camp, prog, view: viewIn, title, rangeWeeks, rangeGet, moveWeeks, moveGet, moveEnds, campRows, fight, sub: subIn, setSub: setSubIn, st, morning, photos, setPhotos, fuel, dateOf, dayIso, photoDay, ergUnit, tape, setTape, fuelPhase, weightOn, weekStats, onWeigh, todayIso, sessionEvidence }) {
   const [subOwn, setSubOwn] = useState("dash");
   const sub = subIn || subOwn;
   const setSub = (x) => { setSubOwn(x); if (setSubIn) setSubIn(x); };
@@ -3466,7 +3486,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
 
       {sub === "dash" ? (
         <div data-testid="overview">
-          {fighterProgress ? <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} fighter body={body} morning={morning} weekStats={weekStats} isoOf={keyDate} modeOf={setMode} bw={num(body && body[0] && body[0].bw) || 80} onOpen={setSub} /> : null}
+          {fighterProgress ? <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} fighter body={body} morning={morning} weekStats={weekStats} isoOf={keyDate} modeOf={setMode} bw={num(body && body[0] && body[0].bw) || 80} onOpen={setSub} sessionEvidence={sessionEvidence} /> : null}
           {fighterProgress ? <>{overviewStats}{weightCard}{overviewReports}</> : <>{overviewReports}{overviewStats}{weightCard}</>}
           <Card>
             <div style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 700, color: C.chalk, marginBottom: 12 })}>Sessions done, week by week</div>
@@ -4625,6 +4645,27 @@ export default function App() {
   const trainedPrev = useMemo(() => (done[pdk] || []).length > 0 || Object.keys(log).some((k) => { if (k.indexOf(pdk + "-") !== 0) return false; const e = log[k];
     return !!e && Array.isArray(e.sets) && e.sets.some((x) => x && x.ok); }), [done, log, pdk]);
   const readyNow = readyMap[dk] || readNow.level || "";
+  const sessionEvidence=(date)=>{
+    const row=rowOn(season,date);if(!row)return null;
+    const d=DAYS[(new Date(date+"T12:00:00Z").getUTCDay()+6)%7],m=row.mac,w=row.kw,k=dayKey(m,w,d);
+    const snapshot=log[k+"-wkend"]?.workload, cm=log[k+"-cards"]?.m||{}, dl=done[k]||[];
+    const cardComplete=c=>cm[c.key]===undefined?dl.includes(c.L):!!cm[c.key];
+    if(snapshot?.plan?.length&&Array.isArray(snapshot.cards)&&snapshot.cards.length){
+      return {scheduled:true,plan:snapshot.plan,allExercises:snapshot.cards.every(cardComplete)};
+    }
+    setModeFor(m);
+    try {
+      const swap=!!swapMap[k],p=prevDayKey(m,w,d,L);
+      const rv=sparMap[p]&&!swap?"R":readyMap[k]||"";
+      const rx=easyDayRx(rxFor(w,d),d,rv);
+      const clock=dayClock(w,d,log,k);
+      if(clock.noSess||isIll(log[k+"-check"]?.a))return {scheduled:false,plan:[],allExercises:false};
+      const real=realBlocks(MODE.camp?d:swap?"light":d,rx).filter(x=>!(rv==="R"&&x.hard)).map(x=>(rv==="R"&&x.red)||x);
+      const cards=gymCards(real,rx,{calis,taper:taperNow,jointFlag:jointFlagFor(log,m,w),bw}).filter(c=>!(d==="sun"&&c.kind==="review")&&!(c.b?.at!=null&&c.b.at<clock.S));
+      return {scheduled:cards.length>0,plan:workloadPlan(cards,rx,log,k),allExercises:cards.length>0&&cards.every(cardComplete)};
+    } finally {setModeFor(focus.macro);}
+  };
+
 
   /* ---------------- MAKING WEIGHT ----------------
      weight-making.md: the morning scales live in the morning record,
@@ -4736,7 +4777,7 @@ export default function App() {
     note: notes[dk] || "", setNote: (val) => setNotes(Object.assign({}, notes, { [dk]: val })),
     openProto: setProto, startTimer: T.start, stopTimer: T.close, cancelRestFor: T.cancelRestFor, updateRestNext:T.updateRestNext, openPlates: setPlates, onSetMax, autoRest: st.autoRest,
     setHead: (f, rec) => setSt(Object.assign({}, st, { head: Object.assign({}, st.head, { [f]: rec }) })),
-    weekStats, addBody,
+    weekStats, addBody, sessionEvidence,
     calis, setCalis, taper: taperNow, checkA, setCheckA, readNow, checkStored, q1, mFlag, trainedPrev,
     openTool: (t) => setTool(t.kind === "rangetests" || t.kind === "movetests" ? { kind: t.kind, macro: shown.macro, week: shown.week } : t),
     sound: st.sound, soundMode: st.soundMode, setSound: (patch) => setSt(Object.assign({}, st, patch)), flowAt, setFlowAt,
@@ -5068,7 +5109,7 @@ export default function App() {
               sub={trackSub} setSub={(x) => { setTrackSub(x); setPhotoDate(null); }} st={st} morning={morning} photos={photos} setPhotos={setPhotos} fuel={fuelForDash} dateOf={dateOf}
               tape={tape} setTape={setTape} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} weightOn={!!wDay(dayIso)}
               dayIso={photoDate || dayIso} photoDay={photoDay} ergUnit={st.ergUnit || "w"}
-              weekStats={weekStats} todayIso={dayIso} onWeigh={(kg) => { putMorning(dayIso, { kg }); toast("Weight saved · " + kg + " kg"); }} /> : null}
+              weekStats={weekStats} sessionEvidence={sessionEvidence} todayIso={dayIso} onWeigh={(kg) => { putMorning(dayIso, { kg }); toast("Weight saved · " + kg + " kg"); }} /> : null}
             {tab === "food" ? (
               <div>
 
