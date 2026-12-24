@@ -19,7 +19,7 @@ jobs:
       - name: Check production security advisories
         run: npm audit --omit=dev --audit-level=high
       - name: Verify app restore and storage transactions
-        run: npx vitest run src/native-storage.test.js src/native-restore-ui.test.jsx src/native-timer-state.test.js src/native-timekeeper.test.js src/native-timer-ui.test.jsx src/native-account-ui.test.jsx
+        run: npx vitest run src/native-storage.test.js src/native-restore-ui.test.jsx src/native-timer-state.test.js src/native-timekeeper.test.js src/native-timer-ui.test.jsx src/native-account-ui.test.jsx src/native-health.test.jsx src/theme.test.js
       - name: Verify local synthetic accounts and conflict-safe backups
         run: npm run test:accounts
       - name: Verify actual Swift file storage
@@ -28,7 +28,13 @@ jobs:
           "$RUNNER_TEMP/store-proof"
       - name: Build offline native app bundle
         run: |
+          npx vite build
+          grep -q 'href="/optimal-8/icons/apple-touch-icon.png?v=' dist/index.html
+          grep -q 'src="/optimal-8/icons/icon-512.png"' dist/index.html
+          test -s dist/sw.js
           npm run sync:ios
+          grep -q 'href="/icons/apple-touch-icon.png?v=' dist-native/index.html
+          grep -q 'src="/icons/icon-512.png"' dist-native/index.html
           test -s ios/App/App/TimerBell.caf
           test ! -f dist-native/sw.js
           test ! -f dist-native/registerSW.js

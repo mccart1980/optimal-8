@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F20000000000000000000006 /* FighterHealthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* FighterHealthPlugin.swift */; };
 		F20000000000000000000005 /* FighterAccountVaultPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* FighterAccountVaultPlugin.swift */; };
 		F20000000000000000000004 /* TimerBell.caf in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* TimerBell.caf */; };
 		F20000000000000000000003 /* FighterTimekeeperPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* FighterTimekeeperPlugin.swift */; };
@@ -24,6 +25,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		F10000000000000000000006 /* FighterHealthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterHealthPlugin.swift; sourceTree = "<group>"; };
+		F10000000000000000000007 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		F10000000000000000000005 /* FighterAccountVaultPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterAccountVaultPlugin.swift; sourceTree = "<group>"; };
 		F10000000000000000000004 /* TimerBell.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = TimerBell.caf; sourceTree = "<group>"; };
 		F10000000000000000000003 /* FighterTimekeeperPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterTimekeeperPlugin.swift; sourceTree = "<group>"; };
@@ -75,6 +78,8 @@
 			isa = PBXGroup;
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
+				F10000000000000000000006 /* FighterHealthPlugin.swift */,
+				F10000000000000000000007 /* App.entitlements */,
 				F10000000000000000000005 /* FighterAccountVaultPlugin.swift */,
 				F10000000000000000000004 /* TimerBell.caf */,
 				F10000000000000000000003 /* FighterTimekeeperPlugin.swift */,
@@ -176,6 +181,7 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				F20000000000000000000006 /* FighterHealthPlugin.swift in Sources */,
 				F20000000000000000000005 /* FighterAccountVaultPlugin.swift in Sources */,
 				F20000000000000000000003 /* FighterTimekeeperPlugin.swift in Sources */,
 				F20000000000000000000002 /* FighterStorePlugin.swift in Sources */,
@@ -329,6 +335,7 @@
 				);
 				MARKETING_VERSION = 1.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.optimalfighter.training;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -350,6 +357,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.optimalfighter.training;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";

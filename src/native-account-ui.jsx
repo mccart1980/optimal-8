@@ -75,6 +75,6 @@ export function NativeAccountPanel({runtime=getNativeAccountRuntime(),canReplace
    {choice?<Btn dis={busy} s={button} on={()=>setChoice(null)}>CANCEL</Btn>:null}
    {onExportSafety?<Btn dis={busy} s={button} on={()=>perform(async()=>{const saved=await runtime.device.readSafety();if(!saved)throw Error("No previous phone copy is stored.");const r=await onExportSafety(JSON.stringify(saved));if(r!=="shared"&&r!=="downloaded")throw Error("Backup file was not saved.");return {status:"backed-up"};})}>EXPORT PREVIOUS PHONE COPY</Btn>:null}
    {notice?<p role="status" style={{...bdy,color:C.chalk,fontSize:14}}>{notice}</p>:null}
-   {busy?<div role="status" aria-live="polite" style={{position:"fixed",inset:0,zIndex:500,display:"grid",placeItems:"center",background:"rgba(0,0,0,.7)",color:"white",fontSize:18}}>Working on your records…</div>:null}
+   {busy?<div role="status" aria-live="polite" style={{position:"fixed",inset:0,zIndex:500,display:"grid",placeItems:"center",background:C.scrim,color:C.chalk,fontSize:18}}>Working on your records…</div>:null}
  </section>;
 }

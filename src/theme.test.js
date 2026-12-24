@@ -112,7 +112,7 @@ describe("two themes: dark is the main look, light is a setting", () => {
     expect(html).toMatch(/root\.setAttribute\("data-theme", t === "light" \|\| t === "auto" \? t : "dark"\)/);
     expect(html).toMatch(/class="o8-splash"/);
     /* the icon's address carries a version, so a phone can't keep showing a copy of the old one */
-    expect(html).toMatch(/<link rel="apple-touch-icon" href="\/optimal-8\/icons\/apple-touch-icon\.png\?v=\d+" \/>/);
+    expect(html).toMatch(/<link rel="apple-touch-icon" href="%BASE_URL%icons\/apple-touch-icon\.png\?v=\d+" \/>/);
     expect([THEMES.dark.ink, THEMES.light.ink]).toEqual(["#0B0F14", "#F3F4F6"]);
     expect(vite).toMatch(/theme_color: "#0C0D10",\s*background_color: "#0C0D10",/);
   });
@@ -177,7 +177,7 @@ describe("the name: Optimal Fighter, and Fighter under the icon (brief 97)", () 
     expect(app).toMatch(/title: "Fighter backup"/);
     expect(app).toMatch(/That file isn't a Fighter backup\./);
     /* the address stays the same, so the app stays where it is */
-    expect(vite).toMatch(/base: "\/optimal-8\/"/);
+    expect(vite).toMatch(/base: native \? "\/" : "\/optimal-8\/"/);
   });
   it("the programmes keep their own names", () => {
     expect(read("src/program.js")).toMatch(/fighter: "OPTIMAL FIGHTER CLASSIC"/);
@@ -218,7 +218,7 @@ describe("the icon: the minotaur, silver-grey on black, red eyes (brief 95)", ()
   });
   it("the loading flash and the welcome show the same minotaur, the icon itself (brief 96)", () => {
     const html = read("index.html"), w = read("src/welcome.jsx");
-    expect(html).toMatch(/<div class="o8-splash"><img src="\/optimal-8\/icons\/icon-512\.png" width="132" height="132" alt="" \/><\/div>/);
+    expect(html).toMatch(/<div class="o8-splash"><img src="%BASE_URL%icons\/icon-512\.png" width="132" height="132" alt="" \/><\/div>/);
     expect(html).not.toMatch(/<polygon/);
     expect(w).toMatch(/import\.meta\.env\.BASE_URL \+ "icons\/icon-512\.png"/);
     expect(w).not.toMatch(/<polygon/);
