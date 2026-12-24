@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup as cleanupApp } from "@testing-library/react";
@@ -211,7 +212,7 @@ describe("TODAY — one thing at a time", () => {
     expect(screen.getByTestId("card-name").textContent).toBe("Split Squat, Rear Foot Elevated");
     expect(screen.getByTestId("card-lib").textContent).toBe(libFor("Split squat, rear foot elevated")[0].text);
     // the TODAY tab, tapped on TODAY, comes back to today
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Today" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Today" }));
     expect(screen.getByTestId("whole-day")).toBeInTheDocument();
     openNow();
     expect(screen.getByTestId("now-label").textContent).toMatch(/^NOW · /);
@@ -290,7 +291,7 @@ describe("the safety corrections, on the cards", () => {
   });
 
   it("the sauna, twice a week at most: a week the program puts it in has no weekend sauna of your own", async () => {
-    const water = () => { fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByText("Food")); fireEvent.click(screen.getByRole("button", { name: "WATER" })); };
+    const water = () => { fireEvent.click(within(visibleTabs()).getByText("Food")); fireEvent.click(screen.getByRole("button", { name: "WATER" })); };
     await mount(SAT);   // P1: no sauna in the program
     water();
     expect(screen.getByRole("button", { name: "SAUNA TODAY" })).toBeInTheDocument();

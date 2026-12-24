@@ -1,3 +1,4 @@
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -34,7 +35,7 @@ function wholeDay() {
 function pick(name) {
   const row = wholeDay().find((e) => e.getAttribute("data-flow-name") === name);
   if (!row) throw new Error("no row " + name);
-  fireEvent.click(row.querySelectorAll("button")[1]);
+  openExerciseRow(row);
   return screen.getByTestId("now-card");
 }
 const tiles = (card) => [...within(card).getByTestId("card-pres").querySelectorAll("[data-pres-tile]")].map((e) => e.getAttribute("data-pres-kind") + ":" + e.querySelector("[data-pres-value]").textContent.trim());

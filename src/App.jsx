@@ -1853,7 +1853,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   /* SHOW ME (brief 53): the moving figure for this exercise, if it has one, open or shut */
   const [see, setSee] = useState(false);
   const celebrated=useRef(new Set());
-  const fighterCard = coloursNow(st && st.colours)==="fighter";
+  const fighterCard = true;
   let workoutContext = null;
   /* a card with a clock of its own: START is the button to press until it
      has been pressed, then NEXT is */
@@ -2235,8 +2235,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       {painStopped ? null : extra}
       {painStopped ? null : body}
       {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
-      {workoutContext ? <details className="o8-workout-disclosure" data-testid="workout-coaching" style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,fontWeight:700,minHeight:44,padding:"10px 0",cursor:"pointer"}}>Coaching instructions</summary><div style={{...mno,fontSize:FS.body,color:C.chalk,lineHeight:1.45}}>{card.pres}</div><CardHead lib={card.lib} desc={card.desc} part="words" /></details>:<CardHead lib={card.lib} desc={card.desc} part="words" />}
-      {fig && !painStopped && coloursNow(st && st.colours)!=="fighter" ? <ShowMeBtn on={() => setSee(true)} /> : null}
+      {workoutContext ? <details className="o8-workout-disclosure" data-testid="workout-coaching" style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,fontWeight:700,minHeight:44,padding:"10px 0",cursor:"pointer"}}>Coaching instructions</summary><div data-testid="card-pres" style={{...mno,fontSize:FS.body,color:C.chalk,lineHeight:1.45}}>{card.pres}</div><CardHead lib={card.lib} desc={card.desc} part="words" /></details>:<CardHead lib={card.lib} desc={card.desc} part="words" />}
+      {fig && !painStopped && !fighterCard ? <ShowMeBtn on={() => setSee(true)} /> : null}
       {see && (see.id || fig) ? <ShowMe fig={see.id ? see : fig} onClose={() => setSee(false)} /> : null}
       {pain}
     </div>);
@@ -2271,7 +2271,7 @@ function Today(props) {
     fday, setFday, menu, cook, fuelPhase, stopTimer, cancelRestFor, updateRestNext, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage, toPage,
   } = props;
 
-  const fighterLook = coloursNow(st.colours) === "fighter";
+  const fighterLook = true;
 
   /* the log as it is now, for writes from inside a running timer */
   const logRef = useRef(log); logRef.current = log;
@@ -3419,7 +3419,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
   const pagesRef = useRef(null);
   useEffect(() => { const row = pagesRef.current, el = row && row.querySelector("[data-on]");
     if (row && el) row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2; }, [sub]);
-  const fighterProgress = coloursNow(st && st.colours) === "fighter";
+  const fighterProgress = true;
   const macro = current.macro;
   /* whose weeks the charts read: the camp's, Prep's or the classic's */
   const view = viewIn !== undefined ? viewIn : camp;
@@ -3920,9 +3920,9 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
   const [io, setIo] = useState(""); const [showIo, setShowIo] = useState(false); const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState(""); const fileRef = useRef(null);
   const [newer, setNewer] = useState("");
-  const upd = (patch) => { if(patch.colours==="fighter"&&coloursNow(st.colours)!=="fighter")setCategory("look");setSt(Object.assign({}, st, patch)); };
+  const upd = (patch) => { setSt(Object.assign({}, st, patch)); };
   const isCamp = MODE.camp;
-  const fighterSettings = coloursNow(st.colours)==="fighter";
+  const fighterSettings = true;
   const [category,setCategory] = useState(null);
   const choose = (id) => { stopAudition();setCategory(id);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0); };
   const groups = [
@@ -4032,7 +4032,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
         <Eye>Dark colours</Eye>
         <div data-testid="colours-pick"><Seg opts={COLOUR_STEPS} val={coloursNow(st.colours)} on={(v) => upd({ colours: v })} /></div>
-        <Note>FIGHTER combines obsidian, gunmetal and crimson for the main training actions. Steel blue marks selections; green marks completed sets. Red remains on muscle highlights and critical alerts. SILVER and BLUE remain available.</Note>
+        <Note>FIGHTER is the standard colour scheme. SILVER and BLUE change the colours only; the same layout, training tools and progress features work in all programmes.</Note>
 
         </SetCard>
 
@@ -4210,7 +4210,7 @@ const DEF_ST = () => ({ start: defaultStart(), macroBase: 1, iron: false, sound:
   /* the measurement layer */
   ergUnit: "w", base: null,
   /* the season */
-  program: "fighter", fightDate: null, profiles: null, textSize: "n", theme: "dark", colours: "silver", soundMode: "mix",
+  program: "fighter", fightDate: null, profiles: null, textSize: "n", theme: "dark", colours: "fighter", soundMode: "mix",
   /* the season builder: the answers, and every plan they have made */
   season: null, plans: null, planNote: "", planNoteAt: null, fadeDone: {},
   /* the day's clock, from the fuel app */
@@ -4506,7 +4506,7 @@ export default function App() {
   const dk = dayKey(shown.macro, shown.week, shown.day);
   const pdk = prevDayKey(shown.macro, shown.week, shown.day, L);
   const weekStats = useMemo(() => { let g = 0, y = 0, r = 0, slow = 0, spr = 0, dn = 0, planned = 0, due=0, doneDue=0, pastDue=0, donePast=0, todayPlanned=false, todayDone=false;
-    const fighter=coloursNow(st.colours)==="fighter";
+    const fighter=true;
     const statWeek=fighter?current:shown;
     const monday=monOf(statWeek.macro,statWeek.week);
     if(fighter)setModeFor(statWeek.macro);
@@ -4749,7 +4749,7 @@ export default function App() {
   const openFood = () => { setTab("food"); setFoodSub("today"); };
   /* the day's budget, as FOOD · TODAY has it — and, from brief 63, Today's FOOD page, with the drinks in `mid` */
   const foodTodayEl = (mid) => (
-    <FoodToday fighter={coloursNow(st.colours) === "fighter"} boxSw={(() => { const F = todayFuel(); return F.plan.boxable ? <BoxingSwitch on={F.boxing} set={(val) => setTodayFday({ box: !!val })} /> : null; })()} bud={bud} entries={eatToday} setEntries={setEatToday} mine={eat.foods || []} setMine={(xs) => setEat(Object.assign({}, eat, { foods: xs }))}
+    <FoodToday fighter boxSw={(() => { const F = todayFuel(); return F.plan.boxable ? <BoxingSwitch on={F.boxing} set={(val) => setTodayFday({ box: !!val })} /> : null; })()} bud={bud} entries={eatToday} setEntries={setEatToday} mine={eat.foods || []} setMine={(xs) => setEat(Object.assign({}, eat, { foods: xs }))}
       cook={cook} meals={mealList} now={nowM} recent={recentEats} surplus={bud.surplus} mid={mid} usual={eat.usual || {}}
       setSurplus={(on) => setEat(Object.assign({}, eat, { from: eat.from || dayIso, surplus: (eat.surplus || []).filter((x) => x.at !== dayIso).concat([{ at: dayIso, on: !!on }]) }))} />);
   /* FOOD opens on TODAY, or on MEALS on a day that keeps the set plan */
@@ -4831,7 +4831,7 @@ export default function App() {
   })();
   /* four tabs: TODAY · PROGRESS · FOOD · MORE */
   const TABS = [["today", "Today", "today"], ["track", "Progress", "progress"], ["food", "Food", "food"], ["more", "More", "more"]];
-  const fighterTabs = coloursNow(st.colours)==="fighter";
+  const fighterTabs = true;
   const navTabs = fighterTabs?[TABS[0],["train","Train","bar"],...TABS.slice(1)]:TABS;
   const openMore = (sub) => { setMoreSub(sub); setTab("more"); };
   /* a row of MORE's list, opened */
@@ -4860,7 +4860,7 @@ export default function App() {
     const drunk = plan.rows.reduce((a, r) => a + (ticks[r.id] ? mlOf(r, checks) : 0), 0) + (ticks["w-easy"] ? EASY_WATER : 0);
     return { plan, phase, checks, sauna, boxing, progSauna, weekProgSauna, weekendDay, total: sum(feeds), eaten: sum(feeds.filter((r) => ticks[r.id])), drunk };
   };
-  const zoom = Math.round((coloursNow(st.colours)==="fighter"?Math.max(1,devScale):devScale) * stepScale(st.textSize) * 1000) / 1000;
+  const zoom = Math.round(Math.max(1,devScale) * stepScale(st.textSize) * 1000) / 1000;
   /* dark, or light: the setting's own choice, or the phone's when it is on auto. Set as the screen is drawn, not after it,
      so a phone set to light never shows a dark frame first (and a test reading the theme as LOADING… goes always finds it set) */
   useLayoutEffect(() => { applyTheme(st.theme, st.colours);
@@ -5046,7 +5046,7 @@ export default function App() {
           onRun={(k) => { const from = defaultStart(), inputs = Object.assign({ booked: false }, FIGHT_DEFAULTS, { classic: false, spp: k === "spp" });
             setSt(Object.assign({}, st, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
           onDone={() => setSt(Object.assign({}, st, { welcome: false }))} /> : null}
-      {T.t ? <TimerFull T={T} rounds={isRounds} fighter={coloursNow(st.colours) === "fighter"} /> : null}
+      {T.t ? <TimerFull T={T} rounds={isRounds} fighter /> : null}
       {plates !== null && plates !== undefined ? <Plates kg={plates} onClose={() => setPlates(null)} /> : null}
       {proto ? <ProtoSheet id={proto} close={() => setProto(null)} /> : null}
       {tool ? (
@@ -5067,7 +5067,7 @@ export default function App() {
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 20px 12px", paddingLeft: "max(20px, env(safe-area-inset-left))", paddingRight: "max(20px, env(safe-area-inset-right))", display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
           {/* TODAY's line is the date; the programme and the week are in the week card under it, and said here for a screen reader */}
-          <div style={Object.assign(cap(), { lineHeight: 1.35, overflowWrap: "anywhere" })}>{tab === "today" ? (isToday || preHome ? longDate(dayIso) : "Looking at another day") : <span data-testid="app-title" aria-label={headerTitle}>{coloursNow(st.colours)==="fighter"?compactHeader:headerTitle}</span>}</div>
+          <div style={Object.assign(cap(), { lineHeight: 1.35, overflowWrap: "anywhere" })}>{tab === "today" ? (isToday || preHome ? longDate(dayIso) : "Looking at another day") : <span data-testid="app-title" aria-label={headerTitle}>{compactHeader}</span>}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
             {tab === "more" && moreSub !== "menu" ? (
               <button onClick={() => setMoreSub("menu")} aria-label="Back to More" style={{ width: 44, height: 44, marginLeft: -10, flexShrink: 0, borderRadius: 999, border: "none", background: "transparent", color: C.chalk, cursor: "pointer", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={24} w={2.6} /></button>) : null}
@@ -5197,7 +5197,7 @@ export default function App() {
           </Guard>)}
       </div>
 
-      <TimerDock T={T} rounds={isRounds} fighter={coloursNow(st.colours) === "fighter"} bottom={"calc(" + (tab === "today" && inFocus ? ACT_H : TAB_H) + "px + env(safe-area-inset-bottom))"} />
+      <TimerDock T={T} rounds={isRounds} fighter bottom={"calc(" + (tab === "today" && inFocus ? ACT_H : TAB_H) + "px + env(safe-area-inset-bottom))"} />
       <nav hidden={fighterTabs && tab==="today" && inFocus} aria-label="Tabs" className="o8-glass" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: C.slab, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ display: "flex", maxWidth: 640, margin: "0 auto" }}>
           {navTabs.map((x) => { const gymTab=fighterTabs && tab==="today" && dayPage==="GYM"; const on=x[0]==="train"?gymTab:x[0]==="today"?tab==="today"&&!gymTab:tab===x[0]; return <button key={x[0]} onClick={() => { if(x[0]==="train"){setSelDay(null);setWeekPick(false);toPage("GYM");setTab("today");setProto(null);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);return;} if (x[0] === tab && typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); if (x[0] === "today" && (tab === "today" || fighterTabs)) { setSelDay(null); setWeekPick(false); toHome(); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}

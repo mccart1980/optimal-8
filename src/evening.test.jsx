@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import fs from "fs";
 import path from "path";
@@ -36,7 +37,7 @@ const EASY = /^The (easy thirty|Thursday easy session)$/;
 const BEFORE = "500 ml before the sauna", AFTER = "500 ml after the sauna, with a second sachet";
 const easyOf = (rows) => rows.filter((n) => EASY.test(n));
 function water() {
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByText("Food"));
+  fireEvent.click(within(visibleTabs()).getByText("Food"));
   fireEvent.click(screen.getByRole("button", { name: "WATER" }));
   return Number(screen.getByTestId("water-total").textContent.match(/\/ ([\d.]+) L/)[1]);
 }

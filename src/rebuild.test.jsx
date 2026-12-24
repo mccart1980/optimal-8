@@ -1,3 +1,5 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup, act } from "@testing-library/react";
@@ -37,10 +39,10 @@ function pick(name) {
   wholeDay();
   const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === name);
   if (!row) throw new Error("no row " + name + " in " + wholeDay().join(" | "));
-  fireEvent.click(row.querySelectorAll("button")[1]);
+  openExerciseRow(row);
   return screen.getByTestId("now-card");
 }
-const tab = (name) => fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name }));
+const tab = (name) => fireEvent.click(within(visibleTabs()).getByRole("button", { name }));
 const bar = () => screen.getByTestId("action-bar");
 const logSet = () => within(bar()).getByTestId("log-set");
 const setRows = (card) => [...card.querySelectorAll("[data-set-btn]")];

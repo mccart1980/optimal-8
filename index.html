@@ -7,7 +7,7 @@
     <meta name="description" content="Fighter — the strength and conditioning companion." />
 
     <!-- colours: dark is the app's own look; LIGHT, or AUTO to follow the phone, is a setting -->
-    <meta name="theme-color" content="#0B0F14" />
+    <meta name="theme-color" content="#0C0D10" />
     <meta name="color-scheme" content="dark light" />
 
     <!-- iOS home-screen app -->
@@ -21,14 +21,15 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/optimal-8/icons/favicon-32.png?v=28" />
 
     <style>
-      html, body { margin: 0; padding: 0; background: #0B0F14; }
+      html, body { margin: 0; padding: 0; background: #0C0D10; }
       body { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
       #root { min-height: 100vh; }
       /* the first thing on the screen, until the app is up: (brief 96) the minotaur, the home-screen icon
          itself, with the phone's own rounded corners, on the page's own colour */
       .o8-splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
       .o8-splash img { display: block; width: 132px; height: 132px; border-radius: 29.5px; }
-      /* (brief 90) silver and black, unless BLUE is picked: the page the studio clips' own black */
+      /* Fighter is the default; other saved palette preferences remain valid. */
+      html[data-colours="blue"], html[data-colours="blue"] body { background: #0B0F14; }
       html[data-colours="silver"], html[data-colours="silver"] body { background: #0B0B0C; }
       html[data-colours="fighter"], html[data-colours="fighter"] body { background: #0C0D10; }
       html[data-theme="light"], html[data-theme="light"] body { background: #F3F4F6; }
@@ -39,7 +40,7 @@
     <!-- the app's own setting, read before anything is drawn so the screen never flashes the wrong look: dark unless LIGHT is picked, or AUTO and the phone is light -->
     <script>
       (function () { try {
-        var s = JSON.parse(localStorage.getItem("o8s-settings") || "{}") || {}, t = s.theme, blue = s.colours === "blue", fighter = s.colours === "fighter", root = document.documentElement;
+        var s = JSON.parse(localStorage.getItem("o8s-settings") || "{}") || {}, t = s.theme, blue = s.colours === "blue", fighter = s.colours !== "blue" && s.colours !== "silver", root = document.documentElement;
         root.setAttribute("data-theme", t === "light" || t === "auto" ? t : "dark");
         root.setAttribute("data-colours", fighter ? "fighter" : blue ? "blue" : "silver");
         var light = t === "light" || (t === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);

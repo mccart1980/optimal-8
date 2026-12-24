@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
@@ -37,7 +38,7 @@ async function mount(at, season, extra) {
 }
 const withLimit = () => Object.assign({}, FIGHT, LIMIT);
 const drawn = () => ({ wdraws: [{ at: "2026-10-11", cfg: weightCfg(withLimit()) }] });
-const tab = (n) => fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: n[0] + n.slice(1).toLowerCase() }));
+const tab = (n) => fireEvent.click(within(visibleTabs()).getByRole("button", { name: n[0] + n.slice(1).toLowerCase() }));
 /* FOOD opens on TODAY (brief 34); the set plan's menu is MEALS */
 const meals = () => fireEvent.click(screen.getByRole("button", { name: "MEALS" }));
 function pickIn(chapterName, name) {

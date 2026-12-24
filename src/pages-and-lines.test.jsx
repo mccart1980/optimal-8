@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -23,7 +24,7 @@ async function at(y, m, d, st, store) {
   render(<App />);
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
-const tabBtn = (n) => within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: n });
+const tabBtn = (n) => within(visibleTabs()).getByRole("button", { name: n });
 const NAMES = /^(HANDSTAND|RING DIPS|THE MUSCLE-UP LINE|RING ROWS|THE PISTOL LINE|THE L-SIT LINE|THE SLOW LANE|THE FRONT LEVER)$/;
 async function lines() {
   fireEvent.click(tabBtn("Progress"));

@@ -1,3 +1,6 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
+import { visibleTabs } from "./revised-test-navigation.jsx";
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -14,7 +17,7 @@ const maxes = () => JSON.parse(localStorage.getItem("o8s-maxes") || "{}");
 const up = async () => { render(<App />); await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument()); };
 const title = () => screen.getByTestId("app-title").textContent;
 const theme = () => document.documentElement.getAttribute("data-theme");
-const tabs = () => within(screen.getByRole("navigation", { name: "Tabs" }));
+const tabs = () => within(visibleTabs());
 const openSettings = () => { fireEvent.click(tabs().getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "Settings" })); };
 /* a phone that has been used: Strength, Power and Physique from 2 November */
 const used = (extra) => localStorage.setItem("o8s-settings", JSON.stringify(Object.assign({ start: "2026-11-02", macroBase: 1, sound: false, autoRest: true, v12: true, v16: true,
@@ -132,8 +135,8 @@ describe("dark, or light", () => {
     await up();
     expect(theme()).toBe("dark");
     /* (brief 90) the dark look opens in silver and black: the phone's bar is the studio clips' black */
-    expect(meta.getAttribute("content")).toBe("#0B0B0C");
-    openSettings();
+    expect(meta.getAttribute("content")).toBe("#0C0D10");
+    openSettings(); openSettingsSection("look");
     const picks = within(screen.getByTestId("theme-pick")).getAllByRole("button");
     expect(picks.map((b) => b.textContent)).toEqual(["DARK", "LIGHT", "AUTO"]);
     expect(picks.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
@@ -142,14 +145,14 @@ describe("dark, or light", () => {
   it("LIGHT and DARK hold one, on the page and in the phone's bar; AUTO hands it to the phone", async () => {
     used();
     await up();
-    openSettings();
+    openSettings(); openSettingsSection("look");
     pick("LIGHT");
     expect(theme()).toBe("light");
     expect(meta.getAttribute("content")).toBe("#F3F4F6");
     await waitFor(() => expect(saved().theme).toBe("light"));
     pick("DARK");
     expect(theme()).toBe("dark");
-    expect(meta.getAttribute("content")).toBe("#0B0B0C");
+    expect(meta.getAttribute("content")).toBe("#0C0D10");
     /* (brief 90) Dark colours: BLUE brings the blue steel's black back to the page and the bar, SILVER returns it */
     const colours = (name) => fireEvent.click(within(screen.getByTestId("colours-pick")).getByRole("button", { name }));
     colours("BLUE");
@@ -185,7 +188,7 @@ describe("the sound, in one place in the settings", () => {
     try {
       await up();
       expect(session.type).toBe("ambient");
-      openSettings();
+      openSettings(); openSettingsSection("sound");
       const mode = () => within(screen.getByTestId("sound-mode"));
       expect(mode().getAllByRole("button").map((b) => b.textContent)).toEqual(["STAY SILENT", "PLAY ANYWAY"]);
       fireEvent.click(mode().getByRole("button", { name: "PLAY ANYWAY" }));
@@ -205,16 +208,18 @@ describe("the sound, in one place in the settings", () => {
 });
 
 describe("the settings page", () => {
-  it("a row of jumps at the top, and a named card for each to land on", async () => {
+  it("the category menu opens every named settings card", async () => {
     used();
     await up();
     openSettings();
-    const jumps = within(screen.getByTestId("settings-jumps")).getAllByRole("button");
-    expect(jumps.map((b) => b.textContent)).toEqual(["The day", "Look", "Sound", "Rest clock", "Range and Move", "Calisthenics", "Backup"]);
-    ["day", "look", "sound", "cycle", "range", "calis", "backup"].forEach((k) => expect([k, !!document.getElementById("set-" + k)]).toEqual([k, true]));
-    /* a jump is safe to press where the page can't scroll */
-    jumps.forEach((b) => fireEvent.click(b));
-    expect(screen.getByTestId("settings-jumps")).toBeInTheDocument();
+    expect(screen.getByTestId("fighter-settings-menu")).toBeVisible();
+    for (const id of ["day","look","sound","cycle","range","calis","backup","app"]) {
+      openSettingsSection(id);
+      expect(document.getElementById("set-"+id)).toBeVisible();
+      expect(screen.getByTestId("all-settings")).toBeVisible();
+    }
+    fireEvent.click(screen.getByTestId("all-settings"));
+    expect(screen.getByTestId("fighter-settings-menu")).toBeVisible();
   });
 });
 
@@ -226,7 +231,7 @@ describe("the pages of PROGRESS", () => {
     const row = screen.getByTestId("track-pages");
     const on = () => [...row.querySelectorAll("button")].filter((b) => b.getAttribute("data-on")).map((b) => b.textContent);
     /* the pages, in plain words: no DASH, no NUMBERS, no REFEREE */
-    expect([...row.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Overview", "Lifts", "Sprints", "Fitness", "Body", "Photos", "Weigh-in", "Calisthenics", "Movement"]);
+    expect([...row.querySelectorAll("button")].map((b) => b.textContent.replace("›",""))).toEqual(["Overview", "Lifts", "Sprints", "Fitness", "Body", "Photos", "Weigh-in", "Calisthenics", "Movement"]);
     expect(on()).toEqual(["Overview"]);
     fireEvent.click(within(row).getByRole("button", { name: "Lifts" }));
     expect(on()).toEqual(["Lifts"]);
@@ -240,7 +245,7 @@ describe("the timer's last ten seconds", () => {
   const wholeDay = () => { if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
     for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); } };
   const pick = (name) => { wholeDay(); const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === name);
-    if (!row) throw new Error("no row " + name); fireEvent.click(row.querySelectorAll("button")[1]); return screen.getByTestId("now-card"); };
+    if (!row) throw new Error("no row " + name); openExerciseRow(row); return screen.getByTestId("now-card"); };
   const skip = (n) => { for (let k = 0; k < (n || 1); k++) fireEvent.click(screen.getAllByRole("button", { name: "SKIP" }).pop()); };
   const later = (s) => vi.setSystemTime(new Date(Date.now() + s * 1000));
   const part = () => [screen.getByTestId("timer-part").textContent, screen.getByTestId("timer-count").textContent];
@@ -275,10 +280,10 @@ describe("the timer's last ten seconds", () => {
   it("the sound test says when the bells are off", async () => {
     used({ sound: false });
     await up();
-    openSettings();
+    openSettings(); openSettingsSection("sound");
     expect(screen.getByText("The bells are OFF for workouts. You can still audition each cue here.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Bell sounds and the feed chime"));
-    expect(screen.getByText(/^Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1/)).toBeInTheDocument();
+    expect(screen.getByText("10s clacker · 3–2–1 steel ticks · bell")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "TEST FULL SEQUENCE" })).toBeInTheDocument();
   });
 });

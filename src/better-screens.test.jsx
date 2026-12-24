@@ -1,3 +1,5 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -40,7 +42,7 @@ async function at(y, m, d, st, store) {
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
 const saved = (k) => JSON.parse(localStorage.getItem(k) || "null");
-const progress = () => { fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Progress" }));
+const progress = () => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Progress" }));
   const o = screen.queryByRole("button", { name: "Overview" }); if (o) fireEvent.click(o); return screen.getByTestId("better"); };
 const word = (id) => screen.getByTestId("better-word-" + id).textContent;
 const detail = (id) => (screen.queryByTestId("better-detail-" + id) || {}).textContent || "";
@@ -58,7 +60,7 @@ describe("the next programme's working maxes", () => {
     expect(saved("o8s-maxes")).toEqual(MAXES);
     expect(saved("o8s-maxhist")).toEqual(HIST);
     /* and a backup carries what's stored, not what's worked out from it */
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" }));
     fireEvent.click(screen.getByRole("button", { name: "EXPORT" }));
     await waitFor(() => expect(screen.getByPlaceholderText("Paste a backup here, then tap load").value.length).toBeGreaterThan(50));
@@ -72,7 +74,7 @@ describe("the next programme's working maxes", () => {
   });
   it("inside the camp, the loads come off the newer number: the bench at 100, not the stale 110", async () => {
     await at(2027, 1, 12, campNow(), { "o8s-maxes": MAXES, "o8s-maxhist": HIST });
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Progress" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Progress" }));
     fireEvent.click(screen.getByRole("button", { name: "Camp" }));
     /* each of the camp's four lifts, and the number beside it */
     const shown = ["Back Squat", "Bench Press", "Trap Bar Deadlift", "Push Press"].map((n) => { const el = screen.getAllByText(n).find((e) => e.parentNode && e.parentNode.nextSibling);
@@ -141,7 +143,7 @@ describe("a level stepped in the gym is kept with its day", () => {
     if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
     for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
     const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === "The movement block");
-    fireEvent.click(row.querySelectorAll("button")[1]);
+    openExerciseRow(row);
     fireEvent.click(within(screen.getByTestId("now-card").querySelector("[data-level-id='pm_bear']")).getByRole("button", { name: "UP" }));
     const rec = saved("o8s-log")["move-lv"];
     expect(rec.lv.pm_bear).toBe(2);

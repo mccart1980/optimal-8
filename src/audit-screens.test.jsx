@@ -1,3 +1,5 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -51,7 +53,7 @@ function pick(name) {
   wholeDay();
   const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === name);
   if (!row) throw new Error("no row " + name + " in " + wholeDay().join(" | "));
-  fireEvent.click(row.querySelectorAll("button")[1]);
+  openExerciseRow(row);
   return screen.getByTestId("now-card");
 }
 const card = () => screen.getByTestId("now-card");
@@ -68,7 +70,7 @@ const entry = (re) => { const l = log(); const k = Object.keys(l).find((x) => re
 const clock = (name) => { const e = [...document.querySelectorAll("[data-flow-name]")].find((x) => x.getAttribute("data-flow-name") === name); return e ? e.getAttribute("data-flow-time") : null; };
 const part = () => screen.getByTestId("timer-part").textContent;
 const skip = () => fireEvent.click(screen.getAllByRole("button", { name: "SKIP" }).pop());
-const bar = () => within(screen.getByRole("navigation", { name: "Tabs" }));
+const bar = () => within(visibleTabs());
 const week = () => { fireEvent.click(bar().getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); return document.body.textContent; };
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); });

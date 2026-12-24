@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -153,8 +154,8 @@ describe("the place holds", () => {
     expect(onCard()).toBe(jumps);
     /* another tab and back */
     fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Food" }));
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Today" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Food" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Today" }));
     expect(nowRow()).toBe("Kneeling Jump into Box Jump");
     /* the app closed and opened again */
     await reopen();

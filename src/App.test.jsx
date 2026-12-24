@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -37,7 +38,7 @@ function pickDay(d) {
 
 /* the old tabs, by the path they now live on */
 function nav(name) {
-  const bar = () => within(screen.getByRole("navigation", { name: "Tabs" }));
+  const bar = () => within(visibleTabs());
   const tab = (n) => fireEvent.click(bar().getByRole("button", { name: n }));
   const click = (n) => fireEvent.click(screen.getByRole("button", { name: n }));
   if (name === "TRACK") return tab("Progress");
@@ -127,7 +128,7 @@ describe("Optimal Fighter", () => {
     await mount();
 
     /* Iron Mind was taken out on 20 November 2026: no IRON page under MORE, no page in TRACK */
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     expect(screen.queryByRole("button", { name: "IRON" })).toBe(null);
     nav("TRACK");
     expect(screen.queryByRole("button", { name: "IRON MIND" })).toBe(null);

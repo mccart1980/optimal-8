@@ -101,9 +101,9 @@ export const tone = (c) => (c === C.bad ? C.bad : c === C.warn ? C.warn : c === 
 export const THEME_STEPS = [["dark", "DARK"], ["light", "LIGHT"], ["auto", "AUTO"]];
 export const themeNow = (k) => (k === "light" ? "light" : k === "auto"
   ? (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : "dark");
-/* (brief 90) the dark look's colours: SILVER (and black) unless BLUE is picked */
+/* The palette changes colours only. Fighter is the default for a new or unset preference. */
 export const COLOUR_STEPS = [["silver", "SILVER"], ["blue", "BLUE"], ["fighter", "FIGHTER"]];
-export const coloursNow = (c) => (c === "blue" || c === "fighter" ? c : "silver");
+export const coloursNow = (c) => (c === "blue" || c === "silver" ? c : "fighter");
 export function applyTheme(k, colours) {
   if (typeof document === "undefined") return;
   const root = document.documentElement, name = themeNow(k), cs = coloursNow(colours);
@@ -176,8 +176,8 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-commit { background: linear-gradient(145deg,#D42A43,#A81730) !important; color: #FFFFFF !important; box-shadow: 0 5px 16px #B619342c; }
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-gym-feature, :root[data-colours="fighter"]:not([data-theme="light"]) .o8-session-feature { background: radial-gradient(ellipse at 90% 10%,#42202A 0%,#211921 28%,#171B22 61%,#12161B 100%) !important; border:1px solid #4B303B !important; box-shadow:0 12px 28px #0005; }
 .o8-fighter-programme {display:none}
-:root[data-colours="fighter"] .o8-fighter-programme {display:block;margin:0 2px 4px}
-:root[data-colours="fighter"] .o8-set-sheet-heading {display:block!important;font-size:14px;font-weight:800;color:var(--o8-ash);letter-spacing:.8px;padding:0 3px 9px}
+:root .o8-fighter-programme {display:block;margin:0 2px 4px}
+:root .o8-set-sheet-heading {display:block!important;font-size:14px;font-weight:800;color:var(--o8-ash);letter-spacing:.8px;padding:0 3px 9px}
 .o8-fighter-hero { position:relative; overflow:hidden; isolation:isolate; padding:16px; border-radius:20px; }
 .o8-fighter-hero::before { content:""; position:absolute; top:0;left:16px;right:16px;height:3px;background:linear-gradient(90deg,#D42A43,transparent);z-index:2;border-radius:0 0 3px 3px; pointer-events:none; }
 .o8-hero-portrait { position:absolute; right:-2%; top:0; width:36%; max-width:156px; height:136px; object-fit:contain; object-position: right top; pointer-events:none; z-index:-1; mix-blend-mode:lighten; mask-image:linear-gradient(90deg,transparent 0%,#000 25%,#000 95%,transparent 100%); }
@@ -193,22 +193,22 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o
 .o8-fighter-rail > div { height:100%; background:linear-gradient(90deg,#679BBA,#A1CDDB); }
 :root[data-colours="fighter"]:not([data-theme="light"]) [data-testid="day-strip"] [aria-pressed="true"] { color:var(--o8-chalk)!important;background:var(--o8-soft-accent)!important;border-color:var(--o8-accent)!important; }
 :root[data-colours="fighter"]:not([data-theme="light"]) [data-testid="day-strip"] [aria-pressed="true"] span { color:var(--o8-accent)!important; }
-:root[data-colours="fighter"]:not([data-theme="light"]) [data-testid="whole-day"] [data-testid="week-card"] { margin-bottom:16px!important; }
-:root[data-colours="fighter"]:not([data-theme="light"]) [data-gym-card] [data-testid="card-name"] { font-size:clamp(30px,8.5vw,42px)!important; letter-spacing:-1.1px!important; }
+:root [data-testid="whole-day"] [data-testid="week-card"] { margin-bottom:16px!important; }
+:root [data-gym-card] [data-testid="card-name"] { font-size:clamp(30px,8.5vw,42px)!important; letter-spacing:-1.1px!important; }
 :root[data-colours="fighter"]:not([data-theme="light"]) [data-pres-tile] { border:1px solid #323B46; background:linear-gradient(155deg,#242B34,#181D25)!important; box-shadow:0 2px 8px #0002 }
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-exercise-preview { background:linear-gradient(135deg,#111317,#222830); border-color:#35404A!important; }
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-exercise-preview button { background:#202C37!important;color:#C9E4F3!important;border:1px solid #425E70!important; }
-:root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet { background:var(--o8-card);border:1px solid var(--o8-edge);padding:10px 10px 12px;border-radius:20px; }
-:root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet [data-set-btn] { min-height:58px!important; padding:2px 4px!important; }
+:root .o8-set-sheet { background:var(--o8-card);border:1px solid var(--o8-edge);padding:10px 10px 12px;border-radius:20px; }
+:root .o8-set-sheet [data-set-btn] { min-height:58px!important; padding:2px 4px!important; }
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet [data-set-logged="1"] { background:#17342E!important;border-color:#3B7864!important; }
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet [data-set-logged="1"] [data-set-caption] { color:#8CDBBC!important; }
-:root[data-colours="fighter"]:not([data-theme="light"]) .o8-map-feature .o8-map-side { width:min(125px,calc((100% - 8px)/2)); }
+:root .o8-map-feature .o8-map-side { width:min(125px,calc((100% - 8px)/2)); }
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-ring { filter:drop-shadow(0 0 12px #A1CDDB19); }
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-clock[data-rest-state="final"] { background:linear-gradient(145deg,#56202D,#37151F)!important; }
-:root[data-colours="fighter"] [data-testid="track-pages"] [aria-pressed="true"] { border:1px solid var(--o8-accent)!important; background:var(--o8-soft-accent)!important;color:var(--o8-accent)!important; }
+:root [data-testid="track-pages"] [aria-pressed="true"] { border:1px solid var(--o8-accent)!important; background:var(--o8-soft-accent)!important;color:var(--o8-accent)!important; }
 @media(max-width:360px){.o8-fighter-hero-content{max-width:66%}.o8-hero-portrait{right:0;width:34%;height:124px}}
-:root[data-colours="fighter"] .o8-workout-disclosure {border-top:1px solid var(--o8-line)}
-:root[data-colours="fighter"] button, :root[data-colours="fighter"] button span {overflow-wrap:normal!important;word-break:normal!important;}
+:root .o8-workout-disclosure {border-top:1px solid var(--o8-line)}
+:root button, :root button span {overflow-wrap:normal!important;word-break:normal!important;}
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-clock[data-rest-state="warning"] {background:linear-gradient(150deg,#73501A,#49310F 60%,#37270F)!important;}
 @media (prefers-color-scheme: light) { :root[data-colours="fighter"][data-theme="auto"] .o8-gym-feature, :root[data-colours="fighter"][data-theme="auto"] .o8-session-feature { background:var(--o8-card) !important; box-shadow:none; } :root[data-colours="fighter"][data-theme="auto"] .o8-commit { background:var(--o8-accent)!important;color:var(--o8-on)!important; } }
 :root[data-theme="light"] .o8-fighter-red {color:var(--o8-bad)!important} 

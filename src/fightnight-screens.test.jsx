@@ -1,3 +1,4 @@
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, act, cleanup } from "@testing-library/react";
@@ -109,7 +110,7 @@ describe("a timer of rounds, run with the sound on", () => {
     if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
     for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
     const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === "Pressure Rounds");
-    fireEvent.click(row.querySelectorAll("button")[1]);
+    openExerciseRow(row);
     log.length = 0;
     fireEvent.click(within(screen.getByTestId("now-card")).getAllByRole("button", { name: /START/ })[0]);
     expect(screen.getByTestId("timer-part").textContent).toBe("EASY — 1 MINUTE");

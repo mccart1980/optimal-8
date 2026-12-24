@@ -101,11 +101,11 @@ describe("two themes: dark is the main look, light is a setting", () => {
     expect(FONTS).toMatch(/-apple-system/);
     expect(read("src/ui.jsx")).toMatch(/ui-rounded/);
   });
-  it("the page and the manifest: graphite before the first paint, light only when the setting asks", () => {
+  it("the page and the manifest: Fighter before the first paint, light only when the setting asks", () => {
     const html = read("index.html"), vite = read("vite.config.js");
-    expect(html).toMatch(/<meta name="theme-color" content="#0B0F14" \/>/);
+    expect(html).toMatch(/<meta name="theme-color" content="#0C0D10" \/>/);
     expect(html).toMatch(/<meta name="color-scheme" content="dark light" \/>/);
-    expect(html).toMatch(/html, body \{ margin: 0; padding: 0; background: #0B0F14; \}/);
+    expect(html).toMatch(/html, body \{ margin: 0; padding: 0; background: #0C0D10; \}/);
     expect(html).toMatch(/html\[data-theme="light"\], html\[data-theme="light"\] body \{ background: #F3F4F6; \}/);
     expect(html).toMatch(/@media \(prefers-color-scheme: light\) \{\s*html\[data-theme="auto"\], html\[data-theme="auto"\] body \{ background: #F3F4F6; \}/);
     expect(html).toMatch(/localStorage\.getItem\("o8s-settings"\)/);
@@ -114,7 +114,7 @@ describe("two themes: dark is the main look, light is a setting", () => {
     /* the icon's address carries a version, so a phone can't keep showing a copy of the old one */
     expect(html).toMatch(/<link rel="apple-touch-icon" href="\/optimal-8\/icons\/apple-touch-icon\.png\?v=\d+" \/>/);
     expect([THEMES.dark.ink, THEMES.light.ink]).toEqual(["#0B0F14", "#F3F4F6"]);
-    expect(vite).toMatch(/theme_color: "#0B0F14",\s*background_color: "#0B0F14",/);
+    expect(vite).toMatch(/theme_color: "#0C0D10",\s*background_color: "#0C0D10",/);
   });
 });
 

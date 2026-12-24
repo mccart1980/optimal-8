@@ -1,3 +1,4 @@
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -91,7 +92,7 @@ async function benchRest(t0) {
   if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
   for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
   const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === "Bench Press + Weighted Chin-Up");
-  fireEvent.click(row.querySelectorAll("button")[1]);
+  openExerciseRow(row);
   const card = screen.getByTestId("now-card");
   log.length = 0;
   fireEvent.click(within(card).getAllByRole("button", { name: "Set 1" })[0]);

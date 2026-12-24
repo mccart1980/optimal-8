@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -22,7 +23,7 @@ async function at(y, m, d, hh, mm, st, store) {
   render(<App />);
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
-const tab = (name) => fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name }));
+const tab = (name) => fireEvent.click(within(visibleTabs()).getByRole("button", { name }));
 const food = () => { tab("Food"); return screen.getByTestId("food-today"); };
 const type = (s) => fireEvent.change(screen.getByTestId("food-text"), { target: { value: s } });
 const addBtn = () => within(screen.getByTestId("food-add")).getByRole("button", { name: /^ADD($| · )/ });
@@ -341,7 +342,7 @@ describe("the rest of the app", () => {
     expect(now).toMatch(/^2,[0-9]{3} kcal left$/);
     expect(within(ft).getByTestId("kcal-left").textContent.indexOf(now.replace(" kcal left", ""))).toBe(0);
     /* FOOD · TODAY on the Food tab is the same budget */
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Food" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Food" }));
     expect(screen.getByTestId("kcal-left").textContent.indexOf(now.replace(" kcal left", ""))).toBe(0);
   });
 

@@ -213,11 +213,11 @@ describe("Steel (brief 60)", () => {
     expect(document.documentElement.getAttribute("data-colours")).toBe("blue");
     expect([root.getPropertyValue("--o8-ink").trim(), root.getPropertyValue("--o8-accent").trim()]).toEqual(["#0B0F14", "#4F9DFF"]);
   });
-  it("(brief 90) with nothing picked, the dark look is silver and black", async () => {
+  it("(brief 90) with nothing picked, Fighter is the dark look", async () => {
     await at(2026, 12, 14, 9, 30);
     const root = getComputedStyle(document.documentElement);
-    expect(document.documentElement.getAttribute("data-colours")).toBe("silver");
-    expect([root.getPropertyValue("--o8-ink").trim(), root.getPropertyValue("--o8-accent").trim()]).toEqual(["#0B0B0C", "#D3D7DD"]);
+    expect(document.documentElement.getAttribute("data-colours")).toBe("fighter");
+    expect([root.getPropertyValue("--o8-ink").trim(), root.getPropertyValue("--o8-accent").trim()]).toEqual(["#0C0D10", "#9AC6D4"]);
   });
   it("every text colour clears 4.5:1 on the page, the bars and the cards; the button words on blue, green, amber and red too", () => {
     const d = THEMES.dark;

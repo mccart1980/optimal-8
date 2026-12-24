@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -20,7 +21,7 @@ async function at(y, m, d, extra) {
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
 function weekMap() {
-  const bar = within(screen.getByRole("navigation", { name: "Tabs" }));
+  const bar = within(visibleTabs());
   fireEvent.click(bar.getByRole("button", { name: "More" }));
   fireEvent.click(screen.getByRole("button", { name: "This week" }));
 }
@@ -116,7 +117,7 @@ describe("the comeback, re-planned inside Prep", () => {
   it("moving the date on Thursday 12 November carries Prep on: P4 this week, P4b the next", async () => {
     await mount(2026, 11, 12, settings({ plans: we3, season: WE3, fightDate: "2027-03-13" }));
     expect(raw()).toMatch(/· P4 ·/);
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     fireEvent.change((await screen.findByText("The date")).parentElement.querySelector("input"), { target: { value: "2027-04-10" } });
     fireEvent.click(screen.getByRole("button", { name: /^RE-PLAN FROM MON,? 16 NOV/ }));
@@ -144,7 +145,7 @@ describe("no fight booked", () => {
   }
   const raw = () => screen.getByTestId("app-title").textContent;
   const openSettings = async () => {
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     return (await screen.findByText("Fight booked?")).parentElement;
   };
@@ -214,7 +215,7 @@ describe("more fights in Settings", () => {
   const field = (label, i) => screen.getAllByText(label)[i || 0].parentElement.querySelector("input");
   it("three fights entered at once: two weeks apart at least, three at most, and TODAY says between fights", async () => {
     await mount(2027, 1, 3, settings({ plans: sppPlans, season: SPPS, program: "spp", fightDate: null }));
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     await screen.findByText("Fight booked?");
     fireEvent.click(screen.getByRole("button", { name: "YES" }));
@@ -255,7 +256,7 @@ describe("more fights in Settings", () => {
     /* after the first fight, Settings lists the two still to come */
     cleanup();
     await mount(2027, 5, 4, kept);
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect((await screen.findByText("The date")).parentElement.querySelector("input").value).toBe("2027-05-22");
     expect(field("Fight 2 — the date").value).toBe("2027-06-09");

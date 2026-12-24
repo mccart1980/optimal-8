@@ -1,3 +1,5 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -40,7 +42,7 @@ function pick(name) {
   wholeDay();
   const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === name);
   if (!row) throw new Error("no row " + name + " in " + wholeDay().join(" | "));
-  fireEvent.click(row.querySelectorAll("button")[1]);
+  openExerciseRow(row);
   return screen.getByTestId("now-card");
 }
 const before = (rows, a, b) => rows.indexOf(a) >= 0 && rows.indexOf(b) > rows.indexOf(a);
@@ -188,7 +190,7 @@ describe("the weight box", () => {
     expect(within(card).queryByTestId("step-up")).toBe(null);
     card = pick("Seated Leg Curl");
     expect(within(card).getByTestId("step-up").textContent).toBe("Top of the range on every set last time — add the smallest step today");
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Progress" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Progress" }));
     fireEvent.click(screen.getByRole("button", { name: "Lifts" }));
     const rows = [...document.querySelectorAll("[data-lift-history]")].map((e) => e.textContent);
     expect(rows.some((t) => /^Romanian Deadlift.*60 kg/.test(t))).toBe(true);
@@ -288,7 +290,7 @@ describe("the sprints' buttons", () => {
   });
   it("a Monday finished before the box jumps had their own card still reads as finished, here and after a backup is loaded", async () => {
     const eight = ["A", "C", "D", "E", "F", "G", "N", "Q"];
-    const week = () => { fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); return document.body.textContent; };
+    const week = () => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); return document.body.textContent; };
     await at(2026, 11, 12, live(), { "o8s-done": { "mSw2-mon": eight } });
     expect(JSON.parse(localStorage.getItem("o8s-done"))["mSw2-mon"]).toEqual(eight.concat(["K"]));
     expect(JSON.parse(localStorage.getItem("o8s-settings")).v16).toBe(true);
@@ -658,7 +660,7 @@ describe("the landmine presses, the side neck raise and the medicine-ball drops"
   it("the week's card: Saturday's landmine push press by sets and reps, in the lighter week and test week too; week 2 reads last week's added weight, and NUMBERS keeps the old presses", async () => {
     const week = async (y, m, d) => {
       await at(y, m, d, live());
-      fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+      fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
       fireEvent.click(screen.getByRole("button", { name: "This week" }));
       return document.body.textContent;
     };
@@ -676,7 +678,7 @@ describe("the landmine presses, the side neck raise and the medicine-ball drops"
     expect(within(card).getByTestId("last-time").textContent).toMatch(/^Last time · Tue,? 3 Nov · \+20 kg × 8 · 8 · 8$/);
     expect(within(card).getByTestId("weight-box").querySelector("input").value).toBe("20");
     expect(within(card).queryByTestId("step-up")).toBe(null);
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Progress" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Progress" }));
     fireEvent.click(screen.getByRole("button", { name: "Lifts" }));
     const hist = [...document.querySelectorAll("[data-lift-history]")].map((e) => e.textContent);
     /* each lift is a row: its name, the day of its last session, and the heaviest set of it */
@@ -696,7 +698,7 @@ describe("a card added later doesn't count against days trained before it", () =
     "mSw2-mon": ["A", "C", "D", "E", "F", "G", "N", "Q"], "mSw2-tue": ["A", "K", "C", "D", "E", "F", "G", "H", "I"], "mSw2-wed": ["A", "B", "C", "D", "E", "R"],
     "mSw2-thu": ["A", "B", "C", "D", "F", "G", "J", "H", "I", "K"],
   };
-  const week = () => { fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); };
+  const week = () => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); };
   const counts = () => { const o = {}; document.querySelectorAll("[data-day-count]").forEach((e) => { o[e.getAttribute("data-day-count")] = e.textContent; }); return o; };
   it("week 1, seen on Sunday 8 November: every finished day reads finished, against the cards it had", async () => {
     await at(2026, 11, 8, live(), { "o8s-done": DONE });
@@ -725,7 +727,7 @@ describe("Tuesday's landmine rotation", () => {
   /* the plan in use: Prep from 26 October, Strength, Power and Physique started on Monday 2 November */
   const live = () => base({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP });
   const modes = (card) => [...card.querySelectorAll("[data-set-mode]")].map((e) => e.getAttribute("data-set-mode") + ":" + e.getAttribute("data-set-id") + ":" + e.getAttribute("data-set-unit"));
-  const week = () => { fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); };
+  const week = () => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); };
   const counts = () => { const o = {}; document.querySelectorAll("[data-day-count]").forEach((e) => { o[e.getAttribute("data-day-count")] = e.textContent; }); return o; };
   const TUE = ["A", "K", "C", "D", "E", "F", "G", "H", "I"];
   it("Tuesday 17 November: straight after the landmine press, before the rows and dips; 3 sets in added kilos, a set starts 1:00", async () => {
@@ -794,7 +796,7 @@ describe("the tape, the photos and PROGRESS", () => {
 
   it("PROGRESS shows its own dashboard", async () => {
     await at(2027, 2, 17, spp());
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Progress" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Progress" }));
     const text = document.body.textContent;
     expect(text).toMatch(/the dashboard — the numbers this cycle moves/i);
     expect(text).toMatch(/The 4 × 4 — the total at the end/);
@@ -805,7 +807,7 @@ describe("the tape, the photos and PROGRESS", () => {
 describe("picking it in Settings", () => {
   it("on Thursday 29 October, with Prep running: no fitness question; the Prep carries on to its test day, then the twelve weeks from Monday 15 February", async () => {
     await at(2026, 10, 29, base({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }], season: PREP }));
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     await screen.findByText("Fight booked?");
     ["PREP · 16-WEEK CYCLE", "STRENGTH, POWER, PHYSIQUE · 12 WEEKS"].forEach((n) => expect(screen.getByRole("button", { name: n })).toBeInTheDocument());
@@ -837,7 +839,7 @@ describe("repeat the week", () => {
   const PLANS = [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }];
   it("on Friday 13 November, in week 2: REPEAT WEEK 2 sits between CARRY ON and START AGAIN; re-planned, week 2 runs again from Monday 16 November and week 3 is on 23 November; the repeat isn't kept as an answer", async () => {
     await at(2026, 11, 13, base({ plans: PLANS, season: SPP }));
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     await screen.findByText("Fight booked?");
     const run = screen.getByTestId("spp-running");
@@ -866,7 +868,7 @@ describe("repeat the week", () => {
       { from: "2026-11-16", made: "2026-11-14", inputs: Object.assign({}, SPP, { repeat: true }) },
       { from: "2026-11-23", made: "2026-11-23", inputs: Object.assign({}, SPP, { repeat: true }) }];
     await at(2026, 11, 29, base({ plans, season: SPP }));
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     await screen.findByText("Fight booked?");
     fireEvent.click(within(screen.getByTestId("spp-running")).getByRole("button", { name: "REPEAT WEEK 2" }));
@@ -974,7 +976,7 @@ describe("Optimal Fighter · Move", () => {
   });
   it("PROGRESS: the standards, test week by test week; Settings moves week 1, and the weeks before it keep the warm-up", async () => {
     await at(2026, 12, 15, live(), { "o8s-log": { "mSw3-range-mv1": { w: "8" }, "mSw3-range-mv3": { w: "45" }, "mSw3-sun-mv11": { w: "95" }, "mSw7-range-mv1": { w: "10" }, "mSw7-range-mv3": { w: "80" } } });
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Progress" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Progress" }));
     fireEvent.click(screen.getByRole("button", { name: "Movement" }));
     const t = screen.getByTestId("move-track");
     expect(t.querySelector("[data-track-standard='s1']").textContent).toBe("1. Floor to standing · 10 out of 10WEEK 1 · 8WEEK 5 · 10 ✓");
@@ -1068,7 +1070,7 @@ describe("Optimal Fighter · Move, put right", () => {
     let rows = wholeDay();
     expect(rows).toContain("THE KEEP");
     expect(rows).not.toContain("RANGE");
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Progress" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Progress" }));
     fireEvent.click(screen.getByRole("button", { name: "Movement" }));
     expect(screen.getByTestId("move-track").querySelector("[data-track-standard='s5']").textContent).toBe("5. Toe touch · Palms flat · YOUR ENDWEEK 1 · NOWEEK 5 · NO");
     again();
@@ -1539,7 +1541,7 @@ describe("the audit's changes, from Monday 23 November", () => {
     const seed = { "mSw5-sat-s_44": { w: "3.2", hr: "172", kind: "vt", d: "2026-12-05" }, "mSw4-tue-s_rthrow": { w: "9.5" }, "mSw4-sat-s_ppspeed": { w: "1.9", l: "1.7" },
       "mSw4-tue-s_arm3_erg": { v: ["41"], kind: "arm3", d: "2026-11-24" }, "mSw4-tue-s_arm3": { hr: "165" } };
     await at(2026, 12, 11, live(), { "o8s-log": seed });
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "Progress" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Progress" }));
     const text = document.body.textContent;
     expect(text).toMatch(/The 4 × 4 on the treadmill — the distanceLast logged Sat,? 5 Dec.{0,3}3\.2 km/);
     expect(text).toMatch(/Rotational throw — weeks 4, 8 and 12Last logged Tue,? 24 Nov.{0,3}9\.5 m/);
@@ -1547,7 +1549,7 @@ describe("the audit's changes, from Monday 23 November", () => {
     expect(text).toMatch(/The arms-only test — 3 minutesLast logged Tue,? 24 Nov.{0,3}41 W/);
     again();
     await at(2026, 11, 24, live());
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "This week" }));
     const week = document.body.textContent;
     expect(week).toMatch(/The intervals \(Sat\)3 × 4 on the treadmill at 5%/);
@@ -1568,7 +1570,7 @@ describe("the trim, from Monday 30 November", () => {
   const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
   const pres = (card) => within(card).getAllByTestId("card-pres").map((e) => e.textContent);
   const from = (rows, name, n) => rows.slice(rows.indexOf(name), rows.indexOf(name) + n);
-  const thisWeek = () => { fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); return document.body.textContent; };
+  const thisWeek = () => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); return document.body.textContent; };
 
   it("Monday 30 November: the leg curl and the neck pair are off the page and the split squat is two sets; Monday 23 November has them", async () => {
     await at(2026, 11, 30, live());
@@ -1679,7 +1681,7 @@ describe("THE CUTS, from Monday 14 December (brief 51)", () => {
   const live = (x) => base(Object.assign({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP }, x || {}));
   const prepNow = () => base({ plans: [{ from: "2026-11-30", made: "2026-11-29", inputs: PREP }], season: PREP });
   const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
-  const week = () => { fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); };
+  const week = () => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); };
   const dayRows = () => [...document.querySelectorAll("button")].map((b) => b.textContent.replace(/\s+/g, " ").trim()).filter((t) => /^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|SATURDAY|SUNDAY) ·/.test(t));
   const mins = () => dayRows().map((t) => Number((t.match(/(\d+) MIN/) || [])[1]));
   it("the week view: each morning shorter from 14 December, by the minutes the cuts take out; the week before as it was", async () => {
@@ -1775,7 +1777,7 @@ describe("THE CUTS, from Monday 14 December (brief 51)", () => {
 describe("THE EARLY START: the changes of Monday 14 December from Friday 11 December (brief 51)", () => {
   const live = (x) => base(Object.assign({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP }, x || {}));
   const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
-  const week = () => { fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); };
+  const week = () => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); };
   const dayRows = () => [...document.querySelectorAll("button")].map((b) => b.textContent.replace(/\s+/g, " ").trim()).filter((t) => /^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|SATURDAY|SUNDAY) ·/.test(t));
   const presOf = (name) => within(pick(name)).getByTestId("card-pres").textContent;
   const SAT = ["Warm-up", "Flying Sprints, Outside", "The movement block", "Single-leg seated calf raise, slow", "Single-leg leg extension, slow", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow",

@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -24,7 +25,7 @@ async function mount(y, m, d, st) {
   render(<App />);
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
-const more = (name) => { fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name })); };
+const more = (name) => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name })); };
 const field = (label) => screen.getAllByText(label)[0].parentElement.querySelector("input");
 const WEEKS_LEFT = "build · easy week and tests · peak · peak · last hard week · sharpen · fight week";
 /* the whole day, every chapter open: the rows' names in order */

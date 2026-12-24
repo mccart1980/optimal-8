@@ -1,3 +1,5 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import guide from "../guide.md?raw";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -40,7 +42,7 @@ function wholeDay() {
 function pick(name) {
   const row = wholeDay().find((e) => e.getAttribute("data-flow-name") === name);
   if (!row) throw new Error("no row " + name + " in " + wholeDay().map((e) => e.getAttribute("data-flow-name")).join(" | "));
-  fireEvent.click(row.querySelectorAll("button")[1]);
+  openExerciseRow(row);
   return screen.getByTestId("now-card");
 }
 const card = () => screen.getByTestId("now-card");
@@ -181,7 +183,7 @@ describe("the conditioning sessions", () => {
     expect(entry(/-tue-c_eng1_erg$/).v).toEqual(["226"]);
     type("PEAK HEART RATE (BPM)", "182");
     expect(entry(/-tue-c_eng1$/)).toMatchObject({ hr: "182" });
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByText("Progress"));
+    fireEvent.click(within(visibleTabs()).getByText("Progress"));
     fireEvent.click(screen.getByRole("button", { name: "Fitness" }));
     const chart = screen.getByText("4-minute intervals · the session's total").closest("[data-chart-points]");
     expect(chart.getAttribute("data-chart-points")).toBe("1");
@@ -223,7 +225,7 @@ describe("the conditioning sessions", () => {
       "mPw1-wed-tbdl": { v1: "0.66", vt: 0.65, vl: "tbdl", sets: [{ ok: true, w: "125", r: "5" }, { ok: true, w: "125", r: "5" }] } });
     pick("40-SECOND REPEATS");
     type("SESSION TOTAL (m)", "2417");
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByText("Progress"));
+    fireEvent.click(within(visibleTabs()).getByText("Progress"));
     /* the dashboard: Prep's fade, its 20-minute test (not the classic's), the burst decrement, the recovery */
     const page = () => document.body.textContent;
     expect(page()).toMatch(/Fade — round six against round one.{0,40}80 % held/);

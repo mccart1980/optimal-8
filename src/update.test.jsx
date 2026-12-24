@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -124,7 +125,7 @@ describe("Settings: which copy this is, and a button to look now", () => {
       start: "2026-10-26", imStart: "2026-10-26", rangeStart: "2026-10-26", levelStart: "2026-10-26", program: "prep", plans: [{ from: "2027-02-15", made: "2027-02-14", inputs: SPP }], season: SPP }));
     render(<App />);
     await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" }));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
     fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" }));
     const card = document.getElementById("set-app");
     expect(card.textContent).toMatch(/^This copy of the app/);

@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -34,7 +35,7 @@ const title = () => screen.getByTestId("app-title").textContent;
 const hero = () => screen.getByTestId("hero-title").textContent;
 const nowCard = () => screen.getByTestId("now-card");
 const nowName = () => screen.getByTestId("card-name").textContent;
-const more = (name) => { fireEvent.click(within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name })); };
+const more = (name) => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name })); };
 /* the whole day, every chapter open: the rows' names in order */
 function wholeDay() {
   if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }

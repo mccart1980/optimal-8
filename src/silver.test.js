@@ -22,10 +22,10 @@ const kebab = (s) => s.replace(/[A-Z0-9]/g, (m) => "-" + m.toLowerCase());
 const S = SILVER;
 
 describe("silver and black", () => {
-  it("the setting: SILVER unless BLUE or FIGHTER is picked", () => {
+  it("the setting: FIGHTER unless SILVER or BLUE is picked", () => {
     expect(COLOUR_STEPS.map((x) => x[0])).toEqual(["silver", "blue", "fighter"]);
     expect(coloursNow("fighter")).toBe("fighter");
-    expect([coloursNow(undefined), coloursNow(""), coloursNow("silver"), coloursNow("blue")]).toEqual(["silver", "silver", "silver", "blue"]);
+    expect([coloursNow(undefined), coloursNow(""), coloursNow("silver"), coloursNow("blue")]).toEqual(["fighter", "fighter", "silver", "blue"]);
   });
   it("every colour the dark look has, the page the studio clips' black, neutral, with silver for the accent", () => {
     expect(Object.keys(S)).toEqual(Object.keys(THEMES.dark));

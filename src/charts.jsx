@@ -15,7 +15,7 @@ import { C, soft, dsp, bdy, mno, big, cap, RAD, FS, Icon } from "./ui.jsx";
    it says what will fill it.
    ================================================================ */
 const fmt1 = (v) => (Math.abs(v) >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
-const fighterCharts=()=>typeof document!=="undefined"&&document.documentElement.dataset.colours==="fighter";
+const fighterCharts=()=>true;
 const twoValues=(values,unit)=>{const a=Number(values[0]),b=Number(values[1]);if(!Number.isFinite(a)||!Number.isFinite(b))return "";
   const pc=a>0?(b-a)/a*100:null;const sign=pc>0?"+":pc<0?"−":"";
   const say=v=>String(Number(v.toFixed(3)));
