@@ -70,7 +70,7 @@ function Paras({ text }) {
     </span>));
 }
 
-export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, lead }) {
+export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, lead, compact }) {
   const entries = lib && lib.length ? lib : null;
   const descs = entries ? null : (Array.isArray(desc) ? desc : desc ? [desc] : []);
   const col = colour === C.bad ? C.bad : C.accent;
@@ -82,7 +82,7 @@ export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, lead
       {top ? <h2 data-testid="card-name" style={Object.assign({}, dsp, { margin: 0, fontSize: sub ? T2 : T1, fontWeight: 800, letterSpacing: sub ? -.3 : -.6, lineHeight: sub ? 1.2 : 1.1, color: C.chalk, overflowWrap: "anywhere" })}>{name}</h2> : null}
       {top && lead ? lead : null}
       {top && pres && tiles && presTiles(pres) ? <PresTiles pres={pres} col={col} /> : null}
-      {top && pres && !(tiles && presTiles(pres)) ? <div data-testid="card-pres" style={Object.assign({}, mno, { marginTop: 10, fontSize: T2, fontWeight: 700, color: col, lineHeight: 1.3, overflowWrap: "anywhere" })}>{pres}</div> : null}
+      {top && pres && !(tiles && presTiles(pres)) ? <div data-testid="card-pres" style={Object.assign({}, mno, { marginTop: 10, fontSize: compact?FS.meta:T2, fontWeight: 700, color: col, lineHeight: 1.3, overflowWrap: "anywhere" })}>{pres}</div> : null}
       {words && entries ? entries.map((e, i) => (
         <div key={i} data-testid="card-lib" style={{ marginTop: 14 }}>
           {entries.length > 1 ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.chalk, marginBottom: 2 })}>{e.n}</div> : null}
@@ -108,13 +108,20 @@ export function BigBtn({ children, on, c, fill, dis, label, s, pressed, main }) 
    bar-speed field sits under the sets of the first work set only.
    `prev(i)`: what set i was last time, or nothing. `next`: the row the
    LOG SET button will log. */
-export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, bests }) {
+export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, bests, branded }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="o8-set-sheet" style={{ marginTop: 16 }}>
-      <div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>
+      {branded?<div data-testid="workout-set-headings" style={{display:"grid",gridTemplateColumns:"32px minmax(0,1fr) minmax(0,1fr) 30px",gap:6,alignItems:"center",margin:"0 8px 5px",...mno,fontSize:FS.micro,fontWeight:700,color:C.ash}}><span>SET</span><span>PREVIOUS</span><span>TODAY</span><span/></div>:<div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {Array.from({ length: n }).map((_, i) => { const ok = !!(sets[i] && sets[i].ok), up = !ok && next === i, was = prev ? prev(i) : null;
+          if(branded)return <button key={i} data-set-btn={i+1} data-set-logged={ok?"1":undefined} data-set-next={up?"1":undefined} onClick={()=>onTap(i)} aria-label={(ok?"Undo set ":"Set ")+(i+1)}
+            style={{display:"grid",gridTemplateColumns:"32px minmax(0,1fr) minmax(0,1fr) 30px",gap:6,alignItems:"center",width:"100%",minHeight:66,textAlign:"left",padding:"8px",borderRadius:RAD.s,background:ok?soft(C.accent):C.raise,color:C.chalk,border:"1px solid "+(up?C.accent:ok?C.doneEdge:C.line),cursor:"pointer"}}>
+            <span data-set-caption style={{...mno,fontSize:FS.body,fontWeight:800,color:C.ash}}>{i+1}</span>
+            <span data-set-prev style={{...mno,fontSize:FS.meta,fontWeight:600,color:C.ash,overflowWrap:"anywhere"}}>{was||"—"}</span>
+            <span style={{minWidth:0}}><span data-set-label style={{...big,fontSize:FS.body,fontWeight:800,color:C.chalk,overflowWrap:"anywhere"}}>{label(i)}</span>{ok&&bests?.includes(i)?<span data-set-best style={{display:"block",...mno,fontSize:FS.micro,color:C.moss,fontWeight:800}}>NEW BEST</span>:null}</span>
+            <CheckDot ok={ok} size={28}/>
+          </button>;
           return (
             <button key={i} data-set-btn={i + 1} data-set-logged={ok?"1":undefined} data-set-next={up ? "1" : undefined} onClick={() => onTap(i)} aria-label={(ok ? "Undo set " : "Set ") + (i + 1)}
               style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", minHeight: 68, borderRadius: RAD.m, cursor: "pointer", padding: "10px 14px",

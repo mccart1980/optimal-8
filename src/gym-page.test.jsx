@@ -192,3 +192,42 @@ describe("the GYM page (brief 61)", () => {
     expect(within(gym()).getByTestId("hero-title").textContent).toBe("Rest day");
   });
 });
+
+describe("Fighter session-first dashboard and rest", () => {
+  it("keeps four day destinations and starts the same rest clock when a real set is logged", async () => {
+    await at(2026,12,14,9,30,{"o8s-ready":{"mSw7-mon":"G"},"o8s-log":LAST}, {colours:"fighter"});
+    expect([...screen.getByTestId("day-tiles").querySelectorAll("[data-tile]")].map(el=>el.dataset.tile).sort()).toEqual(["EVENING","FOOD","GYM","MORNING"]);
+    fireEvent.click(tile("GYM"));
+    const quick=within(gym()).getByTestId("rest-quick");
+    expect(within(quick).getByRole("button",{name:"TEST 20s"})).toBeInTheDocument();
+    const squat = gym().querySelector('[data-flow-name="Back Squat"]');
+    fireEvent.click(within(squat).getAllByRole("button")[1]);
+    const card = screen.getByTestId("now-card");
+    const first = card.querySelector('[data-set-btn="1"]');
+    expect(within(card).getByTestId("workout-previous").textContent).toBe("85 kg");
+    expect(first.querySelector("[data-set-prev]").textContent).toBe("85 kg × 6");
+    expect(first).not.toBeNull();
+    fireEvent.click(first);
+    const dock=screen.getByTestId("timer-dock");
+    expect(dock).toHaveAttribute("data-rest-state","recover");
+    expect(within(dock).getByRole("button",{name:"Add 15 seconds"})).toBeInTheDocument();
+    fireEvent.click(within(dock).getByRole("button",{name:"Close timer"}));
+    expect(screen.queryByTestId("timer-dock")).not.toBeInTheDocument();
+    fireEvent.click(within(card).getByTestId("undo-last-set"));
+    expect(first).not.toHaveAttribute("data-set-logged");
+  });
+  it("keeps the readiness check in Gym and continues to the exact exercise after answering it once", async()=>{
+    await at(2026,12,14,9,30,{"o8s-log":LAST},{colours:"fighter"});
+    fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
+    expect(within(gym()).getByTestId("hero-go").textContent).toBe("COMPLETE READINESS CHECK");
+    const squat=gym().querySelector('[data-flow-name="Back Squat"]');
+    fireEvent.click(within(squat).getAllByRole("button")[1]);
+    expect(screen.queryByTestId("today-now")).toBeNull();
+    const check=within(gym()).getByTestId("gym-inline-check");
+    expect(gym().hidden).toBe(false);
+    for(const row of check.querySelectorAll("[data-check-q]")) if(!row.hasAttribute("data-auto"))fireEvent.click(within(row).getByRole("button",{name:"NO",exact:true}));
+    fireEvent.click(within(gym()).getByRole("button",{name:"CONTINUE TO WORKOUT",exact:true}));
+    expect(screen.getByTestId("card-name").textContent).toBe("Back Squat");
+    expect(screen.getByTestId("workout-previous").textContent).toBe("85 kg");
+  });
+});

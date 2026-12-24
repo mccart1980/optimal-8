@@ -10,6 +10,8 @@ import {
   FS, big, cap, mmss, longDate, toast, Toasts, Guard, Skeleton, Banner, NavRow, Meter, Knob,
 } from "./ui.jsx";
 import { TimerDock, TimerFull, RestQuick } from "./timers.jsx";
+import WorkoutContext from "./workout-context.jsx";
+import { workoutHistory, setDisplay } from "./workout-history.js";
 import { StudioInline } from "./studio-preview.jsx";
 import { TimekeeperCheck } from "./timekeeper-check.jsx";
 import { dayType, targets as foodTargets, sundayChecks, bodyKg } from "./food.js";
@@ -1827,6 +1829,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const [calIn, setCalIn] = useState("");
   /* SHOW ME (brief 53): the moving figure for this exercise, if it has one, open or shut */
   const [see, setSee] = useState(false);
+  const fighterCard = coloursNow(st && st.colours)==="fighter";
+  let workoutContext = null;
   /* a card with a clock of its own: START is the button to press until it
      has been pressed, then NEXT is */
   const [ran, setRan] = useState(!!RAN[dkey + "|" + card.key]);
@@ -2016,7 +2020,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const put = (i, p) => { const next = rows.slice(); while (next.length < so.n) next.push({}); next[i] = Object.assign({}, next[i], p); setE(id, Object.assign({}, cur, { sets: next }, tag)); };
     const tap = (i) => { const r = rows[i] || {};
       if (r.ok) { put(i, { ok: false }); return; }
-      const d = { ok: true, r: r.r != null && r.r !== "" ? r.r : repNum };
+      const d = { ok: true, r: r.r != null && r.r !== "" ? r.r : repNum, ...(fighterCard ? { loggedAt: Date.now() } : {}) };
       if (md !== "bw") d.w = r.w != null && r.w !== "" ? r.w : defW(i);
       put(i, d); buzz(30); if (autoRest !== false && card.rt !== 0) startRest(); };
     const label = (i) => { const r = rows[i] || {}; const reps = r.r != null && r.r !== "" ? r.r : repNum; const w = md === "bw" ? "" : (r.w != null && r.w !== "" ? r.w : defW(i));
@@ -2041,6 +2045,11 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       setE(id, Object.assign({}, cur, { w0: String(nv), w0n: rows.filter((r) => r && r.ok).length }, tag)); };
     /* the next set that isn't done: the one the LOG SET button logs */
     let nextI = -1; for (let i = 0; i < so.n; i++) if (!(rows[i] && rows[i].ok)) { nextI = i; break; }
+    const history = fighterCard ? workoutHistory(log,id,engDay,md,keyDate) : null;
+    const fighterPrev = history ? i=>setDisplay(history.comparison?.sets[i],md,unit) : null;
+    if (history) workoutContext = <WorkoutContext history={history} mode={md} unit={unit} target={auto}
+      next={nextI<0?null:label(nextI)} planned={nextI<0?"All sets logged":so.n+" × "+so.reps+(unit&&String(so.reps).includes(unit.trim())?"":unit||" reps")} rest={card.rt!==0?mmss(restSecs):null} formatDate={fmtDate}/>;
+    const undoIndex = rows.reduce((got,r,i)=>!r?.ok?got:got<0?i:((r.loggedAt||0)>=(rows[got].loggedAt||0)?i:got),-1);
     /* the bar speed: the main lifts' first work set, and nowhere else —
        the mean of its two fastest reps */
     /* and, from the audit's week, the fast lifts': the trap bar jump, the
@@ -2102,7 +2111,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
                   style={Object.assign({}, mno, { flex: 1, minHeight: 56, fontSize: T2, fontWeight: 800, color: C.chalk, background: C.raise, border: "1px solid " + C.line, borderRadius: RAD.m, cursor: "pointer" })}>{(sg < 0 ? "− " : "+ ") + stepKg + " kg"}</button>))}
             </div>
             {boxAsk ? <WeightAsk testid="weight-check" text={boxAsk} on={() => setE(id, Object.assign({}, cur, { wok: String(cur.w0) }, tag))} /> : null}
-            {last ? <div data-testid="last-time" style={Object.assign({}, mno, { fontSize: T2, fontWeight: 600, color: C.chalk, lineHeight: 1.4, marginTop: 10 })}>{lastLine(last, md)}</div> : null}
+            {last && !fighterCard ? <div data-testid="last-time" style={Object.assign({}, mno, { fontSize: T2, fontWeight: 600, color: C.chalk, lineHeight: 1.4, marginTop: 10 })}>{lastLine(last, md)}</div> : null}
             {stepUp ? <div data-testid="step-up" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 6 })}>Top of the range on every set last time — add the smallest step today</div> : null}
             {rx.comeback ? <div data-testid="comeback-weight" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.brass, lineHeight: 1.5, marginTop: 6 })}>Comeback week — about 10% under last time</div> : null}
             {nudge ? <div data-testid="set-nudge" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 8 })}>
@@ -2110,8 +2119,11 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
                 : "Set " + nudge.set + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it."}</div> : null}
           </div>) : null}
         {bestLine ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
-        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={adjust} speed={speed} prev={wasRow} next={slot ? nextI : -1} bests={bests} />
-        {slot && coloursNow(st && st.colours) === "fighter" && card.rt !== 0 ? <button data-testid="manual-set-rest" onClick={startRest} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",minHeight:52,marginTop:10,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> START REST · {mmss(restSecs)}</button> : null}
+        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={adjust} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
+        {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:10}}>
+          {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={startRest} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 135px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> REST · {mmss(restSecs)}</button>:null}
+          {undoIndex>=0?<button data-testid="undo-last-set" onClick={()=>tap(undoIndex)} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 135px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}>UNDO SET {undoIndex+1}</button>:null}
+        </div>:null}
         {nextI >= 0 ? <LogSet slot={slot} what="set" n={nextI + 1} text={label(nextI) + (sub ? " · " + String(card.n).split(",")[0] : "")} on={() => tap(nextI)} /> : null}
       </div>);
   } else if (card.kind === "out" || card.kind === "review") {
@@ -2156,10 +2168,10 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     <BigBtn on={() => (onPainStop ? onPainStop() : setE(painKey, { stop: 1 }))} c={C.oxide} label="Hurts more than 3 out of 10: stop it for today" s={{ marginTop: 22 }}>HURTS MORE THAN 3/10 · STOP IT</BigBtn>)) : null;
   return (
     <div data-gym-card={card.key}>
-      <CardHead name={card.n} pres={card.pres} part="top" sub={sub} tiles lead={coloursNow(st && st.colours)==="fighter" && fig && !painStopped ? <div className="o8-exercise-preview" data-testid="fighter-exercise-preview" style={{display:"flex",alignItems:"center",gap:12,border:"1px solid "+C.edge,borderRadius:RAD.l,padding:8,marginTop:12,background:C.card}}>
-        {<StudioInline key={fig.id} fig={fig} fallback={hasStill(fig)?<Still fig={fig} size={112}/>:<div style={{width:64,flexShrink:0,color:C.ash,textAlign:"center"}}><Icon n="play" size={32}/></div>}/>}
-        <div style={{flex:1,minWidth:0,paddingRight:4}}><div className="o8-fighter-red" style={cap()}>EXERCISE DEMONSTRATION</div><div style={Object.assign({},dsp,{fontSize:FS.lead,fontWeight:800,color:C.chalk,marginTop:5,lineHeight:1.15})}>See the movement</div><ShowMeBtn on={()=>setSee(true)}/></div>
-      </div>:null} />
+      <CardHead name={card.n} pres={card.pres} part="top" sub={sub} tiles={!workoutContext} compact={!!workoutContext} lead={fighterCard && !painStopped ? <>{workoutContext}{fig ? <div className="o8-exercise-preview" data-testid="fighter-exercise-preview" style={{display:"flex",alignItems:"center",gap:12,border:"1px solid "+C.edge,borderRadius:RAD.l,padding:8,marginTop:12,background:C.card}}>
+        {<StudioInline key={fig.id} fig={fig} size={workoutContext?72:112} fallback={hasStill(fig)?<Still fig={fig} size={workoutContext?72:112}/>:<div style={{width:64,flexShrink:0,color:C.ash,textAlign:"center"}}><Icon n="play" size={32}/></div>}/>}
+        <div style={{flex:1,minWidth:0,paddingRight:4}}>{workoutContext?null:<div className="o8-fighter-red" style={cap()}>EXERCISE DEMONSTRATION</div>}<ShowMeBtn on={()=>setSee(true)}/></div>
+      </div>:null}</>:null} />
       {zone || null}
       {painStopped ? null : extra}
       {painStopped ? null : body}
@@ -2205,6 +2217,8 @@ function Today(props) {
   const logRef = useRef(log); logRef.current = log;
   /* (brief 62) the morning check opened by START SESSION hands on to the session, not back to its page */
   const toSession = useRef(false);
+  const pendingGym = useRef(null);
+  const [gymCheckOpen,setGymCheckOpen] = useState(false);
   /* (brief 63) each page's place, kept when a card is opened from it and
      given back when you come back to it: you land where you left it */
   const pageY = useRef({}), restoreY = useRef(null);
@@ -2741,7 +2755,7 @@ function Today(props) {
   all.forEach((x, i) => { x.seq = i; x.clock = hhmm(x.t);
     /* a gym block with its own clock time ahead of the session — the morning primer — sits in the morning */
     const early = !!(x.gym && x.gym.b && x.gym.b.at != null && x.t < startMin);
-    x.chapter = (gymIds[x.id] && !early) || x.id === "w-sess" ? "GYM" : evIds[x.id] || x.t >= evStart ? "EVENING"
+    x.chapter = fighterLook && (x.id.startsWith("m-") || early) ? "MORNING" : (gymIds[x.id] && !early) || x.id === "w-sess" ? "GYM" : evIds[x.id] || x.t >= evStart ? "EVENING"
       : x.t < startMin ? "MORNING" : !noSess && x.t <= sessEnd ? "GYM" : "THE DAY"; });
 
   /* ---------------- NOW ---------------- */
@@ -2775,7 +2789,7 @@ function Today(props) {
   /* the morning after a fight, the head check is not left for HOME to offer: the day opens on its card */
   const headFirst = isToday && !!cur && cur.id === "m-head";
   useEffect(() => { if (headFirst && !focus) setFocus(true); }, [headFirst]);
-  const go = (id) => { setPick(id); if (isToday) { const to = id ? all.find((x) => x.id === id) : null; setFlowAt(Object.assign({}, flowAt, { [dk]: id, [dk + ":held"]: !!(to && to.done) })); } };
+  const go = (id) => { setPick(id); if (isToday) { const to = id ? all.find((x) => x.id === id) : null; setFlowAt(Object.assign({}, flowAt, { [dk]: id, [dk + ":held"]: !!(to && to.done) }, fighterLook && pageOf(to)==="GYM" ? {[dk+":gym"]:id} : {})); } };
   const nxt = cur ? nextOnPage(curIdx) : null;
   /* (brief 62) the page the card is on, opened at its top */
   const toPageOf = (x) => { toSession.current = false; if (toPage) { restoreY.current = pageY.current[pageOf(x)] || 0; toPage(pageOf(x)); } else setWhole(true); };
@@ -2802,7 +2816,7 @@ function Today(props) {
   const back = () => { if (cur) { toPageOf(cur); buzz(20); } };
   const doneN = all.filter((x) => x.done).length;
   const pct = all.length ? Math.round(doneN / all.length * 100) : 0;
-  const gymAll = sessItems.filter((x) => x.gym);
+  const gymAll = sessItems.filter((x) => x.gym && (!fighterLook || pageOf(x)==="GYM"));
   const gymAt = cur && cur.gym ? gymAll.indexOf(cur) : -1;
   /* (brief 62) where you are in the session, and the minutes it has left on the plan */
   const gymLeft = gymAt >= 0 ? gymAll.slice(gymAt).reduce((a, x) => a + ((x.mins || 0) + (x.tr || 0)) * squeeze, 0) : 0;
@@ -2811,10 +2825,26 @@ function Today(props) {
   const gp = { rx, week, macro, day, log, setLog, maxes, bw, ready: effReady, startTimer: startZ, stopTimer, autoRest, calis, st, openTool, onSetMax, weekDates, wt, slot };
 
   /* ---------------- HOME: the day at a glance ---------------- */
-  const sessList = sessItems.filter((x) => x.id !== "S:sleep" && x.id !== "S:blank" && x.id !== "S:ill");
+  const sessList = sessItems.filter((x) => x.id !== "S:sleep" && x.id !== "S:blank" && x.id !== "S:ill" && (!fighterLook || pageOf(x)==="GYM"));
   const sessDone = sessList.filter((x) => x.done).length;
   const sessNext = sessList.find((x) => !x.done) || sessList[0] || null;
   const openAt = (it) => { if (it) go(it.id); setWhole(false); };
+  const showGymReadiness=(it)=>{
+    pendingGym.current=it?.id||null;
+    setGymCheckOpen(true);
+    if(toPage)toPage("GYM"); else {setPage("GYM");setWhole(true);}
+    // When the card is mounted, bring the check into view without a page change.
+    requestAnimationFrame(()=>document.querySelector('[data-testid="gym-readiness"]')?.scrollIntoView?.({block:"center"}));
+  };
+  const gymRemembered=sessList.find(x=>x.id===flowAt[dk+":gym"]&&!x.done);
+  const gymNext= (isToday&&gymRemembered)|| (isToday&&cur&&sessList.includes(cur)&&!cur.done?cur:null) || sessNext;
+  const openGymAt=(it)=>{
+    if(!it)return;
+    if(fighterLook && isToday && checkOpen && !it.done){showGymReadiness(it);return;}
+    pendingGym.current=null;setGymCheckOpen(false);
+    if(fighterLook&&page!=="GYM")setPage("GYM");
+    openAt(it);
+  };
   /* (brief 89) END WORKOUT: the time it was pressed kept in the log, and the summary opened. It's
      pressed on the GYM page, or on the session's last card, whose button it is once that card is done */
   const endKey = dk + "-wkend", ended = log[endKey] || null;
@@ -2835,8 +2865,15 @@ function Today(props) {
       facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess ? null : "Starts " + hhmm(startMin), noSess || !len ? null : "Done by " + hhmm(startMin + Math.round(len))].filter(Boolean),
       /* today's session opens on the morning check until it's answered */
       /* (brief 57) and once you're in it, on the card you were on, ticked or not */
-      done: sessDone, total: sessList.length, go: () => { const chk = checkOpen && state !== "done"; toSession.current = !!chk; openAt(chk ? mCheck : isToday && cur && sessList.indexOf(cur) >= 0 ? cur : sessNext); },
-      label: !isToday ? "OPEN THE SESSION" : state === "done" ? "LOOK BACK AT IT" : state === "going" ? "CONTINUE" : "START SESSION" }; })();
+      done: sessDone, total: sessList.length, go: () => {
+        if(fighterLook){
+          const pending=sessList.find(x=>x.id===pendingGym.current&&!x.done);
+          openGymAt(pending||gymNext);
+        }else{
+          const chk = checkOpen && state !== "done"; toSession.current = !!chk; openAt(chk ? mCheck : isToday && cur && sessList.indexOf(cur) >= 0 ? cur : sessNext);
+        }
+      },
+      label: !isToday ? "OPEN THE SESSION" : state === "done" ? "LOOK BACK AT IT" : fighterLook&&checkOpen ? "COMPLETE READINESS CHECK" : state === "going" ? "CONTINUE" : "START SESSION" }; })();
   /* (brief 89) a workout ended: the session's own button opens its summary */
   if (ended && hero.state !== "rest") { hero.label = "WORKOUT SUMMARY"; hero.go = () => { setSumOpen(true); buzz(20); }; }
 
@@ -2966,12 +3003,8 @@ function Today(props) {
               {nav && !nav.preHome ? <Btn small on={nav.toToday}>◀ BACK TO TODAY</Btn> : null}
             </div>)}
           {/* (brief 100) the morning's colour once the check is answered; until then the check is on the list like the rest */}
-          {effReady || ill ? <Readiness ready={ready} /> : null}
-          {fighterLook ? <Tiles tiles={tiles} onOpen={openPage} branded hero={hero} nextGym={sessNow?.n} nextAction={going ? <UpNext branded={fighterLook} kind="going" over="In progress" title={hero.title} sub={hero.done + " of " + hero.total + " done" + (leftMin > 0 ? " · about " + leftMin + " min left" : "")}
-              done={hero.done} total={hero.total} nextName={sessNow ? sessNow.n : ""} nextLine={sessNow ? sessNow.s : ""} pic={nowFig ? <Still fig={nowFig} size={56} /> : null} label="RESUME" on={() => openAt(sessNow)} />
-            : isToday && cur ? <UpNext branded={fighterLook} kind="next" over={"Up next · " + cur.clock} title={cur.n} sub={cur.s} then={thenLine} label="START" on={() => openAt(cur)} />
-            : cur ? <NowRow over={"First · " + cur.clock} name={cur.n} sub={cur.s} on={() => openAt(cur)} />
-            : all.length ? <NowRow over={isToday ? "Today" : fmtDate(shownIso)} name="Everything is ticked" done on={() => setWhole(false)} /> : null} setup={props.setup?<GetSet setup={props.setup}/>:null}/> : <>
+          {effReady || ill || fighterLook ? <Readiness ready={ready} /> : null}
+          {fighterLook ? <Tiles tiles={tiles} onOpen={openPage} branded hero={hero} nextGym={sessNow?.n} nextAction={cur&&pageOf(cur)!=="GYM" ? <NowRow over={(isToday?"Up next · ":"First · ")+cur.clock} name={cur.n} sub={cur.s} on={()=>openAt(cur)}/> : null} setup={props.setup?<GetSet setup={props.setup}/>:null}/> : <>
           {going ? <UpNext branded={fighterLook} kind="going" over="In progress" title={hero.title} sub={hero.done + " of " + hero.total + " done" + (leftMin > 0 ? " · about " + leftMin + " min left" : "")}
               done={hero.done} total={hero.total} nextName={sessNow ? sessNow.n : ""} nextLine={sessNow ? sessNow.s : ""} pic={nowFig ? <Still fig={nowFig} size={56} /> : null} label="RESUME" on={() => openAt(sessNow)} />
             : isToday && cur ? <UpNext branded={fighterLook} kind="next" over={"Up next · " + cur.clock} title={cur.n} sub={cur.s} then={thenLine} label="START" on={() => openAt(cur)} />
@@ -2984,15 +3017,23 @@ function Today(props) {
         <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
         <DayPage k="GYM" hidden={page !== "GYM"} onBack={() => openPage(null)}>
           <Hero hero={hero} branded={fighterLook} />
+          {fighterLook && page==="GYM" && isToday && hero.state!=="rest" ? <Card s={{padding:14,marginBottom:10}}>
+            <div data-testid="gym-readiness" style={{scrollMarginTop:96}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><div><div style={cap(C.ash)}>TRAINING READINESS</div><div style={{...dsp,color:checkOpen?C.warn:effReady==="R"?C.bad:C.chalk,fontWeight:800,fontSize:FS.body,marginTop:5}}>{checkOpen?"Check outstanding":effReady==="R"?"Reduced or recovery session":effReady==="Y"?"Adjusted session":"Check complete"}</div></div>
+              {checkOpen&&!gymCheckOpen?<button onClick={()=>showGymReadiness(null)} style={{...dsp,minHeight:48,padding:"6px 12px",background:C.card2,color:C.chalk,border:"1px solid "+C.line,borderRadius:RAD.s,fontSize:FS.meta,fontWeight:800}}>CHECK</button>:null}</div>
+              {checkOpen&&gymCheckOpen?<div data-testid="gym-inline-check" style={{marginTop:12}}>{mCheck.input()}</div>:null}
+              {!checkOpen&&gymCheckOpen?<BigBtn on={()=>openGymAt(sessList.find(x=>x.id===pendingGym.current&&!x.done)||gymNext)} c={C.accent} fill s={{marginTop:12}}>CONTINUE TO WORKOUT</BigBtn>:null}
+            </div>
+          </Card>:null}
           {fighterLook ? <RestQuick onStart={openRestClock} /> : <RunningOrder sections={gymSections} />}
           {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" compact={!fighterLook} feature={fighterLook} /> : null}
           {fighterLook ? <RunningOrder sections={gymSections} /> : null}
           <Targets targets={targets} />
-          {gymOther.length ? <DayRows items={gymOther} curId={isToday && cur ? cur.id : null} onPick={(it) => { go(it.id); setWhole(false); }}
-            onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} /> : null}
+          {gymOther.length ? <DayRows items={gymOther} curId={isToday && cur ? cur.id : null} onPick={(it) => fighterLook?openGymAt(it):openAt(it)}
+            onTick={(it) => { if(fighterLook&&checkOpen&&!it.done){showGymReadiness(it);return;} const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} /> : null}
           <GymParts sections={gymSections} curId={isToday && cur ? cur.id : null} numberOf={(it) => sessList.indexOf(it) + 1} figsOf={figsOf}
-            onPick={(it) => { go(it.id); setWhole(false); }}
-            onTick={(it) => { const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} />
+            onPick={(it) => fighterLook?openGymAt(it):openAt(it)}
+            onTick={(it) => { if(fighterLook&&checkOpen&&!it.done){showGymReadiness(it);return;} const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} />
           {endRow}
           <Card>
             <Input label={noSess ? "WAKE" : fightDayOf(rx, day) ? "THE BELL" : "SESSION START"} v={startStr} on={(val) => { const n = Object.assign({}, log); n[startKey] = { w: val }; setLog(n); }} ph={hhmm(clock.def)} type="text" />
@@ -3027,8 +3068,8 @@ function Today(props) {
       </div>
     </Focus></>);
   return (
-    <>{summaryEl}<Focus id={cur.id} label={(isToday ? "NOW" : DSH[day]) + " · " + cur.clock + (gymAt >= 0 ? " · " + (gymAt + 1) + " OF " + gymAll.length : "")} pct={pct}
-      onHome={() => { toSession.current = false; setWhole(true); }} list={gymAt >= 0 ? gymAll.map((g) => ({ id: g.id, n: g.n, done: g.done, cur: g === cur })) : null} onPick={go}
+    <>{summaryEl}<Focus id={cur.id} label={(isToday ? "NOW" : DSH[day]) + " · " + cur.clock + (gymAt >= 0 ? " · " + (gymAt + 1) + " OF " + gymAll.length : "")} pct={fighterLook&&gymAt>=0&&gymAll.length?Math.round(gymAll.filter(x=>x.done).length/gymAll.length*100):pct}
+      onHome={() => { toSession.current = false; if(fighterLook&&pageOf(cur)==="GYM")toPageOf(cur);else setWhole(true); }} homeLabel={fighterLook&&pageOf(cur)==="GYM"?"GYM":"DAY"} list={gymAt >= 0 ? gymAll.map((g) => ({ id: g.id, n: g.n, done: g.done, cur: g === cur })) : null} onPick={go}
       canBack={!!cur} onBack={back} onNext={finish} nextLabel={lookOnly ? "NEXT" : endHere ? "END WORKOUT" : "DONE"} setSlot={setSlot} dockUp={dockUp}
       footer={nxt ? (
         <div data-testid="next-line" style={Object.assign({}, mno, { fontSize: FS.meta, color: C.ash, padding: "22px 0 0", marginTop: 22, borderTop: "1px solid " + C.line, lineHeight: 1.4 })}>

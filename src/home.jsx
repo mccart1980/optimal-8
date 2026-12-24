@@ -158,15 +158,10 @@ const Ring = ({ v }) => { const c = 2 * Math.PI * 15;
     </svg>); };
 export function Tiles({ tiles, onOpen, branded, hero, nextAction, setup, nextGym }) {
   if (branded) {
-    const gym = tiles.find((t) => t.k === "GYM"), others = tiles.filter((t) => t.k !== "GYM");
-    const dayTiles = others.filter(t=>t.k!=="FOOD"), food=others.find(t=>t.k==="FOOD");
-    const item = (t,wide=false) => <button key={t.k} data-tile={t.k} data-tile-done={t.done} data-tile-total={t.total} onClick={()=>onOpen(t.k)} style={{ display:"flex",flexDirection:wide?"row":"column",alignItems:wide?"center":"stretch",gap:8,minWidth:0,minHeight:wide?76:128,padding:12,textAlign:"left",border:"1px solid "+C.edge,borderRadius:RAD.m,background:C.card,color:C.chalk,cursor:"pointer"}}>
-      <span style={{display:"flex",gap:6,alignItems:"center",justifyContent:"space-between"}}><span style={{display:"flex",gap:6,alignItems:"center",color:t.k==="MORNING"?C.warn:t.k==="EVENING"?C.accent:C.chalk}}><Icon n={t.icon} size={20}/><span style={cap(t.k==="MORNING"?C.warn:t.k==="EVENING"?C.accent:C.chalk)}>{t.label}</span></span>{!wide&&t.total?<Ring v={t.done/t.total}/>:null}</span>
-      <span style={{flex:1,minWidth:0}}><span data-tile-title style={Object.assign({},dsp,{display:"block",fontSize:FS.body,fontWeight:800,lineHeight:1.2,overflowWrap:"anywhere"})}>{t.title}</span>{t.line?<span style={Object.assign({},mno,{display:"block",color:C.ash,fontSize:FS.meta,lineHeight:1.3,marginTop:5,overflowWrap:"anywhere"})}>{t.line}</span>:null}</span>{wide?<Icon n="right" size={19} c={C.ash}/>:null}
-    </button>;
+    const gym = tiles.find((t) => t.k === "GYM");
     return <div data-testid="day-tiles" style={{display:"flex",flexDirection:"column",gap:10,marginBottom:12}}>
       <div data-testid="fighter-day-shortcuts" aria-label="Daily areas" style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:6}}>
-        {tiles.map(t=><button key={t.k} data-day-shortcut={t.k} aria-label={"Open "+t.label} onClick={()=>onOpen(t.k)} style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:4,minHeight:56,minWidth:0,padding:"6px 1px",borderRadius:RAD.m,background:t.k==="GYM"?soft(C.accent):C.card,border:"1px solid "+(t.k==="GYM"?C.accent:C.line),color:t.k==="GYM"?C.accent:C.ash,cursor:"pointer"}}><Icon n={t.icon} size={20}/><span style={Object.assign({},dsp,{fontSize:FS.micro,fontWeight:700,color:t.k==="GYM"?C.accent:C.chalk})}>{t.label}</span></button>)}
+        {tiles.map(t=><button key={t.k} data-day-shortcut={t.k} data-tile={t.k!=="GYM"?t.k:undefined} data-tile-done={t.done} data-tile-total={t.total} aria-label={"Open "+t.label} onClick={()=>onOpen(t.k)} style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:4,minHeight:56,minWidth:0,padding:"6px 1px",borderRadius:RAD.m,background:C.card,border:"1px solid "+C.line,color:C.ash,cursor:"pointer"}}><Icon n={t.icon} size={20}/><span style={Object.assign({},dsp,{fontSize:FS.micro,fontWeight:700,color:C.chalk})}>{t.label}</span>{t.total>0&&t.k!=="FOOD"?<span style={{...mno,color:C.ash,fontSize:FS.micro,lineHeight:1}}>{t.done}/{t.total}</span>:null}</button>)}
       </div>
       {gym?<section className="o8-gym-feature o8-fighter-hero" aria-label="Gym — today's training session" style={{background:C.card,border:"1px solid "+C.edge}}>
         <img className="o8-brand o8-hero-portrait" src={import.meta.env.BASE_URL+"icons/icon-512.png"} alt="" />
@@ -183,9 +178,6 @@ export function Tiles({ tiles, onOpen, branded, hero, nextAction, setup, nextGym
         {hero?.go?<button className={hero.state==="done"?"":"o8-commit"} onClick={hero.go} style={Object.assign({},dsp,{width:"100%",marginTop:12,display:"flex",alignItems:"center",justifyContent:"center",gap:8,minHeight:60,borderRadius:RAD.m,border:"none",background:C.accent,color:C.on,fontSize:FS.lead,fontWeight:850,cursor:"pointer"})}><Icon n="play" size={18}/>{hero.label}</button>:null}
       </section>:null}
       {nextAction}
-      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:2}}><span style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk})}>Your day</span></div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{dayTiles.map(t=>item(t))}</div>
-      {food?item(food,true):null}
       {setup}
     </div>;
   }
@@ -383,21 +375,21 @@ export function LogSet({ slot, n, what, text, on }) {
 
 /* `label`: "NOW · 03:43 · 3 OF 9". `list`: the session's cards, for the
    jump list. `setSlot`: where a card puts its LOG SET button. */
-export function Focus({ id, label, pct, onHome, list, onPick, canBack, onBack, onNext, nextLabel, setSlot, dockUp, children, footer }) {
+export function Focus({ id, label, pct, onHome, homeLabel="DAY", list, onPick, canBack, onBack, onNext, nextLabel, setSlot, dockUp, children, footer }) {
   const [open, setOpen] = useState(false);
   return (
     <div data-testid="today-now" className="fade" style={{ position: "fixed", inset: 0, zIndex: 60, background: C.ink, display: "flex", flexDirection: "column" }}>
       <div className="o8-glass" style={{ flexShrink: 0, background: C.slab, borderBottom: "1px solid " + C.line, paddingTop: "env(safe-area-inset-top)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, maxWidth: 640, margin: "0 auto", padding: "6px 12px 8px", paddingLeft: "max(12px, env(safe-area-inset-left))", paddingRight: "max(12px, env(safe-area-inset-right))" }}>
           {/* (brief 59) the way back to the day page, and from it the tabs: an arrow with its word */}
-          <button onClick={onHome} aria-label="WHOLE DAY" data-testid="to-day" style={Object.assign({}, arrow(false), { width: 92, gap: 2, paddingRight: 6 })}>
-            <Icon n="left" size={20} w={2.6} /><span aria-hidden="true" style={Object.assign({}, mno, { fontSize: 15, fontWeight: 800, letterSpacing: .8 })}>DAY</span></button>
+          <button onClick={onHome} aria-label={homeLabel==="GYM"?"GYM OVERVIEW":"WHOLE DAY"} data-testid="to-day" style={Object.assign({}, arrow(false), { width: 92, gap: 2, paddingRight: 6 })}>
+            <Icon n="left" size={20} w={2.6} /><span aria-hidden="true" style={Object.assign({}, mno, { fontSize: 15, fontWeight: 800, letterSpacing: .8 })}>{homeLabel}</span></button>
           <span data-testid="now-label" style={Object.assign({}, mno, { flex: 1, minWidth: 0, textAlign: "center", fontSize: FS.meta, fontWeight: 700, letterSpacing: .6, color: C.chalk, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" })}>{label}</span>
           {/* the same width as DAY on the left, so the title stays in the middle */}
           <div style={{ width: 92, flexShrink: 0, display: "flex", justifyContent: "flex-end" }}>
             {list ? <button onClick={() => setOpen(true)} aria-label="SESSION LIST" aria-expanded={open} style={arrow(false)}><Icon n="list" size={22} w={2.4} /></button> : null}</div>
         </div>
-        <Meter v={pct / 100} h={3} label="The day" testid="day-progress" track="transparent" />
+        <Meter v={pct / 100} h={3} label={homeLabel==="GYM"?"The session":"The day"} testid="day-progress" track="transparent" />
       </div>
       <div key={id} data-testid="focus-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "20px 16px " + (dockUp ? 120 : 28) + "px", paddingLeft: "max(16px, env(safe-area-inset-left))", paddingRight: "max(16px, env(safe-area-inset-right))" }}>
