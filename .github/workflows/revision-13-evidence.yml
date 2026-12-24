@@ -1,0 +1,41 @@
+name: Revision 13 review evidence
+on:
+  push:
+    branches: [fighter-interface-revision-13]
+    paths: ['review-r13/**', '.github/workflows/revision-13-evidence.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/checkout@v5
+        with:
+          ref: f3f4982771e59276d85f7124d6865f9cbf41d980
+          path: baseline-r12
+      - name: Set up unchanged app components and local Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/review-r13-tools" --no-save playwright@1.56.1
+          ln -s "$GITHUB_WORKSPACE/node_modules" baseline-r12/node_modules
+          for d in . baseline-r12; do
+            cp review-r13/harness.jsx "$d/review-evidence.jsx"
+            printf '%s' '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><script type="module" src="/review-evidence.jsx"></script></body></html>' > "$d/review-evidence.html"
+          done
+          (cd baseline-r12 && ../node_modules/.bin/vite --host 127.0.0.1 --port 4176 > /tmp/rev12.log 2>&1) &
+          ./node_modules/.bin/vite --host 127.0.0.1 --port 4177 > /tmp/rev13.log 2>&1 &
+          for p in 4176 4177; do for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$p/optimal-8/review-evidence.html" >/dev/null && break || sleep 1; done; done
+          cp review-r13/capture.mjs "$RUNNER_TEMP/review-r13-tools/capture.mjs"
+          node "$RUNNER_TEMP/review-r13-tools/capture.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: revision-13-evidence
+          path: ${{ runner.temp }}/revision-13-evidence/
+          retention-days: 7
