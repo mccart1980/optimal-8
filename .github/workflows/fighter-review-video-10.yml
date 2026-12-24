@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           npm ci
-          export GITHUB_SHA=e36356493a5b64c1c3c90aa4d0539f0e8e55e4ed
+          export GITHUB_SHA=4063fdad36bd723ae451eaaf0ae00f710c113c33
           npx vite build
           npm install --prefix review-v10-video-work --no-save playwright@1.56.1
           mkdir -p review-v10-current/optimal-8 review-v10-build/optimal-8
@@ -68,7 +68,6 @@ jobs:
           print("Genuine included studio clips:",included)
           PY
           command -v google-chrome
-          command -v ffmpeg
       - name: Upload isolated working revision 10 build
         uses: actions/upload-artifact@v4
         with:
@@ -84,18 +83,15 @@ jobs:
           python3 -m http.server 4175 --bind 127.0.0.1 --directory review-v10-video-work/wrapper >/tmp/v10-wrapper.log 2>&1 &
           sleep 1
           node review-v10-video-work/record.mjs
-      - name: Encode iPhone-compatible comparison video
-        run: |
-          python3 review-v10-video-work/encode.py review-v10-video-work review-v10-video-work/Optimal_Fighter_Revision_10_Comparison.mp4
-          ffmpeg -v error -i review-v10-video-work/Optimal_Fighter_Revision_10_Comparison.mp4 -f null -
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height -of json review-v10-video-work/Optimal_Fighter_Revision_10_Comparison.mp4
       - name: Upload review video and browser checks
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fighter-revision-10-recording
           path: |
-            review-v10-video-work/Optimal_Fighter_Revision_10_Comparison.mp4
+            review-v10-video-work/recordings/*.jpg
+            review-v10-video-work/frames.json
+            review-v10-video-work/*.webm
             review-v10-video-work/timing.json
             review-v10-video-work/stage-*.png
             review-v10-video-work/failure.png
