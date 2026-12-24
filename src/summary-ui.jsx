@@ -1,8 +1,8 @@
-import React from "react";
+import React, {useState} from "react";
 import { C, soft, dsp, bdy, mno, big, cap, RAD, FS, Icon, buzz } from "./ui.jsx";
 import { Stat, ChartCard } from "./charts.jsx";
 import { Sheet } from "./sheet.jsx";
-import { headline, setSay, setsSay, thousands, dm } from "./summary.js";
+import { headline, setSay, setsSay, thousands, dm, bestSummaryLabel } from "./summary.js";
 
 /* ================================================================
    (brief 89) THE WORKOUT SUMMARY, on a sheet over the day: the time,
@@ -23,14 +23,17 @@ const Box = ({ children, testid, edge }) => (
 const Row = ({ children, last, testid, id }) => (
   <div data-testid={testid} data-id={id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: last ? "none" : "1px solid " + C.line }}>{children}</div>);
 
-export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, onFood }) {
+export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, onFood, onStartTime }) {
   const close = () => { buzz(20); onClose(); };
   const recs = S.records;
+  const fighter=!!onToday;
+  const [editTime,setEditTime]=useState(false),[time,setTime]=useState("");
+  const bestLabel=bestSummaryLabel(recs);
   const tiles = [
-    { k: "time", label: "Time", value: S.mins != null ? String(S.mins) : null, unit: "min", sub: S.mins != null ? hhmm(S.start) + " to " + hhmm(S.end) : ended ? "Check the session start on the GYM page" : "Not ended on the day" },
+    { k: "time", label: "Time", value: S.mins != null ? (fighter&&S.mins===0?"<1":String(S.mins)) : null, unit: "min", sub: S.mins != null ? (S.timeSource==="first-set"?"From first logged set · ":"")+hhmm(S.start) + " to " + hhmm(S.end) : ended ? (fighter?"Start time not set":"Check the session start on the GYM page") : "Not ended on the day" },
     { k: "sets", label: "Sets", value: S.sets.planned ? S.sets.done + " of " + S.sets.planned : S.sets.all ? String(S.sets.all) : null, unit: "", sub: S.sets.planned ? (S.sets.done >= S.sets.planned ? "Every one" : (S.sets.planned - S.sets.done) + " not logged") : "" },
     { k: "kg", label: "Weight lifted", value: S.kg ? thousands(S.kg) : null, unit: "kg", sub: S.kg ? "Weight × reps" : "No weights today" },
-    { k: "bests", label: "New bests", value: String(recs.length), unit: "", sub: recs.length ? "Beat every set before" : "None today" },
+    { k: "bests", label: "New bests", value: String(recs.length), unit: "", sub: recs.length ? (fighter?bestLabel:"Beat every set before") : "None today" },
   ];
   return (
     <Sheet title="WORKOUT SUMMARY" sub={sub} onClose={close}>
@@ -40,18 +43,21 @@ export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, o
           <span aria-hidden="true" style={{ width: 84, height: 84, borderRadius: 999, background: soft(C.accent), color: C.accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Icon n={recs.length ? "target" : "check"} size={46} w={2.6} />
           </span>
-          <div data-testid="summary-title" style={Object.assign({}, dsp, { fontSize: FS.name, fontWeight: 800, letterSpacing: .4, color: C.chalk, marginTop: 14, lineHeight: 1.1 })}>{ended?(onToday?(S.sets.planned>0&&S.sets.done<S.sets.planned?"SESSION ENDED":"SESSION COMPLETE"):"WORKOUT DONE"):"THE WORKOUT"}</div>
+          <div data-testid="summary-title" style={Object.assign({}, dsp, { fontSize: FS.name, fontWeight: 800, letterSpacing: .4, color: C.chalk, marginTop: 14, lineHeight: 1.1 })}>{ended?(onToday?(S.sets.planned===0||S.sets.done<S.sets.planned?"SESSION ENDED":"SESSION COMPLETE"):"WORKOUT DONE"):"THE WORKOUT"}</div>
           {title ? <div style={Object.assign({}, bdy, { fontSize: FS.body, fontWeight: 600, color: C.chalk, marginTop: 6 })}>{title}</div> : null}
-          <div data-testid="summary-headline" style={Object.assign({}, bdy, { fontSize: FS.body, color: recs.length ? C.warn : C.ash, fontWeight: recs.length ? 700 : 400, marginTop: 6, lineHeight: 1.45 })}>{headline(S)}</div>
+          <div data-testid="summary-headline" style={Object.assign({}, bdy, { fontSize: FS.body, color: recs.length ? C.warn : C.ash, fontWeight: recs.length ? 700 : 400, marginTop: 6, lineHeight: 1.45 })}>{fighter&&recs.length?bestLabel.charAt(0).toUpperCase()+bestLabel.slice(1)+" today.":headline(S)}</div>
         </div>
 
         <div data-testid="summary-tiles" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
           {tiles.map((t) => <Stat key={t.k} testid={"sum-" + t.k} label={t.label} value={t.value} unit={t.value != null ? t.unit : ""} sub={t.sub} />)}
         </div>
 
-        {onToday&&S.kg>0?<Box testid="summary-load-delta"><div style={{padding:"11px 0",...bdy,fontSize:FS.body,color:C.chalk}}>
+        {fighter&&ended&&S.mins==null&&onStartTime?<Box testid="summary-set-start"><div style={{padding:"8px 0"}}>
+          {editTime?<div style={{display:"flex",alignItems:"center",gap:8}}><input aria-label="Actual session start" type="time" value={time} onChange={e=>setTime(e.target.value)} style={{...mno,flex:1,minWidth:0,minHeight:44,color:C.chalk,background:C.raise,border:"1px solid "+C.line,borderRadius:RAD.s,fontSize:FS.body}}/><button disabled={!time} onClick={()=>{if(onStartTime(time)!==false)setEditTime(false)}} style={{...dsp,minHeight:44,padding:"8px 12px",border:0,borderRadius:RAD.s,background:C.accent,color:C.on,fontWeight:700,fontSize:FS.meta}}>Save time</button></div>:<button onClick={()=>setEditTime(true)} style={{...dsp,width:"100%",minHeight:44,border:0,color:C.accent,background:"transparent",fontSize:FS.body,fontWeight:700}}>Set actual start time</button>}
+        </div></Box>:null}
+        {fighter&&(S.kg>0||S.sets.planned>0)?<Box testid="summary-load-delta"><div style={{padding:"11px 0",...bdy,fontSize:FS.body,color:C.chalk}}>
           <div style={{fontWeight:800}}>Recorded workload</div>
-          {S.loadComparison?<><div style={{...mno,fontSize:FS.lead,fontWeight:800,marginTop:6}}>{S.loadComparison.delta>0?"+":S.loadComparison.delta<0?"−":""}{thousands(Math.abs(S.loadComparison.delta))} kg</div><div style={{fontSize:FS.meta,color:C.ash,marginTop:5}}>Against the same weighted lifts on {dm(S.loadComparison.d)} · {thousands(S.loadComparison.previous)} kg. Workload, not a measure of improvement.</div></>:<div style={{fontSize:FS.meta,color:C.ash,marginTop:5}}>No like-for-like weighted session recorded last week.</div>}
+          {S.loadComparison?<><div style={{...mno,fontSize:FS.lead,fontWeight:800,marginTop:6}}>{S.loadComparison.delta>0?"+":S.loadComparison.delta<0?"−":""}{thousands(Math.abs(S.loadComparison.delta))} kg</div><div style={{fontSize:FS.meta,color:C.ash,marginTop:5}}>Same weighted lifts and set counts on {dm(S.loadComparison.d)} · {thousands(S.loadComparison.previous)} kg. Workload, not a measure of improvement.</div></>:<div style={{fontSize:FS.meta,color:C.ash,marginTop:5}}>{S.sets.planned>0&&S.sets.done<S.sets.planned?"Not comparable yet: "+S.sets.done+" of "+S.sets.planned+" sets logged":"No comparable weighted session with matching set counts last week."}</div>}
         </div></Box>:null}
         {onToday&&ended?<div style={{display:"flex",gap:8,margin:"10px 0"}}><button data-testid="summary-today" onClick={onToday} style={{...dsp,flex:1,minHeight:48,border:0,borderRadius:RAD.m,background:C.accent,color:C.on,fontWeight:800,fontSize:FS.body}}>Back to Today</button><button data-testid="summary-food" onClick={onFood} style={{...dsp,flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.m,background:C.card,color:C.chalk,fontWeight:800,fontSize:FS.body}}>Open Food</button></div>:null}
         {S.achievements.length ? (
@@ -64,7 +70,7 @@ export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, o
                     <Icon n={ACH_ICON[a.k] || "flag"} size={26} w={2.6} />
                   </span>
                   <span style={{ minWidth: 0 }}>
-                    <span style={Object.assign({}, dsp, { display: "block", fontSize: FS.body, fontWeight: 800, color: C.chalk, lineHeight: 1.3 })}>{a.title}</span>
+                    <span style={Object.assign({}, dsp, { display: "block", fontSize: FS.body, fontWeight: 800, color: C.chalk, lineHeight: 1.3 })}>{fighter&&a.k==="best"?bestLabel:a.title}</span>
                     {a.line ? <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.meta, color: C.chalk, lineHeight: 1.4, marginTop: 2 })}>{a.line}</span> : null}
                   </span>
                 </div>))}
@@ -73,13 +79,13 @@ export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, o
 
         {recs.length ? (
           <>
-            <Head>New best sets</Head>
+            <Head>{fighter?"Personal bests":"New best sets"}</Head>
             <Box testid="summary-bests" edge={C.warn}>
               {recs.map((x, i) => (
                 <Row key={x.id} id={x.id} last={i === recs.length - 1}>
                   <span aria-hidden="true" style={{ color: C.warn, fontSize: FS.lead, fontWeight: 800, flexShrink: 0 }}>★</span>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.3 })}>{x.n}</span>
+                    <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.3 })}>{x.n}{fighter?<span style={{display:"block",color:C.accent,fontSize:FS.meta,fontWeight:700}}>{x.md==="bw"?"Count best":"Estimated strength best"}</span>:null}</span>
                     <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.4, marginTop: 2 })}>The best before: {setSay(x.prior, x.md)} · {dm(x.prior.d)}</span>
                   </span>
                   <span style={Object.assign({}, big, { fontVariantNumeric: "normal", fontSize: FS.lead, fontWeight: 700, color: C.warn, whiteSpace: "nowrap", flexShrink: 0 })}>{setSay(x.best, x.md)}</span>

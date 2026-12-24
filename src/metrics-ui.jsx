@@ -408,7 +408,7 @@ export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today
     const strength = keys.map((k,i)=>{
       const rows=maxRows(maxes,maxHist,k), last=rows[rows.length-1];
       const h=last?.d?(maxHist||[]).find(x=>x.lift===k&&x.d===last.d&&num(x.kg)===last.v):null;
-      return {n:["Squat","Bench","Trap bar","Push press"][i],unit:"kg",dir:"up",rows,source:last?(h?"Working max (recorded "+fmtDate(h.d).replace(/^[A-Za-z]{3} /,"")+")"+(h.src?" · "+(h.src==="Example working max entry"?"Manual entry":h.src):""):"Working max in settings; original test not recorded"):null};
+      return {n:["Squat","Bench","Trap bar","Push press"][i],unit:"kg",dir:"up",rows,source:last?(h?((/^(?:example|manual) working max entry$/i.test(h.src||"")?"Working max you entered":h.src?"Working max · "+h.src:"Working max recorded")+" · "+fmtDate(h.d).replace(/^[A-Za-z]{3} /,"")):"Working max in settings; original test not recorded"):null};
     });
     const engine = spp ? [
       { n: "4 × 4 total", unit, dir: "up", rows: ergSeries(log, ids.e44, view, "vo2") },

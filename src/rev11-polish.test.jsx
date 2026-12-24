@@ -11,7 +11,7 @@ describe("Revision 11 compact training rows",()=>{
   const tap=vi.fn(),edit=vi.fn(()=> <div>Set editor</div>);
   render(<SetButtons n={3} sets={[{}, {}, {}]} label={()=>"125 kg × 3"} prev={()=>"105 kg × 5"} onTap={tap} branded editRow={edit} next={0} nextPending={0}/>);
   fireEvent.click(screen.getByTestId("quick-adjust"));expect(edit).toHaveBeenCalledWith(0);expect(tap).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button",{name:"Log set 1",exact:true}));expect(tap).toHaveBeenCalledTimes(1);expect(tap).toHaveBeenCalledWith(0);
+  fireEvent.click(screen.getByRole("button",{name:"Log set 1, 125 kg × 3",exact:true}));expect(tap).toHaveBeenCalledTimes(1);expect(tap).toHaveBeenCalledWith(0);
   expect(screen.queryByText("Set editor")).toBeNull();
  });
  it("a logged row still requires the named correction action",()=>{
@@ -25,7 +25,7 @@ describe("Revision 11 number credibility",()=>{
  it("compares workload only for matching weighted lifts on the same weekday",()=>{
   const s=(w,r)=>({sets:[{w,r,ok:true}]});
   const log={"mSw6-mon-squat":{d:"2026-12-07",...s(105,5)},"mSw7-mon-squat":{d:"2026-12-14",...s(125,5)}};
-  const args={log,day:"2026-12-14",modeOf:()=>"kg",bw:80};
+  const args={log,day:"2026-12-14",modeOf:()=>"kg",bw:80,plan:[{id:"squat",planned:1,done:1}]};
   expect(workoutSummary(args).loadComparison).toEqual({d:"2026-12-07",previous:525,delta:100});
   expect(workoutSummary({...args,log:{...log,"mSw7-mon-rdl":{d:"2026-12-14",...s(80,5)}}}).loadComparison).toBeNull();
  });

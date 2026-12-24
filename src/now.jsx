@@ -131,7 +131,7 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, b
                   {ok&&bests?.includes(i)?<span data-set-best style={{display:"block",...mno,fontSize:FS.micro,color:C.warn,fontWeight:800}}>NEW BEST</span>:null}
                 </span>
               </button>
-              <button type="button" data-set-log={i+1} aria-label={(ok?"Undo set ":"Log set ")+(i+1)} onClick={()=>{onTap(i);setEditing(null)}} style={{minWidth:44,minHeight:44,border:0,borderRadius:RAD.s,background:"transparent",color:C.chalk,display:"grid",placeItems:"center",cursor:"pointer",padding:0}}><CheckDot ok={ok} size={28}/></button>
+              <button type="button" data-set-log={i+1} aria-label={(ok?"Undo set ":"Log set ")+(i+1)+", "+label(i)} onClick={()=>{onTap(i);setEditing(null)}} style={{minWidth:44,minHeight:44,border:0,borderRadius:RAD.s,background:"transparent",color:C.chalk,display:"grid",placeItems:"center",cursor:"pointer",padding:0}}><CheckDot ok={ok} size={28}/></button>
             </div>
             {editing===i&&editRow?editRow(i):null}
           </div>;

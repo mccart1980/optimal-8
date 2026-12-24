@@ -1,0 +1,16 @@
+/* A Fighter export is a complete snapshot, not arbitrary JSON. The reset
+   action is deliberately separate; historic exports may omit newer fields. */
+const obj=x=>x!=null&&typeof x==="object"&&!Array.isArray(x);
+const objects=["st","done","log","maxes","readyMap","sparMap","swapMap","boxMap","notes","imDay","imWk","calis","morning","photos","flowAt","fdays","menuAll","shop","eat"];
+const arrays=["maxHist","body","forge","hwLog","imSit","imHard","foods","tape"];
+export function parseFighterBackup(text){
+  const d=JSON.parse(String(text));
+  if(!obj(d)||!obj(d.st)||!obj(d.done)||!obj(d.log))throw Error("Not a complete Fighter backup");
+  for(const k of objects)if(k in d&&!obj(d[k]))throw Error("Invalid "+k);
+  for(const k of arrays)if(k in d&&!Array.isArray(d[k]))throw Error("Invalid "+k);
+  for(const k of ["fuel","cook"])if(k in d&&d[k]!=null&&!obj(d[k]))throw Error("Invalid "+k);
+  for(const v of Object.values(d.log))if(!obj(v)||("sets" in v&&(!Array.isArray(v.sets)||v.sets.some(t=>t!=null&&!obj(t)))))throw Error("Invalid log entry");
+  for(const v of Object.values(d.done))if(!Array.isArray(v))throw Error("Invalid completed records");
+  if("fweek" in d&&(!Number.isFinite(Number(d.fweek))||Number(d.fweek)<1))throw Error("Invalid week");
+  return d;
+}

@@ -31,6 +31,7 @@ import {
 } from "./calis.js";
 import { Lines, CheckTaps } from "./today.jsx";
 import { workoutSummary } from "./summary.js";
+import { parseFighterBackup } from "./backup-check.js";
 import { WorkoutSummary } from "./summary-ui.jsx";
 import { CardHead, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
 import { weightOff, weightAsk } from "./cardwords.js";
@@ -2940,9 +2941,9 @@ function Today(props) {
           if (o.recov) nums.push({ label: "Heart rate drop over a minute", value: (log[dk + "-" + o.id + "_drop"] || {}).w, unit: "bpm" }); }); }); });
     const days = nav && nav.days ? nav.days : null;
     const S = workoutSummary({ log, day: shownIso, isoOf: keyDate, modeOf: setMode, nameOf: liftName, bw, plan,
-      start: startMin, end: ended ? parseHHMM(ended.at, null) : null, nums,
+      start: fighterLook?parseHHMM((log[startKey]||{}).w, null):startMin, end: ended ? parseHHMM(ended.at, null) : null, endTs:ended?.ts, allowLogTime:fighterLook, nums,
       week: days ? { done: days.filter((d) => d.state === "done").length, total: days.filter((d) => d.state !== "rest").length } : null });
-    const el = <WorkoutSummary S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onToday={fighterLook?()=>{setSumOpen(false);setWhole(true);setPage(null);window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);setWhole(true);setPage("FOOD");window.scrollTo(0,0)}:null} />;
+    const el = <WorkoutSummary S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[startKey]:{w:value}});setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
     const to = typeof document !== "undefined" ? document.querySelector(".o8-root") || document.body : null;
     return to ? createPortal(el, to) : el; })();
   /* the GYM page's foot: END WORKOUT, asking first when exercises are left; once it's ended, or on a day gone by, the summary */
@@ -3456,8 +3457,9 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
           <div data-testid="primary-progress-tabs" role="group" aria-label="Primary progress sections" style={{display:"grid",gridTemplateColumns:"1.18fr .83fr 1fr 1fr .82fr",gap:4}}>
             {PAGES.slice(0,5).map(x=><button key={x[0]} onClick={()=>setSub(x[0])} aria-pressed={sub===x[0]} data-on={sub===x[0]?"1":undefined} style={{...dsp,minWidth:0,whiteSpace:"nowrap",fontSize:FS.meta,fontWeight:700,minHeight:48,padding:"8px 2px",borderRadius:RAD.s,background:sub===x[0]?C.accent:soft(C.ash),color:sub===x[0]?C.on:C.chalk,border:"1px solid "+C.line,cursor:"pointer"}}>{x[1]}</button>)}
           </div>
-          <div role="group" aria-label="More progress sections" style={{display:"flex",flexWrap:"wrap",gap:5}}>
-            {PAGES.slice(5).map(x=><button key={x[0]} onClick={()=>setSub(x[0])} aria-pressed={sub===x[0]} data-on={sub===x[0]?"1":undefined} style={{...dsp,fontSize:FS.meta,fontWeight:700,minHeight:44,padding:"7px 10px",borderRadius:RAD.s,background:sub===x[0]?C.accent:C.card,color:sub===x[0]?C.on:C.ash,border:"1px solid "+C.line,cursor:"pointer"}}>{x[1]}</button>)}
+          <div data-testid="more-progress-measures" role="group" aria-label="More progress measures" style={{borderTop:"1px solid "+C.line,paddingTop:8}}>
+            <div style={{...bdy,fontSize:FS.meta,color:C.ash,fontWeight:700,margin:"0 4px 2px"}}>More measures</div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"0 10px"}}>{PAGES.slice(5).map(x=><button key={x[0]} onClick={()=>setSub(x[0])} aria-current={sub===x[0]?"page":undefined} style={{...bdy,display:"flex",alignItems:"center",justifyContent:"space-between",textAlign:"left",fontSize:FS.meta,fontWeight:sub===x[0]?800:600,minHeight:44,padding:"4px 4px",border:"none",borderBottom:"1px solid "+C.line,background:"transparent",color:sub===x[0]?C.accent:C.chalk,cursor:"pointer"}}>{x[1]}<span aria-hidden="true" style={{color:C.ash}}>›</span></button>)}</div>
           </div>
         </>:PAGES.map(x => <button key={x[0]} onClick={()=>setSub(x[0])} data-on={sub===x[0]?"1":undefined} aria-pressed={sub===x[0]} style={{...dsp,flex:"0 0 auto",fontSize:FS.meta,fontWeight:700,letterSpacing:.2,padding:"10px 16px",borderRadius:999,cursor:"pointer",minHeight:48,whiteSpace:"nowrap",background:sub===x[0]?C.accent:soft(C.ash),color:sub===x[0]?C.on:C.chalk,border:"none"}}>{x[1]}</button>)}
       </div>
@@ -4123,7 +4125,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: "none" }} aria-hidden="true" tabIndex={-1}
           onChange={async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
             try { const txt = await readTextFile(f); JSON.parse(txt); importData(txt); } catch (err) { setMsg("That file isn't a Fighter backup."); } }} />
-        <Note>EXPORT TO FILE saves a .json backup you can keep in Files or send to yourself. IMPORT FROM FILE loads one back in. The morning numbers, the erg outputs, the bar speeds and the photos all travel in it — the photos as base64, which is what makes a backup with photos in it a big file.</Note>
+        <Note>Save a .json backup in Files or send it to yourself. Keep it somewhere separate from this app. Restoring replaces the records on this device; export the current records first. The backup includes sets, readiness, memos, food, measurements, settings and photos.</Note>
         {msg ? <Note c={C.chalk}>{msg}</Note> : null}
         {showIo ? <div style={{ marginTop: 8 }}>
           <textarea value={io} onChange={(e) => setIo(e.target.value)} placeholder="Paste a backup here, then tap load"
@@ -4134,7 +4136,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         <SetCard hidden={fighterSettings && category!=="app"} id="app" title="This copy of the app">
         <div data-testid="app-version" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.4 })}>{buildSay(BUILD)}</div>
-        <Note>The app keeps a copy of itself on the phone, so it opens with no signal. It looks for a newer one every time it comes onto the screen, and refreshes itself once it has it — never while a clock is running.</Note>
+        <Note>Once the offline copy has finished saving, the app can reopen without signal. New exercise clips may need a connection the first time. It looks for a newer one every time it comes onto the screen, and refreshes itself once it has it — never while a clock is running.</Note>
         <Btn small s={{ width: "100%", marginTop: 12 }} on={async () => { setNewer("Looking…"); setNewer(CHECK_SAID[await checkNow()]); }}>CHECK FOR AN UPDATE NOW</Btn>
         {newer ? <Note c={C.chalk} s={{ fontSize: FS.meta }}><span data-testid="update-said">{newer}</span></Note> : null}
         </SetCard>
@@ -4144,7 +4146,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         {!confirm ? <Btn c={C.oxide} s={{ width: "100%" }} on={() => setConfirm(true)}>RESET ALL DATA…</Btn>
           : <div data-testid="reset-confirm" style={{ display: "flex", gap: 8 }}>
             <Btn c={C.ash} s={{ flex: 1 }} on={() => setConfirm(false)}>KEEP MY DATA</Btn>
-            <Btn c={C.oxide} fill s={{ flex: 1 }} on={() => importData("{}")}>WIPE EVERYTHING</Btn>
+            <Btn c={C.oxide} fill s={{ flex: 1 }} on={() => importData("{}",true)}>WIPE EVERYTHING</Btn>
           </div>}
         </SetCard>
       </div>
@@ -4336,7 +4338,7 @@ export default function App() {
     } catch (e) {}
   }, []);
 
-  const mk = (setter, key) => (val) => { setter(val); save(key, val); };
+  const mk = (setter, key) => (val) => { setter(val); return save(key, val); };
   const setSt = mk(setStRaw, KEYS.st), setDone = mk(setDoneRaw, KEYS.done), setLog = mk(setLogRaw, KEYS.log);
   const setMaxes = mk(setMaxesRaw, KEYS.maxes), setMaxHist = mk(setMaxHistRaw, KEYS.maxHist), setBody = mk(setBodyRaw, KEYS.body);
   const setReadyMap = mk(setReadyRaw, KEYS.ready), setSparMap = mk(setSparRaw, KEYS.spar), setSwapMap = mk(setSwapRaw, KEYS.swap);
@@ -4754,18 +4756,19 @@ export default function App() {
   };
   const exportData = async () => JSON.stringify({ st, done, log, maxes: maxesKept, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,
     fdays, menuAll, cook, foods, shop, tape, eat });
-  const importData = (s) => { try { const d = JSON.parse(s || "{}");
-    setSt(Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true }));
+  const importData = (s, wipe=false) => { try { const d = wipe ? {} : parseFighterBackup(s);
+    const writes=[];const write=(setter,value)=>writes.push(setter(value));
+    write(setSt, Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true }));
     const done12 = d.st && d.st.v12 ? (d.done || {}) : migrateDone(d.done || {});
-    setDone(d.st && d.st.v16 ? done12 : boxJumpsDone(done12)); setLog(d.log || {}); setMaxes(d.maxes || {}); setMaxHist(d.maxHist || []); setBody(d.body || []);
-    setReadyMap(d.readyMap || {}); setSparMap(d.sparMap || {}); setSwapMap(d.swapMap || {}); setBoxMap(d.boxMap || {}); setNotes(d.notes || {});
-    setForge(d.forge || []); setFweek(d.fweek || 1); setHwLog(d.hwLog || []);
-    setImDay(d.imDay || {}); setImSit(d.imSit || []); setImHard(d.imHard || []); setImWk(d.imWk || {});
-    setCalis(Object.assign(DEF_CALIS(), d.calis || {}));
-    setMorning(d.morning || {}); setPhotos(d.photos || {}); setFuel(d.fuel || null);
-    setFlowAt(d.flowAt || {});
-    setFdays(d.fdays || {}); setMenuAll(d.menuAll || {}); setCook(d.cook || null); setFoods(d.foods || []); setShop(d.shop || {}); setTape(d.tape || []); setEat(d.eat || {});
-    toast(Object.keys(d).length ? "Backup loaded" : "Everything wiped. The app starts from new.");
+    write(setDone, d.st && d.st.v16 ? done12 : boxJumpsDone(done12)); write(setLog, d.log || {}); write(setMaxes, d.maxes || {}); write(setMaxHist, d.maxHist || []); write(setBody, d.body || []);
+    write(setReadyMap, d.readyMap || {}); write(setSparMap, d.sparMap || {}); write(setSwapMap, d.swapMap || {}); write(setBoxMap, d.boxMap || {}); write(setNotes, d.notes || {});
+    write(setForge, d.forge || []); write(setFweek, d.fweek || 1); write(setHwLog, d.hwLog || []);
+    write(setImDay, d.imDay || {}); write(setImSit, d.imSit || []); write(setImHard, d.imHard || []); write(setImWk, d.imWk || {});
+    write(setCalis, Object.assign(DEF_CALIS(), d.calis || {}));
+    write(setMorning, d.morning || {}); write(setPhotos, d.photos || {}); write(setFuel, d.fuel || null);
+    write(setFlowAt, d.flowAt || {});
+    write(setFdays, d.fdays || {}); write(setMenuAll, d.menuAll || {}); write(setCook, d.cook || null); write(setFoods, d.foods || []); write(setShop, d.shop || {}); write(setTape, d.tape || []); write(setEat, d.eat || {});
+    Promise.all(writes).then(results=>{if(results.every(x=>x===true))toast(wipe?"Everything wiped. The app starts from new.":"Backup loaded");else toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");});
   } catch (e) { toast("That isn't a Fighter backup. Nothing was changed.", "bad"); } };
 
   /* The GUIDE's next feed: today's timeline, the same rule TODAY uses. */

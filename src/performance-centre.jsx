@@ -23,7 +23,7 @@ function metricTile(id,title,icon,v,route) {
   const delta=d==null?null:eligiblePercent? signed(d/m.was.v*100)+"%":signed(d)+(m.unit?" "+m.unit:"");
   const date=dateLabel(m.was);
   return {id,title,icon,route,value:describe(m),label:id==="strength"?m.n+" working max":m.n,status:v.word,key:v.key,delta,deltaColour:m.move>0?C.good:C.ash,
-    detail:m.was?"vs "+(date||"previous reading"):"Baseline only",source:m.source||(id==="movement"?"Total levels above level 1 across all ladders":m.n==="Fade held"?"Last round output divided by first round output":m.n==="Burst drop"?"First-to-last burst change":m.n==="Push press speed"?"Mean of logged left/right readings":null),next:id==="strength"?"Next: scheduled max test":id==="movement"?"Next: progress a level when ready":m.dir==="down"?"Next test: match or improve "+describe(m):"Next test: match or beat "+describe(m),values:(m.rows||[]).filter(x=>finite(x.v)).map(x=>Number(x.v)).slice(-12),measures:v.ms.filter(x=>x.last)};
+    detail:m.was?"vs "+(date||"previous reading"):"Baseline only",source:m.source||(id==="movement"?"Total levels above level 1 across all ladders":m.n==="Fade held"?"Last round output divided by first round output":m.n==="Burst drop"?"First-to-last burst change":m.n==="Push press speed"?"Mean of logged left/right readings":null),next:id==="strength"?"Next: scheduled max test":id==="movement"?"Next: progress a level when ready":m.dir==="down"?"Next test: match or improve "+describe(m):"Next test: match or beat "+describe(m),unit:m.unit||"",values:(m.rows||[]).filter(x=>finite(x.v)).map(x=>Number(x.v)).slice(-12),measures:v.ms.filter(x=>x.last)};
 }
 function morningSeries(morning, field, today) {
   return Object.keys(morning||{}).filter(d=>d<=today && finite(morning[d]?.[field])).sort().map(d=>({d,v:Number(morning[d][field])}));
@@ -39,13 +39,13 @@ function recoveryTile(morning,today) {
     label:a!=null?"7-day resting pulse":last(r)?"Latest resting pulse":"Resting pulse",
     delta:d==null?null:signed(d)+" bpm",deltaColour:C.ash,status:a==null?(last(r)?"More readings needed":"No readings yet"):"7-day average",
     detail:d==null?(ah==null?"3 readings per week for a comparison":"HRV average "+ah+" ms"):"vs preceding 7 days",source:a!=null?"Mean of "+r.filter(x=>x.d>=isoAdd(today,-6)&&x.d<=today).length+" recorded readings":last(r)?"Recorded "+shortDate(last(r).d):null,next:"Next: morning check",
-    values:r.map(x=>x.v).slice(-12),measures:[{n:"Resting pulse",unit:"bpm",rows:r,last:last(r)},{n:"HRV",unit:"ms",rows:h,last:last(h)}].filter(x=>x.last)};
+    unit:"bpm",values:r.map(x=>x.v).slice(-12),measures:[{n:"Resting pulse",unit:"bpm",rows:r,last:last(r)},{n:"HRV",unit:"ms",rows:h,last:last(h)}].filter(x=>x.last)};
 }
 function physiqueTile(weights,body,today){
   const w=(weights||[]).filter(x=>finite(x.kg)&&x.d<=today).map(x=>({d:x.d,v:Number(x.kg)})), waist=(body||[]).filter(x=>x.d<=today&&finite(x.wa)).slice().sort((a,b)=>a.d.localeCompare(b.d)).map(x=>({d:x.d,v:Number(x.wa)}));
   const a=last(w),b=w.length>1?w[0]:null, wa=last(waist);
   return {id:"physique",title:"Physique",icon:"body",route:"body",value:a?a.v+" kg":"—",label:"Body weight",delta:a&&b?signed(a.v-b.v)+" kg":null,deltaColour:C.ash,
-    key:"flat",status:a?wa?"Waist "+wa.v+" cm":"Weight recorded":"No readings yet",detail:b?"since "+shortDate(b.d):"Record measurements to compare",next:"Next: scheduled measurement",values:w.map(x=>x.v).slice(-12),measures:[{n:"Body weight",unit:"kg",rows:w,last:a},{n:"Waist",unit:"cm",rows:waist,last:wa}].filter(m=>m.last)};
+    key:"flat",status:a?wa?"Waist "+wa.v+" cm":"Weight recorded":"No readings yet",detail:b?"since "+shortDate(b.d):"Record measurements to compare",next:"Next: scheduled measurement",unit:"kg",values:w.map(x=>x.v).slice(-12),measures:[{n:"Body weight",unit:"kg",rows:w,last:a},{n:"Waist",unit:"cm",rows:waist,last:wa}].filter(m=>m.last)};
 }
 export function periodReport({log,isoOf,today,modeOf,bw,period}) {
   const start=period==="month"?isoAdd(today,-27):mondayOf(today);
@@ -57,15 +57,17 @@ export function periodReport({log,isoOf,today,modeOf,bw,period}) {
   return {start,previousStart,previousEnd,now,was,bests,days};
 }
 export function twoPointComparison(values,unit="kg"){
-  if(values.length!==2)return null;const [a,b]=values;if(!finite(a)||!finite(b))return null;const p=Number(a)>0?" ("+signed((Number(b)-Number(a))/Number(a)*100)+"%)":"";return round(Number(a))+" → "+round(Number(b))+" "+unit+p;
+  if(values.length!==2)return null;const [a,b]=values;if(!finite(a)||!finite(b))return null;
+  const p=Number(a)>0?" ("+signed((Number(b)-Number(a))/Number(a)*100)+"%)":"";
+  return String(round(Number(a),3))+" → "+String(round(Number(b),3))+(unit?" "+unit:"")+p;
 }
 function Details({tile,onOpen}) {
   return <Card s={{padding:14,marginTop:6}}><div style={{...dsp,fontSize:FS.lead,fontWeight:800,color:C.chalk}}>{tile.title} details</div>
     {tile.measures?.length?tile.measures.map((m,i)=><div key={i} style={{borderTop:"1px solid "+C.line,marginTop:12,paddingTop:12}}>
       <div style={{...bdy,fontSize:FS.body,fontWeight:700,color:C.chalk}}>{m.n} · {describe(m)}</div>
       {m.source?<div style={{...subStyle(),marginTop:4}}>{m.source}</div>:null}
-      {m.was?<div style={subStyle()}>Previous comparison {m.was.v} {m.unit||""}{dateLabel(m.was)?" · "+dateLabel(m.was):""}</div>:null}
-      {tile.id==="strength"&&m.rows?.filter(x=>finite(x.v)).length===2?<div data-testid="strength-two-readings" style={{...mno,fontSize:FS.body,fontWeight:800,color:C.chalk,marginTop:9}}>{twoPointComparison(m.rows.filter(x=>finite(x.v)).map(x=>x.v),m.unit)}</div>:m.rows?.length>1?<Trend data={m.rows.filter(x=>finite(x.v)).map((r,j)=>[dateLabel(r)||"Reading "+(j+1),Number(r.v)])} unit={m.unit||""} h={126} lineOnly={tile.id==="strength"}/>:<div style={subStyle()}>More readings needed for a trend.</div>}
+      {m.was&&m.rows?.filter(x=>finite(x.v)).length!==2?<div style={subStyle()}>Previous comparison {m.was.v} {m.unit||""}{dateLabel(m.was)?" · "+dateLabel(m.was):""}</div>:null}
+      {m.rows?.filter(x=>finite(x.v)).length===2?<div data-testid={tile.id==="strength"?"strength-two-readings":"measure-two-readings"} style={{...mno,fontSize:FS.body,fontWeight:800,color:C.chalk,marginTop:9}}>{twoPointComparison(m.rows.filter(x=>finite(x.v)).map(x=>x.v),m.unit)}</div>:m.rows?.length>1?<Trend data={m.rows.filter(x=>finite(x.v)).map((r,j)=>[dateLabel(r)||"Reading "+(j+1),Number(r.v)])} unit={m.unit||""} h={126} lineOnly/>:<div style={subStyle()}>More readings needed for a trend.</div>}
     </div>):<div style={{...subStyle(),marginTop:8}}>No recorded readings for this area yet.</div>}
     {tile.route?<Btn s={{width:"100%",marginTop:12}} on={()=>onOpen(tile.route)}>VIEW {tile.title.toUpperCase()} RECORDS</Btn>:null}
   </Card>;
@@ -97,8 +99,8 @@ export default function PerformanceCentre({lines,weights,body,morning,weekStats,
         <div style={{display:"flex",alignItems:"center",gap:6,color:C.accent}}><Icon n={t.icon} size={19}/><span style={{...dsp,fontSize:FS.meta,fontWeight:800,color:C.chalk}}>{t.title}</span></div>
         <div style={{...big,fontSize:FS.lead,fontWeight:800,lineHeight:1.13,color:C.chalk,overflowWrap:"anywhere",marginTop:3}}>{t.value}</div>
         <div style={{...subStyle(),minHeight:20}}>{t.label||t.status}</div>
-        {t.delta!=null?<div style={{...mno,fontSize:FS.meta,fontWeight:800,color:t.deltaColour}}>{t.delta}</div>:t.label&&t.status!==t.label?<div style={{...subStyle(),color:colour(t.key)}}>{t.status}</div>:null}
-        <div style={{marginTop:"auto",minHeight:28,display:"flex",alignItems:"center"}}>{t.id==="strength"&&t.values?.length===2?<span style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.chalk}}>{twoPointComparison(t.values)}</span>:t.values?.length>1?<Spark values={t.values} w={104} h={28}/>:null}</div>
+        {t.values?.length!==2&&t.delta!=null?<div style={{...mno,fontSize:FS.meta,fontWeight:800,color:t.deltaColour}}>{t.delta}</div>:t.values?.length!==2&&t.label&&t.status!==t.label?<div style={{...subStyle(),color:colour(t.key)}}>{t.status}</div>:null}
+        {t.values?.length>=2?<div style={{marginTop:"auto",minHeight:28,display:"flex",alignItems:"center"}}>{t.values.length===2?<span data-testid="tile-two-readings" style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.chalk}}>{twoPointComparison(t.values,t.unit)}</span>:<Spark values={t.values} w={104} h={28}/>}</div>:null}
         {t.detail?<div style={{...subStyle(),fontSize:FS.meta}}>{t.detail}</div>:null}
         {t.source?<div data-testid={"metric-source-"+t.id} style={{...subStyle(),fontSize:FS.meta}}>{t.source}</div>:null}
         <div style={{...subStyle(),fontSize:FS.micro,color:C.chalk}}>{t.next}</div>

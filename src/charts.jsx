@@ -15,6 +15,12 @@ import { C, soft, dsp, bdy, mno, big, cap, RAD, FS, Icon } from "./ui.jsx";
    it says what will fill it.
    ================================================================ */
 const fmt1 = (v) => (Math.abs(v) >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
+const fighterCharts=()=>typeof document!=="undefined"&&document.documentElement.dataset.colours==="fighter";
+const twoValues=(values,unit)=>{const a=Number(values[0]),b=Number(values[1]);if(!Number.isFinite(a)||!Number.isFinite(b))return "";
+  const pc=a>0?(b-a)/a*100:null;const sign=pc>0?"+":pc<0?"−":"";
+  const say=v=>String(Number(v.toFixed(3)));
+  return say(a)+" → "+say(b)+(unit?" "+unit:"")+(pc==null?"":" ("+sign+say(Math.abs(Number(pc.toFixed(1))))+"%)");
+};
 /* round steps for the rules behind a chart: 1, 2, 2.5 or 5 times a power of ten */
 function niceStep(span, n) {
   const raw = span / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / p;
@@ -38,6 +44,7 @@ export function Trend({ data, unit, goal, goalLabel, fmt, h, testid, lineOnly=fa
   const [at, setAt] = useState(null);
   const rows = (data || []).filter((d) => d && d[1] != null && !isNaN(d[1]));
   if (rows.length < 2) return null;
+  if(fighterCharts()&&rows.length===2)return <div data-testid={testid||"trend-two-readings"} data-points={2} style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.chalk,marginTop:9,lineHeight:1.45}}>{twoValues(rows.map(r=>r[1]),unit)}<div style={{...bdy,color:C.ash,fontWeight:400}}>{rows[0][0]} · {rows[1][0]}{goal!=null?" · "+(goalLabel||"Target "+goal+(unit?" "+unit:"")):""}</div></div>;
   const say = fmt || fmt1, H = h || 150;
   const vals = rows.map((d) => d[1]), sc = scaleFor(vals, goal);
   const timed = rows.every((d) => typeof d[2] === "number") && rows[rows.length - 1][2] > rows[0][2];
@@ -91,7 +98,7 @@ export function Trend({ data, unit, goal, goalLabel, fmt, h, testid, lineOnly=fa
 
 /* the shape of a number's recent past, with nothing around it */
 export function Spark({ values, w, h }) {
-  const v = (values || []).filter((x) => x != null && !isNaN(x)); if (v.length < 2) return null;
+  const v = (values || []).filter((x) => x != null && !isNaN(x)); if (v.length < (fighterCharts()?3:2)) return null;
   const W = w || 72, H = h || 28, lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), span = hi - lo || 1;
   const pts = v.map((x, i) => [(i / (v.length - 1)) * (W - 8) + 4, H - 4 - ((x - lo) / span) * (H - 8)]);
   return (
@@ -115,6 +122,7 @@ export function Delta({ d, unit, good, fmt }) {
 /* one number on a card: its name, the number, how it moved, its shape */
 export function Stat({ label, value, unit, d, good, sub, values, on, testid }) {
   const Tag = on ? "button" : "div";
+  const pair=(values||[]).filter(x=>x!=null&&x!==""&&Number.isFinite(Number(x)));const showPair=fighterCharts()&&pair.length===2;
   return (
     <Tag onClick={on} data-testid={testid} style={{ display: "block", width: "100%", textAlign: "left", background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 14, cursor: on ? "pointer" : "default", minWidth: 0 }}>
       <span style={Object.assign(cap(), { display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" })}>{label}</span>
@@ -125,7 +133,7 @@ export function Stat({ label, value, unit, d, good, sub, values, on, testid }) {
         <Spark values={values} />
       </span>
       <span style={{ display: "block", minHeight: 20, marginTop: 6 }}>
-        {d != null ? <Delta d={d} good={good} /> : <span style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash })}>{sub || ""}</span>}
+        {showPair?<span data-testid="stat-two-readings" style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.chalk}}>{twoValues(pair,unit)}</span>:d != null ? <Delta d={d} good={good} /> : <span style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash })}>{sub || ""}</span>}
       </span>
     </Tag>);
 }
@@ -149,11 +157,11 @@ export function ChartCard({ title, data, unit, goal, goalLabel, fmt, dir, note, 
         {last ? (
           <div style={{ textAlign: "right", flexShrink: 0 }}>
             <div style={Object.assign({}, big, { fontVariantNumeric: "normal", fontSize: FS.lead, fontWeight: 700, color: C.chalk, lineHeight: 1.15, whiteSpace: "nowrap" })}>{say(last[1])}{unit ? <span style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 600, color: C.ash })}> {unit}</span> : null}</div>
-            {d != null ? <Delta d={d} fmt={say} good={dir == null ? null : Math.abs(d) < 1e-9 ? null : dir === "down" ? d < 0 : d > 0} /> : null}
+            {d != null && !(fighterCharts()&&n===2) ? <Delta d={d} fmt={say} good={dir == null ? null : Math.abs(d) < 1e-9 ? null : dir === "down" ? d < 0 : d > 0} /> : null}
           </div>) : right || null}
       </div>
       {n >= 2 ? <Trend data={rows} unit={unit} goal={goal} goalLabel={goalLabel} fmt={fmt} />
-        : n === 1 ? <div data-testid="chart-one" style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, lineHeight: 1.5, marginTop: 10 })}>One reading so far. The line starts with the second.{goal != null ? " " + (goalLabel || "Target " + say(goal) + (unit ? " " + unit : "")) + "." : ""}</div>
+        : n === 1 ? <div data-testid="chart-one" style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, lineHeight: 1.5, marginTop: 10 })}>{fighterCharts()?"One reading so far. A trend needs at least three.":"One reading so far. The line starts with the second."}{goal != null ? " " + (goalLabel || "Target " + say(goal) + (unit ? " " + unit : "")) + "." : ""}</div>
         : (
           <div data-testid="chart-empty" style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, padding: 14, borderRadius: RAD.m, background: soft(C.ash) }}>
             <span style={{ color: C.ash, flexShrink: 0 }}><Icon n={icon || "progress"} size={24} /></span>

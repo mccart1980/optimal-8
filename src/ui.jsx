@@ -361,8 +361,8 @@ export async function load(k, f) { try { const r = await window.storage.get(k); 
 /* a save that fails says so on the screen, once, instead of failing quietly */
 let saveFailed = false;
 const failedWrites = new Set();
-export async function save(k,v){try{await window.storage.set(k,JSON.stringify(v));failedWrites.delete(k);if(saveFailed&&!failedWrites.size){saveFailed=false;window.dispatchEvent(new CustomEvent("o8-save-state",{detail:false}));}}
-  catch(e){console.error(e);failedWrites.add(k);window.dispatchEvent(new CustomEvent("o8-save-state",{detail:true}));if(!saveFailed){saveFailed=true;toast("Not saved to this device. Keep the app open and make a backup.","bad");}}}
+export async function save(k,v){try{await window.storage.set(k,JSON.stringify(v));failedWrites.delete(k);if(saveFailed&&!failedWrites.size){saveFailed=false;window.dispatchEvent(new CustomEvent("o8-save-state",{detail:false}));}return true;}
+  catch(e){console.error(e);failedWrites.add(k);window.dispatchEvent(new CustomEvent("o8-save-state",{detail:true}));if(!saveFailed){saveFailed=true;toast("Not saved to this device. Keep the app open and make a backup.","bad");}return false;}}
 export function SaveWarning(){
   const [failed,setFailed]=useState(()=>failedWrites.size>0);
   useEffect(()=>{const f=e=>setFailed(!!e.detail);window.addEventListener("o8-save-state",f);return()=>window.removeEventListener("o8-save-state",f)},[]);
