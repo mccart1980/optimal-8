@@ -104,7 +104,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const after = preview && preview.ok ? leftOf(left, preview.total) : null;
   const toTop = () => { if (fighter && typeof document !== "undefined") { document.querySelector("[data-testid=food-add]")?.scrollIntoView?.({block:"start",behavior:"smooth"}); return; } if (typeof window !== "undefined" && window.scrollTo) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { /* old phones */ } } };
   const isOver = left.kcal < 0;
-  const modeSay = bud.mode === "cut" ? "Cutting · the weight plan's step " + bud.step : bud.mode === "surplus" ? "Slight surplus" : "Maintenance";
+  const modeSay = bud.mode === "physique" ? "Physique goal · personal starting budget" : bud.mode === "cut" ? "Cutting · the weight plan's step " + bud.step : bud.mode === "surplus" ? "Slight surplus" : "Maintenance";
   const nextMealCard = (
 <Card>
         <div data-testid="next-meal">
@@ -112,7 +112,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
           {nm.first ? (
             <div>
               <div style={Object.assign({}, dsp, { fontSize: FS.lead, fontWeight: 800, color: C.chalk })}>Whenever you're ready</div>
-              <Note s={{ marginTop: 4 }}>The clock starts with the first thing you log. Then a meal about every three hours, five in the day, about 40 g of protein each.</Note>
+              <Note s={{ marginTop: 4 }}>The clock starts with the first thing you log. Then a meal about every three hours, five in the day, about {bud.mode==="physique"?Math.round(t.p/5):40} g of protein each.</Note>
             </div>
           ) : nm.done ? (
             <div style={Object.assign({}, dsp, { fontSize: FS.lead, fontWeight: 800, color: C.accent })}>The day's numbers are hit</div>
@@ -168,7 +168,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
           <Left fighter={fighter} label="Fat" left={left.f} target={t.f} unit="g" testid="left-f" />
           </div>
           <div data-testid="food-mode" style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, padding: "10px 0 8px", borderTop: "1px solid " + C.line, lineHeight: 1.45 })}>
-            {modeSay}{bud.adj ? " · " + (bud.adj > 0 ? "+" : "−") + Math.abs(bud.adj) + " kcal a day from the Sunday checks" : ""}{t.floor ? " · at the floor: carbs 3 g and fat 0.6 g per kilo" : ""}
+            {bud.template?"Programme reference budget · not personalised":modeSay}{bud.adj ? " · " + (bud.adj > 0 ? "+" : "−") + Math.abs(bud.adj) + " kcal a day from the Sunday checks" : ""}{t.floor ? (bud.mode==="physique"?" · minimum carbohydrate and fat preserved":" · at the floor: carbs 3 g and fat 0.6 g per kilo") : ""}
           </div>
         </div>
       </Card>
@@ -311,8 +311,8 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
       {/* HOW THE NUMBERS ARE SET */}
       <Card>
         <Eye>How the numbers are set</Eye>
-        <Note s={{ marginTop: 0 }}>Protein is {PROTEIN} g every day. Calories follow the day: 3,600 on a hard day (the gym and boxing, or the long session), 3,200 on a gym day, 2,700 on a day off. Carbs take the difference; fat sits at 75 g.</Note>
-        {bud.mode === "cut" ? (
+        <Note s={{ marginTop: 0 }}>{bud.mode==="physique"? "Your personal budget uses the maintenance intake and weight you provided, with adjustments for today’s training and your goal. Protein scales with weight; carbohydrate and fat have minimums. This is a starting target, not a photo-based estimate. Review it under More → Your physique.":"Protein is "+PROTEIN+" g every day. Calories follow the day: 3,600 on a hard day (the gym and boxing, or the long session), 3,200 on a gym day, 2,700 on a day off. Carbs take the difference; fat sits at 75 g."}</Note>
+        {bud.mode === "physique" ? <Note>Hard days and recovery take priority. Change the goal or turn personal targets off in Your physique. The prepared meal menu remains a separate example; use Today’s personal food budget for actual portions.</Note> : bud.mode === "cut" ? (
           <Note>A fight and a weight limit are set, so the weight plan runs the cut: its step comes off every day, and its Sunday check moves it.</Note>
         ) : (
           <div style={{ marginTop: 12 }}>

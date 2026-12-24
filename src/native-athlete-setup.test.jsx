@@ -29,7 +29,7 @@ describe("native new athlete setup",()=>{
    fireEvent.change(w().getByLabelText("Meal break 1"),{target:{value:"08:30"}});
    fireEvent.click(w().getByRole("button",{name:"Tue boxing"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
-   expect(onRun).toHaveBeenCalledWith("prep",{start:"2026-12-28",breaks:["08:30","12:30"],boxDays:{tue:1}});
+   expect(onRun).toHaveBeenCalledWith("prep",{start:"2026-12-28",breaks:["08:30","12:30"],boxDays:{tue:1},measurementMode:"none"});
    expect(w().getByText("Your working maxes")).toBeTruthy();
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    expect(onMaxes).not.toHaveBeenCalled();fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));expect(done).toHaveBeenCalled();
@@ -42,11 +42,12 @@ describe("native new athlete setup",()=>{
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.change(w().getByLabelText("Programme starts on Monday"),{target:{value:"2026-12-28"}});
    fireEvent.click(w().getByRole("button",{name:"Fri boxing"}));
+   fireEvent.click(w().getByRole("button",{name:"Heart-rate monitor"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));
    await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).welcome).toBe(false));
-   const s=JSON.parse(disk["o8s-settings"]);expect(s.start).toBe("2026-12-28");expect(s.plans[0].inputs.spp).toBe(true);expect(s.boxDays).toEqual({fri:1});expect(s.colours).toBe("fighter");
+   const s=JSON.parse(disk["o8s-settings"]);expect(s.start).toBe("2026-12-28");expect(s.plans[0].inputs.spp).toBe(true);expect(s.boxDays).toEqual({fri:1});expect(s.measurementMode).toBe("monitor");expect(s.colours).toBe("fighter");
    expect(JSON.parse(disk["o8s-log"]||"{}")).toEqual({});
    expect(JSON.parse(disk["o8s-maxes"]||"{}")).toEqual({});
  });

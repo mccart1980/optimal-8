@@ -1,3 +1,4 @@
+import {PHYSIQUE_REFERENCE_KEY} from "./physique-goal.js";
 import {parseFighterBackup} from "./backup-check.js";
 const META="o8s-account-sync",SAFETY="o8s-account-safety";
 // Exactly the manual export's training records. Credentials, sync bookkeeping,
@@ -34,7 +35,7 @@ export function createNativeBackupDevice(storage){
     if(!d.done||!d.log)throw Error("Account backup is not a current app snapshot");
     const values=Object.fromEntries(Object.entries(BACKUP_FIELDS).map(([field,key])=>[key,JSON.stringify(field in d?d[field]:defaultFor(field))]));
     values[META]=JSON.stringify(meta);values[SAFETY]=JSON.stringify(previous);values["o8s-migrated"]="true";
-    await storage.transaction(values,["o8s-native-timer","o8s-view"]);
+    await storage.transaction(values,["o8s-native-timer","o8s-view",PHYSIQUE_REFERENCE_KEY]);
   },
   async eraseLocal(){
     const raw=await storage.snapshot();

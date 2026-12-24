@@ -1,0 +1,56 @@
+import React from "react";
+import {describe,it,expect,vi,afterEach} from "vitest";
+import {render,screen,cleanup,fireEvent,within,waitFor} from "@testing-library/react";
+import App from "./App.jsx";
+import {createNativeStorage} from "./native-storage.js";
+import {createNativeBackupDevice} from "./native-backup-device.js";
+import {PHYSIQUE_REFERENCE_KEY} from "./physique-goal.js";
+
+const saved=window.storage;
+afterEach(()=>{cleanup();vi.unstubAllEnvs();vi.useRealTimers();window.storage=saved;localStorage.clear()});
+describe("native physique journey through the real app",()=>{
+ it("starts with the athlete's goal, applies personal targets, and reopens the editor",async()=>{
+  vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
+  const disk={};window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
+  render(<App/>);const w=()=>within(screen.getByTestId("welcome"));
+  await screen.findByTestId("welcome");
+  expect(w().getByText("Your physique, your goal")).toBeTruthy();
+  fireEvent.click(w().getByRole("button",{name:"GET STARTED"}));
+  let editor=within(w().getByTestId("physique-goal-editor"));
+  fireEvent.click(editor.getByRole("button",{name:/Build athletic muscle/}));
+  fireEvent.click(editor.getByRole("button",{name:"Shoulders, traps and upper back"}));
+  fireEvent.change(editor.getByLabelText("Your current weight (kg)"),{target:{value:"80"}});
+  fireEvent.change(editor.getByLabelText("Known gym-day maintenance (kcal)"),{target:{value:"3000"}});
+  fireEvent.click(editor.getByLabelText(/I'm 18 or older/));
+  fireEvent.click(editor.getByLabelText(/Use my personalised/));
+  fireEvent.click(editor.getByRole("button",{name:"SAVE MY GOAL"}));
+  await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).physiqueGoal?.goal).toBe("muscle"));
+  fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+  fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+  fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+  fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));
+  await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).welcome).toBe(false));
+  const goal=JSON.parse(disk["o8s-settings"]).physiqueGoal;
+  expect(goal.focus).toEqual(["upper"]);expect(goal.maintenance).toBe(3000);
+  expect(screen.getByTestId("physique-goal-link")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:"Food"}));
+  expect(screen.getByTestId("day-type").textContent).toMatch(/3,200 kcal/);
+  expect(screen.getByText(/Your personal budget uses/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:"Today"}));
+  fireEvent.click(screen.getByTestId("physique-goal-link"));
+  const edit=within(screen.getByTestId("physique-goal-editor"));
+  expect(edit.getByLabelText("Known gym-day maintenance (kcal)").value).toBe("3000");
+  fireEvent.click(edit.getByRole("button",{name:"CLEAR GOAL AND PERSONAL TARGETS"}));
+  await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).physiqueGoal).toBeNull());
+ });
+ it("never includes the private reference in backup or restore",async()=>{
+  const disk={"o8s-settings":JSON.stringify({start:"2026-12-21",physiqueGoal:{goal:"muscle"}}),[PHYSIQUE_REFERENCE_KEY]:"private photo"};
+  const store=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
+  const device=createNativeBackupDevice(store);
+  const snap=await device.snapshot();
+  expect(JSON.stringify(snap)).not.toContain("private photo");
+  expect(device.isTrainingChange([PHYSIQUE_REFERENCE_KEY])).toBe(false);
+  await device.restoreAtomically(snap,{},snap);
+  expect(disk[PHYSIQUE_REFERENCE_KEY]).toBeUndefined();
+ });
+});

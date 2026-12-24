@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { play, cueFor, beatAt, rehearse, previewCue, previewCountdown, stopAudition, soundLive, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
 import { holdScreen, screenRefused } from "./screen.js";
 import { Welcome } from "./welcome.jsx";
+import {PhysiqueGoalEditor,PhysiqueGoalCard,PhysiqueGymFocus} from "./physique-goal-ui.jsx";
+import {PHYSIQUE_REFERENCE_KEY,physiqueCalorieTargets,physiqueExercisePicks} from "./physique-goal.js";
 import "./storage.js"; // installs window.storage (localStorage-backed)
 import { NATIVE_TIMER_KEY, recoverNativeTimer, nativeTimerSnapshot, nativeTimerAlerts, nativeActivityState } from "./native-timer-state.js";
 import {
@@ -35,6 +37,8 @@ import { workoutSummary, isoPlus } from "./summary.js";
 import { parseFighterBackup } from "./backup-check.js";
 import { NativeAccountPanel } from "./native-account-ui.jsx";
 import { NativeHealthPanel } from "./native-health.jsx";
+import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
+import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
 import { NativePrivacyPanel } from "./native-privacy.jsx";
 import { WorkoutSummary } from "./summary-ui.jsx";
 import { CardHead, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
@@ -1924,6 +1928,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   /* PREP and CAMP: a box per value, from the item's own spec */
   const specBoxes = (o) => {
     const fs = v(o.fields, rx) || [], e = log[key(o.id)] || {};
+    const noHR = noWearable(st), trackedHR = fs.some(isHeartField) || o.recov;
+    const shownFields = noHR ? fs.filter(f=>!isHeartField(f)) : fs;
     const ergK = o.id + "_erg", ergE = log[key(ergK)] || {}, ergV = ergE.v || [];
     const dropK = o.id + "_drop", dropE = log[key(dropK)] || {};
     const putDrop = (p) => { const n = Object.assign({}, dropE, p), d = recoveryDrop(n.end, n.h60); n.w = d == null ? "" : String(d); setE(dropK, n); };
@@ -1933,14 +1939,18 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
           onVal={(i, val) => { const nv = ergV.slice(); while (nv.length < o.erg.length) nv.push(""); nv[i] = val; setE(ergK, Object.assign({}, ergE, { v: nv }, engKind ? { kind: engKind, d: engDay } : {})); }} /> : null}
         {o.lastKm && engKind ? (() => { const p = lastOfKind(log, engKind, key(o.id));
           return p ? <div data-testid="last-run" style={Object.assign({}, mno, { fontSize: T3, color: C.chalk, lineHeight: 1.5, marginTop: 10 })}>{"Last time · " + p.w + " km" + (num((log[p.k] || {}).hr) != null ? " · peak " + log[p.k].hr + " bpm" : "")}</div> : null; })() : null}
-        {fs.map((f) => <OutField key={f.k} f={f} v={e[f.k]} on={(val) => putF(o.id, { [f.k]: val })} />)}
-        {o.recov ? <RecoveryHR endHR={dropE.end} hr60={dropE.h60} onEnd={(val) => putDrop({ end: val })} on60={(val) => putDrop({ h60: val })} /> : null}
+        {shownFields.map((f) => <OutField key={f.k} f={f} v={e[f.k]} on={(val) => putF(o.id, { [f.k]: val })} />)}
+        {noHR && trackedHR ? <SessionEffort value={e.effort} onChange={effort=>putF(o.id,{effort})} previous={previousEffort(log,key(o.id),o.id,engDay)}/> : null}
+        {noHR && o.recov ? <Note>{SUBJECTIVE_RECOVERY}</Note> : null}
+        {o.recov && !noHR ? <RecoveryHR endHR={dropE.end} hr60={dropE.h60} onEnd={(val) => putDrop({ end: val })} on60={(val) => putDrop({ h60: val })} /> : null}
       </div>);
   };
   const outs = (card.outs || []).map((o) => (wCheck && BW_OUTS[o.id]
     ? <WeightResult key={o.id} check={wCheck} asked={(wt.morning[sunIso] || {}).kgAsk} onAsk={(val) => wt.put(sunIso, { kgAsk: val })} /> :
     o.fields || o.erg || o.recov ? specBoxes(o) :
-    <Input key={o.id} label={((card.outs.length > 1 || !o.u ? v(o.n, rx) + (o.u ? " (" + o.u + ")" : "") : o.u) || "output").toUpperCase()} v={(log[key(o.id)] || {}).w} on={(val) => patchOut(o.id, val)} />));
+    noWearable(st) && isHeartOutput(o,rx) && isRecoveryReview(o.id) ? null :
+    noWearable(st) && isHeartOutput(o,rx) ? <SessionEffort key={o.id} value={(log[key(o.id)]||{}).effort} onChange={effort=>putF(o.id,{effort})} previous={previousEffort(log,key(o.id),o.id,engDay)}/> :
+    <Input key={o.id} label={((card.outs.length > 1 || !o.u ? outputMeasurementName(v(o.n, rx),st) + (o.u ? " (" + o.u + ")" : "") : o.u) || "output").toUpperCase()} v={(log[key(o.id)] || {}).w} on={(val) => patchOut(o.id, val)} />));
   /* the Sunday rounds on two machines: the fade is the last round's share
      of round one */
   const twoM = (o) => !!o && (v(o.fields, rx) || []).some((f) => f.k === "cal");
@@ -2279,6 +2289,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         <div style={{flex:1,minWidth:0,paddingRight:4}}>{workoutContext?null:<div className="o8-fighter-red" style={cap()}>EXERCISE DEMONSTRATION</div>}<ShowMeBtn on={()=>setSee(true)}/></div>
       </div>:null}</>:null} />
       {zone || null}
+      {noWearable(st) && (b.eng || (card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov)) ? <div data-testid="measurement-coaching"><Note>No wearable: use the prescribed session times, the machine's actual output and your own effort. For easy sessions, {TALK_TEST.toLowerCase()} Any heart-rate or strap target in the original coaching text is optional in this mode; do not estimate it.</Note></div> : null}
       {painStopped ? null : extra}
       {painStopped ? null : body}
       {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
@@ -2339,8 +2350,8 @@ function Today(props) {
      transition, every easy session carries the zone, and its timer runs
      under it. The classic Fighter has none of it. */
   const o8Zone = MODE.prep || MODE.camp || MODE.trans || MODE.spp;
-  const zone = o8Zone ? easyZone(peakHR) : null;
-  const startZ = (tm) => startTimer(easyTimer(tm, zone));
+  const zone = o8Zone && !noWearable(st) ? easyZone(peakHR) : null;
+  const startZ = (tm) => startTimer(measurementTimer(easyTimer(tm, zone),st));
   /* the feed chime: a feed or a drink due now, while the app is open */
   const chimeRows = useRef([]), chimed = useRef({});
   const beep = useBeep(sound);
@@ -2413,8 +2424,9 @@ function Today(props) {
      normal, and the HRV against its seven-day average — with what explains
      a low one, and the one question when nothing does */
   const hrvSaid = hrvNote(mFlag, { trained: !!trainedPrev, why: (morning[shownIso] || {}).hrvWhy || "" });
-  const mNumbers = im("m-numbers", C.cobalt, "Resting heart rate and HRV",
-    MORNING_FIELDS.map((f) => { const val = (morning[shownIso] || {})[f.id]; return val != null && String(val).trim() !== "" ? f.n + " " + String(val).trim() : null; }).filter(Boolean).join(" · "), 1, "mnum",
+  const morningFields=recoveryFields(MORNING_FIELDS,st);
+  const mNumbers = im("m-numbers", C.cobalt, noWearable(st) ? "Resting pulse (optional)" : "Resting heart rate and HRV",
+    morningFields.map((f) => { const val = (morning[shownIso] || {})[f.id]; return val != null && String(val).trim() !== "" ? f.n + " " + String(val).trim() : null; }).filter(Boolean).join(" · "), 1, "mnum",
     { input: () => { const rec = morning[shownIso] || {};
         /* a number changed after the check was answered: the check, and the day's colour, follow it */
         const put = (f, val) => { const nr = Object.assign({}, rec, { [f]: val }), nm = Object.assign({}, morning, { [shownIso]: nr });
@@ -2428,7 +2440,8 @@ function Today(props) {
         const hrOver = q1 ? q1.a === "y" : false;
         return (
           <div>
-            {MORNING_FIELDS.map((f) => <Input key={f.id} label={f.n.toUpperCase() + " (" + f.u.toUpperCase() + ")"} v={rec[f.id]} on={(val) => put(f.id, val)} />)}
+            {measurementMode(st) ? <Note>{noWearable(st) ? "Optional: when rested, count your pulse for a full minute and enter the actual count in bpm. Leave blank if you did not measure it; the daily questions still work." : "Only enter readings you actually measured. If no numbers are available, leave them blank and answer the daily check."}</Note> : null}
+            {morningFields.map((f) => <Input key={f.id} label={f.n.toUpperCase() + " (" + f.u.toUpperCase() + ")"} v={rec[f.id]} on={(val) => put(f.id, val)} />)}
             {q1 ? said("rhr-said", hrOver ? C.warn : C.ash, q1.said.toUpperCase(),
               hrOver ? "Five or more over: a yellow on its own, and a YES to the check's first question." : "") : null}
             {hrvSaid ? said("hrv-said", hrvSaid.level === "low" ? C.warn : C.ash, hrvSaid.line.toUpperCase(), hrvSaid.why) : null}
@@ -2457,7 +2470,8 @@ function Today(props) {
   const mCheck = Object.assign(im("m-check", C.cobalt, "The check", "5 yes / no", 1, "check",
     { input: (compact=false) => (
         <div>
-          <CheckTaps compact={compact} qs={CHECK_ALL} answers={checkA} setAnswers={(a) => setCheckA(a)} result={compact && !checkIsDone && !ill ? "" : readNow.level} auto={q1 ? { 0: q1 } : null}
+          {measurementMode(st) && !q1 ? <Note>Question-based readiness today. No resting heart-rate comparison is available; this is not a measurement.</Note> : null}
+          <CheckTaps compact={compact} qs={measurementQuestions(CHECK_ALL,st,q1)} answers={checkA} setAnswers={(a) => setCheckA(a)} result={compact && !checkIsDone && !ill ? "" : readNow.level} auto={q1 ? { 0: q1 } : null}
             line={ill ? ILL_LINE : (MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} notes={ill ? [ILL_TODAY, ILL_BACK] : rx.backInOff ? [BACK_IN_EASY] : null} />
           {illHint(readNow.over) && !ill ? <div data-testid="ill-hint" style={Object.assign({}, bdy, { fontSize: T3, color: C.warn, lineHeight: 1.45, marginTop: 10 })}>{illHint(readNow.over)}</div> : null}
           {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>{compact?"Confirm none apply, or answer individually.":"All five, then NEXT. The session's loads come off these answers."}</div> : null}
@@ -2735,7 +2749,7 @@ function Today(props) {
     const EH = MODE.camp ? CAMP_EASY_HOUR : EASY_HOUR;
     const ek = "m" + macro + "w" + week + "-easyhour", evl = log[ek] || {};
     const ehDone = { done: !!evl.ok, mark: (val) => { const n = Object.assign({}, log); n[ek] = Object.assign({}, evl, { ok: !!val, d: val ? day : null }); setLog(n); ftick("w-easy", val); },
-      input: () => <Input label="AVERAGE HEART RATE" v={evl.hr} on={(val) => { const n = Object.assign({}, log); n[ek] = Object.assign({}, log[ek], { hr: val }); setLog(n); }} /> };
+      input: () => noWearable(st) ? <SessionEffort value={evl.effort} onChange={(effort)=>{const n=Object.assign({},log);n[ek]=Object.assign({},log[ek],{effort});setLog(n);}}/> : <Input label="AVERAGE HEART RATE" v={evl.hr} on={(val) => { const n = Object.assign({}, log); n[ek] = Object.assign({}, log[ek], { hr: val }); setLog(n); }} /> };
     if (MODE.spp) ev.push(Object.assign({ id: "ev-easy", colour: C.moss, n: "The easy hour", s: sppEH + " min on the bike · nose only · + " + EASY_WATER + " ml water", mins: sppEH,
       lib: libFor("the saturday easy hour"), easy: o8Zone,
       tool: { label: "▶ START · " + sppEH + " MIN", run: () => startZ({ kind: "z2", opt: { min: sppEH, label: "EASY — NOSE ONLY · 65–75% OF PEAK" }, title: "THE EASY HOUR" }) } }, ehDone));
@@ -2930,7 +2944,7 @@ function Today(props) {
   /* (brief 62) where you are in the session, and the minutes it has left on the plan */
   const gymLeft = gymAt >= 0 ? gymAll.slice(gymAt).reduce((a, x) => a + ((x.mins || 0) + (x.tr || 0)) * squeeze, 0) : 0;
   const progLine = gymAt >= 0 ? "Exercise " + (gymAt + 1) + " of " + gymAll.length + (gymLeft >= 1 ? " · about " + Math.round(gymLeft) + " min left" : "") : null;
-  const zonePanel = o8Zone && cur && (cur.easy || (cur.gym && isEasyTimer(cur.gym.timer))) ? <EasyZonePanel peak={peakHR} onSave={setEasyPeak} /> : null;
+  const zonePanel = o8Zone && cur && (cur.easy || (cur.gym && isEasyTimer(cur.gym.timer))) ? (noWearable(st)?<ConversationalPace/>:<EasyZonePanel peak={peakHR} onSave={setEasyPeak} st={st} />) : null;
   const gp = { rx, week, macro, day, log, setLog, maxes, bw, ready: effReady, startTimer: startZ, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, wt, slot };
 
   /* ---------------- HOME: the day at a glance ---------------- */
@@ -3123,6 +3137,7 @@ function Today(props) {
             </div>)}
           {/* (brief 100) the morning's colour once the check is answered; until then the check is on the list like the rest */}
           {effReady || ill || fighterLook ? <Readiness ready={ready} /> : null}
+          {isToday && props.openPhysique ? <PhysiqueGoalCard goal={st.physiqueGoal} onOpen={props.openPhysique}/> : null}
           {fighterLook ? <Tiles tiles={tiles} onOpen={openPage} branded hero={hero} nextGym={sessNow?.n} nextAction={cur&&pageOf(cur)!=="GYM" ? <NowRow over={(isToday?"Up next · ":"First · ")+cur.clock} name={cur.n} sub={cur.s} on={()=>openAt(cur)}/> : null} setup={props.setup?<GetSet setup={props.setup}/>:null}/> : <>
           {going ? <UpNext branded={fighterLook} kind="going" over="In progress" title={hero.title} sub={hero.done + " of " + hero.total + " done" + (leftMin > 0 ? " · about " + leftMin + " min left" : "")}
               done={hero.done} total={hero.total} nextName={sessNow ? sessNow.n : ""} nextLine={sessNow ? sessNow.s : ""} pic={nowFig ? <Still fig={nowFig} size={56} /> : null} label="RESUME" on={() => openAt(sessNow)} />
@@ -3149,6 +3164,7 @@ function Today(props) {
             {worked.main.length?<button data-testid="gym-muscles-link" onClick={()=>{const target=document.querySelector('[data-testid="gym-muscles-anchor"]');target?.focus?.({preventScroll:true});target?.scrollIntoView?.({block:"start"});}} style={{...dsp,background:C.card,border:"1px solid "+C.line,color:C.chalk,minHeight:52,borderRadius:RAD.m,display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"8px",fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}><Icon n="body" size={20} c={C.accent}/>Muscles worked</button>:null}
             <button data-testid="gym-memo-link" onClick={()=>{const target=document.querySelector('[data-testid="gym-memo-anchor"]');target?.scrollIntoView?.({block:"start"});target?.querySelector("textarea")?.focus?.({preventScroll:true});}} style={{...dsp,background:C.card,border:"1px solid "+C.line,color:C.chalk,minHeight:52,borderRadius:RAD.m,display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"8px",fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}><Icon n="book" size={20} c={C.accent}/>Gym memo{note?.trim()?<span aria-label="Memo saved" style={{color:C.good}}>✓</span>:null}</button>
           </div>:null}
+          {props.openPhysique && isToday && !noSess && !ill && !gymCheckOpen ? <PhysiqueGymFocus goal={st.physiqueGoal} exercises={physiqueExercisePicks(st.physiqueGoal,gymItems.map(cardOf))} ready={effReady}/> : null}
           {<RunningOrder sections={gymSections} compact={fighterLook}/> }
           {worked.main.length ? <div data-testid="gym-muscles-anchor" tabIndex={-1} style={{scrollMarginTop:96,outlineOffset:3}}><BodyMap main={worked.main} also={worked.also} title="What today works" compact={!fighterLook} feature={fighterLook} /></div> : null}
           
@@ -4126,8 +4142,9 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
           </SetCard>) : null}
 
         <SetCard hidden={fighterSettings && category!=="measure"} id="measure" title="Measuring">
+        <MeasurementChoices value={measurementMode(st)} onChange={measurementMode=>upd({measurementMode})}/>
         <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
-        {import.meta.env.MODE==="native" && category==="measure" ? <NativeHealthPanel/> : null}
+        {import.meta.env.MODE==="native" && category==="measure" && appleMeasurements(st) ? <NativeHealthPanel/> : null}
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="range"} id="range" title="Range and Move">
@@ -4802,8 +4819,10 @@ export default function App() {
     const surplusOn = (s) => { let on = false; sur.forEach((x) => { if (x.at <= s) on = !!x.on; }); return on; };
     const sc = sundayChecks({ weights, from: eat.from || dayIso, today: dayIso, surplusOn, cutOn: (s) => !!wDay(s) });
     const surplus = surplusOn(dayIso);
-    const t = foodTargets({ type, adj: sc.adj, surplus, step, kg: bodyKg(weights, dayIso) });
-    return { type, t, step, adj: sc.adj, mode: step != null ? "cut" : surplus ? "surplus" : "keep", planDay, check: sc.checks.length ? sc.checks[sc.checks.length - 1] : null, surplus };
+    const kg=bodyKg(weights,dayIso);
+    const goal=import.meta.env.MODE==="native" ? physiqueCalorieTargets(st.physiqueGoal,{type,kg,blocked:!!wd||!!planDay||!!st.season?.booked||MODE.camp||MODE.trans||MODE.pre,readiness:readNow.level}) : null;
+    const t = goal || foodTargets({ type, adj: sc.adj, surplus, step, kg });
+    return { type, t, step, adj: goal?0:sc.adj, mode: goal?"physique":step != null ? "cut" : surplus ? "surplus" : "keep", planDay, check: !goal&&sc.checks.length ? sc.checks[sc.checks.length - 1] : null, surplus, physique:goal?st.physiqueGoal:null, template:import.meta.env.MODE==="native"&&!goal&&!wd&&!planDay&&!st.season?.booked };
   };
   const bud = budgetOf();
   const eatToday = ((eat.days || {})[dayIso]) || [];
@@ -4827,7 +4846,7 @@ export default function App() {
     T.start({ kind: "rest", opt: { secs }, title: test ? "REST TIMER TEST" : "REST BETWEEN SETS" });
     if (test) T.setOpen(true);
   };
-  const todayProps = { openRestClock, macro: shown.macro, week: shown.week, day: shown.day, isToday, shownIso, shownFuture,
+  const todayProps = { openRestClock, openPhysique:import.meta.env.MODE==="native"?()=>{setTab("more");setMoreSub("physique")}:null, macro: shown.macro, week: shown.week, day: shown.day, isToday, shownIso, shownFuture,
     foodRow: isToday ? <FoodRow bud={bud} entries={eatToday} now={nowM} on={openFood} /> : null,
     /* (brief 63) today's budget on Today's FOOD tile and page, but on a day that keeps the set plan */
     foodTile: isToday && !bud.planDay ? foodSum(bud, eatToday, nowM) : null,
@@ -4882,6 +4901,7 @@ export default function App() {
     if (typeof window.storage?.setMany === "function") {
       // Native storage commits the whole restore atomically before replacing visible state.
       const values=Object.fromEntries(writes.map(([setter,value])=>[setter.storeKey,JSON.stringify(value)]));
+      if(import.meta.env.MODE==="native")values[PHYSIQUE_REFERENCE_KEY]=""; // private reference is not restored or carried between profiles
       const pauseBackup = import.meta.env.MODE==="native" ? import("./native-account-runtime.js").then(({getNativeAccountRuntime})=>getNativeAccountRuntime()?.controller.disableBackup()) : Promise.resolve();
       pauseBackup.then(()=>window.storage.setMany(values)).then(()=>{writes.forEach(([setter,value])=>setter.applyState(value));success();},()=>toast("Restore failed. Your previous records are unchanged.","bad"));
     } else Promise.all(writes.map(([setter,value])=>setter(value))).then(results=>{if(results.every(x=>x===true))success();else toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");});
@@ -4910,7 +4930,7 @@ export default function App() {
   /* a row of MORE's list, opened */
   const openMorePage = (k) => { if (k === "week" || k === "season" || k === "docs") { setWeekSub(k); setMoreSub("plan"); } else setMoreSub(k); };
   const morePage = moreSub === "plan" ? weekSub : moreSub;
-  const moreTitle = (MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
+  const moreTitle = morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
   /* today's food and water, for the FOOD tab */
   const setTodayFday = (patch) => setFdays(Object.assign({}, fdays, { [dayIso]: Object.assign({}, fdays[dayIso], patch) }));
   const todayFuel = () => {
@@ -5117,7 +5137,7 @@ export default function App() {
       <span ref={probeRef} className="o8-probe" aria-hidden="true">A</span>
       {loaded && st.welcome ? <Welcome st={st} upd={(p) => setSt(Object.assign({}, st, p))} maxes={maxesKept} onMaxes={setMaxes} onRestore={importData}
           onRun={(k,profile) => { const from = profile?.start || defaultStart(), inputs = Object.assign({ booked: false }, FIGHT_DEFAULTS, { classic: false, spp: k === "spp" });
-            setSt(Object.assign({}, st, profile ? {start:from,breaks:profile.breaks,boxDays:profile.boxDays} : {}, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
+            setSt(Object.assign({}, st, profile ? {start:from,breaks:profile.breaks,boxDays:profile.boxDays,...(profile.measurementMode?{measurementMode:profile.measurementMode}:{})} : {}, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
           onDone={() => setSt(Object.assign({}, st, { welcome: false }))} /> : null}
       {T.t ? <TimerFull T={T} rounds={isRounds} fighter /> : null}
       {plates !== null && plates !== undefined ? <Plates kg={plates} onClose={() => setPlates(null)} /> : null}
@@ -5236,6 +5256,7 @@ export default function App() {
                         </div>
                       </Card>
                       <Card s={{padding:"4px 16px"}}>
+                        {import.meta.env.MODE==="native"?<NavRow icon="body" title="Your physique" sub="Inspiration, training focus and personal nutrition" on={()=>openMorePage("physique")}/>:null}
                         {MORE_ROWS.slice(2).map((r,i)=><NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i===2} on={()=>openMorePage(r[0])}/>)}
                       </Card>
                     </> : <Card s={{ padding: "4px 16px" }}>
@@ -5262,6 +5283,7 @@ export default function App() {
                   </div>) : null}
                 {moreSub === "guide" ? <LiveGuide blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
+                {moreSub === "physique" && import.meta.env.MODE==="native" ? <PhysiqueGoalEditor value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/> : null}
                 {moreSub === "settings" ? <Settings canReplace={()=>!busyRef.current} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
                     season={season} openProfile={(id) => setTool({ kind: "profile", lifts: [{ id }] })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}

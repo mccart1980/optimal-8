@@ -1,5 +1,8 @@
 import React, { useRef, useState } from "react";
 import {BOXING_DAYS,currentMonday,profileSetup} from "./athlete-setup.js";
+import {PhysiqueGoalEditor} from "./physique-goal-ui.jsx";
+import {measurementMode} from "./measurement-options.js";
+import {MeasurementChoices} from "./measurement-options-ui.jsx";
 import {NativeAccountPanel} from "./native-account-ui.jsx";
 import {getNativeAccountRuntime} from "./native-account-runtime.js";
 import { C, soft, dsp, bdy, mno, RAD, Icon, Btn, Seg, Fld, Note, Lab, CheckDot, TEXT_STEPS, THEME_STEPS, num } from "./ui.jsx";
@@ -39,7 +42,7 @@ const POINTS = [
 export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
   const native=import.meta.env.MODE==="native",total=native?5:4;
   const [step, setStep] = useState(0);
-  const [profile,setProfile]=useState({start:st.start||currentMonday(),breaks:st.breaks||["09:00","12:30"],boxDays:st.boxDays||{}});
+  const [profile,setProfile]=useState({start:st.start||currentMonday(),breaks:st.breaks||["09:00","12:30"],boxDays:st.boxDays||{},measurementMode:measurementMode(st)||"none"});
   const [accountOpen,setAccountOpen]=useState(false);
   const accountRuntime=native?getNativeAccountRuntime():null;
   const [run, setRun] = useState("spp");
@@ -71,7 +74,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
               <div style={Object.assign({}, bdy, { fontSize: 18, lineHeight: 1.4, color: C.ash, marginTop: 6, maxWidth: 320 })}>Strength, power and engine for the ring. One thing at a time.</div>
             </div>
             <div style={{ background: C.card, border: "1px solid " + C.line, borderRadius: RAD.l, boxShadow: C.shadow, padding: "6px 16px", marginBottom: 20 }}>
-              {POINTS.map((p, i) => (
+              {(native ? [["body","Your physique, your goal","Choose a direction, add an inspiration picture and personalise your training focus and nutrition."],...POINTS] : POINTS).map((p, i) => (
                 <div key={p[0]} style={{ display: "flex", gap: 14, alignItems: "flex-start", padding: "13px 0", borderTop: i ? "1px solid " + C.line : "none" }}>
                   <span style={{ width: 40, height: 40, borderRadius: RAD.s, background: soft(C.brass), color: C.brass, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Icon n={p[0]} size={22} w={2.2} /></span>
                   <span style={{ flex: 1, minWidth: 0 }}>
@@ -94,8 +97,9 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
 
         {step === 1 ? (
           <div key="s1" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-            <H>What do you want to run?</H>
-            <P>Pick one. You can change it whenever you like.</P>
+            <H>{native?"Your goal and programme":"What do you want to run?"}</H>
+            <P>{native?"Start with what you want to achieve, then pick the programme that fits. You can change both later.":"Pick one. You can change it whenever you like."}</P>
+            {native?<PhysiqueGoalEditor value={st.physiqueGoal} onSave={goal=>upd({physiqueGoal:goal})} onRecommend={setRun} setup/>:null}
             {RUNS.map((r) => { const on = run === r[0]; return (
               <button key={r[0]} onClick={() => setRun(r[0])} aria-pressed={on} data-run={r[0]}
                 style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", cursor: "pointer", background: C.card, border: "1.5px solid " + (on ? C.brass : C.line), borderRadius: RAD.l, boxShadow: on ? "0 0 0 3px " + soft(C.brass) : C.shadow, padding: "14px 16px", marginBottom: 10 }}>
@@ -127,6 +131,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
                 {BOXING_DAYS.map(d=><button key={d} type="button" aria-pressed={!!profile.boxDays[d]} aria-label={d[0].toUpperCase()+d.slice(1)+" boxing"} onClick={()=>setProfile({...profile,boxDays:{...profile.boxDays,[d]:!profile.boxDays[d]}})} style={{minWidth:44,minHeight:44,border:"1px solid "+C.line,borderRadius:RAD.s,background:profile.boxDays[d]?C.accent:C.raise,color:profile.boxDays[d]?C.on:C.chalk,fontSize:14}}>{d.toUpperCase()}</button>)}
               </div>
               <Note>Leave unselected if you are not boxing. More → Settings lets you change these later.</Note>
+              <MeasurementChoices value={profile.measurementMode} onChange={measurementMode=>setProfile(p=>({...p,measurementMode}))}/>
             </div>
             {msg?<Note c={C.oxide}>{msg}</Note>:null}
             <div style={{flex:1,minHeight:18}}/>

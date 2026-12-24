@@ -1,3 +1,4 @@
+import {noWearable,measurementMode,TALK_TEST} from "./measurement-options.js";
 import React, { useState, useRef, useMemo } from "react";
 import { C, dsp, bdy, mno, big, num, buzz, fmtDate, addDays, Card, Eye, Lab, Fld, Btn, Note, Seg, Icon, Empty, toast } from "./ui.jsx";
 import { Input, T3 } from "./now.jsx";
@@ -143,7 +144,7 @@ export function RecoveryHR({ endHR, hr60, onEnd, on60, prev }) {
 /* ================================================================
    THE EASY ZONE — on Monday's base and on the easy hour
    ================================================================ */
-export function EasyZonePanel({ peak, onSave }) {
+export function EasyZonePanel({ peak, onSave, st }) {
   const zone = easyZone(peak);
   const [open, setOpen] = useState(false), [typed, setTyped] = useState("");
   const ok = peakOk(typed) != null;
@@ -151,6 +152,7 @@ export function EasyZonePanel({ peak, onSave }) {
   return (
     <div data-testid="easy-zone" style={{ background: C.raise, borderRadius: 14, padding: 14, marginTop: 16 }}>
       <Eye s={{ marginBottom: 4 }}>The easy zone — 65–75% of your peak heart rate</Eye>
+      {measurementMode(st) && !zone ? <Note c={C.chalk}>{TALK_TEST} You may leave the peak blank when you haven't measured it.</Note> : null}
       {zone ? (
         <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
           <div data-testid="easy-zone-range" style={Object.assign({}, big, { fontSize: 28, fontWeight: 700, color: C.chalk, lineHeight: 1.15 })}>{zone[0]}–{zone[1]} <span style={Object.assign({}, mno, { fontSize: 14, fontWeight: 600, color: C.ash, letterSpacing: .4 })}>BPM · FROM A PEAK OF {peak}</span></div>
@@ -536,10 +538,10 @@ export function MeasureSettings({ st, upd, morning, dayIso, fuel, setFuel, impor
   return (
     <div>
       <Eye c={C.cobalt}>The morning numbers — the baseline</Eye>
-      <Note c={C.chalk} s={{ marginTop: 0 }}>Week 1's resting heart rate and HRV are what every morning after it is read against. Until you recalibrate, the baseline is the first seven days you logged.</Note>
+      <Note c={C.chalk} s={{ marginTop: 0 }}>{noWearable(st) ? "Resting pulse is optional; add measured values if you wish to establish a baseline. Daily readiness can be answered without numbers." : "Week 1's resting heart rate and HRV are what every morning after it is read against. Until you recalibrate, the baseline is the first seven days you logged."}</Note>
       <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
         <div style={{ flex: 1 }}><Lab>Baseline resting HR</Lab><div style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: b.rhr == null ? C.ash : C.brass })}>{b.rhr == null ? "—" : b.rhr + " bpm"}</div></div>
-        <div style={{ flex: 1 }}><Lab>Baseline HRV</Lab><div style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: b.hrv == null ? C.ash : C.brass })}>{b.hrv == null ? "—" : b.hrv + " ms"}</div></div>
+        {!noWearable(st) ? <div style={{ flex: 1 }}><Lab>Baseline HRV</Lab><div style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: b.hrv == null ? C.ash : C.brass })}>{b.hrv == null ? "—" : b.hrv + " ms"}</div></div> : null}
       </div>
       <Btn small c={C.cobalt} s={{ width: "100%", marginTop: 8 }} on={recal}>RECALIBRATE BASELINE</Btn>
       <Note>Sets the week-1 baseline to the last seven days. Do it after a block that genuinely changed you — not after a bad week.</Note>
