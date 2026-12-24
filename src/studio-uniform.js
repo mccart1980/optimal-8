@@ -288,4 +288,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "Turn as far as you can and hold; then a little further with no help from your arms"),
   towel_calf: clip("towel_calf", "CALVES / FEET",
     "A rolled towel under your toes: 3 seconds up, 2 at the top, 3 down, 2 in the bottom stretch"),
+  /* (brief 140) Chat A: the cable turn-in, eight 3/4 pictures (three in-betweens added) and five side pictures with the machine behind the camera */
+  cable_in: clip("cable_in", "FRONT SHOULDER / CHEST",
+    "The hand nearer the machine, elbow on the towel at your ribs: turn the forearm in until your hand reaches your stomach"),
 });
