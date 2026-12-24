@@ -198,13 +198,16 @@ describe("Fighter session-first dashboard and rest", () => {
     await at(2026,12,14,9,30,{"o8s-ready":{"mSw7-mon":"G"},"o8s-log":LAST}, {colours:"fighter"});
     expect([...screen.getByTestId("day-tiles").querySelectorAll("[data-tile]")].map(el=>el.dataset.tile).sort()).toEqual(["EVENING","FOOD","GYM","MORNING"]);
     fireEvent.click(tile("GYM"));
-    const quick=within(gym()).getByTestId("rest-quick");
-    expect(within(quick).getByRole("button",{name:"TEST 20s"})).toBeInTheDocument();
+    expect(within(gym()).queryByTestId("rest-quick")).not.toBeInTheDocument();
     const squat = gym().querySelector('[data-flow-name="Back Squat"]');
     fireEvent.click(within(squat).getAllByRole("button")[1]);
     const card = screen.getByTestId("now-card");
     const first = card.querySelector('[data-set-btn="1"]');
     expect(within(card).getByTestId("workout-previous").textContent).toBe("85 kg");
+    expect(within(card).getByTestId("workout-rest")).toBeInTheDocument();
+    fireEvent.click(within(card).getByTestId("quick-adjust"));
+    const plus=within(card).getByTestId("quick-weight-plus"); fireEvent.click(plus);
+    expect(first.querySelector("[data-set-label]").textContent).toMatch(/kg/);
     expect(first.querySelector("[data-set-prev]").textContent).toBe("85 kg × 6");
     expect(first).not.toBeNull();
     fireEvent.click(first);

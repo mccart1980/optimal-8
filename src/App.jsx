@@ -10,7 +10,7 @@ import {
   FS, big, cap, mmss, longDate, toast, Toasts, Guard, Skeleton, Banner, NavRow, Meter, Knob,
 } from "./ui.jsx";
 import { TimerDock, TimerFull, RestQuick } from "./timers.jsx";
-import WorkoutContext from "./workout-context.jsx";
+import WorkoutContext, {WorkoutHistoryDetails} from "./workout-context.jsx";
 import { workoutHistory, setDisplay } from "./workout-history.js";
 import { StudioInline } from "./studio-preview.jsx";
 import { TimekeeperCheck } from "./timekeeper-check.jsx";
@@ -1395,7 +1395,7 @@ function useTimer(sound) {
     return () => clearInterval(id);
   }, [t && t.run, t && t.i, t && t.steps]);
   const start = useCallback((preset) => { const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
-    setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", kind: preset.kind, done: false }); setOpen(preset.kind !== "rest"); cueNow(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
+    setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, kind: preset.kind, done: false }); setOpen(preset.kind !== "rest"); cueNow(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
     if (st.length > 1) say(st[0].l); }, [cueNow, say]);
   const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
   const skip = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, [hush]);
@@ -1824,7 +1824,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const patchOut = (id, val) => setE(id, Object.assign({}, log[key(id)], { w: val }, engKind ? { kind: engKind, d: engDay } : {}));
   const restSecs = Number(card.rt) || 60;
   /* the power block's rest carries its three jumps or throws */
-  const startRest = () => startTimer(card.restT ? v(card.restT, rx) : { kind: "rest", opt: { secs: restSecs }, title: "REST" });
+  const startRest = (next) => { const preset=card.restT ? v(card.restT, rx) : { kind:"rest",opt:{secs:restSecs},title:"REST" };
+    startTimer(fighterCard && typeof next==="string" ? {...preset,next} : preset); };
   const needsCal = b.calib && card.first !== false && ((rx.cal && rx[b.calib === "tbdl" ? "tb" : "pp"] && rx[b.calib === "tbdl" ? "tb" : "pp"].cal) || !num(maxes[b.calib]));
   const [calIn, setCalIn] = useState("");
   /* SHOW ME (brief 53): the moving figure for this exercise, if it has one, open or shut */
@@ -2022,7 +2023,10 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       if (r.ok) { put(i, { ok: false }); return; }
       const d = { ok: true, r: r.r != null && r.r !== "" ? r.r : repNum, ...(fighterCard ? { loggedAt: Date.now() } : {}) };
       if (md !== "bw") d.w = r.w != null && r.w !== "" ? r.w : defW(i);
-      put(i, d); buzz(30); if (autoRest !== false && card.rt !== 0) startRest(); };
+      put(i, d); buzz(30); if (autoRest !== false && card.rt !== 0) {
+      const j=Array.from({length:so.n},(_,k)=>k).find(k=>k!==i && !rows[k]?.ok);
+      startRest(j==null ? "Exercise complete" : "Next: Set "+(j+1)+" of "+so.n);
+    } };
     const label = (i) => { const r = rows[i] || {}; const reps = r.r != null && r.r !== "" ? r.r : repNum; const w = md === "bw" ? "" : (r.w != null && r.w !== "" ? r.w : defW(i));
       const rs = reps ? reps + unit : (sec ? "hold" : "go");
       return md === "bw" ? rs : w ? (md === "add" ? "+" : "") + w + " kg × " + rs : rs; };
@@ -2096,12 +2100,27 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
        under the day's working weight */
     const rampLine = it.ramp && it.ramp.length && card.first !== false ? "Ramp · " + it.ramp.map((r) => {
       const kg = r[0] ? calc(it.mk, r[0]) : null; return (r[0] ? (kg ? kg[0] + " kg" : r[0] + "%") : "bar") + " × " + r[1]; }).join(" · ") : null;
+    // Edits the next set only. All-set editing still exists for corrections.
+    const quickI=nextI;
+    const quickRow=quickI>=0?(rows[quickI]||{}):{};
+    const quickW=quickI>=0?(quickRow.w!=null&&quickRow.w!==""?quickRow.w:defW(quickI)):"";
+    const quickR=quickI>=0?(quickRow.r!=null&&quickRow.r!==""?quickRow.r:repNum):"";
+    const stepVal=(field,value,delta)=>{const k=Number(value);if(!Number.isFinite(k)||quickI<0)return;
+      put(quickI,{[field]:String(Math.max(0,Math.round((k+delta)*100)/100))});};
+    const quickEdit=quickI<0?null:<div data-testid="quick-set-edit" style={{display:"grid",gap:10}}>
+      <div style={{...dsp,fontSize:FS.body,fontWeight:800}}>Edit set {quickI+1}</div>
+      {md!=="bw"?<div><Input label={md==="add"?"Added weight (kg)":"Weight (kg)"} v={quickW} on={val=>put(quickI,{w:val})}/>
+      <div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-weight-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" weight by "+stepKg+" kg"} onClick={()=>stepVal("w",quickW,sg*stepKg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}{stepKg} kg</button>)}</div>
+      {quickRow.w!=null&&quickRow.w!==""&&String(quickRow.w)!==String(quickRow.wok)&&weightOff(quickRow.w,rowRef)?<WeightAsk testid={"quick-weight-check"} text={weightAsk(quickRow.w,rowRef,rowFrom)} on={()=>put(quickI,{wok:String(quickRow.w)})}/>:null}</div>:null}
+      <div><Input label={sec?"Seconds":unit===" m"?"Metres":"Reps"} v={quickR} on={val=>put(quickI,{r:val})}/>
+      {String(quickR).trim()!==""&&Number.isFinite(Number(quickR))?<div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-reps-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" "+(sec?"seconds":unit===" m"?"metres":"reps")+" by 1"} onClick={()=>stepVal("r",quickR,sg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}1</button>)}</div>:null}</div>
+      </div>;
     body = (
       <div data-set-mode={md} data-set-unit={sec ? "s" : "reps"} data-set-id={id}>
-        {rampLine ? <div data-testid="lift-ramp" style={Object.assign({}, mno, { fontSize: T3, color: C.chalk, lineHeight: 1.5, marginTop: 14 })}>{rampLine} · a minute between</div> : null}
+        {rampLine && !fighterCard ? <div data-testid="lift-ramp" style={Object.assign({}, mno, { fontSize: T3, color: C.chalk, lineHeight: 1.5, marginTop: 14 })}>{rampLine} · a minute between</div> : null}
         {ln ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, marginTop: 10 })}>Level {ln.l}</div> : null}
         {boxOn ? (
-          <div data-testid="weight-box" style={{ marginTop: 14 }}>
+          <details open={!fighterCard||!w0||!!boxAsk||!!nudge||stepUp||undefined} className={fighterCard?"o8-workout-disclosure":""}><summary style={fighterCard?{...dsp,color:C.chalk,minHeight:44,padding:"10px 0",fontWeight:700,fontSize:FS.meta,cursor:"pointer"}:{display:"none"}}>Working weight and progression</summary><div data-testid="weight-box" style={{ marginTop: 14 }}>
             {/* (brief 62) today's weight big, last time straight under it */}
             <Input big label={md === "add" ? "ADDED WEIGHT (KG)" : "WORKING WEIGHT (KG)"} v={w0} on={(val) => setE(id, Object.assign({}, cur, { w0: val, w0n: rows.filter((r) => r && r.ok).length }, tag))} ph="kg" />
             {/* (brief 65) − and +: the weight changed with a thumb, mid-set */}
@@ -2117,13 +2136,16 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
             {nudge ? <div data-testid="set-nudge" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 8 })}>
               {nudge.kind === "down" ? "Set " + nudge.set + " fell short of the reps: take the smallest step off. Change the weight above, and the sets still to do take it."
                 : "Set " + nudge.set + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it."}</div> : null}
-          </div>) : null}
-        {bestLine ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
-        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={adjust} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
-        {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:10}}>
-          {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={startRest} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 135px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> REST · {mmss(restSecs)}</button>:null}
+          </div></details>) : null}
+        {bestLine && !fighterCard ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
+        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={adjust} quickEdit={fighterCard?quickEdit:null} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
+        {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
+          {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={()=>startRest(nextI>=0?"Next: Set "+(nextI+1)+" of "+so.n:"Exercise complete")} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 118px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> REST · {mmss(restSecs)}</button>:null}
           {undoIndex>=0?<button data-testid="undo-last-set" onClick={()=>tap(undoIndex)} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 135px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}>UNDO SET {undoIndex+1}</button>:null}
         </div>:null}
+        {history?<WorkoutHistoryDetails history={history} mode={md} unit={unit} formatDate={fmtDate}/>:null}
+        {fighterCard&&bestLine?<div data-testid="best-set" style={{...mno,fontSize:FS.meta,color:C.warn,marginTop:9}}>★ {bestLine}</div>:null}
+        {fighterCard&&rampLine?<details className="o8-workout-disclosure" style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,fontWeight:700,minHeight:44,padding:"10px 0",cursor:"pointer"}}>Warm-up ramp</summary><div data-testid="lift-ramp" style={{...mno,fontSize:T3,color:C.chalk,lineHeight:1.5}}>{rampLine} · a minute between</div></details>:null}
         {nextI >= 0 ? <LogSet slot={slot} what="set" n={nextI + 1} text={label(nextI) + (sub ? " · " + String(card.n).split(",")[0] : "")} on={() => tap(nextI)} /> : null}
       </div>);
   } else if (card.kind === "out" || card.kind === "review") {
@@ -2168,15 +2190,15 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     <BigBtn on={() => (onPainStop ? onPainStop() : setE(painKey, { stop: 1 }))} c={C.oxide} label="Hurts more than 3 out of 10: stop it for today" s={{ marginTop: 22 }}>HURTS MORE THAN 3/10 · STOP IT</BigBtn>)) : null;
   return (
     <div data-gym-card={card.key}>
-      <CardHead name={card.n} pres={card.pres} part="top" sub={sub} tiles={!workoutContext} compact={!!workoutContext} lead={fighterCard && !painStopped ? <>{workoutContext}{fig ? <div className="o8-exercise-preview" data-testid="fighter-exercise-preview" style={{display:"flex",alignItems:"center",gap:12,border:"1px solid "+C.edge,borderRadius:RAD.l,padding:8,marginTop:12,background:C.card}}>
-        {<StudioInline key={fig.id} fig={fig} size={workoutContext?72:112} fallback={hasStill(fig)?<Still fig={fig} size={workoutContext?72:112}/>:<div style={{width:64,flexShrink:0,color:C.ash,textAlign:"center"}}><Icon n="play" size={32}/></div>}/>}
+      <CardHead name={card.n} pres={workoutContext?undefined:card.pres} part="top" sub={sub} tiles={!workoutContext} compact={!!workoutContext} lead={fighterCard && !painStopped ? <>{workoutContext}{fig ? <div className="o8-exercise-preview" data-testid="fighter-exercise-preview" style={{display:"flex",alignItems:"center",gap:8,border:"1px solid "+C.edge,borderRadius:RAD.m,padding:6,marginTop:8,background:C.card}}>
+        {<StudioInline key={fig.id} fig={fig} size={workoutContext?48:112} fallback={hasStill(fig)?<Still fig={fig} size={workoutContext?48:112}/>:<div style={{width:64,flexShrink:0,color:C.ash,textAlign:"center"}}><Icon n="play" size={32}/></div>}/>}
         <div style={{flex:1,minWidth:0,paddingRight:4}}>{workoutContext?null:<div className="o8-fighter-red" style={cap()}>EXERCISE DEMONSTRATION</div>}<ShowMeBtn on={()=>setSee(true)}/></div>
       </div>:null}</>:null} />
       {zone || null}
       {painStopped ? null : extra}
       {painStopped ? null : body}
       {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
-      <CardHead lib={card.lib} desc={card.desc} part="words" />
+      {workoutContext ? <details className="o8-workout-disclosure" data-testid="workout-coaching" style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,fontWeight:700,minHeight:44,padding:"10px 0",cursor:"pointer"}}>Coaching instructions</summary><div style={{...mno,fontSize:FS.body,color:C.chalk,lineHeight:1.45}}>{card.pres}</div><CardHead lib={card.lib} desc={card.desc} part="words" /></details>:<CardHead lib={card.lib} desc={card.desc} part="words" />}
       {fig && !painStopped && coloursNow(st && st.colours)!=="fighter" ? <ShowMeBtn on={() => setSee(true)} /> : null}
       {see && (see.id || fig) ? <ShowMe fig={see.id ? see : fig} onClose={() => setSee(false)} /> : null}
       {pain}
@@ -2213,6 +2235,7 @@ function Today(props) {
   } = props;
 
   const fighterLook = coloursNow(st.colours) === "fighter";
+  useEffect(() => { holdScreen("gym-session", !!(fighterLook && isToday && focus && page === "GYM")); return () => holdScreen("gym-session", false); }, [fighterLook,isToday,focus,page]);
   /* the log as it is now, for writes from inside a running timer */
   const logRef = useRef(log); logRef.current = log;
   /* (brief 62) the morning check opened by START SESSION hands on to the session, not back to its page */
@@ -2346,12 +2369,12 @@ function Today(props) {
   const checkLegacy = !!readyStored && !(checkStored || []).some((x) => x === "y" || x === "n");
   const checkOpen = isToday && !checkIsDone && !checkLegacy;
   const mCheck = Object.assign(im("m-check", C.cobalt, "The check", "5 yes / no", 1, "check",
-    { input: () => (
+    { input: (compact=false) => (
         <div>
-          <CheckTaps qs={CHECK_ALL} answers={checkA} setAnswers={(a) => setCheckA(a)} result={readNow.level} auto={q1 ? { 0: q1 } : null}
+          <CheckTaps compact={compact} qs={CHECK_ALL} answers={checkA} setAnswers={(a) => setCheckA(a)} result={compact && !checkIsDone && !ill ? "" : readNow.level} auto={q1 ? { 0: q1 } : null}
             line={ill ? ILL_LINE : (MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} notes={ill ? [ILL_TODAY, ILL_BACK] : rx.backInOff ? [BACK_IN_EASY] : null} />
           {illHint(readNow.over) && !ill ? <div data-testid="ill-hint" style={Object.assign({}, bdy, { fontSize: T3, color: C.warn, lineHeight: 1.45, marginTop: 10 })}>{illHint(readNow.over)}</div> : null}
-          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>All five, then NEXT. The session's loads come off these answers.</div> : null}
+          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>{compact?"Answer each question to reveal your training recommendation.":"All five, then NEXT. The session's loads come off these answers."}</div> : null}
         </div>) }), { done: checkIsDone || checkLegacy, mark: () => {}, need: isToday });
   /* MAKING WEIGHT: the scales start the morning, while the plan is on —
      and from the day the limit goes in, so the line's start has its
@@ -2946,8 +2969,9 @@ function Today(props) {
     const rWords = rLine.indexOf(" — ") > 0 ? rLine.slice(rLine.indexOf(" — ") + 3) : rLine;
     const mrec = morning[shownIso] || {};
     const has = (val) => val != null && String(val).trim() !== "";
-    const ready = { level: effReady, ill, on: () => openAt(mCheck),
-      line: ill ? "No training today" : rWords ? rWords.charAt(0).toUpperCase() + rWords.slice(1) : checkOpen ? "Answer the morning check" : "The morning check",
+    const ready = { level: fighterLook && checkOpen && !ill ? "" : effReady, ill, on: () => fighterLook && checkOpen && !ill ? showGymReadiness(null) : openAt(mCheck),
+      pending: fighterLook && checkOpen && !ill,
+      line: ill ? "No training today" : fighterLook && checkOpen ? "Readiness not completed" : rWords ? rWords.charAt(0).toUpperCase() + rWords.slice(1) : checkOpen ? "Answer the morning check" : "The morning check",
       nums: [has(mrec.hrv) ? "HRV " + String(mrec.hrv).trim() : null, has(mrec.rhr) ? "Resting heart rate " + String(mrec.rhr).trim() : null, has(mrec.kg) ? String(mrec.kg).trim() + " kg" : null].filter(Boolean) };
     const openPage = (k) => { setPage(k); if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); };
     const rows = (k) => <DayRows items={groups[k]} curId={isToday && cur ? cur.id : null}
@@ -3020,14 +3044,14 @@ function Today(props) {
           {fighterLook && page==="GYM" && isToday && hero.state!=="rest" ? <Card s={{padding:14,marginBottom:10}}>
             <div data-testid="gym-readiness" style={{scrollMarginTop:96}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><div><div style={cap(C.ash)}>TRAINING READINESS</div><div style={{...dsp,color:checkOpen?C.warn:effReady==="R"?C.bad:C.chalk,fontWeight:800,fontSize:FS.body,marginTop:5}}>{checkOpen?"Check outstanding":effReady==="R"?"Reduced or recovery session":effReady==="Y"?"Adjusted session":"Check complete"}</div></div>
-              {checkOpen&&!gymCheckOpen?<button onClick={()=>showGymReadiness(null)} style={{...dsp,minHeight:48,padding:"6px 12px",background:C.card2,color:C.chalk,border:"1px solid "+C.line,borderRadius:RAD.s,fontSize:FS.meta,fontWeight:800}}>CHECK</button>:null}</div>
-              {checkOpen&&gymCheckOpen?<div data-testid="gym-inline-check" style={{marginTop:12}}>{mCheck.input()}</div>:null}
+              </div>
+              {checkOpen&&gymCheckOpen?<div data-testid="gym-inline-check" style={{marginTop:12}}>{mCheck.input(true)}</div>:null}
               {!checkOpen&&gymCheckOpen?<BigBtn on={()=>openGymAt(sessList.find(x=>x.id===pendingGym.current&&!x.done)||gymNext)} c={C.accent} fill s={{marginTop:12}}>CONTINUE TO WORKOUT</BigBtn>:null}
             </div>
           </Card>:null}
-          {fighterLook ? <RestQuick onStart={openRestClock} /> : <RunningOrder sections={gymSections} />}
+          {<RunningOrder sections={gymSections} compact={fighterLook}/> }
           {worked.main.length ? <BodyMap main={worked.main} also={worked.also} title="What today works" compact={!fighterLook} feature={fighterLook} /> : null}
-          {fighterLook ? <RunningOrder sections={gymSections} /> : null}
+          
           <Targets targets={targets} />
           {gymOther.length ? <DayRows items={gymOther} curId={isToday && cur ? cur.id : null} onPick={(it) => fighterLook?openGymAt(it):openAt(it)}
             onTick={(it) => { if(fighterLook&&checkOpen&&!it.done){showGymReadiness(it);return;} const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} /> : null}
@@ -4420,11 +4444,15 @@ export default function App() {
 
   const dk = dayKey(shown.macro, shown.week, shown.day);
   const pdk = prevDayKey(shown.macro, shown.week, shown.day, L);
-  const weekStats = useMemo(() => { let g = 0, y = 0, r = 0, slow = 0, spr = 0, dn = 0, planned = 0;
-    DAYS.forEach((d) => { const rx = rxFor(shown.week, d); const k = dayKey(shown.macro, shown.week, d); const rv = readyMap[k]; if (rv === "G") g++; if (rv === "Y") y++; if (rv === "R") r++;
+  const weekStats = useMemo(() => { let g = 0, y = 0, r = 0, slow = 0, spr = 0, dn = 0, planned = 0, due=0, doneDue=0, pastDue=0, donePast=0, todayPlanned=false, todayDone=false;
+    const monday=monOf(shown.macro,shown.week);
+    DAYS.forEach((d,i) => { const rx = rxFor(shown.week, d); const k = dayKey(shown.macro, shown.week, d); const rv = readyMap[k]; if (rv === "G") g++; if (rv === "Y") y++; if (rv === "R") r++;
       if (boxMap[k] === "slow") slow++; if (sparMap[k]) spr++;
-      const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length; if (tot) { planned++; if ((done[k] || []).length >= tot) dn++; } });
-    return { g, y, r, slow, spar: spr, done: dn, planned }; }, [readyMap, boxMap, sparMap, done, shown.macro, shown.week, program, season, st.edge, st.lastTen, st.comeback]);
+      const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length; if (tot) { planned++; const completed=(done[k]||[]).length>=tot; if (completed) dn++;
+        const date=addDays(monday,i); if(date<=dayIso){due++;if(completed)doneDue++;} if(date<dayIso){pastDue++;if(completed)donePast++;}
+        if(date===dayIso){todayPlanned=true;todayDone=completed;}
+      } });
+    return {g,y,r,slow,spar:spr,done:dn,planned,due,doneDue,pastDue,donePast,todayPlanned,todayDone}; }, [readyMap,boxMap,sparMap,done,shown.macro,shown.week,program,season,st.edge,st.lastTen,st.comeback,dayIso,monOf]);
   const weekDoneMap = useMemo(() => { const out = {};
     const wks = MODE.mac ? segmentOf(seasonRow(vw.macro, vw.week)).map((r) => r.kw) : Array.from({ length: L }, (_, i) => i + 1);
     for (const w of wks) { let dn = 0, tot = 0;
@@ -4946,7 +4974,7 @@ export default function App() {
 
       <header className="o8-glass" style={{ borderBottom: "1px solid " + C.line, background: C.slab, position: "sticky", top: 0, zIndex: 30, paddingTop: "env(safe-area-inset-top)" }}>
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 20px 12px", paddingLeft: "max(20px, env(safe-area-inset-left))", paddingRight: "max(20px, env(safe-area-inset-right))", display: "flex", alignItems: "center", gap: 12 }}>
-          {coloursNow(st.colours) === "fighter" ? <img className="o8-brand" src={import.meta.env.BASE_URL + "icons/icon-512.png"} width="48" height="48" alt="Optimal Fighter" /> : null}
+          {coloursNow(st.colours) === "fighter" && tab==="today" && !dayPage ? <img className="o8-brand" src={import.meta.env.BASE_URL + "icons/icon-512.png"} width="40" height="40" alt="Optimal Fighter" /> : null}
           <div style={{ flex: 1, minWidth: 0 }}>
           {/* TODAY's line is the date; the programme and the week are in the week card under it, and said here for a screen reader */}
           <div style={Object.assign(cap(), { lineHeight: 1.35, overflowWrap: "anywhere" })}>{tab === "today" ? (isToday || preHome ? longDate(dayIso) : "Looking at another day") : <span data-testid="app-title">{headerTitle}</span>}</div>

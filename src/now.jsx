@@ -108,18 +108,18 @@ export function BigBtn({ children, on, c, fill, dis, label, s, pressed, main }) 
    bar-speed field sits under the sets of the first work set only.
    `prev(i)`: what set i was last time, or nothing. `next`: the row the
    LOG SET button will log. */
-export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, bests, branded }) {
-  const [open, setOpen] = useState(false);
+export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, bests, branded, quickEdit }) {
+  const [open, setOpen] = useState(false), [fast,setFast]=useState(false);
   return (
     <div className="o8-set-sheet" style={{ marginTop: 16 }}>
-      {branded?<div data-testid="workout-set-headings" style={{display:"grid",gridTemplateColumns:"32px minmax(0,1fr) minmax(0,1fr) 30px",gap:6,alignItems:"center",margin:"0 8px 5px",...mno,fontSize:FS.micro,fontWeight:700,color:C.ash}}><span>SET</span><span>PREVIOUS</span><span>TODAY</span><span/></div>:<div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>}
+      {branded?<div data-testid="workout-set-headings" style={{display:"grid",gridTemplateColumns:"32px minmax(0,1fr) minmax(0,1fr) 30px",gap:6,alignItems:"center",margin:"0 8px 5px",...mno,fontSize:FS.micro,fontWeight:700,color:C.ash}}><span>Set</span><span>Previous</span><span>Today</span><span/></div>:<div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {Array.from({ length: n }).map((_, i) => { const ok = !!(sets[i] && sets[i].ok), up = !ok && next === i, was = prev ? prev(i) : null;
           if(branded)return <button key={i} data-set-btn={i+1} data-set-logged={ok?"1":undefined} data-set-next={up?"1":undefined} onClick={()=>onTap(i)} aria-label={(ok?"Undo set ":"Set ")+(i+1)}
             style={{display:"grid",gridTemplateColumns:"32px minmax(0,1fr) minmax(0,1fr) 30px",gap:6,alignItems:"center",width:"100%",minHeight:66,textAlign:"left",padding:"8px",borderRadius:RAD.s,background:ok?soft(C.accent):C.raise,color:C.chalk,border:"1px solid "+(up?C.accent:ok?C.doneEdge:C.line),cursor:"pointer"}}>
             <span data-set-caption style={{...mno,fontSize:FS.body,fontWeight:800,color:C.ash}}>{i+1}</span>
             <span data-set-prev style={{...mno,fontSize:FS.meta,fontWeight:600,color:C.ash,overflowWrap:"anywhere"}}>{was||"—"}</span>
-            <span style={{minWidth:0}}><span data-set-label style={{...big,fontSize:FS.body,fontWeight:800,color:C.chalk,overflowWrap:"anywhere"}}>{label(i)}</span>{ok&&bests?.includes(i)?<span data-set-best style={{display:"block",...mno,fontSize:FS.micro,color:C.moss,fontWeight:800}}>NEW BEST</span>:null}</span>
+            <span style={{minWidth:0}}><span data-set-label style={{...big,fontSize:FS.body,fontWeight:800,color:C.chalk,overflowWrap:"anywhere"}}>{label(i)}</span>{ok&&bests?.includes(i)?<span data-set-best style={{display:"block",...mno,fontSize:FS.micro,color:C.warn,fontWeight:800}}>NEW BEST</span>:null}</span>
             <CheckDot ok={ok} size={28}/>
           </button>;
           return (
@@ -136,12 +136,16 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, b
               <CheckDot ok={ok} size={32} />
             </button>); })}
       </div>
+      {branded && quickEdit ? <div style={{marginTop:8}}>
+        <button data-testid="quick-adjust" onClick={()=>setFast(x=>!x)} aria-expanded={fast} style={{...dsp,minHeight:48,width:"100%",padding:"8px",border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}>{fast?"Done editing":"Adjust next set"}</button>
+        {fast?<div style={{marginTop:10}}>{quickEdit}</div>:null}
+      </div>:null}
       {adjust ? (
         <div style={{ marginTop: 10 }}>
-          <button onClick={() => setOpen(!open)} aria-expanded={open} style={Object.assign({}, dsp, { background: soft(C.ash), border: "none", color: C.chalk, fontSize: T3, fontWeight: 700, letterSpacing: .4, borderRadius: RAD.m, minHeight: 52, padding: "8px 18px", cursor: "pointer" })}>{open ? "CLOSE" : "ADJUST"}</button>
+          <button onClick={() => setOpen(!open)} aria-expanded={open} style={Object.assign({}, dsp, { background: soft(C.ash), border: "none", color: C.chalk, fontSize: T3, fontWeight: 700, letterSpacing: .4, borderRadius: RAD.m, minHeight: 52, padding: "8px 18px", cursor: "pointer" })}>{open ? "CLOSE" : branded?"Edit all sets":"ADJUST"}</button>
           {open ? <div className="rise" style={{ marginTop: 10 }}>{adjust}</div> : null}
         </div>) : null}
-      {speed ? <div style={{ marginTop: 14 }}>{speed}</div> : null}
+      {speed ? branded?<details className="o8-workout-disclosure" style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,fontWeight:700,color:C.chalk,cursor:"pointer",minHeight:44,padding:"10px 0"}}>Bar speed &amp; targets</summary>{speed}</details>:<div style={{marginTop:14}}>{speed}</div> : null}
     </div>);
 }
 

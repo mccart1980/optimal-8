@@ -10,7 +10,7 @@ const signed = (v) => (v>0?"+":v<0?"−":"") + Math.abs(round(v));
 const finite = (x) => x!=null && x!=="" && Number.isFinite(Number(x));
 const last = (xs) => xs[xs.length-1];
 const subStyle=()=>({...bdy,fontSize:FS.meta,lineHeight:1.35,color:C.ash});
-const colour=(k)=>k==="up"||k==="on"?C.moss:k==="down"?C.warn:C.ash;
+const colour=(k)=>k==="up"||k==="on"?C.good:C.ash;
 const describe = (m) => m && m.last ? (m.fmt?m.fmt(m.last.v):round(m.last.v))+(m.unit?" "+m.unit:"") : "—";
 const dateLabel = (r) => r?.d ? shortDate(r.d) : r?.week ? "Week "+r.week : null;
 function metricTile(id,title,icon,v,route) {
@@ -22,7 +22,7 @@ function metricTile(id,title,icon,v,route) {
   const eligiblePercent = ["strength","power","engine"].includes(id) && m.was && m.was.v>0 && m.unit!=="%";
   const delta=d==null?null:eligiblePercent? signed(d/m.was.v*100)+"%":signed(d)+(m.unit?" "+m.unit:"");
   const date=dateLabel(m.was);
-  return {id,title,icon,route,value:describe(m),label:id==="strength"?m.n+" working max":m.n,status:v.word,key:v.key,delta,deltaColour:m.move>0?C.moss:m.move<0?C.warn:C.ash,
+  return {id,title,icon,route,value:describe(m),label:id==="strength"?m.n+" working max":m.n,status:v.word,key:v.key,delta,deltaColour:m.move>0?C.good:C.ash,
     detail:m.was?"vs "+(date||"previous reading"):"Baseline only",values:(m.rows||[]).filter(x=>finite(x.v)).map(x=>Number(x.v)).slice(-12),measures:v.ms.filter(x=>x.last)};
 }
 function morningSeries(morning, field, today) {
@@ -75,6 +75,8 @@ export default function PerformanceCentre({lines,weights,body,morning,weekStats,
     metricTile("movement","Movement","move",vals.movement,"range"),
     physiqueTile(weights,body,today),recoveryTile(morning,today)];
   const complete=weekStats?.done||0, planned=weekStats?.planned||0;
+  const due=weekStats?.due??planned, doneDue=weekStats?.doneDue??complete, pastDue=weekStats?.pastDue??0, donePast=weekStats?.donePast??0;
+  const behind=Math.max(0,pastDue-donePast), status=!due?"Upcoming week":behind?behind+" earlier planned "+(behind===1?"day":"days")+" incomplete":"On track";
   const report=useMemo(()=>periodReport({log,isoOf,today,modeOf,bw,period}),[log,isoOf,today,modeOf,bw,period]);
   const active=tiles.find(x=>x.id===selected);
   const reportRows=[["Days with logged sets",report.now.days,report.was.days],["Sets logged",report.now.sets,report.was.sets],["Recorded load × reps",report.now.kg,report.was.kg," kg"]];
@@ -96,9 +98,9 @@ export default function PerformanceCentre({lines,weights,body,morning,weekStats,
       </button>)}
       <button type="button" data-performance="consistency" aria-expanded={selected==="consistency"} onClick={()=>setSelected(x=>x==="consistency"?null:"consistency")}
         style={{gridColumn:"1/-1",minWidth:0,textAlign:"left",padding:14,borderRadius:RAD.m,border:"1px solid "+(selected==="consistency"?C.accent:C.edge),background:C.card,color:C.chalk,cursor:"pointer"}}>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><div><div style={cap(C.accent)}>TRAINING CONSISTENCY</div><div style={{...dsp,fontSize:FS.lead,fontWeight:800,marginTop:5}}>{complete} / {planned||"—"} planned days</div><div style={subStyle()}>Completed in selected week</div></div><div style={{...big,color:C.chalk,fontSize:FS.title,fontWeight:800}}>{planned?Math.round(complete/planned*100)+"%":"—"}</div></div>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><div><div style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.accent}}>Training consistency</div><div data-testid="consistency-status" style={{...dsp,fontSize:FS.lead,fontWeight:800,marginTop:5,color:behind?C.chalk:C.good}}>{status}</div><div style={subStyle()}>{due?doneDue+" of "+due+" planned days due so far":"No training days due yet"}</div>{weekStats?.todayPlanned&&!weekStats.todayDone?<div style={subStyle()}>Today's planned day is still open</div>:null}</div><div style={{...big,color:C.chalk,fontSize:FS.lead,fontWeight:800,textAlign:"right"}}>{complete} / {planned||"—"}<div style={subStyle()}>Full week</div></div></div>
         <div role="progressbar" aria-label="Planned training days completed" aria-valuemax={planned||1} aria-valuenow={complete} style={{display:"flex",gap:4,marginTop:12}}>{Array.from({length:planned||1},(_,i)=><span key={i} style={{flex:1,height:6,borderRadius:9,background:i<complete?C.moss:C.line}}/>)}</div>
-        {selected==="consistency"?<div style={{...subStyle(),marginTop:8}}>Completed planned days, not individual sets.</div>:null}
+        {selected==="consistency"?<div style={{...subStyle(),marginTop:8}}>A day only counts when all planned work is completed. Sets and personal bests can be recorded before that day is complete. Future days do not count as missed.</div>:null}
       </button>
     </div>
     {active?<Details tile={active} onOpen={onOpen}/>:null}

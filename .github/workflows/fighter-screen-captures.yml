@@ -55,13 +55,13 @@ jobs:
           retention-days: 7
       - uses: actions/checkout@v5
         with:
-          ref: 7e3dd2c06bf244ddd48a46f3e5c152d2991ddf29
+          ref: ad800b43752e6252d43e956954e476a35f4ccee0
           path: baseline-review
       - name: Compile current deployed app locally
         run: |
           cd baseline-review
           ln -s ../node_modules node_modules
-          GITHUB_SHA=7e3dd2c06bf244ddd48a46f3e5c152d2991ddf29 ../node_modules/.bin/vite build
+          GITHUB_SHA=ad800b43752e6252d43e956954e476a35f4ccee0 ../node_modules/.bin/vite build
       - name: Prepare browser
         run: |
           npm install --prefix "$RUNNER_TEMP/fighter-review-tools" --no-save playwright@1.56.1
@@ -171,6 +171,9 @@ jobs:
                 if((await first.locator("[data-set-prev]").innerText())!=="105 kg × 5")throw new Error("Set-specific prior not displayed");
                 await page.getByTestId("log-set").click();
                 const dock=page.getByTestId("timer-dock");await dock.waitFor({state:"visible"});
+                await dock.getByRole("button",{name:"Open the timer",exact:true}).click();
+                await snap("rest");
+                await page.getByRole("button",{name:"MINIMISE",exact:true}).click();
                 await dock.getByRole("button",{name:"Close timer",exact:true}).click();
                 // Last week's sets are read-only. Undo reverses only a new log.
                 const second=active.getByTestId("undo-last-set");await second.click();
@@ -240,7 +243,8 @@ jobs:
                 await page.locator("#set-cycle").waitFor({state:"visible"});
                 await page.locator("#set-cycle").getByRole("button",{name:"TEST 20s",exact:true}).click();
                 await page.getByTestId("timer-full").waitFor({state:"visible"});
-                await page.getByRole("button",{name:"CLOSE TIMER",exact:true}).click();
+                await snap("rest-test");
+                await page.getByRole("button",{name:"MINIMISE",exact:true}).click();
                 const dock=page.getByTestId("timer-dock");
                 if(await dock.isVisible()) await dock.getByRole("button",{name:"Close timer",exact:true}).click();
               }

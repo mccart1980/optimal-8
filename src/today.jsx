@@ -27,7 +27,7 @@ export function Lines({ rows, colour }) {
 /* (brief 89) `auto`: { [i]: { a: "y" | "n", line } } — a question the app
    answers itself from a number already typed: its answer shown, and how,
    with nothing to tap */
-export function CheckTaps({ qs, answers, setAnswers, result, line, from, notes, auto }) {
+export function CheckTaps({ qs, answers, setAnswers, result, line, from, notes, auto, compact=false }) {
   const a = answers || [];
   const put = (i, val) => { const n = a.slice(); while (n.length < qs.length) n.push(""); n[i] = n[i] === val ? "" : val; setAnswers(n); buzz(15); };
   const fixed = (i) => (auto && auto[i] && (auto[i].a === "y" || auto[i].a === "n") ? auto[i] : null);
@@ -41,8 +41,8 @@ export function CheckTaps({ qs, answers, setAnswers, result, line, from, notes, 
         return (
         <div key={i} data-check-q={i} data-auto={f ? f.a : undefined} style={{ padding: "7px 0", borderBottom: "1px solid " + C.line }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={Object.assign({}, bdy, { flex: 1, minWidth: 0, fontSize: 18, fontWeight: 600, color: C.chalk, lineHeight: 1.35 })}>{q}</span>
-            <span style={{ width: 150, flexShrink: 0 }}>
+            <span style={Object.assign({}, bdy, { flex: 1, minWidth: 0, fontSize: compact?FS.meta:18, fontWeight: 600, color: C.chalk, lineHeight: 1.35 })}>{q}</span>
+            <span style={{ width: compact?112:150, flexShrink: 0 }}>
               {f ? (
                 <span style={{ display: "flex", background: soft(C.ash), borderRadius: RAD.m, padding: 4 }}>
                   <span data-testid="check-auto" style={Object.assign({}, dsp, { flex: 1, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: RAD.s, fontSize: FS.meta, fontWeight: 700, letterSpacing: .2,
@@ -51,7 +51,7 @@ export function CheckTaps({ qs, answers, setAnswers, result, line, from, notes, 
                 : <Seg opts={[["y", "YES", C.oxide], ["n", "NO", C.moss]]} val={a[i] || ""} on={(val) => put(i, val)} />}
             </span>
           </div>
-          {f && f.line ? <div data-testid="check-auto-line" style={Object.assign({}, bdy, { fontSize: 18, color: C.ash, lineHeight: 1.45, marginTop: 6 })}>{f.line}</div> : null}
+          {f && f.line ? <div data-testid="check-auto-line" style={Object.assign({}, bdy, { fontSize: compact?FS.meta:18, color: C.ash, lineHeight: 1.45, marginTop: 6 })}>{f.line}</div> : null}
         </div>); })}
       {result ? (
         <div style={{ background: C.ink, border: "1px solid " + ac, borderRadius: 10, padding: "10px 12px", marginTop: 12 }}>
