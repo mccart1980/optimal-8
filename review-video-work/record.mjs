@@ -8,9 +8,18 @@ const PREP = {...SPP,spp:false};
 const settings = {macroBase:1,iron:false,sound:true,soundMode:"loud",autoRest:true,medStage:1,breathStage:1,hardLevel:1,sitLen:30,v12:true,v16:true,start:"2026-10-26",imStart:"2026-10-26",rangeStart:"2026-10-26",levelStart:"2026-10-26",program:"prep",easyPeak:"180",theme:"dark",welcome:false,plans:[{from:"2026-10-26",made:"2026-10-25",inputs:PREP},{from:"2026-11-02",made:"2026-11-01",inputs:{...SPP,restart:true}}],season:SPP};
 
 const b=await chromium.launch({headless:true,ignoreDefaultArgs:["--mute-audio"],executablePath:"/usr/bin/google-chrome",args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--disable-background-timer-throttling","--disable-renderer-backgrounding"]});
-const ctx=await b.newContext({viewport:{width:960,height:1200},deviceScaleFactor:1,hasTouch:true,colorScheme:"dark",timezoneId:"Europe/London",serviceWorkers:"block",...(FAST?{}:{recordVideo:{dir:OUT+"/recordings",size:{width:960,height:1200}}})});
+const ctx=await b.newContext({viewport:{width:960,height:1200},deviceScaleFactor:1,hasTouch:true,colorScheme:"dark",timezoneId:"Europe/London",serviceWorkers:"block"});
 const page=await ctx.newPage();page.setDefaultTimeout(10000);
 const origin=Date.now();
+const frames=[];const screen=await ctx.newCDPSession(page);let frameIndex=0;
+mkdirSync(OUT+"/recordings",{recursive:true});
+screen.on("Page.screencastFrame",async evt=>{
+ try{await screen.send("Page.screencastFrameAck",{sessionId:evt.sessionId});const ts=evt.metadata.timestamp?evt.metadata.timestamp*1000:Date.now();
+ const file=String(frameIndex++).padStart(6,"0")+".jpg";writeFileSync(OUT+"/recordings/"+file,Buffer.from(evt.data,"base64"));frames.push({file,t:ts});
+ }catch(e){console.log("Screencast",e.message)}
+});
+await screen.send("Page.startScreencast",{format:"jpeg",quality:88,maxWidth:960,maxHeight:1200,everyNthFrame:1});
+
 const errors=[];
 page.on("pageerror",e=>{errors.push(e.message);console.log("PAGE ERROR",e.message)});
 await ctx.addInitScript(({settings})=>{
@@ -70,6 +79,7 @@ async function stage(title,note,wait=0){
  console.log("STAGE",stageCount,title);
  await page.evaluate(({title,note})=>{document.querySelector("#step").textContent=title;document.querySelector("#note").textContent=note},{title,note});
  if(wait)await pause(wait);
+ await page.screenshot({path:OUT+"/stage-"+String(stageCount).padStart(2,"0")+".png"});
 }
 const both=async(fn)=>(async()=>{await fn(0);await fn(1)})();
 async function click(l){await l.scrollIntoViewIfNeeded({timeout:10000});await l.click({timeout:10000});}
@@ -183,11 +193,11 @@ try{
 }catch(e){console.log("FAIL",String(e),e.stack);await page.screenshot({path:OUT+"/failure.png"});process.exitCode=1}
 finally {
  const audio=[];
- for(const frame of page.frames().filter(x=>/:(4173|4174)\//.test(x.url()))){
+ try{for(const frame of page.frames().filter(x=>/:(4173|4174)\//.test(x.url()))){
   let a=await frame.evaluate(async()=>{const all=window.__reviewAudio||[];const out=[];for(const o of all){if(o.rec.state!=="inactive"){await new Promise(r=>{o.rec.onstop=r;o.rec.stop()})}const blob=new Blob(o.parts,{type:"audio/webm"});const raw=await blob.arrayBuffer();let bin="";const data=new Uint8Array(raw);for(let i=0;i<data.length;i+=8192)bin+=String.fromCharCode(...data.subarray(i,i+8192));out.push({start:o.start,base64:btoa(bin),bytes:blob.size})}return out});
   const side=frame.url().includes(":4173/")?"current":"proposal";
   for(let i=0;i<a.length;i++){const file=side+"-"+i+".webm";writeFileSync(OUT+"/"+file,Buffer.from(a[i].base64,"base64"));audio.push({file,start:a[i].start,bytes:a[i].bytes});}
- }
+ }}catch(e){console.log("Audio extraction failed",String(e))}
  writeFileSync(OUT+"/timing.json",JSON.stringify({origin,stages,audio,errors},null,2));
- const video=page.video();await ctx.close();if(video)console.log("VIDEO",await video.path());await b.close();
+ await screen.send("Page.stopScreencast").catch(()=>{});writeFileSync(OUT+"/frames.json",JSON.stringify(frames));console.log("Captured frames:",frames.length);await ctx.close();await b.close();
 }
