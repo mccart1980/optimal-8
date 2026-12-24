@@ -1,3 +1,4 @@
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import { openWholeDay } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
@@ -51,7 +52,7 @@ function wholeDay() {
   return [...document.querySelectorAll("[data-flow-name]")];
 }
 const row = (name) => { const r = wholeDay().find((e) => e.getAttribute("data-flow-name") === name); if (!r) throw new Error("no row " + name); return r; };
-const pick = (name) => { fireEvent.click(row(name).querySelectorAll("button")[1]); return screen.getByTestId("now-card"); };
+const pick = (name) => { openExerciseRow(row(name)); return screen.getByTestId("now-card"); };
 /* the rows ticked, leaving out the morning check, answered for every test */
 const ticked = () => wholeDay().filter((e) => /^Untick/.test(e.querySelector("button").getAttribute("aria-label"))).map((e) => e.getAttribute("data-flow-name")).filter((n) => n !== "The check");
 const nowRow = () => { const r = wholeDay().find((e) => / · NOW/.test(e.textContent)); return r ? r.getAttribute("data-flow-name") : null; };

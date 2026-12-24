@@ -1,3 +1,4 @@
+import { openExerciseRow, openWholeDay } from "./revised-test-navigation.jsx";
 import { openSettingsSection } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
@@ -43,10 +44,10 @@ const tab = (n) => fireEvent.click(within(visibleTabs()).getByRole("button", { n
 /* FOOD opens on TODAY (brief 34); the set plan's menu is MEALS */
 const meals = () => fireEvent.click(screen.getByRole("button", { name: "MEALS" }));
 function pickIn(chapterName, name) {
-  { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
-  const chapter = screen.getByText(chapterName).closest("[data-chapter]");
-  if (!within(chapter).queryByText(name)) fireEvent.click(within(chapter).getByRole("button", { expanded: false }));
-  fireEvent.click(within(chapter).getByText(name));
+  openWholeDay();
+  const chapter=document.querySelector('[data-page="'+chapterName+'"]');
+  const row=[...(chapter||document).querySelectorAll('[data-flow-name]')].find(el=>el.dataset.flowName===name);
+  openExerciseRow(row);
 }
 
 describe("making weight, in the app", () => {

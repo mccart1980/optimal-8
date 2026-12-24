@@ -1,3 +1,4 @@
+import { checkPrevious } from "./revised-test-navigation.jsx";
 import { setButton } from "./revised-test-navigation.jsx";
 import { openWholeDay } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
@@ -93,7 +94,7 @@ describe("Sunday's swaps on the screen", () => {
   it("the side bend shows Tuesday's last weights, from before the trim", async () => {
     await at(2026, 12, 13, live(), { "o8s-log": { "mSw4-tue-s_sidebend": { sets: [set("16", "12"), set("16", "12")], n: "Dumbbell Side Bend", d: "2026-11-24" } } });
     const card = pick("Dumbbell Side Bend");
-    expect(within(card).getByTestId("last-time").textContent).toMatch(/Tue,? 24 Nov · 16 kg × 12 · 12/);
+    checkPrevious(card,"16 kg",[12,12],"24 Nov");
   });
 
   /* the skull crusher and Sunday's cable raise were to show their new cues on Sunday 13 December; THE CUTS, started early, took

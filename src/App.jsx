@@ -3233,9 +3233,12 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
         const detail = !sl&&!blank&&pieces.length>1?pieces.slice(1).join(" — "):description;
         return {d,di,n,tot,full,sl,blank,sess,rxd,date,description,focus,detail,now: !!date && !current.pre && date===dayIso};
       });
-  const dayCards = dayRows.map(({d,di,n,tot,full,sl,blank,sess,rxd,date,now,description,focus,detail}) => (
+  const dayCards = dayRows.map(({d,di,n,tot,full,sl,blank,sess,rxd,date,now,description,focus,detail}) => {
+    const minutes = sl || blank ? "" : !MODE.camp && d === "sat" && rx.test ? "TEST DAY" : Math.round(num((lens || {})[d]) > 0 ? num(lens[d]) : dayMinutes(d, rxd)) + (rxd.comeback ? " MIN · COMEBACK" : " MIN");
+    const dayHeading = (sess ? sess.n : DSH[d]) + (date ? " · " + shortDate(date) : "") + (sess && sess.pm ? " · PM" : "");
+    return (
           <Card key={d} s={{ padding: 0, opacity: blank ? .6 : 1, ...(fighter ? {marginBottom:8,border:"1px solid "+(now?C.accent:C.line)} : {}) }}>
-            <button onClick={() => openDay(d)} style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, textAlign: "left", background: "transparent", border: "none", padding: "14px 12px 14px 16px", cursor: "pointer", minHeight: 64 }}>
+            <button onClick={() => openDay(d)} data-week-session={d} aria-label={dayHeading + (minutes ? ", " + minutes : "") + ", " + description} style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, textAlign: "left", background: "transparent", border: "none", padding: "14px 12px 14px 16px", cursor: "pointer", minHeight: 64 }}>
               {fighter ? <span style={{width:46,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,alignSelf:"stretch",minHeight:56,borderRadius:RAD.m,background:now?soft(C.accent):C.card2,color:now?C.accent:C.ash}}>
                 <span style={Object.assign({},mno,{fontSize:FS.micro,fontWeight:700})}>{d.toUpperCase()}</span>
                 <span style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,color:now?C.accent:C.chalk})}>{date?parseISO(date).getDate():di+1}</span>
@@ -3243,7 +3246,7 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
               <span style={{ flex: 1, minWidth: 0 }}>
                 <div style={fighter ? {display:"flex",flexDirection:"column",gap:3} : { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                   <span style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{fighter?focus:(sess ? sess.n : DSH[d])}{row && !fighter ? " · " + shortDate(addDays(row.mon, di)) : ""}{sess && sess.pm ? " · PM" : ""}</span>
-                  <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: fighter ? "normal" : "nowrap" })}>{sl || blank ? "" : !MODE.camp && d === "sat" && rx.test ? "TEST DAY" : Math.round(num((lens || {})[d]) > 0 ? num(lens[d]) : dayMinutes(d, rxd)) + (rxd.comeback ? " MIN · COMEBACK" : " MIN")}</span>
+                  <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: fighter ? "normal" : "nowrap" })}>{minutes}</span>
                 </div>
                 <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, marginTop: 4, lineHeight: 1.4 },fighter?{display:"-webkit-box",WebkitBoxOrient:"vertical",WebkitLineClamp:3,overflow:"hidden"}:{})}>{fighter?detail:description}</div>
               </span>
@@ -3253,7 +3256,7 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
               </span>
               <span aria-hidden="true" style={{ color: C.ring, flexShrink: 0 }}><Icon n="right" size={18} w={2.2} /></span>
             </button>
-          </Card>));
+          </Card>); });
   const planned = dayRows.filter(x=>x.tot>0), finished=planned.filter(x=>x.full).length;
   const visualWeek = <div data-testid="fighter-week-calendar">
     <Card s={{padding:0,overflow:"hidden"}}>

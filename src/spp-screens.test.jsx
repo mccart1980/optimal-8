@@ -1,3 +1,4 @@
+import { checkPrevious } from "./revised-test-navigation.jsx";
 import { openSettingsSection } from "./revised-test-navigation.jsx";
 import { setButton } from "./revised-test-navigation.jsx";
 import { openWholeDay } from "./revised-test-navigation.jsx";
@@ -174,7 +175,7 @@ describe("the weight box", () => {
   it("week 1: type the weight once, the sets read it, the log keeps it; none on the squat or the leg raises", async () => {
     await at(2026, 11, 2, live());
     const card = pick("Romanian Deadlift");
-    expect(within(card).queryByTestId("last-time")).toBe(null);
+    expect(within(card).getByTestId("workout-previous")).toHaveTextContent("—");
     fireEvent.change(within(card).getByTestId("weight-box").querySelector("input"), { target: { value: "60" } });
     expect(card.querySelector("[data-set-btn='1']").textContent).toMatch(/60 kg × 8/);
     fireEvent.click(setButton(card,1));
@@ -188,7 +189,7 @@ describe("the weight box", () => {
   it("week 2: last time's sets, the box starts at them, the nudge when every set hit the top of the range, and NUMBERS", async () => {
     await at(2026, 11, 9, live(), { "o8s-log": seed });
     let card = pick("Romanian Deadlift");
-    expect(within(card).getByTestId("last-time").textContent).toMatch(/^Last time · Mon,? 2 Nov · 60 kg × 8 · 8 · 8$/);
+    checkPrevious(card,"60 kg",[8,8,8],"2 Nov");
     expect(within(card).getByTestId("weight-box").querySelector("input").value).toBe("60");
     expect(within(card).queryByTestId("step-up")).toBe(null);
     card = pick("Seated Leg Curl");
@@ -206,7 +207,7 @@ describe("set by set", () => {
   const live = () => base({ autoRest: false, plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP });
   const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
   const wbox = (card) => within(card).getByTestId("weight-box").querySelector("input");
-  const reps = (card, i, r) => { if (!within(card).queryByLabelText("SET 1 REPS")) fireEvent.click(within(card).getByRole("button", { name: "ADJUST" })); fireEvent.change(within(card).getByLabelText("SET " + i + " REPS"), { target: { value: r } }); };
+  const reps = (card, i, r) => { const edit=card.querySelector("[data-set-btn='"+i+"'] button"); if(edit.getAttribute("aria-expanded")!=="true")fireEvent.click(edit); fireEvent.change(within(within(card).getByTestId("quick-set-edit")).getByLabelText("Reps", {exact:true}), { target: { value: r } }); };
   const logOf = (end) => { const L = JSON.parse(localStorage.getItem("o8s-log") || "{}"); const k = Object.keys(L).find((x) => x.endsWith(end)); return k ? L[k] : null; };
   const DOWN = (n) => "Set " + n + " fell short of the reps: take the smallest step off. Change the weight above, and the sets still to do take it.";
   const UP = (n) => "Set " + n + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it.";
@@ -221,7 +222,7 @@ describe("set by set", () => {
     expect(within(card).getByTestId("set-nudge").textContent).toBe(DOWN(1));
     fireEvent.change(wbox(card), { target: { value: "8" } });
     expect(within(card).queryByTestId("set-nudge")).toBe(null);
-    expect(within(card).getByLabelText("SET 2 KG").value).toBe("8");
+    expect(card.querySelector("[data-set-btn='2'] [data-set-label]")).toHaveTextContent("8 kg");
     expect(card.querySelector("[data-set-btn='1']").textContent).toMatch(/10 kg × 13/);
     expect(card.querySelector("[data-set-btn='2']").textContent).toMatch(/8 kg × 15/);
     fireEvent.click(setButton(card,2));
@@ -678,7 +679,7 @@ describe("the landmine presses, the side neck raise and the medicine-ball drops"
       "mSw1-tue-s_ohp": { sets: [{ ok: true, w: "40", r: "6" }], n: "Standing Overhead Press", d: "2026-11-03" } };
     await at(2026, 11, 10, live(), { "o8s-log": seed });
     const card = pick("One-Arm Landmine Press");
-    expect(within(card).getByTestId("last-time").textContent).toMatch(/^Last time · Tue,? 3 Nov · \+20 kg × 8 · 8 · 8$/);
+    checkPrevious(card,"+20 kg",[8,8,8],"3 Nov");
     expect(within(card).getByTestId("weight-box").querySelector("input").value).toBe("20");
     expect(within(card).queryByTestId("step-up")).toBe(null);
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Progress" }));
@@ -750,12 +751,12 @@ describe("Tuesday's landmine rotation", () => {
     const set = (w, r) => ({ ok: true, w, r });
     await at(2026, 11, 17, live(), { "o8s-log": { "mSw2-sat-s_landrot": { sets: [set("10", "8"), set("10", "8"), set("10", "7")], n: "Landmine rotation", d: "2026-11-14" } } });
     let card = pick("Landmine Rotation");
-    expect(within(card).getByTestId("last-time").textContent).toMatch(/^Last time · Sat,? 14 Nov · \+10 kg × 8 · 8 · 7$/);
+    checkPrevious(card,"+10 kg",[8,8,7],"14 Nov");
     expect(within(card).getByTestId("weight-box").querySelector("input").value).toBe("10");
     cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true");
     await at(2026, 11, 21, live(), { "o8s-log": { "mSw3-tue-s_landrot": { sets: [set("12.5", "7"), set("12.5", "7"), set("12.5", "6")], n: "Landmine rotation", d: "2026-11-17" } } });
     card = pick("Landmine Rotation");
-    expect(within(card).getByTestId("last-time").textContent).toMatch(/^Last time · Tue,? 17 Nov · \+12\.5 kg × 7 · 7 · 6$/);
+    checkPrevious(card,"+12.5 kg",[7,7,6],"17 Nov");
     expect(within(card).getByTestId("weight-box").querySelector("input").value).toBe("12.5");
   });
   it("a red morning: the landmine press comes off, the rotation stays; two sets in weeks 4, 8 and test week, after the chins from 14 December (THE CUTS)", async () => {
@@ -1642,7 +1643,7 @@ describe("the trim, from Monday 30 November", () => {
     expect(from(rows, "Medicine-Ball Drops", 3)).toEqual(["Medicine-Ball Drops", "Lying Neck Curl + Lying Neck Extension", "EZ-Bar Curl + Overhead Triceps Extension"]);
     const card = pick("Lying Neck Curl + Lying Neck Extension");
     expect(pres(card)[0]).toBe("back to back · 45 s after each pair");
-    expect(within(card).getAllByTestId("last-time")[0].textContent).toMatch(/^Last time · Mon,? 16 Nov · 5 kg × 18 · 16 · 15$/);
+    checkPrevious(card.querySelectorAll("[data-pair-part]")[0]||card,"5 kg",[18,16,15],"16 Nov");
     expect(within(card).getAllByTestId("weight-box")[0].querySelector("input").value).toBe("5");
     again();
     await at(2026, 11, 29, live());
@@ -1685,7 +1686,7 @@ describe("THE CUTS, from Monday 14 December (brief 51)", () => {
   const prepNow = () => base({ plans: [{ from: "2026-11-30", made: "2026-11-29", inputs: PREP }], season: PREP });
   const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
   const week = () => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); };
-  const dayRows = () => [...document.querySelectorAll("button")].map((b) => b.textContent.replace(/\s+/g, " ").trim()).filter((t) => /^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|SATURDAY|SUNDAY) ·/.test(t));
+  const dayRows = () => [...document.querySelectorAll("[data-week-session]")].map((b) => b.getAttribute("aria-label").replace(/, (\d+ MIN), /, "$1")).filter((t) => /^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|SATURDAY|SUNDAY) ·/.test(t));
   const mins = () => dayRows().map((t) => Number((t.match(/(\d+) MIN/) || [])[1]));
   it("the week view: each morning shorter from 14 December, by the minutes the cuts take out; the week before as it was", async () => {
     await at(2026, 12, 14, live());
@@ -1781,7 +1782,7 @@ describe("THE EARLY START: the changes of Monday 14 December from Friday 11 Dece
   const live = (x) => base(Object.assign({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }, { from: "2026-11-02", made: "2026-11-01", inputs: Object.assign({}, SPP, { restart: true }) }], season: SPP }, x || {}));
   const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
   const week = () => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "This week" })); };
-  const dayRows = () => [...document.querySelectorAll("button")].map((b) => b.textContent.replace(/\s+/g, " ").trim()).filter((t) => /^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|SATURDAY|SUNDAY) ·/.test(t));
+  const dayRows = () => [...document.querySelectorAll("[data-week-session]")].map((b) => b.getAttribute("aria-label").replace(/, (\d+ MIN), /, "$1")).filter((t) => /^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|SATURDAY|SUNDAY) ·/.test(t));
   const presOf = (name) => within(pick(name)).getByTestId("card-pres").textContent;
   const SAT = ["Warm-up", "Flying Sprints, Outside", "The movement block", "Single-leg seated calf raise, slow", "Single-leg leg extension, slow", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow",
     "Medicine-Ball Chest Pass + Rotational Scoop Throw", "Bench Throw (Smith)", "One-Arm Landmine Push Press", "The 4 × 4 Intervals", "Pull-Up", "Landmine Rotation", "Hanging Leg Raise", "Copenhagen lifts", "Star side plank"];

@@ -50,3 +50,17 @@ export function setButton(card,n,undo=false){
   }
   return within(card).getByRole("button",{name:(undo?"Undo set ":"Set ")+n,exact:true});
 }
+
+/* Check the actual revised previous-training panel and its per-set history. */
+export function checkPrevious(card,weight,reps,date){
+  const context=within(card).getByTestId("workout-context");
+  const value=within(context).getByTestId("workout-previous");
+  if(value.textContent.trim()!==weight)throw new Error("Previous weight: "+value.textContent+", expected "+weight);
+  if(!context.textContent.includes(date))throw new Error("Missing previous date: "+date);
+  const detail=card.querySelectorAll("details");
+  const history=[...detail].find(e=>e.querySelector("summary")?.textContent==="Exercise history");
+  if(!history)throw new Error("Missing exercise history");
+  if(!history.open)fireEvent.click(history.querySelector("summary"));
+  for(const [i,r] of reps.entries())if(!history.textContent.includes("Set "+(i+1)+": "+weight+" × "+r))throw new Error("Previous set "+(i+1)+" missing: "+history.textContent);
+  return context;
+}

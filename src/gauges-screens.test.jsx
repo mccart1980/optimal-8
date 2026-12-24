@@ -1,3 +1,4 @@
+import { openExerciseRow } from "./revised-test-navigation.jsx";
 import { openSettingsSection } from "./revised-test-navigation.jsx";
 import { openWholeDay } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
@@ -46,7 +47,7 @@ function pick(name) {
   wholeDay();
   const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === name);
   if (!row) throw new Error("no row " + name + " in " + wholeDay().join(" | "));
-  fireEvent.click(row.querySelectorAll("button")[1]);
+  openExerciseRow(row);
   return nowCard();
 }
 /* every session ticked, Monday to Sunday, in the cycle's weeks 1 to n */

@@ -1,3 +1,4 @@
+import { openExerciseRow, openWholeDay } from "./revised-test-navigation.jsx";
 import { setButton } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
@@ -33,12 +34,9 @@ async function mount(at, extra) {
 
 /* open the whole day and make one row the NOW card */
 function pick(name) {
-  { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
-  const chapter = screen.getByText("GYM").closest("[data-chapter]");
-  /* (brief 100) the gym page's running order names the parts too: the row to tap is in the list itself */
-  const row = () => within(chapter).queryAllByText(name).find((e) => !e.closest('[data-testid="running-order"]'));
-  if (!row()) fireEvent.click(within(chapter).getByRole("button", { expanded: false }));
-  fireEvent.click(row());
+  openWholeDay();
+  const row=[...document.querySelectorAll('[data-flow-name]')].find(el=>el.dataset.flowName===name);
+  openExerciseRow(row);
 }
 
 describe("TODAY — one thing at a time", () => {
@@ -128,7 +126,7 @@ describe("TODAY — one thing at a time", () => {
     pick("Trap Bar Deadlift");
     expect(screen.getAllByTestId("bar-speed")).toHaveLength(1);
     { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
-    fireEvent.click(within(screen.getByText("GYM").closest("[data-chapter]")).getByText("Nordic Curls"));
+    fireEvent.click(within(document.querySelector('[data-page="GYM"]')).getByText("Nordic Curls"));
     expect(screen.queryByTestId("bar-speed")).not.toBeInTheDocument();
     // bodyweight work: reps, never kilos
     expect(screen.getByTestId("card-pres").textContent).not.toMatch(/kg/);
@@ -181,7 +179,7 @@ describe("TODAY — one thing at a time", () => {
     fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
     fireEvent.click(screen.getByRole("button", { name: "WED" }));
     // another day opens on its session, every row with its prescription
-    const gymOf = () => screen.getByText("GYM").closest("[data-chapter]");
+    const gymOf = () => document.querySelector('[data-page="GYM"]');
     expect(within(gymOf()).getByText("Trap Bar Deadlift")).toBeInTheDocument();
     expect(within(gymOf()).getByText("SLOW LOWERING · 3 × 5 · 125 kg · Rest 2:30 · lateral raises × 15 in it, then sit")).toBeInTheDocument();
     expect(screen.getByTestId("day-label").textContent).toBe("WED 7 JAN");
@@ -208,7 +206,7 @@ describe("TODAY — one thing at a time", () => {
     const first = screen.getByTestId("card-name").textContent;
     fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
     fireEvent.click(screen.getByRole("button", { name: "THU" }));
-    fireEvent.click(within(screen.getByText("GYM").closest("[data-chapter]")).getByText("Split Squat, Rear Foot Elevated"));
+    fireEvent.click(within(document.querySelector('[data-page="GYM"]')).getByText("Split Squat, Rear Foot Elevated"));
     expect(screen.getByTestId("now-label").textContent).toMatch(/^THU · /);
     expect(screen.getByTestId("card-name").textContent).toBe("Split Squat, Rear Foot Elevated");
     expect(screen.getByTestId("card-lib").textContent).toBe(libFor("Split squat, rear foot elevated")[0].text);
@@ -256,7 +254,7 @@ describe("the safety corrections, on the cards", () => {
     expect(settingsKey().tbdl).toBe(172.5);
     /* the back-off sets read the new working max */
     { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
-    expect(within(screen.getByText("GYM").closest("[data-chapter]")).getByText("2 × 2 · 147.5 kg · Rest 2:30")).toBeInTheDocument();
+    expect(within(document.querySelector('[data-page="GYM"]')).getByText("2 × 2 · 147.5 kg · Rest 2:30")).toBeInTheDocument();
   });
 
   it("the velocity rule: the mean of the two fastest reps; 5% off on one slow reading; 2.5% on only after two fast sessions running", async () => {

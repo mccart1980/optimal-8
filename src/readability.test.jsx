@@ -1,3 +1,4 @@
+import { checkPrevious } from "./revised-test-navigation.jsx";
 import { setButton } from "./revised-test-navigation.jsx";
 import { openWholeDay } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
@@ -136,18 +137,16 @@ describe("the food on its own page", () => {
 });
 
 describe("the working weight", () => {
-  it("big, first, with last time straight under it", async () => {
+  it("big working weight, with previous training prominently above the sets", async () => {
     await at(2026, 11, 9, live(), { "o8s-log": seed });
     const card = pick("Romanian Deadlift");
     const wb = within(card).getByTestId("weight-box");
     expect(within(wb).getByText("WORKING WEIGHT (KG)")).toBeInTheDocument();
     expect(box(card).value).toBe("60");
     expect(box(card).style.fontSize).toBe("32px");
-    const last = within(wb).getByTestId("last-time");
-    expect(last.textContent).toMatch(/^Last time · Mon,? 2 Nov · 60 kg × 8 · 8 · 8$/);
-    /* the box comes before last time */
-    expect(box(card).compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(last.style.fontSize).toBe("22px");
+    const last = checkPrevious(card,"60 kg",[8,8,8],"2 Nov");
+    expect(last.compareDocumentPosition(box(card)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(parseInt(within(last).getByTestId("workout-previous").style.fontSize,10)).toBeGreaterThanOrEqual(22);
   });
   it("a weight far from last time's is asked about once; the set logs either way", async () => {
     await at(2026, 11, 9, live(), { "o8s-log": seed });
@@ -250,7 +249,7 @@ describe("the best set", () => {
     await at(2026, 11, 9, live(), { "o8s-log": hist });
     const card = pick("Romanian Deadlift");
     /* 70 × 6 is worth more than 60 × 8 */
-    expect(within(card).getByTestId("best-set").textContent).toMatch(/^★ Best · 70 kg × 6 · Sat,? 7 Nov$/);
+    expect(within(card).getByTestId("best-set").textContent).toMatch(/^★ Best logged set · 70 kg × 6 · 7 Nov$/);
     const marked = () => [...card.querySelectorAll("[data-set-btn]")].filter((b) => b.querySelector("[data-set-best]")).map((b) => b.getAttribute("data-set-btn"));
     /* last time was 70 and 65: the box starts at 70. 60 × 8 doesn't beat the best */
     expect(box(card).value).toBe("70");
