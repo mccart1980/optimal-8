@@ -1,0 +1,53 @@
+import React from "react";
+import {describe,it,expect,vi,afterEach} from "vitest";
+import {render,screen,cleanup,fireEvent,within,waitFor} from "@testing-library/react";
+import {Welcome} from "./welcome.jsx";
+import {profileSetup,currentMonday} from "./athlete-setup.js";
+import App from "./App.jsx";
+import {createNativeStorage} from "./native-storage.js";
+const saved=window.storage;
+afterEach(()=>{cleanup();vi.unstubAllEnvs();vi.useRealTimers();window.storage=saved;localStorage.clear()});
+describe("native new athlete setup",()=>{
+ it("validates Monday and ordered meal break times",()=>{
+   expect(currentMonday(new Date(2026,11,24))).toBe("2026-12-21");
+   const p={start:"2026-12-28",breaks:["08:30","13:15"],boxDays:{tue:true,thu:false,unknown:true}};
+   expect(profileSetup(p,"2026-12-21")).toEqual({start:"2026-12-28",breaks:["08:30","13:15"],boxDays:{tue:1}});
+   expect(()=>profileSetup({...p,start:"2026-12-27"},"2026-12-21")).toThrow(/Monday/);
+   expect(()=>profileSetup({...p,breaks:["14:00","08:00"]},"2026-12-21")).toThrow(/in order/);
+ });
+ it("keeps new athlete setup optional and does not reuse another athlete's maxes",async()=>{
+   vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
+   const onRun=vi.fn(),onMaxes=vi.fn(),done=vi.fn();
+   render(<Welcome st={{start:"2026-12-21",breaks:["09:00","12:30"],colours:"fighter"}} upd={()=>{}} maxes={{}} onMaxes={onMaxes} onRun={onRun} onRestore={()=>{}} onDone={done}/>);
+   const w=()=>within(screen.getByTestId("welcome"));
+   expect(w().getByTestId("welcome-dots").getAttribute("aria-label")).toBe("Step 1 of 5");
+   fireEvent.click(w().getByRole("button",{name:"GET STARTED"}));
+   fireEvent.click(w().getByRole("button",{name:/Prep/}));
+   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+   expect(onRun).not.toHaveBeenCalled();
+   fireEvent.change(w().getByLabelText("Programme starts on Monday"),{target:{value:"2026-12-28"}});
+   fireEvent.change(w().getByLabelText("Meal break 1"),{target:{value:"08:30"}});
+   fireEvent.click(w().getByRole("button",{name:"Tue boxing"}));
+   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+   expect(onRun).toHaveBeenCalledWith("prep",{start:"2026-12-28",breaks:["08:30","12:30"],boxDays:{tue:1}});
+   expect(w().getByText("Your working maxes")).toBeTruthy();
+   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+   expect(onMaxes).not.toHaveBeenCalled();fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));expect(done).toHaveBeenCalled();
+ });
+ it("saves a second athlete's native setup through the actual app and keeps logs empty",async()=>{
+   vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
+   let disk={};window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
+   render(<App/>);const welcome=await screen.findByTestId("welcome"),w=()=>within(welcome);
+   fireEvent.click(w().getByRole("button",{name:"GET STARTED"}));
+   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+   fireEvent.change(w().getByLabelText("Programme starts on Monday"),{target:{value:"2026-12-28"}});
+   fireEvent.click(w().getByRole("button",{name:"Fri boxing"}));
+   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+   fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));
+   await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).welcome).toBe(false));
+   const s=JSON.parse(disk["o8s-settings"]);expect(s.start).toBe("2026-12-28");expect(s.plans[0].inputs.spp).toBe(true);expect(s.boxDays).toEqual({fri:1});expect(s.colours).toBe("fighter");
+   expect(JSON.parse(disk["o8s-log"]||"{}")).toEqual({});
+   expect(JSON.parse(disk["o8s-maxes"]||"{}")).toEqual({});
+ });
+});

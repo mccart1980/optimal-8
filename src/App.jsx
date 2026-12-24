@@ -35,6 +35,7 @@ import { workoutSummary, isoPlus } from "./summary.js";
 import { parseFighterBackup } from "./backup-check.js";
 import { NativeAccountPanel } from "./native-account-ui.jsx";
 import { NativeHealthPanel } from "./native-health.jsx";
+import { NativePrivacyPanel } from "./native-privacy.jsx";
 import { WorkoutSummary } from "./summary-ui.jsx";
 import { CardHead, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
 import { weightOff, weightAsk } from "./cardwords.js";
@@ -3984,7 +3985,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
   const groups = [
     ["Essentials",[["look","Appearance","Colours, text size, light or dark","gear"],["sound","Sound","Boxing cues and sound tests","sound"],["cycle","Rest clock","Automatic rest and timer test","timer"],["backup","Backup","Save or restore your records","inbox"]]],
     ["Training",[["season","Season","Fight and programme settings","flag"],["day","Daily schedule","Session times, work breaks","calendar"],["speed","Bar speed","Velocity and loading","bolt"],["measure","Measurements","Heart rate and measurement options","heart"],["range","Range and Move","Movement and mobility","move"],["calis","Calisthenics","Progressions and levels","body"]].concat(current?.row?.program==="spp"?[]:[["edge","The edge","Prep and camp options","bar"]])],
-    ["Data and app",[["app","App version","Check for updates","help"],["reset","Reset","Manage app data","gear"]]]
+    ["Data and app",[["app","App version","Check for updates","help"],["reset","Reset","Manage app data","gear"]].concat(import.meta.env.MODE==="native"?[["privacy","Privacy and safety","Your records, Health and purchases","help"]]:[])]
   ];
   const soundTrials = (<div style={fighterSettings?{marginBottom:16}:undefined}>
         <div style={{ marginTop: 14 }}><Eye>Try the boxing timekeeper</Eye></div>
@@ -4224,6 +4225,8 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <Btn small s={{ width: "100%", marginTop: 12 }} on={async () => { setNewer("Looking…"); setNewer(CHECK_SAID[await checkNow()]); }}>CHECK FOR AN UPDATE NOW</Btn></>}
         {newer ? <Note c={C.chalk} s={{ fontSize: FS.meta }}><span data-testid="update-said">{newer}</span></Note> : null}
         </SetCard>
+
+        {import.meta.env.MODE==="native" ? <SetCard hidden={category!=="privacy"} id="privacy" title="Privacy and safety">{category==="privacy"?<NativePrivacyPanel/>:null}</SetCard> : null}
 
         <SetCard hidden={fighterSettings && category!=="reset"} id="reset" title="Reset">
         <Note c={C.chalk} s={{ marginTop: 0, marginBottom: 12 }}>{confirm ? "This wipes every tick, weight, number and photo on this phone, and it can't be undone." : "Wipes everything on this phone and starts the app from new. Export a backup first."}</Note>
@@ -5113,8 +5116,8 @@ export default function App() {
       <style>{FONTS + ACT_CSS}</style>
       <span ref={probeRef} className="o8-probe" aria-hidden="true">A</span>
       {loaded && st.welcome ? <Welcome st={st} upd={(p) => setSt(Object.assign({}, st, p))} maxes={maxesKept} onMaxes={setMaxes} onRestore={importData}
-          onRun={(k) => { const from = defaultStart(), inputs = Object.assign({ booked: false }, FIGHT_DEFAULTS, { classic: false, spp: k === "spp" });
-            setSt(Object.assign({}, st, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
+          onRun={(k,profile) => { const from = profile?.start || defaultStart(), inputs = Object.assign({ booked: false }, FIGHT_DEFAULTS, { classic: false, spp: k === "spp" });
+            setSt(Object.assign({}, st, profile ? {start:from,breaks:profile.breaks,boxDays:profile.boxDays} : {}, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
           onDone={() => setSt(Object.assign({}, st, { welcome: false }))} /> : null}
       {T.t ? <TimerFull T={T} rounds={isRounds} fighter /> : null}
       {plates !== null && plates !== undefined ? <Plates kg={plates} onClose={() => setPlates(null)} /> : null}

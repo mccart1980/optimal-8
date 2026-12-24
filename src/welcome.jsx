@@ -1,4 +1,7 @@
 import React, { useRef, useState } from "react";
+import {BOXING_DAYS,currentMonday,profileSetup} from "./athlete-setup.js";
+import {NativeAccountPanel} from "./native-account-ui.jsx";
+import {getNativeAccountRuntime} from "./native-account-runtime.js";
 import { C, soft, dsp, bdy, mno, RAD, Icon, Btn, Seg, Fld, Note, Lab, CheckDot, TEXT_STEPS, THEME_STEPS, num } from "./ui.jsx";
 
 /* ================================================================
@@ -34,12 +37,17 @@ const POINTS = [
 ];
 
 export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
+  const native=import.meta.env.MODE==="native",total=native?5:4;
   const [step, setStep] = useState(0);
+  const [profile,setProfile]=useState({start:st.start||currentMonday(),breaks:st.breaks||["09:00","12:30"],boxDays:st.boxDays||{}});
+  const [accountOpen,setAccountOpen]=useState(false);
+  const accountRuntime=native?getNativeAccountRuntime():null;
   const [run, setRun] = useState("spp");
   const [mx, setMx] = useState({ squat: "", bench: "", tbdl: "" });
   const [msg, setMsg] = useState("");
   const fileRef = useRef(null);
-  const next = () => setStep(step + 1);
+  const next = () => {setMsg("");setStep(step + 1);};
+  const saveProfile=()=>{try{onRun(run,profileSetup(profile));next();}catch(e){setMsg(e.message);}};
   const H = ({ children }) => <h1 style={Object.assign({}, dsp, { margin: "0 0 8px", fontSize: 28, fontWeight: 800, letterSpacing: -.5, lineHeight: 1.12, color: C.chalk })}>{children}</h1>;
   const P = ({ children }) => <p style={Object.assign({}, bdy, { margin: "0 0 18px", fontSize: 18, lineHeight: 1.45, color: C.ash })}>{children}</p>;
   const saveMaxes = () => { const out = {}; ["squat", "bench", "tbdl"].forEach((k) => { const n = num(String(mx[k]).replace(",", ".")); if (n > 0) out[k] = n; });
@@ -50,8 +58,8 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
         <div style={{ display: "flex", alignItems: "center", minHeight: 48, marginBottom: 6 }}>
           {step > 0 ? <button onClick={() => setStep(step - 1)} aria-label="Back a step" style={{ width: 48, height: 48, borderRadius: 999, border: "none", cursor: "pointer", padding: 0, background: soft(C.ash), color: C.chalk, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={22} w={2.6} /></button> : null}
           <div style={{ flex: 1 }} />
-          <div data-testid="welcome-dots" aria-label={"Step " + (step + 1) + " of 4"} style={{ display: "flex", gap: 6 }}>
-            {[0, 1, 2, 3].map((i) => <span key={i} style={{ width: i === step ? 22 : 8, height: 8, borderRadius: 999, background: i === step ? C.brass : C.ring, transition: "width .25s ease, background-color .25s ease" }} />)}
+          <div data-testid="welcome-dots" aria-label={"Step " + (step + 1) + " of " + total} style={{ display: "flex", gap: 6 }}>
+            {Array.from({length:total},(_,i)=>i).map((i) => <span key={i} style={{ width: i === step ? 22 : 8, height: 8, borderRadius: 999, background: i === step ? C.brass : C.ring, transition: "width .25s ease, background-color .25s ease" }} />)}
           </div>
         </div>
 
@@ -80,6 +88,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
                 const r = new FileReader(); r.onerror = () => setMsg("That file couldn't be read.");
                 r.onload = () => { try { const txt = String(r.result || ""), d = JSON.parse(txt); if (!d || typeof d !== "object" || !d.st) throw new Error("not a backup"); onRestore(txt); } catch (err) { setMsg("That file isn't a Fighter backup."); } };
                 r.readAsText(f); }} />
+            {accountRuntime?<><Btn c={C.ash} s={{width:"100%",marginTop:10}} on={()=>setAccountOpen(v=>!v)}>I HAVE AN ACCOUNT</Btn>{accountOpen?<NativeAccountPanel runtime={accountRuntime}/>:null}</>:null}
             {msg ? <Note c={C.oxide} s={{ textAlign: "center" }}>{msg}</Note> : null}
           </div>) : null}
 
@@ -99,10 +108,32 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
               </button>); })}
             <Note s={{ marginTop: 4 }}>A fight booked? Put the date in More → Settings once you're in, and the app builds the camp back from it.</Note>
             <div style={{ flex: 1, minHeight: 18 }} />
-            <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={() => { onRun(run); next(); }}>CONTINUE</Btn>
+            <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={() => { if(!native)onRun(run); next(); }}>CONTINUE</Btn>
           </div>) : null}
 
-        {step === 2 ? (
+        {native && step === 2 ? (
+          <div key="native-profile" className="rise" style={{flex:1,display:"flex",flexDirection:"column"}}>
+            <H>Set up your week</H>
+            <P>Choose when your programme starts and how the training day fits your routine. Your programme's exercises and progression stay as written.</P>
+            <div style={{background:C.card,border:"1px solid "+C.line,borderRadius:RAD.l,padding:16}}>
+              <label style={{display:"block"}}><Lab>Programme starts on Monday</Lab><input aria-label="Programme starts on Monday" type="date" min={currentMonday()} value={profile.start} onChange={e=>setProfile({...profile,start:e.target.value})} style={{width:"100%",minHeight:52,fontSize:18,color:C.chalk,background:C.raise,border:"1px solid "+C.line,borderRadius:RAD.s,padding:8,boxSizing:"border-box"}}/></label>
+              <Note>Pick this Monday or a future Monday. The session start time can be changed on Today.</Note>
+              <Lab>Usual meal or work breaks</Lab>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                {profile.breaks.map((v,i)=><label key={i} style={{...bdy,fontSize:14,color:C.ash}}>Break {i+1}<input aria-label={"Meal break "+(i+1)} type="time" value={v} onChange={e=>setProfile({...profile,breaks:profile.breaks.map((x,j)=>i===j?e.target.value:x)})} style={{width:"100%",minHeight:48,fontSize:18,color:C.chalk,background:C.raise,border:"1px solid "+C.line,borderRadius:RAD.s,padding:6,boxSizing:"border-box"}}/></label>)}
+              </div>
+              <div style={{marginTop:16}}><Lab>Boxing evenings (if any)</Lab></div>
+              <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                {BOXING_DAYS.map(d=><button key={d} type="button" aria-pressed={!!profile.boxDays[d]} aria-label={d[0].toUpperCase()+d.slice(1)+" boxing"} onClick={()=>setProfile({...profile,boxDays:{...profile.boxDays,[d]:!profile.boxDays[d]}})} style={{minWidth:44,minHeight:44,border:"1px solid "+C.line,borderRadius:RAD.s,background:profile.boxDays[d]?C.accent:C.raise,color:profile.boxDays[d]?C.on:C.chalk,fontSize:14}}>{d.toUpperCase()}</button>)}
+              </div>
+              <Note>Leave unselected if you are not boxing. More → Settings lets you change these later.</Note>
+            </div>
+            {msg?<Note c={C.oxide}>{msg}</Note>:null}
+            <div style={{flex:1,minHeight:18}}/>
+            <Btn c={C.brass} fill s={{width:"100%",minHeight:58,fontSize:18}} on={saveProfile}>CONTINUE</Btn>
+          </div>) : null}
+
+        {step === (native?3:2) ? (
           <div key="s2" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <H>Your working maxes</H>
             <P>Every load in the app is worked out from these. A working max is your heaviest clean set of 3, with one or two reps left in you, × 1.08. It is never a best single.</P>
@@ -118,7 +149,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
             <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={saveMaxes}>CONTINUE</Btn>
           </div>) : null}
 
-        {step === 3 ? (
+        {step === (native?4:3) ? (
           <div key="s3" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <H>Make it yours</H>
             <P>How it looks and sounds. All of it is in More → Settings afterwards.</P>
