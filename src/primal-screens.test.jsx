@@ -74,7 +74,10 @@ describe("the mornings: the movement block", () => {
     ["Easy bike", "Wrist rocks", "The bear line", "The squat line", "Cossack squats", "three easy box jumps"].forEach((n, i, a) => { expect([n, t.indexOf(n) >= 0]).toEqual([n, true]); if (i) expect(t.indexOf(n)).toBeGreaterThan(t.indexOf(a[i - 1])); });
     expect(t).toMatch(/The bear line\s*2 × 10 m · or 30 s each\s*LEVEL 1 OF 6 — Bear walk: on hands and feet, knees bent and off the floor/);
     expect(t).toMatch(/The squat line\s*2 × 10 m · or 30 s each\s*LEVEL 1 OF 7 — Low walk: hands at your chest/);
-    expect(t).toMatch(/Wrist rocks\s*10 with your fingers forward · 10 with your fingers turned back\s*On all fours, palms flat, arms straight\./);
+    const wrist=within(b).getByRole("button",{name:"Tick Wrist rocks",exact:true}).parentElement;
+    expect(wrist).toHaveTextContent("10 with your fingers forward · 10 with your fingers turned back");
+    fireEvent.click(within(wrist).getByText("How to move"));
+    expect(within(wrist).getByText(/On all fours, palms flat, arms straight/)).toBeVisible();
   });
   it("a line shows the level it's on: the bear line at level 3 is the low tiger crawl", async () => {
     await at(2026, 12, 15, live(), { "o8s-log": { "move-lv": { lv: { pm_bear: 3, pm_crab: 2 } } } });

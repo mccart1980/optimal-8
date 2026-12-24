@@ -107,12 +107,12 @@ function sweep() {
 const HOME = ["Primal practice => wrist_prep", "RANGE => s9090"];
 
 describe("SHOW ME on a gym card", () => {
-  it("Monday: the squat has it, under its words; and every exercise of the morning has its own (brief 55)", async () => {
+  it("Monday: the squat has it, above its coaching words; and every exercise of the morning has its own (brief 55)", async () => {
     await at(2027, 2, 15);
     const card = pick("Back Squat");
     const b = within(card).getByTestId("showme-open"), gym = card.querySelector("[data-gym-card]");
     expect(gym.contains(b)).toBe(true);
-    within(card).getAllByTestId("card-lib").forEach((w) => expect(w.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
+    within(card).getAllByTestId("card-lib").forEach((w) => expect(b.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
     const before = gym.textContent;
     expect(figures(card)).toEqual(["squat"]);
     expect(gym.textContent).toBe(before);

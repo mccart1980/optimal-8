@@ -47,6 +47,11 @@ try {
    await go("Train");await page.locator('[data-page="GYM"]').waitFor({state:"visible"});
    await go("Today");await page.getByTestId("fighter-day-shortcuts").waitFor();
    assert(JSON.stringify((await stored(page,"settings")).plans)===JSON.stringify(before),id+" "+palette+" unchanged training plan");
+   if(palette==="silver"){
+    await page.reload({waitUntil:"load"});await page.getByTestId("fighter-day-shortcuts").waitFor();
+    assert(await page.evaluate(()=>document.documentElement.dataset.colours)==="silver",id+" explicit Silver persisted after reload");
+    assert(JSON.stringify((await stored(page,"settings")).plans)===JSON.stringify(before),id+" unchanged programme after reopening");
+   }
   }
   if(lift){
    await chooseSettings();await page.getByTestId("colours-pick").getByRole("button",{name:"SILVER"}).click();

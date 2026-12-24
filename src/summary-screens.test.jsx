@@ -96,7 +96,7 @@ describe("the morning's numbers, said and used", () => {
 
 describe("END WORKOUT and the summary", () => {
   it("the session's last card, once its sets are in, says END WORKOUT; it keeps the time and opens the summary", async () => {
-    const log = Object.assign(benchLog(), { "mSw7-tue-s_csrow": { sets: S(32, 8), n: "Chest-supported dumbbell row", d: "2027-02-16" },
+    const log = Object.assign(benchLog(), { "mSw7-tue-actual-start": {at:"03:30",ts:new Date(2027,1,16,3,30).getTime(),d:"2027-02-16"}, "mSw7-tue-s_csrow": { sets: S(32, 8), n: "Chest-supported dumbbell row", d: "2027-02-16" },
       "mSw7-tue-s_dip": { sets: S(10, 6), n: "Weighted dip", d: "2027-02-16" } });
     await at(5, 30, { "o8s-done": Object.assign(ticks(), { "mSw7-tue": ["A", "K", "C", "J", "H", "I", "G"] }), "o8s-ready": { "mSw7-tue": "G" }, "o8s-log": log });
     pick("Chest-Supported Row + Weighted Dip");
@@ -104,11 +104,11 @@ describe("END WORKOUT and the summary", () => {
     vi.setSystemTime(new Date(2027, 1, 16, 5, 32, 0));
     fireEvent.click(bar().querySelector(".o8-next"));
     /* the end time is written just after the tap (after the card's own writes), and the title and the time follow it */
-    await waitFor(() => expect(screen.getByTestId("summary-title").textContent).toBe("WORKOUT DONE"));
-    expect(screen.getByTestId("summary-headline").textContent).toBe("A new best set today.");
-    expect(screen.getByTestId("sum-time").textContent).toMatch(/^Time122 min03:30 to 05:32$/);
+    await waitFor(() => expect(screen.getByTestId("summary-title").textContent).toBe("SESSION ENDED"));
+    expect(screen.getByTestId("summary-headline").textContent).toBe("1 estimated strength best today.");
+    expect(screen.getByTestId("sum-time").textContent).toMatch(/Time122 minFrom session start · 03:30 to 05:32/);
     expect(screen.getByTestId("sum-bests").textContent).toMatch(/^New bests1/);
-    expect(screen.getByTestId("summary-bests").textContent).toMatch(/Bench Press/);
+    expect(screen.getByTestId("summary-bests").textContent).toMatch(/Bench press/i);
     expect([...document.querySelectorAll("[data-ach]")].map((e) => e.getAttribute("data-ach"))).toContain("best");
     expect(screen.getByTestId("sum-graph-bench").getAttribute("data-chart-points")).toBe("7");
     await waitFor(() => expect(saved("o8s-log")["mSw7-tue-wkend"].at).toBe("05:32"));
@@ -118,7 +118,7 @@ describe("END WORKOUT and the summary", () => {
     fireEvent.click(document.querySelector('[data-tile="GYM"]'));
     expect(screen.getByTestId("hero-go").textContent).toBe("WORKOUT SUMMARY");
     fireEvent.click(screen.getByTestId("hero-go"));
-    expect(screen.getByTestId("summary-title").textContent).toBe("WORKOUT DONE");
+    expect(screen.getByTestId("summary-title").textContent).toBe("SESSION ENDED");
   });
 
   it("END WORKOUT on the GYM page with exercises left asks first; KEEP GOING keeps going; END ANYWAY opens the summary", async () => {
@@ -134,7 +134,7 @@ describe("END WORKOUT and the summary", () => {
     fireEvent.click(end());
     fireEvent.click(within(screen.getByTestId("end-ask")).getByRole("button", { name: "END ANYWAY" }));
     expect(screen.getByTestId("workout-summary")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId("summary-title").textContent).toBe("WORKOUT DONE"));
+    await waitFor(() => expect(screen.getByTestId("summary-title").textContent).toBe("SESSION ENDED"));
     await waitFor(() => expect(saved("o8s-log")["mSw7-tue-wkend"].at).toBe("04:40"));
   });
 });

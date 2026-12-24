@@ -1,3 +1,4 @@
+import { openExerciseRow, openWholeDay } from "./revised-test-navigation.jsx";
 import { openSettingsSection } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
@@ -97,7 +98,7 @@ describe("the calisthenics lines each programme trains", () => {
 
 describe("a tab opens at its top", () => {
   it("PROGRESS from a page scrolled down opens at the top, and tapping it again goes back to the top", async () => {
-    await at(2027, 2, 15, spp());
+    await at(2027, 2, 15, spp(), {"o8s-ready":{"mSw1-mon":"G"}});
     scrollable();
     fireEvent.click(tile("GYM"));
     window.scrollTo(0, 900);
@@ -117,7 +118,7 @@ describe("a tab opens at its top", () => {
 
 describe("a page keeps its place", () => {
   it("back from a card opened on the GYM page lands where you left it — by the arrow and by DAY", async () => {
-    await at(2027, 2, 15, spp());
+    await at(2027, 2, 15, spp(), {"o8s-ready":{"mSw1-mon":"G"}});
     scrollable();
     fireEvent.click(tile("GYM"));
     expect(y()).toBe(0);
@@ -125,7 +126,7 @@ describe("a page keeps its place", () => {
     const at0 = y();
     expect(at0).toBeGreaterThan(400);
     const row = document.querySelector('[data-page="GYM"] [data-flow-id]');
-    fireEvent.click(within(row).getAllByRole("button")[1]);
+    openExerciseRow(row);
     expect(screen.getByTestId("now-card")).toBeInTheDocument();
     window.scrollTo(0, 0);
     fireEvent.click(screen.getByRole("button", { name: "Back to the page" }));
@@ -134,9 +135,9 @@ describe("a page keeps its place", () => {
     /* the same by DAY, from further down */
     window.scrollTo(0, 1100);
     const at1 = y();
-    fireEvent.click(within(document.querySelector('[data-page="GYM"] [data-flow-id]')).getAllByRole("button")[1]);
+    openExerciseRow(document.querySelector('[data-page="GYM"] [data-flow-id]'));
     window.scrollTo(0, 0);
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
     expect(shown()).toEqual(["GYM"]);
     expect(Math.abs(y() - at1)).toBeLessThan(3);
     /* a page opened afresh from the day starts at its top */

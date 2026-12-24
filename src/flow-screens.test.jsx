@@ -81,10 +81,10 @@ describe("the gym: NEXT looks, DONE ticks", () => {
     pick("The movement block");
     expect(nextName()).toBe("NEXT");
     fireEvent.click(barBtn("NEXT"));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/· 2 OF \d+$/);
+    expect(screen.getByTestId("card-progress").textContent).toMatch(/Exercise 2 of \d+/);
     expect(nextName()).toBe("NEXT");
     fireEvent.click(barBtn("NEXT"));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/· 3 OF \d+$/);
+    expect(screen.getByTestId("card-progress").textContent).toMatch(/Exercise 3 of \d+/);
     expect(ticked()).toEqual([]);
     /* the session list shows nothing done either */
     pick(g[2]); fireEvent.click(screen.getByRole("button", { name: "SESSION LIST" }));
@@ -101,7 +101,7 @@ describe("the gym: NEXT looks, DONE ticks", () => {
     expect(within(bar()).queryByTestId("log-set")).toBeNull();
     expect(nextName()).toBe("DONE");
     fireEvent.click(barBtn("DONE"));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/· 3 OF \d+$/);
+    expect(screen.getByTestId("card-progress").textContent).toMatch(/Exercise 3 of \d+/);
     expect(ticked()).toEqual(["Kneeling Jump into Box Jump"]);
     /* the movement block: its rows all ticked, and the button is DONE */
     const mb = pick("The movement block");
@@ -150,12 +150,13 @@ describe("the place holds", () => {
     expect(onCard()).toBe(jumps);
     expect(ticked()).toEqual(["Kneeling Jump into Box Jump"]);
     expect(nowRow()).toBe("Kneeling Jump into Box Jump");
-    /* HOME's session button: CONTINUE, onto that card */
+    /* Gym session CONTINUE preserves a card deliberately reopened for review. */
+    openWholeDay();
     expect(screen.getByTestId("hero-go").textContent).toBe("CONTINUE");
     fireEvent.click(screen.getByTestId("hero-go"));
     expect(onCard()).toBe(jumps);
     /* another tab and back */
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Food" }));
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Today" }));
     expect(nowRow()).toBe("Kneeling Jump into Box Jump");
@@ -278,10 +279,10 @@ describe("where the app opens (brief 59)", () => {
     await at(2026, 12, 14, 9);
     pick("Kneeling Jump into Box Jump");
     /* going in is timed too */
-    expect(store("o8s-view")).toEqual({ d: "2026-12-14", focus: true, page: null, at: Date.now() });
+    expect(store("o8s-view")).toEqual({ d: "2026-12-14", focus: true, page: "GYM", at: Date.now() });
     vi.setSystemTime(new Date(2026, 11, 14, 9, 35, 0));
     vis("hidden");
-    expect(store("o8s-view")).toEqual({ d: "2026-12-14", focus: true, page: null, at: Date.now() });
+    expect(store("o8s-view")).toEqual({ d: "2026-12-14", focus: true, page: "GYM", at: Date.now() });
     vi.setSystemTime(new Date(2026, 11, 14, 9, 50, 0));
     vis("visible");
     expect(card()).not.toBe(null);
@@ -294,11 +295,11 @@ describe("where the app opens (brief 59)", () => {
     await reopen();
     expect(onDayPage()).toBe(true);
   });
-  it("the step card's way back says DAY, and takes you to the day page with the tabs", async () => {
+  it("the Gym step card's back arrow returns to the Gym page with the tabs", async () => {
     await at(2026, 12, 14, 9);
     pick("Kneeling Jump into Box Jump");
-    const b = screen.getByRole("button", { name: "WHOLE DAY" });
-    expect(b.textContent).toBe("DAY");
+    const b=within(screen.getByTestId("action-bar")).getByRole("button",{name:"Back to the page"});
+    expect(b).toHaveAttribute("aria-label","Back to the page");
     expect(b.querySelector("svg")).not.toBe(null);
     fireEvent.click(b);
     expect(onDayPage()).toBe(true);

@@ -390,7 +390,7 @@ describe("rotation and the trunk", () => {
     expect(screen.queryByTestId("timer-title")).toBe(null);
     fireEvent.click(setButton(parts[1],1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:00");
-    expect(parts[1].querySelector("[data-set-btn='1']").textContent).toMatch(/10$/);
+    expect(parts[1].querySelector("[data-set-btn='1'] [data-set-label]").textContent).toMatch(/10$/);
   });
 });
 
@@ -1103,11 +1103,11 @@ describe("Optimal Fighter · Move · the tendon work, from Monday 23 November", 
     let card = pick("Achilles pushes");
     expect(pres(card)).toEqual(["5 × 4 each leg · 3 s on, 3 s off · 8 out of 10, the first two weeks · Rest while the other leg pushes"]);
     expect(card.textContent).toMatch(/On the Smith machine, with the safety stops set just above the bar so it can't rise\./);
-    expect(btns(card)).toEqual(["SET 14", "SET 24", "SET 34", "SET 44", "SET 54"]);
+    expect([...card.querySelectorAll("[data-set-btn]")].map(x=>[x.dataset.setBtn,x.querySelector("[data-set-label]").textContent])).toEqual([["1","4"],["2","4"],["3","4"],["4","4"],["5","4"]]);
     expect(modes(card)).toEqual(["bw:s_achpush:reps"]);
     fireEvent.click(setButton(card,1));
     expect(screen.queryByTestId("timer-title")).toBe(null);
-    expect(JSON.parse(localStorage.getItem("o8s-log"))["mSw4-mon-s_achpush"].sets[0]).toEqual({ ok: true, r: "4" });
+    expect(JSON.parse(localStorage.getItem("o8s-log"))["mSw4-mon-s_achpush"].sets[0]).toEqual({ ok: true, r: "4", loggedAt:Date.now() });
     card = pick("Knee pushes");
     expect(modes(card)).toEqual(["bw:s_kneepush:reps"]);
     expect(card.textContent).toMatch(/the start position set so your knee is bent to a right angle, and the pin at the bottom of the stack/);
@@ -1134,7 +1134,7 @@ describe("Optimal Fighter · Move · the tendon work, from Monday 23 November", 
     expect(rows.indexOf("RANGE")).toBe(rows.indexOf("The upper pushes") + 1);
     let card = pick("Copenhagen lifts");
     expect(levels(card)).toEqual(["LEVEL 1 OF 3 — Knee on the bench"]);
-    expect(btns(card)).toEqual(["SET 14", "SET 24"]);
+    expect([...card.querySelectorAll("[data-set-btn]")].map(x=>[x.dataset.setBtn,x.querySelector("[data-set-label]").textContent])).toEqual([["1","4"],["2","4"]]);
     fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("0:20");
     fireEvent.click(screen.getByRole("button", { name: "Close timer" }));
@@ -1654,19 +1654,20 @@ describe("the trim, from Monday 30 November", () => {
   it("THIS WEEK: the week of 30 November says the flying sprints are Saturday's, outside, and its days read the trim's lines and minutes; the week of 23 November reads as it did", async () => {
     await at(2026, 12, 1, live());
     let week = thisWeek();
+    const weekSessions=()=>[...document.querySelectorAll("[data-week-session]")].map(b=>b.getAttribute("aria-label")).join(" ").replace(/MIN, /g,"MIN");
     expect(week).toMatch(/Flying sprints \(Sat, outside\)4 × 20 m flat out/);
-    expect(week).toMatch(/79 MINLower strength — box jumps, the lower pushes, the squat, then Romanian deadlifts, Bulgarian split squats, calves and leg raises, the dead bug and woodchop, then the rear delts/);
-    expect(week).toMatch(/96 MINUpper strength — rotational throws, then bench and weighted chin-ups, the landmine press and landmine rotations, then the bursts and the pressure rounds, then rows, dips and the ab wheel/);
-    expect(week).toMatch(/83 MINPhysique A — /);
-    expect(week).toMatch(/102 MINLower power — the sled and jumps, trap bar jumps and the scoop throw, /);
-    expect(week).toMatch(/124 MINUpper power — flying sprints outside, the lower pushes, /);
-    expect(week).toMatch(/103 MINPhysique B — shoulders, traps and cable crunches, the neck, arms and calves/);
+    expect(weekSessions()).toMatch(/79 MINLower strength — box jumps, the lower pushes, the squat, then Romanian deadlifts, Bulgarian split squats, calves and leg raises, the dead bug and woodchop, then the rear delts/);
+    expect(weekSessions()).toMatch(/96 MINUpper strength — rotational throws, then bench and weighted chin-ups, the landmine press and landmine rotations, then the bursts and the pressure rounds, then rows, dips and the ab wheel/);
+    expect(weekSessions()).toMatch(/83 MINPhysique A — /);
+    expect(weekSessions()).toMatch(/102 MINLower power — the sled and jumps, trap bar jumps and the scoop throw, /);
+    expect(weekSessions()).toMatch(/124 MINUpper power — flying sprints outside, the lower pushes, /);
+    expect(weekSessions()).toMatch(/103 MINPhysique B — shoulders, traps and cable crunches, the neck, arms and calves/);
     again();
     await at(2026, 11, 24, live());
     week = thisWeek();
     expect(week).toMatch(/Flying sprints \(Thu\)2 × 20 m flat out/);
-    expect(week).toMatch(/MINLower power — the sled, flying sprints and jumps, trap bar jumps, the lower pushes, /);
-    expect(week).toMatch(/MINUpper power — the lower pushes, then throws, bench throws and the landmine push press, then bench and back for size, the hip pair and landmine rotations, then the 4 × 4/);
+    expect(weekSessions()).toMatch(/MINLower power — the sled, flying sprints and jumps, trap bar jumps, the lower pushes, /);
+    expect(weekSessions()).toMatch(/MINUpper power — the lower pushes, then throws, bench throws and the landmine push press, then bench and back for size, the hip pair and landmine rotations, then the 4 × 4/);
   });
 
   it("a Saturday trained on the trim's page counts every card, the moved ones under their own letters", async () => {

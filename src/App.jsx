@@ -2851,7 +2851,7 @@ function Today(props) {
   /* the morning after a fight, the head check is not left for HOME to offer: the day opens on its card */
   const headFirst = isToday && !!cur && cur.id === "m-head";
   useEffect(() => { if (headFirst && !focus) setFocus(true); }, [headFirst]);
-  const go = (id) => { setPick(id); if (isToday) { const to = id ? all.find((x) => x.id === id) : null; setFlowAt(Object.assign({}, flowAt, { [dk]: id, [dk + ":held"]: !!(to && to.done) }, fighterLook && pageOf(to)==="GYM" ? {[dk+":gym"]:id} : {})); } };
+  const go = (id) => { setPick(id); if (isToday) { const to = id ? all.find((x) => x.id === id) : null; setFlowAt(Object.assign({}, flowAt, { [dk]: id, [dk + ":held"]: !!(to && to.done) }, fighterLook && pageOf(to)==="GYM" ? {[dk+":gym"]:id,[dk+":gym-held"]:!!to.done} : {})); } };
   const nxt = cur ? nextOnPage(curIdx) : null;
   /* (brief 62) the page the card is on, opened at its top */
   const toPageOf = (x) => { toSession.current = false; if (toPage) { restoreY.current = pageY.current[pageOf(x)] || 0; toPage(pageOf(x)); } else setWhole(true); };
@@ -2906,7 +2906,7 @@ function Today(props) {
     // When the card is mounted, bring the check into view without a page change.
     requestAnimationFrame(()=>document.querySelector('[data-testid="gym-readiness"]')?.scrollIntoView?.({block:"center"}));
   };
-  const gymRemembered=sessList.find(x=>x.id===flowAt[dk+":gym"]&&!x.done);
+  const gymRemembered=sessList.find(x=>x.id===flowAt[dk+":gym"]&&(!x.done||flowAt[dk+":gym-held"]===true||(flowAt[dk]===x.id&&flowAt[dk+":held"])));
   const gymNext= (isToday&&gymRemembered)|| (isToday&&cur&&sessList.includes(cur)&&!cur.done?cur:null) || sessNext;
   const openGymAt=(it)=>{
     if(!it)return;
