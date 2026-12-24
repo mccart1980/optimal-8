@@ -31,7 +31,13 @@ try{
      const workload=await page.getByTestId("weekly-workload").innerText();
      assert(name==="weekly-partial"?workload.includes("Today's session isn't finished yet")&&!/Previously.*kg/.test(workload):workload.includes("matching completed"),rev+" "+name+" workload rule");
     }
-    await report.screenshot({path:join(OUT,rev+"-"+name+".png"),animations:"disabled"});
+    // Vite may reload once while optimising newly encountered modules. Wait for
+    // the actual card to settle and retry the browser capture after a reload.
+    await page.waitForTimeout(1000);
+    for(let attempt=0;;attempt++){
+      try{await page.getByText("Weekly review",{exact:true}).locator("..").screenshot({path:join(OUT,rev+"-"+name+".png"),animations:"disabled"});break}
+      catch(e){if(attempt>=3)throw e;await page.waitForTimeout(1000);}
+    }
    } else {
     await page.getByTestId("workout-summary").waitFor();
     if(name==="corrected-start"){
