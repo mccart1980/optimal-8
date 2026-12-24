@@ -22,12 +22,13 @@ export function cleanPhysiqueGoal(g){
  const kg=n(g.kg),maintenance=n(g.maintenance);
  return {goal:g.goal,focus,kg:Number.isFinite(kg)&&kg>=40&&kg<=250?kg:null,
    maintenance:Number.isFinite(maintenance)&&maintenance>=1600&&maintenance<=6500?maintenance:null,
+   maintenanceSource:g.maintenanceSource==="estimate"?"estimate":"known",
    useTargets:g.useTargets===true,adult:g.adult===true};
 }
 export const physiqueGoalName=g=>goalOf(g?.goal)?.[1]||"Set your physique goal";
 export const physiqueRecommendedProgramme=g=>goalOf(g?.goal)?.[3]||null;
 export const focusNames=g=>PHYSIQUE_FOCUS.filter(x=>g?.focus?.includes(x[0])).map(x=>x[1]);
-export function physiqueCalorieTargets(g,{type,kg,blocked=false,readiness}={}){
+export function physiqueCalorieTargets(g,{type,kg,blocked=false,readiness,allowLeanDeficit=false}={}){
  const p=cleanPhysiqueGoal(g);
  // No targets from looks or estimated body-fat. The base is a reported daily
  // calorie intake at stable weight on an ordinary gym day, not a photo guess.
@@ -35,7 +36,7 @@ export function physiqueCalorieTargets(g,{type,kg,blocked=false,readiness}={}){
  const weight=n(kg)??p.kg;
  if(!Number.isFinite(weight)||weight<40||weight>250)return null;
  const activity=type==="hard"?200:type==="rest"?-150:0;
- const goalDelta=p.goal==="muscle"?200:p.goal==="lean"&&type!=="hard"&&readiness==="G"?-150:0;
+ const goalDelta=p.goal==="muscle"?200:p.goal==="lean"&&allowLeanDeficit&&p.maintenanceSource!=="estimate"&&type!=="hard"&&readiness==="G"?-150:0;
  const protein=Math.round(weight*1.8),fat=Math.round(weight*0.9),carbMin=Math.round(weight*3);
  // Do not sacrifice carbohydrate and fat floors for appearance, and never
  // auto-restrict on a hard day or when recovery is unknown/reduced.

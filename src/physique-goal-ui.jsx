@@ -1,21 +1,22 @@
-import React,{useEffect,useState,useRef} from "react";
+import React,{useEffect,useState,useRef,useImperativeHandle} from "react";
 import {C,soft,dsp,bdy,RAD,Btn,Card,Eye,Lab,Fld,Note,Icon} from "./ui.jsx";
+import {adultForGoal,profileWeight,estimateGymDayMaintenance,ACTIVITY_CHOICES,leanDeficitAllowed} from "./athlete-identity.js";
 import {PHYSIQUE_REFERENCE_KEY,PHYSIQUE_GOALS,PHYSIQUE_FOCUS,cleanPhysiqueGoal,validGoal,physiqueGoalName,physiqueRecommendedProgramme,focusNames,physiqueCalorieTargets} from "./physique-goal.js";
 
 const imageOK=x=>typeof x==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x)&&x.length<600000;
 // Decode a selected picture locally and keep only a small JPEG without EXIF.
 // No uploading, analytics, facial recognition, or inference of body fat.
 async function photoFromFile(file){
- if(!file||file.size>8000000||!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error("Select a JPEG, PNG or WebP under 8 MB.");
+ if(!file||file.size>8000000||!(/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)||(!file.type&&/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name))))throw Error("Select a supported photo under 8 MB.");
  const url=URL.createObjectURL(file);
  try{
-  const img=new Image();img.src=url;await img.decode();
+  const img=new Image();img.src=url;try{await img.decode()}catch{throw Error("This photo format could not be opened. Try a JPEG or PNG copy.")}
   if(!img.naturalWidth||!img.naturalHeight)throw Error("Unreadable image.");
   const scale=Math.min(1,720/Math.max(img.naturalWidth,img.naturalHeight));
   const canvas=document.createElement("canvas");
   canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
   const ctx=canvas.getContext("2d");if(!ctx)throw Error("Could not read picture.");
-  ctx.fillStyle="#202020";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--o8-ink").trim()||"black";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
   const out=canvas.toDataURL("image/jpeg",0.8);
   if(!imageOK(out))throw Error("Picture could not be kept at a safe size.");
   return out;
@@ -30,33 +31,37 @@ function ReferencePhoto(){
   <Lab>Inspiration picture (optional)</Lab>
   {photo?<img alt="Your saved physique inspiration" src={photo} style={{width:"100%",maxHeight:280,objectFit:"contain",borderRadius:RAD.m,background:C.raise}}/>:null}
   <Btn s={{width:"100%",marginTop:8}} dis={busy} on={()=>ref.current?.click()}>{photo?"CHANGE REFERENCE":"ADD AN INSPIRATION PHOTO"}</Btn>
-  <input type="file" aria-label="Choose inspiration photo" accept="image/jpeg,image/png,image/webp" ref={ref} hidden onChange={e=>{const f=e.target.files?.[0];e.target.value="";add(f)}}/>
+  <input type="file" aria-label="Choose inspiration photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" ref={ref} hidden onChange={e=>{const f=e.target.files?.[0];e.target.value="";add(f)}}/>
   {photo?<Btn small c={C.ash} s={{width:"100%",marginTop:8}} dis={busy} on={remove}>REMOVE PHOTO</Btn>:null}
   <Note>Use a picture you have permission to use. It stays on this phone, not in exports or cloud backups. Tell us which features you like below; the current build does not analyse photos automatically.</Note>
   {status?<Note>{status}</Note>:null}
  </div>;
 }
-const EMPTY={goal:"",focus:[],kg:null,maintenance:null,adult:false,useTargets:false};
-const selectStyle=(on)=>({width:"100%",border:"1px solid "+(on?C.accent:C.line),background:on?soft(C.accent):C.card,borderRadius:RAD.m,minHeight:50,textAlign:"left",color:C.chalk,cursor:"pointer",padding:12,fontSize:16});
-export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false}){
- const [g,setG]=useState(()=>cleanPhysiqueGoal(value)||EMPTY),[saved,setSaved]=useState(false),[error,setError]=useState("");
+const EMPTY={goal:"",focus:[],kg:null,maintenance:null,maintenanceSource:"known",adult:false,useTargets:false};
+const selectStyle=(on)=>({width:"100%",border:"1px solid "+(on?C.accent:C.line),background:on?soft(C.accent):C.card,borderRadius:RAD.m,minHeight:50,textAlign:"left",color:C.chalk,cursor:"pointer",padding:12,fontSize:15});
+export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete,editorRef}){
+ const [g,setG]=useState(()=>({...EMPTY,...(cleanPhysiqueGoal(value)||{}),kg:cleanPhysiqueGoal(value)?.kg??profileWeight(athlete),adult:adultForGoal(athlete)&&!!cleanPhysiqueGoal(value)?.adult,useTargets:adultForGoal(athlete)&&!!cleanPhysiqueGoal(value)?.useTargets,...(!adultForGoal(athlete)?{goal:"performance",focus:[]}:null)})),[saved,setSaved]=useState(false),[error,setError]=useState("");
  const change=p=>{setG(x=>({...x,...p}));setSaved(false);setError("")};
- const target=physiqueCalorieTargets(g,{type:"gym",readiness:"G"});
+ const adult=adultForGoal(athlete);
+ const [equationSex,setEquationSex]=useState(""),[activity,setActivity]=useState(""),[estimateOpen,setEstimateOpen]=useState(false);
+ const estimate=estimateGymDayMaintenance(athlete,equationSex,activity);
+ const target=physiqueCalorieTargets(g,{type:"gym",readiness:"G",blocked:!adult,allowLeanDeficit:leanDeficitAllowed(athlete,g.kg)});
  const recommended=physiqueRecommendedProgramme(g);
- const commit=()=>{if(!validGoal(g)){setError("Choose the aim first.");return}
+ const commit=(allowSkip=false)=>{if(!validGoal(g)){if(allowSkip)return true;setError("Choose the aim first.");return false}
    const clean=cleanPhysiqueGoal(g);
-   if(clean.useTargets&&(!clean.adult||!clean.kg||!clean.maintenance)){setError("To activate calorie targets, confirm adult use and enter a valid bodyweight and known maintenance intake.");return}
-   onSave(clean);setG(clean);setSaved(true);setError("");
+   if(clean.useTargets&&(!adult||!clean.adult||!clean.kg||!clean.maintenance)){setError("To activate calorie targets, confirm adult use and enter a valid bodyweight and known maintenance intake.");return false}
+   onSave(clean);setG(clean);setSaved(true);setError("");return true;
  };
+ useImperativeHandle(editorRef,()=>({commit:()=>commit(true)}));
  return <section data-testid="physique-goal-editor" style={{background:C.card,border:"1px solid "+C.line,borderRadius:RAD.l,padding:16,marginBottom:14}}>
   <Eye c={C.accent}>YOUR PHYSIQUE</Eye>
-  <h2 style={{...dsp,fontSize:24,lineHeight:1.15,margin:"4px 0",color:C.chalk}}>Build towards your own ideal</h2>
+  <h2 style={{...dsp,fontSize:22,lineHeight:1.15,margin:"4px 0",color:C.chalk}}>Build towards your own ideal</h2>
   <Note>Choose a direction that supports performance and your own health. A reference is inspiration, not a promise to reproduce another person's body.</Note>
-  <ReferencePhoto/>
+  {adult?<ReferencePhoto/>:<Note>For younger athletes, focus on skill, health and performance with a qualified coach. Appearance goals and photos are not used here.</Note>}
   <Lab>What do you want to achieve?</Lab>
   <div style={{display:"grid",gap:8,margin:"8px 0 14px"}}>
-  {PHYSIQUE_GOALS.map(([id,label,desc])=><button key={id} type="button" aria-pressed={g.goal===id} onClick={()=>change({goal:id})} style={selectStyle(g.goal===id)}>
-     <strong style={{display:"block",fontSize:17}}>{label}</strong><span style={{display:"block",color:C.ash,lineHeight:1.35,marginTop:4}}>{desc}</span>
+  {PHYSIQUE_GOALS.filter(([id])=>adult||id==="performance").map(([id,label,desc])=><button key={id} type="button" aria-pressed={g.goal===id} onClick={()=>change({goal:id})} style={selectStyle(g.goal===id)}>
+     <strong style={{display:"block",fontSize:18}}>{label}</strong><span style={{display:"block",color:C.ash,lineHeight:1.35,marginTop:4}}>{desc}</span>
   </button>)}</div>
   {g.goal&&g.goal!=="performance"?<>
    <Lab>Which areas matter most? Choose up to two.</Lab>
@@ -69,17 +74,28 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false}){
   {g.goal?<div style={{marginTop:14}}>
    <Lab>Personal nutrition budget (optional)</Lab>
    <Note>Based on your own bodyweight and a normal gym day's known maintenance calories, not a photo. Leave this off until you have a reliable baseline or guidance from a qualified sports dietitian.</Note>
-   <label style={{display:"block",marginTop:8}}><Lab>Your current weight (kg)</Lab><input aria-label="Your current weight (kg)" type="number" min="40" max="250" value={g.kg??""} onChange={e=>change({kg:e.target.value})} style={{...selectStyle(false),fontSize:18}}/></label>
-   <label style={{display:"block",marginTop:8}}><Lab>Known gym-day maintenance (kcal)</Lab><input aria-label="Known gym-day maintenance (kcal)" type="number" min="1600" max="6500" value={g.maintenance??""} onChange={e=>change({maintenance:e.target.value})} style={{...selectStyle(false),fontSize:18}}/></label>
-   <label style={{display:"flex",gap:10,margin:"14px 0",alignItems:"flex-start",fontSize:16,lineHeight:1.4,color:C.chalk}}><input type="checkbox" checked={g.adult} onChange={e=>change({adult:e.target.checked})}/>I'm 18 or older and this is a suitable nutrition approach for me.</label>
-   <label style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:16,lineHeight:1.4,color:C.chalk}}><input type="checkbox" checked={g.useTargets} onChange={e=>change({useTargets:e.target.checked})}/>Use my personalised calorie and macro starting targets.</label>
+   <label style={{display:"block",marginTop:8}}><Lab>Your current weight (kg)</Lab><input aria-label="Your current weight (kg)" type="number" min="40" max="250" value={g.kg??""} readOnly={setup&&profileWeight(athlete)!=null} onChange={e=>change({kg:e.target.value})} style={{...selectStyle(false),fontSize:18}}/></label>
+   <label style={{display:"block",marginTop:8}}><Lab>Known gym-day maintenance (kcal)</Lab><input aria-label="Known gym-day maintenance (kcal)" type="number" min="1600" max="6500" value={g.maintenance??""} onChange={e=>change({maintenance:e.target.value,maintenanceSource:"known"})} style={{...selectStyle(false),fontSize:18}}/></label>
+   {adult&&athlete?.age&&athlete?.height&&athlete?.weight?<div style={{marginTop:12}}>
+     <Btn small s={{width:"100%"}} on={()=>setEstimateOpen(v=>!v)}>I DON'T KNOW MY MAINTENANCE</Btn>
+     {estimateOpen?<div style={{background:C.raise,borderRadius:RAD.m,padding:12,marginTop:8}}>
+       <Lab>Calculate a provisional estimate</Lab><Note>Uses your age, height and weight with the adult Mifflin–St Jeor equation and the activity you choose. Estimates can be wrong, particularly for athletes. If unsuitable, use a known intake or a sports dietitian. Not for pregnancy, breastfeeding, or under-18s.</Note>
+       <label style={{display:"block",marginTop:10,color:C.chalk,fontSize:15}}>Equation input (optional)<select aria-label="Equation input" value={equationSex} onChange={e=>setEquationSex(e.target.value)} style={{...selectStyle(false),marginTop:6}}><option value="">Choose only if appropriate</option><option value="male">Male equation</option><option value="female">Female equation</option></select></label>
+       <label style={{display:"block",marginTop:10,color:C.chalk,fontSize:15}}>Usual gym-day activity<select aria-label="Usual gym-day activity" value={activity} onChange={e=>setActivity(e.target.value)} style={{...selectStyle(false),marginTop:6}}><option value="">Choose activity</option>{ACTIVITY_CHOICES.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
+       {estimate?<><Note c={C.chalk}>Estimated gym-day maintenance: about {estimate} kcal. Check against your actual training, recovery and stable weight before adjusting.</Note><Btn c={C.accent} s={{width:"100%",marginTop:8}} on={()=>change({maintenance:estimate,maintenanceSource:"estimate",kg:athlete.weight,useTargets:false})}>USE AS STARTING ESTIMATE</Btn></>:<Note>Complete the athlete profile and both choices to calculate a suitable adult estimate, or enter your own known intake.</Note>}
+     </div>:null}
+    </div>:null}
+   {g.maintenanceSource==="estimate"?<Note>Provisional estimate, not observed maintenance. Leanness-driven calorie reductions are disabled until you enter a known intake.</Note>:null}
+   <label style={{display:"flex",gap:10,margin:"14px 0",alignItems:"flex-start",fontSize:15,lineHeight:1.4,color:C.chalk}}><input type="checkbox" disabled={!adult} checked={g.adult&&adult} onChange={e=>change({adult:e.target.checked})}/>I'm 18 or older and this is a suitable nutrition approach for me.</label>
+   <label style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:15,lineHeight:1.4,color:C.chalk}}><input type="checkbox" disabled={!adult} checked={g.useTargets&&adult} onChange={e=>change({useTargets:e.target.checked})}/>Use my personalised calorie and macro starting targets.</label>
    {target?<Note c={C.chalk}>Example ordinary gym day: {target.kcal} kcal · {target.p} g protein · {target.c} g carbs · {target.f} g fat. Hard days and recovery needs take priority. Review against your own performance and recovery.</Note>:null}
-   <Note>Not a weight-cut plan. Goal-driven calorie changes pause during fight preparation and any existing weight plan. If you have medical or eating-related concerns, seek professional advice.</Note>
+   {!adult?<Note c={C.warn}>Physique calorie targets are unavailable for under-18 athletes.</Note>:null}
+   <Note>Not a weight-cut plan. No appearance-driven deficit without adult measurements, a known baseline and adequate recovery. Goal-driven calorie changes pause during fight preparation and any existing weight plan. Do not use these targets during pregnancy, breastfeeding or for medical or eating-related concerns; seek professional advice.</Note>
   </div>:null}
   {error?<Note c={C.bad}>{error}</Note>:null}
-  <Btn fill c={C.accent} s={{width:"100%",marginTop:14}} on={commit}>{saved?"GOAL SAVED":"SAVE MY GOAL"}</Btn>
+  <Btn fill c={C.accent} s={{width:"100%",marginTop:14}} on={()=>commit()}>{saved?"GOAL SAVED":"SAVE MY GOAL"}</Btn>
   {value&&!setup?<Btn small c={C.ash} s={{width:"100%",marginTop:8}} on={()=>{onSave(null);setG(EMPTY);setSaved(false)}}>CLEAR GOAL AND PERSONAL TARGETS</Btn>:null}
-  {setup?<Note>You can skip this and set the goal later. Nothing is changed until you save.</Note>:null}
+  {setup?<Note>Continue saves your selected goal. Leave it blank to skip and set it later.</Note>:null}
  </section>;
 }
 export function PhysiqueGoalCard({goal,onOpen}){

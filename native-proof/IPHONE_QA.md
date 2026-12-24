@@ -13,3 +13,5 @@ Use a signed development/TestFlight build on Ian's iPhone only after explicit ap
 9. Commerce: once test products and entitlement mapping are approved, use StoreKit testing/sandbox, not real purchases. Verify restored and no purchases, pending/unverified, cancellation, refunds, subscription expiration/grace and local access. A verified simulator UI does not prove commercial readiness.
 
 Record build hash, device/OS, expected and observed behavior, and PASS/FAIL separately. A physical test must be performed and evidence reviewed before claiming physical iPhone behavior.
+
+10. In the new athlete setup, test the personal profile with real-world units, no booked fight, optional competition limit, no wearable, selecting a physique goal without an explicit Save button, and blank/skipped information. Confirm re-open retains the goal, programme and mode. On actual iPhone, choose a Camera Roll JPEG and HEIF/HEIC; confirm image picker, decoded preview and bounded local JPEG, delete, reset and no photo in backups. If HEIF decode fails show the JPEG fallback guidance, not a silent success.

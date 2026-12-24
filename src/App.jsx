@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { play, cueFor, beatAt, rehearse, previewCue, previewCountdown, stopAudition, soundLive, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
 import { holdScreen, screenRefused } from "./screen.js";
 import { Welcome } from "./welcome.jsx";
+import {AthleteIdentityEditor} from "./athlete-identity-ui.jsx";
+import {profileWeight,adultForGoal,competitionLimit,leanDeficitAllowed} from "./athlete-identity.js";
 import {PhysiqueGoalEditor,PhysiqueGoalCard,PhysiqueGymFocus} from "./physique-goal-ui.jsx";
 import {PHYSIQUE_REFERENCE_KEY,physiqueCalorieTargets,physiqueExercisePicks} from "./physique-goal.js";
 import "./storage.js"; // installs window.storage (localStorage-backed)
@@ -3905,6 +3907,7 @@ function FightSettings({ st, replan, season, dayIso }) {
             <Seg opts={WEIGH_INS} val={d.weighIn === "am" || d.weighIn === "day" ? d.weighIn : "before"} on={(v) => set({ weighIn: v })} c={C.brass} />
             <Note>Not confirmed yet? Afternoon or evening: it's the safer plan. Change it when you know.</Note></div>
           <div style={{ marginTop: 10 }}><Lab>Weight limit — blank and the weight plan is off</Lab>
+            {import.meta.env.MODE==="native"&&competitionLimit(st.athleteProfile)!=null?<Btn small s={{margin:"8px 0"}} on={()=>set({limit:competitionLimit(st.athleteProfile)})}>USE PROFILE LIMIT · {competitionLimit(st.athleteProfile)} KG</Btn>:null}
             <div style={{ display: "flex", gap: 8 }}>
               <div style={{ flex: 1 }}><Lab>Limit (kg)</Lab><Fld v={d.limit} on={(val) => set({ limit: val })} ph="—" /></div>
               <div style={{ flex: 1 }}><Lab>Tolerance (kg)</Lab><Fld v={d.tol} on={(val) => set({ tol: val })} ph="0" /></div>
@@ -4579,7 +4582,7 @@ export default function App() {
     return iso(addWeeks(mondayOf(parseISO(st.start)), ((mac - st.macroBase) * (st.iron ? 18 : 16)) + (wk - 1)));
   }, [season, st.start, st.macroBase, st.iron, dayIso]);
 
-  const bw = num(body[0] && body[0].bw) || 80;
+  const bw = num(body[0] && body[0].bw) || (import.meta.env.MODE==="native"?profileWeight(st.athleteProfile):null) || 80;
   /* `also`: the other lifts the same number sets — test week's top
      triples are the camp's working weights too */
   const onSetMax = (lift, kg, src, also) => { const ks = [lift].concat(also || []); const nx = Object.assign({}, maxesKept); ks.forEach((k) => { nx[k] = kg; }); setMaxes(nx);
@@ -4820,7 +4823,7 @@ export default function App() {
     const sc = sundayChecks({ weights, from: eat.from || dayIso, today: dayIso, surplusOn, cutOn: (s) => !!wDay(s) });
     const surplus = surplusOn(dayIso);
     const kg=bodyKg(weights,dayIso);
-    const goal=import.meta.env.MODE==="native" ? physiqueCalorieTargets(st.physiqueGoal,{type,kg,blocked:!!wd||!!planDay||!!st.season?.booked||MODE.camp||MODE.trans||MODE.pre,readiness:readNow.level}) : null;
+    const goal=import.meta.env.MODE==="native" ? physiqueCalorieTargets(st.physiqueGoal,{type,kg,blocked:!adultForGoal(st.athleteProfile)||!!wd||!!planDay||!!st.season?.booked||MODE.camp||MODE.trans||MODE.pre,readiness:readNow.level,allowLeanDeficit:leanDeficitAllowed(st.athleteProfile,kg??st.physiqueGoal?.kg)}) : null;
     const t = goal || foodTargets({ type, adj: sc.adj, surplus, step, kg });
     return { type, t, step, adj: goal?0:sc.adj, mode: goal?"physique":step != null ? "cut" : surplus ? "surplus" : "keep", planDay, check: !goal&&sc.checks.length ? sc.checks[sc.checks.length - 1] : null, surplus, physique:goal?st.physiqueGoal:null, template:import.meta.env.MODE==="native"&&!goal&&!wd&&!planDay&&!st.season?.booked };
   };
@@ -4930,7 +4933,7 @@ export default function App() {
   /* a row of MORE's list, opened */
   const openMorePage = (k) => { if (k === "week" || k === "season" || k === "docs") { setWeekSub(k); setMoreSub("plan"); } else setMoreSub(k); };
   const morePage = moreSub === "plan" ? weekSub : moreSub;
-  const moreTitle = morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
+  const moreTitle = morePage==="profile"?"Athlete profile":morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
   /* today's food and water, for the FOOD tab */
   const setTodayFday = (patch) => setFdays(Object.assign({}, fdays, { [dayIso]: Object.assign({}, fdays[dayIso], patch) }));
   const todayFuel = () => {
@@ -5256,6 +5259,7 @@ export default function App() {
                         </div>
                       </Card>
                       <Card s={{padding:"4px 16px"}}>
+                        {import.meta.env.MODE==="native"?<NavRow icon="body" title="Athlete profile" sub="Measurements, discipline, experience and category" on={()=>openMorePage("profile")}/>:null}
                         {import.meta.env.MODE==="native"?<NavRow icon="body" title="Your physique" sub="Inspiration, training focus and personal nutrition" on={()=>openMorePage("physique")}/>:null}
                         {MORE_ROWS.slice(2).map((r,i)=><NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i===2} on={()=>openMorePage(r[0])}/>)}
                       </Card>
@@ -5283,7 +5287,8 @@ export default function App() {
                   </div>) : null}
                 {moreSub === "guide" ? <LiveGuide blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
-                {moreSub === "physique" && import.meta.env.MODE==="native" ? <PhysiqueGoalEditor value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/> : null}
+                {moreSub === "profile" && import.meta.env.MODE==="native" ? <AthleteIdentityEditor value={st.athleteProfile} onSave={athleteProfile=>setSt({...st,athleteProfile})}/> : null}
+                {moreSub === "physique" && import.meta.env.MODE==="native" ? <PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/> : null}
                 {moreSub === "settings" ? <Settings canReplace={()=>!busyRef.current} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
                     season={season} openProfile={(id) => setTool({ kind: "profile", lifts: [{ id }] })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}

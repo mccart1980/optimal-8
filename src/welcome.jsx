@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import {BOXING_DAYS,currentMonday,profileSetup} from "./athlete-setup.js";
+import {AthleteIdentityEditor} from "./athlete-identity-ui.jsx";
 import {PhysiqueGoalEditor} from "./physique-goal-ui.jsx";
 import {measurementMode} from "./measurement-options.js";
 import {MeasurementChoices} from "./measurement-options-ui.jsx";
@@ -40,7 +41,7 @@ const POINTS = [
 ];
 
 export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
-  const native=import.meta.env.MODE==="native",total=native?5:4;
+  const native=import.meta.env.MODE==="native",total=native?6:4;
   const [step, setStep] = useState(0);
   const [profile,setProfile]=useState({start:st.start||currentMonday(),breaks:st.breaks||["09:00","12:30"],boxDays:st.boxDays||{},measurementMode:measurementMode(st)||"none"});
   const [accountOpen,setAccountOpen]=useState(false);
@@ -49,6 +50,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
   const [mx, setMx] = useState({ squat: "", bench: "", tbdl: "" });
   const [msg, setMsg] = useState("");
   const fileRef = useRef(null);
+  const physiqueRef=useRef(null);
   const next = () => {setMsg("");setStep(step + 1);};
   const saveProfile=()=>{try{onRun(run,profileSetup(profile));next();}catch(e){setMsg(e.message);}};
   const H = ({ children }) => <h1 style={Object.assign({}, dsp, { margin: "0 0 8px", fontSize: 28, fontWeight: 800, letterSpacing: -.5, lineHeight: 1.12, color: C.chalk })}>{children}</h1>;
@@ -95,11 +97,12 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
             {msg ? <Note c={C.oxide} s={{ textAlign: "center" }}>{msg}</Note> : null}
           </div>) : null}
 
-        {step === 1 ? (
+        {native && step === 1 ? <AthleteIdentityEditor value={st.athleteProfile} setup onSave={athleteProfile=>{upd({athleteProfile});next()}}/> : null}
+        {step === (native?2:1) ? (
           <div key="s1" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <H>{native?"Your goal and programme":"What do you want to run?"}</H>
             <P>{native?"Start with what you want to achieve, then pick the programme that fits. You can change both later.":"Pick one. You can change it whenever you like."}</P>
-            {native?<PhysiqueGoalEditor value={st.physiqueGoal} onSave={goal=>upd({physiqueGoal:goal})} onRecommend={setRun} setup/>:null}
+            {native?<PhysiqueGoalEditor editorRef={physiqueRef} athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>upd({physiqueGoal:goal})} onRecommend={setRun} setup/>:null}
             {RUNS.map((r) => { const on = run === r[0]; return (
               <button key={r[0]} onClick={() => setRun(r[0])} aria-pressed={on} data-run={r[0]}
                 style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", cursor: "pointer", background: C.card, border: "1.5px solid " + (on ? C.brass : C.line), borderRadius: RAD.l, boxShadow: on ? "0 0 0 3px " + soft(C.brass) : C.shadow, padding: "14px 16px", marginBottom: 10 }}>
@@ -112,10 +115,10 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
               </button>); })}
             <Note s={{ marginTop: 4 }}>A fight booked? Put the date in More → Settings once you're in, and the app builds the camp back from it.</Note>
             <div style={{ flex: 1, minHeight: 18 }} />
-            <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={() => { if(!native)onRun(run); next(); }}>CONTINUE</Btn>
+            <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={() => { if(native&&physiqueRef.current&&!physiqueRef.current.commit())return; if(!native)onRun(run); next(); }}>CONTINUE</Btn>
           </div>) : null}
 
-        {native && step === 2 ? (
+        {native && step === 3 ? (
           <div key="native-profile" className="rise" style={{flex:1,display:"flex",flexDirection:"column"}}>
             <H>Set up your week</H>
             <P>Choose when your programme starts and how the training day fits your routine. Your programme's exercises and progression stay as written.</P>
@@ -138,7 +141,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
             <Btn c={C.brass} fill s={{width:"100%",minHeight:58,fontSize:18}} on={saveProfile}>CONTINUE</Btn>
           </div>) : null}
 
-        {step === (native?3:2) ? (
+        {step === (native?4:2) ? (
           <div key="s2" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <H>Your working maxes</H>
             <P>Every load in the app is worked out from these. A working max is your heaviest clean set of 3, with one or two reps left in you, × 1.08. It is never a best single.</P>
@@ -154,7 +157,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
             <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={saveMaxes}>CONTINUE</Btn>
           </div>) : null}
 
-        {step === (native?4:3) ? (
+        {step === (native?5:3) ? (
           <div key="s3" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <H>Make it yours</H>
             <P>How it looks and sounds. All of it is in More → Settings afterwards.</P>

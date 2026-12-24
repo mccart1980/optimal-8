@@ -14,7 +14,8 @@ describe("personal physique goals",()=>{
  });
  it("never sets appearance-driven deficits on hard, unassessed or reduced-readiness days",()=>{
   const lean={...g,goal:"lean"};
-  expect(physiqueCalorieTargets(lean,{type:"gym",readiness:"G"}).kcal).toBe(2850);
+  expect(physiqueCalorieTargets(lean,{type:"gym",readiness:"G",allowLeanDeficit:true}).kcal).toBe(2850);
+  expect(physiqueCalorieTargets({...lean,maintenanceSource:"estimate"},{type:"gym",readiness:"G",allowLeanDeficit:true}).kcal).toBe(3000);
   expect(physiqueCalorieTargets(lean,{type:"gym",readiness:"Y"}).kcal).toBe(3000);
   expect(physiqueCalorieTargets(lean,{type:"gym"}).kcal).toBe(3000);
   expect(physiqueCalorieTargets(lean,{type:"hard",readiness:"G"}).kcal).toBe(3200);

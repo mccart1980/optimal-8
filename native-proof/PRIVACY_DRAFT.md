@@ -10,3 +10,5 @@ The app includes an offline-only privacy manifest, with no declared off-device d
 
 
 The native physique-goal journey stores selected goal, focus and optional athlete-reported nutrition baseline in settings. Its inspiration picture is a separate private local file: stripped-metadata bounded JPEG, excluded from manual exports, automatic account snapshots and restore. Removing the photo or resetting/restoring the device clears it. It is not analysed by AI, compared biometrically, used for identity/health inferences, or sent to a model. No commercial vision provider is connected. Any future photo analysis must disclose the actual processor, consent, retention and data transfers before sending an image.
+
+The optional athlete profile stores self-reported age in years, height, weight, discipline, experience and competition category/limit (not birth date). These belong to device settings and manual backups; future account backups require explicit consent and the same privacy review. The optional energy-estimation equation choice is transient only.
