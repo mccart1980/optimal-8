@@ -91,6 +91,7 @@ describe("Revision 12 two readings, no misleading graph",()=>{
 describe("Revision 12 backup protection",()=>{
  const valid={st:{v12:true,v16:true},done:{"mSw7-mon":["squat"]},log:complete,notes:{"Gym":"Keep form"},maxHist:[],morning:{[now]:{rhr:60}},photos:{},food:[]};
  it("preserves real snapshots including notes, records and settings",()=>expect(parseFighterBackup(JSON.stringify(valid))).toEqual(valid));
+ it("allows recognised historic backup snapshots without newer fields",()=>expect(parseFighterBackup(JSON.stringify({st:{start:"2026-11-02",v12:true},maxes:{squat:140}})).maxes.squat).toBe(140));
  it("rejects empty JSON, unrelated JSON, malformed objects and malformed sets before any restore",()=>{
   for(const txt of ["{}","[]","null",'{"name":"something"}','{"st":{},"done":{},"log":[]}',JSON.stringify({...valid,log:{a:{sets:"bad"}}}),JSON.stringify({...valid,done:{a:"bad"}})]){
    expect(()=>parseFighterBackup(txt)).toThrow();

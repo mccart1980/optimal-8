@@ -502,7 +502,7 @@ describe("everything already on the phone is still there after the update", () =
     fireEvent.click(screen.getByRole("button", { name: "IMPORT" }));
     fireEvent.change(screen.getByPlaceholderText("Paste a backup here, then tap load"), { target: { value: JSON.stringify(backup) } });
     fireEvent.click(screen.getByRole("button", { name: "LOAD THIS BACKUP" }));
-    expect(screen.getByTestId("toast").textContent).toMatch(/Backup loaded/);
+    await waitFor(() => expect(screen.getByTestId("toast").textContent).toMatch(/Backup loaded/));
     await waitFor(() => expect(stored("o8s-log")).toEqual(LOG));
     ["o8s-done", "o8s-maxes", "o8s-maxhist", "o8s-body", "o8s-morning", "o8s-notes", "o8s-tape", "o8s-shop", "o8s-foods", "o8s-cook", "o8s-fday", "o8s-menu"].forEach((k) => expect([k, stored(k)]).toEqual([k, STORE[k]]));
     /* and out again */
@@ -526,3 +526,4 @@ describe("everything already on the phone is still there after the update", () =
     expect(stored("o8s-log")).toEqual(LOG);
   });
 });
+
