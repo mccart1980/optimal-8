@@ -1254,7 +1254,7 @@ describe("the tendon system, from Monday 14 December", () => {
     /* its last evening, with the upper pushes still in it */
     const old = pick("Session B · shoulders, mid-back, neck, wrists, ankles");
     expect(old.textContent).toMatch(/CARD 1 OF 16/);
-  });
+  }, 90000); // Three full dated app renders and six card advances on slower runners.
   it("Prep from 14 December: Monday's forearm five after the band catch, Tuesday's lower tendons and ankle three after the pistol line, no upper pushes", async () => {
     await at(2026, 12, 14, prepNow());
     let rows = wholeDay();

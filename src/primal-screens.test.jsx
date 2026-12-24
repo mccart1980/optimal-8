@@ -211,7 +211,7 @@ describe("the evenings: primal practice, RANGE and the two flows", () => {
     expect(a.textContent).toMatch(/CARD 16 OF 24SEATED HIP MARCHREPS 2 × 8 EACH LEGNo clock: do the reps at your own pace, then tap DONE\.DONEHOW TO DO ITSit tall on the floor/);
     next(a, 8);
     expect(a.textContent).toMatch(/CARD 24 OF 24CHILD'S POSE, ARMS LONG/);
-  });
+  }, 90000); // 23 sequential full-card advances under jsdom; keep every assertion.
   it("brief 49: the seated hip march carries the level earned on Session A's lift-offs, and its list says its new name; the new levels show on their lines", async () => {
     await at(2026, 12, 16, live(), { "o8s-log": { "move-lv": { lv: { mv_slr: 3, pm_squat: 7, pm_long: 4, pm_roll: 4, pm_switch: 6 } } } });
     const a = pick("Primal flow A · the hips and the floor");
