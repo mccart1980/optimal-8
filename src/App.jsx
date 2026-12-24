@@ -1412,7 +1412,7 @@ function useTimer(sound) {
     tRef.current = next;
     setT(next);
   }, []);
-  const close = useCallback(() => { hush(); setT(null); setOpen(false); }, [hush]);
+  const close = useCallback(() => { hush(); tRef.current=null; setT(null); setOpen(false); }, [hush]);
   const cancelRestFor = useCallback((owner) => { const cur=tRef.current; if(owner && cur?.kind==="rest" && cur.restOwner===owner)close(); }, [close]);
   const updateRestNext=useCallback((group,next)=>{
     const cur=tRef.current;
@@ -4015,7 +4015,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound modes: more information</summary><Note>Stay silent: cues play alongside music and go quiet with the ring switch. Play anyway: cues sound on silent and may interrupt other apps' music.</Note></details>:<Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>}
         {!fighterSettings ? soundTrials : null}
         {fighterSettings && category==="sound" ? <TimekeeperCheck/> : null}
-        <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? (fighterSettings?"10s clacker · 3–2–1 steel ticks · bell":"Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1, and the original ringside bell. The full test includes the actual ten-second warning interval and round-end bell. Nothing? Check the phone's silent switch and volume.") : "Workout cues are off. You can still test them here."}</Note>
+        <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? (fighterSettings?"10s clacker · 3–2–1 steel ticks · bell":"Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1, and the original ringside bell. The full test includes the actual ten-second warning interval and round-end bell. Nothing? Check the phone's silent switch and volume.") : "The bells are OFF for workouts. You can still audition each cue here."}</Note>
         {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound troubleshooting</summary><Note>Check the ring switch, sound mode and volume. If sound is lost, tap the timer's sound warning. A browser cannot guarantee cues when iOS locks or suspends it.</Note></details>:null}
 
         </SetCard>
