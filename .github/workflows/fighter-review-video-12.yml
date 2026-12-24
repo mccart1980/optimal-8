@@ -1,0 +1,84 @@
+name: Record revision 12 comparisons (no deployment)
+on:
+  push:
+    branches: [fighter-review-video-12]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  recording:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Download exact current deployed app
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: 51560405962
+          github-token: ${{ github.token }}
+          path: review-v12-current
+      - name: Checkout exact Revision 11
+        uses: actions/checkout@v5
+        with:
+          ref: c4386f5bc6e4711d02c90628e9addb45ce9821fc
+          path: r11-source
+      - name: Build both exact review versions
+        shell: bash
+        run: |
+          npm ci
+          export GITHUB_SHA=6f237247f9a848a079f2cfc536005cecc1549f39
+          npx vite build
+          mkdir -p review-v12-build review-v12-r11 review-v12-current/optimal-8
+          mv dist review-v12-build/optimal-8
+          (cd r11-source && npm ci && GITHUB_SHA=c4386f5bc6e4711d02c90628e9addb45ce9821fc npx vite build)
+          mv r11-source/dist review-v12-r11/optimal-8
+          tar -xf review-v12-current/artifact.tar -C review-v12-current/optimal-8
+          npm install --prefix review-v12-video-work --no-save playwright@1.56.1
+          test -f review-v12-build/optimal-8/uniform/squat-u1/quarter.mp4
+      - name: Record and exercise three running builds
+        shell: bash
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory review-v12-current >/tmp/current.log 2>&1 &
+          python3 -m http.server 4174 --bind 127.0.0.1 --directory review-v12-r11 >/tmp/r11.log 2>&1 &
+          python3 -m http.server 4176 --bind 127.0.0.1 --directory review-v12-build >/tmp/candidate.log 2>&1 &
+          python3 -m http.server 4175 --bind 127.0.0.1 --directory review-v12-video-work/wrapper >/tmp/wrapper.log 2>&1 &
+          sleep 1
+          node review-v12-video-work/record.mjs
+      - name: Cold offline launch and backup recovery
+        if: always()
+        shell: bash
+        run: |
+          python3 -m http.server 4176 --bind 127.0.0.1 --directory review-v12-build >/tmp/safety.log 2>&1 &
+          sleep 1
+          node review-v12-video-work/safety.mjs
+      - name: Dependency audit
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p review-v12-video-work/audit /tmp/fighter-audit12
+          npm audit --json > review-v12-video-work/audit/all.json || true
+          npm audit --omit=dev --json > review-v12-video-work/audit/production.json || true
+          cp package*.json /tmp/fighter-audit12/
+          (cd /tmp/fighter-audit12; timeout 90s npm audit fix --package-lock-only --ignore-scripts > /tmp/auditfix.log 2>&1 || true; npm audit --json > /tmp/audit-after.json || true)
+          cp /tmp/fighter-audit12/package-lock.json review-v12-video-work/audit/proposed-package-lock.json
+          cp /tmp/audit-after.json /tmp/auditfix.log review-v12-video-work/audit/
+      - name: Upload actual recorded frames and browser results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fighter-revision-12-recording
+          path: |
+            review-v12-video-work/recordings/*.jpg
+            review-v12-video-work/frames.json
+            review-v12-video-work/*.webm
+            review-v12-video-work/timing.json
+            review-v12-video-work/stage-*.png
+            review-v12-video-work/failure.png
+            review-v12-video-work/safety-*
+            review-v12-video-work/audit/
+          retention-days: 3
