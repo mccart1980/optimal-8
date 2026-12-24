@@ -1,0 +1,56 @@
+name: Record standalone Optimal Fighter review video (preview only)
+on:
+  push:
+    branches: [fighter-review-video-9]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: review-video-work
+      - name: Download the exact deployed current app
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: 51548929798
+          github-token: ${{ github.token }}
+          path: review-video-baseline
+      - name: Download approved revision 9
+        uses: actions/download-artifact@v4
+        with:
+          name: fighter-working-preview
+          run-id: 51557176540
+          github-token: ${{ github.token }}
+          path: review-v9-build
+      - name: Prepare isolated recording browser
+        run: |
+          mkdir -p review-video-baseline/optimal-8 review-video-work/recordings
+          tar -xf review-video-baseline/artifact.tar -C review-video-baseline/optimal-8
+          npm install --prefix review-video-work --no-save playwright@1.56.1
+          command -v google-chrome
+      - name: Record live comparison
+        shell: bash
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory review-video-baseline >/tmp/fighter-video-before.log 2>&1 &
+          python3 -m http.server 4174 --bind 127.0.0.1 --directory review-v9-build >/tmp/fighter-video-after.log 2>&1 &
+          python3 -m http.server 4175 --bind 127.0.0.1 --directory review-video-work/wrapper >/tmp/fighter-video-wrapper.log 2>&1 &
+          sleep 1
+          node review-video-work/record.mjs
+      - name: Upload recording, synthetic data only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fighter-review-recording
+          path: |
+            review-video-work/recordings/*.jpg
+            review-video-work/frames.json
+            review-video-work/current-*.webm
+            review-video-work/proposal-*.webm
+            review-video-work/timing.json
+            review-video-work/*.png
+          retention-days: 3

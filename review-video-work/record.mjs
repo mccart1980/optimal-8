@@ -89,18 +89,18 @@ async function openSound(i){await showSettings(i);await click(f[i].getByRole("bu
 try{
  await page.goto("http://127.0.0.1:4175/",{waitUntil:"load"});
  await both(i=>t(i,"week-card").waitFor({state:"visible",timeout:30000}));
- await stage("01 · Today dashboard","Same programme, same dates and the same example workout history. Actual builds, not mockups.",4);
+ await stage("Today dashboard","Same programme, same dates and the same example workout history. Actual builds, not mockups.",4);
  await page.screenshot({path:OUT+"/first.png"});
  // Gym paths
  await click(f[0].locator('[data-tile="GYM"]'));await click(t(1,"fighter-day-shortcuts").getByRole("button",{name:"Open Gym",exact:true}));
  await both(i=>gym(i).waitFor({state:"visible"}));
- await stage("02 · Entering Gym","The new training overview has its own navigation, session progress, brand artwork and rest clock.",4);
+ await stage("Entering Gym","The new training overview has its own navigation, session progress, more balanced Minotaur artwork and a cleaner running order.",4);
  // Show human muscle map on Gym before readiness, if present below.
  const map=t(1,"gym-muscle-map");
  const what=f[1].getByText("What today works",{exact:false}).first();
  if(await what.count() && await f[0].getByText("What today works",{exact:false}).count()){
   await f[0].getByText("What today works",{exact:false}).first().scrollIntoViewIfNeeded();await what.scrollIntoViewIfNeeded();
-  await stage("03 · Muscles worked today","The redesign retains the human muscle map, not a Minotaur anatomical diagram.",4);
+  await stage("Muscles worked today","The redesign retains the human muscle map, not a Minotaur anatomical diagram.",4);
  }else{
   console.log("Human map heading not found, skipping stage");
  }
@@ -108,7 +108,7 @@ try{
  const checks=[t(0,"now-card"),t(1,"gym-inline-check")];
  await checks[0].waitFor({state:"visible"});await checks[1].waitFor({state:"visible"});
  await t(1,"gym-readiness").scrollIntoViewIfNeeded();
- await stage("04 · Readiness check","Current: a separate daily-flow card. Proposed: complete the same questions without leaving Gym.",5);
+ await stage("Readiness check","Current: a separate daily-flow card. Revision 9: streamlined inline questions, without the duplicate start button.",5);
  for(let i=0;i<2;i++){
   for(const row of await checks[i].locator("[data-check-q]").all()){
    if(await row.getAttribute("data-auto")===null){await click(row.getByRole("button",{name:"NO",exact:true}));await pause(.2)}
@@ -117,30 +117,28 @@ try{
  await click(f[0].getByTestId("action-bar").locator(".o8-next"));
  await click(gym(1).getByRole("button",{name:"CONTINUE TO WORKOUT",exact:true}));
  await both(i=>t(i,"today-now").waitFor({state:"visible"}));
- await stage("05 · Starting the workout","The approved programme and readiness rules are unchanged. Both enter the planned workout.",3);
+ await stage("Starting the workout","The approved programme and readiness rules are unchanged. Both enter the planned workout.",3);
  await both(i=>click(t(i,"to-day")));await both(i=>gym(i).waitFor({state:"visible"}));
  // Focus the same squat on both.
  for(let i=0;i<2;i++)await click(gym(i).locator('[data-flow-name="Back Squat"][data-gym-tile]').locator("button").nth(1));
  await both(i=>t(i,"now-card").getByTestId("card-name").waitFor({state:"visible"}));
  if(await t(1,"workout-previous").textContent()!=="105 kg")throw Error("Incorrect sample previous weight");
- await stage("06 · Back squat: previous versus target","Same prescription: 125 kg × 3. The redesign gives last week's actual 105 kg × 5 its own dated panel.",6);
+ await stage("Back squat: previous versus target","Same prescription: 125 kg × 3. The redesign gives last week's actual 105 kg × 5 its own dated panel.",6);
  await both(i=>t(i,"now-card").locator('[data-set-btn="1"]').scrollIntoViewIfNeeded());
- await stage("07 · Logging a set","Set-by-set comparisons show what was logged before and what is planned today. Tap LOG SET 1 on each.",3);
+ await click(t(1,"quick-adjust"));await click(t(1,"quick-weight-plus"));
+ await t(1,"quick-set-edit").scrollIntoViewIfNeeded();
+ await stage("Adjust the next set","The right-hand build offers weight and rep adjustments without opening all the working sets.",4);
+ await click(t(1,"quick-weight-minus"));await click(t(1,"quick-adjust"));
+ await stage("Logging a set","Set-by-set comparisons show what was logged before and what is planned today. Tap LOG SET 1 on each.",3);
  await click(t(0,"log-set"));await click(t(1,"log-set"));
  await both(i=>t(i,"timer-dock").waitFor({state:"visible",timeout:10000}));
- await stage("08 · Automatic between-set rest","Both start a rest timer. New design improves visual hierarchy, controls and access to the countdown.",4);
+ await stage("Automatic between-set rest","Both start a rest timer. New design improves visual hierarchy, controls and access to the countdown.",4);
  await both(i=>click(t(i,"timer-dock").getByRole("button",{name:"Open the timer",exact:true})));
  await both(i=>t(i,"timer-full").waitFor({state:"visible"}));
- await stage("09 · Full-screen rest clock","Actual countdown in each build. The new ring and controls are designed for quick glances during training.",6);
- for (let i=0;i<2;i++){
-  const timer=t(i,"timer-full");
-  const close=timer.getByRole("button",{name:"CLOSE TIMER",exact:true});
-  if(await close.count())await click(close);
-  else if(await timer.getByRole("button",{name:/minimise|close/i}).count())await click(timer.getByRole("button",{name:/minimise|close/i}).first());
-  else throw Error("Missing close control "+i+" "+await timer.innerText());
- }
+ await stage("Full-screen rest clock","Actual countdown in each build. Revision 9 shows the next set; add 15 seconds, pause or skip with large controls.",6);
+ await both(i=>click(t(i,"timer-full").getByRole("button",{name:"MINIMISE",exact:true})));
  await closeDocks();
- await stage("10 · Correcting a logged set","The updated exercise screen has an explicit undo-last-set action; the previous session stays unchanged.",2);
+ await stage("Correcting a logged set","The updated exercise screen has an explicit undo-last-set action; the previous session stays unchanged.",2);
  await click(t(1,"undo-last-set")); 
  await click(t(0,"now-card").locator('[data-set-btn="1"]'));
  await pause(2);
@@ -149,44 +147,44 @@ try{
  await both(i=>click(t(i,"now-card").getByTestId("showme-open")));
  const mods=[t(0,"showme"),t(1,"showme")];
  await both(async i=>{await mods[i].waitFor({state:"visible"});const frame=page.frames().find(x=>x.url().includes(":"+[4173,4174][i]+"/"));await frame.waitForFunction(()=>{const v=document.querySelector('[data-testid="showme"] video');return v&&v.videoWidth>0&&v.currentTime>0},{},{timeout:15000})});
- await stage("11 · Show Me exercise demonstration","Both use the actual studio athlete and exercise media. The redesigned interface keeps the existing exercise content.",7);
+ await stage("Show Me exercise demonstration","Both use the actual studio athlete and exercise media. The redesigned interface keeps the existing exercise content.",7);
  await both(i=>click(mods[i].getByTestId("studio-angle-side"))); await both(i=>mods[i].locator("video").scrollIntoViewIfNeeded());
- await stage("12 · Changing the exercise angle","Switch to the side view to judge the movement. This is playing footage, not a static picture.",6);
+ await stage("Changing the exercise angle","Switch to the side view to judge the movement. This is playing footage, not a static picture.",6);
  await both(i=>click(mods[i].getByTestId("showme-close")));
  await both(i=>click(t(i,"to-day")));
  await both(i=>click(nav(i,"Progress")));
  await both(i=>t(i,i===0?"overview":"performance-centre").waitFor({state:"visible"}));
- await stage("13 · Progress and performance","Same sample training history. The new performance centre groups metrics into seven clear areas.",6);
+ await stage("Progress and performance","Same sample training history. Revision 9 shows recorded measures, trends and next actions without invented metrics.",6);
  await click(t(1,"performance-centre").getByRole("button",{name:"View Strength performance"}));
  await t(1,"performance-centre").getByText("Strength details",{exact:true}).waitFor({state:"visible"});
- await stage("14 · Strength detail","Open the new strength card to see recorded changes instead of relying on an overall summary.",4);
+ await stage("Strength detail","Open the new strength card to see recorded changes instead of relying on an overall summary.",4);
  await click(t(1,"performance-centre").getByRole("button",{name:"View Strength performance"}));
  await t(0,"week-vs-last").scrollIntoViewIfNeeded();
  await t(1,"performance-centre").getByText("Weekly review",{exact:true}).scrollIntoViewIfNeeded();
- await stage("15 · Weekly review","The current weekly comparison alongside the redesign's workload and best-set summary.",6);
+ await stage("Weekly review","Revision 9 distinguishes logged training days, fully completed days and personal bests.",6);
  await both(i=>click(nav(i,"Food")));await both(i=>click(f[i].getByRole("button",{name:"TODAY",exact:true})));
  await both(i=>t(i,"food-today").waitFor({state:"visible"}));
- await stage("16 · Food diary","The same example food entry, with the revised visual language and clearer navigation.",4);
+ await stage("Food diary","The same example food entry, with the Boxing Tonight control retained where the plan supports it.",4);
  await both(i=>click(nav(i,"More")));await both(i=>click(f[i].getByRole("button",{name:"This week",exact:true})));
  await t(1,"fighter-week-calendar").waitFor({state:"visible"});
- await stage("17 · Weekly programme","A visual calendar on the redesign helps users see and select the training day.",4);
+ await stage("Weekly programme","A visual calendar on the redesign helps users see and select the training day.",4);
  await both(i=>click(nav(i,"More")));await both(i=>click(f[i].getByRole("button",{name:"The season",exact:true})));
  await both(i=>t(i,"season-runs").waitFor({state:"visible"}));
- await stage("18 · Season overview","The same training cycles presented with a clearer timeline and phase structure.",4);
+ await stage("Season overview","The same training cycles presented with a clearer timeline and phase structure.",4);
  await both(i=>openSound(i));
- await stage("19 · Boxing sound controls","Original timer sound test on the left; revised sound settings and separate cue trials on the right.",4);
+ await stage("Boxing sound controls","Original timer sound test on the left; revised sound settings and separate cue trials on the right.",4);
  // Real audio captured from original and updated WebAudio, one at a time.
- await stage("20 · Listen: current app","CURRENT app only — the existing bell, clacker, countdown beeps and final bell.",1);
+ await stage("Listen: current app","CURRENT app only — the existing bell, clacker, countdown beeps and final bell.",1);
  await click(f[0].getByRole("button",{name:"TEST THE BELL",exact:true})); await pause(9);
- await stage("21 · Proposed controls","The proposed sound controls separately test clacker, steel ticks, bell and full sequence.",3);
+ await stage("Proposed controls","The proposed sound controls separately test clacker, steel ticks, bell and full sequence.",3);
  // New independent between-set test.
  await click(t(1,"all-settings"));
  await click(f[1].getByRole("button",{name:"Rest clock",exact:true}));
- await stage("22 · Standalone rest test","The new 20-second rest test can be run without performing a workout.",3);
+ await stage("Standalone rest test","The new 20-second rest test can be run without performing a workout.",3);
  await click(f[1].locator("#set-cycle:visible").getByRole("button",{name:"TEST 20s",exact:true}));
  await t(1,"timer-full").waitFor({state:"visible"});
- await stage("23 · Actual 20-second rest test","Listen for the clacker at 10 seconds, steel ticks at 3–2–1, then the bell. Proposed build only.",21);
- await stage("24 · Review complete","Both builds used the same sample programme and logs. No live application or personal workout data was changed.",5);
+ await stage("Actual 20-second rest test","Listen for the clacker at 10 seconds, steel ticks at 3–2–1, then the bell. Proposed build only.",21);
+ await stage("Review complete","Both builds used the same sample programme and logs. No live application or personal workout data was changed.",5);
  await page.screenshot({path:OUT+"/last.png"});
  console.log("COMPLETE");
 }catch(e){console.log("FAIL",String(e),e.stack);await page.screenshot({path:OUT+"/failure.png"});process.exitCode=1}
