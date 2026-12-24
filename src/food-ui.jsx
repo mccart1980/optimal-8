@@ -49,7 +49,7 @@ function Left({ label, left, target, unit, testid, fighter }) {
   const over = left < 0;
   if (fighter) return <div data-testid={testid} style={{ flex:1,minWidth:0,background:C.card2,padding:"10px 8px",borderRadius:RAD.m }}>
     <div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,fontWeight:600})}>{label}</div>
-    <div style={Object.assign({},big,{fontSize:FS.lead,color:over?C.warn:C.chalk,fontWeight:800,marginTop:4})}>{g0(Math.abs(left))} g</div>
+    <div style={Object.assign({},big,{fontSize:FS.lead,color:over?C.warn:C.chalk,fontWeight:800,marginTop:4})}>{g0(Math.abs(left))} g</div>{" "}
     <div style={Object.assign({},bdy,{fontSize:FS.micro,color:C.ash,margin:"1px 0 9px"})}>{over?"over":"left"} of {g0(target)}</div>
     <Meter v={(target-left)/(target||1)} c={over?C.warn:C.accent} label={label+" eaten"} />
   </div>;
@@ -102,7 +102,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const change = (i) => (ch, shut) => { setText(rewrite(text, i, ch, { mine })); if (shut) setOpen(null); };
   const aimP = nm.first || nm.done ? 40 : Math.max(20, Math.min(60, Math.round(nm.aim.p)));
   const after = preview && preview.ok ? leftOf(left, preview.total) : null;
-  const toTop = () => { if (fighter && typeof document !== "undefined") { document.querySelector("[data-testid=food-add]")?.scrollIntoView({block:"start",behavior:"smooth"}); return; } if (typeof window !== "undefined" && window.scrollTo) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { /* old phones */ } } };
+  const toTop = () => { if (fighter && typeof document !== "undefined") { document.querySelector("[data-testid=food-add]")?.scrollIntoView?.({block:"start",behavior:"smooth"}); return; } if (typeof window !== "undefined" && window.scrollTo) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { /* old phones */ } } };
   const isOver = left.kcal < 0;
   const modeSay = bud.mode === "cut" ? "Cutting · the weight plan's step " + bud.step : bud.mode === "surplus" ? "Slight surplus" : "Maintenance";
   const nextMealCard = (
