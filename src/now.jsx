@@ -108,20 +108,28 @@ export function BigBtn({ children, on, c, fill, dis, label, s, pressed, main }) 
    bar-speed field sits under the sets of the first work set only.
    `prev(i)`: what set i was last time, or nothing. `next`: the row the
    LOG SET button will log. */
-export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, bests, branded, quickEdit }) {
-  const [open, setOpen] = useState(false), [fast,setFast]=useState(false);
+export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, bests, branded, editRow, bulkEdit, bulkWeight, bulkUnit, nextPending }) {
+  const [open, setOpen] = useState(false), [editing,setEditing]=useState(null), [bulkOpen,setBulkOpen]=useState(false);
+  const [bw,setBw]=useState(""),[br,setBr]=useState("");
+  const bulkValid=value=>String(value).trim()!==""&&Number.isFinite(Number(value))&&Number(value)>=0;
+  const applyBulk=()=>{const patch={};if(bulkWeight&&bulkValid(bw))patch.w=bw;if(bulkValid(br))patch.r=br;
+    if(Object.keys(patch).length){bulkEdit(patch);setBw("");setBr("");setBulkOpen(false);}};
+
   return (
     <div className="o8-set-sheet" style={{ marginTop: 16 }}>
       {branded?<div data-testid="workout-set-headings" style={{display:"grid",gridTemplateColumns:"32px minmax(0,1fr) minmax(0,1fr) 30px",gap:6,alignItems:"center",margin:"0 8px 5px",...mno,fontSize:FS.micro,fontWeight:700,color:C.ash}}><span>Set</span><span>Previous</span><span>Today</span><span/></div>:<div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {Array.from({ length: n }).map((_, i) => { const ok = !!(sets[i] && sets[i].ok), up = !ok && next === i, was = prev ? prev(i) : null;
-          if(branded)return <button key={i} data-set-btn={i+1} data-set-logged={ok?"1":undefined} data-set-next={up?"1":undefined} onClick={()=>onTap(i)} aria-label={(ok?"Undo set ":"Set ")+(i+1)}
+          if(branded)return <div key={i} style={{minWidth:0}}><button data-set-btn={i+1} data-set-logged={ok?"1":undefined} data-set-next={up?"1":undefined} onClick={()=>{onTap(i);setEditing(null);}} aria-label={(ok?"Undo set ":"Set ")+(i+1)}
             style={{display:"grid",gridTemplateColumns:"32px minmax(0,1fr) minmax(0,1fr) 30px",gap:6,alignItems:"center",width:"100%",minHeight:66,textAlign:"left",padding:"8px",borderRadius:RAD.s,background:ok?soft(C.accent):C.raise,color:C.chalk,border:"1px solid "+(up?C.accent:ok?C.doneEdge:C.line),cursor:"pointer"}}>
             <span data-set-caption style={{...mno,fontSize:FS.body,fontWeight:800,color:C.ash}}>{i+1}</span>
             <span data-set-prev style={{...mno,fontSize:FS.meta,fontWeight:600,color:C.ash,overflowWrap:"anywhere"}}>{was||"—"}</span>
             <span style={{minWidth:0}}><span data-set-label style={{...big,fontSize:FS.body,fontWeight:800,color:C.chalk,overflowWrap:"anywhere"}}>{label(i)}</span>{ok&&bests?.includes(i)?<span data-set-best style={{display:"block",...mno,fontSize:FS.micro,color:C.warn,fontWeight:800}}>NEW BEST</span>:null}</span>
             <CheckDot ok={ok} size={28}/>
-          </button>;
+          </button>
+          {editRow?<button data-testid={!ok&&i===nextPending?"quick-adjust":"edit-set-"+(i+1)} aria-expanded={editing===i} aria-label={ok?"Correct logged set "+(i+1):i===nextPending?"Adjust next set":"Adjust set "+(i+1)} onClick={()=>{setEditing(editing===i?null:i);setBulkOpen(false)}} style={{...dsp,width:"100%",minHeight:44,border:"none",background:"transparent",textAlign:"right",color:C.accent,fontSize:FS.meta,fontWeight:700,padding:"4px 8px",cursor:"pointer"}}>{editing===i?"Done editing":ok?"Correct set":i===nextPending?"Adjust next set":"Adjust set "+(i+1)}</button>:null}
+          {editing===i&&editRow?editRow(i):null}
+          </div>;
           return (
             <button key={i} data-set-btn={i + 1} data-set-logged={ok?"1":undefined} data-set-next={up ? "1" : undefined} onClick={() => onTap(i)} aria-label={(ok ? "Undo set " : "Set ") + (i + 1)}
               style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", minHeight: 68, borderRadius: RAD.m, cursor: "pointer", padding: "10px 14px",
@@ -136,9 +144,14 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, b
               <CheckDot ok={ok} size={32} />
             </button>); })}
       </div>
-      {branded && quickEdit ? <div style={{marginTop:8}}>
-        <button data-testid="quick-adjust" onClick={()=>setFast(x=>!x)} aria-expanded={fast} style={{...dsp,minHeight:48,width:"100%",padding:"8px",border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}>{fast?"Done editing":"Adjust next set"}</button>
-        {fast?<div style={{marginTop:10}}>{quickEdit}</div>:null}
+      {branded&&bulkEdit?<div style={{marginTop:8}}>
+        <button data-testid="bulk-adjust" aria-expanded={bulkOpen} onClick={()=>{setBulkOpen(!bulkOpen);setEditing(null)}} style={{...dsp,minHeight:48,width:"100%",padding:8,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}>{bulkOpen?"Close":"Edit all sets"}</button>
+        {bulkOpen?<div style={{padding:8}}>
+          <div style={{...bdy,fontSize:FS.meta,color:C.chalk}}>Only unlogged sets change. Leave a field blank to keep its value.</div>
+          {bulkWeight?<Input label="All remaining weights (kg)" v={bw} on={setBw} ph="Keep current"/>:null}
+          <Input label={"All remaining "+bulkUnit.toLowerCase()} v={br} on={setBr} ph="Keep current"/>
+          <BigBtn fill c={C.accent} dis={!(bulkWeight&&bulkValid(bw))&&!bulkValid(br)} on={applyBulk} s={{marginTop:10}}>Apply to unlogged sets</BigBtn>
+        </div>:null}
       </div>:null}
       {adjust ? (
         <div style={{ marginTop: 10 }}>

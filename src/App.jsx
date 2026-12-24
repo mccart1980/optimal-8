@@ -2015,11 +2015,16 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const afterKg = velT && verdict && verdict.pct && auto && !(verdict.kind === "up" && cur.bumped) ? adjustLoad(auto[0], verdict) : null;
     const wmNow = it.mk ? workMax(it.mk) : null;
     const defW = (i) => { if (md === "bw") return ""; if (boxLater && i >= Number(cur.w0n)) return String(cur.w0);
-      for (let k = i - 1; k >= 0; k--) if (rows[k] && rows[k].w) return rows[k].w;
+      if (!fighterCard) for (let k = i - 1; k >= 0; k--) if (rows[k] && rows[k].w) return rows[k].w;
       if (i > 0 && afterKg != null) return String(afterKg); return md === "add" || !auto ? w0 : String(auto[0]); };
     /* Strength, Power and Physique's sets carry the exercise's name and the day, for NUMBERS */
     const tag = Object.assign(MODE.spp ? { n: card.n, d: engDay } : {}, rx.comeback ? { cb: 1 } : {});
     const put = (i, p) => { const next = rows.slice(); while (next.length < so.n) next.push({}); next[i] = Object.assign({}, next[i], p); setE(id, Object.assign({}, cur, { sets: next }, tag)); };
+    // An explicit bulk edit touches pending rows only. Never write to a logged row.
+    const putPending = (patch) => { const next=rows.slice(); while(next.length<so.n)next.push({});
+      for(let i=0;i<so.n;i++)if(!next[i]?.ok)next[i]=Object.assign({},next[i],patch);
+      setE(id,Object.assign({},cur,{sets:next},tag)); };
+    const restLabelFor=i=>i==null||i<0?"Exercise complete":"Next: Set "+(i+1)+" of "+so.n+" · "+label(i);
     const restOwnerFor = i => dkey + "|" + card.key + "|" + id + "|" + i;
     const tap = (i) => { const r = rows[i] || {};
       if (r.ok) { put(i, { ok: false }); if(fighterCard)cancelRestFor?.(restOwnerFor(i)); return; }
@@ -2027,7 +2032,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       if (md !== "bw") d.w = r.w != null && r.w !== "" ? r.w : defW(i);
       put(i, d); buzz(30); if (autoRest !== false && card.rt !== 0) {
       const j=Array.from({length:so.n},(_,k)=>k).find(k=>k!==i && !rows[k]?.ok);
-      startRest(j==null ? "Exercise complete" : "Next: Set "+(j+1)+" of "+so.n, fighterCard?restOwnerFor(i):null);
+      startRest(restLabelFor(j), fighterCard?restOwnerFor(i):null);
     } };
     const label = (i) => { const r = rows[i] || {}; const reps = r.r != null && r.r !== "" ? r.r : repNum; const w = md === "bw" ? "" : (r.w != null && r.w !== "" ? r.w : defW(i));
       const rs = reps ? reps + unit : (sec ? "hold" : "go");
@@ -2102,21 +2107,19 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
        under the day's working weight */
     const rampLine = it.ramp && it.ramp.length && card.first !== false ? "Ramp · " + it.ramp.map((r) => {
       const kg = r[0] ? calc(it.mk, r[0]) : null; return (r[0] ? (kg ? kg[0] + " kg" : r[0] + "%") : "bar") + " × " + r[1]; }).join(" · ") : null;
-    // Edits the next set only. All-set editing still exists for corrections.
-    const quickI=nextI;
-    const quickRow=quickI>=0?(rows[quickI]||{}):{};
-    const quickW=quickI>=0?(quickRow.w!=null&&quickRow.w!==""?quickRow.w:defW(quickI)):"";
-    const quickR=quickI>=0?(quickRow.r!=null&&quickRow.r!==""?quickRow.r:repNum):"";
-    const stepVal=(field,value,delta)=>{const k=Number(value);if(value==null||String(value).trim()===""||!Number.isFinite(k)||quickI<0)return;
+    const editRow = quickI => {
+    if(quickI<0)return null;
+    const quickRow=rows[quickI]||{}, quickW=quickRow.w!=null&&quickRow.w!==""?quickRow.w:defW(quickI), quickR=quickRow.r!=null&&quickRow.r!==""?quickRow.r:repNum;
+    const stepVal=(field,value,delta)=>{const k=Number(value);if(value==null||String(value).trim()===""||!Number.isFinite(k))return;
       put(quickI,{[field]:String(Math.max(0,Math.round((k+delta)*100)/100))});};
-    const quickEdit=quickI<0?null:<div data-testid="quick-set-edit" style={{display:"grid",gap:10}}>
-      <div style={{...dsp,fontSize:FS.body,fontWeight:800}}>Edit set {quickI+1}</div>
+    return <div data-testid="quick-set-edit" style={{display:"grid",gap:8,padding:8,borderRadius:RAD.s,background:C.ink}}>
+      <div style={{...dsp,fontSize:FS.body,fontWeight:800}}>{quickRow.ok?"Correct logged set ":"Edit set "}{quickI+1}</div>
       {md!=="bw"?<div><Input label={md==="add"?"Added weight (kg)":"Weight (kg)"} v={quickW} on={val=>put(quickI,{w:val})}/>
       <div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-weight-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" weight by "+stepKg+" kg"} disabled={quickW==null||String(quickW).trim()===""||!Number.isFinite(Number(quickW))} onClick={()=>stepVal("w",quickW,sg*stepKg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}{stepKg} kg</button>)}</div>
-      {quickRow.w!=null&&quickRow.w!==""&&String(quickRow.w)!==String(quickRow.wok)&&weightOff(quickRow.w,rowRef)?<WeightAsk testid={"quick-weight-check"} text={weightAsk(quickRow.w,rowRef,rowFrom)} on={()=>put(quickI,{wok:String(quickRow.w)})}/>:null}</div>:null}
+      {quickRow.w!=null&&quickRow.w!==""&&String(quickRow.w)!==String(quickRow.wok)&&weightOff(quickRow.w,rowRef)?<WeightAsk testid="quick-weight-check" text={weightAsk(quickRow.w,rowRef,rowFrom)} on={()=>put(quickI,{wok:String(quickRow.w)})}/>:null}</div>:null}
       <div><Input label={sec?"Seconds":unit===" m"?"Metres":"Reps"} v={quickR} on={val=>put(quickI,{r:val})}/>
       {String(quickR).trim()!==""&&Number.isFinite(Number(quickR))?<div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-reps-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" "+(sec?"seconds":unit===" m"?"metres":"reps")+" by 1"} onClick={()=>stepVal("r",quickR,sg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}1</button>)}</div>:null}</div>
-      </div>;
+      </div>;};
     body = (
       <div data-set-mode={md} data-set-unit={sec ? "s" : "reps"} data-set-id={id}>
         {rampLine && !fighterCard ? <div data-testid="lift-ramp" style={Object.assign({}, mno, { fontSize: T3, color: C.chalk, lineHeight: 1.5, marginTop: 14 })}>{rampLine} · a minute between</div> : null}
@@ -2140,9 +2143,9 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
                 : "Set " + nudge.set + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it."}</div> : null}
           </div></details>) : null}
         {bestLine && !fighterCard ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
-        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={adjust} quickEdit={fighterCard?quickEdit:null} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
+        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={fighterCard?null:adjust} editRow={fighterCard?editRow:null} bulkEdit={fighterCard&&nextI>=0?putPending:null} bulkWeight={md!=="bw"} bulkUnit={sec?"Seconds":unit===" m"?"Metres":"Reps"} nextPending={nextI} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
         {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
-          {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={()=>startRest(nextI>=0?"Next: Set "+(nextI+1)+" of "+so.n:"Exercise complete")} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 118px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> REST · {mmss(restSecs)}</button>:null}
+          {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={()=>startRest(restLabelFor(nextI))} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 118px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> REST · {mmss(restSecs)}</button>:null}
           {undoIndex>=0?<button data-testid="undo-last-set" onClick={()=>tap(undoIndex)} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 135px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}>UNDO SET {undoIndex+1}</button>:null}
         </div>:null}
         {history?<WorkoutHistoryDetails history={history} mode={md} unit={unit} formatDate={fmtDate}/>:null}
@@ -4986,7 +4989,6 @@ export default function App() {
 
       <header className="o8-glass" style={{ borderBottom: "1px solid " + C.line, background: C.slab, position: "sticky", top: 0, zIndex: 30, paddingTop: "env(safe-area-inset-top)" }}>
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 20px 12px", paddingLeft: "max(20px, env(safe-area-inset-left))", paddingRight: "max(20px, env(safe-area-inset-right))", display: "flex", alignItems: "center", gap: 12 }}>
-          {coloursNow(st.colours) === "fighter" && tab==="today" && !dayPage ? <img className="o8-brand" src={import.meta.env.BASE_URL + "icons/icon-512.png"} width="40" height="40" alt="Optimal Fighter" /> : null}
           <div style={{ flex: 1, minWidth: 0 }}>
           {/* TODAY's line is the date; the programme and the week are in the week card under it, and said here for a screen reader */}
           <div style={Object.assign(cap(), { lineHeight: 1.35, overflowWrap: "anywhere" })}>{tab === "today" ? (isToday || preHome ? longDate(dayIso) : "Looking at another day") : <span data-testid="app-title">{headerTitle}</span>}</div>

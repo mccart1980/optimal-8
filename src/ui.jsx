@@ -204,11 +204,11 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-set-sheet [data-set-logged="1"] [data-set-caption] { color:#8CDBBC!important; }
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-map-feature .o8-map-side { width:min(125px,calc((100% - 8px)/2)); }
 :root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-ring { filter:drop-shadow(0 0 12px #A1CDDB19); }
-:root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-clock[data-rest-state="final"] { background:radial-gradient(ellipse at 50% 48%,#381521,#0C0D10 70%)!important; }
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-clock[data-rest-state="final"] { background:linear-gradient(145deg,#56202D,#37151F)!important; }
 :root[data-colours="fighter"] [data-testid="track-pages"] [aria-pressed="true"] { border:1px solid var(--o8-accent)!important; background:var(--o8-soft-accent)!important;color:var(--o8-accent)!important; }
 @media(max-width:360px){.o8-fighter-hero-content{max-width:66%}.o8-hero-portrait{right:0;width:34%;height:124px}}
 :root[data-colours="fighter"] .o8-workout-disclosure {border-top:1px solid var(--o8-line)}
-:root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-clock[data-rest-state="warning"] {background:radial-gradient(ellipse at 50% 48%,#342815,#0C0D10 74%)!important;}
+:root[data-colours="fighter"]:not([data-theme="light"]) .o8-rest-clock[data-rest-state="warning"] {background:linear-gradient(150deg,#73501A,#49310F 60%,#37270F)!important;}
 @media (prefers-color-scheme: light) { :root[data-colours="fighter"][data-theme="auto"] .o8-gym-feature, :root[data-colours="fighter"][data-theme="auto"] .o8-session-feature { background:var(--o8-card) !important; box-shadow:none; } :root[data-colours="fighter"][data-theme="auto"] .o8-commit { background:var(--o8-accent)!important;color:var(--o8-on)!important; } }
 :root[data-theme="light"] .o8-fighter-red {color:var(--o8-bad)!important} 
 :root[data-theme="light"] .o8-hero-portrait {mix-blend-mode:multiply;opacity:.4}

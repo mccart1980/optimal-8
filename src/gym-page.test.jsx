@@ -230,6 +230,54 @@ describe("Fighter session-first dashboard and rest", () => {
     expect(screen.getByTestId("timer-dock")).toBeInTheDocument();
     fireEvent.click(within(screen.getByTestId("timer-dock")).getByRole("button",{name:"Close timer"}));
   });
+  const openFighterSquat=async()=>{
+    await at(2026,12,14,9,30,{"o8s-ready":{"mSw7-mon":"G"},"o8s-log":LAST},{colours:"fighter"});
+    fireEvent.click(tile("GYM"));
+    const squat=gym().querySelector('[data-flow-name="Back Squat"]');
+    fireEvent.click(within(squat).getAllByRole("button")[1]);
+    return screen.getByTestId("now-card");
+  };
+  const setRows=card=>Array.from(card.querySelectorAll("[data-set-btn]"));
+  const labels=card=>setRows(card).map(row=>row.querySelector("[data-set-label]").textContent);
+  it("adjust next set changes only one pending row, even after it is logged",async()=>{
+    const card=await openFighterSquat(), initial=labels(card);
+    expect(initial.length).toBeGreaterThan(1);
+    fireEvent.click(within(card).getByTestId("quick-adjust"));
+    fireEvent.click(within(card).getByTestId("quick-weight-plus"));
+    const changed=labels(card);
+    expect(changed[0]).not.toBe(initial[0]);
+    expect(changed.slice(1)).toEqual(initial.slice(1));
+    fireEvent.click(setRows(card)[0]);
+    expect(labels(card)).toEqual(changed);
+    expect(screen.getByTestId("timer-dock").textContent).toContain("Next: Set 2");
+    expect(screen.getByTestId("timer-dock").textContent).toContain(initial[1]);
+  });
+  it("edit all sets applies only to every unlogged row",async()=>{
+    const card=await openFighterSquat();
+    fireEvent.click(setRows(card)[0]);
+    const logged=labels(card)[0];
+    fireEvent.click(within(card).getByTestId("bulk-adjust"));
+    fireEvent.change(within(card).getByLabelText("All remaining weights (kg)"),{target:{value:"127.5"}});
+    fireEvent.change(within(card).getByLabelText("All remaining reps"),{target:{value:"2"}});
+    fireEvent.click(within(card).getByRole("button",{name:"Apply to unlogged sets",exact:false}));
+    expect(labels(card)[0]).toBe(logged);
+    expect(labels(card).slice(1).every(x=>x==="127.5 kg × 2")).toBe(true);
+    expect(setRows(card)[0]).toHaveAttribute("data-set-logged","1");
+  });
+  it("a logged set can only be corrected deliberately, without altering other rows",async()=>{
+    const card=await openFighterSquat();
+    fireEvent.click(setRows(card)[0]);
+    const initial=labels(card);
+    fireEvent.click(within(card).getByRole("button",{name:"Adjust next set"}));
+    fireEvent.click(within(card).getByTestId("quick-reps-plus"));
+    expect(labels(card)[0]).toBe(initial[0]);
+    const changed=labels(card);
+    fireEvent.click(within(card).getByRole("button",{name:"Correct logged set 1"}));
+    fireEvent.click(within(card).getByTestId("quick-weight-minus"));
+    expect(labels(card)[0]).not.toBe(initial[0]);
+    expect(labels(card).slice(1)).toEqual(changed.slice(1));
+    expect(setRows(card)[0]).toHaveAttribute("data-set-logged","1");
+  });
   it("keeps the readiness check in Gym and continues to the exact exercise after answering it once", async()=>{
     await at(2026,12,14,9,30,{"o8s-log":LAST},{colours:"fighter"});
     fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));

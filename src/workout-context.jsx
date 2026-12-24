@@ -16,8 +16,8 @@ export default function WorkoutContext({history,mode,unit,next,target,planned,re
       <div style={{background:C.card,border:"1px solid "+C.accent,borderRadius:RAD.m,padding:12,minWidth:0}}>
         <div style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.accent}}>Today's target</div>
         <div data-testid="workout-target" style={{...big,fontSize:FS.title,fontWeight:800,color:C.chalk,lineHeight:1.12,marginTop:7,overflowWrap:"anywhere"}}>{targetText||next||"—"}</div>
-        <div style={{...small(),marginTop:6}}>{planned}</div>
-        {rest?<div data-testid="workout-rest" style={{...small(),marginTop:4,fontWeight:700}}>Rest {rest}</div>:null}
+        <div style={{...dsp,color:C.chalk,fontSize:FS.lead,fontWeight:800,lineHeight:1.2,marginTop:8}}>{planned}</div>
+        {rest?<div data-testid="workout-rest" style={{...dsp,color:C.chalk,fontSize:FS.lead,lineHeight:1.2,marginTop:6,fontWeight:800}}>Rest {rest}</div>:null}
       </div>
     </div>
     {latestDifferent?<div style={{...small(),margin:"8px 0 0"}}>More recent · {formatDate(history.latest.d)} · {historySummary(history.latest,mode,unit).value}</div>:null}

@@ -26,7 +26,9 @@ const colourOf = (t, cur) => (t.done ? C.accent : cur.t === "w" ? C.bad : C.warn
    won't keep the screen on is told how to stop it locking. */
 export const NO_SOUND = "NO SOUND · TAP HERE TO BRING IT BACK";
 export const SCREEN_LOCKS = "This phone won't keep the screen on, and a locked phone plays no timer. While you train, set Auto-Lock to Never: Settings → Display & Brightness → Auto-Lock.";
-let restScreenHintDismissed=false;
+const REST_HINT_KEY="o8s-rest-screen-hint-dismissed";
+const hintDismissed=()=>{try{return localStorage.getItem(REST_HINT_KEY)==="1"}catch{return false}};
+let restScreenHintDismissed=hintDismissed();
 function PhoneAlerts({ T, compact=false }) {
   const [dismissed,setDismissed]=React.useState(restScreenHintDismissed);
   const t = T.t;
@@ -35,7 +37,7 @@ function PhoneAlerts({ T, compact=false }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       {off ? <button data-testid="timer-sound-off" className="o8-pulse" onClick={T.unmute} style={Object.assign({}, dsp, { width: "100%", minHeight: 52, borderRadius: RAD.m, border: "none", cursor: "pointer", background: C.bad, color: C.on, fontSize: FS.body, fontWeight: 800, letterSpacing: .4, padding: "10px 12px" })}>{NO_SOUND}</button> : null}
-      {scr ? <div data-testid="timer-screen-lock" style={Object.assign({}, bdy, { fontSize: FS.meta, fontWeight: 600, lineHeight: 1.4, color: C.chalk, background: soft(C.warn), borderRadius: RAD.m, padding: "8px 12px" })}>{compact?<><span>Keep the screen awake for sound cues. </span><button onClick={()=>{restScreenHintDismissed=true;setDismissed(true)}} style={{minHeight:44,color:C.chalk,background:"transparent",textDecoration:"underline",border:"none",cursor:"pointer",fontSize:FS.meta}}>Got it</button></>:SCREEN_LOCKS}</div> : null}
+      {scr ? <div data-testid="timer-screen-lock" style={Object.assign({}, bdy, { fontSize: FS.meta, fontWeight: 600, lineHeight: 1.4, color: C.chalk, background: soft(C.warn), borderRadius: RAD.m, padding: "8px 12px" })}>{compact?<><span>Keep the screen awake for sound cues. </span><button onClick={()=>{restScreenHintDismissed=true;setDismissed(true);try{localStorage.setItem(REST_HINT_KEY,"1")}catch{}}} style={{minHeight:44,color:C.chalk,background:"transparent",textDecoration:"underline",border:"none",cursor:"pointer",fontSize:FS.meta}}>Don't show again</button></>:SCREEN_LOCKS}</div> : null}
     </div>);
 }
 const roundBtn = (z) => ({ width: z, height: z, flexShrink: 0, borderRadius: 999, border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" });
@@ -75,7 +77,7 @@ function RestDock({ T, bottom }) {
           <span data-testid="timer-title" className="o8-sr">{t.title}</span>
           <span style={{display:"flex",alignItems:"center",gap:4,minWidth:0}}><Icon n="timer" size={15} c={C.ash}/><span data-testid="timer-part" style={Object.assign(cap(col),{fontSize:FS.micro,overflowWrap:"anywhere"})}>{ten?"REST":restLabel(t,state)}</span>{ten?<span data-testid="dock-ten" style={Object.assign(cap(col),{fontSize:FS.micro,whiteSpace:"nowrap"})}>LAST 10</span>:null}</span>
           <span data-testid="timer-count" style={Object.assign({},big,{fontSize:"clamp(32px,10vw,43px)",lineHeight:1.06,fontWeight:800,letterSpacing:-1.5,color:col})}>{t.done?"0:00":mmss(t.left)}</span>
-          {t.next?<span style={{display:"block",fontSize:FS.micro,color:C.ash,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.next}</span>:null}
+          {t.next?<span style={{display:"block",fontSize:FS.micro,color:C.ash,overflowWrap:"anywhere",lineHeight:1.3,fontWeight:700}}>{t.next}</span>:null}
         </button>
         {!t.done?<button onClick={T.extendRest} aria-label="Add 15 seconds" style={Object.assign(roundBtn(48),{borderRadius:RAD.m,background:C.card,color:C.chalk,fontSize:FS.meta,fontWeight:800})}>+15</button>:null}
         <button onClick={T.toggle} disabled={t.done} aria-label={t.run?"PAUSE":"START"} style={Object.assign(roundBtn(48),{background:C.accent,color:C.on,opacity:t.done ? .4 : 1})}><Icon n={t.run?"pause":"play"} size={22}/></button>
@@ -90,7 +92,7 @@ function RestFull({ T }) {
   const quiet={minHeight:58,display:"flex",justifyContent:"center",alignItems:"center",borderRadius:RAD.m,border:"1px solid "+C.line,background:C.raise,color:C.chalk,fontSize:FS.meta,fontWeight:800,cursor:"pointer",gap:5};
   return <div data-testid="timer-full" data-rest-state={state} className="fade o8-rest-clock" style={{position:"fixed",inset:0,background:C.ink,zIndex:100,display:"flex",flexDirection:"column",padding:"calc(16px + env(safe-area-inset-top)) 20px calc(12px + env(safe-area-inset-bottom))",overflowY:"auto"}}>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
-      <div style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}><img src={import.meta.env.BASE_URL+"icons/icon-512.png"} alt="" width="42" height="42" style={{borderRadius:10}}/><span data-testid="timer-title" style={Object.assign(cap(),{overflowWrap:"anywhere"})}>{t.title}</span></div>
+      <div style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}><span data-testid="timer-title" style={Object.assign(cap(),{overflowWrap:"anywhere"})}>{t.title}</span></div>
       <button onClick={()=>T.setOpen(false)} style={Object.assign({},quiet,{minHeight:44,padding:"0 13px",flexShrink:0})}><Icon n="down" size={17}/> MINIMISE</button>
     </div>
     {t.mute||t.missed||(t.scr&&!t.done)?<div style={{marginTop:12}}><PhoneAlerts T={T} compact/></div>:null}
@@ -100,15 +102,15 @@ function RestFull({ T }) {
         <svg viewBox="0 0 320 320" aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%"}}>
           <circle cx="160" cy="160" r="144" fill="none" stroke={C.line} strokeWidth="3" />
           {Array.from({length:60},(_,i)=>{const a=(i/60)*Math.PI*2,r=i%5===0?128:132;return <line key={i} x1={160+Math.sin(a)*r} y1={160-Math.cos(a)*r} x2={160+Math.sin(a)*138} y2={160-Math.cos(a)*138} stroke={i%5===0?C.ash:C.line} strokeWidth={i%5===0?2.4:1.4}/>})}
-          <circle cx="160" cy="160" r="116" fill="none" stroke={C.line} strokeWidth="13" />
-          <circle cx="160" cy="160" r="116" fill="none" stroke={col} strokeWidth="13" strokeLinecap="round" strokeDasharray={(2*Math.PI*116*restRemaining(t))+" "+(2*Math.PI*116)} transform="rotate(-90 160 160)" style={{transition:"stroke-dasharray .25s linear,stroke .3s ease"}}/>
+          <circle cx="160" cy="160" r="116" fill="none" stroke={C.line} strokeWidth="21" />
+          <circle cx="160" cy="160" r="116" fill="none" stroke={col} strokeWidth="21" strokeLinecap="round" strokeDasharray={(2*Math.PI*116*restRemaining(t))+" "+(2*Math.PI*116)} transform="rotate(-90 160 160)" style={{transition:"stroke-dasharray .25s linear,stroke .3s ease"}}/>
         </svg>
         <div style={{position:"relative",maxWidth:"74%",textAlign:"center"}}>
           <div data-testid="timer-count" style={Object.assign({},big,{fontWeight:850,fontSize:"clamp(54px,19vw,91px)",lineHeight:1,letterSpacing:"-.055em",color:col})}>{mmss(t.left)}</div>
           <span style={Object.assign(cap(C.ash),{display:"block",fontSize:FS.meta,marginTop:8})}>{mmss(t.steps[0].s)} TOTAL REST</span>
         </div>
       </div>
-      <span style={Object.assign({},bdy,{color:C.ash,fontSize:FS.meta})}>{t.done?(t.next||"Ready for your next set."):state==="paused"?"Resume when you are ready.":(t.next||"Next set when the bell rings")}</span>
+      <span data-testid="rest-next-set" style={Object.assign({},dsp,{color:C.chalk,fontSize:FS.lead,fontWeight:800,overflowWrap:"anywhere",lineHeight:1.3})}>{t.done?(t.next||"Ready for your next set."):state==="paused"?"Resume when you are ready.":(t.next||"Next set when the bell rings")}</span>
     </div>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1.35fr 1fr",gap:8}}>
       <button onClick={T.skip} disabled={t.done} style={Object.assign({},quiet,{opacity:t.done ? .4 : 1})}>SKIP</button>
