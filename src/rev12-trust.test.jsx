@@ -40,6 +40,7 @@ describe("Revision 12 workload comparison",()=>{
   const diff={...complete};delete diff["mSw6-mon-rdl"];diff["mSw6-mon-bench"]=entry(prev,70);
   expect(sum(diff).loadComparison).toBeNull();
   expect(sum(complete,[]).loadComparison).toBeNull();
+  expect(sum(complete,plan,{allExercises:false}).loadComparison).toBeNull();
   expect(sum({...complete,"mSw7-mon-rdl":{...entry(now,75),sets:[{ok:true,w:75,r:3},{ok:true,r:3}]}}).loadComparison).toBeNull();
  });
  it("requires matching sets for each lift, not merely the total set count",()=>{
