@@ -64,18 +64,16 @@ describe("TODAY — one thing at a time", () => {
     expect(Array.from(screen.getByTestId("day-strip").querySelectorAll("button")).map((b) => b.getAttribute("aria-label"))).toEqual(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]);
     expect(screen.getByRole("button", { name: "SAT" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("todo");
-    expect(screen.getByTestId("hero-go").textContent).toBe("START SESSION");
+    expect(screen.getByTestId("hero-go").textContent).toBe("COMPLETE READINESS CHECK");
     // (brief 100) one card first: the next thing to do, with START; the morning's colour once the check is answered; then the day in four tiles
-    expect(screen.queryByTestId("readiness")).toBe(null);
-    expect(screen.getByTestId("now-row").getAttribute("data-kind")).toBe("next");
-    expect(screen.getByTestId("up-next-go").textContent).toBe("START");
-    expect([...screen.getByTestId("day-tiles").querySelectorAll("[data-tile]")].map((b) => b.getAttribute("data-tile"))).toEqual(["MORNING", "GYM", "EVENING", "FOOD"]);
+    expect(screen.getByTestId("readiness")).toHaveAttribute("data-level","none");
+    expect([...screen.getByTestId("fighter-day-shortcuts").querySelectorAll("[data-day-shortcut]")].map(b=>b.dataset.dayShortcut)).toEqual(["MORNING","GYM","EVENING","FOOD"]);
     const gym = document.querySelector('[data-page="GYM"]');
     expect(gym.hidden).toBe(true);
     fireEvent.click(document.querySelector('[data-tile="GYM"]'));
     expect(gym.hidden).toBe(false);
     expect(screen.getByTestId("day-home").hidden).toBe(true);
-    expect(within(gym).getByTestId("hero-go").textContent).toBe("START SESSION");
+    expect(within(gym).getByTestId("hero-go").textContent).toBe("COMPLETE READINESS CHECK");
     fireEvent.click(within(gym).getByTestId("page-back"));
     expect(gym.hidden).toBe(true);
     expect(screen.getByTestId("day-home").hidden).toBe(false);
@@ -86,7 +84,7 @@ describe("TODAY — one thing at a time", () => {
     expect(screen.getByTestId("day-progress")).toBeInTheDocument();
     expect(screen.queryByTestId("whole-day")).not.toBeInTheDocument();
     // and the way back to HOME is the arrow at the top
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
     expect(screen.getByTestId("whole-day")).toBeInTheDocument();
     expect(screen.queryByTestId("now-card")).not.toBeInTheDocument();
   });
@@ -125,8 +123,8 @@ describe("TODAY — one thing at a time", () => {
     await mount(WED);
     pick("Trap Bar Deadlift");
     expect(screen.getAllByTestId("bar-speed")).toHaveLength(1);
-    { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
-    fireEvent.click(within(document.querySelector('[data-page="GYM"]')).getByText("Nordic Curls"));
+    openWholeDay();
+    pick("Nordic Curls");
     expect(screen.queryByTestId("bar-speed")).not.toBeInTheDocument();
     // bodyweight work: reps, never kilos
     expect(screen.getByTestId("card-pres").textContent).not.toMatch(/kg/);
@@ -158,7 +156,7 @@ describe("TODAY — one thing at a time", () => {
 
   it("runs RANGE one card at a time, in home-routines.md's words: HOLD with a clock, REPS with none", async () => {
     await mount(SAT);
-    { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+    openWholeDay();
     const ev = screen.getByText("EVENING").closest("[data-chapter]");
     fireEvent.click(document.querySelector('[data-tile="EVENING"]'));
     fireEvent.click(within(ev).getByText("RANGE"));
@@ -176,7 +174,8 @@ describe("TODAY — one thing at a time", () => {
   it("looks ahead to another day and another week from the top of TODAY", async () => {
     await mount(SAT);   // PREP week 1, Saturday
     // the seven days are on HOME
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
+    fireEvent.click(within(visibleTabs()).getByRole("button",{name:"Today",exact:true}));
     fireEvent.click(screen.getByRole("button", { name: "WED" }));
     // another day opens on its session, every row with its prescription
     const gymOf = () => document.querySelector('[data-page="GYM"]');
@@ -204,10 +203,11 @@ describe("TODAY — one thing at a time", () => {
   it("opens a row from another day as its card, and leaves today's NOW where it was", async () => {
     await mount(SAT);
     const first = screen.getByTestId("card-name").textContent;
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
+    fireEvent.click(within(visibleTabs()).getByRole("button",{name:"Today",exact:true}));
     fireEvent.click(screen.getByRole("button", { name: "THU" }));
-    fireEvent.click(within(document.querySelector('[data-page="GYM"]')).getByText("Split Squat, Rear Foot Elevated"));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/^THU · /);
+    pick("Split Squat, Rear Foot Elevated");
+    expect(screen.getByText(/Looking at another day · Thursday/i)).toBeInTheDocument();
     expect(screen.getByTestId("card-name").textContent).toBe("Split Squat, Rear Foot Elevated");
     expect(screen.getByTestId("card-lib").textContent).toBe(libFor("Split squat, rear foot elevated")[0].text);
     // the TODAY tab, tapped on TODAY, comes back to today
@@ -218,10 +218,10 @@ describe("TODAY — one thing at a time", () => {
     expect(screen.getByTestId("card-name").textContent).toBe(first);
   });
 
-  it("has four tabs", async () => {
+  it("has five tabs including Train", async () => {
     await mount(SAT);
-    const nav = screen.getByRole("navigation", { name: "Tabs" });
-    expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual(["Today", "Progress", "Food", "More"]);
+    const nav = visibleTabs();
+    expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual(["Today", "Train", "Progress", "Food", "More"]);
     fireEvent.click(within(nav).getByText("Food"));
     expect(screen.getByTestId("food-today")).toBeInTheDocument();
     fireEvent.click(within(nav).getByText("More"));
@@ -253,7 +253,7 @@ describe("the safety corrections, on the cards", () => {
     fireEvent.click(within(card).getByRole("button", { name: "WORKING MAX · 160 × 1.08 = 172.5 KG" }));
     expect(settingsKey().tbdl).toBe(172.5);
     /* the back-off sets read the new working max */
-    { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+    openWholeDay();
     expect(within(document.querySelector('[data-page="GYM"]')).getByText("2 × 2 · 147.5 kg · Rest 2:30")).toBeInTheDocument();
   });
 

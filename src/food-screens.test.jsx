@@ -324,7 +324,7 @@ describe("the rest of the app", () => {
     await at(2027, 2, 15, 6, 0, spp(), { "o8s-eat": eat });
     const tile = document.querySelector("[data-tile='FOOD']");
     expect(tile.querySelector("[data-tile-title]").textContent).toBe("2,912 kcal left");
-    expect(tile.textContent).toContain("150 g protein left · next meal about 08:00");
+    expect(tile.getAttribute("aria-description")).toContain("150 g protein left · next meal about 08:00");
     expect(screen.queryByTestId("food-row")).toBe(null);
     fireEvent.click(tile);
     const pg = document.querySelector('[data-page="FOOD"]');

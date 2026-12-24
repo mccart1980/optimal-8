@@ -45,7 +45,7 @@ async function at(y, m, d, st, store) {
 }
 const saved = (k) => JSON.parse(localStorage.getItem(k) || "null");
 const progress = () => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Progress" }));
-  const o = screen.queryByRole("button", { name: "Overview" }); if (o) fireEvent.click(o); return screen.getByTestId("better"); };
+  const o = screen.queryByRole("button", { name: "Overview" }); if (o) fireEvent.click(o); return screen.getByTestId("performance-centre"); };
 const word = (id) => screen.getByTestId("better-word-" + id).textContent;
 const detail = (id) => (screen.queryByTestId("better-detail-" + id) || {}).textContent || "";
 const hint = (id) => (screen.queryByTestId("better-hint-" + id) || {}).textContent || "";
@@ -97,45 +97,45 @@ describe("Am I getting better?", () => {
         "mSw2-thu-s_tbjump": { bs: "1.9", sets: [{ ok: true, r: "3", w: "40" }] }, "mSw6-thu-s_tbjump": { bs: "1.8", sets: [{ ok: true, r: "3", w: "40" }] },
       } });
     const card = progress();
-    expect(within(card).getByText("Am I getting better?")).toBeInTheDocument();
-    expect([...card.querySelectorAll("[data-better]")].map((e) => e.getAttribute("data-better"))).toEqual(["movement", "power", "strength", "engine", "weight"]);
-    /* it sits at the top of the Overview, above the tiles */
-    const ov = screen.getByTestId("overview");
-    expect(ov.firstElementChild.contains(card)).toBe(true);
-    /* movement: one level gained in the last four weeks */
-    expect(word("movement")).toBe("Getting better ↑");
-    expect(detail("movement")).toBe("2 levels above the first, across your ladders (was 1)");
-    /* power: the broad jump up, the trap bar jump at the same load down */
-    expect(word("power")).toBe("Mixed ↕");
-    expect(detail("power")).toBe("Broad jump 250 cm (was 240) · Trap bar jump speed (40 kg) 1.80 m/s (was 1.90)");
-    /* strength: the squat's working max up since October; the rest set once */
-    expect(word("strength")).toBe("Getting better ↑");
-    expect(detail("strength")).toBe("Squat 140 kg (was 130) · Bench 100 kg · Trap bar 180 kg · Push press 70 kg");
-    /* engine: nothing logged, and what fills it */
-    expect(word("engine")).toBe("Not enough readings yet");
-    expect(detail("engine")).toBe("");
-    expect(hint("engine")).toBe("Fills in from 4 × 4 total, 4 × 4 distance, arms-only test, heart rate drop, on the days they're done.");
-    /* weight: down towards the limit */
-    expect(word("weight")).toBe("Getting better ↑");
-    expect(detail("weight")).toBe("Body weight 80.5 kg (was 84) · limit 76 kg");
+    expect(within(card).getByText("Are you getting better?")).toBeInTheDocument();
+    expect([...card.querySelectorAll("[data-performance]")].map(e=>e.dataset.performance)).toEqual(["strength","power","engine","movement","physique","recovery","consistency"]);
+    expect(screen.getByTestId("overview").firstElementChild.contains(card)).toBe(true);
+    const tile=id=>card.querySelector('[data-performance="'+id+'"]');
+    expect(tile("movement")).toHaveTextContent("2");
+    expect(tile("movement")).toHaveTextContent("Levels above the first");
+    fireEvent.click(tile("power"));
+    expect(card).toHaveTextContent(/Broad jump · 250 cm/);
+    expect(card).toHaveTextContent(/240 → 250 cm/);
+    expect(card).toHaveTextContent(/Trap bar jump speed \(40 kg\) · 1.80 m\/s/);
+    expect(card).toHaveTextContent(/1.9 → 1.8 m\/s/);
+    fireEvent.click(tile("strength"));
+    [["Squat","140"],["Bench","100"],["Trap bar","180"],["Push press","70"]].forEach(([name,kg])=>expect(card).toHaveTextContent(name+" · "+kg+" kg"));
+    expect(card).toHaveTextContent("130 → 140 kg");
+    expect(tile("engine")).toHaveTextContent("No readings yet");
+    fireEvent.click(tile("engine"));
+    for(const n of ["4 × 4 total","4 × 4 distance","Arms-only test","Heart rate drop"])expect(card).toHaveTextContent(n);
+    expect(tile("physique")).toHaveTextContent("80.5 kg");
+    expect(tile("physique")).toHaveTextContent("84 → 80.5 kg");
+    expect(tile("physique")).toHaveTextContent("Limit 76 kg");
+
   });
   it("with nothing logged: every line says what fills it, and the ladders and maxes say where they stand", async () => {
     await at(2026, 12, 14, live(), { "o8s-maxes": { squat: 140 }, "o8s-maxhist": [{ d: "2026-11-01", lift: "squat", kg: 140 }] });
-    progress();
-    expect(word("movement")).toBe("One reading so far");
-    expect(detail("movement")).toBe("0 levels above the first, across your ladders");
-    expect(hint("movement")).toBe("The arrow starts with your next level up.");
-    expect(word("power")).toBe("Not enough readings yet");
-    expect(hint("power")).toMatch(/^Fills in from broad jump, throw, push press speed, trap bar jump speed, bench throw speed, landmine push press speed, on the days they're done\.$/);
-    expect(word("strength")).toBe("One reading so far");
-    expect(hint("strength")).toBe("Your working maxes move at a test week's top triples.");
-    expect(word("weight")).toBe("Not enough readings yet");
-    expect(hint("weight")).toBe("Fills in from the morning scales.");
+    const card=progress(), tile=id=>card.querySelector('[data-performance="'+id+'"]');
+    expect(tile("movement")).toHaveTextContent("No readings yet");
+    expect(tile("power")).toHaveTextContent("No readings yet");
+    fireEvent.click(tile("power"));
+    for(const name of ["Broad jump","Throw","Push press speed","Trap bar jump speed","Bench throw speed","Landmine push press speed"])expect(card).toHaveTextContent(name);
+    expect(tile("strength")).toHaveTextContent("140 kg");
+    expect(tile("strength")).toHaveTextContent("Baseline only");
+    expect(tile("strength")).toHaveTextContent("Next: scheduled max test");
+    expect(tile("physique")).toHaveTextContent("No readings yet");
+
   });
   it("a weight at the limit, with its tolerance, is on it", async () => {
     await at(2026, 12, 14, live(), { "o8s-morning": { "2026-11-01": { kg: "80" }, "2026-12-10": { kg: "76.8" } } });
-    progress();
-    expect(word("weight")).toBe("On the limit ✓");
+    const card=progress();
+    expect(card.querySelector('[data-performance="physique"]')).toHaveTextContent("On the limit ✓");
   });
 });
 

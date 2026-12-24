@@ -1,3 +1,4 @@
+import { openExerciseRow, openWholeDay } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -76,7 +77,7 @@ describe("the GYM page (brief 61)", () => {
     fireEvent.click(tile("GYM"));
     const order = [...gym().querySelectorAll('[data-testid="session-hero"], [data-testid="body-map"], [data-testid="targets"], [data-testid="gym-parts"]')].map((e) => e.getAttribute("data-testid"));
     expect(order).toEqual(["session-hero", "body-map", "targets", "gym-parts"]);
-    expect(within(gym()).getByTestId("hero-go").textContent).toBe("START SESSION");
+    expect(within(gym()).getByTestId("hero-go").textContent).toBe("COMPLETE READINESS CHECK");
   });
 
   it("what today works: the legs, the trunk and the shins as main work, nothing of the chest; the words say so", async () => {
@@ -114,8 +115,8 @@ describe("the GYM page (brief 61)", () => {
     /* each side's glow is its own */
     expect(new Set(glows.map((g) => g.getAttribute("filter"))).size).toBe(2);
     /* (brief 100) small, beside its words, so the running order and the exercises come sooner: 60 wide */
-    expect(map.getAttribute("data-compact")).toBe("1");
-    [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(v.getAttribute("width")).toBe("60"));
+    expect(map.getAttribute("data-feature")).toBe("1");
+    [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(v.getAttribute("width")).toBe("108"));
   });
 
   it("Fighter preserves the larger human map, with an immediately discoverable shortcut before running order", async () => {
@@ -177,7 +178,7 @@ describe("the GYM page (brief 61)", () => {
   });
 
   it("a card opens its step card; its tick ticks it and counts on the GYM tile; the card the day is on says NOW", async () => {
-    await at(2026, 12, 14, 9, 30);
+    await at(2026, 12, 14, 9, 30, {"o8s-ready":{"mSw7-mon":"G"}});
     fireEvent.click(tile("GYM"));
     const squat = () => [...gym().querySelectorAll("[data-gym-tile]")].find((c) => c.getAttribute("data-flow-name") === "Back Squat");
     fireEvent.click(within(squat()).getByRole("button", { name: "Tick Back Squat" }));
@@ -186,7 +187,7 @@ describe("the GYM page (brief 61)", () => {
     const id = squat().getAttribute("data-flow-id");
     fireEvent.click(within(squat()).getAllByRole("button")[1]);
     expect(screen.getByTestId("now-card").getAttribute("data-flow-id")).toBe(id);
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
     expect(gym().hidden).toBe(false);
     expect(squat().textContent).toMatch(/· NOW/);
   });

@@ -143,12 +143,12 @@ describe("brief 38 on the screens", () => {
     for (const d of [[2027, 3, 9], [2027, 3, 11], [2027, 4, 13], [2027, 4, 17], [2027, 5, 4], [2027, 2, 2], [2027, 2, 6]]) {
       cleanup();
       await mount(d[0], d[1], d[2]);
-      const home = screen.getAllByText(/^\d+ min$/).map((x) => x.textContent).find((x) => /^\d+ min$/.test(x));
-      const mins = Number(home.replace(" min", ""));
+      const home=screen.getByTestId("session-hero").textContent;
+      const mins=Number(home.match(/(\d+) min/)[1]);
       expect(mins).toBeGreaterThan(20);
       more("This week");
       const day = DAY[new Date(d[0], d[1] - 1, d[2]).getDay()];
-      const row = screen.getAllByRole("button").find((b) => b.textContent.indexOf(day) === 0);
+      const row = [...document.querySelectorAll("[data-week-session]")].find(b=>b.getAttribute("aria-label").startsWith(day));
       expect(d.join("-") + " " + (row.textContent.match(/(\d+) MIN/) || [])[1]).toBe(d.join("-") + " " + mins);
     }
   });

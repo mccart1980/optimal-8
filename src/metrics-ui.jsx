@@ -431,7 +431,7 @@ export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today
     ["engine", "ENGINE", verdictOf(L.engine), null],
     ["weight", "WEIGHT", weightVerdict(weights, goal, tol), null],
   ];
-  if (fighter) return <PerformanceCentre lines={log[LEVEL_KEY] ? lines : lines.map(row=>row[0]==="movement"?[row[0],row[1],verdictOf([]),row[3]]:row)} weights={weights} body={body} morning={morning} weekStats={weekStats} today={today} log={log} isoOf={isoOf} modeOf={modeOf} bw={bw} onOpen={onOpen} sessionEvidence={sessionEvidence}/>;
+  if (fighter) return <PerformanceCentre lines={log[LEVEL_KEY] ? lines : lines.map(row=>row[0]==="movement"?[row[0],row[1],verdictOf([]),row[3]]:row)} weights={weights} weightGoal={num(((st || {}).season || {}).limit) || null} weightTolerance={num(tol) || 0} body={body} morning={morning} weekStats={weekStats} today={today} log={log} isoOf={isoOf} modeOf={modeOf} bw={bw} onOpen={onOpen} sessionEvidence={sessionEvidence}/>;
   return (
     <Card>
       <div data-testid="better">

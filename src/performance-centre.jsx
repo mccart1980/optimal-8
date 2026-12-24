@@ -19,7 +19,7 @@ function metricTile(id,title,icon,v,route) {
   // Prefer a measure with an actual comparison, rather than a single baseline.
   const compared=v?.ms?.filter(m=>m.was && m.last && finite(m.was.v)&&finite(m.last.v))||[];
   const m=compared[0] || v?.ms?.find(m=>m.last && finite(m.last.v));
-  if(!m) return {id,title,icon,route,value:"—",status:"No readings yet",detail:"",next:"Next: first scheduled reading",measures:[]};
+  if(!m) return {id,title,icon,route,value:"—",status:"No readings yet",detail:"",next:"Next: first scheduled reading",measures:[],available:(v?.ms||[]).map(m=>m.n)};
   const d=m.was?m.last.v-m.was.v:null;
   const eligiblePercent = ["strength","power","engine"].includes(id) && m.was && m.was.v>0 && m.unit!=="%";
   const delta=d==null?null:eligiblePercent? signed(d/m.was.v*100)+"%":signed(d)+(m.unit?" "+m.unit:"");
@@ -43,11 +43,13 @@ function recoveryTile(morning,today) {
     detail:d==null?(ah==null?"3 readings per week for a comparison":"HRV average "+ah+" ms"):"vs preceding 7 days",source:a!=null?"Mean of "+r.filter(x=>x.d>=isoAdd(today,-6)&&x.d<=today).length+" recorded readings":last(r)?"Recorded "+shortDate(last(r).d):null,next:"Next: morning check",
     unit:"bpm",values:r.map(x=>x.v).slice(-12),measures:[{n:"Resting pulse",unit:"bpm",rows:r,last:last(r)},{n:"HRV",unit:"ms",rows:h,last:last(h)}].filter(x=>x.last)};
 }
-function physiqueTile(weights,body,today){
+function physiqueTile(weights,body,today,goal,tolerance){
   const w=(weights||[]).filter(x=>finite(x.kg)&&x.d<=today).map(x=>({d:x.d,v:Number(x.kg)})), waist=(body||[]).filter(x=>x.d<=today&&finite(x.wa)).slice().sort((a,b)=>a.d.localeCompare(b.d)).map(x=>({d:x.d,v:Number(x.wa)}));
   const a=last(w),b=w.length>1?w[0]:null, wa=last(waist);
+  const target=finite(goal)&&Number(goal)>0;
+  const onTarget=target&&a&&a.v<=Number(goal)+(Number(tolerance)||0);
   return {id:"physique",title:"Physique",icon:"body",route:"body",value:a?a.v+" kg":"—",label:"Body weight",delta:a&&b?signed(a.v-b.v)+" kg":null,deltaColour:C.ash,
-    key:"flat",status:a?wa?"Waist "+wa.v+" cm":"Weight recorded":"No readings yet",detail:b?"since "+shortDate(b.d):"Record measurements to compare",next:"Next: scheduled measurement",unit:"kg",values:w.map(x=>x.v).slice(-12),measures:[{n:"Body weight",unit:"kg",rows:w,last:a},{n:"Waist",unit:"cm",rows:waist,last:wa}].filter(m=>m.last)};
+    key:onTarget?"on":"flat",status:a?target?(onTarget?"On the limit ✓":"Above the configured limit"):wa?"Waist "+wa.v+" cm":"Weight recorded":"No readings yet",detail:b?"since "+shortDate(b.d):"Record measurements to compare",source:target?"Limit "+goal+" kg"+(tolerance?" · tolerance "+tolerance+" kg":""):null,next:"Next: scheduled measurement",unit:"kg",values:w.map(x=>x.v).slice(-12),measures:[{n:"Body weight",unit:"kg",rows:w,last:a},{n:"Waist",unit:"cm",rows:waist,last:wa}].filter(m=>m.last)};
 }
 export function periodReport({log,isoOf,today,modeOf,bw,period,sessionEvidence}) {
   const start=period==="month"?isoAdd(today,-27):mondayOf(today);
@@ -82,18 +84,18 @@ function Details({tile,onOpen}) {
       {m.source?<div style={{...subStyle(),marginTop:4}}>{m.source}</div>:null}
       {m.was&&m.rows?.filter(x=>finite(x.v)).length!==2?<div style={subStyle()}>Previous comparison {m.was.v} {m.unit||""}{dateLabel(m.was)?" · "+dateLabel(m.was):""}</div>:null}
       {m.rows?.filter(x=>finite(x.v)).length===2?<div data-testid={tile.id==="strength"?"strength-two-readings":"measure-two-readings"} style={{...mno,fontSize:FS.body,fontWeight:800,color:C.chalk,marginTop:9}}>{twoPointComparison(m.rows.filter(x=>finite(x.v)).map(x=>x.v),m.unit)}</div>:m.rows?.length>1?<Trend data={m.rows.filter(x=>finite(x.v)).map((r,j)=>[dateLabel(r)||"Reading "+(j+1),Number(r.v)])} unit={m.unit||""} h={126} lineOnly/>:<div style={subStyle()}>More readings needed for a trend.</div>}
-    </div>):<div style={{...subStyle(),marginTop:8}}>No recorded readings for this area yet.</div>}
+    </div>):<div style={{...subStyle(),marginTop:8}}>No recorded readings for this area yet.{tile.available?.length?" Record: "+tile.available.join(", ")+".":""}</div>}
     {tile.route?<Btn s={{width:"100%",marginTop:12}} on={()=>onOpen(tile.route)}>VIEW {tile.title.toUpperCase()} RECORDS</Btn>:null}
   </Card>;
 }
-export default function PerformanceCentre({lines,weights,body,morning,weekStats,today,log,isoOf,modeOf,bw,onOpen,sessionEvidence}) {
+export default function PerformanceCentre({lines,weights,weightGoal,weightTolerance,body,morning,weekStats,today,log,isoOf,modeOf,bw,onOpen,sessionEvidence}) {
   const [selected,setSelected]=useState(null),[period,setPeriod]=useState("week");
   const vals=Object.fromEntries(lines.map(([id,title,v])=>[id,v]));
   const tiles=[metricTile("strength","Strength","bar",vals.strength,"numbers"),
     metricTile("power","Explosive power","bolt",vals.power,"measure"),
     metricTile("engine","Conditioning","heart",vals.engine,"measure"),
     metricTile("movement","Movement","move",vals.movement,"range"),
-    physiqueTile(weights,body,today),recoveryTile(morning,today)];
+    physiqueTile(weights,body,today,weightGoal,weightTolerance),recoveryTile(morning,today)];
   const complete=weekStats?.done||0, planned=weekStats?.planned||0;
   const due=weekStats?.due??planned, doneDue=weekStats?.doneDue??complete, pastDue=weekStats?.pastDue??0, donePast=weekStats?.donePast??0;
   const behind=Math.max(0,pastDue-donePast), status=!due?"Upcoming week":behind?behind+" earlier planned "+(behind===1?"day":"days")+" incomplete":"On track";
@@ -116,6 +118,7 @@ export default function PerformanceCentre({lines,weights,body,morning,weekStats,
         {t.values?.length!==2&&t.delta!=null?<div style={{...mno,fontSize:FS.meta,fontWeight:800,color:t.deltaColour}}>{t.delta}</div>:t.values?.length!==2&&t.label&&t.status!==t.label?<div style={{...subStyle(),color:colour(t.key)}}>{t.status}</div>:null}
         {t.values?.length>=2?<div style={{marginTop:"auto",minHeight:28,display:"flex",alignItems:"center"}}>{t.values.length===2?<span data-testid="tile-two-readings" style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.chalk}}>{twoPointComparison(t.values,t.unit)}</span>:<Spark values={t.values} w={104} h={28}/>}</div>:null}
         {t.detail?<div style={{...subStyle(),fontSize:FS.meta}}>{t.detail}</div>:null}
+        {t.id==="physique"&&t.source&&t.values?.length===2?<div style={{...subStyle(),color:colour(t.key)}}>{t.status}</div>:null}
         {t.source?<div data-testid={"metric-source-"+t.id} style={{...subStyle(),fontSize:FS.meta}}>{t.source}</div>:null}
         <div style={{...subStyle(),fontSize:FS.micro,color:C.chalk}}>{t.next}</div>
       </button>)}

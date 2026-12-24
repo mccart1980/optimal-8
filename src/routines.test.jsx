@@ -1,3 +1,4 @@
+import { openWholeDay, openExerciseRow } from "./revised-test-navigation.jsx";
 import { setButton } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -227,11 +228,11 @@ async function mount(at) {
   render(<App />);
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
-const openWhole = () => { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); };
+const openWhole = openWholeDay;
 /* (brief 60) a row, with its page of the day open */
 const rowEl = (id) => { const el = document.querySelector('[data-flow-id="' + id + '"]'); const pg = el.closest("[data-page]");
   if (pg.hidden) fireEvent.click(document.querySelector('[data-tile="' + pg.getAttribute("data-page") + '"]')); return el; };
-const pickRow = (id) => { openWhole(); fireEvent.click(within(rowEl(id)).getAllByRole("button")[1]); };
+const pickRow = (id) => { openWhole(); openExerciseRow(rowEl(id)); };
 const nowId = () => screen.getByTestId("now-card").getAttribute("data-flow-id");
 
 describe("the routines and BACK, in TODAY", () => {
@@ -346,8 +347,8 @@ describe("the routines and BACK, in TODAY", () => {
     const gid = Array.from(document.querySelectorAll("[data-flow-id]")).map((el) => el.getAttribute("data-flow-id")).find((id) => /^G:/.test(id) && /tbdl|trap/i.test(id))
       /* (brief 60) the GYM page's first card: the in-session drink, which stood first, is on the FOOD page now */
       || Array.from(document.querySelectorAll('[data-chapter="GYM"] [data-flow-id]')).map((el) => el.getAttribute("data-flow-id")).find((id) => /^G:/.test(id));
-    fireEvent.click(within(rowEl(gid)).getAllByRole("button")[1]);
-    const setBtn = within(screen.getByTestId("now-card")).queryByRole("button", { name: "Set 1" });
+    openExerciseRow(rowEl(gid));
+    const setBtn=screen.getByTestId("now-card").querySelector('[data-set-log="1"]');
     if (setBtn) fireEvent.click(setBtn);
     /* (brief 57) a card with sets still to log says NEXT and only looks past it; one with nothing left says DONE */
     const looked = document.querySelector(".o8-next").textContent === "NEXT";
@@ -358,7 +359,7 @@ describe("the routines and BACK, in TODAY", () => {
     expect(nowId()).toBe(gid);
     if (setBtn) {
       expect(setButton(screen.getByTestId("now-card"),1,true)).not.toBeDisabled();
-      fireEvent.click(within(screen.getByTestId("now-card")).getByRole("button", { name: "ADJUST" }));
+      fireEvent.click(screen.getByTestId("now-card").querySelector('[data-set-btn="1"] button'));
       within(screen.getByTestId("now-card")).getAllByRole("textbox").forEach((x) => expect(x).not.toBeDisabled());
     }
     openWhole();

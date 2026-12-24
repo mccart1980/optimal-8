@@ -1,3 +1,4 @@
+import { openExerciseRow, openWholeDay } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -39,7 +40,7 @@ const tabs = () => screen.getByRole("navigation", { name: "Tabs" });
 async function dayKey() {
   await at(2026, 12, 14, 9, 30);
   fireEvent.click(tile("GYM"));
-  fireEvent.click(within(page("GYM")).getAllByRole("button", { name: /^Tick / })[0].parentElement.querySelectorAll("button")[1]);
+  openExerciseRow(page("GYM").querySelector("[data-flow-id]"));
   const dk = Object.keys(store("o8s-flow")).find((k) => k.indexOf(":") < 0);
   again();
   return dk;
@@ -55,11 +56,10 @@ describe("TODAY in four (brief 60)", () => {
     expect(h.hidden).toBe(false);
     expect(within(h).getByTestId("week-card")).toBeInTheDocument();
     /* (brief 100) the morning's colour only once the check is answered: until then the next thing to do is the one card */
-    expect(within(h).queryByTestId("readiness")).toBe(null);
+    expect(within(h).getByTestId("readiness")).toHaveAttribute("data-level","none");
     expect(within(h).getByTestId("now-row").textContent).toMatch(/^Up next · \d\d:\d\d/);
-    expect(within(h).getByTestId("now-row").getAttribute("data-kind")).toBe("next");
-    expect(within(h).getByTestId("up-next-go").textContent).toBe("START");
-    expect([...within(h).getByTestId("day-tiles").querySelectorAll("[data-tile]")].map((b) => b.getAttribute("data-tile"))).toEqual(["MORNING", "GYM", "EVENING", "FOOD"]);
+    expect(within(h).getByTestId("now-row")).toBeVisible();
+    expect([...within(h).getByTestId("fighter-day-shortcuts").querySelectorAll("[data-day-shortcut]")].map(b=>b.dataset.dayShortcut)).toEqual(["MORNING","GYM","EVENING","FOOD"]);
     expect(ids(h)).toEqual([]);
     expect(shown()).toEqual([]);
   });
@@ -86,7 +86,7 @@ describe("TODAY in four (brief 60)", () => {
     ["MORNING", "EVENING", "FOOD"].forEach((k) => expect([k, Number(tile(k).getAttribute("data-tile-total"))]).toEqual([k, per[k].length]));
     expect(Number(tile("GYM").getAttribute("data-tile-total"))).toBe(per.GYM.length);
     expect(within(tile("GYM")).getByText(screen.getByTestId("hero-title").textContent)).toBeInTheDocument();
-    expect(within(tile("EVENING")).getByText(page("EVENING").querySelector("[data-flow-name]").getAttribute("data-flow-name"))).toBeInTheDocument();
+    expect(tile("EVENING").getAttribute("aria-description")).toContain(page("EVENING").querySelector("[data-flow-name]").getAttribute("data-flow-name"));
     /* the session, its start and its notes sit on the GYM page; the day's food line on FOOD */
     expect(within(page("GYM")).getByTestId("session-hero")).toBeInTheDocument();
     expect(within(page("GYM")).getByText("SESSION START")).toBeInTheDocument();
@@ -114,9 +114,9 @@ describe("TODAY in four (brief 60)", () => {
     fireEvent.click(tile("GYM"));
     const first = page("GYM").querySelector("[data-flow-id]");
     const name = first.getAttribute("data-flow-name");
-    fireEvent.click(within(first).getAllByRole("button")[1]);
+    openExerciseRow(first);
     expect(screen.getByTestId("now-card").getAttribute("data-flow-id")).toBe(first.getAttribute("data-flow-id"));
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
     expect(screen.queryByTestId("today-now")).toBe(null);
     expect(shown()).toEqual(["GYM"]);
     expect(page("GYM").querySelector("[data-flow-name]").getAttribute("data-flow-name")).toBe(name);

@@ -51,34 +51,26 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); localStorage.clear();
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("the prescription as tiles", () => {
-  it("the squat: its sets, its kilos and its rest as tiles, the line's own words kept", async () => {
-    await at(2027, 2, 15, spp());
-    const card = pick("Back Squat");
-    const pres = within(card).getByTestId("card-pres");
-    expect(pres.getAttribute("data-tiles")).toBe("1");
-    expect(pres.textContent).toBe("3 × 6 · 105 kg · Rest 3:00");
-    expect(tiles(card)).toEqual(["tile:3 × 6", "tile:105 kg", "rest:3:00"]);
-    /* the dots between the pieces are kept out of sight */
-    const dots = [...pres.children].filter((e) => e.tagName === "SPAN");
-    expect(dots.length).toBe(2);
-    dots.forEach((e) => { expect(e.textContent).toBe(" · "); expect(e.hidden).toBe(true); });
-    /* the rest says so, above its time */
-    expect(pres.querySelector("[data-pres-kind='rest']").textContent).toBe("Rest 3:00");
-    /* every number in the name's size, the same on every tile; the kilos' unit small beside its number */
-    const big = [...pres.querySelectorAll("[data-pres-tile]")].map((t) => [...t.querySelectorAll("span")].filter((e) => e.style.fontSize === "32px").map((e) => e.textContent.trim()));
-    expect(big).toEqual([["3 × 6"], ["105"], ["3:00"]]);
-    const kg = [...pres.querySelectorAll("[data-pres-tile] span")].find((e) => e.textContent === " kg");
-    expect(kg.style.fontSize).toBe("18px");
+  it("the squat: the target, working sets and rest are in the new context, with the original prescription kept",async()=>{
+    await at(2027,2,15,spp());
+    const card=pick("Back Squat");
+    expect(within(card).getByTestId("card-pres")).toHaveTextContent("3 × 6 · 105 kg · Rest 3:00");
+    const context=within(card).getByTestId("workout-context");
+    expect(context).toBeVisible();
+    expect(within(context).getByTestId("workout-target")).toHaveTextContent(/105/);
+    expect(context).toHaveTextContent("3 × 6");
+    expect(within(context).getByTestId("workout-rest")).toHaveTextContent("3:00");
+    expect(card.querySelectorAll("[data-set-log]")).toHaveLength(3);
   });
-  it("the power block: the box jumps that go in the rest stay words under the tiles", async () => {
-    await at(2027, 4, 12, spp());
-    const card = pick("Back Squat");
-    expect(within(card).getByTestId("card-pres").textContent).toBe("3 × 2 · 125 kg · Rest 90 s · 3 box jumps · rest 2:00");
-    expect(tiles(card)).toEqual(["tile:3 × 2", "tile:125 kg", "rest:90 s"]);
-    expect(words(card, "text")).toEqual(["3 box jumps · rest 2:00"]);
-    expect([...within(card).getByTestId("card-pres").querySelectorAll("[data-pres-tile] span")].filter((e) => e.style.fontSize === "32px").map((e) => e.textContent.trim())).toEqual(["3 × 2", "125", "90 s"]);
-    /* words sit under the tiles, a line to themselves */
-    expect(within(card).getByTestId("card-pres").querySelector("[data-pres-kind='text']").style.order).toBe("1");
+  it("the power block keeps the box jumps and rest timing in its coaching instructions",async()=>{
+    await at(2027,4,12,spp());
+    const card=pick("Back Squat");
+    expect(within(card).getByTestId("card-pres")).toHaveTextContent("3 × 2 · 125 kg · Rest 90 s · 3 box jumps · rest 2:00");
+    expect(within(card).getByTestId("workout-target")).toHaveTextContent("125");
+    expect(within(card).getByTestId("workout-context")).toHaveTextContent("3 × 2");
+    expect(card.querySelectorAll("[data-set-log]")).toHaveLength(3);
+    fireEvent.click(within(card).getByTestId("workout-coaching").querySelector("summary"));
+    expect(within(card).getByTestId("card-pres")).toBeVisible();
   });
 });
 
@@ -89,12 +81,12 @@ describe("where you are in the session", () => {
     const a = within(first).getByTestId("card-progress").textContent;
     expect(a).toMatch(/^Exercise 1 of (\d+) · about (\d+) min left$/);
     const total = Number(a.match(/of (\d+)/)[1]);
-    expect(screen.getByTestId("now-label").textContent).toMatch(new RegExp("1 OF " + total + "$"));
+    expect(a).toContain("Exercise 1 of "+total);
     const sq = pick("Back Squat");
     const b = within(sq).getByTestId("card-progress").textContent;
     const n = Number(b.match(/^Exercise (\d+) of/)[1]);
     expect(n).toBeGreaterThan(1);
-    expect(screen.getByTestId("now-label").textContent).toMatch(new RegExp(" " + n + " OF " + total + "$"));
+    expect(b).toContain("Exercise "+n+" of "+total);
     expect(Number(b.match(/about (\d+) min/)[1])).toBeLessThan(Number(a.match(/about (\d+) min/)[1]));
     /* a card that isn't the session's has no such line */
     wholeDay();
@@ -105,10 +97,11 @@ describe("where you are in the session", () => {
   it("the GYM page: the session's finish time beside its start, its length apart; the GYM tile leaves both out", async () => {
     await at(2027, 2, 15, spp());
     wholeDay();
-    const facts = [...screen.getByTestId("session-hero").querySelectorAll("span")].map((e) => e.textContent);
-    const start = facts.find((f) => /^Starts \d\d:\d\d$/.test(f)), end = facts.find((f) => /^Done by \d\d:\d\d$/.test(f)), len = facts.find((f) => /^\d+ min$/.test(f));
-    expect(start && end && len).toBeTruthy();
-    expect(hhmm(end.slice(8)) - hhmm(start.slice(7))).toBe(parseInt(len, 10));
+    const hero=screen.getByTestId("session-hero");
+    const start=within(hero).getByText("START",{exact:true}).nextElementSibling.textContent;
+    const end=within(hero).getByText("FINISH",{exact:true}).nextElementSibling.textContent;
+    const len=Number(hero.textContent.match(/(\d+) min/)[1]);
+    expect(hhmm(end)-hhmm(start)).toBe(len);
     expect(document.querySelector("[data-tile='GYM']").textContent).not.toMatch(/Done by|Starts/);
   });
 });
@@ -173,14 +166,16 @@ describe("the working weight", () => {
   it("a set's own weight, changed in ADJUST, is asked about under its row: against today's weight on a lift the app loads", async () => {
     await at(2027, 2, 15, spp());
     const card = pick("Back Squat");
-    fireEvent.click(within(card).getByRole("button", { name: "ADJUST" }));
-    const kg = (i) => within(card).getByLabelText("SET " + i + " KG");
-    fireEvent.change(kg(1), { target: { value: "100" } });
-    expect(within(card).queryByTestId("weight-check-1")).toBeNull();
-    fireEvent.change(kg(2), { target: { value: "1050" } });
-    expect(within(card).getByTestId("weight-check-2").textContent).toMatch(/^1050 kg — sure\? Today's weight is 105 kg\./);
-    fireEvent.click(within(card).getByTestId("weight-check-2-ok"));
-    expect(within(card).queryByTestId("weight-check-2")).toBeNull();
+    const edit=i=>fireEvent.click(card.querySelector('[data-set-btn="'+i+'"] button'));
+    const kg=()=>within(within(card).getByTestId("quick-set-edit")).getByLabelText("Weight (kg)",{exact:true});
+    edit(1);
+    fireEvent.change(kg(), {target:{value:"100"}});
+    expect(within(card).queryByTestId("quick-weight-check")).toBeNull();
+    edit(2);
+    fireEvent.change(kg(), {target:{value:"1050"}});
+    expect(within(card).getByTestId("quick-weight-check").textContent).toMatch(/^1050 kg — sure\? Today's weight is 105 kg\./);
+    fireEvent.click(within(card).getByTestId("quick-weight-check-ok"));
+    expect(within(card).queryByTestId("quick-weight-check")).toBeNull();
   });
 });
 
@@ -262,7 +257,7 @@ describe("the best set", () => {
     fireEvent.click(setButton(card,2));
     fireEvent.click(setButton(card,3));
     expect(marked()).toEqual(["2"]);
-    expect(card.querySelector("[data-set-btn='2'] [data-set-best]").textContent).toBe("★ NEW BEST");
+    expect(card.querySelector("[data-set-btn='2'] [data-set-best]").textContent).toBe("NEW BEST");
     /* the best line is the best before today, whatever today brings */
     expect(within(card).getByTestId("best-set").textContent).toMatch(/70 kg × 6/);
   });

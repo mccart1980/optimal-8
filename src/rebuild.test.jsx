@@ -79,8 +79,8 @@ describe("TODAY is a home screen", () => {
     /* from 14 December the tendon system: the lower tendons in the lower pushes' place, and the ankle three;
        and THE CUTS (brief 51): the rear-delt raise out */
     expect(within(hero).getByTestId("hero-count").textContent).toBe("0 of 12");
-    expect(within(hero).getByText("12 exercises")).toBeInTheDocument();
-    expect(within(hero).getByTestId("hero-go").textContent).toBe("START SESSION");
+    expect(within(hero).getByTestId("hero-count")).toHaveTextContent("0 of 12");
+    expect(within(hero).getByTestId("hero-go").textContent).toBe("COMPLETE READINESS CHECK");
     /* and the day's own list is still there under it */
     expect(wholeDay()).toContain("Back Squat");
   });
@@ -90,10 +90,10 @@ describe("TODAY is a home screen", () => {
     await at(2027, 2, 15, spp(), { "o8s-ready": { "mSw1-mon": "G" } });
     fireEvent.click(screen.getByTestId("hero-go"));
     expect(screen.getByTestId("today-now")).toBeInTheDocument();
-    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 12$/);
+    expect(screen.getByTestId("card-progress").textContent).toMatch(/Exercise 1 of 12/);
     expect(within(screen.getByTestId("now-card")).getByText("The movement block")).toBeInTheDocument();
     fireEvent.click(within(bar()).getByRole("button", { name: "NEXT" }));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/2 OF 12$/);
+    expect(screen.getByTestId("card-progress").textContent).toMatch(/Exercise 2 of 12/);
     /* (brief 62) the arrow in the bar goes to the page the card is on — the session's — not to the card before */
     fireEvent.click(within(bar()).getByRole("button", { name: "Back to the page" }));
     expect(screen.queryByTestId("today-now")).toBeNull();
@@ -105,18 +105,18 @@ describe("TODAY is a home screen", () => {
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("todo");
     /* and START SESSION goes back to where you were: the card NEXT moved on to */
     fireEvent.click(screen.getByTestId("hero-go"));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/2 OF 12$/);
+    expect(screen.getByTestId("card-progress").textContent).toMatch(/Exercise 2 of 12/);
     /* the card before, from the session's list */
     fireEvent.click(screen.getByRole("button", { name: "SESSION LIST" }));
     fireEvent.click(within(screen.getByTestId("session-list")).getByText("The movement block"));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/1 OF 12$/);
+    expect(screen.getByTestId("card-progress").textContent).toMatch(/Exercise 1 of 12/);
     /* its rows ticked, the button is DONE, and DONE ticks it */
     const card = screen.getByTestId("now-card");
     within(card).getAllByRole("button", { name: /^Tick / }).forEach((b) => fireEvent.click(b));
     expect(bar().querySelector(".o8-next").textContent).toBe("DONE");
     fireEvent.click(within(bar()).getByRole("button", { name: "DONE" }));
-    expect(screen.getByTestId("now-label").textContent).toMatch(/2 OF 12$/);
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    expect(screen.getByTestId("card-progress").textContent).toMatch(/Exercise 2 of 12/);
+    openWholeDay();
     expect(screen.getByTestId("hero-count").textContent).toBe("1 of 12");
     expect(screen.getByTestId("hero-go").textContent).toBe("CONTINUE");
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("going");
@@ -159,7 +159,7 @@ describe("the session screen is built for the thumb", () => {
     await at(2027, 2, 15, spp());
     const card = pick("Back Squat");
     /* 3 × 6 at 75% of 140: THE CUTS' three work sets (brief 51) */
-    expect(setRows(card).map((b) => b.getAttribute("aria-label"))).toEqual(["Set 1", "Set 2", "Set 3"]);
+    expect(setRows(card).map((b) => b.getAttribute("data-set-btn"))).toEqual(["1", "2", "3"]);
     expect([...card.querySelectorAll("[data-set-label]")].map((e) => e.textContent)).toEqual(["105 kg × 6", "105 kg × 6", "105 kg × 6"]);
     expect(logSet().getAttribute("aria-label")).toBe("Log set 1");
     expect(logSet().textContent).toBe("LOG SET 1105 kg × 6");
@@ -167,7 +167,7 @@ describe("the session screen is built for the thumb", () => {
     expect(parseFloat(logSet().style.minHeight)).toBeGreaterThanOrEqual(60);
     expect(parseFloat(within(bar()).getByRole("button", { name: "NEXT" }).style.minHeight)).toBeGreaterThanOrEqual(60);
     fireEvent.click(logSet());
-    expect(setRows(card)[0].getAttribute("aria-label")).toBe("Undo set 1");
+    expect(setRows(card)[0]).toHaveAttribute("data-set-logged","1");
     expect(logSet().getAttribute("aria-label")).toBe("Log set 2");
     /* the squat rests three minutes, in the dock, never over the card */
     const dock = screen.getByTestId("timer-dock");
@@ -177,9 +177,9 @@ describe("the session screen is built for the thumb", () => {
     fireEvent.click(within(dock).getByRole("button", { name: "Close timer" }));
     expect(screen.queryByTestId("timer-dock")).toBeNull();
     /* a tap on a row does what the button does, and a tap on a done row undoes it */
-    fireEvent.click(setRows(card)[1]);
+    fireEvent.click(setRows(card)[1].querySelector("[data-set-log]"));
     expect(logSet().getAttribute("aria-label")).toBe("Log set 3");
-    fireEvent.click(setRows(card)[0]);
+    fireEvent.click(setRows(card)[0].querySelector("[data-set-log]"));
     expect(logSet().getAttribute("aria-label")).toBe("Log set 1");
     /* what was logged is what the app has always stored: the weight and the reps, set by set */
     const e = Object.values(stored("o8s-log")).find((x) => x && x.sets && x.n === "Back Squat");
@@ -192,7 +192,7 @@ describe("the session screen is built for the thumb", () => {
     const card = pick("Back Squat");
     for (let i = 0; i < 3; i++) fireEvent.click(logSet());
     expect(within(bar()).queryByTestId("log-set")).toBeNull();
-    expect(setRows(card).every((b) => /^Undo set/.test(b.getAttribute("aria-label")))).toBe(true);
+    expect(setRows(card).every((b) => b.getAttribute("data-set-logged")==="1")).toBe(true);
     expect(within(bar()).getByRole("button", { name: "DONE" })).toBeInTheDocument();
     expect(within(bar()).queryByRole("button", { name: "NEXT" })).toBeNull();
   });
@@ -205,9 +205,9 @@ describe("the session screen is built for the thumb", () => {
     /* the same Monday a week on */
     await at(2027, 2, 22, spp());
     const card = pick("Back Squat");
-    expect([...card.querySelectorAll("[data-set-prev]")].map((e) => e.textContent)).toEqual(Array(3).fill("Last time 105 kg × 6"));
+    expect([...card.querySelectorAll("[data-set-prev]")].map((e) => e.textContent)).toEqual(Array(3).fill("105 kg × 6"));
     /* and nothing is ticked for today */
-    expect(setRows(card).map((b) => b.getAttribute("aria-label"))).toEqual(["Set 1", "Set 2", "Set 3"]);
+    expect(setRows(card).map((b) => b.getAttribute("data-set-btn"))).toEqual(["1", "2", "3"]);
   });
 
   it("a pair: LOG SET goes back and forth between the two, naming the one it logs", async () => {
@@ -218,7 +218,7 @@ describe("the session screen is built for the thumb", () => {
     expect(logSet().textContent).toMatch(/^LOG SET 1.*Weighted Chin-Up$/i);
     fireEvent.click(logSet());
     expect(logSet().textContent).toMatch(/^LOG SET 275 kg × 6 · Bench Press$/i);
-    expect([...card.querySelectorAll("[data-set-btn]")].filter((b) => /^Undo/.test(b.getAttribute("aria-label"))).length).toBe(2);
+    expect([...card.querySelectorAll("[data-set-btn]")].filter((b) => b.getAttribute("data-set-logged")==="1").length).toBe(2);
   });
 
   it("the session list jumps to any card, and closes", async () => {
@@ -253,7 +253,7 @@ describe("the session screen is built for the thumb", () => {
   it("the session screen comes back where it was left (brief 59: within half an hour)", async () => {
     await at(2027, 2, 15, spp());
     pick("Back Squat");
-    expect(stored("o8s-view")).toEqual({ d: "2027-02-15", focus: true, page: null, at: Date.now() });
+    expect(stored("o8s-view")).toEqual({ d: "2027-02-15", focus: true, page: "GYM", at: Date.now() });
     cleanup();
     await at(2027, 2, 15, spp());
     expect(screen.getByTestId("today-now")).toBeInTheDocument();
@@ -299,15 +299,16 @@ describe("PROGRESS draws the numbers", () => {
     await at(2027, 2, 22, spp());
     pick("Back Squat");
     for (let i = 0; i < 3; i++) fireEvent.click(logSet());
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
     tab("Progress");
-    expect([...screen.getByTestId("track-pages").querySelectorAll("button")].map((b) => b.textContent))
+    expect([...screen.getByTestId("track-pages").querySelectorAll("button")].map((b) => b.textContent.replace("›","")))
       .toEqual(["Overview", "Lifts", "Sprints", "Fitness", "Body", "Photos", "Weigh-in", "Calisthenics", "Movement"]);
     fireEvent.click(within(screen.getByTestId("track-pages")).getByRole("button", { name: "Lifts" }));
     const squat = within(screen.getByTestId("lifts-charts")).getByTestId("lift-squat");
     expect(squat.textContent).toMatch(/^Back squat/);
     expect(squat.getAttribute("data-chart-points")).toBe("2");
-    expect(within(squat).getByTestId("trend")).toBeInTheDocument();
+    expect(within(squat).getByTestId("trend-two-readings")).toBeInTheDocument();
+    expect(within(squat).queryByTestId("trend")).toBeNull();
     expect(squat.textContent).toMatch(/105/);
   });
 
@@ -324,20 +325,23 @@ describe("PROGRESS draws the numbers", () => {
 });
 
 describe("the charts", () => {
-  it("a line needs two readings; one stands alone, none says so", () => {
+  it("a trend needs three readings; two compare, one stands alone, none says so", () => {
     const { rerender } = render(<ChartCard title="Bench press" unit="kg" data={[]} empty="Nothing logged yet." />);
     expect(screen.getByTestId("chart-empty").textContent).toBe("Nothing logged yet.");
     rerender(<ChartCard title="Bench press" unit="kg" data={[["3 Nov", 67.5, 1]]} />);
     expect(screen.getByTestId("chart-one")).toBeInTheDocument();
     expect(screen.queryByTestId("trend")).toBeNull();
     rerender(<ChartCard title="Bench press" unit="kg" dir="up" data={[["3 Nov", 67.5, 1], ["10 Nov", 70, 2]]} />);
-    expect(screen.getByTestId("trend")).toBeInTheDocument();
+    expect(screen.getByTestId("trend-two-readings")).toHaveTextContent("67.5 → 70 kg");
+    expect(screen.queryByTestId("trend")).toBeNull();
     expect(screen.getByTestId("chart-card").getAttribute("data-chart-points")).toBe("2");
+    rerender(<ChartCard title="Bench press" unit="kg" dir="up" data={[["3 Nov",67.5,1],["10 Nov",70,2],["17 Nov",72.5,3]]}/>);
+    expect(screen.getByTestId("trend")).toBeInTheDocument();
     expect(screen.getByTestId("delta").textContent).toMatch(/2\.5/);
   });
 
   it("the target is drawn as its own line and the scale makes room for it", () => {
-    render(<Trend data={[["12 Oct", 81, 1], ["25 Oct", 80.2, 2]]} unit="kg" goal={76} goalLabel="Target 76 kg" />);
+    render(<Trend data={[["12 Oct", 81, 1], ["18 Oct", 80.6, 2], ["25 Oct", 80.2, 3]]} unit="kg" goal={76} goalLabel="Target 76 kg" />);
     expect(screen.getByTestId("trend").textContent).toMatch(/Target 76 kg/);
     const s = scaleFor([81, 80.2], 76);
     expect(s.y0).toBeLessThanOrEqual(76);

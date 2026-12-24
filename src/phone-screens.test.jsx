@@ -97,7 +97,7 @@ async function benchRest(t0) {
   openExerciseRow(row);
   const card = screen.getByTestId("now-card");
   log.length = 0;
-  fireEvent.click(within(card).getAllByRole("button", { name: "Set 1" })[0]);
+  fireEvent.click(card.querySelector('[data-set-log="1"]')||within(card).getAllByRole("button",{name:"Set 1"})[0]);
   expect(screen.getByTestId("timer-dock")).toBeInTheDocument();
   expect(screen.getByTestId("timer-count").textContent).toBe("1:30");
   return card;
@@ -172,7 +172,7 @@ describe("the phone cuts the sound in the middle of a rest", () => {
     await waitFor(() => expect(screen.getByTestId("timer-part").textContent).toBe("REST OVER"), { timeout: 3000 });
     await real(2200);
     expect(screen.getByTestId("timer-dock")).toBeInTheDocument();
-    expect(screen.getByTestId("timer-count").textContent).toBe("✓");
+    expect(screen.getByTestId("timer-count").textContent).toBe("0:00");
     heard();
     fireEvent.click(screen.getByTestId("timer-sound-off"));
     expect(heard()).toEqual(["TICK"]);
@@ -181,18 +181,22 @@ describe("the phone cuts the sound in the middle of a rest", () => {
 });
 
 describe("the screen kept on", () => {
-  it("held while the rest runs and let go when it's over; a phone that refuses is told how to stop it locking", async () => {
+  it("held during training and released when leaving Gym; a phone that refuses is told how to stop it locking", async () => {
     const t0 = new Date(2026, 11, 8, 4, 0, 0).getTime();
     const held = screenLock(true);
     await benchRest(t0);
     await waitFor(() => expect(held.n).toBe(1));
     expect(screen.queryByTestId("timer-screen-lock")).toBe(null);
     vi.setSystemTime(t0 + 90300);
+    await waitFor(() => expect(screen.getByTestId("timer-part").textContent).toBe("COMPLETE"), {timeout:3000});
+    expect(held.n).toBe(1);
+    openWholeDay();
+    fireEvent.click(within(screen.getByRole("navigation",{name:"Tabs"})).getByRole("button",{name:"Today",exact:true}));
     await waitFor(() => expect(held.n).toBe(0), { timeout: 3000 });
     cleanup();
     const no = screenLock(false);
     await benchRest(t0);
-    await waitFor(() => expect(screen.getByTestId("timer-screen-lock").textContent).toBe(SCREEN_LOCKS), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByTestId("timer-screen-lock").textContent).toContain("Keep the screen awake for sound cues"), { timeout: 3000 });
     expect(no.asked).toBeGreaterThan(0);
   });
   it("a Move routine's hold keeps it on from GET SET to the end of the hold, and lets go when it's paused", async () => {

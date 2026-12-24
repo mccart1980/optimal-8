@@ -267,10 +267,10 @@ describe("the block notes follow the switch, on THIS WEEK and in the GUIDE", () 
   it("the camp's Tuesday in weeks 6 to 8, by its cards: four minutes of stance starts where the flying sprints took eight, and the cards added since", async () => {
     await at(2027, 2, 8, ten());
     /* from 14 December the tendon system: the lower tendons in the lower pushes' place, and the ankle three (9 min) */
-    expect(week()).toContain("TUESDAY · 9 Feb92 MIN");
+    week(); expect(document.querySelector("[data-week-session=tue]").getAttribute("aria-label")).toContain("TUESDAY · 9 Feb, 92 MIN");
     again();
     await at(2026, 4, 6, tenOld());
-    expect(week()).toContain("TUESDAY · 7 Apr75 MIN");
+    week(); expect(document.querySelector("[data-week-session=tue]").getAttribute("aria-label")).toContain("TUESDAY · 7 Apr, 75 MIN");
   });
 
   it("Hell Week is gone, and the IRON tab with it, and a phone saved on Fighter opens on Prep", async () => {

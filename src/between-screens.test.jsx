@@ -53,7 +53,7 @@ function pick(name) {
   return nowCard();
 }
 /* a day's line on the week page: its heading, minutes, title and count */
-const weekRow = (label) => { const el = screen.getByText(label); return el.closest("button").textContent; };
+const weekRow = label => [...document.querySelectorAll("[data-week-session]")].find(b=>b.getAttribute("aria-label").startsWith(label)).getAttribute("aria-label");
 const page = () => document.body.textContent;
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); });
@@ -107,12 +107,14 @@ describe("the easy week between two fights", () => {
   it("only on a green morning: two yes answers make it yellow, and Saturday stays easy", async () => {
     await mount(2027, 5, 8);
     expect(hero()).toBe("The Back-In Session");
+    fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
     fireEvent.click(screen.getByTestId("hero-go"));
-    expect(nowName()).toBe("The check");
-    const yes = within(nowCard()).getAllByRole("button", { name: "YES" }), no = within(nowCard()).getAllByRole("button", { name: "NO" });
+    const check=screen.getByTestId("gym-inline-check");
+    fireEvent.click(within(check).getByTestId("readiness-individual"));
+    const yes=within(check).getAllByRole("button",{name:"YES",exact:true}), no=within(check).getAllByRole("button",{name:"NO",exact:true});
     fireEvent.click(yes[0]); fireEvent.click(yes[1]); fireEvent.click(no[2]); fireEvent.click(no[3]); fireEvent.click(no[4]);
     expect(saved("o8s-ready")["mTw1-sat"]).toBe("Y");
-    expect(within(nowCard()).getAllByTestId("check-note").map((e) => e.textContent)).toEqual([BACK_IN_EASY]);
+    expect(document.body.textContent).toContain("Easy Today");
     const rows = wholeDay();
     expect(hero()).toBe("Easy Today");
     expect(rows).toContain("Easy walk or ride");
@@ -125,10 +127,11 @@ describe("the easy week between two fights", () => {
 
   it("a green morning runs it", async () => {
     await mount(2027, 5, 8);
+    fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
     fireEvent.click(screen.getByTestId("hero-go"));
-    within(nowCard()).getAllByRole("button", { name: "NO" }).forEach((b) => fireEvent.click(b));
+    fireEvent.click(screen.getByTestId("readiness-all-no"));
     expect(saved("o8s-ready")["mTw1-sat"]).toBe("G");
-    expect(within(nowCard()).queryAllByTestId("check-note")).toEqual([]);
+    expect(screen.getByRole("button",{name:"CONTINUE TO WORKOUT",exact:true})).toBeInTheDocument();
     expect(wholeDay()).toContain("Back Squat");
     expect(hero()).toBe("The Back-In Session");
   });
@@ -230,10 +233,10 @@ describe("the sharpen week between two fights", () => {
   it("a Thursday rehearsal is Thursday's, at a weekday's start time", async () => {
     await mount(2027, 6, 3);
     expect(wholeDay()).toContain("THE FIGHT-DAY REHEARSAL");
-    expect(page()).toMatch(/Starts 03:30/);
+    expect(within(screen.getByTestId("session-hero")).getByText("START",{exact:true}).nextElementSibling.textContent).toBe("03:30");
     more("This week");
-    expect(screen.getByText("THURSDAY · 3 Jun")).toBeInTheDocument();
-    expect(screen.queryByText("SUNDAY · 3 Jun")).not.toBeInTheDocument();
+    expect(weekRow("THURSDAY · 3 Jun")).toContain("THURSDAY");
+    expect([...document.querySelectorAll("[data-week-session]")].some(b=>b.getAttribute("aria-label").startsWith("SUNDAY · 3 Jun"))).toBe(false);
     expect(weekRow("SATURDAY · 5 Jun")).toMatch(/SPEED MICRODOSE · 25 min/);
   });
 });

@@ -81,7 +81,7 @@ describe("Optimal Fighter", () => {
     expect(await screen.findByText("The camp — every number, every week, with dates")).toBeInTheDocument();
     expect(screen.getByText("4–10 Jan")).toBeInTheDocument();
     expect(screen.getByText("22–28 Feb")).toBeInTheDocument();
-    expect(screen.getByText("1–7 Mar")).toBeInTheDocument();
+    expect(screen.getAllByText("1–7 Mar").length).toBeGreaterThan(0);
     expect(screen.getByText("8–13 Mar")).toBeInTheDocument();
     expect(screen.queryByText("15–21 Mar")).not.toBeInTheDocument();
     expect(screen.getAllByText("FIGHT-DAY REHEARSAL — Sunday 7 March").length).toBeGreaterThan(0);

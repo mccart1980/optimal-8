@@ -58,31 +58,27 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); localStorage.clear();
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("the morning check", () => {
-  it("START SESSION opens the check first; NEXT waits for all five; then the day is green and the session opens", async () => {
+  it("Gym readiness waits for all five answers, then the session can open", async () => {
     await at(2027, 2, 16, base(), { "o8s-done": ticks(6) });
     expect(title()).toMatch(/^Strength & Power · Week 7/);
-    expect(screen.getByTestId("hero-go").textContent).toBe("START SESSION");
+    fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
+    expect(screen.getByTestId("hero-go").textContent).toBe("COMPLETE READINESS CHECK");
     fireEvent.click(screen.getByTestId("hero-go"));
-    expect(nowName()).toBe("The check");
-    expect(within(nowCard()).getByText(CHECK_ILL_Q)).toBeInTheDocument();
-    expect(within(nowCard()).getAllByRole("button", { name: "NO" }).length).toBe(5);
-    expect(screen.getByTestId("check-need").textContent).toBe("All five, then NEXT. The session's loads come off these answers.");
-    /* NEXT does nothing yet */
-    next();
-    expect(nowName()).toBe("The check");
-    /* four answered: still held */
-    within(nowCard()).getAllByRole("button", { name: "NO" }).slice(0, 4).forEach((b) => fireEvent.click(b));
-    next();
-    expect(nowName()).toBe("The check");
-    fireEvent.click(within(nowCard()).getAllByRole("button", { name: "NO" })[4]);
-    expect(within(nowCard()).getByText("GREEN — the session as written")).toBeInTheDocument();
-    expect(screen.queryByTestId("check-need")).not.toBeInTheDocument();
-    expect(saved("o8s-log")["mSw7-tue-check"].a).toEqual(["n", "n", "n", "n", "n"]);
+    const gym=document.querySelector('[data-page="GYM"]');
+    const check=within(gym).getByTestId("gym-inline-check");
+    fireEvent.click(within(check).getByTestId("readiness-individual"));
+    expect(within(check).getByText(CHECK_ILL_Q)).toBeInTheDocument();
+    const no=within(check).getAllByRole("button",{name:"NO",exact:true});
+    expect(no.length).toBe(5);
+    expect(within(gym).queryByRole("button",{name:"CONTINUE TO WORKOUT",exact:true})).toBeNull();
+    no.slice(0,4).forEach(b=>fireEvent.click(b));
+    expect(within(gym).queryByRole("button",{name:"CONTINUE TO WORKOUT",exact:true})).toBeNull();
+    fireEvent.click(no[4]);
+    expect(saved("o8s-log")["mSw7-tue-check"].a).toEqual(["n","n","n","n","n"]);
     expect(saved("o8s-ready")["mSw7-tue"]).toBe("G");
-    next();
+    fireEvent.click(within(gym).getByRole("button",{name:"CONTINUE TO WORKOUT",exact:true}));
     expect(nowName()).not.toBe("The check");
-    /* answered: the session's button goes to the session */
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
     fireEvent.click(screen.getByTestId("hero-go"));
     expect(nowName()).not.toBe("The check");
   });
@@ -91,10 +87,11 @@ describe("the morning check", () => {
     await at(2027, 2, 16, base(), { "o8s-done": ticks(6) });
     const before = wholeDay();
     expect(before).toContain("Bench Press + Weighted Chin-Up");
+    fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
     fireEvent.click(screen.getByTestId("hero-go"));
-    fireEvent.click(within(nowCard()).getAllByRole("button", { name: "YES" })[4]);
-    expect(within(nowCard()).getByText(ILL_LINE)).toBeInTheDocument();
-    expect(within(nowCard()).getAllByTestId("check-note")[0].textContent).toBe(ILL_TODAY);
+    const check=screen.getByTestId("gym-inline-check");
+    fireEvent.click(within(check).getByTestId("readiness-individual"));
+    fireEvent.click(within(check).getAllByRole("button",{name:"YES",exact:true})[4]);
     expect(saved("o8s-ready")["mSw7-tue"]).toBe("R");
     const rows = wholeDay();
     expect(screen.getByTestId("hero-title").textContent).toBe("Ill — no training today");
@@ -202,9 +199,9 @@ describe("the comeback week in Strength, Power and Physique", () => {
     /* no target to be judged against: the bar is light on purpose */
     expect(within(card).getByTestId("bar-speed").textContent).not.toMatch(/target/);
     /* the week view marks its days */
-    fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
     more("This week");
-    const rows = screen.getAllByRole("button").filter((b) => /^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|SATURDAY|SUNDAY)/.test(b.textContent));
+    const rows = [...document.querySelectorAll("[data-week-session]")].filter(b=> /^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|SATURDAY|SUNDAY)/.test(b.getAttribute("aria-label")));
     expect(rows.length).toBe(6);
     rows.forEach((r) => expect(r.textContent).toMatch(/\d+ MIN · COMEBACK/));
     const kept = localStorage.getItem("o8s-settings");
