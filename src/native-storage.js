@@ -1,0 +1,37 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
+// A native bridge commits a single atomic delta before the cache changes. The
+// queue survives failures without acknowledging an unsuccessful write.
+export function createNativeStorage(bridge, initial = {}) {
+  let records = Object.assign(Object.create(null), initial);
+  let pending = Promise.resolve();
+  const enqueue = (change) => {
+    const job = pending.then(async () => {
+      await bridge.write(change);
+      for (const [key,value] of Object.entries(change.values || {})) records[key] = value;
+      for (const key of change.remove || []) delete records[key];
+    });
+    pending = job.catch(() => {});
+    return job;
+  };
+  return {
+    async get(key) { await pending; return Object.hasOwn(records,key) ? {key,value:records[key]} : null; },
+    async list(prefix="") { await pending; return {keys:Object.keys(records).filter(k=>k.startsWith(prefix))}; },
+    set(key,value) { return enqueue({values:{[key]:String(value)}}); },
+    delete(key) { return enqueue({remove:[key]}); },
+    setMany(values) {
+      // Own immutable copy: callers may change the object while a write waits.
+      const copy=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,String(v)]));
+      return enqueue({values:copy});
+    },
+  };
+}
+export async function installNativeStorage() {
+  if (!Capacitor.isNativePlatform()) throw new Error("Native storage requires the iPhone app");
+  const bridge=registerPlugin("FighterStore");
+  const response=await bridge.readAll();
+  if (!response || !response.values || typeof response.values !== "object" || Array.isArray(response.values) || Object.values(response.values).some(v=>typeof v!=="string")) throw new Error("Invalid native records");
+  const store=createNativeStorage(bridge,response.values);
+  window.storage=store;
+  return store;
+}

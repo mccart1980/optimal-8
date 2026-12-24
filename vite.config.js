@@ -9,16 +9,18 @@ const commit = () => {
   try { return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch (e) { return ""; }
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const native = mode === "native";
+  return {
   define: { __BUILD__: JSON.stringify({ sha: commit().slice(0, 7), at: new Date().toISOString() }) },
-  base: "/optimal-8/",
-  build: { rolldownOptions: { output: { strictExecutionOrder: true, codeSplitting: { groups: [
+  base: native ? "/" : "/optimal-8/",
+  build: { outDir: native ? "dist-native" : "dist", rolldownOptions: { output: { strictExecutionOrder: true, codeSplitting: { groups: [
     { name: "vendor", test: /node_modules/, priority: 20, maxSize: 400000 },
     { name: "fighter", test: /[\/]src[\/]/, priority: 10, maxSize: 400000 },
   ] } } } },
   plugins: [
     react(),
-    VitePWA({
+    ...(!native ? [VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
       includeAssets: ["icons/apple-touch-icon.png", "icons/favicon-32.png"],
@@ -71,6 +73,7 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
       },
-    }),
+    })] : []),
   ],
+  };
 });

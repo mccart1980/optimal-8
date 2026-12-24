@@ -4161,8 +4161,9 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         <SetCard hidden={fighterSettings && category!=="app"} id="app" title="This copy of the app">
         <div data-testid="app-version" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.4 })}>{buildSay(BUILD)}</div>
+        {import.meta.env.MODE === "native" ? <Note>This native build includes its training screens and exercise library. Updates will come through the iPhone app distribution channel when available.</Note> : <>
         <Note>Once the offline copy has finished saving, the app can reopen without signal. New exercise clips may need a connection the first time. It looks for a newer one every time it comes onto the screen, and refreshes itself once it has it — never while a clock is running.</Note>
-        <Btn small s={{ width: "100%", marginTop: 12 }} on={async () => { setNewer("Looking…"); setNewer(CHECK_SAID[await checkNow()]); }}>CHECK FOR AN UPDATE NOW</Btn>
+        <Btn small s={{ width: "100%", marginTop: 12 }} on={async () => { setNewer("Looking…"); setNewer(CHECK_SAID[await checkNow()]); }}>CHECK FOR AN UPDATE NOW</Btn></>}
         {newer ? <Note c={C.chalk} s={{ fontSize: FS.meta }}><span data-testid="update-said">{newer}</span></Note> : null}
         </SetCard>
 
@@ -4363,7 +4364,7 @@ export default function App() {
     } catch (e) {}
   }, []);
 
-  const mk = (setter, key) => (val) => { setter(val); return save(key, val); };
+  const mk = (setter, key) => Object.assign((val) => { setter(val); return save(key, val); }, { storeKey: key, applyState: setter });
   const setSt = mk(setStRaw, KEYS.st), setDone = mk(setDoneRaw, KEYS.done), setLog = mk(setLogRaw, KEYS.log);
   const setMaxes = mk(setMaxesRaw, KEYS.maxes), setMaxHist = mk(setMaxHistRaw, KEYS.maxHist), setBody = mk(setBodyRaw, KEYS.body);
   const setReadyMap = mk(setReadyRaw, KEYS.ready), setSparMap = mk(setSparRaw, KEYS.spar), setSwapMap = mk(setSwapRaw, KEYS.swap);
@@ -4805,7 +4806,7 @@ export default function App() {
   const exportData = async () => JSON.stringify({ st, done, log, maxes: maxesKept, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,
     fdays, menuAll, cook, foods, shop, tape, eat });
   const importData = (s, wipe=false) => { try { const d = wipe ? {} : parseFighterBackup(s);
-    const writes=[];const write=(setter,value)=>writes.push(setter(value));
+    const writes=[];const write=(setter,value)=>writes.push([setter,value]);
     write(setSt, Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true }));
     const done12 = d.st && d.st.v12 ? (d.done || {}) : migrateDone(d.done || {});
     write(setDone, d.st && d.st.v16 ? done12 : boxJumpsDone(done12)); write(setLog, d.log || {}); write(setMaxes, d.maxes || {}); write(setMaxHist, d.maxHist || []); write(setBody, d.body || []);
@@ -4816,7 +4817,12 @@ export default function App() {
     write(setMorning, d.morning || {}); write(setPhotos, d.photos || {}); write(setFuel, d.fuel || null);
     write(setFlowAt, d.flowAt || {});
     write(setFdays, d.fdays || {}); write(setMenuAll, d.menuAll || {}); write(setCook, d.cook || null); write(setFoods, d.foods || []); write(setShop, d.shop || {}); write(setTape, d.tape || []); write(setEat, d.eat || {});
-    Promise.all(writes).then(results=>{if(results.every(x=>x===true))toast(wipe?"Everything wiped. The app starts from new.":"Backup loaded");else toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");});
+    const success = () => toast(wipe?"Everything wiped. The app starts from new.":"Backup loaded");
+    if (typeof window.storage?.setMany === "function") {
+      // Native storage commits the whole restore atomically before replacing visible state.
+      const values=Object.fromEntries(writes.map(([setter,value])=>[setter.storeKey,JSON.stringify(value)]));
+      window.storage.setMany(values).then(()=>{writes.forEach(([setter,value])=>setter.applyState(value));success();},()=>toast("Restore failed. Your previous records are unchanged.","bad"));
+    } else Promise.all(writes.map(([setter,value])=>setter(value))).then(results=>{if(results.every(x=>x===true))success();else toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");});
   } catch (e) { toast("That isn't a Fighter backup. Nothing was changed.", "bad"); } };
 
   /* The GUIDE's next feed: today's timeline, the same rule TODAY uses. */

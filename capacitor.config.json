@@ -1,0 +1,6 @@
+{
+  "appId": "com.optimalfighter.training",
+  "appName": "Optimal Fighter",
+  "webDir": "dist-native",
+  "ios": { "contentInset": "never", "backgroundColor": "#0C0D10" }
+}
