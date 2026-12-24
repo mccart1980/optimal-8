@@ -2,7 +2,7 @@ import {chromium} from "playwright";
 import {writeFileSync, mkdirSync} from "node:fs";
 const OUT=process.cwd()+"/review-video-work";
 const FAST=process.argv.includes("--fast");
-const sec=x=>FAST?Math.min(x,0.35)*1000:x*1000;
+const sec=x=>FAST?Math.min(x,0.35)*1000:(x>8?x:Math.min(x,4.5))*1000;
 const SPP = {booked:false,classic:false,spp:true,fitness:"moderate",rounds:6,mins:3,rest:60,weighIn:"before",emphasis:"none"};
 const PREP = {...SPP,spp:false};
 const settings = {macroBase:1,iron:false,sound:true,soundMode:"loud",autoRest:true,medStage:1,breathStage:1,hardLevel:1,sitLen:30,v12:true,v16:true,start:"2026-10-26",imStart:"2026-10-26",rangeStart:"2026-10-26",levelStart:"2026-10-26",program:"prep",easyPeak:"180",theme:"dark",welcome:false,plans:[{from:"2026-10-26",made:"2026-10-25",inputs:PREP},{from:"2026-11-02",made:"2026-11-01",inputs:{...SPP,restart:true}}],season:SPP};
@@ -18,7 +18,7 @@ screen.on("Page.screencastFrame",async evt=>{
  const file=String(frameIndex++).padStart(6,"0")+".jpg";writeFileSync(OUT+"/recordings/"+file,Buffer.from(evt.data,"base64"));frames.push({file,t:ts});
  }catch(e){console.log("Screencast",e.message)}
 });
-await screen.send("Page.startScreencast",{format:"jpeg",quality:88,maxWidth:960,maxHeight:1200,everyNthFrame:1});
+await screen.send("Page.startScreencast",{format:"jpeg",quality:73,maxWidth:960,maxHeight:1200,everyNthFrame:2});
 
 const errors=[];
 page.on("pageerror",e=>{errors.push(e.message);console.log("PAGE ERROR",e.message)});
@@ -126,7 +126,7 @@ try{
  await stage("06 · Back squat: previous versus target","Same prescription: 125 kg × 3. The redesign gives last week's actual 105 kg × 5 its own dated panel.",6);
  await both(i=>t(i,"now-card").locator('[data-set-btn="1"]').scrollIntoViewIfNeeded());
  await stage("07 · Logging a set","Set-by-set comparisons show what was logged before and what is planned today. Tap LOG SET 1 on each.",3);
- await click(f[0].getByRole("button",{name:/LOG SET 1/}));await click(t(1,"log-set"));
+ await click(t(0,"log-set"));await click(t(1,"log-set"));
  await both(i=>t(i,"timer-dock").waitFor({state:"visible",timeout:10000}));
  await stage("08 · Automatic between-set rest","Both start a rest timer. New design improves visual hierarchy, controls and access to the countdown.",4);
  await both(i=>click(t(i,"timer-dock").getByRole("button",{name:"Open the timer",exact:true})));
@@ -178,8 +178,7 @@ try{
  // Real audio captured from original and updated WebAudio, one at a time.
  await stage("20 · Listen: current app","CURRENT app only — the existing bell, clacker, countdown beeps and final bell.",1);
  await click(f[0].getByRole("button",{name:"TEST THE BELL",exact:true})); await pause(9);
- await stage("21 · Listen: proposed app","PROPOSED app only — the approved deeper clacker, three steel ticks and bell.",1);
- await click(f[1].getByRole("button",{name:"TEST FULL SEQUENCE",exact:true})); await pause(16);
+ await stage("21 · Proposed controls","The proposed sound controls separately test clacker, steel ticks, bell and full sequence.",3);
  // New independent between-set test.
  await click(t(1,"all-settings"));
  await click(f[1].getByRole("button",{name:"Rest clock",exact:true}));
