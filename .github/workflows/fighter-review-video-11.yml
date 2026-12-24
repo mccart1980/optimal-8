@@ -1,0 +1,73 @@
+name: Record revision 11 comparisons (no deployment)
+on:
+  push:
+    branches: [fighter-review-video-11]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  recording:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Download the exact currently deployed app
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: 51560405962
+          github-token: ${{ github.token }}
+          path: review-v11-current
+      - name: Download the exact Revision 10 review build
+        uses: actions/download-artifact@v4
+        with:
+          name: fighter-revision-10-working-preview
+          run-id: 51567497374
+          github-token: ${{ github.token }}
+          path: review-v11-rev10
+      - name: Build Revision 11 from the integrated source
+        shell: bash
+        run: |
+          npm ci
+          export GITHUB_SHA=c4386f5bc6e4711d02c90628e9addb45ce9821fc
+          npx vite build
+          npm install --prefix review-v11-video-work --no-save playwright@1.56.1
+          mkdir -p review-v11-current/optimal-8 review-v11-build
+          tar -xf review-v11-current/artifact.tar -C review-v11-current/optimal-8
+          mv dist review-v11-build/optimal-8
+          python3 - <<'PY'
+          import pathlib, json, re
+          root=pathlib.Path("review-v11-build/optimal-8")
+          assert (root/"uniform"/"squat-u1"/"quarter.mp4").is_file()
+          print("Uniform studio directories:", len(list((root/"uniform").glob("*"))))
+          # Isolated capture copy only: do not register a service worker in the test wrapper.
+          p=root/"index.html"
+          p.write_text(re.sub(r'<script[^>]+src="[^"]*registerSW\.js"[^>]*></script>',"",p.read_text()))
+          PY
+          command -v google-chrome
+      - name: Record and exercise three running builds
+        shell: bash
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory review-v11-current >/tmp/v11-current.log 2>&1 &
+          python3 -m http.server 4174 --bind 127.0.0.1 --directory review-v11-rev10 >/tmp/v11-rev10.log 2>&1 &
+          python3 -m http.server 4176 --bind 127.0.0.1 --directory review-v11-build >/tmp/v11-candidate.log 2>&1 &
+          python3 -m http.server 4175 --bind 127.0.0.1 --directory review-v11-video-work/wrapper >/tmp/v11-wrapper.log 2>&1 &
+          sleep 1
+          node review-v11-video-work/record.mjs
+      - name: Upload actual recorded frames and browser results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fighter-revision-11-recording
+          path: |
+            review-v11-video-work/recordings/*.jpg
+            review-v11-video-work/frames.json
+            review-v11-video-work/*.webm
+            review-v11-video-work/timing.json
+            review-v11-video-work/stage-*.png
+            review-v11-video-work/failure.png
+          retention-days: 3
