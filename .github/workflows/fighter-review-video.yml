@@ -33,7 +33,7 @@ jobs:
           tar -xf review-video-baseline/artifact.tar -C review-video-baseline/optimal-8
           npm install --prefix review-video-work --no-save playwright@1.56.1
           command -v google-chrome
-          command -v ffmpeg
+          review-video-work/node_modules/.bin/playwright install ffmpeg
       - name: Record live comparison
         shell: bash
         run: |
