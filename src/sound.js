@@ -452,7 +452,7 @@ export function cueFor(prev, next, rounds) {
             `seg`, the round's (or the part's) first part
      ten    inside the last ten seconds
      left   seconds to the end of the round, or of the part */
-export function beatAt(steps, i, rem, rounds) {
+export function beatAt(steps, i, rem, rounds, restClock = false) {
   const here = steps && steps[i];
   if (!here || !(rem > 0)) return { tick: false, warn: false, ten: false, left: 0, seg: i };
   let left = rem, len = here.s, seg = i;
@@ -461,7 +461,7 @@ export function beatAt(steps, i, rem, rounds) {
     for (let k = i + 1; k < steps.length && inRound(steps[k]); k++) { left += steps[k].s; len += steps[k].s; }
     for (let k = i - 1; k >= 0 && inRound(steps[k]); k--) { len += steps[k].s; seg = k; }
   }
-  const long = len >= 30;
+  const long = len >= 30 || (restClock && here.t === "r" && len >= 10);
   return { tick: rem <= 3 && here.s >= 10, warn: long && left <= 10 && left >= 8, ten: long && left <= 10, left, seg };
 }
 
@@ -470,8 +470,20 @@ function sound(name) {
   else if (cue[name]) cue[name]();
 }
 /* a sound now, or, with the engine stopped, as soon as it starts again if that's soon enough */
+const MEDIA_CUES={warn:"clacker",tick:"steel",bell1:"bell",done:"bell"};
+let mediaFallback=null;
+function mediaCue(name) {
+  if (typeof window==="undefined"||!window.Audio||!MEDIA_CUES[name]) return false;
+  try {
+    if (!mediaFallback) mediaFallback=new window.Audio();
+    const path=import.meta.env.BASE_URL+"timekeeper/"+MEDIA_CUES[name]+".mp3";
+    mediaFallback.pause();mediaFallback.src=path;const p=mediaFallback.play();
+    if(p?.catch)p.catch(()=>{});
+    return true;
+  } catch(e) {return false;}
+}
 export function play(name) {
-  const c = audio(); if (!c) return;
+  const c = audio(); if (!c) { mediaCue(name); return; }
   if (!c.state || c.state === "running") { sound(name); return; }
   const now = Date.now();
   pending = pending.filter((p) => now - p.t <= LATE).concat([{ name, t: now }]);

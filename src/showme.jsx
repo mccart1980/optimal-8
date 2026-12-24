@@ -1,3 +1,4 @@
+import { reviewHasFolder } from "./studio-preview.jsx";
 import { STUDIO_REPAIR_V1 } from "./studio-repair-v1.js";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -35,17 +36,17 @@ export function ShowMe({ fig, onClose }) {
   const [original, setOriginal] = useState(false);
   /* (brief 80) the uniform studio clips come first, ahead of every older picture of the same exercise (studio-uniform.js) */
   const uniform = Object.hasOwn(STUDIO_UNIFORM, fig.id) ? STUDIO_UNIFORM[fig.id] : null;
-  if (uniform && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={uniform} onClose={onClose} onOriginal={() => setOriginal(true)} />;
+  if (uniform && reviewHasFolder(uniform.folder) && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={uniform} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   const repairedStudio = Object.hasOwn(STUDIO_REPAIR_V1, fig.id) ? STUDIO_REPAIR_V1[fig.id] : null;
-  if (repairedStudio && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={repairedStudio} onClose={onClose} onOriginal={() => setOriginal(true)} />;
-  if (fig.id === "bench" && !original && !fig.flip) return <BenchStudio onClose={onClose} onOriginal={() => setOriginal(true)} />;
+  if (repairedStudio && reviewHasFolder(repairedStudio.folder) && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={repairedStudio} onClose={onClose} onOriginal={() => setOriginal(true)} />;
+  if (fig.id === "bench" && reviewHasFolder("bench-studio-v4") && !original && !fig.flip) return <BenchStudio onClose={onClose} onOriginal={() => setOriginal(true)} />;
   const config = Object.hasOwn(STUDIO_LIBRARY, fig.id) ? STUDIO_LIBRARY[fig.id] : null;
-  if (config && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={config} onClose={onClose} onOriginal={() => setOriginal(true)} />;
+  if (config && reviewHasFolder(config.folder) && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={config} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   /* the Google studio clips, checked against their cards (studio-google.js) */
   const google = Object.hasOwn(STUDIO_GOOGLE, fig.id) ? STUDIO_GOOGLE[fig.id] : null;
-  if (google && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={google} onClose={onClose} onOriginal={() => setOriginal(true)} />;
+  if (google && reviewHasFolder(google.folder) && !original && !fig.flip) return <StudioExercise key={fig.id} fig={fig} config={google} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   /* the lab's rotatable 3D athlete, for the exercises that have one (studio-3d.js) */
-  if (hasStudio3d(fig.id) && !original && !fig.flip) return <Studio3D key={fig.id} fig={fig} onClose={onClose} onOriginal={() => setOriginal(true)} />;
+  if (reviewHasFolder("studio3d") && hasStudio3d(fig.id) && !original && !fig.flip) return <Studio3D key={fig.id} fig={fig} onClose={onClose} onOriginal={() => setOriginal(true)} />;
   return <OriginalShowMe fig={fig} onClose={onClose} />;
 }
 
@@ -103,3 +104,4 @@ export function ShowMeBtn({ on, row }) {
     fontSize: FS.body, fontWeight: 800, letterSpacing: .6, border: "1px solid " + soft(C.chalk), borderRadius: RAD.m, padding: "12px 14px", minHeight: 56,
     cursor: "pointer", width: "100%", background: "transparent", color: C.chalk, marginTop: 14 }, row ? { width: "auto", margin: "0 0 14px 52px", padding: "10px 16px", minHeight: 48 } : null)}>{words(row ? "▶ SHOW ME" : "▶ SHOW ME THE MOVE")}</button>;
 }
+

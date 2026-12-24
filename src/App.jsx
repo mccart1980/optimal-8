@@ -10,6 +10,8 @@ import {
   FS, big, cap, mmss, longDate, toast, Toasts, Guard, Skeleton, Banner, NavRow, Meter, Knob,
 } from "./ui.jsx";
 import { TimerDock, TimerFull, RestQuick } from "./timers.jsx";
+import { StudioInline } from "./studio-preview.jsx";
+import { TimekeeperCheck } from "./timekeeper-check.jsx";
 import { dayType, targets as foodTargets, sundayChecks, bodyKg } from "./food.js";
 import { FoodToday, FoodRow, mealsFrom, foodSum } from "./food-ui.jsx";
 import { WeekCard, WeekLine, Hero, NowRow, UpNext, GetSet, BackupRow, Section, Focus, LogSet, ACT_H, ACT_CSS, Readiness, Tiles, DayPage } from "./home.jsx";
@@ -1368,7 +1370,7 @@ function useTimer(sound) {
       const rounds = BELL_KINDS.indexOf(cur.kind) >= 0, here = cur.steps[cur.i];
       /* the 3-2-1, and ten seconds left: of the round, the rest, or the part (sound.js says which), once
          for each round or part, even if the phone was busy at the tenth second: the clapper */
-      const b = beatAt(cur.steps, cur.i, rem, rounds);
+      const b = beatAt(cur.steps, cur.i, rem, rounds, cur.kind === "rest");
       if (b.tick && beepRef.current !== cur.i + ":" + rem) { beepRef.current = cur.i + ":" + rem; cueNow("tick"); buzz(35); }
       if (b.warn && warnRef.current !== runRef.current + ":" + b.seg) { warnRef.current = runRef.current + ":" + b.seg; cueNow("warn"); buzz([60, 60, 60]); }
       if (rem <= 0) {
@@ -2155,7 +2157,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   return (
     <div data-gym-card={card.key}>
       <CardHead name={card.n} pres={card.pres} part="top" sub={sub} tiles lead={coloursNow(st && st.colours)==="fighter" && fig && !painStopped ? <div className="o8-exercise-preview" data-testid="fighter-exercise-preview" style={{display:"flex",alignItems:"center",gap:12,border:"1px solid "+C.edge,borderRadius:RAD.l,padding:8,marginTop:12,background:C.card}}>
-        {hasStill(fig)?<Still fig={fig} size={112}/>:<div style={{width:64,flexShrink:0,color:C.ash,textAlign:"center"}}><Icon n="play" size={32}/></div>}
+        {<StudioInline key={fig.id} fig={fig} fallback={hasStill(fig)?<Still fig={fig} size={112}/>:<div style={{width:64,flexShrink:0,color:C.ash,textAlign:"center"}}><Icon n="play" size={32}/></div>}/>}
         <div style={{flex:1,minWidth:0,paddingRight:4}}><div className="o8-fighter-red" style={cap()}>EXERCISE DEMONSTRATION</div><div style={Object.assign({},dsp,{fontSize:FS.lead,fontWeight:800,color:C.chalk,marginTop:5,lineHeight:1.15})}>See the movement</div><ShowMeBtn on={()=>setSee(true)}/></div>
       </div>:null} />
       {zone || null}
@@ -3336,7 +3338,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
           </Card>) : null}
       </div>); };
   const overviewReports=(<div>
-          <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} />
+          {!fighterProgress ? <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} /> : null}
           {/* (brief 67) this week against last, and each lift's best set in each of the last four weeks */}
           <WeekAgainstCard log={log} isoOf={keyDate} today={todayIso} modeOf={setMode} nameOf={liftName} bw={num(body && body[0] && body[0].bw) || 80} trend={wTrend} />
           <BestSetsCard log={log} isoOf={keyDate} today={todayIso} modeOf={setMode} nameOf={liftName} bw={num(body && body[0] && body[0].bw) || 80} />
@@ -3361,7 +3363,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
 
       {sub === "dash" ? (
         <div data-testid="overview">
-          {fighterProgress ? <FighterProgressLead week={current.week} stats={weekStats} onLifts={() => setSub("numbers")} onFitness={() => setSub("measure")} onBody={() => setSub("body")} /> : null}
+          {fighterProgress ? <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} fighter body={body} morning={morning} weekStats={weekStats} isoOf={keyDate} modeOf={setMode} bw={num(body && body[0] && body[0].bw) || 80} onOpen={setSub} /> : null}
           {fighterProgress ? <>{overviewStats}{weightCard}{overviewReports}</> : <>{overviewReports}{overviewStats}{weightCard}</>}
           <Card>
             <div style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 700, color: C.chalk, marginBottom: 12 })}>Sessions done, week by week</div>
@@ -3545,12 +3547,13 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
 /* ================================================================
    PLAN — both documents, read offline, with a table of contents
    ================================================================ */
+import CAMP_DOC_TEXT from "../optimal-8-camp.md?raw";
 const PLAN_DOCS = [
-  ["prep", "Prep", C.moss, () => import("../optimal-8-prep.md?raw").then(m => m.default)], ["camp", "Camp", C.brass, () => import("../optimal-8-camp.md?raw").then(m => m.default)], ["spp", "Strength & Power", C.oxide, () => import("../optimal-8-strength-power-physique.md?raw").then(m => m.default)], ["move", "Move", C.violet, () => import("../optimal-8-move.md?raw").then(m => m.default)],
+  ["prep", "Prep", C.moss, () => import("../optimal-8-prep.md?raw").then(m => m.default)], ["camp", "Camp", C.brass, () => Promise.resolve(CAMP_DOC_TEXT)], ["spp", "Strength & Power", C.oxide, () => import("../optimal-8-strength-power-physique.md?raw").then(m => m.default)], ["move", "Move", C.violet, () => import("../optimal-8-move.md?raw").then(m => m.default)],
   ["fuel", "Fuel · Fighter", C.brass, () => import("../fuel-optimal-8-fighter.md?raw").then(m => m.default)], ["menu", "The menu", C.brass, () => import("../fuel-the-menu.md?raw").then(m => m.default)],
   ["menub", "Menu B + water", C.cobalt, () => import("../fuel-menu-b.md?raw").then(m => m.default)], ["fseason", "Fuel · Season", C.moss, () => import("../fuel-season.md?raw").then(m => m.default)],
 ];
-const DOCUMENT_CACHE = new Map();
+const DOCUMENT_CACHE = new Map([["camp", CAMP_DOC_TEXT]]);
 const loadGuideText = () => Promise.all([import("../guide.md?raw"),import("../guide-fuel.md?raw")]).then(([a,b])=>a.default+"\n\n"+b.default);
 function useDocument(key, loader) {
   const [attempt,setAttempt] = useState(0);
@@ -3916,6 +3919,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <div data-testid="sound-mode"><Seg opts={SOUND_MODES} val={st.soundMode === "loud" ? "loud" : "mix"} on={(v) => upd({ soundMode: v })} c={C.brass} /></div>
         <Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>
         {!fighterSettings ? soundTrials : null}
+        {fighterSettings && category==="sound" ? <TimekeeperCheck/> : null}
         <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? "Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1, and the original ringside bell. The full test includes the actual ten-second warning interval and round-end bell. Nothing? Check the phone's silent switch and volume." : "The bells are OFF for workouts. You can still audition each cue here."}</Note>
 
         </SetCard>

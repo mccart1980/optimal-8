@@ -69,6 +69,7 @@ describe("the 3-2-1 and the last ten seconds", () => {
   });
   it("anything shorter than 30 seconds isn't marked, and nothing is at zero", () => {
     const short = [{ t: "r", s: 20 }];
+    expect(beatAt([{ t:"r", s:20 }], 0, 10, false, true)).toEqual({ tick:false, warn:true, ten:true, left:10, seg:0 });
     expect(beatAt(short, 0, 10, false)).toEqual({ tick: false, warn: false, ten: false, left: 10, seg: 0 });
     expect(beatAt([{ t: "r", s: 90 }], 0, 0, false)).toEqual({ tick: false, warn: false, ten: false, left: 0, seg: 0 });
     expect(beatAt([], 0, 5, false).ten).toBe(false);
