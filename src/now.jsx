@@ -117,7 +117,7 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, b
 
   return (
     <div className="o8-set-sheet" style={{ marginTop: 16 }}>
-      {branded?<div data-testid="workout-set-headings" style={{display:"grid",gridTemplateColumns:"32px minmax(0,1fr) minmax(0,1fr) 30px",gap:6,alignItems:"center",margin:"0 8px 5px",...mno,fontSize:FS.micro,fontWeight:700,color:C.ash}}><span>Set</span><span>Previous</span><span>Today</span><span/></div>:<div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>}
+      {branded?<div data-testid="workout-set-headings" style={{display:"grid",gridTemplateColumns:"32px minmax(0,1fr) minmax(0,1fr) 30px",gap:6,alignItems:"center",margin:"0 8px 5px",...mno,fontSize:FS.meta,fontWeight:700,color:C.ash}}><span>Set</span><span>Previous</span><span>Today</span><span/></div>:<div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {Array.from({ length: n }).map((_, i) => { const ok = !!(sets[i] && sets[i].ok), up = !ok && next === i, was = prev ? prev(i) : null;
           if(branded)return <div key={i} style={{minWidth:0}}><button data-set-btn={i+1} data-set-logged={ok?"1":undefined} data-set-next={up?"1":undefined} onClick={()=>{onTap(i);setEditing(null);}} aria-label={(ok?"Undo set ":"Set ")+(i+1)}
@@ -184,7 +184,7 @@ export function WeightAsk({ testid, text, on }) {
 }
 
 /* ---------- a checklist: the warm-up, the weekly rows ---------- */
-export function Checklist({ rows, ticks, onTick, onShow }) {
+export function Checklist({ rows, ticks, onTick, onShow, compact }) {
   return (
     <div style={{ marginTop: 14 }}>
       {rows.map((r, i) => r.head
@@ -203,9 +203,10 @@ export function Checklist({ rows, ticks, onTick, onShow }) {
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, fontWeight: 700, color: ticks[i] ? C.ash : C.chalk })}>{r.n}{r.s ? <span style={Object.assign({}, mno, { fontWeight: 600, color: ticks[i] ? C.ash : C.accent })}>{"  " + r.s}</span> : null}</span>
               {r.level ? <span data-testid="row-level" style={Object.assign({}, mno, { display: "block", fontSize: T3, color: C.chalk, lineHeight: 1.4, marginTop: 4 })}>{r.level}</span> : null}
-              {r.text ? <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, color: C.ash, lineHeight: 1.5, marginTop: 4 })}>{r.text}</span> : null}
+              {r.text&&!compact ? <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, color: C.ash, lineHeight: 1.5, marginTop: 4 })}>{r.text}</span> : null}
             </span>
           </button>
+          {compact&&r.text?<details style={{margin:"0 0 6px 0",padding:"0 4px"}}><summary style={{...dsp,color:C.accent,fontSize:FS.meta,fontWeight:700,minHeight:44,padding:"10px 0",cursor:"pointer"}}>How to move</summary><p style={{...bdy,fontSize:FS.body,color:C.chalk,lineHeight:1.5,margin:"0 0 10px"}}>{r.text}</p></details>:null}
           {r.fig && onShow ? <ShowMeBtn row on={() => onShow(r.fig)} /> : null}
           </div>))}
     </div>);

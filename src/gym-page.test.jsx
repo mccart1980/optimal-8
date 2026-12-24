@@ -263,6 +263,7 @@ describe("Fighter session-first dashboard and rest", () => {
     expect(labels(card)[0]).toBe(logged);
     expect(labels(card).slice(1).every(x=>x==="127.5 kg × 2")).toBe(true);
     expect(setRows(card)[0]).toHaveAttribute("data-set-logged","1");
+    expect(screen.getByTestId("timer-dock").textContent).toContain("127.5 kg × 2");
   });
   it("a logged set can only be corrected deliberately, without altering other rows",async()=>{
     const card=await openFighterSquat();
@@ -278,6 +279,28 @@ describe("Fighter session-first dashboard and rest", () => {
     expect(labels(card).slice(1)).toEqual(changed.slice(1));
     expect(setRows(card)[0]).toHaveAttribute("data-set-logged","1");
   });
+  it("celebrates a genuine personal best only when a set is logged",async()=>{
+    const card=await openFighterSquat();
+    fireEvent.click(within(card).getByTestId("quick-adjust"));
+    fireEvent.click(within(card).getByTestId("quick-weight-plus"));
+    expect(document.querySelector('[data-kind="best"]')).toBeNull();
+    fireEvent.click(setRows(card)[0]);
+    expect(document.querySelector('[data-kind="best"]')).toHaveTextContent("Personal best");
+    expect(screen.getByTestId("log-set")).toBeEnabled();
+    expect(setRows(card)[0]).toHaveAttribute("data-set-logged","1");
+  });
+  it("allows an explicit all-clear only when no answer has been flagged, without guessing readiness",async()=>{
+    await at(2026,12,14,9,30,{"o8s-log":LAST},{colours:"fighter"});
+    fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
+    const squat=gym().querySelector('[data-flow-name="Back Squat"]');
+    fireEvent.click(within(squat).getAllByRole("button")[1]);
+    const check=within(gym()).getByTestId("gym-inline-check");
+    expect(within(gym()).queryByRole("button",{name:"CONTINUE TO WORKOUT",exact:true})).toBeNull();
+    expect(within(check).getByRole("list").querySelectorAll("li").length).toBe(5);
+    fireEvent.click(within(check).getByTestId("readiness-all-no"));
+    fireEvent.click(within(gym()).getByRole("button",{name:"CONTINUE TO WORKOUT",exact:true}));
+    expect(screen.getByTestId("card-name").textContent).toBe("Back Squat");
+  });
   it("keeps the readiness check in Gym and continues to the exact exercise after answering it once", async()=>{
     await at(2026,12,14,9,30,{"o8s-log":LAST},{colours:"fighter"});
     fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
@@ -287,6 +310,7 @@ describe("Fighter session-first dashboard and rest", () => {
     expect(screen.queryByTestId("today-now")).toBeNull();
     const check=within(gym()).getByTestId("gym-inline-check");
     expect(gym().hidden).toBe(false);
+    fireEvent.click(within(check).getByTestId("readiness-individual"));
     for(const row of check.querySelectorAll("[data-check-q]")) if(!row.hasAttribute("data-auto"))fireEvent.click(within(row).getByRole("button",{name:"NO",exact:true}));
     fireEvent.click(within(gym()).getByRole("button",{name:"CONTINUE TO WORKOUT",exact:true}));
     expect(screen.getByTestId("card-name").textContent).toBe("Back Squat");

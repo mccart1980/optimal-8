@@ -29,20 +29,32 @@ export function Lines({ rows, colour }) {
    with nothing to tap */
 export function CheckTaps({ qs, answers, setAnswers, result, line, from, notes, auto, compact=false }) {
   const a = answers || [];
+  const [individual,setIndividual]=useState(false);
   const put = (i, val) => { const n = a.slice(); while (n.length < qs.length) n.push(""); n[i] = n[i] === val ? "" : val; setAnswers(n); buzz(15); };
   const fixed = (i) => (auto && auto[i] && (auto[i].a === "y" || auto[i].a === "n") ? auto[i] : null);
   const ac = result === "R" ? C.bad : result === "Y" ? C.warn : result === "G" ? C.accent : C.ash;
   const say = line || (result === "R" ? "RED — the hard steps come off the order"
     : result === "Y" ? "YELLOW — every load −7%"
     : result === "G" ? "GREEN — the session as written" : "");
+  const hasYes=qs.some((_,i)=>fixed(i)?.a==="y"||a[i]==="y");
+  const complete=qs.every((_,i)=>fixed(i)||a[i]==="y"||a[i]==="n");
+  const quick=compact&&!individual&&!hasYes&&!complete;
   return (
     <div>
-      {qs.map((q, i) => { const f = fixed(i);
+      {quick?<div data-testid="readiness-quick" style={{padding:"4px 0 10px"}}>
+        <div style={{...bdy,fontSize:FS.body,fontWeight:700,color:C.chalk,marginBottom:8}}>Does any of this apply today?</div>
+        <ul style={{...bdy,fontSize:FS.meta,color:C.chalk,lineHeight:1.45,paddingLeft:21,margin:"6px 0 12px"}}>
+          {qs.map((q,i)=><li key={i} style={{marginBottom:6}}>{q}{fixed(i)?.line?<span style={{display:"block",color:C.ash,fontSize:FS.meta}}>{fixed(i).line}</span>:null}</li>)}
+        </ul>
+        <button data-testid="readiness-all-no" className="o8-commit" onClick={()=>{setAnswers(qs.map((_,i)=>fixed(i)?.a||"n"));buzz(20)}} style={{...dsp,minHeight:58,width:"100%",border:0,borderRadius:RAD.m,background:C.accent,color:C.on,fontSize:FS.body,fontWeight:800,cursor:"pointer"}}>None apply - confirm</button>
+        <button data-testid="readiness-individual" onClick={()=>setIndividual(true)} style={{...dsp,marginTop:8,minHeight:52,width:"100%",border:"1px solid "+C.line,borderRadius:RAD.m,background:C.raise,color:C.chalk,fontSize:FS.body,fontWeight:800,cursor:"pointer"}}>Answer individually</button>
+      </div>:null}
+      {!quick&&qs.map((q, i) => { const f = fixed(i);
         return (
         <div key={i} data-check-q={i} data-auto={f ? f.a : undefined} style={{ padding: "7px 0", borderBottom: "1px solid " + C.line }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={Object.assign({}, bdy, { flex: 1, minWidth: 0, fontSize: compact?FS.meta:18, fontWeight: 600, color: C.chalk, lineHeight: 1.35 })}>{q}</span>
-            <span style={{ width: compact?112:150, flexShrink: 0 }}>
+            <span style={Object.assign({}, bdy, { flex: 1, minWidth: 0, fontSize: 18, fontWeight: 600, color: C.chalk, lineHeight: 1.35 })}>{q}</span>
+            <span style={{ width: 150, flexShrink: 0 }}>
               {f ? (
                 <span style={{ display: "flex", background: soft(C.ash), borderRadius: RAD.m, padding: 4 }}>
                   <span data-testid="check-auto" style={Object.assign({}, dsp, { flex: 1, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: RAD.s, fontSize: FS.meta, fontWeight: 700, letterSpacing: .2,
@@ -51,7 +63,7 @@ export function CheckTaps({ qs, answers, setAnswers, result, line, from, notes, 
                 : <Seg opts={[["y", "YES", C.oxide], ["n", "NO", C.moss]]} val={a[i] || ""} on={(val) => put(i, val)} />}
             </span>
           </div>
-          {f && f.line ? <div data-testid="check-auto-line" style={Object.assign({}, bdy, { fontSize: compact?FS.meta:18, color: C.ash, lineHeight: 1.45, marginTop: 6 })}>{f.line}</div> : null}
+          {f && f.line ? <div data-testid="check-auto-line" style={Object.assign({}, bdy, { fontSize: 18, color: C.ash, lineHeight: 1.45, marginTop: 6 })}>{f.line}</div> : null}
         </div>); })}
       {result ? (
         <div style={{ background: C.ink, border: "1px solid " + ac, borderRadius: 10, padding: "10px 12px", marginTop: 12 }}>

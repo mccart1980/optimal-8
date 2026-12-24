@@ -23,7 +23,7 @@ function metricTile(id,title,icon,v,route) {
   const delta=d==null?null:eligiblePercent? signed(d/m.was.v*100)+"%":signed(d)+(m.unit?" "+m.unit:"");
   const date=dateLabel(m.was);
   return {id,title,icon,route,value:describe(m),label:id==="strength"?m.n+" working max":m.n,status:v.word,key:v.key,delta,deltaColour:m.move>0?C.good:C.ash,
-    detail:m.was?"vs "+(date||"previous reading"):"Baseline only",next:id==="strength"?"Next: scheduled max test":id==="movement"?"Next: progress a level when ready":m.dir==="down"?"Next test: match or improve "+describe(m):"Next test: match or beat "+describe(m),values:(m.rows||[]).filter(x=>finite(x.v)).map(x=>Number(x.v)).slice(-12),measures:v.ms.filter(x=>x.last)};
+    detail:m.was?"vs "+(date||"previous reading"):"Baseline only",source:m.source||(id==="movement"?"Total levels above level 1 across all ladders":m.n==="Fade held"?"Last round output divided by first round output":m.n==="Burst drop"?"First-to-last burst change":m.n==="Push press speed"?"Mean of logged left/right readings":null),next:id==="strength"?"Next: scheduled max test":id==="movement"?"Next: progress a level when ready":m.dir==="down"?"Next test: match or improve "+describe(m):"Next test: match or beat "+describe(m),values:(m.rows||[]).filter(x=>finite(x.v)).map(x=>Number(x.v)).slice(-12),measures:v.ms.filter(x=>x.last)};
 }
 function morningSeries(morning, field, today) {
   return Object.keys(morning||{}).filter(d=>d<=today && finite(morning[d]?.[field])).sort().map(d=>({d,v:Number(morning[d][field])}));
@@ -38,7 +38,7 @@ function recoveryTile(morning,today) {
   return {id:"recovery",title:"Recovery",icon:"heart",value:a!=null?a+" bpm":last(r)?last(r).v+" bpm":"—",
     label:a!=null?"7-day resting pulse":last(r)?"Latest resting pulse":"Resting pulse",
     delta:d==null?null:signed(d)+" bpm",deltaColour:C.ash,status:a==null?(last(r)?"More readings needed":"No readings yet"):"7-day average",
-    detail:d==null?(ah==null?"3 readings per week for a comparison":"HRV average "+ah+" ms"):"vs preceding 7 days",next:"Next: morning check",
+    detail:d==null?(ah==null?"3 readings per week for a comparison":"HRV average "+ah+" ms"):"vs preceding 7 days",source:a!=null?"Mean of "+r.filter(x=>x.d>=isoAdd(today,-6)&&x.d<=today).length+" recorded readings":last(r)?"Recorded "+shortDate(last(r).d):null,next:"Next: morning check",
     values:r.map(x=>x.v).slice(-12),measures:[{n:"Resting pulse",unit:"bpm",rows:r,last:last(r)},{n:"HRV",unit:"ms",rows:h,last:last(h)}].filter(x=>x.last)};
 }
 function physiqueTile(weights,body,today){
@@ -60,6 +60,7 @@ function Details({tile,onOpen}) {
   return <Card s={{padding:14,marginTop:6}}><div style={{...dsp,fontSize:FS.lead,fontWeight:800,color:C.chalk}}>{tile.title} details</div>
     {tile.measures?.length?tile.measures.map((m,i)=><div key={i} style={{borderTop:"1px solid "+C.line,marginTop:12,paddingTop:12}}>
       <div style={{...bdy,fontSize:FS.body,fontWeight:700,color:C.chalk}}>{m.n} · {describe(m)}</div>
+      {m.source?<div style={{...subStyle(),marginTop:4}}>{m.source}</div>:null}
       {m.was?<div style={subStyle()}>Previous comparison {m.was.v} {m.unit||""}{dateLabel(m.was)?" · "+dateLabel(m.was):""}</div>:null}
       {m.rows?.length>1?<Trend data={m.rows.filter(x=>finite(x.v)).map((r,j)=>[dateLabel(r)||"Reading "+(j+1),Number(r.v)])} unit={m.unit||""} h={126}/>:<div style={subStyle()}>More readings needed for a trend.</div>}
     </div>):<div style={{...subStyle(),marginTop:8}}>No recorded readings for this area yet.</div>}
@@ -95,14 +96,15 @@ export default function PerformanceCentre({lines,weights,body,morning,weekStats,
         <div style={{...subStyle(),minHeight:20}}>{t.label||t.status}</div>
         {t.delta!=null?<div style={{...mno,fontSize:FS.meta,fontWeight:800,color:t.deltaColour}}>{t.delta}</div>:t.label&&t.status!==t.label?<div style={{...subStyle(),color:colour(t.key)}}>{t.status}</div>:null}
         <div style={{marginTop:"auto",minHeight:28,display:"flex",alignItems:"center"}}>{t.values?.length>1?<Spark values={t.values} w={104} h={28}/>:null}</div>
-        {t.detail?<div style={{...subStyle(),fontSize:FS.micro}}>{t.detail}</div>:null}
+        {t.detail?<div style={{...subStyle(),fontSize:FS.meta}}>{t.detail}</div>:null}
+        {t.source?<div data-testid={"metric-source-"+t.id} style={{...subStyle(),fontSize:FS.meta}}>{t.source}</div>:null}
         <div style={{...subStyle(),fontSize:FS.micro,color:C.chalk}}>{t.next}</div>
       </button>)}
       <button type="button" data-performance="consistency" aria-expanded={selected==="consistency"} onClick={()=>setSelected(x=>x==="consistency"?null:"consistency")}
         style={{gridColumn:"1/-1",minWidth:0,textAlign:"left",padding:14,borderRadius:RAD.m,border:"1px solid "+(selected==="consistency"?C.accent:C.edge),background:C.card,color:C.chalk,cursor:"pointer"}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><div><div style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.accent}}>Training consistency</div><div data-testid="consistency-status" style={{...dsp,fontSize:FS.lead,fontWeight:800,marginTop:5,color:behind?C.chalk:C.good}}>{status}</div><div style={subStyle()}>{due?doneDue+" of "+due+" planned days due so far":"No training days due yet"}</div>{weekStats?.todayPlanned&&!weekStats.todayDone?<div style={subStyle()}>Today's planned day is still open</div>:null}</div><div style={{...big,color:C.chalk,fontSize:FS.lead,fontWeight:800,textAlign:"right"}}>{complete} / {planned||"—"}<div style={subStyle()}>Full days planned</div></div></div>
         <div role="progressbar" aria-label="Planned training days completed" aria-valuemax={planned||1} aria-valuenow={complete} style={{display:"flex",gap:4,marginTop:12}}>{Array.from({length:planned||1},(_,i)=><span key={i} style={{flex:1,height:6,borderRadius:9,background:i<complete?C.moss:C.line}}/>)}</div>
-        <div data-testid="consistency-logged-days" style={{...subStyle(),marginTop:8}}>{loggedDays} {loggedDays===1?"day":"days"} with logged sets this week. Full days count after all planned work is complete.</div>{selected==="consistency"?<div style={{...subStyle(),marginTop:6}}>Sets and personal bests can be recorded before that day is complete. Future days do not count as missed.</div>:null}
+        <div data-testid="consistency-logged-days" style={{...subStyle(),marginTop:8}}>{loggedDays} {loggedDays===1?"day":"days"} with logged sets this week. Full days count after all planned work is complete.</div>{selected==="consistency"?<div style={{...subStyle(),marginTop:6}}>Sets and personal bests can be recorded before that day is complete. Future days do not count as missed.{behind?" Resume the current planned session; leave earlier missed days visible rather than backfilling them.":""}</div>:null}
       </button>
     </div>
     {active?<Details tile={active} onOpen={onOpen}/>:null}

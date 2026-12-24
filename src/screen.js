@@ -21,12 +21,12 @@ async function take() {
   if (lock || asking || !wanted() || hidden()) return;
   const wl = typeof navigator !== "undefined" ? navigator.wakeLock : null;
   if (!wl || typeof wl.request !== "function") { refused = true; return; }
-  asking = true;
+  asking = true; refused = false;
   try {
     const l = await wl.request("screen");
     asking = false;
     /* let go of while it was being asked for: give it straight back */
-    if (!wanted()) { try { const p = l.release(); if (p && p.catch) p.catch(() => {}); } catch (e) {} return; }
+    if (!wanted() || hidden()) { try { const p = l.release(); if (p && p.catch) p.catch(() => {}); } catch (e) {} return; }
     lock = l; refused = false;
     /* the phone let go on its own while it's still wanted and the app is on screen: ask again in a second */
     if (l.addEventListener) l.addEventListener("release", () => { if (lock !== l) return; lock = null; if (wanted() && !hidden()) setTimeout(take, 1000); });
@@ -40,7 +40,7 @@ function drop() {
 export function holdScreen(who, on) {
   if (on) want[who] = 1; else delete want[who];
   if (wanted()) return take();
-  drop();
+  drop(); refused = false;
   return undefined;
 }
 /* the phone lets go whenever the app leaves the screen: take it again on the way back */

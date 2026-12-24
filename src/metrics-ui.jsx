@@ -405,7 +405,11 @@ export function BetterCard({ log, st, camp: view, weights, maxes, maxHist, today
       { n: "Throw", unit: "m", dir: "up", rows: series(log, "p_throw", view) },
     ] : []).concat([bar("tbjump", "Trap bar jump speed"), bar("bthrow", "Bench throw speed"), bar("lmpush", "Landmine push press speed")]);
     const keys = sc === "camp" ? ["cw_squat", "cw_bench", "cw_tbdl", "cw_pp"] : ["squat", "bench", "tbdl", "pp"];
-    const strength = keys.map((k, i) => ({ n: ["Squat", "Bench", "Trap bar", "Push press"][i], unit: "kg", dir: "up", rows: maxRows(maxes, maxHist, k) }));
+    const strength = keys.map((k,i)=>{
+      const rows=maxRows(maxes,maxHist,k), last=rows[rows.length-1];
+      const h=last?.d?(maxHist||[]).find(x=>x.lift===k&&x.d===last.d&&num(x.kg)===last.v):null;
+      return {n:["Squat","Bench","Trap bar","Push press"][i],unit:"kg",dir:"up",rows,source:last?(h?.src? h.src+" · "+h.d:"Working max in settings; original test not recorded"):null};
+    });
     const engine = spp ? [
       { n: "4 × 4 total", unit, dir: "up", rows: ergSeries(log, ids.e44, view, "vo2") },
       { n: "4 × 4 distance", unit: "km", dir: "up", fmt: f2, rows: series(log, ids.e44, view, "sat") },

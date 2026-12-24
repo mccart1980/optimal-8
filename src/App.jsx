@@ -1395,7 +1395,7 @@ function useTimer(sound) {
     return () => clearInterval(id);
   }, [t && t.run, t && t.i, t && t.steps]);
   const start = useCallback((preset) => { const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
-    setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, restOwner: preset.restOwner || null, kind: preset.kind, done: false }); setOpen(preset.kind !== "rest"); cueNow(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
+    setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, restOwner: preset.restOwner || null, restGroup: preset.restGroup || null, kind: preset.kind, done: false }); setOpen(preset.kind !== "rest"); cueNow(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
     if (st.length > 1) say(st[0].l); }, [cueNow, say]);
   const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
   const skip = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, [hush]);
@@ -1414,10 +1414,15 @@ function useTimer(sound) {
   }, []);
   const close = useCallback(() => { hush(); setT(null); setOpen(false); }, [hush]);
   const cancelRestFor = useCallback((owner) => { const cur=tRef.current; if(owner && cur?.kind==="rest" && cur.restOwner===owner)close(); }, [close]);
+  const updateRestNext=useCallback((group,next)=>{
+    const cur=tRef.current;
+    if(!group||!cur||cur.kind!=="rest"||cur.done||cur.restGroup!==group||cur.next===next)return;
+    const updated={...cur,next};tRef.current=updated;setT(updated);
+  },[]);
   /* the NO SOUND strip touched: the touch has given the sound back (sound.js, wake), so a tick says it's back; a rest already over goes */
   const unmute = useCallback(() => { const cur = tRef.current; muteRef.current = 0; cueNow("tick");
     if (!cur) return; if (cur.done && cur.kind === "rest") { setT(null); setOpen(false); } else setT(Object.assign({}, cur, { mute: false, missed: false })); }, [cueNow]);
-  return { t, open, setOpen, start, toggle, skip, reset, close, cancelRestFor, unmute, extendRest };
+  return { t, open, setOpen, start, toggle, skip, reset, close, cancelRestFor, updateRestNext, unmute, extendRest };
 }
 
 /* ================================================================
@@ -1810,7 +1815,7 @@ function GymCard(props) {
 }
 /* the clocks started since the app opened, by day and card */
 const RAN = {};
-function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub }) {
+function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub }) {
   const b = card.b, it = card.item;
   const dkey = "m" + macro + "w" + week + "-" + day;
   const key = (id) => dkey + "-" + id;
@@ -1824,13 +1829,16 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const engDay = (weekDates && weekDates[DAYS.indexOf(day)]) || null;
   const patchOut = (id, val) => setE(id, Object.assign({}, log[key(id)], { w: val }, engKind ? { kind: engKind, d: engDay } : {}));
   const restSecs = Number(card.rt) || 60;
+  const restGroup=dkey+"|"+card.key;
+  let restNext=null;
   /* the power block's rest carries its three jumps or throws */
   const startRest = (next, restOwner) => { const preset=card.restT ? v(card.restT, rx) : { kind:"rest",opt:{secs:restSecs},title:"REST" };
-    startTimer(fighterCard && typeof next==="string" ? {...preset,next,...(restOwner?{restOwner}:{})} : preset); };
+    startTimer(fighterCard && typeof next==="string" ? {...preset,next,restGroup,...(restOwner?{restOwner}:{})} : preset); };
   const needsCal = b.calib && card.first !== false && ((rx.cal && rx[b.calib === "tbdl" ? "tb" : "pp"] && rx[b.calib === "tbdl" ? "tb" : "pp"].cal) || !num(maxes[b.calib]));
   const [calIn, setCalIn] = useState("");
   /* SHOW ME (brief 53): the moving figure for this exercise, if it has one, open or shut */
   const [see, setSee] = useState(false);
+  const celebrated=useRef(new Set());
   const fighterCard = coloursNow(st && st.colours)==="fighter";
   let workoutContext = null;
   /* a card with a clock of its own: START is the button to press until it
@@ -1931,7 +1939,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const lvIds = card.list.filter((r) => r.lv).map((r) => r.lv);
     body = (
       <div>
-        <Checklist rows={card.list.map((r) => r.head ? r : { n: r.n, s: r.s, level: r.lv ? levelLine(lv, r.lv) : null, text: r.lib ? r.lib.map((e) => e.text).join(" ") : "",
+        <Checklist compact={fighterCard} rows={card.list.map((r) => r.head ? r : { n: r.n, s: r.s, level: r.lv ? levelLine(lv, r.lv) : null, text: r.lib ? r.lib.map((e) => e.text).join(" ") : "",
           fig: figureOfRow(r, r.lv ? levelLine(lv, r.lv) : "") })} ticks={ticks} onShow={(f) => setSee(f)}
           onTick={(i) => { setE("wu_" + card.key, { t: Object.assign({}, ticks, { [i]: !ticks[i] }) }); buzz(20); }} />
         {lvIds.length ? <MoveLevels ids={lvIds} lv={lv} onStep={stepLv} /> : null}
@@ -1972,7 +1980,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         </div>
         <div style={Object.assign({}, mno, { fontSize: T3, color: C.chalk, lineHeight: 1.5, marginTop: 8 })}>Then sets of three, +2.5–5% each, to one that's hard with one or two left · pins set</div>
         <Input label="HEAVIEST CLEAN TRIPLE (KG)" v={cur.w} on={(val) => setE(it.id, Object.assign({}, cur, { w: val, top: 1, mk, est: topMax(num(val)) }))} />
-        {est ? <BigBtn on={() => onSetMax(mk, est, "top triple × 1.08 · " + macro + week, also)} c={C.accent} fill={!saved} s={{ marginTop: 10 }}>
+        {est ? <BigBtn on={() => onSetMax(mk, est, "top triple × 1.08 · "+triple+" kg × 3 · " + macro + week, also)} c={C.accent} fill={!saved} s={{ marginTop: 10 }}>
           {saved ? "SAVED · WORKING MAX " + est + " KG" : "WORKING MAX · " + triple + " × 1.08 = " + est + " KG"}</BigBtn> : null}
       </div>);
   } else if (card.kind === "lift" || setsOf(card, rx)) {
@@ -2030,7 +2038,14 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       if (r.ok) { put(i, { ok: false }); if(fighterCard)cancelRestFor?.(restOwnerFor(i)); return; }
       const d = { ok: true, r: r.r != null && r.r !== "" ? r.r : repNum, ...(fighterCard ? { loggedAt: Date.now() } : {}) };
       if (md !== "bw") d.w = r.w != null && r.w !== "" ? r.w : defW(i);
-      put(i, d); buzz(30); if (autoRest !== false && card.rt !== 0) {
+      put(i, d);
+      const score=setScore(d.w,d.r,md,bw);
+      const currentBest=prior?rows.reduce((top,row)=>row?.ok?Math.max(top,setScore(row.w,row.r,md,bw)??top):top,prior.score):null;
+      const prKey=dkey+"|"+id+"|"+i+"|"+score;
+      if(fighterCard&&score!=null&&currentBest!=null&&score>currentBest+1e-9&&!celebrated.current.has(prKey)){
+        celebrated.current.add(prKey);buzz([45,45,90]);toast("Personal best · "+card.n+" · "+label(i),"best");
+      }else buzz(30);
+      if (autoRest !== false && card.rt !== 0) {
       const j=Array.from({length:so.n},(_,k)=>k).find(k=>k!==i && !rows[k]?.ok);
       startRest(restLabelFor(j), fighterCard?restOwnerFor(i):null);
     } };
@@ -2056,6 +2071,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       setE(id, Object.assign({}, cur, { w0: String(nv), w0n: rows.filter((r) => r && r.ok).length }, tag)); };
     /* the next set that isn't done: the one the LOG SET button logs */
     let nextI = -1; for (let i = 0; i < so.n; i++) if (!(rows[i] && rows[i].ok)) { nextI = i; break; }
+    restNext=fighterCard?restLabelFor(nextI):null;
     const history = fighterCard ? workoutHistory(log,id,engDay,md,keyDate) : null;
     const fighterPrev = history ? i=>setDisplay(history.comparison?.sets[i],md,unit) : null;
     if (history) workoutContext = <WorkoutContext history={history} mode={md} unit={unit} target={auto}
@@ -2193,6 +2209,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       <div style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, marginTop: 6, lineHeight: 1.5 })}>{PAIN_LINE}</div>
     </div>) : (
     <BigBtn on={() => (onPainStop ? onPainStop() : setE(painKey, { stop: 1 }))} c={C.oxide} label="Hurts more than 3 out of 10: stop it for today" s={{ marginTop: 22 }}>HURTS MORE THAN 3/10 · STOP IT</BigBtn>)) : null;
+  // A rest from this exercise continues to display the current pending load.
+  useEffect(()=>{if(fighterCard&&restNext)updateRestNext?.(restGroup,restNext);},[fighterCard,restGroup,restNext,updateRestNext]);
   return (
     <div data-gym-card={card.key}>
       <CardHead name={card.n} pres={workoutContext?undefined:card.pres} part="top" sub={sub} tiles={!workoutContext} compact={!!workoutContext} lead={fighterCard && !painStopped ? <>{workoutContext}{fig ? <div className="o8-exercise-preview" data-testid="fighter-exercise-preview" style={{display:"flex",alignItems:"center",gap:8,border:"1px solid "+C.edge,borderRadius:RAD.m,padding:6,marginTop:8,background:C.card}}>
@@ -2236,11 +2254,11 @@ function Today(props) {
     calis, taper, rangeWeek, campLabel, peakHR, setEasyPeak,
     morning, setMorning, weekDates, st, imRec, setTick,
     checkA, setCheckA, readNow, checkStored, q1, mFlag, trainedPrev, openTool, sound, soundMode, setSound, flowAt, setFlowAt, photoPrompt,
-    fday, setFday, menu, cook, fuelPhase, stopTimer, cancelRestFor, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage, toPage,
+    fday, setFday, menu, cook, fuelPhase, stopTimer, cancelRestFor, updateRestNext, setHead, wt, focus, setFocus, nav, dockUp, boxNights, page, setPage, toPage,
   } = props;
 
   const fighterLook = coloursNow(st.colours) === "fighter";
-  useEffect(() => { holdScreen("gym-session", !!(fighterLook && isToday && focus && page === "GYM")); return () => holdScreen("gym-session", false); }, [fighterLook,isToday,focus,page]);
+
   /* the log as it is now, for writes from inside a running timer */
   const logRef = useRef(log); logRef.current = log;
   /* (brief 62) the morning check opened by START SESSION hands on to the session, not back to its page */
@@ -2379,7 +2397,7 @@ function Today(props) {
           <CheckTaps compact={compact} qs={CHECK_ALL} answers={checkA} setAnswers={(a) => setCheckA(a)} result={compact && !checkIsDone && !ill ? "" : readNow.level} auto={q1 ? { 0: q1 } : null}
             line={ill ? ILL_LINE : (MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} notes={ill ? [ILL_TODAY, ILL_BACK] : rx.backInOff ? [BACK_IN_EASY] : null} />
           {illHint(readNow.over) && !ill ? <div data-testid="ill-hint" style={Object.assign({}, bdy, { fontSize: T3, color: C.warn, lineHeight: 1.45, marginTop: 10 })}>{illHint(readNow.over)}</div> : null}
-          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>{compact?"Answer each question to reveal your training recommendation.":"All five, then NEXT. The session's loads come off these answers."}</div> : null}
+          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>{compact?"Confirm none apply, or answer individually.":"All five, then NEXT. The session's loads come off these answers."}</div> : null}
         </div>) }), { done: checkIsDone || checkLegacy, mark: () => {}, need: isToday });
   /* MAKING WEIGHT: the scales start the morning, while the plan is on —
      and from the day the limit goes in, so the line's start has its
@@ -2850,7 +2868,7 @@ function Today(props) {
   const gymLeft = gymAt >= 0 ? gymAll.slice(gymAt).reduce((a, x) => a + ((x.mins || 0) + (x.tr || 0)) * squeeze, 0) : 0;
   const progLine = gymAt >= 0 ? "Exercise " + (gymAt + 1) + " of " + gymAll.length + (gymLeft >= 1 ? " · about " + Math.round(gymLeft) + " min left" : "") : null;
   const zonePanel = o8Zone && cur && (cur.easy || (cur.gym && isEasyTimer(cur.gym.timer))) ? <EasyZonePanel peak={peakHR} onSave={setEasyPeak} /> : null;
-  const gp = { rx, week, macro, day, log, setLog, maxes, bw, ready: effReady, startTimer: startZ, stopTimer, cancelRestFor, autoRest, calis, st, openTool, onSetMax, weekDates, wt, slot };
+  const gp = { rx, week, macro, day, log, setLog, maxes, bw, ready: effReady, startTimer: startZ, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, wt, slot };
 
   /* ---------------- HOME: the day at a glance ---------------- */
   const sessList = sessItems.filter((x) => x.id !== "S:sleep" && x.id !== "S:blank" && x.id !== "S:ill" && (!fighterLook || pageOf(x)==="GYM"));
@@ -2876,6 +2894,8 @@ function Today(props) {
   /* (brief 89) END WORKOUT: the time it was pressed kept in the log, and the summary opened. It's
      pressed on the GYM page, or on the session's last card, whose button it is once that card is done */
   const endKey = dk + "-wkend", ended = log[endKey] || null;
+  const sessionAwake=!!(fighterLook&&isToday&&page==="GYM"&&!ended&&sessList.length>0&&sessDone<sessList.length&&(focus||sessDone>0||gymCheckOpen));
+  useEffect(()=>{holdScreen("gym-session",sessionAwake);return()=>holdScreen("gym-session",false)},[sessionAwake]);
   const endWorkout = () => { const t = new Date(), at = hhmm(t.getHours() * 60 + t.getMinutes());
     /* after this tap's own writes are in: the card just ticked may have written the log too */
     setTimeout(() => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now() }; setLog(n); }, 0);
@@ -3989,13 +4009,14 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <SetCard hidden={fighterSettings && category!=="sound"} id="sound" title="Sound">
         {fighterSettings ? soundTrials : null}
         <Toggle on={!!st.sound} set={() => upd({ sound: !st.sound })} n="Bell sounds and the feed chime"
-          s="Round bells, the clapper with 10 seconds left and the 3-2-1 on the timers, and a chime when a feed or a drink is due while the app is open. Off, the full-screen timer still flashes at every change and marks the last 10 seconds." />
+          s={fighterSettings?"Boxing cues and food/drink reminders.":"Round bells, the clapper with 10 seconds left and the 3-2-1 on the timers, and a chime when a feed or a drink is due while the app is open. Off, the full-screen timer still flashes at every change and marks the last 10 seconds."} />
         <div style={{ marginTop: 12 }}><Lab>When the phone is on silent</Lab></div>
         <div data-testid="sound-mode"><Seg opts={SOUND_MODES} val={st.soundMode === "loud" ? "loud" : "mix"} on={(v) => upd({ soundMode: v })} c={C.brass} /></div>
-        <Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>
+        {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound modes: more information</summary><Note>Stay silent: cues play alongside music and go quiet with the ring switch. Play anyway: cues sound on silent and may interrupt other apps' music.</Note></details>:<Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>}
         {!fighterSettings ? soundTrials : null}
         {fighterSettings && category==="sound" ? <TimekeeperCheck/> : null}
-        <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? "Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1, and the original ringside bell. The full test includes the actual ten-second warning interval and round-end bell. Nothing? Check the phone's silent switch and volume." : "The bells are OFF for workouts. You can still audition each cue here."}</Note>
+        <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? (fighterSettings?"10s clacker · 3–2–1 steel ticks · bell":"Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1, and the original ringside bell. The full test includes the actual ten-second warning interval and round-end bell. Nothing? Check the phone's silent switch and volume.") : "Workout cues are off. You can still test them here."}</Note>
+        {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound troubleshooting</summary><Note>Check the ring switch, sound mode and volume. If sound is lost, tap the timer's sound warning. A browser cannot guarantee cues when iOS locks or suspends it.</Note></details>:null}
 
         </SetCard>
 
@@ -4705,7 +4726,7 @@ export default function App() {
     swapped: !!swapMap[dk], setSwapped: (val) => setSwapMap(Object.assign({}, swapMap, { [dk]: val })),
     box: boxMap[dk] || "", setBox: (val) => setBoxMap(Object.assign({}, boxMap, { [dk]: val })),
     note: notes[dk] || "", setNote: (val) => setNotes(Object.assign({}, notes, { [dk]: val })),
-    openProto: setProto, startTimer: T.start, stopTimer: T.close, cancelRestFor: T.cancelRestFor, openPlates: setPlates, onSetMax, autoRest: st.autoRest,
+    openProto: setProto, startTimer: T.start, stopTimer: T.close, cancelRestFor: T.cancelRestFor, updateRestNext:T.updateRestNext, openPlates: setPlates, onSetMax, autoRest: st.autoRest,
     setHead: (f, rec) => setSt(Object.assign({}, st, { head: Object.assign({}, st.head, { [f]: rec }) })),
     weekStats, addBody,
     calis, setCalis, taper: taperNow, checkA, setCheckA, readNow, checkStored, q1, mFlag, trainedPrev,
@@ -4787,7 +4808,7 @@ export default function App() {
     const drunk = plan.rows.reduce((a, r) => a + (ticks[r.id] ? mlOf(r, checks) : 0), 0) + (ticks["w-easy"] ? EASY_WATER : 0);
     return { plan, phase, checks, sauna, boxing, progSauna, weekProgSauna, weekendDay, total: sum(feeds), eaten: sum(feeds.filter((r) => ticks[r.id])), drunk };
   };
-  const zoom = Math.round(devScale * stepScale(st.textSize) * 1000) / 1000;
+  const zoom = Math.round((coloursNow(st.colours)==="fighter"?Math.max(1,devScale):devScale) * stepScale(st.textSize) * 1000) / 1000;
   /* dark, or light: the setting's own choice, or the phone's when it is on auto. Set as the screen is drawn, not after it,
      so a phone set to light never shows a dark frame first (and a test reading the theme as LOADING… goes always finds it set) */
   useLayoutEffect(() => { applyTheme(st.theme, st.colours);
@@ -5125,7 +5146,7 @@ export default function App() {
       <nav hidden={fighterTabs && tab==="today" && inFocus} aria-label="Tabs" className="o8-glass" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: C.slab, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ display: "flex", maxWidth: 640, margin: "0 auto" }}>
           {navTabs.map((x) => { const gymTab=fighterTabs && tab==="today" && dayPage==="GYM"; const on=x[0]==="train"?gymTab:x[0]==="today"?tab==="today"&&!gymTab:tab===x[0]; return <button key={x[0]} onClick={() => { if(x[0]==="train"){setSelDay(null);setWeekPick(false);toPage("GYM");setTab("today");setProto(null);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);return;} if (x[0] === tab && typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); if (x[0] === "today" && (tab === "today" || fighterTabs)) { setSelDay(null); setWeekPick(false); toHome(); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}
-            style={Object.assign({}, dsp, { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: FS.micro, fontWeight: on ? 700 : 600, letterSpacing: .2, background: "transparent", border: "none", color: on ? C.chalk : C.ash, padding: "7px 2px 8px", cursor: "pointer", minHeight: TAB_H - 2 })}>
+            style={Object.assign({}, dsp, { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: fighterTabs?FS.meta:FS.micro, fontWeight: on ? 700 : 600, letterSpacing: .2, background: "transparent", border: "none", color: on ? C.chalk : C.ash, padding: "7px 2px 8px", cursor: "pointer", minHeight: TAB_H - 2 })}>
             <span aria-hidden="true" style={{ width: 60, height: 32, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: on ? soft(C.accent) : "transparent", color: on ? C.accent : C.ash, transition: "background-color .2s ease, color .2s ease" }}><Icon n={x[2]} size={24} w={on ? 2.4 : 2} /></span>{x[1]}</button>; })}
         </div>
       </nav>

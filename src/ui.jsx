@@ -249,6 +249,8 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--o
 .o8-pulse { animation: pulse 1s ease-in-out infinite; }
 .o8-skel { border-radius: 14px; background: linear-gradient(90deg, var(--o8-card) 25%, var(--o8-card2) 50%, var(--o8-card) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 .o8-toast { animation: toast 2.6s ${EASE} forwards; }
+.o8-pr-toast {animation:toast 1.75s ${EASE} forwards;border-color:var(--o8-accent)!important;}
+@media(prefers-reduced-motion:reduce){.o8-pr-toast{animation:none}}
 .o8-draw { stroke-dasharray: var(--o8-len, 1000); animation: draw .7s ${EASE}; }
 .o8-grow { transform-origin: 50% 100%; transform-box: fill-box; animation: grow .45s ${EASE}; }
 @media (prefers-reduced-motion: reduce) { .rise, .pop, .fade, .sheet, .slide, .o8-flash, .o8-pulse, .o8-skel, .o8-draw, .o8-grow { animation: none } .o8-toast { animation-timing-function: step-end } * { transition: none !important } }
@@ -367,7 +369,7 @@ export function Toasts() {
   const [t, setT] = useState(null);
   useEffect(() => {
     let timer = null;
-    const on = (e) => { setT(Object.assign({ id: Date.now() + Math.random() }, e.detail)); clearTimeout(timer); timer = setTimeout(() => setT(null), 2600); };
+    const on = (e) => { setT(Object.assign({ id: Date.now() + Math.random() }, e.detail)); clearTimeout(timer); timer = setTimeout(() => setT(null), e.detail?.kind==="best"?1750:2600); };
     window.addEventListener(TOAST, on);
     return () => { window.removeEventListener(TOAST, on); clearTimeout(timer); };
   }, []);
@@ -375,8 +377,8 @@ export function Toasts() {
   return (
     <div aria-live="polite" role="status" data-testid="toasts" style={{ position: "fixed", left: 0, right: 0, top: "calc(10px + env(safe-area-inset-top))", zIndex: 400, display: "flex", justifyContent: "center", pointerEvents: "none", padding: "0 16px" }}>
       {t ? (
-        <div key={t.id} data-testid="toast" data-kind={t.kind} className="o8-toast" style={Object.assign({}, bdy, { display: "flex", alignItems: "center", gap: 10, maxWidth: 480, background: C.card2, color: C.chalk, border: "1px solid " + C.line, borderRadius: 999, padding: "12px 18px 12px 12px", fontSize: FS.meta, fontWeight: 600, lineHeight: 1.3, boxShadow: C.lift })}>
-          <span style={{ width: 28, height: 28, borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: col, color: C.on }}><Icon n={t.kind === "bad" || t.kind === "warn" ? "warn" : "check"} size={17} w={2.8} /></span>
+        <div key={t.id} data-testid="toast" data-kind={t.kind} className={"o8-toast"+(t.kind==="best"?" o8-pr-toast":"")} style={Object.assign({}, bdy, { display: "flex", alignItems: "center", gap: 10, maxWidth: 480, background: C.card2, color: C.chalk, border: "1px solid " + C.line, borderRadius: 999, padding: "12px 18px 12px 12px", fontSize: FS.meta, fontWeight: 600, lineHeight: 1.3, boxShadow: C.lift })}>
+          {t.kind==="best"?<img src={import.meta.env.BASE_URL+"icons/icon-512.png"} alt="" width="45" height="45" style={{borderRadius:10,objectFit:"contain",flexShrink:0}}/>:<span style={{ width: 28, height: 28, borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: col, color: C.on }}><Icon n={t.kind === "bad" || t.kind === "warn" ? "warn" : "check"} size={17} w={2.8} /></span>}
           <span>{t.text}</span>
         </div>) : null}
     </div>);
