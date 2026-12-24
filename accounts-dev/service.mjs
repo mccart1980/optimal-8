@@ -4,6 +4,7 @@ import {createServer} from "node:http";
 import {DatabaseSync} from "node:sqlite";
 import {randomBytes,randomUUID,createHash,scrypt,timingSafeEqual,createCipheriv,createDecipheriv} from "node:crypto";
 import {promisify} from "node:util";
+import {createReferenceSuggestionHandler} from "../vision-dev/openai-reference.mjs";
 import {parseFighterBackup} from "../src/backup-check.js";
 
 const derive=promisify(scrypt);
@@ -20,10 +21,10 @@ const json=(res,status,data)=>{
   res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});
   res.end(JSON.stringify(data));
 };
-async function readJSON(req){
+async function readJSON(req,limit=MAX_BODY){
   requireValue((req.headers["content-type"]||"").split(";")[0]==="application/json",415,"JSON required");
   const chunks=[];let size=0;
-  for await(const c of req){size+=c.length;if(size>MAX_BODY)throw problem(413,"Backup is too large");chunks.push(c);}
+  for await(const c of req){size+=c.length;if(size>limit)throw problem(413,"Request is too large");chunks.push(c);}
   try{const v=JSON.parse(Buffer.concat(chunks).toString("utf8"));if(!v||typeof v!=="object"||Array.isArray(v))throw Error();return v;}
   catch{throw problem(400,"Invalid JSON");}
 }
@@ -40,7 +41,7 @@ function unseal(key,account,revision,blob){
   return Buffer.concat([decipher.update(b.subarray(28)),decipher.final()]).toString("utf8");
 }
 
-export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.now}={}){
+export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.now,syntheticVision=null}={}){
   if(process.env.NODE_ENV==="production")throw Error("Development account service is not a production backend");
   requireValue(Buffer.isBuffer(encryptionKey)&&encryptionKey.length===32,500,"A 32-byte development key is required");
   const db=new DatabaseSync(dbPath);
@@ -82,6 +83,14 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
     requireValue(account,401,"Sign in required");
     return {account,sessionId:id};
   }
+  // Only a test-injected processor for synthetic accounts; never enabled in
+  // any default development run. No provider key or production connector.
+  const visionCount=new Map();
+  const vision=syntheticVision?createReferenceSuggestionHandler({
+    policy:syntheticVision.policy,authenticate:async(account)=>({id:account.id,adultConfirmed:syntheticVision.adults?.includes(account.email)===true}),
+    debitQuota:async id=>{const n=(visionCount.get(id)||0)+1;visionCount.set(id,n);return n<=2;},
+    analyze:syntheticVision.analyze
+  }):null;
   const server=createServer(async(req,res)=>{
     try{
       requireValue(req.socket.remoteAddress==="127.0.0.1"||req.socket.remoteAddress==="::ffff:127.0.0.1",403,"Local development only");
@@ -105,6 +114,13 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
         return json(res,200,newSession(account));
       }
       const {account,sessionId}=authenticate(req);
+      if(path==="/v1/physique/suggest"&&req.method==="POST"){
+        requireValue(vision,404,"Photo analysis is not connected.");
+        const body=await readJSON(req,602000);
+        try{return json(res,200,await vision({authorization:account,body}));}catch(e){
+          const msg=e.message||"";throw problem(/limit reached/.test(msg)?429:/Sign in as an adult/.test(msg)?403:400,"Reference interpretation unavailable; review consent or choose your own focus.");
+        }
+      }
       if(path==="/v1/me"&&req.method==="GET")return json(res,200,{id:account.id,email:account.email});
       if(path==="/v1/logout"&&req.method==="POST"){
         stmt("DELETE FROM sessions WHERE id=?").run(sessionId);return json(res,200,{signedOut:true});

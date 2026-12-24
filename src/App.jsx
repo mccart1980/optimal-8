@@ -5,6 +5,8 @@ import { holdScreen, screenRefused } from "./screen.js";
 import { Welcome } from "./welcome.jsx";
 import {AthleteIdentityEditor} from "./athlete-identity-ui.jsx";
 import {profileWeight,adultForGoal,competitionLimit,leanDeficitAllowed} from "./athlete-identity.js";
+import {PhysiqueAccessoryChoices} from "./physique-accessories-ui.jsx";
+import {applyPhysiqueAccessories} from "./physique-accessories.js";
 import {PhysiqueGoalEditor,PhysiqueGoalCard,PhysiqueGymFocus} from "./physique-goal-ui.jsx";
 import {PHYSIQUE_REFERENCE_KEY,physiqueCalorieTargets,physiqueExercisePicks} from "./physique-goal.js";
 import "./storage.js"; // installs window.storage (localStorage-backed)
@@ -289,6 +291,7 @@ Object.keys(R).forEach((w) => { R[w].eng2 = ENG2[w] === undefined ? null : ENG2[
    THE EDGE rides on PREP and CAMP: on unless the switch in settings is
    off, and off for the rest of any week the check records a second
    yellow morning in.                                                   */
+const PHYSIQUE_VARIANTS={history:[]};
 const MODE = { program: "fighter", camp: false, lastTen: false, prep: false, trans: false, pre: false, spp: false, mac: null };
 const EDGE = { manual: true, ready: {} };
 /* What last week's log says about this week: Sunday's joint scores for
@@ -1013,7 +1016,7 @@ function blocksFor(day, rx) {
   }
   /* Strength, Power and Physique's trim: a card it moved inside its day
      goes before the card it names */
-  if (MODE.spp) b = sppOrder(b, rx);
+  if (MODE.spp) {b = sppOrder(b, rx);b=applyPhysiqueAccessories(b,{day,rx,history:PHYSIQUE_VARIANTS.history});}
   return b;
 }
 const realBlocks = (day, rx) => blocksFor(day, rx).filter((x) => x.L);
@@ -4533,6 +4536,7 @@ export default function App() {
      week on screen decides which program MODE points at, before anything
      reads a prescription. */
   const dayIso = iso(new Date());
+  PHYSIQUE_VARIANTS.history=import.meta.env.MODE==="native"?st.physiqueAccessoryHistory||[]:[];
   const plans = st.plans || [];
   /* the head check's answers hold or start each transition */
   const heads = st.head || {};
@@ -5288,7 +5292,7 @@ export default function App() {
                 {moreSub === "guide" ? <LiveGuide blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
                 {moreSub === "profile" && import.meta.env.MODE==="native" ? <AthleteIdentityEditor value={st.athleteProfile} onSave={athleteProfile=>setSt({...st,athleteProfile})}/> : null}
-                {moreSub === "physique" && import.meta.env.MODE==="native" ? <PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/> : null}
+                {moreSub === "physique" && import.meta.env.MODE==="native" ? <><PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/><PhysiqueAccessoryChoices key={JSON.stringify(st.physiqueGoal?.focus||[])} history={st.physiqueAccessoryHistory} goal={st.physiqueGoal} today={dayIso} adult={adultForGoal(st.athleteProfile)} onSave={physiqueAccessoryHistory=>setSt({...st,physiqueAccessoryHistory})}/></> : null}
                 {moreSub === "settings" ? <Settings canReplace={()=>!busyRef.current} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
                     season={season} openProfile={(id) => setTool({ kind: "profile", lifts: [{ id }] })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}

@@ -1,3 +1,4 @@
+import {createPhysiqueVisionFlow} from "./physique-vision.js";
 import {registerPlugin} from "@capacitor/core";
 import {createAccountAPI} from "./account-api.js";
 import {createAccountSync} from "./account-sync.js";
@@ -28,13 +29,14 @@ export function scheduleAccountBackups(controller,storage,device,{delay=1800,ret
  schedule();
  return()=>{closed=true;clearTimeout(timer);unsubscribe();window.removeEventListener("online",visible);document.removeEventListener("visibilitychange",visible);};
 }
-export function initNativeAccountRuntime(storage,endpoint=import.meta.env.VITE_FIGHTER_ACCOUNT_ENDPOINT){
+export function initNativeAccountRuntime(storage,endpoint=import.meta.env.VITE_FIGHTER_ACCOUNT_ENDPOINT,visionPolicy=null){
  // No service URL is configured in the development or live build. Never
  // contact an account host (or display fake cloud success) in that state.
  if(!endpoint)return null;
  const api=createAccountAPI({endpoint}),device=createNativeBackupDevice(storage),vault=createNativeVault();
  const controller=createAccountSync({api,device,vault,onStatus:result=>window.dispatchEvent(new CustomEvent("fighter-account-status",{detail:result}))});
  const stop=scheduleAccountBackups(controller,storage,device);
- runtime={controller,device,stop};
+ const vision=visionPolicy?createPhysiqueVisionFlow({policy:visionPolicy,request:controller.analyzeReference}):null;
+ runtime={controller,device,stop,vision};
  return runtime;
 }

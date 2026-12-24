@@ -93,7 +93,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
                 const r = new FileReader(); r.onerror = () => setMsg("That file couldn't be read.");
                 r.onload = () => { try { const txt = String(r.result || ""), d = JSON.parse(txt); if (!d || typeof d !== "object" || !d.st) throw new Error("not a backup"); onRestore(txt); } catch (err) { setMsg("That file isn't a Fighter backup."); } };
                 r.readAsText(f); }} />
-            {accountRuntime?<><Btn c={C.ash} s={{width:"100%",marginTop:10}} on={()=>setAccountOpen(v=>!v)}>I HAVE AN ACCOUNT</Btn>{accountOpen?<NativeAccountPanel runtime={accountRuntime}/>:null}</>:null}
+            {accountRuntime?<><Btn c={C.ash} s={{width:"100%",marginTop:10}} on={()=>setAccountOpen(v=>!v)}>SIGN IN OR CREATE ACCOUNT</Btn>{accountOpen?<NativeAccountPanel runtime={accountRuntime}/>:null}</>:null}
             {msg ? <Note c={C.oxide} s={{ textAlign: "center" }}>{msg}</Note> : null}
           </div>) : null}
 

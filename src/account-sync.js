@@ -83,6 +83,7 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     }),
     disableBackup:()=>run(async()=>{const m=await meta();await device.writeMeta({...m,enabled:false});return say("off");}),
     syncNow:()=>run(sync),
+    analyzeReference:async(request)=>{const {s}=await signedIn();return api.analyzeReference(s.token,request);},
     checkRemote:()=>run(async()=>{const {s}=await signedIn();const r=await api.getBackup(s.token);return {revision:r.revision,updatedAt:r.updatedAt,hasBackup:!!r.snapshot};}),
     // A restore always needs a specific displayed revision and explicit action.
     // The device transaction must include a safety snapshot and sync metadata.

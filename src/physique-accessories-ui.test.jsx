@@ -1,0 +1,31 @@
+import React from "react";
+import {describe,it,expect,vi,afterEach} from "vitest";
+import {render,screen,cleanup,fireEvent,within,waitFor} from "@testing-library/react";
+import App from "./App.jsx";
+const saved=()=>JSON.parse(localStorage.getItem("o8s-settings")||"{}");
+afterEach(()=>{cleanup();vi.unstubAllEnvs();vi.useRealTimers();localStorage.clear()});
+describe("prospective accessory choices in actual native programme",()=>{
+ it("saves choice prospectively from More, retains standard old week and uses the new two variants in Gym after Monday",async()=>{
+  vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date("2026-12-27T06:00:00"));
+  const inputs={booked:false,spp:true,fitness:"moderate"};
+  localStorage.setItem("o8s-migrated","true");
+  localStorage.setItem("o8s-settings",JSON.stringify({start:"2026-12-21",welcome:false,v12:true,v16:true,sound:false,colours:"fighter",plans:[{from:"2026-12-21",made:"2026-12-21",inputs}],season:inputs,athleteProfile:{age:34},physiqueGoal:{goal:"muscle",focus:["upper","chest"]}}));
+  const a=render(<App/>);await screen.findByTestId("physique-goal-link");
+  fireEvent.click(screen.getByTestId("physique-goal-link"));
+  fireEvent.click(screen.getByRole("checkbox",{name:"Upper-trap emphasis"}));
+  fireEvent.click(screen.getByRole("checkbox",{name:"Biceps long-length variation"}));
+  fireEvent.click(screen.getByRole("button",{name:"APPLY CHOICES FROM NEXT MONDAY"}));
+  await waitFor(()=>expect(saved().physiqueAccessoryHistory).toEqual([{at:"2026-12-28",choices:["trapUpper","curlLong"]}]));
+  fireEvent.click(screen.getByRole("button",{name:"Today"}));
+  fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
+  expect(document.querySelector('[data-flow-name="Chest-Supported Shrug + Cable Crunch"]')).toBeTruthy();
+  expect(document.querySelector('[data-flow-name="Preacher Curl + Overhead Triceps Extension"]')).toBeTruthy();
+  a.unmount();
+  vi.setSystemTime(new Date("2027-01-03T06:00:00"));
+  render(<App/>);await screen.findByTestId("physique-goal-link");
+  fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
+  expect(document.querySelector('[data-flow-name="Dumbbell Shrug + Cable Crunch"]')).toBeTruthy();
+  expect(document.querySelector('[data-flow-name="Incline Dumbbell Curl + Overhead Triceps Extension"]')).toBeTruthy();
+  expect(document.querySelector('[data-flow-name="Chest-Supported Shrug + Cable Crunch"]')).toBeNull();
+ });
+});
