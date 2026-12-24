@@ -1,3 +1,4 @@
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, afterEach, vi } from "vitest";
@@ -107,7 +108,7 @@ describe("a timer of rounds, run with the sound on", () => {
     localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); localStorage.setItem("o8s-settings", JSON.stringify(live()));
     render(<App />);
     await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
-    if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+    openWholeDay();
     for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
     const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === "Pressure Rounds");
     openExerciseRow(row);

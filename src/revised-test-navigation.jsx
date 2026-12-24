@@ -33,3 +33,20 @@ export function openSettingsSection(id){
   if(!section)throw new Error("Settings section not found: "+id);
   fireEvent.click(section);
 }
+export function openWholeDay(){
+  if(document.querySelector('[data-testid="whole-day"]'))return;
+  const back=document.querySelector('[data-testid="action-bar"] [aria-label="Back to the page"]');
+  if(back)fireEvent.click(back);
+  else {
+    const whole=within(document.body).queryByRole("button",{name:"WHOLE DAY"});
+    if(whole)fireEvent.click(whole);
+  }
+}
+export function setButton(card,n,undo=false){
+  const modern=card.querySelector('[data-set-log="'+n+'"]');
+  if(modern){
+    if(undo && !modern.getAttribute("aria-label").startsWith("Undo set ")) throw new Error("Set is not logged");
+    return modern;
+  }
+  return within(card).getByRole("button",{name:(undo?"Undo set ":"Set ")+n,exact:true});
+}

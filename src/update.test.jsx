@@ -1,3 +1,4 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -126,7 +127,7 @@ describe("Settings: which copy this is, and a button to look now", () => {
     render(<App />);
     await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
-    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" }));
+    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" })); openSettingsSection("app");
     const card = document.getElementById("set-app");
     expect(card.textContent).toMatch(/^This copy of the app/);
     /* the tests' own copy isn't a published one */

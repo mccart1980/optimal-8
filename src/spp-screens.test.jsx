@@ -1,3 +1,6 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
+import { setButton } from "./revised-test-navigation.jsx";
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
@@ -33,7 +36,7 @@ async function at(y, m, d, st, store) {
 const title = () => screen.getByTestId("app-title").textContent;
 /* the whole day, every chapter open: the rows' names in order */
 function wholeDay() {
-  if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+  openWholeDay();
   for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
   return [...document.querySelectorAll("[data-flow-name]")].map((e) => e.getAttribute("data-flow-name"));
 }
@@ -78,7 +81,7 @@ describe("the week and its main lifts", () => {
     const card = pick("Back Squat");
     expect(within(card).getByTestId("card-pres").textContent).toBe("3 × 2 · 125 kg · Rest 90 s · 3 box jumps · rest 2:00");
     expect(within(card).getByTestId("lift-ramp").textContent).toMatch(/· 105 kg × 1 · 120 kg × 1 · a minute between$/);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-part").textContent).toBe("REST — THEN 3 BOX JUMPS");
   });
 
@@ -113,7 +116,7 @@ describe("a pair", () => {
     /* three sets of each from THE CUTS (brief 51) */
     expect(pres[1]).toBe("3 × 6 · 75 kg · Rest 90 s · then the chin-up");
     expect(pres[2]).toBe("3 × 6 · the heaviest that leaves two in you · Rest 90 s · then the bench");
-    fireEvent.click(within(parts[0]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[0],1));
     expect(screen.getByTestId("timer-title").textContent).toBe("REST");
     expect(screen.getByTestId("timer-count").textContent).toBe("1:30");
   });
@@ -174,7 +177,7 @@ describe("the weight box", () => {
     expect(within(card).queryByTestId("last-time")).toBe(null);
     fireEvent.change(within(card).getByTestId("weight-box").querySelector("input"), { target: { value: "60" } });
     expect(card.querySelector("[data-set-btn='1']").textContent).toMatch(/60 kg × 8/);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     const e = JSON.parse(localStorage.getItem("o8s-log"))["mSw1-mon-rdl"];
     expect(e).toMatchObject({ n: "Romanian Deadlift", d: "2026-11-02" });
     expect(e.sets[0]).toMatchObject({ ok: true, w: "60", r: "8" });
@@ -214,14 +217,14 @@ describe("set by set", () => {
     fireEvent.change(wbox(card), { target: { value: "10" } });
     expect(within(card).queryByTestId("set-nudge")).toBe(null);
     reps(card, 1, "13");
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(within(card).getByTestId("set-nudge").textContent).toBe(DOWN(1));
     fireEvent.change(wbox(card), { target: { value: "8" } });
     expect(within(card).queryByTestId("set-nudge")).toBe(null);
     expect(within(card).getByLabelText("SET 2 KG").value).toBe("8");
     expect(card.querySelector("[data-set-btn='1']").textContent).toMatch(/10 kg × 13/);
     expect(card.querySelector("[data-set-btn='2']").textContent).toMatch(/8 kg × 15/);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 2" }));
+    fireEvent.click(setButton(card,2));
     expect(within(card).queryByTestId("set-nudge")).toBe(null);
     expect(logOf("-mon-s_rdraise").sets.slice(0, 2)).toMatchObject([{ ok: true, w: "10", r: "13" }, { ok: true, w: "8", r: "15" }]);
   });
@@ -230,17 +233,17 @@ describe("set by set", () => {
     let card = pick("Chest-Supported Rear-Delt Raise");
     fireEvent.change(wbox(card), { target: { value: "10" } });
     reps(card, 1, "20");
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(within(card).getByTestId("set-nudge").textContent).toBe(UP(1));
     card = pick("Romanian Deadlift");
     fireEvent.change(wbox(card), { target: { value: "60" } });
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(within(card).queryByTestId("set-nudge")).toBe(null);
     reps(card, 2, "5");
-    fireEvent.click(within(card).getByRole("button", { name: "Set 2" }));
+    fireEvent.click(setButton(card,2));
     expect(within(card).getByTestId("set-nudge").textContent).toBe(DOWN(2));
     reps(card, 3, "4");
-    fireEvent.click(within(card).getByRole("button", { name: "Set 3" }));
+    fireEvent.click(setButton(card,3));
     expect(within(card).queryByTestId("set-nudge")).toBe(null);
   });
   it("never on the tendon work or the drop sets", async () => {
@@ -248,7 +251,7 @@ describe("set by set", () => {
     let card = pick("Ankle turn-out, slow");
     fireEvent.change(wbox(card), { target: { value: "15" } });
     reps(card, 1, "2");
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(within(card).queryByTestId("set-nudge")).toBe(null);
     again();
     await at(2026, 12, 16, live());
@@ -256,7 +259,7 @@ describe("set by set", () => {
     card = pick("Dumbbell Lateral Raise + Medicine-Ball Drops").querySelectorAll("[data-pair-part]")[0];
     fireEvent.change(wbox(card), { target: { value: "10" } });
     reps(card, 1, "8");
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(within(card).queryByTestId("set-nudge")).toBe(null);
   });
 });
@@ -313,7 +316,7 @@ describe("the sprints' buttons", () => {
     expect([...card.querySelectorAll("[data-set-mode]")].map((e) => e.getAttribute("data-set-mode") + ":" + e.getAttribute("data-set-id"))).toEqual(["bw:boxjump"]);
     expect(card.querySelectorAll("[data-set-btn]")).toHaveLength(4);
     expect(card.querySelector("[data-testid='weight-box']")).toBe(null);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:00");
     cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true");
     await at(2026, 11, 23, live());
@@ -337,14 +340,14 @@ describe("the sprints' buttons", () => {
     await at(2026, 11, 5, live());
     let card = pick("Flying Sprints");
     expect(card.querySelectorAll("[data-set-btn]")).toHaveLength(3);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("2:30");
     /* Saturday 5 December, week 5: four, outside */
     cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true");
     await at(2026, 12, 5, live());
     card = pick("Flying Sprints, Outside");
     expect(card.querySelectorAll("[data-set-btn]")).toHaveLength(4);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("2:30");
   });
   it("Prep's sled is as it was: no run buttons", async () => {
@@ -367,7 +370,7 @@ describe("rotation and the trunk", () => {
     const parts = card.querySelectorAll("[data-pair-part]");
     expect(within(card).getAllByTestId("card-name").map((e) => e.textContent)).toEqual(["Rotational Shot-Put Throw + Hook Throw", "Rotational shot-put throw", "Hook throw"]);
     expect([...parts].map((p) => p.querySelectorAll("[data-set-btn]").length)).toEqual([3, 3]);
-    fireEvent.click(within(parts[0]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[0],1));
     expect(screen.getByTestId("timer-title").textContent).toBe("REST");
     expect(screen.getByTestId("timer-count").textContent).toBe("0:45");
     cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true");
@@ -382,9 +385,9 @@ describe("rotation and the trunk", () => {
     const card = pick("Seated Calf Raise + Pallof Press");
     const parts = card.querySelectorAll("[data-pair-part]");
     expect([...card.querySelectorAll("[data-set-mode]")].map((e) => e.getAttribute("data-set-mode") + ":" + e.getAttribute("data-set-id") + ":" + e.getAttribute("data-set-unit"))).toEqual(["kg:s_scalf:reps", "bw:s_pallof:reps"]);
-    fireEvent.click(within(parts[0]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[0],1));
     expect(screen.queryByTestId("timer-title")).toBe(null);
-    fireEvent.click(within(parts[1]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[1],1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:00");
     expect(parts[1].querySelector("[data-set-btn='1']").textContent).toMatch(/10$/);
   });
@@ -401,9 +404,9 @@ describe("the abs, the traps and the neck", () => {
     const card = pick("Lying Neck Curl + Lying Neck Extension");
     expect(modes(card)).toEqual(["kg:s_neckc", "kg:s_necke"]);
     const parts = card.querySelectorAll("[data-pair-part]");
-    fireEvent.click(within(parts[0]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[0],1));
     expect(screen.queryByTestId("timer-title")).toBe(null);
-    fireEvent.click(within(parts[1]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[1],1));
     expect(screen.getByTestId("timer-count").textContent).toBe("0:45");
   });
   it("Monday ends with the chest-supported rear-delt raise after the neck, in kilos; its set starts 1:00", async () => {
@@ -412,7 +415,7 @@ describe("the abs, the traps and the neck", () => {
     expect(before(rows, "Lying Neck Curl + Lying Neck Extension", "Chest-Supported Rear-Delt Raise")).toBe(true);
     const card = pick("Chest-Supported Rear-Delt Raise");
     expect(modes(card)).toEqual(["kg:s_rdraise"]);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:00");
   });
   it("Wednesday's and Sunday's cable crunch, each back to back with the pull before it, with a weight box; the crunch's set starts 1:00", async () => {
@@ -420,7 +423,7 @@ describe("the abs, the traps and the neck", () => {
     let card = pick("Reverse Pec-Deck + Cable Crunch");
     expect(modes(card)).toEqual(["kg:s_rpd", "kg:s_crunch"]);
     expect(within(card.querySelectorAll("[data-pair-part]")[1]).getByTestId("weight-box")).toBeTruthy();
-    fireEvent.click(within(card.querySelectorAll("[data-pair-part]")[1]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card.querySelectorAll("[data-pair-part]")[1],1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:00");
     cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true");
     await at(2026, 11, 8, live());
@@ -432,7 +435,7 @@ describe("the abs, the traps and the neck", () => {
     const rows = wholeDay();
     expect(rows.indexOf("Trap Bar Shrug")).toBe(rows.indexOf("Trap Bar Deadlift") + 1);
     const card = pick("Trap Bar Shrug");
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:15");
   });
 });
@@ -477,9 +480,9 @@ describe("the pressure rounds and the ab finishes", () => {
     const parts = card.querySelectorAll("[data-pair-part]");
     expect([...parts].map((p) => p.querySelectorAll("[data-set-btn]").length)).toEqual([2, 2]);
     expect(parts[0].querySelector("[data-set-btn='1']").textContent).toMatch(/30 s$/);
-    fireEvent.click(within(parts[0]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[0],1));
     expect(screen.queryByTestId("timer-title")).toBe(null);
-    fireEvent.click(within(parts[1]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[1],1));
     expect(screen.getByTestId("timer-count").textContent).toBe("0:30");
     cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true");
     await at(2026, 11, 26, live());
@@ -497,14 +500,14 @@ describe("the pressure rounds and the ab finishes", () => {
     let card = pick("Side Plank");
     expect(modes(card)).toEqual(["bw:s_splank:s"]);
     expect(card.querySelectorAll("[data-set-btn]")).toHaveLength(2);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("0:30");
     fireEvent.click(screen.getByRole("button", { name: "Close timer" }));
     card = pick("Landmine Rotation");
     expect(modes(card)).toEqual(["add:s_landrot:reps"]);
     expect(within(card).getByTestId("weight-box").textContent).toMatch(/ADDED WEIGHT \(KG\)/);
     expect(card.querySelectorAll("[data-set-btn]")).toHaveLength(3);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:00");
     cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true");
     await at(2026, 11, 14, live(), { "o8s-ready": { "mSw2-sat": "R" } });
@@ -540,7 +543,7 @@ describe("the landmine presses, the side neck raise and the medicine-ball drops"
     expect(within(card).queryByTestId("bar-speed")).toBe(null);
     fireEvent.change(within(card).getByTestId("weight-box").querySelector("input"), { target: { value: "20" } });
     expect(card.querySelector("[data-set-btn='1']").textContent).toMatch(/\+20 kg × 8/);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("2:00");
     expect(JSON.parse(localStorage.getItem("o8s-log"))["mSw1-tue-s_lmpress"].sets[0]).toMatchObject({ ok: true, w: "20", r: "8" });
     again();
@@ -574,7 +577,7 @@ describe("the landmine presses, the side neck raise and the medicine-ball drops"
     expect(within(card).queryByTestId("bar-speed")).toBe(null);
     fireEvent.change(within(card).getByTestId("weight-box").querySelector("input"), { target: { value: "15" } });
     expect(card.querySelector("[data-set-btn='1']").textContent).toMatch(/\+15 kg × 5/);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("2:00");
     again();
     await at(2026, 12, 5, live());
@@ -643,9 +646,9 @@ describe("the landmine presses, the side neck raise and the medicine-ball drops"
     const parts = card.querySelectorAll("[data-pair-part]");
     expect([...parts].map((p) => p.querySelectorAll("[data-set-btn]").length)).toEqual([3, 3]);
     expect([...parts].map((p) => !!p.querySelector("[data-testid='weight-box']"))).toEqual([true, false]);
-    fireEvent.click(within(parts[0]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[0],1));
     expect(screen.queryByTestId("timer-title")).toBe(null);
-    fireEvent.click(within(parts[1]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[1],1));
     expect(screen.getByTestId("timer-count").textContent).toBe("0:45");
     const log = JSON.parse(localStorage.getItem("o8s-log"));
     expect(log["mSw1-wed-s_neckside"].sets[0]).toMatchObject({ ok: true, r: "12" });
@@ -740,7 +743,7 @@ describe("Tuesday's landmine rotation", () => {
     expect(modes(card)).toEqual(["add:s_landrot:reps"]);
     expect(within(card).getByTestId("weight-box").textContent).toMatch(/ADDED WEIGHT \(KG\)/);
     expect(card.querySelectorAll("[data-set-btn]")).toHaveLength(3);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:00");
   });
   it("one exercise on two days: Tuesday's weight starts from Saturday's, and Saturday's from Tuesday's", async () => {
@@ -808,7 +811,7 @@ describe("picking it in Settings", () => {
   it("on Thursday 29 October, with Prep running: no fitness question; the Prep carries on to its test day, then the twelve weeks from Monday 15 February", async () => {
     await at(2026, 10, 29, base({ plans: [{ from: "2026-10-26", made: "2026-10-25", inputs: PREP }], season: PREP }));
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("season");
     await screen.findByText("Fight booked?");
     ["PREP · 16-WEEK CYCLE", "STRENGTH, POWER, PHYSIQUE · 12 WEEKS"].forEach((n) => expect(screen.getByRole("button", { name: n })).toBeInTheDocument());
     /* Optimal Fighter Classic was retired on 23 November 2026 */
@@ -840,7 +843,7 @@ describe("repeat the week", () => {
   it("on Friday 13 November, in week 2: REPEAT WEEK 2 sits between CARRY ON and START AGAIN; re-planned, week 2 runs again from Monday 16 November and week 3 is on 23 November; the repeat isn't kept as an answer", async () => {
     await at(2026, 11, 13, base({ plans: PLANS, season: SPP }));
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("season");
     await screen.findByText("Fight booked?");
     const run = screen.getByTestId("spp-running");
     ["CARRY ON", "REPEAT WEEK 2", "START AGAIN"].forEach((n) => expect(within(run).getByRole("button", { name: n })).toBeInTheDocument());
@@ -869,7 +872,7 @@ describe("repeat the week", () => {
       { from: "2026-11-23", made: "2026-11-23", inputs: Object.assign({}, SPP, { repeat: true }) }];
     await at(2026, 11, 29, base({ plans, season: SPP }));
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("season");
     await screen.findByText("Fight booked?");
     fireEvent.click(within(screen.getByTestId("spp-running")).getByRole("button", { name: "REPEAT WEEK 2" }));
     fireEvent.click(screen.getByRole("button", { name: /^RE-PLAN FROM MON,? 30 NOV/ }));
@@ -1101,7 +1104,7 @@ describe("Optimal Fighter · Move · the tendon work, from Monday 23 November", 
     expect(card.textContent).toMatch(/On the Smith machine, with the safety stops set just above the bar so it can't rise\./);
     expect(btns(card)).toEqual(["SET 14", "SET 24", "SET 34", "SET 44", "SET 54"]);
     expect(modes(card)).toEqual(["bw:s_achpush:reps"]);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.queryByTestId("timer-title")).toBe(null);
     expect(JSON.parse(localStorage.getItem("o8s-log"))["mSw4-mon-s_achpush"].sets[0]).toEqual({ ok: true, r: "4" });
     card = pick("Knee pushes");
@@ -1131,7 +1134,7 @@ describe("Optimal Fighter · Move · the tendon work, from Monday 23 November", 
     let card = pick("Copenhagen lifts");
     expect(levels(card)).toEqual(["LEVEL 1 OF 3 — Knee on the bench"]);
     expect(btns(card)).toEqual(["SET 14", "SET 24"]);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("0:20");
     fireEvent.click(screen.getByRole("button", { name: "Close timer" }));
     card = pick("Star side plank");
@@ -1195,7 +1198,7 @@ describe("the tendon system, from Monday 14 December", () => {
     expect(pres(c)).toEqual(["3 × 4 each foot · 3 s up, 3 s down · four left in you, the first two weeks · Rest while the other foot works"]);
     expect(within(c).getAllByTestId("card-lib")[0].textContent).toMatch(/The slow lift: 3 seconds in as far as it goes, 3 seconds back/);
     fireEvent.change(within(c).getByTestId("weight-box").querySelector("input"), { target: { value: "15" } });
-    fireEvent.click(within(c).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(c,1));
     expect(logOf("-mon-s_t_ain_l")).toMatchObject({ n: "Ankle turn-in, slow", d: "2026-12-14" });
     expect(logOf("-mon-s_t_ain_l").sets[0]).toMatchObject({ ok: true, w: "15" });
     again();
@@ -1815,7 +1818,7 @@ describe("THE EARLY START: the changes of Monday 14 December from Friday 11 Dece
     expect(within(pu).getByTestId("card-pres").textContent).toBe("3 × 8–10 · one or two left · Rest 90 s");
     expect(pu.querySelectorAll("[data-set-btn]")).toHaveLength(3);
     expect(pu.textContent).toMatch(/Palms facing away, hands just outside shoulder width/);
-    fireEvent.click(within(pu).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(pu,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:30");
     /* it logs in week 6, the week it's in */
     expect(JSON.parse(localStorage.getItem("o8s-log"))["mSw6-sat-s_pullup"]).toMatchObject({ d: "2026-12-12" });

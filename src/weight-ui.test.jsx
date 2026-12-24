@@ -1,3 +1,4 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -111,7 +112,7 @@ describe("making weight, in the app", () => {
   it("asks for the limit, the tolerance and the natural weight, and the three weigh-ins — and sets the plan without re-planning the training", async () => {
     await mount(new Date(2026, 9, 11, 9, 0, 0), FIGHT);
     tab("MORE");
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("season");
     ["DAY BEFORE – MORNING", "DAY BEFORE – AFTERNOON OR EVENING", "ON THE DAY"].forEach((n) => expect(screen.getByRole("button", { name: n })).toBeInTheDocument());
     const box = (lab) => screen.getByText(lab).parentElement.querySelector("input");
     fireEvent.change(box("Limit (kg)"), { target: { value: "76" } });
@@ -201,7 +202,7 @@ describe("proof 8 — no limit", () => {
     expect(document.body.textContent).not.toMatch(/STEP \d|HALF THE CARB|NO HONEY|MAKING WEIGHT/);
     expect(within(screen.getByTestId("food-menu")).getAllByText("TWO BANANAS").length).toBeGreaterThan(0);
     tab("MORE");
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("season");
     expect(screen.queryByTestId("line-card")).not.toBeInTheDocument();
     expect(screen.queryByTestId("weight-waiting")).not.toBeInTheDocument();
   });
@@ -286,7 +287,7 @@ describe("the start, boxing tonight and the working maxes, in the app", () => {
     expect(screen.queryByTestId("weight-banner")).not.toBeInTheDocument();
     expect(within(screen.getByTestId("food-menu")).getAllByText("TWO BANANAS").length).toBeGreaterThan(0);
     tab("MORE");
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("season");
     expect(screen.getByTestId("weight-ahead").textContent).toMatch(/The weight plan starts with the camp, on Mon,? 4 Jan\./);
     expect(screen.queryByTestId("line-card")).not.toBeInTheDocument();
   });
@@ -310,7 +311,7 @@ describe("the start, boxing tonight and the working maxes, in the app", () => {
   it("the boxing evenings ticked in Settings switch it on for that weekday", async () => {
     await mountMarch(new Date(2026, 10, 4, 10, 0, 0));
     tab("MORE");
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("day");
     fireEvent.click(within(screen.getByTestId("boxing-days")).getByRole("button", { name: "WED" }));
     expect(JSON.parse(localStorage.getItem("o8s-settings")).boxDays).toEqual({ wed: 1 });
     tab("FOOD"); meals();

@@ -1,3 +1,4 @@
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -31,7 +32,7 @@ const bar = () => screen.getByTestId("action-bar");
 const nowCard = () => screen.getByTestId("now-card");
 const nowName = () => screen.getByTestId("card-name").textContent;
 function wholeDay() {
-  if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+  openWholeDay();
   return [...document.querySelectorAll("[data-flow-name]")].map((e) => e.getAttribute("data-flow-name"));
 }
 function pick(name) {

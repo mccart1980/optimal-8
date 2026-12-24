@@ -1,3 +1,4 @@
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { openSettingsSection } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
@@ -242,7 +243,7 @@ describe("the pages of PROGRESS", () => {
    off: to the end of a round on a timer of rounds, to the end of a rest,
    and never earlier. The clock is moved by hand; the timer reads it. */
 describe("the timer's last ten seconds", () => {
-  const wholeDay = () => { if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+  const wholeDay = () => { openWholeDay();
     for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); } };
   const pick = (name) => { wholeDay(); const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === name);
     if (!row) throw new Error("no row " + name); openExerciseRow(row); return screen.getByTestId("now-card"); };

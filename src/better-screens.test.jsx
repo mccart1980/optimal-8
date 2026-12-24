@@ -1,3 +1,5 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
@@ -61,7 +63,7 @@ describe("the next programme's working maxes", () => {
     expect(saved("o8s-maxhist")).toEqual(HIST);
     /* and a backup carries what's stored, not what's worked out from it */
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
-    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" }));
+    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" })); openSettingsSection("backup");
     fireEvent.click(screen.getByRole("button", { name: "EXPORT" }));
     await waitFor(() => expect(screen.getByPlaceholderText("Paste a backup here, then tap load").value.length).toBeGreaterThan(50));
     expect(JSON.parse(screen.getByPlaceholderText("Paste a backup here, then tap load").value).maxes).toEqual(MAXES);
@@ -140,7 +142,7 @@ describe("Am I getting better?", () => {
 describe("a level stepped in the gym is kept with its day", () => {
   it("Monday 14 December, the movement block: the bear line up a level", async () => {
     await at(2026, 12, 14, live());
-    if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+    openWholeDay();
     for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
     const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === "The movement block");
     openExerciseRow(row);

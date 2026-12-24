@@ -1,3 +1,5 @@
+import { setButton } from "./revised-test-navigation.jsx";
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -30,7 +32,7 @@ async function at(y, m, d, st, store) {
 }
 /* the whole day, every chapter open: the rows' names in order */
 function wholeDay() {
-  if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+  openWholeDay();
   for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
   /* (brief 60) the rows sit on four pages: the day's own order is their data-flow-seq */
   return [...document.querySelectorAll("[data-flow-name]")].sort((a, b) => a.dataset.flowSeq - b.dataset.flowSeq).map((e) => e.getAttribute("data-flow-name"));
@@ -457,9 +459,9 @@ describe("Strength, Power and Physique: the abs moved up, and the pairs", () => 
     const parts = card.querySelectorAll("[data-pair-part]");
     expect([...parts].map((p) => p.querySelectorAll("[data-set-btn]").length)).toEqual([3, 3]);
     expect([...parts].map((p) => !!p.querySelector("[data-testid='weight-box']"))).toEqual([true, true]);
-    fireEvent.click(within(parts[0]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[0],1));
     expect(screen.queryByTestId("timer-count")).toBe(null);
-    fireEvent.click(within(parts[1]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(parts[1],1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:15");
     fireEvent.click(screen.getByRole("button", { name: "Close timer" }));
     expect(logKeys().filter((k) => /-(s_tbshrug|s_situp)$/.test(k)).map((k) => k.replace(/^.*-/, "")).sort()).toEqual(["s_situp", "s_tbshrug"]);

@@ -4406,6 +4406,8 @@ export default function App() {
       await save("o8s-migrated", true);
     }
     let st1 = s0 || Object.assign(DEF_ST(), mig.settings || {}, mig.macroBase ? { macroBase: mig.macroBase } : {});
+    // Keep a saved palette choice; older records without one use the new default.
+    if (st1.colours !== coloursNow(st1.colours)) st1 = Object.assign({}, st1, { colours: coloursNow(st1.colours) });
     let done0 = await load(KEYS.done, {});
     if (!st1.v12) { done0 = migrateDone(done0); st1 = Object.assign({}, st1, { v12: true }); save(KEYS.done, done0); }
     if (!st1.v16) { done0 = boxJumpsDone(done0); st1 = Object.assign({}, st1, { v16: true }); save(KEYS.done, done0); }

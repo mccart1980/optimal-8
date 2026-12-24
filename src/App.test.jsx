@@ -1,3 +1,4 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -209,7 +210,7 @@ describe("Optimal Fighter", () => {
   it("recalibrates the baseline and sets the erg unit from settings", async () => {
     seedMornings(50, 80);
     await mount();
-    nav("SETTINGS");
+    nav("SETTINGS"); openSettingsSection("measure");
 
     expect(await screen.findByText("The morning numbers — the baseline")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "RECALIBRATE BASELINE" }));
@@ -224,7 +225,7 @@ describe("Optimal Fighter", () => {
     seedMornings(50, 80);
     localStorage.setItem("o8s-photos", JSON.stringify({ "2026-09-06": { front: "data:image/jpeg;base64,AAA" } }));
     await mount();
-    nav("SETTINGS");
+    nav("SETTINGS"); openSettingsSection("backup");
     fireEvent.click(await screen.findByRole("button", { name: "EXPORT" }));
 
     const box = await screen.findByPlaceholderText("Paste a backup here, then tap load");
@@ -287,7 +288,7 @@ describe("Optimal Fighter", () => {
 
   it("asks Fight booked?, re-plans from the next Monday, keeps the plan before, and says what changed in one line", async () => {
     await mount({ program: "prep", start: "2026-08-31" });
-    nav("SETTINGS");
+    nav("SETTINGS"); openSettingsSection("season");
     expect(await screen.findByText("Fight booked?")).toBeInTheDocument();
     expect(screen.queryByText("Program")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "YES" }));

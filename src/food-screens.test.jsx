@@ -1,3 +1,5 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -348,7 +350,7 @@ describe("the rest of the app", () => {
 
   it("the day's list keeps the drinks at their times, and no meal rows", async () => {
     await at(2027, 2, 15, 6, 0);
-    if (!screen.queryByTestId("whole-day")) fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+    openWholeDay();
     for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
     const names = [...document.querySelectorAll("[data-flow-name]")].map((e) => e.getAttribute("data-flow-name"));
     expect(names.some((n) => /PORRIDGE|BATCH|HALF BOTTLE|STEAK|CHICKEN|LOAD|BAGEL/.test(n))).toBe(false);
@@ -379,7 +381,7 @@ describe("the rest of the app", () => {
       foods: [{ id: "u-bar", n: "bar", keys: ["bar"], mine: true, std: [400, 30, 40, 12] }], surplus: [{ at: "2027-02-15", on: true }] };
     await at(2027, 2, 15, 6, 0, spp(), { "o8s-eat": eat });
     tab("More");
-    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" }));
+    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" })); openSettingsSection("backup");
     fireEvent.click(screen.getByRole("button", { name: "IMPORT" }));
     fireEvent.click(screen.getByRole("button", { name: "EXPORT" }));
     const box = screen.getByPlaceholderText("Paste a backup here, then tap load");
@@ -397,7 +399,7 @@ describe("the rest of the app", () => {
   it("a backup from before the food log loads, with an empty one", async () => {
     await at(2027, 2, 15, 6, 0, spp(), { "o8s-eat": { from: "2027-02-10", days: {} } });
     tab("More");
-    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" }));
+    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" })); openSettingsSection("backup");
     fireEvent.click(screen.getByRole("button", { name: "IMPORT" }));
     fireEvent.change(screen.getByPlaceholderText("Paste a backup here, then tap load"), { target: { value: JSON.stringify({ st: spp(), log: {}, maxes: MAXES }) } });
     fireEvent.click(screen.getByRole("button", { name: "LOAD THIS BACKUP" }));

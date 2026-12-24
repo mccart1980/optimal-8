@@ -1,3 +1,4 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -118,7 +119,7 @@ describe("the comeback, re-planned inside Prep", () => {
     await mount(2026, 11, 12, settings({ plans: we3, season: WE3, fightDate: "2027-03-13" }));
     expect(raw()).toMatch(/· P4 ·/);
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("season");
     fireEvent.change((await screen.findByText("The date")).parentElement.querySelector("input"), { target: { value: "2027-04-10" } });
     fireEvent.click(screen.getByRole("button", { name: /^RE-PLAN FROM MON,? 16 NOV/ }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem("o8s-settings")).plans.length).toBe(2));
@@ -146,7 +147,7 @@ describe("no fight booked", () => {
   const raw = () => screen.getByTestId("app-title").textContent;
   const openSettings = async () => {
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("season");
     return (await screen.findByText("Fight booked?")).parentElement;
   };
   const saved = () => JSON.parse(localStorage.getItem("o8s-settings"));
@@ -216,7 +217,7 @@ describe("more fights in Settings", () => {
   it("three fights entered at once: two weeks apart at least, three at most, and TODAY says between fights", async () => {
     await mount(2027, 1, 3, settings({ plans: sppPlans, season: SPPS, program: "spp", fightDate: null }));
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("season");
     await screen.findByText("Fight booked?");
     fireEvent.click(screen.getByRole("button", { name: "YES" }));
     fireEvent.change((await screen.findByText("The date")).parentElement.querySelector("input"), { target: { value: "2027-05-01" } });
@@ -257,7 +258,7 @@ describe("more fights in Settings", () => {
     cleanup();
     await mount(2027, 5, 4, kept);
     fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("season");
     expect((await screen.findByText("The date")).parentElement.querySelector("input").value).toBe("2027-05-22");
     expect(field("Fight 2 — the date").value).toBe("2027-06-09");
     expect(screen.queryByText("That date has passed.")).not.toBeInTheDocument();

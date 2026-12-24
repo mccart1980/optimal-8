@@ -1,3 +1,4 @@
+import { setButton } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -117,7 +118,7 @@ describe("TODAY — one thing at a time", () => {
     // the weight is worked out on the prescription line: 70% of 180, to 2.5 kg
     expect(within(card).getByTestId("card-pres").textContent).toMatch(/3 × 5 · 125 kg · Rest 2:30/);
     expect(screen.queryByTestId("timer-count")).not.toBeInTheDocument();
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-title").textContent).toBe("REST");
     expect(screen.getByTestId("timer-count").textContent).toBe("2:30");
   });

@@ -1,3 +1,5 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -36,7 +38,7 @@ const nowCard = () => screen.getByTestId("now-card");
 const nowName = () => screen.getByTestId("card-name").textContent;
 const more = (name) => { fireEvent.click(within(visibleTabs()).getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name })); };
 function wholeDay() {
-  if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+  openWholeDay();
   for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
   return [...document.querySelectorAll("[data-flow-name]")].map((e) => e.getAttribute("data-flow-name"));
 }
@@ -128,7 +130,7 @@ describe("the scales, every morning, with no weight plan", () => {
 describe("a bar speed typed without its point", () => {
   it("the profile tool reads 61 as 0.61 and says so, and refuses a number no bar moves at", async () => {
     await at(2027, 2, 16, base(), G("mSw7-tue"));
-    more("Settings");
+    more("Settings"); openSettingsSection("speed");
     fireEvent.click(await screen.findByRole("button", { name: "Open the back squat profile" }));
     /* (brief 70) it opens on the lift picked, with no lift to choose inside it */
     expect(screen.getByTestId("profile-lift").textContent).toBe("BACK SQUAT");
@@ -223,7 +225,7 @@ describe("the comeback week in Strength, Power and Physique", () => {
 
   it("Settings starts it by hand and ends it", async () => {
     await at(2027, 2, 16, base(), Object.assign({ "o8s-done": ticks(6) }, G("mSw7-tue")));
-    more("Settings");
+    more("Settings"); openSettingsSection("season");
     const card = await screen.findByTestId("comeback-settings");
     expect(within(card).getByText(/^After seven days or more off, the first seven days back are the comeback week\./)).toBeInTheDocument();
     fireEvent.click(within(card).getByRole("button", { name: "START THE COMEBACK WEEK TODAY" }));

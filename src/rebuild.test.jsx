@@ -1,3 +1,5 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
@@ -31,7 +33,7 @@ async function at(y, m, d, st, store) {
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
 function wholeDay() {
-  if (!screen.queryByTestId("whole-day")) fireEvent.click(screen.getByRole("button", { name: "WHOLE DAY" }));
+  openWholeDay();
   for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
   return [...document.querySelectorAll("[data-flow-name]")].map((e) => e.getAttribute("data-flow-name"));
 }
@@ -370,7 +372,7 @@ describe("MORE is a list", () => {
   it("Settings is in named groups, and the season says in words what runs", async () => {
     await at(2027, 2, 15, spp({ planNote: "Strength, Power and Physique carries on: S2 · S3 · S4, test week from Mon 3 May." }));
     tab("More");
-    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" }));
+    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" })); openSettingsSection("season");
     ["season", "day", "speed", "look", "sound", "cycle", "measure", "range", "calis", "backup", "reset"].forEach((k) => expect([k, !!document.getElementById("set-" + k)]).toEqual([k, true]));
     /* Strength, Power and Physique has no edge to switch */
     expect(document.getElementById("set-edge")).toBeNull();
@@ -431,7 +433,7 @@ describe("the designed states", () => {
   it("wiping the phone asks twice, and KEEP MY DATA keeps it", async () => {
     await at(2027, 2, 15, spp());
     tab("More");
-    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" }));
+    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" })); openSettingsSection("reset");
     fireEvent.click(screen.getByRole("button", { name: "RESET ALL DATA…" }));
     const ask = screen.getByTestId("reset-confirm");
     expect(document.getElementById("set-reset").textContent).toMatch(/can't be undone/);
@@ -498,7 +500,7 @@ describe("everything already on the phone is still there after the update", () =
   it("a backup made before the update loads into it whole, and comes back out the same", async () => {
     await at(2026, 11, 30, spp());
     tab("More");
-    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" }));
+    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" })); openSettingsSection("backup");
     const backup = { st: SETTINGS, done: STORE["o8s-done"], log: LOG, maxes: STORE["o8s-maxes"], maxHist: STORE["o8s-maxhist"], body: STORE["o8s-body"], morning: STORE["o8s-morning"], notes: STORE["o8s-notes"],
       calis: STORE["o8s-calis"], tape: STORE["o8s-tape"], shop: STORE["o8s-shop"], foods: STORE["o8s-foods"], cook: STORE["o8s-cook"], fdays: STORE["o8s-fday"], menuAll: STORE["o8s-menu"] };
     fireEvent.click(screen.getByRole("button", { name: "IMPORT" }));
@@ -518,7 +520,7 @@ describe("everything already on the phone is still there after the update", () =
   it("a paste that isn't a backup changes nothing and says so", async () => {
     await at(2026, 11, 30, SETTINGS, STORE);
     tab("More");
-    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" }));
+    fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name: "Settings" })); openSettingsSection("backup");
     fireEvent.click(screen.getByRole("button", { name: "IMPORT" }));
     fireEvent.change(screen.getByPlaceholderText("Paste a backup here, then tap load"), { target: { value: "not a backup" } });
     fireEvent.click(screen.getByRole("button", { name: "LOAD THIS BACKUP" }));

@@ -1,3 +1,5 @@
+import { setButton } from "./revised-test-navigation.jsx";
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -29,7 +31,7 @@ async function at(y, m, d, st, store) {
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
 function wholeDay() {
-  if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+  openWholeDay();
   return [...document.querySelectorAll("[data-flow-name]")];
 }
 function pick(name) {
@@ -160,7 +162,7 @@ describe("the working weight", () => {
     fireEvent.change(box(card), { target: { value: "20" } });
     expect(within(card).getByTestId("weight-check").textContent).toMatch(/^20 kg — sure\? Last time was 60 kg\./);
     /* it doesn't stop the set */
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(logged("mSw2-mon-rdl").sets[0]).toMatchObject({ ok: true, w: "20" });
     /* IT'S RIGHT puts the question away, for that weight */
     fireEvent.click(within(card).getByTestId("weight-check-ok"));
@@ -230,11 +232,11 @@ describe("− and + on the working weight", () => {
     expect(step(1).getAttribute("aria-label")).toBe("Add 2.5 kg");
     fireEvent.click(step(1));
     expect(box(card).value).toBe("62.5");
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(logged("mSw2-mon-rdl").sets[0]).toMatchObject({ ok: true, w: "62.5" });
     fireEvent.click(step(-1)); fireEvent.click(step(-1));
     expect(box(card).value).toBe("57.5");
-    fireEvent.click(within(card).getByRole("button", { name: "Set 2" }));
+    fireEvent.click(setButton(card,2));
     expect(logged("mSw2-mon-rdl").sets.filter((x) => x && x.ok).map((x) => x.w)).toEqual(["62.5", "57.5"]);
     /* the split squat is held with dumbbells */
     card = pick("Bulgarian Split Squat");
@@ -253,13 +255,13 @@ describe("the best set", () => {
     /* last time was 70 and 65: the box starts at 70. 60 × 8 doesn't beat the best */
     expect(box(card).value).toBe("70");
     fireEvent.change(box(card), { target: { value: "60" } });
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(logged("mSw2-mon-rdl").sets[0]).toMatchObject({ w: "60", r: "8" });
     expect(marked()).toEqual([]);
     /* 72.5 × 8 beats it; the same again doesn't beat that */
     fireEvent.change(box(card), { target: { value: "72.5" } });
-    fireEvent.click(within(card).getByRole("button", { name: "Set 2" }));
-    fireEvent.click(within(card).getByRole("button", { name: "Set 3" }));
+    fireEvent.click(setButton(card,2));
+    fireEvent.click(setButton(card,3));
     expect(marked()).toEqual(["2"]);
     expect(card.querySelector("[data-set-btn='2'] [data-set-best]").textContent).toBe("★ NEW BEST");
     /* the best line is the best before today, whatever today brings */
@@ -270,7 +272,7 @@ describe("the best set", () => {
     const card = pick("Romanian Deadlift");
     expect(within(card).queryByTestId("best-set")).toBeNull();
     fireEvent.change(box(card), { target: { value: "100" } });
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(card.querySelector("[data-set-best]")).toBeNull();
   });
 });

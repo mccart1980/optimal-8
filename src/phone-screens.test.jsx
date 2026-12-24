@@ -1,3 +1,5 @@
+import { setButton } from "./revised-test-navigation.jsx";
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, afterEach, vi } from "vitest";
@@ -89,7 +91,7 @@ async function benchRest(t0) {
   localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); localStorage.setItem("o8s-settings", JSON.stringify(live())); localStorage.setItem("o8s-maxes", JSON.stringify(MAXES));
   render(<App />);
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
-  if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+  openWholeDay();
   for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
   const row = [...document.querySelectorAll("[data-flow-name]")].find((e) => e.getAttribute("data-flow-name") === "Bench Press + Weighted Chin-Up");
   openExerciseRow(row);
@@ -130,7 +132,7 @@ describe("Tuesday's bench and weighted chin-ups, with the sound on", () => {
     await waitFor(() => expect(screen.queryByTestId("timer-dock")).toBe(null), { timeout: 3000 });
     heard();
     const chin = screen.getByTestId("now-card").querySelector("[data-pair-part='1']");
-    fireEvent.click(within(chin).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(chin,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:30");
     expect(heard()).toEqual(["TICK"]);
     vi.setSystemTime(t0 + 91000 + 80300);

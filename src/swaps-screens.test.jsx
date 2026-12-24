@@ -1,3 +1,5 @@
+import { setButton } from "./revised-test-navigation.jsx";
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -28,7 +30,7 @@ async function at(y, m, d, st, store) {
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument());
 }
 function wholeDay() {
-  if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+  openWholeDay();
   for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
   return [...document.querySelectorAll("[data-flow-name]")].map((e) => e.getAttribute("data-flow-name"));
 }
@@ -70,19 +72,19 @@ describe("Sunday's swaps on the screen", () => {
     await at(2026, 12, 13, live());
     let card = pick("Chest-Supported Shrug + Cable Crunch");
     expect(modes(card)).toEqual(["kg:s_csshrug", "kg:s_crunch"]);
-    fireEvent.click(within(card.querySelectorAll("[data-pair-part]")[0]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card.querySelectorAll("[data-pair-part]")[0],1));
     expect(screen.queryByTestId("timer-title")).toBe(null);
     card = pick("Preacher Curl + Overhead Triceps Extension");
     expect(modes(card)).toEqual(["kg:s_preacher", "kg:s_ohtri"]);
     expect(card.textContent).toMatch(/preacher bench/);
-    fireEvent.click(within(card.querySelectorAll("[data-pair-part]")[0]).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card.querySelectorAll("[data-pair-part]")[0],1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:00");
     cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true");
     await at(2026, 12, 13, live());
     card = pick("Dumbbell Side Bend");
     expect(modes(card)).toEqual(["kg:s_sidebend"]);
     expect(card.querySelectorAll("[data-pair-part]")).toHaveLength(0);
-    fireEvent.click(within(card).getByRole("button", { name: "Set 1" }));
+    fireEvent.click(setButton(card,1));
     expect(screen.getByTestId("timer-count").textContent).toBe("1:00");
     const e = JSON.parse(localStorage.getItem("o8s-log"))["mSw6-sun-s_sidebend"];
     expect(e).toMatchObject({ d: "2026-12-13" });

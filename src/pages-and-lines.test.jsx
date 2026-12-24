@@ -1,3 +1,4 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -35,7 +36,7 @@ async function lines() {
 }
 function settingsLines() {
   fireEvent.click(tabBtn("More"));
-  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("calis");
   return [...document.querySelectorAll("button[aria-label$=' level 1']")].map((b) => b.getAttribute("aria-label").replace(/ level 1$/, ""));
 }
 const y = () => window.scrollY || window.pageYOffset || 0;
@@ -161,7 +162,7 @@ describe("the weekly backup", () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem("o8s-backed-at"))).toBe("2027-02-15"));
     await waitFor(() => expect(screen.queryByTestId("backup-row")).toBe(null));
     fireEvent.click(tabBtn("More"));
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("backup");
     expect(screen.getByTestId("backed-at").textContent).toMatch(/^Last backup on this phone: Mon,? 15 Feb/);
   });
   it("backed up 6 days ago: no row; 7 days ago: the row, with the days", async () => {
@@ -171,7 +172,7 @@ describe("the weekly backup", () => {
     await at(2027, 2, 15, spp(), { "o8s-backed-at": "2027-02-08" });
     expect(screen.getByTestId("backup-row").textContent).toBe("Last backup 7 days agoBACK UP");
     fireEvent.click(tabBtn("More"));
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" })); openSettingsSection("backup");
     expect(screen.getByTestId("backed-at").textContent).toMatch(/^Last backup on this phone: Mon,? 8 Feb/);
   });
   it("the row is today's alone: another day looked at doesn't have it", async () => {

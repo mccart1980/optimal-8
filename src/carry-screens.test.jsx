@@ -1,3 +1,5 @@
+import { openSettingsSection } from "./revised-test-navigation.jsx";
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -30,7 +32,7 @@ const field = (label) => screen.getAllByText(label)[0].parentElement.querySelect
 const WEEKS_LEFT = "build · easy week and tests · peak · peak · last hard week · sharpen · fight week";
 /* the whole day, every chapter open: the rows' names in order */
 function wholeDay() {
-  if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+  openWholeDay();
   for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
   return [...document.querySelectorAll("[data-flow-name]")].map((e) => e.getAttribute("data-flow-name"));
 }
@@ -57,7 +59,7 @@ describe("brief 38 on the screens", () => {
   it("a re-plan in the camp's third week: Settings says the camp keeps its weeks, and it does", async () => {
     await mount(2027, 3, 25);                                /* Thursday of the camp's week 3 */
     expect(title()).toMatch(/^Camp · Week 3 · B2/);
-    more("Settings");
+    more("Settings"); openSettingsSection("season");
     await screen.findByText("Fight booked?");
     /* with a camp running the form says what it keeps, before and after a change */
     expect(screen.getByText(/7 weeks from Mon,? 29 Mar to the fight week: the camp you're on keeps its weeks — /).textContent).toContain(WEEKS_LEFT + ".");
@@ -80,7 +82,7 @@ describe("brief 38 on the screens", () => {
 
   it("a fight moved a week sooner in Settings: the weeks left are counted back from the new date", async () => {
     await mount(2027, 3, 25);
-    more("Settings");
+    more("Settings"); openSettingsSection("season");
     fireEvent.change((await screen.findByText("The date")).parentElement.querySelector("input"), { target: { value: "2027-05-08" } });
     expect(screen.getByText(/6 weeks from Mon,? 29 Mar to the fight week: the camp you're on, counted back from the new date — /).textContent)
       .toContain("easy week and tests · peak · peak · last hard week · sharpen · fight week.");
@@ -103,7 +105,7 @@ describe("brief 38 on the screens", () => {
     /* Wednesday of that week: the rounds change, and the plan is made again from the camp's first Monday */
     cleanup();
     await mount(2027, 3, 3);
-    more("Settings");
+    more("Settings"); openSettingsSection("season");
     await screen.findByText("Fight booked?");
     fireEvent.change(field("Rounds"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: /^RE-PLAN FROM MON,? 8 MAR/ }));

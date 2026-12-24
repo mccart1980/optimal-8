@@ -1,3 +1,4 @@
+import { setButton } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, act, cleanup } from "@testing-library/react";
@@ -356,7 +357,7 @@ describe("the routines and BACK, in TODAY", () => {
     pickRow(gid);
     expect(nowId()).toBe(gid);
     if (setBtn) {
-      expect(within(screen.getByTestId("now-card")).getByRole("button", { name: "Undo set 1" })).not.toBeDisabled();
+      expect(setButton(screen.getByTestId("now-card"),1,true)).not.toBeDisabled();
       fireEvent.click(within(screen.getByTestId("now-card")).getByRole("button", { name: "ADJUST" }));
       within(screen.getByTestId("now-card")).getAllByRole("textbox").forEach((x) => expect(x).not.toBeDisabled());
     }

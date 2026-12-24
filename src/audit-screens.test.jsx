@@ -1,3 +1,4 @@
+import { openWholeDay } from "./revised-test-navigation.jsx";
 import { visibleTabs } from "./revised-test-navigation.jsx";
 import { openExerciseRow } from "./revised-test-navigation.jsx";
 import React from "react";
@@ -43,7 +44,7 @@ async function at(y, m, d, st) {
 const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
 /* the whole day, every chapter open: the rows' names in order */
 function wholeDay() {
-  if (!screen.queryByTestId("whole-day")) { const wd = screen.queryByRole("button", { name: "WHOLE DAY" }); if (wd) fireEvent.click(wd); }
+  openWholeDay();
   for (let k = 0; k < 8; k++) { const b = document.querySelector("[data-chapter] [aria-expanded=false]"); if (!b) break; fireEvent.click(b); }
   /* (brief 60) the rows sit on four pages: the day's own order is their data-flow-seq */
   return [...document.querySelectorAll("[data-flow-name]")].sort((a, b) => a.dataset.flowSeq - b.dataset.flowSeq).map((e) => e.getAttribute("data-flow-name"));
