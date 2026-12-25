@@ -28,7 +28,7 @@ export const THUMB_IDS = Object.freeze([
   "frog_rocks", "back_ext", "calf_smith", "dead_hang",
   "neck_curl", "neck_ext", "side_neck", "seated_reach", "calf_smith_hold",
   "cat_camel", "floor_hip",
-  "landmine_press", "hang_raise", "cs_shrug", "tb_jump", "bulgarian", "side_bend", "landmine_rot", "oh_tri", "mb_drops", "bench_throw", "woodchop_hi", "sled", "shotput_throw", "scoop_throw", "far_throw", "hook_throw", "suitcase", "dead_bug", "woodchop_lo", "depth_jump", "broad_jump", "ankle_out", "ab_wheel", "nordic", "ankle_in", "cable_out", "chest_pass", "kneel_box", "box_jump", "seated_calf_hold", "shoulder_turn", "behind_back", "seated_turn", "towel_calf", "cable_in",
+  "landmine_press", "hang_raise", "cs_shrug", "tb_jump", "bulgarian", "side_bend", "landmine_rot", "oh_tri", "mb_drops", "bench_throw", "woodchop_hi", "sled", "shotput_throw", "scoop_throw", "far_throw", "hook_throw", "suitcase", "dead_bug", "woodchop_lo", "depth_jump", "broad_jump", "ankle_out", "ab_wheel", "nordic", "ankle_in", "cable_out", "chest_pass", "kneel_box", "box_jump", "seated_calf_hold", "shoulder_turn", "behind_back", "seated_turn", "towel_calf", "cable_in", "pigeon",
   /* the Google clips, level 1 (studio-google.js); (brief 117) knee_wall's is now its uniform clip's 3/4 opening picture; (brief 127) and cossack_1's; (brief 136) and reach_roll's; (brief 141) and getup_1's */
   "getup_1", "deep_squat_1", "cossack_1",
   "kneel_1", "hip_march_1", "reach_roll", "floor_stand_1", "knee_wall",

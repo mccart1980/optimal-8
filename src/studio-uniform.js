@@ -297,4 +297,7 @@ export const STUDIO_UNIFORM = Object.freeze({
     "A shoe balanced on your fist: onto the elbow, the hand, hips up, sweep the leg back to kneel, stand; then back down the same way"),
   getup_2: clip("getup_2", "SHOULDER / ARM / ABS",
     "The weight points at the ceiling all the way: onto the elbow, the hand, hips up, sweep the leg back to kneel, stand; then back down"),
+  /* (brief 142) Pigeon (Chat B): tall, then the chest folds down over the front shin and back */
+  pigeon: clip("pigeon", "GLUTES / OUTER HIP",
+    "Front shin across, back leg straight behind; fold your chest down over the shin"),
 });
