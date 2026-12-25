@@ -1394,7 +1394,7 @@ describe("Optimal Fighter · Move in every program — Prep, the camp and the tr
     rows = wholeDay();
     expect(sl(rows, "Star side plank", 2)).toEqual(["Star side plank", "Weighted Decline Sit-Up + Landmine Rotation"]);
     expect(pick("Weighted Decline Sit-Up + Landmine Rotation").textContent).toMatch(/On a decline bench, feet hooked under the pads/);
-  });
+  }, 90000); // Renders three full days (Prep Monday, Tuesday and Wednesday); took 35 s on a busy CI runner.
   it("before MOVE, Prep's own cycle reads as it did: the warm-up, the morning five, the holds, THE BRACE's Copenhagen plank", async () => {
     await at(2026, 1, 6, cycle());
     const rows = wholeDay();
