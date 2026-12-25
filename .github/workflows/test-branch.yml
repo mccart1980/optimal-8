@@ -24,8 +24,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Keep heavy jsdom journeys from competing for runner resources.
+      # All tests and their existing timeout/assertions remain unchanged.
       - name: Run tests
-        run: npm test
+        run: npm test -- --maxWorkers=2
 
       - name: Build
         run: npm run build
