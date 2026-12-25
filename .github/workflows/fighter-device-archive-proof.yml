@@ -1,0 +1,53 @@
+name: Native unsigned device archive proof
+on:
+  push:
+    branches: [fighter-testflight-device-proof]
+    paths: ['.github/workflows/fighter-device-archive-proof.yml']
+permissions:
+  contents: read
+jobs:
+  device-archive:
+    runs-on: macos-26-arm64
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Materialize exact native bundle
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run sync:ios
+      - name: Compile unsigned device Release archive
+        run: |
+          set -euo pipefail
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/fighter-device-data" -archivePath "$RUNNER_TEMP/FighterUnsigned.xcarchive" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive > "$RUNNER_TEMP/device-archive.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/device-archive.log"; exit 1; }
+          tail -n 12 "$RUNNER_TEMP/device-archive.log"
+      - name: Verify packaged device app and widget
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/FighterUnsigned.xcarchive/Products/Applications/App.app"
+          widget="$app/PlugIns/TimerWidget.appex"
+          test -d "$app"
+          test -d "$widget"
+          test -f "$app/public/index.html"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = 'com.optimalfighter.training'
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$widget/Info.plist")" = 'com.optimalfighter.training.TimerWidget'
+          for bundle in "$app" "$widget"; do
+            executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")
+            lipo -archs "$bundle/$executable"
+            lipo -verify_arch arm64 "$bundle/$executable"
+            xcrun vtool -show-build "$bundle/$executable" | tee "$RUNNER_TEMP/platform.txt"
+            grep -q 'platform IOS$' "$RUNNER_TEMP/platform.txt"
+          done
+          du -sh "$app"
+          echo 'UNSIGNED device Release archive and embedded widget verified; NOT installable or uploaded.'
