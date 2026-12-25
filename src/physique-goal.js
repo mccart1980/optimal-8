@@ -18,7 +18,7 @@ const n=x=>String(x??"").trim()===""?null:Number(x);
 export const validGoal=g=>!!goalOf(g?.goal);
 export function cleanPhysiqueGoal(g){
  if(!validGoal(g))return null;
- const focus=PHYSIQUE_FOCUS.map(x=>x[0]).filter(x=>Array.isArray(g.focus)&&g.focus.includes(x)).slice(0,2);
+ const focus=g.goal==="performance"?[]:PHYSIQUE_FOCUS.map(x=>x[0]).filter(x=>Array.isArray(g.focus)&&g.focus.includes(x)).slice(0,2);
  const kg=n(g.kg),maintenance=n(g.maintenance);
  return {goal:g.goal,focus,kg:Number.isFinite(kg)&&kg>=40&&kg<=250?kg:null,
    maintenance:Number.isFinite(maintenance)&&maintenance>=1600&&maintenance<=6500?maintenance:null,
@@ -27,7 +27,7 @@ export function cleanPhysiqueGoal(g){
 }
 export const physiqueGoalName=g=>goalOf(g?.goal)?.[1]||"Set your physique goal";
 export const physiqueRecommendedProgramme=g=>goalOf(g?.goal)?.[3]||null;
-export const focusNames=g=>PHYSIQUE_FOCUS.filter(x=>g?.focus?.includes(x[0])).map(x=>x[1]);
+export const focusNames=g=>g?.goal==="performance"?[]:PHYSIQUE_FOCUS.filter(x=>g?.focus?.includes(x[0])).map(x=>x[1]);
 export function physiqueCalorieTargets(g,{type,kg,blocked=false,readiness,allowLeanDeficit=false}={}){
  const p=cleanPhysiqueGoal(g);
  // No targets from looks or estimated body-fat. The base is a reported daily

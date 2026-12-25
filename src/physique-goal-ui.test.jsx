@@ -5,9 +5,29 @@ import App from "./App.jsx";
 import {createNativeStorage} from "./native-storage.js";
 import {createNativeBackupDevice} from "./native-backup-device.js";
 import {PHYSIQUE_REFERENCE_KEY} from "./physique-goal.js";
+import {createPhysiqueVisionFlow} from "./physique-vision.js";
+const runtime=vi.hoisted(()=>({current:null}));
+vi.mock("./native-account-runtime.js",async original=>({...await original(),getNativeAccountRuntime:()=>runtime.current}));
+const photo="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==";
+const policy={approved:true,version:"test-v1",processor:"Synthetic processor",retention:"Synthetic test; no external data transfer.",privacyURL:"https://example.invalid/privacy"};
+function fakeVision(direction){
+ const request=vi.fn(async()=>({status:"suggestion",primary:"upper",secondary:"chest",direction,visibility:"clear"}));
+ runtime.current={vision:createPhysiqueVisionFlow({policy,request})};return request;
+}
+async function suggest(){
+ await screen.findByTestId("physique-vision-panel");
+ fireEvent.click(screen.getByLabelText(/I agree to send/));
+ fireEvent.click(screen.getByRole("button",{name:"SUGGEST TRAINING FOCUS"}));
+ await screen.findByTestId("physique-vision-result");
+}
+function mockDisk(st){
+ const disk={...(st?{"o8s-settings":JSON.stringify(st),"o8s-migrated":"true"}:{}),[PHYSIQUE_REFERENCE_KEY]:photo};
+ window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
+ return disk;
+}
 
 const saved=window.storage;
-afterEach(()=>{cleanup();vi.unstubAllEnvs();vi.useRealTimers();window.storage=saved;localStorage.clear()});
+afterEach(()=>{cleanup();runtime.current=null;vi.unstubAllEnvs();vi.useRealTimers();window.storage=saved;localStorage.clear()});
 describe("native physique journey through the real app",()=>{
  it("starts with the athlete's goal, applies personal targets, and reopens the editor",async()=>{
   vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
@@ -51,6 +71,64 @@ describe("native physique journey through the real app",()=>{
   expect(edit.getByLabelText("Known gym-day maintenance (kcal)").value).toBe("3000");
   fireEvent.click(edit.getByRole("button",{name:"CLEAR GOAL AND PERSONAL TARGETS"}));
   await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).physiqueGoal).toBeNull());
+ });
+ it("keeps Performance first unchanged until the athlete explicitly selects an appearance goal, then saves real gym focus",async()=>{
+  vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,27,6));
+  const inputs={booked:false,spp:true,fitness:"moderate"};
+  const disk=mockDisk({start:"2026-12-21",welcome:false,v12:true,v16:true,sound:false,colours:"fighter",plans:[{from:"2026-12-21",made:"2026-12-21",inputs}],season:inputs,athleteProfile:{age:34,height:180,weight:80},physiqueGoal:{goal:"performance",focus:[],kg:80,maintenance:3000,adult:true,useTargets:false}});
+  const req=fakeVision("muscle");
+  render(<App/>);await screen.findByTestId("physique-goal-link");
+  fireEvent.click(screen.getByTestId("physique-goal-link"));
+  await suggest();const copy=screen.getByRole("button",{name:"USE SUGGESTED FOCUS"});
+  expect(copy.disabled).toBe(true);
+  expect(screen.getByText(/Performance first does not use appearance-based focus/)).toBeTruthy();
+  expect(screen.getByRole("button",{name:/Performance first/})).toHaveAttribute("aria-pressed","true");
+  expect(req).toHaveBeenCalledWith({photo,consent:true,policyVersion:"test-v1"});
+  fireEvent.click(screen.getByRole("button",{name:"KEEP MY OWN CHOICES"}));
+  fireEvent.click(screen.getByRole("button",{name:"SAVE MY GOAL"}));
+  await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).physiqueGoal.focus).toEqual([]));
+  expect(JSON.parse(disk["o8s-settings"]).physiqueGoal.goal).toBe("performance");
+  expect(JSON.parse(disk["o8s-settings"]).physiqueGoal.maintenance).toBe(3000);
+  await suggest();
+  fireEvent.click(screen.getByRole("button",{name:/Build athletic muscle/}));
+  expect(screen.getByRole("button",{name:"USE SUGGESTED FOCUS"}).disabled).toBe(false);
+  fireEvent.click(screen.getByRole("button",{name:"USE SUGGESTED FOCUS"}));
+  expect(screen.getByRole("button",{name:"Shoulders, traps and upper back"})).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByRole("button",{name:"Chest and arms"})).toHaveAttribute("aria-pressed","true");
+  expect(JSON.parse(disk["o8s-settings"]).physiqueGoal.goal).toBe("performance");
+  fireEvent.click(screen.getByRole("button",{name:"SAVE MY GOAL"}));
+  await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).physiqueGoal.goal).toBe("muscle"));
+  expect(JSON.parse(disk["o8s-settings"]).physiqueGoal.focus).toEqual(["upper","chest"]);
+  expect(JSON.parse(disk["o8s-settings"]).physiqueGoal.maintenance).toBe(3000);
+  expect(JSON.parse(disk["o8s-settings"]).physiqueGoal.useTargets).toBe(false);
+  expect(JSON.parse(disk["o8s-settings"]).season.spp).toBe(true);
+  fireEvent.click(screen.getByRole("button",{name:"Today"}));
+  fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
+  expect(screen.getByText("YOUR PHYSIQUE FOCUS TODAY")).toBeTruthy();
+  expect(screen.getByText("Chest-supported shrug · Preacher curl · Overhead cable triceps extension")).toBeTruthy();
+ });
+ it.each(["skip","choose"])("handles an uncertain direction with visible focus when the athlete starts without a goal: %s",async action=>{
+  vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
+  const disk=mockDisk(null);fakeVision("uncertain");
+  render(<App/>);const w=()=>within(screen.getByTestId("welcome"));
+  await screen.findByTestId("welcome");
+  fireEvent.click(w().getByRole("button",{name:"GET STARTED"}));
+  fireEvent.change(w().getByLabelText("Age (years)"),{target:{value:"34"}});
+  fireEvent.change(w().getByLabelText("Height (cm)"),{target:{value:"180"}});
+  fireEvent.change(w().getByLabelText("Current bodyweight (kg)"),{target:{value:"80"}});
+  fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+  await suggest();expect(screen.getByRole("button",{name:"USE SUGGESTED FOCUS"}).disabled).toBe(true);
+  expect(screen.getByText(/Continuing without choosing a goal skips this suggestion/)).toBeTruthy();
+  if(action==="choose"){
+   fireEvent.click(screen.getByRole("button",{name:/Leaner and stronger/}));
+   fireEvent.click(screen.getByRole("button",{name:"USE SUGGESTED FOCUS"}));
+   expect(screen.getByRole("button",{name:"Shoulders, traps and upper back"})).toHaveAttribute("aria-pressed","true");
+  }
+  fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+  await w().findByText("Set up your week");
+  const goal=JSON.parse(disk["o8s-settings"]||"{}").physiqueGoal;
+  if(action==="skip")expect(goal??null).toBeNull();
+  else {expect(goal.goal).toBe("lean");expect(goal.focus).toEqual(["upper","chest"]);expect(goal.useTargets).toBe(false);}
  });
  it("never includes the private reference in backup or restore",async()=>{
   const disk={"o8s-settings":JSON.stringify({start:"2026-12-21",physiqueGoal:{goal:"muscle"}}),[PHYSIQUE_REFERENCE_KEY]:"private photo"};

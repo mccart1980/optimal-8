@@ -24,7 +24,7 @@ async function photoFromFile(file){
   return out;
  }finally{URL.revokeObjectURL(url);}
 }
-function ReferencePhoto({onSuggested,vision}){
+function ReferencePhoto({onSuggested,vision,acceptBlock}){
  const [photo,setPhoto]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),ref=useRef(null);
  useEffect(()=>{let live=true;window.storage?.get(PHYSIQUE_REFERENCE_KEY).then(r=>{if(live&&imageOK(r?.value))setPhoto(r.value)}).catch(()=>{});return()=>{live=false}},[]);
  const add=async f=>{if(!f)return;setBusy(true);setStatus("");try{const p=await photoFromFile(f);await window.storage.set(PHYSIQUE_REFERENCE_KEY,p);setPhoto(p);setStatus("Reference saved on this phone.");}catch(e){setStatus(e.message||"Picture could not be saved.");}finally{setBusy(false);}};
@@ -36,7 +36,7 @@ function ReferencePhoto({onSuggested,vision}){
   <input type="file" aria-label="Choose inspiration photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" ref={ref} hidden onChange={e=>{const f=e.target.files?.[0];e.target.value="";add(f)}}/>
   {photo?<Btn small c={C.ash} s={{width:"100%",marginTop:8}} dis={busy} on={remove}>REMOVE PHOTO</Btn>:null}
   <Note>Use a picture you have permission to use. It stays on this phone, not in exports or cloud backups.{vision?" It is only sent for AI interpretation if you explicitly agree below.":" Tell us which features you like below; the current build does not analyse photos automatically."}</Note>
-  <PhysiqueVisionPanel photo={photo} flow={vision} onAccept={onSuggested}/>
+  <PhysiqueVisionPanel photo={photo} flow={vision} onAccept={onSuggested} acceptBlock={acceptBlock}/>
   {status?<Note>{status}</Note>:null}
  </div>;
 }
@@ -60,10 +60,10 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete
   <Eye c={C.accent}>YOUR PHYSIQUE</Eye>
   <h2 style={{...dsp,fontSize:22,lineHeight:1.15,margin:"4px 0",color:C.chalk}}>Build towards your own ideal</h2>
   <Note>Choose a direction that supports performance and your own health. A reference is inspiration, not a promise to reproduce another person's body.</Note>
-  {adult?<ReferencePhoto vision={athlete?.age>=18?getNativeAccountRuntime()?.vision:null} onSuggested={({focus,direction})=>change({focus,goal:g.goal||(direction==="performance"?"performance":direction==="muscle"?"muscle":"")})}/>:<Note>For younger athletes, focus on skill, health and performance with a qualified coach. Appearance goals and photos are not used here.</Note>}
+  {adult?<ReferencePhoto vision={athlete?.age>=18?getNativeAccountRuntime()?.vision:null} acceptBlock={!g.goal?"Choose Build athletic muscle or Leaner and stronger below before copying this focus. Continuing without choosing a goal skips this suggestion; nothing has been saved.":g.goal==="performance"?"Performance first does not use appearance-based focus. Keep your current goal, or deliberately choose Build athletic muscle or Leaner and stronger below to use this suggestion. Your programme is unchanged.":""} onSuggested={({focus})=>change({focus})}/>:<Note>For younger athletes, focus on skill, health and performance with a qualified coach. Appearance goals and photos are not used here.</Note>}
   <Lab>What do you want to achieve?</Lab>
   <div style={{display:"grid",gap:8,margin:"8px 0 14px"}}>
-  {PHYSIQUE_GOALS.filter(([id])=>adult||id==="performance").map(([id,label,desc])=><button key={id} type="button" aria-pressed={g.goal===id} onClick={()=>change({goal:id})} style={selectStyle(g.goal===id)}>
+  {PHYSIQUE_GOALS.filter(([id])=>adult||id==="performance").map(([id,label,desc])=><button key={id} type="button" aria-pressed={g.goal===id} onClick={()=>change({goal:id,...(id==="performance"?{focus:[]}:null)})} style={selectStyle(g.goal===id)}>
      <strong style={{display:"block",fontSize:18}}>{label}</strong><span style={{display:"block",color:C.ash,lineHeight:1.35,marginTop:4}}>{desc}</span>
   </button>)}</div>
   {g.goal&&g.goal!=="performance"?<>
