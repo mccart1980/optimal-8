@@ -303,4 +303,7 @@ export const STUDIO_UNIFORM = Object.freeze({
   /* (brief 143) Seated hip march level 2 (Chat B): hands beside the knees, the straight right leg lifts the heel about 5 cm, holds 2 seconds, lowers */
   hip_march_2: clip("hip_march_2", "FRONT OF THE HIP / ABS",
     "Lift one heel 5 cm without leaning back, hold 2 seconds; hands beside your knees"),
+  /* (brief 144) Seated hip march level 1 (Chat B): hands beside the hips, the same leg lift as level 2 */
+  hip_march_1: clip("hip_march_1", "FRONT OF THE HIP / ABS",
+    "Lift one heel 5 cm without leaning back, hold 2 seconds; hands beside your hips"),
 });
