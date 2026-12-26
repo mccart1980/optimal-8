@@ -39,3 +39,76 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$keychain" >/dev/null
           unset PK_PASS KEYCHAIN_PASS
           echo 'PASS: synthetic PKCS12 imported with Apple Security and private key partition configured. No actual Apple credentials, signing certificate, or upload used.'
+      - name: Verify Xcode internal-only export support and safe diagnostic fixtures
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcodebuild -help > "$work/xcode-help.txt" 2>&1 || :
+          grep -A 5 -E '^[[:space:]]+(testFlightInternalTestingOnly|destination|provisioningProfiles|method) : ' "$work/xcode-help.txt"
+          grep -q 'testFlightInternalTestingOnly' "$work/xcode-help.txt"
+          grep -q 'app-store-connect' "$work/xcode-help.txt"
+          cat > "$work/diagnose.py" <<'PY'
+          import pathlib,re,sys,tempfile
+          work=pathlib.Path(sys.argv[1])
+          name=sys.argv[2]
+          assert name in ('upload','local-export')
+          files=[work/(name+'.log')]
+          for parent in (work,pathlib.Path(tempfile.gettempdir())):
+              for bundle in parent.glob('*.xcdistributionlogs'):
+                  if bundle.is_dir() and not bundle.is_symlink():
+                      files.extend(p for p in bundle.rglob('*') if p.is_file() and not p.is_symlink() and p.suffix in ('.log','.txt','.json','.plist'))
+          if len(sys.argv)>3 and sys.argv[3]=='fixture':
+              files=[work/(name+'.log')]
+          patterns={
+          'authentication_or_permission':r'(?i)not authorized|unauthorized|forbidden|authentication fail|could not authenticate|invalid.{0,15}(?:api key|issuer)|permission denied|insufficient.{0,15}(?:role|permission)|not permitted',
+          'network_transport':r'(?i)timed? out|connection refused|network connection|could not connect|unable to connect|network unavailable|service temporarily unavailable|server unavailable|http(?: status)?[ :=]+(?:50[0234]|429)',
+          'provisioning_or_certificate':r'(?i)(?:no|missing|invalid|expired|cannot find|not found).{0,70}(?:provisioning profile|signing certificate|signing identity)|profile.{0,100}(?:does not|doesn.t) (?:include|match)|code signing error',
+          'asset_icon':r'(?i)(?:missing|invalid|unacceptable|alpha channel|transparent).{0,120}(?:app(?: store)? icon|icon asset)|(?:app(?: store)? icon|icon asset).{0,120}(?:missing|invalid|alpha channel|transparent)',
+          'privacy':r'(?i)(?:missing|invalid|required).{0,100}(?:privacy manifest|usage description)|(?:privacy manifest|usage description).{0,100}(?:missing|invalid|required)',
+          'binary_or_sdk':r'(?i)invalid binary|invalid bundle|unsupported sdk|sdk version issue|invalid executable|unsupported architecture|bundle.{0,50}invalid|missing.{0,60}(?:arm64|architecture)',
+          'version_or_duplicate':r'(?i)duplicate.{0,60}build|(?:build|version).{0,70}(?:already exists|already been uploaded|must be higher)|previously used build number',
+          'entitlements':r'(?i)(?:invalid|missing|unsupported|not permitted).{0,70}entitlement|entitlement.{0,70}(?:invalid|missing|not permitted|does not match)',
+          'export_options':r'(?i)invalid export options|(?:exportoptions|export options).{0,100}(?:invalid|unsupported|missing)|no applicable export method',
+          'upload_rejected':r'(?i)asset validation failed|validation failed|upload failed|upload rejected|rejected by app store connect|delivery failed',
+          'account_agreements':r'(?i)(?:agreement|contract).{0,100}(?:expired|missing|not accepted|required)|pending agreement',
+          'archive_symbols':r'(?i)(?:missing|invalid|failed).{0,70}(?:dSYM|debug symbols)|(?:dSYM|debug symbols).{0,70}(?:missing|invalid|failed)',
+          }
+          domains=('IDEDistributionErrorDomain','IDEProvisioningErrorDomain','IDEFoundationErrorDomain','ITunesSoftwareServiceErrorDomain','AppStoreConnectAPIErrorDomain','NSURLErrorDomain','NSCocoaErrorDomain','DVTPortalServiceErrorDomain','DVTErrorDomain','IrisAPIErrorDomain','ITunesConnectionOperationErrorDomain')
+          cats=set(); codes=set(); named=set(); count=0
+          for p in dict.fromkeys(files):
+              if not p.is_file() or p.is_symlink(): continue
+              count+=1
+              if count>100: break
+              with p.open('rb') as f:
+                  raw=f.read(8*1024*1024).decode('utf-8','replace')
+              codes.update(re.findall(r'\bITMS-[0-9]{5}\b',raw))
+              for d in domains:
+                  if re.search(r'\b'+d+r'\b',raw): named.add(d)
+              for category,pattern in patterns.items():
+                  if re.search(pattern,raw): cats.add(category)
+          print('Safe failure diagnostics: stage='+name+'; inspected_files='+str(min(count,100)))
+          print('Apple error codes: '+(','.join(sorted(codes)) or 'none recognized'))
+          print('Xcode error domains: '+(','.join(sorted(named)) or 'none recognized'))
+          print('Error categories: '+(','.join(sorted(cats)) or 'unknown; raw logs retained only until runner cleanup'))
+          PY
+          python3 - "$work/diagnose.py" <<'PY'
+          import tempfile,pathlib,subprocess,sys
+          src=pathlib.Path(sys.argv[1]).read_text()
+          with tempfile.TemporaryDirectory() as t:
+           p=pathlib.Path(t)
+           fake=['SYNTHETIC_PRIVATE_KEY_SECRET_123','Authorization: Bearer FAKEJWT-DO-NOT-PRINT','-----BEGIN PRIVATE KEY-----','fakePass_67890','/private/path/UserName']
+           (p/'upload.log').write_text('\n'.join(fake)+'\nerror: ITMS-90717 Invalid App Store Icon: contains alpha channel\nError Domain=IDEDistributionErrorDomain\nHTTP status 502\nnot authorized\nasset validation failed')
+           result=subprocess.run([sys.executable,'-c',src,t,'upload','fixture'],text=True,capture_output=True,check=True).stdout
+           for secret in fake: assert secret not in result
+           for value in ['ITMS-90717','IDEDistributionErrorDomain','authentication_or_permission','asset_icon','network_transport','upload_rejected']: assert value in result,value
+           print(result)
+           (p/'upload.log').write_text('Authorization: Bearer completely unrelated secret\nunknown failure with confidential text')
+           result=subprocess.run([sys.executable,'-c',src,t,'upload','fixture'],text=True,capture_output=True,check=True).stdout
+           assert 'confidential' not in result and 'unknown' in result
+           print('PASS: synthetic credentials and raw confidential text absent from diagnostic output')
+          PY
