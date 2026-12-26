@@ -9,7 +9,7 @@ jobs:
   synthetic-import:
     if: ${{ github.repository == 'mccart1980/optimal-8' && github.ref == 'refs/heads/fighter-pkcs12-import-proof' && github.event_name == 'push' }}
     runs-on: macos-26-intel
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Generate synthetic-only identity and verify macOS PKCS12 import
         run: |
@@ -111,4 +111,47 @@ jobs:
            result=subprocess.run([sys.executable,'-c',src,t,'upload','fixture'],text=True,capture_output=True,check=True).stdout
            assert 'confidential' not in result and 'unknown' in result
            print('PASS: synthetic credentials and raw confidential text absent from diagnostic output')
+          PY
+      - name: Inspect exact candidate's unsigned device bundle metadata and Apple validation tool
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun altool --help > "$RUNNER_TEMP/altool-help.txt" 2>&1 || :
+          grep -i -A 3 -E '(validate-app|apiKey|apiIssuer|p8-file-path|output-format)' "$RUNNER_TEMP/altool-help.txt" | head -n 110 || :
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: fd21344a5fc7e3ece2525bace4bb35058c536b46
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify exact unsigned native device bundle metadata without signing credentials
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = fd21344a5fc7e3ece2525bace4bb35058c536b46
+          npm ci
+          npm run sync:ios
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/fighter-proof-data" -archivePath "$RUNNER_TEMP/FighterProof.xcarchive" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive > "$RUNNER_TEMP/unsigned-proof.log" 2>&1 || { tail -n 60 "$RUNNER_TEMP/unsigned-proof.log"; exit 1; }
+          python3 - "$RUNNER_TEMP/FighterProof.xcarchive/Products/Applications/App.app" <<'PY'
+          import pathlib,plistlib,subprocess,sys
+          app=pathlib.Path(sys.argv[1])
+          bundles=[app,*sorted(app.glob('PlugIns/*.appex')),*sorted(app.glob('Frameworks/*.framework'))]
+          keys=('CFBundleIdentifier','CFBundleExecutable','CFBundleShortVersionString','CFBundleVersion','CFBundlePackageType','UIRequiredDeviceCapabilities','MinimumOSVersion','CFBundleSupportedPlatforms','UIDeviceFamily','DTSDKName','DTXcode','DTXcodeBuild','CFBundleIconName','CFBundleIcons','NSExtension')
+          for b in bundles:
+              info=plistlib.loads((b/'Info.plist').read_bytes())
+              print('---',b.name,'---')
+              for k in keys:
+                  val=info.get(k)
+                  if k=='NSExtension' and isinstance(val,dict):val=val.get('NSExtensionPointIdentifier')
+                  print(k,repr(val))
+              e=b/info['CFBundleExecutable']
+              a=subprocess.check_output(['lipo','-archs',str(e)],text=True).strip()
+              print('Architectures:',a)
+              print('Privacy manifest exists:',(b/'PrivacyInfo.xcprivacy').is_file())
+          print('Total app file bytes:',sum(f.stat().st_size for f in app.rglob('*') if f.is_file()))
+          print('Unsigned exact candidate only; no Apple API or upload attempted.')
           PY
