@@ -120,7 +120,7 @@ jobs:
           grep -i -A 3 -E '(validate-app|apiKey|apiIssuer|p8-file-path|output-format)' "$RUNNER_TEMP/altool-help.txt" | head -n 110 || :
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: fd21344a5fc7e3ece2525bace4bb35058c536b46
+          ref: 91837c2f2971ad0b15f923f70c26fa388f89b8b9
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
@@ -129,7 +129,7 @@ jobs:
       - name: Verify exact unsigned native device bundle metadata without signing credentials
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = fd21344a5fc7e3ece2525bace4bb35058c536b46
+          test "$(git rev-parse HEAD)" = 91837c2f2971ad0b15f923f70c26fa388f89b8b9
           npm ci
           npm run sync:ios
           if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
@@ -152,6 +152,17 @@ jobs:
               a=subprocess.check_output(['lipo','-archs',str(e)],text=True).strip()
               print('Architectures:',a)
               print('Privacy manifest exists:',(b/'PrivacyInfo.xcprivacy').is_file())
+          from pathlib import Path
+          main=plistlib.loads((app/'Info.plist').read_bytes())
+          assert main['NSHealthShareUsageDescription']=='Show your latest resting heart rate, heart rate variability and body weight in Fighter. These readings stay on this phone and are not automatically added to your training records or uploaded.'
+          assert main['NSHealthUpdateUsageDescription']=='Optimal Fighter uses Apple Health, with your permission, to show your recovery indicators. This version only reads Health data and does not write or change it.'
+          ent=plistlib.loads(Path('ios/App/App/App.entitlements').read_bytes())
+          assert ent=={'com.apple.developer.healthkit':True}
+          swift=Path('ios/App/App/FighterHealthPlugin.swift').read_text()
+          assert 'store.requestAuthorization(toShare:[],read:kinds)' in swift
+          assert all(t in swift for t in ('.restingHeartRate,','.heartRateVariabilitySDNN,','.bodyMass,'))
+          assert 'store.save(' not in swift and 'store.delete(' not in swift
+          print('PASS: exact packaged HealthKit purpose strings, unchanged read-only authorization and source entitlement, no save/delete; marketing/build unchanged.')
           print('Total app file bytes:',sum(f.stat().st_size for f in app.rglob('*') if f.is_file()))
           print('Unsigned exact candidate only; no Apple API or upload attempted.')
           PY
