@@ -60,10 +60,10 @@ export function QuickStartGuide({onNavigate}){
   </div>)}</div>
  </section>;
 }
-export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
+export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl }) {
   const native=import.meta.env.MODE==="native",total=native?6:4;
   const [step, setStep] = useState(0);
-  const [profile,setProfile]=useState({start:st.start||currentMonday(),breaks:st.breaks||["09:00","12:30"],boxDays:st.boxDays||{},measurementMode:measurementMode(st)||"none"});
+  const [profile,setProfile]=useState({start:st.start||currentMonday(),breaks:st.breaks||["09:00","12:30"],boxDays:st.boxDays||{},gymStartTime:st.gymStartTime||"",measurementMode:measurementMode(st)||"none"});
   const [accountOpen,setAccountOpen]=useState(false);
   const accountRuntime=native?getNativeAccountRuntime():null;
   const [run, setRun] = useState("spp");
@@ -148,7 +148,9 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
             <P>Choose when your programme starts and how the training day fits your routine. Your programme's exercises and progression stay as written.</P>
             <div style={{background:C.card,border:"1px solid "+C.line,borderRadius:RAD.l,padding:16}}>
               <label style={{display:"block"}}><Lab>Programme starts on Monday</Lab><input aria-label="Programme starts on Monday" type="date" min={currentMonday()} value={profile.start} onChange={e=>setProfile({...profile,start:e.target.value})} style={{width:"100%",minHeight:52,fontSize:18,color:C.chalk,background:C.raise,border:"1px solid "+C.line,borderRadius:RAD.s,padding:8,boxSizing:"border-box"}}/></label>
-              <Note>Pick this Monday or a future Monday. The session start time can be changed on Today.</Note>
+              <Note>Pick this Monday or a future Monday.</Note>
+              <label style={{display:"block",marginTop:12}}><Lab>Usual gym start time (optional)</Lab><input aria-label="Usual gym start time" type="time" value={profile.gymStartTime} onChange={e=>setProfile({...profile,gymStartTime:e.target.value})} style={{width:"100%",minHeight:52,fontSize:18,color:C.chalk,background:C.raise,border:"1px solid "+C.line,borderRadius:RAD.s,padding:8,boxSizing:"border-box"}}/></label>
+              <Note>Leave blank for flexible training. You can set a different time directly on any workout.</Note>
               <Lab>Usual meal or work breaks</Lab>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
                 {profile.breaks.map((v,i)=><label key={i} style={{...bdy,fontSize:14,color:C.ash}}>Break {i+1}<input aria-label={"Meal break "+(i+1)} type="time" value={v} onChange={e=>setProfile({...profile,breaks:profile.breaks.map((x,j)=>i===j?e.target.value:x)})} style={{width:"100%",minHeight:48,fontSize:18,color:C.chalk,background:C.raise,border:"1px solid "+C.line,borderRadius:RAD.s,padding:6,boxSizing:"border-box"}}/></label>)}
@@ -200,6 +202,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
               <Lab>Bells and pips on the timers</Lab>
               <Seg opts={[["on", "ON"], ["off", "OFF"]]} val={st.sound === false ? "off" : "on"} on={(v) => upd({ sound: v === "on" })} />
             </div>
+            {native?<><Note>Boxing signals are on by default; spoken instructions are optional and off. On compatible iPhones the running timer appears on the Lock Screen.</Note>{alertsControl}</>:null}
             <Note>AUTO follows the phone: light when the phone is light, dark when it goes dark.</Note>
             {native?<QuickStartGuide/>:null}
             <div style={{ flex: 1, minHeight: 18 }} />

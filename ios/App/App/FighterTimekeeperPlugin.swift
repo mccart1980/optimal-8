@@ -15,12 +15,16 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "schedulePlan", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancelEnd", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "playCue", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "speechVoices", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "speakInstruction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stopSpeech", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "impact", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise)
     ]
     private let alertID = "fighter.timer.end"
     private var timerAlertIDs:[String] { [alertID]+(0..<48).map{"fighter.timer.boundary."+String($0)} }
     private var players: [AVAudioPlayer] = []
+    private let speech=AVSpeechSynthesizer()
     private var hapticGeneration = 0
     private func allowed(_ settings: UNNotificationSettings) -> Bool {
         settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional || settings.authorizationStatus == .ephemeral
@@ -57,7 +61,7 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
     }
     @objc func schedulePlan(_ call: CAPPluginCall) {
         guard let raw=call.getArray("alerts"),raw.count<=48 else {call.reject("Invalid timer alert plan.");return}
-        let allowedKinds:Set<String>=["rest-end","timer-end","round-start","round-end"]
+        let allowedKinds:Set<String>=["rest-end","timer-end","round-start","round-end","segment-change","clacker","steel-tick"]
         var events:[(Double,String)]=[]
         for value in raw {
             guard let item=value as? [String:Any],let at=item["at"] as? Double,at.isFinite,
@@ -68,14 +72,14 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
         center.removePendingNotificationRequests(withIdentifiers:timerAlertIDs)
         center.getNotificationSettings { settings in
             guard self.allowed(settings) else {call.resolve(["scheduled":false]);return}
-            let descriptions=["rest-end":"Rest over.","timer-end":"Timer complete.","round-start":"Round starts.","round-end":"Round over."]
+            let descriptions=["rest-end":"Rest over.","timer-end":"Timer complete.","round-start":"Round starts.","round-end":"Round over.","segment-change":"Next part.","clacker":"Ten seconds left.","steel-tick":"Get ready."]
             func add(_ index:Int,_ count:Int) {
                 if index>=events.count {call.resolve(["scheduled":count>0,"count":count]);return}
                 let (at,kind)=events[index],delay=at/1000-Date().timeIntervalSince1970
                 guard delay>0 else {add(index+1,count);return}
                 let content=UNMutableNotificationContent()
-                content.title="Optimal Fighter";content.body=descriptions[kind] ?? "Timer."
-                let filename=kind=="timer-end" ? "TimerDoneBell.caf" : kind=="round-end" ? "TimerRoundBell.caf" : "TimerBell.caf"
+                content.title="Optimal Fighter";content.body=descriptions[kind] ?? "Timer.";content.threadIdentifier="fighter.timer"
+                let filename=kind=="clacker" ? "TimerClacker.caf" : kind=="steel-tick" ? "TimerSteel.caf" : kind=="timer-end" ? "TimerDoneBell.caf" : kind=="round-end" ? "TimerRoundBell.caf" : "TimerBell.caf"
                 content.sound=settings.soundSetting == .enabled ? UNNotificationSound(named:UNNotificationSoundName(rawValue:filename)) : nil
                 let request=UNNotificationRequest(identifier:"fighter.timer.boundary."+String(index),content:content,trigger:UNTimeIntervalNotificationTrigger(timeInterval:max(1,delay),repeats:false))
                 center.add(request){error in
@@ -113,6 +117,49 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["started":true,"outputVolume":Double(audio.outputVolume)])
             } catch {call.reject("Native sound unavailable.")}
         }
+    }
+    private func englishVoices() -> [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices().filter { voice in
+            guard voice.language.lowercased().hasPrefix("en-") else { return false }
+            if #available(iOS 17.0, *), voice.voiceTraits.contains(.isPersonalVoice) { return false }
+            return true
+        }.sorted { a,b in
+            if a.language==b.language && a.quality != b.quality { return a.quality.rawValue>b.quality.rawValue }
+            if a.language != b.language { return a.language<b.language }
+            return a.name<b.name
+        }
+    }
+    @objc func speechVoices(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let voices=self.englishVoices().map { v in ["id":v.identifier,"name":v.name,"language":v.language,"quality":v.quality.rawValue] as [String:Any] }
+            call.resolve(["voices":voices])
+        }
+    }
+    @objc func speakInstruction(_ call: CAPPluginCall) {
+        guard let text=call.getString("text"),!text.isEmpty,text.count<=240 else {call.reject("Invalid spoken instruction.");return}
+        DispatchQueue.main.async {
+            do {
+                let voices=self.englishVoices()
+                let voice=voices.first{$0.identifier==call.getString("voice")} ?? voices.first{$0.language=="en-GB"} ?? voices.first
+                guard let voice=voice else {call.reject("No English voice is available.");return}
+                let loud=call.getBool("loud")==true, audio=AVAudioSession.sharedInstance()
+                try audio.setCategory(loud ? .playback : .ambient,mode:.default,options:loud ? [.mixWithOthers] : [])
+                try audio.setActive(true)
+                self.speech.stopSpeaking(at:.immediate)
+                let utterance=AVSpeechUtterance(string:text);utterance.voice=voice
+                switch call.getString("style") {
+                case "conversational": utterance.rate=AVSpeechUtteranceDefaultSpeechRate*0.90;utterance.pitchMultiplier=1.0
+                case "intense": utterance.rate=AVSpeechUtteranceDefaultSpeechRate*1.10;utterance.pitchMultiplier=0.88
+                default: utterance.rate=AVSpeechUtteranceDefaultSpeechRate*1.02;utterance.pitchMultiplier=1.04
+                }
+                utterance.volume=1.0
+                self.speech.speak(utterance)
+                call.resolve(["started":true])
+            } catch { call.reject("Spoken instruction unavailable.") }
+        }
+    }
+    @objc func stopSpeech(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { self.speech.stopSpeaking(at:.immediate);call.resolve() }
     }
     @objc func impact(_ call: CAPPluginCall) {
         guard let pulses=call.getArray("pattern",Int.self), !pulses.isEmpty, pulses.count<=9,

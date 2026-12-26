@@ -12,6 +12,9 @@ export const queueEndAlert=makeEndAlertQueue(native);
 export const requestTimerAlerts=()=>native.requestPermission();
 export const timerAlertPermission=()=>native.permission();
 export const playNativeCue=(name,loud)=>native.playCue({name,loud});
+export const listNativeSpeechVoices=()=>native.speechVoices();
+export const speakNativeInstruction=(text,voice,loud,style="motivational")=>native.speakInstruction({text,voice,loud,style});
+export const stopNativeSpeech=()=>native.stopSpeech();
 export const nativeImpact=(pattern)=>native.impact({pattern:Array.isArray(pattern)?pattern:[pattern]});
 export const nativeKeepAwake=(enabled)=>native.keepAwake({enabled});
 export function makeSerialNativeQueue(fn){

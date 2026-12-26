@@ -65,7 +65,7 @@ describe("native timer on real app relaunch",()=>{
    const now=Date.parse("2026-12-21T06:00:00Z");
    vi.clearAllMocks();
    await boot({version:1,endAt:now+18000,timer:{steps:[{s:60,t:"r",l:"REST"}],i:0,left:50,run:true,title:"PRIVATE EXERCISE",kind:"rest",done:false}},now,{sound:true,nativeLiveClock:true});
-   await waitFor(()=>expect(queueTimerAlerts).toHaveBeenCalledWith([{at:now+18000,kind:"rest-end"}]));
+   await waitFor(()=>expect(queueTimerAlerts).toHaveBeenCalledWith([{at:now+8000,kind:"clacker"},{at:now+15000,kind:"steel-tick"},{at:now+16000,kind:"steel-tick"},{at:now+17000,kind:"steel-tick"},{at:now+18000,kind:"rest-end"}]));
    await waitFor(()=>expect(queueLiveActivity).toHaveBeenCalledWith({active:true,paused:false,rest:true,remaining:18,endAt:now+18000}));
  });
  it("reopens a saved rest clock at the actual remaining time",async()=>{

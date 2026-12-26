@@ -19,7 +19,7 @@ jobs:
       - name: Check production security advisories
         run: npm audit --omit=dev --audit-level=high
       - name: Verify app restore and storage transactions
-        run: npx vitest run src/native-storage.test.js src/native-restore-ui.test.jsx src/native-timer-state.test.js src/native-timekeeper.test.js src/native-timer-ui.test.jsx src/circuits.test.jsx src/sound.test.js src/every-timer.test.js src/native-account-ui.test.jsx src/native-health.test.jsx src/native-athlete-setup.test.jsx src/native-beta-upgrade.test.jsx src/athlete-identity.test.js src/measurement-options.test.jsx src/physique-goal.test.js src/physique-goal-ui.test.jsx src/physique-vision-ui.test.jsx src/physique-accessories.test.js src/physique-accessories-ui.test.jsx src/native-privacy.test.jsx src/theme.test.js
+        run: npx vitest run src/native-storage.test.js src/native-restore-ui.test.jsx src/native-reset-ui.test.jsx src/native-voice-ui.test.jsx src/native-session-time.test.jsx src/native-timer-state.test.js src/native-timekeeper.test.js src/native-timer-ui.test.jsx src/circuits.test.jsx src/sound.test.js src/every-timer.test.js src/native-account-ui.test.jsx src/native-health.test.jsx src/native-athlete-setup.test.jsx src/native-beta-upgrade.test.jsx src/athlete-identity.test.js src/measurement-options.test.jsx src/physique-goal.test.js src/physique-goal-ui.test.jsx src/physique-vision-ui.test.jsx src/physique-accessories.test.js src/physique-accessories-ui.test.jsx src/native-privacy.test.jsx src/theme.test.js
       - name: Verify local synthetic accounts and conflict-safe backups
         run: npm run test:accounts
       - name: Verify synthetic model request, consent and quota
@@ -46,6 +46,11 @@ jobs:
           test -s dist-native/uniform/getup_2-u1/side.mp4
           cmp public/uniform/getup_2-u1/quarter.mp4 ios/App/App/public/uniform/getup_2-u1/quarter.mp4
           cmp public/uniform/getup_2-u1/side.mp4 ios/App/App/public/uniform/getup_2-u1/side.mp4
+          for folder in pigeon-u1 hip_march_1-u1 hip_march_2-u1; do
+            for angle in quarter side; do
+              cmp "public/uniform/$folder/$angle.mp4" "ios/App/App/public/uniform/$folder/$angle.mp4"
+            done
+          done
           du -sh dist-native ios/App/App/public
       - name: Compile unsigned iOS simulator app
         run: |
@@ -90,24 +95,24 @@ jobs:
           sleep 8
           xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/native-proof/relaunch.png"
           xcrun simctl shutdown "$DEVICE"
-      - name: Prove in-place upgrade from the installed second beta
+      - name: Prove in-place upgrade from the installed third beta
         run: |
           set -euo pipefail
-          OLD=7b448cde3592e7ba23c9e2d7846910690a2d54a0
+          OLD=e9a0d050e7306498b8acb1d71326c4c00e0655d6
           NEXT="$RUNNER_TEMP/fighter-iphone/Build/Products/Debug-iphonesimulator/App.app"
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$NEXT/Info.plist")" = 3
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$NEXT/PlugIns/TimerWidget.appex/Info.plist")" = 3
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$NEXT/Info.plist")" = 4
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$NEXT/PlugIns/TimerWidget.appex/Info.plist")" = 4
           git fetch --depth=1 origin "$OLD"
-          git worktree add --detach "$RUNNER_TEMP/fighter-beta2" "$OLD"
-          pushd "$RUNNER_TEMP/fighter-beta2"
+          git worktree add --detach "$RUNNER_TEMP/fighter-beta3" "$OLD"
+          pushd "$RUNNER_TEMP/fighter-beta3"
           test "$(git rev-parse HEAD)" = "$OLD"
           cmp package-lock.json "$GITHUB_WORKSPACE/package-lock.json"
           npm ci
           npm run sync:ios
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/fighter-beta2-build" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/beta2-xcode.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/beta2-xcode.log"; exit 1; }
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/fighter-beta3-build" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/beta3-xcode.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/beta3-xcode.log"; exit 1; }
           popd
-          PRIOR="$RUNNER_TEMP/fighter-beta2-build/Build/Products/Debug-iphonesimulator/App.app"
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PRIOR/Info.plist")" = 2
+          PRIOR="$RUNNER_TEMP/fighter-beta3-build/Build/Products/Debug-iphonesimulator/App.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PRIOR/Info.plist")" = 3
           DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];print(next(x["udid"] for k,v in sorted(d.items(),reverse=True) for x in v if x.get("isAvailable") and "iPhone" in x["name"]))')"
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
@@ -125,13 +130,13 @@ jobs:
           st=json.loads(v["values"]["o8s-settings"])
           assert st["welcome"] is True
           inputs={"booked":False,"spp":True}
-          st.update({"welcome":False,"start":"2026-12-21","v12":True,"v16":True,"plans":[{"from":"2026-12-21","made":"2026-12-21","inputs":inputs}],"season":inputs,"measurementMode":"both","sound":True,"soundMode":"mix","athleteProfile":{"gender":"male","heightUnit":"ft-in","weightUnit":"lb","age":35,"height":180.3,"weight":80.25,"discipline":"boxing","experience":"experienced","compete":True,"category":"Middleweight","limit":76}})
+          st.update({"welcome":False,"start":"2026-12-21","v12":True,"v16":True,"plans":[{"from":"2026-12-21","made":"2026-12-21","inputs":inputs}],"season":inputs,"measurementMode":"both","sound":True,"soundMode":"loud","athleteProfile":{"gender":"male","heightUnit":"ft-in","weightUnit":"lb","age":35,"height":180.3,"weight":80.25,"discipline":"boxing","experience":"experienced","compete":True,"category":"Middleweight","limit":76}})
           v["values"]["o8s-settings"]=json.dumps(st)
           v["values"]["o8s-log"]=json.dumps({"mSw1-mon-squat":{"d":"2026-12-21","sets":[{"w":"100","r":"5","ok":True,"loggedAt":1797890000000}]}})
           v["values"]["o8s-notes"]=json.dumps({"synthetic":"memo"})
           p.write_text(json.dumps(v))
           PY
-          # Install build 3 over build 2; the app container must survive.
+          # Install build 4 over build 3; the app container must survive.
           xcrun simctl install "$DEVICE" "$NEXT"
           DATA2="$(xcrun simctl get_app_container "$DEVICE" com.optimalfighter.training data)"
           test -d "$DATA2"
@@ -147,7 +152,7 @@ jobs:
           assert st["athleteProfile"]["height"]==180.3 and st["athleteProfile"]["weight"]==80.25 and st["athleteProfile"]["gender"]=="male" and st["athleteProfile"]["heightUnit"]=="ft-in" and st["athleteProfile"]["weightUnit"]=="lb"
           assert json.loads(v["values"]["o8s-log"])=={"mSw1-mon-squat":{"d":"2026-12-21","sets":[{"w":"100","r":"5","ok":True,"loggedAt":1797890000000}]}}
           assert json.loads(v["values"]["o8s-notes"])=={"synthetic":"memo"}
-          print("PASS installed version 3 over actual version 2; app container, old profile, device preference, logged set and memo survived")
+          print("PASS installed version 4 over actual version 3; app container, old profile, device preference, logged set and memo survived")
           PY
           xcrun simctl shutdown "$DEVICE"
       - name: Keep concise build evidence

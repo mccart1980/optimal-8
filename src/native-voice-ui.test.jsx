@@ -1,0 +1,20 @@
+import React from 'react';
+import {it,expect,afterEach,vi} from 'vitest';
+import {render,screen,cleanup,fireEvent,waitFor,within} from '@testing-library/react';
+import App from './App.jsx';
+import {createNativeStorage} from './native-storage.js';
+import {visibleTabs,openSettingsSection} from './revised-test-navigation.jsx';
+import {listNativeSpeechVoices,speakNativeInstruction,queueLiveActivity} from './native-timekeeper.js';
+const saved=window.storage;
+vi.mock('./native-timekeeper.js',()=>({queueEndAlert:vi.fn(async()=>{}),queueTimerAlerts:vi.fn(async()=>{}),queueLiveActivity:vi.fn(async()=>{}),nativeKeepAwake:vi.fn(async()=>{}),nativeImpact:vi.fn(async()=>{}),playNativeCue:vi.fn(async()=>({started:true,outputVolume:1})),listNativeSpeechVoices:vi.fn(async()=>({voices:[{id:'british',name:'British voice',language:'en-GB',quality:2},{id:'american',name:'American voice',language:'en-US',quality:1}]})),speakNativeInstruction:vi.fn(async()=>({started:true})),stopNativeSpeech:vi.fn(async()=>{}),timerAlertPermission:vi.fn(async()=>({enabled:false})),requestTimerAlerts:vi.fn(async()=>({enabled:true}))}));
+afterEach(()=>{cleanup();window.storage=saved;vi.useRealTimers();vi.unstubAllEnvs();vi.clearAllMocks();});
+it('offers installed iPhone voices and coaching styles, previews choice, saves without implicitly enabling speech',async()=>{
+ vi.stubEnv('MODE','native');vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(2026,11,21,15));
+ const inputs={booked:false,spp:true};const disk={'o8s-migrated':'true','o8s-settings':JSON.stringify({start:'2026-12-21',v12:true,v16:true,welcome:false,sound:true,plans:[{from:'2026-12-21',made:'2026-12-21',inputs}],season:inputs})};
+ window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);render(<App/>);await waitFor(()=>expect(screen.queryByText('LOADING…')).not.toBeInTheDocument());
+ fireEvent.click(within(visibleTabs()).getByRole('button',{name:'More'}));fireEvent.click(within(screen.getByTestId('more-menu')).getByRole('button',{name:'Settings'}));openSettingsSection('sound');
+ const voice=await screen.findByRole('combobox',{name:'Timer voice'});await waitFor(()=>expect(listNativeSpeechVoices).toHaveBeenCalled());await waitFor(()=>expect(within(voice).getByText(/British voice/)).toBeTruthy());
+ fireEvent.change(voice,{target:{value:'british'}});fireEvent.click(screen.getByRole('button',{name:'Intense fight coach'}));fireEvent.click(screen.getByRole('button',{name:'PREVIEW VOICE'}));await waitFor(()=>expect(speakNativeInstruction).toHaveBeenCalledWith('Round one. Focus. Strong and explosive. Work!','british',true,'intense'));
+ await waitFor(()=>expect(JSON.parse(disk['o8s-settings'])).toMatchObject({spokenVoice:'british',spokenStyle:'intense'}));expect(JSON.parse(disk['o8s-settings']).spokenCues).not.toBe(true);
+ openSettingsSection('cycle');fireEvent.click(within(document.getElementById('set-cycle')).getByRole('button',{name:'0:30'}));fireEvent.click(within(document.getElementById('set-cycle')).getByRole('button',{name:'START 0:30 REST'}));await waitFor(()=>expect(queueLiveActivity).toHaveBeenCalledWith(expect.objectContaining({active:true})));expect(speakNativeInstruction).toHaveBeenCalledTimes(1);
+},30000);

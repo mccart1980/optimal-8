@@ -25,18 +25,29 @@ export function timerEndAt(timer,phaseEnd) {
 // the OS can play the exact second-by-second foreground sequence under Focus.
 export function nativeTimerAlerts(timer,phaseEnd,rounds,now=Date.now()){
  if(!timer?.run||!Number.isFinite(phaseEnd)||!Array.isArray(timer.steps)||timer.i>=timer.steps.length)return [];
- const alerts=[],inRound=p=>!!p&&(p.t==="w"||!!p.inR);
+ const boundaries=[],cues=[],inRound=p=>!!p&&(p.t==="w"||!!p.inR);
  let at=phaseEnd;
+ const add=(list,at,kind)=>{if(at>now)list.push({at,kind});};
  for(let i=timer.i;i<timer.steps.length;i++){
   const current=timer.steps[i],next=timer.steps[i+1];
-  if(at>now){
-    if(!next)alerts.push({at,kind:timer.kind==="rest"?"rest-end":"timer-end"});
-    else if(rounds&&inRound(current)!==inRound(next))alerts.push({at,kind:inRound(next)?"round-start":"round-end"});
+  // Use only real round boundaries for multi-part rounds, not every burst.
+  const edge=!next||!rounds||inRound(current)!==inRound(next);
+  if(edge){
+   let length=current.s;
+   if(rounds&&inRound(current))for(let k=i-1;k>=0&&inRound(timer.steps[k]);k--)length+=timer.steps[k].s;
+   if(length>=30||(timer.kind==="rest"&&current.t==="r"&&length>=10))add(cues,at-10000,"clacker");
+   if(current.s>=10)for(const seconds of [3,2,1])add(cues,at-seconds*1000,"steel-tick");
+   if(!next)add(boundaries,at,timer.kind==="rest"?"rest-end":"timer-end");
+   else if(rounds)add(boundaries,at,inRound(next)?"round-start":"round-end");
+   else add(boundaries,at,"segment-change");
   }
   if(next)at+=next.s*1000;
  }
- // Bound the number of pending notifications and always retain the finish.
- return alerts.length>48?[...alerts.slice(0,47),alerts.at(-1)]:alerts;
+ // Preserve all boundary bells that fit, especially the final finish.
+ // Extra cues use only the remaining notification slots. iOS controls
+ // notification delivery, so exact timing with the screen locked is best effort.
+ const keep=boundaries.length>48?[...boundaries.slice(0,47),boundaries.at(-1)]:boundaries;
+ return [...keep,...cues.slice(0,48-keep.length)].sort((a,b)=>a.at-b.at);
 }
 export function nativeActivityState(timer,phaseEnd,enabled,now=Date.now()){
  if(!enabled||!timer||timer.done||!Array.isArray(timer.steps)||timer.i>=timer.steps.length)return {active:false};

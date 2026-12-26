@@ -29,14 +29,21 @@ describe("native timer absolute deadline",()=>{
 
 describe("native background fallback and private Live Activity",()=>{
  const t={steps:[{s:30,t:"w"},{s:10,t:"r",inR:true},{s:20,t:"w"},{s:10,t:"r"},{s:30,t:"w"}],i:0,left:30,run:true,done:false,kind:"sim",title:"Private athlete notes"};
- it("only schedules boxing round edges and final finish, not each internal burst",()=>{
-  expect(nativeTimerAlerts(t,start+30000,true,start)).toEqual([
-    {at:start+60000,kind:"round-end"},{at:start+70000,kind:"round-start"},{at:start+100000,kind:"timer-end"}
-  ]);
+ it("schedules boxing cues and final finish, not internal burst boundaries",()=>{
+  const alerts=nativeTimerAlerts(t,start+30000,true,start);
+  expect(alerts.filter(x=>!["clacker","steel-tick"].includes(x.kind))).toEqual([{at:start+60000,kind:"round-end"},{at:start+70000,kind:"round-start"},{at:start+100000,kind:"timer-end"}]);
+  expect(alerts).toContainEqual({at:start+50000,kind:"clacker"});
+  for(const sec of [57,58,59])expect(alerts).toContainEqual({at:start+sec*1000,kind:"steel-tick"});
  });
  it("does not schedule past alerts or paused timers",()=>{
-  expect(nativeTimerAlerts(t,start+30000,true,start+65000)).toEqual([{at:start+70000,kind:"round-start"},{at:start+100000,kind:"timer-end"}]);
+  const alerts=nativeTimerAlerts(t,start+30000,true,start+65000);
+  expect(alerts.every(x=>x.at>start+65000)).toBe(true);
+  expect(alerts.filter(x=>!["clacker","steel-tick"].includes(x.kind))).toEqual([{at:start+70000,kind:"round-start"},{at:start+100000,kind:"timer-end"}]);
   expect(nativeTimerAlerts({...t,run:false},0,true,start)).toEqual([]);
+ });
+ it("schedules a 60-second rest with all five cues at expected deadlines",()=>{
+  const rest={kind:"rest",run:true,i:0,steps:[{s:60,t:"r"}]};
+  expect(nativeTimerAlerts(rest,start+60000,false,start)).toEqual([{at:start+50000,kind:"clacker"},{at:start+57000,kind:"steel-tick"},{at:start+58000,kind:"steel-tick"},{at:start+59000,kind:"steel-tick"},{at:start+60000,kind:"rest-end"}]);
  });
  it("caps pending notifications but preserves final completion",()=>{
   const steps=Array.from({length:120},(_,i)=>({s:10,t:i%2?"r":"w"}));

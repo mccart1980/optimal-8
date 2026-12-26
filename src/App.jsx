@@ -1354,12 +1354,14 @@ export const timerSteps = (kind, o) => steps(kind, o);
 export const SAY_AFTER = 1300;
 /* the sound found off this many looks running (a fifth of a second each) before the timer says so: never a flicker as the phone starts it */
 export const MUTE_AFTER = 3;
-function useTimer(sound,liveClock) {
+function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle) {
   const [t, setT] = useState(null);
   const [open, setOpen] = useState(false);
   const cueEnabled=sound||!!t?.soundTest;
   const [nativeTimerReady,setNativeTimerReady] = useState(import.meta.env.MODE !== "native");
   const tRef = useRef(null), endRef = useRef(0), beepRef = useRef(""), warnRef = useRef(""), runRef = useRef(0), sayRef = useRef(0), muteRef = useRef(0);
+  const wipeRef=useRef(false), syncGeneration=useRef(0), speechGeneration=useRef(0);
+  const [syncEpoch,setSyncEpoch]=useState(0);
   useEffect(() => { tRef.current = t; }, [t]);
   const recover = useCallback((snapshot) => {
     const result=recoverNativeTimer(snapshot,Date.now());
@@ -1381,33 +1383,41 @@ function useTimer(sound,liveClock) {
     (async()=>{
       const snapshot=await load(NATIVE_TIMER_KEY,null);
       if(!active)return;
-      if(!tRef.current && recover(snapshot))setOpen(snapshot.timer.kind!=="rest");
+      if(!wipeRef.current && !tRef.current && recover(snapshot))setOpen(snapshot.timer.kind!=="rest");
       setNativeTimerReady(true);
     })();
-    const resume=()=>{if(document.visibilityState==="visible" && tRef.current?.run)recover(nativeTimerSnapshot(tRef.current,endRef.current));};
+    const resume=()=>{if(!wipeRef.current && document.visibilityState==="visible" && tRef.current?.run)recover(nativeTimerSnapshot(tRef.current,endRef.current));};
     document.addEventListener("visibilitychange",resume);
     return()=>{active=false;document.removeEventListener("visibilitychange",resume);};
   },[recover]);
   useEffect(()=>{
-    if(import.meta.env.MODE!=="native"||!nativeTimerReady)return;
+    const generation=++syncGeneration.current;
+    if(import.meta.env.MODE!=="native"||!nativeTimerReady||wipeRef.current)return;
     if(!t)save(NATIVE_TIMER_KEY,null);
     else save(NATIVE_TIMER_KEY,nativeTimerSnapshot(t,endRef.current));
     import("./native-timekeeper.js").then(({queueTimerAlerts,queueLiveActivity})=>{
+      if(generation!==syncGeneration.current||wipeRef.current)return;
       const alerts=sound&&!t?.soundTest?nativeTimerAlerts(t,endRef.current,BELL_KINDS.includes(t?.kind)):[];
       const state=nativeActivityState(t,endRef.current,liveClock===true);
       return Promise.all([queueTimerAlerts(alerts),queueLiveActivity(state)]);
     }).catch(()=>{});
     // Running clocks only write on a phase/control change, not each visual second.
-  },[nativeTimerReady,t?.i,t?.run,t?.done,t?.steps,t?.run?null:t?.left,t?.title,sound,liveClock]);
+  },[nativeTimerReady,t?.i,t?.run,t?.done,t?.steps,t?.run?null:t?.left,t?.title,sound,liveClock,syncEpoch]);
 
   /* the parts of a timer are said out loud as they start: on a timer of rounds, as each round starts and ends and at its minutes; on any other, each part of 10 seconds or more */
-  const say = useCallback((text) => { if (!sound) return; clearTimeout(sayRef.current);
+  const say = useCallback((text) => { if (!sound || !spokenCues) return; clearTimeout(sayRef.current);
+    const generation=++speechGeneration.current;
     sayRef.current = setTimeout(() => { sayRef.current = 0; try {
-      const sy = window.speechSynthesis; if (!sy || typeof SpeechSynthesisUtterance === "undefined") return;
-      sy.cancel(); const u = new SpeechSynthesisUtterance(String(text || "").replace(/\bRD\b/g, "ROUND").replace(/\bMIN\b/g, "MINUTE").replace(/·/g, ",").replace(/ — /g, ", ").toLowerCase()); u.rate = 1.05; sy.speak(u);
-    } catch (e) {} }, SAY_AFTER); }, [sound]);
+      const words=String(text || "").replace(/\bRD\b/g,"ROUND").replace(/\bMIN\b/g,"MINUTE").replace(/·/g,", ").replace(/ — /g,", ").toLowerCase().slice(0,240);
+      if(import.meta.env.MODE==="native"){
+        import("./native-timekeeper.js").then(({speakNativeInstruction})=>{if(generation===speechGeneration.current&&!wipeRef.current)return speakNativeInstruction(words,spokenVoice||"",speechLoud,spokenStyle||"motivational");}).catch(()=>{});return;
+      }
+      const sy=window.speechSynthesis;if(!sy||typeof SpeechSynthesisUtterance==="undefined")return;
+      sy.cancel();const u=new SpeechSynthesisUtterance(words);u.rate=1.05;sy.speak(u);
+    } catch(e){} }, SAY_AFTER); },[sound,spokenCues,spokenVoice,speechLoud,spokenStyle]);
   /* a pause, a skip, a reset or a close stops a name waiting to be said, and one being said */
-  const hush = useCallback(() => { clearTimeout(sayRef.current); sayRef.current = 0; try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }, []);
+  const hush = useCallback(() => { speechGeneration.current+=1;clearTimeout(sayRef.current);sayRef.current=0;if(import.meta.env.MODE==="native")import("./native-timekeeper.js").then(({stopNativeSpeech})=>stopNativeSpeech()).catch(()=>{});try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }, []);
+  useEffect(()=>{if(!sound||!spokenCues)hush();},[sound,spokenCues,hush]);
   /* the sounds: one engine for every timer (sound.js). Every timer gets the
      timekeeper's wooden clapper with ten seconds left, of a round, a rest or
      any part of 30 seconds or more, and the ring bell when it runs out; a
@@ -1421,7 +1431,7 @@ function useTimer(sound,liveClock) {
     lock(true);
     muteRef.current = 0;
     const id = setInterval(() => {
-      let cur = tRef.current; if (!cur || !cur.run) return;
+      let cur = tRef.current; if (wipeRef.current || !cur || !cur.run) return;
       /* NO SOUND: the phone has cut the app's sound (the screen locked, another
          app came to the front or took the sound) and only a touch gives it
          back; and a phone that won't keep the screen on. The timer says both
@@ -1466,7 +1476,7 @@ function useTimer(sound,liveClock) {
     }, 200);
     return () => clearInterval(id);
   }, [t && t.run, t && t.i, t && t.steps, recover, cueNow, say, cueEnabled, lock]);
-  const start = useCallback((preset) => { const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
+  const start = useCallback((preset) => { if(wipeRef.current)return; const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
     setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, restOwner: preset.restOwner || null, restGroup: preset.restGroup || null, kind: preset.kind, done: false, soundTest:!!preset.soundTest }); setOpen(preset.kind !== "rest"); if(sound||preset.soundTest)play(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
     if (st.length > 1) say(st[0].l); }, [sound, say]);
   const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
@@ -1484,7 +1494,11 @@ function useTimer(sound,liveClock) {
     tRef.current = next;
     setT(next);
   }, []);
-  const close = useCallback(() => { hush(); tRef.current=null; setT(null); setOpen(false); }, [hush]);
+  const close = useCallback(() => { hush(); runRef.current+=1; tRef.current=null; setT(null); setOpen(false); lock(false); }, [hush,lock]);
+  // A full data wipe owns the timer snapshot transaction. Stop new writes/cues
+  // while it is pending, and cancel the previous clock only after success.
+  const beginWipe=useCallback(()=>{if(wipeRef.current)return false;wipeRef.current=true;syncGeneration.current+=1;return true;},[]);
+  const finishWipe=useCallback((ok)=>{if(ok)close();wipeRef.current=false;setSyncEpoch(n=>n+1);},[close]);
   const cancelRestFor = useCallback((owner) => { const cur=tRef.current; if(owner && cur?.kind==="rest" && cur.restOwner===owner)close(); }, [close]);
   const updateRestNext=useCallback((group,next)=>{
     const cur=tRef.current;
@@ -1494,7 +1508,7 @@ function useTimer(sound,liveClock) {
   /* the NO SOUND strip touched: the touch has given the sound back (sound.js, wake), so a tick says it's back; a rest already over goes */
   const unmute = useCallback(() => { const cur = tRef.current; muteRef.current = 0; cueNow("tick");
     if (!cur) return; if (cur.done && cur.kind === "rest") { setT(null); setOpen(false); } else setT(Object.assign({}, cur, { mute: false, missed: false })); }, [cueNow]);
-  return { t, open, setOpen, start, toggle, skip, reset, close, cancelRestFor, updateRestNext, unmute, extendRest };
+  return { t, open, setOpen, start, toggle, skip, reset, close, cancelRestFor, updateRestNext, unmute, extendRest, beginWipe, finishWipe };
 }
 
 /* ================================================================
@@ -1773,17 +1787,21 @@ const parseHHMM = (s, fallback) => { const m = String(s || "").match(/^\s*(\d{1,
 
 /* The day's clock, shared by TODAY and the GUIDE's next feed: the session
    start (or the wake, on a day with no session), and the light going off. */
-function dayClock(week, day, log, dk) {
+function dayClock(week, day, log, dk, st={}) {
   const rx = rxFor(week, day);
   const own = sessFor(day, rx) || S[day] || S.mon;
   /* ill, on the morning check: no session today, so the day's clock and its food are a rest day's */
   const noSess = !!rx.hold || (MODE.camp && !sessFor(day, rx)) || sleepDay(day, rx) || isIll((log[dk + "-check"] || {}).a);
-  const def = noSess ? 5 * 60 : START_MIN(own);
-  const startStr = (log[dk + "-start"] || {}).w || hhmm(def);
+  const native=import.meta.env.MODE==="native", perDay=(log[dk+"-start"]||{}).w;
+  const isFlexible=native&&!noSess&&!own.fight&&(perDay===""||(parseHHMM(perDay,null)==null&&parseHHMM(st.gymStartTime,null)==null));
+  // An unspecified native session has no appointed hour. Noon is only an
+  // internal example anchor for the relative timeline and meal suggestions.
+  const def = noSess ? 5*60 : native&&!own.fight ? isFlexible?12*60:parseHHMM(st.gymStartTime,12*60) : START_MIN(own);
+  const startStr = !native||noSess?perDay||hhmm(def):isFlexible?"":parseHHMM(perDay,null)!=null?hhmm(parseHHMM(perDay,def)):hhmm(def);
   const lt = lightsTarget(day);
   /* Saturday night aims for eight and a half hours before Sunday's wake */
   const lights = lt.t ? tMin(lt.t) : START_MIN({ free: 1 }) - 120 - 510 + 1440;
-  return { rx, own, noSess, def, startStr, S: parseHHMM(startStr, def), lights };
+  return { rx, own, noSess, def, startStr, isFlexible, S: parseHHMM(startStr, def), lights };
 }
 
 /* The fuel phase: read off the app's one season; the fortnight after a
@@ -2257,7 +2275,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
           {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={()=>startRest(restLabelFor(nextI))} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 118px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> START REST · {mmss(restSecs)}</button>:null}
           {undoIndex>=0?<button data-testid="undo-last-set" onClick={()=>tap(undoIndex)} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 135px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}>UNDO SET {undoIndex+1}</button>:null}
         </div>:null}
-        {fighterCard&&slot&&card.rt!==0?<Note>{autoRest!==false?"Logging a set starts the rest countdown automatically. Start rest is the same clock, for use before or between sets.":"Start rest is your countdown between sets; it doesn't log a set."} Wait for the bell before the next set.</Note>:null}
+        {fighterCard&&slot&&card.rt!==0?<Note>{autoRest!==false?"Logging a set starts the rest countdown automatically. Start rest is the same clock, for use before or between sets.":"Start rest is your countdown between sets; it doesn't log a set."} Wait for the countdown to reach zero (the bell sounds if enabled) before the next set.</Note>:null}
         {history?<WorkoutHistoryDetails history={history} mode={md} unit={unit} formatDate={shortDate}/>:null}
         {fighterCard&&bestLine?<div data-testid="best-set" style={{...mno,fontSize:FS.meta,color:C.warn,marginTop:9}}>★ {bestLine}</div>:null}
         {fighterCard&&rampLine?<details className="o8-workout-disclosure" style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,fontWeight:700,minHeight:44,padding:"10px 0",cursor:"pointer"}}>Warm-up ramp</summary><div data-testid="lift-ramp" style={{...mno,fontSize:T3,color:C.chalk,lineHeight:1.5}}>{rampLine} · a minute between</div></details>:null}
@@ -2424,8 +2442,8 @@ function Today(props) {
     Object.assign({ id, colour, n, s, mins, done: ok(tick), mark: (val) => setTick(tick, val) }, extra || {});
   const fromLib = (name) => ({ lib: libFor(name) });
 
-  const clock = dayClock(week, day, log, dk);
-  const { noSess, startStr, S: startMin, lights } = clock;
+  const clock = dayClock(week, day, log, dk, st);
+  const { noSess, startStr, isFlexible, S: startMin, lights } = clock;
   const startKey = dk + "-start";
   const fd = fday || {};
   const fticks = fd.f || {}, fchecks = fd.c || {};
@@ -2898,7 +2916,7 @@ function Today(props) {
   all.sort((a, b) => (a.t - b.t) || (a.k - b.k));
   const gymIds = {}; sessItems.forEach((x) => { gymIds[x.id] = 1; });
   const evIds = {}; ev.concat([lightsItem], weekly).forEach((x) => { evIds[x.id] = 1; });
-  all.forEach((x, i) => { x.seq = i; x.clock = hhmm(x.t);
+  all.forEach((x, i) => { x.seq = i; x.clock = isFlexible&&gymIds[x.id]&&!(x.gym?.b?.at!=null)?"+"+Math.max(0,Math.round(x.t-startMin))+"m":hhmm(x.t);
     /* a gym block with its own clock time ahead of the session — the morning primer — sits in the morning */
     const early = !!(x.gym && x.gym.b && x.gym.b.at != null && x.t < startMin);
     x.chapter = fighterLook && (x.id.startsWith("m-") || early) ? "MORNING" : (gymIds[x.id] && !early) || x.id === "w-sess" ? "GYM" : evIds[x.id] || x.t >= evStart ? "EVENING"
@@ -3019,7 +3037,7 @@ function Today(props) {
     const src = sessFor(srcDay, rx) || own, line = dayLineOf(src, rx), cut = line.indexOf(" — ");
     const state = sessDone >= sessList.length ? "done" : sessDone ? "going" : "todo";
     return { state, over, title: cut > 0 ? titleCase(line.slice(0, cut)) : (line || titleCase(src.n)), text: cut > 0 ? line.charAt(cut + 3).toUpperCase() + line.slice(cut + 4) : "",
-      facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess ? null : "Starts " + hhmm(startMin), noSess || !len ? null : "Done by " + hhmm(startMin + Math.round(len))].filter(Boolean),
+      facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess || isFlexible ? null : "Starts " + hhmm(startMin), noSess || !len || isFlexible ? null : "Done by " + hhmm(startMin + Math.round(len))].filter(Boolean),
       /* today's session opens on the morning check until it's answered */
       /* (brief 57) and once you're in it, on the card you were on, ticked or not */
       done: sessDone, total: sessList.length, go: () => {
@@ -3174,6 +3192,7 @@ function Today(props) {
         <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
         <DayPage k="GYM" hidden={page !== "GYM"} onBack={() => openPage(null)}>
           <Hero hero={fighterLook&&gymCheckOpen?{...hero,go:null}:hero} branded={fighterLook} />
+          {import.meta.env.MODE==="native"&&!noSess?<Card s={{marginBottom:12,padding:14}}><label style={{display:"block"}}><Lab>{fightDayOf(rx,day)?"The bell":"Planned session start"}</Lab><input aria-label="Planned session start" type="time" value={startStr} onChange={e=>setLog({...log,[startKey]:{w:e.target.value}})} style={{width:"100%",minHeight:48,fontSize:18,color:C.chalk,background:C.raise,border:"1px solid "+C.line,borderRadius:RAD.s,padding:8,boxSizing:"border-box"}}/></label>{!fightDayOf(rx,day)&&!isFlexible?<Btn small s={{width:"100%",marginTop:8}} on={()=>setLog({...log,[startKey]:{w:""}})}>TRAIN WHEN IT SUITS ME</Btn>:null}<Note>{isFlexible?"Train when it suits you. The running order shows minutes from your start. Other day timings are examples until you set a time.":"The finish time is an estimate, calculated from the planned session duration. Change the start time here whenever needed."}</Note></Card>:null}
           {fighterLook && page==="GYM" && isToday && hero.state!=="rest" ? <Card s={{padding:14,marginBottom:10}}>
             <div data-testid="gym-readiness" style={{scrollMarginTop:96}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><div><div style={cap(C.ash)}>TRAINING READINESS</div><div style={{...dsp,color:checkOpen?C.chalk:effReady==="R"?C.bad:C.chalk,fontWeight:800,fontSize:FS.body,marginTop:5}}>{checkOpen?"Check outstanding":effReady==="R"?"Reduced or recovery session":effReady==="Y"?"Adjusted session":"Check complete"}</div></div>
@@ -3199,7 +3218,7 @@ function Today(props) {
             onTick={(it) => { if(fighterLook&&checkOpen&&!it.done){showGymReadiness(it);return;} const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} />
           {endRow}
           <div data-testid="gym-memo-anchor" style={{scrollMarginTop:96}}><Card>
-            <Input label={noSess ? "WAKE" : fightDayOf(rx, day) ? "THE BELL" : "SESSION START"} v={startStr} on={(val) => { const n = Object.assign({}, log); n[startKey] = { w: val }; setLog(n); }} ph={hhmm(clock.def)} type="text" />
+            {import.meta.env.MODE!=="native"||noSess?<Input label={noSess ? "WAKE" : fightDayOf(rx, day) ? "THE BELL" : "SESSION START"} v={startStr} on={(val) => { const n = Object.assign({}, log); n[startKey] = { w: val }; setLog(n); }} ph={hhmm(clock.def)} type="text" />:null}
             <label style={{ display: "block", marginTop: 12 }}>
               <span style={Object.assign({}, mno, { display: "block", fontSize: T3, fontWeight: 600, color: C.ash, marginBottom: 6 })}>SESSION NOTES</span>
               <textarea value={note || ""} onChange={(e) => setNote(e.target.value)}
@@ -4009,11 +4028,20 @@ function WeightSettings({ wt, dayIso }) {
     </div>);
 }
 
+function NativeVoiceSettings({st,upd}){
+  const [voices,setVoices]=useState([]),[status,setStatus]=useState("Checking available voices…");
+  useEffect(()=>{let active=true;import("./native-timekeeper.js").then(({listNativeSpeechVoices})=>listNativeSpeechVoices()).then(r=>{if(active){setVoices(Array.isArray(r.voices)?r.voices:[]);setStatus(r.voices?.length?"":"No English voices available.");}}).catch(()=>{if(active)setStatus("Voices unavailable on this device.");});return()=>{active=false;import("./native-timekeeper.js").then(({stopNativeSpeech})=>stopNativeSpeech()).catch(()=>{});};},[]);
+  const accent={"en-GB":"British", "en-US":"American", "en-AU":"Australian", "en-IE":"Irish", "en-IN":"Indian", "en-ZA":"South African", "en-CA":"Canadian"};
+  const styles=[["conversational","Conversational"],["motivational","Motivational"],["intense","Intense fight coach"]], style=styles.some(v=>v[0]===st.spokenStyle)?st.spokenStyle:"motivational";
+  const samples={conversational:"Round one. Steady pace. Start when you are ready.",motivational:"Round one. Stay sharp. You have got this.",intense:"Round one. Focus. Strong and explosive. Work!"};
+  const choose=async(value)=>{try{const {speakNativeInstruction}=await import("./native-timekeeper.js");await speakNativeInstruction(samples[value],st.spokenVoice||"",true,value);setStatus("");}catch{setStatus("That voice could not be played. Choose another available voice.");}};
+  return <div style={{marginTop:12}}><Lab>Voice</Lab><select aria-label="Timer voice" value={voices.some(v=>v.id===st.spokenVoice)?st.spokenVoice||"":""} onChange={e=>upd({spokenVoice:e.target.value})} style={{width:"100%",minHeight:48,fontSize:18,background:C.raise,color:C.chalk,border:"1px solid "+C.line,borderRadius:RAD.s,padding:8}}><option value="">Automatic (British if available)</option>{voices.map(v=><option key={v.id} value={v.id}>{v.name} · {accent[v.language]||v.language}{v.quality>1?" · enhanced":""}</option>)}</select><div style={{marginTop:12}}><Lab>Coaching style</Lab>{styles.map(([id,label])=><Btn key={id} fill={style===id} c={C.accent} s={{width:"100%",marginBottom:6}} on={()=>upd({spokenStyle:id})}>{label}</Btn>)}</div><Btn small s={{width:"100%",marginTop:8}} on={()=>choose(style)}>PREVIEW VOICE</Btn><Note>{status||"Uses installed iPhone voices and changes their delivery pace and pitch. No additional charge."}</Note></div>;
+}
 function NativeTimerAlertSettings(){
   const [status,setStatus]=useState("");
   const refresh=()=>import("./native-timekeeper.js").then(({timerAlertPermission})=>timerAlertPermission()).then(r=>setStatus(r.enabled?(r.sounds?"Timer alerts allowed.":"Alerts allowed; iPhone notification sounds are off."):"Timer alerts not enabled.")).catch(()=>setStatus("Timer alerts unavailable."));
   useEffect(()=>{refresh();},[]);
-  return <div style={{marginTop:12}}><Lab>Locked-screen timer alerts</Lab><Note>Allow a bell notification at the end of a rest or session and at boxing round transitions, even if the phone is locked. Focus and notification settings can silence it. The full countdown still needs real-device verification.</Note><Btn small s={{width:"100%"}} on={async()=>{try{const {requestTimerAlerts}=await import("./native-timekeeper.js");await requestTimerAlerts();await refresh();}catch{setStatus("Open iPhone Settings to check notification permission.");}}}>ALLOW TIMER ALERTS</Btn><Note>{status}</Note></div>;
+  return <div style={{marginTop:12}}><Lab>Locked-screen timer alerts</Lab><Note>Allow the clacker, steel ticks and bell as timer notifications on your Lock Screen. iPhone notification permissions, silent mode, Focus and system timing still apply. Keep the app open for the most reliable cues.</Note><Btn small s={{width:"100%"}} on={async()=>{try{const {requestTimerAlerts}=await import("./native-timekeeper.js");await requestTimerAlerts();await refresh();}catch{setStatus("Open iPhone Settings to check notification permission.");}}}>ALLOW TIMER ALERTS</Btn><Note>{status}</Note></div>;
 }
 
 function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt, openRestClock, canReplace }) {
@@ -4041,7 +4069,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </div>
   </div>);
   const settingsMenu = <div data-testid="fighter-settings-menu">
-    <section id="set-cycle" aria-label="Rest clock"><RestQuick onStart={openRestClock}/></section>
+    <section id="set-cycle" aria-label="Rest clock"><RestQuick onStart={openRestClock}/>{import.meta.env.MODE==="native"?<NativeTimerAlertSettings/>:null}</section>
     {groups.map(([title,items])=><div key={title} style={{marginBottom:14}}>
       <div style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk,margin:"2px 0 9px"})}>{title}</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
@@ -4079,7 +4107,8 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="day"} id="day" title="The day's clock">
-        <Note c={C.chalk} s={{ marginTop: 0 }}>What Today works from, with the session start you type at the top of it.</Note>
+        <Note c={C.chalk} s={{ marginTop: 0 }}>Set your usual session start, or change it on individual workouts.</Note>
+        {import.meta.env.MODE==="native"?<label style={{display:"block",marginTop:12}}><Lab>Usual gym start time (optional)</Lab><input aria-label="Usual gym start time" type="time" value={st.gymStartTime||""} onChange={e=>upd({gymStartTime:e.target.value})} style={{minHeight:48,width:"100%",fontSize:18,color:C.chalk,background:C.raise,border:"1px solid "+C.line,borderRadius:RAD.s,padding:8,boxSizing:"border-box"}}/><Note>Leave blank for flexible sessions.</Note></label>:null}
         <div style={{ marginTop: 10 }}>
           <Lab>Break times at work — where the two mid-shift feeds land</Lab>
           <div style={{ display: "flex", gap: 6 }}>
@@ -4144,16 +4173,17 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <div style={{ marginTop: 12 }}><Lab>When the phone is on silent</Lab></div>
         <div data-testid="sound-mode"><Seg opts={SOUND_MODES} val={st.soundMode === "loud" ? "loud" : "mix"} on={(v) => upd({ soundMode: v, timerSoundChoice:true })} c={C.brass} /></div>
         {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound modes: more information</summary><Note>Stay silent: cues play alongside music and go quiet with the ring switch. Play anyway: cues sound even on silent.{import.meta.env.MODE==="native"?" Native cues mix alongside music; iPhone volume and audio routing still apply.":" Other apps' music may be interrupted."}</Note></details>:<Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>}
-        {import.meta.env.MODE==="native" ? <NativeTimerAlertSettings/> : null}
+        {import.meta.env.MODE==="native" ? <><Toggle on={st.spokenCues===true} set={()=>upd({spokenCues:st.spokenCues!==true})} n="Spoken instructions" s="Optional spoken round and exercise names. The boxing sounds work independently."/>{category==="sound"?<NativeVoiceSettings st={st} upd={upd}/>:null}<NativeTimerAlertSettings/></> : null}
         {!fighterSettings ? soundTrials : null}
         {fighterSettings && category==="sound" ? <TimekeeperCheck/> : null}
         <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? (fighterSettings?"10s clacker · 3–2–1 steel ticks · bell":"Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1, and the original ringside bell. The full test includes the actual ten-second warning interval and round-end bell. Nothing? Check the phone's silent switch and volume.") : "The bells are OFF for workouts. You can still audition each cue here."}</Note>
-        {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound troubleshooting</summary><Note>Check media volume, Bluetooth audio routing and sound mode. If sound is lost, tap the timer's sound warning. {import.meta.env.MODE==="native"?"Use PLAY ANYWAY to hear cues on silent; keep the app open for the complete countdown. Locked-screen alerts are subject to notification permission and Focus.":"A browser cannot guarantee cues when iOS locks or suspends it."}</Note></details>:null}
+        {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound troubleshooting</summary><Note>Check media volume, Bluetooth audio routing and sound mode. If sound is lost, tap the timer's sound warning. {import.meta.env.MODE==="native"?"Use PLAY ANYWAY to hear cues on silent; keep the app open for the complete countdown. Locked-screen alerts are subject to notification permission, silent mode and Focus.":"A browser cannot guarantee cues when iOS locks or suspends it."}</Note></details>:null}
 
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="cycle"} id={fighterSettings && !category ? "cycle-detail" : "cycle"} title="Rest clock">
-        {import.meta.env.MODE==="native" ? <Toggle on={st.nativeLiveClock===true} set={()=>upd({nativeLiveClock:st.nativeLiveClock!==true})} n="Lock Screen timer" s="Show the total time left in a Live Activity on compatible iPhones (iOS 16.2 or later). No personal workout detail is shown."/> : null}
+        {import.meta.env.MODE==="native" ? <NativeTimerAlertSettings/>:null}
+        {import.meta.env.MODE==="native" ? <Toggle on={st.nativeLiveClock!==false} set={()=>upd({nativeLiveClock:st.nativeLiveClock===false})} n="Lock Screen timer" s="Show the total time left in a Live Activity on compatible iPhones (iOS 16.2 or later). No personal workout detail is shown."/> : null}
         <Toggle last on={!!st.autoRest} set={() => upd({ autoRest: !st.autoRest })} n="Auto rest clock" s="Logging a set starts that exercise's rest countdown by itself." />
         <RestQuick onStart={openRestClock} settings />
         </SetCard>
@@ -4458,7 +4488,7 @@ export default function App() {
   const [moreSub, setMoreSub] = useState("menu");
   const [devScale, setDevScale] = useState(1);
   const probeRef = useRef(null);
-  const T = useTimer(st.sound,st.nativeLiveClock);
+  const T = useTimer(st.sound,import.meta.env.MODE==="native"?st.nativeLiveClock!==false:st.nativeLiveClock,import.meta.env.MODE==="native"?st.spokenCues===true:st.spokenCues!==false,st.spokenVoice,st.soundMode==="loud",st.spokenStyle);
 
   /* The phone's own text size, measured once off a probe styled with the
      system body font, multiplied by the app's own three steps. */
@@ -4776,7 +4806,7 @@ export default function App() {
       const swap=!!swapMap[k],p=prevDayKey(m,w,d,L);
       const rv=sparMap[p]&&!swap?"R":readyMap[k]||"";
       const rx=easyDayRx(rxFor(w,d),d,rv);
-      const clock=dayClock(w,d,log,k);
+      const clock=dayClock(w,d,log,k,st);
       if(clock.noSess||isIll(log[k+"-check"]?.a))return {scheduled:false,plan:[],allExercises:false};
       const real=realBlocks(MODE.camp?d:swap?"light":d,rx).filter(x=>!(rv==="R"&&x.hard)).map(x=>(rv==="R"&&x.red)||x);
       const cards=gymCards(real,rx,{calis,taper:taperNow,jointFlag:jointFlagFor(log,m,w),bw}).filter(c=>!(d==="sun"&&c.kind==="review")&&!(c.b?.at!=null&&c.b.at<clock.S));
@@ -4837,7 +4867,7 @@ export default function App() {
   const nowM = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
   const budgetOf = () => {
     const dk0 = dayKey(current.macro, current.week, today);
-    const ck = dayClock(current.week, today, log, dk0);
+    const ck = dayClock(current.week, today, log, dk0, st);
     const fd = fdays[dayIso] || {};
     const type = dayType({ session: !ck.noSess, boxing: boxingTonight(fd, st, today), day: today });
     const wd = wDay(dayIso);
@@ -4918,8 +4948,9 @@ export default function App() {
   const exportData = async () => JSON.stringify({ st, done, log, maxes: maxesKept, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,
     fdays, menuAll, cook, foods, shop, tape, eat });
   const importData = (s, wipe=false) => { try { const d = wipe ? {} : parseFighterBackup(s);
+    if(wipe&&!T.beginWipe())return;
     const writes=[];const write=(setter,value)=>writes.push([setter,value]);
-    write(setSt, timerSoundPreferences(Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true }),import.meta.env.MODE==="native"));
+    write(setSt, timerSoundPreferences(Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true },wipe?{welcome:true}:{}),import.meta.env.MODE==="native"));
     const done12 = d.st && d.st.v12 ? (d.done || {}) : migrateDone(d.done || {});
     write(setDone, d.st && d.st.v16 ? done12 : boxJumpsDone(done12)); write(setLog, d.log || {}); write(setMaxes, d.maxes || {}); write(setMaxHist, d.maxHist || []); write(setBody, d.body || []);
     write(setReadyMap, d.readyMap || {}); write(setSparMap, d.sparMap || {}); write(setSwapMap, d.swapMap || {}); write(setBoxMap, d.boxMap || {}); write(setNotes, d.notes || {});
@@ -4929,21 +4960,24 @@ export default function App() {
     write(setMorning, d.morning || {}); write(setPhotos, d.photos || {}); write(setFuel, d.fuel || null);
     write(setFlowAt, d.flowAt || {});
     write(setFdays, d.fdays || {}); write(setMenuAll, d.menuAll || {}); write(setCook, d.cook || null); write(setFoods, d.foods || []); write(setShop, d.shop || {}); write(setTape, d.tape || []); write(setEat, d.eat || {});
-    const success = () => toast(wipe?"Everything wiped. The app starts from new.":"Backup loaded");
+    const success = () => {if(wipe)T.finishWipe(true);toast(wipe?"Everything wiped. The app starts from new.":"Backup loaded");};
     if (typeof window.storage?.setMany === "function") {
       // Native storage commits the whole restore atomically before replacing visible state.
       const values=Object.fromEntries(writes.map(([setter,value])=>[setter.storeKey,JSON.stringify(value)]));
-      if(import.meta.env.MODE==="native")values[PHYSIQUE_REFERENCE_KEY]=""; // private reference is not restored or carried between profiles
+      if(import.meta.env.MODE==="native"){
+        values[PHYSIQUE_REFERENCE_KEY]=""; // private reference is not restored or carried between profiles
+        if(wipe)values[NATIVE_TIMER_KEY]=JSON.stringify(null);
+      }
       const pauseBackup = import.meta.env.MODE==="native" ? import("./native-account-runtime.js").then(({getNativeAccountRuntime})=>getNativeAccountRuntime()?.controller.disableBackup()) : Promise.resolve();
-      pauseBackup.then(()=>window.storage.setMany(values)).then(()=>{writes.forEach(([setter,value])=>setter.applyState(value));success();},()=>toast("Restore failed. Your previous records are unchanged.","bad"));
-    } else Promise.all(writes.map(([setter,value])=>setter(value))).then(results=>{if(results.every(x=>x===true))success();else toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");});
-  } catch (e) { toast("That isn't a Fighter backup. Nothing was changed.", "bad"); } };
+      pauseBackup.then(()=>window.storage.setMany(values)).then(()=>{writes.forEach(([setter,value])=>setter.applyState(value));success();},()=>{if(wipe)T.finishWipe(false);toast("Restore failed. Your previous records are unchanged.","bad");});
+    } else Promise.all(writes.map(([setter,value])=>setter(value))).then(results=>{if(results.every(x=>x===true))success();else {if(wipe)T.finishWipe(false);toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");}});
+  } catch (e) { if(wipe)T.finishWipe(false);toast("That isn't a Fighter backup. Nothing was changed.", "bad"); } };
 
   /* The GUIDE's next feed: today's timeline, the same rule TODAY uses. */
   const nextFeed = (() => {
     if (!loaded) return null;
     const dk0 = dayKey(current.macro, current.week, today);
-    const ck = dayClock(current.week, today, log, dk0);
+    const ck = dayClock(current.week, today, log, dk0, st);
     const planLen = ck.noSess ? 0 : realBlocks(today, ck.rx).filter((b) => !(b.review && today === "sun")).reduce((a, b) => a + (Number(v(b.m, ck.rx)) || 0) + (Number(b.tr) || 0), 0);
     const setL = num((st.len || {})[today]);
     const pl = fuelPlan({ day: today, phase: fuelPhaseOf(st, current.week, dayIso), start: ck.S, len: ck.noSess ? 0 : (setL > 0 ? setL : planLen), session: !ck.noSess, collagenDays: collagenDaysFor(MODE.spp, sysOn(ck.rx)),
@@ -4967,7 +5001,7 @@ export default function App() {
   const setTodayFday = (patch) => setFdays(Object.assign({}, fdays, { [dayIso]: Object.assign({}, fdays[dayIso], patch) }));
   const todayFuel = () => {
     const dk0 = dayKey(current.macro, current.week, today);
-    const ck = dayClock(current.week, today, log, dk0);
+    const ck = dayClock(current.week, today, log, dk0, st);
     const planLen = ck.noSess ? 0 : realBlocks(today, ck.rx).filter((b) => !(b.review && today === "sun")).reduce((a, b) => a + (Number(v(b.m, ck.rx)) || 0) + (Number(b.tr) || 0), 0);
     const setL = num((st.len || {})[today]);
     const fd = fdays[dayIso] || {}, ticks = fd.f || {}, checks = fd.c || {};
@@ -5169,7 +5203,8 @@ export default function App() {
       <span ref={probeRef} className="o8-probe" aria-hidden="true">A</span>
       {loaded && st.welcome ? <Welcome st={st} upd={(p) => setSt(Object.assign({}, st, p))} maxes={maxesKept} onMaxes={setMaxes} onRestore={importData}
           onRun={(k,profile) => { const from = profile?.start || defaultStart(), inputs = Object.assign({ booked: false }, FIGHT_DEFAULTS, { classic: false, spp: k === "spp" });
-            setSt(Object.assign({}, st, profile ? {start:from,breaks:profile.breaks,boxDays:profile.boxDays,...(profile.measurementMode?{measurementMode:profile.measurementMode}:{})} : {}, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
+            setSt(Object.assign({}, st, profile ? {start:from,breaks:profile.breaks,boxDays:profile.boxDays,...(profile.gymStartTime!==undefined?{gymStartTime:profile.gymStartTime}:{}),...(profile.measurementMode?{measurementMode:profile.measurementMode}:{})} : {}, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
+          alertsControl={import.meta.env.MODE==="native"?<NativeTimerAlertSettings/>:null}
           onDone={() => setSt(Object.assign({}, st, { welcome: false }))} /> : null}
       {T.t ? <TimerFull T={T} rounds={isRounds} fighter /> : null}
       {plates !== null && plates !== undefined ? <Plates kg={plates} onClose={() => setPlates(null)} /> : null}

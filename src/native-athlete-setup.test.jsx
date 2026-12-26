@@ -31,9 +31,10 @@ describe("native new athlete setup",()=>{
    expect(onRun).not.toHaveBeenCalled();
    fireEvent.change(w().getByLabelText("Programme starts on Monday"),{target:{value:"2026-12-28"}});
    fireEvent.change(w().getByLabelText("Meal break 1"),{target:{value:"08:30"}});
+   fireEvent.change(w().getByLabelText("Usual gym start time"),{target:{value:"18:15"}});
    fireEvent.click(w().getByRole("button",{name:"Tue boxing"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
-   expect(onRun).toHaveBeenCalledWith("prep",{start:"2026-12-28",breaks:["08:30","12:30"],boxDays:{tue:1},measurementMode:"none"});
+   expect(onRun).toHaveBeenCalledWith("prep",{start:"2026-12-28",breaks:["08:30","12:30"],boxDays:{tue:1},measurementMode:"none",gymStartTime:"18:15"});
    expect(w().getByText("Your working maxes")).toBeTruthy();
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    expect(onMaxes).not.toHaveBeenCalled();fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));expect(done).toHaveBeenCalled();
@@ -67,6 +68,7 @@ describe("native new athlete setup",()=>{
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.change(w().getByLabelText("Programme starts on Monday"),{target:{value:"2026-12-28"}});
+   fireEvent.change(w().getByLabelText("Usual gym start time"),{target:{value:"17:45"}});
    fireEvent.click(w().getByRole("button",{name:"Fri boxing"}));
    fireEvent.click(w().getByRole("button",{name:"Heart-rate monitor"}));
    fireEvent.click(w().getByRole("button",{name:"Apple Watch / Apple Health"}));
@@ -74,7 +76,7 @@ describe("native new athlete setup",()=>{
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));
    await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).welcome).toBe(false));
-   const s=JSON.parse(disk["o8s-settings"]);expect(s.start).toBe("2026-12-28");expect(s.plans[0].inputs.spp).toBe(true);expect(s.boxDays).toEqual({fri:1});expect(s.measurementMode).toBe("both");expect(s.colours).toBe("fighter");expect(s.athleteProfile).toEqual({gender:"male",heightUnit:"m",weightUnit:"kg",age:31,height:182,weight:92,discipline:"kickboxing",experience:"experienced",compete:true,category:"Light heavyweight",limit:85});expect(s.season.booked).toBe(false);expect(s.season.limit??null).not.toBe(85);
+   const s=JSON.parse(disk["o8s-settings"]);expect(s.start).toBe("2026-12-28");expect(s.gymStartTime).toBe("17:45");expect(s.plans[0].inputs.spp).toBe(true);expect(s.boxDays).toEqual({fri:1});expect(s.measurementMode).toBe("both");expect(s.colours).toBe("fighter");expect(s.athleteProfile).toEqual({gender:"male",heightUnit:"m",weightUnit:"kg",age:31,height:182,weight:92,discipline:"kickboxing",experience:"experienced",compete:true,category:"Light heavyweight",limit:85});expect(s.season.booked).toBe(false);expect(s.season.limit??null).not.toBe(85);
    expect(JSON.parse(disk["o8s-log"]||"{}")).toEqual({});
    expect(JSON.parse(disk["o8s-maxes"]||"{}")).toEqual({});
  });
