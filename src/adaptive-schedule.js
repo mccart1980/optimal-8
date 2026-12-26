@@ -1,0 +1,77 @@
+// Pure adult adaptive-plan week allocator. This is a planning foundation,
+// not a completed exercise prescription or an enabled onboarding flow.
+export const WEEKDAYS=['mon','tue','wed','thu','fri','sat','sun'];
+export const PRIORITIES=['balanced','strength','power','engine','physique'];
+const EXPERIENCES=['new','some','experienced'];
+const MINUTES=[30,45,60,90];
+export function normalizeSchedule(input){
+ const days=input?.days;if(!Array.isArray(days)||days.length<1||days.length>6||new Set(days).size!==days.length||days.some(d=>!WEEKDAYS.includes(d)))throw Error('Choose one to six distinct gym days.');
+ if(!PRIORITIES.includes(input.priority)||!EXPERIENCES.includes(input.experience))throw Error('Choose a training priority and experience.');
+ const slots=Object.fromEntries(days.map(d=>{const minutes=input.minutes?.[d]??input.minutes;if(!MINUTES.includes(minutes))throw Error('Choose a valid training duration for every gym day.');return [d,minutes];}));
+ const combat={};for(const d of WEEKDAYS){const level=input.combat?.[d]||'none';if(!['none','light','moderate','hard'].includes(level))throw Error('Choose the actual combat workload.');combat[d]=level;}
+ return {days:WEEKDAYS.filter(d=>days.includes(d)),minutes:slots,priority:input.priority,experience:input.experience,combat};
+}
+// Roles represent intent/stress, not a ready-to-run workout. The prescription
+// builder must prove durations/rest and supply actual library exercise IDs.
+function role(kind,stress,focus){return {kind,stress,focus};}
+const full=(label,focus)=>role('full-body-'+label,'hard',focus);
+const easy=()=>role('aerobic-base','easy','engine');
+function rolesFor(n,priority){
+ const a=full('a',priority==='power'?'power':priority==='engine'?'strength-and-aerobic':'strength');
+ const b=full('b',priority==='engine'?'strength-and-aerobic':priority==='physique'?'hypertrophy':'strength');
+ const engine=role('quality-conditioning','hard','engine');
+ const speed=role('power-technique','moderate','power');
+ const accessory=role('accessory-strength','moderate',priority==='physique'?'hypertrophy':'strength');
+ if(n===1)return [a];
+ if(n===2)return [a,b];
+ if(n===3)return [a,b,priority==='engine'?engine:easy()];
+ if(n===4)return [a,b,priority==='power'?speed:accessory,priority==='engine'?engine:easy()];
+ if(n===5)return [a,b,priority==='engine'?engine:accessory,easy(),speed];
+ return [a,b,accessory,easy(),speed,priority==='engine'?engine:role('mobility-recovery','easy','recovery')];
+}
+const adjacent=(a,b)=>{const gap=Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b));return gap===1||gap===6;};
+const hardCombat=(p)=>WEEKDAYS.filter(d=>p.combat[d]==='hard');
+function downgrade(entry,reason){
+ // Do not replace all strength with intervals, nor call a congested day
+ // equivalent to an unconstrained session. Stage 2 prescribes the lower dose.
+ return {...entry,stress:entry.focus==='engine'?'easy':'moderate',focus:entry.focus==='engine'?'engine-base':entry.focus,adjustment:reason};
+}
+function evaluate(p,assignment){
+ let adjusted=assignment.map(x=>({...x}));const hard=hardCombat(p);
+ // Up to two hard gym days for novices; at most three for experienced with
+ // low sport load. Hard sparring reduces the budget, never adds to it.
+ const maxHard=Math.max(0,(p.experience==='experienced'?3:2)-hard.length);
+ // Place high neural work early in the week where comparable and leave
+ // conditioning as the first hard dose to downgrade under congestion.
+ const ranked=adjusted.map((x,i)=>({x,i})).filter(y=>y.x.stress==='hard').sort((a,b)=>{
+  const weight=x=>x.x.kind==='quality-conditioning'?(p.priority==='engine'?4:0):3;
+  return weight(b)-weight(a)||a.i-b.i;
+ });
+ const gymHard=[];for(const {x,i} of ranked){
+  if(hard.includes(x.day)||hard.some(d=>adjacent(d,x.day)))adjusted[i]=downgrade(x,'Close to hard combat training');
+  else if(gymHard.length>=maxHard)adjusted[i]=downgrade(x,'Weekly high-intensity budget reached');
+  else if(gymHard.some(d=>adjacent(d,x.day)))adjusted[i]=downgrade(x,'Avoid consecutive hard gym days');
+  else gymHard.push(x.day);
+ }
+ // Moderate work on a hard sparring day remains recovery/technique only.
+ adjusted=adjusted.map(x=>hard.includes(x.day)&&x.stress==='moderate'?{...x,stress:'easy',adjustment:x.adjustment||'Hard sport day: use a low-fatigue technique or recovery dose'}:x);
+ let score=0;for(const x of adjusted){
+  if(x.adjustment)score+=x.kind==='quality-conditioning'?(p.priority==='engine'?25:9):45;
+  if(x.kind.startsWith('full-body')&&p.minutes[x.day]===30)score+=2;
+  if(p.combat[x.day]==='moderate'&&x.stress==='hard')score+=7;
+  if(x.stress==='moderate'&&hard.some(d=>adjacent(d,x.day)))score+=3;
+ }
+ return {score,sessions:adjusted};
+}
+export function allocateTrainingWeek(raw){
+ const p=normalizeSchedule(raw),roles=rolesFor(p.days.length,p.priority);let best=null;
+ // At most 6! arrangements: deterministic, small, with circular weekday checks.
+ function search(placed,remaining){if(!remaining.length){const r=evaluate(p,placed);if(!best||r.score<best.score)best=r;return;}
+  const day=p.days[placed.length];remaining.forEach((r,i)=>search([...placed,{...r,day,minutes:p.minutes[day]}],remaining.filter((_,k)=>k!==i)));}
+ search([],roles);
+ const warnings=[];if(p.days.length===1)warnings.push('One gym day is a limited foundation, not the same weekly dose as a multi-day programme.');
+ if(best.sessions.some(x=>x.adjustment))warnings.push('Availability or combat workload reduces the gym intensity. Keep the adjusted dose; do not add missed hard work elsewhere.');
+ if(p.priority==='engine'&&!best.sessions.some(x=>x.kind==='quality-conditioning'&&x.stress==='hard'))warnings.push('Extra hard intervals are not scheduled in this week; aerobic work and the existing combat workload take priority.');
+ if(p.days.length<=2&&p.days.every(d=>p.minutes[d]===30))warnings.push('Short sessions limit the variety and volume available; preserve warm-up and rest rather than rushing.');
+ return {profile:p,sessions:best.sessions,warnings,planningOnly:true};
+}
