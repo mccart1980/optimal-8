@@ -1,0 +1,819 @@
+# Optimal Fighter lower-privilege private TestFlight, 25 December 2026
+# Do not commit or run until owner-only protected environment exists, branch restriction validated,
+# explicit approval for using existing Developer team key is confirmed, and the unsigned device archive is verified on this runner before any secrets are used.
+name: Optimal Fighter private TestFlight (manual certificates)
+on:
+  workflow_dispatch: # Suspended completed build 3; re-arm only for a newly verified candidate
+permissions:
+  contents: read
+concurrency:
+  group: fighter-private-testflight
+  cancel-in-progress: false
+jobs:
+  sign-and-upload:
+    if: ${{ false }} # Intentional pause: no signing, credential access or upload on this privacy-only change
+    runs-on: macos-26-intel
+    environment: Fighter-testflight-private
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: e9a0d050e7306498b8acb1d71326c4c00e0655d6
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Build exact bundled native candidate before secrets
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = e9a0d050e7306498b8acb1d71326c4c00e0655d6
+          npm ci
+          npm run sync:ios
+      - name: Compile unsigned device Release archive
+        run: |
+          set -euo pipefail
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/fighter-device-data" -archivePath "$RUNNER_TEMP/FighterUnsigned.xcarchive" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive > "$RUNNER_TEMP/device-archive.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/device-archive.log"; exit 1; }
+          tail -n 12 "$RUNNER_TEMP/device-archive.log"
+      - name: Verify packaged device app and widget
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/FighterUnsigned.xcarchive/Products/Applications/App.app"
+          widget="$app/PlugIns/TimerWidget.appex"
+          test -d "$app"
+          test -d "$widget"
+          test -f "$app/public/index.html"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = 'com.optimalfighter.training'
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$widget/Info.plist")" = 'com.optimalfighter.training.TimerWidget'
+          for bundle in "$app" "$widget"; do
+            test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$bundle/Info.plist")" = 3
+            test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$bundle/Info.plist")" = 1.0
+          done
+          for bundle in "$app" "$widget"; do
+            executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")
+            lipo -archs "$bundle/$executable"
+            lipo "$bundle/$executable" -verify_arch arm64
+            xcrun vtool -show-build "$bundle/$executable" | tee "$RUNNER_TEMP/platform.txt"
+            grep -q 'platform IOS$' "$RUNNER_TEMP/platform.txt"
+          done
+          du -sh "$app"
+          echo 'UNSIGNED device Release archive and embedded widget verified; NOT installable or uploaded.'
+
+      - name: Verify synthetic PKCS12 compatibility before Apple credentials or CSR
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-synthetic-pkcs12-$GITHUB_RUN_ID"
+          mkdir -m 700 "$work"
+          keychain="$work/proof.keychain-db"
+          cleanup() {
+            security delete-keychain "$keychain" >/dev/null 2>&1 || :
+            rm -rf -- "$work"
+          }
+          trap cleanup EXIT
+          openssl version
+          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 -subj '/CN=Fighter Synthetic Import Proof' -addext 'keyUsage=digitalSignature' -addext 'extendedKeyUsage=codeSigning' -keyout "$work/proof.pem" -out "$work/proof.crt" >/dev/null 2>&1
+          export PK_PASS="$(openssl rand -hex 32)"
+          export KEYCHAIN_PASS="$(openssl rand -hex 32)"
+          openssl pkcs12 -export -legacy -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$work/proof.p12" -inkey "$work/proof.pem" -in "$work/proof.crt" -passout env:PK_PASS >/dev/null 2>&1
+          openssl pkcs12 -legacy -in "$work/proof.p12" -passin env:PK_PASS -info -noout 2>&1 | grep -E 'MAC: sha1|pbeWithSHA1And3-KeyTripleDES-CBC'
+          openssl pkcs12 -legacy -in "$work/proof.p12" -passin env:PK_PASS -noout >/dev/null 2>&1
+          echo 'Synthetic PKCS12 MAC/password independently verified.'
+          security create-keychain -p "$KEYCHAIN_PASS" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$keychain"
+          security import "$work/proof.p12" -k "$keychain" -P "$PK_PASS" -T /usr/bin/codesign
+          security find-certificate -c 'Fighter Synthetic Import Proof' "$keychain" >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$keychain" >/dev/null
+          unset PK_PASS KEYCHAIN_PASS
+          echo 'PASS: synthetic PKCS12 imported with Apple Security and private key partition configured. No actual Apple credentials, signing certificate, or upload used.'
+
+      - name: Prepare isolated signing helpers and confirm internal-only Xcode export support
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          public="$RUNNER_TEMP/fighter-csr-public-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$work" "$public"
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcodebuild -help > "$work/xcode-help.txt" 2>&1 || :
+          grep -q 'testFlightInternalTestingOnly' "$work/xcode-help.txt" || { echo 'Internal-only Xcode export not available: no upload attempted.'; exit 1; }
+          grep -q 'app-store-connect' "$work/xcode-help.txt" || { echo 'Required Xcode export method not available.'; exit 1; }
+          cat > "$work/sanitize-diagnostic.py" <<'PY'
+          import base64,json,os,pathlib,re,sys,tempfile
+          work=pathlib.Path(sys.argv[1]); stage=sys.argv[2]
+          assert stage in ('validation','upload')
+          secrets={os.environ.get('ASC_KEY',''),os.environ.get('ASC_KEY_ID',''),os.environ.get('ASC_ISSUER_ID','')}
+          key=work/'AuthKey.p8'
+          if key.is_file():
+              pem=key.read_text(errors='replace')
+              secrets.update((pem,pem.strip(),base64.b64encode(pem.encode()).decode(),base64.b64encode(pem.strip().encode()).decode()))
+              secrets.update(re.findall(r'[A-Za-z0-9+/=]{20,}',pem))
+          # Diagnostic output must fail closed until the owner-scoped redaction values are configured.
+          private_values=json.loads(os.environ['ASC_PRIVATE_REDACTIONS'])
+          if not isinstance(private_values,list) or not private_values or not all(isinstance(v,str) and len(v)>=5 for v in private_values):raise ValueError('Invalid private redaction values')
+          secrets.update(private_values)
+          secrets.update((os.environ['ASC_TEAM_ID'],os.environ['ASC_APP_ID']))
+          secrets=sorted((v for v in secrets if len(v)>=5),key=len,reverse=True)
+          def sanitize(text):
+              for secret in secrets:text=text.replace(secret,'[REDACTED]')
+              text=re.sub(r'(?is)-----BEGIN [^-]{1,80}-----.*?-----END [^-]{1,80}-----','[REDACTED_PEM]',text)
+              text=re.sub(r'(?im)^\s*(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key)\s*:.*$','[REDACTED_HEADER]',text)
+              text=re.sub(r'(?i)\bBearer\s+\S+','[REDACTED_BEARER]',text)
+              text=re.sub(r'(?i)(?:api.?key|issuer|password|token|secret|private.?key)\s*[=:]\s*["\']?[^\s,"\']+','[REDACTED_FIELD]',text)
+              text=re.sub(r'\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b','[REDACTED_JWT]',text)
+              text=re.sub(r'(?i)\b(?:https?|file)://[^\s<>"\']+','[REDACTED_URL]',text)
+              text=re.sub(r'(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b','[REDACTED_EMAIL]',text)
+              text=re.sub(r'(?i)\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b','[REDACTED_ID]',text)
+              text=re.sub(r'(?i)(?:[A-Z]:\\|/(?:Users|private|var|home|tmp|workspace|Volumes|Applications|Library)/)[^\s"\'<>]+','[REDACTED_PATH]',text)
+              text=re.sub(r'(?<![A-Za-z0-9])[A-Z0-9]{10}(?![A-Za-z0-9])','[REDACTED_ID]',text)
+              text=re.sub(r'(?i)\b[0-9a-f]{20,}\b','[REDACTED_HEX]',text)
+              text=re.sub(r'(?<![A-Za-z0-9])[A-Za-z0-9+/_=-]{32,}(?![A-Za-z0-9])','[REDACTED_LONG]',text)
+              text=re.sub(r'[\x00-\x08\x0b-\x1f\x7f]',' ',text)
+              safe=[]
+              for line in text.splitlines():
+                  if any(v in line for v in secrets) or re.search(r'(?i)-----BEGIN|-----END|authorization\s*[:=]|password\s*[:=]|private\s+key\s*[:=]|token\s*[:=]|eyJ[A-Za-z0-9_-]+\.',line):
+                      safe.append('[SUPPRESSED_SUSPICIOUS_LINE]');continue
+                  safe.append(line[:3000])
+              return '\n'.join(safe)
+          def read_bounded(path,limit=128*1024):
+              if not path.is_file() or path.is_symlink():return ''
+              with path.open('rb') as f:
+                  size=path.stat().st_size
+                  if size<=limit:data=f.read(limit)
+                  else:
+                      head=f.read(limit//2);f.seek(max(0,size-limit//2))
+                      data=head+b'\n[OUTPUT TRUNCATED]\n'+f.read(limit//2)
+              return data.decode('utf-8','replace')
+          diagnostics=[]
+          if stage=='validation':
+              data=read_bounded(work/'altool-validation.json')
+              diagnostics.append({'source':'Apple validation tool response','text':sanitize(data or '[NO VALIDATION OUTPUT]')})
+          else:
+              files=[work/'upload.log']
+              for parent in (work,pathlib.Path(tempfile.gettempdir())):
+                  for bundle in parent.glob('*.xcdistributionlogs'):
+                      if bundle.is_dir() and not bundle.is_symlink():
+                          files.extend(p for p in bundle.rglob('*') if p.is_file() and not p.is_symlink() and p.suffix in ('.log','.txt','.json','.plist'))
+              hit=re.compile(r'(?i)\b(?:error|errors|failure|invalid|rejected|rejection|failed|failure reason|NSLocalizedDescription|NSLocalizedFailureReason|ITMS-\d+)\b')
+              for n,p in enumerate(dict.fromkeys(files)):
+                  if n>=100:break
+                  data=read_bounded(p)
+                  lines=[line for line in data.splitlines() if hit.search(line)]
+                  if lines:diagnostics.append({'source':'Upload error excerpt '+str(n+1),'text':sanitize('\n'.join(lines[:40]))[:12000]})
+                  if len(diagnostics)>=12:break
+              if not diagnostics:diagnostics=[{'source':'Upload error excerpts','text':'[NO MATCHING ERROR LINES]'}]
+          # No raw log, signing/profile contents, credentials or IPA is included.
+          payload=json.dumps({'schema':'fighter-diagnostics-v1','stage':stage,'diagnostics':diagnostics},ensure_ascii=True,separators=(',',':'))
+          if len(payload)>180000:payload=json.dumps({'schema':'fighter-diagnostics-v1','stage':stage,'diagnostics':[{'source':'bounded diagnostics','text':sanitize(payload[:130000])}]},ensure_ascii=True,separators=(',',':'))
+          sys.stdout.write(payload)
+          PY
+          cat > "$work/encrypt-diagnostic.mjs" <<'NODE'
+          import{createCipheriv,publicEncrypt,randomBytes,constants,createPublicKey}from'node:crypto';
+          import{readFileSync,writeFileSync}from'node:fs';
+          try{
+          const [publicFile,output,run,attempt,stage]=process.argv.slice(2);
+          if(!/^\d+$/.test(run)||!/^\d+$/.test(attempt)||!['validation','upload'].includes(stage))throw Error('scope');
+          const p=readFileSync(0);if(p.length===0||p.length>300000)throw Error('size');const obj=JSON.parse(p.toString('utf8'));
+          if(obj.schema!=='fighter-diagnostics-v1'||obj.stage!==stage||!Array.isArray(obj.diagnostics))throw Error('payload');
+          const publicKey=createPublicKey(readFileSync(publicFile));if(publicKey.asymmetricKeyType!=='rsa'||publicKey.asymmetricKeyDetails.modulusLength<3072)throw Error('key');
+          const aad=Buffer.from(JSON.stringify({schema:'fighter-diagnostic-envelope-v1',run,attempt,stage}));
+          const k=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',k,iv,{authTagLength:16});cipher.setAAD(aad);
+          const ciphertext=Buffer.concat([cipher.update(p),cipher.final()]);
+          const wrapped=publicEncrypt({key:publicKey,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},k);
+          const out={schema:'fighter-diagnostic-envelope-v1',run,attempt,stage,wrapped_key:wrapped.toString('base64'),nonce:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),ciphertext:ciphertext.toString('base64')};
+          writeFileSync(output,JSON.stringify(out),{mode:0o600,flag:'wx'});
+          k.fill(0);p.fill(0);
+          console.error('Encrypted diagnostic envelope prepared; no plaintext emitted.');
+          }catch{console.error('Encrypted diagnostic preparation failed safely.');process.exit(1)}
+          NODE
+          cat > "$work/diagnostic-public.pem" <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAxOx7RTZrpqcUSy8Cfpai
+          mcR8SE+lxzgMUjdl6+dBYLLdm1eqyZp7JIudo1nyh61vBsCe0MVOeMmVyOHoN+if
+          /4ANEE77uUXd1guMORzbnHevtI+0kk/eT9oQAOV7tqlkjwebeD+sSlAI8TToHicY
+          3PgWJlQ4fUuWpkMWfZMPWuP+ag9ceqNcI97dhQ+E0Y0Xr/9XHeOk8M+/0GhX6PKD
+          ceuWOUIMrTk9lkmhYU8ozSs6GJ5FMnecv30T/pPEUSDeqIIzOitvlPHX9PrtKc0l
+          qM6ZLsh3yuuKH9QT8gaum9cE57YHYXhOcxa2J+IcbCG1UCS0lB1f3Dbl70EG1ANO
+          WGuMKezAWijLBHPUIc7yDlQTB8KAJQkxcqY0t2WO0yBT6ipqM7pK3I0nOZQgDqCU
+          cVVHPAfRcxkP77qGoUYWuylMS1GYJQgh34fhCj8UUgQ3+fZcn6UNQQ2KDgcx82qM
+          jfH3nkY6xYHrkKozwT48wRrxU7iB4WXiI90mUto2EGujAgMBAAE=
+          -----END PUBLIC KEY-----
+          PEM
+          test "$(openssl pkey -pubin -in "$work/diagnostic-public.pem" -outform DER | shasum -a 256 | cut -d' ' -f1)" = f37c0e2623eb24002767b8a941ab0a79c4d0b16fc8144d2e435f6db3cf4e1e6b
+          mkdir -m 700 "$work/diagnostic"
+          cat > "$work/validate-diagnose.py" <<'PY'
+          import base64,json,os,pathlib,re,sys
+          work=pathlib.Path(sys.argv[1]); log=work/'altool-validation.json'
+          if not log.is_file():
+              print('Apple structured validation result missing; raw output suppressed.');sys.exit(0)
+          raw=log.read_bytes()[:2*1024*1024].decode('utf-8','replace')
+          # The private key is read only to construct exact redaction patterns, never output.
+          secrets={os.environ.get('ASC_KEY',''),os.environ.get('ASC_KEY_ID',''),os.environ.get('ASC_ISSUER_ID','')}
+          key=work/'AuthKey.p8'
+          if key.is_file():
+              key_text=key.read_text(errors='replace')
+              secrets.update((key_text,key_text.strip(),base64.b64encode(key_text.encode()).decode()))
+              secrets.update(re.findall(r'[A-Za-z0-9+/=]{20,}',key_text))
+          # Diagnostic output must fail closed until the owner-scoped redaction values are configured.
+          private_values=json.loads(os.environ['ASC_PRIVATE_REDACTIONS'])
+          if not isinstance(private_values,list) or not private_values or not all(isinstance(v,str) and len(v)>=5 for v in private_values):raise ValueError('Invalid private redaction values')
+          secrets.update(private_values)
+          secrets.update((os.environ['ASC_TEAM_ID'],os.environ['ASC_APP_ID']))
+          secrets=sorted((v for v in secrets if len(v)>=5),key=len,reverse=True)
+          def clean(message):
+              if not isinstance(message,str):return None
+              if len(message)>16000:return None
+              s=message
+              for v in secrets:s=s.replace(v,'[REDACTED]')
+              s=re.sub(r'(?is)-----BEGIN [^-]{1,80}-----.*?-----END [^-]{1,80}-----','[REDACTED]',s)
+              s=re.sub(r'(?i)\bBearer\s+\S+','[REDACTED]',s)
+              s=re.sub(r'(?i)\b(?:Authorization|api.?key|issuer|password|token|secret|private.?key)\s*[=:]\s*["\']?[^\s,"\']+','[REDACTED]',s)
+              s=re.sub(r'\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b','[REDACTED]',s)
+              s=re.sub(r'(?i)\b(?:https?|file)://[^\s<>"\']+','[REDACTED_URL]',s)
+              s=re.sub(r'(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b','[REDACTED_EMAIL]',s)
+              s=re.sub(r'(?i)\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b','[REDACTED_ID]',s)
+              s=re.sub(r'(?i)(?:[A-Z]:\\|/(?:Users|private|var|home|tmp|workspace|Volumes|Applications|Library)/)[^\s"\'<>]+','[REDACTED_PATH]',s)
+              s=re.sub(r'(?<![A-Za-z0-9])[A-Z0-9]{10}(?![A-Za-z0-9])','[REDACTED_ID]',s)
+              s=re.sub(r'(?i)\b[0-9a-f]{20,}\b','[REDACTED]',s)
+              s=re.sub(r'(?<![A-Za-z0-9])[A-Za-z0-9+/_=-]{32,}(?![A-Za-z0-9])','[REDACTED]',s)
+              s=re.sub(r'[\x00-\x1f\x7f]+',' ',s)
+              s=re.sub(r'\s+',' ',s).strip()
+              # Unexpected key/token material or header fragments are never printed.
+              if re.search(r'(?i)-----BEGIN|-----END|eyJ[A-Za-z0-9_-]+\.|authorization\s*[:=]|private\s+key\s*[:=]|password\s*[:=]|token\s*[:=]',s):return None
+              if any(v in s for v in secrets):return None
+              if not s or len(s)>800:return None
+              return s
+          # Only parse an actual JSON payload, never render a mixed raw stderr line.
+          obj=None
+          try:obj=json.loads(raw)
+          except (ValueError,TypeError):
+              for m in re.finditer(r'(?m)^\s*\{',raw):
+                  try:
+                      candidate,end=json.JSONDecoder().raw_decode(raw[m.start():].lstrip())
+                      if isinstance(candidate,dict) and any(k in candidate for k in ('product-errors','errors','error')):
+                          obj=candidate;break
+                  except (ValueError,TypeError):pass
+          if not isinstance(obj,dict):
+              print('Apple returned no recognized structured JSON error; raw output suppressed.');sys.exit(0)
+          def errors(x,depth=0):
+              if depth>6:return
+              if isinstance(x,list):
+                  for item in x[:12]:yield from errors(item,depth+1)
+              if not isinstance(x,dict):return
+              # Consume only explicit error collections and recognized user-facing fields.
+              coded=any(k in x for k in ('code','errorCode','message','localizedDescription','userInfo'))
+              if coded:yield x
+              for k in ('product-errors','errors','error','underlying-errors','underlyingErrors'):
+                  if k in x:yield from errors(x[k],depth+1)
+              ui=x.get('userInfo')
+              if isinstance(ui,dict):
+                  for k in ('NSUnderlyingError','underlying-errors','underlyingErrors'):
+                      if k in ui:yield from errors(ui[k],depth+1)
+          items=[]
+          for err in errors({k:obj[k] for k in ('product-errors','errors','error') if k in obj}):
+              code=err.get('code',err.get('errorCode'))
+              if isinstance(code,int) and -100000<=code<=100000: pass
+              elif isinstance(code,str) and re.fullmatch(r'(?:ITMS-\d{5}|-?\d{1,6})',code):pass
+              else:code=None
+              domain=err.get('domain')
+              if not isinstance(domain,str) or not re.fullmatch(r'(?:ITunesSoftwareServiceErrorDomain|IDEDistributionErrorDomain|IDEProvisioningErrorDomain|NSURLErrorDomain|NSCocoaErrorDomain|DVTErrorDomain|ITunesConnectionOperationErrorDomain|AppStoreConnectAPIErrorDomain|IrisAPIErrorDomain|DVTPortalServiceErrorDomain)',domain):domain=None
+              ui=err.get('userInfo') if isinstance(err.get('userInfo'),dict) else {}
+              messages=[]
+              for value in (err.get('message'),err.get('localizedDescription'),ui.get('NSLocalizedDescription'),ui.get('NSLocalizedFailureReason'),err.get('detail')):
+                  if (safe:=clean(value)) and safe not in messages:messages.append(safe)
+              if code is not None or domain or messages:
+                  item={'code':code,'domain':domain,'messages':messages[:3]}
+                  if item not in items:items.append(item)
+          print('Apple validation structured diagnostics: '+json.dumps(items[:8],ensure_ascii=True,separators=(',',':')))
+          if not items: print('No recognized structured diagnostic; all raw output suppressed.')
+          PY
+          cat > "$work/diagnose.py" <<'PY'
+          import pathlib,re,sys,tempfile
+          work=pathlib.Path(sys.argv[1])
+          name=sys.argv[2]
+          assert name in ('upload','local-export')
+          files=[work/(name+'.log')]
+          for parent in (work,pathlib.Path(tempfile.gettempdir())):
+              for bundle in parent.glob('*.xcdistributionlogs'):
+                  if bundle.is_dir() and not bundle.is_symlink():
+                      files.extend(p for p in bundle.rglob('*') if p.is_file() and not p.is_symlink() and p.suffix in ('.log','.txt','.json','.plist'))
+          if len(sys.argv)>3 and sys.argv[3]=='fixture':
+              files=[work/(name+'.log')]
+          patterns={
+          'authentication_or_permission':r'(?i)not authorized|unauthorized|forbidden|authentication fail|could not authenticate|invalid.{0,15}(?:api key|issuer)|permission denied|insufficient.{0,15}(?:role|permission)|not permitted',
+          'network_transport':r'(?i)timed? out|connection refused|network connection|could not connect|unable to connect|network unavailable|service temporarily unavailable|server unavailable|http(?: status)?[ :=]+(?:50[0234]|429)',
+          'provisioning_or_certificate':r'(?i)(?:no|missing|invalid|expired|cannot find|not found).{0,70}(?:provisioning profile|signing certificate|signing identity)|profile.{0,100}(?:does not|doesn.t) (?:include|match)|code signing error',
+          'asset_icon':r'(?i)(?:missing|invalid|unacceptable|alpha channel|transparent).{0,120}(?:app(?: store)? icon|icon asset)|(?:app(?: store)? icon|icon asset).{0,120}(?:missing|invalid|alpha channel|transparent)',
+          'privacy':r'(?i)(?:missing|invalid|required).{0,100}(?:privacy manifest|usage description)|(?:privacy manifest|usage description).{0,100}(?:missing|invalid|required)',
+          'binary_or_sdk':r'(?i)invalid binary|invalid bundle|unsupported sdk|sdk version issue|invalid executable|unsupported architecture|bundle.{0,50}invalid|missing.{0,60}(?:arm64|architecture)',
+          'version_or_duplicate':r'(?i)duplicate.{0,60}build|(?:build|version).{0,70}(?:already exists|already been uploaded|must be higher)|previously used build number',
+          'entitlements':r'(?i)(?:invalid|missing|unsupported|not permitted).{0,70}entitlement|entitlement.{0,70}(?:invalid|missing|not permitted|does not match)',
+          'export_options':r'(?i)invalid export options|(?:exportoptions|export options).{0,100}(?:invalid|unsupported|missing)|no applicable export method',
+          'upload_rejected':r'(?i)asset validation failed|validation failed|upload failed|upload rejected|rejected by app store connect|delivery failed',
+          'account_agreements':r'(?i)(?:agreement|contract).{0,100}(?:expired|missing|not accepted|required)|pending agreement',
+          'archive_symbols':r'(?i)(?:missing|invalid|failed).{0,70}(?:dSYM|debug symbols)|(?:dSYM|debug symbols).{0,70}(?:missing|invalid|failed)',
+          }
+          domains=('IDEDistributionErrorDomain','IDEProvisioningErrorDomain','IDEFoundationErrorDomain','ITunesSoftwareServiceErrorDomain','AppStoreConnectAPIErrorDomain','NSURLErrorDomain','NSCocoaErrorDomain','DVTPortalServiceErrorDomain','DVTErrorDomain','IrisAPIErrorDomain','ITunesConnectionOperationErrorDomain')
+          cats=set(); codes=set(); named=set(); count=0
+          for p in dict.fromkeys(files):
+              if not p.is_file() or p.is_symlink(): continue
+              count+=1
+              if count>100: break
+              with p.open('rb') as f:
+                  raw=f.read(8*1024*1024).decode('utf-8','replace')
+              codes.update(re.findall(r'\bITMS-[0-9]{5}\b',raw))
+              for d in domains:
+                  if re.search(r'\b'+d+r'\b',raw): named.add(d)
+              for category,pattern in patterns.items():
+                  if re.search(pattern,raw): cats.add(category)
+          print('Safe failure diagnostics: stage='+name+'; inspected_files='+str(min(count,100)))
+          print('Apple error codes: '+(','.join(sorted(codes)) or 'none recognized'))
+          print('Xcode error domains: '+(','.join(sorted(named)) or 'none recognized'))
+          print('Error categories: '+(','.join(sorted(cats)) or 'unknown; raw logs retained only until runner cleanup'))
+          PY
+          cat > "$work/duplicate-guard.mjs" <<'NODE'
+          import assert from 'node:assert/strict';
+          const known=new Map([['1','fd72bb11-0448-46aa-a7cb-d8eb1f68d1ab'],['2','a8b294e2-d743-4e07-9eaf-1b45ccbd60db']]);
+          export function validateBuilds(data){
+            if(!Array.isArray(data)||data.length!==known.size)throw Error('Expected only known private builds 1 and 2; stop on target 3 or ambiguous inventory.');
+            const seen=new Set();
+            for(const r of data){const a=r?.attributes,v=a?.version;if(r?.type!=='builds'||!known.has(v)||r.id!==known.get(v)||seen.has(v)||a.processingState!=='VALID'||a.buildAudienceType!=='INTERNAL_ONLY')throw Error('Unexpected or duplicate build inventory; no upload.');seen.add(v);}
+          }
+          export function validateDeliveries(result){
+            if(result?.unavailable===true&&Array.isArray(result.data)&&result.data.length===0)return;
+            if(!Array.isArray(result?.data)||result.data.length!==known.size)throw Error('Unexpected delivery inventory; stop on duplicate or ambiguous state.');
+            const seen=new Set();
+            for(const r of result.data){const a=r?.attributes,v=a?.cfBundleVersion,state=typeof a?.state==='string'?a.state:a?.state?.state;if(r?.type!=='buildUploads'||a?.cfBundleShortVersionString!=='1.0'||!known.has(v)||seen.has(v)||a.platform!=='IOS'||state!=='COMPLETE')throw Error('Unexpected delivery record; no upload.');seen.add(v);}
+          }
+          if(process.argv[2]==='selftest'){
+            const old=[...known].map(([version,id])=>({type:'builds',id,attributes:{version,processingState:'VALID',buildAudienceType:'INTERNAL_ONLY'}}));
+            const deliveries=[...known.keys()].map(cfBundleVersion=>({type:'buildUploads',attributes:{cfBundleShortVersionString:'1.0',cfBundleVersion,platform:'IOS',state:'COMPLETE'}}));
+            const target={...old[0],id:'target',attributes:{...old[0].attributes,version:'3'}};
+            const targetDelivery={...deliveries[0],attributes:{...deliveries[0].attributes,cfBundleVersion:'3'}};
+            validateBuilds(old);validateBuilds([...old].reverse());validateDeliveries({data:deliveries});validateDeliveries({unavailable:true,data:[]});
+            for(const data of [[],[target],[...old,target],[old[0],old[0]],[old[0],{...old[1],attributes:{}}]])assert.throws(()=>validateBuilds(data));
+            for(const result of [{data:[]},{data:[targetDelivery]},{data:[...deliveries,targetDelivery]},{data:[deliveries[0],deliveries[0]]},{unavailable:true,data:[targetDelivery]}])assert.throws(()=>validateDeliveries(result));
+            console.log('PASS duplicate guard: known builds 1 and 2 accepted, build 3 and ambiguous states rejected.');
+          }
+          NODE
+          node "$work/duplicate-guard.mjs" selftest
+          cat > "$work/asc-read.mjs" <<'NODE'
+          import { validateBuilds, validateDeliveries } from './duplicate-guard.mjs';
+          import { createPrivateKey, sign } from 'node:crypto';
+          import { writeFileSync } from 'node:fs';
+          import { setTimeout as sleep } from 'node:timers/promises';
+
+          const env=process.env;
+          const work=env.RUNNER_TEMP+'/fighter-signing-'+env.GITHUB_RUN_ID+'-'+env.GITHUB_RUN_ATTEMPT;
+          const run=env.GITHUB_RUN_ID+'-'+env.GITHUB_RUN_ATTEMPT;
+          const appBundle='com.optimalfighter.training';
+          const appId=env.ASC_APP_ID||'';
+          if(!/^\d{7,12}$/.test(appId))throw new Error('Missing or invalid protected app record ID');
+          const deliveryPath='/v1/apps/'+appId+'/buildUploads?fields[buildUploads]=cfBundleShortVersionString,cfBundleVersion,state,platform&limit=10';
+          const names={app:'FighterPrivateQA-App-'+run,widget:'FighterPrivateQA-Widget-'+run};
+          if (!/^\d+-\d+$/.test(run)) throw new Error('Invalid run identity');
+          if (!/^[A-Z0-9]{10}$/.test(env.ASC_KEY_ID||'')) throw new Error('Invalid Apple key ID');
+          if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(env.ASC_ISSUER_ID||'')) throw new Error('Invalid Apple issuer ID');
+          function parseAppleKey(raw){
+            if(typeof raw!=='string'||raw.length===0||raw.length>8192)throw new Error('Apple private key missing or invalid size');
+            function normalizeText(input){
+              let s=input.replace(/^\uFEFF/,'').trim();
+              if(s.startsWith('"')&&s.endsWith('"')){
+                try{const parsed=JSON.parse(s);if(typeof parsed==='string')s=parsed;}catch{}
+              }
+              return s.replace(/^\uFEFF/,'').replace(/\\r\\n|\\n|\\r/g,'\n').replace(/\r\n?/g,'\n').trim();
+            }
+            function decodeBase64(s){
+              const payload=s.replace(/[ \t\r\n]/g,'');
+              if(!/^[A-Za-z0-9+/]+={0,2}$/.test(payload)||payload.length%4===1)return null;
+              const bytes=Buffer.from(payload,'base64');
+              if(bytes.toString('base64').replace(/=+$/,'')!==payload.replace(/=+$/,''))return null;
+              return bytes;
+            }
+            function parseDER(bytes,types){
+              if(!bytes||bytes.length<64||bytes.length>4096||bytes[0]!==0x30)return null;
+              // Require one complete ASN.1 SEQUENCE, not trailing data.
+              let n=bytes[1],i=2;
+              if(n>127){const count=n&127;if(count===0||count>2||i+count>bytes.length)return null;n=0;for(let k=0;k<count;k++)n=n*256+bytes[i++];}
+              if(i+n!==bytes.length)return null;
+              for(const type of types){try{return createPrivateKey({key:bytes,format:'der',type});}catch{}}
+              return null;
+            }
+            function parsePEM(s){
+              const m=s.match(/^-----BEGIN (PRIVATE KEY|EC PRIVATE KEY)-----[ \t]*\n?([\sA-Za-z0-9+/=]+?)-----END \1-----$/);
+              if(!m)return null;
+              return parseDER(decodeBase64(m[2]),[m[1]==='PRIVATE KEY'?'pkcs8':'sec1']);
+            }
+            const normalized=normalizeText(raw);
+            let key=parsePEM(normalized);
+            if(!key){
+              const decoded=decodeBase64(normalized);
+              if(decoded){
+                key=parseDER(decoded,['pkcs8','sec1']);
+                if(!key)key=parsePEM(normalizeText(decoded.toString('utf8')));
+              }
+            }
+            if(!key)throw new Error('Apple private key is not a complete valid private-key PEM or base64 DER');
+            if(key.asymmetricKeyType!=='ec'||key.asymmetricKeyDetails?.namedCurve!=='prime256v1')throw new Error('Apple private key is not ES256');
+            return key;
+          }
+          const key=parseAppleKey(env.ASC_KEY||'');
+          // Token scoped to one exact GET path, expires after two minutes.
+          const b64=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+          function jwt(path){
+            const now=Math.floor(Date.now()/1000);
+            const h=b64({alg:'ES256',kid:env.ASC_KEY_ID,typ:'JWT'});
+            // limit/cursor/sort are ignored in scope checks; preserve other query parameters.
+            const scopePath=path.replace(/&limit=\d+$/,'');
+            const p=b64({iss:env.ASC_ISSUER_ID,iat:now,exp:now+120,aud:'appstoreconnect-v1',scope:['GET '+scopePath]});
+            const signature=sign('sha256',Buffer.from(h+'.'+p),{key,dsaEncoding:'ieee-p1363'});
+            if(signature.length!==64) throw new Error('Unexpected signature size');
+            return h+'.'+p+'.'+signature.toString('base64url');
+          }
+          async function get(path, allowUnavailableDeliveryRead=false){
+            let response;
+            try { response=await fetch('https://api.appstoreconnect.apple.com'+path,{
+              method:'GET',redirect:'error',signal:AbortSignal.timeout(20000),
+              headers:{Authorization:'Bearer '+jwt(path),Accept:'application/json'}
+            }); } catch { return {retry:true}; }
+            if(response.status===403 && allowUnavailableDeliveryRead && path===deliveryPath) return {unavailable:true,data:[]};
+            if(response.status===401||response.status===403) throw new Error('Apple rejected read-only Developer key access (HTTP '+response.status+'); stopped without broader privileges');
+            if(response.status===429||response.status>=500) return {retry:true};
+            if(!response.ok) throw new Error('Apple read-only request failed HTTP '+response.status);
+            let json;
+            try { json=await response.json(); } catch { throw new Error('Apple API response is not valid JSON'); }
+            if(!Array.isArray(json.data)) throw new Error('Apple API returned a malformed collection');
+            if(json.links?.next) throw new Error('Unexpected extra API results; stopping rather than browsing unrelated records');
+            return {data:json.data};
+          }
+          function profilePath(name) {
+            return '/v1/profiles?filter[name]='+name+'&filter[profileType]=IOS_APP_STORE&fields[profiles]=name,profileContent,profileState,profileType,uuid&limit=2';
+          }
+          async function profile(name) {
+            const result=await get(profilePath(name));
+            if(result.retry)return {retry:true};
+            if(result.data.length>1)throw new Error('Duplicate run-specific provisioning profile; stop');
+            const item=result.data[0];
+            if(!item)return {data:null};
+            const a=item.attributes;
+            if(item.type!=='profiles'||a.name!==name||a.profileType!=='IOS_APP_STORE'||a.profileState!=='ACTIVE')throw new Error('Unexpected profile identity/type/state');
+            if(typeof a.profileContent!=='string'||a.profileContent.length<100||a.profileContent.length>2000000||!/^[A-Za-z0-9+/=\r\n]+$/.test(a.profileContent))throw new Error('Invalid provisioning profile data');
+            return {data:Buffer.from(a.profileContent,'base64')};
+          }
+          async function retryBounded(f, tries=3) {
+            for(let i=0;i<tries;i++){const r=await f();if(!r.retry)return r;await sleep(20000);}
+            throw new Error('Apple read-only API unavailable after bounded retries');
+          }
+          if(process.argv[2]==='write-upload-key'){
+            writeFileSync(work+'/AuthKey.p8',key.export({type:'pkcs8',format:'pem'}),{mode:0o600,flag:'wx'});
+            console.log('Validated ES256 upload key prepared locally.');
+          } else if(process.argv[2]==='preflight'){
+            const found=await retryBounded(()=>get('/v1/apps?filter[bundleId]='+appBundle+'&limit=2'));
+            if(found.data.length!==1||found.data[0].id!==appId||found.data[0].attributes?.bundleId!==appBundle||found.data[0].attributes?.name!=='Optimal Fighter') throw new Error('Expected private Optimal Fighter app record not found');
+            // Prior builds 1 and 2 are deliberately retained; only those exact records may exist.
+            const existing=await retryBounded(()=>get('/v1/apps/'+appId+'/builds?fields[builds]=version,processingState,buildAudienceType&limit=10'));
+            validateBuilds(existing.data);
+            const deliveries=await retryBounded(()=>get(deliveryPath,true));
+            validateDeliveries(deliveries);
+            if(deliveries.unavailable) console.log('Apple build-delivery metadata unavailable for Developer key (HTTP 403); target build 3 must independently be verified absent in App Store Connect UI before this run.');
+            console.log('Known prior private builds 1 and 2 verified; no build 3 or unexpected delivery found.');
+            // The expected profile names cannot yet exist. A 200/no-data response proves
+            // this Developer team key can read the precise profiles endpoint before CSR creation.
+            for(const name of Object.values(names)){
+              const result=await retryBounded(()=>profile(name));
+              if(result.data)throw new Error('A profile for this run ID already exists; new run required');
+            }
+            console.log('Exact app record and Developer read of provisioning profiles verified.');
+          } else if(process.argv[2]==='poll'){
+            const deadline=Date.now()+75*60*1000;
+            let pending=new Set(['app','widget']);
+            while(Date.now()<deadline&&pending.size){
+              for(const which of [...pending]){
+                const result=await profile(names[which]);
+                if(result.retry||!result.data)continue;
+                writeFileSync(work+'/'+which+'.mobileprovision',result.data,{mode:0o600,flag:'wx'});
+                pending.delete(which);
+                console.log('Run-specific '+which+' provisioning profile received.');
+              }
+              if(pending.size)await sleep(20000);
+            }
+            if(pending.size)throw new Error('Timed out waiting for exact manually-created profiles; no archive or upload');
+          } else throw new Error('Unknown mode');
+          NODE
+          cat > "$work/prepare-signing.py" <<'PY'
+          import datetime, json, os, pathlib, plistlib, re, shutil
+          work=pathlib.Path(os.environ['SIGN_WORK'])
+          run=os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+          app_id='com.optimalfighter.training'
+          expected_team=os.environ['ASC_TEAM_ID']
+          if not re.fullmatch(r'[A-Z0-9]{10}',expected_team):raise ValueError('Invalid protected team ID')
+          widget_id=app_id+'.TimerWidget'
+          profiles={}
+          teams=set()
+          certs=[]
+          installed=[]
+          now=datetime.datetime.now(datetime.timezone.utc)
+          for name,bundle,cap in [('app',app_id,'App'),('widget',widget_id,'Widget')]:
+              with open(work/f'{name}.plist','rb') as f:
+                  profile=plistlib.load(f)
+              ent=profile['Entitlements']
+              expected_name=f'FighterPrivateQA-{cap}-{run}'
+              assert profile['Name']==expected_name
+              assert len(profile['TeamIdentifier'])==1
+              team=profile['TeamIdentifier'][0]
+              assert team==expected_team
+              teams.add(team)
+              assert len(profile['ApplicationIdentifierPrefix'])==1
+              prefix=profile['ApplicationIdentifierPrefix'][0]
+              assert ent['application-identifier']==f'{prefix}.{bundle}'
+              assert ent['com.apple.developer.team-identifier']==team
+              assert not ent.get('get-task-allow',False)
+              assert 'ProvisionedDevices' not in profile and not profile.get('ProvisionsAllDevices',False)
+              assert 'iOS' in profile['Platform']
+              expiry=profile['ExpirationDate']
+              assert (expiry if expiry.tzinfo else expiry.replace(tzinfo=datetime.timezone.utc))>now
+              if name=='app':
+                  assert ent.get('com.apple.developer.healthkit') is True
+              else:
+                  assert not ent.get('com.apple.developer.healthkit',False)
+              assert len(profile['DeveloperCertificates'])==1
+              certs.append(profile['DeveloperCertificates'][0])
+              profiles[bundle]=profile['Name']
+              target=pathlib.Path.home()/'Library/Developer/Xcode/UserData/Provisioning Profiles'
+              target.mkdir(parents=True,exist_ok=True)
+              uuid=profile['UUID']
+              assert re.fullmatch(r'[0-9A-Fa-f-]{36}',uuid)
+              dst=target/f'{uuid}.mobileprovision'
+              assert not dst.exists()
+              shutil.copyfile(work/f'{name}.mobileprovision',dst)
+              installed.append(str(dst))
+              (work/'installed-profiles.txt').write_text('\n'.join(installed)+'\n')
+          assert len(teams)==1 and certs[0]==certs[1]
+          team=next(iter(teams))
+          (work/'distribution.der').write_bytes(certs[0])
+          path=pathlib.Path('ios/App/App.xcodeproj/project.pbxproj')
+          before=path.read_text()
+          counts={bundle:0 for bundle in profiles}
+          def set_field(block,key,value):
+              pattern=rf'\b{key}\s*=\s*[^;]+;'
+              setting=f'{key} = {json.dumps(value)};'
+              if re.search(pattern,block): return re.sub(pattern,lambda _:setting,block)
+              return block[:-1]+'\n'+setting+'\n}'
+          def sign_block(match):
+              block=match.group(0)
+              match_id=re.search(r'PRODUCT_BUNDLE_IDENTIFIER\s*=\s*"?([^";\s]+)"?;',block)
+              if not match_id or match_id.group(1) not in profiles: return block
+              bundle=match_id.group(1)
+              counts[bundle]+=1
+              for key,val in [('CODE_SIGN_STYLE','Manual'),('DEVELOPMENT_TEAM',team),('CODE_SIGN_IDENTITY','Apple Distribution'),('PROVISIONING_PROFILE_SPECIFIER',profiles[bundle])]:
+                  block=set_field(block,key,val)
+              return block
+          after=re.sub(r'buildSettings\s*=\s*\{[^{}]*\}',sign_block,before,flags=re.S)
+          assert counts=={app_id:2,widget_id:2},counts
+          path.write_text(after)
+          # Upload only via Apple's TestFlight Internal Only export setting. Never App Review.
+          opts={'method':'app-store-connect','destination':'upload','signingStyle':'manual','signingCertificate':'Apple Distribution','teamID':team,'provisioningProfiles':profiles,'manageAppVersionAndBuildNumber':False,'testFlightInternalTestingOnly':True}
+          with open(work/'ExportOptions.plist','wb') as f:
+              plistlib.dump(opts,f)
+          print('Both exact App Store profiles match one team and one signing certificate; manual signing configured in runner only.')
+          PY
+      - name: Verify Developer key can read precise app and profile metadata
+        env:
+          ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.FIGHTER_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
+          ASC_APP_ID: ${{ secrets.FIGHTER_ASC_APP_ID }}
+          ASC_TEAM_ID: ${{ secrets.FIGHTER_ASC_TEAM_ID }}
+          ASC_PRIVATE_REDACTIONS: ${{ secrets.FIGHTER_ASC_PRIVATE_REDACTIONS }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          node "$work/asc-read.mjs" preflight
+      - name: Generate ephemeral signing key and public CSR
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          public="$RUNNER_TEMP/fighter-csr-public-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          openssl req -new -newkey rsa:2048 -nodes -sha256 -keyout "$work/signing-key.pem" -out "$public/OptimalFighter.certSigningRequest" -subj '/CN=Optimal Fighter TestFlight QA' > "$work/csr.log" 2>&1
+          openssl req -in "$public/OptimalFighter.certSigningRequest" -verify -noout
+          chmod 600 "$work/signing-key.pem"
+          # Artifact contains exactly the certificate request and nothing private.
+          test "$(find "$public" -type f | wc -l | tr -d ' ')" = 1
+          shasum -a 256 "$public/OptimalFighter.certSigningRequest"
+          echo "Create Apple Distribution certificate with this public CSR, then two App Store profiles: FighterPrivateQA-App-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT and FighterPrivateQA-Widget-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: public-csr-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fighter-csr-public-${{ github.run_id }}-${{ github.run_attempt }}/OptimalFighter.certSigningRequest
+          retention-days: 1
+          if-no-files-found: error
+      - name: Wait for the two manually created profiles
+        env:
+          ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.FIGHTER_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
+          ASC_APP_ID: ${{ secrets.FIGHTER_ASC_APP_ID }}
+          ASC_TEAM_ID: ${{ secrets.FIGHTER_ASC_TEAM_ID }}
+          ASC_PRIVATE_REDACTIONS: ${{ secrets.FIGHTER_ASC_PRIVATE_REDACTIONS }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          node "$work/asc-read.mjs" poll
+      - name: Verify signing assets and archive exact device app
+        env:
+          ASC_TEAM_ID: ${{ secrets.FIGHTER_ASC_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          export SIGN_WORK="$work"
+          keychain="$work/fighter.keychain-db"
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          security cms -D -i "$work/app.mobileprovision" > "$work/app.plist"
+          security cms -D -i "$work/widget.mobileprovision" > "$work/widget.plist"
+          python3 "$work/prepare-signing.py"
+          # Confirm returned distribution certificate belongs to this run's private key.
+          openssl x509 -inform DER -in "$work/distribution.der" -out "$work/distribution.pem"
+          openssl pkey -in "$work/signing-key.pem" -pubout > "$work/local.public.pem"
+          openssl x509 -in "$work/distribution.pem" -pubkey -noout > "$work/cert.public.pem"
+          cmp -s "$work/local.public.pem" "$work/cert.public.pem"
+          openssl x509 -in "$work/distribution.pem" -checkend 0 -noout >/dev/null
+          export PK_PASS="$(openssl rand -hex 32)"
+          export KEYCHAIN_PASS="$(openssl rand -hex 32)"
+          openssl pkcs12 -export -legacy -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$work/cert.p12" -inkey "$work/signing-key.pem" -in "$work/distribution.pem" -passout env:PK_PASS >/dev/null 2>&1
+          openssl pkcs12 -legacy -in "$work/cert.p12" -passin env:PK_PASS -noout >/dev/null 2>&1
+          echo 'PKCS12 MAC/password independently verified.'
+          security create-keychain -p "$KEYCHAIN_PASS" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security import "$work/cert.p12" -k "$keychain" -P "$PK_PASS" -T /usr/bin/codesign >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$keychain" >/dev/null
+          security find-identity -v -p codesigning "$keychain" | grep -q 'Apple Distribution'
+          unset PK_PASS KEYCHAIN_PASS
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$work/derived" -archivePath "$work/Fighter.xcarchive" archive > "$work/archive.log" 2>&1 || { echo 'Signing/archive failed. Do not widen key role or retry without diagnosis.'; exit 1; }
+          app="$work/Fighter.xcarchive/Products/Applications/App.app"
+          widget="$app/PlugIns/TimerWidget.appex"
+          test -f "$app/embedded.mobileprovision" && test -f "$widget/embedded.mobileprovision"
+          codesign --verify --strict --deep "$app"
+          codesign --verify --strict "$widget"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.optimalfighter.training
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$widget/Info.plist")" = com.optimalfighter.training.TimerWidget
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")" = 3
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$widget/Info.plist")" = 3
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = 1.0
+          test -f "$app/PrivacyInfo.xcprivacy" && test -f "$app/public/index.html"
+          for bundle in "$app" "$widget"; do
+            executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")
+            lipo "$bundle/$executable" -verify_arch arm64
+            xcrun vtool -show-build "$bundle/$executable" | grep -q 'platform IOS$'
+          done
+          codesign -d --entitlements :- "$app" > "$work/app-signed-entitlements.plist" 2>/dev/null
+          codesign -d --entitlements :- "$widget" > "$work/widget-signed-entitlements.plist" 2>/dev/null
+          python3 - <<'PY'
+          import os, pathlib, plistlib
+          work=pathlib.Path(os.environ['SIGN_WORK'])
+          for which,bundle in [('app','com.optimalfighter.training'),('widget','com.optimalfighter.training.TimerWidget')]:
+              profile=plistlib.load(open(work/f'{which}.plist','rb'))['Entitlements']
+              signed=plistlib.load(open(work/f'{which}-signed-entitlements.plist','rb'))
+              assert signed['application-identifier']==profile['application-identifier']
+              assert signed['application-identifier'].endswith('.'+bundle)
+              assert signed['com.apple.developer.team-identifier']==profile['com.apple.developer.team-identifier']
+              assert not signed.get('get-task-allow',False)
+              assert bool(signed.get('com.apple.developer.healthkit'))==(which=='app')
+          PY
+          du -sh "$app"
+          echo 'Signed device Release app and embedded timer widget validated. No upload yet.'
+      - name: Validate locally exported internal-only IPA before upload
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          cp "$work/ExportOptions.plist" "$work/LocalExportOptions.plist"
+          /usr/libexec/PlistBuddy -c 'Set destination export' "$work/LocalExportOptions.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print destination' "$work/LocalExportOptions.plist")" = export
+          test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$work/LocalExportOptions.plist")" = true
+          xcodebuild -exportArchive -archivePath "$work/Fighter.xcarchive" -exportPath "$work/local-export" -exportOptionsPlist "$work/LocalExportOptions.plist" > "$work/local-export.log" 2>&1 || { python3 "$work/diagnose.py" "$work" local-export || echo 'Diagnostic scanner failed safely; no raw logs published.'; exit 1; }
+          grep -q 'EXPORT SUCCEEDED' "$work/local-export.log" || { python3 "$work/diagnose.py" "$work" local-export || :; echo 'Export command status uncertain; no upload.'; exit 1; }
+          # Local only. Check package signature and both exact executable bundle identifiers.
+          shopt -s nullglob
+          ipas=("$work"/local-export/*.ipa)
+          test "${#ipas[@]}" -eq 1
+          mkdir -m 700 "$work/local-unpacked"
+          ditto -x -k "${ipas[0]}" "$work/local-unpacked"
+          apps=("$work"/local-unpacked/Payload/*.app)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          widget="$app/PlugIns/TimerWidget.appex"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = 'com.optimalfighter.training'
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$widget/Info.plist")" = 'com.optimalfighter.training.TimerWidget'
+          for bundle in "$app" "$widget"; do
+            test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$bundle/Info.plist")" = 3
+            test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$bundle/Info.plist")" = 1.0
+          done
+          codesign --verify --deep --strict "$app" >/dev/null 2>&1
+          codesign --verify --strict "$widget" >/dev/null 2>&1
+          echo 'Local internal-only IPA and both signatures verified; no binary uploaded as artifact.'
+          rm -rf -- "$work/local-unpacked"
+
+      - name: Validate exact internal-only IPA with Apple without delivering
+        id: validate_apple
+        env:
+          ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.FIGHTER_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
+          ASC_APP_ID: ${{ secrets.FIGHTER_ASC_APP_ID }}
+          ASC_TEAM_ID: ${{ secrets.FIGHTER_ASC_TEAM_ID }}
+          ASC_PRIVATE_REDACTIONS: ${{ secrets.FIGHTER_ASC_PRIVATE_REDACTIONS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$work/LocalExportOptions.plist")" = true
+          test "$(/usr/libexec/PlistBuddy -c 'Print destination' "$work/LocalExportOptions.plist")" = export
+          shopt -s nullglob
+          ipas=("$work"/local-export/*.ipa)
+          test "${#ipas[@]}" -eq 1
+          node "$work/asc-read.mjs" write-upload-key
+          chmod 600 "$work/AuthKey.p8"
+          trap 'unset ASC_KEY; rm -f -- "$work/AuthKey.p8"' EXIT
+          # Validation only: this command does NOT deliver a build or submit for review.
+          if ! env -u ASC_KEY xcrun altool --validate-app "${ipas[0]}" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" --p8-file-path "$work/AuthKey.p8" --output-format json > "$work/altool-validation.json" 2>&1; then
+            python3 "$work/validate-diagnose.py" "$work" 2>/dev/null || echo 'Structured diagnostic parser failed safely; all raw output suppressed.'
+            python3 "$work/sanitize-diagnostic.py" "$work" validation 2>/dev/null | node "$work/encrypt-diagnostic.mjs" "$work/diagnostic-public.pem" "$work/diagnostic/diagnostic.enc.json" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" validation || echo 'Encrypted diagnostic preparation failed safely.'
+            echo 'Apple validation failed. No delivery attempted.'
+            exit 1
+          fi
+          echo 'Apple validation-only command succeeded for exact signed internal-only IPA; no delivery attempted yet.'
+          rm -rf -- "$work/local-export"
+          unset ASC_KEY
+          rm -f -- "$work/AuthKey.p8"
+          trap - EXIT
+
+      - name: Upload only TestFlight Internal Only via Xcode
+        id: upload_private
+        env:
+          ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.FIGHTER_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
+          ASC_APP_ID: ${{ secrets.FIGHTER_ASC_APP_ID }}
+          ASC_TEAM_ID: ${{ secrets.FIGHTER_ASC_TEAM_ID }}
+          ASC_PRIVATE_REDACTIONS: ${{ secrets.FIGHTER_ASC_PRIVATE_REDACTIONS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          node "$work/asc-read.mjs" write-upload-key
+          chmod 600 "$work/AuthKey.p8"
+          test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$work/ExportOptions.plist")" = true
+          env -u ASC_KEY xcodebuild -exportArchive -archivePath "$work/Fighter.xcarchive" -exportPath "$work/export" -exportOptionsPlist "$work/ExportOptions.plist" -authenticationKeyPath "$work/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -allowProvisioningUpdates > "$work/upload.log" 2>&1 || { python3 "$work/diagnose.py" "$work" upload || echo 'Diagnostic scanner failed safely; no raw log published.'; python3 "$work/sanitize-diagnostic.py" "$work" upload 2>/dev/null | node "$work/encrypt-diagnostic.mjs" "$work/diagnostic-public.pem" "$work/diagnostic/diagnostic.enc.json" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" upload || echo 'Encrypted diagnostic preparation failed safely.'; echo 'Internal-only upload failed or outcome uncertain. Inspect App Store Connect before any retry.'; exit 1; }
+          grep -q 'EXPORT SUCCEEDED' "$work/upload.log" || { python3 "$work/diagnose.py" "$work" upload || :; python3 "$work/sanitize-diagnostic.py" "$work" upload 2>/dev/null | node "$work/encrypt-diagnostic.mjs" "$work/diagnostic-public.pem" "$work/diagnostic/diagnostic.enc.json" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" upload || echo 'Encrypted diagnostic preparation failed safely.'; echo 'Upload command status uncertain; verify Apple before retry.'; exit 1; }
+          unset ASC_KEY
+          rm -f "$work/AuthKey.p8"
+          echo 'Xcode internal-only upload command succeeded. Confirm Apple processing and internal-only status before notifying owner.'
+      - name: Preserve only encrypted diagnostics after validation or upload rejection
+        if: ${{ failure() && (steps.validate_apple.outcome == 'failure' || steps.upload_private.outcome == 'failure') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: encrypted-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fighter-signing-${{ github.run_id }}-${{ github.run_attempt }}/diagnostic/diagnostic.enc.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Remove ephemeral credentials and local profiles
+        if: always()
+        run: |
+          set -eu
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          public="$RUNNER_TEMP/fighter-csr-public-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if test -f "$work/installed-profiles.txt"; then
+            while IFS= read -r profile; do
+              case "$profile" in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.mobileprovision) rm -f -- "$profile";; esac
+            done < "$work/installed-profiles.txt"
+          fi
+          if test -e "$work/fighter.keychain-db"; then
+            security delete-keychain "$work/fighter.keychain-db" >/dev/null 2>&1 || :
+          fi
+          rm -rf -- "$work" "$public"
+          echo 'Ephemeral local signing files removed; runner is disposable. Revoke the temporary Apple API key and remove environment secrets after verified upload.'
