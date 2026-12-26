@@ -439,7 +439,7 @@ jobs:
       - name: Verify Developer key can read precise app and profile metadata
         env:
           ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
-          ASC_KEY_ID: ${{ secrets.FIGHTER_ASC_KEY_ID }}
+          ASC_KEY_ID: 'G45TL69KJF' # Verified non-secret key selector; private material remains protected
           ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
@@ -472,7 +472,7 @@ jobs:
       - name: Wait for the two manually created profiles
         env:
           ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
-          ASC_KEY_ID: ${{ secrets.FIGHTER_ASC_KEY_ID }}
+          ASC_KEY_ID: 'G45TL69KJF' # Verified non-secret key selector; private material remains protected
           ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
@@ -582,7 +582,7 @@ jobs:
         id: validate_apple
         env:
           ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
-          ASC_KEY_ID: ${{ secrets.FIGHTER_ASC_KEY_ID }}
+          ASC_KEY_ID: 'G45TL69KJF' # Verified non-secret key selector; private material remains protected
           ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
@@ -615,7 +615,7 @@ jobs:
         id: upload_private
         env:
           ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
-          ASC_KEY_ID: ${{ secrets.FIGHTER_ASC_KEY_ID }}
+          ASC_KEY_ID: 'G45TL69KJF' # Verified non-secret key selector; private material remains protected
           ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
