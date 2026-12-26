@@ -84,6 +84,17 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     disableBackup:()=>run(async()=>{const m=await meta();await device.writeMeta({...m,enabled:false});return say("off");}),
     syncNow:()=>run(sync),
     analyzeReference:async(request)=>{const {s}=await signedIn();return api.analyzeReference(s.token,request);},
+    // Coach operations use the same signed-in identity. No bearer tokens,
+    // private backups or athlete settings are passed to React components.
+    coachTeams:()=>run(async()=>{const {s}=await signedIn();return api.coachTeams(s.token);}),
+    coachCreateTeam:name=>run(async()=>{const {s}=await signedIn();return api.coachCreateTeam(s.token,name);}),
+    coachInvite:({team,athlete})=>run(async()=>{const {s}=await signedIn();return api.coachInvite(s.token,team,athlete);}),
+    coachAccept:({invitation,consent})=>run(async()=>{if(consent!==true)throw Error("Explicit sharing consent required");const {s}=await signedIn();return api.coachAccept(s.token,invitation,consent);}),
+    coachRoster:team=>run(async()=>{const {s}=await signedIn();return api.coachRoster(s.token,team);}),
+    coachAssign:({team,athlete,planRef,effective})=>run(async()=>{const {s}=await signedIn();return api.coachAssign(s.token,team,athlete,planRef,effective);}),
+    coachAssignments:()=>run(async()=>{const {s}=await signedIn();return api.coachAssignments(s.token);}),
+    coachAcceptAssignment:assignment=>run(async()=>{const {s}=await signedIn();return api.coachAcceptAssignment(s.token,assignment);}),
+    coachRevoke:({team,athlete})=>run(async()=>{const {s}=await signedIn();return api.coachRevoke(s.token,team,athlete);}),
     checkRemote:()=>run(async()=>{const {s}=await signedIn();const r=await api.getBackup(s.token);return {revision:r.revision,updatedAt:r.updatedAt,hasBackup:!!r.snapshot};}),
     // A restore always needs a specific displayed revision and explicit action.
     // The device transaction must include a safety snapshot and sync metadata.

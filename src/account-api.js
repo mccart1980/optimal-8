@@ -28,5 +28,14 @@ export function createAccountAPI({endpoint,fetcher=fetch,allowLoopback=false}={}
     getBackup:token=>call("/v1/backup","GET",undefined,token),
     putBackup:(token,request)=>call("/v1/backup","PUT",request,token),
     deleteAccount:(token,password)=>call("/v1/account","DELETE",{password,confirm:"DELETE"},token),
+    coachTeams:token=>call("/v1/coach/teams","GET",undefined,token),
+    coachCreateTeam:(token,name)=>call("/v1/coach/team","POST",{name},token),
+    coachInvite:(token,team,athlete)=>call("/v1/coach/invite","POST",{team,athlete},token),
+    coachAccept:(token,invitation,consent)=>call("/v1/coach/accept","POST",{token:invitation,consent},token),
+    coachRoster:(token,team)=>call("/v1/coach/roster","POST",{team},token),
+    coachAssign:(token,team,athlete,planRef,effective)=>call("/v1/coach/assign","POST",{team,athlete,planRef,effective},token),
+    coachAssignments:token=>call("/v1/coach/assignments","GET",undefined,token),
+    coachAcceptAssignment:(token,assignment)=>call("/v1/coach/accept-assignment","POST",{assignment,accept:true},token),
+    coachRevoke:(token,team,athlete)=>call("/v1/coach/revoke","POST",{team,athlete},token),
   };
 }

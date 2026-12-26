@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from "react";
 import {C,Btn,Note,Lab,bdy,dsp} from "./ui.jsx";
 import {getNativeAccountRuntime} from "./native-account-runtime.js";
+import {CoachModePanel} from "./coach-mode-ui.jsx";
 const statusText=r=>({
   "signed-in":"Signed in. Automatic backup is still off.",
   "backed-up":"Backup confirmed.",
@@ -49,6 +50,7 @@ export function NativeAccountPanel({runtime=getNativeAccountRuntime(),canReplace
      {info.bound?<Btn c={C.oxide} dis={busy} s={button} on={()=>setChoice("erase")}>REMOVE THIS PHONE'S RECORDS…</Btn>:null}
    </>:<>
      <div style={{...dsp,fontSize:18,color:C.chalk,marginTop:6,overflowWrap:"anywhere"}}>{info.account.email}</div>
+     {import.meta.env.VITE_FIGHTER_COACH_DEV==="true"?<CoachModePanel controller={controller} account={info.account}/>:null}
      <Note>{info.enabled?"Automatic backup enabled.":"Automatic backup is off."} {info.pending?"An upload is pending.":""}</Note>
      {info.updatedAt?<Note>Last confirmed backup: {new Date(info.updatedAt).toLocaleString("en-GB")}</Note>:null}
      {info.conflict!=null?<Note c={C.warn}>Another backup version needs your choice. Nothing has been overwritten.</Note>:null}

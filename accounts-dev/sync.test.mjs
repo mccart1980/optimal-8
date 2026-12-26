@@ -72,3 +72,17 @@ test("offline change and lost response recover with persisted operation, then up
   assert.equal(await d.vault.read(),null);assert.equal(d.snapshot().log.a.sets[0].w,"110");
  }finally{await service.close();}
 });
+
+test("coach client uses existing authenticated device identity without sharing its backup or replacing athlete records",async()=>{
+ const service=createLocalAccounts({encryptionKey:randomBytes(32)}),base=await service.start();
+ try{
+  const api=createAccountAPI({endpoint:base,allowLoopback:true});const a=local(sample(100)),b=local(sample(55)),coach=createAccountSync({api,...a}),athlete=createAccountSync({api,...b});
+  const c=await coach.register('dual-role@example.invalid',password);const f=await athlete.register('linked-athlete@example.invalid',password);await athlete.enableBackup(true);
+  const team=await coach.coachCreateTeam('Fictional Team');const invite=await coach.coachInvite({team:team.id,athlete:f.account.id});
+  await assert.rejects(athlete.coachAccept({invitation:invite.token,consent:false}),/consent/);await athlete.coachAccept({invitation:invite.token,consent:true});
+  const {members}=await coach.coachRoster(team.id);assert.equal(members[0].athlete,f.account.id);assert.equal(JSON.stringify(members).includes('synthetic test'),false);assert.equal(JSON.stringify(members).includes('55'),false);
+  const assignment=await coach.coachAssign({team:team.id,athlete:f.account.id,planRef:'synthetic-v1',effective:'2026-12-28'});await athlete.coachAcceptAssignment(assignment.id);assert.equal((await athlete.coachAssignments()).assignments[0].planRef,'synthetic-v1');assert.equal(a.snapshot().log.a.sets[0].w,'100');assert.equal(b.snapshot().log.a.sets[0].w,'55');assert.equal((await coach.checkRemote()).revision,0);assert.equal((await athlete.checkRemote()).revision,1);
+  await athlete.coachRevoke({team:team.id,athlete:f.account.id});assert.equal((await coach.coachRoster(team.id)).members.length,0);assert.equal((await athlete.coachAssignments()).assignments.length,0);assert.equal((await athlete.checkRemote()).revision,1);
+  await athlete.signOut();await assert.rejects(athlete.coachTeams(),/Sign in again/);assert.equal(b.snapshot().log.a.sets[0].w,'55');assert.equal(c.account.id,(await coach.status()).account.id);
+ }finally{await service.close();}
+});
