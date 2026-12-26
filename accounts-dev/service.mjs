@@ -127,6 +127,7 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
         // Synthetic service only. Actor always from authenticated session;
         // never use an account/role provided by the caller to identify it.
         const handlers={"/v1/coach/team":coach.create,"/v1/coach/invite":coach.invite,"/v1/coach/accept":coach.accept,"/v1/coach/assign":coach.assign,"/v1/coach/accept-assignment":coach.acceptAssignment,"/v1/coach/completion":coach.completion,"/v1/coach/revoke":coach.revoke};
+        if(path==="/v1/coach/plans"&&req.method==="GET")return json(res,200,coach.plans());
         if(path==="/v1/coach/teams"&&req.method==="GET")return json(res,200,coach.teams(account.id));
         if(path==="/v1/coach/assignments"&&req.method==="GET")return json(res,200,coach.assignments(account.id));
         if(path==="/v1/coach/roster"&&req.method==="POST"){const body=await readJSON(req,4096);return json(res,200,coach.roster(account.id,body.team));}

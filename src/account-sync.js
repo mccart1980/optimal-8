@@ -86,6 +86,7 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     analyzeReference:async(request)=>{const {s}=await signedIn();return api.analyzeReference(s.token,request);},
     // Coach operations use the same signed-in identity. No bearer tokens,
     // private backups or athlete settings are passed to React components.
+    coachPlans:()=>run(async()=>{const {s}=await signedIn();return api.coachPlans(s.token);}),
     coachTeams:()=>run(async()=>{const {s}=await signedIn();return api.coachTeams(s.token);}),
     coachCreateTeam:name=>run(async()=>{const {s}=await signedIn();return api.coachCreateTeam(s.token,name);}),
     coachInvite:({team,athlete})=>run(async()=>{const {s}=await signedIn();return api.coachInvite(s.token,team,athlete);}),
