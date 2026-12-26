@@ -384,7 +384,7 @@ export function Focus({ id, label, pct, onHome, homeLabel="DAY", list, onPick, c
           {/* (brief 59) the way back to the day page, and from it the tabs: an arrow with its word */}
           <button onClick={onHome} aria-label={homeLabel==="GYM"?"GYM OVERVIEW":"WHOLE DAY"} data-testid="to-day" style={Object.assign({}, arrow(false), { width: 92, gap: 2, paddingRight: 6 })}>
             <Icon n="left" size={20} w={2.6} /><span aria-hidden="true" style={Object.assign({}, mno, { fontSize: 15, fontWeight: 800, letterSpacing: .8 })}>{homeLabel}</span></button>
-          <span data-testid="now-label" style={Object.assign({}, mno, { flex: 1, minWidth: 0, textAlign: "center", fontSize: FS.meta, fontWeight: 700, letterSpacing: .6, color: C.chalk, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" })}>{label}</span>
+          <span data-testid="now-label" style={Object.assign({}, mno, { flex: 1, minWidth: 0, textAlign: "center", fontSize: FS.meta, fontWeight: 700, letterSpacing: .6, color: C.chalk, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" })}>{homeLabel==="GYM"&&/^\d{1,2}:\d{2}$/.test(label)?<><span style={{display:"block",fontSize:FS.micro,letterSpacing:0,lineHeight:1.2,color:C.ash}}>PLANNED START</span><span style={{display:"block",lineHeight:1.2}}>{label}</span></>:label}</span>
           {/* the same width as DAY on the left, so the title stays in the middle */}
           <div style={{ width: 92, flexShrink: 0, display: "flex", justifyContent: "flex-end" }}>
             {list ? <button onClick={() => setOpen(true)} aria-label="SESSION LIST" aria-expanded={open} style={arrow(false)}><Icon n="list" size={22} w={2.4} /></button> : null}</div>

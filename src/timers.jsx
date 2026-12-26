@@ -37,6 +37,7 @@ function PhoneAlerts({ T, compact=false }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       {off ? <button data-testid="timer-sound-off" className="o8-pulse" onClick={T.unmute} style={Object.assign({}, dsp, { width: "100%", minHeight: 52, borderRadius: RAD.m, border: "none", cursor: "pointer", background: C.bad, color: C.on, fontSize: FS.body, fontWeight: 800, letterSpacing: .4, padding: "10px 12px" })}>{NO_SOUND}</button> : null}
+      {off&&import.meta.env.MODE==="native"?<div style={{...bdy,color:C.ash,fontSize:FS.micro,lineHeight:1.3}}>Check media volume, Bluetooth output and silent mode.</div>:null}
       {scr ? <div data-testid="timer-screen-lock" style={Object.assign({}, bdy, { fontSize: FS.meta, fontWeight: 600, lineHeight: 1.4, color: C.chalk, background: soft(C.warn), borderRadius: RAD.m, padding: "8px 12px" })}>{compact?<><span>Keep the screen awake for sound cues. </span><button onClick={()=>{restScreenHintDismissed=true;setDismissed(true);try{localStorage.setItem(REST_HINT_KEY,"1")}catch{}}} style={{minHeight:44,color:C.chalk,background:"transparent",textDecoration:"underline",border:"none",cursor:"pointer",fontSize:FS.meta}}>Don't show again</button></>:SCREEN_LOCKS}</div> : null}
     </div>);
 }
@@ -53,6 +54,7 @@ export function RestQuick({ onStart, settings }) {
       <button onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded} aria-label="Rest clock options" style={Object.assign({},btn,{border:"none",background:"transparent",flex:1,minWidth:0,display:"flex",alignItems:"center",gap:8,justifyContent:"flex-start",paddingLeft:2})}><Icon n="timer" size={23}/><span>REST CLOCK</span><Icon n={expanded?"up":"down"} size={16} c={C.ash}/></button>}
       <button onClick={()=>onStart(20,true)} style={Object.assign({},btn,{flexShrink:0})}>TEST 20s</button>
     </div>
+    {import.meta.env.MODE==="native"?<span style={{...bdy,display:"block",marginTop:4,fontSize:FS.micro,color:C.ash}}>TEST 20s plays a real cue sequence without logging a set.</span>:null}
     {expanded ? <div style={{marginTop:10}}>
       <div role="group" aria-label="Rest duration" style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:6}}>
         {[30,60,90,120].map(n=><button key={n} aria-pressed={n===seconds} onClick={()=>setSeconds(n)} style={Object.assign({},btn,{padding:"8px 2px",background:n===seconds?C.accent:C.raise,color:n===seconds?C.on:C.chalk})}>{mmss(n)}</button>)}
@@ -97,6 +99,7 @@ function RestFull({ T }) {
     </div>
     {t.mute||t.missed||(t.scr&&!t.done)?<div style={{marginTop:12}}><PhoneAlerts T={T} compact/></div>:null}
     <div style={{flex:1,minHeight:250,display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",textAlign:"center",padding:"12px 0",gap:14}}>
+      <span style={{...cap(C.ash),letterSpacing:.5}}>REST COUNTDOWN</span>
       <span data-testid="timer-part" style={Object.assign(cap(col),{fontSize:FS.body,fontWeight:800,letterSpacing:1.8})}>{ten?<span data-testid="timer-ten">{restLabel(t,state)}</span>:restLabel(t,state)}</span>
       <div className="o8-rest-ring" style={{position:"relative",width:"min(100%,350px)",aspectRatio:"1",display:"grid",placeItems:"center"}}>
         <svg viewBox="0 0 320 320" aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%"}}>
@@ -110,7 +113,7 @@ function RestFull({ T }) {
           <span style={Object.assign(cap(C.ash),{display:"block",fontSize:FS.meta,marginTop:8})}>{mmss(t.steps[0].s)} TOTAL REST</span>
         </div>
       </div>
-      <span data-testid="rest-next-set" style={Object.assign({},dsp,{color:C.chalk,fontSize:FS.lead,fontWeight:800,overflowWrap:"anywhere",lineHeight:1.3})}>{t.done?(t.next||"Ready for your next set."):state==="paused"?"Resume when you are ready.":(t.next||"Next set when the bell rings")}</span>
+      <span data-testid="rest-next-set" style={Object.assign({},dsp,{color:C.chalk,fontSize:FS.lead,fontWeight:800,overflowWrap:"anywhere",lineHeight:1.3})}>{t.done?(t.soundTest?"Sound test finished.":t.next||"Ready for your next set."):state==="paused"?"Resume when you are ready.":(t.next||"Next set when the bell rings")}</span>
     </div>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1.35fr 1fr",gap:8}}>
       <button onClick={T.skip} disabled={t.done} style={Object.assign({},quiet,{opacity:t.done ? .4 : 1})}>SKIP</button>
@@ -180,6 +183,7 @@ export function TimerFull({ T, rounds, fighter }) {
       </div>
       {t.mute || t.missed || (t.scr && !t.done) ? <div style={{ position: "relative", marginTop: 10 }}><PhoneAlerts T={T} /></div> : null}
       <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
+        {!t.done?<span data-testid="timer-phase-type" style={{...cap(col),fontSize:FS.meta,marginBottom:5,letterSpacing:.4}}>{t.run?(cur.t==="w"?"WORK COUNTDOWN":"RECOVERY COUNTDOWN"):"PAUSED"}</span>:null}
         <div data-testid="timer-part" style={Object.assign({}, dsp, { fontSize: FS.lead, fontWeight: 800, letterSpacing: .4, lineHeight: 1.2, color: col, marginBottom: 14, padding: "0 10px" })}>{t.done ? (t.missed && t.kind === "rest" ? "REST OVER" : "COMPLETE") : cur.l}</div>
         <div style={{ position: "relative", width: side, aspectRatio: "1 / 1", flexShrink: 0 }}>
           <svg viewBox="0 0 300 300" width="100%" height="100%" aria-hidden="true" style={{ display: "block", transform: "rotate(-90deg)" }}>
@@ -194,7 +198,8 @@ export function TimerFull({ T, rounds, fighter }) {
           </div> : null}
         </div>
         {!t.done && cur.c ? <div style={Object.assign({}, bdy, { fontSize: FS.body, fontWeight: 500, color: C.chalk, marginTop: 14, lineHeight: 1.4, maxWidth: 380, padding: "0 6px" })}>{cur.c}</div> : null}
-        <div style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 600, color: C.ash, marginTop: 12, letterSpacing: .6 })}>{t.done ? mmss(total) + " TOTAL" : "STEP " + (t.i + 1) + " / " + t.steps.length + " · " + mmss(total - elapsed) + " LEFT"}</div>
+        <div style={{...cap(C.ash),marginTop:12,letterSpacing:.4}}>{t.kind==="circuit"?"WHOLE CIRCUIT TIME LEFT":"TOTAL TIMER TIME LEFT"}</div>
+        <div style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 600, color: C.ash, marginTop: 4, letterSpacing: .6 })}>{t.done ? mmss(total) + " TOTAL" : "STEP " + (t.i + 1) + " / " + t.steps.length + " · " + mmss(total - elapsed) + " LEFT"}</div>
         <div aria-hidden="true" style={{ display: "flex", gap: 2, width: "100%", maxWidth: 340, marginTop: 10 }}>
           {t.steps.map((s, k) => <div key={k} style={{ flex: Math.max(1, s.s), height: 5, borderRadius: 3, background: k < t.i || t.done ? (s.t === "w" ? C.bad : C.warn) : k === t.i ? col : soft(C.chalk), opacity: k < t.i || t.done ? .5 : 1 }} />)}
         </div>

@@ -25,6 +25,7 @@ export function NativePrivacyPanel({accountConfigured=!!import.meta.env.VITE_FIG
    <Lab>Apple Health</Lab><Note>Health access is optional and read-only. The displayed Apple Health readings are not written into your training log or uploaded. Change permissions in the Health app at any time.</Note>
    <Lab>Timers</Lab><Note>Notifications and the Lock Screen timer are optional. The Lock Screen timer shows generic timing only, not private workout details. Copy or restore records only when no clock is running.</Note>
    <Lab>Training safety</Lab><Note>Fighter provides general strength and conditioning programmes, not medical diagnosis, treatment or individually supervised coaching. Train within your abilities, adjust or stop if you are unwell or in pain, and seek advice from an appropriate healthcare professional or qualified coach where needed.</Note>
+   <Lab>Physique goals and results</Lab><Note>Reference pictures guide your chosen training focus. Nutrition targets are based on your own profile and selected goals. Individual results vary with training, recovery, nutrition, health and personal circumstances; a specific appearance or result is not guaranteed. Your image stays private unless you separately consent to a configured analysis service.</Note>
    <Lab>Public release</Lab><Note>This is a development build. The final public privacy notice, contact details, retention policy and commercial terms require review once the production service and business details are chosen.</Note>
    <NativeCommercePanel/>
  </section>;

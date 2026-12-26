@@ -14,3 +14,7 @@ The native physique-goal journey stores selected goal, focus and optional athlet
 The optional athlete profile stores self-reported age in years, height, weight, discipline, experience and competition category/limit (not birth date). These belong to device settings and manual backups; future account backups require explicit consent and the same privacy review. The optional energy-estimation equation choice is transient only.
 
 The new vision contract remains disabled. If a verified service is later configured, the app must separately disclose and obtain per-reference consent for transmission of that image to its named processor; no athlete measurements, notes, training records or HealthKit samples are sent to the model. The actual service contract, region, retention, processor data access and deletion rules must be reviewed and the offline-only privacy manifest/release disclosures replaced before enabling it.
+
+## Physique goal terms (draft, for public-release review)
+
+Reference photographs are inspiration for training focus, not predictions of an exact appearance. Nutrition is based on the athlete’s own profile and choices, not body composition inferred from an image. Individual results vary; a specific physique, weight or outcome is not guaranteed. The app supports training and nutrition planning and is not a substitute for individually supervised coaching or medical or dietetic care where needed. Keep clear consent and privacy disclosures separate from promotional onboarding.

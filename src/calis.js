@@ -141,6 +141,20 @@ export function curLevel(calis, id) {
   const i = Math.max(0, Math.min(L.levels.length - 1, isNaN(raw) ? 0 : raw));
   return Object.assign({ i }, L.levels[i]);
 }
+/* Ring rows use the current level, not the ambiguous "at your level" placeholder.
+   Keep the day's prescribed set/round count; the level determines the reps
+   and movement, not the number of sets during a lighter week. */
+export function ringRowTarget(calis) {
+  const lev=curLevel(calis,"ringrow");
+  const targets=[
+    {reps:8,perSide:false,how:"Start with the rings high enough that the row is manageable. Plant your heels, keep a straight body, pull both rings to your chest, pause briefly and lower slowly. A more upright body is easier."},
+    {reps:8,perSide:false,how:"Place your feet on a stable bench. Keep the body straight, pull the rings to the chest, turn the rings out and lower slowly."},
+    {reps:5,perSide:true,how:"Pull towards one ring while the opposite arm stays long. Alternate sides without twisting the hips."},
+    {reps:5,perSide:true,how:"Use the opposite hand on the strap to assist a one-arm row; use less assistance as you improve. Work up to five clean reps on each side; log what you actually completed."},
+  ];
+  const target=targets[lev.i];
+  return {...target,level:lev.l,repLabel:target.reps+" reps"+(target.perSide?" per side":"")};
+}
 export const ownedDate = (calis, id, i) => (calis && calis.owned && calis.owned[id] ? calis.owned[id][i] || null : null);
 
 /* What this line's prescription reads as, at a level and in a week. */

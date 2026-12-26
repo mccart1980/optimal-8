@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        F20000000000000000000018 /* TimerClacker.caf in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000018; };
+        F20000000000000000000017 /* TimerSteel.caf in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000017; };
         F20000000000000000000016 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016; };
         F20000000000000000000015 /* FighterCommercePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015; };
         F20000000000000000000014 /* TimerDoneBell.caf in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014; };
@@ -34,6 +36,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+        F10000000000000000000018 /* TimerClacker.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = TimerClacker.caf; sourceTree = "<group>"; };
+        F10000000000000000000017 /* TimerSteel.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = TimerSteel.caf; sourceTree = "<group>"; };
         F10000000000000000000016 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
         F10000000000000000000015 /* FighterCommercePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterCommercePlugin.swift; sourceTree = "<group>"; };
         F10000000000000000000014 /* TimerDoneBell.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = TimerDoneBell.caf; sourceTree = "<group>"; };
@@ -119,6 +123,8 @@
 				F10000000000000000000005 /* FighterAccountVaultPlugin.swift */,
 				F10000000000000000000004 /* TimerBell.caf */,
                 F10000000000000000000016 /* PrivacyInfo.xcprivacy */,
+                F10000000000000000000017 /* TimerSteel.caf */,
+                F10000000000000000000018 /* TimerClacker.caf */,
                 F10000000000000000000014 /* TimerDoneBell.caf */,
                 F10000000000000000000013 /* TimerRoundBell.caf */,
 				F10000000000000000000003 /* FighterTimekeeperPlugin.swift */,
@@ -217,6 +223,8 @@
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				F20000000000000000000004 /* TimerBell.caf in Resources */,
                 F20000000000000000000016 /* PrivacyInfo.xcprivacy in Resources */,
+                F20000000000000000000017 /* TimerSteel.caf in Resources */,
+                F20000000000000000000018 /* TimerClacker.caf in Resources */,
                 F20000000000000000000014 /* TimerDoneBell.caf in Resources */,
                 F20000000000000000000013 /* TimerRoundBell.caf in Resources */,
 			);
@@ -381,7 +389,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -404,7 +412,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -421,8 +429,8 @@
 			};
 			name = Release;
 		};
-        F30000000000000000000010 /* Widget Debug */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 2; INFOPLIST_FILE = TimerWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.2; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.optimalfighter.training.TimerWidget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1"; GENERATE_INFOPLIST_FILE = NO;}; name = Debug; };
-        F30000000000000000000011 /* Widget Release */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 2; INFOPLIST_FILE = TimerWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.2; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.optimalfighter.training.TimerWidget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1"; GENERATE_INFOPLIST_FILE = NO;}; name = Release; };
+        F30000000000000000000010 /* Widget Debug */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 3; INFOPLIST_FILE = TimerWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.2; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.optimalfighter.training.TimerWidget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1"; GENERATE_INFOPLIST_FILE = NO;}; name = Debug; };
+        F30000000000000000000011 /* Widget Release */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 3; INFOPLIST_FILE = TimerWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.2; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.optimalfighter.training.TimerWidget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1"; GENERATE_INFOPLIST_FILE = NO;}; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */

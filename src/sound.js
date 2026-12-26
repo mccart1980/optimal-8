@@ -37,7 +37,7 @@ import { BELL_MP3, CLAPPER_MP3 } from "./samples.js";
 import { APPROVED_CLACKER_MP3, APPROVED_STEEL_MP3 } from "./approved-cues.js";
 
 let ac = null, out = null, room = null, hiss = null, stale = false, pending = [];
-let nativeAudioReady=false, nativeLoud=false;
+let nativeAudioReady=false, nativeAudioKnown=false, nativeLoud=false;
 /* the clapper's and the bell's own lines into the engine (CLAPPER_LINE, BELL_LINE) */
 let line = {};
 /* how long a sound asked for while the engine is stopped may wait for it */
@@ -93,7 +93,7 @@ function rebuild() {
    the screen locks, when another app comes to the front, and when another
    app takes the phone's sound (a call, an app that speaks or beeps); only a
    touch on the app gives it back. The timers show it (App.jsx). */
-export function soundLive() { return (import.meta.env.MODE==="native" && nativeAudioReady) || (!!ac && !stale && ac.state === "running"); }
+export function soundLive() { return import.meta.env.MODE==="native"&&nativeAudioKnown ? nativeAudioReady : !!ac&&!stale&&ac.state==="running"; }
 
 /* An iPhone only lets a stopped engine start again from a touch. So once
    it exists, any touch on the app that finds it stopped wakes it, with a
@@ -250,6 +250,13 @@ function lineOf(a, into, o, hall) {
   return head;
 }
 
+// Beta 1/2 saved the browser's default "mix" even in the native app.
+ // Until a new native sound mode is deliberately chosen, default to playback.
+ // Explicitly disabling workout sounds remains respected.
+export function timerSoundPreferences(settings,native) {
+  if(!native||settings.timerSoundChoice===true)return settings;
+  return {...settings,sound:settings.sound??true,soundMode:"loud"};
+}
 export const MODES = [["mix", "STAY SILENT"], ["loud", "PLAY ANYWAY"]];
 export function setMode(mode) {
   nativeLoud=mode==="loud";
@@ -487,10 +494,14 @@ function mediaCue(name) {
 export function play(name) {
   if(import.meta.env.MODE==="native" && ["warn","tick","bell1","bell2","bell3","done"].includes(name)){
     const requested=Date.now();
-    import("./native-timekeeper.js").then(({playNativeCue})=>playNativeCue(name,nativeLoud)).then(()=>{nativeAudioReady=true;},()=>{
-      nativeAudioReady=false;if(Date.now()-requested<=LATE)playWeb(name);
+    return import("./native-timekeeper.js").then(({playNativeCue})=>playNativeCue(name,nativeLoud)).then(result=>{
+      if(result?.started===false)throw new Error("Native cue did not start");
+      nativeAudioKnown=true;nativeAudioReady=result?.outputVolume!==0;return nativeAudioReady;
+    }).catch(()=>{
+      nativeAudioKnown=false;nativeAudioReady=false;
+      if(Date.now()-requested>LATE)return false;
+      playWeb(name);return soundLive();
     });
-    return;
   }
   playWeb(name);
 }
@@ -513,7 +524,7 @@ export function stopAudition() {
 }
 function audition(sequence) {
   stopAudition();
-  if (!audio()) return;
+  if (import.meta.env.MODE!=="native" && !audio()) return;
   sequence.forEach(([ms, name]) => { if (ms) auditionTimers.push(setTimeout(() => play(name), ms)); else play(name); });
 }
 export function rehearse() { audition(REHEARSAL); }

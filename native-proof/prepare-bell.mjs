@@ -10,6 +10,8 @@ if(process.platform==="darwin"){
   try{
     writeFileSync(mp3,Buffer.from(BELL_MP3,"base64"));
     const convert=(src,dest,format)=>execFileSync("/usr/bin/afconvert",["-f",format,"-d","LEI16",src,dest],{stdio:"inherit"});
+    convert("public/timekeeper/steel.mp3","ios/App/App/TimerSteel.caf","caff");
+    convert("public/timekeeper/clacker.mp3","ios/App/App/TimerClacker.caf","caff");
     convert("public/timekeeper/bell.mp3","ios/App/App/TimerBell.caf","caff");
     convert(mp3,"ios/App/App/TimerRoundBell.caf","caff");
     convert(mp3,wav,"WAVE");

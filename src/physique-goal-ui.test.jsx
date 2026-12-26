@@ -4,6 +4,7 @@ import {render,screen,cleanup,fireEvent,within,waitFor} from "@testing-library/r
 import App from "./App.jsx";
 import {createNativeStorage} from "./native-storage.js";
 import {createNativeBackupDevice} from "./native-backup-device.js";
+import {PhysiqueGoalEditor} from "./physique-goal-ui.jsx";
 import {PHYSIQUE_REFERENCE_KEY} from "./physique-goal.js";
 import {createPhysiqueVisionFlow} from "./physique-vision.js";
 const runtime=vi.hoisted(()=>({current:null}));
@@ -127,6 +128,34 @@ describe("native physique journey through the real app",()=>{
   const goal=JSON.parse(disk["o8s-settings"]||"{}").physiqueGoal;
   if(action==="skip")expect(goal??null).toBeNull();
   else {expect(goal.goal).toBe("lean");expect(goal.focus).toEqual(["upper","chest"]);expect(goal.useTargets).toBe(false);}
+ });
+ it("allows an experienced adult to opt into private manual macros, without putting them in the default path",()=>{
+  const save=vi.fn();render(<PhysiqueGoalEditor athlete={{age:34,height:180,weight:80,experience:"experienced"}} onSave={save}/>);
+  fireEvent.click(screen.getByRole("button",{name:/Build athletic muscle/}));
+  expect(screen.queryByLabelText("Protein (g)")).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"ADVANCED — SET MY OWN MACROS"}));
+  fireEvent.change(screen.getByLabelText("Protein (g)"),{target:{value:"170"}});
+  fireEvent.change(screen.getByLabelText("Carbohydrates (g)"),{target:{value:"350"}});
+  fireEvent.change(screen.getByLabelText("Fat (g)"),{target:{value:"85"}});
+  const activate=screen.getByRole("button",{name:"USE MY MACROS"});
+  expect(activate.disabled).toBe(true);
+  fireEvent.click(screen.getByLabelText(/I'm an adult and these targets/));
+  expect(activate.disabled).toBe(false);
+  fireEvent.click(activate);fireEvent.click(screen.getByRole("button",{name:"SAVE MY GOAL"}));
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({maintenanceSource:"custom",customMacros:{p:170,c:350,f:85},useTargets:true}));
+ });
+ it("reopens saved custom macro targets and displays them in Food",async()=>{
+  vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
+  const inputs={booked:false,spp:true},constGoal={goal:"muscle",focus:[],kg:80,maintenanceSource:"custom",customMacros:{p:170,c:350,f:85},adult:true,useTargets:true};
+  const disk=mockDisk({start:"2026-12-21",welcome:false,v12:true,v16:true,plans:[{from:"2026-12-21",made:"2026-12-21",inputs}],season:inputs,athleteProfile:{age:34,height:180,weight:80},physiqueGoal:constGoal});
+  render(<App/>);await screen.findByTestId("physique-goal-link");
+  fireEvent.click(screen.getByRole("button",{name:"Food"}));
+  expect(screen.getByTestId("day-type").textContent).toMatch(/2,845 kcal/);
+  expect(screen.getByText(/Your personal budget uses your own entered macro targets/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:"Today"}));
+  fireEvent.click(screen.getByTestId("physique-goal-link"));fireEvent.click(screen.getByRole("button",{name:"ADVANCED — SET MY OWN MACROS"}));
+  expect(screen.getByLabelText("Protein (g)").value).toBe("170");
+  expect(JSON.parse(disk["o8s-settings"]).physiqueGoal.customMacros).toEqual({p:170,c:350,f:85});
  });
  it("never includes the private reference in backup or restore",async()=>{
   const disk={"o8s-settings":JSON.stringify({start:"2026-12-21",physiqueGoal:{goal:"muscle"}}),[PHYSIQUE_REFERENCE_KEY]:"private photo"};

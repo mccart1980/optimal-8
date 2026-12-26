@@ -38,6 +38,17 @@ describe("native new athlete setup",()=>{
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    expect(onMaxes).not.toHaveBeenCalled();fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));expect(done).toHaveBeenCalled();
  });
+ it("keeps weight setup simple by default and calculates only from explicitly entered clean triples",()=>{
+   vi.stubEnv("MODE","native");
+   const onMaxes=vi.fn();render(<Welcome st={{start:currentMonday(),breaks:["09:00","12:30"]}} upd={()=>{}} maxes={{}} onMaxes={onMaxes} onRun={()=>{}} onRestore={()=>{}} onDone={()=>{}}/>);
+   fireEvent.click(screen.getByRole("button",{name:"GET STARTED"}));
+   for(let i=0;i<3;i++)fireEvent.click(screen.getByRole("button",{name:"CONTINUE"}));
+   expect(screen.queryByPlaceholderText("kg")).toBeNull();
+   fireEvent.click(screen.getByRole("button",{name:"HELP ME WORK IT OUT"}));
+   fireEvent.change(screen.getAllByPlaceholderText("kg")[0],{target:{value:"120"}});
+   fireEvent.click(screen.getByRole("button",{name:"CONTINUE"}));
+   expect(onMaxes).toHaveBeenCalledWith({squat:130});
+ });
  it("saves a second athlete's native setup through the actual app and keeps logs empty",async()=>{
    vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
    let disk={};window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
@@ -66,6 +77,22 @@ describe("native new athlete setup",()=>{
    const s=JSON.parse(disk["o8s-settings"]);expect(s.start).toBe("2026-12-28");expect(s.plans[0].inputs.spp).toBe(true);expect(s.boxDays).toEqual({fri:1});expect(s.measurementMode).toBe("both");expect(s.colours).toBe("fighter");expect(s.athleteProfile).toEqual({gender:"male",heightUnit:"m",weightUnit:"kg",age:31,height:182,weight:92,discipline:"kickboxing",experience:"experienced",compete:true,category:"Light heavyweight",limit:85});expect(s.season.booked).toBe(false);expect(s.season.limit??null).not.toBe(85);
    expect(JSON.parse(disk["o8s-log"]||"{}")).toEqual({});
    expect(JSON.parse(disk["o8s-maxes"]||"{}")).toEqual({});
+ });
+ it("reopens the quick start walkthrough for an existing athlete without resetting their profile",async()=>{
+   vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,26,9));
+   const input={booked:false,spp:true},profile={age:34,height:180,weight:80};
+   const disk={"o8s-migrated":"true","o8s-settings":JSON.stringify({start:"2026-12-21",welcome:false,v12:true,v16:true,season:input,plans:[{from:"2026-12-21",made:"2026-12-21",inputs:input}],athleteProfile:profile})};
+   window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
+   render(<App/>);await screen.findByTestId("physique-goal-link");
+   fireEvent.click(screen.getByRole("button",{name:"More"}));
+   fireEvent.click(screen.getByRole("button",{name:/Quick start/}));
+   const quick=within(screen.getByTestId("quick-start-guide"));
+   expect(quick.getByText(/Your first day, step by step/)).toBeTruthy();
+   expect(quick.getByText(/The session clock tracks/)).toBeTruthy();
+   fireEvent.click(quick.getByRole("button",{name:"OPEN FOOD"}));
+   await screen.findByTestId("day-type");
+   expect(JSON.parse(disk["o8s-settings"]).welcome).toBe(false);
+   expect(JSON.parse(disk["o8s-settings"]).athleteProfile).toMatchObject(profile);
  });
  it("continues with a performance goal, no wearable or photo and retains it after relaunch",async()=>{
    vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));

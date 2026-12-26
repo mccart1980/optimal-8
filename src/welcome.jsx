@@ -40,6 +40,26 @@ const POINTS = [
   ["progress", "Numbers that move", "Strength, bar speed, jumps, the engine and the tape, each with its trend."],
 ];
 
+// A short, replayable map of the real app. It never changes a plan or logs a workout.
+export function QuickStartGuide({onNavigate}){
+ const steps=[
+  ["today","Today","Start here each day. Follow the next activity, open Gym and answer the quick readiness questions."],
+  ["bar","Train","Open an exercise. Tap Show me to watch the movement, follow the sets and reps, enter what you lifted, then log the set. Use the rest countdown before your next set."],
+  ["skip","Timers","The session clock tracks time in the gym. The exercise countdown measures your rest or work interval; the clacker, ticks and bell signal when to get ready and when time is up."],
+  ["food","Food","See your calories and protein, carbs and fat for today. Log what you eat; Fighter totals it for you."],
+  ["progress","Progress","Review your training history, strength, measurements and fitness as you improve."],
+  ["body","Your physique","Add a reference photo, choose the areas you want to develop and set your nutrition. Find it again in More → Your physique."]
+ ];
+ return <section data-testid="quick-start-guide" style={{margin:"14px 0"}}>
+  <h2 style={{...dsp,fontSize:24,margin:"0 0 8px",color:C.chalk}}>Your first day, step by step</h2>
+  <Note>Start with Today. Everything else is there when you need it.</Note>
+  <div style={{display:"grid",gap:8}}>{steps.map(([icon,title,desc],i)=><div key={title} style={{display:"flex",gap:12,background:C.card,border:"1px solid "+C.line,borderRadius:RAD.m,padding:12}}>
+   <span aria-hidden="true" style={{display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,width:42,height:42,borderRadius:RAD.s,background:soft(C.accent),color:C.accent}}><Icon n={icon} size={22}/></span>
+   <div style={{flex:1,minWidth:0}}><strong style={{display:"block",fontSize:18,color:C.chalk}}>{i+1}. {title}</strong><span style={{display:"block",fontSize:15,lineHeight:1.42,color:C.ash,marginTop:4}}>{desc}</span>
+   {onNavigate&&title!=="Timers"?<Btn small c={C.accent} s={{marginTop:8}} on={()=>onNavigate(title)}>OPEN {title.toUpperCase()}</Btn>:null}</div>
+  </div>)}</div>
+ </section>;
+}
 export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
   const native=import.meta.env.MODE==="native",total=native?6:4;
   const [step, setStep] = useState(0);
@@ -48,6 +68,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
   const accountRuntime=native?getNativeAccountRuntime():null;
   const [run, setRun] = useState("spp");
   const [mx, setMx] = useState({ squat: "", bench: "", tbdl: "" });
+  const [maxMode,setMaxMode]=useState("");
   const [msg, setMsg] = useState("");
   const fileRef = useRef(null);
   const scrollRef = useRef(null);
@@ -57,7 +78,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
   const saveProfile=()=>{try{onRun(run,profileSetup(profile));next();}catch(e){setMsg(e.message);}};
   const H = ({ children }) => <h1 style={Object.assign({}, dsp, { margin: "0 0 8px", fontSize: 28, fontWeight: 800, letterSpacing: -.5, lineHeight: 1.12, color: C.chalk })}>{children}</h1>;
   const P = ({ children }) => <p style={Object.assign({}, bdy, { margin: "0 0 18px", fontSize: 18, lineHeight: 1.45, color: C.ash })}>{children}</p>;
-  const saveMaxes = () => { const out = {}; ["squat", "bench", "tbdl"].forEach((k) => { const n = num(String(mx[k]).replace(",", ".")); if (n > 0) out[k] = n; });
+  const saveMaxes = () => { const out = {}; ["squat", "bench", "tbdl"].forEach((k) => { const n = num(String(mx[k]).replace(",", ".")); if (n > 0) out[k] = native&&maxMode==="guided" ? Math.max(2.5,Math.round(n*1.08/2.5)*2.5) : n; });
     if (Object.keys(out).length) onMaxes(Object.assign({}, maxes || {}, out)); next(); };
   return (
     <div data-testid="welcome" className="fade" style={{ position: "fixed", inset: 0, zIndex: 200, background: C.ink, overflow: "hidden" }}>
@@ -65,7 +86,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
       <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100%", display: "flex", flexDirection: "column", boxSizing:"border-box", padding: "18px 22px 22px" }}>
         <div style={{ display: "flex", alignItems: "center", minHeight: 48, marginBottom: 6 }}>
           {step > 0 ? <button onClick={() => setStep(step - 1)} aria-label="Back a step" style={{ width: 48, height: 48, borderRadius: 999, border: "none", cursor: "pointer", padding: 0, background: soft(C.ash), color: C.chalk, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={22} w={2.6} /></button> : null}
-          <div style={{ flex: 1 }} />
+          <div style={{ flex:1,paddingLeft:step?10:0,fontSize:14,fontWeight:700,color:C.ash }}>{native?(["Welcome","About you","Your goal","Your week","Your starting weights","Quick start"][step]+" · "+(step+1)+"/"+total):""}</div>
           <div data-testid="welcome-dots" aria-label={"Step " + (step + 1) + " of " + total} style={{ display: "flex", gap: 6 }}>
             {Array.from({length:total},(_,i)=>i).map((i) => <span key={i} style={{ width: i === step ? 22 : 8, height: 8, borderRadius: 999, background: i === step ? C.brass : C.ring, transition: "width .25s ease, background-color .25s ease" }} />)}
           </div>
@@ -76,10 +97,10 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", margin: "10px 0 22px" }}>
               <Mark size={132} />
               <div style={Object.assign({}, dsp, { fontSize: 40, fontWeight: 800, letterSpacing: .4, color: C.chalk, marginTop: 4 })}>OPTIMAL FIGHTER</div>
-              <div style={Object.assign({}, bdy, { fontSize: 18, lineHeight: 1.4, color: C.ash, marginTop: 6, maxWidth: 320 })}>Strength, power and engine for the ring. One thing at a time.</div>
+              <div style={Object.assign({}, bdy, { fontSize: 18, lineHeight: 1.4, color: C.ash, marginTop: 6, maxWidth: 320 })}>Build strength, explosive power, a better engine and the physique you want. Your training, your way.</div>
             </div>
             <div style={{ background: C.card, border: "1px solid " + C.line, borderRadius: RAD.l, boxShadow: C.shadow, padding: "6px 16px", marginBottom: 20 }}>
-              {(native ? [["body","Your physique, your goal","Choose a direction, add an inspiration picture and personalise your training focus and nutrition."],...POINTS] : POINTS).map((p, i) => (
+              {(native ? [["body","Your physique, your goal","Show us the physique you aspire to. Choose the features you want to develop and Fighter brings your training focus and personalised nutrition together."],...POINTS] : POINTS).map((p, i) => (
                 <div key={p[0]} style={{ display: "flex", gap: 14, alignItems: "flex-start", padding: "13px 0", borderTop: i ? "1px solid " + C.line : "none" }}>
                   <span style={{ width: 40, height: 40, borderRadius: RAD.s, background: soft(C.brass), color: C.brass, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Icon n={p[0]} size={22} w={2.2} /></span>
                   <span style={{ flex: 1, minWidth: 0 }}>
@@ -104,7 +125,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
         {step === (native?2:1) ? (
           <div key="s1" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <H>{native?"Your goal and programme":"What do you want to run?"}</H>
-            <P>{native?"Start with what you want to achieve, then pick the programme that fits. You can change both later.":"Pick one. You can change it whenever you like."}</P>
+            <P>{native?"Tell us the physique or performance you want to work towards. We’ll help you choose the right training focus and nutrition.":"Pick one. You can change it whenever you like."}</P>
             {native?<PhysiqueGoalEditor editorRef={physiqueRef} athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>upd({physiqueGoal:goal})} onRecommend={setRun} setup/>:null}
             {RUNS.map((r) => { const on = run === r[0]; return (
               <button key={r[0]} onClick={() => setRun(r[0])} aria-pressed={on} data-run={r[0]}
@@ -147,14 +168,19 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
         {step === (native?4:2) ? (
           <div key="s2" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <H>Your working maxes</H>
-            <P>Every load in the app is worked out from these. A working max is your heaviest clean set of 3, with one or two reps left in you, × 1.08. It is never a best single.</P>
-            <div style={{ background: C.card, border: "1px solid " + C.line, borderRadius: RAD.l, boxShadow: C.shadow, padding: 16 }}>
+            {native?<><P>Not sure what weight to use? Start light, learn the movement and record what you actually lift. You do not need to test your maximum to get started.</P>
+              <Btn fill={!maxMode} c={C.accent} s={{width:"100%",marginBottom:8}} on={()=>{setMaxMode("");setMx({squat:"",bench:"",tbdl:""});}}>I'M NOT SURE — START WITHOUT MAXES</Btn>
+              <Btn fill={maxMode==="guided"} c={C.accent} s={{width:"100%",marginBottom:8}} on={()=>{if(maxMode!=="guided"){setMaxMode("guided");setMx({squat:"",bench:"",tbdl:""});}}}>HELP ME WORK IT OUT</Btn>
+              <Btn fill={maxMode==="advanced"} c={C.ash} s={{width:"100%",marginBottom:10}} on={()=>{if(maxMode!=="advanced"){setMaxMode("advanced");setMx({squat:"",bench:"",tbdl:""});}}}>ADVANCED — ENTER WORKING MAXES</Btn>
+              {maxMode==="guided"?<Note>Already know a weight you can lift for 3 clean reps with 1–2 reps left? Enter that weight; Fighter works out the training benchmark. Leave unfamiliar lifts blank. Do not test a new heavy weight just for setup.</Note>:maxMode==="advanced"?<Note>Enter working maxes directly, not a best single. Our benchmark is a clean triple with 1–2 reps left × 1.08, rounded to 2.5 kg.</Note>:null}
+              </>:<P>Every load in the app is worked out from these. A working max is your heaviest clean set of 3, with one or two reps left in you, × 1.08. It is never a best single.</P>}
+            {(!native||maxMode)?<div style={{ background: C.card, border: "1px solid " + C.line, borderRadius: RAD.l, boxShadow: C.shadow, padding: 16 }}>
               {[["squat", "Back squat"], ["bench", "Bench press"], ["tbdl", "Trap bar deadlift"]].map((f, i) => (
                 <label key={f[0]} style={{ display: "block", marginTop: i ? 14 : 0 }}>
-                  <span style={Object.assign({}, mno, { display: "block", fontSize: 15, fontWeight: 700, letterSpacing: .6, color: C.ash, textTransform: "uppercase", marginBottom: 6 })}>{f[1]} (kg)</span>
+                  <span style={Object.assign({}, mno, { display: "block", fontSize: 15, fontWeight: 700, letterSpacing: .6, color: C.ash, textTransform: "uppercase", marginBottom: 6 })}>{f[1]} {native&&maxMode==="guided"?"– weight for 3 reps":""} (kg)</span>
                   <Fld v={mx[f[0]]} on={(val) => setMx(Object.assign({}, mx, { [f[0]]: val }))} ph="kg" a="left" s={{ fontSize: 22, minHeight: 56 }} />
                 </label>))}
-            </div>
+            </div>:null}
             <Note>Leave any of them blank and put it in later, in Progress → Lifts.</Note>
             <div style={{ flex: 1, minHeight: 18 }} />
             <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={saveMaxes}>CONTINUE</Btn>
@@ -175,6 +201,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
               <Seg opts={[["on", "ON"], ["off", "OFF"]]} val={st.sound === false ? "off" : "on"} on={(v) => upd({ sound: v === "on" })} />
             </div>
             <Note>AUTO follows the phone: light when the phone is light, dark when it goes dark.</Note>
+            {native?<QuickStartGuide/>:null}
             <div style={{ flex: 1, minHeight: 18 }} />
             <Btn c={C.moss} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={onDone}>OPEN TODAY</Btn>
           </div>) : null}

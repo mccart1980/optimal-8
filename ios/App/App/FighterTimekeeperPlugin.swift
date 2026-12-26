@@ -91,7 +91,7 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
     @objc func playCue(_ call: CAPPluginCall) {
-        let names=["tick":"steel","warn":"clacker","bell1":"bell","bell2":"TimerRoundBell","bell3":"TimerDoneBell","done":"TimerDoneBell"]
+        let names=["tick":"TimerSteel","warn":"TimerClacker","bell1":"TimerBell","bell2":"TimerRoundBell","bell3":"TimerDoneBell","done":"TimerDoneBell"]
         guard let name=call.getString("name"),let file=names[name] else {call.reject("Unknown recorded cue.");return}
         let loud=call.getBool("loud") == true
         DispatchQueue.main.async {
@@ -100,14 +100,17 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
                 // Respect the ring switch in mix mode; loud mode still mixes with other music.
                 try audio.setCategory(loud ? .playback : .ambient,mode:.default,options:loud ? [.mixWithOthers] : [])
                 try audio.setActive(true)
-                let nativeBell=file.hasPrefix("Timer")
-                guard let url=Bundle.main.url(forResource:file,withExtension:nativeBell ? "caf":"mp3",subdirectory:nativeBell ? nil:"public/timekeeper") else {call.reject("Cue missing.");return}
+                // The exact approved recordings are converted to PCM CAF at build,
+                // placed at the app bundle root. The original local MP3 remains a fallback.
+                let mp3=["tick":"steel","warn":"clacker","bell1":"bell"][name]
+                let backup=mp3.flatMap{ Bundle.main.url(forResource:$0,withExtension:"mp3",subdirectory:"public/timekeeper") }
+                guard let url=Bundle.main.url(forResource:file,withExtension:"caf") ?? backup else {call.reject("Cue missing.");return}
                 let player=try AVAudioPlayer(contentsOf:url)
+                player.volume=1
                 self.players.removeAll{!$0.isPlaying}
                 self.players.append(player)
-                player.prepareToPlay()
-                guard player.play() else {call.reject("Cue did not start.");return}
-                call.resolve()
+                guard player.prepareToPlay(),player.play() else {call.reject("Cue did not start.");return}
+                call.resolve(["started":true,"outputVolume":Double(audio.outputVolume)])
             } catch {call.reject("Native sound unavailable.")}
         }
     }

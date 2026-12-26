@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { play, cueFor, beatAt, rehearse, previewCue, previewCountdown, stopAudition, soundLive, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
+import { play, cueFor, beatAt, rehearse, previewCue, previewCountdown, stopAudition, soundLive, timerSoundPreferences, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
 import { holdScreen, screenRefused } from "./screen.js";
-import { Welcome } from "./welcome.jsx";
+import { Welcome, QuickStartGuide } from "./welcome.jsx";
 import {AthleteIdentityEditor} from "./athlete-identity-ui.jsx";
 import {profileWeight,adultForGoal,competitionLimit,leanDeficitAllowed} from "./athlete-identity.js";
 import {PhysiqueAccessoryChoices} from "./physique-accessories-ui.jsx";
@@ -32,7 +32,7 @@ import { DocView } from "./mdview.jsx";
 import { whileBusy, checkNow, CHECK_SAID, BUILD, buildSay } from "./update.js";
 import { libFor, LIBRARY } from "./library.js";
 import {
-  LINES, lineById, curLevel, ownedDate, levelText, levelPres, calMode, DEF_CALIS, linesFor,
+  LINES, lineById, curLevel, ownedDate, levelText, levelPres, calMode, DEF_CALIS, linesFor, ringRowTarget,
   CALIS_INTRO, CALIS_RULES, SLOW_LAWS, SLOW_WHY, SKILL_BLOCK, MODE_LINE,
   FRONT_LEVER_LINE, BACK_LEVER_LINE, PLANCHE_LINE, SUNDAY_LEVER, fighterSkillCards,
 } from "./calis.js";
@@ -1114,7 +1114,11 @@ function gymCards(blocks, rx, o) {
     /* the rounds and the pairs: one card, a guided round timer */
     const squatContrast = b.mainLift === "squat" && rx.lift === "contrast" && its.some((x) => x.id === "p_circuit");
     if ((timer && ROUND_KINDS[timer.kind]) || b.sim || squatContrast) {
-      const tm = squatContrast ? { kind: "contrast", opt: { rounds: rx.cr || 3, rest: 180, items: ["BACK SQUAT — 2 REPS", "BOX JUMP ×3", "TRAP BAR JUMP ×3", "BAND-ASSISTED JUMP ×3"] }, title: "SQUAT CONTRAST CIRCUIT" } : timer;
+      let tm = squatContrast ? { kind: "contrast", opt: { rounds: rx.cr || 3, rest: 180, items: ["BACK SQUAT — 2 REPS", "BOX JUMP ×3", "TRAP BAR JUMP ×3", "BAND-ASSISTED JUMP ×3"] }, title: "SQUAT CONTRAST CIRCUIT" }  : timer;
+      // The circuit's work clock must say what the athlete actually does.
+      // Keep the safety replacement hold and its original duration untouched.
+      const rowTarget=tm?.kind==="circuit"&&b.cal==="ringrow"&&o.calis?ringRowTarget(o.calis):null;
+      if(rowTarget)tm={...tm,opt:{...tm.opt,items:tm.opt.items.map(item=>/^RING ROWS — AT YOUR LEVEL$/i.test(item.l)?{...item,l:"RING ROWS × "+rowTarget.reps+(rowTarget.perSide?" PER SIDE":"")}:item)}};
       const parts = squatContrast ? ["Back squat", "Box jumps", "Trap bar jumps", "Band-assisted jumps"].map((n) => ({ n, lib: libFor(n) }))
         : b.sim ? [v(b.libAs, rx) || "The rounds", "The corner minute"].map((n) => ({ n, lib: libFor(n) }))
         : its.filter((x) => x.k !== "out").map((x) => ({ n: cleanName(v(x.n, rx)), lib: libFor(v(x.n, rx)) }));
@@ -1123,7 +1127,7 @@ function gymCards(blocks, rx, o) {
         ? [].concat(libFor(tm.title) || [], ...parts.map((p) => p.lib || [])).filter((e, i, a) => a.indexOf(e) === i)
         : firstLib(v(b.libAs, rx), tm && tm.title, name) || [].concat(...parts.map((p) => p.lib || []));
       out.push(Object.assign({}, base, { key: b.L, kind: "round", n: squatContrast ? "Squat contrast circuit" : tm && tm.title === "BENCH CONTRAST" ? "Bench contrast" : name,
-        pres: v(b.rxLine, rx) ? String(v(b.rxLine, rx)) + (row.load ? " · " + row.load : "") : blockPres, timer: tm, parts, lib: lib && lib.length ? lib : null,
+        pres: v(b.rxLine, rx) ? String(v(b.rxLine, rx)) + (row.load ? " · " + row.load : "") : blockPres, timer: tm, parts, rowTarget, lib: lib && lib.length ? lib : null,
         outs: its.filter((x) => x.k === "out"), lifts: its.filter((x) => x.k === "wr" && x.mk) }));
       return;
     }
@@ -1171,9 +1175,12 @@ function gymCards(blocks, rx, o) {
       /* a block that runs another exercise in its rests carries that one's entry too */
       const also = it.also !== undefined ? v(it.also, rx) : b.alsoLib ? v(b.alsoLib, rx) : null;
       const lib0 = sighs ? null : it.k === "top" ? topLib(nm, itn) : firstLib(nm, itn);
+      const rowTarget=it.id==="ringrow"&&o.calis?ringRowTarget(o.calis):null;
+      const resolvedItem=rowTarget?{...it,reps:rowTarget.reps}:it;
+      if(rowTarget)pres=[Math.max(1,Number(v(it.sets,rx))||1)+" sets × "+rowTarget.repLabel,"Level "+rowTarget.level,rest1].filter(Boolean).join(" · ");
       return Object.assign({}, base, it.rest != null ? { rest: rest1 } : {}, it.rt != null ? { rt: v(it.rt, rx) } : {}, it.restT ? { restT: it.restT } : {},
         { key: single ? b.L : b.L + ":" + j, kind: it.k === "wr" ? "lift" : it.k === "out" ? "out" : it.k === "top" ? "top" : "chk",
-        n: nm, pres, item: it, kg, lib: also && lib0 && it.k === "wr" ? lib0.concat(libFor(also) || []) : lib0, desc: sighs ? SIGHS.words : null, outs: it.k === "out" ? [it] : [],
+        n: nm, pres, item: resolvedItem, rowTarget, kg, lib: also && lib0 && it.k === "wr" ? lib0.concat(libFor(also) || []) : lib0, desc: sighs ? SIGHS.words : null, outs: it.k === "out" ? [it] : [],
         /* the first work set is the first after a top triple */
         first: j === Math.max(0, its.findIndex((x) => x.k !== "top")), lastOfBlock: j === its.length - 1 });
     };
@@ -1338,8 +1345,8 @@ const TESTS = [
    TIMER — one engine, docked at the bottom, expands to a round clock
    ================================================================ */
 
-/* the timers that are boxing rounds: the ring bell starts and ends each round */
-export const BELL_KINDS = ["sim", "csim", "ergrounds", "pressure"];
+/* Timed boxing rounds and guided circuits get the recorded bell at each work/recovery boundary. */
+export const BELL_KINDS = ["sim", "csim", "ergrounds", "pressure", "circuit"];
 /* a timer's parts, for the tests that walk every second of one */
 export const timerSteps = (kind, o) => steps(kind, o);
 /* a part's name is said this long after its sound: after the bell, never over it. An iPhone turns
@@ -1350,6 +1357,7 @@ export const MUTE_AFTER = 3;
 function useTimer(sound,liveClock) {
   const [t, setT] = useState(null);
   const [open, setOpen] = useState(false);
+  const cueEnabled=sound||!!t?.soundTest;
   const [nativeTimerReady,setNativeTimerReady] = useState(import.meta.env.MODE !== "native");
   const tRef = useRef(null), endRef = useRef(0), beepRef = useRef(""), warnRef = useRef(""), runRef = useRef(0), sayRef = useRef(0), muteRef = useRef(0);
   useEffect(() => { tRef.current = t; }, [t]);
@@ -1385,7 +1393,7 @@ function useTimer(sound,liveClock) {
     if(!t)save(NATIVE_TIMER_KEY,null);
     else save(NATIVE_TIMER_KEY,nativeTimerSnapshot(t,endRef.current));
     import("./native-timekeeper.js").then(({queueTimerAlerts,queueLiveActivity})=>{
-      const alerts=sound?nativeTimerAlerts(t,endRef.current,BELL_KINDS.includes(t?.kind)):[];
+      const alerts=sound&&!t?.soundTest?nativeTimerAlerts(t,endRef.current,BELL_KINDS.includes(t?.kind)):[];
       const state=nativeActivityState(t,endRef.current,liveClock===true);
       return Promise.all([queueTimerAlerts(alerts),queueLiveActivity(state)]);
     }).catch(()=>{});
@@ -1404,7 +1412,7 @@ function useTimer(sound,liveClock) {
      timekeeper's wooden clapper with ten seconds left, of a round, a rest or
      any part of 30 seconds or more, and the ring bell when it runs out; a
      timer of boxing rounds rings the bell at each round's edges too. */
-  const cueNow = useCallback((name) => { if (sound) play(name); }, [sound]);
+  const cueNow = useCallback((name) => cueEnabled ? play(name) : null, [cueEnabled]);
   /* the screen kept on while a timer runs (screen.js) */
   const lock = useCallback((on) => { holdScreen("timer", on); }, []);
   useEffect(() => () => holdScreen("timer", false), []);
@@ -1418,7 +1426,7 @@ function useTimer(sound,liveClock) {
          app came to the front or took the sound) and only a touch gives it
          back; and a phone that won't keep the screen on. The timer says both
          on the spot (timers.jsx). */
-      const mute = sound && !soundLive() ? (muteRef.current += 1) >= MUTE_AFTER : ((muteRef.current = 0), false);
+      const mute = cueEnabled && !soundLive() ? (muteRef.current += 1) >= MUTE_AFTER : ((muteRef.current = 0), false);
       const scr = screenRefused();
       let flag = false;
       if (mute !== !!cur.mute || scr !== !!cur.scr) { cur = Object.assign({}, cur, { mute, scr }); flag = true; }
@@ -1442,18 +1450,25 @@ function useTimer(sound,liveClock) {
           setT(Object.assign({}, cur, { i: n, left: Math.max(1, Math.ceil((endRef.current - now) / 1000)) })); }
         /* the end: a rest clock running out rings the bell once (back to work, the way a round starts); any other timer, sound.js says.
            A rest goes a moment after its bell — unless the bell couldn't be heard: then it stays, REST OVER, until you touch it */
-        else { const heard = !sound || soundLive();
-          cueNow(cur.kind === "rest" ? "bell1" : cueFor(here, null, rounds)); buzz([150, 80, 150, 80, 320]); if (cur.steps.length > 1) say("done");
-          setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true, missed: !heard }));
-          if (cur.kind === "rest" && heard) setTimeout(() => { const c2 = tRef.current; if (c2 && c2.done && c2.kind === "rest" && !c2.missed) { setT(null); setOpen(false); } }, 1500); }
+        else { const readyBefore = !cueEnabled || soundLive(), run=runRef.current;
+          const delivery=cueNow(cur.kind === "rest" ? "bell1" : cueFor(here, null, rounds)); buzz([150, 80, 150, 80, 320]); if (cur.steps.length > 1) say("done");
+          const complete=Object.assign({}, cur, { i: n, left: 0, run: false, done: true, missed: !readyBefore });
+          setT(complete);
+          const dismiss=()=>{if(cur.kind==="rest"&&!cur.soundTest)setTimeout(()=>{const c2=tRef.current;if(runRef.current===run&&c2?.done&&c2.kind==="rest"&&!c2.missed){setT(null);setOpen(false);}},1500);};
+          if(delivery?.then)delivery.then(ok=>{
+            if(runRef.current!==run)return;
+            setT(current=>current?.done&&current.steps===complete.steps?{...current,missed:!ok,mute:!ok}:current);
+            if(ok)dismiss();
+          });
+          else if(readyBefore)dismiss(); }
       } else if (rem !== cur.left) setT(Object.assign({}, cur, { left: rem }));
       else if (flag) setT(cur);
     }, 200);
     return () => clearInterval(id);
-  }, [t && t.run, t && t.i, t && t.steps, recover]);
+  }, [t && t.run, t && t.i, t && t.steps, recover, cueNow, say, cueEnabled, lock]);
   const start = useCallback((preset) => { const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
-    setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, restOwner: preset.restOwner || null, restGroup: preset.restGroup || null, kind: preset.kind, done: false }); setOpen(preset.kind !== "rest"); cueNow(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
-    if (st.length > 1) say(st[0].l); }, [cueNow, say]);
+    setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, restOwner: preset.restOwner || null, restGroup: preset.restGroup || null, kind: preset.kind, done: false, soundTest:!!preset.soundTest }); setOpen(preset.kind !== "rest"); if(sound||preset.soundTest)play(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
+    if (st.length > 1) say(st[0].l); }, [sound, say]);
   const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
   const skip = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, [hush]);
   const reset = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); endRef.current = Date.now() + cur.steps[0].s * 1000; runRef.current += 1; beepRef.current = ""; setT(Object.assign({}, cur, { i: 0, left: cur.steps[0].s, run: false, done: false })); }, [hush]);
@@ -2024,6 +2039,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const tm = card.timer;
     body = (
       <div>
+        {tm && !(red && b.hard) ? <Note>Start this workout timer to guide the timed work and recovery periods. It tells you what to do next.</Note> : null}
+        {card.rowTarget ? <div data-testid="ring-row-guide" style={{marginTop:10}}><Lab>Ring rows · Level {card.rowTarget.level}</Lab><Note c={C.chalk}>{rx.upper4?"Hold at the top for 20 seconds as prescribed, or stop if painful.":card.rowTarget.repLabel+". "+card.rowTarget.how}</Note><Note>Perform the prescribed work inside the 35-second work window; if finished sooner, recover until the next phase. The timer then gives you 60 seconds of rest. Don't rush to beat the clock.</Note></div>:null}
         {tm && !(red && b.hard) ? <BigBtn on={() => run(tm)} c={C.accent} fill={!ran} main={!ran} s={{ marginTop: 16 }}>▶ START{card.kind === "round" ? " THE ROUNDS" : ""}</BigBtn> : null}
         {b.profile ? (() => {
           /* (brief 70) straight onto this card's lifts, in order: no choosing; once drawn, the card says how it went */
@@ -2126,7 +2143,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       startRest(restLabelFor(j), fighterCard?restOwnerFor(i):null);
     } };
     const label = (i) => { const r = rows[i] || {}; const reps = r.r != null && r.r !== "" ? r.r : repNum; const w = md === "bw" ? "" : (r.w != null && r.w !== "" ? r.w : defW(i));
-      const rs = reps ? reps + unit : (sec ? "hold" : "go");
+      const rs = reps ? reps + (card.rowTarget?(" reps"+(card.rowTarget.perSide?" per side":"")):unit) : (sec ? "hold" : "go");
       return md === "bw" ? rs : w ? (md === "add" ? "+" : "") + w + " kg × " + rs : rs; };
     /* WHAT TO BEAT: last time's numbers for the same set, on its row */
     const was = last || lastSets(log, id, engDay || "9999-12-31", md);
@@ -2151,7 +2168,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const history = fighterCard ? workoutHistory(log,id,engDay,md,keyDate) : null;
     const fighterPrev = history ? i=>setDisplay(history.comparison?.sets[i],md,unit) : null;
     if (history) workoutContext = <WorkoutContext history={history} mode={md} unit={unit} target={auto}
-      next={nextI<0?null:label(nextI)} planned={nextI<0?"All sets logged":so.n+" × "+so.reps+(unit&&String(so.reps).includes(unit.trim())?"":unit||" reps")} rest={card.rt!==0?mmss(restSecs):null} formatDate={shortDate}/>;
+      next={nextI<0?null:label(nextI)} planned={nextI<0?"All sets logged":card.rowTarget?so.n+" sets × "+card.rowTarget.repLabel:so.n+" × "+so.reps+(unit&&String(so.reps).includes(unit.trim())?"":unit||" reps")} rest={card.rt!==0?mmss(restSecs):null} formatDate={shortDate}/>;
     const undoIndex = rows.reduce((got,r,i)=>!r?.ok?got:got<0?i:((r.loggedAt||0)>=(rows[got].loggedAt||0)?i:got),-1);
     /* the bar speed: the main lifts' first work set, and nowhere else —
        the mean of its two fastest reps */
@@ -2215,7 +2232,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     body = (
       <div data-set-mode={md} data-set-unit={sec ? "s" : "reps"} data-set-id={id}>
         {rampLine && !fighterCard ? <div data-testid="lift-ramp" style={Object.assign({}, mno, { fontSize: T3, color: C.chalk, lineHeight: 1.5, marginTop: 14 })}>{rampLine} · a minute between</div> : null}
-        {ln ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, marginTop: 10 })}>Level {ln.l}</div> : null}
+        {card.rowTarget ? <div data-testid="ring-row-guide" style={{marginTop:10}}><Lab>Level {card.rowTarget.level} · {card.rowTarget.repLabel}</Lab><Note c={C.chalk}>{card.rowTarget.how}</Note><Note>Do your reps at a controlled pace, then log the set. Adjust the reps if you did a different number. {card.rt!==0?"Rest "+mmss(restSecs)+" between sets.":""}</Note></div> : ln ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, marginTop: 10 })}>Level {ln.l}</div> : null}
         {boxOn ? (
           <details open={!fighterCard||!w0||!!boxAsk||!!nudge||stepUp||undefined} className={fighterCard?"o8-workout-disclosure":""}><summary style={fighterCard?{...dsp,color:C.chalk,minHeight:44,padding:"10px 0",fontWeight:700,fontSize:FS.meta,cursor:"pointer"}:{display:"none"}}>Working weight and progression</summary><div data-testid="weight-box" style={{ marginTop: 14 }}>
             {/* (brief 62) today's weight big, last time straight under it */}
@@ -2237,9 +2254,10 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {bestLine && !fighterCard ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
         <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={fighterCard?null:adjust} editRow={fighterCard?editRow:null} bulkEdit={fighterCard&&nextI>=0?putPending:null} bulkWeight={md!=="bw"} bulkUnit={sec?"Seconds":unit===" m"?"Metres":"Reps"} nextPending={nextI} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
         {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
-          {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={()=>startRest(restLabelFor(nextI))} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 118px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> REST · {mmss(restSecs)}</button>:null}
+          {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={()=>startRest(restLabelFor(nextI))} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 118px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> START REST · {mmss(restSecs)}</button>:null}
           {undoIndex>=0?<button data-testid="undo-last-set" onClick={()=>tap(undoIndex)} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 135px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}>UNDO SET {undoIndex+1}</button>:null}
         </div>:null}
+        {fighterCard&&slot&&card.rt!==0?<Note>{autoRest!==false?"Logging a set starts the rest countdown automatically. Start rest is the same clock, for use before or between sets.":"Start rest is your countdown between sets; it doesn't log a set."} Wait for the bell before the next set.</Note>:null}
         {history?<WorkoutHistoryDetails history={history} mode={md} unit={unit} formatDate={shortDate}/>:null}
         {fighterCard&&bestLine?<div data-testid="best-set" style={{...mno,fontSize:FS.meta,color:C.warn,marginTop:9}}>★ {bestLine}</div>:null}
         {fighterCard&&rampLine?<details className="o8-workout-disclosure" style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,fontWeight:700,minHeight:44,padding:"10px 0",cursor:"pointer"}}>Warm-up ramp</summary><div data-testid="lift-ramp" style={{...mno,fontSize:T3,color:C.chalk,lineHeight:1.5}}>{rampLine} · a minute between</div></details>:null}
@@ -3485,6 +3503,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
   const sub = subIn || subOwn;
   const setSub = (x) => { setSubOwn(x); if (setSubIn) setSubIn(x); };
   const [edit, setEdit] = useState({});
+  const [guidedMax,setGuidedMax]=useState({});
   const [tp, setTp] = useState({});
   /* the row of pages scrolls sideways: bring the chosen one into the middle of it */
   const pagesRef = useRef(null);
@@ -3594,6 +3613,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
         <div>
           <Card ac={C.brass}>
             <Eye c={C.brass}>Your four numbers — every weight in the app comes off these</Eye>
+            {import.meta.env.MODE==="native"?<Note>New to lifting? You can leave these blank and record your weights as you train. If you already know a clean 3-rep weight, tap Help calculate. Experienced athletes can enter the working max directly.</Note>:null}
             {MAXES.map((m) => { const cur = num(maxes[m[0]]); const h = maxHist.filter((x) => x.lift === m[0]);
               return (
                 <div key={m[0]} style={{ padding: "10px 0", borderBottom: "1px solid " + C.line }}>
@@ -3605,9 +3625,11 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
                     <span style={Object.assign({}, big, { fontSize: 22, fontWeight: 700, color: cur ? C.chalk : C.ash, whiteSpace: "nowrap" })}>{cur ? cur : "—"}{cur ? <span style={Object.assign({}, mno, { fontSize: 15, fontWeight: 600, color: C.ash })}> kg</span> : null}</span>
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                    <div style={{ flex: 1 }}><Fld v={edit[m[0]]} on={(val) => setEdit(Object.assign({}, edit, { [m[0]]: val }))} ph={MODE.mac ? "set of 3 × 1.08 (kg)" : "new max (kg)"} /></div>
-                    <Btn small c={C.brass} dis={!num(edit[m[0]])} on={() => { onSetMax(m[0], num(edit[m[0]]), "entered by hand"); setEdit(Object.assign({}, edit, { [m[0]]: "" })); }}>SAVE</Btn>
+                    <div style={{ flex: 1 }}><Fld v={edit[m[0]]} on={(val) => setEdit(Object.assign({}, edit, { [m[0]]: val }))} ph={guidedMax[m[0]]?"Known 3-rep weight (kg)":MODE.mac ? "set of 3 × 1.08 (kg)" : "new max (kg)"} /></div>
+                    <Btn small c={C.brass} dis={!num(edit[m[0]])} on={() => { onSetMax(m[0], guidedMax[m[0]]?topMax(num(edit[m[0]])):num(edit[m[0]]), guidedMax[m[0]]?"clean triple × 1.08":"entered by hand"); setEdit(Object.assign({}, edit, { [m[0]]: "" })); }}>SAVE</Btn>
                   </div>
+                  {import.meta.env.MODE==="native"?<><Btn small c={C.ash} s={{marginTop:7}} on={()=>{setGuidedMax(x=>({...x,[m[0]]:!x[m[0]]}));setEdit(x=>({...x,[m[0]]:""}));}}>{guidedMax[m[0]]?"ENTER WORKING MAX DIRECTLY":"HELP CALCULATE"}</Btn>
+                  {guidedMax[m[0]]?<Note>Use a weight you already lifted for 3 clean reps with 1–2 left. No new heavy test needed.{num(edit[m[0]])?" Working max: "+topMax(num(edit[m[0]]))+" kg.":""}</Note>:null}</>:null}
                   {h.length > 1 ? <div data-testid="max-history" style={Object.assign({}, mno, { fontSize: 14, color: C.ash, marginTop: 8 })}>{h.slice(0, 4).map((x) => x.kg + " kg").join(" ← ")}</div> : null}
                 </div>);
             })}
@@ -4120,13 +4142,13 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <Toggle on={!!st.sound} set={() => upd({ sound: !st.sound })} n="Bell sounds and the feed chime"
           s={fighterSettings?"Boxing cues and food/drink reminders.":"Round bells, the clapper with 10 seconds left and the 3-2-1 on the timers, and a chime when a feed or a drink is due while the app is open. Off, the full-screen timer still flashes at every change and marks the last 10 seconds."} />
         <div style={{ marginTop: 12 }}><Lab>When the phone is on silent</Lab></div>
-        <div data-testid="sound-mode"><Seg opts={SOUND_MODES} val={st.soundMode === "loud" ? "loud" : "mix"} on={(v) => upd({ soundMode: v })} c={C.brass} /></div>
-        {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound modes: more information</summary><Note>Stay silent: cues play alongside music and go quiet with the ring switch. Play anyway: cues sound on silent and may interrupt other apps' music.</Note></details>:<Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>}
+        <div data-testid="sound-mode"><Seg opts={SOUND_MODES} val={st.soundMode === "loud" ? "loud" : "mix"} on={(v) => upd({ soundMode: v, timerSoundChoice:true })} c={C.brass} /></div>
+        {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound modes: more information</summary><Note>Stay silent: cues play alongside music and go quiet with the ring switch. Play anyway: cues sound even on silent.{import.meta.env.MODE==="native"?" Native cues mix alongside music; iPhone volume and audio routing still apply.":" Other apps' music may be interrupted."}</Note></details>:<Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>}
         {import.meta.env.MODE==="native" ? <NativeTimerAlertSettings/> : null}
         {!fighterSettings ? soundTrials : null}
         {fighterSettings && category==="sound" ? <TimekeeperCheck/> : null}
         <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? (fighterSettings?"10s clacker · 3–2–1 steel ticks · bell":"Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1, and the original ringside bell. The full test includes the actual ten-second warning interval and round-end bell. Nothing? Check the phone's silent switch and volume.") : "The bells are OFF for workouts. You can still audition each cue here."}</Note>
-        {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound troubleshooting</summary><Note>Check the ring switch, sound mode and volume. If sound is lost, tap the timer's sound warning. A browser cannot guarantee cues when iOS locks or suspends it.</Note></details>:null}
+        {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound troubleshooting</summary><Note>Check media volume, Bluetooth audio routing and sound mode. If sound is lost, tap the timer's sound warning. {import.meta.env.MODE==="native"?"Use PLAY ANYWAY to hear cues on silent; keep the app open for the complete countdown. Locked-screen alerts are subject to notification permission and Focus.":"A browser cannot guarantee cues when iOS locks or suspends it."}</Note></details>:null}
 
         </SetCard>
 
@@ -4298,7 +4320,7 @@ const DEF_ST = () => ({ start: defaultStart(), macroBase: 1, iron: false, sound:
   /* the measurement layer */
   ergUnit: "w", base: null,
   /* the season */
-  program: "fighter", fightDate: null, profiles: null, textSize: "n", theme: "dark", colours: "fighter", soundMode: "mix",
+  program: "fighter", fightDate: null, profiles: null, textSize: "n", theme: "dark", colours: "fighter", soundMode: import.meta.env.MODE==="native"?"loud":"mix",
   /* the season builder: the answers, and every plan they have made */
   season: null, plans: null, planNote: "", planNoteAt: null, fadeDone: {},
   /* the day's clock, from the fuel app */
@@ -4494,6 +4516,9 @@ export default function App() {
       await save("o8s-migrated", true);
     }
     let st1 = s0 || Object.assign(DEF_ST(), mig.settings || {}, mig.macroBase ? { macroBase: mig.macroBase } : {});
+    // Native beta defaults previously respected silent mode, even for gym timers.
+    // Make audible mixed playback the native default; keep the explicit master mute.
+    st1=timerSoundPreferences(st1,import.meta.env.MODE==="native");
     // Keep a saved palette choice; older records without one use the new default.
     if (st1.colours !== coloursNow(st1.colours)) st1 = Object.assign({}, st1, { colours: coloursNow(st1.colours) });
     let done0 = await load(KEYS.done, {});
@@ -4850,7 +4875,7 @@ export default function App() {
   const openRestClock = (secs, test) => {
     if (T.t && !T.t.done) { T.setOpen(true); return; }
     stopAudition();
-    T.start({ kind: "rest", opt: { secs }, title: test ? "REST TIMER TEST" : "REST BETWEEN SETS" });
+    T.start({ kind: "rest", opt: { secs }, title: test ? "REST TIMER TEST" : "REST BETWEEN SETS",soundTest:!!test&&import.meta.env.MODE==="native" });
     if (test) T.setOpen(true);
   };
   const todayProps = { openRestClock, openPhysique:import.meta.env.MODE==="native"?()=>{setTab("more");setMoreSub("physique")}:null, macro: shown.macro, week: shown.week, day: shown.day, isToday, shownIso, shownFuture,
@@ -4875,7 +4900,7 @@ export default function App() {
     weekStats, addBody, sessionEvidence,
     calis, setCalis, taper: taperNow, checkA, setCheckA, readNow, checkStored, q1, mFlag, trainedPrev,
     openTool: (t) => setTool(t.kind === "rangetests" || t.kind === "movetests" ? { kind: t.kind, macro: shown.macro, week: shown.week } : t),
-    sound: st.sound, soundMode: st.soundMode, setSound: (patch) => setSt(Object.assign({}, st, patch)), flowAt, setFlowAt,
+    sound: st.sound, soundMode: st.soundMode, setSound: (patch) => setSt(Object.assign({}, st, patch, patch.soundMode?{timerSoundChoice:true}:{})), flowAt, setFlowAt,
     rangeWeek: shownRangeWeek, campLabel,
     openRangeTests: () => setTool({ kind: "rangetests", macro: shown.macro, week: shown.week }),
     /* the food and the water */
@@ -4894,7 +4919,7 @@ export default function App() {
     fdays, menuAll, cook, foods, shop, tape, eat });
   const importData = (s, wipe=false) => { try { const d = wipe ? {} : parseFighterBackup(s);
     const writes=[];const write=(setter,value)=>writes.push([setter,value]);
-    write(setSt, Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true }));
+    write(setSt, timerSoundPreferences(Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true }),import.meta.env.MODE==="native"));
     const done12 = d.st && d.st.v12 ? (d.done || {}) : migrateDone(d.done || {});
     write(setDone, d.st && d.st.v16 ? done12 : boxJumpsDone(done12)); write(setLog, d.log || {}); write(setMaxes, d.maxes || {}); write(setMaxHist, d.maxHist || []); write(setBody, d.body || []);
     write(setReadyMap, d.readyMap || {}); write(setSparMap, d.sparMap || {}); write(setSwapMap, d.swapMap || {}); write(setBoxMap, d.boxMap || {}); write(setNotes, d.notes || {});
@@ -4937,7 +4962,7 @@ export default function App() {
   /* a row of MORE's list, opened */
   const openMorePage = (k) => { if (k === "week" || k === "season" || k === "docs") { setWeekSub(k); setMoreSub("plan"); } else setMoreSub(k); };
   const morePage = moreSub === "plan" ? weekSub : moreSub;
-  const moreTitle = morePage==="profile"?"Athlete profile":morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
+  const moreTitle = morePage==="quickstart"?"Quick start":morePage==="profile"?"Athlete profile":morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
   /* today's food and water, for the FOOD tab */
   const setTodayFday = (patch) => setFdays(Object.assign({}, fdays, { [dayIso]: Object.assign({}, fdays[dayIso], patch) }));
   const todayFuel = () => {
@@ -5265,6 +5290,7 @@ export default function App() {
                       <Card s={{padding:"4px 16px"}}>
                         {import.meta.env.MODE==="native"?<NavRow icon="body" title="Athlete profile" sub="Measurements, discipline, experience and category" on={()=>openMorePage("profile")}/>:null}
                         {import.meta.env.MODE==="native"?<NavRow icon="body" title="Your physique" sub="Inspiration, training focus and personal nutrition" on={()=>openMorePage("physique")}/>:null}
+                        {import.meta.env.MODE==="native"?<NavRow icon="today" title="Quick start" sub="How to train, log food and use your timers" on={()=>openMorePage("quickstart")}/>:null}
                         {MORE_ROWS.slice(2).map((r,i)=><NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i===2} on={()=>openMorePage(r[0])}/>)}
                       </Card>
                     </> : <Card s={{ padding: "4px 16px" }}>
@@ -5291,6 +5317,13 @@ export default function App() {
                   </div>) : null}
                 {moreSub === "guide" ? <LiveGuide blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
+                {moreSub === "quickstart" && import.meta.env.MODE==="native" ? <QuickStartGuide onNavigate={title=>{
+                  if(title==="Your physique"){openMorePage("physique");return}
+                  if(title==="Progress"){setTrackSub("dash");setTab("track");return}
+                  if(title==="Food"){setFoodSub("today");setTab("food");return}
+                  setSelDay(null);setWeekPick(false);setTab("today");
+                  if(title==="Train")toPage("GYM");else toHome();
+                }}/> : null}
                 {moreSub === "profile" && import.meta.env.MODE==="native" ? <AthleteIdentityEditor value={st.athleteProfile} onSave={athleteProfile=>setSt({...st,athleteProfile})}/> : null}
                 {moreSub === "physique" && import.meta.env.MODE==="native" ? <><PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/><PhysiqueAccessoryChoices key={JSON.stringify(st.physiqueGoal?.focus||[])} history={st.physiqueAccessoryHistory} goal={st.physiqueGoal} today={dayIso} adult={adultForGoal(st.athleteProfile)} onSave={physiqueAccessoryHistory=>setSt({...st,physiqueAccessoryHistory})}/></> : null}
                 {moreSub === "settings" ? <Settings canReplace={()=>!busyRef.current} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}

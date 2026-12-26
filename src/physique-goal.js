@@ -16,14 +16,23 @@ export const PHYSIQUE_FOCUS=[
 const goalOf=id=>PHYSIQUE_GOALS.find(g=>g[0]===id);
 const n=x=>String(x??"").trim()===""?null:Number(x);
 export const validGoal=g=>!!goalOf(g?.goal);
+// Explicit athlete-entered gram targets, not an estimate from a photo.
+// Keep the existing protein/carbohydrate/fat minimums and calorie range.
+export function customGymMacros(raw,weight){
+ const kg=n(weight),p=n(raw?.p),c=n(raw?.c),f=n(raw?.f);
+ if(!Number.isFinite(kg)||kg<40||kg>250||![p,c,f].every(Number.isInteger))return null;
+ const kcal=4*(p+c)+9*f;
+ if(p<Math.round(kg*1.8)||c<Math.round(kg*3)||f<Math.round(kg*.9)||kcal<1600||kcal>6500)return null;
+ return {p,c,f};
+}
 export function cleanPhysiqueGoal(g){
  if(!validGoal(g))return null;
  const focus=g.goal==="performance"?[]:PHYSIQUE_FOCUS.map(x=>x[0]).filter(x=>Array.isArray(g.focus)&&g.focus.includes(x)).slice(0,2);
- const kg=n(g.kg),maintenance=n(g.maintenance);
+ const kg=n(g.kg),maintenance=n(g.maintenance),custom=g.maintenanceSource==="custom",macros=custom?customGymMacros(g.customMacros,kg):null;
  return {goal:g.goal,focus,kg:Number.isFinite(kg)&&kg>=40&&kg<=250?kg:null,
    maintenance:Number.isFinite(maintenance)&&maintenance>=1600&&maintenance<=6500?maintenance:null,
-   maintenanceSource:g.maintenanceSource==="estimate"?"estimate":"known",
-   useTargets:g.useTargets===true,adult:g.adult===true};
+   maintenanceSource:custom?"custom":g.maintenanceSource==="estimate"?"estimate":"known",
+   useTargets:g.useTargets===true&&(!custom||!!macros),adult:g.adult===true,...(custom?{customMacros:macros}:null)};
 }
 export const physiqueGoalName=g=>goalOf(g?.goal)?.[1]||"Set your physique goal";
 export const physiqueRecommendedProgramme=g=>goalOf(g?.goal)?.[3]||null;
@@ -32,9 +41,18 @@ export function physiqueCalorieTargets(g,{type,kg,blocked=false,readiness,allowL
  const p=cleanPhysiqueGoal(g);
  // No targets from looks or estimated body-fat. The base is a reported daily
  // calorie intake at stable weight on an ordinary gym day, not a photo guess.
- if(blocked||!p?.adult||!p.useTargets||!p.maintenance||!p.kg)return null;
+ if(blocked||!p?.adult||!p.useTargets||!p.kg)return null;
  const weight=n(kg)??p.kg;
  if(!Number.isFinite(weight)||weight<40||weight>250)return null;
+ if(p.maintenanceSource==="custom"){
+  const m=p.customMacros;if(!m)return null;
+  const protein=Math.max(m.p,Math.round(weight*1.8)),fat=Math.max(m.f,Math.round(weight*.9));
+  // No automatic rest-day restriction or appearance-driven deficit in manual mode.
+  const c=Math.max(m.c,Math.round(weight*3))+(type==="hard"?50:0);
+  const kcal=4*(protein+c)+9*fat;
+  return {kcal,p:protein,c,f:fat,floor:protein>m.p||fat>m.f||c-(type==="hard"?50:0)>m.c,cut:0,goalDelta:0,activity:type==="hard"?200:0};
+ }
+ if(!p.maintenance)return null;
  const activity=type==="hard"?200:type==="rest"?-150:0;
  const goalDelta=p.goal==="muscle"?200:p.goal==="lean"&&allowLeanDeficit&&p.maintenanceSource!=="estimate"&&type!=="hard"&&readiness==="G"?-150:0;
  const protein=Math.round(weight*1.8),fat=Math.round(weight*0.9),carbMin=Math.round(weight*3);

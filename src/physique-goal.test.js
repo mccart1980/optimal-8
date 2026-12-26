@@ -21,6 +21,16 @@ describe("personal physique goals",()=>{
   expect(physiqueCalorieTargets(lean,{type:"hard",readiness:"G"}).kcal).toBe(3200);
   expect(physiqueCalorieTargets(lean,{type:"gym",kg:120,readiness:"G"}).c).toBeGreaterThanOrEqual(360);
  });
+ it("keeps explicit manual macro targets exact on gym and rest days, and fuels hard days",()=>{
+  const custom={...g,maintenance:null,maintenanceSource:"custom",customMacros:{p:170,c:350,f:85}};
+  expect(physiqueCalorieTargets(custom,{type:"gym"})).toMatchObject({kcal:2845,p:170,c:350,f:85});
+  expect(physiqueCalorieTargets(custom,{type:"rest"})).toMatchObject({kcal:2845,p:170,c:350,f:85});
+  expect(physiqueCalorieTargets(custom,{type:"hard"})).toMatchObject({kcal:3045,p:170,c:400,f:85});
+  expect(physiqueCalorieTargets(custom,{type:"gym",blocked:true})).toBeNull();
+  expect(physiqueCalorieTargets({...custom,adult:false},{type:"gym"})).toBeNull();
+  expect(physiqueCalorieTargets({...custom,customMacros:{p:1,c:350,f:85}})).toBeNull();
+  expect(physiqueCalorieTargets(custom,{type:"gym",kg:100})).toMatchObject({p:180,f:90,floor:true});
+ });
  it("uses different real exercises according to the focus, never inventing or modifying the existing workout",()=>{
   const original=[{n:"Dumbbell lateral raise",kind:"wr"},{n:"Cable crunch",kind:"wr"},{n:"Bench press",kind:"wr"},{n:"Trap bar jump",kind:"wr"},{n:"Chest-supported shrug",kind:"wr"},{n:"Warm-up",kind:"warm"},{kind:"pair",subs:[{n:"EZ-bar curl",kind:"wr"},{n:"Overhead cable triceps extension",kind:"wr"}]}];
   const same=structuredClone(original);
