@@ -1,0 +1,41 @@
+name: Synthetic macOS PKCS12 import proof
+on:
+  push:
+    branches: [fighter-pkcs12-import-proof]
+    paths: ['.github/workflows/fighter-pkcs12-import-proof.yml']
+permissions:
+  contents: read
+jobs:
+  synthetic-import:
+    if: ${{ github.repository == 'mccart1980/optimal-8' && github.ref == 'refs/heads/fighter-pkcs12-import-proof' && github.event_name == 'push' }}
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - name: Generate synthetic-only identity and verify macOS PKCS12 import
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-synthetic-pkcs12-$GITHUB_RUN_ID"
+          mkdir -m 700 "$work"
+          keychain="$work/proof.keychain-db"
+          cleanup() {
+            security delete-keychain "$keychain" >/dev/null 2>&1 || :
+            rm -rf -- "$work"
+          }
+          trap cleanup EXIT
+          openssl version
+          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 -subj '/CN=Fighter Synthetic Import Proof' -addext 'keyUsage=digitalSignature' -addext 'extendedKeyUsage=codeSigning' -keyout "$work/proof.pem" -out "$work/proof.crt" >/dev/null 2>&1
+          export PK_PASS="$(openssl rand -hex 32)"
+          export KEYCHAIN_PASS="$(openssl rand -hex 32)"
+          openssl pkcs12 -export -legacy -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$work/proof.p12" -inkey "$work/proof.pem" -in "$work/proof.crt" -passout env:PK_PASS >/dev/null 2>&1
+          openssl pkcs12 -legacy -in "$work/proof.p12" -passin env:PK_PASS -info -noout 2>&1 | grep -E 'MAC: sha1|pbeWithSHA1And3-KeyTripleDES-CBC'
+          openssl pkcs12 -legacy -in "$work/proof.p12" -passin env:PK_PASS -noout >/dev/null 2>&1
+          echo 'Synthetic PKCS12 MAC/password independently verified.'
+          security create-keychain -p "$KEYCHAIN_PASS" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$keychain"
+          security import "$work/proof.p12" -k "$keychain" -P "$PK_PASS" -T /usr/bin/codesign
+          security find-certificate -c 'Fighter Synthetic Import Proof' "$keychain" >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$keychain" >/dev/null
+          unset PK_PASS KEYCHAIN_PASS
+          echo 'PASS: synthetic PKCS12 imported with Apple Security and private key partition configured. No actual Apple credentials, signing certificate, or upload used.'
