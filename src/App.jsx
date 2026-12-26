@@ -40,6 +40,7 @@ import { Lines, CheckTaps } from "./today.jsx";
 import { workoutSummary, isoPlus } from "./summary.js";
 import { parseFighterBackup } from "./backup-check.js";
 import { NativeAccountPanel } from "./native-account-ui.jsx";
+import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import { NativeHealthPanel } from "./native-health.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
@@ -4069,6 +4070,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </div>
   </div>);
   const settingsMenu = <div data-testid="fighter-settings-menu">
+    {import.meta.env.DEV && import.meta.env.VITE_FIGHTER_ADAPTIVE_DEV==="true" ? <Btn s={{width:"100%",marginBottom:12}} on={()=>choose("adaptive-preview")}>ADAPTIVE TRAINING PREVIEW (DEV)</Btn>:null}
     <section id="set-cycle" aria-label="Rest clock"><RestQuick onStart={openRestClock}/>{import.meta.env.MODE==="native"?<NativeTimerAlertSettings/>:null}</section>
     {groups.map(([title,items])=><div key={title} style={{marginBottom:14}}>
       <div style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk,margin:"2px 0 9px"})}>{title}</div>
@@ -4090,6 +4092,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
             style={Object.assign({}, dsp, { flex: "0 0 auto", fontSize: FS.meta, fontWeight: 700, letterSpacing: .2, padding: "10px 16px", borderRadius: 999, cursor: "pointer", minHeight: 48, whiteSpace: "nowrap", background: soft(C.ash), color: C.chalk, border: "none" })}>{x[1]}</button>)}
         </div>
         )}
+        {import.meta.env.DEV && import.meta.env.VITE_FIGHTER_ADAPTIVE_DEV==="true" && category==="adaptive-preview" ? <AdaptivePreviewPanel/>:null}
         <SetCard hidden={fighterSettings && category!=="season"} id="season" title="The season">
         <FightSettings st={st} replan={replan} season={season} dayIso={dayIso} />
         {comeback ? (

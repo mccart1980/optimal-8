@@ -1,0 +1,49 @@
+import {describe,it,expect} from 'vitest';
+import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession,adaptiveProgression} from './adaptive-ledger.js';
+const input=(extra={})=>({id:'synthetic',version:1,start:'2026-12-28',age:30,days:['mon','thu'],minutes:45,priority:'balanced',experience:'some',equipment:['dumbbells','bench','space','bike','rings'],combat:{},...extra});
+const init=(raw=input())=>appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:'2026-12-26',confirmed:true});
+const begin=(ledger,date='2026-12-28',extra={})=>beginAdaptiveSession(ledger,date,{readiness:'G',cleared:true,...extra});
+describe('date/version ledger, synthetic only',()=>{
+ it('requires explicit confirmation, valid first version and future effective date',()=>{
+  expect(()=>appendAdaptivePlan(emptyAdaptiveLedger(),input(),{today:'2026-12-26'})).toThrow(/Confirm/);
+  expect(()=>init(input({version:2}))).toThrow(/version one/);
+  expect(()=>appendAdaptivePlan(emptyAdaptiveLedger(),input(),{today:'2026-12-29',confirmed:true})).toThrow(/past/);
+ });
+ it('changes future days without reassigning an earlier date or workout',()=>{
+  const v1=begin(init()),original=JSON.stringify(v1.sessions['synthetic-v1-2026-12-28']);
+  const v2=appendAdaptivePlan(v1,input({version:2,start:'2027-01-04',days:['tue','fri'],priority:'power'}),{today:'2026-12-29',confirmed:true});
+  expect(adaptiveDay(v2,'2026-12-28').plan.version).toBe(1);
+  expect(adaptiveDay(v2,'2027-01-04').type).toBe('non-gym');
+  expect(adaptiveDay(v2,'2027-01-05').session.id).toBe('synthetic-v2-2027-01-05');
+  expect(JSON.stringify(v2.sessions['synthetic-v1-2026-12-28'])).toBe(original);
+  expect(adaptiveDay(v1,'2027-03-21').type).toBe('non-gym');
+  expect(adaptiveDay(v1,'2027-03-22').type).toBe('programme-ended');
+ });
+ it('never overwrites a record already started or alters a resumed dose',()=>{
+  const v1=begin(init(),'2027-01-04',{readiness:'Y'}),r=v1.sessions['synthetic-v1-2027-01-04'];
+  expect(r.dose.actualDose).toBe('reduced');
+  expect(begin(v1,'2027-01-04')).toBe(v1);
+  expect(()=>appendAdaptivePlan(v1,input({version:2,start:'2027-01-04'}),{today:'2026-12-29',confirmed:true})).toThrow(/record/);
+ });
+ it('rejects uncleared/ill/held/non-gym sessions without creating phantom records',()=>{
+  const v1=init();
+  for(const x of [{cleared:false},{medicalHold:true},{readiness:'ill'}])expect(()=>begin(v1,'2026-12-28',x)).toThrow(/cleared/);
+  expect(()=>begin(v1,'2026-12-29')).toThrow(/No gym/);
+  expect(Object.keys(v1.sessions)).toHaveLength(0);
+ });
+ it('logs only actual prescribed dose and refuses partial completion',()=>{
+  let l=begin(init());const id='synthetic-v1-2026-12-28',r=l.sessions[id];
+  const b=r.dose.blocks.find(b=>b.sets);
+  expect(()=>logAdaptiveSet(l,id,{exerciseId:'wrong',index:0,reps:10,completed:true})).toThrow();
+  expect(()=>logAdaptiveSet(l,id,{exerciseId:b.id,index:0,completed:true})).toThrow();
+  expect(()=>completeAdaptiveSession(l,id)).toThrow();
+  for(const b of r.dose.blocks){
+   if(b.sets)for(let i=0;i<b.sets;i++)l=logAdaptiveSet(l,id,{exerciseId:b.id,index:i,kg:80,reps:b.reps?.[1]??null,rir:3,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});
+   else l=logAdaptiveBlock(l,id,{exerciseId:b.id,seconds:60,completed:true});
+  }
+  l=completeAdaptiveSession(l,id);expect(l.sessions[id].status).toBe('completed');
+  expect(adaptiveProgression(l,b.id,'2027-01-04',b)).toEqual({kind:'increase',kg:82.5});
+  expect(adaptiveProgression(l,b.id,'2027-01-04',b,{readiness:'Y'})).toBeNull();
+  expect(()=>logAdaptiveSet(l,id,{exerciseId:b.id,index:0,reps:10})).toThrow();
+ });
+});
