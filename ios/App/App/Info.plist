@@ -26,6 +26,8 @@
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Show your latest resting heart rate, heart rate variability and body weight in Fighter. These readings stay on this phone and are not automatically added to your training records or uploaded.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Optimal Fighter uses Apple Health, with your permission, to show your recovery indicators. This version only reads Health data and does not write or change it.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
