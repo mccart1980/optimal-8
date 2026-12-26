@@ -21,8 +21,11 @@ describe("native new athlete setup",()=>{
    render(<Welcome st={{start:"2026-12-21",breaks:["09:00","12:30"],colours:"fighter"}} upd={()=>{}} maxes={{}} onMaxes={onMaxes} onRun={onRun} onRestore={()=>{}} onDone={done}/>);
    const w=()=>within(screen.getByTestId("welcome"));
    expect(w().getByTestId("welcome-dots").getAttribute("aria-label")).toBe("Step 1 of 6");
+   const scroller=w().getByTestId("welcome-scroll");scroller.scrollTop=300;
    fireEvent.click(w().getByRole("button",{name:"GET STARTED"}));
+   expect(scroller.scrollTop).toBe(0);scroller.scrollTop=600;
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+   expect(scroller.scrollTop).toBe(0);
    fireEvent.click(w().getByRole("button",{name:/Prep/}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    expect(onRun).not.toHaveBeenCalled();
@@ -41,7 +44,9 @@ describe("native new athlete setup",()=>{
    render(<App/>);const welcome=await screen.findByTestId("welcome"),w=()=>within(welcome);
    fireEvent.click(w().getByRole("button",{name:"GET STARTED"}));
    fireEvent.change(w().getByLabelText("Age (years)"),{target:{value:"31"}});
-   fireEvent.change(w().getByLabelText("Height (cm)"),{target:{value:"182"}});
+   fireEvent.change(w().getByLabelText("Gender (optional)"),{target:{value:"male"}});
+   fireEvent.change(w().getByLabelText("Height units"),{target:{value:"m"}});
+   fireEvent.change(w().getByLabelText("Height (m)"),{target:{value:"1.82"}});
    fireEvent.change(w().getByLabelText("Current bodyweight (kg)"),{target:{value:"92"}});
    fireEvent.click(w().getByRole("button",{name:"Kickboxing"}));
    fireEvent.click(w().getByRole("button",{name:"Experienced athlete"}));
@@ -53,11 +58,12 @@ describe("native new athlete setup",()=>{
    fireEvent.change(w().getByLabelText("Programme starts on Monday"),{target:{value:"2026-12-28"}});
    fireEvent.click(w().getByRole("button",{name:"Fri boxing"}));
    fireEvent.click(w().getByRole("button",{name:"Heart-rate monitor"}));
+   fireEvent.click(w().getByRole("button",{name:"Apple Watch / Apple Health"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));
    await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).welcome).toBe(false));
-   const s=JSON.parse(disk["o8s-settings"]);expect(s.start).toBe("2026-12-28");expect(s.plans[0].inputs.spp).toBe(true);expect(s.boxDays).toEqual({fri:1});expect(s.measurementMode).toBe("monitor");expect(s.colours).toBe("fighter");expect(s.athleteProfile).toEqual({age:31,height:182,weight:92,discipline:"kickboxing",experience:"experienced",compete:true,category:"Light heavyweight",limit:85});expect(s.season.booked).toBe(false);expect(s.season.limit??null).not.toBe(85);
+   const s=JSON.parse(disk["o8s-settings"]);expect(s.start).toBe("2026-12-28");expect(s.plans[0].inputs.spp).toBe(true);expect(s.boxDays).toEqual({fri:1});expect(s.measurementMode).toBe("both");expect(s.colours).toBe("fighter");expect(s.athleteProfile).toEqual({gender:"male",heightUnit:"m",weightUnit:"kg",age:31,height:182,weight:92,discipline:"kickboxing",experience:"experienced",compete:true,category:"Light heavyweight",limit:85});expect(s.season.booked).toBe(false);expect(s.season.limit??null).not.toBe(85);
    expect(JSON.parse(disk["o8s-log"]||"{}")).toEqual({});
    expect(JSON.parse(disk["o8s-maxes"]||"{}")).toEqual({});
  });

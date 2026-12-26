@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import {BOXING_DAYS,currentMonday,profileSetup} from "./athlete-setup.js";
 import {AthleteIdentityEditor} from "./athlete-identity-ui.jsx";
 import {PhysiqueGoalEditor} from "./physique-goal-ui.jsx";
@@ -50,6 +50,8 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
   const [mx, setMx] = useState({ squat: "", bench: "", tbdl: "" });
   const [msg, setMsg] = useState("");
   const fileRef = useRef(null);
+  const scrollRef = useRef(null);
+  useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=0;},[step]);
   const physiqueRef=useRef(null);
   const next = () => {setMsg("");setStep(step + 1);};
   const saveProfile=()=>{try{onRun(run,profileSetup(profile));next();}catch(e){setMsg(e.message);}};
@@ -58,8 +60,9 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
   const saveMaxes = () => { const out = {}; ["squat", "bench", "tbdl"].forEach((k) => { const n = num(String(mx[k]).replace(",", ".")); if (n > 0) out[k] = n; });
     if (Object.keys(out).length) onMaxes(Object.assign({}, maxes || {}, out)); next(); };
   return (
-    <div data-testid="welcome" className="fade" style={{ position: "fixed", inset: 0, zIndex: 200, background: C.ink, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
-      <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100%", display: "flex", flexDirection: "column", padding: "calc(18px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom))" }}>
+    <div data-testid="welcome" className="fade" style={{ position: "fixed", inset: 0, zIndex: 200, background: C.ink, overflow: "hidden" }}>
+      <div ref={scrollRef} data-testid="welcome-scroll" style={{position:"absolute",top:"env(safe-area-inset-top, 0px)",bottom:"env(safe-area-inset-bottom, 0px)",left:0,right:0,overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
+      <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100%", display: "flex", flexDirection: "column", boxSizing:"border-box", padding: "18px 22px 22px" }}>
         <div style={{ display: "flex", alignItems: "center", minHeight: 48, marginBottom: 6 }}>
           {step > 0 ? <button onClick={() => setStep(step - 1)} aria-label="Back a step" style={{ width: 48, height: 48, borderRadius: 999, border: "none", cursor: "pointer", padding: 0, background: soft(C.ash), color: C.chalk, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={22} w={2.6} /></button> : null}
           <div style={{ flex: 1 }} />
@@ -175,6 +178,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone }) {
             <div style={{ flex: 1, minHeight: 18 }} />
             <Btn c={C.moss} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={onDone}>OPEN TODAY</Btn>
           </div>) : null}
+      </div>
       </div>
     </div>);
 }

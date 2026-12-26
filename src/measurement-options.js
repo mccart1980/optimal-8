@@ -1,14 +1,23 @@
 // A preference, not a sensor capability test. Existing records without a
 // preference keep their previous measurement screen until the athlete chooses.
 export const MEASUREMENT_MODES = Object.freeze([
-  ["none", "No wearable", "Use the daily questions, conversational pace, session effort, and the machine's output. A manually counted resting pulse is optional."],
-  ["monitor", "Heart-rate monitor", "Enter actual heart-rate readings from a chest strap, watch or machine. HRV is optional if your equipment measures it."],
-  ["apple", "Apple Watch / Apple Health", "Read available Apple Health measurements in the native app and enter workout readings you actually measured. No wearable data is required."]
+  ["none", "No wearable", "Use daily questions, session effort and machine readings."],
+  ["monitor", "Heart-rate monitor", "Enter readings from your chest strap or other monitor."],
+  ["apple", "Apple Watch / Apple Health", "Use available Apple Health readings, with your permission."]
 ]);
-export const MEASUREMENT_IDS = MEASUREMENT_MODES.map(([id]) => id);
+export const MEASUREMENT_IDS = [...MEASUREMENT_MODES.map(([id]) => id), "both"];
 export const measurementMode = st => MEASUREMENT_IDS.includes(st?.measurementMode) ? st.measurementMode : null;
 export const noWearable = st => measurementMode(st) === "none";
-export const appleMeasurements = st => !measurementMode(st) || measurementMode(st) === "apple";
+export const appleMeasurements = st => !measurementMode(st) || ["apple","both"].includes(measurementMode(st));
+export const equipmentSelected=(value,id)=>value===id||(value==="both"&&["monitor","apple"].includes(id));
+export function toggleEquipment(value,id){
+ if(id==="none")return "none";
+ if(!["monitor","apple"].includes(id))return value;
+ const other=id==="monitor"?"apple":"monitor";
+ if(value==="both")return other;
+ if(value===id)return "none";
+ return value===other?"both":id;
+}
 export const recoveryFields = (fields, st) => noWearable(st) ? fields.filter(f => f.id !== "hrv") : fields;
 // Don't turn a missing physiological measurement into a number or a 'normal'
 // reading. The same five-question check works using a subjective first answer.

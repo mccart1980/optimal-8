@@ -2,7 +2,7 @@ import {describe,it,expect} from "vitest";
 import {athleteIdentity,adultForGoal,competitionLimit,profileWeight,estimateGymDayMaintenance,leanDeficitAllowed} from "./athlete-identity.js";
 describe("athlete identity and competition context",()=>{
  it("keeps optional, actual athlete information without assuming boxing or a fight",()=>{
-  expect(athleteIdentity({})).toEqual({age:null,height:null,weight:null,discipline:null,experience:null,compete:false,category:"",limit:null});
+  expect(athleteIdentity({})).toEqual({gender:null,heightUnit:"cm",weightUnit:"kg",age:null,height:null,weight:null,discipline:null,experience:null,compete:false,category:"",limit:null});
   const p=athleteIdentity({age:"31",height:"181",weight:"87.5",discipline:"mma",experience:"some",compete:true,category:"middleweight",limit:"84"});
   expect(profileWeight(p)).toBe(87.5);expect(competitionLimit(p)).toBe(84);
   expect(p).not.toHaveProperty("booked");expect(p).not.toHaveProperty("fight");

@@ -2,7 +2,7 @@ import React from "react";
 import {describe,it,expect,vi,beforeEach,afterEach} from "vitest";
 import {render,screen,cleanup,within,waitFor,fireEvent} from "@testing-library/react";
 import App from "./App.jsx";
-import {measurementMode,measurementQuestions,measurementTimer,effortValue,isHeartOutput} from "./measurement-options.js";
+import {measurementMode,measurementQuestions,measurementTimer,effortValue,isHeartOutput,appleMeasurements,noWearable,toggleEquipment} from "./measurement-options.js";
 import {peakHeartRate,CHECK_ILL_Q} from "./metrics.js";
 import {openExerciseRow,openWholeDay,visibleTabs,openSettingsSection} from "./revised-test-navigation.jsx";
 
@@ -66,6 +66,14 @@ describe("equipment-aware measurements in the actual training app",()=>{
     expect(within(choices).getByRole("button",{name:"No wearable"})).toHaveAttribute("aria-pressed","true");
     fireEvent.click(within(choices).getByRole("button",{name:"Heart-rate monitor"}));
     await waitFor(()=>expect(saved().measurementMode).toBe("monitor"));
+    const watch=within(choices).getByRole("button",{name:"Apple Watch / Apple Health"});
+    fireEvent.click(watch);
+    await waitFor(()=>expect(saved().measurementMode).toBe("both"));
+    expect(watch).toHaveAttribute("aria-pressed","true");
+    expect(within(choices).getByRole("button",{name:"Heart-rate monitor"})).toHaveAttribute("aria-pressed","true");
+    expect(within(choices).getByRole("button",{name:"No wearable"})).toHaveAttribute("aria-pressed","false");
+    fireEvent.click(watch);
+    await waitFor(()=>expect(saved().measurementMode).toBe("monitor"));
     expect(saved().easyPeak).toBe("180");
     fireEvent.click(within(visibleTabs()).getByRole("button",{name:"Today"}));
     const card=pick("Easy, nose only");
@@ -78,6 +86,11 @@ describe("equipment-aware measurements in the actual training app",()=>{
     expect(measurementQuestions(qs,{measurementMode:"apple"},{a:"y"})).toBe(qs);
     expect(measurementQuestions(qs,{measurementMode:"monitor"},null).slice(1)).toEqual(qs.slice(1));
     expect(measurementMode({measurementMode:"unknown"})).toBeNull();
+    expect(appleMeasurements({measurementMode:"both"})).toBe(true);
+    expect(noWearable({measurementMode:"both"})).toBe(false);
+    expect(toggleEquipment("apple","monitor")).toBe("both");
+    expect(toggleEquipment("both","none")).toBe("none");
+    expect(toggleEquipment("both","monitor")).toBe("apple");
     expect(effortValue("12")).toBeNull();expect(effortValue("5.5")).toBe("5.5");
     expect(peakHeartRate({"mCw1-mon-c_bike20hr":{effort:"9"}},null)).toBeNull();
     expect(isHeartOutput({n:"Output at that heart rate",u:"output"})).toBe(false);

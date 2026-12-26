@@ -5,6 +5,9 @@ import {getNativeAccountRuntime} from "./native-account-runtime.js";
 import {adultForGoal,profileWeight,estimateGymDayMaintenance,ACTIVITY_CHOICES,leanDeficitAllowed} from "./athlete-identity.js";
 import {PHYSIQUE_REFERENCE_KEY,PHYSIQUE_GOALS,PHYSIQUE_FOCUS,cleanPhysiqueGoal,validGoal,physiqueGoalName,physiqueRecommendedProgramme,focusNames,physiqueCalorieTargets} from "./physique-goal.js";
 
+import {weightUnit} from "./profile-units.js";
+import {MeasurementInput} from "./profile-units-ui.jsx";
+
 const imageOK=x=>typeof x==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x)&&x.length<600000;
 // Decode a selected picture locally and keep only a small JPEG without EXIF.
 // No uploading, analytics, facial recognition, or inference of body fat.
@@ -46,9 +49,11 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete
  const [g,setG]=useState(()=>({...EMPTY,...(cleanPhysiqueGoal(value)||{}),kg:cleanPhysiqueGoal(value)?.kg??profileWeight(athlete),adult:adultForGoal(athlete)&&!!cleanPhysiqueGoal(value)?.adult,useTargets:adultForGoal(athlete)&&!!cleanPhysiqueGoal(value)?.useTargets,...(!adultForGoal(athlete)?{goal:"performance",focus:[]}:null)})),[saved,setSaved]=useState(false),[error,setError]=useState("");
  const change=p=>{setG(x=>({...x,...p}));setSaved(false);setError("")};
  const adult=adultForGoal(athlete);
- const [equationSex,setEquationSex]=useState(""),[activity,setActivity]=useState(""),[estimateOpen,setEstimateOpen]=useState(false);
+ const [equationSex,setEquationSex]=useState(""),[activity,setActivity]=useState(""),[manualOpen,setManualOpen]=useState(false),[manualConsent,setManualConsent]=useState(false);
  const estimate=estimateGymDayMaintenance(athlete,equationSex,activity);
  const target=physiqueCalorieTargets(g,{type:"gym",readiness:"G",blocked:!adult,allowLeanDeficit:leanDeficitAllowed(athlete,g.kg)});
+ const starting=estimate?physiqueCalorieTargets({...g,kg:athlete.weight,maintenance:estimate,maintenanceSource:"estimate",adult:true,useTargets:true},{type:"gym",readiness:"G",blocked:!adult,allowLeanDeficit:false}):null;
+ const summary=t=>t?Math.round(t.kcal).toLocaleString("en-GB")+" kcal · "+t.p+" g protein · "+t.c+" g carbs · "+t.f+" g fat":"";
  const recommended=physiqueRecommendedProgramme(g);
  const commit=(allowSkip=false)=>{if(!validGoal(g)){if(allowSkip)return true;setError("Choose the aim first.");return false}
    const clean=cleanPhysiqueGoal(g);
@@ -59,7 +64,7 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete
  return <section data-testid="physique-goal-editor" style={{background:C.card,border:"1px solid "+C.line,borderRadius:RAD.l,padding:16,marginBottom:14}}>
   <Eye c={C.accent}>YOUR PHYSIQUE</Eye>
   <h2 style={{...dsp,fontSize:22,lineHeight:1.15,margin:"4px 0",color:C.chalk}}>Build towards your own ideal</h2>
-  <Note>Choose a direction that supports performance and your own health. A reference is inspiration, not a promise to reproduce another person's body.</Note>
+  <Note>Choose what you want to achieve. A photo is inspiration, not an exact body target.</Note>
   {adult?<ReferencePhoto vision={athlete?.age>=18?getNativeAccountRuntime()?.vision:null} acceptBlock={!g.goal?"Choose Build athletic muscle or Leaner and stronger below before copying this focus. Continuing without choosing a goal skips this suggestion; nothing has been saved.":g.goal==="performance"?"Performance first does not use appearance-based focus. Keep your current goal, or deliberately choose Build athletic muscle or Leaner and stronger below to use this suggestion. Your programme is unchanged.":""} onSuggested={({focus})=>change({focus})}/>:<Note>For younger athletes, focus on skill, health and performance with a qualified coach. Appearance goals and photos are not used here.</Note>}
   <Lab>What do you want to achieve?</Lab>
   <div style={{display:"grid",gap:8,margin:"8px 0 14px"}}>
@@ -74,27 +79,29 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete
     <Lab>Recommended programme</Lab><Note c={C.chalk}>{recommended==="spp"?"Strength, Power and Physique":"Prep"} · {recommended==="spp"?"muscle and strength with the engine held":"balanced fight-performance development"}.</Note>
     {onRecommend?<Btn small s={{width:"100%"}} on={()=>onRecommend(recommended)}>USE RECOMMENDED PROGRAMME</Btn>:<Note>Change programmes in Season settings when appropriate.</Note>}
   </div>:null}
-  {g.goal?<div style={{marginTop:14}}>
-   <Lab>Personal nutrition budget (optional)</Lab>
-   <Note>Based on your own bodyweight and a normal gym day's known maintenance calories, not a photo. Leave this off until you have a reliable baseline or guidance from a qualified sports dietitian.</Note>
-   <label style={{display:"block",marginTop:8}}><Lab>Your current weight (kg)</Lab><input aria-label="Your current weight (kg)" type="number" min="40" max="250" value={g.kg??""} readOnly={setup&&profileWeight(athlete)!=null} onChange={e=>change({kg:e.target.value})} style={{...selectStyle(false),fontSize:18}}/></label>
-   <label style={{display:"block",marginTop:8}}><Lab>Known gym-day maintenance (kcal)</Lab><input aria-label="Known gym-day maintenance (kcal)" type="number" min="1600" max="6500" value={g.maintenance??""} onChange={e=>change({maintenance:e.target.value,maintenanceSource:"known"})} style={{...selectStyle(false),fontSize:18}}/></label>
-   {adult&&athlete?.age&&athlete?.height&&athlete?.weight?<div style={{marginTop:12}}>
-     <Btn small s={{width:"100%"}} on={()=>setEstimateOpen(v=>!v)}>I DON'T KNOW MY MAINTENANCE</Btn>
-     {estimateOpen?<div style={{background:C.raise,borderRadius:RAD.m,padding:12,marginTop:8}}>
-       <Lab>Calculate a provisional estimate</Lab><Note>Uses your age, height and weight with the adult Mifflin–St Jeor equation and the activity you choose. Estimates can be wrong, particularly for athletes. If unsuitable, use a known intake or a sports dietitian. Not for pregnancy, breastfeeding, or under-18s.</Note>
-       <label style={{display:"block",marginTop:10,color:C.chalk,fontSize:15}}>Equation input (optional)<select aria-label="Equation input" value={equationSex} onChange={e=>setEquationSex(e.target.value)} style={{...selectStyle(false),marginTop:6}}><option value="">Choose only if appropriate</option><option value="male">Male equation</option><option value="female">Female equation</option></select></label>
-       <label style={{display:"block",marginTop:10,color:C.chalk,fontSize:15}}>Usual gym-day activity<select aria-label="Usual gym-day activity" value={activity} onChange={e=>setActivity(e.target.value)} style={{...selectStyle(false),marginTop:6}}><option value="">Choose activity</option>{ACTIVITY_CHOICES.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
-       {estimate?<><Note c={C.chalk}>Estimated gym-day maintenance: about {estimate} kcal. Check against your actual training, recovery and stable weight before adjusting.</Note><Btn c={C.accent} s={{width:"100%",marginTop:8}} on={()=>change({maintenance:estimate,maintenanceSource:"estimate",kg:athlete.weight,useTargets:false})}>USE AS STARTING ESTIMATE</Btn></>:<Note>Complete the athlete profile and both choices to calculate a suitable adult estimate, or enter your own known intake.</Note>}
-     </div>:null}
-    </div>:null}
-   {g.maintenanceSource==="estimate"?<Note>Provisional estimate, not observed maintenance. Leanness-driven calorie reductions are disabled until you enter a known intake.</Note>:null}
-   <label style={{display:"flex",gap:10,margin:"14px 0",alignItems:"flex-start",fontSize:15,lineHeight:1.4,color:C.chalk}}><input type="checkbox" disabled={!adult} checked={g.adult&&adult} onChange={e=>change({adult:e.target.checked})}/>I'm 18 or older and this is a suitable nutrition approach for me.</label>
-   <label style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:15,lineHeight:1.4,color:C.chalk}}><input type="checkbox" disabled={!adult} checked={g.useTargets&&adult} onChange={e=>change({useTargets:e.target.checked})}/>Use my personalised calorie and macro starting targets.</label>
-   {target?<Note c={C.chalk}>Example ordinary gym day: {target.kcal} kcal · {target.p} g protein · {target.c} g carbs · {target.f} g fat. Hard days and recovery needs take priority. Review against your own performance and recovery.</Note>:null}
-   {!adult?<Note c={C.warn}>Physique calorie targets are unavailable for under-18 athletes.</Note>:null}
-   <Note>Not a weight-cut plan. No appearance-driven deficit without adult measurements, a known baseline and adequate recovery. Goal-driven calorie changes pause during fight preparation and any existing weight plan. Do not use these targets during pregnancy, breastfeeding or for medical or eating-related concerns; seek professional advice.</Note>
-  </div>:null}
+  {g.goal&&adult?<div style={{marginTop:14}}>
+   <Lab>Your calorie target (optional)</Lab>
+   <Note>Let Fighter suggest a daily starting target using your own measurements and goal. You can adjust it later.</Note>
+   {target?<div style={{background:C.raise,padding:12,borderRadius:RAD.m,marginTop:8}}><strong style={{fontSize:18,color:C.chalk}}>Your current gym-day target</strong><Note c={C.chalk}>{summary(target)}</Note><Btn small c={C.ash} s={{width:"100%"}} on={()=>change({useTargets:false})}>TURN OFF PERSONAL TARGETS</Btn></div>:null}
+   {athlete?.age>=19&&athlete?.age<=78&&athlete?.height&&athlete?.weight?<div style={{marginTop:8}}>
+    <label style={{display:"block",marginTop:10,color:C.chalk,fontSize:15}}>How active are you outside training?<select aria-label="Usual gym-day activity" value={activity} onChange={e=>setActivity(e.target.value)} style={{...selectStyle(false),marginTop:6}}><option value="">Choose your usual day</option>{ACTIVITY_CHOICES.map(([v,label],i)=><option key={v} value={v}>{["Mostly seated (office or driving)","On my feet most of the day","Very physical work or extra training"][i]}</option>)}</select></label>
+    <label style={{display:"block",marginTop:10,color:C.chalk,fontSize:15}}>Which calorie estimate fits you?<select aria-label="Calorie estimate" value={equationSex} onChange={e=>setEquationSex(e.target.value)} style={{...selectStyle(false),marginTop:6}}><option value="">Choose if appropriate</option><option value="male">Male estimate</option><option value="female">Female estimate</option></select></label>
+    {starting?<div style={{background:C.raise,borderRadius:RAD.m,padding:12,marginTop:10}}>
+      <strong style={{fontSize:18,color:C.chalk}}>Suggested gym-day target</strong><Note c={C.chalk}>{summary(starting)}</Note>
+      <Note>Starting estimate, not a weight-cut. For adults only; not suitable during pregnancy, breastfeeding or medical/eating-related concerns.</Note>
+      <Btn fill c={C.accent} s={{width:"100%"}} on={()=>change({maintenance:estimate,maintenanceSource:"estimate",kg:athlete.weight,adult:true,useTargets:true})}>{target&&g.maintenanceSource==="estimate"&&g.maintenance===estimate&&g.kg===athlete.weight?"TARGETS SELECTED":"USE THESE TARGETS"}</Btn>
+    </div>:activity&&equationSex?<Note>We can't calculate a suitable estimate from this profile. You can skip it or use guidance from a qualified sports dietitian.</Note>:null}
+   </div>:<Note>Add your age, height and weight in your profile for an estimate, or skip for now.</Note>}
+   <Btn small c={C.ash} s={{width:"100%",marginTop:12}} on={()=>setManualOpen(v=>!v)}>{manualOpen?"HIDE MANUAL ENTRY":"I KNOW MY CALORIE INTAKE"}</Btn>
+   {manualOpen?<div style={{background:C.raise,borderRadius:RAD.m,padding:12,marginTop:8}}>
+    <Note>Enter the calories at which your weight is stable on a normal gym day, if known.</Note>
+    <MeasurementInput key={"goal-weight-"+weightUnit(athlete)} label="Your current weight" unit={weightUnit(athlete)} value={g.kg} readOnly={setup&&profileWeight(athlete)!=null} onChange={kg=>{change({kg,useTargets:false});setManualConsent(false)}}/>
+    <label style={{display:"block",marginTop:8}}><Lab>Known gym-day maintenance (kcal)</Lab><input aria-label="Known gym-day maintenance (kcal)" type="number" min="1600" max="6500" value={g.maintenance??""} onChange={e=>{change({maintenance:e.target.value,maintenanceSource:"known",useTargets:false});setManualConsent(false)}} style={{...selectStyle(false),fontSize:18}}/></label>
+    <label style={{display:"flex",gap:10,margin:"14px 0",alignItems:"flex-start",fontSize:15,lineHeight:1.4,color:C.chalk}}><input type="checkbox" checked={manualConsent} onChange={e=>setManualConsent(e.target.checked)}/>I'm 18 or older and these targets are suitable for me (not during pregnancy, breastfeeding or medical/eating-related concerns).</label>
+    <Btn c={C.accent} s={{width:"100%"}} dis={!manualConsent||!cleanPhysiqueGoal(g)?.kg||!cleanPhysiqueGoal(g)?.maintenance} on={()=>change({adult:true,useTargets:true})}>USE MY CALORIE INTAKE</Btn>
+   </div>:null}
+   <Note>Hard training, recovery and fight preparation take priority. Estimates never trigger an appearance-driven calorie deficit. You can leave targets off.</Note>
+  </div>:g.goal?<Note c={C.warn}>Personal calorie targets are unavailable for under-18 athletes.</Note>:null}
   {error?<Note c={C.bad}>{error}</Note>:null}
   <Btn fill c={C.accent} s={{width:"100%",marginTop:14}} on={()=>commit()}>{saved?"GOAL SAVED":"SAVE MY GOAL"}</Btn>
   {value&&!setup?<Btn small c={C.ash} s={{width:"100%",marginTop:8}} on={()=>{onSave(null);setG(EMPTY);setSaved(false)}}>CLEAR GOAL AND PERSONAL TARGETS</Btn>:null}

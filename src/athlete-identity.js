@@ -1,5 +1,7 @@
 // Athlete-entered information only. Never infer discipline, category or body
 // measurements from photographs. No fight plan is activated by a profile alone.
+import {heightUnit,weightUnit} from "./profile-units.js";
+export const GENDERS=[["male","Male"],["female","Female"],["nonbinary","Non-binary"],["other","Another gender"],["private","Prefer not to say"]];
 export const DISCIPLINES=[
  ["boxing","Boxing"],["kickboxing","Kickboxing"],["muaythai","Muay Thai"],["mma","MMA"],["other","Other combat sport"],["general","General strength and fitness"]
 ];
@@ -15,7 +17,7 @@ export function athleteIdentity(d={}){
  const experience=EXPERIENCE.some(([id])=>id===d.experience)?d.experience:null;
  const compete=d.compete===true;
  const category=compete?String(d.category||"").trim().slice(0,50):"";
- return {age:finite(d.age,"Age",13,100,true),height:finite(d.height,"Height (cm)",100,240),
+ return {gender:GENDERS.some(([id])=>id===d.gender)?d.gender:null,heightUnit:heightUnit(d),weightUnit:weightUnit(d),age:finite(d.age,"Age",13,100,true),height:finite(d.height,"Height (cm)",100,240),
   weight:finite(d.weight,"Weight (kg)",30,250),discipline,experience,compete,category,
   limit:compete?finite(d.limit,"Competition limit (kg)",30,250):null};
 }
