@@ -6,6 +6,7 @@ import {randomBytes,randomUUID,createHash,scrypt,timingSafeEqual,createCipheriv,
 import {promisify} from "node:util";
 import {createReferenceSuggestionHandler} from "../vision-dev/openai-reference.mjs";
 import {parseFighterBackup} from "../src/backup-check.js";
+import {createLocalCoachDomain} from "./coach-domain.mjs";
 
 const derive=promisify(scrypt);
 const sha=v=>createHash("sha256").update(v).digest("hex");
@@ -54,6 +55,7 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
     CREATE TABLE IF NOT EXISTS backups(account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,revision INTEGER NOT NULL,encrypted BLOB NOT NULL,updated INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS backup_ops(account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,op TEXT NOT NULL,revision INTEGER NOT NULL,digest TEXT NOT NULL,PRIMARY KEY(account,op));
   `);
+  const coach=createLocalCoachDomain(db,now);
   const stmt=(q)=>db.prepare(q);
   const accountByEmail=stmt("SELECT * FROM accounts WHERE email=?");
   const accountById=stmt("SELECT * FROM accounts WHERE id=?");
@@ -120,6 +122,16 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
         try{return json(res,200,await vision({authorization:account,body}));}catch(e){
           const msg=e.message||"";throw problem(/limit reached/.test(msg)?429:/Sign in as an adult/.test(msg)?403:400,"Reference interpretation unavailable; review consent or choose your own focus.");
         }
+      }
+      if(path.startsWith("/v1/coach/")){
+        // Synthetic service only. Actor always from authenticated session;
+        // never use an account/role provided by the caller to identify it.
+        const handlers={"/v1/coach/team":coach.create,"/v1/coach/invite":coach.invite,"/v1/coach/accept":coach.accept,"/v1/coach/assign":coach.assign,"/v1/coach/accept-assignment":coach.acceptAssignment,"/v1/coach/completion":coach.completion,"/v1/coach/revoke":coach.revoke};
+        if(path==="/v1/coach/teams"&&req.method==="GET")return json(res,200,coach.teams(account.id));
+        if(path==="/v1/coach/assignments"&&req.method==="GET")return json(res,200,coach.assignments(account.id));
+        if(path==="/v1/coach/roster"&&req.method==="POST"){const body=await readJSON(req,4096);return json(res,200,coach.roster(account.id,body.team));}
+        if(req.method==="POST"&&handlers[path]){rate("coach:"+account.id+":"+path);const body=await readJSON(req,4096);return json(res,200,handlers[path](account.id,body));}
+        throw problem(404,"Unknown endpoint");
       }
       if(path==="/v1/me"&&req.method==="GET")return json(res,200,{id:account.id,email:account.email});
       if(path==="/v1/logout"&&req.method==="POST"){
