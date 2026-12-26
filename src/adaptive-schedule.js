@@ -31,6 +31,7 @@ function rolesFor(n,priority){
 }
 const adjacent=(a,b)=>{const gap=Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b));return gap===1||gap===6;};
 const hardCombat=(p)=>WEEKDAYS.filter(d=>p.combat[d]==='hard');
+const chosenFocus=(p,x)=>p.priority==='power'?x.focus==='power':p.priority==='engine'?x.kind==='quality-conditioning'||x.focus==='strength-and-aerobic':p.priority==='physique'?x.focus==='hypertrophy':p.priority==='strength'?x.focus==='strength':false;
 function downgrade(entry,reason){
  // Do not replace all strength with intervals, nor call a congested day
  // equivalent to an unconstrained session. Stage 2 prescribes the lower dose.
@@ -44,8 +45,8 @@ function evaluate(p,assignment){
  // Place high neural work early in the week where comparable and leave
  // conditioning as the first hard dose to downgrade under congestion.
  const ranked=adjusted.map((x,i)=>({x,i})).filter(y=>y.x.stress==='hard').sort((a,b)=>{
-  const weight=x=>x.x.kind==='quality-conditioning'?(p.priority==='engine'?4:0):3;
-  return weight(b)-weight(a)||a.i-b.i;
+  const weight=x=>p.priority==='engine'&&x.x.kind==='quality-conditioning'?6:chosenFocus(p,x.x)?5:x.x.kind==='quality-conditioning'?0:3;
+  return weight(b)-weight(a)||p.minutes[b.x.day]-p.minutes[a.x.day]||a.i-b.i;
  });
  const gymHard=[];for(const {x,i} of ranked){
   if(hard.includes(x.day)||hard.some(d=>adjacent(d,x.day)))adjusted[i]=downgrade(x,'Close to hard combat training');
@@ -54,9 +55,13 @@ function evaluate(p,assignment){
   else gymHard.push(x.day);
  }
  // Moderate work on a hard sparring day remains recovery/technique only.
- adjusted=adjusted.map(x=>hard.includes(x.day)&&x.stress==='moderate'?{...x,stress:'easy',adjustment:x.adjustment||'Hard sport day: use a low-fatigue technique or recovery dose'}:x);
+ adjusted=adjusted.map(x=>hard.includes(x.day)&&x.stress==='moderate'?{...x,originalKind:x.kind,originalFocus:x.focus,kind:'mobility-recovery',focus:'recovery',stress:'easy',adjustment:x.adjustment||'Hard sport day: use a low-fatigue technique or recovery dose'}:x);
  let score=0;for(const x of adjusted){
-  if(x.adjustment)score+=x.kind==='quality-conditioning'?(p.priority==='engine'?25:9):45;
+  if(x.adjustment){score+=(x.originalKind||x.kind)==='quality-conditioning'?(p.priority==='engine'?60:9):45;
+   // Preferences break otherwise safe ties. Never create an additional hard day.
+   if(chosenFocus(p,{...x,kind:x.originalKind||x.kind,focus:x.originalFocus||x.focus}))score+=8;
+  }
+  if(x.stress==='hard'&&chosenFocus(p,x)&&x.minutes===30)score+=1;
   if(x.kind.startsWith('full-body')&&p.minutes[x.day]===30)score+=2;
   if(p.combat[x.day]==='moderate'&&x.stress==='hard')score+=7;
   if(x.stress==='moderate'&&hard.some(d=>adjacent(d,x.day)))score+=3;
