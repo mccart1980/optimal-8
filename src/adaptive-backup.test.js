@@ -31,3 +31,13 @@ it('remembers actual equipment increments privately across backup, rejects forge
  expect(original.ledger.loadSteps).toBeUndefined();expect(clearAdaptiveLoadStep(ledger,'chest-row').loadSteps).toEqual({});
  for(const steps of [{dumbbells:-1},{dumbbells:1.234},{arbitrary:2.5}])expect(()=>validateAdaptiveBackup({...original,ledger:{...original.ledger,loadSteps:steps}})).toThrow();
 });
+
+it('validates a newly generated high-volume physique relief ledger through the actual native backup schema',async()=>{
+ const {emptyAdaptiveLedger,appendAdaptivePlan}=await import('./adaptive-ledger.js');
+ const {validateAdaptiveLedger}=await import('./adaptive-backup-schema.js');
+ const raw={id:'relief-native',version:1,start:'2026-12-28',age:30,days:['mon','tue','wed','thu','fri','sat'],minutes:90,experience:'experienced',equipment:['dumbbells','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','space','landing-ready','legcurl','neck-ready'],combat:{},priority:'physique'};
+ const l=appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:raw.start,confirmed:true});
+ expect(()=>validateAdaptiveLedger(l,{excludeSynthetic:true})).not.toThrow();
+ const p=l.plans[0],c=w=>w.sessions.flatMap(s=>s.blocks).filter(b=>['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+b.sets,0);
+ expect([c(p.weeks[2]),c(p.weeks[3])]).toEqual([96,48]);
+});

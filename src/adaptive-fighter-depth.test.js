@@ -121,3 +121,31 @@ it('preserves the sole remaining strength visit around hard sparring and spends 
  expect(sat.plannedMinutes).toBeLessThanOrEqual(60);
  for(const w of p.weeks)for(const s of w.sessions)expect(s.warnings.some(w=>/calf.*replaces.*squat/i.test(w))).toBe(false);
 });
+
+it('uses two full-rest non-ball quality sets on a compact trained visit where the minimum foundation still fits',()=>{
+ const equipment=all.filter(x=>!['medball','wall'].includes(x));
+ const p=createAdaptivePrescription(raw({priority:'power',days:['mon','wed','fri'],minutes:30,equipment}));
+ const first=p.weeks[0].sessions.filter(s=>s.blocks.some(b=>b.kind==='power'));
+ expect(first).toHaveLength(2);expect(first.every(s=>s.plannedMinutes<=30&&s.blocks.some(b=>b.id==='broad-jump'&&b.sets===2&&b.restSeconds>=90))).toBe(true);
+ for(const s of first)expect(s.blocks.map(b=>b.pattern)).toEqual(expect.arrayContaining(['push','pull','trunk']));
+ expect(first.every(s=>s.blocks.some(b=>['squat','hinge'].includes(b.pattern)&&!b.unloaded))).toBe(true);
+ expect(focusDelivery(p).text).toMatch(/quality repetitions: 12/);
+ const unconfirmed=createAdaptivePrescription(raw({priority:'power',days:['mon','wed','fri'],minutes:30,equipment:equipment.filter(x=>x!=='landing-ready')}));
+ expect(unconfirmed.weeks.flatMap(blocks).some(b=>b.id==='broad-jump')).toBe(false);
+ const adjacent=createAdaptivePrescription(raw({priority:'power',days:['mon','wed','fri'],minutes:30,equipment,combat:{tue:'hard'},combatMinutes:{tue:60}}));
+ expect(adjacent.weeks.flatMap(w=>w.sessions.filter(s=>['mon','wed'].includes(s.day))).every(s=>s.blocks.every(b=>b.kind!=='power'))).toBe(true);
+});
+
+it('keeps high-volume experienced low-sport physique relief at about half the preceding actual resistance work without high intensity or forced time',()=>{
+ const p=createAdaptivePrescription(raw({priority:'physique',days:['mon','tue','wed','thu','fri','sat'],minutes:90,experience:'experienced'}));
+ const count=w=>blocks(w).filter(b=>['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+b.sets,0);
+ for(const week of [4,8]){
+  const before=p.weeks[week-2],relief=p.weeks[week-1];expect(relief.phase).toBe('recovery');expect(count(relief)).toBe(Math.round(count(before)/2));
+  for(const s of relief.sessions){expect(s.stress).not.toBe('hard');expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);expect(s.blocks.every(b=>!['power','interval'].includes(b.kind))).toBe(true);
+   const prev=before.sessions.find(x=>x.day===s.day);
+   for(const b of s.blocks.filter(b=>b.sets)){const prior=prev.blocks.find(x=>x.id===b.id);expect(prior).toBeTruthy();expect(b.sets).toBeLessThanOrEqual(prior.sets);expect(b.restSeconds).toBe(prior.restSeconds);expect(b.progression).toBe('hold');if(b.effort.method==='rir')expect(b.effort.min).toBe(4);}
+  }
+ }
+ const hard=createAdaptivePrescription(raw({priority:'physique',days:['mon','tue','wed','thu','fri','sat'],minutes:90,experience:'experienced',combat:{mon:'hard',wed:'hard',fri:'hard'},combatMinutes:{mon:60,wed:60,fri:60}}));
+ expect(hard.weeks.filter(w=>w.phase==='recovery').flatMap(blocks).every(b=>!['power','interval'].includes(b.kind))).toBe(true);
+});

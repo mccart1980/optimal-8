@@ -178,8 +178,15 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   const trunkBlock=makeStrength(trunk,slot,p,phase,false,1);
   const minimumFor=rows=>rows.filter(r=>r.ex).reduce((total,r)=>total+makeStrength(r.ex,slot,p,phase,true,1).minutes,0)+trunkBlock.minutes;
   const aerobicMinimum=mode&&p.priority==='engine'?6:0;
-  const compactPower=slot.focus==='power'&&allowPower&&slot.minutes===30?powerChoices.map(id=>chooseFor([id])).filter(Boolean).map(ex=>makeStrength(ex,slot,p,phase,false,1)).filter(Boolean).sort((x,y)=>x.minutes-y.minutes)[0]:null;
-  const priorityMinimum=compactPower?compactPower.minutes:aerobicMinimum;
+  const compactOptions=slot.focus==='power'&&allowPower&&slot.minutes===30?powerChoices.map(id=>chooseFor([id])).filter(Boolean):[];
+  const compactActual=compactOptions.filter(ex=>!ex.techniqueOnly);
+  // Prefer a real explosive exercise over a quick-stand technique primer;
+  // reserve two quality sets if the full minimum foundation fits, otherwise
+  // one honestly limited set. No shorter rest or fabricated readiness.
+  const compactPool=compactActual.length?compactActual:compactOptions;
+  const compact=(sets)=>compactPool.map(ex=>makeStrength(ex,slot,p,phase,false,sets)).filter(Boolean).sort((x,y)=>x.minutes-y.minutes)[0]||null;
+  const compactPower=compact(1),compactTwo=compact(2);
+  const priorityMinimum=compactTwo?compactTwo.minutes:compactPower?compactPower.minutes:aerobicMinimum;
   // A short visit may use available lower-setup variants rather than
   // shortening preparation or rest. Preserve loaded lower work and use
   // bodyweight presses only where already part of the approved catalogue.
@@ -189,9 +196,9 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
    const candidates=[];for(const r0 of options[0])for(const r1 of options[1])for(const r2 of options[2]){
     const rows=[r0,r1,r2],reserve=left-minimumFor(rows),changes=rows.filter((r,i)=>r.ex?.id!==required[i].ex?.id).length;
     const lostLoadedLower=rows.some((r,i)=>r.ex?.unloaded&&['squat','hinge'].includes(r.ex.pattern)&&!required[i].ex?.unloaded);
-    if(reserve>=priorityMinimum)candidates.push({rows,reserve,changes,lostLoadedLower,changedPush:rows.some((r,i)=>r.ex?.pattern==='push'&&r.ex?.id!==required[i].ex?.id)});
+    if(reserve>=(compactPower?.minutes||priorityMinimum))candidates.push({rows,reserve,changes,lostLoadedLower,meetsPreferred:reserve>=priorityMinimum,changedPush:rows.some((r,i)=>r.ex?.pattern==='push'&&r.ex?.id!==required[i].ex?.id)});
    }
-   candidates.sort((x,y)=>Number(x.lostLoadedLower)-Number(y.lostLoadedLower)||x.changes-y.changes||Number(x.changedPush)-Number(y.changedPush)||Math.min(8,y.reserve)-Math.min(8,x.reserve));
+   candidates.sort((x,y)=>Number(x.lostLoadedLower)-Number(y.lostLoadedLower)||Number(y.meetsPreferred)-Number(x.meetsPreferred)||x.changes-y.changes||Number(x.changedPush)-Number(y.changedPush)||Math.min(8,y.reserve)-Math.min(8,x.reserve));
    if(candidates.length){required=candidates[0].rows;warnings.push('Short visit: time-efficient strength variants leave room for the foundation, preparation and chosen emphasis. Prescribed rest is retained.');}
   }
   for(const r of required.filter(x=>!x.ex))warnings.push('Equipment missing for '+byId.get(r.ids[0]).pattern+' work.');
@@ -215,10 +222,12 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   // Reserve at least one appropriately rested set for each foundational
   // movement before offering extra power work or accessory volume.
   if(slot.focus==='power'&&allowPower){
-   for(const id of powerChoices){const ex=chooseFor([id]),b=ex&&makeStrength(ex,slot,p,phase,false);if(b&&left-minimum>=b.minutes){append(b);if(novice||blocks.filter(x=>x.kind==='power').length>=2)break;}}
-   // A short confirmed movement primer is useful, but only when the
-   // minimum resistance/trunk work and full preparation still fit.
-   if(compactPower&&!blocks.some(b=>b.kind==='power')&&left-minimum>=compactPower.minutes){append(compactPower);warnings.push('Short visit: one controlled explosive or low-impact technique set fits. Do not add extra explosive work.');}
+   if(slot.minutes===30&&compactPower){
+    if(compactTwo&&left-minimum>=compactTwo.minutes){append(compactTwo);warnings.push('Short visit: two controlled quality sets fit with the foundation and full recovery between sets.');}
+    else if(left-minimum>=compactPower.minutes){append(compactPower);warnings.push('Short visit: one controlled explosive or low-impact technique set fits. Do not add extra explosive work.');}
+   }else{
+    for(const id of powerChoices){const ex=chooseFor([id]),b=ex&&makeStrength(ex,slot,p,phase,false);if(b&&left-minimum>=b.minutes){append(b);if(novice||blocks.filter(x=>x.kind==='power').length>=2)break;}}
+   }
   }
   const wantAerobic=mode?(p.priority==='engine'?(slot.minutes===30?(phase.reduce?6:8):slot.minutes===45?12:20):p.priority==='balanced'&&slot.minutes>=45?8:0):0;
   let mixedIntervals=null;
@@ -272,6 +281,48 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
  if(blocks.length===0){move();easy(Math.min(left,12));warnings.push('Limited equipment or availability: recovery/technique only, not a complete strength session.');}
  return {blocks,warm,cool,buffer,warnings,limited:warnings.length>0};
 }
+// For a low-sport, experienced high-volume physique plan, reduce actual
+// work instead of deleting most training. Keep the previous movement
+// pattern and all preparation/rest, remove explosive/interval work, and
+// aim near half the prior resistance sets. Other profiles retain their
+// existing more conservative relief dose until separately reviewed.
+function physiqueRelief(previous,fallback){
+ const resistance=b=>['strength','accessory'].includes(b.kind)&&b.sets;
+ const prior=previous.flatMap(p=>p.blocks).filter(resistance).reduce((n,b)=>n+b.sets,0);
+ if(prior<24)return fallback;
+ const target=Math.round(prior/2), candidates=[];
+ const plans=previous.map((p,index)=>{
+  const blocks=p.blocks.filter(b=>!['power','interval'].includes(b.kind)).map(b=>{
+   if(!b.sets)return b.kind==='aerobic'?{...b,minutes:Math.min(b.minutes,Math.max(6,Math.floor(b.minutes*.8)))}:{...b};
+   const next={...b,sets:Math.max(1,Math.floor(b.sets/2)),progression:'hold',effort:b.effort.method==='rir'?{method:'rir',min:4,max:5}:b.effort};
+   if(b.effort.method==='rir')next.cue=(b.cue||'')+' Recovery week: choose a lighter or easier load and leave four to five clean reps in reserve; do not chase your normal weight.';
+   if(resistance(b))candidates.push({base:b,block:next});
+   return next;
+  });
+  if(!blocks.length)return fallback[index];
+  return {...p,blocks,warnings:['Recovery week: retain familiar movements at substantially lower effort and about half the previous work sets. No power or intervals.'],limited:false};
+ });
+ let total=candidates.reduce((n,v)=>n+v.block.sets,0);
+ // Increase only the half-dose of a previously prescribed multi-set lift,
+ // never exceed the prior set count, and prefer foundational strength.
+ const order=[...candidates].sort((a,b)=>Number(b.base.kind==='strength')-Number(a.base.kind==='strength')||b.base.sets-a.base.sets);
+ for(const v of order)if(total<target&&v.block.sets<Math.ceil(v.base.sets/2)){v.block.sets++;total++;}
+ // When many single-set accessories prevent a 40–60% reduction, remove
+ // only dispensable accessory blocks. Do not delete foundational patterns.
+ if(total>Math.ceil(prior*.6))for(const v of [...candidates].reverse()){
+  if(total<=Math.ceil(prior*.6))break;
+  if(v.base.kind!=='accessory'||v.block.sets!==1)continue;
+  const plan=plans.find(p=>p.blocks.includes(v.block));if(plan){plan.blocks=plan.blocks.filter(b=>b!==v.block);total--;}
+ }
+ // If the intended sensible reduction cannot be achieved without losing
+ // a foundation, use the existing conservative plan instead.
+ if(total<Math.floor(prior*.4)||total>Math.ceil(prior*.6))return fallback;
+ for(const p of plans)for(const b of p.blocks)if(b.sets){
+  const work=b.holdSeconds?b.holdSeconds*(b.id==='neck-gentle'?4:2):b.distanceM?60:b.reps[1]*4*(b.unilateral?2:1);
+  b.minutes=Math.ceil((b.setupSeconds+b.rampPrep.reduce((n,r)=>n+r.seconds,0)+b.sets*work+(b.sets-1)*b.restSeconds)/60);
+ }
+ return plans;
+}
 export function createAdaptivePrescription(raw){
  if(!validDate(raw?.start)||new Date(raw.start+'T12:00:00Z').getUTCDay()!==1)throw Error('Choose the Monday your new plan starts.');
  if(!Number.isInteger(raw.age)||raw.age<18||raw.age>100)throw Error('Adult adaptive programming requires an adult age.');
@@ -282,6 +333,7 @@ export function createAdaptivePrescription(raw){
  const sportActive=Object.values(p.combat).some(v=>v!=='none'),setupProfile={...p,olderCaution:raw.age>=65};
  const reference=sportActive&&p.experience!=='new'&&raw.age<65?allocateTrainingWeek({...raw,combat:{},combatMinutes:{}}):null;
  const counts=plans=>plans.flatMap(x=>x.blocks).reduce((n,b)=>{if(b.sets){n.total+=b.sets;if(['strength','accessory'].includes(b.kind))n.resistance+=b.sets;}return n;},{total:0,resistance:0});
+ let previousNormal=null;
  const weeks=Array.from({length:12},(_,i)=>{
   const week=i+1,phase=phaseFor(week,setupProfile);
   const initial=allocation.sessions.map(slot=>exercisePlan(slot,setupProfile,phase,gear,focus));
@@ -291,6 +343,8 @@ export function createAdaptivePrescription(raw){
    const cap=counts(samePhaseReference),base=counts(initial),budget={total:Math.max(0,cap.total-base.total),resistance:Math.max(0,cap.resistance-base.resistance)};
    plans=allocation.sessions.map(slot=>exercisePlan(slot,setupProfile,phase,gear,focus,budget));
   }
+  if(phase.reduce&&previousNormal&&p.priority==='physique'&&p.experience==='experienced'&&raw.age<65&&lowSportFor(p)&&!denseSportWeek(p))plans=physiqueRelief(previousNormal,initial);
+  if(!phase.reduce)previousNormal=plans;
   const sessions=allocation.sessions.map((slot,index)=>{const day=plus(raw.start,i*7+WEEKDAYS.indexOf(slot.day));const plan=plans[index];const duration=plan.warm+plan.cool+plan.buffer+plan.blocks.reduce((sum,b)=>sum+b.minutes,0);if(duration>slot.minutes)throw Error('Invalid prescribed session duration');return {...slot,id:`${raw.id}-v${raw.version}-${day}`,date:day,phase:phase.name,stress:plan.blocks.every(b=>['mobility','aerobic'].includes(b.kind))?'easy':slot.stress==='hard'&&(phase.reduce||p.priority==='strength'&&p.experience==='new'||plan.blocks.every(b=>b.effort.method!=='rir'&&!['power','interval'].includes(b.kind)))?'moderate':slot.stress,plannedMinutes:duration,warmUpMinutes:plan.warm,warmUpSteps:warmUpSteps(plan.warm),coolDownMinutes:plan.cool,setupBufferMinutes:plan.buffer,blocks:plan.blocks,warnings:plan.warnings,limited:plan.limited};});return {week,phase:phase.name,sessions};});
  const plan={id:raw.id,version:raw.version,effective:raw.start,profile:p,equipment:gear,focus,warnings:[...allocation.warnings,...(gear.includes('bench')?[LEGACY_BENCH_WARNING]:[])],weeks,developmentOnly:true,equipmentSchema:2,preparationSchema:1,motionSafetySchema:1,phasePolicy:1,noviceBarbellSchema:1};
  if(raw.age>=65)plan.warnings.push('This general automated programme uses conservative effort and lower-impact options for older adults. Seek individual coaching before higher-impact or heavier loading. Age is not a diagnosis.');
