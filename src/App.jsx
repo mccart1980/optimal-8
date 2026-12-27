@@ -49,6 +49,7 @@ import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
 import { NativeHealthPanel } from "./native-health.jsx";
+import { HeartRateDiagnostic } from "./performance-lab/heart-rate-diagnostic.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
 import { NativePrivacyPanel } from "./native-privacy.jsx";
@@ -4215,6 +4216,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <MeasurementChoices value={measurementMode(st)} onChange={measurementMode=>upd({measurementMode})}/>
         <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
         {import.meta.env.MODE==="native" && category==="measure" && appleMeasurements(st) ? <NativeHealthPanel/> : null}
+        {import.meta.env.MODE==="native"&&category==="measure"&&import.meta.env.VITE_FIGHTER_PERFORMANCE_LAB==="true"?<HeartRateDiagnostic/>:null}
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="range"} id="range" title="Range and Move">

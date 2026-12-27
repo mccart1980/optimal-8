@@ -1,0 +1,60 @@
+name: Performance Lab unsigned native proof
+on:
+  push:
+    branches: [fighter-performance-lab-development]
+    paths:
+      - 'ios/App/**'
+      - 'src/performance-lab/**'
+      - 'src/App.jsx'
+      - '.github/workflows/performance-lab-native-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: performance-lab-native-proof
+  cancel-in-progress: true
+jobs:
+  compile-unsigned-and-test:
+    if: github.repository == 'mccart1980/optimal-8' && github.ref == 'refs/heads/fighter-performance-lab-development'
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Test sensor diagnostics and unaffected Apple Health and measurements
+        run: npx vitest run src/performance-lab src/native-health.test.jsx src/measurement-options.test.jsx --maxWorkers=2
+      - name: Compile development-only native bundle
+        env:
+          VITE_FIGHTER_PERFORMANCE_LAB: 'true'
+        run: npm run sync:ios
+      - name: Compile unsigned app and widget
+        run: |
+          set -euo pipefail
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/fighter-lab" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcode.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/xcode.log"; exit 1; }
+          APP="$RUNNER_TEMP/fighter-lab/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$APP/PlugIns/TimerWidget.appex"
+          /usr/libexec/PlistBuddy -c 'Print NSBluetoothAlwaysUsageDescription' "$APP/Info.plist"
+          grep -q 'Performance Lab' "$APP"/public/assets/*.js
+          tail -n 8 "$RUNNER_TEMP/xcode.log"
+      - name: Launch real simulator without requesting Bluetooth or health access
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/fighter-lab/Build/Products/Debug-iphonesimulator/App.app"
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];print(next(x["udid"] for k,v in sorted(d.items(),reverse=True) for x in v if x.get("isAvailable") and "iPhone" in x["name"]))')"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP"
+          xcrun simctl launch "$DEVICE" com.optimalfighter.training
+          sleep 8
+          DATA="$(xcrun simctl get_app_container "$DEVICE" com.optimalfighter.training data)"
+          test -s "$DATA/Library/Application Support/FighterRecords/records-v1.json"
+          xcrun simctl terminate "$DEVICE" com.optimalfighter.training
+          xcrun simctl shutdown "$DEVICE"
+          echo 'PASS: unsigned app and timer widget boot. Physical Bluetooth, HRV and wearable accuracy are not verified by simulator.'
