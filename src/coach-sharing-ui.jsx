@@ -3,11 +3,11 @@
 // preview against the synthetic service. Nothing is fetched until opened,
 // and nothing changes without an explicit confirmed choice.
 import React,{useEffect,useRef,useState} from 'react';
-import {C,Btn,Lab,Note,bdy,RAD} from './ui.jsx';
+import {C,Btn,Lab,Note,bdy,RAD,FS} from './ui.jsx';
 import {CoachManifestPreview} from './coach-manifest-preview-ui.jsx';
 
 const box={background:C.card,border:'1px solid '+C.line,borderRadius:RAD.m,padding:14,marginBottom:10};
-const item={...bdy,borderTop:'1px solid '+C.line,padding:'10px 0',marginTop:10};
+const item={...bdy,fontSize:FS.body,color:C.chalk,borderTop:'1px solid '+C.line,padding:'10px 0',marginTop:10};
 const input={width:'100%',minHeight:48,border:'1px solid '+C.line,background:C.raise,color:C.chalk,borderRadius:RAD.s,padding:10,boxSizing:'border-box',fontSize:16};
 const dateOf=t=>new Date(t).toLocaleDateString('en-GB',{dateStyle:'medium'});
 const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
@@ -36,7 +36,7 @@ export function CoachSharingPanel({controller,refreshKey}){
   <Note>What each connected coach can see right now. Nothing changes unless you choose it here.</Note>
   {!open?<Btn s={{width:'100%'}} on={()=>{setOpen(true);load();}}>SEE WHAT I SHARE</Btn>:<>
   <Btn s={{width:'100%'}} on={reset}>HIDE WHAT I SHARE</Btn>
-  {busy?<Note>Checking what is shared…</Note>:null}{error?<p role="alert">{error}</p>:null}{notice?<p role="status" style={bdy}>{notice}</p>:null}
+  {busy?<Note>Checking what is shared…</Note>:null}{error?<p role="alert" style={{...bdy,fontSize:FS.body,color:C.oxide}}>{error}</p>:null}{notice?<p role="status" style={{...bdy,fontSize:FS.body,color:C.chalk}}>{notice}</p>:null}
   {data?<>
    {!data.active.length?<Note>No coach can see anything of yours right now.</Note>:null}
    {data.active.map(t=>{const see=t.coachCanSee;return <article key={t.team} aria-label={'Sharing with '+t.name} style={item}>
@@ -97,7 +97,7 @@ export function CoachRetainedPanel({controller,refreshKey,today,onApply=null}){
   <Note>Programmes you accepted from a coach whose link has since ended. They are your own private record. No coach can see or change them.</Note>
   {!open?<Btn s={{width:'100%'}} on={()=>{setOpen(true);load();}}>SHOW PROGRAMMES I KEEP</Btn>:<>
   <Btn s={{width:'100%'}} on={reset}>HIDE PROGRAMMES I KEEP</Btn>
-  {busy?<Note>Loading your kept programmes…</Note>:null}{error?<p role="alert">{error}</p>:null}{notice?<p role="status" style={bdy}>{notice}</p>:null}
+  {busy?<Note>Loading your kept programmes…</Note>:null}{error?<p role="alert" style={{...bdy,fontSize:FS.body,color:C.oxide}}>{error}</p>:null}{notice?<p role="status" style={{...bdy,fontSize:FS.body,color:C.chalk}}>{notice}</p>:null}
   {plans&&!plans.length?<Note>No kept programmes. A programme from a live coach link is shown with your connected team.</Note>:null}
   {(plans||[]).map(p=><article key={p.id} aria-label={'Kept programme '+p.ref} style={item}>
    <strong>{p.title||'Coaching programme'}</strong>
