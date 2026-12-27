@@ -37,6 +37,7 @@ export function createAccountAPI({endpoint,fetcher=fetch,allowLoopback=false}={}
     coachAssign:(token,team,athlete,planRef,effective)=>call("/v1/coach/assign","POST",{team,athlete,planRef,effective},token),
     coachAssignments:token=>call("/v1/coach/assignments","GET",undefined,token),
     coachAcceptAssignment:(token,assignment)=>call("/v1/coach/accept-assignment","POST",{assignment,accept:true},token),
+    coachCompletion:(token,projection)=>call("/v1/coach/completion","POST",projection,token),
     coachRevoke:(token,team,athlete)=>call("/v1/coach/revoke","POST",{team,athlete},token),
   };
 }

@@ -1,3 +1,4 @@
+import {coachCompletionProjection} from './coach-completion-bridge.js';
 // Offline-first, explicit account binding. The server version is a compare-and-
 // swap guard, not a last-write-wins rule. All synced data starts as a durable
 // local snapshot. Retry the same operation after a lost response.
@@ -95,6 +96,7 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     coachAssign:({team,athlete,planRef,effective})=>run(async()=>{const {s}=await signedIn();return api.coachAssign(s.token,team,athlete,planRef,effective);}),
     coachAssignments:()=>run(async()=>{const {s}=await signedIn();return api.coachAssignments(s.token);}),
     coachAcceptAssignment:assignment=>run(async()=>{const {s}=await signedIn();return api.coachAcceptAssignment(s.token,assignment);}),
+    coachShareCompletion:({assignmentId,record,confirmed})=>run(async()=>{if(confirmed!==true)throw Error("Confirm sharing only session completion");const {s}=await signedIn();const a=(await api.coachAssignments(s.token)).assignments.find(x=>x.id===assignmentId);const projection=coachCompletionProjection(a,record);return api.coachCompletion(s.token,projection);}),
     coachRevoke:({team,athlete})=>run(async()=>{const {s}=await signedIn();return api.coachRevoke(s.token,team,athlete);}),
     checkRemote:()=>run(async()=>{const {s}=await signedIn();const r=await api.getBackup(s.token);return {revision:r.revision,updatedAt:r.updatedAt,hasBackup:!!r.snapshot};}),
     // A restore always needs a specific displayed revision and explicit action.
