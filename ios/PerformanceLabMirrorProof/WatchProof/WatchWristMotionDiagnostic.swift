@@ -42,7 +42,7 @@ final class WatchWristMotionDiagnostic: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, self.activeTrial == trial, self.running else { return }
                 if let error {
-                    self.stop(reason: "Motion unavailable: " + error.localizedDescription)
+                    self.stop(reason: "Motion unavailable: " + error.localizedDescription, referenceEligible: false)
                     return
                 }
                 guard let sample else { return }
@@ -59,13 +59,13 @@ final class WatchWristMotionDiagnostic: ObservableObject {
             self.stop(reason: "20-second diagnostic ended.")
         }
     }
-    func stop(reason: String = "Stopped. No workout or motion saved.") {
+    func stop(reason: String = "Stopped. No workout or motion saved.", referenceEligible: Bool = true) {
         guard running else { return }
         activeTrial = nil
         manager.stopDeviceMotionUpdates()
         deadline?.cancel()
         deadline = nil
-        ledger?.end()
+        ledger?.end(referenceEligible: referenceEligible)
         running = false
         status = reason
     }
@@ -86,7 +86,7 @@ struct WristMotionProofPanel: View {
         VStack(alignment: .leading, spacing: 7) {
             Divider()
             Text("Wrist motion proof").font(.headline)
-            Text("20-second foreground diagnostic. No bar speed, rep counting, or training data saved.").font(.footnote)
+            Text("20-second foreground test. Motion samples are held in memory only until cleared or this screen closes. No bar speed, rep counting, saving or sharing.").font(.footnote)
             Picker("Watch wrist", selection: $wrist) { ForEach(MotionSide.allCases) { Text($0.rawValue).tag($0) } }.disabled(model.running)
             Picker("Working hand", selection: $hand) { ForEach(MotionSide.allCases) { Text($0.rawValue).tag($0) } }.disabled(model.running)
             if model.running {
@@ -109,7 +109,14 @@ struct WristMotionProofPanel: View {
                 Text("Samples: \(ledger.accepted) · Rejected: \(ledger.rejected) · Gaps: \(ledger.gaps)").font(.caption2)
                 Text(String(format: "Contiguous sensor coverage: %.2f s", ledger.observedSeconds)).font(.caption2)
             }
-            if !model.running && model.ledger != nil { Button("Clear diagnostic") { model.discard() } }
+            if !model.running, let ledger = model.ledger {
+                if let trace = ledger.traceForReference() {
+                    Text("Coverage checked: \(trace.count) samples in memory. Independent timing and bar reference still required.").font(.caption2)
+                } else {
+                    Text("Trace not reference-ready: incomplete, rejected or gapped samples.").font(.caption2)
+                }
+                Button("Clear diagnostic") { model.discard() }
+            }
         }
         .onDisappear { model.discard() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { model.discard() } }

@@ -41,16 +41,31 @@ export function proposeWristSegments({samples,placement,workingHand,wrist,trialI
  const edgeUncertain=quiet.length===0||data.slice(0,quiet[0]?.start??data.length).some(x=>!x.quiet)||data.slice((quiet.at(-1)?.end??-1)+1).some(x=>!x.quiet);
  return {status:'candidate-boundaries',compareOnly:true,trialId,placement,candidates,uncertainIntervals,downwardCandidates,edgeUncertain,referenceRequired:true};
 }
-// Reference timings must be independently observed with the clock mapping
-// already verified. Pair only exact chronological counts; no nearest-neighbor
-// cherry-picking or omitting missed reps. Error is timing, not velocity.
+// Fixed engineering association gate, not a sensor accuracy specification.
+// A temporal match is only eligible when the phases genuinely overlap and
+// both boundaries are within the preregistered window. No count-only matching.
+export const REFERENCE_ASSOCIATION_HYPOTHESIS=Object.freeze({maxBoundaryErrorMs:250,minOverlapFraction:.5});
 export function compareSegmentBoundaries({candidate,reference}={}){
  const no=reason=>({status:'unavailable',compareOnly:true,reason});
  if(candidate?.status!=='candidate-boundaries'||!candidate.compareOnly||reference?.quality!=='independent-reference'||reference?.trialId!==candidate.trialId||reference.clockMappingVerified!==true||typeof reference.sourceId!=='string'||!reference.sourceId||reference.sourceId==='watch-wrist')return no('reference-unverified');
  const r=reference.reps,c=candidate.candidates;
- if(!Array.isArray(r)||!Array.isArray(c)||!r.length||r.some((x,i)=>x?.rep!==i+1||!Number.isFinite(x.startMs)||!Number.isFinite(x.endMs)||x.startMs>=x.endMs||i&&x.startMs<r[i-1].endMs))return no('invalid-reference-reps');
- if(candidate.edgeUncertain||candidate.uncertainIntervals!==0||c.length!==r.length)return {status:'unmatched',compareOnly:true,referenceCount:r.length,candidateCount:c.length,edgeUncertain:!!candidate.edgeUncertain,uncertainIntervals:candidate.uncertainIntervals};
+ if(!Array.isArray(r)||!Array.isArray(c)||r.some((x,i)=>x?.rep!==i+1||!Number.isFinite(x.startMs)||!Number.isFinite(x.endMs)||x.startMs>=x.endMs||i&&x.startMs<r[i-1].endMs))return no('invalid-reference-reps');
  if(c.some((x,i)=>x?.quality!=='candidate-boundaries-only'||!Number.isFinite(x.startMs)||!Number.isFinite(x.endMs)||x.startMs>=x.endMs||i&&x.startMs<c[i-1].endMs))return no('invalid-candidate');
- const errors=c.map((x,i)=>({rep:i+1,startErrorMs:x.startMs-r[i].startMs,endErrorMs:x.endMs-r[i].endMs}));
- return {status:'paired-boundary-errors',compareOnly:true,referenceCount:r.length,candidateCount:c.length,errors,meanAbsoluteBoundaryErrorMs:errors.reduce((n,x)=>n+Math.abs(x.startErrorMs)+Math.abs(x.endErrorMs),0)/(2*errors.length)};
+ const counts={referenceCount:r.length,candidateCount:c.length,edgeUncertain:!!candidate.edgeUncertain,uncertainIntervals:candidate.uncertainIntervals};
+ // Uncertain intervals or truncated edges make the entire trial unscorable;
+ // do not cherry-pick the clean-looking segments.
+ if(candidate.edgeUncertain||candidate.uncertainIntervals!==0)return {status:'unscorable',compareOnly:true,...counts,matched:null,missed:null,spurious:null};
+ const h=REFERENCE_ASSOCIATION_HYPOTHESIS,eligible=(a,b)=>{
+  const intersection=Math.max(0,Math.min(a.endMs,b.endMs)-Math.max(a.startMs,b.startMs));
+  const union=Math.max(a.endMs,b.endMs)-Math.min(a.startMs,b.startMs);
+  return intersection/union>=h.minOverlapFraction&&Math.abs(a.startMs-b.startMs)<=h.maxBoundaryErrorMs&&Math.abs(a.endMs-b.endMs)<=h.maxBoundaryErrorMs;
+ };
+ const options=r.map(x=>c.map((y,j)=>eligible(x,y)?j:-1).filter(j=>j>=0)),reverse=c.map((y,j)=>options.map((xs,i)=>xs.includes(j)?i:-1).filter(i=>i>=0));
+ if(options.some(xs=>xs.length>1)||reverse.some(xs=>xs.length>1))return {status:'unscorable',compareOnly:true,...counts,reason:'ambiguous-association',matched:null,missed:null,spurious:null};
+ const pairs=options.flatMap((js,i)=>js.length===1?[{i,j:js[0]}]:[]);
+ if(pairs.some((x,k)=>k&&x.j<=pairs[k-1].j))return {status:'unscorable',compareOnly:true,...counts,reason:'nonchronological-association',matched:null,missed:null,spurious:null};
+ const errors=pairs.map(({i,j})=>({rep:i+1,candidateIndex:j,startErrorMs:c[j].startMs-r[i].startMs,endErrorMs:c[j].endMs-r[i].endMs}));
+ const matched=pairs.length,missed=r.length-matched,spurious=c.length-matched;
+ const mae=matched?errors.reduce((n,x)=>n+Math.abs(x.startErrorMs)+Math.abs(x.endErrorMs),0)/(2*matched):null;
+ return {status:missed||spurious?'unmatched':matched?'paired-boundary-errors':'no-events',compareOnly:true,...counts,matched,missed,spurious,errors,meanAbsoluteBoundaryErrorMs:mae};
 }

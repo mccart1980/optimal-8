@@ -34,3 +34,40 @@ require(!ledger.ingest(packet(25,120)),"Bounded expiry")
 ledger.end()
 require(ledger.current(at:100.13)==nil && !ledger.ingest(packet(5.13,100.14)),"End rejects delayed receipt")
 print("PASS: wrist motion receipt, vertical projection, gap, stale, invalid, expiry and trial isolation fixtures; no velocity calculation.")
+
+var clean = WristMotionReceiptLedger(trial:id,wrist:.left,workingHand:.left,startUptime:100)
+for i in 0..<100 {
+    let t = Double(i)*0.02
+    require(clean.ingest(packet(5+t,100.01+t,downZ,zero,zero)), "Full bounded sample")
+}
+require(clean.traceForReference()==nil, "No trace while recording")
+clean.end()
+let trace = clean.traceForReference()
+require(trace?.count==100 && trace?.first?.sensorSeconds==5 && trace?.last?.trial==id, "Exact retained same-trial raw samples, not bar readings")
+require(ledger.traceForReference()==nil, "Rejected/gapped trace cannot be reference ready")
+var slow = WristMotionReceiptLedger(trial:id,wrist:.left,workingHand:.left,startUptime:100)
+for i in 0..<30 {
+    let t = Double(i)*0.03
+    require(slow.ingest(packet(5+t,100.01+t,downZ,zero,zero)), "Receipt accepted for diagnostic even if too slow for replay")
+}
+slow.end()
+require(slow.traceForReference()==nil,"Boundary replay rejects 30 ms gaps even with clean receipt ledger")
+var flood = WristMotionReceiptLedger(trial:id,wrist:.left,workingHand:.left,startUptime:100)
+for i in 0..<flood.maxSamples {
+    let t = Double(i)*0.001
+    require(flood.ingest(packet(5+t,100.01+t,downZ,zero,zero)), "Bounded accepted samples")
+}
+require(!flood.ingest(packet(7.5,102.51,downZ,zero,zero)), "Buffer refuses overflow")
+flood.end()
+require(flood.traceForReference()==nil,"Overflow trace withheld")
+var wrongHand = WristMotionReceiptLedger(trial:id,wrist:.left,workingHand:.right,startUptime:100)
+require(!wrongHand.ingest(packet(5,100.01)), "Wrong hand rejected at ledger boundary")
+print("PASS: bounded in-memory trace, completed trial only, strict reference coverage and overflow withholding.")
+var failedCapture = WristMotionReceiptLedger(trial:id,wrist:.left,workingHand:.left,startUptime:100)
+for i in 0..<30 {
+    let t = Double(i)*0.02
+    require(failedCapture.ingest(packet(5+t,100.01+t,downZ,zero,zero)), "Previously valid receipt")
+}
+failedCapture.end(referenceEligible:false)
+failedCapture.end(referenceEligible:true)
+require(failedCapture.traceForReference()==nil,"Sensor failure cannot turn into eligible trace by ending twice")

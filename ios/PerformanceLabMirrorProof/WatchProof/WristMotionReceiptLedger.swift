@@ -32,6 +32,9 @@ struct WristMotionReceiptLedger {
     let workingHand: MotionSide
     let startUptime: Double
     let durationSeconds: Double = 20
+    // Memory-only bounded buffer; never written, transmitted or logged.
+    private var receipts: [MotionReceipt] = []
+    let maxSamples = 2500
     private(set) var accepted = 0
     private(set) var rejected = 0
     private(set) var gaps = 0
@@ -39,6 +42,7 @@ struct WristMotionReceiptLedger {
     private(set) var last: WristMotionFrame?
     private var firstReceiptOffset: Double?
     private(set) var ended = false
+    private var referenceEndEligible = false
 
     init(trial: UUID, wrist: MotionSide, workingHand: MotionSide, startUptime: Double) {
         self.trial = trial
@@ -47,7 +51,7 @@ struct WristMotionReceiptLedger {
         self.startUptime = startUptime
     }
     mutating func ingest(_ sample: MotionReceipt) -> Bool {
-        guard !ended, sample.trial == trial,
+        guard !ended, receipts.count < maxSamples, wrist == workingHand, sample.trial == trial,
               sample.sensorSeconds.isFinite, sample.sensorSeconds >= 0,
               sample.receivedUptime.isFinite,
               sample.receivedUptime >= startUptime,
@@ -78,10 +82,29 @@ struct WristMotionReceiptLedger {
                                 receivedUptime: sample.receivedUptime,
                                 upwardAccelerationMps2: -9.80665 * sample.userAccelerationG.dot(gravity) / gravity.norm,
                                 upwardRotationRadiansPerSecond: -sample.rotationRadiansPerSecond.dot(gravity) / gravity.norm)
+        receipts.append(sample)
         accepted += 1
         return true
     }
-    mutating func end() { ended = true }
+    mutating func end(referenceEligible: Bool = true) {
+        guard !ended else { return }
+        ended = true
+        referenceEndEligible = referenceEligible
+    }
+    // Match the offline proof's conservative timing/coverage gates. This
+    // only means the raw trial can be examined; it does not prove clock
+    // alignment, stationary bounds, a bar movement, velocity, or accuracy.
+    func traceForReference() -> [MotionReceipt]? {
+        guard ended, referenceEndEligible, wrist == workingHand, rejected == 0, gaps == 0,
+              receipts.count >= 20, receipts.count <= maxSamples,
+              let first = receipts.first, let last = receipts.last,
+              last.sensorSeconds - first.sensorSeconds <= durationSeconds else { return nil }
+        for i in 1..<receipts.count {
+            let dt = receipts[i].sensorSeconds - receipts[i-1].sensorSeconds
+            if dt <= 0 || dt > 0.025 { return nil }
+        }
+        return receipts
+    }
     func current(at uptime: Double) -> WristMotionFrame? {
         guard !ended, uptime.isFinite, uptime >= startUptime,
               uptime < startUptime + durationSeconds, let last,
