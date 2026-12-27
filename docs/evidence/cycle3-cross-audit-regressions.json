@@ -1,0 +1,104 @@
+{
+  "oldRef": "f6ffc8ad25dbcd59061219bb12ff7b669753aabe",
+  "oldTree": "a76b0dd83c04ac9b3c519df4f4946bd8bab6817e",
+  "priorRef": "375966754d684a1e0fecf3be15c001bcc8c56726",
+  "priorTree": "e02f115ca6533a875053324d4b6fa846b38d9ed0",
+  "currentTree": "ecb24c0e98c39e1a94aab18de787d5f15ee846a5",
+  "worktreeDirty": false,
+  "fighter": {
+    "cases": 192,
+    "groups": {
+      "hard2": {
+        "cases": 64,
+        "old": {
+          "neck-gentle": 26,
+          "rear-foot-split": 28,
+          "copenhagen-knee": 28,
+          "legcurl": 28,
+          "face-pull": 22
+        },
+        "prior": {
+          "neck-gentle": 0,
+          "rear-foot-split": 22,
+          "copenhagen-knee": 28,
+          "legcurl": 32,
+          "face-pull": 8
+        },
+        "current": {
+          "neck-gentle": 28,
+          "rear-foot-split": 22,
+          "copenhagen-knee": 28,
+          "legcurl": 22,
+          "face-pull": 17
+        }
+      },
+      "hard2mod": {
+        "cases": 64,
+        "old": {
+          "neck-gentle": 22,
+          "rear-foot-split": 24,
+          "copenhagen-knee": 24,
+          "legcurl": 24,
+          "face-pull": 18
+        },
+        "prior": {
+          "neck-gentle": 0,
+          "rear-foot-split": 18,
+          "copenhagen-knee": 24,
+          "legcurl": 28,
+          "face-pull": 8
+        },
+        "current": {
+          "neck-gentle": 24,
+          "rear-foot-split": 18,
+          "copenhagen-knee": 24,
+          "legcurl": 18,
+          "face-pull": 15
+        }
+      },
+      "moderate2": {
+        "cases": 64,
+        "old": {
+          "neck-gentle": 32,
+          "rear-foot-split": 29,
+          "copenhagen-knee": 30,
+          "legcurl": 32,
+          "face-pull": 29
+        },
+        "prior": {
+          "neck-gentle": 30,
+          "rear-foot-split": 16,
+          "copenhagen-knee": 21,
+          "legcurl": 24,
+          "face-pull": 24
+        },
+        "current": {
+          "neck-gentle": 30,
+          "rear-foot-split": 16,
+          "copenhagen-knee": 21,
+          "legcurl": 24,
+          "face-pull": 24
+        }
+      }
+    },
+    "newPrimaryLoss": 0,
+    "neckUnsafe": 0,
+    "neckOverTwo": 0,
+    "neckRecovery": 0,
+    "time": 0
+  },
+  "power": {
+    "cases": 144,
+    "oldToPriorDown": 32,
+    "oldToCurrentDown": 0,
+    "priorToCurrentDown": 0,
+    "priorToCurrentUp": 54,
+    "oldBestSum": 858,
+    "priorBestSum": 909,
+    "currentBestSum": 1341,
+    "time": 0,
+    "unsafe": 0,
+    "foundationLoss": 0,
+    "examples": []
+  }
+}

@@ -2,7 +2,7 @@
 // programmes the athlete keeps after a coaching link ends. Development
 // preview against the synthetic service. Nothing is fetched until opened,
 // and nothing changes without an explicit confirmed choice.
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useLayoutEffect,useRef,useState} from 'react';
 import {C,Btn,Lab,Note,bdy,RAD,FS} from './ui.jsx';
 import {CoachManifestPreview} from './coach-manifest-preview-ui.jsx';
 
@@ -21,7 +21,8 @@ export function CoachSharingPanel({controller,refreshKey,parentBusy=false}){
  const [open,setOpen]=useState(false),[data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState(null);
  const generation=useRef(0),locked=busy||parentBusy;
  const reset=()=>{generation.current++;setOpen(false);setData(null);setBusy(false);setError('');setNotice('');setConfirm(null);};
- useEffect(()=>{reset();return()=>{generation.current++;};},[controller,refreshKey]);
+ // Invalidate before an enabled button can be tapped after a parent refresh.
+ useLayoutEffect(()=>{reset();return()=>{generation.current++;};},[controller,refreshKey]);
  const load=async(message='')=>{
   const gen=++generation.current;setBusy(true);setError('');
   try{const result=await controller.coachSharingMine();if(gen!==generation.current)return;setData(result);setNotice(message);}
@@ -29,10 +30,10 @@ export function CoachSharingPanel({controller,refreshKey,parentBusy=false}){
   finally{if(gen===generation.current)setBusy(false);}
  };
  const withdraw=async()=>{
-  const request=confirm;if(!request||busy)return;setBusy(true);setError('');
-  try{const result=await controller.coachSharingWithdraw({team:request.team,scopes:request.scopes,confirmed:true});setConfirm(null);
+  const request=confirm;if(!request||busy||parentBusy)return;const gen=++generation.current;setBusy(true);setError('');
+  try{const result=await controller.coachSharingWithdraw({team:request.team,scopes:request.scopes,confirmed:true});if(gen!==generation.current)return;setConfirm(null);
    await load('Withdrawn: '+plural(result.results,'shared result')+' and '+plural(result.completions,'workout report')+'. You are still on the team.');}
-  catch(e){setBusy(false);setError('Nothing was withdrawn. Check your sign-in and try again.');}
+  catch(e){if(gen===generation.current){setBusy(false);setError('Unable to confirm withdrawal. Refresh to check what is shared.');}}
  };
  return <section aria-label="What I share with coaches" style={box}>
   <Lab>What I share</Lab>
@@ -71,7 +72,8 @@ export function CoachRetainedPanel({controller,refreshKey,today,onApply=null,app
  const [viewing,setViewing]=useState(null),[removing,setRemoving]=useState(null),[choice,setChoice]=useState({id:null,from:'',agreed:false}),[placed,setPlaced]=useState([]);
  const generation=useRef(0),locked=busy||parentBusy;
  const reset=()=>{generation.current++;setOpen(false);setPlans(null);setBusy(false);setError('');setNotice('');setViewing(null);setRemoving(null);setChoice({id:null,from:'',agreed:false});};
- useEffect(()=>{reset();return()=>{generation.current++;};},[controller,refreshKey]);
+ // Invalidate before an enabled button can be tapped after a parent refresh.
+ useLayoutEffect(()=>{reset();return()=>{generation.current++;};},[controller,refreshKey]);
  const day=today||new Date().toLocaleDateString('en-CA');
  const known=Array.isArray(appliedIds),onPhone=id=>placed.includes(id)||(known&&appliedIds.includes(id));
  const load=async(message='')=>{
@@ -82,15 +84,15 @@ export function CoachRetainedPanel({controller,refreshKey,today,onApply=null,app
  };
  const view=async id=>{
   if(viewing?.id===id){setViewing(null);return;}
-  setBusy(true);setError('');
-  try{setViewing(await controller.coachRetainedPlan(id));}
-  catch(e){setViewing(null);setError(e?.status===403?'Confirm your adult age in your account before opening a programme.':e?.status===409?'This kept programme failed its integrity check and cannot be opened.':'This programme could not be opened.');}
-  finally{setBusy(false);}
+  if(busy||parentBusy)return;const gen=++generation.current;setBusy(true);setError('');
+  try{const result=await controller.coachRetainedPlan(id);if(gen===generation.current)setViewing(result);}
+  catch(e){if(gen===generation.current){setViewing(null);setError(e?.status===403?'Confirm your adult age in your account before opening a programme.':e?.status===409?'This kept programme failed its integrity check and cannot be opened.':'This programme could not be opened.');}}
+  finally{if(gen===generation.current)setBusy(false);}
  };
  const remove=async()=>{
-  const target=removing;if(!target||busy)return;setBusy(true);setError('');
-  try{await controller.coachRetainedDelete({id:target.id,confirmed:true});setRemoving(null);if(viewing?.id===target.id)setViewing(null);await load('Your kept copy was deleted.');}
-  catch(e){setBusy(false);setError('Nothing was deleted. Check your sign-in and try again.');}
+  const target=removing;if(!target||busy||parentBusy)return;const gen=++generation.current;setBusy(true);setError('');
+  try{await controller.coachRetainedDelete({id:target.id,confirmed:true});if(gen!==generation.current)return;setRemoving(null);if(viewing?.id===target.id)setViewing(null);await load('Your kept copy was deleted.');}
+  catch(e){if(gen===generation.current){setBusy(false);setError('Unable to confirm deletion. Refresh to check your kept programmes.');}}
  };
  // Two separate steps. First the choice is recorded by the service (the same
  // request repeated always gets the same answer). Then the programme is

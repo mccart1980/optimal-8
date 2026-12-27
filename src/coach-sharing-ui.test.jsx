@@ -1,6 +1,6 @@
 import React from 'react';
 import {it,expect,vi,afterEach} from 'vitest';
-import {render,screen,fireEvent,cleanup,waitFor,within} from '@testing-library/react';
+import {render,screen,fireEvent,cleanup,waitFor,within,act} from '@testing-library/react';
 import {createHash} from 'node:crypto';
 import {createAdaptivePrescription} from './adaptive-prescription.js';
 import {CoachSharingPanel,CoachRetainedPanel} from './coach-sharing-ui.jsx';
@@ -208,4 +208,23 @@ it('a choice saved by the service but not stored on the phone can be finished la
  fireEvent.click(await screen.findByRole('button',{name:'SHOW PROGRAMMES I KEEP'}));
  expect(await screen.findByText('This programme is on this phone.')).toBeTruthy();
  expect(screen.queryByRole('button',{name:'PUT IT ON THIS PHONE'})).toBeNull();expect(screen.queryByRole('button',{name:'CONTINUE ON MY OWN'})).toBeNull();
+});
+
+
+it('discards a delayed kept-plan response after access refresh and never exposes it when the panel reopens',async()=>{
+ const {plan,meta}=keptPlan();let finish;
+ const pending=new Promise(resolve=>{finish=resolve;});
+ const controller={coachRetainedMine:vi.fn().mockResolvedValue({plans:[meta]}),coachRetainedPlan:vi.fn().mockReturnValueOnce(pending).mockResolvedValueOnce({...meta,plan})};
+ const {rerender}=render(<CoachRetainedPanel controller={controller} refreshKey={1}/>);
+ fireEvent.click(screen.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'}));await screen.findByText('Personalised coaching programme');
+ fireEvent.click(screen.getByRole('button',{name:'VIEW PLAN'}));expect(controller.coachRetainedPlan).toHaveBeenCalledTimes(1);
+ rerender(<CoachRetainedPanel controller={controller} refreshKey={2} parentBusy/>);
+ expect(screen.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'})).toBeDisabled();
+ rerender(<CoachRetainedPanel controller={controller} refreshKey={2} parentBusy={false}/>);
+ fireEvent.click(screen.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'}));await screen.findByText('Personalised coaching programme');
+ await act(async()=>finish({...meta,plan}));
+ expect(screen.queryByText('Your kept programme')).toBeNull();
+ expect(screen.getByRole('button',{name:'VIEW PLAN'})).toBeEnabled();
+ fireEvent.click(screen.getByRole('button',{name:'VIEW PLAN'}));
+ expect(await screen.findByText('Your kept programme')).toBeTruthy();
 });
