@@ -1,0 +1,68 @@
+// Pure versioned training backup validation. No Vite/raw file imports.
+import {logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession} from './adaptive-records.js';
+import {ADAPTIVE_CATALOG,equipmentIds} from './adaptive-catalog.js';
+import {WEEKDAYS,normalizeSchedule} from './adaptive-schedule.js';
+export const ADAPTIVE_ATHLETE_KEY='o8s-adaptive-ledger';
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const fail=()=>{throw Error('Invalid adaptive workout records; the saved copy has not been replaced.');};
+const date=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
+const add=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};
+const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+const known=new Map(ADAPTIVE_CATALOG.map(e=>[e.id,e]));
+const integer=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
+function blocksValid(blocks){
+ if(!Array.isArray(blocks)||!blocks.length||blocks.length>20||new Set(blocks.map(b=>b?.id)).size!==blocks.length)fail();
+ for(const b of blocks){const e=known.get(b?.id);if(!e||b.library!==e.name||b.kind!==e.kind||b.pattern!==e.pattern||b.clip!==e.clip||!integer(b.minutes,1,90)||!obj(b.effort))fail();
+  if(b.sets!==undefined&&(!integer(b.sets,1,10)||!integer(b.restSeconds,60,300)||!(Array.isArray(b.reps)&&b.reps.length===2&&b.reps.every(x=>integer(x,1,100))&&b.reps[0]<=b.reps[1]||integer(b.holdSeconds,1,300)||integer(b.distanceM,1,500))))fail();
+  if(b.intervals&&(!integer(b.intervals.count,1,10)||!integer(b.intervals.workSeconds,1,600)||!integer(b.intervals.restSeconds,1,600)))fail();
+ }
+}
+export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthetic=false}={}){
+ if(!obj(ledger)||ledger.schema!==1||!Array.isArray(ledger.plans)||ledger.plans.length>100||!obj(ledger.sessions)||Object.keys(ledger.sessions).length>10000)fail();
+ if(ledger.checks!==undefined){if(!obj(ledger.checks)||Object.keys(ledger.checks).length>10000)fail();for(const [d,check] of Object.entries(ledger.checks)){if(!date(d)||!obj(check)||!Array.isArray(check.answers)||check.answers.length!==5||check.answers.some(x=>!['y','n'].includes(x))||typeof check.medicalRestriction!=='boolean'||typeof check.cleared!=='boolean'||!['','G','Y','R'].includes(check.level)||check.cleared&&(check.medicalRestriction||check.answers[4]==='y'||!check.level))fail();}}
+ const sessions=new Map();let previous=null;
+ for(const p of ledger.plans){
+  if(!obj(p)||typeof p.id!=='string'||!/^[-a-zA-Z0-9_]{1,64}$/.test(p.id)||(syntheticOnly&&p.id!=='synthetic-preview')||(excludeSynthetic&&p.id==='synthetic-preview')||!integer(p.version,1,100)||!date(p.effective)||p.developmentOnly!==true||!Array.isArray(p.weeks)||p.weeks.length!==12||!Array.isArray(p.profile?.days)||p.profile.days.length<1||p.profile.days.length>6||new Set(p.profile.days).size!==p.profile.days.length||p.profile.days.some(d=>!WEEKDAYS.includes(d))||new Date(p.effective+'T12:00:00Z').getUTCDay()!==1)fail();
+  try{if(!same(p.profile,normalizeSchedule(p.profile)))fail();}catch{fail();}
+  if(p.equipment!==undefined&&(!Array.isArray(p.equipment)||new Set(p.equipment).size!==p.equipment.length||p.equipment.some(e=>!equipmentIds.includes(e))))fail();
+  if(previous?(p.id!==previous.id||p.version!==previous.version+1||p.effective<=previous.effective):p.version!==1)fail();
+  p.weeks.forEach((w,i)=>{if(w.week!==i+1||!Array.isArray(w.sessions)||w.sessions.length!==p.profile.days.length||new Set(w.sessions.map(s=>s.day)).size!==w.sessions.length)fail();
+   for(const s of w.sessions){if(!p.profile.days.includes(s.day)||s.date!==add(p.effective,i*7+WEEKDAYS.indexOf(s.day))||s.id!==p.id+'-v'+p.version+'-'+s.date||sessions.has(s.id)||!integer(s.minutes,30,90)||s.minutes!==p.profile.minutes[s.day]||!integer(s.plannedMinutes,1,s.minutes)||!integer(s.warmUpMinutes,1,20)||!integer(s.coolDownMinutes,1,20)||!integer(s.setupBufferMinutes,0,20))fail();
+    blocksValid(s.blocks);if(s.plannedMinutes!==s.warmUpMinutes+s.coolDownMinutes+s.setupBufferMinutes+s.blocks.reduce((sum,b)=>sum+b.minutes,0))fail();sessions.set(s.id,{s,p});}
+  });previous=p;
+ }
+ for(const [id,r] of Object.entries(ledger.sessions)){
+  const original=sessions.get(id);if(!original||!obj(r)||id!==r.id||r.date!==original.s.date||!same(r.plan,{id:original.p.id,version:original.p.version,effective:original.p.effective})||!['started','stopped','completed'].includes(r.status)||!['G','Y','R'].includes(r.readiness)||!obj(r.dose)||!obj(r.sets)||!obj(r.blocks))fail();
+  const current=[...ledger.plans].reverse().find(p=>p.effective<=r.date);if(current?.version!==r.plan.version||current?.id!==r.plan.id)fail();
+  const expected=original.s,dose=r.dose;if(dose.id!==id||dose.date!==r.date||!['normal','reduced','recovery'].includes(dose.actualDose))fail();blocksValid(dose.blocks);
+  if(dose.actualDose==='normal'&&(r.readiness!=='G'||!same(dose,{...expected,actualDose:'normal'})))fail();
+  if(dose.actualDose==='reduced'&&(r.readiness!=='Y'||dose.stress==='hard'||!integer(dose.plannedMinutes,1,expected.plannedMinutes)||dose.blocks.some(b=>['power','interval'].includes(b.kind)||b.effort.method==='rir'&&b.effort.min<4||!expected.blocks.some(x=>x.id===b.id&&b.minutes<=x.minutes&&(b.sets??0)<=(x.sets??0)&&(b.restSeconds??0)>=(x.restSeconds??0)&&same(b.reps??null,x.reps??null)))))fail();
+  if(dose.actualDose==='recovery'&&(r.readiness!=='R'||dose.stress!=='easy'||!integer(dose.plannedMinutes,1,expected.minutes)||dose.blocks.some(b=>!['mobility','aerobic'].includes(b.kind)||b.sets||b.intervals)))fail();
+  // Reuse actual log validators; never trust arbitrary keys inside a backup.
+  let copy={...ledger,sessions:{[id]:{...r,status:'started',sets:{},blocks:{}}}};
+  for(const [k,v] of Object.entries(r.sets)){if(!obj(v)||k!==v.exerciseId+':'+v.index)fail();copy=logAdaptiveSet(copy,id,{...v,kg:v.weight});}
+  let legacyIntervals=false;
+  for(const [k,v] of Object.entries(r.blocks)){
+   if(!obj(v))fail();const b=dose.blocks.find(x=>x.id===k);if(!b)fail();
+   if(b.intervals&&v.intervals!==undefined){if(!obj(v.intervals)||!Object.keys(v.intervals).length)fail();if(v.legacyElapsed!==undefined){const old=v.legacyElapsed;if(!obj(old)||!Number.isFinite(old.seconds)||old.seconds<=0||old.seconds>7200||typeof old.completed!=='boolean'||Object.keys(old).some(key=>!['seconds','completed'].includes(key)))fail();copy.sessions[id].blocks[k]=old;}for(const [index,row] of Object.entries(v.intervals)){if(!obj(row)||String(row.index)!==index)fail();copy=logAdaptiveInterval(copy,id,{...row,exerciseId:k});}if(!same(copy.sessions[id].blocks[k],v))fail();}
+   else if(b.intervals){if(!Number.isFinite(v.seconds)||v.seconds<=0||v.seconds>7200||typeof v.completed!=='boolean'||Object.keys(v).some(key=>!['seconds','completed'].includes(key)))fail();legacyIntervals=true;copy.sessions[id].blocks[k]=v;}
+   else copy=logAdaptiveBlock(copy,id,{...v,exerciseId:k});
+  }
+  if(r.status==='completed'){
+   if(!legacyIntervals)completeAdaptiveSession(copy,id);
+   else{ // Preserve old aggregate-only completed records, without claiming a verified interval dose.
+    for(const b of dose.blocks){if(b.sets){for(let i=0;i<b.sets;i++)if(!copy.sessions[id].sets[b.id+':'+i]?.completed)fail();}else if(!copy.sessions[id].blocks[b.id]?.completed)fail();}
+   }
+  }
+  if(r.status==='stopped'&&!['fatigue','pain','illness','time','other'].includes(r.stopReason))fail();
+ }
+ return ledger;
+}
+
+export function validateAdaptiveBackup(value){
+ if(!obj(value)||value.schema!==1||!integer(value.revision,1,1000000)||!obj(value.ledger))fail();
+ if(JSON.stringify(value).length>12_000_000)fail();
+ validateAdaptiveLedger(value.ledger,{excludeSynthetic:true});
+ return value;
+}

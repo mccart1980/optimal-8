@@ -14,7 +14,7 @@ test('synthetic coach: invited athlete grants narrowly scoped access, accepts as
  assert.equal((await end(other,'accept',{token,consent:true})).status,404);assert.equal((await end(athlete,'accept',{token,consent:false})).status,400);assert.equal((await end(athlete,'accept',{token,consent:true})).status,200);assert.equal((await end(athlete,'accept',{token,consent:true})).status,404);
  assert.deepEqual((await end(coach,'teams')).body.coaching.map(x=>x.id),[team]);assert.deepEqual((await end(athlete,'teams')).body.athlete.map(x=>x.id),[team]);assert.deepEqual((await end(other,'teams')).body.athlete,[]);
  const roster=await end(coach,'roster',{team});assert.deepEqual(roster.body.members.map(x=>x.athlete),[athlete.id]);assert.equal((await end(coach,'assign',{team,athlete:other.id,planRef:'plan-A-v1',effective:'2026-12-28'})).status,404);
- assert.deepEqual((await end(coach,'plans')).body.plans.map(p=>p.ref),['plan-A-v1','plan-B-v1']);
+ assert.deepEqual((await end(coach,'plans')).body.plans.map(p=>p.ref),['plan-A-v1','plan-B-v1','plan-C-v1','plan-D-v1']);
  assert.equal((await end(coach,'assign',{team,athlete:athlete.id,planRef:'invented-v1',effective:'2026-12-28'})).status,400);
  assert.equal((await end(coach,'assign',{team,athlete:athlete.id,planRef:'plan-A-v1',effective:'2026-12-29'})).status,400);
  const assigned=await end(coach,'assign',{team,athlete:athlete.id,planRef:'plan-A-v1',effective:'2026-12-28'});assert.equal(assigned.status,200);const assignment=assigned.body.id;
@@ -86,5 +86,26 @@ test('athlete selects one dated plan across two coaches, cannot rewrite shared r
   assert.deepEqual(choices,[{effective:'2026-12-28',assignment:a.assignment},{effective:'2027-01-04',assignment:null}]);
   time=Date.parse('2027-01-11T12:00:00Z');assert.equal((await report(a,'2027-01-11')).status,409);
   assert.equal((await choose(a.assignment,'2027-01-11')).status,200);assert.equal((await report(a,'2027-01-11')).status,200);
+ }finally{await app.close();}
+});
+
+test('delivers an immutable full adaptive assignment and treats a sport-only date as training',async()=>{
+ const time=Date.parse('2026-12-28T12:00:00Z'),app=createLocalAccounts({encryptionKey:randomBytes(32),now:()=>time}),base=await app.start();
+ async function req(path,token,body){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()};}
+ async function account(name){const r=await req('/v1/register',null,{email:name+'@example.invalid',password:'synthetic long password'});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};}
+ const coach=await account('manifest-coach'),fighter=await account('manifest-athlete'),other=await account('manifest-other');
+ const end=(a,path,b)=>req('/v1/coach/'+path,a.token,b);
+ try{
+  const team=(await end(coach,'team',{name:'Manifest team'})).body.id,invite=(await end(coach,'invite',{team,athlete:fighter.id})).body.token;
+  assert.equal((await end(fighter,'accept',{token:invite,consent:true})).status,200);
+  const assignment=(await end(coach,'assign',{team,athlete:fighter.id,planRef:'plan-D-v1',effective:'2026-12-28'})).body.id;
+  const plan=(await end(fighter,'assignments')).body.assignments[0].plan;
+  assert.equal(plan.manifest.profile.combat.mon,'hard');assert.equal(plan.manifest.weeks.length,12);assert.equal(plan.sessions.length,48);assert.equal(plan.manifestSha256.length,64);
+  assert.equal((await end(other,'assignments')).body.assignments.length,0);assert.ok(!JSON.stringify((await end(coach,'roster',{team})).body).includes('manifestSha256'));
+  assert.equal((await end(fighter,'accept-assignment',{assignment,accept:true})).status,200);assert.equal((await end(fighter,'activate-assignment',{assignment,effective:'2026-12-28',confirm:true})).status,200);
+  assert.equal((await end(fighter,'nutrition-consent',{team,consent:true,adultEligible:true})).status,200);
+  assert.equal((await end(fighter,'nutrition-day',{team,day:'2026-12-28'})).body.dayType,'training');
+  assert.equal(plan.sessions.some(x=>x.date==='2026-12-28'),false);
+  assert.equal((await end(fighter,'completion',{assignment,session:'plan-D-v1-2026-12-28',day:'2026-12-28',completed:true})).status,400);
  }finally{await app.close();}
 });
