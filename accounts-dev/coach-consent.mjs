@@ -37,7 +37,7 @@ export function createCoachConsent({db,now,q,atomic,valid,uuid,date,idOf,remembe
   // What is waiting for the athlete's answer, with what joining would share.
   invitationsMine(actor,b){
    valid(own(b,[]),400,'No fields are accepted');
-   return {invitations:pendingInvitations(actor).map(i=>({team:i.team,name:i.name,expires:i.expires,joiningShares:['a roster entry','the programmes this coach proposes to you'],askedEachTime:['workout reports','workout results'],separateChoice:['food targets']})),
+   return {invitations:pendingInvitations(actor).map(i=>({team:i.team,name:i.name,expires:i.expires,joiningShares:['your place on the team roster','the programmes this coach proposes to you'],askedEachTime:['workout reports','workout results'],separateChoice:['food targets']})),
     blocked:q('SELECT b.team,b.blocked,t.name FROM athlete_blocked_teams b LEFT JOIN coach_teams t ON t.id=b.team WHERE b.athlete=? ORDER BY b.blocked DESC,b.team').all(actor).map(r=>({team:r.team,name:r.name||null,since:r.blocked}))};
   },
   // Declining needs no adult confirmation: refusing is always allowed.

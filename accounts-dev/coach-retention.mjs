@@ -124,7 +124,9 @@ export function createCoachRetention({db,now,q,atomic,valid,uuid,date,historySco
    effective:row.effective,applicableFrom:row.effective,lastPlannedDate:dates.at(-1)||null,remainingVisits:dates.filter(d=>d>=day).length,
    acceptedAt:row.accepted,endedAt:row.ended,reason:row.reason,sourceCommit:row.source,manifestDigest:row.digest,
    ...(plan.manifest?.coachAmendment?{amendment:{from:plan.manifest.coachAmendment.from,reason:plan.manifest.coachAmendment.reason}}:{}),
-   continuedFrom:row.continued_from||null,continuedUntil:row.continued_until||null,continuedAt:row.continued_at||null,...(clashes.length?{continuationConflicts:clashes}:{}),integrity:'verified',ownership:'athlete',coachAccess:'none'};
+   continuedFrom:row.continued_from||null,continuedUntil:row.continued_until||null,continuedAt:row.continued_at||null,
+   // Planned workouts from today inside the part the athlete chose to follow.
+   ...(row.continued_from?{continuedRemaining:dates.filter(d=>d>=day&&d>=row.continued_from&&(!row.continued_until||d<=row.continued_until)).length}:{}),...(clashes.length?{continuationConflicts:clashes}:{}),integrity:'verified',ownership:'athlete',coachAccess:'none'};
  };
  // A damaged record: only what the row itself states, nothing from its content.
  const damaged=row=>({id:row.id,relationship:row.scope,effective:date(row.effective)?row.effective:null,acceptedAt:row.accepted,endedAt:row.ended,reason:row.reason,integrity:'failed',ownership:'athlete',coachAccess:'none'});

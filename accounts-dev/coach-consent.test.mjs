@@ -14,7 +14,7 @@ test('an athlete can decline an invitation, block a team without the coach being
   let mine=(await end(fighter,'invitations-mine',{})).body;
   assert.deepEqual(mine.invitations.map(i=>i.name).sort(),['Persistent Team','Polite Team']);assert.deepEqual(mine.blocked,[]);
   // The invitation says what joining shares before any consent is given.
-  assert.deepEqual(mine.invitations[0].joiningShares,['a roster entry','the programmes this coach proposes to you']);assert.deepEqual(mine.invitations[0].askedEachTime,['workout reports','workout results']);
+  assert.deepEqual(mine.invitations[0].joiningShares,['your place on the team roster','the programmes this coach proposes to you']);assert.deepEqual(mine.invitations[0].askedEachTime,['workout reports','workout results']);
   assert.equal((await end(fighter,'sharing-mine',{})).body.pendingInvitations,2);
   // Plain decline: gone, and the same coach may ask again.
   assert.deepEqual((await end(fighter,'invitation-decline',{team:polite,block:false,confirm:true})).body,{declined:true,blocked:false});
@@ -154,6 +154,7 @@ test('a continuation can carry an end date, be moved or undone before it starts,
   // An explicit end date before the clash is accepted: 4 January to 1 February is nine visits.
   const ok=await end(fighter,'retained-continue',{id:kept.id,from:'2027-01-04',until:'2027-02-01',confirm:true});
   assert.equal(ok.status,200);assert.equal(ok.body.from,'2027-01-04');assert.equal(ok.body.until,'2027-02-01');assert.equal(ok.body.remainingVisits,9);assert.equal(ok.body.continuationConflicts,undefined);
+  assert.equal((await end(fighter,'retained-mine',{})).body.plans[0].continuedRemaining,9);
   // The same request repeats safely; the same start with a different end is a different request.
   assert.equal((await end(fighter,'retained-continue',{id:kept.id,from:'2027-01-04',until:'2027-02-01',confirm:true})).body.replayed,true);
   assert.equal((await end(fighter,'retained-continue',{id:kept.id,from:'2027-01-04',confirm:true})).status,409);
@@ -174,6 +175,8 @@ test('a continuation can carry an end date, be moved or undone before it starts,
   assert.deepEqual((await end(fighter,'retained-cancel',{id:kept.id,confirm:true})).body,{cancelled:true,started:true,replayed:false,continuedFrom:today,continuedUntil:today});
   assert.deepEqual((await end(fighter,'retained-cancel',{id:kept.id,confirm:true})).body,{cancelled:true,started:true,replayed:true,continuedFrom:today,continuedUntil:today});
   const after=(await end(fighter,'retained-mine',{})).body.plans[0];assert.equal(after.continuedFrom,today);assert.equal(after.continuedUntil,today);
+  // The list counts only the part the athlete chose: here, today's workout at most, never the whole remainder.
+  assert.ok(after.continuedRemaining<=1);assert.ok(after.remainingVisits>after.continuedRemaining);
   // History: one entry per real change, none for replays or refusals. No coach learned any of it.
   const actions=(await end(fighter,'history-mine',{})).body.entries.map(e=>e.action).filter(a=>a.startsWith('retained-plan'));
   assert.deepEqual(actions.sort(),['retained-plan-continuation-cancelled','retained-plan-continuation-cancelled','retained-plan-continued','retained-plan-continued','retained-plan-rescheduled']);
