@@ -41,7 +41,7 @@ it('short engine setup reviews real aerobic minutes, requires acceptance of no d
  fireEvent.change(screen.getByLabelText('Main training priority'),{target:{value:'engine'}});
  fireEvent.click(screen.getByRole('button',{name:'FULL GYM — REVIEW EQUIPMENT'}));expect(screen.getByRole('button',{name:'PREVIEW MY PLAN'})).toBeDisabled();fireEvent.click(screen.getByLabelText(/I confirm the selected equipment/));fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
  const preview=within(screen.getByRole('region',{name:'Your training preview'}));
- expect(preview.getByText(/14 min easy aerobic work, and 0 min interval work per week/)).toBeTruthy();
+ expect(preview.getByText(/12 min easy aerobic work, and 0 min interval work per week/)).toBeTruthy();
  expect(preview.getByText(/limited engine emphasis/)).toBeTruthy();
  fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.click(preview.getByRole('checkbox',{name:'Accept this limited training emphasis'}));fireEvent.click(preview.getByRole('button',{name:'CONFIRM PROGRAMME'}));

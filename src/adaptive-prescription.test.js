@@ -33,9 +33,9 @@ describe('adult adaptive programme: explicit prescription development',()=>{
 describe('actual constrained emphasis audit corrections',()=>{
  const weekly=w=>{const b=w.sessions.flatMap(s=>s.blocks);return {strength:b.filter(x=>['strength','accessory'].includes(x.kind)).reduce((n,x)=>n+x.sets,0),easy:b.filter(x=>x.kind==='aerobic').reduce((n,x)=>n+x.minutes,0),intervalWork:b.filter(x=>x.intervals).reduce((n,x)=>n+x.intervals.count*x.intervals.workSeconds/60,0),power:b.filter(x=>x.kind==='power').reduce((n,x)=>n+x.sets,0)};};
  it('delivers actual conditioning in both 2x30 and 3x30 engine plans, keeps three foundational movement patterns and prescribed time/rest',()=>{
-  for(const [days,expected] of [[['mon','thu'],{strength:6,easy:14,intervalWork:0,power:0}],[['mon','wed','fri'],{strength:6,easy:24,intervalWork:6,power:0}]]){
+  for(const [days,expected] of [[['mon','thu'],{strength:6,easy:12,intervalWork:0,power:0}],[['mon','wed','fri'],{strength:6,easy:22,intervalWork:6,power:0}]]){
    const p=createAdaptivePrescription(input({days,minutes:30,experience:'experienced',priority:'engine'}));
-   for(const w of p.weeks){if(w.phase!=='recovery')expect(weekly(w)).toEqual(expected);else{expect(weekly(w).intervalWork).toBe(0);expect(weekly(w).easy).toBeLessThan(expected.easy+expected.intervalWork);expect(w.sessions.flatMap(s=>s.blocks).filter(b=>b.effort.method==='rir').every(b=>b.effort.min>=4&&b.progression==='hold')).toBe(true);}
+   for(const w of p.weeks){if(w.phase!=='recovery')expect(weekly(w)).toEqual(expected);else{expect(weekly(w).intervalWork).toBe(0);expect(weekly(w).easy).toBeLessThanOrEqual(expected.easy+expected.intervalWork);expect(w.sessions.flatMap(s=>s.blocks).filter(b=>b.effort.method==='rir').every(b=>b.effort.min>=4&&b.progression==='hold')).toBe(true);}
     for(const s of w.sessions){expect(s.plannedMinutes).toBeLessThanOrEqual(30);expect(s.plannedMinutes).toBe(s.warmUpMinutes+s.coolDownMinutes+s.setupBufferMinutes+s.blocks.reduce((n,b)=>n+b.minutes,0));expect(s.warmUpMinutes).toBe(5);expect(s.coolDownMinutes).toBe(3);expect(s.setupBufferMinutes).toBe(2);
      if(s.kind.startsWith('full-body')){const patterns=s.blocks.map(b=>b.pattern);expect(patterns).toContain('push');expect(patterns).toContain('pull');expect(patterns.some(x=>['squat','hinge'].includes(x))).toBe(true);expect(s.blocks.some(b=>b.kind==='aerobic'&&b.minutes>=6)).toBe(true);expect(s.blocks.filter(b=>b.sets).every(b=>b.restSeconds>=60)).toBe(true);}
     }
@@ -43,13 +43,13 @@ describe('actual constrained emphasis audit corrections',()=>{
    expect(focusDelivery(p).limited).toBe(days.length===2);expect(focusDelivery(p).stats).toContain(expected.easy+' min easy aerobic work');
   }
   const novice=createAdaptivePrescription(input({minutes:30,priority:'engine',experience:'new',equipment:['dumbbells','bench-adjustable','space','outdoor-route']}));
-  expect(weekly(novice.weeks[0])).toEqual({strength:6,easy:14,intervalWork:0,power:0});expect(focusDelivery(novice).limited).toBe(true);
+  expect(weekly(novice.weeks[0])).toEqual({strength:6,easy:12,intervalWork:0,power:0});expect(focusDelivery(novice).limited).toBe(true);
  });
  it('reports actual balanced/strength/physique deficits without inventing conditioning, movements or selected-area work',()=>{
   const missing=createAdaptivePrescription(input({priority:'balanced',experience:'new',minutes:30,equipment:[]}));
   expect(focusDelivery(missing)).toMatchObject({kind:'balanced',limited:true});expect(focusDelivery(missing).text).toMatch(/Foundational gym strength work is missing.*pull/);expect(focusDelivery(missing).stats).toMatch(/0 min easy aerobic work/);
   const strength=createAdaptivePrescription(input({priority:'strength',experience:'new',minutes:30,equipment:[]}));expect(focusDelivery(strength).limited).toBe(true);
-  const physique=createAdaptivePrescription(input({priority:'physique',experience:'new',minutes:30,equipment:['dumbbells','bench-adjustable','space'],physiqueFocus:['core']}));expect(focusDelivery(physique).text).toMatch(/Selected physique emphasis.*core/);
+  const physique=createAdaptivePrescription(input({priority:'physique',experience:'new',minutes:30,equipment:['dumbbells','bench-adjustable','space'],physiqueFocus:['core']}));expect(focusDelivery(physique).text).toMatch(/Direct trunk work: 2 sets per loading week/);expect(focusDelivery(physique).limited).toBe(false);
  });
  it('withholds all dedicated power on or adjacent to hard combat even if intended gym role was moderate',()=>{
   const combat={mon:'hard',wed:'hard',sat:'hard',fri:'moderate'},days=['mon','tue','thu','sat'];

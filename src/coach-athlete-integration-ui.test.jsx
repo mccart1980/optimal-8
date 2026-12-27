@@ -86,6 +86,7 @@ it('actual Coach Mode authors and proposes an exact reviewed personalised progra
   fireEvent.click(pane.getByRole('button',{name:'NO ADDITIONAL COMBAT TRAINING'}));change('Tuesday combat workload','hard');
   fireEvent.click(pane.getByRole('button',{name:'PREVIEW PERSONALISED PROGRAMME'}));
   const propose=await pane.findByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'});expect(propose).toBeDisabled();
+  fireEvent.click(pane.getByText('Preview assigned workouts'));expect(pane.getAllByText(/Preparation included in the planned time/).length).toBeGreaterThan(0);expect(pane.getAllByText(/Easy marching or walking in a clear space; raise/).length).toBeGreaterThan(0);
   expect((await api.coachAssignments(athlete.token)).assignments).toHaveLength(0);
   const limit=pane.getByRole('checkbox',{name:/I understand the selected focus/});
   click(/I reviewed this exact programme/);expect(propose).toBeDisabled();fireEvent.click(limit);expect(propose).toBeEnabled();
@@ -94,7 +95,7 @@ it('actual Coach Mode authors and proposes an exact reviewed personalised progra
   change('Monday time','30');fireEvent.click(pane.getByRole('button',{name:'PREVIEW PERSONALISED PROGRAMME'}));
   const again=await pane.findByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'});click(/I understand the selected focus/);click(/I reviewed this exact programme/);fireEvent.click(again);
   await waitFor(async()=>expect((await api.coachAssignments(athlete.token)).assignments).toHaveLength(1));
-  const saved=(await api.coachAssignments(athlete.token)).assignments[0];expect(saved.accepted).toBeNull();expect(saved.plan.minutes).toEqual({mon:30,thu:60});expect(saved.plan.manifest.profile.combat.tue).toBe('hard');expect(saved.plan.sessions).toHaveLength(24);
+  const saved=(await api.coachAssignments(athlete.token)).assignments[0];expect(saved.accepted).toBeNull();expect(saved.plan.minutes).toEqual({mon:30,thu:60});expect(saved.plan.manifest.profile.combat.tue).toBe('hard');expect(saved.plan.sessions).toHaveLength(24);expect(saved.plan.manifest.preparationSchema).toBe(1);expect(saved.plan.sessions.every(s=>s.warmUpSteps.reduce((n,x)=>n+x.minutes,0)===s.warmUpMinutes)).toBe(true);
   expect(p.disk()['o8s-adaptive-ledger']).toBeUndefined();
   expect(JSON.parse(p.disk()['o8s-log']).old.sets[0].w).toBe('20');
   // Separate fictional athlete device: accept, select and explicitly apply

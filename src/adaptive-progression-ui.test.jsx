@@ -16,5 +16,7 @@ it('requires an athlete-confirmed available increment for a small-load recommend
  expect(region.getByText(/Top-range sets logged at 10 kg/)).toBeTruthy();expect(region.queryByText(/Suggested starting load/)).toBeNull();
  fireEvent.change(increment,{target:{value:'2.5'}});expect(region.queryByText(/Suggested starting load/)).toBeNull();
  fireEvent.change(increment,{target:{value:'.5'}});await waitFor(()=>expect(region.getByText(/Suggested starting load: 10.5 kg/)).toBeTruthy());
+ const card=within(increment.closest('article'));expect(screen.getByText(/Easy marching or walking in a clear space; raise/)).toBeTruthy();expect(card.getByText(/Before work sets: 180s preparation included/)).toBeTruthy();
+ fireEvent.click(card.getByRole('button',{name:/LOG .* SETS/}));const prep=card.getByLabelText('Before work sets');expect(within(prep).getByText(/6 easy reps · 90s including recovery/)).toBeTruthy();expect(within(prep).getByText(/Do not log preparation as work sets/)).toBeTruthy();
  expect(l.sessions[s.id].sets).toEqual({});expect(onChange).toHaveBeenCalledTimes(1);
 });

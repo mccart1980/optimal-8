@@ -1,4 +1,5 @@
 import React,{useState} from 'react';
+import {WarmUpGuide,RampGuide} from './adaptive-preparation-ui.jsx';
 import {Note,C,RAD} from './ui.jsx';
 import {verifiedCoachManifest} from './coach-manifest-contract.js';
 import {equipmentLabel,LEGACY_BENCH_WARNING} from './adaptive-catalog.js';
@@ -13,6 +14,6 @@ export function CoachManifestPreview({plan}){
  <Note>{sessions.length} dated sessions · {typeof plan.minutes==='number'?plan.minutes+' min per visit':plan.days.map(d=>d.toUpperCase()+' '+plan.minutes[d]+' min').join(' · ')}</Note>
  {!full?<Note>This older version shows the shared calendar only, not a complete runnable prescription.</Note>:<><Note>Full version {full.version} · {full.manifest.profile.experience==='new'?'New to this training':full.manifest.profile.experience==='some'?'Some experience':'Experienced'} · {full.priority}</Note>{Object.entries(full.manifest.profile.combat).some(([,v])=>v!=='none')?<Note>Additional sport: {Object.entries(full.manifest.profile.combat).filter(([,v])=>v!=='none').map(([d,v])=>d.toUpperCase()+' '+v).join(' · ')}</Note>:null}</>}
  <label>Preview week<select aria-label="Preview assigned programme week" style={{display:'block',width:'100%',minHeight:48,fontSize:16,color:C.chalk,background:C.raise,border:'1px solid '+C.line,borderRadius:RAD.s}} value={week} onChange={e=>setWeek(Number(e.target.value))}>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>Week {i+1}</option>)}</select></label>
- {sessions.filter(s=>s.week===week).map(s=><article key={s.id} style={{border:'1px solid '+C.line,borderRadius:RAD.s,padding:10,marginTop:8}}><strong>{s.date} · {s.plannedMinutes} minutes</strong>{s.warmUpMinutes?<Note>Warm up {s.warmUpMinutes} min</Note>:null}{s.blocks.map(b=><div key={b.id}><strong>{b.variant||b.library}</strong><Note>{format(b)}{b.cue?' · '+b.cue:''}{b.effort?.method==='rir'?'; leave '+b.effort.min+'–'+b.effort.max+' reps in reserve':''}</Note></div>)}{s.coolDownMinutes?<Note>Cool down {s.coolDownMinutes} min · setup {s.setupBufferMinutes} min</Note>:null}{s.warnings?.map(w=><Note key={w}>{w}</Note>)}</article>)}
+ {sessions.filter(s=>s.week===week).map(s=><article key={s.id} style={{border:'1px solid '+C.line,borderRadius:RAD.s,padding:10,marginTop:8}}><strong>{s.date} · {s.plannedMinutes} minutes</strong>{s.warmUpMinutes?<WarmUpGuide session={s}/>:null}{s.blocks.map(b=><div key={b.id}><strong>{b.variant||b.library}</strong><Note>{format(b)}{b.cue?' · '+b.cue:''}{b.effort?.method==='rir'?'; leave '+b.effort.min+'–'+b.effort.max+' reps in reserve':''}</Note><RampGuide block={b}/></div>)}{s.coolDownMinutes?<Note>Cool down {s.coolDownMinutes} min · setup {s.setupBufferMinutes} min</Note>:null}{s.warnings?.map(w=><Note key={w}>{w}</Note>)}</article>)}
  </details></>;
 }
