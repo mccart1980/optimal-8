@@ -26,6 +26,10 @@ jobs:
       - run: npm ci
       - name: Test sensor diagnostics and unaffected Apple Health and measurements
         run: npx vitest run src/performance-lab src/native-health.test.jsx src/measurement-options.test.jsx --maxWorkers=2
+      - name: Test pure Swift workout strap accumulator
+        run: |
+          swiftc ios/App/App/FighterWorkoutHeartRateProof.swift native-proof/workout-hr/main.swift -o "$RUNNER_TEMP/workout-hr-proof"
+          "$RUNNER_TEMP/workout-hr-proof"
       - name: Compile development-only native bundle
         env:
           VITE_FIGHTER_PERFORMANCE_LAB: 'true'
@@ -41,6 +45,7 @@ jobs:
           APP="$RUNNER_TEMP/fighter-lab/Build/Products/Debug-iphonesimulator/App.app"
           test -d "$APP/PlugIns/TimerWidget.appex"
           /usr/libexec/PlistBuddy -c 'Print NSBluetoothAlwaysUsageDescription' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print UIBackgroundModes' "$APP/Info.plist" | grep -q bluetooth-central
           grep -q 'Performance Lab' "$APP"/public/assets/*.js
           tail -n 8 "$RUNNER_TEMP/xcode.log"
       - name: Launch real simulator without requesting Bluetooth or health access

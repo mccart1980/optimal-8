@@ -1,0 +1,171 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 60;
+    objects = {
+
+/* Begin PBXBuildFile section */
+        A10000000000000000000001 /* WatchProofApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001; };
+        A10000000000000000000002 /* WatchWorkoutDiagnostic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002; };
+        A10000000000000000000003 /* HeartRatePacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+        A20000000000000000000001 /* WatchProofApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchProofApp.swift; sourceTree = "<group>"; };
+        A20000000000000000000002 /* WatchWorkoutDiagnostic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutDiagnostic.swift; sourceTree = "<group>"; };
+        A20000000000000000000003 /* HeartRatePacket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRatePacket.swift; sourceTree = "<group>"; };
+        A20000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+        A20000000000000000000005 /* WatchProof.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WatchProof.entitlements; sourceTree = "<group>"; };
+        A20000000000000000000006 /* FighterWatchProof.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FighterWatchProof.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+        A30000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+        A40000000000000000000001 = {
+            isa = PBXGroup;
+            children = (A40000000000000000000002, A40000000000000000000003);
+            sourceTree = "<group>";
+        };
+        A40000000000000000000002 /* WatchProof */ = {
+            isa = PBXGroup;
+            children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005);
+            path = WatchProof;
+            sourceTree = "<group>";
+        };
+        A40000000000000000000003 /* Products */ = {
+            isa = PBXGroup;
+            children = (A20000000000000000000006);
+            name = Products;
+            sourceTree = "<group>";
+        };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+        A50000000000000000000001 /* FighterWatchProof */ = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = A90000000000000000000002;
+            buildPhases = (A60000000000000000000001, A30000000000000000000001, A70000000000000000000001);
+            buildRules = ();
+            dependencies = ();
+            name = FighterWatchProof;
+            productName = FighterWatchProof;
+            productReference = A20000000000000000000006;
+            productType = "com.apple.product-type.application";
+        };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+        A50000000000000000000002 /* Project object */ = {
+            isa = PBXProject;
+            attributes = {
+                BuildIndependentTargetsInParallel = YES;
+                LastSwiftUpdateCheck = 1600;
+                LastUpgradeCheck = 1600;
+                TargetAttributes = {
+                    A50000000000000000000001 = {
+                        CreatedOnToolsVersion = 16.0;
+                        SystemCapabilities = {
+                            com.apple.HealthKit = { enabled = 1; };
+                            com.apple.BackgroundModes = { enabled = 1; };
+                        };
+                    };
+                };
+            };
+            buildConfigurationList = A90000000000000000000001;
+            compatibilityVersion = "Xcode 15.0";
+            developmentRegion = en;
+            hasScannedForEncodings = 0;
+            knownRegions = (en, Base);
+            mainGroup = A40000000000000000000001;
+            productRefGroup = A40000000000000000000003;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (A50000000000000000000001);
+        };
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+        A60000000000000000000001 /* Sources */ = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+        A70000000000000000000001 /* Resources */ = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+        A80000000000000000000001 /* Debug project */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGNING_ALLOWED = NO;
+                SDKROOT = watchos;
+                SWIFT_VERSION = 5.0;
+                WATCHOS_DEPLOYMENT_TARGET = 10.0;
+            };
+            name = Debug;
+        };
+        A80000000000000000000002 /* Release project */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGNING_ALLOWED = NO;
+                SDKROOT = watchos;
+                SWIFT_VERSION = 5.0;
+                WATCHOS_DEPLOYMENT_TARGET = 10.0;
+            };
+            name = Release;
+        };
+        A80000000000000000000003 /* Debug target */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGNING_ALLOWED = NO;
+                CODE_SIGN_ENTITLEMENTS = WatchProof/WatchProof.entitlements;
+                GENERATE_INFOPLIST_FILE = NO;
+                INFOPLIST_FILE = WatchProof/Info.plist;
+                PRODUCT_BUNDLE_IDENTIFIER = com.optimalfighter.training.watchproof;
+                PRODUCT_NAME = FighterWatchProof;
+                SUPPORTED_PLATFORMS = "watchos watchsimulator";
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                TARGETED_DEVICE_FAMILY = 4;
+                SKIP_INSTALL = NO;
+            };
+            name = Debug;
+        };
+        A80000000000000000000004 /* Release target */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGNING_ALLOWED = NO;
+                CODE_SIGN_ENTITLEMENTS = WatchProof/WatchProof.entitlements;
+                GENERATE_INFOPLIST_FILE = NO;
+                INFOPLIST_FILE = WatchProof/Info.plist;
+                PRODUCT_BUNDLE_IDENTIFIER = com.optimalfighter.training.watchproof;
+                PRODUCT_NAME = FighterWatchProof;
+                SUPPORTED_PLATFORMS = "watchos watchsimulator";
+                SWIFT_OPTIMIZATION_LEVEL = "-O";
+                TARGETED_DEVICE_FAMILY = 4;
+                SKIP_INSTALL = NO;
+            };
+            name = Release;
+        };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+        A90000000000000000000001 /* Build configuration list for project */ = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000001, A80000000000000000000002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+        A90000000000000000000002 /* Build configuration list for target */ = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000003, A80000000000000000000004); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+/* End XCConfigurationList section */
+    };
+    rootObject = A50000000000000000000002;
+}

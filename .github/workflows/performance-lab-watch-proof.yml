@@ -1,0 +1,61 @@
+name: Performance Lab unsigned Watch proof
+on:
+  push:
+    branches: [fighter-performance-lab-development]
+    paths:
+      - 'ios/PerformanceLabWatchProof/**'
+      - '.github/workflows/performance-lab-watch-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: performance-lab-watch-proof
+  cancel-in-progress: false
+jobs:
+  watch-unsigned:
+    if: github.repository == 'mccart1980/optimal-8' && github.ref == 'refs/heads/fighter-performance-lab-development'
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select Xcode and run the exact app packet contract against synthetic samples
+        run: |
+          set -euo pipefail
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -version
+          echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          xcrun swiftc ios/PerformanceLabWatchProof/WatchProof/HeartRatePacket.swift ios/PerformanceLabWatchProof/Tests/main.swift -o "$RUNNER_TEMP/watch-packet-proof"
+          "$RUNNER_TEMP/watch-packet-proof"
+      - name: Build actual unsigned watchOS diagnostic app
+        run: |
+          set -euo pipefail
+          xcodebuild -showsdks
+          xcodebuild -project ios/PerformanceLabWatchProof/WatchProof.xcodeproj -scheme FighterWatchProof -configuration Debug -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' -derivedDataPath "$RUNNER_TEMP/fighter-watch-proof" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/watch-xcode.log" 2>&1 || { tail -n 150 "$RUNNER_TEMP/watch-xcode.log"; exit 1; }
+          APP="$RUNNER_TEMP/fighter-watch-proof/Build/Products/Debug-watchsimulator/FighterWatchProof.app"
+          test -f "$APP/FighterWatchProof"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = 'com.optimalfighter.training.watchproof'
+          test "$(/usr/libexec/PlistBuddy -c 'Print WKApplication' "$APP/Info.plist")" = 'true'
+          test "$(/usr/libexec/PlistBuddy -c 'Print WKWatchOnly' "$APP/Info.plist")" = 'true'
+          test "$(/usr/libexec/PlistBuddy -c 'Print WKBackgroundModes:0' "$APP/Info.plist")" = 'workout-processing'
+          /usr/libexec/PlistBuddy -c 'Print NSHealthShareUsageDescription' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print NSHealthUpdateUsageDescription' "$APP/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print com.apple.developer.healthkit' ios/PerformanceLabWatchProof/WatchProof/WatchProof.entitlements)" = true
+          tail -n 8 "$RUNNER_TEMP/watch-xcode.log"
+      - name: Launch unsigned app in available Watch simulator without starting a workout
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/fighter-watch-proof/Build/Products/Debug-watchsimulator/FighterWatchProof.app"
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next((x["udid"] for k,v in sorted(d.items(),reverse=True) for x in v if x.get("isAvailable") and "watchOS" in k),""))')"
+          if [ -z "$DEVICE" ]; then
+            echo "::warning::No Watch simulator runtime or available device on this runner. App compiled; simulator launch not verified."
+            exit 0
+          fi
+          trap 'xcrun simctl shutdown "$DEVICE" || true' EXIT
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP"
+          xcrun simctl launch "$DEVICE" com.optimalfighter.training.watchproof
+          sleep 3
+          xcrun simctl terminate "$DEVICE" com.optimalfighter.training.watchproof
+          echo 'PASS: unsigned diagnostic launch; no Health authorization or workout was requested. Physical HR and background behavior remain unverified.'
