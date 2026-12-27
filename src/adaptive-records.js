@@ -15,8 +15,24 @@ export function logAdaptiveSet(ledger,id,{exerciseId,index,kg=null,reps=null,rir
 }
 export function logAdaptiveBlock(ledger,id,{exerciseId,seconds,completed=false}){
  const r=record(ledger,id),b=findBlock(r,exerciseId);
+ if(b.intervals)throw Error('Log each actual work and recovery interval.');
  if(b.sets||!Number.isFinite(seconds)||seconds<=0||seconds>7200||typeof completed!=='boolean')throw Error('Record actual elapsed time for a timed block.');
  return saveRecord(ledger,id,{...r,blocks:{...r.blocks,[exerciseId]:{seconds,completed}}});
+}
+// Each row records self-reported actual work and recovery. Elapsed clock
+// time is not proof of activity, and completing a timer never writes a log.
+export function logAdaptiveInterval(ledger,id,{exerciseId,index,workSeconds,recoverySeconds,completed=true}){
+ const r=record(ledger,id),b=findBlock(r,exerciseId),rx=b.intervals;
+ const valid=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
+ if(!rx||!valid(index,0,rx.count-1)||!valid(workSeconds,1,3600)||!valid(recoverySeconds,0,3600)||index===rx.count-1&&recoverySeconds!==0||typeof completed!=='boolean')throw Error('Enter actual work and recovery seconds for this interval.');
+ const previous=r.blocks[exerciseId];
+ const legacyElapsed=previous?.legacyElapsed||(previous&&!previous.intervals?{seconds:previous.seconds,completed:previous.completed}:null);
+ const rows={...(previous?.intervals||{}),[index]:{index,workSeconds,recoverySeconds,completed}};
+ const seconds=Object.values(rows).reduce((n,v)=>n+v.workSeconds+v.recoverySeconds,0);
+ if(seconds>7200)throw Error('Recorded interval time exceeds two hours.');
+ const all=Array.from({length:rx.count},(_,i)=>rows[i]).every(v=>v?.completed);
+ const metPrescription=all&&Array.from({length:rx.count},(_,i)=>rows[i]).every((v,i)=>v.workSeconds>=rx.workSeconds&&(i===rx.count-1||v.recoverySeconds>=rx.restSeconds));
+ return saveRecord(ledger,id,{...r,blocks:{...r.blocks,[exerciseId]:{seconds,completed:all,intervals:rows,metPrescription,...(legacyElapsed?{legacyElapsed}:null)}}});
 }
 export function stopAdaptiveSession(ledger,id,reason){
  const r=record(ledger,id);if(!['fatigue','pain','illness','time','other'].includes(reason))throw Error('Choose a reason for stopping.');
@@ -26,7 +42,7 @@ export function completeAdaptiveSession(ledger,id){
  const r=record(ledger,id);
  for(const b of r.dose.blocks){
   if(b.sets){for(let i=0;i<b.sets;i++)if(!r.sets[b.id+':'+i]?.completed)throw Error('Some prescribed sets are not logged.');}
-  else if(!r.blocks[b.id]?.completed)throw Error('Some prescribed timed blocks are not logged.');
+  else if(!r.blocks[b.id]?.completed||b.intervals&&!r.blocks[b.id]?.intervals)throw Error('Some prescribed timed blocks or intervals are not logged.');
  }
  return saveRecord(ledger,id,{...r,status:'completed'});
 }

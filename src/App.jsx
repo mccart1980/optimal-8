@@ -41,6 +41,7 @@ import { workoutSummary, isoPlus } from "./summary.js";
 import { parseFighterBackup } from "./backup-check.js";
 import { NativeAccountPanel } from "./native-account-ui.jsx";
 import {useAdaptiveAthlete,AdaptiveAthleteSetup,AdaptiveAthleteToday,AdaptiveProgressPanel} from "./adaptive-athlete-ui.jsx";
+import {adaptiveClockSteps,adaptiveTimerPreset} from "./adaptive-timing.js";
 import {adaptiveCalendarDay} from "./adaptive-calendar.js";
 import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
@@ -495,6 +496,7 @@ function steps(kind, o) {
   /* the steady pace between a round's bursts: shown as a rest, timed and sounded as part of the round */
   const Rin = (l, s, c) => S.push({ l, s, t: "r", c, inR: true });
   o = o || {};
+  if (kind === "adaptive-work" || kind === "adaptive-interval") return adaptiveClockSteps(kind,o);
   if (kind === "sim") { const r = o.rounds || 6, rest = o.rest == null ? 60 : o.rest;
     for (let i = 1; i <= r; i++) { if (o.arms) { W("RD " + i + " · MIN 1 — ASSAULT BIKE, ARMS ONLY", 60, "Feet on the pegs."); W("RD " + i + " · MIN 2 — ASSAULT BIKE, ARMS AND LEGS", 60, "Feet back on the pedals."); }
       else { W("RD " + i + " · MIN 1 — SKIERG", 60); W("RD " + i + " · MIN 2 — ASSAULT BIKE", 60); }
@@ -1351,7 +1353,7 @@ const TESTS = [
    ================================================================ */
 
 /* Timed boxing rounds and guided circuits get the recorded bell at each work/recovery boundary. */
-export const BELL_KINDS = ["sim", "csim", "ergrounds", "pressure", "circuit"];
+export const BELL_KINDS = ["sim", "csim", "ergrounds", "pressure", "circuit", "adaptive-interval"];
 /* a timer's parts, for the tests that walk every second of one */
 export const timerSteps = (kind, o) => steps(kind, o);
 /* a part's name is said this long after its sound: after the bell, never over it. An iPhone turns
@@ -4925,6 +4927,16 @@ export default function App() {
     T.start({ kind: "rest", opt: { secs }, title: test ? "REST TIMER TEST" : "REST BETWEEN SETS",soundTest:!!test&&import.meta.env.MODE==="native" });
     if (test) T.setOpen(true);
   };
+  const openAdaptiveClock=(block,sessionId)=>{
+    if(T.t&&!T.t.done){T.setOpen(true);return false;}
+    const preset=adaptiveTimerPreset(block,sessionId);if(!preset)return false;
+    stopAudition();T.start(preset);return true;
+  };
+  const openAdaptiveRest=(seconds,sessionId)=>{
+    if(T.t&&!T.t.done){T.setOpen(true);return false;}
+    stopAudition();T.start({kind:"rest",opt:{secs:seconds},title:"REST BETWEEN SETS",restGroup:"adaptive:"+sessionId});return true;
+  };
+  const cancelAdaptiveClock=sessionId=>{if(T.t?.restGroup==="adaptive:"+sessionId)T.close();};
   const todayProps = { openRestClock, openPhysique:import.meta.env.MODE==="native"?()=>{setTab("more");setMoreSub("physique")}:null, macro: shown.macro, week: shown.week, day: shown.day, isToday, shownIso, shownFuture,
     foodRow: isToday ? <FoodRow bud={bud} entries={eatToday} now={nowM} on={openFood} /> : null,
     /* (brief 63) today's budget on Today's FOOD tile and page, but on a day that keeps the set plan */
@@ -5264,7 +5276,7 @@ export default function App() {
         {!loaded ? <Skeleton /> : (
           <Guard at={tab}>
             {adaptiveFlag&&tab==="today"&&!adaptiveState.snapshot?<Note c={C.warn}>{adaptiveState.error||"Loading your flexible training records…"}</Note>:null}
-            {tab==="today"&&adaptiveActive?<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!headOpenOn(season,st.head,dayIso)} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={seconds=>openRestClock(seconds,false)} openSetup={openAdaptiveSetup} view={dayPage==="GYM"?"train":"today"}/>:null}
+            {tab==="today"&&adaptiveActive?<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!headOpenOn(season,st.head,dayIso)} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} view={dayPage==="GYM"?"train":"today"}/>:null}
             {tab === "today" && !adaptiveActive && (!adaptiveFlag||adaptiveState.snapshot) ? (
               <div>
                 {current.pre && !preHome ? <Card ac={C.brass}><Note c={C.brass} s={{ marginTop: 0 }}>Week 1 begins {fmtDate(current.row ? current.row.mon : monOf(current.macro, 1))}</Note></Card> : null}

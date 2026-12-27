@@ -41,7 +41,7 @@ export function beginAdaptiveSession(ledger,date,{today,readiness,medicalHold=fa
  const dose=doseForReadiness(day.session,readiness,{medicalHold});
  return {...ledger,sessions:{...ledger.sessions,[id]:{id,date,plan:day.plan,readiness,dose:clone(dose),sets:{},blocks:{},status:'started'}}};
 }
-export {logAdaptiveSet,logAdaptiveBlock,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-records.js';
+export {logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-records.js';
 export function adaptiveProgression(ledger,exerciseId,targetDate,targetBlock,{readiness='G',increment=2.5}={}){
  requireDate(targetDate);if(targetBlock?.id!==exerciseId)return null;
  const last=Object.values(ledger.sessions).filter(r=>r.date<targetDate&&r.status==='completed'&&r.dose.actualDose==='normal'&&r.dose.blocks.some(b=>b.id===exerciseId)).sort((a,b)=>b.date.localeCompare(a.date))[0];

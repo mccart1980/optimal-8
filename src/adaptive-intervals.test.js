@@ -1,0 +1,23 @@
+import {it,expect} from 'vitest';
+import {emptyAdaptiveLedger,appendAdaptivePlan,beginAdaptiveSession,logAdaptiveInterval,logAdaptiveBlock,completeAdaptiveSession,stopAdaptiveSession} from './adaptive-ledger.js';
+import {validateAdaptiveBackup} from './adaptive-backup-schema.js';
+const input={id:'fixture-athlete',version:1,start:'2026-12-28',age:30,days:['mon','wed','fri','sun'],minutes:60,priority:'engine',experience:'some',equipment:['space','dumbbells','bench','bike','rings'],combat:{}};
+const setup=()=>{const l=appendAdaptivePlan(emptyAdaptiveLedger(),input,{today:input.start,confirmed:true});const s=l.plans[0].weeks[0].sessions.find(s=>s.blocks.some(b=>b.intervals));return {ledger:beginAdaptiveSession(l,s.date,{today:s.date,readiness:'G',cleared:true}),session:s,block:s.blocks.find(b=>b.intervals)};};
+it('logs actual interval work and rest separately, never infers full work from one clock total',()=>{
+ const {ledger,session,block}=setup(),id=session.id,exerciseId=block.id;
+ expect(()=>logAdaptiveBlock(ledger,id,{exerciseId,seconds:600,completed:true})).toThrow(/each actual/);
+ expect(()=>logAdaptiveInterval(ledger,id,{exerciseId,index:99,workSeconds:120,recoverySeconds:120})).toThrow();
+ let partial=logAdaptiveInterval(ledger,id,{exerciseId,index:0,workSeconds:61,recoverySeconds:120});
+ expect(partial.sessions[id].blocks[exerciseId]).toMatchObject({seconds:181,completed:false,metPrescription:false});
+ expect(()=>completeAdaptiveSession(partial,id)).toThrow();
+ expect(validateAdaptiveBackup({schema:1,revision:1,ledger:stopAdaptiveSession(partial,id,'time')})).toBeTruthy();
+ for(let i=1;i<block.intervals.count;i++)partial=logAdaptiveInterval(partial,id,{exerciseId,index:i,workSeconds:120,recoverySeconds:i===block.intervals.count-1?0:120});
+ expect(partial.sessions[id].blocks[exerciseId]).toMatchObject({completed:true,metPrescription:false});
+ const full=logAdaptiveInterval(partial,id,{exerciseId,index:0,workSeconds:120,recoverySeconds:120});
+ expect(full.sessions[id].blocks[exerciseId]).toMatchObject({completed:true,metPrescription:true,seconds:block.minutes*60});
+ expect(validateAdaptiveBackup({schema:1,revision:2,ledger:full})).toBeTruthy();
+ const tampered=structuredClone(full);tampered.sessions[id].blocks[exerciseId].seconds=1;expect(()=>validateAdaptiveBackup({schema:1,revision:2,ledger:tampered})).toThrow();
+ const legacy=structuredClone(full);legacy.sessions[id].blocks[exerciseId]={seconds:60,completed:true};
+ expect(validateAdaptiveBackup({schema:1,revision:2,ledger:legacy})).toBeTruthy();expect(()=>completeAdaptiveSession(legacy,id)).toThrow();
+ const updated=logAdaptiveInterval(legacy,id,{exerciseId,index:0,workSeconds:120,recoverySeconds:120});expect(updated.sessions[id].blocks[exerciseId].legacyElapsed).toEqual({seconds:60,completed:true});expect(validateAdaptiveBackup({schema:1,revision:3,ledger:updated})).toBeTruthy();
+});

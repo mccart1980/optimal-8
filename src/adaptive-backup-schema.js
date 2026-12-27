@@ -1,5 +1,5 @@
 // Pure versioned training backup validation. No Vite/raw file imports.
-import {logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession} from './adaptive-records.js';
+import {logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession} from './adaptive-records.js';
 import {ADAPTIVE_CATALOG,equipmentIds} from './adaptive-catalog.js';
 import {WEEKDAYS,normalizeSchedule} from './adaptive-schedule.js';
 export const ADAPTIVE_ATHLETE_KEY='o8s-adaptive-ledger';
@@ -42,8 +42,19 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
   // Reuse actual log validators; never trust arbitrary keys inside a backup.
   let copy={...ledger,sessions:{[id]:{...r,status:'started',sets:{},blocks:{}}}};
   for(const [k,v] of Object.entries(r.sets)){if(!obj(v)||k!==v.exerciseId+':'+v.index)fail();copy=logAdaptiveSet(copy,id,{...v,kg:v.weight});}
-  for(const [k,v] of Object.entries(r.blocks)){if(!obj(v))fail();copy=logAdaptiveBlock(copy,id,{...v,exerciseId:k});}
-  if(r.status==='completed')completeAdaptiveSession(copy,id);
+  let legacyIntervals=false;
+  for(const [k,v] of Object.entries(r.blocks)){
+   if(!obj(v))fail();const b=dose.blocks.find(x=>x.id===k);if(!b)fail();
+   if(b.intervals&&v.intervals!==undefined){if(!obj(v.intervals)||!Object.keys(v.intervals).length)fail();if(v.legacyElapsed!==undefined){const old=v.legacyElapsed;if(!obj(old)||!Number.isFinite(old.seconds)||old.seconds<=0||old.seconds>7200||typeof old.completed!=='boolean'||Object.keys(old).some(key=>!['seconds','completed'].includes(key)))fail();copy.sessions[id].blocks[k]=old;}for(const [index,row] of Object.entries(v.intervals)){if(!obj(row)||String(row.index)!==index)fail();copy=logAdaptiveInterval(copy,id,{...row,exerciseId:k});}if(!same(copy.sessions[id].blocks[k],v))fail();}
+   else if(b.intervals){if(!Number.isFinite(v.seconds)||v.seconds<=0||v.seconds>7200||typeof v.completed!=='boolean'||Object.keys(v).some(key=>!['seconds','completed'].includes(key)))fail();legacyIntervals=true;copy.sessions[id].blocks[k]=v;}
+   else copy=logAdaptiveBlock(copy,id,{...v,exerciseId:k});
+  }
+  if(r.status==='completed'){
+   if(!legacyIntervals)completeAdaptiveSession(copy,id);
+   else{ // Preserve old aggregate-only completed records, without claiming a verified interval dose.
+    for(const b of dose.blocks){if(b.sets){for(let i=0;i<b.sets;i++)if(!copy.sessions[id].sets[b.id+':'+i]?.completed)fail();}else if(!copy.sessions[id].blocks[b.id]?.completed)fail();}
+   }
+  }
   if(r.status==='stopped'&&!['fatigue','pain','illness','time','other'].includes(r.stopReason))fail();
  }
  return ledger;

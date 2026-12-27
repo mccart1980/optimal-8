@@ -1,10 +1,10 @@
 // Synthetic workout proof only. Uses the same app palette, rest clock,
 // approved exercise clips and ledger as the eventual athlete workflow.
-import React,{useState} from 'react';
+import React,{useState,useEffect} from 'react';
 import {C,FS,RAD,SP,soft} from './ui.jsx';
 import {ShowMe} from './showme.jsx';
 import {STUDIO_UNIFORM} from './studio-uniform.js';
-import {beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-ledger.js';
+import {beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-ledger.js';
 const stack={display:'grid',gap:SP.x3,fontSize:FS.body};
 const button={width:'100%',font:'inherit',minHeight:48,borderRadius:RAD.s,border:'1px solid '+C.ring,padding:SP.x2,color:C.chalk,background:C.raise};
 const primary={...button,background:C.accent,color:C.on,fontWeight:800};
@@ -29,11 +29,30 @@ function TimedEntry({block:b,actual,onSave,readOnly}){
  const [seconds,setSeconds]=useState(actual?.seconds??'');
  return <div style={stack}><p>{b.intervals?`${b.intervals.count} intervals · ${b.intervals.workSeconds}s work / ${b.intervals.restSeconds}s recovery`:`${b.minutes} min planned`}</p>{readOnly?<p>{actual?.completed?`Logged ${actual.seconds}s`:'Not completed'}</p>:<><label>Actual seconds<input aria-label={b.library+' actual seconds'} type="number" style={field} min="1" value={seconds} onChange={e=>setSeconds(e.target.value)}/></label><button type="button" style={primary} onClick={()=>onSave({exerciseId:b.id,seconds:num(seconds),completed:true})}>{actual?.completed?'UPDATE LOGGED BLOCK':'LOG BLOCK'}</button></>}</div>;
 }
-export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,saveBusy=false,athleteGate=null,today=null}){
+function IntervalRow({block:b,index,actual,onSave,readOnly}){
+ const [work,setWork]=useState(actual?.workSeconds??''),[recovery,setRecovery]=useState(actual?.recoverySeconds??'');
+ const last=index===b.intervals.count-1,prefix=b.library+' interval '+(index+1);
+ return <fieldset style={{border:'1px solid '+C.line,borderRadius:RAD.s,padding:SP.x2}}><legend>Interval {index+1} · {b.intervals.workSeconds}s work{last?' · last interval':' / '+b.intervals.restSeconds+'s recovery'}</legend>
+ {readOnly?<p>{actual?.completed?actual.workSeconds+'s work'+(last?'':' · '+actual.recoverySeconds+'s recovery'):'Not logged'}</p>:<>
+  <label>Actual work seconds<input type="number" min="1" step="1" aria-label={prefix+' work seconds'} style={field} value={work} onChange={e=>setWork(e.target.value)}/></label>
+  {last?null:<label>Actual recovery seconds<input type="number" min="0" step="1" aria-label={prefix+' recovery seconds'} style={field} value={recovery} onChange={e=>setRecovery(e.target.value)}/></label>}
+  <button type="button" style={primary} onClick={()=>onSave({exerciseId:b.id,index,workSeconds:num(work),recoverySeconds:last?0:num(recovery),completed:true})}>{actual?.completed?'UPDATE INTERVAL':'LOG INTERVAL'}</button>
+ </>}
+ </fieldset>;
+}
+function IntervalEntry({block,actual,onSave,readOnly}){
+ return <div style={stack}><p>{block.intervals.count} intervals · {block.intervals.workSeconds}s work / {block.intervals.restSeconds}s recovery. Record what you really did; the clock does not log the intervals.</p>{actual&&(!actual.intervals||actual.legacyElapsed)?<p>Earlier elapsed-time log ({actual.legacyElapsed?.seconds??actual.seconds}s) is retained separately and does not verify individual intervals.</p>:null}
+ {Array.from({length:block.intervals.count},(_,i)=><IntervalRow key={i} block={block} index={i} actual={actual?.intervals?.[i]} onSave={onSave} readOnly={readOnly}/>)}
+ {actual?.intervals&&<p role="status">{Object.values(actual.intervals).filter(x=>x.completed).length} of {block.intervals.count} logged. {actual.completed?(actual.metPrescription?'Prescribed work and recovery recorded.':'Actual work differs from prescription and stays in your history.'):'Partial interval log.'}</p>}
+ </div>;
+}
+export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,saveBusy=false,athleteGate=null,today=null,onClock,onCancelClock}){
  const [readiness,setReadiness]=useState(''),[cleared,setCleared]=useState(false),[notice,setNotice]=useState(''),[clip,setClip]=useState(null),[stop,setStop]=useState(''),[open,setOpen]=useState(null),[resumed,setResumed]=useState(false);
  const actual=ledger.sessions[session.id],closed=actual&&actual.status!=='started',real=athleteGate!==null;
  const rank={G:0,Y:1,R:2},allowed=!real||athleteGate.cleared===true&&today===session.date&&rank[athleteGate.level]!==undefined&&(!actual||rank[athleteGate.level]<=rank[actual.readiness]);
  const writable=resumed&&allowed;
+ useEffect(()=>{if(real&&!allowed)onCancelClock?.(session.id);},[real,allowed,session.id]);
+ const startClock=b=>{if(writable&&onClock?.(b,session.id)===false)setNotice('An existing timer is open. Finish or close it before starting another.');};
  const localBusy=React.useRef(false);const operate=async fn=>{if(localBusy.current||saveBusy)return false;localBusy.current=true;try{const next=fn(ledger);await onChange(next);setNotice('');return true;}catch(e){setNotice(e.message);return false;}finally{localBusy.current=false;}};
  const start=async()=>{if(real&&!allowed)return;if(await operate(l=>beginAdaptiveSession(l,session.date,real?{today,readiness:athleteGate.level,cleared:athleteGate.cleared,medicalHold:!athleteGate.cleared}:{today:session.date,readiness,cleared})))setResumed(true);};
  const date=actual?.date||session.date;
@@ -43,10 +62,11 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
   {real&&!closed&&(!actual||!writable)?<div style={stack}><p>{athleteGate.reason}{actual&&!allowed?" Stop and retain your earlier work if readiness worsened.":""}</p><button type="button" style={primary} disabled={!allowed||saveBusy} onClick={start}>{actual?"RESUME WORKOUT":"START WORKOUT"}</button></div>:null}
   {!real&&!closed&&(!actual||!resumed)?<div style={stack}><label>Simulated readiness<select style={field} value={readiness} onChange={e=>setReadiness(e.target.value)}><option value="">Choose readiness</option>{Object.entries(readLabel).map(([value,name])=><option key={value} value={value}>{name}</option>)}</select></label><label><input type="checkbox" checked={cleared} onChange={e=>setCleared(e.target.checked)}/>Simulate clearance from the app safety pathway</label><button type="button" style={primary} disabled={!readiness||!cleared||saveBusy} onClick={start}>{actual?'RESUME TEST WORKOUT':'START TEST WORKOUT'}</button>{actual&&<p>Previous dose: {actual.dose.actualDose}. A worse readiness selection cannot resume the earlier dose.</p>}</div>:null}
   {actual&&<><p role="status">Recorded dose: {actual.dose.actualDose} · {actual.status}</p>{actual.dose.note&&<p>{actual.dose.note}</p>}<p>Warm up: {actual.dose.warmUpMinutes} minutes.</p>
-   {actual.dose.blocks.map(b=><article key={b.id} style={{border:'1px solid '+C.line,borderRadius:RAD.m,padding:SP.x3}}><h4>{b.variant||b.library}</h4>{b.effort?.method==='rir'&&<p>Leave {b.effort.min}–{b.effort.max} reps in reserve.</p>}{b.effort?.cue&&<p>{b.effort.cue}</p>}{b.cue&&<p>{b.cue}</p>}{b.clip&&STUDIO_UNIFORM[b.clip]&&<button type="button" style={button} onClick={()=>setClip(b.clip)}>SHOW ME</button>}<button type="button" style={button} aria-expanded={open===b.id} onClick={()=>setOpen(open===b.id?null:b.id)}>{open===b.id?'HIDE DETAILS':b.sets?`LOG ${b.sets} SETS`:'LOG TIME'}</button>
-    {open===b.id&&(b.sets?<div style={stack}>{Array.from({length:b.sets},(_,i)=><SetEntry key={b.id+':'+i} block={b} index={i} actual={actual.sets[b.id+':'+i]} onSave={entry=>operate(l=>logAdaptiveSet(l,session.id,entry))} onRest={onRest} readOnly={closed||!writable}/>)}</div>:<TimedEntry key={b.id} block={b} actual={actual.blocks[b.id]} onSave={entry=>operate(l=>logAdaptiveBlock(l,session.id,entry))} readOnly={closed||!writable}/>)}</article>)}
+   {actual.dose.blocks.map(b=><article key={b.id} style={{border:'1px solid '+C.line,borderRadius:RAD.m,padding:SP.x3}}><h4>{b.variant||b.library}</h4>{b.effort?.method==='rir'&&<p>Leave {b.effort.min}–{b.effort.max} reps in reserve.</p>}{b.effort?.cue&&<p>{b.effort.cue}</p>}{b.cue&&<p>{b.cue}</p>}{b.clip&&STUDIO_UNIFORM[b.clip]&&<button type="button" style={button} onClick={()=>setClip(b.clip)}>SHOW ME</button>}<button type="button" style={button} aria-expanded={open===b.id} onClick={()=>setOpen(open===b.id?null:b.id)}>{open===b.id?'HIDE DETAILS':b.sets?`LOG ${b.sets} SETS`:b.intervals?'LOG INTERVALS':'LOG TIME'}</button>
+    {!b.sets&&onClock&&!closed&&<button type="button" style={button} disabled={!writable||saveBusy} onClick={()=>startClock(b)}>{b.intervals?'START INTERVAL CLOCK':'START WORK CLOCK'}</button>}
+    {open===b.id&&(b.sets?<div style={stack}>{Array.from({length:b.sets},(_,i)=><SetEntry key={b.id+':'+i} block={b} index={i} actual={actual.sets[b.id+':'+i]} onSave={entry=>operate(l=>logAdaptiveSet(l,session.id,entry))} onRest={onRest?seconds=>real?onRest(seconds,session.id):onRest(seconds):null} readOnly={closed||!writable}/>)}</div> : b.intervals?<IntervalEntry key={b.id} block={b} actual={actual.blocks[b.id]} onSave={entry=>operate(l=>logAdaptiveInterval(l,session.id,entry))} readOnly={closed||!writable}/>:<TimedEntry key={b.id} block={b} actual={actual.blocks[b.id]} onSave={entry=>operate(l=>logAdaptiveBlock(l,session.id,entry))} readOnly={closed||!writable}/>)}</article>)}
    <p>Cool down: {actual.dose.coolDownMinutes} minutes.</p>
-   {!closed&&<><button type="button" style={primary} disabled={!writable||saveBusy} onClick={()=>operate(l=>completeAdaptiveSession(l,session.id))}>{real?"FINISH WORKOUT":"FINISH TEST WORKOUT"}</button><label>End early and keep records<select style={field} value={stop} onChange={e=>setStop(e.target.value)}><option value="">Choose reason</option>{['fatigue','pain','illness','time','other'].map(x=><option key={x} value={x}>{x}</option>)}</select></label><button type="button" style={button} disabled={!stop||saveBusy} onClick={()=>operate(l=>stopAdaptiveSession(l,session.id,stop))}>STOP AND KEEP PARTIAL RECORD</button></>}
+   {!closed&&<><button type="button" style={primary} disabled={!writable||saveBusy} onClick={async()=>{if(await operate(l=>completeAdaptiveSession(l,session.id)))onCancelClock?.(session.id);}}>{real?"FINISH WORKOUT":"FINISH TEST WORKOUT"}</button><label>End early and keep records<select style={field} value={stop} onChange={e=>setStop(e.target.value)}><option value="">Choose reason</option>{['fatigue','pain','illness','time','other'].map(x=><option key={x} value={x}>{x}</option>)}</select></label><button type="button" style={button} disabled={!stop||saveBusy} onClick={async()=>{if(await operate(l=>stopAdaptiveSession(l,session.id,stop)))onCancelClock?.(session.id);}}>STOP AND KEEP PARTIAL RECORD</button></>}
   </>}
   {notice&&<p role="alert">{notice}</p>}
   {clip&&<ShowMe fig={{id:clip}} onClose={()=>setClip(null)}/>}
