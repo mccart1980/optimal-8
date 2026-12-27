@@ -51,13 +51,24 @@ export function adaptiveProgression(ledger,exerciseId,targetDate,targetBlock,{re
  // predates the hold-only progression marker. Do not use a recovery set as
  // a normal working-load benchmark.
  if(!target||selected.phase==='recovery'||!['double-progression','quality-only'].includes(targetBlock.progression))return null;
- const doseSignature=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.unloaded??false,b.progression]);
+ const doseSignature=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.unloaded??false,b.loadingIntent??null,b.progression]);
  if(doseSignature(target)!==doseSignature(targetBlock))return null;
- const [last,earlier]=Object.values(ledger.sessions).filter(r=>r.date<targetDate&&r.dose.blocks.some(b=>b.id===exerciseId)).sort((a,b)=>b.date.localeCompare(a.date));
- const comparable=r=>r&&r.status==='completed'&&r.dose.actualDose==='normal'&&r.readiness==='G'&&r.dose.phase===selected.phase&&doseSignature(r.dose.blocks.find(b=>b.id===exerciseId))===doseSignature(target);
- if(!comparable(last))return null;
+ const recent=Object.values(ledger.sessions).filter(r=>r.date<targetDate&&r.dose.blocks.some(b=>b.id===exerciseId)).sort((a,b)=>b.date.localeCompare(a.date));
+ const normal=r=>r&&r.status==='completed'&&r.dose.actualDose==='normal'&&r.readiness==='G'&&r.dose.phase===selected.phase;
+ const comparable=r=>normal(r)&&doseSignature(r.dose.blocks.find(b=>b.id===exerciseId))===doseSignature(target)&&(!target.loadingIntent||r.dose.kind===selected.kind);
  const rows=r=>Object.values(r.sets).filter(s=>s.exerciseId===exerciseId).sort((a,b)=>a.index-b.index);
- return suggestProgress(targetBlock,rows(last),{readiness,increment,previousHistory:comparable(earlier)?rows(earlier):null});
+ // Deliberately different primary/secondary strength exposures are not
+ // equivalent. A successful intervening normal exposure may be skipped
+ // only to find the same newly recorded role, never past a miss/partial/
+ // recovery/phase change or an old record with unknown loading intent.
+ const matched=[];for(const r of recent){
+  if(comparable(r)){matched.push(r);if(matched.length===2)break;continue;}
+  const prior=r.dose.blocks.find(b=>b.id===exerciseId),actual=rows(r);
+  const distinct=target.loadingIntent&&prior?.loadingIntent&&r.dose.kind!==selected.kind;
+  if(!normal(r)||!distinct||!prior.reps||actual.length!==prior.sets||!actual.every(s=>s.completed&&s.reps>=prior.reps[0]&&Number.isFinite(s.rir)&&s.rir>=(prior.effort?.min??Infinity)))break;
+ }
+ const [last,earlier]=matched;if(!last)return null;
+ return suggestProgress(targetBlock,rows(last),{readiness,increment,previousHistory:earlier?rows(earlier):null});
 }
 
 // Show the last actual record separately from progression. Partial and

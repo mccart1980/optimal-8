@@ -25,7 +25,7 @@ it('accounts for warm-up, specific ramp, full rested work and direct trunk in ac
 });
 it('prescribes greater specific preparation for heavier lifting, including actual time and safe light-load instructions',()=>{
  const p=createAdaptivePrescription(input({minutes:60,priority:'strength'}));const s=p.weeks[4].sessions[0];check(s);
- const heavy=s.blocks.find(b=>b.id==='back-squat');expect(heavy.reps).toEqual([4,6]);expect(heavy.rampPrep.map(r=>r.reps)).toEqual([6,3,2]);expect(heavy.rampPrep.reduce((n,r)=>n+r.seconds,0)).toBe(300);expect(heavy.restSeconds).toBe(150);
+ const heavy=s.blocks.find(b=>b.id==='back-squat');expect(heavy.reps).toEqual([4,6]);expect(heavy.rampPrep.map(r=>r.reps)).toEqual([6,3,2]);expect(heavy.rampPrep.reduce((n,r)=>n+r.seconds,0)).toBe(300);expect(heavy.restSeconds).toBe(180);
  const novice=createAdaptivePrescription(input({experience:'new',minutes:60,priority:'strength'})).weeks[0].sessions[0];expect(novice.blocks.find(b=>b.id==='goblet').rampPrep).toHaveLength(1);check(novice);
 });
 it('keeps recovery mobility-only on congested sport, shows no invented direct trunk when all selected days are hard combat',()=>{

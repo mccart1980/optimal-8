@@ -16,12 +16,27 @@ export function normalizeSchedule(input){
 function role(kind,stress,focus){return {kind,stress,focus};}
 const full=(label,focus)=>role('full-body-'+label,'hard',focus);
 const easy=()=>role('aerobic-base','easy','engine');
-function rolesFor(n,priority){
+function rolesFor(n,priority,p){
  const a=full('a',priority==='power'?'power':priority==='engine'?'strength-and-aerobic':'strength');
  const b=full('b',priority==='engine'?'strength-and-aerobic':priority==='physique'?'hypertrophy':'strength');
  const engine=role('quality-conditioning','hard','engine');
  const speed=role('power-technique','moderate','power');
  const accessory=role('accessory-strength','moderate',priority==='physique'?'hypertrophy':'strength');
+ // Strength is not a two-day plan plus power work when the athlete has
+ // confirmed more time. Trained, low-combat profiles receive a distinct
+ // moderate third foundation; the fourth strength-support visit is reserved
+ // for experienced athletes with five or six available days and long slots.
+ if(priority==='strength'&&n>=3){
+  const lowCombat=!Object.values(p.combat).includes('hard')&&Object.values(p.combat).filter(v=>v==='moderate').length<=2;
+  const longSlots=p.days.filter(d=>p.minutes[d]>=60).length;
+  const canThree=p.experience!=='new'&&lowCombat&&n>=4&&p.days.filter(d=>p.minutes[d]>=45).length>=3;
+  const result=[a,b];
+  if(canThree)result.push(role('full-body-c','moderate','strength'));
+  if(canThree&&p.experience==='experienced'&&n>=5&&longSlots>=4)result.push(role('strength-support','moderate','strength'));
+  if(result.length<n)result.push(easy());
+  while(result.length<n)result.push(role('mobility-recovery','easy','recovery'));
+  return result;
+ }
  if(n===1)return [a];
  if(n===2)return [a,b];
  if(n===3)return [a,b,priority==='engine'?engine:easy()];
@@ -61,7 +76,8 @@ function evaluate(p,assignment){
   // A hard sport day can erase a full-body role entirely. Penalise
   // loss of an actual foundational visit more than a downgrade to moderate.
   if(x.originalKind?.startsWith('full-body'))score+=200;
-  if(p.priority==='strength'&&x.kind.startsWith('full-body')&&p.combat[x.day]==='none')score-=10;
+  if(p.priority==='strength'&&(x.kind.startsWith('full-body')||x.kind==='strength-support')&&p.combat[x.day]==='none')score-=10;
+  if(p.priority==='strength'&&(x.kind==='full-body-c'&&p.minutes[x.day]<45||x.kind==='strength-support'&&p.minutes[x.day]<60))score+=30;
   if(x.adjustment){score+=(x.originalKind||x.kind)==='quality-conditioning'?(p.priority==='engine'?60:9):45;
    // Preferences break otherwise safe ties. Never create an additional hard day.
    if(chosenFocus(p,{...x,kind:x.originalKind||x.kind,focus:x.originalFocus||x.focus}))score+=8;
@@ -71,11 +87,12 @@ function evaluate(p,assignment){
   if(p.combat[x.day]==='moderate'&&x.stress==='hard')score+=7;
   if(x.stress==='moderate'&&hard.some(d=>adjacent(d,x.day)))score+=3;
  }
+ if(p.priority==='strength'){const lifting=adjusted.filter(x=>x.kind.startsWith('full-body')||x.kind==='strength-support');for(const x of lifting)for(const y of lifting)if(x.day<y.day&&adjacent(x.day,y.day))score+=x.stress==='hard'||y.stress==='hard'?12:3;}
  if(sportDays>=6){const foundations=adjusted.filter(x=>x.kind.startsWith('full-body'));if(foundations.length===2&&adjacent(foundations[0].day,foundations[1].day))score+=20;}
  return {score,sessions:adjusted};
 }
 export function allocateTrainingWeek(raw){
- const p=normalizeSchedule(raw),roles=rolesFor(p.days.length,p.priority);let best=null;
+ const p=normalizeSchedule(raw),roles=rolesFor(p.days.length,p.priority,p);let best=null;
  const sportDays=WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length;
  // When six gym visits sit on near-daily demanding sport, explicitly
  // keep the limited foundational visits and use remaining selected slots

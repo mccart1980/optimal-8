@@ -24,6 +24,7 @@ function blocksValid(blocks,plan=null){
   if(plan?.equipmentSchema===2&&(!exerciseAvailable(e,plan.equipment)||(e.unloaded!==true&&b.unloaded===true)||(['aerobic','interval'].includes(b.kind)&&b.conditioningMode!==conditioningMode(plan.equipment))))fail();
   if(b.sets!==undefined&&(!integer(b.sets,1,10)||!integer(b.restSeconds,60,300)||!(Array.isArray(b.reps)&&b.reps.length===2&&b.reps.every(x=>integer(x,1,100))&&b.reps[0]<=b.reps[1]||integer(b.holdSeconds,1,300)||integer(b.distanceM,1,500))))fail();
   if(plan?.preparationSchema===1&&b.sets!==undefined){
+   if(b.loadingIntent!==undefined&&!['primary-strength','secondary-strength','foundation-strength','technique-foundation'].includes(b.loadingIntent))fail();
    if(!integer(b.setupSeconds,45,180)||!Array.isArray(b.rampPrep)||b.rampPrep.length<1||b.rampPrep.length>3||b.rampPrep.some(r=>!obj(r)||!integer(r.seconds,45,150)||!integer(r.reps,1,12)||!text(r.cue)))fail();
    const ramp=b.rampPrep.reduce((n,r)=>n+r.seconds,0),loaded=e.gear.some(g=>['barbell','trapbar','dumbbells','cable','medball'].includes(g));
    if(loaded&&ramp<90)fail();
@@ -59,7 +60,7 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
   const current=adaptivePlanForDate(ledger,r.date);if(current?.version!==r.plan.version||current?.id!==r.plan.id)fail();
   const expected=original.s,dose=r.dose;if(dose.id!==id||dose.date!==r.date||!['normal','reduced','recovery'].includes(dose.actualDose))fail();if(original.p.preparationSchema===1)preparationValid(dose);blocksValid(dose.blocks,original.p);
   if(dose.actualDose==='normal'&&(r.readiness!=='G'||!same(dose,{...expected,actualDose:'normal'})))fail();
-  if(dose.actualDose==='reduced'&&(r.readiness!=='Y'||dose.stress==='hard'||!integer(dose.plannedMinutes,1,expected.plannedMinutes)||dose.blocks.some(b=>['power','interval'].includes(b.kind)||b.effort.method==='rir'&&b.effort.min<4||!expected.blocks.some(x=>x.id===b.id&&b.minutes<=x.minutes&&(b.sets??0)<=(x.sets??0)&&(b.restSeconds??0)>=(x.restSeconds??0)&&same(b.reps??null,x.reps??null)&&(original.p.preparationSchema!==1||same(b.rampPrep??null,x.rampPrep??null)&&b.setupSeconds===x.setupSeconds)))))fail();
+  if(dose.actualDose==='reduced'&&(r.readiness!=='Y'||dose.stress==='hard'||!integer(dose.plannedMinutes,1,expected.plannedMinutes)||dose.blocks.some(b=>['power','interval'].includes(b.kind)||b.effort.method==='rir'&&b.effort.min<4||!expected.blocks.some(x=>x.id===b.id&&b.minutes<=x.minutes&&(b.sets??0)<=(x.sets??0)&&(b.restSeconds??0)>=(x.restSeconds??0)&&same(b.reps??null,x.reps??null)&&(original.p.preparationSchema!==1||same(b.rampPrep??null,x.rampPrep??null)&&b.setupSeconds===x.setupSeconds&&b.loadingIntent===x.loadingIntent)))))fail();
   if(dose.actualDose==='reduced'&&original.p.preparationSchema===1&&!same(dose.warmUpSteps,expected.warmUpSteps))fail();
   if(dose.actualDose==='recovery'&&(r.readiness!=='R'||dose.stress!=='easy'||!integer(dose.plannedMinutes,1,expected.minutes)||dose.blocks.some(b=>!['mobility','aerobic'].includes(b.kind)||b.sets||b.intervals)))fail();
   // Reuse actual log validators; never trust arbitrary keys inside a backup.

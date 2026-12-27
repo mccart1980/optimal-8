@@ -8,7 +8,7 @@ import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay} from './adaptive-led
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const gear=selectableEquipmentIds;
-const titles={'full-body-a':'Full body A','full-body-b':'Full body B','quality-conditioning':'Quality conditioning','accessory-strength':'Accessory strength','power-technique':'Power technique','mobility-recovery':'Mobility & recovery','aerobic-base':'Aerobic base'};
+const titles={'full-body-a':'Full body A','full-body-b':'Full body B','full-body-c':'Full body C — moderate','strength-support':'Moderate strength support','quality-conditioning':'Quality conditioning','accessory-strength':'Accessory strength','power-technique':'Power technique','mobility-recovery':'Mobility & recovery','aerobic-base':'Aerobic base'};
 const box={display:'grid',gap:SP.x3,fontSize:FS.body,lineHeight:1.5};
 const control={font:'inherit',minHeight:48,padding:SP.x2+'px '+SP.x3+'px',borderRadius:RAD.s,border:'1px solid '+C.ring,background:C.raise,color:C.chalk,width:'100%',boxSizing:'border-box'};
 const label={display:'block',fontWeight:700};

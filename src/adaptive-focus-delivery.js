@@ -26,6 +26,8 @@ export function focusDelivery(plan){
   strength:sum(blocks,b=>gymStrength(b)?b.sets||0:0),unloaded:sum(blocks,b=>gymStrength(b)&&b.unloaded?b.sets||0:0),
   power:sum(blocks,b=>b.kind==='power'?b.sets||0:0),
   trunk:sum(blocks,b=>b.pattern==='trunk'&&['core','hold','carry'].includes(b.kind)?b.sets||0:0),
+  visits:w.sessions.filter(s=>s.blocks.some(b=>gymStrength(b)&&!b.unloaded)).length,
+  patterns:Object.fromEntries(foundational.map(p=>[p,sum(blocks,b=>gymStrength(b)&&b.pattern===p?b.sets||0:0)])),
   easy:sum(blocks,b=>b.kind==='aerobic'?b.minutes:0),
   intervals:sum(blocks,b=>b.kind==='interval'&&b.intervals?b.intervals.count*b.intervals.workSeconds/60:0),
   missing:foundational.filter(p=>!blocks.some(b=>gymStrength(b)&&b.pattern===p)),
@@ -33,7 +35,8 @@ export function focusDelivery(plan){
  };});
  const noTrunk=plan.preparationSchema===1&&weekly.some(w=>w.trunk===0);
  const missing=[...new Set(weekly.flatMap(w=>w.missing))],missingFocus=[...new Set(weekly.flatMap(w=>w.missingFocus))],noStrength=weekly.some(w=>w.strength===0),noPower=weekly.some(w=>w.power===0),noEngine=weekly.some(w=>w.easy+w.intervals===0),noIntervals=weekly.some(w=>w.intervals===0);
- const stats=`Across ordinary loading weeks: ${range(weekly.map(w=>w.strength))} strength/accessory sets${weekly.some(w=>w.unloaded>0)?' (including unloaded technique)':''}, ${range(weekly.map(w=>w.power))} dedicated power sets, ${range(weekly.map(w=>w.easy))} min easy aerobic work, and ${range(weekly.map(w=>w.intervals))} min interval work per week (excluding recovery between intervals). Direct trunk work: ${range(weekly.map(w=>w.trunk))} sets per loading week. Outside combat is listed separately, not estimated as gym conditioning.`;
+ const strengthDetail=kind==='strength'?` Actual strength visits: ${range(weekly.map(w=>w.visits))} (excluding unloaded-only technique); weekly squat ${range(weekly.map(w=>w.patterns.squat))}, hinge ${range(weekly.map(w=>w.patterns.hinge))}, push ${range(weekly.map(w=>w.patterns.push))}, pull ${range(weekly.map(w=>w.patterns.pull))} sets (including unloaded technique where prescribed).`:'';
+ const stats=`Across ordinary loading weeks: ${range(weekly.map(w=>w.strength))} strength/accessory sets${weekly.some(w=>w.unloaded>0)?' (including unloaded technique)':''}, ${range(weekly.map(w=>w.power))} dedicated power sets, ${range(weekly.map(w=>w.easy))} min easy aerobic work, and ${range(weekly.map(w=>w.intervals))} min interval work per week (excluding recovery between intervals). Direct trunk work: ${range(weekly.map(w=>w.trunk))} sets per loading week. Outside combat is listed separately, not estimated as gym conditioning.`+strengthDetail;
  if(kind==='power'){const result=powerDelivery(plan);return {...result,kind,limited:result.limited||!!restIssue||noTrunk,text:result.text+(restIssue?' '+restIssue:'')+(noTrunk?' Direct trunk work could not be scheduled in some loading weeks; do not add it to recovery-only days.':''),stats:stats+(missing.length?' Foundational movements missing in some loading weeks: '+missing.join(', ')+'.':'')};}
  const issues=restIssue?[restIssue]:[];if(noTrunk)issues.push('Direct trunk work could not be scheduled in some loading weeks; do not add it to recovery-only days.');
  if(['strength','physique','balanced','engine'].includes(kind)){
@@ -41,6 +44,7 @@ export function focusDelivery(plan){
   if(missing.length)issues.push('Foundational gym strength work is missing in some loading weeks: '+missing.join(', ')+'. This is a limited movement foundation, not a complete full-body strength plan.');
   if(['strength','physique'].includes(kind)&&weekly.some(w=>w.strength>0&&w.strength===w.unloaded))issues.push('Some loading weeks use unloaded technique only; no equipment-based strength loading is prescribed.');
  }
+ if(kind==='strength'&&plan.profile.experience!=='new'&&plan.profile.days.length>=4&&weekly.some(w=>w.visits<3))issues.push('Fewer than three resisted strength visits fit this schedule, equipment or combat load; preserve recovery and review the constrained dose.');
  if(kind==='physique'&&missingFocus.length)issues.push('Selected physique emphasis has no direct matching prescribed work in some loading weeks: '+missingFocus.join(', ')+'.');
  if(kind==='engine'){
   if(noEngine)issues.push('Some loading weeks have no dedicated gym conditioning; the chosen time or workload limits this focus.');
