@@ -120,7 +120,7 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
       const {account,sessionId}=authenticate(req);
       if(path==="/v1/age-confirmation"&&req.method==="GET"){
         const r=stmt("SELECT age,checked FROM account_age_confirmation WHERE account=?").get(account.id);
-        return json(res,200,{age:r?.age??null,adult:!!r&&r.age>=18&&r.checked+365*86400000>now()});
+        return json(res,200,{age:r?.age??null,adult:!!r&&r.age>=18&&r.checked<=now()&&r.checked+365*86400000>now()});
       }
       if(path==="/v1/age-confirmation"&&req.method==="POST"){
         rate("age:"+account.id);const b=await readJSON(req,4096);
@@ -130,6 +130,15 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
           if(b.age===null)stmt("DELETE FROM account_age_confirmation WHERE account=?").run(account.id);
           else stmt("INSERT INTO account_age_confirmation VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET age=excluded.age,checked=excluded.checked").run(account.id,b.age,now());
           stmt("DELETE FROM coach_nutrition_safety WHERE athlete=?").run(account.id);
+          // A cleared or underage confirmation is not a valid coach link.
+          // Revoke connected sharing and pending invitations atomically;
+          // re-confirming adulthood later requires a fresh invitation/consent.
+          // Private device training logs and encrypted backups are untouched.
+          if(b.age===null||b.age<18){
+            coach.rememberAgeDisconnect(account.id);
+            stmt("DELETE FROM coach_members WHERE athlete=?").run(account.id);
+            stmt("DELETE FROM coach_invites WHERE athlete=?").run(account.id);
+          }
         });
         return json(res,200,{age:b.age,adult:b.age!==null&&b.age>=18});
       }
@@ -143,7 +152,7 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
       if(path.startsWith("/v1/coach/")){
         // Synthetic service only. Actor always from authenticated session;
         // never use an account/role provided by the caller to identify it.
-        const handlers={"/v1/coach/team":coach.create,"/v1/coach/alias":coach.alias,"/v1/coach/invite":coach.invite,"/v1/coach/accept":coach.accept,"/v1/coach/assign":coach.assign,"/v1/coach/athlete-week":coach.athleteWeek,"/v1/coach/preview-adaptive":coach.previewAdaptive,"/v1/coach/propose-adaptive":coach.proposeAdaptive,"/v1/coach/accept-assignment":coach.acceptAssignment,"/v1/coach/activate-assignment":coach.activateAssignment,"/v1/coach/completion":coach.completion,"/v1/coach/revoke":coach.revoke,"/v1/coach/nutrition-consent":coach.nutritionConsent,"/v1/coach/nutrition-pause":coach.nutritionPause,"/v1/coach/nutrition-revoke":coach.nutritionRevoke,"/v1/coach/nutrition-propose":coach.nutritionPropose,"/v1/coach/nutrition-accept":coach.nutritionAccept,"/v1/coach/nutrition-checkin":coach.nutritionCheckin,"/v1/coach/nutrition-view":coach.nutritionView,"/v1/coach/nutrition-day":coach.nutritionDay};
+        const handlers={"/v1/coach/team":coach.create,"/v1/coach/history-mine":coach.historyMine,"/v1/coach/history-member":coach.historyMember,"/v1/coach/alias":coach.alias,"/v1/coach/invite":coach.invite,"/v1/coach/accept":coach.accept,"/v1/coach/assign":coach.assign,"/v1/coach/athlete-week":coach.athleteWeek,"/v1/coach/preview-adaptive":coach.previewAdaptive,"/v1/coach/propose-adaptive":coach.proposeAdaptive,"/v1/coach/accept-assignment":coach.acceptAssignment,"/v1/coach/activate-assignment":coach.activateAssignment,"/v1/coach/completion":coach.completion,"/v1/coach/revoke":coach.revoke,"/v1/coach/nutrition-consent":coach.nutritionConsent,"/v1/coach/nutrition-pause":coach.nutritionPause,"/v1/coach/nutrition-revoke":coach.nutritionRevoke,"/v1/coach/nutrition-propose":coach.nutritionPropose,"/v1/coach/nutrition-accept":coach.nutritionAccept,"/v1/coach/nutrition-checkin":coach.nutritionCheckin,"/v1/coach/nutrition-view":coach.nutritionView,"/v1/coach/nutrition-day":coach.nutritionDay};
         if(path==="/v1/coach/nutrition-mine"&&req.method==="GET")return json(res,200,coach.nutritionMine(account.id));
         if(path==="/v1/coach/plans"&&req.method==="GET")return json(res,200,coach.plans());
         if(path==="/v1/coach/teams"&&req.method==="GET")return json(res,200,coach.teams(account.id));
@@ -183,7 +192,7 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
         const b=await readJSON(req);rate("delete:"+account.id);
         requireValue(await verify(account,b.password),401,"Re-enter your password");
         requireValue(b.confirm==="DELETE",400,"Deletion confirmation required");
-        transaction(()=>stmt("DELETE FROM accounts WHERE id=?").run(account.id));
+        transaction(()=>{coach.rememberCoachDeletion(account.id);stmt("DELETE FROM accounts WHERE id=?").run(account.id);});
         return json(res,200,{deleted:true});
       }
       throw problem(404,"Unknown endpoint");

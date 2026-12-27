@@ -1,0 +1,46 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {createLocalAccounts} from './service.mjs';
+test('readable athlete history is scoped, exact, private after revocation, retained after coach deletion and removed on athlete deletion',async()=>{
+ let time=Date.parse('2026-12-28T12:00:00Z');const app=createLocalAccounts({encryptionKey:randomBytes(32),now:()=>time}),url=await app.start(),password='synthetic long password';
+ const req=async(path,token,body,method=body?'POST':'GET')=>{const r=await fetch(url+path,{method,headers:{...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()};};
+ const account=async(name)=>{const r=await req('/v1/register',null,{email:name+'@example.invalid',password,age:30});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};};
+ const end=(a,path,b)=>req('/v1/coach/'+path,a.token,b);
+ try{
+  const c=await account('history-coach'),f=await account('history-athlete'),other=await account('history-other'),rival=await account('history-rival');
+  const team=(await end(c,'team',{name:'History private team'})).body.id,member={team,athlete:f.id};
+  const invite=(await end(c,'invite',member)).body.token;
+  assert.equal((await end(f,'accept',{token:invite,consent:true})).status,200);
+  const assign=(await end(c,'assign',{...member,planRef:'plan-C-v1',effective:'2026-12-28'})).body.id;
+  assert.equal((await end(f,'accept-assignment',{assignment:assign,accept:true})).status,200);
+  assert.equal((await end(f,'activate-assignment',{assignment:assign,effective:'2026-12-28',confirm:true})).status,200);
+  assert.equal((await end(f,'nutrition-consent',{team,consent:true,adultEligible:true,safety:{kg:70,maintenance:2300,standardNutrition:true}})).status,200);
+  const target={...member,dayType:'training',effective:'2026-12-28',kcal:2400,protein:150,carbs:270,fat:80};
+  const proposed=await end(c,'nutrition-propose',target);assert.equal(proposed.status,200);
+  assert.equal((await end(f,'nutrition-accept',{target:proposed.body.id,accept:true})).status,200);
+  const mine=(await end(f,'history-mine',{})).body.entries;
+  assert.deepEqual(mine.map(h=>h.action),['nutrition-target-accepted','nutrition-target-proposed','nutrition-consent-granted','assignment-selected','assignment-accepted','assignment-proposed','membership-accepted']);
+  const plan=mine.find(h=>h.action==='assignment-proposed');assert.equal(plan.role,'coach');assert.equal(plan.detail.ref,'plan-C-v1');assert.equal(plan.detail.effective,'2026-12-28');
+  assert.deepEqual(mine[0].detail,{dayType:'training',effective:'2026-12-28',kcal:2400,protein:150,carbs:270,fat:80});
+  assert.ok(mine.every(x=>x.at===time&&x.team==='History private team'));
+  for(const x of [c.id,f.id,team,'@example.invalid','maintenance','safetyActive','healthkit','password'])assert.ok(!JSON.stringify(mine).includes(x));
+  const coaching=await end(c,'history-member',member);assert.equal(coaching.status,200);assert.equal(coaching.body.entries.length,4);assert.ok(coaching.body.entries.every(x=>!x.action.startsWith('nutrition-')));
+  assert.equal((await end(rival,'history-member',member)).status,404);
+  assert.equal((await end(c,'history-member',{team,athlete:other.id})).status,404);
+  assert.deepEqual((await end(other,'history-mine',{})).body.entries,[]);
+  assert.equal((await end(other,'history-mine',{cursor:mine[0].id})).status,404);
+  assert.equal((await end(other,'history-mine',{athlete:f.id})).status,400);
+  const next=(await end(f,'history-mine',{cursor:mine[2].id})).body.entries;assert.equal(next[0].action,'assignment-selected');assert.equal(next.length,4);
+  assert.equal((await end(f,'revoke',member)).status,200);
+  const former=(await end(f,'history-mine',{})).body.entries;
+  assert.equal(former[0].action,'membership-revoked');assert.ok(former.every(x=>x.team===null));assert.equal((await end(c,'history-member',member)).status,404);
+  assert.equal((await end(f,'accept',{token:(await end(c,'invite',member)).body.token,consent:true})).status,200);
+  const newScope=(await end(c,'history-member',member)).body.entries;
+  assert.equal(newScope.length,1);assert.notEqual(newScope[0].relationship,former[0].relationship);
+  assert.equal((await req('/v1/account',c.token,{password,confirm:'DELETE'},'DELETE')).status,200);
+  const afterDelete=(await end(f,'history-mine',{})).body.entries;assert.equal(afterDelete[0].action,'membership-revoked');assert.equal(afterDelete[0].role,'coach');assert.ok(afterDelete.every(x=>x.team===null));assert.equal(afterDelete.length,10);
+  assert.equal((await req('/v1/account',f.token,{password,confirm:'DELETE'},'DELETE')).status,200);
+  assert.equal(app.db.prepare('SELECT count(*) AS n FROM athlete_coach_history').get().n,0);
+ }finally{await app.close();}
+},30000);

@@ -32,6 +32,8 @@ export function createAccountAPI({endpoint,fetcher=fetch,allowLoopback=false}={}
     deleteAccount:(token,password)=>call("/v1/account","DELETE",{password,confirm:"DELETE"},token),
     coachPlans:token=>call("/v1/coach/plans","GET",undefined,token),
     coachTeams:token=>call("/v1/coach/teams","GET",undefined,token),
+    coachHistoryMine:(token,cursor=null)=>call("/v1/coach/history-mine","POST",{cursor},token),
+    coachHistoryMember:(token,{team,athlete,cursor=null})=>call("/v1/coach/history-member","POST",{team,athlete,cursor},token),
     coachAlias:(token,team,alias)=>call("/v1/coach/alias","POST",{team,alias,consent:true},token),
     coachCreateTeam:(token,name)=>call("/v1/coach/team","POST",{name},token),
     coachInvite:(token,team,athlete)=>call("/v1/coach/invite","POST",{team,athlete},token),

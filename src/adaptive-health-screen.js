@@ -13,10 +13,23 @@ export function makeHealthScreen(date,answers){
  if(!validDate(date)||!Array.isArray(answers)||answers.length!==HEALTH_QUESTIONS.length||!answers.every(a=>a==='yes'||a==='no'))throw Error('Answer each health question before continuing.');
  return {date,status:answers.includes('yes')?'review-needed':'no-concerns'};
 }
-export function healthScreenCurrent(screen,today){
- if(!screen||!validDate(screen.date)||!validDate(today)||!['review-needed','no-concerns'].includes(screen.status))return false;
- const age=(Date.parse(today+'T12:00:00Z')-Date.parse(screen.date+'T12:00:00Z'))/86400000;
- return age>=0&&age<365;
+const daysBetween=(a,b)=>(Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/86400000;
+// Store only a coarse self-reported outcome and dates. Advice is not a
+// clinician record or proof of medical clearance; it expires sooner.
+export function healthScreenShape(screen){
+ if(!screen||typeof screen!=='object'||!validDate(screen.date))return false;
+ const keys=Object.keys(screen).sort().join(',');
+ if(['no-concerns','review-needed'].includes(screen.status))return keys==='date,status';
+ return screen.status==='advice-reported'&&keys==='adviceDate,date,status'&&validDate(screen.adviceDate)&&daysBetween(screen.adviceDate,screen.date)>=0&&daysBetween(screen.adviceDate,screen.date)<180;
 }
-export const healthScreenAllowsPlan=(screen,today)=>healthScreenCurrent(screen,today)&&screen.status==='no-concerns';
+export function healthScreenCurrent(screen,today){
+ if(!healthScreenShape(screen)||!validDate(today))return false;
+ const age=daysBetween(screen.date,today);
+ return age>=0&&age<365&&(screen.status!=='advice-reported'||daysBetween(screen.adviceDate,today)<180);
+}
+export function reportProfessionalAdvice(screen,today,adviceDate,confirmation){
+ if(!healthScreenCurrent(screen,today)||screen.status!=='review-needed'||confirmation!==true||!validDate(adviceDate)||daysBetween(adviceDate,today)<0||daysBetween(adviceDate,today)>=180)throw Error('Confirm recent professional advice and that this programme is suitable without restrictions.');
+ return {date:today,status:'advice-reported',adviceDate};
+}
+export const healthScreenAllowsPlan=(screen,today)=>healthScreenCurrent(screen,today)&&['no-concerns','advice-reported'].includes(screen.status);
 export function saveHealthScreen(ledger,date,answers){return {...ledger,screening:makeHealthScreen(date,answers)};}

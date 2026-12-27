@@ -1,3 +1,4 @@
+import {healthScreenShape} from './adaptive-health-screen.js';
 // Pure versioned training backup validation. No Vite/raw file imports.
 import {adaptiveActiveFrom,adaptivePlanForDate,adaptivePlanIdentity} from './adaptive-plan-identity.js';
 import {logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession} from './adaptive-records.js';
@@ -38,7 +39,7 @@ function blocksValid(blocks,plan=null){
 }
 export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthetic=false}={}){
  if(!obj(ledger)||ledger.schema!==1||!Array.isArray(ledger.plans)||ledger.plans.length>100||!obj(ledger.sessions)||Object.keys(ledger.sessions).length>10000)fail();
- if(ledger.screening!==undefined&&(!obj(ledger.screening)||Object.keys(ledger.screening).sort().join(',')!=='date,status'||!date(ledger.screening.date)||!['no-concerns','review-needed'].includes(ledger.screening.status)))fail();
+ if(ledger.screening!==undefined&&!healthScreenShape(ledger.screening))fail();
  if(ledger.checks!==undefined){if(!obj(ledger.checks)||Object.keys(ledger.checks).length>10000)fail();for(const [d,check] of Object.entries(ledger.checks)){if(!date(d)||!obj(check)||!Array.isArray(check.answers)||check.answers.length!==5||check.answers.some(x=>!['y','n'].includes(x))||typeof check.medicalRestriction!=='boolean'||(check.painConcern!==undefined&&typeof check.painConcern!=='boolean')||(check.returningAfterBreak!==undefined&&typeof check.returningAfterBreak!=='boolean')||(check.baseLevel!==undefined&&!['','G','Y','R'].includes(check.baseLevel))||typeof check.cleared!=='boolean'||!['','G','Y','R'].includes(check.level)||check.cleared&&(check.medicalRestriction||check.painConcern===true||check.answers[4]==='y'||!check.level))fail();}}
  const sessions=new Map();let previous=null;
  for(const p of ledger.plans){

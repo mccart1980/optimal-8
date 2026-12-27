@@ -95,14 +95,19 @@ test('unsafe but arithmetically correct coach targets cannot be proposed, accept
  const end=(a,path,b)=>req('/v1/coach/'+path,a.token,b);
  try{
   const coach=await account('safety-coach',38),f=await account('safety-athlete'),team=(await end(coach,'team',{name:'Safety test'})).body.id,member={team,athlete:f.id};
-  const invite=await end(coach,'invite',member);assert.equal((await end(f,'accept',{token:invite.body.token,consent:true})).status,200);
+  const invite=await end(coach,'invite',member);assert.equal((await end(f,'accept',{token:invite.body.token,consent:true})).status,403);
+  assert.deepEqual((await end(coach,'roster',{team})).body.members,[]);
+  assert.deepEqual((await end(f,'teams')).body.athlete,[]);
   const scope={team,consent:true,adultEligible:true,safety:{kg:70,maintenance:2300,standardNutrition:true}};
-  assert.equal((await end(f,'nutrition-consent',scope)).status,403);
-  assert.equal((await end(coach,'assign',{...member,planRef:'plan-C-v1',effective:'2026-12-28'})).status,403);
+  assert.equal((await end(f,'nutrition-consent',scope)).status,404);
+  assert.equal((await end(coach,'assign',{...member,planRef:'plan-C-v1',effective:'2026-12-28'})).status,404);
   assert.equal((await req('/v1/age-confirmation',coach.token,{age:30,confirmed:true,athlete:f.id})).status,400);
   assert.equal((await req('/v1/age-confirmation',f.token,{age:17,confirmed:true})).status,200);
-  assert.equal((await end(f,'nutrition-consent',scope)).status,403);
+  const minorInvite=await end(coach,'invite',member);assert.equal((await end(f,'accept',{token:minorInvite.body.token,consent:true})).status,403);
+  assert.equal((await end(f,'nutrition-consent',scope)).status,404);
+  assert.deepEqual((await end(coach,'roster',{team})).body.members,[]);
   assert.equal((await req('/v1/age-confirmation',f.token,{age:30,confirmed:true})).status,200);
+  assert.equal((await end(f,'accept',{token:minorInvite.body.token,consent:true})).status,200);
   assert.equal((await end(f,'nutrition-consent',{...scope,safety:{...scope.safety,standardNutrition:false}})).status,400);
   assert.equal((await end(f,'nutrition-consent',scope)).status,200);
   const target={...member,dayType:'training',effective:'2026-12-28',kcal:2400,protein:150,carbs:270,fat:80};
@@ -133,7 +138,13 @@ test('unsafe but arithmetically correct coach targets cannot be proposed, accept
   assert.equal((await end(f,'nutrition-accept',{target:p.body.id,accept:true})).status,200);
   assert.equal((await end(f,'nutrition-day',{team,day:'2026-12-28'})).body.target.id,p.body.id);
   assert.equal((await req('/v1/age-confirmation',f.token,{age:null,confirmed:true})).status,200);
-  assert.equal((await end(f,'nutrition-day',{team,day:'2026-12-28'})).body.target,null);
-  assert.equal((await end(coach,'nutrition-view',member)).body.targets.length,0);
+  assert.equal((await end(f,'nutrition-day',{team,day:'2026-12-28'})).status,404);
+  assert.equal((await end(coach,'nutrition-view',member)).status,404);
+  assert.deepEqual((await end(coach,'roster',{team})).body.members,[]);
+  assert.deepEqual((await end(f,'teams')).body.athlete,[]);
+  assert.equal((await req('/v1/age-confirmation',f.token,{age:30,confirmed:true})).status,200);
+  assert.deepEqual((await end(coach,'roster',{team})).body.members,[]);
+  assert.equal((await end(f,'nutrition-mine')).body.targets.length,0);
+  assert.equal((await end(f,'accept',{token:minorInvite.body.token,consent:true})).status,404);
  }finally{await app.close();}
 },30000);

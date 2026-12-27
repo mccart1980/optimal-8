@@ -71,7 +71,7 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     signIn:(email,password)=>run(()=>authorize(false,email,password)),
     register:(email,password,age)=>run(()=>authorize(true,email,password,age)),
     ageConfirmation:()=>run(async()=>{const {s}=await signedIn();return api.ageConfirmation(s.token);}),
-    confirmAge:({age,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.confirmAge(s.token,age);}),
+    confirmAge:({age,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn(),result=await api.confirmAge(s.token,age);if(!result.adult&&adaptiveStore){try{const current=await api.coachAssignments(s.token),snapshot=await adaptiveStore.read(),next=reconcileCoachAssignments(snapshot.ledger,current.assignments,{today:localToday(),verified:true,choices:current.choices});if(next!==snapshot.ledger)await adaptiveStore.save(next,snapshot);}catch{return {...result,status:'age-links-refresh-required'};}}return result;}),
     async status(){
       const m=await meta();
       try {const s=await session();if(m.accountId!==s.account.id)throw Error("Profile mismatch");return {account:s.account,enabled:m.enabled,revision:m.revision,updatedAt:m.updatedAt||null,pending:!!m.pending,conflict:m.conflict??null};}
@@ -92,6 +92,8 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     // private backups or athlete settings are passed to React components.
     coachPlans:()=>run(async()=>{const {s}=await signedIn();return api.coachPlans(s.token);}),
     coachTeams:()=>run(async()=>{const {s}=await signedIn();return api.coachTeams(s.token);}),
+    coachHistoryMine:(cursor=null)=>run(async()=>{const {s}=await signedIn();return api.coachHistoryMine(s.token,cursor);}),
+    coachHistoryMember:({team,athlete,cursor=null})=>run(async()=>{const {s}=await signedIn();return api.coachHistoryMember(s.token,{team,athlete,cursor});}),
     coachAlias:({team,alias,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.coachAlias(s.token,team,alias);}),
     coachCreateTeam:name=>run(async()=>{const {s}=await signedIn();return api.coachCreateTeam(s.token,name);}),
     coachInvite:({team,athlete})=>run(async()=>{const {s}=await signedIn();return api.coachInvite(s.token,team,athlete);}),

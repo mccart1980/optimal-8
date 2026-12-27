@@ -71,7 +71,7 @@ test("actual native backup adapter retains all training records; excludes device
  }finally{await server.close();}
 });
 
-test('authenticated coach selection applies the exact complete plan to the actual native store, shares only completed summary and retains history on revoke',async()=>{
+test('authenticated coach selection applies the exact complete plan to the actual native store, shares only completed summary and retains history when adult status is cleared',async()=>{
  const {createAdaptiveAthleteStore}=await import('../src/adaptive-storage.js');
  const {adaptivePlanIdentity}=await import('../src/adaptive-plan-identity.js');
  const {logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession}=await import('../src/adaptive-records.js');
@@ -110,7 +110,7 @@ test('authenticated coach selection applies the exact complete plan to the actua
   const otherPhone=phone(userInitial),other=otherPhone.boot(),otherStore=createAdaptiveAthleteStore(other.storage),otherController=createAccountSync({api,...other,adaptiveStore:otherStore,now,localToday:()=>today});
   await otherController.signIn('native-athlete@example.invalid','synthetic long password');
   assert.equal((await otherController.restoreRemote({revision:1,confirmed:true})).status,'restored');assert.deepEqual((await otherStore.read()).ledger,ledger);
-  assert.deepEqual(await athlete.coachRevoke({team:team.id,athlete:user.id}),{revoked:true});
+  assert.deepEqual(await athlete.confirmAge({age:null,confirmed:true}),{age:null,adult:false});
   const stopped=(await adaptiveStore.read()).ledger;assert.equal(stopped.plans[0].coachEndedFrom,today);assert.deepEqual(stopped.sessions,ledger.sessions);
   assert.equal((await coach.coachRoster(team.id)).members.length,0);await assert.rejects(athlete.coachShareLocalCompletion({assignmentId:assignment.id,sessionId:s.id,confirmed:true}),/No complete/);
   assert.equal(ap.disk()['o8s-log'],userInitial['o8s-log']);
