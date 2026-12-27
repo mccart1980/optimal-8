@@ -26,7 +26,7 @@ describe('adult adaptive programme: explicit prescription development',()=>{
  it('targets chest with actual chest work and never duplicates the same exercise ID in one session',()=>{const p=createAdaptivePrescription(input({priority:'physique',physiqueFocus:['chest'],minutes:90,experience:'some',days:['mon','wed','fri','sun']}));const blocks=p.weeks[4].sessions.flatMap(s=>s.blocks);expect(blocks.some(b=>b.id==='chest-fly')).toBe(true);expect(blocks.some(b=>b.id==='hammer')).toBe(false);for(const w of p.weeks)for(const s of w.sessions)expect(new Set(s.blocks.map(b=>b.id)).size).toBe(s.blocks.length);});
  it('rejects minors, invalid Monday, competition and medical hold instead of adapting past safety gates',()=>{for(const x of [{age:17},{start:'2026-12-29'},{competingSoon:true},{medicalHold:true}])expect(()=>createAdaptivePrescription(input(x))).toThrow();});
  it('reduces dose without mutating the versioned original, and holds illness/medical constraints',()=>{const plan=createAdaptivePrescription(input({priority:'power',minutes:60,experience:'experienced'})),s=plan.weeks[0].sessions[0],before=JSON.stringify(s);const reduced=doseForReadiness(s,'Y');expect(reduced.id).toBe(s.id);expect(reduced.blocks.every(b=>!['power','interval'].includes(b.kind))).toBe(true);expect(doseForReadiness(s,'R').blocks.every(b=>['mobility','aerobic'].includes(b.kind))).toBe(true);expect(doseForReadiness(s,'G',{medicalHold:true}).blocks).toEqual([]);expect(JSON.stringify(s)).toBe(before);});
- it('progresses only from completed same-exercise top-range sets with spare effort and a small increment',()=>{const b={id:'bench',progression:'double-progression',sets:3,reps:[4,6],effort:{min:2}};const logs=Array.from({length:3},()=>({exerciseId:'bench',completed:true,weight:80,reps:6,rir:2}));expect(suggestProgress(b,logs)).toEqual({kind:'increase',kg:82.5});expect(suggestProgress(b,logs,{readiness:'Y'})).toBeNull();expect(suggestProgress(b,logs.map(x=>({...x,rir:0})))).toEqual({kind:'hold',kg:80});expect(suggestProgress(b,logs.map(x=>({...x,exerciseId:'different'})))).toBeNull();});
+ it('progresses only from completed same-exercise top-range sets with spare effort and a small increment',()=>{const b={id:'bench',progression:'double-progression',sets:3,reps:[4,6],effort:{min:2}};const logs=Array.from({length:3},()=>({exerciseId:'bench',completed:true,weight:80,reps:6,rir:2}));expect(suggestProgress(b,logs,{increment:2.5})).toEqual({kind:'increase',kg:82.5});expect(suggestProgress(b,logs,{readiness:'Y'})).toBeNull();expect(suggestProgress(b,logs.map(x=>({...x,rir:0})))).toEqual({kind:'hold',kg:80});expect(suggestProgress(b,logs.map(x=>({...x,exerciseId:'different'})))).toBeNull();});
 });
 
 
@@ -65,8 +65,49 @@ describe('actual constrained emphasis audit corrections',()=>{
   for(const w of p.weeks.filter(w=>w.phase==='recovery'))for(const s of w.sessions)expect(s.blocks.filter(b=>b.sets&&b.effort.method==='rir').every(b=>b.progression==='hold')).toBe(true);
   const b=p.weeks[0].sessions[0].blocks.find(b=>b.progression==='double-progression');
   const log=Array.from({length:b.sets},()=>({exerciseId:b.id,completed:true,weight:80,reps:b.reps[1],rir:b.effort.min}));
-  expect(suggestProgress(b,log)).toEqual({kind:'increase',kg:82.5});expect(suggestProgress(b,[...log,log[0]])).toBeNull();
+  expect(suggestProgress(b,log,{increment:2.5})).toEqual({kind:'increase',kg:82.5});expect(suggestProgress(b,[...log,log[0]])).toBeNull();
   const r=p.weeks[3].sessions[0].blocks.find(x=>x.id===b.id);
   expect(suggestProgress(r,[log[0]])).toBeNull();
  });
+});
+
+it('preserves real full-body strength on the available Saturday when Tue and Thu are hard combat, and limits both sparring visits',()=>{
+ const p=createAdaptivePrescription(input({days:['tue','thu','sat'],priority:'strength',experience:'experienced',minutes:60,combat:{tue:'hard',thu:'hard'}}));
+ for(const w of p.weeks){
+  const sat=w.sessions.find(s=>s.day==='sat');expect(sat.blocks.filter(b=>b.kind==='strength').map(b=>b.pattern)).toEqual(expect.arrayContaining(['squat','hinge','push','pull']));
+  for(const s of w.sessions.filter(s=>s.day!=='sat'))expect(s.blocks.every(b=>['aerobic','mobility'].includes(b.kind))).toBe(true);
+  expect(w.sessions.every(s=>s.plannedMinutes<=60)).toBe(true);
+ }
+});
+it('acknowledges unavoidable sport load when every day is moderate combat; six gym days do not add hard work or disguise recovery',()=>{
+ for(const priority of PRIORITIES){
+  const p=createAdaptivePrescription(input({days:WEEKDAYS.slice(0,6),priority,experience:'experienced',minutes:60,combat:Object.fromEntries(WEEKDAYS.map(d=>[d,'moderate']))}));
+  expect(p.warnings.some(w=>w.includes('no genuinely low-stress day'))).toBe(true);expect(focusDelivery(p).limited).toBe(true);
+  for(const w of p.weeks){expect(w.sessions.every(s=>s.stress!=='hard'&&s.blocks.every(b=>!['power','interval'].includes(b.kind)))).toBe(true);expect(w.sessions.filter(s=>s.kind==='mobility-recovery'&&s.stress==='easy'&&s.blocks.every(b=>b.kind==='mobility'))).toHaveLength(4);const loaded=w.sessions.filter(s=>s.kind.startsWith('full-body'));expect(loaded).toHaveLength(2);expect(Math.abs(WEEKDAYS.indexOf(loaded[0].day)-WEEKDAYS.indexOf(loaded[1].day))).toBeGreaterThan(1);expect(loaded.flatMap(s=>s.blocks).filter(b=>b.effort.method==='rir').every(b=>b.sets<=2&&b.effort.min>=3&&b.progression==='hold')).toBe(true);}
+ }
+});
+it('progresses lighter resistance via reps first and only a confirmed realistic increment, never a guessed 2.5kg',()=>{
+ const b={id:'lateral',progression:'double-progression',sets:2,reps:[8,12],effort:{method:'rir',min:2}};
+ const rows=(reps=12,weight=10,rir=3)=>Array.from({length:2},()=>({exerciseId:b.id,reps,weight,rir,completed:true}));
+ expect(suggestProgress(b,rows(9))).toEqual({kind:'reps',kg:10,targetReps:10});
+ expect(suggestProgress(b,rows())).toEqual({kind:'confirm-step',kg:10});
+ expect(suggestProgress(b,rows(),{increment:2.5})).toEqual({kind:'confirm-step',kg:10});
+ expect(suggestProgress(b,rows(),{increment:.5})).toEqual({kind:'increase',kg:10.5});
+ expect(suggestProgress(b,rows(12,0))).toBeNull();
+ expect(suggestProgress(b,rows(7),{increment:.5})).toEqual({kind:'hold',kg:10});
+ expect(suggestProgress(b,rows(7),{previousHistory:rows(7),increment:.5})).toEqual({kind:'reduce',kg:9.5});
+ expect(suggestProgress(b,rows(7),{previousHistory:rows(7)})).toEqual({kind:'review-easier',kg:null});
+ expect(suggestProgress(b,rows(7),{previousHistory:rows(7,12)})).toEqual({kind:'hold',kg:10});
+});
+it('provides bodyweight rep and variant-review suggestions without inventing weight or assuming technique is proven',()=>{
+ const b={id:'ring-row',progression:'double-progression',sets:2,reps:[6,10],effort:{method:'rir',min:3}};
+ const rows=(reps=8,weight=0)=>Array.from({length:2},()=>({exerciseId:b.id,reps,weight,rir:3,completed:true}));
+ expect(suggestProgress(b,rows())).toEqual({kind:'reps',kg:0,targetReps:9});
+ expect(suggestProgress(b,rows(10),{increment:.5})).toEqual({kind:'quality-review',kg:null});
+ expect(suggestProgress(b,rows(10,null))).toBeNull();
+ const unloaded={id:'knee-pushup',unloaded:true,progression:'quality-only',sets:2,reps:[6,8],effort:{method:'quality'}};
+ const unRows=(reps)=>Array.from({length:2},()=>({exerciseId:unloaded.id,reps,weight:null,rir:null,completed:true}));
+ expect(suggestProgress(unloaded,unRows(6))).toEqual({kind:'quality-reps',kg:0,targetReps:7});
+ expect(suggestProgress(unloaded,unRows(8))).toEqual({kind:'quality-review',kg:null});
+ expect(suggestProgress({...unloaded,progression:'hold'},unRows(8))).toBeNull();
 });

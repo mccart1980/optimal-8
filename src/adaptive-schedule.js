@@ -41,7 +41,8 @@ function evaluate(p,assignment){
  let adjusted=assignment.map(x=>({...x}));const hard=hardCombat(p);
  // Up to two hard gym days for novices; at most three for experienced with
  // low sport load. Hard sparring reduces the budget, never adds to it.
- const maxHard=Math.max(0,(p.experience==='experienced'?3:2)-hard.length);
+ const sportDays=WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length;
+ const maxHard=Math.max(0,(p.experience==='experienced'?3:2)-hard.length-(sportDays>=6?3:sportDays>=4?1:0));
  // Place high neural work early in the week where comparable and leave
  // conditioning as the first hard dose to downgrade under congestion.
  const ranked=adjusted.map((x,i)=>({x,i})).filter(y=>y.x.stress==='hard').sort((a,b)=>{
@@ -57,6 +58,10 @@ function evaluate(p,assignment){
  // Moderate work on a hard sparring day remains recovery/technique only.
  adjusted=adjusted.map(x=>hard.includes(x.day)&&x.stress==='moderate'?{...x,originalKind:x.kind,originalFocus:x.focus,kind:'mobility-recovery',focus:'recovery',stress:'easy',adjustment:x.adjustment||'Hard sport day: use a low-fatigue technique or recovery dose'}:x);
  let score=0;for(const x of adjusted){
+  // A hard sport day can erase a full-body role entirely. Penalise
+  // loss of an actual foundational visit more than a downgrade to moderate.
+  if(x.originalKind?.startsWith('full-body'))score+=200;
+  if(p.priority==='strength'&&x.kind.startsWith('full-body')&&p.combat[x.day]==='none')score-=10;
   if(x.adjustment){score+=(x.originalKind||x.kind)==='quality-conditioning'?(p.priority==='engine'?60:9):45;
    // Preferences break otherwise safe ties. Never create an additional hard day.
    if(chosenFocus(p,{...x,kind:x.originalKind||x.kind,focus:x.originalFocus||x.focus}))score+=8;
@@ -66,15 +71,21 @@ function evaluate(p,assignment){
   if(p.combat[x.day]==='moderate'&&x.stress==='hard')score+=7;
   if(x.stress==='moderate'&&hard.some(d=>adjacent(d,x.day)))score+=3;
  }
+ if(sportDays>=6){const foundations=adjusted.filter(x=>x.kind.startsWith('full-body'));if(foundations.length===2&&adjacent(foundations[0].day,foundations[1].day))score+=20;}
  return {score,sessions:adjusted};
 }
 export function allocateTrainingWeek(raw){
  const p=normalizeSchedule(raw),roles=rolesFor(p.days.length,p.priority);let best=null;
+ const sportDays=WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length;
+ // When six gym visits sit on near-daily demanding sport, explicitly
+ // keep the limited foundational visits and use remaining selected slots
+ // as recovery-only mobility rather than adding more training stress.
+ if(sportDays>=6)for(let i=0;i<roles.length;i++)if(!roles[i].kind.startsWith('full-body'))roles[i]=role('mobility-recovery','easy','recovery');
  // At most 6! arrangements: deterministic, small, with circular weekday checks.
  function search(placed,remaining){if(!remaining.length){const r=evaluate(p,placed);if(!best||r.score<best.score)best=r;return;}
   const day=p.days[placed.length];remaining.forEach((r,i)=>search([...placed,{...r,day,minutes:p.minutes[day]}],remaining.filter((_,k)=>k!==i)));}
  search([],roles);
- const warnings=[];if(p.days.length===1)warnings.push('One gym day is a limited foundation, not the same weekly dose as a multi-day programme.');
+ const warnings=[];if(sportDays>=6)warnings.push('Moderate or hard combat occupies six or seven days. Gym intensity is reduced; remaining selected gym slots are recovery-only mobility, not extra training. Schedule a genuinely low-stress day with your sport coach. Do not add missed hard work.');if(p.days.length===1)warnings.push('One gym day is a limited foundation, not the same weekly dose as a multi-day programme.');
  if(best.sessions.some(x=>x.adjustment))warnings.push('Availability or combat workload reduces the gym intensity. Keep the adjusted dose; do not add missed hard work elsewhere.');
  if(p.priority==='engine'&&!best.sessions.some(x=>x.kind==='quality-conditioning'&&x.stress==='hard'))warnings.push('No dedicated hard-interval session is scheduled under these constraints. Review the actual conditioning exposures below.');
  if(p.days.length<=2&&p.days.every(d=>p.minutes[d]===30))warnings.push('Short sessions limit the variety and volume available; preserve warm-up and rest rather than rushing.');

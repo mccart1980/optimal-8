@@ -46,7 +46,7 @@ describe('date/version ledger, synthetic only',()=>{
    else l=logAdaptiveBlock(l,id,{exerciseId:b.id,seconds:60,completed:true});
   }
   l=completeAdaptiveSession(l,id);expect(l.sessions[id].status).toBe('completed');
-  expect(adaptiveProgression(l,b.id,'2027-01-04',b)).toEqual({kind:'increase',kg:82.5});
+  expect(adaptiveProgression(l,b.id,'2027-01-04',b,{increment:2.5})).toEqual({kind:'increase',kg:82.5});
   expect(adaptiveProgression(l,b.id,'2027-01-04',b,{readiness:'Y'})).toBeNull();
   expect(()=>logAdaptiveSet(l,id,{exerciseId:b.id,index:0,reps:10})).toThrow();
  });
@@ -81,6 +81,17 @@ it('never suggests a load increase on an older immutable recovery week or from a
  expect(adaptiveProgression(ledger,prior.id,next,nextBlock)).toBeNull();
  // An exact ordinary dose after recovery restores conservative progression.
  ledger=fullLog(ledger,next);const following='2027-02-01',same=adaptiveDay(ledger,following).session.blocks.find(b=>b.id===prior.id);
- expect(adaptiveProgression(ledger,prior.id,following,same)).toEqual({kind:'increase',kg:82.5});
+ expect(adaptiveProgression(ledger,prior.id,following,same,{increment:2.5})).toEqual({kind:'increase',kg:82.5});
  expect(adaptiveProgression(ledger,prior.id,following,{...same,sets:1})).toBeNull();
+});
+it('reviews repeated misses only from two consecutive comparable completed normal exposures and preserves exact logged loads',()=>{
+ const raw=input({priority:'strength',experience:'experienced',minutes:60,days:['mon'],equipment:['barbell','rack','bench-adjustable','dumbbells','trapbar','rings','space']});
+ let l=init(raw);
+ const logMiss=(ledger,date)=>{let out=begin(ledger,date);const s=adaptiveDay(out,date).session;
+  for(const b of s.blocks){if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,s.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:20,reps:b.reps?(b.id==='back-squat'?b.reps[0]-1:b.reps[1]):null,rir:3,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else out=logAdaptiveBlock(out,s.id,{exerciseId:b.id,seconds:60,completed:true});}
+  return completeAdaptiveSession(out,s.id);
+ };
+ l=logMiss(l,'2026-12-28');const b=adaptiveDay(l,'2027-01-04').session.blocks.find(b=>b.id==='back-squat');expect(adaptiveProgression(l,b.id,'2027-01-04',b,{increment:1})).toEqual({kind:'hold',kg:20});
+ l=logMiss(l,'2027-01-04');const before=JSON.stringify(l);expect(adaptiveProgression(l,b.id,'2027-01-11',b,{increment:1})).toEqual({kind:'reduce',kg:19});expect(adaptiveProgression(l,b.id,'2027-01-11',b)).toEqual({kind:'review-easier',kg:null});expect(JSON.stringify(l)).toBe(before);
+ const stopped=stopAdaptiveSession(begin(l,'2027-01-11'),'synthetic-v1-2027-01-11','fatigue');expect(adaptiveProgression(stopped,b.id,'2027-01-18',b)).toBeNull();
 });

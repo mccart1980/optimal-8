@@ -20,6 +20,7 @@ export function powerDelivery(plan){
 export function focusDelivery(plan){
  if(!plan?.profile?.priority||!Array.isArray(plan.weeks))return null;
  const kind=plan.profile.priority,loading=loadingWeeks(plan);
+ const restIssue=plan.warnings?.find(w=>w.startsWith('There is no genuinely low-stress day'));
  if(!loading.length)return null;
  const weekly=loading.map(w=>{const blocks=blocksFor(w);return {
   strength:sum(blocks,b=>gymStrength(b)?b.sets||0:0),unloaded:sum(blocks,b=>gymStrength(b)&&b.unloaded?b.sets||0:0),
@@ -31,8 +32,8 @@ export function focusDelivery(plan){
  };});
  const missing=[...new Set(weekly.flatMap(w=>w.missing))],missingFocus=[...new Set(weekly.flatMap(w=>w.missingFocus))],noStrength=weekly.some(w=>w.strength===0),noPower=weekly.some(w=>w.power===0),noEngine=weekly.some(w=>w.easy+w.intervals===0),noIntervals=weekly.some(w=>w.intervals===0);
  const stats=`Across ordinary loading weeks: ${range(weekly.map(w=>w.strength))} strength/accessory sets${weekly.some(w=>w.unloaded>0)?' (including unloaded technique)':''}, ${range(weekly.map(w=>w.power))} dedicated power sets, ${range(weekly.map(w=>w.easy))} min easy aerobic work, and ${range(weekly.map(w=>w.intervals))} min interval work per week (excluding recovery between intervals). Outside combat is listed separately, not estimated as gym conditioning.`;
- if(kind==='power'){const result=powerDelivery(plan);return {...result,kind,stats:stats+(missing.length?' Foundational movements missing in some loading weeks: '+missing.join(', ')+'.':'')};}
- const issues=[];
+ if(kind==='power'){const result=powerDelivery(plan);return {...result,kind,limited:result.limited||!!restIssue,text:result.text+(restIssue?' '+restIssue:''),stats:stats+(missing.length?' Foundational movements missing in some loading weeks: '+missing.join(', ')+'.':'')};}
+ const issues=restIssue?[restIssue]:[];
  if(['strength','physique','balanced','engine'].includes(kind)){
   if(noStrength)issues.push('One or more loading weeks have no prescribed strength work.');
   if(missing.length)issues.push('Foundational gym strength work is missing in some loading weeks: '+missing.join(', ')+'. This is a limited movement foundation, not a complete full-body strength plan.');
