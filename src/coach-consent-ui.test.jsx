@@ -2,7 +2,7 @@
 // a stand-in controller. Fictional data only.
 import React from 'react';
 import {it,expect,vi,afterEach} from 'vitest';
-import {render,screen,fireEvent,cleanup,waitFor,within} from '@testing-library/react';
+import {render,screen,fireEvent,cleanup,waitFor,within,act} from '@testing-library/react';
 import {CoachSharingPanel,CoachRetainedPanel,CoachInvitationsPanel,DeclineProposal} from './coach-sharing-ui.jsx';
 import {CoachProgressPanel,weekLine,progressFlag} from './coach-progress-ui.jsx';
 import {createAccountAPI} from './account-api.js';
@@ -132,7 +132,8 @@ const choose=async from=>{
  await screen.findByText('Personalised coaching programme');
  fireEvent.change(screen.getByLabelText('Continue on my own from'),{target:{value:from}});
  fireEvent.click(screen.getByLabelText(/I choose to follow this programme on my own/));
- fireEvent.click(screen.getByRole('button',{name:'CONTINUE ON MY OWN'}));
+ // The refusal or the answer settles straight away; let React finish with it before the test looks.
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'CONTINUE ON MY OWN'}));});
 };
 
 it('when the dates clash with a coach programme, offers to continue only up to the last free workout, and records exactly that',async()=>{

@@ -37,12 +37,14 @@ export function CoachSharingPanel({controller,refreshKey,parentBusy=false}){
   catch(e){if(gen===generation.current){setBusy(false);setError(request.failed||'Unable to confirm withdrawal. Refresh to check what is shared.');}}
  };
  const withdrawn=r=>'Withdrawn: '+plural(r.results,'shared result')+' and '+plural(r.completions,'workout report')+'. You are still on the team.';
- const bulk=(t,scope,label)=>setConfirm({question:'Withdraw '+label+' from '+t.name+'? You stay on the team and your own training records are not erased.',button:'CONFIRM WITHDRAW',run:()=>controller.coachSharingWithdraw({team:t.team,scopes:[scope],confirmed:true}),done:withdrawn});
- const one=(t,r)=>setConfirm({question:'Withdraw your report for '+r.day+' ('+(r.completed?'done':'not done')+') from '+t.name+'? Your other reports stay shared.',button:'CONFIRM WITHDRAW',run:()=>controller.coachSharingWithdrawReport({report:{team:t.team,assignment:r.assignment,session:r.session,day:r.day},confirmed:true}),done:()=>'That report is no longer shared. You are still on the team.'});
+ const bulk=(t,scope,label)=>setConfirm({at:t.team+':bulk:'+scope,question:'Withdraw '+label+' from '+t.name+'? You stay on the team and your own training records are not erased.',button:'CONFIRM WITHDRAW',run:()=>controller.coachSharingWithdraw({team:t.team,scopes:[scope],confirmed:true}),done:withdrawn});
+ const one=(t,r)=>setConfirm({at:t.team+':report:'+r.assignment+r.session+r.day,question:'Withdraw your report for '+r.day+' ('+(r.completed?'done':'not done')+') from '+t.name+'? Your other reports stay shared.',button:'CONFIRM WITHDRAW',run:()=>controller.coachSharingWithdrawReport({report:{team:t.team,assignment:r.assignment,session:r.session,day:r.day},confirmed:true}),done:()=>'That report is no longer shared. You are still on the team.'});
  const kinds={reports:['workout reports','shared report'],results:['workout results','shared result']};
  const flip=(t,kind,setting)=>setConfirm(setting==='never'
-  ?{question:'Never share '+kinds[kind][0]+' with '+t.name+'? Anything of that kind already shared will be removed. The coach will see “not shared”. You can change this back at any time.',button:'CONFIRM',failed:'Unable to confirm the change. Refresh to check what is shared.',run:()=>controller.coachSharingSwitch({team:t.team,kind,setting,confirmed:true}),done:r=>'Your '+kinds[kind][0]+' are now never shared with this coach.'+(r.removed?' '+plural(r.removed,kinds[kind][1])+' removed.':'')}
-  :{question:'Let the app ask you again about sharing '+kinds[kind][0]+' with '+t.name+'? Nothing is shared until you choose it for a workout.',button:'CONFIRM',failed:'Unable to confirm the change. Refresh to check what is shared.',run:()=>controller.coachSharingSwitch({team:t.team,kind,setting,confirmed:true}),done:()=>'You will be asked each time before any '+kinds[kind][0]+' are shared with this coach.'});
+  ?{at:t.team+':switch:'+kind,question:'Never share '+kinds[kind][0]+' with '+t.name+'? Anything of that kind already shared will be removed. The coach will see “not shared”. You can change this back at any time.',button:'CONFIRM',failed:'Unable to confirm the change. Refresh to check what is shared.',run:()=>controller.coachSharingSwitch({team:t.team,kind,setting,confirmed:true}),done:r=>'Your '+kinds[kind][0]+' are now never shared with this coach.'+(r.removed?' '+plural(r.removed,kinds[kind][1])+' removed.':'')}
+  :{at:t.team+':switch:'+kind,question:'Let the app ask you again about sharing '+kinds[kind][0]+' with '+t.name+'? Nothing is shared until you choose it for a workout.',button:'CONFIRM',failed:'Unable to confirm the change. Refresh to check what is shared.',run:()=>controller.coachSharingSwitch({team:t.team,kind,setting,confirmed:true}),done:()=>'You will be asked each time before any '+kinds[kind][0]+' are shared with this coach.'});
+ // The question appears directly under the control that asked it, never further down the page.
+ const asking=at=>confirm?.at===at?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>{confirm.question}</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={act}>{confirm.button}</Btn><Btn s={{width:'100%'}} on={()=>setConfirm(null)}>CANCEL</Btn></div>:null;
  return <section aria-label="What I share with coaches" style={box}>
   <Lab>What I share</Lab>
   <Note>What each connected coach can see right now. Nothing changes unless you choose it here.</Note>
@@ -58,15 +60,15 @@ export function CoachSharingPanel({controller,refreshKey,parentBusy=false}){
     <Note>Workout reports shared: {see.completions.done} done, {see.completions.notDone} reported not done.</Note>
     <Note>Workout results shared: {see.results.length}{see.results.length?' — '+see.results.map(r=>r.date+' ('+(resultDetail[r.detail]||r.detail)+')').join('; '):''}.</Note>
     <Note>Food targets: {see.nutrition.active?'shared since '+dateOf(see.nutrition.since)+' ('+plural(see.nutrition.targets,'target')+', '+plural(see.nutrition.checkins,'check-in')+'). Manage them under nutrition sharing.':'not shared'}</Note>
-    {controller.coachSharingWithdrawReport?list.map(r=><div key={r.assignment+r.session+r.day} style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center',marginTop:8}}><span style={{flex:'1 1 150px',minWidth:0}}>{r.day}: reported {r.completed?'done':'not done'}</span><Btn c={C.oxide} dis={locked} small label={'Withdraw report for '+r.day} on={()=>one(t,r)}>WITHDRAW</Btn></div>):null}
-    {see.results.length?<Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>bulk(t,'results','your shared workout results')}>WITHDRAW SHARED RESULTS…</Btn>:null}
-    {reports?<Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>bulk(t,'completions','your shared workout reports (done and not done)')}>WITHDRAW WORKOUT REPORTS…</Btn>:null}
+    {controller.coachSharingWithdrawReport?list.map(r=><React.Fragment key={r.assignment+r.session+r.day}><div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center',marginTop:8}}><span style={{flex:'1 1 150px',minWidth:0}}>{r.day}: reported {r.completed?'done':'not done'}</span><Btn c={C.oxide} dis={locked} small label={'Withdraw report for '+r.day} on={()=>one(t,r)}>WITHDRAW</Btn></div>{asking(t.team+':report:'+r.assignment+r.session+r.day)}</React.Fragment>):null}
+    {see.results.length?<Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>bulk(t,'results','your shared workout results')}>WITHDRAW SHARED RESULTS…</Btn>:null}{asking(t.team+':bulk:results')}
+    {reports?<Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>bulk(t,'completions','your shared workout reports (done and not done)')}>WITHDRAW WORKOUT REPORTS…</Btn>:null}{asking(t.team+':bulk:completions')}
     {controller.coachSharingSwitch?Object.keys(kinds).map(kind=><div key={kind} style={{marginTop:10}}>
      <Note>{sw[kind]==='never'?'Never shared with this coach: '+kinds[kind][0]+'. The coach sees “not shared”.':'Asked each time: '+kinds[kind][0]+'. Nothing is sent unless you choose it for a workout.'}</Note>
      <Btn c={sw[kind]==='never'?undefined:C.oxide} dis={locked} s={{width:'100%'}} on={()=>flip(t,kind,sw[kind]==='never'?'ask':'never')}>{sw[kind]==='never'?'ASK ME AGAIN ABOUT '+kinds[kind][0].toUpperCase():'NEVER SHARE '+kinds[kind][0].toUpperCase()+'…'}</Btn>
+     {asking(t.team+':switch:'+kind)}
     </div>):null}
    </article>;})}
-   {confirm?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>{confirm.question}</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={act}>{confirm.button}</Btn><Btn s={{width:'100%'}} on={()=>setConfirm(null)}>CANCEL</Btn></div>:null}
    {data.pendingInvitations?<Note>{plural(data.pendingInvitations,'invitation')} waiting. Nothing is shared until you accept one.</Note>:null}
    {data.ended.map(e=><Note key={e.relationship}>Former team · {endedReason[e.reason]||endedReason['link-ended']} on {dateOf(e.endedAt)} · {plural(e.plansKept,'programme')} kept · Coach access: none.</Note>)}
    <Note>Never shared with any coach: {data.neverShared.join(', ')}.</Note>
@@ -102,8 +104,9 @@ export function CoachInvitationsPanel({controller,refreshKey,parentBusy=false}){
   try{await request.run();if(gen!==generation.current)return;setConfirm(null);await load(request.done);}
   catch(e){if(gen===generation.current){setBusy(false);setError('Unable to confirm that. Refresh to check your invitations.');}}
  };
- const decline=(i,block)=>setConfirm({question:block?'Decline the invitation from '+i.name+' and stop this team inviting you again? The coach is not told you blocked them.':'Decline the invitation from '+i.name+'? The coach can invite you again later.',button:block?'CONFIRM DECLINE AND BLOCK':'CONFIRM DECLINE',run:()=>controller.coachInvitationDecline({team:i.team,block,confirmed:true}),done:block?'Invitation declined and the team blocked. Nothing was shared.':'Invitation declined. Nothing was shared.'});
- const unblock=b=>setConfirm({question:'Let '+(b.name||'this team')+' invite you again? You still choose whether to accept.',button:'CONFIRM UNBLOCK',run:()=>controller.coachInvitationUnblock({team:b.team,confirmed:true}),done:'Unblocked. That team can invite you again.'});
+ const decline=(i,block)=>setConfirm({at:'invitation:'+i.team,question:block?'Decline the invitation from '+i.name+' and stop this team inviting you again? The coach is not told you blocked them.':'Decline the invitation from '+i.name+'? The coach can invite you again later.',button:block?'CONFIRM DECLINE AND BLOCK':'CONFIRM DECLINE',run:()=>controller.coachInvitationDecline({team:i.team,block,confirmed:true}),done:block?'Invitation declined and the team blocked. Nothing was shared.':'Invitation declined. Nothing was shared.'});
+ const unblock=b=>setConfirm({at:'blocked:'+b.team,question:'Let '+(b.name||'this team')+' invite you again? You still choose whether to accept.',button:'CONFIRM UNBLOCK',run:()=>controller.coachInvitationUnblock({team:b.team,confirmed:true}),done:'Unblocked. That team can invite you again.'});
+ const asking=at=>confirm?.at===at?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>{confirm.question}</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={act}>{confirm.button}</Btn><Btn s={{width:'100%'}} on={()=>setConfirm(null)}>CANCEL</Btn></div>:null;
  return <section aria-label="Coach invitations" style={box}>
   <Lab>Invitations</Lab>
   <Note>Invitations from coaches that are waiting for your answer, and teams you have blocked.</Note>
@@ -119,9 +122,9 @@ export function CoachInvitationsPanel({controller,refreshKey,parentBusy=false}){
     <Note>Asked each time, never automatic: {i.askedEachTime.join(', ')}. Your separate choice: {i.separateChoice.join(', ')}.</Note>
     <Btn dis={locked} s={{width:'100%',marginTop:8}} on={()=>decline(i,false)}>DECLINE</Btn>
     <Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>decline(i,true)}>DECLINE AND BLOCK THIS TEAM…</Btn>
+    {asking('invitation:'+i.team)}
    </article>)}
-   {data.blocked.map(b=><div key={b.team} style={item}><Note>Blocked since {dateOf(b.since)}: {b.name||'a team that no longer exists'}. Its invitations do not reach you.</Note><Btn dis={locked} s={{width:'100%'}} on={()=>unblock(b)}>UNBLOCK {(b.name||'this team').toUpperCase()}</Btn></div>)}
-   {confirm?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>{confirm.question}</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={act}>{confirm.button}</Btn><Btn s={{width:'100%'}} on={()=>setConfirm(null)}>CANCEL</Btn></div>:null}
+   {data.blocked.map(b=><div key={b.team} style={item}><Note>Blocked since {dateOf(b.since)}: {b.name||'a team that no longer exists'}. Its invitations do not reach you.</Note><Btn dis={locked} s={{width:'100%'}} on={()=>unblock(b)}>UNBLOCK {(b.name||'this team').toUpperCase()}</Btn>{asking('blocked:'+b.team)}</div>)}
   </>:null}
   </>}
  </section>;
@@ -213,6 +216,7 @@ export function CoachRetainedPanel({controller,refreshKey,today,onApply=null,onS
    <Note c={C.oxide}>This copy failed its integrity check, so it is not shown and cannot be used. Your other kept programmes are not affected.</Note>
    {ending(p)}
    <Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>setRemoving(p)}>DELETE MY COPY…</Btn>
+   {removing?.id===p.id?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>Permanently delete your kept copy of {removing.title||'this programme'}? This cannot be undone. Your workout records are not erased.</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={remove}>CONFIRM DELETE</Btn><Btn s={{width:'100%'}} on={()=>setRemoving(null)}>CANCEL</Btn></div>:null}
   </article>:<article key={p.id} aria-label={'Kept programme '+p.ref} style={item}>
    <strong>{p.title||'Coaching programme'}</strong>
    <Note>{p.priority} · {plural(p.sessionCount,'visit')} · {p.effective} to {p.lastPlannedDate||'—'} · {p.remainingVisits} still to come</Note>
@@ -242,10 +246,10 @@ export function CoachRetainedPanel({controller,refreshKey,today,onApply=null,onS
      <Btn fill dis={locked||choice.id!==p.id||!choice.agreed||!choice.from} s={{width:'100%',marginTop:8}} on={()=>place(p,choice.id===p.id&&choice.agreed?choice.from:'')}>CONTINUE ON MY OWN</Btn>
      {clash?.id===p.id&&choice.id===p.id&&choice.agreed&&choice.from===clash.from?<><Note>You can still follow it up to {clash.freeUntil}, the last workout before the other programme starts.</Note><Btn dis={locked} s={{width:'100%',marginTop:8}} on={()=>place(p,clash.from,clash.freeUntil)}>CONTINUE ONLY UNTIL {clash.freeUntil}</Btn></>:null}
     </div>:null}
+   {stopping?.id===p.id?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>{!stopping.continuedFrom?'Remove '+(stopping.title||'this programme')+' from this phone’s calendar? Your workout records are not erased.':stopping.continuedFrom>day?'Undo your choice to continue '+(stopping.title||'this programme')+'? It has not started, so nothing is lost.':'Stop following '+(stopping.title||'this programme')+' from tomorrow? Training you have already done keeps its record.'}</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={stop}>CONFIRM STOP</Btn><Btn s={{width:'100%'}} on={()=>setStopping(null)}>CANCEL</Btn></div>:null}
    <Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>setRemoving(p)}>DELETE MY COPY…</Btn>
+   {removing?.id===p.id?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>Permanently delete your kept copy of {removing.title||'this programme'}? This cannot be undone. Your workout records are not erased.</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={remove}>CONFIRM DELETE</Btn><Btn s={{width:'100%'}} on={()=>setRemoving(null)}>CANCEL</Btn></div>:null}
   </article>)}
-  {stopping?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>{!stopping.continuedFrom?'Remove '+(stopping.title||'this programme')+' from this phone’s calendar? Your workout records are not erased.':stopping.continuedFrom>day?'Undo your choice to continue '+(stopping.title||'this programme')+'? It has not started, so nothing is lost.':'Stop following '+(stopping.title||'this programme')+' from tomorrow? Training you have already done keeps its record.'}</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={stop}>CONFIRM STOP</Btn><Btn s={{width:'100%'}} on={()=>setStopping(null)}>CANCEL</Btn></div>:null}
-  {removing?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>Permanently delete your kept copy of {removing.title||'this programme'}? This cannot be undone. Your workout records are not erased.</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={remove}>CONFIRM DELETE</Btn><Btn s={{width:'100%'}} on={()=>setRemoving(null)}>CANCEL</Btn></div>:null}
   </>}
  </section>;
 }
