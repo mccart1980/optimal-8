@@ -27,6 +27,8 @@ jobs:
           echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
           xcrun swiftc ios/PerformanceLabWatchProof/WatchProof/HeartRatePacket.swift ios/PerformanceLabMirrorProof/Shared/WatchMirrorContract.swift ios/PerformanceLabMirrorProof/Tests/main.swift -o "$RUNNER_TEMP/watch-mirror-contract"
           "$RUNNER_TEMP/watch-mirror-contract"
+          xcrun swiftc ios/PerformanceLabMirrorProof/Shared/RangePairContract.swift ios/PerformanceLabMirrorProof/RangePairTests/main.swift -o "$RUNNER_TEMP/uwb-pair-contract"
+          "$RUNNER_TEMP/uwb-pair-contract"
       - name: Compile actual unsigned paired iPhone and Watch targets
         run: |
           set -euo pipefail
@@ -45,6 +47,8 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print WKBackgroundModes:0' "$WATCH/Info.plist")" = workout-processing
           /usr/libexec/PlistBuddy -c 'Print NSHealthShareUsageDescription' "$PHONE/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print NSHealthShareUsageDescription' "$WATCH/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print NSNearbyInteractionUsageDescription' "$PHONE/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print NSNearbyInteractionUsageDescription' "$WATCH/Info.plist"
           tail -n 6 "$RUNNER_TEMP/mirror-watch.log"
           tail -n 6 "$RUNNER_TEMP/mirror-phone.log"
       - name: Launch actual unsigned iPhone proof, no arm or Health authorization

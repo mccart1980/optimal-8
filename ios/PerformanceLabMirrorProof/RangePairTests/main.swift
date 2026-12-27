@@ -1,0 +1,41 @@
+import Foundation
+func expect(_ b:@autoclosure ()->Bool,_ n:String){if !b(){fatalError("FAIL: \(n)")}}
+var phone=PhoneRangeConsent(),watch=WatchRangeConsent()
+let first=UUID(),nonce=UUID(),other=UUID(),bytes=Data([1,2,3])
+expect(phone.arm(mode:.extended,now:0,id:first),"phone arm")
+let probe=phone.probe(now:10)!
+expect(watch.probe(probe,now:10)==nil,"no Watch arm: no token or approval")
+expect(watch.arm(mode:.extended,now:20,nonce:nonce),"explicit matching Watch arm")
+let ready=watch.probe(probe,now:30)!
+expect(ready.token==nil && ready.nonce==nonce,"fresh nonce, no token")
+expect(watch.probe(probe,now:31)==nil,"duplicate probe")
+let wrong=RangePairMessage(.offer,trialID:first,mode:.extended,nonce:other)
+expect(!watch.offer(wrong,now:35),"wrong arm nonce rejected")
+let offer=phone.ready(ready,now:35)!
+expect(watch.offer(offer,now:40),"one exact offer")
+expect(!watch.offer(offer,now:41),"duplicate offer rejected")
+let accepted=offer.response(.accepted,token:bytes)
+expect(RangePairMessage.decode(accepted.encoded()!)==accepted,"valid token packet")
+expect(phone.accept(accepted,now:45),"one exact acceptance")
+expect(!phone.accept(accepted,now:46),"duplicate acceptance rejected")
+let start=accepted.response(.start,token:bytes)
+expect(watch.start(start,now:50),"exact start")
+expect(!watch.start(start,now:51),"duplicate start rejected")
+expect(phone.acknowledge(start.response(.ack),now:55),"running only after ack")
+expect(phone.phase=="running"&&watch.phase=="running","both endpoints bound")
+let stop=phone.stopMessage()!
+expect(watch.matches(stop),"stop applies only to exact trial")
+watch.reset();phone.reset()
+expect(!watch.start(start,now:60),"old start after stop not accepted")
+expect(watch.arm(mode:.extended,now:70,nonce:UUID()),"new consent")
+let newReady=watch.probe(RangePairMessage(.probe,trialID:other,mode:.extended),now:75)!
+expect(newReady.nonce != nonce,"fresh consent nonce")
+expect(!watch.offer(offer,now:80),"old trial/nonce rejected after rearm")
+var expired=WatchRangeConsent()
+expect(expired.arm(mode:.standard,now:0),"arm standard")
+expect(expired.probe(RangePairMessage(.probe,trialID:first,mode:.extended),now:1)==nil,"mode mismatch")
+expect(expired.probe(RangePairMessage(.probe,trialID:first,mode:.standard),now:60000)==nil,"expiry")
+expect(RangePairMessage(.start,trialID:first,mode:.extended,nonce:nonce).encoded()==nil,"no missing token")
+expect(RangePairMessage(.probe,trialID:first,mode:.extended,token:bytes).encoded()==nil,"no token before consent")
+expect(RangePairMessage(.accepted,trialID:first,mode:.extended,nonce:nonce,token:Data(repeating:0,count:32769)).encoded()==nil,"oversized token")
+print("PASS: synthetic two-device explicit UWB trial handshake; no real ranging or WatchConnectivity claim")

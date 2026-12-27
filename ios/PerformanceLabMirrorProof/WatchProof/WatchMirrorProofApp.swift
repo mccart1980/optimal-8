@@ -50,6 +50,7 @@ struct WatchMirrorProofApp: App {
                     }
                     Text("Proof only; no workout or HR saved by Fighter. WatchOS may record its own sensor samples.")
                         .font(.footnote).foregroundStyle(.secondary)
+                    PairedRangePanel()
                 }
             }
         }

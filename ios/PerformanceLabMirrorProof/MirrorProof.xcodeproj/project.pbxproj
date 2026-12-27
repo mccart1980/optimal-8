@@ -4,6 +4,18 @@
     classes = {};
     objectVersion = 60;
     objects = {
+        B00000000000000000000050 = {isa = PBXFileReference; name = "RangePairContract.swift"; lastKnownFileType = sourcecode.swift; path = "Shared/RangePairContract.swift"; sourceTree = SOURCE_ROOT;};
+        B00000000000000000000051 = {isa = PBXFileReference; name = "PairedRangeDiagnostic.swift"; lastKnownFileType = sourcecode.swift; path = "Shared/PairedRangeDiagnostic.swift"; sourceTree = SOURCE_ROOT;};
+        B00000000000000000000052 = {isa = PBXFileReference; name = "NearbyRangeDiagnostic.swift"; lastKnownFileType = sourcecode.swift; path = "../PerformanceLabRangeProof/NearbyRangeDiagnostic.swift"; sourceTree = SOURCE_ROOT;};
+        B00000000000000000000053 = {isa = PBXFileReference; name = "RangeObservationLedger.swift"; lastKnownFileType = sourcecode.swift; path = "../PerformanceLabRangeProof/RangeObservationLedger.swift"; sourceTree = SOURCE_ROOT;};
+        B00000000000000000000054 = {isa = PBXBuildFile; fileRef = B00000000000000000000050;};
+        B00000000000000000000055 = {isa = PBXBuildFile; fileRef = B00000000000000000000051;};
+        B00000000000000000000056 = {isa = PBXBuildFile; fileRef = B00000000000000000000052;};
+        B00000000000000000000057 = {isa = PBXBuildFile; fileRef = B00000000000000000000053;};
+        B00000000000000000000058 = {isa = PBXBuildFile; fileRef = B00000000000000000000050;};
+        B00000000000000000000059 = {isa = PBXBuildFile; fileRef = B00000000000000000000051;};
+        B0000000000000000000005A = {isa = PBXBuildFile; fileRef = B00000000000000000000052;};
+        B0000000000000000000005B = {isa = PBXBuildFile; fileRef = B00000000000000000000053;};
         B00000000000000000000001 = {isa = PBXFileReference; name = "PhoneMirrorProofApp.swift"; lastKnownFileType = sourcecode.swift; path = "PhoneProof/PhoneMirrorProofApp.swift"; sourceTree = SOURCE_ROOT;};
         B00000000000000000000002 = {isa = PBXFileReference; name = "PhoneWatchMirrorDiagnostic.swift"; lastKnownFileType = sourcecode.swift; path = "PhoneProof/PhoneWatchMirrorDiagnostic.swift"; sourceTree = SOURCE_ROOT;};
         B00000000000000000000003 = {isa = PBXFileReference; name = "WatchMirrorProofApp.swift"; lastKnownFileType = sourcecode.swift; path = "WatchProof/WatchMirrorProofApp.swift"; sourceTree = SOURCE_ROOT;};
@@ -29,10 +41,10 @@
         B0000000000000000000001D = {isa = PBXBuildFile; fileRef = B0000000000000000000000D; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };};
         B0000000000000000000001E = {isa = PBXGroup; children = (B0000000000000000000001F, B00000000000000000000020, B00000000000000000000021, ); sourceTree = "<group>";};
         B0000000000000000000001F = {isa = PBXGroup; children = (B00000000000000000000001, B00000000000000000000002, B00000000000000000000008, B0000000000000000000000A, ); name = PhoneProof; sourceTree = "<group>";};
-        B00000000000000000000020 = {isa = PBXGroup; children = (B00000000000000000000003, B00000000000000000000004, B00000000000000000000009, B0000000000000000000000B, B00000000000000000000005, B00000000000000000000006, B00000000000000000000007, ); name = WatchAndShared; sourceTree = "<group>";};
+        B00000000000000000000020 = {isa = PBXGroup; children = (B00000000000000000000003, B00000000000000000000004, B00000000000000000000009, B0000000000000000000000B, B00000000000000000000005, B00000000000000000000006, B00000000000000000000007, B00000000000000000000050, B00000000000000000000051, B00000000000000000000052, B00000000000000000000053, ); name = WatchAndShared; sourceTree = "<group>";};
         B00000000000000000000021 = {isa = PBXGroup; children = (B0000000000000000000000C, B0000000000000000000000D, ); name = Products; sourceTree = "<group>";};
-        B00000000000000000000028 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000014, B00000000000000000000015, B00000000000000000000016, B00000000000000000000017, ); runOnlyForDeploymentPostprocessing = 0;};
-        B00000000000000000000029 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000018, B00000000000000000000019, B0000000000000000000001A, B0000000000000000000001B, B0000000000000000000001C, ); runOnlyForDeploymentPostprocessing = 0;};
+        B00000000000000000000028 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000014, B00000000000000000000015, B00000000000000000000016, B00000000000000000000017, B00000000000000000000054, B00000000000000000000055, B00000000000000000000056, B00000000000000000000057, ); runOnlyForDeploymentPostprocessing = 0;};
+        B00000000000000000000029 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000018, B00000000000000000000019, B0000000000000000000001A, B0000000000000000000001B, B0000000000000000000001C, B00000000000000000000058, B00000000000000000000059, B0000000000000000000005A, B0000000000000000000005B, ); runOnlyForDeploymentPostprocessing = 0;};
         B0000000000000000000002A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
         B0000000000000000000002B = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
         B0000000000000000000002C = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};

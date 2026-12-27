@@ -34,5 +34,7 @@
 	<string>Read new HR observations during a Watch diagnostic you explicitly start. Send only if you allow it and approve the diagnostic on the paired phone.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Apple requires workout permission for the live diagnostic. Fighter ends and discards the workout instead of saving it.</string>
+	<key>NSNearbyInteractionUsageDescription</key>
+	<string>Start an explicitly armed paired iPhone and Watch range diagnostic. This is a test of distance availability and does not store locations or training records.</string>
 </dict>
 </plist>

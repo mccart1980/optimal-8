@@ -58,6 +58,7 @@ struct PhoneMirrorProofApp: App {
                         }
                     }
                     Text("\(model.gate.acceptedCount) accepted in this test").font(.footnote)
+                    PairedRangePanel()
                 }.padding()
             }
         }

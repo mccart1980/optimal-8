@@ -33,5 +33,7 @@
 	<string>Receive a new test Watch workout link only after you choose Watch HR and approve the specific workout. No data is saved.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>The iPhone mirror proof does not create or save any Health workouts.</string>
+	<key>NSNearbyInteractionUsageDescription</key>
+	<string>Start an explicitly armed paired iPhone and Watch range diagnostic. This is a test of distance availability and does not store locations or training records.</string>
 </dict>
 </plist>
