@@ -1,6 +1,7 @@
 // Versioned single-record persistence proof on the actual storage abstraction.
 // Fictional development data is deliberately outside the athlete backup keys.
-import {emptyAdaptiveLedger} from './adaptive-ledger.js';
+import {verifyLocalCoachLedger} from './coach-local-activation.js';
+import {emptyAdaptiveLedger} from './adaptive-plan-identity.js';
 export const ADAPTIVE_DEV_KEY='optimal-fighter-dev-adaptive-v1';
 export {validateAdaptiveLedger} from './adaptive-backup-schema.js';
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup,validateAdaptiveLedger} from './adaptive-backup-schema.js';
@@ -31,7 +32,7 @@ export function createAdaptiveAthleteStore(storage){
   const r=await storage.get(ADAPTIVE_ATHLETE_KEY),token=r?.value??null;
   if(token===null||token==='null')return {revision:0,ledger:emptyAdaptiveLedger(),token};
   if(typeof token!=='string'||token.length>12_000_000)fail();
-  const e=validateAdaptiveBackup(JSON.parse(token));
+  const e=validateAdaptiveBackup(JSON.parse(token));await verifyLocalCoachLedger(e.ledger);
   return {revision:e.revision,ledger:e.ledger,token};
  };
  return {read,async save(next,previous){
@@ -39,7 +40,7 @@ export function createAdaptiveAthleteStore(storage){
   const old=previous.token===null||previous.token==='null'?0:validateAdaptiveBackup(JSON.parse(previous.token)).revision;
   if(old!==previous.revision)throw Error('Saved record revision mismatch.');
   const ledger=JSON.parse(JSON.stringify(next)), e={schema:1,revision:old+1,ledger};
-  validateAdaptiveBackup(e);
+  validateAdaptiveBackup(e);await verifyLocalCoachLedger(e.ledger);
   const token=JSON.stringify(e);
   await storage.compareAndSet(ADAPTIVE_ATHLETE_KEY,previous.token,token);
   return {revision:e.revision,ledger,token};

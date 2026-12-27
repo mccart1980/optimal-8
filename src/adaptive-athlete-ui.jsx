@@ -1,8 +1,9 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react';
 import {C,FS,RAD,SP,soft} from './ui.jsx';
 import {PRIORITIES,WEEKDAYS} from './adaptive-schedule.js';
+import {adaptiveActiveFrom} from './adaptive-plan-identity.js';
 import {createAdaptivePrescription} from './adaptive-prescription.js';
-import {appendAdaptivePlan} from './adaptive-ledger.js';
+import {appendAdaptivePlan,stopAdaptiveSession} from './adaptive-ledger.js';
 import {adaptiveCalendarDay,adaptiveCalendarWeek} from './adaptive-calendar.js';
 import {createAdaptiveAthleteStore} from './adaptive-storage.js';
 import {ADAPTIVE_ATHLETE_KEY} from './adaptive-backup-schema.js';
@@ -35,7 +36,7 @@ export function useAdaptiveAthlete(enabled,loaded){
 }
 export function AdaptiveAthleteSetup({ledger,athlete,physiqueGoal,today,blocked,onCommit,busy=false}){
  const prior=ledger.plans.at(-1),old=prior?.profile;
- const [selected,setDays]=useState(old?.days||[]),[minutes,setMinutes]=useState(old?.minutes?.[old.days[0]]||45),[differentTime,setDifferentTime]=useState(!!old&&new Set(Object.values(old.minutes)).size>1),[dayMinutes,setDayMinutes]=useState(old?.minutes||{}),[priority,setPriority]=useState(old?.priority||'balanced'),[gear,setGear]=useState(prior?.equipment||['space']),[combat,setCombat]=useState(old?.combat||{}),[start,setStart]=useState(nextMonday(prior&&prior.effective>=today?new Date(new Date(prior.effective+'T12:00:00Z').getTime()+86400000).toISOString().slice(0,10):today)),[preview,setPreview]=useState(null),[confirm,setConfirm]=useState(false),[error,setError]=useState('');
+ const [selected,setDays]=useState(old?.days||[]),[minutes,setMinutes]=useState(old?.minutes?.[old.days[0]]||45),[differentTime,setDifferentTime]=useState(!!old&&new Set(Object.values(old.minutes)).size>1),[dayMinutes,setDayMinutes]=useState(old?.minutes||{}),[priority,setPriority]=useState(old?.priority||'balanced'),[gear,setGear]=useState(prior?.equipment||['space']),[combat,setCombat]=useState(old?.combat||{}),[start,setStart]=useState(nextMonday(prior&&adaptiveActiveFrom(prior)>=today?new Date(new Date(adaptiveActiveFrom(prior)+'T12:00:00Z').getTime()+86400000).toISOString().slice(0,10):today)),[preview,setPreview]=useState(null),[confirm,setConfirm]=useState(false),[error,setError]=useState('');
  const change=fn=>v=>{fn(v);setPreview(null);setConfirm(false);setError('');};
  const raw=()=>({id:prior?.id||'athlete-local',version:(prior?.version||0)+1,start,age:athlete?.age,experience:athlete?.experience,days:selected,minutes:differentTime?Object.fromEntries(selected.map(d=>[d,dayMinutes[d]||minutes])):minutes,priority,equipment:gear,combat,physiqueFocus:physiqueGoal?.goal==='performance'?[]:physiqueGoal?.focus||[],competingSoon:blocked});
  const eligible=Number.isInteger(athlete?.age)&&athlete.age>=18&&['new','some','experienced'].includes(athlete.experience)&&!blocked;
@@ -64,7 +65,7 @@ export function AdaptiveAthleteToday({ledger,today,athlete,headHold,campHold,fla
  const actualGate=confirmed?gate:{cleared:false,level:'',reason:'Complete and save your readiness check first.'};
  const confirmCheck=async()=>{try{await onCommit(saveAthleteCheck(ledger,today,effective,restriction,gate));setError('');}catch(e){setError(e.message);}};
  const questions=[...CAMP_DAILY_CHECK.q,CHECK_ILL_Q];if(!q)questions[0]='Does ordinary movement feel unusually taxing today?';
- return <section style={stack} aria-label="Your flexible training day"><h2>{dateLabel(today)}</h2><p>{kind[day.trainingType]|| (day.status==='unplanned'?'Your new programme has not started yet.':'Your programme has ended.')}</p>
+ return <section style={stack} aria-label="Your flexible training day"><h2>{dateLabel(today)}</h2><p>{kind[day.trainingType]|| (day.status==='unplanned'?'Your new programme has not started yet.':day.status==='coach-ended'?'Your coach assignment has ended. Your training records are kept; choose your next plan.':'Your programme has ended.')}</p>
  {day.session&&<><p>{day.session.plannedMinutes} minutes · {day.session.blocks.length} training blocks</p>
  <fieldset style={stack}><legend>Readiness before training</legend>{questions.map((x,i)=><div key={i}><strong>{x}</strong><div style={{display:'flex',gap:8}}>{['y','n'].map(v=><button key={v} type="button" aria-label={x+' '+(v==='y'?'Yes':'No')} aria-pressed={effective[i]===v} style={{...input,background:effective[i]===v?soft(C.accent):C.raise}} disabled={i===0&&!!q} onClick={()=>setAnswers(a=>Array.from({length:5},(_,j)=>j===i?v:a[j]||''))}>{v==='y'?'Yes':'No'}</button>)}</div></div>)}
  <label>Any current medical restriction, injury preventing training, or unresolved head symptoms?<select style={input} value={restriction===null?'':restriction?'yes':'no'} onChange={e=>setRestriction(e.target.value===''?null:e.target.value==='yes')}><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select></label>
@@ -74,4 +75,16 @@ export function AdaptiveAthleteToday({ledger,today,athlete,headHold,campHold,fla
  <button type="button" style={input} onClick={openSetup}>CHANGE FUTURE TRAINING PLAN</button>{error&&<p role="alert">{error}</p>}
  </section>;
 }
-export function AdaptiveProgressPanel({ledger,today}){const records=Object.values(ledger.sessions).filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date));return <section style={stack} aria-label="Flexible training progress"><h2>Your training history</h2><p>{records.filter(r=>r.status==='completed').length} completed workouts · {records.filter(r=>r.status==='stopped').length} ended early</p>{records.map(r=><article key={r.id}><strong>{dateLabel(r.date)} · {r.status}</strong><p>Plan version {r.plan.version} · {r.dose.actualDose} dose · {Object.values(r.sets).filter(x=>x.completed).length} sets logged</p></article>)}</section>;}
+function ShareCoachCompletion({record,controller}){
+ const [confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ return <div style={{background:C.raise,borderRadius:RAD.s,padding:8}}><button type="button" style={input} disabled={busy} onClick={()=>setConfirm(x=>!x)}>{confirm?'CANCEL SHARING':'SHARE COMPLETION WITH COACH'}</button>{confirm?<><p>Share only that this exact planned session was completed. Your weights, reps, health answers, food and notes stay private.</p><button type="button" style={primary} disabled={busy} onClick={async()=>{setBusy(true);setNotice('');try{await controller.coachShareLocalCompletion({assignmentId:record.plan.coachSource.assignment,sessionId:record.id,confirmed:true});setNotice('Completion shared.');setConfirm(false);}catch{setNotice('Completion was not shared. The exact prescribed work and current coach access must be verified.');}finally{setBusy(false);}}}>CONFIRM SHARE COMPLETION</button></>:null}{notice&&<p role="status">{notice}</p>}</div>;
+}
+export function AdaptiveProgressPanel({ledger,today,coachController,onCommit}){
+ const [notice,setNotice]=useState('');
+ const records=Object.values(ledger.sessions).filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date));
+ return <section style={stack} aria-label="Flexible training progress"><h2>Your training history</h2><p>{records.filter(r=>r.status==='completed').length} completed workouts · {records.filter(r=>r.status==='stopped').length} ended early</p>{records.map(r=>{
+  const p=ledger.plans.find(x=>x.version===r.plan.version&&x.id===r.plan.id);
+  const shareable=!!coachController?.coachLocalAvailable&&r.status==='completed'&&r.dose.actualDose==='normal'&&!!r.plan.coachSource&&!p?.coachEndedFrom;
+  return <article key={r.id}><strong>{dateLabel(r.date)} · {r.status}</strong><p>Plan version {r.plan.version} · {r.dose.actualDose} dose · {Object.values(r.sets).filter(x=>x.completed).length} sets logged</p>{r.plan.coachSource?<p>Coach-assigned workout{p?.coachEndedFrom?' · access ended':''}</p>:null}{shareable?<ShareCoachCompletion record={r} controller={coachController}/>:null}{r.status==='started'&&p?.coachEndedFrom&&onCommit?<button type="button" style={input} onClick={async()=>{try{await onCommit(stopAdaptiveSession(ledger,r.id,'other'));setNotice('Partial workout kept.');}catch(e){setNotice(e.message);}}}>KEEP PARTIAL RECORD AND CLOSE</button>:null}</article>;
+ })}{notice&&<p role="status">{notice}</p>}</section>;
+}

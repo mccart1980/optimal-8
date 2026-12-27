@@ -1,4 +1,5 @@
 // Pure versioned training backup validation. No Vite/raw file imports.
+import {adaptiveActiveFrom,adaptivePlanForDate,adaptivePlanIdentity} from './adaptive-plan-identity.js';
 import {logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession} from './adaptive-records.js';
 import {ADAPTIVE_CATALOG,equipmentIds} from './adaptive-catalog.js';
 import {WEEKDAYS,normalizeSchedule} from './adaptive-schedule.js';
@@ -26,15 +27,19 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
   if(!obj(p)||typeof p.id!=='string'||!/^[-a-zA-Z0-9_]{1,64}$/.test(p.id)||(syntheticOnly&&p.id!=='synthetic-preview')||(excludeSynthetic&&p.id==='synthetic-preview')||!integer(p.version,1,100)||!date(p.effective)||p.developmentOnly!==true||!Array.isArray(p.weeks)||p.weeks.length!==12||!Array.isArray(p.profile?.days)||p.profile.days.length<1||p.profile.days.length>6||new Set(p.profile.days).size!==p.profile.days.length||p.profile.days.some(d=>!WEEKDAYS.includes(d))||new Date(p.effective+'T12:00:00Z').getUTCDay()!==1)fail();
   try{if(!same(p.profile,normalizeSchedule(p.profile)))fail();}catch{fail();}
   if(p.equipment!==undefined&&(!Array.isArray(p.equipment)||new Set(p.equipment).size!==p.equipment.length||p.equipment.some(e=>!equipmentIds.includes(e))))fail();
-  if(previous?(p.id!==previous.id||p.version!==previous.version+1||p.effective<=previous.effective):p.version!==1)fail();
+  if(p.coachSource!==undefined){const c=p.coachSource,uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
+   if(syntheticOnly||!obj(c)||Object.keys(c).sort().join(',')!=='assignment,manifestSha256,ref,remoteEffective,remoteId,remoteVersion,sourceCommit,team'||!uuid(c.assignment)||!uuid(c.team)||!/^[-a-zA-Z0-9_]{1,64}$/.test(c.remoteId)||!integer(c.remoteVersion,1,100)||c.ref!==c.remoteId+'-v'+c.remoteVersion||c.remoteEffective!==p.effective||!/^[a-f0-9]{64}$/.test(c.manifestSha256)||!/^[a-f0-9]{40}$/.test(c.sourceCommit)||!date(p.activeFrom)||p.activeFrom<p.effective||p.activeFrom>add(p.effective,83))fail();
+   if(p.coachEndedFrom!==undefined&&(!date(p.coachEndedFrom)||p.coachEndedFrom<p.activeFrom))fail();
+  }else if(p.activeFrom!==undefined||p.coachEndedFrom!==undefined)fail();
+  if(previous?(p.id!==previous.id||p.version!==previous.version+1||adaptiveActiveFrom(p)<=adaptiveActiveFrom(previous)):p.version!==1)fail();
   p.weeks.forEach((w,i)=>{if(w.week!==i+1||!Array.isArray(w.sessions)||w.sessions.length!==p.profile.days.length||new Set(w.sessions.map(s=>s.day)).size!==w.sessions.length)fail();
    for(const s of w.sessions){if(!p.profile.days.includes(s.day)||s.date!==add(p.effective,i*7+WEEKDAYS.indexOf(s.day))||s.id!==p.id+'-v'+p.version+'-'+s.date||sessions.has(s.id)||!integer(s.minutes,30,90)||s.minutes!==p.profile.minutes[s.day]||!integer(s.plannedMinutes,1,s.minutes)||!integer(s.warmUpMinutes,1,20)||!integer(s.coolDownMinutes,1,20)||!integer(s.setupBufferMinutes,0,20))fail();
     blocksValid(s.blocks);if(s.plannedMinutes!==s.warmUpMinutes+s.coolDownMinutes+s.setupBufferMinutes+s.blocks.reduce((sum,b)=>sum+b.minutes,0))fail();sessions.set(s.id,{s,p});}
   });previous=p;
  }
  for(const [id,r] of Object.entries(ledger.sessions)){
-  const original=sessions.get(id);if(!original||!obj(r)||id!==r.id||r.date!==original.s.date||!same(r.plan,{id:original.p.id,version:original.p.version,effective:original.p.effective})||!['started','stopped','completed'].includes(r.status)||!['G','Y','R'].includes(r.readiness)||!obj(r.dose)||!obj(r.sets)||!obj(r.blocks))fail();
-  const current=[...ledger.plans].reverse().find(p=>p.effective<=r.date);if(current?.version!==r.plan.version||current?.id!==r.plan.id)fail();
+  const original=sessions.get(id);if(!original||!obj(r)||id!==r.id||r.date!==original.s.date||!same(r.plan,adaptivePlanIdentity(original.p))||!['started','stopped','completed'].includes(r.status)||!['G','Y','R'].includes(r.readiness)||!obj(r.dose)||!obj(r.sets)||!obj(r.blocks))fail();
+  const current=adaptivePlanForDate(ledger,r.date);if(current?.version!==r.plan.version||current?.id!==r.plan.id)fail();
   const expected=original.s,dose=r.dose;if(dose.id!==id||dose.date!==r.date||!['normal','reduced','recovery'].includes(dose.actualDose))fail();blocksValid(dose.blocks);
   if(dose.actualDose==='normal'&&(r.readiness!=='G'||!same(dose,{...expected,actualDose:'normal'})))fail();
   if(dose.actualDose==='reduced'&&(r.readiness!=='Y'||dose.stress==='hard'||!integer(dose.plannedMinutes,1,expected.plannedMinutes)||dose.blocks.some(b=>['power','interval'].includes(b.kind)||b.effort.method==='rir'&&b.effort.min<4||!expected.blocks.some(x=>x.id===b.id&&b.minutes<=x.minutes&&(b.sets??0)<=(x.sets??0)&&(b.restSeconds??0)>=(x.restSeconds??0)&&same(b.reps??null,x.reps??null)))))fail();

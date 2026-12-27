@@ -39,9 +39,11 @@ import {
 import { Lines, CheckTaps } from "./today.jsx";
 import { workoutSummary, isoPlus } from "./summary.js";
 import { parseFighterBackup } from "./backup-check.js";
+import {getNativeAccountRuntime} from "./native-account-runtime.js";
 import { NativeAccountPanel } from "./native-account-ui.jsx";
 import {useAdaptiveAthlete,AdaptiveAthleteSetup,AdaptiveAthleteToday,AdaptiveProgressPanel} from "./adaptive-athlete-ui.jsx";
 import {adaptiveClockSteps,adaptiveTimerPreset} from "./adaptive-timing.js";
+import {verifyLocalCoachLedger} from "./coach-local-activation.js";
 import {adaptiveCalendarDay} from "./adaptive-calendar.js";
 import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
@@ -4606,6 +4608,16 @@ export default function App() {
   const adaptiveLedger=adaptiveState.snapshot?.ledger;
   const adaptiveActive=adaptiveFlag&&!!adaptiveLedger?.plans.length;
   const adaptiveDayNow=adaptiveActive?adaptiveCalendarDay(adaptiveLedger,dayIso):null;
+  const coachController=adaptiveFlag&&import.meta.env.VITE_FIGHTER_COACH_DEV==="true"?getNativeAccountRuntime()?.controller:null;
+  const coachAssignmentFingerprint=adaptiveLedger?.plans.map(p=>p.coachSource?.assignment||"").join(":")||"";
+  useEffect(()=>{const p=adaptiveDayNow?.plan;if(adaptiveDayNow?.status==="coach-ended"&&p&&T.t?.restGroup?.startsWith("adaptive:"+p.id+"-v"+p.version+"-"))T.close();},[adaptiveDayNow?.status,adaptiveDayNow?.plan?.id,adaptiveDayNow?.plan?.version,T.t?.restGroup]);
+  useEffect(()=>{
+    if(!coachController?.coachLocalAvailable||!coachAssignmentFingerprint.replace(/:/g,""))return;
+    const refresh=()=>{coachController.coachRefreshLocalAssignments().catch(()=>{});};
+    refresh();const visible=()=>{if(document.visibilityState==="visible")refresh();};
+    document.addEventListener("visibilitychange",visible);return()=>document.removeEventListener("visibilitychange",visible);
+  },[coachController,coachAssignmentFingerprint]);
+
   const [legacyProgress,setLegacyProgress]=useState(false);
   const openAdaptiveSetup=()=>{setTab("more");setMoreSub("adaptive-athlete");setFocusRaw(false);};
   PHYSIQUE_VARIANTS.history=import.meta.env.MODE==="native"?st.physiqueAccessoryHistory||[]:[];
@@ -4974,7 +4986,7 @@ export default function App() {
     if (r === "shared" || r === "downloaded") { const d = iso(new Date()); setBackedAt(d); save(BACKED_KEY, d); }
     return r;
   };
-  const exportData = async () => {const rawAdaptive=(await window.storage?.get(ADAPTIVE_ATHLETE_KEY))?.value;const adaptive=rawAdaptive==null?null:JSON.parse(rawAdaptive);return JSON.stringify({ ...(adaptive===null?{}:{adaptiveLedger:validateAdaptiveBackup(adaptive)}),st, done, log, maxes: maxesKept, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,
+  const exportData = async () => {const rawAdaptive=(await window.storage?.get(ADAPTIVE_ATHLETE_KEY))?.value;const adaptive=rawAdaptive==null?null:JSON.parse(rawAdaptive);if(adaptive!==null)await verifyLocalCoachLedger(validateAdaptiveBackup(adaptive).ledger);return JSON.stringify({ ...(adaptive===null?{}:{adaptiveLedger:validateAdaptiveBackup(adaptive)}),st, done, log, maxes: maxesKept, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,
     fdays, menuAll, cook, foods, shop, tape, eat });};
   const importData = (s, wipe=false) => { try { const d = wipe ? {} : parseFighterBackup(s);
     if(d.adaptiveLedger&&typeof window.storage?.setMany!=="function")throw Error("Adaptive backup needs atomic native restore");
@@ -4999,7 +5011,8 @@ export default function App() {
         values[PHYSIQUE_REFERENCE_KEY]=""; // private reference is not restored or carried between profiles
         if(wipe)values[NATIVE_TIMER_KEY]=JSON.stringify(null);
       }
-      const pauseBackup = import.meta.env.MODE==="native" ? import("./native-account-runtime.js").then(({getNativeAccountRuntime})=>getNativeAccountRuntime()?.controller.disableBackup()) : Promise.resolve();
+      const checked=d.adaptiveLedger?verifyLocalCoachLedger(d.adaptiveLedger.ledger):Promise.resolve();
+      const pauseBackup = checked.then(()=>import.meta.env.MODE==="native" ? import("./native-account-runtime.js").then(({getNativeAccountRuntime})=>getNativeAccountRuntime()?.controller.disableBackup()) : null);
       pauseBackup.then(()=>window.storage.setMany(values)).then(()=>{writes.forEach(([setter,value])=>setter.applyState(value));success();},()=>{if(wipe)T.finishWipe(false);toast("Restore failed. Your previous records are unchanged.","bad");});
     } else Promise.all(writes.map(([setter,value])=>setter(value))).then(results=>{if(results.every(x=>x===true))success();else {if(wipe)T.finishWipe(false);toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");}});
   } catch (e) { if(wipe)T.finishWipe(false);toast("That isn't a Fighter backup. Nothing was changed.", "bad"); } };
@@ -5299,7 +5312,7 @@ export default function App() {
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />
               </div>) : null}
-            {tab==="track"&&adaptiveActive?<><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso}/><Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn></>:null}
+            {tab==="track"&&adaptiveActive?<><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/><Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn></>:null}
             {tab === "track" && (!adaptiveFlag||adaptiveState.snapshot) && (!adaptiveActive||legacyProgress) ? <Track current={current} maxes={maxes} onSetMax={onSetMax} maxHist={maxHist} log={log} body={body} addBody={addBody} done={done} L={L} calis={calis} camp={MODE.camp} prog={progNow()}
               view={MODE.camp ? true : MODE.prep || MODE.trans ? "prep" : MODE.spp ? "spp" : false} title={headerTitle}
               rangeWeeks={rangeTestWeeks} rangeGet={rangeGet} moveWeeks={moveTestWeeks} moveGet={(k, id) => moveVal(log, k, id)} moveEnds={(log[END_KEY] || {}).ends} campRows={campRowsNow}

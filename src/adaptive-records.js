@@ -13,6 +13,12 @@ export function logAdaptiveSet(ledger,id,{exerciseId,index,kg=null,reps=null,rir
  const key=exerciseId+':'+index;
  return saveRecord(ledger,id,{...r,sets:{...r.sets,[key]:{exerciseId,index,weight:kg,reps,rir,seconds,distanceM,completed}}});
 }
+export function undoAdaptiveSet(ledger,id,{exerciseId,index}){
+ const r=record(ledger,id),b=findBlock(r,exerciseId);
+ if(!Number.isInteger(index)||index<0||index>=b.sets||!b.sets)throw Error('Invalid set number for this recorded dose.');
+ const key=exerciseId+':'+index;if(!Object.hasOwn(r.sets,key))throw Error('This set has not been logged.');
+ const sets={...r.sets};delete sets[key];return saveRecord(ledger,id,{...r,sets});
+}
 export function logAdaptiveBlock(ledger,id,{exerciseId,seconds,completed=false}){
  const r=record(ledger,id),b=findBlock(r,exerciseId);
  if(b.intervals)throw Error('Log each actual work and recovery interval.');

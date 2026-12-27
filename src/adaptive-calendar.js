@@ -7,7 +7,7 @@ const plus=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCD
 export function adaptiveCalendarDay(ledger,date){
  const day=adaptiveDay(ledger,date);
  const base={date,plan:day.plan,session:day.session,record:null,sport:null,trainingType:null,fuelDay:null};
- if(day.type==='unplanned'||day.type==='programme-ended')return {...base,status:day.type};
+ if(day.type==='unplanned'||day.type==='programme-ended'||day.type==='coach-ended')return {...base,status:day.type};
  const plan=ledger.plans.find(p=>p.id===day.plan.id&&p.version===day.plan.version);
  const weekday=WEEKDAYS[(new Date(date+'T12:00:00Z').getUTCDay()+6)%7];
  const sport=plan.profile.combat[weekday];

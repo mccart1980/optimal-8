@@ -51,3 +51,13 @@ describe('date/version ledger, synthetic only',()=>{
   expect(()=>logAdaptiveSet(l,id,{exerciseId:b.id,index:0,reps:10})).toThrow();
  });
 });
+
+it('keeps actual prior exercise context separate from progression and undoes only the selected set',async()=>{
+ const {undoAdaptiveSet,adaptivePreviousContext}=await import('./adaptive-ledger.js');
+ let ledger=begin(init()),id='synthetic-v1-2026-12-28',b=ledger.sessions[id].dose.blocks.find(b=>b.sets);
+ for(let i=0;i<2;i++)ledger=logAdaptiveSet(ledger,id,{exerciseId:b.id,index:i,reps:8,kg:20+i,rir:2,completed:true});
+ const second=ledger.sessions[id].sets[b.id+':1'];ledger=undoAdaptiveSet(ledger,id,{exerciseId:b.id,index:0});
+ expect(ledger.sessions[id].sets[b.id+':0']).toBeUndefined();expect(ledger.sessions[id].sets[b.id+':1']).toEqual(second);
+ const stopped=stopAdaptiveSession(ledger,id,'time');expect(()=>undoAdaptiveSet(stopped,id,{exerciseId:b.id,index:1})).toThrow();
+ const context=adaptivePreviousContext(stopped,b.id,'2027-01-04');expect(context).toMatchObject({date:'2026-12-28',status:'stopped',dose:'normal',sets:[second]});expect(adaptiveProgression(stopped,b.id,'2027-01-04',b)).toBeNull();
+});

@@ -1,5 +1,6 @@
 import {PHYSIQUE_REFERENCE_KEY} from "./physique-goal.js";
 import {parseFighterBackup} from "./backup-check.js";
+import {verifyLocalCoachLedger} from "./coach-local-activation.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
 const META="o8s-account-sync",SAFETY="o8s-account-safety";
 // Exactly the manual export's training records. Credentials, sync bookkeeping,
@@ -20,12 +21,20 @@ export function createNativeBackupDevice(storage){
  return {
   isTrainingChange:changed=>changed.some(k=>keys.has(k)),
   readMeta,
+  async readTrainingProfile(today){
+    const st=parse((await storage.get(BACKUP_FIELDS.st))?.value,null);
+    if(!st||st.welcome)throw Error("Complete your athlete profile first.");
+    const plans=[st.season,...(st.plans||[]).map(p=>p.inputs)].filter(Boolean);
+    const fights=plans.flatMap(p=>p.booked?[p.fight,...(p.more||[]).map(x=>x.fight)]:[]).filter(f=>typeof f==="string"&&f<today);
+    const medicalHold=fights.some(f=>{const h=st.head?.[f];return !h||h.a==="yes"&&!h.cleared;})||Object.values(st.head||{}).some(h=>h?.a==="yes"&&!h.cleared);
+    return {athlete:st.athleteProfile,medicalHold,campHold:!!st.season?.booked};
+  },
   writeMeta:m=>storage.set(META,JSON.stringify(m)),
   readSafety:async()=>parse((await storage.get(SAFETY))?.value,null),
   async snapshot(){
     const raw=await storage.snapshot("o8s-"),out={};
     for(const [field,key] of Object.entries(BACKUP_FIELDS))out[field]=parse(raw[key],defaultFor(field));
-    const adaptive=parse(raw[ADAPTIVE_ATHLETE_KEY],null);if(adaptive!==null)out.adaptiveLedger=validateAdaptiveBackup(adaptive);
+    const adaptive=parse(raw[ADAPTIVE_ATHLETE_KEY],null);if(adaptive!==null){out.adaptiveLedger=validateAdaptiveBackup(adaptive);await verifyLocalCoachLedger(adaptive.ledger);}
     // No uninitialised welcome/empty profile can be backed up automatically.
     if(!raw[BACKUP_FIELDS.st])throw Error("Training profile not yet ready");
     return parseFighterBackup(JSON.stringify(out));
@@ -34,6 +43,7 @@ export function createNativeBackupDevice(storage){
     const d=parseFighterBackup(JSON.stringify(snapshot));
     // This path restores modern account snapshots. Older browser backups
     // continue through the existing manual migration/import screen.
+    if(d.adaptiveLedger)await verifyLocalCoachLedger(d.adaptiveLedger.ledger);
     if(!d.done||!d.log)throw Error("Account backup is not a current app snapshot");
     const values=Object.fromEntries(Object.entries(BACKUP_FIELDS).map(([field,key])=>[key,JSON.stringify(field in d?d[field]:defaultFor(field))]));
     values[META]=JSON.stringify(meta);values[SAFETY]=JSON.stringify(previous);values["o8s-migrated"]="true";

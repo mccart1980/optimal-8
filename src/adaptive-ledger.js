@@ -1,24 +1,26 @@
 // Development-only ledger. Keep original prescriptions and completed dose
 // snapshots; never regenerate a past session from today's preferences.
+import {adaptiveActiveFrom,adaptivePlanForDate,adaptivePlanIdentity} from './adaptive-plan-identity.js';
 import {createAdaptivePrescription,doseForReadiness,suggestProgress} from './adaptive-prescription.js';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const iso=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
-export const emptyAdaptiveLedger=()=>({schema:1,plans:[],sessions:{}});
+export {emptyAdaptiveLedger} from './adaptive-plan-identity.js';
 const requireDate=d=>{if(!iso(d))throw Error('Valid local calendar date required.');};
 const allSessions=p=>p.weeks.flatMap(w=>w.sessions);
-function selectedPlan(ledger,date){requireDate(date);return [...ledger.plans].reverse().find(p=>p.effective<=date)||null;}
+function selectedPlan(ledger,date){requireDate(date);return adaptivePlanForDate(ledger,date);}
 export function adaptiveDay(ledger,date){
  const p=selectedPlan(ledger,date);
  if(!p)return {type:'unplanned',session:null,plan:null};
+ if(p.coachEndedFrom&&date>=p.coachEndedFrom)return {type:'coach-ended',session:null,plan:adaptivePlanIdentity(p)};
  const session=allSessions(p).find(s=>s.date===date)||null;
  const end=new Date(p.effective+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+83);const last=end.toISOString().slice(0,10);
- return {type:session?'gym':date>last?'programme-ended':'non-gym',session:session?clone(session):null,plan:{id:p.id,version:p.version,effective:p.effective}};
+ return {type:session?'gym':date>last?'programme-ended':'non-gym',session:session?clone(session):null,plan:adaptivePlanIdentity(p)};
 }
 export function appendAdaptivePlan(ledger,input,{today,confirmed=false}={}){
  requireDate(today);if(!confirmed)throw Error('Confirm the new dated plan.');
  if(input.start<today)throw Error('A new plan cannot rewrite past dates.');
  const last=ledger.plans.at(-1);
- if(last&&(input.id!==last.id||input.version!==last.version+1||input.start<=last.effective))throw Error('Use the next version and a later effective date.');
+ if(last&&(input.id!==last.id||input.version!==last.version+1||input.start<=adaptiveActiveFrom(last)))throw Error('Use the next version and a later effective date.');
  if(!last&&input.version!==1)throw Error('The first plan must be version one.');
  // Cannot replace even a partial workout already started on a future date;
  // choose a later effective week rather than orphaning its records.
@@ -41,10 +43,19 @@ export function beginAdaptiveSession(ledger,date,{today,readiness,medicalHold=fa
  const dose=doseForReadiness(day.session,readiness,{medicalHold});
  return {...ledger,sessions:{...ledger.sessions,[id]:{id,date,plan:day.plan,readiness,dose:clone(dose),sets:{},blocks:{},status:'started'}}};
 }
-export {logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-records.js';
+export {logAdaptiveSet,undoAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-records.js';
 export function adaptiveProgression(ledger,exerciseId,targetDate,targetBlock,{readiness='G',increment=2.5}={}){
  requireDate(targetDate);if(targetBlock?.id!==exerciseId)return null;
  const last=Object.values(ledger.sessions).filter(r=>r.date<targetDate&&r.status==='completed'&&r.dose.actualDose==='normal'&&r.dose.blocks.some(b=>b.id===exerciseId)).sort((a,b)=>b.date.localeCompare(a.date))[0];
  if(!last||last.readiness!=='G')return null;
  return suggestProgress(targetBlock,Object.values(last.sets).filter(s=>s.exerciseId===exerciseId).sort((a,b)=>a.index-b.index),{readiness,increment});
+}
+
+// Show the last actual record separately from progression. Partial and
+// reduced work may be useful context but never becomes a normal-dose benchmark.
+export function adaptivePreviousContext(ledger,exerciseId,targetDate){
+ requireDate(targetDate);
+ const r=Object.values(ledger.sessions).filter(x=>x.date<targetDate&&Object.values(x.sets||{}).some(s=>s.exerciseId===exerciseId&&s.completed)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ if(!r)return null;
+ return {date:r.date,status:r.status,dose:r.dose.actualDose,sets:Object.values(r.sets).filter(s=>s.exerciseId===exerciseId&&s.completed).sort((a,b)=>a.index-b.index).map(clone)};
 }
