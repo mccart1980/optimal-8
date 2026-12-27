@@ -30,10 +30,22 @@ test('optional fictional nutrition scope: separate athlete consent, accepted tar
   assert.equal((await call(fighter,'nutrition-accept',{target:id,accept:true})).status,200);
   assert.equal((await call(fighter,'nutrition-checkin',{...day,share:false})).status,400);
   assert.equal((await call(fighter,'nutrition-checkin',{...day,actualCalories:2100})).status,400);
+  assert.equal((await call(fighter,'nutrition-day',{team,day:'2026-12-29'})).status,400);
   assert.equal((await call(fighter,'nutrition-checkin',{...day,day:'2026-12-29'})).status,409);
   assert.equal((await call(other,'nutrition-checkin',day)).status,404);
+  assert.deepEqual((await call(fighter,'nutrition-day',{team,day:day.day})).body,{dayType:null,target:null});
+  assert.equal((await call(fighter,'nutrition-checkin',day)).status,409); // no accepted dated training plan
+  const assigned=await call(coach,'assign',{...member,planRef:'plan-A-v1',effective:'2026-12-28'});assert.equal(assigned.status,200);
+  assert.equal((await call(fighter,'nutrition-checkin',day)).status,409); // pending assignment still does not establish training day
+  assert.equal((await call(fighter,'accept-assignment',{assignment:assigned.body.id,accept:true})).status,200);
+  assert.equal((await call(fighter,'nutrition-day',{team,day:day.day})).body.target.id,id);
   assert.equal((await call(fighter,'nutrition-checkin',day)).status,200);
-  assert.deepEqual((await call(coach,'nutrition-view',member)).body.checkins,[{target:id,day:day.day,summary:'partly-on-plan'}]);
+  time=Date.parse('2026-12-29T21:00:00Z');
+  assert.deepEqual((await call(fighter,'nutrition-day',{team,day:'2026-12-29'})).body,{dayType:'rest',target:null});
+  assert.equal((await call(fighter,'nutrition-checkin',{...day,day:'2026-12-29'})).status,409); // Tuesday is a rest day in the accepted fixture
+  const rest=await call(coach,'nutrition-propose',{...target,dayType:'rest',effective:'2026-12-29'});assert.equal(rest.status,200);assert.equal((await call(fighter,'nutrition-accept',{target:rest.body.id,accept:true})).status,200);
+  assert.equal((await call(fighter,'nutrition-checkin',{...day,target:rest.body.id,day:'2026-12-29',summary:'on-plan'})).status,200);
+  assert.deepEqual((await call(coach,'nutrition-view',member)).body.checkins,[{target:id,day:day.day,summary:'partly-on-plan'},{target:rest.body.id,day:'2026-12-29',summary:'on-plan'}]);
   assert.deepEqual(Object.keys((await call(coach,'roster',{team})).body.members[0]).sort(),['assignments','athlete','completion','granted']);
   assert.equal((await call(fighter,'nutrition-revoke',member)).status,200);
   assert.equal((await call(coach,'nutrition-view',member)).status,404);

@@ -96,6 +96,7 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     coachAssign:({team,athlete,planRef,effective})=>run(async()=>{const {s}=await signedIn();return api.coachAssign(s.token,team,athlete,planRef,effective);}),
     coachAssignments:()=>run(async()=>{const {s}=await signedIn();return api.coachAssignments(s.token);}),
     coachAcceptAssignment:assignment=>run(async()=>{const {s}=await signedIn();return api.coachAcceptAssignment(s.token,assignment);}),
+    coachNutritionDay:({team,day})=>run(async()=>{const {s}=await signedIn();return api.coachNutritionDay(s.token,team,day);}),
     coachNutritionMine:()=>run(async()=>{const {s}=await signedIn();return api.coachNutritionMine(s.token);}),
     coachNutritionConsent:({team,consent,adultEligible})=>run(async()=>{if(consent!==true||adultEligible!==true)throw Error('Separate adult nutrition consent required');const {s}=await signedIn();return api.coachNutritionConsent(s.token,team);}),
     coachNutritionRevoke:({team,athlete,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.coachNutritionRevoke(s.token,team,athlete);}),

@@ -7,7 +7,7 @@ const team={id:'t',name:'Fictional Team'},account={id:'athlete'};
 it('requires separate athlete consent, accepts an explicit target and revokes only nutrition',async()=>{
  let granted=false,accepted=null;
  const target={id:'n',team:team.id,dayType:'training',effective:'2026-12-28',kcal:2400,protein:150,carbs:270,fat:80};
- const controller={coachNutritionMine:vi.fn(async()=>({teams:granted?[team]:[],targets:granted?[{...target,accepted}]:[]})),coachNutritionConsent:vi.fn(async()=>{granted=true;return {granted:true};}),coachNutritionAccept:vi.fn(async()=>{accepted=1;return {id:'n'};}),coachNutritionCheckin:vi.fn(async()=>({saved:true})),coachNutritionRevoke:vi.fn(async()=>{granted=false;return {revoked:true};})};
+ const controller={coachNutritionMine:vi.fn(async()=>({teams:granted?[team]:[],targets:granted?[{...target,accepted}]:[]})),coachNutritionDay:vi.fn(async()=>({dayType:'training',target:{...target,accepted}})),coachNutritionConsent:vi.fn(async()=>{granted=true;return {granted:true};}),coachNutritionAccept:vi.fn(async()=>{accepted=1;return {id:'n'};}),coachNutritionCheckin:vi.fn(async()=>({saved:true})),coachNutritionRevoke:vi.fn(async()=>{granted=false;return {revoked:true};})};
  render(<CoachNutritionPanel controller={controller} role="athlete" account={account} teams={[team]}/>);
  fireEvent.click(screen.getByRole('button',{name:'NUTRITION PREVIEW (DEV)'}));await waitFor(()=>expect(controller.coachNutritionMine).toHaveBeenCalled());
  fireEvent.change(await screen.findByLabelText('Team'),{target:{value:team.id}});
@@ -16,7 +16,7 @@ it('requires separate athlete consent, accepts an explicit target and revokes on
  await waitFor(()=>expect(controller.coachNutritionConsent).toHaveBeenCalledWith({team:team.id,consent:true,adultEligible:true}));
  fireEvent.click(await screen.findByRole('button',{name:'ACCEPT TARGET…'}));expect(controller.coachNutritionAccept).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'CONFIRM'}));await waitFor(()=>expect(controller.coachNutritionAccept).toHaveBeenCalledWith({target:'n',confirmed:true}));
- fireEvent.change(await screen.findByLabelText('Accepted target'),{target:{value:'n'}});fireEvent.change(screen.getByLabelText('Date'),{target:{value:'2026-12-28'}});fireEvent.change(screen.getByLabelText('Self-reported summary'),{target:{value:'partly-on-plan'}});
+ fireEvent.change(await screen.findByLabelText('Date'),{target:{value:'2026-12-28'}});expect(await screen.findByText(/Matching accepted training target/)).toBeTruthy();fireEvent.change(screen.getByLabelText('Self-reported summary'),{target:{value:'partly-on-plan'}});
  expect(screen.getByRole('button',{name:'SHARE SUMMARY'})).toBeDisabled();fireEvent.click(screen.getByLabelText('Share this summary only'));fireEvent.click(screen.getByRole('button',{name:'SHARE SUMMARY'}));await waitFor(()=>expect(controller.coachNutritionCheckin).toHaveBeenCalledWith({target:'n',day:'2026-12-28',summary:'partly-on-plan',share:true}));
  await waitFor(()=>expect(screen.getByRole('button',{name:'REVOKE NUTRITION ACCESS…'})).not.toBeDisabled());fireEvent.click(screen.getByRole('button',{name:'REVOKE NUTRITION ACCESS…'}));fireEvent.click(screen.getByRole('button',{name:'CONFIRM'}));await waitFor(()=>expect(controller.coachNutritionRevoke).toHaveBeenCalledWith({team:'t',athlete:'athlete',confirmed:true}));
  await waitFor(()=>expect(screen.queryByText(/2400 kcal/)).toBeNull());
