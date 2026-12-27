@@ -1,0 +1,75 @@
+import React,{useState,useEffect,useRef,useMemo} from 'react';
+import {C,FS,RAD,SP,soft} from './ui.jsx';
+import {PRIORITIES,WEEKDAYS} from './adaptive-schedule.js';
+import {createAdaptivePrescription} from './adaptive-prescription.js';
+import {appendAdaptivePlan} from './adaptive-ledger.js';
+import {adaptiveCalendarDay,adaptiveCalendarWeek} from './adaptive-calendar.js';
+import {createAdaptiveAthleteStore} from './adaptive-storage.js';
+import {ADAPTIVE_ATHLETE_KEY} from './adaptive-backup-schema.js';
+import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
+import {resolveAthleteGate,saveAthleteCheck} from './adaptive-athlete-check.js';
+import {CAMP_DAILY_CHECK} from './camp.js';
+import {CHECK_ILL_Q,rhrCheck,withRhr} from './metrics.js';
+const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const gears=['dumbbells','bench','barbell','rack','trapbar','rings','cable','pullup','bike','treadmill','medball','wall','space'];
+const names={trapbar:'Trap bar',pullup:'Pull-up bar',medball:'Medicine ball',space:'Open space'};
+const kind={'gym-and-sport':'Gym + combat training',gym:'Gym training',sport:'Combat training',rest:'Rest day'};
+const stack={display:'grid',gap:SP.x3,fontSize:FS.body,lineHeight:1.45};
+const input={width:'100%',boxSizing:'border-box',minHeight:48,padding:SP.x2,border:'1px solid '+C.line,borderRadius:RAD.s,color:C.chalk,background:C.raise,font:'inherit'};
+const primary={...input,background:C.accent,color:C.on,fontWeight:800};
+const dateLabel=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+const mondayOf=t=>{const d=new Date(t+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
+const nextMonday=t=>{const d=new Date(t+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);return d.toISOString().slice(0,10);};
+const toggle=(xs,x)=>xs.includes(x)?xs.filter(y=>y!==x):[...xs,x];
+export function useAdaptiveAthlete(enabled,loaded){
+ const [snapshot,setSnapshot]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const store=useMemo(()=>{if(!enabled||!loaded)return null;try{return createAdaptiveAthleteStore(window.storage);}catch{return null;}},[enabled,loaded]);
+ const latest=useRef(snapshot),writing=useRef(false);latest.current=snapshot;
+ useEffect(()=>{if(!enabled||!loaded)return;if(!store){setError('Flexible training needs durable native storage.');return;}let alive=true;
+  const refresh=()=>store.read().then(s=>{if(alive){latest.current=s;setSnapshot(s);setError('');}},e=>{if(alive){setError(e.message);setSnapshot(null);}});
+  refresh();const unsub=window.storage?.subscribe?.(keys=>{if(keys.includes(ADAPTIVE_ATHLETE_KEY))refresh();});return()=>{alive=false;unsub?.();};
+ },[enabled,loaded,store]);
+ const commit=async next=>{if(!store||!snapshot||writing.current)throw Error('Training records are unavailable or busy.');writing.current=true;setBusy(true);
+  try{const saved=await store.save(next,snapshot);latest.current=saved;setSnapshot(saved);setError('');return saved;}catch(e){const fresh=await store.read().catch(()=>null);latest.current=fresh;setSnapshot(fresh);throw e;}finally{writing.current=false;setBusy(false);}};
+ return {snapshot,error,busy,commit};
+}
+export function AdaptiveAthleteSetup({ledger,athlete,physiqueGoal,today,blocked,onCommit,busy=false}){
+ const prior=ledger.plans.at(-1),old=prior?.profile;
+ const [selected,setDays]=useState(old?.days||[]),[minutes,setMinutes]=useState(old?.minutes?.[old.days[0]]||45),[priority,setPriority]=useState(old?.priority||'balanced'),[gear,setGear]=useState(prior?.equipment||['space']),[combat,setCombat]=useState(old?.combat||{}),[start,setStart]=useState(nextMonday(prior&&prior.effective>=today?new Date(new Date(prior.effective+'T12:00:00Z').getTime()+86400000).toISOString().slice(0,10):today)),[preview,setPreview]=useState(null),[confirm,setConfirm]=useState(false),[error,setError]=useState('');
+ const change=fn=>v=>{fn(v);setPreview(null);setConfirm(false);setError('');};
+ const raw=()=>({id:prior?.id||'athlete-local',version:(prior?.version||0)+1,start,age:athlete?.age,experience:athlete?.experience,days:selected,minutes,priority,equipment:gear,combat,physiqueFocus:physiqueGoal?.goal==='performance'?[]:physiqueGoal?.focus||[],competingSoon:blocked});
+ const eligible=Number.isInteger(athlete?.age)&&athlete.age>=18&&['new','some','experienced'].includes(athlete.experience)&&!blocked;
+ const generate=()=>{try{if(!eligible)throw Error('Complete an adult athlete profile and resolve any fight-camp or safety restriction first.');setPreview(createAdaptivePrescription(raw()));setError('');}catch(e){setError(e.message);setPreview(null);}};
+ const apply=async()=>{try{if(!eligible||!preview||!confirm)throw Error('Review and confirm the programme first.');const next=appendAdaptivePlan(ledger,raw(),{today,confirmed:true});await onCommit(next);setPreview(null);setConfirm(false);}catch(e){setError(e.message);}};
+ return <section style={stack} aria-label="Flexible training setup"><h2>Your week, your training</h2><p>Choose the time you can genuinely give to training and what you want to improve. Your existing programme and history stay intact.</p>
+ {!eligible?<p role="alert">Complete your age and experience in Athlete profile, and resolve any booked fight or medical restriction before using flexible training.</p>:<>
+ <fieldset><legend>Which days can you get to the gym?</legend><div style={{display:'flex',flexWrap:'wrap',gap:SP.x2}}>{WEEKDAYS.map((d,i)=><button type="button" key={d} aria-pressed={selected.includes(d)} style={{...input,width:'auto',background:selected.includes(d)?soft(C.accent):C.raise}} disabled={!selected.includes(d)&&selected.length===6} onClick={()=>change(setDays)(toggle(selected,d))}>{days[i]}</button>)}</div><p>{selected.length} days selected (1–6)</p></fieldset>
+ <label>Time per gym visit<select style={input} value={minutes} onChange={e=>change(setMinutes)(Number(e.target.value))}>{[30,45,60,90].map(x=><option key={x} value={x}>{x} minutes</option>)}</select></label>
+ <label>Main training priority<select style={input} value={priority} onChange={e=>change(setPriority)(e.target.value)}>{PRIORITIES.map(x=><option key={x} value={x}>{x[0].toUpperCase()+x.slice(1)}</option>)}</select></label>
+ <fieldset><legend>Equipment you can use</legend>{gears.map(x=><label key={x} style={{display:'block',minHeight:44}}><input type="checkbox" checked={gear.includes(x)} onChange={()=>change(setGear)(toggle(gear,x))}/> {names[x]||x[0].toUpperCase()+x.slice(1)}</label>)}</fieldset>
+ <fieldset><legend>Sport workload outside the gym</legend><p>Tell us about skills, pads or sparring. This changes the gym dose, not your skill coaching.</p>{WEEKDAYS.map((d,i)=><label key={d} style={{display:'block'}}>{days[i]}<select style={input} value={combat[d]||'none'} onChange={e=>change(setCombat)({...combat,[d]:e.target.value})}>{[['none','None'],['light','Light / skills'],['moderate','Moderate'],['hard','Hard sparring']].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>)}</fieldset>
+ <label>Start Monday<input type="date" min={today} style={input} value={start} onChange={e=>change(setStart)(e.target.value)}/></label>
+ <button type="button" style={primary} disabled={!selected.length||busy} onClick={generate}>PREVIEW MY PLAN</button>
+ {preview&&<section style={stack} aria-label="Your training preview"><h3>First week of your 12-week plan</h3>{preview.warnings.map(w=><p key={w}>{w}</p>)}{preview.weeks[0].sessions.map(s=><article key={s.id}><strong>{dateLabel(s.date)} · {s.plannedMinutes} min</strong><p>{s.blocks.map(b=>b.variant||b.library).join(' · ')}</p>{s.warnings.map(w=><p key={w}>{w}</p>)}</article>)}<label style={{display:'flex',gap:8,minHeight:44}}><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>Use this plan from {dateLabel(preview.effective)}. Keep my previous records.</label><button type="button" style={primary} disabled={!confirm||busy} onClick={apply}>CONFIRM PROGRAMME</button></section>}
+ </>}{error&&<p role="alert">{error}</p>}
+ </section>;
+}
+export function AdaptiveAthleteToday({ledger,today,athlete,headHold,campHold,flag,onCommit,busy,onRest,openSetup,view='today'}){
+ const day=adaptiveCalendarDay(ledger,today),saved=ledger.checks?.[today],q=rhrCheck(flag),[answers,setAnswers]=useState(saved?.answers||Array(5).fill('')),[restriction,setRestriction]=useState(saved?.medicalRestriction??null),[show,setShow]=useState(false),[error,setError]=useState('');
+ const effective=withRhr(answers,q),adult=Number.isInteger(athlete?.age)&&athlete.age>=18;
+ const gate=resolveAthleteGate({ledger,date:today,answers:effective,medicalRestriction:restriction,headHold,campHold,adult,flag});
+ const confirmed=saved&&saved.cleared===gate.cleared&&saved.level===gate.level&&saved.medicalRestriction===restriction&&saved.answers.every((x,i)=>x===effective[i]);
+ const actualGate=confirmed?gate:{cleared:false,level:'',reason:'Complete and save your readiness check first.'};
+ const confirmCheck=async()=>{try{await onCommit(saveAthleteCheck(ledger,today,effective,restriction,gate));setError('');}catch(e){setError(e.message);}};
+ const questions=[...CAMP_DAILY_CHECK.q,CHECK_ILL_Q];if(!q)questions[0]='Does ordinary movement feel unusually taxing today?';
+ return <section style={stack} aria-label="Your flexible training day"><h2>{dateLabel(today)}</h2><p>{kind[day.trainingType]|| (day.status==='unplanned'?'Your new programme has not started yet.':'Your programme has ended.')}</p>
+ {day.session&&<><p>{day.session.plannedMinutes} minutes · {day.session.blocks.length} training blocks</p>
+ <fieldset style={stack}><legend>Readiness before training</legend>{questions.map((x,i)=><div key={i}><strong>{x}</strong><div style={{display:'flex',gap:8}}>{['y','n'].map(v=><button key={v} type="button" aria-label={x+' '+(v==='y'?'Yes':'No')} aria-pressed={effective[i]===v} style={{...input,background:effective[i]===v?soft(C.accent):C.raise}} disabled={i===0&&!!q} onClick={()=>setAnswers(a=>Array.from({length:5},(_,j)=>j===i?v:a[j]||''))}>{v==='y'?'Yes':'No'}</button>)}</div></div>)}
+ <label>Any current medical restriction, injury preventing training, or unresolved head symptoms?<select style={input} value={restriction===null?'':restriction?'yes':'no'} onChange={e=>setRestriction(e.target.value===''?null:e.target.value==='yes')}><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select></label>
+ <button type="button" style={primary} disabled={busy||effective.length!==5||effective.some(x=>!['y','n'].includes(x))||restriction===null} onClick={confirmCheck}>SAVE READINESS CHECK</button><p role="status">{confirmed?gate.reason:'Save your check before training.'}</p></fieldset>
+ <button type="button" style={input} onClick={()=>setShow(v=>!v)}>{show?'CLOSE WORKOUT':'OPEN WORKOUT'}</button>{show&&<AdaptiveWorkoutPanel ledger={ledger} session={day.session} athleteGate={actualGate} today={today} onChange={onCommit} saveBusy={busy} onRest={onRest} onClose={()=>setShow(false)}/>}</>}
+ {view==='today'&&day.plan?<section aria-label="Your training week">{adaptiveCalendarWeek(ledger,mondayOf(today)).map(d=><p key={d.date}>{dateLabel(d.date)} · {kind[d.trainingType]||d.status}</p>)}</section>:null}
+ <button type="button" style={input} onClick={openSetup}>CHANGE FUTURE TRAINING PLAN</button>{error&&<p role="alert">{error}</p>}
+ </section>;
+}
+export function AdaptiveProgressPanel({ledger,today}){const records=Object.values(ledger.sessions).filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date));return <section style={stack} aria-label="Flexible training progress"><h2>Your training history</h2><p>{records.filter(r=>r.status==='completed').length} completed workouts · {records.filter(r=>r.status==='stopped').length} ended early</p>{records.map(r=><article key={r.id}><strong>{dateLabel(r.date)} · {r.status}</strong><p>Plan version {r.plan.version} · {r.dose.actualDose} dose · {Object.values(r.sets).filter(x=>x.completed).length} sets logged</p></article>)}</section>;}

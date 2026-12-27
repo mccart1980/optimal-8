@@ -100,7 +100,7 @@ export function createAdaptivePrescription(raw){
  if(raw.competingSoon||raw.medicalHold)throw Error('A booked fight camp or medical hold requires the separate coach/clearance pathway.');
  const gear=[...new Set(raw.equipment)],allocation=allocateTrainingWeek(raw),p=allocation.profile,focus=Array.isArray(raw.physiqueFocus)?raw.physiqueFocus.filter(x=>['upper','chest','lower','core'].includes(x)):[];
  const weeks=Array.from({length:12},(_,i)=>{const week=i+1,phase=phaseFor(week);const sessions=allocation.sessions.map(slot=>{const day=plus(raw.start,i*7+WEEKDAYS.indexOf(slot.day));const plan=exercisePlan(slot,p,phase,gear,focus);const duration=plan.warm+plan.cool+plan.buffer+plan.blocks.reduce((sum,b)=>sum+b.minutes,0);if(duration>slot.minutes)throw Error('Invalid prescribed session duration');return {...slot,id:`${raw.id}-v${raw.version}-${day}`,date:day,phase:phase.name,stress:phase.reduce&&slot.stress==='hard'?'moderate':slot.stress,plannedMinutes:duration,warmUpMinutes:plan.warm,coolDownMinutes:plan.cool,setupBufferMinutes:plan.buffer,blocks:plan.blocks,warnings:plan.warnings,limited:plan.limited};});return {week,phase:phase.name,sessions};});
- return {id:raw.id,version:raw.version,effective:raw.start,profile:p,focus,warnings:allocation.warnings,weeks,developmentOnly:true};
+ return {id:raw.id,version:raw.version,effective:raw.start,profile:p,equipment:gear,focus,warnings:allocation.warnings,weeks,developmentOnly:true};
 }
 // Recommendation only, from actual same-lift previous records. Never make
 // up a max. If effort or completion is unknown hold the load until reviewed.

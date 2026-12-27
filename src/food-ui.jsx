@@ -74,11 +74,11 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const [open, setOpen] = useState(null);          // the food in the preview that's opened up
   const t = bud.t;
   const e = eatenOf(entries);
-  const left = leftOf(t, e);
-  const nm = nextMeal({ entries, now, left });
+  const left = t ? leftOf(t,e) : null;
+  const nm = t ? nextMeal({entries,now,left}) : {first:true,done:false};
   const read = useMemo(() => (picked ? null : readEntry(text, { mine, cook, usual })), [text, picked, JSON.stringify(mine), JSON.stringify(cook), JSON.stringify(usual || {})]);
   const preview = picked ? { items: [Object.assign({ name: picked.n, amount: "1 meal" }, picked)], total: picked, ok: true } : read;
-  const late = lateProtein(left, now);
+  const late = t ? lateProtein(left,now) : null;
   /* breakfasts before eleven, dinners from four, the rest any time */
   const fitsTime = (m, at) => (m.slot === "breakfast" ? at < 11 * 60 : m.slot === "dinner" ? at >= 16 * 60 : true);
   const ideas = nm.first || nm.done ? [] : suggest(meals.filter((m) => fitsTime(m, Math.max(nm.at, now || 0))), nm.aim, left, 3);
@@ -101,11 +101,11 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   /* part i of what's typed, written again: another food, state or amount */
   const change = (i) => (ch, shut) => { setText(rewrite(text, i, ch, { mine })); if (shut) setOpen(null); };
   const aimP = nm.first || nm.done ? 40 : Math.max(20, Math.min(60, Math.round(nm.aim.p)));
-  const after = preview && preview.ok ? leftOf(left, preview.total) : null;
+  const after = t && preview && preview.ok ? leftOf(left, preview.total) : null;
   const toTop = () => { if (fighter && typeof document !== "undefined") { document.querySelector("[data-testid=food-add]")?.scrollIntoView?.({block:"start",behavior:"smooth"}); return; } if (typeof window !== "undefined" && window.scrollTo) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { /* old phones */ } } };
-  const isOver = left.kcal < 0;
+  const isOver = !!left && left.kcal < 0;
   const modeSay = bud.mode === "physique" ? "Physique goal · personal starting budget" : bud.mode === "cut" ? "Cutting · the weight plan's step " + bud.step : bud.mode === "surplus" ? "Slight surplus" : "Maintenance";
-  const nextMealCard = (
+  const nextMealCard = t ? (
 <Card>
         <div data-testid="next-meal">
           <Eye>Next meal</Eye>
@@ -135,14 +135,14 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
           {late ? <Note c={C.chalk} s={{ marginTop: 10 }}>{late}</Note> : null}
         </div>
       </Card>
-  );
+  ) : null;
   return (
     <div data-testid="food-today">
       {bud.planDay ? <Banner kind="warn" testid="plan-day">{bud.planDay}</Banner> : null}
       {boxSw || null}
 
       {/* WHAT'S LEFT */}
-      <Card s={{ paddingBottom: 6 }}>
+      {!t?<Card><Eye>Logged today</Eye><Note>{macroLine(e)}</Note><Note>No target is set. Log your meals without a calorie or macro budget.</Note></Card>:<Card s={{ paddingBottom: 6 }}>
         <div data-testid="food-left" className={fighter ? "o8-fuel-summary" : undefined}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
             <span style={cap()} className={fighter ? "o8-fighter-red" : undefined}>Left today</span>
@@ -171,7 +171,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
             {bud.template?"Programme reference budget · not personalised":modeSay}{bud.adj ? " · " + (bud.adj > 0 ? "+" : "−") + Math.abs(bud.adj) + " kcal a day from the Sunday checks" : ""}{t.floor ? (bud.mode==="physique"?" · minimum carbohydrate and fat preserved":" · at the floor: carbs 3 g and fat 0.6 g per kilo") : ""}
           </div>
         </div>
-      </Card>
+      </Card>}
 
       {!fighter ? nextMealCard : null}
 
@@ -309,7 +309,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
       <MyFoods mine={mine} setMine={setMine} adding={adding} setAdding={setAdding} />
 
       {/* HOW THE NUMBERS ARE SET */}
-      <Card>
+      {t?<Card>
         <Eye>How the numbers are set</Eye>
         <Note s={{ marginTop: 0 }}>{bud.mode==="physique"? (bud.physique?.maintenanceSource==="custom"?"Your personal budget uses your own entered macro targets. On hard days Fighter adds carbohydrates; fuel minimums still protect training. Review under More → Your physique." : (bud.physique?.maintenanceSource==="estimate"?"Your personal budget uses an estimated maintenance intake; review against actual training and recovery. ":"Your personal budget uses the maintenance intake and weight you provided. ")+"Adjustments reflect today’s training and your goal. Protein scales with weight; carbohydrate and fat have minimums. This is a starting target, not a photo-based estimate. Review it under More → Your physique."):"Protein is "+PROTEIN+" g every day. Calories follow the day: 3,600 on a hard day (the gym and boxing, or the long session), 3,200 on a gym day, 2,700 on a day off. Carbs take the difference; fat sits at 75 g."}</Note>
         {bud.mode === "physique" ? <Note>Hard days and recovery take priority. Change the goal or turn personal targets off in Your physique. The prepared meal menu remains a separate example; use Today’s personal food budget for actual portions.</Note> : bud.mode === "cut" ? (
@@ -320,7 +320,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
             <Note>{surplus ? "250 kcal a day over, in carbs. The Sunday check lets your average rise up to about a third of a kilo a week." : "The Sunday check holds your 7-morning average weight where it is, moving the day 150 kcal at a time."}</Note>
           </div>)}
         {bud.check ? <div data-testid="last-check"><Note c={C.chalk}>Sunday {bud.check.sun.slice(8, 10).replace(/^0/, "")} {["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(bud.check.sun.slice(5, 7)) - 1]}: {CHECK_SAY[bud.check.why]}</Note></div> : null}
-      </Card>
+      </Card>:null}
     </div>);
 }
 

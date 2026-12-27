@@ -60,7 +60,7 @@ export function QuickStartGuide({onNavigate}){
   </div>)}</div>
  </section>;
 }
-export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl }) {
+export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl, onAdaptiveStart }) {
   const native=import.meta.env.MODE==="native",total=native?6:4;
   const [step, setStep] = useState(0);
   const [profile,setProfile]=useState({start:st.start||currentMonday(),breaks:st.breaks||["09:00","12:30"],boxDays:st.boxDays||{},gymStartTime:st.gymStartTime||"",measurementMode:measurementMode(st)||"none"});
@@ -206,6 +206,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
             <Note>AUTO follows the phone: light when the phone is light, dark when it goes dark.</Note>
             {native?<QuickStartGuide/>:null}
             <div style={{ flex: 1, minHeight: 18 }} />
+            {native&&onAdaptiveStart?<Btn c={C.accent} fill s={{width:"100%",minHeight:58,marginBottom:10}} on={onAdaptiveStart}>BUILD MY FLEXIBLE TRAINING PLAN</Btn>:null}
             <Btn c={C.moss} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={onDone}>OPEN TODAY</Btn>
           </div>) : null}
       </div>

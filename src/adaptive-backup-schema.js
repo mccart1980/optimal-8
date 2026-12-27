@@ -1,6 +1,6 @@
 // Pure versioned training backup validation. No Vite/raw file imports.
 import {logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession} from './adaptive-records.js';
-import {ADAPTIVE_CATALOG} from './adaptive-catalog.js';
+import {ADAPTIVE_CATALOG,equipmentIds} from './adaptive-catalog.js';
 import {WEEKDAYS,normalizeSchedule} from './adaptive-schedule.js';
 export const ADAPTIVE_ATHLETE_KEY='o8s-adaptive-ledger';
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -20,10 +20,12 @@ function blocksValid(blocks){
 }
 export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthetic=false}={}){
  if(!obj(ledger)||ledger.schema!==1||!Array.isArray(ledger.plans)||ledger.plans.length>100||!obj(ledger.sessions)||Object.keys(ledger.sessions).length>10000)fail();
+ if(ledger.checks!==undefined){if(!obj(ledger.checks)||Object.keys(ledger.checks).length>10000)fail();for(const [d,check] of Object.entries(ledger.checks)){if(!date(d)||!obj(check)||!Array.isArray(check.answers)||check.answers.length!==5||check.answers.some(x=>!['y','n'].includes(x))||typeof check.medicalRestriction!=='boolean'||typeof check.cleared!=='boolean'||!['','G','Y','R'].includes(check.level)||check.cleared&&(check.medicalRestriction||check.answers[4]==='y'||!check.level))fail();}}
  const sessions=new Map();let previous=null;
  for(const p of ledger.plans){
   if(!obj(p)||typeof p.id!=='string'||!/^[-a-zA-Z0-9_]{1,64}$/.test(p.id)||(syntheticOnly&&p.id!=='synthetic-preview')||(excludeSynthetic&&p.id==='synthetic-preview')||!integer(p.version,1,100)||!date(p.effective)||p.developmentOnly!==true||!Array.isArray(p.weeks)||p.weeks.length!==12||!Array.isArray(p.profile?.days)||p.profile.days.length<1||p.profile.days.length>6||new Set(p.profile.days).size!==p.profile.days.length||p.profile.days.some(d=>!WEEKDAYS.includes(d))||new Date(p.effective+'T12:00:00Z').getUTCDay()!==1)fail();
   try{if(!same(p.profile,normalizeSchedule(p.profile)))fail();}catch{fail();}
+  if(p.equipment!==undefined&&(!Array.isArray(p.equipment)||new Set(p.equipment).size!==p.equipment.length||p.equipment.some(e=>!equipmentIds.includes(e))))fail();
   if(previous?(p.id!==previous.id||p.version!==previous.version+1||p.effective<=previous.effective):p.version!==1)fail();
   p.weeks.forEach((w,i)=>{if(w.week!==i+1||!Array.isArray(w.sessions)||w.sessions.length!==p.profile.days.length||new Set(w.sessions.map(s=>s.day)).size!==w.sessions.length)fail();
    for(const s of w.sessions){if(!p.profile.days.includes(s.day)||s.date!==add(p.effective,i*7+WEEKDAYS.indexOf(s.day))||s.id!==p.id+'-v'+p.version+'-'+s.date||sessions.has(s.id)||!integer(s.minutes,30,90)||s.minutes!==p.profile.minutes[s.day]||!integer(s.plannedMinutes,1,s.minutes)||!integer(s.warmUpMinutes,1,20)||!integer(s.coolDownMinutes,1,20)||!integer(s.setupBufferMinutes,0,20))fail();
