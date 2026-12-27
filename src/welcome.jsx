@@ -41,13 +41,13 @@ const POINTS = [
 ];
 
 // A short, replayable map of the real app. It never changes a plan or logs a workout.
-export function QuickStartGuide({onNavigate}){
+export function QuickStartGuide({onNavigate,adaptive=false}){
  const steps=[
-  ["today","Today","Start here each day. Follow the next activity, open Gym and answer the quick readiness questions."],
-  ["bar","Train","Open an exercise. Tap Show me to watch the movement, follow the sets and reps, enter what you lifted, then log the set. Use the rest countdown before your next set."],
-  ["skip","Timers","The session clock tracks time in the gym. The exercise countdown measures your rest or work interval; the clacker, ticks and bell signal when to get ready and when time is up."],
-  ["food","Food","See your calories and protein, carbs and fat for today. Log what you eat; Fighter totals it for you."],
-  ["progress","Progress","Review your training history, strength, measurements and fitness as you improve."],
+  ["today","Today",adaptive?"See your real training, combat or rest day. On gym days, save the readiness check, then open your workout.":"Start here each day. Follow the next activity, open Gym and answer the quick readiness questions."],
+  ["bar","Train",adaptive?"Start your workout, tap Show me where available, and log the actual sets or intervals. Start with a comfortable load and use the rest countdown between sets.":"Open an exercise. Tap Show me to watch the movement, follow the sets and reps, enter what you lifted, then log the set. Use the rest countdown before your next set."],
+  ["skip","Timers",adaptive?"Use the rest countdown between sets or the interval clock to guide work and recovery. The clacker, ticks and bell signal when to get ready and when time is up. Timer expiry does not log an exercise.":"The session clock tracks time in the gym. The exercise countdown measures your rest or work interval; the clacker, ticks and bell signal when to get ready and when time is up."],
+  ["food","Food",adaptive?"Log what you eat. Set personalised nutrition in Your physique if you want daily calorie and macro targets.":"See your calories and protein, carbs and fat for today. Log what you eat; Fighter totals it for you."],
+  ["progress","Progress",adaptive?"Review your logged sessions, including any you stopped early. Previous weights are shown on relevant exercise cards.":"Review your training history, strength, measurements and fitness as you improve."],
   ["body","Your physique","Add a reference photo, choose the areas you want to develop and set your nutrition. Find it again in More → Your physique."]
  ];
  return <section data-testid="quick-start-guide" style={{margin:"14px 0"}}>
@@ -60,9 +60,10 @@ export function QuickStartGuide({onNavigate}){
   </div>)}</div>
  </section>;
 }
-export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl, onAdaptiveStart, onCoachStart }) {
+export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl, onAdaptiveStart, onCoachStart, adaptiveSetup }) {
   const native=import.meta.env.MODE==="native",total=native?6:4;
   const [step, setStep] = useState(0);
+  const [flexible,setFlexible]=useState(false),[showFixed,setShowFixed]=useState(false);
   const [profile,setProfile]=useState({start:st.start||currentMonday(),breaks:st.breaks||["09:00","12:30"],boxDays:st.boxDays||{},gymStartTime:st.gymStartTime||"",measurementMode:measurementMode(st)||"none"});
   const [accountOpen,setAccountOpen]=useState(false);
   const accountRuntime=native?getNativeAccountRuntime():null;
@@ -85,11 +86,11 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
       <div ref={scrollRef} data-testid="welcome-scroll" style={{position:"absolute",top:"env(safe-area-inset-top, 0px)",bottom:"env(safe-area-inset-bottom, 0px)",left:0,right:0,overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
       <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100%", display: "flex", flexDirection: "column", boxSizing:"border-box", padding: "18px 22px 22px" }}>
         <div style={{ display: "flex", alignItems: "center", minHeight: 48, marginBottom: 6 }}>
-          {step > 0 ? <button onClick={() => setStep(step - 1)} aria-label="Back a step" style={{ width: 48, height: 48, borderRadius: 999, border: "none", cursor: "pointer", padding: 0, background: soft(C.ash), color: C.chalk, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={22} w={2.6} /></button> : null}
-          <div style={{ flex:1,paddingLeft:step?10:0,fontSize:14,fontWeight:700,color:C.ash }}>{native?(["Welcome","About you","Your goal","Your week","Your starting weights","Quick start"][step]+" · "+(step+1)+"/"+total):""}</div>
-          <div data-testid="welcome-dots" aria-label={"Step " + (step + 1) + " of " + total} style={{ display: "flex", gap: 6 }}>
+          {step > 0 && !(flexible&&step===3) ? <button onClick={() => setStep(step - 1)} aria-label="Back a step" style={{ width: 48, height: 48, borderRadius: 999, border: "none", cursor: "pointer", padding: 0, background: soft(C.ash), color: C.chalk, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={22} w={2.6} /></button> : null}
+          <div style={{ flex:1,paddingLeft:step?10:0,fontSize:14,fontWeight:700,color:C.ash }}>{native&&flexible&&step===3?"Your personalised plan":native?(["Welcome","About you","Your goal","Your week","Your starting weights","Quick start"][step]+" · "+(step+1)+"/"+total):""}</div>
+          {!(flexible&&step===3)&&<div data-testid="welcome-dots" aria-label={"Step " + (step + 1) + " of " + total} style={{ display: "flex", gap: 6 }}>
             {Array.from({length:total},(_,i)=>i).map((i) => <span key={i} style={{ width: i === step ? 22 : 8, height: 8, borderRadius: 999, background: i === step ? C.brass : C.ring, transition: "width .25s ease, background-color .25s ease" }} />)}
-          </div>
+          </div>}
         </div>
 
         {step === 0 ? (
@@ -127,7 +128,8 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
             <H>{native?"Your goal and programme":"What do you want to run?"}</H>
             <P>{native?"Tell us the physique or performance you want to work towards. We’ll help you choose the right training focus and nutrition.":"Pick one. You can change it whenever you like."}</P>
             {native?<PhysiqueGoalEditor editorRef={physiqueRef} athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>upd({physiqueGoal:goal})} onRecommend={setRun} setup/>:null}
-            {RUNS.map((r) => { const on = run === r[0]; return (
+            {native&&adaptiveSetup?<><Btn c={C.accent} fill s={{width:"100%",minHeight:58,marginBottom:10}} on={()=>{if(physiqueRef.current&&!physiqueRef.current.commit())return;setFlexible(true);next();}}>BUILD MY PERSONALISED PLAN</Btn><Note>Choose your available gym days, time, equipment and what you want to improve. No working maxes needed.</Note><Btn c={C.ash} s={{width:"100%",marginBottom:10}} on={()=>setShowFixed(v=>!v)}>{showFixed?"HIDE FIXED PROGRAMMES":"EXPLORE ORIGINAL FIXED PROGRAMMES"}</Btn></>:null}
+            {(!native||!adaptiveSetup||showFixed)&&RUNS.map((r) => { const on = run === r[0]; return (
               <button key={r[0]} onClick={() => setRun(r[0])} aria-pressed={on} data-run={r[0]}
                 style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", cursor: "pointer", background: C.card, border: "1.5px solid " + (on ? C.brass : C.line), borderRadius: RAD.l, boxShadow: on ? "0 0 0 3px " + soft(C.brass) : C.shadow, padding: "14px 16px", marginBottom: 10 }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
@@ -137,12 +139,13 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
                 </span>
                 <CheckDot ok={on} c={C.brass} size={28} />
               </button>); })}
-            <Note s={{ marginTop: 4 }}>A fight booked? Put the date in More → Settings once you're in, and the app builds the camp back from it.</Note>
+            {(!native||!adaptiveSetup||showFixed)&&<><Note s={{ marginTop: 4 }}>A fight booked? Put the date in More → Settings once you're in, and the app builds the camp back from it.</Note>
             <div style={{ flex: 1, minHeight: 18 }} />
-            <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={() => { if(native&&physiqueRef.current&&!physiqueRef.current.commit())return; if(!native)onRun(run); next(); }}>CONTINUE</Btn>
+            <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={() => { if(native&&physiqueRef.current&&!physiqueRef.current.commit())return; if(!native)onRun(run); setFlexible(false); next(); }}>CONTINUE</Btn></>}
           </div>) : null}
 
-        {native && step === 3 ? (
+        {native&&step===3&&flexible&&adaptiveSetup?adaptiveSetup({onStageChange:()=>{if(scrollRef.current)scrollRef.current.scrollTop=0;},onCancel:()=>{setFlexible(false);setStep(2);},finalOptions:<><MeasurementChoices value={measurementMode(st)||"none"} onChange={measurementMode=>upd({measurementMode})}/><details><summary style={{fontSize:18,minHeight:44,cursor:'pointer'}}>Quick start: how to use your plan</summary><QuickStartGuide adaptive/></details></>}):null}
+        {native && step === 3 && !flexible ? (
           <div key="native-profile" className="rise" style={{flex:1,display:"flex",flexDirection:"column"}}>
             <H>Set up your week</H>
             <P>Choose when your programme starts and how the training day fits your routine. Your programme's exercises and progression stay as written.</P>
@@ -206,7 +209,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
             <Note>AUTO follows the phone: light when the phone is light, dark when it goes dark.</Note>
             {native?<QuickStartGuide/>:null}
             <div style={{ flex: 1, minHeight: 18 }} />
-            {native&&onAdaptiveStart?<Btn c={C.accent} fill s={{width:"100%",minHeight:58,marginBottom:10}} on={onAdaptiveStart}>BUILD MY FLEXIBLE TRAINING PLAN</Btn>:null}
+            {native&&onAdaptiveStart&&!adaptiveSetup?<Btn c={C.accent} fill s={{width:"100%",minHeight:58,marginBottom:10}} on={onAdaptiveStart}>BUILD MY FLEXIBLE TRAINING PLAN</Btn>:null}
             <Btn c={C.moss} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={onDone}>OPEN TODAY</Btn>
           </div>) : null}
       </div>

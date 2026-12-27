@@ -5255,6 +5255,7 @@ export default function App() {
             setSt(Object.assign({}, st, profile ? {start:from,breaks:profile.breaks,boxDays:profile.boxDays,...(profile.gymStartTime!==undefined?{gymStartTime:profile.gymStartTime}:{}),...(profile.measurementMode?{measurementMode:profile.measurementMode}:{})} : {}, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
           alertsControl={import.meta.env.MODE==="native"?<NativeTimerAlertSettings/>:null}
           onAdaptiveStart={adaptiveFlag?()=>{setSt(Object.assign({},st,{welcome:false,...(coachEntryFlag?{entryRole:"athlete"}:{})}));openAdaptiveSetup();}:null}
+          adaptiveSetup={adaptiveFlag&&import.meta.env.MODE==="native"?({onStageChange,onCancel,finalOptions})=><>{adaptiveLedger?<AdaptiveAthleteSetup ledger={adaptiveLedger} athlete={st.athleteProfile} physiqueGoal={st.physiqueGoal} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)} busy={adaptiveState.busy} guided finalOptions={finalOptions} onStageChange={onStageChange} onCommit={async next=>{await adaptiveState.commit(next);setSt({...st,welcome:false,...(coachEntryFlag?{entryRole:"athlete"}:{})});setTab("today");setDayPageRaw(null);setSelDay(null);}}/>:<Note>{adaptiveState.error||"Loading your records…"}</Note>}<Btn c={C.ash} s={{width:"100%",marginTop:12}} dis={adaptiveState.busy} on={onCancel}>BACK TO YOUR GOAL</Btn></>:null}
           onCoachStart={coachEntryFlag?enterCoachMode:null}
           onDone={() => setSt(Object.assign({}, st, { welcome: false },coachEntryFlag?{entryRole:"athlete"}:{}))} /> : null}
       {T.t ? <TimerFull T={T} rounds={isRounds} fighter /> : null}
@@ -5410,7 +5411,7 @@ export default function App() {
                   </div>) : null}
                 {moreSub === "guide" ? <LiveGuide blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
-                {moreSub === "quickstart" && import.meta.env.MODE==="native" ? <QuickStartGuide onNavigate={title=>{
+                {moreSub === "quickstart" && import.meta.env.MODE==="native" ? <QuickStartGuide adaptive={adaptiveActive} onNavigate={title=>{
                   if(title==="Your physique"){openMorePage("physique");return}
                   if(title==="Progress"){setTrackSub("dash");setTab("track");return}
                   if(title==="Food"){setFoodSub("today");setTab("food");return}
