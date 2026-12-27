@@ -89,3 +89,20 @@ it('trained balanced, engine and physique plans have a genuine later main-lift r
   expect(p.weeks.flatMap(blocks).every(b=>b.loadingIntent!=='primary-strength')).toBe(true);
  }
 });
+
+it('fighter-specific work replaces surplus gym sets instead of raising volume simply because light boxing is present',()=>{
+ const equipment=[...all,'neck-ready','legcurl','barbell-technique-ready'];
+ const days=['mon','tue','thu','sat'],combat={mon:'light',wed:'light',fri:'light'},combatMinutes={mon:60,wed:60,fri:60};
+ const dose=w=>blocks(w).filter(b=>['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+b.sets,0);
+ for(const priority of ['balanced','strength','engine','power','physique']){
+  const base=createAdaptivePrescription(raw({priority,days,minutes:60,equipment})),fighter=createAdaptivePrescription(raw({priority,days,minutes:60,equipment,combat,combatMinutes}));
+  for(const w of fighter.weeks.filter(w=>w.phase!=='recovery')){
+   expect(dose(w)).toBeLessThanOrEqual(dose(base.weeks[w.week-1]));
+   for(const s of w.sessions){expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);expect(s.plannedMinutes).toBe(s.warmUpMinutes+s.coolDownMinutes+s.setupBufferMinutes+s.blocks.reduce((n,b)=>n+b.minutes,0));expect(new Set(s.blocks.map(b=>b.id)).size).toBe(s.blocks.length);
+    if(s.blocks.some(b=>b.kind==='strength'))expect(s.blocks.some(b=>b.pattern==='trunk')).toBe(true);
+    for(const b of s.blocks.filter(b=>b.id==='neck-gentle'))expect(b.sets).toBe(1);
+   }
+  }
+  expect(fighter.weeks[0].sessions.flatMap(s=>s.warnings).some(w=>w.startsWith('Fighter emphasis: one set'))).toBe(true);
+ }
+});

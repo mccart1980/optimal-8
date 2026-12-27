@@ -86,3 +86,30 @@ it('opens the real work and recovery clock, never logs skipped phases and retain
  await waitFor(()=>expect(screen.queryByTestId('timer-dock')).toBeNull());
  const saved=JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.sessions[session.id];expect(saved.status).toBe('stopped');expect(saved.blocks[block.id].intervals[0].workSeconds).toBe(60);
 },30000);
+
+it('retains a declared longer return-to-training period through actual native storage and reboot; no intensity restored by calendar alone',async()=>{
+ vi.stubEnv('DEV',true);vi.stubEnv('MODE','native');vi.stubEnv('VITE_FIGHTER_ADAPTIVE_CANDIDATE','true');
+ const start='2026-12-28',ledger=appendAdaptivePlan(emptyAdaptiveLedger(),{id:'return-athlete',version:1,start,age:30,days:['mon','thu'],minutes:60,priority:'power',experience:'experienced',equipment:['dumbbells','bench-adjustable','space','medball','wall','landing-ready'],combat:{}},{today:start,confirmed:true});
+ vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(2026,11,28,12));
+ const settings={welcome:false,v12:true,v16:true,start,colours:'fighter',sound:false,athleteProfile:{age:30,experience:'experienced'},season:{booked:false,spp:true},plans:[{from:start,made:start,inputs:{booked:false,spp:true}}]};
+ let disk={'o8s-settings':JSON.stringify(settings),'o8s-migrated':'true',[ADAPTIVE_ATHLETE_KEY]:JSON.stringify({schema:1,revision:1,ledger})};
+ const bridge={async write({values={},remove=[]}){disk={...disk,...values};for(const k of remove)delete disk[k];}};
+ const boot=async()=>{window.storage=createNativeStorage(bridge,disk);render(<App/>);return await screen.findByRole('region',{name:'Your flexible training day'});};
+ const day=await boot();completeHealth();await waitFor(()=>expect(screen.getByText(/No concerns reported on/)).toBeTruthy());
+ const check=within(day).getByRole('group',{name:'Readiness before training'});for(const no of within(check).getAllByRole('button',{name:/ No$/}))fireEvent.click(no);
+ fireEvent.change(within(check).getByLabelText(/Any current medical restriction/),{target:{value:'no'}});fireEvent.change(within(check).getByLabelText(/Any new, sharp or worsening/),{target:{value:'no'}});
+ fireEvent.click(within(check).getByLabelText(/Starting back after 7/));fireEvent.change(within(check).getByLabelText('How long were you away?'),{target:{value:'4'}});
+ fireEvent.click(within(check).getByRole('button',{name:'SAVE READINESS CHECK'}));
+ await waitFor(()=>expect(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.checks[start]).toMatchObject({returningAfterBreak:true,returningBreakWeeks:4,level:'Y',baseLevel:'G'}));
+ fireEvent.click(within(day).getByRole('button',{name:'OPEN WORKOUT'}));fireEvent.click(screen.getByRole('button',{name:'START WORKOUT'}));
+ await waitFor(()=>expect(Object.values(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.sessions)[0]?.dose).toMatchObject({actualDose:'reduced',returningAfterBreak:true}));
+ const record=Object.values(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.sessions)[0];expect(record.dose.blocks.every(b=>!['power','interval'].includes(b.kind))).toBe(true);
+ cleanup();vi.setSystemTime(new Date(2027,0,25,12));const nextDay=await boot();
+ expect(nextDay).toHaveTextContent(/calendar return period has passed but the app has not recorded enough completed lighter workouts/);
+ expect(within(nextDay).getByLabelText(/Starting back after 7/)).toBeDisabled();
+ const newCheck=within(nextDay).getByRole('group',{name:'Readiness before training'});for(const no of within(newCheck).getAllByRole('button',{name:/ No$/}))fireEvent.click(no);
+ fireEvent.change(within(newCheck).getByLabelText(/Any current medical restriction/),{target:{value:'no'}});fireEvent.change(within(newCheck).getByLabelText(/Any new, sharp or worsening/),{target:{value:'no'}});
+ fireEvent.click(within(newCheck).getByRole('button',{name:'SAVE READINESS CHECK'}));
+ await waitFor(()=>expect(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.checks['2027-01-25']).toMatchObject({level:'Y',baseLevel:'G'}));
+ expect(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.sessions[record.id]).toEqual(record);
+},30000);

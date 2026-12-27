@@ -121,7 +121,26 @@ function exercisePlan(slot,p,phase,gear,focus){
  const sportActive=Object.values(p.combat).some(v=>v!=='none');
  const fighterExtras=()=>{
    if(!sportActive||p.experience==='new'||p.olderCaution||nearHard||congested||slot.minutes<60||phase.reduce)return;
-   for(const id of ['rear-foot-split','legcurl','face-pull','copenhagen-knee','floor-calf','neck-gentle'])if(left>=4&&!blocks.some(b=>b.id===id)){const ex=choose([id],gear);if(ex)tryEx([id],false,false,id==='neck-gentle'?1:2);}
+   // Fighter-specific work substitutes for compatible surplus resistance
+   // or trunk sets. It is not extra gym work simply because the athlete
+   // boxes. Never remove the last set of a foundation, a heavy primary,
+   // recovery or explosive work. Full prep/rest and session time remain.
+   const donorPattern={ 'rear-foot-split':['squat'],legcurl:['hinge'],'face-pull':['pull'],'copenhagen-knee':['trunk'],'floor-calf':['squat'],'neck-gentle':['pull','push'] };
+   const spent=new Set();
+   for(const id of ['rear-foot-split','legcurl','face-pull','copenhagen-knee','floor-calf','neck-gentle']){
+    const ex=chooseFor([id]);
+    if(!ex||blocks.some(b=>b.id===id))continue;
+    const donor=blocks.find(b=>donorPattern[id].includes(b.pattern)&&b.sets>1&&!b.unloaded&&b.loadingIntent!=='primary-strength'&&['strength','accessory','core','hold','carry'].includes(b.kind)&&!spent.has(b.id));
+    if(!donor)continue;
+    const make=makeStrength(ex,slot,p,phase,false,1);
+    if(!make)continue;
+    const work=donor.holdSeconds?donor.holdSeconds*(donor.id==='neck-gentle'?4:2):donor.distanceM?60:donor.reps[1]*4*(donor.unilateral?2:1);
+    const reduced={...donor,sets:donor.sets-1};
+    reduced.minutes=Math.ceil((donor.setupSeconds+donor.rampPrep.reduce((n,r)=>n+r.seconds,0)+reduced.sets*work+(reduced.sets-1)*donor.restSeconds)/60);
+    if(make.minutes>left+donor.minutes-reduced.minutes)continue;
+    blocks[blocks.indexOf(donor)]=reduced;left+=donor.minutes-reduced.minutes;append(make);spent.add(donor.id);spent.add(make.id);
+    warnings.push('Fighter emphasis: one set of '+make.library.toLowerCase()+' replaces one set of '+donor.library.toLowerCase()+'. The substitution keeps the work-set count unchanged.');
+   }
  };
  const move=()=>{for(const id of ['hip-switch','cat-camel'])if(left>=3)append(simple(byId.get(id),3,{method:'comfortable'}));};
  // On hard combat days use only low-fatigue movement or easy recovery; a low
@@ -305,5 +324,5 @@ export function doseForReadiness(session,status,{medicalHold=false,equipment=[],
  if(status==='G'&&!returningAfterBreak)return {...session,actualDose:'normal'};
  if(status==='R'){const mode=conditioningMode(equipment)||session.blocks.find(b=>b.conditioningMode)?.conditioningMode;const aerobic=conditioningBlock('easy-base',10,{method:'talk',cue:'Only if comfortable and cleared.'},mode);const blocks=[simple(byId.get('hip-switch'),3,{method:'comfortable'}),...(aerobic?[aerobic]:[simple(byId.get('cat-camel'),3,{method:'comfortable'})])];return {...session,actualDose:'recovery',stress:'easy',blocks,warmUpMinutes:3,...(session.warmUpSteps?{warmUpSteps:warmUpSteps(3)}:{}),coolDownMinutes:2,setupBufferMinutes:1,plannedMinutes:6+blocks.reduce((n,b)=>n+b.minutes,0),note:'Recovery only; do not make up the missed hard dose.'};}
  let blocks=session.blocks.filter(b=>!['power','interval'].includes(b.kind)).map(b=>b.sets?{...b,sets:Math.max(1,returningAfterBreak?Math.ceil(b.sets/2):b.sets-1),effort:b.effort.method==='rir'?{method:'rir',min:4,max:5}:b.effort,progression:'hold',minutes:b.minutes}:b.kind==='aerobic'?{...b,minutes:Math.max(6,Math.floor(b.minutes*.7)),effort:{method:'talk'}}:b);
- return {...session,actualDose:'reduced',stress:session.stress==='hard'?'moderate':session.stress,blocks,plannedMinutes:session.warmUpMinutes+session.coolDownMinutes+session.setupBufferMinutes+blocks.reduce((sum,b)=>sum+b.minutes,0),...(returningAfterBreak?{returningAfterBreak:true}:{}),note:returningAfterBreak?'Return-to-training week: about half the work sets (at least one where retained), no high-intensity work, keep rest and use easier loads. Hold progression.':'Reduce the work and keep rest periods; hold progression.'};
+ return {...session,actualDose:'reduced',stress:session.stress==='hard'?'moderate':session.stress,blocks,plannedMinutes:session.warmUpMinutes+session.coolDownMinutes+session.setupBufferMinutes+blocks.reduce((sum,b)=>sum+b.minutes,0),...(returningAfterBreak?{returningAfterBreak:true}:{}),note:returningAfterBreak?'Return-to-training period: about half the work sets (at least one where retained), no high-intensity work, keep rest and use easier loads. Hold progression.':'Reduce the work and keep rest periods; hold progression.'};
 }
