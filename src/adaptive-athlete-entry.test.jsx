@@ -72,7 +72,7 @@ it('opens the real work and recovery clock, never logs skipped phases and retain
  fireEvent.change(within(check).getByLabelText(/Any current medical restriction/),{target:{value:'no'}});fireEvent.change(within(check).getByLabelText(/Any new, sharp or worsening/),{target:{value:'no'}});fireEvent.click(within(check).getByRole('button',{name:'SAVE READINESS CHECK'}));
  await waitFor(()=>expect(screen.getByRole('button',{name:'START WORKOUT'})).not.toBeDisabled());fireEvent.click(screen.getByRole('button',{name:'START WORKOUT'}));
  fireEvent.click(await screen.findByRole('button',{name:'START INTERVAL CLOCK'}));
- const clock=await screen.findByTestId('timer-full');expect(clock).toHaveTextContent('WORK COUNTDOWN');expect(within(clock).getByTestId('timer-count')).toHaveTextContent('2:00');
+ const clock=await screen.findByTestId('timer-full');expect(clock).toHaveTextContent('WORK COUNTDOWN');expect(block.intervals.workSeconds).toBe(180);expect(within(clock).getByTestId('timer-count')).toHaveTextContent('3:00');
  fireEvent.click(within(clock).getByRole('button',{name:'SKIP'}));expect(clock).toHaveTextContent('RECOVERY COUNTDOWN');
  expect(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.sessions[session.id].blocks).toEqual({});
  fireEvent.click(within(clock).getByRole('button',{name:'CLOSE TIMER'}));

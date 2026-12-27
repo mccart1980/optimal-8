@@ -10,6 +10,8 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **GOBLET SQUAT** — Hold a dumbbell upright against your chest. Sit down between your heels as deep as you can with your chest up, then stand.
 
+**QUICK STAND, NO JUMP** — From a comfortable shallow bodyweight squat, stand briskly without leaving the floor. Reset fully each repetition, keeping balance and avoiding forced range, impact or pain. Only after confirming comfortable controlled squats.
+
 **BODYWEIGHT SQUAT** — Stand on level clear floor, feet about shoulder width. Sit back and down to a comfortable depth, knees following the toes, then stand smoothly. No weight needed; stop before balance or form deteriorates.
 
 **UNLOADED HIP HINGE** — Feet hip width, knees softly bent. Send your hips back, keeping a long neutral back, then stand smoothly. Shorten the range if control is lost. No weight or support needed.
@@ -196,6 +198,8 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **BAND DECELERATION CATCH** — A light band anchored behind you at shoulder height, the end in your hand, in your stance. Punch out fast; as the band snaps your arm back, brake it hard and stop it dead before it gets home. Fast out, hard stop.
 
+**GENTLE NECK ISOMETRIC HOLDS** — In neutral head position, use gentle hand resistance on front, back and both sides without moving the head. Breathe throughout. Use only when appropriate after individual review; stop immediately for pain, dizziness or headache.
+
 **NECK FOUR-DIRECTION HOLDS** — Press your palm against your forehead and push your head into it as hard as you can for ten seconds; nothing moves. Then the back of your head, then each side.
 
 **NECK RAPID TENSE** — A band resting light pressure on your head. Go from fully relaxed to fully braced in under a second, hold two seconds, relax. Each direction.
@@ -238,9 +242,17 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **CHEST-SUPPORTED DUMBBELL ROW** — Chest on a bench set at about 30°, a dumbbell in each hand. Row your elbows back towards your hips, squeeze, then lower to a full stretch.
 
+**THIGH-BRACED ONE-ARM DUMBBELL ROW** — With a staggered stance, hinge at the hips and rest the non-working forearm on its thigh. Row a light dumbbell toward the hip and lower smoothly. Work both sides; stay balanced and avoid twisting.
+
+**BENT-OVER BARBELL ROW** — Use a manageable barbell and secure rack pickup. Soften the knees, hinge the hips back, keep the back neutral, row toward the lower ribs and lower slowly without jerking.
+
 **ONE-ARM DUMBBELL ROW** — One knee and one hand on a bench, the dumbbell hanging at full stretch. Row it to your hip, then lower slowly. Both sides.
 
+**DUMBBELL GLUTE BRIDGE** — Lie on your back with feet planted and a manageable padded dumbbell secured over the hips. Brace, lift your hips without arching the back, pause, and lower under control.
+
 **SEATED LEG CURL** — Sit in the machine with your knees lined up with its pivot, the pad behind your legs just above your heels and the top pad down on your thighs. Lean your chest slightly forward. Curl your heels all the way under, then lower slowly to a full stretch.
+
+**FLOOR CALF RAISE** — Rise onto the balls of both feet on a clear flat floor, pause, then lower with control. Keep balance; use a fixed support if needed. No equipment or step required.
 
 **STANDING CALF RAISE** — On a calf-raise machine, or the edge of a step holding a weight, knees straight. Lower your heels as far as they go and hold the stretch for two seconds, then rise all the way up onto your toes.
 

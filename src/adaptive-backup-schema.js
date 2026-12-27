@@ -21,6 +21,7 @@ function blocksValid(blocks,plan=null){
   // declared capabilities. Older immutable snapshots deliberately retain
   // their historical block identities without retroactive reinterpretation.
   if(e.unloaded===true&&(b.unloaded!==true||b.effort.method!=='quality'||!['quality-only','hold'].includes(b.progression)))fail();
+  if(plan?.motionSafetySchema===1&&b.id==='broad-jump'&&!plan.equipment.includes('landing-ready'))fail();
   if(plan?.equipmentSchema===2&&(!exerciseAvailable(e,plan.equipment)||(e.unloaded!==true&&b.unloaded===true)||(['aerobic','interval'].includes(b.kind)&&b.conditioningMode!==conditioningMode(plan.equipment))))fail();
   if(b.sets!==undefined&&(!integer(b.sets,1,10)||!integer(b.restSeconds,60,300)||!(Array.isArray(b.reps)&&b.reps.length===2&&b.reps.every(x=>integer(x,1,100))&&b.reps[0]<=b.reps[1]||integer(b.holdSeconds,1,300)||integer(b.distanceM,1,500))))fail();
   if(plan?.preparationSchema===1&&b.sets!==undefined){
@@ -29,7 +30,7 @@ function blocksValid(blocks,plan=null){
    const ramp=b.rampPrep.reduce((n,r)=>n+r.seconds,0),loaded=e.gear.some(g=>['barbell','trapbar','dumbbells','cable','medball'].includes(g));
    if(loaded&&ramp<90)fail();
    if(loaded&&b.reps?.[1]<=6&&b.restSeconds>=150&&b.effort?.method==='rir'&&b.effort.min<=3&&(ramp<300||b.rampPrep.length<3))fail();
-   const work=b.holdSeconds?b.holdSeconds*2:b.distanceM?60:b.reps[1]*4*(b.unilateral?2:1);
+   const work=b.holdSeconds?b.holdSeconds*(b.id==='neck-gentle'?4:2):b.distanceM?60:b.reps[1]*4*(b.unilateral?2:1);
    if(b.minutes*60<b.setupSeconds+ramp+b.sets*work+(b.sets-1)*b.restSeconds)fail();
   }
   if(b.intervals&&(!integer(b.intervals.count,1,10)||!integer(b.intervals.workSeconds,1,600)||!integer(b.intervals.restSeconds,1,600)))fail();
@@ -45,6 +46,8 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
   try{if(!same(p.profile,normalizeSchedule(p.profile)))fail();}catch{fail();}
   if(p.preparationSchema!==undefined&&p.preparationSchema!==1)fail();
   if(p.equipmentSchema!==undefined&&(p.equipmentSchema!==2||!Array.isArray(p.equipment)))fail();
+  if(p.motionSafetySchema!==undefined&&p.motionSafetySchema!==1)fail();
+  if(p.phasePolicy!==undefined&&p.phasePolicy!==1)fail();
   if(p.equipment!==undefined&&(!Array.isArray(p.equipment)||new Set(p.equipment).size!==p.equipment.length||p.equipment.some(e=>!equipmentIds.includes(e))))fail();
   if(p.coachSource!==undefined){const c=p.coachSource,uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
    if(syntheticOnly||!obj(c)||Object.keys(c).sort().join(',')!=='assignment,manifestSha256,ref,remoteEffective,remoteId,remoteVersion,sourceCommit,team'||!uuid(c.assignment)||!uuid(c.team)||!/^[-a-zA-Z0-9_]{1,64}$/.test(c.remoteId)||!integer(c.remoteVersion,1,100)||c.ref!==c.remoteId+'-v'+c.remoteVersion||c.remoteEffective!==p.effective||!/^[a-f0-9]{64}$/.test(c.manifestSha256)||!/^[a-f0-9]{40}$/.test(c.sourceCommit)||!date(p.activeFrom)||p.activeFrom<p.effective||p.activeFrom>add(p.effective,83))fail();

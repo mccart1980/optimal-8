@@ -18,10 +18,10 @@ const fields=['start','adultConfirmed','standardTrainingConfirmed','days','minut
 const isObject=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const fieldsEqual=(v,keys)=>isObject(v)&&Object.keys(v).sort().join(',')===[...keys].sort().join(',');
 const problem=message=>Object.assign(Error(message),{status:400});
-export function buildCoachDraft({actor,team,athlete,constraints,today}){
- if(!fieldsEqual(constraints,fields))throw problem('Choose only the requested training constraints.');
+export function buildCoachDraft({actor,team,athlete,age,constraints,today}){
+ if(!fieldsEqual(constraints,fields)&&!fieldsEqual(constraints,[...fields,'combatMinutes']))throw problem('Choose only the requested training constraints.');
  const c=constraints;
- if(c.adultConfirmed!==true||c.standardTrainingConfirmed!==true)throw problem('Confirm an adult athlete with standard training appropriate; fight camp and clearance require separate review.');
+ if(!Number.isInteger(age)||age<18||age>100||c.adultConfirmed!==true||c.standardTrainingConfirmed!==true)throw problem('Confirm an adult athlete with standard training appropriate; fight camp and clearance require separate review.');
  if(typeof c.start!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(c.start)||c.start<today||!Number.isFinite(Date.parse(c.start+'T12:00:00Z'))||new Date(c.start+'T12:00:00Z').toISOString().slice(0,10)!==c.start||new Date(c.start+'T12:00:00Z').getUTCDay()!==1)throw problem('Choose a Monday on or after today.');
  if(!Array.isArray(c.days)||!fieldsEqual(c.minutes,c.days)||!fieldsEqual(c.combat,WEEKDAYS))throw problem('Choose time for each gym visit and review all seven combat workload days.');
  if(!Array.isArray(c.equipment)||c.equipment.length>equipmentIds.length||new Set(c.equipment).size!==c.equipment.length||c.equipment.some(e=>!equipmentIds.includes(e)))throw problem('Choose only the known available equipment.');
@@ -31,11 +31,11 @@ export function buildCoachDraft({actor,team,athlete,constraints,today}){
  const equipment=equipmentIds.filter(e=>c.equipment.includes(e));
  // Scoped, deterministic identity binds reviewed preview to the authenticated
  // member. No private profile fields are pulled from backups or health data.
- const id='coach-'+sha(JSON.stringify([actor,team,athlete,c.start,profile,equipment])).slice(0,32);
- // Age 18 here is the adult eligibility floor, not an asserted athlete age:
- // the shared generator only checks the adult guard and stores no age.
+ const id='coach-'+sha(JSON.stringify([actor,team,athlete,c.start,profile,equipment,age>=65])).slice(0,32);
+ // Read only the adult account holder’s own declared age for age-sensitive
+ // programming; neither the exact age nor private account row is returned.
  let manifest;
- try{manifest=createAdaptivePrescription({...profile,id,version:1,start:c.start,age:18,equipment});
+ try{manifest=createAdaptivePrescription({...profile,id,version:1,start:c.start,age,equipment});
  const allSessions=manifest.weeks.flatMap(w=>w.sessions.map(s=>({...s,week:w.week})));
  const plan={ref:id+'-v1',title:'Personalised coaching programme',version:1,effective:c.start,priority:profile.priority,days:profile.days,minutes:profile.minutes,sourceCommit:SOURCE,manifestSha256:sha(JSON.stringify(manifest)),manifest,sessions:allSessions};
  return {plan:verifiedCoachManifest(plan),limited:!!focusDelivery(manifest)?.limited};

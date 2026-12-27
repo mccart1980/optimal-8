@@ -1,3 +1,4 @@
+import {lowSportFor} from './adaptive-schedule.js';
 // Report what the immutable prescription actually contains, not the allocator's
 // intended labels, an invented sports dose, or a performance promise.
 const loadingWeeks=plan=>plan?.weeks?.filter(w=>w.phase!=='recovery')||[];
@@ -11,9 +12,12 @@ export function powerDelivery(plan){
  if(plan?.profile?.priority!=='power'||!Array.isArray(plan.weeks))return null;
  const loading=loadingWeeks(plan),blocks=plan.weeks.flatMap(w=>w.sessions.flatMap(s=>s.blocks)).filter(b=>b.kind==='power');
  const weeks=loading.filter(w=>blocksFor(w).some(b=>b.kind==='power')).length;
- if(blocks.length&&weeks===loading.length)return {limited:false,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks. Recovery weeks intentionally reduce the dose.`};
- if(blocks.length)return {limited:true,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks; some loading weeks have no dedicated power. Availability and hard-combat proximity limit this emphasis. Do not add missed work elsewhere.`};
- const gear=plan.equipment||[],ball=gear.includes('medball')&&gear.includes('wall'),jump=plan.profile.experience!=='new'&&gear.includes('space');
+ const exposures=loading.map(w=>w.sessions.filter(s=>s.blocks.some(b=>b.kind==='power')).length),reps=loading.map(w=>sum(blocksFor(w),b=>b.kind==='power'?b.sets*(b.reps?.[1]||0)*(b.unilateral?2:1):0)),actual=' Actual explosive visits per loading week: '+range(exposures)+'; total prescribed quality repetitions: '+range(reps)+' (both sides counted where relevant).'+(blocks.some(b=>b.techniqueOnly)?' Includes low-impact movement-speed practice where prescribed.':'');
+ if(blocks.length&&blocks.every(b=>b.techniqueOnly))return {limited:true,blocks:blocks.length,weeks,text:'Explosive power: controlled low-impact movement-speed practice only. No loaded or jumping power measurement is implied. Review equipment and readiness before advanced power work.'+actual};
+ if(blocks.length&&weeks===loading.length){const trained=plan.profile.experience!=='new',lowSport=lowSportFor(plan.profile),wantsTwo=plan.motionSafetySchema&&trained&&lowSport&&plan.profile.days.length>=4,limited=!!wantsTwo&&exposures.some(x=>x<2);
+  return {limited,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks. Recovery weeks intentionally reduce the dose.`+actual+(limited?' Fewer than two distinct sessions fit the current schedule or equipment; review the emphasis.':'')};}
+ if(blocks.length)return {limited:true,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks; some loading weeks have no dedicated power. Availability and hard-combat proximity limit this emphasis. Do not add missed work elsewhere.`+actual};
+ const gear=plan.equipment||[],ball=gear.includes('medball')&&gear.includes('wall'),jump=plan.profile.experience!=='new'&&gear.includes('space')&&(!plan.motionSafetySchema||gear.includes('landing-ready'));
  const reason=(!ball&&!jump)?(plan.profile.experience==='new'?'For this beginner programme, dedicated power work needs a medicine ball and a suitable wall.':'The chosen equipment does not support the available power exercises.'):'The available training time and workload (including hard-combat proximity) do not leave room for a dedicated power block.';
  return {limited:true,blocks:0,weeks:0,text:`No dedicated explosive power blocks are prescribed. ${reason} This plan uses the other suitable training work instead. Change your equipment, time or priority, or knowingly accept this limitation.`};
 }
@@ -28,15 +32,19 @@ export function focusDelivery(plan){
   trunk:sum(blocks,b=>b.pattern==='trunk'&&['core','hold','carry'].includes(b.kind)?b.sets||0:0),
   visits:w.sessions.filter(s=>s.blocks.some(b=>gymStrength(b)&&!b.unloaded)).length,
   patterns:Object.fromEntries(foundational.map(p=>[p,sum(blocks,b=>gymStrength(b)&&b.pattern===p?b.sets||0:0)])),
+  direct:Object.fromEntries(['chest','shoulders','arms','legs','trunk','neck'].map(p=>[p,sum(blocks,b=>b.pattern===p&&b.sets?b.sets:0)])),
   easy:sum(blocks,b=>b.kind==='aerobic'?b.minutes:0),
   intervals:sum(blocks,b=>b.kind==='interval'&&b.intervals?b.intervals.count*b.intervals.workSeconds/60:0),
+  intervalVisits:w.sessions.filter(s=>s.blocks.some(b=>b.kind==='interval')).length,
   missing:foundational.filter(p=>!blocks.some(b=>gymStrength(b)&&b.pattern===p)),
   missingFocus:(plan.focus||[]).filter(f=>!blocks.some(b=>['strength','accessory','core','hold','carry'].includes(b.kind)&&focusPatterns[f]?.includes(b.pattern)))
  };});
  const noTrunk=plan.preparationSchema===1&&weekly.some(w=>w.trunk===0);
  const missing=[...new Set(weekly.flatMap(w=>w.missing))],missingFocus=[...new Set(weekly.flatMap(w=>w.missingFocus))],noStrength=weekly.some(w=>w.strength===0),noPower=weekly.some(w=>w.power===0),noEngine=weekly.some(w=>w.easy+w.intervals===0),noIntervals=weekly.some(w=>w.intervals===0);
  const strengthDetail=kind==='strength'?` Actual strength visits: ${range(weekly.map(w=>w.visits))} (excluding unloaded-only technique); weekly squat ${range(weekly.map(w=>w.patterns.squat))}, hinge ${range(weekly.map(w=>w.patterns.hinge))}, push ${range(weekly.map(w=>w.patterns.push))}, pull ${range(weekly.map(w=>w.patterns.pull))} sets (including unloaded technique where prescribed).`:'';
- const stats=`Across ordinary loading weeks: ${range(weekly.map(w=>w.strength))} strength/accessory sets${weekly.some(w=>w.unloaded>0)?' (including unloaded technique)':''}, ${range(weekly.map(w=>w.power))} dedicated power sets, ${range(weekly.map(w=>w.easy))} min easy aerobic work, and ${range(weekly.map(w=>w.intervals))} min interval work per week (excluding recovery between intervals). Direct trunk work: ${range(weekly.map(w=>w.trunk))} sets per loading week. Outside combat is listed separately, not estimated as gym conditioning.`+strengthDetail;
+ const physiqueDetail=kind==='physique'?' Direct exercise sets by pattern: chest '+range(weekly.map(w=>w.direct.chest))+', shoulders '+range(weekly.map(w=>w.direct.shoulders))+', arms '+range(weekly.map(w=>w.direct.arms))+', legs '+range(weekly.map(w=>w.direct.legs))+', trunk '+range(weekly.map(w=>w.direct.trunk))+'. Compound work is listed separately, not double-counted as individual muscle volume.':'';
+ const engineDetail=kind==='engine'?' Dedicated interval visits: '+range(weekly.map(w=>w.intervalVisits))+' per loading week.':'';
+ const stats=`Across ordinary loading weeks: ${range(weekly.map(w=>w.strength))} strength/accessory sets${weekly.some(w=>w.unloaded>0)?' (including unloaded technique)':''}, ${range(weekly.map(w=>w.power))} dedicated power sets, ${range(weekly.map(w=>w.easy))} min easy aerobic work, and ${range(weekly.map(w=>w.intervals))} min interval work per week (excluding recovery between intervals). Direct trunk work: ${range(weekly.map(w=>w.trunk))} sets per loading week. Outside combat is listed separately, not estimated as gym conditioning.`+strengthDetail+physiqueDetail+engineDetail;
  if(kind==='power'){const result=powerDelivery(plan);return {...result,kind,limited:result.limited||!!restIssue||noTrunk,text:result.text+(restIssue?' '+restIssue:'')+(noTrunk?' Direct trunk work could not be scheduled in some loading weeks; do not add it to recovery-only days.':''),stats:stats+(missing.length?' Foundational movements missing in some loading weeks: '+missing.join(', ')+'.':'')};}
  const issues=restIssue?[restIssue]:[];if(noTrunk)issues.push('Direct trunk work could not be scheduled in some loading weeks; do not add it to recovery-only days.');
  if(['strength','physique','balanced','engine'].includes(kind)){
@@ -49,6 +57,7 @@ export function focusDelivery(plan){
  if(kind==='engine'){
   if(noEngine)issues.push('Some loading weeks have no dedicated gym conditioning; the chosen time or workload limits this focus.');
   else if(noIntervals)issues.push('The available short visits or combat workload permit an easy aerobic foundation, but no dedicated controlled intervals in some loading weeks. This is a limited engine emphasis.');
+  if(plan.motionSafetySchema&&plan.profile.experience!=='new'&&plan.profile.days.length>=4&&weekly.some(w=>w.intervalVisits<2))issues.push('The schedule does not support two separate interval exposures; keep the actual dose and recovery.');
  }
  if(kind==='balanced'){
   if(noPower)issues.push('Dedicated power is missing in some loading weeks.');

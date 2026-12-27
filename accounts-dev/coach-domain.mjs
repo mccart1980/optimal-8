@@ -75,7 +75,7 @@ export function createLocalCoachDomain(db,now=Date.now){
   const keys=final?['team','athlete','constraints','reviewedDigest','confirmed','acceptLimited']:['team','athlete','constraints'];
   valid(b&&typeof b==='object'&&Object.keys(b).length===keys.length&&Object.keys(b).every(k=>keys.includes(k)),400,'Only scoped training constraints and explicit review are allowed');
   teamFor(actor,b.team);memberFor(b.team,b.athlete);requireAdult(b.athlete);
-  return buildCoachDraft({actor,team:b.team,athlete:b.athlete,constraints:b.constraints,today:new Date(now()).toISOString().slice(0,10)});
+  return buildCoachDraft({actor,team:b.team,athlete:b.athlete,age:q('SELECT age FROM account_age_confirmation WHERE account=?').get(b.athlete).age,constraints:b.constraints,today:new Date(now()).toISOString().slice(0,10)});
  };
  const persistAssignment=(actor,b,plan,source)=>{valid(!q('SELECT 1 FROM coach_assignments WHERE team=? AND athlete=? AND effective=?').get(b.team,b.athlete,plan.effective),409,'A plan already exists for that athlete and effective date');const id=randomUUID();q('INSERT INTO coach_assignments VALUES(?,?,?,?,?,NULL)').run(id,b.team,b.athlete,plan.ref,plan.effective);q('INSERT INTO coach_assignment_plans VALUES(?,?,?)').run(id,source,JSON.stringify(plan));audit(b.team,actor,'assignment-proposed');return {id,status:'pending'};};
  const assignmentFor=(id,athlete)=>{valid(uuid(id),400,'Invalid assignment');const a=q('SELECT * FROM coach_assignments WHERE id=? AND athlete=?').get(id,athlete);valid(a,404,'Assignment unavailable');memberFor(a.team,athlete);return a;};

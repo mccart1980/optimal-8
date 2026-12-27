@@ -9,8 +9,18 @@ export function normalizeSchedule(input){
  if(!PRIORITIES.includes(input.priority)||!EXPERIENCES.includes(input.experience))throw Error('Choose a training priority and experience.');
  const slots=Object.fromEntries(days.map(d=>{const minutes=input.minutes?.[d]??input.minutes;if(!MINUTES.includes(minutes))throw Error('Choose a valid training duration for every gym day.');return [d,minutes];}));
  const combat={};for(const d of WEEKDAYS){const level=input.combat?.[d]||'none';if(!['none','light','moderate','hard'].includes(level))throw Error('Choose the actual combat workload.');combat[d]=level;}
- return {days:WEEKDAYS.filter(d=>days.includes(d)),minutes:slots,priority:input.priority,experience:input.experience,combat};
+ let combatMinutes;
+ if(input.combatMinutes!==undefined){
+  if(!input.combatMinutes||typeof input.combatMinutes!=='object'||Array.isArray(input.combatMinutes)||Object.keys(input.combatMinutes).some(d=>!WEEKDAYS.includes(d)))throw Error('Review the reported combat durations.');
+  combatMinutes={};for(const d of WEEKDAYS){const value=input.combatMinutes[d]??null;if(combat[d]==='none'){if(value!==null&&value!==0)throw Error('A rest day cannot include combat minutes.');combatMinutes[d]=0;}else{if(value!==null&&(!Number.isInteger(value)||value<5||value>240))throw Error('Combat duration must be 5–240 minutes or unknown.');combatMinutes[d]=value;}}
+ }
+ return {days:WEEKDAYS.filter(d=>days.includes(d)),minutes:slots,priority:input.priority,experience:input.experience,combat,...(combatMinutes?{combatMinutes}:{})};
 }
+// Duration adds conservative constraints, never a physiological load score.
+export const demandingSportMinutes=p=>WEEKDAYS.reduce((n,d)=>n+(['moderate','hard'].includes(p.combat[d])?(p.combatMinutes?.[d]||0):0),0);
+export const unknownSportMinutes=p=>WEEKDAYS.some(d=>p.combat[d]!=='none'&&p.combatMinutes?.[d]==null);
+export const denseSportWeek=p=>WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length>=6||demandingSportMinutes(p)>=360;
+export const lowSportFor=p=>!Object.values(p.combat).includes('hard')&&Object.values(p.combat).filter(v=>v==='moderate').length<=2&&!unknownSportMinutes(p)&&demandingSportMinutes(p)<=180;
 // Roles represent intent/stress, not a ready-to-run workout. The prescription
 // builder must prove durations/rest and supply actual library exercise IDs.
 function role(kind,stress,focus){return {kind,stress,focus};}
@@ -18,7 +28,8 @@ const full=(label,focus)=>role('full-body-'+label,'hard',focus);
 const easy=()=>role('aerobic-base','easy','engine');
 function rolesFor(n,priority,p){
  const a=full('a',priority==='power'?'power':priority==='engine'?'strength-and-aerobic':'strength');
- const b=full('b',priority==='engine'?'strength-and-aerobic':priority==='physique'?'hypertrophy':'strength');
+ const lowSport=lowSportFor(p);
+ const b=full('b',priority==='engine'?'strength-and-aerobic':priority==='physique'?'hypertrophy':priority==='power'&&n<=3&&p.experience!=='new'&&lowSport?'power':'strength');
  const engine=role('quality-conditioning','hard','engine');
  const speed=role('power-technique','moderate','power');
  const accessory=role('accessory-strength','moderate',priority==='physique'?'hypertrophy':'strength');
@@ -27,7 +38,7 @@ function rolesFor(n,priority,p){
  // moderate third foundation; the fourth strength-support visit is reserved
  // for experienced athletes with five or six available days and long slots.
  if(priority==='strength'&&n>=3){
-  const lowCombat=!Object.values(p.combat).includes('hard')&&Object.values(p.combat).filter(v=>v==='moderate').length<=2;
+  const lowCombat=lowSportFor(p);
   const longSlots=p.days.filter(d=>p.minutes[d]>=60).length;
   const canThree=p.experience!=='new'&&lowCombat&&n>=4&&p.days.filter(d=>p.minutes[d]>=45).length>=3;
   const result=[a,b];
@@ -37,6 +48,8 @@ function rolesFor(n,priority,p){
   while(result.length<n)result.push(role('mobility-recovery','easy','recovery'));
   return result;
  }
+ if(priority==='engine'&&n>=4&&p.experience!=='new'&&lowSport&&p.days.filter(d=>p.minutes[d]>=45).length>=2){const result=[a,b,engine,{...engine}];if(n>=5)result.push(easy());if(n>=6)result.push(role('mobility-recovery','easy','recovery'));return result;}
+ if(priority==='physique'&&n>=5&&p.experience!=='new'&&lowSport&&p.days.filter(d=>p.minutes[d]>=60).length>=3){const result=[a,b,accessory,role('hypertrophy-support','moderate','hypertrophy'),easy()];if(n>=6)result.push(role('mobility-recovery','easy','recovery'));return result;}
  if(n===1)return [a];
  if(n===2)return [a,b];
  if(n===3)return [a,b,priority==='engine'?engine:easy()];
@@ -57,7 +70,7 @@ function evaluate(p,assignment){
  // Up to two hard gym days for novices; at most three for experienced with
  // low sport load. Hard sparring reduces the budget, never adds to it.
  const sportDays=WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length;
- const maxHard=Math.max(0,(p.experience==='experienced'?3:2)-hard.length-(sportDays>=6?3:sportDays>=4?1:0));
+ const maxHard=Math.max(0,(p.experience==='experienced'?3:2)-hard.length-(denseSportWeek(p)?3:sportDays>=4||demandingSportMinutes(p)>=240?1:0));
  // Place high neural work early in the week where comparable and leave
  // conditioning as the first hard dose to downgrade under congestion.
  const ranked=adjusted.map((x,i)=>({x,i})).filter(y=>y.x.stress==='hard').sort((a,b)=>{
@@ -84,11 +97,14 @@ function evaluate(p,assignment){
   }
   if(x.stress==='hard'&&chosenFocus(p,x)&&x.minutes===30)score+=1;
   if(x.kind.startsWith('full-body')&&p.minutes[x.day]===30)score+=2;
+  if(p.priority==='power'&&x.focus==='power'&&hard.some(d=>d===x.day||adjacent(d,x.day)))score+=40;
+  if(p.priority==='engine'&&x.kind==='quality-conditioning'&&p.minutes[x.day]<45)score+=12;
   if(p.combat[x.day]==='moderate'&&x.stress==='hard')score+=7;
   if(x.stress==='moderate'&&hard.some(d=>adjacent(d,x.day)))score+=3;
  }
+ if(p.priority==='power'){const power=adjusted.filter(x=>x.focus==='power'&&x.stress!=='easy');for(const x of power)for(const y of power)if(x.day<y.day&&adjacent(x.day,y.day))score+=35;}
  if(p.priority==='strength'){const lifting=adjusted.filter(x=>x.kind.startsWith('full-body')||x.kind==='strength-support');for(const x of lifting)for(const y of lifting)if(x.day<y.day&&adjacent(x.day,y.day))score+=x.stress==='hard'||y.stress==='hard'?12:3;}
- if(sportDays>=6){const foundations=adjusted.filter(x=>x.kind.startsWith('full-body'));if(foundations.length===2&&adjacent(foundations[0].day,foundations[1].day))score+=20;}
+ if(denseSportWeek(p)){const foundations=adjusted.filter(x=>x.kind.startsWith('full-body'));if(foundations.length===2&&adjacent(foundations[0].day,foundations[1].day))score+=20;}
  return {score,sessions:adjusted};
 }
 export function allocateTrainingWeek(raw){
@@ -97,12 +113,13 @@ export function allocateTrainingWeek(raw){
  // When six gym visits sit on near-daily demanding sport, explicitly
  // keep the limited foundational visits and use remaining selected slots
  // as recovery-only mobility rather than adding more training stress.
- if(sportDays>=6)for(let i=0;i<roles.length;i++)if(!roles[i].kind.startsWith('full-body'))roles[i]=role('mobility-recovery','easy','recovery');
+ if(denseSportWeek(p))for(let i=0;i<roles.length;i++)if(!roles[i].kind.startsWith('full-body'))roles[i]=role('mobility-recovery','easy','recovery');
  // At most 6! arrangements: deterministic, small, with circular weekday checks.
  function search(placed,remaining){if(!remaining.length){const r=evaluate(p,placed);if(!best||r.score<best.score)best=r;return;}
   const day=p.days[placed.length];remaining.forEach((r,i)=>search([...placed,{...r,day,minutes:p.minutes[day]}],remaining.filter((_,k)=>k!==i)));}
  search([],roles);
- const warnings=[];if(sportDays>=6)warnings.push('Moderate or hard combat occupies six or seven days. Gym intensity is reduced; remaining selected gym slots are recovery-only mobility, not extra training. Schedule a genuinely low-stress day with your sport coach. Do not add missed hard work.');if(p.days.length===1)warnings.push('One gym day is a limited foundation, not the same weekly dose as a multi-day programme.');
+ if(p.priority==='power'){const placed=[];best.sessions=best.sessions.map(x=>{if(x.focus!=='power'||x.stress==='easy'||hardCombat(p).some(d=>d===x.day||adjacent(d,x.day)))return x;if(placed.some(d=>adjacent(d,x.day)))return {...x,powerWithheld:true,adjustment:'Consecutive explosive exposure withheld'};placed.push(x.day);return x;});}
+ const warnings=[];if(unknownSportMinutes(p))warnings.push('Some combat duration is unknown; additional trained high-intensity exposures are not assumed. Enter actual duration if available.');if(denseSportWeek(p))warnings.push('The reported combat schedule is demanding (six or seven moderate/hard days or at least 360 known demanding minutes). Gym intensity is reduced; remaining selected gym slots are recovery-only mobility, not extra training. Schedule a genuinely low-stress day with your sport coach. Do not add missed hard work.');if(p.days.length===1)warnings.push('One gym day is a limited foundation, not the same weekly dose as a multi-day programme.');
  if(best.sessions.some(x=>x.adjustment))warnings.push('Availability or combat workload reduces the gym intensity. Keep the adjusted dose; do not add missed hard work elsewhere.');
  if(p.priority==='engine'&&!best.sessions.some(x=>x.kind==='quality-conditioning'&&x.stress==='hard'))warnings.push('No dedicated hard-interval session is scheduled under these constraints. Review the actual conditioning exposures below.');
  if(p.days.length<=2&&p.days.every(d=>p.minutes[d]===30))warnings.push('Short sessions limit the variety and volume available; preserve warm-up and rest rather than rushing.');

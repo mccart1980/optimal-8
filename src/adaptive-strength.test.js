@@ -24,7 +24,8 @@ it('experienced 4x60 uses three actual strength exposures and 6x90 adds controll
  const some=createAdaptivePrescription(input({experience:'some'}));
  for(const p of [p4,p6,n4,n6,some])check(p);
  expect(sets(p4.weeks[0])).toEqual({squat:7,hinge:7,push:8,pull:8,trunk:5});
- expect(sets(p6.weeks[0])).toEqual({squat:8,hinge:8,push:12,pull:10,trunk:8});
+ expect(sets(p6.weeks[0])).toEqual({squat:7,hinge:7,push:10,pull:10,trunk:8});
+ expect(sets(p6.weeks[4]).squat).toBeGreaterThan(sets(p6.weeks[0]).squat);
  expect(sets(n4.weeks[0])).toEqual({squat:4,hinge:4,push:4,pull:4,trunk:4});expect(sets(n6.weeks[0])).toEqual(sets(n4.weeks[0]));
  for(const [p,count] of [[p4,3],[p6,4],[n4,2],[n6,2],[some,3]])for(const w of p.weeks.filter(w=>w.phase!=='recovery'))expect(actualVisits(w)).toHaveLength(count);
  expect(p6.weeks[0].sessions.find(s=>s.kind==='strength-support').blocks.filter(b=>b.effort.method==='rir').every(b=>b.effort.min>=4&&b.sets<=2&&b.progression==='hold')).toBe(true);
@@ -36,7 +37,7 @@ it('trained heavy primary and moderate secondary are distinct actual exposures, 
  expect(heavy(foundation).every(b=>b.reps[0]===5&&b.effort.min===3&&b.restSeconds===180)).toBe(true);
  expect(heavy(build).map(b=>b.id).sort()).toEqual(['back-squat','bench','trap-deadlift']);
  expect(heavy(build).every(b=>b.reps[0]===4&&b.reps[1]===6&&b.effort.min===2&&b.restSeconds>=180&&b.rampPrep.reduce((n,r)=>n+r.seconds,0)>=300)).toBe(true);
- expect(heavy(consolidate).every(b=>b.reps[0]===5&&b.reps[1]===8)).toBe(true);expect(heavy(recover)).toHaveLength(0);expect(Object.values(sets(recover)).every((n,i)=>n<Object.values(sets(build))[i])).toBe(true);
+ expect(heavy(consolidate).every(b=>b.reps[0]===3&&b.reps[1]===5)).toBe(true);expect(heavy(recover)).toHaveLength(0);expect(Object.values(sets(recover)).every((n,i)=>n<Object.values(sets(build))[i])).toBe(true);
  const a=build.sessions.find(s=>s.kind==='full-body-a'),c=build.sessions.find(s=>s.kind==='full-body-c');expect(c.stress).toBe('moderate');
  for(const id of ['back-squat','bench']){const main=a.blocks.find(b=>b.id===id),secondary=c.blocks.find(b=>b.id===id);expect(secondary.loadingIntent).toBe('secondary-strength');expect(secondary.reps[0]).toBeGreaterThan(main.reps[0]);expect(secondary.effort.min).toBeGreaterThan(main.effort.min);}
  expect(build.sessions.flatMap(s=>s.blocks).filter(b=>b.pattern==='pull').every(b=>b.reps[0]>=6&&b.restSeconds<180)).toBe(true);
