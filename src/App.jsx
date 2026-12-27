@@ -42,6 +42,7 @@ import { parseFighterBackup } from "./backup-check.js";
 import { NativeAccountPanel } from "./native-account-ui.jsx";
 import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
+import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
 import { NativeHealthPanel } from "./native-health.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
@@ -4275,7 +4276,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
           {/* (brief 64) when the last backup was made on this phone */}
           <div data-testid="backed-at" style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: backedAt ? C.chalk : C.warn, marginBottom: 8 })}>{backedAt ? "Last backup on this phone: " + fmtDate(backedAt) : "No backup made on this phone yet."}</div>
         <div style={{ display: "flex", gap: 6 }}>
-          <Btn small c={C.cobalt} s={{ flex: 1 }} on={async () => { setMsg(""); setIo(await exportData()); setShowIo(true); }}>EXPORT</Btn>
+          <Btn small c={C.cobalt} s={{ flex: 1 }} on={async () => { setMsg(""); try{setIo(await exportData());setShowIo(true);}catch{setMsg("Backup could not be read. Previous records are unchanged.");} }}>EXPORT</Btn>
           <Btn small c={C.cobalt} s={{ flex: 1 }} on={() => { setMsg(""); setShowIo(true); }}>IMPORT</Btn>
         </div>
         <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
@@ -4946,13 +4947,14 @@ export default function App() {
 
   /* (brief 64) a backup to a file, and the day it was made kept */
   const backUp = async () => {
-    const r = await shareOrDownload(await exportData());
+    let r;try{r=await shareOrDownload(await exportData());}catch{return "failed";}
     if (r === "shared" || r === "downloaded") { const d = iso(new Date()); setBackedAt(d); save(BACKED_KEY, d); }
     return r;
   };
-  const exportData = async () => JSON.stringify({ st, done, log, maxes: maxesKept, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,
-    fdays, menuAll, cook, foods, shop, tape, eat });
+  const exportData = async () => {const rawAdaptive=(await window.storage?.get(ADAPTIVE_ATHLETE_KEY))?.value;const adaptive=rawAdaptive==null?null:JSON.parse(rawAdaptive);return JSON.stringify({ ...(adaptive===null?{}:{adaptiveLedger:validateAdaptiveBackup(adaptive)}),st, done, log, maxes: maxesKept, maxHist, body, readyMap, sparMap, swapMap, boxMap, notes, forge, fweek, hwLog, imDay, imSit, imHard, imWk, calis, morning, photos, fuel, flowAt,
+    fdays, menuAll, cook, foods, shop, tape, eat });};
   const importData = (s, wipe=false) => { try { const d = wipe ? {} : parseFighterBackup(s);
+    if(d.adaptiveLedger&&typeof window.storage?.setMany!=="function")throw Error("Adaptive backup needs atomic native restore");
     if(wipe&&!T.beginWipe())return;
     const writes=[];const write=(setter,value)=>writes.push([setter,value]);
     write(setSt, timerSoundPreferences(Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true },wipe?{welcome:true}:{}),import.meta.env.MODE==="native"));
@@ -4969,6 +4971,7 @@ export default function App() {
     if (typeof window.storage?.setMany === "function") {
       // Native storage commits the whole restore atomically before replacing visible state.
       const values=Object.fromEntries(writes.map(([setter,value])=>[setter.storeKey,JSON.stringify(value)]));
+      values[ADAPTIVE_ATHLETE_KEY]=JSON.stringify(d.adaptiveLedger||null);
       if(import.meta.env.MODE==="native"){
         values[PHYSIQUE_REFERENCE_KEY]=""; // private reference is not restored or carried between profiles
         if(wipe)values[NATIVE_TIMER_KEY]=JSON.stringify(null);

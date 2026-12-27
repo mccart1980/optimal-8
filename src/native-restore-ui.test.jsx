@@ -3,6 +3,8 @@ import {describe,it,expect,afterEach,vi} from "vitest";
 import {render,screen,cleanup,fireEvent,waitFor,within,act} from "@testing-library/react";
 import App from "./App.jsx";
 import {createNativeStorage} from "./native-storage.js";
+import {emptyAdaptiveLedger,appendAdaptivePlan} from "./adaptive-ledger.js";
+import {ADAPTIVE_ATHLETE_KEY} from "./adaptive-backup-schema.js";
 import {visibleTabs,openSettingsSection} from "./revised-test-navigation.jsx";
 const savedStorage=window.storage;
 const settings={start:"2026-12-21",v12:true,v16:true,welcome:false,colours:"fighter",sound:false,
@@ -40,6 +42,17 @@ async function exported(){
 }
 afterEach(()=>{cleanup();window.storage=savedStorage;localStorage.clear();vi.useRealTimers();});
 describe("actual app restore with native atomic store adapter",()=>{
+  it("restores a dated adaptive ledger with other history and reads it on cold reopen",async()=>{
+    const start="2026-12-28",ledger=appendAdaptivePlan(emptyAdaptiveLedger(),{id:"athlete-fixture",version:1,start,age:30,days:["mon","thu"],minutes:30,priority:"balanced",experience:"new",equipment:["dumbbells","bench","space"],combat:{}},{today:start,confirmed:true});
+    const adaptiveLedger={schema:1,revision:1,ledger};
+    init();await open();restore({...backup,adaptiveLedger});
+    await waitFor(()=>expect(screen.getByTestId("toast").textContent).toMatch(/Backup loaded/));
+    expect(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY])).toEqual(adaptiveLedger);
+    cleanup();await open();expect((await exported()).adaptiveLedger).toEqual(adaptiveLedger);
+    cleanup();await open();fail=true;restore(backup);
+    await waitFor(()=>expect(screen.getByTestId("toast").textContent).toMatch(/Restore failed.*unchanged/));
+    expect(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY])).toEqual(adaptiveLedger);
+  },30000);
   it("imports synthetic history and reads it back after a cold reopen",async()=>{
     init();await open();restore(backup);
     await waitFor(()=>expect(screen.getByTestId("toast").textContent).toMatch(/Backup loaded/));

@@ -1,6 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {randomBytes} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {ADAPTIVE_ATHLETE_KEY} from "../src/adaptive-backup-schema.js";
 import {createLocalAccounts} from "./service.mjs";
 import {createAccountAPI} from "../src/account-api.js";
 import {createAccountSync} from "../src/account-sync.js";
@@ -26,6 +28,20 @@ function phone(values){
  const vault={async read(){return session},async write(s){session=s},async clear(){session=null}};
  return {vault,boot(){const storage=createNativeStorage(bridge,disk);return {storage,device:createNativeBackupDevice(storage),vault};},fail(){fail=true},disk:()=>({...disk})};
 }
+test("adaptive dated candidate survives authenticated encrypted account restore and old snapshot compatibility",async()=>{
+ const server=createLocalAccounts({encryptionKey:randomBytes(32)}),endpoint=await server.start();
+ const fixture=JSON.parse(readFileSync(new URL('./adaptive-backup-fixture.json',import.meta.url),'utf8'));
+ try{
+  const api=createAccountAPI({endpoint,allowLoopback:true});
+  const a=phone({...initial,[ADAPTIVE_ATHLETE_KEY]:encode(fixture)}),aa=a.boot(),ac=createAccountSync({api,...aa});await ac.register('adaptive-fixture@example.invalid','synthetic long password');await ac.enableBackup(true);
+  const raw=await aa.device.snapshot();assert.deepEqual(raw.adaptiveLedger,fixture);
+  const token=(await a.vault.read()).token;assert.deepEqual((await api.getBackup(token)).snapshot.adaptiveLedger,fixture);
+  const b=phone(initial),bb=b.boot(),bc=createAccountSync({api,...bb});await bc.signIn('adaptive-fixture@example.invalid','synthetic long password');
+  const before=b.disk();b.fail();await assert.rejects(bc.restoreRemote({revision:1,confirmed:true}),/forced native/);assert.deepEqual(b.disk(),before);
+  assert.equal((await bc.restoreRemote({revision:1,confirmed:true})).status,'restored');assert.deepEqual((await b.boot().device.snapshot()).adaptiveLedger,fixture);
+  const previous=await b.boot().device.snapshot();await b.boot().device.restoreAtomically({st:{},done:{},log:{}},{revision:2},previous);assert.ok(!(await b.boot().device.snapshot()).adaptiveLedger);assert.deepEqual((await b.boot().device.readSafety()).adaptiveLedger,fixture);
+ }finally{await server.close();}
+});
 test("actual native backup adapter retains all training records; excludes device-only state and credentials; restore is atomic",async()=>{
  const server=createLocalAccounts({encryptionKey:randomBytes(32)}),endpoint=await server.start();
  try {
