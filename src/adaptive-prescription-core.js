@@ -136,7 +136,7 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
    // and calf work never displaces a squat. No shortened rest or filler.
    const donorPattern={ 'rear-foot-split':['squat'],legcurl:['hinge'],'face-pull':['pull'],'copenhagen-knee':['trunk'],'floor-calf':['legs'],'neck-gentle':['neck','trunk'] };
    const resistance=b=>['strength','accessory'].includes(b.kind),spent=new Set(),hardSport=Object.values(p.combat).includes('hard');
-   let added=0;
+   let added=0;const spareLimit=slot.minutes===90?4:3;
    for(const id of ['neck-gentle','rear-foot-split','legcurl','face-pull','copenhagen-knee','floor-calf']){
     if(id==='neck-gentle'&&extraBudget.neck<=0)continue;
     const ex=chooseFor([id]);if(!ex||blocks.some(b=>b.id===id))continue;
@@ -147,7 +147,7 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
     // work-set cap is full. No extra loaded resistance, no harder holds,
     // no adjacent hard sport, and at most two eligible exposures.
     const gentleSpare=id==='neck-gentle'&&hardSport&&!unknownSportMinutes(p);
-    if((added<2||gentleSpare)&&make.minutes<=left&&(extraBudget.total>0||gentleSpare)&&(!resistance(make)||extraBudget.resistance>0)){
+    if((added<spareLimit||gentleSpare)&&make.minutes<=left&&(extraBudget.total>0||gentleSpare)&&(!resistance(make)||extraBudget.resistance>0)){
      append(make);if(!gentleSpare){extraBudget.total--;added++;}if(resistance(make))extraBudget.resistance--;if(id==='neck-gentle')extraBudget.neck--;
      warnings.push('Fighter emphasis: one set of '+make.library.toLowerCase()+(gentleSpare?' fits safe spare time as a reviewed gentle hold; loaded work cap and primary lifts unchanged.':' fits spare time within the weekly work cap; primary lifts unchanged.'));
      continue;
