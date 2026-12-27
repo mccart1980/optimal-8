@@ -1,0 +1,191 @@
+{
+  "oldRef": "f6ffc8ad25dbcd59061219bb12ff7b669753aabe",
+  "oldTree": "a76b0dd83c04ac9b3c519df4f4946bd8bab6817e",
+  "priorRef": "fc2e3955138cb8edaad1be6ae15e360aa55d4e05",
+  "priorTree": "3519d1285e40e484d2cf28d7e2dea2b847dc2408",
+  "currentTree": "08a2ba1707b40a63901b421fd75d654a7d5a4805",
+  "worktreeDirty": false,
+  "fighter": {
+    "cases": 192,
+    "groups": {
+      "hard2": {
+        "cases": 64,
+        "old": {
+          "neck-gentle": 26,
+          "rear-foot-split": 28,
+          "copenhagen-knee": 28,
+          "legcurl": 28,
+          "face-pull": 22,
+          "floor-calf": 0
+        },
+        "prior": {
+          "neck-gentle": 28,
+          "rear-foot-split": 22,
+          "copenhagen-knee": 28,
+          "legcurl": 22,
+          "face-pull": 17,
+          "floor-calf": 0
+        },
+        "current": {
+          "neck-gentle": 28,
+          "rear-foot-split": 22,
+          "copenhagen-knee": 28,
+          "legcurl": 22,
+          "face-pull": 17,
+          "floor-calf": 0
+        },
+        "cycleOld": {
+          "neck-gentle": 234,
+          "rear-foot-split": 252,
+          "copenhagen-knee": 252,
+          "legcurl": 252,
+          "face-pull": 198,
+          "floor-calf": 0
+        },
+        "cyclePrior": {
+          "neck-gentle": 252,
+          "rear-foot-split": 198,
+          "copenhagen-knee": 252,
+          "legcurl": 198,
+          "face-pull": 156,
+          "floor-calf": 0
+        },
+        "cycleCurrent": {
+          "neck-gentle": 252,
+          "rear-foot-split": 183,
+          "copenhagen-knee": 252,
+          "legcurl": 186,
+          "face-pull": 183,
+          "floor-calf": 0
+        },
+        "profilesWithMoreDistinct": 4,
+        "profilesWithFewerDistinct": 0
+      },
+      "hard2mod": {
+        "cases": 64,
+        "old": {
+          "neck-gentle": 22,
+          "rear-foot-split": 24,
+          "copenhagen-knee": 24,
+          "legcurl": 24,
+          "face-pull": 18,
+          "floor-calf": 0
+        },
+        "prior": {
+          "neck-gentle": 24,
+          "rear-foot-split": 18,
+          "copenhagen-knee": 24,
+          "legcurl": 18,
+          "face-pull": 15,
+          "floor-calf": 0
+        },
+        "current": {
+          "neck-gentle": 24,
+          "rear-foot-split": 18,
+          "copenhagen-knee": 24,
+          "legcurl": 18,
+          "face-pull": 15,
+          "floor-calf": 0
+        },
+        "cycleOld": {
+          "neck-gentle": 198,
+          "rear-foot-split": 216,
+          "copenhagen-knee": 216,
+          "legcurl": 216,
+          "face-pull": 162,
+          "floor-calf": 0
+        },
+        "cyclePrior": {
+          "neck-gentle": 216,
+          "rear-foot-split": 162,
+          "copenhagen-knee": 216,
+          "legcurl": 162,
+          "face-pull": 138,
+          "floor-calf": 0
+        },
+        "cycleCurrent": {
+          "neck-gentle": 216,
+          "rear-foot-split": 153,
+          "copenhagen-knee": 216,
+          "legcurl": 156,
+          "face-pull": 153,
+          "floor-calf": 0
+        },
+        "profilesWithMoreDistinct": 2,
+        "profilesWithFewerDistinct": 0
+      },
+      "moderate2": {
+        "cases": 64,
+        "old": {
+          "neck-gentle": 32,
+          "rear-foot-split": 29,
+          "copenhagen-knee": 30,
+          "legcurl": 32,
+          "face-pull": 29,
+          "floor-calf": 12
+        },
+        "prior": {
+          "neck-gentle": 30,
+          "rear-foot-split": 16,
+          "copenhagen-knee": 21,
+          "legcurl": 24,
+          "face-pull": 24,
+          "floor-calf": 0
+        },
+        "current": {
+          "neck-gentle": 30,
+          "rear-foot-split": 16,
+          "copenhagen-knee": 21,
+          "legcurl": 24,
+          "face-pull": 24,
+          "floor-calf": 0
+        },
+        "cycleOld": {
+          "neck-gentle": 317,
+          "rear-foot-split": 290,
+          "copenhagen-knee": 300,
+          "legcurl": 317,
+          "face-pull": 290,
+          "floor-calf": 108
+        },
+        "cyclePrior": {
+          "neck-gentle": 297,
+          "rear-foot-split": 160,
+          "copenhagen-knee": 222,
+          "legcurl": 240,
+          "face-pull": 228,
+          "floor-calf": 0
+        },
+        "cycleCurrent": {
+          "neck-gentle": 297,
+          "rear-foot-split": 160,
+          "copenhagen-knee": 222,
+          "legcurl": 240,
+          "face-pull": 228,
+          "floor-calf": 0
+        },
+        "profilesWithMoreDistinct": 0,
+        "profilesWithFewerDistinct": 0
+      }
+    },
+    "newPrimaryLoss": 0,
+    "neckUnsafe": 0,
+    "neckOverTwo": 0,
+    "neckRecovery": 0,
+    "time": 0
+  },
+  "power": {
+    "cases": 192,
+    "oldToPriorDown": 0,
+    "oldToCurrentDown": 0,
+    "priorToCurrentDown": 0,
+    "priorToCurrentUp": 2,
+    "oldBestSum": 858,
+    "priorBestSum": 1455,
+    "currentBestSum": 1467,
+    "time": 0,
+    "unsafe": 0,
+    "foundationLoss": 0,
+    "examples": []
+  }
+}
