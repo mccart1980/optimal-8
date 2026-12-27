@@ -2388,7 +2388,9 @@ function Today(props) {
   const pendingGym = useRef(null);
   const [gymCheckOpen,setGymCheckOpen] = useState(false);
   // Leaving Gym dismisses the readiness view. A later explicit Start is a fresh intention.
-  useEffect(()=>{if(page!=="GYM"){pendingGym.current=null;setGymCheckOpen(false)}},[page]);
+  // Dismiss on the committed non-Gym page, before a new click can open the check.
+  // A delayed passive effect from the previous page must not erase a newly opened check.
+  useLayoutEffect(()=>{if(page!=="GYM"){pendingGym.current=null;setGymCheckOpen(false)}},[page]);
   /* (brief 63) each page's place, kept when a card is opened from it and
      given back when you come back to it: you land where you left it */
   const pageY = useRef({}), restoreY = useRef(null);

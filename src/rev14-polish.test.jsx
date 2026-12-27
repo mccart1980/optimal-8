@@ -87,6 +87,11 @@ describe("R14 real session entry and automatic elapsed time",()=>{
    await waitFor(()=>expect(within(gym()).getByTestId("gym-inline-check")).toBeVisible());
    expect(saved()[key]).toBeUndefined();
    fireEvent.click(within(gym()).getByTestId("page-back"));
+   // A repeated peek after leaving must open a fresh check without recording a start.
+   fireEvent.click(screen.getByTestId("readiness"));
+   await waitFor(()=>expect(within(gym()).getByTestId("gym-inline-check")).toBeVisible());
+   expect(saved()[key]).toBeUndefined();
+   fireEvent.click(within(gym()).getByTestId("page-back"));
    setMoment(9,10);
    fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
    fireEvent.click(within(gym()).getByTestId("hero-go"));

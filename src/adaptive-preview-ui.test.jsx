@@ -20,8 +20,36 @@ describe('synthetic adaptive setup to actual workout preview',()=>{
   expect(within(plan).getAllByText(/sets ·/).length).toBeGreaterThan(0);
   fireEvent.change(within(plan).getByLabelText('Preview week'),{target:{value:'4'}});
   expect(within(plan).getByText(/Mon,? 18 Jan/)).toBeTruthy();
-  expect(within(plan).queryByText(/Higher training demand/)).toBeNull();
+  expect(within(plan).getByLabelText('Preview week').selectedOptions[0].textContent).toMatch(/strength-build/);
+  expect(within(plan).getAllByText(/Higher training demand/).length).toBeGreaterThan(0);
+  fireEvent.click(within(plan).getAllByRole('button',{name:'View workout'})[0]);
+  const loadingSets=within(plan).getAllByText(/sets ·/).reduce((n,el)=>n+Number(el.textContent.match(/(\d+) sets ·/)[1]),0);
+  expect(within(plan).getAllByText(/2–3 reps in reserve/)).toHaveLength(2);
+  fireEvent.change(within(plan).getByLabelText('Preview week'),{target:{value:'8'}});
+  expect(within(plan).getByLabelText('Preview week').selectedOptions[0].textContent).toMatch(/recovery/);
+  expect(within(plan).getByText(/Mon,? 15 Feb/)).toBeTruthy();
+  expect(within(plan).queryAllByText(/Higher training demand/)).toHaveLength(0);
+  fireEvent.click(within(plan).getAllByRole('button',{name:'View workout'})[0]);
+  const reliefSets=within(plan).getAllByText(/sets ·/).reduce((n,el)=>n+Number(el.textContent.match(/(\d+) sets ·/)[1]),0);
+  // This short novice plan is already at one set per movement; relief is via lower effort.
+  expect(reliefSets).toBe(loadingSets);
+  expect(within(plan).getAllByText(/4–5 reps in reserve/)).toHaveLength(2);
+  expect(within(plan).queryAllByText(/2–3 reps in reserve/)).toHaveLength(0);
   expect(within(plan).getByText(/existing programme.*unchanged/)).toBeTruthy();
+ });
+ it('shows week four as real relief for a trained low-sport athlete',()=>{
+  render(<AdaptivePreviewPanel startDate="2026-12-28"/>);
+  fireEvent.change(screen.getByLabelText('Training experience'),{target:{value:'experienced'}});
+  fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY WEEK'}));
+  const plan=screen.getByRole('region',{name:'Generated 12-week training plan'});
+  fireEvent.click(within(plan).getAllByRole('button',{name:'View workout'})[0]);
+  const loadingSets=within(plan).getAllByText(/sets ·/).reduce((n,el)=>n+Number(el.textContent.match(/(\d+) sets ·/)[1]),0);
+  fireEvent.change(within(plan).getByLabelText('Preview week'),{target:{value:'4'}});
+  expect(within(plan).getByLabelText('Preview week').selectedOptions[0].textContent).toMatch(/recovery/);
+  expect(within(plan).queryAllByText(/Higher training demand/)).toHaveLength(0);
+  fireEvent.click(within(plan).getAllByRole('button',{name:'View workout'})[0]);
+  const reliefSets=within(plan).getAllByText(/sets ·/).reduce((n,el)=>n+Number(el.textContent.match(/(\d+) sets ·/)[1]),0);
+  expect(reliefSets).toBeLessThan(loadingSets);
  });
  it('requires a Monday; edited inputs invalidate the old preview',()=>{
   render(<AdaptivePreviewPanel startDate="2026-12-29"/>);

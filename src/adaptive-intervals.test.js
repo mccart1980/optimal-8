@@ -13,8 +13,15 @@ it('logs actual interval work and rest separately, never infers full work from o
  expect(validateAdaptiveBackup({schema:1,revision:1,ledger:stopAdaptiveSession(partial,id,'time')})).toBeTruthy();
  for(let i=1;i<block.intervals.count;i++)partial=logAdaptiveInterval(partial,id,{exerciseId,index:i,workSeconds:120,recoverySeconds:i===block.intervals.count-1?0:120});
  expect(partial.sessions[id].blocks[exerciseId]).toMatchObject({completed:true,metPrescription:false});
- const full=logAdaptiveInterval(partial,id,{exerciseId,index:0,workSeconds:120,recoverySeconds:120});
- expect(full.sessions[id].blocks[exerciseId]).toMatchObject({completed:true,metPrescription:true,seconds:block.minutes*60});
+ // The current three-minute rounds must never count a two-minute effort as prescribed.
+ expect(block.intervals).toEqual({count:3,workSeconds:180,restSeconds:120});
+ const under=logAdaptiveInterval(partial,id,{exerciseId,index:0,workSeconds:120,recoverySeconds:120});
+ expect(under.sessions[id].blocks[exerciseId]).toMatchObject({completed:true,metPrescription:false,seconds:600});
+ expect(validateAdaptiveBackup({schema:1,revision:2,ledger:under})).toBeTruthy();
+ let full=under;
+ for(let i=0;i<block.intervals.count;i++)full=logAdaptiveInterval(full,id,{exerciseId,index:i,workSeconds:block.intervals.workSeconds,recoverySeconds:i===block.intervals.count-1?0:block.intervals.restSeconds});
+ expect(full.sessions[id].blocks[exerciseId]).toMatchObject({completed:true,metPrescription:true,seconds:780});
+ expect(full.sessions[id].blocks[exerciseId].seconds).toBe(block.minutes*60);
  expect(validateAdaptiveBackup({schema:1,revision:2,ledger:full})).toBeTruthy();
  const tampered=structuredClone(full);tampered.sessions[id].blocks[exerciseId].seconds=1;expect(()=>validateAdaptiveBackup({schema:1,revision:2,ledger:tampered})).toThrow();
  const legacy=structuredClone(full);legacy.sessions[id].blocks[exerciseId]={seconds:60,completed:true};
