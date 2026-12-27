@@ -112,7 +112,7 @@ it('fighter-specific work replaces surplus gym sets instead of raising volume si
 });
 
 it('preserves the sole remaining strength visit around hard sparring and spends safe spare time before any strength substitution',()=>{
- const p=createAdaptivePrescription(raw({priority:'strength',days:['tue','thu','sat'],minutes:60,equipment:[...all,'barbell-technique-ready'],combat:{tue:'hard',thu:'hard'},combatMinutes:{tue:60,thu:60}}));
+ const p=createAdaptivePrescription(raw({priority:'strength',days:['tue','thu','sat'],minutes:60,equipment:[...all.filter(e=>e!=='neck-ready'),'barbell-technique-ready'],combat:{tue:'hard',thu:'hard'},combatMinutes:{tue:60,thu:60}}));
  const w=p.weeks[0],sat=w.sessions.find(s=>s.day==='sat'),count=id=>sat.blocks.find(b=>b.id===id)?.sets;
  expect(w.sessions.filter(s=>s.day!=='sat').every(s=>s.blocks.every(b=>['mobility','aerobic'].includes(b.kind)))).toBe(true);
  expect([count('trap-deadlift'),count('chest-row'),count('bench'),count('goblet')]).toEqual([3,3,3,2]);
@@ -215,4 +215,35 @@ it('delivers a genuine lower-body physique emphasis for a suitable dumbbell-only
  expect(p.weeks.filter(w=>w.phase!=='recovery').every(w=>lower(w)>upper(w))).toBe(true);
  const dense=createAdaptivePrescription({...rawCase,combat:{mon:'hard',wed:'hard',fri:'hard'},combatMinutes:{mon:60,wed:60,fri:60}});
  expect(dense.weeks.flatMap(w=>w.sessions).every(s=>!s.lowerFocus&&s.blocks.every(b=>!['strength','accessory','power','interval'].includes(b.kind)))).toBe(true);
+});
+
+it('restores the reviewed gentle neck exposure on a safe spare-time visit after hard sparring without sacrificing strength, and keeps the hard-day/recovery/clearance guards',()=>{
+ const input=raw({priority:'strength',days:['tue','thu','sat'],minutes:90,equipment:[...all,'barbell-technique-ready'],combat:{tue:'hard',thu:'hard'},combatMinutes:{tue:60,thu:60}});
+ const p=createAdaptivePrescription(input);
+ const short=createAdaptivePrescription({...input,minutes:60}).weeks[0].sessions.find(s=>s.day==='sat');
+ expect(short.blocks.find(b=>b.id==='neck-gentle')).toMatchObject({sets:1,holdSeconds:8});
+ expect(['trap-deadlift','chest-row','bench','goblet'].map(id=>short.blocks.find(b=>b.id===id).sets)).toEqual([3,3,3,2]);
+ expect(short.plannedMinutes).toBeLessThanOrEqual(60);
+ expect(short.blocks.some(b=>b.id==='legcurl')).toBe(false); // the confirmed neck takes its spare time; no main lift is displaced
+ for(const w of loading(p)){
+  const sat=w.sessions.find(s=>s.day==='sat'),neck=sat.blocks.find(b=>b.id==='neck-gentle');
+  expect(neck).toMatchObject({sets:1,holdSeconds:8,side:'four-directions',effort:{method:'quality'}});
+  expect(sat.blocks.filter(b=>['trap-deadlift','bench','chest-row'].includes(b.id)).every(b=>b.sets>=3)).toBe(true);
+  expect(sat.plannedMinutes).toBeLessThanOrEqual(90);
+  expect(sat.blocks.filter(b=>b.id==='neck-gentle')).toHaveLength(1);
+  expect(w.sessions.filter(s=>s.day!=='sat').every(s=>s.blocks.every(b=>b.id!=='neck-gentle'))).toBe(true);
+ }
+ expect(p.weeks.filter(w=>w.phase==='recovery').flatMap(blocks).every(b=>b.id!=='neck-gentle')).toBe(true);
+ for(const x of [{equipment:input.equipment.filter(e=>e!=='neck-ready')},{age:70},{experience:'new'},{combat:{mon:'hard',wed:'hard',fri:'hard'},combatMinutes:{mon:60,wed:60,fri:60}}]){
+  const q=createAdaptivePrescription({...input,...x});expect(q.weeks.flatMap(blocks).every(b=>b.id!=='neck-gentle')).toBe(true);
+ }
+});
+
+it('retains three later-phase broad-jump sets when they actually fit compact clear-space power sessions, before surplus strength',()=>{
+ const p=createAdaptivePrescription(raw({priority:'power',days:['mon','thu'],minutes:30,equipment:['space','landing-ready']}));
+ for(const [week,sets] of [[1,2],[5,3],[9,3]]){
+  const w=p.weeks[week-1];expect(w.sessions).toHaveLength(2);
+  for(const s of w.sessions){const b=s.blocks.find(b=>b.id==='broad-jump');expect(b.sets).toBe(sets);expect(b.restSeconds).toBe(90);expect(s.plannedMinutes).toBeLessThanOrEqual(30);expect(s.blocks[0].id).toBe('broad-jump');expect(s.blocks.some(b=>b.pattern==='trunk')).toBe(true);}
+ }
+ expect(p.weeks.filter(w=>w.phase==='recovery').flatMap(blocks).every(b=>b.kind!=='power')).toBe(true);
 });

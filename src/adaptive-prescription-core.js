@@ -1,7 +1,7 @@
 // Adult adaptive prescription development. Not wired to app navigation yet.
 // Explicit, fixed exercise variants with real rest and conservative effort;
 // no weight, appearance or performance promises from a photograph.
-import {allocateTrainingWeek,WEEKDAYS,lowSportFor,denseSportWeek} from './adaptive-schedule.js';
+import {allocateTrainingWeek,WEEKDAYS,lowSportFor,denseSportWeek,unknownSportMinutes} from './adaptive-schedule.js';
 import {focusDelivery} from './adaptive-focus-delivery.js';
 import {adaptiveCoachingCue} from './adaptive-coaching-cues.js';
 import {equipmentIds,ADAPTIVE_CATALOG,exerciseAvailable,conditioningMode,LEGACY_BENCH_WARNING} from './adaptive-catalog.js';
@@ -129,24 +129,30 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
  };
  const sportActive=Object.values(p.combat).some(v=>v!=='none');
  const fighterExtras=()=>{
-   if(!extraBudget||!sportActive||p.experience==='new'||p.olderCaution||nearHard||congested||slot.minutes<60||phase.reduce)return;
+   if(!extraBudget||!sportActive||p.experience==='new'||p.olderCaution||nearHard||congested||slot.minutes<60||phase.reduce||slot.stress==='easy')return;
    // Use genuinely spare minutes first, within the whole-week gym work cap
    // derived from the equivalent no-combat plan. Then replace compatible
    // surplus sets only; a main resistance lift never falls below two sets,
    // and calf work never displaces a squat. No shortened rest or filler.
    const donorPattern={ 'rear-foot-split':['squat'],legcurl:['hinge'],'face-pull':['pull'],'copenhagen-knee':['trunk'],'floor-calf':['legs'],'neck-gentle':['neck','trunk'] };
-   const resistance=b=>['strength','accessory'].includes(b.kind),spent=new Set();
+   const resistance=b=>['strength','accessory'].includes(b.kind),spent=new Set(),hardSport=Object.values(p.combat).includes('hard');
    let added=0;
-   for(const id of (lowSportFor(p)?['neck-gentle','rear-foot-split','legcurl','face-pull','copenhagen-knee','floor-calf']:['rear-foot-split','legcurl','face-pull','copenhagen-knee','floor-calf','neck-gentle'])){
+   for(const id of ['neck-gentle','rear-foot-split','legcurl','face-pull','copenhagen-knee','floor-calf']){
     if(id==='neck-gentle'&&extraBudget.neck<=0)continue;
     const ex=chooseFor([id]);if(!ex||blocks.some(b=>b.id===id))continue;
     const make=makeStrength(ex,slot,p,phase,false,1);if(!make)continue;
-    if(added<2&&make.minutes<=left&&extraBudget.total>0&&(!resistance(make)||extraBudget.resistance>0)){
-     append(make);extraBudget.total--;if(resistance(make))extraBudget.resistance--;added++;if(id==='neck-gentle')extraBudget.neck--;
-     warnings.push('Fighter emphasis: one set of '+make.library.toLowerCase()+' fits spare time within the weekly work cap; primary lifts unchanged.');
+    // A separately reviewed gentle neck hold is a quality-only exposure,
+    // not another loaded strength set. On a genuinely clear training day
+    // in a hard-sparring week it may use spare time even if the no-sport
+    // work-set cap is full. No extra loaded resistance, no harder holds,
+    // no adjacent hard sport, and at most two eligible exposures.
+    const gentleSpare=id==='neck-gentle'&&hardSport&&!unknownSportMinutes(p);
+    if((added<2||gentleSpare)&&make.minutes<=left&&(extraBudget.total>0||gentleSpare)&&(!resistance(make)||extraBudget.resistance>0)){
+     append(make);if(!gentleSpare){extraBudget.total--;added++;}if(resistance(make))extraBudget.resistance--;if(id==='neck-gentle')extraBudget.neck--;
+     warnings.push('Fighter emphasis: one set of '+make.library.toLowerCase()+(gentleSpare?' fits safe spare time as a reviewed gentle hold; loaded work cap and primary lifts unchanged.':' fits spare time within the weekly work cap; primary lifts unchanged.'));
      continue;
     }
-    const donors=blocks.filter(b=>donorPattern[id].includes(b.pattern)&&b.sets>(b.kind==='strength'?2:1)&&!b.unloaded&&b.loadingIntent!=='primary-strength'&&['strength','accessory','core','hold','carry'].includes(b.kind)&&!spent.has(b.id)&&(!resistance(make)||resistance(b)||extraBudget.resistance>0)).sort((a,b)=>Number(a.kind==='strength')-Number(b.kind==='strength')||b.sets-a.sets);
+    const donors=blocks.filter(b=>donorPattern[id].includes(b.pattern)&&b.sets>(b.kind==='strength'?2:1)&&!(hardSport&&b.kind==='strength')&&!b.unloaded&&b.loadingIntent!=='primary-strength'&&['strength','accessory','core','hold','carry'].includes(b.kind)&&!spent.has(b.id)&&(!resistance(make)||resistance(b)||extraBudget.resistance>0)).sort((a,b)=>Number(a.kind==='strength')-Number(b.kind==='strength')||b.sets-a.sets);
     const donor=donors[0];if(!donor)continue;
     const work=donor.holdSeconds?donor.holdSeconds*(donor.id==='neck-gentle'?4:2):donor.distanceM?60:donor.reps[1]*4*(donor.unilateral?2:1);
     const reduced={...donor,sets:donor.sets-1};
@@ -195,9 +201,20 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   // reserve two quality sets if the full minimum foundation fits, otherwise
   // one honestly limited set. No shorter rest or fabricated readiness.
   const compactPool=compactActual.length?compactActual:compactOptions;
-  const compact=(sets)=>compactPool.map(ex=>makeStrength(ex,slot,p,phase,false,sets)).filter(Boolean).sort((x,y)=>x.minutes-y.minutes)[0]||null;
-  const compactPower=compact(1),compactTwo=compact(2);
-  const priorityMinimum=compactTwo?compactTwo.minutes:compactPower?compactPower.minutes:aerobicMinimum;
+  // Within the ordinary phase-specific dose, consider all affordable one-
+  // and two-movement combinations. Reserve the minimum foundation first;
+  // unused minutes must not be spent on extra resistance before a safely
+  // achievable quality power set. Technique primers never replace actual
+  // explosive reps where a confirmed explosive movement fits.
+  const compactRows=compactPool.map(ex=>Array.from({length:makeStrength(ex,slot,p,phase,false)?.sets||0},(_,i)=>makeStrength(ex,slot,p,phase,false,i+1)));
+  const compactChoices=compactRows.flat().map(b=>[b]);
+  if(!novice&&compactActual.length)for(let i=0;i<compactRows.length;i++)for(let j=i+1;j<compactRows.length;j++)for(const a of compactRows[i])for(const b of compactRows[j])compactChoices.push([a,b]);
+  const quality=rows=>rows.reduce((n,b)=>n+(b.techniqueOnly?0:b.sets*b.reps[1]*(b.unilateral?2:1)),0);
+  const cost=rows=>rows.reduce((n,b)=>n+b.minutes,0);
+  compactChoices.sort((a,b)=>quality(b)-quality(a)||b.reduce((n,x)=>n+x.sets,0)-a.reduce((n,x)=>n+x.sets,0)||cost(a)-cost(b));
+  const compactBest=budget=>compactChoices.find(rows=>cost(rows)<=budget)||[];
+  const compactMin=compactChoices.length?Math.min(...compactChoices.map(cost)):0;
+  const priorityMinimum=compactChoices.length?cost(compactChoices[0]):aerobicMinimum;
   // A short visit may use available lower-setup variants rather than
   // shortening preparation or rest. Preserve loaded lower work and use
   // bodyweight presses only where already part of the approved catalogue.
@@ -207,9 +224,9 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
    const candidates=[];for(const r0 of options[0])for(const r1 of options[1])for(const r2 of options[2]){
     const rows=[r0,r1,r2],reserve=left-minimumFor(rows),changes=rows.filter((r,i)=>r.ex?.id!==required[i].ex?.id).length;
     const lostLoadedLower=rows.some((r,i)=>r.ex?.unloaded&&['squat','hinge'].includes(r.ex.pattern)&&!required[i].ex?.unloaded);
-    if(reserve>=(compactPower?.minutes||priorityMinimum))candidates.push({rows,reserve,changes,lostLoadedLower,meetsPreferred:reserve>=priorityMinimum,changedPush:rows.some((r,i)=>r.ex?.pattern==='push'&&r.ex?.id!==required[i].ex?.id)});
+    if(reserve>=(compactMin||priorityMinimum))candidates.push({rows,reserve,changes,lostLoadedLower,quality:quality(compactBest(reserve)),meetsPreferred:reserve>=priorityMinimum,changedPush:rows.some((r,i)=>r.ex?.pattern==='push'&&r.ex?.id!==required[i].ex?.id)});
    }
-   candidates.sort((x,y)=>Number(x.lostLoadedLower)-Number(y.lostLoadedLower)||Number(y.meetsPreferred)-Number(x.meetsPreferred)||x.changes-y.changes||Number(x.changedPush)-Number(y.changedPush)||Math.min(8,y.reserve)-Math.min(8,x.reserve));
+   candidates.sort((x,y)=>Number(x.lostLoadedLower)-Number(y.lostLoadedLower)||y.quality-x.quality||Number(y.meetsPreferred)-Number(x.meetsPreferred)||x.changes-y.changes||Number(x.changedPush)-Number(y.changedPush)||Math.min(8,y.reserve)-Math.min(8,x.reserve));
    if(candidates.length){required=candidates[0].rows;warnings.push('Short visit: time-efficient strength variants leave room for the foundation, preparation and chosen emphasis. Prescribed rest is retained.');}
   }
   for(const r of required.filter(x=>!x.ex))warnings.push('Equipment missing for '+byId.get(r.ids[0]).pattern+' work.');
@@ -233,9 +250,10 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   // Reserve at least one appropriately rested set for each foundational
   // movement before offering extra power work or accessory volume.
   if(slot.focus==='power'&&allowPower){
-   if(slot.minutes===30&&compactPower){
-    if(compactTwo&&left-minimum>=compactTwo.minutes){append(compactTwo);warnings.push('Short visit: two controlled quality sets fit with the foundation and full recovery between sets.');}
-    else if(left-minimum>=compactPower.minutes){append(compactPower);warnings.push('Short visit: one controlled explosive or low-impact technique set fits. Do not add extra explosive work.');}
+   if(slot.minutes===30&&compactChoices.length){
+    const choice=compactBest(left-minimum);
+    for(const b of choice)append(b);
+    if(choice.length)warnings.push('Short visit: '+choice.reduce((n,b)=>n+b.sets,0)+' controlled quality sets fit with the foundation and full recovery between sets. Stop if speed or technique changes.');
    }else{
     for(const id of powerChoices){const ex=chooseFor([id]),b=ex&&makeStrength(ex,slot,p,phase,false);if(b&&left-minimum>=b.minutes){append(b);if(novice||blocks.filter(x=>x.kind==='power').length>=2)break;}}
    }
