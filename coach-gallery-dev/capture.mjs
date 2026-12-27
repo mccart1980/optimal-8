@@ -11,7 +11,7 @@ if(!base||!out){console.error('usage: node capture.mjs <gallery url> <output fol
 mkdirSync(join(out,'full'),{recursive:true});mkdirSync(join(out,'sheets'),{recursive:true});
 const WIDTHS=[320,375,390,430],THEMES=['dark','light'],ZOOMS=['1','1.32'];
 // The pictures a reviewer reads first: the hardest case, and an ordinary one.
-const REVIEW=[{width:320,theme:'dark',zoom:'1.32'},{width:390,theme:'light',zoom:'1'}];
+const REVIEW=[{width:320,theme:'dark',zoom:'1.32',perSheet:4,only:null},{width:390,theme:'light',zoom:'1',perSheet:3,only:['sharing','kept-clash','progress','mode-athlete']}];
 const browser=await chromium.launch({headless:true,...(existsSync('/usr/bin/google-chrome')?{executablePath:'/usr/bin/google-chrome'}:{})});
 const measure=()=>{
  const vw=document.documentElement.clientWidth,found=[],root=document.querySelector('[data-gallery-scene]');
@@ -62,11 +62,14 @@ for(const [scene,{title,steps}] of Object.entries(SCENES))for(const width of WID
 const sheetPage=await browser.newPage({viewport:{width:1200,height:900},deviceScaleFactor:1});
 for(const pick of REVIEW){
  const label=`${pick.width}-${pick.theme}-${pick.zoom==='1'?'normal':'largest'}`,columns=[];
- for(const scene of Object.keys(SCENES)){const s=shots[`${scene}-${label}`];if(!s)continue;const data=readFileSync(s.file).toString('base64'),parts=Math.ceil(s.height/1500);
+ for(const scene of Object.keys(SCENES)){if(pick.only&&!pick.only.includes(scene))continue;const s=shots[`${scene}-${label}`];if(!s)continue;const data=readFileSync(s.file).toString('base64'),parts=Math.ceil(s.height/1500);
   for(let i=0;i<parts;i++)columns.push({title:`${scene}${parts>1?` (${i+1}/${parts})`:''}`,data,offset:i*1500,height:Math.min(1500,s.height-i*1500),width:s.width});}
- for(let n=0,sheet=1;n<columns.length;n+=3,sheet++){
-  const html='<body style="margin:0;background:#888;font:14px Arial"><div style="display:flex;gap:12px;padding:12px;align-items:flex-start">'+columns.slice(n,n+3).map(c=>`<div><div style="background:#fff;padding:4px 6px;margin-bottom:4px;width:${c.width-12}px">${c.title}</div><div style="width:${c.width}px;height:${c.height}px;overflow:hidden"><img src="data:image/png;base64,${c.data}" style="display:block;margin-top:-${c.offset}px"></div></div>`).join('')+'</div></body>';
-  await sheetPage.setContent(html,{waitUntil:'load'});await sheetPage.screenshot({path:join(out,'sheets',`sheet-${label}-${String(sheet).padStart(2,'0')}.png`),fullPage:true});
+ for(let n=0,sheet=1;n<columns.length;n+=pick.perSheet,sheet++){
+  const html='<body style="margin:0;background:#888;font:14px Arial"><div style="display:flex;gap:12px;padding:12px;align-items:flex-start">'+columns.slice(n,n+pick.perSheet).map(c=>`<div><div style="background:#fff;padding:4px 6px;margin-bottom:4px;width:${c.width-12}px">${c.title}</div><div style="width:${c.width}px;height:${c.height}px;overflow:hidden"><img src="data:image/png;base64,${c.data}" style="display:block;margin-top:-${c.offset}px"></div></div>`).join('')+'</div></body>';
+  const name=`sheet-${label}-${String(sheet).padStart(2,'0')}`;await sheetPage.setContent(html,{waitUntil:'load'});await sheetPage.screenshot({path:join(out,'sheets',name+'.png'),fullPage:true});
+  // The picture store cannot be reached from every review tool, so the review
+  // sheets are also written into the run's own log as text. Invented data only.
+  if(process.env.GALLERY_LOG_SHEETS==='1'){const jpeg=(await sheetPage.screenshot({type:'jpeg',quality:55,fullPage:true})).toString('base64'),size=3000,total=Math.ceil(jpeg.length/size);for(let i=0;i<total;i++)console.log(`SHEETDATA ${name} ${i+1}/${total} ${jpeg.slice(i*size,(i+1)*size)}`);}
  }
 }
 await browser.close();
