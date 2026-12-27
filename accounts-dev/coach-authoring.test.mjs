@@ -31,7 +31,7 @@ test('coach authors exactly reviewed full mixed-duration plan for an existing co
   assert.equal((await end(a,'assignments')).body.assignments.length,0);
   params.constraints={...constraints,priority:'balanced'};
   const preview=await end(c,'preview-adaptive',params);assert.equal(preview.status,200);
-  const {plan,limited}=preview.body;assert.equal(plan.sourceCommit,"1a98cadc6e61e38744f4ed315523f9a4ec2dea66");assert.equal(limited,true);assert.deepEqual(plan.minutes,{mon:30,thu:60});assert.equal(plan.sessions.length,24);
+  const {plan,limited}=preview.body;assert.equal(plan.sourceCommit,"764718f70ddfe0ea3ad9f9522bb95b08873f3b05");assert.equal(limited,true);assert.deepEqual(plan.minutes,{mon:30,thu:60});assert.equal(plan.sessions.length,24);
   assert.equal(plan.manifestSha256,createHash('sha256').update(JSON.stringify(plan.manifest)).digest('hex'));
   const expected=createAdaptivePrescription({...params.constraints,equipment:plan.manifest.equipment,id:plan.manifest.id,version:1,age:18});assert.deepEqual(plan.manifest,expected);
   assert.ok(plan.sessions.every(s=>s.plannedMinutes<=constraints.minutes[s.day]));
@@ -51,7 +51,7 @@ test('coach authors exactly reviewed full mixed-duration plan for an existing co
   const inv2=await end(c,'invite',{team,athlete:other.id});await end(other,'accept',{token:inv2.body.token,consent:true});
   // A preview for one member cannot be replayed for another member.
   assert.equal((await end(c,'propose-adaptive',{...propose,athlete:other.id})).status,409);
-  const edited=await end(c,'preview-adaptive',{...params,constraints:{...constraints,equipment:[...constraints.equipment,'medball','wall']}});assert.equal(edited.status,200);assert.equal(edited.body.limited,false);
+  const edited=await end(c,'preview-adaptive',{...params,constraints:{...constraints,equipment:[...constraints.equipment,'medball','wall']}});assert.equal(edited.status,200);assert.equal(edited.body.limited,true);assert.ok(edited.body.plan.manifest.warnings.some(w=>w.includes('small introductory power dose')));
   assert.deepEqual((await end(a,'assignments')).body.assignments[0].plan,plan);
   time+=60001;
   // Cross-priority acknowledgement is enforced on the actual server, not
