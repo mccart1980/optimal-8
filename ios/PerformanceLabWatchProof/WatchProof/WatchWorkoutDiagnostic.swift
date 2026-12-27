@@ -146,6 +146,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         guard attempt == id, session != nil else { return }
         collectionPending = false
         if endRequested || sessionEnded {
+            if session?.state == .ended { sessionEnded = true }
             finalizeIfPossible()
             return
         }
@@ -233,11 +234,20 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         lastState = state
         switch state {
         case .running:
-            guard !endRequested else { return }
+            // A stop during begin/start may reach HealthKit before the session
+            // is actually running. An observed late transition must not leave
+            // the cancelled diagnostic alive.
+            guard !endRequested else {
+                if workout.state == .running { workout.end() }
+                return
+            }
             runningSince = date
             activateIfReady()
         case .paused:
-            guard !endRequested else { return }
+            guard !endRequested else {
+                if workout.state == .paused { workout.end() }
+                return
+            }
             runningSince = nil
             gate?.endSegment()
             phase = .paused
@@ -255,7 +265,11 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         case .stopped:
             // HealthKit may reach stopped before ended. Do not leave an owned
             // diagnostic session active in that intermediate state.
-            requestEnd(error: !endRequested, note: "Workout stopped; discarding diagnostics.")
+            if endRequested {
+                if workout.state == .stopped { workout.end() }
+            } else {
+                requestEnd(error: true, note: "Workout stopped; discarding diagnostics.")
+            }
         case .notStarted, .prepared:
             break
         @unknown default:

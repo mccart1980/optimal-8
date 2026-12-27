@@ -58,7 +58,7 @@ struct WatchProofScreen: View {
                 }
                 Text(model.message).font(.footnote)
                 if model.phase.permitsStart {
-                    Text("End other active workouts first. This test lasts at most five minutes.")
+                    Text("End other active workouts first. The app requests a stop after five minutes.")
                         .font(.footnote)
                     Button("Start diagnostic") { model.start() }
                         .tint(.cyan)
