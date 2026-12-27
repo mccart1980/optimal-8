@@ -6,6 +6,12 @@ export function coachCompletionProjection(assignment,record){
  const reject=()=>{throw Error('No complete matching assigned session to share.');};
  if(!assignment?.accepted||!assignment.plan||record?.status!=='completed'||record.dose?.actualDose!=='normal')reject();
  const plan=assignment.plan;
+ if(record.plan?.coachSource){
+  const p=record.plan,c=p.coachSource,source=plan.manifest;
+  if(!source||c.assignment!==assignment.id||c.team!==assignment.team||c.ref!==plan.ref||c.manifestSha256!==plan.manifestSha256||c.sourceCommit!==plan.sourceCommit||c.remoteId!==source.id||c.remoteVersion!==source.version||c.remoteEffective!==source.effective||p.effective!==source.effective||record.date<p.activeFrom||record.id!==p.id+'-v'+p.version+'-'+record.date||record.dose.id!==record.id)reject();
+  const remoteId=source.id+'-v'+source.version+'-'+record.date;
+  record={...record,id:remoteId,plan:{id:source.id,version:source.version,effective:source.effective},dose:{...record.dose,id:remoteId}};
+ }
  if(record.plan?.id+'-v'+record.plan?.version!==plan.ref||record.plan?.effective!==plan.effective||record.plan.version!==plan.version)reject();
  const session=plan.sessions.find(s=>s.id===record.id&&s.date===record.date);
  if(plan.manifest){
