@@ -43,7 +43,7 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
   reduce:`Suggested starting load: ${suggestion.kg} kg (small reduction). Targets or effort were missed in two comparable sessions; stop if symptoms or form deteriorate.`,
   reps:`${suggestion.kg===0?'Keep the same bodyweight variation':'Keep '+suggestion.kg+' kg'} and aim to bring lower-rep sets toward ${suggestion.targetReps} comfortable reps, within the prescribed range. Do not force reps or shorten rest.`,
   'quality-reps':`Aim for ${suggestion.targetReps} comfortable controlled reps, without adding weight. Stop early if form changes.`,
-  'quality-review':'Top-range bodyweight reps logged. Repeat with controlled form; review a suitable harder variation only for a future plan. No automatic added weight.',
+  'quality-review':'Top-range bodyweight reps logged. Keep clean reps in reserve; follow the next planned rep range only when comfortable. Review a harder variation in a future plan, not an automatic weight increase.',
   'review-easier':'Targets or effort were missed in two comparable sessions. Choose an easier load or variation and review recovery; do not force a progression.',
   'confirm-step':`Top-range sets logged at ${suggestion.kg} kg. Confirm the smallest available change. Larger jumps need more evidence of comfortable performance; don't force a jump or guess the equipment step.`,
   hold:`Repeat or use an easier load/variation; last logged ${suggestion.kg} kg. Keep the prescribed effort and range; never force reps.`

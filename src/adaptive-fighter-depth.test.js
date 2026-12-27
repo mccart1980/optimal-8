@@ -66,3 +66,26 @@ it('does not call movement-speed practice an explosive visit or ask acceptance o
  expect(focusDelivery(zero).text).toMatch(/No dedicated explosive power/);
  expect(focusDelivery(zero).text).not.toMatch(/knowingly accept/);
 });
+
+it('novice no-kit progression has actual rep stages without a forced harder exercise or weight',()=>{
+ const p=createAdaptivePrescription(raw({priority:'balanced',experience:'new',equipment:[],days:['mon','thu'],minutes:45}));
+ const rows=w=>blocks(w).filter(b=>b.unloaded);
+ for(const [week,reps] of [[1,[6,8]],[5,[8,10]],[8,[6,8]],[9,[10,12]]]){
+  const found=rows(p.weeks[week-1]);expect(found.length).toBeGreaterThan(0);expect(found.every(b=>JSON.stringify(b.reps)===JSON.stringify(reps)&&b.effort.method==='quality'&&b.effort.cue.includes('stay at the earlier range'))).toBe(true);
+ }
+ expect(p.weeks.flatMap(blocks).every(b=>!['back-squat','bench','barbell-row','rdl','pushup'].includes(b.id))).toBe(true);
+ for(const week of p.weeks)for(const s of week.sessions)expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);
+ const older=createAdaptivePrescription(raw({age:70,priority:'balanced',experience:'new',equipment:[],days:['mon','thu'],minutes:45}));
+ expect(older.weeks.flatMap(rows).every(b=>JSON.stringify(b.reps)==='[6,8]')).toBe(true);
+});
+it('trained balanced, engine and physique plans have a genuine later main-lift rep range without heavy automatic loading',()=>{
+ for(const priority of ['balanced','engine','physique','power']){
+  const p=createAdaptivePrescription(raw({priority,days:['mon','thu'],minutes:90,experience:'experienced'}));
+  const bench=w=>blocks(w).find(b=>b.id==='bench'&&b.effort.method==='rir');
+  const a=bench(p.weeks[0]),b=bench(p.weeks[4]),c=bench(p.weeks[8]);
+  expect(a).toBeTruthy();expect(b).toBeTruthy();expect(c).toBeTruthy();
+  expect(a.reps).toEqual([6,10]);expect(b.reps).toEqual([8,10]);expect(c.reps).toEqual([6,8]);
+  expect(c.effort).toEqual(a.effort);expect(c.restSeconds).toBe(a.restSeconds);
+  expect(p.weeks.flatMap(blocks).every(b=>b.loadingIntent!=='primary-strength')).toBe(true);
+ }
+});

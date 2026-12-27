@@ -92,7 +92,7 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete
     <label style={{display:"block",marginTop:10,color:C.chalk,fontSize:15}}>Which calorie estimate fits you?<select aria-label="Calorie estimate" value={equationSex} onChange={e=>setEquationSex(e.target.value)} style={{...selectStyle(false),marginTop:6}}><option value="">Choose if appropriate</option><option value="male">Male estimate</option><option value="female">Female estimate</option></select></label>
     {starting?<div style={{background:C.raise,borderRadius:RAD.m,padding:12,marginTop:10}}>
       <strong style={{fontSize:18,color:C.chalk}}>Suggested gym-day target</strong><Note c={C.chalk}>{summary(starting)}</Note>
-      <Note>Starting estimate, not a weight-cut. For adults only; not suitable during pregnancy, breastfeeding or medical/eating-related concerns.</Note>
+      <Note>A calorie estimate never triggers a weight-loss cut, even with a leaner physique goal. For adults only; not suitable during pregnancy, breastfeeding or medical/eating-related concerns.</Note>
       <Btn fill c={C.accent} s={{width:"100%"}} on={()=>change({maintenance:estimate,maintenanceSource:"estimate",customMacros:null,kg:athlete.weight,adult:true,useTargets:true})}>{target&&g.maintenanceSource==="estimate"&&g.maintenance===estimate&&g.kg===athlete.weight?"TARGETS SELECTED":"USE THESE TARGETS"}</Btn>
     </div>:activity&&equationSex?<Note>We can't offer a suitable target from this estimate and the app’s fuel limits. Skip for now or seek guidance from a qualified sports dietitian.</Note>:null}
    </div>:<Note>Add your age, height and weight in your profile for an estimate, or skip for now.</Note>}

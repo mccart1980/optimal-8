@@ -80,3 +80,31 @@ export function focusGoalUnavailable(plan){
  const kind=plan?.profile?.priority;if(!['power','engine'].includes(kind))return false;
  return !loadingWeeks(plan).some(w=>blocksFor(w).some(b=>kind==='power'?b.kind==='power':['aerobic','interval'].includes(b.kind)));
 }
+
+// Short first-read explanation from the real prescription. Keep exact
+// quantities, limitations and reasoning available underneath for review.
+export function focusOverview(plan,delivery=focusDelivery(plan)){
+ if(!delivery)return null;
+ const weeks=loadingWeeks(plan),all=weeks.flatMap(blocksFor);
+ const noRest=plan.warnings?.some(w=>w.startsWith('There is no genuinely low-stress day'));
+ const noStrength=weeks.some(w=>!blocksFor(w).some(gymStrength));
+ const missing=foundational.filter(pattern=>weeks.some(w=>!blocksFor(w).some(b=>gymStrength(b)&&b.pattern===pattern)));
+ const noPower=weeks.some(w=>!blocksFor(w).some(b=>b.kind==='power'&&!b.techniqueOnly));
+ const noIntervals=weeks.some(w=>!blocksFor(w).some(b=>b.kind==='interval'));
+ const noEngine=weeks.some(w=>!blocksFor(w).some(b=>['aerobic','interval'].includes(b.kind)));
+ const techniqueOnly=delivery.kind==='power'&&all.some(b=>b.kind==='power'&&b.techniqueOnly)&&!all.some(b=>b.kind==='power'&&!b.techniqueOnly);
+ const recommendation=focusGoalUnavailable(plan)?'Change your choices before confirming.':delivery.limited?'Review the limits below before accepting.':'Review the exercises and rest periods before starting.';
+ let summary;
+ if(focusGoalUnavailable(plan))summary=delivery.kind==='power'?'No dedicated explosive power is prescribed.':'No dedicated conditioning is prescribed.';
+ else if(noRest)summary='Your gym and combat week does not leave a reliable low-stress day. Protect recovery by changing the schedule.';
+ else if(noStrength)summary='Some weeks contain no strength training. These are recovery or movement sessions, not a complete strength programme.';
+ else if(techniqueOnly)summary='Your power plan contains movement-speed practice only, not jumping or throwing power.';
+ else if(delivery.kind==='power'&&noPower)summary='Some weeks have no dedicated explosive power work.';
+ else if(delivery.kind==='engine'&&noEngine)summary='Some weeks have no dedicated conditioning.';
+ else if(delivery.kind==='engine'&&noIntervals)summary='Some weeks use easy conditioning without intervals.';
+ else if(missing.length)summary='Some weeks lack '+missing.join(', ')+' work; this is a limited training foundation.';
+ else if(delivery.kind==='balanced'&&(noPower||noEngine))summary='Some weeks lack '+(noPower&&noEngine?'power and conditioning':noPower?'power':'conditioning')+'.';
+ else if(delivery.limited)summary='Your time, equipment or combat workload limits the selected training priority.';
+ else summary='Your selected training priority has matching exercises in each normal training week.';
+ return summary+' '+recommendation;
+}

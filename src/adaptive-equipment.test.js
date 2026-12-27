@@ -16,7 +16,7 @@ it('delivers real unloaded squat, hinge, push and trunk on each novice no-equipm
   const p=createAdaptivePrescription(input({days,priority}));expect(p.equipmentSchema).toBe(2);expect(focusDelivery(p).limited).toBe(true);
   for(const w of p.weeks)for(const s of w.sessions){
    expect(s.plannedMinutes).toBeLessThanOrEqual(30);expect(s.plannedMinutes).toBe(s.warmUpMinutes+s.coolDownMinutes+s.setupBufferMinutes+s.blocks.reduce((n,b)=>n+b.minutes,0));
-   for(const b of s.blocks){expect(exerciseAvailable(byId(b.id),[])).toBe(true);expect(['aerobic','interval','power']).not.toContain(b.kind);expect(b.pattern).not.toBe('pull');if(b.unloaded){expect(b.sets).toBeLessThanOrEqual(2);expect(b.restSeconds).toBeGreaterThanOrEqual(60);expect(b.reps).toEqual([6,8]);expect(b.effort.method).toBe('quality');expect(b.cue).toBeTruthy();expect(b.progression).toBe(w.phase==='recovery'?'hold':'quality-only');}}
+   for(const b of s.blocks){expect(exerciseAvailable(byId(b.id),[])).toBe(true);expect(['aerobic','interval','power']).not.toContain(b.kind);expect(b.pattern).not.toBe('pull');if(b.unloaded){expect(b.sets).toBeLessThanOrEqual(2);expect(b.restSeconds).toBeGreaterThanOrEqual(60);expect(b.reps).toEqual(w.phase==='recovery'||w.week<=3?[6,8]:w.week<=8?[8,10]:[10,12]);expect(b.effort.method).toBe('quality');expect(b.cue).toBeTruthy();expect(b.progression).toBe(w.phase==='recovery'?'hold':'quality-only');}}
    if(w.phase!=='recovery')expect(s.blocks.map(b=>b.pattern)).toEqual(expect.arrayContaining(['squat','hinge','push','trunk']));
   }
  }

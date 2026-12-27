@@ -56,14 +56,24 @@ function makeStrength(ex,slot,p,phase,main,forceSets=null){
  if(!low&&p.priority==='physique'&&slot.minutes>=60&&ex.kind==='accessory'){sets=novice?2:experienced&&lowSport&&slot.minutes===90&&phase.stage>=1?4:phase.stage>=1||experienced&&lowSport?3:2;}
  let reps=ex.kind==='accessory'?(phase.stage===0?[10,12]:[12,15]):ex.kind==='core'?[6,10]:novice?(phase.stage===0?[8,10]:[8,12]):[6,10];
  if(strength&&!novice&&primaryCompound&&!low){if(heavy)reps=phase.stage===0?[5,8]:phase.stage===1?[4,6]:[3,5];else if(p.experience==='some'&&slot.stress==='hard'&&slot.minutes>=60)reps=phase.stage===0?[6,10]:phase.stage===1?[5,8]:[6,8];else if(experienced)reps=[6,8];}
+ // Trained non-strength goals also have an actual multi-phase resistance
+ // prescription rather than changing the heading alone. No heavy targets
+ // or load increases are inferred: preserve effort, rest and sport gates.
+ if(!strength&&!novice&&lowSport&&!low&&!congested&&primaryCompound&&slot.stress==='hard'&&slot.minutes>=45)reps=phase.stage===0?[6,10]:phase.stage===1?[8,10]:[6,8];
  if(slot.kind==='strength-support'&&ex.kind==='strength')reps=[8,10];
  if(ex.kind==='power'){sets=low?0:ex.unilateral||ex.techniqueOnly?2:novice||phase.stage===0?2:3;reps=[3,3];}
  if(ex.id==='pullup'){sets=Math.min(2,sets);reps=[3,4];}
- if(ex.unloaded){sets=Math.min(2,sets);reps=[6,8];}
+ if(ex.unloaded){
+  sets=Math.min(2,sets);
+  // A beginner without external kit needs an achievable rep ladder, not
+  // automatic harder variants. Earlier reps remain acceptable if capture
+  // or technique is not yet good enough to increase the volume.
+  reps=p.experience==='new'&&!p.olderCaution&&!low&&lowSport&&!congested?(phase.stage===0?[6,8]:phase.stage===1?[8,10]:[10,12]):[6,8];
+ }
  if(congested)sets=Math.min(sets,main?2:1);
  if(forceSets!=null)sets=Math.min(sets,forceSets);
  if(!sets)return null;
- const effort=ex.unloaded?{method:'quality',cue:'Bodyweight only; keep every repetition comfortable and controlled, with effort in reserve. Stop early if form changes.'}:ex.kind==='power'?{method:'quality',cue:'Controlled landings or crisp throws; stop before speed drops.'}:ex.kind==='hold'||ex.kind==='carry'||ex.kind==='core'?{method:'quality',cue:'Keep posture steady; stop when form changes.'}:{method:'rir',min:low||slot.kind==='strength-support'?4:congested?3:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?3:2):novice?phase.stage===0?3:2:2,max:low||slot.kind==='strength-support'?5:congested?4:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?4:3):novice?phase.stage===0?4:3:3};
+ const effort=ex.unloaded?{method:'quality',cue:'Bodyweight only; keep every repetition comfortable and controlled, with effort in reserve. Build reps only after the previous range is comfortable. If not, stay at the earlier range or stop. Never force the final reps or add weight.'}:ex.kind==='power'?{method:'quality',cue:'Controlled landings or crisp throws; stop before speed drops.'}:ex.kind==='hold'||ex.kind==='carry'||ex.kind==='core'?{method:'quality',cue:'Keep posture steady; stop when form changes.'}:{method:'rir',min:low||slot.kind==='strength-support'?4:congested?3:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?3:2):novice?phase.stage===0?3:2:2,max:low||slot.kind==='strength-support'?5:congested?4:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?4:3):novice?phase.stage===0?4:3:3};
  let rest=ex.kind==='power'?90:['accessory','core','hold'].includes(ex.kind)?60:main?120:90;
  if(heavy)rest=180;
  if(ex.id==='neck-gentle')sets=1;
