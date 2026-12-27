@@ -15,14 +15,14 @@ const harness=async()=>{
  const join=async(coach,team,athlete)=>{tick();const invite=(await end(coach,'invite',{team,athlete:athlete.id})).body.token;tick();assert.equal((await end(athlete,'accept',{token:invite,consent:true})).status,200);};
  const constraints=(o={})=>({start:'2026-12-28',adultConfirmed:true,standardTrainingConfirmed:true,days:['mon','thu'],minutes:{mon:60,thu:60},priority:'balanced',experience:'some',equipment:['dumbbells','bench-adjustable','bike','space'],combat:{mon:'none',tue:'none',wed:'none',thu:'none',fri:'none',sat:'none',sun:'none'},...o});
  // Coach proposes an exact reviewed programme; the athlete accepts and selects it.
- const accepted=async(coach,team,athlete,o={})=>{
+ const accepted=async(coach,team,athlete,o={},select=true)=>{
   tick();const preview=await end(coach,'preview-adaptive',{team,athlete:athlete.id,constraints:constraints(o)});assert.equal(preview.status,200);
   tick();const proposed=await end(coach,'propose-adaptive',{team,athlete:athlete.id,constraints:constraints(o),reviewedDigest:preview.body.plan.manifestSha256,confirmed:true,acceptLimited:!!preview.body.limited});assert.equal(proposed.status,200);
   tick();assert.equal((await end(athlete,'accept-assignment',{assignment:proposed.body.id,accept:true})).status,200);
-  assert.equal((await end(athlete,'activate-assignment',{assignment:proposed.body.id,effective:'2026-12-28',confirm:true})).status,200);
+  if(select)assert.equal((await end(athlete,'activate-assignment',{assignment:proposed.body.id,effective:'2026-12-28',confirm:true})).status,200);
   return {id:proposed.body.id,plan:preview.body.plan};
  };
- return {app,req,tick,account,end,join,accepted,password,now:()=>time};
+ return {app,req,tick,account,end,join,accepted,password,now:()=>time,advance:ms=>{time+=ms;}};
 };
 
 test('an accepted programme becomes the athlete’s own retained record when a link ends; pending proposals, other fighters and every coach are excluded',async()=>{
@@ -159,7 +159,7 @@ test('the athlete can see exactly what each coach can see now, withdraw shared w
   assert.equal(view.body.active.length,1);assert.equal(view.body.pendingInvitations,1);assert.equal(view.body.adultConfirmed,true);
   const now=view.body.active[0];
   assert.equal(now.team,team);assert.equal(now.name,'Share Team');
-  assert.deepEqual(now.coachCanSee.programmes,{pending:0,accepted:1});assert.equal(now.coachCanSee.completions,1);
+  assert.deepEqual(now.coachCanSee.programmes,{pending:0,accepted:1});assert.deepEqual(now.coachCanSee.completions,{done:1,notDone:0});
   assert.deepEqual(now.coachCanSee.results.map(r=>[r.date,r.detail]),[['2026-12-28','set-counts']]);
   assert.equal(now.coachCanSee.nutrition.active,true);
   assert.ok(view.body.neverShared.includes('individual sets')&&view.body.neverShared.includes('pain or health answers'));
@@ -185,7 +185,7 @@ test('the athlete can see exactly what each coach can see now, withdraw shared w
   assert.deepEqual(history.map(e=>e.detail),[{scopes:['completions','results'],results:0,completions:1},{scopes:['results'],results:1,completions:0}]);
   // The athlete is still on the team with the same programme; the second fighter is untouched.
   tick();view=await end(fighter,'sharing-mine',{});
-  assert.equal(view.body.active[0].coachCanSee.completions,0);assert.deepEqual(view.body.active[0].coachCanSee.results,[]);assert.deepEqual(view.body.active[0].coachCanSee.programmes,{pending:0,accepted:1});
+  assert.deepEqual(view.body.active[0].coachCanSee.completions,{done:0,notDone:0});assert.deepEqual(view.body.active[0].coachCanSee.results,[]);assert.deepEqual(view.body.active[0].coachCanSee.programmes,{pending:0,accepted:1});
   assert.equal((await end(fighter,'assignments')).body.assignments.length,1);
   assert.equal((await end(second,'assignments')).body.assignments.length,1);
 
@@ -233,5 +233,166 @@ test('rejoining the same coach restores nothing: the earlier programme stays the
   tick();const again=(await end(athlete,'retained-mine',{})).body;
   assert.deepEqual(again.plans.map(p=>p.id),[kept[0].id]);assert.equal(again.liveAccepted,0);
   tick();assert.equal((await end(athlete,'retained-plan',{id:kept[0].id})).body.plan.manifestSha256,first.plan.manifestSha256);
+ }finally{await h.app.close();}
+});
+
+// ---- Faults found in cross-review (27 Dec 2026), each reproduced first ----
+
+test('a workout reported as not completed is never counted as done in the sharing summary',async()=>{
+ const h=await harness(),{end,tick}=h;
+ try{
+  const coach=await h.account('notdone-coach'),fighter=await h.account('notdone-fighter');
+  tick();const team=(await end(coach,'team',{name:'Report Team'})).body.id;await h.join(coach,team,fighter);
+  const mine=await h.accepted(coach,team,fighter),[first]=mine.plan.sessions;
+  tick();assert.equal((await end(fighter,'completion',{assignment:mine.id,session:first.id,day:first.date,completed:false})).status,200);
+  tick();let see=(await end(fighter,'sharing-mine',{})).body.active[0].coachCanSee;
+  assert.deepEqual(see.completions,{done:0,notDone:1});
+  tick();assert.equal((await end(fighter,'completion',{assignment:mine.id,session:first.id,day:first.date,completed:true})).status,200);
+  tick();see=(await end(fighter,'sharing-mine',{})).body.active[0].coachCanSee;
+  assert.deepEqual(see.completions,{done:1,notDone:0});
+  // The coach's own week view agrees with what the athlete is told.
+  tick();assert.equal((await end(coach,'athlete-week',{team,athlete:fighter.id,week:'2026-12-28'})).body.days[0].completion,'shared-completed');
+  // The coach learns only that sharing was withdrawn; the athlete's own history keeps the full entry.
+  tick();assert.deepEqual((await end(fighter,'sharing-withdraw',{team,scopes:['completions'],confirm:true})).body,{withdrawn:true,results:0,completions:1});
+  tick();const coachView=(await end(coach,'history-member',{team,athlete:fighter.id})).body.entries.find(e=>e.action==='sharing-withdrawn');
+  assert.deepEqual(coachView.detail,{scopes:['completions']});
+  tick();const own=(await end(fighter,'history-mine',{})).body.entries.find(e=>e.action==='sharing-withdrawn');
+  assert.deepEqual(own.detail,{scopes:['completions'],results:0,completions:1});
+ }finally{await h.app.close();}
+});
+
+test('a kept record is verified as a whole: an altered title, missing sessions or broken text is refused, never shown, and never hides the athlete’s other records',async()=>{
+ const h=await harness(),{end,tick}=h,db=h.app.db;
+ try{
+  const coach=await h.account('seal-coach'),fighter=await h.account('seal-fighter');
+  const teams=[];for(const name of ['Seal One','Seal Two','Seal Three']){tick();const team=(await end(coach,'team',{name})).body.id;await h.join(coach,team,fighter);teams.push(team);}
+  const plans=[await h.accepted(coach,teams[0],fighter),await h.accepted(coach,teams[1],fighter,{start:'2027-03-29'},false),await h.accepted(coach,teams[2],fighter,{start:'2027-06-21'},false)];
+  for(const team of teams){tick();assert.equal((await end(fighter,'revoke',{team,athlete:fighter.id})).status,200);}
+  tick();const kept=(await end(fighter,'retained-mine',{})).body.plans;assert.equal(kept.length,3);assert.ok(kept.every(k=>k.integrity==='verified'));
+  const idOf=n=>kept.find(k=>k.manifestDigest===plans[n].plan.manifestSha256).id;
+  const read=id=>db.prepare('SELECT plan_json FROM athlete_retained_plans WHERE id=?').get(id).plan_json,write=(id,text)=>db.prepare('UPDATE athlete_retained_plans SET plan_json=? WHERE id=?').run(text,id);
+  // 1. Title changed and sessions removed, manifest and its digest left intact.
+  const altered=JSON.parse(read(idOf(0)));altered.title='Tampered title';delete altered.sessions;write(idOf(0),JSON.stringify(altered));
+  // 2. Not even valid text any more.
+  write(idOf(1),read(idOf(1)).slice(0,200));
+  tick();assert.equal((await end(fighter,'retained-plan',{id:idOf(0)})).status,409);
+  assert.equal((await end(fighter,'retained-plan',{id:idOf(1)})).status,409);
+  assert.equal((await end(fighter,'retained-continue',{id:idOf(0),from:'2026-12-31',confirm:true})).status,409);
+  tick();const list=await end(fighter,'retained-mine',{});assert.equal(list.status,200);
+  const state=Object.fromEntries(list.body.plans.map(p=>[p.id,p]));
+  assert.equal(state[idOf(2)].integrity,'verified');assert.equal(state[idOf(2)].title,'Personalised coaching programme');assert.equal(state[idOf(2)].sessionCount,24);
+  for(const n of [0,1]){assert.equal(state[idOf(n)].integrity,'failed');assert.equal('title' in state[idOf(n)],false);assert.equal('sessionCount' in state[idOf(n)],false);assert.equal(JSON.stringify(state[idOf(n)]).includes('Tampered'),false);}
+  // The intact record still opens exactly as accepted.
+  tick();assert.equal((await end(fighter,'retained-plan',{id:idOf(2)})).body.plan.manifestSha256,plans[2].plan.manifestSha256);
+  // Even with the digest column rewritten to match the altered text, the mirrored fields are still checked.
+  const sealed=JSON.parse(read(idOf(2)));delete sealed.sessions;const text=JSON.stringify(sealed);
+  db.prepare('UPDATE athlete_retained_plans SET plan_json=?,record_digest=? WHERE id=?').run(text,(await import('node:crypto')).createHash('sha256').update(text).digest('hex'),idOf(2));
+  tick();assert.equal((await end(fighter,'retained-plan',{id:idOf(2)})).status,409);
+  // A damaged copy can still be deleted by its owner; the sharing overview is unaffected throughout.
+  tick();assert.deepEqual((await end(fighter,'retained-delete',{id:idOf(1),confirm:true})).body,{deleted:true});
+  tick();const sharing=await end(fighter,'sharing-mine',{});assert.equal(sharing.status,200);assert.equal(sharing.body.ended.length,3);
+ }finally{await h.app.close();}
+});
+
+test('continuing alone is refused when any day of the remaining range is already covered by an accepted coach programme or another continued kept programme',async()=>{
+ const h=await harness(),{end,tick}=h;
+ try{
+  const old=await h.account('range-old-coach'),next=await h.account('range-new-coach'),fighter=await h.account('range-fighter');
+  tick();const team=(await end(old,'team',{name:'Old Team'})).body.id;await h.join(old,team,fighter);await h.accepted(old,team,fighter);
+  tick();const team2=(await end(old,'team',{name:'Old Team Two'})).body.id;await h.join(old,team2,fighter);await h.accepted(old,team2,fighter,{start:'2027-01-11',priority:'strength'},false);
+  for(const t of [team,team2]){tick();assert.equal((await end(fighter,'revoke',{team:t,athlete:fighter.id})).status,200);}
+  tick();const kept=(await end(fighter,'retained-mine',{})).body.plans,first=kept.find(k=>k.effective==='2026-12-28'),second=kept.find(k=>k.effective==='2027-01-11');
+  // A new coach programme, accepted and selected, starts a week into the kept programme's range.
+  tick();const fresh=(await end(next,'team',{name:'New Team'})).body.id;await h.join(next,fresh,fighter);
+  tick();const preview=await end(next,'preview-adaptive',{team:fresh,athlete:fighter.id,constraints:{start:'2027-01-04',adultConfirmed:true,standardTrainingConfirmed:true,days:['tue','fri'],minutes:{tue:60,fri:60},priority:'balanced',experience:'some',equipment:['dumbbells','bench-adjustable','bike','space'],combat:{mon:'none',tue:'none',wed:'none',thu:'none',fri:'none',sat:'none',sun:'none'}}});
+  tick();const proposed=await end(next,'propose-adaptive',{team:fresh,athlete:fighter.id,constraints:{start:'2027-01-04',adultConfirmed:true,standardTrainingConfirmed:true,days:['tue','fri'],minutes:{tue:60,fri:60},priority:'balanced',experience:'some',equipment:['dumbbells','bench-adjustable','bike','space'],combat:{mon:'none',tue:'none',wed:'none',thu:'none',fri:'none',sat:'none',sun:'none'}},reviewedDigest:preview.body.plan.manifestSha256,confirmed:true,acceptLimited:!!preview.body.limited});
+  // Pending only: not yet a conflict, but nothing is chosen at this point.
+  tick();assert.equal((await end(fighter,'accept-assignment',{assignment:proposed.body.id,accept:true})).status,200);
+  // The chosen start date itself is free (the coach programme starts a week later) and the days differ, yet the range overlaps.
+  tick();const clash=await end(fighter,'retained-continue',{id:first.id,from:'2026-12-28',confirm:true});
+  assert.equal(clash.status,409);assert.match(clash.body.error,/A coach programme you accepted already covers 2027-01-05 to 2027-03-18\..*nothing was changed/);
+  assert.deepEqual(clash.body.conflicts,[{kind:'coach-programme',from:'2027-01-05',to:'2027-03-18'}]);
+  assert.equal(JSON.stringify(clash.body).includes(fresh),false);assert.equal(JSON.stringify(clash.body).includes(next.id),false);
+  tick();assert.equal((await end(fighter,'retained-mine',{})).body.plans.find(k=>k.id===first.id).continuedFrom,null);
+  tick();assert.equal((await end(fighter,'history-mine',{})).body.entries.filter(e=>e.action==='retained-plan-continued').length,0);
+  // The new coach link ends. Now the first kept programme can be continued, and the overlapping second one cannot.
+  tick();assert.equal((await end(fighter,'revoke',{team:fresh,athlete:fighter.id})).status,200);
+  tick();assert.equal((await end(fighter,'retained-continue',{id:first.id,from:'2026-12-28',confirm:true})).status,200);
+  tick();const twin=await end(fighter,'retained-continue',{id:second.id,from:'2027-01-11',confirm:true});
+  assert.equal(twin.status,409);assert.deepEqual(twin.body.conflicts[0],{kind:'kept-programme',from:'2027-01-11',to:'2027-03-18'});
+  assert.match(twin.body.error,/Another kept programme you chose to continue already covers/);
+  // A coach programme accepted AFTER the choice is flagged on the kept record instead of silently doubling.
+  await h.join(next,fresh,fighter);
+  tick();const again=await end(next,'preview-adaptive',{team:fresh,athlete:fighter.id,constraints:{start:'2027-02-01',adultConfirmed:true,standardTrainingConfirmed:true,days:['tue','fri'],minutes:{tue:60,fri:60},priority:'balanced',experience:'some',equipment:['dumbbells','bench-adjustable','bike','space'],combat:{mon:'none',tue:'none',wed:'none',thu:'none',fri:'none',sat:'none',sun:'none'}}});
+  tick();const later=await end(next,'propose-adaptive',{team:fresh,athlete:fighter.id,constraints:{start:'2027-02-01',adultConfirmed:true,standardTrainingConfirmed:true,days:['tue','fri'],minutes:{tue:60,fri:60},priority:'balanced',experience:'some',equipment:['dumbbells','bench-adjustable','bike','space'],combat:{mon:'none',tue:'none',wed:'none',thu:'none',fri:'none',sat:'none',sun:'none'}},reviewedDigest:again.body.plan.manifestSha256,confirmed:true,acceptLimited:!!again.body.limited});
+  tick();assert.equal((await end(fighter,'accept-assignment',{assignment:later.body.id,accept:true})).status,200);
+  tick();const flagged=(await end(fighter,'retained-mine',{})).body.plans.find(k=>k.id===first.id);
+  assert.deepEqual(flagged.continuationConflicts,[{kind:'coach-programme',from:'2027-02-02',to:'2027-03-18'}]);
+ }finally{await h.app.close();}
+});
+
+test('a revised programme can only be continued from its own effective date, and the same choice can always be finished on a later day',async()=>{
+ const h=await harness(),{end,tick,req}=h;
+ try{
+  const coach=await h.account('amend-coach'),fighter=await h.account('amend-fighter');
+  tick();const team=(await end(coach,'team',{name:'Amend Team'})).body.id;await h.join(coach,team,fighter);
+  const base=await h.accepted(coach,team,fighter,{minutes:{mon:90,thu:90},equipment:['barbell','rack','bench-adjustable','dumbbells','space']});
+  const from='2027-01-04',visit=base.plan.sessions.find(s=>s.date===from),block=visit.blocks.find(x=>x.sets>1&&['strength','accessory'].includes(x.kind));
+  const change={team,athlete:fighter.id,baseAssignment:base.id,from,adjustment:{date:from,exerciseId:block.id,delta:-1},reason:'visit-workload'};
+  tick();const preview=await end(coach,'preview-amendment',change);assert.equal(preview.status,200);
+  tick();const proposed=await end(coach,'propose-amendment',{...change,reviewedDigest:preview.body.plan.manifestSha256,confirmed:true,acceptLimited:!!preview.body.limited});assert.equal(proposed.status,200);
+  tick();assert.equal((await end(fighter,'accept-assignment',{assignment:proposed.body.id,accept:true})).status,200);
+  tick();assert.equal((await end(fighter,'revoke',{team,athlete:fighter.id})).status,200);
+  tick();const kept=(await end(fighter,'retained-mine',{})).body.plans,revised=kept.find(k=>k.amendment),original=kept.find(k=>!k.amendment);
+  // The revised record covers only its own dates: two visits in the first week belong to the version it replaced.
+  assert.equal(revised.applicableFrom,from);assert.equal(revised.sessionCount,22);assert.equal(revised.remainingVisits,22);assert.equal(revised.lastPlannedDate,'2027-03-18');
+  assert.equal(original.applicableFrom,'2026-12-28');assert.equal(original.sessionCount,24);
+  tick();const early=await end(fighter,'retained-continue',{id:revised.id,from:'2026-12-28',confirm:true});
+  assert.equal(early.status,400);assert.equal(early.body.error,'This programme only applies from 2027-01-04. Choose that date or later');
+  tick();assert.equal((await end(fighter,'retained-mine',{})).body.plans.find(k=>k.id===revised.id).continuedFrom,null);
+  tick();const ok=await end(fighter,'retained-continue',{id:revised.id,from,confirm:true});
+  assert.equal(ok.status,200);assert.equal(ok.body.remainingVisits,22);assert.equal(ok.body.replayed,false);
+  // The two versions overlap, so the original cannot also be continued across the same dates.
+  tick();assert.equal((await end(fighter,'retained-continue',{id:original.id,from:'2026-12-28',confirm:true})).status,409);
+  tick();assert.equal((await end(coach,'athlete-week',{team,athlete:fighter.id,week:'2027-01-04'})).status,404);
+  // Nine days later the chosen date has passed and the old sign-in has expired. After signing in again,
+  // the same request still returns the same answer and adds no history: an interrupted save can be finished.
+  h.advance(9*86400000);
+  assert.equal((await end(fighter,'retained-mine',{})).status,401);
+  const signedIn=await req('/v1/login',null,{email:fighter.email,password:h.password});assert.equal(signedIn.status,200);
+  const back={...fighter,token:signedIn.body.token};
+  const replay=await end(back,'retained-continue',{id:revised.id,from,confirm:true});
+  assert.equal(replay.status,200);assert.equal(replay.body.replayed,true);assert.equal(replay.body.from,from);assert.equal(replay.body.remainingVisits,22);
+  assert.deepEqual(replay.body.plan,ok.body.plan);assert.equal(replay.body.coachAccess,'none');
+  tick();assert.equal((await end(back,'retained-continue',{id:revised.id,from:'2027-02-15',confirm:true})).status,409);
+  tick();assert.equal((await end(back,'history-mine',{})).body.entries.filter(e=>e.action==='retained-plan-continued').length,1);
+ }finally{await h.app.close();}
+});
+
+test('a former relationship stays visible with no kept programme, and after the last kept copy is deleted',async()=>{
+ const h=await harness(),{end,tick,req}=h;
+ try{
+  const coach=await h.account('former-coach'),leaver=await h.account('former-leaver'),keeper=await h.account('former-keeper'),gone=await h.account('former-gone');
+  tick();const team=(await end(coach,'team',{name:'Former Team'})).body.id;
+  for(const a of [leaver,keeper,gone])await h.join(coach,team,a);
+  await h.accepted(coach,team,keeper);
+  // 1. Left with no programme at all.
+  tick();assert.equal((await end(leaver,'revoke',{team,athlete:leaver.id})).status,200);
+  tick();let view=(await end(leaver,'sharing-mine',{})).body;
+  assert.deepEqual(view.ended.map(e=>[e.reason,e.plansKept,e.coachAccess]),[['athlete-left',0,'none']]);assert.deepEqual(view.active,[]);
+  assert.equal(JSON.stringify(view).includes(team),false);assert.equal(JSON.stringify(view).includes('Former Team'),false);
+  // 2. Removed by the coach, kept one programme, then deleted the copy.
+  tick();assert.equal((await end(coach,'revoke',{team,athlete:keeper.id})).status,200);
+  tick();const [copy]=(await end(keeper,'retained-mine',{})).body.plans;
+  tick();assert.deepEqual((await end(keeper,'retained-delete',{id:copy.id,confirm:true})).body,{deleted:true});
+  tick();view=(await end(keeper,'sharing-mine',{})).body;
+  assert.deepEqual(view.ended.map(e=>[e.reason,e.plansKept]),[['coach-removed',0]]);
+  // 3. Coach account deleted with an athlete who never had a programme.
+  tick();assert.equal((await req('/v1/account',coach.token,{password:h.password,confirm:'DELETE'},'DELETE')).status,200);
+  tick();view=(await end(gone,'sharing-mine',{})).body;
+  assert.deepEqual(view.ended.map(e=>[e.reason,e.plansKept]),[['coach-account-deleted',0]]);
+  // Each athlete sees only their own former relationship.
+  assert.equal(new Set([leaver,keeper,gone].map(a=>a.id)).size,3);
+  tick();assert.equal((await end(leaver,'sharing-mine',{})).body.ended.length,1);
  }finally{await h.app.close();}
 });

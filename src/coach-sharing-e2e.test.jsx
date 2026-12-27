@@ -54,6 +54,7 @@ it('an athlete sees what is shared, leaves, keeps the accepted programme private
   expect(await screen.findByText('Kept Plan Team')).toBeTruthy();
   expect(screen.getByText(/Programmes: 1 accepted, 0 waiting for your decision/)).toBeTruthy();
   expect(screen.getByText(/Workout results shared: 0\./)).toBeTruthy();
+  expect(screen.getByText('Workout reports shared: 0 done, 0 reported not done.')).toBeTruthy();
   expect(screen.getByText(/Never shared with any coach: individual sets/)).toBeTruthy();
   first.unmount();
   expect((await api.coachRetainedMine(athlete.token)).plans).toEqual([]);
@@ -67,7 +68,7 @@ it('an athlete sees what is shared, leaves, keeps the accepted programme private
   expect(await screen.findByText('Personalised coaching programme')).toBeTruthy();
   expect(screen.getByText(/You left the team on .* · Coach access: none/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'VIEW PLAN'}));
-  expect(await screen.findByText('Preview assigned workouts')).toBeTruthy();
+  expect(await screen.findByText('Your kept programme')).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'HIDE PLAN'}));
 
   // 3. Continuing is a separate, dated, ticked choice.
