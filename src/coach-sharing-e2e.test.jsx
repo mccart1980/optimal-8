@@ -2,11 +2,28 @@
 // synthetic loopback service and its database. Fictional accounts only.
 import React from 'react';
 import {it,expect,vi,afterEach} from 'vitest';
-import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
+import {render,screen,fireEvent,cleanup,waitFor,within} from '@testing-library/react';
+import {webcrypto} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {createAccountAPI} from './account-api.js';
+import {createAccountSync} from './account-sync.js';
+import {createNativeStorage} from './native-storage.js';
+import {createNativeBackupDevice} from './native-backup-device.js';
+import {createAdaptiveAthleteStore} from './adaptive-storage.js';
+import {visibleTabs} from './revised-test-navigation.jsx';
 import {CoachSharingPanel,CoachRetainedPanel} from './coach-sharing-ui.jsx';
-afterEach(cleanup);
+const state=vi.hoisted(()=>({runtime:null}));
+vi.mock('./native-account-runtime.js',()=>({getNativeAccountRuntime:()=>state.runtime}));
+import App from './App.jsx';
+const originalStorage=window.storage;
+afterEach(()=>{cleanup();window.storage=originalStorage;state.runtime=null;vi.unstubAllGlobals();vi.unstubAllEnvs();vi.useRealTimers();localStorage.clear();});
+// Same private development flags and fictional phone as the existing whole-app coach test.
+function flags(){vi.stubEnv('DEV',true);vi.stubEnv('MODE','native');vi.stubEnv('VITE_FIGHTER_ADAPTIVE_CANDIDATE','true');vi.stubEnv('VITE_FIGHTER_COACH_DEV','true');vi.stubGlobal('crypto',webcrypto);vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(2026,11,31,12));}
+function phone(settings){let disk={'o8s-settings':JSON.stringify(settings),'o8s-migrated':'true','o8s-log':JSON.stringify({old:{sets:[{w:'20',r:'8',ok:true}]}})},auth=null;
+ const storage=createNativeStorage({async write({values={},remove=[]}){disk={...disk,...values};for(const k of remove)delete disk[k];}},disk);
+ window.storage=storage;return {storage,device:createNativeBackupDevice(storage),adaptiveStore:createAdaptiveAthleteStore(storage),vault:{async read(){return auth},async write(s){auth=s;},async clear(){auth=null;}},disk:()=>disk};
+}
+const settings={welcome:false,v12:true,v16:true,start:'2026-12-28',colours:'fighter',sound:false,season:{booked:false,spp:true},plans:[{from:'2026-12-28',made:'2026-12-28',inputs:{booked:false,spp:true}}]};
 
 async function startFictionalService(){
  const child=spawn(process.execPath,['--input-type=module','-e',String.raw`import {createLocalAccounts} from './accounts-dev/service.mjs';import {randomBytes} from 'node:crypto';const app=createLocalAccounts({encryptionKey:randomBytes(32),now:()=>Date.parse('2026-12-31T12:00:00Z')});process.stdout.write((await app.start())+'\n');process.on('SIGTERM',async()=>{await app.close();process.exit(0)});`],{cwd:process.cwd(),stdio:['ignore','pipe','pipe']});
@@ -78,5 +95,43 @@ it('an athlete sees what is shared, leaves, keeps the accepted programme private
   expect(await screen.findByText('No coach can see anything of yours right now.')).toBeTruthy();
   expect(screen.getByText(/Former team · You left the team on .* · 1 programme kept · Coach access: none\./)).toBeTruthy();
   expect(screen.queryByText('Kept Plan Team')).toBeNull();
+ }finally{await server.close();}
+},60000);
+
+it('same app: the real Coach Mode screen shows what is shared, then after the coach removes the athlete it shows the kept programme and offers no continuation',async()=>{
+ flags();const now=()=>Date.parse('2026-12-31T12:00:00Z'),server=await startFictionalService();
+ try{
+  const api=createAccountAPI({endpoint:server.endpoint,allowLoopback:true}),p=phone({...settings,athleteProfile:{age:30,experience:'some'}});
+  const controller=createAccountSync({api,...p,now,localToday:()=>'2026-12-31'}),athlete=(await controller.register('app-keep-athlete@example.invalid','synthetic long password',30)).account;
+  const coach=await api.register('app-keep-coach@example.invalid','synthetic long password',30),team=await api.coachCreateTeam(coach.token,'Fictional kept team'),inv=await api.coachInvite(coach.token,team.id,athlete.id);
+  await controller.coachAccept({invitation:inv.token,consent:true});const assignment=await api.coachAssign(coach.token,team.id,athlete.id,'plan-C-v1','2026-12-28');
+  await controller.coachAcceptAssignment(assignment.id);
+  state.runtime={controller,device:p.device};render(<App/>);await waitFor(()=>expect(screen.queryByText('LOADING…')).toBeNull());
+  fireEvent.click(within(visibleTabs()).getByRole('button',{name:'More'}));fireEvent.click(await screen.findByRole('button',{name:'Coach Mode'}));
+  const mode=await screen.findByTestId('coach-mode-panel'),m=within(mode);
+  await waitFor(()=>expect(m.getByRole('button',{name:'ATHLETE'})).toBeEnabled(),{timeout:5000});fireEvent.click(m.getByRole('button',{name:'ATHLETE'}));
+
+  // Live link: the athlete reads what the coach can see, through the real controller.
+  fireEvent.click(await m.findByRole('button',{name:'SEE WHAT I SHARE'},{timeout:5000}));
+  expect(await m.findByText(/Programmes: 1 accepted, 0 waiting for your decision/,{},{timeout:5000})).toBeTruthy();
+  expect(m.getByText(/Never shared with any coach: individual sets/)).toBeTruthy();
+  fireEvent.click(m.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'}));
+  expect(await m.findByText(/No kept programmes\./,{},{timeout:5000})).toBeTruthy();
+
+  // The coach removes the athlete. After a refresh the programme is listed as kept.
+  await api.coachRevoke(coach.token,team.id,athlete.id);
+  fireEvent.click(m.getByRole('button',{name:'REFRESH ACCESS'}));
+  await m.findByRole('button',{name:'SHOW PROGRAMMES I KEEP'},{timeout:5000});await waitFor(()=>expect(m.getByRole('button',{name:'REFRESH ACCESS'})).toBeEnabled(),{timeout:5000});
+  fireEvent.click(m.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'}));
+  expect(await m.findByText(/The coach removed you from the team on .* · Coach access: none/,{},{timeout:5000})).toBeTruthy();
+  // Policy unchanged: this build does not put a kept programme back on the calendar.
+  expect(m.getByText('Continuing a kept programme on your own is not switched on in this build.')).toBeTruthy();
+  expect(m.queryByRole('button',{name:'CONTINUE ON MY OWN'})).toBeNull();
+  fireEvent.click(m.getByRole('button',{name:'SEE WHAT I SHARE'}));
+  expect(await m.findByText('No coach can see anything of yours right now.',{},{timeout:5000})).toBeTruthy();
+  expect(m.getByText(/Former team · The coach removed you from the team on .* · 1 programme kept · Coach access: none\./)).toBeTruthy();
+  // No coach programme was written to the phone calendar, and the former coach got nothing back.
+  expect(JSON.stringify(p.disk())).not.toMatch(/coachSource|coachEndedFrom/);
+  await expect(api.coachAthleteWeek(coach.token,{team:team.id,athlete:athlete.id,week:'2026-12-28'})).rejects.toMatchObject({status:404});
  }finally{await server.close();}
 },60000);
