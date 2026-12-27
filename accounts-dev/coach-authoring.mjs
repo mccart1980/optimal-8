@@ -12,7 +12,7 @@ import { applyCoachEdits,validCoachEdits } from '../src/coach-adjustments.js';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 // Exact reachable immutable source commit containing the corrected shared
 // generator, before this provenance-only update. No mutable client source.
-const SOURCE='68039cb505bc2b66d58ef0c5f9a320df1921c9a1';
+const SOURCE='c74c1c22cb1690362ae2b1cd57d18479f82106c1';
 const library=new Set(parseLibrary(readFileSync(new URL('../exercise-library.md',import.meta.url),'utf8')).flatMap(e=>e.names.map(normName)));
 for(const e of ADAPTIVE_CATALOG)if(!library.has(normName(e.name)))throw Error('Coach generator has an unknown exercise: '+e.name);
 const fields=['start','adultConfirmed','standardTrainingConfirmed','days','minutes','priority','experience','equipment','combat'];
