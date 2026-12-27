@@ -1,0 +1,16 @@
+# Optimal Fighter same-app Athlete and Coach development candidate
+
+Both candidate branches now integrate into one local app checkout. This is not the public or private TestFlight release. The entry controls require native development mode, VITE_FIGHTER_ADAPTIVE_CANDIDATE=true and VITE_FIGHTER_COACH_DEV=true. The actual account endpoint is not configured in the shipping build. Tests use fictional local accounts and a loopback service.
+
+## Entry and daily experience
+- On the native welcome page a person can sign in and choose Coach, opening the coach dashboard directly without entering a fake athlete age, weight or gym plan. The chosen coach entry is remembered. A coach-only account's Today/Train/Progress/Food screen offers athlete setup, rather than a fictitious six-day programme.
+- A coach who also trains can enter Athlete mode through the same app. More has a dedicated Coach Mode page, and the coach page has My athlete training. Role navigation never clears private athlete history.
+- Athletes can accept a team invitation with explicit scope, select one exact accepted plan on a date, then separately confirm applying that full immutable prescription on their own phone. The actual dated local Today/Train calendar uses that plan. Existing records remain intact, and readiness/medical safeguards still govern exercise.
+- Coach roster sees consented team aliases, own accepted assignments and explicitly shared completed sessions; nutrition remains a separate consent. The app does not transmit athlete weights/health answers/food/notes to the coach. Verified access revocation stops the local coach calendar without silently selecting another plan.
+- Existing workouts, timer sound, manual backup and private programme data are not changed on the live site.
+
+## Evidence
+The same-app integration test starts a real local authenticated service as a separate Node child, uses an actual account controller and native durable-storage adapter with fictional data, opens More > Coach Mode, accepts a full registered plan, chooses its active date, explicitly applies it, opens actual Athlete Today and checks the persisted mapped assignment and intact prior logs. Separate tests prove coach-only cold launch does not show a fake gym schedule, and first-login Coach entry needs no athlete profile. Native setup, existing role UI, athlete entry, and the combined local account HTTP/native storage tests were run and passed. Remote full regression remains required before calling the development candidate tested end to end.
+
+## Release gates
+No paid or external backend, real users, public deployment, or App Store upload is authorized for this candidate. Before real coach/athlete access: secure production identity and transport, tenant-level authorization/audit, consent/data export/deletion/retention, cross-device access revocation, actual local date/timezone handling, professionally reviewed training and nutrition programme logic, tested accessibility and real iPhone timers/lock screen/audio. Coach assignments are the registered fictional test catalogue only; real individualized coach authoring/athlete integration still needs review. No promise to derive a person's exact physique from a photo; the existing optional private goal/photo and personal nutrition choices stay under athlete control.

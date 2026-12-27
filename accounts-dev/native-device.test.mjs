@@ -70,3 +70,50 @@ test("actual native backup adapter retains all training records; excludes device
   assert.equal((await api.getBackup(token)).revision,1); // local deletion did not delete the account
  }finally{await server.close();}
 });
+
+test('authenticated coach selection applies the exact complete plan to the actual native store, shares only completed summary and retains history on revoke',async()=>{
+ const {createAdaptiveAthleteStore}=await import('../src/adaptive-storage.js');
+ const {adaptivePlanIdentity}=await import('../src/adaptive-plan-identity.js');
+ const {logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession}=await import('../src/adaptive-records.js');
+ const today='2026-12-31',now=()=>Date.parse(today+'T12:00:00Z'),service=createLocalAccounts({encryptionKey:randomBytes(32),now}),endpoint=await service.start();
+ try{
+  const api=createAccountAPI({endpoint,allowLoopback:true});
+  const cp=phone(initial),ca=cp.boot(),coach=createAccountSync({api,...ca,now,localToday:()=>today});
+  const userInitial={...initial,'o8s-settings':encode({start:'2026-12-28',athleteProfile:{age:30,experience:'some'},season:{booked:false},welcome:false})};
+  const ap=phone(userInitial),aa=ap.boot(),adaptiveStore=createAdaptiveAthleteStore(aa.storage),athlete=createAccountSync({api,...aa,adaptiveStore,now,localToday:()=>today});
+  await coach.register('native-coach@example.invalid','synthetic long password');const user=(await athlete.register('native-athlete@example.invalid','synthetic long password')).account;
+  const team=await coach.coachCreateTeam('Fictional team'),invite=await coach.coachInvite({team:team.id,athlete:user.id});
+  await athlete.coachAccept({invitation:invite.token,consent:true});
+  const assignment=await coach.coachAssign({team:team.id,athlete:user.id,planRef:'plan-C-v1',effective:'2026-12-28'});
+  await athlete.coachAcceptAssignment(assignment.id);
+  const request={assignment:assignment.id,effective:today,confirmed:true};
+  await assert.rejects(athlete.coachApplyAssignmentLocal(request),/Select this assignment/);
+  await athlete.coachActivateAssignment(request);
+  await assert.rejects(athlete.coachApplyAssignmentLocal({...request,confirmed:false}),/Explicit/);
+  assert.deepEqual(await athlete.coachApplyAssignmentLocal(request),{status:'local-programme-saved',assignment:assignment.id,effective:today});
+  const saved=await adaptiveStore.read(),p=saved.ledger.plans[0],s=p.weeks[0].sessions.find(x=>x.date===today);
+  assert.equal(p.id,'athlete-local');assert.equal(p.coachSource.assignment,assignment.id);assert.equal(p.activeFrom,today);assert.equal(p.effective,'2026-12-28');
+  assert.equal(ap.disk()['o8s-log'],userInitial['o8s-log']);assert.equal((await athlete.checkRemote()).revision,0);
+  const snapshot=await aa.device.snapshot();assert.equal(snapshot.adaptiveLedger.ledger.plans[0].coachSource.manifestSha256,p.coachSource.manifestSha256);
+  const tampered=structuredClone(snapshot);tampered.adaptiveLedger.ledger.plans[0].weeks[1].sessions[0].blocks[0].effort.min=0;const priorDisk=ap.disk();await assert.rejects(aa.device.restoreAtomically(tampered,await aa.device.readMeta(),snapshot),/digest/);assert.deepEqual(ap.disk(),priorDisk);
+  // Synthetic actual record from the immutable prescribed body. Real app
+  // entry/clearance is separately exercised by the native App candidate tests.
+  let ledger={...saved.ledger,sessions:{[s.id]:{id:s.id,date:s.date,plan:adaptivePlanIdentity(p),readiness:'G',dose:{...s,actualDose:'normal'},sets:{},blocks:{},status:'started'}}};
+  for(const b of s.blocks){if(b.sets){for(let i=0;i<b.sets;i++)ledger=logAdaptiveSet(ledger,s.id,{exerciseId:b.id,index:i,kg:20,reps:b.reps?.[0]??null,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else ledger=logAdaptiveBlock(ledger,s.id,{exerciseId:b.id,seconds:b.minutes*60,completed:true});}
+  ledger=completeAdaptiveSession(ledger,s.id);await adaptiveStore.save(ledger,saved);
+  await assert.rejects(athlete.coachShareLocalCompletion({assignmentId:assignment.id,sessionId:s.id,confirmed:false}),/Explicit/);
+  assert.deepEqual(await athlete.coachShareLocalCompletion({assignmentId:assignment.id,sessionId:s.id,confirmed:true}),{saved:true});
+  const roster=await coach.coachRoster(team.id);assert.deepEqual(roster.members[0].completion,[{assignment:assignment.id,session:'plan-C-v1-'+today,day:today,completed:true}]);
+  assert.equal(JSON.stringify(roster).includes('manifestSha256'),false);assert.equal((await athlete.checkRemote()).revision,0);
+  assert.equal((await athlete.enableBackup(true)).status,'backed-up');
+  const onServer=await athlete.checkRemote();assert.equal(onServer.revision,1);
+  const otherPhone=phone(userInitial),other=otherPhone.boot(),otherStore=createAdaptiveAthleteStore(other.storage),otherController=createAccountSync({api,...other,adaptiveStore:otherStore,now,localToday:()=>today});
+  await otherController.signIn('native-athlete@example.invalid','synthetic long password');
+  assert.equal((await otherController.restoreRemote({revision:1,confirmed:true})).status,'restored');assert.deepEqual((await otherStore.read()).ledger,ledger);
+  assert.deepEqual(await athlete.coachRevoke({team:team.id,athlete:user.id}),{revoked:true});
+  const stopped=(await adaptiveStore.read()).ledger;assert.equal(stopped.plans[0].coachEndedFrom,today);assert.deepEqual(stopped.sessions,ledger.sessions);
+  assert.equal((await coach.coachRoster(team.id)).members.length,0);await assert.rejects(athlete.coachShareLocalCompletion({assignmentId:assignment.id,sessionId:s.id,confirmed:true}),/No complete/);
+  assert.equal(ap.disk()['o8s-log'],userInitial['o8s-log']);
+  assert.equal((await otherController.coachRefreshLocalAssignments()).status,'local-calendar-updated');const otherEnded=(await otherStore.read()).ledger;assert.equal(otherEnded.plans[0].coachEndedFrom,today);assert.deepEqual(otherEnded.sessions,ledger.sessions);
+ }finally{await service.close();}
+});

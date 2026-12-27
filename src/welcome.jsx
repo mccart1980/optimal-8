@@ -60,7 +60,7 @@ export function QuickStartGuide({onNavigate}){
   </div>)}</div>
  </section>;
 }
-export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl, onAdaptiveStart }) {
+export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl, onAdaptiveStart, onCoachStart }) {
   const native=import.meta.env.MODE==="native",total=native?6:4;
   const [step, setStep] = useState(0);
   const [profile,setProfile]=useState({start:st.start||currentMonday(),breaks:st.breaks||["09:00","12:30"],boxDays:st.boxDays||{},gymStartTime:st.gymStartTime||"",measurementMode:measurementMode(st)||"none"});
@@ -117,7 +117,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
                 const r = new FileReader(); r.onerror = () => setMsg("That file couldn't be read.");
                 r.onload = () => { try { const txt = String(r.result || ""), d = JSON.parse(txt); if (!d || typeof d !== "object" || !d.st) throw new Error("not a backup"); onRestore(txt); } catch (err) { setMsg("That file isn't a Fighter backup."); } };
                 r.readAsText(f); }} />
-            {accountRuntime?<><Btn c={C.ash} s={{width:"100%",marginTop:10}} on={()=>setAccountOpen(v=>!v)}>SIGN IN OR CREATE ACCOUNT</Btn>{accountOpen?<NativeAccountPanel runtime={accountRuntime}/>:null}</>:null}
+            {accountRuntime?<><Btn c={C.ash} s={{width:"100%",marginTop:10}} on={()=>setAccountOpen(v=>!v)}>{onCoachStart?"SIGN IN · ATHLETE OR COACH":"SIGN IN OR CREATE ACCOUNT"}</Btn>{accountOpen?<NativeAccountPanel runtime={accountRuntime} onCoachSelected={onCoachStart}/>:null}</>:null}
             {msg ? <Note c={C.oxide} s={{ textAlign: "center" }}>{msg}</Note> : null}
           </div>) : null}
 

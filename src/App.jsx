@@ -4595,6 +4595,7 @@ export default function App() {
     setFoodsRaw(await load(KEYS.foods, [])); setShopRaw(await load(KEYS.shop, {})); setTapeRaw(await load(KEYS.tape, [])); setEatRaw(await load(KEYS.eat, {}));
     setImDayRaw(await load(IM_KEYS.day, {})); setImSitRaw(await load(IM_KEYS.sit, []));
     setImHardRaw(await load(IM_KEYS.hard, [])); setImWkRaw(await load(IM_KEYS.wk, {}));
+    if(import.meta.env.DEV&&import.meta.env.MODE==="native"&&import.meta.env.VITE_FIGHTER_ADAPTIVE_CANDIDATE==="true"&&import.meta.env.VITE_FIGHTER_COACH_DEV==="true"&&st1.entryRole==="coach"&&!st1.welcome){setTab("more");setMoreSub("coach");setFocusRaw(false);setDayPageRaw(null);}
     setLoaded(true);
   })(); }, []);
 
@@ -4608,7 +4609,11 @@ export default function App() {
   const adaptiveLedger=adaptiveState.snapshot?.ledger;
   const adaptiveActive=adaptiveFlag&&!!adaptiveLedger?.plans.length;
   const adaptiveDayNow=adaptiveActive?adaptiveCalendarDay(adaptiveLedger,dayIso):null;
-  const coachController=adaptiveFlag&&import.meta.env.VITE_FIGHTER_COACH_DEV==="true"?getNativeAccountRuntime()?.controller:null;
+  const coachEntryFlag=adaptiveFlag&&import.meta.env.MODE==="native"&&import.meta.env.VITE_FIGHTER_COACH_DEV==="true";
+  const coachController=coachEntryFlag?getNativeAccountRuntime()?.controller:null;
+  const coachRoleOnly=coachEntryFlag&&st.entryRole==="coach"&&!st.athleteProfile;
+  const enterCoachMode=()=>{setSt({...st,entryRole:"coach",welcome:false});setTab("more");setMoreSub("coach");setFocusRaw(false);setDayPageRaw(null);};
+  const enterAthleteMode=()=>{setSt({...st,entryRole:"athlete",welcome:!st.athleteProfile});setTab("today");setMoreSub("menu");setDayPageRaw(null);setFocusRaw(false);};
   const coachAssignmentFingerprint=adaptiveLedger?.plans.map(p=>p.coachSource?.assignment||"").join(":")||"";
   useEffect(()=>{const p=adaptiveDayNow?.plan;if(adaptiveDayNow?.status==="coach-ended"&&p&&T.t?.restGroup?.startsWith("adaptive:"+p.id+"-v"+p.version+"-"))T.close();},[adaptiveDayNow?.status,adaptiveDayNow?.plan?.id,adaptiveDayNow?.plan?.version,T.t?.restGroup]);
   useEffect(()=>{
@@ -5040,7 +5045,7 @@ export default function App() {
   /* a row of MORE's list, opened */
   const openMorePage = (k) => { if (k === "week" || k === "season" || k === "docs") { setWeekSub(k); setMoreSub("plan"); } else setMoreSub(k); };
   const morePage = moreSub === "plan" ? weekSub : moreSub;
-  const moreTitle = morePage==="adaptive-athlete"?"Flexible training":morePage==="quickstart"?"Quick start":morePage==="profile"?"Athlete profile":morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
+  const moreTitle = morePage==="coach"?"Coach Mode":morePage==="adaptive-athlete"?"Flexible training":morePage==="quickstart"?"Quick start":morePage==="profile"?"Athlete profile":morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
   /* today's food and water, for the FOOD tab */
   const setTodayFday = (patch) => setFdays(Object.assign({}, fdays, { [dayIso]: Object.assign({}, fdays[dayIso], patch) }));
   const todayFuel = () => {
@@ -5249,8 +5254,9 @@ export default function App() {
           onRun={(k,profile) => { const from = profile?.start || defaultStart(), inputs = Object.assign({ booked: false }, FIGHT_DEFAULTS, { classic: false, spp: k === "spp" });
             setSt(Object.assign({}, st, profile ? {start:from,breaks:profile.breaks,boxDays:profile.boxDays,...(profile.gymStartTime!==undefined?{gymStartTime:profile.gymStartTime}:{}),...(profile.measurementMode?{measurementMode:profile.measurementMode}:{})} : {}, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
           alertsControl={import.meta.env.MODE==="native"?<NativeTimerAlertSettings/>:null}
-          onAdaptiveStart={adaptiveFlag?()=>{setSt(Object.assign({},st,{welcome:false}));openAdaptiveSetup();}:null}
-          onDone={() => setSt(Object.assign({}, st, { welcome: false }))} /> : null}
+          onAdaptiveStart={adaptiveFlag?()=>{setSt(Object.assign({},st,{welcome:false,...(coachEntryFlag?{entryRole:"athlete"}:{})}));openAdaptiveSetup();}:null}
+          onCoachStart={coachEntryFlag?enterCoachMode:null}
+          onDone={() => setSt(Object.assign({}, st, { welcome: false },coachEntryFlag?{entryRole:"athlete"}:{}))} /> : null}
       {T.t ? <TimerFull T={T} rounds={isRounds} fighter /> : null}
       {plates !== null && plates !== undefined ? <Plates kg={plates} onClose={() => setPlates(null)} /> : null}
       {proto ? <ProtoSheet id={proto} close={() => setProto(null)} /> : null}
@@ -5277,8 +5283,8 @@ export default function App() {
             {tab === "more" && moreSub !== "menu" ? (
               <button onClick={() => setMoreSub("menu")} aria-label="Back to More" style={{ width: 44, height: 44, marginLeft: -10, flexShrink: 0, borderRadius: 999, border: "none", background: "transparent", color: C.chalk, cursor: "pointer", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={24} w={2.6} /></button>) : null}
             <h1 data-testid="page-title" style={Object.assign({}, dsp, { margin: 0, fontSize: FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.15, color: C.chalk, overflowWrap: "anywhere" })}>
-              {tab === "today" ? (fighterTabs && dayPage==="GYM" ? "Train" : isToday ? "Today" : preHome ? "Starts " + fmtDate(weekDates[0]) : longDate(shownIso)) : tab === "more" ? moreTitle : (TABS.find((x) => x[0] === tab) || TABS[0])[1]}
-              {tab === "today" ? <span className="o8-sr" data-testid="app-title">{shortTitle(shown.week)}</span> : null}
+              {coachRoleOnly&&["today","track","food"].includes(tab)?"Athlete setup":tab === "today" ? (fighterTabs && dayPage==="GYM" ? "Train" : isToday ? "Today" : preHome ? "Starts " + fmtDate(weekDates[0]) : longDate(shownIso)) : tab === "more" ? moreTitle : (TABS.find((x) => x[0] === tab) || TABS[0])[1]}
+              {tab === "today"&&!coachRoleOnly ? <span className="o8-sr" data-testid="app-title">{shortTitle(shown.week)}</span> : null}
             </h1>
           </div>
           </div>
@@ -5288,9 +5294,10 @@ export default function App() {
       <div style={{ padding: "16px 16px 190px", paddingLeft: "max(16px, env(safe-area-inset-left))", paddingRight: "max(16px, env(safe-area-inset-right))", maxWidth: 640, margin: "0 auto" }}>
         {!loaded ? <Skeleton /> : (
           <Guard at={tab}>
-            {adaptiveFlag&&tab==="today"&&!adaptiveState.snapshot?<Note c={C.warn}>{adaptiveState.error||"Loading your flexible training records…"}</Note>:null}
-            {tab==="today"&&adaptiveActive?<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!headOpenOn(season,st.head,dayIso)} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} view={dayPage==="GYM"?"train":"today"}/>:null}
-            {tab === "today" && !adaptiveActive && (!adaptiveFlag||adaptiveState.snapshot) ? (
+            {coachRoleOnly&&["today","track","food"].includes(tab)?<Card><Lab>Your coach account</Lab><Note>You can manage your fighters without setting up your own training. If you also train, build your separate athlete profile here.</Note><Btn fill s={{width:"100%",marginBottom:8}} on={enterAthleteMode}>SET UP MY ATHLETE PROFILE</Btn><Btn s={{width:"100%"}} on={enterCoachMode}>OPEN COACH MODE</Btn></Card>:null}
+            {!coachRoleOnly&&adaptiveFlag&&tab==="today"&&!adaptiveState.snapshot?<Note c={C.warn}>{adaptiveState.error||"Loading your flexible training records…"}</Note>:null}
+            {!coachRoleOnly&&tab==="today"&&adaptiveActive?<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!headOpenOn(season,st.head,dayIso)} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} view={dayPage==="GYM"?"train":"today"}/>:null}
+            {tab === "today" && !coachRoleOnly && !adaptiveActive && (!adaptiveFlag||adaptiveState.snapshot) ? (
               <div>
                 {current.pre && !preHome ? <Card ac={C.brass}><Note c={C.brass} s={{ marginTop: 0 }}>Week 1 begins {fmtDate(current.row ? current.row.mon : monOf(current.macro, 1))}</Note></Card> : null}
                 {current.done ? <Card ac={C.moss}><Note c={C.moss} s={{ marginTop: 0 }}>{MODE.prep ? "PREP is over" : MODE.spp ? "The cycle is over" : MODE.trans ? "The two easy weeks are over" : "The camp is over"}</Note><Btn c={C.moss} fill s={{ marginTop: 8, width: "100%" }} on={() => openMore("settings")}>OPEN SETTINGS</Btn></Card> : null}
@@ -5312,16 +5319,16 @@ export default function App() {
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />
               </div>) : null}
-            {tab==="track"&&adaptiveActive?<><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/><Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn></>:null}
-            {tab === "track" && (!adaptiveFlag||adaptiveState.snapshot) && (!adaptiveActive||legacyProgress) ? <Track current={current} maxes={maxes} onSetMax={onSetMax} maxHist={maxHist} log={log} body={body} addBody={addBody} done={done} L={L} calis={calis} camp={MODE.camp} prog={progNow()}
+            {!coachRoleOnly&&tab==="track"&&adaptiveActive?<><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/><Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn></>:null}
+            {tab === "track" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && (!adaptiveActive||legacyProgress) ? <Track current={current} maxes={maxes} onSetMax={onSetMax} maxHist={maxHist} log={log} body={body} addBody={addBody} done={done} L={L} calis={calis} camp={MODE.camp} prog={progNow()}
               view={MODE.camp ? true : MODE.prep || MODE.trans ? "prep" : MODE.spp ? "spp" : false} title={headerTitle}
               rangeWeeks={rangeTestWeeks} rangeGet={rangeGet} moveWeeks={moveTestWeeks} moveGet={(k, id) => moveVal(log, k, id)} moveEnds={(log[END_KEY] || {}).ends} campRows={campRowsNow}
               sub={trackSub} setSub={(x) => { setTrackSub(x); setPhotoDate(null); }} st={st} morning={morning} photos={photos} setPhotos={setPhotos} fuel={fuelForDash} dateOf={dateOf}
               tape={tape} setTape={setTape} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} weightOn={!!wDay(dayIso)}
               dayIso={photoDate || dayIso} photoDay={photoDay} ergUnit={st.ergUnit || "w"}
               weekStats={weekStats} sessionEvidence={sessionEvidence} todayIso={dayIso} onWeigh={(kg) => { putMorning(dayIso, { kg }); toast("Weight saved · " + kg + " kg"); }} /> : null}
-            {tab==="food"&&adaptiveActive?<section aria-label="Flexible training nutrition"><Card><Lab>Today's training and fuel</Lab><Note>{adaptiveDayNow.trainingType==="gym-and-sport"?"Gym and combat training":adaptiveDayNow.trainingType==="sport"?"Combat training":adaptiveDayNow.trainingType==="gym"?"Gym training":adaptiveDayNow.trainingType==="rest"?"Rest day":"No active training date"}</Note>{!adaptiveFoodTarget?<><Note>No personalised budget is set for today. Your past food log is preserved.</Note><Btn s={{width:"100%"}} on={()=>{setTab("more");setMoreSub("physique");}}>SET UP MY NUTRITION</Btn></>:null}</Card>{<FoodToday fighter bud={{type:adaptiveFoodType,t:adaptiveFoodTarget,mode:"physique",adj:0,step:null,planDay:null,surplus:false,physique:st.physiqueGoal}} entries={eatToday} setEntries={setEatToday} mine={eat.foods||[]} setMine={xs=>setEat({...eat,foods:xs})} cook={cook} meals={mealList} now={nowM} recent={recentEats} usual={eat.usual||{}}/>}</section>:null}
-            {tab === "food" && (!adaptiveFlag||adaptiveState.snapshot) && !adaptiveActive ? (
+            {!coachRoleOnly&&tab==="food"&&adaptiveActive?<section aria-label="Flexible training nutrition"><Card><Lab>Today's training and fuel</Lab><Note>{adaptiveDayNow.trainingType==="gym-and-sport"?"Gym and combat training":adaptiveDayNow.trainingType==="sport"?"Combat training":adaptiveDayNow.trainingType==="gym"?"Gym training":adaptiveDayNow.trainingType==="rest"?"Rest day":"No active training date"}</Note>{!adaptiveFoodTarget?<><Note>No personalised budget is set for today. Your past food log is preserved.</Note><Btn s={{width:"100%"}} on={()=>{setTab("more");setMoreSub("physique");}}>SET UP MY NUTRITION</Btn></>:null}</Card>{<FoodToday fighter bud={{type:adaptiveFoodType,t:adaptiveFoodTarget,mode:"physique",adj:0,step:null,planDay:null,surplus:false,physique:st.physiqueGoal}} entries={eatToday} setEntries={setEatToday} mine={eat.foods||[]} setMine={xs=>setEat({...eat,foods:xs})} cook={cook} meals={mealList} now={nowM} recent={recentEats} usual={eat.usual||{}}/>}</section>:null}
+            {tab === "food" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && !adaptiveActive ? (
               <div>
 
                 {wt ? (() => { const wdx = wDay(dayIso); return wdx ? (
@@ -5361,20 +5368,21 @@ export default function App() {
                 {moreSub === "menu" ? (
                   <div data-testid="more-menu" className="fade">
                     {fighterTabs ? <>
-                      <Card s={{padding:0,overflow:"hidden"}}>
+                      {!coachRoleOnly?<Card s={{padding:0,overflow:"hidden"}}>
                         <div className="o8-fighter-hero o8-performance-hero" style={{padding:16}}>
                           <div className="o8-fighter-red" style={cap()}>TRAINING PROGRAMME</div>
                           <div style={Object.assign({},dsp,{fontSize:FS.title,fontWeight:800,color:C.chalk,marginTop:7})}>Plan your training</div>
-                          <div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,margin:"4px 0 15px"})}>{headerTitle}</div>
+                          <div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,margin:"4px 0 15px"})}>{adaptiveActive?"Flexible training programme":headerTitle}</div>
                           <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
-                            {(adaptiveActive?[]:MORE_ROWS.slice(0,2)).map(r=><button key={r[0]} onClick={()=>openMorePage(r[0])} aria-label={r[1]} style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:7,minHeight:94,padding:12,background:C.card2,border:"1px solid "+C.line,borderRadius:RAD.m,cursor:"pointer",color:C.accent,textAlign:"left"}}><span style={{display:"flex",width:"100%",justifyContent:"space-between"}}><Icon n={r[3]} size={25}/><Icon n="right" size={18}/></span><span style={Object.assign({},dsp,{fontSize:FS.body,color:C.chalk,fontWeight:800})}>{r[1]}</span><span style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash})}>{r[0]==="week"?"Daily sessions":"Phases & milestones"}</span></button>)}
+                            {(adaptiveActive||coachRoleOnly?[]:MORE_ROWS.slice(0,2)).map(r=><button key={r[0]} onClick={()=>openMorePage(r[0])} aria-label={r[1]} style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:7,minHeight:94,padding:12,background:C.card2,border:"1px solid "+C.line,borderRadius:RAD.m,cursor:"pointer",color:C.accent,textAlign:"left"}}><span style={{display:"flex",width:"100%",justifyContent:"space-between"}}><Icon n={r[3]} size={25}/><Icon n="right" size={18}/></span><span style={Object.assign({},dsp,{fontSize:FS.body,color:C.chalk,fontWeight:800})}>{r[1]}</span><span style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash})}>{r[0]==="week"?"Daily sessions":"Phases & milestones"}</span></button>)}
                           </div>
                         </div>
-                      </Card>
+                      </Card>:null}
                       <Card s={{padding:"4px 16px"}}>
-                        {adaptiveFlag?<NavRow icon="calendar" title="Flexible training" sub="Choose your real gym days, time and priority" on={openAdaptiveSetup}/>:null}
-                        {import.meta.env.MODE==="native"?<NavRow icon="body" title="Athlete profile" sub="Measurements, discipline, experience and category" on={()=>openMorePage("profile")}/>:null}
-                        {import.meta.env.MODE==="native"?<NavRow icon="body" title="Your physique" sub="Inspiration, training focus and personal nutrition" on={()=>openMorePage("physique")}/>:null}
+                        {coachEntryFlag?<NavRow icon="body" title="Coach Mode" sub="Manage your teams, fighters and their plans" on={enterCoachMode}/>:null}
+                        {adaptiveFlag&&!coachRoleOnly?<NavRow icon="calendar" title="Flexible training" sub="Choose your real gym days, time and priority" on={openAdaptiveSetup}/>:null}
+                        {import.meta.env.MODE==="native"&&!coachRoleOnly?<NavRow icon="body" title="Athlete profile" sub="Measurements, discipline, experience and category" on={()=>openMorePage("profile")}/>:null}
+                        {import.meta.env.MODE==="native"&&!coachRoleOnly?<NavRow icon="body" title="Your physique" sub="Inspiration, training focus and personal nutrition" on={()=>openMorePage("physique")}/>:null}
                         {import.meta.env.MODE==="native"?<NavRow icon="today" title="Quick start" sub="How to train, log food and use your timers" on={()=>openMorePage("quickstart")}/>:null}
                         {MORE_ROWS.slice(2).map((r,i)=><NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i===2} on={()=>openMorePage(r[0])}/>)}
                       </Card>
@@ -5409,6 +5417,7 @@ export default function App() {
                   setSelDay(null);setWeekPick(false);setTab("today");
                   if(title==="Train")toPage("GYM");else toHome();
                 }}/> : null}
+                {moreSub==="coach"&&coachEntryFlag?<><Btn s={{width:"100%",marginBottom:14}} on={enterAthleteMode}>MY ATHLETE TRAINING</Btn><NativeAccountPanel coachInitialMode="coach" canReplace={()=>!busyRef.current} onExportSafety={shareOrDownload}/></>:null}
                 {moreSub==="adaptive-athlete"&&adaptiveFlag?<>{adaptiveLedger?<AdaptiveAthleteSetup ledger={adaptiveLedger} athlete={st.athleteProfile} physiqueGoal={st.physiqueGoal} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)} busy={adaptiveState.busy} onCommit={async next=>{await adaptiveState.commit(next);setTab("today");setDayPageRaw(null);setSelDay(null);}}/>:<Note>{adaptiveState.error||"Loading your records…"}</Note>}</>:null}
                 {moreSub === "profile" && import.meta.env.MODE==="native" ? <AthleteIdentityEditor value={st.athleteProfile} onSave={athleteProfile=>setSt({...st,athleteProfile})}/> : null}
                 {moreSub === "physique" && import.meta.env.MODE==="native" ? <><PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/><PhysiqueAccessoryChoices key={JSON.stringify(st.physiqueGoal?.focus||[])} history={st.physiqueAccessoryHistory} goal={st.physiqueGoal} today={dayIso} adult={adultForGoal(st.athleteProfile)} onSave={physiqueAccessoryHistory=>setSt({...st,physiqueAccessoryHistory})}/></> : null}

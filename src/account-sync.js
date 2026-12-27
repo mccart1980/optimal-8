@@ -1,3 +1,5 @@
+import {appendSelectedCoachPlan,reconcileCoachAssignments} from './coach-local-activation.js';
+import {coachCompletionProjection} from './coach-completion-bridge.js';
 // Offline-first, explicit account binding. The server version is a compare-and-
 // swap guard, not a last-write-wins rule. All synced data starts as a durable
 // local snapshot. Retry the same operation after a lost response.
@@ -13,7 +15,7 @@ export async function snapshotFingerprint(snapshot){
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,"0")).join("");
 }
-export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now}){
+export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now,adaptiveStore=null,localToday=()=>{const d=new Date(now());return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}}){
   let serial=Promise.resolve();
   const run=fn=>{const job=serial.then(fn);serial=job.catch(()=>{});return job;};
   const say=(status,extra={})=>{const result={status,...extra};onStatus(result);return result;};
@@ -84,6 +86,53 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     disableBackup:()=>run(async()=>{const m=await meta();await device.writeMeta({...m,enabled:false});return say("off");}),
     syncNow:()=>run(sync),
     analyzeReference:async(request)=>{const {s}=await signedIn();return api.analyzeReference(s.token,request);},
+    // Coach operations use the same signed-in identity. No bearer tokens,
+    // private backups or athlete settings are passed to React components.
+    coachPlans:()=>run(async()=>{const {s}=await signedIn();return api.coachPlans(s.token);}),
+    coachTeams:()=>run(async()=>{const {s}=await signedIn();return api.coachTeams(s.token);}),
+    coachAlias:({team,alias,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.coachAlias(s.token,team,alias);}),
+    coachCreateTeam:name=>run(async()=>{const {s}=await signedIn();return api.coachCreateTeam(s.token,name);}),
+    coachInvite:({team,athlete})=>run(async()=>{const {s}=await signedIn();return api.coachInvite(s.token,team,athlete);}),
+    coachAccept:({invitation,consent})=>run(async()=>{if(consent!==true)throw Error("Explicit sharing consent required");const {s}=await signedIn();return api.coachAccept(s.token,invitation,consent);}),
+    coachRoster:team=>run(async()=>{const {s}=await signedIn();return api.coachRoster(s.token,team);}),
+    coachAssign:({team,athlete,planRef,effective})=>run(async()=>{const {s}=await signedIn();return api.coachAssign(s.token,team,athlete,planRef,effective);}),
+    coachAssignments:()=>run(async()=>{const {s}=await signedIn();return api.coachAssignments(s.token);}),
+    coachAcceptAssignment:assignment=>run(async()=>{const {s}=await signedIn();return api.coachAcceptAssignment(s.token,assignment);}),
+    coachActivateAssignment:({assignment,effective,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.coachActivateAssignment(s.token,assignment,effective);}),
+    coachLocalAvailable:!!adaptiveStore&&typeof device.readTrainingProfile==='function',
+    coachApplyAssignmentLocal:({assignment,effective,confirmed})=>run(async()=>{
+      requireConfirm(confirmed);if(!adaptiveStore||typeof device.readTrainingProfile!=='function')throw Error('Local coach programme support is unavailable.');
+      const {s}=await signedIn(),today=localToday(),current=await api.coachAssignments(s.token),a=current.assignments.find(x=>x.id===assignment);
+      const profile=await device.readTrainingProfile(today),snapshot=await adaptiveStore.read();
+      const next=await appendSelectedCoachPlan(snapshot.ledger,{...profile,assignment:a,choices:current.choices,activeFrom:effective,today,confirmed:true});
+      if(next!==snapshot.ledger)await adaptiveStore.save(next,snapshot);
+      const saved=await adaptiveStore.read(),last=saved.ledger.plans.at(-1);
+      if(last?.coachSource?.assignment!==assignment||last.activeFrom!==effective)throw Error('Local programme could not be verified.');
+      return {status:'local-programme-saved',assignment,effective};
+    }),
+    coachRefreshLocalAssignments:()=>run(async()=>{
+      if(!adaptiveStore)return {status:'unavailable'};
+      const {s}=await signedIn(),current=await api.coachAssignments(s.token),snapshot=await adaptiveStore.read();
+      const next=reconcileCoachAssignments(snapshot.ledger,current.assignments,{today:localToday(),verified:true,choices:current.choices});
+      if(next!==snapshot.ledger)await adaptiveStore.save(next,snapshot);
+      return {status:next===snapshot.ledger?'unchanged':'local-calendar-updated'};
+    }),
+    coachShareLocalCompletion:({assignmentId,sessionId,confirmed})=>run(async()=>{
+      requireConfirm(confirmed);if(!adaptiveStore)throw Error('Local history is unavailable.');
+      const {s}=await signedIn(),current=await api.coachAssignments(s.token),a=current.assignments.find(x=>x.id===assignmentId),snapshot=await adaptiveStore.read();
+      const record=snapshot.ledger.sessions[sessionId];if(!record||record.plan?.coachSource?.assignment!==assignmentId)throw Error('No matching durable workout record to share.');
+      const projection=coachCompletionProjection(a,record);return api.coachCompletion(s.token,projection);
+    }),
+    coachNutritionDay:({team,day})=>run(async()=>{const {s}=await signedIn();return api.coachNutritionDay(s.token,team,day);}),
+    coachNutritionMine:()=>run(async()=>{const {s}=await signedIn();return api.coachNutritionMine(s.token);}),
+    coachNutritionConsent:({team,consent,adultEligible})=>run(async()=>{if(consent!==true||adultEligible!==true)throw Error('Separate adult nutrition consent required');const {s}=await signedIn();return api.coachNutritionConsent(s.token,team);}),
+    coachNutritionRevoke:({team,athlete,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.coachNutritionRevoke(s.token,team,athlete);}),
+    coachNutritionView:({team,athlete})=>run(async()=>{const {s}=await signedIn();return api.coachNutritionView(s.token,team,athlete);}),
+    coachNutritionPropose:({team,athlete,dayType,effective,kcal,protein,carbs,fat})=>run(async()=>{const {s}=await signedIn();return api.coachNutritionPropose(s.token,{team,athlete,dayType,effective,kcal,protein,carbs,fat});}),
+    coachNutritionAccept:({target,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.coachNutritionAccept(s.token,target);}),
+    coachNutritionCheckin:({target,day,summary,share})=>run(async()=>{if(share!==true)throw Error('Confirm sharing only this optional summary');const {s}=await signedIn();return api.coachNutritionCheckin(s.token,{target,day,summary,share:true});}),
+    coachShareCompletion:({assignmentId,record,confirmed})=>run(async()=>{if(confirmed!==true)throw Error("Confirm sharing only session completion");const {s}=await signedIn();const a=(await api.coachAssignments(s.token)).assignments.find(x=>x.id===assignmentId);const projection=coachCompletionProjection(a,record);return api.coachCompletion(s.token,projection);}),
+    coachRevoke:({team,athlete})=>run(async()=>{const {s}=await signedIn(),result=await api.coachRevoke(s.token,team,athlete);if(adaptiveStore&&athlete===s.account.id){try{const current=await api.coachAssignments(s.token),snapshot=await adaptiveStore.read(),next=reconcileCoachAssignments(snapshot.ledger,current.assignments,{today:localToday(),verified:true,choices:current.choices});if(next!==snapshot.ledger)await adaptiveStore.save(next,snapshot);}catch{return {...result,localState:'refresh-required'};}}return result;}),
     checkRemote:()=>run(async()=>{const {s}=await signedIn();const r=await api.getBackup(s.token);return {revision:r.revision,updatedAt:r.updatedAt,hasBackup:!!r.snapshot};}),
     // A restore always needs a specific displayed revision and explicit action.
     // The device transaction must include a safety snapshot and sync metadata.

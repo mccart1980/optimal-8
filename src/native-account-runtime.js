@@ -2,6 +2,7 @@ import {createPhysiqueVisionFlow} from "./physique-vision.js";
 import {registerPlugin} from "@capacitor/core";
 import {createAccountAPI} from "./account-api.js";
 import {createAccountSync} from "./account-sync.js";
+import {createAdaptiveAthleteStore} from "./adaptive-storage.js";
 import {createNativeBackupDevice} from "./native-backup-device.js";
 let runtime=null;
 export const getNativeAccountRuntime=()=>runtime;
@@ -34,7 +35,8 @@ export function initNativeAccountRuntime(storage,endpoint=import.meta.env.VITE_F
  // contact an account host (or display fake cloud success) in that state.
  if(!endpoint)return null;
  const api=createAccountAPI({endpoint}),device=createNativeBackupDevice(storage),vault=createNativeVault();
- const controller=createAccountSync({api,device,vault,onStatus:result=>window.dispatchEvent(new CustomEvent("fighter-account-status",{detail:result}))});
+ const adaptiveStore=import.meta.env.DEV&&import.meta.env.VITE_FIGHTER_ADAPTIVE_CANDIDATE==="true"&&import.meta.env.VITE_FIGHTER_COACH_DEV==="true"?createAdaptiveAthleteStore(storage):null;
+ const controller=createAccountSync({api,device,vault,adaptiveStore,onStatus:result=>window.dispatchEvent(new CustomEvent("fighter-account-status",{detail:result}))});
  const stop=scheduleAccountBackups(controller,storage,device);
  const vision=visionPolicy?createPhysiqueVisionFlow({policy:visionPolicy,request:controller.analyzeReference}):null;
  runtime={controller,device,stop,vision};
