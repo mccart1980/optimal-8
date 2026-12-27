@@ -42,3 +42,18 @@ export function buildCoachDraft({actor,team,athlete,age,constraints,today}){
  return {plan:verifiedCoachManifest(plan),limited:!!focusDelivery(manifest)?.limited};
  }catch(e){throw problem(e.message);}
 }
+
+// Amend exactly one future visit in a currently selected accepted plan.
+// The existing calendar and every prior session body are retained; the
+// amendment is a separate immutable assignment with a new source/digest.
+export function buildCoachAmendment({actor,team,athlete,age,baseAssignment,basePlan,from,adjustment,reason}){
+ if(!Number.isInteger(age)||age<18||age>100||!basePlan?.manifest||!validCoachEdits([adjustment])||adjustment.date!==from||!['equipment','training-review','visit-workload','time'].includes(reason))throw problem('Choose one eligible future workout change and a reason.');
+ try{
+  const verified=verifiedCoachManifest(basePlan);
+  const edited=applyCoachEdits(verified.manifest,[adjustment],{age});
+  const id='amend-'+sha(JSON.stringify([actor,team,athlete,baseAssignment,verified.manifestSha256,from,Object.fromEntries(Object.entries(adjustment).sort()),reason])).slice(0,32);
+  const manifest={...edited,id,version:1,coachAmendment:{baseAssignment,baseRef:verified.ref,baseSourceCommit:verified.sourceCommit,baseManifestSha256:verified.manifestSha256,from,reason},weeks:edited.weeks.map(w=>({...w,sessions:w.sessions.map(s=>({...s,id:id+'-v1-'+s.date}))}))};
+  const plan={ref:id+'-v1',title:'Revised coaching programme',version:1,effective:manifest.effective,priority:manifest.profile.priority,days:manifest.profile.days,minutes:manifest.profile.minutes,sourceCommit:SOURCE,manifestSha256:sha(JSON.stringify(manifest)),manifest,sessions:manifest.weeks.flatMap(w=>w.sessions.map(s=>({...s,week:w.week})))};
+  return {plan:verifiedCoachManifest(plan),limited:!!focusDelivery(manifest)?.limited};
+ }catch(e){throw problem(e.message);}
+}

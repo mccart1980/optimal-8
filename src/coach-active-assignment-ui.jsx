@@ -3,7 +3,7 @@ import {Btn,Note,C,RAD} from './ui.jsx';
 const localDate=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 function endOf(start){const d=new Date(start+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+83);return d.toISOString().slice(0,10);}
 export function ActiveAssignmentChoice({assignment,choices=[],busy,onChoose,today=localDate()}){
- const id=assignment.id,minimum=today>assignment.effective?today:assignment.effective,maximum=endOf(assignment.effective);
+ const id=assignment.id,minimum=today>assignment.effective?today:assignment.effective,maximum=assignment.plan?.manifest?.coachAmendment?.from||endOf(assignment.plan?.effective||assignment.effective);
  const [open,setOpen]=useState(false),[start,setStart]=useState(minimum),[confirmed,setConfirmed]=useState(false);
  const latest=choices.filter(c=>c.effective<=today).at(-1);
  const upcoming=choices.filter(c=>c.effective>today&&c.assignment===id);

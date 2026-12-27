@@ -12,14 +12,19 @@ export function powerDelivery(plan){
  if(plan?.profile?.priority!=='power'||!Array.isArray(plan.weeks))return null;
  const loading=loadingWeeks(plan),blocks=plan.weeks.flatMap(w=>w.sessions.flatMap(s=>s.blocks)).filter(b=>b.kind==='power');
  const weeks=loading.filter(w=>blocksFor(w).some(b=>b.kind==='power')).length;
- const exposures=loading.map(w=>w.sessions.filter(s=>s.blocks.some(b=>b.kind==='power')).length),reps=loading.map(w=>sum(blocksFor(w),b=>b.kind==='power'?b.sets*(b.reps?.[1]||0)*(b.unilateral?2:1):0)),actual=' Actual explosive visits per loading week: '+range(exposures)+'; total prescribed quality repetitions: '+range(reps)+' (both sides counted where relevant).'+(blocks.some(b=>b.techniqueOnly)?' Includes low-impact movement-speed practice where prescribed.':'');
+ const explosive=b=>b.kind==='power'&&!b.techniqueOnly,practice=b=>b.kind==='power'&&b.techniqueOnly;
+ const visits=predicate=>loading.map(w=>w.sessions.filter(s=>s.blocks.some(predicate)).length);
+ const repetitions=predicate=>loading.map(w=>sum(blocksFor(w),b=>predicate(b)?b.sets*(b.reps?.[1]||0)*(b.unilateral?2:1):0));
+ const exposures=visits(explosive);
+ const actual=(blocks.some(explosive)?' Actual explosive visits per loading week: '+range(exposures)+'; prescribed quality repetitions: '+range(repetitions(explosive))+' (both sides counted where relevant).':'')+
+ (blocks.some(practice)?' Actual movement-speed practice visits per loading week: '+range(visits(practice))+'; prescribed practice repetitions: '+range(repetitions(practice))+' (both sides counted where relevant).':'');
  if(blocks.length&&blocks.every(b=>b.techniqueOnly))return {limited:true,blocks:blocks.length,weeks,text:'Explosive power: controlled low-impact movement-speed practice only. No loaded or jumping power measurement is implied. Review equipment and readiness before advanced power work.'+actual};
  if(blocks.length&&weeks===loading.length){const trained=plan.profile.experience!=='new',lowSport=lowSportFor(plan.profile),wantsTwo=plan.motionSafetySchema&&trained&&lowSport&&plan.profile.days.length>=4,limited=!!wantsTwo&&exposures.some(x=>x<2);
   return {limited,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks. Recovery weeks intentionally reduce the dose.`+actual+(limited?' Fewer than two distinct sessions fit the current schedule or equipment; review the emphasis.':'')};}
  if(blocks.length)return {limited:true,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks; some loading weeks have no dedicated power. Availability and hard-combat proximity limit this emphasis. Do not add missed work elsewhere.`+actual};
  const gear=plan.equipment||[],ball=gear.includes('medball')&&gear.includes('wall'),jump=plan.profile.experience!=='new'&&gear.includes('space')&&(!plan.motionSafetySchema||gear.includes('landing-ready')),fastStand=gear.includes('space')&&gear.includes('fast-stand-ready');
  const reason=(!ball&&!jump&&!fastStand)?'No medicine ball and a suitable wall, or confirmed pain-free movement ability, was selected for the available power exercises. You can review equipment and ability honestly, start a technique foundation, or choose another emphasis.':'The available training time and workload (including hard-combat proximity) do not leave room for dedicated power work.';
- return {limited:true,blocks:0,weeks:0,text:`No dedicated explosive power blocks are prescribed. ${reason} This plan uses the other suitable training work instead. Change your equipment, time or priority, or knowingly accept this limitation.`};
+ return {limited:true,blocks:0,weeks:0,text:`No dedicated explosive power blocks are prescribed. ${reason} This plan uses the other suitable training work instead. Change your equipment, time or priority before confirming a plan with this goal.`};
 }
 export function focusDelivery(plan){
  if(!plan?.profile?.priority||!Array.isArray(plan.weeks))return null;
@@ -28,7 +33,8 @@ export function focusDelivery(plan){
  if(!loading.length)return null;
  const weekly=loading.map(w=>{const blocks=blocksFor(w);return {
   strength:sum(blocks,b=>gymStrength(b)?b.sets||0:0),unloaded:sum(blocks,b=>gymStrength(b)&&b.unloaded?b.sets||0:0),
-  power:sum(blocks,b=>b.kind==='power'?b.sets||0:0),
+  power:sum(blocks,b=>b.kind==='power'&&!b.techniqueOnly?b.sets||0:0),
+  practice:sum(blocks,b=>b.kind==='power'&&b.techniqueOnly?b.sets||0:0),
   trunk:sum(blocks,b=>b.pattern==='trunk'&&['core','hold','carry'].includes(b.kind)?b.sets||0:0),
   visits:w.sessions.filter(s=>s.blocks.some(b=>gymStrength(b)&&!b.unloaded)).length,
   patterns:Object.fromEntries(foundational.map(p=>[p,sum(blocks,b=>gymStrength(b)&&b.pattern===p?b.sets||0:0)])),
@@ -44,7 +50,7 @@ export function focusDelivery(plan){
  const strengthDetail=kind==='strength'?` Actual strength visits: ${range(weekly.map(w=>w.visits))} (excluding unloaded-only technique); weekly squat ${range(weekly.map(w=>w.patterns.squat))}, hinge ${range(weekly.map(w=>w.patterns.hinge))}, push ${range(weekly.map(w=>w.patterns.push))}, pull ${range(weekly.map(w=>w.patterns.pull))} sets (including unloaded technique where prescribed).`:'';
  const physiqueDetail=kind==='physique'?' Direct exercise sets by pattern: chest '+range(weekly.map(w=>w.direct.chest))+', shoulders '+range(weekly.map(w=>w.direct.shoulders))+', arms '+range(weekly.map(w=>w.direct.arms))+', legs '+range(weekly.map(w=>w.direct.legs))+', trunk '+range(weekly.map(w=>w.direct.trunk))+'. Compound work is listed separately, not double-counted as individual muscle volume.':'';
  const engineDetail=kind==='engine'?' Dedicated interval visits: '+range(weekly.map(w=>w.intervalVisits))+' per loading week.':'';
- const stats=`Across ordinary loading weeks: ${range(weekly.map(w=>w.strength))} strength/accessory sets${weekly.some(w=>w.unloaded>0)?' (including unloaded technique)':''}, ${range(weekly.map(w=>w.power))} dedicated power sets, ${range(weekly.map(w=>w.easy))} min easy aerobic work, and ${range(weekly.map(w=>w.intervals))} min interval work per week (excluding recovery between intervals). Direct trunk work: ${range(weekly.map(w=>w.trunk))} sets per loading week. Outside combat is listed separately, not estimated as gym conditioning.`+strengthDetail+physiqueDetail+engineDetail;
+ const stats=`Across ordinary loading weeks: ${range(weekly.map(w=>w.strength))} strength/accessory sets${weekly.some(w=>w.unloaded>0)?' (including unloaded technique)':''}, ${range(weekly.map(w=>w.power))} dedicated explosive power sets${weekly.some(w=>w.practice>0)?', '+range(weekly.map(w=>w.practice))+' movement-speed practice sets':''}, ${range(weekly.map(w=>w.easy))} min easy aerobic work, and ${range(weekly.map(w=>w.intervals))} min interval work per week (excluding recovery between intervals). Direct trunk work: ${range(weekly.map(w=>w.trunk))} sets per loading week. Outside combat is listed separately, not estimated as gym conditioning.`+strengthDetail+physiqueDetail+engineDetail;
  if(kind==='power'){const result=powerDelivery(plan);return {...result,kind,limited:result.limited||!!restIssue||noTrunk,text:result.text+(restIssue?' '+restIssue:'')+(noTrunk?' Direct trunk work could not be scheduled in some loading weeks; do not add it to recovery-only days.':''),stats:stats+(missing.length?' Foundational movements missing in some loading weeks: '+missing.join(', ')+'.':'')};}
  const issues=restIssue?[restIssue]:[];if(noTrunk)issues.push('Direct trunk work could not be scheduled in some loading weeks; do not add it to recovery-only days.');
  if(['strength','physique','balanced','engine'].includes(kind)){
@@ -65,7 +71,7 @@ export function focusDelivery(plan){
  }
  const label={balanced:'Balanced performance',strength:'Strength',physique:'Physique',engine:'Engine / conditioning'}[kind]||'Training';
  const limited=issues.length>0;
- return {kind,limited,stats,text:`${label}: ${limited?issues.join(' ')+' Review these limits, change availability/equipment/priority or knowingly accept this constrained plan. ':''}${stats} These are prescribed exposures, not a guarantee of sufficient performance or physique change. Recovery weeks intentionally reduce the dose.`};
+ return {kind,limited,stats,text:`${label}: ${limited?issues.join(' ')+(focusGoalUnavailable(plan)?' Change availability/equipment/priority before confirming this goal. ':' Review these limits, change availability/equipment/priority or knowingly accept this constrained plan. '):''}${stats} These are prescribed exposures, not a guarantee of sufficient performance or physique change. Recovery weeks intentionally reduce the dose.`};
 }
 
 // A limited dose can be honestly reviewed, but an empty chosen goal cannot

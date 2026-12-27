@@ -132,3 +132,61 @@ test('authenticated coach selection applies the exact complete plan to the actua
   assert.equal((await otherController.coachRefreshLocalAssignments()).status,'local-calendar-updated');const otherEnded=(await otherStore.read()).ledger;assert.equal(otherEnded.plans[0].coachEndedFrom,today);assert.deepEqual(otherEnded.sessions,ledger.sessions);
  }finally{await service.close();}
 });
+
+test('future coach amendment preserves a started workout, original provenance and another athlete; review and selection required',async()=>{
+ const {createAdaptiveAthleteStore}=await import('../src/adaptive-storage.js');
+ const {adaptivePlanIdentity}=await import('../src/adaptive-plan-identity.js');
+ const {adaptivePlanForDate}=await import('../src/adaptive-plan-identity.js');
+ const {logAdaptiveSet}=await import('../src/adaptive-records.js');
+ const {coachEditableBlock}=await import('../src/coach-adjustments.js');
+ const today='2027-01-04',from='2027-01-07',now=()=>Date.parse(today+'T12:00:00Z'),service=createLocalAccounts({encryptionKey:randomBytes(32),now}),endpoint=await service.start();
+ try{
+  const api=createAccountAPI({endpoint,allowLoopback:true});
+  const make=()=>{const ph=phone({...initial,'o8s-settings':encode({start:today,athleteProfile:{age:30,experience:'some'},season:{booked:false},welcome:false})}),a=ph.boot(),adaptiveStore=createAdaptiveAthleteStore(a.storage);return {ph,adaptiveStore,controller:createAccountSync({api,...a,adaptiveStore,now,localToday:()=>today})};};
+  const c=make(),a=make(),b=make(),coach=c.controller,athlete=a.controller,other=b.controller;
+  await coach.register('amendment-coach@example.invalid','synthetic long password',30);
+  const aa=(await athlete.register('amendment-athlete-a@example.invalid','synthetic long password',30)).account,bb=(await other.register('amendment-athlete-b@example.invalid','synthetic long password',30)).account;
+  const team=(await coach.coachCreateTeam('Amendment fixture')).id;
+  for(const [member,f] of [[aa,athlete],[bb,other]]){const invite=await coach.coachInvite({team,athlete:member.id});await f.coachAccept({invitation:invite.token,consent:true});}
+  const constraints={start:today,adultConfirmed:true,standardTrainingConfirmed:true,days:['mon','thu'],minutes:{mon:90,thu:90},priority:'balanced',experience:'some',equipment:['barbell','rack','bench-adjustable','dumbbells','space'],combat:{mon:'none',tue:'none',wed:'none',thu:'none',fri:'none',sat:'none',sun:'none'}};
+  const assign=async(member,f)=>{const q={team,athlete:member.id,constraints},preview=await coach.coachPreviewAdaptive(q),p=await coach.coachProposeAdaptive({...q,reviewedDigest:preview.plan.manifestSha256,confirmed:true,acceptLimited:true});await f.coachAcceptAssignment(p.id);const r={assignment:p.id,effective:today,confirmed:true};await f.coachActivateAssignment(r);await f.coachApplyAssignmentLocal(r);return {id:p.id,plan:preview.plan};};
+  const base=await assign(aa,athlete);await assign(bb,other);
+  const otherBefore=await other.coachAssignments(),otherLedger=await b.adaptiveStore.read();
+  const before=await a.adaptiveStore.read(),p=before.ledger.plans[0],s=p.weeks[0].sessions.find(x=>x.date===today),first=s.blocks.find(x=>x.sets);
+  let ledger={...before.ledger,sessions:{[s.id]:{id:s.id,date:s.date,plan:adaptivePlanIdentity(p),readiness:'G',dose:{...s,actualDose:'normal'},sets:{},blocks:{},status:'started'}}};
+  ledger=logAdaptiveSet(ledger,s.id,{exerciseId:first.id,index:0,kg:20,reps:first.reps?.[0]??null,seconds:first.holdSeconds??null,distanceM:first.distanceM??null,completed:true});
+  await a.adaptiveStore.save(ledger,before);
+  const beforeChange=await a.adaptiveStore.read(),choicesBefore=(await athlete.coachAssignments()).choices;
+  const q={team,athlete:aa.id,from};const loaded=await coach.coachAmendmentBase(q);assert.equal(loaded.assignment,base.id);
+  const session=loaded.plan.sessions.find(x=>x.date===from),block=session.blocks.find(x=>x.sets>1&&coachEditableBlock(session,x));assert.ok(block);
+  const request={...q,baseAssignment:base.id,adjustment:{date:from,exerciseId:block.id,delta:-1},reason:'visit-workload'};
+  await assert.rejects(coach.coachAmendmentBase({...q,from:today}),/future workout/i);
+  await assert.rejects(coach.coachPreviewAmendment({...request,athlete:bb.id}),/selected programme changed/i);
+  await assert.rejects(coach.coachPreviewAmendment({...request,privateNote:'synthetic'}),/scoped future/);
+  const preview=await coach.coachPreviewAmendment(request),amended=preview.plan;
+  assert.deepEqual(amended.manifest.coachAmendment,{baseAssignment:base.id,baseRef:base.plan.ref,baseSourceCommit:base.plan.sourceCommit,baseManifestSha256:base.plan.manifestSha256,from,reason:'visit-workload'});
+  const omitId=x=>{const {id,...rest}=x;return rest;};
+  for(const old of base.plan.sessions){const next=amended.sessions.find(x=>x.date===old.date);if(old.date===from){assert.equal(next.blocks.find(x=>x.id===block.id).sets,block.sets-1);assert.equal(next.blocks.find(x=>x.id===block.id).restSeconds,block.restSeconds);assert.ok(next.plannedMinutes<old.plannedMinutes);assert.deepEqual(next.blocks.filter(x=>x.id!==block.id),old.blocks.filter(x=>x.id!==block.id));}else assert.deepEqual(omitId(next),omitId(old));}
+  const reviewed={...request,confirmed:true,acceptLimited:true,reviewedDigest:amended.manifestSha256};
+  await assert.rejects(coach.coachProposeAmendment({...reviewed,reviewedDigest:base.plan.manifestSha256}),/reviewed amendment changed/i);
+  const proposed=await coach.coachProposeAmendment(reviewed),transition={assignment:proposed.id,effective:from,confirmed:true};
+  assert.deepEqual((await athlete.coachAssignments()).choices,choicesBefore);
+  await assert.rejects(athlete.coachActivateAssignment(transition),/accept the verified/i);
+  await athlete.coachAcceptAssignment(proposed.id);
+  assert.deepEqual((await athlete.coachAssignments()).choices,choicesBefore);
+  await assert.rejects(athlete.coachActivateAssignment({...transition,effective:today}),/valid start date/i);
+  await assert.rejects(athlete.coachApplyAssignmentLocal(transition),/select this assignment/i);
+  await athlete.coachActivateAssignment(transition);
+  assert.deepEqual(await a.adaptiveStore.read(),beforeChange);
+  await athlete.coachApplyAssignmentLocal(transition);
+  const after=(await a.adaptiveStore.read()).ledger;
+  assert.deepEqual(after.sessions,ledger.sessions);
+  assert.equal(after.plans[0].coachSource.assignment,base.id);
+  assert.equal(after.plans[1].coachSource.assignment,proposed.id);
+  assert.equal(adaptivePlanForDate(after,today).version,p.version);
+  assert.equal(adaptivePlanForDate(after,from).version,p.version+1);
+  assert.equal(after.plans[1].weeks[0].sessions.find(x=>x.date===from).blocks.find(x=>x.id===block.id).sets,block.sets-1);
+  assert.deepEqual(await other.coachAssignments(),otherBefore);assert.deepEqual(await b.adaptiveStore.read(),otherLedger);
+  await assert.rejects(coach.coachPreviewAmendment(request),/selected programme changed/i);
+ }finally{await service.close();}
+});

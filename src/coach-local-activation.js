@@ -32,7 +32,7 @@ export async function appendSelectedCoachPlan(ledger,{assignment,choices,activeF
  const selected=Array.isArray(choices)&&choices.find(c=>c.effective===activeFrom&&c.assignment===assignment.id);
  if(!selected)throw Error('Select this assignment for that date in Coach Mode first.');
  const plan=verifiedCoachManifest(assignment.plan),remote=plan.manifest;
- if(!/^[a-f0-9]{40}$/.test(plan.sourceCommit)||activeFrom<remote.effective||activeFrom>plus(remote.effective,83))throw Error('Select a date inside the verified assigned programme.');
+ if(!/^[a-f0-9]{40}$/.test(plan.sourceCommit)||activeFrom<remote.effective||activeFrom>plus(remote.effective,83)||remote.coachAmendment&&activeFrom!==remote.coachAmendment.from)throw Error('Select a date inside the verified assigned programme.');
  await verifyCoachDigest(remote,plan.manifestSha256);
  const rank={new:0,some:1,experienced:2};
  if(rank[athlete.experience]===undefined||rank[athlete.experience]<rank[remote.profile.experience])throw Error('This assigned programme requires a training experience review.');

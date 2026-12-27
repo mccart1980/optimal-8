@@ -55,9 +55,14 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
   if(p.phasePolicy!==undefined&&p.phasePolicy!==1)fail();
  if(p.noviceBarbellSchema!==undefined&&p.noviceBarbellSchema!==1)fail();
  if(p.coachAdjustments!==undefined&&(!validCoachEdits(p.coachAdjustments)||p.coachAdjustments.some(e=>!p.weeks.some(w=>w?.phase!=='recovery'&&Array.isArray(w?.sessions)&&w.sessions.some(s=>s?.date===e.date&&Array.isArray(s.blocks)&&s.blocks.some(b=>b?.id===(e.replacement||e.exerciseId)))))))fail();
+ if(p.coachAmendment!==undefined){const a=p.coachAmendment;
+  if(!obj(a)||Object.keys(a).sort().join(',')!=='baseAssignment,baseManifestSha256,baseRef,baseSourceCommit,from,reason'||typeof a.baseAssignment!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(a.baseAssignment)||typeof a.baseRef!=='string'||!/^[-a-zA-Z0-9_]{1,80}$/.test(a.baseRef)||!/^[a-f0-9]{40}$/.test(a.baseSourceCommit)||!/^[a-f0-9]{64}$/.test(a.baseManifestSha256)||!date(a.from)||a.from<p.effective||a.from>add(p.effective,83)||!['equipment','training-review','visit-workload','time'].includes(a.reason)||!Array.isArray(p.coachAdjustments)||p.coachAdjustments.length!==1||p.coachAdjustments[0].date!==a.from)fail();
+ }
+
   if(p.equipment!==undefined&&(!Array.isArray(p.equipment)||new Set(p.equipment).size!==p.equipment.length||p.equipment.some(e=>!equipmentIds.includes(e))))fail();
   if(p.coachSource!==undefined){const c=p.coachSource,uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
    if(syntheticOnly||!obj(c)||Object.keys(c).sort().join(',')!=='assignment,manifestSha256,ref,remoteEffective,remoteId,remoteVersion,sourceCommit,team'||!uuid(c.assignment)||!uuid(c.team)||!/^[-a-zA-Z0-9_]{1,64}$/.test(c.remoteId)||!integer(c.remoteVersion,1,100)||c.ref!==c.remoteId+'-v'+c.remoteVersion||c.remoteEffective!==p.effective||!/^[a-f0-9]{64}$/.test(c.manifestSha256)||!/^[a-f0-9]{40}$/.test(c.sourceCommit)||!date(p.activeFrom)||p.activeFrom<p.effective||p.activeFrom>add(p.effective,83))fail();
+   if(p.coachAmendment&&p.activeFrom!==p.coachAmendment.from)fail();
    if(p.coachEndedFrom!==undefined&&(!date(p.coachEndedFrom)||p.coachEndedFrom<p.activeFrom))fail();
   }else if(p.activeFrom!==undefined||p.coachEndedFrom!==undefined)fail();
   if(previous?(p.id!==previous.id||p.version!==previous.version+1||adaptiveActiveFrom(p)<=adaptiveActiveFrom(previous)):p.version!==1)fail();

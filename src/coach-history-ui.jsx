@@ -9,7 +9,7 @@ const captions={
 const days={mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'};
 const dateOf=t=>new Date(t).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});
 function detailText(d={}){
- if(d.ref)return [d.priority,d.effective?'From '+d.effective:null,d.days?.map(x=>days[x]||x).join(', '),d.sessionCount!=null?d.sessionCount+' visits':null,d.adjustments?.length?d.adjustments.map(e=>e.date+': '+e.exerciseId+(e.delta?' '+(e.delta>0?'+1':'−1')+' set':' → '+e.replacement)).join('; '):null].filter(Boolean).join(' · ');
+ if(d.ref)return [d.priority,d.effective?'From '+d.effective:null,d.days?.map(x=>days[x]||x).join(', '),d.sessionCount!=null?d.sessionCount+' visits':null,d.amendment?'Future revision from '+d.amendment.from+' ('+d.amendment.reason.replace(/-/g,' ')+')':null,d.adjustments?.length?d.adjustments.map(e=>e.date+': '+e.exerciseId+(e.delta?' '+(e.delta>0?'+1':'−1')+' set':' → '+e.replacement)).join('; '):null].filter(Boolean).join(' · ');
  if(typeof d.kcal==='number')return [d.dayType==='training'?'Training day':'Rest day',d.effective,d.kcal+' kcal',d.protein+'g protein',d.carbs+'g carbs',d.fat+'g fat'].join(' · ');
  return '';
 }

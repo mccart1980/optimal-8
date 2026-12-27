@@ -57,3 +57,12 @@ it('low-impact fast intent is an explicit capability, not an assumed novice jump
  expect(focusDelivery(p)).toMatchObject({limited:true,text:expect.stringContaining('low-impact')});
  expect(blocks(p.weeks[0]).every(b=>b.id!=='broad-jump')).toBe(true);
 });
+
+it('does not call movement-speed practice an explosive visit or ask acceptance of a blocked zero-power goal',()=>{
+ const low=createAdaptivePrescription(raw({priority:'power',experience:'new',equipment:['space','fast-stand-ready'],days:['mon','thu'],minutes:60}));
+ expect(focusDelivery(low).text).toMatch(/Actual movement-speed practice visits/);
+ expect(focusDelivery(low).text).not.toMatch(/Actual explosive visits/);
+ const zero=createAdaptivePrescription(raw({priority:'power',experience:'new',equipment:['space'],days:['mon','thu'],minutes:30}));
+ expect(focusDelivery(zero).text).toMatch(/No dedicated explosive power/);
+ expect(focusDelivery(zero).text).not.toMatch(/knowingly accept/);
+});

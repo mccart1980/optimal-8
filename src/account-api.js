@@ -59,6 +59,9 @@ export function createAccountAPI({endpoint,fetcher=fetch,allowLoopback=false}={}
     coachPerformanceShare:(token,projection)=>call("/v1/coach/performance-share","POST",projection,token),
     coachPerformanceRevoke:(token,projection)=>call("/v1/coach/performance-revoke","POST",projection,token),
     coachPerformanceWeek:(token,request)=>call("/v1/coach/performance-week","POST",request,token),
+    coachAmendmentBase:(token,request)=>call("/v1/coach/amendment-base","POST",request,token),
+    coachPreviewAmendment:(token,request)=>call("/v1/coach/preview-amendment","POST",request,token),
+    coachProposeAmendment:(token,request)=>call("/v1/coach/propose-amendment","POST",request,token),
     coachRevoke:(token,team,athlete)=>call("/v1/coach/revoke","POST",{team,athlete},token),
   };
 }
