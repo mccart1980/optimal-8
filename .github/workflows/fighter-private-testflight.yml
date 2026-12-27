@@ -1,3 +1,4 @@
+# Fresh Build 4 signing run: new run ID, new ephemeral key/CSR, new exact profile names. Prior run expired; never reuse its artifacts.
 # Optimal Fighter lower-privilege private TestFlight, 25 December 2026
 # Do not commit or run until owner-only protected environment exists, branch restriction validated,
 # explicit approval for using existing Developer team key is confirmed, and the unsigned device archive is verified on this runner before any secrets are used.
