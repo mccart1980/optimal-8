@@ -3,7 +3,7 @@
 import {emptyAdaptiveLedger} from './adaptive-ledger.js';
 export const ADAPTIVE_DEV_KEY='optimal-fighter-dev-adaptive-v1';
 export {validateAdaptiveLedger} from './adaptive-backup-schema.js';
-import {validateAdaptiveLedger} from './adaptive-backup-schema.js';
+import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup,validateAdaptiveLedger} from './adaptive-backup-schema.js';
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const integer=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 const fail=()=>{throw Error('Invalid adaptive workout records; the saved copy has not been replaced.');};
@@ -19,4 +19,29 @@ export function currentAdaptiveDevStore(){
  const storage=window.storage;
  if(typeof storage?.transaction==='function')return createAdaptiveDevStore(storage);
  return createAdaptiveDevStore({async get(key){const value=window.localStorage.getItem(key);return value===null?null:{key,value};},async set(key,value){window.localStorage.setItem(key,value);}});
+}
+
+
+// Actual athlete-key candidate. Fail closed without the native transactional
+// adapter. A restore/reset and a pending workout write must share one queue;
+// a revision number alone cannot detect a same-revision restored backup.
+export function createAdaptiveAthleteStore(storage){
+ if(typeof storage?.compareAndSet!=='function'||typeof storage?.get!=='function')throw Error('Adaptive plans require durable native storage.');
+ const read=async()=>{
+  const r=await storage.get(ADAPTIVE_ATHLETE_KEY),token=r?.value??null;
+  if(token===null||token==='null')return {revision:0,ledger:emptyAdaptiveLedger(),token};
+  if(typeof token!=='string'||token.length>12_000_000)fail();
+  const e=validateAdaptiveBackup(JSON.parse(token));
+  return {revision:e.revision,ledger:e.ledger,token};
+ };
+ return {read,async save(next,previous){
+  if(!previous||!integer(previous.revision,0,999999)||!(previous.token===null||typeof previous.token==='string'))throw Error('Read saved records before writing.');
+  const old=previous.token===null||previous.token==='null'?0:validateAdaptiveBackup(JSON.parse(previous.token)).revision;
+  if(old!==previous.revision)throw Error('Saved record revision mismatch.');
+  const ledger=JSON.parse(JSON.stringify(next)), e={schema:1,revision:old+1,ledger};
+  validateAdaptiveBackup(e);
+  const token=JSON.stringify(e);
+  await storage.compareAndSet(ADAPTIVE_ATHLETE_KEY,previous.token,token);
+  return {revision:e.revision,ledger,token};
+ }};
 }

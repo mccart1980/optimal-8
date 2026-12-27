@@ -46,3 +46,14 @@ describe("native record transactions",()=>{
     expect(await a.get("o8s-notes")).toBeNull();
   });
 });
+
+it("serializes compare-and-set with all native restores and deletes",async()=>{
+ const d=device({key:"old"}),a=createNativeStorage(d.bridge,d.snapshot());
+ const restore=a.setMany({key:"restored",other:"unchanged"});
+ const stale=a.compareAndSet("key","old","stale");
+ await restore;await expect(stale).rejects.toThrow(/changed/);
+ expect(d.snapshot()).toEqual({key:"restored",other:"unchanged"});
+ await a.compareAndSet("key","restored","new");expect(d.snapshot().key).toBe("new");
+ await a.delete("key");await expect(a.compareAndSet("key","new","no")).rejects.toThrow(/changed/);
+ await a.compareAndSet("key",null,"first");expect(d.snapshot().key).toBe("first");
+});

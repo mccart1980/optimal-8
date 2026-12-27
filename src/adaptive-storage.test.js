@@ -25,3 +25,27 @@ it('accepts every supported schedule frequency and priority with normal, reduced
   for(const readiness of ['G','Y','R']){const x=beginAdaptiveSession(l,input.start,{today:input.start,readiness,cleared:true});expect(validateAdaptiveLedger(x,{syntheticOnly:true})).toBe(x);}
  }
 });
+
+it('writes the actual candidate athlete key atomically and rejects stale snapshots after restore, even at identical revision',async()=>{
+ const {createAdaptiveAthleteStore}=await import('./adaptive-storage.js');
+ const {ADAPTIVE_ATHLETE_KEY}=await import('./adaptive-backup-schema.js');
+ let disk={'o8s-log':'{"legacy":"keep"}'},failNext=false;
+ const bridge={async write({values={},remove=[]}){if(failNext){failNext=false;throw Error('interrupted');}disk={...disk,...values};for(const key of remove)delete disk[key];}};
+ const native=createNativeStorage(bridge,disk),store=createAdaptiveAthleteStore(native);
+ const candidate=appendAdaptivePlan(emptyAdaptiveLedger(),{...input,id:'fixture-athlete'}, {today:input.start,confirmed:true});
+ const empty=await store.read();expect(empty.revision).toBe(0);
+ await expect(store.save(plan(),empty)).rejects.toThrow(); // preview cannot become real history
+ const first=await store.save(candidate,empty);expect(first.revision).toBe(1);
+ const fresh=await createAdaptiveAthleteStore(createNativeStorage(bridge,disk)).read();expect(fresh.ledger).toEqual(candidate);
+ const alternate=appendAdaptivePlan(emptyAdaptiveLedger(),{...input,id:'fixture-athlete',priority:'power'}, {today:input.start,confirmed:true});
+ await native.setMany({[ADAPTIVE_ATHLETE_KEY]:JSON.stringify({schema:1,revision:1,ledger:alternate})});
+ await expect(store.save(candidate,first)).rejects.toThrow(/changed/);
+ expect((await store.read()).ledger).toEqual(alternate);
+ const next=await store.read();failNext=true;await expect(store.save(candidate,next)).rejects.toThrow(/interrupted/);
+ expect((await store.read()).ledger).toEqual(alternate);
+ const race=await Promise.allSettled([store.save(candidate,next),store.save(alternate,next)]);expect(race.map(x=>x.status)).toEqual(['fulfilled','rejected']);
+ expect(disk['o8s-log']).toBe('{"legacy":"keep"}');
+ await native.setMany({[ADAPTIVE_ATHLETE_KEY]:'null'});expect((await store.read()).revision).toBe(0);
+ await expect(store.save(candidate,next)).rejects.toThrow(/changed/);
+ expect(()=>createAdaptiveAthleteStore({get:async()=>null,set:async()=>{}})).toThrow(/durable/);
+});

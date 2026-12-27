@@ -6,8 +6,9 @@ export function createNativeStorage(bridge, initial = {}) {
   let records = Object.assign(Object.create(null), initial);
   let pending = Promise.resolve();
   const listeners=new Set();
-  const enqueue = (change) => {
+  const enqueue = (change, guard = null) => {
     const job = pending.then(async () => {
+      if (guard && !guard()) throw Error("Saved records changed. Reload before trying again.");
       await bridge.write(change);
       for (const [key,value] of Object.entries(change.values || {})) records[key] = value;
       for (const key of change.remove || []) delete records[key];
@@ -24,6 +25,12 @@ export function createNativeStorage(bridge, initial = {}) {
     subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener);},
     transaction(values={},remove=[]){return enqueue({values:Object.fromEntries(Object.entries(values).map(([k,v])=>[k,String(v)])),remove:[...remove]});},
     set(key,value) { return enqueue({values:{[key]:String(value)}}); },
+    compareAndSet(key,expected,value) {
+      // The comparison shares the same native queue as all restores/deletes.
+      // Compare actual bytes, not just a revision that a restored backup may reuse.
+      if (expected!==null && typeof expected!=="string") return Promise.reject(Error("Invalid saved record token"));
+      return enqueue({values:{[key]:String(value)}},()=> (Object.hasOwn(records,key) ? records[key] : null)===expected);
+    },
     delete(key) { return enqueue({remove:[key]}); },
     setMany(values) {
       // Own immutable copy: callers may change the object while a write waits.
