@@ -1,0 +1,36 @@
+import Foundation
+func require(_ p: @autoclosure () -> Bool, _ message: String) {
+    if !p() { fatalError(message) }
+}
+let id = UUID()
+let zero = MotionVector(x:0,y:0,z:0)
+let upZ = MotionVector(x:0,y:0,z:1)
+let downZ = MotionVector(x:0,y:0,z:-1)
+let upX = MotionVector(x:1,y:0,z:0)
+let downX = MotionVector(x:-1,y:0,z:0)
+var ledger = WristMotionReceiptLedger(trial:id,wrist:.left,workingHand:.left,startUptime:100)
+func packet(_ t: Double, _ receipt: Double, _ g: MotionVector=downZ, _ a: MotionVector=upZ, _ r: MotionVector=upZ, _ trial:UUID=id) -> MotionReceipt {
+    MotionReceipt(trial:trial,sensorSeconds:t,receivedUptime:receipt,gravityG:g,userAccelerationG:a,rotationRadiansPerSecond:r)
+}
+require(ledger.current(at:100)==nil,"No invented initial data")
+require(ledger.ingest(packet(5,100.01)),"Valid")
+require(abs(ledger.last!.upwardAccelerationMps2-9.80665)<0.0001,"Gravity Z projection")
+require(ledger.ingest(packet(5.02,100.03,downX,upX,upX)),"Rotated")
+require(abs(ledger.last!.upwardAccelerationMps2-9.80665)<0.0001,"Same upward component after rotation")
+require(abs(ledger.last!.upwardRotationRadiansPerSecond-1)<0.0001,"Up-axis rotation")
+require(ledger.ingest(packet(5.04,100.05,downZ,zero,zero)),"Stationary")
+require(ledger.last!.upwardAccelerationMps2==0,"Zero is genuine observation")
+require(!ledger.ingest(packet(5.04,100.06)),"Duplicate sensor")
+require(!ledger.ingest(packet(5.03,100.07)),"Backwards sensor")
+require(!ledger.ingest(packet(5.06,100.02)),"Backwards receipt")
+require(!ledger.ingest(packet(5.06,100.08,zero)),"Invalid gravity")
+require(!ledger.ingest(packet(5.06,100.09,downZ,MotionVector(x:.nan,y:0,z:0))),"Invalid acceleration")
+require(!ledger.ingest(packet(5.06,100.10,downZ,upZ,upZ,UUID())),"Other trial")
+require(ledger.ingest(packet(5.11,100.12)),"Gap valid as a new segment")
+require(ledger.gaps==1 && abs(ledger.observedSeconds-0.04)<0.001,"Gap excluded")
+require(!ledger.ingest(packet(5.13,100.50)),"Growing receipt backlog")
+require(ledger.current(at:100.13) != nil && ledger.current(at:100.5)==nil,"Fresh then stale")
+require(!ledger.ingest(packet(25,120)),"Bounded expiry")
+ledger.end()
+require(ledger.current(at:100.13)==nil && !ledger.ingest(packet(5.13,100.14)),"End rejects delayed receipt")
+print("PASS: wrist motion receipt, vertical projection, gap, stale, invalid, expiry and trial isolation fixtures; no velocity calculation.")

@@ -36,5 +36,7 @@
 	<string>Apple requires workout permission for the live diagnostic. Fighter ends and discards the workout instead of saving it.</string>
 	<key>NSNearbyInteractionUsageDescription</key>
 	<string>Start an explicitly armed paired iPhone and Watch range diagnostic. This is a test of distance availability and does not store locations or training records.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Read Watch wrist motion during an explicitly started twenty-second foreground diagnostic. No bar speed or training data is saved.</string>
 </dict>
 </plist>

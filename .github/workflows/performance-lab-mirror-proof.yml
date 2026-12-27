@@ -29,6 +29,8 @@ jobs:
           "$RUNNER_TEMP/watch-mirror-contract"
           xcrun swiftc ios/PerformanceLabMirrorProof/Shared/RangePairContract.swift ios/PerformanceLabMirrorProof/RangePairTests/main.swift -o "$RUNNER_TEMP/uwb-pair-contract"
           "$RUNNER_TEMP/uwb-pair-contract"
+          xcrun swiftc ios/PerformanceLabMirrorProof/WatchProof/WristMotionReceiptLedger.swift ios/PerformanceLabMirrorProof/MotionTests/main.swift -o "$RUNNER_TEMP/wrist-motion-ledger"
+          "$RUNNER_TEMP/wrist-motion-ledger"
       - name: Compile actual unsigned paired iPhone and Watch targets
         run: |
           set -euo pipefail
