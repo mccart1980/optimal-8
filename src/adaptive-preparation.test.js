@@ -13,13 +13,13 @@ const check=s=>{
   const reps=b.holdSeconds?b.holdSeconds*2:b.distanceM?60:b.reps[1]*4*(b.unilateral?2:1);
   expect(b.rampPrep.every(r=>r.cue&&r.reps>0)).toBe(true);expect(b.minutes*60).toBeGreaterThanOrEqual(b.setupSeconds+b.rampPrep.reduce((n,r)=>n+r.seconds,0)+b.sets*reps+(b.sets-1)*b.restSeconds);
  }
- const aero=s.blocks.findIndex(b=>b.kind==='aerobic');if(aero!==-1)expect(s.blocks.slice(aero+1).every(b=>!b.sets)).toBe(true);
+ const aero=s.blocks.findIndex(b=>['aerobic','interval'].includes(b.kind));if(aero!==-1)expect(s.blocks.slice(aero+1).every(b=>!b.sets)).toBe(true);
 };
 it('accounts for warm-up, specific ramp, full rested work and direct trunk in actual short plans across priorities and gear',()=>{
  for(const priority of PRIORITIES)for(const experience of ['new','experienced'])for(const equipment of [gear,[],['dumbbells','bench-adjustable','outdoor-route']]){
   const p=createAdaptivePrescription(input({priority,experience,equipment}));
   for(const w of p.weeks)for(const s of w.sessions){check(s);expect(s.blocks.some(b=>b.pattern==='trunk'&&b.sets>=1)).toBe(true);}
-  if(priority==='engine'&&equipment.length)expect(p.weeks.filter(w=>w.phase!=='recovery').every(w=>w.sessions.every(s=>s.blocks.some(b=>b.kind==='aerobic'&&b.minutes>=6)))).toBe(true);
+  if(priority==='engine'&&equipment.length)for(const w of p.weeks.filter(w=>w.phase!=='recovery')){const condition=w.sessions.flatMap(s=>s.blocks.filter(b=>['aerobic','interval'].includes(b.kind)));expect(condition.filter(b=>b.kind==='aerobic').reduce((n,b)=>n+b.minutes,0)).toBe(6);const interval=condition.filter(b=>b.kind==='interval');expect(interval).toHaveLength(1);expect(interval[0].intervals).toEqual({count:2,workSeconds:120,restSeconds:120});expect(interval[0].minutes).toBe(6);expect(interval[0].effort.ceiling).toBeLessThanOrEqual(experience==='new'?6:8);expect(focusDelivery(p).limited).toBe(true);}
   if(!equipment.length)expect(p.weeks.every(w=>w.sessions.every(s=>s.blocks.every(b=>!b.conditioningMode)))).toBe(true);
  }
 });

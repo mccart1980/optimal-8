@@ -13,13 +13,14 @@ it('short power goal provides confirmed movement work where time and ability per
  const no=createAdaptivePrescription(raw({equipment:['space'],minutes:30}));expect(loading(no).every(w=>w.sessions.every(s=>s.blocks.every(b=>b.kind!=='power')))).toBe(true);
  const sport=createAdaptivePrescription(raw({days:['mon','tue','thu'],minutes:30,combat:{tue:'hard',thu:'hard'}}));expect(loading(sport).every(w=>w.sessions.every(s=>s.blocks.every(b=>b.kind!=='power')))).toBe(true);
 });
-it('one or two safe visits of 45+ minutes provide a real mixed engine interval dose, not invented hard work on a short or sparring day',()=>{
+it('safe long visits provide mixed engine intervals; short introductory doses still exclude congested sport and unconfirmed equipment',()=>{
  for(const experience of ['new','some','experienced'])for(const days of [['mon'],['mon','thu']])for(const minutes of [45,60,90]){
   const p=createAdaptivePrescription(raw({experience,days,minutes,priority:'engine'}));check(p);
   for(const w of loading(p)){const visits=w.sessions.filter(s=>s.blocks.some(b=>b.kind==='interval'));expect(visits).toHaveLength(1);const s=visits[0],b=s.blocks.find(x=>x.kind==='interval');expect(b.intervals.count).toBeGreaterThanOrEqual(2);expect(b.minutes*60).toBe(b.intervals.count*b.intervals.workSeconds+(b.intervals.count-1)*b.intervals.restSeconds);expect(s.blocks.some(x=>x.pattern==='trunk')).toBe(true);expect(s.blocks.some(x=>x.pattern==='pull')).toBe(true);if(experience==='new')expect(b.effort.ceiling).toBeLessThanOrEqual(6);}
   for(const w of p.weeks.filter(w=>w.phase==='recovery'))expect(w.sessions.every(s=>s.blocks.every(b=>!b.intervals))).toBe(true);
  }
- for(const x of [{minutes:30},{combat:{tue:'hard'}},{combat:{mon:'moderate'}},{equipment:['dumbbells']}]){const p=createAdaptivePrescription(raw({priority:'engine',...x}));expect(loading(p).every(w=>w.sessions.every(s=>s.blocks.every(b=>!b.intervals)))).toBe(true);}
+ const short=createAdaptivePrescription(raw({priority:'engine',minutes:30}));check(short);for(const w of loading(short)){const blocks=w.sessions.flatMap(s=>s.blocks);expect(blocks.filter(b=>b.kind==='aerobic').reduce((n,b)=>n+b.minutes,0)).toBe(6);const interval=blocks.filter(b=>b.kind==='interval');expect(interval).toHaveLength(1);expect(interval[0].intervals).toEqual({count:2,workSeconds:120,restSeconds:120});expect(interval[0].minutes).toBe(6);expect(interval[0].effort.ceiling).toBeLessThanOrEqual(8);}expect(short.weeks.filter(w=>w.phase==='recovery').every(w=>w.sessions.every(s=>s.blocks.every(b=>!b.intervals)))).toBe(true);
+ for(const x of [{combat:{tue:'hard'}},{combat:{mon:'moderate'}},{equipment:['dumbbells']},{minutes:30,combat:{tue:'hard'}},{minutes:30,combat:{mon:'moderate'}},{minutes:30,equipment:['dumbbells']}]){const p=createAdaptivePrescription(raw({priority:'engine',...x}));expect(loading(p).every(w=>w.sessions.every(s=>s.blocks.every(b=>!b.intervals)))).toBe(true);}
 });
 it('novice rack and bench get a real taught light barbell route only after confirmed technique, otherwise honest unloaded foundation',()=>{
  const kit=['barbell','rack','bench-adjustable'];
