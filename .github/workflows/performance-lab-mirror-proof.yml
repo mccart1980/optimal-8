@@ -1,0 +1,66 @@
+name: Performance Lab unsigned paired mirror proof
+on:
+  push:
+    branches: [fighter-performance-lab-development]
+    paths:
+      - 'ios/PerformanceLabMirrorProof/**'
+      - '.github/workflows/performance-lab-mirror-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: performance-lab-mirror-proof
+  cancel-in-progress: false
+jobs:
+  mirror-unsigned:
+    if: github.repository == 'mccart1980/optimal-8' && github.ref == 'refs/heads/fighter-performance-lab-development'
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run exact shared Watch and phone contract synthetic tests
+        run: |
+          set -euo pipefail
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -version
+          echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          xcrun swiftc ios/PerformanceLabWatchProof/WatchProof/HeartRatePacket.swift ios/PerformanceLabMirrorProof/Shared/WatchMirrorContract.swift ios/PerformanceLabMirrorProof/Tests/main.swift -o "$RUNNER_TEMP/watch-mirror-contract"
+          "$RUNNER_TEMP/watch-mirror-contract"
+      - name: Compile actual unsigned paired iPhone and Watch targets
+        run: |
+          set -euo pipefail
+          PROJECT=ios/PerformanceLabMirrorProof/MirrorProof.xcodeproj
+          DERIVED="$RUNNER_TEMP/fighter-mirror-proof"
+          xcodebuild -project "$PROJECT" -scheme FighterMirrorWatchProof -configuration Debug -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/mirror-watch.log" 2>&1 || { tail -n 150 "$RUNNER_TEMP/mirror-watch.log"; exit 1; }
+          xcodebuild -project "$PROJECT" -scheme FighterMirrorPhoneProof -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/mirror-phone.log" 2>&1 || { tail -n 150 "$RUNNER_TEMP/mirror-phone.log"; exit 1; }
+          PHONE="$DERIVED/Build/Products/Debug-iphonesimulator/FighterMirrorPhoneProof.app"
+          WATCH="$PHONE/Watch/FighterMirrorWatchProof.app"
+          test -f "$PHONE/FighterMirrorPhoneProof"
+          test -f "$WATCH/FighterMirrorWatchProof"
+          PHONE_ID="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$PHONE/Info.plist")"
+          test "$PHONE_ID" = com.optimalfighter.training.mirrorproof
+          test "$(/usr/libexec/PlistBuddy -c 'Print WKCompanionAppBundleIdentifier' "$WATCH/Info.plist")" = "$PHONE_ID"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$WATCH/Info.plist")" = "$PHONE_ID.watchkitapp"
+          test "$(/usr/libexec/PlistBuddy -c 'Print WKBackgroundModes:0' "$WATCH/Info.plist")" = workout-processing
+          /usr/libexec/PlistBuddy -c 'Print NSHealthShareUsageDescription' "$PHONE/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print NSHealthShareUsageDescription' "$WATCH/Info.plist"
+          tail -n 6 "$RUNNER_TEMP/mirror-watch.log"
+          tail -n 6 "$RUNNER_TEMP/mirror-phone.log"
+      - name: Launch actual unsigned iPhone proof, no arm or Health authorization
+        run: |
+          set -euo pipefail
+          PHONE="$RUNNER_TEMP/fighter-mirror-proof/Build/Products/Debug-iphonesimulator/FighterMirrorPhoneProof.app"
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];print(next((x["udid"] for k,v in sorted(d.items(),reverse=True) for x in v if x.get("isAvailable") and "iPhone" in x["name"]),""))')"
+          if [ -z "$DEVICE" ]; then
+            echo "::warning::No iPhone simulator available; paired targets compiled but idle launch not verified."
+            exit 0
+          fi
+          trap 'xcrun simctl shutdown "$DEVICE" || true' EXIT
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$PHONE"
+          xcrun simctl launch "$DEVICE" com.optimalfighter.training.mirrorproof
+          sleep 3
+          xcrun simctl terminate "$DEVICE" com.optimalfighter.training.mirrorproof
+          echo 'PASS: actual paired-app packaging and idle iPhone launch in simulator. Mirroring requires signed physical devices and remains unverified.'

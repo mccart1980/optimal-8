@@ -3,8 +3,20 @@ import HealthKit
 import SwiftUI
 import WatchKit
 
+/// A paired development proof may supply a sink for the exact, user-started
+/// session. The standalone Watch proof supplies none and never transports data.
+@MainActor
+protocol WatchDiagnosticMirrorSink: AnyObject {
+    func attach(session: HKWorkoutSession, workoutID: UUID)
+    func observe(_ packet: WatchHeartRatePacket, session: HKWorkoutSession)
+    func received(_ messages: [Data], from session: HKWorkoutSession)
+    func transportDisconnected(session: HKWorkoutSession)
+    func detach()
+}
+
 /// Development only. Owns one explicit workout session for the diagnostic and
-/// discards it rather than saving a workout. No local persistence or transport.
+/// discards it rather than saving a workout. No local persistence; standalone
+/// proof has no transport, paired proof may explicitly configure a sink.
 /// The system may collect its own Health measurements while a workout is active.
 @MainActor
 final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
@@ -60,6 +72,23 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
     private var sessionEnded = false
     private var endRequested = false
     private var terminalError = false
+    private var mirrorSink: WatchDiagnosticMirrorSink?
+    private var mirrorStarted = false
+
+    /// Must be a separate explicit user choice while idle. A local-only
+    /// diagnostic never attaches a transport; this preference is ephemeral.
+    func configureMirror(_ sink: WatchDiagnosticMirrorSink?) {
+        guard phase.permitsStart, session == nil, attempt == nil else { return }
+        mirrorSink?.detach()
+        mirrorSink = sink
+        mirrorStarted = false
+    }
+
+    func disableMirror() {
+        mirrorSink?.detach()
+        mirrorSink = nil
+        mirrorStarted = false
+    }
 
     /// The only user entry that requests any Health authorization. Apple's
     /// workout-session API requires workout share authorization even though
@@ -69,6 +98,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         guard phase.permitsStart, session == nil, attempt == nil else { return }
         guard HKHealthStore.isHealthDataAvailable(), let heartRateType else {
             phase = .unavailable
+            disableMirror()
             message = "HealthKit is not available on this Watch."
             return
         }
@@ -76,7 +106,8 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         let id = UUID()
         attempt = id
         phase = .authorizing
-        message = "Permission is needed for the Watch workout session. No data is sent to iPhone."
+        message = mirrorSink == nil ? "Permission is needed for the Watch workout session. No data is sent to iPhone." :
+            "Permission is needed for the Watch workout. New HR is sent only after phone approval."
         healthStore.requestAuthorization(toShare: [workoutType], read: [heartRateType]) { [weak self] success, error in
             Task { @MainActor in
                 self?.authorizationReturned(id: id, succeeded: success, hadError: error != nil)
@@ -91,6 +122,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
               healthStore.authorizationStatus(for: workoutType) == .sharingAuthorized else {
             attempt = nil
             phase = .error
+            disableMirror()
             message = "Workout permission is unavailable or not granted. Check Health settings to try again."
             return
         }
@@ -138,6 +170,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
             builder = nil
             gate = nil
             phase = .error
+            disableMirror()
             message = "Watch couldn't create the workout session. End any other workout before trying again."
         }
     }
@@ -164,6 +197,10 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         gate?.beginSegment(atMs: runningSince.watchProofMilliseconds)
         phase = .running
         message = "Waiting for a fresh HR sample. If none appears, check Watch fit and Health read access."
+        if !mirrorStarted, let mirrorSink, let session, let attempt {
+            mirrorStarted = true
+            mirrorSink.attach(session: session, workoutID: attempt)
+        }
     }
 
     /// Stopping a proof always discards. If Start is waiting on permission,
@@ -174,6 +211,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
             attempt = nil
             gate = nil
             phase = .idle
+            disableMirror()
             message = "Diagnostic cancelled; no workout started."
             return
         }
@@ -188,6 +226,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         runningSince = nil
         phase = .stopping
         if !endRequested {
+            disableMirror()
             expiry?.cancel()
             expiry = nil
             endRequested = true
@@ -204,6 +243,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
 
     private func finalizeIfPossible() {
         guard endRequested, sessionEnded, !collectionPending else { return }
+        disableMirror()
         expiry?.cancel()
         expiry = nil
         builder?.delegate = nil
@@ -253,6 +293,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
             phase = .paused
             message = "Paused. No current reading until a new running segment."
         case .ended:
+            disableMirror()
             sessionEnded = true
             if !endRequested {
                 terminalError = true
@@ -288,8 +329,9 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         }
         switch gate?.record(bpm: bpm, startMs: start.watchProofMilliseconds, endMs: end.watchProofMilliseconds,
                             receivedAtMs: observedAt.watchProofMilliseconds, receivedAtUptimeMs: uptimeMs) {
-        case .some(.accepted):
+        case .some(.accepted(let packet)):
             message = "Watch HealthKit reading. Sensor origin is not confirmed."
+            if let session { mirrorSink?.observe(packet, session: session) }
         case .some(.rejected):
             message = "Unusable reading. Waiting for a fresh sample."
         case .some(.ignoredDuplicateOrOld), .none:
@@ -332,6 +374,23 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
 }
 
 extension WatchWorkoutDiagnostic: HKWorkoutSessionDelegate {
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession,
+                                    didReceiveDataFromRemoteWorkoutSession data: [Data]) {
+        Task { @MainActor [weak self] in
+            guard let self, self.session === workoutSession,
+                  (self.phase == .running || self.phase == .paused), !self.endRequested else { return }
+            self.mirrorSink?.received(data, from: workoutSession)
+        }
+    }
+
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession,
+                                    didDisconnectFromRemoteDeviceWithError error: Error?) {
+        Task { @MainActor [weak self] in
+            guard let self, self.session === workoutSession else { return }
+            self.mirrorSink?.transportDisconnected(session: workoutSession)
+        }
+    }
+
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession,
                                     didChangeTo toState: HKWorkoutSessionState,
                                     from fromState: HKWorkoutSessionState, date: Date) {

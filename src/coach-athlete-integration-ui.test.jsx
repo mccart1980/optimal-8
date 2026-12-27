@@ -35,10 +35,11 @@ it('same app: selected accepted coach programme from More becomes the actual ath
   await controller.coachAccept({invitation:inv.token,consent:true});const assignment=await api.coachAssign(coach.token,team.id,athlete.id,'plan-C-v1','2026-12-28');
   state.runtime={controller,device:p.device};render(<App/>);await waitFor(()=>expect(screen.queryByText('LOADING…')).toBeNull());
   fireEvent.click(within(visibleTabs()).getByRole('button',{name:'More'}));fireEvent.click(await screen.findByRole('button',{name:'Coach Mode'}));
-  const mode=await screen.findByTestId('coach-mode-panel');fireEvent.click(within(mode).getByRole('button',{name:'ATHLETE'}));
-  fireEvent.click(await within(mode).findByRole('button',{name:'ACCEPT ASSIGNMENT'}));
-  fireEvent.click(await within(mode).findByRole('button',{name:'CHOOSE AS ACTIVE PROGRAMME'}));fireEvent.click(within(mode).getByRole('checkbox',{name:/Use this programme/}));fireEvent.click(within(mode).getByRole('button',{name:'CONFIRM ACTIVE PROGRAMME'}));
-  fireEvent.click(await within(mode).findByRole('button',{name:'APPLY SELECTED PLAN TO PHONE'}));fireEvent.click(within(mode).getByRole('checkbox',{name:/Apply this version/}));fireEvent.click(within(mode).getByRole('button',{name:'CONFIRM LOCAL PROGRAMME'}));
+  const mode=await screen.findByTestId('coach-mode-panel');const clickEnabled=async name=>{await waitFor(()=>expect(within(mode).getByRole('button',{name})).toBeEnabled(),{timeout:10000});fireEvent.click(within(mode).getByRole('button',{name}));};
+  await clickEnabled('ATHLETE');
+  await clickEnabled('ACCEPT ASSIGNMENT');
+  await clickEnabled('CHOOSE AS ACTIVE PROGRAMME');fireEvent.click(within(mode).getByRole('checkbox',{name:/Use this programme/}));fireEvent.click(within(mode).getByRole('button',{name:'CONFIRM ACTIVE PROGRAMME'}));
+  await clickEnabled('APPLY SELECTED PLAN TO PHONE');fireEvent.click(within(mode).getByRole('checkbox',{name:/Apply this version/}));fireEvent.click(within(mode).getByRole('button',{name:'CONFIRM LOCAL PROGRAMME'}));
   await waitFor(()=>expect(p.disk()['o8s-adaptive-ledger']).toBeTruthy());
   expect((await p.adaptiveStore.read()).ledger.plans[0].coachSource.assignment).toBe(assignment.id);
   fireEvent.click(screen.getByRole('button',{name:'MY ATHLETE TRAINING'}));expect(await screen.findByRole('region',{name:'Your flexible training day'})).toHaveTextContent('Gym training');
@@ -58,8 +59,9 @@ it('first login can choose Coach Mode directly, without entering an athlete heig
  state.runtime={controller:{status:async()=>({account:{id:'synthetic-coach',email:'coach@example.invalid'},enabled:false,revision:0}),coachTeams:async()=>({coaching:[],athlete:[]}),coachAssignments:async()=>({assignments:[],choices:[]}),coachPlans:async()=>({plans:[]})}};
  render(<App/>);const welcome=await screen.findByTestId('welcome');
  fireEvent.click(within(welcome).getByRole('button',{name:'SIGN IN · ATHLETE OR COACH'}));
- fireEvent.click(await within(welcome).findByRole('button',{name:'COACH'}));
- await waitFor(()=>expect(screen.queryByTestId('welcome')).not.toBeInTheDocument());
+ await waitFor(()=>expect(within(welcome).getByRole('button',{name:'COACH'})).toBeEnabled(),{timeout:10000});
+ fireEvent.click(within(welcome).getByRole('button',{name:'COACH'}));
+ await waitFor(()=>expect(screen.queryByTestId('welcome')).not.toBeInTheDocument(),{timeout:10000});
  expect(screen.getByTestId('page-title')).toHaveTextContent('Coach Mode');
  await waitFor(()=>expect(JSON.parse(p.disk()['o8s-settings']).entryRole).toBe('coach'));
  expect(JSON.parse(p.disk()['o8s-settings']).athleteProfile).toBeUndefined();

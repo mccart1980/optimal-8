@@ -1,0 +1,30 @@
+name: Performance Lab UWB native SDK proof
+on:
+  push:
+    branches: [fighter-performance-lab-development]
+    paths:
+      - 'ios/PerformanceLabRangeProof/**'
+      - '.github/workflows/performance-lab-range-proof.yml'
+permissions:
+  contents: read
+jobs:
+  range-sdk-proof:
+    if: github.repository == 'mccart1980/optimal-8' && github.ref == 'refs/heads/fighter-performance-lab-development'
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run pure receipt-ledger tests and typecheck actual native UWB SDK code
+        run: |
+          set -euo pipefail
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcrun swiftc ios/PerformanceLabRangeProof/RangeObservationLedger.swift ios/PerformanceLabRangeProof/Tests/main.swift -o "$RUNNER_TEMP/uwb-ledger-proof"
+          "$RUNNER_TEMP/uwb-ledger-proof"
+          for platform in iphonesimulator watchsimulator; do
+            if [ "$platform" = iphonesimulator ]; then TARGET=arm64-apple-ios17.0-simulator; else TARGET=arm64-apple-watchos10.0-simulator; fi
+            xcrun --sdk "$platform" swiftc -typecheck -sdk "$(xcrun --sdk "$platform" --show-sdk-path)" -target "$TARGET" ios/PerformanceLabRangeProof/RangeObservationLedger.swift ios/PerformanceLabRangeProof/NearbyRangeDiagnostic.swift
+          done
+          echo 'PASS: iPhone/Watch native UWB SDK typechecks and synthetic ledger tests only; no paired device, permission, range or accuracy verified.'

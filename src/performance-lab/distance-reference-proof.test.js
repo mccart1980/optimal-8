@@ -89,3 +89,14 @@ describe('candidate approach phase replay, no speech or training writes',()=>{
   expect(r.crossings.find(x=>x.id==='sprint').status).toBe('late-or-uncertain');
  });
 });
+
+it('geometry-only A/B: anchor safely three metres beyond the finish improves end uncertainty, but needs more acquisition range',()=>{
+ const g={laneOffsetM:2,heightDifferenceM:1,rangeErrorM:.2,perpendicularErrorM:0,referenceSide:'before-finish',quality:'observed'};
+ const level=projectApproachRange({...g,distanceM:Math.hypot(2,1),anchorBeyondFinishM:0});
+ const beyond=projectApproachRange({...g,distanceM:Math.hypot(2,1,3),anchorBeyondFinishM:3});
+ expect(level.estimateM).toBeCloseTo(0);expect(level.uncertaintyM).toBeGreaterThan(.9);
+ expect(beyond.estimateM).toBeCloseTo(0);expect(beyond.uncertaintyM).toBeLessThan(.27);
+ const approach=projectApproachRange({...g,distanceM:Math.hypot(2,1,38),anchorBeyondFinishM:3});
+ expect(approach.estimateM).toBeCloseTo(35);
+ expect(projectApproachRange({...g,distanceM:Math.hypot(2,1,1),anchorBeyondFinishM:3}).status).toBe('unavailable');
+});

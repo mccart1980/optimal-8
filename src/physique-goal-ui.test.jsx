@@ -16,10 +16,16 @@ function fakeVision(direction){
  runtime.current={vision:createPhysiqueVisionFlow({policy,request})};return request;
 }
 async function suggest(){
- await screen.findByTestId("physique-vision-panel");
- fireEvent.click(screen.getByLabelText(/I agree to send/));
+ await screen.findByTestId("physique-vision-panel",{}, {timeout:10000});
+ const consent=()=>screen.getByLabelText(/I agree to send/);
+ await waitFor(()=>expect(consent()).toBeEnabled(),{timeout:10000});
+ fireEvent.click(consent());
+ await waitFor(()=>expect(screen.getByRole("button",{name:"SUGGEST TRAINING FOCUS"})).toBeEnabled(),{timeout:10000});
  fireEvent.click(screen.getByRole("button",{name:"SUGGEST TRAINING FOCUS"}));
- await screen.findByTestId("physique-vision-result");
+ // Actual WebCrypto consent verification is asynchronous and can take over
+ // the default 1s testing-library wait on contended CI. Assert the result,
+ // never a fixed sleep or a fake consent success.
+ await screen.findByTestId("physique-vision-result",{}, {timeout:10000});
 }
 function mockDisk(st){
  const disk={...(st?{"o8s-settings":JSON.stringify(st),"o8s-migrated":"true"}:{}),[PHYSIQUE_REFERENCE_KEY]:photo};

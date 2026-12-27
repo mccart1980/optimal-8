@@ -12,18 +12,24 @@ const radialProjection=(radius,offset)=>Math.sqrt(Math.max(0,radius*radius-offse
 // not supply these calibrated uncertainty bounds. A wrist/anchor perpendicular
 // offset is measured geometry, not a generic two-metre subtraction.
 export function projectApproachRange({distanceM,laneOffsetM,heightDifferenceM,rangeErrorM,
- perpendicularErrorM,referenceSide,quality}={}){
+ perpendicularErrorM,anchorBeyondFinishM=0,referenceSide,quality}={}){
  if(referenceSide!=='before-finish'||quality!=='observed'||
-   ![distanceM,laneOffsetM,heightDifferenceM,rangeErrorM,perpendicularErrorM].every(nonnegative)){
+   ![distanceM,laneOffsetM,heightDifferenceM,rangeErrorM,perpendicularErrorM,anchorBeyondFinishM].every(nonnegative)){
   return unavailable('missing-quality-or-independent-prefinish-geometry');
  }
  const offset=Math.hypot(laneOffsetM,heightDifferenceM);
  const radialLo=Math.max(0,distanceM-rangeErrorM),radialHi=distanceM+rangeErrorM;
  const offsetLo=Math.max(0,offset-perpendicularErrorM),offsetHi=offset+perpendicularErrorM;
  if(radialHi<offsetLo||distanceM<offset)return unavailable('inconsistent-range-and-geometry');
- const estimateM=radialProjection(distanceM,offset);
- const lowerM=radialProjection(radialLo,offsetHi);
- const upperM=radialProjection(radialHi,offsetLo);
+ const along=radialProjection(distanceM,offset);
+ const alongLo=radialProjection(radialLo,offsetHi),alongHi=radialProjection(radialHi,offsetLo);
+ // A protected anchor BEYOND the marked finish avoids the flattest
+ // radial geometry at the end; tradeoff is increased required start range.
+ // Independently verified before-finish side remains mandatory.
+ if(alongHi<anchorBeyondFinishM)return unavailable('inconsistent-with-prefinish-mark');
+ const estimateM=Math.max(0,along-anchorBeyondFinishM);
+ const lowerM=Math.max(0,alongLo-anchorBeyondFinishM);
+ const upperM=Math.max(0,alongHi-anchorBeyondFinishM);
  // Near the end, range is ill-conditioned and cannot resolve which side of
  // the anchor the runner occupies. Independent pre-finish evidence is required;
  // even with it this is only an estimate of distance remaining.
