@@ -4092,7 +4092,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
             style={Object.assign({}, dsp, { flex: "0 0 auto", fontSize: FS.meta, fontWeight: 700, letterSpacing: .2, padding: "10px 16px", borderRadius: 999, cursor: "pointer", minHeight: 48, whiteSpace: "nowrap", background: soft(C.ash), color: C.chalk, border: "none" })}>{x[1]}</button>)}
         </div>
         )}
-        {import.meta.env.DEV && import.meta.env.VITE_FIGHTER_ADAPTIVE_DEV==="true" && category==="adaptive-preview" ? <AdaptivePreviewPanel/>:null}
+        {import.meta.env.DEV && import.meta.env.VITE_FIGHTER_ADAPTIVE_DEV==="true" && category==="adaptive-preview" ? <AdaptivePreviewPanel onRest={seconds=>openRestClock(seconds,true)}/>:null}
         <SetCard hidden={fighterSettings && category!=="season"} id="season" title="The season">
         <FightSettings st={st} replan={replan} season={season} dayIso={dayIso} />
         {comeback ? (

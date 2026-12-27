@@ -1,8 +1,8 @@
 import {describe,it,expect} from 'vitest';
-import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession,adaptiveProgression} from './adaptive-ledger.js';
+import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgression} from './adaptive-ledger.js';
 const input=(extra={})=>({id:'synthetic',version:1,start:'2026-12-28',age:30,days:['mon','thu'],minutes:45,priority:'balanced',experience:'some',equipment:['dumbbells','bench','space','bike','rings'],combat:{},...extra});
 const init=(raw=input())=>appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:'2026-12-26',confirmed:true});
-const begin=(ledger,date='2026-12-28',extra={})=>beginAdaptiveSession(ledger,date,{readiness:'G',cleared:true,...extra});
+const begin=(ledger,date='2026-12-28',extra={})=>beginAdaptiveSession(ledger,date,{today:date,readiness:'G',cleared:true,...extra});
 describe('date/version ledger, synthetic only',()=>{
  it('requires explicit confirmation, valid first version and future effective date',()=>{
   expect(()=>appendAdaptivePlan(emptyAdaptiveLedger(),input(),{today:'2026-12-26'})).toThrow(/Confirm/);
@@ -23,14 +23,18 @@ describe('date/version ledger, synthetic only',()=>{
   const v1=begin(init(),'2027-01-04',{readiness:'Y'}),r=v1.sessions['synthetic-v1-2027-01-04'];
   expect(r.dose.actualDose).toBe('reduced');
   expect(begin(v1,'2027-01-04')).toBe(v1);
+  expect(()=>begin(v1,'2027-01-04',{readiness:'R'})).toThrow(/worsened/);
+  expect(()=>begin(v1,'2027-01-04',{medicalHold:true})).toThrow(/cleared/);
   expect(()=>appendAdaptivePlan(v1,input({version:2,start:'2027-01-04'}),{today:'2026-12-29',confirmed:true})).toThrow(/record/);
  });
  it('rejects uncleared/ill/held/non-gym sessions without creating phantom records',()=>{
   const v1=init();
   for(const x of [{cleared:false},{medicalHold:true},{readiness:'ill'}])expect(()=>begin(v1,'2026-12-28',x)).toThrow(/cleared/);
   expect(()=>begin(v1,'2026-12-29')).toThrow(/No gym/);
+  expect(()=>begin(v1,'2026-12-28',{today:'2026-12-27'})).toThrow(/today/);
   expect(Object.keys(v1.sessions)).toHaveLength(0);
  });
+ it('closes a partial workout without discarding its logs or promising progression',()=>{const l=begin(init()),id='synthetic-v1-2026-12-28',b=l.sessions[id].dose.blocks.find(b=>b.sets);const logged=logAdaptiveSet(l,id,{exerciseId:b.id,index:0,reps:6,kg:40,rir:2,completed:true});const stopped=stopAdaptiveSession(logged,id,'fatigue');expect(stopped.sessions[id].sets[b.id+':0'].weight).toBe(40);expect(stopped.sessions[id].status).toBe('stopped');expect(()=>begin(stopped)).toThrow(/closed/);expect(adaptiveProgression(stopped,b.id,'2027-01-04',b)).toBeNull();});
  it('logs only actual prescribed dose and refuses partial completion',()=>{
   let l=begin(init());const id='synthetic-v1-2026-12-28',r=l.sessions[id];
   const b=r.dose.blocks.find(b=>b.sets);

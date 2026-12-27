@@ -26,13 +26,18 @@ export function appendAdaptivePlan(ledger,input,{today,confirmed=false}={}){
  const plan=createAdaptivePrescription(input);
  return {...ledger,plans:[...ledger.plans,clone(plan)]};
 }
-export function beginAdaptiveSession(ledger,date,{readiness,medicalHold=false,cleared=false}={}){
+export function beginAdaptiveSession(ledger,date,{today,readiness,medicalHold=false,cleared=false}={}){
+ requireDate(today);if(today!==date)throw Error('Start only the workout scheduled for today.');
  const day=adaptiveDay(ledger,date);
  if(!day.session)throw Error('No gym session planned for this date.');
  const id=day.session.id;
  // Fail closed: the existing health/clearance flow must authorise activity.
  if(!cleared||medicalHold||readiness==='ill')throw Error('Training is not cleared.');
- if(ledger.sessions[id])return ledger; // Existing dose is historical, not clearance to resume.
+ const existing=ledger.sessions[id];
+ if(existing){if(existing.status!=='started')throw Error('This workout is already closed.');
+  const severity={G:0,Y:1,R:2};if(!(readiness in severity)||severity[readiness]>severity[existing.readiness])throw Error('Readiness worsened. Stop this workout and retain the partial record.');
+  return ledger; // Retain the original lower dose instead of ramping back up.
+ }
  const dose=doseForReadiness(day.session,readiness,{medicalHold});
  return {...ledger,sessions:{...ledger.sessions,[id]:{id,date,plan:day.plan,readiness,dose:clone(dose),sets:{},blocks:{},status:'started'}}};
 }
@@ -54,6 +59,10 @@ export function logAdaptiveBlock(ledger,id,{exerciseId,seconds,completed=false})
  const r=record(ledger,id),b=findBlock(r,exerciseId);
  if(b.sets||!Number.isFinite(seconds)||seconds<=0||seconds>7200||typeof completed!=='boolean')throw Error('Record actual elapsed time for a timed block.');
  return saveRecord(ledger,id,{...r,blocks:{...r.blocks,[exerciseId]:{seconds,completed}}});
+}
+export function stopAdaptiveSession(ledger,id,reason){
+ const r=record(ledger,id);if(!['fatigue','pain','illness','time','other'].includes(reason))throw Error('Choose a reason for stopping.');
+ return saveRecord(ledger,id,{...r,status:'stopped',stopReason:reason});
 }
 export function completeAdaptiveSession(ledger,id){
  const r=record(ledger,id);
