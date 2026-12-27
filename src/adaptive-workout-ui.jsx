@@ -37,6 +37,8 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
  const previous=adaptivePreviousContext(ledger,block.id,date);
  const suggestion=adaptiveProgression(ledger,block.id,date,block,{readiness,increment:step===''?null:Number(step)});
  if(!previous)return null;
+ const microStep=suggestion?.kg>0?Math.floor(suggestion.kg*5+1e-8)/100:0;
+ const microAdvice=microStep>=0.01?` If the equipment safely allows it, confirm a change of ${microStep} kg or less (5% of this logged load, rounded down). Otherwise keep this load and review with a coach.`:' Otherwise keep this load and review a suitable alternative with a coach.';
  const description=suggestion&&({
   increase:`Suggested starting load: ${suggestion.kg} kg (small increase). Only if today's form and effort are appropriate.`,
   'trial-increase':`Two comparable top-range sessions support an optional first-set trial of ${suggestion.kg} kg. Rehearse with light weight first. Aim for ${suggestion.targetReps} controlled reps, stopping early and returning to your previous load if you cannot maintain the prescribed reserve or technique. Never force the increase.`,
@@ -45,9 +47,9 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
   'quality-reps':`Aim for ${suggestion.targetReps} comfortable controlled reps, without adding weight. Stop early if form changes.`,
   'quality-review':'Top-range bodyweight reps logged. Keep clean reps in reserve; follow the next planned rep range only when comfortable. Review a harder variation in a future plan, not an automatic weight increase.',
   'review-easier':'Targets or effort were missed in two comparable sessions. Choose an easier load or variation and review recovery; do not force a progression.',
-  'bridge-reps':`Keep ${suggestion.kg} kg. If you still have the prescribed reserve and clean technique, try ${suggestion.targetReps} reps within this block's existing time. Do not shorten rests, add sets or force reps.`,
-  'repeat-top':`Repeat ${suggestion.kg} kg at the top of your planned rep range only while keeping the prescribed reserve. A second comparable session is needed before reviewing the larger weight change.`,
-  'review-step':`Keep ${suggestion.kg} kg for now. The confirmed ${suggestion.increment} kg jump is too large for the available evidence. Prefer smaller adjustable weights, or review a suitable progression with a coach; never force the bigger jump.`,
+  'bridge-reps':`Keep ${suggestion.kg} kg. If you still have the prescribed reserve and clean technique, try ${suggestion.targetReps} reps within this block's existing time. Do not shorten rests, add sets or force reps.${microAdvice}`,
+  'repeat-top':`Repeat ${suggestion.kg} kg at the top of your planned rep range only while keeping the prescribed reserve. A second comparable session is needed before reviewing the larger weight change.${microAdvice}`,
+  'review-step':`Keep ${suggestion.kg} kg for now. The confirmed ${suggestion.increment} kg jump is too large for the available evidence. Never force the bigger jump.${microAdvice}`,
   'confirm-step':`Top-range sets logged at ${suggestion.kg} kg. Confirm the smallest available change. Larger jumps need more evidence of comfortable performance; don't force a jump or guess the equipment step.`,
   hold:`Repeat or use an easier load/variation; last logged ${suggestion.kg} kg. Keep the prescribed effort and range; never force reps.`
  })[suggestion.kind];

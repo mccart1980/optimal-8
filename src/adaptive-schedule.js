@@ -26,7 +26,7 @@ export const lowSportFor=p=>!Object.values(p.combat).includes('hard')&&Object.va
 function role(kind,stress,focus){return {kind,stress,focus};}
 const full=(label,focus)=>role('full-body-'+label,'hard',focus);
 const easy=()=>role('aerobic-base','easy','engine');
-function rolesFor(n,priority,p,physiqueFocus=[]){
+function rolesFor(n,priority,p,physiqueFocus=[],confirmedBarbellPowerSplit=false){
  const a=full('a',priority==='power'?'power':priority==='engine'?'strength-and-aerobic':'strength');
  const lowSport=lowSportFor(p);
  // Preserve the existing no-power window on/adjacent to hard sparring.
@@ -60,6 +60,11 @@ function rolesFor(n,priority,p,physiqueFocus=[]){
  if(priority==='physique'&&n>=5&&p.experience!=='new'&&lowSport&&p.days.filter(d=>p.minutes[d]>=60).length>=3){const result=[a,b,accessory,{...role('hypertrophy-support','moderate','hypertrophy'),...(soleLower?{lowerFocus:true}:{})},easy()];if(n>=6)result.push(role('mobility-recovery','easy','recovery'));return result;}
  if(n===1)return [a];
  if(n===2)return [a,b];
+ // In a three-short-visit coached push-press programme with no other
+ // confirmed explosive option, use the otherwise largely empty third
+ // visit for a separate moderate power dose. Preserve a full strength
+ // visit instead of making both compact foundations compete for power.
+ if(n===3&&confirmedBarbellPowerSplit)return [a,full('b','strength'),{...speed,barbellPowerSplit:true}];
  if(n===3)return [a,b,priority==='engine'?engine:easy()];
  if(n===4)return [a,b,priority==='power'?speed:accessory,priority==='engine'?engine:easy()];
  if(n===5)return [a,b,priority==='engine'?engine:accessory,easy(),speed];
@@ -117,7 +122,8 @@ function evaluate(p,assignment){
  return {score,sessions:adjusted};
 }
 export function allocateTrainingWeek(raw){
- const p=normalizeSchedule(raw),roles=rolesFor(p.days.length,p.priority,p,raw.age<65&&Array.isArray(raw.physiqueFocus)?raw.physiqueFocus.filter(f=>['upper','chest','lower','core'].includes(f)):[]);let best=null;
+ const p=normalizeSchedule(raw),gear=Array.isArray(raw.equipment)?raw.equipment:[],confirmedBarbellPowerSplit=p.priority==='power'&&raw.age<65&&p.experience==='experienced'&&lowSportFor(p)&&p.days.length===3&&p.days.every(d=>p.minutes[d]===30&&p.combat[d]==='none')&&['barbell','rack','barbell-technique-ready','push-press-ready'].every(g=>gear.includes(g))&&!(gear.includes('medball')&&gear.includes('wall'))&&!(gear.includes('space')&&gear.includes('landing-ready'))&&['bike','treadmill','outdoor-route','space'].every(g=>!gear.includes(g));
+ const roles=rolesFor(p.days.length,p.priority,p,raw.age<65&&Array.isArray(raw.physiqueFocus)?raw.physiqueFocus.filter(f=>['upper','chest','lower','core'].includes(f)):[],confirmedBarbellPowerSplit);let best=null;
  const sportDays=WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length;
  // When six gym visits sit on near-daily demanding sport, explicitly
  // keep the limited foundational visits and use remaining selected slots

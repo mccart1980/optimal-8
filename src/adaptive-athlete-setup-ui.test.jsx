@@ -48,11 +48,11 @@ it('short engine setup reviews the introductory interval dose, requires acceptan
  fireEvent.change(screen.getByLabelText('Main training priority'),{target:{value:'engine'}});
  fireEvent.click(screen.getByRole('button',{name:'FULL GYM — REVIEW EQUIPMENT'}));expect(screen.getByRole('button',{name:'PREVIEW MY PLAN'})).toBeDisabled();fireEvent.click(screen.getByLabelText(/I confirm the selected equipment/));fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
  const preview=within(screen.getByRole('region',{name:'Your training preview'}));
- expect(preview.getByText(/6 min easy aerobic work, and 4 min interval work per week/)).toBeTruthy();
- expect(preview.getByText(/small introductory conditioning dose/)).toBeTruthy();
+ expect(preview.getByText(/6 min easy aerobic work, and 6 min interval work per week/)).toBeTruthy();
+ expect(preview.getByText(/Foundation conditioning exposure/)).toBeTruthy();
  completeHealth();fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.click(preview.getByRole('checkbox',{name:'Accept this limited training emphasis'}));fireEvent.click(preview.getByRole('button',{name:'CONFIRM PROGRAMME'}));
- await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));const plan=onCommit.mock.calls[0][0].plans[0];for(const w of plan.weeks){const blocks=w.sessions.flatMap(s=>s.blocks);if(w.phase==='recovery'){expect(blocks.every(b=>!b.intervals)).toBe(true);continue;}expect(blocks.filter(b=>b.kind==='aerobic').reduce((n,b)=>n+b.minutes,0)).toBe(6);const intervals=blocks.filter(b=>b.kind==='interval');expect(intervals).toHaveLength(1);expect(intervals[0].intervals).toEqual({count:2,workSeconds:120,restSeconds:120});expect(intervals[0].minutes).toBe(6);}
+ await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));const plan=onCommit.mock.calls[0][0].plans[0];for(const w of plan.weeks){const blocks=w.sessions.flatMap(s=>s.blocks);if(w.phase==='recovery'){expect(blocks.every(b=>!b.intervals)).toBe(true);continue;}expect(blocks.filter(b=>b.kind==='aerobic').reduce((n,b)=>n+b.minutes,0)).toBe(6);const intervals=blocks.filter(b=>b.kind==='interval');expect(intervals).toHaveLength(1);expect(intervals[0].intervals).toEqual({count:3,workSeconds:120,restSeconds:120});expect(intervals[0].minutes).toBe(10);}
 });
 it('bodyweight-only is an explicit valid selection and warns about the missing pull before saving',async()=>{
  const onCommit=vi.fn(async()=>({}));render(<AdaptiveAthleteSetup ledger={emptyAdaptiveLedger()} athlete={{age:30,experience:'new'}} today="2026-12-28" onCommit={onCommit}/>);

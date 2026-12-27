@@ -14,7 +14,7 @@ it('requires an athlete-confirmed available increment for a small-load recommend
  fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));
  const increment=await screen.findByRole('spinbutton',{name:'BACK SQUAT available weight increment kg'});expect(increment).toHaveValue(null);const region=within(increment.closest('[aria-label="Previous exercise record"]'));
  expect(region.getByText(/Top-range sets logged at 10 kg/)).toBeTruthy();expect(region.queryByText(/Suggested starting load/)).toBeNull();
- fireEvent.change(increment,{target:{value:'2.5'}});expect(region.queryByText(/Suggested starting load/)).toBeNull();expect(region.getByText(/confirmed 2.5 kg jump is too large/)).toBeTruthy();
+ fireEvent.change(increment,{target:{value:'2.5'}});expect(region.queryByText(/Suggested starting load/)).toBeNull();expect(region.getByText(/confirmed 2.5 kg jump is too large/)).toBeTruthy();expect(region.getByText(/confirm a change of 0.5 kg or less/)).toBeTruthy();expect(increment).toHaveValue(2.5);
  fireEvent.change(increment,{target:{value:'.5'}});await waitFor(()=>expect(region.getByText(/Suggested starting load: 10.5 kg/)).toBeTruthy());
  const card=within(increment.closest('article'));expect(screen.getByText(/Easy marching or walking in a clear space; raise/)).toBeTruthy();expect(card.getByText(/Before work sets: 300s preparation included/)).toBeTruthy();
  fireEvent.click(card.getByRole('button',{name:/LOG .* SETS/}));const prep=card.getByLabelText('Before work sets');expect(within(prep).getByText(/6 easy reps · 90s including recovery/)).toBeTruthy();expect(within(prep).getByText(/Do not log preparation as work sets/)).toBeTruthy();
