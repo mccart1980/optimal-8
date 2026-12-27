@@ -2,7 +2,7 @@ import {it,expect} from 'vitest';
 import {createNativeStorage} from './native-storage.js';
 import {createAdaptiveDevStore,validateAdaptiveLedger,ADAPTIVE_DEV_KEY} from './adaptive-storage.js';
 import {emptyAdaptiveLedger,appendAdaptivePlan,beginAdaptiveSession,logAdaptiveSet} from './adaptive-ledger.js';
-const input={id:'synthetic-preview',version:1,start:'2026-12-28',age:30,days:['mon','thu'],minutes:45,priority:'balanced',experience:'new',equipment:['dumbbells','bench','space'],combat:{}};
+const input={id:'synthetic-preview',version:1,start:'2026-12-28',age:30,days:['mon','thu'],minutes:45,priority:'balanced',experience:'new',equipment:['dumbbells','bench-adjustable','space'],combat:{}};
 const plan=()=>appendAdaptivePlan(emptyAdaptiveLedger(),input,{today:input.start,confirmed:true});
 const begin=l=>beginAdaptiveSession(l,input.start,{today:input.start,readiness:'G',cleared:true});
 it('retains version and actual records across native adapter reload without touching athlete data',async()=>{
@@ -21,7 +21,7 @@ it('does not silently discard an invalid saved record',async()=>{const storage=c
 it('accepts every supported schedule frequency and priority with normal, reduced and recovery dose snapshots',()=>{
  const days=['mon','tue','wed','thu','fri','sat'];
  for(let n=1;n<=6;n++)for(const priority of ['balanced','strength','power','engine','physique']){
-  const l=appendAdaptivePlan(emptyAdaptiveLedger(),{...input,days:days.slice(0,n),priority,minutes:60,equipment:['dumbbells','bench','space','barbell','rack','rings','cable','medball','wall','bike']},{today:input.start,confirmed:true});
+  const l=appendAdaptivePlan(emptyAdaptiveLedger(),{...input,days:days.slice(0,n),priority,minutes:60,equipment:['dumbbells','bench-adjustable','space','barbell','rack','rings','cable','medball','wall','bike']},{today:input.start,confirmed:true});
   for(const readiness of ['G','Y','R']){const x=beginAdaptiveSession(l,input.start,{today:input.start,readiness,cleared:true});expect(validateAdaptiveLedger(x,{syntheticOnly:true})).toBe(x);}
  }
 });

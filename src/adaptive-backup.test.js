@@ -5,7 +5,7 @@ import {createNativeStorage} from './native-storage.js';
 import {createNativeBackupDevice} from './native-backup-device.js';
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from './adaptive-backup-schema.js';
 import {ADAPTIVE_DEV_KEY} from './adaptive-storage.js';
-const make=(id='athlete-fixture')=>{const start='2026-12-28',p=appendAdaptivePlan(emptyAdaptiveLedger(),{id,version:1,start,age:30,days:['mon','thu'],minutes:45,priority:'strength',experience:'some',equipment:['dumbbells','bench','space'],combat:{}},{today:start,confirmed:true});const l=beginAdaptiveSession(p,start,{today:start,readiness:'G',cleared:true}),s=Object.values(l.sessions)[0],b=s.dose.blocks.find(x=>x.sets);return {schema:1,revision:1,ledger:logAdaptiveSet(l,s.id,{exerciseId:b.id,index:0,reps:8,kg:20,rir:3,completed:true})};};
+const make=(id='athlete-fixture')=>{const start='2026-12-28',p=appendAdaptivePlan(emptyAdaptiveLedger(),{id,version:1,start,age:30,days:['mon','thu'],minutes:45,priority:'strength',experience:'some',equipment:['dumbbells','bench-adjustable','space'],combat:{}},{today:start,confirmed:true});const l=beginAdaptiveSession(p,start,{today:start,readiness:'G',cleared:true}),s=Object.values(l.sessions)[0],b=s.dose.blocks.find(x=>x.sets);return {schema:1,revision:1,ledger:logAdaptiveSet(l,s.id,{exerciseId:b.id,index:0,reps:8,kg:20,rir:3,completed:true})};};
 it('validates the optional adaptive backup with actual dated exercise ledger and rejects development preview data',()=>{
  const real=make(),snapshot={st:{},done:{},log:{},adaptiveLedger:real};expect(parseFighterBackup(JSON.stringify(snapshot))).toEqual(snapshot);
  expect(()=>parseFighterBackup(JSON.stringify({...snapshot,adaptiveLedger:make('synthetic-preview')}))).toThrow();

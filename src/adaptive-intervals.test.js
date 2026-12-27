@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest';
 import {emptyAdaptiveLedger,appendAdaptivePlan,beginAdaptiveSession,logAdaptiveInterval,logAdaptiveBlock,completeAdaptiveSession,stopAdaptiveSession} from './adaptive-ledger.js';
 import {validateAdaptiveBackup} from './adaptive-backup-schema.js';
-const input={id:'fixture-athlete',version:1,start:'2026-12-28',age:30,days:['mon','wed','fri','sun'],minutes:60,priority:'engine',experience:'some',equipment:['space','dumbbells','bench','bike','rings'],combat:{}};
+const input={id:'fixture-athlete',version:1,start:'2026-12-28',age:30,days:['mon','wed','fri','sun'],minutes:60,priority:'engine',experience:'some',equipment:['space','dumbbells','bench-adjustable','bike','rings'],combat:{}};
 const setup=()=>{const l=appendAdaptivePlan(emptyAdaptiveLedger(),input,{today:input.start,confirmed:true});const s=l.plans[0].weeks[0].sessions.find(s=>s.blocks.some(b=>b.intervals));return {ledger:beginAdaptiveSession(l,s.date,{today:s.date,readiness:'G',cleared:true}),session:s,block:s.blocks.find(b=>b.intervals)};};
 it('logs actual interval work and rest separately, never infers full work from one clock total',()=>{
  const {ledger,session,block}=setup(),id=session.id,exerciseId=block.id;

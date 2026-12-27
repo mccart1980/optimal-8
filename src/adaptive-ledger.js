@@ -40,7 +40,7 @@ export function beginAdaptiveSession(ledger,date,{today,readiness,medicalHold=fa
   const severity={G:0,Y:1,R:2};if(!(readiness in severity)||severity[readiness]>severity[existing.readiness])throw Error('Readiness worsened. Stop this workout and retain the partial record.');
   return ledger; // Retain the original lower dose instead of ramping back up.
  }
- const dose=doseForReadiness(day.session,readiness,{medicalHold});
+ const dose=doseForReadiness(day.session,readiness,{medicalHold,equipment:selectedPlan(ledger,date)?.equipment||[]});
  return {...ledger,sessions:{...ledger.sessions,[id]:{id,date,plan:day.plan,readiness,dose:clone(dose),sets:{},blocks:{},status:'started'}}};
 }
 export {logAdaptiveSet,undoAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-records.js';

@@ -23,7 +23,7 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  fireEvent.click(setup.getByRole('button',{name:'CONTINUE'}));
  expect(setup.getByRole('button',{name:'CONTINUE'})).toBeDisabled();
  fireEvent.change(setup.getByLabelText('Main training priority'),{target:{value:'power'}});
- fireEvent.click(setup.getByRole('button',{name:'DUMBBELLS + BENCH'}));fireEvent.click(setup.getByRole('button',{name:'CONTINUE'}));
+ fireEvent.click(setup.getByRole('button',{name:'DUMBBELLS + ADJUSTABLE BENCH'}));fireEvent.click(setup.getByRole('button',{name:'CONTINUE'}));
  expect(setup.getByRole('button',{name:'PREVIEW MY PLAN'})).toBeDisabled();
  fireEvent.click(setup.getByRole('button',{name:'CHOOSE MY COMBAT DAYS'}));fireEvent.change(setup.getByLabelText('Tuesday'),{target:{value:'hard'}});
  fireEvent.click(setup.getByRole('button',{name:'PREVIEW MY PLAN'}));
@@ -38,7 +38,7 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  fireEvent.click(preview.getByRole('button',{name:'EDIT EQUIPMENT OR PRIORITY'}));
  expect(setup.queryByRole('region',{name:'Your training preview'})).toBeNull();
  fireEvent.click(setup.getByRole('button',{name:'CUSTOMISE EQUIPMENT'}));
- fireEvent.click(setup.getByLabelText('Medicine ball'));fireEvent.click(setup.getByLabelText('Wall'));
+ fireEvent.click(setup.getByLabelText('Medicine ball'));fireEvent.click(setup.getByLabelText('Suitable throwing wall'));fireEvent.click(setup.getByLabelText(/I confirm the selected equipment/));
  fireEvent.click(setup.getByRole('button',{name:'CONTINUE'}));
  fireEvent.click(setup.getByRole('button',{name:'PREVIEW MY PLAN'}));
  preview=within(await setup.findByRole('region',{name:'Your training preview'}));

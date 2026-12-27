@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomBytes,createHash} from 'node:crypto';
 import {createLocalAccounts} from './service.mjs';
 import {createAdaptivePrescription} from '../src/adaptive-prescription-core.js';
-const baseConstraints=()=>({start:'2027-01-04',adultConfirmed:true,standardTrainingConfirmed:true,days:['mon','thu'],minutes:{mon:30,thu:60},priority:'power',experience:'new',equipment:['space','bench','dumbbells'],combat:{mon:'none',tue:'hard',wed:'none',thu:'none',fri:'none',sat:'none',sun:'none'}});
+const baseConstraints=()=>({start:'2027-01-04',adultConfirmed:true,standardTrainingConfirmed:true,days:['mon','thu'],minutes:{mon:30,thu:60},priority:'power',experience:'new',equipment:['space','bench-adjustable','dumbbells'],combat:{mon:'none',tue:'hard',wed:'none',thu:'none',fri:'none',sat:'none',sun:'none'}});
 test('coach authors exactly reviewed full mixed-duration plan for an existing consented member only; proposals and source snapshots are immutable',async()=>{
  let time=Date.parse('2026-12-31T12:00:00Z');const app=createLocalAccounts({encryptionKey:randomBytes(32),now:()=>time});const base=await app.start();
  const request=async(path,token,body)=>{const r=await fetch(base+path,{method:body?'POST':'GET',headers:{...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()};};
@@ -53,7 +53,7 @@ test('coach authors exactly reviewed full mixed-duration plan for an existing co
   // Cross-priority acknowledgement is enforced on the actual server, not
   // only a UI message. Two compact engine visits deliver easy work but not
   // a dedicated interval block; coach must acknowledge that constraint.
-  const engineConstraints={...constraints,priority:'engine',experience:'experienced',minutes:{mon:30,thu:30},combat:{...constraints.combat,tue:'none'}};
+  const engineConstraints={...constraints,priority:'engine',experience:'experienced',minutes:{mon:30,thu:30},equipment:[...constraints.equipment,'outdoor-route'],combat:{...constraints.combat,tue:'none'}};
   const engineParams={...params,athlete:other.id,constraints:engineConstraints},engine=await end(c,'preview-adaptive',engineParams);
   assert.equal(engine.status,200);assert.equal(engine.body.limited,true);assert.ok(engine.body.plan.manifest.weeks.every(w=>w.sessions.every(s=>s.blocks.some(b=>b.kind==='aerobic'&&b.minutes>=6))));
   assert.equal((await end(c,'propose-adaptive',{...engineParams,reviewedDigest:engine.body.plan.manifestSha256,confirmed:true,acceptLimited:false})).status,400);

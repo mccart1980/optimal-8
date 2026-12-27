@@ -1,14 +1,14 @@
 import React,{useState,useRef,useEffect} from 'react';
 import {C,Btn,Note,Lab,bdy,RAD} from './ui.jsx';
 import {WEEKDAYS,PRIORITIES} from './adaptive-schedule.js';
-import {equipmentIds} from './adaptive-catalog.js';
+import {selectableEquipmentIds,equipmentLabel} from './adaptive-catalog.js';
 import {verifiedCoachManifest} from './coach-manifest-contract.js';
 import {verifyCoachDigest} from './coach-local-activation.js';
 import {focusDelivery} from './adaptive-focus-delivery.js';
 import {CoachManifestPreview} from './coach-manifest-preview-ui.jsx';
 const dayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const priorityNames={balanced:'Balanced performance',strength:'Strength',power:'Explosive power',engine:'Engine / conditioning',physique:'Physique'};
-const gearNames={trapbar:'Trap bar',pullup:'Pull-up bar',space:'Open floor space',medball:'Medicine ball',wall:'Suitable throwing wall'};
+
 const input={width:'100%',minHeight:48,boxSizing:'border-box',fontSize:16,color:C.chalk,background:C.raise,border:'1px solid '+C.line,borderRadius:RAD.s,padding:8};
 const label={...bdy,display:'block',marginTop:8};
 const toggle=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
@@ -57,7 +57,7 @@ export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:ath
  <Note>Choose up to six days.</Note>
  </fieldset>
  <fieldset disabled={disabled}><legend>Available equipment</legend>
- {equipmentIds.map(e=><React.Fragment key={e}>{check(gearNames[e]||e[0].toUpperCase()+e.slice(1),equipment.includes(e),()=>{setEquipment(toggle(equipment,e));setGearConfirmed(false);})}</React.Fragment>)}
+ {selectableEquipmentIds.map(e=><React.Fragment key={e}>{check(equipmentLabel(e),equipment.includes(e),()=>{setEquipment(toggle(equipment,e));setGearConfirmed(false);})}</React.Fragment>)}
  {check('Equipment selection is complete (none is also allowed)',gearConfirmed,setGearConfirmed)}
  </fieldset>
  <fieldset disabled={disabled}><legend>Combat training outside this gym plan</legend>

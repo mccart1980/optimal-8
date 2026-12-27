@@ -82,7 +82,7 @@ it('actual Coach Mode authors and proposes an exact reviewed personalised progra
   click('I confirmed this is an adult athlete');click('Standard training is appropriate; no booked fight camp or unresolved clearance restriction');
   change('Athlete experience','new');change('Athlete priority','power');
   click('Monday gym visit');change('Monday time','30');click('Thursday gym visit');change('Thursday time','60');
-  click('Dumbbells');click('Bench');click('Open floor space');click('Equipment selection is complete (none is also allowed)');
+  click('Dumbbells');click('Adjustable bench (locks flat and incline)');click('Clear exercise and landing space');click('Equipment selection is complete (none is also allowed)');
   fireEvent.click(pane.getByRole('button',{name:'NO ADDITIONAL COMBAT TRAINING'}));change('Tuesday combat workload','hard');
   fireEvent.click(pane.getByRole('button',{name:'PREVIEW PERSONALISED PROGRAMME'}));
   const propose=await pane.findByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'});expect(propose).toBeDisabled();

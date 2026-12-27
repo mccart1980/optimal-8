@@ -19,7 +19,7 @@ it('uses the actual native More, Today, Train, Progress and Food entry points wi
  await boot();fireEvent.click(within(visibleTabs()).getByRole('button',{name:'More'}));fireEvent.click(await screen.findByRole('button',{name:'Flexible training'}));
  const setup=await screen.findByRole('region',{name:'Flexible training setup'});
  fireEvent.click(within(setup).getByRole('button',{name:'Monday'}));fireEvent.change(within(setup).getByLabelText('Time per gym visit'),{target:{value:'30'}});
- fireEvent.click(within(setup).getByLabelText('Dumbbells'));fireEvent.click(within(setup).getByLabelText('Bench'));
+ fireEvent.click(within(setup).getByLabelText('Dumbbells'));fireEvent.click(within(setup).getByLabelText('Adjustable bench (locks flat and incline)'));fireEvent.click(within(setup).getByLabelText(/I confirm the selected equipment/));
  fireEvent.click(within(setup).getByRole('button',{name:'PREVIEW MY PLAN'}));
  const preview=await screen.findByRole('region',{name:'Your training preview'});
  fireEvent.click(within(preview).getByRole('checkbox',{name:/Use this plan from/}));expect(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();fireEvent.click(within(preview).getByRole('checkbox',{name:'Accept this limited training emphasis'}));fireEvent.click(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'}));
@@ -53,7 +53,7 @@ it('uses the actual native More, Today, Train, Progress and Food entry points wi
 
 it('opens the real work and recovery clock, never logs skipped phases and retains the actual interval rows after stopping',async()=>{
  vi.stubEnv('DEV',true);vi.stubEnv('MODE','native');vi.stubEnv('VITE_FIGHTER_ADAPTIVE_CANDIDATE','true');
- const start='2026-12-28',ledger=appendAdaptivePlan(emptyAdaptiveLedger(),{id:'fixture-athlete',version:1,start,age:30,days:['mon','wed','fri','sun'],minutes:60,priority:'engine',experience:'some',equipment:['space','dumbbells','bench','bike','rings'],combat:{}},{today:start,confirmed:true});
+ const start='2026-12-28',ledger=appendAdaptivePlan(emptyAdaptiveLedger(),{id:'fixture-athlete',version:1,start,age:30,days:['mon','wed','fri','sun'],minutes:60,priority:'engine',experience:'some',equipment:['space','dumbbells','bench-adjustable','bike','rings'],combat:{}},{today:start,confirmed:true});
  const session=ledger.plans[0].weeks[0].sessions.find(s=>s.blocks.some(b=>b.intervals)),block=session.blocks.find(b=>b.intervals);
  const [y,m,d]=session.date.split('-').map(Number);vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(y,m-1,d,12));
  const settings={welcome:false,v12:true,v16:true,start,colours:'fighter',sound:false,athleteProfile:{age:30,experience:'some'},season:{booked:false,spp:true},plans:[{from:start,made:start,inputs:{booked:false,spp:true}}]};

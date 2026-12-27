@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgression} from './adaptive-ledger.js';
-const input=(extra={})=>({id:'synthetic',version:1,start:'2026-12-28',age:30,days:['mon','thu'],minutes:45,priority:'balanced',experience:'some',equipment:['dumbbells','bench','space','bike','rings'],combat:{},...extra});
+const input=(extra={})=>({id:'synthetic',version:1,start:'2026-12-28',age:30,days:['mon','thu'],minutes:45,priority:'balanced',experience:'some',equipment:['dumbbells','bench-adjustable','space','bike','rings'],combat:{},...extra});
 const init=(raw=input())=>appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:'2026-12-26',confirmed:true});
 const begin=(ledger,date='2026-12-28',extra={})=>beginAdaptiveSession(ledger,date,{today:date,readiness:'G',cleared:true,...extra});
 describe('date/version ledger, synthetic only',()=>{
@@ -64,7 +64,7 @@ it('keeps actual prior exercise context separate from progression and undoes onl
 
 
 it('never suggests a load increase on an older immutable recovery week or from a recovery/reduced/non-comparable prior dose',()=>{
- const raw=input({priority:'strength',experience:'experienced',minutes:60,equipment:['barbell','rack','bench','dumbbells','trapbar','rings','space']});
+ const raw=input({priority:'strength',experience:'experienced',minutes:60,equipment:['barbell','rack','bench-adjustable','dumbbells','trapbar','rings','space']});
  let ledger=init(raw);
  const fullLog=(l,date)=>{let out=begin(l,date);const s=adaptiveDay(out,date).session,r=out.sessions[s.id];
   for(const b of r.dose.blocks)if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,s.id,{exerciseId:b.id,index:i,kg:80,reps:b.reps?.[1]??null,rir:5,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else out=logAdaptiveBlock(out,s.id,{exerciseId:b.id,seconds:60,completed:true});

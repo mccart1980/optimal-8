@@ -43,7 +43,7 @@ async function exported(){
 afterEach(()=>{cleanup();window.storage=savedStorage;localStorage.clear();vi.useRealTimers();});
 describe("actual app restore with native atomic store adapter",()=>{
   it("restores a dated adaptive ledger with other history and reads it on cold reopen",async()=>{
-    const start="2026-12-28",ledger=appendAdaptivePlan(emptyAdaptiveLedger(),{id:"athlete-fixture",version:1,start,age:30,days:["mon","thu"],minutes:30,priority:"balanced",experience:"new",equipment:["dumbbells","bench","space"],combat:{}},{today:start,confirmed:true});
+    const start="2026-12-28",ledger=appendAdaptivePlan(emptyAdaptiveLedger(),{id:"athlete-fixture",version:1,start,age:30,days:["mon","thu"],minutes:30,priority:"balanced",experience:"new",equipment:["dumbbells","bench-adjustable","space"],combat:{}},{today:start,confirmed:true});
     const adaptiveLedger={schema:1,revision:1,ledger};
     init();await open();restore({...backup,adaptiveLedger});
     await waitFor(()=>expect(screen.getByTestId("toast").textContent).toMatch(/Backup loaded/));

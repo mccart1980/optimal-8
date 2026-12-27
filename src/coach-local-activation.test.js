@@ -9,7 +9,7 @@ import {createNativeStorage} from './native-storage.js';
 import {adaptiveCalendarDay} from './adaptive-calendar.js';
 const assignment={id:'11111111-1111-1111-1111-111111111111',team:'22222222-2222-2222-2222-222222222222',accepted:1,plan:{...fixture.plans[0],sourceCommit:fixture.source}};
 const chosen={assignment,choices:[{assignment:assignment.id,effective:'2026-12-31'}],activeFrom:'2026-12-31',today:'2026-12-30',confirmed:true,athlete:{age:30,experience:'some'}};
-const initial=()=>appendAdaptivePlan(emptyAdaptiveLedger(),{id:'athlete-local',version:1,start:'2026-12-21',age:30,days:['mon','thu'],minutes:30,priority:'balanced',experience:'new',equipment:['space','dumbbells','bench'],combat:{}},{today:'2026-12-21',confirmed:true});
+const initial=()=>appendAdaptivePlan(emptyAdaptiveLedger(),{id:'athlete-local',version:1,start:'2026-12-21',age:30,days:['mon','thu'],minutes:30,priority:'balanced',experience:'new',equipment:['space','dumbbells','bench-adjustable'],combat:{}},{today:'2026-12-21',confirmed:true});
 afterEach(()=>vi.unstubAllGlobals());
 it('applies only an accepted, selected authentic full manifest from the exact chosen date, preserving earlier history',async()=>{
  vi.stubGlobal('crypto',webcrypto);

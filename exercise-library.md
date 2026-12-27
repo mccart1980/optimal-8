@@ -10,6 +10,12 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **GOBLET SQUAT** — Hold a dumbbell upright against your chest. Sit down between your heels as deep as you can with your chest up, then stand.
 
+**BODYWEIGHT SQUAT** — Stand on level clear floor, feet about shoulder width. Sit back and down to a comfortable depth, knees following the toes, then stand smoothly. No weight needed; stop before balance or form deteriorates.
+
+**UNLOADED HIP HINGE** — Feet hip width, knees softly bent. Send your hips back, keeping a long neutral back, then stand smoothly. Shorten the range if control is lost. No weight or support needed.
+
+**KNEELING PUSH-UPS** — Hands under shoulders and knees on a clear comfortable floor. Keep shoulders, hips and knees in a straight line. Lower only as far as controlled and press back up; stop before form fails. No external weight.
+
 **PUSH-UPS** — Hands under your shoulders, body straight from head to heels. Lower your chest to the floor and push back up.
 
 **90/90 HIP SWITCHES** — Sit with both knees bent at right angles, one leg in front of you and one to the side behind you. Without using your hands, swivel both knees over to the other side, then back.

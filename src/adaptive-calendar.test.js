@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest';
 import {emptyAdaptiveLedger,appendAdaptivePlan,beginAdaptiveSession} from './adaptive-ledger.js';
 import {adaptiveCalendarDay,adaptiveCalendarWeek,adaptiveUpcomingPlan} from './adaptive-calendar.js';
-const input={id:'fixture-athlete',version:1,start:'2026-12-28',age:30,days:['mon','thu'],minutes:{mon:30,thu:60},priority:'engine',experience:'some',equipment:['dumbbells','bench','space'],combat:{mon:'light',wed:'hard'}};
+const input={id:'fixture-athlete',version:1,start:'2026-12-28',age:30,days:['mon','thu'],minutes:{mon:30,thu:60},priority:'engine',experience:'some',equipment:['dumbbells','bench-adjustable','space','outdoor-route'],combat:{mon:'light',wed:'hard'}};
 const plan=()=>appendAdaptivePlan(emptyAdaptiveLedger(),input,{today:'2026-12-27',confirmed:true});
 it('uses one exact date/version for workout history, sport days and fuel classification without calling unplanned days rest',()=>{
  let l=plan();

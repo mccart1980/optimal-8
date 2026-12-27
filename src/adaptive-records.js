@@ -8,6 +8,7 @@ export function logAdaptiveSet(ledger,id,{exerciseId,index,kg=null,reps=null,rir
  const r=record(ledger,id),b=findBlock(r,exerciseId);
  if(!Number.isInteger(index)||index<0||index>=b.sets||!b.sets)throw Error('Invalid set number for this recorded dose.');
  const positive=(v,max)=>Number.isFinite(v)&&v>0&&v<=max;
+ if(b.unloaded===true&&kg!==null&&kg!==0)throw Error('This movement was prescribed unloaded; record bodyweight repetitions only.');
  if(kg!==null&&(!Number.isFinite(kg)||kg<0||kg>1000)||rir!==null&&(!Number.isInteger(rir)||rir<0||rir>10)||reps!==null&&(!Number.isInteger(reps)||!positive(reps,1000))||seconds!==null&&!positive(seconds,3600)||distanceM!==null&&!positive(distanceM,10000)||typeof completed!=='boolean')throw Error('Invalid actual set data.');
  if(completed&&((b.reps&&!positive(reps,1000))||(b.holdSeconds&&!positive(seconds,3600))||(b.distanceM&&!positive(distanceM,10000))))throw Error('Record what you actually completed.');
  const key=exerciseId+':'+index;
