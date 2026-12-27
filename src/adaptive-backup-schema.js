@@ -25,6 +25,7 @@ function blocksValid(blocks,plan=null){
   // their historical block identities without retroactive reinterpretation.
   if(e.unloaded===true&&(b.unloaded!==true||b.effort.method!=='quality'||!['quality-only','hold'].includes(b.progression)))fail();
   if(plan?.motionSafetySchema===1&&b.id==='broad-jump'&&!plan.equipment.includes('landing-ready'))fail();
+  if(b.id==='light-push-press'&&(plan?.profile?.experience!=='experienced'||!['barbell','rack','barbell-technique-ready','push-press-ready'].every(g=>plan?.equipment?.includes(g))))fail();
   if(plan?.noviceBarbellSchema===1&&plan.profile.experience==='new'&&e.gear.some(g=>['barbell','trapbar'].includes(g))&&!plan.equipment.includes('barbell-technique-ready'))fail();
   if(plan?.equipmentSchema===2&&(!exerciseAvailable(e,plan.equipment)||(e.unloaded!==true&&b.unloaded===true)||(['aerobic','interval'].includes(b.kind)&&b.conditioningMode!==conditioningMode(plan.equipment))))fail();
   if(b.sets!==undefined&&(!integer(b.sets,1,10)||!integer(b.restSeconds,60,300)||!(Array.isArray(b.reps)&&b.reps.length===2&&b.reps.every(x=>integer(x,1,100))&&b.reps[0]<=b.reps[1]||integer(b.holdSeconds,1,300)||integer(b.distanceM,1,500))))fail();

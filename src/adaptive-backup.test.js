@@ -39,5 +39,18 @@ it('validates a newly generated high-volume physique relief ledger through the a
  const l=appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:raw.start,confirmed:true});
  expect(()=>validateAdaptiveLedger(l,{excludeSynthetic:true})).not.toThrow();
  const p=l.plans[0],c=w=>w.sessions.flatMap(s=>s.blocks).filter(b=>['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+b.sets,0);
- expect([c(p.weeks[2]),c(p.weeks[3])]).toEqual([96,48]);
+ expect([c(p.weeks[2]),c(p.weeks[3])]).toEqual([94,47]);
+ const reviewed=appendAdaptivePlan(emptyAdaptiveLedger(),{...raw,equipment:[...raw.equipment,'overhead-press-ready']},{today:raw.start,confirmed:true});
+ expect(()=>validateAdaptiveLedger(reviewed,{excludeSynthetic:true})).not.toThrow();
+ expect([c(reviewed.plans[0].weeks[2]),c(reviewed.plans[0].weeks[3])]).toEqual([96,48]);
+});
+
+it('validates the new taught push press capability on actual generated plans and rejects missing technique or experience in imported snapshots',async()=>{
+ const {emptyAdaptiveLedger,appendAdaptivePlan}=await import('./adaptive-ledger.js');
+ const {validateAdaptiveLedger}=await import('./adaptive-backup-schema.js');
+ const raw={id:'press-native',version:1,start:'2026-12-28',age:30,days:['mon','wed','fri'],minutes:60,experience:'experienced',equipment:['barbell','rack','bench-flat','barbell-technique-ready','push-press-ready'],combat:{},priority:'power'};
+ const l=appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:raw.start,confirmed:true});
+ expect(()=>validateAdaptiveLedger(l,{excludeSynthetic:true})).not.toThrow();
+ const noTick=structuredClone(l);noTick.plans[0].equipment=noTick.plans[0].equipment.filter(e=>e!=='push-press-ready');expect(()=>validateAdaptiveLedger(noTick,{excludeSynthetic:true})).toThrow();
+ const noExperience=structuredClone(l);noExperience.plans[0].profile.experience='some';expect(()=>validateAdaptiveLedger(noExperience,{excludeSynthetic:true})).toThrow();
 });

@@ -17,7 +17,7 @@ it('trained power has distinct exposures, rotational work, quality reps and true
 });
 it('trained engine delivers two truly separate round-shaped controlled intervals with actual timing',()=>{
  const p=createAdaptivePrescription(raw({priority:'engine'}));
- for(const w of loading(p)){const rows=w.sessions.filter(s=>s.blocks.some(b=>b.intervals));expect(rows).toHaveLength(2);expect(rows.every(s=>s.blocks.find(b=>b.intervals).intervals.workSeconds===180)).toBe(true);expect(rows.every(s=>s.blocks.every(b=>!b.intervals||b.minutes===(b.intervals.count*b.intervals.workSeconds+(b.intervals.count-1)*b.intervals.restSeconds)/60))).toBe(true);}
+ for(const w of loading(p)){const rows=w.sessions.filter(s=>s.blocks.some(b=>b.intervals));expect(rows).toHaveLength(2);expect(rows.map(s=>s.blocks.find(b=>b.intervals).intervals.workSeconds).sort((a,b)=>a-b)).toEqual([180,240]);expect(rows.map(s=>s.blocks.find(b=>b.intervals).effort.target).sort((a,b)=>a-b)).toEqual([6,7]);expect(rows.every(s=>s.blocks.every(b=>!b.intervals||b.minutes===(b.intervals.count*b.intervals.workSeconds+(b.intervals.count-1)*b.intervals.restSeconds)/60))).toBe(true);}
  const constrained=createAdaptivePrescription(raw({priority:'engine',days:['mon','thu'],minutes:30}));expect(focusDelivery(constrained).limited).toBe(true);
  const indoors=createAdaptivePrescription(raw({priority:'engine',equipment:['space'],days:['mon','wed','fri'],minutes:45,experience:'new'}));expect(blocks(indoors.weeks[0]).some(b=>b.conditioningMode==='space')).toBe(true);expect(blocks(indoors.weeks[0]).filter(b=>b.intervals).every(b=>b.effort.ceiling<=6)).toBe(true);
 });
@@ -148,4 +148,58 @@ it('keeps high-volume experienced low-sport physique relief at about half the pr
  }
  const hard=createAdaptivePrescription(raw({priority:'physique',days:['mon','tue','wed','thu','fri','sat'],minutes:90,experience:'experienced',combat:{mon:'hard',wed:'hard',fri:'hard'},combatMinutes:{mon:60,wed:60,fri:60}}));
  expect(hard.weeks.filter(w=>w.phase==='recovery').flatMap(blocks).every(b=>!['power','interval'].includes(b.kind))).toBe(true);
+});
+
+it('offers non-ball, non-jump coached light push press only to eligible experienced athletes, with full preparation and no automatic progression',()=>{
+ const equipment=['barbell','rack','bench-flat','barbell-technique-ready','push-press-ready'];
+ const p=createAdaptivePrescription(raw({priority:'power',days:['mon','wed','fri'],minutes:60,equipment}));
+ const visits=p.weeks[0].sessions.filter(s=>s.blocks.some(b=>b.id==='light-push-press'));
+ expect(visits).toHaveLength(2);expect(visits.every(s=>s.plannedMinutes<=60)).toBe(true);
+ const press=visits[0].blocks.find(b=>b.id==='light-push-press');expect(press.sets).toBe(2);expect(press.reps).toEqual([3,3]);expect(press.restSeconds).toBeGreaterThanOrEqual(150);expect(press.rampPrep.reduce((n,r)=>n+r.seconds,0)).toBe(180);expect(press.progression).toBe('quality-only');expect(press.clip).toBeNull();
+ expect(focusDelivery(p).text).toMatch(/quality repetitions: 12/);
+ for(const x of [{experience:'new'},{experience:'some'},{age:70},{equipment:equipment.filter(x=>x!=='push-press-ready')},{equipment:equipment.filter(x=>x!=='barbell-technique-ready')}])expect(createAdaptivePrescription(raw({priority:'power',days:['mon','wed','fri'],minutes:60,equipment,...x})).weeks.flatMap(blocks).every(b=>b.id!=='light-push-press')).toBe(true);
+ const hard=createAdaptivePrescription(raw({priority:'power',days:['mon','wed','fri'],minutes:60,equipment,combat:{tue:'hard'},combatMinutes:{tue:60}}));
+ expect(hard.weeks.flatMap(w=>w.sessions.filter(s=>['mon','wed'].includes(s.day))).every(s=>s.blocks.every(b=>b.id!=='light-push-press'))).toBe(true);
+ expect(p.weeks.filter(w=>w.phase==='recovery').flatMap(blocks).every(b=>b.id!=='light-push-press')).toBe(true);
+});
+
+it('uses two separated eligible power days with one known hard sparring day without relaxing its existing adjacency restriction',()=>{
+ const equipment=['barbell','rack','bench-flat','barbell-technique-ready','push-press-ready'];
+ const p=createAdaptivePrescription(raw({priority:'power',days:['mon','wed','fri'],minutes:60,equipment,combat:{sat:'hard'},combatMinutes:{sat:60}}));
+ expect(p.weeks[0].sessions.filter(s=>s.blocks.some(b=>b.kind==='power')).map(s=>s.day)).toEqual(['mon','wed']);
+ expect(p.weeks.flatMap(w=>w.sessions.filter(s=>s.day==='fri')).every(s=>s.blocks.every(b=>b.kind!=='power'))).toBe(true);
+ const constrained=createAdaptivePrescription(raw({priority:'power',days:['mon','wed','fri'],minutes:60,equipment,combat:{tue:'hard',sat:'hard',thu:'moderate'},combatMinutes:{tue:60,sat:60,thu:30}}));
+ expect(constrained.weeks.flatMap(blocks).every(b=>b.kind!=='power')).toBe(true);
+ const unknown=createAdaptivePrescription(raw({priority:'power',days:['mon','wed','fri'],minutes:60,equipment,combat:{sat:'hard'}}));
+ expect(unknown.weeks[0].sessions.filter(s=>s.blocks.some(b=>b.kind==='power')).length).toBeLessThanOrEqual(1);
+});
+
+it('advances a realistic compact novice balanced programme without losing complementary lower work or full rest',()=>{
+ const p=createAdaptivePrescription(raw({priority:'balanced',days:['mon','thu'],minutes:45,experience:'new',equipment:['dumbbells','bench-adjustable','rings','bike','space']}));
+ const count=w=>blocks(w).filter(b=>['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+b.sets,0);
+ expect([count(p.weeks[0]),count(p.weeks[4]),count(p.weeks[8])]).toEqual([12,14,14]);
+ for(const s of p.weeks[4].sessions){expect(s.plannedMinutes).toBeLessThanOrEqual(45);expect(s.blocks.map(b=>b.pattern)).toEqual(expect.arrayContaining(['squat','hinge','push','pull','trunk']));expect(s.blocks.some(b=>b.kind==='aerobic'&&b.minutes===6)).toBe(true);}
+ for(const s of p.weeks[8].sessions){expect(s.plannedMinutes).toBeLessThanOrEqual(45);expect(s.blocks.filter(b=>b.kind==='strength'&&b.sets===2).every(b=>b.reps[0]===10&&b.reps[1]===12&&b.cue.includes('Never force extra reps'))).toBe(true);}
+ const older=createAdaptivePrescription(raw({age:70,priority:'balanced',days:['mon','thu'],minutes:45,experience:'new',equipment:['dumbbells','bench-adjustable','rings','bike','space']}));
+ expect(older.weeks[8].sessions.flatMap(s=>s.blocks).filter(b=>b.kind==='strength'&&!b.unloaded).every(b=>b.reps[0]!==10)).toBe(true);
+});
+
+it('changes actual compact trained strength rep ranges by phase while preserving exercise and rest, and never prescribing a heavy max',()=>{
+ const p=createAdaptivePrescription(raw({priority:'strength',days:['mon','thu'],minutes:30,experience:'experienced'}));
+ const main=w=>blocks(w).find(b=>b.id==='back-squat');
+ expect([main(p.weeks[0]).reps,main(p.weeks[4]).reps,main(p.weeks[8]).reps]).toEqual([[6,8],[7,9],[8,10]]);
+ for(const w of p.weeks)for(const s of w.sessions){expect(s.plannedMinutes).toBeLessThanOrEqual(30);expect(s.blocks.every(b=>b.loadingIntent!=='primary-strength')).toBe(true);}
+});
+
+it('progresses only previously reviewed gentle neck hold duration in suitable trained low-sport fighters, at most two visits and never force pressure',()=>{
+ const equipment=[...all,'barbell-technique-ready'];
+ const rawCase=raw({priority:'balanced',experience:'experienced',equipment,combat:{mon:'light',wed:'light',fri:'light'},combatMinutes:{mon:30,wed:30,fri:30}});
+ const p=createAdaptivePrescription(rawCase);
+ for(const [week,seconds] of [[1,8],[5,12],[9,16]]){
+  const found=blocks(p.weeks[week-1]).filter(b=>b.id==='neck-gentle');
+  expect(found.length).toBeGreaterThanOrEqual(1);expect(found.length).toBeLessThanOrEqual(2);
+  expect(found.every(b=>b.sets===1&&b.holdSeconds===seconds&&b.side==='four-directions'&&b.cue.includes('never increase pressure')&&b.effort.method==='quality')).toBe(true);
+ }
+ expect(p.weeks.filter(w=>w.phase==='recovery').flatMap(blocks).every(b=>b.id!=='neck-gentle')).toBe(true);
+ const noReview=createAdaptivePrescription({...rawCase,equipment:equipment.filter(e=>e!=='neck-ready')});expect(noReview.weeks.flatMap(blocks).every(b=>b.id!=='neck-gentle')).toBe(true);
 });

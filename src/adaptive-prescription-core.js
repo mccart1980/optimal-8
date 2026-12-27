@@ -27,6 +27,7 @@ export function warmUpSteps(minutes){
  [{minutes:2,cue:'Easy marching or walking in a clear space; raise the pulse gently.'},{minutes:minutes-3,cue:'Controlled joint movements for ankles, hips, upper back and shoulders; use a comfortable range.'},{minutes:1,cue:'Rehearse the first exercise unloaded, including brace, stance and breathing.'}];
 }
 function rampPrep(ex,main,novice,low,heavy){
+ if(ex.id==='light-push-press')return [{seconds:90,reps:5,cue:'Rehearse the taught dip and drive with no load or an easy light bar, checking overhead clearance and control.'},{seconds:90,reps:3,cue:'Use the same or another comfortable light load for a few controlled rehearsals, then recover fully.'}];
  const loaded=ex.gear.some(g=>['barbell','trapbar','dumbbells','cable','medball'].includes(g));
  if(!loaded)return [{seconds:45,reps:3,cue:'Rehearse an easy version of the movement. Keep it controlled, not a work set.'}];
  if(main&&heavy&&!low)return [
@@ -51,7 +52,7 @@ function makeStrength(ex,slot,p,phase,main,forceSets=null){
  if(strength&&experienced&&!novice&&lowSport&&slot.minutes===90&&primaryCompound&&slot.stress==='hard'&&!low)sets=phase.stage>=1?4:3;
  if(phase.reduce&&experienced&&!novice&&lowSport&&main&&slot.minutes>=60&&primaryCompound)sets=2;
  if(strength&&!novice&&p.experience==='some'&&primaryCompound&&!low&&slot.minutes>=60&&slot.stress==='hard')sets=3;
- if(novice&&p.experience==='new'&&!p.olderCaution&&!low&&!congested&&lowSport&&main&&ex.kind==='strength'&&!ex.unloaded&&(slot.minutes>=60||slot.minutes>=45&&p.priority==='strength')&&phase.stage>=1&&['balanced','strength'].includes(p.priority))sets=3;
+ if(novice&&p.experience==='new'&&!p.olderCaution&&!low&&!congested&&lowSport&&main&&ex.kind==='strength'&&!ex.unloaded&&slot.minutes>=45&&phase.stage>=1&&['balanced','strength'].includes(p.priority))sets=3;
  if(slot.kind==='strength-support')sets=Math.min(sets,2);
  if(!low&&p.priority==='physique'&&slot.minutes>=60&&ex.kind==='accessory'){sets=novice?2:experienced&&lowSport&&slot.minutes===90&&phase.stage>=1?4:phase.stage>=1||experienced&&lowSport?3:2;}
  let reps=ex.kind==='accessory'?(phase.stage===0?[10,12]:[12,15]):ex.kind==='core'?[6,10]:novice?(phase.stage===0?[8,10]:[8,12]):[6,10];
@@ -60,6 +61,11 @@ function makeStrength(ex,slot,p,phase,main,forceSets=null){
  // prescription rather than changing the heading alone. No heavy targets
  // or load increases are inferred: preserve effort, rest and sport gates.
  if(!strength&&!novice&&lowSport&&!low&&!congested&&primaryCompound&&slot.stress==='hard'&&slot.minutes>=45)reps=phase.stage===0?[6,10]:phase.stage===1?[8,10]:[6,8];
+ if(!novice&&lowSport&&!low&&!congested&&primaryCompound&&slot.stress==='hard'&&slot.minutes===30)reps=phase.stage===0?[6,8]:phase.stage===1?[7,9]:[8,10];
+ // A suitable beginner consolidation phase changes the actual comfortable
+ // rep range, within the already reserved upper-end time; no automatic
+ // load or difficulty increase and no change for older/complex profiles.
+ if(p.experience==='new'&&!p.olderCaution&&lowSport&&!low&&!congested&&main&&ex.kind==='strength'&&!ex.unloaded&&['balanced','strength'].includes(p.priority)&&phase.stage>=2)reps=[10,12];
  if(slot.kind==='strength-support'&&ex.kind==='strength')reps=[8,10];
  if(ex.kind==='power'){sets=low?0:ex.unilateral||ex.techniqueOnly?2:novice||phase.stage===0?2:3;reps=[3,3];}
  if(ex.id==='pullup'){sets=Math.min(2,sets);reps=[3,4];}
@@ -73,21 +79,23 @@ function makeStrength(ex,slot,p,phase,main,forceSets=null){
  if(congested)sets=Math.min(sets,main?2:1);
  if(forceSets!=null)sets=Math.min(sets,forceSets);
  if(!sets)return null;
- const effort=ex.unloaded?{method:'quality',cue:'Bodyweight only; keep every repetition comfortable and controlled, with effort in reserve. Build reps only after the previous range is comfortable. If not, stay at the earlier range or stop. Never force the final reps or add weight.'}:ex.kind==='power'?{method:'quality',cue:'Controlled landings or crisp throws; stop before speed drops.'}:ex.kind==='hold'||ex.kind==='carry'||ex.kind==='core'?{method:'quality',cue:'Keep posture steady; stop when form changes.'}:{method:'rir',min:low||slot.kind==='strength-support'?4:congested?3:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?3:2):novice?phase.stage===0?3:2:2,max:low||slot.kind==='strength-support'?5:congested?4:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?4:3):novice?phase.stage===0?4:3:3};
+ const effort=ex.unloaded?{method:'quality',cue:'Bodyweight only; keep every repetition comfortable and controlled, with effort in reserve. Build reps only after the previous range is comfortable. If not, stay at the earlier range or stop. Never force the final reps or add weight.'}:ex.kind==='power'?{method:'quality',cue:ex.id==='light-push-press'?'Light, crisp drive with controlled overhead finish; stop before technique or speed changes.':'Controlled landings or crisp throws; stop before speed drops.'}:ex.kind==='hold'||ex.kind==='carry'||ex.kind==='core'?{method:'quality',cue:'Keep posture steady; stop when form changes.'}:{method:'rir',min:low||slot.kind==='strength-support'?4:congested?3:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?3:2):novice?phase.stage===0?3:2:2,max:low||slot.kind==='strength-support'?5:congested?4:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?4:3):novice?phase.stage===0?4:3:3};
  let rest=ex.kind==='power'?90:['accessory','core','hold'].includes(ex.kind)?60:main?120:90;
  if(heavy)rest=180;
+ if(ex.id==='light-push-press')rest=150;
  if(ex.id==='neck-gentle')sets=1;
  if(ex.unilateral&&ex.kind==='power')rest=120;
  const unilateral=!!ex.unilateral||['lunge','deadbug','side-plank','suitcase'].includes(ex.id),secondsPerRep=ex.kind==='power'?4:4;
  // Include setup, at least one ramp set on primary barbell lifts, transition,
  // controlled work repetitions, unilateral repetitions, and all between-set rests.
  const prep=rampPrep(ex,main,novice,low,(heavy||main&&reps[1]<=6)),ramp=prep.reduce((n,r)=>n+r.seconds,0)/60;
- const holdSeconds=ex.kind==='hold'?(ex.id==='neck-gentle'?8:ex.id==='copenhagen-knee'?12:phase.stage===0?20:phase.stage===1?25:30):null;
+ const holdSeconds=ex.kind==='hold'?(ex.id==='neck-gentle'?(!low&&experienced&&lowSport?phase.stage===0?8:phase.stage===1?12:16:8):ex.id==='copenhagen-knee'?12:phase.stage===0?20:phase.stage===1?25:30):null;
  const distanceM=ex.kind==='carry'?30:null;
  const workSeconds=holdSeconds?holdSeconds*(ex.id==='neck-gentle'?4:2):distanceM?60:repCount(reps)*secondsPerRep*(unilateral?2:1);
  const setup=prep.length===1&&prep[0].seconds===45?.75:1.5;
  const mins=Math.ceil(setup+ramp+(sets*workSeconds+(sets-1)*rest)/60);
- return {id:ex.id,library:ex.name,clip:ex.clip,pattern:ex.pattern,kind:ex.kind,sets,...(holdSeconds?{holdSeconds,side:ex.id==='neck-gentle'?'four-directions':'each'}:distanceM?{distanceM,side:'each'}:{reps}),restSeconds:rest,effort,minutes:mins,...(strength?{loadingIntent:heavy?'primary-strength':slot.kind==='full-body-c'||slot.kind==='strength-support'?'secondary-strength':novice?'technique-foundation':'foundation-strength'}:{}),rampPrep:prep,setupSeconds:Math.round(setup*60),progression:ex.unloaded?(phase.reduce?'hold':'quality-only'):ex.kind==='power'||ex.kind==='core'||holdSeconds||distanceM?'quality-only':phase.reduce||congested||slot.kind==='strength-support'?'hold':'double-progression',unilateral,...(ex.unloaded?{unloaded:true}:{}),...(ex.techniqueOnly?{techniqueOnly:true}:{}),cue:adaptiveCoachingCue({id:ex.id,kind:ex.kind,cue:ex.cue},ex),...(ex.id==='db-rdl'?{variant:'Dumbbell Romanian deadlift',cue:'Hold one dumbbell in each hand in front of the thighs; hinge at the hips, keep knees soft, and keep both weights close. Do not copy a barbell load.'}:{})};
+ const progressionCue=p.experience==='new'&&!p.olderCaution&&!low&&phase.stage>=2&&main&&ex.kind==='strength'&&!ex.unloaded&&['balanced','strength'].includes(p.priority)?' Build toward the new range only when the earlier range was comfortable; keep the earlier range or use less load if needed. Never force extra reps.':'';
+ return {id:ex.id,library:ex.name,clip:ex.clip,pattern:ex.pattern,kind:ex.kind,sets,...(holdSeconds?{holdSeconds,side:ex.id==='neck-gentle'?'four-directions':'each'}:distanceM?{distanceM,side:'each'}:{reps}),restSeconds:rest,effort,minutes:mins,...(strength?{loadingIntent:heavy?'primary-strength':slot.kind==='full-body-c'||slot.kind==='strength-support'?'secondary-strength':novice?'technique-foundation':'foundation-strength'}:{}),rampPrep:prep,setupSeconds:Math.round(setup*60),progression:ex.unloaded?(phase.reduce?'hold':'quality-only'):ex.kind==='power'||ex.kind==='core'||holdSeconds||distanceM?'quality-only':phase.reduce||congested||slot.kind==='strength-support'?'hold':'double-progression',unilateral,...(ex.unloaded?{unloaded:true}:{}),...(ex.techniqueOnly?{techniqueOnly:true}:{}),cue:adaptiveCoachingCue({id:ex.id,kind:ex.kind,cue:ex.cue},ex)+progressionCue+(ex.id==='neck-gentle'?' Only extend a hold when your prior shorter holds were completely comfortable and still fit the professional guidance you received. Keep the shorter duration otherwise; never increase pressure to progress.':''),...(ex.id==='db-rdl'?{variant:'Dumbbell Romanian deadlift',cue:'Hold one dumbbell in each hand in front of the thighs; hinge at the hips, keep knees soft, and keep both weights close. Do not copy a barbell load.'+progressionCue}:{})};
 }
 function simple(ex,minutes,effort){return {id:ex.id,library:ex.name,clip:ex.clip,pattern:ex.pattern,kind:ex.kind,minutes,effort};}
 function conditioningBlock(id,minutes,effort,mode){
@@ -101,7 +109,7 @@ function conditioningBlock(id,minutes,effort,mode){
 function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
  const blocks=[],warnings=[];const mode=conditioningMode(gear);
  const beginnerBarbellReady=p.experience!=='new'&&!p.olderCaution||gear.includes('barbell-technique-ready');
- const canUse=ex=>has(ex,gear)&&(beginnerBarbellReady||!ex.gear.some(g=>['barbell','trapbar'].includes(g)));
+ const canUse=ex=>has(ex,gear)&&(beginnerBarbellReady||!ex.gear.some(g=>['barbell','trapbar'].includes(g)))&&(ex.id!=='overhead-press'||gear.includes('overhead-press-ready'));
  const chooseFor=ids=>ids.map(id=>byId.get(id)).find(ex=>ex&&canUse(ex));
  const warm=slot.minutes===30?5:7,cool=3,buffer=2;let left=slot.minutes-warm-cool-buffer;
  const append=b=>{if(!b||b.minutes>left||blocks.some(x=>x.id===b.id))return false;blocks.push(b);left-=b.minutes;return true;};
@@ -125,14 +133,15 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
    // derived from the equivalent no-combat plan. Then replace compatible
    // surplus sets only; a main resistance lift never falls below two sets,
    // and calf work never displaces a squat. No shortened rest or filler.
-   const donorPattern={ 'rear-foot-split':['squat'],legcurl:['hinge'],'face-pull':['pull'],'copenhagen-knee':['trunk'],'floor-calf':['legs'],'neck-gentle':['neck'] };
+   const donorPattern={ 'rear-foot-split':['squat'],legcurl:['hinge'],'face-pull':['pull'],'copenhagen-knee':['trunk'],'floor-calf':['legs'],'neck-gentle':['neck','trunk'] };
    const resistance=b=>['strength','accessory'].includes(b.kind),spent=new Set();
    let added=0;
-   for(const id of ['rear-foot-split','legcurl','face-pull','copenhagen-knee','floor-calf','neck-gentle']){
+   for(const id of (lowSportFor(p)?['neck-gentle','rear-foot-split','legcurl','face-pull','copenhagen-knee','floor-calf']:['rear-foot-split','legcurl','face-pull','copenhagen-knee','floor-calf','neck-gentle'])){
+    if(id==='neck-gentle'&&extraBudget.neck<=0)continue;
     const ex=chooseFor([id]);if(!ex||blocks.some(b=>b.id===id))continue;
     const make=makeStrength(ex,slot,p,phase,false,1);if(!make)continue;
     if(added<2&&make.minutes<=left&&extraBudget.total>0&&(!resistance(make)||extraBudget.resistance>0)){
-     append(make);extraBudget.total--;if(resistance(make))extraBudget.resistance--;added++;
+     append(make);extraBudget.total--;if(resistance(make))extraBudget.resistance--;added++;if(id==='neck-gentle')extraBudget.neck--;
      warnings.push('Fighter emphasis: one set of '+make.library.toLowerCase()+' fits spare time within the weekly work cap; primary lifts unchanged.');
      continue;
     }
@@ -142,7 +151,7 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
     const reduced={...donor,sets:donor.sets-1};
     reduced.minutes=Math.ceil((donor.setupSeconds+donor.rampPrep.reduce((n,r)=>n+r.seconds,0)+reduced.sets*work+(reduced.sets-1)*donor.restSeconds)/60);
     if(make.minutes>left+donor.minutes-reduced.minutes)continue;
-    blocks[blocks.indexOf(donor)]=reduced;left+=donor.minutes-reduced.minutes;append(make);spent.add(donor.id);spent.add(make.id);
+    blocks[blocks.indexOf(donor)]=reduced;left+=donor.minutes-reduced.minutes;append(make);spent.add(donor.id);spent.add(make.id);if(id==='neck-gentle')extraBudget.neck--;
     if(resistance(make)&&!resistance(donor))extraBudget.resistance--;else if(!resistance(make)&&resistance(donor))extraBudget.resistance++;
     warnings.push('Fighter emphasis: one set of '+make.library.toLowerCase()+' replaces one surplus set of '+donor.library.toLowerCase()+'. Primary strength sets and full rest are protected.');
    }
@@ -158,7 +167,7 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
  // block as permission to train power on or adjacent to hard sparring.
  const congested=denseSportWeek(p);
  const allowPower=!phase.reduce&&!nearHard&&!congested&&!slot.powerWithheld&&slot.stress!=='easy';
- const powerChoices=novice?['ball-chest','quick-stand']:['ball-chest','ball-rotation',...(gear.includes('landing-ready')?['broad-jump']:[]),'quick-stand'];
+ const powerChoices=novice?['ball-chest','quick-stand']:['ball-chest','ball-rotation',...(p.experience==='experienced'&&gear.includes('push-press-ready')?['light-push-press']:[]),...(gear.includes('landing-ready')?['broad-jump']:[]),'quick-stand'];
  if(!phase.reduce&&congested&&(slot.focus==='power'||slot.kind==='power-technique'))warnings.push('Dedicated power withheld in the near-daily demanding combat schedule. Protect recovery first.');
  if(slot.powerWithheld)warnings.push('Consecutive explosive work withheld. Do not make up the missed work.');
  if(!phase.reduce&&nearHard&&(slot.focus==='power'||slot.kind==='power-technique'))warnings.push('Dedicated power work withheld on or adjacent to hard combat. Do not make up the missed explosive work.');
@@ -229,11 +238,12 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
     for(const id of powerChoices){const ex=chooseFor([id]),b=ex&&makeStrength(ex,slot,p,phase,false);if(b&&left-minimum>=b.minutes){append(b);if(novice||blocks.filter(x=>x.kind==='power').length>=2)break;}}
    }
   }
-  const wantAerobic=mode?(p.priority==='engine'?(slot.minutes===30?(phase.reduce?6:8):slot.minutes===45?12:20):p.priority==='balanced'&&slot.minutes>=45?8:0):0;
+  const wantAerobic=mode?(p.priority==='engine'?(slot.minutes===30?(phase.reduce?6:8):slot.minutes===45?12:20):p.priority==='balanced'&&slot.minutes>=45?(p.experience==='new'&&!p.olderCaution&&lowSportFor(p)&&!phase.reduce&&phase.stage>=1&&slot.minutes===45?6:8):0):0;
+  if(p.priority==='balanced'&&p.experience==='new'&&!p.olderCaution&&lowSportFor(p)&&!phase.reduce&&phase.stage>=1&&slot.minutes===45&&mode)warnings.push('Short beginner build and consolidation: preserve six easy conditioning minutes, using the remaining time for more evenly distributed strength work where full rest fits.');
   let mixedIntervals=null;
   if(slot.engineMixed&&mode&&!phase.reduce&&!nearHard&&!congested&&slot.stress==='hard'){
-   const indoor=mode==='space',work=novice||indoor?2:3,rest=2;
-   let count=Math.min(slot.minutes===45?2:slot.minutes===60?3:4,2+phase.stage);
+   const indoor=mode==='space',work=slot.minutes===30||novice||indoor?2:3,rest=2;
+   let count=Math.min(slot.minutes<=45?2:slot.minutes===60?3:4,2+phase.stage);
    const budget=left-minimum;
    while(count>=2&&count*work+(count-1)*rest>budget)count--;
    if(count>=2){const minutes=count*work+(count-1)*rest;
@@ -243,7 +253,7 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   const reserve=Math.max(0,Math.min(wantAerobic,left-minimum)), reserved=mixedIntervals?mixedIntervals.minutes:reserve>=6?reserve:0;
   let dose=available.reduce((sum,x)=>sum+x.block.minutes,0),trim=false;
   while(dose>left-reserved&&available.some(x=>x.block.sets>1)){
-   const x=[...available].reverse().find(y=>y.block.sets>1);const next=makeStrength(x.ex,slot,p,phase,x.main,x.block.sets-1);dose+=next.minutes-x.block.minutes;x.block=next;trim=true;
+   const reducible=[...available].reverse().filter(y=>y.block.sets>1);const x=p.experience==='new'&&p.priority==='balanced'&&phase.stage>=1?reducible.sort((x,y)=>Number(x.main)-Number(y.main)||y.block.sets-x.block.sets)[0]:reducible[0];const next=makeStrength(x.ex,slot,p,phase,x.main,x.block.sets-1);dose+=next.minutes-x.block.minutes;x.block=next;trim=true;
   }
   if(trim)warnings.push('Time budget and selected priority: fewer strength sets while retaining all available foundational movements and full rest.');
   for(const x of available)if(!append(x.block))warnings.push('Time limit: '+x.ex.pattern+' work could not fit even one set.');
@@ -252,16 +262,22 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   left-=reserved;
   if(!limitedPull&&slot.minutes<60&&left>=5)tryEx(complementary,false,false);
   if(!phase.reduce&&p.priority==='physique'&&left>=4)physiqueExtras();
+  if(!phase.reduce&&p.priority==='strength'&&slot.kind==='full-body-b'&&!novice&&lowSportFor(p)&&!nearHard&&!congested&&slot.minutes>=60&&gear.includes('overhead-press-ready'))tryEx(['overhead-press'],false,false,2);
   if(!phase.reduce&&slot.minutes>=60)fighterExtras();
   left+=reserved;if(mixedIntervals){append(mixedIntervals);easy(Math.min(left,slot.minutes>=90?(novice?15:25):slot.minutes>=60?10:6));}else if(reserved)easy(reserved);
  }else if(slot.kind==='quality-conditioning'&&slot.stress==='hard'&&!phase.reduce){
   // Moderate intervals only; leave skill/sparring load as the gate. No
   // percentage heartbeat requirement for athletes without a monitor.
   const round=!novice&&mode!=='space'&&slot.minutes>=45;
-  const work=round?3:2,rest=round&&p.experience==='experienced'&&phase.stage>=1&&lowSportFor(p)?1:2,cap=slot.minutes===30?3:slot.minutes===45?4:5;
+  // Distinct repeatable and sustained controlled conditioning for the
+  // trained athlete with two suitable visits. No field-test threshold or
+  // maximum HR is inferred; older, novice and indoor low-impact routes
+  // retain the existing conservative effort.
+  const sustained=round&&slot.engineStyle==='sustained'&&lowSportFor(p)&&!congested&&!nearHard;
+  const work=sustained?4:round?3:2,rest=sustained?2:round&&p.experience==='experienced'&&phase.stage>=1&&lowSportFor(p)?1:2,cap=slot.minutes===30?3:slot.minutes===45?4:5;
   let count=Math.min(cap,3+phase.stage);while(count>1&&count*work+(count-1)*rest>left)count--;
   const minutes=count*work+(count-1)*rest,indoor=mode==='space';
-  if(mode&&minutes<=left)append({...conditioningBlock('moderate',minutes,{method:'rpe',target:novice||indoor?5:7,ceiling:novice||indoor?6:8,cue:'Controlled repeatable efforts. Not an all-out test.'},mode),intervals:{count,workSeconds:work*60,restSeconds:rest*60}});
+  if(mode&&minutes<=left){const block=conditioningBlock('moderate',minutes,{method:'rpe',target:novice||indoor?5:sustained?6:7,ceiling:novice||indoor?6:sustained?7:8,cue:sustained?'Sustained even efforts; finish each repetition in control, not as a threshold or all-out test.':'Controlled repeatable efforts. Not an all-out test.'},mode);append({...block,...(sustained?{variant:block.variant.replace('Controlled ','Sustained ')}:{}),intervals:{count,workSeconds:work*60,restSeconds:rest*60}});}
   easy(Math.min(left,slot.minutes>=60?25:12));
  }else if(slot.kind==='power-technique'&&!phase.reduce){
   if(allowPower){for(const id of powerChoices){if(id==='quick-stand'&&blocks.some(b=>b.kind==='power'))continue;if(tryEx([id],false,false)&&novice)break;}}
@@ -271,7 +287,7 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
  }else if(slot.kind==='strength-support'&&!phase.reduce){
   // Distinct moderate upper support, not another maximal full-body day.
   // Keep direct trunk work and avoid adding fatigue simply to fill time.
-  tryEx(['incline-db','flat-db','pushup'],false,false);tryEx(['pulldown','pullup','ring-row','chest-row','one-arm-row','thigh-row','barbell-row'],false,false);tryEx(['side-plank','deadbug'],false,false);
+  tryEx(['overhead-press','incline-db','flat-db','pushup'],false,false);tryEx(['pulldown','pullup','ring-row','chest-row','one-arm-row','thigh-row','barbell-row'],false,false);tryEx(['side-plank','deadbug'],false,false);
  }else if(slot.kind==='hypertrophy-support'&&!phase.reduce){
   tryEx(['rear-foot-split','goblet','bodyweight-squat'],false,false);tryEx(['pulldown','pullup','chest-row','ring-row','barbell-row','thigh-row'],false,false);tryEx(['incline-db','flat-db','pushup'],false,false);tryEx(['deadbug'],false,false);physiqueExtras();
  }else if(slot.kind==='accessory-strength'&&!phase.reduce){
@@ -340,7 +356,7 @@ export function createAdaptivePrescription(raw){
   let plans=initial;
   if(reference&&!phase.reduce&&!denseSportWeek(p)&&allocation.sessions.some(s=>s.minutes>=60)){
    const samePhaseReference=reference.sessions.map(slot=>exercisePlan(slot,{...reference.profile,olderCaution:false},phase,gear,focus));
-   const cap=counts(samePhaseReference),base=counts(initial),budget={total:Math.max(0,cap.total-base.total),resistance:Math.max(0,cap.resistance-base.resistance)};
+   const cap=counts(samePhaseReference),base=counts(initial),budget={total:Math.max(0,cap.total-base.total),resistance:Math.max(0,cap.resistance-base.resistance),neck:2};
    plans=allocation.sessions.map(slot=>exercisePlan(slot,setupProfile,phase,gear,focus,budget));
   }
   if(phase.reduce&&previousNormal&&p.priority==='physique'&&p.experience==='experienced'&&raw.age<65&&lowSportFor(p)&&!denseSportWeek(p))plans=physiqueRelief(previousNormal,initial);

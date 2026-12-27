@@ -60,3 +60,13 @@ it('compares repeated trained exposure only across successful distinct-role reco
  expect(adaptiveProgression(missed,'bench',next.date,block,{increment:2.5})).toBeNull();
  expect(validateAdaptiveBackup({schema:1,revision:1,ledger:successful})).toBeTruthy();expect(validateAdaptiveBackup(legacy)).toEqual(legacy);
 });
+
+it('offers a controlled vertical press on a suitable long strength or support visit only when pain-free overhead ability is confirmed',()=>{
+ const equipment=['barbell','rack','bench-flat','dumbbells','overhead-press-ready','barbell-technique-ready','space','bike'];
+ const p=createAdaptivePrescription(input({days:WEEKDAYS.slice(0,6),minutes:90,equipment}));
+ const found=p.weeks[0].sessions.flatMap(s=>s.blocks).filter(b=>b.id==='overhead-press');expect(found.length).toBeGreaterThanOrEqual(1);
+ expect(found.every(b=>b.sets<=2&&b.effort.min>=3&&b.loadingIntent!=='primary-strength'&&b.restSeconds>=90)).toBe(true);
+ for(const w of p.weeks)for(const s of w.sessions)expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);
+ const noReady=createAdaptivePrescription(input({days:WEEKDAYS.slice(0,6),minutes:90,equipment:equipment.filter(g=>g!=='overhead-press-ready')}));
+ expect(noReady.weeks.flatMap(w=>w.sessions).flatMap(s=>s.blocks).every(b=>b.id!=='overhead-press')).toBe(true);
+});

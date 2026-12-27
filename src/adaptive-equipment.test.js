@@ -34,7 +34,7 @@ it('only allows confirmed bench and rack capability, and does not infer incline 
 it('distinguishes a confirmed safe walking route and recovery from unknown conditioning equipment',()=>{
  const bare=createAdaptivePrescription(input({priority:'engine'})),route=createAdaptivePrescription(input({priority:'engine',equipment:['outdoor-route']}));
  expect(bare.weeks[0].sessions.every(s=>s.blocks.every(b=>!b.conditioningMode))).toBe(true);
- expect(route.weeks[0].sessions.every(s=>s.blocks.some(b=>b.conditioningMode==='outdoor-route'&&b.kind==='aerobic'))).toBe(true);
+ expect(route.weeks[0].sessions.every(s=>s.blocks.some(b=>b.conditioningMode==='outdoor-route'&&['aerobic','interval'].includes(b.kind)))).toBe(true);
  expect(doseForReadiness(bare.weeks[0].sessions[0],'R',{equipment:[]}).blocks.every(b=>b.kind==='mobility')).toBe(true);
  expect(doseForReadiness(route.weeks[0].sessions[0],'R',{equipment:route.equipment}).blocks.some(b=>b.conditioningMode==='outdoor-route')).toBe(true);
 });

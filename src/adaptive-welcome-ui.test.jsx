@@ -53,7 +53,13 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  expect(disk[ADAPTIVE_ATHLETE_KEY]).toBeUndefined();
  fireEvent.click(preview.getByRole('button',{name:'Heart-rate monitor'}));fireEvent.click(preview.getByRole('button',{name:'Apple Watch / Apple Health'}));
  expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
- fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));fireEvent.click(preview.getByRole('button',{name:'CONFIRM PROGRAMME'}));
+ fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));
+ // A single 6-rep power visit is a limited foundation, not a complete
+ // emphasis. Explicitly acknowledging the actual limit is now required.
+ expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
+ fireEvent.click(preview.getByRole('checkbox',{name:'Accept this limited training emphasis'}));
+ expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeEnabled();
+ fireEvent.click(preview.getByRole('button',{name:'CONFIRM PROGRAMME'}));
  await waitFor(()=>expect(screen.queryByTestId('welcome')).toBeNull());
  const plan=JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.plans[0];expect(plan.profile).toMatchObject({days:['mon','thu'],minutes:{mon:30,thu:60},priority:'power',experience:'new',combat:{tue:'hard'}});
  expect(plan.weeks).toHaveLength(12);expect(plan.weeks.flatMap(w=>w.sessions.flatMap(s=>s.blocks)).filter(b=>b.kind==='power').length).toBeGreaterThan(0);expect(plan.weeks[0].sessions.find(s=>s.day==='thu').blocks.some(b=>b.kind==='power')).toBe(true);expect(plan.weeks[0].sessions.find(x=>x.day==='mon').stress).not.toBe('hard');

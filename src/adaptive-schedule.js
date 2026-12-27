@@ -29,7 +29,13 @@ const easy=()=>role('aerobic-base','easy','engine');
 function rolesFor(n,priority,p){
  const a=full('a',priority==='power'?'power':priority==='engine'?'strength-and-aerobic':'strength');
  const lowSport=lowSportFor(p);
- const b=full('b',priority==='engine'?'strength-and-aerobic':priority==='physique'?'hypertrophy':priority==='power'&&n<=3&&p.experience!=='new'&&lowSport?'power':'strength');
+ // Preserve the existing no-power window on/adjacent to hard sparring.
+ // An experienced athlete with one known hard day can still have two
+ // separated eligible gym days under the existing weekly hard-day cap.
+ const hardDays=WEEKDAYS.filter(d=>p.combat[d]==='hard');
+ const clear=p.days.filter(d=>!['moderate','hard'].includes(p.combat[d])&&hardDays.every(h=>h!==d&&!adjacent(h,d)));
+ const canTwoWithOneHard=p.experience==='experienced'&&hardDays.length===1&&!unknownSportMinutes(p)&&!denseSportWeek(p)&&demandingSportMinutes(p)<=180&&WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length<=3&&clear.some(a=>clear.some(b=>a!==b&&!adjacent(a,b)));
+ const b=full('b',priority==='engine'?'strength-and-aerobic':priority==='physique'?'hypertrophy':priority==='power'&&n<=3&&p.experience!=='new'&&(lowSport||canTwoWithOneHard)?'power':'strength');
  const engine=role('quality-conditioning','hard','engine');
  const speed=role('power-technique','moderate','power');
  const accessory=role('accessory-strength','moderate',priority==='physique'?'hypertrophy':'strength');
@@ -48,7 +54,7 @@ function rolesFor(n,priority,p){
   while(result.length<n)result.push(role('mobility-recovery','easy','recovery'));
   return result;
  }
- if(priority==='engine'&&n>=4&&p.experience!=='new'&&lowSport&&p.days.filter(d=>p.minutes[d]>=45).length>=2){const result=[a,b,engine,{...engine}];if(n>=5)result.push(easy());if(n>=6)result.push(role('mobility-recovery','easy','recovery'));return result;}
+ if(priority==='engine'&&n>=4&&p.experience!=='new'&&lowSport&&p.days.filter(d=>p.minutes[d]>=45).length>=2){const result=[a,b,{...engine,engineStyle:'repeatable'},{...engine,engineStyle:'sustained'}];if(n>=5)result.push(easy());if(n>=6)result.push(role('mobility-recovery','easy','recovery'));return result;}
  if(priority==='physique'&&n>=5&&p.experience!=='new'&&lowSport&&p.days.filter(d=>p.minutes[d]>=60).length>=3){const result=[a,b,accessory,role('hypertrophy-support','moderate','hypertrophy'),easy()];if(n>=6)result.push(role('mobility-recovery','easy','recovery'));return result;}
  if(n===1)return [a];
  if(n===2)return [a,b];
@@ -98,6 +104,7 @@ function evaluate(p,assignment){
   if(x.stress==='hard'&&chosenFocus(p,x)&&x.minutes===30)score+=1;
   if(x.kind.startsWith('full-body')&&p.minutes[x.day]===30)score+=2;
   if(p.priority==='power'&&x.focus==='power'&&hard.some(d=>d===x.day||adjacent(d,x.day)))score+=40;
+  if(p.priority==='power'&&x.focus==='power'&&p.combat[x.day]==='moderate')score+=15;
   if(p.priority==='engine'&&x.kind==='quality-conditioning'&&p.minutes[x.day]<45)score+=12;
   if(p.combat[x.day]==='moderate'&&x.stress==='hard')score+=7;
   if(x.stress==='moderate'&&hard.some(d=>adjacent(d,x.day)))score+=3;
@@ -123,7 +130,7 @@ export function allocateTrainingWeek(raw){
  // suitable long foundation visit rather than inventing a third gym day.
  // No mixed hard interval prescription under hard or uncertain combat load.
  if(p.priority==='engine'&&p.days.length<=2&&lowSportFor(p)){
-  const eligible=best.sessions.filter(x=>x.kind.startsWith('full-body')&&x.stress==='hard'&&x.minutes>=45&&p.combat[x.day]!=='moderate').sort((a,b)=>b.minutes-a.minutes||WEEKDAYS.indexOf(a.day)-WEEKDAYS.indexOf(b.day));
+  const eligible=best.sessions.filter(x=>x.kind.startsWith('full-body')&&x.stress==='hard'&&x.minutes>=30&&p.combat[x.day]!=='moderate').sort((a,b)=>b.minutes-a.minutes||WEEKDAYS.indexOf(a.day)-WEEKDAYS.indexOf(b.day));
   if(eligible.length)eligible[0].engineMixed=true;
  }
  const warnings=[];if(unknownSportMinutes(p))warnings.push('Some combat duration is unknown; additional trained high-intensity exposures are not assumed. Enter actual duration if available.');if(denseSportWeek(p))warnings.push('The reported combat schedule is demanding (six or seven moderate/hard days or at least 360 known demanding minutes). Gym intensity is reduced; remaining selected gym slots are recovery-only mobility, not extra training. Schedule a genuinely low-stress day with your sport coach. Do not add missed hard work.');if(p.days.length===1)warnings.push('One gym day is a limited foundation, not the same weekly dose as a multi-day programme.');
