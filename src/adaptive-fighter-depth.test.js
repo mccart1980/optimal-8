@@ -203,3 +203,16 @@ it('progresses only previously reviewed gentle neck hold duration in suitable tr
  expect(p.weeks.filter(w=>w.phase==='recovery').flatMap(blocks).every(b=>b.id!=='neck-gentle')).toBe(true);
  const noReview=createAdaptivePrescription({...rawCase,equipment:equipment.filter(e=>e!=='neck-ready')});expect(noReview.weeks.flatMap(blocks).every(b=>b.id!=='neck-gentle')).toBe(true);
 });
+
+it('delivers a genuine lower-body physique emphasis for a suitable dumbbell-only trained 3x45 profile without deleting upper and trunk foundations',()=>{
+ const rawCase=raw({priority:'physique',physiqueFocus:['lower'],days:['mon','wed','fri'],minutes:45,experience:'experienced',equipment:['dumbbells']});
+ const p=createAdaptivePrescription(rawCase),first=p.weeks[0],lower=w=>blocks(w).filter(b=>['squat','hinge','legs'].includes(b.pattern)&&['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+b.sets,0),upper=w=>blocks(w).filter(b=>['push','pull','chest','shoulders','arms'].includes(b.pattern)&&['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+b.sets,0);
+ expect([lower(first),upper(first)]).toEqual([16,10]);
+ expect(first.sessions.find(s=>s.kind==='hypertrophy-support').plannedMinutes).toBe(41);
+ expect(first.sessions.every(s=>s.plannedMinutes<=45&&s.blocks.some(b=>b.pattern==='push')&&s.blocks.some(b=>b.pattern==='pull')&&s.blocks.some(b=>b.pattern==='trunk'))).toBe(true);
+ const support=first.sessions.find(s=>s.kind==='hypertrophy-support');expect(support.stress).toBe('moderate');expect(support.blocks.filter(b=>b.effort.method==='rir').every(b=>b.effort.min===3&&b.sets<=2)).toBe(true);
+ expect(focusDelivery(p).stats).toMatch(/Lower movement sets: 16; upper movement sets: 10/);
+ expect(p.weeks.filter(w=>w.phase!=='recovery').every(w=>lower(w)>upper(w))).toBe(true);
+ const dense=createAdaptivePrescription({...rawCase,combat:{mon:'hard',wed:'hard',fri:'hard'},combatMinutes:{mon:60,wed:60,fri:60}});
+ expect(dense.weeks.flatMap(w=>w.sessions).every(s=>!s.lowerFocus&&s.blocks.every(b=>!['strength','accessory','power','interval'].includes(b.kind)))).toBe(true);
+});

@@ -55,6 +55,7 @@ function makeStrength(ex,slot,p,phase,main,forceSets=null){
  if(novice&&p.experience==='new'&&!p.olderCaution&&!low&&!congested&&lowSport&&main&&ex.kind==='strength'&&!ex.unloaded&&slot.minutes>=45&&phase.stage>=1&&['balanced','strength'].includes(p.priority))sets=3;
  if(slot.kind==='strength-support')sets=Math.min(sets,2);
  if(!low&&p.priority==='physique'&&slot.minutes>=60&&ex.kind==='accessory'){sets=novice?2:experienced&&lowSport&&slot.minutes===90&&phase.stage>=1?4:phase.stage>=1||experienced&&lowSport?3:2;}
+ if(slot.lowerFocus&&slot.kind==='hypertrophy-support')sets=Math.min(sets,2);
  let reps=ex.kind==='accessory'?(phase.stage===0?[10,12]:[12,15]):ex.kind==='core'?[6,10]:novice?(phase.stage===0?[8,10]:[8,12]):[6,10];
  if(strength&&!novice&&primaryCompound&&!low){if(heavy)reps=phase.stage===0?[5,8]:phase.stage===1?[4,6]:[3,5];else if(p.experience==='some'&&slot.stress==='hard'&&slot.minutes>=60)reps=phase.stage===0?[6,10]:phase.stage===1?[5,8]:[6,8];else if(experienced)reps=[6,8];}
  // Trained non-strength goals also have an actual multi-phase resistance
@@ -79,7 +80,7 @@ function makeStrength(ex,slot,p,phase,main,forceSets=null){
  if(congested)sets=Math.min(sets,main?2:1);
  if(forceSets!=null)sets=Math.min(sets,forceSets);
  if(!sets)return null;
- const effort=ex.unloaded?{method:'quality',cue:'Bodyweight only; keep every repetition comfortable and controlled, with effort in reserve. Build reps only after the previous range is comfortable. If not, stay at the earlier range or stop. Never force the final reps or add weight.'}:ex.kind==='power'?{method:'quality',cue:ex.id==='light-push-press'?'Light, crisp drive with controlled overhead finish; stop before technique or speed changes.':'Controlled landings or crisp throws; stop before speed drops.'}:ex.kind==='hold'||ex.kind==='carry'||ex.kind==='core'?{method:'quality',cue:'Keep posture steady; stop when form changes.'}:{method:'rir',min:low||slot.kind==='strength-support'?4:congested?3:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?3:2):novice?phase.stage===0?3:2:2,max:low||slot.kind==='strength-support'?5:congested?4:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?4:3):novice?phase.stage===0?4:3:3};
+ const effort=ex.unloaded?{method:'quality',cue:'Bodyweight only; keep every repetition comfortable and controlled, with effort in reserve. Build reps only after the previous range is comfortable. If not, stay at the earlier range or stop. Never force the final reps or add weight.'}:ex.kind==='power'?{method:'quality',cue:ex.id==='light-push-press'?'Light, crisp drive with controlled overhead finish; stop before technique or speed changes.':'Controlled landings or crisp throws; stop before speed drops.'}:ex.kind==='hold'||ex.kind==='carry'||ex.kind==='core'?{method:'quality',cue:'Keep posture steady; stop when form changes.'}:{method:'rir',min:low||slot.kind==='strength-support'?4:congested||slot.lowerFocus&&slot.kind==='hypertrophy-support'?3:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?3:2):novice?phase.stage===0?3:2:2,max:low||slot.kind==='strength-support'?5:congested||slot.lowerFocus&&slot.kind==='hypertrophy-support'?4:strength?(novice||p.experience==='some'||!heavy||phase.stage===0?4:3):novice?phase.stage===0?4:3:3};
  let rest=ex.kind==='power'?90:['accessory','core','hold'].includes(ex.kind)?60:main?120:90;
  if(heavy)rest=180;
  if(ex.id==='light-push-press')rest=150;
@@ -166,6 +167,7 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
  // This development candidate never treats a moderate-labelled explosive
  // block as permission to train power on or adjacent to hard sparring.
  const congested=denseSportWeek(p);
+ const lowerFocus=p.priority==='physique'&&focus.length===1&&focus[0]==='lower'&&!novice&&lowSportFor(p)&&!nearHard&&!congested&&!phase.reduce;
  const allowPower=!phase.reduce&&!nearHard&&!congested&&!slot.powerWithheld&&slot.stress!=='easy';
  const powerChoices=novice?['ball-chest','quick-stand']:['ball-chest','ball-rotation',...(p.experience==='experienced'&&gear.includes('push-press-ready')?['light-push-press']:[]),...(gear.includes('landing-ready')?['broad-jump']:[]),'quick-stand'];
  if(!phase.reduce&&congested&&(slot.focus==='power'||slot.kind==='power-technique'))warnings.push('Dedicated power withheld in the near-daily demanding combat schedule. Protect recovery first.');
@@ -225,7 +227,7 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   }
   // Longer foundational visits preserve both lower-body patterns; budget
   // the complementary lift before optional extra sets and conditioning.
-  if(!limitedPull&&(slot.minutes>=60||novice&&slot.minutes>=45&&['balanced','strength'].includes(p.priority))){const ex=chooseFor(complementary);if(ex&&!available.some(x=>x.ex.id===ex.id))available.push({ex,main:false,block:makeStrength(ex,slot,p,phase,false,slot.minutes<60?1:null)});}
+  if(!limitedPull&&(slot.minutes>=60||novice&&slot.minutes>=45&&['balanced','strength'].includes(p.priority)||lowerFocus&&slot.minutes>=45)){const ex=chooseFor(complementary);if(ex&&!available.some(x=>x.ex.id===ex.id))available.push({ex,main:false,block:makeStrength(ex,slot,p,phase,false,slot.minutes<60&&!lowerFocus?1:null)});}
   available.push({ex:trunk,main:false,block:slot.minutes===30?trunkBlock:makeStrength(trunk,slot,p,phase,false)});
   const minimum=available.reduce((sum,x)=>sum+makeStrength(x.ex,slot,p,phase,x.main,1).minutes,0);
   // Reserve at least one appropriately rested set for each foundational
@@ -253,7 +255,9 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   const reserve=Math.max(0,Math.min(wantAerobic,left-minimum)), reserved=mixedIntervals?mixedIntervals.minutes:reserve>=6?reserve:0;
   let dose=available.reduce((sum,x)=>sum+x.block.minutes,0),trim=false;
   while(dose>left-reserved&&available.some(x=>x.block.sets>1)){
-   const reducible=[...available].reverse().filter(y=>y.block.sets>1);const x=p.experience==='new'&&p.priority==='balanced'&&phase.stage>=1?reducible.sort((x,y)=>Number(x.main)-Number(y.main)||y.block.sets-x.block.sets)[0]:reducible[0];const next=makeStrength(x.ex,slot,p,phase,x.main,x.block.sets-1);dose+=next.minutes-x.block.minutes;x.block=next;trim=true;
+   const reducible=[...available].reverse().filter(y=>y.block.sets>1);
+   const lowerTrim=y=>y.ex.pattern==='trunk'?0:['squat','hinge','legs'].includes(y.ex.pattern)?(y.block.sets>2?2:4):(y.block.sets>2?1:3);
+   const x=lowerFocus?reducible.sort((x,y)=>lowerTrim(x)-lowerTrim(y)||y.block.sets-x.block.sets)[0]:p.experience==='new'&&p.priority==='balanced'&&phase.stage>=1?reducible.sort((x,y)=>Number(x.main)-Number(y.main)||y.block.sets-x.block.sets)[0]:reducible[0];const next=makeStrength(x.ex,slot,p,phase,x.main,x.block.sets-1);dose+=next.minutes-x.block.minutes;x.block=next;trim=true;
   }
   if(trim)warnings.push('Time budget and selected priority: fewer strength sets while retaining all available foundational movements and full rest.');
   for(const x of available)if(!append(x.block))warnings.push('Time limit: '+x.ex.pattern+' work could not fit even one set.');
@@ -289,7 +293,17 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   // Keep direct trunk work and avoid adding fatigue simply to fill time.
   tryEx(['overhead-press','incline-db','flat-db','pushup'],false,false);tryEx(['pulldown','pullup','ring-row','chest-row','one-arm-row','thigh-row','barbell-row'],false,false);tryEx(['side-plank','deadbug'],false,false);
  }else if(slot.kind==='hypertrophy-support'&&!phase.reduce){
-  tryEx(['rear-foot-split','goblet','bodyweight-squat'],false,false);tryEx(['pulldown','pullup','chest-row','ring-row','barbell-row','thigh-row'],false,false);tryEx(['incline-db','flat-db','pushup'],false,false);tryEx(['deadbug'],false,false);physiqueExtras();
+  if(lowerFocus&&slot.lowerFocus){
+   // A real moderate lower-body support visit, rather than a rest day
+   // padded with exercise or a repeat of upper accessories. Foundational
+   // upper movements and trunk still have room for one controlled set.
+   tryEx(['rear-foot-split','goblet','bodyweight-squat'],false,false,2);
+   tryEx(['db-rdl','rdl','unloaded-hip-hinge'],false,false,2);
+   tryEx(['pulldown','pullup','chest-row','ring-row','barbell-row','thigh-row'],false,false,1);
+   tryEx(['incline-db','flat-db','pushup'],false,false,1);
+   tryEx(['deadbug'],false,false,1);
+   physiqueExtras();
+  }else{tryEx(['rear-foot-split','goblet','bodyweight-squat'],false,false);tryEx(['pulldown','pullup','chest-row','ring-row','barbell-row','thigh-row'],false,false);tryEx(['incline-db','flat-db','pushup'],false,false);tryEx(['deadbug'],false,false);physiqueExtras();}
  }else if(slot.kind==='accessory-strength'&&!phase.reduce){
   tryEx(['goblet','lunge','bodyweight-squat'],false,false);tryEx(['chest-row','one-arm-row','ring-row','pulldown','pullup','thigh-row','barbell-row'],false,false);tryEx(['incline-db','flat-db',novice?'knee-pushup':'pushup'],false,false);
   tryEx(['deadbug'],false,false);if(p.priority==='physique')physiqueExtras();fighterExtras();

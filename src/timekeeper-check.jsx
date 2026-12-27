@@ -4,7 +4,7 @@ import {stopAudition} from "./sound.js";
 const FILES=[["clacker","Clacker"],["countdown","Steel ticks · 3–2–1"],["bell","Bell"],["full","Full sequence"]];
 export function TimekeeperCheck() {
   const audio=useRef(null),[status,setStatus]=useState(""),[which,setWhich]=useState("");
-  useEffect(()=>()=>{if(audio.current){audio.current.pause();audio.current.src="";}},[]);
+  useEffect(()=>{const el=audio.current;return()=>{if(el){el.pause();el.src="";}};},[]);
   const play=(id,label)=>{
     stopAudition();const el=audio.current;if(!el)return;el.pause();el.src=import.meta.env.BASE_URL+"timekeeper/"+id+".mp3";setWhich(id);setStatus("Starting "+label.toLowerCase()+"…");
     const p=el.play();if(p?.catch)p.catch(()=>setStatus("Playback was blocked. Tap the player, turn silent mode off, and check media volume."));

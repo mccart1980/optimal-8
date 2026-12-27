@@ -27,6 +27,7 @@ describe("native foreground rest cues",()=>{
    await waitFor(()=>expect(JSON.parse(disk["o8s-settings"])).toMatchObject({sound,soundMode:"loud"}));
    fireEvent.click(within(screen.getByRole("navigation",{name:"Tabs"})).getByRole("button",{name:"More"}));
    fireEvent.click(screen.getByRole("button",{name:"Settings"}));
+   fireEvent.click(screen.getByRole("button",{name:"Rest clock"}));
    fireEvent.click(within(document.getElementById("set-cycle")).getByRole("button",{name:"TEST 20s"}));
    await waitFor(()=>expect(playNativeCue).toHaveBeenNthCalledWith(1,"tick",true));
    for(const [second,index,cue] of [[10,2,"warn"],[17,3,"tick"],[18,4,"tick"],[19,5,"tick"],[20,6,"bell1"]]){
@@ -44,8 +45,10 @@ describe("native foreground rest cues",()=>{
      await boot(null,now,{sound:true});
      fireEvent.click(within(screen.getByRole("navigation",{name:"Tabs"})).getByRole("button",{name:"More"}));
      fireEvent.click(screen.getByRole("button",{name:"Settings"}));
+     fireEvent.click(screen.getByRole("button",{name:"Rest clock"}));
      fireEvent.click(within(document.getElementById("set-cycle")).getByRole("button",{name:"TEST 20s"}));
-     await waitFor(()=>expect(screen.getByTestId("timer-sound-off")).toBeInTheDocument());
+     await waitFor(()=>expect(playNativeCue).toHaveBeenCalledWith("tick",true));
+     await waitFor(()=>expect(screen.getByTestId("timer-sound-off")).toBeInTheDocument(),{timeout:3500});
      expect(screen.getByTestId("timer-full")).toHaveTextContent("Check media volume");
      vi.setSystemTime(now+20000);
      await waitFor(()=>expect(screen.getByTestId("timer-part")).toHaveTextContent("REST OVER"));

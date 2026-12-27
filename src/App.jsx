@@ -53,6 +53,8 @@ import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-sch
 import { NativeHealthPanel } from "./native-health.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
+import {NativeVoiceSettings} from "./native-voice-settings.jsx";
+import {workoutSpeechAllowed} from "./sprint-voice-preview.js";
 import { NativePrivacyPanel } from "./native-privacy.jsx";
 import { WorkoutSummary } from "./summary-ui.jsx";
 import { CardHead, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
@@ -1365,7 +1367,7 @@ export const timerSteps = (kind, o) => steps(kind, o);
 export const SAY_AFTER = 1300;
 /* the sound found off this many looks running (a fifth of a second each) before the timer says so: never a flicker as the phone starts it */
 export const MUTE_AFTER = 3;
-function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle) {
+function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle,spokenStartFinish=true,spokenPhaseCalls=true) {
   const [t, setT] = useState(null);
   const [open, setOpen] = useState(false);
   const cueEnabled=sound||!!t?.soundTest;
@@ -1416,7 +1418,7 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle)
   },[nativeTimerReady,t?.i,t?.run,t?.done,t?.steps,t?.run?null:t?.left,t?.title,sound,liveClock,syncEpoch]);
 
   /* the parts of a timer are said out loud as they start: on a timer of rounds, as each round starts and ends and at its minutes; on any other, each part of 10 seconds or more */
-  const say = useCallback((text) => { if (!sound || !spokenCues) return; clearTimeout(sayRef.current);
+  const say = useCallback((text,kind="phase") => { if (!workoutSpeechAllowed({native:import.meta.env.MODE==="native",bellsOn:!!sound,spokenCues:!!spokenCues,startFinish:spokenStartFinish,phaseCalls:spokenPhaseCalls,kind})) return; clearTimeout(sayRef.current);
     const generation=++speechGeneration.current;
     sayRef.current = setTimeout(() => { sayRef.current = 0; try {
       const words=String(text || "").replace(/\bRD\b/g,"ROUND").replace(/\bMIN\b/g,"MINUTE").replace(/·/g,", ").replace(/ — /g,", ").toLowerCase().slice(0,240);
@@ -1425,10 +1427,10 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle)
       }
       const sy=window.speechSynthesis;if(!sy||typeof SpeechSynthesisUtterance==="undefined")return;
       sy.cancel();const u=new SpeechSynthesisUtterance(words);u.rate=1.05;sy.speak(u);
-    } catch(e){} }, SAY_AFTER); },[sound,spokenCues,spokenVoice,speechLoud,spokenStyle]);
+    } catch(e){} }, SAY_AFTER); },[sound,spokenCues,spokenVoice,speechLoud,spokenStyle,spokenStartFinish,spokenPhaseCalls]);
   /* a pause, a skip, a reset or a close stops a name waiting to be said, and one being said */
   const hush = useCallback(() => { speechGeneration.current+=1;clearTimeout(sayRef.current);sayRef.current=0;if(import.meta.env.MODE==="native")import("./native-timekeeper.js").then(({stopNativeSpeech})=>stopNativeSpeech()).catch(()=>{});try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }, []);
-  useEffect(()=>{if(!sound||!spokenCues)hush();},[sound,spokenCues,hush]);
+  useEffect(()=>{hush();},[sound,spokenCues,spokenStartFinish,spokenPhaseCalls,hush]);
   /* the sounds: one engine for every timer (sound.js). Every timer gets the
      timekeeper's wooden clapper with ten seconds left, of a round, a rest or
      any part of 30 seconds or more, and the ring bell when it runs out; a
@@ -1467,12 +1469,12 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle)
           /* the next part is timed from the end of this one, so a long timer never runs slow; after the phone has slept, from now */
           endRef.current = (now - endRef.current < 1500 ? endRef.current : now) + nx.s * 1000;
           cueNow(name); buzz(nx.t === "w" ? [120, 60, 120] : 200);
-          if (cur.steps.length > 1 && (rounds ? /^bell|^change/.test(name) : nx.s >= 10)) say(nx.l);
+          if (cur.steps.length > 1 && (rounds ? /^bell|^change/.test(name) : nx.s >= 10)) say(nx.l,"phase");
           setT(Object.assign({}, cur, { i: n, left: Math.max(1, Math.ceil((endRef.current - now) / 1000)) })); }
         /* the end: a rest clock running out rings the bell once (back to work, the way a round starts); any other timer, sound.js says.
            A rest goes a moment after its bell — unless the bell couldn't be heard: then it stays, REST OVER, until you touch it */
         else { const readyBefore = !cueEnabled || soundLive(), run=runRef.current;
-          const delivery=cueNow(cur.kind === "rest" ? "bell1" : cueFor(here, null, rounds)); buzz([150, 80, 150, 80, 320]); if (cur.steps.length > 1) say("done");
+          const delivery=cueNow(cur.kind === "rest" ? "bell1" : cueFor(here, null, rounds)); buzz([150, 80, 150, 80, 320]); if (cur.steps.length > 1) say("done","start-end");else if(cur.kind==="rest"&&!cur.soundTest&&import.meta.env.MODE==="native")say("rest over","start-end");
           const complete=Object.assign({}, cur, { i: n, left: 0, run: false, done: true, missed: !readyBefore });
           setT(complete);
           const dismiss=()=>{if(cur.kind==="rest"&&!cur.soundTest)setTimeout(()=>{const c2=tRef.current;if(runRef.current===run&&c2?.done&&c2.kind==="rest"&&!c2.missed){setT(null);setOpen(false);}},1500);};
@@ -1489,7 +1491,7 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle)
   }, [t && t.run, t && t.i, t && t.steps, recover, cueNow, say, cueEnabled, lock]);
   const start = useCallback((preset) => { if(wipeRef.current)return; const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
     setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, restOwner: preset.restOwner || null, restGroup: preset.restGroup || null, kind: preset.kind, done: false, soundTest:!!preset.soundTest }); setOpen(preset.kind !== "rest"); if(sound||preset.soundTest)play(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
-    if (st.length > 1) say(st[0].l); }, [sound, say]);
+    if (st.length > 1) say(st[0].l,"start-end");else if(preset.kind==="rest"&&!preset.soundTest&&import.meta.env.MODE==="native")say("rest","start-end"); }, [sound, say]);
   const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
   const skip = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, [hush]);
   const reset = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); endRef.current = Date.now() + cur.steps[0].s * 1000; runRef.current += 1; beepRef.current = ""; setT(Object.assign({}, cur, { i: 0, left: cur.steps[0].s, run: false, done: false })); }, [hush]);
@@ -4041,15 +4043,7 @@ function WeightSettings({ wt, dayIso }) {
     </div>);
 }
 
-function NativeVoiceSettings({st,upd}){
-  const [voices,setVoices]=useState([]),[status,setStatus]=useState("Checking available voices…");
-  useEffect(()=>{let active=true;import("./native-timekeeper.js").then(({listNativeSpeechVoices})=>listNativeSpeechVoices()).then(r=>{if(active){setVoices(Array.isArray(r.voices)?r.voices:[]);setStatus(r.voices?.length?"":"No English voices available.");}}).catch(()=>{if(active)setStatus("Voices unavailable on this device.");});return()=>{active=false;import("./native-timekeeper.js").then(({stopNativeSpeech})=>stopNativeSpeech()).catch(()=>{});};},[]);
-  const accent={"en-GB":"British", "en-US":"American", "en-AU":"Australian", "en-IE":"Irish", "en-IN":"Indian", "en-ZA":"South African", "en-CA":"Canadian"};
-  const styles=[["conversational","Conversational"],["motivational","Motivational"],["intense","Intense fight coach"]], style=styles.some(v=>v[0]===st.spokenStyle)?st.spokenStyle:"motivational";
-  const samples={conversational:"Round one. Steady pace. Start when you are ready.",motivational:"Round one. Stay sharp. You have got this.",intense:"Round one. Focus. Strong and explosive. Work!"};
-  const choose=async(value)=>{try{const {speakNativeInstruction}=await import("./native-timekeeper.js");await speakNativeInstruction(samples[value],st.spokenVoice||"",true,value);setStatus("");}catch{setStatus("That voice could not be played. Choose another available voice.");}};
-  return <div style={{marginTop:12}}><Lab>Voice</Lab><select aria-label="Timer voice" value={voices.some(v=>v.id===st.spokenVoice)?st.spokenVoice||"":""} onChange={e=>upd({spokenVoice:e.target.value})} style={{width:"100%",minHeight:48,fontSize:18,background:C.raise,color:C.chalk,border:"1px solid "+C.line,borderRadius:RAD.s,padding:8}}><option value="">Automatic (British if available)</option>{voices.map(v=><option key={v.id} value={v.id}>{v.name} · {accent[v.language]||v.language}{v.quality>1?" · enhanced":""}</option>)}</select><div style={{marginTop:12}}><Lab>Coaching style</Lab>{styles.map(([id,label])=><Btn key={id} fill={style===id} c={C.accent} s={{width:"100%",marginBottom:6}} on={()=>upd({spokenStyle:id})}>{label}</Btn>)}</div><Btn small s={{width:"100%",marginTop:8}} on={()=>choose(style)}>PREVIEW VOICE</Btn><Note>{status||"Uses installed iPhone voices and changes their delivery pace and pitch. No additional charge."}</Note></div>;
-}
+
 function NativeTimerAlertSettings(){
   const [status,setStatus]=useState("");
   const refresh=()=>import("./native-timekeeper.js").then(({timerAlertPermission})=>timerAlertPermission()).then(r=>setStatus(r.enabled?(r.sounds?"Timer alerts allowed.":"Alerts allowed; iPhone notification sounds are off."):"Timer alerts not enabled.")).catch(()=>setStatus("Timer alerts unavailable."));
@@ -4057,7 +4051,7 @@ function NativeTimerAlertSettings(){
   return <div style={{marginTop:12}}><Lab>Locked-screen timer alerts</Lab><Note>Allow the clacker, steel ticks and bell as timer notifications on your Lock Screen. iPhone notification permissions, silent mode, Focus and system timing still apply. Keep the app open for the most reliable cues.</Note><Btn small s={{width:"100%"}} on={async()=>{try{const {requestTimerAlerts}=await import("./native-timekeeper.js");await requestTimerAlerts();await refresh();}catch{setStatus("Open iPhone Settings to check notification permission.");}}}>ALLOW TIMER ALERTS</Btn><Note>{status}</Note></div>;
 }
 
-function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt, openRestClock, canReplace }) {
+function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt, openRestClock, canReplace, voicePreviewBlocked=false }) {
   useEffect(() => () => stopAudition(), []);
   const [io, setIo] = useState(""); const [showIo, setShowIo] = useState(false); const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState(""); const fileRef = useRef(null);
@@ -4069,7 +4063,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
   const adaptiveDevStore=useMemo(()=>import.meta.env.DEV && import.meta.env.VITE_FIGHTER_ADAPTIVE_DEV==="true"?currentAdaptiveDevStore():null,[]);
   const choose = (id) => { stopAudition();setCategory(id);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0); };
   const groups = [
-    ["Essentials",[["look","Appearance","Colours, text size, light or dark","gear"],["sound","Sound","Boxing cues and sound tests","sound"],["cycle","Rest clock","Automatic rest and timer test","timer"],["backup","Backup","Save or restore your records","inbox"]]],
+    ["Essentials",[["look","Appearance","Colours, text size, light or dark","gear"],["sound","Sound","Boxing cues and sound tests","sound"],["cycle","Rest clock","Automatic rest and timer test","timer"],["backup","Backup","Save or restore your records","inbox"]].concat(import.meta.env.MODE==="native"?[["voice","Coaching voice","Choose a voice and test sprint calls","sound"]]:[]) ],
     ["Training",[["season","Season","Fight and programme settings","flag"],["day","Daily schedule","Session times, work breaks","calendar"],["speed","Bar speed","Velocity and loading","bolt"],["measure","Measurements","Heart rate and measurement options","heart"],["range","Range and Move","Movement and mobility","move"],["calis","Calisthenics","Progressions and levels","body"]].concat(current?.row?.program==="spp"?[]:[["edge","The edge","Prep and camp options","bar"]])],
     ["Data and app",[["app","App version","Check for updates","help"],["reset","Reset","Manage app data","gear"]].concat(import.meta.env.MODE==="native"?[["privacy","Privacy and safety","Your records, Health and purchases","help"]]:[])]
   ];
@@ -4189,13 +4183,18 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <div style={{ marginTop: 12 }}><Lab>When the phone is on silent</Lab></div>
         <div data-testid="sound-mode"><Seg opts={SOUND_MODES} val={st.soundMode === "loud" ? "loud" : "mix"} on={(v) => upd({ soundMode: v, timerSoundChoice:true })} c={C.brass} /></div>
         {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound modes: more information</summary><Note>Stay silent: cues play alongside music and go quiet with the ring switch. Play anyway: cues sound even on silent.{import.meta.env.MODE==="native"?" Native cues mix alongside music; iPhone volume and audio routing still apply.":" Other apps' music may be interrupted."}</Note></details>:<Note>STAY SILENT: the bells and pips play alongside your music, and go quiet when the phone's ring switch is on silent. PLAY ANYWAY: they sound even on silent, and the phone stops other apps' music while they do.</Note>}
-        {import.meta.env.MODE==="native" ? <><Toggle on={st.spokenCues===true} set={()=>upd({spokenCues:st.spokenCues!==true})} n="Spoken instructions" s="Optional spoken round and exercise names. The boxing sounds work independently."/>{category==="sound"?<NativeVoiceSettings st={st} upd={upd}/>:null}<NativeTimerAlertSettings/></> : null}
+        {import.meta.env.MODE==="native" ? <><Btn s={{width:"100%",marginTop:12}} on={()=>choose("voice")}>COACHING VOICE TEST</Btn><NativeTimerAlertSettings/></> : null}
         {!fighterSettings ? soundTrials : null}
         {fighterSettings && category==="sound" ? <TimekeeperCheck/> : null}
         <Note c={st.sound ? C.ash : C.oxide}>{st.sound ? (fighterSettings?"10s clacker · 3–2–1 steel ticks · bell":"Three wooden clacks at 10 seconds, one steel tick at 3, 2 and 1, and the original ringside bell. The full test includes the actual ten-second warning interval and round-end bell. Nothing? Check the phone's silent switch and volume.") : "The bells are OFF for workouts. You can still audition each cue here."}</Note>
         {fighterSettings?<details style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,color:C.chalk,minHeight:44,cursor:"pointer"}}>Sound troubleshooting</summary><Note>Check media volume, Bluetooth audio routing and sound mode. If sound is lost, tap the timer's sound warning. {import.meta.env.MODE==="native"?"Use PLAY ANYWAY to hear cues on silent; keep the app open for the complete countdown. Locked-screen alerts are subject to notification permission, silent mode and Focus.":"A browser cannot guarantee cues when iOS locks or suspends it."}</Note></details>:null}
 
         </SetCard>
+
+        {import.meta.env.MODE==="native" && category==="voice"?<SetCard id="voice" title="Coaching voice">
+          <Toggle on={st.spokenCues===true} set={()=>upd({spokenCues:st.spokenCues!==true})} n="Spoken instructions" s="Turn all workout speech on or off independently of the boxing sounds."/><Toggle on={st.spokenStartFinish!==false} set={()=>upd({spokenStartFinish:st.spokenStartFinish===false})} n="Start and finish prompts" s="Say workout clock starts, rests and finishes when spoken instructions are on."/><Toggle on={st.spokenPhaseCalls!==false} set={()=>upd({spokenPhaseCalls:st.spokenPhaseCalls===false})} n="Round and phase calls" s="Say transitions in multi-part timers when spoken instructions are on. The tempo and distance previews do not drive actual workouts yet."/>
+          <NativeVoiceSettings st={st} upd={upd} blocked={voicePreviewBlocked}/>
+        </SetCard>:null}
 
         <SetCard hidden={fighterSettings && category!=="cycle"} id={fighterSettings && !category ? "cycle-detail" : "cycle"} title="Rest clock">
         {import.meta.env.MODE==="native" ? <NativeTimerAlertSettings/>:null}
@@ -4504,7 +4503,7 @@ export default function App() {
   const [moreSub, setMoreSub] = useState("menu");
   const [devScale, setDevScale] = useState(1);
   const probeRef = useRef(null);
-  const T = useTimer(st.sound,import.meta.env.MODE==="native"?st.nativeLiveClock!==false:st.nativeLiveClock,import.meta.env.MODE==="native"?st.spokenCues===true:st.spokenCues!==false,st.spokenVoice,st.soundMode==="loud",st.spokenStyle);
+  const T = useTimer(st.sound,import.meta.env.MODE==="native"?st.nativeLiveClock!==false:st.nativeLiveClock,import.meta.env.MODE==="native"?st.spokenCues===true:st.spokenCues!==false,st.spokenVoice,st.soundMode==="loud",st.spokenStyle,st.spokenStartFinish!==false,st.spokenPhaseCalls!==false);
 
   /* The phone's own text size, measured once off a probe styled with the
      system body font, multiplied by the app's own three steps. */
@@ -5432,7 +5431,7 @@ export default function App() {
                 {moreSub==="adaptive-athlete"&&adaptiveFlag?<>{adaptiveLedger?<AdaptiveAthleteSetup ledger={adaptiveLedger} athlete={st.athleteProfile} physiqueGoal={st.physiqueGoal} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)} busy={adaptiveState.busy} onCommit={async next=>{await adaptiveState.commit(next);setTab("today");setDayPageRaw(null);setSelDay(null);}}/>:<Note>{adaptiveState.error||"Loading your records…"}</Note>}</>:null}
                 {moreSub === "profile" && import.meta.env.MODE==="native" ? <AthleteIdentityEditor value={st.athleteProfile} onSave={athleteProfile=>setSt({...st,athleteProfile})}/> : null}
                 {moreSub === "physique" && import.meta.env.MODE==="native" ? <><PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/>{adaptiveFlag?<NutritionGuidanceEditor age={st.athleteProfile?.age} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)}/>:null}<PhysiqueAccessoryChoices key={JSON.stringify(st.physiqueGoal?.focus||[])} history={st.physiqueAccessoryHistory} goal={st.physiqueGoal} today={dayIso} adult={adultForGoal(st.athleteProfile)} onSave={physiqueAccessoryHistory=>setSt({...st,physiqueAccessoryHistory})}/></> : null}
-                {moreSub === "settings" ? <Settings canReplace={()=>!busyRef.current} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
+                {moreSub === "settings" ? <Settings canReplace={()=>!busyRef.current} voicePreviewBlocked={!!T.t&&!T.t.done} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
                     season={season} openProfile={(id) => setTool({ kind: "profile", lifts: [{ id }] })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}
                     comeback={{ on: cbOn, can: !!curRow && (curRow.program === "spp" || (curRow.program === "camp" && curRow.id !== "FW")), start: startComeback, end: endComeback }} /> : null}

@@ -26,7 +26,7 @@ export const lowSportFor=p=>!Object.values(p.combat).includes('hard')&&Object.va
 function role(kind,stress,focus){return {kind,stress,focus};}
 const full=(label,focus)=>role('full-body-'+label,'hard',focus);
 const easy=()=>role('aerobic-base','easy','engine');
-function rolesFor(n,priority,p){
+function rolesFor(n,priority,p,physiqueFocus=[]){
  const a=full('a',priority==='power'?'power':priority==='engine'?'strength-and-aerobic':'strength');
  const lowSport=lowSportFor(p);
  // Preserve the existing no-power window on/adjacent to hard sparring.
@@ -55,7 +55,9 @@ function rolesFor(n,priority,p){
   return result;
  }
  if(priority==='engine'&&n>=4&&p.experience!=='new'&&lowSport&&p.days.filter(d=>p.minutes[d]>=45).length>=2){const result=[a,b,{...engine,engineStyle:'repeatable'},{...engine,engineStyle:'sustained'}];if(n>=5)result.push(easy());if(n>=6)result.push(role('mobility-recovery','easy','recovery'));return result;}
- if(priority==='physique'&&n>=5&&p.experience!=='new'&&lowSport&&p.days.filter(d=>p.minutes[d]>=60).length>=3){const result=[a,b,accessory,role('hypertrophy-support','moderate','hypertrophy'),easy()];if(n>=6)result.push(role('mobility-recovery','easy','recovery'));return result;}
+ const soleLower=priority==='physique'&&physiqueFocus.length===1&&physiqueFocus[0]==='lower';
+ if(soleLower&&n===3&&p.experience!=='new'&&lowSport&&p.days.every(d=>p.minutes[d]>=45))return [a,b,{...role('hypertrophy-support','moderate','hypertrophy'),lowerFocus:true}];
+ if(priority==='physique'&&n>=5&&p.experience!=='new'&&lowSport&&p.days.filter(d=>p.minutes[d]>=60).length>=3){const result=[a,b,accessory,{...role('hypertrophy-support','moderate','hypertrophy'),...(soleLower?{lowerFocus:true}:{})},easy()];if(n>=6)result.push(role('mobility-recovery','easy','recovery'));return result;}
  if(n===1)return [a];
  if(n===2)return [a,b];
  if(n===3)return [a,b,priority==='engine'?engine:easy()];
@@ -115,7 +117,7 @@ function evaluate(p,assignment){
  return {score,sessions:adjusted};
 }
 export function allocateTrainingWeek(raw){
- const p=normalizeSchedule(raw),roles=rolesFor(p.days.length,p.priority,p);let best=null;
+ const p=normalizeSchedule(raw),roles=rolesFor(p.days.length,p.priority,p,raw.age<65&&Array.isArray(raw.physiqueFocus)?raw.physiqueFocus.filter(f=>['upper','chest','lower','core'].includes(f)):[]);let best=null;
  const sportDays=WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length;
  // When six gym visits sit on near-daily demanding sport, explicitly
  // keep the limited foundational visits and use remaining selected slots
