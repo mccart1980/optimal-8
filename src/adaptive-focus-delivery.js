@@ -1,11 +1,52 @@
-// Read what the actual immutable prescription contains, not the allocator's intended slot.
-// This is a disclosure, not a new exercise or a performance promise.
+// Report what the immutable prescription actually contains, not the allocator's
+// intended labels, an invented sports dose, or a performance promise.
+const loadingWeeks=plan=>plan?.weeks?.filter(w=>w.phase!=='recovery')||[];
+const blocksFor=w=>w.sessions.flatMap(s=>s.blocks);
+const sum=(blocks,pick)=>blocks.reduce((a,b)=>a+pick(b),0);
+const range=xs=>{if(!xs.length)return '0';const lo=Math.min(...xs),hi=Math.max(...xs);return lo===hi?String(lo):lo+'–'+hi;};
+const gymStrength=b=>['strength','accessory'].includes(b.kind);
+const foundational=['squat','hinge','push','pull'];
+const focusPatterns={upper:['push','pull','chest','shoulders','arms'],chest:['push','chest'],lower:['squat','hinge','legs'],core:['trunk']};
 export function powerDelivery(plan){
  if(plan?.profile?.priority!=='power'||!Array.isArray(plan.weeks))return null;
- const blocks=plan.weeks.flatMap(w=>w.sessions.flatMap(s=>s.blocks)).filter(b=>b.kind==='power');
- const weeks=plan.weeks.filter(w=>w.sessions.some(s=>s.blocks.some(b=>b.kind==='power'))).length;
- if(blocks.length)return {limited:false,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks. Recovery weeks intentionally reduce the dose.`};
+ const loading=loadingWeeks(plan),blocks=plan.weeks.flatMap(w=>w.sessions.flatMap(s=>s.blocks)).filter(b=>b.kind==='power');
+ const weeks=loading.filter(w=>blocksFor(w).some(b=>b.kind==='power')).length;
+ if(blocks.length&&weeks===loading.length)return {limited:false,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks. Recovery weeks intentionally reduce the dose.`};
+ if(blocks.length)return {limited:true,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks; some loading weeks have no dedicated power. Availability and hard-combat proximity limit this emphasis. Do not add missed work elsewhere.`};
  const gear=plan.equipment||[],ball=gear.includes('medball')&&gear.includes('wall'),jump=plan.profile.experience!=='new'&&gear.includes('space');
- const reason=(!ball&&!jump)?(plan.profile.experience==='new'?'For this beginner programme, dedicated power work needs a medicine ball and a suitable wall.':'The chosen equipment does not support the available power exercises.'):'The available training time and workload do not leave room for a dedicated power block.';
+ const reason=(!ball&&!jump)?(plan.profile.experience==='new'?'For this beginner programme, dedicated power work needs a medicine ball and a suitable wall.':'The chosen equipment does not support the available power exercises.'):'The available training time and workload (including hard-combat proximity) do not leave room for a dedicated power block.';
  return {limited:true,blocks:0,weeks:0,text:`No dedicated explosive power blocks are prescribed. ${reason} This plan uses the other suitable training work instead. Change your equipment, time or priority, or knowingly accept this limitation.`};
+}
+export function focusDelivery(plan){
+ if(!plan?.profile?.priority||!Array.isArray(plan.weeks))return null;
+ const kind=plan.profile.priority,loading=loadingWeeks(plan);
+ if(!loading.length)return null;
+ const weekly=loading.map(w=>{const blocks=blocksFor(w);return {
+  strength:sum(blocks,b=>gymStrength(b)?b.sets||0:0),
+  power:sum(blocks,b=>b.kind==='power'?b.sets||0:0),
+  easy:sum(blocks,b=>b.kind==='aerobic'?b.minutes:0),
+  intervals:sum(blocks,b=>b.kind==='interval'&&b.intervals?b.intervals.count*b.intervals.workSeconds/60:0),
+  missing:foundational.filter(p=>!blocks.some(b=>gymStrength(b)&&b.pattern===p)),
+  missingFocus:(plan.focus||[]).filter(f=>!blocks.some(b=>['strength','accessory','core','hold','carry'].includes(b.kind)&&focusPatterns[f]?.includes(b.pattern)))
+ };});
+ const missing=[...new Set(weekly.flatMap(w=>w.missing))],missingFocus=[...new Set(weekly.flatMap(w=>w.missingFocus))],noStrength=weekly.some(w=>w.strength===0),noPower=weekly.some(w=>w.power===0),noEngine=weekly.some(w=>w.easy+w.intervals===0),noIntervals=weekly.some(w=>w.intervals===0);
+ const stats=`Across ordinary loading weeks: ${range(weekly.map(w=>w.strength))} strength/accessory sets, ${range(weekly.map(w=>w.power))} dedicated power sets, ${range(weekly.map(w=>w.easy))} min easy aerobic work, and ${range(weekly.map(w=>w.intervals))} min interval work per week (excluding recovery between intervals). Outside combat is listed separately, not estimated as gym conditioning.`;
+ if(kind==='power'){const result=powerDelivery(plan);return {...result,kind,stats};}
+ const issues=[];
+ if(['strength','physique','balanced','engine'].includes(kind)){
+  if(noStrength)issues.push('One or more loading weeks have no prescribed strength work.');
+  if(missing.length)issues.push('Foundational gym strength work is missing in some loading weeks: '+missing.join(', ')+'.');
+ }
+ if(kind==='physique'&&missingFocus.length)issues.push('Selected physique emphasis has no direct matching prescribed work in some loading weeks: '+missingFocus.join(', ')+'.');
+ if(kind==='engine'){
+  if(noEngine)issues.push('Some loading weeks have no dedicated gym conditioning; the chosen time or workload limits this focus.');
+  else if(noIntervals)issues.push('The available short visits or combat workload permit an easy aerobic foundation, but no dedicated controlled intervals in some loading weeks. This is a limited engine emphasis.');
+ }
+ if(kind==='balanced'){
+  if(noPower)issues.push('Dedicated power is missing in some loading weeks.');
+  if(noEngine)issues.push('Dedicated gym conditioning is missing in some loading weeks.');
+ }
+ const label={balanced:'Balanced performance',strength:'Strength',physique:'Physique',engine:'Engine / conditioning'}[kind]||'Training';
+ const limited=issues.length>0;
+ return {kind,limited,stats,text:`${label}: ${limited?issues.join(' ')+' Review these limits, change availability/equipment/priority or knowingly accept this constrained plan. ':''}${stats} These are prescribed exposures, not a guarantee of sufficient performance or physique change. Recovery weeks intentionally reduce the dose.`};
 }

@@ -46,8 +46,17 @@ export function beginAdaptiveSession(ledger,date,{today,readiness,medicalHold=fa
 export {logAdaptiveSet,undoAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-records.js';
 export function adaptiveProgression(ledger,exerciseId,targetDate,targetBlock,{readiness='G',increment=2.5}={}){
  requireDate(targetDate);if(targetBlock?.id!==exerciseId)return null;
- const last=Object.values(ledger.sessions).filter(r=>r.date<targetDate&&r.status==='completed'&&r.dose.actualDose==='normal'&&r.dose.blocks.some(b=>b.id===exerciseId)).sort((a,b)=>b.date.localeCompare(a.date))[0];
- if(!last||last.readiness!=='G')return null;
+ const selected=adaptiveDay(ledger,targetDate).session,target=selected?.blocks.find(b=>b.id===exerciseId);
+ // This also protects an older immutable recovery week whose saved block
+ // predates the hold-only progression marker. Do not use a recovery set as
+ // a normal working-load benchmark.
+ if(!target||selected.phase==='recovery'||targetBlock.progression!=='double-progression')return null;
+ const doseSignature=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.progression]);
+ if(doseSignature(target)!==doseSignature(targetBlock))return null;
+ const last=Object.values(ledger.sessions).filter(r=>r.date<targetDate&&r.dose.blocks.some(b=>b.id===exerciseId)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ if(!last||last.status!=='completed'||last.dose.actualDose!=='normal'||last.readiness!=='G'||last.dose.phase!==selected.phase)return null;
+ const prior=last.dose.blocks.find(b=>b.id===exerciseId);
+ if(doseSignature(prior)!==doseSignature(target))return null;
  return suggestProgress(targetBlock,Object.values(last.sets).filter(s=>s.exerciseId===exerciseId).sort((a,b)=>a.index-b.index),{readiness,increment});
 }
 

@@ -76,7 +76,7 @@ export function allocateTrainingWeek(raw){
  search([],roles);
  const warnings=[];if(p.days.length===1)warnings.push('One gym day is a limited foundation, not the same weekly dose as a multi-day programme.');
  if(best.sessions.some(x=>x.adjustment))warnings.push('Availability or combat workload reduces the gym intensity. Keep the adjusted dose; do not add missed hard work elsewhere.');
- if(p.priority==='engine'&&!best.sessions.some(x=>x.kind==='quality-conditioning'&&x.stress==='hard'))warnings.push('Extra hard intervals are not scheduled in this week; aerobic work and the existing combat workload take priority.');
+ if(p.priority==='engine'&&!best.sessions.some(x=>x.kind==='quality-conditioning'&&x.stress==='hard'))warnings.push('No dedicated hard-interval session is scheduled under these constraints. Review the actual conditioning exposures below.');
  if(p.days.length<=2&&p.days.every(d=>p.minutes[d]===30))warnings.push('Short sessions limit the variety and volume available; preserve warm-up and rest rather than rushing.');
  return {profile:p,sessions:best.sessions,warnings,planningOnly:true};
 }

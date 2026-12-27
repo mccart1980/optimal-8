@@ -61,3 +61,26 @@ it('keeps actual prior exercise context separate from progression and undoes onl
  const stopped=stopAdaptiveSession(ledger,id,'time');expect(()=>undoAdaptiveSet(stopped,id,{exerciseId:b.id,index:1})).toThrow();
  const context=adaptivePreviousContext(stopped,b.id,'2027-01-04');expect(context).toMatchObject({date:'2026-12-28',status:'stopped',dose:'normal',sets:[second]});expect(adaptiveProgression(stopped,b.id,'2027-01-04',b)).toBeNull();
 });
+
+
+it('never suggests a load increase on an older immutable recovery week or from a recovery/reduced/non-comparable prior dose',()=>{
+ const raw=input({priority:'strength',experience:'experienced',minutes:60,equipment:['barbell','rack','bench','dumbbells','trapbar','rings','space']});
+ let ledger=init(raw);
+ const fullLog=(l,date)=>{let out=begin(l,date);const s=adaptiveDay(out,date).session,r=out.sessions[s.id];
+  for(const b of r.dose.blocks)if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,s.id,{exerciseId:b.id,index:i,kg:80,reps:b.reps?.[1]??null,rir:5,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else out=logAdaptiveBlock(out,s.id,{exerciseId:b.id,seconds:60,completed:true});
+  return completeAdaptiveSession(out,s.id);
+ };
+ ledger=fullLog(ledger,'2027-01-11');const prior=adaptiveDay(ledger,'2027-01-11').session.blocks.find(b=>b.id==='back-squat');
+ const recoveryDate='2027-01-18';
+ const recovery=ledger.plans[0].weeks[3].sessions.find(s=>s.date===recoveryDate).blocks.find(b=>b.id===prior.id);
+ // Historical schema allowed double-progression on a planned recovery set.
+ recovery.progression='double-progression';
+ expect(adaptiveProgression(ledger,prior.id,recoveryDate,recovery)).toBeNull();
+ ledger=fullLog(ledger,recoveryDate);
+ const next='2027-01-25',nextBlock=adaptiveDay(ledger,next).session.blocks.find(b=>b.id===prior.id);
+ expect(adaptiveProgression(ledger,prior.id,next,nextBlock)).toBeNull();
+ // An exact ordinary dose after recovery restores conservative progression.
+ ledger=fullLog(ledger,next);const following='2027-02-01',same=adaptiveDay(ledger,following).session.blocks.find(b=>b.id===prior.id);
+ expect(adaptiveProgression(ledger,prior.id,following,same)).toEqual({kind:'increase',kg:82.5});
+ expect(adaptiveProgression(ledger,prior.id,following,{...same,sets:1})).toBeNull();
+});

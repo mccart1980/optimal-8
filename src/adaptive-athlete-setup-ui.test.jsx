@@ -11,7 +11,7 @@ it('lets an actual athlete select different gym durations and review before savi
  fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));let preview=screen.getByRole('region',{name:'Your training preview'});expect(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.change(screen.getByLabelText('Thursday gym time'),{target:{value:'90'}});expect(screen.queryByRole('region',{name:'Your training preview'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));preview=screen.getByRole('region',{name:'Your training preview'});
- fireEvent.click(within(preview).getByRole('checkbox'));fireEvent.click(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'}));
+ fireEvent.click(within(preview).getByRole('checkbox',{name:/Use this plan from/}));expect(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();fireEvent.click(within(preview).getByRole('checkbox',{name:'Accept this limited training emphasis'}));fireEvent.click(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'}));
  await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));const p=onCommit.mock.calls[0][0].plans[0];expect(p.profile.minutes).toEqual({mon:30,thu:90});expect(p.equipment).toEqual(['space','dumbbells','bench']);
  for(const w of p.weeks)for(const s of w.sessions)expect(s.plannedMinutes).toBeLessThanOrEqual(p.profile.minutes[s.day]);
 });
@@ -31,4 +31,19 @@ it('requires separate acceptance before saving a limited requested power plan',a
  const plan=onCommit.mock.calls[0][0].plans[0];
  expect(plan.profile.priority).toBe('power');expect(plan.warnings.some(w=>w.includes('No dedicated explosive power blocks'))).toBe(true);
  expect(plan.weeks.every(w=>w.sessions.every(s=>s.blocks.every(b=>b.kind!=='power')))).toBe(true);
+});
+
+
+it('short engine setup reviews real aerobic minutes, requires acceptance of no dedicated intervals and saves only reviewed work',async()=>{
+ const onCommit=vi.fn(async()=>({}));render(<AdaptiveAthleteSetup ledger={emptyAdaptiveLedger()} athlete={{age:30,experience:'experienced'}} today="2026-12-28" onCommit={onCommit}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Monday'}));fireEvent.click(screen.getByRole('button',{name:'Thursday'}));
+ fireEvent.change(screen.getByLabelText('Time per gym visit'),{target:{value:'30'}});
+ fireEvent.change(screen.getByLabelText('Main training priority'),{target:{value:'engine'}});
+ fireEvent.click(screen.getByRole('button',{name:'FULL GYM'}));fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
+ const preview=within(screen.getByRole('region',{name:'Your training preview'}));
+ expect(preview.getByText(/14 min easy aerobic work, and 0 min interval work per week/)).toBeTruthy();
+ expect(preview.getByText(/limited engine emphasis/)).toBeTruthy();
+ fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
+ fireEvent.click(preview.getByRole('checkbox',{name:'Accept this limited training emphasis'}));fireEvent.click(preview.getByRole('button',{name:'CONFIRM PROGRAMME'}));
+ await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));const plan=onCommit.mock.calls[0][0].plans[0];expect(plan.weeks.every(w=>w.sessions.every(s=>s.blocks.some(b=>b.kind==='aerobic'&&b.minutes>=6)))).toBe(true);
 });

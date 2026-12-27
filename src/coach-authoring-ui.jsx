@@ -4,7 +4,7 @@ import {WEEKDAYS,PRIORITIES} from './adaptive-schedule.js';
 import {equipmentIds} from './adaptive-catalog.js';
 import {verifiedCoachManifest} from './coach-manifest-contract.js';
 import {verifyCoachDigest} from './coach-local-activation.js';
-import {powerDelivery} from './adaptive-focus-delivery.js';
+import {focusDelivery} from './adaptive-focus-delivery.js';
 import {CoachManifestPreview} from './coach-manifest-preview-ui.jsx';
 const dayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const priorityNames={balanced:'Balanced performance',strength:'Strength',power:'Explosive power',engine:'Engine / conditioning',physique:'Physique'};
@@ -28,7 +28,7 @@ export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:ath
   try{const result=await controller.coachPreviewAdaptive({team,athlete,constraints:reviewed});const plan=verifiedCoachManifest(result.plan);
    await verifyCoachDigest(plan.manifest,plan.manifestSha256);
    if(gen===generation.current){
-    if(!!powerDelivery(plan.manifest)?.limited!==result.limited)throw Error('Programme limitation could not be verified.');
+    if(!!focusDelivery(plan.manifest)?.limited!==result.limited)throw Error('Programme limitation could not be verified.');
     setDraft({plan,limited:result.limited,constraints:reviewed});
    }
   }catch(e){if(gen===generation.current)setNotice(e.message||'The programme could not be previewed.');}
@@ -65,7 +65,7 @@ export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:ath
  {WEEKDAYS.map((d,i)=><label style={label} key={d}>{dayNames[i]} combat workload<select style={input} value={combat[d]||''} onChange={e=>edited(setCombat)({...combat,[d]:e.target.value})}><option value="">Review workload</option>{['none','light','moderate','hard'].map(x=><option key={x} value={x}>{x}</option>)}</select></label>)}
  </fieldset>
  <Btn fill dis={disabled||!ready||days.length>6} s={{width:'100%',marginTop:10}} on={preview}>{previewBusy?'PREPARING PROGRAMME…':'PREVIEW PERSONALISED PROGRAMME'}</Btn>
- {draft?<div style={{marginTop:12}}><Lab>Review exact prescription</Lab><Note>Starts {draft.plan.effective}. No assignment is saved yet.</Note>{draft.plan.manifest.warnings.filter(w=>w!==powerDelivery(draft.plan.manifest)?.text).map(w=><Note key={w}>{w}</Note>)}<CoachManifestPreview plan={draft.plan}/>
+ {draft?<div style={{marginTop:12}}><Lab>Review exact prescription</Lab><Note>Starts {draft.plan.effective}. No assignment is saved yet.</Note>{draft.plan.manifest.warnings.filter(w=>w!==focusDelivery(draft.plan.manifest)?.text).map(w=><Note key={w}>{w}</Note>)}<CoachManifestPreview plan={draft.plan}/>
  {draft.limited?<label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={acceptLimited} onChange={e=>setAcceptLimited(e.target.checked)}/>I understand the selected focus cannot be fully delivered and accept this limited plan</label>:null}
  <label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>I reviewed this exact programme and want to propose it to {athleteLabel}.</label>
  <Btn fill dis={disabled||!confirm||(draft.limited&&!acceptLimited)} s={{width:'100%'}} on={propose}>PROPOSE REVIEWED PROGRAMME</Btn>

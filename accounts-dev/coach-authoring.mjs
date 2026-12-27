@@ -7,11 +7,11 @@ import { createAdaptivePrescription } from '../src/adaptive-prescription-core.js
 import { normalizeSchedule, WEEKDAYS } from '../src/adaptive-schedule.js';
 import { parseLibrary, normName } from '../src/library-parser.js';
 import { verifiedCoachManifest } from '../src/coach-manifest-contract.js';
-import { powerDelivery } from '../src/adaptive-focus-delivery.js';
+import { focusDelivery } from '../src/adaptive-focus-delivery.js';
 const sha=s=>createHash('sha256').update(s).digest('hex');
-// The reviewed, green commit containing the unmodified prescription logic.
-// Updating generator logic requires replacing this provenance, and naturally
-// invalidates a previous preview digest. No mutable client-supplied source.
+// The previously reviewed Git source identity. Publication of this isolated
+// correction MUST update SOURCE to the exact new reachable generator commit
+// before moving the remote development branch. No mutable client source.
 const SOURCE='970ef4c2150517a2fd4dcdc77c857f1975bb4fff';
 const library=new Set(parseLibrary(readFileSync(new URL('../exercise-library.md',import.meta.url),'utf8')).flatMap(e=>e.names.map(normName)));
 for(const e of ADAPTIVE_CATALOG)if(!library.has(normName(e.name)))throw Error('Coach generator has an unknown exercise: '+e.name);
@@ -39,6 +39,6 @@ export function buildCoachDraft({actor,team,athlete,constraints,today}){
  try{manifest=createAdaptivePrescription({...profile,id,version:1,start:c.start,age:18,equipment});
  const allSessions=manifest.weeks.flatMap(w=>w.sessions.map(s=>({...s,week:w.week})));
  const plan={ref:id+'-v1',title:'Personalised coaching programme',version:1,effective:c.start,priority:profile.priority,days:profile.days,minutes:profile.minutes,sourceCommit:SOURCE,manifestSha256:sha(JSON.stringify(manifest)),manifest,sessions:allSessions};
- return {plan:verifiedCoachManifest(plan),limited:!!powerDelivery(manifest)?.limited};
+ return {plan:verifiedCoachManifest(plan),limited:!!focusDelivery(manifest)?.limited};
  }catch(e){throw problem(e.message);}
 }

@@ -83,7 +83,8 @@ describe("R14 real session entry and automatic elapsed time",()=>{
  it("standalone readiness peek does not start; explicit start at 09:10 includes readiness and warm-up, not the first set",async()=>{
    await boot();
    fireEvent.click(screen.getByTestId("readiness"));
-   expect(within(gym()).getByTestId("gym-inline-check")).toBeTruthy();
+   await waitFor(()=>expect(gym()).toBeTruthy());
+   await waitFor(()=>expect(within(gym()).getByTestId("gym-inline-check")).toBeVisible());
    expect(saved()[key]).toBeUndefined();
    fireEvent.click(within(gym()).getByTestId("page-back"));
    setMoment(9,10);

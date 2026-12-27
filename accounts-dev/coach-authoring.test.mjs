@@ -50,6 +50,14 @@ test('coach authors exactly reviewed full mixed-duration plan for an existing co
   const edited=await end(c,'preview-adaptive',{...params,constraints:{...constraints,equipment:[...constraints.equipment,'medball','wall']}});assert.equal(edited.status,200);assert.equal(edited.body.limited,false);
   assert.deepEqual((await end(a,'assignments')).body.assignments[0].plan,plan);
   time+=60001;
+  // Cross-priority acknowledgement is enforced on the actual server, not
+  // only a UI message. Two compact engine visits deliver easy work but not
+  // a dedicated interval block; coach must acknowledge that constraint.
+  const engineConstraints={...constraints,priority:'engine',experience:'experienced',minutes:{mon:30,thu:30},combat:{...constraints.combat,tue:'none'}};
+  const engineParams={...params,athlete:other.id,constraints:engineConstraints},engine=await end(c,'preview-adaptive',engineParams);
+  assert.equal(engine.status,200);assert.equal(engine.body.limited,true);assert.ok(engine.body.plan.manifest.weeks.every(w=>w.sessions.every(s=>s.blocks.some(b=>b.kind==='aerobic'&&b.minutes>=6))));
+  assert.equal((await end(c,'propose-adaptive',{...engineParams,reviewedDigest:engine.body.plan.manifestSha256,confirmed:true,acceptLimited:false})).status,400);
+  assert.equal((await end(other,'assignments')).body.assignments.length,0);
   assert.equal((await end(a,'revoke',{team,athlete:a.id})).status,200);
   assert.equal((await end(c,'preview-adaptive',params)).status,404);assert.equal((await end(c,'propose-adaptive',propose)).status,404);
   assert.equal(app.db.prepare('SELECT count(*) AS n FROM coach_assignment_plans').get().n,0);

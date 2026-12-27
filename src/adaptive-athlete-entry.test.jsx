@@ -22,7 +22,7 @@ it('uses the actual native More, Today, Train, Progress and Food entry points wi
  fireEvent.click(within(setup).getByLabelText('Dumbbells'));fireEvent.click(within(setup).getByLabelText('Bench'));
  fireEvent.click(within(setup).getByRole('button',{name:'PREVIEW MY PLAN'}));
  const preview=await screen.findByRole('region',{name:'Your training preview'});
- fireEvent.click(within(preview).getByRole('checkbox'));fireEvent.click(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'}));
+ fireEvent.click(within(preview).getByRole('checkbox',{name:/Use this plan from/}));expect(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();fireEvent.click(within(preview).getByRole('checkbox',{name:'Accept this limited training emphasis'}));fireEvent.click(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'}));
  const day=await screen.findByRole('region',{name:'Your flexible training day'});
  expect(day).toHaveTextContent('Gym training');expect(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.plans[0].profile.days).toEqual(['mon']);
  expect(JSON.parse(disk['o8s-log'])).toEqual(legacy);

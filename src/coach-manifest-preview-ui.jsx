@@ -1,14 +1,14 @@
 import React,{useState} from 'react';
 import {Note,C,RAD} from './ui.jsx';
 import {verifiedCoachManifest} from './coach-manifest-contract.js';
-import {powerDelivery} from './adaptive-focus-delivery.js';
+import {focusDelivery} from './adaptive-focus-delivery.js';
 const format=b=>b.sets?b.sets+' sets · '+(b.reps?b.reps.join('–')+' reps':b.holdSeconds?b.holdSeconds+'s hold':b.distanceM+'m carry')+' · '+b.restSeconds+'s rest':b.intervals?b.intervals.count+' intervals · '+b.intervals.workSeconds+'s work / '+b.intervals.restSeconds+'s recovery':b.minutes+' minutes';
 export function CoachManifestPreview({plan}){
  const [week,setWeek]=useState(1);
  let full=null;try{if(plan.manifest)full=verifiedCoachManifest(plan);}catch{return <Note c={C.oxide}>Assigned prescription failed integrity checks. It cannot be used.</Note>;}
  const sessions=(full||plan).sessions;
- const delivery=powerDelivery(full?.manifest);
- return <>{delivery?<Note c={delivery.limited?C.warn:undefined}>{delivery.text}</Note>:null}<details><summary style={{minHeight:44,paddingTop:8}}>Preview assigned workouts</summary>
+ const delivery=focusDelivery(full?.manifest);
+ return <>{delivery?<Note c={delivery.limited?C.warn:undefined}>{delivery.text}{delivery.kind==='power'&&delivery.stats?' '+delivery.stats:''}</Note>:null}<details><summary style={{minHeight:44,paddingTop:8}}>Preview assigned workouts</summary>
  <Note>{sessions.length} dated sessions · {typeof plan.minutes==='number'?plan.minutes+' min per visit':plan.days.map(d=>d.toUpperCase()+' '+plan.minutes[d]+' min').join(' · ')}</Note>
  {!full?<Note>This older version shows the shared calendar only, not a complete runnable prescription.</Note>:<><Note>Full version {full.version} · {full.manifest.profile.experience==='new'?'New to this training':full.manifest.profile.experience==='some'?'Some experience':'Experienced'} · {full.priority}</Note>{Object.entries(full.manifest.profile.combat).some(([,v])=>v!=='none')?<Note>Additional sport: {Object.entries(full.manifest.profile.combat).filter(([,v])=>v!=='none').map(([d,v])=>d.toUpperCase()+' '+v).join(' · ')}</Note>:null}</>}
  <label>Preview week<select aria-label="Preview assigned programme week" style={{display:'block',width:'100%',minHeight:48,fontSize:16,color:C.chalk,background:C.raise,border:'1px solid '+C.line,borderRadius:RAD.s}} value={week} onChange={e=>setWeek(Number(e.target.value))}>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>Week {i+1}</option>)}</select></label>
