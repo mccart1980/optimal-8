@@ -1,0 +1,76 @@
+import React,{useState,useRef,useEffect} from 'react';
+import {C,Btn,Note,Lab,bdy,RAD} from './ui.jsx';
+import {WEEKDAYS,PRIORITIES} from './adaptive-schedule.js';
+import {equipmentIds} from './adaptive-catalog.js';
+import {verifiedCoachManifest} from './coach-manifest-contract.js';
+import {verifyCoachDigest} from './coach-local-activation.js';
+import {powerDelivery} from './adaptive-focus-delivery.js';
+import {CoachManifestPreview} from './coach-manifest-preview-ui.jsx';
+const dayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const priorityNames={balanced:'Balanced performance',strength:'Strength',power:'Explosive power',engine:'Engine / conditioning',physique:'Physique'};
+const gearNames={trapbar:'Trap bar',pullup:'Pull-up bar',space:'Open floor space',medball:'Medicine ball',wall:'Suitable throwing wall'};
+const input={width:'100%',minHeight:48,boxSizing:'border-box',fontSize:16,color:C.chalk,background:C.raise,border:'1px solid '+C.line,borderRadius:RAD.s,padding:8};
+const label={...bdy,display:'block',marginTop:8};
+const toggle=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
+const followingMonday=()=>{const now=new Date(),d=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12));d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);return d.toISOString().slice(0,10);};
+export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:athleteLabel}){
+ const [opened,setOpened]=useState(false),[days,setDays]=useState([]),[minutes,setMinutes]=useState({}),[priority,setPriority]=useState('balanced'),[experience,setExperience]=useState(''),[equipment,setEquipment]=useState([]),[gearConfirmed,setGearConfirmed]=useState(false),[combat,setCombat]=useState({}),[start,setStart]=useState(followingMonday),[adult,setAdult]=useState(false),[standard,setStandard]=useState(false),[draft,setDraft]=useState(null),[confirm,setConfirm]=useState(false),[acceptLimited,setAcceptLimited]=useState(false),[previewBusy,setPreviewBusy]=useState(false),[notice,setNotice]=useState('');
+ const generation=useRef(0);
+ useEffect(()=>()=>{generation.current+=1;},[]);
+ const edited=fn=>v=>{generation.current+=1;fn(v);setDraft(null);setConfirm(false);setAcceptLimited(false);setNotice('');};
+ const constraints=()=>({start,adultConfirmed:adult,standardTrainingConfirmed:standard,days:WEEKDAYS.filter(d=>days.includes(d)),minutes:Object.fromEntries(days.map(d=>[d,minutes[d]])),priority,experience,equipment,combat:Object.fromEntries(WEEKDAYS.map(d=>[d,combat[d]]))});
+ const ready=days.length>=1&&days.every(d=>[30,45,60,90].includes(minutes[d]))&&experience&&gearConfirmed&&WEEKDAYS.every(d=>['none','light','moderate','hard'].includes(combat[d]))&&start&&adult&&standard;
+ const disabled=busy||previewBusy;
+ const preview=async()=>{
+  if(disabled||!ready)return;
+  setPreviewBusy(true);setDraft(null);setConfirm(false);setAcceptLimited(false);setNotice('');
+  const gen=++generation.current;const reviewed=constraints();
+  try{const result=await controller.coachPreviewAdaptive({team,athlete,constraints:reviewed});const plan=verifiedCoachManifest(result.plan);
+   await verifyCoachDigest(plan.manifest,plan.manifestSha256);
+   if(gen===generation.current){
+    if(!!powerDelivery(plan.manifest)?.limited!==result.limited)throw Error('Programme limitation could not be verified.');
+    setDraft({plan,limited:result.limited,constraints:reviewed});
+   }
+  }catch(e){if(gen===generation.current)setNotice(e.message||'The programme could not be previewed.');}
+  finally{if(gen===generation.current)setPreviewBusy(false);}
+ };
+ const propose=async()=>{
+  if(disabled||!draft||!confirm||(draft.limited&&!acceptLimited))return;
+  if(JSON.stringify(draft.constraints)!==JSON.stringify(constraints())){setDraft(null);setConfirm(false);setNotice('Inputs changed. Preview again.');return;}
+  const result=await onPropose({team,athlete,constraints:draft.constraints,reviewedDigest:draft.plan.manifestSha256,confirmed:true,acceptLimited});
+  if(result){setDraft(null);setConfirm(false);setAcceptLimited(false);setNotice('The exact reviewed programme was proposed. The athlete must accept it.');setOpened(false);}
+ };
+ const check=(text,value,setter,unavailable=false)=><label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled||unavailable} checked={value} onChange={e=>edited(setter)(e.target.checked)}/>{text}</label>;
+ return <section aria-label="Personalised coach programme">
+ <Btn dis={disabled} fill s={{width:'100%',marginTop:8}} on={()=>{setOpened(!opened);setDraft(null);setConfirm(false);setAcceptLimited(false);setNotice('');}}>{opened?'CLOSE PROGRAMME AUTHORING':'DESIGN PERSONALISED PROGRAMME'}</Btn>
+ {opened?<div style={{border:'1px solid '+C.line,borderRadius:RAD.s,padding:12,marginTop:8}}>
+ <Lab>For {athleteLabel}</Lab><Note>Build a 12-week programme around this athlete's actual time, equipment, experience and combat schedule. Only enter agreed training constraints. No private health records are accessed.</Note>
+ <fieldset disabled={disabled}><legend>Adult standard-training programme</legend>
+ {check('I confirmed this is an adult athlete',adult,setAdult)}
+ {check('Standard training is appropriate; no booked fight camp or unresolved clearance restriction',standard,setStandard)}
+ <label style={label}>Programme start (Monday)<input type="date" style={input} value={start} onChange={e=>edited(setStart)(e.target.value)}/></label>
+ <label style={label}>Athlete experience<select style={input} value={experience} onChange={e=>edited(setExperience)(e.target.value)}><option value="">Choose experience</option><option value="new">New to this training</option><option value="some">Some experience</option><option value="experienced">Experienced athlete</option></select></label>
+ <label style={label}>Athlete priority<select style={input} value={priority} onChange={e=>edited(setPriority)(e.target.value)}>{PRIORITIES.map(p=><option key={p} value={p}>{priorityNames[p]}</option>)}</select></label>
+ </fieldset>
+ <fieldset disabled={disabled}><legend>Gym days and available time</legend>
+ {WEEKDAYS.map((d,i)=><div key={d}>{check(dayNames[i]+' gym visit',days.includes(d),()=>setDays(toggle(days,d)),!days.includes(d)&&days.length>=6)}{days.includes(d)?<label style={label}>{dayNames[i]} time<select style={input} value={minutes[d]||''} onChange={e=>edited(setMinutes)({...minutes,[d]:Number(e.target.value)})}><option value="">Choose duration</option>{[30,45,60,90].map(v=><option key={v} value={v}>{v} minutes</option>)}</select></label>:null}</div>)}
+ <Note>Choose up to six days.</Note>
+ </fieldset>
+ <fieldset disabled={disabled}><legend>Available equipment</legend>
+ {equipmentIds.map(e=><React.Fragment key={e}>{check(gearNames[e]||e[0].toUpperCase()+e.slice(1),equipment.includes(e),()=>{setEquipment(toggle(equipment,e));setGearConfirmed(false);})}</React.Fragment>)}
+ {check('Equipment selection is complete (none is also allowed)',gearConfirmed,setGearConfirmed)}
+ </fieldset>
+ <fieldset disabled={disabled}><legend>Combat training outside this gym plan</legend>
+ <Btn dis={disabled} s={{width:'100%',marginBottom:8}} on={()=>edited(setCombat)(Object.fromEntries(WEEKDAYS.map(d=>[d,'none'])))}>NO ADDITIONAL COMBAT TRAINING</Btn>
+ {WEEKDAYS.map((d,i)=><label style={label} key={d}>{dayNames[i]} combat workload<select style={input} value={combat[d]||''} onChange={e=>edited(setCombat)({...combat,[d]:e.target.value})}><option value="">Review workload</option>{['none','light','moderate','hard'].map(x=><option key={x} value={x}>{x}</option>)}</select></label>)}
+ </fieldset>
+ <Btn fill dis={disabled||!ready||days.length>6} s={{width:'100%',marginTop:10}} on={preview}>{previewBusy?'PREPARING PROGRAMME…':'PREVIEW PERSONALISED PROGRAMME'}</Btn>
+ {draft?<div style={{marginTop:12}}><Lab>Review exact prescription</Lab><Note>Starts {draft.plan.effective}. No assignment is saved yet.</Note>{draft.plan.manifest.warnings.filter(w=>w!==powerDelivery(draft.plan.manifest)?.text).map(w=><Note key={w}>{w}</Note>)}<CoachManifestPreview plan={draft.plan}/>
+ {draft.limited?<label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={acceptLimited} onChange={e=>setAcceptLimited(e.target.checked)}/>I understand the selected focus cannot be fully delivered and accept this limited plan</label>:null}
+ <label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>I reviewed this exact programme and want to propose it to {athleteLabel}.</label>
+ <Btn fill dis={disabled||!confirm||(draft.limited&&!acceptLimited)} s={{width:'100%'}} on={propose}>PROPOSE REVIEWED PROGRAMME</Btn>
+ </div>:null}
+ </div>:null}
+ {notice?<div role="status"><Note>{notice}</Note></div>:null}
+ </section>;
+}

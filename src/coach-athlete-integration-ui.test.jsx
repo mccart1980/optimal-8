@@ -64,3 +64,51 @@ it('first login can choose Coach Mode directly, without entering an athlete heig
  await waitFor(()=>expect(JSON.parse(p.disk()['o8s-settings']).entryRole).toBe('coach'));
  expect(JSON.parse(p.disk()['o8s-settings']).athleteProfile).toBeUndefined();
 });
+
+it('actual Coach Mode authors and proposes an exact reviewed personalised programme for an accepted member',async()=>{
+ flags();const now=()=>Date.parse('2026-12-31T12:00:00Z'),server=await startFictionalService(),endpoint=server.endpoint;
+ try{
+  const api=createAccountAPI({endpoint,allowLoopback:true}),p=phone({...settings,entryRole:'coach'});
+  const controller=createAccountSync({api,...p,now,localToday:()=> '2026-12-31'});
+  const coach=(await controller.register('ui-author@example.invalid','synthetic long password')).account,athlete=await api.register('ui-member@example.invalid','synthetic long password');
+  const team=await controller.coachCreateTeam('Fictional authoring team'),inv=await controller.coachInvite({team:team.id,athlete:athlete.account.id});await api.coachAccept(athlete.token,inv.token,true);
+  state.runtime={controller,device:p.device};render(<App/>);await waitFor(()=>expect(screen.getByTestId('page-title')).toHaveTextContent('Coach Mode'));
+  fireEvent.click(await screen.findByRole('button',{name:'Fictional authoring team'}));
+  fireEvent.click(await screen.findByRole('button',{name:'ASSIGN PROGRAMME'}));
+  fireEvent.click(screen.getByRole('button',{name:'DESIGN PERSONALISED PROGRAMME'}));
+  const pane=within(screen.getByRole('region',{name:'Personalised coach programme'}));
+  const click=name=>fireEvent.click(pane.getByRole('checkbox',{name}));
+  const change=(name,value)=>fireEvent.change(pane.getByLabelText(name),{target:{value}});
+  click('I confirmed this is an adult athlete');click('Standard training is appropriate; no booked fight camp or unresolved clearance restriction');
+  change('Athlete experience','new');change('Athlete priority','power');
+  click('Monday gym visit');change('Monday time','30');click('Thursday gym visit');change('Thursday time','60');
+  click('Dumbbells');click('Bench');click('Open floor space');click('Equipment selection is complete (none is also allowed)');
+  fireEvent.click(pane.getByRole('button',{name:'NO ADDITIONAL COMBAT TRAINING'}));change('Tuesday combat workload','hard');
+  fireEvent.click(pane.getByRole('button',{name:'PREVIEW PERSONALISED PROGRAMME'}));
+  const propose=await pane.findByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'});expect(propose).toBeDisabled();
+  expect((await api.coachAssignments(athlete.token)).assignments).toHaveLength(0);
+  const limit=pane.getByRole('checkbox',{name:/I understand the selected focus/});
+  click(/I reviewed this exact programme/);expect(propose).toBeDisabled();fireEvent.click(limit);expect(propose).toBeEnabled();
+  // Any changed constraint invalidates review and digest.
+  change('Monday time','45');expect(pane.queryByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'})).toBeNull();
+  change('Monday time','30');fireEvent.click(pane.getByRole('button',{name:'PREVIEW PERSONALISED PROGRAMME'}));
+  const again=await pane.findByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'});click(/I understand the selected focus/);click(/I reviewed this exact programme/);fireEvent.click(again);
+  await waitFor(async()=>expect((await api.coachAssignments(athlete.token)).assignments).toHaveLength(1));
+  const saved=(await api.coachAssignments(athlete.token)).assignments[0];expect(saved.accepted).toBeNull();expect(saved.plan.minutes).toEqual({mon:30,thu:60});expect(saved.plan.manifest.profile.combat.tue).toBe('hard');expect(saved.plan.sessions).toHaveLength(24);
+  expect(p.disk()['o8s-adaptive-ledger']).toBeUndefined();
+  expect(JSON.parse(p.disk()['o8s-log']).old.sets[0].w).toBe('20');
+  // Separate fictional athlete device: accept, select and explicitly apply
+  // the generated manifest. Its mixed-duration calendar retains exact digest.
+  cleanup();const ap=phone({...settings,athleteProfile:{age:30,experience:'some'}}),ac=createAccountSync({api,...ap,now,localToday:()=> '2026-12-31'});
+  await ac.signIn('ui-member@example.invalid','synthetic long password');
+  state.runtime={controller:ac,device:ap.device};render(<App/>);await waitFor(()=>expect(screen.queryByText('LOADING…')).toBeNull());
+  fireEvent.click(within(visibleTabs()).getByRole('button',{name:'More'}));fireEvent.click(await screen.findByRole('button',{name:'Coach Mode'}));
+  const am=within(await screen.findByTestId('coach-mode-panel'));fireEvent.click(am.getByRole('button',{name:'ATHLETE'}));
+  fireEvent.click(await am.findByRole('button',{name:'ACCEPT ASSIGNMENT'}));fireEvent.click(await am.findByRole('button',{name:'CHOOSE AS ACTIVE PROGRAMME'}));
+  fireEvent.click(am.getByRole('checkbox',{name:/Use this programme/}));fireEvent.click(am.getByRole('button',{name:'CONFIRM ACTIVE PROGRAMME'}));
+  fireEvent.click(await am.findByRole('button',{name:'APPLY SELECTED PLAN TO PHONE'}));fireEvent.click(am.getByRole('checkbox',{name:/Apply this version/}));fireEvent.click(am.getByRole('button',{name:'CONFIRM LOCAL PROGRAMME'}));
+  await waitFor(()=>expect(ap.disk()['o8s-adaptive-ledger']).toBeTruthy());
+  const stored=(await ap.adaptiveStore.read()).ledger.plans[0];expect(stored.profile.minutes).toEqual({mon:30,thu:60});expect(stored.coachSource.manifestSha256).toBe(saved.plan.manifestSha256);expect(stored.activeFrom).toBe('2027-01-04');
+  expect(JSON.parse(ap.disk()['o8s-log']).old.sets[0].w).toBe('20');
+ }finally{await server.close();}
+},30000);
