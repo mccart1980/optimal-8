@@ -63,5 +63,12 @@ export function createAccountAPI({endpoint,fetcher=fetch,allowLoopback=false}={}
     coachPreviewAmendment:(token,request)=>call("/v1/coach/preview-amendment","POST",request,token),
     coachProposeAmendment:(token,request)=>call("/v1/coach/propose-amendment","POST",request,token),
     coachRevoke:(token,team,athlete)=>call("/v1/coach/revoke","POST",{team,athlete},token),
+    // Athlete-only: what is shared now, and accepted programmes kept after a link ends.
+    coachSharingMine:token=>call("/v1/coach/sharing-mine","POST",{},token),
+    coachSharingWithdraw:(token,team,scopes)=>call("/v1/coach/sharing-withdraw","POST",{team,scopes,confirm:true},token),
+    coachRetainedMine:token=>call("/v1/coach/retained-mine","POST",{},token),
+    coachRetainedPlan:(token,id)=>call("/v1/coach/retained-plan","POST",{id},token),
+    coachRetainedContinue:(token,id,from)=>call("/v1/coach/retained-continue","POST",{id,from,confirm:true},token),
+    coachRetainedDelete:(token,id)=>call("/v1/coach/retained-delete","POST",{id,confirm:true},token),
   };
 }
