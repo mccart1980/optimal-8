@@ -21,7 +21,7 @@ export function athleteIdentity(d={}){
   weight:finite(d.weight,"Weight (kg)",30,250),discipline,experience,compete,category,
   limit:compete?finite(d.limit,"Competition limit (kg)",30,250):null};
 }
-export const adultForGoal=p=>p?.age==null||Number(p.age)>=18;
+export const adultForGoal=p=>Number.isInteger(p?.age)&&p.age>=18&&p.age<=100;
 export function profileWeight(p){try{return finite(p?.weight,"Weight",30,250)}catch{return null}}
 export function competitionLimit(p){try{return p?.compete===true&&adultForGoal(p)?finite(p.limit,"Competition limit",30,250):null}catch{return null}}
 

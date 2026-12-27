@@ -4,6 +4,7 @@ import {render,screen,fireEvent,within,waitFor,cleanup} from '@testing-library/r
 import {AdaptiveAthleteSetup} from './adaptive-athlete-ui.jsx';
 import {emptyAdaptiveLedger} from './adaptive-ledger.js';
 afterEach(cleanup);
+const completeHealth=()=>{for(let i=1;i<=5;i++)fireEvent.change(screen.getByLabelText('Health question '+i),{target:{value:'no'}});fireEvent.click(screen.getByRole('button',{name:'SAVE PRIVATE HEALTH CHECK'}));};
 it('lets an actual athlete select different gym durations and review before saving',async()=>{
  const onCommit=vi.fn(async()=>({}));render(<AdaptiveAthleteSetup ledger={emptyAdaptiveLedger()} athlete={{age:30,experience:'new'}} today="2026-12-28" onCommit={onCommit}/>);
  fireEvent.click(screen.getByRole('button',{name:'Monday'}));fireEvent.click(screen.getByRole('button',{name:'Thursday'}));fireEvent.click(screen.getByRole('button',{name:'DUMBBELLS + ADJUSTABLE BENCH'}));
@@ -11,7 +12,7 @@ it('lets an actual athlete select different gym durations and review before savi
  fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));let preview=screen.getByRole('region',{name:'Your training preview'});expect(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.change(screen.getByLabelText('Thursday gym time'),{target:{value:'90'}});expect(screen.queryByRole('region',{name:'Your training preview'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));preview=screen.getByRole('region',{name:'Your training preview'});
- fireEvent.click(within(preview).getByRole('checkbox',{name:/Use this plan from/}));expect(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();fireEvent.click(within(preview).getByRole('checkbox',{name:'Accept this limited training emphasis'}));fireEvent.click(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'}));
+ completeHealth();fireEvent.click(within(preview).getByRole('checkbox',{name:/Use this plan from/}));expect(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();fireEvent.click(within(preview).getByRole('checkbox',{name:'Accept this limited training emphasis'}));fireEvent.click(within(preview).getByRole('button',{name:'CONFIRM PROGRAMME'}));
  await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));const p=onCommit.mock.calls[0][0].plans[0];expect(p.profile.minutes).toEqual({mon:30,thu:90});expect(p.equipment).toEqual(['dumbbells','bench-adjustable']);
  for(const w of p.weeks)for(const s of w.sessions)expect(s.plannedMinutes).toBeLessThanOrEqual(p.profile.minutes[s.day]);
 });
@@ -23,7 +24,7 @@ it('requires separate acceptance before saving a limited requested power plan',a
  fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
  const preview=within(screen.getByRole('region',{name:'Your training preview'}));
  expect(preview.getByText(/No dedicated explosive power blocks are prescribed/)).toBeTruthy();
- fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));
+ completeHealth();fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));
  expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.click(preview.getByRole('checkbox',{name:'Accept this plan without dedicated power work'}));
  fireEvent.click(preview.getByRole('button',{name:'CONFIRM PROGRAMME'}));
@@ -43,7 +44,7 @@ it('short engine setup reviews real aerobic minutes, requires acceptance of no d
  const preview=within(screen.getByRole('region',{name:'Your training preview'}));
  expect(preview.getByText(/12 min easy aerobic work, and 0 min interval work per week/)).toBeTruthy();
  expect(preview.getByText(/limited engine emphasis/)).toBeTruthy();
- fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
+ completeHealth();fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.click(preview.getByRole('checkbox',{name:'Accept this limited training emphasis'}));fireEvent.click(preview.getByRole('button',{name:'CONFIRM PROGRAMME'}));
  await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));const plan=onCommit.mock.calls[0][0].plans[0];expect(plan.weeks.every(w=>w.sessions.every(s=>s.blocks.some(b=>b.kind==='aerobic'&&b.minutes>=6)))).toBe(true);
 });
@@ -52,6 +53,6 @@ it('bodyweight-only is an explicit valid selection and warns about the missing p
  fireEvent.click(screen.getByRole('button',{name:'Monday'}));fireEvent.change(screen.getByLabelText('Time per gym visit'),{target:{value:'30'}});
  fireEvent.click(screen.getByRole('button',{name:'BODYWEIGHT ONLY'}));fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
  const p=within(screen.getByRole('region',{name:'Your training preview'}));expect(p.getByText(/None; bodyweight foundation only/)).toBeTruthy();expect(p.getByText(/Foundational gym strength work is missing.*pull/)).toBeTruthy();
- fireEvent.click(p.getByRole('checkbox',{name:/Use this plan from/}));expect(p.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
+ completeHealth();fireEvent.click(p.getByRole('checkbox',{name:/Use this plan from/}));expect(p.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.click(p.getByRole('checkbox',{name:'Accept this limited training emphasis'}));fireEvent.click(p.getByRole('button',{name:'CONFIRM PROGRAMME'}));await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));expect(onCommit.mock.calls[0][0].plans[0].equipment).toEqual([]);
 });

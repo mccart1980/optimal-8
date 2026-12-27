@@ -51,6 +51,7 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
     PRAGMA secure_delete=ON;
     PRAGMA busy_timeout=3000;
     CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,salt BLOB NOT NULL,password BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS account_age_confirmation(account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, age INTEGER NOT NULL, checked INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS backups(account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,revision INTEGER NOT NULL,encrypted BLOB NOT NULL,updated INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS backup_ops(account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,op TEXT NOT NULL,revision INTEGER NOT NULL,digest TEXT NOT NULL,PRIMARY KEY(account,op));
@@ -63,7 +64,7 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
   const operation=stmt("SELECT * FROM backup_ops WHERE account=? AND op=?");
   const transaction=fn=>{db.exec("BEGIN IMMEDIATE");try{const value=fn();db.exec("COMMIT");return value;}catch(e){db.exec("ROLLBACK");throw e;}};
   const attempts=new Map();
-  const rate=(k)=>{const t=now(),old=attempts.get(k);if(old&&old.until>t){if(old.count>=8)throw problem(429,"Try again later");old.count++;}else{attempts.set(k,{count:1,until:t+60000});}if(attempts.size>5000){for(const [id,a] of attempts)if(a.until<=t)attempts.delete(id);}};
+  const rate=(k,limit=8)=>{const t=now(),old=attempts.get(k);if(old&&old.until>t){if(old.count>=limit)throw problem(429,"Try again later");old.count++;}else{attempts.set(k,{count:1,until:t+60000});}if(attempts.size>5000){for(const [id,a] of attempts)if(a.until<=t)attempts.delete(id);}};
   const harmlessSalt=randomBytes(16),dummyPassword=randomBytes(32);
   async function verify(row,password){
     if(!passwordOK(password))return false;
@@ -101,10 +102,11 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
         const b=await readJSON(req),email=emailOf(b.email);
         rate("register:"+req.socket.remoteAddress);rate("register:"+email);
         requireValue(emailOK(email)&&passwordOK(b.password),400,"Use a synthetic account and a password of 12 to 128 characters");
+        requireValue(b.age===undefined||b.age===null||Number.isInteger(b.age)&&b.age>=13&&b.age<=100,400,"Enter an age between 13 and 100 or leave it blank");
         const salt=randomBytes(16),password=await passhash(b.password,salt);
         if(accountByEmail.get(email))throw problem(409,"Account already exists");
         const account={id:randomUUID(),email};
-        try{stmt("INSERT INTO accounts VALUES(?,?,?,?)").run(account.id,email,salt,password);}
+        try{transaction(()=>{stmt("INSERT INTO accounts VALUES(?,?,?,?)").run(account.id,email,salt,password);if(Number.isInteger(b.age))stmt("INSERT INTO account_age_confirmation VALUES(?,?,?)").run(account.id,b.age,now());});}
         catch(e){if(accountByEmail.get(email))throw problem(409,"Account already exists");throw e;}
         return json(res,201,newSession(account));
       }
@@ -116,6 +118,21 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
         return json(res,200,newSession(account));
       }
       const {account,sessionId}=authenticate(req);
+      if(path==="/v1/age-confirmation"&&req.method==="GET"){
+        const r=stmt("SELECT age,checked FROM account_age_confirmation WHERE account=?").get(account.id);
+        return json(res,200,{age:r?.age??null,adult:!!r&&r.age>=18&&r.checked+365*86400000>now()});
+      }
+      if(path==="/v1/age-confirmation"&&req.method==="POST"){
+        rate("age:"+account.id);const b=await readJSON(req,4096);
+        requireValue(Object.keys(b).sort().join(",")==="age,confirmed"&&b.confirmed===true&&(b.age===null||Number.isInteger(b.age)&&b.age>=13&&b.age<=100),400,"Confirm your own age or clear it");
+        transaction(()=>{
+          // Invalidate earlier eligibility, without rewriting historical assignments.
+          if(b.age===null)stmt("DELETE FROM account_age_confirmation WHERE account=?").run(account.id);
+          else stmt("INSERT INTO account_age_confirmation VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET age=excluded.age,checked=excluded.checked").run(account.id,b.age,now());
+          stmt("DELETE FROM coach_nutrition_safety WHERE athlete=?").run(account.id);
+        });
+        return json(res,200,{age:b.age,adult:b.age!==null&&b.age>=18});
+      }
       if(path==="/v1/physique/suggest"&&req.method==="POST"){
         requireValue(vision,404,"Photo analysis is not connected.");
         const body=await readJSON(req,602000);
@@ -126,13 +143,13 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
       if(path.startsWith("/v1/coach/")){
         // Synthetic service only. Actor always from authenticated session;
         // never use an account/role provided by the caller to identify it.
-        const handlers={"/v1/coach/team":coach.create,"/v1/coach/alias":coach.alias,"/v1/coach/invite":coach.invite,"/v1/coach/accept":coach.accept,"/v1/coach/assign":coach.assign,"/v1/coach/athlete-week":coach.athleteWeek,"/v1/coach/preview-adaptive":coach.previewAdaptive,"/v1/coach/propose-adaptive":coach.proposeAdaptive,"/v1/coach/accept-assignment":coach.acceptAssignment,"/v1/coach/activate-assignment":coach.activateAssignment,"/v1/coach/completion":coach.completion,"/v1/coach/revoke":coach.revoke,"/v1/coach/nutrition-consent":coach.nutritionConsent,"/v1/coach/nutrition-revoke":coach.nutritionRevoke,"/v1/coach/nutrition-propose":coach.nutritionPropose,"/v1/coach/nutrition-accept":coach.nutritionAccept,"/v1/coach/nutrition-checkin":coach.nutritionCheckin,"/v1/coach/nutrition-view":coach.nutritionView,"/v1/coach/nutrition-day":coach.nutritionDay};
+        const handlers={"/v1/coach/team":coach.create,"/v1/coach/alias":coach.alias,"/v1/coach/invite":coach.invite,"/v1/coach/accept":coach.accept,"/v1/coach/assign":coach.assign,"/v1/coach/athlete-week":coach.athleteWeek,"/v1/coach/preview-adaptive":coach.previewAdaptive,"/v1/coach/propose-adaptive":coach.proposeAdaptive,"/v1/coach/accept-assignment":coach.acceptAssignment,"/v1/coach/activate-assignment":coach.activateAssignment,"/v1/coach/completion":coach.completion,"/v1/coach/revoke":coach.revoke,"/v1/coach/nutrition-consent":coach.nutritionConsent,"/v1/coach/nutrition-pause":coach.nutritionPause,"/v1/coach/nutrition-revoke":coach.nutritionRevoke,"/v1/coach/nutrition-propose":coach.nutritionPropose,"/v1/coach/nutrition-accept":coach.nutritionAccept,"/v1/coach/nutrition-checkin":coach.nutritionCheckin,"/v1/coach/nutrition-view":coach.nutritionView,"/v1/coach/nutrition-day":coach.nutritionDay};
         if(path==="/v1/coach/nutrition-mine"&&req.method==="GET")return json(res,200,coach.nutritionMine(account.id));
         if(path==="/v1/coach/plans"&&req.method==="GET")return json(res,200,coach.plans());
         if(path==="/v1/coach/teams"&&req.method==="GET")return json(res,200,coach.teams(account.id));
         if(path==="/v1/coach/assignments"&&req.method==="GET")return json(res,200,coach.assignments(account.id));
         if(path==="/v1/coach/roster"&&req.method==="POST"){const body=await readJSON(req,4096);return json(res,200,coach.roster(account.id,body.team));}
-        if(req.method==="POST"&&handlers[path]){rate("coach:"+account.id+":"+path);const body=await readJSON(req,4096);return json(res,200,handlers[path](account.id,body));}
+        if(req.method==="POST"&&handlers[path]){const body=await readJSON(req,4096);if(path==="/v1/coach/athlete-week"&&typeof body.team==="string"&&typeof body.athlete==="string"){rate("coach-week:"+account.id+":"+body.team+":"+body.athlete,8);rate("coach-week-total:"+account.id,80);}else rate("coach:"+account.id+":"+path);return json(res,200,handlers[path](account.id,body));}
         throw problem(404,"Unknown endpoint");
       }
       if(path==="/v1/me"&&req.method==="GET")return json(res,200,{id:account.id,email:account.email});

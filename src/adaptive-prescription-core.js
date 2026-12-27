@@ -224,11 +224,11 @@ export function suggestProgress(block,history,{readiness='G',increment=null,prev
 
 // This returns an alternate session instance, not a rewritten plan or log.
 // Existing medical flags/clearance must be evaluated by the caller before use.
-export function doseForReadiness(session,status,{medicalHold=false,equipment=[]}={}){
+export function doseForReadiness(session,status,{medicalHold=false,equipment=[],returningAfterBreak=false}={}){
  if(!session||!['G','Y','R','ill'].includes(status))throw Error('Explicit readiness is required.');
  if(medicalHold||status==='ill')return {...session,actualDose:'hold',blocks:[],plannedMinutes:0,note:'No training until the existing health/clearance pathway permits it.'};
- if(status==='G')return {...session,actualDose:'normal'};
+ if(status==='G'&&!returningAfterBreak)return {...session,actualDose:'normal'};
  if(status==='R'){const mode=conditioningMode(equipment)||session.blocks.find(b=>b.conditioningMode)?.conditioningMode;const aerobic=conditioningBlock('easy-base',10,{method:'talk',cue:'Only if comfortable and cleared.'},mode);const blocks=[simple(byId.get('hip-switch'),3,{method:'comfortable'}),...(aerobic?[aerobic]:[simple(byId.get('cat-camel'),3,{method:'comfortable'})])];return {...session,actualDose:'recovery',stress:'easy',blocks,warmUpMinutes:3,...(session.warmUpSteps?{warmUpSteps:warmUpSteps(3)}:{}),coolDownMinutes:2,setupBufferMinutes:1,plannedMinutes:6+blocks.reduce((n,b)=>n+b.minutes,0),note:'Recovery only; do not make up the missed hard dose.'};}
- let blocks=session.blocks.filter(b=>!['power','interval'].includes(b.kind)).map(b=>b.sets?{...b,sets:Math.max(1,b.sets-1),effort:b.effort.method==='rir'?{method:'rir',min:4,max:5}:b.effort,progression:'hold',minutes:b.minutes}:b.kind==='aerobic'?{...b,minutes:Math.max(6,Math.floor(b.minutes*.7)),effort:{method:'talk'}}:b);
- return {...session,actualDose:'reduced',stress:session.stress==='hard'?'moderate':session.stress,blocks,plannedMinutes:session.warmUpMinutes+session.coolDownMinutes+session.setupBufferMinutes+blocks.reduce((sum,b)=>sum+b.minutes,0),note:'Reduce the work and keep rest periods; hold progression.'};
+ let blocks=session.blocks.filter(b=>!['power','interval'].includes(b.kind)).map(b=>b.sets?{...b,sets:Math.max(1,returningAfterBreak?Math.ceil(b.sets/2):b.sets-1),effort:b.effort.method==='rir'?{method:'rir',min:4,max:5}:b.effort,progression:'hold',minutes:b.minutes}:b.kind==='aerobic'?{...b,minutes:Math.max(6,Math.floor(b.minutes*.7)),effort:{method:'talk'}}:b);
+ return {...session,actualDose:'reduced',stress:session.stress==='hard'?'moderate':session.stress,blocks,plannedMinutes:session.warmUpMinutes+session.coolDownMinutes+session.setupBufferMinutes+blocks.reduce((sum,b)=>sum+b.minutes,0),...(returningAfterBreak?{returningAfterBreak:true}:{}),note:returningAfterBreak?'Return-to-training week: about half the work sets (at least one where retained), no high-intensity work, keep rest and use easier loads. Hold progression.':'Reduce the work and keep rest periods; hold progression.'};
 }

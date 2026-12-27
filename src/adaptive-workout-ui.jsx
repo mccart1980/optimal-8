@@ -72,12 +72,12 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
  const archivedPlan=ledger.plans.find(p=>p.weeks.some(w=>w.sessions.some(s=>s.id===session.id)));
  const archivedGear=archivedPlan?.equipment||[];
  const catalogue=new Map(ADAPTIVE_CATALOG.map(e=>[e.id,e]));
- const rank={G:0,Y:1,R:2},allowed=!real||athleteGate.cleared===true&&today===session.date&&rank[athleteGate.level]!==undefined&&(!actual||rank[athleteGate.level]<=rank[actual.readiness]);
+ const rank={G:0,Y:1,R:2},allowed=!real||athleteGate.cleared===true&&today===session.date&&rank[athleteGate.level]!==undefined&&(!actual||rank[athleteGate.level]<=rank[actual.readiness]&&(!athleteGate.returning||actual.dose.returningAfterBreak||actual.readiness==='R'));
  const writable=resumed&&allowed;
  useEffect(()=>{if(real&&!allowed)onCancelClock?.(session.id);},[real,allowed,session.id]);
  const startClock=b=>{if(writable&&onClock?.(b,session.id)===false)setNotice('An existing timer is open. Finish or close it before starting another.');};
  const localBusy=React.useRef(false);const operate=async fn=>{if(localBusy.current||saveBusy)return false;localBusy.current=true;try{const next=fn(ledger);await onChange(next);setNotice('');return true;}catch(e){setNotice(e.message);return false;}finally{localBusy.current=false;}};
- const start=async()=>{if(real&&!allowed)return;if(await operate(l=>beginAdaptiveSession(l,session.date,real?{today,readiness:athleteGate.level,cleared:athleteGate.cleared,medicalHold:!athleteGate.cleared}:{today:session.date,readiness,cleared})))setResumed(true);};
+ const start=async()=>{if(real&&!allowed)return;if(await operate(l=>beginAdaptiveSession(l,session.date,real?{today,readiness:athleteGate.level,cleared:athleteGate.cleared,medicalHold:!athleteGate.cleared,returningAfterBreak:athleteGate.returning===true}:{today:session.date,readiness,cleared})))setResumed(true);};
  const date=actual?.date||session.date;
  return <section style={stack} aria-label={real?"Adaptive workout":"Synthetic adaptive workout"}>
   <h3>{real?"Your workout":"Workout test"} · {date}</h3>{real?null:<p>Fictional training data only. This is not a clearance or a workout for a real athlete.</p>}

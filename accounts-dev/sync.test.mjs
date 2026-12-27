@@ -18,7 +18,7 @@ test("sync controller with real authenticated local service: consent, offline ed
  try{
   const api=createAccountAPI({endpoint:base,allowLoopback:true});
   const a=local(sample(100)),ac=createAccountSync({api,...a});
-  await ac.register("athlete@example.invalid",password);
+  await ac.register("athlete@example.invalid",password,30);
   const initial=await ac.checkRemote();assert.equal(initial.revision,0);
   await assert.rejects(ac.enableBackup(false),/consent/);
   assert.equal((await ac.enableBackup(true)).status,"backed-up");
@@ -41,7 +41,7 @@ test("sync controller with real authenticated local service: consent, offline ed
   await assert.rejects(ac.restoreRemote({revision:3,confirmed:true}),/interrupted/);
   assert.deepEqual(a.snapshot(),before);
   const unrelated=local(sample(99)),uc=createAccountSync({api,...unrelated});
-  await uc.register("other@example.invalid",password);
+  await uc.register("other@example.invalid",password,30);
   await bc.signOut();
   await assert.rejects(bc.signIn("other@example.invalid",password),/different athlete/);
   assert.equal(b.snapshot().log.a.sets[0].w,"120");
@@ -60,7 +60,7 @@ test("offline change and lost response recover with persisted operation, then up
     return r;
   }};
   const d=local(sample(100)),c=createAccountSync({api:unstable,...d});
-  await c.register("retry@example.invalid",password);
+  await c.register("retry@example.invalid",password,30);
   fail="offline";assert.equal((await c.enableBackup(true)).status,"pending");
   const op=d.meta().pending.operationId;d.edit(110);
   assert.equal(d.snapshot().log.a.sets[0].w,"110");
@@ -77,7 +77,7 @@ test("coach client uses existing authenticated device identity without sharing i
  const service=createLocalAccounts({encryptionKey:randomBytes(32),now:()=>Date.parse('2026-12-28T21:00:00Z')}),base=await service.start();
  try{
   const api=createAccountAPI({endpoint:base,allowLoopback:true});const a=local(sample(100)),b=local(sample(55)),coach=createAccountSync({api,...a}),athlete=createAccountSync({api,...b});
-  const c=await coach.register('dual-role@example.invalid',password);const f=await athlete.register('linked-athlete@example.invalid',password);await athlete.enableBackup(true);
+  const c=await coach.register('dual-role@example.invalid',password,30);const f=await athlete.register('linked-athlete@example.invalid',password,30);await athlete.enableBackup(true);
   const team=await coach.coachCreateTeam('Fictional Team');const invite=await coach.coachInvite({team:team.id,athlete:f.account.id});
   await assert.rejects(athlete.coachAccept({invitation:invite.token,consent:false}),/consent/);await athlete.coachAccept({invitation:invite.token,consent:true});
   const {members}=await coach.coachRoster(team.id);assert.equal(members[0].athlete,f.account.id);assert.equal(JSON.stringify(members).includes('synthetic test'),false);assert.deepEqual(Object.keys(members[0]).sort(),['assignments','athlete','completion','granted']);

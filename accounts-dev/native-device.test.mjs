@@ -33,7 +33,7 @@ test("adaptive dated candidate survives authenticated encrypted account restore 
  const fixture=JSON.parse(readFileSync(new URL('./adaptive-backup-fixture.json',import.meta.url),'utf8'));
  try{
   const api=createAccountAPI({endpoint,allowLoopback:true});
-  const a=phone({...initial,[ADAPTIVE_ATHLETE_KEY]:encode(fixture)}),aa=a.boot(),ac=createAccountSync({api,...aa});await ac.register('adaptive-fixture@example.invalid','synthetic long password');await ac.enableBackup(true);
+  const a=phone({...initial,[ADAPTIVE_ATHLETE_KEY]:encode(fixture)}),aa=a.boot(),ac=createAccountSync({api,...aa});await ac.register('adaptive-fixture@example.invalid','synthetic long password',30);await ac.enableBackup(true);
   const raw=await aa.device.snapshot();assert.deepEqual(raw.adaptiveLedger,fixture);
   const token=(await a.vault.read()).token;assert.deepEqual((await api.getBackup(token)).snapshot.adaptiveLedger,fixture);
   const b=phone(initial),bb=b.boot(),bc=createAccountSync({api,...bb});await bc.signIn('adaptive-fixture@example.invalid','synthetic long password');
@@ -50,7 +50,7 @@ test("actual native backup adapter retains all training records; excludes device
   const pa=phone(initial),a=pa.boot(),ac=createAccountSync({api,...a});
   const raw=await a.device.snapshot();assert.deepEqual(Object.keys(raw).sort(),Object.keys(BACKUP_FIELDS).sort());
   assert.ok(!JSON.stringify(raw).includes("navigation")&&!JSON.stringify(raw).includes("private"));
-  await ac.register("native@example.invalid","synthetic long password");
+  await ac.register("native@example.invalid","synthetic long password",30);
   await ac.enableBackup(true);const token=(await a.vault.read()).token;
   assert.ok(!JSON.stringify(pa.disk()).includes(token));
   const b=phone({...initial,"o8s-log":encode({a:{sets:[{w:"50",r:"3",ok:true}]}})}),bb=b.boot(),bc=createAccountSync({api,...bb});
@@ -81,7 +81,7 @@ test('authenticated coach selection applies the exact complete plan to the actua
   const cp=phone(initial),ca=cp.boot(),coach=createAccountSync({api,...ca,now,localToday:()=>today});
   const userInitial={...initial,'o8s-settings':encode({start:'2026-12-28',athleteProfile:{age:30,experience:'some'},season:{booked:false},welcome:false})};
   const ap=phone(userInitial),aa=ap.boot(),adaptiveStore=createAdaptiveAthleteStore(aa.storage),athlete=createAccountSync({api,...aa,adaptiveStore,now,localToday:()=>today});
-  await coach.register('native-coach@example.invalid','synthetic long password');const user=(await athlete.register('native-athlete@example.invalid','synthetic long password')).account;
+  await coach.register('native-coach@example.invalid','synthetic long password',30);const user=(await athlete.register('native-athlete@example.invalid','synthetic long password',30)).account;
   const team=await coach.coachCreateTeam('Fictional team'),invite=await coach.coachInvite({team:team.id,athlete:user.id});
   await athlete.coachAccept({invitation:invite.token,consent:true});
   const assignment=await coach.coachAssign({team:team.id,athlete:user.id,planRef:'plan-C-v1',effective:'2026-12-28'});

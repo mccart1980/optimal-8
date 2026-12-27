@@ -5,7 +5,7 @@ import {createLocalAccounts} from './service.mjs';
 test('synthetic coach: invited athlete grants narrowly scoped access, accepts assignment, shares completion, revokes; other accounts isolated',async()=>{
  let time=Date.parse('2026-12-26T21:00:00Z');const app=createLocalAccounts({encryptionKey:randomBytes(32),now:()=>time});const base=await app.start();
  async function req(path,token,body,method=body?'POST':'GET'){const r=await fetch(base+path,{method,headers:{...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()};}
- async function account(name){const r=await req('/v1/register',null,{email:name+'@example.invalid',password:'synthetic long password'});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};}
+ async function account(name){const r=await req('/v1/register',null,{email:name+'@example.invalid',password:'synthetic long password',age:30});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};}
  const coach=await account('coach'),athlete=await account('one'),other=await account('two'),rival=await account('rival');const end=(actor,path,b)=>req('/v1/coach/'+path,actor.token,b);
  try{
  const team=(await end(coach,'team',{name:'Synthetic team'})).body.id;const another=(await end(rival,'team',{name:'Other team'})).body.id;
@@ -39,7 +39,7 @@ test('synthetic coach: invited athlete grants narrowly scoped access, accepts as
 test('athlete selects one dated plan across two coaches, cannot rewrite shared records, and revocation does not select the other plan',async()=>{
  let time=Date.parse('2026-12-27T12:00:00Z');const app=createLocalAccounts({encryptionKey:randomBytes(32),now:()=>time});const base=await app.start();
  async function req(path,token,body){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()};}
- async function account(name){const r=await req('/v1/register',null,{email:name+'@example.invalid',password:'synthetic long password'});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};}
+ async function account(name){const r=await req('/v1/register',null,{email:name+'@example.invalid',password:'synthetic long password',age:30});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};}
  const c1=await account('coach1'),c2=await account('coach2'),f=await account('fighter');const end=(a,path,b)=>req('/v1/coach/'+path,a.token,b);
  try{
   async function connect(coach,name,planRef){
@@ -62,7 +62,7 @@ test('athlete selects one dated plan across two coaches, cannot rewrite shared r
   assert.equal((await choose(a.assignment,'2026-12-28',false)).status,400);
   assert.equal((await choose(a.assignment,'2026-12-28')).status,200);
   time=Date.parse('2026-12-31T12:00:00Z');
-  for(const x of [a,b])assert.equal((await end(f,'nutrition-consent',{team:x.team,consent:true,adultEligible:true})).status,200);
+  for(const x of [a,b])assert.equal((await end(f,'nutrition-consent',{team:x.team,consent:true,adultEligible:true,safety:{kg:70,maintenance:2300,standardNutrition:true}})).status,200);
   assert.equal((await end(f,'nutrition-day',{team:a.team,day:'2026-12-31'})).body.dayType,'training');
   assert.equal((await end(f,'nutrition-day',{team:b.team,day:'2026-12-31'})).body.dayType,null);
   const assignments=(await end(f,'assignments')).body.assignments;
@@ -72,7 +72,7 @@ test('athlete selects one dated plan across two coaches, cannot rewrite shared r
   assert.equal((await choose(b.assignment,'2026-12-31')).status,409);
   assert.equal((await choose(b.assignment,'2027-01-04')).status,200);
   time=Date.parse('2027-01-07T12:00:00Z');
-  for(const [who,name] of [[c1,'coach1'],[c2,'coach2'],[f,'fighter']]){const r=await req('/v1/login',null,{email:name+'@example.invalid',password:'synthetic long password'});assert.equal(r.status,200);who.token=r.body.token;}
+  for(const [who,name] of [[c1,'coach1'],[c2,'coach2'],[f,'fighter']]){const r=await req('/v1/login',null,{email:name+'@example.invalid',password:'synthetic long password',age:30});assert.equal(r.status,200);who.token=r.body.token;}
   assert.equal((await report(a,'2027-01-07')).status,409);assert.equal((await report(b,'2027-01-07')).status,200);
   assert.equal((await end(f,'nutrition-day',{team:a.team,day:'2027-01-07'})).body.dayType,null);
   assert.equal((await end(f,'nutrition-day',{team:b.team,day:'2027-01-07'})).body.dayType,'training');
@@ -92,7 +92,7 @@ test('athlete selects one dated plan across two coaches, cannot rewrite shared r
 test('delivers an immutable full adaptive assignment and treats a sport-only date as training',async()=>{
  const time=Date.parse('2026-12-28T12:00:00Z'),app=createLocalAccounts({encryptionKey:randomBytes(32),now:()=>time}),base=await app.start();
  async function req(path,token,body){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()};}
- async function account(name){const r=await req('/v1/register',null,{email:name+'@example.invalid',password:'synthetic long password'});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};}
+ async function account(name){const r=await req('/v1/register',null,{email:name+'@example.invalid',password:'synthetic long password',age:30});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};}
  const coach=await account('manifest-coach'),fighter=await account('manifest-athlete'),other=await account('manifest-other');
  const end=(a,path,b)=>req('/v1/coach/'+path,a.token,b);
  try{
@@ -103,7 +103,7 @@ test('delivers an immutable full adaptive assignment and treats a sport-only dat
   assert.equal(plan.manifest.profile.combat.mon,'hard');assert.equal(plan.manifest.weeks.length,12);assert.equal(plan.sessions.length,48);assert.equal(plan.manifestSha256.length,64);
   assert.equal((await end(other,'assignments')).body.assignments.length,0);assert.ok(!JSON.stringify((await end(coach,'roster',{team})).body).includes('manifestSha256'));
   assert.equal((await end(fighter,'accept-assignment',{assignment,accept:true})).status,200);assert.equal((await end(fighter,'activate-assignment',{assignment,effective:'2026-12-28',confirm:true})).status,200);
-  assert.equal((await end(fighter,'nutrition-consent',{team,consent:true,adultEligible:true})).status,200);
+  assert.equal((await end(fighter,'nutrition-consent',{team,consent:true,adultEligible:true,safety:{kg:70,maintenance:2300,standardNutrition:true}})).status,200);
   assert.equal((await end(fighter,'nutrition-day',{team,day:'2026-12-28'})).body.dayType,'training');
   assert.equal(plan.sessions.some(x=>x.date==='2026-12-28'),false);
   assert.equal((await end(fighter,'completion',{assignment,session:'plan-D-v1-2026-12-28',day:'2026-12-28',completed:true})).status,400);

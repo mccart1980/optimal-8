@@ -12,8 +12,8 @@ it('requires separate athlete consent, accepts an explicit target and revokes on
  fireEvent.click(screen.getByRole('button',{name:'NUTRITION PREVIEW (DEV)'}));await waitFor(()=>expect(controller.coachNutritionMine).toHaveBeenCalled());
  fireEvent.change(await screen.findByLabelText('Team'),{target:{value:team.id}});
  const grant=await screen.findByRole('button',{name:'GRANT NUTRITION ACCESS'});expect(grant).toBeDisabled();
- fireEvent.click(screen.getByLabelText(/Simulated adult/));expect(grant).toBeDisabled();fireEvent.click(screen.getByLabelText(/agree to share/));fireEvent.click(grant);
- await waitFor(()=>expect(controller.coachNutritionConsent).toHaveBeenCalledWith({team:team.id,consent:true,adultEligible:true}));
+ fireEvent.click(screen.getByLabelText(/confirmed my own age/));expect(grant).toBeDisabled();fireEvent.click(screen.getByLabelText(/agree to share/));expect(grant).toBeDisabled();fireEvent.change(screen.getByLabelText("Current weight (kg)"),{target:{value:"70"}});fireEvent.change(screen.getByLabelText("Known ordinary gym-day maintenance (kcal)"),{target:{value:"2300"}});fireEvent.click(screen.getByLabelText(/Ordinary nutrition is appropriate/));fireEvent.click(grant);
+ await waitFor(()=>expect(controller.coachNutritionConsent).toHaveBeenCalledWith({team:team.id,consent:true,adultEligible:true,safety:{kg:70,maintenance:2300,standardNutrition:true}}));
  fireEvent.click(await screen.findByRole('button',{name:'ACCEPT TARGET…'}));expect(controller.coachNutritionAccept).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'CONFIRM'}));await waitFor(()=>expect(controller.coachNutritionAccept).toHaveBeenCalledWith({target:'n',confirmed:true}));
  fireEvent.change(await screen.findByLabelText('Date'),{target:{value:'2026-12-28'}});expect(await screen.findByText(/Matching accepted training target/)).toBeTruthy();fireEvent.change(screen.getByLabelText('Self-reported summary'),{target:{value:'partly-on-plan'}});

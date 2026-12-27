@@ -92,7 +92,9 @@ describe("native new athlete setup",()=>{
    expect(quick.getByText(/Your first day, step by step/)).toBeTruthy();
    expect(quick.getByText(/The session clock tracks/)).toBeTruthy();
    fireEvent.click(quick.getByRole("button",{name:"OPEN FOOD"}));
-   await screen.findByTestId("day-type");
+   await screen.findByTestId("food-today");
+   expect(screen.queryByTestId("food-left")).toBeNull();
+   expect(screen.getByText(/No target is set/)).toBeTruthy();
    expect(JSON.parse(disk["o8s-settings"]).welcome).toBe(false);
    expect(JSON.parse(disk["o8s-settings"]).athleteProfile).toMatchObject(profile);
  });

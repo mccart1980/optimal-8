@@ -30,8 +30,8 @@ it('same app: selected accepted coach programme from More becomes the actual ath
  flags();const now=()=>Date.parse('2026-12-31T12:00:00Z'),server=await startFictionalService(),endpoint=server.endpoint;
  try{
   const api=createAccountAPI({endpoint,allowLoopback:true}),p=phone({...settings,athleteProfile:{age:30,experience:'some'}});
-  const controller=createAccountSync({api,...p,now,localToday:()=> '2026-12-31'}),athlete=(await controller.register('ui-athlete@example.invalid','synthetic long password')).account;
-  const coach=await api.register('ui-coach@example.invalid','synthetic long password'),team=await api.coachCreateTeam(coach.token,'Fictional team'),inv=await api.coachInvite(coach.token,team.id,athlete.id);
+  const controller=createAccountSync({api,...p,now,localToday:()=> '2026-12-31'}),athlete=(await controller.register('ui-athlete@example.invalid','synthetic long password',30)).account;
+  const coach=await api.register('ui-coach@example.invalid','synthetic long password',30),team=await api.coachCreateTeam(coach.token,'Fictional team'),inv=await api.coachInvite(coach.token,team.id,athlete.id);
   await controller.coachAccept({invitation:inv.token,consent:true});const assignment=await api.coachAssign(coach.token,team.id,athlete.id,'plan-C-v1','2026-12-28');
   state.runtime={controller,device:p.device};render(<App/>);await waitFor(()=>expect(screen.queryByText('LOADING…')).toBeNull());
   fireEvent.click(within(visibleTabs()).getByRole('button',{name:'More'}));fireEvent.click(await screen.findByRole('button',{name:'Coach Mode'}));
@@ -70,7 +70,7 @@ it('actual Coach Mode authors and proposes an exact reviewed personalised progra
  try{
   const api=createAccountAPI({endpoint,allowLoopback:true}),p=phone({...settings,entryRole:'coach'});
   const controller=createAccountSync({api,...p,now,localToday:()=> '2026-12-31'});
-  const coach=(await controller.register('ui-author@example.invalid','synthetic long password')).account,athlete=await api.register('ui-member@example.invalid','synthetic long password');
+  const coach=(await controller.register('ui-author@example.invalid','synthetic long password',30)).account,athlete=await api.register('ui-member@example.invalid','synthetic long password',30);
   const team=await controller.coachCreateTeam('Fictional authoring team'),inv=await controller.coachInvite({team:team.id,athlete:athlete.account.id});await api.coachAccept(athlete.token,inv.token,true);
   state.runtime={controller,device:p.device};render(<App/>);await waitFor(()=>expect(screen.getByTestId('page-title')).toHaveTextContent('Coach Mode'));
   const teamButton=await screen.findByRole('button',{name:'Fictional authoring team'},{timeout:5000});await waitFor(()=>expect(teamButton).toBeEnabled(),{timeout:5000});fireEvent.click(teamButton);
@@ -118,8 +118,8 @@ it('actual Coach Mode shows the scoped athlete week, nutrition targets and uncer
  flags();const now=()=>Date.parse('2026-12-31T12:00:00Z'),server=await startFictionalService(),endpoint=server.endpoint;
  try{
   const api=createAccountAPI({endpoint,allowLoopback:true}),p=phone({...settings,entryRole:'coach'}),controller=createAccountSync({api,...p,now,localToday:()=> '2026-12-31'});
-  await controller.register('review-coach@example.invalid','synthetic long password');
-  const a=await api.register('review-athlete@example.invalid','synthetic long password'),other=await api.register('review-other@example.invalid','synthetic long password');
+  await controller.register('review-coach@example.invalid','synthetic long password',30);
+  const a=await api.register('review-athlete@example.invalid','synthetic long password',30),other=await api.register('review-other@example.invalid','synthetic long password',30);
   const team=await controller.coachCreateTeam('Week review team');
   for(const person of [a,other]){const inv=await controller.coachInvite({team:team.id,athlete:person.account.id});await api.coachAccept(person.token,inv.token,true);}
   await api.coachAlias(a.token,team.id,'Fictional athlete A');await api.coachAlias(other.token,team.id,'Fictional athlete B');
@@ -127,7 +127,7 @@ it('actual Coach Mode shows the scoped athlete week, nutrition targets and uncer
   await api.coachAcceptAssignment(a.token,ass.id);await api.coachActivateAssignment(a.token,ass.id,'2026-12-31');
   const assigned=(await api.coachAssignments(a.token)).assignments.find(x=>x.id===ass.id);
   const session=assigned.plan.sessions.find(s=>s.date==='2026-12-31');await api.coachCompletion(a.token,{assignment:ass.id,session:session.id,day:session.date,completed:true});
-  await api.coachNutritionConsent(a.token,team.id);
+  await api.coachNutritionConsent(a.token,team.id,{kg:70,maintenance:2300,standardNutrition:true});
   const tr=await controller.coachNutritionPropose({team:team.id,athlete:a.account.id,dayType:'training',effective:'2026-12-31',kcal:2400,protein:150,carbs:270,fat:80});
   await api.coachNutritionAccept(a.token,tr.id);await api.coachNutritionCheckin(a.token,{target:tr.id,day:'2026-12-31',summary:'partly-on-plan',share:true});
   state.runtime={controller,device:p.device};render(<App/>);await waitFor(()=>expect(screen.getByTestId('page-title')).toHaveTextContent('Coach Mode'));

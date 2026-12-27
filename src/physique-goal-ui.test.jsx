@@ -168,3 +168,23 @@ describe("native physique journey through the real app",()=>{
   expect(disk[PHYSIQUE_REFERENCE_KEY]).toBeUndefined();
  });
 });
+
+it.each([{}, {age:17}, {age:null}])("keeps restored or cleared ineligible profiles logging-only despite stale personal targets (%j)",async profile=>{
+ vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
+ const input={booked:false,spp:true},goal={goal:"lean",kg:80,maintenance:3000,maintenanceSource:"known",adult:true,useTargets:true};
+ const disk=mockDisk({start:"2026-12-21",welcome:false,v12:true,v16:true,plans:[{from:"2026-12-21",made:"2026-12-21",inputs:input}],season:input,athleteProfile:{height:180,weight:80,...profile},physiqueGoal:goal});
+ const history={from:"2026-12-21",days:{"2026-12-21":[{id:"historic",at:270,text:"historic meal",kcal:400,p:25,c:50,f:10,items:[]}]}};
+ disk["o8s-eat"]=JSON.stringify(history);
+ // Reopen the restored disk, preserving old records and the stale goal itself.
+ window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
+ render(<App/>);await screen.findByTestId("physique-goal-link");fireEvent.click(screen.getByRole("button",{name:"Food"}));
+ await screen.findByTestId("food-today");
+ expect(screen.queryByTestId("food-left")).toBeNull();expect(screen.queryByTestId("kcal-left")).toBeNull();expect(screen.queryByTestId("next-meal")).toBeNull();
+ expect(screen.getByText(/No target is set/)).toBeTruthy();
+ expect(screen.queryByRole("button",{name:"MEALS"})).toBeNull();
+ expect(within(screen.getByTestId("food-log")).getByText(/historic meal/)).toBeTruthy();
+ fireEvent.change(screen.getByTestId("food-text"),{target:{value:"banana"}});fireEvent.click(await screen.findByRole("button",{name:/ADD · .* KCAL/}));
+ await waitFor(()=>expect(screen.getByTestId("food-log")).toHaveTextContent(/banana/i));
+ expect(screen.queryByText(/kcal remaining|kcal over/)).toBeNull();
+ expect(JSON.parse(disk["o8s-eat"]).days["2026-12-21"].some(x=>x.id==="historic")).toBe(true);
+});

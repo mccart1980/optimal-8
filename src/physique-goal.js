@@ -45,7 +45,7 @@ export function physiqueCalorieTargets(g,{type,kg,blocked=false,readiness,allowL
  const weight=n(kg)??p.kg;
  if(!Number.isFinite(weight)||weight<40||weight>250)return null;
  if(p.maintenanceSource==="custom"){
-  const m=p.customMacros;if(!m)return null;
+  const m=p.customMacros;if(!m||!customGymMacros(m,weight))return null;
   const protein=Math.max(m.p,Math.round(weight*1.8)),fat=Math.max(m.f,Math.round(weight*.9));
   // No automatic rest-day restriction or appearance-driven deficit in manual mode.
   const c=Math.max(m.c,Math.round(weight*3))+(type==="hard"?50:0);
@@ -58,11 +58,16 @@ export function physiqueCalorieTargets(g,{type,kg,blocked=false,readiness,allowL
  const protein=Math.round(weight*1.8),fat=Math.round(weight*0.9),carbMin=Math.round(weight*3);
  // Do not sacrifice carbohydrate and fat floors for appearance, and never
  // auto-restrict on a hard day or when recovery is unknown/reduced.
- const floor=4*(protein+carbMin)+9*fat;
+ // A conservative app fuel bound is not an individualized prescription.
+ // If it conflicts with the user's reported or estimated maintenance,
+ // do not silently prescribe a surplus on every goal or guess reference weight.
+ const floor=Math.max(1600,4*(protein+carbMin)+9*fat);
+ if(floor>p.maintenance)return null;
  const intended=p.maintenance+activity+goalDelta;
- const kcal=Math.max(floor,Math.round(intended));
- const c=Math.max(carbMin,Math.round((kcal-protein*4-fat*9)/4));
- return {kcal,p:protein,c,f:fat,floor:kcal>intended,cut:0,goalDelta,activity};
+ const requested=Math.max(floor,Math.round(intended));
+ const c=Math.max(carbMin,Math.round((requested-protein*4-fat*9)/4));
+ const kcal=requested; // label is the intended energy target; grams are rounded
+ return {kcal,p:protein,c,f:fat,floor:requested>intended,cut:0,goalDelta,activity};
 }
 // Select real exercises in today's prescribed session, not fabricated ones
 // or a second workout. Return the strongest main-muscle matches, without

@@ -100,7 +100,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const pick = (m) => { setText(""); setPicked(m); setOpen(null); };
   /* part i of what's typed, written again: another food, state or amount */
   const change = (i) => (ch, shut) => { setText(rewrite(text, i, ch, { mine })); if (shut) setOpen(null); };
-  const aimP = nm.first || nm.done ? 40 : Math.max(20, Math.min(60, Math.round(nm.aim.p)));
+  const aimP = !t?0:nm.first || nm.done ? 40 : Math.max(20, Math.min(60, Math.round(nm.aim.p)));
   const after = t && preview && preview.ok ? leftOf(left, preview.total) : null;
   const toTop = () => { if (fighter && typeof document !== "undefined") { document.querySelector("[data-testid=food-add]")?.scrollIntoView?.({block:"start",behavior:"smooth"}); return; } if (typeof window !== "undefined" && window.scrollTo) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { /* old phones */ } } };
   const isOver = !!left && left.kcal < 0;
@@ -397,6 +397,7 @@ function MyFoods({ mine, setMine, adding, setAdding }) {
 /* TODAY's home: one row for the food — what's left and when to eat next */
 /* (brief 63) Today's FOOD tile: what's left, and when to eat next */
 export function foodSum(bud, entries, now) {
+  if(!bud.t)return {title:"Food log",line:"No target set · "+n0(eatenOf(entries).kcal)+" kcal logged"};
   const left = leftOf(bud.t, eatenOf(entries));
   const nm = nextMeal({ entries, now, left });
   return { title: left.kcal < 0 ? n0(-left.kcal) + " kcal over" : n0(left.kcal) + " kcal left",
@@ -404,6 +405,7 @@ export function foodSum(bud, entries, now) {
 }
 
 export function FoodRow({ bud, entries, now, on }) {
+  if(!bud.t)return <Card s={{padding:"0 16px"}}><NavRow icon="food" title="Food" sub={foodSum(bud,entries,now).line} last on={on} testid="food-row"/></Card>;
   const left = leftOf(bud.t, eatenOf(entries));
   const nm = nextMeal({ entries, now, left });
   const sub = (left.kcal < 0 ? n0(-left.kcal) + " kcal over" : n0(left.kcal) + " kcal") + " and " + g0(Math.max(0, left.p)) + " g protein left"

@@ -4,6 +4,7 @@ import {render,screen,fireEvent,cleanup,within,waitFor} from '@testing-library/r
 import App from './App.jsx';
 import {createNativeStorage} from './native-storage.js';
 import {ADAPTIVE_ATHLETE_KEY} from './adaptive-backup-schema.js';
+const completeHealth=()=>{for(let i=1;i<=5;i++)fireEvent.change(screen.getByLabelText('Health question '+i),{target:{value:'no'}});fireEvent.click(screen.getByRole('button',{name:'SAVE PRIVATE HEALTH CHECK'}));};
 const saved=window.storage;
 afterEach(()=>{cleanup();window.storage=saved;vi.unstubAllEnvs();vi.useRealTimers();localStorage.clear();});
 it('offers a real personalised plan before fixed programmes, asks for actual availability and workload, and saves only the reviewed plan',async()=>{
@@ -31,7 +32,7 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  expect(preview.getByText(/2 gym days · Explosive power/)).toBeTruthy();
  expect(preview.getByText(/Tue,? 29 Dec · Combat only/)).toBeTruthy();
  expect(preview.getByText(/No dedicated explosive power blocks are prescribed/)).toBeTruthy();
- fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));
+ completeHealth();fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));
  expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.click(preview.getByRole('checkbox',{name:'Accept this plan without dedicated power work'}));
  expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeEnabled();

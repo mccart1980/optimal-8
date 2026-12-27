@@ -19,7 +19,7 @@ describe("personal physique goals",()=>{
   expect(physiqueCalorieTargets(lean,{type:"gym",readiness:"Y"}).kcal).toBe(3000);
   expect(physiqueCalorieTargets(lean,{type:"gym"}).kcal).toBe(3000);
   expect(physiqueCalorieTargets(lean,{type:"hard",readiness:"G"}).kcal).toBe(3200);
-  expect(physiqueCalorieTargets(lean,{type:"gym",kg:120,readiness:"G"}).c).toBeGreaterThanOrEqual(360);
+  expect(physiqueCalorieTargets(lean,{type:"gym",kg:120,readiness:"G"})).toBeNull();
  });
  it("keeps explicit manual macro targets exact on gym and rest days, and fuels hard days",()=>{
   const custom={...g,maintenance:null,maintenanceSource:"custom",customMacros:{p:170,c:350,f:85}};
@@ -29,7 +29,7 @@ describe("personal physique goals",()=>{
   expect(physiqueCalorieTargets(custom,{type:"gym",blocked:true})).toBeNull();
   expect(physiqueCalorieTargets({...custom,adult:false},{type:"gym"})).toBeNull();
   expect(physiqueCalorieTargets({...custom,customMacros:{p:1,c:350,f:85}})).toBeNull();
-  expect(physiqueCalorieTargets(custom,{type:"gym",kg:100})).toMatchObject({p:180,f:90,floor:true});
+  expect(physiqueCalorieTargets(custom,{type:"gym",kg:100})).toBeNull();
  });
  it("uses different real exercises according to the focus, never inventing or modifying the existing workout",()=>{
   const original=[{n:"Dumbbell lateral raise",kind:"wr"},{n:"Cable crunch",kind:"wr"},{n:"Bench press",kind:"wr"},{n:"Trap bar jump",kind:"wr"},{n:"Chest-supported shrug",kind:"wr"},{n:"Warm-up",kind:"warm"},{kind:"pair",subs:[{n:"EZ-bar curl",kind:"wr"},{n:"Overhead cable triceps extension",kind:"wr"}]}];
@@ -42,4 +42,10 @@ describe("personal physique goals",()=>{
   expect(physiqueRecommendedProgramme({...g,goal:"performance"})).toBe("prep");
   expect(cleanPhysiqueGoal({...g,focus:["core","lower","upper","bad"],photo:"secret"})).not.toHaveProperty("photo");
  });
+});
+
+it("withholds instead of forcing above-maintenance fuel targets on any goal when the conservative bounds conflict",()=>{
+ for(const [kg,maintenance] of [[130,3350],[95,2450]])for(const goal of ["lean","performance","muscle"])for(const type of ["gym","rest","hard"]){
+  expect(physiqueCalorieTargets({goal,kg,maintenance,adult:true,useTargets:true,maintenanceSource:"estimate"},{type,readiness:"G"})).toBeNull();
+ }
 });

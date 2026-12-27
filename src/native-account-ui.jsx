@@ -16,9 +16,9 @@ const statusText=r=>({
 })[r?.status]||"";
 export function NativeAccountPanel({runtime=getNativeAccountRuntime(),canReplace=()=>true,onReload=()=>window.location.reload(),onExportSafety,coachInitialMode='athlete',onCoachSelected}){
  const [info,setInfo]=useState({account:null,enabled:false}),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
- const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[consent,setConsent]=useState(false),[remote,setRemote]=useState(null),[choice,setChoice]=useState(null),[deleteWord,setDeleteWord]=useState("");
+ const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[age,setAge]=useState(""),[ageStatus,setAgeStatus]=useState(null),[consent,setConsent]=useState(false),[remote,setRemote]=useState(null),[choice,setChoice]=useState(null),[deleteWord,setDeleteWord]=useState("");
  const controller=runtime?.controller;
- const refresh=async()=>{if(controller)setInfo(await controller.status());};
+ const refresh=async()=>{if(controller){const next=await controller.status();setInfo(next);if(next.account&&controller.ageConfirmation){try{const result=await controller.ageConfirmation();setAgeStatus(result);}catch{setAgeStatus(null);}}else setAgeStatus(null);}};
  useEffect(()=>{
    if(!controller)return;
    refresh().catch(()=>setNotice("Account status unavailable. Your training data is still on this phone."));
@@ -46,10 +46,12 @@ export function NativeAccountPanel({runtime=getNativeAccountRuntime(),canReplace
      <label style={{display:"block",...bdy,marginTop:8}}>Email<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} style={input}/></label>
      <label style={{display:"block",...bdy,marginTop:8}}>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} style={input}/></label>
      <Btn dis={busy||!email||!password} s={button} on={()=>perform(()=>controller.signIn(email,password),{clearPassword:true})}>SIGN IN</Btn>
-     {!info.bound?<Btn dis={busy||!email||password.length<12} s={button} on={()=>perform(()=>controller.register(email,password),{clearPassword:true})}>CREATE ACCOUNT</Btn>:<Note>This phone is bound to its existing athlete profile. Sign in to that account or export and remove the local records before setting up another.</Note>}
+     {!info.bound&&controller.confirmAge?<label style={{display:"block",...bdy,marginTop:8}}>Age in years (optional for backup; required for coach programmes)<input type="number" min="13" max="100" step="1" value={age} onChange={e=>setAge(e.target.value)} style={input}/></label>:null}
+     {!info.bound?<Btn dis={busy||!email||password.length<12||(age!==""&&(!Number.isInteger(Number(age))||Number(age)<13||Number(age)>100))} s={button} on={()=>perform(()=>age===""?controller.register(email,password):controller.register(email,password,Number(age)),{clearPassword:true})}>CREATE ACCOUNT</Btn>:<Note>This phone is bound to its existing athlete profile. Sign in to that account or export and remove the local records before setting up another.</Note>}
      {info.bound?<Btn c={C.oxide} dis={busy} s={button} on={()=>setChoice("erase")}>REMOVE THIS PHONE'S RECORDS…</Btn>:null}
    </>:<>
      <div style={{...dsp,fontSize:18,color:C.chalk,marginTop:6,overflowWrap:"anywhere"}}>{info.account.email}</div>
+     {controller.confirmAge&&<details><summary>Private age confirmation for coaching</summary><Note>{ageStatus?.adult?"Adult age confirmed by the account holder.":"Age not confirmed as adult; coaching programmes and shared nutrition are unavailable."} This is self-reported and not visible to a coach. Confirm age again if needed; changing it pauses all prior shared nutrition targets.</Note><label style={{...bdy,display:"block"}}>My age in years<input style={input} type="number" min="13" max="100" step="1" value={age} onChange={e=>setAge(e.target.value)}/></label><Btn dis={busy||age===""||!Number.isInteger(Number(age))||Number(age)<13||Number(age)>100} on={()=>perform(()=>controller.confirmAge({age:Number(age),confirmed:true}))}>CONFIRM MY AGE</Btn><Btn dis={busy} on={()=>perform(()=>controller.confirmAge({age:null,confirmed:true}))}>CLEAR MY AGE & PAUSE COACH NUTRITION</Btn></details>}
      {import.meta.env.DEV&&import.meta.env.VITE_FIGHTER_COACH_DEV==="true"?<CoachModePanel controller={controller} account={info.account} initialMode={coachInitialMode} onModeChange={role=>{if(role==="coach")onCoachSelected?.();}}/>:null}
      <Note>{info.enabled?"Automatic backup enabled.":"Automatic backup is off."} {info.pending?"An upload is pending.":""}</Note>
      {info.updatedAt?<Note>Last confirmed backup: {new Date(info.updatedAt).toLocaleString("en-GB")}</Note>:null}

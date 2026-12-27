@@ -4917,8 +4917,13 @@ export default function App() {
     const surplus = surplusOn(dayIso);
     const kg=bodyKg(weights,dayIso);
     const goal=import.meta.env.MODE==="native" ? physiqueCalorieTargets(st.physiqueGoal,{type,kg,blocked:!adultForGoal(st.athleteProfile)||!!wd||!!planDay||!!st.season?.booked||MODE.camp||MODE.trans||MODE.pre,readiness:readNow.level,allowLeanDeficit:leanDeficitAllowed(st.athleteProfile,kg??st.physiqueGoal?.kg)}) : null;
-    const t = goal || foodTargets({ type, adj: sc.adj, surplus, step, kg });
-    return { type, t, step, adj: goal?0:sc.adj, mode: goal?"physique":step != null ? "cut" : surplus ? "surplus" : "keep", planDay, check: !goal&&sc.checks.length ? sc.checks[sc.checks.length - 1] : null, surplus, physique:goal?st.physiqueGoal:null, template:import.meta.env.MODE==="native"&&!goal&&!wd&&!planDay&&!st.season?.booked };
+    // Native athlete budgets must never silently fall back to the original
+    // personal programme's calorie targets. A missing/cleared/minor profile,
+    // turned-off or incompatible target is a logging-only path.
+    const native=import.meta.env.MODE==="native";
+    const referenceAllowed=!native||(adultForGoal(st.athleteProfile)&&!!(wd||planDay||st.season?.booked));
+    const t=goal|| (referenceAllowed?foodTargets({type,adj:sc.adj,surplus,step,kg}):null);
+    return {type,t,step:t?step:null,adj:goal||!t?0:sc.adj,mode:goal?"physique":!t?"logging":step!=null?"cut":surplus?"surplus":"keep",planDay:t?planDay:null,check:!goal&&t&&sc.checks.length?sc.checks[sc.checks.length-1]:null,surplus:t?surplus:false,physique:goal?st.physiqueGoal:null,template:false};
   };
   const bud = budgetOf();
   const adaptiveFoodType=adaptiveDayNow?.fuelDay==="rest"?"rest":adaptiveDayNow?.fuelDay==="training"?(adaptiveDayNow.sport==="hard"||adaptiveDayNow.trainingType==="gym-and-sport"||adaptiveDayNow.session?.stress==="hard"?"hard":"gym"):null;
@@ -4934,10 +4939,10 @@ export default function App() {
   /* the day's budget, as FOOD · TODAY has it — and, from brief 63, Today's FOOD page, with the drinks in `mid` */
   const foodTodayEl = (mid) => (
     <FoodToday fighter boxSw={(() => { const F = todayFuel(); return F.plan.boxable ? <BoxingSwitch on={F.boxing} set={(val) => setTodayFday({ box: !!val })} /> : null; })()} bud={bud} entries={eatToday} setEntries={setEatToday} mine={eat.foods || []} setMine={(xs) => setEat(Object.assign({}, eat, { foods: xs }))}
-      cook={cook} meals={mealList} now={nowM} recent={recentEats} surplus={bud.surplus} mid={mid} usual={eat.usual || {}}
+      cook={cook} meals={mealList} now={nowM} recent={recentEats} surplus={bud.surplus} mid={bud.t?mid:null} usual={eat.usual || {}}
       setSurplus={(on) => setEat(Object.assign({}, eat, { from: eat.from || dayIso, surplus: (eat.surplus || []).filter((x) => x.at !== dayIso).concat([{ at: dayIso, on: !!on }]) }))} />);
   /* FOOD opens on TODAY, or on MEALS on a day that keeps the set plan */
-  const foodPage = foodSub || (bud.planDay ? "menu" : "today");
+  const foodPage = !bud.t ? "today" : foodSub || (bud.planDay ? "menu" : "today");
   const openRestClock = (secs, test) => {
     if (T.t && !T.t.done) { T.setOpen(true); return; }
     stopAudition();
@@ -5332,13 +5337,13 @@ export default function App() {
             {tab === "food" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && !adaptiveActive ? (
               <div>
 
-                {wt ? (() => { const wdx = wDay(dayIso); return wdx ? (
+                {wt && bud.t ? (() => { const wdx = wDay(dayIso); return wdx ? (
                   <div>
                     <WeightBanner wd={wdx} waiting={wt.plan.waiting} />
                     {wdx.kind === "light" ? <Card ac={C.oxide}>{lightDaysNotes().map((x, i) => <Note key={i} c={C.chalk} s={{ marginTop: i ? 6 : 0 }}>{x}</Note>)}</Card> : null}
                   </div>) : null; })() : null}
                 <div style={{ marginBottom: 14 }}>
-                  <Seg opts={[["today", "TODAY"], ["menu", "MEALS"], ["cook", "COOK"], ["shop", "SHOP"], ["water", "WATER"]]} val={foodPage} on={setFoodSub} />
+                  <Seg opts={bud.t?[["today","TODAY"],["menu","MEALS"],["cook","COOK"],["shop","SHOP"],["water","WATER"]]:[["today","TODAY"]]} val={foodPage} on={setFoodSub} />
                 </div>
                 {foodPage === "today" ? foodTodayEl(null) : null}
                 {foodPage === "menu" || foodPage === "water" ? (() => { const F = todayFuel();

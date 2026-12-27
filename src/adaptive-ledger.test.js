@@ -95,3 +95,12 @@ it('reviews repeated misses only from two consecutive comparable completed norma
  l=logMiss(l,'2027-01-04');const before=JSON.stringify(l);expect(adaptiveProgression(l,b.id,'2027-01-11',b,{increment:1})).toEqual({kind:'reduce',kg:19});expect(adaptiveProgression(l,b.id,'2027-01-11',b)).toEqual({kind:'review-easier',kg:null});expect(JSON.stringify(l)).toBe(before);
  const stopped=stopAdaptiveSession(begin(l,'2027-01-11'),'synthetic-v1-2027-01-11','fatigue');expect(adaptiveProgression(stopped,b.id,'2027-01-18',b)).toBeNull();
 });
+
+it('return-to-training dose is reduced, at most half rounded up, without changing the immutable plan',()=>{
+ const start='2026-12-28',plan=appendAdaptivePlan(emptyAdaptiveLedger(),{id:'comeback',version:1,start,age:30,days:['mon','thu'],minutes:60,priority:'strength',experience:'experienced',equipment:['barbell','rack','bench-adjustable','dumbbells','space','bike'],combat:{}},{today:start,confirmed:true});
+ const original=plan.plans[0].weeks[0].sessions[0];
+ const next=beginAdaptiveSession(plan,start,{today:start,readiness:'G',cleared:true,returningAfterBreak:true}),r=next.sessions[original.id];
+ expect(r.readiness).toBe('Y');expect(r.dose.returningAfterBreak).toBe(true);
+ for(const b of r.dose.blocks){if(b.sets)expect(b.sets).toBeLessThanOrEqual(Math.ceil(original.blocks.find(x=>x.id===b.id).sets/2));expect(['power','interval']).not.toContain(b.kind);}
+ expect(next.plans).toEqual(plan.plans);
+});

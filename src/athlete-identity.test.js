@@ -22,3 +22,8 @@ describe("athlete identity and competition context",()=>{
   expect(leanDeficitAllowed({age:34,weight:80})).toBe(false);
  });
 });
+
+it("does not infer adult eligibility from an absent, null, fractional, or string age",()=>{
+ for(const p of [{},{age:null},{age:""},{age:"30"},{age:17},{age:18.5}])expect(adultForGoal(p)).toBe(false);
+ expect(adultForGoal({age:18})).toBe(true);
+});

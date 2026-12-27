@@ -20,7 +20,9 @@ export function createAccountAPI({endpoint,fetcher=fetch,allowLoopback=false}={}
     }finally{clearTimeout(timeout);}
   }
   return {
-    register:(email,password)=>call("/v1/register","POST",{email,password}),
+    register:(email,password,age)=>call("/v1/register","POST",{email,password,...(age===undefined?{}:{age})}),
+    ageConfirmation:token=>call("/v1/age-confirmation","GET",undefined,token),
+    confirmAge:(token,age)=>call("/v1/age-confirmation","POST",{age,confirmed:true},token),
     login:(email,password)=>call("/v1/login","POST",{email,password}),
     me:token=>call("/v1/me","GET",undefined,token),
     logout:token=>call("/v1/logout","POST",undefined,token),
@@ -44,7 +46,8 @@ export function createAccountAPI({endpoint,fetcher=fetch,allowLoopback=false}={}
     coachActivateAssignment:(token,assignment,effective)=>call("/v1/coach/activate-assignment","POST",{assignment,effective,confirm:true},token),
     coachNutritionDay:(token,team,day)=>call("/v1/coach/nutrition-day","POST",{team,day},token),
     coachNutritionMine:token=>call('/v1/coach/nutrition-mine','GET',undefined,token),
-    coachNutritionConsent:(token,team)=>call('/v1/coach/nutrition-consent','POST',{team,consent:true,adultEligible:true},token),
+    coachNutritionConsent:(token,team,safety)=>call('/v1/coach/nutrition-consent','POST',{team,consent:true,adultEligible:true,safety},token),
+    coachNutritionPause:(token,team)=>call('/v1/coach/nutrition-pause','POST',{team,confirm:true},token),
     coachNutritionRevoke:(token,team,athlete)=>call('/v1/coach/nutrition-revoke','POST',{team,athlete},token),
     coachNutritionView:(token,team,athlete)=>call('/v1/coach/nutrition-view','POST',{team,athlete},token),
     coachNutritionPropose:(token,p)=>call('/v1/coach/nutrition-propose','POST',p,token),

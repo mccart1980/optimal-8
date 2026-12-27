@@ -28,19 +28,20 @@ export function appendAdaptivePlan(ledger,input,{today,confirmed=false}={}){
  const plan=createAdaptivePrescription(input);
  return {...ledger,plans:[...ledger.plans,clone(plan)]};
 }
-export function beginAdaptiveSession(ledger,date,{today,readiness,medicalHold=false,cleared=false}={}){
+export function beginAdaptiveSession(ledger,date,{today,readiness,medicalHold=false,cleared=false,returningAfterBreak=false}={}){
  requireDate(today);if(today!==date)throw Error('Start only the workout scheduled for today.');
  const day=adaptiveDay(ledger,date);
  if(!day.session)throw Error('No gym session planned for this date.');
  const id=day.session.id;
  // Fail closed: the existing health/clearance flow must authorise activity.
  if(!cleared||medicalHold||readiness==='ill')throw Error('Training is not cleared.');
+ if(returningAfterBreak&&readiness==='G')readiness='Y';
  const existing=ledger.sessions[id];
  if(existing){if(existing.status!=='started')throw Error('This workout is already closed.');
-  const severity={G:0,Y:1,R:2};if(!(readiness in severity)||severity[readiness]>severity[existing.readiness])throw Error('Readiness worsened. Stop this workout and retain the partial record.');
+  const severity={G:0,Y:1,R:2};if(!(readiness in severity)||severity[readiness]>severity[existing.readiness]||(returningAfterBreak&&!existing.dose.returningAfterBreak&&existing.readiness!=='R'))throw Error('Readiness worsened. Stop this workout and retain the partial record.');
   return ledger; // Retain the original lower dose instead of ramping back up.
  }
- const dose=doseForReadiness(day.session,readiness,{medicalHold,equipment:selectedPlan(ledger,date)?.equipment||[]});
+ const dose=doseForReadiness(day.session,readiness,{medicalHold,returningAfterBreak,equipment:selectedPlan(ledger,date)?.equipment||[]});
  return {...ledger,sessions:{...ledger.sessions,[id]:{id,date,plan:day.plan,readiness,dose:clone(dose),sets:{},blocks:{},status:'started'}}};
 }
 export {logAdaptiveSet,undoAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-records.js';

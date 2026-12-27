@@ -26,10 +26,10 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     if(m.accountId!==s.account.id)throw Error("This phone holds a different athlete's records.");
     return {s,m};
   }
-  async function authorize(create,email,password){
+  async function authorize(create,email,password,age){
     const previous=await meta();
     if(create&&previous.accountId)throw Error("This phone is already bound to an athlete. Use that account.");
-    const s=await (create?api.register(email,password):api.login(email,password));
+    const s=await (create?(age===undefined?api.register(email,password):api.register(email,password,age)):api.login(email,password));
     if(!s?.account?.id||typeof s?.token!=="string"||!Number.isFinite(s.expiresAt))throw Error("Invalid account session");
     if(previous.accountId&&previous.accountId!==s.account.id){
       await api.logout(s.token).catch(()=>{});
@@ -69,7 +69,9 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
   }
   return {
     signIn:(email,password)=>run(()=>authorize(false,email,password)),
-    register:(email,password)=>run(()=>authorize(true,email,password)),
+    register:(email,password,age)=>run(()=>authorize(true,email,password,age)),
+    ageConfirmation:()=>run(async()=>{const {s}=await signedIn();return api.ageConfirmation(s.token);}),
+    confirmAge:({age,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.confirmAge(s.token,age);}),
     async status(){
       const m=await meta();
       try {const s=await session();if(m.accountId!==s.account.id)throw Error("Profile mismatch");return {account:s.account,enabled:m.enabled,revision:m.revision,updatedAt:m.updatedAt||null,pending:!!m.pending,conflict:m.conflict??null};}
@@ -128,7 +130,8 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     }),
     coachNutritionDay:({team,day})=>run(async()=>{const {s}=await signedIn();return api.coachNutritionDay(s.token,team,day);}),
     coachNutritionMine:()=>run(async()=>{const {s}=await signedIn();return api.coachNutritionMine(s.token);}),
-    coachNutritionConsent:({team,consent,adultEligible})=>run(async()=>{if(consent!==true||adultEligible!==true)throw Error('Separate adult nutrition consent required');const {s}=await signedIn();return api.coachNutritionConsent(s.token,team);}),
+    coachNutritionConsent:({team,consent,adultEligible,safety})=>run(async()=>{if(consent!==true||adultEligible!==true)throw Error('Separate adult nutrition consent required');const {s}=await signedIn();return api.coachNutritionConsent(s.token,team,safety);}),
+    coachNutritionPause:({team,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.coachNutritionPause(s.token,team);}),
     coachNutritionRevoke:({team,athlete,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.coachNutritionRevoke(s.token,team,athlete);}),
     coachNutritionView:({team,athlete})=>run(async()=>{const {s}=await signedIn();return api.coachNutritionView(s.token,team,athlete);}),
     coachNutritionPropose:({team,athlete,dayType,effective,kcal,protein,carbs,fat})=>run(async()=>{const {s}=await signedIn();return api.coachNutritionPropose(s.token,{team,athlete,dayType,effective,kcal,protein,carbs,fat});}),

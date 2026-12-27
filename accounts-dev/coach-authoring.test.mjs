@@ -7,7 +7,7 @@ const baseConstraints=()=>({start:'2027-01-04',adultConfirmed:true,standardTrain
 test('coach authors exactly reviewed full mixed-duration plan for an existing consented member only; proposals and source snapshots are immutable',async()=>{
  let time=Date.parse('2026-12-31T12:00:00Z');const app=createLocalAccounts({encryptionKey:randomBytes(32),now:()=>time});const base=await app.start();
  const request=async(path,token,body)=>{const r=await fetch(base+path,{method:body?'POST':'GET',headers:{...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()};};
- const actor=async n=>{const r=await request('/v1/register',null,{email:n+'@example.invalid',password:'synthetic long password'});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};};
+ const actor=async n=>{const r=await request('/v1/register',null,{email:n+'@example.invalid',password:'synthetic long password',age:30});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};};
  const end=(a,p,b)=>request('/v1/coach/'+p,a.token,b);
  try{
   const c=await actor('author'),a=await actor('athlete'),other=await actor('other'),rival=await actor('rival');
