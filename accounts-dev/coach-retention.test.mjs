@@ -204,3 +204,34 @@ test('the athlete can see exactly what each coach can see now, withdraw shared w
   assert.equal((await end(fighter,'sharing-mine',{})).status,401);
  }finally{await h.app.close();}
 });
+
+test('rejoining the same coach restores nothing: the earlier programme stays the athlete’s private record and the coach starts from an empty relationship',async()=>{
+ const h=await harness(),{end,tick}=h;
+ try{
+  const coach=await h.account('rejoin-coach'),athlete=await h.account('rejoin-athlete');
+  tick();const team=(await end(coach,'team',{name:'Rejoin Team'})).body.id;
+  await h.join(coach,team,athlete);const first=await h.accepted(coach,team,athlete);
+  tick();assert.equal((await end(athlete,'revoke',{team,athlete:athlete.id})).status,200);
+  tick();const kept=(await end(athlete,'retained-mine',{})).body.plans;
+  assert.equal(kept.length,1);assert.equal(kept[0].reason,'athlete-left');assert.equal(kept[0].manifestDigest,first.plan.manifestSha256);
+
+  await h.join(coach,team,athlete);
+  // The coach sees a fresh roster entry: no earlier programme, done marks or history.
+  tick();const roster=(await end(coach,'roster',{team})).body.members;
+  assert.deepEqual(roster.map(m=>[m.athlete,m.assignments.length,m.completion.length]),[[athlete.id,0,0]]);
+  tick();const coachHistory=(await end(coach,'history-member',{team,athlete:athlete.id})).body.entries;
+  assert.deepEqual(coachHistory.map(e=>e.action),['membership-accepted']);
+  assert.notEqual(coachHistory[0].relationship,kept[0].relationship);
+  tick();assert.equal((await end(coach,'retained-plan',{id:kept[0].id})).status,404);
+  tick();assert.equal((await end(coach,'retained-continue',{id:kept[0].id,from:'2026-12-31',confirm:true})).status,404);
+
+  // The athlete sees both truthfully: a live link sharing nothing yet, and the ended one.
+  tick();const sharing=(await end(athlete,'sharing-mine',{})).body;
+  assert.equal(sharing.active.length,1);assert.deepEqual(sharing.active[0].coachCanSee.programmes,{pending:0,accepted:0});
+  assert.notEqual(sharing.active[0].relationship,kept[0].relationship);
+  assert.deepEqual(sharing.ended.map(e=>[e.relationship,e.reason,e.plansKept,e.coachAccess]),[[kept[0].relationship,'athlete-left',1,'none']]);
+  tick();const again=(await end(athlete,'retained-mine',{})).body;
+  assert.deepEqual(again.plans.map(p=>p.id),[kept[0].id]);assert.equal(again.liveAccepted,0);
+  tick();assert.equal((await end(athlete,'retained-plan',{id:kept[0].id})).body.plan.manifestSha256,first.plan.manifestSha256);
+ }finally{await h.app.close();}
+});
