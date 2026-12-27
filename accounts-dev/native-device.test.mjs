@@ -104,6 +104,21 @@ test('authenticated coach selection applies the exact complete plan to the actua
   await assert.rejects(athlete.coachShareLocalCompletion({assignmentId:assignment.id,sessionId:s.id,confirmed:false}),/Explicit/);
   assert.deepEqual(await athlete.coachShareLocalCompletion({assignmentId:assignment.id,sessionId:s.id,confirmed:true}),{saved:true});
   const roster=await coach.coachRoster(team.id);assert.deepEqual(roster.members[0].completion,[{assignment:assignment.id,session:'plan-C-v1-'+today,day:today,completed:true}]);
+  const week={team:team.id,athlete:user.id,week:'2026-12-28'};
+  assert.deepEqual((await coach.coachPerformanceWeek(week)).entries,[]);
+  await assert.rejects(athlete.coachShareLocalPerformance({assignmentId:assignment.id,sessionId:s.id,scope:'counts',confirmed:false}),/Explicit/);
+  assert.deepEqual(await athlete.coachShareLocalPerformance({assignmentId:assignment.id,sessionId:s.id,scope:'counts',confirmed:true}),{saved:true,scope:'counts'});
+  let shared=(await coach.coachPerformanceWeek(week)).entries;assert.equal(shared.length,1);assert.equal(shared[0].scope,'counts');assert.equal('results' in shared[0].summary,false);
+  assert.equal(shared[0].summary.setsDone,shared[0].summary.setsPlanned);
+  assert.deepEqual(await athlete.coachShareLocalPerformance({assignmentId:assignment.id,sessionId:s.id,scope:'exercise-results',confirmed:true}),{saved:true,scope:'exercise-results'});
+  shared=(await coach.coachPerformanceWeek(week)).entries;assert.equal(shared.length,1);assert.ok(shared[0].summary.results.some(x=>x.maxKg===20));
+  for(const key of ['readiness','rir','weight','stopReason','healthKit','privateNote','food'])assert.equal(JSON.stringify(shared).includes('"'+key+'"'),false);
+  await assert.rejects(athlete.coachPerformanceWeek(week),/Team unavailable/);
+  assert.deepEqual(await athlete.coachRemoveLocalPerformance({assignmentId:assignment.id,sessionId:s.id,confirmed:true}),{revoked:true});
+  assert.deepEqual((await coach.coachPerformanceWeek(week)).entries,[]);
+  assert.deepEqual((await adaptiveStore.read()).ledger.sessions,ledger.sessions);
+  await athlete.coachShareLocalPerformance({assignmentId:assignment.id,sessionId:s.id,scope:'exercise-results',confirmed:true});
+
   assert.equal(JSON.stringify(roster).includes('manifestSha256'),false);assert.equal((await athlete.checkRemote()).revision,0);
   assert.equal((await athlete.enableBackup(true)).status,'backed-up');
   const onServer=await athlete.checkRemote();assert.equal(onServer.revision,1);
@@ -112,7 +127,7 @@ test('authenticated coach selection applies the exact complete plan to the actua
   assert.equal((await otherController.restoreRemote({revision:1,confirmed:true})).status,'restored');assert.deepEqual((await otherStore.read()).ledger,ledger);
   assert.deepEqual(await athlete.confirmAge({age:null,confirmed:true}),{age:null,adult:false});
   const stopped=(await adaptiveStore.read()).ledger;assert.equal(stopped.plans[0].coachEndedFrom,today);assert.deepEqual(stopped.sessions,ledger.sessions);
-  assert.equal((await coach.coachRoster(team.id)).members.length,0);await assert.rejects(athlete.coachShareLocalCompletion({assignmentId:assignment.id,sessionId:s.id,confirmed:true}),/No complete/);
+  assert.equal((await coach.coachRoster(team.id)).members.length,0);await assert.rejects(coach.coachPerformanceWeek(week),/Membership unavailable/);assert.equal(service.db.prepare('SELECT count(*) AS n FROM coach_performance_shares').get().n,0);await assert.rejects(athlete.coachShareLocalCompletion({assignmentId:assignment.id,sessionId:s.id,confirmed:true}),/No complete/);
   assert.equal(ap.disk()['o8s-log'],userInitial['o8s-log']);
   assert.equal((await otherController.coachRefreshLocalAssignments()).status,'local-calendar-updated');const otherEnded=(await otherStore.read()).ledger;assert.equal(otherEnded.plans[0].coachEndedFrom,today);assert.deepEqual(otherEnded.sessions,ledger.sessions);
  }finally{await service.close();}

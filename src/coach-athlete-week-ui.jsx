@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {CoachPerformanceWeek} from './coach-performance-week-ui.jsx';
 import {C,Btn,Note,Lab,RAD,SP,FS} from './ui.jsx';
 const date=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
 const add=(d,n)=>{const value=new Date(d+'T12:00:00Z');value.setUTCDate(value.getUTCDate()+n);return value.toISOString().slice(0,10);};
@@ -72,6 +73,7 @@ export function CoachAthleteWeek({controller,team,athlete,athleteLabel,refreshKe
     {completionLabels[d.completion]?<Note>{completionLabels[d.completion]}</Note>:null}
     {shown.nutritionGranted?<DayNutrition day={d} today={shown.today}/>:null}
    </article>)}
+   {controller.coachPerformanceWeek?<CoachPerformanceWeek key={team+':'+athlete+':'+week} controller={controller} team={team} athlete={athlete} week={week} refreshKey={refreshKey} refreshNonce={refreshNonce} busy={busy||checking}/>:null}
    <details><summary style={{minHeight:44,paddingTop:8}}>Programme assignments ({shown.assignments.length})</summary>{shown.assignments.length?shown.assignments.map(p=><article key={p.id} style={{borderBottom:'1px solid '+C.line,padding:8}}>
     <strong>{p.title}</strong><Note>{p.effective}{p.end?' – '+p.end:''}</Note><Note>{assignmentLabel[p.status]||'Status unavailable'}{p.status==='ended'&&!p.accepted?' · Never accepted':''}{p.prescription==='legacy'?' · Older gym-only calendar':''}</Note>
    </article>):<Note>No assignments from this team.</Note>}<Note>Acceptance alone does not select a programme. Week cards above reflect selected dates only.</Note></details>

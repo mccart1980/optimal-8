@@ -56,6 +56,9 @@ export function createAccountAPI({endpoint,fetcher=fetch,allowLoopback=false}={}
     coachNutritionAccept:(token,target)=>call('/v1/coach/nutrition-accept','POST',{target,accept:true},token),
     coachNutritionCheckin:(token,p)=>call('/v1/coach/nutrition-checkin','POST',p,token),
     coachCompletion:(token,projection)=>call("/v1/coach/completion","POST",projection,token),
+    coachPerformanceShare:(token,projection)=>call("/v1/coach/performance-share","POST",projection,token),
+    coachPerformanceRevoke:(token,projection)=>call("/v1/coach/performance-revoke","POST",projection,token),
+    coachPerformanceWeek:(token,request)=>call("/v1/coach/performance-week","POST",request,token),
     coachRevoke:(token,team,athlete)=>call("/v1/coach/revoke","POST",{team,athlete},token),
   };
 }

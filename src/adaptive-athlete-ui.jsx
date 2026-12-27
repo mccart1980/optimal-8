@@ -1,3 +1,4 @@
+import {ShareCoachPerformance} from './coach-performance-share-ui.jsx';
 import {adaptiveEffortLabel} from './adaptive-coaching-cues.js';
 import {WarmUpGuide,RampGuide} from './adaptive-preparation-ui.jsx';
 import {HealthScreenPanel} from './adaptive-health-screen-ui.jsx';
@@ -117,6 +118,7 @@ export function AdaptiveProgressPanel({ledger,today,coachController,onCommit}){
  return <section style={stack} aria-label="Flexible training progress"><h2>Your training history</h2><p>{records.filter(r=>r.status==='completed').length} completed workouts · {records.filter(r=>r.status==='stopped').length} ended early</p>{records.map(r=>{
   const p=ledger.plans.find(x=>x.version===r.plan.version&&x.id===r.plan.id);
   const shareable=!!coachController?.coachLocalAvailable&&r.status==='completed'&&r.dose.actualDose==='normal'&&!!r.plan.coachSource&&!p?.coachEndedFrom;
-  return <article key={r.id}><strong>{dateLabel(r.date)} · {r.status}</strong><p>Plan version {r.plan.version} · {r.dose.actualDose} dose · {Object.values(r.sets).filter(x=>x.completed).length} sets logged</p>{r.plan.coachSource?<p>Coach-assigned workout{p?.coachEndedFrom?' · access ended':''}</p>:null}{shareable?<ShareCoachCompletion record={r} controller={coachController}/>:null}{r.status==='started'&&p?.coachEndedFrom&&onCommit?<button type="button" style={input} onClick={async()=>{try{await onCommit(stopAdaptiveSession(ledger,r.id,'other'));setNotice('Partial workout kept.');}catch(e){setNotice(e.message);}}}>KEEP PARTIAL RECORD AND CLOSE</button>:null}</article>;
+  const shareResults=!!coachController?.coachLocalAvailable&&!!coachController.coachShareLocalPerformance&&['completed','stopped'].includes(r.status)&&r.dose.actualDose==='normal'&&!!r.plan.coachSource&&!p?.coachEndedFrom;
+  return <article key={r.id}><strong>{dateLabel(r.date)} · {r.status}</strong><p>Plan version {r.plan.version} · {r.dose.actualDose} dose · {Object.values(r.sets).filter(x=>x.completed).length} sets logged</p>{r.plan.coachSource?<p>Coach-assigned workout{p?.coachEndedFrom?' · access ended':''}</p>:null}{shareable?<ShareCoachCompletion record={r} controller={coachController}/>:null}{shareResults?<ShareCoachPerformance record={r} controller={coachController}/>:null}{r.status==='started'&&p?.coachEndedFrom&&onCommit?<button type="button" style={input} onClick={async()=>{try{await onCommit(stopAdaptiveSession(ledger,r.id,'other'));setNotice('Partial workout kept.');}catch(e){setNotice(e.message);}}}>KEEP PARTIAL RECORD AND CLOSE</button>:null}</article>;
  })}{notice&&<p role="status">{notice}</p>}</section>;
 }

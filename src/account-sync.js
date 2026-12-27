@@ -1,3 +1,4 @@
+import {coachPerformanceProjection} from './coach-performance-share.js';
 import {appendSelectedCoachPlan,reconcileCoachAssignments} from './coach-local-activation.js';
 import {coachCompletionProjection} from './coach-completion-bridge.js';
 // Offline-first, explicit account binding. The server version is a compare-and-
@@ -130,6 +131,18 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
       const record=snapshot.ledger.sessions[sessionId];if(!record||record.plan?.coachSource?.assignment!==assignmentId)throw Error('No matching durable workout record to share.');
       const projection=coachCompletionProjection(a,record);return api.coachCompletion(s.token,projection);
     }),
+    coachShareLocalPerformance:({assignmentId,sessionId,scope,confirmed})=>run(async()=>{
+      requireConfirm(confirmed);if(!adaptiveStore)throw Error('Local history unavailable.');
+      const {s}=await signedIn(),current=await api.coachAssignments(s.token),a=current.assignments.find(x=>x.id===assignmentId),snapshot=await adaptiveStore.read(),record=snapshot.ledger.sessions[sessionId];
+      return api.coachPerformanceShare(s.token,coachPerformanceProjection(a,record,scope));
+    }),
+    coachRemoveLocalPerformance:({assignmentId,sessionId,confirmed})=>run(async()=>{
+      requireConfirm(confirmed);if(!adaptiveStore)throw Error('Local history unavailable.');
+      const {s}=await signedIn(),current=await api.coachAssignments(s.token),a=current.assignments.find(x=>x.id===assignmentId),snapshot=await adaptiveStore.read(),record=snapshot.ledger.sessions[sessionId];
+      const p=coachPerformanceProjection(a,record,'counts');
+      return api.coachPerformanceRevoke(s.token,{assignment:p.assignment,session:p.session,day:p.day,confirm:true});
+    }),
+    coachPerformanceWeek:request=>run(async()=>{const {s}=await signedIn();return api.coachPerformanceWeek(s.token,request);}),
     coachNutritionDay:({team,day})=>run(async()=>{const {s}=await signedIn();return api.coachNutritionDay(s.token,team,day);}),
     coachNutritionMine:()=>run(async()=>{const {s}=await signedIn();return api.coachNutritionMine(s.token);}),
     coachNutritionConsent:({team,consent,adultEligible,safety})=>run(async()=>{if(consent!==true||adultEligible!==true)throw Error('Separate adult nutrition consent required');const {s}=await signedIn();return api.coachNutritionConsent(s.token,team,safety);}),

@@ -6,6 +6,7 @@ import {verifiedCoachManifest} from './coach-manifest-contract.js';
 import {verifyCoachDigest} from './coach-local-activation.js';
 import {focusDelivery,focusGoalUnavailable} from './adaptive-focus-delivery.js';
 import {CoachManifestPreview} from './coach-manifest-preview-ui.jsx';
+import {CoachAdjustmentEditor} from './coach-adjustment-editor.jsx';
 const dayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const priorityNames={balanced:'Balanced performance',strength:'Strength',power:'Explosive power',engine:'Engine / conditioning',physique:'Physique'};
 
@@ -14,22 +15,23 @@ const label={...bdy,display:'block',marginTop:8};
 const toggle=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
 const followingMonday=()=>{const now=new Date(),d=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12));d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);return d.toISOString().slice(0,10);};
 export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:athleteLabel}){
- const [opened,setOpened]=useState(false),[days,setDays]=useState([]),[minutes,setMinutes]=useState({}),[priority,setPriority]=useState('balanced'),[experience,setExperience]=useState(''),[equipment,setEquipment]=useState([]),[gearConfirmed,setGearConfirmed]=useState(false),[combat,setCombat]=useState({}),[combatMinutes,setCombatMinutes]=useState({}),[start,setStart]=useState(followingMonday),[adult,setAdult]=useState(false),[standard,setStandard]=useState(false),[draft,setDraft]=useState(null),[confirm,setConfirm]=useState(false),[acceptLimited,setAcceptLimited]=useState(false),[previewBusy,setPreviewBusy]=useState(false),[notice,setNotice]=useState('');
+ const [opened,setOpened]=useState(false),[days,setDays]=useState([]),[minutes,setMinutes]=useState({}),[priority,setPriority]=useState('balanced'),[experience,setExperience]=useState(''),[equipment,setEquipment]=useState([]),[gearConfirmed,setGearConfirmed]=useState(false),[combat,setCombat]=useState({}),[combatMinutes,setCombatMinutes]=useState({}),[start,setStart]=useState(followingMonday),[adult,setAdult]=useState(false),[standard,setStandard]=useState(false),[draft,setDraft]=useState(null),[confirm,setConfirm]=useState(false),[acceptLimited,setAcceptLimited]=useState(false),[previewBusy,setPreviewBusy]=useState(false),[notice,setNotice]=useState(''),[adjustments,setAdjustments]=useState([]);
  const generation=useRef(0);
  useEffect(()=>()=>{generation.current+=1;},[]);
- const edited=fn=>v=>{generation.current+=1;fn(v);setDraft(null);setConfirm(false);setAcceptLimited(false);setNotice('');};
- const constraints=()=>({start,adultConfirmed:adult,standardTrainingConfirmed:standard,days:WEEKDAYS.filter(d=>days.includes(d)),minutes:Object.fromEntries(days.map(d=>[d,minutes[d]])),priority,experience,equipment,combat:Object.fromEntries(WEEKDAYS.map(d=>[d,combat[d]])),combatMinutes:Object.fromEntries(WEEKDAYS.map(d=>[d,combat[d]==='none'?0:combatMinutes[d]??null]))});
+ const edited=fn=>v=>{generation.current+=1;fn(v);setAdjustments([]);setDraft(null);setConfirm(false);setAcceptLimited(false);setNotice('');};
+ const constraints=(edits=adjustments)=>({start,adultConfirmed:adult,standardTrainingConfirmed:standard,days:WEEKDAYS.filter(d=>days.includes(d)),minutes:Object.fromEntries(days.map(d=>[d,minutes[d]])),priority,experience,equipment,combat:Object.fromEntries(WEEKDAYS.map(d=>[d,combat[d]])),combatMinutes:Object.fromEntries(WEEKDAYS.map(d=>[d,combat[d]==='none'?0:combatMinutes[d]??null])),...(edits.length?{adjustments:edits}:{})});
  const ready=days.length>=1&&days.every(d=>[30,45,60,90].includes(minutes[d]))&&experience&&gearConfirmed&&WEEKDAYS.every(d=>['none','light','moderate','hard'].includes(combat[d]))&&start&&adult&&standard;
  const disabled=busy||previewBusy;
- const preview=async()=>{
+ const preview=async(edits=adjustments)=>{
   if(disabled||!ready)return;
-  setPreviewBusy(true);setDraft(null);setConfirm(false);setAcceptLimited(false);setNotice('');
-  const gen=++generation.current;const reviewed=constraints();
+  if(!Array.isArray(edits))edits=adjustments;
+  setPreviewBusy(true);setConfirm(false);setAcceptLimited(false);setNotice('');
+  const gen=++generation.current;const reviewed=constraints(edits);
   try{const result=await controller.coachPreviewAdaptive({team,athlete,constraints:reviewed});const plan=verifiedCoachManifest(result.plan);
    await verifyCoachDigest(plan.manifest,plan.manifestSha256);
    if(gen===generation.current){
     if(!!focusDelivery(plan.manifest)?.limited!==result.limited)throw Error('Programme limitation could not be verified.');
-    setDraft({plan,limited:result.limited,constraints:reviewed});
+    setAdjustments(edits);setDraft({plan,limited:result.limited,constraints:reviewed});
    }
   }catch(e){if(gen===generation.current)setNotice(e.message||'The programme could not be previewed.');}
   finally{if(gen===generation.current)setPreviewBusy(false);}
@@ -65,7 +67,7 @@ export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:ath
  {WEEKDAYS.map((d,i)=><div key={d}><label style={label}>{dayNames[i]} combat workload<select style={input} value={combat[d]||''} onChange={e=>edited(setCombat)({...combat,[d]:e.target.value})}><option value="">Review workload</option>{['none','light','moderate','hard'].map(x=><option key={x} value={x}>{x}</option>)}</select></label>{combat[d]&&combat[d]!=='none'&&<label style={label}>{dayNames[i]} combat minutes<select style={input} value={combatMinutes[d]??''} onChange={e=>edited(setCombatMinutes)({...combatMinutes,[d]:e.target.value?Number(e.target.value):null})}><option value="">Unknown</option>{[15,30,45,60,75,90,120,150,180,240].map(x=><option key={x} value={x}>{x} min</option>)}</select></label>}</div>)}
  </fieldset>
  <Btn fill dis={disabled||!ready||days.length>6} s={{width:'100%',marginTop:10}} on={preview}>{previewBusy?'PREPARING PROGRAMME…':'PREVIEW PERSONALISED PROGRAMME'}</Btn>
- {draft?<div style={{marginTop:12}}><Lab>Review exact prescription</Lab><Note>Starts {draft.plan.effective}. No assignment is saved yet.</Note>{draft.plan.manifest.warnings.filter(w=>w!==focusDelivery(draft.plan.manifest)?.text).map(w=><Note key={w}>{w}</Note>)}<CoachManifestPreview plan={draft.plan}/>
+ {draft?<div style={{marginTop:12}}><Lab>Review exact prescription</Lab><Note>Starts {draft.plan.effective}. No assignment is saved yet.</Note>{draft.plan.manifest.warnings.filter(w=>w!==focusDelivery(draft.plan.manifest)?.text).map(w=><Note key={w}>{w}</Note>)}<CoachManifestPreview plan={draft.plan}/><CoachAdjustmentEditor key={draft.plan.manifestSha256} plan={draft.plan.manifest} edits={adjustments} disabled={disabled} onEdits={preview}/>
  {focusGoalUnavailable(draft.plan.manifest)?<p role="alert">This power or engine goal contains no matching training. Change the constraints or choose a balanced foundation before proposing.</p>:null}{draft.limited&&!focusGoalUnavailable(draft.plan.manifest)?<label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={acceptLimited} onChange={e=>setAcceptLimited(e.target.checked)}/>I understand the selected focus cannot be fully delivered and accept this limited plan</label>:null}
  <label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>I reviewed this exact programme and want to propose it to {athleteLabel}.</label>
  <Btn fill dis={disabled||!confirm||focusGoalUnavailable(draft.plan.manifest)||(draft.limited&&!acceptLimited)} s={{width:'100%'}} on={propose}>PROPOSE REVIEWED PROGRAMME</Btn>
