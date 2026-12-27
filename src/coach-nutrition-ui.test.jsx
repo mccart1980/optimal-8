@@ -25,3 +25,11 @@ it('coach cannot enter a target when separate access has not been granted',async
  const controller={coachNutritionView:vi.fn(async()=>{throw Error('Nutrition access is not granted');})};render(<CoachNutritionPanel controller={controller} role="coach" account={{id:'c'}} team="t" athlete="athlete"/>);
  fireEvent.click(screen.getByRole('button',{name:'NUTRITION PREVIEW (DEV)'}));expect((await screen.findByRole('status')).textContent).toMatch(/not granted/);expect(screen.queryByRole('button',{name:'PROPOSE TARGET'})).toBeNull();
 });
+
+it('labels historical shared nutrition summary by the original target, not by a current day classification',async()=>{
+ const target={id:'historic-rest',dayType:'rest',effective:'2026-12-28',accepted:1,kcal:2400,protein:150,carbs:270,fat:80};
+ const controller={coachNutritionView:vi.fn(async()=>({targets:[target],checkins:[{target:target.id,day:'2026-12-29',summary:'partly-on-plan'}]}))};
+ render(<CoachNutritionPanel controller={controller} role="coach" account={{id:'c'}} team="t" athlete="athlete"/>);
+ fireEvent.click(screen.getByRole('button',{name:'NUTRITION PREVIEW (DEV)'}));
+ expect(await screen.findByText(/shared against rest target from 2026-12-28 \(historical self-report, not a current day classification\)/)).toBeTruthy();
+});
