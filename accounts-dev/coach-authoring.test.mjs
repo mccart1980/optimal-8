@@ -31,7 +31,7 @@ test('coach authors exactly reviewed full mixed-duration plan for an existing co
   assert.equal((await end(a,'assignments')).body.assignments.length,0);
   params.constraints={...constraints,priority:'balanced'};
   const preview=await end(c,'preview-adaptive',params);assert.equal(preview.status,200);
-  const {plan,limited}=preview.body;assert.equal(plan.sourceCommit,"3f6c53703a8ff973010c46d252c6ecc03ea4a7ad");assert.equal(limited,true);assert.deepEqual(plan.minutes,{mon:30,thu:60});assert.equal(plan.sessions.length,24);
+  const {plan,limited}=preview.body;assert.equal(plan.sourceCommit,"1a98cadc6e61e38744f4ed315523f9a4ec2dea66");assert.equal(limited,true);assert.deepEqual(plan.minutes,{mon:30,thu:60});assert.equal(plan.sessions.length,24);
   assert.equal(plan.manifestSha256,createHash('sha256').update(JSON.stringify(plan.manifest)).digest('hex'));
   const expected=createAdaptivePrescription({...params.constraints,equipment:plan.manifest.equipment,id:plan.manifest.id,version:1,age:18});assert.deepEqual(plan.manifest,expected);
   assert.ok(plan.sessions.every(s=>s.plannedMinutes<=constraints.minutes[s.day]));
