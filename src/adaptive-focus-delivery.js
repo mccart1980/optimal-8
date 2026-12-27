@@ -15,12 +15,12 @@ export function powerDelivery(plan){
  const explosive=b=>b.kind==='power'&&!b.techniqueOnly,practice=b=>b.kind==='power'&&b.techniqueOnly;
  const visits=predicate=>loading.map(w=>w.sessions.filter(s=>s.blocks.some(predicate)).length);
  const repetitions=predicate=>loading.map(w=>sum(blocksFor(w),b=>predicate(b)?b.sets*(b.reps?.[1]||0)*(b.unilateral?2:1):0));
- const exposures=visits(explosive);
+ const exposures=visits(explosive),qualityReps=repetitions(explosive),smallDose=qualityReps.some(n=>n<12);
  const actual=(blocks.some(explosive)?' Actual explosive visits per loading week: '+range(exposures)+'; prescribed quality repetitions: '+range(repetitions(explosive))+' (both sides counted where relevant).':'')+
  (blocks.some(practice)?' Actual movement-speed practice visits per loading week: '+range(visits(practice))+'; prescribed practice repetitions: '+range(repetitions(practice))+' (both sides counted where relevant).':'');
  if(blocks.length&&blocks.every(b=>b.techniqueOnly))return {limited:true,blocks:blocks.length,weeks,text:'Explosive power: controlled low-impact movement-speed practice only. No loaded or jumping power measurement is implied. Review equipment and readiness before advanced power work.'+actual};
- if(blocks.length&&weeks===loading.length){const trained=plan.profile.experience!=='new',lowSport=lowSportFor(plan.profile),wantsTwo=plan.motionSafetySchema&&trained&&lowSport&&plan.profile.days.length>=4,limited=!!wantsTwo&&exposures.some(x=>x<2);
-  return {limited,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks. Recovery weeks intentionally reduce the dose.`+actual+(limited?' Fewer than two distinct sessions fit the current schedule or equipment; review the emphasis.':'')};}
+ if(blocks.length&&weeks===loading.length){const trained=plan.profile.experience!=='new',lowSport=lowSportFor(plan.profile),wantsTwo=plan.motionSafetySchema&&trained&&lowSport&&plan.profile.days.length>=4,limited=smallDose||!!wantsTwo&&exposures.some(x=>x<2);
+  return {limited,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks. Recovery weeks intentionally reduce the dose.`+actual+(smallDose?' At least one normal week has fewer than 12 dedicated quality repetitions; this is a small introductory power dose, not a complete power emphasis.':'')+(wantsTwo&&exposures.some(x=>x<2)?' Fewer than two distinct sessions fit the current schedule or equipment; review the emphasis.':'')};}
  if(blocks.length)return {limited:true,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks; some loading weeks have no dedicated power. Availability and hard-combat proximity limit this emphasis. Do not add missed work elsewhere.`+actual};
  const gear=plan.equipment||[],ball=gear.includes('medball')&&gear.includes('wall'),jump=plan.profile.experience!=='new'&&gear.includes('space')&&(!plan.motionSafetySchema||gear.includes('landing-ready')),fastStand=gear.includes('space')&&gear.includes('fast-stand-ready');
  const reason=(!ball&&!jump&&!fastStand)?'No medicine ball and a suitable wall, or confirmed pain-free movement ability, was selected for the available power exercises. You can review equipment and ability honestly, start a technique foundation, or choose another emphasis.':'The available training time and workload (including hard-combat proximity) do not leave room for dedicated power work.';
@@ -63,6 +63,7 @@ export function focusDelivery(plan){
  if(kind==='engine'){
   if(noEngine)issues.push('Some loading weeks have no dedicated gym conditioning; the chosen time or workload limits this focus.');
   else if(noIntervals)issues.push('The available short visits or combat workload permit an easy aerobic foundation, but no dedicated controlled intervals in some loading weeks. This is a limited engine emphasis.');
+  if(!noIntervals&&weekly.some(w=>w.intervals<4))issues.push('At least one loading week contains less than four minutes of dedicated interval work; this is a small introductory conditioning dose.');
   if(plan.motionSafetySchema&&plan.profile.experience!=='new'&&plan.profile.days.length>=4&&weekly.some(w=>w.intervalVisits<2))issues.push('The schedule does not support two separate interval exposures; keep the actual dose and recovery.');
  }
  if(kind==='balanced'){
@@ -100,11 +101,12 @@ export function focusOverview(plan,delivery=focusDelivery(plan)){
  else if(noStrength)summary='Some weeks contain no strength training. These are recovery or movement sessions, not a complete strength programme.';
  else if(techniqueOnly)summary='Your power plan contains movement-speed practice only, not jumping or throwing power.';
  else if(delivery.kind==='power'&&noPower)summary='Some weeks have no dedicated explosive power work.';
+ else if(delivery.kind==='power'&&weeks.some(w=>sum(blocksFor(w),b=>b.kind==='power'&&!b.techniqueOnly?b.sets*(b.reps?.[1]||0)*(b.unilateral?2:1):0)<12))summary='Some weeks contain only a small introductory dose of power.';
  else if(delivery.kind==='engine'&&noEngine)summary='Some weeks have no dedicated conditioning.';
  else if(delivery.kind==='engine'&&noIntervals)summary='Some weeks use easy conditioning without intervals.';
  else if(missing.length)summary='Some weeks lack '+missing.join(', ')+' work; this is a limited training foundation.';
  else if(delivery.kind==='balanced'&&(noPower||noEngine))summary='Some weeks lack '+(noPower&&noEngine?'power and conditioning':noPower?'power':'conditioning')+'.';
  else if(delivery.limited)summary='Your time, equipment or combat workload limits the selected training priority.';
- else summary='Your selected training priority has matching exercises in each normal training week.';
+ else summary='Your chosen priority has scheduled work. Review the prescribed amount; this does not guarantee results.';
  return summary+' '+recommendation;
 }

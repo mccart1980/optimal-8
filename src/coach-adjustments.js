@@ -7,7 +7,7 @@ import {focusDelivery} from './adaptive-focus-delivery.js';
 const byId=new Map(ADAPTIVE_CATALOG.map(e=>[e.id,e]));
 const groups=[
  ['goblet','back-squat'],
- ['bench','incline-db'],
+ ['bench','incline-db','flat-db'],
  ['chest-row','one-arm-row','thigh-row','barbell-row'],
  ['rdl','db-rdl']
 ];

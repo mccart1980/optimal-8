@@ -33,3 +33,15 @@ it('shows when a long booking can safely be shortened instead of adding filler',
  render(<AdaptiveFocusSummary plan={plan} delivery={focusDelivery(plan)}/>);
  expect(screen.getByText(/use a shorter booking rather than adding extra work/)).toBeTruthy();
 });
+
+it('does not label token power or very short interval work as a complete chosen emphasis',()=>{
+ const power=createAdaptivePrescription({...raw,priority:'power',experience:'experienced',equipment:['medball','wall','space','dumbbells','bench-flat'],minutes:60});
+ const token={...power,weeks:power.weeks.map(w=>({...w,sessions:w.sessions.map(s=>({...s,blocks:s.blocks.map(b=>b.kind==='power'?{...b,sets:1}:b).filter(b=>b.kind!=='power'||b.id==='ball-chest')}))}))};
+ // Deliberately constructed reporting fixture, not an executable prescription.
+ const limited=focusDelivery(token);expect(limited.limited).toBe(true);expect(limited.text).toMatch(/small introductory power dose|some loading weeks have no dedicated power/);
+ expect(focusOverview(token,limited)).not.toContain('matching exercises');
+ const engine=createAdaptivePrescription({...raw,priority:'engine',equipment:['dumbbells','bench-flat','bike','space'],minutes:60});
+ const tiny={...engine,weeks:engine.weeks.map(w=>({...w,sessions:w.sessions.map(s=>({...s,blocks:s.blocks.map(b=>b.intervals?{...b,intervals:{count:2,workSeconds:30,restSeconds:120}}:b)}))}))};
+ expect(focusDelivery(tiny).limited).toBe(true);
+ expect(focusDelivery(tiny).text).toMatch(/small introductory conditioning dose|no dedicated controlled intervals/);
+});

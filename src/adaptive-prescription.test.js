@@ -17,7 +17,8 @@ describe('adult adaptive programme: explicit prescription development',()=>{
   expect(powerDelivery(limited)).toMatchObject({limited:true,blocks:0,weeks:0});
   expect(limited.warnings).toContain(powerDelivery(limited).text);
   expect(powerDelivery(limited).text).toMatch(/medicine ball and a suitable wall/);
-  expect(powerDelivery(good)).toMatchObject({limited:false,weeks:9,blocks:9});
+  expect(powerDelivery(good)).toMatchObject({limited:true,weeks:9,blocks:9});
+  expect(powerDelivery(good).text).toMatch(/small introductory power dose/);
   expect(good.weeks[0].sessions.find(s=>s.day==='thu').blocks.some(b=>b.kind==='power')).toBe(true);
   for(const w of good.weeks)for(const s of w.sessions){expect(s.plannedMinutes).toBeLessThanOrEqual(raw.minutes[s.day]);if(s.day==='mon')expect(s.stress).not.toBe('hard');if(w.week%4===0)expect(s.blocks.some(b=>b.kind==='power')).toBe(false);}
   const congested=createAdaptivePrescription({...raw,equipment:[...raw.equipment,'medball','wall'],combat:{mon:'hard',thu:'hard'}});
@@ -87,11 +88,11 @@ it('acknowledges unavoidable sport load when every day is moderate combat; six g
  }
 });
 it('progresses lighter resistance via reps first and only a confirmed realistic increment, never a guessed 2.5kg',()=>{
- const b={id:'lateral',progression:'double-progression',sets:2,reps:[8,12],effort:{method:'rir',min:2}};
+ const b={id:'lateral',kind:'accessory',progression:'double-progression',sets:2,reps:[8,12],effort:{method:'rir',min:2}};
  const rows=(reps=12,weight=10,rir=3)=>Array.from({length:2},()=>({exerciseId:b.id,reps,weight,rir,completed:true}));
  expect(suggestProgress(b,rows(9))).toEqual({kind:'reps',kg:10,targetReps:10});
  expect(suggestProgress(b,rows())).toEqual({kind:'confirm-step',kg:10});
- expect(suggestProgress(b,rows(),{increment:2.5})).toEqual({kind:'confirm-step',kg:10});
+ expect(suggestProgress(b,rows(),{increment:2.5})).toEqual({kind:'repeat-top',kg:10});
  expect(suggestProgress(b,rows(),{increment:.5})).toEqual({kind:'increase',kg:10.5});
  expect(suggestProgress(b,rows(12,0))).toBeNull();
  expect(suggestProgress(b,rows(7),{increment:.5})).toEqual({kind:'hold',kg:10});
@@ -115,10 +116,29 @@ it('provides bodyweight rep and variant-review suggestions without inventing wei
 it('only offers a larger low-load trial after two comfortable matched top-range exposures, never heavy primary or amber',()=>{
  const block={id:'lateral',kind:'accessory',sets:2,reps:[10,12],effort:{method:'rir',min:2},progression:'double-progression'};
  const rows=(rir=4)=>Array.from({length:2},()=>({exerciseId:block.id,completed:true,reps:12,weight:20,rir}));
- expect(suggestProgress(block,rows(),{increment:2.5})).toEqual({kind:'confirm-step',kg:20});
- expect(suggestProgress(block,rows(3),{increment:2.5,previousHistory:rows()})).toEqual({kind:'confirm-step',kg:20});
+ expect(suggestProgress(block,rows(),{increment:2.5})).toEqual({kind:'repeat-top',kg:20});
+ expect(suggestProgress(block,rows(3),{increment:2.5,previousHistory:rows()})).toEqual({kind:'review-step',kg:20,increment:2.5});
  expect(suggestProgress(block,rows(),{increment:2.5,previousHistory:rows()})).toEqual({kind:'trial-increase',kg:22.5,targetReps:10});
- expect(suggestProgress(block,rows(),{increment:5,previousHistory:rows()})).toEqual({kind:'confirm-step',kg:20});
- expect(suggestProgress({...block,loadingIntent:'primary-strength'},rows(),{increment:2.5,previousHistory:rows()})).toEqual({kind:'confirm-step',kg:20});
+ expect(suggestProgress(block,rows(),{increment:5,previousHistory:rows()})).toEqual({kind:'review-step',kg:20,increment:5});
+ expect(suggestProgress({...block,loadingIntent:'primary-strength'},rows(),{increment:2.5,previousHistory:rows()})).toEqual({kind:'review-step',kg:20,increment:2.5});
  expect(suggestProgress(block,rows(),{increment:2.5,previousHistory:rows(),readiness:'Y'})).toBeNull();
+});
+
+it('gives real 1–5kg confirmed-step paths while respecting time and reserve; never recommends a 20% jump',()=>{
+ const b={id:'flat-db',kind:'strength',sets:2,reps:[8,10],effort:{method:'rir',min:2,max:3},progression:'double-progression',loadingIntent:'secondary-strength',setupSeconds:90,rampPrep:[{seconds:90}],restSeconds:120,minutes:7};
+ const rows=(kg,reps,rir=2)=>Array.from({length:2},()=>({exerciseId:b.id,completed:true,reps,weight:kg,rir}));
+ const progress=(kg,step,reps=10,rir=2,prior=rows(kg,reps,rir),block=b)=>suggestProgress(block,rows(kg,reps,rir),{increment:step,previousHistory:prior});
+ expect(progress(20,2)).toEqual({kind:'trial-increase',kg:22,targetReps:8});
+ expect(progress(20,2.5,10,3)).toEqual({kind:'bridge-reps',kg:20,targetReps:11});
+ expect(progress(20,2.5,11,3)).toEqual({kind:'bridge-reps',kg:20,targetReps:12});
+ expect(progress(20,2.5,12,2)).toEqual({kind:'trial-increase',kg:22.5,targetReps:8});
+ expect(progress(10,2,10,3)).toEqual({kind:'bridge-reps',kg:10,targetReps:11});
+ expect(progress(10,2,12,2)).toEqual({kind:'review-step',kg:10,increment:2});
+ expect(progress(20,2.5,10,3,rows(20,10,3),{...b,minutes:6})).toEqual({kind:'review-step',kg:20,increment:2.5});
+ expect(progress(20,2.5,10,3,rows(20,10,3),{...b,unilateral:true})).toEqual({kind:'review-step',kg:20,increment:2.5});
+ expect(progress(20,2.5,10,1,rows(20,10,2))).toEqual({kind:'hold',kg:20});
+ expect(progress(20,2.5,10,1)).toEqual({kind:'review-easier',kg:null});
+ for(const step of [1,2,3,4,5])expect(['increase','trial-increase','review-step']).toContain(progress(20,step).kind);
+ expect(progress(20,5).kg).toBe(20);
+ expect(suggestProgress(b,rows(20,10,3),{increment:2.5,previousHistory:rows(20,10,3),readiness:'Y'})).toBeNull();
 });

@@ -103,6 +103,21 @@ it('fighter-specific work replaces surplus gym sets instead of raising volume si
     for(const b of s.blocks.filter(b=>b.id==='neck-gentle'))expect(b.sets).toBe(1);
    }
   }
-  expect(fighter.weeks[0].sessions.flatMap(s=>s.warnings).some(w=>w.startsWith('Fighter emphasis: one set'))).toBe(true);
+  const warnings=fighter.weeks[0].sessions.flatMap(s=>s.warnings);
+  if(priority!=='engine')expect(warnings.some(w=>w.startsWith('Fighter emphasis: one set'))).toBe(true);
+  // Engine visits may already use all safe time for the selected emphasis.
+  else expect(fighter.weeks[0].sessions.some(s=>s.blocks.some(b=>b.intervals))).toBe(true);
+  expect(warnings.some(w=>/calf.*replaces.*squat/i.test(w))).toBe(false);
  }
+});
+
+it('preserves the sole remaining strength visit around hard sparring and spends safe spare time before any strength substitution',()=>{
+ const p=createAdaptivePrescription(raw({priority:'strength',days:['tue','thu','sat'],minutes:60,equipment:[...all,'barbell-technique-ready'],combat:{tue:'hard',thu:'hard'},combatMinutes:{tue:60,thu:60}}));
+ const w=p.weeks[0],sat=w.sessions.find(s=>s.day==='sat'),count=id=>sat.blocks.find(b=>b.id===id)?.sets;
+ expect(w.sessions.filter(s=>s.day!=='sat').every(s=>s.blocks.every(b=>['mobility','aerobic'].includes(b.kind)))).toBe(true);
+ expect([count('trap-deadlift'),count('chest-row'),count('bench'),count('goblet')]).toEqual([3,3,3,2]);
+ expect(sat.blocks.some(b=>b.id==='legcurl')).toBe(true);
+ expect(sat.warnings.some(w=>w.includes('fits spare time')&&w.includes('seated leg curl'))).toBe(true);
+ expect(sat.plannedMinutes).toBeLessThanOrEqual(60);
+ for(const w of p.weeks)for(const s of w.sessions)expect(s.warnings.some(w=>/calf.*replaces.*squat/i.test(w))).toBe(false);
 });

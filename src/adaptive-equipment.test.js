@@ -47,3 +47,19 @@ it('validates new snapshots and unloaded logs but preserves immutable earlier fi
  expect(()=>logAdaptiveSet(local,s.id,{exerciseId:b.id,index:0,reps:6,kg:5,completed:true})).toThrow();
  const logged=logAdaptiveSet(local,s.id,{exerciseId:b.id,index:0,reps:6,kg:null,completed:true});expect(validateAdaptiveBackup({schema:1,revision:1,ledger:logged})).toBeTruthy();
 });
+
+it('selects an actual flat dumbbell press for a confirmed flat bench, including an older beginner, without labelling it incline or inventing a video',()=>{
+ const movement=byId('flat-db');
+ expect(exerciseAvailable(movement,['dumbbells','bench-flat'])).toBe(true);
+ expect(exerciseAvailable(movement,['dumbbells','bench-adjustable'])).toBe(true);
+ expect(exerciseAvailable(movement,['dumbbells','bench'])).toBe(false);
+ expect(exerciseAvailable(movement,['bench-flat'])).toBe(false);
+ for(const [age,experience] of [[30,'new'],[30,'experienced'],[70,'new']]){
+  const p=createAdaptivePrescription(input({age,experience,minutes:45,equipment:['dumbbells','bench-flat']}));
+  const work=p.weeks[0].sessions.flatMap(s=>s.blocks),press=work.find(b=>b.id==='flat-db');
+  expect(press).toBeTruthy();expect(press.library).toBe('FLAT DUMBBELL BENCH PRESS');expect(press.clip).toBeNull();
+  expect(press.effort.method).toBe('rir');expect(press.cue).toContain('Log the weight of one dumbbell.');
+  expect(work.every(b=>b.id!=='incline-db'&&b.id!=='bench')).toBe(true);
+  if(age>=65)expect(press.effort.min).toBeGreaterThanOrEqual(3);
+ }
+});
