@@ -143,9 +143,9 @@ export function CoachInvitationsPanel({controller,refreshKey,parentBusy=false}){
 // kept list; this panel is only the immediate path.
 export function CoachRetainedPanel({controller,refreshKey,today,onApply=null,onStop=null,appliedIds=null,parentBusy=false}){
  const [open,setOpen]=useState(false),[plans,setPlans]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const [viewing,setViewing]=useState(null),[removing,setRemoving]=useState(null),[choice,setChoice]=useState({id:null,from:'',agreed:false}),[placed,setPlaced]=useState([]),[clash,setClash]=useState(null),[moving,setMoving]=useState({id:null,from:''}),[stopping,setStopping]=useState(null),[gone,setGone]=useState([]);
+ const [viewing,setViewing]=useState(null),[removing,setRemoving]=useState(null),[choice,setChoice]=useState({id:null,from:'',agreed:false}),[placed,setPlaced]=useState([]),[clash,setClash]=useState(null),[moving,setMoving]=useState({id:null,from:''}),[stopping,setStopping]=useState(null),[gone,setGone]=useState([]),[refusal,setRefusal]=useState(null);
  const generation=useRef(0),locked=busy||parentBusy;
- const reset=()=>{generation.current++;setOpen(false);setPlans(null);setBusy(false);setError('');setNotice('');setViewing(null);setRemoving(null);setChoice({id:null,from:'',agreed:false});setClash(null);setMoving({id:null,from:''});setStopping(null);};
+ const reset=()=>{generation.current++;setOpen(false);setPlans(null);setBusy(false);setError('');setNotice('');setViewing(null);setRemoving(null);setChoice({id:null,from:'',agreed:false});setClash(null);setMoving({id:null,from:''});setStopping(null);setRefusal(null);};
  // Invalidate before an enabled button can be tapped after a parent refresh.
  useLayoutEffect(()=>{reset();return()=>{generation.current++;};},[controller,refreshKey]);
  const day=today||new Date().toLocaleDateString('en-CA');
@@ -165,7 +165,7 @@ export function CoachRetainedPanel({controller,refreshKey,today,onApply=null,onS
   finally{if(gen===generation.current)setBusy(false);}
  };
  const remove=async()=>{
-  const target=removing;if(!target||busy||parentBusy)return;const gen=++generation.current;setBusy(true);setError('');
+  const target=removing;if(!target||busy||parentBusy)return;const gen=++generation.current;setBusy(true);setError('');setRefusal(null);
   try{await controller.coachRetainedDelete({id:target.id,confirmed:true});if(gen!==generation.current)return;setRemoving(null);if(viewing?.id===target.id)setViewing(null);await load('Your kept copy was deleted.');}
   catch(e){if(gen===generation.current){setBusy(false);setError('Unable to confirm deletion. Refresh to check your kept programmes.');}}
  };
@@ -176,33 +176,35 @@ export function CoachRetainedPanel({controller,refreshKey,today,onApply=null,onS
  // If the screen is refreshed while either step is in flight, the answer is
  // dropped here: the choice stays recorded and the retry button finishes it.
  const place=async(plan,from,until=null,request='coachRetainedContinue')=>{
-  if(busy||parentBusy||!onApply||!from)return;const gen=++generation.current;setBusy(true);setError('');setNotice('');setClash(null);
+  if(busy||parentBusy||!onApply||!from)return;const gen=++generation.current;setBusy(true);setError('');setNotice('');setClash(null);setRefusal(null);
   let result;
   try{result=await controller[request]({id:plan.id,from,...(until?{until}:{}),confirmed:true});}
   catch(e){if(gen!==generation.current)return;setBusy(false);if(e?.status===409&&e.freeUntil)setClash({id:plan.id,from,freeUntil:e.freeUntil});
-   setError(e?.status===403?'Confirm your adult age in your account before continuing a programme.':(e?.status===409||e?.status===400)&&e.message?sentence(e.message):'Your choice was not saved. Check your sign-in and try again.');return;}
+   setRefusal({id:plan.id,text:e?.status===403?'Confirm your adult age in your account before continuing a programme.':(e?.status===409||e?.status===400)&&e.message?sentence(e.message):'Your choice was not saved. Check your sign-in and try again.'});return;}
   if(gen!==generation.current)return;
   try{await onApply({retainedId:plan.id,from:result.from,until:result.until||null,plan:result.plan,manifestDigest:result.manifestDigest,sourceCommit:result.sourceCommit});}
-  catch{if(gen!==generation.current)return;setChoice({id:null,from:'',agreed:false});setMoving({id:null,from:''});await load();setError('Your choice is saved, but this phone could not store the programme. Nothing is lost. Try again.');return;}
+  catch{if(gen!==generation.current)return;setChoice({id:null,from:'',agreed:false});setMoving({id:null,from:''});await load();setRefusal({id:plan.id,text:'Your choice is saved, but this phone could not store the programme. Nothing is lost. Try again.'});return;}
   if(gen!==generation.current)return;
   setPlaced(ids=>ids.includes(plan.id)?ids:[...ids,plan.id]);setGone(ids=>ids.filter(id=>id!==plan.id));setChoice({id:null,from:'',agreed:false});setMoving({id:null,from:''});
   await load('You chose to continue on your own from '+result.from+(result.until?' until '+result.until:'')+'. No coach is supervising this programme.');
  };
  // Stop: recorded by the service first (safe to repeat), then removed from this phone.
  const stop=async()=>{
-  const target=stopping;if(!target||busy||parentBusy||!onStop)return;const gen=++generation.current;setBusy(true);setError('');setNotice('');
+  const target=stopping;if(!target||busy||parentBusy||!onStop)return;const gen=++generation.current;setBusy(true);setError('');setNotice('');setRefusal(null);
   let result={continuedFrom:null,continuedUntil:null};
   if(target.continuedFrom){
    try{result=await controller.coachRetainedCancel({id:target.id,confirmed:true});}
-   catch(e){if(gen===generation.current){setBusy(false);setError('Unable to confirm that it stopped. Refresh to check your kept programmes.');}return;}
+   catch(e){if(gen===generation.current){setBusy(false);setRefusal({id:target.id,text:'Unable to confirm that it stopped. Refresh to check your kept programmes.'});}return;}
    if(gen!==generation.current)return;
   }
   try{await onStop({retainedId:target.id,continuedFrom:result.continuedFrom,continuedUntil:result.continuedUntil});}
-  catch{if(gen!==generation.current)return;setStopping(null);await load();setError('It has stopped, but this phone could not update its calendar. Nothing is lost. Try again.');return;}
+  catch{if(gen!==generation.current)return;setStopping(null);await load();setRefusal({id:target.id,text:'It has stopped, but this phone could not update its calendar. Nothing is lost. Try again.'});return;}
   if(gen!==generation.current)return;
   setPlaced(ids=>ids.filter(id=>id!==target.id));if(!result.continuedUntil)setGone(ids=>ids.includes(target.id)?ids:[...ids,target.id]);setStopping(null);
   await load(result.continuedUntil?'Stopped. Your record of training up to '+result.continuedUntil+' is kept.':'Stopped. This programme is no longer on your calendar.');
  };
+ // A refusal is shown inside the programme it is about, beside the control that was used.
+ const refused=p=>refusal?.id===p.id?<p role="alert" style={{...bdy,fontSize:FS.body,color:C.oxide}}>{refusal.text}</p>:null;
  const ending=p=><Note>{p.acceptedAt?'Accepted '+dateOf(p.acceptedAt)+' · ':''}{endedReason[p.reason]||endedReason['link-ended']} on {dateOf(p.endedAt)} · Coach access: none</Note>;
  return <section aria-label="Programmes I keep" style={box}>
   <Lab>Programmes I keep</Lab>
@@ -237,13 +239,15 @@ export function CoachRetainedPanel({controller,refreshKey,today,onApply=null,onS
      <Btn dis={locked||moving.id!==p.id||!moving.from||moving.from===p.continuedFrom} s={{width:'100%',marginTop:8}} on={()=>place(p,moving.id===p.id?moving.from:'',p.continuedUntil,'coachRetainedReschedule')}>MOVE THE START</Btn>
     </div>:null}
     {onStop&&known&&controller.coachRetainedCancel&&!(p.continuedUntil&&p.continuedUntil<day)?<Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>setStopping(p)}>{p.continuedFrom>day?'UNDO THIS CHOICE…':p.continuedUntil===day?'IT ENDS TODAY: UPDATE THIS PHONE…':'STOP FOLLOWING THIS PROGRAMME…'}</Btn>:null}
+    {refused(p)}
    </>
-   :known&&onPhone(p.id)&&onStop?<div style={{marginTop:8}}><Note>You stopped this programme, but it is still on this phone.</Note><Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>setStopping(p)}>REMOVE IT FROM THIS PHONE…</Btn></div>
+   :known&&onPhone(p.id)&&onStop?<div style={{marginTop:8}}><Note>You stopped this programme, but it is still on this phone.</Note><Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>setStopping(p)}>REMOVE IT FROM THIS PHONE…</Btn>{refused(p)}</div>
    :p.remainingVisits>0?<div style={{marginTop:8}}>
      <Note>The coach programme stopped when the link ended. You can choose to follow the rest of it on your own. This is your decision, with no coach supervising it.</Note>
      <label style={{...bdy,display:'block',marginTop:8}}>Continue on my own from<input style={input} type="date" min={day>p.applicableFrom?day:p.applicableFrom} max={p.lastPlannedDate||undefined} value={choice.id===p.id?choice.from:''} onChange={e=>setChoice({id:p.id,from:e.target.value,agreed:choice.id===p.id&&choice.agreed})}/></label>
      <label style={{...bdy,display:'block',marginTop:8,minHeight:44}}><input type="checkbox" checked={choice.id===p.id&&choice.agreed} onChange={e=>setChoice({id:p.id,from:choice.id===p.id?choice.from:'',agreed:e.target.checked})}/> I choose to follow this programme on my own. No coach is supervising it.</label>
      <Btn fill dis={locked||choice.id!==p.id||!choice.agreed||!choice.from} s={{width:'100%',marginTop:8}} on={()=>place(p,choice.id===p.id&&choice.agreed?choice.from:'')}>CONTINUE ON MY OWN</Btn>
+     {refused(p)}
      {clash?.id===p.id&&choice.id===p.id&&choice.agreed&&choice.from===clash.from?<><Note>You can still follow it up to {clash.freeUntil}, the last workout before the other programme starts.</Note><Btn dis={locked} s={{width:'100%',marginTop:8}} on={()=>place(p,clash.from,clash.freeUntil)}>CONTINUE ONLY UNTIL {clash.freeUntil}</Btn></>:null}
     </div>:null}
    {stopping?.id===p.id?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>{!stopping.continuedFrom?'Remove '+(stopping.title||'this programme')+' from this phone’s calendar? Your workout records are not erased.':stopping.continuedFrom>day?'Undo your choice to continue '+(stopping.title||'this programme')+'? It has not started, so nothing is lost.':'Stop following '+(stopping.title||'this programme')+' from tomorrow? Training you have already done keeps its record.'}</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={stop}>CONFIRM STOP</Btn><Btn s={{width:'100%'}} on={()=>setStopping(null)}>CANCEL</Btn></div>:null}
