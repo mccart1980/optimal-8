@@ -74,3 +74,5 @@ For a novice with no equipment and one or two 30-minute visits, the actual norma
 The strict equipment capability marker applies to new manifests and backups, while earlier immutable fixtures remain validated and unchanged. The server uses the same generator as athlete setup; coach acceptance/local activation and digest verification remain required. Source commit identity for newly authored manifests must be advanced to the exact reachable generator commit during publication, never to a detached content hash. No released build or live service is changed.
 
 Audit follow-on: this corrects equipment realism and basic constrained novice movement coverage (part of trunk coverage). The separate coaching review findings on strength placement, progression for small/zero loads, missed-rep response, explicit ramp guidance, aerobic ordering, and combined combat/rest still require independent correction and verification; none is declared solved by this change.
+
+Equipment-confirmed generator source for new coach-authored assignments: `2d24568f3919150065e4b20658aea44bfad4cfbf` (exact reachable commit); earlier assignments retain their original source.
