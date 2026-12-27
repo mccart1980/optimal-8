@@ -19,4 +19,5 @@ it('requires an athlete-confirmed available increment for a small-load recommend
  const card=within(increment.closest('article'));expect(screen.getByText(/Easy marching or walking in a clear space; raise/)).toBeTruthy();expect(card.getByText(/Before work sets: 300s preparation included/)).toBeTruthy();
  fireEvent.click(card.getByRole('button',{name:/LOG .* SETS/}));const prep=card.getByLabelText('Before work sets');expect(within(prep).getByText(/6 easy reps · 90s including recovery/)).toBeTruthy();expect(within(prep).getByText(/Do not log preparation as work sets/)).toBeTruthy();
  expect(l.sessions[s.id].sets).toEqual({});expect(onChange).toHaveBeenCalledTimes(1);
+ fireEvent.click(region.getByRole('button',{name:'SAVE WEIGHT CHANGE'}));await waitFor(()=>expect(onChange).toHaveBeenCalledTimes(2));expect(onChange.mock.calls.at(-1)[0].loadSteps).toEqual({barbell:.5});expect(onChange.mock.calls.at(-1)[0].sessions[s.id].sets).toEqual({});
 });

@@ -20,3 +20,14 @@ it('native account backup restores real candidate ledger atomically with existin
  fail=false;await device.restoreAtomically({st:{},done:{},log:{}},{revision:2},snap);expect(await storage.get(ADAPTIVE_ATHLETE_KEY)).toBeNull();expect(await device.readSafety()).toEqual(snap);expect(await storage.get(ADAPTIVE_DEV_KEY)).toBeTruthy();
  await device.restoreAtomically(snap,{revision:3},await device.snapshot());expect((await device.snapshot()).adaptiveLedger).toEqual(actual);expect((await device.snapshot()).log).toEqual({before:{}});
 });
+
+
+it('remembers actual equipment increments privately across backup, rejects forged preference keys and invalid numbers',async()=>{
+ const {rememberAdaptiveLoadStep,clearAdaptiveLoadStep,loadStepKey}=await import('./adaptive-load-steps.js');
+ const original=make(),ledger=rememberAdaptiveLoadStep(original.ledger,'goblet',1.25);
+ expect(ledger.loadSteps).toEqual({dumbbells:1.25});expect(loadStepKey('incline-db')).toBe('dumbbells');
+ const withStep={...original,ledger};expect(validateAdaptiveBackup(withStep)).toBeTruthy();
+ expect(parseFighterBackup(JSON.stringify({st:{},done:{},log:{},adaptiveLedger:withStep})).adaptiveLedger).toEqual(withStep);
+ expect(original.ledger.loadSteps).toBeUndefined();expect(clearAdaptiveLoadStep(ledger,'chest-row').loadSteps).toEqual({});
+ for(const steps of [{dumbbells:-1},{dumbbells:1.234},{arbitrary:2.5}])expect(()=>validateAdaptiveBackup({...original,ledger:{...original.ledger,loadSteps:steps}})).toThrow();
+});

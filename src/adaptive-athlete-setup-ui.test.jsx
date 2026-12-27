@@ -16,7 +16,7 @@ it('lets an actual athlete select different gym durations and review before savi
  await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));const p=onCommit.mock.calls[0][0].plans[0];expect(p.profile.minutes).toEqual({mon:30,thu:90});expect(p.equipment).toEqual(['dumbbells','bench-adjustable']);
  for(const w of p.weeks)for(const s of w.sessions)expect(s.plannedMinutes).toBeLessThanOrEqual(p.profile.minutes[s.day]);
 });
-it('requires separate acceptance before saving a limited requested power plan',async()=>{
+it('blocks an empty power goal and lets the athlete explicitly choose a balanced foundation',async()=>{
  const onCommit=vi.fn(async()=>({}));render(<AdaptiveAthleteSetup ledger={emptyAdaptiveLedger()} athlete={{age:31,experience:'new'}} today="2026-12-28" onCommit={onCommit}/>);
  fireEvent.click(screen.getByRole('button',{name:'Monday'}));fireEvent.click(screen.getByRole('button',{name:'Thursday'}));
  fireEvent.change(screen.getByLabelText('Main training priority'),{target:{value:'power'}});
@@ -26,11 +26,17 @@ it('requires separate acceptance before saving a limited requested power plan',a
  expect(preview.getByText(/No dedicated explosive power blocks are prescribed/)).toBeTruthy();
  completeHealth();fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));
  expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
- fireEvent.click(preview.getByRole('checkbox',{name:'Accept this plan without dedicated power work'}));
- fireEvent.click(preview.getByRole('button',{name:'CONFIRM PROGRAMME'}));
+ expect(preview.queryByRole('checkbox',{name:'Accept this plan without dedicated power work'})).toBeNull();
+ expect(onCommit).not.toHaveBeenCalled();
+ fireEvent.click(preview.getByRole('button',{name:'CHOOSE BALANCED FOUNDATION'}));
+ fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
+ const balanced=within(screen.getByRole('region',{name:'Your training preview'}));
+ fireEvent.click(balanced.getByRole('checkbox',{name:'Accept this limited training emphasis'}));
+ fireEvent.click(balanced.getByRole('checkbox',{name:/Use this plan from/}));
+ fireEvent.click(balanced.getByRole('button',{name:'CONFIRM PROGRAMME'}));
  await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));
  const plan=onCommit.mock.calls[0][0].plans[0];
- expect(plan.profile.priority).toBe('power');expect(plan.warnings.some(w=>w.includes('No dedicated explosive power blocks'))).toBe(true);
+ expect(plan.profile.priority).toBe('balanced');
  expect(plan.weeks.every(w=>w.sessions.every(s=>s.blocks.every(b=>b.kind!=='power')))).toBe(true);
 });
 

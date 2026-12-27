@@ -17,8 +17,8 @@ export function powerDelivery(plan){
  if(blocks.length&&weeks===loading.length){const trained=plan.profile.experience!=='new',lowSport=lowSportFor(plan.profile),wantsTwo=plan.motionSafetySchema&&trained&&lowSport&&plan.profile.days.length>=4,limited=!!wantsTwo&&exposures.some(x=>x<2);
   return {limited,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks. Recovery weeks intentionally reduce the dose.`+actual+(limited?' Fewer than two distinct sessions fit the current schedule or equipment; review the emphasis.':'')};}
  if(blocks.length)return {limited:true,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks; some loading weeks have no dedicated power. Availability and hard-combat proximity limit this emphasis. Do not add missed work elsewhere.`+actual};
- const gear=plan.equipment||[],ball=gear.includes('medball')&&gear.includes('wall'),jump=plan.profile.experience!=='new'&&gear.includes('space')&&(!plan.motionSafetySchema||gear.includes('landing-ready'));
- const reason=(!ball&&!jump)?(plan.profile.experience==='new'?'For this beginner programme, dedicated power work needs a medicine ball and a suitable wall.':'The chosen equipment does not support the available power exercises.'):'The available training time and workload (including hard-combat proximity) do not leave room for a dedicated power block.';
+ const gear=plan.equipment||[],ball=gear.includes('medball')&&gear.includes('wall'),jump=plan.profile.experience!=='new'&&gear.includes('space')&&(!plan.motionSafetySchema||gear.includes('landing-ready')),fastStand=gear.includes('space')&&gear.includes('fast-stand-ready');
+ const reason=(!ball&&!jump&&!fastStand)?'No medicine ball and a suitable wall, or confirmed pain-free movement ability, was selected for the available power exercises. You can review equipment and ability honestly, start a technique foundation, or choose another emphasis.':'The available training time and workload (including hard-combat proximity) do not leave room for dedicated power work.';
  return {limited:true,blocks:0,weeks:0,text:`No dedicated explosive power blocks are prescribed. ${reason} This plan uses the other suitable training work instead. Change your equipment, time or priority, or knowingly accept this limitation.`};
 }
 export function focusDelivery(plan){
@@ -66,4 +66,11 @@ export function focusDelivery(plan){
  const label={balanced:'Balanced performance',strength:'Strength',physique:'Physique',engine:'Engine / conditioning'}[kind]||'Training';
  const limited=issues.length>0;
  return {kind,limited,stats,text:`${label}: ${limited?issues.join(' ')+' Review these limits, change availability/equipment/priority or knowingly accept this constrained plan. ':''}${stats} These are prescribed exposures, not a guarantee of sufficient performance or physique change. Recovery weeks intentionally reduce the dose.`};
+}
+
+// A limited dose can be honestly reviewed, but an empty chosen goal cannot
+// be confirmed as though it were a power or engine programme.
+export function focusGoalUnavailable(plan){
+ const kind=plan?.profile?.priority;if(!['power','engine'].includes(kind))return false;
+ return !loadingWeeks(plan).some(w=>blocksFor(w).some(b=>kind==='power'?b.kind==='power':['aerobic','interval'].includes(b.kind)));
 }

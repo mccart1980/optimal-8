@@ -119,9 +119,16 @@ export function allocateTrainingWeek(raw){
   const day=p.days[placed.length];remaining.forEach((r,i)=>search([...placed,{...r,day,minutes:p.minutes[day]}],remaining.filter((_,k)=>k!==i)));}
  search([],roles);
  if(p.priority==='power'){const placed=[];best.sessions=best.sessions.map(x=>{if(x.focus!=='power'||x.stress==='easy'||hardCombat(p).some(d=>d===x.day||adjacent(d,x.day)))return x;if(placed.some(d=>adjacent(d,x.day)))return {...x,powerWithheld:true,adjustment:'Consecutive explosive exposure withheld'};placed.push(x.day);return x;});}
+ // One or two gym visits can still include real engine work. Reserve one
+ // suitable long foundation visit rather than inventing a third gym day.
+ // No mixed hard interval prescription under hard or uncertain combat load.
+ if(p.priority==='engine'&&p.days.length<=2&&lowSportFor(p)){
+  const eligible=best.sessions.filter(x=>x.kind.startsWith('full-body')&&x.stress==='hard'&&x.minutes>=45&&p.combat[x.day]!=='moderate').sort((a,b)=>b.minutes-a.minutes||WEEKDAYS.indexOf(a.day)-WEEKDAYS.indexOf(b.day));
+  if(eligible.length)eligible[0].engineMixed=true;
+ }
  const warnings=[];if(unknownSportMinutes(p))warnings.push('Some combat duration is unknown; additional trained high-intensity exposures are not assumed. Enter actual duration if available.');if(denseSportWeek(p))warnings.push('The reported combat schedule is demanding (six or seven moderate/hard days or at least 360 known demanding minutes). Gym intensity is reduced; remaining selected gym slots are recovery-only mobility, not extra training. Schedule a genuinely low-stress day with your sport coach. Do not add missed hard work.');if(p.days.length===1)warnings.push('One gym day is a limited foundation, not the same weekly dose as a multi-day programme.');
  if(best.sessions.some(x=>x.adjustment))warnings.push('Availability or combat workload reduces the gym intensity. Keep the adjusted dose; do not add missed hard work elsewhere.');
- if(p.priority==='engine'&&!best.sessions.some(x=>x.kind==='quality-conditioning'&&x.stress==='hard'))warnings.push('No dedicated hard-interval session is scheduled under these constraints. Review the actual conditioning exposures below.');
+ if(p.priority==='engine'&&!best.sessions.some(x=>x.kind==='quality-conditioning'&&x.stress==='hard'||x.engineMixed))warnings.push('No dedicated hard-interval session is scheduled under these constraints. Review the actual conditioning exposures below.');
  if(p.days.length<=2&&p.days.every(d=>p.minutes[d]===30))warnings.push('Short sessions limit the variety and volume available; preserve warm-up and rest rather than rushing.');
  return {profile:p,sessions:best.sessions,warnings,planningOnly:true};
 }

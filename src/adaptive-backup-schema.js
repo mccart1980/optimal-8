@@ -1,3 +1,4 @@
+import {loadStepPreferenceValid} from './adaptive-load-steps.js';
 import {healthScreenShape} from './adaptive-health-screen.js';
 // Pure versioned training backup validation. No Vite/raw file imports.
 import {adaptiveActiveFrom,adaptivePlanForDate,adaptivePlanIdentity} from './adaptive-plan-identity.js';
@@ -23,6 +24,7 @@ function blocksValid(blocks,plan=null){
   // their historical block identities without retroactive reinterpretation.
   if(e.unloaded===true&&(b.unloaded!==true||b.effort.method!=='quality'||!['quality-only','hold'].includes(b.progression)))fail();
   if(plan?.motionSafetySchema===1&&b.id==='broad-jump'&&!plan.equipment.includes('landing-ready'))fail();
+  if(plan?.noviceBarbellSchema===1&&plan.profile.experience==='new'&&e.gear.some(g=>['barbell','trapbar'].includes(g))&&!plan.equipment.includes('barbell-technique-ready'))fail();
   if(plan?.equipmentSchema===2&&(!exerciseAvailable(e,plan.equipment)||(e.unloaded!==true&&b.unloaded===true)||(['aerobic','interval'].includes(b.kind)&&b.conditioningMode!==conditioningMode(plan.equipment))))fail();
   if(b.sets!==undefined&&(!integer(b.sets,1,10)||!integer(b.restSeconds,60,300)||!(Array.isArray(b.reps)&&b.reps.length===2&&b.reps.every(x=>integer(x,1,100))&&b.reps[0]<=b.reps[1]||integer(b.holdSeconds,1,300)||integer(b.distanceM,1,500))))fail();
   if(plan?.preparationSchema===1&&b.sets!==undefined){
@@ -40,6 +42,7 @@ function blocksValid(blocks,plan=null){
 export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthetic=false}={}){
  if(!obj(ledger)||ledger.schema!==1||!Array.isArray(ledger.plans)||ledger.plans.length>100||!obj(ledger.sessions)||Object.keys(ledger.sessions).length>10000)fail();
  if(ledger.screening!==undefined&&!healthScreenShape(ledger.screening))fail();
+ if(ledger.loadSteps!==undefined&&!loadStepPreferenceValid(ledger.loadSteps))fail();
  if(ledger.checks!==undefined){if(!obj(ledger.checks)||Object.keys(ledger.checks).length>10000)fail();for(const [d,check] of Object.entries(ledger.checks)){if(!date(d)||!obj(check)||!Array.isArray(check.answers)||check.answers.length!==5||check.answers.some(x=>!['y','n'].includes(x))||typeof check.medicalRestriction!=='boolean'||(check.painConcern!==undefined&&typeof check.painConcern!=='boolean')||(check.returningAfterBreak!==undefined&&typeof check.returningAfterBreak!=='boolean')||(check.baseLevel!==undefined&&!['','G','Y','R'].includes(check.baseLevel))||typeof check.cleared!=='boolean'||!['','G','Y','R'].includes(check.level)||check.cleared&&(check.medicalRestriction||check.painConcern===true||check.answers[4]==='y'||!check.level))fail();}}
  const sessions=new Map();let previous=null;
  for(const p of ledger.plans){
@@ -49,6 +52,7 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
   if(p.equipmentSchema!==undefined&&(p.equipmentSchema!==2||!Array.isArray(p.equipment)))fail();
   if(p.motionSafetySchema!==undefined&&p.motionSafetySchema!==1)fail();
   if(p.phasePolicy!==undefined&&p.phasePolicy!==1)fail();
+ if(p.noviceBarbellSchema!==undefined&&p.noviceBarbellSchema!==1)fail();
   if(p.equipment!==undefined&&(!Array.isArray(p.equipment)||new Set(p.equipment).size!==p.equipment.length||p.equipment.some(e=>!equipmentIds.includes(e))))fail();
   if(p.coachSource!==undefined){const c=p.coachSource,uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
    if(syntheticOnly||!obj(c)||Object.keys(c).sort().join(',')!=='assignment,manifestSha256,ref,remoteEffective,remoteId,remoteVersion,sourceCommit,team'||!uuid(c.assignment)||!uuid(c.team)||!/^[-a-zA-Z0-9_]{1,64}$/.test(c.remoteId)||!integer(c.remoteVersion,1,100)||c.ref!==c.remoteId+'-v'+c.remoteVersion||c.remoteEffective!==p.effective||!/^[a-f0-9]{64}$/.test(c.manifestSha256)||!/^[a-f0-9]{40}$/.test(c.sourceCommit)||!date(p.activeFrom)||p.activeFrom<p.effective||p.activeFrom>add(p.effective,83))fail();

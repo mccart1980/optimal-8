@@ -26,7 +26,8 @@ const cues={
 };
 const conditioning={bike:'Use an exercise bike at a controlled pace.',treadmill:'Walk or jog on a treadmill at a comfortable controllable speed.', 'outdoor-route':'Walk or jog on a confirmed safe route.','space':'Use low-impact marching or side steps on clear, non-slip indoor floor; no jumping, running or rapid direction changes.'};
 export function adaptiveCoachingCue(block,catalogue){
- if(block.kind==='aerobic'||block.kind==='interval')return conditioning[block.conditioningMode]||'Use only the confirmed safe conditioning option. Follow this plan’s stated time and effort.';
+ if(block.kind==='interval'){const mode=block.conditioningMode,where={bike:'Ride the exercise bike',treadmill:'Walk or jog on the treadmill', 'outdoor-route':'Walk or jog on the confirmed safe route',space:'March or side-step on the clear non-slip floor'}[mode]||'Use the confirmed safe conditioning option';return where+' at the stated '+(block.effort?.method==='rpe'?block.effort.target+'–'+block.effort.ceiling+'/10 effort':'effort')+'. Keep every round repeatable, not all-out. Follow the prescribed work and recovery; no sprinting.';}
+ if(block.kind==='aerobic')return conditioning[block.conditioningMode]||'Use only the confirmed safe conditioning option. Follow this plan’s stated time and effort.';
  return block.cue||catalogue?.cue||cues[block.id]||'Use the prescribed controlled technique; stop if symptoms or posture worsen.';
 }
 export function adaptiveEffortLabel(block){

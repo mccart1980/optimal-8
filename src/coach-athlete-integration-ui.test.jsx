@@ -88,9 +88,11 @@ it('actual Coach Mode authors and proposes an exact reviewed personalised progra
   const propose=await pane.findByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'});expect(propose).toBeDisabled();
   fireEvent.click(pane.getByText('Preview assigned workouts'));expect(pane.getAllByText(/Preparation included in the planned time/).length).toBeGreaterThan(0);expect(pane.getAllByText(/Easy marching or walking in a clear space; raise/).length).toBeGreaterThan(0);
   expect((await api.coachAssignments(athlete.token)).assignments).toHaveLength(0);
-  const limit=pane.getByRole('checkbox',{name:/I understand the selected focus/});
-  click(/I reviewed this exact programme/);expect(propose).toBeDisabled();fireEvent.click(limit);expect(propose).toBeEnabled();
-  // Any changed constraint invalidates review and digest.
+  expect(pane.queryByRole('checkbox',{name:/I understand the selected focus/})).toBeNull();
+  click(/I reviewed this exact programme/);expect(propose).toBeDisabled();
+  // Any changed constraint invalidates review and digest. A zero power dose
+  // cannot be proposed as power; choose an honest balanced foundation.
+  change('Athlete priority','balanced');
   change('Monday time','45');expect(pane.queryByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'})).toBeNull();
   change('Monday time','30');fireEvent.click(pane.getByRole('button',{name:'PREVIEW PERSONALISED PROGRAMME'}));
   const again=await pane.findByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'});click(/I understand the selected focus/);click(/I reviewed this exact programme/);fireEvent.click(again);

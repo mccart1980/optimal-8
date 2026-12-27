@@ -4,7 +4,7 @@ import {WEEKDAYS,PRIORITIES} from './adaptive-schedule.js';
 import {selectableEquipmentIds,equipmentLabel} from './adaptive-catalog.js';
 import {verifiedCoachManifest} from './coach-manifest-contract.js';
 import {verifyCoachDigest} from './coach-local-activation.js';
-import {focusDelivery} from './adaptive-focus-delivery.js';
+import {focusDelivery,focusGoalUnavailable} from './adaptive-focus-delivery.js';
 import {CoachManifestPreview} from './coach-manifest-preview-ui.jsx';
 const dayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const priorityNames={balanced:'Balanced performance',strength:'Strength',power:'Explosive power',engine:'Engine / conditioning',physique:'Physique'};
@@ -35,7 +35,7 @@ export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:ath
   finally{if(gen===generation.current)setPreviewBusy(false);}
  };
  const propose=async()=>{
-  if(disabled||!draft||!confirm||(draft.limited&&!acceptLimited))return;
+  if(disabled||!draft||!confirm||focusGoalUnavailable(draft.plan.manifest)||(draft.limited&&!acceptLimited))return;
   if(JSON.stringify(draft.constraints)!==JSON.stringify(constraints())){setDraft(null);setConfirm(false);setNotice('Inputs changed. Preview again.');return;}
   const result=await onPropose({team,athlete,constraints:draft.constraints,reviewedDigest:draft.plan.manifestSha256,confirmed:true,acceptLimited});
   if(result){setDraft(null);setConfirm(false);setAcceptLimited(false);setNotice('The exact reviewed programme was proposed. The athlete must accept it.');setOpened(false);}
@@ -66,9 +66,9 @@ export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:ath
  </fieldset>
  <Btn fill dis={disabled||!ready||days.length>6} s={{width:'100%',marginTop:10}} on={preview}>{previewBusy?'PREPARING PROGRAMME…':'PREVIEW PERSONALISED PROGRAMME'}</Btn>
  {draft?<div style={{marginTop:12}}><Lab>Review exact prescription</Lab><Note>Starts {draft.plan.effective}. No assignment is saved yet.</Note>{draft.plan.manifest.warnings.filter(w=>w!==focusDelivery(draft.plan.manifest)?.text).map(w=><Note key={w}>{w}</Note>)}<CoachManifestPreview plan={draft.plan}/>
- {draft.limited?<label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={acceptLimited} onChange={e=>setAcceptLimited(e.target.checked)}/>I understand the selected focus cannot be fully delivered and accept this limited plan</label>:null}
+ {focusGoalUnavailable(draft.plan.manifest)?<p role="alert">This power or engine goal contains no matching training. Change the constraints or choose a balanced foundation before proposing.</p>:null}{draft.limited&&!focusGoalUnavailable(draft.plan.manifest)?<label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={acceptLimited} onChange={e=>setAcceptLimited(e.target.checked)}/>I understand the selected focus cannot be fully delivered and accept this limited plan</label>:null}
  <label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>I reviewed this exact programme and want to propose it to {athleteLabel}.</label>
- <Btn fill dis={disabled||!confirm||(draft.limited&&!acceptLimited)} s={{width:'100%'}} on={propose}>PROPOSE REVIEWED PROGRAMME</Btn>
+ <Btn fill dis={disabled||!confirm||focusGoalUnavailable(draft.plan.manifest)||(draft.limited&&!acceptLimited)} s={{width:'100%'}} on={propose}>PROPOSE REVIEWED PROGRAMME</Btn>
  </div>:null}
  </div>:null}
  {notice?<div role="status"><Note>{notice}</Note></div>:null}

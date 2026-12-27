@@ -4,6 +4,7 @@ import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {verifiedCoachManifest} from '../src/coach-manifest-contract.js';
 import {buildCoachDraft} from './coach-authoring.mjs';
+import {focusGoalUnavailable} from '../src/adaptive-focus-delivery.js';
 const fixture=JSON.parse(readFileSync(new URL('./coach-plan-fixtures.json',import.meta.url),'utf8'));
 const fullFixture=JSON.parse(readFileSync(new URL('./coach-full-manifests.json',import.meta.url),'utf8'));
 if(!fixture.syntheticOnly||!fullFixture.syntheticOnly)throw Error('Only fictional plans are registered in this development service');
@@ -152,7 +153,7 @@ export function createLocalCoachDomain(db,now=Date.now){
    return {week:b.week,today,nutritionGranted,assignments:sharedAssignments,days};
   },
   previewAdaptive(actor,b){return coachDraft(actor,b);},
-  proposeAdaptive(actor,b){return atomic(()=>{const {plan,limited}=coachDraft(actor,b,true);valid(b.confirmed===true&&(!limited||b.acceptLimited===true),400,'Review the exact programme and accept any focus limitation before proposing');valid(b.reviewedDigest===plan.manifestSha256,409,'The reviewed programme changed. Preview again before proposing.');return persistAssignment(actor,b,plan,plan.sourceCommit);});},
+  proposeAdaptive(actor,b){return atomic(()=>{const {plan,limited}=coachDraft(actor,b,true);valid(b.confirmed===true&&(!limited||b.acceptLimited===true),400,'Review the exact programme and accept any focus limitation before proposing');valid(b.reviewedDigest===plan.manifestSha256,409,'The reviewed programme changed. Preview again before proposing.');valid(!focusGoalUnavailable(plan.manifest),400,'The chosen power or engine goal has no matching work. Change the constraints or choose a balanced foundation.');return persistAssignment(actor,b,plan,plan.sourceCommit);});},
   assign(actor,b){teamFor(actor,b.team);memberFor(b.team,b.athlete);requireAdult(b.athlete);const plan=catalogue.get(b.planRef);valid(plan&&date(b.effective)&&b.effective===plan.effective,400,'Choose a registered programme and its exact effective date');valid(Object.keys(b).every(k=>['team','athlete','planRef','effective'].includes(k)),400,'Only a registered programme can be assigned');return atomic(()=>persistAssignment(actor,b,plan,sourceFor(plan)));},
   assignments(actor){if(!adultAccount(actor))return {assignments:[],choices:[]};return {assignments:q('SELECT id,team,plan_ref AS planRef,effective,accepted FROM coach_assignments WHERE athlete=? ORDER BY effective,id').all(actor).map(a=>({...a,plan:snapshot(a.id)})),choices:q('SELECT effective,assignment FROM coach_active_choices WHERE athlete=? ORDER BY effective').all(actor)};},
   acceptAssignment(actor,b){valid(b.accept===true,400,'The athlete must accept this assignment');return atomic(()=>{const a=assignmentFor(b.assignment,actor);requireAdult(actor);valid(a.accepted==null,409,'Assignment already accepted');valid(snapshot(a.id),409,'This legacy reference has no registered prescription');q('UPDATE coach_assignments SET accepted=? WHERE id=?').run(now(),a.id);audit(a.team,actor,'assignment-accepted');remember(a.team,actor,actor,'assignment-accepted',planDetail(snapshot(a.id)));return {id:a.id,status:'accepted'};});},

@@ -34,8 +34,8 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  expect(preview.getByText(/No dedicated explosive power blocks are prescribed/)).toBeTruthy();
  completeHealth();fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));
  expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
- fireEvent.click(preview.getByRole('checkbox',{name:'Accept this plan without dedicated power work'}));
- expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeEnabled();
+ expect(preview.queryByRole('checkbox',{name:'Accept this plan without dedicated power work'})).toBeNull();
+ expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.click(preview.getByRole('button',{name:'EDIT EQUIPMENT OR PRIORITY'}));
  expect(setup.queryByRole('region',{name:'Your training preview'})).toBeNull();
  fireEvent.click(setup.getByRole('button',{name:'CUSTOMISE EQUIPMENT'}));
