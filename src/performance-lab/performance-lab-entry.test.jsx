@@ -23,7 +23,17 @@ it('the production/default settings do not expose the new diagnostic or scan for
 it('actual flagged native Measurements lets an athlete see a live diagnostic without changing past records',async()=>{
  const idle={phase:'idle',devices:[],selectedId:null,connectionId:null},discovered={...idle,phase:'scan-finished',devices:[{id:'h10-test',name:'Polar H10 fixture'}]},connected={...discovered,phase:'connected',selectedId:'h10-test',connectionId:'test-1'},handlers={};
  fixture.sensor={addListener:vi.fn(async(e,h)=>{handlers[e]=h;return {remove:async()=>{}}}),status:vi.fn(async()=>idle),scan:vi.fn(async()=>discovered),connect:vi.fn(async()=>connected),close:vi.fn(async()=>idle)};
- const {disk,morning,log}=await boot(true);const panel=within(await screen.findByRole('region',{name:'Performance Lab heart-rate diagnostic'}));
+ const {disk,morning,log}=await boot(true);const sources=within(await screen.findByRole('region',{name:'Performance Lab source settings'}));
+ expect(sources.getByRole('radio',{name:'Chest strap'})).not.toBeChecked();
+ expect(screen.queryByRole('region',{name:'Performance Lab heart-rate diagnostic'})).toBeNull();
+ fireEvent.click(sources.getByRole('radio',{name:'Apple Watch'}));
+ expect(sources.getByText(/Live Watch connection is not yet available/)).toBeTruthy();
+ expect(fixture.sensor.scan).not.toHaveBeenCalled();expect(screen.queryByRole('region',{name:'Performance Lab heart-rate diagnostic'})).toBeNull();
+ fireEvent.click(sources.getByRole('radio',{name:'Apple Watch on wrist'}));
+ fireEvent.click(sources.getByRole('radio',{name:'Chest strap'}));
+ expect(sources.getByRole('radio',{name:'Apple Watch on wrist'})).toBeChecked();
+ await waitFor(()=>expect(JSON.parse(disk['o8s-settings']).performanceSource).toEqual({heartRate:'chest-strap',motion:'apple-watch'}));
+ const panel=within(await screen.findByRole('region',{name:'Performance Lab heart-rate diagnostic'}));
  await waitFor(()=>expect(panel.getByRole('button',{name:'FIND HEART-RATE SENSOR'})).toBeEnabled());
  expect(fixture.sensor.scan).not.toHaveBeenCalled();
  fireEvent.click(panel.getByRole('button',{name:'FIND HEART-RATE SENSOR'}));fireEvent.click(await panel.findByRole('button',{name:'CONNECT Polar H10 fixture'}));await panel.findByText('Connected');
@@ -40,6 +50,10 @@ it('actual flagged native Measurements lets an athlete see a live diagnostic wit
  act(()=>handlers.packet(packet(363)));
  expect(panel.getByText('A gap interrupted the recording.')).toBeTruthy();
  expect(panel.queryByText(/Reference capture complete/)).toBeNull();
+ fireEvent.click(sources.getByRole('radio',{name:'Apple Watch'}));
+ await waitFor(()=>expect(screen.queryByRole('region',{name:'Performance Lab heart-rate diagnostic'})).toBeNull());
+ expect(fixture.sensor.close).toHaveBeenCalled();
+ expect(sources.getByRole('radio',{name:'Apple Watch on wrist'})).toBeChecked();
  expect(JSON.parse(disk['o8s-morning'])).toEqual(morning);expect(JSON.parse(disk['o8s-log'])).toEqual(log);
  fireEvent.click(within(visibleTabs()).getByRole('button',{name:'Today'}));
  await waitFor(()=>expect(screen.queryByRole('region',{name:'Performance Lab heart-rate diagnostic'})).toBeNull());
