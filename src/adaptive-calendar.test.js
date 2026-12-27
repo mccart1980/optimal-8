@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest';
 import {emptyAdaptiveLedger,appendAdaptivePlan,beginAdaptiveSession} from './adaptive-ledger.js';
-import {adaptiveCalendarDay,adaptiveCalendarWeek} from './adaptive-calendar.js';
+import {adaptiveCalendarDay,adaptiveCalendarWeek,adaptiveUpcomingPlan} from './adaptive-calendar.js';
 const input={id:'fixture-athlete',version:1,start:'2026-12-28',age:30,days:['mon','thu'],minutes:{mon:30,thu:60},priority:'engine',experience:'some',equipment:['dumbbells','bench','space'],combat:{mon:'light',wed:'hard'}};
 const plan=()=>appendAdaptivePlan(emptyAdaptiveLedger(),input,{today:'2026-12-27',confirmed:true});
 it('uses one exact date/version for workout history, sport days and fuel classification without calling unplanned days rest',()=>{
@@ -18,4 +18,12 @@ it('uses one exact date/version for workout history, sport days and fuel classif
  expect(adaptiveCalendarDay(l,'2027-03-29')).toMatchObject({status:'programme-ended',trainingType:null,fuelDay:null});
  expect(()=>adaptiveCalendarWeek(l,'2026-12-30')).toThrow(/Monday/);
  expect(()=>adaptiveCalendarDay(l,'2026-02-30')).toThrow(/date/);
+});
+
+it('previews the first upcoming calendar without inventing a session, fuel day or record for today',()=>{
+ const ledger=plan(),up=adaptiveUpcomingPlan(ledger,'2026-12-27');
+ expect(up.start).toBe('2026-12-28');expect(up.firstGym.date).toBe('2026-12-28');
+ expect(up.days.map(x=>x.trainingType)).toEqual(['gym-and-sport','rest','sport','gym','rest','rest','rest']);
+ expect(adaptiveCalendarDay(ledger,'2026-12-27')).toMatchObject({status:'unplanned',session:null,fuelDay:null,record:null});
+ expect(adaptiveUpcomingPlan(ledger,'2026-12-28')).toBeNull();
 });

@@ -5,7 +5,7 @@ import {adaptiveActiveFrom} from './adaptive-plan-identity.js';
 import {createAdaptivePrescription} from './adaptive-prescription.js';
 import {powerDelivery} from './adaptive-focus-delivery.js';
 import {appendAdaptivePlan,stopAdaptiveSession} from './adaptive-ledger.js';
-import {adaptiveCalendarDay,adaptiveCalendarWeek} from './adaptive-calendar.js';
+import {adaptiveCalendarDay,adaptiveCalendarWeek,adaptiveUpcomingPlan} from './adaptive-calendar.js';
 import {createAdaptiveAthleteStore} from './adaptive-storage.js';
 import {ADAPTIVE_ATHLETE_KEY} from './adaptive-backup-schema.js';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
@@ -77,16 +77,18 @@ export function AdaptiveAthleteToday({ledger,today,athlete,headHold,campHold,fla
  const effective=withRhr(answers,q),adult=Number.isInteger(athlete?.age)&&athlete.age>=18;
  const gate=resolveAthleteGate({ledger,date:today,answers:effective,medicalRestriction:restriction,headHold,campHold,adult,flag});
  const confirmed=saved&&saved.cleared===gate.cleared&&saved.level===gate.level&&saved.medicalRestriction===restriction&&saved.answers.every((x,i)=>x===effective[i]);
+ const upcoming=['unplanned','programme-ended','coach-ended'].includes(day.status)?adaptiveUpcomingPlan(ledger,today):null;
  const actualGate=confirmed?gate:{cleared:false,level:'',reason:'Complete and save your readiness check first.'};
  const confirmCheck=async()=>{try{await onCommit(saveAthleteCheck(ledger,today,effective,restriction,gate));setError('');}catch(e){setError(e.message);}};
  const questions=[...CAMP_DAILY_CHECK.q,CHECK_ILL_Q];if(!q)questions[0]='Does ordinary movement feel unusually taxing today?';
  return <section style={stack} aria-label="Your flexible training day"><h2>{dateLabel(today)}</h2><p>{kind[day.trainingType]|| (day.status==='unplanned'?'Your new programme has not started yet.':day.status==='coach-ended'?'Your coach assignment has ended. Your training records are kept; choose your next plan.':'Your programme has ended.')}</p>
+ {upcoming?<section aria-label="Upcoming programme preview" style={{background:C.raise,borderRadius:RAD.s,padding:12}}><h3>Programme starts {dateLabel(upcoming.start)}</h3><p>{upcoming.firstGym?'First gym workout: '+dateLabel(upcoming.firstGym.date)+'.':'No gym workout in the first seven days of this programme.'} This is a preview; today is not a scheduled workout.</p>{upcoming.days.map(d=><p key={d.date}>{dateLabel(d.date)} · {kind[d.trainingType]||'Not scheduled'}{d.session?' · '+d.session.plannedMinutes+' min':''}</p>)}</section>:null}
  {day.session&&<><p>{day.session.plannedMinutes} minutes · {day.session.blocks.length} training blocks</p>
  <fieldset style={stack}><legend>Readiness before training</legend>{questions.map((x,i)=><div key={i}><strong>{x}</strong><div style={{display:'flex',gap:8}}>{['y','n'].map(v=><button key={v} type="button" aria-label={x+' '+(v==='y'?'Yes':'No')} aria-pressed={effective[i]===v} style={{...input,background:effective[i]===v?soft(C.accent):C.raise}} disabled={i===0&&!!q} onClick={()=>setAnswers(a=>Array.from({length:5},(_,j)=>j===i?v:a[j]||''))}>{v==='y'?'Yes':'No'}</button>)}</div></div>)}
  <label>Any current medical restriction, injury preventing training, or unresolved head symptoms?<select style={input} value={restriction===null?'':restriction?'yes':'no'} onChange={e=>setRestriction(e.target.value===''?null:e.target.value==='yes')}><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select></label>
  <button type="button" style={primary} disabled={busy||effective.length!==5||effective.some(x=>!['y','n'].includes(x))||restriction===null} onClick={confirmCheck}>SAVE READINESS CHECK</button><p role="status">{confirmed?gate.reason:'Save your check before training.'}</p></fieldset>
  <button type="button" style={input} onClick={()=>setShow(v=>!v)}>{show?'CLOSE WORKOUT':'OPEN WORKOUT'}</button>{show&&<AdaptiveWorkoutPanel ledger={ledger} session={day.session} athleteGate={actualGate} today={today} onChange={onCommit} saveBusy={busy} onRest={onRest} onClock={onClock} onCancelClock={onCancelClock} onClose={()=>setShow(false)}/>}</>}
- {view==='today'&&day.plan?<section aria-label="Your training week">{adaptiveCalendarWeek(ledger,mondayOf(today)).map(d=><p key={d.date}>{dateLabel(d.date)} · {kind[d.trainingType]||d.status}</p>)}</section>:null}
+ {view==='today'&&day.plan&&!upcoming?<section aria-label="Your training week">{adaptiveCalendarWeek(ledger,mondayOf(today)).map(d=><p key={d.date}>{dateLabel(d.date)} · {kind[d.trainingType]||d.status}</p>)}</section>:null}
  <button type="button" style={input} onClick={openSetup}>CHANGE FUTURE TRAINING PLAN</button>{error&&<p role="alert">{error}</p>}
  </section>;
 }

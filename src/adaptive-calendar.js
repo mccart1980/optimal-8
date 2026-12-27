@@ -2,6 +2,7 @@
 // No health readings, dietary prescription or scheduled wall-clock time is
 // invented. A fight/sport day is not a rest day just because gym isn't booked.
 import {adaptiveDay} from './adaptive-ledger.js';
+import {adaptiveActiveFrom} from './adaptive-plan-identity.js';
 import {WEEKDAYS} from './adaptive-schedule.js';
 const plus=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 export function adaptiveCalendarDay(ledger,date){
@@ -22,4 +23,14 @@ export function adaptiveCalendarWeek(ledger,monday){
  adaptiveDay(ledger,monday);
  if(new Date(monday+'T12:00:00Z').getUTCDay()!==1)throw Error('Choose a Monday to view a training week.');
  return Array.from({length:7},(_,i)=>adaptiveCalendarDay(ledger,plus(monday,i)));
+}
+
+// A preview only: a future date is never treated as today's session or fuel day.
+export function adaptiveUpcomingPlan(ledger,today){
+ adaptiveDay(ledger,today);
+ const next=[...ledger.plans].filter(p=>adaptiveActiveFrom(p)>today&&(!p.coachEndedFrom||p.coachEndedFrom>adaptiveActiveFrom(p))).sort((a,b)=>adaptiveActiveFrom(a).localeCompare(adaptiveActiveFrom(b)))[0];
+ if(!next)return null;
+ const start=adaptiveActiveFrom(next),days=Array.from({length:7},(_,i)=>adaptiveCalendarDay(ledger,plus(start,i)));
+ const firstGym=days.find(d=>d.session)||null;
+ return {start,days,firstGym};
 }

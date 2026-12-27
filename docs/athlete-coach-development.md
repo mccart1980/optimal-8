@@ -20,3 +20,6 @@ With the native adaptive development flag enabled, the athlete's goal screen now
 
 ### Honest requested power emphasis
 The allocator's intended focus is not evidence of work delivered. The plan review now counts actual dedicated power blocks across the generated weeks. If none fit, it discloses the limitation and reason, gives a direct edit route, and requires a separate acknowledgement before saving the alternative. The same derived warning is visible outside the collapsed coach-manifest preview. The reproduced novice two-day fixture with hard Tuesday sport and dumbbells/bench has no dedicated power blocks; adding a medicine ball and suitable wall prescribes nine blocks across nine weeks, with no extra work during recovery weeks or change to the time/fatigue safeguards. This is a programming disclosure, not a guarantee of performance or blanket coaching validation.
+
+### Before the programme starts
+Today and Train can now preview the true upcoming activation date and first seven dated days when there is no current plan/session (including between programmes). They do not offer an early workout, readiness logging or a fabricated nutrition classification. A separate upcoming preview uses the same calendar projection and preserves previous records. The power-disclosure regression passed on the previous integrated commit. 
