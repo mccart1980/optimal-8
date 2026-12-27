@@ -122,3 +122,15 @@ it('does not offer continuing when the app cannot apply it, and deletes a kept c
  expect(screen.getByText(/No kept programmes\./)).toBeTruthy();
  expect(controller.coachRetainedContinue).not.toHaveBeenCalled();
 });
+
+it('keeps both panels shut while the Coach Mode screen is still loading or saving',()=>{
+ const controller={coachSharingMine:vi.fn(),coachRetainedMine:vi.fn()};
+ const {rerender}=render(<><CoachSharingPanel controller={controller} parentBusy/><CoachRetainedPanel controller={controller} today="2026-12-28" parentBusy/></>);
+ expect(screen.getByRole('button',{name:'SEE WHAT I SHARE'})).toBeDisabled();
+ expect(screen.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'})).toBeDisabled();
+ fireEvent.click(screen.getByRole('button',{name:'SEE WHAT I SHARE'}));fireEvent.click(screen.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'}));
+ expect(controller.coachSharingMine).not.toHaveBeenCalled();expect(controller.coachRetainedMine).not.toHaveBeenCalled();
+ rerender(<><CoachSharingPanel controller={controller} parentBusy={false}/><CoachRetainedPanel controller={controller} today="2026-12-28" parentBusy={false}/></>);
+ expect(screen.getByRole('button',{name:'SEE WHAT I SHARE'})).toBeEnabled();
+ expect(screen.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'})).toBeEnabled();
+});

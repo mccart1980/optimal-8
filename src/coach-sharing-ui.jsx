@@ -14,9 +14,11 @@ const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
 export const endedReason={'athlete-left':'You left the team','coach-removed':'The coach removed you from the team','coach-account-deleted':'The coach closed their account','link-ended':'The coaching link ended'};
 const resultDetail={'set-counts':'sets done only','exercise-totals':'sets, total reps and top weight per exercise'};
 
-export function CoachSharingPanel({controller,refreshKey}){
+// parentBusy: the Coach Mode screen is still loading or saving. Opening or
+// acting then would be closed again by its refresh, so the buttons wait.
+export function CoachSharingPanel({controller,refreshKey,parentBusy=false}){
  const [open,setOpen]=useState(false),[data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState(null);
- const generation=useRef(0);
+ const generation=useRef(0),locked=busy||parentBusy;
  const reset=()=>{generation.current++;setOpen(false);setData(null);setBusy(false);setError('');setNotice('');setConfirm(null);};
  useEffect(()=>{reset();return()=>{generation.current++;};},[controller,refreshKey]);
  const load=async(message='')=>{
@@ -34,7 +36,7 @@ export function CoachSharingPanel({controller,refreshKey}){
  return <section aria-label="What I share with coaches" style={box}>
   <Lab>What I share</Lab>
   <Note>What each connected coach can see right now. Nothing changes unless you choose it here.</Note>
-  {!open?<Btn s={{width:'100%'}} on={()=>{setOpen(true);load();}}>SEE WHAT I SHARE</Btn>:<>
+  {!open?<Btn dis={parentBusy} s={{width:'100%'}} on={()=>{setOpen(true);load();}}>SEE WHAT I SHARE</Btn>:<>
   <Btn s={{width:'100%'}} on={reset}>HIDE WHAT I SHARE</Btn>
   {busy?<Note>Checking what is shared…</Note>:null}{error?<p role="alert" style={{...bdy,fontSize:FS.body,color:C.oxide}}>{error}</p>:null}{notice?<p role="status" style={{...bdy,fontSize:FS.body,color:C.chalk}}>{notice}</p>:null}
   {data?<>
@@ -46,10 +48,10 @@ export function CoachSharingPanel({controller,refreshKey}){
     <Note>Workouts marked done: {see.completions}.</Note>
     <Note>Workout results shared: {see.results.length}{see.results.length?' — '+see.results.map(r=>r.date+' ('+(resultDetail[r.detail]||r.detail)+')').join('; '):''}.</Note>
     <Note>Food targets: {see.nutrition.active?'shared since '+dateOf(see.nutrition.since)+' ('+plural(see.nutrition.targets,'target')+', '+plural(see.nutrition.checkins,'check-in')+'). Manage them under nutrition sharing.':'not shared'}</Note>
-    {see.results.length?<Btn c={C.oxide} dis={busy} s={{width:'100%',marginTop:8}} on={()=>setConfirm({team:t.team,name:t.name,scopes:['results'],label:'your shared workout results'})}>WITHDRAW SHARED RESULTS…</Btn>:null}
-    {see.completions?<Btn c={C.oxide} dis={busy} s={{width:'100%',marginTop:8}} on={()=>setConfirm({team:t.team,name:t.name,scopes:['completions'],label:'your done marks'})}>WITHDRAW DONE MARKS…</Btn>:null}
+    {see.results.length?<Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>setConfirm({team:t.team,name:t.name,scopes:['results'],label:'your shared workout results'})}>WITHDRAW SHARED RESULTS…</Btn>:null}
+    {see.completions?<Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>setConfirm({team:t.team,name:t.name,scopes:['completions'],label:'your done marks'})}>WITHDRAW DONE MARKS…</Btn>:null}
    </article>;})}
-   {confirm?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>Withdraw {confirm.label} from {confirm.name}? You stay on the team and your own training records are not erased.</Note><Btn c={C.oxide} fill dis={busy} s={{width:'100%',marginBottom:8}} on={withdraw}>CONFIRM WITHDRAW</Btn><Btn s={{width:'100%'}} on={()=>setConfirm(null)}>CANCEL</Btn></div>:null}
+   {confirm?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>Withdraw {confirm.label} from {confirm.name}? You stay on the team and your own training records are not erased.</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={withdraw}>CONFIRM WITHDRAW</Btn><Btn s={{width:'100%'}} on={()=>setConfirm(null)}>CANCEL</Btn></div>:null}
    {data.pendingInvitations?<Note>{plural(data.pendingInvitations,'invitation')} waiting. Nothing is shared until you accept one.</Note>:null}
    {data.ended.map(e=><Note key={e.relationship}>Former team · {endedReason[e.reason]||endedReason['link-ended']} on {dateOf(e.endedAt)} · {plural(e.plansKept,'programme')} kept · Coach access: none.</Note>)}
    <Note>Never shared with any coach: {data.neverShared.join(', ')}.</Note>
@@ -60,10 +62,10 @@ export function CoachSharingPanel({controller,refreshKey}){
 
 // onApply is the integration point for putting a kept programme back on the
 // training calendar. Without it the choice to continue is not offered.
-export function CoachRetainedPanel({controller,refreshKey,today,onApply=null}){
+export function CoachRetainedPanel({controller,refreshKey,today,onApply=null,parentBusy=false}){
  const [open,setOpen]=useState(false),[plans,setPlans]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [viewing,setViewing]=useState(null),[removing,setRemoving]=useState(null),[choice,setChoice]=useState({id:null,from:'',agreed:false});
- const generation=useRef(0);
+ const generation=useRef(0),locked=busy||parentBusy;
  const reset=()=>{generation.current++;setOpen(false);setPlans(null);setBusy(false);setError('');setNotice('');setViewing(null);setRemoving(null);setChoice({id:null,from:'',agreed:false});};
  useEffect(()=>{reset();return()=>{generation.current++;};},[controller,refreshKey]);
  const day=today||new Date().toLocaleDateString('en-CA');
@@ -95,7 +97,7 @@ export function CoachRetainedPanel({controller,refreshKey,today,onApply=null}){
  return <section aria-label="Programmes I keep" style={box}>
   <Lab>Programmes I keep</Lab>
   <Note>Programmes you accepted from a coach whose link has since ended. They are your own private record. No coach can see or change them.</Note>
-  {!open?<Btn s={{width:'100%'}} on={()=>{setOpen(true);load();}}>SHOW PROGRAMMES I KEEP</Btn>:<>
+  {!open?<Btn dis={parentBusy} s={{width:'100%'}} on={()=>{setOpen(true);load();}}>SHOW PROGRAMMES I KEEP</Btn>:<>
   <Btn s={{width:'100%'}} on={reset}>HIDE PROGRAMMES I KEEP</Btn>
   {busy?<Note>Loading your kept programmes…</Note>:null}{error?<p role="alert" style={{...bdy,fontSize:FS.body,color:C.oxide}}>{error}</p>:null}{notice?<p role="status" style={{...bdy,fontSize:FS.body,color:C.chalk}}>{notice}</p>:null}
   {plans&&!plans.length?<Note>No kept programmes. A programme from a live coach link is shown with your connected team.</Note>:null}
@@ -104,17 +106,17 @@ export function CoachRetainedPanel({controller,refreshKey,today,onApply=null}){
    <Note>{p.priority} · {plural(p.sessionCount,'visit')} · {p.effective} to {p.lastPlannedDate||'—'} · {p.remainingVisits} still to come</Note>
    <Note>Accepted {dateOf(p.acceptedAt)} · {endedReason[p.reason]||endedReason['link-ended']} on {dateOf(p.endedAt)} · Coach access: none</Note>
    {p.continuedFrom?<Note>You chose to continue this on your own from {p.continuedFrom}.</Note>:null}
-   <Btn dis={busy} s={{width:'100%',marginTop:8}} on={()=>view(p.id)}>{viewing?.id===p.id?'HIDE PLAN':'VIEW PLAN'}</Btn>
+   <Btn dis={locked} s={{width:'100%',marginTop:8}} on={()=>view(p.id)}>{viewing?.id===p.id?'HIDE PLAN':'VIEW PLAN'}</Btn>
    {viewing?.id===p.id?<CoachManifestPreview plan={viewing.plan}/>:null}
    {!p.continuedFrom&&p.remainingVisits>0?(onApply?<div style={{marginTop:8}}>
      <Note>The coach programme stopped when the link ended. You can choose to follow the rest of it on your own. This is your decision, with no coach supervising it.</Note>
      <label style={{...bdy,display:'block',marginTop:8}}>Continue on my own from<input style={input} type="date" min={day} max={p.lastPlannedDate||undefined} value={choice.id===p.id?choice.from:''} onChange={e=>setChoice({id:p.id,from:e.target.value,agreed:choice.id===p.id&&choice.agreed})}/></label>
      <label style={{...bdy,display:'block',marginTop:8,minHeight:44}}><input type="checkbox" checked={choice.id===p.id&&choice.agreed} onChange={e=>setChoice({id:p.id,from:choice.id===p.id?choice.from:'',agreed:e.target.checked})}/> I choose to follow this programme on my own. No coach is supervising it.</label>
-     <Btn fill dis={busy||choice.id!==p.id||!choice.agreed||!choice.from} s={{width:'100%',marginTop:8}} on={()=>carryOn(p)}>CONTINUE ON MY OWN</Btn>
+     <Btn fill dis={locked||choice.id!==p.id||!choice.agreed||!choice.from} s={{width:'100%',marginTop:8}} on={()=>carryOn(p)}>CONTINUE ON MY OWN</Btn>
     </div>:<Note>Continuing a kept programme on your own is not switched on in this build.</Note>):null}
-   <Btn c={C.oxide} dis={busy} s={{width:'100%',marginTop:8}} on={()=>setRemoving(p)}>DELETE MY COPY…</Btn>
+   <Btn c={C.oxide} dis={locked} s={{width:'100%',marginTop:8}} on={()=>setRemoving(p)}>DELETE MY COPY…</Btn>
   </article>)}
-  {removing?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>Permanently delete your kept copy of {removing.title||'this programme'}? This cannot be undone. Your workout records are not erased.</Note><Btn c={C.oxide} fill dis={busy} s={{width:'100%',marginBottom:8}} on={remove}>CONFIRM DELETE</Btn><Btn s={{width:'100%'}} on={()=>setRemoving(null)}>CANCEL</Btn></div>:null}
+  {removing?<div style={{...box,borderColor:C.oxide,marginTop:10}}><Note>Permanently delete your kept copy of {removing.title||'this programme'}? This cannot be undone. Your workout records are not erased.</Note><Btn c={C.oxide} fill dis={locked} s={{width:'100%',marginBottom:8}} on={remove}>CONFIRM DELETE</Btn><Btn s={{width:'100%'}} on={()=>setRemoving(null)}>CANCEL</Btn></div>:null}
   </>}
  </section>;
 }

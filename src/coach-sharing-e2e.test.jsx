@@ -112,7 +112,9 @@ it('same app: the real Coach Mode screen shows what is shared, then after the co
   await waitFor(()=>expect(m.getByRole('button',{name:'ATHLETE'})).toBeEnabled(),{timeout:5000});fireEvent.click(m.getByRole('button',{name:'ATHLETE'}));
 
   // Live link: the athlete reads what the coach can see, through the real controller.
-  fireEvent.click(await m.findByRole('button',{name:'SEE WHAT I SHARE'},{timeout:5000}));
+  // The panels wait until the screen has finished loading, so a refresh cannot close them mid-read.
+  await m.findByRole('button',{name:'SEE WHAT I SHARE'},{timeout:5000});await waitFor(()=>expect(m.getByRole('button',{name:'SEE WHAT I SHARE'})).toBeEnabled(),{timeout:5000});
+  fireEvent.click(m.getByRole('button',{name:'SEE WHAT I SHARE'}));
   expect(await m.findByText(/Programmes: 1 accepted, 0 waiting for your decision/,{},{timeout:5000})).toBeTruthy();
   expect(m.getByText(/Never shared with any coach: individual sets/)).toBeTruthy();
   fireEvent.click(m.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'}));
@@ -121,7 +123,7 @@ it('same app: the real Coach Mode screen shows what is shared, then after the co
   // The coach removes the athlete. After a refresh the programme is listed as kept.
   await api.coachRevoke(coach.token,team.id,athlete.id);
   fireEvent.click(m.getByRole('button',{name:'REFRESH ACCESS'}));
-  await m.findByRole('button',{name:'SHOW PROGRAMMES I KEEP'},{timeout:5000});await waitFor(()=>expect(m.getByRole('button',{name:'REFRESH ACCESS'})).toBeEnabled(),{timeout:5000});
+  await m.findByRole('button',{name:'SHOW PROGRAMMES I KEEP'},{timeout:5000});await waitFor(()=>expect(m.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'})).toBeEnabled(),{timeout:5000});
   fireEvent.click(m.getByRole('button',{name:'SHOW PROGRAMMES I KEEP'}));
   expect(await m.findByText(/The coach removed you from the team on .* · Coach access: none/,{},{timeout:5000})).toBeTruthy();
   // Policy unchanged: this build does not put a kept programme back on the calendar.
