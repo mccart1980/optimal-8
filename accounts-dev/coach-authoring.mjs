@@ -11,7 +11,7 @@ import { focusDelivery } from '../src/adaptive-focus-delivery.js';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 // Exact reachable immutable source commit containing the corrected shared
 // generator, before this provenance-only update. No mutable client source.
-const SOURCE='cb18df080b9b6a8fd0658fee2db03b8442e92766';
+const SOURCE='186025d0798f3d845a8c7c9a9095e933a5552582';
 const library=new Set(parseLibrary(readFileSync(new URL('../exercise-library.md',import.meta.url),'utf8')).flatMap(e=>e.names.map(normName)));
 for(const e of ADAPTIVE_CATALOG)if(!library.has(normName(e.name)))throw Error('Coach generator has an unknown exercise: '+e.name);
 const fields=['start','adultConfirmed','standardTrainingConfirmed','days','minutes','priority','experience','equipment','combat'];
