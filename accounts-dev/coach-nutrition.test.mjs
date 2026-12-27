@@ -38,6 +38,7 @@ test('optional fictional nutrition scope: separate athlete consent, accepted tar
   const assigned=await call(coach,'assign',{...member,planRef:'plan-A-v1',effective:'2026-12-28'});assert.equal(assigned.status,200);
   assert.equal((await call(fighter,'nutrition-checkin',day)).status,409); // pending assignment still does not establish training day
   assert.equal((await call(fighter,'accept-assignment',{assignment:assigned.body.id,accept:true})).status,200);
+  assert.equal((await call(fighter,'activate-assignment',{assignment:assigned.body.id,effective:'2026-12-28',confirm:true})).status,200);
   assert.equal((await call(fighter,'nutrition-day',{team,day:day.day})).body.target.id,id);
   assert.equal((await call(fighter,'nutrition-checkin',day)).status,200);
   time=Date.parse('2026-12-29T21:00:00Z');

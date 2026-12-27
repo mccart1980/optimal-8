@@ -23,6 +23,7 @@ test('synthetic coach: invited athlete grants narrowly scoped access, accepts as
  assert.equal((await end(athlete,'accept-assignment',{assignment,accept:true})).status,200);assert.equal((await end(other,'completion',{assignment,session:'plan-A-v1-2026-12-28',day:'2026-12-28',completed:true})).status,404);
  assert.equal((await end(athlete,'completion',{assignment,session:'plan-A-v1-2026-12-28',day:'2026-12-28',completed:true,healthkit:77})).status,400);
  assert.equal((await end(athlete,'completion',{assignment,session:'plan-A-v1-2026-12-28',day:'2026-12-28',completed:true})).status,400);
+ assert.equal((await end(athlete,'activate-assignment',{assignment,effective:'2026-12-28',confirm:true})).status,200);
  time=Date.parse('2026-12-28T21:00:00Z');
  assert.equal((await end(athlete,'completion',{assignment,session:'invented',day:'2026-12-28',completed:true})).status,400);
  assert.equal((await end(athlete,'completion',{assignment,session:'plan-B-v1-2026-12-29',day:'2026-12-29',completed:true})).status,400);
@@ -32,5 +33,49 @@ test('synthetic coach: invited athlete grants narrowly scoped access, accepts as
  assert.equal((await end(athlete,'revoke',{team,athlete:athlete.id})).status,200);assert.deepEqual((await end(athlete,'teams')).body.athlete,[]);assert.deepEqual((await end(coach,'roster',{team})).body.members.map(m=>m.athlete),[other.id]);assert.deepEqual((await end(athlete,'assignments')).body.assignments,[]);assert.equal((await end(athlete,'completion',{assignment,session:'plan-A-v1-2026-12-28',day:'2026-12-28',completed:true})).status,404);
  const exp=await end(coach,'invite',{team,athlete:athlete.id});time+=25*60*60*1000;assert.equal((await end(athlete,'accept',{token:exp.body.token,consent:true})).status,404);
  assert.equal(app.db.prepare('SELECT count(*) AS n FROM coach_completions').get().n,0);assert.equal(app.db.prepare('SELECT count(*) AS n FROM coach_assignment_plans').get().n,1);
+ }finally{await app.close();}
+});
+
+test('athlete selects one dated plan across two coaches, cannot rewrite shared records, and revocation does not select the other plan',async()=>{
+ let time=Date.parse('2026-12-27T12:00:00Z');const app=createLocalAccounts({encryptionKey:randomBytes(32),now:()=>time});const base=await app.start();
+ async function req(path,token,body){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()};}
+ async function account(name){const r=await req('/v1/register',null,{email:name+'@example.invalid',password:'synthetic long password'});assert.equal(r.status,201);return {id:r.body.account.id,token:r.body.token};}
+ const c1=await account('coach1'),c2=await account('coach2'),f=await account('fighter');const end=(a,path,b)=>req('/v1/coach/'+path,a.token,b);
+ try{
+  async function connect(coach,name,planRef){
+   const team=(await end(coach,'team',{name})).body.id;
+   const invitation=(await end(coach,'invite',{team,athlete:f.id})).body.token;
+   assert.equal((await end(f,'accept',{token:invitation,consent:true})).status,200);
+   const assignment=(await end(coach,'assign',{team,athlete:f.id,planRef,effective:'2026-12-28'})).body.id;
+   assert.equal((await end(f,'accept-assignment',{assignment,accept:true})).status,200);return {team,assignment};
+  }
+  const a=await connect(c1,'Team A','plan-A-v1'),b=await connect(c2,'Team B','plan-B-v1');
+  const choose=(id,effective,confirm=true,actor=f)=>end(actor,'activate-assignment',{assignment:id,effective,confirm});
+  assert.equal((await choose(a.assignment,'2026-12-28',true,c1)).status,404);
+  assert.equal((await choose(a.assignment,'2026-12-28',false)).status,400);
+  assert.equal((await choose(a.assignment,'2026-12-28')).status,200);
+  time=Date.parse('2026-12-31T12:00:00Z');
+  for(const x of [a,b])assert.equal((await end(f,'nutrition-consent',{team:x.team,consent:true,adultEligible:true})).status,200);
+  assert.equal((await end(f,'nutrition-day',{team:a.team,day:'2026-12-31'})).body.dayType,'training');
+  assert.equal((await end(f,'nutrition-day',{team:b.team,day:'2026-12-31'})).body.dayType,null);
+  const assignments=(await end(f,'assignments')).body.assignments;
+  const report=(obj,day)=>{const session=assignments.find(x=>x.id===obj.assignment).plan.sessions.find(s=>s.date===day);assert.ok(session);return end(f,'completion',{assignment:obj.assignment,session:session.id,day,completed:true});};
+  assert.equal((await report(b,'2026-12-31')).status,409);
+  assert.equal((await report(a,'2026-12-31')).status,200);
+  assert.equal((await choose(b.assignment,'2026-12-31')).status,409);
+  assert.equal((await choose(b.assignment,'2027-01-04')).status,200);
+  time=Date.parse('2027-01-07T12:00:00Z');
+  for(const [who,name] of [[c1,'coach1'],[c2,'coach2'],[f,'fighter']]){const r=await req('/v1/login',null,{email:name+'@example.invalid',password:'synthetic long password'});assert.equal(r.status,200);who.token=r.body.token;}
+  assert.equal((await report(a,'2027-01-07')).status,409);assert.equal((await report(b,'2027-01-07')).status,200);
+  assert.equal((await end(f,'nutrition-day',{team:a.team,day:'2027-01-07'})).body.dayType,null);
+  assert.equal((await end(f,'nutrition-day',{team:b.team,day:'2027-01-07'})).body.dayType,'training');
+  assert.equal((await end(c1,'roster',{team:a.team})).body.members[0].completion.length,1);
+  assert.equal((await end(c2,'roster',{team:b.team})).body.members[0].completion.length,1);
+  const roster=JSON.stringify((await end(c1,'roster',{team:a.team})).body);assert.ok(!roster.includes(b.assignment));assert.ok(!roster.includes(b.team));
+  assert.equal((await end(f,'revoke',{team:b.team,athlete:f.id})).status,200);
+  const choices=(await end(f,'assignments')).body.choices;
+  assert.deepEqual(choices,[{effective:'2026-12-28',assignment:a.assignment},{effective:'2027-01-04',assignment:null}]);
+  time=Date.parse('2027-01-11T12:00:00Z');assert.equal((await report(a,'2027-01-11')).status,409);
+  assert.equal((await choose(a.assignment,'2027-01-11')).status,200);assert.equal((await report(a,'2027-01-11')).status,200);
  }finally{await app.close();}
 });
