@@ -1,0 +1,23 @@
+import React from 'react';
+import {render,screen,within,fireEvent,waitFor,cleanup} from '@testing-library/react';
+import {it,expect,afterEach} from 'vitest';
+import {NutritionGuidanceEditor,NutritionGuidanceCard} from './nutrition-guidance-ui.jsx';
+import {NUTRITION_GUIDANCE_KEY} from './nutrition-guidance.js';
+import {createNativeStorage} from './native-storage.js';
+const old=window.storage;
+afterEach(()=>{cleanup();window.storage=old;});
+it('records exact independent guidance only with explicit confirmation; switches day type and blocks active budget, then removes',async()=>{
+ let disk={};window.storage=createNativeStorage({async write({values={},remove=[]}){disk={...disk,...values};for(const k of remove)delete disk[k];}},disk);
+ const props={age:35,today:'2027-01-04',blocked:false};
+ const {rerender}=render(<><NutritionGuidanceEditor {...props}/><NutritionGuidanceCard {...props} type="gym"/></>);
+ const add=screen.getByRole('button',{name:'ADD DIETITIAN GUIDANCE'});await waitFor(()=>expect(add).not.toBeDisabled());fireEvent.click(add);
+ for(const [name,value] of [['Calories (kcal)','2400'],['Protein (g)','170'],['Carbohydrates (g)','250'],['Fat (g)','80']])fireEvent.change(screen.getByLabelText('Ordinary gym day '+name),{target:{value}});
+ const save=screen.getByRole('button',{name:'SAVE PRIVATE REFERENCE'});expect(save).toBeDisabled();
+ fireEvent.click(screen.getByLabelText(/I confirm ordinary adult/));expect(save).toBeDisabled();fireEvent.click(screen.getByLabelText(/My qualified dietitian/));fireEvent.click(save);
+ await waitFor(()=>expect(JSON.parse(disk[NUTRITION_GUIDANCE_KEY]).days.gym).toEqual({kcal:2400,p:170,c:250,f:80}));
+ expect(await screen.findByText(/Ordinary gym day: 2400 kcal/)).toBeTruthy();
+ rerender(<><NutritionGuidanceEditor {...props}/><NutritionGuidanceCard {...props} type="hard"/></>);expect(screen.queryByText(/Ordinary gym day: 2400 kcal/)).toBeNull();
+ rerender(<><NutritionGuidanceEditor {...props}/><NutritionGuidanceCard {...props} type="gym" activeBudget/></>);expect(screen.queryByText(/Ordinary gym day: 2400 kcal/)).toBeNull();
+ rerender(<><NutritionGuidanceEditor {...props}/><NutritionGuidanceCard {...props} type="gym" blocked/></>);expect(screen.queryByText(/Ordinary gym day: 2400 kcal/)).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'REMOVE PRIVATE REFERENCE'}));await waitFor(()=>expect(disk[NUTRITION_GUIDANCE_KEY]).toBeUndefined());
+});

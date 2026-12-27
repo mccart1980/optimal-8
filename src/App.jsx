@@ -8,6 +8,8 @@ import {profileWeight,adultForGoal,competitionLimit,leanDeficitAllowed} from "./
 import {PhysiqueAccessoryChoices} from "./physique-accessories-ui.jsx";
 import {applyPhysiqueAccessories} from "./physique-accessories.js";
 import {PhysiqueGoalEditor,PhysiqueGoalCard,PhysiqueGymFocus} from "./physique-goal-ui.jsx";
+import {NutritionGuidanceEditor,NutritionGuidanceCard} from './nutrition-guidance-ui.jsx';
+import {NUTRITION_GUIDANCE_KEY} from './nutrition-guidance.js';
 import {PHYSIQUE_REFERENCE_KEY,physiqueCalorieTargets,physiqueExercisePicks} from "./physique-goal.js";
 import "./storage.js"; // installs window.storage (localStorage-backed)
 import { NATIVE_TIMER_KEY, recoverNativeTimer, nativeTimerSnapshot, nativeTimerAlerts, nativeActivityState } from "./native-timer-state.js";
@@ -5020,6 +5022,7 @@ export default function App() {
       const values=Object.fromEntries(writes.map(([setter,value])=>[setter.storeKey,JSON.stringify(value)]));
       values[ADAPTIVE_ATHLETE_KEY]=JSON.stringify(d.adaptiveLedger||null);
       if(import.meta.env.MODE==="native"){
+        values[NUTRITION_GUIDANCE_KEY]=""; // local guidance is never restored across profiles
         values[PHYSIQUE_REFERENCE_KEY]=""; // private reference is not restored or carried between profiles
         if(wipe)values[NATIVE_TIMER_KEY]=JSON.stringify(null);
       }
@@ -5335,7 +5338,7 @@ export default function App() {
               tape={tape} setTape={setTape} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} weightOn={!!wDay(dayIso)}
               dayIso={photoDate || dayIso} photoDay={photoDay} ergUnit={st.ergUnit || "w"}
               weekStats={weekStats} sessionEvidence={sessionEvidence} todayIso={dayIso} onWeigh={(kg) => { putMorning(dayIso, { kg }); toast("Weight saved · " + kg + " kg"); }} /> : null}
-            {!coachRoleOnly&&tab==="food"&&adaptiveActive?<section aria-label="Flexible training nutrition"><Card><Lab>Today's training and fuel</Lab><Note>{adaptiveDayNow.trainingType==="gym-and-sport"?"Gym and combat training":adaptiveDayNow.trainingType==="sport"?"Combat training":adaptiveDayNow.trainingType==="gym"?"Gym training":adaptiveDayNow.trainingType==="rest"?"Rest day":"No active training date"}</Note>{!adaptiveFoodTarget?<><Note>No personalised budget is set for today. Your past food log is preserved.</Note><Btn s={{width:"100%"}} on={()=>{setTab("more");setMoreSub("physique");}}>SET UP MY NUTRITION</Btn></>:null}</Card>{<FoodToday fighter bud={{type:adaptiveFoodType,t:adaptiveFoodTarget,mode:"physique",adj:0,step:null,planDay:null,surplus:false,physique:st.physiqueGoal}} entries={eatToday} setEntries={setEatToday} mine={eat.foods||[]} setMine={xs=>setEat({...eat,foods:xs})} cook={cook} meals={mealList} now={nowM} recent={recentEats} usual={eat.usual||{}}/>}</section>:null}
+            {!coachRoleOnly&&tab==="food"&&adaptiveActive?<section aria-label="Flexible training nutrition"><Card><Lab>Today's training and fuel</Lab><Note>{adaptiveDayNow.trainingType==="gym-and-sport"?"Gym and combat training":adaptiveDayNow.trainingType==="sport"?"Combat training":adaptiveDayNow.trainingType==="gym"?"Gym training":adaptiveDayNow.trainingType==="rest"?"Rest day":"No active training date"}</Note>{!adaptiveFoodTarget?<><Note>No personalised budget is set for today. Your past food log is preserved.</Note><Btn s={{width:"100%"}} on={()=>{setTab("more");setMoreSub("physique");}}>SET UP MY NUTRITION</Btn></>:null}</Card><NutritionGuidanceCard age={st.athleteProfile?.age} today={dayIso} type={adaptiveFoodType} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)||adaptiveLedger?.checks?.[dayIso]?.cleared===false} activeBudget={!!adaptiveFoodTarget}/>{<FoodToday fighter bud={{type:adaptiveFoodType,t:adaptiveFoodTarget,mode:"physique",adj:0,step:null,planDay:null,surplus:false,physique:st.physiqueGoal}} entries={eatToday} setEntries={setEatToday} mine={eat.foods||[]} setMine={xs=>setEat({...eat,foods:xs})} cook={cook} meals={mealList} now={nowM} recent={recentEats} usual={eat.usual||{}}/>}</section>:null}
             {tab === "food" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && !adaptiveActive ? (
               <div>
 
@@ -5428,7 +5431,7 @@ export default function App() {
                 {moreSub==="coach"&&coachEntryFlag?<><Btn s={{width:"100%",marginBottom:14}} on={enterAthleteMode}>MY ATHLETE TRAINING</Btn><NativeAccountPanel coachInitialMode="coach" canReplace={()=>!busyRef.current} onExportSafety={shareOrDownload}/></>:null}
                 {moreSub==="adaptive-athlete"&&adaptiveFlag?<>{adaptiveLedger?<AdaptiveAthleteSetup ledger={adaptiveLedger} athlete={st.athleteProfile} physiqueGoal={st.physiqueGoal} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)} busy={adaptiveState.busy} onCommit={async next=>{await adaptiveState.commit(next);setTab("today");setDayPageRaw(null);setSelDay(null);}}/>:<Note>{adaptiveState.error||"Loading your records…"}</Note>}</>:null}
                 {moreSub === "profile" && import.meta.env.MODE==="native" ? <AthleteIdentityEditor value={st.athleteProfile} onSave={athleteProfile=>setSt({...st,athleteProfile})}/> : null}
-                {moreSub === "physique" && import.meta.env.MODE==="native" ? <><PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/><PhysiqueAccessoryChoices key={JSON.stringify(st.physiqueGoal?.focus||[])} history={st.physiqueAccessoryHistory} goal={st.physiqueGoal} today={dayIso} adult={adultForGoal(st.athleteProfile)} onSave={physiqueAccessoryHistory=>setSt({...st,physiqueAccessoryHistory})}/></> : null}
+                {moreSub === "physique" && import.meta.env.MODE==="native" ? <><PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/>{adaptiveFlag?<NutritionGuidanceEditor age={st.athleteProfile?.age} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)}/>:null}<PhysiqueAccessoryChoices key={JSON.stringify(st.physiqueGoal?.focus||[])} history={st.physiqueAccessoryHistory} goal={st.physiqueGoal} today={dayIso} adult={adultForGoal(st.athleteProfile)} onSave={physiqueAccessoryHistory=>setSt({...st,physiqueAccessoryHistory})}/></> : null}
                 {moreSub === "settings" ? <Settings canReplace={()=>!busyRef.current} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
                     season={season} openProfile={(id) => setTool({ kind: "profile", lifts: [{ id }] })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}

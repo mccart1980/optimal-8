@@ -113,3 +113,27 @@ it('retains a declared longer return-to-training period through actual native st
  await waitFor(()=>expect(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.checks['2027-01-25']).toMatchObject({level:'Y',baseLevel:'G'}));
  expect(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.sessions[record.id]).toEqual(record);
 },30000);
+
+it('a heavier fictional athlete can keep a private external dietitian reference in the actual Food view without an automatic budget',async()=>{
+ vi.stubEnv('DEV',true);vi.stubEnv('MODE','native');vi.stubEnv('VITE_FIGHTER_ADAPTIVE_CANDIDATE','true');
+ const start='2026-12-28',ledger=appendAdaptivePlan(emptyAdaptiveLedger(),{id:'external-fuel-fixture',version:1,start,age:35,days:['mon','thu'],minutes:45,priority:'balanced',experience:'new',equipment:['dumbbells','bench-adjustable','space'],combat:{}},{today:start,confirmed:true});
+ vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(2026,11,28,12));
+ const settings={welcome:false,v12:true,v16:true,start,colours:'fighter',sound:false,athleteProfile:{age:35,height:175,weight:130,experience:'new'},season:{booked:false,spp:true},physiqueGoal:{goal:'performance',kg:130,maintenance:2400,maintenanceSource:'estimate',adult:true,useTargets:true},plans:[{from:start,made:start,inputs:{booked:false,spp:true}}]};
+ let disk={'o8s-settings':JSON.stringify(settings),'o8s-migrated':'true',[ADAPTIVE_ATHLETE_KEY]:JSON.stringify({schema:1,revision:1,ledger})};
+ const bridge={async write({values={},remove=[]}){disk={...disk,...values};for(const k of remove)delete disk[k];}};
+ window.storage=createNativeStorage(bridge,disk);render(<App/>);await screen.findByRole('region',{name:'Your flexible training day'});
+ fireEvent.click(within(visibleTabs()).getByRole('button',{name:'Food'}));const food=await screen.findByRole('region',{name:'Flexible training nutrition'});
+ expect(food).toHaveTextContent('No personalised budget is set');expect(screen.queryByTestId('kcal-left')).toBeNull();
+ fireEvent.click(within(food).getByRole('button',{name:'SET UP MY NUTRITION'}));const add=await screen.findByRole('button',{name:'ADD DIETITIAN GUIDANCE'});await waitFor(()=>expect(add).not.toBeDisabled());
+ fireEvent.click(add);
+ // The normal generated session may be hard; record the distinct explicit
+ // hard-day reference rather than borrowing the gym target.
+ const hard=screen.getByRole('group',{name:'Hard training or gym + combat day'});fireEvent.click(within(hard).getByLabelText('I have specific guidance for this day'));
+ const gym=screen.getByRole('group',{name:'Ordinary gym day'});fireEvent.click(within(gym).getByLabelText('I have specific guidance for this day'));
+ for(const [name,value] of [['Calories (kcal)','2400'],['Protein (g)','170'],['Carbohydrates (g)','250'],['Fat (g)','80']])fireEvent.change(within(hard).getByLabelText('Hard training or gym + combat day '+name),{target:{value}});
+ fireEvent.click(screen.getByLabelText(/I confirm ordinary adult/));fireEvent.click(screen.getByLabelText(/My qualified dietitian/));fireEvent.click(screen.getByRole('button',{name:'SAVE PRIVATE REFERENCE'}));
+ await waitFor(()=>expect(JSON.parse(disk['o8s-nutrition-guidance']).days.hard).toEqual({kcal:2400,p:170,c:250,f:80}));
+ fireEvent.click(within(visibleTabs()).getByRole('button',{name:'Food'}));
+ expect(await screen.findByText(/Hard training or gym \+ combat day: 2400 kcal/)).toBeTruthy();expect(screen.queryByTestId('kcal-left')).toBeNull();
+ expect(JSON.parse(disk['o8s-settings']).physiqueGoal).toEqual(settings.physiqueGoal);
+},30000);

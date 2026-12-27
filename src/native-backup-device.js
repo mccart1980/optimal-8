@@ -1,3 +1,4 @@
+import {NUTRITION_GUIDANCE_KEY} from './nutrition-guidance.js';
 import {PHYSIQUE_REFERENCE_KEY} from "./physique-goal.js";
 import {parseFighterBackup} from "./backup-check.js";
 import {verifyLocalCoachLedger} from "./coach-local-activation.js";
@@ -48,7 +49,7 @@ export function createNativeBackupDevice(storage){
     const values=Object.fromEntries(Object.entries(BACKUP_FIELDS).map(([field,key])=>[key,JSON.stringify(field in d?d[field]:defaultFor(field))]));
     values[META]=JSON.stringify(meta);values[SAFETY]=JSON.stringify(previous);values["o8s-migrated"]="true";
     if(d.adaptiveLedger)values[ADAPTIVE_ATHLETE_KEY]=JSON.stringify(d.adaptiveLedger);
-    await storage.transaction(values,["o8s-native-timer","o8s-view",PHYSIQUE_REFERENCE_KEY,...(d.adaptiveLedger?[]:[ADAPTIVE_ATHLETE_KEY])]);
+    await storage.transaction(values,["o8s-native-timer","o8s-view",PHYSIQUE_REFERENCE_KEY,NUTRITION_GUIDANCE_KEY,...(d.adaptiveLedger?[]:[ADAPTIVE_ATHLETE_KEY])]);
   },
   async eraseLocal(){
     const raw=await storage.snapshot();
