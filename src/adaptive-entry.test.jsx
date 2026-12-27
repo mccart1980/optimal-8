@@ -11,10 +11,15 @@ describe('adaptive preview entry point',()=>{
  it('opens the genuine settings route and renders synthetic workouts without changing the current settings',async()=>{
   vi.stubEnv('DEV',true);vi.stubEnv('VITE_FIGHTER_ADAPTIVE_DEV','true');await openSettings();const before=localStorage.getItem('o8s-settings');
   fireEvent.click(screen.getByRole('button',{name:/ADAPTIVE TRAINING PREVIEW/}));
-  fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY WEEK'}));
+  await waitFor(()=>expect(screen.getByRole('button',{name:'PREVIEW MY WEEK'})).not.toBeDisabled());fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY WEEK'}));
   expect(await screen.findByRole('region',{name:'Generated 12-week training plan'})).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'USE THIS PLAN IN FICTIONAL TEST'}));
+  expect(await screen.findByRole('region',{name:'Fictional active programme'})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'ALL SETTINGS'}));
   expect(screen.queryByRole('region',{name:'Generated 12-week training plan'})).toBeNull();
   expect(localStorage.getItem('o8s-settings')).toBe(before);
+  expect(localStorage.getItem('optimal-fighter-dev-adaptive-v1')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:/ADAPTIVE TRAINING PREVIEW/}));
+  expect(await screen.findByRole('region',{name:'Fictional active programme'})).toBeTruthy();
  });
 });

@@ -41,6 +41,7 @@ import { workoutSummary, isoPlus } from "./summary.js";
 import { parseFighterBackup } from "./backup-check.js";
 import { NativeAccountPanel } from "./native-account-ui.jsx";
 import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
+import {currentAdaptiveDevStore} from "./adaptive-storage.js";
 import { NativeHealthPanel } from "./native-health.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
@@ -4054,6 +4055,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
   const isCamp = MODE.camp;
   const fighterSettings = true;
   const [category,setCategory] = useState(null);
+  const adaptiveDevStore=useMemo(()=>import.meta.env.DEV && import.meta.env.VITE_FIGHTER_ADAPTIVE_DEV==="true"?currentAdaptiveDevStore():null,[]);
   const choose = (id) => { stopAudition();setCategory(id);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0); };
   const groups = [
     ["Essentials",[["look","Appearance","Colours, text size, light or dark","gear"],["sound","Sound","Boxing cues and sound tests","sound"],["cycle","Rest clock","Automatic rest and timer test","timer"],["backup","Backup","Save or restore your records","inbox"]]],
@@ -4092,7 +4094,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
             style={Object.assign({}, dsp, { flex: "0 0 auto", fontSize: FS.meta, fontWeight: 700, letterSpacing: .2, padding: "10px 16px", borderRadius: 999, cursor: "pointer", minHeight: 48, whiteSpace: "nowrap", background: soft(C.ash), color: C.chalk, border: "none" })}>{x[1]}</button>)}
         </div>
         )}
-        {import.meta.env.DEV && import.meta.env.VITE_FIGHTER_ADAPTIVE_DEV==="true" && category==="adaptive-preview" ? <AdaptivePreviewPanel onRest={seconds=>openRestClock(seconds,true)}/>:null}
+        {import.meta.env.DEV && import.meta.env.VITE_FIGHTER_ADAPTIVE_DEV==="true" && category==="adaptive-preview" ? <AdaptivePreviewPanel store={adaptiveDevStore} onRest={seconds=>openRestClock(seconds,true)}/>:null}
         <SetCard hidden={fighterSettings && category!=="season"} id="season" title="The season">
         <FightSettings st={st} replan={replan} season={season} dayIso={dayIso} />
         {comeback ? (
