@@ -89,6 +89,7 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     // private backups or athlete settings are passed to React components.
     coachPlans:()=>run(async()=>{const {s}=await signedIn();return api.coachPlans(s.token);}),
     coachTeams:()=>run(async()=>{const {s}=await signedIn();return api.coachTeams(s.token);}),
+    coachAlias:({team,alias,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.coachAlias(s.token,team,alias);}),
     coachCreateTeam:name=>run(async()=>{const {s}=await signedIn();return api.coachCreateTeam(s.token,name);}),
     coachInvite:({team,athlete})=>run(async()=>{const {s}=await signedIn();return api.coachInvite(s.token,team,athlete);}),
     coachAccept:({invitation,consent})=>run(async()=>{if(consent!==true)throw Error("Explicit sharing consent required");const {s}=await signedIn();return api.coachAccept(s.token,invitation,consent);}),

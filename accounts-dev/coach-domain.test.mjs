@@ -50,6 +50,13 @@ test('athlete selects one dated plan across two coaches, cannot rewrite shared r
    assert.equal((await end(f,'accept-assignment',{assignment,accept:true})).status,200);return {team,assignment};
   }
   const a=await connect(c1,'Team A','plan-A-v1'),b=await connect(c2,'Team B','plan-B-v1');
+  assert.equal((await end(c1,'alias',{team:a.team,alias:'not allowed',consent:true})).status,404);
+  assert.equal((await end(f,'alias',{team:a.team,alias:'Southpaw',consent:false})).status,400);
+  assert.equal((await end(f,'alias',{team:a.team,alias:'Southpaw',consent:true})).status,200);
+  assert.equal((await end(c1,'roster',{team:a.team})).body.members[0].alias,'Southpaw');
+  assert.equal((await end(c2,'roster',{team:b.team})).body.members[0].alias,undefined);
+  assert.equal((await end(f,'alias',{team:a.team,alias:'',consent:true})).status,200);
+  assert.equal((await end(c1,'roster',{team:a.team})).body.members[0].alias,undefined);
   const choose=(id,effective,confirm=true,actor=f)=>end(actor,'activate-assignment',{assignment:id,effective,confirm});
   assert.equal((await choose(a.assignment,'2026-12-28',true,c1)).status,404);
   assert.equal((await choose(a.assignment,'2026-12-28',false)).status,400);
@@ -72,7 +79,9 @@ test('athlete selects one dated plan across two coaches, cannot rewrite shared r
   assert.equal((await end(c1,'roster',{team:a.team})).body.members[0].completion.length,1);
   assert.equal((await end(c2,'roster',{team:b.team})).body.members[0].completion.length,1);
   const roster=JSON.stringify((await end(c1,'roster',{team:a.team})).body);assert.ok(!roster.includes(b.assignment));assert.ok(!roster.includes(b.team));
+  assert.equal((await end(f,'alias',{team:b.team,alias:'Fighter B',consent:true})).status,200);
   assert.equal((await end(f,'revoke',{team:b.team,athlete:f.id})).status,200);
+  assert.equal(app.db.prepare('SELECT count(*) AS n FROM coach_member_aliases').get().n,0);
   const choices=(await end(f,'assignments')).body.choices;
   assert.deepEqual(choices,[{effective:'2026-12-28',assignment:a.assignment},{effective:'2027-01-04',assignment:null}]);
   time=Date.parse('2027-01-11T12:00:00Z');assert.equal((await report(a,'2027-01-11')).status,409);

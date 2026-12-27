@@ -9,3 +9,12 @@ it('rejects pending, reduced, stopped, wrong version, mismatched date, modified 
  for(const r of [a,b,c,{...record(),status:'stopped'},{...record(),plan:{id:'one',version:2,effective:'2026-12-28'}},{...record(),date:'2026-12-29'}])expect(()=>coachCompletionProjection(assignment,r)).toThrow();
  expect(()=>coachCompletionProjection({...assignment,accepted:null},record())).toThrow();
 });
+it('keeps truthful shorter work private instead of claiming the prescribed dose was completed',()=>{
+ const shortSet=record();shortSet.sets['goblet:0'].reps=1;
+ const shortTime=record();shortTime.blocks['easy-base'].seconds=1;
+ for(const r of [shortSet,shortTime])expect(()=>coachCompletionProjection(assignment,r)).toThrow(/No complete/);
+ const interval={id:'engine',kind:'interval',minutes:10,intervals:{count:3,workSeconds:120,restSeconds:120}};
+ const plan={...session,blocks:[interval]},a={...assignment,plan:{...assignment.plan,sessions:[plan]}};
+ const r={...record(),dose:{...plan,actualDose:'normal'},sets:{},blocks:{engine:{seconds:600,completed:true}}};
+ expect(()=>coachCompletionProjection(a,r)).toThrow(/No complete/);
+});
