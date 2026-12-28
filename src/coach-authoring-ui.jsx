@@ -14,6 +14,8 @@ const input={width:'100%',minHeight:48,boxSizing:'border-box',fontSize:16,color:
 const label={...bdy,display:'block',marginTop:8};
 // A group of fields may shrink to its card; by default a fieldset refuses to be narrower than its widest content.
 const group={minWidth:0,maxWidth:'100%',boxSizing:'border-box'};
+// Full-width buttons whose longest word is nearly as wide as a 320 px screen at the largest text: almost no side padding, so the word fits.
+const tight={padding:'14px 2px',overflowWrap:'anywhere',wordBreak:'break-word'};
 const toggle=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
 const followingMonday=()=>{const now=new Date(),d=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12));d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);return d.toISOString().slice(0,10);};
 export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:athleteLabel}){
@@ -65,11 +67,11 @@ export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:ath
  {check('Equipment selection is complete (none is also allowed)',gearConfirmed,setGearConfirmed)}
  </fieldset>
  <fieldset disabled={disabled} style={group}><legend>Combat training outside this gym plan</legend>
- <Btn dis={disabled} s={{width:'100%',marginBottom:8}} on={()=>{edited(setCombat)(Object.fromEntries(WEEKDAYS.map(d=>[d,'none'])));setCombatMinutes({});}}>NO ADDITIONAL COMBAT TRAINING</Btn>
+ <Btn dis={disabled} s={{width:'100%',marginBottom:8,...tight}} on={()=>{edited(setCombat)(Object.fromEntries(WEEKDAYS.map(d=>[d,'none'])));setCombatMinutes({});}}>NO ADDITIONAL COMBAT TRAINING</Btn>
  {WEEKDAYS.map((d,i)=><div key={d}><label style={label}>{dayNames[i]} combat workload<select style={input} value={combat[d]||''} onChange={e=>edited(setCombat)({...combat,[d]:e.target.value})}><option value="">Review workload</option>{['none','light','moderate','hard'].map(x=><option key={x} value={x}>{x}</option>)}</select></label>{combat[d]&&combat[d]!=='none'&&<label style={label}>{dayNames[i]} combat minutes<select style={input} value={combatMinutes[d]??''} onChange={e=>edited(setCombatMinutes)({...combatMinutes,[d]:e.target.value?Number(e.target.value):null})}><option value="">Unknown</option>{[15,30,45,60,75,90,120,150,180,240].map(x=><option key={x} value={x}>{x} min</option>)}</select></label>}</div>)}
  </fieldset>
  {days.length>0&&days.every(d=>combat[d]==='hard')?<Note c={C.warn}>All selected gym days are hard sparring days. Choose another gym day where possible; these visits are limited to recovery.</Note>:null}
- <Btn fill dis={disabled||!ready||days.length>6} s={{width:'100%',marginTop:10,padding:'14px 8px',overflowWrap:'anywhere'}} on={preview}>{previewBusy?'PREPARING PROGRAMME…':'PREVIEW PERSONALISED PROGRAMME'}</Btn>
+ <Btn fill dis={disabled||!ready||days.length>6} s={{width:'100%',marginTop:10,...tight}} on={preview}>{previewBusy?'PREPARING PROGRAMME…':'PREVIEW PERSONALISED PROGRAMME'}</Btn>
  {draft?<div style={{marginTop:12}}><Lab>Review exact prescription</Lab><Note>Starts {draft.plan.effective}. No assignment is saved yet.</Note>{draft.plan.manifest.warnings.filter(w=>w!==focusDelivery(draft.plan.manifest)?.text).map(w=><Note key={w}>{w}</Note>)}<CoachManifestPreview plan={draft.plan}/><CoachAdjustmentEditor key={draft.plan.manifestSha256} plan={draft.plan.manifest} edits={adjustments} disabled={disabled} onEdits={preview}/>
  {focusGoalUnavailable(draft.plan.manifest)?<p role="alert">This power or engine goal contains no matching training. Change the constraints or choose a balanced foundation before proposing.</p>:null}{draft.limited&&!focusGoalUnavailable(draft.plan.manifest)?<label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={acceptLimited} onChange={e=>setAcceptLimited(e.target.checked)}/>I understand the selected focus cannot be fully delivered and accept this limited plan</label>:null}
  <label style={{...label,display:'flex',gap:8,minHeight:44}}><input type="checkbox" disabled={disabled} checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>I reviewed this exact programme and want to propose it to {athleteLabel}.</label>
