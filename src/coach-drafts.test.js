@@ -7,7 +7,8 @@ const entries={start:'2027-01-04',experience:'some',priority:'power',days:['mon'
 it('keeps only what the coach typed, never the confirmations, the preview or the approval',()=>{
  saveCoachDraft('coach-1','team-1','ath-1',{...entries,adult:true,standard:true,gearConfirmed:true,confirm:true,acceptLimited:true,draft:{plan:'x'},notes:'private'});
  const back=readCoachDraft('coach-1','team-1','ath-1');
- expect(back).toEqual(entries);
+ // Everything typed comes back except the tick about what the athlete can do.
+ expect(back).toEqual({...entries,equipment:['dumbbells','pullup']});
  for(const never of ['adult','standard','gearConfirmed','confirm','acceptLimited','draft','notes'])expect(never in back).toBe(false);
  // A copy, not the same object: editing what was read cannot change what is kept.
  back.days.push('fri');expect(readCoachDraft('coach-1','team-1','ath-1').days).toEqual(['mon','thu']);
@@ -26,7 +27,7 @@ it('is keyed to the account, the team and the athlete',()=>{
 it('forgets entries after the time limit, when proposed, when the athlete leaves and when the account changes',()=>{
  const t0=1000000;
  saveCoachDraft('coach-1','team-1','ath-1',entries,t0);
- expect(readCoachDraft('coach-1','team-1','ath-1',t0+DRAFT_MINUTES*60000)).toEqual(entries);
+ expect(readCoachDraft('coach-1','team-1','ath-1',t0+DRAFT_MINUTES*60000)).toEqual({...entries,equipment:['dumbbells','pullup']});
  expect(readCoachDraft('coach-1','team-1','ath-1',t0+DRAFT_MINUTES*60000+1)).toBeNull();
  saveCoachDraft('coach-1','team-1','ath-1',entries);dropCoachDraft('coach-1','team-1','ath-1');
  expect(hasCoachDraft('coach-1','team-1','ath-1')).toBe(false);

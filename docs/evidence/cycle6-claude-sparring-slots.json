@@ -1,0 +1,222 @@
+{
+ "note": "Claude Cycle 6 compare-only analysis. Invented athletes. No programme is changed by this script.",
+ "commit": "1183f441073d1e3d20b5ded5e0b27a7851728493",
+ "cost": {
+  "before": 3,
+  "between": 3,
+  "same": 1000,
+  "after": 1,
+  "clear": 0
+ },
+ "weeks": 5184,
+ "weeksWithLegWorkBeforeOrBetween": 4158,
+ "weeksFixedBySwap": 1134,
+ "legSetsBeforeOrBetween": 18882,
+ "legSetsMovedBySwap": 8889,
+ "legSetsLandOn": {
+  "clear": 6084,
+  "after": 6579,
+  "between": 2187,
+  "before": 1302
+ },
+ "groups": {
+  "one hard day": {
+   "programmes": 192,
+   "weeks": 1728,
+   "legSetsBeforeOrBetween": 1782,
+   "weeksWithLegWorkBeforeOrBetween": 702,
+   "weeksFixedBySwap": 702,
+   "legSetsStillThereAfterBestSwap": 0,
+   "legSetsAll": 16702,
+   "usefulVisitsPerWeek": {
+    "min": 2,
+    "median": 3,
+    "max": 4
+   }
+  },
+  "two hard days": {
+   "programmes": 192,
+   "weeks": 1728,
+   "legSetsBeforeOrBetween": 7848,
+   "weeksWithLegWorkBeforeOrBetween": 1728,
+   "weeksFixedBySwap": 216,
+   "legSetsStillThereAfterBestSwap": 4923,
+   "legSetsAll": 14802,
+   "usefulVisitsPerWeek": {
+    "min": 2,
+    "median": 2,
+    "max": 4
+   }
+  },
+  "two hard days and a moderate day": {
+   "programmes": 192,
+   "weeks": 1728,
+   "legSetsBeforeOrBetween": 9252,
+   "weeksWithLegWorkBeforeOrBetween": 1728,
+   "weeksFixedBySwap": 216,
+   "legSetsStillThereAfterBestSwap": 5070,
+   "legSetsAll": 14262,
+   "usefulVisitsPerWeek": {
+    "min": 2,
+    "median": 2,
+    "max": 4
+   }
+  }
+ },
+ "bySlot": {
+  "one hard day | clear": {
+   "visits": 4320,
+   "easyOnly": 540,
+   "lower": 14380,
+   "upper": 16443,
+   "explosive": 13806,
+   "easyOnlyShare": "12.5%",
+   "lowerSetsPerVisit": 3.33,
+   "upperSetsPerVisit": 3.81,
+   "explosiveRepsPerVisit": 3.2
+  },
+  "one hard day | before": {
+   "visits": 1296,
+   "easyOnly": 594,
+   "lower": 1782,
+   "upper": 2547,
+   "explosive": 0,
+   "easyOnlyShare": "45.8%",
+   "lowerSetsPerVisit": 1.38,
+   "upperSetsPerVisit": 1.97,
+   "explosiveRepsPerVisit": 0
+  },
+  "one hard day | after": {
+   "visits": 864,
+   "easyOnly": 594,
+   "lower": 540,
+   "upper": 756,
+   "explosive": 0,
+   "easyOnlyShare": "68.8%",
+   "lowerSetsPerVisit": 0.63,
+   "upperSetsPerVisit": 0.88,
+   "explosiveRepsPerVisit": 0
+  },
+  "one hard day | same": {
+   "visits": 864,
+   "easyOnly": 864,
+   "lower": 0,
+   "upper": 0,
+   "explosive": 0,
+   "easyOnlyShare": "100%",
+   "lowerSetsPerVisit": 0,
+   "upperSetsPerVisit": 0,
+   "explosiveRepsPerVisit": 0
+  },
+  "two hard days | before": {
+   "visits": 1728,
+   "easyOnly": 0,
+   "lower": 5904,
+   "upper": 6552,
+   "explosive": 0,
+   "easyOnlyShare": "0%",
+   "lowerSetsPerVisit": 3.42,
+   "upperSetsPerVisit": 3.79,
+   "explosiveRepsPerVisit": 0
+  },
+  "two hard days | between": {
+   "visits": 1296,
+   "easyOnly": 594,
+   "lower": 1944,
+   "upper": 2430,
+   "explosive": 0,
+   "easyOnlyShare": "45.8%",
+   "lowerSetsPerVisit": 1.5,
+   "upperSetsPerVisit": 1.88,
+   "explosiveRepsPerVisit": 0
+  },
+  "two hard days | clear": {
+   "visits": 1728,
+   "easyOnly": 108,
+   "lower": 6198,
+   "upper": 6564,
+   "explosive": 10170,
+   "easyOnlyShare": "6.3%",
+   "lowerSetsPerVisit": 3.59,
+   "upperSetsPerVisit": 3.8,
+   "explosiveRepsPerVisit": 5.89
+  },
+  "two hard days | after": {
+   "visits": 864,
+   "easyOnly": 486,
+   "lower": 756,
+   "upper": 1296,
+   "explosive": 0,
+   "easyOnlyShare": "56.3%",
+   "lowerSetsPerVisit": 0.88,
+   "upperSetsPerVisit": 1.5,
+   "explosiveRepsPerVisit": 0
+  },
+  "two hard days | same": {
+   "visits": 1728,
+   "easyOnly": 1728,
+   "lower": 0,
+   "upper": 0,
+   "explosive": 0,
+   "easyOnlyShare": "100%",
+   "lowerSetsPerVisit": 0,
+   "upperSetsPerVisit": 0,
+   "explosiveRepsPerVisit": 0
+  },
+  "two hard days and a moderate day | before": {
+   "visits": 1728,
+   "easyOnly": 0,
+   "lower": 5904,
+   "upper": 6552,
+   "explosive": 0,
+   "easyOnlyShare": "0%",
+   "lowerSetsPerVisit": 3.42,
+   "upperSetsPerVisit": 3.79,
+   "explosiveRepsPerVisit": 0
+  },
+  "two hard days and a moderate day | between": {
+   "visits": 1296,
+   "easyOnly": 324,
+   "lower": 3348,
+   "upper": 3708,
+   "explosive": 0,
+   "easyOnlyShare": "25%",
+   "lowerSetsPerVisit": 2.58,
+   "upperSetsPerVisit": 2.86,
+   "explosiveRepsPerVisit": 0
+  },
+  "two hard days and a moderate day | clear": {
+   "visits": 1728,
+   "easyOnly": 324,
+   "lower": 4362,
+   "upper": 4404,
+   "explosive": 10800,
+   "easyOnlyShare": "18.8%",
+   "lowerSetsPerVisit": 2.52,
+   "upperSetsPerVisit": 2.55,
+   "explosiveRepsPerVisit": 6.25
+  },
+  "two hard days and a moderate day | after": {
+   "visits": 864,
+   "easyOnly": 540,
+   "lower": 648,
+   "upper": 1296,
+   "explosive": 0,
+   "easyOnlyShare": "62.5%",
+   "lowerSetsPerVisit": 0.75,
+   "upperSetsPerVisit": 1.5,
+   "explosiveRepsPerVisit": 0
+  },
+  "two hard days and a moderate day | same": {
+   "visits": 1728,
+   "easyOnly": 1728,
+   "lower": 0,
+   "upper": 0,
+   "explosive": 0,
+   "easyOnlyShare": "100%",
+   "lowerSetsPerVisit": 0,
+   "upperSetsPerVisit": 0,
+   "explosiveRepsPerVisit": 0
+  }
+ }
+}

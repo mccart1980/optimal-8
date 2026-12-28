@@ -1,0 +1,51 @@
+{
+ "note": "Claude Cycle 6 compare-only optional day change. Invented athletes. No programme is changed by this script.",
+ "engineSource": "b4d7bd11162491305ad9f2eedf7bb8a505f44039",
+ "total": {
+  "profiles": 576,
+  "aSwapTakesLegWorkAwayWithNothingLost": 383,
+  "ofThoseItClearsEveryWeek": 260,
+  "legSetsThereBefore": 18882,
+  "legSetsThereAfterBestSwap": 6885
+ },
+ "groups": {
+  "one hard": {
+   "profiles": 192,
+   "withASpareClearDay": 78,
+   "aSwapTakesLegWorkAwayWithNothingLost": 70,
+   "ofThoseItClearsEveryWeek": 70,
+   "legSetsThereBefore": 1782,
+   "legSetsThereAfterBestSwap": 198,
+   "alsoGainsSets": 13,
+   "swaps": {
+    "wed to tue": 36,
+    "wed to sun": 34
+   }
+  },
+  "two hard": {
+   "profiles": 192,
+   "withASpareClearDay": 192,
+   "aSwapTakesLegWorkAwayWithNothingLost": 133,
+   "ofThoseItClearsEveryWeek": 71,
+   "legSetsThereBefore": 7848,
+   "legSetsThereAfterBestSwap": 4149,
+   "alsoGainsSets": 67,
+   "swaps": {
+    "mon to sun": 133
+   }
+  },
+  "two hard + moderate": {
+   "profiles": 192,
+   "withASpareClearDay": 192,
+   "aSwapTakesLegWorkAwayWithNothingLost": 180,
+   "ofThoseItClearsEveryWeek": 119,
+   "legSetsThereBefore": 9252,
+   "legSetsThereAfterBestSwap": 2538,
+   "alsoGainsSets": 90,
+   "swaps": {
+    "mon to sun": 144,
+    "wed to sun": 36
+   }
+  }
+ }
+}

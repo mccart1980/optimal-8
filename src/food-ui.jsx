@@ -104,7 +104,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const after = t && preview && preview.ok ? leftOf(left, preview.total) : null;
   const toTop = () => { if (fighter && typeof document !== "undefined") { document.querySelector("[data-testid=food-add]")?.scrollIntoView?.({block:"start",behavior:"smooth"}); return; } if (typeof window !== "undefined" && window.scrollTo) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { /* old phones */ } } };
   const isOver = !!left && left.kcal < 0;
-  const modeSay = bud.mode === "physique" ? "Physique goal · personal starting budget" : bud.mode === "cut" ? "Cutting · the weight plan's step " + bud.step : bud.mode === "surplus" ? "Slight surplus" : "Maintenance";
+  const modeSay = bud.mode === "coach" ? "Your coach's target · your choice" : bud.mode === "physique" ? "Physique goal · personal starting budget" : bud.mode === "cut" ? "Cutting · the weight plan's step " + bud.step : bud.mode === "surplus" ? "Slight surplus" : "Maintenance";
   const nextMealCard = t ? (
 <Card>
         <div data-testid="next-meal">
