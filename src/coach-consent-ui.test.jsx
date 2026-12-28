@@ -275,7 +275,8 @@ it('shows the coach four weeks for every athlete side by side, in plain words, w
  fireEvent.click(screen.getByRole('button',{name:'SHOW FOUR-WEEK PROGRESS'}));
  const a=within(await screen.findByRole('article',{name:'Progress for Fictional A'}));
  expect(controller.coachRosterProgress).toHaveBeenCalledWith({team:'team-1'});
- expect(screen.getByText('4 athletes · 3 with something to look at. “No reports” means nothing was shared, not that training was missed.')).toBeTruthy();
+ // Two of the four have something to look at. An athlete who has only chosen not to share reports is not counted.
+ expect(screen.getByText('4 athletes · 2 with something to look at. “No reports” means nothing was shared, not that training was missed.')).toBeTruthy();
  expect(a.getByText('Week of 7 Dec: 2 planned workouts · 2 done, 0 not done · 1 result shared')).toBeTruthy();
  expect(a.getByText('Week of 28 Dec (so far): 1 planned workout · 1 done, 0 not done · 1 result shared')).toBeTruthy();
  // No alias: a short neutral label, never an account detail.
@@ -350,6 +351,7 @@ it('an open four-week view does not go on showing what an athlete has since with
   expect(timers.mock.calls.some(call=>call[1]===RECHECK_MS)).toBe(false);
   fireEvent.click(screen.getByRole('button',{name:'SHOW FOUR-WEEK PROGRESS'}));
   const a=()=>within(screen.getByRole('article',{name:'Progress for Fictional A'}));
+  await screen.findByRole('article',{name:'Progress for Fictional A'});
   expect(await a().findByText('Week of 28 Dec (so far): 1 planned workout · 1 done, 0 not done · 1 result shared')).toBeTruthy();
   expect(screen.getByText(/^Checked at \d\d:\d\d\. This view checks again every minute while it is open\.$/)).toBeTruthy();
   // 1. The once-a-minute check, with no tap from the coach. The athlete withdrew that report on another phone.
