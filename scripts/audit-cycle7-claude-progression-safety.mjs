@@ -15,10 +15,20 @@
 //   - nothing went wrong in between: no scheduled session with this lift missing, reduced, stopped or failed;
 //   - the step itself is small: a load increase of 5% at most, a trial of 10% (15% only under 50 kg and 2.5 kg);
 //     a rep target never above the range (two above, for a same-weight bridge), never more than two above what was done;
-//   - advice that is not an increase never changes the weight.
+//   - advice that is not an increase never changes the weight;
+//   - an exact repeat across a recovery week, a new phase or a new plan version is checked by its own rule
+//     (see checkRepeat): same prescription, exactly the weight and reps last done, nothing but a completed planned
+//     recovery week in between, and no missing log on the old plan or the new.
 // It also counts the other direction: days where this script finds a clean matching record and the app says nothing.
 //
-//   node scripts/audit-cycle7-claude-progression-safety.mjs [out.json]      (ENGINE_ROOT=<repo> to read another tree)
+// --ordinary swaps the hostile athlete for an ordinary one (defined where it is built) and is the measure that found
+// the Cycle 7 regression: it reports how often a number appears AND how far the athlete actually gets (lifts ending
+// heavier, kg gained), so two trees can be compared on outcome and not only on how much advice is shown. It also
+// counts the silent sessions where a plain repeat of the last clean record would have been possible.
+//
+//   node scripts/audit-cycle7-claude-progression-safety.mjs [out.json] [--ordinary]
+//   ENGINE_ROOT=<checkout of another commit> node scripts/audit-cycle7-claude-progression-safety.mjs [out.json] [--ordinary]
+//   e.g.  git worktree add /tmp/c6 96a270d   then   ENGINE_ROOT=/tmp/c6 node scripts/... /tmp/c6-ordinary.json --ordinary
 import {register} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
@@ -29,7 +39,11 @@ export async function resolve(specifier,context,next){if(specifier.endsWith('?ra
 export async function load(url,context,next){if(url.endsWith('?raw'))return {format:'module',shortCircuit:true,source:'export default '+JSON.stringify(await readFile(fileURLToPath(url.slice(0,-4)),'utf8'))};return next(url,context);}`));
 const root=resolve(process.env.ENGINE_ROOT||new URL('..',import.meta.url).pathname);
 const L=await import(pathToFileURL(root+'/src/adaptive-ledger.js'));
-if(!L.adaptiveProgressionAdvice){console.error('This tree has no adaptiveProgressionAdvice; the safety audit is for the Cycle 7 engine.');process.exit(2);}
+// A tree from before Cycle 7 has no adaptiveProgressionAdvice. It can still be MEASURED (ordinary athlete, outcomes) with
+// its older function, for a before-and-after. The safety rules below are written for the Cycle 7 advice and are not
+// applied to such a tree; the result says so.
+const OLD=!L.adaptiveProgressionAdvice;
+const ARGS=process.argv.slice(2),ORDINARY=ARGS.includes('--ordinary')||['ordinary','typical'].includes(process.env.PERSONA),OUT_FILE=ARGS.find(a=>!a.startsWith('--'));
 const kits={'full gym':['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'],'dumbbells and bench':['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready']};
 const layouts=[['mon','wed','sat'],['mon','wed','fri','sat'],['mon','tue','thu','sat'],['mon','tue','wed','thu','fri','sat']];
 const combats=[[{},{}],[{thu:'hard'},{thu:90}],[{tue:'hard',thu:'hard'},{tue:90,thu:90}],[{tue:'hard',thu:'hard',sat:'moderate'},{tue:90,thu:90,sat:60}]];
@@ -40,14 +54,72 @@ const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
 const dose=b=>[b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.unloaded??false,b.loadingIntent??null];
 const rowsOf=(r,id)=>Object.values(r.sets||{}).filter(s=>s.exerciseId===id).sort((a,b)=>a.index-b.index);
 const UP=['increase','trial-increase'],REPS=['reps','quality-reps'],BRIDGE=['bridge-reps','fixed-reps'];
+// The plan in force on a date, worked out here from the saved plans (not with the app's own function): the latest
+// version whose start is on or before that date. A session an older version had planned for later is not scheduled.
+const planOn=(ledger,date)=>ledger.plans.filter(p=>p.effective<=date).sort((a,b)=>b.effective.localeCompare(a.effective))[0]||null;
+const scheduledOn=(ledger,date,id)=>{const p=planOn(ledger,date),x=p?.weeks.flatMap(w=>w.sessions.map(q=>({...q,phase:w.phase}))).find(q=>q.date===date);return x&&x.blocks.some(b=>b.id===id)?{plan:p,session:x,block:x.blocks.find(b=>b.id===id)}:null;};
+const recordOn=(ledger,date)=>Object.values(ledger.sessions).find(r=>r.date===date)||null;
+const cleanSets=(r,b,id)=>{const m=rowsOf(r,id);return !!b.reps&&m.length===b.sets&&m.every(x=>x.completed&&x.reps>=b.reps[0]&&x.weight>0&&x.weight===m[0].weight&&(b.effort?.method!=='rir'||Number.isFinite(x.rir)&&x.rir>=b.effort.min));};
+// An exact repeat across a boundary (Cycle 7 combined candidate). The rule, checked from the records:
+//   the record repeated is a normal-week session of this athlete's own plan line, completed green at the normal dose,
+//   no more than 14 days old, with the SAME prescription as today, every set at one weight and one rep count inside
+//   today's range with the reserve asked for; the advice is exactly that weight and those reps; and every exposure of
+//   the lift between it and today, scheduled or recorded, is a planned recovery-week session that was itself completed
+//   green, in full, as prescribed. A missing log (old plan or new), a stopped, reduced or failed session, or any
+//   ordinary exposure in between is a violation. And there must really be a boundary.
+function checkRepeat(ledger,day,date,planned,advice,who){
+ const s=advice.suggestion,id=planned.id,R=recordOn(ledger,advice.benchmarkDate);T.repeatsChecked++;
+ if(!R){bad('repeat: no record on the date it is based on',{who,date,id});return;}
+ const rb=R.dose.blocks.find(b=>b.id===id),rows=rowsOf(R,id),lo=planned.reps[0],hi=planned.reps[1];
+ if(!(R.status==='completed'&&R.readiness==='G'&&R.dose.actualDose==='normal'))bad('repeat: based on a session that was not completed green at the normal dose',{who,date,id});
+ if(R.dose.phase==='recovery')bad('repeat: based on a recovery-week session',{who,date,id});
+ if(R.plan?.id!==day.plan?.id)bad('repeat: based on another plan line',{who,date,id});
+ if(daysBetween(R.date,date)>14)bad('repeat: based on a record more than 14 days old',{who,date,id,benchmark:R.date});
+ if(!rb||!same(dose(rb),dose(planned))){bad('repeat: the prescription repeated is not today\u2019s prescription',{who,date,id});return;}
+ const even=rows.length===rb.sets&&rows.every(x=>x.completed&&x.weight===rows[0].weight&&x.weight>0&&x.reps===rows[0].reps);
+ if(!even)bad('repeat: based on sets that were incomplete, uneven in weight or uneven in reps',{who,date,id,rows:rows.map(x=>[x.weight,x.reps,x.rir])});
+ if(!rows.every(x=>x.reps>=lo&&x.reps<=hi&&(planned.effort?.method!=='rir'||x.rir>=planned.effort.min)))bad('repeat: based on sets outside the range or short of reserve',{who,date,id,rows:rows.map(x=>[x.weight,x.reps,x.rir])});
+ if(s.kg!==rows[0]?.weight||s.targetReps!==rows[0]?.reps)bad('repeat: the advice is not exactly the weight and reps last done',{who,date,id,advice:[s.kg,s.targetReps],done:rows.map(x=>[x.weight,x.reps])});
+ let boundary=R.plan?.version!==day.plan?.version||R.dose.phase!==day.session.phase||R.dose.kind!==day.session.kind;
+ for(let d=addDays(R.date,1);d<date;d=addDays(d,1)){
+  const due=scheduledOn(ledger,d,id),r=recordOn(ledger,d),b=r?.dose.blocks.find(x=>x.id===id);
+  if(!due&&!b)continue;
+  if(!due){bad('repeat: crossed a recorded exposure that was not scheduled',{who,date,id,on:d});continue;}
+  if(!r||!b){bad('repeat: crossed a scheduled session with this lift that has no record or dropped the lift',{who,date,id,on:d,oldPlan:due.plan.version!==day.plan.version});continue;}
+  if(due.session.phase!=='recovery'){bad('repeat: crossed an ordinary (non-recovery) exposure',{who,date,id,on:d});continue;}
+  if(!(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'&&same(dose(b),dose(due.block))&&cleanSets(r,b,id)))bad('repeat: crossed a recovery session that was stopped, reduced, changed or failed',{who,date,id,on:d,status:r.status,readiness:r.readiness});
+  boundary=true;
+ }
+ if(!boundary)T.repeatsWithNoBoundary++;
+}
+// By this script's own reading, was an exact repeat available today? Used only to count where the app stays silent.
+function repeatAvailable(ledger,day,date,planned){
+ const id=planned.id;let crossedRecovery=false;
+ for(let d=addDays(date,-1);daysBetween(d,date)<=14;d=addDays(d,-1)){
+  const due=scheduledOn(ledger,d,id),r=recordOn(ledger,d),b=r?.dose.blocks.find(x=>x.id===id);
+  if(!due&&!b)continue;
+  if(!due||!r||!b||r.plan?.id!==day.plan?.id||!same(r.plan?.coachSource,day.plan?.coachSource)||r.plan?.version!==due.plan.version||!(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal')||!same(dose(b),dose(due.block))||r.dose.kind!==due.session.kind||!cleanSets(r,b,id))return null;
+  if(due.session.phase==='recovery'){crossedRecovery=true;continue;}
+  const rows=rowsOf(r,id),boundary=crossedRecovery||r.plan.version!==day.plan.version||r.dose.phase!==day.session.phase||r.dose.kind!==day.session.kind;
+  return boundary&&same(dose(b),dose(planned))&&rows.every(x=>x.reps===rows[0].reps&&x.reps<=planned.reps[1])?r.date:null;
+ }
+ return null;
+}
 const T={runs:0,sessionsPlanned:0,missed:0,amberOrRed:0,stopped:0,planChanges:0,liftExposures:0,greenNormalExposures:0,adviceWithANumber:0,byKind:{},silentByReason:{},
- checksMade:0,violations:{},examples:[],appSilentWhereACleanRecordExists:0,silentExamples:[]};
+ checksMade:0,repeatsChecked:0,repeatsWithNoBoundary:0,violations:{},examples:[],appSilentWhereACleanRecordExists:0,silentExamples:[],appSilentWhereAnExactRepeatWasAvailable:0,missedRepeatExamples:[],
+ // Measured for every run, and the point of --ordinary. An "eligible lift session" is a green, normal-week session of a
+ // loaded lift on double progression at the planned prescription: the sessions where a weight or rep number could appear.
+ eligibleLiftSessions:0,eligibleWithANumber:0,eligibleKinds:{},eligibleSilentByReason:{},plainRepeatPossible:0,plainRepeatWhatWasInBetween:{},
+ // Outcome: each loaded lift's last logged weight against its first, per athlete. Main leg lifts are back squat, trap-bar
+ // deadlift, goblet squat, dumbbell Romanian deadlift and rear-foot-elevated split squat.
+ outcome:{lifts:0,heavier:0,lighter:0,kg:0,mainLeg:0,mainLegHeavier:0,mainLegLighter:0,mainLegKg:0,pctSum:0,mainLegPctSum:0}};
 const bad=(kind,detail)=>{T.violations[kind]=(T.violations[kind]||0)+1;if(T.examples.length<12)T.examples.push({kind,...detail});};
 // ---- the independent check of one piece of advice ----
 function check(ledger,day,date,planned,readiness,advice,who){
  const s=advice.suggestion,id=planned.id;T.checksMade++;
  if(readiness!=='G')bad('advice on an amber or red day',{who,date,id,kind:s.kind});
  if(day.session.phase==='recovery')bad('advice in a recovery week',{who,date,id,kind:s.kind});
+ if(s.kind==='repeat-boundary'){checkRepeat(ledger,day,date,planned,advice,who);return;}
  const R=Object.values(ledger.sessions).find(r=>r.date===advice.benchmarkDate);
  if(!R){bad('no record on the date the advice is based on',{who,date,id,kind:s.kind,benchmark:advice.benchmarkDate});return;}
  const rb=R.dose.blocks.find(b=>b.id===id),rows=rowsOf(R,id);
@@ -105,8 +177,13 @@ function cleanRecord(ledger,day,date,planned){
 }
 function run(raw,seed,who){
  const rnd=rng(seed),pick=a=>a[Math.floor(rnd()*a.length)];
- const persona={skip:pick([0,0.08,0.2]),amber:pick([0.05,0.15,0.3]),red:pick([0,0.05,0.1]),stop:pick([0,0.04,0.1]),obey:pick([0.5,0.8,1]),sloppy:pick([0,0.08,0.2]),strong:pick([0,1,2,3]),changePlan:rnd()<0.3?10+Math.floor(rnd()*45):-1,fixed:rnd()<0.25};
- let ledger=L.appendAdaptivePlan(L.emptyAdaptiveLedger(),raw,{today:raw.start,confirmed:true}),version=1;const last={};T.runs++;
+ const persona0={skip:pick([0,0.08,0.2]),amber:pick([0.05,0.15,0.3]),red:pick([0,0.05,0.1]),stop:pick([0,0.04,0.1]),obey:pick([0.5,0.8,1]),sloppy:pick([0,0.08,0.2]),strong:pick([0,1,2,3]),changePlan:rnd()<0.3?10+Math.floor(rnd()*45):-1,fixed:rnd()<0.25};
+ // --ordinary. An ordinary athlete: misses one session in ten, has one amber day in ten and a red day one time in
+ // fifty, stops one session in a hundred, does what the app says nine times in ten and otherwise repeats last time,
+ // logs every set at one weight, never fails a set, and always leaves at least the reserve asked for. No plan change.
+ // The hostile athlete's draws are still taken first, so the default run is unchanged by this option existing.
+ const persona=ORDINARY?{skip:0.1,amber:0.1,red:0.02,stop:0.01,obey:0.9,sloppy:0,strong:2,changePlan:-1,fixed:false,steady:true}:persona0;
+ let ledger=L.appendAdaptivePlan(L.emptyAdaptiveLedger(),raw,{today:raw.start,confirmed:true}),version=1;const last={},first={};T.runs++;
  for(let n=0;n<84;n++){
   const date=addDays(raw.start,n);
   if(n===persona.changePlan){try{const start=addDays(raw.start,(Math.floor(n/7)+1)*7);ledger=L.appendAdaptivePlan(ledger,{...raw,version:version+1,start,minutes:rnd()<0.5?raw.minutes:raw.minutes===90?60:raw.minutes===60?90:60},{today:date,confirmed:true});version++;T.planChanges++;}catch{}}
@@ -124,29 +201,60 @@ function run(raw,seed,who){
    const planned=day.session.blocks.find(x=>x.id===b.id),loaded=!b.unloaded&&['strength','accessory'].includes(b.kind);
    let advice=null;
    if(planned){T.liftExposures++;
-    advice=L.adaptiveProgressionAdvice(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed});
+    advice=OLD?{suggestion:L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2)}),context:null}:L.adaptiveProgressionAdvice(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed});
     const numeric=L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed});
-    if(!same(numeric,advice.suggestion))bad('the two advice functions disagree',{who,date,id:b.id});
+    if(!OLD&&!same(numeric,advice.suggestion))bad('the two advice functions disagree',{who,date,id:b.id});
+    const elig=readiness==='G'&&day.session.phase!=='recovery'&&planned.progression==='double-progression'&&loaded&&same(dose(b),dose(planned));
+    if(elig){T.eligibleLiftSessions++;
+     if(advice.suggestion){const kk=advice.suggestion.kg>0||advice.suggestion.targetReps?'number':'words only';T.eligibleWithANumber+=kk==='number'?1:0;T.eligibleKinds[advice.suggestion.kind]=(T.eligibleKinds[advice.suggestion.kind]||0)+1;}
+     else{const why=advice.context||(Object.values(l.sessions).some(r=>r.date<date&&r.dose.blocks.some(x=>x.id===b.id))?'(silent, no reason given)':'first-record');T.eligibleSilentByReason[why]=(T.eligibleSilentByReason[why]||0)+1;
+      // Could a plain repeat have been offered? The last clean, green, normal-week record of this exact prescription,
+      // no more than 14 days old, with nothing since but missed sessions, easier (amber/red) days, sessions cut short
+      // for time or tiredness, or clean recovery-week work. Any pain or illness stop, or any failed set, rules it out.
+      let found=null,why2=null,gaps={missed:0,easier:0,short:0,recovery:0,otherDose:0};
+      for(let d=addDays(date,-1);daysBetween(d,date)<=14;d=addDays(d,-1)){
+       const due=scheduledOn(l,d,b.id),r=recordOn(l,d),rb=r?.dose.blocks.find(x=>x.id===b.id);
+       if(!due&&!rb)continue;
+       if(!r||!rb){gaps.missed++;continue;}
+       if(r.stopReason==='pain'||r.stopReason==='illness'){why2='pain or illness';break;}
+       const rows=rowsOf(r,b.id),failed=rows.some(x=>x.completed&&rb.reps&&(x.reps<rb.reps[0]||(rb.effort?.method==='rir'&&Number.isFinite(x.rir)&&x.rir<rb.effort.min)));
+       if(failed){why2='a failed set';break;}
+       if(r.readiness!=='G'||r.dose.actualDose!=='normal'){gaps.easier++;continue;}
+       if(r.status!=='completed'){gaps.short++;continue;}
+       if(r.dose.phase==='recovery'){gaps.recovery++;continue;}
+       if(!same(dose(rb),dose(planned))){gaps.otherDose++;continue;}
+       if(r.plan?.id!==day.plan?.id){why2='another plan';break;}
+       if(rows.length===rb.sets&&rows.every(x=>x.completed&&x.weight>0&&x.weight===rows[0].weight&&x.reps===rows[0].reps&&x.reps<=planned.reps[1]))found=r.date;else why2='uneven sets';
+       break;
+      }
+      if(found){T.plainRepeatPossible++;const g=Object.entries(gaps).filter(([,n])=>n).map(([k])=>k).join('+')||'nothing in between';T.plainRepeatWhatWasInBetween[g]=(T.plainRepeatWhatWasInBetween[g]||0)+1;}
+     }}
     const green=readiness==='G'&&day.session.phase!=='recovery';if(green)T.greenNormalExposures++;
-    if(advice.suggestion){T.adviceWithANumber++;T.byKind[advice.suggestion.kind]=(T.byKind[advice.suggestion.kind]||0)+1;check(l,day,date,planned,readiness,advice,who);}
+    if(advice.suggestion){T.adviceWithANumber++;T.byKind[advice.suggestion.kind]=(T.byKind[advice.suggestion.kind]||0)+1;if(!OLD)check(l,day,date,planned,readiness,advice,who);}
     else if(green){const why=advice.context||'(no reason given)';T.silentByReason[why]=(T.silentByReason[why]||0)+1;
-     if(same(dose(b),dose(planned))&&['double-progression'].includes(planned.progression)&&loaded){const clean=cleanRecord(l,day,date,planned);if(clean){T.appSilentWhereACleanRecordExists++;if(T.silentExamples.length<6)T.silentExamples.push({who,date,id:b.id,reason:why,cleanRecordOn:clean});}}}
+     if(same(dose(b),dose(planned))&&['double-progression'].includes(planned.progression)&&loaded){const clean=cleanRecord(l,day,date,planned);if(clean){T.appSilentWhereACleanRecordExists++;if(T.silentExamples.length<6)T.silentExamples.push({who,date,id:b.id,reason:why,cleanRecordOn:clean});}
+      else{const again=repeatAvailable(l,day,date,planned);if(again){T.appSilentWhereAnExactRepeatWasAvailable++;if(T.missedRepeatExamples.length<6)T.missedRepeatExamples.push({who,date,id:b.id,reason:why,repeatOf:again});}}}}
    }
    // What this athlete then actually does.
    const s=advice?.suggestion,follow=s&&rnd()<persona.obey,prev=last[b.id];
    let w=loaded?(prev?.w??(b.id==='back-squat'?60:b.id==='bench'?50:b.id==='trap-deadlift'?80:20)):0,reps=prev?.reps??b.reps[0];
    if(follow){if(s.kg!=null)w=s.kg;if(s.targetReps)reps=s.targetReps;else if(UP.includes(s.kind))reps=b.reps[0];}
-   else if(loaded&&rnd()<0.3)w=Math.max(2,Math.round(w*pick([0.9,1,1,1.05,1.2])*2)/2);
-   if(!follow)reps=Math.max(1,reps+pick([-2,-1,0,0,1,1,2]));
+   else if(loaded&&!persona.steady&&rnd()<0.3)w=Math.max(2,Math.round(w*pick([0.9,1,1,1.05,1.2])*2)/2);
+   if(!follow&&!persona.steady)reps=Math.max(1,reps+pick([-2,-1,0,0,1,1,2]));
+   if(persona.steady)reps=Math.max(b.reps[0],Math.min(b.reps[1],reps));
    for(let i=0;i<b.sets;i++){
     const messy=rnd()<persona.sloppy,fail=rnd()<persona.sloppy/2;
     l=L.logAdaptiveSet(l,rec.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:(loaded?(messy?w+2:w):0),reps:Math.max(1,fail?Math.max(1,b.reps[0]-2):reps),rir:b.effort?.method==='rir'?Math.max(0,Math.min(10,fail?0:b.effort.min+persona.strong-Math.floor(rnd()*3))):null,completed:true});
    }
+   if(loaded&&planned&&!(b.id in first))first[b.id]=w;
    last[b.id]={w,reps};
   }
   if(!stopped){try{l=L.completeAdaptiveSession(l,rec.id);}catch{}}
   ledger=l;
  }
+ const O=T.outcome;
+ for(const id of Object.keys(first)){const d=last[id].w-first[id];O.lifts++;O.kg+=d;O.pctSum+=d/first[id];if(d>0)O.heavier++;if(d<0)O.lighter++;
+  if(['back-squat','trap-deadlift','goblet','db-rdl','rear-foot-split'].includes(id)){O.mainLeg++;O.mainLegKg+=d;O.mainLegPctSum+=d/first[id];if(d>0)O.mainLegHeavier++;if(d<0)O.mainLegLighter++;}}
 }
 let n=0;
 for(const [kit,equipment] of Object.entries(kits))for(const [combat,combatMinutes] of combats)for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90])for(const seed of [1,2,3]){
@@ -156,6 +264,14 @@ for(const [kit,equipment] of Object.entries(kits))for(const days of [['mon','thu
  n++;run({id:'hostile-'+n,version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority:'balanced',experience:'new',equipment,combat:{},combatMinutes:{}},n*7919+seed,[kit,'new to training',days.join('+'),minutes,'seed '+seed].join(' / '));
 }
 const git=(...a)=>{try{return execFileSync('git',['-C',root,...a],{encoding:'utf8'}).trim();}catch{return null;}};
-const result={note:'Claude Cycle 7 hostile-athlete check of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),totalViolations:Object.values(T.violations).reduce((a,b)=>a+b,0),...T};
-if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(result,null,1));
-console.log(JSON.stringify({...result,examples:result.examples.slice(0,4),silentExamples:result.silentExamples.slice(0,4)},null,1));
+const pct=(a,b)=>b?Math.round(1000*a/b)/10:null,O=T.outcome,K=T.eligibleKinds;
+// The figures to compare between two trees. "Plain repeat possible" is this script's own reading of silent sessions where
+// the last clean record of the same prescription could simply have been repeated (see the comment where it is counted).
+const summary={athlete:ORDINARY?'ordinary (--ordinary)':'hostile (default)',eligibleLiftSessions:T.eligibleLiftSessions,withANumberPct:pct(T.eligibleWithANumber,T.eligibleLiftSessions),
+ loadIncreasesAskedFor:(K.increase||0)+(K['trial-increase']||0),liftsEndingHeavierPct:pct(O.heavier,O.lifts),liftsEndingLighter:O.lighter,totalKgGained:Math.round(O.kg),
+ mainLegLiftsEndingHeavierPct:pct(O.mainLegHeavier,O.mainLeg),mainLegKgGained:Math.round(O.mainLegKg),
+ silentButAPlainRepeatWasPossiblePct:pct(T.plainRepeatPossible,T.eligibleLiftSessions),withANumberIfThoseWereOfferedPct:pct(T.eligibleWithANumber+T.plainRepeatPossible,T.eligibleLiftSessions)};
+const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),
+ safetyRulesApplied:OLD?'no: this tree is from before Cycle 7 and has no adaptiveProgressionAdvice, so it is measured only':'yes',totalViolations:Object.values(T.violations).reduce((a,b)=>a+b,0),summary,...T};
+if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
+console.log(JSON.stringify({...result,examples:result.examples.slice(0,4),silentExamples:result.silentExamples.slice(0,4),missedRepeatExamples:result.missedRepeatExamples.slice(0,4)},null,1));

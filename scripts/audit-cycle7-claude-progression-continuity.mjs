@@ -15,6 +15,10 @@
 //   4. A PLAN CHANGE. The same athlete moves one gym day after two weeks (a new plan version, same lifts):
 //      how many exposures then get no number although the prescription is identical to last week's.
 //
+// The result opens with allLiftSummary: total kg gained and lifts ending heavier over EVERY loaded lift, with the bench
+// press shown on its own. Run it on two trees and compare those lines; a fall is a regression in progression even when
+// more advice is being shown.
+//
 //   node scripts/audit-cycle7-claude-progression-continuity.mjs [out.json]      (ENGINE_ROOT=<repo> to read another tree)
 import {register} from 'node:module';
 import {pathToFileURL} from 'node:url';
@@ -84,6 +88,10 @@ for(const [name,[combat,cm]] of Object.entries(COMBAT)){
  const g=result[name]={programmes:0,exposures:0,withNumber:0,silent:{},silentIdenticalDose:{},kinds:{},mainLegLifts:0,mainLegEndHeavier:0,mainLegKgGained:0,mainLegAskedUpButEndedLevel:0,byLift:{}};
  for(const equipment of Object.values(kits))for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90]){
   const {out,lifts}=run(mk(equipment,combat,cm,days,priority,experience,minutes));g.programmes++;add(g,{exposures:out.exposures,withNumber:out.withNumber,silent:out.silent,silentIdenticalDose:out.silentIdenticalDose,kinds:out.kinds});
+  // Every loaded lift, not only the main leg lifts (added after the Cycle 7 final audit: the main leg lifts are each
+  // trained once a week, so they could not show a fault in lifts trained in two sessions a week, such as the bench press).
+  for(const [id,x] of Object.entries(lifts)){if(!x.exposures)continue;const A=g.allLifts??={lifts:0,endHeavier:0,kgGained:0,loadIncreases:0,averageGainPct:0},B=(g.allLiftsBy??={})[id]??={lifts:0,endHeavier:0,kgGained:0,loadIncreases:0,sessions:0};
+   for(const o of [A,B]){o.lifts++;o.kgGained+=x.endKg-x.startKg;o.loadIncreases+=x.increases;if(x.endKg>x.startKg)o.endHeavier++;}A.averageGainPct+=(x.endKg-x.startKg)/x.startKg;B.sessions+=x.exposures;}
   for(const [id,x] of Object.entries(lifts)){if(!MAIN_LEG.has(id)||!x.exposures)continue;g.mainLegLifts++;const l=g.byLift[id]??={lifts:0,endHeavier:0,kgGained:0};l.lifts++;
    if(x.endKg>x.startKg){g.mainLegEndHeavier++;l.endHeavier++;}else if(x.increases)g.mainLegAskedUpButEndedLevel++;
    g.mainLegKgGained+=x.endKg-x.startKg;l.kgGained+=x.endKg-x.startKg;}
@@ -104,7 +112,12 @@ for(const [name,[combat,cm]] of Object.entries(COMBAT)){
    const {out}=run(mk(equipment,combat,cm,days,priority,experience,minutes),{moveDayAfterDays:13});g.programmes++;if(out.afterChange.exposures)g.changed++;add(g.firstTwoWeeksOfTheNewPlan,out.afterChange);
   }}
 }
+for(const g of Object.values(result))if(g.allLifts){g.allLifts.averageGainPct=Math.round(1000*g.allLifts.averageGainPct/g.allLifts.lifts)/10;}
+const fighters=['one hard','two hard','two hard + moderate'],sumAll=(names,pick)=>names.reduce((n,k)=>n+(pick(result[k])||0),0);
+const allLiftSummary={note:'Perfect athlete, every loaded lift, 12 weeks. Compare these between two trees.',
+ noCombat:{lifts:result['no combat'].allLifts.lifts,endHeavier:result['no combat'].allLifts.endHeavier,kgGained:result['no combat'].allLifts.kgGained,benchKgGained:result['no combat'].allLiftsBy.bench?.kgGained??null},
+ fighters:{lifts:sumAll(fighters,g=>g.allLifts.lifts),endHeavier:sumAll(fighters,g=>g.allLifts.endHeavier),kgGained:sumAll(fighters,g=>g.allLifts.kgGained),loadIncreases:sumAll(fighters,g=>g.allLifts.loadIncreases),benchKgGained:sumAll(fighters,g=>g.allLiftsBy.bench?.kgGained),benchLoadIncreases:sumAll(fighters,g=>g.allLiftsBy.bench?.loadIncreases)}};
 const git=(...a)=>{try{return execFileSync('git',['-C',root,...a],{encoding:'utf8'}).trim();}catch{return null;}};
-const final={note:'Claude Cycle 7 continuity reading of the progression repair. Invented ideal athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),result};
+const final={note:'Claude Cycle 7 continuity reading of the progression repair. Invented ideal athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),allLiftSummary,result};
 if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(final,null,1));
 console.log(JSON.stringify(final,null,1));
