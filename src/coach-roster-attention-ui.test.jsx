@@ -151,3 +151,32 @@ it('switching away and back twice in quick succession still brings the builder b
   expect(screen.queryByRole('region',{name:'Personalised coach programme'})).toBeNull();
  }finally{getter.mockRestore();}
 });
+
+it('the builder opens one step at a time, keeps a closed step out of reach, and shows what each closed step holds',async()=>{
+ await open();
+ fireEvent.click(screen.getByRole('button',{name:'Propose a programme for Fictional C'}));
+ const region=await screen.findByRole('region',{name:'Personalised coach programme'}),builder=within(region);
+ const head=n=>builder.getByRole('button',{name:new RegExp('^Step '+n+' of 6 · ')}),body=id=>region.querySelector('#coach-step-'+id);
+ expect([1,2,3,4,5,6].map(n=>head(n).getAttribute('aria-expanded'))).toEqual(['true','false','false','false','false','false']);
+ expect(body('athlete').hasAttribute('inert')).toBe(false);
+ for(const id of ['days','kit','abilities','combat','review'])expect(body(id).hasAttribute('inert')).toBe(true);
+ expect(head(1).textContent).toBe('Step 1 of 6 · The athleteNot started');
+ fireEvent.click(builder.getByRole('checkbox',{name:'I confirmed this is an adult athlete'}));
+ fireEvent.click(builder.getByRole('checkbox',{name:/^Standard training is appropriate/}));
+ fireEvent.change(builder.getByLabelText('Athlete experience'),{target:{value:'some'}});
+ fireEvent.click(builder.getByRole('button',{name:'Next step: Gym days'}));
+ expect(head(1).getAttribute('aria-expanded')).toBe('false');expect(head(2).getAttribute('aria-expanded')).toBe('true');
+ expect(body('athlete').hasAttribute('inert')).toBe(true);expect(body('days').hasAttribute('inert')).toBe(false);
+ expect(head(1).textContent).toBe('Step 1 of 6 · The athleteDone · Some experience · Balanced performance');
+ fireEvent.change(builder.getByLabelText('Usual visit time'),{target:{value:'60'}});
+ fireEvent.click(builder.getByRole('checkbox',{name:'Monday gym visit'}));
+ fireEvent.click(builder.getByRole('checkbox',{name:'Thursday gym visit'}));
+ fireEvent.click(builder.getByRole('button',{name:'Next step: Equipment'}));
+ expect(head(2).textContent).toBe('Step 2 of 6 · Gym daysDone · Mon 60, Thu 60');
+ // The last step says what is still missing instead of leaving a dead button.
+ expect(builder.getByText('Still needed before the preview: Equipment, Combat week.')).toBeTruthy();
+ expect(builder.getByRole('button',{name:'PREVIEW THE PROGRAMME'}).disabled).toBe(true);
+ // A closed step can be reopened from its heading, and closing the open one leaves all closed.
+ fireEvent.click(head(1));expect(head(1).getAttribute('aria-expanded')).toBe('true');expect(head(3).getAttribute('aria-expanded')).toBe('false');
+ fireEvent.click(head(1));expect([1,2,3,4,5,6].map(n=>head(n).getAttribute('aria-expanded'))).toEqual(['false','false','false','false','false','false']);
+});

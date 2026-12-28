@@ -5,9 +5,10 @@
 //   - kept in memory only: never written to the phone's storage, never sent;
 //   - keyed to the signed-in account, the team and the athlete, so one
 //     account never sees another's entries;
-//   - only what the coach typed is kept. Confirmation ticks, the previewed
-//     programme and the "I reviewed this" approval are never kept: after an
-//     interruption the coach must confirm, preview and approve again;
+//   - only what the coach typed is kept. Confirmation ticks, ticks about
+//     what the athlete can do, the previewed programme and the "I reviewed
+//     this" approval are never kept: after an interruption the coach must
+//     confirm, preview and approve again;
 //   - dropped after DRAFT_MINUTES, when the programme is proposed, when the
 //     athlete is no longer on the team, and when the account changes.
 // The team's equipment list is remembered the same way (it describes the
@@ -23,6 +24,8 @@ export const isAbility=id=>typeof id==='string'&&id.endsWith('-ready');
 export function saveCoachDraft(account,team,athlete,entries,now=Date.now()){
  if(!valid(account,team,athlete)||!entries||typeof entries!=='object')return;
  const kept=Object.fromEntries(FIELDS.filter(f=>entries[f]!==undefined).map(f=>[f,copy(entries[f])]));
+ // What the athlete can do is theirs to confirm, and the coach's tick for it is asked for again after an interruption.
+ if(Array.isArray(kept.equipment))kept.equipment=kept.equipment.filter(e=>!isAbility(e));
  drafts.set(key(account,team,athlete),{at:now,entries:kept});
 }
 export function readCoachDraft(account,team,athlete,now=Date.now()){
