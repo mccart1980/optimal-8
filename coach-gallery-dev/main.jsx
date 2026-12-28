@@ -9,6 +9,11 @@ import {FONTS,applyTheme,bdy,dsp,C,Btn,Note,Lab,RAD} from '../src/ui.jsx';
 import {CoachSharingPanel,CoachRetainedPanel,CoachInvitationsPanel,DeclineProposal} from '../src/coach-sharing-ui.jsx';
 import {CoachProgressPanel} from '../src/coach-progress-ui.jsx';
 import {CoachModePanel} from '../src/coach-mode-ui.jsx';
+import {createAccountAPI} from '../src/account-api.js';
+import {createAccountSync} from '../src/account-sync.js';
+import {createNativeStorage} from '../src/native-storage.js';
+import {createNativeBackupDevice} from '../src/native-backup-device.js';
+import {createAdaptiveAthleteStore} from '../src/adaptive-storage.js';
 
 const noon=day=>Date.parse(day+'T12:00:00Z'),today='2026-12-28',ok=value=>async()=>value;
 const LONG='Northside Amateur Boxing and Fitness Club',SHORT='Example Fight Team';
@@ -50,14 +55,34 @@ export const SCENES={
  'mode-athlete':['Coach Mode, athlete side: the whole page with panels closed',<CoachModePanel controller={modeController} account={{id:'fictional'}}/>,[['wait','LEAVE TEAM…']]],
  'mode-coach':['Coach Mode, coach side: roster with the progress view open',<CoachModePanel controller={modeController} account={{id:'fictional'}} initialMode="coach"/>,[['click','Fictional Fight Team'],['click','SHOW FOUR-WEEK PROGRESS']]]
 };
+// "Live" scenes: the whole Coach Mode page signed in to the synthetic stand-in
+// service that seed.mjs started, reached through this page's own address.
+// Phone storage is held in memory and thrown away with the page.
+const LIVE={
+ 'live-athlete':['Whole page, athlete: display name, programme in use, a proposal, history and food sharing open','athlete',{athleteProfile:{age:30,experience:'some'}},[['wait','REFRESH ACCESS'],['wait','LEAVE TEAM…'],['click','VIEW CHANGE HISTORY'],['click','NUTRITION PREVIEW (DEV)']]],
+ 'live-coach-author':['Whole page, coach: roster, programme builder, athlete history and food targets open','coach',{entryRole:'coach'},[['wait','REFRESH ACCESS'],['click','Fictional Fight Team'],['click','ASSIGN PROGRAMME'],['click','VIEW CHANGE HISTORY'],['click','NUTRITION PREVIEW (DEV)']]],
+ 'live-coach-week':['Whole page, coach: one athlete’s week open','coach',{entryRole:'coach'},[['wait','REFRESH ACCESS'],['click','Fictional Fight Team'],['click','VIEW ATHLETE WEEK']]]
+};
+const signedIn=async(role,settings)=>{
+ const seed=await (await fetch('./seed.json')).json();
+ let disk={'o8s-settings':JSON.stringify({welcome:false,v12:true,v16:true,start:'2026-12-28',colours:'fighter',sound:false,...settings}),'o8s-migrated':'true'},auth=null;
+ const storage=createNativeStorage({async write({values={},remove=[]}){disk={...disk,...values};for(const k of remove)delete disk[k];}},disk);
+ const controller=createAccountSync({api:createAccountAPI({endpoint:location.origin,allowLoopback:true}),storage,device:createNativeBackupDevice(storage),adaptiveStore:createAdaptiveAthleteStore(storage),vault:{async read(){return auth;},async write(x){auth=x;},async clear(){auth=null;}},now:()=>Date.now(),localToday:()=>'2026-12-28'});
+ return {controller,account:(await controller.signIn(seed[role],seed.password)).account};
+};
+function Live({role,settings}){
+ const [ready,setReady]=React.useState(null),[failed,setFailed]=React.useState('');
+ React.useEffect(()=>{signedIn(role,settings).then(setReady,e=>setFailed(String(e?.message||e)));},[]);
+ return failed?<Note c={C.oxide}>The stand-in service could not be reached: {failed}</Note>:ready?<CoachModePanel controller={ready.controller} account={ready.account} initialMode={role}/>:<Note>Signing in to the stand-in service…</Note>;
+}
 const query=new URLSearchParams(location.search),name=query.get('scene'),theme=query.get('theme')==='light'?'light':'dark',zoom=query.get('zoom')==='1.32'?1.32:1;
 applyTheme(theme,'fighter');
-window.__SCENES__=Object.fromEntries(Object.entries(SCENES).map(([k,[title,,steps]])=>[k,{title,steps}]));
+window.__SCENES__={...Object.fromEntries(Object.entries(SCENES).map(([k,[title,,steps]])=>[k,{title,steps}])),...(query.get('live')==='1'?Object.fromEntries(Object.entries(LIVE).map(([k,[title,,,steps]])=>[k,{title,steps}])):{})};
 function Page(){
  const scene=SCENES[name];
  return <div className="o8-root" style={{...bdy,background:C.ink,minHeight:'100vh',color:C.chalk,'--o8-zoom':zoom}}><style>{FONTS}</style>
   <div data-gallery-scene={name||'index'} style={{maxWidth:640,margin:'0 auto',padding:'10px 20px 12px'}}>
-   {scene?scene[1]:<><Lab>Coach Mode screen gallery</Lab><Note>Development only. Invented data.</Note>{Object.entries(SCENES).map(([k,[title]])=><div key={k}><a style={{color:C.chalk}} href={'?scene='+k}>{title}</a></div>)}</>}
+   {LIVE[name]?<Live role={LIVE[name][1]} settings={LIVE[name][2]}/>:scene?scene[1]:<><Lab>Coach Mode screen gallery</Lab><Note>Development only. Invented data.</Note>{Object.entries(SCENES).map(([k,[title]])=><div key={k}><a style={{color:C.chalk}} href={'?scene='+k}>{title}</a></div>)}</>}
   </div></div>;
 }
 createRoot(document.getElementById('root')).render(<Page/>);

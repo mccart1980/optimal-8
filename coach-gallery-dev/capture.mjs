@@ -34,7 +34,8 @@ const measure=()=>{
  return {found,height:Math.ceil(document.documentElement.scrollHeight)};
 };
 const report={captured:0,problems:[],scenes:{},consoleErrors:[]};
-const first=await browser.newPage();await first.goto(base+'?scene=');const SCENES=await first.evaluate(()=>window.__SCENES__);await first.close();
+const LIVE=process.env.GALLERY_LIVE==='1'?'&live=1':'';
+const first=await browser.newPage();await first.goto(base+'?scene='+LIVE);const SCENES=await first.evaluate(()=>window.__SCENES__);await first.close();
 const shots={};
 for(const [scene,{title,steps}] of Object.entries(SCENES))for(const width of WIDTHS)for(const theme of THEMES)for(const zoom of ZOOMS){
  const ctx=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,colorScheme:theme,reducedMotion:'reduce',timezoneId:'Europe/London'});
@@ -44,7 +45,7 @@ for(const [scene,{title,steps}] of Object.entries(SCENES))for(const width of WID
   await page.goto(`${base}?scene=${scene}&theme=${theme}&zoom=${zoom}`,{waitUntil:'load'});
   for(const [kind,target,value] of steps){
    if(kind==='click')await page.getByRole('button',{name:target,exact:true}).first().click();
-   else if(kind==='wait')await page.getByRole('button',{name:target,exact:true}).first().waitFor();
+   else if(kind==='wait')await page.getByRole('button',{name:target,exact:true}).first().waitFor({timeout:20000});
    else if(kind==='fill')await page.getByLabel(target).fill(value);
    else if(kind==='check')await page.getByLabel(new RegExp(target)).check();
    else if(kind==='expand')await page.locator('[aria-expanded="false"]').first().click();
@@ -67,7 +68,7 @@ for(const pick of REVIEW){
   for(let i=0;i<parts;i++)columns.push({title:`${scene}${parts>1?` (${i+1}/${parts})`:''}`,data,offset:i*1500,height:Math.min(1500,s.height-i*1500),width:s.width});}
  for(let n=0,sheet=1;n<columns.length;n+=pick.perSheet,sheet++){
   const html='<body style="margin:0;background:#888;font:14px Arial"><div style="display:flex;gap:12px;padding:12px;align-items:flex-start">'+columns.slice(n,n+pick.perSheet).map(c=>`<div><div style="background:#fff;padding:4px 6px;margin-bottom:4px;width:${c.width-12}px">${c.title}</div><div style="width:${c.width}px;height:${c.height}px;overflow:hidden"><img src="data:image/png;base64,${c.data}" style="display:block;margin-top:-${c.offset}px"></div></div>`).join('')+'</div></body>';
-  const name=`sheet-${label}-${String(sheet).padStart(2,'0')}`;await sheetPage.setContent(html,{waitUntil:'load'});await sheetPage.screenshot({path:join(out,'sheets',name+'.png'),fullPage:true});
+  const name=`sheet-${label}-${String(sheet).padStart(2,'0')}`;console.log(`SHEETINDEX ${name} ${columns.slice(n,n+pick.perSheet).map(c=>c.title).join(' | ')}`);await sheetPage.setContent(html,{waitUntil:'load'});await sheetPage.screenshot({path:join(out,'sheets',name+'.png'),fullPage:true});
   // The picture store cannot be reached from every review tool, so the review
   // sheets are also written into the run's own log as text. Invented data only.
   if(process.env.GALLERY_LOG_SHEETS==='1'){const jpeg=(await sheetPage.screenshot({type:'jpeg',quality:55,fullPage:true})).toString('base64'),size=3000,total=Math.ceil(jpeg.length/size);for(let i=0;i<total;i++)console.log(`SHEETDATA ${name} ${i+1}/${total} ${jpeg.slice(i*size,(i+1)*size)}`);}
