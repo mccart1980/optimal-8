@@ -1,0 +1,37 @@
+{
+  "baselineRef": "3b7e1f3d3c9e016a96f32441918c05bfd93a2002",
+  "sourceCommit": "95e1a67300dc5fbd8ff6b0570d59cdff2cd9529c",
+  "actualRunTree": "cc1afbc4253803f217767770024c170d7b2f485d",
+  "sourceTree": "92e1c24d8567900a9c277f0bdeae5d91220a9166",
+  "provenance": "Actual run tree differs from source only in the separate targeted Rule B audit script; broad matrix script and generator bytes are identical.",
+  "priorEvidence": "cycle4-corrections-matrix.json",
+  "changedKeys": [
+    "sourceTree"
+  ],
+  "hashExcludingSourceTree": "9704557720994dae70830d62dc4ac814fff03c5ea06e022aaf535d05e98c5231",
+  "processed": 12960,
+  "sessions": 544320,
+  "errors": {
+    "overflow": 0,
+    "math": 0,
+    "gear": 0,
+    "duplicate": 0,
+    "cardioOrder": 0,
+    "powerNearHard": 0,
+    "powerRecovery": 0,
+    "hardGymNearHard": 0,
+    "wrongHardSpacing": 0,
+    "donorFloor": 0,
+    "calfSquat": 0,
+    "lightVolumeIncrease": 0,
+    "rest": 0,
+    "prep": 0
+  },
+  "ruleB": {
+    "profiles": 1296,
+    "priorProfiles": 0,
+    "currentProfiles": 6,
+    "heavyBlocks": 54,
+    "invalid": 0
+  }
+}

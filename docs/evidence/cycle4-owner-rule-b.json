@@ -1,0 +1,1819 @@
+{
+  "baseline": "b2899372feb1aa1215aaabc2df13b257ecd8a6eb",
+  "baselineTree": "c5b0c181ad07c7224d4db368287609b513f468ff",
+  "sourceTree": "92e1c24d8567900a9c277f0bdeae5d91220a9166",
+  "worktreeDirty": false,
+  "grid": {
+    "profiles": 1596,
+    "sessions": 28728,
+    "priorQualify": 308,
+    "currentQualify": 84,
+    "priorBlocks": 4851,
+    "currentBlocks": 1323,
+    "invalid": 0,
+    "addedHeavy": 0,
+    "changesOutsideGuard": 0,
+    "clearWindowChanged": 0,
+    "twoHardChanged": 0
+  },
+  "ownerExamples": [
+    {
+      "days": [
+        "wed"
+      ],
+      "combat": {
+        "sat": "hard",
+        "thu": "moderate"
+      },
+      "expected": [],
+      "before": [
+        "wed"
+      ],
+      "after": [],
+      "pass": true
+    },
+    {
+      "days": [
+        "wed"
+      ],
+      "combat": {
+        "sat": "hard",
+        "fri": "light"
+      },
+      "expected": [],
+      "before": [
+        "wed"
+      ],
+      "after": [],
+      "pass": true
+    },
+    {
+      "days": [
+        "mon",
+        "wed"
+      ],
+      "combat": {
+        "sat": "hard"
+      },
+      "expected": [
+        "wed"
+      ],
+      "before": [
+        "wed"
+      ],
+      "after": [
+        "wed"
+      ],
+      "pass": true
+    },
+    {
+      "days": [
+        "mon",
+        "wed"
+      ],
+      "combat": {
+        "fri": "hard"
+      },
+      "expected": [
+        "mon"
+      ],
+      "before": [
+        "mon"
+      ],
+      "after": [
+        "mon"
+      ],
+      "pass": true
+    },
+    {
+      "days": [
+        "mon",
+        "thu"
+      ],
+      "combat": {
+        "sat": "hard"
+      },
+      "expected": [],
+      "before": [],
+      "after": [],
+      "pass": true
+    },
+    {
+      "days": [
+        "thu",
+        "sat"
+      ],
+      "combat": {
+        "mon": "hard"
+      },
+      "expected": [
+        "thu"
+      ],
+      "before": [
+        "thu"
+      ],
+      "after": [
+        "thu"
+      ],
+      "pass": true
+    },
+    {
+      "days": [
+        "wed",
+        "fri"
+      ],
+      "combat": {
+        "sun": "hard"
+      },
+      "expected": [
+        "wed"
+      ],
+      "before": [
+        "wed"
+      ],
+      "after": [
+        "wed"
+      ],
+      "pass": true
+    }
+  ],
+  "loadedFixtures": [
+    {
+      "days": [
+        "wed"
+      ],
+      "experience": "some",
+      "older": [
+        {
+          "day": "wed",
+          "blocks": [
+            [
+              "quick-stand",
+              2,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "incline-db",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "cycle3": [
+        {
+          "day": "wed",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "before": [
+        {
+          "day": "wed",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "after": [
+        {
+          "day": "wed",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "days": [
+        "wed"
+      ],
+      "experience": "experienced",
+      "older": [
+        {
+          "day": "wed",
+          "blocks": [
+            [
+              "quick-stand",
+              2,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "incline-db",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "cycle3": [
+        {
+          "day": "wed",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "before": [
+        {
+          "day": "wed",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "after": [
+        {
+          "day": "wed",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "days": [
+        "mon",
+        "thu"
+      ],
+      "experience": "some",
+      "older": [
+        {
+          "day": "mon",
+          "blocks": [
+            [
+              "quick-stand",
+              2,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "incline-db",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": [
+            [
+              "quick-stand",
+              2,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "incline-db",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "cycle3": [
+        {
+          "day": "mon",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "before": [
+        {
+          "day": "mon",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "after": [
+        {
+          "day": "mon",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "goblet",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": [
+            [
+              "broad-jump",
+              3,
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                7,
+                9
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "pushup",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "deadbug",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "hardPowerFixtures": [
+    {
+      "inputs": {
+        "id": "rule-b-diff",
+        "version": 1,
+        "start": "2027-01-04",
+        "age": 30,
+        "priority": "power",
+        "experience": "some",
+        "equipment": [
+          "dumbbells",
+          "bench-adjustable",
+          "barbell",
+          "rack",
+          "trapbar",
+          "rings",
+          "cable",
+          "pullup",
+          "bike",
+          "treadmill",
+          "medball",
+          "wall",
+          "space",
+          "legcurl",
+          "pullup-ready",
+          "landing-ready",
+          "neck-ready",
+          "fast-stand-ready",
+          "barbell-technique-ready",
+          "push-press-ready",
+          "overhead-press-ready"
+        ],
+        "minutes": 60,
+        "days": [
+          "tue",
+          "thu",
+          "sat"
+        ],
+        "combat": {
+          "thu": "hard"
+        },
+        "combatMinutes": {
+          "thu": 60
+        }
+      },
+      "cycle3": [
+        {
+          "day": "tue",
+          "blocks": [
+            [
+              "back-squat",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": []
+        },
+        {
+          "day": "sat",
+          "blocks": [
+            [
+              "trap-deadlift",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "goblet",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "rear-foot-split",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "before": [
+        {
+          "day": "tue",
+          "blocks": [
+            [
+              "back-squat",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": []
+        },
+        {
+          "day": "sat",
+          "blocks": [
+            [
+              "trap-deadlift",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "goblet",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "rear-foot-split",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "after": [
+        {
+          "day": "tue",
+          "blocks": [
+            [
+              "back-squat",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": []
+        },
+        {
+          "day": "sat",
+          "blocks": [
+            [
+              "trap-deadlift",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "goblet",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "rear-foot-split",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "inputs": {
+        "id": "rule-b-diff",
+        "version": 1,
+        "start": "2027-01-04",
+        "age": 30,
+        "priority": "power",
+        "experience": "some",
+        "equipment": [
+          "dumbbells",
+          "bench-adjustable",
+          "barbell",
+          "rack",
+          "trapbar",
+          "rings",
+          "cable",
+          "pullup",
+          "bike",
+          "treadmill",
+          "medball",
+          "wall",
+          "space",
+          "legcurl"
+        ],
+        "minutes": 60,
+        "days": [
+          "tue",
+          "thu",
+          "sat"
+        ],
+        "combat": {
+          "thu": "hard"
+        },
+        "combatMinutes": {
+          "thu": 60
+        }
+      },
+      "cycle3": [
+        {
+          "day": "tue",
+          "blocks": [
+            [
+              "back-squat",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": []
+        },
+        {
+          "day": "sat",
+          "blocks": [
+            [
+              "trap-deadlift",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "goblet",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "rear-foot-split",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "before": [
+        {
+          "day": "tue",
+          "blocks": [
+            [
+              "back-squat",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": []
+        },
+        {
+          "day": "sat",
+          "blocks": [
+            [
+              "trap-deadlift",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "goblet",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "rear-foot-split",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "after": [
+        {
+          "day": "tue",
+          "blocks": [
+            [
+              "back-squat",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": []
+        },
+        {
+          "day": "sat",
+          "blocks": [
+            [
+              "trap-deadlift",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "goblet",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "rear-foot-split",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "inputs": {
+        "id": "rule-b-diff",
+        "version": 1,
+        "start": "2027-01-04",
+        "age": 30,
+        "priority": "power",
+        "experience": "some",
+        "equipment": [
+          "dumbbells",
+          "bench-adjustable",
+          "barbell",
+          "rack",
+          "trapbar",
+          "rings",
+          "cable",
+          "pullup",
+          "bike",
+          "treadmill",
+          "medball",
+          "wall",
+          "space"
+        ],
+        "minutes": 60,
+        "days": [
+          "tue",
+          "thu",
+          "sat"
+        ],
+        "combat": {
+          "thu": "hard"
+        },
+        "combatMinutes": {
+          "thu": 60
+        }
+      },
+      "cycle3": [
+        {
+          "day": "tue",
+          "blocks": [
+            [
+              "back-squat",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": []
+        },
+        {
+          "day": "sat",
+          "blocks": [
+            [
+              "trap-deadlift",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "goblet",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "rear-foot-split",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        }
+      ],
+      "before": [
+        {
+          "day": "tue",
+          "blocks": [
+            [
+              "back-squat",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": []
+        },
+        {
+          "day": "sat",
+          "blocks": [
+            [
+              "trap-deadlift",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "goblet",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "face-pull",
+              1,
+              [
+                12,
+                15
+              ]
+            ]
+          ]
+        }
+      ],
+      "after": [
+        {
+          "day": "tue",
+          "blocks": [
+            [
+              "back-squat",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              3,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              1,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "db-rdl",
+              1,
+              [
+                6,
+                10
+              ]
+            ]
+          ]
+        },
+        {
+          "day": "thu",
+          "blocks": []
+        },
+        {
+          "day": "sat",
+          "blocks": [
+            [
+              "trap-deadlift",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "chest-row",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "bench",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "goblet",
+              2,
+              [
+                6,
+                10
+              ]
+            ],
+            [
+              "face-pull",
+              1,
+              [
+                12,
+                15
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
