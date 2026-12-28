@@ -94,6 +94,7 @@ export const SCENES={
  'food-coach':['Food: my target and a different coach target, one team paused, one proposal waiting',<Food controller={foodCoach}/>,[['waitText','Ask your coach which one to follow.']]],
  'food-none':['Food: logging only, no target today',<Food goal={{...foodGoal,useTargets:false}}/>,[]],
  'food-camp':['Food: fight camp booked, no target and why',<Food blockedBy={['fight-camp']}/>,[]],
+ 'food-check':['Food: readiness check not cleared, target paused and why',<Food blockedBy={['check']}/>,[]],
  'mode-coach':['Coach Mode, coach side: roster with the progress view open',<CoachModePanel controller={modeController} account={{id:'fictional'}} initialMode="coach"/>,[['click','Fictional Fight Team'],['click','SHOW FOUR-WEEK PROGRESS']]]
 };
 const query=new URLSearchParams(location.search),name=query.get('scene'),theme=query.get('theme')==='light'?'light':'dark',zoom=query.get('zoom')==='1.32'?1.32:1;
