@@ -1,0 +1,85 @@
+{
+ "note": "Claude Cycle 6 compare-only reading. Invented athletes. No programme is changed by this script.",
+ "baseRef": "efa710a3e73496494660f03e2cbdd6248f4ecb5c",
+ "engineSource": "b4d7bd11162491305ad9f2eedf7bb8a505f44039",
+ "programmes": 576,
+ "programmesChanged": {
+  "two hard": 3,
+  "two hard + moderate": 42
+ },
+ "changedVisits": {
+  "visits": 294,
+  "byWorkingSets": {
+   "4 working sets": 270,
+   "2 working sets": 24
+  },
+  "byEffort": {
+   "4 to 5 reps left": 1128
+  },
+  "byDay": {
+   "two hard | sat | clear | combat that day: none": 18,
+   "two hard + moderate | sat | clear | combat that day: moderate": 276
+  },
+  "exercises": {
+   "rear-foot-split 2 x 6-8": 102,
+   "flat-db 2 x 6-8": 90,
+   "rear-foot-split 2 x 7-9": 102,
+   "flat-db 2 x 7-9": 90,
+   "rear-foot-split 2 x 8-10": 90,
+   "flat-db 2 x 8-10": 90
+  },
+  "minutesAdded": {
+   "least": 7,
+   "median": 14,
+   "most": 19
+  }
+ },
+ "easyOnlyVisits": {
+  "before": 8424,
+  "after": 8130,
+  "allVisits": 22032,
+  "stillOnAClearDay": {
+   "hardConditioningNotEmpty": 414,
+   "trulyEasy": 264,
+   "byPriority": {
+    "engine (hard conditioning)": 414,
+    "strength (easy)": 264
+   }
+  }
+ },
+ "legSets": {
+  "all": 46390,
+  "dayBeforeOrBetween": 18882,
+  "bySlotAndEffort": {
+   "clear | 2 to 3 reps left": 18418,
+   "clear | 3 to 4 reps left": 6522,
+   "day before | 2 to 3 reps left": 10422,
+   "day after | 2 to 3 reps left": 1944,
+   "day before | 3 to 4 reps left": 3168,
+   "between | 2 to 3 reps left": 4104,
+   "clear | 4 to 5 reps left": 624,
+   "between | 3 to 4 reps left": 1188
+  },
+  "dayBeforeOrBetweenByExercise": {
+   "trap-deadlift": 2268,
+   "goblet": 7434,
+   "back-squat": 2916,
+   "db-rdl": 6264
+  },
+  "dayBeforeOrBetweenLiftsDoneOnNoOtherDayThatWeek": 11592
+ },
+ "pullups": {
+  "programmesWithAny": 0
+ },
+ "sameLoadedLiftsSetsRepsEffortInWeek1AndWeek9": 463,
+ "optionalDayChange": {
+  "profiles": 192,
+  "offered": 114,
+  "bySize": {
+   "under 1 extra set a week": 19,
+   "adds explosive reps": 31,
+   "1 to under 2 extra sets a week": 30,
+   "2 or more extra sets a week": 34
+  }
+ }
+}
