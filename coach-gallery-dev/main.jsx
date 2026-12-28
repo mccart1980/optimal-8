@@ -95,6 +95,7 @@ export const SCENES={
  'food-none':['Food: logging only, no target today',<Food goal={{...foodGoal,useTargets:false}}/>,[]],
  'food-camp':['Food: fight camp booked, no target and why',<Food blockedBy={['fight-camp']}/>,[]],
  'food-check':['Food: readiness check not cleared, target paused and why',<Food blockedBy={['check']}/>,[]],
+ 'food-choice':['Food: the athlete has chosen to count the log against the coach target',<Food controller={foodCoach}/>,[['check','My coach’s target at'],['waitText','You chose this, and you can change it back here at any time.']]],
  'food-split':['Food: coach target with the same calories but a different split, flagged',<Food controller={{coachNutritionMine:ok({teams:[{id:'t1',name:LONG,safetyActive:true}],targets:[]}),coachNutritionDay:ok({dayType:'training',target:{id:'n2',dayType:'training',effective:'2026-12-21',kcal:3100,protein:144,carbs:289,fat:152,accepted:1}})}}/>,[['waitText','180 g less carbohydrate, 80 g more fat']]],
  'food-unchecked':['Food: one coach target could not be checked, said plainly',<Food controller={{coachNutritionMine:ok({teams:[{id:'t1',name:LONG,safetyActive:true}],targets:[]}),coachNutritionDay:()=>Promise.reject(Error('offline'))}}/>,[['waitText','could not be checked just now, so it is not shown.']]],
  'mode-coach':['Coach Mode, coach side: roster with the progress view open',<CoachModePanel controller={modeController} account={{id:'fictional'}} initialMode="coach"/>,[['click','Fictional Fight Team'],['click','SHOW FOUR-WEEK PROGRESS']]]

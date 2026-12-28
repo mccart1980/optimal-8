@@ -1,7 +1,7 @@
 import React from 'react';
 import {it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,cleanup,within,waitFor} from '@testing-library/react';
-import {TodayTargetCard} from './today-target-ui.jsx';
+import {TodayTargetCard,FoodTargetSection} from './today-target-ui.jsx';
 import {physiqueCalorieTargets} from './physique-goal.js';
 afterEach(cleanup);
 const goal={goal:'muscle',kg:80,maintenance:2900,maintenanceSource:'known',useTargets:true,adult:true,focus:[]};
@@ -101,5 +101,55 @@ it('coming back to the app checks the coach target again straight away',async()=
  expect(controller.coachNutritionMine).toHaveBeenCalledTimes(1);
  fireEvent(document,new Event('visibilitychange'));
  await waitFor(()=>expect(controller.coachNutritionMine).toHaveBeenCalledTimes(2));
+ expect(screen.getByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeTruthy();
+});
+
+const section=(props={})=><FoodTargetSection trainingType="gym" type="gym" target={physiqueCalorieTargets(goal,{type:'gym',kg:80})} goal={goal} kg={80} age={30} today="2026-12-28" onSetup={()=>{}} {...props}>{log=><p data-testid="log">{log.source}:{log.target?log.target.kcal:'none'}</p>}</FoodTargetSection>;
+const logSays=want=>waitFor(()=>expect(screen.getByTestId('log').textContent).toBe(want),{timeout:4000});
+
+it('the food log counts against the coach’s target only after the athlete chooses it, and goes back when they say so',async()=>{
+ const controller={coachNutritionMine:vi.fn(async()=>answer()),coachNutritionDay:vi.fn(async()=>dayTarget)};
+ render(section({coachController:controller,coachFreshness:QUICK}));
+ await screen.findByRole('region',{name:'Coach food target from Fictional Fight Team'});
+ // A coach target on screen changes nothing by itself, however many times it is re-checked.
+ expect(screen.getByTestId('log').textContent).toBe('own:3100');
+ expect(screen.getByRole('radio',{name:'My own target'}).checked).toBe(true);
+ await waitFor(()=>expect(controller.coachNutritionMine.mock.calls.length).toBeGreaterThan(2),{timeout:4000});
+ expect(screen.getByTestId('log').textContent).toBe('own:3100');
+ fireEvent.click(screen.getByRole('radio',{name:'My coach’s target at Fictional Fight Team'}));
+ await logSays('coach:2500');
+ expect(screen.getByText('The food log below counts against your coach’s target at Fictional Fight Team. You chose this, and you can change it back here at any time.')).toBeTruthy();
+ expect(screen.getByText('This is your choice. The app never changes it for you, and what you have already logged is never altered.')).toBeTruthy();
+ fireEvent.click(screen.getByRole('radio',{name:'My own target'}));
+ await logSays('own:3100');
+ expect(screen.getByText('The food log below counts against your own target.')).toBeTruthy();
+});
+
+it('a chosen coach target that can no longer be confirmed hands the log back to the athlete’s own target, says why, and resumes when it is confirmed',async()=>{
+ let mode='shared';
+ const controller={coachNutritionMine:vi.fn(()=>mode==='silent'?new Promise(()=>{}):Promise.resolve(mode==='withdrawn'?answer({teams:[]}):answer())),coachNutritionDay:vi.fn(async()=>dayTarget)};
+ render(section({coachController:controller,coachFreshness:QUICK}));
+ fireEvent.click(await screen.findByRole('radio',{name:'My coach’s target at Fictional Fight Team'}));
+ await logSays('coach:2500');
+ mode='withdrawn';
+ await logSays('own:3100');
+ expect(screen.getByText('You chose your coach’s target, but that coach no longer shares a food target with you. The log is counting against your own target until it can be confirmed.')).toBeTruthy();
+ expect(screen.getByRole('radio',{name:'My coach’s target (not available right now)'}).checked).toBe(true);
+ mode='shared';
+ await logSays('coach:2500');
+ mode='silent';
+ await logSays('own:3100');
+ expect(screen.getByText(/^You chose your coach’s target, but it could not be checked just now\./)).toBeTruthy();
+});
+
+it('each team’s coach target leaves the screen on its own clock while another team keeps answering',async()=>{
+ let stuck=false;
+ const controller={coachNutritionMine:vi.fn(async()=>answer({teams:[{id:'t1',name:'Fictional Fight Team',safetyActive:true},{id:'t2',name:'Second Fictional Team',safetyActive:true}]})),coachNutritionDay:vi.fn(({team})=>stuck&&team==='t2'?new Promise(()=>{}):Promise.resolve(dayTarget))};
+ render(card({coachController:controller,coachFreshness:QUICK}));
+ await screen.findByRole('region',{name:'Coach food target from Second Fictional Team'});
+ expect(screen.getByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeTruthy();
+ stuck=true;
+ await waitFor(()=>expect(screen.queryByRole('region',{name:'Coach food target from Second Fictional Team'})).toBeNull(),{timeout:4000});
+ expect(screen.getByText('The coach target from Second Fictional Team could not be checked just now, so it is not shown.')).toBeTruthy();
  expect(screen.getByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeTruthy();
 });

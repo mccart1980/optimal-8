@@ -11,17 +11,34 @@ export const TYPE_WORDS={gym:'an ordinary gym day',hard:'a hard training day',re
 const num=n=>Number(n).toLocaleString('en-GB');
 export const targetLine=t=>num(t.kcal)+' kcal · '+num(t.p)+' g protein · '+num(t.c)+' g carbs · '+num(t.f)+' g fat';
 const coachShape=t=>({kcal:t.kcal,p:t.protein,c:t.carbs,f:t.fat});
-// Two targets count as different when calories differ by 50 or more, or
-// protein, carbohydrate or fat by 10 g or more. Same calories with a
-// different split is a real difference: it changes what is on the plate.
-export const DIFFERS={kcal:50,grams:10};
-// How `theirs` differs from `mine`, in plain words; empty when they match.
+// How `theirs` differs from `mine`, in plain words; empty when the numbers
+// shown are the same. Every difference the athlete can see on the card is
+// named, however small: the app never decides a difference does not matter.
 export function targetDifferences(mine,theirs){
  if(!mine||!theirs)return [];
- const parts=[],k=Math.round(theirs.kcal-mine.kcal);
- if(Math.abs(k)>=DIFFERS.kcal)parts.push(num(Math.abs(k))+' kcal '+(k>0?'more':'less'));
- for(const [key,word] of [['p','protein'],['c','carbohydrate'],['f','fat']]){const g=Math.round(theirs[key]-mine[key]);if(Math.abs(g)>=DIFFERS.grams)parts.push(num(Math.abs(g))+' g '+(g>0?'more':'less')+' '+word);}
+ const parts=[],k=Math.round(theirs.kcal)-Math.round(mine.kcal);
+ if(k)parts.push(num(Math.abs(k))+' kcal '+(k>0?'more':'less'));
+ for(const [key,word] of [['p','protein'],['c','carbohydrate'],['f','fat']]){const g=Math.round(theirs[key])-Math.round(mine[key]);if(g)parts.push(num(Math.abs(g))+' g '+(g>0?'more':'less')+' '+word);}
  return parts;
+}
+
+// Which target the food log counts against today.
+// The athlete chooses; the app never chooses for them. A coach's target is
+// used only while it is the athlete's standing choice AND it is accepted,
+// current for today and freshly confirmed. If it cannot be confirmed the log
+// goes back to the athlete's own target and the card says so; the choice
+// itself is kept and takes effect again once the target is confirmed.
+// Nothing here touches what has already been logged.
+// choice: {source:'own'} or {source:'coach',team:<id>}.
+export function resolveLogTarget({choice=null,own=null,coach=null,blockedBy=[]}={}){
+ const mine={target:own||null,source:own?'own':'none',team:null,teamId:null,note:null};
+ if(choice?.source!=='coach'||!choice.team)return mine;
+ if(Array.isArray(blockedBy)&&blockedBy.length)return {...mine,target:null,source:'none',note:'You chose a coach’s target, but food targets are paused today for the reason above. The log is not counting against any target.'};
+ const teams=coach?.status==='ready'&&Array.isArray(coach.teams)?coach.teams:[],t=teams.find(x=>x.id===choice.team);
+ if(t&&!t.paused&&!t.failed&&t.target)return {target:{...coachShape(t.target),coach:true},source:'coach',team:t.name||'your team',teamId:t.id,note:null};
+ const at=t?.name?' at '+t.name:'';
+ const why=!coach||coach.status==='off'?'this phone is not connected to that coach':coach.status==='loading'?'it is being checked':coach.status==='unavailable'||t?.failed?'it could not be checked just now':!t?'that coach no longer shares a food target with you':t.paused?'it is paused':'there is no accepted target from them for today';
+ return {...mine,teamId:choice.team,note:'You chose your coach’s target'+at+', but '+why+'. '+(own?'The log is counting against your own target until it can be confirmed.':'The log is not counting against a target until it can be confirmed.')};
 }
 
 // Why the athlete's own target is the number it is. `target` is exactly what
@@ -64,20 +81,24 @@ export function noOwnTarget(goal,{type,blockedBy=[]}={}){
 // Everything the Food tab's target card shows, as data.
 // coach: {status:'off'|'loading'|'ready'|'unavailable',teams:[{id,name,paused,failed,dayType,target}],pending,checkedAt}
 // dietitian: the private reference for today (or null) from externalGuidanceForDay.
-export function todayTargetView({trainingType,type,target,goal,kg,blockedBy=[],coach=null,dietitian=null}={}){
+export function todayTargetView({trainingType,type,target,goal,kg,blockedBy=[],coach=null,dietitian=null,choice=null}={}){
  const day=DAY_WORDS[trainingType]||'No active training date',teams=coach?.status==='ready'&&Array.isArray(coach.teams)?coach.teams:[];
  const own=target?{numbers:targetLine(target),from:'Your own target, from the nutrition set-up you filled in on this phone.',why:ownTargetReasons(goal,{type,kg,target}),dayType:TYPE_WORDS[type]||''}:null;
  const none=own?null:noOwnTarget(goal,{type,blockedBy});
- const coachTargets=teams.filter(t=>!t.paused&&!t.failed&&t.target).map(t=>({team:t.name||'Your team',numbers:targetLine(coachShape(t.target)),kcal:t.target.kcal,shape:coachShape(t.target),dayType:t.dayType==='rest'?'rest day':'training day',effective:t.target.effective}));
+ const log=resolveLogTarget({choice,own:target,coach,blockedBy}),against=log.source==='coach'?'your coach’s target at '+log.team:'your own target';
+ const coachTargets=teams.filter(t=>!t.paused&&!t.failed&&t.target).map(t=>({team:t.name||'Your team',teamId:t.id,numbers:targetLine(coachShape(t.target)),kcal:t.target.kcal,shape:coachShape(t.target),dayType:t.dayType==='rest'?'rest day':'training day',effective:t.target.effective}));
  const unchecked=teams.filter(t=>t.failed).map(t=>t.name||'Your team');
  const paused=teams.filter(t=>t.paused).map(t=>t.name||'Your team');
  const notices=[];
- if(own)for(const c of coachTargets){const parts=targetDifferences(target,c.shape);if(parts.length)notices.push('Your coach’s target at '+c.team+' differs from your own: '+parts.join(', ')+'. The app does not pick one for you. The log below counts against your own target. Ask your coach which one to follow.');}
+ if(own)for(const c of coachTargets){const parts=targetDifferences(target,c.shape);if(parts.length)notices.push('Your coach’s target at '+c.team+' differs from your own: '+parts.join(', ')+'. The app does not pick one for you. The log below counts against '+against+'. Ask your coach which one to follow.');}
  if(coachTargets.some((c,i)=>coachTargets.slice(i+1).some(o=>targetDifferences(c.shape,o.shape).length)))notices.push('Your coaches have set different targets for today. The app does not pick one for you. Ask them which one to follow.');
  for(const name of unchecked)notices.push('The coach target from '+name+' could not be checked just now, so it is not shown.');
  for(const name of paused)notices.push('Coach targets from '+name+' are paused. They come back when you refresh your private check in Coach Mode.');
  if(coach?.status==='ready'&&coach.pending>0)notices.push(coach.pending===1?'Your coach has proposed a food target you have not answered. Review it in Coach Mode.':'Your coach has proposed '+coach.pending+' food targets you have not answered. Review them in Coach Mode.');
  if(coach?.status==='unavailable')notices.push('Coach targets could not be checked just now. Nothing was changed.');
- const counted=own?'The food log below counts against your own target.':'The food log below adds up what you eat. It is not counting against a target today.';
- return {day,own,none,coachTargets:coachTargets.map(({shape,...rest})=>rest),checkedAt:coach?.status==='ready'&&coach.checkedAt&&teams.length?coach.checkedAt:null,dietitian:!own&&dietitian?{numbers:targetLine(dietitian),reviewedOn:dietitian.reviewedOn}:null,notices,counted};
+ if(log.note)notices.unshift(log.note);
+ const counted=log.source==='coach'?'The food log below counts against your coach’s target at '+log.team+'. You chose this, and you can change it back here at any time.':log.source==='own'?'The food log below counts against your own target.':'The food log below adds up what you eat. It is not counting against a target today.';
+ // The choice is offered whenever there is a coach target to choose, or a coach choice already stands.
+ const options=coachTargets.length||choice?.source==='coach'?[{value:'own',label:own?'My own target':'No target (just log)',chosen:choice?.source!=='coach'},...coachTargets.map(c=>({value:c.teamId,label:'My coach’s target at '+c.team,chosen:choice?.source==='coach'&&choice.team===c.teamId})),...(choice?.source==='coach'&&!coachTargets.some(c=>c.teamId===choice.team)?[{value:choice.team,label:'My coach’s target (not available right now)',chosen:true,unavailable:true}]:[])]:[];
+ return {day,own,none,log,options,coachTargets:coachTargets.map(({shape,...rest})=>rest),checkedAt:coach?.status==='ready'&&coach.checkedAt&&teams.length?coach.checkedAt:null,dietitian:!own&&dietitian?{numbers:targetLine(dietitian),reviewedOn:dietitian.reviewedOn}:null,notices,counted};
 }

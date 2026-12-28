@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest';
 import {physiqueCalorieTargets} from './physique-goal.js';
-import {todayTargetView,noOwnTarget,ownTargetReasons,targetLine,targetDifferences} from './today-target.js';
+import {todayTargetView,noOwnTarget,ownTargetReasons,targetLine,targetDifferences,resolveLogTarget} from './today-target.js';
 
 const goal={goal:'muscle',kg:80,maintenance:2900,maintenanceSource:'known',useTargets:true,adult:true,focus:[]};
 const own=(type,g=goal)=>physiqueCalorieTargets(g,{type,kg:80});
@@ -28,13 +28,15 @@ it('the day changing changes the day type and the number shown, nothing else',()
 it('coached with a different target: shows both, says what differs and that the app picks neither, and never replaces either number',()=>{
  const target=own('gym'),v=todayTargetView({trainingType:'gym',type:'gym',target,goal,kg:80,coach:{status:'ready',pending:0,checkedAt:1,teams:[coachTeam()]}});
  expect(v.own.numbers).toBe(targetLine(target));
- expect(v.coachTargets).toEqual([{team:'Fictional Fight Team',numbers:'2,500 kcal · 150 g protein · 300 g carbs · 78 g fat',kcal:2500,dayType:'training day',effective:'2026-12-21'}]);
- expect(v.notices).toEqual(['Your coach’s target at Fictional Fight Team differs from your own: 600 kcal less, 169 g less carbohydrate. The app does not pick one for you. The log below counts against your own target. Ask your coach which one to follow.']);
- // The same target: nothing to warn about. Differences too small to matter on a plate are not flagged either.
+ expect(v.coachTargets).toEqual([{team:'Fictional Fight Team',teamId:'t1',numbers:'2,500 kcal · 150 g protein · 300 g carbs · 78 g fat',kcal:2500,dayType:'training day',effective:'2026-12-21'}]);
+ // Every number that differs on the card is named, including the small ones.
+ expect(v.notices).toEqual(['Your coach’s target at Fictional Fight Team differs from your own: 600 kcal less, 6 g more protein, 169 g less carbohydrate, 6 g more fat. The app does not pick one for you. The log below counts against your own target. Ask your coach which one to follow.']);
+ // The same target: nothing to warn about. One gram of difference is still a difference the athlete can see, so it is named.
  const mirror=(o={})=>coachTeam({target:{...coachTeam().target,kcal:target.kcal,protein:target.p,carbs:target.c,fat:target.f,...o}});
  const view=team=>todayTargetView({trainingType:'gym',type:'gym',target,goal,kg:80,coach:{status:'ready',pending:0,checkedAt:1,teams:[team]}});
  expect(view(mirror()).notices).toEqual([]);
- expect(view(mirror({kcal:target.kcal+49,protein:target.p+9,carbs:target.c-9,fat:target.f+9})).notices).toEqual([]);
+ expect(view(mirror({fat:target.f+1})).notices).toEqual(['Your coach’s target at Fictional Fight Team differs from your own: 1 g more fat. The app does not pick one for you. The log below counts against your own target. Ask your coach which one to follow.']);
+ expect(view(mirror({kcal:target.kcal+1})).notices[0]).toMatch(/differs from your own: 1 kcal more\./);
  // Two coaches who disagree are both shown.
  const two=todayTargetView({trainingType:'gym',type:'gym',target:null,goal:null,coach:{status:'ready',pending:0,checkedAt:1,teams:[coachTeam(),coachTeam({id:'t2',name:'Second Fictional Team',target:{...coachTeam().target,kcal:2700}})]}});
  expect(two.coachTargets).toHaveLength(2);expect(two.notices.join(' ')).toMatch(/Your coaches have set different targets/);
@@ -46,7 +48,7 @@ it('the same calories with a different split is a difference, and the card says 
  const v=todayTargetView({trainingType:'gym',type:'gym',target,goal,kg:80,coach:{status:'ready',pending:0,checkedAt:1,teams:[split]}});
  expect(v.notices).toEqual(['Your coach’s target at Fictional Fight Team differs from your own: 180 g less carbohydrate, 80 g more fat. The app does not pick one for you. The log below counts against your own target. Ask your coach which one to follow.']);
  expect(targetDifferences({kcal:3000,p:150,c:400,f:80},{kcal:3000,p:120,c:400,f:80})).toEqual(['30 g less protein']);
- expect(targetDifferences({kcal:3000,p:150,c:400,f:80},{kcal:3050,p:150,c:410,f:80})).toEqual(['50 kcal more','10 g more carbohydrate']);
+ expect(targetDifferences({kcal:3000,p:150,c:400,f:80},{kcal:3050,p:150,c:410,f:79})).toEqual(['50 kcal more','10 g more carbohydrate','1 g less fat']);
  expect(targetDifferences({kcal:3000,p:150,c:400,f:80},{kcal:3000,p:150,c:400,f:80})).toEqual([]);
  expect(targetDifferences(null,{kcal:1,p:1,c:1,f:1})).toEqual([]);
  // Two coaches with the same calories and a different split are also flagged.
@@ -111,4 +113,40 @@ it('every line is plain: no jargon words',()=>{
  const all=[todayTargetView({trainingType:'gym',type:'hard',target:own('hard'),goal,kg:80,coach:{status:'ready',pending:1,teams:[coachTeam(),coachTeam({id:'t2',name:'B',paused:true})]}}),todayTargetView({trainingType:'gym',type:'gym',target:null,goal:null})];
  const text=JSON.stringify(all).toLowerCase();
  for(const word of ['macro','deficit','surplus','tdee','prescription','projection','manifest','epoch','eligib'])expect(text).not.toContain(word);
+});
+
+it('the food log counts against a coach target only when the athlete has chosen it and it is confirmed for today',()=>{
+ const target=own('gym'),ready=teams=>({status:'ready',pending:0,checkedAt:1,teams}),mine={source:'coach',team:'t1'};
+ // Never chosen: the athlete's own target, whatever the coach has set.
+ expect(resolveLogTarget({choice:null,own:target,coach:ready([coachTeam()])})).toEqual({target,source:'own',team:null,teamId:null,note:null});
+ expect(resolveLogTarget({choice:{source:'own'},own:target,coach:ready([coachTeam()])}).source).toBe('own');
+ // Chosen and confirmed: the coach's numbers, nothing else.
+ const used=resolveLogTarget({choice:mine,own:target,coach:ready([coachTeam()])});
+ expect(used).toEqual({target:{kcal:2500,p:150,c:300,f:78,coach:true},source:'coach',team:'Fictional Fight Team',teamId:'t1',note:null});
+ // Chosen but not confirmed: back to the athlete's own, and the reason is given. The choice itself is not thrown away.
+ const cases=[[ready([coachTeam({paused:true,target:null})]),/it is paused/],[ready([coachTeam({failed:true,target:null})]),/could not be checked just now/],[ready([coachTeam({target:null})]),/no accepted target from them for today/],[ready([]),/no longer shares a food target with you/],[{status:'unavailable',teams:[],pending:0},/could not be checked just now/],[{status:'loading',teams:[],pending:0},/it is being checked/],[{status:'off',teams:[],pending:0},/not connected to that coach/],[null,/not connected to that coach/]];
+ for(const [coach,why] of cases){const r=resolveLogTarget({choice:mine,own:target,coach});expect(r.target).toBe(target);expect(r.source).toBe('own');expect(r.teamId).toBe('t1');expect(r.note).toMatch(why);expect(r.note).toMatch(/counting against your own target until it can be confirmed/);}
+ // No target of their own to fall back to: then none, said plainly.
+ const none=resolveLogTarget({choice:mine,own:null,coach:ready([])});expect(none.target).toBeNull();expect(none.source).toBe('none');expect(none.note).toMatch(/not counting against a target until it can be confirmed/);
+ // A safety pause beats any choice: under 18, fight camp, weight-making, head knock, uncleared check.
+ for(const cause of ['age','fight-camp','weight-making','head','check']){const r=resolveLogTarget({choice:mine,own:null,coach:ready([coachTeam()]),blockedBy:[cause]});expect(r.target).toBeNull();expect(r.source).toBe('none');expect(r.note).toMatch(/food targets are paused today/);}
+ // Another team's target is never used in place of the chosen one.
+ expect(resolveLogTarget({choice:{source:'coach',team:'t9'},own:target,coach:ready([coachTeam()])}).source).toBe('own');
+});
+
+it('the card offers the choice only when there is something to choose, and says which target the log is using',()=>{
+ const target=own('gym'),ready=teams=>({status:'ready',pending:0,checkedAt:1,teams}),base={trainingType:'gym',type:'gym',target,goal,kg:80};
+ expect(todayTargetView(base).options).toEqual([]);
+ expect(todayTargetView({...base,coach:ready([coachTeam()])}).options).toEqual([{value:'own',label:'My own target',chosen:true},{value:'t1',label:'My coach’s target at Fictional Fight Team',chosen:false}]);
+ const chosen=todayTargetView({...base,coach:ready([coachTeam()]),choice:{source:'coach',team:'t1'}});
+ expect(chosen.options.map(o=>o.chosen)).toEqual([false,true]);
+ expect(chosen.counted).toBe('The food log below counts against your coach’s target at Fictional Fight Team. You chose this, and you can change it back here at any time.');
+ expect(chosen.notices[0]).toMatch(/The log below counts against your coach’s target at Fictional Fight Team\./);
+ // The chosen coach target has gone: the choice still shows, marked unavailable, with the way back.
+ const gone=todayTargetView({...base,coach:ready([]),choice:{source:'coach',team:'t1'}});
+ expect(gone.options).toEqual([{value:'own',label:'My own target',chosen:false},{value:'t1',label:'My coach’s target (not available right now)',chosen:true,unavailable:true}]);
+ expect(gone.counted).toBe('The food log below counts against your own target.');
+ expect(gone.notices[0]).toMatch(/^You chose your coach’s target, but that coach no longer shares a food target with you\./);
+ // Without a target of their own the first option is honest about it.
+ expect(todayTargetView({trainingType:'gym',type:'gym',target:null,goal:{...goal,useTargets:false},coach:ready([coachTeam()])}).options[0].label).toBe('No target (just log)');
 });

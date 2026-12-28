@@ -1,66 +1,84 @@
 // The Food tab's target card: today's target, where it comes from, why it
-// is that number, and what to do when there is none. It shows; it does not
-// decide. See today-target.js.
+// is that number, what to do when there is none, and the athlete's own
+// choice of which target the food log counts against. See today-target.js.
 import React,{useEffect,useRef,useState} from 'react';
-import {C,Btn,Card,Lab,Note} from './ui.jsx';
+import {C,Btn,Card,Lab,Note,bdy} from './ui.jsx';
 import {todayTargetView} from './today-target.js';
 import {CHECK_TIMEOUT_MS,withTimeout,clockTime} from './coach-freshness.js';
 import {useExternalGuidanceForDay} from './nutrition-guidance-ui.jsx';
+import {useFoodTargetChoice} from './food-target-choice.js';
 
 // How long a coach target may stay on the Food tab without being checked
 // again. A target can be paused, withdrawn or replaced from another phone.
 export const COACH_TARGET_FRESH_MS=120000,COACH_TARGET_TICK_MS=15000;
 const EMPTY={status:'off',teams:[],pending:0,checkedAt:0};
+const unread=t=>({id:t.id,name:t.name,paused:false,failed:true,dayType:null,target:null,at:0});
 
 // The athlete's own coach food targets for one day, read from the service
 // only when a signed-in coach connection exists.
 //   - checked when the tab opens, when the day changes, when the app comes
-//     back to the front, and again once the answer is two minutes old;
-//   - a quiet re-check keeps the last answer on screen only until the new
-//     one arrives (15 seconds at most), then replaces it;
-//   - a failed check clears everything it could not confirm. A team whose
-//     own target could not be read is marked, never shown as "no target".
+//     back to the front, and again once the last attempt is two minutes old;
+//   - every team is asked at the same time and carries the time of its own
+//     answer. A team's target leaves the screen by itself once that answer
+//     is older than the limit (two minutes plus the 15-second time allowed
+//     for an answer), whatever any other team's check is doing;
+//   - a failed check clears what it could not confirm. A team whose target
+//     could not be read is marked, never shown as "no target".
 export function useCoachFoodTargets(controller,day,{freshMs=COACH_TARGET_FRESH_MS,tickMs=COACH_TARGET_TICK_MS,timeoutMs=CHECK_TIMEOUT_MS}={}){
- const [state,setState]=useState(EMPTY),[again,setAgain]=useState(0),shown=useRef({key:null,at:0,tried:0,checking:false});
- const on=!!(controller?.coachNutritionMine&&controller?.coachNutritionDay&&day);
+ const [state,setState]=useState(EMPTY),[again,setAgain]=useState(0),shown=useRef({key:null,tried:0,checking:false});
+ const on=!!(controller?.coachNutritionMine&&controller?.coachNutritionDay&&day),limit=freshMs+timeoutMs;
  useEffect(()=>{
-  if(!on){shown.current={key:null,at:0,tried:0,checking:false};setState(EMPTY);return;}
+  if(!on){shown.current={key:null,tried:0,checking:false};setState(EMPTY);return;}
   let live=true;const first=shown.current.key!==day||shown.current.controller!==controller;
-  if(first){shown.current={key:day,controller,at:0,tried:0,checking:false};setState({...EMPTY,status:'loading'});}
-  // One check at a time: a check in flight always runs to its answer or its time limit.
+  if(first){shown.current={key:day,controller,tried:0,checking:false};setState({...EMPTY,status:'loading'});}
+  // One round of checks at a time: a round in flight always runs to its answers or their time limits.
   shown.current.tried=Date.now();shown.current.checking=true;
   (async()=>{
    try{
-    const mine=await withTimeout(controller.coachNutritionMine(),timeoutMs),list=Array.isArray(mine?.teams)?mine.teams:[],teams=[];
-    for(const t of list){
-     if(t.safetyActive===false){teams.push({id:t.id,name:t.name,paused:true,failed:false,dayType:null,target:null});continue;}
-     try{const found=await withTimeout(controller.coachNutritionDay({team:t.id,day}),timeoutMs);teams.push({id:t.id,name:t.name,paused:false,failed:false,dayType:found?.dayType||null,target:found?.target||null});}
-     catch{teams.push({id:t.id,name:t.name,paused:false,failed:true,dayType:null,target:null});}
-    }
+    const mine=await withTimeout(controller.coachNutritionMine(),timeoutMs),list=Array.isArray(mine?.teams)?mine.teams:[];
+    const teams=await Promise.all(list.map(async t=>{
+     if(t.safetyActive===false)return {id:t.id,name:t.name,paused:true,failed:false,dayType:null,target:null,at:Date.now()};
+     try{const found=await withTimeout(controller.coachNutritionDay({team:t.id,day}),timeoutMs);return {id:t.id,name:t.name,paused:false,failed:false,dayType:found?.dayType||null,target:found?.target||null,at:Date.now()};}
+     catch{return unread(t);}
+    }));
     if(!live)return;
-    shown.current.at=Date.now();shown.current.checking=false;
-    setState({status:'ready',teams,pending:(Array.isArray(mine?.targets)?mine.targets:[]).filter(t=>t.accepted==null).length,checkedAt:shown.current.at});
-   }catch{if(live){shown.current.at=0;shown.current.checking=false;setState({...EMPTY,status:'unavailable'});}}
+    shown.current.checking=false;
+    setState({status:'ready',teams,pending:(Array.isArray(mine?.targets)?mine.targets:[]).filter(t=>t.accepted==null).length,checkedAt:Date.now()});
+   }catch{if(live){shown.current.checking=false;setState({...EMPTY,status:'unavailable'});}}
   })();
   return()=>{live=false;};
  },[controller,day,on,again]);
  useEffect(()=>{
   if(!on)return;
   const hidden=()=>typeof document!=='undefined'&&document.visibilityState==='hidden';
-  // Ask again once the last attempt is old, whether it succeeded or not, but never while one is still in flight.
-  const timer=setInterval(()=>{const c=shown.current;if(!hidden()&&!c.checking&&c.tried&&Date.now()-c.tried>=freshMs)setAgain(n=>n+1);},tickMs);
+  const timer=setInterval(()=>{
+   // Each team's answer expires on its own clock.
+   setState(s=>{if(s.status!=='ready')return s;const now=Date.now();let changed=false;const teams=s.teams.map(t=>t.at&&!t.failed&&now-t.at>limit?(changed=true,unread(t)):t);return changed?{...s,teams}:s;});
+   // Ask again once the last attempt is old, whether it succeeded or not, but never while one is still in flight.
+   const c=shown.current;if(!hidden()&&!c.checking&&c.tried&&Date.now()-c.tried>=freshMs)setAgain(n=>n+1);
+  },tickMs);
   const back=()=>{if(!hidden()&&!shown.current.checking)setAgain(n=>n+1);};
   document.addEventListener('visibilitychange',back);
   return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',back);};
- },[controller,day,on,freshMs,tickMs]);
+ },[controller,day,on,freshMs,tickMs,limit]);
  return state;
 }
 
-// `coachFreshness` lets the automated checks use short times; the app never passes it.
-export function TodayTargetCard({trainingType,type,target,goal,kg,blockedBy=[],age,today,guidanceBlocked=false,coachController=null,coachFreshness,onSetup}){
- const coach=useCoachFoodTargets(coachController,today,coachFreshness);
+const pick={...bdy,display:'flex',alignItems:'flex-start',gap:8,minHeight:44,marginTop:6,overflowWrap:'anywhere'};
+// What the card needs, worked out once so the food log below can use the same answer.
+export function useTodayTarget({trainingType,type,target,goal,kg,blockedBy=[],age,today,guidanceBlocked=false,coachController=null,coachFreshness}){
+ const coach=useCoachFoodTargets(coachController,today,coachFreshness),{choice,choose}=useFoodTargetChoice();
  const dietitian=useExternalGuidanceForDay({age,today,type,blocked:guidanceBlocked,activeBudget:!!target});
- const v=todayTargetView({trainingType,type,target,goal,kg,blockedBy,coach,dietitian});
+ return {view:todayTargetView({trainingType,type,target,goal,kg,blockedBy,coach,dietitian,choice}),choose};
+}
+
+// `coachFreshness` lets the automated checks use short times; the app never passes it.
+export function TodayTargetCard(props){
+ const {view,choose}=useTodayTarget(props);
+ return <TodayTargetView view={view} choose={choose} onSetup={props.onSetup}/>;
+}
+
+export function TodayTargetView({view:v,choose,onSetup}){
  return <Card>
   <Lab>Today's training and fuel</Lab>
   <Note>{v.day}</Note>
@@ -80,7 +98,20 @@ export function TodayTargetCard({trainingType,type,target,goal,kg,blockedBy=[],a
    <Note>From your coach at {c.team}, for a {c.dayType}. You accepted it; it applies from {c.effective}.</Note>
   </section>)}
   {v.checkedAt?<Note>Coach targets checked at {clockTime(v.checkedAt)}.</Note>:null}
+  {v.options.length?<fieldset style={{border:'1px solid '+C.line,borderRadius:8,padding:10,marginTop:10,minWidth:0}}>
+   <legend style={{...bdy,color:C.chalk,padding:'0 4px'}}>Count my food log against</legend>
+   {v.options.map(o=><label key={o.value} style={pick}><input type="radio" name="food-target-choice" checked={o.chosen} onChange={()=>choose(o.value==='own'?{source:'own'}:{source:'coach',team:o.value})}/><span>{o.label}</span></label>)}
+   <Note>This is your choice. The app never changes it for you, and what you have already logged is never altered.</Note>
+  </fieldset>:null}
   {v.notices.map(n=><Note key={n} c={C.warn}>{n}</Note>)}
   <Note>{v.counted}</Note>
  </Card>;
+}
+
+// The card plus whatever sits below it, sharing one answer about which
+// target the log counts against today. `children` is called with
+// {target, source} where source is 'own', 'coach' or 'none'.
+export function FoodTargetSection({children,...props}){
+ const {view,choose}=useTodayTarget(props);
+ return <><TodayTargetView view={view} choose={choose} onSetup={props.onSetup}/>{children({target:view.log.target,source:view.log.source})}</>;
 }
