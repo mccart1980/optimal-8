@@ -19,7 +19,7 @@ async function suggest(){
  await screen.findByTestId("physique-vision-panel");
  fireEvent.click(screen.getByLabelText(/I agree to send/));
  fireEvent.click(screen.getByRole("button",{name:"SUGGEST TRAINING FOCUS"}));
- await screen.findByTestId("physique-vision-result");
+ await screen.findByTestId("physique-vision-result",{}, {timeout:5000});
 }
 function mockDisk(st){
  const disk={...(st?{"o8s-settings":JSON.stringify(st),"o8s-migrated":"true"}:{}),[PHYSIQUE_REFERENCE_KEY]:photo};

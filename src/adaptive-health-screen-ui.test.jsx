@@ -1,4 +1,4 @@
-import React from 'react';
+import React,{useState} from 'react';
 import {it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import {HealthScreenPanel} from './adaptive-health-screen-ui.jsx';
@@ -27,4 +27,11 @@ it('offers an honest advice follow-up without changing a positive answer to no',
  for(let i=1;i<=5;i++)fireEvent.change(screen.getByLabelText('Health question '+i),{target:{value:i===2?'yes':'no'}});
  fireEvent.click(screen.getByRole('button',{name:'SAVE PRIVATE HEALTH CHECK'}));
  await waitFor(()=>expect(onSave).toHaveBeenLastCalledWith(concern));
+});
+
+it('moves keyboard focus to the saved health outcome without changing the safety result',async()=>{
+ const today='2026-12-28';function Fixture(){const [saved,setSaved]=useState(null);return <HealthScreenPanel screen={saved} today={today} onSave={async s=>setSaved(s)}/>;}
+ render(<Fixture/>);for(let i=1;i<=5;i++)fireEvent.change(screen.getByLabelText('Health question '+i),{target:{value:'no'}});
+ fireEvent.click(screen.getByRole('button',{name:'SAVE PRIVATE HEALTH CHECK'}));
+ await waitFor(()=>expect(screen.getByRole('status')).toHaveFocus());expect(screen.getByRole('status')).toHaveTextContent(/No concerns reported/);
 });

@@ -1,0 +1,30 @@
+import React from 'react';
+import {it,expect,afterEach,vi} from 'vitest';
+import {render,screen,fireEvent,within,cleanup} from '@testing-library/react';
+import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
+import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession} from './adaptive-ledger.js';
+afterEach(cleanup);
+it('keeps fixed-weight choice visible and reversible after two missed-effort exposures',async()=>{
+ const start='2026-12-28',today='2027-01-11';
+ let l=appendAdaptivePlan(emptyAdaptiveLedger(),{id:'fixed-missed-ui',version:1,start,age:30,days:['mon'],minutes:60,priority:'strength',experience:'some',equipment:['dumbbells','bench-adjustable','space'],combat:{}},{today:start,confirmed:true});
+ const log=(ledger,date)=>{let out=beginAdaptiveSession(ledger,date,{today:date,readiness:'G',cleared:true});const s=adaptiveDay(out,date).session;
+  for(const b of s.blocks){if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,s.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:20,reps:b.reps?(b.id==='goblet'?b.reps[0]:b.reps[1]):null,rir:b.id==='goblet'?1:5,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else out=logAdaptiveBlock(out,s.id,{exerciseId:b.id,seconds:60,completed:true});}
+  return completeAdaptiveSession(out,s.id);
+ };
+ l=log(log(l,start),'2027-01-04');l={...l,loadSteps:{dumbbells:1}};l=beginAdaptiveSession(l,today,{today,readiness:'G',cleared:true});const s=adaptiveDay(l,today).session;
+ const before=JSON.stringify(l),onChange=vi.fn(async()=>({}));
+ render(<AdaptiveWorkoutPanel ledger={l} session={s} athleteGate={{cleared:true,level:'G'}} today={today} onChange={onChange} onClose={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));
+ const label='GOBLET SQUAT: only this weight is available today';
+ const toggle=await screen.findByRole('checkbox',{name:label});
+ const region=within(toggle.closest('[aria-label="Previous exercise record"]'));
+ expect(region.getByText(/Suggested starting load: 19 kg/)).toBeTruthy();
+ fireEvent.click(toggle);
+ expect(region.getByText(/Choose an easier load or variation/)).toBeTruthy();
+ expect(region.queryByText(/Suggested starting load/)).toBeNull();
+ const stillVisible=region.getByRole('checkbox',{name:label});expect(stillVisible).toBeChecked();
+ stillVisible.focus();expect(document.activeElement).toBe(stillVisible);
+ fireEvent.click(stillVisible);expect(stillVisible).not.toBeChecked();
+ expect(region.getByText(/Suggested starting load: 19 kg/)).toBeTruthy();
+ expect(JSON.stringify(l)).toBe(before);expect(onChange).toHaveBeenCalledTimes(1);
+});

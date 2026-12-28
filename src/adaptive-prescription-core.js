@@ -621,7 +621,7 @@ function fighterSparePullup(plans,slots,p,phase,gear,cap){
   if(slot.stress==='easy'||p.combat[slot.day]!=='none'||hard.some(h=>near(h,slot.day))||!r.blocks.some(b=>b.kind==='strength'))continue;
   const b=makeStrength(byId.get('pullup'),{...slot,kind:'strength-support',stress:'moderate'},p,phase,false,2);
   if(!b||b.sets!==2)continue;
-  b.reps=phase.stage===0?[3,4]:[4,4];b.effort={method:'rir',min:4,max:5};b.progression='hold';
+  b.reps=[2,4];b.effort={method:'rir',min:4,max:5};b.progression='hold';
   b.cue+=' Bodyweight only, and only if you can keep the prescribed reserve. Repeat the earlier comfortable range, do fewer clean reps or stop instead of forcing the later target. Never add weight.';
   if(r.warm+r.cool+r.buffer+r.blocks.reduce((n,x)=>n+x.minutes,0)+b.minutes>slot.minutes)continue;
   const first=r.blocks.findIndex(x=>['aerobic','interval'].includes(x.kind)),at=first<0?r.blocks.length:first;

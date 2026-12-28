@@ -90,7 +90,33 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
   if(!success(r,b)||target.loadingIntent&&!b.loadingIntent){reason='unsuccessful-different-dose';break;}
  }
  const [last,earlier]=matched;
- if(!last)return {suggestion:null,reason};
+ if(!last){
+  // A new programme/phase or a planned recovery week is not permission to
+  // progress. An exact, recent, successful normal record can support only
+  // a repeat. Walk the actual effective calendar, including the old plan,
+  // so neither an abandoned future schedule nor an unlogged old session
+  // can silently become a clean bridge.
+  if(!target.unloaded&&target.progression==='double-progression'&&['different-plan','phase-change','different-dose','reduced-or-incomplete','unsuccessful-different-dose'].includes(reason)){
+   const sameLineage=p=>p?.id===day.plan.id&&JSON.stringify(p.coachSource??null)===JSON.stringify(day.plan.coachSource??null);
+   const priorByDate=new Map(records.map(r=>[r.date,r]));
+   const complete=(r,b)=>{const actual=rows(r);return r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'&&b&&Array.isArray(b.reps)&&b.effort?.method==='rir'&&actual.length===b.sets&&actual.every((x,i)=>x.index===i&&x.completed&&Number.isInteger(x.reps)&&x.reps>=b.reps[0]&&Number.isFinite(x.weight)&&x.weight>0&&x.weight===actual[0].weight&&Number.isFinite(x.rir)&&x.rir>=b.effort.min);};
+   let plannedRecovery=false;
+   for(let offset=1;offset<=14;offset++){
+    const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);
+    const past=adaptiveDay(ledger,date),r=priorByDate.get(date),pb=past.session?.blocks.find(b=>b.id===exerciseId),rb=r?.dose.blocks.find(b=>b.id===exerciseId);
+    if(!pb&&!rb)continue;
+    if(!pb||!rb||!sameLineage(past.plan)||!r||JSON.stringify(r.plan)!==JSON.stringify(past.plan)||r.dose.phase!==past.session.phase||r.dose.kind!==past.session.kind||signature(pb)!==signature(rb)||!same(rb)||!complete(r,rb))break;
+    if(past.session.phase==='recovery'){plannedRecovery=true;continue;}
+    const actual=rows(r),changed=plannedRecovery||!samePlan(r)||r.dose.phase!==selected.phase||r.dose.kind!==selected.kind;
+    // Do not translate different prescriptions, failure, set-specific
+    // reps or extra bridge reps into a uniform target. No escalation.
+    if(changed&&signature(rb)===signature(target)&&actual.every(x=>x.reps===actual[0].reps&&x.reps<=target.reps[1]))return {suggestion:{kind:'repeat-boundary',kg:actual[0].weight,targetReps:actual[0].reps},reason:null,benchmarkDate:r.date};
+    break;
+   }
+   if(plannedRecovery&&reason==='reduced-or-incomplete')reason='planned-recovery';
+  }
+  return {suggestion:null,reason};
+ }
  const suggestion=suggestProgress(targetBlock,rows(last),{readiness,increment,fixedLoad,previousHistory:earlier?rows(earlier):null});
  return {suggestion,reason:suggestion?null:'unconfirmed-sets',benchmarkDate:last.date};
 }

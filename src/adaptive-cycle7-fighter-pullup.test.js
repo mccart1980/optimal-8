@@ -11,7 +11,7 @@ it('adds only confirmed clear-day reserve pullups, retains all other blocks, no 
   const w=p.weeks[i],a=w.sessions[j],b=q.weeks[i].sessions[j];expect(a.plannedMinutes).toBeLessThanOrEqual(a.minutes);
   const supplemental=a.blocks.filter(x=>x.id==='pullup');if(!supplemental.length)continue;added+=supplemental.length;
   expect(w.phase).not.toBe('recovery');expect(raw.combat[a.day]).toBeUndefined();expect(Object.keys(raw.combat).some(h=>near(a.day,h))).toBe(false);
-  expect(supplemental[0]).toMatchObject({sets:2,effort:{method:'rir',min:4,max:5},progression:'hold'});
+  expect(supplemental[0]).toMatchObject({sets:2,reps:[2,4],effort:{method:'rir',min:4,max:5},progression:'hold'});
   expect(supplemental[0].cue).toMatch(/Never add weight/);
   for(const x of b.blocks)expect(a.blocks).toContainEqual(x);
   for(const x of a.blocks.filter(x=>x.loadingIntent==='primary-strength'))expect(heavySportWindow(p.profile,a.day)).toBe(true);

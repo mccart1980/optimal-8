@@ -1,0 +1,259 @@
+{
+ "note": "Claude Cycle 7 continuity reading of the progression repair. Invented ideal athletes. No programme is changed by this script.",
+ "source": "b7981e2987b034e1108f8c1cf8c68d37c250bb04",
+ "result": {
+  "no combat": {
+   "programmes": 192,
+   "exposures": 17860,
+   "withNumber": 12502,
+   "silent": {
+    "first-record": 974,
+    "different-dose": 812,
+    "reduced-or-incomplete": 3476,
+    "phase-change": 96
+   },
+   "silentIdenticalDose": {
+    "different-dose": 302,
+    "reduced-or-incomplete": 1138,
+    "phase-change": 96
+   },
+   "kinds": {
+    "reps": 9211,
+    "increase": 488,
+    "repeat-top": 1558,
+    "trial-increase": 1245
+   },
+   "mainLegLifts": 524,
+   "mainLegEndHeavier": 524,
+   "mainLegKgGained": 1361.5,
+   "mainLegAskedUpButEndedLevel": 0,
+   "byLift": {
+    "back-squat": {
+     "lifts": 96,
+     "endHeavier": 96,
+     "kgGained": 327.5
+    },
+    "trap-deadlift": {
+     "lifts": 96,
+     "endHeavier": 96,
+     "kgGained": 290
+    },
+    "db-rdl": {
+     "lifts": 160,
+     "endHeavier": 160,
+     "kgGained": 360
+    },
+    "goblet": {
+     "lifts": 172,
+     "endHeavier": 172,
+     "kgGained": 384
+    }
+   }
+  },
+  "one hard": {
+   "programmes": 192,
+   "exposures": 17691,
+   "withNumber": 11749,
+   "silent": {
+    "first-record": 1142,
+    "different-dose": 843,
+    "reduced-or-incomplete": 3420,
+    "phase-change": 482,
+    "older-history": 55
+   },
+   "silentIdenticalDose": {
+    "different-dose": 291,
+    "reduced-or-incomplete": 1491,
+    "phase-change": 413,
+    "older-history": 39
+   },
+   "kinds": {
+    "reps": 8302,
+    "increase": 418,
+    "repeat-top": 1540,
+    "trial-increase": 1457,
+    "review-step": 32
+   },
+   "mainLegLifts": 594,
+   "mainLegEndHeavier": 579,
+   "mainLegKgGained": 1327,
+   "mainLegAskedUpButEndedLevel": 0,
+   "byLift": {
+    "back-squat": {
+     "lifts": 92,
+     "endHeavier": 92,
+     "kgGained": 260
+    },
+    "trap-deadlift": {
+     "lifts": 94,
+     "endHeavier": 94,
+     "kgGained": 265
+    },
+    "db-rdl": {
+     "lifts": 160,
+     "endHeavier": 160,
+     "kgGained": 320
+    },
+    "goblet": {
+     "lifts": 178,
+     "endHeavier": 178,
+     "kgGained": 372
+    },
+    "rear-foot-split": {
+     "lifts": 70,
+     "endHeavier": 55,
+     "kgGained": 110
+    }
+   }
+  },
+  "two hard": {
+   "programmes": 192,
+   "exposures": 16866,
+   "withNumber": 11226,
+   "silent": {
+    "first-record": 1136,
+    "different-dose": 744,
+    "reduced-or-incomplete": 3304,
+    "phase-change": 431,
+    "older-history": 25
+   },
+   "silentIdenticalDose": {
+    "reduced-or-incomplete": 1602,
+    "different-dose": 291,
+    "phase-change": 339,
+    "older-history": 18
+   },
+   "kinds": {
+    "reps": 7950,
+    "increase": 432,
+    "repeat-top": 1466,
+    "trial-increase": 1378
+   },
+   "mainLegLifts": 599,
+   "mainLegEndHeavier": 592,
+   "mainLegKgGained": 1356,
+   "mainLegAskedUpButEndedLevel": 0,
+   "byLift": {
+    "back-squat": {
+     "lifts": 96,
+     "endHeavier": 96,
+     "kgGained": 270
+    },
+    "trap-deadlift": {
+     "lifts": 96,
+     "endHeavier": 96,
+     "kgGained": 270
+    },
+    "db-rdl": {
+     "lifts": 160,
+     "endHeavier": 160,
+     "kgGained": 320
+    },
+    "goblet": {
+     "lifts": 172,
+     "endHeavier": 172,
+     "kgGained": 360
+    },
+    "rear-foot-split": {
+     "lifts": 75,
+     "endHeavier": 68,
+     "kgGained": 136
+    }
+   }
+  },
+  "two hard + moderate": {
+   "programmes": 192,
+   "exposures": 16875,
+   "withNumber": 11232,
+   "silent": {
+    "first-record": 1131,
+    "different-dose": 750,
+    "reduced-or-incomplete": 3316,
+    "phase-change": 420,
+    "older-history": 26
+   },
+   "silentIdenticalDose": {
+    "reduced-or-incomplete": 2044,
+    "different-dose": 426,
+    "phase-change": 333,
+    "older-history": 18
+   },
+   "kinds": {
+    "reps": 7951,
+    "increase": 432,
+    "repeat-top": 1467,
+    "trial-increase": 1382
+   },
+   "mainLegLifts": 598,
+   "mainLegEndHeavier": 590,
+   "mainLegKgGained": 1360,
+   "mainLegAskedUpButEndedLevel": 0,
+   "byLift": {
+    "back-squat": {
+     "lifts": 96,
+     "endHeavier": 96,
+     "kgGained": 270
+    },
+    "trap-deadlift": {
+     "lifts": 96,
+     "endHeavier": 96,
+     "kgGained": 270
+    },
+    "db-rdl": {
+     "lifts": 160,
+     "endHeavier": 160,
+     "kgGained": 320
+    },
+    "goblet": {
+     "lifts": 172,
+     "endHeavier": 172,
+     "kgGained": 368
+    },
+    "rear-foot-split": {
+     "lifts": 74,
+     "endHeavier": 66,
+     "kgGained": 132
+    }
+   }
+  },
+  "one weight only (dumbbell kit, fighters)": {
+   "programmes": 288,
+   "exposures": 25794,
+   "withNumber": 17196,
+   "kinds": {
+    "reps": 11361,
+    "fixed-repeat": 2996,
+    "fixed-review": 342,
+    "fixed-reps": 2497
+   },
+   "silent": {
+    "first-record": 1366,
+    "different-dose": 1503,
+    "reduced-or-incomplete": 5264,
+    "phase-change": 465
+   },
+   "mainLegLifts": 700,
+   "mainLegEndWithMoreRepsThanTheyStarted": 700,
+   "mainLegNeverAboveTheirRange": 0,
+   "netRepsGainedPerLift": {
+    "3": 44,
+    "4": 100,
+    "5": 556
+   }
+  },
+  "plan change: one gym day moved after two weeks (fighters)": {
+   "programmes": 96,
+   "changed": 96,
+   "firstTwoWeeksOfTheNewPlan": {
+    "exposures": 2200,
+    "withNumber": 1088,
+    "silent": {
+     "different-plan": 1053,
+     "first-record": 50,
+     "older-history": 9
+    },
+    "silentIdenticalDose": 591
+   }
+  }
+ }
+}
