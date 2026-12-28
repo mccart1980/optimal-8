@@ -27,6 +27,8 @@ const measure=()=>{
    if(t.right>vw+1)say('text-outside-screen',el,{right:Math.round(t.right)});
    else if(t.right>r.right+1.5||t.left<r.left-1.5)say('text-outside-its-box',el,{by:Math.round(Math.max(t.right-r.right,r.left-t.left))});
   }
+  // A control or a group of controls that sticks out of the box it sits in.
+  if(['FIELDSET','SELECT','INPUT','BUTTON','TEXTAREA'].includes(el.tagName)&&el.parentElement){const pr=el.parentElement.getBoundingClientRect();if(r.right>pr.right+1.5||r.left<pr.left-1.5)say('control-outside-its-box',el,{by:Math.round(Math.max(r.right-pr.right,pr.left-r.left))});}
   if(el.tagName==='BUTTON'){if(r.height<44)say('button-under-44-high',el,{height:Math.round(r.height)});if(el.scrollWidth>el.clientWidth+1)say('button-text-overflow',el,{by:el.scrollWidth-el.clientWidth});}
   if(el.tagName==='INPUT'&&el.type!=='checkbox'){if(parseFloat(style.fontSize)<16)say('entry-text-under-16',el);if(r.height<44)say('entry-under-44-high',el,{height:Math.round(r.height)});}
   if(el.tagName==='INPUT'&&el.type==='checkbox'){const label=el.closest('label'),h=(label||el).getBoundingClientRect().height;if(h<44)say('tick-target-under-44-high',label||el,{height:Math.round(h)});}
