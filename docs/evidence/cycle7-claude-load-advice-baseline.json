@@ -1,0 +1,92 @@
+{
+ "note": "Claude Cycle 7 load-advice simulation. Invented athletes. No programme is changed by this script.",
+ "mode": "grid",
+ "source": "77105bdec0eda66209a6915d6581548b61413480",
+ "result": {
+  "no combat": {
+   "programmes": 192,
+   "lifts": 992,
+   "normalExposures": 18100,
+   "noSuggestion": 9092,
+   "kinds": {
+    "reps": 6289,
+    "increase": 585,
+    "repeat-top": 1333,
+    "trial-increase": 801
+   },
+   "liftsWithNoLoadIncreaseAsked": 282,
+   "liftsWithOne": 361,
+   "liftsWithTwoOrMore": 349,
+   "programmesWhereNoLiftIsEverAskedToGoUp": 17,
+   "mainLegLifts": 528,
+   "mainLegLiftsNeverAskedToGoUp": 104,
+   "noneFirstInPhase": 2976,
+   "noneChainBroken": 6116,
+   "liftsNeverGivenAnySuggestion": 196
+  },
+  "one hard": {
+   "programmes": 192,
+   "lifts": 1148,
+   "normalExposures": 17745,
+   "noSuggestion": 9941,
+   "kinds": {
+    "reps": 5450,
+    "increase": 397,
+    "repeat-top": 1263,
+    "trial-increase": 662,
+    "review-step": 32
+   },
+   "liftsWithNoLoadIncreaseAsked": 442,
+   "liftsWithOne": 439,
+   "liftsWithTwoOrMore": 267,
+   "programmesWhereNoLiftIsEverAskedToGoUp": 14,
+   "mainLegLifts": 600,
+   "mainLegLiftsNeverAskedToGoUp": 134,
+   "noneFirstInPhase": 3432,
+   "noneChainBroken": 6509,
+   "liftsNeverGivenAnySuggestion": 225
+  },
+  "two hard": {
+   "programmes": 192,
+   "lifts": 1141,
+   "normalExposures": 16911,
+   "noSuggestion": 9002,
+   "kinds": {
+    "reps": 5455,
+    "increase": 384,
+    "repeat-top": 1359,
+    "trial-increase": 711
+   },
+   "liftsWithNoLoadIncreaseAsked": 412,
+   "liftsWithOne": 449,
+   "liftsWithTwoOrMore": 280,
+   "programmesWhereNoLiftIsEverAskedToGoUp": 13,
+   "mainLegLifts": 601,
+   "mainLegLiftsNeverAskedToGoUp": 117,
+   "noneFirstInPhase": 3423,
+   "noneChainBroken": 5579,
+   "liftsNeverGivenAnySuggestion": 218
+  },
+  "two hard + moderate": {
+   "programmes": 192,
+   "lifts": 1207,
+   "normalExposures": 17535,
+   "noSuggestion": 8545,
+   "kinds": {
+    "reps": 6119,
+    "increase": 444,
+    "repeat-top": 1641,
+    "trial-increase": 786
+   },
+   "liftsWithNoLoadIncreaseAsked": 427,
+   "liftsWithOne": 438,
+   "liftsWithTwoOrMore": 342,
+   "programmesWhereNoLiftIsEverAskedToGoUp": 6,
+   "mainLegLifts": 630,
+   "mainLegLiftsNeverAskedToGoUp": 148,
+   "noneFirstInPhase": 3613,
+   "noneChainBroken": 4932,
+   "liftsNeverGivenAnySuggestion": 218
+  }
+ }
+}

@@ -3,7 +3,7 @@
 // so they can be photographed at phone widths, in both themes and at the
 // largest text setting. Nothing here talks to a service.
 //   ?scene=<name>&theme=dark|light&zoom=1|1.32
-import React from 'react';
+import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {FONTS,applyTheme,bdy,dsp,C,Btn,Note,Lab,RAD} from '../src/ui.jsx';
 import {CoachSharingPanel,CoachRetainedPanel,CoachInvitationsPanel,DeclineProposal} from '../src/coach-sharing-ui.jsx';
@@ -18,6 +18,8 @@ import {ActiveAssignmentChoice} from '../src/coach-active-assignment-ui.jsx';
 import {CoachLocalApply} from '../src/coach-local-apply-ui.jsx';
 import {AcceptProposal} from '../src/coach-accept-ui.jsx';
 import {TodayTargetCard} from '../src/today-target-ui.jsx';
+import {AdaptiveAthleteSetup} from '../src/adaptive-athlete-ui.jsx';
+import {emptyAdaptiveLedger} from '../src/adaptive-ledger.js';
 import {physiqueCalorieTargets} from '../src/physique-goal.js';
 import {twelveAthleteController} from './roster12.js';
 
@@ -69,6 +71,10 @@ const twoFoodTeams={teams:[{id:'t1',name:LONG,safetyActive:true},{id:'t2',name:S
 const foodSlowFirst={coachNutritionMine:async()=>twoFoodTeams,coachNutritionDay:({team})=>team==='t1'?new Promise(()=>{}):Promise.resolve(foodDay)};
 // Shared at first, then no longer shared at the next check.
 const foodThenWithdrawn=()=>{let n=0;return {coachNutritionMine:async()=>++n>1?{teams:[],targets:[]}:{teams:[twoFoodTeams.teams[0]],targets:[]},coachNutritionDay:async()=>foodDay};};
+// The guided setup from an empty start, as a first-time athlete meets it. `experience` comes from the address so the
+// setup journeys (setup-journeys.mjs) can walk it as a new, a returning and an experienced athlete.
+function SetupFirst(){const [ledger,setLedger]=useState(()=>emptyAdaptiveLedger()),experience=new URLSearchParams(location.search).get('experience')||'new';
+ return <AdaptiveAthleteSetup ledger={ledger} athlete={{age:30,experience:['new','some','experienced'].includes(experience)?experience:'new'}} today={today} blocked={false} guided onCommit={async next=>{window.__SETUP_SAVED__=next.plans.length;setLedger(next);}}/>;}
 const neverAnswers={coachTeams:()=>new Promise(()=>{}),coachAssignments:async()=>({assignments:[]}),coachPlans:async()=>({plans:[]})};
 const refusesFirst={coachTeams:()=>Promise.reject(Object.assign(Error('offline'),{status:0})),coachAssignments:async()=>({assignments:[]}),coachPlans:async()=>({plans:[]})};
 
@@ -111,6 +117,7 @@ export const SCENES={
  'food-withdrawn':['Food: a coach target that was on screen is no longer shared, said plainly',<Food controller={foodThenWithdrawn()} quick/>,[['waitText','is no longer shared with you, so it is not shown.']]],
  'food-unreachable':['Food: coach targets could not be checked, and what happens next',<Food controller={{coachNutritionMine:()=>Promise.reject(Error('offline')),coachNutritionDay:async()=>foodDay}}/>,[['waitText','The app will check again by itself shortly.']]],
  'food-unchecked':['Food: one coach target could not be checked, said plainly',<Food controller={{coachNutritionMine:ok({teams:[{id:'t1',name:LONG,safetyActive:true}],targets:[]}),coachNutritionDay:()=>Promise.reject(Error('offline'))}}/>,[['waitText','could not be checked just now, so it is not shown.']]],
+ 'setup-first':['Setup: a first-time athlete, guided, nothing chosen yet (also the page the setup journeys walk)',<SetupFirst/>,[['waitText','1 of 4']]],
  'mode-checking':['Coach Mode, athlete side: first load, lists still being checked',<CoachModePanel controller={neverAnswers} account={{id:'fictional'}}/>,[['waitText','Checking your teams…']]],
  'mode-unconfirmed':['Coach Mode, athlete side: first check failed, lists not shown as empty',<CoachModePanel controller={refusesFirst} account={{id:'fictional'}}/>,[['waitText','Could not check your teams just now.']]],
  'mode-coach':['Coach Mode, coach side: roster with the progress view open',<CoachModePanel controller={modeController} account={{id:'fictional'}} initialMode="coach"/>,[['click','Fictional Fight Team'],['click','SHOW FOUR-WEEK PROGRESS']]]

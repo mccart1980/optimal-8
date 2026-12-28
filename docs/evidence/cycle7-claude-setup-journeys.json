@@ -1,0 +1,1434 @@
+{
+ "note": "Claude Cycle 7 setup journeys. Invented athletes. Synthetic check in a desktop browser at phone sizes; not a physical phone and not VoiceOver.",
+ "failures": [],
+ "knownFaultsReportedNotFailing": {
+  "focusLostAfterAStepChange": 22,
+  "mainButtonDisabledWithNoReasonOnScreen": 4,
+  "rowsUnder44High": 27,
+  "sameNameTwiceOnOneScreen": 20
+ },
+ "journeys": [
+  {
+   "name": "simplest: new to training, bodyweight, two short days",
+   "experience": "new",
+   "width": 390,
+   "textSize": "normal",
+   "taps": 24,
+   "screens": [
+    {
+     "label": "1 gym week (empty)",
+     "tapsSoFar": 0,
+     "heightPx": 844,
+     "screens": 1,
+     "controls": 10,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [
+      "CONTINUE"
+     ],
+     "status": [
+      "1 of 4 · Your gym week"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 9,
+      "reached": 9,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "1 gym week (chosen)",
+     "tapsSoFar": 4,
+     "heightPx": 844,
+     "screens": 1,
+     "controls": 10,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "1 of 4 · Your gym week"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON Thursday",
+     "keyboard": {
+      "controls": 10,
+      "reached": 10,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "2 focus (empty)",
+     "tapsSoFar": 5,
+     "heightPx": 1177,
+     "screens": 1.39,
+     "controls": 9,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [
+      "CONTINUE"
+     ],
+     "status": [
+      "2 of 4 · Your training focus"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 8,
+      "reached": 8,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "2 focus (chosen)",
+     "tapsSoFar": 7,
+     "heightPx": 1177,
+     "screens": 1.39,
+     "controls": 9,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "2 of 4 · Your training focus"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON BODYWEIGHT ONLY",
+     "keyboard": {
+      "controls": 9,
+      "reached": 9,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "3 combat (nothing chosen yet)",
+     "tapsSoFar": 8,
+     "heightPx": 881,
+     "screens": 1.04,
+     "controls": 5,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [
+      "PREVIEW MY PLAN"
+     ],
+     "status": [
+      "3 of 4 · Your combat workload"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 4,
+      "reached": 4,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "3 combat (none chosen)",
+     "tapsSoFar": 9,
+     "heightPx": 881,
+     "screens": 1.04,
+     "controls": 5,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "3 of 4 · Your combat workload"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON NO COMBAT TRAINING OUTSIDE THE GYM",
+     "keyboard": {
+      "controls": 5,
+      "reached": 5,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review (first sight)",
+     "tapsSoFar": 10,
+     "heightPx": 3768,
+     "screens": 4.46,
+     "controls": 14,
+     "faults": [
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      }
+     ],
+     "duplicates": [
+      "Sets, reps and timings x2"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 12,
+      "reached": 12,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, health check saved",
+     "tapsSoFar": 21,
+     "heightPx": 2788,
+     "screens": 3.3,
+     "controls": 9,
+     "faults": [
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      }
+     ],
+     "duplicates": [
+      "Sets, reps and timings x2"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 8,
+      "reached": 8,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, ready to confirm",
+     "tapsSoFar": 23,
+     "heightPx": 2788,
+     "screens": 3.3,
+     "controls": 9,
+     "faults": [
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      }
+     ],
+     "duplicates": [
+      "Sets, reps and timings x2"
+     ],
+     "disabledMain": [],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "INPUT Use this plan from Mon 28 Dec. Keep my previous records.",
+     "keyboard": {
+      "controls": 9,
+      "reached": 9,
+      "inReadingOrder": true
+     }
+    }
+   ],
+   "errors": [],
+   "saved": true
+  },
+  {
+   "name": "simplest: new to training, bodyweight, two short days",
+   "experience": "new",
+   "width": 320,
+   "textSize": "largest",
+   "taps": 24,
+   "screens": [
+    {
+     "label": "1 gym week (empty)",
+     "tapsSoFar": 0,
+     "heightPx": 1604,
+     "screens": 1.9,
+     "controls": 10,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [
+      "CONTINUE"
+     ],
+     "status": [
+      "1 of 4 · Your gym week"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 9,
+      "reached": 9,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "1 gym week (chosen)",
+     "tapsSoFar": 4,
+     "heightPx": 1604,
+     "screens": 1.9,
+     "controls": 10,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "1 of 4 · Your gym week"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON Thursday",
+     "keyboard": {
+      "controls": 10,
+      "reached": 10,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "2 focus (empty)",
+     "tapsSoFar": 5,
+     "heightPx": 2235,
+     "screens": 2.65,
+     "controls": 9,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [
+      "CONTINUE"
+     ],
+     "status": [
+      "2 of 4 · Your training focus"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 8,
+      "reached": 8,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "2 focus (chosen)",
+     "tapsSoFar": 7,
+     "heightPx": 2235,
+     "screens": 2.65,
+     "controls": 9,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "2 of 4 · Your training focus"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON BODYWEIGHT ONLY",
+     "keyboard": {
+      "controls": 9,
+      "reached": 9,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "3 combat (nothing chosen yet)",
+     "tapsSoFar": 8,
+     "heightPx": 1649,
+     "screens": 1.95,
+     "controls": 5,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [
+      "PREVIEW MY PLAN"
+     ],
+     "status": [
+      "3 of 4 · Your combat workload"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 4,
+      "reached": 4,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "3 combat (none chosen)",
+     "tapsSoFar": 9,
+     "heightPx": 1649,
+     "screens": 1.95,
+     "controls": 5,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "3 of 4 · Your combat workload"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON NO COMBAT TRAINING OUTSIDE THE GYM",
+     "keyboard": {
+      "controls": 5,
+      "reached": 5,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review (first sight)",
+     "tapsSoFar": 10,
+     "heightPx": 7386,
+     "screens": 8.75,
+     "controls": 14,
+     "faults": [],
+     "duplicates": [
+      "Sets, reps and timings x2"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 12,
+      "reached": 12,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, health check saved",
+     "tapsSoFar": 21,
+     "heightPx": 5300,
+     "screens": 6.28,
+     "controls": 9,
+     "faults": [],
+     "duplicates": [
+      "Sets, reps and timings x2"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 8,
+      "reached": 8,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, ready to confirm",
+     "tapsSoFar": 23,
+     "heightPx": 5300,
+     "screens": 6.28,
+     "controls": 9,
+     "faults": [],
+     "duplicates": [
+      "Sets, reps and timings x2"
+     ],
+     "disabledMain": [],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "INPUT Use this plan from Mon 28 Dec. Keep my previous records.",
+     "keyboard": {
+      "controls": 9,
+      "reached": 9,
+      "inReadingOrder": true
+     }
+    }
+   ],
+   "errors": [],
+   "saved": true
+  },
+  {
+   "name": "middle: some experience, dumbbells and bench, different lengths, strength",
+   "experience": "some",
+   "width": 390,
+   "textSize": "normal",
+   "taps": 29,
+   "screens": [
+    {
+     "label": "1 gym week (different lengths)",
+     "tapsSoFar": 8,
+     "heightPx": 1118,
+     "screens": 1.32,
+     "controls": 13,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "1 of 4 · Your gym week"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "INPUT Different lengths on different days",
+     "keyboard": {
+      "controls": 13,
+      "reached": 13,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "2 focus (chosen)",
+     "tapsSoFar": 13,
+     "heightPx": 1203,
+     "screens": 1.43,
+     "controls": 9,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "2 of 4 · Your training focus"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON DUMBBELLS + ADJUSTABLE BENCH",
+     "keyboard": {
+      "controls": 9,
+      "reached": 9,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "3 combat (none chosen)",
+     "tapsSoFar": 15,
+     "heightPx": 881,
+     "screens": 1.04,
+     "controls": 5,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "3 of 4 · Your combat workload"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON NO COMBAT TRAINING OUTSIDE THE GYM",
+     "keyboard": {
+      "controls": 5,
+      "reached": 5,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review (first sight)",
+     "tapsSoFar": 16,
+     "heightPx": 3830,
+     "screens": 4.54,
+     "controls": 13,
+     "faults": [
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      }
+     ],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 11,
+      "reached": 11,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, health check saved",
+     "tapsSoFar": 27,
+     "heightPx": 2850,
+     "screens": 3.38,
+     "controls": 8,
+     "faults": [
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      }
+     ],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 7,
+      "reached": 7,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, ready to confirm",
+     "tapsSoFar": 28,
+     "heightPx": 2850,
+     "screens": 3.38,
+     "controls": 8,
+     "faults": [
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      }
+     ],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "INPUT Use this plan from Mon 28 Dec. Keep my previous records.",
+     "keyboard": {
+      "controls": 8,
+      "reached": 8,
+      "inReadingOrder": true
+     }
+    }
+   ],
+   "errors": [],
+   "saved": true
+  },
+  {
+   "name": "middle: some experience, dumbbells and bench, different lengths, strength",
+   "experience": "some",
+   "width": 320,
+   "textSize": "largest",
+   "taps": 29,
+   "screens": [
+    {
+     "label": "1 gym week (different lengths)",
+     "tapsSoFar": 8,
+     "heightPx": 2074,
+     "screens": 2.46,
+     "controls": 13,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "1 of 4 · Your gym week"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "INPUT Different lengths on different days",
+     "keyboard": {
+      "controls": 13,
+      "reached": 13,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "2 focus (chosen)",
+     "tapsSoFar": 13,
+     "heightPx": 2304,
+     "screens": 2.73,
+     "controls": 9,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "2 of 4 · Your training focus"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON DUMBBELLS + ADJUSTABLE BENCH",
+     "keyboard": {
+      "controls": 9,
+      "reached": 9,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "3 combat (none chosen)",
+     "tapsSoFar": 15,
+     "heightPx": 1649,
+     "screens": 1.95,
+     "controls": 5,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "3 of 4 · Your combat workload"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON NO COMBAT TRAINING OUTSIDE THE GYM",
+     "keyboard": {
+      "controls": 5,
+      "reached": 5,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review (first sight)",
+     "tapsSoFar": 16,
+     "heightPx": 7612,
+     "screens": 9.02,
+     "controls": 13,
+     "faults": [],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 11,
+      "reached": 11,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, health check saved",
+     "tapsSoFar": 27,
+     "heightPx": 5527,
+     "screens": 6.55,
+     "controls": 8,
+     "faults": [],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 7,
+      "reached": 7,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, ready to confirm",
+     "tapsSoFar": 28,
+     "heightPx": 5527,
+     "screens": 6.55,
+     "controls": 8,
+     "faults": [],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "INPUT Use this plan from Mon 28 Dec. Keep my previous records.",
+     "keyboard": {
+      "controls": 8,
+      "reached": 8,
+      "inReadingOrder": true
+     }
+    }
+   ],
+   "errors": [],
+   "saved": true
+  },
+  {
+   "name": "most advanced: experienced fighter, full gym, explosive power, three combat days",
+   "experience": "experienced",
+   "width": 390,
+   "textSize": "normal",
+   "taps": 49,
+   "screens": [
+    {
+     "label": "2 focus (full gym open)",
+     "tapsSoFar": 9,
+     "heightPx": 2620,
+     "screens": 3.1,
+     "controls": 32,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [
+      "CONTINUE"
+     ],
+     "status": [
+      "2 of 4 · Your training focus"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON FULL GYM — REVIEW EQUIPMENT",
+     "keyboard": {
+      "controls": 31,
+      "reached": 31,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "2 focus (full gym ticked)",
+     "tapsSoFar": 19,
+     "heightPx": 2959,
+     "screens": 3.51,
+     "controls": 32,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "2 of 4 · Your training focus"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "INPUT I confirm the selected equipment is available (none is also vali",
+     "keyboard": {
+      "controls": 32,
+      "reached": 32,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "3 combat (days open, nothing chosen)",
+     "tapsSoFar": 21,
+     "heightPx": 1399,
+     "screens": 1.66,
+     "controls": 12,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [
+      "PREVIEW MY PLAN"
+     ],
+     "status": [
+      "3 of 4 · Your combat workload"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON HIDE COMBAT DAYS",
+     "keyboard": {
+      "controls": 11,
+      "reached": 11,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "3 combat (chosen)",
+     "tapsSoFar": 33,
+     "heightPx": 1622,
+     "screens": 1.92,
+     "controls": 15,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "3 of 4 · Your combat workload"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 15,
+      "reached": 15,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review (first sight)",
+     "tapsSoFar": 34,
+     "heightPx": 5477,
+     "screens": 6.49,
+     "controls": 16,
+     "faults": [
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      }
+     ],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 14,
+      "reached": 14,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review (gym-day offer open)",
+     "tapsSoFar": 35,
+     "heightPx": 6243,
+     "screens": 7.4,
+     "controls": 17,
+     "faults": [
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      }
+     ],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan",
+      "Only if you can really train on Sunday every week: move Monday to Sunday."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 15,
+      "reached": 15,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, health check saved",
+     "tapsSoFar": 46,
+     "heightPx": 5263,
+     "screens": 6.24,
+     "controls": 12,
+     "faults": [
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      }
+     ],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance.",
+      "Only if you can really train on Sunday every week: move Monday to Sunday."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 11,
+      "reached": 11,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, ready to confirm",
+     "tapsSoFar": 48,
+     "heightPx": 5263,
+     "screens": 6.24,
+     "controls": 12,
+     "faults": [
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      },
+      {
+       "kind": "target-under-44",
+       "what": "Sets, reps and timings",
+       "w": 326,
+       "h": 26
+      }
+     ],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance.",
+      "Only if you can really train on Sunday every week: move Monday to Sunday."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "INPUT Use this plan from Mon 28 Dec. Keep my previous records.",
+     "keyboard": {
+      "controls": 12,
+      "reached": 12,
+      "inReadingOrder": true
+     }
+    }
+   ],
+   "errors": [],
+   "saved": true
+  },
+  {
+   "name": "most advanced: experienced fighter, full gym, explosive power, three combat days",
+   "experience": "experienced",
+   "width": 320,
+   "textSize": "largest",
+   "taps": 49,
+   "screens": [
+    {
+     "label": "2 focus (full gym open)",
+     "tapsSoFar": 9,
+     "heightPx": 5122,
+     "screens": 6.07,
+     "controls": 32,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [
+      "CONTINUE"
+     ],
+     "status": [
+      "2 of 4 · Your training focus"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON FULL GYM — REVIEW EQUIPMENT",
+     "keyboard": {
+      "controls": 31,
+      "reached": 31,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "2 focus (full gym ticked)",
+     "tapsSoFar": 19,
+     "heightPx": 6087,
+     "screens": 7.21,
+     "controls": 32,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "2 of 4 · Your training focus"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "INPUT I confirm the selected equipment is available (none is also vali",
+     "keyboard": {
+      "controls": 32,
+      "reached": 32,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "3 combat (days open, nothing chosen)",
+     "tapsSoFar": 21,
+     "heightPx": 2334,
+     "screens": 2.77,
+     "controls": 12,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [
+      "PREVIEW MY PLAN"
+     ],
+     "status": [
+      "3 of 4 · Your combat workload"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "BUTTON HIDE COMBAT DAYS",
+     "keyboard": {
+      "controls": 11,
+      "reached": 11,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "3 combat (chosen)",
+     "tapsSoFar": 33,
+     "heightPx": 2731,
+     "screens": 3.24,
+     "controls": 15,
+     "faults": [],
+     "duplicates": [],
+     "disabledMain": [],
+     "status": [
+      "3 of 4 · Your combat workload"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 15,
+      "reached": 15,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review (first sight)",
+     "tapsSoFar": 34,
+     "heightPx": 11393,
+     "screens": 13.5,
+     "controls": 16,
+     "faults": [],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan"
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 14,
+      "reached": 14,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review (gym-day offer open)",
+     "tapsSoFar": 35,
+     "heightPx": 12995,
+     "screens": 15.4,
+     "controls": 17,
+     "faults": [],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan",
+      "Only if you can really train on Sunday every week: move Monday to Sunday."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 15,
+      "reached": 15,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, health check saved",
+     "tapsSoFar": 46,
+     "heightPx": 10909,
+     "screens": 12.93,
+     "controls": 12,
+     "faults": [],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [
+      "CONFIRM PROGRAMME"
+     ],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance.",
+      "Only if you can really train on Sunday every week: move Monday to Sunday."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "(nothing: focus was lost)",
+     "keyboard": {
+      "controls": 11,
+      "reached": 11,
+      "inReadingOrder": true
+     }
+    },
+    {
+     "label": "4 review, ready to confirm",
+     "tapsSoFar": 48,
+     "heightPx": 10909,
+     "screens": 12.93,
+     "controls": 12,
+     "faults": [],
+     "duplicates": [
+      "Sets, reps and timings x3"
+     ],
+     "disabledMain": [],
+     "status": [
+      "4 of 4 · Review your plan",
+      "No concerns reported on 2026-12-28. This is not medical clearance.",
+      "Only if you can really train on Sunday every week: move Monday to Sunday."
+     ],
+     "alerts": [],
+     "headings": [
+      "H2 Your week, your training",
+      "H3 First week of your 12-week plan"
+     ],
+     "focus": "INPUT Use this plan from Mon 28 Dec. Keep my previous records.",
+     "keyboard": {
+      "controls": 12,
+      "reached": 12,
+      "inReadingOrder": true
+     }
+    }
+   ],
+   "errors": [],
+   "saved": true
+  }
+ ]
+}
