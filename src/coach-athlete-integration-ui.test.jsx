@@ -84,7 +84,7 @@ it('actual Coach Mode authors and proposes an exact reviewed personalised progra
   click('Monday gym visit');change('Monday time','30');click('Thursday gym visit');change('Thursday time','60');
   click('Dumbbells');click('Adjustable bench (locks flat and incline)');click('Clear exercise and landing space');click('Equipment selection is complete (none is also allowed)');
   fireEvent.click(pane.getByRole('button',{name:'NO ADDITIONAL COMBAT TRAINING'}));change('Tuesday combat workload','hard');
-  fireEvent.click(pane.getByRole('button',{name:'PREVIEW PERSONALISED PROGRAMME'}));
+  fireEvent.click(pane.getByRole('button',{name:'PREVIEW THE PROGRAMME'}));
   const propose=await pane.findByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'});expect(propose).toBeDisabled();
   fireEvent.click(pane.getByText('Preview assigned workouts'));expect(pane.getAllByText(/Preparation included in the planned time/).length).toBeGreaterThan(0);expect(pane.getAllByText(/Easy marching or walking in a clear space; raise/).length).toBeGreaterThan(0);
   expect((await api.coachAssignments(athlete.token)).assignments).toHaveLength(0);
@@ -94,7 +94,7 @@ it('actual Coach Mode authors and proposes an exact reviewed personalised progra
   // cannot be proposed as power; choose an honest balanced foundation.
   change('Athlete priority','balanced');
   change('Monday time','45');expect(pane.queryByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'})).toBeNull();
-  change('Monday time','30');fireEvent.click(pane.getByRole('button',{name:'PREVIEW PERSONALISED PROGRAMME'}));
+  change('Monday time','30');fireEvent.click(pane.getByRole('button',{name:'PREVIEW THE PROGRAMME'}));
   const again=await pane.findByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'});click(/I understand the selected focus/);click(/I reviewed this exact programme/);fireEvent.click(again);
   await waitFor(async()=>expect((await api.coachAssignments(athlete.token)).assignments).toHaveLength(1));
   const saved=(await api.coachAssignments(athlete.token)).assignments[0];expect(saved.accepted).toBeNull();expect(saved.plan.minutes).toEqual({mon:30,thu:60});expect(saved.plan.manifest.profile.combat.tue).toBe('hard');expect(saved.plan.sessions).toHaveLength(24);expect(saved.plan.manifest.preparationSchema).toBe(1);expect(saved.plan.sessions.every(s=>s.warmUpSteps.reduce((n,x)=>n+x.minutes,0)===s.warmUpMinutes)).toBe(true);

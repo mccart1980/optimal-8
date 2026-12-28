@@ -4,7 +4,7 @@ name: Photograph Coach Mode screens (development gallery)
 # for seven days. No deployment, no app build, no accounts, no user records.
 on:
   push:
-    branches: ['fighter-coach-cycle-*', 'fighter-cycle4-corrections']
+    branches: ['fighter-coach-cycle-*', 'fighter-cycle4-corrections', 'fighter-cycle5-integration']
     paths: ['coach-gallery-dev/**', 'src/coach-*', 'src/ui.jsx', '.github/workflows/coach-screen-gallery.yml']
 permissions:
   contents: read

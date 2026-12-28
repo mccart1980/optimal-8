@@ -41,6 +41,8 @@ export function NutritionGuidanceEditor({age,today,blocked=false}){
  {status?<p role="status">{status}</p>:null}
  </Card>;
 }
+// Today's private dietitian reference, or null. For screens that need to say where today's numbers come from.
+export function useExternalGuidanceForDay({age,today,type,blocked=false,activeBudget=false}={}){const {value}=useGuide();return externalGuidanceForDay(value,{age,today,type,blocked,activeBudget});}
 export function NutritionGuidanceCard({age,today,type,blocked=false,activeBudget=false}){
  const {value}=useGuide(),guide=externalGuidanceForDay(value,{age,today,type,blocked,activeBudget});
  if(!guide)return null;

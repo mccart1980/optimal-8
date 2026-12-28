@@ -1,0 +1,43 @@
+// Freshness and interruption checks on a real page with a controllable clock.
+import {chromium} from 'playwright';
+const url=process.argv[2];
+const b=await chromium.launch({headless:true});const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:'dark',timezoneId:'Europe/London'});
+const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(String(e).slice(0,200)));
+await p.clock.install({time:new Date('2026-12-28T11:00:00Z')});
+await p.goto(url);await p.clock.runFor(600);
+const run=async ms=>{await p.clock.runFor(ms);};
+const calls=async name=>p.evaluate(n=>window.__CALLS__.filter(c=>c===n).length,name);
+const visible=async text=>p.getByText(text,{exact:false}).first().isVisible().catch(()=>false);
+const out={};
+await p.getByRole('button',{name:'Fictional Fight Team',exact:true}).click();await run(400);
+out.rosterShown=await visible('Needs you');
+// open a row, then let a minute pass: a quiet re-check happens and the open row stays open
+await p.getByRole('button',{name:'Fictional A, show details'}).click();await run(100);
+const r0=await calls('roster');await run(66000);
+out.quietRecheckHappened=(await calls('roster'))>r0;out.rowStayedOpenAfterQuietRecheck=await p.getByRole('button',{name:'Fictional A, hide details'}).isVisible().catch(()=>false);
+// start a programme for C and type some entries
+await p.getByRole('button',{name:'Propose a programme for Fictional C'}).click();await run(200);
+await p.getByLabel('Athlete experience',{exact:true}).selectOption('some');await p.getByLabel('Usual visit time',{exact:true}).selectOption('60');await p.getByLabel(/Monday gym visit/).check();await p.getByLabel(/^Dumbbells$/).check();await p.getByLabel(/I confirmed this is an adult athlete/).check();await run(100);
+// the service goes silent: within the limit the shared information is hidden
+await p.evaluate(()=>{window.__COACH_FIXTURE__={stall:true};});
+await run(60000+15000+6000);
+out.hiddenWhenServiceSilent=!(await visible('Needs you'))&&await visible('shared information is hidden');
+out.formGoneWhileHidden=!(await p.getByLabel('Athlete experience',{exact:true}).isVisible().catch(()=>false));
+// connection returns: one tap brings it back with the typed entries, but not the confirmation tick
+await p.evaluate(()=>{window.__COACH_FIXTURE__={};});
+await p.getByRole('button',{name:'CHECK AGAIN',exact:true}).click();await run(600);
+out.rosterBack=await visible('Needs you');
+out.entriesBack=(await p.getByLabel('Athlete experience',{exact:true}).inputValue().catch(()=>null))==='some'&&await p.getByLabel(/Monday gym visit/).isChecked().catch(()=>false)&&await p.getByLabel(/^Dumbbells$/).isChecked().catch(()=>false);
+out.confirmationTickNotRestored=!(await p.getByLabel(/I confirmed this is an adult athlete/).isChecked().catch(()=>true));
+// offline (refused) at the next quiet check: hidden at once
+await p.evaluate(()=>{window.__COACH_FIXTURE__={offline:true};});await run(66000);
+out.hiddenWhenOffline=!(await visible('Needs you'))&&await visible('shared information is hidden');
+await p.evaluate(()=>{window.__COACH_FIXTURE__={};});await p.getByRole('button',{name:'CHECK AGAIN',exact:true}).click();await run(600);
+// leaving the app and coming back: everything shared is cleared, then entries return after a fresh check
+const setVis=async v=>p.evaluate(v=>{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>v});document.dispatchEvent(new Event('visibilitychange'));},v);
+await setVis('hidden');await run(100);out.clearedWhenAppLeft=!(await visible('Needs you'));
+await setVis('visible');await run(800);
+out.backAfterReturn=await visible('Needs you');
+out.entriesBackAfterReturn=(await p.getByLabel('Athlete experience',{exact:true}).inputValue().catch(()=>null))==='some';
+// the athlete was removed while the app was away: entries for them are forgotten
+console.log(JSON.stringify({...out,errors},null,1));await b.close();

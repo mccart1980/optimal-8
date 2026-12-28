@@ -16,6 +16,10 @@ import {CoachAuthoring} from '../src/coach-authoring-ui.jsx';
 import {CoachAliasEditor} from '../src/coach-alias-ui.jsx';
 import {ActiveAssignmentChoice} from '../src/coach-active-assignment-ui.jsx';
 import {CoachLocalApply} from '../src/coach-local-apply-ui.jsx';
+import {AcceptProposal} from '../src/coach-accept-ui.jsx';
+import {TodayTargetCard} from '../src/today-target-ui.jsx';
+import {physiqueCalorieTargets} from '../src/physique-goal.js';
+import {twelveAthleteController} from './roster12.js';
 
 const noon=day=>Date.parse(day+'T12:00:00Z'),today='2026-12-28',ok=value=>async()=>value;
 const LONG='Northside Amateur Boxing and Fitness Club',SHORT='Example Fight Team';
@@ -52,6 +56,13 @@ const historyData={entries:[{id:'h1',action:'assignment-accepted',role:'athlete'
 const nutritionTarget={id:'n1',dayType:'training',effective:'2026-12-28',kcal:2500,protein:150,carbs:300,fat:75,accepted:1};
 const nutritionController={coachNutritionMine:ok({teams:[{id:'t1',safetyActive:true}],targets:[nutritionTarget]}),coachNutritionView:ok({safetyActive:true,targets:[nutritionTarget],checkins:[{target:'n1',day:'2026-12-28',summary:'on-plan'}]}),coachNutritionDay:ok({dayType:'training',target:nutritionTarget}),coachNutritionConsent:ok({}),coachNutritionPropose:ok({}),coachNutritionAccept:ok({}),coachNutritionRevoke:ok({}),coachNutritionPause:ok({}),coachNutritionCheckin:ok({})};
 
+// Cycle 5: a twelve-athlete team, the athlete's own confirmation, and the food target card.
+const refusingAfterFirst=()=>{const c=twelveAthleteController();let n=0;const roster=c.coachRoster;return {...c,coachRoster:()=>++n>1?Promise.reject(Object.assign(Error('offline'),{status:0})):roster()};};
+const abilityPlan={title:'Twelve-week strength and conditioning programme',manifest:{equipment:['pullup','pullup-ready','barbell','rack','barbell-technique-ready'],weeks:[{sessions:[{blocks:[{id:'pullup'},{id:'back-squat'}]}]}]}};
+const foodGoal={goal:'muscle',kg:80,maintenance:2900,maintenanceSource:'known',useTargets:true,adult:true,focus:[]};
+const foodCoach={coachNutritionMine:ok({teams:[{id:'t1',name:LONG,safetyActive:true},{id:'t2',name:SHORT,safetyActive:false}],targets:[{id:'n9',team:'t1',dayType:'rest',effective:'2027-01-04',kcal:2300,protein:150,carbs:260,fat:74,accepted:null}]}),coachNutritionDay:ok({dayType:'training',target:{id:'n1',dayType:'training',effective:'2026-12-21',kcal:2500,protein:150,carbs:300,fat:78,accepted:1}})};
+const Food=({type='gym',goal=foodGoal,controller=null,blockedBy=[]})=><TodayTargetCard trainingType={type==='rest'?'rest':type==='hard'?'gym-and-sport':'gym'} type={type} target={blockedBy.length?null:physiqueCalorieTargets(goal,{type,kg:80})} goal={goal} kg={80} blockedBy={blockedBy} age={30} today={today} coachController={controller} onSetup={()=>{}}/>;
+
 // name: [what it shows, the screen, the taps and entries made before the picture]
 export const SCENES={
  'invitations':['Invitations: one waiting, one team blocked',<CoachInvitationsPanel controller={{coachInvitationsMine:ok(invitations),coachInvitationDecline:ok({declined:true}),coachInvitationUnblock:ok({unblocked:true})}}/>,[['click','SHOW INVITATIONS']]],
@@ -74,6 +85,16 @@ export const SCENES={
  'active-choice':['Athlete: select dated accepted programme',<ActiveAssignmentChoice assignment={assignment} choices={[]} today={today} busy={false} onChoose={()=>{}}/>,[['click','CHOOSE AS ACTIVE PROGRAMME']]],
  'local-apply':['Athlete: separate local calendar confirmation (development only)',<CoachLocalApply assignment={assignment} choices={futureChoice} today={today} busy={false} onApply={()=>{}}/>,[['click','APPLY SELECTED PLAN TO PHONE']]],
  'mode-athlete':['Coach Mode, athlete side: the whole page with panels closed',<CoachModePanel controller={modeController} account={{id:'fictional'}}/>,[['wait','LEAVE TEAM…']]],
+ 'roster-twelve':['Coach: twelve athletes, who needs you first, with the reason',<CoachModePanel controller={twelveAthleteController()} account={{id:'fictional-coach'}} initialMode="coach"/>,[['click','Fictional Fight Team'],['waitText','Needs you · 3']]],
+ 'roster-twelve-open':['Coach: twelve athletes, one row opened for its details',<CoachModePanel controller={twelveAthleteController()} account={{id:'fictional-coach'}} initialMode="coach"/>,[['click','Fictional Fight Team'],['click','Fictional D, show details']]],
+ 'roster-propose':['Coach: programme builder opened from the roster, abilities kept apart',<CoachModePanel controller={twelveAthleteController()} account={{id:'fictional-coach'}} initialMode="coach"/>,[['click','Fictional Fight Team'],['click','Propose a programme for Fictional C'],['select','Usual visit time','60'],['check','Monday gym visit'],['check','Thursday gym visit']]],
+ 'roster-hidden':['Coach: access could not be confirmed, shared information hidden',<CoachModePanel controller={refusingAfterFirst()} account={{id:'fictional-coach'}} initialMode="coach" freshness={{recheck:60,tick:30,timeout:200}}/>,[['click','Fictional Fight Team'],['wait','CHECK AGAIN']]],
+ 'accept-abilities':['Athlete: confirming their own abilities before accepting',<div style={box}><Lab>Assigned programmes</Lab><div style={dsp}>Twelve-week strength and conditioning programme</div><Note>{LONG} · 2027-01-04 · Pending your decision</Note><AcceptProposal assignment={{id:'as-2',plan:abilityPlan}} busy={false} onAccept={()=>{}}/></div>,[['check','6 controlled, pain-free pull-ups']]],
+ 'food-own':['Food: my own target with the reason opened',<Food type="hard"/>,[['clickText','Why this number']]],
+ 'food-coach':['Food: my target and a different coach target, one team paused, one proposal waiting',<Food controller={foodCoach}/>,[['waitText','Ask your coach which one to follow.']]],
+ 'food-none':['Food: logging only, no target today',<Food goal={{...foodGoal,useTargets:false}}/>,[]],
+ 'food-camp':['Food: fight camp booked, no target and why',<Food blockedBy={['fight-camp']}/>,[]],
+ 'food-check':['Food: readiness check not cleared, target paused and why',<Food blockedBy={['check']}/>,[]],
  'mode-coach':['Coach Mode, coach side: roster with the progress view open',<CoachModePanel controller={modeController} account={{id:'fictional'}} initialMode="coach"/>,[['click','Fictional Fight Team'],['click','SHOW FOUR-WEEK PROGRESS']]]
 };
 const query=new URLSearchParams(location.search),name=query.get('scene'),theme=query.get('theme')==='light'?'light':'dark',zoom=query.get('zoom')==='1.32'?1.32:1;
