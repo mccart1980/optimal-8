@@ -21,6 +21,8 @@ it('states every gain and that nothing goes down, previews only when the athlete
  const {onCommit,ledger,section}=open(fighter),block=()=>within(section).getByRole('complementary',{name:BLOCK});
  fireEvent.click(within(block()).getByRole('button',{name:'CHECK AN ALTERNATIVE GYM DAY'}));
  expect(within(block()).getByRole('status').textContent).toBe('Only if you can really train on Sunday every week: move Monday to Sunday.');
+ // The pressed button has gone; focus is on the line that gives the answer, not lost.
+ expect(within(block()).getByRole('status')).toHaveFocus();
  const effects=within(block()).getByRole('group',{name:'What this change does to your training'});
  for(const line of ['Loaded leg sets: 81 to 87','Smaller-muscle sets: 18 to 30','Neck sets: 9 to 18','Loaded leg sets on the day before hard sparring: 36 to 0.'])expect(within(effects).getByText(line)).toBeTruthy();
  expect(within(effects).getByText(/^Nothing\. Strength, explosive work, trunk, pulling/)).toBeTruthy();
@@ -28,10 +30,12 @@ it('states every gain and that nothing goes down, previews only when the athlete
  fireEvent.click(within(block()).getByRole('button',{name:'I CAN TRAIN THAT DAY — PREVIEW'}));
  expect(day('Sunday')).toHaveAttribute('aria-pressed','true');expect(day('Monday')).toHaveAttribute('aria-pressed','false');
  expect(within(block()).getByRole('status').textContent).toBe('This preview has your Monday visit moved to Sunday. Nothing is saved until you confirm the programme.');
+ expect(within(block()).getByRole('status')).toHaveFocus();
  expect(within(section).getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.click(within(block()).getByRole('button',{name:'GO BACK TO MONDAY'}));
  expect(day('Monday')).toHaveAttribute('aria-pressed','true');expect(day('Sunday')).toHaveAttribute('aria-pressed','false');
  expect(within(block()).getByRole('button',{name:'CHECK AN ALTERNATIVE GYM DAY'})).toBeTruthy();
+ expect(within(block()).getByText('Could a different gym day work better?')).toHaveFocus();
  expect(onCommit).not.toHaveBeenCalled();expect(ledger.plans[0].profile.days).toEqual(['mon','wed','sat']);
 });
 it('tries another day each time the athlete says they cannot train the one suggested, then stops and changes nothing',()=>{
@@ -40,6 +44,7 @@ it('tries another day each time the athlete says they cannot train the one sugge
  for(let i=0;i<4;i++){said.push(within(block).getByRole('status').textContent);const no=within(block).queryByRole('button',{name:'I CAN’T TRAIN THAT DAY — CHECK ANOTHER'});if(!no)break;fireEvent.click(no);}
  expect(said).toEqual(['Only if you can really train on Saturday every week: move Wednesday to Saturday.','Only if you can really train on Sunday every week: move Wednesday to Sunday.','Only if you can really train on Tuesday every week: move Wednesday to Tuesday.','No other day works better without something in your week going down. You said you cannot train on Saturday, Sunday and Tuesday. Your original choices remain.']);
  expect(within(block).queryAllByRole('button')).toHaveLength(0);
+ expect(within(block).getByRole('status')).toHaveFocus();
  expect(day('Monday')).toHaveAttribute('aria-pressed','true');expect(day('Wednesday')).toHaveAttribute('aria-pressed','true');expect(day('Saturday')).toHaveAttribute('aria-pressed','false');
  expect(onCommit).not.toHaveBeenCalled();
 });

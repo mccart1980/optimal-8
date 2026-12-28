@@ -2,7 +2,7 @@
  "note": "Claude Cycle 7 setup journeys. Invented athletes. Synthetic check in a desktop browser at phone sizes; not a physical phone and not VoiceOver.",
  "failures": [],
  "knownFaultsReportedNotFailing": {
-  "focusLostAfterAStepChange": 22,
+  "focusLostAfterAStepChange": 18,
   "mainButtonDisabledWithNoReasonOnScreen": 4,
   "rowsUnder44High": 27,
   "sameNameTwiceOnOneScreen": 20
@@ -1006,7 +1006,7 @@
      "headings": [
       "H2 Your week, your training"
      ],
-     "focus": "(nothing: focus was lost)",
+     "focus": "BUTTON HIDE COMBAT DAYS",
      "keyboard": {
       "controls": 15,
       "reached": 15,
@@ -1101,7 +1101,7 @@
       "H2 Your week, your training",
       "H3 First week of your 12-week plan"
      ],
-     "focus": "(nothing: focus was lost)",
+     "focus": "P Only if you can really train on Sunday every week: move Monday to Su",
      "keyboard": {
       "controls": 15,
       "reached": 15,
@@ -1304,7 +1304,7 @@
      "headings": [
       "H2 Your week, your training"
      ],
-     "focus": "(nothing: focus was lost)",
+     "focus": "BUTTON HIDE COMBAT DAYS",
      "keyboard": {
       "controls": 15,
       "reached": 15,
@@ -1361,7 +1361,7 @@
       "H2 Your week, your training",
       "H3 First week of your 12-week plan"
      ],
-     "focus": "(nothing: focus was lost)",
+     "focus": "P Only if you can really train on Sunday every week: move Monday to Su",
      "keyboard": {
       "controls": 15,
       "reached": 15,

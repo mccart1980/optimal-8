@@ -49,10 +49,11 @@ const audit=()=>{
 // Tab through the screen from the top: is every usable control reached, and in reading order?
 const tabOrder=async p=>{
  // Start from a marker placed before everything, so the count never depends on where focus happened to be.
- const want=await p.evaluate(()=>{const m=document.createElement('button');m.id='tab-start';m.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.prepend(m);m.focus();
+ const want=await p.evaluate(()=>{document.activeElement?.setAttribute?.('data-had-focus','1');const m=document.createElement('button');m.id='tab-start';m.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.prepend(m);m.focus();
   return [...document.querySelector('[data-gallery-scene]').querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),summary,a[href]')].filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!el.closest('[inert]');}).map((el,i)=>{el.dataset.tabWant=i;return i;});});
  const got=[];for(let i=0;i<want.length*4+6;i++){await p.keyboard.press('Tab');const k=await p.evaluate(()=>document.activeElement?.dataset?.tabWant??null);if(k==null){if(got.length)break;continue;}if(got[got.length-1]!==Number(k))got.push(Number(k));}
- await p.evaluate(()=>{document.getElementById('tab-start')?.remove();document.querySelectorAll('[data-tab-want]').forEach(el=>delete el.dataset.tabWant);});
+ // Put focus back where the athlete had it, so the walk never changes what the next step sees.
+ await p.evaluate(()=>{document.getElementById('tab-start')?.remove();document.querySelectorAll('[data-tab-want]').forEach(el=>delete el.dataset.tabWant);const had=document.querySelector('[data-had-focus]');document.activeElement?.blur?.();if(had){had.removeAttribute('data-had-focus');if(had!==document.body)had.focus?.({preventScroll:true});}});
  return {controls:want.length,reached:new Set(got).size,inReadingOrder:got.every((v,i)=>i===0||v>got[i-1])};
 };
 const journey=async(name,{experience,width=390,zoom='1',theme='dark',steps})=>{
@@ -114,7 +115,7 @@ for(const J of out){
   for(const f of s.faults){if(HARD.includes(f.kind))failures.push(who+', '+s.label+': '+f.kind+' — '+f.what);else known.rowsUnder44High++;}
   if(s.keyboard.reached<s.keyboard.controls)failures.push(who+', '+s.label+': keyboard reaches '+s.keyboard.reached+' of '+s.keyboard.controls+' controls');
   if(!s.keyboard.inReadingOrder)failures.push(who+', '+s.label+': keyboard order is not the reading order');
-  if(s.focus.startsWith('(nothing'))known.focusLostAfterAStepChange++;
+  if(s.focus.startsWith('(nothing')){if(s.label.includes('gym-day offer open'))failures.push(who+', '+s.label+': focus was lost after checking for another gym day');else known.focusLostAfterAStepChange++;}
   // A disabled main button is fine when the screen says what is missing; step 3 says nothing.
   if(s.disabledMain.includes('PREVIEW MY PLAN'))known.mainButtonDisabledWithNoReasonOnScreen++;
   known.sameNameTwiceOnOneScreen+=s.duplicates.length?1:0;
