@@ -143,3 +143,17 @@ it('gives real 1–5kg confirmed-step paths while respecting time and reserve; n
  for(const invalid of [0.011,0,-1,Infinity,51])expect(progress(20,invalid)).toEqual({kind:'confirm-step',kg:20});
  expect(suggestProgress(b,rows(20,10,3),{increment:2.5,previousHistory:rows(20,10,3),readiness:'Y'})).toBeNull();
 });
+
+it('offers a bounded same-load accessory rep bridge only with two matched reserve records and actual time; no large automatic trial',()=>{
+ const b={id:'hammer',kind:'accessory',sets:2,reps:[10,12],effort:{method:'rir',min:2},progression:'double-progression',coarseBridge:true,minutes:7,setupSeconds:90,rampPrep:[{seconds:90}],restSeconds:60};
+ const rows=(kg,reps,rir=3,id='hammer')=>Array.from({length:2},()=>({exerciseId:id,completed:true,reps,weight:kg,rir}));
+ for(const [kg,increment] of [[10,2],[12,2],[20,5]]) {
+  const data=rows(kg,14),p=suggestProgress(b,data,{increment,previousHistory:data});
+  expect(p).toEqual({kind:'bridge-reps',kg,targetReps:15});
+  expect(suggestProgress(b,rows(kg,18),{increment,previousHistory:rows(kg,18)})).toEqual({kind:'review-step',kg,increment});
+  expect(suggestProgress({...b,coarseBridge:undefined},data,{increment,previousHistory:data})).toEqual({kind:'review-step',kg,increment});
+  expect(suggestProgress({...b,minutes:5},data,{increment,previousHistory:data})).toEqual({kind:'review-step',kg,increment});
+  expect(suggestProgress(b,data,{increment,previousHistory:rows(kg,14,2)})).toEqual({kind:'review-step',kg,increment});
+  expect(suggestProgress(b,data,{increment,previousHistory:data,readiness:'Y'})).toBeNull();
+ }
+});

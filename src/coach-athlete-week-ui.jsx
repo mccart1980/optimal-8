@@ -7,7 +7,7 @@ const add=(d,n)=>{const value=new Date(d+'T12:00:00Z');value.setUTCDate(value.ge
 const monday=d=>add(d,-(new Date(d+'T12:00:00Z').getUTCDay()+6)%7);
 const todayWeek=()=>monday(new Date().toISOString().slice(0,10));
 const label=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
-const compact={fontSize:FS.meta,padding:'12px 8px',minWidth:0,whiteSpace:'normal'};
+const compact={fontSize:FS.meta,padding:'12px 8px',minWidth:0,whiteSpace:'normal',overflowWrap:'anywhere',flex:'1 1 105px'};
 const field={width:'100%',boxSizing:'border-box',minHeight:48,fontSize:FS.body,background:C.raise,color:C.chalk,border:'1px solid '+C.line,borderRadius:RAD.s,padding:SP.x2};
 const dayKinds={unselected:'No selected programme shared',gym:'Gym training','gym-and-sport':'Gym + combat training',sport:'Combat training (no gym)',rest:'Rest day','legacy-non-gym':'No gym scheduled (combat load unknown)'};
 const completionLabels={'not-applicable':'','future':'Upcoming session','shared-completed':'Completed · shared by athlete','shared-not-completed':'Not completed · shared by athlete','not-shared':'No completion shared'};
@@ -56,9 +56,9 @@ export function CoachAthleteWeek({controller,team,athlete,athleteLabel,refreshKe
  return <section aria-label="Selected athlete week" style={{background:C.card,border:'1px solid '+C.line,borderRadius:RAD.m,padding:SP.x3,marginBottom:SP.x3,display:'grid',gap:SP.x2}}>
   <Lab>Training and nutrition review</Lab><h3 style={{fontSize:FS.title,margin:0,overflowWrap:'anywhere'}}>{athleteLabel}</h3>
   <Note>Only the athlete's selected programme for this team and deliberately shared summaries are shown. No private training log, body data or food diary.</Note>
-  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:6}}><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,-7))}>PREVIOUS</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(todayWeek())}>THIS WEEK</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,7))}>NEXT</Btn></div>
+  <div style={{display:'flex',flexWrap:'wrap',gap:6}}><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,-7))}>PREVIOUS</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(todayWeek())}>THIS WEEK</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,7))}>NEXT</Btn></div>
   <label>Week of (Monday; UTC development calendar)<input type="date" style={field} value={week} disabled={busy||checking} onChange={e=>{if(date(e.target.value))navigate(monday(e.target.value));}}/></label>
-  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6}}><Btn dis={busy||checking} on={()=>{setChecking(true);setData(null);setRefresh(v=>v+1);}}>REFRESH WEEK</Btn><Btn on={onClose}>CLOSE REVIEW</Btn></div>
+  <div style={{display:'flex',flexWrap:'wrap',gap:6}}><Btn s={{...compact,flex:'1 1 130px'}} dis={busy||checking} on={()=>{setChecking(true);setData(null);setRefresh(v=>v+1);}}>REFRESH WEEK</Btn><Btn s={{...compact,flex:'1 1 130px'}} on={onClose}>CLOSE REVIEW</Btn></div>
   {busy||checking?<p role="status">Checking current access…</p>:error?<p role="status">{error}</p>:shown?<>
    <h4 style={{fontSize:FS.body,margin:0}}>{label(shown.week)} – {label(add(shown.week,6))}</h4>
    <Note>Checked {checkedAt?.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}. Refresh for the latest shares.</Note>

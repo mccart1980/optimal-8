@@ -12,6 +12,9 @@ const focusPatterns={upper:['push','pull','chest','shoulders','arms'],chest:['pu
  // The least delivered loading week determines the overall band. Recovery
  // weeks intentionally do not lower it. Split visits count once per day.
  const tierNames=['unavailable','foundation','working','advanced'];
+ const tierLabels={unavailable:'Unavailable',foundation:'Foundation',working:'Working',advanced:'Higher exposure'};
+ const doseEnabled=plan=>[1,2].includes(plan.doseTierSchema);
+ const describeDose=(dose,kind,plan)=>plan.doseTierSchema===2?{doseLabel:'Gym '+kind+': '+tierLabels[dose.tier]+(dose.range[0]!==dose.range[1]?' to '+tierLabels[dose.range[1]]:''),text:'Gym '+kind+': '+tierLabels[dose.tier]+(dose.range[0]!==dose.range[1]?' to '+tierLabels[dose.range[1]]:'')+' across loading weeks. Outside sport sessions are not counted. This is not a performance rating or a guarantee of adaptation.'}:{text:dose.text};
  function tierSummary(levels,kind){
   const min=Math.min(...levels),max=Math.max(...levels);
   return {tier:tierNames[min],range:[tierNames[min],tierNames[max]],
@@ -31,19 +34,22 @@ const focusPatterns={upper:['push','pull','chest','shoulders','arms'],chest:['pu
  const visits=predicate=>loading.map(w=>w.sessions.filter(s=>s.blocks.some(predicate)).length);
  const repetitions=predicate=>loading.map(w=>sum(blocksFor(w),b=>predicate(b)?b.sets*(b.reps?.[1]||0)*(b.unilateral?2:1):0));
  const exposures=visits(explosive),qualityReps=repetitions(explosive),smallDose=qualityReps.some(n=>n<12);
- const dose=plan.doseTierSchema===1&&loading.length?powerTier(qualityReps,exposures,visits(practice)):null;
- const tierFields=dose?{doseTier:dose.tier,doseRange:dose.range}:{};
- const tierText=dose?' '+dose.text:'';
+ const dose=doseEnabled(plan)&&loading.length?powerTier(qualityReps,exposures,visits(practice)):null;
+ const presentation=dose?describeDose(dose,'power',plan):null;
+ const tierFields=dose?{doseTier:dose.tier,doseRange:dose.range,...(presentation.doseLabel?{doseLabel:presentation.doseLabel}:{})}:{};
+ const tierText=presentation?' '+presentation.text:'';
+ const explosiveBlocks=blocks.filter(explosive).length,practiceBlocks=blocks.filter(practice).length;
+ const headline=plan.doseTierSchema===2&&practiceBlocks?`Explosive power: ${explosiveBlocks} prescribed explosive blocks and ${practiceBlocks} movement-speed practice blocks.`:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks.`;
  const actual=(blocks.some(explosive)?' Actual explosive visits per loading week: '+range(exposures)+'; prescribed quality repetitions: '+range(repetitions(explosive))+' (both sides counted where relevant).':'')+
  (blocks.some(practice)?' Actual movement-speed practice visits per loading week: '+range(visits(practice))+'; prescribed practice repetitions: '+range(repetitions(practice))+' (both sides counted where relevant).':'');
  if(blocks.length&&blocks.every(b=>b.techniqueOnly))return {...tierFields,limited:true,blocks:blocks.length,weeks,text:'Explosive power: controlled low-impact movement-speed practice only. No loaded or jumping power measurement is implied. Review equipment and readiness before advanced power work.'+actual+tierText};
  if(blocks.length&&weeks===loading.length){const trained=plan.profile.experience!=='new',lowSport=lowSportFor(plan.profile),wantsTwo=plan.motionSafetySchema&&trained&&lowSport&&plan.profile.days.length>=4,limited=smallDose||!!wantsTwo&&exposures.some(x=>x<2)||!!dose&&['foundation','unavailable'].includes(dose.tier);
-  return {...tierFields,limited,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks. Recovery weeks intentionally reduce the dose.`+actual+(smallDose?' At least one normal week has fewer than 12 dedicated quality repetitions; this is a small introductory power dose, not a complete power emphasis.':'')+(wantsTwo&&exposures.some(x=>x<2)?' Fewer than two distinct sessions fit the current schedule or equipment; review the emphasis.':'')+tierText+(dose?.tier==='foundation'?' Foundation exposure is a valid starting point, not a complete power emphasis.':'')};}
- if(blocks.length)return {...tierFields,limited:true,blocks:blocks.length,weeks,text:`Explosive power: ${blocks.length} prescribed power blocks across ${weeks} of ${plan.weeks.length} weeks; some loading weeks have no dedicated power. Availability and hard-combat proximity limit this emphasis. Do not add missed work elsewhere.`+actual+tierText};
+  return {...tierFields,limited,blocks:blocks.length,weeks,text:headline+' Recovery weeks intentionally reduce the dose.'+actual+(smallDose?' At least one normal week has fewer than 12 dedicated quality repetitions; this is a small introductory power dose, not a complete power emphasis.':'')+(wantsTwo&&exposures.some(x=>x<2)?' Fewer than two distinct sessions fit the current schedule or equipment; review the emphasis.':'')+tierText+(dose?.tier==='foundation'?' Foundation exposure is a valid starting point, not a complete power emphasis.':'')};}
+ if(blocks.length)return {...tierFields,limited:true,blocks:blocks.length,weeks,text:(plan.doseTierSchema===2?headline+' Some loading weeks have no dedicated power.':headline.slice(0,-1)+'; some loading weeks have no dedicated power.')+' Availability and hard-combat proximity limit this emphasis. Do not add missed work elsewhere.'+actual+tierText};
  const gear=plan.equipment||[],ball=gear.includes('medball')&&gear.includes('wall'),jump=plan.profile.experience!=='new'&&gear.includes('space')&&(!plan.motionSafetySchema||gear.includes('landing-ready')),fastStand=gear.includes('space')&&gear.includes('fast-stand-ready'),press=plan.profile.experience==='experienced'&&['barbell','rack','barbell-technique-ready','push-press-ready'].every(g=>gear.includes(g));
  const noConfirmedPower=!ball&&!jump&&!fastStand&&!press;
  const reason=noConfirmedPower?'No medicine ball and a suitable wall, confirmed pain-free movement ability, or coached light push press setup was selected for the available power exercises. You can review equipment and ability honestly, start a technique foundation, or choose another emphasis.':'The available training time and workload (including hard-combat proximity) do not leave room for dedicated power work.';
- const equipmentAlternative=plan.doseTierSchema===1&&noConfirmedPower&&lowSportFor(plan.profile)?'If you have clear exercise space and already meet the pain-free quick-stand check, review equipment and confirm both. That unlocks movement-speed practice only, not explosive power. Never tick a check you cannot meet.':null;
+ const equipmentAlternative=doseEnabled(plan)&&noConfirmedPower&&lowSportFor(plan.profile)?'If you have clear exercise space and already meet the pain-free quick-stand check, review equipment and confirm both. That unlocks movement-speed practice only, not explosive power. Never tick a check you cannot meet.':null;
  return {...tierFields,...(equipmentAlternative?{equipmentAlternative}:{}),limited:true,blocks:0,weeks:0,text:`No dedicated explosive power blocks are prescribed. ${reason} This plan uses the other suitable training work instead. Change your equipment, time or priority before confirming a plan with this goal.`+tierText};
 }
 export function focusDelivery(plan){
@@ -75,7 +81,8 @@ export function focusDelivery(plan){
  const engineDetail=kind==='engine'?' Dedicated interval visits: '+range(weekly.map(w=>w.intervalVisits))+' per loading week.':'';
  const stats=`Across ordinary loading weeks: ${range(weekly.map(w=>w.strength))} strength/accessory sets${weekly.some(w=>w.unloaded>0)?' (including unloaded technique)':''}, ${range(weekly.map(w=>w.power))} dedicated explosive power sets${weekly.some(w=>w.practice>0)?', '+range(weekly.map(w=>w.practice))+' movement-speed practice sets':''}, ${range(weekly.map(w=>w.easy))} min easy aerobic work, and ${range(weekly.map(w=>w.intervals))} min interval work per week (excluding recovery between intervals). Direct trunk work: ${range(weekly.map(w=>w.trunk))} sets per loading week. Outside combat is listed separately, not estimated as gym conditioning.`+strengthDetail+physiqueDetail+engineDetail;
  if(kind==='power'){const result=powerDelivery(plan);return {...result,kind,limited:result.limited||!!restIssue||noTrunk,text:result.text+(restIssue?' '+restIssue:'')+(noTrunk?' Direct trunk work could not be scheduled in some loading weeks; do not add it to recovery-only days.':''),stats:stats+(missing.length?' Foundational movements missing in some loading weeks: '+missing.join(', ')+'.':'')};}
- const dose=kind==='engine'&&plan.doseTierSchema===1?engineTier(weekly):null;
+ const dose=kind==='engine'&&doseEnabled(plan)?engineTier(weekly):null;
+ const presentation=dose?describeDose(dose,'conditioning',plan):null;
  const issues=restIssue?[restIssue]:[];if(noTrunk)issues.push('Direct trunk work could not be scheduled in some loading weeks; do not add it to recovery-only days.');
  if(['strength','physique','balanced','engine'].includes(kind)){
   if(noStrength)issues.push('One or more loading weeks have no prescribed strength work.');
@@ -98,7 +105,7 @@ export function focusDelivery(plan){
  }
  const label={balanced:'Balanced performance',strength:'Strength',physique:'Physique',engine:'Engine / conditioning'}[kind]||'Training';
  const limited=issues.length>0;
- return {kind,limited,stats,...(dose?{doseTier:dose.tier,doseRange:dose.range}:{}),text:`${label}: ${limited?issues.join(' ')+(focusGoalUnavailable(plan)?' Change availability/equipment/priority before confirming this goal. ':' Review these limits, change availability/equipment/priority or knowingly accept this constrained plan. '):''}${stats} These are prescribed exposures, not a guarantee of sufficient performance or physique change. Recovery weeks intentionally reduce the dose.`+(dose?' '+dose.text:'')};
+ return {kind,limited,stats,...(dose?{doseTier:dose.tier,doseRange:dose.range,...(presentation.doseLabel?{doseLabel:presentation.doseLabel}:{})}:{}),text:`${label}: ${limited?issues.join(' ')+(focusGoalUnavailable(plan)?' Change availability/equipment/priority before confirming this goal. ':' Review these limits, change availability/equipment/priority or knowingly accept this constrained plan. '):''}${stats} These are prescribed exposures, not a guarantee of sufficient performance or physique change. Recovery weeks intentionally reduce the dose.`+(presentation?' '+presentation.text:'')};
 }
 
 // A limited dose can be honestly reviewed, but an empty chosen goal cannot

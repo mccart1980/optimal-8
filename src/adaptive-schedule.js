@@ -21,6 +21,14 @@ export const demandingSportMinutes=p=>WEEKDAYS.reduce((n,d)=>n+(['moderate','har
 export const unknownSportMinutes=p=>WEEKDAYS.some(d=>p.combat[d]!=='none'&&p.combatMinutes?.[d]==null);
 export const denseSportWeek=p=>WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length>=6||demandingSportMinutes(p)>=360;
 export const lowSportFor=p=>!Object.values(p.combat).includes('hard')&&Object.values(p.combat).filter(v=>v==='moderate').length<=2&&!unknownSportMinutes(p)&&demandingSportMinutes(p)<=180;
+// Rule B candidate: two full calendar days between a gym date and each
+// hard-sparring date, on the repeating week. Never infer 48 elapsed hours
+// from dates alone. Only a known, bounded one-hard-day week qualifies;
+// other sport, workload and readiness conditions remain independent gates.
+export function heavySportWindow(p,day){
+ const hard=WEEKDAYS.filter(d=>p.combat[d]==='hard'),i=WEEKDAYS.indexOf(day);
+ return i>=0&&hard.length===1&&p.combat[day]==='none'&&!unknownSportMinutes(p)&&!denseSportWeek(p)&&demandingSportMinutes(p)<=180&&WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length<=3&&hard.every(d=>{const gap=Math.abs(i-WEEKDAYS.indexOf(d));return Math.min(gap,7-gap)>=3;});
+}
 // Roles represent intent/stress, not a ready-to-run workout. The prescription
 // builder must prove durations/rest and supply actual library exercise IDs.
 function role(kind,stress,focus){return {kind,stress,focus};}

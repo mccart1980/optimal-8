@@ -3,6 +3,7 @@
 // The default audited revision is the exact Cycle 3 final frozen remote commit.
 import {createAdaptivePrescription as current} from '../src/adaptive-prescription-core.js';
 import {focusDelivery as currentDelivery,focusGoalUnavailable as currentUnavailable} from '../src/adaptive-focus-delivery.js';
+import {hypotheticalAmberThrow} from './compare-cycle4-amber.mjs';
 import {ADAPTIVE_CATALOG,exerciseAvailable} from '../src/adaptive-catalog.js';
 import {writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -38,6 +39,9 @@ const stat=()=>({n:0,blockedPower:0,powerAnyExplosive:0,powerOnlyTechnique:0,pow
 const stats={baseline:stat(),current:stat()},by={},errors={overflow:0,math:0,gear:0,duplicate:0,cardioOrder:0,powerNearHard:0,powerRecovery:0,hardGymNearHard:0,wrongHardSpacing:0,donorFloor:0,calfSquat:0,lightVolumeIncrease:0,rest:0,prep:0}; let processed=0,sessions=0;const samples=[];
 const compact={eligible:0,moreIntervalWeeks:0,lessIntervalWeeks:0,missingPriorPatterns:0,missingPriorLoadedPatterns:0,lostOverOneStrengthSet:0,moreHardVisits:0,changedRecovery:0};
 const powerLoaded={profiles:0,pressWeeksBefore:0,pressWeeksAfter:0,pressWeekGains:0,pressWeekLosses:0,bestPowerDeclined:0,bestPowerImproved:0};
+const ruleB={profiles:0,priorProfiles:0,currentProfiles:0,heavyBlocks:0,invalid:0};
+const amberCompare={sessions:0,eligible:0,qualityReps:0,invalid:0};
+const loadedSetLoss={profiles:0,examples:[]};
 const novice={profiles:0,baselineDeclining:0,currentDeclining:0,improvedWeek9:0,declinedWeek9:0};
 const external=b=>['strength','accessory'].includes(b.kind)&&!b.unloaded&&!['pushup','lunge','ring-row','pullup','calf'].includes(b.id);
 const resisted=w=>bs(w).filter(b=>['strength','accessory'].includes(b.kind)&&!b.unloaded).reduce((n,b)=>n+b.sets,0);
@@ -62,7 +66,7 @@ function record(st,p,delivery,unavailable){
 }
 function bad(key,context){errors[key]++;if(samples.length<18)samples.push({key,...context});}
 const close=(a,b)=>[0,1,6].includes(Math.abs(weekDays.indexOf(a)-weekDays.indexOf(b)));
-const snapshot=()=>({baselineRef,baselineTree,sourceTree,worktreeDirty,auditedRemote:baselineRef,processed,sessions,stats,by,errors,samples,compact,powerLoaded,novice});
+const snapshot=()=>({baselineRef,baselineTree,sourceTree,worktreeDirty,auditedRemote:baselineRef,processed,sessions,stats,by,errors,samples,compact,powerLoaded,novice,ruleB,amberCompare,loadedSetLoss});
 for(const priority of ['balanced','strength','engine','power','physique'])for(const experience of ['new','some','experienced'])for(const days of daySets)for(const minutes of [30,45,60,90])for(const [gear,equipment] of gears){
  const common={id:'matrix',version:1,start:'2026-12-28',age:30,priority,experience,days,minutes,equipment};
  let fresh;
@@ -71,6 +75,14 @@ for(const priority of ['balanced','strength','engine','power','physique'])for(co
   const raw={...common,combat,combatMinutes};const p=current(raw),q=baseline({...raw,equipment:equipment.filter(x=>baseIds.includes(x))});
   if(sport==='none')fresh=p;
   const key=priority+'|'+gear+'|'+sport; if(!by[key])by[key]={baseline:stat(),current:stat()};record(stats.current,p,currentDelivery,currentUnavailable);record(stats.baseline,q,baseDelivery,baseUnavailable);record(by[key].current,p,currentDelivery,currentUnavailable);record(by[key].baseline,q,baseDelivery,baseUnavailable);
+  if(priority==='strength'&&Object.values(combat).includes('hard')){
+   ruleB.profiles++;const heavy=x=>x.weeks.flatMap(w=>w.sessions.flatMap(s=>s.blocks.filter(b=>b.loadingIntent==='primary-strength')));
+   ruleB.priorProfiles+=Number(heavy(q).length>0);ruleB.currentProfiles+=Number(heavy(p).length>0);ruleB.heavyBlocks+=heavy(p).length;
+  }
+  if(priority==='power'&&equipment.some(x=>['barbell','dumbbells','trapbar'].includes(x))){
+   const loaded=x=>bs(x.weeks[4]).filter(external).reduce((n,b)=>n+b.sets,0);
+   if(loaded(p)<loaded(q)){loadedSetLoss.profiles++;if(loadedSetLoss.examples.length<20)loadedSetLoss.examples.push({priority,experience,days,minutes,gear,sport,before:loaded(q),after:loaded(p)});}
+  }
   if(priority==='power'&&equipment.some(x=>['barbell','dumbbells','trapbar'].includes(x))){
    powerLoaded.profiles++;
    const best=a=>Math.max(...normal(a).map(reps));
@@ -106,6 +118,12 @@ for(const priority of ['balanced','strength','engine','power','physique'])for(co
    if(sport==='light3'&&w.phase!=='recovery'&&setCount(w)>setCount(fresh.weeks[w.week-1]))bad('lightVolumeIncrease',{priority,experience,days,minutes,gear,sport,week:w.week,prior:setCount(fresh.weeks[w.week-1]),actual:setCount(w)});
    const hardGym=w.sessions.filter(s=>s.stress==='hard');
    for(const s of w.sessions){sessions++;const context={priority,experience,days,minutes,gear,sport,week:w.week,day:s.day};
+    amberCompare.sessions++;const sim=hypotheticalAmberThrow({profile:p.profile,session:s,age:30,readiness:'Y',previous:'G',reasons:['sleep'],cleared:true,medicalHold:false,returningAfterBreak:false});
+    if(sim.eligible){amberCompare.eligible++;amberCompare.qualityReps+=sim.reps;if(sim.reps>12||sim.sets*2>s.blocks[0].sets||sim.restSeconds!==s.blocks[0].restSeconds)amberCompare.invalid++;}
+    if(s.blocks.some(b=>b.loadingIntent==='primary-strength')&&Object.values(combat).includes('hard')){
+     const invalid=w.phase==='recovery'||s.stress!=='hard'||s.minutes!==90||Object.keys(combat).filter(h=>combat[h]==='hard').length!==1||Object.keys(combat).some(h=>combat[h]==='hard'&&Math.min(Math.abs(weekDays.indexOf(h)-weekDays.indexOf(s.day)),7-Math.abs(weekDays.indexOf(h)-weekDays.indexOf(s.day)))<3);
+     if(invalid)ruleB.invalid++;
+    }
     if(s.plannedMinutes>s.minutes)bad('overflow',context);if(s.plannedMinutes!==s.warmUpMinutes+s.coolDownMinutes+s.setupBufferMinutes+s.blocks.reduce((n,b)=>n+b.minutes,0))bad('math',context);
     if(new Set(s.blocks.map(b=>b.id)).size!==s.blocks.length)bad('duplicate',context);
     for(const b of s.blocks){
@@ -138,4 +156,4 @@ for(const age of [30,50,70])for(const experience of ['some','experienced'])for(c
  if(!bias(p)&&!currentDelivery(p).limited)lower.currentFalseFull++;
  for(const w of p.weeks)for(const s of w.sessions){if(s.plannedMinutes>s.minutes)lower.overflow++;if(s.plannedMinutes!==s.warmUpMinutes+s.coolDownMinutes+s.setupBufferMinutes+s.blocks.reduce((n,b)=>n+b.minutes,0))lower.math++;if(s.blocks.some(b=>!exerciseAvailable(catalog.get(b.id),equipment)))lower.unavailableGear++;if(combat[s.day]==='hard'&&s.blocks.some(b=>['strength','accessory','power','interval'].includes(b.kind)))lower.hardDayStrength++;}
 }
-const result={...snapshot(),lower};writeFileSync(out,JSON.stringify(result,null,2));console.log(JSON.stringify({processed,sessions,stats,errors,samples,lower,compact,powerLoaded,novice},null,2));rmSync(temp,{recursive:true,force:true});
+const result={...snapshot(),lower};writeFileSync(out,JSON.stringify(result,null,2));console.log(JSON.stringify({processed,sessions,stats,errors,samples,lower,compact,powerLoaded,novice,ruleB,amberCompare,loadedSetLoss},null,2));rmSync(temp,{recursive:true,force:true});

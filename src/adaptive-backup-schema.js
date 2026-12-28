@@ -30,6 +30,7 @@ function blocksValid(blocks,plan=null){
   if(plan?.equipmentSchema===2&&(!exerciseAvailable(e,plan.equipment)||(e.unloaded!==true&&b.unloaded===true)||(['aerobic','interval'].includes(b.kind)&&b.conditioningMode!==conditioningMode(plan.equipment))))fail();
   if(b.sets!==undefined&&(!integer(b.sets,1,10)||!integer(b.restSeconds,60,300)||!(Array.isArray(b.reps)&&b.reps.length===2&&b.reps.every(x=>integer(x,1,100))&&b.reps[0]<=b.reps[1]||integer(b.holdSeconds,1,300)||integer(b.distanceM,1,500))))fail();
   if(plan?.preparationSchema===1&&b.sets!==undefined){
+   if(b.coarseBridge!==undefined&&(b.coarseBridge!==true||plan.profile.experience!=='experienced'||b.kind!=='accessory'||!['hammer','legcurl'].includes(b.id)))fail();
    if(b.loadingIntent!==undefined&&!['primary-strength','secondary-strength','foundation-strength','technique-foundation'].includes(b.loadingIntent))fail();
    if(!integer(b.setupSeconds,45,180)||!Array.isArray(b.rampPrep)||b.rampPrep.length<1||b.rampPrep.length>3||b.rampPrep.some(r=>!obj(r)||!integer(r.seconds,45,150)||!integer(r.reps,1,12)||!text(r.cue)))fail();
    const ramp=b.rampPrep.reduce((n,r)=>n+r.seconds,0),loaded=e.gear.some(g=>['barbell','trapbar','dumbbells','cable','medball'].includes(g));
@@ -53,7 +54,7 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
   if(p.preparationSchema!==undefined&&p.preparationSchema!==1)fail();
   if(p.equipmentSchema!==undefined&&(p.equipmentSchema!==2||!Array.isArray(p.equipment)))fail();
   if(p.motionSafetySchema!==undefined&&p.motionSafetySchema!==1)fail();
-  if(p.doseTierSchema!==undefined&&p.doseTierSchema!==1)fail();
+  if(p.doseTierSchema!==undefined&&![1,2].includes(p.doseTierSchema))fail();
   if(p.phasePolicy!==undefined&&p.phasePolicy!==1)fail();
  if(p.noviceBarbellSchema!==undefined&&p.noviceBarbellSchema!==1)fail();
  if(p.coachAdjustments!==undefined&&(!validCoachEdits(p.coachAdjustments)||p.coachAdjustments.some(e=>!p.weeks.some(w=>w?.phase!=='recovery'&&Array.isArray(w?.sessions)&&w.sessions.some(s=>s?.date===e.date&&Array.isArray(s.blocks)&&s.blocks.some(b=>b?.id===(e.replacement||e.exerciseId)))))))fail();

@@ -42,3 +42,13 @@ it('retains novice, older, unknown, moderate, hard and recovery restrictions wit
  expect(mixed.weeks[0].sessions.find(s=>s.day==='thu').blocks.find(b=>b.intervals).intervals).toEqual({count:2,workSeconds:180,restSeconds:120});
  for(const w of createAdaptivePrescription(raw).weeks.filter(w=>w.phase==='recovery'))expect(w.sessions.every(s=>!work(s))).toBe(true);
 });
+it('extends the same time-preserving approach to eligible 45-minute and unequal visits, without adding a third hard exposure',()=>{
+ for(const minutes of [45,{mon:30,thu:45},{mon:45,thu:30}]){
+  const p=createAdaptivePrescription({...raw,minutes}),w=p.weeks[4],s=w.sessions.find(s=>s.kind==='engine-priority-mixed');
+  expect(s.minutes).toBe(45);expect(work(s).intervals).toEqual({count:4,workSeconds:180,restSeconds:120});
+  expect(w.sessions.flatMap(s=>s.blocks).map(b=>b.pattern)).toEqual(expect.arrayContaining(['squat','hinge','push','trunk']));
+  expect(w.sessions.every(s=>s.plannedMinutes<=s.minutes)).toBe(true);
+  expect(w.sessions.filter(s=>s.stress==='hard').length).toBeLessThanOrEqual(2);
+  expect(w.sessions.find(x=>x!==s).blocks.some(b=>b.kind==='aerobic')).toBe(true);
+ }
+});

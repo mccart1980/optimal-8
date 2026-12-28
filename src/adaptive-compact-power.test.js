@@ -35,3 +35,11 @@ it('keeps a loaded press when it fits the same quality power dose and full rests
   expect(s.plannedMinutes).toBeLessThanOrEqual(30);
  }
 });
+it('uses a real spare-time third light coached push-press set only with sufficient foundation and recovery',()=>{
+ const gear=['barbell','rack','bench-flat','barbell-technique-ready','push-press-ready','overhead-press-ready'];
+ const base={id:'barbell-long',version:1,start:'2027-01-04',age:30,priority:'power',experience:'experienced',days:['mon','thu'],minutes:90,equipment:gear,combat:{}};
+ const p=createAdaptivePrescription(base);
+ expect(focusDelivery(p)).toMatchObject({doseTier:'working'});
+ for(const s of p.weeks[0].sessions){const press=s.blocks.find(b=>b.id==='light-push-press');expect(press.sets).toBe(3);expect(press.reps).toEqual([3,3]);expect(press.restSeconds).toBe(150);expect(s.blocks.filter(b=>b.kind==='strength'&&!b.unloaded).length).toBeGreaterThanOrEqual(2);expect(s.blocks.some(b=>b.pattern==='trunk')).toBe(true);expect(s.plannedMinutes).toBeLessThanOrEqual(90);}
+ for(const over of [{minutes:45},{combat:{tue:'hard'},combatMinutes:{tue:60}},{age:70},{equipment:gear.filter(x=>x!=='push-press-ready')}]){const q=createAdaptivePrescription({...base,...over});expect(q.weeks[0].sessions.flatMap(s=>s.blocks).filter(b=>b.id==='light-push-press').every(b=>b.sets<=2)).toBe(true);}
+});

@@ -62,3 +62,18 @@ it('offers the equipment review route without claiming unconfirmed power, and wi
  const hard=createAdaptivePrescription({...raw,equipment:['dumbbells','bench-flat'],combat:{tue:'hard'},combatMinutes:{tue:60}});
  expect(focusDelivery(hard).equipmentAlternative).toBeUndefined();
 });
+
+it('new mixed power summaries separate explosive and practice blocks and describe gym exposure, not the athlete',()=>{
+ const p=fixture('power',[[power(15),power(9,true)],[power(15),power(9,true)]]);
+ const d=powerDelivery(p);
+ const n=p.weeks.filter(w=>w.phase!=='recovery').length*2;
+ expect(d.text).toContain(n+' prescribed explosive blocks and '+n+' movement-speed practice blocks');
+ expect(d.text).toContain('quality repetitions: 30');
+ expect(d.doseTier).toBe('advanced');
+ expect(d.doseLabel).toBe('Gym power: Higher exposure');
+ expect(d.text).toContain('Outside sport sessions are not counted');
+ const archived=powerDelivery({...p,doseTierSchema:1});
+ expect(archived.doseTier).toBe(d.doseTier);
+ expect(archived.doseLabel).toBeUndefined();
+ expect(archived.text).toContain((n*2)+' prescribed power blocks across');
+});

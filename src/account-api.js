@@ -15,7 +15,12 @@ export function createAccountAPI({endpoint,fetcher=fetch,allowLoopback=false}={}
         ...(token?{Authorization:"Bearer "+token}:{})
       },...(body===undefined?{}:{body:JSON.stringify(body)})});
       const data=await result.json();
-      if(!result.ok)throw new AccountAPIError(result.status,data.error||"Account request failed",data.revision);
+      if(!result.ok){
+        const error=new AccountAPIError(result.status,data.error||"Account request failed",data.revision);
+        // A refused continuation says which dates clash and how far the athlete could go without one.
+        if(Array.isArray(data.conflicts)){error.conflicts=data.conflicts;error.freeUntil=typeof data.freeUntil==="string"?data.freeUntil:null;}
+        throw error;
+      }
       return data;
     }finally{clearTimeout(timeout);}
   }
@@ -68,7 +73,16 @@ export function createAccountAPI({endpoint,fetcher=fetch,allowLoopback=false}={}
     coachSharingWithdraw:(token,team,scopes)=>call("/v1/coach/sharing-withdraw","POST",{team,scopes,confirm:true},token),
     coachRetainedMine:token=>call("/v1/coach/retained-mine","POST",{},token),
     coachRetainedPlan:(token,id)=>call("/v1/coach/retained-plan","POST",{id},token),
-    coachRetainedContinue:(token,id,from)=>call("/v1/coach/retained-continue","POST",{id,from,confirm:true},token),
+    coachRetainedContinue:(token,id,from,until)=>call("/v1/coach/retained-continue","POST",{id,from,...(until?{until}:{}),confirm:true},token),
+    coachRetainedReschedule:(token,id,from,until)=>call("/v1/coach/retained-reschedule","POST",{id,from,...(until?{until}:{}),confirm:true},token),
+    coachRetainedCancel:(token,id)=>call("/v1/coach/retained-cancel","POST",{id,confirm:true},token),
+    coachInvitationsMine:token=>call("/v1/coach/invitations-mine","POST",{},token),
+    coachInvitationDecline:(token,team,block)=>call("/v1/coach/invitation-decline","POST",{team,block:block===true,confirm:true},token),
+    coachInvitationUnblock:(token,team)=>call("/v1/coach/invitation-unblock","POST",{team,confirm:true},token),
+    coachAssignmentDecline:(token,assignment)=>call("/v1/coach/assignment-decline","POST",{assignment,confirm:true},token),
+    coachSharingSwitch:(token,team,kind,setting)=>call("/v1/coach/sharing-switch","POST",{team,kind,setting,confirm:true},token),
+    coachSharingWithdrawReport:(token,report)=>call("/v1/coach/sharing-withdraw-report","POST",{team:report.team,assignment:report.assignment,session:report.session,day:report.day,confirm:true},token),
+    coachRosterProgress:(token,team)=>call("/v1/coach/roster-progress","POST",{team},token),
     coachRetainedDelete:(token,id)=>call("/v1/coach/retained-delete","POST",{id,confirm:true},token),
   };
 }

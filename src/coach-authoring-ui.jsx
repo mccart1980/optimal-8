@@ -10,8 +10,9 @@ import {CoachAdjustmentEditor} from './coach-adjustment-editor.jsx';
 const dayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const priorityNames={balanced:'Balanced performance',strength:'Strength',power:'Explosive power',engine:'Engine / conditioning',physique:'Physique'};
 
-const input={width:'100%',minHeight:48,boxSizing:'border-box',fontSize:16,color:C.chalk,background:C.raise,border:'1px solid '+C.line,borderRadius:RAD.s,padding:8};
-const label={...bdy,display:'block',marginTop:8};
+const input={width:'100%',minHeight:48,boxSizing:'border-box',minWidth:0,fontSize:16,color:C.chalk,background:C.raise,border:'1px solid '+C.line,borderRadius:RAD.s,padding:8};
+const label={...bdy,display:'block',marginTop:8,overflowWrap:'anywhere'};
+const fieldset={minWidth:0,margin:'12px 0',padding:10,overflowWrap:'anywhere'};
 const toggle=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
 const followingMonday=()=>{const now=new Date(),d=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12));d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);return d.toISOString().slice(0,10);};
 export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:athleteLabel}){
@@ -47,22 +48,22 @@ export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:ath
  <Btn dis={disabled} fill s={{width:'100%',marginTop:8}} on={()=>{setOpened(!opened);setDraft(null);setConfirm(false);setAcceptLimited(false);setNotice('');}}>{opened?'CLOSE PROGRAMME AUTHORING':'DESIGN PERSONALISED PROGRAMME'}</Btn>
  {opened?<div style={{border:'1px solid '+C.line,borderRadius:RAD.s,padding:12,marginTop:8}}>
  <Lab>For {athleteLabel}</Lab><Note>Build a 12-week programme around this athlete's actual time, equipment, experience and combat schedule. Only enter agreed training constraints. No private health records are accessed.</Note>
- <fieldset disabled={disabled}><legend>Adult standard-training programme</legend>
+ <fieldset style={fieldset} disabled={disabled}><legend>Adult standard-training programme</legend>
  {check('I confirmed this is an adult athlete',adult,setAdult)}
  {check('Standard training is appropriate; no booked fight camp or unresolved clearance restriction',standard,setStandard)}
  <label style={label}>Programme start (Monday)<input type="date" style={input} value={start} onChange={e=>edited(setStart)(e.target.value)}/></label>
  <label style={label}>Athlete experience<select style={input} value={experience} onChange={e=>edited(setExperience)(e.target.value)}><option value="">Choose experience</option><option value="new">New to this training</option><option value="some">Some experience</option><option value="experienced">Experienced athlete</option></select></label>
  <label style={label}>Athlete priority<select style={input} value={priority} onChange={e=>edited(setPriority)(e.target.value)}>{PRIORITIES.map(p=><option key={p} value={p}>{priorityNames[p]}</option>)}</select></label>
  </fieldset>
- <fieldset disabled={disabled}><legend>Gym days and available time</legend>
+ <fieldset style={fieldset} disabled={disabled}><legend>Gym days and available time</legend>
  {WEEKDAYS.map((d,i)=><div key={d}>{check(dayNames[i]+' gym visit',days.includes(d),()=>setDays(toggle(days,d)),!days.includes(d)&&days.length>=6)}{days.includes(d)?<label style={label}>{dayNames[i]} time<select style={input} value={minutes[d]||''} onChange={e=>edited(setMinutes)({...minutes,[d]:Number(e.target.value)})}><option value="">Choose duration</option>{[30,45,60,90].map(v=><option key={v} value={v}>{v} minutes</option>)}</select></label>:null}</div>)}
  <Note>Choose up to six days.</Note>
  </fieldset>
- <fieldset disabled={disabled}><legend>Available equipment</legend>
+ <fieldset style={fieldset} disabled={disabled}><legend>Available equipment</legend>
  {selectableEquipmentIds.map(e=><React.Fragment key={e}>{check(equipmentLabel(e),equipment.includes(e),()=>{setEquipment(toggle(equipment,e));setGearConfirmed(false);})}</React.Fragment>)}
  {check('Equipment selection is complete (none is also allowed)',gearConfirmed,setGearConfirmed)}
  </fieldset>
- <fieldset disabled={disabled}><legend>Combat training outside this gym plan</legend>
+ <fieldset style={fieldset} disabled={disabled}><legend>Combat training outside this gym plan</legend>
  <Btn dis={disabled} s={{width:'100%',marginBottom:8}} on={()=>{edited(setCombat)(Object.fromEntries(WEEKDAYS.map(d=>[d,'none'])));setCombatMinutes({});}}>NO ADDITIONAL COMBAT TRAINING</Btn>
  {WEEKDAYS.map((d,i)=><div key={d}><label style={label}>{dayNames[i]} combat workload<select style={input} value={combat[d]||''} onChange={e=>edited(setCombat)({...combat,[d]:e.target.value})}><option value="">Review workload</option>{['none','light','moderate','hard'].map(x=><option key={x} value={x}>{x}</option>)}</select></label>{combat[d]&&combat[d]!=='none'&&<label style={label}>{dayNames[i]} combat minutes<select style={input} value={combatMinutes[d]??''} onChange={e=>edited(setCombatMinutes)({...combatMinutes,[d]:e.target.value?Number(e.target.value):null})}><option value="">Unknown</option>{[15,30,45,60,75,90,120,150,180,240].map(x=><option key={x} value={x}>{x} min</option>)}</select></label>}</div>)}
  </fieldset>

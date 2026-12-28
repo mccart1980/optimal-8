@@ -5,7 +5,7 @@ const captions={
  'assignment-proposed':'Proposed programme','assignment-accepted':'Accepted programme','assignment-selected':'Selected programme',
  'nutrition-consent-granted':'Enabled nutrition sharing','nutrition-consent-revoked':'Removed nutrition sharing','nutrition-targets-paused':'Paused nutrition targets',
  'nutrition-target-proposed':'Proposed nutrition target','nutrition-target-accepted':'Accepted nutrition target',
- 'sharing-withdrawn':'Withdrew shared workout information','retained-plan-continued':'Chose to continue a kept programme alone','retained-plan-deleted':'Deleted a kept programme copy'
+ 'sharing-withdrawn':'Withdrew shared workout information','retained-plan-continued':'Chose to continue a kept programme alone','retained-plan-deleted':'Deleted a kept programme copy','assignment-declined':'Declined a proposed programme','sharing-switch-changed':'Changed a sharing setting','retained-plan-rescheduled':'Moved the start of a kept programme','retained-plan-continuation-cancelled':'Stopped following a kept programme'
 };
 const days={mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'};
 const dateOf=t=>new Date(t).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});

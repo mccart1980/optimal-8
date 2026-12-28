@@ -52,7 +52,7 @@ export function adaptiveProgression(ledger,exerciseId,targetDate,targetBlock,{re
  // predates the hold-only progression marker. Do not use a recovery set as
  // a normal working-load benchmark.
  if(!target||selected.phase==='recovery'||!['double-progression','quality-only'].includes(targetBlock.progression))return null;
- const doseSignature=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.unloaded??false,b.loadingIntent??null,b.progression]);
+ const doseSignature=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.unloaded??false,b.loadingIntent??null,b.progression,b.coarseBridge??false]);
  if(doseSignature(target)!==doseSignature(targetBlock))return null;
  const recent=Object.values(ledger.sessions).filter(r=>r.date<targetDate&&r.dose.blocks.some(b=>b.id===exerciseId)).sort((a,b)=>b.date.localeCompare(a.date));
  const normal=r=>r&&r.status==='completed'&&r.dose.actualDose==='normal'&&r.readiness==='G'&&r.dose.phase===selected.phase;
