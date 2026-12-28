@@ -11,8 +11,8 @@ it('names each gym duration and combat selector independently of the option text
   const select=screen.getByRole('combobox',{name:day+' time',exact:true});
   fireEvent.change(select,{target:{value:duration}});expect(select.value).toBe(duration);
  }
- expect(screen.getByRole('combobox',{name:'Athlete experience',exact:true})).toBeTruthy();
- expect(screen.getByRole('combobox',{name:'Athlete priority',exact:true})).toBeTruthy();
+ const exp=screen.getByRole('combobox',{name:'Athlete experience',exact:true});fireEvent.change(exp,{target:{value:'experienced'}});expect(screen.getByText('Selected experience: Experienced athlete')).toBeTruthy();
+ const priority=screen.getByRole('combobox',{name:'Athlete priority',exact:true});fireEvent.change(priority,{target:{value:'power'}});expect(screen.getByText('Selected priority: Explosive power')).toBeTruthy();
  fireEvent.change(screen.getByRole('combobox',{name:'Tuesday combat workload',exact:true}),{target:{value:'hard'}});
  const combat=screen.getByRole('combobox',{name:'Tuesday combat minutes',exact:true});
  fireEvent.change(combat,{target:{value:'60'}});expect(combat.value).toBe('60');

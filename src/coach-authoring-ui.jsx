@@ -8,6 +8,7 @@ import {focusDelivery,focusGoalUnavailable} from './adaptive-focus-delivery.js';
 import {CoachManifestPreview} from './coach-manifest-preview-ui.jsx';
 import {CoachAdjustmentEditor} from './coach-adjustment-editor.jsx';
 const dayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const experienceNames={new:'New to this training',some:'Some experience',experienced:'Experienced athlete'};
 const priorityNames={balanced:'Balanced performance',strength:'Strength',power:'Explosive power',engine:'Engine / conditioning',physique:'Physique'};
 
 const input={width:'100%',minHeight:48,boxSizing:'border-box',minWidth:0,fontSize:16,color:C.chalk,background:C.raise,border:'1px solid '+C.line,borderRadius:RAD.s,padding:8};
@@ -52,8 +53,8 @@ export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:ath
  {check('I confirmed this is an adult athlete',adult,setAdult)}
  {check('Standard training is appropriate; no booked fight camp or unresolved clearance restriction',standard,setStandard)}
  <label style={label}>Programme start (Monday)<input type="date" style={input} value={start} onChange={e=>edited(setStart)(e.target.value)}/></label>
- <label style={label}>Athlete experience<select aria-label="Athlete experience" style={input} value={experience} onChange={e=>edited(setExperience)(e.target.value)}><option value="">Choose experience</option><option value="new">New to this training</option><option value="some">Some experience</option><option value="experienced">Experienced athlete</option></select></label>
- <label style={label}>Athlete priority<select aria-label="Athlete priority" style={input} value={priority} onChange={e=>edited(setPriority)(e.target.value)}>{PRIORITIES.map(p=><option key={p} value={p}>{priorityNames[p]}</option>)}</select></label>
+ <label style={label}>Athlete experience<select aria-label="Athlete experience" style={input} value={experience} onChange={e=>edited(setExperience)(e.target.value)}><option value="">Choose</option><option value="new">New to this training</option><option value="some">Some experience</option><option value="experienced">Experienced athlete</option></select></label>{experience?<Note>Selected experience: {experienceNames[experience]}</Note>:null}
+ <label style={label}>Athlete priority<select aria-label="Athlete priority" style={input} value={priority} onChange={e=>edited(setPriority)(e.target.value)}>{PRIORITIES.map(p=><option key={p} value={p}>{priorityNames[p]}</option>)}</select></label><Note>Selected priority: {priorityNames[priority]}</Note>
  </fieldset>
  <fieldset style={fieldset} disabled={disabled}><legend>Gym days and available time</legend>
  {WEEKDAYS.map((d,i)=><div key={d}>{check(dayNames[i]+' gym visit',days.includes(d),()=>setDays(toggle(days,d)),!days.includes(d)&&days.length>=6)}{days.includes(d)?<label style={label}>{dayNames[i]} time<select aria-label={dayNames[i]+' time'} style={input} value={minutes[d]||''} onChange={e=>edited(setMinutes)({...minutes,[d]:Number(e.target.value)})}><option value="">Choose duration</option>{[30,45,60,90].map(v=><option key={v} value={v}>{v} minutes</option>)}</select></label>:null}</div>)}

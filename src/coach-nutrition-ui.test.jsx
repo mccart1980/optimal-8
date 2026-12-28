@@ -11,6 +11,7 @@ it('requires separate athlete consent, accepts an explicit target and revokes on
  render(<CoachNutritionPanel controller={controller} role="athlete" account={account} teams={[team]}/>);
  fireEvent.click(screen.getByRole('button',{name:'NUTRITION PREVIEW (DEV)'}));await waitFor(()=>expect(controller.coachNutritionMine).toHaveBeenCalled());
  fireEvent.change(await screen.findByLabelText('Team'),{target:{value:team.id}});
+ expect(screen.getByText('Selected team: Fictional Team')).toBeTruthy();
  const grant=await screen.findByRole('button',{name:'GRANT NUTRITION ACCESS'});expect(grant).toBeDisabled();
  fireEvent.click(screen.getByLabelText(/confirmed my own age/));expect(grant).toBeDisabled();fireEvent.click(screen.getByLabelText(/agree to share/));expect(grant).toBeDisabled();fireEvent.change(screen.getByLabelText("Current weight (kg)"),{target:{value:"70"}});fireEvent.change(screen.getByLabelText("Known ordinary gym-day maintenance (kcal)"),{target:{value:"2300"}});fireEvent.click(screen.getByLabelText(/Ordinary nutrition is appropriate/));fireEvent.click(grant);
  await waitFor(()=>expect(controller.coachNutritionConsent).toHaveBeenCalledWith({team:team.id,consent:true,adultEligible:true,safety:{kg:70,maintenance:2300,standardNutrition:true}}));
