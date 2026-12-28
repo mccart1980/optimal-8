@@ -132,21 +132,37 @@ it('the food log counts against a coach target only when the athlete has chosen 
  for(const cause of ['age','fight-camp','weight-making','head','check']){const r=resolveLogTarget({choice:mine,own:null,coach:ready([coachTeam()]),blockedBy:[cause]});expect(r.target).toBeNull();expect(r.source).toBe('none');expect(r.note).toMatch(/food targets are paused today/);}
  // Another team's target is never used in place of the chosen one.
  expect(resolveLogTarget({choice:{source:'coach',team:'t9'},own:target,coach:ready([coachTeam()])}).source).toBe('own');
+ // Every fallback names the coach's team when the phone knows it: from the fresh answer, or from the name kept with the choice.
+ const named={source:'coach',team:'t1',name:'Fictional Fight Team'},start='You chose your coach’s target at Fictional Fight Team, but ';
+ for(const [coach] of cases)expect(resolveLogTarget({choice:named,own:target,coach}).note.startsWith(start)).toBe(true);
+ expect(resolveLogTarget({choice:named,own:target,coach:ready([])}).note).toBe(start+'that coach no longer shares a food target with you. The log is counting against your own target until it can be confirmed.');
+ expect(resolveLogTarget({choice:named,own:target,coach:{status:'unavailable',teams:[],pending:0}}).note).toBe(start+'it could not be checked just now. The log is counting against your own target until it can be confirmed.');
+ // A renamed team is called by its current name while the answer is fresh.
+ expect(resolveLogTarget({choice:{...named,name:'Old name'},own:target,coach:ready([coachTeam({paused:true,target:null})])}).note.startsWith(start)).toBe(true);
+ // With no name known at all the sentence still reads properly.
+ expect(resolveLogTarget({choice:mine,own:target,coach:ready([])}).note.startsWith('You chose your coach’s target, but that coach')).toBe(true);
 });
 
 it('the card offers the choice only when there is something to choose, and says which target the log is using',()=>{
  const target=own('gym'),ready=teams=>({status:'ready',pending:0,checkedAt:1,teams}),base={trainingType:'gym',type:'gym',target,goal,kg:80};
  expect(todayTargetView(base).options).toEqual([]);
- expect(todayTargetView({...base,coach:ready([coachTeam()])}).options).toEqual([{value:'own',label:'My own target',chosen:true},{value:'t1',label:'My coach’s target at Fictional Fight Team',chosen:false}]);
+ expect(todayTargetView({...base,coach:ready([coachTeam()])}).options).toEqual([{value:'own',label:'My own target',chosen:true},{value:'t1',team:'Fictional Fight Team',label:'My coach’s target at Fictional Fight Team',chosen:false}]);
  const chosen=todayTargetView({...base,coach:ready([coachTeam()]),choice:{source:'coach',team:'t1'}});
  expect(chosen.options.map(o=>o.chosen)).toEqual([false,true]);
  expect(chosen.counted).toBe('The food log below counts against your coach’s target at Fictional Fight Team. You chose this, and you can change it back here at any time.');
  expect(chosen.notices[0]).toMatch(/The log below counts against your coach’s target at Fictional Fight Team\./);
  // The chosen coach target has gone: the choice still shows, marked unavailable, with the way back.
- const gone=todayTargetView({...base,coach:ready([]),choice:{source:'coach',team:'t1'}});
- expect(gone.options).toEqual([{value:'own',label:'My own target',chosen:false},{value:'t1',label:'My coach’s target (not available right now)',chosen:true,unavailable:true}]);
+ const gone=todayTargetView({...base,coach:ready([]),choice:{source:'coach',team:'t1',name:'Fictional Fight Team'}});
+ expect(gone.options).toEqual([{value:'own',label:'My own target',chosen:false},{value:'t1',team:'Fictional Fight Team',label:'My coach’s target at Fictional Fight Team (not available right now)',chosen:true,unavailable:true}]);
  expect(gone.counted).toBe('The food log below counts against your own target.');
- expect(gone.notices[0]).toMatch(/^You chose your coach’s target, but that coach no longer shares a food target with you\./);
+ expect(gone.notices[0]).toBe('You chose your coach’s target at Fictional Fight Team, but that coach no longer shares a food target with you. The log is counting against your own target until it can be confirmed.');
+ // The team is still in the answer but its target cannot be used: named from the answer, even with no name kept.
+ const unread=todayTargetView({...base,coach:ready([coachTeam({failed:true,target:null})]),choice:{source:'coach',team:'t1'}});
+ expect(unread.options[1]).toEqual({value:'t1',team:'Fictional Fight Team',label:'My coach’s target at Fictional Fight Team (not available right now)',chosen:true,unavailable:true});
+ // A choice saved before names were kept, for a team that has gone: no name to show, and the wording still reads properly.
+ const old=todayTargetView({...base,coach:ready([]),choice:{source:'coach',team:'t1'}});
+ expect(old.options[1]).toEqual({value:'t1',team:null,label:'My coach’s target (not available right now)',chosen:true,unavailable:true});
+ expect(old.notices[0]).toMatch(/^You chose your coach’s target, but that coach no longer shares a food target with you\./);
  // Without a target of their own the first option is honest about it.
  expect(todayTargetView({trainingType:'gym',type:'gym',target:null,goal:{...goal,useTargets:false},coach:ready([coachTeam()])}).options[0].label).toBe('No target (just log)');
 });

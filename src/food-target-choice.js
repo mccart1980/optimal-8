@@ -6,7 +6,9 @@ import {useEffect,useState,useCallback} from 'react';
 
 export const FOOD_TARGET_CHOICE_KEY='optimal-fighter:food-target-choice:v1';
 export const OWN_CHOICE=Object.freeze({source:'own'});
-export const cleanFoodTargetChoice=v=>v&&typeof v==='object'&&v.source==='coach'&&typeof v.team==='string'&&v.team.length>0&&v.team.length<=80?{source:'coach',team:v.team}:{source:'own'};
+// `name` is the team's name as it was when the athlete chose it, so the card can still say which coach it means
+// when that team is no longer in the answer. It is shown only on this phone.
+export const cleanFoodTargetChoice=v=>v&&typeof v==='object'&&v.source==='coach'&&typeof v.team==='string'&&v.team.length>0&&v.team.length<=80?{source:'coach',team:v.team,...(typeof v.name==='string'&&v.name.trim()?{name:v.name.trim().slice(0,120)}:{})}:{source:'own'};
 
 export function useFoodTargetChoice(){
  const [choice,setChoice]=useState(OWN_CHOICE),[loaded,setLoaded]=useState(false);

@@ -69,7 +69,8 @@ export function CoachModePanel({controller,account,initialMode='athlete',onModeC
    const f=live.current;
    if(!f.hasRoster||(typeof document!=='undefined'&&document.visibilityState==='hidden'))return;
    const age=Date.now()-f.checkedAt;
-   if(age>=F.hard){generation.current++;hideShared(HIDDEN_NOTICE);return;}
+   // Hidden at the last look before the limit, so nothing shared is ever on screen past it.
+   if(age>=F.hard-F.tick){generation.current++;hideShared(HIDDEN_NOTICE);return;}
    if(age>=F.recheck&&!f.busy&&!quiet.current)check();
   },F.tick);
   return()=>clearInterval(timer);

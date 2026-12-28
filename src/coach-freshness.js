@@ -5,7 +5,8 @@
 //   - every RECHECK_MS a visible screen asks again, quietly;
 //   - an answer that takes longer than CHECK_TIMEOUT_MS counts as no answer;
 //   - no answer, or a refusal, hides the shared information at once;
-//   - nothing shared stays on screen past HARD_LIMIT_MS without a fresh answer.
+//   - nothing shared stays on screen past HARD_LIMIT_MS without a fresh answer
+//     (the screen looks every TICK_MS and hides at the last look before the limit).
 // The coach's own unsent entries are not shared information and are kept.
 export const RECHECK_MS=60000,CHECK_TIMEOUT_MS=15000,HARD_LIMIT_MS=120000,TICK_MS=5000;
 export const HIDDEN_NOTICE='Could not confirm access just now, so shared information is hidden. Anything you were writing is kept. Check again when you are connected.';

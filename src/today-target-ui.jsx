@@ -36,10 +36,18 @@ export function useCoachFoodTargets(controller,day,{freshMs=COACH_TARGET_FRESH_M
   (async()=>{
    try{
     const mine=await withTimeout(controller.coachNutritionMine(),timeoutMs),list=Array.isArray(mine?.teams)?mine.teams:[];
+    if(!live)return;
+    const pausedNow=t=>({id:t.id,name:t.name,paused:true,failed:false,dayType:null,target:null,at:Date.now()});
+    // On a screen already showing coach targets, each answer is applied as it arrives. A team that has gone or been
+    // paused leaves at once, and a team that is slow to answer never holds back another team's fresh answer.
+    setState(s=>s.status==='ready'?{...s,teams:list.map(t=>t.safetyActive===false?pausedNow(t):s.teams.find(x=>x.id===t.id)).filter(Boolean)}:s);
+    const early=entry=>{if(live)setState(s=>s.status==='ready'?{...s,teams:list.map(t=>t.id===entry.id?entry:s.teams.find(x=>x.id===t.id)).filter(Boolean)}:s);};
     const teams=await Promise.all(list.map(async t=>{
-     if(t.safetyActive===false)return {id:t.id,name:t.name,paused:true,failed:false,dayType:null,target:null,at:Date.now()};
-     try{const found=await withTimeout(controller.coachNutritionDay({team:t.id,day}),timeoutMs);return {id:t.id,name:t.name,paused:false,failed:false,dayType:found?.dayType||null,target:found?.target||null,at:Date.now()};}
-     catch{return unread(t);}
+     if(t.safetyActive===false)return pausedNow(t);
+     let entry;
+     try{const found=await withTimeout(controller.coachNutritionDay({team:t.id,day}),timeoutMs);entry={id:t.id,name:t.name,paused:false,failed:false,dayType:found?.dayType||null,target:found?.target||null,at:Date.now()};}
+     catch{entry=unread(t);}
+     early(entry);return entry;
     }));
     if(!live)return;
     shown.current.checking=false;
@@ -101,7 +109,7 @@ export function TodayTargetView({view:v,choose,onSetup}){
   {v.checkedAt?<Note>Coach targets checked at {clockTime(v.checkedAt)}.</Note>:null}
   {v.options.length?<div role="group" aria-label="Count my food log against" style={{borderTop:'1px solid '+C.line,marginTop:10,paddingTop:8}}>
    <Lab>Count my food log against</Lab>
-   {v.options.map(o=><button type="button" key={o.value} style={choiceButton(o.chosen)} aria-pressed={o.chosen} onClick={()=>choose(o.value==='own'?{source:'own'}:{source:'coach',team:o.value})}><span aria-hidden="true">{o.chosen?'● ':'○ '}</span>{o.label}</button>)}
+   {v.options.map(o=><button type="button" key={o.value} style={choiceButton(o.chosen)} aria-pressed={o.chosen} onClick={()=>choose(o.value==='own'?{source:'own'}:{source:'coach',team:o.value,...(o.team?{name:o.team}:{})})}><span aria-hidden="true">{o.chosen?'● ':'○ '}</span>{o.label}</button>)}
    <Note>This is your choice. The app never changes it for you, and what you have already logged is never altered.</Note>
   </div>:null}
   {v.notices.map(n=><Note key={n} c={C.warn}>{n}</Note>)}
