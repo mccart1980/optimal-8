@@ -56,9 +56,9 @@ export function CoachAthleteWeek({controller,team,athlete,athleteLabel,refreshKe
  return <section aria-label="Selected athlete week" style={{background:C.card,border:'1px solid '+C.line,borderRadius:RAD.m,padding:SP.x3,marginBottom:SP.x3,display:'grid',gap:SP.x2}}>
   <Lab>Training and nutrition review</Lab><h3 style={{fontSize:FS.title,margin:0,overflowWrap:'anywhere'}}>{athleteLabel}</h3>
   <Note>Only the athlete's selected programme for this team and deliberately shared summaries are shown. No private training log, body data or food diary.</Note>
-  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:6}}><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,-7))}>PREVIOUS</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(todayWeek())}>THIS WEEK</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,7))}>NEXT</Btn></div>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(104px,1fr))',gap:6}}><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,-7))}>PREVIOUS</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(todayWeek())}>THIS WEEK</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,7))}>NEXT</Btn></div>
   <label>Week of (Monday; UTC development calendar)<input type="date" style={field} value={week} disabled={busy||checking} onChange={e=>{if(date(e.target.value))navigate(monday(e.target.value));}}/></label>
-  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6}}><Btn dis={busy||checking} on={()=>{setChecking(true);setData(null);setRefresh(v=>v+1);}}>REFRESH WEEK</Btn><Btn on={onClose}>CLOSE REVIEW</Btn></div>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:6}}><Btn dis={busy||checking} on={()=>{setChecking(true);setData(null);setRefresh(v=>v+1);}}>REFRESH WEEK</Btn><Btn on={onClose}>CLOSE REVIEW</Btn></div>
   {busy||checking?<p role="status">Checking current access…</p>:error?<p role="status">{error}</p>:shown?<>
    <h4 style={{fontSize:FS.body,margin:0}}>{label(shown.week)} – {label(add(shown.week,6))}</h4>
    <Note>Checked {checkedAt?.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}. Refresh for the latest shares.</Note>

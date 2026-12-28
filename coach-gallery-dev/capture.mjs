@@ -79,4 +79,8 @@ const kinds={};for(const p of report.problems)kinds[p.kind]=(kinds[p.kind]||0)+1
 report.summary={scenes:Object.keys(SCENES).length,expected:Object.keys(SCENES).length*WIDTHS.length*THEMES.length*ZOOMS.length,captured:report.captured,problems:report.problems.length,byKind:kinds,consoleErrors:report.consoleErrors.length};
 writeFileSync(join(out,'report.json'),JSON.stringify(report,null,1));
 console.log(JSON.stringify(report.summary));
-for(const p of report.problems.slice(0,40))console.log(JSON.stringify(p));
+// Every problem, grouped, so the whole list fits in the log: what, where, and at which sizes.
+const groups=new Map();
+for(const p of report.problems){const key=[p.scene,p.kind,p.tag||'',p.kind==='could-not-capture'?p.text.replace(/\s+/g,' ').slice(0,260):(p.text||'').slice(0,48)].join(' | ');const g=groups.get(key)||{sizes:new Set(),worst:0,n:0};g.n++;g.sizes.add(p.width+(p.zoom==='1'?'':'L')+(p.theme==='light'?'':''));g.worst=Math.max(g.worst,p.by||0,p.right?p.right-p.width:0);groups.set(key,g);}
+for(const [key,g] of [...groups].slice(0,160))console.log(`PROBLEM ${key} | sizes ${[...g.sizes].sort().join(',')} | worst ${g.worst}px | ${g.n}`);
+for(const e of report.consoleErrors.slice(0,12))console.log('CONSOLE '+e.id+' '+e.text.replace(/\s+/g,' ').slice(0,200));
