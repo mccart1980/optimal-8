@@ -4,6 +4,8 @@ import {render,screen,fireEvent,cleanup,within,waitFor} from '@testing-library/r
 import {holdClock,pass,passUntil} from './test/clock.js';
 import {TodayTargetCard,FoodTargetSection,COACH_TARGET_FRESH_MS as FRESH,COACH_TARGET_TICK_MS as TICK} from './today-target-ui.jsx';
 import {CHECK_TIMEOUT_MS as LIMIT} from './coach-freshness.js';
+import {createAccountAPI} from './account-api.js';
+import {createAccountSync} from './account-sync.js';
 import {physiqueCalorieTargets} from './physique-goal.js';
 afterEach(()=>{cleanup();vi.useRealTimers();});
 const goal={goal:'muscle',kg:80,maintenance:2900,maintenanceSource:'known',useTargets:true,adult:true,focus:[]};
@@ -53,9 +55,10 @@ it('a booked fight camp is named as the reason',()=>{
  expect(screen.getByText('You have a fight camp booked. The app does not set calorie targets during a camp. Follow the plan from your coach or dietitian.')).toBeTruthy();
 });
 
-// The re-check rules are watched at the app's real times (two minutes, fifteen seconds) on a clock the test
-// moves by hand. The card asks again at the first 15-second tick after its last question is two minutes old,
-// so the gap between two questions is never under two minutes and never over two minutes and one tick.
+// The re-check rules are watched at the app's real times on a clock the test moves by hand: FRESH is how old a
+// question must be before the card asks again (1 min 45 s), TICK how often the card looks (15 s), LIMIT how long
+// it waits for an answer (15 s). The card asks at the first look after its last question is FRESH old, so the gap
+// between two questions is never under FRESH and never over FRESH plus one look.
 const ONE=1000,NEXT=FRESH+TICK+2*ONE;
 // A stand-in coach service that notes the time of every question it is asked.
 const service=(mine,day=async()=>dayTarget)=>{const asked=[];return {asked,coachNutritionMine:vi.fn((...a)=>{asked.push(Date.now());return mine(...a);}),coachNutritionDay:vi.fn(day)};};
@@ -74,7 +77,7 @@ it('a coach target that could not be read for one team is flagged, and the other
  expect(screen.getByText(/^Coach targets checked at \d\d:\d\d\.$/)).toBeTruthy();
 });
 
-it('a coach target is checked again once it is two minutes old and not before; if that check fails it is taken off the screen',async()=>{
+it('a coach target is checked again once its re-check time is up and not before; if that check fails it is taken off the screen',async()=>{
  holdClock();let ok=true;
  const controller=service(async()=>{if(!ok)throw Error('offline');return answer();}),{asked}=controller;
  render(card({coachController:controller}));
@@ -82,9 +85,9 @@ it('a coach target is checked again once it is two minutes old and not before; i
  await passUntil(()=>expect(shown()).not.toBeNull());
  expect(asked).toHaveLength(1);
  await pass(FRESH-TICK);
- expect(asked).toHaveLength(1);                      // not asked again inside the two minutes
+ expect(asked).toHaveLength(1);                      // not asked again before its re-check time
  await pass(2*TICK);
- expect(asked).toHaveLength(2);                      // asked once the answer is two minutes old
+ expect(asked).toHaveLength(2);                      // asked once the re-check time is up
  expect(asked[1]-asked[0]).toBeGreaterThanOrEqual(FRESH);
  expect(shown()).not.toBeNull();                     // a good re-check leaves it steady
  ok=false;
@@ -103,7 +106,7 @@ it('a target withdrawn from another phone leaves the screen at the next check an
  const shown=coachRegion('Fictional Fight Team');
  await passUntil(()=>expect(shown()).not.toBeNull());
  mode='withdrawn';
- await pass(FRESH-TICK);expect(shown()).not.toBeNull();   // the last confirmed answer, still inside its two minutes
+ await pass(FRESH-TICK);expect(shown()).not.toBeNull();   // the last confirmed answer, still inside its re-check time
  await nextQuestion(asked);await pass(ONE);
  expect(shown()).toBeNull();                               // gone at the next check
  expect(screen.queryByText(/could not be checked/)).toBeNull();
@@ -164,7 +167,7 @@ it('a chosen coach target that can no longer be confirmed hands the log back to 
  fireEvent.click(await passUntil(()=>screen.getByRole('button',{name:'My coach’s target at Fictional Fight Team'})));
  await passUntil(()=>expect(logText()).toBe('coach:2500'));
  mode='withdrawn';
- await pass(FRESH-TICK);expect(logText()).toBe('coach:2500');   // the last confirmed answer, still inside its two minutes
+ await pass(FRESH-TICK);expect(logText()).toBe('coach:2500');   // the last confirmed answer, still inside its re-check time
  await nextQuestion(asked);await pass(ONE);
  expect(logText()).toBe('own:3100');
  expect(screen.getByText('You chose your coach’s target at Fictional Fight Team, but that coach no longer shares a food target with you. The log is counting against your own target until it can be confirmed.')).toBeTruthy();
@@ -215,4 +218,59 @@ it('one team going silent takes only its own target off the screen; the other te
  expect(left).toBe(false);
  expect(two()).toBeNull();
  expect(asked.length).toBeGreaterThanOrEqual(4);expect(gapsHold(asked)).toBe(true);
+});
+
+// The app's real account controller and service client, over a stand-in network. The controller takes one request
+// at a time, and the client gives up on a request after fifteen seconds; neither is imitated here.
+const realController=({hangs,kcal})=>{
+ const sent=[],reply=data=>({ok:true,status:200,json:async()=>data});
+ const fetcher=(url,{signal,body})=>new Promise((resolve,reject)=>{
+  const path=new URL(url).pathname,ask=body?JSON.parse(body):null;sent.push({path,team:ask?.team||null,at:Date.now()});
+  signal.addEventListener('abort',()=>reject(Object.assign(Error('The request was stopped.'),{name:'AbortError'})));
+  if(path==='/v1/coach/nutrition-mine')return resolve(reply(answer({teams:[{id:'t1',name:'Fictional Fight Team',safetyActive:true},{id:'t2',name:'Second Fictional Team',safetyActive:true}]})));
+  if(path==='/v1/coach/nutrition-day'){if(hangs().includes(ask.team))return;return resolve(reply({...dayTarget,target:{...dayTarget.target,kcal:kcal(ask.team)}}));}
+  reject(Error('Unexpected request '+path));
+ });
+ const api=createAccountAPI({endpoint:'https://service.example.invalid',fetcher});
+ const controller=createAccountSync({api,device:{readMeta:async()=>({accountId:'fictional-athlete'})},vault:{read:async()=>({token:'synthetic-session',account:{id:'fictional-athlete'},expiresAt:Date.now()+86400000})}});
+ return {controller,sent};
+};
+
+it('with the real account controller, which takes one request at a time: a team whose request hangs leaves the screen after its own fifteen seconds, and the other team is still asked, shown and used',async()=>{
+ holdClock();let hangs=[],second=2700;
+ const {controller,sent}=realController({hangs:()=>hangs,kcal:team=>team==='t1'?2500:second});
+ render(section({coachController:controller}));
+ const one=coachRegion('Fictional Fight Team'),two=coachRegion('Second Fictional Team');
+ await passUntil(()=>expect(two()).not.toBeNull());
+ expect(one()).not.toBeNull();
+ expect(sent.map(r=>r.path+(r.team?' '+r.team:''))).toEqual(['/v1/coach/nutrition-mine','/v1/coach/nutrition-day t1','/v1/coach/nutrition-day t2']);
+ fireEvent.click(screen.getByRole('button',{name:'My coach’s target at Second Fictional Team'}));
+ await passUntil(()=>expect(logText()).toBe('coach:2700'));
+ // From the next check the first team's request hangs, and the second team's coach has changed their number.
+ hangs=['t1'];second=2800;
+ const mines=()=>sent.filter(r=>r.path==='/v1/coach/nutrition-mine'),n=mines().length;
+ await passUntil(()=>expect(mines()).toHaveLength(n+1),NEXT,ONE);
+ const quiet=mines()[n].at;
+ await pass(10*ONE-(Date.now()-quiet));
+ expect(one()).not.toBeNull();expect(two()).not.toBeNull();   // ten seconds in: the first team is still inside its time
+ expect(logText()).toBe('coach:2700');                        // and the second has not been reached yet: one request at a time
+ await pass(LIMIT+2*ONE-(Date.now()-quiet));                  // the first team's fifteen seconds are up; the second is asked next
+ expect(one()).toBeNull();
+ expect(screen.getByText('The coach target from Fictional Fight Team could not be checked just now, so it is not shown.')).toBeTruthy();
+ expect(two()).not.toBeNull();expect(logText()).toBe('coach:2800');   // its fresh answer is on screen and in use
+ // Five more minutes with the first team still hanging, watched second by second: the second team's target never
+ // leaves the screen and the food log never leaves the target the athlete chose.
+ const secondShown=()=>!!document.querySelector('[aria-label="Coach food target from Second Fictional Team"]');
+ expect(secondShown()).toBe(true);
+ let left=false;
+ for(let i=0;i<300;i++){await pass(ONE);if(!secondShown()||logText()!=='coach:2800')left=true;}
+ expect(left).toBe(false);
+ expect(one()).toBeNull();
+ // A team that failed is asked last from then on, so it cannot hold the other one up.
+ const days=sent.filter(r=>r.path==='/v1/coach/nutrition-day').map(r=>r.team);
+ expect(days.length).toBeGreaterThanOrEqual(8);expect(days.slice(-2)).toEqual(['t2','t1']);
+ // And when the first team answers again, it comes back.
+ hangs=[];
+ await passUntil(()=>expect(one()).not.toBeNull(),NEXT+LIMIT,ONE);
+ expect(two()).not.toBeNull();expect(logText()).toBe('coach:2800');
 });

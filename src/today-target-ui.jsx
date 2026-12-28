@@ -10,27 +10,36 @@ import {useFoodTargetChoice} from './food-target-choice.js';
 
 // How long a coach target may stay on the Food tab without being checked
 // again. A target can be paused, withdrawn or replaced from another phone.
-export const COACH_TARGET_FRESH_MS=120000,COACH_TARGET_TICK_MS=15000;
+//   - the card looks every COACH_TARGET_TICK_MS;
+//   - a target is asked about again once its last question is COACH_TARGET_FRESH_MS old;
+//   - a question that goes CHECK_TIMEOUT_MS unanswered counts as failed, and that team's target leaves the screen;
+//   - whatever else happens, no answer older than COACH_TARGET_FRESH_MS plus two time limits (2 min 15 s) is shown.
+// The re-check comes early enough that a team can still be confirmed in time when the team asked before it uses
+// its whole fifteen seconds: the account service takes one question at a time.
+export const COACH_TARGET_FRESH_MS=105000,COACH_TARGET_TICK_MS=15000;
 const EMPTY={status:'off',teams:[],pending:0,checkedAt:0};
 const unread=t=>({id:t.id,name:t.name,paused:false,failed:true,dayType:null,target:null,at:0});
 
 // The athlete's own coach food targets for one day, read from the service
 // only when a signed-in coach connection exists.
 //   - checked when the tab opens, when the day changes, when the app comes
-//     back to the front, and again once the last attempt is two minutes old;
-//   - every team is asked at the same time and carries the time of its own
-//     answer. A team's target leaves the screen by itself once that answer
-//     is older than the limit (two minutes plus the 15-second time allowed
-//     for an answer), whatever any other team's check is doing;
+//     back to the front, and again once the last attempt is old enough (see
+//     the times above);
+//   - the teams are asked in turn, because the account service takes one
+//     question at a time. Each gets its own time limit from the moment it is
+//     asked, each answer is applied as it arrives, and a team that failed
+//     last time is asked last. Every team carries the time of its own
+//     answer, and its target leaves the screen by itself once that answer is
+//     older than the limit, whatever any other team's check is doing;
 //   - a failed check clears what it could not confirm. A team whose target
 //     could not be read is marked, never shown as "no target".
 export function useCoachFoodTargets(controller,day,{freshMs=COACH_TARGET_FRESH_MS,tickMs=COACH_TARGET_TICK_MS,timeoutMs=CHECK_TIMEOUT_MS}={}){
- const [state,setState]=useState(EMPTY),[again,setAgain]=useState(0),shown=useRef({key:null,tried:0,checking:false});
- const on=!!(controller?.coachNutritionMine&&controller?.coachNutritionDay&&day),limit=freshMs+timeoutMs;
+ const [state,setState]=useState(EMPTY),[again,setAgain]=useState(0),shown=useRef({key:null,tried:0,checking:false,failed:new Set()});
+ const on=!!(controller?.coachNutritionMine&&controller?.coachNutritionDay&&day),limit=freshMs+2*timeoutMs;
  useEffect(()=>{
-  if(!on){shown.current={key:null,tried:0,checking:false};setState(EMPTY);return;}
+  if(!on){shown.current={key:null,tried:0,checking:false,failed:new Set()};setState(EMPTY);return;}
   let live=true;const first=shown.current.key!==day||shown.current.controller!==controller;
-  if(first){shown.current={key:day,controller,tried:0,checking:false};setState({...EMPTY,status:'loading'});}
+  if(first){shown.current={key:day,controller,tried:0,checking:false,failed:new Set()};setState({...EMPTY,status:'loading'});}
   // One round of checks at a time: a round in flight always runs to its answers or their time limits.
   shown.current.tried=Date.now();shown.current.checking=true;
   (async()=>{
@@ -41,15 +50,23 @@ export function useCoachFoodTargets(controller,day,{freshMs=COACH_TARGET_FRESH_M
     // On a screen already showing coach targets, each answer is applied as it arrives. A team that has gone or been
     // paused leaves at once, and a team that is slow to answer never holds back another team's fresh answer.
     setState(s=>s.status==='ready'?{...s,teams:list.map(t=>t.safetyActive===false?pausedNow(t):s.teams.find(x=>x.id===t.id)).filter(Boolean)}:s);
-    const early=entry=>{if(live)setState(s=>s.status==='ready'?{...s,teams:list.map(t=>t.id===entry.id?entry:s.teams.find(x=>x.id===t.id)).filter(Boolean)}:s);};
-    const teams=await Promise.all(list.map(async t=>{
-     if(t.safetyActive===false)return pausedNow(t);
+    const early=entry=>setState(s=>s.status==='ready'?{...s,teams:list.map(t=>t.id===entry.id?entry:s.teams.find(x=>x.id===t.id)).filter(Boolean)}:s);
+    // The account service takes one question at a time, so the teams are asked in turn and each gets its own full
+    // time limit from the moment it is asked. A team that failed last time is asked last, so one that keeps
+    // failing never holds up the others.
+    const failed=shown.current.failed,found={};
+    for(const t of [...list].sort((a,b)=>Number(failed.has(a.id))-Number(failed.has(b.id)))){
      let entry;
-     try{const found=await withTimeout(controller.coachNutritionDay({team:t.id,day}),timeoutMs);entry={id:t.id,name:t.name,paused:false,failed:false,dayType:found?.dayType||null,target:found?.target||null,at:Date.now()};}
-     catch{entry=unread(t);}
-     early(entry);return entry;
-    }));
-    if(!live)return;
+     if(t.safetyActive===false)entry=pausedNow(t);
+     else{
+      try{const got=await withTimeout(controller.coachNutritionDay({team:t.id,day}),timeoutMs);entry={id:t.id,name:t.name,paused:false,failed:false,dayType:got?.dayType||null,target:got?.target||null,at:Date.now()};}
+      catch{entry=unread(t);}
+      if(!live)return;
+     }
+     if(entry.failed)failed.add(t.id);else failed.delete(t.id);
+     found[t.id]=entry;early(entry);
+    }
+    const teams=list.map(t=>found[t.id]);
     shown.current.checking=false;
     setState({status:'ready',teams,pending:(Array.isArray(mine?.targets)?mine.targets:[]).filter(t=>t.accepted==null).length,checkedAt:Date.now()});
    }catch{if(live){shown.current.checking=false;setState({...EMPTY,status:'unavailable'});}}
@@ -59,13 +76,15 @@ export function useCoachFoodTargets(controller,day,{freshMs=COACH_TARGET_FRESH_M
  useEffect(()=>{
   if(!on)return;
   const hidden=()=>typeof document!=='undefined'&&document.visibilityState==='hidden';
+  // Each team's answer expires on its own clock.
+  const expire=()=>setState(s=>{if(s.status!=='ready')return s;const now=Date.now();let changed=false;const teams=s.teams.map(t=>t.at&&!t.failed&&now-t.at>limit?(changed=true,unread(t)):t);return changed?{...s,teams}:s;});
   const timer=setInterval(()=>{
-   // Each team's answer expires on its own clock.
-   setState(s=>{if(s.status!=='ready')return s;const now=Date.now();let changed=false;const teams=s.teams.map(t=>t.at&&!t.failed&&now-t.at>limit?(changed=true,unread(t)):t);return changed?{...s,teams}:s;});
+   expire();
    // Ask again once the last attempt is old, whether it succeeded or not, but never while one is still in flight.
    const c=shown.current;if(!hidden()&&!c.checking&&c.tried&&Date.now()-c.tried>=freshMs)setAgain(n=>n+1);
   },tickMs);
-  const back=()=>{if(!hidden()&&!shown.current.checking)setAgain(n=>n+1);};
+  // Coming back to the app: anything too old leaves at once (a phone may not have run the clock while away), then ask.
+  const back=()=>{if(hidden())return;expire();if(!shown.current.checking)setAgain(n=>n+1);};
   document.addEventListener('visibilitychange',back);
   return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',back);};
  },[controller,day,on,freshMs,tickMs,limit]);
