@@ -606,6 +606,29 @@ function fighterClearSupport(plans,slots,p,phase,gear,cap){
  }
  return plans;
 }
+// Supplement a confirmed pull-up exposure only inside
+// genuinely spare existing clear work, never displace loaded pulling.
+function fighterSparePullup(plans,slots,p,phase,gear,cap){
+ if(phase.reduce||p.olderCaution||p.experience==='new'||unknownSportMinutes(p)||denseSportWeek(p)||!Object.values(p.combat).includes('hard')||!gear.includes('pullup-ready')||!has(byId.get('pullup'),gear))return plans;
+ const all=plans.flatMap(r=>r.blocks);
+ if(all.some(b=>b.id==='pullup'))return plans;
+ const total=all.reduce((n,b)=>n+(b.sets||0),0),res=all.filter(b=>['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+(b.sets||0),0);
+ if(total+2>cap.total||res+2>cap.resistance)return plans;
+ const near=(a,b)=>[0,1,6].includes(Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b)));
+ const hard=Object.keys(p.combat).filter(d=>p.combat[d]==='hard');
+ for(const [i,slot] of slots.entries()){
+  const r=plans[i];
+  if(slot.stress==='easy'||p.combat[slot.day]!=='none'||hard.some(h=>near(h,slot.day))||!r.blocks.some(b=>b.kind==='strength'))continue;
+  const b=makeStrength(byId.get('pullup'),{...slot,kind:'strength-support',stress:'moderate'},p,phase,false,2);
+  if(!b||b.sets!==2)continue;
+  b.reps=phase.stage===0?[3,4]:[4,4];b.effort={method:'rir',min:4,max:5};b.progression='hold';
+  b.cue+=' Bodyweight only, and only if you can keep the prescribed reserve. Repeat the earlier comfortable range, do fewer clean reps or stop instead of forcing the later target. Never add weight.';
+  if(r.warm+r.cool+r.buffer+r.blocks.reduce((n,x)=>n+x.minutes,0)+b.minutes>slot.minutes)continue;
+  const first=r.blocks.findIndex(x=>['aerobic','interval'].includes(x.kind)),at=first<0?r.blocks.length:first;
+  return plans.map((x,j)=>i!==j?x:{...x,blocks:[...r.blocks.slice(0,at),b,...r.blocks.slice(at)]});
+ }
+ return plans;
+}
 // Exactly one optional high-force prescription on a previously
 // non-heavy week, still under the full existing Rule B. A lower-rep
 // reserve-based exposure is not a way around that rule. No new sets,
@@ -653,6 +676,7 @@ export function createAdaptivePrescription(raw){
    plans=fighterStrictForce(plans,allocation.sessions,setupProfile,phase,gear);
    plans=fighterClearSupport(plans,allocation.sessions,setupProfile,phase,gear,cap);
    plans=fighterSpareDurability(plans,allocation.sessions,setupProfile,phase,gear,cap);
+   plans=fighterSparePullup(plans,allocation.sessions,setupProfile,phase,gear,cap);
   }
   if(phase.reduce&&previousNormal&&p.priority==='physique'&&p.experience==='experienced'&&raw.age<65&&lowSportFor(p)&&!denseSportWeek(p))plans=physiqueRelief(previousNormal,initial);
   if(!phase.reduce){previousNormal=plans;for(const b of plans.flatMap(s=>s.blocks))if(b.sets)durabilityHistory[b.id]=(durabilityHistory[b.id]||0)+b.sets;}
@@ -666,7 +690,7 @@ export function createAdaptivePrescription(raw){
 }
 // Recommendation only, from actual same-lift previous records. Never make
 // up a max. If effort or completion is unknown hold the load until reviewed.
-export function suggestProgress(block,history,{readiness='G',increment=null,previousHistory=null}={}){
+export function suggestProgress(block,history,{readiness='G',increment=null,previousHistory=null,fixedLoad=false}={}){
  if(!block||readiness!=='G'||!Array.isArray(block.reps)||!['double-progression','quality-only'].includes(block.progression))return null;
  const quality=block.progression==='quality-only'&&block.unloaded===true;
  if(block.progression==='quality-only'&&!quality)return null;
@@ -679,7 +703,7 @@ export function suggestProgress(block,history,{readiness='G',increment=null,prev
  // training. Do not infer missing equipment, dumbbell loads or body mass.
  if(weight===0&&!knownBodyweight)return null;
  const spare=quality||sets.every(s=>s.rir>=block.effort.min);
- const confirmedStep=Number.isFinite(increment)&&increment>=0.01&&increment<=50&&Math.abs(increment*100-Math.round(increment*100))<1e-7;
+ const confirmedStep=!fixedLoad&&Number.isFinite(increment)&&increment>=0.01&&increment<=50&&Math.abs(increment*100-Math.round(increment*100))<1e-7;
  const stepOK=confirmedStep&&increment/weight<=0.05;
  const miss=s=>s.some(x=>x.reps<block.reps[0]||!quality&&x.rir<block.effort.min);
  if(miss(sets)&&valid(previousHistory)&&previousHistory.every(s=>quality||s.weight===weight)&&miss(previousHistory)){
@@ -687,7 +711,13 @@ export function suggestProgress(block,history,{readiness='G',increment=null,prev
   return {kind:'review-easier',kg:null};
  }
  if(!inRange||!spare)return {kind:'hold',kg:weight};
- if(!top)return {kind:quality?'quality-reps':'reps',kg:weight,targetReps:Math.min(block.reps[1],...sets.map(s=>s.reps+1))};
+ if(!top){
+  // Optional two-rep step only when every actual set clearly exceeded the
+  // prescribed reserve by three, and the same non-primary loaded range fits.
+  // Never force the extra repetitions or alter the scheduled upper bound.
+  const repStep=!quality&&weight>0&&block.loadingIntent!=='primary-strength'&&['strength','accessory'].includes(block.kind)&&sets.every(s=>s.rir>=block.effort.min+3)?2:1;
+  return {kind:quality?'quality-reps':'reps',kg:weight,targetReps:Math.min(block.reps[1],...sets.map(s=>s.reps+repStep))};
+ }
  if(weight===0)return {kind:'quality-review',kg:null};
  if(stepOK)return {kind:'increase',kg:Math.round((weight+increment)*1000)/1000};
  // A confirmed moderate step may be rehearsed after two comparable
@@ -714,6 +744,17 @@ export function suggestProgress(block,history,{readiness='G',increment=null,prev
  const earnedBridge=block.coarseBridge===true&&block.kind==='accessory'&&['hammer','legcurl'].includes(block.id)&&weight<=20&&ratio>0.15&&ratio<=0.25&&twoTop&&[sets,previousHistory].every(rows=>rows.every(x=>x.rir>=block.effort.min+1));
  const bridgeCeiling=Math.min(earnedBridge?Math.min(18,block.reps[1]+6):block.reps[1]+2,Math.floor(secondsLeft/(block.sets*4*(block.unilateral?2:1))));
  const currentMin=Math.min(...sets.map(x=>x.reps));
+ // Explicitly unavailable heavier weight is not a missing/fabricated step.
+ // Offer a same-load rep bridge after two compatible green top-range
+ // exposures, only where every extra rep fits the existing time budget.
+ // Do not claim improved stimulus if the reps or controlled tempo cannot fit.
+ if(fixedLoad){
+  if(!compatible||!twoTop)return {kind:'fixed-repeat',kg:weight,targetReps:block.reps[1]};
+  if(Number.isFinite(bridgeCeiling)&&bridgeCeiling>currentMin&&sets.every(x=>x.rir>=block.effort.min+1))return {kind:'fixed-reps',kg:weight,targetReps:Math.min(currentMin+1,bridgeCeiling)};
+  if(block.fixedDumbbellBridge===true&&fixedDbIds.has(block.id)&&weight<=20&&currentMin<=block.reps[1]+2&&sets.every(x=>x.rir>=block.effort.min+1)&&previousHistory.every(x=>x.rir>=block.effort.min+1&&x.reps===currentMin)&&sets.every(x=>x.reps===currentMin)&&Number.isFinite(secondsLeft)&&block.sets*currentMin*(block.unilateral?2:1)*5<=secondsLeft)return {kind:'bridge-tempo',kg:weight,targetReps:currentMin,secondsPerRep:5};
+  return {kind:'fixed-review',kg:weight,targetReps:Math.min(currentMin,block.reps[1])};
+ }
+
  if(twoTop&&confirmedStep&&ratio>0.10&&Number.isFinite(bridgeCeiling)&&bridgeCeiling>currentMin&&sets.every(x=>x.rir>=block.effort.min+1))return {kind:'bridge-reps',kg:weight,targetReps:Math.min(currentMin+1,bridgeCeiling)};
  // New-plan opt-in: coarse fixed dumbbell increments need a real
  // same-load route even for a novice. Require two comparable top-range

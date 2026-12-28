@@ -21,3 +21,22 @@ it('requires an athlete-confirmed available increment for a small-load recommend
  expect(l.sessions[s.id].sets).toEqual({});expect(onChange).toHaveBeenCalledTimes(1);
  fireEvent.click(region.getByRole('button',{name:'SAVE WEIGHT CHANGE'}));await waitFor(()=>expect(onChange).toHaveBeenCalledTimes(2));expect(onChange.mock.calls.at(-1)[0].loadSteps).toEqual({barbell:.5});expect(onChange.mock.calls.at(-1)[0].sessions[s.id].sets).toEqual({});
 });
+
+it('lets an athlete explicitly choose one available weight, without changing actual logs or guessing an increment',async()=>{
+ const start='2026-12-28',today='2027-01-11';
+ let l=appendAdaptivePlan(emptyAdaptiveLedger(),{id:'fixed-choice-ui',version:1,start,age:30,days:['mon'],minutes:60,priority:'strength',experience:'some',equipment:['dumbbells','bench-adjustable','space'],combat:{}},{today:start,confirmed:true});
+ const log=(ledger,date)=>{let out=beginAdaptiveSession(ledger,date,{today:date,readiness:'G',cleared:true});const s=adaptiveDay(out,date).session;
+  for(const b of s.blocks){if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,s.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:20,reps:b.reps?.[1]??null,rir:5,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else out=logAdaptiveBlock(out,s.id,{exerciseId:b.id,seconds:60,completed:true});}
+  return completeAdaptiveSession(out,s.id);
+ };
+ l=log(log(l,start),'2027-01-04');l=beginAdaptiveSession(l,today,{today,readiness:'G',cleared:true});const s=adaptiveDay(l,today).session;
+ const onChange=vi.fn(async()=>({}));render(<AdaptiveWorkoutPanel ledger={l} session={s} athleteGate={{cleared:true,level:'G'}} today={today} onChange={onChange} onClose={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));
+ const toggle=(await screen.findAllByRole('checkbox',{name:/only this weight is available today/i}))[0];
+ const region=within(toggle.closest('[aria-label="Previous exercise record"]'));fireEvent.click(toggle);
+ expect(toggle).toBeChecked();expect(region.queryByRole('spinbutton',{name:/available weight increment kg/})).toBeNull();
+ expect(region.getByText(/Keep 20 kg|Only the current weight is available/)).toBeTruthy();
+ expect(region.queryByText(/Suggested starting load/)).toBeNull();expect(l.sessions[s.id].sets).toEqual({});
+ expect(onChange).toHaveBeenCalledTimes(1);fireEvent.click(toggle);expect(toggle).not.toBeChecked();
+ expect(region.getByRole('spinbutton',{name:/available weight increment kg/})).toBeTruthy();
+});

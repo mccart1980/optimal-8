@@ -55,7 +55,10 @@ it('compares repeated trained exposure only across successful distinct-role reco
  const raw=input(),start=raw.start;let l=appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:start,confirmed:true});
  const first=l.plans[0].weeks[0].sessions,main=first.find(s=>s.kind==='full-body-a'),c=first.find(s=>s.kind==='full-body-c'),next=l.plans[0].weeks[1].sessions.find(s=>s.kind==='full-body-a'),block=next.blocks.find(b=>b.id==='bench');
  const done=(ledger,s,miss=false)=>{let out=beginAdaptiveSession(ledger,s.date,{today:s.date,readiness:'G',cleared:true});for(const b of s.blocks){if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,s.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:80,reps:b.reps?(miss&&b.id==='bench'?b.reps[0]-1:b.reps[1]):null,rir:4,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else out=logAdaptiveBlock(out,s.id,{exerciseId:b.id,seconds:60,completed:true});}return completeAdaptiveSession(out,s.id);};
- l=done(l,main);const successful=done(l,c),missed=done(l,c,true);
+ l=done(l,main);
+ // A third planned bench exposure cannot be silently treated as completed.
+ const missing=done(l,c);expect(adaptiveProgression(missing,'bench',next.date,block,{increment:2.5})).toBeNull();
+ l=done(l,first.find(s=>s.kind==='full-body-b'));const successful=done(l,c),missed=done(l,c,true);
  expect(adaptiveProgression(successful,'bench',next.date,block,{increment:2.5})).toEqual({kind:'increase',kg:82.5});
  expect(adaptiveProgression(missed,'bench',next.date,block,{increment:2.5})).toBeNull();
  expect(validateAdaptiveBackup({schema:1,revision:1,ledger:successful})).toBeTruthy();expect(validateAdaptiveBackup(legacy)).toEqual(legacy);

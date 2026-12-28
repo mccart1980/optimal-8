@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client';
 import {FONTS,applyTheme,bdy,C,Lab,Note} from '../src/ui.jsx';
 import {AdaptiveAthleteSetup} from '../src/adaptive-athlete-ui.jsx';
 import {AdaptiveWorkoutPanel} from '../src/adaptive-workout-ui.jsx';
-import {emptyAdaptiveLedger,appendAdaptivePlan} from '../src/adaptive-ledger.js';
+import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession} from '../src/adaptive-ledger.js';
 const date='2026-12-28';
 const full=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','bike','treadmill','outdoor-route','medball','wall','space','legcurl','pullup-ready','landing-ready','neck-ready','fast-stand-ready','barbell-technique-ready','push-press-ready','overhead-press-ready'];
 const base={id:'gallery-fixture',version:1,start:date,age:30,experience:'new',days:['mon','wed','fri'],minutes:30,priority:'balanced',equipment:['dumbbells','space'],combat:{},combatMinutes:{}};
@@ -16,6 +16,17 @@ const j6={...base,experience:'some',priority:'balanced',days:['mon','wed','sat']
 const make=raw=>appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:date,confirmed:true});
 function Setup({raw}){const [l,setL]=useState(()=>make(raw));return <AdaptiveAthleteSetup ledger={l} athlete={{age:raw.age,experience:raw.experience}} today={date} blocked={false} guided onCommit={setL}/>;}
 function Workout(){const [l,setL]=useState(()=>make(base));const session=l.plans[0].weeks[0].sessions[0];return <AdaptiveWorkoutPanel ledger={l} session={session} onChange={setL} onRest={()=>{}} onClose={()=>{}} athleteGate={{cleared:true,level:'G',reason:'Ready for the planned session'}} today={date}/>;}
+function ProgressionWorkout({afterRecovery=false}){
+ const raw={...base,id:'gallery-progression',experience:'some',priority:'strength',days:['mon'],minutes:60,equipment:['dumbbells','bench-adjustable','space']};
+ const today=afterRecovery?'2027-01-25':'2027-01-11';
+ const [l,setL]=useState(()=>{let ledger=make(raw);for(const earlier of (afterRecovery?['2026-12-28','2027-01-04','2027-01-11','2027-01-18']:['2026-12-28','2027-01-04'])){
+  ledger=beginAdaptiveSession(ledger,earlier,{today:earlier,readiness:'G',cleared:true});const session=adaptiveDay(ledger,earlier).session;
+  for(const b of session.blocks)if(b.sets){for(let i=0;i<b.sets;i++)ledger=logAdaptiveSet(ledger,session.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:20,reps:b.reps?.[1]??null,rir:5,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else ledger=logAdaptiveBlock(ledger,session.id,{exerciseId:b.id,seconds:60,completed:true});
+  ledger=completeAdaptiveSession(ledger,session.id);
+ }return ledger;});
+ const session=adaptiveDay(l,today).session;
+ return <AdaptiveWorkoutPanel ledger={l} session={session} onChange={setL} onRest={()=>{}} onClose={()=>{}} athleteGate={{cleared:true,level:'G',reason:'Ready for planned session'}} today={today}/>;
+}
 const preview=[['click','CONTINUE'],['click','CONTINUE'],['click','PREVIEW MY PLAN']];
 const SCENES={
  'J1-home':['Home athlete: actual 30-minute plan preview',<Setup raw={base}/>,preview],
@@ -27,7 +38,9 @@ const SCENES={
  'J6-fighter-compare':['Congested fighter: compare a better optional gym day',<Setup raw={j6}/>,[...preview,['click','CHECK AN ALTERNATIVE GYM DAY']]],
  'J6-fighter-preview':['Congested fighter: explicit alternative preview, no save',<Setup raw={j6}/>,[...preview,['click','CHECK AN ALTERNATIVE GYM DAY'],['click','I CAN TRAIN THAT DAY — PREVIEW']]],
  'workout-next':['Workout: next incomplete exercise and progress',<Workout/>,[['click','START WORKOUT'],['wait','OPEN NEXT EXERCISE']]],
- 'workout-log':['Workout: opening the next exercise and logging',<Workout/>,[['click','START WORKOUT'],['click','OPEN NEXT EXERCISE']]]
+ 'workout-log':['Workout: opening the next exercise and logging',<Workout/>,[['click','START WORKOUT'],['click','OPEN NEXT EXERCISE']]],
+ 'progression-fixed':['Fixed-weight athlete: same-load progression, no invented increment',<ProgressionWorkout/>,[['click','START WORKOUT'],['waitText','Only this weight is available today'],['check','GOBLET SQUAT: only this weight is available today']]],
+ 'progression-return':['Recovery transition: previous record but no automatic increase',<ProgressionWorkout afterRecovery/>,[['click','START WORKOUT'],['waitText','Re-establish a manageable working load']]]
 };
 const q=new URLSearchParams(location.search),name=q.get('scene'),theme=q.get('theme')==='light'?'light':'dark',zoom=q.get('zoom')==='1.32'?1.32:1;
 applyTheme(theme,'fighter');window.__SCENES__=Object.fromEntries(Object.entries(SCENES).map(([k,[title,,steps]])=>[k,{title,steps}]));

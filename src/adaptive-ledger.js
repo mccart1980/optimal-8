@@ -45,31 +45,67 @@ export function beginAdaptiveSession(ledger,date,{today,readiness,medicalHold=fa
  return {...ledger,sessions:{...ledger.sessions,[id]:{id,date,plan:day.plan,readiness,dose:clone(dose),sets:{},blocks:{},status:'started'}}};
 }
 export {logAdaptiveSet,undoAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-records.js';
-export function adaptiveProgression(ledger,exerciseId,targetDate,targetBlock,{readiness='G',increment=null}={}){
- requireDate(targetDate);if(targetBlock?.id!==exerciseId)return null;
- const selected=adaptiveDay(ledger,targetDate).session,target=selected?.blocks.find(b=>b.id===exerciseId);
- // This also protects an older immutable recovery week whose saved block
- // predates the hold-only progression marker. Do not use a recovery set as
- // a normal working-load benchmark.
- if(!target||selected.phase==='recovery'||!['double-progression','quality-only'].includes(targetBlock.progression))return null;
- const doseSignature=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.unloaded??false,b.loadingIntent??null,b.progression,b.coarseBridge??false,b.fixedDumbbellBridge??false]);
- if(doseSignature(target)!==doseSignature(targetBlock))return null;
- const recent=Object.values(ledger.sessions).filter(r=>r.date<targetDate&&r.dose.blocks.some(b=>b.id===exerciseId)).sort((a,b)=>b.date.localeCompare(a.date));
- const normal=r=>r&&r.status==='completed'&&r.dose.actualDose==='normal'&&r.readiness==='G'&&r.dose.phase===selected.phase;
- const comparable=r=>normal(r)&&doseSignature(r.dose.blocks.find(b=>b.id===exerciseId))===doseSignature(target)&&(!target.loadingIntent||r.dose.kind===selected.kind);
+// Keep a numeric benchmark distinct from context-only coaching advice.
+// A more recent incompatible/failed/reduced dose must never be used to
+// increase a different prescription; the athlete keeps their actual history.
+function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness='G',increment=null,fixedLoad=false}={}){
+ requireDate(targetDate);
+ if(readiness!=='G'||targetBlock?.id!==exerciseId)return {suggestion:null,reason:null};
+ const day=adaptiveDay(ledger,targetDate),selected=day.session,target=selected?.blocks.find(b=>b.id===exerciseId);
+ if(!target||selected.phase==='recovery'||!['double-progression','quality-only'].includes(targetBlock.progression)||targetBlock.progression==='quality-only'&&!targetBlock.unloaded)return {suggestion:null,reason:null};
+ const signature=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.unloaded??false,b.loadingIntent??null,b.progression,b.coarseBridge??false,b.fixedDumbbellBridge??false]);
+ if(signature(target)!==signature(targetBlock))return {suggestion:null,reason:null};
+ const identity=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.unilateral??false,b.unloaded??false]);
+ const same=b=>b&&identity(b)===identity(target);
+ const plan=selectedPlan(ledger,targetDate);
+ const samePlan=r=>r?.plan?.id===day.plan?.id&&r.plan.version===day.plan.version&&r.plan.effective===day.plan.effective&&JSON.stringify(r.plan.coachSource??null)===JSON.stringify(day.plan.coachSource??null);
+ const records=Object.values(ledger.sessions).filter(r=>r.date<targetDate);
+ const prior=records.filter(r=>r.dose.blocks.some(b=>b.id===exerciseId));
+ if(!prior.length)return {suggestion:null,reason:'first-record'};
+ const dates=new Map(prior.map(r=>[r.date,r]));
+ // Include unrecorded scheduled exposures and reduced workouts that omitted
+ // the lift. A missing log isn't proof that the athlete trained or rested.
+ for(const planned of allSessions(plan))if(planned.date<targetDate&&planned.blocks.some(b=>b.id===exerciseId)&&!dates.has(planned.date))dates.set(planned.date,ledger.sessions[planned.id]??null);
+ const recent=[...dates.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
+ const normal=r=>r&&samePlan(r)&&r.status==='completed'&&r.dose.actualDose==='normal'&&r.readiness==='G'&&r.dose.phase!=='recovery';
  const rows=r=>Object.values(r.sets).filter(s=>s.exerciseId===exerciseId).sort((a,b)=>a.index-b.index);
- // Deliberately different primary/secondary strength exposures are not
- // equivalent. A successful intervening normal exposure may be skipped
- // only to find the same newly recorded role, never past a miss/partial/
- // recovery/phase change or an old record with unknown loading intent.
- const matched=[];for(const r of recent){
-  if(comparable(r)){matched.push(r);if(matched.length===2)break;continue;}
-  const prior=r.dose.blocks.find(b=>b.id===exerciseId),actual=rows(r);
-  const distinct=target.loadingIntent&&prior?.loadingIntent&&r.dose.kind!==selected.kind;
-  if(!normal(r)||!distinct||!prior.reps||actual.length!==prior.sets||!actual.every(s=>s.completed&&s.reps>=prior.reps[0]&&Number.isFinite(s.rir)&&s.rir>=(prior.effort?.min??Infinity)))break;
+ const comparable=(r,b)=>normal(r)&&r.dose.phase===selected.phase&&signature(b)===signature(target)&&r.dose.kind===selected.kind;
+ const success=(r,b)=>{const actual=rows(r);return normal(r)&&same(b)&&Array.isArray(b.reps)&&b.sets>0&&actual.length===b.sets&&actual.every(s=>s.completed&&Number.isInteger(s.reps)&&s.reps>=b.reps[0]&&Number.isFinite(s.weight)&&s.weight>0&&s.weight===actual[0].weight&&Number.isFinite(s.rir)&&s.rir>=(b.effort?.min??Infinity));};
+ const matched=[];let reason='different-dose';
+ for(const [date,r] of recent){
+  // This is a conservative recency gate for numeric recommendations, not a
+  // diagnosis of detraining or a change to the app's declared-return rules.
+  // A missed scheduled exposure is independently a barrier even within 14 days.
+  if((Date.parse(targetDate+'T12:00:00Z')-Date.parse(date+'T12:00:00Z'))/86400000>14){reason='older-history';break;}
+  if(!r){reason='missing-log';break;}
+  if(!samePlan(r)){reason='different-plan';break;}
+  const b=r.dose.blocks.find(b=>b.id===exerciseId);
+  if(!normal(r)){reason=r.stopReason==='pain'||r.stopReason==='illness'?'stopped-symptoms':'reduced-or-incomplete';break;}
+  if(!same(b)){reason='different-variant';break;}
+  if(comparable(r,b)){matched.push(r);if(matched.length===2)break;continue;}
+  if(r.dose.phase!==selected.phase){reason='phase-change';break;}
+  // Allow a successful differently prescribed same lift to sit between
+  // matching doses, including when the session label is the same. Do not
+  // transfer the other dose's load or skip failed/unknown-effort work.
+  if(!success(r,b)||target.loadingIntent&&!b.loadingIntent){reason='unsuccessful-different-dose';break;}
  }
- const [last,earlier]=matched;if(!last)return null;
- return suggestProgress(targetBlock,rows(last),{readiness,increment,previousHistory:earlier?rows(earlier):null});
+ const [last,earlier]=matched;
+ if(!last)return {suggestion:null,reason};
+ const suggestion=suggestProgress(targetBlock,rows(last),{readiness,increment,fixedLoad,previousHistory:earlier?rows(earlier):null});
+ return {suggestion,reason:suggestion?null:'unconfirmed-sets',benchmarkDate:last.date};
+}
+// Numeric progression API retains its fail-closed contract, including
+// null on first/recovery/reduced/unconfirmed histories. No historical load
+// is guessed. The workout UI can give explicit context-only advice below.
+export function adaptiveProgression(ledger,exerciseId,targetDate,targetBlock,options={}){
+ return progressionEvidence(ledger,exerciseId,targetDate,targetBlock,options).suggestion;
+}
+export function adaptiveProgressionAdvice(ledger,exerciseId,targetDate,targetBlock,options={}){
+ const result=progressionEvidence(ledger,exerciseId,targetDate,targetBlock,options);
+ if(result.suggestion)return {suggestion:result.suggestion,benchmarkDate:result.benchmarkDate,context:null};
+ // No context-only load escalation and no recommendation on hold/power/
+ // reduced days. First-time setup is distinct from historical advice.
+ return {suggestion:null,benchmarkDate:null,context:targetBlock?.unloaded&&result.reason==='first-record'?'first-bodyweight':result.reason};
 }
 
 // Show the last actual record separately from progression. Partial and

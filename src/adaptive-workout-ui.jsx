@@ -8,7 +8,7 @@ import {WarmUpGuide,RampGuide} from './adaptive-preparation-ui.jsx';
 import {ShowMe} from './showme.jsx';
 import {ADAPTIVE_CATALOG,exerciseAvailable,LEGACY_BENCH_WARNING} from './adaptive-catalog.js';
 import {STUDIO_UNIFORM} from './studio-uniform.js';
-import {beginAdaptiveSession,adaptivePreviousContext,adaptiveProgression,logAdaptiveSet,undoAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-ledger.js';
+import {beginAdaptiveSession,adaptivePreviousContext,adaptiveProgressionAdvice,logAdaptiveSet,undoAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-ledger.js';
 const stack={display:'grid',gap:SP.x3,fontSize:FS.body};
 const button={width:'100%',fontFamily:'inherit',fontSize:'inherit',lineHeight:'inherit',fontWeight:'inherit',minHeight:48,borderRadius:RAD.s,border:'1px solid '+C.ring,padding:SP.x2,color:C.chalk,background:C.raise};
 const primary={...button,background:C.accent,color:C.on,fontWeight:800};
@@ -32,11 +32,25 @@ function SetEntry({block:b,index,actual,onSave,onUndo,onRest,readOnly}){
 }
 function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onClear}){
  const key=loadStepKey(block.id),saved=key?ledger.loadSteps?.[key]:undefined;
- const [step,setStep]=useState(saved??'');
+ const [step,setStep]=useState(saved??''),[fixedLoad,setFixedLoad]=useState(false);
  useEffect(()=>{setStep(saved??'');},[saved,key]);
  const previous=adaptivePreviousContext(ledger,block.id,date);
- const suggestion=adaptiveProgression(ledger,block.id,date,block,{readiness,increment:step===''?null:Number(step)});
- if(!previous)return null;
+ const {suggestion,benchmarkDate,context}=adaptiveProgressionAdvice(ledger,block.id,date,block,{readiness,increment:step===''?null:Number(step),fixedLoad});
+ const contextText={
+  'first-bodyweight':'No comparable set recorded yet. Start with comfortable controlled bodyweight reps, stop before technique changes and record what you actually complete.',
+  'first-record':'No comparable set recorded yet. Start with a manageable load and use the prescribed reps left in reserve. Record your actual weight, reps and effort.',
+  'older-history':'Your matching history is older than two weeks. It is useful context, not a new load recommendation. Re-establish a comfortable working load for this dose.',
+  'missing-log':'A scheduled exposure has no matching log. If you trained elsewhere, your history here is still incomplete. Re-establish a manageable load before progressing.',
+  'different-plan':'This is a new programme. Re-establish a comfortable load using today’s prescription; prior records remain in your history.',
+  'phase-change':'The training phase changed. Your previous load is context, not a suggested increase. Re-establish the prescribed effort for this phase.',
+  'different-variant':'This variation differs from your previous record. Do not transfer the old load; establish a manageable starting load.',
+  'different-dose':'No matching completed dose yet. Previous records are kept; establish a comfortable load for today’s prescription.',
+  'unsuccessful-different-dose':'The intervening prescription was not fully confirmed at the target effort. Re-establish today’s comfortable load before progressing.',
+  'reduced-or-incomplete':'The last relevant session was reduced, recovery-only or incomplete. Re-establish a manageable working load; do not make up missed work.',
+  'stopped-symptoms':'The previous session was stopped for pain or illness. Do not use it as a load benchmark; follow the clearance and readiness guidance before training.',
+  'unconfirmed-sets':'Weight, reps or reserve were not comparable across the recorded sets. Record consistent actual sets before taking a progression step.'
+ }[context];
+ if(!previous)return !readOnly&&contextText?<p aria-label="Starting load guidance">{contextText}</p>:null;
  const microStep=suggestion?.kg>0?Math.floor(suggestion.kg*5+1e-8)/100:0;
  const microAdvice=microStep>=0.01?` If the equipment safely allows it, confirm a change of ${microStep} kg or less (5% of this logged load, rounded down). Otherwise keep this load and review with a coach.`:' Otherwise keep this load and review a suitable alternative with a coach.';
  const description=suggestion&&({
@@ -52,10 +66,13 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
   'bridge-control':`Keep ${suggestion.kg} kg and aim for ${suggestion.targetReps} comfortable, consistent reps with better control and reserve. There is no room for extra reps or slower tempo in this block. If already comfortable, review a smaller available weight step or an alternative future plan; never force the ${suggestion.increment} kg jump.`,
   'repeat-top':`Repeat ${suggestion.kg} kg at the top of your planned rep range only while keeping the prescribed reserve. A second comparable session is needed before reviewing the larger weight change.${microAdvice}`,
   'review-step':`Keep ${suggestion.kg} kg for now. The confirmed ${suggestion.increment} kg jump is too large for the available evidence. Never force the bigger jump.${microAdvice}`,
+  'fixed-repeat':`Only the current weight is available today. Repeat ${suggestion.kg} kg within the planned rep range with comfortable reserve; record another matching session before extending the range.`,
+  'fixed-reps':`Keep ${suggestion.kg} kg. Try up to ${suggestion.targetReps} controlled reps only if the prescribed reserve remains and the existing time allows. Do not shorten rests or add sets.`,
+  'fixed-review':`Keep ${suggestion.kg} kg and the prescribed rep range. The next additional reps or slower tempo cannot be justified within this dose. Review a different future exercise or available equipment with your coach; do not force more work.`,
   'confirm-step':`Top-range sets logged at ${suggestion.kg} kg. Confirm the smallest available change. Larger jumps need more evidence of comfortable performance; don't force a jump or guess the equipment step.`,
   hold:`Repeat or use an easier load/variation; last logged ${suggestion.kg} kg. Keep the prescribed effort and range; never force reps.`
  })[suggestion.kind];
- return <div aria-label="Previous exercise record" style={{background:C.raise,padding:8,borderRadius:RAD.s}}><strong>Last logged · {previous.date}</strong><p>{previous.status} · {previous.dose} dose</p>{previous.sets.map(s=><p key={s.index}>Set {s.index+1}: {s.weight==null?'':s.weight+' kg · '}{s.reps!=null?s.reps+' reps':s.seconds!=null?s.seconds+'s':s.distanceM+'m'}</p>)}{description&&!readOnly?<p>{description}</p>:null}{suggestion&&!readOnly&&['confirm-step','increase','trial-increase','bridge-reps','bridge-tempo','bridge-control','repeat-top','review-step','reduce','review-easier'].includes(suggestion.kind)&&block.effort?.method==='rir'&&!block.unloaded&&previous.sets.every(s=>s.weight>0)?<div><label>Smallest available weight change (kg, optional)<input type="number" min="0.01" step="0.01" value={step} onChange={e=>setStep(e.target.value)} style={field} aria-label={(block.variant||block.library)+' available weight increment kg'}/></label>{key&&onRemember?<><p>{saved!==undefined?'Saved for '+loadStepLabel(key)+'. Update it if the equipment changes.':'Save the actual smallest change for '+loadStepLabel(key)+' so you do not need to enter it next time.'}</p><button type="button" style={button} disabled={!validLoadStep(Number(step))||Number(step)===saved} onClick={()=>onRemember(Number(step))}>SAVE WEIGHT CHANGE</button>{saved!==undefined&&onClear?<button type="button" style={button} onClick={()=>onClear()}>FORGET SAVED CHANGE</button>:null}</>:null}</div>:null}</div>;
+ return <div aria-label="Previous exercise record" style={{background:C.raise,padding:8,borderRadius:RAD.s}}><strong>Last logged · {previous.date}</strong><p>{previous.status} · {previous.dose} dose</p>{previous.sets.map(s=><p key={s.index}>Set {s.index+1}: {s.weight==null?'':s.weight+' kg · '}{s.reps!=null?s.reps+' reps':s.seconds!=null?s.seconds+'s':s.distanceM+'m'}</p>)}{description&&!readOnly?<>{benchmarkDate&&benchmarkDate!==previous.date?<p>Based on the matching prescription logged {benchmarkDate}, not the differently prescribed latest session.</p>:null}<p>{description}</p></>:null}{!description&&contextText&&!readOnly?<p>{contextText}</p>:null}{suggestion&&!readOnly&&suggestion.kg>0&&block.loadingIntent!=='primary-strength'&&block.effort?.method==='rir'&&['strength','accessory'].includes(block.kind)?<label style={{display:'flex',gap:8,minHeight:44,alignItems:'center'}}><input type="checkbox" aria-label={(block.variant||block.library)+": only this weight is available today"} checked={fixedLoad} onChange={e=>setFixedLoad(e.target.checked)}/>Only this weight is available today</label>:null}{suggestion&&!readOnly&&!fixedLoad&&['confirm-step','increase','trial-increase','bridge-reps','bridge-tempo','bridge-control','repeat-top','review-step','reduce','review-easier'].includes(suggestion.kind)&&block.effort?.method==='rir'&&!block.unloaded&&previous.sets.every(s=>s.weight>0)?<div><label>Smallest available weight change (kg, optional)<input type="number" min="0.01" step="0.01" value={step} onChange={e=>setStep(e.target.value)} style={field} aria-label={(block.variant||block.library)+' available weight increment kg'}/></label>{key&&onRemember?<><p>{saved!==undefined?'Saved for '+loadStepLabel(key)+'. Update it if the equipment changes.':'Save the actual smallest change for '+loadStepLabel(key)+' so you do not need to enter it next time.'}</p><button type="button" style={button} disabled={!validLoadStep(Number(step))||Number(step)===saved} onClick={()=>onRemember(Number(step))}>SAVE WEIGHT CHANGE</button>{saved!==undefined&&onClear?<button type="button" style={button} onClick={()=>onClear()}>FORGET SAVED CHANGE</button>:null}</>:null}</div>:null}</div>;
 }
 function TimedEntry({block:b,actual,onSave,readOnly}){
  const [seconds,setSeconds]=useState(actual?.seconds??'');
