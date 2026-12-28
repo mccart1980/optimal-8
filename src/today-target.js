@@ -33,13 +33,14 @@ export function ownTargetReasons(goal,{type,kg,target}={}){
 }
 
 // Why there is no target of the athlete's own today, and the one useful step.
-// blockedBy: any of 'age','fight-camp','weight-making','head'.
+// blockedBy: any of 'age','fight-camp','weight-making','head','check' (today's readiness check not cleared).
 export function noOwnTarget(goal,{type,blockedBy=[]}={}){
  const g=cleanPhysiqueGoal(goal),blocked=Array.isArray(blockedBy)?blockedBy:[];
  if(blocked.includes('age'))return {cause:'age',why:'The app only sets food targets for adults who have confirmed their age in their profile.',step:null};
  if(blocked.includes('fight-camp'))return {cause:'fight-camp',why:'You have a fight camp booked. The app does not set calorie targets during a camp. Follow the plan from your coach or dietitian.',step:null};
  if(blocked.includes('weight-making'))return {cause:'weight-making',why:'Today is inside a weight-making block. The app does not set calorie targets then. Follow your weight-making plan.',step:null};
  if(blocked.includes('head'))return {cause:'head',why:'You have an open head-knock check. The app does not set food targets until that is cleared.',step:null};
+ if(blocked.includes('check'))return {cause:'check',why:'Today’s readiness check was not cleared, so the app has paused food targets for today. They come back when a check is cleared.',step:null};
  if(!type)return {cause:'no-day',why:'There is no active training date today, so the app has no day type to set a target for.',step:null};
  if(!g)return {cause:'not-set-up',why:'You have not set up nutrition in the app yet.',step:'setup'};
  if(!g.useTargets)return {cause:'logging-only',why:'You chose to log food without a target. That is a fine way to use the app.',step:'setup'};

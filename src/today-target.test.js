@@ -68,6 +68,8 @@ it('no target: gives the real cause and the one useful step, and keeps logging o
  expect(cause(goal,{type:'gym',blockedBy:['weight-making']})).toBe('weight-making');
  expect(cause(goal,{type:'gym',blockedBy:['head']})).toBe('head');
  expect(cause(goal,{type:'gym',blockedBy:['age','fight-camp']})).toBe('age');
+ expect(cause(goal,{type:'gym',blockedBy:['check']})).toBe('check');
+ expect(noOwnTarget(goal,{type:'gym',blockedBy:['check']}).why).toMatch(/readiness check was not cleared/);
  // The app's own rule refuses a target below its lowest amount; the card says so instead of guessing.
  const low={...goal,maintenance:1700};expect(own('gym',low)).toBeNull();expect(cause(low,{type:'gym'})).toBe('below-lowest');
  const v=todayTargetView({trainingType:'gym',type:'gym',target:null,goal,blockedBy:['fight-camp']});
