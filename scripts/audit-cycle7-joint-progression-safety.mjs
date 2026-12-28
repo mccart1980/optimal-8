@@ -52,6 +52,7 @@ function check(ledger,day,date,planned,readiness,advice,who){
  if(!R){bad('no record on the date the advice is based on',{who,date,id,kind:s.kind,benchmark:advice.benchmarkDate});return;}
  const rb=R.dose.blocks.find(b=>b.id===id),rows=rowsOf(R,id);
  if(!(R.status==='completed'&&R.readiness==='G'&&R.dose.actualDose==='normal'))bad('based on a session that was not completed green at the normal dose',{who,date,id,kind:s.kind,status:R.status,readiness:R.readiness,dose:R.dose.actualDose});
+ if(!repeat&&planned.loadingIntent&&R.dose.kind!==day.session.kind)bad('deliberate loading role crossed session kind',{who,date,id,kind:s.kind});
  if(!repeat&&R.dose.phase!==day.session.phase)bad('based on a different phase',{who,date,id,kind:s.kind});
  if(!repeat&&!(R.plan?.id===day.plan?.id&&R.plan?.version===day.plan?.version))bad('based on a different plan',{who,date,id,kind:s.kind});
  if(!rb||!same(dose(rb),dose(planned)))bad('based on a different prescription',{who,date,id,kind:s.kind});
@@ -116,7 +117,7 @@ function cleanRecord(ledger,day,date,planned){
   const b=r.dose.blocks.find(x=>x.id===id);if(!b){if(plannedDates.has(d))return null;continue;}
   if(!(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'&&r.plan?.id===day.plan.id&&r.plan?.version===day.plan.version&&r.dose.phase===day.session.phase))return null;
   const rows=rowsOf(r,id),ok=b.reps&&rows.length===b.sets&&rows.every(x=>x.completed&&x.reps>=b.reps[0]&&x.weight===rows[0].weight&&x.weight>0&&(b.effort?.method!=='rir'||Number.isFinite(x.rir)&&x.rir>=b.effort.min));
-  if(same(dose(b),dose(planned))&&r.dose.kind===day.session.kind)return ok?r.date:null;
+  if(same(dose(b),dose(planned))&&(!planned.loadingIntent||r.dose.kind===day.session.kind))return ok?r.date:null;
   if(!ok)return null;
  }
  return null;

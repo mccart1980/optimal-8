@@ -69,7 +69,7 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
  const recent=[...dates.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
  const normal=r=>r&&samePlan(r)&&r.status==='completed'&&r.dose.actualDose==='normal'&&r.readiness==='G'&&r.dose.phase!=='recovery';
  const rows=r=>Object.values(r.sets).filter(s=>s.exerciseId===exerciseId).sort((a,b)=>a.index-b.index);
- const comparable=(r,b)=>normal(r)&&r.dose.phase===selected.phase&&signature(b)===signature(target)&&r.dose.kind===selected.kind;
+ const comparable=(r,b)=>normal(r)&&r.dose.phase===selected.phase&&signature(b)===signature(target)&&(!target.loadingIntent||r.dose.kind===selected.kind);
  const success=(r,b)=>{const actual=rows(r);return normal(r)&&same(b)&&Array.isArray(b.reps)&&b.sets>0&&actual.length===b.sets&&actual.every(s=>s.completed&&Number.isInteger(s.reps)&&s.reps>=b.reps[0]&&Number.isFinite(s.weight)&&s.weight>0&&s.weight===actual[0].weight&&Number.isFinite(s.rir)&&s.rir>=(b.effort?.min??Infinity));};
  const matched=[];let reason='different-dose';
  for(const [date,r] of recent){
