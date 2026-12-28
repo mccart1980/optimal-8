@@ -5,11 +5,11 @@
 // dependencies there). It walks each journey twice: an ordinary phone, and the narrowest phone at the largest text.
 //
 // FAILS the run if: a journey cannot be finished and saved; the page logs an error; a control has no name; a control
-// cannot be reached with the keyboard, or the keyboard order is not the reading order; text is under 14 px; or
-// anything is off the screen.
-// REPORTS without failing (known faults in the setup screen, listed in the Cycle 7 handoff): focus lost when the
-// step changes, a main button that is disabled with no reason on the screen, rows under 44 px high, two controls
-// with the same name on one screen, and how many screens of scrolling each step takes.
+// cannot be reached with the keyboard, or the keyboard order is not the reading order; text is under 14 px;
+// anything is off the screen; a target is under 44 px; two controls on one screen share a name; focus is lost when
+// the step changes or in the gym-day offer; or PREVIEW MY PLAN is disabled with no reason on the screen.
+// REPORTS without failing: focus lost after saving the health check (that panel is not changed here), and how many
+// screens of scrolling each step takes.
 import {chromium} from 'playwright';
 import {existsSync,mkdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -44,6 +44,7 @@ const audit=()=>{
  return {heightPx:document.documentElement.scrollHeight,screens:+(document.documentElement.scrollHeight/vh).toFixed(2),controls:controls.length,faults,duplicates,disabledMain,
   status:[...root.querySelectorAll('[role=status]')].filter(shown).map(e=>e.textContent.trim().slice(0,80)),alerts:[...root.querySelectorAll('[role=alert]')].filter(shown).map(e=>e.textContent.trim().slice(0,140)),
   headings:[...root.querySelectorAll('h1,h2,h3,h4')].filter(shown).map(h=>h.tagName+' '+h.textContent.trim().slice(0,50)),
+  reasonShown:/Choose one of the two options above to carry on\.|Choose at least one combat day, or choose no combat training\./.test(root.innerText),
   focus:document.activeElement===document.body?'(nothing: focus was lost)':(document.activeElement.tagName+' '+nameOf(document.activeElement)).slice(0,70)};
 };
 // Tab through the screen from the top: is every usable control reached, and in reading order?
@@ -106,19 +107,21 @@ const out=[];
 for(const [name,def] of DEFS)for(const [width,zoom] of [[390,'1'],[320,'1.32']])out.push(await journey(name,{...def,width,zoom}));
 await b.close();
 const HARD=['control-without-a-name','text-under-14','entry-text-under-16','outside-screen','text-outside-screen','page-wider-than-screen'];
-const failures=[],known={focusLostAfterAStepChange:0,mainButtonDisabledWithNoReasonOnScreen:0,rowsUnder44High:0,sameNameTwiceOnOneScreen:0};
+const failures=[],known={focusLostAfterSavingTheHealthCheck:0};
 for(const J of out){
  const who=J.name+' ('+J.width+' px, '+J.textSize+' text)';
  if(!J.saved)failures.push(who+': not saved'+(J.stoppedAt?' — stopped at: '+J.stoppedAt:''));
  if(J.errors.length)failures.push(who+': page errors: '+J.errors.slice(0,2).join(' | '));
  for(const s of J.screens){
-  for(const f of s.faults){if(HARD.includes(f.kind))failures.push(who+', '+s.label+': '+f.kind+' — '+f.what);else known.rowsUnder44High++;}
+  for(const f of s.faults)failures.push(who+', '+s.label+': '+f.kind+' — '+f.what);
   if(s.keyboard.reached<s.keyboard.controls)failures.push(who+', '+s.label+': keyboard reaches '+s.keyboard.reached+' of '+s.keyboard.controls+' controls');
   if(!s.keyboard.inReadingOrder)failures.push(who+', '+s.label+': keyboard order is not the reading order');
-  if(s.focus.startsWith('(nothing')){if(s.label.includes('gym-day offer open'))failures.push(who+', '+s.label+': focus was lost after checking for another gym day');else known.focusLostAfterAStepChange++;}
+  // Focus must land on the step line after CONTINUE and PREVIEW MY PLAN, and on the answer in the gym-day offer.
+  // Saving the health check still loses it (that panel is not changed here).
+  if(s.focus.startsWith('(nothing')){if(s.label.includes('health check saved'))known.focusLostAfterSavingTheHealthCheck++;else if(!s.label.startsWith('1 gym week (empty)'))failures.push(who+', '+s.label+': focus was lost');}
   // A disabled main button is fine when the screen says what is missing; step 3 says nothing.
-  if(s.disabledMain.includes('PREVIEW MY PLAN'))known.mainButtonDisabledWithNoReasonOnScreen++;
-  known.sameNameTwiceOnOneScreen+=s.duplicates.length?1:0;
+  if(s.disabledMain.includes('PREVIEW MY PLAN')&&!s.reasonShown)failures.push(who+', '+s.label+': PREVIEW MY PLAN is disabled and the screen does not say why');
+  if(s.duplicates.length)failures.push(who+', '+s.label+': two controls share a name — '+s.duplicates.join(', '));
  }
 }
 const summary=out.map(J=>({journey:J.name,width:J.width,textSize:J.textSize,saved:J.saved,taps:J.taps,screens:J.screens.map(s=>({step:s.label,screensOfScrolling:s.screens,controls:s.controls,keyboard:s.keyboard.reached+'/'+s.keyboard.controls,focusAfter:s.focus}))}));
