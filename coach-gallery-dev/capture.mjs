@@ -30,7 +30,7 @@ const measure=()=>{
    else if(t.right>r.right+1.5||t.left<r.left-1.5)say('text-outside-its-box',el,{by:Math.round(Math.max(t.right-r.right,r.left-t.left))});
   }
   if(el.tagName==='BUTTON'){if(r.height<44)say('button-under-44-high',el,{height:Math.round(r.height)});if(el.scrollWidth>el.clientWidth+1)say('button-text-overflow',el,{by:el.scrollWidth-el.clientWidth});}
-  if(el.tagName==='INPUT'&&el.type!=='checkbox'){if(parseFloat(style.fontSize)<16)say('entry-text-under-16',el);if(r.height<44)say('entry-under-44-high',el,{height:Math.round(r.height)});}
+  if((el.tagName==='INPUT'&&el.type!=='checkbox')||el.tagName==='SELECT'){if(parseFloat(style.fontSize)<16)say('entry-text-under-16',el);if(r.height<44)say('entry-under-44-high',el,{height:Math.round(r.height)});}
   if(el.tagName==='INPUT'&&el.type==='checkbox'){const label=el.closest('label'),h=(label||el).getBoundingClientRect().height;if(h<44)say('tick-target-under-44-high',label||el,{height:Math.round(h)});}
  }
  return {found,height:Math.ceil(document.documentElement.scrollHeight)};
