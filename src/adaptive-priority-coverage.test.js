@@ -16,7 +16,15 @@ it('short power goal provides confirmed movement work where time and ability per
 it('safe long visits provide mixed engine intervals; short introductory doses still exclude congested sport and unconfirmed equipment',()=>{
  for(const experience of ['new','some','experienced'])for(const days of [['mon'],['mon','thu']])for(const minutes of [45,60,90]){
   const p=createAdaptivePrescription(raw({experience,days,minutes,priority:'engine'}));check(p);
-  for(const w of loading(p)){const visits=w.sessions.filter(s=>s.blocks.some(b=>b.kind==='interval'));expect(visits).toHaveLength(1);const s=visits[0],b=s.blocks.find(x=>x.kind==='interval');expect(b.intervals.count).toBeGreaterThanOrEqual(2);expect(b.minutes*60).toBe(b.intervals.count*b.intervals.workSeconds+(b.intervals.count-1)*b.intervals.restSeconds);expect(s.blocks.some(x=>x.pattern==='trunk')).toBe(true);expect(s.blocks.some(x=>x.pattern==='pull')).toBe(true);if(experience==='new')expect(b.effort.ceiling).toBeLessThanOrEqual(6);}
+  for(const w of loading(p)){const visits=w.sessions.filter(s=>s.blocks.some(b=>b.kind==='interval'));expect(visits).toHaveLength(1);const s=visits[0],b=s.blocks.find(x=>x.kind==='interval');expect(b.intervals.count).toBeGreaterThanOrEqual(2);expect(b.minutes*60).toBe(b.intervals.count*b.intervals.workSeconds+(b.intervals.count-1)*b.intervals.restSeconds);expect(s.blocks.some(x=>x.pattern==='pull')).toBe(true);if(s.kind==='engine-priority-mixed'){
+    // Explicit Cycle 4 exception: only trained, two short visits; retain trunk
+    // and all foundational patterns in the week, not necessarily each visit.
+    expect(experience).not.toBe('new');expect(days).toHaveLength(2);expect(minutes).toBe(45);
+    const other=w.sessions.find(x=>x.id!==s.id);expect(other.blocks.some(x=>x.pattern==='trunk')).toBe(true);
+    for(const pattern of ['squat','hinge','push','pull','trunk'])expect(w.sessions.some(v=>v.blocks.some(x=>x.pattern===pattern)),pattern).toBe(true);
+    expect(s.blocks.filter(x=>['strength','accessory'].includes(x.kind)).length).toBeGreaterThanOrEqual(2);
+    expect(b.intervals.restSeconds).toBe(120);expect(b.intervals.count).toBeGreaterThanOrEqual(3);
+   }else expect(s.blocks.some(x=>x.pattern==='trunk')).toBe(true);if(experience==='new')expect(b.effort.ceiling).toBeLessThanOrEqual(6);}
   for(const w of p.weeks.filter(w=>w.phase==='recovery'))expect(w.sessions.every(s=>s.blocks.every(b=>!b.intervals))).toBe(true);
  }
  const short=createAdaptivePrescription(raw({priority:'engine',minutes:30}));check(short);for(const w of loading(short)){const blocks=w.sessions.flatMap(s=>s.blocks);expect(blocks.filter(b=>b.kind==='aerobic').reduce((n,b)=>n+b.minutes,0)).toBe(6);const interval=blocks.filter(b=>b.kind==='interval');expect(interval).toHaveLength(1);expect(interval[0].intervals).toEqual({count:3,workSeconds:120,restSeconds:120});expect(interval[0].minutes).toBe(10);expect(interval[0].effort.ceiling).toBeLessThanOrEqual(8);}expect(short.weeks.filter(w=>w.phase==='recovery').every(w=>w.sessions.every(s=>s.blocks.every(b=>!b.intervals)))).toBe(true);
