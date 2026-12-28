@@ -38,10 +38,16 @@ export function CoachModePanel({controller,account,initialMode='athlete',onModeC
   let wasHidden=document.visibilityState==='hidden';
   const visibility=()=>{
    if(document.visibilityState==='hidden'){
-    wasHidden=true;generation.current++;resume.current=live.current.team&&live.current.athlete&&hasCoachDraft(account.id,live.current.team,live.current.athlete)?{team:live.current.team,athlete:live.current.athlete}:null;setBusy(true);setRoster(null);setProgress(null);setHidden(false);setProposeOpen(false);setTeams({coaching:[],athlete:[]});setAssignments([]);setChoices([]);setPlans([]);setReviewAthlete(null);setAthlete('');setPlanRef('');setDate('');setPending(null);setInvite('');setNotice('');return;
+    wasHidden=true;generation.current++;
+    // Remember which builder to bring back. A second leave that arrives after the page was already cleared has no
+    // athlete selected: it must not wipe the marker left by the first one.
+    if(live.current.team&&live.current.athlete)resume.current=hasCoachDraft(account.id,live.current.team,live.current.athlete)?{team:live.current.team,athlete:live.current.athlete}:null;setBusy(true);setRoster(null);setProgress(null);setHidden(false);setProposeOpen(false);setTeams({coaching:[],athlete:[]});setAssignments([]);setChoices([]);setPlans([]);setReviewAthlete(null);setAthlete('');setPlanRef('');setDate('');setPending(null);setInvite('');setNotice('');return;
    }
    if(!wasHidden)return;wasHidden=false;const gen=++generation.current;setBusy(true);setNotice('');
-   load(gen,team).then(r=>{const back=resume.current;resume.current=null;if(r&&back&&back.team===team&&mount.current&&gen===generation.current&&r.members.some(m=>m.athlete===back.athlete)&&hasCoachDraft(account.id,back.team,back.athlete)){setAthlete(back.athlete);setProposeOpen(true);setJump(j=>j+1);setNotice('Access checked. Your unsent programme entries are back. Confirm and preview again before proposing.');}}).catch(()=>{if(mount.current&&gen===generation.current){setRoster(null);setProgress(null);setNotice('Shared access could not be refreshed. Your private records are unchanged.');}}).finally(()=>{if(mount.current&&gen===generation.current)setBusy(false);});
+   load(gen,team).then(r=>{
+    // An answer overtaken by a newer leave or return decides nothing and must leave the marker for the newer one.
+    if(!mount.current||gen!==generation.current)return;
+    const back=resume.current;resume.current=null;if(r&&back&&back.team===team&&r.members.some(m=>m.athlete===back.athlete)&&hasCoachDraft(account.id,back.team,back.athlete)){setAthlete(back.athlete);setProposeOpen(true);setJump(j=>j+1);setNotice('Access checked. Your unsent programme entries are back. Confirm and preview again before proposing.');}}).catch(()=>{if(mount.current&&gen===generation.current){setRoster(null);setProgress(null);setNotice('Shared access could not be refreshed. Your private records are unchanged.');}}).finally(()=>{if(mount.current&&gen===generation.current)setBusy(false);});
   };
   document.addEventListener('visibilitychange',visibility);
   return()=>document.removeEventListener('visibilitychange',visibility);

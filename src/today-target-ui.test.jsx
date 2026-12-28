@@ -1,6 +1,6 @@
 import React from 'react';
 import {it,expect,vi,afterEach} from 'vitest';
-import {render,screen,fireEvent,cleanup,within} from '@testing-library/react';
+import {render,screen,fireEvent,cleanup,within,waitFor} from '@testing-library/react';
 import {TodayTargetCard} from './today-target-ui.jsx';
 import {physiqueCalorieTargets} from './physique-goal.js';
 afterEach(cleanup);
@@ -49,4 +49,57 @@ it('with no target it gives the cause, keeps logging open and offers the set-up;
 it('a booked fight camp is named as the reason',()=>{
  render(card({target:null,blockedBy:['fight-camp']}));
  expect(screen.getByText('You have a fight camp booked. The app does not set calorie targets during a camp. Follow the plan from your coach or dietitian.')).toBeTruthy();
+});
+
+// Short times so the re-check rules can be watched with real timers.
+const QUICK={freshMs:60,tickMs:20,timeoutMs:150};
+const answer=(over={})=>({teams:[{id:'t1',name:'Fictional Fight Team',safetyActive:true}],targets:[],...over});
+const dayTarget={dayType:'training',target:{id:'n1',kcal:2500,protein:150,carbs:300,fat:78,effective:'2026-12-21',accepted:1}};
+
+it('a coach target that could not be read for one team is flagged, and the other team’s is still shown',async()=>{
+ const controller={coachNutritionMine:vi.fn(async()=>answer({teams:[{id:'t1',name:'Fictional Fight Team',safetyActive:true},{id:'t2',name:'Second Fictional Team',safetyActive:true}]})),coachNutritionDay:vi.fn(async({team})=>{if(team==='t1')throw Error('offline');return dayTarget;})};
+ render(card({coachController:controller}));
+ expect(await screen.findByRole('region',{name:'Coach food target from Second Fictional Team'})).toBeTruthy();
+ expect(screen.getByText('The coach target from Fictional Fight Team could not be checked just now, so it is not shown.')).toBeTruthy();
+ expect(screen.queryByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeNull();
+ expect(screen.getByText(/^Coach targets checked at \d\d:\d\d\.$/)).toBeTruthy();
+});
+
+it('a coach target is checked again once it is old; if that check fails it is taken off the screen',async()=>{
+ let ok=true;
+ const controller={coachNutritionMine:vi.fn(async()=>{if(!ok)throw Error('offline');return answer();}),coachNutritionDay:vi.fn(async()=>dayTarget)};
+ render(card({coachController:controller,coachFreshness:QUICK}));
+ expect(await screen.findByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeTruthy();
+ await waitFor(()=>expect(controller.coachNutritionMine.mock.calls.length).toBeGreaterThan(1),{timeout:4000});
+ expect(screen.getByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeTruthy();   // a good re-check leaves it steady
+ ok=false;
+ expect(await screen.findByText('Coach targets could not be checked just now. Nothing was changed.',{},{timeout:4000})).toBeTruthy();
+ expect(screen.queryByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeNull();
+ // The athlete's own target never moved.
+ expect(screen.getByText('3,100 kcal · 144 g protein · 469 g carbs · 72 g fat')).toBeTruthy();
+});
+
+it('a target withdrawn or paused from another phone leaves the screen at the next check, and a silent service counts as a failed check',async()=>{
+ let mode='shared';
+ const controller={coachNutritionMine:vi.fn(()=>mode==='silent'?new Promise(()=>{}):Promise.resolve(mode==='withdrawn'?answer({teams:[]}):answer())),coachNutritionDay:vi.fn(async()=>dayTarget)};
+ render(card({coachController:controller,coachFreshness:QUICK}));
+ expect(await screen.findByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeTruthy();
+ mode='withdrawn';
+ await waitFor(()=>expect(screen.queryByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeNull(),{timeout:4000});
+ expect(screen.queryByText(/could not be checked/)).toBeNull();
+ mode='shared';
+ expect(await screen.findByRole('region',{name:'Coach food target from Fictional Fight Team'},{timeout:4000})).toBeTruthy();
+ mode='silent';
+ expect(await screen.findByText('Coach targets could not be checked just now. Nothing was changed.',{},{timeout:4000})).toBeTruthy();
+ expect(screen.queryByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeNull();
+});
+
+it('coming back to the app checks the coach target again straight away',async()=>{
+ const controller={coachNutritionMine:vi.fn(async()=>answer()),coachNutritionDay:vi.fn(async()=>dayTarget)};
+ render(card({coachController:controller}));
+ await screen.findByRole('region',{name:'Coach food target from Fictional Fight Team'});
+ expect(controller.coachNutritionMine).toHaveBeenCalledTimes(1);
+ fireEvent(document,new Event('visibilitychange'));
+ await waitFor(()=>expect(controller.coachNutritionMine).toHaveBeenCalledTimes(2));
+ expect(screen.getByRole('region',{name:'Coach food target from Fictional Fight Team'})).toBeTruthy();
 });

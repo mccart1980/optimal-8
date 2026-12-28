@@ -1,36 +1,61 @@
 // The Food tab's target card: today's target, where it comes from, why it
 // is that number, and what to do when there is none. It shows; it does not
 // decide. See today-target.js.
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {C,Btn,Card,Lab,Note} from './ui.jsx';
 import {todayTargetView} from './today-target.js';
+import {CHECK_TIMEOUT_MS,withTimeout,clockTime} from './coach-freshness.js';
 import {useExternalGuidanceForDay} from './nutrition-guidance-ui.jsx';
 
+// How long a coach target may stay on the Food tab without being checked
+// again. A target can be paused, withdrawn or replaced from another phone.
+export const COACH_TARGET_FRESH_MS=120000,COACH_TARGET_TICK_MS=15000;
+const EMPTY={status:'off',teams:[],pending:0,checkedAt:0};
+
 // The athlete's own coach food targets for one day, read from the service
-// only when a signed-in coach connection exists. A failure changes nothing.
-export function useCoachFoodTargets(controller,day){
- const [state,setState]=useState({status:'off',teams:[],pending:0});
+// only when a signed-in coach connection exists.
+//   - checked when the tab opens, when the day changes, when the app comes
+//     back to the front, and again once the answer is two minutes old;
+//   - a quiet re-check keeps the last answer on screen only until the new
+//     one arrives (15 seconds at most), then replaces it;
+//   - a failed check clears everything it could not confirm. A team whose
+//     own target could not be read is marked, never shown as "no target".
+export function useCoachFoodTargets(controller,day,{freshMs=COACH_TARGET_FRESH_MS,tickMs=COACH_TARGET_TICK_MS,timeoutMs=CHECK_TIMEOUT_MS}={}){
+ const [state,setState]=useState(EMPTY),[again,setAgain]=useState(0),shown=useRef({key:null,at:0});
+ const on=!!(controller?.coachNutritionMine&&controller?.coachNutritionDay&&day);
  useEffect(()=>{
-  if(!controller?.coachNutritionMine||!controller?.coachNutritionDay||!day){setState({status:'off',teams:[],pending:0});return;}
-  let live=true;setState({status:'loading',teams:[],pending:0});
+  if(!on){shown.current={key:null,at:0};setState(EMPTY);return;}
+  let live=true;const first=shown.current.key!==day||shown.current.controller!==controller;
+  if(first){shown.current={key:day,controller,at:0};setState({...EMPTY,status:'loading'});}
   (async()=>{
    try{
-    const mine=await controller.coachNutritionMine(),list=Array.isArray(mine?.teams)?mine.teams:[],teams=[];
+    const mine=await withTimeout(controller.coachNutritionMine(),timeoutMs),list=Array.isArray(mine?.teams)?mine.teams:[],teams=[];
     for(const t of list){
-     if(t.safetyActive===false){teams.push({id:t.id,name:t.name,paused:true,dayType:null,target:null});continue;}
-     let found={dayType:null,target:null};try{found=await controller.coachNutritionDay({team:t.id,day});}catch{}
-     teams.push({id:t.id,name:t.name,paused:false,dayType:found?.dayType||null,target:found?.target||null});
+     if(t.safetyActive===false){teams.push({id:t.id,name:t.name,paused:true,failed:false,dayType:null,target:null});continue;}
+     try{const found=await withTimeout(controller.coachNutritionDay({team:t.id,day}),timeoutMs);teams.push({id:t.id,name:t.name,paused:false,failed:false,dayType:found?.dayType||null,target:found?.target||null});}
+     catch{teams.push({id:t.id,name:t.name,paused:false,failed:true,dayType:null,target:null});}
     }
-    if(live)setState({status:'ready',teams,pending:(Array.isArray(mine?.targets)?mine.targets:[]).filter(t=>t.accepted==null).length});
-   }catch{if(live)setState({status:'unavailable',teams:[],pending:0});}
+    if(!live)return;
+    shown.current.at=Date.now();
+    setState({status:'ready',teams,pending:(Array.isArray(mine?.targets)?mine.targets:[]).filter(t=>t.accepted==null).length,checkedAt:shown.current.at});
+   }catch{if(live){shown.current.at=0;setState({...EMPTY,status:'unavailable'});}}
   })();
   return()=>{live=false;};
- },[controller,day]);
+ },[controller,day,on,again]);
+ useEffect(()=>{
+  if(!on)return;
+  const hidden=()=>typeof document!=='undefined'&&document.visibilityState==='hidden';
+  const timer=setInterval(()=>{if(!hidden()&&shown.current.at&&Date.now()-shown.current.at>=freshMs)setAgain(n=>n+1);},tickMs);
+  const back=()=>{if(!hidden())setAgain(n=>n+1);};
+  document.addEventListener('visibilitychange',back);
+  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',back);};
+ },[controller,day,on,freshMs,tickMs]);
  return state;
 }
 
-export function TodayTargetCard({trainingType,type,target,goal,kg,blockedBy=[],age,today,guidanceBlocked=false,coachController=null,onSetup}){
- const coach=useCoachFoodTargets(coachController,today);
+// `coachFreshness` lets the automated checks use short times; the app never passes it.
+export function TodayTargetCard({trainingType,type,target,goal,kg,blockedBy=[],age,today,guidanceBlocked=false,coachController=null,coachFreshness,onSetup}){
+ const coach=useCoachFoodTargets(coachController,today,coachFreshness);
  const dietitian=useExternalGuidanceForDay({age,today,type,blocked:guidanceBlocked,activeBudget:!!target});
  const v=todayTargetView({trainingType,type,target,goal,kg,blockedBy,coach,dietitian});
  return <Card>
@@ -51,6 +76,7 @@ export function TodayTargetCard({trainingType,type,target,goal,kg,blockedBy=[],a
    <Note c={C.chalk} bold>{c.numbers}</Note>
    <Note>From your coach at {c.team}, for a {c.dayType}. You accepted it; it applies from {c.effective}.</Note>
   </section>)}
+  {v.checkedAt?<Note>Coach targets checked at {clockTime(v.checkedAt)}.</Note>:null}
   {v.notices.map(n=><Note key={n} c={C.warn}>{n}</Note>)}
   <Note>{v.counted}</Note>
  </Card>;

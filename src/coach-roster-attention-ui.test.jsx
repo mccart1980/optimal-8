@@ -1,5 +1,5 @@
 import React from 'react';
-import {it,expect,afterEach} from 'vitest';
+import {it,expect,afterEach,vi} from 'vitest';
 import {render,screen,fireEvent,cleanup,waitFor,within} from '@testing-library/react';
 import {CoachModePanel} from './coach-mode-ui.jsx';
 import {clearCoachDraftsExcept,hasCoachDraft} from './coach-drafts.js';
@@ -122,4 +122,32 @@ it('entries for an athlete who has left the team are forgotten at the next fresh
  await screen.findByText('11 athletes · 2 need you · 1 waiting on the athlete · 8 with nothing to act on');
  expect(screen.queryByRole('region',{name:'Personalised coach programme'})).toBeNull();
  expect(hasCoachDraft('fictional-coach','t12','00000003-0000-4000-8000-000000000003')).toBe(false);
+});
+
+it('switching away and back twice in quick succession still brings the builder back with the typed entries',async()=>{
+ let visibility='visible';const getter=vi.spyOn(document,'visibilityState','get').mockImplementation(()=>visibility);
+ try{
+  await open();
+  fireEvent.click(screen.getByRole('button',{name:'Propose a programme for Fictional C'}));
+  const builder=within(await screen.findByRole('region',{name:'Personalised coach programme'}));
+  fireEvent.change(builder.getByLabelText('Athlete experience'),{target:{value:'some'}});
+  fireEvent.click(builder.getByRole('checkbox',{name:'Monday gym visit'}));
+  const flip=v=>{visibility=v;fireEvent(document,new Event('visibilitychange'));};
+  // The second leave arrives before the first return has been answered.
+  flip('hidden');flip('visible');flip('hidden');flip('visible');
+  const back=within(await screen.findByRole('region',{name:'Personalised coach programme'},{timeout:4000}));
+  expect(back.getByLabelText('Athlete experience').value).toBe('some');
+  expect(back.getByRole('checkbox',{name:'Monday gym visit'}).checked).toBe(true);
+  expect(back.getByText('For Fictional C')).toBeTruthy();
+  // And five more times.
+  for(let i=0;i<5;i++){flip('hidden');flip('visible');}
+  const again=within(await screen.findByRole('region',{name:'Personalised coach programme'},{timeout:4000}));
+  expect(again.getByLabelText('Athlete experience').value).toBe('some');
+  // Leaving with a different athlete selected and nothing typed for them does not reopen the first one.
+  fireEvent.click(screen.getByRole('button',{name:'View the week of Fictional D'}));
+  await screen.findByRole('region',{name:'Selected athlete week'});
+  flip('hidden');flip('visible');
+  await screen.findByText('Needs you · 3');
+  expect(screen.queryByRole('region',{name:'Personalised coach programme'})).toBeNull();
+ }finally{getter.mockRestore();}
 });
