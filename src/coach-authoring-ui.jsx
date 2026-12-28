@@ -17,7 +17,7 @@ const input={width:'100%',minHeight:48,boxSizing:'border-box',minWidth:0,fontSiz
 const label={...bdy,display:'block',marginTop:8,overflowWrap:'anywhere'};
 const fieldset={minWidth:0,margin:'12px 0',padding:10,overflowWrap:'anywhere'};
 // Long single words on these buttons must still fit a 320-wide phone at the largest text size, inside two nested boxes.
-const narrow={paddingLeft:6,paddingRight:6,overflowWrap:'anywhere'};
+const narrow={padding:'14px 6px',overflowWrap:'anywhere'};
 const toggle=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
 const followingMonday=()=>{const now=new Date(),d=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12));d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);return d.toISOString().slice(0,10);};
 export function CoachAuthoring({controller,team,athlete,busy,onPropose,label:athleteLabel,account=null,startOpen=false}){
