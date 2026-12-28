@@ -5,7 +5,8 @@ import {healthScreenShape} from './adaptive-health-screen.js';
 import {adaptiveActiveFrom,adaptivePlanForDate,adaptivePlanIdentity} from './adaptive-plan-identity.js';
 import {logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession} from './adaptive-records.js';
 import {ADAPTIVE_CATALOG,equipmentIds,exerciseAvailable,conditioningMode} from './adaptive-catalog.js';
-import {WEEKDAYS,normalizeSchedule} from './adaptive-schedule.js';
+import {WEEKDAYS,normalizeSchedule,lowSportFor} from './adaptive-schedule.js';
+import {supportsFixedDumbbellBridge} from './adaptive-prescription-core.js';
 export const ADAPTIVE_ATHLETE_KEY='o8s-adaptive-ledger';
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const fail=()=>{throw Error('Invalid adaptive workout records; the saved copy has not been replaced.');};
@@ -30,6 +31,7 @@ function blocksValid(blocks,plan=null){
   if(plan?.equipmentSchema===2&&(!exerciseAvailable(e,plan.equipment)||(e.unloaded!==true&&b.unloaded===true)||(['aerobic','interval'].includes(b.kind)&&b.conditioningMode!==conditioningMode(plan.equipment))))fail();
   if(b.sets!==undefined&&(!integer(b.sets,1,10)||!integer(b.restSeconds,60,300)||!(Array.isArray(b.reps)&&b.reps.length===2&&b.reps.every(x=>integer(x,1,100))&&b.reps[0]<=b.reps[1]||integer(b.holdSeconds,1,300)||integer(b.distanceM,1,500))))fail();
   if(plan?.preparationSchema===1&&b.sets!==undefined){
+   if(b.fixedDumbbellBridge!==undefined&&(b.fixedDumbbellBridge!==true||!supportsFixedDumbbellBridge(b.id)||!e.gear.includes('dumbbells')||!lowSportFor(plan.profile)||b.loadingIntent==='primary-strength'||!['double-progression','hold'].includes(b.progression)))fail();
    if(b.coarseBridge!==undefined&&(b.coarseBridge!==true||plan.profile.experience!=='experienced'||b.kind!=='accessory'||!['hammer','legcurl'].includes(b.id)))fail();
    if(b.loadingIntent!==undefined&&!['primary-strength','secondary-strength','foundation-strength','technique-foundation'].includes(b.loadingIntent))fail();
    if(!integer(b.setupSeconds,45,180)||!Array.isArray(b.rampPrep)||b.rampPrep.length<1||b.rampPrep.length>3||b.rampPrep.some(r=>!obj(r)||!integer(r.seconds,45,150)||!integer(r.reps,1,12)||!text(r.cue)))fail();

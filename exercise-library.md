@@ -234,6 +234,8 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **FLAT DUMBBELL BENCH PRESS** — Use a stable flat bench and two manageable dumbbells. Plant your feet, support your shoulder blades and keep wrists over elbows. Lower slowly to a comfortable range, then press up smoothly without bouncing or forcefully locking out. Use a safe pickup and finish; stop if shoulder comfort or control changes. The recorded load is the weight of one dumbbell.
 
+**DUMBBELL FLOOR PRESS** — Use two manageable dumbbells and a clear, firm floor. Lie on your back with knees bent, keep wrists stacked over elbows and lower slowly until your upper arms lightly touch the floor. Press up smoothly without bouncing. Plan a safe pickup and finish; stop if setup, control or shoulder comfort changes. Log the weight of one dumbbell.
+
 **INCLINE DUMBBELL PRESS** — Bench at 30°. Lower the dumbbells to the sides of your upper chest at a deep stretch, then press up and slightly in.
 
 **LOW-TO-HIGH CABLE FLY** — Both cables set low, a handle in each hand, one step forward. Arms slightly bent, sweep your hands up and together to chin height, then lower to a full stretch.

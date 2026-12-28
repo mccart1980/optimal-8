@@ -10,6 +10,7 @@ import {applyPhysiqueAccessories} from "./physique-accessories.js";
 import {PhysiqueGoalEditor,PhysiqueGoalCard,PhysiqueGymFocus} from "./physique-goal-ui.jsx";
 import {NutritionGuidanceEditor,NutritionGuidanceCard} from './nutrition-guidance-ui.jsx';
 import {NUTRITION_GUIDANCE_KEY} from './nutrition-guidance.js';
+import {adaptivePersonalFuel} from './adaptive-fuel-target.js';
 import {PHYSIQUE_REFERENCE_KEY,physiqueCalorieTargets,physiqueExercisePicks} from "./physique-goal.js";
 import "./storage.js"; // installs window.storage (localStorage-backed)
 import { NATIVE_TIMER_KEY, recoverNativeTimer, nativeTimerSnapshot, nativeTimerAlerts, nativeActivityState } from "./native-timer-state.js";
@@ -4929,8 +4930,8 @@ export default function App() {
     return {type,t,step:t?step:null,adj:goal||!t?0:sc.adj,mode:goal?"physique":!t?"logging":step!=null?"cut":surplus?"surplus":"keep",planDay:t?planDay:null,check:!goal&&t&&sc.checks.length?sc.checks[sc.checks.length-1]:null,surplus:t?surplus:false,physique:goal?st.physiqueGoal:null,template:false};
   };
   const bud = budgetOf();
-  const adaptiveFoodType=adaptiveDayNow?.fuelDay==="rest"?"rest":adaptiveDayNow?.fuelDay==="training"?(adaptiveDayNow.sport==="hard"||adaptiveDayNow.trainingType==="gym-and-sport"||adaptiveDayNow.session?.stress==="hard"?"hard":"gym"):null;
-  const adaptiveFoodTarget=adaptiveFoodType?physiqueCalorieTargets(st.physiqueGoal,{type:adaptiveFoodType,kg:bodyKg(weights,dayIso),blocked:!Number.isInteger(st.athleteProfile?.age)||st.athleteProfile.age<18||!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso),readiness:adaptiveLedger?.checks?.[dayIso]?.cleared?adaptiveLedger.checks[dayIso].level:"",allowLeanDeficit:false}):null;
+  const adaptiveFuel=adaptivePersonalFuel({day:adaptiveDayNow,goal:st.physiqueGoal,kg:bodyKg(weights,dayIso),age:st.athleteProfile?.age,blocked:!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso),check:adaptiveLedger?.checks?.[dayIso]});
+  const adaptiveFoodType=adaptiveFuel.type,adaptiveFoodTarget=adaptiveFuel.target;
   const eatToday = ((eat.days || {})[dayIso]) || [];
   /* `more`: anything else kept with the same save, so nothing races it (brief 64: how each food was weighed) */
   const setEatToday = (list, more) => setEat(Object.assign({}, eat, { from: eat.from || dayIso, days: Object.assign({}, eat.days || {}, { [dayIso]: list }) }, more || {}));
@@ -5337,7 +5338,7 @@ export default function App() {
               tape={tape} setTape={setTape} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} weightOn={!!wDay(dayIso)}
               dayIso={photoDate || dayIso} photoDay={photoDay} ergUnit={st.ergUnit || "w"}
               weekStats={weekStats} sessionEvidence={sessionEvidence} todayIso={dayIso} onWeigh={(kg) => { putMorning(dayIso, { kg }); toast("Weight saved · " + kg + " kg"); }} /> : null}
-            {!coachRoleOnly&&tab==="food"&&adaptiveActive?<section aria-label="Flexible training nutrition"><Card><Lab>Today's training and fuel</Lab><Note>{adaptiveDayNow.trainingType==="gym-and-sport"?"Gym and combat training":adaptiveDayNow.trainingType==="sport"?"Combat training":adaptiveDayNow.trainingType==="gym"?"Gym training":adaptiveDayNow.trainingType==="rest"?"Rest day":"No active training date"}</Note>{!adaptiveFoodTarget?<><Note>No personalised budget is set for today. Your past food log is preserved.</Note><Btn s={{width:"100%"}} on={()=>{setTab("more");setMoreSub("physique");}}>SET UP MY NUTRITION</Btn></>:null}</Card><NutritionGuidanceCard age={st.athleteProfile?.age} today={dayIso} type={adaptiveFoodType} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)||adaptiveLedger?.checks?.[dayIso]?.cleared===false} activeBudget={!!adaptiveFoodTarget}/>{<FoodToday fighter bud={{type:adaptiveFoodType,t:adaptiveFoodTarget,mode:"physique",adj:0,step:null,planDay:null,surplus:false,physique:st.physiqueGoal}} entries={eatToday} setEntries={setEatToday} mine={eat.foods||[]} setMine={xs=>setEat({...eat,foods:xs})} cook={cook} meals={mealList} now={nowM} recent={recentEats} usual={eat.usual||{}}/>}</section>:null}
+            {!coachRoleOnly&&tab==="food"&&adaptiveActive?<section aria-label="Flexible training nutrition"><Card><Lab>Today's training and fuel</Lab><Note>{adaptiveDayNow.trainingType==="gym-and-sport"?"Gym and combat training":adaptiveDayNow.trainingType==="sport"?"Combat training":adaptiveDayNow.trainingType==="gym"?"Gym training":adaptiveDayNow.trainingType==="rest"?"Rest day":"No active training date"}</Note><Note>{adaptiveFuel.reason}</Note>{!adaptiveFoodTarget?<><Note>No personalised budget is set for today. Your past food log is preserved.</Note><Btn s={{width:"100%"}} on={()=>{setTab("more");setMoreSub("physique");}}>SET UP MY NUTRITION</Btn></>:null}</Card><NutritionGuidanceCard age={st.athleteProfile?.age} today={dayIso} type={adaptiveFoodType} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)||adaptiveLedger?.checks?.[dayIso]?.cleared===false} activeBudget={!!adaptiveFoodTarget}/>{<FoodToday fighter bud={{type:adaptiveFoodType,t:adaptiveFoodTarget,mode:"physique",adj:0,step:null,planDay:null,surplus:false,physique:st.physiqueGoal}} entries={eatToday} setEntries={setEatToday} mine={eat.foods||[]} setMine={xs=>setEat({...eat,foods:xs})} cook={cook} meals={mealList} now={nowM} recent={recentEats} usual={eat.usual||{}}/>}</section>:null}
             {tab === "food" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && !adaptiveActive ? (
               <div>
 

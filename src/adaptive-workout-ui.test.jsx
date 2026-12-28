@@ -36,3 +36,29 @@ it('runs a fictional dated workout through actual set logging, real rest callbac
  expect(screen.getByText(/Logged: 20 kg · 8/)).toBeTruthy();
  expect(screen.queryByRole('button',{name:'FINISH TEST WORKOUT'})).toBeNull();
 });
+it('shows the next incomplete exercise immediately, opens its logging controls, and advances only after actual completed sets',async()=>{
+ render(<AdaptivePreviewPanel startDate="2026-12-28"/>);
+ fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY WEEK'}));
+ fireEvent.click(screen.getByRole('button',{name:'USE THIS PLAN IN FICTIONAL TEST'}));
+ fireEvent.click(within(await screen.findByRole('region',{name:'Fictional active programme'})).getAllByRole('button')[0]);
+ fireEvent.change(screen.getByLabelText('Simulated readiness'),{target:{value:'G'}});
+ fireEvent.click(screen.getByRole('checkbox',{name:/Simulate clearance/}));
+ fireEvent.click(screen.getByRole('button',{name:'START TEST WORKOUT'}));
+ const next=await screen.findByRole('complementary',{name:'Workout next action'});
+ expect(next.textContent).toMatch(/0 of \d+ exercises logged/);
+ const firstName=within(next).getByText(/Next:/).textContent;
+ fireEvent.click(within(next).getByRole('button',{name:'OPEN NEXT EXERCISE'}));
+ const rows=screen.getAllByRole('group',{name:/Set \d/});
+ for(const row of rows){
+  fireEvent.change(within(row).getByLabelText(/weight kg/),{target:{value:'20'}});
+  fireEvent.change(within(row).getByLabelText(/Reps$/),{target:{value:'8'}});
+  fireEvent.change(within(row).getByLabelText(/RIR/),{target:{value:'3'}});
+  fireEvent.click(within(row).getByRole('button',{name:'LOG SET'}));
+  await within(row).findByRole('button',{name:'UPDATE LOGGED SET'});
+ }
+ await waitFor(()=>expect(next.textContent).toMatch(/1 of \d+ exercises logged/));
+ expect(within(next).getByText(/Next:/).textContent).not.toBe(firstName);
+ fireEvent.click(within(rows[0]).getByRole('button',{name:'UNDO THIS SET'}));
+ await waitFor(()=>expect(next.textContent).toMatch(/0 of \d+ exercises logged/));
+ expect(within(next).getByText(/Next:/).textContent).toBe(firstName);
+});
