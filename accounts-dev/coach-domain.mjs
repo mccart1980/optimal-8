@@ -128,8 +128,9 @@ export function createLocalCoachDomain(db,now=Date.now,options={}){
  };
  // Athlete-owned retained records and sharing overview (coach-retention.mjs).
  const consent=createCoachConsent({db,now,q,atomic,valid,uuid,date,idOf,remember,audit,adultAccount,teamFor,assignmentFor,planDetail,planEnd,aliasOf});
- const retention=createCoachRetention({db,now,q,atomic,valid,uuid,date,historyScope,remember,audit,adultAccount,requireAdult,activeAt,recordKey:options.recordKey||null,consent});
+ const retention=createCoachRetention({db,now,q,atomic,valid,uuid,date,historyScope,remember,audit,adultAccount,requireAdult,activeAt,recordKey:options.recordKey||null,consent,upgradeLegacyRecords:options.upgradeLegacyRecords??null});
  return {
+  keptRecordUpgrade:retention.legacyUpgrade,legacyKeptRecords:retention.legacyRecords,
   ...retention.handlers,
   ...consent.handlers,
   plans(){return {plans:allPlans.map(summary)};},

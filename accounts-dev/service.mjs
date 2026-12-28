@@ -42,7 +42,7 @@ function unseal(key,account,revision,blob){
   return Buffer.concat([decipher.update(b.subarray(28)),decipher.final()]).toString("utf8");
 }
 
-export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.now,syntheticVision=null}={}){
+export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.now,syntheticVision=null,upgradeLegacyKeptRecords=null}={}){
   if(process.env.NODE_ENV==="production")throw Error("Development account service is not a production backend");
   requireValue(Buffer.isBuffer(encryptionKey)&&encryptionKey.length===32,500,"A 32-byte development key is required");
   const db=new DatabaseSync(dbPath);
@@ -57,7 +57,8 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
     CREATE TABLE IF NOT EXISTS backup_ops(account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,op TEXT NOT NULL,revision INTEGER NOT NULL,digest TEXT NOT NULL,PRIMARY KEY(account,op));
   `);
   // A separate signing key for kept coach programmes, derived from the service secret.
-  const coach=createLocalCoachDomain(db,now,{recordKey:createHmac("sha256",encryptionKey).update("coach-retained-record-v1").digest()});
+  // upgradeLegacyKeptRecords: explicit one-off operator step (the fingerprint from legacyKeptRecords() on a trusted copy); never set for normal running.
+  const coach=createLocalCoachDomain(db,now,{recordKey:createHmac("sha256",encryptionKey).update("coach-retained-record-v1").digest(),upgradeLegacyRecords:upgradeLegacyKeptRecords});
   const stmt=(q)=>db.prepare(q);
   const accountByEmail=stmt("SELECT * FROM accounts WHERE email=?");
   const accountById=stmt("SELECT * FROM accounts WHERE id=?");
@@ -202,5 +203,5 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
       else res.end();
     }
   });
-  return {db,server,async start(port=0){await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(port,"127.0.0.1",resolve)});return "http://127.0.0.1:"+server.address().port;},async close(){if(server.listening)await new Promise(resolve=>server.close(resolve));db.close();}};
+  return {db,server,keptRecordUpgrade:coach.keptRecordUpgrade,legacyKeptRecords:coach.legacyKeptRecords,async start(port=0){await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(port,"127.0.0.1",resolve)});return "http://127.0.0.1:"+server.address().port;},async close(){if(server.listening)await new Promise(resolve=>server.close(resolve));db.close();}};
 }

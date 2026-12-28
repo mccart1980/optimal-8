@@ -75,17 +75,34 @@ stand-in as it is at this commit.
    accepted. It must open exactly as accepted or not at all.
 2. A plain checksum is not enough. Anyone able to write to the database can
    change a programme and recompute a plain checksum, and the change would
-   pass. Now: each record carries a keyed signature (HMAC-SHA-256) over the
-   athlete, the origin, the start date and the programme text. The key is
-   derived from the service secret, so a database write alone cannot forge
-   it. A record that fails is isolated and can only be deleted.
-3. The real service must keep that key in a managed key store, never in the
-   database or the code; give each signature a key version; and have a
-   tested way to change keys and re-sign.
-4. A keyed signature does not stop an old, validly signed record being put
+   pass. Now: each record carries a keyed signature (HMAC-SHA-256, marked
+   with its key version) over the athlete, the origin, the start date and
+   the programme text. The key is derived from the service secret, so a
+   database write alone cannot forge it. There is no unsigned mode: the
+   record store will not start without a key. A record that fails is
+   isolated and can only be deleted.
+3. Nothing may be signed automatically. Now: a record is signed at the
+   moment the athlete accepts, and nowhere else in normal running. Start-up
+   signs nothing and recreates nothing. A record with no signature, an older
+   plain checksum, or a signature that does not match is refused, and stays
+   refused across restarts. (Found in cross-audit on 28 December 2026:
+   start-up used to sign anything that looked like an older record, so an
+   altered record became "verified" after a restart. Tested now on a
+   database file, through one and two restarts.)
+4. Records made before signing existed may be signed only by an explicit,
+   one-off operator step. Now: the operator takes a fingerprint of the exact
+   unsigned records from a copy they trust and passes it in. The step signs
+   only if the database still holds exactly those records, runs at most once,
+   refuses a database that already holds signed records, refuses if its own
+   record of an earlier run has been altered, and never signs a record that
+   fails its other checks. In production this step must also be logged
+   outside the database and approved by a second person.
+5. The real service must keep the key in a managed key store, never in the
+   database or the code, and have a tested way to change keys and re-sign.
+6. A keyed signature does not stop an old, validly signed record being put
    back. The real service must add a version counter per record and an
    append-only log held separately from the main database.
-5. The same applies to programmes while a link is live: they must be
+7. The same applies to programmes while a link is live: they must be
    protected to the same standard before release. Now: live programmes are
    checked by a plain digest only.
 

@@ -20,10 +20,28 @@ export const WITHDRAW_SCOPES=['results','completions'];
 // Things this service has no route to share with a coach at all.
 export const NEVER_SHARED=['individual sets','daily readiness answers','pain or health answers','heart rate or HRV','notes','photos','food log'];
 
-// recordKey: a secret held by the service. With it a kept record is signed,
-// so rewriting the database text and its stored digest together no longer
-// passes. Without it (a bare test harness) the plain digest is used.
-export function createCoachRetention({db,now,q,atomic,valid,uuid,date,historyScope,remember,audit,adultAccount,requireAdult,activeAt,recordKey=null,consent=null}){
+// recordKey: a secret held by the service, required. Every kept record is
+// signed with it, so rewriting the database text and its stored digest
+// together does not pass. There is no unsigned mode.
+//
+// A record is trusted only if its own signature verifies. Nothing is ever
+// signed again at start-up: a record with no signature, an older plain
+// digest, or a signature that does not match is damaged, and stays damaged
+// across restarts.
+//
+// upgradeLegacyRecords: an explicit, one-off operator step for a database
+// made before signing existed. It is off unless asked for. To ask, the
+// operator passes the fingerprint of the exact unsigned records they mean to
+// sign, taken beforehand from a copy they trust (legacyRecords()). The
+// upgrade signs only if the database still holds exactly those records, runs
+// at most once per database, refuses if the database already holds signed
+// records or a record of an earlier upgrade, and signs only records that
+// still pass every other check. A record altered after the fingerprint was
+// taken changes the fingerprint, so nothing is signed.
+export const SIGNATURE_TAG='k1:';
+export const LEGACY_UPGRADE='retained-records-k1';
+export function createCoachRetention({db,now,q,atomic,valid,uuid,date,historyScope,remember,audit,adultAccount,requireAdult,activeAt,recordKey=null,consent=null,upgradeLegacyRecords=null}){
+ if(!(recordKey instanceof Uint8Array)||recordKey.length<32)throw Error('Kept programme records need a signing key of at least 32 bytes');
  db.exec(`
  CREATE TABLE IF NOT EXISTS athlete_retained_plans(id TEXT PRIMARY KEY,athlete TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,scope TEXT NOT NULL,origin TEXT NOT NULL UNIQUE,accepted INTEGER NOT NULL,effective TEXT NOT NULL,ended INTEGER,reason TEXT,source TEXT NOT NULL,digest TEXT NOT NULL,plan_json TEXT NOT NULL,continued_from TEXT,continued_at INTEGER,record_digest TEXT,continued_until TEXT);
  CREATE INDEX IF NOT EXISTS athlete_retained_plans_owner ON athlete_retained_plans(athlete,ended);
@@ -33,7 +51,8 @@ export function createCoachRetention({db,now,q,atomic,valid,uuid,date,historySco
  // whole-record digest column yet.
  for(const column of ['record_digest','continued_until'])if(!q("SELECT 1 FROM pragma_table_info('athlete_retained_plans') WHERE name=?").get(column))db.exec('ALTER TABLE athlete_retained_plans ADD COLUMN '+column+' TEXT');
  // The signature binds the text to its owner, its origin and its start date.
- const seal=row=>recordKey?createHmac('sha256',recordKey).update([row.athlete,row.origin,row.effective,row.plan_json].join('\n')).digest('hex'):sha(row.plan_json);
+ const seal=row=>SIGNATURE_TAG+createHmac('sha256',recordKey).update([row.athlete,row.origin,row.effective,row.plan_json].join('\n')).digest('hex');
+ const signed=row=>typeof row.record_digest==='string'&&row.record_digest.startsWith(SIGNATURE_TAG);
  const today=()=>new Date(now()).toISOString().slice(0,10);
  const own=(b,keys)=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).sort().join(',')===[...keys].sort().join(',');
  const corrupt=()=>valid(false,409,'This kept programme failed its integrity check and cannot be opened or used');
@@ -61,16 +80,42 @@ export function createCoachRetention({db,now,q,atomic,valid,uuid,date,historySco
   q('INSERT OR IGNORE INTO athlete_retained_plans(id,athlete,scope,origin,accepted,effective,ended,reason,source,digest,plan_json,continued_from,continued_at,record_digest) VALUES(?,?,?,?,?,?,NULL,NULL,?,?,?,NULL,NULL,?)').run(randomUUID(),athlete,historyScope(a.team,athlete,true),assignment,a.accepted,a.effective,stored.source,plan.manifestSha256||sha(stored.plan_json),stored.plan_json,seal({athlete,origin:assignment,effective:a.effective,plan_json:stored.plan_json}));
   return true;
  };
- // Accepted before this record existed: copy once. Pending rows are skipped.
- for(const a of q('SELECT a.id,a.athlete FROM coach_assignments a LEFT JOIN athlete_retained_plans r ON r.origin=a.id WHERE a.accepted IS NOT NULL AND r.id IS NULL').all())capture(a.athlete,a.id);
- // Rows from before the whole-record digest: sealed only if they still
- // pass every other check (and still match the live assignment, if any).
- // Also rows sealed with the earlier plain digest, once a key is in use.
- for(const row of q('SELECT * FROM athlete_retained_plans').all()){
-  const sealed=seal(row);if(row.record_digest===sealed||(row.record_digest!==null&&row.record_digest!==sha(row.plan_json)))continue;
-  const live=q('SELECT plan_json FROM coach_assignment_plans WHERE assignment=?').get(row.origin);
-  try{if(live&&live.plan_json!==row.plan_json)continue;parse({...row,record_digest:sealed});q('UPDATE athlete_retained_plans SET record_digest=? WHERE id=?').run(sealed,row.id);}catch{}
- }
+ // A kept record is made at the moment of acceptance and nowhere else in
+ // normal running. A missing one is never quietly recreated at start-up.
+ // Records from before signing are NOT signed here. See upgradeLegacyRecords above.
+ db.exec('CREATE TABLE IF NOT EXISTS coach_record_upgrades(name TEXT PRIMARY KEY,done INTEGER NOT NULL,signed INTEGER NOT NULL,refused INTEGER NOT NULL,mark TEXT NOT NULL)');
+ const markOf=u=>createHmac('sha256',recordKey).update(['record-upgrade',u.name,u.done,u.signed,u.refused].join('\n')).digest('hex');
+ // The unsigned records in this database, and one fingerprint for the whole set.
+ const legacyForm=row=>row.record_digest===null||row.record_digest===sha(row.plan_json);
+ const unsigned=()=>{
+  const kept=q('SELECT * FROM athlete_retained_plans').all().filter(legacyForm);
+  // Accepted before kept records existed at all: copied from the live programme by the upgrade.
+  const missing=q('SELECT a.id,a.athlete,p.plan_json FROM coach_assignments a JOIN coach_assignment_plans p ON p.assignment=a.id LEFT JOIN athlete_retained_plans r ON r.origin=a.id WHERE a.accepted IS NOT NULL AND r.id IS NULL').all();
+  const lines=[...kept.map(r=>['kept',r.id,r.athlete,r.origin,r.effective,sha(r.plan_json)].join(':')),...missing.map(a=>['copy',a.id,a.athlete,sha(a.plan_json)].join(':'))].sort();
+  return {kept,missing,count:lines.length,manifest:sha(lines.join('\n'))};
+ };
+ const legacyRecords=()=>{const u=unsigned();return {count:u.count,manifest:u.manifest};};
+ const asked=upgradeLegacyRecords!==null&&upgradeLegacyRecords!==undefined&&upgradeLegacyRecords!==false;
+ let legacyUpgrade={asked,ran:false,reason:'not-asked',signed:0,refused:0};
+ if(asked)legacyUpgrade=atomic(()=>{
+  const result=reason=>({asked:true,ran:false,reason,signed:0,refused:0});
+  if(typeof upgradeLegacyRecords!=='string'||!/^[0-9a-f]{64}$/.test(upgradeLegacyRecords))return result('fingerprint-required');
+  const prior=q('SELECT * FROM coach_record_upgrades WHERE name=?').get(LEGACY_UPGRADE);
+  if(prior)return result(prior.mark===markOf(prior)?'already-done':'earlier-upgrade-record-altered');
+  // A database that has already run with signing is not a legacy database.
+  if(q('SELECT * FROM athlete_retained_plans').all().some(signed))return result('database-already-holds-signed-records');
+  const found=unsigned();
+  if(found.manifest!==upgradeLegacyRecords)return result('records-do-not-match-the-fingerprint');
+  let done=0,refused=0;
+  for(const a of found.missing)if(capture(a.athlete,a.id))done++;else refused++;
+  for(const row of found.kept){
+   const live=q('SELECT plan_json FROM coach_assignment_plans WHERE assignment=?').get(row.origin);
+   try{if(live&&live.plan_json!==row.plan_json)throw Error('differs from the live programme');const signature=seal(row);parse({...row,record_digest:signature});q('UPDATE athlete_retained_plans SET record_digest=? WHERE id=?').run(signature,row.id);done++;}catch{refused++;}
+  }
+  const entry={name:LEGACY_UPGRADE,done:now(),signed:done,refused};
+  q('INSERT INTO coach_record_upgrades(name,done,signed,refused,mark) VALUES(?,?,?,?,?)').run(entry.name,entry.done,entry.signed,entry.refused,markOf(entry));
+  return {asked:true,ran:true,reason:'done',signed:done,refused};
+ });
  // Former relationships are remembered on their own, so they stay visible
  // with no kept programme, and after the last kept copy is deleted.
  db.exec(`
@@ -264,5 +309,5 @@ export function createCoachRetention({db,now,q,atomic,valid,uuid,date,historySco
    });
   }
  };
- return {capture,end,settle,handlers};
+ return {capture,end,settle,handlers,legacyUpgrade,legacyRecords};
 }
