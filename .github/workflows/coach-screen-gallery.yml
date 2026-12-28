@@ -11,7 +11,12 @@ permissions:
 jobs:
   gallery:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Each width is disjoint; all four jobs must pass all themes and scales.
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [320, 375, 390, 430]
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,11 +37,11 @@ jobs:
           COACH_GALLERY_OUT="$RUNNER_TEMP/coach-gallery" npx vite preview --config coach-gallery-dev/vite.config.js --host 127.0.0.1 --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/index.html >/dev/null && break; sleep 1; done
           cp coach-gallery-dev/capture.mjs "$RUNNER_TEMP/gallery-tools/capture.mjs"
-          cd "$RUNNER_TEMP/gallery-tools" && GALLERY_LOG_SHEETS=1 node capture.mjs http://127.0.0.1:4173/index.html "$RUNNER_TEMP/coach-screens"
+          cd "$RUNNER_TEMP/gallery-tools" && GALLERY_WIDTH=${{ matrix.width }} GALLERY_LOG_SHEETS=1 node capture.mjs http://127.0.0.1:4173/index.html "$RUNNER_TEMP/coach-screens"
       - name: Keep the pictures and the measurements
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach-screens
+          name: coach-screens-${{ matrix.width }}
           path: ${{ runner.temp }}/coach-screens/
           retention-days: 7

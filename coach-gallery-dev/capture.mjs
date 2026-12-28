@@ -9,7 +9,9 @@ import {join} from 'node:path';
 const [base,out]=process.argv.slice(2);
 if(!base||!out){console.error('usage: node capture.mjs <gallery url> <output folder>');process.exit(2);}
 mkdirSync(join(out,'full'),{recursive:true});mkdirSync(join(out,'sheets'),{recursive:true});
-const WIDTHS=[320,375,390,430],THEMES=['dark','light'],ZOOMS=['1','1.32'];
+const ALL_WIDTHS=[320,375,390,430],selectedWidth=process.env.GALLERY_WIDTH;
+if(selectedWidth&&!ALL_WIDTHS.includes(Number(selectedWidth)))throw Error('Invalid gallery width');
+const WIDTHS=selectedWidth?[Number(selectedWidth)]:ALL_WIDTHS,THEMES=['dark','light'],ZOOMS=['1','1.32'];
 // The pictures a reviewer reads first: the hardest case, and an ordinary one.
 const REVIEW=[{width:320,theme:'dark',zoom:'1.32',perSheet:4,only:null},{width:390,theme:'light',zoom:'1',perSheet:3,only:['sharing','kept-clash','progress','mode-athlete']}];
 const browser=await chromium.launch({headless:true,...(existsSync('/usr/bin/google-chrome')?{executablePath:'/usr/bin/google-chrome'}:{})});
@@ -38,13 +40,14 @@ const first=await browser.newPage();await first.goto(base+'?scene=');const SCENE
 const shots={};
 for(const [scene,{title,steps}] of Object.entries(SCENES))for(const width of WIDTHS)for(const theme of THEMES)for(const zoom of ZOOMS){
  const ctx=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,colorScheme:theme,reducedMotion:'reduce',timezoneId:'Europe/London'});
- const page=await ctx.newPage(),id=`${scene}-${width}-${theme}-${zoom==='1'?'normal':'largest'}`;
+ const page=await ctx.newPage();page.setDefaultTimeout(15000);const id=`${scene}-${width}-${theme}-${zoom==='1'?'normal':'largest'}`;
  page.on('console',m=>{if(m.type()==='error')report.consoleErrors.push({id,text:m.text().slice(0,200)});});page.on('pageerror',e=>report.consoleErrors.push({id,text:String(e).slice(0,200)}));
  try{
   await page.goto(`${base}?scene=${scene}&theme=${theme}&zoom=${zoom}`,{waitUntil:'load'});
   for(const [kind,target,value] of steps){
    if(kind==='click')await page.getByRole('button',{name:target,exact:true}).first().click();
    else if(kind==='wait')await page.getByRole('button',{name:target,exact:true}).first().waitFor();
+   else if(kind==='waitText')await page.getByText(target,{exact:true}).first().waitFor();
    else if(kind==='fill')await page.getByLabel(target).fill(value);
    else if(kind==='check')await page.getByLabel(new RegExp(target)).check();
    else if(kind==='select')await page.getByLabel(target,{exact:true}).selectOption(value);
@@ -55,13 +58,15 @@ for(const [scene,{title,steps}] of Object.entries(SCENES))for(const width of WID
   for(const f of found)report.problems.push({id,scene,width,theme,zoom,...f});
   const file=join(out,'full',id+'.png');await page.screenshot({path:file,fullPage:true,animations:'disabled'});
   shots[id]={file,height,width,title};report.captured++;(report.scenes[scene]??={title,heights:{}}).heights[`${width}-${zoom}`]=height;
- }catch(e){report.problems.push({id,scene,width,theme,zoom,kind:'could-not-capture',text:String(e).slice(0,300)});}
+ }catch(e){const failure={id,scene,width,theme,zoom,kind:'could-not-capture',text:String(e).slice(0,300)};report.problems.push(failure);console.log(JSON.stringify(failure));}
  await ctx.close();
+ console.log(JSON.stringify({checked:id,captured:report.captured,problems:report.problems.length,consoleErrors:report.consoleErrors.length}));
 }
 // Review sheets: tall pages are cut into columns no taller than 1,500 px so
 // the text stays readable, three columns to a sheet, each labelled.
 const sheetPage=await browser.newPage({viewport:{width:1200,height:900},deviceScaleFactor:1});
 for(const pick of REVIEW){
+ if(!WIDTHS.includes(pick.width))continue;
  const label=`${pick.width}-${pick.theme}-${pick.zoom==='1'?'normal':'largest'}`,columns=[];
  for(const scene of Object.keys(SCENES)){if(pick.only&&!pick.only.includes(scene))continue;const s=shots[`${scene}-${label}`];if(!s)continue;const data=readFileSync(s.file).toString('base64'),parts=Math.ceil(s.height/1500);
   for(let i=0;i<parts;i++)columns.push({title:`${scene}${parts>1?` (${i+1}/${parts})`:''}`,data,offset:i*1500,height:Math.min(1500,s.height-i*1500),width:s.width});}
@@ -75,7 +80,7 @@ for(const pick of REVIEW){
 }
 await browser.close();
 const kinds={};for(const p of report.problems)kinds[p.kind]=(kinds[p.kind]||0)+1;
-report.summary={scenes:Object.keys(SCENES).length,expected:Object.keys(SCENES).length*WIDTHS.length*THEMES.length*ZOOMS.length,captured:report.captured,problems:report.problems.length,byKind:kinds,consoleErrors:report.consoleErrors.length};
+report.summary={widths:WIDTHS,scenes:Object.keys(SCENES).length,expected:Object.keys(SCENES).length*WIDTHS.length*THEMES.length*ZOOMS.length,captured:report.captured,problems:report.problems.length,byKind:kinds,consoleErrors:report.consoleErrors.length};
 writeFileSync(join(out,'report.json'),JSON.stringify(report,null,1));
 console.log(JSON.stringify(report.summary));
 for(const p of report.problems.slice(0,40))console.log(JSON.stringify(p));
