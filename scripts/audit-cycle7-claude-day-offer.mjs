@@ -1,0 +1,127 @@
+// Claude, Cycle 7. Audit of the app's optional "try another gym day" offer (alternativeGymDay).
+// Invented athletes only. Changes no programme. Not imported by the app.
+//
+// For every programme in three grids it asks the app's own function for its offer, then RE-MEASURES the two
+// programmes with separate code written here, and checks that:
+//   - nothing the offer calls protected falls in any normal week (loaded leg, pressing, trunk sets, explosive reps);
+//   - there is no extra hard gym visit, the low-stress day is kept, and every session fits its time;
+//   - every loss this script can find is one the offer states, with the same numbers (undisclosed must be 0);
+//   - every gain the offer states is real.
+// It also counts a stricter thing the screen does not show: one exercise area going down inside a group whose
+// total did not (for example arm sets down while shoulder sets go up).
+//
+// Run: node scripts/audit-cycle7-claude-day-offer.mjs [out.json]      (ENGINE_ROOT=<repo> to read another tree)
+import {pathToFileURL} from 'node:url';
+import {writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {execFileSync} from 'node:child_process';
+const root=resolve(process.env.ENGINE_ROOT||new URL('..',import.meta.url).pathname);
+const at=f=>import(pathToFileURL(root+'/src/'+f));
+const {createAdaptivePrescription:make}=await at('adaptive-prescription-core.js');
+const {WEEKDAYS,heavySportWindow}=await at('adaptive-schedule.js');
+const {alternativeGymDay,alternativeFighterDay}=await at('adaptive-availability-option.js');
+const KITS={'full gym':['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'],'dumbbells and bench':['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready']};
+const SPARRING={'one hard':[{thu:'hard'},{thu:90}],'two hard':[{tue:'hard',thu:'hard'},{tue:90,thu:90}],'two hard + moderate':[{tue:'hard',thu:'hard',sat:'moderate'},{tue:90,thu:90,sat:60}]};
+const GRIDS={
+ 'main (576)':{layouts:[['mon','wed','sat'],['mon','wed','fri','sat'],['mon','tue','thu','sat'],['mon','tue','wed','thu','fri','sat']],combats:SPARRING},
+ 'two gym days (576)':{layouts:[['mon','sat'],['mon','fri'],['wed','sat'],['mon','wed']],combats:SPARRING},
+ 'congested fighters (768)':{layouts:[['mon','wed','sat'],['mon','wed','fri'],['wed','fri','sun'],['mon','wed','fri','sat']],combats:{
+  'two hard, moderate, two light':[{mon:'light',tue:'hard',wed:'light',thu:'hard',sat:'moderate'},{mon:45,tue:90,wed:45,thu:90,sat:60}],
+  'three hard':[{mon:'hard',wed:'hard',fri:'hard'},{mon:90,wed:90,fri:90}],
+  'hard Tue Thu Sat':[{tue:'hard',thu:'hard',sat:'hard'},{tue:90,thu:90,sat:90}],
+  'two hard, two moderate':[{mon:'moderate',tue:'hard',thu:'hard',sat:'moderate'},{mon:60,tue:90,thu:90,sat:60}]}}
+};
+// ---- separate measuring code (deliberately not shared with the app) ----
+const NOLOAD=['pushup','knee-pushup','lunge','ring-row','pullup','bodyweight-squat','unloaded-hip-hinge'];
+const add=(xs,f)=>xs.reduce((n,x)=>n+f(x),0),idx=d=>WEEKDAYS.indexOf(d);
+const group=b=>{
+ if(b.kind==='strength'){const bar=!b.unloaded&&!NOLOAD.includes(b.id);if(b.pattern==='pull')return 'pull';if(!bar)return 'bodyweight';return b.pattern==='push'?'press':['squat','hinge'].includes(b.pattern)?'leg':'other strength';}
+ if(b.pattern==='trunk')return 'trunk';
+ if(b.kind==='hold')return 'neck';
+ if(b.kind==='accessory')return 'accessory';
+ if(b.kind==='power')return b.techniqueOnly?'practice':'power';
+ if(b.kind==='aerobic')return 'aerobic';
+ if(b.kind==='interval')return 'intervals';
+ if(b.kind==='mobility')return 'mobility';
+ return 'unknown:'+b.kind+'/'+b.pattern;
+};
+const amount=b=>{const g=group(b);return g==='power'?b.sets*b.reps[1]*(b.unilateral?2:1):['aerobic','intervals','mobility'].includes(g)?b.minutes||0:b.sets||0;};
+const weekOf=(w,hard,combat)=>{
+ const groups={},fine={};
+ for(const s of w.sessions)for(const b of s.blocks){const g=group(b);groups[g]=(groups[g]||0)+amount(b);const f=g+' · '+(b.kind==='accessory'||b.kind==='hold'?b.pattern:b.id);fine[f]=(fine[f]||0)+amount(b);}
+ groups.easy=w.sessions.filter(s=>s.stress==='easy').length;
+ return {groups,fine,
+  dayBefore:add(w.sessions.filter(s=>hard.some(h=>(idx(h)-idx(s.day)+7)%7===1)),s=>add(s.blocks.filter(b=>group(b)==='leg'),b=>b.sets)),
+  hardVisits:w.sessions.filter(s=>s.stress==='hard').length,
+  quietDay:WEEKDAYS.some(d=>!['hard','moderate'].includes(combat[d]||'none')&&(!w.sessions.some(s=>s.day===d)||w.sessions.find(s=>s.day===d).stress==='easy'))};
+};
+const next1=(a,b)=>[0,1,6].includes(Math.abs(idx(a)-idx(b)));
+const rulesHold=(p,hard)=>p.weeks.every(w=>w.sessions.every(s=>s.plannedMinutes<=s.minutes&&s.blocks.every(b=>(b.loadingIntent!=='primary-strength'||heavySportWindow(p.profile,s.day))&&(b.kind!=='power'||w.phase!=='recovery'&&!hard.some(h=>next1(h,s.day))))));
+const PROTECTED=['leg','press','trunk','power'];
+const out={};
+for(const [gridName,{layouts,combats}] of Object.entries(GRIDS)){
+ const G=out[gridName]={programmes:0,errors:0,byCombat:{}};
+ for(const [combatName,[combat,combatMinutes]] of Object.entries(combats)){
+  const hard=Object.keys(combat).filter(d=>combat[d]==='hard');
+  const g=G.byCombat[combatName]={programmes:0,withLegWorkTheDayBeforeSparring:0,legSetsTheDayBefore:0,offered:0,offeredNothingLost:0,offeredWithAStatedLoss:0,clearsTheDayBeforeEveryWeek:0,legSetsTheDayBeforeAfterOffers:0,
+   workingSetsGained:0,explosiveRepsGained:0,statedLosses:{},statedGains:{},moves:{},
+   checks:{protectedWorkFell:0,extraHardVisit:0,quietDayLost:0,rulesBroken:0,lossNotStated:0,statedNumbersWrong:0,gainNotReal:0,unknownBlocks:0,placementWrong:0,originalChanged:0},
+   notShownOnScreen:{oneAreaDownInsideAGroupThatDidNotFall:0,examples:[]},
+   olderOffer:{offered:0,newOfferAlso:0,newOfferNot:0},
+   ifTheDayAfterSparringWereAllowed:{offered:0,legSetsTheDayBeforeAfterOffers:0},
+   leftOutBecauseSomethingWouldGoDown:{programmes:0,whatWouldGoDown:{}},
+   whenTheFirstDayIsRefused:{asked:0,anotherDayOffered:0,sameDayOfferedAgain:0}};
+  for(const [kit,equipment] of Object.entries(KITS))for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90]){
+   const raw={id:'q',version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority,experience,equipment,combat,combatMinutes};
+   G.programmes++;g.programmes++;
+   let base;try{base=make(raw);}catch{G.errors++;continue;}
+   const frozen=JSON.stringify(base),normal=p=>p.weeks.filter(w=>w.phase!=='recovery');
+   const old=normal(base).map(w=>weekOf(w,hard,combat)),there=add(old,w=>w.dayBefore);
+   if(there)g.withLegWorkTheDayBeforeSparring++;g.legSetsTheDayBefore+=there;
+   const offer=alternativeGymDay(raw,base);
+   if(JSON.stringify(base)!==frozen)g.checks.originalChanged++;
+   const wide=alternativeGymDay(raw,base,{targets:'after'});
+   if(wide){const w=g.ifTheDayAfterSparringWereAllowed;w.offered++;w.legSetsTheDayBeforeAfterOffers+=wide.placement.after;}else g.ifTheDayAfterSparringWereAllowed.legSetsTheDayBeforeAfterOffers+=there;
+   if(!offer){const lossy=alternativeGymDay(raw,base,{losses:'stated'});if(lossy){const L=g.leftOutBecauseSomethingWouldGoDown;L.programmes++;for(const x of lossy.losses)L.whatWouldGoDown[x.label]=(L.whatWouldGoDown[x.label]||0)+1;}}
+   if(offer){const R=g.whenTheFirstDayIsRefused,second=alternativeGymDay(raw,base,{exclude:[offer.to]});R.asked++;if(second){R.anotherDayOffered++;if(second.to===offer.to)R.sameDayOfferedAgain++;}}
+   let older=null;try{older=alternativeFighterDay(raw,base);}catch{}
+   if(older){g.olderOffer.offered++;g.olderOffer[offer?'newOfferAlso':'newOfferNot']++;}
+   if(!offer){g.legSetsTheDayBeforeAfterOffers+=there;continue;}
+   g.offered++;g[offer.nothingLost&&!offer.losses.length?'offeredNothingLost':'offeredWithAStatedLoss']++;
+   const move=offer.from+' to '+offer.to;g.moves[move]=(g.moves[move]||0)+1;
+   const plan=make({...raw,days:offer.days,minutes:offer.minutes}),now=normal(plan).map(w=>weekOf(w,hard,combat));
+   const C=g.checks;
+   if(!rulesHold(plan,hard))C.rulesBroken++;
+   if(now.some((w,i)=>PROTECTED.some(k=>(w.groups[k]||0)<(old[i].groups[k]||0))))C.protectedWorkFell++;
+   if(now.some((w,i)=>w.hardVisits>old[i].hardVisits))C.extraHardVisit++;
+   if(now.some((w,i)=>old[i].quietDay&&!w.quietDay))C.quietDayLost++;
+   const names=new Set([...old,...now].flatMap(w=>Object.keys(w.groups)));
+   if([...names].some(n=>n.startsWith('unknown')||n==='other strength'))C.unknownBlocks++;
+   for(const k of names){
+    const was=add(old,w=>w.groups[k]||0),is=add(now,w=>w.groups[k]||0),down=now.filter((w,i)=>(w.groups[k]||0)<(old[i].groups[k]||0)).length;
+    const lost=offer.losses.find(x=>x.key===k),won=offer.gains.find(x=>x.key===k);
+    if(down&&!lost)C.lossNotStated++;
+    if(lost&&(lost.before!==was||lost.after!==is||lost.weeks!==down))C.statedNumbersWrong++;
+    if(won&&(won.before!==was||won.after!==is||is<=was||down))C.gainNotReal++;
+   }
+   for(const x of offer.losses)g.statedLosses[x.label]=(g.statedLosses[x.label]||0)+1;
+   for(const x of offer.gains)g.statedGains[x.label]=(g.statedGains[x.label]||0)+1;
+   const after=add(now,w=>w.dayBefore);
+   if(offer.placement.before!==there||offer.placement.after!==after)C.placementWrong++;
+   g.legSetsTheDayBeforeAfterOffers+=after;if(after===0&&there>0)g.clearsTheDayBeforeEveryWeek++;
+   g.workingSetsGained+=add(['leg','press','pull'],k=>add(now,w=>w.groups[k]||0)-add(old,w=>w.groups[k]||0));
+   g.explosiveRepsGained+=add(now,w=>w.groups.power||0)-add(old,w=>w.groups.power||0);
+   const stated=new Set(offer.losses.map(x=>x.key)),fineDown=[...new Set(old.flatMap(w=>Object.keys(w.fine)))].filter(f=>!stated.has(f.split(' · ')[0])&&now.some((w,i)=>(w.fine[f]||0)<(old[i].fine[f]||0)));
+   // An exercise swapped for another of the same group is not a loss; only count areas (smaller-muscle and hold work).
+   const areas=fineDown.filter(f=>['accessory','neck','trunk'].includes(f.split(' · ')[0])&&!/ · (?!legs|shoulders|chest|arms|neck|trunk)/.test(f));
+   if(areas.length){g.notShownOnScreen.oneAreaDownInsideAGroupThatDidNotFall++;if(g.notShownOnScreen.examples.length<3)g.notShownOnScreen.examples.push({kit,days:days.join('+'),priority,experience,minutes,move,areas});}
+  }
+ }
+ const T=G.total={programmes:0,withLegWorkTheDayBeforeSparring:0,legSetsTheDayBefore:0,offered:0,offeredNothingLost:0,offeredWithAStatedLoss:0,clearsTheDayBeforeEveryWeek:0,legSetsTheDayBeforeAfterOffers:0,workingSetsGained:0,explosiveRepsGained:0};
+ for(const g of Object.values(G.byCombat))for(const k of Object.keys(T))T[k]+=g[k];
+ T.checksFailed=add(Object.values(G.byCombat),g=>add(Object.values(g.checks),n=>n));
+}
+const git=(...a)=>{try{return execFileSync('git',['-C',root,...a],{encoding:'utf8'}).trim();}catch{return null;}};
+const result={note:'Claude Cycle 7 audit of the optional gym-day offer. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),grids:out};
+if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(result,null,1));
+for(const [n,G] of Object.entries(out))console.log(n,JSON.stringify(G.total));
