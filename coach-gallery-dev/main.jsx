@@ -60,7 +60,7 @@ export const SCENES={
 // Phone storage is held in memory and thrown away with the page.
 const LIVE={
  'live-athlete':['Whole page, athlete: display name, programme in use, a proposal, history and food sharing open','athlete',{athleteProfile:{age:30,experience:'some'}},[['wait','REFRESH ACCESS'],['wait','LEAVE TEAM…'],['click','VIEW CHANGE HISTORY'],['click','NUTRITION PREVIEW (DEV)']]],
- 'live-coach-author':['Whole page, coach: roster, programme builder, athlete history and food targets open','coach',{entryRole:'coach'},[['wait','REFRESH ACCESS'],['click','Fictional Fight Team'],['click','ASSIGN PROGRAMME'],['click','VIEW CHANGE HISTORY'],['click','NUTRITION PREVIEW (DEV)']]],
+ 'live-coach-author':['Whole page, coach: roster, programme builder, athlete history and food targets open','coach',{entryRole:'coach'},[['wait','REFRESH ACCESS'],['click','Fictional Fight Team'],['click','ASSIGN PROGRAMME'],['click','DESIGN PERSONALISED PROGRAMME'],['click','VIEW CHANGE HISTORY'],['click','NUTRITION PREVIEW (DEV)']]],
  'live-coach-week':['Whole page, coach: one athlete’s week open','coach',{entryRole:'coach'},[['wait','REFRESH ACCESS'],['click','Fictional Fight Team'],['click','VIEW ATHLETE WEEK']]]
 };
 const signedIn=async(role,settings)=>{
