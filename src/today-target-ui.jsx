@@ -2,7 +2,7 @@
 // is that number, what to do when there is none, and the athlete's own
 // choice of which target the food log counts against. See today-target.js.
 import React,{useEffect,useRef,useState} from 'react';
-import {C,Btn,Card,Lab,Note,bdy} from './ui.jsx';
+import {C,Btn,Card,Lab,Note} from './ui.jsx';
 import {todayTargetView} from './today-target.js';
 import {CHECK_TIMEOUT_MS,withTimeout,clockTime} from './coach-freshness.js';
 import {useExternalGuidanceForDay} from './nutrition-guidance-ui.jsx';
@@ -64,7 +64,6 @@ export function useCoachFoodTargets(controller,day,{freshMs=COACH_TARGET_FRESH_M
  return state;
 }
 
-const pick={...bdy,display:'flex',alignItems:'flex-start',gap:8,minHeight:44,marginTop:6,overflowWrap:'anywhere'};
 // What the card needs, worked out once so the food log below can use the same answer.
 export function useTodayTarget({trainingType,type,target,goal,kg,blockedBy=[],age,today,guidanceBlocked=false,coachController=null,coachFreshness}){
  const coach=useCoachFoodTargets(coachController,today,coachFreshness),{choice,choose}=useFoodTargetChoice();
@@ -98,11 +97,11 @@ export function TodayTargetView({view:v,choose,onSetup}){
    <Note>From your coach at {c.team}, for a {c.dayType}. You accepted it; it applies from {c.effective}.</Note>
   </section>)}
   {v.checkedAt?<Note>Coach targets checked at {clockTime(v.checkedAt)}.</Note>:null}
-  {v.options.length?<fieldset style={{border:'1px solid '+C.line,borderRadius:8,padding:10,marginTop:10,minWidth:0}}>
-   <legend style={{...bdy,color:C.chalk,padding:'0 4px'}}>Count my food log against</legend>
-   {v.options.map(o=><label key={o.value} style={pick}><input type="radio" name="food-target-choice" checked={o.chosen} onChange={()=>choose(o.value==='own'?{source:'own'}:{source:'coach',team:o.value})}/><span>{o.label}</span></label>)}
+  {v.options.length?<div role="group" aria-label="Count my food log against" style={{borderTop:'1px solid '+C.line,marginTop:10,paddingTop:8}}>
+   <Lab>Count my food log against</Lab>
+   {v.options.map(o=><Btn key={o.value} fill={o.chosen} pressed={o.chosen} s={{width:'100%',marginTop:6}} on={()=>choose(o.value==='own'?{source:'own'}:{source:'coach',team:o.value})}>{o.label}</Btn>)}
    <Note>This is your choice. The app never changes it for you, and what you have already logged is never altered.</Note>
-  </fieldset>:null}
+  </div>:null}
   {v.notices.map(n=><Note key={n} c={C.warn}>{n}</Note>)}
   <Note>{v.counted}</Note>
  </Card>;

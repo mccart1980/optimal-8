@@ -113,14 +113,14 @@ it('the food log counts against the coach’s target only after the athlete choo
  await screen.findByRole('region',{name:'Coach food target from Fictional Fight Team'});
  // A coach target on screen changes nothing by itself, however many times it is re-checked.
  expect(screen.getByTestId('log').textContent).toBe('own:3100');
- expect(screen.getByRole('radio',{name:'My own target'}).checked).toBe(true);
+ expect(screen.getByRole('button',{name:'My own target'}).getAttribute('aria-pressed')).toBe('true');
  await waitFor(()=>expect(controller.coachNutritionMine.mock.calls.length).toBeGreaterThan(2),{timeout:4000});
  expect(screen.getByTestId('log').textContent).toBe('own:3100');
- fireEvent.click(screen.getByRole('radio',{name:'My coach’s target at Fictional Fight Team'}));
+ fireEvent.click(screen.getByRole('button',{name:'My coach’s target at Fictional Fight Team'}));
  await logSays('coach:2500');
  expect(screen.getByText('The food log below counts against your coach’s target at Fictional Fight Team. You chose this, and you can change it back here at any time.')).toBeTruthy();
  expect(screen.getByText('This is your choice. The app never changes it for you, and what you have already logged is never altered.')).toBeTruthy();
- fireEvent.click(screen.getByRole('radio',{name:'My own target'}));
+ fireEvent.click(screen.getByRole('button',{name:'My own target'}));
  await logSays('own:3100');
  expect(screen.getByText('The food log below counts against your own target.')).toBeTruthy();
 });
@@ -129,12 +129,12 @@ it('a chosen coach target that can no longer be confirmed hands the log back to 
  let mode='shared';
  const controller={coachNutritionMine:vi.fn(()=>mode==='silent'?new Promise(()=>{}):Promise.resolve(mode==='withdrawn'?answer({teams:[]}):answer())),coachNutritionDay:vi.fn(async()=>dayTarget)};
  render(section({coachController:controller,coachFreshness:QUICK}));
- fireEvent.click(await screen.findByRole('radio',{name:'My coach’s target at Fictional Fight Team'}));
+ fireEvent.click(await screen.findByRole('button',{name:'My coach’s target at Fictional Fight Team'}));
  await logSays('coach:2500');
  mode='withdrawn';
  await logSays('own:3100');
  expect(screen.getByText('You chose your coach’s target, but that coach no longer shares a food target with you. The log is counting against your own target until it can be confirmed.')).toBeTruthy();
- expect(screen.getByRole('radio',{name:'My coach’s target (not available right now)'}).checked).toBe(true);
+ expect(screen.getByRole('button',{name:'My coach’s target (not available right now)'}).getAttribute('aria-pressed')).toBe('true');
  mode='shared';
  await logSays('coach:2500');
  mode='silent';
