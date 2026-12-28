@@ -12,6 +12,7 @@ const j2={...base,experience:'experienced',priority:'strength',days:['mon','tue'
 const j3={...base,experience:'some',priority:'power',days:['mon','wed','fri'],minutes:60,equipment:full,combat:{thu:'hard',tue:'moderate',sat:'light'},combatMinutes:{thu:60,tue:30,sat:30}};
 const j4={...base,experience:'experienced',priority:'power',days:['mon','wed','sat'],minutes:{mon:45,wed:60,sat:60},equipment:full,combat:{tue:'hard',thu:'hard',mon:'moderate',fri:'light',sun:'moderate'},combatMinutes:{tue:60,thu:60,mon:30,fri:30,sun:30}};
 const j5={...base,experience:'some',priority:'power',days:['mon','thu','sat'],minutes:45,equipment:['dumbbells','bench-adjustable','space','landing-ready','fast-stand-ready'],combat:{tue:'hard',fri:'hard'},combatMinutes:{tue:60,fri:60}};
+const j6={...base,experience:'some',priority:'balanced',days:['mon','wed','sat'],minutes:90,equipment:full,combat:{tue:'hard',thu:'hard',sat:'moderate'},combatMinutes:{tue:90,thu:90,sat:60}};
 const make=raw=>appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:date,confirmed:true});
 function Setup({raw}){const [l,setL]=useState(()=>make(raw));return <AdaptiveAthleteSetup ledger={l} athlete={{age:raw.age,experience:raw.experience}} today={date} blocked={false} guided onCommit={setL}/>;}
 function Workout(){const [l,setL]=useState(()=>make(base));const session=l.plans[0].weeks[0].sessions[0];return <AdaptiveWorkoutPanel ledger={l} session={session} onChange={setL} onRest={()=>{}} onClose={()=>{}} athleteGate={{cleared:true,level:'G',reason:'Ready for the planned session'}} today={date}/>;}
@@ -23,6 +24,8 @@ const SCENES={
  'J4-fighter':['Competitive fighter: two hard sparring days',<Setup raw={j4}/>,preview],
  'J5-limited':['Restricted fighter: disclosed unavailable power',<Setup raw={j5}/>,preview],
  'J5-option':['Restricted fighter: optional alternate date preview',<Setup raw={j5}/>,[...preview,['click','PREVIEW ALTERNATIVE GYM DAY']]],
+ 'J6-fighter-compare':['Congested fighter: compare a better optional gym day',<Setup raw={j6}/>,[...preview,['click','CHECK AN ALTERNATIVE GYM DAY']]],
+ 'J6-fighter-preview':['Congested fighter: explicit alternative preview, no save',<Setup raw={j6}/>,[...preview,['click','CHECK AN ALTERNATIVE GYM DAY'],['click','I CAN TRAIN THAT DAY — PREVIEW']]],
  'workout-next':['Workout: next incomplete exercise and progress',<Workout/>,[['click','START WORKOUT'],['wait','OPEN NEXT EXERCISE']]],
  'workout-log':['Workout: opening the next exercise and logging',<Workout/>,[['click','START WORKOUT'],['click','OPEN NEXT EXERCISE']]]
 };
