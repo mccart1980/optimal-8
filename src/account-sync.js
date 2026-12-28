@@ -120,7 +120,7 @@ export function createAccountSync({api,device,vault,onStatus=()=>{},now=Date.now
     coachPreviewAdaptive:({team,athlete,constraints})=>run(async()=>{const {s}=await signedIn();return api.coachPreviewAdaptive(s.token,{team,athlete,constraints});}),
     coachProposeAdaptive:({team,athlete,constraints,reviewedDigest,confirmed,acceptLimited})=>run(async()=>{const {s}=await signedIn();return api.coachProposeAdaptive(s.token,{team,athlete,constraints,reviewedDigest,confirmed,acceptLimited});}),
     coachAssignments:()=>run(async()=>{const {s}=await signedIn();return api.coachAssignments(s.token);}),
-    coachAcceptAssignment:assignment=>run(async()=>{const {s}=await signedIn();return api.coachAcceptAssignment(s.token,assignment);}),
+    coachAcceptAssignment:(assignment,abilities)=>run(async()=>{const {s}=await signedIn();return api.coachAcceptAssignment(s.token,assignment,abilities);}),
     coachActivateAssignment:({assignment,effective,confirmed})=>run(async()=>{requireConfirm(confirmed);const {s}=await signedIn();return api.coachActivateAssignment(s.token,assignment,effective);}),
     coachLocalAvailable:!!adaptiveStore&&typeof device.readTrainingProfile==='function',
     coachApplyAssignmentLocal:({assignment,effective,confirmed})=>run(async()=>{

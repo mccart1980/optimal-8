@@ -47,7 +47,8 @@ for(const [scene,{title,steps}] of Object.entries(SCENES))for(const width of WID
   for(const [kind,target,value] of steps){
    if(kind==='click')await page.getByRole('button',{name:target,exact:true}).first().click();
    else if(kind==='wait')await page.getByRole('button',{name:target,exact:true}).first().waitFor();
-   else if(kind==='waitText')await page.getByText(target,{exact:true}).first().waitFor();
+   else if(kind==='waitText')await page.getByText(target,{exact:false}).first().waitFor();
+   else if(kind==='clickText')await page.getByText(target,{exact:true}).first().click();
    else if(kind==='fill')await page.getByLabel(target).fill(value);
    else if(kind==='check')await page.getByLabel(new RegExp(target)).check();
    else if(kind==='select')await page.getByLabel(target,{exact:true}).selectOption(value);

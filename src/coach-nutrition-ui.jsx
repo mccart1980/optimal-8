@@ -4,9 +4,12 @@ const field={width:'100%',minHeight:48,fontSize:FS.body,background:C.raise,color
 const stack={display:'grid',minWidth:0,gap:SP.x3};
 const tick={display:'flex',alignItems:'flex-start',minHeight:44,gap:8,overflowWrap:'anywhere'};
 const empty={dayType:'training',effective:'',kcal:'',protein:'',carbs:'',fat:''};
-export function CoachNutritionPanel({controller,role,account,teams=[],team=null,athlete=null,refreshKey=null,parentBusy=false,onChanged}){
+export function CoachNutritionPanel({controller,role,account,teams=[],team=null,athlete=null,refreshKey=null,expire=0,parentBusy=false,onChanged}){
  const [opened,setOpened]=useState(false),[mine,setMine]=useState(null),[view,setView]=useState(null),[teamChoice,setTeamChoice]=useState(''),[consent,setConsent]=useState(false),[adult,setAdult]=useState(false),[kg,setKg]=useState(""),[maintenance,setMaintenance]=useState(""),[standard,setStandard]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[proposal,setProposal]=useState(empty),[selectedTarget,setSelectedTarget]=useState(''),[day,setDay]=useState(''),[summary,setSummary]=useState(''),[share,setShare]=useState(false),[confirm,setConfirm]=useState(null),[dayTarget,setDayTarget]=useState(null);
- const serial=useRef(0),mounted=useRef(true);
+ const serial=useRef(0),mounted=useRef(true),expired=useRef(expire);
+ // Shared food information is not kept on a coach screen past the freshness
+ // limit. The coach's own unsent entries stay; one tap checks again.
+ useEffect(()=>{if(expired.current===expire)return;expired.current=expire;if(role==='coach'&&opened){serial.current++;setView(null);setConfirm(null);setBusy(false);setNotice('Shared food information is hidden until it is checked again. Your unsent entries are kept.');}},[expire]);
  useEffect(()=>{mounted.current=true;serial.current++;setOpened(false);setMine(null);setView(null);setTeamChoice('');setConsent(false);setAdult(false);setKg("");setMaintenance("");setStandard(false);setBusy(false);setNotice('');setProposal(empty);setSelectedTarget('');setDayTarget(null);setDay('');setSummary('');setShare(false);setConfirm(null);return()=>{mounted.current=false;serial.current++;};},[controller,role,account?.id,team,athlete,refreshKey]);
  useEffect(()=>{let cancelled=false;setSelectedTarget('');setDayTarget(null);setShare(false);if(role==='athlete'&&opened&&teamChoice&&day&&mine?.teams.some(t=>t.id===teamChoice)){controller.coachNutritionDay({team:teamChoice,day}).then(r=>{if(!cancelled){setDayTarget(r);setSelectedTarget(r.target?.id||'');}},()=>{if(!cancelled)setDayTarget({dayType:null,target:null});});}return()=>{cancelled=true;};},[controller,role,opened,teamChoice,day,mine]);
  const load=()=>role==='athlete'?controller.coachNutritionMine():controller.coachNutritionView({team,athlete});
