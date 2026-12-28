@@ -4,7 +4,7 @@ import React from 'react';
 import {it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,cleanup,waitFor,within,act} from '@testing-library/react';
 import {CoachSharingPanel,CoachRetainedPanel,CoachInvitationsPanel,DeclineProposal} from './coach-sharing-ui.jsx';
-import {CoachProgressPanel,weekLine,progressFlag} from './coach-progress-ui.jsx';
+import {CoachProgressPanel,weekLine,shortLine,progressFlag,RECHECK_MS} from './coach-progress-ui.jsx';
 import {createAccountAPI} from './account-api.js';
 afterEach(cleanup);
 
@@ -339,4 +339,61 @@ it('the account client passes the clash dates of a refused continuation through,
  const plain=createAccountAPI({endpoint:'https://accounts.example.invalid',fetcher:async()=>reply(403,{error:'No'})});
  const refused=await plain.coachRosterProgress('token','team-1').catch(e=>e);
  expect(refused.status).toBe(403);expect('conflicts' in refused).toBe(false);
+});
+
+it('an open four-week view does not go on showing what an athlete has since withdrawn: it checks again by itself and says when it last checked',async()=>{
+ const withdrawn=progress();withdrawn.members[0].weeks[3]=week('2026-12-28',1,{done:0,notDone:0},1);
+ const controller={coachRosterProgress:vi.fn().mockResolvedValueOnce(progress()).mockResolvedValueOnce(withdrawn).mockResolvedValueOnce(withdrawn).mockRejectedValue(Object.assign(Error('no'),{status:403}))};
+ const timers=vi.spyOn(globalThis,'setInterval');
+ try{
+  render(<CoachProgressPanel controller={controller} team="team-1"/>);
+  expect(timers.mock.calls.some(call=>call[1]===RECHECK_MS)).toBe(false);
+  fireEvent.click(screen.getByRole('button',{name:'SHOW FOUR-WEEK PROGRESS'}));
+  const a=()=>within(screen.getByRole('article',{name:'Progress for Fictional A'}));
+  expect(await a().findByText('Week of 28 Dec (so far): 1 planned workout · 1 done, 0 not done · 1 result shared')).toBeTruthy();
+  expect(screen.getByText(/^Checked at \d\d:\d\d\. This view checks again every minute while it is open\.$/)).toBeTruthy();
+  // 1. The once-a-minute check, with no tap from the coach. The athlete withdrew that report on another phone.
+  const tick=timers.mock.calls.find(call=>call[1]===RECHECK_MS)[0];
+  await act(async()=>{tick();});
+  expect(await a().findByText('Week of 28 Dec (so far): 1 planned workout · no reports · 1 result shared')).toBeTruthy();
+  expect(a().queryByText(/1 done, 0 not done · 1 result shared/)).toBeNull();
+  expect(controller.coachRosterProgress).toHaveBeenCalledTimes(2);
+  // 2. Coming back to the app checks again too.
+  await act(async()=>{document.dispatchEvent(new Event('visibilitychange'));});
+  await waitFor(()=>expect(controller.coachRosterProgress).toHaveBeenCalledTimes(3));
+  // 3. If a check is refused, the old figures are cleared, not left on screen.
+  fireEvent.click(screen.getByRole('button',{name:'CHECK AGAIN NOW'}));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Progress unavailable. Check your sign-in and try again.');
+  expect(screen.queryByRole('article')).toBeNull();expect(screen.queryByText(/^Checked at/)).toBeNull();
+  // 4. Once the view is hidden it stops checking.
+  const cleared=vi.spyOn(globalThis,'clearInterval');
+  fireEvent.click(screen.getByRole('button',{name:'HIDE FOUR-WEEK PROGRESS'}));
+  expect(cleared).toHaveBeenCalled();cleared.mockRestore();
+ }finally{timers.mockRestore();}
+});
+
+it('a large team starts as one short row per athlete, those with something to look at first, and each row opens on a tap',async()=>{
+ const big=progress(),quiet=n=>({athlete:'eeeeeee'+n+'-0000',alias:'Quiet '+n,sharing:{reports:'ask',results:'ask'},pending:0,flags:[],weeks:[week('2026-12-07',2,{done:2,notDone:0},0),week('2026-12-14',2,{done:2,notDone:0},0),week('2026-12-21',2,{done:2,notDone:0},0),week('2026-12-28',1,{done:1,notDone:0},0)]});
+ big.members=[quiet(1),quiet(2),...big.members,quiet(3),quiet(4),quiet(5),quiet(6),quiet(7),quiet(8)];
+ const controller={coachRosterProgress:vi.fn().mockResolvedValue(big)};
+ render(<CoachProgressPanel controller={controller} team="team-1"/>);
+ fireEvent.click(screen.getByRole('button',{name:'SHOW FOUR-WEEK PROGRESS'}));
+ expect(await screen.findByText('12 athletes · 2 with something to look at. “No reports” means nothing was shared, not that training was missed.')).toBeTruthy();
+ expect(screen.getByText('Tap an athlete to see their four weeks.')).toBeTruthy();
+ // The two athletes with something to look at are listed first; "reports not shared" alone is not a reason to look.
+ const order=screen.getAllByRole('article').map(x=>x.getAttribute('aria-label'));
+ expect(order.slice(0,2).sort()).toEqual(['Progress for Athlete bbbbbbbb','Progress for Fictional D']);expect(order).toHaveLength(12);
+ // Collapsed: one short line each, no week lines yet.
+ expect(screen.queryByText(/^Week of/)).toBeNull();
+ expect(shortLine(big.members.find(m=>m.alias==='Fictional D'))).toBe('This week: 1 planned · 0 done, 1 not done · 1 thing to look at');
+ expect(shortLine(big.members.find(m=>m.alias==='Fictional C'))).toBe('This week: 1 planned · reports not shared · nothing flagged');
+ const d=within(screen.getByRole('article',{name:'Progress for Fictional D'})),toggle=d.getByRole('button');
+ expect(toggle).toHaveAttribute('aria-expanded','false');expect(toggle).toHaveTextContent('This week: 1 planned · 0 done, 1 not done · 1 thing to look at');
+ fireEvent.click(toggle);
+ expect(toggle).toHaveAttribute('aria-expanded','true');
+ expect(d.getByText('Week of 21 Dec: 2 planned workouts · 1 done, 1 not done · results not shared')).toBeTruthy();expect(d.getByText(progressFlag['reported-not-done-twice'])).toBeTruthy();
+ // Only that athlete opened.
+ expect(screen.getAllByText(/^Week of/)).toHaveLength(4);
+ fireEvent.click(toggle);expect(screen.queryByText(/^Week of/)).toBeNull();
+ expect(screen.getByRole('region',{name:'Team progress, last four weeks'}).textContent.match(/missed/g)).toHaveLength(1);
 });

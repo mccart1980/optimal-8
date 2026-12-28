@@ -47,6 +47,7 @@ for(const [scene,{title,steps}] of Object.entries(SCENES))for(const width of WID
    else if(kind==='wait')await page.getByRole('button',{name:target,exact:true}).first().waitFor();
    else if(kind==='fill')await page.getByLabel(target).fill(value);
    else if(kind==='check')await page.getByLabel(new RegExp(target)).check();
+   else if(kind==='expand')await page.locator('[aria-expanded="false"]').first().click();
    await page.waitForTimeout(120);
   }
   await page.waitForTimeout(300);
