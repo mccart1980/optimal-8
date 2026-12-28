@@ -21,7 +21,7 @@ import {resolveAthleteGate,saveAthleteCheck,activeReturnPeriod,daysSinceRecorded
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const gears=selectableEquipmentIds;
 const kind={'gym-and-sport':'Gym + combat training',gym:'Gym training',sport:'Combat training',rest:'Rest day'};
-const stack={display:'grid',gap:SP.x3,fontSize:FS.body,lineHeight:1.45};
+const stack={display:'grid',gap:SP.x3,fontSize:FS.body,lineHeight:1.45,minWidth:0,overflowWrap:'anywhere'};
 const input={width:'100%',boxSizing:'border-box',minHeight:48,padding:SP.x2,border:'1px solid '+C.line,borderRadius:RAD.s,color:C.chalk,background:C.raise,font:'inherit'};
 const primary={...input,background:C.accent,color:C.on,fontWeight:800};
 const plusDays=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
