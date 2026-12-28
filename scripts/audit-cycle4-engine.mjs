@@ -121,7 +121,7 @@ for(const priority of ['balanced','strength','engine','power','physique'])for(co
     amberCompare.sessions++;const sim=hypotheticalAmberThrow({profile:p.profile,session:s,age:30,readiness:'Y',previous:'G',reasons:['sleep'],cleared:true,medicalHold:false,returningAfterBreak:false});
     if(sim.eligible){amberCompare.eligible++;amberCompare.qualityReps+=sim.reps;if(sim.reps>12||sim.sets*2>s.blocks[0].sets||sim.restSeconds!==s.blocks[0].restSeconds)amberCompare.invalid++;}
     if(s.blocks.some(b=>b.loadingIntent==='primary-strength')&&Object.values(combat).includes('hard')){
-     const invalid=w.phase==='recovery'||s.stress!=='hard'||s.minutes!==90||Object.keys(combat).filter(h=>combat[h]==='hard').length!==1||Object.keys(combat).some(h=>combat[h]==='hard'&&Math.min(Math.abs(weekDays.indexOf(h)-weekDays.indexOf(s.day)),7-Math.abs(weekDays.indexOf(h)-weekDays.indexOf(s.day)))<3);
+     const invalid=w.phase==='recovery'||s.stress!=='hard'||s.minutes!==90||Object.keys(combat).filter(h=>combat[h]==='hard').length!==1||Object.keys(combat).some(h=>combat[h]==='hard'&&(Math.min(Math.abs(weekDays.indexOf(h)-weekDays.indexOf(s.day)),7-Math.abs(weekDays.indexOf(h)-weekDays.indexOf(s.day)))<3||[-2,-1,1,2].some(offset=>(combat[weekDays[(weekDays.indexOf(h)+offset+7)%7]]||'none')!=='none'))) || (combat[s.day]||'none')!=='none';
      if(invalid)ruleB.invalid++;
     }
     if(s.plannedMinutes>s.minutes)bad('overflow',context);if(s.plannedMinutes!==s.warmUpMinutes+s.coolDownMinutes+s.setupBufferMinutes+s.blocks.reduce((n,b)=>n+b.minutes,0))bad('math',context);
