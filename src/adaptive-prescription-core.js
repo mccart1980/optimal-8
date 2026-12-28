@@ -1,7 +1,7 @@
 // Adult adaptive prescription development. Not wired to app navigation yet.
 // Explicit, fixed exercise variants with real rest and conservative effort;
 // no weight, appearance or performance promises from a photograph.
-import {allocateTrainingWeek,WEEKDAYS,lowSportFor,denseSportWeek,unknownSportMinutes,heavySportWindow} from './adaptive-schedule.js';
+import {allocateTrainingWeek,WEEKDAYS,lowSportFor,denseSportWeek,unknownSportMinutes,heavySportWindow,demandingSportMinutes} from './adaptive-schedule.js';
 import {focusDelivery} from './adaptive-focus-delivery.js';
 import {adaptiveCoachingCue} from './adaptive-coaching-cues.js';
 import {equipmentIds,ADAPTIVE_CATALOG,exerciseAvailable,conditioningMode,LEGACY_BENCH_WARNING} from './adaptive-catalog.js';
@@ -75,8 +75,17 @@ function makeStrength(ex,slot,p,phase,main,forceSets=null){
  // while comfortable, and preserve the actual load exposure.
  if(p.experience==='new'&&!p.olderCaution&&lowSport&&!low&&!congested&&slot.minutes===30&&main&&ex.kind==='strength'&&ex.gear.some(g=>['barbell','trapbar'].includes(g))&&['balanced','strength'].includes(p.priority))reps=phase.stage===0?[8,10]:phase.stage===1?[9,10]:[10,10];
  if(slot.kind==='strength-support'&&ex.kind==='strength')reps=[8,10];
+ // With a fixed dumbbell kit, progress the lower end of the existing
+ // reserved rep range rather than assuming a finer weight increment or
+ // extending time. Only a normal, low-sport, trained strength foundation.
+ if(p.fixedDbOnly&&strength&&!novice&&!low&&!congested&&lowSport&&main&&fixedDbIds.has(ex.id)&&ex.kind==='strength'&&slot.minutes>=45&&reps[1]===8&&phase.stage>=1)reps=[Math.min(8,reps[0]+phase.stage),8];
  if(ex.kind==='power'){sets=low?0:ex.unilateral||ex.techniqueOnly?2:novice||phase.stage===0?2:3;reps=[3,3];}
- if(ex.id==='pullup'){sets=Math.min(2,sets);reps=[3,4];}
+ if(ex.id==='pullup'){
+  sets=Math.min(2,sets);
+  // Confirmed six comfortable pull-ups are a capability floor, not
+  // permission to force six reps each work set or add external weight.
+  reps=!novice&&lowSport&&!low&&!congested?(phase.stage===0?[3,4]:phase.stage===1?[3,5]:[4,5]):[3,4];
+ }
  if(ex.unloaded){
   sets=Math.min(2,sets);
   // A beginner without external kit needs an achievable rep ladder, not
@@ -489,7 +498,7 @@ function fighterSparePower(plans,slots,p,phase,gear,cap){
  const actual=b=>b.kind==='power'&&!b.techniqueOnly;
  const hasPower=plans.some(r=>r.blocks.some(actual));
  const near=(a,b)=>[0,1,6].includes(Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b)));
- const clear=slots.map((slot,i)=>({slot,i,plan:plans[i]})).filter(({slot,plan,i})=>slot.minutes>=45&&slot.stress!=='easy'&&!slot.powerWithheld&&p.combat[slot.day]==='none'&&!Object.keys(p.combat).some(d=>p.combat[d]==='hard'&&near(d,slot.day))&&(plan.blocks.some(b=>b.kind==='strength'&&!b.unloaded&&['squat','hinge'].includes(b.pattern))||slot.kind==='power-technique')&&!slots.some((t,j)=>j!==i&&near(t.day,slot.day)&&plans[j].blocks.some(b=>b.kind==='power')));
+ const clear=slots.map((slot,i)=>({slot,i,plan:plans[i]})).filter(({slot,plan,i})=>slot.minutes>=45&&slot.stress!=='easy'&&!slot.powerWithheld&&(p.combat[slot.day]==='none'||p.combat[slot.day]==='moderate'&&slot.stress==='moderate'&&p.combatMinutes?.[slot.day]<=60&&Object.values(p.combat).filter(x=>x==='hard').length===2&&demandingSportMinutes(p)<=240&&!hasPower)&&!Object.keys(p.combat).some(d=>p.combat[d]==='hard'&&near(d,slot.day))&&(plan.blocks.some(b=>b.kind==='strength'&&!b.unloaded&&['squat','hinge'].includes(b.pattern))||slot.kind==='power-technique')&&!slots.some((t,j)=>j!==i&&near(t.day,slot.day)&&plans[j].blocks.some(b=>b.kind==='power')));
  const free=({slot,plan})=>slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,b)=>n+b.minutes,0);
  const ranked=clear.sort((a,b)=>free(b)-free(a)||WEEKDAYS.indexOf(a.slot.day)-WEEKDAYS.indexOf(b.slot.day));
  if(hasPower){
@@ -515,11 +524,11 @@ function fighterSparePower(plans,slots,p,phase,gear,cap){
  for(const item of ranked){
    const {slot,i,plan}=item;
    // Use only existing confirmed equipment and established exercises.
-   const options=['ball-chest','ball-rotation','broad-jump'].filter(id=>id!=='broad-jump'||gear.includes('landing-ready')).map(id=>byId.get(id)).filter(ex=>has(ex,gear)).filter(ex=>!plan.blocks.some(b=>b.id===ex.id));
+   const options=['ball-chest','ball-rotation','broad-jump'].filter(id=>id!=='broad-jump'||p.combat[slot.day]==='none'&&gear.includes('landing-ready')).map(id=>byId.get(id)).filter(ex=>has(ex,gear)).filter(ex=>!plan.blocks.some(b=>b.id===ex.id));
    for(const ex of options){
      const b=makeStrength(ex,slot,p,phase,false,2);
      if(!b||b.sets!==2||b.minutes>free(item))continue;
-     return plans.map((r,j)=>j!==i?r:{...r,blocks:[b,...r.blocks],warnings:[...r.warnings,'A small quality power exposure fits the confirmed equipment, clear gym day, spare minutes and weekly set allowance. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.']});
+     return plans.map((r,j)=>j!==i?r:{...r,blocks:[b,...r.blocks],warnings:[...r.warnings,'A small quality power exposure fits confirmed equipment, existing moderate or clear gym work, spare minutes and weekly set allowance. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.']});
    }
  }
  return plans;
@@ -532,24 +541,68 @@ function fighterSpareDurability(plans,slots,p,phase,gear,cap){
  if(phase.reduce||p.olderCaution||p.experience==='new'||unknownSportMinutes(p)||denseSportWeek(p)||!Object.values(p.combat).some(v=>v==='hard'||v==='moderate'))return plans;
  const blocks=plans.flatMap(r=>r.blocks);
  const resistance=b=>['strength','accessory'].includes(b.kind);
- const total=blocks.reduce((n,b)=>n+(b.sets||0),0),loaded=blocks.filter(resistance).reduce((n,b)=>n+(b.sets||0),0);
+ let total=blocks.reduce((n,b)=>n+(b.sets||0),0),loaded=blocks.filter(resistance).reduce((n,b)=>n+(b.sets||0),0);
  if(total>=cap.total)return plans;
  const near=(a,b)=>[0,1,6].includes(Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b)));
- const candidates=slots.map((slot,i)=>({slot,i,plan:plans[i]})).filter(({slot})=>slot.minutes>=45&&slot.stress!=='easy'&&p.combat[slot.day]==='none'&&!Object.keys(p.combat).some(d=>p.combat[d]==='hard'&&near(d,slot.day)));
+ const candidates=slots.map((slot,i)=>({slot,i})).filter(({slot,i})=>slot.minutes>=45&&(slot.stress!=='easy'||plans[i].clearSupport)&&(p.combat[slot.day]==='none'||p.combat[slot.day]==='moderate'&&Object.values(p.combat).filter(x=>x==='hard').length===2&&p.combatMinutes?.[slot.day]<=60&&demandingSportMinutes(p)<=240)&&!Object.keys(p.combat).some(d=>p.combat[d]==='hard'&&near(d,slot.day)));
+ const result=plans.slice();let added=0;const addedModerate=new Set();
  for(const id of ['rear-foot-split','legcurl','copenhagen-knee','face-pull','neck-gentle']){
+  if(total>=cap.total||added>=2)break;
   const ex=byId.get(id);
   if(blocks.some(b=>b.id===id)||!has(ex,gear)||resistance(ex)&&loaded>=cap.resistance)continue;
-  for(const {slot,i,plan} of candidates){
-   if(plan.blocks.every(b=>['mobility','aerobic','interval'].includes(b.kind)))continue;
+  for(const {slot,i} of candidates){
+   const plan=result[i];if(p.combat[slot.day]==='moderate'&&(addedModerate.has(i)||!['legcurl','rear-foot-split'].includes(id)))continue;if(plan.blocks.every(b=>['mobility','aerobic','interval'].includes(b.kind)))continue;
    const free=slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,b)=>n+b.minutes,0);
-   const b=makeStrength(ex,slot,p,phase,false,1);
-   if(!b||b.minutes>free)continue;
-   // Place before any conditioning, respecting the existing strength-first
-   // ordering. Existing blocks and their recorded doses stay unchanged.
+   const b=makeStrength(ex,plan.clearSupport?{...slot,stress:'moderate',kind:'strength-support'}:slot,p,phase,false,1);
+   if(!b||b.minutes>free)continue;if(p.combat[slot.day]==='moderate'&&b.effort.method==='rir')b.effort={method:'rir',min:4,max:5};
+   // Place before any conditioning and only while the existing matched
+   // total and resistance caps both hold. No donor or shortened rest.
    const firstAerobic=plan.blocks.findIndex(b=>['aerobic','interval'].includes(b.kind));
    const insert=firstAerobic<0?plan.blocks.length:firstAerobic;
-   return plans.map((r,j)=>j!==i?r:{...r,blocks:[...r.blocks.slice(0,insert),b,...r.blocks.slice(insert)],warnings:[...r.warnings,'A missing durability exercise fits the clear visit and remaining weekly work allowance. No other movement or rest is removed.']});
+   result[i]={...plan,blocks:[...plan.blocks.slice(0,insert),b,...plan.blocks.slice(insert)],warnings:[...plan.warnings,'A missing durability exercise fits the clear visit and remaining weekly work allowance. No other movement or rest is removed.']};
+   total+=b.sets;if(resistance(b))loaded+=b.sets;added++;if(p.combat[slot.day]==='moderate')addedModerate.add(i);break;
   }
+ }
+ return result;
+}
+// A spare clear visit may deliver useful reserve-based work rather than
+// only mobility, but never manufacture a new hard visit or spend the last
+// genuinely low-stress day. No pre-/post-hard-sparring expansion here.
+function fighterClearSupport(plans,slots,p,phase,gear,cap){
+ if(phase.reduce||p.olderCaution||p.experience==='new'||unknownSportMinutes(p)||denseSportWeek(p)||!Object.values(p.combat).includes('hard'))return plans;
+ const near=(a,b)=>[0,1,6].includes(Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b)));
+ const hard=Object.keys(p.combat).filter(d=>p.combat[d]==='hard');
+ const all=plans.flatMap(r=>r.blocks),count=all.reduce((n,b)=>n+(b.sets||0),0),resistance=all.filter(b=>['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+(b.sets||0),0);
+ let spare=cap.total-count,loadedSpare=cap.resistance-resistance;
+ if(spare<2)return plans;
+ const active=b=>b.kind==='strength'||b.kind==='power'&&!b.techniqueOnly;
+ const rest=day=>p.combat[day]==='none'&&(!slots.some(s=>s.day===day)||plans[slots.findIndex(s=>s.day===day)].blocks.every(b=>['mobility','aerobic'].includes(b.kind)));
+ const eligible=slots.map((slot,i)=>({slot,i,plan:plans[i]})).filter(({slot,plan,i})=>slot.minutes>=45&&(p.combat[slot.day]==='none'||p.combat[slot.day]==='moderate'&&hard.length===2&&p.combatMinutes?.[slot.day]<=60&&demandingSportMinutes(p)<=240)&&!hard.some(h=>near(h,slot.day))&&!plan.blocks.some(active)&&WEEKDAYS.some(day=>day!==slot.day&&rest(day))&&!slots.some((x,j)=>i!==j&&x.stress==='hard'&&near(x.day,slot.day)));
+ for(const {slot,i,plan} of eligible){
+  let free=slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,b)=>n+b.minutes,0);
+  const additions=[],support={...slot,kind:'strength-support',stress:'moderate'};
+  const priorities=p.priority==='power'?[['ball-chest','ball-rotation','broad-jump'],['db-rdl','rear-foot-split','goblet'],['flat-db','incline-db','db-floor-press']]:[['rear-foot-split','db-rdl','goblet'],['flat-db','incline-db','db-floor-press'],['chest-row','one-arm-row','thigh-row']];
+  for(const ids of priorities){
+   if(spare<2)break;
+   const ex=ids.map(id=>byId.get(id)).find(ex=>has(ex,gear)&&!(ex.id==='broad-jump'&&(p.combat[slot.day]!=='none'||!gear.includes('landing-ready'))));
+   if(!ex||ex.kind==='power'&&slots.some((x,j)=>i!==j&&near(x.day,slot.day)&&plans[j].blocks.some(b=>b.kind==='power')))continue;
+   if(ex.kind==='strength'&&loadedSpare<2)continue;
+   const b=makeStrength(ex,support,p,phase,false,2);
+   if(!b||b.sets!==2)continue;
+   if(b.effort.method==='rir'){
+    b.effort={method:'rir',min:4,max:5};
+    b.reps=phase.stage===0?[6,8]:phase.stage===1?[7,9]:[8,10];
+    b.minutes=Math.ceil((b.setupSeconds+b.rampPrep.reduce((n,r)=>n+r.seconds,0)+b.sets*b.reps[1]*4*(b.unilateral?2:1)+(b.sets-1)*b.restSeconds)/60);
+    b.cue+=' Keep the load comfortable. Increase reps only if the earlier range felt easy and the stated reserve remains; otherwise repeat the earlier range. No automatic load increase.';
+   }
+   if(b.minutes>free)continue;
+   additions.push(b);free-=b.minutes;spare-=2;if(ex.kind==='strength')loadedSpare-=2;
+   if(additions.length===2)break;
+  }
+  if(!additions.length)continue;
+  const ordered=[...additions].sort((a,b)=>Number(b.kind==='power')-Number(a.kind==='power'));
+  const next={...plan,blocks:[...ordered,...plan.blocks],clearSupport:true,clearSupportPower:ordered.some(b=>b.kind==='power'),warnings:[...plan.warnings,'A small reserve-based support dose fits an existing gym visit away from hard sparring, with full rest and the same weekly work cap. No hard gym day was added. Keep the other low-stress day.']};
+  return plans.map((r,j)=>j===i?next:r);
  }
  return plans;
 }
@@ -581,7 +634,7 @@ export function createAdaptivePrescription(raw){
  if(!Array.isArray(raw.equipment)||raw.equipment.some(e=>!equipmentIds.includes(e)))throw Error('Choose available equipment.');
  if(raw.competingSoon||raw.medicalHold)throw Error('A booked fight camp or medical hold requires the separate coach/clearance pathway.');
  const gear=[...new Set(raw.equipment)],allocation=allocateTrainingWeek(raw),p=allocation.profile,focus=Array.isArray(raw.physiqueFocus)?raw.physiqueFocus.filter(x=>['upper','chest','lower','core'].includes(x)):[];
- const sportActive=Object.values(p.combat).some(v=>v!=='none'),setupProfile={...p,olderCaution:raw.age>=65};
+ const sportActive=Object.values(p.combat).some(v=>v!=='none'),setupProfile={...p,olderCaution:raw.age>=65,fixedDbOnly:gear.includes('dumbbells')&&!gear.some(g=>['barbell','trapbar','cable'].includes(g))};
  const reference=sportActive&&p.experience!=='new'&&raw.age<65?allocateTrainingWeek({...raw,combat:{},combatMinutes:{}}):null;
  const counts=plans=>plans.flatMap(x=>x.blocks).reduce((n,b)=>{if(b.sets){n.total+=b.sets;if(['strength','accessory'].includes(b.kind))n.resistance+=b.sets;}return n;},{total:0,resistance:0});
  let previousNormal=null;const durabilityHistory={};
@@ -597,12 +650,13 @@ export function createAdaptivePrescription(raw){
     plans=allocation.sessions.map(slot=>exercisePlan(slot,setupProfile,phase,gear,focus,budget));
    }
    plans=fighterSparePower(plans,allocation.sessions,setupProfile,phase,gear,cap.total);
-   plans=fighterSpareDurability(plans,allocation.sessions,setupProfile,phase,gear,cap);
    plans=fighterStrictForce(plans,allocation.sessions,setupProfile,phase,gear);
+   plans=fighterClearSupport(plans,allocation.sessions,setupProfile,phase,gear,cap);
+   plans=fighterSpareDurability(plans,allocation.sessions,setupProfile,phase,gear,cap);
   }
   if(phase.reduce&&previousNormal&&p.priority==='physique'&&p.experience==='experienced'&&raw.age<65&&lowSportFor(p)&&!denseSportWeek(p))plans=physiqueRelief(previousNormal,initial);
   if(!phase.reduce){previousNormal=plans;for(const b of plans.flatMap(s=>s.blocks))if(b.sets)durabilityHistory[b.id]=(durabilityHistory[b.id]||0)+b.sets;}
-  const sessions=allocation.sessions.map((slot,index)=>{const day=plus(raw.start,i*7+WEEKDAYS.indexOf(slot.day));const plan=plans[index];const duration=plan.warm+plan.cool+plan.buffer+plan.blocks.reduce((sum,b)=>sum+b.minutes,0);if(duration>slot.minutes)throw Error('Invalid prescribed session duration');return {...slot,...(plan.enginePriorityMixed?{kind:'engine-priority-mixed'}:{}),id:`${raw.id}-v${raw.version}-${day}`,date:day,phase:phase.name,stress:plan.blocks.every(b=>['mobility','aerobic'].includes(b.kind))?'easy':slot.stress==='hard'&&(phase.reduce||p.priority==='strength'&&p.experience==='new'||plan.blocks.every(b=>b.effort.method!=='rir'&&!['power','interval'].includes(b.kind)))?'moderate':slot.stress,plannedMinutes:duration,warmUpMinutes:plan.warm,warmUpSteps:warmUpSteps(plan.warm),coolDownMinutes:plan.cool,setupBufferMinutes:plan.buffer,blocks:plan.blocks,warnings:plan.warnings,limited:plan.limited};});return {week,phase:phase.name,sessions};});
+  const sessions=allocation.sessions.map((slot,index)=>{const day=plus(raw.start,i*7+WEEKDAYS.indexOf(slot.day));const plan=plans[index];const duration=plan.warm+plan.cool+plan.buffer+plan.blocks.reduce((sum,b)=>sum+b.minutes,0);if(duration>slot.minutes)throw Error('Invalid prescribed session duration');return {...slot,...(plan.enginePriorityMixed?{kind:'engine-priority-mixed'}:plan.clearSupport?{kind:plan.clearSupportPower?'power-technique':'strength-support',focus:plan.clearSupportPower?'power':'strength'}:{}),id:`${raw.id}-v${raw.version}-${day}`,date:day,phase:phase.name,stress:plan.clearSupport?'moderate':plan.blocks.every(b=>['mobility','aerobic'].includes(b.kind))?'easy':slot.stress==='hard'&&(phase.reduce||p.priority==='strength'&&p.experience==='new'||plan.blocks.every(b=>b.effort.method!=='rir'&&!['power','interval'].includes(b.kind)))?'moderate':slot.stress,plannedMinutes:duration,warmUpMinutes:plan.warm,warmUpSteps:warmUpSteps(plan.warm),coolDownMinutes:plan.cool,setupBufferMinutes:plan.buffer,blocks:plan.blocks,warnings:plan.warnings,limited:plan.limited};});return {week,phase:phase.name,sessions};});
  const plan={id:raw.id,version:raw.version,effective:raw.start,profile:p,equipment:gear,focus,warnings:[...allocation.warnings,...(gear.includes('bench')?[LEGACY_BENCH_WARNING]:[])],weeks,developmentOnly:true,equipmentSchema:2,preparationSchema:1,motionSafetySchema:1,phasePolicy:1,noviceBarbellSchema:1,doseTierSchema:2};
  if(Object.values(p.combat).includes('hard')&&weeks.some(w=>w.sessions.some(s=>s.blocks.some(b=>b.loadingIntent==='primary-strength'))))plan.warnings.push('Heavy primary strength is scheduled only after two full clear calendar days on either side of hard sparring in this known low-volume sport week. This is not an elapsed-hour measurement; changed sport, readiness or health must take priority.');
  if(raw.age>=65)plan.warnings.push('This general automated programme uses conservative effort and lower-impact options for older adults. Seek individual coaching before higher-impact or heavier loading. Age is not a diagnosis.');
@@ -620,7 +674,7 @@ export function suggestProgress(block,history,{readiness='G',increment=null,prev
  if(!valid(history))return null;
  const sets=history,weight=quality?0:sets[0].weight,inRange=sets.every(s=>s.reps>=block.reps[0]),top=sets.every(s=>s.reps>=block.reps[1]);
  if(!quality&&sets.some(s=>s.weight!==weight))return null;
- const knownBodyweight=quality||['pushup','ring-row','lunge','calf','deadbug'].includes(block.id);
+ const knownBodyweight=quality||['pushup','ring-row','lunge','calf','deadbug','pullup'].includes(block.id);
  // A zero entered for an externally loaded lift isn't proof of bodyweight
  // training. Do not infer missing equipment, dumbbell loads or body mass.
  if(weight===0&&!knownBodyweight)return null;
