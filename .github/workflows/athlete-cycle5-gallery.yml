@@ -2,7 +2,7 @@ name: Athlete review gallery
 # Evidence only; synthetic fixtures. No deployment or native signing.
 on:
   push:
-    branches: ['fighter-cycle5-engine', 'fighter-cycle5-integration', 'fighter-cycle6-engine', 'fighter-cycle6-integration']
+    branches: ['fighter-cycle5-engine', 'fighter-cycle5-integration', 'fighter-cycle6-engine', 'fighter-cycle6-integration', 'fighter-coach-cycle-7']
 permissions:
   contents: read
 jobs:

@@ -61,7 +61,16 @@ const refusingAfterFirst=()=>{const c=twelveAthleteController();let n=0;const ro
 const abilityPlan={title:'Twelve-week strength and conditioning programme',manifest:{equipment:['pullup','pullup-ready','barbell','rack','barbell-technique-ready'],weeks:[{sessions:[{blocks:[{id:'pullup'},{id:'back-squat'}]}]}]}};
 const foodGoal={goal:'muscle',kg:80,maintenance:2900,maintenanceSource:'known',useTargets:true,adult:true,focus:[]};
 const foodCoach={coachNutritionMine:ok({teams:[{id:'t1',name:LONG,safetyActive:true},{id:'t2',name:SHORT,safetyActive:false}],targets:[{id:'n9',team:'t1',dayType:'rest',effective:'2027-01-04',kcal:2300,protein:150,carbs:260,fat:74,accepted:null}]}),coachNutritionDay:ok({dayType:'training',target:{id:'n1',dayType:'training',effective:'2026-12-21',kcal:2500,protein:150,carbs:300,fat:78,accepted:1}})};
-const Food=({type='gym',goal=foodGoal,controller=null,blockedBy=[]})=><TodayTargetCard trainingType={type==='rest'?'rest':type==='hard'?'gym-and-sport':'gym'} type={type} target={blockedBy.length?null:physiqueCalorieTargets(goal,{type,kg:80})} goal={goal} kg={80} blockedBy={blockedBy} age={30} today={today} coachController={controller} onSetup={()=>{}}/>;
+// `quick` shortens the re-check times so a scene can show what the card says after a later check. Scenes only.
+const Food=({type='gym',goal=foodGoal,controller=null,blockedBy=[],quick=false})=><TodayTargetCard trainingType={type==='rest'?'rest':type==='hard'?'gym-and-sport':'gym'} type={type} target={blockedBy.length?null:physiqueCalorieTargets(goal,{type,kg:80})} goal={goal} kg={80} blockedBy={blockedBy} age={30} today={today} coachController={controller} coachFreshness={quick?{freshMs:400,tickMs:100,timeoutMs:2000}:undefined} onSetup={()=>{}}/>;
+const foodDay={dayType:'training',target:{id:'n1',dayType:'training',effective:'2026-12-21',kcal:2500,protein:150,carbs:300,fat:78,accepted:1}};
+const twoFoodTeams={teams:[{id:'t1',name:LONG,safetyActive:true},{id:'t2',name:SHORT,safetyActive:true}],targets:[]};
+// The first team never answers: both are shown as being checked, because the service takes one question at a time.
+const foodSlowFirst={coachNutritionMine:async()=>twoFoodTeams,coachNutritionDay:({team})=>team==='t1'?new Promise(()=>{}):Promise.resolve(foodDay)};
+// Shared at first, then no longer shared at the next check.
+const foodThenWithdrawn=()=>{let n=0;return {coachNutritionMine:async()=>++n>1?{teams:[],targets:[]}:{teams:[twoFoodTeams.teams[0]],targets:[]},coachNutritionDay:async()=>foodDay};};
+const neverAnswers={coachTeams:()=>new Promise(()=>{}),coachAssignments:async()=>({assignments:[]}),coachPlans:async()=>({plans:[]})};
+const refusesFirst={coachTeams:()=>Promise.reject(Object.assign(Error('offline'),{status:0})),coachAssignments:async()=>({assignments:[]}),coachPlans:async()=>({plans:[]})};
 
 // name: [what it shows, the screen, the taps and entries made before the picture]
 export const SCENES={
@@ -98,7 +107,12 @@ export const SCENES={
  'food-check':['Food: readiness check not cleared, target paused and why',<Food blockedBy={['check']}/>,[]],
  'food-choice':['Food: the athlete has chosen to count the log against the coach target',<Food controller={foodCoach}/>,[['waitText','Count my food log against'],['click','My coach’s target at '+LONG],['waitText','You chose this, and you can change it back here at any time.']]],
  'food-split':['Food: coach target with the same calories but a different split, flagged',<Food controller={{coachNutritionMine:ok({teams:[{id:'t1',name:LONG,safetyActive:true}],targets:[]}),coachNutritionDay:ok({dayType:'training',target:{id:'n2',dayType:'training',effective:'2026-12-21',kcal:3100,protein:144,carbs:289,fat:152,accepted:1}})}}/>,[['waitText','180 g less carbohydrate, 80 g more fat']]],
+ 'food-checking':['Food: first load, two coach teams still being checked',<Food controller={foodSlowFirst}/>,[['waitText','Checking the coach target from '+SHORT+' now.']]],
+ 'food-withdrawn':['Food: a coach target that was on screen is no longer shared, said plainly',<Food controller={foodThenWithdrawn()} quick/>,[['waitText','is no longer shared with you, so it is not shown.']]],
+ 'food-unreachable':['Food: coach targets could not be checked, and what happens next',<Food controller={{coachNutritionMine:()=>Promise.reject(Error('offline')),coachNutritionDay:async()=>foodDay}}/>,[['waitText','The app will check again by itself shortly.']]],
  'food-unchecked':['Food: one coach target could not be checked, said plainly',<Food controller={{coachNutritionMine:ok({teams:[{id:'t1',name:LONG,safetyActive:true}],targets:[]}),coachNutritionDay:()=>Promise.reject(Error('offline'))}}/>,[['waitText','could not be checked just now, so it is not shown.']]],
+ 'mode-checking':['Coach Mode, athlete side: first load, lists still being checked',<CoachModePanel controller={neverAnswers} account={{id:'fictional'}}/>,[['waitText','Checking your teams…']]],
+ 'mode-unconfirmed':['Coach Mode, athlete side: first check failed, lists not shown as empty',<CoachModePanel controller={refusesFirst} account={{id:'fictional'}}/>,[['waitText','Could not check your teams just now.']]],
  'mode-coach':['Coach Mode, coach side: roster with the progress view open',<CoachModePanel controller={modeController} account={{id:'fictional'}} initialMode="coach"/>,[['click','Fictional Fight Team'],['click','SHOW FOUR-WEEK PROGRESS']]]
 };
 const query=new URLSearchParams(location.search),name=query.get('scene'),theme=query.get('theme')==='light'?'light':'dark',zoom=query.get('zoom')==='1.32'?1.32:1;

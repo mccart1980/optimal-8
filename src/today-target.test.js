@@ -81,7 +81,22 @@ it('paused, withdrawn, waiting and unreachable coach targets are each said plain
  const withdrawn=todayTargetView({...base,coach:{status:'ready',pending:0,teams:[]}});
  expect(withdrawn.coachTargets).toEqual([]);expect(withdrawn.notices).toEqual([]);
  expect(todayTargetView({...base,coach:{status:'ready',pending:2,teams:[]}}).notices).toEqual(['Your coach has proposed 2 food targets you have not answered. Review them in Coach Mode.']);
- expect(todayTargetView({...base,coach:{status:'unavailable',teams:[],pending:0}}).notices).toEqual(['Coach targets could not be checked just now. Nothing was changed.']);
+ // Unreachable: said, with what happens next. Offline is named when the phone knows it.
+ expect(todayTargetView({...base,coach:{status:'unavailable',teams:[],pending:0}}).notices).toEqual(['Coach targets could not be checked just now. Nothing was changed.','The app will check again by itself shortly.']);
+ expect(todayTargetView({...base,coach:{status:'unavailable',teams:[],pending:0,offline:true}}).notices).toEqual(['Coach targets could not be checked just now. Nothing was changed.','This phone looks offline. The app will check again as soon as it is back online.']);
+ // Waiting: a team on the list that has not answered yet is named as being checked, and is neither a target nor a failure.
+ const waiting=todayTargetView({...base,coach:{status:'ready',pending:0,teams:[coachTeam({checking:true,target:null,dayType:null}),coachTeam({id:'t2',name:'Second Fictional Team'})]}});
+ expect(waiting.checking).toEqual(['Fictional Fight Team']);expect(waiting.coachTargets.map(c=>c.team)).toEqual(['Second Fictional Team']);expect(waiting.notices.some(n=>/could not be checked|no longer shared/.test(n))).toBe(false);
+ expect(resolveLogTarget({choice:{source:'coach',team:'t1',name:'Fictional Fight Team'},own:base.target,coach:{status:'ready',teams:[coachTeam({checking:true,target:null,dayType:null})]}}).note).toBe('You chose your coach’s target at Fictional Fight Team, but it is being checked. The log is counting against your own target until it can be confirmed.');
+ // A target that was on this screen and is then no longer shared is said so, whether the team has gone or it now has no target.
+ const said='The coach target from Fictional Fight Team is no longer shared with you, so it is not shown. Nothing you logged was changed.';
+ expect(todayTargetView({...base,coach:{status:'ready',pending:0,teams:[],had:{t1:'Fictional Fight Team'}}}).notices).toEqual([said]);
+ expect(todayTargetView({...base,coach:{status:'ready',pending:0,teams:[coachTeam({target:null,dayType:'training'})],had:{t1:'Fictional Fight Team'}}}).notices).toEqual([said]);
+ // For the team the food log was counting against, the line about the log says it once; it is not said twice.
+ const chosen=todayTargetView({...base,choice:{source:'coach',team:'t1',name:'Fictional Fight Team'},coach:{status:'ready',pending:0,teams:[],had:{t1:'Fictional Fight Team'}}});
+ expect(chosen.notices).toEqual(['You chose your coach’s target at Fictional Fight Team, but that coach no longer shares a food target with you. The log is counting against your own target until it can be confirmed.']);
+ // Not said while it is still shared, being checked, paused or unreadable: those have their own words.
+ for(const over of [{},{checking:true,target:null},{paused:true,target:null},{failed:true,target:null}])expect(todayTargetView({...base,coach:{status:'ready',pending:0,teams:[coachTeam(over)],had:{t1:'Fictional Fight Team'}}}).notices.includes(said)).toBe(false);
  expect(todayTargetView({...base,coach:{status:'loading',teams:[coachTeam()],pending:1}}).coachTargets).toEqual([]);
  expect(todayTargetView({...base,coach:{status:'off',teams:[],pending:0}}).notices).toEqual([]);
 });

@@ -37,7 +37,7 @@ export function resolveLogTarget({choice=null,own=null,coach=null,blockedBy=[]}=
  const teams=coach?.status==='ready'&&Array.isArray(coach.teams)?coach.teams:[],t=teams.find(x=>x.id===choice.team);
  if(t&&!t.paused&&!t.failed&&t.target)return {target:{...coachShape(t.target),coach:true},source:'coach',team:t.name||'your team',teamId:t.id,note:null};
  const known=t?.name||(typeof choice.name==='string'&&choice.name?choice.name:''),at=known?' at '+known:'';
- const why=!coach||coach.status==='off'?'this phone is not connected to that coach':coach.status==='loading'?'it is being checked':coach.status==='unavailable'||t?.failed?'it could not be checked just now':!t?'that coach no longer shares a food target with you':t.paused?'it is paused':'there is no accepted target from them for today';
+ const why=!coach||coach.status==='off'?'this phone is not connected to that coach':coach.status==='loading'?'it is being checked':coach.status==='unavailable'||t?.failed?'it could not be checked just now':t?.checking?'it is being checked':!t?'that coach no longer shares a food target with you':t.paused?'it is paused':'there is no accepted target from them for today';
  return {...mine,teamId:choice.team,note:'You chose your coach’s target'+at+', but '+why+'. '+(own?'The log is counting against your own target until it can be confirmed.':'The log is not counting against a target until it can be confirmed.')};
 }
 
@@ -79,7 +79,8 @@ export function noOwnTarget(goal,{type,blockedBy=[]}={}){
 }
 
 // Everything the Food tab's target card shows, as data.
-// coach: {status:'off'|'loading'|'ready'|'unavailable',teams:[{id,name,paused,failed,dayType,target}],pending,checkedAt}
+// coach: {status:'off'|'loading'|'ready'|'unavailable',teams:[{id,name,paused,failed,checking,dayType,target}],pending,checkedAt,offline,had}
+// A team marked `checking` is on the list but has not answered yet; it is said to be being checked, never shown as "no target".
 // dietitian: the private reference for today (or null) from externalGuidanceForDay.
 export function todayTargetView({trainingType,type,target,goal,kg,blockedBy=[],coach=null,dietitian=null,choice=null}={}){
  const day=DAY_WORDS[trainingType]||'No active training date',teams=coach?.status==='ready'&&Array.isArray(coach.teams)?coach.teams:[];
@@ -89,18 +90,27 @@ export function todayTargetView({trainingType,type,target,goal,kg,blockedBy=[],c
  const coachTargets=teams.filter(t=>!t.paused&&!t.failed&&t.target).map(t=>({team:t.name||'Your team',teamId:t.id,numbers:targetLine(coachShape(t.target)),kcal:t.target.kcal,shape:coachShape(t.target),dayType:t.dayType==='rest'?'rest day':'training day',effective:t.target.effective}));
  const unchecked=teams.filter(t=>t.failed).map(t=>t.name||'Your team');
  const paused=teams.filter(t=>t.paused).map(t=>t.name||'Your team');
+ const checking=teams.filter(t=>t.checking).map(t=>t.name||'Your team');
+ // A target that was on this screen earlier and is now no longer shared: the team has gone from the answer, or it
+ // answered with no accepted target for today. The team the food log was counting against is left out here,
+ // because the line about the log already says so.
+ const withdrawn=coach?.status==='ready'&&coach.had?Object.entries(coach.had).filter(([id])=>{const t=teams.find(x=>x.id===id);return !t||(!t.target&&!t.failed&&!t.paused&&!t.checking);}).filter(([id])=>!(choice?.source==='coach'&&choice.team===id)).map(([,name])=>name||'Your team'):[];
  const notices=[];
  if(own)for(const c of coachTargets){const parts=targetDifferences(target,c.shape);if(parts.length)notices.push('Your coach’s target at '+c.team+' differs from your own: '+parts.join(', ')+'. The app does not pick one for you. The log below counts against '+against+'. Ask your coach which one to follow.');}
  if(coachTargets.some((c,i)=>coachTargets.slice(i+1).some(o=>targetDifferences(c.shape,o.shape).length)))notices.push('Your coaches have set different targets for today. The app does not pick one for you. Ask them which one to follow.');
  for(const name of unchecked)notices.push('The coach target from '+name+' could not be checked just now, so it is not shown.');
+ for(const name of withdrawn)notices.push('The coach target from '+name+' is no longer shared with you, so it is not shown. Nothing you logged was changed.');
  for(const name of paused)notices.push('Coach targets from '+name+' are paused. They come back when you refresh your private check in Coach Mode.');
  if(coach?.status==='ready'&&coach.pending>0)notices.push(coach.pending===1?'Your coach has proposed a food target you have not answered. Review it in Coach Mode.':'Your coach has proposed '+coach.pending+' food targets you have not answered. Review them in Coach Mode.');
  if(coach?.status==='unavailable')notices.push('Coach targets could not be checked just now. Nothing was changed.');
+ // Never a silent failure: say what happens next.
+ if(coach?.status==='unavailable'&&coach.offline)notices.push('This phone looks offline. The app will check again as soon as it is back online.');
+ else if(coach?.status==='unavailable'||unchecked.length)notices.push('The app will check again by itself shortly.');
  if(log.note)notices.unshift(log.note);
  const counted=log.source==='coach'?'The food log below counts against your coach’s target at '+log.team+'. You chose this, and you can change it back here at any time.':log.source==='own'?'The food log below counts against your own target.':'The food log below adds up what you eat. It is not counting against a target today.';
  // The choice is offered whenever there is a coach target to choose, or a coach choice already stands.
  // A chosen target that cannot be used is still named, from the fresh answer or from the name kept with the choice.
  const gone=choice?.source==='coach'?(teams.find(t=>t.id===choice.team)?.name||(typeof choice.name==='string'?choice.name:'')):'';
  const options=coachTargets.length||choice?.source==='coach'?[{value:'own',label:own?'My own target':'No target (just log)',chosen:choice?.source!=='coach'},...coachTargets.map(c=>({value:c.teamId,team:c.team,label:'My coach’s target at '+c.team,chosen:choice?.source==='coach'&&choice.team===c.teamId})),...(choice?.source==='coach'&&!coachTargets.some(c=>c.teamId===choice.team)?[{value:choice.team,team:gone||null,label:'My coach’s target'+(gone?' at '+gone:'')+' (not available right now)',chosen:true,unavailable:true}]:[])]:[];
- return {day,own,none,log,options,coachTargets:coachTargets.map(({shape,...rest})=>rest),checkedAt:coach?.status==='ready'&&coach.checkedAt&&teams.length?coach.checkedAt:null,dietitian:!own&&dietitian?{numbers:targetLine(dietitian),reviewedOn:dietitian.reviewedOn}:null,notices,counted};
+ return {day,own,none,log,options,checking,coachTargets:coachTargets.map(({shape,...rest})=>rest),checkedAt:coach?.status==='ready'&&coach.checkedAt&&teams.length?coach.checkedAt:null,dietitian:!own&&dietitian?{numbers:targetLine(dietitian),reviewedOn:dietitian.reviewedOn}:null,notices,counted};
 }
