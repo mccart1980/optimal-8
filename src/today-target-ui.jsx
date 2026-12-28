@@ -115,10 +115,15 @@ export function useCoachFoodTargets(controller,day,{freshMs=COACH_TARGET_FRESH_M
   },tickMs);
   // Coming back to the app, or back online: anything too old leaves at once (a phone may not have run the clock
   // while away), then ask.
-  const back=()=>{if(hidden())return;expire();if(!shown.current.checking)setAgain(n=>n+1);};
+  const back=()=>{if(hidden())return;expire();if(!offlineNow())setState(s=>s.status==='ready'&&s.offline?{...s,offline:false}:s);if(!shown.current.checking)setAgain(n=>n+1);};
+  // The phone going offline is said at once (ChatGPT's Cycle 7 cross-audit finding: it was not said until the next
+  // check failed). Nothing is hidden by this alone: a target confirmed a moment ago is no less true because the
+  // signal dropped, and a gym signal drops often. It still leaves the screen at the next check, which will fail,
+  // or at its own time limit, whichever comes first, exactly as before.
+  const lost=()=>setState(s=>s.status==='ready'&&!s.offline?{...s,offline:true}:s);
   document.addEventListener('visibilitychange',back);
-  if(typeof window!=='undefined')window.addEventListener('online',back);
-  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',back);if(typeof window!=='undefined')window.removeEventListener('online',back);};
+  if(typeof window!=='undefined'){window.addEventListener('online',back);window.addEventListener('offline',lost);}
+  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',back);if(typeof window!=='undefined'){window.removeEventListener('online',back);window.removeEventListener('offline',lost);}};
  },[controller,day,on,freshMs,tickMs,timeoutMs,limit]);
  return state;
 }
@@ -159,6 +164,7 @@ export function TodayTargetView({view:v,choose,onSetup}){
   </section>)}
   {v.checking.length?<div role="status" aria-label="Coach targets being checked">{v.checking.map(name=><Note key={name}>Checking the coach target from {name} now.</Note>)}</div>:null}
   {v.checkedAt?<Note>Coach targets checked at {clockTime(v.checkedAt)}.</Note>:null}
+  {v.offlineNow?<div role="status" aria-label="Phone offline"><Note c={C.warn}>This phone looks offline. {v.coachTargets.length?'A coach target shown here cannot be checked again until it is back online, and leaves this card if it stays unchecked.':'Coach targets cannot be checked until it is back online.'} The app will check the moment it is.</Note></div>:null}
   {v.options.length?<div role="group" aria-label="Count my food log against" style={{borderTop:'1px solid '+C.line,marginTop:10,paddingTop:8}}>
    <Lab>Count my food log against</Lab>
    {v.options.map(o=><button type="button" key={o.value} style={choiceButton(o.chosen)} aria-pressed={o.chosen} onClick={()=>choose(o.value==='own'?{source:'own'}:{source:'coach',team:o.value,...(o.team?{name:o.team}:{})})}><span aria-hidden="true">{o.chosen?'● ':'○ '}</span>{o.label}</button>)}

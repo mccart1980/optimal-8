@@ -7,8 +7,9 @@
 //   - there is no extra hard gym visit, the low-stress day is kept, and every session fits its time;
 //   - every loss this script can find is one the offer states, with the same numbers (undisclosed must be 0);
 //   - every gain the offer states is real.
-// It also counts a stricter thing the screen does not show: one exercise area going down inside a group whose
-// total did not (for example arm sets down while shoulder sets go up).
+//   - every exercise that has fewer sets in any week is on the offer's list of swaps, with the same numbers,
+//     and no exercise vanishes from a week it was in.
+// Squat-type and deadlift-type leg work are counted apart (ChatGPT's cross-audit finding).
 //
 // Run: node scripts/audit-cycle7-claude-day-offer.mjs [out.json]      (ENGINE_ROOT=<repo> to read another tree)
 import {pathToFileURL} from 'node:url';
@@ -35,7 +36,7 @@ const GRIDS={
 const NOLOAD=['pushup','knee-pushup','lunge','ring-row','pullup','bodyweight-squat','unloaded-hip-hinge'];
 const add=(xs,f)=>xs.reduce((n,x)=>n+f(x),0),idx=d=>WEEKDAYS.indexOf(d);
 const group=b=>{
- if(b.kind==='strength'){const bar=!b.unloaded&&!NOLOAD.includes(b.id);if(b.pattern==='pull')return 'pull';if(!bar)return 'bodyweight';return b.pattern==='push'?'press':['squat','hinge'].includes(b.pattern)?'leg':'other strength';}
+ if(b.kind==='strength'){const bar=!b.unloaded&&!NOLOAD.includes(b.id);if(b.pattern==='pull')return 'pull';if(!bar)return 'bodyweight';return b.pattern==='push'?'press':['squat','hinge'].includes(b.pattern)?b.pattern:'other strength';}
  if(b.pattern==='trunk')return 'trunk';
  if(b.kind==='hold')return 'neck';
  if(b.kind==='accessory')return 'accessory';
@@ -51,13 +52,13 @@ const weekOf=(w,hard,combat)=>{
  for(const s of w.sessions)for(const b of s.blocks){const g=group(b);groups[g]=(groups[g]||0)+amount(b);const f=g+' · '+(b.kind==='accessory'||b.kind==='hold'?b.pattern:b.id);fine[f]=(fine[f]||0)+amount(b);}
  groups.easy=w.sessions.filter(s=>s.stress==='easy').length;
  return {groups,fine,
-  dayBefore:add(w.sessions.filter(s=>hard.some(h=>(idx(h)-idx(s.day)+7)%7===1)),s=>add(s.blocks.filter(b=>group(b)==='leg'),b=>b.sets)),
+  dayBefore:add(w.sessions.filter(s=>hard.some(h=>(idx(h)-idx(s.day)+7)%7===1)),s=>add(s.blocks.filter(b=>['squat','hinge'].includes(group(b))),b=>b.sets)),
   hardVisits:w.sessions.filter(s=>s.stress==='hard').length,
   quietDay:WEEKDAYS.some(d=>!['hard','moderate'].includes(combat[d]||'none')&&(!w.sessions.some(s=>s.day===d)||w.sessions.find(s=>s.day===d).stress==='easy'))};
 };
 const next1=(a,b)=>[0,1,6].includes(Math.abs(idx(a)-idx(b)));
 const rulesHold=(p,hard)=>p.weeks.every(w=>w.sessions.every(s=>s.plannedMinutes<=s.minutes&&s.blocks.every(b=>(b.loadingIntent!=='primary-strength'||heavySportWindow(p.profile,s.day))&&(b.kind!=='power'||w.phase!=='recovery'&&!hard.some(h=>next1(h,s.day))))));
-const PROTECTED=['leg','press','trunk','power'];
+const PROTECTED=['squat','hinge','press','trunk','power'];
 const out={};
 for(const [gridName,{layouts,combats}] of Object.entries(GRIDS)){
  const G=out[gridName]={programmes:0,errors:0,byCombat:{}};
@@ -65,8 +66,8 @@ for(const [gridName,{layouts,combats}] of Object.entries(GRIDS)){
   const hard=Object.keys(combat).filter(d=>combat[d]==='hard');
   const g=G.byCombat[combatName]={programmes:0,withLegWorkTheDayBeforeSparring:0,legSetsTheDayBefore:0,offered:0,offeredNothingLost:0,offeredWithAStatedLoss:0,clearsTheDayBeforeEveryWeek:0,legSetsTheDayBeforeAfterOffers:0,
    workingSetsGained:0,explosiveRepsGained:0,statedLosses:{},statedGains:{},moves:{},
-   checks:{protectedWorkFell:0,extraHardVisit:0,quietDayLost:0,rulesBroken:0,lossNotStated:0,statedNumbersWrong:0,gainNotReal:0,unknownBlocks:0,placementWrong:0,originalChanged:0},
-   notShownOnScreen:{oneAreaDownInsideAGroupThatDidNotFall:0,examples:[]},
+   checks:{protectedWorkFell:0,extraHardVisit:0,quietDayLost:0,rulesBroken:0,lossNotStated:0,statedNumbersWrong:0,gainNotReal:0,unknownBlocks:0,placementWrong:0,originalChanged:0,exerciseFallNotStated:0,statedSwapWrong:0,exerciseVanishedFromAWeek:0},
+   offersWithASwapBetweenExercises:0,swapsStated:{},
    olderOffer:{offered:0,newOfferAlso:0,newOfferNot:0},
    ifTheDayAfterSparringWereAllowed:{offered:0,legSetsTheDayBeforeAfterOffers:0},
    leftOutBecauseSomethingWouldGoDown:{programmes:0,whatWouldGoDown:{}},
@@ -104,17 +105,25 @@ for(const [gridName,{layouts,combats}] of Object.entries(GRIDS)){
     if(lost&&(lost.before!==was||lost.after!==is||lost.weeks!==down))C.statedNumbersWrong++;
     if(won&&(won.before!==was||won.after!==is||is<=was||down))C.gainNotReal++;
    }
+   // Exercise by exercise, with this script's own count: every exercise that has fewer sets (or minutes) in any week
+   // must be on the offer's list of swaps with the same numbers, and none may vanish from a week it was in.
+   const perExercise=w=>{const o={};for(const s of w.sessions)for(const b of s.blocks){const n=b.sets||b.minutes||0;if(n)o[b.id]=(o[b.id]||0)+n;}return o;};
+   const exOld=normal(base).map(perExercise),exNow=normal(plan).map(perExercise),stated=new Map((offer.swaps?.down||[]).map(x=>[x.id,x]));
+   if((offer.swaps?.down||[]).length)g.offersWithASwapBetweenExercises++;
+   for(const id of new Set(exOld.flatMap(w=>Object.keys(w)))){
+    const down=exNow.filter((w,i)=>(w[id]||0)<(exOld[i][id]||0)).length,was=add(exOld,w=>w[id]||0),is=add(exNow,w=>w[id]||0);
+    if(exNow.some((w,i)=>exOld[i][id]>0&&!(w[id]>0)))C.exerciseVanishedFromAWeek++;
+    if(down&&!stated.has(id))C.exerciseFallNotStated++;
+    if(stated.has(id)&&(stated.get(id).before!==was||stated.get(id).after!==is||stated.get(id).weeks!==down))C.statedSwapWrong++;
+   }
+   for(const x of offer.swaps?.down||[])g.swapsStated[x.label]=(g.swapsStated[x.label]||0)+1;
    for(const x of offer.losses)g.statedLosses[x.label]=(g.statedLosses[x.label]||0)+1;
    for(const x of offer.gains)g.statedGains[x.label]=(g.statedGains[x.label]||0)+1;
    const after=add(now,w=>w.dayBefore);
    if(offer.placement.before!==there||offer.placement.after!==after)C.placementWrong++;
    g.legSetsTheDayBeforeAfterOffers+=after;if(after===0&&there>0)g.clearsTheDayBeforeEveryWeek++;
-   g.workingSetsGained+=add(['leg','press','pull'],k=>add(now,w=>w.groups[k]||0)-add(old,w=>w.groups[k]||0));
+   g.workingSetsGained+=add(['squat','hinge','press','pull'],k=>add(now,w=>w.groups[k]||0)-add(old,w=>w.groups[k]||0));
    g.explosiveRepsGained+=add(now,w=>w.groups.power||0)-add(old,w=>w.groups.power||0);
-   const stated=new Set(offer.losses.map(x=>x.key)),fineDown=[...new Set(old.flatMap(w=>Object.keys(w.fine)))].filter(f=>!stated.has(f.split(' · ')[0])&&now.some((w,i)=>(w.fine[f]||0)<(old[i].fine[f]||0)));
-   // An exercise swapped for another of the same group is not a loss; only count areas (smaller-muscle and hold work).
-   const areas=fineDown.filter(f=>['accessory','neck','trunk'].includes(f.split(' · ')[0])&&!/ · (?!legs|shoulders|chest|arms|neck|trunk)/.test(f));
-   if(areas.length){g.notShownOnScreen.oneAreaDownInsideAGroupThatDidNotFall++;if(g.notShownOnScreen.examples.length<3)g.notShownOnScreen.examples.push({kit,days:days.join('+'),priority,experience,minutes,move,areas});}
   }
  }
  const T=G.total={programmes:0,withLegWorkTheDayBeforeSparring:0,legSetsTheDayBefore:0,offered:0,offeredNothingLost:0,offeredWithAStatedLoss:0,clearsTheDayBeforeEveryWeek:0,legSetsTheDayBeforeAfterOffers:0,workingSetsGained:0,explosiveRepsGained:0};

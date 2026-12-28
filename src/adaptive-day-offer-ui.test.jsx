@@ -24,8 +24,12 @@ it('states every gain and that nothing goes down, previews only when the athlete
  // The pressed button has gone; focus is on the line that gives the answer, not lost.
  expect(within(block()).getByRole('status')).toHaveFocus();
  const effects=within(block()).getByRole('group',{name:'What this change does to your training'});
- for(const line of ['Loaded leg sets: 81 to 87','Smaller-muscle sets: 18 to 30','Neck sets: 9 to 18','Loaded leg sets on the day before hard sparring: 36 to 0.'])expect(within(effects).getByText(line)).toBeTruthy();
- expect(within(effects).getByText(/^Nothing\. Strength, explosive work, trunk, pulling/)).toBeTruthy();
+ for(const line of ['Loaded squat-type sets: 45 to 51','Smaller-muscle sets: 18 to 30','Neck sets: 9 to 18','Loaded leg sets on the day before hard sparring: 36 to 0.'])expect(within(effects).getByText(line)).toBeTruthy();
+ // No total goes down, and the sets that move between two trunk exercises are listed, not hidden.
+ expect(within(effects).getByText(/^No total goes down\. Squat-type and deadlift-type work, pressing/)).toBeTruthy();
+ const swapped=within(effects).getByRole('list',{name:'Sets swapped between exercises'});
+ expect(within(swapped).getByText('CABLE WOODCHOP: 18 to 9 sets (lower in 9 of 9 weeks)')).toBeTruthy();
+ expect(within(swapped).getByText('COPENHAGEN PLANK, KNEE OR ANKLE: 9 to 18 sets')).toBeTruthy();
  expect(day('Sunday')).toHaveAttribute('aria-pressed','false');expect(onCommit).not.toHaveBeenCalled();
  fireEvent.click(within(block()).getByRole('button',{name:'I CAN TRAIN THAT DAY — PREVIEW'}));
  expect(day('Sunday')).toHaveAttribute('aria-pressed','true');expect(day('Monday')).toHaveAttribute('aria-pressed','false');
@@ -56,7 +60,7 @@ it('does not show the offer without hard sparring, without a spare day clear of 
 it('lists everything the older explosive-work alternative gives up, and still only previews it',()=>{
  const raw={id:'availability',version:1,age:30,start:'2026-12-28',experience:'some',priority:'power',equipment:['dumbbells','bench-adjustable','space','landing-ready','fast-stand-ready'],days:['mon','thu','sat'],minutes:45,combat:{tue:'hard',fri:'hard'},combatMinutes:{tue:60,fri:60}};
  const {onCommit,section}=open(raw),effects=within(section).getByRole('group',{name:'What the alternative day does to your training'});
- for(const line of ['Explosive reps: 0 to 72','Loaded leg sets: 72 to 54 (lower in 9 of 9 weeks)','Trunk sets: 36 to 33 (lower in 3 of 9 weeks)','Pulling sets: 36 to 30 (lower in 6 of 9 weeks)'])expect(within(effects).getByText(line)).toBeTruthy();
+ for(const line of ['Explosive reps: 0 to 72','Loaded deadlift-type sets: 36 to 18 (lower in 9 of 9 weeks)','Trunk sets: 36 to 33 (lower in 3 of 9 weeks)','Pulling sets: 36 to 30 (lower in 6 of 9 weeks)'])expect(within(effects).getByText(line)).toBeTruthy();
  expect(screen.queryByRole('complementary',{name:BLOCK})).toBeNull();
  expect(day('Sunday')).toHaveAttribute('aria-pressed','false');
  fireEvent.click(within(section).getByRole('button',{name:'PREVIEW ALTERNATIVE GYM DAY'}));

@@ -397,3 +397,40 @@ it('offline is said plainly, and the card checks again the moment the phone is b
  expect(shown()).not.toBeNull();
  expect(screen.queryByText(/looks offline|could not be checked/)).toBeNull();
 });
+
+it('going offline while a coach target is on screen is said at once; the target stays until its own check, then leaves, and comes back with the connection',async()=>{
+ holdClock();let online=true;
+ Object.defineProperty(window.navigator,'onLine',{configurable:true,get:()=>online});
+ const controller=service(async()=>{if(!online)throw new TypeError('Failed to fetch');return answer();}),{asked}=controller;
+ render(section({coachController:controller}));
+ const shown=coachRegion('Fictional Fight Team'),said=()=>screen.queryByRole('status',{name:'Phone offline'});
+ fireEvent.click(await passUntil(()=>screen.getByRole('button',{name:'My coach’s target at Fictional Fight Team'})));
+ await passUntil(()=>expect(logText()).toBe('coach:2500'));
+ expect(said()).toBeNull();
+ await pass(20*ONE);
+ // The signal drops between two checks.
+ online=false;fireEvent(window,new Event('offline'));
+ await pass(ONE);
+ expect(said().textContent).toBe('This phone looks offline. A coach target shown here cannot be checked again until it is back online, and leaves this card if it stays unchecked. The app will check the moment it is.');
+ // Nothing was hidden by the signal dropping: the target was confirmed seconds ago, and the log keeps the athlete's choice.
+ expect(shown()).not.toBeNull();expect(logText()).toBe('coach:2500');
+ expect(screen.queryByText(/could not be checked/)).toBeNull();
+ expect(asked).toHaveLength(1);                                    // and no extra question was sent
+ // Back online before the next check: the line goes, the target never left, and it is checked at once.
+ online=true;fireEvent(window,new Event('online'));
+ await pass(ONE);
+ expect(said()).toBeNull();expect(shown()).not.toBeNull();expect(logText()).toBe('coach:2500');expect(asked).toHaveLength(2);
+ // Offline again, and this time it stays offline past the next check: that check fails, and the target leaves at once.
+ online=false;fireEvent(window,new Event('offline'));
+ await pass(ONE);
+ expect(said()).not.toBeNull();expect(shown()).not.toBeNull();
+ await nextQuestion(asked);await pass(ONE);
+ expect(shown()).toBeNull();expect(logText()).toBe('own:3100');
+ expect(screen.getByText('This phone looks offline. The app will check again as soon as it is back online.')).toBeTruthy();
+ expect(screen.getByRole('button',{name:'My coach’s target at Fictional Fight Team (not available right now)'}).getAttribute('aria-pressed')).toBe('true');
+ // The connection returns: checked at once, and the athlete's choice resumes without being made again.
+ online=true;fireEvent(window,new Event('online'));
+ await pass(ONE);
+ expect(shown()).not.toBeNull();expect(logText()).toBe('coach:2500');
+ expect(screen.queryByText(/looks offline/)).toBeNull();
+});

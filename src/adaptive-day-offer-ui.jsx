@@ -1,7 +1,8 @@
 // The "try another gym day" offers, as the athlete sees them (Cycle 7).
 // Two offers share this screen so both state every gain and every loss the same way:
 //   GymDayOffer   - for any fighter with hard sparring: one visit moved to a day away from sparring,
-//                   offered only when nothing in the week goes down.
+//                   offered only when no total in the week goes down; sets that move between exercises
+//                   inside a group are listed.
 //   PowerDayOffer - the older workaround for a plan whose explosive goal cannot be delivered. It gives
 //                   some work up to make room, so everything it gives up is listed.
 // Nothing here saves or changes a programme. A tap only puts the other day into the preview, and the
@@ -21,12 +22,14 @@ const joined=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.lengt
 // Every gain and every loss, in the same place, in plain numbers. `weeks` is the number of normal training weeks.
 export function DayChangeEffects({effects,label}){
  if(!effects)return null;
- const n=effects.normalWeeks,across='across the '+n+' normal training weeks';
+ const n=effects.normalWeeks,across='across the '+n+' normal training weeks',swapped=!!effects.swaps?.down?.length;
  return <div role="group" aria-label={label||'What this change does to your training'} style={{display:'grid',gap:SP.x2}}>
   <p style={{margin:0}}><strong>Goes up</strong> ({across}):</p>
   {effects.gains.length?<ul style={list}>{effects.gains.map(g=><li key={g.key}>{g.label}: {g.before} to {g.after}</li>)}</ul>:<p style={{margin:0}}>Nothing.</p>}
   <p style={{margin:0}}><strong>Goes down</strong>:</p>
-  {effects.losses.length?<ul style={list}>{effects.losses.map(g=><li key={g.key}>{g.label}: {g.before} to {g.after} (lower in {g.weeks} of {n} weeks)</li>)}</ul>:<p style={{margin:0}}>Nothing. Strength, explosive work, trunk, pulling, smaller-muscle work, neck work, cardio, mobility and easy visits were each checked week by week.</p>}
+  {effects.losses.length?<ul style={list}>{effects.losses.map(g=><li key={g.key}>{g.label}: {g.before} to {g.after} (lower in {g.weeks} of {n} weeks)</li>)}</ul>:<p style={{margin:0}}>{swapped?'No total goes down. Squat-type and deadlift-type work, pressing, explosive work, trunk, pulling, smaller-muscle work, neck work, cardio, mobility and easy visits were each checked week by week. Some sets do move between exercises, listed next.':'Nothing. Squat-type and deadlift-type work, pressing, explosive work, trunk, pulling, smaller-muscle work, neck work, cardio, mobility and easy visits were each checked week by week, and so was every exercise.'}</p>}
+  {swapped?<><p style={{margin:0}}><strong>Swapped between exercises</strong> (the total for the group is not lower):</p>
+   <ul style={list} aria-label="Sets swapped between exercises">{effects.swaps.down.map(x=><li key={x.id}>{x.label}: {x.before} to {x.after} {x.unit} (lower in {x.weeks} of {n} weeks)</li>)}{effects.swaps.up.map(x=><li key={x.id}>{x.label}: {x.before} to {x.after} {x.unit}</li>)}</ul></>:null}
   {effects.placement.before!==effects.placement.after?<p style={{margin:0}}>Loaded leg sets on the day before hard sparring: {effects.placement.before} to {effects.placement.after}.</p>:null}
  </div>;
 }
@@ -51,7 +54,7 @@ export function GymDayOffer({raw,preview,busy,onPreview,onError}){
  const check=skip=>{try{setState({preview,refused:skip,offer:alternativeGymDay(raw(),preview,{exclude:skip})});moved();}catch(e){onError?.(e.message);}};
  return <aside aria-label="Optional fighter schedule comparison" style={box}>
   <strong ref={live?null:said} tabIndex={-1}>Could a different gym day work better?</strong>
-  <p style={{margin:0}}>Your sparring days and your total gym time stay the same. This checks whether moving one gym visit to a day away from hard sparring would be better, and only suggests it if nothing in your week goes down.</p>
+  <p style={{margin:0}}>Your sparring days and your total gym time stay the same. This checks whether moving one gym visit to a day away from hard sparring would be better. It only suggests a change if no total in your week goes down, and it lists any sets that would move between exercises.</p>
   {!live?<button type="button" style={button} disabled={busy} onClick={()=>check([])}>CHECK AN ALTERNATIVE GYM DAY</button>
   :offer?<>
    <p style={{margin:0}} role="status" ref={said} tabIndex={-1}><strong>Only if you can really train on {dayName(offer.to)} every week:</strong> move {dayName(offer.from)} to {dayName(offer.to)}.</p>

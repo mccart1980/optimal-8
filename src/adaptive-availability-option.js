@@ -66,7 +66,8 @@ export function alternativeFighterDay(raw,baseline){
 //
 // A change is offered only if, in every normal week:
 //   - NOTHING that is measured goes down (see DAY_OFFER_MEASURES,
-//     which between them count every block the generator writes);
+//     which between them count every block the generator writes),
+//     and no exercise disappears from a week it was in;
 //   - there is no extra hard gym visit and the low-stress day is kept;
 //   - every session fits its time, and explosive and heavy low-rep
 //     work sit only where the generator's own rules allow;
@@ -75,8 +76,8 @@ export function alternativeFighterDay(raw,baseline){
 // least one more working set a week, or more explosive reps in every
 // normal week. Among changes that pass, the one that takes the most
 // leg work away from the day before hard sparring wins, then the one
-// that adds the most, then the day with the longest run-up to the
-// next hard sparring.
+// with the fewest swaps between exercises, then the one that adds the
+// most, then the day with the longest run-up to the next hard sparring.
 // ================================================================
 const BODYWEIGHT=['pushup','knee-pushup','lunge','ring-row','pullup','bodyweight-squat','unloaded-hip-hinge'];
 const loadedLift=b=>b.kind==='strength'&&!b.unloaded&&!BODYWEIGHT.includes(b.id);
@@ -85,9 +86,12 @@ const total=(rows,f)=>rows.reduce((n,r)=>n+f(r),0);
 const blocksOf=w=>w.sessions.flatMap(s=>s.blocks);
 const setsOf=(w,f)=>total(blocksOf(w).filter(f),b=>b.sets||0);
 const minutesOf=(w,kind)=>total(blocksOf(w).filter(b=>b.kind===kind),b=>b.minutes||0);
-// Everything that is compared. `primary` marks the four the older offers also protect.
+// Everything that is compared. `primary` marks the ones the older offers also protect. Squat-type and
+// deadlift-type leg work are counted apart, so one can never be traded for the other inside a "leg sets" total
+// (ChatGPT's Cycle 7 cross-audit finding).
 export const DAY_OFFER_MEASURES=Object.freeze([
- {key:'leg',label:'Loaded leg sets',primary:true,of:w=>setsOf(w,legLift)},
+ {key:'squat',label:'Loaded squat-type sets',primary:true,of:w=>setsOf(w,b=>loadedLift(b)&&b.pattern==='squat')},
+ {key:'hinge',label:'Loaded deadlift-type sets',primary:true,of:w=>setsOf(w,b=>loadedLift(b)&&b.pattern==='hinge')},
  {key:'press',label:'Loaded pressing sets',primary:true,of:w=>setsOf(w,b=>loadedLift(b)&&b.pattern==='push')},
  {key:'trunk',label:'Trunk sets',primary:true,of:w=>setsOf(w,b=>b.pattern==='trunk')},
  {key:'power',label:'Explosive reps',primary:true,of:w=>actual(w)},
@@ -109,6 +113,9 @@ const measureWeek=(w,p,hard)=>({...Object.fromEntries(DAY_OFFER_MEASURES.map(m=>
  legBeforeSparring:total(w.sessions.filter(s=>before1(s.day,hard)),s=>total(s.blocks.filter(legLift),b=>b.sets||0)),
  hardVisits:w.sessions.filter(s=>s.stress==='hard').length,
  lowStressDay:WEEKDAYS.some(d=>!['hard','moderate'].includes(p.combat[d])&&(!w.sessions.some(s=>s.day===d)||w.sessions.find(s=>s.day===d).stress==='easy'))});
+// Which measure counts a block, and how much of each exercise a week holds (sets, or minutes for timed work).
+const groupOf=b=>DAY_OFFER_MEASURES.find(m=>m.key!=='easy'&&m.of({sessions:[{stress:'',blocks:[b]}]})>0)?.key||'other';
+const exercisesOf=w=>{const o={};for(const b of blocksOf(w)){const amount=b.sets||b.minutes||0;if(!amount)continue;const x=o[b.id]??={amount:0,label:b.variant||b.library||b.id,group:groupOf(b),unit:b.sets?'sets':'minutes'};x.amount+=amount;}return o;};
 const rulesHold=(plan,hard)=>plan.weeks.every(w=>w.sessions.every(s=>s.plannedMinutes<=s.minutes&&s.blocks.every(b=>(b.loadingIntent!=='primary-strength'||heavySportWindow(plan.profile,s.day))&&(b.kind!=='power'||w.phase!=='recovery'&&!hard.some(h=>near(h,s.day))))));
 // Where a gym day sits against hard sparring, in words the screen can use.
 export function sparringSlot(profile,day){
@@ -126,7 +133,20 @@ export function dayChangeEffects(baseline,next){
   if(weeks)losses.push({key:m.key,label:m.label,before:was,after:now,weeks});
   else if(now>was)gains.push({key:m.key,label:m.label,before:was,after:now});
  }
- return {normalWeeks:before.length,gains,losses,nothingLost:!losses.length,
+ // A total can hold while the exercises inside it change: one loses sets and another gains them. That is not
+ // hidden. Every exercise is compared week by week, and each one that goes down in any week is listed with the
+ // exercises in the same group that go up. An exercise that vanishes from a week it was in is never acceptable.
+ const lost=new Set(losses.map(x=>x.key)),was=normalWeeks(baseline).map(exercisesOf),now=normalWeeks(next).map(exercisesOf),names=new Set([...was,...now].flatMap(w=>Object.keys(w)));
+ const swaps={down:[],up:[]};let exerciseGone=false;
+ for(const id of names){
+  const info=[...was,...now].find(w=>w[id])[id],b=total(was,w=>w[id]?.amount||0),a=total(now,w=>w[id]?.amount||0),weeks=now.filter((w,i)=>(w[id]?.amount||0)<(was[i][id]?.amount||0)).length;
+  if(now.some((w,i)=>was[i][id]?.amount>0&&!(w[id]?.amount>0)))exerciseGone=true;
+  if(weeks&&!lost.has(info.group))swaps.down.push({id,label:info.label,group:info.group,unit:info.unit,before:b,after:a,weeks});
+  else if(!weeks&&a>b)swaps.up.push({id,label:info.label,group:info.group,unit:info.unit,before:b,after:a});
+ }
+ // Only the rises that belong to a group where something fell are part of a swap; the rest are plain gains above.
+ swaps.up=swaps.up.filter(u=>swaps.down.some(d=>d.group===u.group));
+ return {normalWeeks:before.length,gains,losses,swaps,exerciseGone,nothingLost:!losses.length,
   placement:{before:sum(before,'legBeforeSparring'),after:sum(after,'legBeforeSparring')},
   extraHardVisit:after.some((w,i)=>w.hardVisits>before[i].hardVisits),
   lowStressDayLost:after.some((w,i)=>before[i].lowStressDay&&!w.lowStressDay),
@@ -154,13 +174,13 @@ export function alternativeGymDay(raw,baseline,{targets='clear',exclude=[],losse
   let next;try{next=createAdaptivePrescription({...raw,days,minutes});}catch{continue;}
   const e=dayChangeEffects(baseline,next);
   if(!e||!e.rulesHold||e.extraHardVisit||e.lowStressDayLost)continue;
-  if(losses==='none'?!e.nothingLost:e.losses.some(x=>DAY_OFFER_MEASURES.find(m=>m.key===x.key).primary))continue;
-  const moved=e.placement.before-e.placement.after,more=k=>total(e.gains.filter(g=>k.includes(g.key)),g=>g.after-g.before),gained=more(['leg','press','pull']);
+  if(e.exerciseGone||(losses==='none'?!e.nothingLost:e.losses.some(x=>DAY_OFFER_MEASURES.find(m=>m.key===x.key).primary)))continue;
+  const moved=e.placement.before-e.placement.after,more=k=>total(e.gains.filter(g=>k.includes(g.key)),g=>g.after-g.before),gained=more(['squat','hinge','press','pull']);
   if(moved<0||!(moved>=e.normalWeeks||gained>=e.normalWeeks||e.moreExplosiveEveryWeek))continue;
   // Last tie-break: the day with the longest run-up to the next hard sparring.
   const runUp=Math.min(...hard.map(h=>(WEEKDAYS.indexOf(h)-WEEKDAYS.indexOf(to)+7)%7||7));
-  const rank=[Number(e.nothingLost),moved,gained+more(['power']),-e.losses.length,runUp];
-  if(!best||rank.some((v,i)=>v>best.rank[i]&&rank.slice(0,i).every((x,j)=>x===best.rank[j])))best={rank,offer:{from,to,days,minutes,fromSlot:sparringSlot(p,from),normalWeeks:e.normalWeeks,nothingLost:e.nothingLost,placement:e.placement,gains:e.gains,losses:e.losses}};
+  const rank=[Number(e.nothingLost),moved,-e.swaps.down.length,gained+more(['power']),-e.losses.length,runUp];
+  if(!best||rank.some((v,i)=>v>best.rank[i]&&rank.slice(0,i).every((x,j)=>x===best.rank[j])))best={rank,offer:{from,to,days,minutes,fromSlot:sparringSlot(p,from),normalWeeks:e.normalWeeks,nothingLost:e.nothingLost,placement:e.placement,gains:e.gains,losses:e.losses,swaps:e.swaps}};
  }
  return best?best.offer:null;
 }

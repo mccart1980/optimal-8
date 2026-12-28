@@ -84,6 +84,11 @@ it('paused, withdrawn, waiting and unreachable coach targets are each said plain
  // Unreachable: said, with what happens next. Offline is named when the phone knows it.
  expect(todayTargetView({...base,coach:{status:'unavailable',teams:[],pending:0}}).notices).toEqual(['Coach targets could not be checked just now. Nothing was changed.','The app will check again by itself shortly.']);
  expect(todayTargetView({...base,coach:{status:'unavailable',teams:[],pending:0,offline:true}}).notices).toEqual(['Coach targets could not be checked just now. Nothing was changed.','This phone looks offline. The app will check again as soon as it is back online.']);
+ // Offline between checks: said at once, while the target confirmed a moment ago stays until its own check or limit.
+ const dropped=todayTargetView({...base,coach:{status:'ready',pending:0,offline:true,checkedAt:5,teams:[coachTeam()]}});
+ expect(dropped.offlineNow).toBe(true);expect(dropped.coachTargets.map(c=>c.team)).toEqual(['Fictional Fight Team']);
+ expect(todayTargetView({...base,coach:{status:'ready',pending:0,offline:true,teams:[]}}).offlineNow).toBe(false);   // nobody to check: nothing to say
+ expect(todayTargetView({...base,coach:{status:'ready',pending:0,offline:false,teams:[coachTeam()]}}).offlineNow).toBe(false);
  // Waiting: a team on the list that has not answered yet is named as being checked, and is neither a target nor a failure.
  const waiting=todayTargetView({...base,coach:{status:'ready',pending:0,teams:[coachTeam({checking:true,target:null,dayType:null}),coachTeam({id:'t2',name:'Second Fictional Team'})]}});
  expect(waiting.checking).toEqual(['Fictional Fight Team']);expect(waiting.coachTargets.map(c=>c.team)).toEqual(['Second Fictional Team']);expect(waiting.notices.some(n=>/could not be checked|no longer shared/.test(n))).toBe(false);

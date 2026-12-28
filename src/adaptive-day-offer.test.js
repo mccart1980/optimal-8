@@ -10,7 +10,9 @@ const normal=p=>p.weeks.filter(w=>w.phase!=='recovery');
 it('offers one change that takes leg work off the day before hard sparring, states what goes up, and loses nothing in any week',()=>{
  const base=make(fighter),copy=structuredClone(base),offer=alternativeGymDay(fighter,base);
  expect(offer).toMatchObject({from:'mon',to:'sun',fromSlot:'before',normalWeeks:9,nothingLost:true,losses:[],placement:{before:36,after:0}});
- expect(offer.gains).toEqual([{key:'leg',label:'Loaded leg sets',before:81,after:87},{key:'accessory',label:'Smaller-muscle sets',before:18,after:30},{key:'neck',label:'Neck sets',before:9,after:18}]);
+ expect(offer.gains).toEqual([{key:'squat',label:'Loaded squat-type sets',before:45,after:51},{key:'accessory',label:'Smaller-muscle sets',before:18,after:30},{key:'neck',label:'Neck sets',before:9,after:18}]);
+ // The trunk total holds, but sets move between two trunk exercises. That is stated, not hidden.
+ expect(offer.swaps).toEqual({down:[{id:'woodchop',label:'CABLE WOODCHOP',group:'trunk',unit:'sets',before:18,after:9,weeks:9}],up:[{id:'copenhagen-knee',label:'COPENHAGEN PLANK, KNEE OR ANKLE',group:'trunk',unit:'sets',before:9,after:18}]});
  expect(base).toEqual(copy);expect(fighter.days).toEqual(['mon','wed','sat']);
  expect(Object.values(offer.minutes).reduce((n,v)=>n+v,0)).toBe(270);
  const next=make({...fighter,days:offer.days,minutes:offer.minutes}),was=normal(base),now=normal(next);
@@ -48,7 +50,7 @@ it('measures everything the older explosive-work alternative gives up, including
  const raw={id:'availability',version:1,age:30,start:'2027-01-04',experience:'some',priority:'power',equipment:['dumbbells','bench-adjustable','space','landing-ready','fast-stand-ready'],days:['mon','thu','sat'],minutes:45,combat:{tue:'hard',fri:'hard'},combatMinutes:{tue:60,fri:60}};
  const base=make(raw),option=alternativePowerDay(raw,base),effects=dayChangeEffects(base,make({...raw,days:option.days,minutes:option.minutes}));
  expect(effects.gains).toEqual([{key:'power',label:'Explosive reps',before:0,after:72},{key:'practice',label:'Jump and throw practice sets',before:0,after:18}]);
- expect(effects.losses).toEqual([{key:'leg',label:'Loaded leg sets',before:72,after:54,weeks:9},{key:'trunk',label:'Trunk sets',before:36,after:33,weeks:3},{key:'pull',label:'Pulling sets',before:36,after:30,weeks:6}]);
+ expect(effects.losses).toEqual([{key:'hinge',label:'Loaded deadlift-type sets',before:36,after:18,weeks:9},{key:'trunk',label:'Trunk sets',before:36,after:33,weeks:3},{key:'pull',label:'Pulling sets',before:36,after:30,weeks:6}]);
  expect(effects).toMatchObject({nothingLost:false,extraHardVisit:false,lowStressDayLost:false,rulesHold:true,placement:{before:72,after:36}});
 });
 it('counts every block the generator writes in exactly one measure',()=>{
@@ -60,4 +62,24 @@ it('counts every block the generator writes in exactly one measure',()=>{
    expect([b.kind,b.id,hits]).toEqual([b.kind,b.id,[hits[0]]]);expect(hits.length).toBe(1);
   }
  expect(seen.size).toBeGreaterThan(8);
+});
+
+it('counts squat-type and deadlift-type leg work apart: a change that trades one for the other inside the same leg total is not offered',()=>{
+ // ChatGPT's cross-audit example: six gym days, one hard sparring day. Moving Wednesday to Sunday keeps 13 loaded
+ // leg sets in week one but turns 9 squat-type and 4 deadlift-type into 8 and 5.
+ const six={...fighter,days:['mon','tue','wed','thu','fri','sat'],priority:'engine',experience:'experienced',minutes:90,combat:{thu:'hard'},combatMinutes:{thu:90}};
+ const base=make(six),moved=make({...six,days:['mon','tue','sun','thu','fri','sat']}),of=(plan,key)=>DAY_OFFER_MEASURES.find(m=>m.key===key).of(normal(plan)[0]);
+ expect([of(base,'squat'),of(base,'hinge'),of(moved,'squat'),of(moved,'hinge')]).toEqual([9,4,8,5]);
+ expect(dayChangeEffects(base,moved).losses.map(x=>x.key)).toContain('squat');
+ expect(alternativeGymDay(six,base)).toBeNull();
+});
+it('lists every exercise that loses sets inside a group whose total holds, with the exercises that gain them, and never lets one vanish',()=>{
+ const base=make(oneHard),offer=alternativeGymDay(oneHard,base);
+ expect(offer.nothingLost).toBe(true);
+ expect(offer.swaps.down).toEqual([{id:'deadbug',label:'DEAD BUG',group:'trunk',unit:'sets',before:27,after:9,weeks:9}]);
+ expect(offer.swaps.up.map(x=>[x.id,x.before,x.after])).toEqual([['woodchop',0,9],['copenhagen-knee',0,9]]);
+ // Checked again here exercise by exercise: anything lower in any week is on the list, and nothing drops to zero.
+ const sets=w=>{const o={};for(const s of w.sessions)for(const b of s.blocks)if(b.sets)o[b.id]=(o[b.id]||0)+b.sets;return o;};
+ const was=normal(base).map(sets),now=normal(make({...oneHard,days:offer.days,minutes:offer.minutes})).map(sets),listed=offer.swaps.down.map(x=>x.id);
+ for(const [i,w] of was.entries())for(const [id,n] of Object.entries(w)){expect(now[i][id]||0).toBeGreaterThan(0);if((now[i][id]||0)<n)expect(listed).toContain(id);}
 });
