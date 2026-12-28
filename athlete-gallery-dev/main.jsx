@@ -1,0 +1,32 @@
+// Synthetic-only actual athlete components, no network or real records.
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {FONTS,applyTheme,bdy,C,Lab,Note} from '../src/ui.jsx';
+import {AdaptiveAthleteSetup} from '../src/adaptive-athlete-ui.jsx';
+import {AdaptiveWorkoutPanel} from '../src/adaptive-workout-ui.jsx';
+import {emptyAdaptiveLedger,appendAdaptivePlan} from '../src/adaptive-ledger.js';
+const date='2026-12-28';
+const full=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','bike','treadmill','outdoor-route','medball','wall','space','legcurl','pullup-ready','landing-ready','neck-ready','fast-stand-ready','barbell-technique-ready','push-press-ready','overhead-press-ready'];
+const base={id:'gallery-fixture',version:1,start:date,age:30,experience:'new',days:['mon','wed','fri'],minutes:30,priority:'balanced',equipment:['dumbbells','space'],combat:{},combatMinutes:{}};
+const j2={...base,experience:'experienced',priority:'strength',days:['mon','tue','thu','sat'],minutes:{mon:60,tue:90,thu:60,sat:90},equipment:full};
+const j3={...base,experience:'some',priority:'power',days:['mon','wed','fri'],minutes:60,equipment:full,combat:{thu:'hard',tue:'moderate',sat:'light'},combatMinutes:{thu:60,tue:30,sat:30}};
+const j4={...base,experience:'experienced',priority:'power',days:['mon','wed','sat'],minutes:{mon:45,wed:60,sat:60},equipment:full,combat:{tue:'hard',thu:'hard',mon:'moderate',fri:'light',sun:'moderate'},combatMinutes:{tue:60,thu:60,mon:30,fri:30,sun:30}};
+const j5={...base,experience:'some',priority:'power',days:['mon','thu','sat'],minutes:45,equipment:['dumbbells','bench-adjustable','space','landing-ready','fast-stand-ready'],combat:{tue:'hard',fri:'hard'},combatMinutes:{tue:60,fri:60}};
+const make=raw=>appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:date,confirmed:true});
+function Setup({raw}){const [l,setL]=useState(()=>make(raw));return <AdaptiveAthleteSetup ledger={l} athlete={{age:raw.age,experience:raw.experience}} today={date} blocked={false} guided onCommit={setL}/>;}
+function Workout(){const [l,setL]=useState(()=>make(base));const session=l.plans[0].weeks[0].sessions[0];return <AdaptiveWorkoutPanel ledger={l} session={session} onChange={setL} onRest={()=>{}} onClose={()=>{}} athleteGate={{cleared:true,level:'G',reason:'Ready for the planned session'}} today={date}/>;}
+const preview=[['click','CONTINUE'],['click','CONTINUE'],['click','PREVIEW MY PLAN']];
+const SCENES={
+ 'J1-home':['Home athlete: actual 30-minute plan preview',<Setup raw={base}/>,preview],
+ 'J2-trained':['Trained athlete: actual long-session plan preview',<Setup raw={j2}/>,preview],
+ 'J3-fighter':['Amateur fighter: known combat workload',<Setup raw={j3}/>,preview],
+ 'J4-fighter':['Competitive fighter: two hard sparring days',<Setup raw={j4}/>,preview],
+ 'J5-limited':['Restricted fighter: disclosed unavailable power',<Setup raw={j5}/>,preview],
+ 'J5-option':['Restricted fighter: optional alternate date preview',<Setup raw={j5}/>,[...preview,['click','PREVIEW ALTERNATIVE GYM DAY']]],
+ 'workout-next':['Workout: next incomplete exercise and progress',<Workout/>,[['click','START WORKOUT'],['wait','OPEN NEXT EXERCISE']]],
+ 'workout-log':['Workout: opening the next exercise and logging',<Workout/>,[['click','START WORKOUT'],['click','OPEN NEXT EXERCISE']]]
+};
+const q=new URLSearchParams(location.search),name=q.get('scene'),theme=q.get('theme')==='light'?'light':'dark',zoom=q.get('zoom')==='1.32'?1.32:1;
+applyTheme(theme,'fighter');window.__SCENES__=Object.fromEntries(Object.entries(SCENES).map(([k,[title,,steps]])=>[k,{title,steps}]));
+function Page(){const scene=SCENES[name];return <div className="o8-root" style={{...bdy,background:C.ink,minHeight:'100vh',color:C.chalk,'--o8-zoom':zoom}}><style>{FONTS}</style><div data-gallery-scene={name||'index'} style={{maxWidth:640,margin:'0 auto',padding:'10px 20px 12px'}}>{scene?scene[1]:<><Lab>Athlete screen gallery</Lab><Note>Development only. Invented data.</Note></>}</div></div>;}
+createRoot(document.getElementById('root')).render(<Page/>);

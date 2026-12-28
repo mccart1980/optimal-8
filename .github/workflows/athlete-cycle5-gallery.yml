@@ -1,0 +1,42 @@
+name: Cycle 5 athlete review gallery
+# Evidence only; synthetic fixtures. No deployment or native signing.
+on:
+  push:
+    branches: ['fighter-cycle5-engine']
+permissions:
+  contents: read
+jobs:
+  athlete-gallery:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [320, 375, 390, 430]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build development athlete gallery
+        run: ATHLETE_GALLERY_OUT="$RUNNER_TEMP/athlete-gallery" npx vite build --config athlete-gallery-dev/vite.config.js
+      - name: Install screenshot tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gallery-tools" --no-save playwright@1.56.1
+          if ! command -v google-chrome >/dev/null; then
+            node "$RUNNER_TEMP/gallery-tools/node_modules/playwright/cli.js" install --with-deps chromium
+          fi
+      - name: Photograph and check every journey
+        run: |
+          ATHLETE_GALLERY_OUT="$RUNNER_TEMP/athlete-gallery" npx vite preview --config athlete-gallery-dev/vite.config.js --host 127.0.0.1 --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/index.html >/dev/null && break; sleep 1; done
+          cp coach-gallery-dev/capture.mjs "$RUNNER_TEMP/gallery-tools/capture.mjs"
+          cd "$RUNNER_TEMP/gallery-tools" && GALLERY_WIDTH=${{ matrix.width }} GALLERY_LOG_SHEETS=1 node capture.mjs http://127.0.0.1:4173/index.html "$RUNNER_TEMP/athlete-screens"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: athlete-screens-${{ matrix.width }}
+          path: ${{ runner.temp }}/athlete-screens/
+          retention-days: 7
