@@ -1,0 +1,145 @@
+{
+ "note": "Claude, reply to the Cycle 8 consultant reviews. Invented fighter profiles only. Compare-only.",
+ "source": "2d5f0bfd082484f31899284ff85e61d172be57a0",
+ "baseline": "90f2062660863e7717c9dcfbc84f0157febc6822",
+ "fighterProgrammes": 1344,
+ "byGoal": {
+  "power": {
+   "withALegalDay": 216,
+   "everyNormalWeek": 216,
+   "someWeeks": 0,
+   "none": 0,
+   "noLegalDay": 120
+  },
+  "strength": {
+   "withALegalDay": 216,
+   "everyNormalWeek": 68,
+   "someWeeks": 0,
+   "none": 148,
+   "noLegalDay": 120
+  },
+  "balanced": {
+   "withALegalDay": 216,
+   "everyNormalWeek": 94,
+   "someWeeks": 0,
+   "none": 122,
+   "noLegalDay": 120
+  },
+  "engine": {
+   "withALegalDay": 216,
+   "everyNormalWeek": 18,
+   "someWeeks": 0,
+   "none": 198,
+   "noLegalDay": 120
+  }
+ },
+ "byGoalAtTheBaseline": {
+  "power": {
+   "withALegalDay": 216,
+   "everyNormalWeek": 216,
+   "someWeeks": 0,
+   "none": 0,
+   "noLegalDay": 120
+  },
+  "strength": {
+   "withALegalDay": 216,
+   "everyNormalWeek": 49,
+   "someWeeks": 7,
+   "none": 160,
+   "noLegalDay": 120
+  },
+  "balanced": {
+   "withALegalDay": 216,
+   "everyNormalWeek": 43,
+   "someWeeks": 2,
+   "none": 171,
+   "noLegalDay": 120
+  },
+  "engine": {
+   "withALegalDay": 216,
+   "everyNormalWeek": 18,
+   "someWeeks": 0,
+   "none": 198,
+   "noLegalDay": 120
+  }
+ },
+ "choseSomethingOtherThanConditioning": {
+  "withALegalDay": 648,
+  "everyNormalWeek": 378,
+  "none": 270,
+  "everyNormalWeekAtTheBaseline": 308,
+  "someWeeksAtTheBaseline": 9,
+  "ifEveryRoomInARestWereUsed": 485
+ },
+ "toldWhy": {
+  "withNoExplosiveWork": 948,
+  "planCarriesAReasonLine": 948,
+  "theLines": {
+   "the visit clear of hard combat has no time left for it without removing main lifts.": 196,
+   "it does not fit the week without taking the place of other work.": 5,
+   "conditioning is the goal you chose, so the gym time goes to that first.": 63,
+   "the gym day clear of hard combat is a light support visit.": 12,
+   "the gym day clear of hard combat is kept as your easy day.": 60,
+   "there is no confirmed medicine ball and throwing wall for throws, and jumps are not added on a day that also has combat training or without a confirmed safe landing.": 72,
+   "every gym day is a hard combat day or the day before or after one.": 480,
+   "the gym day clear of hard combat has other combat training on it.": 60
+  }
+ },
+ "reasonByGoal": {
+  "balanced": {
+   "no time left on the clear visit": 64,
+   "would displace other work": 4,
+   "no ball and wall, and no jump on a combat day": 30,
+   "every gym day is a hard combat day or next to one": 120,
+   "other combat on the clear day": 24
+  },
+  "strength": {
+   "would displace other work": 1,
+   "no time left on the clear visit": 63,
+   "the clear day is the easy day": 60,
+   "no ball and wall, and no jump on a combat day": 12,
+   "every gym day is a hard combat day or next to one": 120,
+   "other combat on the clear day": 12
+  },
+  "engine": {
+   "no time left on the clear visit": 69,
+   "conditioning is the chosen goal": 63,
+   "the clear day is a light support visit": 12,
+   "no ball and wall, and no jump on a combat day": 30,
+   "every gym day is a hard combat day or next to one": 120,
+   "other combat on the clear day": 24
+  },
+  "power": {
+   "every gym day is a hard combat day or next to one": 120
+  }
+ },
+ "noLegalDay": {
+  "programmes": 480,
+  "threeHardDays_noWeekdayIsClearOfHardCombat": 384,
+  "aClearWeekdayWithNoCombatExists": 96,
+  "ofThoseOfferedADayChangeThatGivesExplosiveWorkEveryNormalWeek": 44
+ },
+ "legalDayButNone": {
+  "programmes": 468,
+  "offeredADayChange": 290,
+  "offeredADayChangeThatGivesExplosiveWorkEveryNormalWeek": 113
+ },
+ "toldNoTime_goalNotConditioning": {
+  "programmes": 127,
+  "byVisitLength": {
+   "45 min": 64,
+   "60 min": 63
+  },
+  "inEveryNormalWeek": {
+   "aJumpCouldGoInTheRestOfAnUpperLift": 101,
+   "aChestThrowCouldGoInTheRestOfALowerLift": 54,
+   "either": 107,
+   "neither": 20
+  },
+  "theExplosiveBlocksTheAppUses": {
+   "ball-chest 2 x 3, rest 90 s, 5 min": 215,
+   "ball-rotation 2 x 3, rest 120 s, 6 min": 147,
+   "broad-jump 2 x 3, rest 90 s, 4 min": 283
+  }
+ }
+}

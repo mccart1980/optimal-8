@@ -1,0 +1,398 @@
+{
+ "note": "Claude, reply to the Cycle 8 consultant reviews. Ordinary-athlete model, mean of eight seed sets of 2,352 invented athletes, same days missed, amber and stopped in both. From scripts/audit-cycle7-claude-progression-safety.mjs --ordinary with ALIGN_DRAWS=1. A model for comparing two commits, not a forecast for a real person.",
+ "cycle7_90f2062": {
+  "eligibleLiftSessions": 166897,
+  "withANumberPct": 54.7,
+  "silentPct": 45.3,
+  "silentByTheAppsOwnReason": {
+   "reduced-or-incomplete": {
+    "sessions": 28932,
+    "pctOfEligible": 17.3
+   },
+   "missing-log": {
+    "sessions": 21355,
+    "pctOfEligible": 12.8
+   },
+   "first-record": {
+    "sessions": 11911,
+    "pctOfEligible": 7.1
+   },
+   "planned-recovery": {
+    "sessions": 8512,
+    "pctOfEligible": 5.1
+   },
+   "different-dose": {
+    "sessions": 3178,
+    "pctOfEligible": 1.9
+   },
+   "stopped-symptoms": {
+    "sessions": 863,
+    "pctOfEligible": 0.5
+   },
+   "phase-change": {
+    "sessions": 619,
+    "pctOfEligible": 0.4
+   },
+   "older-history": {
+    "sessions": 244,
+    "pctOfEligible": 0.1
+   }
+  },
+  "silentThoughACleanRecordOfTheSamePrescriptionExistedWithin14DaysAndNothingUnsafeHappened": {
+   "pct": 24.4,
+   "whatLayInBetween": {
+    "missed": {
+     "sessions": 8159,
+     "pctOfEligible": 4.9
+    },
+    "easier": {
+     "sessions": 6098,
+     "pctOfEligible": 3.7
+    },
+    "missed+otherDose": {
+     "sessions": 5362,
+     "pctOfEligible": 3.2
+    },
+    "recovery+otherDose": {
+     "sessions": 4762,
+     "pctOfEligible": 2.9
+    },
+    "easier+otherDose": {
+     "sessions": 3887,
+     "pctOfEligible": 2.3
+    },
+    "missed+recovery+otherDose": {
+     "sessions": 2309,
+     "pctOfEligible": 1.4
+    },
+    "missed+recovery": {
+     "sessions": 1804,
+     "pctOfEligible": 1.1
+    },
+    "easier+recovery+otherDose": {
+     "sessions": 1704,
+     "pctOfEligible": 1.0
+    },
+    "missed+easier+otherDose": {
+     "sessions": 1419,
+     "pctOfEligible": 0.9
+    },
+    "easier+recovery": {
+     "sessions": 1273,
+     "pctOfEligible": 0.8
+    },
+    "missed+easier": {
+     "sessions": 1120,
+     "pctOfEligible": 0.7
+    },
+    "nothing in between": {
+     "sessions": 837,
+     "pctOfEligible": 0.5
+    },
+    "missed+easier+recovery": {
+     "sessions": 582,
+     "pctOfEligible": 0.3
+    },
+    "missed+easier+recovery+otherDose": {
+     "sessions": 374,
+     "pctOfEligible": 0.2
+    },
+    "short": {
+     "sessions": 314,
+     "pctOfEligible": 0.2
+    },
+    "short+otherDose": {
+     "sessions": 186,
+     "pctOfEligible": 0.1
+    },
+    "otherDose": {
+     "sessions": 100,
+     "pctOfEligible": 0.1
+    },
+    "short+recovery+otherDose": {
+     "sessions": 76,
+     "pctOfEligible": 0.0
+    },
+    "missed+short+otherDose": {
+     "sessions": 63,
+     "pctOfEligible": 0.0
+    },
+    "missed+short": {
+     "sessions": 53,
+     "pctOfEligible": 0.0
+    },
+    "short+recovery": {
+     "sessions": 52,
+     "pctOfEligible": 0.0
+    },
+    "easier+short+otherDose": {
+     "sessions": 46,
+     "pctOfEligible": 0.0
+    },
+    "easier+short": {
+     "sessions": 36,
+     "pctOfEligible": 0.0
+    },
+    "missed+short+recovery": {
+     "sessions": 24,
+     "pctOfEligible": 0.0
+    },
+    "missed+easier+short+otherDose": {
+     "sessions": 19,
+     "pctOfEligible": 0.0
+    },
+    "missed+short+recovery+otherDose": {
+     "sessions": 19,
+     "pctOfEligible": 0.0
+    },
+    "easier+short+recovery": {
+     "sessions": 17,
+     "pctOfEligible": 0.0
+    },
+    "missed+easier+short": {
+     "sessions": 13,
+     "pctOfEligible": 0.0
+    },
+    "easier+short+recovery+otherDose": {
+     "sessions": 10,
+     "pctOfEligible": 0.0
+    },
+    "missed+easier+short+recovery": {
+     "sessions": 3,
+     "pctOfEligible": 0.0
+    },
+    "missed+easier+short+recovery+otherDose": {
+     "sessions": 2,
+     "pctOfEligible": 0.0
+    }
+   }
+  },
+  "withANumberIfAPlainRepeatWereOfferedInAllOfThosePct": 79.1,
+  "adviceKinds": {
+   "increase": 2529,
+   "reps": 67470,
+   "repeat-top": 8307,
+   "review-step": 19,
+   "trial-increase": 3650,
+   "repeat-boundary": 9306
+  },
+  "liftsEndingHeavierByHowOftenTheLiftIsTrained": {
+   "once a week": {
+    "lifts": 7079,
+    "endHeavier": 1197,
+    "pct": 16.9
+   },
+   "twice or more": {
+    "lifts": 7249,
+    "endHeavier": 2812,
+    "pct": 38.8
+   }
+  },
+  "liftsInTheTwoGymDayGroup": 107
+ },
+ "candidate_2d5f0bf": {
+  "eligibleLiftSessions": 166897,
+  "withANumberPct": 60.1,
+  "silentPct": 39.9,
+  "silentByTheAppsOwnReason": {
+   "reduced-or-incomplete": {
+    "sessions": 24374,
+    "pctOfEligible": 14.6
+   },
+   "missing-log": {
+    "sessions": 16884,
+    "pctOfEligible": 10.1
+   },
+   "first-record": {
+    "sessions": 12246,
+    "pctOfEligible": 7.3
+   },
+   "planned-recovery": {
+    "sessions": 8398,
+    "pctOfEligible": 5.0
+   },
+   "different-dose": {
+    "sessions": 2325,
+    "pctOfEligible": 1.4
+   },
+   "stopped-symptoms": {
+    "sessions": 843,
+    "pctOfEligible": 0.5
+   },
+   "phase-change": {
+    "sessions": 619,
+    "pctOfEligible": 0.4
+   },
+   "newer-clean-other-dose": {
+    "sessions": 582,
+    "pctOfEligible": 0.3
+   },
+   "older-history": {
+    "sessions": 244,
+    "pctOfEligible": 0.1
+   },
+   "finished-before-stop": {
+    "sessions": 40,
+    "pctOfEligible": 0.0
+   }
+  },
+  "silentThoughACleanRecordOfTheSamePrescriptionExistedWithin14DaysAndNothingUnsafeHappened": {
+   "pct": 19.4,
+   "whatLayInBetween": {
+    "missed": {
+     "sessions": 5792,
+     "pctOfEligible": 3.5
+    },
+    "recovery+otherDose": {
+     "sessions": 4525,
+     "pctOfEligible": 2.7
+    },
+    "easier": {
+     "sessions": 3936,
+     "pctOfEligible": 2.4
+    },
+    "missed+otherDose": {
+     "sessions": 3721,
+     "pctOfEligible": 2.2
+    },
+    "easier+otherDose": {
+     "sessions": 2510,
+     "pctOfEligible": 1.5
+    },
+    "missed+recovery+otherDose": {
+     "sessions": 2074,
+     "pctOfEligible": 1.2
+    },
+    "missed+recovery": {
+     "sessions": 1900,
+     "pctOfEligible": 1.1
+    },
+    "easier+recovery+otherDose": {
+     "sessions": 1534,
+     "pctOfEligible": 0.9
+    },
+    "easier+recovery": {
+     "sessions": 1345,
+     "pctOfEligible": 0.8
+    },
+    "missed+easier+otherDose": {
+     "sessions": 1300,
+     "pctOfEligible": 0.8
+    },
+    "missed+easier": {
+     "sessions": 1071,
+     "pctOfEligible": 0.6
+    },
+    "nothing in between": {
+     "sessions": 837,
+     "pctOfEligible": 0.5
+    },
+    "missed+easier+recovery": {
+     "sessions": 565,
+     "pctOfEligible": 0.3
+    },
+    "missed+easier+recovery+otherDose": {
+     "sessions": 318,
+     "pctOfEligible": 0.2
+    },
+    "short": {
+     "sessions": 282,
+     "pctOfEligible": 0.2
+    },
+    "short+otherDose": {
+     "sessions": 138,
+     "pctOfEligible": 0.1
+    },
+    "otherDose": {
+     "sessions": 100,
+     "pctOfEligible": 0.1
+    },
+    "short+recovery+otherDose": {
+     "sessions": 69,
+     "pctOfEligible": 0.0
+    },
+    "missed+short+otherDose": {
+     "sessions": 58,
+     "pctOfEligible": 0.0
+    },
+    "short+recovery": {
+     "sessions": 55,
+     "pctOfEligible": 0.0
+    },
+    "missed+short": {
+     "sessions": 52,
+     "pctOfEligible": 0.0
+    },
+    "easier+short+otherDose": {
+     "sessions": 42,
+     "pctOfEligible": 0.0
+    },
+    "easier+short": {
+     "sessions": 33,
+     "pctOfEligible": 0.0
+    },
+    "missed+short+recovery": {
+     "sessions": 24,
+     "pctOfEligible": 0.0
+    },
+    "missed+easier+short+otherDose": {
+     "sessions": 16,
+     "pctOfEligible": 0.0
+    },
+    "missed+short+recovery+otherDose": {
+     "sessions": 16,
+     "pctOfEligible": 0.0
+    },
+    "easier+short+recovery": {
+     "sessions": 16,
+     "pctOfEligible": 0.0
+    },
+    "missed+easier+short": {
+     "sessions": 14,
+     "pctOfEligible": 0.0
+    },
+    "easier+short+recovery+otherDose": {
+     "sessions": 9,
+     "pctOfEligible": 0.0
+    },
+    "missed+easier+short+recovery": {
+     "sessions": 3,
+     "pctOfEligible": 0.0
+    },
+    "missed+easier+short+recovery+otherDose": {
+     "sessions": 2,
+     "pctOfEligible": 0.0
+    }
+   }
+  },
+  "withANumberIfAPlainRepeatWereOfferedInAllOfThosePct": 79.5,
+  "adviceKinds": {
+   "increase": 2702,
+   "reps": 67728,
+   "repeat-calibration": 660,
+   "repeat-top": 8586,
+   "repeat-interruption": 6842,
+   "review-step": 19,
+   "trial-increase": 3908,
+   "boundary-rep": 1499,
+   "repeat-boundary": 8397
+  },
+  "liftsEndingHeavierByHowOftenTheLiftIsTrained": {
+   "once a week": {
+    "lifts": 7457,
+    "endHeavier": 1438,
+    "pct": 19.3
+   },
+   "twice or more": {
+    "lifts": 7249,
+    "endHeavier": 2959,
+    "pct": 40.8
+   }
+  },
+  "liftsInTheTwoGymDayGroup": 107,
+  "extraRepAfterARecoveryWeek": {
+   "steps": 1499,
+   "withAnotherScheduledVisitUnloggedInBetween": 624
+  }
+ }
+}
