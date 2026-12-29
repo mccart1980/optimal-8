@@ -111,6 +111,72 @@ export function alternativeGymDay(raw,baseline,{targets='clear',exclude=[],losse
 }
 
 // ================================================================
+// A GYM VISIT THAT FALLS ON A HARD SPARRING DAY (Cycle 9).
+// No loaded lifting is planned on a hard sparring day, so that visit
+// is mobility and easy cardio and holds no strength work at all. For
+// a fighter with two short visits it is half the week. Measured on
+// 5,040 such profiles: 3,120 had a visit like this and none was
+// offered a better day, because the offer above only speaks when
+// NOTHING in the week goes down, and here the easy cardio and the
+// mobility of that visit do.
+//
+// This offer says so plainly and lists them. It is made only when:
+//   - the day it moves to has no gym visit and no combat, and is
+//     clear of hard sparring; or, when no clear day exists (three
+//     hard days), it is the day after hard sparring with no hard
+//     sparring the following day, which is the placement the owner
+//     approved for the lifting swap;
+//   - squat-type, deadlift-type, pressing and pulling sets, trunk
+//     sets and explosive reps never go down, and the main lifts (or,
+//     with no kit, the bodyweight ones) gain a set in every normal week;
+//   - the only things that go down are easy cardio minutes, mobility
+//     minutes and the count of easy visits;
+//   - no more loaded leg work lands on the day before hard sparring,
+//     a genuinely low-stress day is not lost, and every rule of the
+//     builder holds in all twelve weeks, its weekly limit on hard
+//     gym visits included. If the visit becomes a hard one (only ever
+//     on a day clear of hard sparring), the athlete is told.
+// Nothing is applied here. The athlete previews the other week and
+// confirms the programme themselves.
+// ================================================================
+const MAY_GO_DOWN=['aerobic','mobility','easy'];
+const strengthSets=w=>total(w.sessions.flatMap(s=>s.blocks).filter(b=>b.kind==='strength'),b=>b.sets||0);
+export function hardDayVisitTargets(raw,baseline){
+ if(!offerable(raw,baseline))return [];
+ const p=baseline.profile,hard=hardDays(p);
+ if(!p.days.some(d=>hard.includes(d)))return [];
+ const free=WEEKDAYS.filter(d=>!p.days.includes(d)&&p.combat[d]==='none'),clear=free.filter(d=>hard.every(h=>!near(d,h)));
+ return clear.length?clear:free.filter(d=>!hard.includes(d)&&!before1(d,hard));
+}
+export function hardDayVisitOffer(raw,baseline,{exclude=[]}={}){
+ const open=hardDayVisitTargets(raw,baseline).filter(d=>!exclude.includes(d));
+ if(!open.length)return null;
+ const p=baseline.profile,hard=hardDays(p),on=p.days.filter(d=>hard.includes(d));
+ let best=null;
+ for(const to of open)for(const from of on){
+  const days=p.days.map(d=>d===from?to:d),minutes=Object.fromEntries(days.map(d=>[d,d===to?p.minutes[from]:p.minutes[d]]));
+  let next;try{next=createAdaptivePrescription({...raw,days,minutes});}catch{continue;}
+  const e=dayChangeEffects(baseline,next);
+  if(!e||!e.rulesHold||e.lowStressDayLost)continue;
+  const clear=hard.every(h=>!near(to,h));
+  // On a day clear of hard sparring the visit may become the one hard gym visit the builder's own weekly limit allows
+  // this athlete. The athlete is told so. Never on the day after sparring.
+  // Read from the visit itself: the week can hold the same number of hard visits with this one now among them.
+  const becomesHard=next.weeks.some(w=>w.sessions.some(s=>s.day===to&&s.stress==='hard'));
+  if((e.extraHardVisit||becomesHard)&&!clear)continue;
+  if(e.losses.some(x=>!MAY_GO_DOWN.includes(x.key))||e.swaps.down.length)continue;
+  const more=k=>total(e.gains.filter(g=>k.includes(g.key)),g=>g.after-g.before),gained=more(['squat','hinge','press','pull','bodyweight']);
+  // At least one more strength set in EVERY normal week, not only on average.
+  if(next.weeks.some((w,i)=>w.phase!=='recovery'&&strengthSets(w)<strengthSets(baseline.weeks[i])+1))continue;
+  if(gained<e.normalWeeks||e.placement.after>e.placement.before)continue;
+  const runUp=Math.min(...hard.map(h=>(WEEKDAYS.indexOf(h)-WEEKDAYS.indexOf(to)+7)%7||7));
+  const rank=[Number(clear),gained+more(['power']),-e.losses.length,runUp];
+  if(!best||rank.some((v,i)=>v>best.rank[i]&&rank.slice(0,i).every((x,j)=>x===best.rank[j])))best={rank,offer:{from,to,days,minutes,fromSlot:'same',toSlot:clear?'clear':'after',onAHardDay:true,becomesHard,normalWeeks:e.normalWeeks,nothingLost:e.nothingLost,placement:e.placement,gains:e.gains,losses:e.losses,swaps:e.swaps}};
+ }
+ return best?best.offer:null;
+}
+
+// ================================================================
 // THE THREE-HARD-DAY OFFER (Cycle 8, approved by the owner on
 // 29 December 2026). For a fighter with exactly three hard combat
 // days whose lifting sits on a gym day BETWEEN two of them: offer to

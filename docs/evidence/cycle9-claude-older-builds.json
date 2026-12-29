@@ -1,0 +1,23 @@
+{
+ "candidate": "8f8b0312d03cf4b8680d907eb49d84d04f979a0e",
+ "saved": 756,
+ "withATempoLine": 362,
+ "withAFloorPress": 108,
+ "withSixToEight": 112,
+ "older": {
+  "90f2062": {
+   "opens": 756,
+   "refuses": 0,
+   "showsEverySessionOfTheTwelveWeeksAsSaved": 756,
+   "startsAWorkoutInWeekSix": 756,
+   "firstRefusal": null
+  },
+  "2d5f0bf": {
+   "opens": 756,
+   "refuses": 0,
+   "showsEverySessionOfTheTwelveWeeksAsSaved": 756,
+   "startsAWorkoutInWeekSix": 756,
+   "firstRefusal": null
+  }
+ }
+}

@@ -449,7 +449,7 @@ function run(raw,seed,who){
  // fifty, stops one session in a hundred, does what the app says nine times in ten and otherwise repeats last time,
  // logs every set at one weight, never fails a set, and always leaves at least the reserve asked for. No plan change.
  // The hostile athlete's draws are still taken first, so the default run is unchanged by this option existing.
- const short=process.env.CYCLE9_SHORT_PANEL==='1',fixedCase=short&&who.startsWith('dumbbells and bench')&&seed%3===0;
+ const short=process.env.CYCLE9_SHORT_PANEL==='1',fixedCase=short&&process.env.CYCLE9_SHORT_LIMITED_ADJUSTABLE!=='1'&&who.startsWith('dumbbells and bench')&&seed%3===0;
  const persona=ORDINARY?{skip:0.1,amber:0.1,red:0.02,stop:0.01,obey:0.9,sloppy:0,strong:2,changePlan:-1,fixed:fixedCase,steady:true}:persona0;
  const whoParts=who.split(' / '),cohortKeys=short?[['kit',whoParts[0]],['combat',whoParts[1]],['calendar',whoParts[2]],['goal',raw.priority],['experience',raw.experience],['minutes',String(raw.minutes)],['load',persona.fixed?'fixed':'adjustable'],['intersection',whoParts[0]+' / '+whoParts[1]+' / '+raw.minutes+' / '+raw.experience]]:[];
  const cohorts=cohortKeys.map(([axis,key])=>{const g=((T.cycle9Cohorts??={})[axis]??={})[key]??={profiles:0,eligible:0,numeric:0,silent:{},kinds:{},lifts:0,heavier:0,lighter:0,kg:0,mainLeg:0,mainLegKg:0};g.profiles++;return g;});
@@ -544,7 +544,7 @@ const SHORT_PANEL=process.env.CYCLE9_SHORT_PANEL==='1';
 if(SHORT_PANEL){
  const regimes=[['no combat',{},{}],['two hard + moderate',{tue:'hard',thu:'hard',sat:'moderate'},{tue:90,thu:90,sat:60}],['three hard',{mon:'hard',wed:'hard',fri:'hard'},{mon:90,wed:90,fri:90}],['three hard alt',{tue:'hard',thu:'hard',sat:'hard'},{tue:90,thu:90,sat:90}]];
  for(const [kit,equipment] of Object.entries(kits))for(const [label,combat,combatMinutes] of regimes)for(const days of [['mon','wed'],['tue','fri'],['mon','sat']])for(const priority of ['balanced','strength','power','engine','physique'])for(const experience of ['some','experienced'])for(const minutes of [30,45,60])for(const seed of [1,2,3]){
-  n++;run({id:'short-'+n,version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority,experience,equipment,combat,combatMinutes},n*7919+seed+SEED_OFFSET,[kit,label,days.join('+'),priority,experience,minutes,'seed '+seed].join(' / '));
+  n++;if(process.env.CYCLE9_SHORT_LIMITED_ADJUSTABLE==='1'&&kit!=='dumbbells and bench')continue;run({id:'short-'+n,version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority,experience,equipment,combat,combatMinutes},n*7919+seed+SEED_OFFSET,[kit,label,days.join('+'),priority,experience,minutes,'seed '+seed].join(' / '));
  }
 }else{
 for(const [kit,equipment] of Object.entries(kits))for(const [combat,combatMinutes] of combats)for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90])for(const seed of [1,2,3]){
