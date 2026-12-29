@@ -1,0 +1,20 @@
+name: Cycle 8 targeted physique timing test
+on:
+  push:
+    branches: ['fighter-cycle8-audit-ui']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: '859a3ee4e8b076d918e900c23951b8a48714c5d6'
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx vitest run src/physique-goal-ui.test.jsx --maxWorkers=1
