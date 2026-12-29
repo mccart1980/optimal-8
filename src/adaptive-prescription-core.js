@@ -43,6 +43,8 @@ function rampPrep(ex,main,novice,low,heavy){
  ];
  return [{seconds:90,reps:novice?6:4,cue:'Use a much lighter load than intended work, practise the movement and recover; increase only when comfortable.'}];
 }
+const hardCombatWeek=p=>Object.values(p.combat||{}).includes('hard');
+const fighterBarbellPhase=(ex,slot,p,phase,main,novice,low,congested,heavy)=>main&&!novice&&!low&&!congested&&!heavy&&phase.stage>=1&&hardCombatWeek(p)&&!p.referenceOnly&&ex.kind==='strength'&&!ex.unloaded&&['back-squat','trap-deadlift','bench','rdl'].includes(ex.id)&&slot.kind!=='strength-support';
 function makeStrength(ex,slot,p,phase,main,forceSets=null){
  const novice=p.experience==='new'||p.olderCaution===true,low=slot.stress==='easy'||phase.reduce,congested=denseSportWeek(p);
  const strength=p.priority==='strength',experienced=p.experience==='experienced',lowSport=lowSportFor(p);
@@ -64,6 +66,13 @@ function makeStrength(ex,slot,p,phase,main,forceSets=null){
  // prescription rather than changing the heading alone. No heavy targets
  // or load increases are inferred: preserve effort, rest and sport gates.
  if(!strength&&!novice&&lowSport&&!low&&!congested&&primaryCompound&&slot.stress==='hard'&&slot.minutes>=45)reps=phase.stage===0?[6,10]:phase.stage===1?[8,10]:[6,8];
+ // Cycle 9. A trained athlete with hard combat in the week had the same 6 to 10 on every main lift in every week of the
+ // twelve: the phase changed the heading and nothing else. From the strength-build phase the main barbell and trap-bar
+ // lifts now work in 6 to 8. Same sets, same rest, same reps in reserve, and never more time (a set is shorter). The
+ // top of the range arrives two reps sooner, so the next weight is earned sooner and the block ends on heavier work.
+ // Not on an easy or recovery visit, not in a near-daily combat week, not for a new or older athlete, and not on
+ // dumbbell lifts, whose weight steps are too big for a two-rep window. This is not heavy low-rep work (Rule B).
+ if(fighterBarbellPhase(ex,slot,p,phase,main,novice,low,congested,heavy)&&reps[0]===6&&reps[1]===10)reps=[6,8];
  if(!novice&&lowSport&&!low&&!congested&&primaryCompound&&slot.stress==='hard'&&slot.minutes===30)reps=phase.stage===0?[6,8]:phase.stage===1?[7,9]:[8,10];
  // A suitable beginner consolidation phase changes the actual comfortable
  // rep range, within the already reserved upper-end time; no automatic
@@ -381,7 +390,10 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
  // option. Only replace an already planned unloaded press on a normal,
  // clear low-sport foundation when the same number of fully rested sets
  // fits. Never squeeze out a pulling, lower-body or trunk block.
- if(!phase.reduce&&lowSportFor(p)&&!p.olderCaution&&!sportActive&&slot.kind.startsWith('full-body')&&slot.stress!=='easy'&&gear.includes('dumbbells')&&gear.includes('space')&&!gear.some(g=>['bench','bench-flat','bench-adjustable'].includes(g))){
+ // Cycle 9. The same holds for a trained athlete with combat training in the week: with dumbbells and floor space they
+ // were given push-ups for 6 to 10 as their only press, while the same athlete without combat got the loaded press.
+ // Same safeguards: the same number of fully rested sets, only if it fits, never on an easy or recovery visit.
+ if(!phase.reduce&&!p.olderCaution&&(lowSportFor(p)&&!sportActive||sportActive&&p.experience!=='new'&&!denseSportWeek(p)&&!p.referenceOnly)&&slot.kind.startsWith('full-body')&&slot.stress!=='easy'&&gear.includes('dumbbells')&&gear.includes('space')&&!gear.some(g=>['bench','bench-flat','bench-adjustable'].includes(g))){
    const prev=blocks.find(b=>['pushup','knee-pushup'].includes(b.id));
    const ex=chooseFor(['db-floor-press']);
    if(prev&&ex){const replacement=makeStrength(ex,slot,p,phase,true,prev.sets);
@@ -597,6 +609,38 @@ function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
 // power option have been allocated. Never exchange one body region for
 // another, shorten rest, remove an existing exercise, or exceed the
 // same-phase no-sport set allowance.
+// Cycle 9. Bodyweight strength for a trained athlete with combat in the week.
+// Push-ups, lunges, bodyweight squats and hip hinges were fixed at 6 to 10 (or 6 to 8) easy reps in every week of the
+// twelve: little for a trained fighter and nothing to progress. They now work in 8 to 12 where the visit has the
+// minutes, and each phase makes every rep harder with no kit at all: a one-second pause at the bottom from the
+// strength-build phase, two seconds in the last phase. A pause, not a slow lowering: slow lowering leaves the legs
+// sore, and these visits sit next to sparring.
+// It only ever uses minutes the visit has spare, so no other block moves, no set is added, and no rest is shortened.
+// Not for a new or older athlete, an easy or recovery visit, or a near-daily combat week.
+export const BODYWEIGHT_STRENGTH=['pushup','lunge','bodyweight-squat','unloaded-hip-hinge'];
+function fighterBodyweightProgression(plans,slots,p,phase){
+ if(phase.reduce||p.olderCaution||p.experience==='new'||p.referenceOnly||denseSportWeek(p)||!Object.values(p.combat||{}).some(v=>v&&v!=='none'))return plans;
+ const pause=phase.stage===1?1:phase.stage>=2?2:0,perRep=4+pause;
+ const text=pause===1?'Pause for one second at the bottom of every rep.':pause===2?'Pause for two seconds at the bottom of every rep.':null;
+ return plans.map((plan,i)=>{
+  const slot=slots[i];if(slot.stress==='easy')return plan;
+  let free=slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,b)=>n+b.minutes,0),changed=false;
+  const blocks=plan.blocks.map(b=>{
+   if(b.kind!=='strength'||!BODYWEIGHT_STRENGTH.includes(b.id)||!b.reps)return b;
+   const ramp=(b.rampPrep||[]).reduce((n,r)=>n+r.seconds,0)/60,minutes=top=>Math.ceil(b.setupSeconds/60+ramp+(b.sets*top*perRep*(b.unilateral?2:1)+(b.sets-1)*b.restSeconds)/60);
+   // Never less work than before: without a pause the top of the range must not come down; with a pause, eight
+   // paused reps take the time of ten plain ones.
+   for(const range of [[8,12],[8,10],...(pause?[[6,8]]:[])]){
+    if(!pause&&range[1]<b.reps[1])continue;
+    const m=minutes(range[1]);if(m-b.minutes>free)continue;
+    free-=m-b.minutes;changed=true;
+    return {...b,reps:range,minutes:m,...(text?{tempo:text,cue:b.cue+' '+text}:{}),...(b.unloaded?{effort:{...b.effort,cue:'Bodyweight only. Controlled reps, and stop about two reps before your form would change. Build reps inside the range before anything else. Never force the last reps.'}}:{})};
+   }
+   return b;
+  });
+  return changed?{...plan,blocks}:plan;
+ });
+}
 function fighterSpareDurability(plans,slots,p,phase,gear,cap){
  if(phase.reduce||p.olderCaution||p.experience==='new'||unknownSportMinutes(p)||denseSportWeek(p)||!Object.values(p.combat).some(v=>v==='hard'||v==='moderate'))return plans;
  const blocks=plans.flatMap(r=>r.blocks);
@@ -910,6 +954,7 @@ function buildAdaptivePrescription(raw){
     if(!explosiveAllowanceDisplacesNothing(without,plans)){plans=without;whyNoExplosive.length=0;whyNoExplosive.push('displaces');}
    }
   }
+  plans=fighterBodyweightProgression(plans,allocation.sessions,setupProfile,phase);
   if(phase.reduce&&previousNormal&&p.priority==='physique'&&p.experience==='experienced'&&raw.age<65&&lowSportFor(p)&&!denseSportWeek(p))plans=physiqueRelief(previousNormal,initial);
   if(!phase.reduce){previousNormal=plans;for(const b of plans.flatMap(s=>s.blocks))if(b.sets)durabilityHistory[b.id]=(durabilityHistory[b.id]||0)+b.sets;}
   if(hardSport&&!phase.reduce&&!plans.some(r=>r.blocks.some(b=>b.kind==='power'&&!b.techniqueOnly)))explosiveGaps.push(whyNoExplosive[0]||(p.experience==='new'?'new':raw.age>=65?'older':unknownSportMinutes(p)?'unknown-minutes':denseSportWeek(p)?'dense':!allocation.sessions.some(s=>s.minutes>=45)?'short-visits':'no-room'));
