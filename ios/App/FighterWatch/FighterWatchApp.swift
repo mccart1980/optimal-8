@@ -32,7 +32,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
               let incoming=try? JSONDecoder().decode(FighterWatchCommand.self,from:data),incoming.valid(now:now) else{return}
         if let current=command,current.sessionId==incoming.sessionId {
             // Delayed active commands cannot restart a stopped session.
-            guard current.active||!incoming.active else{return}
+            guard current.active || !incoming.active else { return }
             command=incoming
             if !incoming.active{UserDefaults.standard.set(incoming.sessionId.uuidString,forKey:"FighterWatch.closedCapture");stopLocal();status="Capture stopped on iPhone."}
             return
