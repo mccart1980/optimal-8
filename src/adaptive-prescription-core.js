@@ -1004,6 +1004,44 @@ function explosiveAllowanceDisplacesNothing(without,withIt){
  const was=count(without),is=count(withIt);
  return Object.keys(was).every(k=>(is[k]||0)>=was[k]);
 }
+// ================================================================
+// TEST VERSION ONLY (Cycle 9). STRENGTH ON A HARD SPARRING DAY.
+// The owner said yes on 29 December 2026 to a small dose, as a test build to be measured first. No screen in the app
+// sets strengthOnSparringDay, so nothing an athlete can do reaches this.
+//
+// For a trained fighter who can only reach the gym on a hard sparring day. Today that visit is easy cardio and mobility.
+// Here it becomes one leg lift, one press and one pull, UP TO TWO SETS EACH, with reps in reserve; the time left stays
+// mobility and easy cardio. The rest of the week is exactly the week the app builds without it.
+//   - the week never holds more strength sets than the same athlete's plan with no combat at all;
+//   - never heavy low-rep work, never jumps or throws, never a third set, never lifts alternated on this day;
+//   - not when the day before or after is also hard combat, and at most two such visits a week;
+//   - not in a recovery week, a near-daily combat week, with unknown combat length, for a new or older athlete.
+// ================================================================
+export const SPARRING_DAY_NOTE='Small strength dose on a hard sparring day, because this is the only day you can train. Leave at least six hours between this and sparring. If you are sore, tired or have taken a hard knock, do the easy version or leave it out.';
+function sparringDayDose(slot,p,phase,gear,focus,setsLeft,trained){
+ const day=WEEKDAYS.indexOf(slot.day),beside=[WEEKDAYS[(day+6)%7],WEEKDAYS[(day+1)%7]];
+ if(p.combat[slot.day]!=='hard'||slot.stress!=='easy'||!String(slot.originalKind||'').startsWith('full-body')||beside.some(d=>p.combat[d]==='hard')||!trainedFighterWeek(p,phase))return null;
+ const lifting={...slot,kind:slot.originalKind,stress:'moderate',focus:'strength'},easy=exercisePlan(slot,p,phase,gear,focus),full=exercisePlan(lifting,p,phase,gear,focus);
+ const room=slot.minutes-full.warm-full.cool-full.buffer,pick=patterns=>full.blocks.find(b=>b.kind==='strength'&&patterns.includes(b.pattern)&&b.loadingIntent!=='primary-strength');
+ let lifts=[['squat','hinge'],['push'],['pull']].map(pick).filter(Boolean);if(lifts.length<2)return null;
+ const at=(b,sets)=>({...b,sets,minutes:Math.ceil((b.setupSeconds+(b.rampPrep||[]).reduce((n,r)=>n+r.seconds,0)+sets*b.reps[1]*4*(b.unilateral?2:1)+(sets-1)*b.restSeconds)/60)});
+ const minutes=rows=>rows.reduce((n,b)=>n+b.minutes,0);
+ lifts=lifts.map(b=>at(b,Math.min(2,b.sets)));
+ for(let i=0;i<lifts.length;i++){if(lifts[i].sets>=2)continue;const next=lifts.map((b,j)=>j===i?at(b,2):b);if(minutes(next)<=room)lifts=next;}
+ // Sparring takes work away, it never adds any: the whole week stays at or under the strength sets of the same athlete's
+ // own plan with no combat. Sets come off the lifts the rest of the week trains most, a press or a pull before the legs.
+ const count=()=>lifts.reduce((n,b)=>n+b.sets,0);
+ while(count()>setsLeft){
+  const order=lifts.map((b,i)=>({b,i})).filter(x=>x.b.sets>0).sort((x,y)=>Number(['squat','hinge'].includes(x.b.pattern))-Number(['squat','hinge'].includes(y.b.pattern))||y.b.sets-x.b.sets||(trained[y.b.pattern]||0)-(trained[x.b.pattern]||0));
+  const {b,i}=order[0];lifts=b.sets>1?lifts.map((z,j)=>j===i?at(b,b.sets-1):z):lifts.filter((_,j)=>j!==i);
+  if(!lifts.length)return null;
+ }
+ if(minutes(lifts)>room||count()<2)return null;
+ let left=room-minutes(lifts);const calm=[];
+ for(const b of easy.blocks.filter(b=>b.kind==='mobility'))if(b.minutes<=left){calm.push(b);left-=b.minutes;}
+ const base=easy.blocks.find(b=>b.kind==='aerobic');if(base&&left>=6){calm.push({...base,minutes:Math.min(base.minutes,left)});}
+ return {plan:{...full,blocks:[...lifts,...calm],warnings:[SPARRING_DAY_NOTE]},slot:{...slot,kind:lifting.kind,stress:'moderate',focus:'strength',adjustment:'Small strength dose on a hard sparring day, by your choice'}};
+}
 function buildAdaptivePrescription(raw){
  if(!validDate(raw?.start)||new Date(raw.start+'T12:00:00Z').getUTCDay()!==1)throw Error('Choose the Monday your new plan starts.');
  if(!Number.isInteger(raw.age)||raw.age<18||raw.age>100)throw Error('Adult adaptive programming requires an adult age.');
@@ -1050,10 +1088,16 @@ function buildAdaptivePrescription(raw){
   plans=fighterPairedUpper(plans,allocation.sessions,setupProfile,phase,gear,pairCap);
   plans=fighterBodyweightProgression(plans,allocation.sessions,setupProfile,phase);
   plans=fighterFastIntent(plans,allocation.sessions,setupProfile,phase);
+  // Test version: swap in the small sparring-day dose after everything else is settled, so no other visit can change.
+  let daySlots=allocation.sessions;
+  if(raw.strengthOnSparringDay===true){let used=0;const strengthIn=rows=>rows.flatMap(r=>r.blocks).filter(b=>b.kind==='strength').reduce((n,b)=>n+b.sets,0),trained={};for(const b of plans.flatMap(r=>r.blocks))if(b.kind==='strength')trained[b.pattern]=(trained[b.pattern]||0)+b.sets;
+   let setsLeft=reference&&!phase.reduce?strengthIn(reference.sessions.map(slot=>exercisePlan(slot,{...reference.profile,olderCaution:false,referenceOnly:true,fixedDbOnly:setupProfile.fixedDbOnly,twoPullSlots:twoPullSlots(reference.sessions),fullBodyRows:fullBodyRows(reference.sessions)},phase,gear,focus)))-strengthIn(plans):0;
+   const doses=allocation.sessions.map(slot=>{const d=used<2?sparringDayDose(slot,setupProfile,phase,gear,focus,setsLeft,trained):null;if(d){used++;setsLeft-=strengthIn([d.plan]);for(const b of d.plan.blocks)if(b.kind==='strength')trained[b.pattern]=(trained[b.pattern]||0)+b.sets;}return d;});
+   if(used){daySlots=allocation.sessions.map((slot,k)=>doses[k]?doses[k].slot:slot);plans=plans.map((plan,k)=>doses[k]?fighterFastIntent(fighterBodyweightProgression([doses[k].plan],[doses[k].slot],setupProfile,phase),[doses[k].slot],setupProfile,phase)[0]:plan);}}
   if(phase.reduce&&previousNormal&&p.priority==='physique'&&p.experience==='experienced'&&raw.age<65&&lowSportFor(p)&&!denseSportWeek(p))plans=physiqueRelief(previousNormal,initial);
   if(!phase.reduce){previousNormal=plans;for(const b of plans.flatMap(s=>s.blocks))if(b.sets)durabilityHistory[b.id]=(durabilityHistory[b.id]||0)+b.sets;}
   if(hardSport&&!phase.reduce&&!plans.some(r=>r.blocks.some(b=>b.kind==='power'&&!b.techniqueOnly)))explosiveGaps.push(whyNoExplosive[0]||(p.experience==='new'?'new':raw.age>=65?'older':unknownSportMinutes(p)?'unknown-minutes':denseSportWeek(p)?'dense':!allocation.sessions.some(s=>s.minutes>=45)?'short-visits':'no-room'));
-  const sessions=allocation.sessions.map((slot,index)=>{const day=plus(raw.start,i*7+WEEKDAYS.indexOf(slot.day));const plan=plans[index];const duration=plan.warm+plan.cool+plan.buffer+plan.blocks.reduce((sum,b)=>sum+b.minutes,0);if(duration>slot.minutes)throw Error('Invalid prescribed session duration');return {...slot,...(plan.enginePriorityMixed?{kind:'engine-priority-mixed'}:plan.clearSupport?{kind:plan.clearSupportPower?'power-technique':'strength-support',focus:plan.clearSupportPower?'power':'strength'}:{}),id:`${raw.id}-v${raw.version}-${day}`,date:day,phase:phase.name,stress:plan.clearSupport?'moderate':plan.blocks.every(b=>['mobility','aerobic'].includes(b.kind))?'easy':slot.stress==='hard'&&(phase.reduce||p.priority==='strength'&&p.experience==='new'||plan.blocks.every(b=>b.effort.method!=='rir'&&!['power','interval'].includes(b.kind)))?'moderate':slot.stress,plannedMinutes:duration,warmUpMinutes:plan.warm,warmUpSteps:warmUpSteps(plan.warm),coolDownMinutes:plan.cool,setupBufferMinutes:plan.buffer,blocks:plan.blocks,warnings:plan.warnings,limited:plan.limited};});return {week,phase:phase.name,sessions};});
+  const sessions=daySlots.map((slot,index)=>{const day=plus(raw.start,i*7+WEEKDAYS.indexOf(slot.day));const plan=plans[index];const duration=plan.warm+plan.cool+plan.buffer+plan.blocks.reduce((sum,b)=>sum+b.minutes,0);if(duration>slot.minutes)throw Error('Invalid prescribed session duration');return {...slot,...(plan.enginePriorityMixed?{kind:'engine-priority-mixed'}:plan.clearSupport?{kind:plan.clearSupportPower?'power-technique':'strength-support',focus:plan.clearSupportPower?'power':'strength'}:{}),id:`${raw.id}-v${raw.version}-${day}`,date:day,phase:phase.name,stress:plan.clearSupport?'moderate':plan.blocks.every(b=>['mobility','aerobic'].includes(b.kind))?'easy':slot.stress==='hard'&&(phase.reduce||p.priority==='strength'&&p.experience==='new'||plan.blocks.every(b=>b.effort.method!=='rir'&&!['power','interval'].includes(b.kind)))?'moderate':slot.stress,plannedMinutes:duration,warmUpMinutes:plan.warm,warmUpSteps:warmUpSteps(plan.warm),coolDownMinutes:plan.cool,setupBufferMinutes:plan.buffer,blocks:plan.blocks,warnings:plan.warnings,limited:plan.limited};});return {week,phase:phase.name,sessions};});
  const plan={id:raw.id,version:raw.version,effective:raw.start,profile:p,equipment:gear,focus,warnings:[...allocation.warnings,...(gear.includes('bench')?[LEGACY_BENCH_WARNING]:[])],weeks,developmentOnly:true,equipmentSchema:2,preparationSchema:1,motionSafetySchema:1,phasePolicy:1,noviceBarbellSchema:1,doseTierSchema:2};
  if(Object.values(p.combat).includes('hard')&&weeks.some(w=>w.sessions.some(s=>s.blocks.some(b=>b.loadingIntent==='primary-strength'))))plan.warnings.push('Heavy primary strength is scheduled only after two full clear calendar days on either side of hard sparring in this known low-volume sport week. This is not an elapsed-hour measurement; changed sport, readiness or health must take priority.');
  if(raw.age>=65)plan.warnings.push('This general automated programme uses conservative effort and lower-impact options for older adults. Seek individual coaching before higher-impact or heavier loading. Age is not a diagnosis.');
@@ -1065,6 +1109,7 @@ function buildAdaptivePrescription(raw){
   const because={'no-clear-day':'every gym day is a hard combat day or the day before or after one','clear-day-is-easy':'the gym day clear of hard combat is kept as your easy day','short-visit':'the visit clear of hard combat is shorter than 45 minutes','short-visits':'your gym visits are shorter than 45 minutes','consecutive':'jumps and throws are not planned on the day before or after another explosive or technique session','combat-on-clear-day':'the gym day clear of hard combat has other combat training on it','support-visit':'the gym day clear of hard combat is a light support visit','no-kit':'there is no confirmed medicine ball and throwing wall for throws, and jumps are not added on a day that also has combat training or without a confirmed safe landing','no-room':'it does not fit the visit clear of hard combat without removing main lifts','no-time':'the visit clear of hard combat has no time left for it without removing main lifts','allowance-full':'the week\u2019s gym work is already at its limit for your combat load',displaces:'it does not fit the week without taking the place of other work','goal-engine':'conditioning is the goal you chose, so the gym time goes to that first','goal-physique':'physique is the goal you chose, so the gym time goes to muscle-building sets first',new:'this plan builds a foundation first for someone new to training',older:'this plan uses lower-impact options for older adults','unknown-minutes':'the length of your combat sessions was not given',dense:'combat training is near-daily, so recovery comes first'}[reason];
   plan.warnings.push('No jumps or throws are planned in '+(explosiveGaps.length===normal?'any normal week':explosiveGaps.length+' of the '+normal+' normal weeks')+': '+because+'.'+(weeks.some(w=>w.sessions.some(x=>x.blocks.some(b=>b.techniqueOnly)))?' The technique practice in this plan is not counted as explosive work.':''));
  }
+ if(raw.strengthOnSparringDay===true&&weeks.some(w=>w.sessions.some(s=>p.combat[s.day]==='hard'&&s.blocks.some(b=>b.kind==='strength'))))plan.strengthOnSparringDay=true;   // on the plan, never in its profile
  const delivered=focusDelivery(plan);if(delivered?.limited)plan.warnings.push(delivered.text);
  return plan;
 }

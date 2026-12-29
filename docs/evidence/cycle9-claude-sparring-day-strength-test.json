@@ -1,0 +1,150 @@
+{
+ "note": "Claude, Cycle 9: small strength dose on a hard sparring day. TEST VERSION, not reachable from the app. Invented athletes only.",
+ "source": "d16654c823ee876b32a0ad1685b90aa0d933bfed",
+ "withAVisitOnAHardDay": 13320,
+ "getTheDose": 5586,
+ "strengthSetsPerNormalWeek": {
+  "withoutIt": 9.1,
+  "withIt": 11.3
+ },
+ "underFourStrengthSetsAWeek": {
+  "withoutIt": 1293,
+  "withIt": 189
+ },
+ "easyCardioMinutesPerNormalWeek": {
+  "withoutIt": 20.9,
+  "withIt": 17.9
+ },
+ "setsOnTheSparringDay": {
+  "2": 260,
+  "3": 586,
+  "4": 2124,
+  "5": 452,
+  "6": 2722
+ },
+ "immovable": {
+  "note": "no other day is offered by the app",
+  "programmes": 7390,
+  "getTheDose": 1015,
+  "strengthSetsPerNormalWeek": {
+   "withoutIt": 11.7,
+   "withIt": 12.4
+  }
+ },
+ "checks": {
+  "moreStrengthThanWithNoSparring": 0,
+  "anotherVisitChanged": 0,
+  "recoveryWeekChanged": 0,
+  "moreThanTwoSetsOfALift": 0,
+  "moreThanThreeLifts": 0,
+  "heavyLowRepWork": 0,
+  "jumpsOrThrows": 0,
+  "visitOverItsTime": 0,
+  "moreThanTwoSuchVisitsAWeek": 0,
+  "besideAnotherHardDay": 0,
+  "noSixHourNote": 0,
+  "amberOrRedVersionFails": 0,
+  "redVersionKeepsLifting": 0,
+  "profileChanged": 0,
+  "savedRecordRefused": 0
+ },
+ "olderBuilds": {
+  "90f2062": {
+   "opens": 798,
+   "refuses": 0,
+   "showsTheWeekAsSaved": 798
+  },
+  "2d5f0bf": {
+   "opens": 798,
+   "refuses": 0,
+   "showsTheWeekAsSaved": 798
+  }
+ },
+ "byGroup": {
+  "one hard day": {
+   "visits": 1512,
+   "dose": 432,
+   "without": 11.3,
+   "with": 12.7
+  },
+  "kit: no kit": {
+   "visits": 3330,
+   "dose": 1404,
+   "without": 8,
+   "with": 9.9
+  },
+  "30 min": {
+   "visits": 4440,
+   "dose": 1872,
+   "without": 5.8,
+   "with": 7.5
+  },
+  "3 gym days": {
+   "visits": 9144,
+   "dose": 2216,
+   "without": 10.7,
+   "with": 11.9
+  },
+  "kit: dumbbells only": {
+   "visits": 3330,
+   "dose": 1404,
+   "without": 9.9,
+   "with": 12.4
+  },
+  "kit: dumbbells and bench": {
+   "visits": 3330,
+   "dose": 1404,
+   "without": 9.9,
+   "with": 12.3
+  },
+  "kit: full gym": {
+   "visits": 3330,
+   "dose": 1374,
+   "without": 8.6,
+   "with": 10.6
+  },
+  "45 min": {
+   "visits": 4440,
+   "dose": 1842,
+   "without": 9.6,
+   "with": 11.9
+  },
+  "60 min": {
+   "visits": 4440,
+   "dose": 1872,
+   "without": 11.9,
+   "with": 14.5
+  },
+  "2 gym days": {
+   "visits": 4176,
+   "dose": 3370,
+   "without": 5.6,
+   "with": 9.9
+  },
+  "two hard days": {
+   "visits": 2592,
+   "dose": 1142,
+   "without": 9.7,
+   "with": 11.9
+  },
+  "three hard (Mon Wed Fri)": {
+   "visits": 3312,
+   "dose": 2006,
+   "without": 8,
+   "with": 11.2
+  },
+  "three hard (Tue Thu Sat)": {
+   "visits": 3312,
+   "dose": 2006,
+   "without": 8,
+   "with": 11.2
+  },
+  "two hard days running": {
+   "visits": 2592,
+   "dose": 0,
+   "without": 10,
+   "with": 10
+  }
+ },
+ "checksFailed": 0
+}
