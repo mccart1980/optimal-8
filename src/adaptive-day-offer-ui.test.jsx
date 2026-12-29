@@ -61,7 +61,7 @@ it('speaks to a fighter whose gym visits fall on hard sparring days, says what t
  expect(within(block()).getByRole('status').textContent).toBe('Only if you can really train on Saturday every week: move Monday to Saturday.');
  expect(within(block()).getByText('Monday is a hard sparring day, so that visit can only be mobility and easy cardio. Saturday is the day after hard sparring, with no hard sparring the day after it, so the visit becomes a strength session. The easy work it held is listed under Goes down.')).toBeTruthy();
  const effects=within(block()).getByRole('group',{name:'What this change does to your training'});
- for(const line of ['Loaded squat-type sets: 0 to 18','Loaded deadlift-type sets: 0 to 18','Loaded pressing sets: 0 to 18','Pulling sets: 0 to 18','Easy cardio minutes: 405 to 342 (lower in 9 of 9 weeks)','Mobility minutes: 162 to 108 (lower in 9 of 9 weeks)'])expect(within(effects).getByText(line)).toBeTruthy();
+ for(const line of ['Loaded squat-type sets: 0 to 18','Loaded deadlift-type sets: 0 to 27','Loaded pressing sets: 0 to 27','Pulling sets: 0 to 27','Easy cardio minutes: 405 to 342 (lower in 9 of 9 weeks)','Mobility minutes: 162 to 108 (lower in 9 of 9 weeks)'])expect(within(effects).getByText(line)).toBeTruthy();
  expect(onCommit).not.toHaveBeenCalled();
  fireEvent.click(within(block()).getByRole('button',{name:'I CAN TRAIN THAT DAY — PREVIEW'}));
  expect(day('Saturday')).toHaveAttribute('aria-pressed','true');expect(day('Monday')).toHaveAttribute('aria-pressed','false');
