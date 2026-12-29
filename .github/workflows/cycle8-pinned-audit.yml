@@ -1,0 +1,75 @@
+name: Cycle 8 synthetic joint audit (pinned source)
+on:
+  push:
+    branches: ['fighter-cycle8-audit']
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        lane: [matrix, hostile, weekly, calendar-offer, gym-offer, ideal, ordinary-0, ordinary-100000, ordinary-200000, ordinary-300000, ordinary-400000, ordinary-500000, ordinary-600000, ordinary-700000]
+    env:
+      TARGET: '4e2c27674ca77fbb071c071808d47c238e5e0b42'
+      BASE: '90f2062660863e7717c9dcfbc84f0157febc6822'
+      LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: '4e2c27674ca77fbb071c071808d47c238e5e0b42'
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run exact synthetic evidence lane
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          mkdir -p "$RUNNER_TEMP/evidence"
+          out="$RUNNER_TEMP/evidence"
+          printf '%s\n' "$TARGET" > "$out/source.txt"
+          case "$LANE" in
+            matrix|weekly|ideal|ordinary-*)
+              git fetch --depth=1 origin "$BASE"
+              git worktree add --detach "$RUNNER_TEMP/cycle7" "$BASE"
+              ;;
+          esac
+          case "$LANE" in
+            matrix)
+              node scripts/audit-cycle4-engine.mjs --baseline-ref "$BASE" --out "$out/matrix.json"
+              ;;
+            hostile)
+              node scripts/audit-cycle7-claude-progression-safety.mjs "$out/hostile.json"
+              ;;
+            weekly)
+              node scripts/audit-cycle8-claude-weekly-content.mjs "$out/weekly.json" --baseline-root "$RUNNER_TEMP/cycle7"
+              ;;
+            calendar-offer)
+              node scripts/audit-cycle8-claude-lift-move-offer.mjs "$out/offer.json"
+              ;;
+            gym-offer)
+              node scripts/audit-cycle7-claude-day-offer.mjs "$out/gymoffer.json"
+              ;;
+            ideal)
+              node scripts/audit-cycle7-claude-progression-continuity.mjs "$out/ideal.json"
+              ENGINE_ROOT="$RUNNER_TEMP/cycle7" node scripts/audit-cycle7-claude-progression-continuity.mjs "$out/ideal-base.json"
+              ;;
+            ordinary-*)
+              seed="${LANE#ordinary-}"
+              ENGINE_ROOT="$RUNNER_TEMP/cycle7" ALIGN_DRAWS=1 SEED_OFFSET="$seed" node scripts/audit-cycle7-claude-progression-safety.mjs "$out/ordinary-base-$seed.json" --ordinary
+              ALIGN_DRAWS=1 SEED_OFFSET="$seed" node scripts/audit-cycle7-claude-progression-safety.mjs "$out/ordinary-joint-$seed.json" --ordinary
+              ;;
+            *) exit 2 ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cycle8-${{ matrix.lane }}
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 7
