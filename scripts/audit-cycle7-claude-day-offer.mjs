@@ -29,7 +29,7 @@ if(MEASURE.length){
  root=mkdtempSync(join(tmpdir(),'day-offer-measure-'));cpSync(join(repo,'src'),join(root,'src'),{recursive:true});
  const file=join(root,'src','adaptive-prescription-core.js'),text=readFileSync(file,'utf8'),was='export function createAdaptivePrescription(raw,measure=null){';
  if(text.split(was).length!==2)throw Error('This builder has no measuring switches.');
- writeFileSync(file,text.replace(was,'export function createAdaptivePrescription(raw,measure='+JSON.stringify(Object.fromEntries(MEASURE.map(k=>[k,true])))+'){'));
+ writeFileSync(file,text.replace(was,'export function createAdaptivePrescription(raw,measure='+JSON.stringify(Object.fromEntries(MEASURE.map(k=>k.includes('=')?[k.split('=')[0],Number(k.split('=')[1])]:[k,true])))+'){'));
 }
 const at=f=>import(pathToFileURL(root+'/src/'+f));
 const {createAdaptivePrescription:make}=await at('adaptive-prescription-core.js');

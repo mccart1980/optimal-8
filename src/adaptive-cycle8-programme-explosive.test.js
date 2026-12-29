@@ -134,3 +134,29 @@ it('measured only: throws next to a hard day are never a jump, never on a hard c
  }
  expect(placed).toBeGreaterThan(0);
 });
+
+it('measured only: a capped explosive allowance adds at most that many sets a week, takes nothing away in any week, keeps the spacing rule, and leaves the goal rule alone unless the goal switch is passed too',()=>{
+ const count=(w,f)=>w.sessions.flatMap(s=>s.blocks).filter(f).reduce((n,b)=>n+(b.sets||0),0),loaded=b=>b.kind==='strength'&&!b.unloaded;
+ const kept=[b=>loaded(b)&&b.pattern==='squat',b=>loaded(b)&&b.pattern==='hinge',b=>b.kind==='strength'&&b.pattern==='push',b=>b.kind==='strength'&&b.pattern==='pull',b=>b.pattern==='trunk',b=>b.pattern==='neck',b=>b.kind==='accessory',b=>loaded(b)&&Array.isArray(b.reps)&&b.reps[1]<=5,explosive];
+ let six=0,twelve=0;
+ for(const raw of everyOther())for(const allowance of [2,4]){
+  const built=appPlan(raw),measured=createAdaptivePrescription(raw,{explosiveAllowance:allowance}),hard=Object.keys(raw.combat).filter(d=>raw.combat[d]==='hard');
+  // the goal still keeps these athletes out: every week is the app's week (only the stated reason may now name the goal)
+  if(!['power','strength','balanced'].includes(raw.priority)){expect(measured.weeks).toEqual(built.weeks);continue;}
+  measured.weeks.forEach((w,i)=>{
+   const was=built.weeks[i];
+   for(const f of kept)expect(count(w,f)).toBeGreaterThanOrEqual(count(was,f));
+   const added=count(w,()=>true)-count(was,()=>true),moreExplosive=count(w,explosive)-count(was,explosive);
+   expect(added).toBeLessThanOrEqual(allowance);expect(added).toBe(moreExplosive);
+   if(moreExplosive===2)six++;if(moreExplosive===4)twelve++;
+   w.sessions.forEach((s,j)=>{
+    expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);
+    for(const b of s.blocks.filter(explosive)){
+     expect(hard.some(h=>near(h,s.day))).toBe(false);
+     if(b.id==='broad-jump'&&!was.sessions[j].blocks.some(x=>x.id==='broad-jump'))expect(raw.combat[s.day]||'none').toBe('none');
+    }
+   });
+  });
+ }
+ expect(six).toBeGreaterThan(0);expect(twelve).toBeGreaterThan(0);
+});

@@ -87,7 +87,7 @@ function downgrade(entry,reason){
  // equivalent to an unconstrained session. Stage 2 prescribes the lower dose.
  return {...entry,stress:entry.focus==='engine'?'easy':'moderate',focus:entry.focus==='engine'?'engine-base':entry.focus,adjustment:reason};
 }
-function evaluate(p,assignment){
+function evaluate(p,assignment,measure=null){
  let adjusted=assignment.map(x=>({...x}));const hard=hardCombat(p);
  // Up to two hard gym days for novices; at most three for experienced with
  // low sport load. Hard sparring reduces the budget, never adds to it.
@@ -124,13 +124,18 @@ function evaluate(p,assignment){
   if(p.priority==='engine'&&x.kind==='quality-conditioning'&&p.minutes[x.day]<45)score+=12;
   if(p.combat[x.day]==='moderate'&&x.stress==='hard')score+=7;
   if(x.stress==='moderate'&&hard.some(d=>adjacent(d,x.day)))score+=3;
+  // Cycle 8, measuring only (liftAfterLastHardDay). For an athlete with three or more hard combat days, a training visit
+  // on a day that has a hard day on BOTH sides costs a little more than one with a hard day on one side only. Where the
+  // week offers both, the easy visit goes between the two hard days and the lifting goes to the day after the last one.
+  // The app never passes this; it waits for a joint decision and the owner's.
+  if(measure?.liftAfterLastHardDay&&hard.length>=3&&x.stress!=='easy'&&hard.includes(WEEKDAYS[(WEEKDAYS.indexOf(x.day)+6)%7])&&hard.includes(WEEKDAYS[(WEEKDAYS.indexOf(x.day)+1)%7]))score+=2;
  }
  if(p.priority==='power'){const power=adjusted.filter(x=>x.focus==='power'&&x.stress!=='easy');for(const x of power)for(const y of power)if(x.day<y.day&&adjacent(x.day,y.day))score+=35;}
  if(p.priority==='strength'){const lifting=adjusted.filter(x=>x.kind.startsWith('full-body')||x.kind==='strength-support');for(const x of lifting)for(const y of lifting)if(x.day<y.day&&adjacent(x.day,y.day))score+=x.stress==='hard'||y.stress==='hard'?12:3;}
  if(denseSportWeek(p)){const foundations=adjusted.filter(x=>x.kind.startsWith('full-body'));if(foundations.length===2&&adjacent(foundations[0].day,foundations[1].day))score+=20;}
  return {score,sessions:adjusted};
 }
-export function allocateTrainingWeek(raw){
+export function allocateTrainingWeek(raw,measure=null){
  const p=normalizeSchedule(raw),gear=Array.isArray(raw.equipment)?raw.equipment:[],confirmedBarbellPowerSplit=p.priority==='power'&&raw.age<65&&p.experience==='experienced'&&lowSportFor(p)&&p.days.length===3&&p.days.every(d=>p.minutes[d]===30&&p.combat[d]==='none')&&['barbell','rack','barbell-technique-ready','push-press-ready'].every(g=>gear.includes(g))&&!(gear.includes('medball')&&gear.includes('wall'))&&!(gear.includes('space')&&gear.includes('landing-ready'))&&['bike','treadmill','outdoor-route','space'].every(g=>!gear.includes(g));
  const roles=rolesFor(p.days.length,p.priority,p,raw.age<65&&Array.isArray(raw.physiqueFocus)?raw.physiqueFocus.filter(f=>['upper','chest','lower','core'].includes(f)):[],confirmedBarbellPowerSplit);let best=null;
  const sportDays=WEEKDAYS.filter(d=>['moderate','hard'].includes(p.combat[d])).length;
@@ -139,7 +144,7 @@ export function allocateTrainingWeek(raw){
  // as recovery-only mobility rather than adding more training stress.
  if(denseSportWeek(p))for(let i=0;i<roles.length;i++)if(!roles[i].kind.startsWith('full-body'))roles[i]=role('mobility-recovery','easy','recovery');
  // At most 6! arrangements: deterministic, small, with circular weekday checks.
- function search(placed,remaining){if(!remaining.length){const r=evaluate(p,placed);if(!best||r.score<best.score)best=r;return;}
+ function search(placed,remaining){if(!remaining.length){const r=evaluate(p,placed,measure);if(!best||r.score<best.score)best=r;return;}
   const day=p.days[placed.length];remaining.forEach((r,i)=>search([...placed,{...r,day,minutes:p.minutes[day]}],remaining.filter((_,k)=>k!==i)));}
  search([],roles);
  if(p.priority==='power'){const placed=[];best.sessions=best.sessions.map(x=>{if(x.focus!=='power'||x.stress==='easy'||hardCombat(p).some(d=>d===x.day||adjacent(d,x.day)))return x;if(placed.some(d=>adjacent(d,x.day)))return {...x,powerWithheld:true,adjustment:'Consecutive explosive exposure withheld'};placed.push(x.day);return x;});}

@@ -48,7 +48,7 @@ if(MEASURE.length){
  root=mkdtempSync(join(tmpdir(),'progression-measure-'));cpSync(join(repo,'src'),join(root,'src'),{recursive:true});cpSync(join(repo,'exercise-library.md'),join(root,'exercise-library.md'));
  const file=join(root,'src','adaptive-prescription-core.js'),text=readFileSync(file,'utf8'),was='export function createAdaptivePrescription(raw,measure=null){';
  if(text.split(was).length!==2)throw Error('This builder has no measuring switches.');
- writeFileSync(file,text.replace(was,'export function createAdaptivePrescription(raw,measure='+JSON.stringify(Object.fromEntries(MEASURE.map(k=>[k,true])))+'){'));
+ writeFileSync(file,text.replace(was,'export function createAdaptivePrescription(raw,measure='+JSON.stringify(Object.fromEntries(MEASURE.map(k=>k.includes('=')?[k.split('=')[0],Number(k.split('=')[1])]:[k,true])))+'){'));
 }
 // SEED_OFFSET=<number> re-draws every invented athlete's luck. The standing gate reads the ordinary athlete as the mean of
 // eight sets: 0, 100000, 200000 ... 700000.
@@ -129,14 +129,163 @@ const T={runs:0,sessionsPlanned:0,missed:0,amberOrRed:0,stopped:0,planChanges:0,
  // deadlift, goblet squat, dumbbell Romanian deadlift and rear-foot-elevated split squat.
  outcome:{lifts:0,heavier:0,lighter:0,kg:0,mainLeg:0,mainLegHeavier:0,mainLegLighter:0,mainLegKg:0,pctSum:0,mainLegPctSum:0},
  // Cycle 8: the same outcome lift by lift, so a change in one exercise cannot hide inside the total.
- outcomeByLift:{}};
+ outcomeByLift:{},
+ // Cycle 8: the same outcome by kit, by gym days a week, and by how often the lift is trained in a normal week.
+ outcomeBy:{kit:{},gymDays:{},timesAWeek:{}},adviceBy:{timesAWeek:{}}};
 const bad=(kind,detail)=>{T.violations[kind]=(T.violations[kind]||0)+1;if(T.examples.length<12)T.examples.push({kind,...detail});};
 // ---- the independent check of one piece of advice ----
+// ---- Cycle 8, compare-only (COMPARE_EXTRA_REP=1): ChatGPT's proposed T3, written here from its stated policy and not from its
+// code. After a repeat-after-an-interruption is offered, ONE more rep at the same weight is put in its place when: the
+// interruption was a plain miss (no record at all) and the only exposure of the lift since the benchmark; the benchmark and
+// the exposure before it are both clean, green, normal-dose records of this exact prescription at this weight with at least
+// one rep more in reserve than asked; that earlier record is no more than 14 days before today; and the rep stays inside
+// today's range. It is not in the app. ----
+const ALIGN_DRAWS=process.env.ALIGN_DRAWS==='1';
+const COMPARE_EXTRA_REP=process.env.COMPARE_EXTRA_REP==='1';
+// ---- Cycle 8, compare-only (COMPARE_BOUNDARY_STEP=1 or 2): Claude's question for the once-a-week lifts. Today the first
+// session after a completed recovery week gets an exact repeat of the last normal session. This asks what happens if the
+// rep ladder simply carries on across that planned week: the SAME lift, the SAME prescription, the same plan, the same
+// weight, one more rep, when every set of that last session had at least one rep more in reserve than asked.
+// With 2, a set already at the top of the range may instead take the ordinary small load step (5% or less).
+// No weight is borrowed from another lift or another prescription. It is not in the app. ----
+const COMPARE_BOUNDARY_STEP=Number(process.env.COMPARE_BOUNDARY_STEP||0);
+function stepAcrossRecoveryWeek(ledger,day,date,planned,advice,increment){
+ const s=advice?.suggestion;
+ if(!COMPARE_BOUNDARY_STEP||s?.kind!=='repeat-boundary'||planned.effort?.method!=='rir'||!planned.reps)return advice;
+ const id=planned.id,R=recordOn(ledger,advice.benchmarkDate),rows=R?rowsOf(R,id):[];
+ if(!R||R.plan?.version!==day.plan?.version||!rows.length||rows.some(x=>!(x.rir>=planned.effort.min+1)))return advice;
+ let recovery=0;for(let d=addDays(R.date,1);d<date;d=addDays(d,1))if(scheduledOn(ledger,d,id)?.session.phase==='recovery')recovery++;
+ if(!recovery)return advice;
+ if(s.targetReps<planned.reps[1])return {...advice,suggestion:{...s,kind:'compare-boundary-rep',targetReps:s.targetReps+1}};
+ if(COMPARE_BOUNDARY_STEP>=2&&Number.isFinite(increment)&&increment>0&&increment/s.kg<=0.05)return {...advice,suggestion:{kind:'compare-boundary-increase',kg:Math.round((s.kg+increment)*1000)/1000}};
+ return advice;
+}
+function extraRepAfterMiss(ledger,day,date,planned,advice){
+ const s=advice?.suggestion;
+ if(!COMPARE_EXTRA_REP||s?.kind!=='repeat-interruption'||!planned.reps||planned.effort?.method!=='rir'||s.targetReps>=planned.reps[1])return advice;
+ const id=planned.id,strong=r=>{const b=r?.dose.blocks.find(x=>x.id===id);return !!b&&r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'&&r.dose.phase===day.session.phase&&r.plan?.id===day.plan?.id&&r.plan?.version===day.plan?.version&&(!planned.loadingIntent||r.dose.kind===day.session.kind)&&same(dose(b),dose(planned))&&cleanSets(r,b,id)&&rowsOf(r,id).every(x=>x.weight===s.kg&&x.rir>=planned.effort.min+1);};
+ const R=recordOn(ledger,advice.benchmarkDate);if(!strong(R))return advice;
+ let missed=0;
+ for(let d=addDays(R.date,1);d<date;d=addDays(d,1)){
+  const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id);
+  if(!due&&!r?.dose.blocks.some(x=>x.id===id))continue;
+  if(r||!due||!same(dose(due.block),dose(planned)))return advice;
+  missed++;
+ }
+ if(missed!==1)return advice;
+ for(let d=addDays(R.date,-1);daysBetween(d,date)<=14;d=addDays(d,-1)){
+  const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id);
+  if(barrier(r))return advice;
+  if(!due&&!r?.dose.blocks.some(x=>x.id===id))continue;
+  return strong(r)?{...advice,suggestion:{...s,kind:'compare-missed-rep',targetReps:s.targetReps+1}}:advice;
+ }
+ return advice;
+}
+// ---- Cycle 8. Two new kinds of advice on ChatGPT's progression branch, checked here from the records with rules written
+// from the stated policy, not with the app's code. ----
+const barrier=r=>r&&(r.readiness==='R'||r.dose.actualDose==='hold'||r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason));
+const failedSet=(r,b,id)=>!!b?.reps&&rowsOf(r,id).some(x=>x.completed&&(x.reps<b.reps[0]||(b.effort?.method==='rir'&&Number.isFinite(x.rir)&&x.rir<b.effort.min)));
+// A repeat after ONE interruption. The policy: the last clean record of this exact prescription, same plan, phase and (for a
+// main lift) kind of visit, green at the normal dose, no more than 14 days old; exactly one scheduled exposure of the lift
+// since then was missed, done easier on an amber day, or cut short for time or tiredness; nothing red, no pain, illness or
+// unexplained stop, no return after a break and no failed set in between; the advice is that weight, for no more reps.
+function checkInterruption(ledger,day,date,planned,advice,who){
+ const s=advice.suggestion,id=planned.id,extraRep=s.kind==='compare-missed-rep'?1:0,fail=(what,more={})=>bad('repeat after an interruption: '+what,{who,date,id,benchmark:advice.benchmarkDate,...more});
+ const R=recordOn(ledger,advice.benchmarkDate);
+ if(!R){fail('no record on the date it is based on');return;}
+ const rb=R.dose.blocks.find(b=>b.id===id),rows=rowsOf(R,id),lo=planned.reps[0],hi=planned.reps[1];
+ if(!(R.status==='completed'&&R.readiness==='G'&&R.dose.actualDose==='normal'))fail('benchmark not completed green at the normal dose');
+ if(R.dose.phase!==day.session.phase||R.dose.phase==='recovery')fail('benchmark in another phase or a recovery week');
+ if(!(R.plan?.id===day.plan?.id&&R.plan?.version===day.plan?.version))fail('benchmark from another plan');
+ if(!rb||!same(dose(rb),dose(planned))){fail('benchmark is a different prescription');return;}
+ if(planned.loadingIntent&&R.dose.kind!==day.session.kind)fail('benchmark is a main lift from a different kind of visit');
+ if(daysBetween(R.date,date)>14)fail('benchmark more than 14 days old');
+ if(!cleanSets(R,rb,id))fail('benchmark sets failed, uneven or short of reserve');
+ if(s.kg!==rows[0]?.weight)fail('weight differs from the benchmark',{from:rows[0]?.weight,to:s.kg});
+ if(!(s.targetReps>=lo&&s.targetReps<=hi&&s.targetReps<=Math.min(...rows.map(x=>x.reps))+extraRep))fail('reps above the benchmark or outside the range',{target:s.targetReps});
+ let interruptions=0,behind=false,otherCleanBetween=0;const kinds=[];
+ for(let d=addDays(R.date,1);d<date;d=addDays(d,1)){
+  const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id),b=r?.dose.blocks.find(x=>x.id===id);
+  if(barrier(r))fail('a red day, a pain, illness or unexplained stop, or a return after a break lies in between',{on:d});
+  if(!due&&!b)continue;
+  if(!r||!b){interruptions++;kinds.push(r?'lift dropped from an easier session':'missed');continue;}
+  if(failedSet(r,b,id))fail('a failed set lies in between',{on:d});
+  if(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'){
+   if(r.dose.phase!==day.session.phase){fail('crosses a phase or a recovery week',{on:d});continue;}
+   if(same(dose(b),dose(planned))){fail('a later clean record of the same prescription exists',{on:d});continue;}
+   // The same lift under another prescription, done clean. The policy allows it in between. Counted when that newer work
+   // is already ahead of the repeat: at least its weight for at least its reps (counted up to today's top of range), and
+   // more of one of them.
+   const mid=rowsOf(r,id),kg=mid[0]?.weight,reps=Math.min(planned.reps[1],...mid.map(x=>x.reps));otherCleanBetween++;
+   if(mid.length===b.sets&&mid.every(x=>x.completed&&x.weight===kg)&&kg>=s.kg&&reps>=s.targetReps-extraRep&&(kg>s.kg||reps>s.targetReps-extraRep))behind=true;
+   continue;
+  }
+  interruptions++;kinds.push(r.status==='stopped'?'stopped for '+r.stopReason:r.readiness==='Y'?'amber, easier':'other');
+  if(r.status==='stopped'&&!['time','fatigue'].includes(r.stopReason))fail('the interruption was a stop for something other than time or tiredness',{on:d});
+  if(r.status!=='stopped'&&!(r.readiness==='Y'&&r.dose.actualDose==='reduced'))fail('the interruption was not an amber easier day',{on:d,readiness:r.readiness,dose:r.dose.actualDose});
+ }
+ if(interruptions!==1)fail('not exactly one interruption in between',{interruptions,kinds});
+ const C=T.cycle8??={interruptionRepeats:0,byInterruption:{},belowNewerCleanWorkOnTheSameLift:0,extraRep:0,calibrations:0};
+ C.interruptionRepeats++;if(extraRep)C.extraRep++;const k=kinds.join('+')||'none';C.byInterruption[k]=(C.byInterruption[k]||0)+1;if(behind)C.belowNewerCleanWorkOnTheSameLift++;
+ if(extraRep){
+  // Checked separately from the adapter above: walk the calendar again for the record before the benchmark.
+  if(kinds[0]!=='missed'||otherCleanBetween)fail('extra rep: the gap was not a single plain miss with nothing else in between',{kinds,otherCleanBetween});
+  if(rows.some(x=>!(x.rir>=planned.effort.min+1)))fail('extra rep: the benchmark had no extra rep in reserve');
+  if(s.targetReps!==Math.min(...rows.map(x=>x.reps))+1)fail('extra rep: not exactly one rep above the benchmark',{target:s.targetReps});
+  let before=null;
+  for(let d=addDays(R.date,-1);daysBetween(d,date)<=14&&!before;d=addDays(d,-1)){const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id);if(barrier(r)){fail('extra rep: a red day or symptom stop shortly before the benchmark',{on:d});break;}if(due||r?.dose.blocks.some(x=>x.id===id))before={d,r};}
+  const pb=before?.r?.dose.blocks.find(x=>x.id===id),prows=before?.r?rowsOf(before.r,id):[];
+  if(!before?.r||!pb||!(before.r.status==='completed'&&before.r.readiness==='G'&&before.r.dose.actualDose==='normal'&&before.r.dose.phase===day.session.phase)||!same(dose(pb),dose(planned))||!cleanSets(before.r,pb,id)||prows.some(x=>x.weight!==s.kg||!(x.rir>=planned.effort.min+1)))fail('extra rep: the session before the benchmark was not a second clean record at this weight with reserve, within 14 days',{before:before?.d||null});
+ }
+}
+// A same-load starting point for a CHANGED prescription. The policy: the most recent logged work on this lift is a clean,
+// green, normal-dose session of the same plan and phase, and today's prescription is no harder than it in any respect
+// (no more sets, no less rest, no higher rep range, no less reserve); nothing red or symptomatic since; the advice is
+// that weight, for no more reps than were done, inside today's range.
+function checkCalibration(ledger,day,date,planned,advice,who){
+ const s=advice.suggestion,id=planned.id,fail=(what,more={})=>bad('changed-prescription starting point: '+what,{who,date,id,benchmark:advice.benchmarkDate,...more});
+ const R=recordOn(ledger,advice.benchmarkDate);
+ if(!R){fail('no record on the date it is based on');return;}
+ const rb=R.dose.blocks.find(b=>b.id===id),rows=rowsOf(R,id);
+ if(!rb){fail('the lift is not in that record');return;}
+ if(!(R.status==='completed'&&R.readiness==='G'&&R.dose.actualDose==='normal'))fail('benchmark not completed green at the normal dose');
+ if(R.dose.phase!==day.session.phase||R.dose.phase==='recovery')fail('benchmark in another phase or a recovery week');
+ if(!(R.plan?.id===day.plan?.id&&R.plan?.version===day.plan?.version))fail('benchmark from another plan');
+ if(daysBetween(R.date,date)>14)fail('benchmark more than 14 days old');
+ if(!same([rb.id,rb.variant??null,rb.kind,rb.unilateral??false,rb.unloaded??false,rb.loadingIntent??null],[planned.id,planned.variant??null,planned.kind,planned.unilateral??false,planned.unloaded??false,planned.loadingIntent??null]))fail('not the same exercise in the same role');
+ if(planned.loadingIntent&&R.dose.kind!==day.session.kind)fail('a main lift from a different kind of visit');
+ if(!cleanSets(R,rb,id))fail('benchmark sets failed, uneven or short of reserve');
+ if(!(planned.sets<=rb.sets&&planned.restSeconds>=rb.restSeconds&&planned.reps[0]<=rb.reps[0]&&planned.reps[1]<=rb.reps[1]&&planned.effort?.method==='rir'&&rb.effort?.method==='rir'&&planned.effort.min>=rb.effort.min))fail('today is harder than the benchmark in some respect',{today:[planned.sets,planned.reps,planned.restSeconds,planned.effort],then:[rb.sets,rb.reps,rb.restSeconds,rb.effort]});
+ if(s.kg!==rows[0]?.weight)fail('weight differs from the benchmark',{from:rows[0]?.weight,to:s.kg});
+ if(!(s.targetReps>=planned.reps[0]&&s.targetReps<=planned.reps[1]&&s.targetReps<=Math.min(...rows.map(x=>x.reps))))fail('reps above what was done or outside today\'s range',{target:s.targetReps,done:rows.map(x=>x.reps),range:planned.reps});
+ for(let d=addDays(R.date,1);d<date;d=addDays(d,1)){
+  const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id),b=r?.dose.blocks.find(x=>x.id===id);
+  if(barrier(r))fail('a red day, a pain, illness or unexplained stop, or a return after a break lies in between',{on:d});
+  if(due||b)fail('the benchmark is not the most recent exposure of this lift',{on:d,recorded:!!r});
+ }
+ (T.cycle8??={interruptionRepeats:0,byInterruption:{},belowNewerCleanWorkOnTheSameLift:0,extraRep:0,calibrations:0}).calibrations++;
+}
 function check(ledger,day,date,planned,readiness,advice,who){
  const s=advice.suggestion,id=planned.id;T.checksMade++;
  if(readiness!=='G')bad('advice on an amber or red day',{who,date,id,kind:s.kind});
  if(day.session.phase==='recovery')bad('advice in a recovery week',{who,date,id,kind:s.kind});
  if(s.kind==='repeat-boundary'){checkRepeat(ledger,day,date,planned,advice,who);return;}
+ if(s.kind==='compare-boundary-rep'||s.kind==='compare-boundary-increase'){
+  // The step must sit on a valid exact repeat: check that repeat with the ordinary rule, then the extra conditions.
+  const R=recordOn(ledger,advice.benchmarkDate),rows=R?rowsOf(R,id):[],done=rows[0]?.reps,kg=rows[0]?.weight;
+  checkRepeat(ledger,day,date,planned,{...advice,suggestion:{kind:'repeat-boundary',kg,targetReps:done}},who);
+  const fail=what=>bad('step across a recovery week: '+what,{who,date,id,benchmark:advice.benchmarkDate,advice:s});
+  if(!R||R.plan?.version!==day.plan?.version)fail('not the same plan version');
+  if(rows.some(x=>!(x.rir>=planned.effort.min+1)))fail('the last normal session had no extra rep in reserve');
+  let recovery=0;for(let d=addDays(R?.date||date,1);d<date;d=addDays(d,1))if(scheduledOn(ledger,d,id)?.session.phase==='recovery')recovery++;
+  if(!recovery)fail('no recovery week in between');
+  if(s.kind==='compare-boundary-rep'&&!(s.kg===kg&&s.targetReps===done+1&&s.targetReps<=planned.reps[1]))fail('not exactly one more rep at the same weight inside the range');
+  if(s.kind==='compare-boundary-increase'&&!(done>=planned.reps[1]&&s.kg>kg&&(s.kg-kg)/kg<=0.05+1e-9))fail('load step not from the top of the range or above 5%');
+  const C=T.cycle8b??={boundarySteps:0,boundaryIncreases:0};s.kind==='compare-boundary-rep'?C.boundarySteps++:C.boundaryIncreases++;
+  return;
+ }
+ if(s.kind==='repeat-interruption'||s.kind==='compare-missed-rep'){checkInterruption(ledger,day,date,planned,advice,who);return;}
+ if(s.kind==='repeat-calibration'){checkCalibration(ledger,day,date,planned,advice,who);return;}
  const R=Object.values(ledger.sessions).find(r=>r.date===advice.benchmarkDate);
  if(!R){bad('no record on the date the advice is based on',{who,date,id,kind:s.kind,benchmark:advice.benchmarkDate});return;}
  const rb=R.dose.blocks.find(b=>b.id===id),rows=rowsOf(R,id);
@@ -201,6 +350,7 @@ function run(raw,seed,who){
  // The hostile athlete's draws are still taken first, so the default run is unchanged by this option existing.
  const persona=ORDINARY?{skip:0.1,amber:0.1,red:0.02,stop:0.01,obey:0.9,sloppy:0,strong:2,changePlan:-1,fixed:false,steady:true}:persona0;
  let ledger=L.appendAdaptivePlan(L.emptyAdaptiveLedger(),raw,{today:raw.start,confirmed:true}),version=1;const last={},first={};T.runs++;
+ const week0=ledger.plans[0].weeks.find(w=>w.phase!=='recovery'),timesAWeek=id=>week0.sessions.filter(x=>x.blocks.some(b=>b.id===id)).length<=1?'once a week':'twice or more';
  for(let n=0;n<84;n++){
   const date=addDays(raw.start,n);
   if(n===persona.changePlan){try{const start=addDays(raw.start,(Math.floor(n/7)+1)*7);ledger=L.appendAdaptivePlan(ledger,{...raw,version:version+1,start,minutes:rnd()<0.5?raw.minutes:raw.minutes===90?60:raw.minutes===60?90:60},{today:date,confirmed:true});version++;T.planChanges++;}catch{}}
@@ -218,11 +368,12 @@ function run(raw,seed,who){
    const planned=day.session.blocks.find(x=>x.id===b.id),loaded=!b.unloaded&&['strength','accessory'].includes(b.kind);
    let advice=null;
    if(planned){T.liftExposures++;
-    advice=OLD?{suggestion:L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2)}),context:null}:L.adaptiveProgressionAdvice(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed});
+    advice=OLD?{suggestion:L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2)}),context:null}:stepAcrossRecoveryWeek(l,day,date,planned,extraRepAfterMiss(l,day,date,planned,L.adaptiveProgressionAdvice(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed})),persona.fixed?null:(last[b.id]?.w>=40?2.5:2));
     const numeric=L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed});
-    if(!OLD&&!same(numeric,advice.suggestion))bad('the two advice functions disagree',{who,date,id:b.id});
+    if(!OLD&&!same(numeric,advice.suggestion)&&!String(advice.suggestion?.kind).startsWith('compare-'))bad('the two advice functions disagree',{who,date,id:b.id});
     const elig=readiness==='G'&&day.session.phase!=='recovery'&&planned.progression==='double-progression'&&loaded&&same(dose(b),dose(planned));
     if(elig){T.eligibleLiftSessions++;
+     {const F=T.adviceBy.timesAWeek[timesAWeek(b.id)]??={eligible:0,withANumber:0,kinds:{},silent:{}};F.eligible++;if(advice.suggestion){if(advice.suggestion.kg>0||advice.suggestion.targetReps)F.withANumber++;F.kinds[advice.suggestion.kind]=(F.kinds[advice.suggestion.kind]||0)+1;}else{const why=advice.context||'first-record or no reason';F.silent[why]=(F.silent[why]||0)+1;}}
      if(advice.suggestion){const kk=advice.suggestion.kg>0||advice.suggestion.targetReps?'number':'words only';T.eligibleWithANumber+=kk==='number'?1:0;T.eligibleKinds[advice.suggestion.kind]=(T.eligibleKinds[advice.suggestion.kind]||0)+1;}
      else{const why=advice.context||(Object.values(l.sessions).some(r=>r.date<date&&r.dose.blocks.some(x=>x.id===b.id))?'(silent, no reason given)':'first-record');T.eligibleSilentByReason[why]=(T.eligibleSilentByReason[why]||0)+1;
       // Could a plain repeat have been offered? The last clean, green, normal-week record of this exact prescription,
@@ -253,9 +404,11 @@ function run(raw,seed,who){
       else{const again=repeatAvailable(l,day,date,planned);if(again){T.appSilentWhereAnExactRepeatWasAvailable++;if(T.missedRepeatExamples.length<6)T.missedRepeatExamples.push({who,date,id:b.id,reason:why,repeatOf:again});}}}}
    }
    // What this athlete then actually does.
-   const s=advice?.suggestion,follow=s&&rnd()<persona.obey,prev=last[b.id];
+   // ALIGN_DRAWS=1: the "does the athlete follow the advice" draw is taken whether or not there is advice, so two trees
+   // that give advice on different days still meet the same missed days, amber days and stops. Compare-only.
+   const s=advice?.suggestion,u=(ALIGN_DRAWS||s)?rnd():1,follow=!!s&&u<persona.obey,prev=last[b.id];
    let w=loaded?(prev?.w??(b.id==='back-squat'?60:b.id==='bench'?50:b.id==='trap-deadlift'?80:20)):0,reps=prev?.reps??b.reps[0];
-   if(follow){if(s.kg!=null)w=s.kg;if(s.targetReps)reps=s.targetReps;else if(UP.includes(s.kind))reps=b.reps[0];}
+   if(follow){if(s.kg!=null)w=s.kg;if(s.targetReps)reps=s.targetReps;else if(UP.includes(s.kind)||s.kind==='compare-boundary-increase')reps=b.reps[0];}
    else if(loaded&&!persona.steady&&rnd()<0.3)w=Math.max(2,Math.round(w*pick([0.9,1,1,1.05,1.2])*2)/2);
    if(!follow&&!persona.steady)reps=Math.max(1,reps+pick([-2,-1,0,0,1,1,2]));
    if(persona.steady)reps=Math.max(b.reps[0],Math.min(b.reps[1],reps));
@@ -271,6 +424,7 @@ function run(raw,seed,who){
  }
  const O=T.outcome;
  for(const id of Object.keys(first)){const d=last[id].w-first[id];O.lifts++;O.kg+=d;O.pctSum+=d/first[id];if(d>0)O.heavier++;if(d<0)O.lighter++;
+  for(const [dim,key] of [['kit',who.split(' / ')[0]],['gymDays',raw.days.length+' gym days'],['timesAWeek',timesAWeek(id)]]){const B=T.outcomeBy[dim][key]??={lifts:0,heavier:0,kg:0};B.lifts++;B.kg+=d;if(d>0)B.heavier++;}
   const L=T.outcomeByLift[id]??={lifts:0,heavier:0,kg:0};L.lifts++;L.kg+=d;if(d>0)L.heavier++;
   if(['back-squat','trap-deadlift','goblet','db-rdl','rear-foot-split'].includes(id)){O.mainLeg++;O.mainLegKg+=d;O.mainLegPctSum+=d/first[id];if(d>0)O.mainLegHeavier++;if(d<0)O.mainLegLighter++;}}
 }
@@ -285,11 +439,12 @@ const git=(...a)=>{try{return execFileSync('git',['-C',repo,...a],{encoding:'utf
 const pct=(a,b)=>b?Math.round(1000*a/b)/10:null,O=T.outcome,K=T.eligibleKinds;
 // The figures to compare between two trees. "Plain repeat possible" is this script's own reading of silent sessions where
 // the last clean record of the same prescription could simply have been repeated (see the comment where it is counted).
+const cycle8Counts=T.cycle8||null;
 const summary={athlete:ORDINARY?'ordinary (--ordinary)':'hostile (default)',eligibleLiftSessions:T.eligibleLiftSessions,withANumberPct:pct(T.eligibleWithANumber,T.eligibleLiftSessions),
  loadIncreasesAskedFor:(K.increase||0)+(K['trial-increase']||0),liftsEndingHeavierPct:pct(O.heavier,O.lifts),liftsEndingLighter:O.lighter,totalKgGained:Math.round(O.kg),
  mainLegLiftsEndingHeavierPct:pct(O.mainLegHeavier,O.mainLeg),mainLegKgGained:Math.round(O.mainLegKg),
  silentButAPlainRepeatWasPossiblePct:pct(T.plainRepeatPossible,T.eligibleLiftSessions),withANumberIfThoseWereOfferedPct:pct(T.eligibleWithANumber+T.plainRepeatPossible,T.eligibleLiftSessions)};
-const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',
+const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,
  safetyRulesApplied:OLD?'no: this tree is from before Cycle 7 and has no adaptiveProgressionAdvice, so it is measured only':'yes',totalViolations:Object.values(T.violations).reduce((a,b)=>a+b,0),summary,...T};
 if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
 console.log(JSON.stringify({...result,examples:result.examples.slice(0,4),silentExamples:result.silentExamples.slice(0,4),missedRepeatExamples:result.missedRepeatExamples.slice(0,4)},null,1));

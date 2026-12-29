@@ -30,9 +30,9 @@ import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 const root=resolve(process.env.ENGINE_ROOT||new URL('..',import.meta.url).pathname);
 const at=f=>import(pathToFileURL(root+'/src/'+f));
-const {createAdaptivePrescription:make}=await at('adaptive-prescription-core.js');
+const {createAdaptivePrescription:make,doseForReadiness}=await at('adaptive-prescription-core.js');
 const WEEKDAYS=['mon','tue','wed','thu','fri','sat','sun'];
-const ARGS=process.argv.slice(2),COMPARE=ARGS.includes('--compare')?ARGS[ARGS.indexOf('--compare')+1]:null,OUT_FILE=ARGS.find((a,i)=>!a.startsWith('--')&&ARGS[i-1]!=='--compare'),WITH_ROWS=ARGS.includes('--rows');
+const ARGS=process.argv.slice(2),COMPARE=ARGS.includes('--compare')?ARGS[ARGS.indexOf('--compare')+1]:null,OUT_FILE=ARGS.find((a,i)=>!a.startsWith('--')&&ARGS[i-1]!=='--compare'&&ARGS[i-1]!=='--explosive-allowance'),WITH_ROWS=ARGS.includes('--rows');
 // Compare-only switches. They ask the builder what it WOULD produce under a rule that is not in the app:
 //   --neck-outside-allowance               the gentle neck hold is not counted when explosive work asks for room
 //   --explosive-outside-allowance          the two explosive sets do not count against the weekly set allowance
@@ -40,9 +40,15 @@ const ARGS=process.argv.slice(2),COMPARE=ARGS.includes('--compare')?ARGS[ARGS.in
 //   --explosive-before-easy-top-up         a short easy top-up (10 minutes or less) may give way, never for an engine goal
 //   --throws-next-to-hard                  no gym day clear of hard combat: six throws, never a jump, the day before or after
 //   --vertical-pull-on-deadlift-day        the deadlift-day visit takes a pulldown (or pull-ups) in place of its row
+//   --explosive-for-every-goal             the chosen goal no longer keeps an athlete out of explosive work
+//   --explosive-allowance 2|4              a separate capped allowance: that many explosive sets outside the weekly set limit
+//   --lift-after-last-hard-day             three hard days: the builder itself lays the week out with lifting off the day between two hard days
 // Under any switch the builder still refuses a week in which loaded leg, press, pulling, trunk or neck sets fall.
-const SWITCHES={'--neck-outside-allowance':'neckOutsideAllowance','--explosive-outside-allowance':'explosiveOutsideAllowance','--explosive-before-optional-accessory':'explosiveBeforeOptionalAccessory','--explosive-before-easy-top-up':'explosiveBeforeEasyTopUp','--throws-next-to-hard':'throwsNextToHard','--vertical-pull-on-deadlift-day':'verticalPullOnDeadliftDay'};
-const MEASURE=Object.fromEntries(Object.entries(SWITCHES).filter(([flag])=>ARGS.includes(flag)).map(([,key])=>[key,true])),MEASURING=Object.keys(MEASURE).length>0;
+const SWITCHES={'--explosive-for-every-goal':'explosiveForEveryGoal','--neck-outside-allowance':'neckOutsideAllowance','--explosive-outside-allowance':'explosiveOutsideAllowance','--explosive-before-optional-accessory':'explosiveBeforeOptionalAccessory','--explosive-before-easy-top-up':'explosiveBeforeEasyTopUp','--throws-next-to-hard':'throwsNextToHard','--vertical-pull-on-deadlift-day':'verticalPullOnDeadliftDay','--lift-after-last-hard-day':'liftAfterLastHardDay'};
+const MEASURE=Object.fromEntries(Object.entries(SWITCHES).filter(([flag])=>ARGS.includes(flag)).map(([,key])=>[key,true]));
+// --explosive-allowance 2|4: a separate capped allowance of that many explosive sets a week (six or twelve reps).
+if(ARGS.includes('--explosive-allowance'))MEASURE.explosiveAllowance=Number(ARGS[ARGS.indexOf('--explosive-allowance')+1]);
+const MEASURING=Object.keys(MEASURE).length>0;
 
 const KITS={'full gym':['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'],'dumbbells and bench':['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready']};
 const MAIN_LAYOUTS=[['mon','wed','sat'],['mon','wed','fri','sat'],['mon','tue','thu','sat'],['mon','tue','wed','thu','fri','sat']];
@@ -97,17 +103,51 @@ function measure(raw,plan){
   notes:[...new Set(plan.weeks.flatMap(w=>w.sessions.flatMap(s=>s.warnings||[])).filter(t=>/explosive|power|pull/i.test(t)))].slice(0,6)};
 }
 
+// ---- Week-by-week proof, used by the pathway measures below and by every run made with a switch. ----
+// Week-by-week proof for a calendar the builder laid out under the switch, against the app's own calendar.
+const layoutOf=pl=>pl.weeks.map(w=>w.sessions.map(s=>s.day+':'+s.kind+':'+s.stress).join(',')).join('|');
+const mainOf=w=>{const b=w.sessions.flatMap(s=>s.blocks),n=f=>add(b.filter(f),x=>x.sets||0),loaded=x=>x.kind==='strength'&&!x.unloaded;return {squat:n(x=>loaded(x)&&x.pattern==='squat'),hinge:n(x=>loaded(x)&&x.pattern==='hinge'),press:n(x=>x.kind==='strength'&&x.pattern==='push'),pull:n(x=>x.kind==='strength'&&x.pattern==='pull'),trunk:n(x=>x.pattern==='trunk'),neck:n(x=>x.pattern==='neck'),explosiveReps:add(b.filter(isExplosive),explosiveReps),smallerMuscle:n(x=>x.kind==='accessory'),heavyLowRepSets:n(x=>loaded(x)&&Array.isArray(x.reps)&&x.reps[1]<=5),conditioningMinutes:add(b.filter(x=>['conditioning','aerobic'].includes(x.kind)||x.id==='easy-base'),x=>x.minutes||0)};};
+const proof=(raw,app,sw,P)=>{
+ const hard=WEEKDAYS.filter(d=>raw.combat[d]==='hard'),nearHard=d=>hard.some(h=>[0,1,6].includes(gap(h,d)));
+ sw.weeks.forEach((w,i)=>{P.weeks++;
+  const was=mainOf(app.weeks[i]),is=mainOf(w),allSets=x=>add(x.sessions.flatMap(q=>q.blocks),b=>b.sets||0),more=allSets(w)-allSets(app.weeks[i]);
+  P.setsAddedInAWeek[more]=(P.setsAddedInAWeek[more]||0)+1;if(w.phase!=='recovery'&&hard.length){P.explosiveRepsInANormalWeek[is.explosiveReps]=(P.explosiveRepsInANormalWeek[is.explosiveReps]||0)+1;}
+  for(const q of w.sessions)for(const b of q.blocks.filter(isExplosive)){if(b.id==='broad-jump'&&(raw.combat[q.day]||'none')!=='none'&&!app.weeks[i].sessions.find(z=>z.day===q.day)?.blocks.some(z=>z.id==='broad-jump'))P.jumpsAddedOnACombatDay++;}
+  for(const k of Object.keys(was))if(is[k]<was[k]-1e-9)P.weeksWithLess[k]=(P.weeksWithLess[k]||0)+1;
+  if(w.sessions.filter(s=>s.stress==='easy').length!==app.weeks[i].sessions.filter(s=>s.stress==='easy').length)P.weeksWithADifferentNumberOfEasyVisits++;
+  const training=w.sessions.filter(s=>s.stress!=='easy').map(s=>idx(s.day)).sort((a,b)=>a-b),before=app.weeks[i].sessions.filter(s=>s.stress!=='easy').map(s=>idx(s.day)).sort((a,b)=>a-b),consecutive=t=>t.filter((d,k)=>t.some((e,j)=>j!==k&&[1,6].includes(Math.abs(d-e)))).length;
+  if(consecutive(training)>consecutive(before))P.weeksWithMoreTrainingVisitsOnConsecutiveDays++;
+  for(const s of w.sessions){P.visits++;
+   if(s.plannedMinutes>s.minutes)P.visitsOverTheirTime++;
+   if(s.stress==='hard'&&nearHard(s.day))P.hardGymVisitsOnOrNextToAHardCombatDay++;
+   if(s.blocks.some(b=>isExplosive(b))&&nearHard(s.day))P.explosiveWorkOnOrNextToAHardCombatDay++;
+   if(s.blocks.some(b=>b.kind==='strength'&&!b.unloaded&&Array.isArray(b.reps)&&b.reps[1]<=5&&b.loadingIntent==='primary-strength'))P.heavyLowRepBlocks++;
+   if(hard.includes(s.day)&&s.blocks.some(b=>b.kind==='strength'&&!b.unloaded))P.loadedLiftingOnAHardCombatDay++;
+   // The amber and red versions of the visit: they must exist, fit the time, and never ask for more than the normal visit.
+   for(const status of ['Y','R']){
+    try{const easier=doseForReadiness(s,status,{equipment:raw.equipment}),sets=b=>add(b,x=>x.sets||0);
+     if(!easier||!Array.isArray(easier.blocks))P.easierVersionMissing++;
+     else{if(sets(easier.blocks)>sets(s.blocks))P.easierVersionAsksForMoreSets++;if((easier.plannedMinutes??0)>s.minutes)P.easierVersionOverTime++;if(easier.blocks.some(b=>isExplosive(b)))P.easierVersionKeepsExplosiveWork++;}
+    }catch{P.easierVersionFailsToBuild++;}
+   }
+  }
+ });
+};
+const newProof=()=>({weeks:0,visits:0,setsAddedInAWeek:{},explosiveRepsInANormalWeek:{},jumpsAddedOnACombatDay:0,visitsOverTheirTime:0,hardGymVisitsOnOrNextToAHardCombatDay:0,explosiveWorkOnOrNextToAHardCombatDay:0,heavyLowRepBlocks:0,loadedLiftingOnAHardCombatDay:0,weeksWithLess:{},weeksWithADifferentNumberOfEasyVisits:0,weeksWithMoreTrainingVisitsOnConsecutiveDays:0,easierVersionMissing:0,easierVersionFailsToBuild:0,easierVersionAsksForMoreSets:0,easierVersionOverTime:0,easierVersionKeepsExplosiveWork:0});
+
 // ---- F3: three hard combat days a week. Three pathways, each measured on its own. None is in the app. ----
 // (i)   Lifting on the day after the LAST hard day, when the day after that is free of hard combat, instead of on a day
-//       that sits between two hard days. Measured by taking the builder's own week and exchanging the two visits: the
-//       lifting visit the day before the last hard day, and the easy visit on the day after it. Same visits, other days.
+//       that sits between two hard days. The builder lays the calendar out itself under its measuring switch
+//       (liftAfterLastHardDay), every week is rebuilt, and the result is checked week by week: time, spacing from hard
+//       combat, the amber and red versions of every visit, and that no main work is lost in any single week.
+//       (The first version of this measure exchanged two visits by hand. It is kept alongside as a cross-check.)
 // (ii)  Six medicine-ball throws, never a jump, on a lifting visit the day before or after a hard day. This is the
 //       builder's own measuring switch (throwsNextToHard), with and without the weekly set allowance in the way.
 // (iii) Lifting after sparring on the same day, for the athlete whose every gym day is a hard combat day. Measured by
 //       taking the moderate lifting visit the builder gives the SAME athlete when the last gym day is one day later,
 //       and counting it on the last hard day in place of the easy visit there.
-// (i) and (iii) re-arrange visits the builder already made, so their set counts are the builder's. What they cannot show
-// is anything the builder would add or withhold because of the new position. (ii) is built by the builder itself.
+// (iii) re-arranges visits the builder already made, so its set counts are the builder's. What it cannot show is
+// anything the builder would add or withhold because of the new position. (i) and (ii) are built by the builder itself.
 if(ARGS.includes('--three-hard-pathways')){
  const KEYS=['easyVisits','legSets','legSetsDayBeforeHard','legSetsDayAfterHard','legSetsSameDayAsHard','legSetsBetweenTwoHardDays','legSetsAfterHardWithNextDayFree','pressSets','pullSets','trunkSets','explosiveReps','explosiveRepsDayBeforeHard','explosiveRepsDayAfterHard','allSets'];
  const table=rows=>rows.length?Object.fromEntries(KEYS.map(k=>[k,r1(add(rows,r=>r[k])/rows.length)])):null;
@@ -116,15 +156,18 @@ if(ARGS.includes('--three-hard-pathways')){
  const out={};
  for(const [name,layouts,combat,combatMinutes] of COHORTS.filter(c=>c[0].startsWith('three hard'))){
   const hard=WEEKDAYS.filter(d=>combat[d]==='hard'),near=(d,g)=>hard.some(h=>gap(h,d)===g),next=d=>WEEKDAYS[(idx(d)+1)%7],prev=d=>WEEKDAYS[(idx(d)+6)%7];
-  const built=[],one={has:[],already:[],before:[],after:[]},two={before:[],after:[],afterOutside:[]},three={before:[],after:[]};
+  const built=[],one={has:[],already:[],before:[],after:[],byHand:[],changedWithoutThatDay:0,proof:newProof(),appProof:newProof()},two={before:[],after:[],afterOutside:[]},three={before:[],after:[]};
   for(const [kit,equipment] of Object.entries(KITS))for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90]){
    const raw={id:'weekly-content',version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority,experience,equipment,combat,combatMinutes,kit},plan=make(raw),row=measure(raw,plan);
    built.push(row);
    // (i)
    const target=days.find(d=>near(d,6)&&!near(d,0)&&!near(d,1));
+   const switched=make(raw,{liftAfterLastHardDay:true}),moved=layoutOf(switched)!==layoutOf(plan);
+   if(moved&&!target)one.changedWithoutThatDay++;
    if(target){one.has.push(row);
-    if(row.legSetsAfterHardWithNextDayFree>0)one.already.push(row);
-    else{const donor=prev(prev(target));if(days.includes(donor)&&plan.weeks.every(w=>w.sessions.some(s=>s.day===donor))){one.before.push(row);one.after.push(measure(raw,exchange(plan,donor,target)));}}
+    if(moved){one.before.push(row);one.after.push(measure(raw,switched));proof(raw,plan,switched,one.proof);proof(raw,plan,plan,one.appProof);
+     const donor=prev(prev(target));if(days.includes(donor)&&plan.weeks.every(w=>w.sessions.some(s=>s.day===donor)))one.byHand.push(measure(raw,exchange(plan,donor,target)));}
+    else if(row.legSetsAfterHardWithNextDayFree>0)one.already.push(row);
    }
    // (ii)
    two.before.push(row);two.after.push(measure(raw,make(raw,{throwsNextToHard:true})));two.afterOutside.push(measure(raw,make(raw,{throwsNextToHard:true,explosiveOutsideAllowance:true})));
@@ -140,7 +183,8 @@ if(ARGS.includes('--three-hard-pathways')){
   }
   const gets=rows=>({everyNormalWeek:rows.filter(r=>r.explosiveEveryNormalWeek).length,someWeeks:rows.filter(r=>!r.explosiveEveryNormalWeek&&!r.explosiveNever).length,never:rows.filter(r=>r.explosiveNever).length});
   out[name]={programmes:built.length,asBuilt:{...table(built),noLoadedLegWork:built.filter(r=>r.legSets===0).length,everyVisitEasy:built.filter(r=>r.easyVisits===r.visits).length,explosive:gets(built)},
-   'pathway i: lift the day after the last hard day':{programmesWithThatDay:one.has.length,alreadyLiftThere:one.already.length,wouldChange:one.before.length,forThoseThatChange:{before:table(one.before),after:table(one.after)},lowerAfter:one.before.length?lower(one.before,one.after):null},
+   'pathway i: lift the day after the last hard day':{howMeasured:'the builder lays out and rebuilds every week under its measuring switch',programmesWithThatDay:one.has.length,alreadyLiftThere:one.already.length,wouldChange:one.before.length,changedWithoutThatDay:one.changedWithoutThatDay,forThoseThatChange:{before:table(one.before),after:table(one.after),afterWhenTheTwoVisitsAreExchangedByHand:table(one.byHand)},lowerAfterPerNormalWeek:one.before.length?lower(one.before,one.after):null,
+    weekByWeekProof:one.before.length?{note:'Every week of every changed programme, recovery weeks included. weeksWithLess counts weeks in which a main measure is below the same week of the app\u2019s own calendar. The second block applies the same checks to the app\u2019s own calendar for the same programmes.',builtUnderTheSwitch:one.proof,theAppsOwnCalendar:one.appProof}:null},
    'pathway ii: six throws next to a hard day':{programmes:two.before.length,withAMedicineBallAndWall:two.before.filter(r=>r.kit==='full gym').length,
     insideTheWeeklySetAllowance:{explosive:gets(two.after),perNormalWeek:table(two.after),lowerAfter:lower(two.before,two.after)},
     outsideTheWeeklySetAllowance:{explosive:gets(two.afterOutside),perNormalWeek:table(two.afterOutside),lowerAfter:lower(two.before,two.afterOutside)}},
@@ -153,12 +197,13 @@ if(ARGS.includes('--three-hard-pathways')){
  process.exit(0);
 }
 
-const cohorts={},allRows={};let failedToBuild=0;
+const cohorts={},allRows={},PROOF=newProof();let failedToBuild=0;
 for(const [name,layouts,combat,combatMinutes] of COHORTS){
  const rows=allRows[name]=[];
  for(const [kit,equipment] of Object.entries(KITS))for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90]){
   const raw={id:'weekly-content',version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority,experience,equipment,combat,combatMinutes};
   let plan;try{plan=MEASURING?make(raw,MEASURE):make(raw);}catch{failedToBuild++;continue;}
+  if(MEASURING&&Object.keys(combat).length){const app=make(raw);proof(raw,app,plan,PROOF);if(JSON.stringify(app.weeks)!==JSON.stringify(plan.weeks))PROOF.programmesChanged=(PROOF.programmesChanged||0)+1;}
   rows.push(measure({...raw,kit},plan));
  }
  const N=rows.length,mean=k=>r1(add(rows,r=>r[k])/N),count=f=>rows.filter(f).length;
@@ -197,8 +242,8 @@ if(COMPARE){
  }
  comparedWith={earlierSource:earlier.source,earlierSwitches:earlier.compareOnlySwitches,programmesCompared:matched,wentDown:Object.keys(down).length?down:'nothing, in any programme',wentUp:Object.keys(up).length?up:'nothing'};
 }
-const result={note:'Claude Cycle 8 weekly-content count. Invented programmes. No programme is changed by this script.',source:git('rev-parse','HEAD'),compareOnlySwitches:MEASURING?Object.keys(MEASURE):'none: this is what the app builds',failedToBuild,headline,...(comparedWith?{comparedWith}:{}),cohorts};
+const result={note:'Claude Cycle 8 weekly-content count. Invented programmes. No programme is changed by this script.',source:git('rev-parse','HEAD'),compareOnlySwitches:MEASURING?Object.entries(MEASURE).map(([k,v])=>v===true?k:k+'='+v):'none: this is what the app builds',failedToBuild,headline,...(comparedWith?{comparedWith}:{}),...(MEASURING?{weekByWeekProofForAthletesWithCombat:{note:'Every week of every programme of an athlete with combat training, built with the switch, against the same week of the app\u2019s own build. weeksWithLess counts weeks in which a measure is below the app\u2019s week.',...PROOF}}:{}),cohorts};
 if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
-console.log(JSON.stringify({source:result.source,failedToBuild,headline,...(comparedWith?{comparedWith}:{})},null,1));
+console.log(JSON.stringify({source:result.source,failedToBuild,headline,...(comparedWith?{comparedWith}:{}),...(MEASURING?{weekByWeekProof:PROOF}:{})},null,1));
 console.log('cohort'.padEnd(32)+'visits  easy  legs  (before/after/same)  press  pull  vert  explosive: any / every week / legal-day programmes');
 for(const [k,c] of Object.entries(cohorts)){const p=c.perNormalWeek,e=c.explosive;console.log(k.padEnd(32)+String(p.gymVisits).padEnd(8)+String(p.easyVisits).padEnd(6)+String(p.loadedLegSets).padEnd(6)+('('+p.legSetsTheDayBeforeHard+'/'+p.legSetsTheDayAfterHard+'/'+p.legSetsSameDayAsHard+')').padEnd(21)+String(p.pressSets).padEnd(7)+String(p.pullingSets).padEnd(6)+String(p.verticalPullingSets).padEnd(6)+e.anyInANormalWeek+' / '+e.everyNormalWeek+' / '+e.programmesWithALegalDay+'   of '+c.programmes);}
