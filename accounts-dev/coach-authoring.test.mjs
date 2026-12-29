@@ -21,6 +21,8 @@ test('coach authors exactly reviewed full mixed-duration plan for an existing co
   assert.equal((await end(c,'preview-adaptive',{...params,athlete:other.id})).status,404);
   assert.equal((await end(c,'preview-adaptive',{...params,healthKit:66})).status,400);
   assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,age:23}})).status,400);
+  // Only the athlete may opt into the personal lifting-day swap. The existing strict coach constraint whitelist rejects it.
+  assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,liftAfterHardDay:true}})).status,400);
   assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,adultConfirmed:false}})).status,400);
   assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,combat:{mon:'none'}}})).status,400);
   assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,start:'2026-12-28'}})).status,400);

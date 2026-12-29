@@ -80,9 +80,9 @@ it('offers the lifting move only as a preview the athlete asks for, says what ch
  const section=screen.getByRole('region',{name:'Your training preview'}),block=()=>within(section).getByRole('complementary',{name:LIFT});
  const chosen=/^As you chose, your lifting is on Sunday/;
  // Nothing has moved: the offer is shown, the week is the app's own.
- expect(within(block()).getByText('Lift the day after your last hard sparring day?')).toBeTruthy();
+ expect(within(block()).getByText('Move your lifting to Sunday?')).toBeTruthy();
  expect(within(block()).getByText('Only if you can do a full lifting session on Sunday every week:')).toBeTruthy();
- expect(within(block()).getByText(/^Your Friday lifting sits between two hard sparring days\. After the swap the lifting comes the day after your last hard day, and Friday becomes the easy visit\.$/)).toBeTruthy();
+ expect(within(block()).getByText(/^Your Friday lifting sits between two hard sparring days\. After the swap you lift on Sunday, after hard sparring on Saturday, with no hard sparring scheduled the following day\. Friday becomes the easy visit\.$/)).toBeTruthy();
  expect(within(section).queryByText(chosen)).toBeNull();
  const effects=within(block()).getByRole('group',{name:'What moving your lifting does to your training'});
  expect(within(effects).getByText(/^Nothing\. Squat-type and deadlift-type work, pressing/)).toBeTruthy();
@@ -91,7 +91,7 @@ it('offers the lifting move only as a preview the athlete asks for, says what ch
  expect(onCommit).not.toHaveBeenCalled();
  // The athlete asks for the preview.
  fireEvent.click(within(block()).getByRole('button',{name:'I CAN LIFT ON SUNDAY — PREVIEW'}));
- expect(within(block()).getByRole('status').textContent).toBe('This preview has your lifting on Sunday, the day after your last hard sparring day, and an easy visit on Friday. Your gym days and your time are the same. Nothing is saved until you confirm the programme.');
+ expect(within(block()).getByRole('status').textContent).toBe('This preview has your lifting on Sunday, after hard sparring on Saturday, and an easy visit on Friday. Your gym days, time and planned work are the same. Your actual workout still depends on your readiness. Nothing is saved until you confirm the programme.');
  expect(within(block()).getByRole('status')).toHaveFocus();
  for(const d of ['Wednesday','Friday','Sunday'])expect(day(d)).toHaveAttribute('aria-pressed','true');
  expect(within(section).getByText(chosen)).toBeTruthy();

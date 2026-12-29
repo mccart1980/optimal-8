@@ -14,7 +14,7 @@ export function normalizeSchedule(input){
   if(!input.combatMinutes||typeof input.combatMinutes!=='object'||Array.isArray(input.combatMinutes)||Object.keys(input.combatMinutes).some(d=>!WEEKDAYS.includes(d)))throw Error('Review the reported combat durations.');
   combatMinutes={};for(const d of WEEKDAYS){const value=input.combatMinutes[d]??null;if(combat[d]==='none'){if(value!==null&&value!==0)throw Error('A rest day cannot include combat minutes.');combatMinutes[d]=0;}else{if(value!==null&&(!Number.isInteger(value)||value<5||value>240))throw Error('Combat duration must be 5–240 minutes or unknown.');combatMinutes[d]=value;}}
  }
- // liftAfterHardDay: the athlete has accepted the offer to lift the day after their last hard combat day (three or more
+ // liftAfterHardDay: the athlete has accepted the offer to lift the day after a hard combat day (exactly three
  // hard days). Only the value true is kept; anything else is the same as leaving it out.
  return {days:WEEKDAYS.filter(d=>days.includes(d)),minutes:slots,priority:input.priority,experience:input.experience,combat,...(combatMinutes?{combatMinutes}:{}),...(input.liftAfterHardDay===true?{liftAfterHardDay:true}:{})};
 }
@@ -126,10 +126,10 @@ function evaluate(p,assignment,liftAfterHardDay=false){
   if(p.priority==='engine'&&x.kind==='quality-conditioning'&&p.minutes[x.day]<45)score+=12;
   if(p.combat[x.day]==='moderate'&&x.stress==='hard')score+=7;
   if(x.stress==='moderate'&&hard.some(d=>adjacent(d,x.day)))score+=3;
-  // Cycle 8, only when the athlete has accepted the offer (liftAfterHardDay). With three or more hard combat days, a
+  // Cycle 8, only when the athlete has accepted the offer (liftAfterHardDay). With exactly three hard combat days, a
   // training visit on a day that has a hard day on BOTH sides costs a little more than one with a hard day on one side
   // only. This only proposes a layout: relocationIsClean below decides whether it may replace the app's own.
-  if(liftAfterHardDay&&hard.length>=3&&x.stress!=='easy'&&hard.includes(WEEKDAYS[(WEEKDAYS.indexOf(x.day)+6)%7])&&hard.includes(WEEKDAYS[(WEEKDAYS.indexOf(x.day)+1)%7]))score+=2;
+  if(liftAfterHardDay&&hard.length===3&&x.stress!=='easy'&&hard.includes(WEEKDAYS[(WEEKDAYS.indexOf(x.day)+6)%7])&&hard.includes(WEEKDAYS[(WEEKDAYS.indexOf(x.day)+1)%7]))score+=2;
  }
  if(p.priority==='power'){const power=adjusted.filter(x=>x.focus==='power'&&x.stress!=='easy');for(const x of power)for(const y of power)if(x.day<y.day&&adjacent(x.day,y.day))score+=35;}
  if(p.priority==='strength'){const lifting=adjusted.filter(x=>x.kind.startsWith('full-body')||x.kind==='strength-support');for(const x of lifting)for(const y of lifting)if(x.day<y.day&&adjacent(x.day,y.day))score+=x.stress==='hard'||y.stress==='hard'?12:3;}
@@ -140,7 +140,7 @@ function evaluate(p,assignment,liftAfterHardDay=false){
 // The first version was a bare score penalty. ChatGPT's wider audit of 9,800 calendars found it also moved visits in
 // weeks with no such day (46) and put training visits on consecutive days (132). The proposed layout replaces the
 // app's own only when ALL of this holds:
-//   - three or more hard combat days, and a gym day that follows a hard day and is itself followed by a day with no
+//   - exactly three hard combat days, and a gym day that follows a hard day and is itself followed by a day with no
 //     hard combat (the day the lifting is meant to move to);
 //   - the same visits as the app's week, only on other days (no visit changes kind or effort);
 //   - a training visit really moves onto that day, where the app had an easy visit;
@@ -150,7 +150,7 @@ function evaluate(p,assignment,liftAfterHardDay=false){
 // compares the two built programmes week by week and keeps the app's own if anything in them is worse
 // (liftMoveEffects in adaptive-week-effects.js).
 function relocationIsClean(p,app,alt){
- const hard=hardCombat(p);if(hard.length<3)return false;
+ const hard=hardCombat(p);if(hard.length!==3)return false;
  const prev=d=>WEEKDAYS[(WEEKDAYS.indexOf(d)+6)%7],next=d=>WEEKDAYS[(WEEKDAYS.indexOf(d)+1)%7];
  const targets=p.days.filter(d=>!hard.includes(d)&&hard.includes(prev(d))&&!hard.includes(next(d)));
  if(!targets.length)return false;

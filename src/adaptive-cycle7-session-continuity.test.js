@@ -28,10 +28,10 @@ it('uses identical bench prescriptions across session names and progresses each 
  expect(v.slice(0,6).map(x=>[x.weight,x.reps])).toEqual([[50,6],[50,7],[50,8],[50,9],[50,10],[52.5,6]]);
  expect(v[1].a.benchmarkDate).toBe(v[0].date);
 });
-it('does not bridge a missed scheduled bench exposure; after a clean new record the same prescription resumes',()=>{
+it('permits only a repeat after one missed matching bench exposure; a fresh clean record resumes progression',()=>{
  const v=trajectory({miss:'2027-01-06'});
  const next=v.find(x=>x.date==='2027-01-11'),following=v.find(x=>x.date==='2027-01-13');
- expect(next.a.suggestion).toBeNull();expect(next.a.context).toBe('missing-log');
+ expect(next.a.suggestion).toEqual({kind:'repeat-interruption',kg:50,targetReps:8});expect(next.a.benchmarkDate).toBe('2027-01-04');
  expect(following.a.benchmarkDate).toBe(next.date);expect(following.a.suggestion?.kind).toBe('reps');
 });
 

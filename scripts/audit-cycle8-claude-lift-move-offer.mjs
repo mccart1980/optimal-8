@@ -1,4 +1,4 @@
-// Claude, Cycle 8. Audit of the three-hard-day offer: "lift the day after your last hard combat day".
+// Claude, Cycle 8. Audit of the three-hard-day offer: "move lifting to a day after hard combat".
 // Invented athletes only. Nothing is changed by this script.
 //
 // The owner approved this on 29 December 2026 as an OFFER the athlete accepts, never an automatic move. For every
@@ -8,7 +8,7 @@
 //   When there is NO offer
 //    1. asking the builder for the move anyway returns exactly the programme the app builds without it
 //   When there IS an offer
-//    2. the athlete is under 65, not new to training, and has three or more hard combat days
+//    2. the athlete is under 65, not new to training, and has exactly three hard combat days
 //    3. the same gym days, the same time on each day, the same combat days; the original programme is not altered
 //    4. exactly one training visit moves, from a day between two hard days to a gym day that follows a hard day and
 //       has no hard day after it
@@ -45,7 +45,7 @@ const loadedSet=b=>['strength','accessory'].includes(b.kind)&&!b.unloaded&&!NOLO
 const triples=[];for(let a=0;a<7;a++)for(let b=a+1;b<7;b++)for(let c=b+1;c<7;c++)triples.push([WEEKDAYS[a],WEEKDAYS[b],WEEKDAYS[c]]);
 const quads=[['mon','wed','fri','sat'],['mon','wed','fri','sun'],['tue','wed','fri','sun'],['mon','tue','thu','sat'],['wed','fri','sat','sun'],['mon','wed','thu','sat']];
 const T={athletes:0,failedToBuild:0,offers:0,noOffer:0,byGroup:{},checks:{noOfferButTheBuilderMoved:0,offeredToSomeoneNotEligible:0,gymDaysTimeOrCombatChanged:0,originalAltered:0,notOneVisitMoved:0,movedToADayThatIsNotAfterAHardDayWithAFreeDayAfter:0,movedFromADayThatIsNotBetweenTwoHardDays:0,visitOverItsTime:0,exerciseLowerInAWeek:0,exerciseGone:0,groupLowerInAWeek:0,extraHardVisit:0,easyVisitsChanged:0,lowStressDayLost:0,explosiveNextToAHardDay:0,heavyLowRepBlock:0,moreTrainingVisitsOnConsecutiveDays:0,moreTrainingVisitsTheDayBeforeAHardDay:0,moreTrainingVisitsBetweenTwoHardDays:0,moreLoadedSetsTheDayBeforeAHardDay:0,moreLoadedSetsBetweenTwoHardDays:0,normalWeekWithoutFewerLoadedSetsBetweenTwoHardDays:0,statedNumbersWrong:0,builderAndOfferDisagree:0,greenVersionWrong:0,easierVersionFailsToBuild:0,easierVersionOverTime:0,easierVersionKeepsExplosiveOrIntervals:0,easierVersionAsksForMoreSets:0,recoveryVersionFailsOrOverTime:0},
- measured:{weeks:0,visits:0,easierVersionsBuilt:0,loadedSetsBetweenTwoHardDaysPerNormalWeek:{theApp:0,moved:0},loadedSetsTheDayBeforeAHardDayPerNormalWeek:{theApp:0,moved:0},loadedSetsTheDayAfterTheLastHardDayPerNormalWeek:{theApp:0,moved:0},normalWeeks:0},examples:[],noOfferReasons:{}};
+ measured:{weeks:0,visits:0,easierVersionsBuilt:0,loadedSetsBetweenTwoHardDaysPerNormalWeek:{theApp:0,moved:0},loadedSetsTheDayBeforeAHardDayPerNormalWeek:{theApp:0,moved:0},loadedSetsAfterHardWithNoHardNextDayPerNormalWeek:{theApp:0,moved:0},normalWeeks:0},examples:[],noOfferReasons:{}};
 const bump=(dim,key,offered)=>{const g=(T.byGroup[dim]??={})[key]??={athletes:0,offers:0};g.athletes++;if(offered)g.offers++;};
 function audit(raw,tags){
  T.athletes++;
@@ -57,11 +57,11 @@ function audit(raw,tags){
  for(const [dim,key] of Object.entries(tags))bump(dim,key,!!offer);
  if(!offer){T.noOffer++;
   if(JSON.stringify(moved)!==frozen)C.noOfferButTheBuilderMoved++;
-  const why=raw.age>=65?'65 or older':raw.experience==='new'?'new to training':hard.length<3?'fewer than three hard days':!raw.days.some(target)?'no gym day after a hard day with a free day after it':!raw.days.some(between)?'no gym day between two hard days':'the move would not be clean, or a check failed';
+  const why=raw.age>=65?'65 or older':raw.experience==='new'?'new to training':hard.length!==3?'not exactly three hard days':!raw.days.some(target)?'no gym day after a hard day with a free day after it':!raw.days.some(between)?'no gym day between two hard days':'the move would not be clean, or a check failed';
   T.noOfferReasons[why]=(T.noOfferReasons[why]||0)+1;return;}
  T.offers++;
  if(moved.profile.liftAfterHardDay!==true)C.builderAndOfferDisagree++;
- if(raw.age>=65||raw.experience==='new'||hard.length<3)C.offeredToSomeoneNotEligible++;
+ if(raw.age>=65||raw.experience==='new'||hard.length!==3)C.offeredToSomeoneNotEligible++;
  const p=base.profile,q=moved.profile;
  if(p.days.join()!==q.days.join()||p.days.some(d=>p.minutes[d]!==q.minutes[d])||WEEKDAYS.some(d=>p.combat[d]!==q.combat[d])||base.weeks.length!==moved.weeks.length)C.gymDaysTimeOrCombatChanged++;
  const training=w=>w.sessions.filter(s=>s.stress!=='easy').map(s=>s.day),consecutive=t=>t.filter(d=>t.includes(next(d))).length,setsOn=(w,f)=>add(w.sessions.filter(s=>f(s.day)),s=>add(s.blocks.filter(loadedSet),b=>b.sets||0));
@@ -100,11 +100,21 @@ function audit(raw,tags){
   if(a.phase!=='recovery'){normal++;
    if(!(setsOn(b,between)<setsOn(a,between)))C.normalWeekWithoutFewerLoadedSetsBetweenTwoHardDays++;
    sumBetween[0]+=setsOn(a,between);sumBetween[1]+=setsOn(b,between);sumBefore[0]+=setsOn(a,beforeHard);sumBefore[1]+=setsOn(b,beforeHard);
-   T.measured.loadedSetsTheDayAfterTheLastHardDayPerNormalWeek.theApp+=setsOn(a,target);T.measured.loadedSetsTheDayAfterTheLastHardDayPerNormalWeek.moved+=setsOn(b,target);
+   T.measured.loadedSetsAfterHardWithNoHardNextDayPerNormalWeek.theApp+=setsOn(a,target);T.measured.loadedSetsAfterHardWithNoHardNextDayPerNormalWeek.moved+=setsOn(b,target);
   }
  });
  if(offer.normalWeeks!==normal||offer.betweenHardDays.before!==sumBetween[0]||offer.betweenHardDays.after!==sumBetween[1]||offer.dayBeforeHardDay.before!==sumBefore[0]||offer.dayBeforeHardDay.after!==sumBefore[1]||offer.losses.length||offer.swaps.down.length)C.statedNumbersWrong++;
- const M=T.measured;M.normalWeeks+=normal;M.loadedSetsBetweenTwoHardDaysPerNormalWeek.theApp+=sumBetween[0];M.loadedSetsBetweenTwoHardDaysPerNormalWeek.moved+=sumBetween[1];M.loadedSetsTheDayBeforeAHardDayPerNormalWeek.theApp+=sumBefore[0];M.loadedSetsTheDayBeforeAHardDayPerNormalWeek.moved+=sumBefore[1];
+ const M=T.measured;
+ const comparison=M.matchedDateReadiness??={};
+ for(const [label,amber] of [['allGreen',[]],['originAmber',[offer.from]],['destinationAmber',[offer.to]],['bothAmber',[offer.from,offer.to]]]){
+  const delivered=plan=>add(plan.weeks.filter(w=>w.phase!=='recovery'),w=>add(w.sessions,s=>{
+   const dose=doseForReadiness(s,amber.includes(s.day)?'Y':'G',{equipment:raw.equipment});
+   return add(dose.blocks.filter(loadedSet),b=>b.sets||0);
+  }));
+  const original=delivered(base),alternative=delivered(moved),bucket=comparison[label]??={original:0,alternative:0,lower:0,same:0,higher:0};
+  bucket.original+=original;bucket.alternative+=alternative;bucket[alternative<original?'lower':alternative>original?'higher':'same']++;
+ }
+ M.normalWeeks+=normal;M.loadedSetsBetweenTwoHardDaysPerNormalWeek.theApp+=sumBetween[0];M.loadedSetsBetweenTwoHardDaysPerNormalWeek.moved+=sumBetween[1];M.loadedSetsTheDayBeforeAHardDayPerNormalWeek.theApp+=sumBefore[0];M.loadedSetsTheDayBeforeAHardDayPerNormalWeek.moved+=sumBefore[1];
  if(T.examples.length<6&&(T.examples.length<2||tags.time!=='the same time every day'&&!T.examples.some(e=>e.time===tags.time)))T.examples.push({hardDays:hard.join('+'),gymDays:raw.days.join('+'),minutes:typeof raw.minutes==='object'?raw.days.map(d=>raw.minutes[d]).join('/'):raw.minutes,goal:raw.priority,kit:tags.kit,time:tags.time,theApp:base.weeks[0].sessions.map(s=>s.day+' '+s.kind+' ('+s.stress+') '+s.plannedMinutes+' of '+s.minutes+' min').join(', '),moved:moved.weeks[0].sessions.map(s=>s.day+' '+s.kind+' ('+s.stress+') '+s.plannedMinutes+' of '+s.minutes+' min').join(', '),stated:{from:offer.from,to:offer.to,loadedSetsBetweenTwoHardDays:offer.betweenHardDays,loadedSetsTheDayBeforeAHardDay:offer.dayBeforeHardDay}});
 }
 const person=(days,combatDays,extra={})=>({id:'lift-move',version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes:60,priority:'balanced',experience:'some',equipment:KITS['full gym'],combat:Object.fromEntries(combatDays.map(d=>[d,'hard'])),combatMinutes:Object.fromEntries(combatDays.map(d=>[d,90])),...extra});
@@ -134,8 +144,8 @@ for(const hard of triples)for(const days of triples.filter((_,i)=>i%2===0)){
 }
 const per=x=>({theApp:Math.round(10*x.theApp/Math.max(1,T.measured.normalWeeks))/10,moved:Math.round(10*x.moved/Math.max(1,T.measured.normalWeeks))/10});
 const git=(...a)=>{try{return execFileSync('git',['-C',repo,...a],{encoding:'utf8'}).trim();}catch{return null;}};
-const result={note:'Claude Cycle 8 audit of the three-hard-day offer (lift the day after the last hard combat day). Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),athletes:T.athletes,notRunBecauseNoOfferIsPossibleOnThatCalendar:skipped,failedToBuild:T.failedToBuild,offers:T.offers,noOffer:T.noOffer,checksFailed:add(Object.values(T.checks),n=>n),checks:T.checks,
- whyNoOffer:T.noOfferReasons,forTheOffers:{weeksCompared:T.measured.weeks,visitsChecked:T.measured.visits,easierVersionsBuilt:T.measured.easierVersionsBuilt,loadedSetsBetweenTwoHardDaysPerNormalWeek:per(T.measured.loadedSetsBetweenTwoHardDaysPerNormalWeek),loadedSetsTheDayBeforeAHardDayPerNormalWeek:per(T.measured.loadedSetsTheDayBeforeAHardDayPerNormalWeek),loadedSetsTheDayAfterTheLastHardDayPerNormalWeek:per(T.measured.loadedSetsTheDayAfterTheLastHardDayPerNormalWeek)},
+const result={note:'Claude Cycle 8 audit of the three-hard-day offer (move lifting to a day after hard combat). Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),athletes:T.athletes,notRunBecauseNoOfferIsPossibleOnThatCalendar:skipped,failedToBuild:T.failedToBuild,offers:T.offers,noOffer:T.noOffer,checksFailed:add(Object.values(T.checks),n=>n),checks:T.checks,
+ whyNoOffer:T.noOfferReasons,forTheOffers:{weeksCompared:T.measured.weeks,visitsChecked:T.measured.visits,easierVersionsBuilt:T.measured.easierVersionsBuilt,matchedDateReadiness:T.measured.matchedDateReadiness,loadedSetsBetweenTwoHardDaysPerNormalWeek:per(T.measured.loadedSetsBetweenTwoHardDaysPerNormalWeek),loadedSetsTheDayBeforeAHardDayPerNormalWeek:per(T.measured.loadedSetsTheDayBeforeAHardDayPerNormalWeek),loadedSetsAfterHardWithNoHardNextDayPerNormalWeek:per(T.measured.loadedSetsAfterHardWithNoHardNextDayPerNormalWeek)},
  byGroup:T.byGroup,examples:T.examples};
 const OUT_FILE=process.argv.slice(2).find(a=>!a.startsWith('--'));
 if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));

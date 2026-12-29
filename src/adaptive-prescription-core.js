@@ -798,7 +798,7 @@ export function dayChangeEffects(baseline,next){
 //
 // `own` is the plan the app builds. `moved` is the same athlete's plan
 // with the training visit that sat between two hard days swapped with
-// the easy visit on the day after the last hard day. The gym days, the
+// the easy visit on the day after a hard day. The gym days, the
 // time on each day and the combat days are the same in both.
 //
 // The moved plan is allowed only if EVERY check below holds, in every
@@ -824,7 +824,7 @@ const LOADED=b=>['strength','accessory'].includes(b.kind)&&!b.unloaded&&!BODYWEI
 export function liftMoveEffects(own,moved){
  if(!own||!moved||own.weeks.length!==moved.weeks.length)return null;
  const p=own.profile,q=moved.profile,hard=hardDays(p);
- if(hard.length<3||hardDays(q).join()!==hard.join()||p.days.join()!==q.days.join()||p.days.some(d=>p.minutes[d]!==q.minutes[d])||WEEKDAYS.some(d=>p.combat[d]!==q.combat[d]))return null;
+ if(hard.length!==3||hardDays(q).join()!==hard.join()||p.days.join()!==q.days.join()||p.days.some(d=>p.minutes[d]!==q.minutes[d])||WEEKDAYS.some(d=>p.combat[d]!==q.combat[d]))return null;
  const next=d=>WEEKDAYS[(WEEKDAYS.indexOf(d)+1)%7],prev=d=>WEEKDAYS[(WEEKDAYS.indexOf(d)+6)%7];
  const between=d=>hard.includes(prev(d))&&hard.includes(next(d)),target=d=>!hard.includes(d)&&hard.includes(prev(d))&&!hard.includes(next(d));
  const training=w=>w.sessions.filter(s=>s.stress!=='easy'),setsOn=(w,f)=>total(w.sessions.filter(s=>f(s.day)),s=>total(s.blocks.filter(LOADED),b=>b.sets||0));
@@ -930,8 +930,8 @@ function buildAdaptivePrescription(raw){
 }
 // The app calls this with the athlete's choices only.
 //
-// liftAfterHardDay (Cycle 8, for an athlete with three or more hard combat days): the athlete has accepted the offer to
-// lift the day after their last hard day in place of a day between two hard days. It is never applied on its own
+// liftAfterHardDay (Cycle 8, for an athlete with exactly three hard combat days): the athlete has accepted the offer to
+// lift the day after a hard day in place of a day between two hard days. It is never applied on its own
 // authority. The programme is built both ways and the two are compared week by week (liftMoveEffects). If any check
 // fails, or there is nothing to move, the athlete gets exactly the programme the app builds without it, and that
 // programme carries no trace of the request.
@@ -941,10 +941,10 @@ export function createAdaptivePrescription(raw){
  const {liftAfterHardDay,...choices}=raw,own=buildAdaptivePrescription(choices);
  // Never for an athlete of 65 or over, someone new to training, or a combat week that is near-daily or of unknown
  // length: the same athletes every other optional change leaves alone.
- if(raw.age>=65||raw.experience==='new'||unknownSportMinutes(own.profile)||denseSportWeek(own.profile))return own;
+ if(hardDays(own.profile).length!==3||raw.age>=65||raw.experience==='new'||unknownSportMinutes(own.profile)||denseSportWeek(own.profile))return own;
  let moved,effects;try{moved=buildAdaptivePrescription(raw);effects=liftMoveEffects(own,moved);}catch{return own;}
  if(!effects)return own;
- moved.warnings.push('As you chose, your lifting is on '+DAY_NAME[effects.to]+', the day after your last hard combat day, and '+DAY_NAME[effects.from]+' between two hard days is your easy visit. Your gym days, your time and the work in your week are the same.');
+ moved.warnings.push('As you chose, your lifting is on '+DAY_NAME[effects.to]+', after hard combat on '+DAY_NAME[WEEKDAYS[(WEEKDAYS.indexOf(effects.to)+6)%7]]+', and '+DAY_NAME[effects.from]+' between two hard days is your easy visit. Your gym days, time and planned work are the same. Your actual workout still depends on your readiness.');
  return moved;
 }
 // Recommendation only, from actual same-lift previous records. Never make

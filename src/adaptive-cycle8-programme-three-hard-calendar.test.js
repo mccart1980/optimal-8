@@ -36,7 +36,7 @@ it('with the athlete\'s choice, the lifting moves from the day between two hard 
  expect(layout(moved)).toEqual(['wed training','fri easy','sun training']);
  expect(moved.profile.liftAfterHardDay).toBe(true);
  expect(moved.profile).toEqual({...own.profile,liftAfterHardDay:true});
- expect(moved.warnings.at(-1)).toBe('As you chose, your lifting is on Sunday, the day after your last hard combat day, and Friday between two hard days is your easy visit. Your gym days, your time and the work in your week are the same.');
+ expect(moved.warnings.at(-1)).toBe('As you chose, your lifting is on Sunday, after hard combat on Saturday, and Friday between two hard days is your easy visit. Your gym days, time and planned work are the same. Your actual workout still depends on your readiness.');
  moved.weeks.forEach((w,i)=>{
   // every exercise has exactly the sets or minutes it had, in every one of the 12 weeks
   expect(work(w)).toEqual(work(own.weeks[i]));
@@ -175,4 +175,26 @@ it('stays as the athlete confirmed it: saved, reopened and checked, the week is 
  expect(adaptiveDay(second,'2027-01-22').session.stress).toBe('easy');
  expect(adaptiveDay(second,'2027-01-29').session.stress).not.toBe('easy');
  expect(validateAdaptiveLedger(JSON.parse(JSON.stringify(second))).plans).toHaveLength(2);
+});
+
+it('names the actual preceding hard day, not the final day in the programme week, and never extends the offer to four hard days',()=>{
+ const raw=three(['tue','thu','sun'],['mon','wed','fri'],{minutes:30});
+ const own=createAdaptivePrescription(raw),moved=createAdaptivePrescription(accepted(raw));
+ expect(moved.profile.liftAfterHardDay).toBe(true);
+ expect(liftAfterHardDayOffer(raw,own)).toMatchObject({from:'wed',to:'fri'});
+ expect(moved.warnings.at(-1)).toContain('Friday, after hard combat on Thursday');
+ expect(moved.warnings.at(-1)).not.toContain('last hard');
+ const four=three(['tue','thu','sat','sun'],['mon','wed','fri'],{minutes:30,combatMinutes:{tue:30,thu:30,sat:30,sun:30}});
+ expect(createAdaptivePrescription(accepted(four))).toEqual(createAdaptivePrescription(four));
+ expect(liftAfterHardDayOffer(four,createAdaptivePrescription(four))).toBeNull();
+});
+
+it('planned work is equal, but matched day-level readiness can reduce delivered work on either calendar',()=>{
+ const own=createAdaptivePrescription(base),moved=createAdaptivePrescription(accepted(base));
+ const squatSets=(p,amber)=>p.weeks.filter(w=>w.phase!=='recovery').flatMap(w=>w.sessions)
+  .flatMap(s=>doseForReadiness(s,amber.includes(s.day)?'Y':'G',{equipment:full}).blocks)
+  .filter(b=>['strength','accessory'].includes(b.kind)&&b.pattern==='squat'&&!b.unloaded).reduce((n,b)=>n+b.sets,0);
+ for(const [amber,a,b] of [[[],36,36],[['fri'],27,36],[['sun'],36,27],[['fri','sun'],27,27]]){
+  expect(squatSets(own,amber)).toBe(a);expect(squatSets(moved,amber)).toBe(b);
+ }
 });

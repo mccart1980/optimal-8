@@ -112,9 +112,9 @@ export function alternativeGymDay(raw,baseline,{targets='clear',exclude=[],losse
 
 // ================================================================
 // THE THREE-HARD-DAY OFFER (Cycle 8, approved by the owner on
-// 29 December 2026). For a fighter with three or more hard combat
+// 29 December 2026). For a fighter with exactly three hard combat
 // days whose lifting sits on a gym day BETWEEN two of them: offer to
-// swap that visit with the easy visit on the day after the last hard
+// swap that visit with the easy visit on the day after a hard
 // day. The gym days, the time on each and the combat days all stay
 // the same. Nothing is applied here and nothing moves on its own:
 // the athlete previews the other week and confirms the programme.
@@ -125,7 +125,7 @@ export function alternativeGymDay(raw,baseline,{targets='clear',exclude=[],losse
 // plan that passed every one of them. Returns null otherwise.
 // ================================================================
 export function liftAfterHardDayOffer(raw,baseline){
- if(!offerable(raw,baseline)||baseline.profile.liftAfterHardDay||hardDays(baseline.profile).length<3)return null;
+ if(!offerable(raw,baseline)||baseline.profile.liftAfterHardDay||hardDays(baseline.profile).length!==3)return null;
  const {liftAfterHardDay,...choices}=raw;
  let next;try{next=createAdaptivePrescription({...choices,liftAfterHardDay:true});}catch{return null;}
  // The builder kept the app's own week: there is no day to move to, or a check failed.

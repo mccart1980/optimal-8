@@ -39,12 +39,12 @@ const SCENES={
  'J5-option':['Restricted fighter: optional alternate date preview',<Setup raw={j5}/>,[...preview,['click','PREVIEW ALTERNATIVE GYM DAY']]],
  'J6-fighter-compare':['Congested fighter: compare a better optional gym day',<Setup raw={j6}/>,[...preview,['click','CHECK AN ALTERNATIVE GYM DAY']]],
  'J6-fighter-preview':['Congested fighter: explicit alternative preview, no save',<Setup raw={j6}/>,[...preview,['click','CHECK AN ALTERNATIVE GYM DAY'],['click','I CAN TRAIN THAT DAY — PREVIEW']]],
- 'J7-three-hard-offer':['Three hard sparring days: the offer to lift the day after the last one',<Setup raw={j7}/>,preview],
+ 'J7-three-hard-offer':['Three hard sparring days: the offer to move lifting to a more suitable day',<Setup raw={j7}/>,preview],
  'J7-three-hard-preview':['Three hard sparring days: lifting moved in the preview, no save',<Setup raw={j7}/>,[...preview,['click','I CAN LIFT ON SUNDAY — PREVIEW']]],
  'workout-next':['Workout: next incomplete exercise and progress',<Workout/>,[['click','START WORKOUT'],['wait','OPEN NEXT EXERCISE']]],
  'workout-log':['Workout: opening the next exercise and logging',<Workout/>,[['click','START WORKOUT'],['click','OPEN NEXT EXERCISE']]],
  'progression-fixed':['Fixed-weight athlete: same-load progression, no invented increment',<ProgressionWorkout/>,[['click','START WORKOUT'],['waitText','Only this weight is available today'],['check','GOBLET SQUAT: only this weight is available today']]],
- 'progression-return':['Recovery transition: previous record but no automatic increase',<ProgressionWorkout afterRecovery/>,[['click','START WORKOUT'],['waitText','You completed your scheduled recovery work.'],['waitText','Repeat 20 kg for 10 controlled reps per set']]]
+ 'progression-return':['Recovery transition: previous record but no automatic increase',<ProgressionWorkout afterRecovery/>,[['click','START WORKOUT'],['waitText','A planned recovery period separates these workouts.'],['waitText','Repeat 20 kg for 10 controlled reps per set']]]
 };
 const q=new URLSearchParams(location.search),name=q.get('scene'),theme=q.get('theme')==='light'?'light':'dark',zoom=q.get('zoom')==='1.32'?1.32:1;
 applyTheme(theme,'fighter');window.__SCENES__=Object.fromEntries(Object.entries(SCENES).map(([k,[title,,steps]])=>[k,{title,steps}]));
