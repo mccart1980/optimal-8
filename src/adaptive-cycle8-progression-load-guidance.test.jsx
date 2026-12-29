@@ -47,3 +47,16 @@ it('retains completed sets from a time-stopped workout without recommending an i
  expect(within(bench).getByText(/finished this lift before a recent session was cut short/i)).toBeTruthy();
  expect(within(bench).queryByText(/repeat your last matching ready-day load|Suggested starting load:/)).toBeNull();
 });
+
+it('shows an optional same-weight extra rep after the completed scheduled recovery exposure, with the reserve and fallback clear',async()=>{
+ let l=fresh();
+ const today='2027-01-25';
+ for(const s of l.plans[0].weeks.flatMap(w=>w.sessions))if(s.date<today)l=record(l,s.date);
+ await mount(l,today);
+ const guidance=screen.getAllByText(/After your completed planned recovery work, keep 20 kg and aim for up to 7 controlled reps per set/i);
+ expect(guidance.length).toBeGreaterThan(0);
+ const card=guidance[0].closest('[aria-label="Previous exercise record"]');
+ expect(card).toBeTruthy();
+ expect(within(card).getByText(/Only try the extra rep if you still have today’s prescribed reserve and clean form/i)).toBeTruthy();
+ expect(within(card).queryByText(/Suggested starting load:/)).toBeNull();
+});

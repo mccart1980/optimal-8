@@ -76,7 +76,7 @@ const cleanSets=(r,b,id)=>{const m=rowsOf(r,id);return !!b.reps&&m.length===b.se
 //   green, in full, as prescribed. A missing log (old plan or new), a stopped, reduced or failed session, or any
 //   ordinary exposure in between is a violation. And there must really be a boundary.
 function checkRepeat(ledger,day,date,planned,advice,who){
- const s=advice.suggestion,id=planned.id,R=recordOn(ledger,advice.benchmarkDate);T.repeatsChecked++;
+ const s=advice.suggestion,id=planned.id,R=recordOn(ledger,advice.benchmarkDate),step=s.kind==='boundary-rep';T.repeatsChecked++;if(step)T.boundaryRepSteps=(T.boundaryRepSteps||0)+1;
  if(!R){bad('repeat: no record on the date it is based on',{who,date,id});return;}
  const rb=R.dose.blocks.find(b=>b.id===id),rows=rowsOf(R,id),lo=planned.reps[0],hi=planned.reps[1];
  if(!(R.status==='completed'&&R.readiness==='G'&&R.dose.actualDose==='normal'))bad('repeat: based on a session that was not completed green at the normal dose',{who,date,id});
@@ -87,17 +87,23 @@ function checkRepeat(ledger,day,date,planned,advice,who){
  const even=rows.length===rb.sets&&rows.every(x=>x.completed&&x.weight===rows[0].weight&&x.weight>0&&x.reps===rows[0].reps);
  if(!even)bad('repeat: based on sets that were incomplete, uneven in weight or uneven in reps',{who,date,id,rows:rows.map(x=>[x.weight,x.reps,x.rir])});
  if(!rows.every(x=>x.reps>=lo&&x.reps<=hi&&(planned.effort?.method!=='rir'||x.rir>=planned.effort.min)))bad('repeat: based on sets outside the range or short of reserve',{who,date,id,rows:rows.map(x=>[x.weight,x.reps,x.rir])});
- if(s.kg!==rows[0]?.weight||s.targetReps!==rows[0]?.reps)bad('repeat: the advice is not exactly the weight and reps last done',{who,date,id,advice:[s.kg,s.targetReps],done:rows.map(x=>[x.weight,x.reps])});
- let boundary=R.plan?.version!==day.plan?.version||R.dose.phase!==day.session.phase||R.dose.kind!==day.session.kind;
+ if(s.kg!==rows[0]?.weight||s.targetReps!==rows[0]?.reps+(step?1:0))bad('repeat: advice did not reproduce load and the permitted rep count',{who,date,id,advice:[s.kg,s.targetReps],done:rows.map(x=>[x.weight,x.reps])});
+ const hazard=r=>r&&(r.readiness==='R'||r.readiness==='ill'||r.dose.actualDose==='hold'||r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason));
+ const origin=scheduledOn(ledger,R.date,id);
+ if(step&&(!same(R.plan,day.plan)||!origin||R.id!==origin.session.id||!same(exactDose(rb),exactDose(planned))||!same(exactDose(origin.block),exactDose(rb))||planned.loadingIntent&&R.dose.kind!==day.session.kind||planned.effort?.method!=='rir'||s.targetReps>hi||rows.some(x=>!Number.isFinite(x.rir)||x.rir<planned.effort.min+1)||hazard(R)))bad('boundary rep: source or reserve not eligible',{who,date,id});
+ let recovery=0,boundary=R.plan?.version!==day.plan?.version||R.dose.phase!==day.session.phase||R.dose.kind!==day.session.kind;
  for(let d=addDays(R.date,1);d<date;d=addDays(d,1)){
   const due=scheduledOn(ledger,d,id),r=recordOn(ledger,d),b=r?.dose.blocks.find(x=>x.id===id);
+  if(step&&hazard(r))bad('boundary rep: crossed recorded symptom or red/hold barrier',{who,date,id,on:d});
   if(!due&&!b)continue;
   if(!due){bad('repeat: crossed a recorded exposure that was not scheduled',{who,date,id,on:d});continue;}
   if(!r||!b){bad('repeat: crossed a scheduled session with this lift that has no record or dropped the lift',{who,date,id,on:d,oldPlan:due.plan.version!==day.plan.version});continue;}
   if(due.session.phase!=='recovery'){bad('repeat: crossed an ordinary (non-recovery) exposure',{who,date,id,on:d});continue;}
   if(!(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'&&same(dose(b),dose(due.block))&&cleanSets(r,b,id)))bad('repeat: crossed a recovery session that was stopped, reduced, changed or failed',{who,date,id,on:d,status:r.status,readiness:r.readiness});
-  boundary=true;
+  if(step&&(!same(r.plan,day.plan)||r.id!==due.session.id||!same(exactDose(due.block),exactDose(b))))bad('boundary rep: recovery exposure not exact active plan',{who,date,id,on:d});
+  recovery++;boundary=true;
  }
+ if(step&&!recovery)bad('boundary rep: no completed recovery exposure',{who,date,id});
  if(!boundary)T.repeatsWithNoBoundary++;
 }
 // By this script's own reading, was an exact repeat available today? Used only to count where the app stays silent.
@@ -266,7 +272,7 @@ function check(ledger,day,date,planned,readiness,advice,who){
  if(['compare-different-gap','compare-clean-recovery-other'].includes(s.kind)){checkExtra(ledger,day,date,planned,advice,who);return;}
  if(s.kind==='repeat-calibration'){checkCalibration(ledger,day,date,planned,advice,who);return;}
  if(['repeat-interruption','compare-missed-rep'].includes(s.kind)){checkInterrupted(ledger,day,date,planned,advice,who);return;}
- if(s.kind==='repeat-boundary'){checkRepeat(ledger,day,date,planned,advice,who);return;}
+ if(['repeat-boundary','boundary-rep'].includes(s.kind)){checkRepeat(ledger,day,date,planned,advice,who);return;}
  const R=Object.values(ledger.sessions).find(r=>r.date===advice.benchmarkDate);
  if(!R){bad('no record on the date the advice is based on',{who,date,id,kind:s.kind,benchmark:advice.benchmarkDate});return;}
  const rb=R.dose.blocks.find(b=>b.id===id),rows=rowsOf(R,id);

@@ -156,17 +156,32 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
    const sameLineage=p=>p?.id===day.plan.id&&JSON.stringify(p.coachSource??null)===JSON.stringify(day.plan.coachSource??null);
    const priorByDate=new Map(records.map(r=>[r.date,r]));
    const complete=(r,b)=>{const actual=rows(r);return r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'&&b&&Array.isArray(b.reps)&&b.effort?.method==='rir'&&actual.length===b.sets&&actual.every((x,i)=>x.index===i&&x.completed&&Number.isInteger(x.reps)&&x.reps>=b.reps[0]&&Number.isFinite(x.weight)&&x.weight>0&&x.weight===actual[0].weight&&Number.isFinite(x.rir)&&x.rir>=b.effort.min);};
-   let plannedRecovery=false;
+   let plannedRecovery=false,extraRepBlocked=false;
    for(let offset=1;offset<=14;offset++){
     const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);
     const past=adaptiveDay(ledger,date),r=priorByDate.get(date),pb=past.session?.blocks.find(b=>b.id===exerciseId),rb=r?.dose.blocks.find(b=>b.id===exerciseId);
+    // T4: any recorded red/hold/symptom/return barrier on ANY date
+    // prevents the optional extra rep. An unrelated unlogged visit is
+    // not assumed to be either a completed session or a symptom.
+    if(r&&(r.readiness==='R'||r.readiness==='ill'||r.dose.actualDose==='hold'||r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason)))extraRepBlocked=true;
     if(!pb&&!rb)continue;
     if(!pb||!rb||!sameLineage(past.plan)||!r||JSON.stringify(r.plan)!==JSON.stringify(past.plan)||r.dose.phase!==past.session.phase||r.dose.kind!==past.session.kind||signature(pb)!==signature(rb)||!same(rb)||!complete(r,rb))break;
-    if(past.session.phase==='recovery'){plannedRecovery=true;continue;}
+    if(past.session.phase==='recovery'){
+      plannedRecovery=true;
+      // Exact recovery exposures within this active plan, never a
+      // different version or an incompatible recorded calendar.
+      if(!samePlan(r)||r.id!==past.session.id)extraRepBlocked=true;
+      continue;
+    }
     const actual=rows(r),changed=plannedRecovery||!samePlan(r)||r.dose.phase!==selected.phase||r.dose.kind!==selected.kind;
-    // Do not translate different prescriptions, failure, set-specific
-    // reps or extra bridge reps into a uniform target. No escalation.
-    if(changed&&signature(rb)===signature(target)&&actual.every(x=>x.reps===actual[0].reps&&x.reps<=target.reps[1]))return {suggestion:{kind:'repeat-boundary',kg:actual[0].weight,targetReps:actual[0].reps},reason:null,benchmarkDate:r.date};
+    // Preserve the existing conservative repeat across compatible plan/
+    // phase changes. Only a completed planned recovery exposure, within
+    // the same plan and with spare reserve in every prior set, permits
+    // one optional extra rep at exactly the same load.
+    if(changed&&signature(rb)===signature(target)&&actual.every(x=>x.reps===actual[0].reps&&x.reps<=target.reps[1])){
+      const canStep=plannedRecovery&&!extraRepBlocked&&samePlan(r)&&r.id===past.session.id&&(!target.loadingIntent||r.dose.kind===selected.kind)&&target.effort?.method==='rir'&&actual[0].reps<target.reps[1]&&actual.every(x=>x.rir>=target.effort.min+1);
+      return {suggestion:{kind:canStep?'boundary-rep':'repeat-boundary',kg:actual[0].weight,targetReps:actual[0].reps+(canStep?1:0)},reason:null,benchmarkDate:r.date};
+    }
     break;
    }
    if(plannedRecovery&&reason==='reduced-or-incomplete')reason='planned-recovery';

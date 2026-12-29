@@ -147,7 +147,7 @@ function run(raw,seed,perfect=false){
    let kg=st.kg,reps=Math.max(b.reps[0],Math.min(b.reps[1],st.reps));
    if(normal&&planned?.progression==='double-progression'){
     eligible++;const a=advise(ledger,b.id,date,b,{readiness,increment:stepKg(b.id)}).suggestion;
-    const f=byFreq[freqLabel(key)]??={eligible:0,numeric:0,boundary:0,t3:0};f.eligible++;if(a?.kind==='compare-boundary-rep'){boundarySteps++;f.boundary++;}if(a?.kind==='compare-missed-rep'){t3Steps++;f.t3++;} if(a?.kg!=null){numeric++;f.numeric++;if(UP.includes(a.kind))increases++;if(a.kind==='repeat-interruption')repeat++;}
+    const f=byFreq[freqLabel(key)]??={eligible:0,numeric:0,boundary:0,t3:0};f.eligible++;if(['compare-boundary-rep','boundary-rep'].includes(a?.kind)){boundarySteps++;f.boundary++;}if(a?.kind==='compare-missed-rep'){t3Steps++;f.t3++;} if(a?.kg!=null){numeric++;f.numeric++;if(UP.includes(a.kind))increases++;if(a.kind==='repeat-interruption')repeat++;}
     if(a&&(perfect||rand(raw.id,seed,date,key,'follow')<.9)){
      if(a.kg!=null)kg=a.kg;
      if(a.targetReps!=null)reps=a.targetReps;
