@@ -13,15 +13,19 @@ public class FighterAccountVaultPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise)
     ]
     private let queue = DispatchQueue(label:"com.optimalfighter.training.account-vault")
-    private var query: [String:Any] {
-        [kSecClass as String:kSecClassGenericPassword,
-         kSecAttrService as String:"com.optimalfighter.training.account",
+    private var query: [String:Any]? {
+        // Personal retains its original service. The separate beta has its
+        // own service and default signing access group; never share either.
+        guard let appID=Bundle.main.bundleIdentifier,
+              ["com.optimalfighter.training","com.optimalfighter.training.beta"].contains(appID) else{return nil}
+        return [kSecClass as String:kSecClassGenericPassword,
+         kSecAttrService as String:"\(appID).account",
          kSecAttrAccount as String:"backup-session",
          kSecAttrSynchronizable as String:false]
     }
     @objc func read(_ call: CAPPluginCall) {
         queue.async {
-            var q=self.query
+            guard var q=self.query else{call.reject("Unknown app identity.");return}
             q[kSecReturnData as String]=true
             q[kSecMatchLimit as String]=kSecMatchLimitOne
             var result:CFTypeRef?
@@ -34,7 +38,8 @@ public class FighterAccountVaultPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func write(_ call: CAPPluginCall) {
         guard let session=call.getString("session"),let data=session.data(using:.utf8),data.count<=16_384 else {call.reject("Invalid session.");return}
         queue.async {
-            let q=self.query,values:[String:Any]=[kSecValueData as String:data]
+            guard let q=self.query else{call.reject("Unknown app identity.");return}
+            let values:[String:Any]=[kSecValueData as String:data]
             var result=SecItemUpdate(q as CFDictionary,values as CFDictionary)
             if result==errSecItemNotFound {
                 var add=q;add[kSecValueData as String]=data;add[kSecAttrAccessible as String]=kSecAttrAccessibleWhenUnlockedThisDeviceOnly
@@ -45,7 +50,8 @@ public class FighterAccountVaultPlugin: CAPPlugin, CAPBridgedPlugin {
     }
     @objc func clear(_ call: CAPPluginCall) {
         queue.async {
-            let result=SecItemDelete(self.query as CFDictionary)
+            guard let q=self.query else{call.reject("Unknown app identity.");return}
+            let result=SecItemDelete(q as CFDictionary)
             if result==errSecSuccess||result==errSecItemNotFound{call.resolve()}else{call.reject("Could not remove account session.")}
         }
     }

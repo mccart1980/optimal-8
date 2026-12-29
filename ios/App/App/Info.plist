@@ -7,7 +7,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Optimal Fighter</string>
+        <string>$(FIGHTER_PHONE_DISPLAY_NAME)</string>
+	<key>FighterProductVariant</key>
+	<string>$(FIGHTER_PRODUCT_VARIANT)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

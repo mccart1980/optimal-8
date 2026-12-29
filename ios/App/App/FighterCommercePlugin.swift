@@ -14,7 +14,10 @@ public class FighterCommercePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name:"restore",returnType:CAPPluginReturnPromise)
     ]
     private func ids(_ call:CAPPluginCall)->[String]? {
-        guard let list=call.getArray("ids",String.self),!list.isEmpty,list.count<=10,
+        // The development beta never contacts StoreKit products or restores
+        // purchases, even if called directly by a diagnostic web view.
+        guard Bundle.main.bundleIdentifier == "com.optimalfighter.training",
+              let list=call.getArray("ids",String.self),!list.isEmpty,list.count<=10,
               list.allSatisfy({$0.hasPrefix("com.optimalfighter.training.")&&$0.count<=100}) else{return nil}
         return Array(Set(list))
     }
