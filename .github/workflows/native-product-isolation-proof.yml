@@ -1,7 +1,7 @@
 name: Personal and development beta isolation (unsigned)
 on:
   push:
-    branches: [fighter-native-beta-identity, fighter-native-sensor-recovery]
+    branches: [fighter-native-beta-identity, fighter-native-sensor-recovery, fighter-iphone-beta-joint-trial]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
           node --test native-proof/product-identity.test.mjs
           python3 native-proof/verify-product-test.py
   sensor-swift-contracts:
-    if: github.ref_name == 'fighter-native-sensor-recovery'
+    if: github.ref_name == 'fighter-native-sensor-recovery' || github.ref_name == 'fighter-iphone-beta-joint-trial'
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -86,7 +86,7 @@ jobs:
             else
               version=5
             fi
-            node native-proof/sync-beta.mjs "$variant"
+            VITE_FIGHTER_BUILD_NUMBER="$version" node native-proof/sync-beta.mjs "$variant"
             xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/fighter-identity-build-$variant" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" build > "$RUNNER_TEMP/$variant.log" 2>&1 || { tail -n 120 "$RUNNER_TEMP/$variant.log"; exit 1; }
             source="$RUNNER_TEMP/fighter-identity-build-$variant/Build/Products/Debug-iphonesimulator/App.app"
             app="$RUNNER_TEMP/fighter-isolation/$variant/App.app"
