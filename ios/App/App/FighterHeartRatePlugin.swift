@@ -16,7 +16,12 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         CAPPluginMethod(name:"close",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"status",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"releaseDiagnostic",returnType:CAPPluginReturnPromise),
-        CAPPluginMethod(name:"startWorkoutProof",returnType:CAPPluginReturnPromise)
+        CAPPluginMethod(name:"startWorkoutProof",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"startWorkoutCapture",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"endWorkoutCapture",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"workoutResult",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"acknowledgeWorkout",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"clearCapture",returnType:CAPPluginReturnPromise)
     ]
     private let service = CBUUID(string:"180D")
     private let measurement = CBUUID(string:"2A37")
@@ -81,8 +86,8 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     @objc public func scan(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
             guard UIApplication.shared.applicationState == .active else { call.reject("Open Fighter to look for a sensor."); return }
-            guard self.selected==nil,self.closing==nil else { call.reject("Disconnect the current sensor first."); return }
-            self.cancelLimit();self.workoutProof=nil;self.found.removeAll();self.names.removeAll();self.wantsScan=true
+            guard self.selected==nil,self.closing==nil,self.workoutProof==nil else { call.reject("Disconnect or save/discard the current sensor capture first."); return }
+            self.cancelLimit();self.found.removeAll();self.names.removeAll();self.wantsScan=true
             self.phase="checking-bluetooth";self.publish()
             if self.foregroundObserver==nil {
                 self.foregroundObserver=NotificationCenter.default.addObserver(forName:UIApplication.didEnterBackgroundNotification,object:nil,queue:.main) { [weak self] _ in
@@ -108,21 +113,50 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
             call.resolve(self.snapshot())
         }
     }
-    @objc public func startWorkoutProof(_ call:CAPPluginCall) {
+    @objc public func startWorkoutProof(_ call:CAPPluginCall) { startWorkoutCapture(call) }
+    @objc public func startWorkoutCapture(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
-            guard UIApplication.shared.applicationState == .active, !self.workoutActive,
+            guard UIApplication.shared.applicationState == .active, self.workoutProof == nil,
                   self.phase == "connected",let device=self.selected,self.generation != nil else {
                 call.reject("Connect the selected sensor in Fighter first.");return
             }
-            self.workoutProof=FighterWorkoutHeartRateProof(sessionID:UUID().uuidString,deviceID:device.identifier.uuidString,startMs:self.nowMs())
+            let workoutId=call.getString("workoutId"), profileGeneration=call.getString("profileGeneration"), max=call.getInt("confirmedMaxBpm")
+            guard (workoutId?.count ?? 0)<=300,(profileGeneration?.count ?? 0)<=128,max.map({(40...250).contains($0)}) ?? true else{call.reject("Invalid workout-capture details.");return}
+            self.workoutProof=FighterWorkoutHeartRateProof(sessionID:UUID().uuidString,deviceID:device.identifier.uuidString,startMs:self.nowMs(),workoutID:workoutId,confirmedMaxBpm:max,profileGeneration:profileGeneration)
             let id=self.workoutProof?.sessionID
             let deadline=DispatchWorkItem { [weak self] in
                 guard let self=self,self.workoutActive,self.workoutProof?.sessionID==id else{return}
                 self.closeNow("time-limit")
             }
             self.workoutDeadline=deadline
-            DispatchQueue.main.asyncAfter(deadline:.now()+900,execute:deadline)
+            DispatchQueue.main.asyncAfter(deadline:.now()+14_400,execute:deadline)
             self.publish();call.resolve(self.snapshot())
+        }
+    }
+    @objc public func endWorkoutCapture(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.enforceWorkoutDeadline()
+            if let expected=call.getString("workoutId"),self.workoutProof?.workoutID != expected {call.reject("This capture belongs to another workout.");return}
+            if self.workoutActive {self.closeNow("ended-by-athlete")}
+            call.resolve(self.snapshot())
+        }
+    }
+    @objc public func workoutResult(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.enforceWorkoutDeadline()
+            guard let result=self.workoutProof?.result(now:self.nowMs()) else {call.reject("Stop the workout capture first.");return}
+            call.resolve(result)
+        }
+    }
+    @objc public func acknowledgeWorkout(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let expected=call.getString("sessionId"),let workout=self.workoutProof,!workout.active,workout.sessionID==expected else {call.reject("The reading changed. Check it again.");return}
+            self.workoutProof=nil; self.publish();call.resolve(self.snapshot())
+        }
+    }
+    @objc public func clearCapture(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.closeNow("profile-replaced");self.workoutProof=nil;self.publish();call.resolve(self.snapshot())
         }
     }
     @objc public func connect(_ call:CAPPluginCall){
@@ -225,6 +259,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         // in this mode. Native receipt timing is not sensor timing.
         if workoutActive {
             workoutProof?.accept(device:peripheral.identifier.uuidString,connection:gen,sequence:sequence,bytes:Array(packet),now:nowMs())
+            if !workoutActive { closeNow("capture-limit"); return }
             if UIApplication.shared.applicationState == .active {publish()}
             return
         }

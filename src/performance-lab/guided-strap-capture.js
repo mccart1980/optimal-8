@@ -10,10 +10,10 @@ const validPacket=p=>p&&typeof p.deviceId==='string'&&!!p.deviceId&&typeof p.con
 function decode(p){
  try{return decodeHeartRateMeasurement(p.bytes)}catch{return null;}
 }
-export function startStrapCapture(anchor){
+export function startStrapCapture(anchor,identity={}){
  const r=validPacket(anchor)?decode(anchor):null;
  if(!r?.rrAvailable||r.bpm===null)return {phase:'retake',reason:'Need a current heart-rate packet with beat intervals.',rrMs:[],intervalCount:0,observedMs:0};
- return {phase:'settling',deviceId:anchor.deviceId,connectionId:anchor.connectionId,lastSequence:anchor.sequence,lastReceipt:anchor.receiptMonotonicMs,settleFrom:anchor.receiptMonotonicMs,recordFrom:null,recordElapsedMs:0,rrMs:[],intervalCount:0,observedMs:0,contactReported:r.contact==='detected'};
+ return {phase:'settling',sessionId:identity.sessionId??null,profileGeneration:identity.profileGeneration??null,startedAt:identity.startedAt??Date.now(),lastRR:null,squaredDiffs:0,diffCount:0,deviceId:anchor.deviceId,connectionId:anchor.connectionId,lastSequence:anchor.sequence,lastReceipt:anchor.receiptMonotonicMs,settleFrom:anchor.receiptMonotonicMs,recordFrom:null,recordElapsedMs:0,rrMs:[],intervalCount:0,observedMs:0,contactReported:r.contact==='detected'};
 }
 export function interruptStrapCapture(state,reason='Recording interrupted. Start a new reading.'){
  return active(state)?fail(state,reason):state;
@@ -37,15 +37,17 @@ export function acceptStrapCapturePacket(state,packet){
   // from that packet enters the measurement, since it may span the boundary.
   return {...next,phase:'recording',recordFrom:packet.receiptMonotonicMs};
  }
+ let lastRR=state.lastRR??null,squaredDiffs=state.squaredDiffs??0,diffCount=state.diffCount??0;
+ for(const rr of rrs){if(lastRR!==null){squaredDiffs+=(rr-lastRR)**2;diffCount++;}lastRR=rr;}
  const count=state.intervalCount+rrs.length,observedMs=state.observedMs+rrs.reduce((sum,x)=>sum+x,0);
  const elapsedMs=packet.receiptMonotonicMs-state.recordFrom;
  if(count>STRAP_CAPTURE.maxIntervals||elapsedMs>STRAP_CAPTURE.measureMs+STRAP_CAPTURE.maxBoundaryOvershootMs||Math.abs(observedMs-elapsedMs)>STRAP_CAPTURE.coverageToleranceMs)return fail(next,'Beat interval coverage does not match the recording time.');
  if(elapsedMs>=STRAP_CAPTURE.measureMs){
   // The diagnostic reports acquisition coverage, NOT a sport/medical HRV score.
   // Discard raw beat intervals now; no persistence or inference across gaps.
-  return {...next,phase:'captured',recordElapsedMs:elapsedMs,intervalCount:count,observedMs,rrMs:[],quality:'unvalidated',reason:null};
+  return {...next,phase:'captured',recordElapsedMs:elapsedMs,intervalCount:count,observedMs,rrMs:[],lastRR:null,squaredDiffs:0,diffCount:0,rrRmssdMs:diffCount>0?Math.sqrt(squaredDiffs/diffCount):null,restingBpm:60000*count/observedMs,quality:'unvalidated',reason:null};
  }
- return {...next,recordElapsedMs:elapsedMs,intervalCount:count,observedMs,rrMs:[]};
+ return {...next,recordElapsedMs:elapsedMs,intervalCount:count,observedMs,rrMs:[],lastRR,squaredDiffs,diffCount};
 }
 export function strapCaptureSecondsRemaining(state){
  if(state.phase==='settling')return Math.max(0,Math.ceil((STRAP_CAPTURE.settleMs-(state.lastReceipt-state.settleFrom))/1000));
