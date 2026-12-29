@@ -128,7 +128,7 @@ export function alternativeGymDay(raw,baseline,{targets='clear',exclude=[],losse
 //     approved for the lifting swap;
 //   - squat-type, deadlift-type, pressing and pulling sets, trunk
 //     sets and explosive reps never go down, and the main lifts (or,
-//     with no kit, the bodyweight ones) gain at least one set a week;
+//     with no kit, the bodyweight ones) gain a set in every normal week;
 //   - the only things that go down are easy cardio minutes, mobility
 //     minutes and the count of easy visits;
 //   - no more loaded leg work lands on the day before hard sparring,
@@ -140,6 +140,7 @@ export function alternativeGymDay(raw,baseline,{targets='clear',exclude=[],losse
 // confirms the programme themselves.
 // ================================================================
 const MAY_GO_DOWN=['aerobic','mobility','easy'];
+const strengthSets=w=>total(w.sessions.flatMap(s=>s.blocks).filter(b=>b.kind==='strength'),b=>b.sets||0);
 export function hardDayVisitTargets(raw,baseline){
  if(!offerable(raw,baseline))return [];
  const p=baseline.profile,hard=hardDays(p);
@@ -165,6 +166,8 @@ export function hardDayVisitOffer(raw,baseline,{exclude=[]}={}){
   if((e.extraHardVisit||becomesHard)&&!clear)continue;
   if(e.losses.some(x=>!MAY_GO_DOWN.includes(x.key))||e.swaps.down.length)continue;
   const more=k=>total(e.gains.filter(g=>k.includes(g.key)),g=>g.after-g.before),gained=more(['squat','hinge','press','pull','bodyweight']);
+  // At least one more strength set in EVERY normal week, not only on average.
+  if(next.weeks.some((w,i)=>w.phase!=='recovery'&&strengthSets(w)<strengthSets(baseline.weeks[i])+1))continue;
   if(gained<e.normalWeeks||e.placement.after>e.placement.before)continue;
   const runUp=Math.min(...hard.map(h=>(WEEKDAYS.indexOf(h)-WEEKDAYS.indexOf(to)+7)%7||7));
   const rank=[Number(clear),gained+more(['power']),-e.losses.length,runUp];

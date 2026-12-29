@@ -49,8 +49,8 @@ it('says where a gym day sits against hard sparring',()=>{
 it('measures everything the older explosive-work alternative gives up, including pulling work it did not use to mention',()=>{
  const raw={id:'availability',version:1,age:30,start:'2027-01-04',experience:'some',priority:'power',equipment:['dumbbells','bench-adjustable','space','landing-ready','fast-stand-ready'],days:['mon','thu','sat'],minutes:45,combat:{tue:'hard',fri:'hard'},combatMinutes:{tue:60,fri:60}};
  const base=make(raw),option=alternativePowerDay(raw,base),effects=dayChangeEffects(base,make({...raw,days:option.days,minutes:option.minutes}));
- expect(effects.gains).toEqual([{key:'press',label:'Loaded pressing sets',before:36,after:39},{key:'power',label:'Explosive reps',before:0,after:72},{key:'practice',label:'Jump and throw practice sets',before:0,after:18}]);
- expect(effects.losses).toEqual([{key:'hinge',label:'Loaded deadlift-type sets',before:36,after:18,weeks:9},{key:'trunk',label:'Trunk sets',before:36,after:33,weeks:3},{key:'pull',label:'Pulling sets',before:36,after:33,weeks:6}]);
+ expect(effects.gains).toEqual([{key:'power',label:'Explosive reps',before:0,after:72},{key:'practice',label:'Jump and throw practice sets',before:0,after:18}]);
+ expect(effects.losses).toEqual([{key:'hinge',label:'Loaded deadlift-type sets',before:36,after:18,weeks:9},{key:'trunk',label:'Trunk sets',before:36,after:33,weeks:3},{key:'pull',label:'Pulling sets',before:36,after:30,weeks:6}]);
  expect(effects).toMatchObject({nothingLost:false,extraHardVisit:false,lowStressDayLost:false,rulesHold:true,placement:{before:72,after:36}});
 });
 it('counts every block the generator writes in exactly one measure',()=>{

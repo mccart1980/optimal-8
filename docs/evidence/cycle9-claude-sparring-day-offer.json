@@ -1,9 +1,9 @@
 {
  "note": "Claude, Cycle 9: the offer to move a gym visit off a hard sparring day. Invented athletes only.",
- "source": "e7023fd74efccd9c9c3b94d0b1a85ba44bc18219",
+ "source": "8f8b0312d03cf4b8680d907eb49d84d04f979a0e",
  "athletes": 25200,
  "withAVisitOnAHardDay": 16650,
- "offers": 7896,
+ "offers": 7719,
  "checksFailed": 0,
  "checks": {
   "notFromAHardDay": 0,
@@ -23,20 +23,20 @@
   "becameHardAndDidNotSaySo": 0
  },
  "strengthSetsPerNormalWeek": {
-  "now": 5.9,
-  "ifAccepted": 12
+  "now": 5.8,
+  "ifAccepted": 11.6
  },
- "toAClearDay": 3356,
- "toTheDayAfterAHardDay": 4540,
- "becomesAHardVisit": 1001,
+ "toAClearDay": 3221,
+ "toTheDayAfterAHardDay": 4498,
+ "becomesAHardVisit": 986,
  "byGroup": {
   "one hard day": {
    "withAVisitOnAHardDay": 1890,
-   "offers": 574
+   "offers": 562
   },
   "3 gym days": {
    "withAVisitOnAHardDay": 11430,
-   "offers": 3417
+   "offers": 3278
   },
   "kit: no kit": {
    "withAVisitOnAHardDay": 3330,
@@ -52,39 +52,39 @@
   },
   "kit: dumbbells only": {
    "withAVisitOnAHardDay": 3330,
-   "offers": 1550
+   "offers": 1461
   },
   "kit: dumbbells and bench": {
    "withAVisitOnAHardDay": 3330,
-   "offers": 1600
+   "offers": 1516
   },
   "kit: full gym": {
    "withAVisitOnAHardDay": 3330,
-   "offers": 1419
+   "offers": 1415
   },
   "45 min": {
    "withAVisitOnAHardDay": 5550,
-   "offers": 2764
+   "offers": 2613
   },
   "60 min": {
    "withAVisitOnAHardDay": 5550,
-   "offers": 2672
+   "offers": 2646
   },
   "2 gym days": {
    "withAVisitOnAHardDay": 5220,
-   "offers": 4479
+   "offers": 4441
   },
   "two hard days": {
    "withAVisitOnAHardDay": 3240,
-   "offers": 1466
+   "offers": 1419
   },
   "two hard and one moderate": {
    "withAVisitOnAHardDay": 3240,
-   "offers": 1578
+   "offers": 1508
   },
   "three hard (Mon Wed Fri)": {
    "withAVisitOnAHardDay": 4140,
-   "offers": 2298
+   "offers": 2250
   },
   "three hard (Tue Thu Sat)": {
    "withAVisitOnAHardDay": 4140,

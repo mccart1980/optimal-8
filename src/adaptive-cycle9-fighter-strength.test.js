@@ -149,3 +149,11 @@ it('an amber day still builds from an alternated visit, inside its time and with
    for(const b of amber.blocks.filter(x=>x.sets))expect(b.sets).toBeLessThanOrEqual(s.blocks.find(x=>x.id===b.id).sets);
   }}
 });
+it('no lift ends the week with more different prescriptions than Cycle 8 allowed: an alternated lift has one, on every visit that alternates it',()=>{
+ // The app earns each load increase against the last matching prescription, so 3 sets on one visit and 2 on another
+ // would split a lift's history in two and slow both.
+ for(const raw of grid()){const p=createAdaptivePrescription(raw);for(const w of p.weeks){
+  const shapes={};for(const b of blocks(w).filter(x=>x.sets))(shapes[b.id]??=new Set()).add([b.sets,b.reps,b.restSeconds].join('/'));
+  for(const b of blocks(w).filter(x=>x.alternateWith))expect(shapes[b.id].size).toBeLessThanOrEqual(blocks(w).filter(x=>x.id===b.id).every(x=>x.alternateWith)?1:2);
+ }}
+});

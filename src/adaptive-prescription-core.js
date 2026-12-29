@@ -672,45 +672,54 @@ function fighterThirdSet(plans,slots,p,phase,gear,cap){
    const free=slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,x)=>n+x.minutes,0),ramp=(b.rampPrep||[]).reduce((n,r)=>n+r.seconds,0);
    const minutes=Math.max(b.minutes,Math.ceil((b.setupSeconds+ramp+3*b.reps[1]*4*(b.unilateral?2:1)+2*b.restSeconds)/60));
    if(minutes-b.minutes>free)continue;
-   out=out.map((r,j)=>j===i?{...r,blocks:r.blocks.map(x=>x===b?{...b,sets:3,minutes}:x)}:r);
+   const next=out.map((r,j)=>j===i?{...r,blocks:r.blocks.map(x=>x===b?{...b,sets:3,minutes}:x)}:r);
+   if(!b.unloaded&&!BODYWEIGHT_STRENGTH.includes(b.id)&&!noMoreVaried(out,next,[b.id]))continue;
+   out=next;
   }
  }
  return out;
 }
-function fighterPairedUpper(plans,slots,p,phase,gear,cap){
- if(!trainedFighterWeek(p,phase))return plans;
- const setsIn=rows=>rows.flatMap(r=>r.blocks).reduce((n,b)=>n+(b.sets||0),0);
- let out=plans;
- for(const [i,slot] of slots.entries()){
-  if(slot.stress==='easy'||p.combat[slot.day]==='hard'||!slot.kind.startsWith('full-body'))continue;
-  const plan=out[i],lift=pattern=>plan.blocks.filter(b=>b.kind==='strength'&&b.pattern===pattern&&b.reps&&b.effort?.method==='rir'&&b.loadingIntent!=='primary-strength'&&b.restSeconds===120&&b.id!=='pullup');
-  const press=lift('push'),pull=lift('pull');if(press.length!==1||pull.length!==1)continue;
-  // With dumbbells and floor space, a push-up in this visit becomes the loaded floor press if the pair makes it fit.
-  const loadedPress=press[0].id==='pushup'&&['dumbbells','space'].every(g=>gear.includes(g))?makeStrength(byId.get('db-floor-press'),slot,p,phase,true,press[0].sets):null;
-  const original=press[0],b=pull[0];
-  for(const a of loadedPress?[loadedPress,original]:[original]){
-  const free=slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,x)=>n+x.minutes,0);
-  if(ownRest(a)<120||ownRest(b)<120)continue;
-  const room=cap?Math.max(0,cap.total-setsIn(out)):0,three=thirdSetVisit(p,slot);
-  let best=null;
-  for(const [x,y] of [[3,3],[3,2],[2,3],[2,2]]){
-   if((x>2||y>2)&&!three||x<a.sets||y<b.sets)continue;
-   const added=x-a.sets+y-b.sets,beyondTwo=Math.max(0,x-Math.max(2,a.sets))+Math.max(0,y-Math.max(2,b.sets));
-   if(added<1&&a===original||beyondTwo>room)continue;
-   const ma=pairMinutes(a,x,false),mb=pairMinutes(b,y,true);if(ma+mb-original.minutes-b.minutes>free)continue;
-   if(!best||added>best.added)best={added,x,y,ma,mb};
-  }
-  if(!best)continue;
+// ONE PRESCRIPTION PER LIFT. The app earns each load increase against the last matching set-and-rep prescription. Giving a
+// lift three sets on one visit and two on another splits its history in two and slows both: measured, it cost athletes
+// with dumbbells and a bench about 4 in 100 of their progress. So no rule here may leave a lift with more different
+// prescriptions in the week than it had before.
+const prescriptionsOf=(rows,id)=>new Set(rows.flatMap(r=>r.blocks).filter(b=>b.id===id&&b.sets).map(b=>[b.sets,b.reps,b.restSeconds].join('/'))).size;
+const noMoreVaried=(before,after,ids)=>ids.every(id=>prescriptionsOf(after,id)<=Math.max(1,prescriptionsOf(before,id)));
+function pairVisit(plan,slot,p,phase,gear,[x,y]){
+ const lift=pattern=>plan.blocks.filter(b=>b.kind==='strength'&&b.pattern===pattern&&b.reps&&b.effort?.method==='rir'&&b.loadingIntent!=='primary-strength'&&b.restSeconds===120&&b.id!=='pullup');
+ const press=lift('push'),pull=lift('pull');if(press.length!==1||pull.length!==1)return null;
+ if((x>2||y>2)&&!thirdSetVisit(p,slot))return null;
+ // With dumbbells and floor space, a push-up in this visit becomes the loaded floor press if the pair makes it fit.
+ const original=press[0],b=pull[0],loadedPress=original.id==='pushup'&&['dumbbells','space'].every(g=>gear.includes(g))?makeStrength(byId.get('db-floor-press'),slot,p,phase,true,original.sets):null;
+ const free=slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,z)=>n+z.minutes,0);
+ for(const a of loadedPress?[loadedPress,original]:[original]){
+  if(x<original.sets||y<b.sets||ownRest(a)<120||ownRest(b)<120)continue;
+  if(a===original&&x===a.sets&&y===b.sets)continue;
+  const ma=pairMinutes(a,x,false),mb=pairMinutes(b,y,true);if(ma+mb-original.minutes-b.minutes>free)continue;
   const say=other=>' Alternate this with the '+other.library.toLowerCase()+': one set here, rest 60 seconds, one set there, rest 60 seconds. That gives each lift more than two minutes between its own sets. If your reps drop, rest longer.';
-  const pa={...a,sets:best.x,restSeconds:PAIR_REST,minutes:best.ma,alternateWith:b.id,cue:a.cue+say(b)},pb={...b,sets:best.y,restSeconds:PAIR_REST,minutes:best.mb,alternateWith:a.id,cue:b.cue+say(a)};
+  const pa={...a,sets:x,restSeconds:PAIR_REST,minutes:ma,alternateWith:b.id,cue:a.cue+say(b)},pb={...b,sets:y,restSeconds:PAIR_REST,minutes:mb,alternateWith:a.id,cue:b.cue+say(a)};
   // The pair sits together, where the first of the two was.
   const first=Math.min(plan.blocks.indexOf(original),plan.blocks.indexOf(b)),rest=plan.blocks.filter(z=>z!==original&&z!==b);
-  const blocks=[...rest.slice(0,first),...(plan.blocks.indexOf(original)<plan.blocks.indexOf(b)?[pa,pb]:[pb,pa]),...rest.slice(first)];
-  out=out.map((r,j)=>j===i?{...r,blocks,warnings:[...r.warnings,'Pressing and pulling are alternated so more fully rested sets fit in this visit. Each lift keeps more than two minutes between its own sets.']}:r);
-  break;
-  }
+  return {...plan,blocks:[...rest.slice(0,first),...(plan.blocks.indexOf(original)<plan.blocks.indexOf(b)?[pa,pb]:[pb,pa]),...rest.slice(first)],warnings:[...plan.warnings,'Pressing and pulling are alternated so more fully rested sets fit in this visit. Each lift keeps more than two minutes between its own sets.']};
  }
- return out;
+ return null;
+}
+function fighterPairedUpper(plans,slots,p,phase,gear,cap){
+ if(!trainedFighterWeek(p,phase))return plans;
+ const setsIn=rows=>rows.flatMap(r=>r.blocks).reduce((n,b)=>n+(b.sets||0),0),loadedPressSets=rows=>rows.flatMap(r=>r.blocks).filter(b=>b.kind==='strength'&&b.pattern==='push'&&!BODYWEIGHT.includes(b.id)).reduce((n,b)=>n+b.sets,0);
+ const eligible=slots.map((s,i)=>i).filter(i=>slots[i].stress!=='easy'&&p.combat[slots[i].day]!=='hard'&&slots[i].kind.startsWith('full-body'));
+ // Every lifting visit of the week together first, then any one of them alone; the most work that keeps the rules wins.
+ const groups=[eligible,...(eligible.length>1?eligible.map(i=>[i]):[])];let best=null;
+ for(const group of groups)for(const dose of [[3,3],[3,2],[2,3],[2,2]]){
+  let changed=0;const next=plans.map((plan,i)=>{if(!group.includes(i))return plan;const r=pairVisit(plan,slots[i],p,phase,gear,dose);if(r)changed++;return r||plan;});
+  if(!changed)continue;
+  const added=setsIn(next)-setsIn(plans),pressed=loadedPressSets(next)-loadedPressSets(plans);
+  const beyondTwo=next.reduce((n,r,i)=>n+(r===plans[i]?0:r.blocks.filter(b=>b.alternateWith).reduce((m,b)=>m+Math.max(0,b.sets-2),0)),0);
+  if(added<1&&pressed<1||beyondTwo&&(!cap||setsIn(plans)+added>cap.total))continue;
+  if(!noMoreVaried(plans,next,[...new Set(next.flatMap(r=>r.blocks).filter(b=>b.alternateWith).map(b=>b.id))]))continue;
+  if(!best||pressed>best.pressed||pressed===best.pressed&&added>best.added)best={next,added,pressed};
+ }
+ return best?best.next:plans;
 }
 // SPEED ON THE WAY UP. Some fighters have no place in the week for jumps or throws under the recovery rules. Moving the
 // weight up as fast as possible on every rep trains fast force at no cost in time, sets or load. It is a coaching cue on
