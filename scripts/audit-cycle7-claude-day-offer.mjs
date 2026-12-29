@@ -12,11 +12,25 @@
 // Squat-type and deadlift-type leg work are counted apart (ChatGPT's cross-audit finding).
 //
 // Run: node scripts/audit-cycle7-claude-day-offer.mjs [out.json]      (ENGINE_ROOT=<repo> to read another tree)
+//
+// Cycle 8, compare-only: --measure <switch>[,<switch>] asks what the offers WOULD be if the builder ran with one of its
+// measuring switches (see fighterSparePower). The app never sets a switch, and the offer code has no way to pass one,
+// so this copies src/ to a temporary folder, makes the switch the builder's default there, and reads that copy.
+// Nothing in the repository is changed.
 import {pathToFileURL} from 'node:url';
-import {writeFileSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {writeFileSync,readFileSync,cpSync,mkdtempSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
-const root=resolve(process.env.ENGINE_ROOT||new URL('..',import.meta.url).pathname);
+const repo=resolve(process.env.ENGINE_ROOT||new URL('..',import.meta.url).pathname);
+const MEASURE_AT=process.argv.indexOf('--measure'),MEASURE=MEASURE_AT>0?process.argv[MEASURE_AT+1].split(',').filter(Boolean):[];
+let root=repo;
+if(MEASURE.length){
+ root=mkdtempSync(join(tmpdir(),'day-offer-measure-'));cpSync(join(repo,'src'),join(root,'src'),{recursive:true});
+ const file=join(root,'src','adaptive-prescription-core.js'),text=readFileSync(file,'utf8'),was='export function createAdaptivePrescription(raw,measure=null){';
+ if(text.split(was).length!==2)throw Error('This builder has no measuring switches.');
+ writeFileSync(file,text.replace(was,'export function createAdaptivePrescription(raw,measure='+JSON.stringify(Object.fromEntries(MEASURE.map(k=>[k,true])))+'){'));
+}
 const at=f=>import(pathToFileURL(root+'/src/'+f));
 const {createAdaptivePrescription:make}=await at('adaptive-prescription-core.js');
 const {WEEKDAYS,heavySportWindow}=await at('adaptive-schedule.js');
@@ -130,7 +144,8 @@ for(const [gridName,{layouts,combats}] of Object.entries(GRIDS)){
  for(const g of Object.values(G.byCombat))for(const k of Object.keys(T))T[k]+=g[k];
  T.checksFailed=add(Object.values(G.byCombat),g=>add(Object.values(g.checks),n=>n));
 }
-const git=(...a)=>{try{return execFileSync('git',['-C',root,...a],{encoding:'utf8'}).trim();}catch{return null;}};
-const result={note:'Claude Cycle 7 audit of the optional gym-day offer. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),grids:out};
-if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(result,null,1));
+const git=(...a)=>{try{return execFileSync('git',['-C',repo,...a],{encoding:'utf8'}).trim();}catch{return null;}};
+const result={note:'Claude Cycle 7 audit of the optional gym-day offer. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app offers',grids:out};
+const OUT_FILE=process.argv.slice(2).find((a,i,all)=>!a.startsWith('--')&&all[i-1]!=='--measure');
+if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
 for(const [n,G] of Object.entries(out))console.log(n,JSON.stringify(G.total));

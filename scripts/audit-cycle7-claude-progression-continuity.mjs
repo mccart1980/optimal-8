@@ -15,16 +15,32 @@
 //   4. A PLAN CHANGE. The same athlete moves one gym day after two weeks (a new plan version, same lifts):
 //      how many exposures then get no number although the prescription is identical to last week's.
 //
+// The result opens with allLiftSummary: total kg gained and lifts ending heavier over EVERY loaded lift, with the bench
+// press shown on its own. Run it on two trees and compare those lines; a fall is a regression in progression even when
+// more advice is being shown.
+//
 //   node scripts/audit-cycle7-claude-progression-continuity.mjs [out.json]      (ENGINE_ROOT=<repo> to read another tree)
 import {register} from 'node:module';
 import {pathToFileURL} from 'node:url';
-import {resolve} from 'node:path';
-import {writeFileSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {writeFileSync,readFileSync,cpSync,mkdtempSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 register('data:text/javascript,'+encodeURIComponent(`import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';
 export async function resolve(specifier,context,next){if(specifier.endsWith('?raw')){const r=await next(specifier.slice(0,-4),context);return {...r,url:r.url+'?raw',shortCircuit:true};}return next(specifier,context);}
 export async function load(url,context,next){if(url.endsWith('?raw'))return {format:'module',shortCircuit:true,source:'export default '+JSON.stringify(await readFile(fileURLToPath(url.slice(0,-4)),'utf8'))};return next(url,context);}`));
-const root=resolve(process.env.ENGINE_ROOT||new URL('..',import.meta.url).pathname);
+// Cycle 8, compare-only: --measure <switch>[,<switch>] runs the builder with one of its measuring switches (see
+// adaptive-prescription-core.js). The app never sets one. This copies src/ to a temporary folder, makes the switch the
+// builder's default there, and reads that copy. Nothing in the repository is changed.
+const repo=resolve(process.env.ENGINE_ROOT||new URL('..',import.meta.url).pathname);
+const MEASURE_AT=process.argv.indexOf('--measure'),MEASURE=MEASURE_AT>0?process.argv[MEASURE_AT+1].split(',').filter(Boolean):[];
+let root=repo;
+if(MEASURE.length){
+ root=mkdtempSync(join(tmpdir(),'progression-measure-'));cpSync(join(repo,'src'),join(root,'src'),{recursive:true});cpSync(join(repo,'exercise-library.md'),join(root,'exercise-library.md'));
+ const file=join(root,'src','adaptive-prescription-core.js'),text=readFileSync(file,'utf8'),was='export function createAdaptivePrescription(raw,measure=null){';
+ if(text.split(was).length!==2)throw Error('This builder has no measuring switches.');
+ writeFileSync(file,text.replace(was,'export function createAdaptivePrescription(raw,measure='+JSON.stringify(Object.fromEntries(MEASURE.map(k=>[k,true])))+'){'));
+}
 const L=await import(pathToFileURL(root+'/src/adaptive-ledger.js'));
 const advise=(ledger,id,date,block,options)=>L.adaptiveProgressionAdvice?L.adaptiveProgressionAdvice(ledger,id,date,block,options):{suggestion:L.adaptiveProgression(ledger,id,date,block,options),context:null};
 const kits={'full gym':['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'],'dumbbells and bench':['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready']};
@@ -84,6 +100,10 @@ for(const [name,[combat,cm]] of Object.entries(COMBAT)){
  const g=result[name]={programmes:0,exposures:0,withNumber:0,silent:{},silentIdenticalDose:{},kinds:{},mainLegLifts:0,mainLegEndHeavier:0,mainLegKgGained:0,mainLegAskedUpButEndedLevel:0,byLift:{}};
  for(const equipment of Object.values(kits))for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90]){
   const {out,lifts}=run(mk(equipment,combat,cm,days,priority,experience,minutes));g.programmes++;add(g,{exposures:out.exposures,withNumber:out.withNumber,silent:out.silent,silentIdenticalDose:out.silentIdenticalDose,kinds:out.kinds});
+  // Every loaded lift, not only the main leg lifts (added after the Cycle 7 final audit: the main leg lifts are each
+  // trained once a week, so they could not show a fault in lifts trained in two sessions a week, such as the bench press).
+  for(const [id,x] of Object.entries(lifts)){if(!x.exposures)continue;const A=g.allLifts??={lifts:0,endHeavier:0,kgGained:0,loadIncreases:0,averageGainPct:0},B=(g.allLiftsBy??={})[id]??={lifts:0,endHeavier:0,kgGained:0,loadIncreases:0,sessions:0};
+   for(const o of [A,B]){o.lifts++;o.kgGained+=x.endKg-x.startKg;o.loadIncreases+=x.increases;if(x.endKg>x.startKg)o.endHeavier++;}A.averageGainPct+=(x.endKg-x.startKg)/x.startKg;B.sessions+=x.exposures;}
   for(const [id,x] of Object.entries(lifts)){if(!MAIN_LEG.has(id)||!x.exposures)continue;g.mainLegLifts++;const l=g.byLift[id]??={lifts:0,endHeavier:0,kgGained:0};l.lifts++;
    if(x.endKg>x.startKg){g.mainLegEndHeavier++;l.endHeavier++;}else if(x.increases)g.mainLegAskedUpButEndedLevel++;
    g.mainLegKgGained+=x.endKg-x.startKg;l.kgGained+=x.endKg-x.startKg;}
@@ -104,7 +124,13 @@ for(const [name,[combat,cm]] of Object.entries(COMBAT)){
    const {out}=run(mk(equipment,combat,cm,days,priority,experience,minutes),{moveDayAfterDays:13});g.programmes++;if(out.afterChange.exposures)g.changed++;add(g.firstTwoWeeksOfTheNewPlan,out.afterChange);
   }}
 }
-const git=(...a)=>{try{return execFileSync('git',['-C',root,...a],{encoding:'utf8'}).trim();}catch{return null;}};
-const final={note:'Claude Cycle 7 continuity reading of the progression repair. Invented ideal athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),result};
-if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(final,null,1));
+for(const g of Object.values(result))if(g.allLifts){g.allLifts.averageGainPct=Math.round(1000*g.allLifts.averageGainPct/g.allLifts.lifts)/10;}
+const fighters=['one hard','two hard','two hard + moderate'],sumAll=(names,pick)=>names.reduce((n,k)=>n+(pick(result[k])||0),0);
+const allLiftSummary={note:'Perfect athlete, every loaded lift, 12 weeks. Compare these between two trees.',
+ noCombat:{lifts:result['no combat'].allLifts.lifts,endHeavier:result['no combat'].allLifts.endHeavier,kgGained:result['no combat'].allLifts.kgGained,benchKgGained:result['no combat'].allLiftsBy.bench?.kgGained??null},
+ fighters:{lifts:sumAll(fighters,g=>g.allLifts.lifts),endHeavier:sumAll(fighters,g=>g.allLifts.endHeavier),kgGained:sumAll(fighters,g=>g.allLifts.kgGained),loadIncreases:sumAll(fighters,g=>g.allLifts.loadIncreases),benchKgGained:sumAll(fighters,g=>g.allLiftsBy.bench?.kgGained),benchLoadIncreases:sumAll(fighters,g=>g.allLiftsBy.bench?.loadIncreases)}};
+const git=(...a)=>{try{return execFileSync('git',['-C',repo,...a],{encoding:'utf8'}).trim();}catch{return null;}};
+const final={note:'Claude Cycle 7 continuity reading of the progression repair. Invented ideal athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),allLiftSummary,result};
+const OUT_FILE=process.argv.slice(2).find((a,i,all)=>!a.startsWith('--')&&all[i-1]!=='--measure');
+if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(final,null,1));
 console.log(JSON.stringify(final,null,1));
