@@ -21,12 +21,14 @@ test('coach authors exactly reviewed full mixed-duration plan for an existing co
   assert.equal((await end(c,'preview-adaptive',{...params,athlete:other.id})).status,404);
   assert.equal((await end(c,'preview-adaptive',{...params,healthKit:66})).status,400);
   assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,age:23}})).status,400);
-  // Only the athlete may opt into the personal lifting-day swap. The existing strict coach constraint whitelist rejects it.
-  assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,liftAfterHardDay:true}})).status,400);
   assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,adultConfirmed:false}})).status,400);
   assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,combat:{mon:'none'}}})).status,400);
   assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,start:'2026-12-28'}})).status,400);
   assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,days:['mon','mon'],minutes:{mon:30}}})).status,400);
+  time+=60001;
+  // Only the athlete may opt into the personal lifting-day swap. The existing strict coach constraint whitelist rejects it.
+  assert.equal((await end(c,'preview-adaptive',{...params,constraints:{...constraints,liftAfterHardDay:true}})).status,400);
+  // Refill the existing preview rate-limit window before the next assertions.
   time+=60001;
   const blocked=await end(c,'preview-adaptive',params);assert.equal(blocked.status,200);assert.equal(blocked.body.limited,true);
   assert.equal((await end(c,'propose-adaptive',{...params,reviewedDigest:blocked.body.plan.manifestSha256,confirmed:true,acceptLimited:true})).status,400);
