@@ -70,4 +70,24 @@ describe("diagnostic: is the consent tick wiped when the click lands before the 
   }
   say(tally);expect(tally.runs+(tally.panelNeverAppeared||0)).toBe(40);
  });
+ // D. Which one-line change to a helper like suggest() removes the fault? The same natural order, 1,500 times each:
+ //    "as it is"            findByTestId, then click                                   (the helper today)
+ //    "act, then click"     findByTestId, then  await act(async()=>{}),  then click
+ //    "one turn in act"     findByTestId, then  await act(async()=>{await new Promise(r=>setTimeout(r,0));}),  then click
+ // effectsRanBeforeTheClick must be the full count, and tickLost must be 0, for a change to count as a fix.
+ const BEFORE_THE_CLICK={"as it is":async()=>{},"act, then click":async()=>{await act(async()=>{});},"one turn in act":async()=>{await act(async()=>{await new Promise(r=>setTimeout(r,0));});}};
+ it.each(Object.keys(BEFORE_THE_CLICK))("D. 1,500 times in the natural order: %s",async name=>{
+  const tally={arrangement:"D: "+name,runs:0,clickedBeforeTheEffects:0,tickLost:0,tickLostWhenClickedAfter:0};
+  for(let n=0;n<1500;n++){
+   probe.effectsRan=false;const r=render(<Host f={flow()} slowMs={0}/>);
+   outsideAct(()=>{Promise.resolve().then(()=>showPhoto(photo));});
+   try{await screen.findByTestId("physique-vision-panel");}catch{tally.panelNeverAppeared=(tally.panelNeverAppeared||0)+1;r.unmount();continue;}
+   await BEFORE_THE_CLICK[name]();
+   const before=!probe.effectsRan;fireEvent.click(box());
+   await act(async()=>{await new Promise(r=>setTimeout(r,2));});
+   const lost=!box().checked;tally.runs++;if(before)tally.clickedBeforeTheEffects++;if(lost)tally.tickLost++;if(lost&&!before)tally.tickLostWhenClickedAfter++;
+   r.unmount();
+  }
+  say(tally);expect(tally.runs+(tally.panelNeverAppeared||0)).toBe(1500);
+ },240000);
 });
