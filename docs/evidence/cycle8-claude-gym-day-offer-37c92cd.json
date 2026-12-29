@@ -1,0 +1,699 @@
+{
+ "note": "Claude Cycle 7 audit of the optional gym-day offer. Invented athletes. No programme is changed by this script.",
+ "source": "37c92cdf36bb18e1742cbbe25858c88695ccd071",
+ "compareOnlySwitches": "none: this is what the app offers",
+ "grids": {
+  "main (576)": {
+   "programmes": 576,
+   "errors": 0,
+   "byCombat": {
+    "one hard": {
+     "programmes": 192,
+     "withLegWorkTheDayBeforeSparring": 78,
+     "legSetsTheDayBefore": 1782,
+     "offered": 62,
+     "offeredNothingLost": 62,
+     "offeredWithAStatedLoss": 0,
+     "clearsTheDayBeforeEveryWeek": 62,
+     "legSetsTheDayBeforeAfterOffers": 378,
+     "workingSetsGained": 3,
+     "explosiveRepsGained": 1062,
+     "statedLosses": {},
+     "statedGains": {
+      "Neck sets": 11,
+      "Explosive reps": 11,
+      "Loaded squat-type sets": 1,
+      "Smaller-muscle sets": 2,
+      "Trunk sets": 4
+     },
+     "moves": {
+      "wed to sun": 61,
+      "wed to tue": 1
+     },
+     "checks": {
+      "protectedWorkFell": 0,
+      "extraHardVisit": 0,
+      "quietDayLost": 0,
+      "rulesBroken": 0,
+      "lossNotStated": 0,
+      "statedNumbersWrong": 0,
+      "gainNotReal": 0,
+      "unknownBlocks": 0,
+      "placementWrong": 0,
+      "originalChanged": 0,
+      "exerciseFallNotStated": 0,
+      "statedSwapWrong": 0,
+      "exerciseVanishedFromAWeek": 0
+     },
+     "offersWithASwapBetweenExercises": 37,
+     "swapsStated": {
+      "DEAD BUG": 31,
+      "CABLE WOODCHOP": 2,
+      "SUITCASE CARRY": 4
+     },
+     "olderOffer": {
+      "offered": 0,
+      "newOfferAlso": 0,
+      "newOfferNot": 0
+     },
+     "ifTheDayAfterSparringWereAllowed": {
+      "offered": 66,
+      "legSetsTheDayBeforeAfterOffers": 270
+     },
+     "leftOutBecauseSomethingWouldGoDown": {
+      "programmes": 3,
+      "whatWouldGoDown": {
+       "Pulling sets": 2,
+       "Easy gym visits": 1
+      }
+     },
+     "whenTheFirstDayIsRefused": {
+      "asked": 62,
+      "anotherDayOffered": 31,
+      "sameDayOfferedAgain": 0
+     }
+    },
+    "two hard": {
+     "programmes": 192,
+     "withLegWorkTheDayBeforeSparring": 192,
+     "legSetsTheDayBefore": 7848,
+     "offered": 114,
+     "offeredNothingLost": 114,
+     "offeredWithAStatedLoss": 0,
+     "clearsTheDayBeforeEveryWeek": 53,
+     "legSetsTheDayBeforeAfterOffers": 4770,
+     "workingSetsGained": 415,
+     "explosiveRepsGained": 1296,
+     "statedLosses": {},
+     "statedGains": {
+      "Trunk sets": 45,
+      "Neck sets": 32,
+      "Loaded squat-type sets": 50,
+      "Smaller-muscle sets": 41,
+      "Explosive reps": 12,
+      "Jump and throw practice sets": 4
+     },
+     "moves": {
+      "mon to sun": 114
+     },
+     "checks": {
+      "protectedWorkFell": 0,
+      "extraHardVisit": 0,
+      "quietDayLost": 0,
+      "rulesBroken": 0,
+      "lossNotStated": 0,
+      "statedNumbersWrong": 0,
+      "gainNotReal": 0,
+      "unknownBlocks": 0,
+      "placementWrong": 0,
+      "originalChanged": 0,
+      "exerciseFallNotStated": 0,
+      "statedSwapWrong": 0,
+      "exerciseVanishedFromAWeek": 0
+     },
+     "offersWithASwapBetweenExercises": 49,
+     "swapsStated": {
+      "CABLE WOODCHOP": 7,
+      "DEAD BUG": 38,
+      "SUITCASE CARRY": 4
+     },
+     "olderOffer": {
+      "offered": 0,
+      "newOfferAlso": 0,
+      "newOfferNot": 0
+     },
+     "ifTheDayAfterSparringWereAllowed": {
+      "offered": 134,
+      "legSetsTheDayBeforeAfterOffers": 4158
+     },
+     "leftOutBecauseSomethingWouldGoDown": {
+      "programmes": 24,
+      "whatWouldGoDown": {
+       "Pulling sets": 2,
+       "Easy gym visits": 22,
+       "Easy cardio minutes": 10,
+       "Mobility minutes": 10
+      }
+     },
+     "whenTheFirstDayIsRefused": {
+      "asked": 114,
+      "anotherDayOffered": 0,
+      "sameDayOfferedAgain": 0
+     }
+    },
+    "two hard + moderate": {
+     "programmes": 192,
+     "withLegWorkTheDayBeforeSparring": 192,
+     "legSetsTheDayBefore": 9252,
+     "offered": 178,
+     "offeredNothingLost": 178,
+     "offeredWithAStatedLoss": 0,
+     "clearsTheDayBeforeEveryWeek": 115,
+     "legSetsTheDayBeforeAfterOffers": 2700,
+     "workingSetsGained": 821,
+     "explosiveRepsGained": 1728,
+     "statedLosses": {},
+     "statedGains": {
+      "Trunk sets": 91,
+      "Neck sets": 54,
+      "Loaded squat-type sets": 83,
+      "Smaller-muscle sets": 79,
+      "Explosive reps": 32,
+      "Pulling sets": 10,
+      "Easy cardio minutes": 8
+     },
+     "moves": {
+      "mon to sun": 146,
+      "wed to sun": 32
+     },
+     "checks": {
+      "protectedWorkFell": 0,
+      "extraHardVisit": 0,
+      "quietDayLost": 0,
+      "rulesBroken": 0,
+      "lossNotStated": 0,
+      "statedNumbersWrong": 0,
+      "gainNotReal": 0,
+      "unknownBlocks": 0,
+      "placementWrong": 0,
+      "originalChanged": 0,
+      "exerciseFallNotStated": 0,
+      "statedSwapWrong": 0,
+      "exerciseVanishedFromAWeek": 0
+     },
+     "offersWithASwapBetweenExercises": 78,
+     "swapsStated": {
+      "CABLE WOODCHOP": 4,
+      "DEAD BUG": 71,
+      "SUITCASE CARRY": 3
+     },
+     "olderOffer": {
+      "offered": 115,
+      "newOfferAlso": 115,
+      "newOfferNot": 0
+     },
+     "ifTheDayAfterSparringWereAllowed": {
+      "offered": 185,
+      "legSetsTheDayBeforeAfterOffers": 2448
+     },
+     "leftOutBecauseSomethingWouldGoDown": {
+      "programmes": 2,
+      "whatWouldGoDown": {
+       "Pulling sets": 2
+      }
+     },
+     "whenTheFirstDayIsRefused": {
+      "asked": 178,
+      "anotherDayOffered": 0,
+      "sameDayOfferedAgain": 0
+     }
+    }
+   },
+   "total": {
+    "programmes": 576,
+    "withLegWorkTheDayBeforeSparring": 462,
+    "legSetsTheDayBefore": 18882,
+    "offered": 354,
+    "offeredNothingLost": 354,
+    "offeredWithAStatedLoss": 0,
+    "clearsTheDayBeforeEveryWeek": 230,
+    "legSetsTheDayBeforeAfterOffers": 7848,
+    "workingSetsGained": 1239,
+    "explosiveRepsGained": 4086,
+    "checksFailed": 0
+   }
+  },
+  "two gym days (576)": {
+   "programmes": 576,
+   "errors": 0,
+   "byCombat": {
+    "one hard": {
+     "programmes": 192,
+     "withLegWorkTheDayBeforeSparring": 96,
+     "legSetsTheDayBefore": 2952,
+     "offered": 49,
+     "offeredNothingLost": 49,
+     "offeredWithAStatedLoss": 0,
+     "clearsTheDayBeforeEveryWeek": 42,
+     "legSetsTheDayBeforeAfterOffers": 1728,
+     "workingSetsGained": 84,
+     "explosiveRepsGained": 540,
+     "statedLosses": {},
+     "statedGains": {
+      "Explosive reps": 10,
+      "Loaded squat-type sets": 11,
+      "Trunk sets": 11,
+      "Smaller-muscle sets": 6,
+      "Neck sets": 10
+     },
+     "moves": {
+      "fri to sun": 4,
+      "wed to sun": 18,
+      "wed to mon": 4,
+      "wed to sat": 20,
+      "fri to sat": 3
+     },
+     "checks": {
+      "protectedWorkFell": 0,
+      "extraHardVisit": 0,
+      "quietDayLost": 0,
+      "rulesBroken": 0,
+      "lossNotStated": 0,
+      "statedNumbersWrong": 0,
+      "gainNotReal": 0,
+      "unknownBlocks": 0,
+      "placementWrong": 0,
+      "originalChanged": 0,
+      "exerciseFallNotStated": 0,
+      "statedSwapWrong": 0,
+      "exerciseVanishedFromAWeek": 0
+     },
+     "offersWithASwapBetweenExercises": 25,
+     "swapsStated": {
+      "DEAD BUG": 25
+     },
+     "olderOffer": {
+      "offered": 0,
+      "newOfferAlso": 0,
+      "newOfferNot": 0
+     },
+     "ifTheDayAfterSparringWereAllowed": {
+      "offered": 84,
+      "legSetsTheDayBeforeAfterOffers": 666
+     },
+     "leftOutBecauseSomethingWouldGoDown": {
+      "programmes": 2,
+      "whatWouldGoDown": {
+       "Pulling sets": 2
+      }
+     },
+     "whenTheFirstDayIsRefused": {
+      "asked": 49,
+      "anotherDayOffered": 31,
+      "sameDayOfferedAgain": 0
+     }
+    },
+    "two hard": {
+     "programmes": 192,
+     "withLegWorkTheDayBeforeSparring": 192,
+     "legSetsTheDayBefore": 7380,
+     "offered": 78,
+     "offeredNothingLost": 78,
+     "offeredWithAStatedLoss": 0,
+     "clearsTheDayBeforeEveryWeek": 59,
+     "legSetsTheDayBeforeAfterOffers": 5040,
+     "workingSetsGained": 282,
+     "explosiveRepsGained": 1296,
+     "statedLosses": {},
+     "statedGains": {
+      "Trunk sets": 23,
+      "Neck sets": 14,
+      "Loaded squat-type sets": 28,
+      "Explosive reps": 18,
+      "Smaller-muscle sets": 20,
+      "Pulling sets": 2,
+      "Jump and throw practice sets": 4
+     },
+     "moves": {
+      "mon to sun": 22,
+      "mon to sat": 36,
+      "wed to sun": 20
+     },
+     "checks": {
+      "protectedWorkFell": 0,
+      "extraHardVisit": 0,
+      "quietDayLost": 0,
+      "rulesBroken": 0,
+      "lossNotStated": 0,
+      "statedNumbersWrong": 0,
+      "gainNotReal": 0,
+      "unknownBlocks": 0,
+      "placementWrong": 0,
+      "originalChanged": 0,
+      "exerciseFallNotStated": 0,
+      "statedSwapWrong": 0,
+      "exerciseVanishedFromAWeek": 0
+     },
+     "offersWithASwapBetweenExercises": 34,
+     "swapsStated": {
+      "DEAD BUG": 26,
+      "SUITCASE CARRY": 8
+     },
+     "olderOffer": {
+      "offered": 0,
+      "newOfferAlso": 0,
+      "newOfferNot": 0
+     },
+     "ifTheDayAfterSparringWereAllowed": {
+      "offered": 129,
+      "legSetsTheDayBeforeAfterOffers": 3546
+     },
+     "leftOutBecauseSomethingWouldGoDown": {
+      "programmes": 2,
+      "whatWouldGoDown": {
+       "Pulling sets": 2
+      }
+     },
+     "whenTheFirstDayIsRefused": {
+      "asked": 78,
+      "anotherDayOffered": 38,
+      "sameDayOfferedAgain": 0
+     }
+    },
+    "two hard + moderate": {
+     "programmes": 192,
+     "withLegWorkTheDayBeforeSparring": 192,
+     "legSetsTheDayBefore": 7380,
+     "offered": 148,
+     "offeredNothingLost": 148,
+     "offeredWithAStatedLoss": 0,
+     "clearsTheDayBeforeEveryWeek": 110,
+     "legSetsTheDayBeforeAfterOffers": 2916,
+     "workingSetsGained": 564,
+     "explosiveRepsGained": 3348,
+     "statedLosses": {},
+     "statedGains": {
+      "Trunk sets": 62,
+      "Neck sets": 28,
+      "Explosive reps": 50,
+      "Loaded squat-type sets": 54,
+      "Smaller-muscle sets": 44,
+      "Pulling sets": 6,
+      "Jump and throw practice sets": 8
+     },
+     "moves": {
+      "mon to sun": 112,
+      "wed to sun": 36
+     },
+     "checks": {
+      "protectedWorkFell": 0,
+      "extraHardVisit": 0,
+      "quietDayLost": 0,
+      "rulesBroken": 0,
+      "lossNotStated": 0,
+      "statedNumbersWrong": 0,
+      "gainNotReal": 0,
+      "unknownBlocks": 0,
+      "placementWrong": 0,
+      "originalChanged": 0,
+      "exerciseFallNotStated": 0,
+      "statedSwapWrong": 0,
+      "exerciseVanishedFromAWeek": 0
+     },
+     "offersWithASwapBetweenExercises": 68,
+     "swapsStated": {
+      "DEAD BUG": 52,
+      "SUITCASE CARRY": 16
+     },
+     "olderOffer": {
+      "offered": 70,
+      "newOfferAlso": 70,
+      "newOfferNot": 0
+     },
+     "ifTheDayAfterSparringWereAllowed": {
+      "offered": 160,
+      "legSetsTheDayBeforeAfterOffers": 2556
+     },
+     "leftOutBecauseSomethingWouldGoDown": {
+      "programmes": 4,
+      "whatWouldGoDown": {
+       "Pulling sets": 4
+      }
+     },
+     "whenTheFirstDayIsRefused": {
+      "asked": 148,
+      "anotherDayOffered": 0,
+      "sameDayOfferedAgain": 0
+     }
+    }
+   },
+   "total": {
+    "programmes": 576,
+    "withLegWorkTheDayBeforeSparring": 480,
+    "legSetsTheDayBefore": 17712,
+    "offered": 275,
+    "offeredNothingLost": 275,
+    "offeredWithAStatedLoss": 0,
+    "clearsTheDayBeforeEveryWeek": 211,
+    "legSetsTheDayBeforeAfterOffers": 9684,
+    "workingSetsGained": 930,
+    "explosiveRepsGained": 5184,
+    "checksFailed": 0
+   }
+  },
+  "congested fighters (768)": {
+   "programmes": 768,
+   "errors": 0,
+   "byCombat": {
+    "two hard, moderate, two light": {
+     "programmes": 192,
+     "withLegWorkTheDayBeforeSparring": 180,
+     "legSetsTheDayBefore": 7668,
+     "offered": 122,
+     "offeredNothingLost": 122,
+     "offeredWithAStatedLoss": 0,
+     "clearsTheDayBeforeEveryWeek": 70,
+     "legSetsTheDayBeforeAfterOffers": 3726,
+     "workingSetsGained": 630,
+     "explosiveRepsGained": 2322,
+     "statedLosses": {},
+     "statedGains": {
+      "Trunk sets": 64,
+      "Neck sets": 37,
+      "Loaded squat-type sets": 66,
+      "Smaller-muscle sets": 58,
+      "Explosive reps": 37,
+      "Pulling sets": 5,
+      "Jump and throw practice sets": 4
+     },
+     "moves": {
+      "mon to sun": 91,
+      "wed to sun": 23,
+      "fri to sun": 8
+     },
+     "checks": {
+      "protectedWorkFell": 0,
+      "extraHardVisit": 0,
+      "quietDayLost": 0,
+      "rulesBroken": 0,
+      "lossNotStated": 0,
+      "statedNumbersWrong": 0,
+      "gainNotReal": 0,
+      "unknownBlocks": 0,
+      "placementWrong": 0,
+      "originalChanged": 0,
+      "exerciseFallNotStated": 0,
+      "statedSwapWrong": 0,
+      "exerciseVanishedFromAWeek": 0
+     },
+     "offersWithASwapBetweenExercises": 65,
+     "swapsStated": {
+      "CABLE WOODCHOP": 4,
+      "DEAD BUG": 59,
+      "SUITCASE CARRY": 2
+     },
+     "olderOffer": {
+      "offered": 74,
+      "newOfferAlso": 71,
+      "newOfferNot": 3
+     },
+     "ifTheDayAfterSparringWereAllowed": {
+      "offered": 122,
+      "legSetsTheDayBeforeAfterOffers": 3726
+     },
+     "leftOutBecauseSomethingWouldGoDown": {
+      "programmes": 4,
+      "whatWouldGoDown": {
+       "Pulling sets": 4
+      }
+     },
+     "whenTheFirstDayIsRefused": {
+      "asked": 122,
+      "anotherDayOffered": 0,
+      "sameDayOfferedAgain": 0
+     }
+    },
+    "three hard": {
+     "programmes": 192,
+     "withLegWorkTheDayBeforeSparring": 48,
+     "legSetsTheDayBefore": 1476,
+     "offered": 0,
+     "offeredNothingLost": 0,
+     "offeredWithAStatedLoss": 0,
+     "clearsTheDayBeforeEveryWeek": 0,
+     "legSetsTheDayBeforeAfterOffers": 1476,
+     "workingSetsGained": 0,
+     "explosiveRepsGained": 0,
+     "statedLosses": {},
+     "statedGains": {},
+     "moves": {},
+     "checks": {
+      "protectedWorkFell": 0,
+      "extraHardVisit": 0,
+      "quietDayLost": 0,
+      "rulesBroken": 0,
+      "lossNotStated": 0,
+      "statedNumbersWrong": 0,
+      "gainNotReal": 0,
+      "unknownBlocks": 0,
+      "placementWrong": 0,
+      "originalChanged": 0,
+      "exerciseFallNotStated": 0,
+      "statedSwapWrong": 0,
+      "exerciseVanishedFromAWeek": 0
+     },
+     "offersWithASwapBetweenExercises": 0,
+     "swapsStated": {},
+     "olderOffer": {
+      "offered": 0,
+      "newOfferAlso": 0,
+      "newOfferNot": 0
+     },
+     "ifTheDayAfterSparringWereAllowed": {
+      "offered": 48,
+      "legSetsTheDayBeforeAfterOffers": 0
+     },
+     "leftOutBecauseSomethingWouldGoDown": {
+      "programmes": 0,
+      "whatWouldGoDown": {}
+     },
+     "whenTheFirstDayIsRefused": {
+      "asked": 0,
+      "anotherDayOffered": 0,
+      "sameDayOfferedAgain": 0
+     }
+    },
+    "hard Tue Thu Sat": {
+     "programmes": 192,
+     "withLegWorkTheDayBeforeSparring": 192,
+     "legSetsTheDayBefore": 12456,
+     "offered": 0,
+     "offeredNothingLost": 0,
+     "offeredWithAStatedLoss": 0,
+     "clearsTheDayBeforeEveryWeek": 0,
+     "legSetsTheDayBeforeAfterOffers": 12456,
+     "workingSetsGained": 0,
+     "explosiveRepsGained": 0,
+     "statedLosses": {},
+     "statedGains": {},
+     "moves": {},
+     "checks": {
+      "protectedWorkFell": 0,
+      "extraHardVisit": 0,
+      "quietDayLost": 0,
+      "rulesBroken": 0,
+      "lossNotStated": 0,
+      "statedNumbersWrong": 0,
+      "gainNotReal": 0,
+      "unknownBlocks": 0,
+      "placementWrong": 0,
+      "originalChanged": 0,
+      "exerciseFallNotStated": 0,
+      "statedSwapWrong": 0,
+      "exerciseVanishedFromAWeek": 0
+     },
+     "offersWithASwapBetweenExercises": 0,
+     "swapsStated": {},
+     "olderOffer": {
+      "offered": 0,
+      "newOfferAlso": 0,
+      "newOfferNot": 0
+     },
+     "ifTheDayAfterSparringWereAllowed": {
+      "offered": 84,
+      "legSetsTheDayBeforeAfterOffers": 10152
+     },
+     "leftOutBecauseSomethingWouldGoDown": {
+      "programmes": 0,
+      "whatWouldGoDown": {}
+     },
+     "whenTheFirstDayIsRefused": {
+      "asked": 0,
+      "anotherDayOffered": 0,
+      "sameDayOfferedAgain": 0
+     }
+    },
+    "two hard, two moderate": {
+     "programmes": 192,
+     "withLegWorkTheDayBeforeSparring": 192,
+     "legSetsTheDayBefore": 8064,
+     "offered": 129,
+     "offeredNothingLost": 129,
+     "offeredWithAStatedLoss": 0,
+     "clearsTheDayBeforeEveryWeek": 83,
+     "legSetsTheDayBeforeAfterOffers": 3672,
+     "workingSetsGained": 642,
+     "explosiveRepsGained": 3024,
+     "statedLosses": {},
+     "statedGains": {
+      "Trunk sets": 66,
+      "Neck sets": 39,
+      "Loaded squat-type sets": 68,
+      "Explosive reps": 50,
+      "Smaller-muscle sets": 60,
+      "Pulling sets": 5,
+      "Jump and throw practice sets": 4
+     },
+     "moves": {
+      "mon to sun": 81,
+      "wed to sun": 48
+     },
+     "checks": {
+      "protectedWorkFell": 0,
+      "extraHardVisit": 0,
+      "quietDayLost": 0,
+      "rulesBroken": 0,
+      "lossNotStated": 0,
+      "statedNumbersWrong": 0,
+      "gainNotReal": 0,
+      "unknownBlocks": 0,
+      "placementWrong": 0,
+      "originalChanged": 0,
+      "exerciseFallNotStated": 0,
+      "statedSwapWrong": 0,
+      "exerciseVanishedFromAWeek": 0
+     },
+     "offersWithASwapBetweenExercises": 67,
+     "swapsStated": {
+      "CABLE WOODCHOP": 4,
+      "DEAD BUG": 61,
+      "SUITCASE CARRY": 2
+     },
+     "olderOffer": {
+      "offered": 80,
+      "newOfferAlso": 80,
+      "newOfferNot": 0
+     },
+     "ifTheDayAfterSparringWereAllowed": {
+      "offered": 129,
+      "legSetsTheDayBeforeAfterOffers": 3672
+     },
+     "leftOutBecauseSomethingWouldGoDown": {
+      "programmes": 4,
+      "whatWouldGoDown": {
+       "Pulling sets": 4
+      }
+     },
+     "whenTheFirstDayIsRefused": {
+      "asked": 129,
+      "anotherDayOffered": 0,
+      "sameDayOfferedAgain": 0
+     }
+    }
+   },
+   "total": {
+    "programmes": 768,
+    "withLegWorkTheDayBeforeSparring": 612,
+    "legSetsTheDayBefore": 29664,
+    "offered": 251,
+    "offeredNothingLost": 251,
+    "offeredWithAStatedLoss": 0,
+    "clearsTheDayBeforeEveryWeek": 153,
+    "legSetsTheDayBeforeAfterOffers": 21330,
+    "workingSetsGained": 1272,
+    "explosiveRepsGained": 5346,
+    "checksFailed": 0
+   }
+  }
+ }
+}

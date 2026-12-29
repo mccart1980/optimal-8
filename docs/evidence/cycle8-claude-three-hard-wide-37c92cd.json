@@ -1,0 +1,96 @@
+{
+ "note": "Claude Cycle 8, F3(i), wide audit after ChatGPT's challenge. Every three-hard-day pattern with every three-gym-day layout. Measured only; not in the app.",
+ "source": "37c92cdf36bb18e1742cbbe25858c88695ccd071",
+ "calendars": 9800,
+ "failedToBuild": 0,
+ "changed": 56,
+ "changedWithNoDayAfterAHardDayWithAFreeDayAfter": 0,
+ "programmesWithMoreTrainingVisitsOnConsecutiveDays": 0,
+ "programmesWithMoreTrainingVisitsTheDayBeforeAHardDay": 0,
+ "programmesWithFewerTrainingVisitsBetweenTwoHardDays": 56,
+ "programmesWhereAVisitChangedKindOrEffort": 0,
+ "examples": [
+  {
+   "hardDays": "mon+wed+fri",
+   "gymDays": "tue+thu+sat",
+   "goal": "balanced",
+   "minutes": 30,
+   "theApp": "tue full-body-a (moderate), thu full-body-b (moderate), sat aerobic-base (easy)",
+   "underTheSwitch": "tue full-body-a (moderate), thu aerobic-base (easy), sat full-body-b (moderate)"
+  },
+  {
+   "hardDays": "mon+wed+fri",
+   "gymDays": "tue+thu+sat",
+   "goal": "balanced",
+   "minutes": 60,
+   "theApp": "tue full-body-a (moderate), thu full-body-b (moderate), sat aerobic-base (easy)",
+   "underTheSwitch": "tue full-body-a (moderate), thu aerobic-base (easy), sat full-body-b (moderate)"
+  },
+  {
+   "hardDays": "mon+wed+fri",
+   "gymDays": "tue+thu+sat",
+   "goal": "strength",
+   "minutes": 30,
+   "theApp": "tue full-body-a (moderate), thu full-body-b (moderate), sat aerobic-base (easy)",
+   "underTheSwitch": "tue full-body-a (moderate), thu aerobic-base (easy), sat full-body-b (moderate)"
+  }
+ ],
+ "forTheChangedProgrammesPerNormalWeek": {
+  "legSets": {
+   "theApp": 4.8,
+   "underTheSwitch": 4.8
+  },
+  "legSetsDayBeforeHard": {
+   "theApp": 4.8,
+   "underTheSwitch": 2.4
+  },
+  "legSetsBetweenTwoHardDays": {
+   "theApp": 3.4,
+   "underTheSwitch": 1
+  },
+  "legSetsAfterHardWithNextDayFree": {
+   "theApp": 0,
+   "underTheSwitch": 2.4
+  },
+  "pressSets": {
+   "theApp": 2.9,
+   "underTheSwitch": 2.9
+  },
+  "pullSets": {
+   "theApp": 2.9,
+   "underTheSwitch": 2.9
+  },
+  "trunkSets": {
+   "theApp": 2.8,
+   "underTheSwitch": 2.8
+  },
+  "allSets": {
+   "theApp": 13.3,
+   "underTheSwitch": 13.3
+  }
+ },
+ "weekByWeekProofForTheChangedProgrammes": {
+  "weeks": 672,
+  "visits": 2016,
+  "setsAddedInAWeek": {
+   "0": 672
+  },
+  "explosiveRepsInANormalWeek": {
+   "0": 504
+  },
+  "jumpsAddedOnACombatDay": 0,
+  "visitsOverTheirTime": 0,
+  "hardGymVisitsOnOrNextToAHardCombatDay": 0,
+  "explosiveWorkOnOrNextToAHardCombatDay": 0,
+  "heavyLowRepBlocks": 0,
+  "loadedLiftingOnAHardCombatDay": 0,
+  "weeksWithLess": {},
+  "weeksWithADifferentNumberOfEasyVisits": 0,
+  "weeksWithMoreTrainingVisitsOnConsecutiveDays": 0,
+  "easierVersionMissing": 0,
+  "easierVersionFailsToBuild": 0,
+  "easierVersionAsksForMoreSets": 0,
+  "easierVersionOverTime": 0,
+  "easierVersionKeepsExplosiveWork": 0
+ }
+}

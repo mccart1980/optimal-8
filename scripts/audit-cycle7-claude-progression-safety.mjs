@@ -373,7 +373,11 @@ function cleanRecord(ledger,day,date,planned){
  return null;
 }
 function run(raw,seed,who){
- const rnd=rng(seed),pick=a=>a[Math.floor(rnd()*a.length)];
+ const main=rng(seed),side=rng(seed+7777777);let rnd=main;const pick=a=>a[Math.floor(rnd()*a.length)];
+ // ALIGN_DRAWS=1 also keeps explosive blocks off the main run of draws: they take theirs from a second run, and a stop
+ // is placed among the other blocks. A tree that adds an explosive block to a visit (the Cycle 8 allowance) then meets
+ // exactly the same missed days, amber days, stops and lifting choices as a tree without it.
+ const explosiveBlock=b=>ALIGN_DRAWS&&b.kind==='power';
  const persona0={skip:pick([0,0.08,0.2]),amber:pick([0.05,0.15,0.3]),red:pick([0,0.05,0.1]),stop:pick([0,0.04,0.1]),obey:pick([0.5,0.8,1]),sloppy:pick([0,0.08,0.2]),strong:pick([0,1,2,3]),changePlan:rnd()<0.3?10+Math.floor(rnd()*45):-1,fixed:rnd()<0.25};
  // --ordinary. An ordinary athlete: misses one session in ten, has one amber day in ten and a red day one time in
  // fifty, stops one session in a hundred, does what the app says nine times in ten and otherwise repeats last time,
@@ -390,8 +394,9 @@ function run(raw,seed,who){
   if(rnd()<persona.skip){T.missed++;continue;}
   const r0=rnd(),readiness=r0<persona.red?'R':r0<persona.red+persona.amber?'Y':'G';if(readiness!=='G')T.amberOrRed++;
   let l;try{l=L.beginAdaptiveSession(ledger,date,{today:date,readiness,cleared:true});}catch{continue;}
-  const rec=l.sessions[day.session.id],stopAt=rnd()<persona.stop?Math.floor(rnd()*rec.dose.blocks.length):-1;let stopped=false;
+  const rec=l.sessions[day.session.id],stoppable=rec.dose.blocks.map((b,i)=>i).filter(i=>!explosiveBlock(rec.dose.blocks[i])),stopAt=rnd()<persona.stop?(stoppable[Math.floor(rnd()*stoppable.length)]??-1):-1;let stopped=false;
   for(const [bi,b] of rec.dose.blocks.entries()){
+   rnd=explosiveBlock(b)?side:main;
    if(bi===stopAt){l=L.stopAdaptiveSession(l,rec.id,pick(['pain','illness','fatigue','time','other']));stopped=true;T.stopped++;break;}
    if(b.intervals){for(let i=0;i<b.intervals.count;i++)l=L.logAdaptiveInterval(l,rec.id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true});continue;}
    if(!b.sets){l=L.logAdaptiveBlock(l,rec.id,{exerciseId:b.id,seconds:Math.max(60,(b.minutes||1)*60),completed:true});continue;}
@@ -452,6 +457,7 @@ function run(raw,seed,who){
    // TRACE_FILE=<path>: one line for every loaded lift the athlete does, to find where two trees first part. Diagnostic only.
    if(TRACE&&loaded&&planned)TRACE.push([who,b.id,date,day.session.phase,b.sets+'x'+b.reps.join('-'),readiness,s?.kind??('silent:'+(advice?.context??'')),s?.kg??'',s?.targetReps??'',follow?'followed':'own',w,reps,stopAt>bi?'session stopped later':''].join('\t'));
   }
+  rnd=main;
   if(!stopped){try{l=L.completeAdaptiveSession(l,rec.id);}catch{}}
   ledger=l;
  }

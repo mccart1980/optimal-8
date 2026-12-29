@@ -7,9 +7,9 @@ import {expect,it} from 'vitest';
 import {createAdaptivePrescription,doseForReadiness,liftMoveEffects} from './adaptive-prescription-core.js';
 import {allocateTrainingWeek,normalizeSchedule,WEEKDAYS} from './adaptive-schedule.js';
 import {liftAfterHardDayOffer} from './adaptive-availability-option.js';
-import {appendAdaptivePlan,adaptiveDay} from './adaptive-ledger.js';
+import {appendAdaptivePlan,adaptiveDay,beginAdaptiveSession} from './adaptive-ledger.js';
 import {emptyAdaptiveLedger} from './adaptive-plan-identity.js';
-import {validateAdaptiveLedger} from './adaptive-backup-schema.js';
+import {validateAdaptiveLedger,validateAdaptiveBackup} from './adaptive-backup-schema.js';
 
 const full=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
 const dumbbells=['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready'];
@@ -160,10 +160,15 @@ it('stays as the athlete confirmed it: saved, reopened and checked, the week is 
  // the week the athlete is shown comes from the saved programme: Friday is the easy visit, Sunday the lifting
  expect(adaptiveDay(reopened,'2027-01-01').session.stress).toBe('easy');
  expect(adaptiveDay(reopened,'2027-01-03').session.stress).not.toBe('easy');
- // a new programme later, this time without the move, leaves the first one exactly as it was
+ // a backup that holds it is accepted and gives the same programme back
+ expect(validateAdaptiveBackup({schema:1,revision:1,ledger:JSON.parse(JSON.stringify(first))}).ledger.plans[0]).toEqual(saved);
+ // the athlete trains on it: Wednesday's workout is started from the saved programme
+ const trained=beginAdaptiveSession(reopened,'2026-12-30',{today:'2026-12-30',readiness:'G',cleared:true}),records=JSON.stringify(trained.sessions);
+ expect(Object.values(trained.sessions)).toHaveLength(1);
+ // a new programme later, this time without the move, leaves the first one and its workout record exactly as they were
  const before=JSON.stringify(reopened.plans[0]);
- const second=appendAdaptivePlan(reopened,{...base,version:2,start:'2027-01-25'},{today:'2027-01-04',confirmed:true});
- expect(JSON.stringify(second.plans[0])).toBe(before);
+ const second=appendAdaptivePlan(trained,{...base,version:2,start:'2027-01-25'},{today:'2027-01-04',confirmed:true});
+ expect(JSON.stringify(second.plans[0])).toBe(before);expect(JSON.stringify(second.sessions)).toBe(records);
  expect(second.plans[1].profile.liftAfterHardDay).toBeUndefined();
  expect(layout(second.plans[1])).toEqual(['wed training','fri training','sun easy']);
  // dates before the new programme starts still come from the first one

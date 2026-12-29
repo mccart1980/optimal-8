@@ -1,0 +1,495 @@
+{
+ "note": "Claude Cycle 8 weekly-content count. Invented programmes. No programme is changed by this script.",
+ "source": "37c92cdf36bb18e1742cbbe25858c88695ccd071",
+ "compareOnlySwitches": "none: this is what the app builds",
+ "failedToBuild": 0,
+ "headline": {
+  "fighterProgrammes": 1344,
+  "withALegalDayForExplosiveWork": 864,
+  "ofThoseExplosiveEveryNormalWeek": 396,
+  "ofThoseNoExplosiveWorkAtAll": 468,
+  "withNoLegalDay": 480,
+  "ofThoseWithAnyExplosiveWork": 0,
+  "fullKitWithTwoOrMorePullSlots": 471,
+  "ofThoseWithVerticalPulling": 159,
+  "noCombatWithNoVerticalPulling": 150
+ },
+ "comparedWith": {
+  "earlierSource": "90f2062660863e7717c9dcfbc84f0157febc6822",
+  "earlierSwitches": "none: this is what the app builds",
+  "programmesCompared": 1536,
+  "wentDown": "nothing, in any programme",
+  "wentUp": {
+   "verticalPullSets": {
+    "programmes": 162,
+    "totalPerNormalWeek": 324
+   },
+   "explosiveReps": {
+    "programmes": 70,
+    "totalPerNormalWeek": 384
+   },
+   "allSets": {
+    "programmes": 70,
+    "totalPerNormalWeek": 128.3
+   }
+  }
+ },
+ "cohorts": {
+  "no combat": {
+   "programmes": 192,
+   "perNormalWeek": {
+    "gymVisits": 4.3,
+    "easyVisits": 1.1,
+    "loadedLegSets": 9.8,
+    "legSetsTheDayBeforeHard": 0,
+    "legSetsTheDayAfterHard": 0,
+    "legSetsSameDayAsHard": 0,
+    "pressSets": 5.8,
+    "pullingSets": 6.2,
+    "verticalPullingSets": 0.5,
+    "explosiveReps": 8.9,
+    "techniqueOnlySets": 0.3,
+    "heavyLowRepSets": 0.6,
+    "smallerMuscleSets": 0.1,
+    "trunkSets": 4.4,
+    "neckSets": 0,
+    "conditioningMinutes": 64.6,
+    "allSets": 29.1
+   },
+   "explosive": {
+    "anyInANormalWeek": 60,
+    "everyNormalWeek": 60,
+    "never": 132,
+    "programmesWithALegalDay": 192,
+    "ofThoseEveryNormalWeek": 60,
+    "ofThoseNever": 132,
+    "programmesWithNoLegalDay": 0,
+    "everyNormalWeekByGoal": {
+     "balanced": "12 of 48",
+     "strength": "0 of 48",
+     "power": "48 of 48",
+     "engine": "0 of 48"
+    }
+   },
+   "pulling": {
+    "noPullingAtAll": 0,
+    "under4SetsAWeek": 35,
+    "anyVerticalPulling": 42,
+    "fullKitWithTwoOrMorePullSlots": 76,
+    "ofThoseWithVerticalPulling": 42
+   },
+   "legs": {
+    "noLoadedLegWork": 0,
+    "under4SetsAWeek": 2,
+    "under6SetsAWeek": 17
+   },
+   "visits": {
+    "everyVisitEasy": 0,
+    "halfOrMoreEasy": 8
+   },
+   "threeHardDaySlots": {
+    "aDayAfterHardWithTheNextDayFree": 0,
+    "everyGymDayIsAHardDay": 0
+   }
+  },
+  "one hard day": {
+   "programmes": 192,
+   "perNormalWeek": {
+    "gymVisits": 4.3,
+    "easyVisits": 1.3,
+    "loadedLegSets": 9.7,
+    "legSetsTheDayBeforeHard": 1,
+    "legSetsTheDayAfterHard": 0.3,
+    "legSetsSameDayAsHard": 0,
+    "pressSets": 5.5,
+    "pullingSets": 6,
+    "verticalPullingSets": 0.5,
+    "explosiveReps": 8.9,
+    "techniqueOnlySets": 0.3,
+    "heavyLowRepSets": 0.2,
+    "smallerMuscleSets": 0.5,
+    "trunkSets": 5.1,
+    "neckSets": 0.5,
+    "conditioningMinutes": 48.4,
+    "allSets": 30
+   },
+   "explosive": {
+    "anyInANormalWeek": 104,
+    "everyNormalWeek": 104,
+    "never": 88,
+    "programmesWithALegalDay": 192,
+    "ofThoseEveryNormalWeek": 104,
+    "ofThoseNever": 88,
+    "programmesWithNoLegalDay": 0,
+    "everyNormalWeekByGoal": {
+     "balanced": "32 of 48",
+     "strength": "24 of 48",
+     "power": "48 of 48",
+     "engine": "0 of 48"
+    }
+   },
+   "pulling": {
+    "noPullingAtAll": 0,
+    "under4SetsAWeek": 15,
+    "anyVerticalPulling": 45,
+    "fullKitWithTwoOrMorePullSlots": 87,
+    "ofThoseWithVerticalPulling": 45
+   },
+   "legs": {
+    "noLoadedLegWork": 0,
+    "under4SetsAWeek": 2,
+    "under6SetsAWeek": 14
+   },
+   "visits": {
+    "everyVisitEasy": 0,
+    "halfOrMoreEasy": 36
+   },
+   "threeHardDaySlots": {
+    "aDayAfterHardWithTheNextDayFree": 0,
+    "everyGymDayIsAHardDay": 0
+   }
+  },
+  "two hard days": {
+   "programmes": 192,
+   "perNormalWeek": {
+    "gymVisits": 4.3,
+    "easyVisits": 1.6,
+    "loadedLegSets": 8.6,
+    "legSetsTheDayBeforeHard": 4.5,
+    "legSetsTheDayAfterHard": 1.6,
+    "legSetsSameDayAsHard": 0,
+    "pressSets": 4.7,
+    "pullingSets": 5.2,
+    "verticalPullingSets": 0.4,
+    "explosiveReps": 6.2,
+    "techniqueOnlySets": 0.2,
+    "heavyLowRepSets": 0,
+    "smallerMuscleSets": 0.5,
+    "trunkSets": 4.9,
+    "neckSets": 0.3,
+    "conditioningMinutes": 45.3,
+    "allSets": 26
+   },
+   "explosive": {
+    "anyInANormalWeek": 102,
+    "everyNormalWeek": 102,
+    "never": 90,
+    "programmesWithALegalDay": 192,
+    "ofThoseEveryNormalWeek": 102,
+    "ofThoseNever": 90,
+    "programmesWithNoLegalDay": 0,
+    "everyNormalWeekByGoal": {
+     "balanced": "24 of 48",
+     "strength": "24 of 48",
+     "power": "48 of 48",
+     "engine": "6 of 48"
+    }
+   },
+   "pulling": {
+    "noPullingAtAll": 0,
+    "under4SetsAWeek": 26,
+    "anyVerticalPulling": 42,
+    "fullKitWithTwoOrMorePullSlots": 78,
+    "ofThoseWithVerticalPulling": 42
+   },
+   "legs": {
+    "noLoadedLegWork": 0,
+    "under4SetsAWeek": 4,
+    "under6SetsAWeek": 29
+   },
+   "visits": {
+    "everyVisitEasy": 0,
+    "halfOrMoreEasy": 72
+   },
+   "threeHardDaySlots": {
+    "aDayAfterHardWithTheNextDayFree": 0,
+    "everyGymDayIsAHardDay": 0
+   }
+  },
+  "two hard + one moderate": {
+   "programmes": 192,
+   "perNormalWeek": {
+    "gymVisits": 4.3,
+    "easyVisits": 1.5,
+    "loadedLegSets": 8.6,
+    "legSetsTheDayBeforeHard": 5.4,
+    "legSetsTheDayAfterHard": 2.3,
+    "legSetsSameDayAsHard": 0,
+    "pressSets": 4.7,
+    "pullingSets": 4.9,
+    "verticalPullingSets": 0.3,
+    "explosiveReps": 6.6,
+    "techniqueOnlySets": 0.1,
+    "heavyLowRepSets": 0,
+    "smallerMuscleSets": 0.6,
+    "trunkSets": 4.8,
+    "neckSets": 0.3,
+    "conditioningMinutes": 45.5,
+    "allSets": 25.7
+   },
+   "explosive": {
+    "anyInANormalWeek": 84,
+    "everyNormalWeek": 84,
+    "never": 108,
+    "programmesWithALegalDay": 192,
+    "ofThoseEveryNormalWeek": 84,
+    "ofThoseNever": 108,
+    "programmesWithNoLegalDay": 0,
+    "everyNormalWeekByGoal": {
+     "balanced": "22 of 48",
+     "strength": "2 of 48",
+     "power": "48 of 48",
+     "engine": "12 of 48"
+    }
+   },
+   "pulling": {
+    "noPullingAtAll": 0,
+    "under4SetsAWeek": 24,
+    "anyVerticalPulling": 30,
+    "fullKitWithTwoOrMorePullSlots": 80,
+    "ofThoseWithVerticalPulling": 30
+   },
+   "legs": {
+    "noLoadedLegWork": 0,
+    "under4SetsAWeek": 4,
+    "under6SetsAWeek": 24
+   },
+   "visits": {
+    "everyVisitEasy": 0,
+    "halfOrMoreEasy": 60
+   },
+   "threeHardDaySlots": {
+    "aDayAfterHardWithTheNextDayFree": 0,
+    "everyGymDayIsAHardDay": 0
+   }
+  },
+  "two hard, moderate, two light": {
+   "programmes": 192,
+   "perNormalWeek": {
+    "gymVisits": 3.3,
+    "easyVisits": 1,
+    "loadedLegSets": 7.6,
+    "legSetsTheDayBeforeHard": 4.4,
+    "legSetsTheDayAfterHard": 2.6,
+    "legSetsSameDayAsHard": 0,
+    "pressSets": 4.1,
+    "pullingSets": 4.1,
+    "verticalPullingSets": 0.2,
+    "explosiveReps": 3.6,
+    "techniqueOnlySets": 0.1,
+    "heavyLowRepSets": 0,
+    "smallerMuscleSets": 0.5,
+    "trunkSets": 4.1,
+    "neckSets": 0.2,
+    "conditioningMinutes": 48.3,
+    "allSets": 21.8
+   },
+   "explosive": {
+    "anyInANormalWeek": 58,
+    "everyNormalWeek": 58,
+    "never": 134,
+    "programmesWithALegalDay": 144,
+    "ofThoseEveryNormalWeek": 58,
+    "ofThoseNever": 86,
+    "programmesWithNoLegalDay": 48,
+    "everyNormalWeekByGoal": {
+     "balanced": "12 of 48",
+     "strength": "10 of 48",
+     "power": "36 of 48",
+     "engine": "0 of 48"
+    }
+   },
+   "pulling": {
+    "noPullingAtAll": 0,
+    "under4SetsAWeek": 32,
+    "anyVerticalPulling": 15,
+    "fullKitWithTwoOrMorePullSlots": 74,
+    "ofThoseWithVerticalPulling": 15
+   },
+   "legs": {
+    "noLoadedLegWork": 0,
+    "under4SetsAWeek": 4,
+    "under6SetsAWeek": 36
+   },
+   "visits": {
+    "everyVisitEasy": 0,
+    "halfOrMoreEasy": 0
+   },
+   "threeHardDaySlots": {
+    "aDayAfterHardWithTheNextDayFree": 48,
+    "everyGymDayIsAHardDay": 0
+   }
+  },
+  "two hard, two moderate": {
+   "programmes": 192,
+   "perNormalWeek": {
+    "gymVisits": 3.3,
+    "easyVisits": 1.1,
+    "loadedLegSets": 7.5,
+    "legSetsTheDayBeforeHard": 4.7,
+    "legSetsTheDayAfterHard": 3.3,
+    "legSetsSameDayAsHard": 0,
+    "pressSets": 4,
+    "pullingSets": 4.1,
+    "verticalPullingSets": 0.2,
+    "explosiveReps": 3.3,
+    "techniqueOnlySets": 0.1,
+    "heavyLowRepSets": 0,
+    "smallerMuscleSets": 0.4,
+    "trunkSets": 4.1,
+    "neckSets": 0.2,
+    "conditioningMinutes": 48.3,
+    "allSets": 21.4
+   },
+   "explosive": {
+    "anyInANormalWeek": 48,
+    "everyNormalWeek": 48,
+    "never": 144,
+    "programmesWithALegalDay": 144,
+    "ofThoseEveryNormalWeek": 48,
+    "ofThoseNever": 96,
+    "programmesWithNoLegalDay": 48,
+    "everyNormalWeekByGoal": {
+     "balanced": "4 of 48",
+     "strength": "8 of 48",
+     "power": "36 of 48",
+     "engine": "0 of 48"
+    }
+   },
+   "pulling": {
+    "noPullingAtAll": 0,
+    "under4SetsAWeek": 32,
+    "anyVerticalPulling": 15,
+    "fullKitWithTwoOrMorePullSlots": 74,
+    "ofThoseWithVerticalPulling": 15
+   },
+   "legs": {
+    "noLoadedLegWork": 0,
+    "under4SetsAWeek": 4,
+    "under6SetsAWeek": 38
+   },
+   "visits": {
+    "everyVisitEasy": 0,
+    "halfOrMoreEasy": 12
+   },
+   "threeHardDaySlots": {
+    "aDayAfterHardWithTheNextDayFree": 48,
+    "everyGymDayIsAHardDay": 0
+   }
+  },
+  "three hard (Mon Wed Fri)": {
+   "programmes": 192,
+   "perNormalWeek": {
+    "gymVisits": 3.3,
+    "easyVisits": 2.5,
+    "loadedLegSets": 2.6,
+    "legSetsTheDayBeforeHard": 0.9,
+    "legSetsTheDayAfterHard": 1.7,
+    "legSetsSameDayAsHard": 0,
+    "pressSets": 1.4,
+    "pullingSets": 1.5,
+    "verticalPullingSets": 0,
+    "explosiveReps": 0,
+    "techniqueOnlySets": 0,
+    "heavyLowRepSets": 0,
+    "smallerMuscleSets": 0,
+    "trunkSets": 1.3,
+    "neckSets": 0,
+    "conditioningMinutes": 42.3,
+    "allSets": 6.7
+   },
+   "explosive": {
+    "anyInANormalWeek": 0,
+    "everyNormalWeek": 0,
+    "never": 192,
+    "programmesWithALegalDay": 0,
+    "ofThoseEveryNormalWeek": 0,
+    "ofThoseNever": 0,
+    "programmesWithNoLegalDay": 192,
+    "everyNormalWeekByGoal": {
+     "balanced": "0 of 48",
+     "strength": "0 of 48",
+     "power": "0 of 48",
+     "engine": "0 of 48"
+    }
+   },
+   "pulling": {
+    "noPullingAtAll": 48,
+    "under4SetsAWeek": 192,
+    "anyVerticalPulling": 0,
+    "fullKitWithTwoOrMorePullSlots": 0,
+    "ofThoseWithVerticalPulling": 0
+   },
+   "legs": {
+    "noLoadedLegWork": 48,
+    "under4SetsAWeek": 96,
+    "under6SetsAWeek": 192
+   },
+   "visits": {
+    "everyVisitEasy": 48,
+    "halfOrMoreEasy": 192
+   },
+   "threeHardDaySlots": {
+    "aDayAfterHardWithTheNextDayFree": 96,
+    "everyGymDayIsAHardDay": 48
+   }
+  },
+  "three hard (Tue Thu Sat)": {
+   "programmes": 192,
+   "perNormalWeek": {
+    "gymVisits": 3.3,
+    "easyVisits": 1.1,
+    "loadedLegSets": 7.2,
+    "legSetsTheDayBeforeHard": 7.2,
+    "legSetsTheDayAfterHard": 4.6,
+    "legSetsSameDayAsHard": 0,
+    "pressSets": 4,
+    "pullingSets": 4.2,
+    "verticalPullingSets": 0.1,
+    "explosiveReps": 0,
+    "techniqueOnlySets": 0,
+    "heavyLowRepSets": 0,
+    "smallerMuscleSets": 0,
+    "trunkSets": 3.9,
+    "neckSets": 0,
+    "conditioningMinutes": 40.1,
+    "allSets": 19.3
+   },
+   "explosive": {
+    "anyInANormalWeek": 0,
+    "everyNormalWeek": 0,
+    "never": 192,
+    "programmesWithALegalDay": 0,
+    "ofThoseEveryNormalWeek": 0,
+    "ofThoseNever": 0,
+    "programmesWithNoLegalDay": 192,
+    "everyNormalWeekByGoal": {
+     "balanced": "0 of 48",
+     "strength": "0 of 48",
+     "power": "0 of 48",
+     "engine": "0 of 48"
+    }
+   },
+   "pulling": {
+    "noPullingAtAll": 0,
+    "under4SetsAWeek": 24,
+    "anyVerticalPulling": 12,
+    "fullKitWithTwoOrMorePullSlots": 78,
+    "ofThoseWithVerticalPulling": 12
+   },
+   "legs": {
+    "noLoadedLegWork": 0,
+    "under4SetsAWeek": 0,
+    "under6SetsAWeek": 38
+   },
+   "visits": {
+    "everyVisitEasy": 0,
+    "halfOrMoreEasy": 12
+   },
+   "threeHardDaySlots": {
+    "aDayAfterHardWithTheNextDayFree": 48,
+    "everyGymDayIsAHardDay": 0
+   }
+  }
+ }
+}

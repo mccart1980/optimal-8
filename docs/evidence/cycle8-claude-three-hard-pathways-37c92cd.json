@@ -1,0 +1,231 @@
+{
+ "note": "Claude Cycle 8, F3. Three hard combat days a week: three pathways, measured only. None is in the app; each needs the owner's decision. Per normal week, averaged over the programmes named.",
+ "source": "37c92cdf36bb18e1742cbbe25858c88695ccd071",
+ "threeHardDayPathways": {
+  "three hard (Mon Wed Fri)": {
+   "programmes": 192,
+   "asBuilt": {
+    "easyVisits": 2.5,
+    "legSets": 2.6,
+    "legSetsDayBeforeHard": 0.9,
+    "legSetsDayAfterHard": 1.7,
+    "legSetsSameDayAsHard": 0,
+    "legSetsBetweenTwoHardDays": 0,
+    "legSetsAfterHardWithNextDayFree": 1.7,
+    "pressSets": 1.4,
+    "pullSets": 1.5,
+    "trunkSets": 1.3,
+    "explosiveReps": 0,
+    "explosiveRepsDayBeforeHard": 0,
+    "explosiveRepsDayAfterHard": 0,
+    "allSets": 6.7,
+    "noLoadedLegWork": 48,
+    "everyVisitEasy": 48,
+    "explosive": {
+     "everyNormalWeek": 0,
+     "someWeeks": 0,
+     "never": 192
+    }
+   },
+   "pathway i: lift the day after the last hard day": {
+    "howMeasured": "the builder lays out and rebuilds every week under its measuring switch",
+    "programmesWithThatDay": 96,
+    "alreadyLiftThere": 96,
+    "wouldChange": 0,
+    "changedWithoutThatDay": 0,
+    "forThoseThatChange": {
+     "before": null,
+     "after": null,
+     "afterWhenTheTwoVisitsAreExchangedByHand": null
+    },
+    "lowerAfterPerNormalWeek": null,
+    "weekByWeekProof": null
+   },
+   "pathway ii: six throws next to a hard day": "not approved and not in the app: its measuring switch was removed. Evidence: docs/evidence/cycle8-claude-three-hard-pathways-3fb3326.json",
+   "pathway iii: lift after sparring on the same day": {
+    "programmesWithEveryGymDayOnAHardDay": 48,
+    "forThose": {
+     "before": {
+      "easyVisits": 3,
+      "legSets": 0,
+      "legSetsDayBeforeHard": 0,
+      "legSetsDayAfterHard": 0,
+      "legSetsSameDayAsHard": 0,
+      "legSetsBetweenTwoHardDays": 0,
+      "legSetsAfterHardWithNextDayFree": 0,
+      "pressSets": 0,
+      "pullSets": 0,
+      "trunkSets": 0,
+      "explosiveReps": 0,
+      "explosiveRepsDayBeforeHard": 0,
+      "explosiveRepsDayAfterHard": 0,
+      "allSets": 0
+     },
+     "after": {
+      "easyVisits": 2,
+      "legSets": 3.4,
+      "legSetsDayBeforeHard": 0,
+      "legSetsDayAfterHard": 0,
+      "legSetsSameDayAsHard": 3.4,
+      "legSetsBetweenTwoHardDays": 0,
+      "legSetsAfterHardWithNextDayFree": 0,
+      "pressSets": 1.8,
+      "pullSets": 2,
+      "trunkSets": 1.8,
+      "explosiveReps": 0,
+      "explosiveRepsDayBeforeHard": 0,
+      "explosiveRepsDayAfterHard": 0,
+      "allSets": 9
+     }
+    },
+    "lowerAfter": {
+     "conditioningMinutes": 40
+    }
+   }
+  },
+  "three hard (Tue Thu Sat)": {
+   "programmes": 192,
+   "asBuilt": {
+    "easyVisits": 1.1,
+    "legSets": 7.2,
+    "legSetsDayBeforeHard": 7.2,
+    "legSetsDayAfterHard": 4.6,
+    "legSetsSameDayAsHard": 0,
+    "legSetsBetweenTwoHardDays": 4.6,
+    "legSetsAfterHardWithNextDayFree": 0,
+    "pressSets": 4,
+    "pullSets": 4.2,
+    "trunkSets": 3.9,
+    "explosiveReps": 0,
+    "explosiveRepsDayBeforeHard": 0,
+    "explosiveRepsDayAfterHard": 0,
+    "allSets": 19.3,
+    "noLoadedLegWork": 0,
+    "everyVisitEasy": 0,
+    "explosive": {
+     "everyNormalWeek": 0,
+     "someWeeks": 0,
+     "never": 192
+    }
+   },
+   "pathway i: lift the day after the last hard day": {
+    "howMeasured": "the builder lays out and rebuilds every week under its measuring switch",
+    "programmesWithThatDay": 48,
+    "alreadyLiftThere": 0,
+    "wouldChange": 48,
+    "changedWithoutThatDay": 0,
+    "forThoseThatChange": {
+     "before": {
+      "easyVisits": 1,
+      "legSets": 6.8,
+      "legSetsDayBeforeHard": 6.8,
+      "legSetsDayAfterHard": 6.8,
+      "legSetsSameDayAsHard": 0,
+      "legSetsBetweenTwoHardDays": 6.8,
+      "legSetsAfterHardWithNextDayFree": 0,
+      "pressSets": 3.8,
+      "pullSets": 3.8,
+      "trunkSets": 3.5,
+      "explosiveReps": 0,
+      "explosiveRepsDayBeforeHard": 0,
+      "explosiveRepsDayAfterHard": 0,
+      "allSets": 17.9
+     },
+     "after": {
+      "easyVisits": 1,
+      "legSets": 6.8,
+      "legSetsDayBeforeHard": 3.4,
+      "legSetsDayAfterHard": 6.8,
+      "legSetsSameDayAsHard": 0,
+      "legSetsBetweenTwoHardDays": 3.4,
+      "legSetsAfterHardWithNextDayFree": 3.4,
+      "pressSets": 3.8,
+      "pullSets": 3.8,
+      "trunkSets": 3.5,
+      "explosiveReps": 0,
+      "explosiveRepsDayBeforeHard": 0,
+      "explosiveRepsDayAfterHard": 0,
+      "allSets": 17.9
+     },
+     "afterWhenTheTwoVisitsAreExchangedByHand": {
+      "easyVisits": 1,
+      "legSets": 6.8,
+      "legSetsDayBeforeHard": 3.4,
+      "legSetsDayAfterHard": 6.8,
+      "legSetsSameDayAsHard": 0,
+      "legSetsBetweenTwoHardDays": 3.4,
+      "legSetsAfterHardWithNextDayFree": 3.4,
+      "pressSets": 3.8,
+      "pullSets": 3.8,
+      "trunkSets": 3.5,
+      "explosiveReps": 0,
+      "explosiveRepsDayBeforeHard": 0,
+      "explosiveRepsDayAfterHard": 0,
+      "allSets": 17.9
+     }
+    },
+    "lowerAfterPerNormalWeek": "nothing, in any programme",
+    "weekByWeekProof": {
+     "note": "Every week of every changed programme, recovery weeks included. weeksWithLess counts weeks in which a main measure is below the same week of the app’s own calendar. The second block applies the same checks to the app’s own calendar for the same programmes.",
+     "builtUnderTheSwitch": {
+      "weeks": 576,
+      "visits": 1728,
+      "setsAddedInAWeek": {
+       "0": 576
+      },
+      "explosiveRepsInANormalWeek": {
+       "0": 432
+      },
+      "jumpsAddedOnACombatDay": 0,
+      "visitsOverTheirTime": 0,
+      "hardGymVisitsOnOrNextToAHardCombatDay": 0,
+      "explosiveWorkOnOrNextToAHardCombatDay": 0,
+      "heavyLowRepBlocks": 0,
+      "loadedLiftingOnAHardCombatDay": 0,
+      "weeksWithLess": {},
+      "weeksWithADifferentNumberOfEasyVisits": 0,
+      "weeksWithMoreTrainingVisitsOnConsecutiveDays": 0,
+      "easierVersionMissing": 0,
+      "easierVersionFailsToBuild": 0,
+      "easierVersionAsksForMoreSets": 0,
+      "easierVersionOverTime": 0,
+      "easierVersionKeepsExplosiveWork": 0
+     },
+     "theAppsOwnCalendar": {
+      "weeks": 576,
+      "visits": 1728,
+      "setsAddedInAWeek": {
+       "0": 576
+      },
+      "explosiveRepsInANormalWeek": {
+       "0": 432
+      },
+      "jumpsAddedOnACombatDay": 0,
+      "visitsOverTheirTime": 0,
+      "hardGymVisitsOnOrNextToAHardCombatDay": 0,
+      "explosiveWorkOnOrNextToAHardCombatDay": 0,
+      "heavyLowRepBlocks": 0,
+      "loadedLiftingOnAHardCombatDay": 0,
+      "weeksWithLess": {},
+      "weeksWithADifferentNumberOfEasyVisits": 0,
+      "weeksWithMoreTrainingVisitsOnConsecutiveDays": 0,
+      "easierVersionMissing": 0,
+      "easierVersionFailsToBuild": 0,
+      "easierVersionAsksForMoreSets": 0,
+      "easierVersionOverTime": 0,
+      "easierVersionKeepsExplosiveWork": 0
+     }
+    }
+   },
+   "pathway ii: six throws next to a hard day": "not approved and not in the app: its measuring switch was removed. Evidence: docs/evidence/cycle8-claude-three-hard-pathways-3fb3326.json",
+   "pathway iii: lift after sparring on the same day": {
+    "programmesWithEveryGymDayOnAHardDay": 0,
+    "forThose": {
+     "before": null,
+     "after": null
+    },
+    "lowerAfter": null
+   }
+  }
+ }
+}
