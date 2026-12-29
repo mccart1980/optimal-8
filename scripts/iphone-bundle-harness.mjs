@@ -5,6 +5,7 @@
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.mp3':'audio/mpeg','.mp4':'video/mp4','.webmanifest':'application/manifest+json'};
 export async function serve(dir,base='/'){
+ dir=path.resolve(dir);if(!fs.existsSync(path.join(dir,'index.html')))throw Error('Nothing built at '+dir);
  const server=http.createServer((q,r)=>{
   let p=decodeURIComponent(new URL(q.url,'http://x').pathname);
   if(base!=='/'&&!p.startsWith(base)){r.writeHead(404);return r.end();}
