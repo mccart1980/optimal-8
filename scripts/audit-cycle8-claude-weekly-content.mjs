@@ -21,6 +21,9 @@
 //
 //   node scripts/audit-cycle8-claude-weekly-content.mjs [out.json] [--rows]
 //   node scripts/audit-cycle8-claude-weekly-content.mjs [out.json] --three-hard-pathways     (see the end of this file)
+//   node scripts/audit-cycle8-claude-weekly-content.mjs [out.json] --three-hard-wide
+//        every three-hard-day pattern x every three-gym-day layout x four goals x 30 and 60 minutes (9,800 calendars),
+//        the app's own layout against the one built under liftAfterLastHardDay, with the week-by-week proof
 //   node scripts/audit-cycle8-claude-weekly-content.mjs [out.json] --compare <earlier out.json made with --rows>
 //        adds, programme by programme, every measure that went down or up against the earlier file
 //   ENGINE_ROOT=<checkout of another commit> node scripts/audit-cycle8-claude-weekly-content.mjs [out.json]
@@ -135,6 +138,35 @@ const proof=(raw,app,sw,P)=>{
 };
 const newProof=()=>({weeks:0,visits:0,setsAddedInAWeek:{},explosiveRepsInANormalWeek:{},jumpsAddedOnACombatDay:0,visitsOverTheirTime:0,hardGymVisitsOnOrNextToAHardCombatDay:0,explosiveWorkOnOrNextToAHardCombatDay:0,heavyLowRepBlocks:0,loadedLiftingOnAHardCombatDay:0,weeksWithLess:{},weeksWithADifferentNumberOfEasyVisits:0,weeksWithMoreTrainingVisitsOnConsecutiveDays:0,easierVersionMissing:0,easierVersionFailsToBuild:0,easierVersionAsksForMoreSets:0,easierVersionOverTime:0,easierVersionKeepsExplosiveWork:0});
 
+// ---- F3(i), wide. ChatGPT's wider audit found the first relocation switch moved visits it should not have. This mode
+// repeats that audit: 35 three-hard-day patterns x 35 three-gym-day layouts x 4 goals x 30 and 60 minutes. ----
+if(ARGS.includes('--three-hard-wide')){
+ const triples=[];for(let a=0;a<7;a++)for(let b=a+1;b<7;b++)for(let c=b+1;c<7;c++)triples.push([WEEKDAYS[a],WEEKDAYS[b],WEEKDAYS[c]]);
+ const prev=d=>WEEKDAYS[(idx(d)+6)%7],next=d=>WEEKDAYS[(idx(d)+1)%7];
+ const R={calendars:0,failedToBuild:0,changed:0,changedWithNoDayAfterAHardDayWithAFreeDayAfter:0,programmesWithMoreTrainingVisitsOnConsecutiveDays:0,programmesWithMoreTrainingVisitsTheDayBeforeAHardDay:0,programmesWithFewerTrainingVisitsBetweenTwoHardDays:0,programmesWhereAVisitChangedKindOrEffort:0,legSetsPerNormalWeek:{},examples:[]},P=newProof(),before=[],after=[];
+ for(const hardDays of triples)for(const days of triples)for(const priority of ['balanced','strength','power','engine'])for(const minutes of [30,60]){
+  const combat=Object.fromEntries(hardDays.map(d=>[d,'hard'])),raw={id:'weekly-content',version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority,experience:'some',equipment:KITS['full gym'],combat,combatMinutes:Object.fromEntries(hardDays.map(d=>[d,90])),kit:'full gym'};
+  R.calendars++;let app,sw;try{app=make(raw);sw=make(raw,{liftAfterLastHardDay:true});}catch{R.failedToBuild++;continue;}
+  if(layoutOf(app)===layoutOf(sw))continue;
+  R.changed++;
+  if(!days.some(d=>!hardDays.includes(d)&&hardDays.includes(prev(d))&&!hardDays.includes(next(d))))R.changedWithNoDayAfterAHardDayWithAFreeDayAfter++;
+  const tr=w=>w.sessions.filter(s=>s.stress!=='easy').map(s=>s.day),pairs=t=>t.filter(d=>t.includes(next(d))).length,between=t=>t.filter(d=>hardDays.includes(prev(d))&&hardDays.includes(next(d))).length,dayBefore=t=>t.filter(d=>hardDays.includes(next(d))).length,shape=w=>w.sessions.map(s=>s.kind+'/'+s.stress).sort().join('|');
+  if(sw.weeks.some((w,i)=>pairs(tr(w))>pairs(tr(app.weeks[i]))))R.programmesWithMoreTrainingVisitsOnConsecutiveDays++;
+  if(sw.weeks.some((w,i)=>dayBefore(tr(w))>dayBefore(tr(app.weeks[i]))))R.programmesWithMoreTrainingVisitsTheDayBeforeAHardDay++;
+  if(sw.weeks.every((w,i)=>between(tr(w))<=between(tr(app.weeks[i])))&&sw.weeks.some((w,i)=>between(tr(w))<between(tr(app.weeks[i]))))R.programmesWithFewerTrainingVisitsBetweenTwoHardDays++;
+  if(sw.weeks.some((w,i)=>shape(w)!==shape(app.weeks[i])))R.programmesWhereAVisitChangedKindOrEffort++;
+  proof(raw,app,sw,P);before.push(measure(raw,app));after.push(measure(raw,sw));
+  if(R.examples.length<3)R.examples.push({hardDays:hardDays.join('+'),gymDays:days.join('+'),goal:priority,minutes,theApp:app.weeks[0].sessions.map(s=>s.day+' '+s.kind+' ('+s.stress+')').join(', '),underTheSwitch:sw.weeks[0].sessions.map(s=>s.day+' '+s.kind+' ('+s.stress+')').join(', ')});
+ }
+ const mean=(rows,k)=>rows.length?r1(add(rows,r=>r[k])/rows.length):null;
+ for(const k of ['legSets','legSetsDayBeforeHard','legSetsBetweenTwoHardDays','legSetsAfterHardWithNextDayFree','pressSets','pullSets','trunkSets','allSets'])R.legSetsPerNormalWeek[k]={theApp:mean(before,k),underTheSwitch:mean(after,k)};
+ const gitHead=(()=>{try{return execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();}catch{return null;}})();
+ const result={note:'Claude Cycle 8, F3(i), wide audit after ChatGPT\'s challenge. Every three-hard-day pattern with every three-gym-day layout. Measured only; not in the app.',source:gitHead,...R,forTheChangedProgrammesPerNormalWeek:R.legSetsPerNormalWeek,weekByWeekProofForTheChangedProgrammes:P};
+ delete result.legSetsPerNormalWeek;
+ if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
+ console.log(JSON.stringify(result,null,1));
+ process.exit(0);
+}
 // ---- F3: three hard combat days a week. Three pathways, each measured on its own. None is in the app. ----
 // (i)   Lifting on the day after the LAST hard day, when the day after that is free of hard combat, instead of on a day
 //       that sits between two hard days. The builder lays the calendar out itself under its measuring switch

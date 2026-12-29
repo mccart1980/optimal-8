@@ -41,3 +41,30 @@ it('measured only: changes nothing for an athlete with fewer than three hard day
  same({...base,days:['mon','wed','fri','sat']});
  same({...base,days:['mon','wed','sat'],combat:{mon:'hard',wed:'hard',fri:'hard'},combatMinutes:{mon:90,wed:90,fri:90}});
 });
+
+it('measured only: never moves a visit when the week has no such day, or when moving would put training visits on consecutive days',()=>{
+ const same=raw=>expect(createAdaptivePrescription(raw,SWITCH)).toEqual(createAdaptivePrescription(raw));
+ const three=(hard,days,extra={})=>({...base,days,combat:Object.fromEntries(hard.map(d=>[d,'hard'])),combatMinutes:Object.fromEntries(hard.map(d=>[d,90])),...extra});
+ // ChatGPT's wider audit: hard Monday, Tuesday and Thursday with gym on Wednesday, Friday and Saturday. Moving the
+ // lifting off Wednesday would put it on Friday and Saturday, back to back. The week stays as the app lays it out.
+ for(const minutes of [30,60])for(const priority of ['balanced','strength','power','engine'])same(three(['mon','tue','thu'],['wed','fri','sat'],{minutes,priority}));
+ // no gym day that follows a hard day with a free day after it
+ same(three(['mon','wed','fri'],['tue','thu','sun']));
+ // every such calendar, one goal: a moved week never has more training visits on consecutive days, a visit never changes
+ // kind or effort, and the lifting that moves always lands on a day after a hard day with no hard day after it
+ const next=d=>WEEKDAYS[(WEEKDAYS.indexOf(d)+1)%7],prev=d=>WEEKDAYS[(WEEKDAYS.indexOf(d)+6)%7];
+ const triples=[];for(let a=0;a<7;a++)for(let b=a+1;b<7;b++)for(let c=b+1;c<7;c++)triples.push([WEEKDAYS[a],WEEKDAYS[b],WEEKDAYS[c]]);
+ let moved=0;
+ for(const hard of triples)for(const days of triples){
+  const raw=three(hard,days),app=allocateTrainingWeek(raw),sw=allocateTrainingWeek(raw,SWITCH);
+  if(JSON.stringify(app.sessions)===JSON.stringify(sw.sessions))continue;
+  moved++;
+  const training=w=>w.sessions.filter(s=>s.stress!=='easy').map(s=>s.day),pairs=t=>t.filter(d=>t.includes(next(d))).length;
+  expect(pairs(training(sw))).toBeLessThanOrEqual(pairs(training(app)));
+  expect(sw.sessions.map(s=>s.kind+'/'+s.stress).sort()).toEqual(app.sessions.map(s=>s.kind+'/'+s.stress).sort());
+  const gained=training(sw).filter(d=>!training(app).includes(d));
+  expect(gained.length).toBeGreaterThan(0);
+  for(const d of gained){expect(hard.includes(d)).toBe(false);expect(hard.includes(prev(d))).toBe(true);expect(hard.includes(next(d))).toBe(false);}
+ }
+ expect(moved).toBe(7);
+});

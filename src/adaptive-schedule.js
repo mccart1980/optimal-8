@@ -125,15 +125,39 @@ function evaluate(p,assignment,measure=null){
   if(p.combat[x.day]==='moderate'&&x.stress==='hard')score+=7;
   if(x.stress==='moderate'&&hard.some(d=>adjacent(d,x.day)))score+=3;
   // Cycle 8, measuring only (liftAfterLastHardDay). For an athlete with three or more hard combat days, a training visit
-  // on a day that has a hard day on BOTH sides costs a little more than one with a hard day on one side only. Where the
-  // week offers both, the easy visit goes between the two hard days and the lifting goes to the day after the last one.
-  // The app never passes this; it waits for a joint decision and the owner's.
+  // on a day that has a hard day on BOTH sides costs a little more than one with a hard day on one side only. This only
+  // proposes a layout: relocationIsClean below decides whether it may replace the app's own.
   if(measure?.liftAfterLastHardDay&&hard.length>=3&&x.stress!=='easy'&&hard.includes(WEEKDAYS[(WEEKDAYS.indexOf(x.day)+6)%7])&&hard.includes(WEEKDAYS[(WEEKDAYS.indexOf(x.day)+1)%7]))score+=2;
  }
  if(p.priority==='power'){const power=adjusted.filter(x=>x.focus==='power'&&x.stress!=='easy');for(const x of power)for(const y of power)if(x.day<y.day&&adjacent(x.day,y.day))score+=35;}
  if(p.priority==='strength'){const lifting=adjusted.filter(x=>x.kind.startsWith('full-body')||x.kind==='strength-support');for(const x of lifting)for(const y of lifting)if(x.day<y.day&&adjacent(x.day,y.day))score+=x.stress==='hard'||y.stress==='hard'?12:3;}
  if(denseSportWeek(p)){const foundations=adjusted.filter(x=>x.kind.startsWith('full-body'));if(foundations.length===2&&adjacent(foundations[0].day,foundations[1].day))score+=20;}
  return {score,sessions:adjusted};
+}
+// Cycle 8, measuring only. The first version of liftAfterLastHardDay was a bare score penalty. ChatGPT's wider audit of
+// 9,800 calendars found it also moved visits in weeks with no such day (46) and put training visits on consecutive days
+// (132). A proposed layout now replaces the app's own only when ALL of this holds:
+//   - three or more hard combat days, and a gym day that follows a hard day and is itself followed by a day with no
+//     hard combat (the day the lifting is meant to move to);
+//   - the same visits as the app's week, only on other days (no visit changes kind or effort);
+//   - a training visit really moves onto that day, where the app had an easy visit;
+//   - fewer training visits between two hard days, and no more of them on the day before a hard day;
+//   - no more training visits on consecutive days, and no less time under the training visits.
+// Otherwise the week stays exactly as the app lays it out. The app never passes the switch.
+function relocationIsClean(p,app,alt){
+ const hard=hardCombat(p);if(hard.length<3)return false;
+ const prev=d=>WEEKDAYS[(WEEKDAYS.indexOf(d)+6)%7],next=d=>WEEKDAYS[(WEEKDAYS.indexOf(d)+1)%7];
+ const targets=p.days.filter(d=>!hard.includes(d)&&hard.includes(prev(d))&&!hard.includes(next(d)));
+ if(!targets.length)return false;
+ const training=w=>w.sessions.filter(x=>x.stress!=='easy'),on=(w,d)=>w.sessions.find(x=>x.day===d);
+ const shape=w=>w.sessions.map(x=>x.kind+'/'+x.stress).sort().join('|');
+ if(shape(app)!==shape(alt))return false;
+ if(!targets.some(d=>on(alt,d).stress!=='easy'&&on(app,d).stress==='easy'))return false;
+ const between=w=>training(w).filter(x=>hard.includes(prev(x.day))&&hard.includes(next(x.day))).length;
+ const before=w=>training(w).filter(x=>hard.includes(next(x.day))).length;
+ const consecutive=w=>{const t=training(w).map(x=>x.day);return t.filter(d=>t.includes(next(d))).length;};
+ const minutes=w=>training(w).reduce((n,x)=>n+p.minutes[x.day],0);
+ return between(alt)<between(app)&&before(alt)<=before(app)&&consecutive(alt)<=consecutive(app)&&minutes(alt)>=minutes(app);
 }
 export function allocateTrainingWeek(raw,measure=null){
  const p=normalizeSchedule(raw),gear=Array.isArray(raw.equipment)?raw.equipment:[],confirmedBarbellPowerSplit=p.priority==='power'&&raw.age<65&&p.experience==='experienced'&&lowSportFor(p)&&p.days.length===3&&p.days.every(d=>p.minutes[d]===30&&p.combat[d]==='none')&&['barbell','rack','barbell-technique-ready','push-press-ready'].every(g=>gear.includes(g))&&!(gear.includes('medball')&&gear.includes('wall'))&&!(gear.includes('space')&&gear.includes('landing-ready'))&&['bike','treadmill','outdoor-route','space'].every(g=>!gear.includes(g));
@@ -144,9 +168,12 @@ export function allocateTrainingWeek(raw,measure=null){
  // as recovery-only mobility rather than adding more training stress.
  if(denseSportWeek(p))for(let i=0;i<roles.length;i++)if(!roles[i].kind.startsWith('full-body'))roles[i]=role('mobility-recovery','easy','recovery');
  // At most 6! arrangements: deterministic, small, with circular weekday checks.
- function search(placed,remaining){if(!remaining.length){const r=evaluate(p,placed,measure);if(!best||r.score<best.score)best=r;return;}
+ let scoring=null;
+ function search(placed,remaining){if(!remaining.length){const r=evaluate(p,placed,scoring);if(!best||r.score<best.score)best=r;return;}
   const day=p.days[placed.length];remaining.forEach((r,i)=>search([...placed,{...r,day,minutes:p.minutes[day]}],remaining.filter((_,k)=>k!==i)));}
  search([],roles);
+ // Measuring only: propose the relocated layout, and keep it only if it is clean by every condition above.
+ if(measure?.liftAfterLastHardDay){const app=best;best=null;scoring=measure;search([],roles);if(!relocationIsClean(p,app,best))best=app;}
  if(p.priority==='power'){const placed=[];best.sessions=best.sessions.map(x=>{if(x.focus!=='power'||x.stress==='easy'||hardCombat(p).some(d=>d===x.day||adjacent(d,x.day)))return x;if(placed.some(d=>adjacent(d,x.day)))return {...x,powerWithheld:true,adjustment:'Consecutive explosive exposure withheld'};placed.push(x.day);return x;});}
  // One or two gym visits can still include real engine work. Reserve one
  // suitable long foundation visit rather than inventing a third gym day.
