@@ -1,0 +1,184 @@
+{
+  "candidate": "2d5f0bfd082484f31899284ff85e61d172be57a0",
+  "baseline": "90f2062660863e7717c9dcfbc84f0157febc6822",
+  "audit_workflow_commit": "50a54f0d6cd933bf1d47d29d0dab0cd8c927f8cd",
+  "workflow_run": 52552158907,
+  "all_original_sha256_verified": true,
+  "contents": "Unmodified GitHub Actions ZIP artifacts containing synthetic audits only. All source.txt files match candidate.",
+  "artifacts": [
+    {
+      "name": "calendar-offer.zip",
+      "sha256": "c0011a525c6fdaedaff92839e0edac448162bc49f5ffc9c4503661ef728542b7",
+      "git_sha": "0fe1c396de47a7c545eed6e1d5de9148d022e59e",
+      "size": 2158,
+      "files": [
+        "offer.json",
+        "source.txt"
+      ],
+      "artifact_id": 18158835235
+    },
+    {
+      "name": "compatibility.zip",
+      "sha256": "b0b22cb379aa73548a2ad4d8d384d886c00df913e7ba3de4f62d4642cf75de0f",
+      "git_sha": "1698118ddc141ad53cac9bcb5f9f91746e5a0385",
+      "size": 536,
+      "files": [
+        "compatibility.json",
+        "source.txt"
+      ],
+      "artifact_id": 18158165797
+    },
+    {
+      "name": "gym-offer.zip",
+      "sha256": "0ad564ee877f11038d75d5c055744a2ceca70179e88469db9a278136528879f0",
+      "git_sha": "e8e8ef828d93c140fdf37c4755a9e1aea39ebeba",
+      "size": 2494,
+      "files": [
+        "gymoffer.json",
+        "source.txt"
+      ],
+      "artifact_id": 18158416152
+    },
+    {
+      "name": "hostile.zip",
+      "sha256": "7ce502804daed19c95a79431ec5edd4f513cd48ee0dfa5a76cb4429bfb812a78",
+      "git_sha": "cf43a882dc1849a9039bcfa71434ca51d11a5d55",
+      "size": 2923,
+      "files": [
+        "hostile.json",
+        "source.txt"
+      ],
+      "artifact_id": 18157537024
+    },
+    {
+      "name": "ideal.zip",
+      "sha256": "384959989411e43752362df5252d7f01eb9e474b44854c744d5338e78f679021",
+      "git_sha": "2d47ddee699e8325169ec46b6c398179cf341a6e",
+      "size": 4620,
+      "files": [
+        "ideal-base.json",
+        "source.txt",
+        "ideal.json"
+      ],
+      "artifact_id": 18157741511
+    },
+    {
+      "name": "matrix.zip",
+      "sha256": "7a2204e131ef5d122873da855cb47d069c20aedb249cf8613980a8290d327fca",
+      "git_sha": "97c97a2ddd61fa98ed9cb5ce94b53974992a9444",
+      "size": 5270,
+      "files": [
+        "matrix.json",
+        "source.txt"
+      ],
+      "artifact_id": 18158416145
+    },
+    {
+      "name": "ordinary-0.zip",
+      "sha256": "d5c4a3e6cffc2f7c9725f2fce73f0ec368aaae62921708216bbd4e312899d4e5",
+      "git_sha": "553d03dbcfe04b8e2748d2d09bbf7b877ec3b85e",
+      "size": 4883,
+      "files": [
+        "ordinary-joint-0.json",
+        "source.txt",
+        "ordinary-base-0.json"
+      ],
+      "artifact_id": 18158177056
+    },
+    {
+      "name": "ordinary-100000.zip",
+      "sha256": "592116ae23783d70a695aa93a783410f80a95b9a1e9fa9093d96863961749fc9",
+      "git_sha": "e94e405fedfa3b747e0dcbaa72e43cf7af30d708",
+      "size": 4896,
+      "files": [
+        "ordinary-base-100000.json",
+        "ordinary-joint-100000.json",
+        "source.txt"
+      ],
+      "artifact_id": 18156898299
+    },
+    {
+      "name": "ordinary-200000.zip",
+      "sha256": "9f438f825a6921bc9dd5dccf942cb12c585cd075a48f4ece04b223fbbf1498df",
+      "git_sha": "918138fbc31261014a35c6e2cee38312d2ff3b74",
+      "size": 4875,
+      "files": [
+        "ordinary-joint-200000.json",
+        "ordinary-base-200000.json",
+        "source.txt"
+      ],
+      "artifact_id": 18157523492
+    },
+    {
+      "name": "ordinary-300000.zip",
+      "sha256": "c500f8036fed59b303ef69ba3eeef8ab56cb75d94057a42c2fa90262f928d8e5",
+      "git_sha": "4fe4bace0d71bd471f3eaa2045473a03851892ff",
+      "size": 4868,
+      "files": [
+        "ordinary-joint-300000.json",
+        "ordinary-base-300000.json",
+        "source.txt"
+      ],
+      "artifact_id": 18155889746
+    },
+    {
+      "name": "ordinary-400000.zip",
+      "sha256": "3c89d8a837bd8b898c81a566a6996bd7eaca3441d93bd647c197f858ce42480c",
+      "git_sha": "b3947758eb1b1a8a12e2423a90d90775ef73b65f",
+      "size": 4885,
+      "files": [
+        "ordinary-base-400000.json",
+        "ordinary-joint-400000.json",
+        "source.txt"
+      ],
+      "artifact_id": 18158701110
+    },
+    {
+      "name": "ordinary-500000.zip",
+      "sha256": "70395a7a5fe7c41a6ff4f222a3a4ae4617aef6cdd80e4e3b1358ab4b464ca8c8",
+      "git_sha": "8fed3703aa11447478e83512b2b54a93078bf9b8",
+      "size": 4873,
+      "files": [
+        "ordinary-base-500000.json",
+        "ordinary-joint-500000.json",
+        "source.txt"
+      ],
+      "artifact_id": 18157766877
+    },
+    {
+      "name": "ordinary-600000.zip",
+      "sha256": "468260bfce82a9e1bbf656813c763985762805baf3a9d207f6a2f884cf83f4d6",
+      "git_sha": "4b676238eefdff0d0a4388bf67c6e3190c42a719",
+      "size": 4892,
+      "files": [
+        "ordinary-joint-600000.json",
+        "ordinary-base-600000.json",
+        "source.txt"
+      ],
+      "artifact_id": 18158885660
+    },
+    {
+      "name": "ordinary-700000.zip",
+      "sha256": "e7dc01214ac7a798daa4259789e886d01c38136f2184537685aee8b1394c95c5",
+      "git_sha": "75e6ea81c182e80f8cac74a10b997b65f950a316",
+      "size": 4867,
+      "files": [
+        "ordinary-joint-700000.json",
+        "source.txt",
+        "ordinary-base-700000.json"
+      ],
+      "artifact_id": 18158935287
+    },
+    {
+      "name": "weekly.zip",
+      "sha256": "4f382951ed55121a6c82c2a691d3eae80181b38cd978f4f2a99acd3e7b598d55",
+      "git_sha": "117901745fd78f5af7544608d26f9d23c23bc9b0",
+      "size": 2427,
+      "files": [
+        "source.txt",
+        "weekly.json"
+      ],
+      "artifact_id": 18158595161
+    }
+  ]
+}
