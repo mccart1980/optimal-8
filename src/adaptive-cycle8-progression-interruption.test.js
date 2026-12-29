@@ -1,0 +1,49 @@
+import {it,expect} from 'vitest';
+import {adaptiveProgression,adaptiveProgressionAdvice} from './adaptive-ledger.js';
+const date='2027-02-15',identity={id:'interruption',version:1,effective:'2026-12-28'};
+const block={id:'bench',variant:'Barbell bench',kind:'strength',sets:2,reps:[6,10],restSeconds:120,effort:{method:'rir',min:3,max:4},unilateral:false,unloaded:false,progression:'double-progression'};
+const session=(date,b=block,kind='full-body-a',phase='build')=>({id:date,date,kind,phase,blocks:[b]});
+const origin=session('2027-02-01'),gap=session('2027-02-08'),target=session(date);
+const rec=(p,{sets,weight=50,reps=8,rir=5,...extra}={})=>({id:p.id,date:p.date,plan:identity,status:'completed',readiness:'G',dose:{...p,actualDose:'normal'},sets:sets??Object.fromEntries(Array.from({length:p.blocks[0].sets},(_,index)=>['bench:'+index,{exerciseId:'bench',index,completed:true,reps,weight,rir}])),...extra});
+const old=rec(origin),reduced={...block,sets:1,effort:{method:'rir',min:4,max:5},progression:'hold'},rd={...gap,blocks:[reduced]};
+const amber=rec(rd,{readiness:'Y',dose:{...rd,actualDose:'reduced'},weight:45,rir:5});
+const early=rec(gap,{status:'stopped',stopReason:'time',sets:{}});
+const l=(records=[old],schedule=[origin,gap,target])=>({schema:1,plans:[{...identity,weeks:[{sessions:schedule}]}],sessions:Object.fromEntries(records.map(r=>[r.id,r]))});
+const advice=(ledger,options={})=>adaptiveProgressionAdvice(ledger,block.id,date,block,{increment:2.5,...options});
+const expected={suggestion:{kind:'repeat-interruption',kg:50,targetReps:8},benchmarkDate:origin.date,context:null};
+it('offers one exact-load conservative repeat after a single missed, reduced or time/fatigue truncated session; does not mutate the ledger',()=>{
+ for(const records of [[old],[old,amber],[old,early],[old,{...early,stopReason:'fatigue'}]]){
+  const ledger=l(records),before=JSON.stringify(ledger);
+  expect(advice(ledger)).toEqual(expected);expect(adaptiveProgression(ledger,block.id,date,block,{increment:25})).toEqual(expected.suggestion);expect(JSON.stringify(ledger)).toBe(before);
+ }
+});
+it('blocks more than one interruption, stale benchmark, red, pain, illness, unknown stop or returning after a break',()=>{
+ const second=session('2027-02-10');
+ for(const ledger of [l([old],[origin,gap,second,target]),l([rec(session('2027-01-31'))],[session('2027-01-31'),gap,target]),...['pain','illness','other'].map(stopReason=>l([old,{...early,stopReason}])),l([old,{...amber,readiness:'R'}]),l([old,{...amber,dose:{...amber.dose,returningAfterBreak:true}}]),l([old,{...early,status:'started'}])])expect(advice(ledger).suggestion).toBeNull();
+ for(const readiness of ['Y','R','ill'])expect(advice(l(),{readiness}).suggestion).toBeNull();
+});
+it('blocks failed or unknown effort, uneven benchmark sets, dose/role or variant changes, and a lower stopped-session load',()=>{
+ const edit=(r,key,v)=>({...r,sets:{...r.sets,[key]:{...r.sets[key],...v}}});
+ for(const ledger of [l([edit(old,'bench:0',{rir:0})]),l([edit(old,'bench:1',{weight:40})]),l([edit(old,'bench:0',{rir:null})]),l([old,edit(amber,'bench:0',{rir:0})]),l([old,edit(amber,'bench:0',{reps:4})]),l([old,rec(gap,{status:'stopped',stopReason:'fatigue',weight:40})]),l([old],[origin,session(gap.date,{...block,reps:[8,12]}),target]),l([old],[origin,session(gap.date,{...block,variant:'Dumbbell bench'}),target])])expect(advice(ledger).suggestion).toBeNull();
+});
+it('does not cross an unrelated recorded red or symptom stop between last matching normal day and today',()=>{
+ const off=session('2027-02-10',{...block,id:'squat'}),r=rec(off,{readiness:'R',dose:{...off,actualDose:'recovery'},sets:{}});
+ expect(advice(l([old,r],[origin,gap,off,target])).suggestion).toBeNull();
+});
+it('caps repeat reps at the lower prior set and the scheduled range rather than adding reps',()=>{
+ const lower={...old,sets:{...old.sets,'bench:1':{...old.sets['bench:1'],reps:6}}};
+ expect(advice(l([lower])).suggestion).toEqual({kind:'repeat-interruption',kg:50,targetReps:6});
+});
+
+it('withdraws numeric advice if this workout already has a failed or below-reserve set',()=>{
+ const now=rec(target,{status:'started',rir:0});
+ expect(advice(l([old,now])).suggestion).toBeNull();expect(advice(l([old,now])).context).toBe('current-set-below-target');
+});
+it('changed prescription may only receive a same-load calibration if the last clean exact exercise proves today is no harder',()=>{
+ const newer={...block,sets:1,reps:[6,8],restSeconds:150,effort:{method:'rir',min:4,max:5}},next=session(date,newer);
+ const ledger=l([old],[origin,next]);
+ const query=(ledger,b=newer)=>adaptiveProgressionAdvice(ledger,b.id,date,b,{increment:2.5});
+ expect(query(ledger).suggestion).toEqual({kind:'repeat-calibration',kg:50,targetReps:8});
+ for(const b of [{...newer,sets:3},{...newer,reps:[9,12]},{...newer,restSeconds:60},{...newer,variant:'Different bench'},{...newer,effort:{method:'rir',min:2,max:3}}])expect(query(l([old],[origin,session(date,b)]),b).suggestion).toBeNull();
+ expect(query(l([old],[origin,session(date,newer,'full-body-a','peak')])).suggestion).toBeNull();
+});
