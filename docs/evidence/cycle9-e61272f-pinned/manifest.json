@@ -1,0 +1,217 @@
+{
+  "candidate": "e61272f09fa8cb4e2509c3e1354acb5acf5cf604",
+  "baseline": "2d5f0bfd082484f31899284ff85e61d172be57a0",
+  "run": 52607448317,
+  "all17_sha256_and_source_verified": true,
+  "notes": "Original unmodified synthetic audit ZIPs; no athlete personal data. Archives only; application tree at frozen candidate remains unchanged.",
+  "artifacts": [
+    {
+      "name": "cycle9-ordinary-200000",
+      "id": 18182200323,
+      "digest": "sha256:44c6ebd1f5d06bf172f3a5ca496f701ac39d4a89543f5f2728034e121243295e",
+      "size": 2758,
+      "files": [
+        "ordinary-200000.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-ordinary-200000.zip",
+      "git_sha": "091d447c6757073cf725ed0169dbdded813ce61b"
+    },
+    {
+      "name": "cycle9-ordinary-0",
+      "id": 18182191017,
+      "digest": "sha256:146396af642f7177a5f601de0420eea5d35bfb162045fed581dde1c4ef220039",
+      "size": 2778,
+      "files": [
+        "ordinary-0.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-ordinary-0.zip",
+      "git_sha": "21165d308c14ecb5fb8ed4e622e256a6a48ac45e"
+    },
+    {
+      "name": "cycle9-ordinary-600000",
+      "id": 18182061897,
+      "digest": "sha256:6d69f678e155c3568fb093c445659fc38a102be11788d8fce645694324a8df44",
+      "size": 2774,
+      "files": [
+        "ordinary-600000.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-ordinary-600000.zip",
+      "git_sha": "185c1ec7539df7565ff1f96b6ddd73e980d92f32"
+    },
+    {
+      "name": "cycle9-plan-matrix",
+      "id": 18182001590,
+      "digest": "sha256:6ed81d10587727dd2b5ce528c692c5388d4dbc237fb8ad7368faa88c7e087bdf",
+      "size": 5306,
+      "files": [
+        "plan-matrix.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-plan-matrix.zip",
+      "git_sha": "721f0d4533016412ebc3a5c9eac31a8b687f4609"
+    },
+    {
+      "name": "cycle9-ordinary-500000",
+      "id": 18181981574,
+      "digest": "sha256:4c1e140782438044664fcd45b2b75e7a4a81aa9d6276cfb02d435a54b47c8df8",
+      "size": 2766,
+      "files": [
+        "ordinary-500000.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-ordinary-500000.zip",
+      "git_sha": "3a5495f0fd17508b640a9268df1f7e81580af36f"
+    },
+    {
+      "name": "cycle9-ordinary-100000",
+      "id": 18181752127,
+      "digest": "sha256:7d8d8b3ff0a812815c0ba30818c6284453f5564b261c702efff176b206a2d2da",
+      "size": 2770,
+      "files": [
+        "ordinary-100000.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-ordinary-100000.zip",
+      "git_sha": "537b66c95b58ac3bc061a8ec319243a4e59ebd72"
+    },
+    {
+      "name": "cycle9-older-builds",
+      "id": 18181657005,
+      "digest": "sha256:3f328346a551b0d37d5662122444bec7dfbaabe1d201c1f5387b502e0d215a03",
+      "size": 543,
+      "files": [
+        "older-builds.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-older-builds.zip",
+      "git_sha": "4acd8a35453bdb68688963aa3b5941c66eae6e6d"
+    },
+    {
+      "name": "cycle9-hard-to-serve",
+      "id": 18181472540,
+      "digest": "sha256:035a9b23af338887a92af00315355d2f3343a7b4612e00b76ef109d39bba0c7d",
+      "size": 3831,
+      "files": [
+        "hard-to-serve.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-hard-to-serve.zip",
+      "git_sha": "5d463451d3fa56b659cf0d66e54401b422e98c0b"
+    },
+    {
+      "name": "cycle9-offer",
+      "id": 18181398059,
+      "digest": "sha256:bf42e6b167507a2dd0c6234bd14632a2dff166b67476261abd48b1d64696eb93",
+      "size": 1105,
+      "files": [
+        "offer.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-offer.zip",
+      "git_sha": "03ded88ae4f23d9fc731077ad75967c3c405547c"
+    },
+    {
+      "name": "cycle9-ordinary-300000",
+      "id": 18181343163,
+      "digest": "sha256:6c3ba9ea96e9a4998efa18a5400dbcb704360cac456f9e2c6e0579e6bba0606d",
+      "size": 2761,
+      "files": [
+        "ordinary-300000.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-ordinary-300000.zip",
+      "git_sha": "9e804a82153bd675e4bac357d8ad6c398fb6ea61"
+    },
+    {
+      "name": "cycle9-ideal",
+      "id": 18180909250,
+      "digest": "sha256:cc3e8fcfc589c03ee13d725ada47e32c0b55ec63f686292a77a7944df8a31e37",
+      "size": 2456,
+      "files": [
+        "ideal.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-ideal.zip",
+      "git_sha": "e867463a2a9fc5ff50c03b2da0a0aea077e3e422"
+    },
+    {
+      "name": "cycle9-hostile",
+      "id": 18180864757,
+      "digest": "sha256:12fbeaea498eb6bd19c0284be43fc83e2f3aedb3f2fa943a9548ad535269ae0a",
+      "size": 3052,
+      "files": [
+        "hostile.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-hostile.zip",
+      "git_sha": "08a72b701346a0b875236c30ff12a054c6c7dc11"
+    },
+    {
+      "name": "cycle9-ordinary-400000",
+      "id": 18180713005,
+      "digest": "sha256:e52b94949ee41370981d054133b6d57e097011587534b4ab9bdea631a5dac7db",
+      "size": 2778,
+      "files": [
+        "ordinary-400000.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-ordinary-400000.zip",
+      "git_sha": "1080c81040725019c9af437e26cf595238115451"
+    },
+    {
+      "name": "cycle9-ordinary-700000",
+      "id": 18180224003,
+      "digest": "sha256:c7b299ff18248191652b1a31d5e0eab1aecb5cf4edc87bf57fe7a1722f307063",
+      "size": 2757,
+      "files": [
+        "ordinary-700000.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-ordinary-700000.zip",
+      "git_sha": "596bcc5c9c87a1bfb3d1362bb1ca770c95504fee"
+    },
+    {
+      "name": "cycle9-short",
+      "id": 18180014167,
+      "digest": "sha256:951ff0439ec6c37840d1ecbbdfad0f43639ca187a2786558c468dfcfe2474802",
+      "size": 17423,
+      "files": [
+        "short.json",
+        "short-base.json",
+        "baseline.txt",
+        "source.txt"
+      ],
+      "filename": "cycle9-short.zip",
+      "git_sha": "2499ef9a7ce1d3549bf0c6f785c7c14d7b3382f2"
+    },
+    {
+      "name": "cycle9-short-adjustable",
+      "id": 18180014110,
+      "digest": "sha256:4ff08eec51ba4c789d3a4bcacfd42cb77526cfcafa393be93350923c2af54976",
+      "size": 12267,
+      "files": [
+        "short-adjustable-base.json",
+        "short-adjustable.json",
+        "baseline.txt",
+        "source.txt"
+      ],
+      "filename": "cycle9-short-adjustable.zip",
+      "git_sha": "40f9641c5ad049519b93aea26e33c05cd5829656"
+    },
+    {
+      "name": "cycle9-by-goal",
+      "id": 18179389642,
+      "digest": "sha256:7153e191612a4ce361186170038c88fd5f1794d6f6eff3c070d83be946b5063b",
+      "size": 1508,
+      "files": [
+        "by-goal.json",
+        "source.txt"
+      ],
+      "filename": "cycle9-by-goal.zip",
+      "git_sha": "5634972bf937c11e9e586dc27aa97d96af345bf5"
+    }
+  ]
+}
