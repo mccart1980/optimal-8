@@ -26,24 +26,101 @@
   "pinnedAudit": "run 52552158907: 15 lanes, all passed; checks out 2d5f0bf and asserts the commit; base 90f2062",
   "intermittentTest": {
    "file": "src/physique-goal-ui.test.jsx",
-   "case": "handles an uncertain direction with visible focus when the athlete starts without a goal: choose",
-   "failures": [
-    {
-     "run": 52537140387,
-     "commit": "4e2c276",
-     "error": "the result panel never appeared within 5 s of pressing SUGGEST TRAINING FOCUS"
+   "helper": "suggest()",
+   "history": {
+    "fullTestRunsSince_2026-12-28T13:18Z": 51,
+    "failed": 8,
+    "ofThoseThisFile": 6,
+    "asOf": "2026-12-29T17:45Z",
+    "failures": [
+     {
+      "run": 52303213577,
+      "commit": "5d87c85",
+      "case": "handles an uncertain direction ... without a goal: skip",
+      "error": "result panel never appeared (wait 1 s)"
+     },
+     {
+      "run": 52365984813,
+      "commit": "3a0c65d",
+      "case": "keeps Performance first unchanged until the athlete explicitly selects an appearance goal",
+      "error": "result panel never appeared (wait 1 s)"
+     },
+     {
+      "run": 52463205861,
+      "commit": "468c5c2",
+      "case": "keeps Performance first unchanged until the athlete explicitly selects an appearance goal",
+      "error": "result panel never appeared (wait 5 s)"
+     },
+     {
+      "run": 52537140387,
+      "commit": "4e2c276",
+      "case": "handles an uncertain direction ... without a goal: choose",
+      "error": "result panel never appeared (wait 5 s)"
+     },
+     {
+      "run": 52540350750,
+      "commit": "bebb194",
+      "case": "handles an uncertain direction ... without a goal: choose",
+      "error": "button still disabled 10 s after the consent click"
+     },
+     {
+      "run": 52568142480,
+      "commit": "84bdf56 (my evidence-only push)",
+      "case": "handles an uncertain direction ... without a goal: choose",
+      "error": "button still disabled 10 s after the consent click"
+     }
+    ],
+    "waitsLengthened": [
+     "1 s -> 5 s in e611fb4 (28 December)",
+     "5 s -> 10 s and 15 s in 859a3ee (29 December)"
+    ],
+    "fullRunsSince859a3ee": 10,
+    "ofThoseFailed": 2
+   },
+   "cause": "The panel clears the consent tick in a start-up effect that runs whenever its photo or its analysis service changes (src/physique-vision-ui.jsx). The helper clicks the consent box as soon as the panel appears. When React has not yet run that effect, it runs after the click and clears the tick. The button is enabled by the tick alone, so it stays disabled and no wait brings it back.",
+   "diagnostic": {
+    "file": "src/physique-vision-consent-race-diagnostic.test.jsx (my branch, test only, always passes, prints its measurements)",
+    "runs": [
+     52572221151,
+     52574830961
+    ],
+    "A_clickTheMomentThePanelAppears": {
+     "effectsHadRunWhenThePanelAppeared": false,
+     "tickedStraightAfterTheClick": false,
+     "tickedInTheEnd": false,
+     "buttonDisabledInTheEnd": true,
+     "sameInBothRuns": true
     },
-    {
-     "run": 52540350750,
-     "commit": "bebb194 (859a3ee plus a test runner)",
-     "error": "the SUGGEST TRAINING FOCUS button was still disabled 10 s after the consent box was clicked"
+    "B_control_effectsFinishedFirst": {
+     "tickedInTheEnd": true,
+     "buttonDisabledInTheEnd": false,
+     "asserted": true
+    },
+    "C_naturalOrderWithFindByTestId": {
+     "tries": 160,
+     "clickedBeforeTheEffects": 1,
+     "tickLost": 1,
+     "tickLostWhenClickedAfterTheEffects": 0
+    },
+    "D_1500TriesEach": {
+     "asItIs": {
+      "clickedBeforeTheEffects": 11,
+      "tickLost": 11,
+      "tickLostWhenClickedAfterTheEffects": 0
+     },
+     "await act(async()=>{}) before the click": {
+      "clickedBeforeTheEffects": 0,
+      "tickLost": 0
+     },
+     "one timer turn inside act before the click": {
+      "clickedBeforeTheEffects": 0,
+      "tickLost": 0
+     }
     }
-   ],
-   "fullRunsSinceTheTimingChangeIn859a3ee": 7,
-   "ofThoseFailed": 1,
-   "reading": "The button is enabled by the consent tick and nothing else (src/physique-vision-ui.jsx: disabled when not agreed or busy). No hashing or network happens before it enables. So a slow machine does not explain the second failure, and the first is what a lost tick would also produce. The panel clears the tick whenever its photo or its analysis service changes. Not established: what cleared it in those two runs.",
+   },
+   "athleteFacing": "not in practice: the gap is milliseconds after the panel first appears; and the direction is safe (consent cleared, never assumed; no photo sent)",
    "screenCodeUnchangedSinceCycle7": true,
-   "directionOfTheFault": "consent cleared, never assumed; no photo is sent"
+   "fix": "in suggest(), after the panel is found, await act(async()=>{}) before clicking the consent box (measured: 0 lost in 1,500 against 11 in 1,500). Optional later hardening in the app: clear the tick in a way that cannot land after a click."
   }
  },
  "myChecksOnTheExactCandidate": {
