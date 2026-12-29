@@ -52,8 +52,24 @@ it('tries another day each time the athlete says they cannot train the one sugge
  expect(day('Monday')).toHaveAttribute('aria-pressed','true');expect(day('Wednesday')).toHaveAttribute('aria-pressed','true');expect(day('Saturday')).toHaveAttribute('aria-pressed','false');
  expect(onCommit).not.toHaveBeenCalled();
 });
-it('does not show the offer without hard sparring, without a spare day clear of it, or for an older athlete',()=>{
- for(const raw of [{...fighter,combat:{},combatMinutes:{}},{...fighter,days:['mon','wed','fri'],combat:{mon:'hard',wed:'hard',fri:'hard'},combatMinutes:{mon:90,wed:90,fri:90}},{...fighter,age:65}]){
+const onSparringDays={...fighter,days:['mon','wed','fri'],combat:{mon:'hard',wed:'hard',fri:'hard'},combatMinutes:{mon:90,wed:90,fri:90}};
+// Cycle 9. All three gym visits fall on hard sparring days, so the programme holds no loaded lifting at all.
+it('speaks to a fighter whose gym visits fall on hard sparring days, says what the move gives up, and only previews it',()=>{
+ const {onCommit,ledger,section}=open(onSparringDays),block=()=>within(section).getByRole('complementary',{name:BLOCK});
+ expect(within(block()).getByText(/^Your sparring days and your total gym time stay the same\. One of your gym visits is on a hard sparring day\./)).toBeTruthy();
+ fireEvent.click(within(block()).getByRole('button',{name:'CHECK AN ALTERNATIVE GYM DAY'}));
+ expect(within(block()).getByRole('status').textContent).toBe('Only if you can really train on Saturday every week: move Monday to Saturday.');
+ expect(within(block()).getByText('Monday is a hard sparring day, so that visit can only be mobility and easy cardio. Saturday is the day after hard sparring, with no hard sparring the day after it, so the visit becomes a strength session. The easy work it held is listed under Goes down.')).toBeTruthy();
+ const effects=within(block()).getByRole('group',{name:'What this change does to your training'});
+ for(const line of ['Loaded squat-type sets: 0 to 18','Loaded deadlift-type sets: 0 to 18','Loaded pressing sets: 0 to 18','Pulling sets: 0 to 18','Easy cardio minutes: 405 to 342 (lower in 9 of 9 weeks)','Mobility minutes: 162 to 108 (lower in 9 of 9 weeks)'])expect(within(effects).getByText(line)).toBeTruthy();
+ expect(onCommit).not.toHaveBeenCalled();
+ fireEvent.click(within(block()).getByRole('button',{name:'I CAN TRAIN THAT DAY — PREVIEW'}));
+ expect(day('Saturday')).toHaveAttribute('aria-pressed','true');expect(day('Monday')).toHaveAttribute('aria-pressed','false');
+ expect(within(block()).getByRole('status').textContent).toBe('This preview has your Monday visit moved to Saturday. Nothing is saved until you confirm the programme.');
+ expect(onCommit).not.toHaveBeenCalled();expect(ledger.plans[0].profile.days).toEqual(['mon','wed','fri']);
+});
+it('does not show the offer without hard sparring or for an older athlete',()=>{
+ for(const raw of [{...fighter,combat:{},combatMinutes:{}},{...fighter,age:65},{...onSparringDays,age:65}]){
   const {section}=open(raw);expect(section).toBeTruthy();expect(screen.queryByRole('complementary',{name:BLOCK})).toBeNull();cleanup();
  }
 });

@@ -93,13 +93,13 @@ it('gives a fighter whose week was at its set limit six explosive reps in every 
  // `rest` is a fingerprint of everything except the explosive blocks, taken from the build BEFORE the allowance
  // (commit b931cff): every visit, exercise, set count and minute count in all 12 weeks.
  const cases=[
-  [{...base,minutes:90},[28,28,28,10,28,28,28,10,28,28,28,10],186246825],
-  [{...base,minutes:90,priority:'strength'},[28,28,28,10,28,28,28,10,28,28,28,10],805308637],
-  [{...base,minutes:45,days:['mon','tue','thu','sat']},[20,20,20,10,20,20,20,10,20,20,20,10],4146635869]];
- for(const [raw,setsBefore,rest] of cases){
+  [{...base,minutes:90},[28,28,28,10,28,28,28,10,28,28,28,10],186246825,2],
+  [{...base,minutes:90,priority:'strength'},[28,28,28,10,28,28,28,10,28,28,28,10],805308637,2],
+  [{...base,minutes:45,days:['mon','tue','thu','sat']},[20,20,20,10,20,20,20,10,20,20,20,10],242882759,3]];   // Cycle 9: one more pressing or pulling set, from alternating the two lifts
+ for(const [raw,setsBefore,rest,added] of cases){
   const plan=createAdaptivePrescription(raw);
   expect(perWeek(plan,b=>explosive(b)?b.sets*b.reps[1]:0)).toEqual([6,6,6,0,6,6,6,0,6,6,6,0]);
-  expect(perWeek(plan,b=>b.sets||0)).toEqual(setsBefore.map((n,i)=>n+(plan.weeks[i].phase==='recovery'?0:2)));
+  expect(perWeek(plan,b=>b.sets||0)).toEqual(setsBefore.map((n,i)=>n+(plan.weeks[i].phase==='recovery'?0:added)));
   expect(fnv(everythingElse(plan))).toBe(rest);
   expect(lines(plan)).toEqual([]);
   const said=plan.weeks[0].sessions.flatMap(s=>s.warnings).filter(t=>t.includes('explosive sets'));

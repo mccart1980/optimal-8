@@ -15,6 +15,8 @@ const j5={...base,experience:'some',priority:'power',days:['mon','thu','sat'],mi
 const j6={...base,experience:'some',priority:'balanced',days:['mon','wed','sat'],minutes:90,equipment:full,combat:{tue:'hard',thu:'hard',sat:'moderate'},combatMinutes:{tue:90,thu:90,sat:60}};
 // Cycle 8 (Claude): hard on Tuesday, Thursday and Saturday, gym on Wednesday, Friday and Sunday. Friday sits between two hard days.
 const j7={...base,experience:'some',priority:'balanced',days:['wed','fri','sun'],minutes:60,equipment:full,combat:{tue:'hard',thu:'hard',sat:'hard'},combatMinutes:{tue:90,thu:90,sat:90}};
+// Cycle 9 (Claude): two short gym visits, one of them on a hard sparring day, dumbbells only.
+const j8={...base,experience:'some',priority:'strength',days:['mon','thu'],minutes:45,equipment:['dumbbells','space','outdoor-route','landing-ready','fast-stand-ready'],combat:{tue:'hard',thu:'hard'},combatMinutes:{tue:90,thu:90}};
 const make=raw=>appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:date,confirmed:true});
 function Setup({raw}){const [l,setL]=useState(()=>make(raw));return <AdaptiveAthleteSetup ledger={l} athlete={{age:raw.age,experience:raw.experience}} today={date} blocked={false} guided onCommit={setL}/>;}
 function Workout(){const [l,setL]=useState(()=>make(base));const session=l.plans[0].weeks[0].sessions[0];return <AdaptiveWorkoutPanel ledger={l} session={session} onChange={setL} onRest={()=>{}} onClose={()=>{}} athleteGate={{cleared:true,level:'G',reason:'Ready for the planned session'}} today={date}/>;}
@@ -41,6 +43,8 @@ const SCENES={
  'J6-fighter-preview':['Congested fighter: explicit alternative preview, no save',<Setup raw={j6}/>,[...preview,['click','CHECK AN ALTERNATIVE GYM DAY'],['click','I CAN TRAIN THAT DAY — PREVIEW']]],
  'J7-three-hard-offer':['Three hard sparring days: the offer to move lifting to a more suitable day',<Setup raw={j7}/>,preview],
  'J7-three-hard-preview':['Three hard sparring days: lifting moved in the preview, no save',<Setup raw={j7}/>,[...preview,['click','I CAN LIFT ON SUNDAY — PREVIEW']]],
+ 'J8-sparring-day-offer':['Gym visit on a sparring day: the offer of another day, with what it gives up',<Setup raw={j8}/>,[...preview,['click','CHECK AN ALTERNATIVE GYM DAY']]],
+ 'J8-sparring-day-preview':['Gym visit on a sparring day: the other day in the preview, no save',<Setup raw={j8}/>,[...preview,['click','CHECK AN ALTERNATIVE GYM DAY'],['click','I CAN TRAIN THAT DAY — PREVIEW']]],
  'workout-next':['Workout: next incomplete exercise and progress',<Workout/>,[['click','START WORKOUT'],['wait','OPEN NEXT EXERCISE']]],
  'workout-log':['Workout: opening the next exercise and logging',<Workout/>,[['click','START WORKOUT'],['click','OPEN NEXT EXERCISE']]],
  'progression-fixed':['Fixed-weight athlete: same-load progression, no invented increment',<ProgressionWorkout/>,[['click','START WORKOUT'],['waitText','Only this weight is available today'],['check','GOBLET SQUAT: only this weight is available today']]],

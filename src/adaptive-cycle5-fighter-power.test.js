@@ -7,7 +7,8 @@ const near=(a,b)=>[0,1,6].includes(Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf
 it('uses real spare power on a clear existing fighter strength visit without reducing lifting or full rest',()=>{
  const p=createAdaptivePrescription(raw),s=p.weeks[0].sessions.find(s=>s.day==='sat');
  expect(s.blocks.map(b=>b.id)).toEqual(['broad-jump','trap-deadlift','chest-row','bench','deadbug']);
- expect(s.blocks.every(b=>b.sets===2)).toBe(true);
+ // Cycle 9: the press and the row are alternated on this visit, so lifts can hold a third set. Never fewer than two.
+ expect(s.blocks.every(b=>b.sets>=2&&b.sets<=3)).toBe(true);
  expect(s.blocks[0]).toMatchObject({kind:'power',restSeconds:90,reps:[3,3]});
  expect(s.plannedMinutes).toBe(45);
  expect(doseForReadiness(s,'Y',{equipment:gear}).blocks.every(b=>b.kind!=='power')).toBe(true);

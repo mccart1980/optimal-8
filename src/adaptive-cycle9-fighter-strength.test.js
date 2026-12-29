@@ -9,7 +9,8 @@
 //   Unchanged: an athlete with no combat, a new athlete, an older athlete, easy and recovery visits, weekly sets,
 //   visit time, and heavy low-rep work (Rule B).
 import {expect,it} from 'vitest';
-import {createAdaptivePrescription} from './adaptive-prescription-core.js';
+import {createAdaptivePrescription,doseForReadiness,FAST_UP_CUE,dayBeforeHardCombat} from './adaptive-prescription-core.js';
+import {WEEKDAYS} from './adaptive-schedule.js';
 
 const full=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
 const dumbbells=['dumbbells','space','outdoor-route','landing-ready','fast-stand-ready'];
@@ -96,4 +97,55 @@ it('the planned work now moves between week 1 and week 9 for these fighters, and
   expect(JSON.stringify(week(p,9).sessions.map(s=>s.blocks.map(b=>[b.id,b.reps??null,b.tempo??null])))).not.toBe(JSON.stringify(week(p,1).sessions.map(s=>s.blocks.map(b=>[b.id,b.reps??null,b.tempo??null]))));
   expect(JSON.parse(JSON.stringify(p))).toEqual(p);
  }
+});
+
+// Every pair of gym days, two and three hard days, short visits, four kits: the rules for the alternated press and pull,
+// the third set and the fast-drive cue, checked on every visit of all twelve weeks.
+const bench=[...dumbbells,'bench-adjustable'];
+const grid=function*(){for(let a=0;a<7;a++)for(let b=a+1;b<7;b++)for(const combat of [{tue:'hard',thu:'hard'},{mon:'hard',wed:'hard',fri:'hard'},{thu:'hard',sat:'moderate'}])for(const equipment of [full,dumbbells,bench,noKit])for(const minutes of [30,45,60])for(const priority of ['strength','balanced'])
+ yield {...fighter,days:[WEEKDAYS[a],WEEKDAYS[b]],minutes,priority,equipment,combat,combatMinutes:Object.fromEntries(Object.keys(combat).map(d=>[d,combat[d]==='hard'?90:60]))};};
+it('an alternated press and pull always come as a pair, keep two minutes or more between sets of the same lift, and fit the visit',()=>{
+ let pairs=0;
+ for(const raw of grid()){const p=createAdaptivePrescription(raw);for(const w of p.weeks)for(const s of w.sessions){
+  expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);
+  const pair=s.blocks.filter(b=>b.alternateWith);if(!pair.length)continue;pairs++;
+  expect(pair).toHaveLength(2);const [x,y]=pair;
+  expect([x.alternateWith,y.alternateWith]).toEqual([y.id,x.id]);expect([x.pattern,y.pattern].sort()).toEqual(['pull','push']);
+  expect(s.blocks.indexOf(y)-s.blocks.indexOf(x)).toBe(1);                                  // next to each other
+  expect(s.stress).not.toBe('easy');expect(w.phase).not.toBe('recovery');expect(raw.combat[s.day]).not.toBe('hard');
+  for(const [own,other] of [[x,y],[y,x]]){
+   expect(own.restSeconds+other.reps[1]*4+other.restSeconds).toBeGreaterThanOrEqual(120);
+   expect(own.sets).toBeLessThanOrEqual(3);expect(own.loadingIntent).not.toBe('primary-strength');expect(own.cue).toContain('Alternate this with the ');
+  }
+  // the minutes hold the warm-up sets, every working set, every rest and the change-over between the two lifts
+  const need=pair.reduce((n,b)=>n+b.setupSeconds+b.rampPrep.reduce((m,r)=>m+r.seconds,0)+b.sets*b.reps[1]*4+(b.sets-1)*b.restSeconds,60);
+  expect((x.minutes+y.minutes)*60).toBeGreaterThanOrEqual(need);
+ }}
+ expect(pairs).toBeGreaterThan(100);
+});
+it('a third set never lands on the day before hard combat, on a combat day, on a visit under 45 minutes or in a recovery week',()=>{
+ let thirds=0;
+ for(const raw of grid()){const p=createAdaptivePrescription(raw);for(const w of p.weeks)for(const s of w.sessions)for(const b of s.blocks.filter(x=>x.kind==='strength'&&x.sets>=3)){
+  if(s.stress==='hard')continue;                                                            // a hard visit always had three
+  thirds++;expect(dayBeforeHardCombat(raw,s.day)).toBe(false);expect(raw.combat[s.day]||'none').toBe('none');expect(s.minutes).toBeGreaterThanOrEqual(45);expect(w.phase).not.toBe('recovery');expect(b.sets).toBe(3);
+ }}
+ expect(thirds).toBeGreaterThan(100);
+});
+it('drives the weight up fast where the week has no jumps or throws, says so once, and never counts it as explosive work',()=>{
+ let cued=0;
+ for(const raw of grid()){const p=createAdaptivePrescription(raw);for(const w of p.weeks){
+  const jumps=blocks(w).some(b=>b.kind==='power'&&!b.techniqueOnly);
+  for(const s of w.sessions)for(const b of s.blocks.filter(x=>x.fastUp)){
+   cued++;expect(jumps).toBe(false);expect(w.phase).not.toBe('recovery');expect(s.stress).not.toBe('easy');expect(b.kind).toBe('strength');expect(b.unloaded).toBeUndefined();expect(b.cue.split(FAST_UP_CUE)).toHaveLength(2);
+  }}
+  if(p.weeks.some(w=>blocks(w).some(b=>b.fastUp)))expect(p.warnings.some(t=>t.startsWith('No jumps or throws are planned in '))).toBe(true);
+ }
+ expect(cued).toBeGreaterThan(100);
+});
+it('an amber day still builds from an alternated visit, inside its time and with no more sets',()=>{
+ for(const raw of [{...fighter,equipment:bench,days:['wed','sat']},{...fighter,days:['fri','sun']}]){const p=createAdaptivePrescription(raw);
+  for(const w of p.weeks)for(const s of w.sessions){const amber=doseForReadiness(s,'Y',{equipment:raw.equipment}),red=doseForReadiness(s,'R',{equipment:raw.equipment});
+   expect(amber.plannedMinutes).toBeLessThanOrEqual(s.minutes);expect(red.blocks.every(b=>!b.sets)).toBe(true);
+   for(const b of amber.blocks.filter(x=>x.sets))expect(b.sets).toBeLessThanOrEqual(s.blocks.find(x=>x.id===b.id).sets);
+  }}
 });

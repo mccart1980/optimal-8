@@ -1,0 +1,95 @@
+{
+ "note": "Claude, Cycle 9: the offer to move a gym visit off a hard sparring day. Invented athletes only.",
+ "source": "e7023fd74efccd9c9c3b94d0b1a85ba44bc18219",
+ "athletes": 25200,
+ "withAVisitOnAHardDay": 16650,
+ "offers": 7896,
+ "checksFailed": 0,
+ "checks": {
+  "notFromAHardDay": 0,
+  "toADayWithGymOrCombat": 0,
+  "toTheDayBeforeHardSparring": 0,
+  "besideHardSparringThoughAClearDayWasFree": 0,
+  "protectedWorkLowerInAWeek": 0,
+  "anExerciseLostSets": 0,
+  "underOneExtraStrengthSetInAWeek": 0,
+  "loadedLiftingOnAHardDay": 0,
+  "explosiveOnOrNextToAHardDay": 0,
+  "heavyLowRepWork": 0,
+  "moreLegSetsTheDayBeforeHardSparring": 0,
+  "theLowStressDayWasLost": 0,
+  "visitOverItsTime": 0,
+  "becameHardNextToHardSparring": 0,
+  "becameHardAndDidNotSaySo": 0
+ },
+ "strengthSetsPerNormalWeek": {
+  "now": 5.9,
+  "ifAccepted": 12
+ },
+ "toAClearDay": 3356,
+ "toTheDayAfterAHardDay": 4540,
+ "becomesAHardVisit": 1001,
+ "byGroup": {
+  "one hard day": {
+   "withAVisitOnAHardDay": 1890,
+   "offers": 574
+  },
+  "3 gym days": {
+   "withAVisitOnAHardDay": 11430,
+   "offers": 3417
+  },
+  "kit: no kit": {
+   "withAVisitOnAHardDay": 3330,
+   "offers": 1674
+  },
+  "30 min": {
+   "withAVisitOnAHardDay": 5550,
+   "offers": 2460
+  },
+  "kit: no kit, can jump": {
+   "withAVisitOnAHardDay": 3330,
+   "offers": 1653
+  },
+  "kit: dumbbells only": {
+   "withAVisitOnAHardDay": 3330,
+   "offers": 1550
+  },
+  "kit: dumbbells and bench": {
+   "withAVisitOnAHardDay": 3330,
+   "offers": 1600
+  },
+  "kit: full gym": {
+   "withAVisitOnAHardDay": 3330,
+   "offers": 1419
+  },
+  "45 min": {
+   "withAVisitOnAHardDay": 5550,
+   "offers": 2764
+  },
+  "60 min": {
+   "withAVisitOnAHardDay": 5550,
+   "offers": 2672
+  },
+  "2 gym days": {
+   "withAVisitOnAHardDay": 5220,
+   "offers": 4479
+  },
+  "two hard days": {
+   "withAVisitOnAHardDay": 3240,
+   "offers": 1466
+  },
+  "two hard and one moderate": {
+   "withAVisitOnAHardDay": 3240,
+   "offers": 1578
+  },
+  "three hard (Mon Wed Fri)": {
+   "withAVisitOnAHardDay": 4140,
+   "offers": 2298
+  },
+  "three hard (Tue Thu Sat)": {
+   "withAVisitOnAHardDay": 4140,
+   "offers": 1980
+  }
+ },
+ "examples": []
+}
