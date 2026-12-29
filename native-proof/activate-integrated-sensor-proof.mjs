@@ -8,5 +8,5 @@ one('  separate-native-apps:\n','  sensor-swift-contracts:\n    if: github.ref_n
 one('python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "$GITHUB_SHA"','watchflags=()\n            if [[ -f ios/App/FighterWatch/Info.plist ]]; then watchflags=(--require-watch); fi\n            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "$GITHUB_SHA" "${watchflags[@]}"');
 s=s.replaceAll('runs-on: macos-26','runs-on: macos-15');
 const oldXcode='          xcodebuild -version';
-if(!s.includes('Xcode_26*.app'))one(oldXcode,'          if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then\\n            XCODE="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)"\\n            export DEVELOPER_DIR="$XCODE/Contents/Developer"\\n            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"\\n          fi\\n'+oldXcode);
+if(!s.includes('Xcode_26*.app'))one(oldXcode,'          if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then\n            XCODE="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)"\n            export DEVELOPER_DIR="$XCODE/Contents/Developer"\n            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"\n          fi\n'+oldXcode);
 writeFileSync(f,s);console.log('Integrated native sensor proof configured on standard macOS 15 runner, using installed Xcode 26+.');
