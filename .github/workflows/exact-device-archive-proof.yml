@@ -1,0 +1,88 @@
+name: Exact joint candidate unsigned device archives
+on:
+  push:
+    branches: [device-archive-proof-c5c5c25]
+permissions:
+  contents: read
+jobs:
+  device-archives:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: c5c5c25d5b4f934d363186a457d993929c09b583
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify exact source and install dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c5c5c25d5b4f934d363186a457d993929c09b583"
+          npm ci
+      - name: Select SDK and run pure Swift sensor contracts
+        run: |
+          set -euo pipefail
+          if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then
+            XCODE="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)"
+            export DEVELOPER_DIR="$XCODE/Contents/Developer"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          swiftc ios/App/App/FighterWorkoutHeartRateProof.swift native-proof/workout-hr/main.swift -o "$RUNNER_TEMP/strap-proof"
+          "$RUNNER_TEMP/strap-proof"
+          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/WatchPacketProof.swift -o "$RUNNER_TEMP/watch-proof"
+          "$RUNNER_TEMP/watch-proof"
+      - name: Archive personal Build 5 and development beta Build 1, unsigned
+        run: |
+          set -euo pipefail
+          function verify_device() {
+            local bundle="$1" platform="$2" arch="$3" exe info
+            exe="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")"
+            test -f "$bundle/$exe"
+            info="$(xcrun lipo -archs "$bundle/$exe")"
+            echo "$bundle: $info"
+            grep -Eq "$arch" <<< "$info"
+            xcrun vtool -show-build "$bundle/$exe" | tee "$RUNNER_TEMP/platform.txt"
+            grep -Eq "platform[[:space:]]+$platform([[:space:]]|$)" "$RUNNER_TEMP/platform.txt"
+            ! grep -q SIMULATOR "$RUNNER_TEMP/platform.txt"
+            test ! -e "$bundle/embedded.mobileprovision"
+            test ! -e "$bundle/_CodeSignature"
+          }
+          for variant in personal beta; do
+            flags=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
+            if [[ "$variant" = beta ]]; then
+              version=1
+              flags+=(-xcconfig "$GITHUB_WORKSPACE/ios/DevelopmentBeta.xcconfig")
+            else
+              version=5
+            fi
+            VITE_FIGHTER_BUILD_NUMBER="$version" node native-proof/sync-beta.mjs "$variant"
+            archive="$RUNNER_TEMP/$variant.xcarchive"
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device-$variant" -archivePath "$archive" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" archive > "$RUNNER_TEMP/$variant-archive.log" 2>&1 || { tail -n 120 "$RUNNER_TEMP/$variant-archive.log"; exit 1; }
+            app="$archive/Products/Applications/App.app"
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "c5c5c25d5b4f934d363186a457d993929c09b583" --require-watch
+            verify_device "$app" IOS '(^|[[:space:]])arm64([[:space:]]|$)'
+            verify_device "$app/PlugIns/TimerWidget.appex" IOS '(^|[[:space:]])arm64([[:space:]]|$)'
+            for watch in "$app/Watch/"*.app; do
+              verify_device "$watch" WATCHOS '(^|[[:space:]])arm64(_32)?([[:space:]]|$)'
+            done
+            for cue in TimerSteel TimerClacker TimerBell TimerRoundBell TimerDoneBell; do test -s "$app/$cue.caf"; done
+            for angle in quarter side; do cmp "public/uniform/getup_2-u1/$angle.mp4" "$app/public/uniform/getup_2-u1/$angle.mp4"; done
+            echo "PASS unsigned device Release archive, $variant $version, source c5c5c25d5b4f934d363186a457d993929c09b583"
+          done
+      - name: Save concise build evidence
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/device-evidence"
+          for variant in personal beta; do
+            if test -f "$RUNNER_TEMP/$variant-archive.log"; then tail -n 150 "$RUNNER_TEMP/$variant-archive.log" > "$RUNNER_TEMP/device-evidence/$variant.log"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unsigned-device-archive-evidence
+          path: ${{ runner.temp }}/device-evidence/
+          retention-days: 7
