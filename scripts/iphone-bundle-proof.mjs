@@ -1,0 +1,280 @@
+// Proof of the BUILT iPhone app. Every journey runs in the production bundle that would be signed, on a stand-in for
+// the iPhone's own storage (see iphone-bundle-harness.mjs). Invented athletes only.
+//   node scripts/iphone-bundle-proof.mjs --native dist-native --live <live app dist> --web dist --previous <build 4 dist-native> --out <dir>
+// --live is the app people use today: it makes its own backup file here, with its own button, and that file is what gets loaded.
+import {createRequire} from 'node:module';import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
+import {serve,Phone} from './iphone-bundle-harness.mjs';
+const arg=k=>{const i=process.argv.indexOf('--'+k);return i<0?null:process.argv[i+1];};
+const {chromium}=createRequire(path.resolve(process.env.PLAYWRIGHT_FROM||process.cwd())+'/')('playwright');
+const OUT=arg('out')||'iphone-proof',ONLY=arg('only');fs.mkdirSync(OUT,{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']});
+const native=await serve(arg('native')),live=arg('live')?await serve(arg('live'),arg('live-base')||'/optimal-8/'):null,web=arg('web')?await serve(arg('web'),arg('web-base')||'/optimal-8/'):null,previous=arg('previous')?await serve(arg('previous')):null;
+const results=[];
+async function journey(name,run){
+ if(ONLY&&!name.includes(ONLY))return;
+ const t=Date.now(),facts={};let error=null;const phones=[];
+ const phone=(o={})=>{const p=new Phone(browser,o.app||native,{shots:path.join(OUT,'screens'),name:name.replace(/[^a-z0-9]+/gi,'-').toLowerCase(),...o});phones.push(p);return p;};
+ try{await run({phone,facts});for(const p of phones)assert.deepEqual(p.problems,[],'the app logged an error');}
+ catch(e){error=String(e.stack||e).slice(0,1600);for(const p of phones)await p.shot('FAILED',true).catch(()=>{});}
+ for(const p of phones)await p.context?.close().catch(()=>{});
+ results.push({name,ok:!error,seconds:Math.round((Date.now()-t)/1000),facts,...(error?{error}:{})});console.log((error?'FAIL ':'ok   ')+name+(error?'\n'+error:''));
+}
+const LEDGER='o8s-adaptive-athlete';
+const key=p=>Object.keys(p.disk).find(k=>/adaptive/.test(k))||LEDGER;
+const ledger=p=>{const x=p.record(key(p));return x?.ledger||null;};
+const DAY=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const tab=(page,n)=>page.locator('nav').getByRole('button',{name:n,exact:true}).click();
+const region=(page,n)=>page.getByRole('region',{name:n});
+// The older Today can open on a single step. This is the person's own way back to the day.
+async function leaveStep(page){await page.waitForTimeout(400);const b=page.locator('button').filter({hasText:/^\s*DAY\s*$/});if(await b.count())await b.first().click();await page.locator('nav').waitFor();}
+async function more(page,name){await tab(page,'More');const back=page.getByRole('button',{name:'Back to More'});if(await back.count())await back.click();await page.getByTestId('more-menu').getByRole('button',{name:new RegExp('^'+name)}).click();}
+async function firstOpening(page,a){
+ const w=page.getByTestId('welcome');await w.getByRole('button',{name:'GET STARTED'}).click();
+ await page.getByLabel('Age (years)').fill(String(a.age));await w.getByRole('button',{name:a.sport,exact:true}).click();await w.getByRole('button',{name:a.level,exact:true}).click();await w.getByRole('button',{name:'CONTINUE',exact:true}).click();
+ await w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}).click();
+}
+async function planSetup(page,a,{guided}){
+ const s=region(page,'Flexible training setup');await s.waitFor();const b=n=>s.getByRole('button',{name:n,exact:true});
+ for(const d of DAY){const on=(await b(d).getAttribute('aria-pressed'))==='true';if(on!==a.days.includes(d))await b(d).click();}
+ await s.getByLabel('Time per gym visit').selectOption(String(a.minutes));if(guided)await b('CONTINUE').click();
+ await s.getByLabel('Main training priority').selectOption(a.priority);await b(a.kit).click();
+ if(a.kit.startsWith('FULL GYM')){for(const x of a.extra||[]){const c=s.getByLabel(x,{exact:true});if(await c.count())await c.check();}await s.getByLabel(/I confirm the selected equipment/).check();}
+ if(guided)await b('CONTINUE').click();
+ if(guided)await b(a.combat?'CHOOSE MY COMBAT DAYS':'NO COMBAT TRAINING OUTSIDE THE GYM').click();
+ for(const [d,v,m] of a.combat||[]){await s.locator('label').filter({hasText:new RegExp('^'+d)}).filter({has:page.locator('option[value=hard]')}).locator('select').selectOption(v);await s.getByLabel('Combat minutes on '+d).selectOption(String(m));}
+ if(a.thisWeek)await s.getByRole('button',{name:/^THIS WEEK/}).click();
+ await b('PREVIEW MY PLAN').click();const preview=region(page,'Your training preview');await preview.waitFor();
+ if(await s.getByLabel('Health question 1').count()){for(let i=1;i<=5;i++)await s.getByLabel('Health question '+i).selectOption('no');await b('SAVE PRIVATE HEALTH CHECK').click();}
+ const limit=s.getByRole('checkbox',{name:'Accept this limited training emphasis'});if(await limit.count())await limit.check();
+ await s.getByRole('checkbox',{name:/Use this plan from/}).check();await b('CONFIRM PROGRAMME').click();
+ await region(page,'Your flexible training day').waitFor();
+}
+async function checks(page){
+ const d=region(page,'Your flexible training day');const q=d.getByRole('group',{name:'Readiness before training'});
+ for(const n of await q.getByRole('button',{name:/ No$/}).all())await n.click();
+ await q.getByLabel(/Any current medical restriction/).selectOption('no');await q.getByLabel(/Any new, sharp or worsening/).selectOption('no');await q.getByRole('button',{name:'SAVE READINESS CHECK'}).click();
+ await d.getByText('Ready for the planned session.').first().waitFor();
+}
+// Logs the whole workout as an athlete would. miss: leave this many sets out at the end.
+async function train(p,{kg=20,miss=0,stopAfter=null}={}){
+ const page=p.page,d=region(page,'Your flexible training day');
+ if(await d.getByRole('button',{name:'OPEN WORKOUT'}).count())await d.getByRole('button',{name:'OPEN WORKOUT'}).click();
+ await d.getByRole('button',{name:/^(START|RESUME) WORKOUT$/}).click();const w=region(page,'Adaptive workout');await w.getByText(/Recorded dose/).waitFor();
+ const rec=()=>Object.values(ledger(p).sessions).find(s=>s.status==='started');
+ let r=rec();const total=r.dose.blocks.reduce((n,b)=>n+(b.sets||0),0);let logged=Object.keys(r.sets).length;const target=stopAfter??total-miss;
+ for(const b of r.dose.blocks){
+  const art=w.locator('article').filter({has:page.getByRole('heading',{name:b.variant||b.library,exact:true})}).first();
+  const openIt=art.getByRole('button',{name:/^(LOG \d+ SETS|LOG .*|OPEN .*|VIEW .*|SHOW DETAILS)$/}).first();
+  if(!(await art.getByRole('button',{name:'HIDE DETAILS'}).count()))await openIt.click();
+  if(b.sets)for(let i=0;i<b.sets&&logged<target;i++){
+   if(rec().sets[b.id+':'+i])continue;
+   const f=art.locator('fieldset').nth(i),name=n=>f.getByLabel(n);
+   if(b.reps&&!b.unloaded){const wt=f.locator('input').first();await wt.fill(String(b.unilateral?kg/2:kg));}
+   const want=b.reps?b.reps[1]:b.holdSeconds||b.distanceM,box=f.getByLabel(new RegExp(b.reps?'Reps$':b.holdSeconds?'Seconds held$':'Metres carried$'));await box.fill(String(want));
+   const rir=f.getByLabel(/RIR$/);if(await rir.count())await rir.fill('2');
+   await f.getByRole('button',{name:'LOG SET'}).click();await f.getByRole('button',{name:'UPDATE LOGGED SET'}).waitFor();logged++;
+  }
+ }
+ return {total,logged};
+}
+const novice={age:30,sport:'General strength and fitness',level:'New to this training',days:['Monday','Wednesday','Friday'],minutes:45,priority:'balanced',kit:'DUMBBELLS + ADJUSTABLE BENCH'};
+const trained={age:27,sport:'Boxing',level:'Some experience',days:['Monday','Wednesday','Friday'],minutes:60,priority:'strength',kit:'FULL GYM — REVIEW EQUIPMENT',combat:[['Tuesday','light',60],['Saturday','hard',90]]};
+const elite={age:24,sport:'MMA',level:'Experienced athlete',days:['Monday','Tuesday','Thursday','Friday','Sunday'],minutes:90,priority:'power',kit:'FULL GYM — REVIEW EQUIPMENT',extra:['Trap bar','Medicine ball','Suitable throwing wall','Clear exercise and landing space','I can already land and balance smoothly on two feet without pain'],combat:[['Monday','light',60],['Wednesday','hard',90],['Saturday','moderate',90]]};
+const everyDay=l=>l.plans[0].weeks[0].sessions.map(s=>s.date);
+
+for(const [who,a] of [['novice',novice],['trained fighter',trained],['elite fighter',elite]])await journey(who+': first opening to a finished workout, then closed and reopened',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,a);await planSetup(page,a,{guided:true});
+ await p.shot('plan-confirmed');const l=ledger(p);assert.equal(l.plans.length,1);assert.equal(l.plans[0].start||l.plans[0].effective,'2026-12-28');
+ facts.gymDaysInWeekOne=everyDay(l).length;assert.equal(facts.gymDaysInWeekOne,a.days.length);
+ page=await p.reopen();assert.equal(await page.getByTestId('welcome').count(),0,'setup must not come back');
+ assert.match(await page.getByTestId('app-title').innerText(),/^My plan · Week 1 of 12$/);
+ // go to the first day with a gym session that can be trained
+ const first=ledger(p).plans[0].weeks[0].sessions[0];if(first.date!=='2026-12-28')page=await p.reopen(first.date+'T09:00:00');
+ await checks(page);const done=await train(p,{kg:20});Object.assign(facts,{sets:done.total});
+ await p.shot('all-sets-logged');
+ // the checks are out of the way once training starts, and one tap brings them back
+ const day=region(page,'Your flexible training day');assert.equal(await day.getByRole('group',{name:'Readiness before training'}).count(),0);assert.equal(await day.getByRole('button',{name:'REVIEW MY CHECKS'}).count(),1);
+ // timed work cannot be finished by a tap alone, so finish by the honest route the app offers
+ const w=region(page,'Adaptive workout');for(const b of Object.values(ledger(p).sessions)[0].dose.blocks.filter(b=>!b.sets)){
+  const art=w.locator('article').filter({has:page.getByRole('heading',{name:b.variant||b.library,exact:true})}).first();
+  if(!(await art.getByRole('button',{name:'HIDE DETAILS'}).count()))await art.getByRole('button',{name:/^(LOG|OPEN|VIEW)/}).first().click();
+  if(b.intervals){for(let i=0;i<b.intervals.count;i++){const f=art.locator('fieldset').nth(i),ins=f.locator('input[type=number]');await ins.first().fill(String(b.intervals.workSeconds));if(await ins.count()>1)await ins.nth(1).fill(String(i===b.intervals.count-1?0:b.intervals.restSeconds));await f.getByRole('button',{name:/LOG/}).click();await page.waitForTimeout(60);}}
+  else{const ins=art.locator('input[type=number]');await ins.first().fill(String(b.minutes));await art.getByRole('button',{name:/LOG (TIME|WORK|BLOCK|MINUTES|ACTUAL)|SAVE/}).first().click();await page.waitForTimeout(60);}
+ }
+ await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText(/· completed/).waitFor();
+ const saved=Object.values(ledger(p).sessions)[0];assert.equal(saved.status,'completed');assert.equal(Object.values(saved.sets).filter(s=>s.completed).length,done.total);
+ page=await p.reopen();assert.deepEqual(Object.values(ledger(p).sessions)[0],saved,'reopening must not change the record');
+ await tab(page,'Progress');const g=region(page,'Flexible training progress');await g.getByText('1 completed workouts').waitFor();await g.getByText('What you logged').click();assert.match(await g.innerText(),/20 kg × \d+ reps|\d+ reps/);await p.shot('progress');
+ await tab(page,'Food');await region(page,'Flexible training nutrition').waitFor();
+});
+await journey('missed set, wrong number put right, day changed, old workout kept',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);
+ const t=await train(p,{kg:20,miss:2});const w=region(page,'Adaptive workout');assert.equal(t.logged,t.total-2);
+ // close the app in the middle of the workout
+ page=await p.reopen();assert.equal(Object.keys(Object.values(ledger(p).sessions)[0].sets).length,t.logged,'a half-done workout must survive closing the app');
+ const d=region(page,'Your flexible training day');await d.getByRole('button',{name:'OPEN WORKOUT'}).click();await d.getByRole('button',{name:'RESUME WORKOUT'}).click();
+ // put a wrong number right, then take a set away, and check both are what the phone has saved
+ const first=Object.values(ledger(p).sessions)[0].dose.blocks[0],art=region(page,'Adaptive workout').locator('article').filter({has:page.getByRole('heading',{name:first.variant||first.library,exact:true})}).first();
+ await art.getByRole('button',{name:/^LOG \d+ SETS$/}).click();const f=art.locator('fieldset').first();await f.locator('input').first().fill('22.5');await f.getByRole('button',{name:'UPDATE LOGGED SET'}).click();await page.waitForTimeout(150);assert.equal(Object.values(ledger(p).sessions)[0].sets[first.id+':0'].weight,22.5);
+ await art.locator('fieldset').nth(1).getByRole('button',{name:'UNDO THIS SET'}).click();await page.waitForTimeout(150);assert.equal(Object.values(ledger(p).sessions)[0].sets[first.id+':1'],undefined);
+ await d.getByLabel('End early and keep records').selectOption('time');await d.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}).click();await d.getByText(/· stopped/).waitFor();
+ const before=structuredClone(Object.values(ledger(p).sessions)[0]);
+ await more(page,'Flexible training');const moved={...novice,days:['Tuesday','Thursday','Saturday']};await planSetup(page,moved,{guided:false});
+ const l=ledger(p);assert.equal(l.plans.length,2);assert.deepEqual(l.plans[1].profile.days,['tue','thu','sat']);assert.deepEqual(Object.values(l.sessions)[0],before);assert.ok(l.plans[1].start?l.plans[1].start>'2026-12-28':l.plans[1].effective>'2026-12-28');
+ page=await p.reopen('2027-01-05T09:00:00');await region(page,'Your flexible training day').getByRole('button',{name:'OPEN WORKOUT'}).waitFor();facts.newDayOpens='Tue 5 Jan';
+});
+await journey('a rest started in a workout asks the phone for its alert, and ending the workout cancels it',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);
+ await more(page,'Settings');await page.getByRole('button',{name:/^Rest clock/}).first().click();const allow=page.getByRole('button',{name:/ALLOW|TURN ON|ENABLE/}).first();if(await allow.count())await allow.click().catch(()=>{});
+ await tab(page,'Today');await train(p,{kg:20,stopAfter:1});const one=Object.values(ledger(p).sessions)[0].dose.blocks[0];await region(page,'Adaptive workout').locator('article').filter({has:page.getByRole('heading',{name:one.variant||one.library,exact:true})}).first().getByRole('button',{name:/^LOG \d+ SETS$/}).click();p.asked.length=0;await region(page,'Your flexible training day').getByRole('button',{name:/^START 120S REST$/}).first().click();await page.waitForTimeout(500);await p.shot('rest-clock');
+ const plan=p.asked.find(x=>/schedule/.test(x.method));facts.phoneAsked=p.asked.map(x=>x.method).filter((x,i,a)=>a.indexOf(x)===i);facts.schedule=plan?JSON.stringify(plan.args).slice(0,300):null;assert.ok(plan,'the phone was never asked to sound the end of the rest');
+ const end=plan.args.alerts.find(x=>x.kind==='rest-end');assert.ok(end,'no end-of-rest alert');p.asked.length=0;
+ const d=region(page,'Your flexible training day');await d.getByLabel('End early and keep records').selectOption('time');await d.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}).click();await d.getByText(/· stopped/).waitFor();await page.waitForTimeout(400);
+ assert.ok(p.asked.some(x=>x.method==='cancelEnd'),'the phone would still ring after the workout ended');facts.cancelled=true;
+});
+await journey('second visit shows the last numbers and what to do next',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
+ for(const date of ['2026-12-28','2027-01-04']){page=await p.reopen(date+'T09:00:00');await checks(page);await train(p,{kg:20});const w=region(page,'Adaptive workout');await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText(/· completed/).waitFor();}
+ page=await p.reopen('2027-01-11T09:00:00');await checks(page);const d=region(page,'Your flexible training day');await d.getByRole('button',{name:'OPEN WORKOUT'}).click();await d.getByRole('button',{name:'START WORKOUT'}).click();
+ const last=d.getByLabel('Previous exercise record').first();await last.waitFor();facts.shown=(await last.innerText()).replace(/\s+/g,' ').slice(0,260);assert.match(facts.shown,/2027-01-04/);assert.match(facts.shown,/20 kg/);await p.shot('last-time');
+});
+await journey('set up on a Tuesday and train the same week',async({phone,facts})=>{
+ const p=phone({now:'2026-12-29T18:00:00'});let page=await p.open();await firstOpening(page,novice);await planSetup(page,{...novice,thisWeek:true},{guided:true});
+ const l=ledger(p);assert.equal(l.plans[0].start||l.plans[0].effective,'2026-12-28');await p.shot('tuesday');
+ page=await p.reopen('2026-12-30T07:00:00');await checks(page);const t=await train(p,{kg:15});assert.ok(t.logged>0);facts.firstWorkout='Wed 30 Dec';
+ page=await p.reopen('2027-01-04T07:00:00');await region(page,'Your flexible training day').getByRole('button',{name:'OPEN WORKOUT'}).waitFor();assert.match(await page.getByTestId('app-title').innerText(),/Week 2 of 12/);
+});
+
+// ---- the old app's own backup file ----
+function oldRecord({booked}){
+ const rows=['squat','bench','tbdl','pullup'],log={},done={};
+ for(let w=1;w<=12;w++)for(const d of ['mon','wed','fri']){done['mSw'+w+'-'+d]=['A','B'];rows.forEach((x,i)=>{log['mSw'+w+'-'+d+'-'+x]={sets:Array.from({length:4},(_,n)=>({w:String(60+i*10+w*2.5),r:'5',ok:true,loggedAt:Date.UTC(2026,8,7+w*7,9,n)}))};});}
+ const inputs=booked?{booked:true,fight:'2027-03-13',rounds:6,mins:3,rest:60,weighIn:'before',fitness:'good',emphasis:'none'}:{booked:false,spp:true,rounds:6,mins:3,rest:60,weighIn:'before',fitness:'good',emphasis:'none'};
+ const rec={settings:{start:'2026-10-05',v12:true,v16:true,welcome:false,sound:false,colours:'silver',textSize:'l',boxDays:{tue:1,thu:1},season:inputs,plans:[{from:'2026-10-05',made:'2026-10-05',inputs}],base:{hrv:60,hr:52}},
+  log,done,maxes:{squat:140,bench:100,tbdl:180},maxhist:[{d:'2026-11-02',k:'squat',w:140},{d:'2026-11-02',k:'bench',w:100}],body:[{d:'2026-12-20',w:80.4}],
+  notes:{'mSw3-mon-squat':'Belt on the last set'},ready:{'2026-12-20':{a:['n','n','n','n','n']}},morning:{'2026-12-20':{kg:80.4,hrv:62,hr:51},'2026-12-27':{kg:80.1,hrv:64,hr:50}},
+  photos:{'2026-12-01':{front:'data:image/jpeg;base64,'+'A'.repeat(200000)}},tape:[{d:'2026-12-01',waist:84}],foods:[{id:'oats',name:'Oats',k:380,p:13}],eat:{foods:[],usual:{}},fweek:5,migrated:true};
+ return Object.fromEntries(Object.entries(rec).map(([k,v])=>['o8s-'+k,JSON.stringify(v)]));
+}
+async function backupFromLiveApp(o,shots){
+ const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',acceptDownloads:true,timezoneId:'Europe/London',locale:'en-GB'});const page=await c.newPage();
+ await page.addInitScript(rec=>{if(!localStorage.getItem('o8s-settings'))for(const [k,v] of Object.entries(rec))localStorage.setItem(k,v);delete Navigator.prototype.canShare;},oldRecord(o));
+ await page.clock.setSystemTime(new Date('2026-12-28T09:00:00'));await page.goto(live.url);await page.locator('.o8-root').waitFor();await page.waitForFunction(()=>!document.body.innerText.includes('LOADING…'));
+ await page.locator('nav').getByRole('button',{name:'More',exact:true}).click();await page.getByTestId('more-menu').getByRole('button',{name:/^Settings/}).click();
+ await page.getByRole('button',{name:/^Backup/}).first().click();const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'EXPORT TO FILE'}).click()]);
+ const text=fs.readFileSync(await file.path(),'utf8');if(shots)await page.screenshot({path:path.join(OUT,'live-backup.png')});await c.close();return text;
+}
+async function load(page,text,name='fighter-backup.json'){
+ if(await page.getByTestId('welcome').count())await page.getByTestId('welcome-file').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(text)});
+ else{await more(page,'Settings');await page.getByRole('button',{name:/^Backup/}).first().click();const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'IMPORT FROM FILE',exact:true}).click()]);await chooser.setFiles({name,mimeType:'application/json',buffer:Buffer.from(text)});}
+}
+const FIELDS={done:'done',log:'log',maxes:'maxes',maxHist:'maxhist',body:'body',readyMap:'ready',notes:'notes',morning:'morning',photos:'photos',tape:'tape',foods:'foods',eat:'eat',fweek:'fweek'};
+const sameRecord=(p,file)=>{const d=JSON.parse(file);for(const [f,k] of Object.entries(FIELDS))assert.deepEqual(p.record('o8s-'+k),d[f],'section '+f+' changed on the way');for(const k of ['start','textSize','colours','boxDays','season','plans','base'])assert.deepEqual(p.record('o8s-settings')[k],d.st[k],'setting '+k+' changed on the way');return Object.keys(d).length;};
+if(live){
+ await journey('old record, no camp booked: loads whole, keeps the old programme, opens the new one, and goes back',async({phone,facts})=>{
+  const file=await backupFromLiveApp({booked:false},true);facts.fileMB=+(file.length/1e6).toFixed(2);
+  const p=phone();let page=await p.open();await load(page,file);await page.getByText('Backup loaded').waitFor();facts.sections=sameRecord(p,file);
+  page=await p.reopen();sameRecord(p,file);const oldTitle=await page.getByTestId('app-title').innerText();assert.doesNotMatch(oldTitle,/My plan/);facts.oldProgramme=oldTitle;await p.shot('old-programme-today');
+  await tab(page,'Progress');await page.waitForTimeout(400);const oldProgress=(await page.locator('.o8-root').innerText());assert.match(oldProgress,/140|squat/i);await p.shot('old-progress');
+  // no age on the old record: one clear reason and a way to fix it
+  await more(page,'Flexible training');const s=region(page,'Flexible training setup');await s.getByText('Add your age in Athlete profile. The new programmes need it.').waitFor();assert.equal(await s.getByText(/camp is booked/).count(),0);await p.shot('age-needed');
+  await s.getByRole('button',{name:'OPEN ATHLETE PROFILE'}).click();await page.getByLabel('Age (years)').fill('35');await page.getByRole('button',{name:'Experienced athlete',exact:true}).click();await page.getByRole('button',{name:'SAVE PROFILE'}).click();await page.getByRole('button',{name:'PROFILE SAVED'}).waitFor();
+  await more(page,'Flexible training');await planSetup(page,{...trained,level:'Experienced athlete'},{guided:false});sameRecord(p,file);assert.match(await page.getByTestId('app-title').innerText(),/My plan/);
+  await tab(page,'Progress');await page.getByRole('button',{name:'VIEW PREVIOUS PROGRAMME RECORDS'}).click();await page.getByRole('button',{name:'HIDE PREVIOUS PROGRAMME RECORDS'}).waitFor();assert.match(await page.locator('.o8-root').innerText(),/140|squat/i);await p.shot('previous-records-open');
+  await more(page,'Flexible training');await page.getByRole('button',{name:'GO BACK TO MY EARLIER PROGRAMME'}).click();await page.waitForTimeout(300);assert.equal(await page.getByTestId('app-title').innerText(),oldTitle);assert.equal(ledger(p).plans.length,1);
+  page=await p.reopen();assert.equal(await page.getByTestId('app-title').innerText(),oldTitle);await more(page,'Flexible training');await page.getByRole('button',{name:'USE MY NEW PLAN'}).click();await region(page,'Your flexible training day').waitFor();sameRecord(p,file);
+ });
+ await journey('old record with a camp booked: camp carries on, new programmes stay locked with the reason',async({phone,facts})=>{
+  const file=await backupFromLiveApp({booked:true});const p=phone();let page=await p.open();await load(page,file);await page.getByText('Backup loaded').waitFor();sameRecord(p,file);
+  page=await p.reopen();facts.programme=await page.getByTestId('app-title').innerText();assert.doesNotMatch(facts.programme,/My plan/);await p.shot('camp-today');
+  await more(page,'Athlete profile');await page.getByLabel('Age (years)').fill('35');await page.getByRole('button',{name:'Experienced athlete',exact:true}).click();await page.getByRole('button',{name:'SAVE PROFILE'}).click();await page.getByRole('button',{name:'PROFILE SAVED'}).waitFor();
+  await more(page,'Flexible training');const s=region(page,'Flexible training setup');await s.getByText(/A fight camp is booked in your record/).waitFor();await p.shot('locked');
+  assert.equal(await s.getByRole('button',{name:'PREVIEW MY PLAN'}).count(),0,'no way to make a plan');assert.equal(ledger(p)?.plans.length||0,0);sameRecord(p,file);
+  await tab(page,'Progress');await page.waitForTimeout(300);assert.match(await page.locator('.o8-root').innerText(),/140|squat/i);
+ });
+ await journey('old record with an open head-injury check: the hold comes across and the new programmes stay locked',async({phone,facts})=>{
+  const file=JSON.parse(await backupFromLiveApp({booked:false}));
+  // a fight that has been and gone, with the head check answered yes and not cleared
+  const past={booked:true,fight:'2026-12-19',rounds:6,mins:3,rest:60,weighIn:'before',fitness:'good',emphasis:'none'};file.st.plans=[{from:'2026-10-05',made:'2026-10-05',inputs:past}];file.st.season=past;file.st.head={'2026-12-19':{a:'yes'}};
+  const p=phone();let page=await p.open();await load(page,JSON.stringify(file));await page.getByText('Backup loaded').waitFor();page=await p.reopen();assert.deepEqual(p.record('o8s-settings').head,file.st.head);await p.shot('head-hold');await leaveStep(page);
+  await more(page,'Flexible training');const s=region(page,'Flexible training setup');await s.getByText('Not open yet').waitFor();facts.reasons=(await s.getByRole('alert').innerText()).split('\n').filter(Boolean);assert.ok(facts.reasons.some(x=>/head injury check/i.test(x)),JSON.stringify(facts.reasons));assert.equal(await s.getByRole('button',{name:'PREVIEW MY PLAN'}).count(),0);await p.shot('head-locked');
+  // the camp is ended in Settings but the symptoms are still there: the hold must not end with the camp
+  await p.close();const st=p.record('o8s-settings');st.season={booked:false,spp:true};st.plans=[...st.plans,{from:'2026-12-28',made:'2026-12-28',inputs:st.season}];st.athleteProfile={age:35,experience:'experienced'};p.disk['o8s-settings']=JSON.stringify(st);
+  page=await p.open();await leaveStep(page);await more(page,'Flexible training');assert.equal(await region(page,'Flexible training setup').getByRole('button',{name:'PREVIEW MY PLAN'}).count(),0,'ending the camp opened the new programmes with a head injury unresolved');await p.shot('camp-ended-head-still-open');
+  await region(page,'Head injury check').getByRole('button',{name:/A DOCTOR HAS CLEARED ME/}).click();await region(page,'Flexible training setup').getByRole('button',{name:'PREVIEW MY PLAN'}).waitFor();assert.equal(p.record('o8s-settings').head['2026-12-19'].cleared,'2026-12-28');facts.clearedBy='the athlete, by the same words the app already uses';
+ });
+ await journey('a new plan and then a booked camp: the plan locks and one tap opens the camp',async({phone})=>{
+  const file=await backupFromLiveApp({booked:false}),p=phone();let page=await p.open();await load(page,file);await page.getByText('Backup loaded').waitFor();
+  await more(page,'Athlete profile');await page.getByLabel('Age (years)').fill('35');await page.getByRole('button',{name:'Experienced athlete',exact:true}).click();await page.getByRole('button',{name:'SAVE PROFILE'}).click();await page.getByRole('button',{name:'PROFILE SAVED'}).waitFor();
+  await more(page,'Flexible training');await planSetup(page,trained,{guided:false});await p.close();
+  const st=p.record('o8s-settings');st.season={booked:true,fight:'2027-03-13',rounds:6,mins:3,rest:60,weighIn:'before',fitness:'good',emphasis:'none'};st.plans=[...st.plans,{from:'2026-12-28',made:'2026-12-28',inputs:st.season}];p.disk['o8s-settings']=JSON.stringify(st);
+  page=await p.open();const d=region(page,'Your flexible training day');await d.getByText('A fight camp is booked',{exact:true}).waitFor();await p.shot('plan-locked');
+  const q=d.getByRole('group',{name:'Readiness before training'});if(await q.count()){for(const n of await q.getByRole('button',{name:/ No$/}).all())await n.click();await q.getByLabel(/Any current medical/).selectOption('no');await q.getByLabel(/Any new, sharp/).selectOption('no');await q.getByRole('button',{name:'SAVE READINESS CHECK'}).click();await d.getByRole('button',{name:'OPEN WORKOUT'}).click();assert.equal(await d.getByRole('button',{name:'START WORKOUT'}).isDisabled(),true,'a booked camp must hold the new programme');}
+  await d.getByRole('button',{name:'OPEN MY CAMP PROGRAMME'}).click();await page.waitForTimeout(300);assert.doesNotMatch(await page.getByTestId('app-title').innerText(),/My plan/);assert.equal(ledger(p).plans.length,1);
+ });
+ await journey('bad files and a failed save change nothing',async({phone,facts})=>{
+  const file=await backupFromLiveApp({booked:false}),p=phone();let page=await p.open();await load(page,file);await page.getByText('Backup loaded').waitFor();
+  // the app writes its own empty food settings a moment after opening; let that settle, so only a bad file can move anything
+  page=await p.reopen();await tab(page,'Food');await page.waitForTimeout(400);page=await p.reopen();const before=structuredClone(p.disk);facts.foodSettingsWrittenByTheAppItself=JSON.stringify(p.record('o8s-fuel')).slice(0,80);
+  const records=()=>Object.fromEntries(Object.entries(p.disk).filter(([k])=>!/view|timer|backed|account/.test(k))),was=JSON.stringify(Object.fromEntries(Object.entries(before).filter(([k])=>!/view|timer|backed|account/.test(k))));
+  const bad={'cut short':file.slice(0,-400),'not a backup':'{"hello":1}','not even text':'\u0000\u0001 nonsense','log is a list':JSON.stringify({...JSON.parse(file),log:[]})};
+  const changed=()=>{const a=JSON.parse(was),b=records();return [...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>a[k]!==b[k]).map(k=>k+': '+String(a[k]).slice(0,60)+' -> '+String(b[k]).slice(0,120));};
+  for(const [n,t] of Object.entries(bad)){await load(page,t,n+'.json');await page.waitForTimeout(350);assert.deepEqual(changed(),[],n+' changed the record');}
+  const other=JSON.parse(file);other.maxes={squat:1};p.failWrites=99;await load(page,JSON.stringify(other));await page.getByText(/Restore failed. Your previous records are unchanged/).waitFor();p.failWrites=0;assert.deepEqual(changed(),[],'a failed save changed the record');
+  page=await p.reopen();assert.equal(p.record('o8s-maxes').squat,140);facts.refused=Object.keys(bad);
+ });
+ await journey('the app is killed in the middle of loading a record: all old or all new, never half',async({phone,facts})=>{
+  const file=await backupFromLiveApp({booked:false});facts.after={};
+  for(const ms of [0,40,120]){
+   const p=phone({name:'killed-at-'+ms});let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});const was=structuredClone(p.disk);
+   // the phone takes a while to save, as a real one does with a large record; the app dies while it waits
+   const call=p.call.bind(p);let landed=false;p.call=(a,b,o)=>{if(b==='write'&&Object.keys(o.values||{}).length>5){if(ms)landed=true;else throw Error('killed');}return call(a,b,o);};
+   await load(page,file).catch(()=>{});await page.waitForTimeout(ms);await p.context.close();p.call=call;p.problems.length=0;
+   page=await p.open();const isNew=JSON.stringify(p.record('o8s-maxes'))===JSON.stringify(JSON.parse(file).maxes);
+   if(isNew)sameRecord(p,file);else{assert.deepEqual(ledger(p),JSON.parse(was[key({disk:was})]).ledger);assert.equal(p.disk['o8s-log'],was['o8s-log']);}
+   facts.after[ms+' ms']=isNew?'all new':'all old';assert.equal(await page.getByText('Training records unavailable').count(),0);if(landed)assert.ok(true);
+  }
+ });
+ await journey('a very large record opens quickly and stays quick',async({phone,facts})=>{
+  const file=JSON.parse(await backupFromLiveApp({booked:false}));for(let w=1;w<=150;w++)for(const d of ['mon','wed','fri'])for(const x of ['squat','bench','tbdl','pullup','row','press'])file.log['mSw'+(w+20)+'-'+d+'-'+x]={sets:Array.from({length:4},()=>({w:'100',r:'5',ok:true,loggedAt:1757000000000}))};
+  for(let i=0;i<20;i++)file.photos['2026-'+String(1+i%12).padStart(2,'0')+'-'+String(1+i).padStart(2,'0')]={front:'data:image/jpeg;base64,'+'A'.repeat(400000)};
+  const text=JSON.stringify(file),p=phone();let page=await p.open();await load(page,text);await page.getByText('Backup loaded').waitFor();await p.close();facts.fileMB=+(text.length/1e6).toFixed(1);
+  const t=Date.now();page=await p.open();facts.openMs=Date.now()-t;const u=Date.now();await tab(page,'Progress');await page.waitForTimeout(50);await tab(page,'Today');facts.tabsMs=Date.now()-u;assert.ok(facts.openMs<6000,'took '+facts.openMs+' ms to open');
+ });
+ await journey('everything made in the new app comes back from its own backup',async({phone,facts})=>{
+  const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);await train(p,{kg:22});
+  await page.evaluate(()=>{window.__sent=null;Navigator.prototype.canShare=()=>true;Navigator.prototype.share=async d=>{window.__sent=await d.files[0].text();};});
+  await more(page,'Settings');await page.getByRole('button',{name:/^Backup/}).first().click();await page.getByRole('button',{name:'EXPORT TO FILE'}).click();await page.waitForFunction(()=>window.__sent);const text=await page.evaluate(()=>window.__sent);
+  const q=phone({name:'second-phone'});let two=await q.open();await load(two,text);await two.getByText('Backup loaded').waitFor();two=await q.reopen();assert.deepEqual(ledger(q),ledger(p));await region(two,'Your flexible training day').waitFor();facts.setsCarried=Object.keys(Object.values(ledger(q).sessions)[0].sets).length;
+  // no share sheet: the app must not claim a file was saved
+  await page.evaluate(()=>{Navigator.prototype.canShare=()=>false;});await page.getByRole('button',{name:'EXPORT TO FILE'}).click();await page.getByText(/Couldn't make the file/).first().waitFor();
+ });
+}
+if(previous)await journey('updating from TestFlight build 4 keeps what was logged in it',async({phone,facts})=>{
+ const old=phone({app:previous,disk:oldRecord({booked:false}),name:'build-4'});await old.open();await old.page.waitForTimeout(400);await tab(old.page,'Progress');await old.page.waitForTimeout(200);await old.close();
+ const p=phone({disk:old.disk});const was=structuredClone(old.disk);let page=await p.open();await page.waitForTimeout(400);
+ for(const k of ['o8s-log','o8s-done','o8s-maxes','o8s-maxhist','o8s-morning','o8s-notes','o8s-photos','o8s-body'])assert.equal(p.disk[k],was[k],k+' changed on update');
+ facts.title=await page.getByTestId('app-title').innerText();assert.doesNotMatch(facts.title,/My plan/);assert.equal(await page.getByTestId('welcome').count(),0);await more(page,'Flexible training');await region(page,'Flexible training setup').waitFor();
+});
+await journey('damaged records are never replaced with an empty app',async({phone})=>{
+ const p=phone({disk:oldRecord({booked:false})}),was=JSON.stringify(p.disk),call=p.call.bind(p);p.call=(a,b,c)=>{if(b==='readAll')throw Error('Fighter records could not be read.');return call(a,b,c);};
+ await assert.rejects(Promise.race([p.open(),new Promise((_,no)=>setTimeout(()=>no(Error('did not open')),4000))]));await p.page.getByText('Training records unavailable').waitFor();assert.equal(JSON.stringify(p.disk),was);p.problems.length=0;
+});
+await journey('no coach mode, no sign-in, and the version says BETA',async({phone,facts})=>{
+ const p=phone();const page=await p.open();const w=page.getByTestId('welcome');assert.equal(await w.getByText(/SIGN IN|COACH/).count(),0);await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
+ await tab(page,'More');assert.equal(await page.getByText('Coach Mode').count(),0);await more(page,'Settings');await page.getByRole('button',{name:/^App version/}).first().click();
+ facts.version=await page.getByTestId('app-version').innerText();assert.match(facts.version,/^BETA/);await page.getByRole('button',{name:'COPY DETAILS FOR A FAULT REPORT'}).click();const r=await page.getByTestId('fault-report').innerText();facts.report=r.split('\n');assert.doesNotMatch(r,/kg|squat|weight/i);await p.shot('version');
+});
+for(const [size,textSize] of [[{width:320,height:568},'xl'],[{width:375,height:667},'xl'],[{width:390,height:844},'l'],[{width:430,height:932},'n']])await journey('nothing runs off the side: '+size.width+' wide, text '+({xl:'largest',l:'large'}[textSize]||'normal'),async({phone,facts})=>{
+ const p=phone({...size});let page=await p.open();await firstOpening(page,elite);await planSetup(page,elite,{guided:true});await p.close();const st=p.record('o8s-settings');st.textSize=textSize;p.disk['o8s-settings']=JSON.stringify(st);page=await p.open();
+ const wide=[];const look=async n=>{const over=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);if(over>1)wide.push(n+' +'+over);const off=await page.locator('nav button').evaluateAll(b=>b.filter(e=>{const r=e.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+1;}).map(e=>e.innerText));if(off.length)wide.push(n+': '+off.join(',')+' off the bottom bar');const small=await page.evaluate(()=>[...document.querySelectorAll('.o8-plan *')].filter(e=>e.childNodes.length&&[...e.childNodes].some(t=>t.nodeType===3&&t.textContent.trim())&&parseFloat(getComputedStyle(e).fontSize)<14).length);assert.equal(small,0,n+': text under 14');await p.shot(n);};
+ await look('today');await checks(page);await region(page,'Your flexible training day').getByRole('button',{name:'OPEN WORKOUT'}).click();await region(page,'Your flexible training day').getByRole('button',{name:'START WORKOUT'}).click();await page.waitForTimeout(300);await look('workout');await page.getByRole('button',{name:'OPEN NEXT EXERCISE'}).click();await page.waitForTimeout(500);await look('exercise');
+ for(const t of ['Progress','Food','More']){await tab(page,t);await page.waitForTimeout(200);await look(t);}await more(page,'Flexible training');await look('plan-setup');facts.wide=wide;assert.deepEqual(wide,[]);
+});
+if(web)await journey('the web app does not have the new programmes',async({facts})=>{
+ const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const page=await c.newPage();await page.addInitScript(rec=>{for(const [k,v] of Object.entries(rec))localStorage.setItem(k,v);},oldRecord({booked:false}));
+ await page.goto(web.url);await page.locator('.o8-root').waitFor();await page.locator('nav').getByRole('button',{name:'More',exact:true}).click();await page.getByTestId('more-menu').waitFor();assert.equal(await page.getByText('Flexible training').count(),0);assert.equal(await page.getByText('Coach Mode').count(),0);facts.web='unchanged';await c.close();
+});
+await browser.close();for(const s of [native,live,web,previous])s?.close();
+const failed=results.filter(r=>!r.ok).length;fs.writeFileSync(path.join(OUT,'iphone-bundle-proof.json'),JSON.stringify({note:'The built iPhone bundle on a stand-in for the iPhone. Not a real phone.',journeys:results.length,failed,results},null,1));
+console.log(results.length+' journeys, '+failed+' failed');process.exitCode=failed?1:0;
