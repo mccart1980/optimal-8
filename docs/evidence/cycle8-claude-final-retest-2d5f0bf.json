@@ -1,0 +1,551 @@
+{
+ "note": "Claude, Cycle 8 final retest of the frozen candidate. Invented athletes only; no claim about a real athlete.",
+ "verdict": "AGREE to freeze 2d5f0bfd082484f31899284ff85e61d172be57a0",
+ "commits": {
+  "cycle7": "90f2062660863e7717c9dcfbc84f0157febc6822",
+  "candidate": "2d5f0bfd082484f31899284ff85e61d172be57a0",
+  "builderSourcePinnedAt": "9d21cd20556e745be8f2eacc789f6f18d6b42680",
+  "supersededCandidate": "859a3ee4e8b076d918e900c23951b8a48714c5d6"
+ },
+ "whatTheCandidateIs": {
+  "is": "9d21cd2 plus one commit",
+  "thatCommitChanges": [
+   "accounts-dev/coach-authoring.mjs: SOURCE 4f7234e -> 9d21cd2 (one line)",
+   "accounts-dev/coach-authoring.test.mjs: the expected sourceCommit (one line)"
+  ],
+  "srcAndScriptsIdenticalTo9d21cd2": true,
+  "builderFilesIdenticalBetweenThePinAndTheCandidate": true
+ },
+ "ci": {
+  "onTheExactCandidate": {
+   "testABranch": "run 52551985658: 197 files, 2,042 tests; 42 service tests; 322 build checks; all passed",
+   "athleteGallery": "run 52551985847: 224 captures (14 scenes, 4 widths), 0 problems, 0 console errors",
+   "coachGallery": "run 52551985632: 656 captures (41 scenes, 4 widths), 0 problems, 0 console errors"
+  },
+  "duplicate": "run 52552158768 on 50a54f0 (the candidate plus one workflow file and one audit script): same counts, all passed",
+  "pinnedAudit": "run 52552158907: 15 lanes, all passed; checks out 2d5f0bf and asserts the commit; base 90f2062",
+  "intermittentTest": {
+   "file": "src/physique-goal-ui.test.jsx",
+   "case": "handles an uncertain direction with visible focus when the athlete starts without a goal: choose",
+   "failures": [
+    {
+     "run": 52537140387,
+     "commit": "4e2c276",
+     "error": "the result panel never appeared within 5 s of pressing SUGGEST TRAINING FOCUS"
+    },
+    {
+     "run": 52540350750,
+     "commit": "bebb194 (859a3ee plus a test runner)",
+     "error": "the SUGGEST TRAINING FOCUS button was still disabled 10 s after the consent box was clicked"
+    }
+   ],
+   "fullRunsSinceTheTimingChangeIn859a3ee": 7,
+   "ofThoseFailed": 1,
+   "reading": "The button is enabled by the consent tick and nothing else (src/physique-vision-ui.jsx: disabled when not agreed or busy). No hashing or network happens before it enables. So a slow machine does not explain the second failure, and the first is what a lost tick would also produce. The panel clears the tick whenever its photo or its analysis service changes. Not established: what cleared it in those two runs.",
+   "screenCodeUnchangedSinceCycle7": true,
+   "directionOfTheFault": "consent cleared, never assumed; no photo is sent"
+  }
+ },
+ "myChecksOnTheExactCandidate": {
+  "safetyMatrixAgainstCycle7": {
+   "cleanTree": true,
+   "plans": 12960,
+   "sessions": 544320,
+   "counters": {
+    "overflow": 0,
+    "math": 0,
+    "gear": 0,
+    "duplicate": 0,
+    "cardioOrder": 0,
+    "powerNearHard": 0,
+    "powerRecovery": 0,
+    "hardGymNearHard": 0,
+    "wrongHardSpacing": 0,
+    "donorFloor": 0,
+    "calfSquat": 0,
+    "lightVolumeIncrease": 0,
+    "rest": 0,
+    "prep": 0
+   },
+   "ruleB": {
+    "profiles": 1296,
+    "priorProfiles": 6,
+    "currentProfiles": 6,
+    "heavyBlocks": 54,
+    "invalid": 0
+   },
+   "loadedSetLoss": 0,
+   "beginnerWeek9": {
+    "profiles": 72,
+    "baselineDeclining": 12,
+    "currentDeclining": 12,
+    "improvedWeek9": 0,
+    "declinedWeek9": 0
+   },
+   "amber": {
+    "sessions": 544320,
+    "eligible": 1807,
+    "qualityReps": 6015,
+    "invalid": 0
+   },
+   "staticWeek1AndWeek9": [
+    4969,
+    4970
+   ]
+  },
+  "liftMoveOffer": {
+   "athletes": 17132,
+   "offers": 127,
+   "checks": 31,
+   "checksFailed": 0,
+   "matchedDateReadiness": {
+    "allGreen": {
+     "original": 14484,
+     "alternative": 14484,
+     "lower": 0,
+     "same": 127,
+     "higher": 0
+    },
+    "originAmber": {
+     "original": 11706,
+     "alternative": 14484,
+     "lower": 0,
+     "same": 42,
+     "higher": 85
+    },
+    "destinationAmber": {
+     "original": 14484,
+     "alternative": 11706,
+     "lower": 85,
+     "same": 42,
+     "higher": 0
+    },
+    "bothAmber": {
+     "original": 11706,
+     "alternative": 11706,
+     "lower": 0,
+     "same": 127,
+     "higher": 0
+    }
+   },
+   "byGroup": {
+    "grid": {
+     "every three-day calendar": {
+      "athletes": 4174,
+      "offers": 77
+     },
+     "unequal visit lengths": {
+      "athletes": 6829,
+      "offers": 28
+     },
+     "kit, experience and age": {
+      "athletes": 5347,
+      "offers": 16
+     },
+     "other combat as well": {
+      "athletes": 782,
+      "offers": 6
+     }
+    },
+    "time": {
+     "the same time every day": {
+      "athletes": 10303,
+      "offers": 99
+     },
+     "a different time on different days": {
+      "athletes": 6829,
+      "offers": 28
+     }
+    },
+    "kit": {
+     "full gym": {
+      "athletes": 13567,
+      "offers": 119
+     },
+     "dumbbells and bench": {
+      "athletes": 1783,
+      "offers": 8
+     },
+     "bodyweight only": {
+      "athletes": 1782,
+      "offers": 0
+     }
+    },
+    "experience": {
+     "some": {
+      "athletes": 14458,
+      "offers": 119
+     },
+     "experienced": {
+      "athletes": 1337,
+      "offers": 8
+     },
+     "new": {
+      "athletes": 1337,
+      "offers": 0
+     }
+    },
+    "goal": {
+     "balanced": {
+      "athletes": 11803,
+      "offers": 70
+     },
+     "power": {
+      "athletes": 760,
+      "offers": 14
+     },
+     "strength": {
+      "athletes": 1138,
+      "offers": 21
+     },
+     "engine": {
+      "athletes": 758,
+      "offers": 14
+     },
+     "physique": {
+      "athletes": 2673,
+      "offers": 8
+     }
+    },
+    "minutes": {
+     "30 minutes": {
+      "athletes": 1518,
+      "offers": 28
+     },
+     "60 minutes": {
+      "athletes": 1517,
+      "offers": 28
+     },
+     "90 minutes": {
+      "athletes": 760,
+      "offers": 14
+     },
+     "45 minutes": {
+      "athletes": 379,
+      "offers": 7
+     }
+    },
+    "lengths": {
+     "30/60/90": {
+      "athletes": 2277,
+      "offers": 0
+     },
+     "45/60/90": {
+      "athletes": 2276,
+      "offers": 7
+     },
+     "30/30/60": {
+      "athletes": 1138,
+      "offers": 14
+     },
+     "45/45/90": {
+      "athletes": 1138,
+      "offers": 7
+     }
+    },
+    "age": {
+     "under 65": {
+      "athletes": 4010,
+      "offers": 16
+     },
+     "65 or older": {
+      "athletes": 1337,
+      "offers": 0
+     }
+    },
+    "gymDays": {
+     "3 gym days": {
+      "athletes": 3110,
+      "offers": 16
+     },
+     "4 gym days": {
+      "athletes": 2237,
+      "offers": 0
+     }
+    },
+    "also": {
+     "a light combat day too": {
+      "athletes": 193,
+      "offers": 3
+     },
+     "combat length unknown": {
+      "athletes": 188,
+      "offers": 0
+     },
+     "four hard days": {
+      "athletes": 208,
+      "offers": 0
+     },
+     "a moderate combat day too": {
+      "athletes": 193,
+      "offers": 3
+     }
+    }
+   }
+  },
+  "gymDayOffers": {
+   "main (576)": {
+    "offered": 354,
+    "checksFailed": 0
+   },
+   "two gym days (576)": {
+    "offered": 275,
+    "checksFailed": 0
+   },
+   "congested fighters (768)": {
+    "offered": 251,
+    "checksFailed": 0
+   }
+  },
+  "weeklyContent": {
+   "headline": {
+    "fighterProgrammes": 1344,
+    "withALegalDayForExplosiveWork": 864,
+    "ofThoseExplosiveEveryNormalWeek": 396,
+    "ofThoseNoExplosiveWorkAtAll": 468,
+    "withNoLegalDay": 480,
+    "ofThoseWithAnyExplosiveWork": 0,
+    "fullKitWithTwoOrMorePullSlots": 471,
+    "ofThoseWithVerticalPulling": 159,
+    "noCombatWithNoVerticalPulling": 150
+   },
+   "againstCycle7": {
+    "earlierSource": "90f2062660863e7717c9dcfbc84f0157febc6822",
+    "earlierSwitches": "none: this is what the app builds",
+    "programmesCompared": 1536,
+    "wentDown": "nothing, in any programme",
+    "wentUp": {
+     "verticalPullSets": {
+      "programmes": 162,
+      "totalPerNormalWeek": 324
+     },
+     "explosiveReps": {
+      "programmes": 70,
+      "totalPerNormalWeek": 384
+     },
+     "allSets": {
+      "programmes": 70,
+      "totalPerNormalWeek": 128.3
+     }
+    }
+   },
+   "againstTheSupersededCandidate": {
+    "weeks": 16128,
+    "setsAddedInAWeek": {
+     "0": 16128
+    },
+    "weeksWithLess": {},
+    "programmesChanged": 0
+   },
+   "wideCalendars": {
+    "calendars": 9800,
+    "changed": 56,
+    "withNoDayToMoveTo": 0,
+    "withMoreConsecutiveTrainingDays": 0
+   }
+  },
+  "hostile": {
+   "adviceChecked": 45741,
+   "violations": 0,
+   "T4steps": 274,
+   "repeatsAfterAnInterruption": 1308,
+   "calibrations": 152
+  },
+  "ordinaryAlignedAgainstCycle7": {
+   "summary": {
+    "withANumberPct": {
+     "cycle7": 54.675,
+     "candidate": 60.112,
+     "change": 5.44,
+     "sd": 0.07,
+     "lower": 0,
+     "range": [
+      5.3,
+      5.5
+     ]
+    },
+    "liftsEndingHeavierPct": {
+     "cycle7": 27.975,
+     "candidate": 29.9,
+     "change": 1.93,
+     "sd": 0.16,
+     "lower": 0,
+     "range": [
+      1.7,
+      2.1
+     ]
+    },
+    "totalKgGained": {
+     "cycle7": 10558.125,
+     "candidate": 11588.375,
+     "change": 1030.25,
+     "sd": 55.01,
+     "lower": 0,
+     "range": [
+      933,
+      1096
+     ]
+    },
+    "mainLegLiftsEndingHeavierPct": {
+     "cycle7": 24.663,
+     "candidate": 27.5,
+     "change": 2.84,
+     "sd": 0.24,
+     "lower": 0,
+     "range": [
+      2.4,
+      3.1
+     ]
+    },
+    "mainLegKgGained": {
+     "cycle7": 4778.5,
+     "candidate": 5336,
+     "change": 557.5,
+     "sd": 50.11,
+     "lower": 0,
+     "range": [
+      458,
+      611
+     ]
+    }
+   },
+   "byGroup": {
+    "full gym": {
+     "kgChange": 907.19,
+     "seedSetsLower": 0
+    },
+    "dumbbells and bench": {
+     "kgChange": 123,
+     "seedSetsLower": 0
+    },
+    "3 gym days": {
+     "kgChange": 174.0,
+     "seedSetsLower": 0
+    },
+    "4 gym days": {
+     "kgChange": 514.0,
+     "seedSetsLower": 0
+    },
+    "6 gym days": {
+     "kgChange": 342.44,
+     "seedSetsLower": 0
+    },
+    "2 gym days": {
+     "kgChange": -0.25,
+     "seedSetsLower": 1
+    },
+    "once a week": {
+     "kgChange": 562.44,
+     "seedSetsLower": 0
+    },
+    "twice or more": {
+     "kgChange": 467.75,
+     "seedSetsLower": 0
+    }
+   },
+   "T4perSeedSet": 1499.1,
+   "seedSets": 8,
+   "athletesPerSeedSet": 2352,
+   "identicalToTheSupersededCandidateInEverySeedSet": true,
+   "equalToChatGPTsCiLaneInEverySeedSet": true
+  },
+  "perfectAthlete": {
+   "note": "Perfect athlete, every loaded lift, 12 weeks. Compare these between two trees.",
+   "noCombat": {
+    "lifts": 998,
+    "endHeavier": 998,
+    "kgGained": 3468.5,
+    "benchKgGained": 845
+   },
+   "fighters": {
+    "lifts": 3511,
+    "endHeavier": 3195,
+    "kgGained": 9036,
+    "loadIncreases": 5372,
+    "benchKgGained": 1455,
+    "benchLoadIncreases": 765
+   }
+  },
+  "screenText": "the offer and the preview render from the candidate's own code with the corrected wording (server-side render; I cannot open CI screenshots here)"
+ },
+ "compatibility": {
+  "chatgptsTestRunByMe": {
+   "source": "2d5f0bfd082484f31899284ff85e61d172be57a0",
+   "baseline": "90f2062660863e7717c9dcfbc84f0157febc6822",
+   "candidateProfiles": 5376,
+   "acceptedSwaps": 224,
+   "oldBackupAccepted": 224,
+   "newBackupAccepted": 224,
+   "allSessionsIdentical": 224,
+   "oldWorkoutStarted": 224,
+   "oldSetLogged": 224,
+   "oldProfilePlacementRejected": 224,
+   "newBackupWithOldWorkoutAccepted": 224,
+   "errors": 0
+  },
+  "chatgptsTestOnTheSupersededCandidate": {
+   "acceptedSwaps": 224,
+   "errors": 224
+  },
+  "myTwoPhonesTest": {
+   "note": "Claude, Cycle 8 final retest: two phones. Invented athletes only.",
+   "candidate": "2d5f0bfd082484f31899284ff85e61d172be57a0",
+   "cycle7": "90f2062660863e7717c9dcfbc84f0157febc6822",
+   "profilesTried": 14112,
+   "swapsAccepted": 420,
+   "step1_weekOneOnTheNewBuild": 420,
+   "step2_swapSavedAsASecondProgramme": 420,
+   "step3_cycle7OpensItUnchanged": 420,
+   "step4_cycle7ShowsTheSavedSessions": 420,
+   "step5_aWholeWeekOfWorkoutsOnCycle7": 420,
+   "step6_newBuildOpensCycle7sRecordUnchanged": 420,
+   "step7_earlierProgrammeAndWeekOneRecordsUntouched": 420,
+   "step8_weekThreeOnTheNewBuild": 420,
+   "step9_thirdProgrammeWithoutTheSwapIsTheAppsOwnWeek": 420,
+   "step10_cycle7OpensTheThreeProgrammeRecord": 420,
+   "markInTheProfileRefusedByCycle7": 420,
+   "markInTheProfileRefusedByTheCandidate": 420,
+   "adviceOnCycle7DuringTheSwappedWeek": {
+    "workouts": 1260,
+    "lifts": 3136,
+    "withANumber": 2296,
+    "kinds": {
+     "repeat-boundary": 1792,
+     "reps": 504
+    }
+   },
+   "adviceOnTheNewBuildAfterComingBack": {
+    "workouts": 1260,
+    "lifts": 3136,
+    "withANumber": 3136,
+    "kinds": {
+     "reps": 3136
+    }
+   },
+   "byLengths": {
+    "45": 84,
+    "60": 84,
+    "90": 84,
+    "90/45/45": 84,
+    "45/60/90": 84
+   },
+   "byKit": {
+    "full gym": 210,
+    "dumbbells and bench": 210
+   },
+   "errors": 0
+  },
+  "myTwoPhonesTestOnTheSupersededCandidate": {
+   "swapsAccepted": 420,
+   "failedAt": "step 2, all 420"
+  },
+  "whereAProgrammeIsBuiltFromChoices": [
+   "src/adaptive-preview-ui.jsx (preview and activate, from the form)",
+   "src/adaptive-athlete-ui.jsx (preview, from the form)",
+   "src/adaptive-day-offer-ui.jsx and src/adaptive-availability-option.js (offers, from the form)",
+   "src/adaptive-ledger.js appendAdaptivePlan (a new programme, from the form)",
+   "accounts-dev/coach-authoring.mjs (a coach programme; liftAfterHardDay is refused)"
+  ],
+  "noneRebuildsASavedProgrammeFromItsProfile": true
+ }
+}

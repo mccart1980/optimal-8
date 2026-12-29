@@ -1,0 +1,48 @@
+{
+ "note": "Claude, Cycle 8 final retest: two phones. Invented athletes only.",
+ "candidate": "2d5f0bfd082484f31899284ff85e61d172be57a0",
+ "cycle7": "90f2062660863e7717c9dcfbc84f0157febc6822",
+ "profilesTried": 14112,
+ "swapsAccepted": 420,
+ "step1_weekOneOnTheNewBuild": 420,
+ "step2_swapSavedAsASecondProgramme": 420,
+ "step3_cycle7OpensItUnchanged": 420,
+ "step4_cycle7ShowsTheSavedSessions": 420,
+ "step5_aWholeWeekOfWorkoutsOnCycle7": 420,
+ "step6_newBuildOpensCycle7sRecordUnchanged": 420,
+ "step7_earlierProgrammeAndWeekOneRecordsUntouched": 420,
+ "step8_weekThreeOnTheNewBuild": 420,
+ "step9_thirdProgrammeWithoutTheSwapIsTheAppsOwnWeek": 420,
+ "step10_cycle7OpensTheThreeProgrammeRecord": 420,
+ "markInTheProfileRefusedByCycle7": 420,
+ "markInTheProfileRefusedByTheCandidate": 420,
+ "adviceOnCycle7DuringTheSwappedWeek": {
+  "workouts": 1260,
+  "lifts": 3136,
+  "withANumber": 2296,
+  "kinds": {
+   "repeat-boundary": 1792,
+   "reps": 504
+  }
+ },
+ "adviceOnTheNewBuildAfterComingBack": {
+  "workouts": 1260,
+  "lifts": 3136,
+  "withANumber": 3136,
+  "kinds": {
+   "reps": 3136
+  }
+ },
+ "byLengths": {
+  "45": 84,
+  "60": 84,
+  "90": 84,
+  "90/45/45": 84,
+  "45/60/90": 84
+ },
+ "byKit": {
+  "full gym": 210,
+  "dumbbells and bench": 210
+ },
+ "errors": []
+}
