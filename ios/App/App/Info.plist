@@ -26,6 +26,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Connect your chosen chest strap and record workout heart rate while the app is in the background, when iOS permits. Readings stay private on your device.</string>
+	<key>UIBackgroundModes</key>
+	<array><string>bluetooth-central</string></array>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Show your latest resting heart rate, heart rate variability and body weight in Fighter. These readings stay on this phone and are not automatically added to your training records or uploaded.</string>
 	<key>NSHealthUpdateUsageDescription</key>

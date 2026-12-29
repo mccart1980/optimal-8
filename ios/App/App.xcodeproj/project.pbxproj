@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F20000000000000000000032 /* FighterWorkoutHeartRateProof.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000032 /* FighterWorkoutHeartRateProof.swift */; };
+		F20000000000000000000031 /* FighterHeartRatePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000031 /* FighterHeartRatePlugin.swift */; };
         F20000000000000000000018 /* TimerClacker.caf in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000018; };
         F20000000000000000000017 /* TimerSteel.caf in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000017; };
         F20000000000000000000016 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016; };
@@ -36,6 +38,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		F10000000000000000000032 /* FighterWorkoutHeartRateProof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterWorkoutHeartRateProof.swift; sourceTree = "<group>"; };
+		F10000000000000000000031 /* FighterHeartRatePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FighterHeartRatePlugin.swift; sourceTree = "<group>"; };
         F10000000000000000000018 /* TimerClacker.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = TimerClacker.caf; sourceTree = "<group>"; };
         F10000000000000000000017 /* TimerSteel.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = TimerSteel.caf; sourceTree = "<group>"; };
         F10000000000000000000016 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -119,6 +123,8 @@
                 F10000000000000000000008 /* FighterTimerAttributes.swift */,
                 F10000000000000000000009 /* FighterLiveActivityPlugin.swift */,
 				F10000000000000000000006 /* FighterHealthPlugin.swift */,
+				F10000000000000000000032 /* FighterWorkoutHeartRateProof.swift */,
+				F10000000000000000000031 /* FighterHeartRatePlugin.swift */,
 				F10000000000000000000007 /* App.entitlements */,
 				F10000000000000000000005 /* FighterAccountVaultPlugin.swift */,
 				F10000000000000000000004 /* TimerBell.caf */,
@@ -260,6 +266,8 @@
                 F20000000000000000000008,
                 F20000000000000000000009,
 				F20000000000000000000006 /* FighterHealthPlugin.swift in Sources */,
+				F20000000000000000000032 /* FighterWorkoutHeartRateProof.swift in Sources */,
+				F20000000000000000000031 /* FighterHeartRatePlugin.swift in Sources */,
 				F20000000000000000000005 /* FighterAccountVaultPlugin.swift in Sources */,
 				F20000000000000000000003 /* FighterTimekeeperPlugin.swift in Sources */,
 				F20000000000000000000002 /* FighterStorePlugin.swift in Sources */,

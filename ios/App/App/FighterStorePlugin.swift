@@ -45,6 +45,7 @@ final class FighterBridgeController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FighterTimekeeperPlugin())
         bridge?.registerPluginInstance(FighterAccountVaultPlugin())
         bridge?.registerPluginInstance(FighterHealthPlugin())
+        bridge?.registerPluginInstance(FighterHeartRatePlugin())
         bridge?.registerPluginInstance(FighterLiveActivityPlugin())
         bridge?.registerPluginInstance(FighterCommercePlugin())
     }

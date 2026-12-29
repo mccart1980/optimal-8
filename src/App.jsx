@@ -53,6 +53,7 @@ import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
 import { NativeHealthPanel } from "./native-health.jsx";
+import {NativeSensorSettings,NativeSensorProgress,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
 import {NativeVoiceSettings} from "./native-voice-settings.jsx";
@@ -4219,7 +4220,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <SetCard hidden={fighterSettings && category!=="measure"} id="measure" title="Measuring">
         <MeasurementChoices value={measurementMode(st)} onChange={measurementMode=>upd({measurementMode})}/>
         <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
-        {import.meta.env.MODE==="native" && category==="measure" && appleMeasurements(st) ? <NativeHealthPanel/> : null}
+        {import.meta.env.MODE==="native" && category==="measure" ? nativeSensorsAvailable()?<NativeSensorSettings/>:appleMeasurements(st)?<NativeHealthPanel/>:null : null}
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="range"} id="range" title="Range and Move">
@@ -4302,6 +4303,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
             try { const txt = await readTextFile(f); JSON.parse(txt); importData(txt); } catch (err) { setMsg("That file isn't a Fighter backup."); } }} />
         {import.meta.env.MODE==="native"?<Note>Manual restore or reset pauses automatic account backup. Review your records before enabling it again.</Note>:null}
         <Note>Save a .json backup in Files or send it to yourself. Keep it somewhere separate from this app. Restoring replaces the records on this device; export the current records first. The backup includes sets, readiness, memos, food, measurements, settings and photos.</Note>
+        {nativeSensorsAvailable()?<Note>Private sensor diagnostics use a separate export in Settings → Measurements. Export those readings first if you want to keep them. A restore or wipe clears the old profile’s private sensor readings and sensor choices.</Note>:null}
         {msg ? <Note c={C.chalk}>{msg}</Note> : null}
         {showIo ? <div style={{ marginTop: 8 }}>
           <textarea value={io} onChange={(e) => setIo(e.target.value)} placeholder="Paste a backup here, then tap load"
@@ -5017,7 +5019,7 @@ export default function App() {
     write(setMorning, d.morning || {}); write(setPhotos, d.photos || {}); write(setFuel, d.fuel || null);
     write(setFlowAt, d.flowAt || {});
     write(setFdays, d.fdays || {}); write(setMenuAll, d.menuAll || {}); write(setCook, d.cook || null); write(setFoods, d.foods || []); write(setShop, d.shop || {}); write(setTape, d.tape || []); write(setEat, d.eat || {});
-    const success = () => {if(wipe)T.finishWipe(true);toast(wipe?"Everything wiped. The app starts from new.":"Backup loaded");};
+    const success = (cleanupFailed=false) => {if(wipe)T.finishWipe(true);toast(cleanupFailed?(wipe?"Records wiped. Reset sensor connections in Measurements.":"Backup loaded. Reset sensor connections in Measurements."):wipe?"Everything wiped. The app starts from new.":"Backup loaded");};
     if (typeof window.storage?.setMany === "function") {
       // Native storage commits the whole restore atomically before replacing visible state.
       const values=Object.fromEntries(writes.map(([setter,value])=>[setter.storeKey,JSON.stringify(value)]));
@@ -5028,8 +5030,8 @@ export default function App() {
         if(wipe)values[NATIVE_TIMER_KEY]=JSON.stringify(null);
       }
       const checked=d.adaptiveLedger?verifyLocalCoachLedger(d.adaptiveLedger.ledger):Promise.resolve();
-      const pauseBackup = checked.then(()=>import.meta.env.MODE==="native" ? import("./native-account-runtime.js").then(({getNativeAccountRuntime})=>getNativeAccountRuntime()?.controller.disableBackup()) : null);
-      pauseBackup.then(()=>window.storage.setMany(values)).then(()=>{writes.forEach(([setter,value])=>setter.applyState(value));success();},()=>{if(wipe)T.finishWipe(false);toast("Restore failed. Your previous records are unchanged.","bad");});
+      const commit = async next => {if(import.meta.env.MODE==="native"){const {getNativeAccountRuntime}=await import("./native-account-runtime.js");await getNativeAccountRuntime()?.controller.disableBackup();}await window.storage.setMany(next);};
+      checked.then(()=>replaceNativeProfileSensorRecords(values,commit)).then(result=>{writes.forEach(([setter,value])=>setter.applyState(value));success(result.cleanupFailed);},error=>{if(wipe)T.finishWipe(false);const detail=error?.message||"";toast(/Finish and save or discard|Reset the previous sensor|record replacement is already/i.test(detail)?detail:"Restore failed. Your previous records are unchanged.","bad");});
     } else Promise.all(writes.map(([setter,value])=>setter(value))).then(results=>{if(results.every(x=>x===true))success();else {if(wipe)T.finishWipe(false);toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");}});
   } catch (e) { if(wipe)T.finishWipe(false);toast("That isn't a Fighter backup. Nothing was changed.", "bad"); } };
 
@@ -5331,7 +5333,7 @@ export default function App() {
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />
               </div>) : null}
-            {!coachRoleOnly&&tab==="track"&&adaptiveActive?<><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/><Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn></>:null}
+            {!coachRoleOnly&&tab==="track"&&adaptiveActive?<><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/><NativeSensorProgress/><Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn></>:null}
             {tab === "track" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && (!adaptiveActive||legacyProgress) ? <Track current={current} maxes={maxes} onSetMax={onSetMax} maxHist={maxHist} log={log} body={body} addBody={addBody} done={done} L={L} calis={calis} camp={MODE.camp} prog={progNow()}
               view={MODE.camp ? true : MODE.prep || MODE.trans ? "prep" : MODE.spp ? "spp" : false} title={headerTitle}
               rangeWeeks={rangeTestWeeks} rangeGet={rangeGet} moveWeeks={moveTestWeeks} moveGet={(k, id) => moveVal(log, k, id)} moveEnds={(log[END_KEY] || {}).ends} campRows={campRowsNow}
