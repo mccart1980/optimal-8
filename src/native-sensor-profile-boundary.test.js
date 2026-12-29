@@ -1,0 +1,11 @@
+import {describe,it,expect,vi} from 'vitest';
+import {replaceProfileWithSensorBoundary,sensorProfileReplacementPending,sensorProfileCleanupRequired,retrySensorProfileCleanup} from './native-sensor-profile-boundary.js';
+const diaryKey='o8-sensor-diagnostics-v1';
+const fixture=(overrides={})=>({prepare:vi.fn(async()=>{}),newDiaryJSON:vi.fn(()=> '{"generation":"new","records":[]}'),commit:vi.fn(async()=>{}),clear:vi.fn(async()=>{}),values:{settings:'new',log:'new'},diaryKey,...overrides});
+describe('atomic native sensor profile boundary',()=>{
+ it('refuses active capture without clearing it or mutating records',async()=>{const p=fixture({prepare:vi.fn(async()=>{throw Error('Save or discard capture first.');})});await expect(replaceProfileWithSensorBoundary(p)).rejects.toThrow('Save or discard');expect(p.commit).not.toHaveBeenCalled();expect(p.clear).not.toHaveBeenCalled();expect(sensorProfileReplacementPending()).toBe(false);});
+ it('commits new generation with all records before cleanup',async()=>{const order=[],p=fixture({prepare:vi.fn(async()=>order.push('prepare')),commit:vi.fn(async v=>{order.push('commit');expect(v[diaryKey]).toContain('new');}),clear:vi.fn(async()=>order.push('clear'))});expect(await replaceProfileWithSensorBoundary(p)).toEqual({committed:true,cleanupFailed:false});expect(order).toEqual(['prepare','commit','clear']);});
+ it('failed atomic commit never discards old reading',async()=>{const p=fixture({commit:vi.fn(async()=>{throw Error('write failed');})});await expect(replaceProfileWithSensorBoundary(p)).rejects.toThrow('write failed');expect(p.clear).not.toHaveBeenCalled();});
+ it('post-commit cleanup failure blocks new starts until successful retry',async()=>{const p=fixture({clear:vi.fn(async()=>{throw Error('disconnected');})});expect(await replaceProfileWithSensorBoundary(p)).toEqual({committed:true,cleanupFailed:true});expect(sensorProfileCleanupRequired()).toBe(true);expect(await retrySensorProfileCleanup(async()=>{})).toBe(true);expect(sensorProfileReplacementPending()).toBe(false);});
+ it('blocks overlapping profile replacement',async()=>{let release;const p=fixture({prepare:()=>new Promise(r=>release=r)});const first=replaceProfileWithSensorBoundary(p);await expect(replaceProfileWithSensorBoundary(fixture())).rejects.toThrow('already');release();await first;});
+});
