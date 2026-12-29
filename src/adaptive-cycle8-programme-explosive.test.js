@@ -2,7 +2,7 @@
 // jumps or throws is told why, once, in plain words. The measuring switches are compare-only and must change nothing
 // unless a measuring script passes one.
 import {expect,it} from 'vitest';
-import {createAdaptivePrescription} from './adaptive-prescription-core.js';
+import {createAdaptivePrescription,EXPLOSIVE_ALLOWANCE_SETS} from './adaptive-prescription-core.js';
 import {WEEKDAYS} from './adaptive-schedule.js';
 
 const full=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
@@ -48,9 +48,16 @@ it('gives the reason that applies, in plain words',()=>{
  const twoGymDays={...base,equipment:noBall,days:['mon','sat'],minutes:90,combat:{tue:'hard',thu:'hard'},combatMinutes:{tue:90,thu:90}};
  expect(why({...twoGymDays,priority:'engine'})).toBe(START+'any normal week: conditioning is the goal you chose, so the gym time goes to that first.');
  expect(why({...twoGymDays,priority:'physique',days:['mon','wed','fri','sat']})).toBe(START+'any normal week: physique is the goal you chose, so the gym time goes to muscle-building sets first.');
- expect(why({...base,priority:'engine'})).toBe(START+'any normal week: the week\u2019s gym work is already at its limit for your combat load.');
- expect(why({...base,priority:'physique'})).toBe(START+'any normal week: the week\u2019s gym work is already at its limit for your combat load.');
- expect(why(base)).toBe(START+'any normal week: the week\u2019s gym work is already at its limit for your combat load.');
+ // With the two-set explosive allowance (Cycle 8) a full week no longer keeps explosive work out, so "the week is at its
+ // limit" is no longer the reason. At 60 minutes what is in the way is time, whatever the goal. At 90 minutes there is
+ // time: the goal is then the one thing in the way, and with a goal that has explosive work there is nothing to say.
+ const noTime=START+'any normal week: the visit clear of hard combat has no time left for it without removing main lifts.';
+ expect(why({...base,priority:'engine'})).toBe(noTime);
+ expect(why({...base,priority:'physique'})).toBe(noTime);
+ expect(why(base)).toBe(noTime);
+ expect(why({...base,minutes:90,priority:'engine'})).toBe(START+'any normal week: conditioning is the goal you chose, so the gym time goes to that first.');
+ expect(why({...base,minutes:90,priority:'physique'})).toBe(START+'any normal week: physique is the goal you chose, so the gym time goes to muscle-building sets first.');
+ expect(why({...base,minutes:90})).toBeUndefined();
  expect(why({...base,equipment:noBall,combat:{tue:'hard',thu:'hard',sat:'moderate'},combatMinutes:{tue:90,thu:90,sat:60},minutes:45})).toBe(START+'any normal week: there is no confirmed medicine ball and throwing wall for throws, and jumps are not added on a day that also has combat training or without a confirmed safe landing.');
 });
 
@@ -72,91 +79,72 @@ it('adds the technique-practice sentence only to a plan that contains technique-
  expect(without).toBeGreaterThan(0);expect(withTechnique).toBeGreaterThanOrEqual(0);
 });
 
-it('builds exactly the same plan when no measuring switch is passed: the switches are not in force in the app',()=>{
- for(const raw of everyOther()){
-  const built=appPlan(raw);
-  expect(createAdaptivePrescription(raw,null)).toEqual(built);
-  expect(createAdaptivePrescription(raw,{})).toEqual(built);
-  expect(built.profile.measure).toBeUndefined();
-  for(const w of built.weeks)for(const s of w.sessions)expect(s.warnings.some(t=>t.startsWith('Measured only'))).toBe(false);
+// ---- The two-set explosive allowance (approved by the owner, 29 December 2026). ----
+// Before it, the first explosive block of a week had to fit inside the weekly set allowance, and a full week had none.
+// Now that one block of two sets may sit outside the allowance, on a visit that was already legal for it.
+const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;};
+// Everything in a programme except its explosive blocks: every visit, every exercise, its sets and its minutes.
+const everythingElse=plan=>plan.weeks.map(w=>w.sessions.map(s=>s.day+'='+s.blocks.filter(b=>!explosive(b)).map(b=>b.id+':'+(b.sets||0)+':'+(b.minutes||0)).join(',')).join('|')).join('/');
+const perWeek=(plan,f)=>plan.weeks.map(w=>w.sessions.flatMap(s=>s.blocks).reduce((n,b)=>n+f(b),0));
+
+it('the allowance is two sets',()=>{expect(EXPLOSIVE_ALLOWANCE_SETS).toBe(2);});
+
+it('gives a fighter whose week was at its set limit six explosive reps in every normal week, and changes nothing else in the programme',()=>{
+ // `rest` is a fingerprint of everything except the explosive blocks, taken from the build BEFORE the allowance
+ // (commit b931cff): every visit, exercise, set count and minute count in all 12 weeks.
+ const cases=[
+  [{...base,minutes:90},[28,28,28,10,28,28,28,10,28,28,28,10],186246825],
+  [{...base,minutes:90,priority:'strength'},[28,28,28,10,28,28,28,10,28,28,28,10],805308637],
+  [{...base,minutes:45,days:['mon','tue','thu','sat']},[20,20,20,10,20,20,20,10,20,20,20,10],4146635869]];
+ for(const [raw,setsBefore,rest] of cases){
+  const plan=createAdaptivePrescription(raw);
+  expect(perWeek(plan,b=>explosive(b)?b.sets*b.reps[1]:0)).toEqual([6,6,6,0,6,6,6,0,6,6,6,0]);
+  expect(perWeek(plan,b=>b.sets||0)).toEqual(setsBefore.map((n,i)=>n+(plan.weeks[i].phase==='recovery'?0:2)));
+  expect(fnv(everythingElse(plan))).toBe(rest);
+  expect(lines(plan)).toEqual([]);
+  const said=plan.weeks[0].sessions.flatMap(s=>s.warnings).filter(t=>t.includes('explosive sets'));
+  expect(said).toEqual(['A small quality power exposure fits confirmed equipment, existing moderate or clear gym work and spare minutes, inside the separate weekly allowance of two explosive sets. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.']);
  }
 });
 
-it('keeps the spacing rule under every measuring switch: no jumps or throws on a hard combat day or the day before or after one, and no jump added on a day with combat',()=>{
- const SWITCHES=['neckOutsideAllowance','explosiveOutsideAllowance','explosiveBeforeOptionalAccessory','explosiveBeforeEasyTopUp'];
- const all=Object.fromEntries(SWITCHES.map(k=>[k,true]));
- for(const raw of everyOther())for(const measure of [null,...SWITCHES.map(k=>({[k]:true})),all]){
-  const built=appPlan(raw),plan=measure?createAdaptivePrescription(raw,measure):built,hard=Object.keys(raw.combat).filter(d=>raw.combat[d]==='hard');
-  plan.weeks.forEach((w,i)=>w.sessions.forEach((s,j)=>{
-   expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);
-   for(const b of s.blocks.filter(explosive)){
-    expect(hard.some(h=>near(h,s.day))).toBe(false);
-    // A jump that a switch adds (one the built plan does not have on that visit) is only ever on a day with no combat.
-    if(b.id==='broad-jump'&&!built.weeks[i].sessions[j].blocks.some(x=>x.id==='broad-jump'))expect(raw.combat[s.day]||'none').toBe('none');
-   }
-  }));
- }
-});
-
-it('under a measuring switch, never gives up main work for explosive work: loaded squat, deadlift, press, pulling, trunk and neck sets are never below the built week',()=>{
- const main=w=>{const b=w.sessions.flatMap(s=>s.blocks),sum=f=>b.filter(f).reduce((n,x)=>n+(x.sets||0),0),loaded=x=>x.kind==='strength'&&!x.unloaded;
-  return [sum(x=>loaded(x)&&x.pattern==='squat'),sum(x=>loaded(x)&&x.pattern==='hinge'),sum(x=>x.kind==='strength'&&x.pattern==='push'),sum(x=>x.kind==='strength'&&x.pattern==='pull'),sum(x=>x.pattern==='trunk'),sum(x=>x.pattern==='neck'),b.filter(explosive).reduce((n,x)=>n+x.sets*x.reps[1],0)];};
- let gained=0;
- for(const raw of everyOther())for(const measure of [{explosiveOutsideAllowance:true},{explosiveOutsideAllowance:true,explosiveBeforeEasyTopUp:true,explosiveBeforeOptionalAccessory:true,neckOutsideAllowance:true}]){
-  const built=appPlan(raw),measured=createAdaptivePrescription(raw,measure);
-  built.weeks.forEach((w,i)=>{const was=main(w),is=main(measured.weeks[i]);is.forEach((n,k)=>expect(n).toBeGreaterThanOrEqual(was[k]));if(is[6]>was[6])gained++;});
- }
- expect(gained).toBeGreaterThan(0);
-});
-
-it('measured only: throws next to a hard day are never a jump, never on a hard combat day, at most nine a week, and only for an athlete with no gym day clear of hard combat',()=>{
- let placed=0;
+it('never goes past two sets, never changes the goal rule, and adds nothing in a recovery week',()=>{
+ let withIt=0,without=0;
  for(const raw of grid()){
-  const hard=Object.keys(raw.combat).filter(d=>raw.combat[d]==='hard'),clearDay=raw.days.some(d=>!hard.some(h=>near(h,d)));
-  const built=appPlan(raw),measured=createAdaptivePrescription(raw,{throwsNextToHard:true});
-  measured.weeks.forEach((w,i)=>{
-   let nextToHardReps=0;
-   for(const s of w.sessions)for(const b of s.blocks.filter(explosive)){
-    if(!hard.some(h=>near(h,s.day)))continue;
-    // next to a hard day: only where the athlete has no clear gym day, only a throw, never on the hard day itself
-    expect(clearDay).toBe(false);
-    expect(['ball-chest','ball-rotation']).toContain(b.id);
-    expect(raw.combat[s.day]||'none').toBe('none');
-    expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);
-    nextToHardReps+=b.sets*b.reps[1];
-   }
-   expect(nextToHardReps).toBeLessThanOrEqual(9);
-   if(nextToHardReps)placed++;
-   expect(w.sessions.flatMap(s=>s.blocks).filter(b=>b.kind==='strength').reduce((n,b)=>n+b.sets,0)).toBeGreaterThanOrEqual(built.weeks[i].sessions.flatMap(s=>s.blocks).filter(b=>b.kind==='strength').reduce((n,b)=>n+b.sets,0));
-  });
-  // and the app itself never does this
-  for(const w of built.weeks)for(const s of w.sessions)for(const b of s.blocks.filter(explosive))expect(hard.some(h=>near(h,s.day))).toBe(false);
+  const plan=appPlan(raw);
+  for(const w of plan.weeks){
+   const sets=w.sessions.flatMap(s=>s.blocks).filter(explosive).reduce((n,b)=>n+b.sets,0);
+   if(w.phase==='recovery'){expect(sets).toBe(0);continue;}
+   // conditioning and physique goals had no explosive work before the allowance and have none now
+   if(['engine','physique'].includes(raw.priority)){expect(sets).toBe(0);continue;}
+   // balanced and strength goals: one block of two sets, or none. (A power goal has its own, larger doses, untouched.)
+   if(raw.priority!=='power'){expect([0,2]).toContain(sets);sets?withIt++:without++;}
+  }
  }
- expect(placed).toBeGreaterThan(0);
+ expect(withIt).toBeGreaterThan(0);expect(without).toBeGreaterThan(0);
 });
 
-it('measured only: a capped explosive allowance adds at most that many sets a week, takes nothing away in any week, keeps the spacing rule, and leaves the goal rule alone unless the goal switch is passed too',()=>{
- const count=(w,f)=>w.sessions.flatMap(s=>s.blocks).filter(f).reduce((n,b)=>n+(b.sets||0),0),loaded=b=>b.kind==='strength'&&!b.unloaded;
- const kept=[b=>loaded(b)&&b.pattern==='squat',b=>loaded(b)&&b.pattern==='hinge',b=>b.kind==='strength'&&b.pattern==='push',b=>b.kind==='strength'&&b.pattern==='pull',b=>b.pattern==='trunk',b=>b.pattern==='neck',b=>b.kind==='accessory',b=>loaded(b)&&Array.isArray(b.reps)&&b.reps[1]<=5,explosive];
- let six=0,twelve=0;
- for(const raw of everyOther())for(const allowance of [2,4]){
-  const built=appPlan(raw),measured=createAdaptivePrescription(raw,{explosiveAllowance:allowance}),hard=Object.keys(raw.combat).filter(d=>raw.combat[d]==='hard');
-  // the goal still keeps these athletes out: every week is the app's week (only the stated reason may now name the goal)
-  if(!['power','strength','balanced'].includes(raw.priority)){expect(measured.weeks).toEqual(built.weeks);continue;}
-  measured.weeks.forEach((w,i)=>{
-   const was=built.weeks[i];
-   for(const f of kept)expect(count(w,f)).toBeGreaterThanOrEqual(count(was,f));
-   const added=count(w,()=>true)-count(was,()=>true),moreExplosive=count(w,explosive)-count(was,explosive);
-   expect(added).toBeLessThanOrEqual(allowance);expect(added).toBe(moreExplosive);
-   if(moreExplosive===2)six++;if(moreExplosive===4)twelve++;
-   w.sessions.forEach((s,j)=>{
-    expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);
-    for(const b of s.blocks.filter(explosive)){
-     expect(hard.some(h=>near(h,s.day))).toBe(false);
-     if(b.id==='broad-jump'&&!was.sessions[j].blocks.some(x=>x.id==='broad-jump'))expect(raw.combat[s.day]||'none').toBe('none');
-    }
-   });
-  });
+it('keeps every placement rule: clear of hard combat by a full day each side, never on an easy or short visit, no added jump on a combat day, and every visit inside its time',()=>{
+ let blocks=0;
+ for(const raw of grid()){
+  const plan=appPlan(raw),hard=Object.keys(raw.combat).filter(d=>raw.combat[d]==='hard');
+  for(const w of plan.weeks)for(const s of w.sessions){
+   expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);
+   for(const b of s.blocks.filter(explosive)){blocks++;
+    expect(hard.some(d=>near(d,s.day))).toBe(false);
+    expect(s.stress).not.toBe('easy');expect(s.minutes).toBeGreaterThanOrEqual(45);
+    // a jump from this rule never lands on a day with combat training (a power goal's own plan is not this rule)
+    if(b.id==='broad-jump'&&raw.priority!=='power')expect(raw.combat[s.day]||'none').toBe('none');
+   }
+  }
  }
- expect(six).toBeGreaterThan(0);expect(twelve).toBeGreaterThan(0);
+ expect(blocks).toBeGreaterThan(0);
+});
+
+it('has no leftover measuring switch: a second argument changes nothing, and no plan carries one',()=>{
+ const raw={...base,combat:{mon:'hard',wed:'hard',fri:'hard'},combatMinutes:{mon:90,wed:90,fri:90},days:['tue','thu','sat']};
+ for(const r of [base,raw]){
+  const built=createAdaptivePrescription(r);
+  for(const extra of [{explosiveAllowance:4},{throwsNextToHard:true},{explosiveForEveryGoal:true},{verticalPullOnDeadliftDay:true},{liftAfterLastHardDay:true}])expect(createAdaptivePrescription(r,extra)).toEqual(built);
+  expect(built.profile.measure).toBeUndefined();
+ }
 });

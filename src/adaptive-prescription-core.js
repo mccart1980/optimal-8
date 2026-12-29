@@ -216,8 +216,7 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   // of two, and a lift done once a week rarely earns a load increase inside a three-week phase. The app's own change
   // is the smaller one in the accessory-day visit below, which leaves both full-body rows where they are.
   const pullUpKeepsSets=!novice&&(slot.stress!=='hard'||slot.minutes===30||congested);
-  const pullB=p.measure?.verticalPullOnDeadliftDay&&p.twoPullSlots&&!a&&!c?['pulldown',...(pullUpKeepsSets?['pullup']:[]),...pull]:pull;
-  let required=(c?[volumeLower,volumePush,volumePull]:[a?lowerA:lowerB,a?push:pullB,a?pull:push]).map(ids=>({ids,ex:chooseFor(ids)}));
+  let required=(c?[volumeLower,volumePush,volumePull]:[a?lowerA:lowerB,a?push:pull,a?pull:push]).map(ids=>({ids,ex:chooseFor(ids)}));
   // A compact engine visit must have actual conditioning, not merely a
   // strength-and-aerobic label. Preserve one full appropriately rested set
   // of each available foundational movement; favour low-setup alternatives
@@ -369,7 +368,7 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   // confirmed: a second pulling direction in the week, in the same slot with the same sets. The rows on the squat-day
   // and deadlift-day visits are untouched, so the row is still trained twice a week. Not for a beginner or an older adult.
   // (Under the measuring switch that moves the pulldown to the deadlift-day visit, this slot keeps its row instead.)
-  tryEx(['goblet','lunge','bodyweight-squat'],false,false);tryEx(p.fullBodyRows&&!novice&&!(p.measure?.verticalPullOnDeadliftDay&&p.twoPullSlots)?['pulldown','chest-row','one-arm-row','ring-row','pullup','thigh-row','barbell-row']:['chest-row','one-arm-row','ring-row','pulldown','pullup','thigh-row','barbell-row'],false,false);tryEx(['incline-db','flat-db',novice?'knee-pushup':'pushup'],false,false);
+  tryEx(['goblet','lunge','bodyweight-squat'],false,false);tryEx(p.fullBodyRows&&!novice?['pulldown','chest-row','one-arm-row','ring-row','pullup','thigh-row','barbell-row']:['chest-row','one-arm-row','ring-row','pulldown','pullup','thigh-row','barbell-row'],false,false);tryEx(['incline-db','flat-db',novice?'knee-pushup':'pushup'],false,false);
   tryEx(['deadbug'],false,false);if(p.priority==='physique')physiqueExtras();fighterExtras();
  }else if(slot.kind==='mobility-recovery'&&p.priority==='strength'){move();}else{if(slot.kind==='mobility-recovery')move();easy(Math.min(left,phase.reduce?(p.priority==='engine'&&slot.kind==='quality-conditioning'&&slot.minutes===30?15:20):slot.stress==='easy'?Math.min(slot.minutes-12,30+phase.stage*5+(p.priority==='engine'&&slot.minutes>=60?10:0)):25+phase.stage*5));if(left>=6)move();}
  // Coached barbell-only power: if the whole foundational visit already
@@ -507,78 +506,41 @@ function physiqueRelief(previous,fallback){
 //
 // Cycle 8. Counting the built programmes showed that 529 of the 864 fighter
 // programmes with a gym day clear of hard sparring had no explosive work in
-// any week. What blocks it is, almost always, the weekly set allowance, the
-// length of the visit or the goal the athlete chose: recovery and priority
-// rules, not faults. Changing any of them changes a recovery rule, so the
-// app still places explosive work exactly as it did before Cycle 8.
-// What is new in a built plan is only this: when no explosive block can be
-// placed, the reason is passed back in `why`, so the plan says so in plain
-// words rather than staying silent.
+// any week. What blocked it was, most often, the weekly set allowance.
 //
-// p.measure holds compare-only switches set by the Cycle 8 measuring script.
-// The app never sets them and none is in force in a built plan. Each waits
-// for the owner's decision:
-//   explosiveForEveryGoal            the chosen goal no longer keeps an athlete out (on its own this changes 2 programmes)
-//   neckOutsideAllowance             the reviewed gentle neck hold, which fighterExtras already lets sit outside the
-//                                    weekly set allowance, is not counted when explosive work asks for room
-//   explosiveOutsideAllowance        the two explosive sets do not count against the weekly set allowance
-//   explosiveAllowance: 2 or 4       the same idea as a separate, capped allowance: up to that many explosive sets a week
-//                                    sit outside the weekly set allowance, on a visit clear of hard combat with the minutes
-//                                    free. 4 means a second block of a different movement (a jump where it is allowed, or
-//                                    another throw), for twelve reps a week instead of six. Nothing else is touched.
-//   explosiveBeforeOptionalAccessory an optional single accessory set (calf raise, face pull, leg curl) may give way
-//   explosiveBeforeEasyTopUp         a short easy top-up (10 minutes or less) may give way, never for an engine goal
-//   liftAfterLastHardDay             (in adaptive-schedule.js) three or more hard days: lifting moves off a day between two
-//                                    hard days, to the day after the last one, where the week offers both
-//   throwsNextToHard                 for an athlete with NO gym day clear of hard combat: six medicine-ball throws, never
-//                                    a jump, on a lifting visit the day before or after a hard day (never on the hard day
-//                                    itself). This one sets the spacing rule aside, which is why it is measured only.
-// mode.before ignores the switches, so the caller can check that a measured
-// week gives up no main work that the built week has.
-const EXPLOSIVE_OPTIONAL_ACCESSORY=['floor-calf','face-pull','legcurl'];
-const EXPLOSIVE_SWITCHES=['explosiveForEveryGoal','neckOutsideAllowance','explosiveOutsideAllowance','explosiveAllowance','explosiveBeforeOptionalAccessory','explosiveBeforeEasyTopUp','throwsNextToHard'];
+// The owner's decision of 29 December 2026: a separate, small weekly
+// allowance for explosive work. The first explosive block of a week (two
+// sets, six reps) may sit OUTSIDE the weekly set allowance. Everything else
+// about it is as before:
+//   - only on a visit that was already legal for it: 45 minutes or more, not
+//     easy, clear of hard combat by a full day each side, no other explosive
+//     or technique session the day before or after;
+//   - only in the minutes the visit has free. No block is removed or shortened;
+//   - only for the goals that had it before (power, strength, balanced);
+//   - no jump on a day with combat training or without a confirmed landing.
+// Two sets is the whole allowance. A second block, throws on the day next to
+// a hard day and lifting after sparring were measured and are NOT in the app.
+// createAdaptivePrescription also builds the week without the allowance and
+// keeps the week with it only if nothing else in the week is lower.
+//
+// When no explosive block can be placed, the reason is passed back in `why`,
+// so the plan says so in plain words rather than staying silent.
+// mode.insideAllowanceOnly builds the week as it was before the allowance.
+export const EXPLOSIVE_ALLOWANCE_SETS=2;
 function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
  const note=r=>{if(why)why.push(r);};
  if(phase.reduce||p.olderCaution||p.experience==='new'||unknownSportMinutes(p)||denseSportWeek(p)||!Object.values(p.combat).includes('hard'))return plans;
- const M=mode.before?{}:p.measure||{},measuring=EXPLOSIVE_SWITCHES.some(k=>M[k]);
- const goalExcluded=!M.explosiveForEveryGoal&&!mode.ignoreGoal&&!['power','strength','balanced'].includes(p.priority);
- // A separate, capped weekly allowance for explosive sets (measuring only): 2 sets is one block of six reps, 4 is two.
- const allowance=Math.min(4,Number(M.explosiveAllowance)||(M.explosiveOutsideAllowance?2:0));
- const sets=rows=>rows.flatMap(r=>r.blocks).reduce((n,b)=>n+(M.neckOutsideAllowance&&b.id==='neck-gentle'?0:b.sets||0),0);
+ const goalExcluded=!mode.ignoreGoal&&!['power','strength','balanced'].includes(p.priority);
+ const allowance=mode.insideAllowanceOnly?0:EXPLOSIVE_ALLOWANCE_SETS;
+ const sets=rows=>rows.flatMap(r=>r.blocks).reduce((n,b)=>n+(b.sets||0),0);
  const remaining=cap-sets(plans);
  const actual=b=>b.kind==='power'&&!b.techniqueOnly;
  const hasPower=plans.some(r=>r.blocks.some(actual));
  const near=(a,b)=>[0,1,6].includes(Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b)));
  const awayFromHard=slot=>!Object.keys(p.combat).some(d=>p.combat[d]==='hard'&&near(d,slot.day));
- const nextToHard=!!M.throwsNextToHard&&!hasPower&&!slots.some(awayFromHard);
- const clear=slots.map((slot,i)=>({slot,i,plan:plans[i]})).filter(({slot,plan,i})=>slot.minutes>=45&&slot.stress!=='easy'&&!slot.powerWithheld&&(p.combat[slot.day]==='none'||p.combat[slot.day]==='moderate'&&slot.stress==='moderate'&&p.combatMinutes?.[slot.day]<=60&&Object.values(p.combat).filter(x=>x==='hard').length===2&&demandingSportMinutes(p)<=240&&!hasPower)&&(awayFromHard(slot)||nextToHard&&p.combat[slot.day]==='none')&&(plan.blocks.some(b=>b.kind==='strength'&&!b.unloaded&&['squat','hinge'].includes(b.pattern))||slot.kind==='power-technique')&&!slots.some((t,j)=>j!==i&&near(t.day,slot.day)&&plans[j].blocks.some(b=>b.kind==='power')));
+ const clear=slots.map((slot,i)=>({slot,i,plan:plans[i]})).filter(({slot,plan,i})=>slot.minutes>=45&&slot.stress!=='easy'&&!slot.powerWithheld&&(p.combat[slot.day]==='none'||p.combat[slot.day]==='moderate'&&slot.stress==='moderate'&&p.combatMinutes?.[slot.day]<=60&&Object.values(p.combat).filter(x=>x==='hard').length===2&&demandingSportMinutes(p)<=240&&!hasPower)&&awayFromHard(slot)&&(plan.blocks.some(b=>b.kind==='strength'&&!b.unloaded&&['squat','hinge'].includes(b.pattern))||slot.kind==='power-technique')&&!slots.some((t,j)=>j!==i&&near(t.day,slot.day)&&plans[j].blocks.some(b=>b.kind==='power')));
  const free=({slot,plan})=>slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,b)=>n+b.minutes,0);
  const ranked=clear.sort((a,b)=>free(b)-free(a)||WEEKDAYS.indexOf(a.slot.day)-WEEKDAYS.indexOf(b.slot.day));
- // Measuring only. Marks how many sets sit outside the weekly allowance, and with an allowance of 4 adds a second block
- // of a different movement: first on the visit that already holds the explosive work, else on another clear visit.
- const settle=now=>{
-  if(!allowance)return now;
-  const outsideOf=rows=>Math.max(0,sets(rows)-cap),explosiveSets=rows=>rows.flatMap(r=>r.blocks).filter(actual).reduce((n,b)=>n+b.sets,0);
-  let out=now;
-  if(allowance>=4&&explosiveSets(out)>0&&explosiveSets(out)+2<=4){
-   const used=new Set(out.flatMap(r=>r.blocks).filter(b=>b.kind==='power').map(b=>b.id));
-   const visits=slots.map((slot,i)=>({slot,i})).filter(({slot,i})=>slot.minutes>=45&&slot.stress!=='easy'&&!slot.powerWithheld&&awayFromHard(slot)&&(out[i].blocks.some(actual)||p.combat[slot.day]==='none'&&out[i].blocks.some(b=>b.kind==='strength'&&!b.unloaded&&['squat','hinge'].includes(b.pattern))&&!slots.some((t,j)=>j!==i&&near(t.day,slot.day)&&out[j].blocks.some(b=>b.kind==='power'))))
-    .sort((a,b)=>Number(out[b.i].blocks.some(actual))-Number(out[a.i].blocks.some(actual))||WEEKDAYS.indexOf(a.slot.day)-WEEKDAYS.indexOf(b.slot.day));
-   second:for(const {slot,i} of visits){
-    const plan=out[i],spare=slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,b)=>n+b.minutes,0);
-    for(const id of ['broad-jump','ball-chest','ball-rotation']){
-     if(used.has(id)||id==='broad-jump'&&(p.combat[slot.day]!=='none'||!gear.includes('landing-ready')))continue;
-     const ex=byId.get(id);if(!has(ex,gear))continue;
-     const b=makeStrength(ex,slot,p,phase,false,2);if(!b||b.sets!==2||b.minutes>spare)continue;
-     const at=plan.blocks.findIndex(x=>!actual(x)),next=out.map((r,j)=>j!==i?r:{...r,blocks:[...r.blocks.slice(0,Math.max(0,at)),b,...r.blocks.slice(Math.max(0,at))],warnings:[...r.warnings,'Measured only: a second small explosive block of a different movement, inside a capped explosive allowance.']});
-     if(outsideOf(next)<=allowance){out=next;break second;}
-    }
-   }
-  }
-  const over=outsideOf(out);
-  if(over){if(out===plans)out=plans.slice();out.outsideAllowance=over;}
-  return out;
- };
  if(!hasPower&&!ranked.length){
   // No visit can take it, whatever the goal or allowance. Say which rule left the week without a place for it; the
   // first gym day clear of hard sparring decides the wording. (The plan is returned unchanged, as it always was.)
@@ -594,11 +556,11 @@ function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
   if(!hasPower&&why){const other=[];const tried=fighterSparePower(plans,slots,p,phase,gear,cap,other,{...mode,ignoreGoal:true});note(tried!==plans||!other.length?(p.priority==='physique'?'goal-physique':'goal-engine'):other[0]);}
   return plans;
  }
- if(!measuring&&remaining<1){if(!hasPower)note('allowance-full');return plans;}
+ if(!allowance&&remaining<1){if(!hasPower)note('allowance-full');return plans;}
  if(hasPower){
-   if(allowance>=4){const more=settle(plans);if(more!==plans)return more;}
    // Don't inflate established power doses for athletes with another
    // priority; the spare quality set is reserved for a power emphasis.
+   // The explosive allowance is for the first block only: a third set stays inside the weekly set allowance.
    if(remaining<1||p.priority!=='power')return plans;
    for(const item of ranked){
     const {plan,slot,i}=item;
@@ -619,22 +581,17 @@ function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
  for(const item of ranked){
    const {slot,i,plan}=item;
    // Use only existing confirmed equipment and established exercises.
-   const options=['ball-chest','ball-rotation','broad-jump'].filter(id=>id!=='broad-jump'||!nextToHard&&p.combat[slot.day]==='none'&&gear.includes('landing-ready')).map(id=>byId.get(id)).filter(ex=>has(ex,gear)).filter(ex=>!plan.blocks.some(b=>b.id===ex.id));
+   const options=['ball-chest','ball-rotation','broad-jump'].filter(id=>id!=='broad-jump'||p.combat[slot.day]==='none'&&gear.includes('landing-ready')).map(id=>byId.get(id)).filter(ex=>has(ex,gear)).filter(ex=>!plan.blocks.some(b=>b.id===ex.id));
    for(const ex of options){
      const b=makeStrength(ex,slot,p,phase,false,2);
      if(!b||b.sets!==2)continue;
-     const needSets=allowance?0:Math.max(0,2-remaining),needMinutes=Math.max(0,b.minutes-free(item));
-     if(!needSets&&!needMinutes){
-      const next=plans.map((r,j)=>j!==i?r:{...r,blocks:[b,...r.blocks],warnings:[...r.warnings,'A small quality power exposure fits confirmed equipment, existing moderate or clear gym work, spare minutes and weekly set allowance. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.']});
-      return settle(next);
-     }
-     // It does not fit as things stand, and the app stops here. What follows is compare-only measurement.
-     const out=[];let gotSets=0,gotMinutes=0;
-     if(M.explosiveBeforeOptionalAccessory)for(const id of EXPLOSIVE_OPTIONAL_ACCESSORY){if(gotSets>=needSets&&gotMinutes>=needMinutes)break;const d=plan.blocks.find(x=>x.id===id&&x.kind==='accessory'&&x.sets===1);if(d){out.push(d);gotSets+=1;gotMinutes+=d.minutes;}}
-     if(M.explosiveBeforeEasyTopUp&&p.priority!=='engine'&&gotMinutes<needMinutes){const jog=plan.blocks.find(x=>x.id==='easy-base'&&x.minutes<=10);if(jog){out.push(jog);gotMinutes+=jog.minutes;}}
-     if(!out.length||gotSets<needSets||gotMinutes<needMinutes){short=needSets>gotSets?'allowance-full':'no-time';continue;}
-     const next=plans.map((r,j)=>j!==i?r:{...r,blocks:[b,...r.blocks.filter(x=>!out.includes(x))],warnings:[...r.warnings,'Measured only: a small explosive block in place of '+out.map(d=>d.library.toLowerCase()).join(' and ')+'.']});
-     return settle(next);
+     // How many of the two sets sit outside the weekly set allowance: none when the week still has room for both.
+     const outside=Math.max(0,2-Math.max(0,remaining));
+     if(outside>allowance){short='allowance-full';continue;}
+     if(b.minutes>free(item)){short='no-time';continue;}
+     const next=plans.map((r,j)=>j!==i?r:{...r,blocks:[b,...r.blocks],warnings:[...r.warnings,outside?'A small quality power exposure fits confirmed equipment, existing moderate or clear gym work and spare minutes, inside the separate weekly allowance of two explosive sets. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.':'A small quality power exposure fits confirmed equipment, existing moderate or clear gym work, spare minutes and weekly set allowance. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.']});
+     if(outside)next.outsideAllowance=outside;
+     return next;
    }
  }
  note(short);
@@ -757,17 +714,175 @@ function fighterStrictForce(plans,slots,p,phase,gear){
  }
  return plans;
 }
-// `measure` is for compare-only counting by scripts/audit-cycle8-claude-weekly-content.mjs. The app calls this with one
-// argument, and nothing here changes unless a measuring switch is passed.
-export function createAdaptivePrescription(raw,measure=null){
+// ---- What a change to a fighter's week gains and gives up, counted from two built plans. These read plans and never
+// build or change one. They are used by the gym-day offers (adaptive-availability-option.js) and, below, by the
+// builder itself to refuse a moved week that fails any check. They live in this file, and not in one of their own, so
+// that every script that copies the five builder files still has the whole builder. ----
+export const near=(a,b)=>[0,1,6].includes(Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b)));
+export const actual=w=>w.sessions.flatMap(s=>s.blocks).filter(b=>b.kind==='power'&&!b.techniqueOnly).reduce((n,b)=>n+b.sets*b.reps[1]*(b.unilateral?2:1),0);
+const BODYWEIGHT=['pushup','knee-pushup','lunge','ring-row','pullup','bodyweight-squat','unloaded-hip-hinge'];
+const loadedLift=b=>b.kind==='strength'&&!b.unloaded&&!BODYWEIGHT.includes(b.id);
+const legLift=b=>loadedLift(b)&&['squat','hinge'].includes(b.pattern);
+export const total=(rows,f)=>rows.reduce((n,r)=>n+f(r),0);
+const blocksOf=w=>w.sessions.flatMap(s=>s.blocks);
+const setsOf=(w,f)=>total(blocksOf(w).filter(f),b=>b.sets||0);
+const minutesOf=(w,kind)=>total(blocksOf(w).filter(b=>b.kind===kind),b=>b.minutes||0);
+// Everything that is compared. `primary` marks the ones the older offers also protect. Squat-type and
+// deadlift-type leg work are counted apart, so one can never be traded for the other inside a "leg sets" total
+// (ChatGPT's Cycle 7 cross-audit finding).
+export const DAY_OFFER_MEASURES=Object.freeze([
+ {key:'squat',label:'Loaded squat-type sets',primary:true,of:w=>setsOf(w,b=>loadedLift(b)&&b.pattern==='squat')},
+ {key:'hinge',label:'Loaded deadlift-type sets',primary:true,of:w=>setsOf(w,b=>loadedLift(b)&&b.pattern==='hinge')},
+ {key:'press',label:'Loaded pressing sets',primary:true,of:w=>setsOf(w,b=>loadedLift(b)&&b.pattern==='push')},
+ {key:'trunk',label:'Trunk sets',primary:true,of:w=>setsOf(w,b=>b.pattern==='trunk')},
+ {key:'power',label:'Explosive reps',primary:true,of:w=>actual(w)},
+ {key:'pull',label:'Pulling sets',primary:false,of:w=>setsOf(w,b=>b.kind==='strength'&&b.pattern==='pull')},
+ {key:'bodyweight',label:'Bodyweight leg and press sets',primary:false,of:w=>setsOf(w,b=>b.kind==='strength'&&b.pattern!=='pull'&&!loadedLift(b))},
+ {key:'accessory',label:'Smaller-muscle sets',primary:false,of:w=>setsOf(w,b=>b.kind==='accessory')},
+ {key:'neck',label:'Neck sets',primary:false,of:w=>setsOf(w,b=>b.kind==='hold'&&b.pattern!=='trunk')},
+ {key:'practice',label:'Jump and throw practice sets',primary:false,of:w=>setsOf(w,b=>b.kind==='power'&&b.techniqueOnly)},
+ {key:'aerobic',label:'Easy cardio minutes',primary:false,of:w=>minutesOf(w,'aerobic')},
+ {key:'intervals',label:'Hard conditioning minutes',primary:false,of:w=>minutesOf(w,'interval')},
+ {key:'mobility',label:'Mobility minutes',primary:false,of:w=>minutesOf(w,'mobility')},
+ {key:'easy',label:'Easy gym visits',primary:false,of:w=>w.sessions.filter(s=>s.stress==='easy').length}
+]);
+export const before1=(day,hard)=>hard.some(h=>(WEEKDAYS.indexOf(h)-WEEKDAYS.indexOf(day)+7)%7===1);
+export const after1=(day,hard)=>hard.some(h=>(WEEKDAYS.indexOf(day)-WEEKDAYS.indexOf(h)+7)%7===1);
+export const normalWeeks=plan=>plan.weeks.filter(w=>w.phase!=='recovery');
+export const hardDays=p=>WEEKDAYS.filter(d=>p.combat[d]==='hard');
+const measureWeek=(w,p,hard)=>({...Object.fromEntries(DAY_OFFER_MEASURES.map(m=>[m.key,m.of(w)])),
+ legBeforeSparring:total(w.sessions.filter(s=>before1(s.day,hard)),s=>total(s.blocks.filter(legLift),b=>b.sets||0)),
+ hardVisits:w.sessions.filter(s=>s.stress==='hard').length,
+ lowStressDay:WEEKDAYS.some(d=>!['hard','moderate'].includes(p.combat[d])&&(!w.sessions.some(s=>s.day===d)||w.sessions.find(s=>s.day===d).stress==='easy'))});
+// Which measure counts a block, and how much of each exercise a week holds (sets, or minutes for timed work).
+const groupOf=b=>DAY_OFFER_MEASURES.find(m=>m.key!=='easy'&&m.of({sessions:[{stress:'',blocks:[b]}]})>0)?.key||'other';
+const exercisesOf=w=>{const o={};for(const b of blocksOf(w)){const amount=b.sets||b.minutes||0;if(!amount)continue;const x=o[b.id]??={amount:0,label:b.variant||b.library||b.id,group:groupOf(b),unit:b.sets?'sets':'minutes'};x.amount+=amount;}return o;};
+const rulesHold=(plan,hard)=>plan.weeks.every(w=>w.sessions.every(s=>s.plannedMinutes<=s.minutes&&s.blocks.every(b=>(b.loadingIntent!=='primary-strength'||heavySportWindow(plan.profile,s.day))&&(b.kind!=='power'||w.phase!=='recovery'&&!hard.some(h=>near(h,s.day))))));
+// Where a gym day sits against hard sparring, in words the screen can use.
+export function sparringSlot(profile,day){
+ const hard=hardDays(profile);
+ return hard.includes(day)?'same':before1(day,hard)&&after1(day,hard)?'between':before1(day,hard)?'before':after1(day,hard)?'after':'clear';
+}
+// Everything a change of gym days would gain and give up, measured across the normal weeks of both plans.
+// A measure that falls in any week is a loss, even if another week makes the total up.
+export function dayChangeEffects(baseline,next){
+ const p=baseline.profile,hard=hardDays(p),before=normalWeeks(baseline).map(w=>measureWeek(w,p,hard)),after=normalWeeks(next).map(w=>measureWeek(w,p,hard));
+ if(after.length!==before.length)return null;
+ const sum=(rows,k)=>total(rows,r=>r[k]),gains=[],losses=[];
+ for(const m of DAY_OFFER_MEASURES){
+  const was=sum(before,m.key),now=sum(after,m.key),weeks=after.filter((w,i)=>w[m.key]<before[i][m.key]).length;
+  if(weeks)losses.push({key:m.key,label:m.label,before:was,after:now,weeks});
+  else if(now>was)gains.push({key:m.key,label:m.label,before:was,after:now});
+ }
+ // A total can hold while the exercises inside it change: one loses sets and another gains them. That is not
+ // hidden. Every exercise is compared week by week, and each one that goes down in any week is listed with the
+ // exercises in the same group that go up. An exercise that vanishes from a week it was in is never acceptable.
+ const lost=new Set(losses.map(x=>x.key)),was=normalWeeks(baseline).map(exercisesOf),now=normalWeeks(next).map(exercisesOf),names=new Set([...was,...now].flatMap(w=>Object.keys(w)));
+ const swaps={down:[],up:[]};let exerciseGone=false;
+ for(const id of names){
+  const info=[...was,...now].find(w=>w[id])[id],b=total(was,w=>w[id]?.amount||0),a=total(now,w=>w[id]?.amount||0),weeks=now.filter((w,i)=>(w[id]?.amount||0)<(was[i][id]?.amount||0)).length;
+  if(now.some((w,i)=>was[i][id]?.amount>0&&!(w[id]?.amount>0)))exerciseGone=true;
+  if(weeks&&!lost.has(info.group))swaps.down.push({id,label:info.label,group:info.group,unit:info.unit,before:b,after:a,weeks});
+  else if(!weeks&&a>b)swaps.up.push({id,label:info.label,group:info.group,unit:info.unit,before:b,after:a});
+ }
+ // Only the rises that belong to a group where something fell are part of a swap; the rest are plain gains above.
+ swaps.up=swaps.up.filter(u=>swaps.down.some(d=>d.group===u.group));
+ return {normalWeeks:before.length,gains,losses,swaps,exerciseGone,nothingLost:!losses.length,
+  placement:{before:sum(before,'legBeforeSparring'),after:sum(after,'legBeforeSparring')},
+  extraHardVisit:after.some((w,i)=>w.hardVisits>before[i].hardVisits),
+  lowStressDayLost:after.some((w,i)=>before[i].lowStressDay&&!w.lowStressDay),
+  rulesHold:rulesHold(next,hard),
+  moreExplosiveEveryWeek:after.every((w,i)=>w.power>before[i].power)};
+}
+
+// ================================================================
+// THREE OR MORE HARD COMBAT DAYS: LIFT THE DAY AFTER THE LAST ONE
+// (Cycle 8, approved by the owner on 29 December 2026 as an OFFER the
+// athlete accepts, never an automatic move.)
+//
+// `own` is the plan the app builds. `moved` is the same athlete's plan
+// with the training visit that sat between two hard days swapped with
+// the easy visit on the day after the last hard day. The gym days, the
+// time on each day and the combat days are the same in both.
+//
+// The moved plan is allowed only if EVERY check below holds, in every
+// one of the 12 weeks unless it says normal weeks. If one fails this
+// returns null and the athlete keeps the plan the app built.
+//   - the same gym days with the same time on each, and every visit
+//     inside its own day's time;
+//   - a training visit really leaves a day between two hard days for a
+//     day that follows a hard day and has no hard day after it;
+//   - nothing that is counted goes down in any week (DAY_OFFER_MEASURES
+//     counts every block the builder writes), no exercise has fewer
+//     sets or minutes in any week, and none disappears;
+//   - no extra hard gym visit, and the low-stress day is kept;
+//   - heavy low-rep work and explosive work sit only where the
+//     builder's own rules allow (Rule B is not touched);
+//   - spacing is no worse in any week: no more training visits on
+//     consecutive days, no more training visits and no more loaded
+//     sets the day before a hard day or between two hard days;
+//   - and it is worth doing: in every normal week, fewer loaded sets
+//     between two hard days.
+// ================================================================
+const LOADED=b=>['strength','accessory'].includes(b.kind)&&!b.unloaded&&!BODYWEIGHT.includes(b.id);
+export function liftMoveEffects(own,moved){
+ if(!own||!moved||own.weeks.length!==moved.weeks.length)return null;
+ const p=own.profile,q=moved.profile,hard=hardDays(p);
+ if(hard.length<3||hardDays(q).join()!==hard.join()||p.days.join()!==q.days.join()||p.days.some(d=>p.minutes[d]!==q.minutes[d])||WEEKDAYS.some(d=>p.combat[d]!==q.combat[d]))return null;
+ const next=d=>WEEKDAYS[(WEEKDAYS.indexOf(d)+1)%7],prev=d=>WEEKDAYS[(WEEKDAYS.indexOf(d)+6)%7];
+ const between=d=>hard.includes(prev(d))&&hard.includes(next(d)),target=d=>!hard.includes(d)&&hard.includes(prev(d))&&!hard.includes(next(d));
+ const training=w=>w.sessions.filter(s=>s.stress!=='easy'),setsOn=(w,f)=>total(w.sessions.filter(s=>f(s.day)),s=>total(s.blocks.filter(LOADED),b=>b.sets||0));
+ const consecutive=w=>{const t=training(w).map(s=>s.day);return t.filter(d=>t.includes(next(d))).length;};
+ if(!rulesHold(moved,hard))return null;
+ const moves=[];
+ for(let i=0;i<own.weeks.length;i++){
+  const a=own.weeks[i],b=moved.weeks[i],A=measureWeek(a,p,hard),B=measureWeek(b,p,hard);
+  if(a.sessions.length!==b.sessions.length||b.sessions.some(s=>s.minutes!==p.minutes[s.day]||s.plannedMinutes>s.minutes))return null;
+  if(DAY_OFFER_MEASURES.some(m=>B[m.key]<A[m.key])||B.hardVisits>A.hardVisits||A.lowStressDay&&!B.lowStressDay)return null;
+  const was=exercisesOf(a),is=exercisesOf(b);
+  if(Object.keys(was).some(id=>!(is[id]?.amount>=was[id].amount)))return null;
+  if(consecutive(b)>consecutive(a))return null;
+  if(training(b).filter(s=>before1(s.day,hard)).length>training(a).filter(s=>before1(s.day,hard)).length||training(b).filter(s=>between(s.day)).length>training(a).filter(s=>between(s.day)).length)return null;
+  if(setsOn(b,d=>before1(d,hard))>setsOn(a,d=>before1(d,hard))||setsOn(b,between)>setsOn(a,between))return null;
+  if(a.phase!=='recovery'&&!(setsOn(b,between)<setsOn(a,between)))return null;
+  // which visit went where, read from the first week
+  if(i===0){
+   const from=a.sessions.filter(s=>s.stress!=='easy'&&between(s.day)&&b.sessions.find(x=>x.day===s.day).stress==='easy').map(s=>s.day);
+   const to=b.sessions.filter(s=>s.stress!=='easy'&&target(s.day)&&a.sessions.find(x=>x.day===s.day).stress==='easy').map(s=>s.day);
+   if(from.length!==1||to.length!==1)return null;
+   moves.push({from:from[0],to:to[0]});
+  }
+ }
+ const e=dayChangeEffects(own,moved);
+ if(!e||!e.nothingLost||e.exerciseGone||e.swaps.down.length||e.extraHardVisit||e.lowStressDayLost||!e.rulesHold)return null;
+ const normal=plan=>normalWeeks(plan),sum=(plan,f)=>total(normal(plan),w=>setsOn(w,f));
+ return {from:moves[0].from,to:moves[0].to,normalWeeks:e.normalWeeks,gains:e.gains,losses:e.losses,swaps:e.swaps,nothingLost:true,placement:e.placement,
+  betweenHardDays:{before:sum(own,between),after:sum(moved,between)},dayBeforeHardDay:{before:sum(own,d=>before1(d,hard)),after:sum(moved,d=>before1(d,hard))}};
+}
+// Everything in a week except its explosive sets, counted so that the explosive allowance can be shown to displace
+// nothing. `with` is the week built with the two sets outside the weekly set allowance, `without` the week built
+// without them. True only when no count is lower and no exercise has fewer sets or minutes.
+function explosiveAllowanceDisplacesNothing(without,withIt){
+ const explosive=b=>b.kind==='power'&&!b.techniqueOnly;
+ const count=rows=>{const o={};for(const b of rows.flatMap(r=>r.blocks)){
+   const add=(k,n)=>{o[k]=(o[k]||0)+n;};
+   if(explosive(b)){add('explosive reps',b.sets*(b.reps?.[1]||0));continue;}
+   add('exercise:'+b.id,b.sets||b.minutes||0);
+   if(b.sets){add('kind:'+b.kind+(b.pattern?':'+b.pattern:''),b.sets);if(b.kind==='strength'&&!b.unloaded&&Array.isArray(b.reps)&&b.reps[1]<=5)add('heavy low-rep sets',b.sets);}
+   else add('minutes:'+b.kind,b.minutes||0);
+  }return o;};
+ const was=count(without),is=count(withIt);
+ return Object.keys(was).every(k=>(is[k]||0)>=was[k]);
+}
+function buildAdaptivePrescription(raw){
  if(!validDate(raw?.start)||new Date(raw.start+'T12:00:00Z').getUTCDay()!==1)throw Error('Choose the Monday your new plan starts.');
  if(!Number.isInteger(raw.age)||raw.age<18||raw.age>100)throw Error('Adult adaptive programming requires an adult age.');
  if(typeof raw.id!=='string'||!/^[-a-zA-Z0-9_]{1,64}$/.test(raw.id)||!Number.isSafeInteger(raw.version)||raw.version<1)throw Error('Explicit versioned plan identity required.');
  if(!Array.isArray(raw.equipment)||raw.equipment.some(e=>!equipmentIds.includes(e)))throw Error('Choose available equipment.');
  if(raw.competingSoon||raw.medicalHold)throw Error('A booked fight camp or medical hold requires the separate coach/clearance pathway.');
- const gear=[...new Set(raw.equipment)],allocation=allocateTrainingWeek(raw,measure),p=allocation.profile,focus=Array.isArray(raw.physiqueFocus)?raw.physiqueFocus.filter(x=>['upper','chest','lower','core'].includes(x)):[];
+ const gear=[...new Set(raw.equipment)],allocation=allocateTrainingWeek(raw),p=allocation.profile,focus=Array.isArray(raw.physiqueFocus)?raw.physiqueFocus.filter(x=>['upper','chest','lower','core'].includes(x)):[];
  const twoPullSlots=sessions=>sessions.some(s=>s.kind==='full-body-a')&&sessions.some(s=>s.kind==='full-body-b'),fullBodyRows=sessions=>sessions.some(s=>['full-body-a','full-body-b'].includes(s.kind)&&s.stress!=='easy');
- const sportActive=Object.values(p.combat).some(v=>v!=='none'),setupProfile={...p,olderCaution:raw.age>=65,fixedDbOnly:gear.includes('dumbbells')&&!gear.some(g=>['barbell','trapbar','cable'].includes(g)),twoPullSlots:twoPullSlots(allocation.sessions),fullBodyRows:fullBodyRows(allocation.sessions),...(measure?{measure}:{})};
+ const sportActive=Object.values(p.combat).some(v=>v!=='none'),setupProfile={...p,olderCaution:raw.age>=65,fixedDbOnly:gear.includes('dumbbells')&&!gear.some(g=>['barbell','trapbar','cable'].includes(g)),twoPullSlots:twoPullSlots(allocation.sessions),fullBodyRows:fullBodyRows(allocation.sessions)};
  const reference=sportActive&&p.experience!=='new'&&raw.age<65?allocateTrainingWeek({...raw,combat:{},combatMinutes:{}}):null;
  const counts=plans=>plans.flatMap(x=>x.blocks).reduce((n,b)=>{if(b.sets){n.total+=b.sets;if(['strength','accessory'].includes(b.kind))n.resistance+=b.sets;}return n;},{total:0,resistance:0});
  let previousNormal=null;const durabilityHistory={};
@@ -778,33 +893,26 @@ export function createAdaptivePrescription(raw,measure=null){
   const initial=allocation.sessions.map(slot=>exercisePlan(slot,setupProfile,phase,gear,focus)),whyNoExplosive=[];
   let plans=compactEngineWeek(initial,allocation.sessions,setupProfile,phase,gear);
   if(reference&&!phase.reduce&&!denseSportWeek(p)&&allocation.sessions.some(s=>s.minutes>=45)){
-   const samePhaseReference=reference.sessions.map(slot=>exercisePlan(slot,{...reference.profile,olderCaution:false,referenceOnly:true,twoPullSlots:twoPullSlots(reference.sessions),fullBodyRows:fullBodyRows(reference.sessions),...(measure?{measure}:{})},phase,gear,focus));
+   const samePhaseReference=reference.sessions.map(slot=>exercisePlan(slot,{...reference.profile,olderCaution:false,referenceOnly:true,twoPullSlots:twoPullSlots(reference.sessions),fullBodyRows:fullBodyRows(reference.sessions)},phase,gear,focus));
    const cap=counts(samePhaseReference);
    if(allocation.sessions.some(s=>s.minutes>=60)){
     const base=counts(initial),budget={total:Math.max(0,cap.total-base.total),resistance:Math.max(0,cap.resistance-base.resistance),neck:2,coverage:{...durabilityHistory}};
     plans=allocation.sessions.map(slot=>exercisePlan(slot,setupProfile,phase,gear,focus,budget));
    }
-   // The app builds the week once, in the same order as before Cycle 8.
-   // Measuring only: the rest of the fighter rules run after the explosive rule and share the same allowance, so
-   // explosive work placed under a switch can leave a later rule without room for a set it would have added. Under a
-   // switch the week is therefore also built the app's way, and the measured week is kept only if no main work in it
-   // is lower than in the app's week: loaded squat, deadlift, press, pulling, trunk and neck sets, explosive reps, and
-   // heavy low-rep sets and smaller-muscle sets.
+   // The rest of the fighter rules run after the explosive rule and share the weekly set allowance. The two explosive
+   // sets that sit outside it (see fighterSparePower) raise the limit those rules see by the same amount, so they keep
+   // the room they had. They also share the visit's spare minutes. So whenever the explosive allowance is used, the
+   // week is also built without it, and the week with it is kept only if NOTHING else is lower: loaded squat,
+   // deadlift, press and pulling sets, trunk, neck and other hold sets, heavy low-rep sets, smaller-muscle sets,
+   // technique practice, cardio, conditioning and mobility minutes, and every single exercise. Otherwise the week
+   // stays exactly as it was before the allowance.
    const finish=(x,c=cap)=>{x=fighterStrictForce(x,allocation.sessions,setupProfile,phase,gear);x=fighterClearSupport(x,allocation.sessions,setupProfile,phase,gear,c);x=fighterSpareDurability(x,allocation.sessions,setupProfile,phase,gear,c);return fighterSparePullup(x,allocation.sessions,setupProfile,phase,gear,c);};
-   const placed=fighterSparePower(plans,allocation.sessions,setupProfile,phase,gear,cap.total,whyNoExplosive);
-   const next=finish(placed,placed.outsideAllowance?{...cap,total:cap.total+placed.outsideAllowance}:cap);
-   if(measure){
-    const inTheApp=finish(fighterSparePower(plans,allocation.sessions,setupProfile,phase,gear,cap.total,null,{before:true}));
-    const main=rows=>{const b=rows.flatMap(r=>r.blocks),sum=(f,v=x=>x.sets||0)=>b.filter(f).reduce((n,x)=>n+v(x),0),loaded=x=>x.kind==='strength'&&!x.unloaded;
-     return [sum(x=>loaded(x)&&x.pattern==='squat'),sum(x=>loaded(x)&&x.pattern==='hinge'),sum(x=>x.kind==='strength'&&x.pattern==='push'),sum(x=>x.kind==='strength'&&x.pattern==='pull'),sum(x=>x.pattern==='trunk'),sum(x=>x.pattern==='neck'),sum(x=>x.kind==='power'&&!x.techniqueOnly,x=>x.sets*(x.reps?.[1]||0)),
-      // the optional heavy low-rep prescription (fighterStrictForce) needs the same spare minutes: it must not be lost either
-      sum(x=>loaded(x)&&Array.isArray(x.reps)&&x.reps[1]<=5),
-      // and no smaller-muscle (accessory) set gives way unless the accessory switch itself is being measured
-      measure.explosiveBeforeOptionalAccessory?0:sum(x=>x.kind==='accessory')];};
-    const was=main(inTheApp),is=main(next),nothingLower=is.every((n,k)=>n>=was[k]);
-    plans=nothingLower?next:inTheApp;
-    if(!nothingLower){whyNoExplosive.length=0;whyNoExplosive.push('allowance-full');}
-   }else plans=next;
+   const plans0=plans,placed=fighterSparePower(plans,allocation.sessions,setupProfile,phase,gear,cap.total,whyNoExplosive);
+   plans=finish(placed,placed.outsideAllowance?{...cap,total:cap.total+placed.outsideAllowance}:cap);
+   if(placed.outsideAllowance){
+    const without=finish(fighterSparePower(plans0,allocation.sessions,setupProfile,phase,gear,cap.total,null,{insideAllowanceOnly:true}));
+    if(!explosiveAllowanceDisplacesNothing(without,plans)){plans=without;whyNoExplosive.length=0;whyNoExplosive.push('displaces');}
+   }
   }
   if(phase.reduce&&previousNormal&&p.priority==='physique'&&p.experience==='experienced'&&raw.age<65&&lowSportFor(p)&&!denseSportWeek(p))plans=physiqueRelief(previousNormal,initial);
   if(!phase.reduce){previousNormal=plans;for(const b of plans.flatMap(s=>s.blocks))if(b.sets)durabilityHistory[b.id]=(durabilityHistory[b.id]||0)+b.sets;}
@@ -818,11 +926,30 @@ export function createAdaptivePrescription(raw,measure=null){
   // Never silent: an athlete with hard combat days is told, once, why jumps and throws are missing.
   const count={};for(const r of explosiveGaps)count[r]=(count[r]||0)+1;
   const reason=Object.entries(count).sort((a,b)=>b[1]-a[1])[0][0],normal=weeks.filter(w=>w.phase!=='recovery').length;
-  const because={'no-clear-day':'every gym day is a hard combat day or the day before or after one','clear-day-is-easy':'the gym day clear of hard combat is kept as your easy day','short-visit':'the visit clear of hard combat is shorter than 45 minutes','short-visits':'your gym visits are shorter than 45 minutes','consecutive':'jumps and throws are not planned on the day before or after another explosive or technique session','combat-on-clear-day':'the gym day clear of hard combat has other combat training on it','support-visit':'the gym day clear of hard combat is a light support visit','no-kit':'there is no confirmed medicine ball and throwing wall for throws, and jumps are not added on a day that also has combat training or without a confirmed safe landing','no-room':'it does not fit the visit clear of hard combat without removing main lifts','no-time':'the visit clear of hard combat has no time left for it without removing main lifts','allowance-full':'the week\u2019s gym work is already at its limit for your combat load','goal-engine':'conditioning is the goal you chose, so the gym time goes to that first','goal-physique':'physique is the goal you chose, so the gym time goes to muscle-building sets first',new:'this plan builds a foundation first for someone new to training',older:'this plan uses lower-impact options for older adults','unknown-minutes':'the length of your combat sessions was not given',dense:'combat training is near-daily, so recovery comes first'}[reason];
+  const because={'no-clear-day':'every gym day is a hard combat day or the day before or after one','clear-day-is-easy':'the gym day clear of hard combat is kept as your easy day','short-visit':'the visit clear of hard combat is shorter than 45 minutes','short-visits':'your gym visits are shorter than 45 minutes','consecutive':'jumps and throws are not planned on the day before or after another explosive or technique session','combat-on-clear-day':'the gym day clear of hard combat has other combat training on it','support-visit':'the gym day clear of hard combat is a light support visit','no-kit':'there is no confirmed medicine ball and throwing wall for throws, and jumps are not added on a day that also has combat training or without a confirmed safe landing','no-room':'it does not fit the visit clear of hard combat without removing main lifts','no-time':'the visit clear of hard combat has no time left for it without removing main lifts','allowance-full':'the week\u2019s gym work is already at its limit for your combat load',displaces:'it does not fit the week without taking the place of other work','goal-engine':'conditioning is the goal you chose, so the gym time goes to that first','goal-physique':'physique is the goal you chose, so the gym time goes to muscle-building sets first',new:'this plan builds a foundation first for someone new to training',older:'this plan uses lower-impact options for older adults','unknown-minutes':'the length of your combat sessions was not given',dense:'combat training is near-daily, so recovery comes first'}[reason];
   plan.warnings.push('No jumps or throws are planned in '+(explosiveGaps.length===normal?'any normal week':explosiveGaps.length+' of the '+normal+' normal weeks')+': '+because+'.'+(weeks.some(w=>w.sessions.some(x=>x.blocks.some(b=>b.techniqueOnly)))?' The technique practice in this plan is not counted as explosive work.':''));
  }
  const delivered=focusDelivery(plan);if(delivered?.limited)plan.warnings.push(delivered.text);
  return plan;
+}
+// The app calls this with the athlete's choices only.
+//
+// liftAfterHardDay (Cycle 8, for an athlete with three or more hard combat days): the athlete has accepted the offer to
+// lift the day after their last hard day in place of a day between two hard days. It is never applied on its own
+// authority. The programme is built both ways and the two are compared week by week (liftMoveEffects). If any check
+// fails, or there is nothing to move, the athlete gets exactly the programme the app builds without it, and that
+// programme carries no trace of the request.
+const DAY_NAME={mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'};
+export function createAdaptivePrescription(raw){
+ if(raw?.liftAfterHardDay!==true)return buildAdaptivePrescription(raw);
+ const {liftAfterHardDay,...choices}=raw,own=buildAdaptivePrescription(choices);
+ // Never for an athlete of 65 or over, someone new to training, or a combat week that is near-daily or of unknown
+ // length: the same athletes every other optional change leaves alone.
+ if(raw.age>=65||raw.experience==='new'||unknownSportMinutes(own.profile)||denseSportWeek(own.profile))return own;
+ let moved,effects;try{moved=buildAdaptivePrescription(raw);effects=liftMoveEffects(own,moved);}catch{return own;}
+ if(!effects)return own;
+ moved.warnings.push('As you chose, your lifting is on '+DAY_NAME[effects.to]+', the day after your last hard combat day, and '+DAY_NAME[effects.from]+' between two hard days is your easy visit. Your gym days, your time and the work in your week are the same.');
+ return moved;
 }
 // Recommendation only, from actual same-lift previous records. Never make
 // up a max. If effort or completion is unknown hold the load until reviewed.

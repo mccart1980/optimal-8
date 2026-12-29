@@ -35,7 +35,7 @@ const root=resolve(process.env.ENGINE_ROOT||new URL('..',import.meta.url).pathna
 const at=f=>import(pathToFileURL(root+'/src/'+f));
 const {createAdaptivePrescription:make,doseForReadiness}=await at('adaptive-prescription-core.js');
 const WEEKDAYS=['mon','tue','wed','thu','fri','sat','sun'];
-const ARGS=process.argv.slice(2),COMPARE=ARGS.includes('--compare')?ARGS[ARGS.indexOf('--compare')+1]:null,OUT_FILE=ARGS.find((a,i)=>!a.startsWith('--')&&ARGS[i-1]!=='--compare'&&ARGS[i-1]!=='--explosive-allowance'),WITH_ROWS=ARGS.includes('--rows');
+const ARGS=process.argv.slice(2),COMPARE=ARGS.includes('--compare')?ARGS[ARGS.indexOf('--compare')+1]:null,OUT_FILE=ARGS.find((a,i)=>!a.startsWith('--')&&ARGS[i-1]!=='--compare'&&ARGS[i-1]!=='--explosive-allowance'&&ARGS[i-1]!=='--baseline-root'),WITH_ROWS=ARGS.includes('--rows');
 // Compare-only switches. They ask the builder what it WOULD produce under a rule that is not in the app:
 //   --neck-outside-allowance               the gentle neck hold is not counted when explosive work asks for room
 //   --explosive-outside-allowance          the two explosive sets do not count against the weekly set allowance
@@ -52,6 +52,18 @@ const MEASURE=Object.fromEntries(Object.entries(SWITCHES).filter(([flag])=>ARGS.
 // --explosive-allowance 2|4: a separate capped allowance of that many explosive sets a week (six or twelve reps).
 if(ARGS.includes('--explosive-allowance'))MEASURE.explosiveAllowance=Number(ARGS[ARGS.indexOf('--explosive-allowance')+1]);
 const MEASURING=Object.keys(MEASURE).length>0;
+// The measured-only switches were taken out of the app's builder once the owner had decided (29 December 2026): the
+// two-set explosive allowance and the three-hard-day lifting offer are now the app's own behaviour, the rest were not
+// approved. The switch options above therefore only work on a tree that still has them: the last one is commit 3fb3326.
+//   git worktree add /tmp/with-switches 3fb3326 && ENGINE_ROOT=/tmp/with-switches node scripts/audit-cycle8-claude-weekly-content.mjs out.json --explosive-allowance 4
+const HAS_SWITCHES=/createAdaptivePrescription\(raw,measure/.test(readFileSync(root+'/src/adaptive-prescription-core.js','utf8'));
+if(MEASURING&&!HAS_SWITCHES){console.error('The measured-only switches are not in this tree. Run this option with ENGINE_ROOT pointing at a checkout of commit 3fb3326 (see the comment at the top of the options).');process.exit(2);}
+// The three-hard-day lifting move: a measuring switch on the older trees, the athlete's accepted choice in the app now.
+const moveLift=raw=>HAS_SWITCHES?make(raw,{liftAfterLastHardDay:true}):make({...raw,liftAfterHardDay:true});
+// --baseline-root <checkout>: every week of every programme of an athlete with combat training is also built by the
+// builder in that checkout, and the two are compared week by week (the same proof as for a switch).
+const BASE_ROOT=ARGS.includes('--baseline-root')?resolve(ARGS[ARGS.indexOf('--baseline-root')+1]):null;
+const makeBase=BASE_ROOT?(await import(pathToFileURL(BASE_ROOT+'/src/adaptive-prescription-core.js'))).createAdaptivePrescription:null;
 
 const KITS={'full gym':['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'],'dumbbells and bench':['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready']};
 const MAIN_LAYOUTS=[['mon','wed','sat'],['mon','wed','fri','sat'],['mon','tue','thu','sat'],['mon','tue','wed','thu','fri','sat']];
@@ -146,7 +158,7 @@ if(ARGS.includes('--three-hard-wide')){
  const R={calendars:0,failedToBuild:0,changed:0,changedWithNoDayAfterAHardDayWithAFreeDayAfter:0,programmesWithMoreTrainingVisitsOnConsecutiveDays:0,programmesWithMoreTrainingVisitsTheDayBeforeAHardDay:0,programmesWithFewerTrainingVisitsBetweenTwoHardDays:0,programmesWhereAVisitChangedKindOrEffort:0,legSetsPerNormalWeek:{},examples:[]},P=newProof(),before=[],after=[];
  for(const hardDays of triples)for(const days of triples)for(const priority of ['balanced','strength','power','engine'])for(const minutes of [30,60]){
   const combat=Object.fromEntries(hardDays.map(d=>[d,'hard'])),raw={id:'weekly-content',version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority,experience:'some',equipment:KITS['full gym'],combat,combatMinutes:Object.fromEntries(hardDays.map(d=>[d,90])),kit:'full gym'};
-  R.calendars++;let app,sw;try{app=make(raw);sw=make(raw,{liftAfterLastHardDay:true});}catch{R.failedToBuild++;continue;}
+  R.calendars++;let app,sw;try{app=make(raw);sw=moveLift(raw);}catch{R.failedToBuild++;continue;}
   if(layoutOf(app)===layoutOf(sw))continue;
   R.changed++;
   if(!days.some(d=>!hardDays.includes(d)&&hardDays.includes(prev(d))&&!hardDays.includes(next(d))))R.changedWithNoDayAfterAHardDayWithAFreeDayAfter++;
@@ -194,7 +206,7 @@ if(ARGS.includes('--three-hard-pathways')){
    built.push(row);
    // (i)
    const target=days.find(d=>near(d,6)&&!near(d,0)&&!near(d,1));
-   const switched=make(raw,{liftAfterLastHardDay:true}),moved=layoutOf(switched)!==layoutOf(plan);
+   const switched=moveLift(raw),moved=layoutOf(switched)!==layoutOf(plan);
    if(moved&&!target)one.changedWithoutThatDay++;
    if(target){one.has.push(row);
     if(moved){one.before.push(row);one.after.push(measure(raw,switched));proof(raw,plan,switched,one.proof);proof(raw,plan,plan,one.appProof);
@@ -202,7 +214,7 @@ if(ARGS.includes('--three-hard-pathways')){
     else if(row.legSetsAfterHardWithNextDayFree>0)one.already.push(row);
    }
    // (ii)
-   two.before.push(row);two.after.push(measure(raw,make(raw,{throwsNextToHard:true})));two.afterOutside.push(measure(raw,make(raw,{throwsNextToHard:true,explosiveOutsideAllowance:true})));
+   if(HAS_SWITCHES){two.before.push(row);two.after.push(measure(raw,make(raw,{throwsNextToHard:true})));two.afterOutside.push(measure(raw,make(raw,{throwsNextToHard:true,explosiveOutsideAllowance:true})));}
    // (iii)
    if(days.every(d=>hard.includes(d))){
     const last=[...days].sort((a,b)=>idx(a)-idx(b)).at(-1),later=next(last);
@@ -217,7 +229,7 @@ if(ARGS.includes('--three-hard-pathways')){
   out[name]={programmes:built.length,asBuilt:{...table(built),noLoadedLegWork:built.filter(r=>r.legSets===0).length,everyVisitEasy:built.filter(r=>r.easyVisits===r.visits).length,explosive:gets(built)},
    'pathway i: lift the day after the last hard day':{howMeasured:'the builder lays out and rebuilds every week under its measuring switch',programmesWithThatDay:one.has.length,alreadyLiftThere:one.already.length,wouldChange:one.before.length,changedWithoutThatDay:one.changedWithoutThatDay,forThoseThatChange:{before:table(one.before),after:table(one.after),afterWhenTheTwoVisitsAreExchangedByHand:table(one.byHand)},lowerAfterPerNormalWeek:one.before.length?lower(one.before,one.after):null,
     weekByWeekProof:one.before.length?{note:'Every week of every changed programme, recovery weeks included. weeksWithLess counts weeks in which a main measure is below the same week of the app\u2019s own calendar. The second block applies the same checks to the app\u2019s own calendar for the same programmes.',builtUnderTheSwitch:one.proof,theAppsOwnCalendar:one.appProof}:null},
-   'pathway ii: six throws next to a hard day':{programmes:two.before.length,withAMedicineBallAndWall:two.before.filter(r=>r.kit==='full gym').length,
+   'pathway ii: six throws next to a hard day':!HAS_SWITCHES?'not approved and not in the app: its measuring switch was removed. Evidence: docs/evidence/cycle8-claude-three-hard-pathways-3fb3326.json':{programmes:two.before.length,withAMedicineBallAndWall:two.before.filter(r=>r.kit==='full gym').length,
     insideTheWeeklySetAllowance:{explosive:gets(two.after),perNormalWeek:table(two.after),lowerAfter:lower(two.before,two.after)},
     outsideTheWeeklySetAllowance:{explosive:gets(two.afterOutside),perNormalWeek:table(two.afterOutside),lowerAfter:lower(two.before,two.afterOutside)}},
    'pathway iii: lift after sparring on the same day':{programmesWithEveryGymDayOnAHardDay:three.before.length,forThose:{before:table(three.before),after:table(three.after)},lowerAfter:three.before.length?lower(three.before,three.after):null}};
@@ -235,7 +247,7 @@ for(const [name,layouts,combat,combatMinutes] of COHORTS){
  for(const [kit,equipment] of Object.entries(KITS))for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90]){
   const raw={id:'weekly-content',version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority,experience,equipment,combat,combatMinutes};
   let plan;try{plan=MEASURING?make(raw,MEASURE):make(raw);}catch{failedToBuild++;continue;}
-  if(MEASURING&&Object.keys(combat).length){const app=make(raw);proof(raw,app,plan,PROOF);if(JSON.stringify(app.weeks)!==JSON.stringify(plan.weeks))PROOF.programmesChanged=(PROOF.programmesChanged||0)+1;}
+  if((MEASURING||makeBase)&&Object.keys(combat).length){const app=makeBase?makeBase(raw):make(raw);proof(raw,app,plan,PROOF);if(JSON.stringify(app.weeks)!==JSON.stringify(plan.weeks))PROOF.programmesChanged=(PROOF.programmesChanged||0)+1;}
   rows.push(measure({...raw,kit},plan));
  }
  const N=rows.length,mean=k=>r1(add(rows,r=>r[k])/N),count=f=>rows.filter(f).length;
@@ -274,8 +286,8 @@ if(COMPARE){
  }
  comparedWith={earlierSource:earlier.source,earlierSwitches:earlier.compareOnlySwitches,programmesCompared:matched,wentDown:Object.keys(down).length?down:'nothing, in any programme',wentUp:Object.keys(up).length?up:'nothing'};
 }
-const result={note:'Claude Cycle 8 weekly-content count. Invented programmes. No programme is changed by this script.',source:git('rev-parse','HEAD'),compareOnlySwitches:MEASURING?Object.entries(MEASURE).map(([k,v])=>v===true?k:k+'='+v):'none: this is what the app builds',failedToBuild,headline,...(comparedWith?{comparedWith}:{}),...(MEASURING?{weekByWeekProofForAthletesWithCombat:{note:'Every week of every programme of an athlete with combat training, built with the switch, against the same week of the app\u2019s own build. weeksWithLess counts weeks in which a measure is below the app\u2019s week.',...PROOF}}:{}),cohorts};
+const result={note:'Claude Cycle 8 weekly-content count. Invented programmes. No programme is changed by this script.',source:git('rev-parse','HEAD'),compareOnlySwitches:MEASURING?Object.entries(MEASURE).map(([k,v])=>v===true?k:k+'='+v):'none: this is what the app builds',failedToBuild,headline,...(comparedWith?{comparedWith}:{}),...(MEASURING||makeBase?{weekByWeekProofForAthletesWithCombat:{baseline:makeBase?BASE_ROOT:'the same tree without the switch',note:'Every week of every programme of an athlete with combat training, built with the switch, against the same week of the app\u2019s own build. weeksWithLess counts weeks in which a measure is below the app\u2019s week.',...PROOF}}:{}),cohorts};
 if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
-console.log(JSON.stringify({source:result.source,failedToBuild,headline,...(comparedWith?{comparedWith}:{}),...(MEASURING?{weekByWeekProof:PROOF}:{})},null,1));
+console.log(JSON.stringify({source:result.source,failedToBuild,headline,...(comparedWith?{comparedWith}:{}),...(MEASURING||makeBase?{weekByWeekProof:PROOF}:{})},null,1));
 console.log('cohort'.padEnd(32)+'visits  easy  legs  (before/after/same)  press  pull  vert  explosive: any / every week / legal-day programmes');
 for(const [k,c] of Object.entries(cohorts)){const p=c.perNormalWeek,e=c.explosive;console.log(k.padEnd(32)+String(p.gymVisits).padEnd(8)+String(p.easyVisits).padEnd(6)+String(p.loadedLegSets).padEnd(6)+('('+p.legSetsTheDayBeforeHard+'/'+p.legSetsTheDayAfterHard+'/'+p.legSetsSameDayAsHard+')').padEnd(21)+String(p.pressSets).padEnd(7)+String(p.pullingSets).padEnd(6)+String(p.verticalPullingSets).padEnd(6)+e.anyInANormalWeek+' / '+e.everyNormalWeek+' / '+e.programmesWithALegalDay+'   of '+c.programmes);}

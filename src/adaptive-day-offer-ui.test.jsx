@@ -1,6 +1,6 @@
 import React from 'react';
 import {it,expect,afterEach,vi} from 'vitest';
-import {render,screen,fireEvent,within,cleanup} from '@testing-library/react';
+import {render,screen,fireEvent,within,waitFor,cleanup} from '@testing-library/react';
 import {AdaptiveAthleteSetup} from './adaptive-athlete-ui.jsx';
 import {emptyAdaptiveLedger} from './adaptive-ledger.js';
 import {createAdaptivePrescription} from './adaptive-prescription-core.js';
@@ -66,4 +66,66 @@ it('lists everything the older explosive-work alternative gives up, and still on
  fireEvent.click(within(section).getByRole('button',{name:'PREVIEW ALTERNATIVE GYM DAY'}));
  expect(day('Sunday')).toHaveAttribute('aria-pressed','true');expect(day('Monday')).toHaveAttribute('aria-pressed','false');
  expect(onCommit).not.toHaveBeenCalled();
+});
+
+// ---- Cycle 8: three or more hard sparring days, lift the day after the last one (an offer, never automatic) ----
+// Hard on Tuesday, Thursday and Saturday; gym on Wednesday, Friday and Sunday. Friday sits between two hard days.
+const threeHard={...fighter,id:'athlete-local',days:['wed','fri','sun'],minutes:60,combat:{tue:'hard',thu:'hard',sat:'hard'},combatMinutes:{tue:90,thu:90,sat:90}};
+const LIFT='Optional change of lifting day';
+const completeHealth=()=>{for(let i=1;i<=5;i++)fireEvent.change(screen.getByLabelText('Health question '+i),{target:{value:'no'}});fireEvent.click(screen.getByRole('button',{name:'SAVE PRIVATE HEALTH CHECK'}));};
+it('offers the lifting move only as a preview the athlete asks for, says what changes, gives a way back, and saves it only when the athlete confirms',async()=>{
+ const onCommit=vi.fn(async()=>({})),ledger={...emptyAdaptiveLedger(),plans:[createAdaptivePrescription(threeHard)]};
+ render(<AdaptiveAthleteSetup ledger={ledger} athlete={{age:30,experience:'some'}} today="2026-12-28" onCommit={onCommit}/>);
+ fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
+ const section=screen.getByRole('region',{name:'Your training preview'}),block=()=>within(section).getByRole('complementary',{name:LIFT});
+ const chosen=/^As you chose, your lifting is on Sunday/;
+ // Nothing has moved: the offer is shown, the week is the app's own.
+ expect(within(block()).getByText('Lift the day after your last hard sparring day?')).toBeTruthy();
+ expect(within(block()).getByText('Only if you can do a full lifting session on Sunday every week:')).toBeTruthy();
+ expect(within(block()).getByText(/^Your Friday lifting sits between two hard sparring days\. After the swap the lifting comes the day after your last hard day, and Friday becomes the easy visit\.$/)).toBeTruthy();
+ expect(within(section).queryByText(chosen)).toBeNull();
+ const effects=within(block()).getByRole('group',{name:'What moving your lifting does to your training'});
+ expect(within(effects).getByText(/^Nothing\. Squat-type and deadlift-type work, pressing/)).toBeTruthy();
+ expect(within(effects).getByText('Loaded leg sets on the day before hard sparring: 72 to 36.')).toBeTruthy();
+ expect(within(block()).getByText('Loaded sets on a gym day between two hard sparring days: 144 to 72 across the 9 normal training weeks.')).toBeTruthy();
+ expect(onCommit).not.toHaveBeenCalled();
+ // The athlete asks for the preview.
+ fireEvent.click(within(block()).getByRole('button',{name:'I CAN LIFT ON SUNDAY — PREVIEW'}));
+ expect(within(block()).getByRole('status').textContent).toBe('This preview has your lifting on Sunday, the day after your last hard sparring day, and an easy visit on Friday. Your gym days and your time are the same. Nothing is saved until you confirm the programme.');
+ expect(within(block()).getByRole('status')).toHaveFocus();
+ for(const d of ['Wednesday','Friday','Sunday'])expect(day(d)).toHaveAttribute('aria-pressed','true');
+ expect(within(section).getByText(chosen)).toBeTruthy();
+ expect(within(section).getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();expect(onCommit).not.toHaveBeenCalled();
+ // A way back to the week as it was.
+ fireEvent.click(within(block()).getByRole('button',{name:'GO BACK TO THE WEEK AS IT WAS'}));
+ expect(within(section).queryByText(chosen)).toBeNull();
+ expect(onCommit).not.toHaveBeenCalled();
+ // Preview it again and confirm: only now is it saved, as a new programme, with the first one left as it was.
+ fireEvent.click(within(block()).getByRole('button',{name:'I CAN LIFT ON SUNDAY — PREVIEW'}));
+ completeHealth();fireEvent.click(within(section).getByRole('checkbox',{name:/Use this plan from/}));
+ const limit=within(section).queryByRole('checkbox',{name:'Accept this limited training emphasis'});if(limit)fireEvent.click(limit);
+ fireEvent.click(within(section).getByRole('button',{name:'CONFIRM PROGRAMME'}));
+ await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));
+ const saved=onCommit.mock.calls[0][0].plans;
+ expect(saved).toHaveLength(2);expect(saved[0]).toEqual(ledger.plans[0]);
+ expect(saved[1].profile.liftAfterHardDay).toBe(true);expect(saved[1].profile.days).toEqual(['wed','fri','sun']);
+ expect(saved[1].weeks[0].sessions.map(s=>s.day+':'+(s.stress==='easy'?'easy':'training'))).toEqual(['wed:training','fri:easy','sun:training']);
+});
+it('a fresh preview or any change of choices starts again from the week the app lays out, and the offer is not shown with fewer than three hard days',()=>{
+ const onCommit=vi.fn(),ledger={...emptyAdaptiveLedger(),plans:[createAdaptivePrescription(threeHard)]};
+ render(<AdaptiveAthleteSetup ledger={ledger} athlete={{age:30,experience:'some'}} today="2026-12-28" onCommit={onCommit}/>);
+ fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
+ let section=screen.getByRole('region',{name:'Your training preview'});
+ fireEvent.click(within(section).getByRole('button',{name:'I CAN LIFT ON SUNDAY — PREVIEW'}));
+ expect(within(section).getByText(/^As you chose, your lifting is on Sunday/)).toBeTruthy();
+ // pressing PREVIEW MY PLAN again gives the app's own week and the offer, not the moved week
+ fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
+ section=screen.getByRole('region',{name:'Your training preview'});
+ expect(within(section).queryByText(/^As you chose, your lifting is on Sunday/)).toBeNull();
+ expect(within(section).getByRole('button',{name:'I CAN LIFT ON SUNDAY — PREVIEW'})).toBeTruthy();
+ expect(onCommit).not.toHaveBeenCalled();
+ cleanup();
+ // two hard days and a moderate one: this offer is not for that week
+ open(fighter);
+ expect(within(screen.getByRole('region',{name:'Your training preview'})).queryByRole('complementary',{name:LIFT})).toBeNull();
 });

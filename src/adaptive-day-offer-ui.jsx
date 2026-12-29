@@ -5,13 +5,17 @@
 //                   inside a group are listed.
 //   PowerDayOffer - the older workaround for a plan whose explosive goal cannot be delivered. It gives
 //                   some work up to make room, so everything it gives up is listed.
-// Nothing here saves or changes a programme. A tap only puts the other day into the preview, and the
+//   LiftAfterHardDayOffer - Cycle 8, for a fighter with three or more hard sparring days whose lifting sits on a gym
+//                   day between two of them: swap that visit with the easy visit on the day after the last hard day.
+//                   The gym days and the time on each stay the same. Offered only when the builder itself would keep
+//                   the move: no total and no exercise goes down in any week and the spacing is no worse.
+// Nothing here saves or changes a programme. A tap only puts the other week into the preview, and the
 // athlete still confirms the programme themselves.
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {C,FS,RAD,SP} from './ui.jsx';
 import {WEEKDAYS} from './adaptive-schedule.js';
 import {createAdaptivePrescription} from './adaptive-prescription.js';
-import {alternativeGymDay,gymDayTargets,dayChangeEffects} from './adaptive-availability-option.js';
+import {alternativeGymDay,gymDayTargets,dayChangeEffects,liftAfterHardDayOffer} from './adaptive-availability-option.js';
 const DAY=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const dayName=d=>DAY[WEEKDAYS.indexOf(d)];
 const box={display:'grid',gap:SP.x3,fontSize:FS.body,lineHeight:1.45,minWidth:0,overflowWrap:'anywhere',border:'1px solid '+C.line,borderRadius:RAD.s,padding:12,background:C.raise};
@@ -78,4 +82,33 @@ export function PowerDayOffer({option,raw,preview,busy,onPreview}){
   <p style={{margin:0}}>Nothing has changed in your existing programme.</p>
   <button type="button" disabled={busy} style={button} onClick={()=>onPreview(option)}>PREVIEW ALTERNATIVE GYM DAY</button>
  </div>;
+}
+// Three or more hard sparring days: lift the day after the last one. `onPreview(true)` asks for the preview with the
+// lifting moved, `onPreview(false)` for the week as the app first laid it out. Nothing is saved by either.
+export function LiftAfterHardDayOffer({raw,preview,busy,onPreview}){
+ const said=useRef(null),[moves,setMoves]=useState(0),moved=()=>setMoves(n=>n+1);
+ useEffect(()=>{if(moves)said.current?.focus?.();},[moves]);
+ // The offer that was accepted, kept so the "you are previewing" line can name the two days.
+ const [taken,setTaken]=useState(null);
+ const applied=preview?.profile?.liftAfterHardDay===true;
+ const offer=useMemo(()=>{
+  if(!preview||applied||WEEKDAYS.filter(d=>preview.profile.combat[d]==='hard').length<3)return null;
+  try{return liftAfterHardDayOffer(raw(),preview);}catch{return null;}
+ },[preview]);
+ if(applied)return <aside aria-label="Optional change of lifting day" style={box}>
+  <strong>You are previewing your lifting on a different gym day</strong>
+  <p style={{margin:0}} role="status" ref={said} tabIndex={-1}>{taken?'This preview has your lifting on '+dayName(taken.to)+', the day after your last hard sparring day, and an easy visit on '+dayName(taken.from)+'.':'This preview has your lifting on the day after your last hard sparring day.'} Your gym days and your time are the same. Nothing is saved until you confirm the programme.</p>
+  <button type="button" style={button} disabled={busy} onClick={()=>{moved();onPreview(false);}}>GO BACK TO THE WEEK AS IT WAS</button>
+ </aside>;
+ if(!offer)return null;
+ return <aside aria-label="Optional change of lifting day" style={box}>
+  <strong ref={said} tabIndex={-1}>Lift the day after your last hard sparring day?</strong>
+  <p style={{margin:0}}><strong>Only if you can do a full lifting session on {dayName(offer.to)} every week:</strong> swap your {dayName(offer.from)} lifting with your easy {dayName(offer.to)} visit.</p>
+  <p style={{margin:0}}>Your {dayName(offer.from)} lifting sits between two hard sparring days. After the swap the lifting comes the day after your last hard day, and {dayName(offer.from)} becomes the easy visit.</p>
+  <p style={{margin:0}}>Your gym days, your sparring days and your time on each day stay the same. This is only offered because nothing in your week goes down.</p>
+  <DayChangeEffects effects={offer} label="What moving your lifting does to your training"/>
+  <p style={{margin:0}}>Loaded sets on a gym day between two hard sparring days: {offer.betweenHardDays.before} to {offer.betweenHardDays.after} across the {offer.normalWeeks} normal training weeks.</p>
+  <p style={{margin:0}}>Nothing has changed. The preview shows the new week, and you still confirm the programme yourself.</p>
+  <button type="button" style={button} disabled={busy} onClick={()=>{setTaken(offer);moved();onPreview(true);}}>I CAN LIFT ON {dayName(offer.to).toUpperCase()} — PREVIEW</button>
+ </aside>;
 }

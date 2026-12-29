@@ -38,7 +38,7 @@ let root=repo;
 if(MEASURE.length){
  root=mkdtempSync(join(tmpdir(),'progression-measure-'));cpSync(join(repo,'src'),join(root,'src'),{recursive:true});cpSync(join(repo,'exercise-library.md'),join(root,'exercise-library.md'));
  const file=join(root,'src','adaptive-prescription-core.js'),text=readFileSync(file,'utf8'),was='export function createAdaptivePrescription(raw,measure=null){';
- if(text.split(was).length!==2)throw Error('This builder has no measuring switches.');
+ if(text.split(was).length!==2)throw Error('This builder has no measuring switches: they were removed once the owner had decided (29 December 2026). Run this option with ENGINE_ROOT pointing at a checkout of commit 3fb3326.');
  writeFileSync(file,text.replace(was,'export function createAdaptivePrescription(raw,measure='+JSON.stringify(Object.fromEntries(MEASURE.map(k=>k.includes('=')?[k.split('=')[0],Number(k.split('=')[1])]:[k,true])))+'){'));
 }
 const L=await import(pathToFileURL(root+'/src/adaptive-ledger.js'));

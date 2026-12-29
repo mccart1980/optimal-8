@@ -47,7 +47,7 @@ let root=repo;
 if(MEASURE.length){
  root=mkdtempSync(join(tmpdir(),'progression-measure-'));cpSync(join(repo,'src'),join(root,'src'),{recursive:true});cpSync(join(repo,'exercise-library.md'),join(root,'exercise-library.md'));
  const file=join(root,'src','adaptive-prescription-core.js'),text=readFileSync(file,'utf8'),was='export function createAdaptivePrescription(raw,measure=null){';
- if(text.split(was).length!==2)throw Error('This builder has no measuring switches.');
+ if(text.split(was).length!==2)throw Error('This builder has no measuring switches: they were removed once the owner had decided (29 December 2026). Run this option with ENGINE_ROOT pointing at a checkout of commit 3fb3326.');
  writeFileSync(file,text.replace(was,'export function createAdaptivePrescription(raw,measure='+JSON.stringify(Object.fromEntries(MEASURE.map(k=>k.includes('=')?[k.split('=')[0],Number(k.split('=')[1])]:[k,true])))+'){'));
 }
 // SEED_OFFSET=<number> re-draws every invented athlete's luck. The standing gate reads the ordinary athlete as the mean of
@@ -291,7 +291,8 @@ function check(ledger,day,date,planned,readiness,advice,who){
  if(readiness!=='G')bad('advice on an amber or red day',{who,date,id,kind:s.kind});
  if(day.session.phase==='recovery')bad('advice in a recovery week',{who,date,id,kind:s.kind});
  if(s.kind==='repeat-boundary'){checkRepeat(ledger,day,date,planned,advice,who);return;}
- if(s.kind==='compare-boundary-rep'||s.kind==='compare-boundary-increase'){
+ // 'boundary-rep' is the app's own rule from ChatGPT's b6dabf1 (strict T4); the two compare- kinds are this script's adapters.
+ if(s.kind==='boundary-rep'||s.kind==='compare-boundary-rep'||s.kind==='compare-boundary-increase'){
   // The step must sit on a valid exact repeat: check that repeat with the ordinary rule, then the extra conditions.
   const R=recordOn(ledger,advice.benchmarkDate),rows=R?rowsOf(R,id):[],done=rows[0]?.reps,kg=rows[0]?.weight;
   checkRepeat(ledger,day,date,planned,{...advice,suggestion:{kind:'repeat-boundary',kg,targetReps:done}},who);
@@ -308,9 +309,10 @@ function check(ledger,day,date,planned,readiness,advice,who){
   }
   if(!recovery)fail('no recovery week in between');
   if(BOUNDARY_WHOLE_WEEK&&unlogged)fail('a scheduled visit in between has no record',{unlogged});
-  if(s.kind==='compare-boundary-rep'&&!(s.kg===kg&&s.targetReps===done+1&&s.targetReps<=planned.reps[1]))fail('not exactly one more rep at the same weight inside the range');
+  if(s.kind!=='compare-boundary-increase'&&!(s.kg===kg&&s.targetReps===done+1&&s.targetReps<=planned.reps[1]))fail('not exactly one more rep at the same weight inside the range');
+  if(daysBetween(R?.date||date,date)>14)fail('the last normal session is more than 14 days back');
   if(s.kind==='compare-boundary-increase'&&!(done>=planned.reps[1]&&s.kg>kg&&(s.kg-kg)/kg<=0.05+1e-9))fail('load step not from the top of the range or above 5%');
-  const C=T.cycle8b??={boundarySteps:0,boundaryIncreases:0,stepsWithAnotherScheduledVisitUnloggedInBetween:0};s.kind==='compare-boundary-rep'?C.boundarySteps++:C.boundaryIncreases++;if(unlogged)C.stepsWithAnotherScheduledVisitUnloggedInBetween++;
+  const C=T.cycle8b??={boundarySteps:0,boundaryIncreases:0,stepsWithAnotherScheduledVisitUnloggedInBetween:0};s.kind==='compare-boundary-increase'?C.boundaryIncreases++:C.boundarySteps++;if(unlogged)C.stepsWithAnotherScheduledVisitUnloggedInBetween++;
   return;
  }
  if(s.kind==='repeat-interruption'||s.kind==='compare-missed-rep'){checkInterruption(ledger,day,date,planned,advice,who);return;}

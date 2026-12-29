@@ -1,10 +1,8 @@
-import {WEEKDAYS,denseSportWeek,unknownSportMinutes,heavySportWindow} from './adaptive-schedule.js';
-import {createAdaptivePrescription} from './adaptive-prescription-core.js';
+import {WEEKDAYS,denseSportWeek,unknownSportMinutes} from './adaptive-schedule.js';
+import {createAdaptivePrescription,near,actual,total,before1,hardDays,DAY_OFFER_MEASURES,sparringSlot,dayChangeEffects,liftMoveEffects} from './adaptive-prescription-core.js';
 import {focusGoalUnavailable} from './adaptive-focus-delivery.js';
 // Only a preview of one available-day change. No invented availability,
 // no change to sport, total time, health gates, or automatic acceptance.
-const near=(a,b)=>[0,1,6].includes(Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b)));
-const actual=w=>w.sessions.flatMap(s=>s.blocks).filter(b=>b.kind==='power'&&!b.techniqueOnly).reduce((n,b)=>n+b.sets*b.reps[1]*(b.unilateral?2:1),0);
 const loaded=(w,patterns)=>w.sessions.flatMap(s=>s.blocks).filter(b=>b.kind==='strength'&&!b.unloaded&&!['pushup','lunge','pullup','ring-row','bodyweight-squat','unloaded-hip-hinge'].includes(b.id)&&patterns.includes(b.pattern)).reduce((n,b)=>n+b.sets,0);
 export function alternativePowerDay(raw,baseline){
  if(raw?.priority!=='power'||!baseline||!focusGoalUnavailable(baseline)||raw.age>=65||raw.experience==='new'||denseSportWeek(baseline.profile)||unknownSportMinutes(baseline.profile))return null;
@@ -79,80 +77,7 @@ export function alternativeFighterDay(raw,baseline){
 // with the fewest swaps between exercises, then the one that adds the
 // most, then the day with the longest run-up to the next hard sparring.
 // ================================================================
-const BODYWEIGHT=['pushup','knee-pushup','lunge','ring-row','pullup','bodyweight-squat','unloaded-hip-hinge'];
-const loadedLift=b=>b.kind==='strength'&&!b.unloaded&&!BODYWEIGHT.includes(b.id);
-const legLift=b=>loadedLift(b)&&['squat','hinge'].includes(b.pattern);
-const total=(rows,f)=>rows.reduce((n,r)=>n+f(r),0);
-const blocksOf=w=>w.sessions.flatMap(s=>s.blocks);
-const setsOf=(w,f)=>total(blocksOf(w).filter(f),b=>b.sets||0);
-const minutesOf=(w,kind)=>total(blocksOf(w).filter(b=>b.kind===kind),b=>b.minutes||0);
-// Everything that is compared. `primary` marks the ones the older offers also protect. Squat-type and
-// deadlift-type leg work are counted apart, so one can never be traded for the other inside a "leg sets" total
-// (ChatGPT's Cycle 7 cross-audit finding).
-export const DAY_OFFER_MEASURES=Object.freeze([
- {key:'squat',label:'Loaded squat-type sets',primary:true,of:w=>setsOf(w,b=>loadedLift(b)&&b.pattern==='squat')},
- {key:'hinge',label:'Loaded deadlift-type sets',primary:true,of:w=>setsOf(w,b=>loadedLift(b)&&b.pattern==='hinge')},
- {key:'press',label:'Loaded pressing sets',primary:true,of:w=>setsOf(w,b=>loadedLift(b)&&b.pattern==='push')},
- {key:'trunk',label:'Trunk sets',primary:true,of:w=>setsOf(w,b=>b.pattern==='trunk')},
- {key:'power',label:'Explosive reps',primary:true,of:w=>actual(w)},
- {key:'pull',label:'Pulling sets',primary:false,of:w=>setsOf(w,b=>b.kind==='strength'&&b.pattern==='pull')},
- {key:'bodyweight',label:'Bodyweight leg and press sets',primary:false,of:w=>setsOf(w,b=>b.kind==='strength'&&b.pattern!=='pull'&&!loadedLift(b))},
- {key:'accessory',label:'Smaller-muscle sets',primary:false,of:w=>setsOf(w,b=>b.kind==='accessory')},
- {key:'neck',label:'Neck sets',primary:false,of:w=>setsOf(w,b=>b.kind==='hold'&&b.pattern!=='trunk')},
- {key:'practice',label:'Jump and throw practice sets',primary:false,of:w=>setsOf(w,b=>b.kind==='power'&&b.techniqueOnly)},
- {key:'aerobic',label:'Easy cardio minutes',primary:false,of:w=>minutesOf(w,'aerobic')},
- {key:'intervals',label:'Hard conditioning minutes',primary:false,of:w=>minutesOf(w,'interval')},
- {key:'mobility',label:'Mobility minutes',primary:false,of:w=>minutesOf(w,'mobility')},
- {key:'easy',label:'Easy gym visits',primary:false,of:w=>w.sessions.filter(s=>s.stress==='easy').length}
-]);
-const before1=(day,hard)=>hard.some(h=>(WEEKDAYS.indexOf(h)-WEEKDAYS.indexOf(day)+7)%7===1);
-const after1=(day,hard)=>hard.some(h=>(WEEKDAYS.indexOf(day)-WEEKDAYS.indexOf(h)+7)%7===1);
-const normalWeeks=plan=>plan.weeks.filter(w=>w.phase!=='recovery');
-const hardDays=p=>WEEKDAYS.filter(d=>p.combat[d]==='hard');
-const measureWeek=(w,p,hard)=>({...Object.fromEntries(DAY_OFFER_MEASURES.map(m=>[m.key,m.of(w)])),
- legBeforeSparring:total(w.sessions.filter(s=>before1(s.day,hard)),s=>total(s.blocks.filter(legLift),b=>b.sets||0)),
- hardVisits:w.sessions.filter(s=>s.stress==='hard').length,
- lowStressDay:WEEKDAYS.some(d=>!['hard','moderate'].includes(p.combat[d])&&(!w.sessions.some(s=>s.day===d)||w.sessions.find(s=>s.day===d).stress==='easy'))});
-// Which measure counts a block, and how much of each exercise a week holds (sets, or minutes for timed work).
-const groupOf=b=>DAY_OFFER_MEASURES.find(m=>m.key!=='easy'&&m.of({sessions:[{stress:'',blocks:[b]}]})>0)?.key||'other';
-const exercisesOf=w=>{const o={};for(const b of blocksOf(w)){const amount=b.sets||b.minutes||0;if(!amount)continue;const x=o[b.id]??={amount:0,label:b.variant||b.library||b.id,group:groupOf(b),unit:b.sets?'sets':'minutes'};x.amount+=amount;}return o;};
-const rulesHold=(plan,hard)=>plan.weeks.every(w=>w.sessions.every(s=>s.plannedMinutes<=s.minutes&&s.blocks.every(b=>(b.loadingIntent!=='primary-strength'||heavySportWindow(plan.profile,s.day))&&(b.kind!=='power'||w.phase!=='recovery'&&!hard.some(h=>near(h,s.day))))));
-// Where a gym day sits against hard sparring, in words the screen can use.
-export function sparringSlot(profile,day){
- const hard=hardDays(profile);
- return hard.includes(day)?'same':before1(day,hard)&&after1(day,hard)?'between':before1(day,hard)?'before':after1(day,hard)?'after':'clear';
-}
-// Everything a change of gym days would gain and give up, measured across the normal weeks of both plans.
-// A measure that falls in any week is a loss, even if another week makes the total up.
-export function dayChangeEffects(baseline,next){
- const p=baseline.profile,hard=hardDays(p),before=normalWeeks(baseline).map(w=>measureWeek(w,p,hard)),after=normalWeeks(next).map(w=>measureWeek(w,p,hard));
- if(after.length!==before.length)return null;
- const sum=(rows,k)=>total(rows,r=>r[k]),gains=[],losses=[];
- for(const m of DAY_OFFER_MEASURES){
-  const was=sum(before,m.key),now=sum(after,m.key),weeks=after.filter((w,i)=>w[m.key]<before[i][m.key]).length;
-  if(weeks)losses.push({key:m.key,label:m.label,before:was,after:now,weeks});
-  else if(now>was)gains.push({key:m.key,label:m.label,before:was,after:now});
- }
- // A total can hold while the exercises inside it change: one loses sets and another gains them. That is not
- // hidden. Every exercise is compared week by week, and each one that goes down in any week is listed with the
- // exercises in the same group that go up. An exercise that vanishes from a week it was in is never acceptable.
- const lost=new Set(losses.map(x=>x.key)),was=normalWeeks(baseline).map(exercisesOf),now=normalWeeks(next).map(exercisesOf),names=new Set([...was,...now].flatMap(w=>Object.keys(w)));
- const swaps={down:[],up:[]};let exerciseGone=false;
- for(const id of names){
-  const info=[...was,...now].find(w=>w[id])[id],b=total(was,w=>w[id]?.amount||0),a=total(now,w=>w[id]?.amount||0),weeks=now.filter((w,i)=>(w[id]?.amount||0)<(was[i][id]?.amount||0)).length;
-  if(now.some((w,i)=>was[i][id]?.amount>0&&!(w[id]?.amount>0)))exerciseGone=true;
-  if(weeks&&!lost.has(info.group))swaps.down.push({id,label:info.label,group:info.group,unit:info.unit,before:b,after:a,weeks});
-  else if(!weeks&&a>b)swaps.up.push({id,label:info.label,group:info.group,unit:info.unit,before:b,after:a});
- }
- // Only the rises that belong to a group where something fell are part of a swap; the rest are plain gains above.
- swaps.up=swaps.up.filter(u=>swaps.down.some(d=>d.group===u.group));
- return {normalWeeks:before.length,gains,losses,swaps,exerciseGone,nothingLost:!losses.length,
-  placement:{before:sum(before,'legBeforeSparring'),after:sum(after,'legBeforeSparring')},
-  extraHardVisit:after.some((w,i)=>w.hardVisits>before[i].hardVisits),
-  lowStressDayLost:after.some((w,i)=>before[i].lowStressDay&&!w.lowStressDay),
-  rulesHold:rulesHold(next,hard),
-  moreExplosiveEveryWeek:after.every((w,i)=>w.power>before[i].power)};
-}
+export {DAY_OFFER_MEASURES,sparringSlot,dayChangeEffects,liftMoveEffects} from './adaptive-prescription-core.js';
 const offerable=(raw,baseline)=>!!baseline&&!!raw&&!(raw.age>=65)&&raw.experience!=='new'&&!denseSportWeek(baseline.profile)&&!unknownSportMinutes(baseline.profile);
 // The days a visit could move to: no gym, no combat, and not next to hard sparring.
 // `targets:'after'` also allows the day after hard sparring. That is here so the choice can be measured; the app does not use it.
@@ -183,4 +108,28 @@ export function alternativeGymDay(raw,baseline,{targets='clear',exclude=[],losse
   if(!best||rank.some((v,i)=>v>best.rank[i]&&rank.slice(0,i).every((x,j)=>x===best.rank[j])))best={rank,offer:{from,to,days,minutes,fromSlot:sparringSlot(p,from),normalWeeks:e.normalWeeks,nothingLost:e.nothingLost,placement:e.placement,gains:e.gains,losses:e.losses,swaps:e.swaps}};
  }
  return best?best.offer:null;
+}
+
+// ================================================================
+// THE THREE-HARD-DAY OFFER (Cycle 8, approved by the owner on
+// 29 December 2026). For a fighter with three or more hard combat
+// days whose lifting sits on a gym day BETWEEN two of them: offer to
+// swap that visit with the easy visit on the day after the last hard
+// day. The gym days, the time on each and the combat days all stay
+// the same. Nothing is applied here and nothing moves on its own:
+// the athlete previews the other week and confirms the programme.
+//
+// `baseline` is the plan the app builds from the athlete's choices.
+// The builder itself builds the moved plan and refuses it if any
+// check fails (liftMoveEffects), so an offer is returned only for a
+// plan that passed every one of them. Returns null otherwise.
+// ================================================================
+export function liftAfterHardDayOffer(raw,baseline){
+ if(!offerable(raw,baseline)||baseline.profile.liftAfterHardDay||hardDays(baseline.profile).length<3)return null;
+ const {liftAfterHardDay,...choices}=raw;
+ let next;try{next=createAdaptivePrescription({...choices,liftAfterHardDay:true});}catch{return null;}
+ // The builder kept the app's own week: there is no day to move to, or a check failed.
+ if(next.profile.liftAfterHardDay!==true)return null;
+ const effects=liftMoveEffects(baseline,next);
+ return effects?{...effects,liftAfterHardDay:true}:null;
 }
