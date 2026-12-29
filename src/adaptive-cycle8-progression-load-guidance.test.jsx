@@ -2,7 +2,7 @@ import React from 'react';
 import {it,expect,afterEach,vi} from 'vitest';
 import {render,screen,within,fireEvent,cleanup} from '@testing-library/react';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
-import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession} from './adaptive-ledger.js';
+import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession} from './adaptive-ledger.js';
 afterEach(cleanup);
 const start='2026-12-28',equipment=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
 const fresh=()=>appendAdaptivePlan(emptyAdaptiveLedger(),{id:'cycle8-ui',version:1,start,age:30,days:['mon','wed','sat'],minutes:60,priority:'balanced',experience:'some',equipment,combat:{}},{today:start,confirmed:true});
@@ -26,5 +26,24 @@ it('shows a truthful nonnumeric reason when newer clean differently prescribed w
  const bench=screen.getAllByLabelText('Previous exercise record').find(el=>/52.5 kg/.test(el.textContent));
  expect(bench).toBeDefined();
  expect(within(bench).getByText(/completed this lift more recently with a different set and rep scheme/i)).toBeTruthy();
+ expect(within(bench).queryByText(/repeat your last matching ready-day load|Suggested starting load:/)).toBeNull();
+});
+
+it('retains completed sets from a time-stopped workout without recommending an inferior older number',async()=>{
+ let l=fresh(),sessions=l.plans[0].weeks.slice(0,2).flatMap(w=>w.sessions).filter(s=>s.blocks.some(b=>b.id==='bench'));
+ const [old,cutShort,today]=sessions;
+ l=record(l,old.date,50);
+ const b=cutShort.blocks.find(b=>b.id==='bench');
+ const reps=b.reps[0]+1;
+ expect(reps).toBeLessThanOrEqual(b.reps[1]);
+ l=beginAdaptiveSession(l,cutShort.date,{today:cutShort.date,readiness:'G',cleared:true});
+ for(let i=0;i<b.sets;i++)l=logAdaptiveSet(l,cutShort.id,{exerciseId:b.id,index:i,kg:50,reps,rir:b.effort.min+2,completed:true});
+ l=stopAdaptiveSession(l,cutShort.id,'time');
+ await mount(l,today.date);
+ const bench=screen.getAllByLabelText('Previous exercise record').find(el=>/50 kg/.test(el.textContent));
+ expect(bench).toBeDefined();
+ expect(within(bench).getByText(/stopped · normal dose/i)).toBeTruthy();
+ expect(within(bench).getAllByText(new RegExp('50 kg · '+reps+' reps')).length).toBe(b.sets);
+ expect(within(bench).getByText(/finished this lift before a recent session was cut short/i)).toBeTruthy();
  expect(within(bench).queryByText(/repeat your last matching ready-day load|Suggested starting load:/)).toBeNull();
 });

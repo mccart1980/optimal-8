@@ -105,7 +105,7 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
    const priorByDate=new Map(records.map(r=>[r.date,r]));
    const roleMatches=s=>!target.loadingIntent||s.kind===selected.kind;
    const symptomBarrier=r=>r&&(r.readiness==='R'||r.readiness==='ill'||r.dose.actualDose==='hold'||r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason));
-   let interruption=null,otherRecordedRows=[];const newerOtherPrescription=[];
+   let interruption=null,otherRecordedRows=[],finishedBeforeStop=null;const newerOtherPrescription=[];
    for(let offset=1;offset<=14;offset++){
     const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);
     const p=scheduled.get(date),r=priorByDate.get(date),pb=p?.blocks.find(b=>b.id===exerciseId),rb=r?.dose.blocks.find(b=>b.id===exerciseId);
@@ -123,7 +123,12 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
      // and is already ahead of the repeat for today's prescription: a heavier weight for at least today's lowest reps,
      // or the same weight for more reps (counted up to today's top of range). Sending them back would be a step back,
      // so no number is given. No weight is taken from that other prescription.
-     if(interruption&&newerOtherPrescription.some(o=>{const kg=o[0].weight,done=Math.min(...o.map(x=>x.reps));return (kg>actual[0].weight&&done>=target.reps[0])||(kg===actual[0].weight&&Math.min(target.reps[1],done)>reps);}))return {suggestion:null,reason:'newer-clean-other-dose'};
+     const ahead=o=>{const kg=o[0].weight,done=Math.min(...o.map(x=>x.reps));return (kg>actual[0].weight&&done>=target.reps[0])||(kg===actual[0].weight&&Math.min(target.reps[1],done)>reps);};
+     if(interruption&&newerOtherPrescription.some(ahead))return {suggestion:null,reason:'newer-clean-other-dose'};
+     // Claude, proposed second guard, same principle. The session that was cut short for time or tiredness had already
+     // finished every set of this lift, clean, at today's prescription, and those sets are ahead of the older benchmark.
+     // Sending the athlete back to the older number would be a step back, so no number is given.
+     if(interruption&&finishedBeforeStop&&ahead(finishedBeforeStop))return {suggestion:null,reason:'finished-before-stop'};
      if(interruption&&actual.every((x,i)=>x.index===i)&&otherRecordedRows.every(x=>x.weight>=actual[0].weight||interruption==='amber')){
       return {suggestion:{kind:'repeat-interruption',kg:actual[0].weight,targetReps:reps},reason:null,benchmarkDate:r.date};
      }
@@ -138,6 +143,7 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
     const actual=rows(r);
     if(!rb||!same(rb)||!Array.isArray(rb.reps)||rb.effort?.method!=='rir'||actual.some((x,i)=>x.index!==i||!x.completed||!Number.isFinite(x.weight)||x.weight<=0||!Number.isInteger(x.reps)||x.reps<rb.reps[0]||!Number.isFinite(x.rir)||x.rir<rb.effort.min||x.weight!==actual[0].weight)||amber&&actual.length!==rb.sets)break;
     interruption=amber?'amber':r.stopReason;otherRecordedRows=actual;
+    if(stopped&&r.dose.actualDose==='normal'&&signature(rb)===signature(target)&&actual.length===rb.sets)finishedBeforeStop=actual;
    }
   }
 

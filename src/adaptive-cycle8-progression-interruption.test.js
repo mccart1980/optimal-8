@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {adaptiveProgression,adaptiveProgressionAdvice} from './adaptive-ledger.js';
+import {adaptiveProgression,adaptiveProgressionAdvice,adaptivePreviousContext} from './adaptive-ledger.js';
 const date='2027-02-15',identity={id:'interruption',version:1,effective:'2026-12-28'};
 const block={id:'bench',variant:'Barbell bench',kind:'strength',sets:2,reps:[6,10],restSeconds:120,effort:{method:'rir',min:3,max:4},unilateral:false,unloaded:false,progression:'double-progression'};
 const session=(date,b=block,kind='full-body-a',phase='build')=>({id:date,date,kind,phase,blocks:[b]});
@@ -61,4 +61,27 @@ it('withholds an older interrupted repeat when newer clean work on the same lift
   expect(advice(l([old,rec(newer,{weight,reps})],schedule))).toEqual(expected);
  }
  expect(advice(l([old,rec(newer,{weight:55,reps:8,rir:0})],schedule)).suggestion).toBeNull();
+});
+
+// Claude, proposed with the second guard.
+it('gives no older number when the session cut short for time or tiredness had already finished this lift ahead of the benchmark',()=>{
+ const done=(extra)=>rec(gap,{status:'stopped',stopReason:'time',...extra});
+ const silent={suggestion:null,benchmarkDate:null,context:'finished-before-stop'};
+ // every set finished at the same weight for more reps, or at a heavier weight inside the range: no older number
+ for(const r of [done({reps:9}),done({reps:9,stopReason:'fatigue'}),done({weight:52.5,reps:6})])expect(advice(l([old,r]))).toEqual(silent);
+ // finished, but not ahead (the same reps or fewer): the conservative repeat stands
+ for(const r of [done({reps:8}),done({reps:7})])expect(advice(l([old,r]))).toEqual(expected);
+ // only one of the two sets was done before the stop: the conservative repeat stands
+ expect(advice(l([old,done({sets:{'bench:0':{exerciseId:'bench',index:0,completed:true,reps:9,weight:50,rir:5}}})]))).toEqual(expected);
+});
+
+it('keeps the stopped-session record intact and retains symptom or unsuccessful-work barriers',()=>{
+ const done=(extra)=>rec(gap,{status:'stopped',stopReason:'time',reps:9,...extra});
+ for(const r of [done({}),done({stopReason:'fatigue'}),done({stopReason:'pain'}),done({rir:null}),done({rir:0}),done({weight:52.5,reps:5})]){
+  const ledger=l([old,r]),before=JSON.stringify(ledger),previous=adaptivePreviousContext(ledger,block.id,date);
+  expect(advice(ledger).suggestion).toBeNull();
+  expect(previous.status).toBe('stopped');
+  expect(previous.sets).toEqual(Object.values(r.sets));
+  expect(JSON.stringify(ledger)).toBe(before);
+ }
 });
