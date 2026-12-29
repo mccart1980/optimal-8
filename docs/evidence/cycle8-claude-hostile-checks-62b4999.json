@@ -111,6 +111,23 @@
     "calibrations": 151
    },
    "stepsAcrossARecoveryWeek": null
+  },
+  "both + the recommended (wider) guard": {
+   "numbersChecked": 45836,
+   "exactRepeatsChecked": 2417,
+   "violations": 0,
+   "newAdvice": {
+    "interruptionRepeats": 1314,
+    "byInterruption": {
+     "amber, easier": 709,
+     "missed": 515,
+     "stopped for fatigue": 52,
+     "stopped for time": 38
+    },
+    "belowNewerCleanWorkOnTheSameLift": 0,
+    "extraRep": 0,
+    "calibrations": 151
+   }
   }
  }
 }

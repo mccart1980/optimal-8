@@ -207,6 +207,48 @@
     "repsHigher": 1753
    },
    "withheldByTheGuard": 0
+  },
+  "guardB": {
+   "label": "progression branch + the recommended (wider) guard",
+   "meanKg": 3474.5,
+   "againstBase": {
+    "mean": 29.25,
+    "lowest": 24.0,
+    "highest": 38.0,
+    "lowerInHowManyOf8": 0
+   },
+   "liftsEndingHeavierPct": 29.499,
+   "withANumberPct": 59.34,
+   "meanLoadIncreases": 2032.1,
+   "repeatsAfterAnInterruption": {
+    "equal": 16775,
+    "kgLower": 0,
+    "kgHigher": 115,
+    "repsLower": 0,
+    "repsHigher": 299
+   },
+   "withheldByTheGuard": 1589
+  },
+  "jointguardB": {
+   "label": "both + the recommended (wider) guard",
+   "meanKg": 3585.0,
+   "againstBase": {
+    "mean": 139.75,
+    "lowest": 126.0,
+    "highest": 154.0,
+    "lowerInHowManyOf8": 0
+   },
+   "liftsEndingHeavierPct": 29.679,
+   "withANumberPct": 60.4,
+   "meanLoadIncreases": 2072.6,
+   "repeatsAfterAnInterruption": {
+    "equal": 17340,
+    "kgLower": 0,
+    "kgHigher": 93,
+    "repsLower": 0,
+    "repsHigher": 253
+   },
+   "withheldByTheGuard": 1493
   }
  },
  "extraCohorts": {

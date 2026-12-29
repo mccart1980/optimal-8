@@ -1,5 +1,5 @@
---- a/src/adaptive-ledger.js	2026-12-29 08:10:01.287092346 +0000
-+++ b/src/adaptive-ledger.js	2026-12-29 08:31:31.965120264 +0000
+--- a/src/adaptive-ledger.js
++++ b/src/adaptive-ledger.js
 @@ -105,7 +105,7 @@
     const priorByDate=new Map(records.map(r=>[r.date,r]));
     const roleMatches=s=>!target.loadingIntent||s.kind===selected.kind;
@@ -9,17 +9,18 @@
     for(let offset=1;offset<=14;offset++){
      const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);
      const p=scheduled.get(date),r=priorByDate.get(date),pb=p?.blocks.find(b=>b.id===exerciseId),rb=r?.dose.blocks.find(b=>b.id===exerciseId);
-@@ -117,8 +117,12 @@
+@@ -117,8 +117,13 @@
      if(r&&(!samePlan(r)||r.id!==p.id||r.dose.phase!==p.phase||r.dose.kind!==p.kind))break;
      if(normal(r)){
       if(!rb||signature(pb)!==signature(rb)||!success(r,rb))break;
 -     if(signature(rb)!==signature(target))continue;
 +     if(signature(rb)!==signature(target)){newerOtherPrescription.push(rows(r));continue;}
       const actual=rows(r),reps=Math.min(target.reps[1],...actual.map(x=>x.reps));
-+     // Claude, proposed guard: the same lift done clean since under another prescription is already ahead of this repeat
-+     // (at least its weight for at least its reps, counted up to today's top of range, and more of one). Repeating the
-+     // older record would be a step back.
-+     if(newerOtherPrescription.some(o=>{const kg=o[0].weight,done=Math.min(target.reps[1],...o.map(x=>x.reps));return kg>=actual[0].weight&&done>=reps&&(kg>actual[0].weight||done>reps);}))break;
++     // Claude, proposed guard. Since this benchmark the athlete has done the same lift clean under another prescription
++     // and is already ahead of the repeat for today's prescription: a heavier weight for at least today's lowest reps,
++     // or the same weight for more reps (counted up to today's top of range). Sending them back would be a step back,
++     // so no number is given. No weight is taken from that other prescription.
++     if(newerOtherPrescription.some(o=>{const kg=o[0].weight,done=Math.min(...o.map(x=>x.reps));return kg>actual[0].weight&&done>=target.reps[0]||kg===actual[0].weight&&Math.min(target.reps[1],done)>reps;}))break;
       if(interruption&&actual.every((x,i)=>x.index===i)&&otherRecordedRows.every(x=>x.weight>=actual[0].weight||interruption==='amber')){
        return {suggestion:{kind:'repeat-interruption',kg:actual[0].weight,targetReps:reps},reason:null,benchmarkDate:r.date};
       }

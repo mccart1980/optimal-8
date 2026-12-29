@@ -1,5 +1,5 @@
 {
- "note": "Claude Cycle 8. Ordinary athlete with ALIGNED draws: every tree meets the same missed days, amber and red days and stops (the counts are identical across trees). 2,352 invented athletes per seed set. SEED_OFFSET and ALIGN_DRAWS=1 with scripts/audit-cycle7-claude-progression-safety.mjs --ordinary; ENGINE_ROOT names the tree. Model output, not real training outcomes.",
+ "note": "Claude Cycle 8. Ordinary athlete with ALIGNED draws: every tree meets the same missed days, amber and red days and stops (the counts are identical across trees). 2,352 invented athletes per seed set. SEED_OFFSET and ALIGN_DRAWS=1 with scripts/audit-cycle7-claude-progression-safety.mjs --ordinary; ENGINE_ROOT names the tree. Model output, not real training outcomes. The T3 and T4 lanes sit on the narrower guard (jointguard2); the recommended guard is jointguard3.",
  "lanes": {
   "k7": {
    "label": "Cycle 7 base (90f2062)",
@@ -454,7 +454,7 @@
    }
   },
   "jointguard2": {
-   "label": "both + proposed guard",
+   "label": "both + the first, narrower guard (same or more weight for more reps only)",
    "seedSets": 8,
    "violationsOfClaudesRules": 0,
    "sameDaysAsBase": true,
@@ -906,6 +906,110 @@
      "lowerInHowMany": 0,
      "of": 1
     }
+   }
+  },
+  "jointguard3": {
+   "label": "both + the recommended guard (wider: also newer heavier clean work that fits today's range)",
+   "seedSets": 8,
+   "violationsOfClaudesRules": 0,
+   "sameDaysAsBase": true,
+   "mean": {
+    "eligibleLiftSessions": 166797.88,
+    "withANumberPct": 60.04,
+    "loadIncreasesAskedFor": 6222.38,
+    "liftsEndingHeavierPct": 28.06,
+    "totalKgGained": 10802.25,
+    "mainLegLiftsEndingHeavierPct": 24.57,
+    "mainLegKgGained": 4766
+   },
+   "againstBase": {
+    "withANumberPct": {
+     "meanDifference": 5.53,
+     "plusOrMinus": 0.09,
+     "lowerInHowMany": 0,
+     "of": 8
+    },
+    "liftsEndingHeavierPct": {
+     "meanDifference": 0.35,
+     "plusOrMinus": 0.08,
+     "lowerInHowMany": 0,
+     "of": 8
+    },
+    "totalKgGained": {
+     "meanDifference": 373,
+     "plusOrMinus": 25.57,
+     "lowerInHowMany": 0,
+     "of": 8
+    },
+    "mainLegLiftsEndingHeavierPct": {
+     "meanDifference": 0.13,
+     "plusOrMinus": 0.05,
+     "lowerInHowMany": 0,
+     "of": 8
+    },
+    "mainLegKgGained": {
+     "meanDifference": 34.38,
+     "plusOrMinus": 5.93,
+     "lowerInHowMany": 0,
+     "of": 8
+    },
+    "loadIncreasesAskedFor": {
+     "meanDifference": 109.38,
+     "plusOrMinus": 8.0,
+     "lowerInHowMany": 0,
+     "of": 8
+    }
+   },
+   "byKit": {
+    "full gym": {
+     "liftsPerSeedSet": 9232.6,
+     "endHeavierPct": 29.23,
+     "kgPerSeedSet": 7577.8
+    },
+    "dumbbells and bench": {
+     "liftsPerSeedSet": 5473.4,
+     "endHeavierPct": 26.11,
+     "kgPerSeedSet": 3224.2
+    }
+   },
+   "byGymDays": {
+    "3 gym days": {
+     "liftsPerSeedSet": 3405.4,
+     "endHeavierPct": 27.93,
+     "kgPerSeedSet": 2536.6
+    },
+    "4 gym days": {
+     "liftsPerSeedSet": 7204.2,
+     "endHeavierPct": 26.42,
+     "kgPerSeedSet": 4855.1
+    },
+    "6 gym days": {
+     "liftsPerSeedSet": 3989.2,
+     "endHeavierPct": 30.85,
+     "kgPerSeedSet": 3290.6
+    },
+    "2 gym days": {
+     "liftsPerSeedSet": 107.1,
+     "endHeavierPct": 39.79,
+     "kgPerSeedSet": 119.8
+    }
+   },
+   "byHowOftenTheLiftIsTrained": {
+    "once a week": {
+     "liftsPerSeedSet": 7457.0,
+     "endHeavierPct": 16.3,
+     "kgPerSeedSet": 2996.8
+    },
+    "twice or more": {
+     "liftsPerSeedSet": 7249.0,
+     "endHeavierPct": 40.18,
+     "kgPerSeedSet": 7805.2
+    }
+   },
+   "newAdvicePerSeedSet": {
+    "repeatsAfterAnInterruption": 6960,
+    "ofWhichBelowNewerCleanWork": 0,
+    "changedPrescriptionStartingPoints": 660
    }
   }
  }

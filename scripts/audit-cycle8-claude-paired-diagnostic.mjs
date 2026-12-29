@@ -35,7 +35,10 @@ const guardRepeat=(ledger,id,date,block,x)=>{
   const rows=Object.values(r.sets||{}).filter(q=>q.exerciseId===id).sort((a,c)=>a.index-c.index);
   if(rows.length!==b.sets||rows.some(q=>!q.completed||!(q.weight>0)||q.weight!==rows[0].weight||q.reps<b.reps[0]||!Number.isFinite(q.rir)||q.rir<b.effort.min))continue;
   const kg=rows[0].weight,reps=Math.min(...rows.map(q=>q.reps));
-  if(kg>=s.kg&&reps>=s.targetReps&&(kg>s.kg||reps>s.targetReps)){GUARDED++;return {suggestion:null,benchmarkDate:null,context:'newer-clean-other-prescription'};}
+  // GUARD_B=1 is the recommended, slightly wider rule: a heavier weight for at least today's lowest reps, or the same weight
+  // for more reps counted up to today's top of range.
+  const capped=Math.min(block.reps[1],reps);
+  if(process.env.GUARD_B==='1'?(kg>s.kg&&reps>=block.reps[0]||kg===s.kg&&capped>s.targetReps):(kg>=s.kg&&reps>=s.targetReps&&(kg>s.kg||reps>s.targetReps))){GUARDED++;return {suggestion:null,benchmarkDate:null,context:'newer-clean-other-prescription'};}
  }
  return x;
 };

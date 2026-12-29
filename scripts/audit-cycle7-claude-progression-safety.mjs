@@ -214,10 +214,11 @@ function checkInterruption(ledger,day,date,planned,advice,who){
    if(r.dose.phase!==day.session.phase){fail('crosses a phase or a recovery week',{on:d});continue;}
    if(same(dose(b),dose(planned))){fail('a later clean record of the same prescription exists',{on:d});continue;}
    // The same lift under another prescription, done clean. The policy allows it in between. Counted when that newer work
-   // is already ahead of the repeat: at least its weight for at least its reps (counted up to today's top of range), and
-   // more of one of them.
+   // is already ahead of the repeat for today's prescription: a heavier weight for at least today's lowest reps, or the
+   // same weight for more reps (counted up to today's top of range).
    const mid=rowsOf(r,id),kg=mid[0]?.weight,reps=Math.min(planned.reps[1],...mid.map(x=>x.reps));otherCleanBetween++;
-   if(mid.length===b.sets&&mid.every(x=>x.completed&&x.weight===kg)&&kg>=s.kg&&reps>=s.targetReps-extraRep&&(kg>s.kg||reps>s.targetReps-extraRep))behind=true;
+   const done=Math.min(...mid.map(x=>x.reps));
+   if(mid.length===b.sets&&mid.every(x=>x.completed&&x.weight===kg)&&(kg>s.kg&&done>=planned.reps[0]||kg===s.kg&&reps>s.targetReps-extraRep))behind=true;
    continue;
   }
   interruptions++;kinds.push(r.status==='stopped'?'stopped for '+r.stopReason:r.readiness==='Y'?'amber, easier':'other');
