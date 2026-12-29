@@ -1,0 +1,130 @@
+import Foundation
+import Capacitor
+import WatchConnectivity
+
+// One app-owned private receipt ledger. Persistence happens before the bridge
+// resolves success; no sample is automatically used for readiness, load or HealthKit.
+final class FighterWatchPhone: NSObject, WCSessionDelegate {
+    static let shared=FighterWatchPhone()
+    private var capture:FighterWatchCapture?
+    private var storageFault=false
+    private var message=""
+    private var pairChanged=false
+    private let queue=DispatchQueue(label:"FighterWatch.receipts")
+    private var wc:WCSession?=nil
+    private var now:Double {Date().timeIntervalSince1970*1000}
+    override init(){
+        super.init()
+        do {
+            let f=try fileURL()
+            if FileManager.default.fileExists(atPath:f.path) {
+                capture=try JSONDecoder().decode(FighterWatchCapture.self,from:Data(contentsOf:f))
+                if capture?.active==true {
+                    capture?.stop(at:now,why:"phone-relaunched");try persist()
+                }
+            }
+        } catch {storageFault=true}
+        if WCSession.isSupported(){wc=WCSession.default;wc?.delegate=self;wc?.activate()}
+    }
+    private func fileURL()throws->URL {
+        let root=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
+        var folder=root.appendingPathComponent("FighterWatchPersonalReceipts",isDirectory:true)
+        try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+        var res=URLResourceValues();res.isExcludedFromBackup=true;try folder.setResourceValues(res)
+        return folder.appendingPathComponent("capture-v1.json")
+    }
+    private func persist()throws {
+        let file=try fileURL()
+        if let capture {try JSONEncoder().encode(capture).write(to:file,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])}
+        else if FileManager.default.fileExists(atPath:file.path){try FileManager.default.removeItem(at:file)}
+    }
+    private func write(_ value:FighterWatchCapture?)->Bool {
+        let old=capture;capture=value
+        do{try persist();storageFault=false;return true}
+        catch{capture=old;storageFault=true;message="Private capture could not be written.";return false}
+    }
+    private func sendCommand(){
+        guard let w=wc,w.activationState == .activated else{return}
+        if let capture,let data=try? JSONEncoder().encode(capture.command) {
+            do{try w.updateApplicationContext(["fighterWatchCommand":data])}catch{message="Open Fighter on Watch to reconnect."}
+            if w.isReachable {w.sendMessage(["fighterWatchCommand":data],replyHandler:nil,errorHandler:nil)}
+        } else {try? w.updateApplicationContext(["fighterWatchClear":true])}
+    }
+    private func expire(){
+        if capture?.active==true,now-(capture?.startedAt ?? now)>=14_400_000 {
+            var c=capture!;c.stop(at:now,why:"time-limit");if write(c){sendCommand()}
+        }
+    }
+    private func snapshot()->[String:Any] {
+        expire()
+        let w=wc
+        return ["supported":WCSession.isSupported(),"activated":w?.activationState == .activated,
+                "paired":w?.isPaired == true,"watchInstalled":w?.isWatchAppInstalled == true,"reachable":w?.isReachable == true,
+                "storageFault":storageFault,"message":message,"capture":capture.map{$0.dictionary(now:now) as Any} ?? NSNull()]
+    }
+    func status(_ call:CAPPluginCall){queue.async {call.resolve(self.snapshot())}}
+    func begin(_ call:CAPPluginCall){queue.async {
+        guard self.capture==nil,!self.storageFault,let wc=self.wc,wc.activationState == .activated,wc.isPaired,wc.isWatchAppInstalled,
+              let rawMode=call.getString("mode"),let mode=FighterWatchMode(rawValue:rawMode) else{call.reject("Watch unavailable or previous capture pending.");return}
+        let workout=call.getString("workoutId"),gen=call.getString("profileGeneration")
+        let ex=mode == .wristMotion ? call.getString("exerciseId"):nil
+        let index=mode == .wristMotion ? call.getInt("setIndex"):nil
+        let maxBpm=mode == .heartRate ? call.getInt("confirmedMaxBpm"):nil
+        guard (ex==nil)==(index==nil),ex==nil||workout != nil,
+              index.map({(0...100).contains($0)}) ?? true,maxBpm.map({(40...250).contains($0)}) ?? true else{call.reject("Invalid capture input.");return}
+        let c=FighterWatchCapture(sessionId:UUID(),mode:mode,workoutId:workout,profileGeneration:gen,exerciseId:ex,setIndex:index,confirmedMaxBpm:maxBpm,startedAt:self.now)
+        guard self.write(c) else{call.reject("Could not persist capture.");return};self.pairChanged=false;self.message="Open Fighter on the Watch and explicitly start capture.";self.sendCommand();call.resolve(self.snapshot())
+    }}
+    func stop(_ call:CAPPluginCall){queue.async{
+        guard var c=self.capture,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Capture changed.");return}
+        c.stop(at:self.now,why:"ended-by-athlete")
+        guard self.write(c) else{call.reject("Could not stop capture.");return};self.sendCommand();call.resolve(self.snapshot())
+    }}
+    func seal(_ call:CAPPluginCall){queue.async{
+        guard var c=self.capture,!c.active,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Stop the matching capture first.");return}
+        c.sealedAt=c.sealedAt ?? self.now
+        guard self.write(c) else{call.reject("Could not seal capture.");return};call.resolve(self.snapshot())
+    }}
+    func discard(_ call:CAPPluginCall){queue.async{
+        guard let c=self.capture,!c.active,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Stop the matching capture first.");return}
+        guard self.write(nil) else{call.reject("Could not clear capture.");return};self.sendCommand();call.resolve(self.snapshot())
+    }}
+    func clear(_ call:CAPPluginCall){queue.async{
+        if var c=self.capture,c.active {c.stop(at:self.now,why:"profile-replaced");guard self.write(c)else{call.reject("Could not stop capture.");return};self.sendCommand()}
+        guard self.write(nil)else{call.reject("Could not clear capture.");return};self.sendCommand();call.resolve(self.snapshot())
+    }}
+    private func receive(_ dict:[String:Any]) {
+        guard let data=dict["fighterWatchPacket"] as? Data,data.count<=4096,let p=try? JSONDecoder().decode(FighterWatchPacket.self,from:data) else{return}
+        queue.async {
+            self.expire();guard var c=self.capture,!self.pairChanged,!self.storageFault else{return}
+            if c.ingest(p,now:self.now){_ = self.write(c)}
+        }
+    }
+    func session(_ session:WCSession,activationDidCompleteWith activationState:WCSessionActivationState,error:Error?){queue.async{self.sendCommand()}}
+    func sessionDidBecomeInactive(_ session:WCSession){queue.async{
+        self.pairChanged=true
+        if var c=self.capture,c.active{c.stop(at:self.now,why:"watch-pair-changed");_ = self.write(c)}
+    }}
+    func sessionDidDeactivate(_ session:WCSession){session.activate()}
+    func sessionReachabilityDidChange(_ session:WCSession){queue.async{self.sendCommand()}}
+    func session(_ session:WCSession,didReceiveMessage message:[String:Any]){receive(message)}
+    func session(_ session:WCSession,didReceiveUserInfo userInfo:[String:Any]){receive(userInfo)}
+}
+@objc(FighterWatchBridgePlugin)
+public class FighterWatchBridgePlugin:CAPPlugin,CAPBridgedPlugin {
+    public let identifier="FighterWatchBridgePlugin"
+    public let jsName="FighterWatch"
+    public let pluginMethods:[CAPPluginMethod]=[
+        CAPPluginMethod(name:"status",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"beginSession",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"stopSession",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"sealSession",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"discardSession",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"clearCapture",returnType:CAPPluginReturnPromise)]
+    @objc public func status(_ call:CAPPluginCall){FighterWatchPhone.shared.status(call)}
+    @objc public func beginSession(_ call:CAPPluginCall){FighterWatchPhone.shared.begin(call)}
+    @objc public func stopSession(_ call:CAPPluginCall){FighterWatchPhone.shared.stop(call)}
+    @objc public func sealSession(_ call:CAPPluginCall){FighterWatchPhone.shared.seal(call)}
+    @objc public func discardSession(_ call:CAPPluginCall){FighterWatchPhone.shared.discard(call)}
+    @objc public func clearCapture(_ call:CAPPluginCall){FighterWatchPhone.shared.clear(call)}
+}
