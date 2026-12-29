@@ -6,7 +6,7 @@ export function NativeCommercePanel({ids=idsFromEnv(),store=registerPlugin("Figh
  const [busy,setBusy]=useState(false),[status,setStatus]=useState(""),[products,setProducts]=useState([]);
  const run=async(fn)=>{if(busy)return;setBusy(true);setStatus("");try{await fn();}catch{setStatus("App Store status was not confirmed. Try again later.");}finally{setBusy(false);}};
  const say=result=>{const valid=(result.ids||[]).filter(id=>ids.includes(id));setStatus(valid.length?"Verified access: "+valid.join(", "):"No verified purchases found for the configured products.");};
- if(!ids.length)return <section data-testid="commerce-unconfigured"><Lab>App Store purchases</Lab><Note>No paid product is set up in this test version. Training access is not gated, and no purchase or subscription is started.</Note></section>;
+ if(!ids.length)return <section data-testid="commerce-unconfigured"><Lab>App Store purchases</Lab><Note>No paid product is configured in this test version. Training access is not gated, and no purchase or subscription is started.</Note></section>;
  return <section data-testid="native-commerce"><Lab>App Store purchases</Lab><Note>Check or restore past purchases with Apple. A purchase is not available in this test version.</Note>
    <Btn dis={busy} s={{width:"100%",marginTop:8}} on={()=>run(async()=>{const r=await store.products({ids});setProducts(r.products||[]);})}>CHECK STORE PRODUCTS</Btn>
    {products.map(p=><Note key={p.id}>{p.name} · {p.price} {p.subscription?"(subscription)":""}</Note>)}
