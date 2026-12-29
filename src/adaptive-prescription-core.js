@@ -535,7 +535,7 @@ function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
  const note=r=>{if(why)why.push(r);};
  if(phase.reduce||p.olderCaution||p.experience==='new'||unknownSportMinutes(p)||denseSportWeek(p)||!Object.values(p.combat).includes('hard'))return plans;
  const M=mode.before?{}:p.measure||{},measuring=EXPLOSIVE_SWITCHES.some(k=>M[k]);
- const goalExcluded=!measuring&&!['power','strength','balanced'].includes(p.priority);
+ const goalExcluded=!measuring&&!mode.ignoreGoal&&!['power','strength','balanced'].includes(p.priority);
  const sets=rows=>rows.flatMap(r=>r.blocks).reduce((n,b)=>n+(M.neckOutsideAllowance&&b.id==='neck-gentle'?0:b.sets||0),0);
  const remaining=cap-sets(plans);
  const actual=b=>b.kind==='power'&&!b.techniqueOnly;
@@ -555,7 +555,12 @@ function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
    note(slot.stress==='easy'?'clear-day-is-easy':slot.minutes<45?'short-visit':slot.powerWithheld?'consecutive':p.combat[slot.day]!=='none'?'combat-on-clear-day':!plan.blocks.some(b=>b.kind==='strength'&&!b.unloaded&&['squat','hinge'].includes(b.pattern))?'support-visit':'consecutive');}
   return plans;
  }
- if(goalExcluded){if(!hasPower)note(p.priority==='physique'?'goal-physique':'goal-engine');return plans;}
+ if(goalExcluded){
+  // The goal keeps this athlete out. Say so only when the goal is the one thing in the way: if the week would have had
+  // no room, time or kit for it under any goal, that is the reason given.
+  if(!hasPower&&why){const other=[];const tried=fighterSparePower(plans,slots,p,phase,gear,cap,other,{...mode,ignoreGoal:true});note(tried!==plans||!other.length?(p.priority==='physique'?'goal-physique':'goal-engine'):other[0]);}
+  return plans;
+ }
  if(!measuring&&remaining<1){if(!hasPower)note('allowance-full');return plans;}
  if(hasPower){
    // Don't inflate established power doses for athletes with another

@@ -1,0 +1,645 @@
+{
+ "note": "Claude Cycle 8. Progression outcome for the programme-builder changes. Invented athletes; the progression advice itself is unchanged on this branch. Seed sets are SEED_OFFSET=0,100000..700000 with --ordinary.",
+ "ordinaryAthlete": {
+  "frozenCycle7Base": {
+   "source": "90f2062660863e7717c9dcfbc84f0157febc6822",
+   "switches": "none: this is what the app builds",
+   "violations": 0,
+   "bySeedOffset": {
+    "0": {
+     "withANumberPct": 54.2,
+     "loadIncreasesAskedFor": 6096,
+     "liftsEndingHeavierPct": 27.9,
+     "totalKgGained": 10427,
+     "mainLegLiftsEndingHeavierPct": 24.5,
+     "mainLegKgGained": 4700
+    },
+    "100000": {
+     "withANumberPct": 55,
+     "loadIncreasesAskedFor": 6214,
+     "liftsEndingHeavierPct": 28.4,
+     "totalKgGained": 10634,
+     "mainLegLiftsEndingHeavierPct": 24.9,
+     "mainLegKgGained": 4807
+    },
+    "200000": {
+     "withANumberPct": 54.9,
+     "loadIncreasesAskedFor": 6150,
+     "liftsEndingHeavierPct": 28.2,
+     "totalKgGained": 10533,
+     "mainLegLiftsEndingHeavierPct": 24.6,
+     "mainLegKgGained": 4749
+    },
+    "300000": {
+     "withANumberPct": 55.1,
+     "loadIncreasesAskedFor": 6282,
+     "liftsEndingHeavierPct": 28.3,
+     "totalKgGained": 10696,
+     "mainLegLiftsEndingHeavierPct": 25.3,
+     "mainLegKgGained": 4901
+    },
+    "400000": {
+     "withANumberPct": 54.7,
+     "loadIncreasesAskedFor": 6121,
+     "liftsEndingHeavierPct": 27.8,
+     "totalKgGained": 10454,
+     "mainLegLiftsEndingHeavierPct": 24.1,
+     "mainLegKgGained": 4693
+    },
+    "500000": {
+     "withANumberPct": 54.9,
+     "loadIncreasesAskedFor": 6188,
+     "liftsEndingHeavierPct": 28,
+     "totalKgGained": 10573,
+     "mainLegLiftsEndingHeavierPct": 24.8,
+     "mainLegKgGained": 4802
+    },
+    "600000": {
+     "withANumberPct": 54.6,
+     "loadIncreasesAskedFor": 6147,
+     "liftsEndingHeavierPct": 28,
+     "totalKgGained": 10492,
+     "mainLegLiftsEndingHeavierPct": 24.8,
+     "mainLegKgGained": 4789
+    },
+    "700000": {
+     "withANumberPct": 54.7,
+     "loadIncreasesAskedFor": 6172,
+     "liftsEndingHeavierPct": 28.2,
+     "totalKgGained": 10640,
+     "mainLegLiftsEndingHeavierPct": 24.9,
+     "mainLegKgGained": 4827
+    }
+   },
+   "meanOfEight": {
+    "withANumberPct": 54.8,
+    "loadIncreasesAskedFor": 6171.2,
+    "liftsEndingHeavierPct": 28.1,
+    "totalKgGained": 10556.1,
+    "mainLegLiftsEndingHeavierPct": 24.7,
+    "mainLegKgGained": 4783.5
+   }
+  },
+  "thisBranchAsBuilt": {
+   "source": "468c5c26dfc98450d1d51de2fc6acdf615819586",
+   "switches": "none: this is what the app builds",
+   "violations": 0,
+   "bySeedOffset": {
+    "0": {
+     "withANumberPct": 55.2,
+     "loadIncreasesAskedFor": 6242,
+     "liftsEndingHeavierPct": 28.2,
+     "totalKgGained": 10844,
+     "mainLegLiftsEndingHeavierPct": 24.8,
+     "mainLegKgGained": 4764
+    },
+    "100000": {
+     "withANumberPct": 55.8,
+     "loadIncreasesAskedFor": 6306,
+     "liftsEndingHeavierPct": 28.5,
+     "totalKgGained": 10955,
+     "mainLegLiftsEndingHeavierPct": 24.9,
+     "mainLegKgGained": 4778
+    },
+    "200000": {
+     "withANumberPct": 55.8,
+     "loadIncreasesAskedFor": 6301,
+     "liftsEndingHeavierPct": 28.5,
+     "totalKgGained": 10968,
+     "mainLegLiftsEndingHeavierPct": 24.8,
+     "mainLegKgGained": 4796
+    },
+    "300000": {
+     "withANumberPct": 56,
+     "loadIncreasesAskedFor": 6417,
+     "liftsEndingHeavierPct": 28.7,
+     "totalKgGained": 11026,
+     "mainLegLiftsEndingHeavierPct": 25.1,
+     "mainLegKgGained": 4874
+    },
+    "400000": {
+     "withANumberPct": 55.7,
+     "loadIncreasesAskedFor": 6262,
+     "liftsEndingHeavierPct": 28.2,
+     "totalKgGained": 10879,
+     "mainLegLiftsEndingHeavierPct": 24.2,
+     "mainLegKgGained": 4725
+    },
+    "500000": {
+     "withANumberPct": 55.7,
+     "loadIncreasesAskedFor": 6261,
+     "liftsEndingHeavierPct": 28.1,
+     "totalKgGained": 10841,
+     "mainLegLiftsEndingHeavierPct": 24.6,
+     "mainLegKgGained": 4770
+    },
+    "600000": {
+     "withANumberPct": 55.4,
+     "loadIncreasesAskedFor": 6228,
+     "liftsEndingHeavierPct": 28.1,
+     "totalKgGained": 10732,
+     "mainLegLiftsEndingHeavierPct": 24.7,
+     "mainLegKgGained": 4775
+    },
+    "700000": {
+     "withANumberPct": 55.7,
+     "loadIncreasesAskedFor": 6303,
+     "liftsEndingHeavierPct": 28.5,
+     "totalKgGained": 11005,
+     "mainLegLiftsEndingHeavierPct": 25.1,
+     "mainLegKgGained": 4855
+    }
+   },
+   "meanOfEight": {
+    "withANumberPct": 55.7,
+    "loadIncreasesAskedFor": 6290,
+    "liftsEndingHeavierPct": 28.4,
+    "totalKgGained": 10906.2,
+    "mainLegLiftsEndingHeavierPct": 24.8,
+    "mainLegKgGained": 4792.1
+   }
+  },
+  "thisBranchAsBuiltAgainstBase": {
+   "liftsEndingHeavierPct": {
+    "meanDifference": 0.3,
+    "plusOrMinus": 0.1,
+    "lowerInHowManyOfEight": 0
+   },
+   "totalKgGained": {
+    "meanDifference": 350.1,
+    "plusOrMinus": 73.3,
+    "lowerInHowManyOfEight": 0
+   },
+   "mainLegKgGained": {
+    "meanDifference": 8.6,
+    "plusOrMinus": 38.4,
+    "lowerInHowManyOfEight": 4
+   },
+   "loadIncreasesAskedFor": {
+    "meanDifference": 118.8,
+    "plusOrMinus": 31.5,
+    "lowerInHowManyOfEight": 0
+   }
+  },
+  "deadliftDayPulldownOption": {
+   "source": "cf28d6c6f66c478b6c7a60cd19db5da885ab13ab",
+   "switches": [
+    "verticalPullOnDeadliftDay"
+   ],
+   "violations": 0,
+   "bySeedOffset": {
+    "0": {
+     "withANumberPct": 54.8,
+     "loadIncreasesAskedFor": 5699,
+     "liftsEndingHeavierPct": 24.4,
+     "totalKgGained": 9950,
+     "mainLegLiftsEndingHeavierPct": 24.6,
+     "mainLegKgGained": 4771
+    },
+    "100000": {
+     "withANumberPct": 55.5,
+     "loadIncreasesAskedFor": 5901,
+     "liftsEndingHeavierPct": 25,
+     "totalKgGained": 10221,
+     "mainLegLiftsEndingHeavierPct": 24.6,
+     "mainLegKgGained": 4776
+    },
+    "200000": {
+     "withANumberPct": 55.4,
+     "loadIncreasesAskedFor": 5790,
+     "liftsEndingHeavierPct": 24.8,
+     "totalKgGained": 10014,
+     "mainLegLiftsEndingHeavierPct": 24.7,
+     "mainLegKgGained": 4766
+    },
+    "300000": {
+     "withANumberPct": 55.6,
+     "loadIncreasesAskedFor": 5798,
+     "liftsEndingHeavierPct": 24.6,
+     "totalKgGained": 10004,
+     "mainLegLiftsEndingHeavierPct": 24.9,
+     "mainLegKgGained": 4796
+    },
+    "400000": {
+     "withANumberPct": 55.4,
+     "loadIncreasesAskedFor": 5798,
+     "liftsEndingHeavierPct": 24.7,
+     "totalKgGained": 10062,
+     "mainLegLiftsEndingHeavierPct": 24.5,
+     "mainLegKgGained": 4751
+    },
+    "500000": {
+     "withANumberPct": 55.7,
+     "loadIncreasesAskedFor": 5879,
+     "liftsEndingHeavierPct": 24.6,
+     "totalKgGained": 10086,
+     "mainLegLiftsEndingHeavierPct": 24.9,
+     "mainLegKgGained": 4813
+    },
+    "600000": {
+     "withANumberPct": 55.1,
+     "loadIncreasesAskedFor": 5680,
+     "liftsEndingHeavierPct": 24.2,
+     "totalKgGained": 9802,
+     "mainLegLiftsEndingHeavierPct": 24.3,
+     "mainLegKgGained": 4645
+    },
+    "700000": {
+     "withANumberPct": 55.5,
+     "loadIncreasesAskedFor": 5864,
+     "liftsEndingHeavierPct": 25,
+     "totalKgGained": 10114,
+     "mainLegLiftsEndingHeavierPct": 25.1,
+     "mainLegKgGained": 4834
+    }
+   },
+   "meanOfEight": {
+    "withANumberPct": 55.4,
+    "loadIncreasesAskedFor": 5801.1,
+    "liftsEndingHeavierPct": 24.7,
+    "totalKgGained": 10031.6,
+    "mainLegLiftsEndingHeavierPct": 24.7,
+    "mainLegKgGained": 4769
+   },
+   "sourceNote": "Run on the working tree that was then committed as 468c5c2 (the recorded source is the commit before it)."
+  },
+  "deadliftDayPulldownOptionAgainstBase": {
+   "liftsEndingHeavierPct": {
+    "meanDifference": -3.4,
+    "plusOrMinus": 0.2,
+    "lowerInHowManyOfEight": 8
+   },
+   "totalKgGained": {
+    "meanDifference": -524.5,
+    "plusOrMinus": 112.8,
+    "lowerInHowManyOfEight": 8
+   },
+   "mainLegKgGained": {
+    "meanDifference": -14.5,
+    "plusOrMinus": 75.5,
+    "lowerInHowManyOfEight": 3
+   },
+   "loadIncreasesAskedFor": {
+    "meanDifference": -370.1,
+    "plusOrMinus": 72.0,
+    "lowerInHowManyOfEight": 8
+   }
+  }
+ },
+ "ordinaryAthleteByLift_seedOffset0": {
+  "frozenCycle7Base": {
+   "back-squat": {
+    "lifts": 1152,
+    "heavier": 458,
+    "kg": 1185
+   },
+   "bench": {
+    "lifts": 1152,
+    "heavier": 726,
+    "kg": 2665
+   },
+   "chest-row": {
+    "lifts": 2328,
+    "heavier": 809,
+    "kg": 1754
+   },
+   "trap-deadlift": {
+    "lifts": 1152,
+    "heavier": 454,
+    "kg": 1192.5
+   },
+   "db-rdl": {
+    "lifts": 2352,
+    "heavier": 222,
+    "kg": 444
+   },
+   "goblet": {
+    "lifts": 2352,
+    "heavier": 732,
+    "kg": 1800
+   },
+   "incline-db": {
+    "lifts": 1584,
+    "heavier": 500,
+    "kg": 1184
+   },
+   "pulldown": {
+    "lifts": 54,
+    "heavier": 4,
+    "kg": 8
+   },
+   "rear-foot-split": {
+    "lifts": 771,
+    "heavier": 39,
+    "kg": 78
+   },
+   "face-pull": {
+    "lifts": 291,
+    "heavier": 0,
+    "kg": 0
+   },
+   "ring-row": {
+    "lifts": 330,
+    "heavier": 50,
+    "kg": 116
+   },
+   "flat-db": {
+    "lifts": 102,
+    "heavier": 0,
+    "kg": 0
+   },
+   "legcurl": {
+    "lifts": 359,
+    "heavier": 0,
+    "kg": 0
+   },
+   "pullup": {
+    "lifts": 48,
+    "heavier": 0,
+    "kg": 0
+   },
+   "lateral": {
+    "lifts": 6,
+    "heavier": 0,
+    "kg": 0
+   },
+   "db-glute-bridge": {
+    "lifts": 6,
+    "heavier": 0,
+    "kg": 0
+   },
+   "floor-calf": {
+    "lifts": 270,
+    "heavier": 0,
+    "kg": 0
+   },
+   "rdl": {
+    "lifts": 8,
+    "heavier": 0,
+    "kg": 0
+   },
+   "lunge": {
+    "lifts": 13,
+    "heavier": 0,
+    "kg": 0
+   }
+  },
+  "thisBranchAsBuilt": {
+   "back-squat": {
+    "lifts": 1152,
+    "heavier": 473,
+    "kg": 1222.5
+   },
+   "bench": {
+    "lifts": 1152,
+    "heavier": 724,
+    "kg": 2712.5
+   },
+   "chest-row": {
+    "lifts": 2328,
+    "heavier": 903,
+    "kg": 1996
+   },
+   "trap-deadlift": {
+    "lifts": 1152,
+    "heavier": 459,
+    "kg": 1205
+   },
+   "db-rdl": {
+    "lifts": 2352,
+    "heavier": 222,
+    "kg": 444
+   },
+   "goblet": {
+    "lifts": 2352,
+    "heavier": 735,
+    "kg": 1808
+   },
+   "pulldown": {
+    "lifts": 432,
+    "heavier": 42,
+    "kg": 84
+   },
+   "incline-db": {
+    "lifts": 1584,
+    "heavier": 491,
+    "kg": 1166
+   },
+   "rear-foot-split": {
+    "lifts": 771,
+    "heavier": 42,
+    "kg": 84
+   },
+   "face-pull": {
+    "lifts": 291,
+    "heavier": 0,
+    "kg": 0
+   },
+   "ring-row": {
+    "lifts": 330,
+    "heavier": 53,
+    "kg": 122
+   },
+   "flat-db": {
+    "lifts": 102,
+    "heavier": 0,
+    "kg": 0
+   },
+   "legcurl": {
+    "lifts": 360,
+    "heavier": 0,
+    "kg": 0
+   },
+   "pullup": {
+    "lifts": 48,
+    "heavier": 0,
+    "kg": 0
+   },
+   "lateral": {
+    "lifts": 6,
+    "heavier": 0,
+    "kg": 0
+   },
+   "db-glute-bridge": {
+    "lifts": 6,
+    "heavier": 0,
+    "kg": 0
+   },
+   "floor-calf": {
+    "lifts": 270,
+    "heavier": 0,
+    "kg": 0
+   },
+   "rdl": {
+    "lifts": 8,
+    "heavier": 0,
+    "kg": 0
+   },
+   "lunge": {
+    "lifts": 13,
+    "heavier": 0,
+    "kg": 0
+   }
+  },
+  "deadliftDayPulldownOption": {
+   "back-squat": {
+    "lifts": 1152,
+    "heavier": 456,
+    "kg": 1210
+   },
+   "bench": {
+    "lifts": 1152,
+    "heavier": 732,
+    "kg": 2677.5
+   },
+   "chest-row": {
+    "lifts": 2328,
+    "heavier": 504,
+    "kg": 1086
+   },
+   "trap-deadlift": {
+    "lifts": 1152,
+    "heavier": 458,
+    "kg": 1202.5
+   },
+   "pulldown": {
+    "lifts": 1176,
+    "heavier": 106,
+    "kg": 212
+   },
+   "db-rdl": {
+    "lifts": 2351,
+    "heavier": 223,
+    "kg": 446
+   },
+   "goblet": {
+    "lifts": 2351,
+    "heavier": 729,
+    "kg": 1824
+   },
+   "incline-db": {
+    "lifts": 1584,
+    "heavier": 477,
+    "kg": 1128
+   },
+   "rear-foot-split": {
+    "lifts": 770,
+    "heavier": 44,
+    "kg": 88
+   },
+   "face-pull": {
+    "lifts": 291,
+    "heavier": 0,
+    "kg": 0
+   },
+   "ring-row": {
+    "lifts": 330,
+    "heavier": 38,
+    "kg": 76
+   },
+   "flat-db": {
+    "lifts": 102,
+    "heavier": 0,
+    "kg": 0
+   },
+   "legcurl": {
+    "lifts": 360,
+    "heavier": 0,
+    "kg": 0
+   },
+   "pullup": {
+    "lifts": 48,
+    "heavier": 0,
+    "kg": 0
+   },
+   "lateral": {
+    "lifts": 6,
+    "heavier": 0,
+    "kg": 0
+   },
+   "db-glute-bridge": {
+    "lifts": 6,
+    "heavier": 0,
+    "kg": 0
+   },
+   "floor-calf": {
+    "lifts": 270,
+    "heavier": 0,
+    "kg": 0
+   },
+   "rdl": {
+    "lifts": 6,
+    "heavier": 0,
+    "kg": 0
+   },
+   "lunge": {
+    "lifts": 13,
+    "heavier": 0,
+    "kg": 0
+   }
+  }
+ },
+ "perfectAthlete": {
+  "frozenCycle7Base": {
+   "note": "Perfect athlete, every loaded lift, 12 weeks. Compare these between two trees.",
+   "noCombat": {
+    "lifts": 974,
+    "endHeavier": 974,
+    "kgGained": 3384.5,
+    "benchKgGained": 845
+   },
+   "fighters": {
+    "lifts": 3409,
+    "endHeavier": 3093,
+    "kgGained": 8668,
+    "loadIncreases": 5228,
+    "benchKgGained": 1455,
+    "benchLoadIncreases": 765
+   }
+  },
+  "thisBranchAsBuilt": {
+   "note": "Perfect athlete, every loaded lift, 12 weeks. Compare these between two trees.",
+   "noCombat": {
+    "lifts": 998,
+    "endHeavier": 998,
+    "kgGained": 3460.5,
+    "benchKgGained": 845
+   },
+   "fighters": {
+    "lifts": 3511,
+    "endHeavier": 3195,
+    "kgGained": 8996,
+    "loadIncreases": 5352,
+    "benchKgGained": 1455,
+    "benchLoadIncreases": 765
+   }
+  },
+  "deadliftDayPulldownOption": {
+   "note": "Perfect athlete, every loaded lift, 12 weeks. Compare these between two trees.",
+   "noCombat": {
+    "lifts": 1052,
+    "endHeavier": 1052,
+    "kgGained": 3474.5,
+    "benchKgGained": 845
+   },
+   "fighters": {
+    "lifts": 3697,
+    "endHeavier": 3381,
+    "kgGained": 9110,
+    "loadIncreases": 5352,
+    "benchKgGained": 1455,
+    "benchLoadIncreases": 765
+   }
+  }
+ },
+ "hostileAthlete_thisBranchAsBuilt": {
+  "numbersChecked": 43881,
+  "exactRepeatsChecked": 2397,
+  "violations": 0
+ },
+ "commands": [
+  "SEED_OFFSET=<n> node scripts/audit-cycle7-claude-progression-safety.mjs out.json --ordinary [--measure verticalPullOnDeadliftDay]",
+  "node scripts/audit-cycle7-claude-progression-continuity.mjs out.json [--measure verticalPullOnDeadliftDay]",
+  "ENGINE_ROOT=<checkout of 90f2062> for the base"
+ ]
+}
