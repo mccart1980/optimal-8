@@ -105,7 +105,7 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
    const priorByDate=new Map(records.map(r=>[r.date,r]));
    const roleMatches=s=>!target.loadingIntent||s.kind===selected.kind;
    const symptomBarrier=r=>r&&(r.readiness==='R'||r.readiness==='ill'||r.dose.actualDose==='hold'||r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason));
-   let interruption=null,otherRecordedRows=[];
+   let interruption=null,otherRecordedRows=[];const newerOtherPrescription=[];
    for(let offset=1;offset<=14;offset++){
     const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);
     const p=scheduled.get(date),r=priorByDate.get(date),pb=p?.blocks.find(b=>b.id===exerciseId),rb=r?.dose.blocks.find(b=>b.id===exerciseId);
@@ -117,8 +117,13 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
     if(r&&(!samePlan(r)||r.id!==p.id||r.dose.phase!==p.phase||r.dose.kind!==p.kind))break;
     if(normal(r)){
      if(!rb||signature(pb)!==signature(rb)||!success(r,rb))break;
-     if(signature(rb)!==signature(target))continue;
+     if(signature(rb)!==signature(target)){newerOtherPrescription.push(rows(r));continue;}
      const actual=rows(r),reps=Math.min(target.reps[1],...actual.map(x=>x.reps));
+     // Claude, proposed guard. Since this benchmark the athlete has done the same lift clean under another prescription
+     // and is already ahead of the repeat for today's prescription: a heavier weight for at least today's lowest reps,
+     // or the same weight for more reps (counted up to today's top of range). Sending them back would be a step back,
+     // so no number is given. No weight is taken from that other prescription.
+     if(interruption&&newerOtherPrescription.some(o=>{const kg=o[0].weight,done=Math.min(...o.map(x=>x.reps));return (kg>actual[0].weight&&done>=target.reps[0])||(kg===actual[0].weight&&Math.min(target.reps[1],done)>reps);}))return {suggestion:null,reason:'newer-clean-other-dose'};
      if(interruption&&actual.every((x,i)=>x.index===i)&&otherRecordedRows.every(x=>x.weight>=actual[0].weight||interruption==='amber')){
       return {suggestion:{kind:'repeat-interruption',kg:actual[0].weight,targetReps:reps},reason:null,benchmarkDate:r.date};
      }

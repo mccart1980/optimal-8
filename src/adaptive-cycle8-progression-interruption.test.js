@@ -47,3 +47,18 @@ it('changed prescription may only receive a same-load calibration if the last cl
  for(const b of [{...newer,sets:3},{...newer,reps:[9,12]},{...newer,restSeconds:60},{...newer,variant:'Different bench'},{...newer,effort:{method:'rir',min:2,max:3}}])expect(query(l([old],[origin,session(date,b)]),b).suggestion).toBeNull();
  expect(query(l([old],[origin,session(date,newer,'full-body-a','peak')])).suggestion).toBeNull();
 });
+
+it('withholds an older interrupted repeat when newer clean work on the same lift is already ahead, without borrowing that load',()=>{
+ const newer=session('2027-02-04',{...block,sets:3,reps:[5,12]});
+ const schedule=[origin,newer,gap,target];
+ for(const [weight,reps] of [[50,9],[52.5,8],[52.5,6],[50,12]]){
+  const ledger=l([old,rec(newer,{weight,reps})],schedule),before=JSON.stringify(ledger);
+  expect(advice(ledger)).toEqual({suggestion:null,benchmarkDate:null,context:'newer-clean-other-dose'});
+  expect(adaptiveProgression(ledger,block.id,date,block,{increment:2.5})).toBeNull();
+  expect(JSON.stringify(ledger)).toBe(before);
+ }
+ for(const [weight,reps] of [[50,8],[50,7],[47.5,9],[52.5,5]]){
+  expect(advice(l([old,rec(newer,{weight,reps})],schedule))).toEqual(expected);
+ }
+ expect(advice(l([old,rec(newer,{weight:55,reps:8,rir:0})],schedule)).suggestion).toBeNull();
+});

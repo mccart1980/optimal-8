@@ -41,6 +41,7 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
   'first-record':'Start with a light weight you can control. Warm up, then increase only in small steps until you can complete the planned reps and still have the requested reps left. Record the working weight, reps and effort.',
   'older-history':'Your matching history is older than two weeks. It is useful context, not a new load recommendation. Re-establish a comfortable working load for this dose.',
   'missing-log':'A scheduled exposure has no matching log. If you trained elsewhere, your history here is still incomplete. Re-establish a manageable load before progressing.',
+  'newer-clean-other-dose':'You have completed this lift more recently with a different set and rep scheme. The older repeat is not a useful target. Warm up and choose a manageable load within today’s reps and reserve; no automatic increase is suggested.',
   'different-plan':'This is a new programme. Start light, warm up in small steps and choose a weight that leaves the requested reps in hand. Your old record is for reference only.',
   'phase-change':'Your training phase changed. Start light and work up only to a weight that leaves the requested reps in hand today. Do not increase just because the phase changed.',
   'different-variant':'This exercise variation is different. Do not transfer the old weight. Start light and work up to today’s planned reps while keeping the requested reps in hand.',
