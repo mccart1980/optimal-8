@@ -1,0 +1,237 @@
+import Foundation
+import UIKit
+import CoreBluetooth
+import Capacitor
+
+// Development-only foreground diagnostic and explicit bounded workout proof.
+// One selected peripheral; transient samples, never stored or logged. Only the
+// user-started workout proof can keep its connection across background/exit.
+@objc(FighterHeartRatePlugin)
+public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDelegate, CBPeripheralDelegate {
+    public let identifier = "FighterHeartRatePlugin"
+    public let jsName = "FighterHeartRate"
+    public let pluginMethods:[CAPPluginMethod] = [
+        CAPPluginMethod(name:"scan",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"connect",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"close",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"status",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"releaseDiagnostic",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"startWorkoutProof",returnType:CAPPluginReturnPromise)
+    ]
+    private let service = CBUUID(string:"180D")
+    private let measurement = CBUUID(string:"2A37")
+    private var manager:CBCentralManager?
+    private var found:[UUID:CBPeripheral] = [:]
+    private var names:[UUID:String] = [:]
+    private var selected:CBPeripheral?
+    private var closing:CBPeripheral?
+    private var stateVersion = 0
+    private var generation:String?
+    private var phase = "idle"
+    private var wantsScan = false
+    private var sequence = 0
+    private var limit:DispatchWorkItem?
+    private var foregroundObserver:NSObjectProtocol?
+    private var foregroundReturnObserver:NSObjectProtocol?
+    private var workoutProof:FighterWorkoutHeartRateProof?
+    private var workoutDeadline:DispatchWorkItem?
+    private func nowMs()->Double { ProcessInfo.processInfo.systemUptime*1000 }
+    private var workoutActive:Bool { workoutProof?.active == true }
+    private func finishWorkoutProof(_ reason:String) {
+        workoutDeadline?.cancel();workoutDeadline=nil
+        if workoutActive { workoutProof?.finish(now:nowMs(),reason:reason) }
+    }
+    private func enforceWorkoutDeadline() {
+        if workoutActive, let proof=workoutProof, nowMs()>=proof.deadlineMs { closeNow("time-limit") }
+    }
+    private func snapshot()->[String:Any] {
+        ["phase":phase,"stateVersion":stateVersion,"closing":closing != nil,
+         "workoutProof":workoutProof.map { $0.snapshot(now:nowMs()) as Any } ?? NSNull(),"devices":found.keys.map { id in ["id":id.uuidString,"name":names[id] ?? "Heart-rate sensor"] }.sorted { ($0["name"] ?? "") < ($1["name"] ?? "") },
+         "selectedId":selected.map { $0.identifier.uuidString as Any } ?? NSNull(),
+         "connectionId":generation.map { $0 as Any } ?? NSNull()]
+    }
+    private func publish() { stateVersion+=1; notifyListeners("state",data:snapshot()) }
+    private func cancelLimit() { limit?.cancel(); limit=nil }
+    private func scheduleLimit(_ seconds:Double,_ action:@escaping()->Void) {
+        cancelLimit()
+        let item=DispatchWorkItem(block:action)
+        limit=item
+        DispatchQueue.main.asyncAfter(deadline:.now()+seconds,execute:item)
+    }
+    private func closeNow(_ reason:String = "stopped") {
+        finishWorkoutProof(reason)
+        cancelLimit()
+        wantsScan=false
+        manager?.stopScan()
+        if let device=selected {
+            // Cancel notifications before discarding the selected source.
+            for s in device.services ?? [] {
+                for characteristic in s.characteristics ?? [] where characteristic.uuid==measurement && characteristic.isNotifying {
+                    device.setNotifyValue(false,for:characteristic)
+                }
+            }
+            device.delegate=nil
+            if manager?.state == .poweredOn && device.state != .disconnected {
+                closing=device;manager?.cancelPeripheralConnection(device)
+            }
+        }
+        selected=nil; generation=nil; found.removeAll(); names.removeAll(); sequence=0; phase=closing==nil ? "idle":"disconnecting"
+        publish()
+    }
+    @objc public func scan(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard UIApplication.shared.applicationState == .active else { call.reject("Open Fighter to look for a sensor."); return }
+            guard self.selected==nil,self.closing==nil else { call.reject("Disconnect the current sensor first."); return }
+            self.cancelLimit();self.workoutProof=nil;self.found.removeAll();self.names.removeAll();self.wantsScan=true
+            self.phase="checking-bluetooth";self.publish()
+            if self.foregroundObserver==nil {
+                self.foregroundObserver=NotificationCenter.default.addObserver(forName:UIApplication.didEnterBackgroundNotification,object:nil,queue:.main) { [weak self] _ in
+                    guard let self=self else{return}
+                    self.enforceWorkoutDeadline()
+                    if !self.workoutActive { self.closeNow() }
+                }
+                self.foregroundReturnObserver=NotificationCenter.default.addObserver(forName:UIApplication.didBecomeActiveNotification,object:nil,queue:.main) { [weak self] _ in
+                    self?.enforceWorkoutDeadline(); self?.publish()
+                }
+            }
+            if self.manager==nil {self.manager=CBCentralManager(delegate:self,queue:.main)}
+            else if let manager=self.manager {self.centralManagerDidUpdateState(manager)}
+            call.resolve(self.snapshot())
+        }
+    }
+    @objc public func status(_ call:CAPPluginCall) { DispatchQueue.main.async {self.enforceWorkoutDeadline();call.resolve(self.snapshot())} }
+    @objc public func close(_ call:CAPPluginCall) {DispatchQueue.main.async {self.closeNow();call.resolve(self.snapshot())}}
+    @objc public func releaseDiagnostic(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.enforceWorkoutDeadline()
+            if !self.workoutActive {self.closeNow()}
+            call.resolve(self.snapshot())
+        }
+    }
+    @objc public func startWorkoutProof(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard UIApplication.shared.applicationState == .active, !self.workoutActive,
+                  self.phase == "connected",let device=self.selected,self.generation != nil else {
+                call.reject("Connect the selected sensor in Fighter first.");return
+            }
+            self.workoutProof=FighterWorkoutHeartRateProof(sessionID:UUID().uuidString,deviceID:device.identifier.uuidString,startMs:self.nowMs())
+            let id=self.workoutProof?.sessionID
+            let deadline=DispatchWorkItem { [weak self] in
+                guard let self=self,self.workoutActive,self.workoutProof?.sessionID==id else{return}
+                self.closeNow("time-limit")
+            }
+            self.workoutDeadline=deadline
+            DispatchQueue.main.asyncAfter(deadline:.now()+900,execute:deadline)
+            self.publish();call.resolve(self.snapshot())
+        }
+    }
+    @objc public func connect(_ call:CAPPluginCall){
+        DispatchQueue.main.async {
+            guard UIApplication.shared.applicationState == .active, let central=self.manager, central.state == .poweredOn,
+                  self.selected==nil,self.closing==nil, let raw=call.getString("deviceId"),let id=UUID(uuidString:raw),let device=self.found[id] else {call.reject("Choose a discovered heart-rate sensor first.");return}
+            self.wantsScan=false;central.stopScan(); self.selected=device; self.generation=UUID().uuidString;self.sequence=0
+            self.phase="connecting";self.publish()
+            let gen=self.generation
+            self.scheduleLimit(20){[weak self] in
+                guard let self=self,self.generation==gen,self.phase=="connecting"||self.phase=="discovering-services" else{return}
+                self.closeNow();self.phase="connection-timeout";self.publish()
+            }
+            central.connect(device,options:nil);call.resolve(self.snapshot())
+        }
+    }
+    public func centralManagerDidUpdateState(_ central:CBCentralManager) {
+        guard wantsScan||selected != nil||closing != nil else{return}
+        if central.state == .poweredOn {
+            guard wantsScan else{return}
+            phase="scanning";central.scanForPeripherals(withServices:[service],options:[CBCentralManagerScanOptionAllowDuplicatesKey:false]);publish()
+            scheduleLimit(15){[weak self] in
+                guard let self=self,self.wantsScan else{return}
+                self.manager?.stopScan();self.wantsScan=false;self.phase="scan-finished";self.publish()
+            }
+        }else if central.state != .unknown {
+            closing=nil;closeNow("bluetooth-unavailable")
+            switch central.state {
+            case .unauthorized: phase="permission-denied"
+            case .poweredOff: phase="bluetooth-off"
+            case .resetting: phase="bluetooth-resetting"
+            default: phase="unsupported"
+            }
+            publish()
+        }
+    }
+    public func centralManager(_ central:CBCentralManager,didDiscover peripheral:CBPeripheral,advertisementData:[String:Any],rssi RSSI:NSNumber) {
+        guard wantsScan,selected==nil,found.count<50 else{return}
+        found[peripheral.identifier]=peripheral
+        names[peripheral.identifier]=(advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? "Heart-rate sensor"
+        publish()
+    }
+    public func centralManager(_ central:CBCentralManager,didConnect peripheral:CBPeripheral) {
+        enforceWorkoutDeadline()
+        guard selected===peripheral,phase=="connecting"||phase=="reconnecting" else{central.cancelPeripheralConnection(peripheral);return}
+        phase="discovering-services";publish();peripheral.delegate=self;peripheral.discoverServices([service])
+    }
+    private func failed(_ peripheral:CBPeripheral,_ reason:String){
+        guard selected===peripheral else{return}
+        closeNow(reason);phase=reason;publish()
+    }
+    private func finishClosing(_ peripheral:CBPeripheral)->Bool{
+        guard closing===peripheral else{return false}
+        closing=nil
+        if phase=="disconnecting"{phase="idle"}
+        publish();return true
+    }
+    public func centralManager(_ central:CBCentralManager,didFailToConnect peripheral:CBPeripheral,error:Error?) {if !finishClosing(peripheral){failed(peripheral,"connection-failed")}}
+    public func centralManager(_ central:CBCentralManager,didDisconnectPeripheral peripheral:CBPeripheral,error:Error?) {
+        if finishClosing(peripheral){return}
+        enforceWorkoutDeadline()
+        guard selected===peripheral else{return}
+        // Bound one reconnect attempt for the same selected strap on each link
+        // loss. No background scanning or silent switch. A failed attempt ends
+        // the diagnostic and presents observed partial coverage.
+        guard workoutActive,central.state == .poweredOn,phase=="connected" else{
+            failed(peripheral,"disconnected");return
+        }
+        workoutProof?.interrupt();peripheral.delegate=nil
+        generation=UUID().uuidString;sequence=0;phase="reconnecting";publish()
+        let gen=generation
+        scheduleLimit(20){[weak self] in
+            guard let self=self,self.generation==gen,self.phase=="reconnecting"||self.phase=="discovering-services" else{return}
+            self.closeNow("reconnect-timeout");self.phase="connection-timeout";self.publish()
+        }
+        central.connect(peripheral,options:nil)
+    }
+    public func peripheral(_ peripheral:CBPeripheral,didDiscoverServices error:Error?){
+        guard selected===peripheral else{return}
+        guard error==nil,let heart=peripheral.services?.first(where:{$0.uuid==service}) else{failed(peripheral,"heart-rate-service-unavailable");return}
+        peripheral.discoverCharacteristics([measurement],for:heart)
+    }
+    public func peripheral(_ peripheral:CBPeripheral,didDiscoverCharacteristicsFor service:CBService,error:Error?){
+        guard selected===peripheral,service.uuid==self.service else{return}
+        guard error==nil,let item=service.characteristics?.first(where:{$0.uuid==measurement}),item.properties.contains(.notify) else{failed(peripheral,"heart-rate-measurement-unavailable");return}
+        peripheral.setNotifyValue(true,for:item)
+    }
+    public func peripheral(_ peripheral:CBPeripheral,didUpdateNotificationStateFor characteristic:CBCharacteristic,error:Error?){
+        guard selected===peripheral,characteristic.uuid==measurement else{return}
+        guard error==nil,characteristic.isNotifying else{failed(peripheral,"notification-unavailable");return}
+        cancelLimit();phase="connected";publish()
+    }
+    public func peripheral(_ peripheral:CBPeripheral,didUpdateValueFor characteristic:CBCharacteristic,error:Error?){
+        enforceWorkoutDeadline()
+        guard selected===peripheral,phase=="connected",characteristic.uuid==measurement,let gen=generation else{return}
+        guard error==nil,let packet=characteristic.value else{failed(peripheral,"measurement-unavailable");return}
+        sequence+=1
+        // Workout proof is native so it does not depend on a live WebView
+        // callback while the app is suspended. No raw packet crosses the bridge
+        // in this mode. Native receipt timing is not sensor timing.
+        if workoutActive {
+            workoutProof?.accept(device:peripheral.identifier.uuidString,connection:gen,sequence:sequence,bytes:Array(packet),now:nowMs())
+            if UIApplication.shared.applicationState == .active {publish()}
+            return
+        }
+        // Receipt time is not an RR sensor timestamp. No interpolation.
+        notifyListeners("packet",data:["deviceId":peripheral.identifier.uuidString,"connectionId":gen,"sequence":sequence,
+          "receivedAt":Date().timeIntervalSince1970*1000,"receiptMonotonicMs":ProcessInfo.processInfo.systemUptime*1000,
+          "bytes":packet.map {Int($0)}])
+    }
+    deinit {if let observer=foregroundObserver{NotificationCenter.default.removeObserver(observer)};if let observer=foregroundReturnObserver{NotificationCenter.default.removeObserver(observer)};workoutDeadline?.cancel()}
+}

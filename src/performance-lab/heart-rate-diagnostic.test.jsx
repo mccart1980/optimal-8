@@ -1,0 +1,28 @@
+import React from 'react';
+import {render,screen,fireEvent,act,cleanup,waitFor,within} from '@testing-library/react';
+import {it,expect,vi,afterEach} from 'vitest';
+import {HeartRateDiagnostic} from './heart-rate-diagnostic.jsx';
+afterEach(()=>{cleanup();vi.useRealTimers()});
+it('opens no Bluetooth scan on mount, chooses only a discovered sensor and shows no stale, missing or other-device measurements',async()=>{
+ const idle={phase:'idle',devices:[],selectedId:null,connectionId:null},discovered={...idle,phase:'scan-finished',devices:[{id:'mock-h10',name:'Polar H10 test fixture'},{id:'mock-other',name:'Other sensor'}]},connected={...discovered,phase:'connected',selectedId:'mock-h10',connectionId:'c1'};
+ const handlers={};const remove=vi.fn(async()=>{}),sensor={addListener:vi.fn(async(event,handler)=>{handlers[event]=handler;return {remove};}),status:vi.fn(async()=>idle),scan:vi.fn(async()=>discovered),connect:vi.fn(async()=>connected),close:vi.fn(async()=>idle)};
+ const view=render(<HeartRateDiagnostic sensor={sensor}/>);
+ await waitFor(()=>expect(screen.getByRole('button',{name:'FIND HEART-RATE SENSOR'})).toBeEnabled());
+ expect(sensor.scan).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'FIND HEART-RATE SENSOR'}));
+ fireEvent.click(await screen.findByRole('button',{name:'CONNECT Polar H10 test fixture'}));await screen.findByRole('region',{name:'Current sensor measurement'});
+ expect(sensor.connect).toHaveBeenCalledWith({deviceId:'mock-h10'});
+ const packet=patch=>({deviceId:'mock-h10',connectionId:'c1',sequence:1,receivedAt:Date.now(),bytes:[16,72,0,4],...patch});
+ act(()=>handlers.packet(packet({deviceId:'mock-other'})));expect(screen.queryByText('72 bpm')).toBeNull();
+ act(()=>handlers.packet(packet({})));expect(screen.getByText('72 bpm')).toBeTruthy();expect(screen.getByText(/Beat intervals detected/)).toBeTruthy();
+ act(()=>handlers.packet(packet({sequence:3,bytes:[16,74,0,4]})));expect(screen.getByText('74 bpm')).toBeTruthy();expect(screen.getByText(/No verified beat intervals/)).toBeTruthy();
+ act(()=>handlers.packet(packet({sequence:4,bytes:[20,73,0,4]})));expect(screen.getByText('No current reading')).toBeTruthy();expect(screen.getByText('Check sensor contact.')).toBeTruthy();
+ act(()=>handlers.packet(packet({sequence:5,receivedAt:Date.now()-10000})));expect(screen.getByText('No current reading')).toBeTruthy();
+ act(()=>handlers.packet(packet({sequence:6,bytes:[0,78]})));expect(screen.getByText('78 bpm')).toBeTruthy();expect(screen.getByText(/No verified beat intervals/)).toBeTruthy();
+ act(()=>handlers.state({...connected,connectionId:'c2',stateVersion:2}));expect(screen.getByText('No current reading')).toBeTruthy();
+ act(()=>handlers.packet(packet({sequence:7,bytes:[0,99]})));expect(screen.queryByText('99 bpm')).toBeNull();
+ act(()=>handlers.state({...connected,stateVersion:1}));act(()=>handlers.packet(packet({connectionId:'c2',sequence:1,bytes:[0,79]})));expect(screen.getByText('79 bpm')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'DISCONNECT / STOP SCAN'}));await waitFor(()=>expect(screen.queryByRole('region',{name:'Current sensor measurement'})).toBeNull());
+ act(()=>handlers.packet(packet({sequence:5})));expect(screen.queryByText('72 bpm')).toBeNull();
+ view.unmount();expect(sensor.close).toHaveBeenCalledTimes(2);expect(remove).toHaveBeenCalledTimes(2);
+});
