@@ -1,0 +1,191 @@
+{
+  "complete": true,
+  "summary": {
+    "numericPct": 59.40181996726201,
+    "heavierPct": 27.662017933754957,
+    "kg": 10440.8125,
+    "mainLegKg": 4748.8125,
+    "mainLegHeavierPct": 24.399229139289034
+  },
+  "differences": {
+    "baseline": {
+      "numericPct": {
+        "mean": 4.771776811051589,
+        "positive": 8,
+        "negative": 0
+      },
+      "heavierPct": {
+        "mean": -0.2744317673578416,
+        "positive": 3,
+        "negative": 5
+      },
+      "kg": {
+        "mean": -75.5625,
+        "positive": 3,
+        "negative": 5
+      },
+      "mainLegKg": {
+        "mean": 0.0,
+        "positive": 4,
+        "negative": 4
+      },
+      "mainLegHeavierPct": {
+        "mean": -0.16478426863791507,
+        "positive": 2,
+        "negative": 6
+      }
+    },
+    "candidate": {
+      "numericPct": {
+        "mean": 0.0,
+        "positive": 0,
+        "negative": 0
+      },
+      "heavierPct": {
+        "mean": 0.03751450742708018,
+        "positive": 8,
+        "negative": 0
+      },
+      "kg": {
+        "mean": 33.4375,
+        "positive": 8,
+        "negative": 0
+      },
+      "mainLegKg": {
+        "mean": 4.25,
+        "positive": 8,
+        "negative": 0
+      },
+      "mainLegHeavierPct": {
+        "mean": 0.012859669222381243,
+        "positive": 6,
+        "negative": 0
+      }
+    }
+  },
+  "checks": 792736,
+  "violations": 0,
+  "t3Instances": 879,
+  "rows": [
+    {
+      "seed": 0,
+      "eligible": 166870,
+      "numeric": 99128,
+      "numericPct": 59.40432672139989,
+      "lifts": 14330,
+      "heavier": 3912,
+      "heavierPct": 27.29937194696441,
+      "kg": 10236.5,
+      "mainLegKg": 4660,
+      "mainLegHeavierPct": 24.003599897145797,
+      "checks": 99128,
+      "violations": 0,
+      "t3Instances": 114
+    },
+    {
+      "seed": 1,
+      "eligible": 167393,
+      "numeric": 99853,
+      "numericPct": 59.651837293076774,
+      "lifts": 14329,
+      "heavier": 4050,
+      "heavierPct": 28.264358992253474,
+      "kg": 10666,
+      "mainLegKg": 4858.5,
+      "mainLegHeavierPct": 25.028938906752412,
+      "checks": 99853,
+      "violations": 0,
+      "t3Instances": 116
+    },
+    {
+      "seed": 2,
+      "eligible": 167262,
+      "numeric": 99644,
+      "numericPct": 59.57360308976337,
+      "lifts": 14325,
+      "heavier": 4069,
+      "heavierPct": 28.404886561954626,
+      "kg": 10686.5,
+      "mainLegKg": 4911,
+      "mainLegHeavierPct": 25.27967082422528,
+      "checks": 99644,
+      "violations": 0,
+      "t3Instances": 119
+    },
+    {
+      "seed": 3,
+      "eligible": 166236,
+      "numeric": 98393,
+      "numericPct": 59.188743713756345,
+      "lifts": 14331,
+      "heavier": 3907,
+      "heavierPct": 27.262577628916336,
+      "kg": 10205,
+      "mainLegKg": 4680,
+      "mainLegHeavierPct": 24.0966953838241,
+      "checks": 98393,
+      "violations": 0,
+      "t3Instances": 95
+    },
+    {
+      "seed": 4,
+      "eligible": 166897,
+      "numeric": 99125,
+      "numericPct": 59.3929189859614,
+      "lifts": 14326,
+      "heavier": 3942,
+      "heavierPct": 27.516403741449114,
+      "kg": 10475,
+      "mainLegKg": 4762,
+      "mainLegHeavierPct": 24.443872958724445,
+      "checks": 99125,
+      "violations": 0,
+      "t3Instances": 106
+    },
+    {
+      "seed": 5,
+      "eligible": 166751,
+      "numeric": 98968,
+      "numericPct": 59.35076851113337,
+      "lifts": 14328,
+      "heavier": 3879,
+      "heavierPct": 27.07286432160804,
+      "kg": 10314.5,
+      "mainLegKg": 4664.5,
+      "mainLegHeavierPct": 23.84565916398714,
+      "checks": 98968,
+      "violations": 0,
+      "t3Instances": 118
+    },
+    {
+      "seed": 6,
+      "eligible": 166565,
+      "numeric": 98815,
+      "numericPct": 59.32518836490259,
+      "lifts": 14325,
+      "heavier": 3976,
+      "heavierPct": 27.755671902268762,
+      "kg": 10430,
+      "mainLegKg": 4717,
+      "mainLegHeavierPct": 24.34726688102894,
+      "checks": 98815,
+      "violations": 0,
+      "t3Instances": 107
+    },
+    {
+      "seed": 7,
+      "eligible": 166551,
+      "numeric": 98810,
+      "numericPct": 59.327173058102325,
+      "lifts": 14329,
+      "heavier": 3972,
+      "heavierPct": 27.720008374624886,
+      "kg": 10513,
+      "mainLegKg": 4737.5,
+      "mainLegHeavierPct": 24.14812909862415,
+      "checks": 98810,
+      "violations": 0,
+      "t3Instances": 104
+    }
+  ]
+}
