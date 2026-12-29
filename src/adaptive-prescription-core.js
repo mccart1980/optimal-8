@@ -208,14 +208,10 @@ function exercisePlan(slot,p,phase,gear,focus,extraBudget=null){
   const push=novice?['incline-db','flat-db','bench','knee-pushup']:['bench','incline-db','flat-db','pushup'];
   const pull=novice?['ring-row','chest-row','one-arm-row','pulldown','thigh-row','barbell-row','pullup']:['chest-row','one-arm-row','ring-row','pulldown','pullup','thigh-row','barbell-row'];
   const volumeLower=['back-squat','goblet','bodyweight-squat'],volumePush=['bench','incline-db','flat-db','pushup'],volumePull=['pulldown','pullup','ring-row','chest-row','one-arm-row','thigh-row','barbell-row'];
-  // Cycle 8, measuring only (verticalPullOnDeadliftDay). Two pulling directions in a week that has two full-body
-  // pulling slots: the squat-day visit keeps its row and the deadlift-day visit takes a pulldown when a cable station
-  // is confirmed. Same slot, same sets, same rest. With a bar but no cable, pull-ups take the slot only where the row
-  // would have had no more than the two sets a pull-up block is allowed, and never for a beginner or an older adult.
-  // It is NOT in the app: counted over an ordinary athlete's 12 weeks it leaves the row with one visit a week instead
-  // of two, and a lift done once a week rarely earns a load increase inside a three-week phase. The app's own change
-  // is the smaller one in the accessory-day visit below, which leaves both full-body rows where they are.
-  const pullUpKeepsSets=!novice&&(slot.stress!=='hard'||slot.minutes===30||congested);
+  // Cycle 8. Both full-body visits keep their row. Giving the deadlift-day visit a pulldown in place of its row was
+  // measured and not approved: over an ordinary athlete's 12 weeks it left the row with one visit a week instead of two,
+  // and a lift done once a week rarely earns a load increase inside a three-week phase. The app's own change is the
+  // smaller one in the accessory-day visit below. (Evidence: docs/evidence/cycle8-claude-measured-options-468c5c2.json.)
   let required=(c?[volumeLower,volumePush,volumePull]:[a?lowerA:lowerB,a?push:pull,a?pull:push]).map(ids=>({ids,ex:chooseFor(ids)}));
   // A compact engine visit must have actual conditioning, not merely a
   // strength-and-aerobic label. Preserve one full appropriately rested set
