@@ -223,6 +223,24 @@ if(live){
   const other=JSON.parse(file);other.maxes={squat:1};p.failWrites=99;await load(page,JSON.stringify(other));await page.getByText(/Restore failed. Your previous records are unchanged/).waitFor();p.failWrites=0;assert.deepEqual(changed(),[],'a failed save changed the record');
   page=await p.reopen();assert.equal(p.record('o8s-maxes').squat,140);facts.refused=Object.keys(bad);
  });
+ await journey('an unsaved strap or Watch capture blocks restore; sensor generation rotates only on atomic success',async({phone,facts})=>{
+  const file=await backupFromLiveApp({booked:false}),p=phone({disk:oldRecord({booked:false})});
+  const diaryKey='o8-sensor-diagnostics-v1',prefKey='o8-native-sensor-source-v1';
+  const diary=JSON.stringify({version:1,generation:'old-profile',records:[]}),prefs=JSON.stringify({morning:'chest-strap',workout:'apple-watch',generation:'old-profile'});
+  p.disk[diaryKey]=diary;p.disk[prefKey]=prefs;
+  let page=await p.open();const oldLog=p.disk['o8s-log'];
+  const unchanged=()=>{assert.equal(p.disk[diaryKey],diary);assert.equal(p.disk[prefKey],prefs);assert.equal(p.disk['o8s-log'],oldLog);};
+  const cleared=()=>p.calls.filter(x=>x==='FighterHeartRate.clearCapture'||x==='FighterWatch.clearCapture').length;
+  p.strapCapture={sessionId:'strap-pending',workoutId:'fixture-session',active:true};
+  await load(page,file);await page.getByText(/Finish and save or discard your current sensor capture first/).waitFor();unchanged();assert.equal(cleared(),0);
+  p.strapCapture=null;p.watchCapture={sessionId:'watch-pending',active:false};
+  await load(page,file);await page.getByText(/Finish and save or discard your current Watch capture first/).waitFor();unchanged();assert.equal(cleared(),0);
+  p.watchCapture=null;p.failWrites=99;await load(page,file);await page.getByText(/Restore failed. Your previous records are unchanged/).waitFor();p.failWrites=0;unchanged();assert.equal(cleared(),0);
+  await load(page,file);await page.getByText('Backup loaded').waitFor();sameRecord(p,file);const d=p.record(diaryKey),q=p.record(prefKey);
+  assert.notEqual(d.generation,'old-profile');assert.equal(q.generation,d.generation);assert.deepEqual(d.records,[]);assert.equal(q.morning,'none');assert.equal(q.workout,'none');assert.equal(cleared(),2);
+  page=await p.reopen();assert.equal(p.record(diaryKey).generation,d.generation);assert.equal(p.record(prefKey).generation,d.generation);
+  facts.captureGuard='strap and Watch; no clearing until successful atomic replacement';
+ });
  await journey('the app is killed in the middle of loading a record: all old or all new, never half',async({phone,facts})=>{
   const file=await backupFromLiveApp({booked:false});facts.after={};
   for(const ms of [0,40,120]){

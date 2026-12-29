@@ -18,12 +18,29 @@ export async function serve(dir,base='/'){
 }
 const VALID=/^o[5-8]s?-[a-zA-Z0-9-]+$/;
 const PLUGINS={FighterStore:['readAll','write'],FighterTimekeeper:['permission','requestPermission','scheduleEnd','schedulePlan','cancelEnd','playCue','speechVoices','speakInstruction','stopSpeech','impact','keepAwake'],
- FighterHealth:['requestRead','latest'],FighterLiveActivity:['sync'],FighterCommerce:['products','entitlements','restore'],FighterAccountVault:['read','write','clear']};
+ FighterHealth:['requestRead','latest'],FighterLiveActivity:['sync'],FighterCommerce:['products','entitlements','restore'],FighterAccountVault:['read','write','clear'],
+ FighterHeartRate:['status','clearCapture','endWorkoutCapture','releaseDiagnostic'],FighterWatch:['status','clearCapture','stopSession']};
 export class Phone{
  // One phone: its records outlive each opening of the app, as they do on an iPhone.
  constructor(browser,app,{disk={},now='2026-12-28T09:00:00',shots=null,name='phone',width=390,height=844}={}){Object.assign(this,{browser,app,disk:{...disk},now,shots,name,width,height,problems:[],calls:[],asked:[],failWrites:0,writes:0,n:0});}
  call(plugin,method,o={}){
   this.calls.push(plugin+'.'+method);if(plugin==='FighterTimekeeper'||plugin==='FighterLiveActivity')this.asked.push({method:(plugin==='FighterLiveActivity'?'live-':'')+method,args:o});
+  // Synthetic bridge state only. It models the real native status and
+  // explicit cleanup methods; it never synthesizes a physiological sample.
+  if(plugin==='FighterHeartRate'){
+   const current=()=>({phase:'idle',stateVersion:0,devices:[],connectionId:null,selectedId:null,workoutProof:this.strapCapture??null});
+   if(method==='status'||method==='releaseDiagnostic')return current();
+   if(method==='clearCapture'){if(this.strapCapture)throw Error('Unexpected clear of unsaved strap capture.');return current();}
+   if(method==='endWorkoutCapture'){if(this.strapCapture?.workoutId===o.workoutId)this.strapCapture={...this.strapCapture,active:false};return current();}
+   throw Error('Unmodelled strap method '+method);
+  }
+  if(plugin==='FighterWatch'){
+   const current=()=>({supported:true,activated:true,paired:false,watchInstalled:false,reachable:false,storageFault:false,capture:this.watchCapture??null});
+   if(method==='status')return current();
+   if(method==='clearCapture'){if(this.watchCapture)throw Error('Unexpected clear of unsaved Watch capture.');return current();}
+   if(method==='stopSession'){if(this.watchCapture?.sessionId===o.sessionId)this.watchCapture={...this.watchCapture,active:false};return current();}
+   throw Error('Unmodelled Watch method '+method);
+  }
   if(plugin==='FighterStore'&&method==='readAll')return {values:{...this.disk}};
   if(plugin==='FighterStore'&&method==='write'){
    const values=o.values||{},remove=o.remove||[];
