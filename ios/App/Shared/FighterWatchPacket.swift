@@ -1,0 +1,116 @@
+import Foundation
+
+// Versioned app-owned transport. Identifiers are capture/session IDs, never
+// athlete IDs or Watch hardware identifiers.
+enum FighterWatchMode: String, Codable { case heartRate = "heart-rate", wristMotion = "wrist-motion" }
+struct FighterWatchCommand: Codable, Equatable {
+    let sessionId: UUID
+    let mode: FighterWatchMode
+    let startedAt: Double
+    let active: Bool
+    func valid(now: Double) -> Bool {
+        startedAt.isFinite && startedAt > 0 && startedAt <= now + 2_000 && now - startedAt < 14_405_000
+    }
+}
+struct FighterWristResult: Codable, Equatable {
+    let id: UUID
+    let measuredAt: Double
+    let accepted: Bool
+    let reason: String
+    let meanMps: Double?
+    let peakMps: Double?
+    let travelM: Double?
+    let durationS: Double?
+    var dictionary: [String:Any] {
+        ["id":id.uuidString,"measuredAt":measuredAt,"accepted":accepted,"reason":reason,
+         "type":"wrist-vertical-estimate","verified":false,
+         "meanMps":meanMps.map{$0 as Any} ?? NSNull(),"peakMps":peakMps.map{$0 as Any} ?? NSNull(),
+         "travelM":travelM.map{$0 as Any} ?? NSNull(),"durationS":durationS.map{$0 as Any} ?? NSNull()]
+    }
+    var valid: Bool {
+        guard measuredAt.isFinite, !reason.isEmpty, reason.count <= 300 else { return false }
+        if !accepted {return meanMps == nil && peakMps == nil && travelM == nil && durationS == nil}
+        guard let meanMps, let peakMps, let travelM, let durationS else {return false}
+        return [meanMps,peakMps,travelM,durationS].allSatisfy{$0.isFinite && $0>0} &&
+        meanMps <= peakMps && peakMps < 8 && travelM < 2.5 && durationS < 10
+    }
+}
+struct FighterWatchPacket: Codable, Equatable {
+    enum Kind: String, Codable {case heartRate, wrist, state}
+    var sessionId: UUID
+    var sequence: Int
+    var measuredAt: Double
+    var kind: Kind
+    var bpm: Int? = nil
+    var segment: Int? = nil
+    var wrist: FighterWristResult? = nil
+    var state: String? = nil
+}
+struct FighterWatchCapture: Codable {
+    let sessionId: UUID
+    let mode: FighterWatchMode
+    let workoutId: String?
+    let profileGeneration: String?
+    let exerciseId: String?
+    let setIndex: Int?
+    let confirmedMaxBpm: Int?
+    let startedAt: Double
+    var stoppedAt: Double?
+    var reason: String?
+    var sealedAt: Double?
+    var invalidCount = 0
+    var interruptions = 0
+    var watchState = "waiting"
+    private(set) var packets: [FighterWatchPacket] = []
+    var active: Bool {stoppedAt == nil}
+    var command: FighterWatchCommand {.init(sessionId:sessionId,mode:mode,startedAt:startedAt,active:active)}
+    mutating func stop(at: Double, why: String) {
+        guard active else{return}
+        stoppedAt = max(startedAt+1,min(at,startedAt+14_400_000));reason=why
+        packets.removeAll{$0.measuredAt > stoppedAt!}
+    }
+    @discardableResult mutating func ingest(_ p: FighterWatchPacket, now: Double)->Bool {
+        guard p.sessionId == sessionId, sealedAt == nil else{return false}
+        if packets.contains(where:{$0.sequence == p.sequence}) {return false}
+        guard p.sequence > 0, p.sequence <= 120_000, packets.count < 60_000,
+              p.measuredAt.isFinite,p.measuredAt >= startedAt,p.measuredAt <= (stoppedAt ?? min(now+2_000,startedAt+14_400_000)),
+              p.measuredAt <= now+2_000 else{invalidCount += 1;return false}
+        switch p.kind {
+        case .heartRate:
+            guard mode == .heartRate, let bpm=p.bpm,(25...250).contains(bpm),let s=p.segment,s>=0,
+                  !packets.contains(where:{$0.kind == .heartRate && $0.measuredAt == p.measuredAt}) else {invalidCount += 1;return false}
+        case .wrist:
+            guard let t=p.wrist,t.valid,t.measuredAt==p.measuredAt,
+                  packets.filter({$0.kind == .wrist}).count<100,
+                  !packets.contains(where:{$0.wrist?.id==t.id}) else {invalidCount += 1;return false}
+        case .state:
+            guard let state=p.state,["starting","running","paused","ended","permission-error","error","motion-ready"].contains(state) else {invalidCount += 1;return false}
+            if state=="paused" || state=="error" {interruptions += 1}
+            if p.measuredAt >= (packets.filter{$0.kind == .state}.map(\.measuredAt).max() ?? -1){watchState=state}
+        }
+        packets.append(p);return true
+    }
+    var hr: [FighterWatchPacket] {packets.filter{$0.kind == .heartRate}.sorted{$0.measuredAt < $1.measuredAt}}
+    func trace()->[[String:Any]] {
+        var segment=0
+        var prev:FighterWatchPacket?
+        return hr.map{p in
+            if let prev, p.measuredAt-prev.measuredAt>5_000 || p.segment != prev.segment {segment += 1}
+            prev=p
+            return ["offsetMs":p.measuredAt-startedAt,"bpm":p.bpm!,"segment":segment]
+        }
+    }
+    func dictionary(now: Double)->[String:Any] {
+        let latest=hr.last
+        let end=stoppedAt ?? max(startedAt+1,min(now,startedAt+14_400_000))
+        return ["sessionId":sessionId.uuidString,"sourceKind":"apple-watch","mode":mode.rawValue,
+                "workoutId":workoutId.map{$0 as Any} ?? NSNull(),"profileGeneration":profileGeneration.map{$0 as Any} ?? NSNull(),
+                "exerciseId":exerciseId.map{$0 as Any} ?? NSNull(),"setIndex":setIndex.map{$0 as Any} ?? NSNull(),
+                "startedAt":startedAt,"elapsedMs":end-startedAt,"active":active,"sealed":sealedAt != nil,
+                "reason":reason.map{$0 as Any} ?? NSNull(),"timingBasis":"watch-measured",
+                "confirmedMaxBpm":confirmedMaxBpm.map{$0 as Any} ?? NSNull(),
+                "observedCount":hr.count,"invalidCount":invalidCount,"interruptions":interruptions,
+                "lastMeasuredAt":latest.map{$0.measuredAt as Any} ?? NSNull(),"lastBpm":latest?.bpm.map{$0 as Any} ?? NSNull(),
+                "trace":trace(),"motionTrials":packets.compactMap{$0.wrist?.dictionary},"watchState":watchState]
+    }
+}
