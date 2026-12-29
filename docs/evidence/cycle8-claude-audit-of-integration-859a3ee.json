@@ -270,10 +270,11 @@
    "endHigher": 435,
    "endLower": 5,
    "explained": [
-    "two rows (full gym): the Cycle 8 pulling change gives the row two visits a week instead of three; the pulldown is the third",
-    "two dumbbell lifts (one athlete): the T4 rep put them a session ahead; they then waited at the top of the range for the second top session the 10% dumbbell step needs",
+    "two rows, two athletes on full kit (chest-supported row, 30 -> 21 and 32 -> 23 sessions in the block): the Cycle 8 pulling change gives the row two visits a week instead of three; the pulldown is the third",
+    "two dumbbell lifts, two athletes with dumbbells and a bench (chest-supported row, incline press): the T4 rep put them a session ahead, so they reached the 22 kg trial on 6 February instead of 6 March. The next smaller visit (2 sets) then advised repeating its own last proven 20 kg (kind repeat-top), and the model's athlete, who carries one weight per lift, stayed on 20 kg through the recovery week. Cycle 7 gives the same repeat-top on 10 March; the block ends before it costs anything there. Present in Cycle 7; not introduced by Cycle 8.",
     "the beginner with two gym days (dumbbell RDL): after one missed Thursday the app repeats the last proven Thursday dose, 20 kg for 12, where the model's athlete would have carried 22 kg over from the Monday prescription. The Monday record stays at 22 kg; my model keeps one weight per lift and reads this as -2 kg."
-   ]
+   ],
+   "commonCauseOfTheLastThree": "advice is kept per prescription size; a smaller visit repeats its own last proven weight after a larger visit has stepped up. The model carries one weight per lift."
   }
  },
  "blocker": {
