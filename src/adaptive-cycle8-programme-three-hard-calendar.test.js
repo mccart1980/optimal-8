@@ -1,6 +1,7 @@
-// Cycle 8, three or more hard combat days: "lift the day after your last hard day".
+// Cycle 8, exactly three hard combat days: move the lifting off a day between two hard days, to a day after one.
 // Approved by the owner on 29 December 2026 as an OFFER the athlete accepts, never an automatic move.
-// The athlete's accepted choice is one field of their choices, liftAfterHardDay: true. The builder then builds the
+// The athlete's accepted choice is one field of their choices, liftAfterHardDay: true. It is recorded on the plan itself
+// (plan.liftAfterHardDay), never in the plan's profile, so an older build can still open the saved record. The builder builds the
 // programme both ways and keeps the moved one only if every check passes; otherwise the athlete gets exactly the
 // programme the app builds without it.
 import {expect,it} from 'vitest';
@@ -25,7 +26,7 @@ const loadedSetsOn=(w,days)=>w.sessions.filter(s=>days.includes(s.day)).flatMap(
 it('never moves anything on its own: without the athlete\'s choice the week is laid out as the app always laid it out',()=>{
  const plan=createAdaptivePrescription(base);
  expect(layout(plan)).toEqual(['wed training','fri training','sun easy']);
- expect(plan.profile.liftAfterHardDay).toBeUndefined();
+ expect(plan.liftAfterHardDay).toBeUndefined();expect(plan.profile.liftAfterHardDay).toBeUndefined();
  expect(plan.warnings.some(t=>t.startsWith('As you chose'))).toBe(false);
  // anything but the value true is the same as leaving it out
  for(const value of [false,'yes',1,null,undefined])expect(createAdaptivePrescription({...base,liftAfterHardDay:value})).toEqual(plan);
@@ -34,8 +35,10 @@ it('never moves anything on its own: without the athlete\'s choice the week is l
 it('with the athlete\'s choice, the lifting moves from the day between two hard days to the day after the last one, with the same work in every week',()=>{
  const own=createAdaptivePrescription(base),moved=createAdaptivePrescription(accepted(base));
  expect(layout(moved)).toEqual(['wed training','fri easy','sun training']);
- expect(moved.profile.liftAfterHardDay).toBe(true);
- expect(moved.profile).toEqual({...own.profile,liftAfterHardDay:true});
+ expect(moved.liftAfterHardDay).toBe(true);
+ // the profile is exactly the profile of the programme without the swap: nothing an older build does not know
+ expect(moved.profile).toEqual(own.profile);
+ expect(Object.keys(moved.profile).sort()).toEqual(['combat','combatMinutes','days','experience','minutes','priority']);
  expect(moved.warnings.at(-1)).toBe('As you chose, your lifting is on Sunday, after hard combat on Saturday, and Friday between two hard days is your easy visit. Your gym days, time and planned work are the same. Your actual workout still depends on your readiness.');
  moved.weeks.forEach((w,i)=>{
   // every exercise has exactly the sets or minutes it had, in every one of the 12 weeks
@@ -99,7 +102,7 @@ it('kit and experience limits: offered with dumbbells and a bench and to an expe
 
 it('every visit of the moved programme also builds as a normal, an easier (amber) and a recovery (red) session inside its time',()=>{
  for(const raw of [base,three(['mon','tue','thu'],['wed','fri','sun'],{minutes:{wed:30,fri:30,sun:60}}),three(['mon','wed','fri'],['tue','thu','sat'],{equipment:dumbbells})]){
-  const moved=createAdaptivePrescription(accepted(raw));expect(moved.profile.liftAfterHardDay).toBe(true);
+  const moved=createAdaptivePrescription(accepted(raw));expect(moved.liftAfterHardDay).toBe(true);
   for(const w of moved.weeks)for(const s of w.sessions){
    const green=doseForReadiness(s,'G',{equipment:raw.equipment}),amber=doseForReadiness(s,'Y',{equipment:raw.equipment}),red=doseForReadiness(s,'R',{equipment:raw.equipment});
    expect(green.actualDose).toBe('normal');expect(green.blocks).toEqual(s.blocks);
@@ -150,7 +153,9 @@ it('across every three-hard-day calendar with three gym days: a move only ever l
 it('stays as the athlete confirmed it: saved, reopened and checked, the week is still the moved one, and a later programme does not rewrite it',()=>{
  const first=appendAdaptivePlan(emptyAdaptiveLedger(),accepted(base),{today:'2026-12-28',confirmed:true});
  const saved=first.plans[0];
- expect(saved.profile.liftAfterHardDay).toBe(true);
+ expect(saved.liftAfterHardDay).toBe(true);
+ // nothing new in the profile: it is the same profile the programme without the swap has
+ expect(saved.profile).toEqual(createAdaptivePrescription(base).profile);
  expect(layout(saved)).toEqual(['wed training','fri easy','sun training']);
  // the stored profile is exactly what the schedule rules make of it, so the saved-copy check accepts it
  expect(normalizeSchedule(saved.profile)).toEqual(saved.profile);
@@ -169,7 +174,7 @@ it('stays as the athlete confirmed it: saved, reopened and checked, the week is 
  const before=JSON.stringify(reopened.plans[0]);
  const second=appendAdaptivePlan(trained,{...base,version:2,start:'2027-01-25'},{today:'2027-01-04',confirmed:true});
  expect(JSON.stringify(second.plans[0])).toBe(before);expect(JSON.stringify(second.sessions)).toBe(records);
- expect(second.plans[1].profile.liftAfterHardDay).toBeUndefined();
+ expect(second.plans[1].liftAfterHardDay).toBeUndefined();
  expect(layout(second.plans[1])).toEqual(['wed training','fri training','sun easy']);
  // dates before the new programme starts still come from the first one
  expect(adaptiveDay(second,'2027-01-22').session.stress).toBe('easy');
@@ -180,7 +185,7 @@ it('stays as the athlete confirmed it: saved, reopened and checked, the week is 
 it('names the actual preceding hard day, not the final day in the programme week, and never extends the offer to four hard days',()=>{
  const raw=three(['tue','thu','sun'],['mon','wed','fri'],{minutes:30});
  const own=createAdaptivePrescription(raw),moved=createAdaptivePrescription(accepted(raw));
- expect(moved.profile.liftAfterHardDay).toBe(true);
+ expect(moved.liftAfterHardDay).toBe(true);
  expect(liftAfterHardDayOffer(raw,own)).toMatchObject({from:'wed',to:'fri'});
  expect(moved.warnings.at(-1)).toContain('Friday, after hard combat on Thursday');
  expect(moved.warnings.at(-1)).not.toContain('last hard');

@@ -68,7 +68,7 @@ it('lists everything the older explosive-work alternative gives up, and still on
  expect(onCommit).not.toHaveBeenCalled();
 });
 
-// ---- Cycle 8: three or more hard sparring days, lift the day after the last one (an offer, never automatic) ----
+// ---- Cycle 8: exactly three hard sparring days, move the lifting to a day after one (an offer, never automatic) ----
 // Hard on Tuesday, Thursday and Saturday; gym on Wednesday, Friday and Sunday. Friday sits between two hard days.
 const threeHard={...fighter,id:'athlete-local',days:['wed','fri','sun'],minutes:60,combat:{tue:'hard',thu:'hard',sat:'hard'},combatMinutes:{tue:90,thu:90,sat:90}};
 const LIFT='Optional change of lifting day';
@@ -108,7 +108,7 @@ it('offers the lifting move only as a preview the athlete asks for, says what ch
  await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));
  const saved=onCommit.mock.calls[0][0].plans;
  expect(saved).toHaveLength(2);expect(saved[0]).toEqual(ledger.plans[0]);
- expect(saved[1].profile.liftAfterHardDay).toBe(true);expect(saved[1].profile.days).toEqual(['wed','fri','sun']);
+ expect(saved[1].liftAfterHardDay).toBe(true);expect(saved[1].profile.liftAfterHardDay).toBeUndefined();expect(saved[1].profile.days).toEqual(['wed','fri','sun']);
  expect(saved[1].weeks[0].sessions.map(s=>s.day+':'+(s.stress==='easy'?'easy':'training'))).toEqual(['wed:training','fri:easy','sun:training']);
 });
 it('a fresh preview or any change of choices starts again from the week the app lays out, and the offer is not shown with fewer than three hard days',()=>{

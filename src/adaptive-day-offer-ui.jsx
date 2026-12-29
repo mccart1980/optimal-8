@@ -91,7 +91,7 @@ export function LiftAfterHardDayOffer({raw,preview,busy,onPreview}){
  useEffect(()=>{if(moves)said.current?.focus?.();},[moves]);
  // The offer that was accepted, kept so the "you are previewing" line can name the two days.
  const [taken,setTaken]=useState(null);
- const applied=preview?.profile?.liftAfterHardDay===true;
+ const applied=preview?.liftAfterHardDay===true;
  const offer=useMemo(()=>{
   if(!preview||applied||WEEKDAYS.filter(d=>preview.profile.combat[d]==='hard').length!==3)return null;
   try{return liftAfterHardDayOffer(raw(),preview);}catch{return null;}

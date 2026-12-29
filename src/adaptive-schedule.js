@@ -14,9 +14,10 @@ export function normalizeSchedule(input){
   if(!input.combatMinutes||typeof input.combatMinutes!=='object'||Array.isArray(input.combatMinutes)||Object.keys(input.combatMinutes).some(d=>!WEEKDAYS.includes(d)))throw Error('Review the reported combat durations.');
   combatMinutes={};for(const d of WEEKDAYS){const value=input.combatMinutes[d]??null;if(combat[d]==='none'){if(value!==null&&value!==0)throw Error('A rest day cannot include combat minutes.');combatMinutes[d]=0;}else{if(value!==null&&(!Number.isInteger(value)||value<5||value>240))throw Error('Combat duration must be 5–240 minutes or unknown.');combatMinutes[d]=value;}}
  }
- // liftAfterHardDay: the athlete has accepted the offer to lift the day after a hard combat day (exactly three
- // hard days). Only the value true is kept; anything else is the same as leaving it out.
- return {days:WEEKDAYS.filter(d=>days.includes(d)),minutes:slots,priority:input.priority,experience:input.experience,combat,...(combatMinutes?{combatMinutes}:{}),...(input.liftAfterHardDay===true?{liftAfterHardDay:true}:{})};
+ // The athlete's accepted lifting swap (liftAfterHardDay) is deliberately NOT part of this profile. A profile with a
+ // field an older build does not know makes that build refuse the athlete's whole saved record. The choice is read
+ // from the athlete's choices by allocateTrainingWeek and recorded on the plan itself (plan.liftAfterHardDay).
+ return {days:WEEKDAYS.filter(d=>days.includes(d)),minutes:slots,priority:input.priority,experience:input.experience,combat,...(combatMinutes?{combatMinutes}:{})};
 }
 // Duration adds conservative constraints, never a physiological load score.
 export const demandingSportMinutes=p=>WEEKDAYS.reduce((n,d)=>n+(['moderate','hard'].includes(p.combat[d])?(p.combatMinutes?.[d]||0):0),0);
@@ -178,7 +179,7 @@ export function allocateTrainingWeek(raw){
   const day=p.days[placed.length];remaining.forEach((r,i)=>search([...placed,{...r,day,minutes:p.minutes[day]}],remaining.filter((_,k)=>k!==i)));}
  search([],roles);
  // The athlete accepted the offer: propose the moved layout, and keep it only if it is clean by every condition above.
- if(p.liftAfterHardDay){const app=best;best=null;relocate=true;search([],roles);if(!relocationIsClean(p,app,best))best=app;}
+ if(raw.liftAfterHardDay===true){const app=best;best=null;relocate=true;search([],roles);if(!relocationIsClean(p,app,best))best=app;}
  if(p.priority==='power'){const placed=[];best.sessions=best.sessions.map(x=>{if(x.focus!=='power'||x.stress==='easy'||hardCombat(p).some(d=>d===x.day||adjacent(d,x.day)))return x;if(placed.some(d=>adjacent(d,x.day)))return {...x,powerWithheld:true,adjustment:'Consecutive explosive exposure withheld'};placed.push(x.day);return x;});}
  // One or two gym visits can still include real engine work. Reserve one
  // suitable long foundation visit rather than inventing a third gym day.
