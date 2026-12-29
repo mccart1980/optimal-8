@@ -39,7 +39,7 @@ export function NativeAccountPanel({runtime=getNativeAccountRuntime(),canReplace
  const button={width:"100%",marginTop:8};
  const chooseRemote=()=>perform(async()=>{const r=await controller.checkRemote();setRemote(r);return {status:r.hasBackup?"conflict":"off"};});
  const reloadAllowed=()=>{if(!canReplace())throw Error("Stop the running timer before replacing this phone's records.");};
- if(!controller)return <section data-testid="account-unavailable"><Lab>Account and automatic backup</Lab><Note>The account service is not connected in this development build. Your training stays on this iPhone. Manual export and restore still work.</Note></section>;
+ if(!controller)return <section data-testid="account-unavailable"><Lab>Account and automatic backup</Lab><Note>Online accounts are not connected in this test version. Your training stays on this iPhone. Manual export and restore still work.</Note></section>;
  return <section data-testid="native-account-panel" style={{marginBottom:16}}>
    <Lab>Account and automatic backup</Lab>
    {!info.account?<>

@@ -46,6 +46,9 @@ import { parseFighterBackup } from "./backup-check.js";
 import {getNativeAccountRuntime} from "./native-account-runtime.js";
 import { NativeAccountPanel } from "./native-account-ui.jsx";
 import {useAdaptiveAthlete,AdaptiveAthleteSetup,AdaptiveAthleteToday,AdaptiveProgressPanel} from "./adaptive-athlete-ui.jsx";
+import {PLAN_CSS} from "./adaptive-look.js";
+import {openHeadHold,HeadHoldPanel} from "./adaptive-head-hold.jsx";
+import {betaName,faultReport} from "./beta-report.js";
 import {adaptiveClockSteps,adaptiveTimerPreset} from "./adaptive-timing.js";
 import {verifyLocalCoachLedger} from "./coach-local-activation.js";
 import {adaptiveCalendarDay} from "./adaptive-calendar.js";
@@ -162,6 +165,8 @@ async function shareOrDownload(text) {
       if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Fighter backup" }); return "shared"; }
     }
   } catch (e) { if (e && e.name === "AbortError") return "cancelled"; }
+  // Inside the iPhone app a web download can finish without leaving a file anywhere. Never call that a saved backup.
+  if (import.meta.env.MODE === "native") return "failed";
   try {
     const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
     const a = document.createElement("a"); a.href = url; a.download = name; a.rel = "noopener";
@@ -4053,11 +4058,11 @@ function NativeTimerAlertSettings(){
   return <div style={{marginTop:12}}><Lab>Locked-screen timer alerts</Lab><Note>Allow the clacker, steel ticks and bell as timer notifications on your Lock Screen. iPhone notification permissions, silent mode, Focus and system timing still apply. Keep the app open for the most reliable cues.</Note><Btn small s={{width:"100%"}} on={async()=>{try{const {requestTimerAlerts}=await import("./native-timekeeper.js");await requestTimerAlerts();await refresh();}catch{setStatus("Open iPhone Settings to check notification permission.");}}}>ALLOW TIMER ALERTS</Btn><Note>{status}</Note></div>;
 }
 
-function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt, openRestClock, canReplace, voicePreviewBlocked=false }) {
+function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt, openRestClock, canReplace, voicePreviewBlocked=false, newPlanOn=false }) {
   useEffect(() => () => stopAudition(), []);
   const [io, setIo] = useState(""); const [showIo, setShowIo] = useState(false); const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState(""); const fileRef = useRef(null);
-  const [newer, setNewer] = useState("");
+  const [newer, setNewer] = useState(""), [fault, setFault] = useState("");
   const upd = (patch) => { setSt(Object.assign({}, st, patch)); };
   const isCamp = MODE.camp;
   const fighterSettings = true;
@@ -4311,8 +4316,10 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="app"} id="app" title="This copy of the app">
-        <div data-testid="app-version" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.4 })}>{import.meta.env.MODE==="native" ? "Native development build "+(BUILD?.sha||"") : buildSay(BUILD)}</div>
-        {import.meta.env.MODE === "native" ? <Note>This native build includes its training screens and exercise library. Updates will come through the iPhone app distribution channel when available.</Note> : <>
+        <div data-testid="app-version" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.4 })}>{import.meta.env.MODE==="native" ? betaName() : buildSay(BUILD)}</div>
+        {import.meta.env.MODE === "native" ? <><Note>This is a test version. Updates come through TestFlight. Found a fault? Copy these details and send them with a screenshot. They hold nothing from your records.</Note>
+        <Btn small s={{ width: "100%", marginTop: 12 }} on={async () => { const text = faultReport({ st, plan: newPlanOn }); setFault(text); try { await navigator.clipboard.writeText(text); setNewer("Copied."); } catch { setNewer("Press and hold the text below to copy it."); } }}>COPY DETAILS FOR A FAULT REPORT</Btn>
+        {fault ? <pre data-testid="fault-report" style={Object.assign({}, mno, { whiteSpace: "pre-wrap", userSelect: "text", WebkitUserSelect: "text", fontSize: FS.meta, color: C.chalk, background: C.raise, borderRadius: RAD.s, padding: 12, margin: "12px 0 0" })}>{fault}</pre> : null}</> : <>
         <Note>Once the offline copy has finished saving, the app can reopen without signal. New exercise clips may need a connection the first time. It looks for a newer one every time it comes onto the screen, and refreshes itself once it has it — never while a clock is running.</Note>
         <Btn small s={{ width: "100%", marginTop: 12 }} on={async () => { setNewer("Looking…"); setNewer(CHECK_SAID[await checkNow()]); }}>CHECK FOR AN UPDATE NOW</Btn></>}
         {newer ? <Note c={C.chalk} s={{ fontSize: FS.meta }}><span data-testid="update-said">{newer}</span></Note> : null}
@@ -4609,12 +4616,21 @@ export default function App() {
      week on screen decides which program MODE points at, before anything
      reads a prescription. */
   const dayIso = iso(new Date());
-  const adaptiveFlag=import.meta.env.DEV && import.meta.env.VITE_FIGHTER_ADAPTIVE_CANDIDATE==="true";
+  // The new programmes are on in two places only: a development build that asks for them, and the iPhone build, where
+  // .env.native sets the second switch. The live web build has neither, so it stays exactly as it is.
+  const adaptiveFlag=(import.meta.env.DEV && import.meta.env.VITE_FIGHTER_ADAPTIVE_CANDIDATE==="true")||(import.meta.env.MODE==="native" && import.meta.env.VITE_FIGHTER_NATIVE_PROGRAMMES==="true");
   const adaptiveState=useAdaptiveAthlete(adaptiveFlag,loaded);
   const adaptiveLedger=adaptiveState.snapshot?.ledger;
-  const adaptiveActive=adaptiveFlag&&!!adaptiveLedger?.plans.length;
+  // An athlete with an earlier programme can go back to it, and forward again, at any time. Nothing is deleted either
+  // way: the choice is one setting, and both sets of records stay where they are.
+  const adaptiveSaved=adaptiveFlag&&!!adaptiveLedger?.plans.length;
+  const hasEarlierProgramme=Object.keys(log).length>0||Object.keys(done).length>0||!!st.season?.booked;
+  const onPreviousProgramme=adaptiveSaved&&hasEarlierProgramme&&st.programmeView==="previous";
+  const adaptiveActive=adaptiveSaved&&!onPreviousProgramme;
+  const chooseProgramme=view=>{setSt({...st,programmeView:view});setTab("today");setDayPageRaw(null);setFocusRaw(false);setSelDay(null);setMoreSub("menu");};
   const adaptiveDayNow=adaptiveActive?adaptiveCalendarDay(adaptiveLedger,dayIso):null;
-  const coachEntryFlag=adaptiveFlag&&import.meta.env.MODE==="native"&&import.meta.env.VITE_FIGHTER_COACH_DEV==="true";
+  // Coach Mode needs an online service that does not exist yet: development builds only, whatever else is switched on.
+  const coachEntryFlag=import.meta.env.DEV&&adaptiveFlag&&import.meta.env.MODE==="native"&&import.meta.env.VITE_FIGHTER_COACH_DEV==="true";
   const coachController=coachEntryFlag?getNativeAccountRuntime()?.controller:null;
   const coachRoleOnly=coachEntryFlag&&st.entryRole==="coach"&&!st.athleteProfile;
   const enterCoachMode=()=>{setSt({...st,entryRole:"coach",welcome:false});setTab("more");setMoreSub("coach");setFocusRaw(false);setDayPageRaw(null);};
@@ -4875,6 +4891,10 @@ export default function App() {
   const wplan = useMemo(() => (wcfg ? runPlan({ draws: startDraws(st.wdraws || [], wStart), weights, asked: wAsked, bad: badWeek, today: dayIso }) : null),
     [JSON.stringify(wcfg), JSON.stringify(st.wdraws || []), wStart, weights, wAsked, badWeek, dayIso]);
   const wDay = (d) => (wcfg && wplan ? weightDay(wplan, wcfg, d) : null);
+  const planHeadHold=adaptiveFlag?openHeadHold(season,st.head,dayIso):headOpenOn(season,st.head,dayIso);
+  const headPanel=adaptiveFlag&&planHeadHold?<HeadHoldPanel hold={planHeadHold} today={dayIso} answer={(st.head||{})[planHeadHold.fight]} setAnswer={(f,rec)=>setSt({...st,head:{...st.head,[f]:rec}})}/>:null;
+  // The reasons a new programme is locked, kept apart so the screen can say which one applies.
+  const planHolds=adaptiveFlag?{camp:!!st.season?.booked||!!wDay(dayIso),head:!!planHeadHold}:null;
   const putMorning = (d, patch) => setMorning(Object.assign({}, morning, { [d]: Object.assign({}, morning[d] || {}, patch) }));
   /* what fuelPlan needs for a day: the step, or the fight-week day it is */
   const wFuel = (d) => {
@@ -4931,7 +4951,7 @@ export default function App() {
     return {type,t,step:t?step:null,adj:goal||!t?0:sc.adj,mode:goal?"physique":!t?"logging":step!=null?"cut":surplus?"surplus":"keep",planDay:t?planDay:null,check:!goal&&t&&sc.checks.length?sc.checks[sc.checks.length-1]:null,surplus:t?surplus:false,physique:goal?st.physiqueGoal:null,template:false};
   };
   const bud = budgetOf();
-  const adaptiveFuel=adaptivePersonalFuel({day:adaptiveDayNow,goal:st.physiqueGoal,kg:bodyKg(weights,dayIso),age:st.athleteProfile?.age,blocked:!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso),check:adaptiveLedger?.checks?.[dayIso]});
+  const adaptiveFuel=adaptivePersonalFuel({day:adaptiveDayNow,goal:st.physiqueGoal,kg:bodyKg(weights,dayIso),age:st.athleteProfile?.age,blocked:!!st.season?.booked||!!wDay(dayIso)||!!planHeadHold,check:adaptiveLedger?.checks?.[dayIso]});
   const adaptiveFoodType=adaptiveFuel.type,adaptiveFoodTarget=adaptiveFuel.target;
   const eatToday = ((eat.days || {})[dayIso]) || [];
   /* `more`: anything else kept with the same save, so nothing races it (brief 64: how each food was weighed) */
@@ -5095,7 +5115,10 @@ export default function App() {
      weeks 6 and 11 of the document's calendar */
   const recalPrompt = loaded && curRow && curRow.program === "prep" && (curRow.doc === 6 || curRow.doc === 11) && curRow.id !== "P12b" && st.recalAt !== curRow.mac + curRow.kw;
   const P = PH[rxFor(current.week).ph] || PH.b1;
-  const headerTitle = shortTitle(current.week);
+  // The new programme names itself; the earlier programme's phase and week would be wrong above it.
+  const planTitle = (() => { if (!adaptiveActive) return null; const from = adaptiveDayNow?.plan?.effective; if (!from) return "My plan";
+    const w = Math.floor((Date.parse(dayIso + "T12:00:00Z") - Date.parse(from + "T12:00:00Z")) / 604800000) + 1; return w >= 1 && w <= 12 ? "My plan · Week " + w + " of 12" : "My plan"; })();
+  const headerTitle = planTitle || shortTitle(current.week);
   const headerParts=headerTitle.split(" · ");
   const headerWeek=headerParts.find(p=>/^Week \d+$/i.test(p));
   const compactHeader=headerWeek?headerWeek+" · "+headerParts[headerParts.length-1]:headerTitle;
@@ -5256,17 +5279,20 @@ export default function App() {
   };
   const isRounds = (kind) => BELL_KINDS.indexOf(kind) >= 0;
   const dockUp = !!T.t && !T.open;
+  /* Five tabs always fit: with large text on a narrow phone the bottom labels stop growing before MORE leaves the
+     screen, and never drop under 14 on the glass. At ordinary sizes this is the size asked for. */
+  const tabFont = (size) => { const w = typeof window === "undefined" ? 0 : window.innerWidth; return w ? Math.max(14 / zoom, Math.min(size, (w / zoom / 5 - 4) / 4.4)) : size; };
 
   return (
     <div className="o8-root" style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
-      <style>{FONTS + ACT_CSS}</style>
+      <style>{FONTS + ACT_CSS + (adaptiveFlag ? PLAN_CSS : "")}</style>
       <span ref={probeRef} className="o8-probe" aria-hidden="true">A</span>
       {loaded && st.welcome ? <Welcome st={st} upd={(p) => setSt(Object.assign({}, st, p))} maxes={maxesKept} onMaxes={setMaxes} onRestore={importData}
           onRun={(k,profile) => { const from = profile?.start || defaultStart(), inputs = Object.assign({ booked: false }, FIGHT_DEFAULTS, { classic: false, spp: k === "spp" });
             setSt(Object.assign({}, st, profile ? {start:from,breaks:profile.breaks,boxDays:profile.boxDays,...(profile.gymStartTime!==undefined?{gymStartTime:profile.gymStartTime}:{}),...(profile.measurementMode?{measurementMode:profile.measurementMode}:{})} : {}, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
           alertsControl={import.meta.env.MODE==="native"?<NativeTimerAlertSettings/>:null}
           onAdaptiveStart={adaptiveFlag?()=>{setSt(Object.assign({},st,{welcome:false,...(coachEntryFlag?{entryRole:"athlete"}:{})}));openAdaptiveSetup();}:null}
-          adaptiveSetup={adaptiveFlag&&import.meta.env.MODE==="native"?({onStageChange,onCancel,finalOptions})=><>{adaptiveLedger?<AdaptiveAthleteSetup ledger={adaptiveLedger} athlete={st.athleteProfile} physiqueGoal={st.physiqueGoal} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)} busy={adaptiveState.busy} guided finalOptions={finalOptions} onStageChange={onStageChange} onCommit={async next=>{await adaptiveState.commit(next);setSt({...st,welcome:false,...(coachEntryFlag?{entryRole:"athlete"}:{})});setTab("today");setDayPageRaw(null);setSelDay(null);}}/>:<Note>{adaptiveState.error||"Loading your records…"}</Note>}<Btn c={C.ash} s={{width:"100%",marginTop:12}} dis={adaptiveState.busy} on={onCancel}>BACK TO YOUR GOAL</Btn></>:null}
+          adaptiveSetup={adaptiveFlag&&import.meta.env.MODE==="native"?({onStageChange,onCancel,finalOptions})=><div className="o8-plan">{adaptiveLedger?<AdaptiveAthleteSetup ledger={adaptiveLedger} athlete={st.athleteProfile} physiqueGoal={st.physiqueGoal} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!planHeadHold} holds={planHolds} busy={adaptiveState.busy} guided finalOptions={finalOptions} onStageChange={onStageChange} onCommit={async next=>{await adaptiveState.commit(next);setSt({...st,welcome:false,programmeView:"new",...(coachEntryFlag?{entryRole:"athlete"}:{})});setTab("today");setDayPageRaw(null);setSelDay(null);}}/>:<Note>{adaptiveState.error||"Loading your records…"}</Note>}<Btn c={C.ash} s={{width:"100%",marginTop:12}} dis={adaptiveState.busy} on={onCancel}>BACK TO YOUR GOAL</Btn></div>:null}
           onCoachStart={coachEntryFlag?enterCoachMode:null}
           onDone={() => setSt(Object.assign({}, st, { welcome: false },coachEntryFlag?{entryRole:"athlete"}:{}))} /> : null}
       {T.t ? <TimerFull T={T} rounds={isRounds} fighter /> : null}
@@ -5296,7 +5322,7 @@ export default function App() {
               <button onClick={() => setMoreSub("menu")} aria-label="Back to More" style={{ width: 44, height: 44, marginLeft: -10, flexShrink: 0, borderRadius: 999, border: "none", background: "transparent", color: C.chalk, cursor: "pointer", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={24} w={2.6} /></button>) : null}
             <h1 data-testid="page-title" style={Object.assign({}, dsp, { margin: 0, fontSize: FS.title, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.15, color: C.chalk, overflowWrap: "anywhere" })}>
               {coachRoleOnly&&["today","track","food"].includes(tab)?"Athlete setup":tab === "today" ? (fighterTabs && dayPage==="GYM" ? "Train" : isToday ? "Today" : preHome ? "Starts " + fmtDate(weekDates[0]) : longDate(shownIso)) : tab === "more" ? moreTitle : (TABS.find((x) => x[0] === tab) || TABS[0])[1]}
-              {tab === "today"&&!coachRoleOnly ? <span className="o8-sr" data-testid="app-title">{shortTitle(shown.week)}</span> : null}
+              {tab === "today"&&!coachRoleOnly ? <span className="o8-sr" data-testid="app-title">{planTitle || shortTitle(shown.week)}</span> : null}
             </h1>
           </div>
           </div>
@@ -5308,7 +5334,7 @@ export default function App() {
           <Guard at={tab}>
             {coachRoleOnly&&["today","track","food"].includes(tab)?<Card><Lab>Your coach account</Lab><Note>You can manage your fighters without setting up your own training. If you also train, build your separate athlete profile here.</Note><Btn fill s={{width:"100%",marginBottom:8}} on={enterAthleteMode}>SET UP MY ATHLETE PROFILE</Btn><Btn s={{width:"100%"}} on={enterCoachMode}>OPEN COACH MODE</Btn></Card>:null}
             {!coachRoleOnly&&adaptiveFlag&&tab==="today"&&!adaptiveState.snapshot?<Note c={C.warn}>{adaptiveState.error||"Loading your flexible training records…"}</Note>:null}
-            {!coachRoleOnly&&tab==="today"&&adaptiveActive?<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!headOpenOn(season,st.head,dayIso)} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} view={dayPage==="GYM"?"train":"today"}/>:null}
+            {!coachRoleOnly&&tab==="today"&&adaptiveActive?<div className="o8-plan">{headPanel}<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!planHeadHold} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} onPreviousProgramme={hasEarlierProgramme?()=>chooseProgramme("previous"):null} view={dayPage==="GYM"?"train":"today"}/></div>:null}
             {tab === "today" && !coachRoleOnly && !adaptiveActive && (!adaptiveFlag||adaptiveState.snapshot) ? (
               <div>
                 {current.pre && !preHome ? <Card ac={C.brass}><Note c={C.brass} s={{ marginTop: 0 }}>Week 1 begins {fmtDate(current.row ? current.row.mon : monOf(current.macro, 1))}</Note></Card> : null}
@@ -5331,7 +5357,7 @@ export default function App() {
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />
               </div>) : null}
-            {!coachRoleOnly&&tab==="track"&&adaptiveActive?<><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/><Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn></>:null}
+            {!coachRoleOnly&&tab==="track"&&adaptiveActive?<><div className="o8-plan"><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/></div>{hasEarlierProgramme||maxHist.length||body.length?<Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn>:null}</>:null}
             {tab === "track" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && (!adaptiveActive||legacyProgress) ? <Track current={current} maxes={maxes} onSetMax={onSetMax} maxHist={maxHist} log={log} body={body} addBody={addBody} done={done} L={L} calis={calis} camp={MODE.camp} prog={progNow()}
               view={MODE.camp ? true : MODE.prep || MODE.trans ? "prep" : MODE.spp ? "spp" : false} title={headerTitle}
               rangeWeeks={rangeTestWeeks} rangeGet={rangeGet} moveWeeks={moveTestWeeks} moveGet={(k, id) => moveVal(log, k, id)} moveEnds={(log[END_KEY] || {}).ends} campRows={campRowsNow}
@@ -5339,7 +5365,7 @@ export default function App() {
               tape={tape} setTape={setTape} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} weightOn={!!wDay(dayIso)}
               dayIso={photoDate || dayIso} photoDay={photoDay} ergUnit={st.ergUnit || "w"}
               weekStats={weekStats} sessionEvidence={sessionEvidence} todayIso={dayIso} onWeigh={(kg) => { putMorning(dayIso, { kg }); toast("Weight saved · " + kg + " kg"); }} /> : null}
-            {!coachRoleOnly&&tab==="food"&&adaptiveActive?<section aria-label="Flexible training nutrition"><FoodTargetSection trainingType={adaptiveDayNow.trainingType} type={adaptiveFoodType} target={adaptiveFoodTarget} goal={st.physiqueGoal} kg={bodyKg(weights,dayIso)} blockedBy={[...(!Number.isInteger(st.athleteProfile?.age)||st.athleteProfile.age<18?["age"]:[]),...(st.season?.booked?["fight-camp"]:[]),...(wDay(dayIso)?["weight-making"]:[]),...(headOpenOn(season,st.head,dayIso)?["head"]:[]),...(adaptiveLedger?.checks?.[dayIso]?.cleared===false?["check"]:[])]} age={st.athleteProfile?.age} today={dayIso} guidanceBlocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)||adaptiveLedger?.checks?.[dayIso]?.cleared===false} coachController={coachController} onSetup={()=>{setTab("more");setMoreSub("physique");}}>{log=><><NutritionGuidanceCard age={st.athleteProfile?.age} today={dayIso} type={adaptiveFoodType} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)||adaptiveLedger?.checks?.[dayIso]?.cleared===false} activeBudget={!!adaptiveFoodTarget}/><FoodToday fighter bud={{type:adaptiveFoodType,t:log.target,mode:log.source==="coach"?"coach":"physique",adj:0,step:null,planDay:null,surplus:false,physique:st.physiqueGoal}} entries={eatToday} setEntries={setEatToday} mine={eat.foods||[]} setMine={xs=>setEat({...eat,foods:xs})} cook={cook} meals={mealList} now={nowM} recent={recentEats} usual={eat.usual||{}}/></>}</FoodTargetSection></section>:null}
+            {!coachRoleOnly&&tab==="food"&&adaptiveActive?<section aria-label="Flexible training nutrition"><FoodTargetSection trainingType={adaptiveDayNow.trainingType} type={adaptiveFoodType} target={adaptiveFoodTarget} goal={st.physiqueGoal} kg={bodyKg(weights,dayIso)} blockedBy={[...(!Number.isInteger(st.athleteProfile?.age)||st.athleteProfile.age<18?["age"]:[]),...(st.season?.booked?["fight-camp"]:[]),...(wDay(dayIso)?["weight-making"]:[]),...(planHeadHold?["head"]:[]),...(adaptiveLedger?.checks?.[dayIso]?.cleared===false?["check"]:[])]} age={st.athleteProfile?.age} today={dayIso} guidanceBlocked={!!st.season?.booked||!!wDay(dayIso)||!!planHeadHold||adaptiveLedger?.checks?.[dayIso]?.cleared===false} coachController={coachController} onSetup={()=>{setTab("more");setMoreSub("physique");}}>{log=><><NutritionGuidanceCard age={st.athleteProfile?.age} today={dayIso} type={adaptiveFoodType} blocked={!!st.season?.booked||!!wDay(dayIso)||!!planHeadHold||adaptiveLedger?.checks?.[dayIso]?.cleared===false} activeBudget={!!adaptiveFoodTarget}/><FoodToday fighter bud={{type:adaptiveFoodType,t:log.target,mode:log.source==="coach"?"coach":"physique",adj:0,step:null,planDay:null,surplus:false,physique:st.physiqueGoal}} entries={eatToday} setEntries={setEatToday} mine={eat.foods||[]} setMine={xs=>setEat({...eat,foods:xs})} cook={cook} meals={mealList} now={nowM} recent={recentEats} usual={eat.usual||{}}/></>}</FoodTargetSection></section>:null}
             {tab === "food" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && !adaptiveActive ? (
               <div>
 
@@ -5430,10 +5456,16 @@ export default function App() {
                   if(title==="Train")toPage("GYM");else toHome();
                 }}/> : null}
                 {moreSub==="coach"&&coachEntryFlag?<><Btn s={{width:"100%",marginBottom:14}} on={enterAthleteMode}>MY ATHLETE TRAINING</Btn><NativeAccountPanel coachInitialMode="coach" canReplace={()=>!busyRef.current} onExportSafety={shareOrDownload}/></>:null}
-                {moreSub==="adaptive-athlete"&&adaptiveFlag?<>{adaptiveLedger?<AdaptiveAthleteSetup ledger={adaptiveLedger} athlete={st.athleteProfile} physiqueGoal={st.physiqueGoal} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)} busy={adaptiveState.busy} onCommit={async next=>{await adaptiveState.commit(next);setTab("today");setDayPageRaw(null);setSelDay(null);}}/>:<Note>{adaptiveState.error||"Loading your records…"}</Note>}</>:null}
+                {moreSub==="adaptive-athlete"&&adaptiveFlag?<div className="o8-plan">
+                  {adaptiveSaved&&hasEarlierProgramme?<Card><div style={cap()}>YOUR PROGRAMME NOW</div>
+                    <div style={Object.assign({},dsp,{fontSize:FS.lead,fontWeight:800,color:C.chalk,margin:"4px 0 6px"})}>{adaptiveActive?"My new plan":"My earlier programme"}</div>
+                    <Note>{adaptiveActive?"You can go back to your earlier programme at any time. Both sets of records are kept.":"Your new plan and its records are kept. Switch back whenever you like."}</Note>
+                    <Btn c={C.accent} s={{width:"100%",marginTop:10}} on={()=>chooseProgramme(adaptiveActive?"previous":"new")}>{adaptiveActive?"GO BACK TO MY EARLIER PROGRAMME":"USE MY NEW PLAN"}</Btn></Card>:null}
+                  {headPanel}
+                  {adaptiveLedger?<AdaptiveAthleteSetup ledger={adaptiveLedger} athlete={st.athleteProfile} physiqueGoal={st.physiqueGoal} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!planHeadHold} holds={planHolds} onProfile={()=>openMorePage("profile")} busy={adaptiveState.busy} onCommit={async next=>{await adaptiveState.commit(next);if(st.programmeView==="previous")setSt({...st,programmeView:"new"});setTab("today");setDayPageRaw(null);setSelDay(null);}}/>:<Note>{adaptiveState.error||"Loading your records…"}</Note>}</div>:null}
                 {moreSub === "profile" && import.meta.env.MODE==="native" ? <AthleteIdentityEditor value={st.athleteProfile} onSave={athleteProfile=>setSt({...st,athleteProfile})}/> : null}
-                {moreSub === "physique" && import.meta.env.MODE==="native" ? <><PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/>{adaptiveFlag?<NutritionGuidanceEditor age={st.athleteProfile?.age} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!headOpenOn(season,st.head,dayIso)}/>:null}<PhysiqueAccessoryChoices key={JSON.stringify(st.physiqueGoal?.focus||[])} history={st.physiqueAccessoryHistory} goal={st.physiqueGoal} today={dayIso} adult={adultForGoal(st.athleteProfile)} onSave={physiqueAccessoryHistory=>setSt({...st,physiqueAccessoryHistory})}/></> : null}
-                {moreSub === "settings" ? <Settings canReplace={()=>!busyRef.current} voicePreviewBlocked={!!T.t&&!T.t.done} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
+                {moreSub === "physique" && import.meta.env.MODE==="native" ? <><PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/>{adaptiveFlag?<NutritionGuidanceEditor age={st.athleteProfile?.age} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!planHeadHold}/>:null}<PhysiqueAccessoryChoices key={JSON.stringify(st.physiqueGoal?.focus||[])} history={st.physiqueAccessoryHistory} goal={st.physiqueGoal} today={dayIso} adult={adultForGoal(st.athleteProfile)} onSave={physiqueAccessoryHistory=>setSt({...st,physiqueAccessoryHistory})}/></> : null}
+                {moreSub === "settings" ? <Settings newPlanOn={adaptiveActive} canReplace={()=>!busyRef.current} voicePreviewBlocked={!!T.t&&!T.t.done} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
                     season={season} openProfile={(id) => setTool({ kind: "profile", lifts: [{ id }] })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}
                     comeback={{ on: cbOn, can: !!curRow && (curRow.program === "spp" || (curRow.program === "camp" && curRow.id !== "FW")), start: startComeback, end: endComeback }} /> : null}
@@ -5445,8 +5477,8 @@ export default function App() {
       <nav hidden={fighterTabs && tab==="today" && inFocus} aria-label="Tabs" className="o8-glass" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: C.slab, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ display: "flex", maxWidth: 640, margin: "0 auto" }}>
           {navTabs.map((x) => { const gymTab=fighterTabs && tab==="today" && dayPage==="GYM"; const on=x[0]==="train"?gymTab:x[0]==="today"?tab==="today"&&!gymTab:tab===x[0]; return <button key={x[0]} onClick={() => { if(x[0]==="train"){setSelDay(null);setWeekPick(false);toPage("GYM");setTab("today");setProto(null);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);return;} if (x[0] === tab && typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); if (x[0] === "today" && (tab === "today" || fighterTabs)) { setSelDay(null); setWeekPick(false); toHome(); } if (x[0] === "more") setMoreSub("menu"); setTab(x[0]); setProto(null); }} aria-current={on ? "page" : undefined}
-            style={Object.assign({}, dsp, { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: fighterTabs?FS.meta:FS.micro, fontWeight: on ? 700 : 600, letterSpacing: .2, background: "transparent", border: "none", color: on ? C.chalk : C.ash, padding: "7px 2px 8px", cursor: "pointer", minHeight: TAB_H - 2 })}>
-            <span aria-hidden="true" style={{ width: 60, height: 32, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: on ? soft(C.accent) : "transparent", color: on ? C.accent : C.ash, transition: "background-color .2s ease, color .2s ease" }}><Icon n={x[2]} size={24} w={on ? 2.4 : 2} /></span>{x[1]}</button>; })}
+            style={Object.assign({}, dsp, { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, minWidth: 0, fontSize: tabFont(fighterTabs?FS.meta:FS.micro), fontWeight: on ? 700 : 600, letterSpacing: .2, background: "transparent", border: "none", color: on ? C.chalk : C.ash, padding: "7px 2px 8px", cursor: "pointer", minHeight: TAB_H - 2 })}>
+            <span aria-hidden="true" style={{ width: 60, maxWidth: "100%", height: 32, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: on ? soft(C.accent) : "transparent", color: on ? C.accent : C.ash, transition: "background-color .2s ease, color .2s ease" }}><Icon n={x[2]} size={24} w={on ? 2.4 : 2} /></span>{x[1]}</button>; })}
         </div>
       </nav>
       <Toasts /><SaveWarning />
