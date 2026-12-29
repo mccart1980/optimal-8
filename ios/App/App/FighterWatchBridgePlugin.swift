@@ -97,7 +97,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         guard let data=dict["fighterWatchPacket"] as? Data,data.count<=4096,let p=try? JSONDecoder().decode(FighterWatchPacket.self,from:data) else{return}
         queue.async {
             self.expire();guard var c=self.capture,!self.pairChanged,!self.storageFault else{return}
-            if c.ingest(p,now:self.now){_ = self.write(c)}
+            if c.ingest(p,now:self.now){if p.kind == .state,p.state == "ended",c.active {c.stop(at:p.measuredAt,why:"watch-ended")};if self.write(c),!c.active{self.sendCommand()}}
         }
     }
     func session(_ session:WCSession,activationDidCompleteWith activationState:WCSessionActivationState,error:Error?){queue.async{self.sendCommand()}}
