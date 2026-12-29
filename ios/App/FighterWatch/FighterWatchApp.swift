@@ -25,6 +25,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
     }
     private func receive(_ dictionary:[String:Any]){
         if dictionary["fighterWatchClear"] as? Bool==true {
+            if let old=command {UserDefaults.standard.set(old.sessionId.uuidString,forKey:"FighterWatch.closedCapture")}
             stopLocal();command=nil;status="Start a capture on your iPhone first.";return
         }
         guard let data=dictionary["fighterWatchCommand"] as? Data,data.count<2048,
@@ -33,13 +34,13 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
             // Delayed active commands cannot restart a stopped session.
             guard current.active||!incoming.active else{return}
             command=incoming
-            if !incoming.active{stopLocal();status="Capture stopped on iPhone."}
+            if !incoming.active{UserDefaults.standard.set(incoming.sessionId.uuidString,forKey:"FighterWatch.closedCapture");stopLocal();status="Capture stopped on iPhone."}
             return
         }
         guard !localActive,!motionRunning,!WatchWorkoutDiagnostic.shared.phase.permitsStop else{
             status="End the previous capture before accepting another.";return
         }
-        guard incoming.active else{return}
+        guard incoming.active, UserDefaults.standard.string(forKey:"FighterWatch.closedCapture") != incoming.sessionId.uuidString else{return}
         command=incoming
         let defaults=UserDefaults.standard
         let saved=defaults.string(forKey:"FighterWatch.capture")
@@ -62,7 +63,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
         if w.outstandingUserInfoTransfers.count<512 {w.transferUserInfo(packet)}
     }
     func begin(){
-        guard let c=command,c.active,c.valid(now:now),!localActive else{return}
+        guard let c=command,c.active,c.valid(now:now),!localActive,UserDefaults.standard.string(forKey:"FighterWatch.closedCapture") != c.sessionId.uuidString else{return}
         localActive=true;segmentBase=sequence+1
         if c.mode == .heartRate {
             WatchWorkoutDiagnostic.shared.configureMirror(self)
@@ -80,6 +81,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
             if command?.mode == .heartRate {WatchWorkoutDiagnostic.shared.stop()}
             else {send(.state,at:now,state:"ended")}
         }
+        if let c=command{UserDefaults.standard.set(c.sessionId.uuidString,forKey:"FighterWatch.closedCapture")}
         localActive=false;watchWorkoutId=nil
     }
     func attach(session:HKWorkoutSession,workoutID:UUID){
@@ -96,6 +98,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
     func transportDisconnected(session:HKWorkoutSession){}
     func detach(){
         if localActive,command?.mode == .heartRate {send(.state,at:now,state:"ended")}
+        if let c=command{UserDefaults.standard.set(c.sessionId.uuidString,forKey:"FighterWatch.closedCapture")}
         localActive=false;watchWorkoutId=nil
     }
     func startMotion(){

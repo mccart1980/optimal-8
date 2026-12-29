@@ -62,6 +62,10 @@ struct FighterWatchCapture: Codable {
     var interruptions = 0
     var watchState = "waiting"
     private(set) var packets: [FighterWatchPacket] = []
+    init(sessionId:UUID,mode:FighterWatchMode,workoutId:String?,profileGeneration:String?,exerciseId:String?,setIndex:Int?,confirmedMaxBpm:Int?,startedAt:Double){
+        self.sessionId=sessionId;self.mode=mode;self.workoutId=workoutId;self.profileGeneration=profileGeneration
+        self.exerciseId=exerciseId;self.setIndex=setIndex;self.confirmedMaxBpm=confirmedMaxBpm;self.startedAt=startedAt
+    }
     var active: Bool {stoppedAt == nil}
     var command: FighterWatchCommand {.init(sessionId:sessionId,mode:mode,startedAt:startedAt,active:active)}
     mutating func stop(at: Double, why: String) {
@@ -110,7 +114,7 @@ struct FighterWatchCapture: Codable {
                 "reason":reason.map{$0 as Any} ?? NSNull(),"timingBasis":"watch-measured",
                 "confirmedMaxBpm":confirmedMaxBpm.map{$0 as Any} ?? NSNull(),
                 "observedCount":hr.count,"invalidCount":invalidCount,"interruptions":interruptions,
-                "lastMeasuredAt":latest.map{$0.measuredAt as Any} ?? NSNull(),"lastBpm":latest?.bpm.map{$0 as Any} ?? NSNull(),
+                "lastMeasuredAt":latest.map{$0.measuredAt as Any} ?? NSNull(),"lastBpm":latest.flatMap{$0.bpm}.map{$0 as Any} ?? NSNull(),
                 "trace":trace(),"motionTrials":packets.compactMap{$0.wrist?.dictionary},"watchState":watchState]
     }
 }
