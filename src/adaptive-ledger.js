@@ -2,6 +2,7 @@
 // snapshots; never regenerate a past session from today's preferences.
 import {adaptiveActiveFrom,adaptivePlanForDate,adaptivePlanIdentity} from './adaptive-plan-identity.js';
 import {createAdaptivePrescription,doseForReadiness,suggestProgress} from './adaptive-prescription.js';
+import {loadStepKey} from './adaptive-load-steps.js';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const iso=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
 export {emptyAdaptiveLedger} from './adaptive-plan-identity.js';
@@ -96,6 +97,21 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
   if(!success(r,b)||target.loadingIntent&&!b.loadingIntent){reason='unsuccessful-different-dose';break;}
  }
  const [last,earlier]=matched;
+ // The measured stale-visit case concerns dumbbells with adjustable loads.
+ // A newer clean exposure of this exact lift may establish a compatible
+ // smaller visit. It can only repeat actually achieved work, not extrapolate
+ // reps or transfer a load between movements, variants, roles or phases.
+ // Use the most recent scheduled exposure, never skip a missing or failed day.
+ const compatibleVisit=()=>{
+   if(fixedLoad||loadStepKey(exerciseId)!=='dumbbells'||target.unloaded||target.progression!=='double-progression'||target.effort?.method!=='rir'||!Array.isArray(target.reps))return null;
+   const [date,r]=recent[0]||[],p=allSessions(plan).find(s=>s.date===date),pb=p?.blocks.find(b=>b.id===exerciseId),b=r?.dose.blocks.find(b=>b.id===exerciseId);
+   if(!date||((Date.parse(targetDate+'T12:00:00Z')-Date.parse(date+'T12:00:00Z'))/86400000)>14||!normal(r)||!p||r.id!==p.id||p.phase!==selected.phase||r.dose.phase!==selected.phase||!pb||!b||p.kind!==r.dose.kind||signature(pb)!==signature(b)||!same(b)||signature(b)===signature(target)||!success(r,b))return null;
+   if(target.loadingIntent!==b.loadingIntent||target.loadingIntent&&r.dose.kind!==selected.kind||target.progression!==b.progression||(target.coarseBridge??false)!==(b.coarseBridge??false)||(target.fixedDumbbellBridge??false)!==(b.fixedDumbbellBridge??false)||b.effort?.method!=='rir'||target.sets>=b.sets||target.restSeconds<b.restSeconds||target.effort.min<b.effort.min||target.effort.max<b.effort.max)return null;
+   if(records.some(x=>x.date>date&&(x.readiness==='R'||x.readiness==='ill'||x.dose.actualDose==='hold'||x.dose.returningAfterBreak||['pain','illness','other'].includes(x.stopReason))))return null;
+   const actual=rows(r),reps=Math.min(target.reps[1],...actual.map(x=>x.reps));
+   if(reps<target.reps[0]||actual.some((x,i)=>x.index!==i||x.rir<target.effort.min))return null;
+   return {suggestion:{kind:'repeat-visit-size',kg:actual[0].weight,targetReps:reps},reason:null,benchmarkDate:r.date};
+ };
  if(!last){
   // Cycle 8: a single isolated interruption may permit a *repeat*, never
   // progression. The actual calendar must establish both the interruption
@@ -196,9 +212,42 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
     if(actual.every((x,i)=>x.index===i&&x.reps>=target.reps[0]&&x.reps<=target.reps[1]&&x.rir>=target.effort.min))return {suggestion:{kind:'repeat-calibration',kg:actual[0].weight,targetReps:reps},reason:null,benchmarkDate:r.date};
    }
   }
+  // A single isolated missed/easier exposure may sit beside confirmed
+  // planned recovery. Both must be visible in the exact same plan. Never
+  // escalate, cross a symptom barrier or treat an unlogged recovery as done.
+  // Clean different-size work may be present but its load is never borrowed.
+  if(!target.unloaded&&target.progression==='double-progression'&&target.effort?.method==='rir'&&Array.isArray(target.reps)){
+   const schedule=new Map(allSessions(plan).map(s=>[s.date,s])),byDate=new Map(records.map(r=>[r.date,r]));
+   let recovery=false,interruption=null;const newer=[];
+   for(let offset=1;offset<=14;offset++){
+    const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);
+    const p=schedule.get(date),r=byDate.get(date),pb=p?.blocks.find(b=>b.id===exerciseId),rb=r?.dose.blocks.find(b=>b.id===exerciseId);
+    if(r&&(r.readiness==='R'||r.readiness==='ill'||r.dose.actualDose==='hold'||r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason)))break;
+    if(!pb&&!rb)continue;
+    if(!pb||!same(pb)||pb.loadingIntent!==target.loadingIntent||target.loadingIntent&&p.kind!==selected.kind)break;
+    if(!r){if(interruption||p.phase==='recovery'||signature(pb)!==signature(target))break;interruption='missed';continue;}
+    if(!rb||!samePlan(r)||r.id!==p.id||r.dose.phase!==p.phase||r.dose.kind!==p.kind||!same(rb)||rb.loadingIntent!==target.loadingIntent||r.status!=='completed'||rb.effort?.method!=='rir'||!Array.isArray(rb.reps))break;
+    const actual=rows(r);if(actual.length!==rb.sets||actual.some((x,i)=>x.index!==i||!x.completed||!Number.isFinite(x.weight)||x.weight<=0||x.weight!==actual[0].weight||!Number.isInteger(x.reps)||x.reps<rb.reps[0]||!Number.isFinite(x.rir)||x.rir<rb.effort.min))break;
+    if(r.readiness==='Y'&&r.dose.actualDose==='reduced'){
+     if(interruption||p.phase==='recovery'||signature(pb)!==signature(target))break;interruption='amber';continue;
+    }
+    if(r.readiness!=='G'||r.dose.actualDose!=='normal'||signature(pb)!==signature(rb))break;
+    if(p.phase==='recovery'){recovery=true;continue;}
+    if(signature(rb)!==signature(target)){newer.push(actual);continue;}
+    const kg=actual[0].weight,reps=Math.min(target.reps[1],...actual.map(x=>x.reps));
+    if(recovery&&interruption&&reps>=target.reps[0]&&!newer.some(q=>q[0].weight>kg&&Math.min(...q.map(x=>x.reps))>=target.reps[0]||q[0].weight===kg&&Math.min(target.reps[1],...q.map(x=>x.reps))>reps))return {suggestion:{kind:'repeat-recovery-interruption',kg,targetReps:reps},reason:null,benchmarkDate:r.date};
+    break;
+   }
+  }
   return {suggestion:null,reason};
  }
  const suggestion=suggestProgress(targetBlock,rows(last),{readiness,increment,fixedLoad,previousHistory:earlier?rows(earlier):null});
+ // Prefer a proven newer compatible dose to a stale same-size benchmark
+ // only if it prevents stepping back. Do not override a hold/reduction.
+ if(suggestion&&['reps','repeat-top','fixed-repeat','fixed-review','confirm-step','review-step'].includes(suggestion.kind)){
+   const newer=compatibleVisit();
+   if(newer&&newer.benchmarkDate>last.date&&newer.suggestion.kg>suggestion.kg)return newer;
+ }
  return {suggestion,reason:suggestion?null:'unconfirmed-sets',benchmarkDate:last.date};
 }
 // Numeric progression API retains its fail-closed contract, including

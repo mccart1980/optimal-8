@@ -1,6 +1,6 @@
 import React from "react";
 import {describe,it,expect,vi,afterEach} from "vitest";
-import {render,screen,cleanup,fireEvent,within,waitFor} from "@testing-library/react";
+import {render,screen,cleanup,fireEvent,within,waitFor,act} from "@testing-library/react";
 import App from "./App.jsx";
 import {createNativeStorage} from "./native-storage.js";
 import {createNativeBackupDevice} from "./native-backup-device.js";
@@ -17,6 +17,7 @@ function fakeVision(direction){
 }
 async function suggest(){
  await screen.findByTestId("physique-vision-panel");
+ await act(async()=>{}); // Flush photo/service initialisation before the consent interaction.
  fireEvent.click(screen.getByLabelText(/I agree to send/));
  // Consent and the real asynchronous hash/vision flow must be ready before the click.
  // Under shared CI load the real crypto promise can outlast the old five-second wait.

@@ -264,6 +264,7 @@ function checkInterruption(ledger,day,date,planned,advice,who){
 // (no more sets, no less rest, no higher rep range, no less reserve); nothing red or symptomatic since; the advice is
 // that weight, for no more reps than were done, inside today's range.
 function checkCalibration(ledger,day,date,planned,advice,who){
+ const compatibleVisit=advice.suggestion.kind==='repeat-visit-size';
  const s=advice.suggestion,id=planned.id,fail=(what,more={})=>bad('changed-prescription starting point: '+what,{who,date,id,benchmark:advice.benchmarkDate,...more});
  const R=recordOn(ledger,advice.benchmarkDate);
  if(!R){fail('no record on the date it is based on');return;}
@@ -276,7 +277,13 @@ function checkCalibration(ledger,day,date,planned,advice,who){
  if(!same([rb.id,rb.variant??null,rb.kind,rb.unilateral??false,rb.unloaded??false,rb.loadingIntent??null],[planned.id,planned.variant??null,planned.kind,planned.unilateral??false,planned.unloaded??false,planned.loadingIntent??null]))fail('not the same exercise in the same role');
  if(planned.loadingIntent&&R.dose.kind!==day.session.kind)fail('a main lift from a different kind of visit');
  if(!cleanSets(R,rb,id))fail('benchmark sets failed, uneven or short of reserve');
- if(!(planned.sets<=rb.sets&&planned.restSeconds>=rb.restSeconds&&planned.reps[0]<=rb.reps[0]&&planned.reps[1]<=rb.reps[1]&&planned.effort?.method==='rir'&&rb.effort?.method==='rir'&&planned.effort.min>=rb.effort.min))fail('today is harder than the benchmark in some respect',{today:[planned.sets,planned.reps,planned.restSeconds,planned.effort],then:[rb.sets,rb.reps,rb.restSeconds,rb.effort]});
+ if(!(planned.sets<=rb.sets&&planned.restSeconds>=rb.restSeconds&&(compatibleVisit||planned.reps[0]<=rb.reps[0]&&planned.reps[1]<=rb.reps[1])&&planned.effort?.method==='rir'&&rb.effort?.method==='rir'&&planned.effort.min>=rb.effort.min))fail('today is harder than the benchmark in some respect',{today:[planned.sets,planned.reps,planned.restSeconds,planned.effort],then:[rb.sets,rb.reps,rb.restSeconds,rb.effort]});
+ if(compatibleVisit){
+  if(!(planned.sets<rb.sets))fail('visit-size target is not a smaller visit');
+  const due=scheduledOn(ledger,R.date,id);
+  if(!due||R.id!==due.session.id||!same(dose(rb),dose(due.block))||!same(R.plan,day.plan)||R.dose.kind!==due.session.kind)fail('visit-size benchmark lacks exact saved calendar or plan lineage');
+  if(rows.some((x,i)=>x.index!==i||!Number.isFinite(x.rir)||x.rir<planned.effort.min)||planned.effort.max<rb.effort.max||planned.progression!==rb.progression||(planned.coarseBridge??false)!==(rb.coarseBridge??false)||(planned.fixedDumbbellBridge??false)!==(rb.fixedDumbbellBridge??false))fail('visit-size benchmark lacks requested reserve or role');
+ }
  if(s.kg!==rows[0]?.weight)fail('weight differs from the benchmark',{from:rows[0]?.weight,to:s.kg});
  if(!(s.targetReps>=planned.reps[0]&&s.targetReps<=planned.reps[1]&&s.targetReps<=Math.min(...rows.map(x=>x.reps))))fail('reps above what was done or outside today\'s range',{target:s.targetReps,done:rows.map(x=>x.reps),range:planned.reps});
  for(let d=addDays(R.date,1);d<date;d=addDays(d,1)){
@@ -286,10 +293,69 @@ function checkCalibration(ledger,day,date,planned,advice,who){
  }
  (T.cycle8??={interruptionRepeats:0,byInterruption:{},belowNewerCleanWorkOnTheSameLift:0,belowSetsFinishedInTheSessionThatWasCutShort:0,extraRep:0,calibrations:0}).calibrations++;
 }
+// Cycle 9 compare-only ladder. No app decision changes. Try one explicitly
+// named pattern at a time against the same RNG draws; never add weight/reps,
+// never overrule an existing suggestion and never cross an unsafe history.
+const C9_PATHS=new Set((process.env.CYCLE9_REPEAT_PATHS||'').split(',').filter(Boolean));
+const C9_SIG=b=>JSON.stringify([dose(b),b.progression,b.coarseBridge??false,b.fixedDumbbellBridge??false]);
+const C9_ROLE=(a,b)=>a&&b&&same([a.id,a.variant??null,a.kind,a.unilateral??false,a.unloaded??false,a.loadingIntent??null],[b.id,b.variant??null,b.kind,b.unilateral??false,b.unloaded??false,b.loadingIntent??null]);
+const C9_BARRIER=r=>barrier(r)||r?.readiness==='ill';
+function compareC9Repeat(ledger,day,date,planned,advice){
+ if(!C9_PATHS.size||advice.suggestion||planned.unloaded||planned.progression!=='double-progression'||planned.effort?.method!=='rir')return advice;
+ const id=planned.id,gaps=[],later=[];let interrupted=0;
+ for(let d=addDays(date,-1);daysBetween(d,date)<=14;d=addDays(d,-1)){
+  const due=scheduledOn(ledger,d,id),r=recordOn(ledger,d),b=r?.dose.blocks.find(x=>x.id===id);
+  if(C9_BARRIER(r))return advice;
+  if(!due&&!b)continue;
+  if(!due||!C9_ROLE(due.block,planned)||!same(due.plan.coachSource??null,day.plan.coachSource??null)||due.plan.id!==day.plan.id||due.plan.version!==day.plan.version||(planned.loadingIntent&&due.session.kind!==day.session.kind))return advice;
+  if(!r){if(++interrupted>1||C9_SIG(due.block)!==C9_SIG(planned)||due.session.phase==='recovery')return advice;gaps.push('missed');continue;}
+  if(!b||!C9_ROLE(b,planned)||!same(r.plan,day.plan)||r.id!==due.session.id||r.dose.phase!==due.session.phase||r.dose.kind!==due.session.kind||!cleanSets(r,b,id))return advice;
+  if(r.status==='completed'&&r.readiness==='Y'&&r.dose.actualDose==='reduced'){
+   if(++interrupted>1||C9_SIG(due.block)!==C9_SIG(planned)||due.session.phase==='recovery')return advice;
+   gaps.push('easier');continue;
+  }
+  if(r.status!=='completed'||r.readiness!=='G'||r.dose.actualDose!=='normal'||C9_SIG(b)!==C9_SIG(due.block))return advice;
+  if(due.session.phase==='recovery'){gaps.push('recovery');continue;}
+  const actual=rowsOf(r,id);
+  if(C9_SIG(b)!==C9_SIG(planned)){gaps.push('otherDose');later.push(actual);continue;}
+  const pattern=['missed','easier','recovery','otherDose'].filter(k=>gaps.includes(k)).join('+');
+  if(!C9_PATHS.has(pattern))return advice;
+  const kg=actual[0].weight,reps=Math.min(planned.reps[1],...actual.map(x=>x.reps));
+  if(actual.some((x,i)=>x.index!==i)||reps<planned.reps[0]||later.some(q=>q[0].weight>kg&&Math.min(...q.map(x=>x.reps))>=planned.reps[0]||q[0].weight===kg&&Math.min(planned.reps[1],...q.map(x=>x.reps))>reps))return advice;
+  return {suggestion:{kind:'compare-cycle9-repeat',kg,targetReps:reps},benchmarkDate:r.date,context:null,pattern};
+ }
+ return advice;
+}
+// Independent verification traverses from the claimed benchmark forwards.
+function checkC9Repeat(ledger,day,date,planned,advice,who){
+ const id=planned.id,s=advice.suggestion,R=recordOn(ledger,advice.benchmarkDate),b=R?.dose.blocks.find(x=>x.id===id),fail=(reason,on)=>bad('Cycle 9 compare repeat: '+reason,{who,id,date,on});
+ if(!R||!b||!same(R.plan,day.plan)||R.status!=='completed'||R.readiness!=='G'||R.dose.actualDose!=='normal'||R.dose.phase==='recovery'||C9_SIG(b)!==C9_SIG(planned)||!cleanSets(R,b,id)||daysBetween(R.date,date)>14){fail('invalid benchmark');return;}
+ const benchmark=scheduledOn(ledger,R.date,id);if(!benchmark||R.id!==benchmark.session.id||R.dose.kind!==benchmark.session.kind||R.dose.phase!==benchmark.session.phase||C9_SIG(b)!==C9_SIG(benchmark.block)||(planned.loadingIntent&&R.dose.kind!==day.session.kind))fail('benchmark not exact saved visit');
+ const observed=rowsOf(R,id);if(s.kg!==observed[0].weight||s.targetReps<planned.reps[0]||s.targetReps>planned.reps[1]||s.targetReps>Math.min(...observed.map(x=>x.reps)))fail('unearned kg or reps');
+ let interruptions=0;const pattern=new Set();
+ for(let d=addDays(R.date,1);d<date;d=addDays(d,1)){
+  const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id),rb=r?.dose.blocks.find(x=>x.id===id);
+  if(C9_BARRIER(r))fail('hazard',d);
+  if(!due&&!rb)continue;
+  if(!due||!C9_ROLE(due.block,planned)||due.plan.id!==day.plan.id||due.plan.version!==day.plan.version||!same(due.plan.coachSource??null,day.plan.coachSource??null)||(planned.loadingIntent&&due.session.kind!==day.session.kind)){fail('lineage or changed role',d);continue;}
+  if(!r){interruptions++;pattern.add('missed');if(C9_SIG(due.block)!==C9_SIG(planned)||due.session.phase==='recovery')fail('missing nonmatching exposure',d);continue;}
+  if(!rb||!same(r.plan,day.plan)||r.id!==due.session.id||!cleanSets(r,rb,id)||!C9_ROLE(rb,planned)){fail('unverified intervening work',d);continue;}
+  if(r.readiness==='Y'&&r.dose.actualDose==='reduced'&&r.status==='completed'){interruptions++;pattern.add('easier');if(C9_SIG(due.block)!==C9_SIG(planned)||due.session.phase==='recovery')fail('easier nonmatching exposure',d);continue;}
+  if(r.status!=='completed'||r.readiness!=='G'||r.dose.actualDose!=='normal'||r.dose.phase!==due.session.phase||r.dose.kind!==due.session.kind||C9_SIG(rb)!==C9_SIG(due.block)){fail('intervening exposure not clean normal',d);continue;}
+  if(due.session.phase==='recovery'){pattern.add('recovery');continue;}
+  if(C9_SIG(rb)===C9_SIG(planned)){fail('newer benchmark exists',d);continue;}
+  pattern.add('otherDose');const a=rowsOf(r,id),n=Math.min(...a.map(x=>x.reps));if(a[0].weight>s.kg&&n>=planned.reps[0]||a[0].weight===s.kg&&Math.min(planned.reps[1],n)>s.targetReps)fail('newer work ahead',d);
+ }
+ const key=['missed','easier','recovery','otherDose'].filter(k=>pattern.has(k)).join('+');
+ const production=s.kind==='repeat-recovery-interruption';
+ if(production?(interruptions!==1||!['missed+recovery','easier+recovery','missed+recovery+otherDose','easier+recovery+otherDose'].includes(key)):(interruptions>1||!C9_PATHS.has(key)||key!==advice.pattern))fail('unapproved pattern');
+ const tally=production?(T.cycle9Actual??={patterns:{},count:0}):(T.cycle9Compare??={patterns:{},count:0});tally.count++;tally.patterns[key]=(tally.patterns[key]||0)+1;
+}
 function check(ledger,day,date,planned,readiness,advice,who){
  const s=advice.suggestion,id=planned.id;T.checksMade++;
  if(readiness!=='G')bad('advice on an amber or red day',{who,date,id,kind:s.kind});
  if(day.session.phase==='recovery')bad('advice in a recovery week',{who,date,id,kind:s.kind});
+ if(['compare-cycle9-repeat','repeat-recovery-interruption'].includes(s.kind)){checkC9Repeat(ledger,day,date,planned,advice,who);return;}
  if(s.kind==='repeat-boundary'){checkRepeat(ledger,day,date,planned,advice,who);return;}
  // 'boundary-rep' is the app's own rule from ChatGPT's b6dabf1 (strict T4); the two compare- kinds are this script's adapters.
  if(s.kind==='boundary-rep'||s.kind==='compare-boundary-rep'||s.kind==='compare-boundary-increase'){
@@ -316,7 +382,7 @@ function check(ledger,day,date,planned,readiness,advice,who){
   return;
  }
  if(s.kind==='repeat-interruption'||s.kind==='compare-missed-rep'){checkInterruption(ledger,day,date,planned,advice,who);return;}
- if(s.kind==='repeat-calibration'){checkCalibration(ledger,day,date,planned,advice,who);return;}
+ if(['repeat-calibration','repeat-visit-size'].includes(s.kind)){checkCalibration(ledger,day,date,planned,advice,who);return;}
  const R=Object.values(ledger.sessions).find(r=>r.date===advice.benchmarkDate);
  if(!R){bad('no record on the date the advice is based on',{who,date,id,kind:s.kind,benchmark:advice.benchmarkDate});return;}
  const rb=R.dose.blocks.find(b=>b.id===id),rows=rowsOf(R,id);
@@ -383,7 +449,10 @@ function run(raw,seed,who){
  // fifty, stops one session in a hundred, does what the app says nine times in ten and otherwise repeats last time,
  // logs every set at one weight, never fails a set, and always leaves at least the reserve asked for. No plan change.
  // The hostile athlete's draws are still taken first, so the default run is unchanged by this option existing.
- const persona=ORDINARY?{skip:0.1,amber:0.1,red:0.02,stop:0.01,obey:0.9,sloppy:0,strong:2,changePlan:-1,fixed:false,steady:true}:persona0;
+ const short=process.env.CYCLE9_SHORT_PANEL==='1',fixedCase=short&&who.startsWith('dumbbells and bench')&&seed%3===0;
+ const persona=ORDINARY?{skip:0.1,amber:0.1,red:0.02,stop:0.01,obey:0.9,sloppy:0,strong:2,changePlan:-1,fixed:fixedCase,steady:true}:persona0;
+ const whoParts=who.split(' / '),cohortKeys=short?[['kit',whoParts[0]],['combat',whoParts[1]],['calendar',whoParts[2]],['goal',raw.priority],['experience',raw.experience],['minutes',String(raw.minutes)],['load',persona.fixed?'fixed':'adjustable'],['intersection',whoParts[0]+' / '+whoParts[1]+' / '+raw.minutes+' / '+raw.experience]]:[];
+ const cohorts=cohortKeys.map(([axis,key])=>{const g=((T.cycle9Cohorts??={})[axis]??={})[key]??={profiles:0,eligible:0,numeric:0,silent:{},kinds:{},lifts:0,heavier:0,lighter:0,kg:0,mainLeg:0,mainLegKg:0};g.profiles++;return g;});
  let ledger=L.appendAdaptivePlan(L.emptyAdaptiveLedger(),raw,{today:raw.start,confirmed:true}),version=1;const last={},first={};T.runs++;
  const week0=ledger.plans[0].weeks.find(w=>w.phase!=='recovery'),timesAWeek=id=>week0.sessions.filter(x=>x.blocks.some(b=>b.id===id)).length<=1?'once a week':'twice or more';
  for(let n=0;n<84;n++){
@@ -405,10 +474,12 @@ function run(raw,seed,who){
    let advice=null;
    if(planned){T.liftExposures++;
     advice=OLD?{suggestion:L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2)}),context:null}:stepAcrossRecoveryWeek(l,day,date,planned,extraRepAfterMiss(l,day,date,planned,L.adaptiveProgressionAdvice(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed})),persona.fixed?null:(last[b.id]?.w>=40?2.5:2));
+    if(!OLD&&readiness==='G'&&day.session.phase!=='recovery')advice=compareC9Repeat(l,day,date,planned,advice);
     const numeric=L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed});
     if(!OLD&&!same(numeric,advice.suggestion)&&!String(advice.suggestion?.kind).startsWith('compare-'))bad('the two advice functions disagree',{who,date,id:b.id});
     const elig=readiness==='G'&&day.session.phase!=='recovery'&&planned.progression==='double-progression'&&loaded&&same(dose(b),dose(planned));
     if(elig){T.eligibleLiftSessions++;
+     for(const g of cohorts){g.eligible++;if(advice.suggestion){if(advice.suggestion.kg>0||advice.suggestion.targetReps)g.numeric++;g.kinds[advice.suggestion.kind]=(g.kinds[advice.suggestion.kind]||0)+1;}else{const k=advice.context||'first-record';g.silent[k]=(g.silent[k]||0)+1;}}
      {const F=T.adviceBy.timesAWeek[timesAWeek(b.id)]??={eligible:0,withANumber:0,kinds:{},silent:{}};F.eligible++;if(advice.suggestion){if(advice.suggestion.kg>0||advice.suggestion.targetReps)F.withANumber++;F.kinds[advice.suggestion.kind]=(F.kinds[advice.suggestion.kind]||0)+1;}else{const why=advice.context||'first-record or no reason';F.silent[why]=(F.silent[why]||0)+1;}}
      if(advice.suggestion){const kk=advice.suggestion.kg>0||advice.suggestion.targetReps?'number':'words only';T.eligibleWithANumber+=kk==='number'?1:0;T.eligibleKinds[advice.suggestion.kind]=(T.eligibleKinds[advice.suggestion.kind]||0)+1;}
      else{const why=advice.context||(Object.values(l.sessions).some(r=>r.date<date&&r.dose.blocks.some(x=>x.id===b.id))?'(silent, no reason given)':'first-record');T.eligibleSilentByReason[why]=(T.eligibleSilentByReason[why]||0)+1;
@@ -463,16 +534,25 @@ function run(raw,seed,who){
  }
  const O=T.outcome;
  for(const id of Object.keys(first)){const d=last[id].w-first[id];O.lifts++;O.kg+=d;O.pctSum+=d/first[id];if(d>0)O.heavier++;if(d<0)O.lighter++;
+  for(const g of cohorts){g.lifts++;g.kg+=d;if(d>0)g.heavier++;if(d<0)g.lighter++;if(['back-squat','trap-deadlift','goblet','db-rdl','rear-foot-split'].includes(id)){g.mainLeg++;g.mainLegKg+=d;}}
   for(const [dim,key] of [['kit',who.split(' / ')[0]],['gymDays',raw.days.length+' gym days'],['timesAWeek',timesAWeek(id)]]){const B=T.outcomeBy[dim][key]??={lifts:0,heavier:0,kg:0};B.lifts++;B.kg+=d;if(d>0)B.heavier++;}
   const L=T.outcomeByLift[id]??={lifts:0,heavier:0,kg:0};L.lifts++;L.kg+=d;if(d>0)L.heavier++;
   if(['back-squat','trap-deadlift','goblet','db-rdl','rear-foot-split'].includes(id)){O.mainLeg++;O.mainLegKg+=d;O.mainLegPctSum+=d/first[id];if(d>0)O.mainLegHeavier++;if(d<0)O.mainLegLighter++;}}
 }
 let n=0;
+const SHORT_PANEL=process.env.CYCLE9_SHORT_PANEL==='1';
+if(SHORT_PANEL){
+ const regimes=[['no combat',{},{}],['two hard + moderate',{tue:'hard',thu:'hard',sat:'moderate'},{tue:90,thu:90,sat:60}],['three hard',{mon:'hard',wed:'hard',fri:'hard'},{mon:90,wed:90,fri:90}],['three hard alt',{tue:'hard',thu:'hard',sat:'hard'},{tue:90,thu:90,sat:90}]];
+ for(const [kit,equipment] of Object.entries(kits))for(const [label,combat,combatMinutes] of regimes)for(const days of [['mon','wed'],['tue','fri'],['mon','sat']])for(const priority of ['balanced','strength','power','engine','physique'])for(const experience of ['some','experienced'])for(const minutes of [30,45,60])for(const seed of [1,2,3]){
+  n++;run({id:'short-'+n,version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority,experience,equipment,combat,combatMinutes},n*7919+seed+SEED_OFFSET,[kit,label,days.join('+'),priority,experience,minutes,'seed '+seed].join(' / '));
+ }
+}else{
 for(const [kit,equipment] of Object.entries(kits))for(const [combat,combatMinutes] of combats)for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90])for(const seed of [1,2,3]){
  n++;run({id:'hostile-'+n,version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority,experience,equipment,combat,combatMinutes},n*7919+seed+SEED_OFFSET,[kit,Object.keys(combat).length+' combat days',days.join('+'),priority,experience,minutes,'seed '+seed].join(' / '));
 }
 for(const [kit,equipment] of Object.entries(kits))for(const days of [['mon','thu'],['mon','wed','sat']])for(const minutes of [30,45,60])for(const seed of [1,2,3,4]){
  n++;run({id:'hostile-'+n,version:1,start:'2026-12-28',age:30,physiqueFocus:[],days,minutes,priority:'balanced',experience:'new',equipment,combat:{},combatMinutes:{}},n*7919+seed+SEED_OFFSET,[kit,'new to training',days.join('+'),minutes,'seed '+seed].join(' / '));
+}
 }
 if(TRACE)writeFileSync(process.env.TRACE_FILE,TRACE.join('\n')+'\n');
 const git=(...a)=>{try{return execFileSync('git',['-C',repo,...a],{encoding:'utf8'}).trim();}catch{return null;}};
@@ -484,7 +564,7 @@ const summary={athlete:ORDINARY?'ordinary (--ordinary)':'hostile (default)',elig
  loadIncreasesAskedFor:(K.increase||0)+(K['trial-increase']||0),liftsEndingHeavierPct:pct(O.heavier,O.lifts),liftsEndingLighter:O.lighter,totalKgGained:Math.round(O.kg),
  mainLegLiftsEndingHeavierPct:pct(O.mainLegHeavier,O.mainLeg),mainLegKgGained:Math.round(O.mainLegKg),
  silentButAPlainRepeatWasPossiblePct:pct(T.plainRepeatPossible,T.eligibleLiftSessions),withANumberIfThoseWereOfferedPct:pct(T.eligibleWithANumber+T.plainRepeatPossible,T.eligibleLiftSessions)};
-const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,
+const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),cycle9RepeatPaths:[...C9_PATHS],cycle9ShortPanel:SHORT_PANEL,compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,
  safetyRulesApplied:OLD?'no: this tree is from before Cycle 7 and has no adaptiveProgressionAdvice, so it is measured only':'yes',totalViolations:Object.values(T.violations).reduce((a,b)=>a+b,0),summary,...T};
 if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
 console.log(JSON.stringify({...result,examples:result.examples.slice(0,4),silentExamples:result.silentExamples.slice(0,4),missedRepeatExamples:result.missedRepeatExamples.slice(0,4)},null,1));

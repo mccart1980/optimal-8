@@ -1,0 +1,58 @@
+name: Cycle 9 progression exact audit
+on:
+  push:
+    branches: ['fighter-cycle9-progression']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        lane: [ordinary-0,ordinary-100000,ordinary-200000,ordinary-300000,ordinary-400000,ordinary-500000,ordinary-600000,ordinary-700000,hostile,ideal,short,plan-matrix]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run independent exact evidence lane
+        env:
+          LANE: ${{ matrix.lane }}
+          BASE: 2d5f0bfd082484f31899284ff85e61d172be57a0
+          ALIGN_DRAWS: '1'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          E="$RUNNER_TEMP/cycle9-evidence"
+          mkdir -p "$E"
+          git rev-parse HEAD > "$E/source.txt"
+          case "$LANE" in
+            ordinary-*)
+              SEED_OFFSET="${LANE#ordinary-}" node scripts/audit-cycle7-claude-progression-safety.mjs "$E/$LANE.json" --ordinary > /tmp/audit.log;;
+            hostile)
+              node scripts/audit-cycle7-claude-progression-safety.mjs "$E/hostile.json" >/tmp/audit.log;;
+            ideal)
+              node scripts/audit-cycle7-claude-progression-continuity.mjs "$E/ideal.json" >/tmp/audit.log;;
+            short)
+              git worktree add --detach /tmp/cycle8-base "$BASE"
+              git -C /tmp/cycle8-base rev-parse HEAD > "$E/baseline.txt"
+              CYCLE9_SHORT_PANEL=1 ENGINE_ROOT=/tmp/cycle8-base node scripts/audit-cycle7-claude-progression-safety.mjs "$E/short-base.json" --ordinary >/tmp/short-base.log
+              CYCLE9_SHORT_PANEL=1 node scripts/audit-cycle7-claude-progression-safety.mjs "$E/short.json" --ordinary >/tmp/audit.log;;
+            plan-matrix)
+              node scripts/audit-cycle4-engine.mjs --baseline-ref "$BASE" --out "$E/plan-matrix.json" >/tmp/audit.log;;
+          esac
+          # A failed independent counter must fail its job rather than merely
+          # recording an artifact. Keep artifacts on failure for diagnosis.
+          node --input-type=module -e 'import fs from "node:fs"; const dir=process.argv[1]; for(const x of fs.readdirSync(dir).filter(x=>x.endsWith(".json"))){const j=JSON.parse(fs.readFileSync(dir+"/"+x,"utf8")); if(typeof j.totalViolations==="number" && j.totalViolations!==0)throw Error(x+" has "+j.totalViolations+" violations"); if(j.errors&&(Object.values(j.errors).some(n=>n!==0)||j.ruleB?.invalid!==0||j.loadedSetLoss?.profiles!==0||j.worktreeDirty))throw Error("Matrix safety or source gate failed");}' "$E" 
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cycle9-${{ matrix.lane }}
+          path: ${{ runner.temp }}/cycle9-evidence/
+          if-no-files-found: error
+          retention-days: 7

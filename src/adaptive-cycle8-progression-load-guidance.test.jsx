@@ -6,7 +6,7 @@ import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,
 afterEach(cleanup);
 const start='2026-12-28',equipment=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
 const fresh=()=>appendAdaptivePlan(emptyAdaptiveLedger(),{id:'cycle8-ui',version:1,start,age:30,days:['mon','wed','sat'],minutes:60,priority:'balanced',experience:'some',equipment,combat:{}},{today:start,confirmed:true});
-const record=(l,date,benchKg=50)=>{let out=beginAdaptiveSession(l,date,{today:date,readiness:'G',cleared:true});const s=adaptiveDay(out,date).session;for(const b of s.blocks){if(b.intervals){for(let i=0;i<b.intervals.count;i++)out=logAdaptiveInterval(out,s.id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true});}else if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,s.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:b.id==='bench'?benchKg:20,reps:b.reps?.[0]??null,rir:b.effort?.method==='rir'?b.effort.min+2:null,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else out=logAdaptiveBlock(out,s.id,{exerciseId:b.id,seconds:60,completed:true});}return completeAdaptiveSession(out,s.id);};
+const record=(l,date,benchKg=50,weightedId='bench')=>{let out=beginAdaptiveSession(l,date,{today:date,readiness:'G',cleared:true});const s=adaptiveDay(out,date).session;for(const b of s.blocks){if(b.intervals){for(let i=0;i<b.intervals.count;i++)out=logAdaptiveInterval(out,s.id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true});}else if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,s.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:b.id===weightedId?benchKg:20,reps:b.reps?.[0]??null,rir:b.effort?.method==='rir'?b.effort.min+2:null,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else out=logAdaptiveBlock(out,s.id,{exerciseId:b.id,seconds:60,completed:true});}return completeAdaptiveSession(out,s.id);};
 const mount=async(l,today)=>{const started=beginAdaptiveSession(l,today,{today,readiness:'G',cleared:true}),s=adaptiveDay(started,today).session;render(<AdaptiveWorkoutPanel ledger={started} session={s} athleteGate={{cleared:true,level:'G'}} today={today} onChange={vi.fn(async()=>{})} onClose={()=>{}}/>);fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));await screen.findByRole('status');return started;};
 it('first-ever workout provides a practical nonnumeric ramp cue; no invented starting kg',async()=>{
  await mount(fresh(),start);const guidance=screen.getAllByLabelText('Starting load guidance');expect(guidance.some(x=>/Warm up, then increase only in small steps/.test(x.textContent))).toBe(true);expect(screen.queryByText(/Suggested starting load:/)).toBeNull();
@@ -59,4 +59,18 @@ it('shows an optional same-weight extra rep after the completed scheduled recove
  expect(card).toBeTruthy();
  expect(within(card).getByText(/Only try the extra rep if you still have today’s prescribed reserve and clean form/i)).toBeTruthy();
  expect(within(card).queryByText(/Suggested starting load:/)).toBeNull();
+});
+
+it('shows the proven newer load for a compatible smaller visit, with no automatic increase',async()=>{
+ let l=fresh(),sessions=l.plans[0].weeks.slice(0,2).flatMap(w=>w.sessions).filter(s=>s.blocks.some(b=>b.id==='bench'));
+ const [old,newer,today]=sessions;
+ const prior=newer.blocks.find(b=>b.id==='bench'),current=today.blocks.find(b=>b.id==='bench');
+ prior.sets=current.sets+1;prior.reps=[current.reps[0],current.reps[1]];prior.restSeconds=current.restSeconds;
+ for(const v of [old,newer,today]){const b=v.blocks.find(x=>x.id==='bench');b.id='flat-db';b.library='Flat dumbbell bench press';b.variant='Flat dumbbell bench press';}
+ l=record(l,old.date,50,'flat-db');l=record(l,newer.date,52.5,'flat-db');
+ await mount(l,today.date);
+ const bench=screen.getAllByLabelText('Previous exercise record').find(el=>/52.5 kg/.test(el.textContent));
+ expect(bench).toBeDefined();
+ expect(within(bench).getByText(/repeat 52.5 kg for up to .*No increase today/i)).toBeTruthy();
+ expect(within(bench).queryByText(/Suggested starting load:/)).toBeNull();
 });
