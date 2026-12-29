@@ -125,11 +125,11 @@ export function alternativeGymDay(raw,baseline,{targets='clear',exclude=[],losse
 // plan that passed every one of them. Returns null otherwise.
 // ================================================================
 export function liftAfterHardDayOffer(raw,baseline){
- if(!offerable(raw,baseline)||baseline.profile.liftAfterHardDay||hardDays(baseline.profile).length!==3)return null;
+ if(!offerable(raw,baseline)||baseline.liftAfterHardDay||hardDays(baseline.profile).length!==3)return null;
  const {liftAfterHardDay,...choices}=raw;
  let next;try{next=createAdaptivePrescription({...choices,liftAfterHardDay:true});}catch{return null;}
  // The builder kept the app's own week: there is no day to move to, or a check failed.
- if(next.profile.liftAfterHardDay!==true)return null;
+ if(next.liftAfterHardDay!==true)return null;
  const effects=liftMoveEffects(baseline,next);
  return effects?{...effects,liftAfterHardDay:true}:null;
 }

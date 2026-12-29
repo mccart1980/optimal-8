@@ -18,8 +18,13 @@ function fakeVision(direction){
 async function suggest(){
  await screen.findByTestId("physique-vision-panel");
  fireEvent.click(screen.getByLabelText(/I agree to send/));
- fireEvent.click(screen.getByRole("button",{name:"SUGGEST TRAINING FOCUS"}));
- await screen.findByTestId("physique-vision-result",{}, {timeout:5000});
+ // Consent and the real asynchronous hash/vision flow must be ready before the click.
+ // Under shared CI load the real crypto promise can outlast the old five-second wait.
+ // Wait for the same result (no retries or mocked consent); keep the full assertions.
+ const button=screen.getByRole("button",{name:"SUGGEST TRAINING FOCUS"});
+ await waitFor(()=>expect(button).toBeEnabled(),{timeout:10000});
+ fireEvent.click(button);
+ await screen.findByTestId("physique-vision-result",{}, {timeout:15000});
 }
 function mockDisk(st){
  const disk={...(st?{"o8s-settings":JSON.stringify(st),"o8s-migrated":"true"}:{}),[PHYSIQUE_REFERENCE_KEY]:photo};

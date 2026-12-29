@@ -792,7 +792,7 @@ export function dayChangeEffects(baseline,next){
 }
 
 // ================================================================
-// THREE OR MORE HARD COMBAT DAYS: LIFT THE DAY AFTER THE LAST ONE
+// EXACTLY THREE HARD COMBAT DAYS: LIFT ON A DAY AFTER ONE, NOT BETWEEN TWO
 // (Cycle 8, approved by the owner on 29 December 2026 as an OFFER the
 // athlete accepts, never an automatic move.)
 //
@@ -935,6 +935,9 @@ function buildAdaptivePrescription(raw){
 // authority. The programme is built both ways and the two are compared week by week (liftMoveEffects). If any check
 // fails, or there is nothing to move, the athlete gets exactly the programme the app builds without it, and that
 // programme carries no trace of the request.
+// A moved programme is marked on the plan itself, plan.liftAfterHardDay: true. Its profile is exactly the profile of the
+// programme without the swap, so a build that has never heard of the swap still opens the saved record and shows the
+// week as it was saved.
 const DAY_NAME={mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'};
 export function createAdaptivePrescription(raw){
  if(raw?.liftAfterHardDay!==true)return buildAdaptivePrescription(raw);
@@ -945,6 +948,7 @@ export function createAdaptivePrescription(raw){
  let moved,effects;try{moved=buildAdaptivePrescription(raw);effects=liftMoveEffects(own,moved);}catch{return own;}
  if(!effects)return own;
  moved.warnings.push('As you chose, your lifting is on '+DAY_NAME[effects.to]+', after hard combat on '+DAY_NAME[WEEKDAYS[(WEEKDAYS.indexOf(effects.to)+6)%7]]+', and '+DAY_NAME[effects.from]+' between two hard days is your easy visit. Your gym days, time and planned work are the same. Your actual workout still depends on your readiness.');
+ moved.liftAfterHardDay=true;
  return moved;
 }
 // Recommendation only, from actual same-lift previous records. Never make

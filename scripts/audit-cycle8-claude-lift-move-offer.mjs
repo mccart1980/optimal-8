@@ -22,6 +22,8 @@
 //   11. the numbers the offer states are the numbers measured here
 //   12. every visit of the moved programme also builds as a normal (green), easier (amber) and recovery (red) session:
 //       inside its time, the easier one with no explosive or interval work and no more sets than the normal one
+//   13. the moved programme's profile is exactly the profile of the programme without the swap, so a build that has
+//       never heard of the swap still opens the saved record
 //
 //   node scripts/audit-cycle8-claude-lift-move-offer.mjs [out.json]
 import {pathToFileURL} from 'node:url';
@@ -44,7 +46,7 @@ const tally=(w,key)=>{const o={};for(const b of w.sessions.flatMap(s=>s.blocks))
 const loadedSet=b=>['strength','accessory'].includes(b.kind)&&!b.unloaded&&!NOLOAD.includes(b.id);
 const triples=[];for(let a=0;a<7;a++)for(let b=a+1;b<7;b++)for(let c=b+1;c<7;c++)triples.push([WEEKDAYS[a],WEEKDAYS[b],WEEKDAYS[c]]);
 const quads=[['mon','wed','fri','sat'],['mon','wed','fri','sun'],['tue','wed','fri','sun'],['mon','tue','thu','sat'],['wed','fri','sat','sun'],['mon','wed','thu','sat']];
-const T={athletes:0,failedToBuild:0,offers:0,noOffer:0,byGroup:{},checks:{noOfferButTheBuilderMoved:0,offeredToSomeoneNotEligible:0,gymDaysTimeOrCombatChanged:0,originalAltered:0,notOneVisitMoved:0,movedToADayThatIsNotAfterAHardDayWithAFreeDayAfter:0,movedFromADayThatIsNotBetweenTwoHardDays:0,visitOverItsTime:0,exerciseLowerInAWeek:0,exerciseGone:0,groupLowerInAWeek:0,extraHardVisit:0,easyVisitsChanged:0,lowStressDayLost:0,explosiveNextToAHardDay:0,heavyLowRepBlock:0,moreTrainingVisitsOnConsecutiveDays:0,moreTrainingVisitsTheDayBeforeAHardDay:0,moreTrainingVisitsBetweenTwoHardDays:0,moreLoadedSetsTheDayBeforeAHardDay:0,moreLoadedSetsBetweenTwoHardDays:0,normalWeekWithoutFewerLoadedSetsBetweenTwoHardDays:0,statedNumbersWrong:0,builderAndOfferDisagree:0,greenVersionWrong:0,easierVersionFailsToBuild:0,easierVersionOverTime:0,easierVersionKeepsExplosiveOrIntervals:0,easierVersionAsksForMoreSets:0,recoveryVersionFailsOrOverTime:0},
+const T={athletes:0,failedToBuild:0,offers:0,noOffer:0,byGroup:{},checks:{noOfferButTheBuilderMoved:0,offeredToSomeoneNotEligible:0,gymDaysTimeOrCombatChanged:0,originalAltered:0,notOneVisitMoved:0,movedToADayThatIsNotAfterAHardDayWithAFreeDayAfter:0,movedFromADayThatIsNotBetweenTwoHardDays:0,visitOverItsTime:0,exerciseLowerInAWeek:0,exerciseGone:0,groupLowerInAWeek:0,extraHardVisit:0,easyVisitsChanged:0,lowStressDayLost:0,explosiveNextToAHardDay:0,heavyLowRepBlock:0,moreTrainingVisitsOnConsecutiveDays:0,moreTrainingVisitsTheDayBeforeAHardDay:0,moreTrainingVisitsBetweenTwoHardDays:0,moreLoadedSetsTheDayBeforeAHardDay:0,moreLoadedSetsBetweenTwoHardDays:0,normalWeekWithoutFewerLoadedSetsBetweenTwoHardDays:0,statedNumbersWrong:0,builderAndOfferDisagree:0,movedPlanHasAProfileAnOlderBuildDoesNotKnow:0,greenVersionWrong:0,easierVersionFailsToBuild:0,easierVersionOverTime:0,easierVersionKeepsExplosiveOrIntervals:0,easierVersionAsksForMoreSets:0,recoveryVersionFailsOrOverTime:0},
  measured:{weeks:0,visits:0,easierVersionsBuilt:0,loadedSetsBetweenTwoHardDaysPerNormalWeek:{theApp:0,moved:0},loadedSetsTheDayBeforeAHardDayPerNormalWeek:{theApp:0,moved:0},loadedSetsAfterHardWithNoHardNextDayPerNormalWeek:{theApp:0,moved:0},normalWeeks:0},examples:[],noOfferReasons:{}};
 const bump=(dim,key,offered)=>{const g=(T.byGroup[dim]??={})[key]??={athletes:0,offers:0};g.athletes++;if(offered)g.offers++;};
 function audit(raw,tags){
@@ -60,7 +62,9 @@ function audit(raw,tags){
   const why=raw.age>=65?'65 or older':raw.experience==='new'?'new to training':hard.length!==3?'not exactly three hard days':!raw.days.some(target)?'no gym day after a hard day with a free day after it':!raw.days.some(between)?'no gym day between two hard days':'the move would not be clean, or a check failed';
   T.noOfferReasons[why]=(T.noOfferReasons[why]||0)+1;return;}
  T.offers++;
- if(moved.profile.liftAfterHardDay!==true)C.builderAndOfferDisagree++;
+ // The choice is recorded on the plan itself. (Trees up to 859a3ee kept it in the profile, which an older build refuses.)
+ if((moved.liftAfterHardDay??moved.profile.liftAfterHardDay)!==true)C.builderAndOfferDisagree++;
+ if(JSON.stringify(moved.profile)!==JSON.stringify(base.profile))C.movedPlanHasAProfileAnOlderBuildDoesNotKnow++;
  if(raw.age>=65||raw.experience==='new'||hard.length!==3)C.offeredToSomeoneNotEligible++;
  const p=base.profile,q=moved.profile;
  if(p.days.join()!==q.days.join()||p.days.some(d=>p.minutes[d]!==q.minutes[d])||WEEKDAYS.some(d=>p.combat[d]!==q.combat[d])||base.weeks.length!==moved.weeks.length)C.gymDaysTimeOrCombatChanged++;

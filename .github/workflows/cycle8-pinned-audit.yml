@@ -12,15 +12,15 @@ jobs:
       fail-fast: false
       max-parallel: 8
       matrix:
-        lane: [matrix, hostile, weekly, calendar-offer, gym-offer, ideal, ordinary-0, ordinary-100000, ordinary-200000, ordinary-300000, ordinary-400000, ordinary-500000, ordinary-600000, ordinary-700000]
+        lane: [matrix, hostile, weekly, calendar-offer, gym-offer, ideal, compatibility, ordinary-0, ordinary-100000, ordinary-200000, ordinary-300000, ordinary-400000, ordinary-500000, ordinary-600000, ordinary-700000]
     env:
-      TARGET: '4e2c27674ca77fbb071c071808d47c238e5e0b42'
+      TARGET: '2d5f0bfd082484f31899284ff85e61d172be57a0'
       BASE: '90f2062660863e7717c9dcfbc84f0157febc6822'
       LANE: ${{ matrix.lane }}
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: '4e2c27674ca77fbb071c071808d47c238e5e0b42'
+          ref: '2d5f0bfd082484f31899284ff85e61d172be57a0'
           persist-credentials: false
           fetch-depth: 1
       - uses: actions/setup-node@v5
@@ -35,7 +35,7 @@ jobs:
           out="$RUNNER_TEMP/evidence"
           printf '%s\n' "$TARGET" > "$out/source.txt"
           case "$LANE" in
-            matrix|weekly|ideal|ordinary-*)
+            matrix|weekly|ideal|compatibility|ordinary-*)
               git fetch --depth=1 origin "$BASE"
               git worktree add --detach "$RUNNER_TEMP/cycle7" "$BASE"
               ;;
@@ -59,6 +59,11 @@ jobs:
             ideal)
               node scripts/audit-cycle7-claude-progression-continuity.mjs "$out/ideal.json"
               ENGINE_ROOT="$RUNNER_TEMP/cycle7" node scripts/audit-cycle7-claude-progression-continuity.mjs "$out/ideal-base.json"
+              ;;
+            compatibility)
+              git fetch --depth=1 origin "$GITHUB_SHA"
+              git show "$GITHUB_SHA:scripts/audit-cycle8-backup-compatibility.mjs" > "$RUNNER_TEMP/compatibility.mjs"
+              ENGINE_ROOT="$GITHUB_WORKSPACE" node "$RUNNER_TEMP/compatibility.mjs" "$RUNNER_TEMP/cycle7" "$out/compatibility.json"
               ;;
             ordinary-*)
               seed="${LANE#ordinary-}"
