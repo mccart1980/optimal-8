@@ -35,6 +35,18 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+        D95000000000000000000013 = {isa = PBXBuildFile; fileRef = D95000000000000000000001; };
+        D95000000000000000000014 = {isa = PBXBuildFile; fileRef = D95000000000000000000002; };
+        D95000000000000000000015 = {isa = PBXBuildFile; fileRef = D95000000000000000000003; };
+        D95000000000000000000016 = {isa = PBXBuildFile; fileRef = D95000000000000000000002; };
+        D95000000000000000000017 = {isa = PBXBuildFile; fileRef = D95000000000000000000003; };
+        D95000000000000000000018 = {isa = PBXBuildFile; fileRef = D95000000000000000000004; };
+        D95000000000000000000019 = {isa = PBXBuildFile; fileRef = D95000000000000000000005; };
+        D95000000000000000000020 = {isa = PBXBuildFile; fileRef = D95000000000000000000006; };
+        D95000000000000000000021 = {isa = PBXBuildFile; fileRef = D95000000000000000000007; };
+        D95000000000000000000022 = {isa = PBXBuildFile; fileRef = D95000000000000000000010; };
+        D95000000000000000000023 = {isa = PBXBuildFile; fileRef = D95000000000000000000011; };
+        D95000000000000000000024 = {isa = PBXBuildFile; fileRef = D95000000000000000000012; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -69,6 +81,18 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000001 /* FighterWatchBridgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App/FighterWatchBridgePlugin.swift"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000002 /* FighterWatchPacket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shared/FighterWatchPacket.swift"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000003 /* FighterWristTrial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shared/FighterWristTrial.swift"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000004 /* FighterWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FighterWatch/FighterWatchApp.swift"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000005 /* WatchWorkoutDiagnostic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FighterWatch/WatchWorkoutDiagnostic.swift"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000006 /* WatchHeartRatePacket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FighterWatch/WatchHeartRatePacket.swift"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000007 /* WristMotionReceiptLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FighterWatch/WristMotionReceiptLedger.swift"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "FighterWatch/Info.plist"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000009 /* FighterWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "FighterWatch/FighterWatch.entitlements"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "FighterWatch/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000011 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "FighterWatch/PrivacyInfo.xcprivacy"; sourceTree = SOURCE_ROOT; };
+        D95000000000000000000012 /* FighterWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FighterWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -81,18 +105,22 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
         F30000000000000000000004 /* Widget Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        D95000000000000000000041 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXCopyFilesBuildPhase section */
         F30000000000000000000006 /* Embed App Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (F20000000000000000000012, ); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+        D95000000000000000000044 /* Embed Watch Content */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = "$(CONTENTS_FOLDER_PATH)/Watch"; dstSubfolderSpec = 16; files = (D95000000000000000000024, ); name = "Embed Watch Content"; runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXContainerItemProxy section */
         F30000000000000000000007 = {isa = PBXContainerItemProxy; containerPortal = 504EC2FC1FED79650016851F /* Project object */; proxyType = 1; remoteGlobalIDString = F30000000000000000000002; remoteInfo = TimerWidget; };
+        D95000000000000000000045 = {isa = PBXContainerItemProxy; containerPortal = 504EC2FC1FED79650016851F; proxyType = 1; remoteGlobalIDString = D95000000000000000000040; remoteInfo = FighterWatch; };
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXTargetDependency section */
         F30000000000000000000008 = {isa = PBXTargetDependency; target = F30000000000000000000002; targetProxy = F30000000000000000000007; };
+        D95000000000000000000046 = {isa = PBXTargetDependency; target = D95000000000000000000040; targetProxy = D95000000000000000000045; };
 /* End PBXTargetDependency section */
 
 /* Begin PBXGroup section */
@@ -102,6 +130,7 @@
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
                 F30000000000000000000001 /* TimerWidget */,
+                D95000000000000000000001, D95000000000000000000002, D95000000000000000000003, D95000000000000000000004, D95000000000000000000005, D95000000000000000000006, D95000000000000000000007, D95000000000000000000008, D95000000000000000000009, D95000000000000000000010, D95000000000000000000011,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -111,6 +140,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
                 F10000000000000000000012 /* TimerWidget.appex */,
+                D95000000000000000000012 /* FighterWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -161,11 +191,13 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
                 F30000000000000000000006 /* Embed App Extensions */,
+                D95000000000000000000044,
 			);
 			buildRules = (
 			);
 			dependencies = (
                 F30000000000000000000008,
+                D95000000000000000000046,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -179,6 +211,7 @@
             isa = PBXNativeTarget; buildConfigurationList = F30000000000000000000009; buildPhases = (F30000000000000000000003, F30000000000000000000004, F30000000000000000000005, );
             buildRules = (); dependencies = (); name = TimerWidget; productName = TimerWidget; productReference = F10000000000000000000012; productType = "com.apple.product-type.app-extension";
         };
+        D95000000000000000000040 /* FighterWatch */ = {isa = PBXNativeTarget; buildConfigurationList = D95000000000000000000047; buildPhases = (D95000000000000000000042, D95000000000000000000041, D95000000000000000000043, ); buildRules = (); dependencies = (); name = FighterWatch; productName = FighterWatch; productReference = D95000000000000000000012; productType = "com.apple.product-type.application"; };
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -213,6 +246,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
                 F30000000000000000000002 /* TimerWidget */,
+                D95000000000000000000040 /* FighterWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -238,6 +272,7 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
         F30000000000000000000005 /* Widget Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        D95000000000000000000043 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (D95000000000000000000022, D95000000000000000000023, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -261,6 +296,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+                D95000000000000000000013, D95000000000000000000014, D95000000000000000000015,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
                 F20000000000000000000015 /* FighterCommercePlugin.swift in Sources */,
                 F20000000000000000000008,
@@ -276,6 +312,7 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
         F30000000000000000000003 /* Widget Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (F20000000000000000000010, F20000000000000000000011, ); runOnlyForDeploymentPostprocessing = 0; };
+        D95000000000000000000042 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D95000000000000000000016, D95000000000000000000017, D95000000000000000000018, D95000000000000000000019, D95000000000000000000020, D95000000000000000000021, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
@@ -471,6 +508,8 @@
 		};
         F30000000000000000000010 /* Widget Debug */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 4; INFOPLIST_FILE = TimerWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.2; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = "$(FIGHTER_WIDGET_BUNDLE_ID)"; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1"; GENERATE_INFOPLIST_FILE = NO;}; name = Debug; };
         F30000000000000000000011 /* Widget Release */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 4; INFOPLIST_FILE = TimerWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.2; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = "$(FIGHTER_WIDGET_BUNDLE_ID)"; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1"; GENERATE_INFOPLIST_FILE = NO;}; name = Release; };
+        D95000000000000000000048 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_ENTITLEMENTS = FighterWatch/FighterWatch.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 4; MARKETING_VERSION = 1.0; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = FighterWatch/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", ); PRODUCT_BUNDLE_IDENTIFIER = "$(FIGHTER_WATCH_BUNDLE_ID)"; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 10.0;}; name = Debug; };
+        D95000000000000000000049 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_ENTITLEMENTS = FighterWatch/FighterWatch.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 4; MARKETING_VERSION = 1.0; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = FighterWatch/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", ); PRODUCT_BUNDLE_IDENTIFIER = "$(FIGHTER_WATCH_BUNDLE_ID)"; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 10.0;}; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -493,6 +532,7 @@
 			defaultConfigurationName = Release;
 		};
         F30000000000000000000009 /* Widget configuration list */ = {isa = XCConfigurationList; buildConfigurations = (F30000000000000000000010, F30000000000000000000011, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+        D95000000000000000000047 = {isa = XCConfigurationList; buildConfigurations = (D95000000000000000000048, D95000000000000000000049, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */

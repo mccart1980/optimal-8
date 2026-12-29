@@ -1,7 +1,7 @@
 name: Personal and development beta isolation (unsigned)
 on:
   push:
-    branches: [fighter-native-beta-identity]
+    branches: [fighter-native-beta-identity, fighter-native-sensor-recovery]
 permissions:
   contents: read
 jobs:
@@ -18,8 +18,23 @@ jobs:
         run: |
           node --test native-proof/product-identity.test.mjs
           python3 native-proof/verify-product-test.py
+  sensor-swift-contracts:
+    if: github.ref_name == 'fighter-native-sensor-recovery'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check native strap and Watch packet/diagnostic contracts
+        run: |
+          set -euo pipefail
+          swiftc ios/App/App/FighterWorkoutHeartRateProof.swift native-proof/workout-hr/main.swift -o "$RUNNER_TEMP/strap-proof"
+          "$RUNNER_TEMP/strap-proof"
+          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/WatchPacketProof.swift -o "$RUNNER_TEMP/watch-proof"
+          "$RUNNER_TEMP/watch-proof"
   separate-native-apps:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -36,6 +51,11 @@ jobs:
           set -euo pipefail
           if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
             XCODE="$(ls -d /Applications/Xcode_27*.app | sort | tail -1)"
+            export DEVELOPER_DIR="$XCODE/Contents/Developer"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then
+            XCODE="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)"
             export DEVELOPER_DIR="$XCODE/Contents/Developer"
             echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           fi
@@ -71,7 +91,9 @@ jobs:
             source="$RUNNER_TEMP/fighter-identity-build-$variant/Build/Products/Debug-iphonesimulator/App.app"
             app="$RUNNER_TEMP/fighter-isolation/$variant/App.app"
             mv "$source" "$app"
-            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "$GITHUB_SHA"
+            watchflags=()
+            if [[ -f ios/App/FighterWatch/Info.plist ]]; then watchflags=(--require-watch); fi
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "$GITHUB_SHA" "${watchflags[@]}"
             for cue in TimerSteel TimerClacker TimerBell TimerRoundBell TimerDoneBell; do test -s "$app/$cue.caf"; done
             for angle in quarter side; do cmp "public/uniform/getup_2-u1/$angle.mp4" "$app/public/uniform/getup_2-u1/$angle.mp4"; done
           done
