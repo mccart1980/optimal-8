@@ -2,6 +2,7 @@
 // their backup, and nothing else. No adult programme, photo, body target, calorie or weight page is drawn behind it.
 import React, { useEffect, useState } from 'react';
 import { C, FS, RAD, SP } from '../ui.jsx';
+import { TestAppMark } from '../test-app-mark.jsx';
 import { YouthPathway, UnderEighteen, HeadHold } from './youth-ui.jsx';
 import { YOUTH_KEY, readYouth, headHold } from './youth-store.js';
 const page = { maxWidth: 560, margin: '0 auto', padding: 'calc(24px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom))', display: 'grid', gap: SP.x4, fontSize: FS.body, lineHeight: 1.5, color: C.chalk };
@@ -10,7 +11,7 @@ const main = { ...btn, background: C.accent, color: C.on, fontWeight: 800, textA
 export const validAge = (n) => Number.isInteger(n) && n >= 8 && n <= 100;
 export function AgeGate({ onAge }) {
   const [text, setText] = useState(''), age = Number(text), ok = text.trim() !== '' && validAge(age);
-  return <main style={page} data-testid="age-gate"><h1 style={{ margin: 0, fontSize: FS.title }}>How old are you?</h1><p style={{ margin: 0 }}>Training is built differently for people under 18, so this comes first.</p>
+  return <main style={page} data-testid="age-gate"><TestAppMark /><h1 style={{ margin: 0, fontSize: FS.title }}>How old are you?</h1><p style={{ margin: 0 }}>Training is built differently for people under 18, so this comes first.</p>
     <label style={{ display: 'grid', gap: 6 }}>Your age<input style={btn} type="number" inputMode="numeric" min={8} max={100} value={text} onChange={(e) => setText(e.target.value)} /></label>
     <button type="button" style={{ ...main, opacity: ok ? 1 : .5 }} disabled={!ok} onClick={() => onAge(age)}>CONTINUE</button></main>;
 }
@@ -24,13 +25,13 @@ export function useKeptHold(on, today) {
 export function KeptHold({ kept, today, onSaved }) {
   const [busy, setBusy] = useState(false), [say, setSay] = useState('');
   const save = async (next) => { setBusy(true); try { await window.storage.set(YOUTH_KEY, JSON.stringify(next)); onSaved(next); } catch { setSay('That didn’t save. Try again.'); } finally { setBusy(false); } };
-  return <main style={page} data-testid="kept-hold"><HeadHold record={kept.record} hold={kept.hold} today={today} busy={busy} onSave={save} />{say ? <p role="alert" style={{ margin: 0 }}>{say}</p> : null}</main>;
+  return <main style={page} data-testid="kept-hold"><TestAppMark /><HeadHold record={kept.record} hold={kept.hold} today={today} busy={busy} onSave={save} />{say ? <p role="alert" style={{ margin: 0 }}>{say}</p> : null}</main>;
 }
 export function YouthShell({ age, open, today, onClock, onBackup, onRestore, onWrongAge }) {
   const [say, setSay] = useState(''), [sure, setSure] = useState(false);
   const back = async () => { const r = await onBackup(); setSay(r === 'failed' ? 'The backup didn’t work. Try again.' : r === 'shared' || r === 'downloaded' ? 'Backup saved.' : ''); };
   const load = async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { await onRestore(f); setSay('Loading that backup…'); } catch { setSay('That file isn’t a Fighter backup.'); } };
-  return <main style={page} data-testid="youth-shell"><h1 style={{ margin: 0, fontSize: FS.title }}>Your training</h1>
+  return <main style={page} data-testid="youth-shell"><TestAppMark /><h1 style={{ margin: 0, fontSize: FS.title }}>Your training</h1>
     {open ? <YouthPathway age={age} today={today} onClock={onClock} /> : <UnderEighteen />}
     <details style={{ border: '1px solid ' + C.line, borderRadius: RAD.m, padding: SP.x4, background: C.card }}><summary style={{ minHeight: 44, cursor: 'pointer' }}>Backup and age</summary><div style={{ display: 'grid', gap: SP.x3 }}>
       <button type="button" style={btn} onClick={back}>SAVE A BACKUP</button>
