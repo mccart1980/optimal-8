@@ -107,7 +107,7 @@ jobs:
           const run=env.GITHUB_RUN_ID+'-'+env.GITHUB_RUN_ATTEMPT;
           const products={
            personal:{bundle:'com.optimalfighter.training',id:'6852195037',name:'Optimal Fighter',known:new Map([['1','fd72bb11-0448-46aa-a7cb-d8eb1f68d1ab'],['2','a8b294e2-d743-4e07-9eaf-1b45ccbd60db'],['3','0f234980-0273-4e84-aa0d-79ef0caf3724'],['4','512b136f-d499-4923-872c-fdbb30484103'],['5','6924217d-84f1-4f8d-bd6f-e72445779063']])},
-           beta:{bundle:'com.optimalfighter.training.beta',id:'6854020527',name:'Optimal Fighter Test Beta',known:new Map([['1','67d29283-b156-49cd-9a50-cf3e05c31636']])}}
+           beta:{bundle:'com.optimalfighter.training.beta',id:'6854020527',name:'Optimal Fighter Test Beta',known:new Map([['1','67d29283-b156-49cd-9a50-cf3e05c31636']])}
           };
           let deliveryPath=null;
           const names=Object.fromEntries(['personal','beta'].flatMap(v=>['app','widget','watch'].map(k=>[v+'-'+k,'FighterDualQA-'+v+'-'+k+'-'+run])));
