@@ -57,7 +57,7 @@ import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
 import { NativeHealthPanel } from "./native-health.jsx";
-import {NativeSensorSettings,NativeSensorProgress,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
+import {NativeSensorSettings,NativeSensorProgress,NativeWorkoutSensors,stopNativeSensorsForWorkout,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
 import {NativeVoiceSettings} from "./native-voice-settings.jsx";
@@ -3272,7 +3272,7 @@ function Today(props) {
       if (est && num(maxes[mk]) !== est) onSetMax(mk, est, "top triple × 1.08 · " + macro + week, (MODE.prep || MODE.spp) && rx.testWeek ? ["cw_" + mk] : []); }
     cur.mark(true); onward();
     /* (brief 89) the session's last card: its button says END WORKOUT, and the summary opens */
-    if (endHere) endWorkout(); else buzz(30); };
+    if (endHere) endWorkout(true); else buzz(30); };
   /* (brief 62) BACK: to the page you're working through — the movement,
      the gym — not the card before; the card before is on the page */
   const back = () => { if (cur) { toPageOf(cur); buzz(20); } };
@@ -3322,11 +3322,27 @@ function Today(props) {
   /* (brief 89) END WORKOUT: the time it was pressed kept in the log, and the summary opened. It's
      pressed on the GYM page, or on the session's last card, whose button it is once that card is done */
   const endKey = dk + "-wkend", ended = log[endKey] || null;
+  const fixedSensorWorkoutId="fixed:"+shownIso+":"+dk;
+  const fixedStart=log[actualStartKey];
+  const fixedSensorStarted=!!(fixedStart?.ts && fixedStart.d===shownIso && !fixedStart?.manual && Date.now()>=fixedStart.ts && Date.now()-fixedStart.ts<14_400_000 && !checkOpen && !ill && !rx.hold);
+  // Historical days, imported records and readiness holds can never start or export a capture.
+  const fixedSensorPhase=ended?"completed":fixedSensorStarted?"started":"unstarted";
+  useEffect(()=>{if(isToday&&(ill||rx.hold)&&log[actualStartKey]?.ts)stopNativeSensorsForWorkout(fixedSensorWorkoutId).catch(()=>{});},[isToday,ill,rx.hold,fixedSensorStarted,fixedSensorWorkoutId]);
   const sessionAwake=!!(fighterLook&&isToday&&page==="GYM"&&!ended&&sessList.length>0&&sessDone<sessNeed.length&&(focus||sessDone>0||gymCheckOpen));
   useEffect(()=>{holdScreen("gym-session",sessionAwake);return()=>holdScreen("gym-session",false)},[sessionAwake]);
-  const endWorkout = () => { const t = new Date(), at = hhmm(t.getHours() * 60 + t.getMinutes());
+  const endWorkout = (completed=false) => { const t = new Date(), at = hhmm(t.getHours() * 60 + t.getMinutes());
     /* after this tap's own writes are in: the card just ticked may have written the log too */
-    setTimeout(() => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now(), ...(fighterLook?{workload:{plan:workloadPlan(sessPlan.map(x=>x.gym),rx,n,dk).map(({done,...x})=>x),cards:sessNeed.filter(x=>x.gym).map(x=>({key:x.gym.key,L:x.gym.L}))}}:{}) }; setLog(n); }, 0);
+    setTimeout(async () => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now(), ...(fighterLook?{workload:{plan:workloadPlan(sessPlan.map(x=>x.gym),rx,n,dk).map(({done,...x})=>x),cards:sessNeed.filter(x=>x.gym).map(x=>({key:x.gym.key,L:x.gym.L}))}}:{}) };
+      const saved=await setLog(n);
+      if(isToday&&nativeSensorsAvailable()) {
+        // The completion command follows a successful local workout-record save.
+        // An early END ANYWAY, failed write, illness or hold can only discard.
+        try {
+          const result=await stopNativeSensorsForWorkout(fixedSensorWorkoutId,{completed:completed===true&&saved===true&&fixedSensorStarted});
+          if(!result.stopped)toast("Check the pending sensor capture in Settings.","bad");
+        } catch {toast("Check the pending sensor capture in Settings.","bad");}
+      }
+    }, 0);
     if (stopTimer) stopTimer(); setEndAsk(false); setSumOpen(true); buzz([30, 40, 60]); };
   const endHere = isToday && !ended && !noSess && !!cur && !cur.done && !lookOnly && sessList.indexOf(cur) >= 0 && sessNeed.every((x) => x === cur || x.done);
   const sessLeft = sessNeed.filter((x) => !x.done).length;
@@ -3379,10 +3395,10 @@ function Today(props) {
           <div style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.chalk, lineHeight: 1.45 })}>{sessLeft + (sessLeft === 1 ? " exercise isn't" : " exercises aren't") + " ticked. End the workout anyway?"}</div>
           <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
             <BigBtn on={() => { setEndAsk(false); buzz(20); }} c={C.ash} s={{ flex: 1 }}>KEEP GOING</BigBtn>
-            <BigBtn on={endWorkout} c={C.warn} fill main s={{ flex: 1 }}>END ANYWAY</BigBtn>
+            <BigBtn on={()=>endWorkout(false)} c={C.warn} fill main s={{ flex: 1 }}>END ANYWAY</BigBtn>
           </div>
         </div>)
-        : <BigBtn on={() => { if (sessLeft) { setEndAsk(true); buzz(20); } else endWorkout(); }} c={C.accent} fill main label="End the workout and see its summary">END WORKOUT</BigBtn>}
+        : <BigBtn on={() => { if (sessLeft) { setEndAsk(true); buzz(20); } else endWorkout(true); }} c={C.accent} fill main label="End the workout and see its summary">END WORKOUT</BigBtn>}
     </div>)
     : ended || sessDone ? (
       <div data-testid="end-row" style={{ margin: "4px 0 16px" }}>
@@ -3515,6 +3531,10 @@ function Today(props) {
           {isToday && page === "GYM" && !gymCheckOpen && !ended && !ill && effReady !== "R" && shorter ? <ShorterDay plan={shorter} on={!!rx.short}
             set={(v1) => { const n = Object.assign({}, log); if (v1) n[dk + "-short"] = { on: 1 }; else delete n[dk + "-short"]; setLog(n); buzz(20); }} /> : null}
 
+          {nativeSensorsAvailable()&&isToday&&page==="GYM"&&!noSess&&!ill&&!rx.hold&&!gymCheckOpen&&!checkOpen?<Card s={{marginBottom:12,padding:14}}>
+            {!fixedSensorStarted&&!ended?<Btn s={{width:"100%",marginBottom:8}} on={markSessionStart}>START WORKOUT MONITORING</Btn>:null}
+            <NativeWorkoutSensors workoutId={fixedSensorWorkoutId} workoutPhase={fixedSensorPhase}/>
+          </Card>:null}
           {fighterLook&&!gymCheckOpen&&!noSess?<div data-testid="gym-quick-links" style={{display:"grid",gridTemplateColumns:worked.main.length?"repeat(2,minmax(0,1fr))":"1fr",gap:8,marginBottom:12}}>
             {worked.main.length?<button data-testid="gym-muscles-link" onClick={()=>{const target=document.querySelector('[data-testid="gym-muscles-anchor"]');target?.focus?.({preventScroll:true});target?.scrollIntoView?.({block:"start"});}} style={{...dsp,background:C.card,border:"1px solid "+C.line,color:C.chalk,minHeight:52,borderRadius:RAD.m,display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"8px",fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}><Icon n="body" size={20} c={C.accent}/>Muscles worked</button>:null}
             <button data-testid="gym-memo-link" onClick={()=>{const target=document.querySelector('[data-testid="gym-memo-anchor"]');target?.scrollIntoView?.({block:"start"});target?.querySelector("textarea")?.focus?.({preventScroll:true});}} style={{...dsp,background:C.card,border:"1px solid "+C.line,color:C.chalk,minHeight:52,borderRadius:RAD.m,display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"8px",fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}><Icon n="book" size={20} c={C.accent}/>Gym memo{note?.trim()?<span aria-label="Memo saved" style={{color:C.good}}>✓</span>:null}</button>

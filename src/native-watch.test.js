@@ -17,6 +17,25 @@ describe('Watch capture guardrails',()=>{
  it('stops only exact linked active capture',async()=>{
   const b=bridge({active:true,sessionId:'id',workoutId:'w'});await stopWatchWorkoutForRecord('other',b);expect(b.stopSession).not.toHaveBeenCalled();await stopWatchWorkoutForRecord('w',b);expect(b.stopSession).toHaveBeenCalledWith({sessionId:'id'});
  });
+ it('never opts a standalone diagnostic, wrist trial, beta or disconnected device into Fitness',async()=>{
+  for(const [args,state] of [[{},{}],[{workoutId:'w',workoutPhase:'started',mode:'wrist-motion'},{}],[{workoutId:'w',workoutPhase:'started'},{fitnessAvailable:false}],[{workoutId:'w',workoutPhase:'started'},{reachable:false}]]){
+   const b=bridge(); b.status.mockResolvedValue({fitnessAvailable:true,reachable:true,capture:null,...state});
+   await expect(beginWatchCapture({bridge:b,storage,mode:'heart-rate',fitnessOptIn:true,...args})).rejects.toThrow('Fitness export');expect(b.beginSession).not.toHaveBeenCalled();
+  }
+ });
+ it('sets the explicit opt-in for the exact live personal workout only',async()=>{
+  const b=bridge();b.status.mockResolvedValue({...state,fitnessAvailable:true,capture:null});
+  await beginWatchCapture({bridge:b,storage,mode:'heart-rate',workoutId:'w',workoutPhase:'started',fitnessOptIn:true});
+  expect(b.beginSession).toHaveBeenCalledWith({mode:'heart-rate',workoutId:'w',fitnessOptIn:true});
+ });
+ it('exports only an explicitly completed matching active opt-in; other cases stop without write',async()=>{
+  for(const [completed,fitnessAvailable,reachable,optedIn,expectExport] of [[true,true,true,true,true],[false,true,true,true,false],[true,false,true,true,false],[true,true,false,true,false],[true,true,true,false,false]]){
+   const c={active:true,sessionId:'id',workoutId:'w',fitnessOptedIn:optedIn};
+   const b=bridge(c);b.status.mockResolvedValue({...state,fitnessAvailable,reachable,capture:c});
+   await stopWatchWorkoutForRecord('w',b,completed);
+   expect(b.stopSession).toHaveBeenCalledWith(expectExport?{sessionId:'id',workoutCompleted:true,workoutId:'w'}:{sessionId:'id'});
+  }
+ });
  it('does not present stale or invalid HR as live',()=>{
   expect(currentWatchReading({active:true,lastMeasuredAt:1000,lastBpm:120},1200)).toEqual({bpm:120,measuredAt:1000});expect(currentWatchReading({active:true,lastMeasuredAt:1000,lastBpm:120},20000)).toBeNull();expect(currentWatchReading({active:false,lastMeasuredAt:1000,lastBpm:120},1200)).toBeNull();expect(currentWatchReading({active:true,lastMeasuredAt:1000,lastBpm:0},1200)).toBeNull();
  });

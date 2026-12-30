@@ -8,8 +8,42 @@ struct FighterWatchCommand: Codable, Equatable {
     let mode: FighterWatchMode
     let startedAt: Double
     let active: Bool
+    var fitnessSyncId: String? = nil
+    var fitnessFinishAt: Double? = nil
     func valid(now: Double) -> Bool {
         startedAt.isFinite && startedAt > 0 && startedAt <= now + 2_000 && now - startedAt < 14_405_000
+    }
+}
+// A separate, explicitly opted-in HealthKit export. Never inferred from a diagnostic.
+// The same identity is used on both devices and in HealthKit's metadata.
+enum FighterFitnessExport {
+    static let phoneBundle = "com.optimalfighter.training"
+    static let watchBundle = "com.optimalfighter.training.watchkitapp"
+    static func validID(_ value:String?) -> Bool {
+        guard let value, value.hasPrefix("com.optimalfighter.training.fitness.") else { return false }
+        let suffix=value.dropFirst("com.optimalfighter.training.fitness.".count)
+        return suffix.count==64 && suffix.allSatisfy { "0123456789abcdef".contains($0) }
+    }
+    static func mayFinish(bundle:String?, command:FighterWatchCommand, original:FighterWatchCommand, now:Double) -> Bool {
+        guard bundle==watchBundle, original.active, !command.active,
+              command.mode == .heartRate, original.mode == .heartRate,
+              command.sessionId==original.sessionId, command.startedAt==original.startedAt,
+              validID(command.fitnessSyncId), command.fitnessSyncId==original.fitnessSyncId,
+              let ended=command.fitnessFinishAt, ended.isFinite,
+              ended>=command.startedAt, ended<=now+2_000, now-ended<=15_000 else { return false }
+        return command.valid(now:now)
+    }
+    // Before calling HealthKit, create an exclusive durable reservation. A crash
+    // or ambiguous result is never retried automatically; HealthKit also deduplicates
+    // the stable sync identifier across device reinstalls.
+    static func reserve(_ identity:String, in folder:URL) -> Bool {
+        guard validID(identity) else { return false }
+        do {
+            try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+            let marker=folder.appendingPathComponent(identity+".attempt")
+            try Data("attempted".utf8).write(to:marker,options:[.withoutOverwriting])
+            return true
+        } catch { return false }
     }
 }
 struct FighterWristResult: Codable, Equatable {
@@ -62,18 +96,29 @@ struct FighterWatchCapture: Codable {
     var stoppedAt: Double?
     var reason: String?
     var sealedAt: Double?
+    var fitnessSyncId: String?
+    var fitnessFinishAt: Double?
     var invalidCount = 0
     var interruptions = 0
     var watchState = "waiting"
     private(set) var packets: [FighterWatchPacket] = []
-    init(sessionId:UUID,mode:FighterWatchMode,workoutId:String?,profileGeneration:String?,exerciseId:String?,setIndex:Int?,confirmedMaxBpm:Int?,startedAt:Double){
+    init(sessionId:UUID,mode:FighterWatchMode,workoutId:String?,profileGeneration:String?,exerciseId:String?,setIndex:Int?,confirmedMaxBpm:Int?,startedAt:Double,fitnessSyncId:String?=nil){
         self.sessionId=sessionId;self.mode=mode;self.workoutId=workoutId;self.profileGeneration=profileGeneration
         self.exerciseId=exerciseId;self.setIndex=setIndex;self.confirmedMaxBpm=confirmedMaxBpm;self.startedAt=startedAt
+        self.fitnessSyncId=fitnessSyncId
     }
     var active: Bool {stoppedAt == nil}
-    var command: FighterWatchCommand {.init(sessionId:sessionId,mode:mode,startedAt:startedAt,active:active)}
-    mutating func stop(at: Double, why: String) {
+    var command: FighterWatchCommand {.init(sessionId:sessionId,mode:mode,startedAt:startedAt,active:active,fitnessSyncId:fitnessSyncId,fitnessFinishAt:fitnessFinishAt)}
+    mutating func stop(at: Double, why: String, fitnessCompleted:Bool=false) {
         guard active else{return}
+        // Only a live, explicitly completed linked workout may authorise a finish.
+        // A denied permission, early abort, pairing change, recovery, time limit or
+        // manual diagnostic stop never earns an export command.
+        if fitnessCompleted, why=="workout-completed", mode == .heartRate,
+           workoutId != nil, FighterFitnessExport.validID(fitnessSyncId),
+           watchState=="running", interruptions==0, at>=startedAt, at-startedAt<Self.maxDurationMs {
+            fitnessFinishAt=at
+        }
         stoppedAt = max(startedAt+1,min(at,startedAt+14_400_000));reason=why
         packets.removeAll{$0.measuredAt > stoppedAt!}
     }
@@ -122,6 +167,8 @@ struct FighterWatchCapture: Codable {
                 "exerciseId":exerciseId.map{$0 as Any} ?? NSNull(),"setIndex":setIndex.map{$0 as Any} ?? NSNull(),
                 "startedAt":startedAt,"elapsedMs":end-startedAt,"active":active,"sealed":sealedAt != nil,
                 "reason":reason.map{$0 as Any} ?? NSNull(),"timingBasis":"watch-measured",
+                "fitnessOptedIn":FighterFitnessExport.validID(fitnessSyncId),
+                "fitnessFinishRequested":fitnessFinishAt != nil,
                 "confirmedMaxBpm":confirmedMaxBpm.map{$0 as Any} ?? NSNull(),
                 "observedCount":hr.count,"invalidCount":invalidCount,"interruptions":interruptions,
                 "lastMeasuredAt":latest.map{$0.measuredAt as Any} ?? NSNull(),"lastBpm":latest.flatMap{$0.bpm}.map{$0 as Any} ?? NSNull(),

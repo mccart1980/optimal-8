@@ -18,9 +18,11 @@ function WristTrials({trials=[]}){
 }
 function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,setIndex=null,bridge:providedBridge,storage=globalThis.window?.storage,replacementPending=()=>false,beforeStart=async()=>{},mode='heart-rate'}){
  const bridge=useRef(providedBridge||registerPlugin('FighterWatch')).current;
+ const [fitnessOptIn,setFitnessOptIn]=useState(false);
  const [state,setState]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[max,setMax]=useState(''),[discard,setDiscard]=useState(false),[now,setNow]=useState(Date.now());
  const pending=useRef(false),live=useRef(false),polling=useRef(false),opVersion=useRef(0);
  const publish=s=>{if(live.current)setState(s);};
+ useEffect(()=>setFitnessOptIn(false),[workoutId]);
  useEffect(()=>{
   let disposed=false;live.current=true;
   const poll=async()=>{
@@ -36,8 +38,12 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
   return()=>{disposed=true;live.current=false;clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
  },[bridge]);
  useEffect(()=>{
-  if(workoutId&&STOPPED_WORKOUT_PHASES.includes(workoutPhase))
-   stopWatchWorkoutForRecord(workoutId,bridge).then(s=>s&&publish(s)).catch(()=>setError('Could not finish linked Watch capture. Stop manually in Measurements.'));
+  if(!workoutId||!STOPPED_WORKOUT_PHASES.includes(workoutPhase))return;
+  const discardIfStillActive=()=>stopWatchWorkoutForRecord(workoutId,bridge).then(s=>s&&publish(s)).catch(()=>setError('Could not finish linked Watch capture. Stop manually in Measurements.'));
+  // The successful live completion hook writes first; a stale completed screen
+  // after crash/reopen never exports and may only stop an abandoned capture.
+  if(workoutPhase==='completed'){const timer=setTimeout(discardIfStillActive,20_000);return()=>clearTimeout(timer);}
+  discardIfStillActive();
  },[workoutId,workoutPhase,bridge,mode]);
  const run=async action=>{
   if(pending.current)return;
@@ -54,7 +60,8 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
   if(mode==='heart-rate')await beforeStart();
   if(replacementPending())throw Error('Wait for the record transfer to finish.');
   if(max!==''&&(!/^\d+$/.test(max)||Number(max)<40||Number(max)>250))throw Error('Use a confirmed whole-number maximum, or leave it empty.');
-  publish(await beginWatchCapture({bridge,storage,mode,workoutId,workoutPhase,exerciseId,setIndex,confirmedMaxBpm:max===''?null:Number(max),replacementPending}));
+  publish(await beginWatchCapture({bridge,storage,mode,workoutId,workoutPhase,exerciseId,setIndex,confirmedMaxBpm:max===''?null:Number(max),fitnessOptIn:mode==='heart-rate'&&!!workoutId&&workoutPhase==='started'&&state?.fitnessAvailable===true&&fitnessOptIn,replacementPending}));
+  setFitnessOptIn(false);
  });
  return <section data-testid={mode==='heart-rate'?'watch-heart-rate-panel':'watch-motion-panel'} aria-label={mode==='heart-rate'?'Apple Watch heart rate':'Watch wrist-motion test'} style={{marginTop:12}}>
   <Lab>{mode==='heart-rate'?'Apple Watch heart rate':'Watch wrist-motion test'}</Lab>
@@ -64,10 +71,15 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
   {state?.storageFault?<Note>Capture storage unavailable. Do not start another reading.</Note>:null}
   {state?.message?<Note>{state.message}</Note>:null}
   {canBegin?<>{mode==='heart-rate'?<label style={{...bdy,fontSize:14}}>Confirmed maximum heart rate (optional)<input aria-label="Confirmed maximum heart rate" inputMode="numeric" value={max} onChange={e=>setMax(e.target.value)} style={{width:'100%',boxSizing:'border-box'}}/></label>:null}
+   {mode==='heart-rate'&&workoutId&&workoutPhase==='started'&&state?.fitnessAvailable===true?<div>
+     <label style={{...bdy,fontSize:14}}><input type="checkbox" checked={fitnessOptIn} onChange={e=>setFitnessOptIn(e.target.checked)}/> Save this completed live Watch workout to Apple Fitness</label>
+     <Note>Optional for this one workout only. Recorded as Other/mixed training from the Watch's actual start to finish, not your planned duration. Open Fighter on the Watch first, then start the live capture and finish every required exercise and tap Finish workout on the phone while the Watch is reachable. If interrupted or stopped early, no Fitness export. Do not start a separate Apple Workout app at the same time. Apple decides ring credit; no calorie estimate or invented heart-rate readings are sent by Fighter.</Note>
+   </div>:null}
    <Btn s={full} dis={busy} on={begin}>{mode==='heart-rate'?'START WATCH CAPTURE':'START WRIST DIAGNOSTIC'}</Btn>
   </>:null}
   {c&&!matching?<Note>Finish and save or discard the existing {c.mode==='heart-rate'?'Watch heart-rate capture':'wrist-motion capture'} before starting another.</Note>:null}
   {c&&matching?<div>
+    {c.fitnessOptedIn?<Note>{c.active?'Apple Fitness opted in for this real session. Stop here to cancel export; finish the workout on iPhone to request a save.':c.fitnessFinishRequested?'Fitness save requested. Check the Watch and Apple Fitness for the result. Do not retry the same workout.':'Fitness export not requested (ended early, interrupted or Watch unavailable).'}</Note>:null}
     {linkedElsewhere?<Note>This capture belongs to another workout; it will stay linked to that workout.</Note>:null}
     <div role="status" style={{...dsp,fontSize:18,color:C.chalk}}>{c.active?'Capture requested: '+(c.watchState||'open/start Fighter on the Watch'):'Capture stopped'}</div>
     {mode==='heart-rate'&&reading?<div style={{...dsp,fontSize:24,color:C.chalk}}>{reading.bpm} bpm <span style={{fontSize:14}}>measured {new Date(reading.measuredAt).toLocaleTimeString('en-GB')}</span></div>:c.active&&mode==='heart-rate'?<Note>Waiting for a fresh measured heart-rate reading. Older readings are not shown as live.</Note>:null}

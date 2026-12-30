@@ -12,9 +12,9 @@ export const nativeSensorsAvailable=()=>import.meta.env.MODE==='native'&&Capacit
 const prepareAll=async()=>{await Promise.all([prepareStrapProfileReplacement(),prepareWatchProfileReplacement()]);};
 const clearAll=async()=>{await Promise.all([clearStrapCapture(),clearWatchCapture()]);};
 const retryCleanup=()=>retrySensorProfileCleanup(clearAll);
-export async function stopNativeSensorsForWorkout(workoutId){
+export async function stopNativeSensorsForWorkout(workoutId,{completed=false}={}){
  if(!nativeSensorsAvailable()||!workoutId)return {stopped:true};
- const results=await Promise.allSettled([stopStrapWorkoutForRecord(workoutId),stopWatchWorkoutForRecord(workoutId)]);
+ const results=await Promise.allSettled([stopStrapWorkoutForRecord(workoutId),stopWatchWorkoutForRecord(workoutId,undefined,completed===true)]);
  return {stopped:results.every(r=>r.status==='fulfilled')};
 }
 export async function replaceNativeProfileSensorRecords(values,commit){

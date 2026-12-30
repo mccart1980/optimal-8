@@ -1,7 +1,7 @@
 name: Exact joint candidate unsigned device archives
 on:
   push:
-    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes]
+    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes, fighter-native-fitness-sync]
 permissions:
   contents: read
 jobs:

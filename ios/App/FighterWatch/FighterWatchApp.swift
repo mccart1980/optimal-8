@@ -32,12 +32,18 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
               let incoming=try? JSONDecoder().decode(FighterWatchCommand.self,from:data),incoming.valid(now:now) else{return}
         if let current=command,current.sessionId==incoming.sessionId {
             // Delayed active commands cannot restart a stopped session.
-            guard current.active || !incoming.active else { return }
+            guard current.active else { return }
             command=incoming
-            if !incoming.active{UserDefaults.standard.set(incoming.sessionId.uuidString,forKey:"FighterWatch.closedCapture");stopLocal();status="Capture stopped on iPhone."}
+            if !incoming.active {
+                UserDefaults.standard.set(incoming.sessionId.uuidString,forKey:"FighterWatch.closedCapture")
+                if localActive && FighterFitnessExport.mayFinish(bundle:Bundle.main.bundleIdentifier,command:incoming,original:current,now:now),
+                   let identity=incoming.fitnessSyncId, WatchWorkoutDiagnostic.shared.finishAuthorizedWorkout(identity) {
+                    localActive=false;watchWorkoutId=nil;status="Completed workout: finishing on Watch. See result below."
+                } else {stopLocal();status="Capture stopped on iPhone. No new Fitness export."}
+            }
             return
         }
-        guard !localActive,!motionRunning,!WatchWorkoutDiagnostic.shared.phase.permitsStop else{
+        guard !localActive,!motionRunning,(incoming.mode == .wristMotion || WatchWorkoutDiagnostic.shared.phase.permitsStart) else{
             status="End the previous capture before accepting another.";return
         }
         guard incoming.active, UserDefaults.standard.string(forKey:"FighterWatch.closedCapture") != incoming.sessionId.uuidString else{return}
@@ -67,9 +73,10 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
         localActive=true;segmentBase=sequence+1
         if c.mode == .heartRate {
             WatchWorkoutDiagnostic.shared.configureMirror(self)
+            WatchWorkoutDiagnostic.shared.configureFitness(c.fitnessSyncId)
             send(.state,at:now,state:"starting")
             WatchWorkoutDiagnostic.shared.start()
-            status="Starting Watch HR capture. Allow Health access."
+            status=c.fitnessSyncId != nil ? "Starting live workout. Fitness save only after you finish on iPhone.":"Starting Watch HR capture. Allow Health access."
         } else {
             send(.state,at:now,state:"motion-ready");status="Motion-only diagnostic. No heart-rate recording started."
         }
@@ -149,13 +156,15 @@ struct FighterWatchDashboard:View{
             VStack(spacing:8){
                 Text("Fighter").font(.headline)
                 Text(transport.status).font(.footnote)
+                Text(diagnostic.message).font(.caption2)
                 if let command=transport.command,command.active {
                     if command.mode == .heartRate {
                         Text(diagnostic.phase.title).font(.footnote)
                         if let p=diagnostic.gate?.latest,Date().timeIntervalSince1970*1000-p.endMs<10_000,diagnostic.phase == .running {Text("\(Int(p.bpm.rounded())) bpm").font(.title2)}
                         else {Text("No fresh HR").font(.footnote)}
                     }
-                    Button(command.mode == .heartRate ? "START WATCH HR":"START MOTION"){transport.begin()}
+                    Button(command.mode == .heartRate ? (command.fitnessSyncId != nil ? "START LIVE WORKOUT":"START WATCH HR"):"START MOTION"){transport.begin()}
+                    if command.fitnessSyncId != nil {Text("Finish the real session on iPhone to save it. STOP here discards the Fitness export.").font(.caption2)}
                     Button("WRIST TRIAL"){transport.startMotion()}.disabled(transport.motionRunning)
                     Text("Wrist estimate, not measured bar speed.").font(.caption2)
                     if let r=transport.motionResult {
