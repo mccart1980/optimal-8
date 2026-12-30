@@ -1,0 +1,31 @@
+name: Unsigned macOS runner capacity probe
+on:
+  push:
+    branches: [fighter-native-runner-capacity-probe]
+    paths: ['.github/workflows/fighter-runner-capacity-probe.yml']
+permissions:
+  contents: read
+jobs:
+  sdk:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - name: Check compatible iOS and watchOS SDK without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -m
+          sw_vers
+          if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk watchos --show-sdk-version
+          xcodebuild -help > /tmp/fighter-xcodehelp.txt 2>&1 || :
+          grep -q testFlightInternalTestingOnly /tmp/fighter-xcodehelp.txt
+          grep -q app-store-connect /tmp/fighter-xcodehelp.txt
