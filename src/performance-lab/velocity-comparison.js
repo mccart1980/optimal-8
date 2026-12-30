@@ -15,7 +15,9 @@ export function compareFirstWorkSet({candidate,reference,target,previousCandidat
  const c=candidate.reps,r=reference.reps;
  if(!Array.isArray(c)||!Array.isArray(r)||c.length<2||c.length!==r.length||c.some((x,i)=>x?.rep!==i+1||r[i]?.rep!==i+1||!validSpeed(x.speed)||!validSpeed(r[i].speed)))return no('unmatched-or-invalid-repetitions');
  const errors=c.map((x,i)=>x.speed-r[i].speed),cv=topTwo(c.map(x=>x.speed)),rv=topTwo(r.map(x=>x.speed));
- const a=verdictFor(cv,target,previousCandidateFast),b=verdictFor(rv,target,previousReferenceFast);
+ // The whole rule, adding included, for both sources: the question here is whether they'd ever have led to different decisions.
+ // Nothing leaves this file; in training only a reading that counts may add weight (velocity.js).
+ const a=verdictFor(cv,target,previousCandidateFast,true),b=verdictFor(rv,target,previousReferenceFast,true);
  const margin=x=>Math.abs(Math.abs(x-target)-VEL_BAND),error=Math.abs(cv-rv);
  // If measured disagreement could cross either decision boundary, label it
  // borderline for the evaluation report, even if both happened to agree.
