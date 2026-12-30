@@ -147,11 +147,12 @@ describe("3 · the session pages", () => {
   const names = (w, d) => day(w, d).map((c) => c.n);
   const card = (w, d, n) => day(w, d).find((c) => c.n === n);
   const ALL12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-  it("Monday: box jumps, the lower tendons, the squat, then the Romanian deadlift, the split squat, the ankle three, the calves and leg raises, then the dead bug and woodchop", () => {
+  it("Monday: box jumps, the squat, then the Romanian deadlift, the split squat, the lower tendons, the ankle three, the calves and leg raises, then the dead bug and woodchop", () => {
     /* from the trim (30 November) the leg curl is out and the neck pair is Sunday's; the catalog's weeks
        run the tendon system (from 14 December, src/tendons.test.js), its week 1 here in the slow lifts;
-       and THE CUTS (from 14 December, brief 51): the rear-delt raise out, the squat three sets */
-    expect(names(1, "mon")).toEqual(["The movement block", "Kneeling Jump into Box Jump", "Single-leg calf raise, slow", "Single-leg leg extension, slow", "Back Squat", "Romanian Deadlift", "Bulgarian Split Squat", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow", "Towel Calf Raise + Hanging Leg Raise", "Dead Bug + Cable Woodchop"]);
+       and THE CUTS (from 14 December, brief 51): the rear-delt raise out, the squat three sets;
+       and the trims of 28 December: the lower tendons after the lifts, not before the squat */
+    expect(names(1, "mon")).toEqual(["The movement block", "Kneeling Jump into Box Jump", "Back Squat", "Romanian Deadlift", "Bulgarian Split Squat", "Single-leg calf raise, slow", "Single-leg leg extension, slow", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow", "Towel Calf Raise + Hanging Leg Raise", "Dead Bug + Cable Woodchop"]);
     expect(card(1, "mon", "Back Squat").pres).toBe("3 × 6 · 75% · Rest 3:00");
     expect(card(5, "mon", "Back Squat").pres).toBe("3 × 3 · 85% · Rest 3:00");
     expect(card(11, "mon", "Back Squat").pres).toBe("3 × 2 · 95% · Rest 90 s · 3 box jumps · rest 2:00");
@@ -315,7 +316,9 @@ describe("5 · PROGRESS and bar speed", () => {
     expect([75, 80, 85, 87.5, 90, 95].map(sppVelPhase)).toEqual(["accum", "intens", "intens", "intens", "top", "top"]);
     const profiles = { squat: { points: [{ load: 50, speed: 1.0 }, { load: 60, speed: 0.9 }, { load: 70, speed: 0.8 }, { load: 80, speed: 0.7 }, { load: 85, speed: 0.65 }] } };
     expect(targetFor(profiles, "squat", "intens", 85).v).toBe(0.65);
-    expect(targetFor(profiles, "squat", "top", 95).v).toBe(0.55);
+    /* read no further than five points past what was lifted */
+    expect(targetFor(profiles, "squat", "top", 90)).toMatchObject({ v: 0.6, own: true });
+    expect(targetFor(profiles, "squat", "top", 95)).toMatchObject({ own: false, far: [50, 85] });
     expect(targetFor(profiles, "squat", "intens").v).toBe(0.66);
     const t = TYPICAL.squat.top;
     expect(targetFor(null, "squat", "top", 95).v).toBe(Math.round((t[0] + t[1]) / 2 * 100) / 100);
@@ -715,10 +718,10 @@ describe("12 · more power: Monday's box jumps and Thursday's five sled runs", (
   it("Monday: box jumps on their own card, straight after the warm-up — 4 × 3 in every block, 2 × 3 in weeks 4, 8 and 12, a minute's rest, a hard block", () => {
     /* from 23 November, the kneeling jump into a box jump in their place: brief 29 */
     ALL.forEach((w) => expect(names(w, "mon").slice(0, 2)).toEqual(["The movement block", "Kneeling Jump into Box Jump"]));
-    /* the catalog's weeks run the tendon system: the lower tendons in the lower pushes' place */
-    expect(names(1, "mon").slice(2, 5)).toEqual(["Single-leg calf raise, slow", "Single-leg leg extension, slow", "Back Squat"]);
+    /* the catalog's weeks run the trims: the lower tendons after the lifts */
+    expect(names(1, "mon").slice(2, 5)).toEqual(["Back Squat", "Romanian Deadlift", "Bulgarian Split Squat"]);
     expect(names(4, "mon")[2]).toBe("Load-Velocity Profile — Squat");
-    expect(names(12, "mon").slice(2, 6)).toEqual(["Broad jump", "Single-leg calf hold", "Single-leg knee hold", "Back Squat"]);
+    expect(names(12, "mon").slice(2, 7)).toEqual(["Broad jump", "Back Squat", "Romanian Deadlift", "Bulgarian Split Squat", "Single-leg calf hold"]);
     const b = block("mon", "Box Jumps");
     expect(ALL.map((w) => b.items(sppRx(w))[0].s)).toEqual(ALL.map((w) => ([4, 8, 12].includes(w) ? "2" : "4") + " × 3 · onto a knee-high box"));
     const i = b.items(sppRx(1))[0];

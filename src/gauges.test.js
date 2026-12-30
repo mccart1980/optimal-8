@@ -41,15 +41,16 @@ describe("a bar speed, as it's typed", () => {
   });
   it("a profile that can't be used says why, and the target is the typical one", () => {
     const oneBad = { points: [{ load: 50, speed: "9" }, { load: 60, speed: "0.7" }] };
-    expect(targetFor({ squat: oneBad }, "squat", "accum")).toMatchObject({ own: false, v: 0.7, bad: "1 of its speeds isn't a bar speed, and it needs two that are" });
-    expect(profileFault({ points: [{ load: 50, speed: "0.9" }] })).toBe("it needs two speeds, and has one");
+    expect(targetFor({ squat: oneBad }, "squat", "accum")).toMatchObject({ own: false, v: 0.7, bad: "1 of its speeds isn't a bar speed, and it needs three that are" });
+    expect(profileFault({ points: [{ load: 50, speed: "0.9" }] })).toBe("it needs three speeds, and has one");
+    expect(profileFault({ points: [{ load: 50, speed: "0.9" }, { load: 60, speed: "0.8" }] })).toBe("it needs three speeds, and has two");
     /* a line that rises with the load is no profile */
-    const rising = { points: [{ load: 50, speed: "0.5" }, { load: 70, speed: "0.7" }] };
+    const rising = { points: [{ load: 50, speed: "0.5" }, { load: 60, speed: "0.6" }, { load: 70, speed: "0.7" }] };
     expect(targetFor({ squat: rising }, "squat", "accum")).toMatchObject({ own: false, bad: "its speeds don't fall as the load goes up" });
     /* nothing typed is not a fault: the typical numbers, and nothing to say */
     expect(profileFault({ points: [] })).toBe(""); expect(profileFault(null)).toBe("");
     expect(targetFor({ squat: { points: [{ load: 50, speed: "" }] } }, "squat", "accum").bad).toBeUndefined();
-    expect(targetFor(null, "squat", "accum")).toEqual({ v: 0.7, lo: 0.65, hi: 0.75, own: false });
+    expect(targetFor(null, "squat", "accum")).toEqual({ v: 0.7, lo: 0.65, hi: 0.75, own: false, at: 72, adds: false });
   });
   it("the set's verdict, the power table and the chart read a speed the same way", () => {
     expect(verdictFor("61", 0.6, false).kind).toBe("stay");

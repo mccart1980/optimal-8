@@ -89,7 +89,7 @@ import {
   CAMP_DAILY_CHECK, WORKING_WEIGHT_RULE, SCORED_WEEKS_LINE,
   CAMP_EASY_HOUR, PHASE_NAME, campBench, betweenNote,
 } from "./camp.js";
-import { GUARD_SINCE, guardDay, guardOf, WHY_IMPACT, WHY_HAM } from "./guard.js";
+import { GUARD_SINCE, guardDay, guardOf, guardWhy, restartWhy, LEG_WORK, SORE_AREAS, SORE_KEY, soreOn, soreEased, soreSince, soreSet, soreClear, soreNames } from "./guard.js";
 import { EDGE_OFF_LINE, EDGE_INTRO, EDGE_GUARDRAIL, EDGE_ITEMS, TENDON_GATE, edgeCutIndex, tendonGate, jumpYellow, EASY_THIRTY, SAUNA_BASE, saunaDays } from "./edge.js";
 import {
   jumpOf, stageDown, jumpGate, TOP_RAMP, topMax, TOP_NOT_MAX, STOP_PCT, stopRounds, stopState, stopStateShares, roundFilled, fadePct, PAIN_LINE, painRow,
@@ -105,7 +105,7 @@ import {
 } from "./prep.js";
 import {
   SPP_PH, SPPENG, SPPENG_MENU, SPPROTO, SPP_READY_LINE, sppSess, sppRx, sppTests, sppVelPhase, sppPhotoDay, sppMainLine, sppPsq, sppPp, sppSprints,
-  ENGINE_SINCE, sppEasyHour, sppSunRun, AUDIT_SINCE, sppAudit, spp44Short, sppTread, sppPrRounds, sppArms, FIT_SINCE, SWAP_SINCE, sppOrder, sppComeback,
+  ENGINE_SINCE, sppEasyHour, sppSunRun, AUDIT_SINCE, sppAudit, spp44Short, sppTread, sppPrRounds, sppArms, FIT_SINCE, SWAP_SINCE, TRIM_SINCE, sppOrder, sppComeback,
   LEAN_SINCE, sppLean,
 } from "./spp.js";
 import {
@@ -114,7 +114,7 @@ import {
   FIGHT_DEFAULTS, FITNESS, EMPHASES, campLayout, weeksBetween, SERIES_MAX, SERIES_GAP_DAYS, liveSeason,
 } from "./builder.js";
 import {
-  VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, verdictFor, adjustLoad,
+  VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, verdictFor, adjustLoad, asAsked, prevCounts, sourceAdds,
   phaseOfWeek, stopPct, VEL_BAND, campPhaseOfWeek, ballisticPct, isFast, prevReading,
   speedNote, speedState, profileLifts, profileStatus, BALLISTIC as BALLISTIC_LIFTS,
 } from "./velocity.js";
@@ -320,7 +320,7 @@ const EDGE = { manual: true, ready: {} };
    the tendon gate, Tuesday's jump checks for the guardrail, and the
    profiles for the ballistic loads. Set from the app's state before
    anything reads a prescription. */
-const GATE = { log: {}, profiles: null };
+const GATE = { log: {}, profiles: null, source: null };
 /* The season the builder made, rebuilt whenever a plan changes. Every
    prescription and every date reads it from here. */
 const SEASON = { s: null };
@@ -401,22 +401,27 @@ const baseRxFor = (w) => R[w] || R[1];
 const fLm = (rx) => (rx.pp && rx.pp.sc ? { sets: rx.pp.sets || 4, reps: rx.pp.reps || 3 } : { sets: 0, reps: 0 });
 /* A week of the season, as the builder writes it. The block phase names
    the week; the lift phase names what the bar does inside it. */
-const seasonRxFor = (mac, w, edge, early) => {
+const seasonRxFor = (mac, w, edge, early, sore, iso0) => {
   const row = seasonRow(mac, w);
   if (!row) return mac === "P" ? Object.assign({}, prepRx(1), { w, lift: "slow", ph: "accumulate", doc: 1, prep: 1 }) : mac === "S" ? Object.assign({}, sppRx(1), { w, kw: w, doc: 1, spp: 1 }) : mac === "T" || mac === "H" ? transRx(w) : { w, ph: "c1", pre: 1 };
   const rx = rowRx(row, edge);
+  /* a sore joint reads weeks from GUARD_SINCE, like the rest of the guard */
+  if (row.mon < GUARD_SINCE) sore = null;
   /* THE CUTS, from Monday 14 December (brief 51): rx.lean, in Strength, Power and Physique and in Prep (spp.js, prep.js) */
   const gm = gateMon(row, early), lean = !!gm && gm >= LEAN_SINCE;
-  if (row.program === "prep") return gated(Object.assign({}, rx, { w, kw: w, lift: rx.ph, ph: prepPhaseOf(rx.doc), bw: null, prep: 1, lean }, moveOf(row, early)), "P", w);
+  if (row.program === "prep") return gated(Object.assign({}, rx, { w, kw: w, lift: rx.ph, ph: prepPhaseOf(rx.doc), bw: null, prep: 1, lean }, moveOf(row, early)), "P", w, sore, iso0);
   if (row.program === "spp") { const mw = moveWeekOf(row.mon, MOVE.start);
     return gated(sppLean(sppAudit(Object.assign({}, rx, { w, kw: w, bw: null, spp: 1, mon: row.mon, mw, jeff: mw && movePhase(mw) === "own" ? jeffOn(row) : false, lean,
       eb: !!row.mon && row.mon >= ENGINE_SINCE, tw: mw ? tendonWeekOf(gm) : 0, au: !!row.mon && row.mon >= AUDIT_SINCE,
       /* the trim, from Monday 30 November, and Sunday's swaps, from Monday 7 December (spp.js) */
-      fit: !!row.mon && row.mon >= FIT_SINCE, sw: !!row.mon && row.mon >= SWAP_SINCE }, early ? { early: 1 } : null))), "S", w); }
-  if (row.program === "camp" || row.program === "pre") return gated(Object.assign({}, rx, { kw: w }, moveOf(row, early)), "C", w);
+      fit: !!row.mon && row.mon >= FIT_SINCE, sw: !!row.mon && row.mon >= SWAP_SINCE, trim: !!row.mon && row.mon >= TRIM_SINCE }, early ? { early: 1 } : null))), "S", w, sore, iso0); }
+  if (row.program === "camp" || row.program === "pre") return gated(Object.assign({}, rx, { kw: w }, moveOf(row, early)), "C", w, sore, iso0);
   /* the weeks between fights: the guard alone */
-  return guardFlags(Object.assign({}, rx, { kw: w }, moveOf(row, early)), tendonGate(sundayScores(mac, w)), row);
+  return guardFlags(Object.assign({}, rx, { kw: w }, moveOf(row, early)), gateOf(sundayScores(mac, w), sore), row, sore);
 };
+/* Sunday's gate, with what the athlete has said is sore today on top: a pain that starts in the week takes off everything
+   either gate would, until it's better (SORE TODAY, guard.js) */
+const gateOf = (sc, sore) => { const g = tendonGate(sc); return sore && sore.length ? { noJumps: true, noFlying: true, nordicPF: g.nordicPF || sore.indexOf("ham") >= 0 } : g; };
 /* THE TENDON GATE, from the Sunday check, separately from the colours:
    Achilles or knee at 3 or more — no reactive jumps next week, the tendon
    holds carried on; back under 3, the jumps restart one stage down for a
@@ -433,25 +438,28 @@ const sundayScores = (mac, week, back) => {
   const pre = pm === "C" || pm === "B" ? "cwr_" : "wr_", at = (id) => (GATE.log["m" + pm + "w" + pw + "-sun-" + pre + id] || {}).w;
   return { ach: at("ach"), kn: at("kn"), ham: at("ham"), el: at("el"), sh: at("sh"), wr: at("wr") };
 };
-function guardFlags(o, g, row) {
+function guardFlags(o, g, row, sore) {
   if (!row || !row.mon || row.mon < GUARD_SINCE) return o;
   o.guardOn = 1;
+  if (sore && sore.length) o.soreToday = sore;
   /* the week's running goes on the bike: the 4 × 4 has a bike version already, and the easy runs say so */
   if (g.noJumps) Object.assign(o, { noImpact: 1, noFlying: 1, speed: false }, sppTread(o) ? { e: spp44Short(o) ? "vo2s" : "vo2" } : {});
   if (g.noFlying) o.noSprint = 1;
   return o;
 }
-function gated(rx, mac, week) {
-  const sc = sundayScores(mac, week), g = tendonGate(sc);
-  const o = Object.assign({}, rx, { btPct: ballisticPct(GATE.profiles, "bthrow"), tjPct: ballisticPct(GATE.profiles, "tbjump") });
+function gated(rx, mac, week, sore, iso0) {
+  const sc = sundayScores(mac, week), g = gateOf(sc, sore);
+  const o = Object.assign({}, rx, { btPct: ballisticPct(GATE.profiles, "bthrow", GATE.source), tjPct: ballisticPct(GATE.profiles, "tbjump", GATE.source) });
   if (rx.jump) {
     if (g.noJumps) Object.assign(o, { noJumps: 1 });
     else if (tendonGate(sundayScores(mac, week, 2)).noJumps) Object.assign(o, { jump: stageDown(rx.jump), restart: 1 });
+    else if (soreEased(GATE.log, iso0)) Object.assign(o, { jump: stageDown(rx.jump), restart: "sore" });
   }
-  if (g.noFlying) Object.assign(o, { noFlying: 1, speed: false, nordicPF: 1 });
+  if (g.noFlying) Object.assign(o, { noFlying: 1, speed: false });
+  if (g.nordicPF) o.nordicPF = 1;
   /* THE GUARD (guard.js), for weeks from GUARD_SINCE: a sore Achilles or knee takes off every jump and sprint, not the
      reactive jumps alone, and the heaviest-five tests of that leg; a sore hamstring takes off the build-ups and the sled too */
-  guardFlags(o, g, seasonRow(MODE.mac || mac, week));
+  guardFlags(o, g, seasonRow(MODE.mac || mac, week), sore);
   /* Achilles or knee at 3 or more: the lower pushes carry on at 7 out of 10 */
   if (g.noJumps) o.pushGate = 1;
   /* an elbow or a shoulder at 4 or more: next week's dips become push-ups and
@@ -502,9 +510,14 @@ const comebackRow = (w, day) => { if (!COMEBACK.spans.length || !day || !MODE.ma
 /* is this day of the season's week one of THE EARLY START's? */
 const earlyOn = (w, day) => { if (!day || !MODE.mac) return false; const row = seasonRow(MODE.mac, w);
   return !!row && !!row.mon && earlyIso(addDays(row.mon, DAYS.indexOf(day))); };
-const rxFor = (w, day) => {
-  if (MODE.mac) { const cb = comebackRow(w, day);
-    const rx = seasonRxFor(MODE.mac, w, MODE.trans || MODE.pre ? true : cb ? false : edgeOnFor(w, day), earlyOn(w, day));
+/* the date a day of the running programme falls on, and what the athlete has said about it: what's sore, and whether it's the
+   shorter session. `at` asks for the day as it was under another answer: a card done before something was sore keeps its page. */
+const isoOfDay = (w, day) => { if (!day || !MODE.mac) return null; const row = seasonRow(MODE.mac, w); return row && row.mon ? addDays(row.mon, DAYS.indexOf(day)) : null; };
+const dayState = (w, day) => { const d = isoOfDay(w, day); return { sore: soreOn(GATE.log, d), short: d && ((GATE.log || {})[dayKey(MODE.mac, w, day) + "-short"] || {}).on ? 1 : 0 }; };
+const rxFor = (w, day, at) => {
+  if (MODE.mac) { const cb = comebackRow(w, day), is = at || dayState(w, day);
+    const rx = seasonRxFor(MODE.mac, w, MODE.trans || MODE.pre ? true : cb ? false : edgeOnFor(w, day), earlyOn(w, day), is.sore, isoOfDay(w, day));
+    if (is.short) rx.short = 1;
     /* between two fights the back-in Saturday runs only on a green morning */
     if (MODE.trans) return easyDayRx(rx, day, day ? (EDGE.ready || {})[dayKey(MODE.mac, w, day)] : null);
     return cb ? (cb.program === "spp" ? sppComeback(rx) : campComeback(rx)) : rx; }
@@ -904,7 +917,7 @@ const S = {
       items: [{ n: (rx) => jumpOf(rx.jump).item, s: (rx) => rx.js[0] + " × " + rx.js[1] + " · " + jumpOf(rx.jump).box,
         cue: (rx) => jumpOf(rx.jump).cue, id: "jump", k: "out", u: "height / quality" }],
       rxLine: (rx) => rx.js[0] + " × " + rx.js[1], w: (rx) => jumpOf(rx.jump).w,
-      why: (rx) => (rx.restart ? "Back under 3 on Sunday's check: the jumps restart one stage down for a week. " : "")
+      why: (rx) => restartWhy(rx)
         + (rx.jump === "depth" ? "Weeks 11–16: reactive strength, concentrated before the peak." : rx.jump === "lowbox" ? "Weeks 6–10: the step between drop landings and full depth jumps." : "Weeks 1–5: no jump — this teaches your knees and tendons to absorb.")
         + " " + jumpGate(rx), tr: 2 },
     { L: "D", n: "Side Bounds", m: 7, rest: "Rest 90s", rt: 90,
@@ -1052,13 +1065,15 @@ function blocksFor(day, rx, bare) {
   /* Strength, Power and Physique's trim: a card it moved inside its day
      goes before the card it names */
   if (MODE.spp) {b = sppOrder(b, rx);b=applyPhysiqueAccessories(b,{day,rx,history:PHYSIQUE_VARIANTS.history});}
+  /* THE SHORTER SESSION: the warm-up and the exercises that matter most that day (keep, on the card), in the order they were in */
+  if (rx.short && b.some((x) => v(x.keep, rx))) b = b.filter((x) => !x.L || /^warm-up/i.test(String(v(x.n, rx))) || v(x.keep, rx));
   /* a sore tendon or hamstring takes the jumps and the sprints off every card they are on (guard.js) */
   return bare ? b : guardDay(b, rx, guardOf(rx, false), PROTO);
 }
 /* the line that says so, on a day it changes: "" on every other */
 const guardNote = (day, rx) => { const g = guardOf(rx, false); if (!g) return "";
   const all = blocksFor(day, rx, 1), left = guardDay(all, rx, g, PROTO);
-  return left.length !== all.length || left.some((b) => b.guarded) || (rx.noImpact && all.some((b) => b.engKey === "base")) ? (rx.noImpact ? WHY_IMPACT : WHY_HAM) : ""; };
+  return left.length !== all.length || left.some((b) => b.guarded) || (rx.noImpact && all.some((b) => b.engKey === "base")) ? guardWhy(rx) : ""; };
 /* a red morning: the hard cards come off, the pushes run at half effort on their card's red twin, and no jump, sprint, throw or test is left anywhere */
 const redDay = (blocks, rx) => { const kept = blocks.filter((x) => !x.hard).map((x) => (rx && rx.guardOn && x.redTest) || x.red || x);
   return rx && rx.guardOn ? guardDay(kept, rx, guardOf(rx, true), PROTO) : kept; };
@@ -1066,7 +1081,15 @@ const realBlocks = (day, rx) => blocksFor(day, rx).filter((x) => x.L);
 /* A day's minutes, the way TODAY adds them: every card the day has, and
    the walk between two of them. The week view shows this number, not the
    session's own, which leaves out the cards added on top of it. */
-export const dayMinutes = (day, rx) => realBlocks(day, rx).filter((b) => !(b.review && day === "sun")).reduce((a, b) => a + (Number(v(b.m, rx)) || 0) + (Number(b.tr) || 0), 0);
+/* A card's own minutes. A session run on a clock is as long as its clock, and two minutes to get on the machine: from
+   GUARD_SINCE the page says that wherever the written minutes were more than three out. */
+const CLOCK_SETUP = 2;
+export const blockMins = (b, rx) => { const m = Number(v(b.m, rx)) || 0; if (!rx || !rx.guardOn || !(b.eng || b.sim)) return m;
+  const t = v(b.timer, rx); if (!t) return m;
+  let list = null; try { list = steps(t.kind, t.opt || {}); } catch (e) { return m; }
+  const secs = Array.isArray(list) ? list.reduce((a, x) => a + (Number(x.s) || 0), 0) : 0, own = Math.ceil(secs / 60) + CLOCK_SETUP;
+  return secs > 0 && Math.abs(own - m) > 3 ? own : m; };
+export const dayMinutes = (day, rx) => realBlocks(day, rx).filter((b) => !(b.review && day === "sun")).reduce((a, b) => a + blockMins(b, rx) + (Number(b.tr) || 0), 0);
 /* The cards a day's ticks are measured against. A card added to a programme
    after it began carries the first date it counts from (since). A day before
    that date was trained without the card, so the card doesn't count against
@@ -1077,6 +1100,19 @@ const countedBlocks = (day, rx) => { const iso = rx && rx.mon ? addDays(rx.mon, 
   /* an early day (THE EARLY START) counts the cards Monday 14 December does */
   const at = rx && rx.early && iso && iso < EARLY.as ? EARLY.as : iso;
   return realBlocks(day, rx).filter((x) => countsOn(x, at)); };
+/* HOW MUCH OF A DAY IS DONE: [ticked, to do]. An optional extra counts for neither. On a day a sore joint or the shorter session
+   took cards off, what was ticked before that still counts as done, and nothing that came off is owed. */
+const dayCount = (w, day, rx, ticks) => {
+  const list = countedBlocks(day, rx), t = ticks || [], off = !!rx && ((rx.soreToday && rx.soreToday.length > 0) || !!rx.short);
+  if (!off && !list.some((b) => v(b.opt, rx))) return [t.length, list.length];
+  const need = {}; list.forEach((b) => { if (!v(b.opt, rx)) need[b.L] = 1; });
+  if (off) { const rx0 = rxFor(w, day, { sore: [], short: 0 }); countedBlocks(day, rx0).forEach((b) => { if (t.indexOf(b.L) >= 0 && !v(b.opt, rx0)) need[b.L] = 1; }); }
+  return [t.filter((L) => need[L]).length, Object.keys(need).length]; };
+/* the same for the lists of days: `rx` is what the list reads its week with, `rxd` the day's own when it has it. A day with a sore
+   joint or a shorter session is always read by its own. */
+const daysWork = (w, day, rx, rxd, ticks) => { if (!MODE.camp && day === "sat" && rx.test) return [(ticks || []).length, 1];
+  const own = rxd || rxFor(w, day), off = (own.soreToday && own.soreToday.length > 0) || !!own.short;
+  return dayCount(w, day, off || rxd ? own : rx, ticks); };
 /* The running order for today, with the day's readiness already resolved
    into it: on a red day the hard steps are not shown as struck-through
    conditions, they are simply not in the order. */
@@ -1130,19 +1166,21 @@ function gymCards(blocks, rx, o) {
     const its = items.filter((x) => x.k !== "txt");
     const timer = b.timer ? b.timer(rx) : null;
     const rest = restCol(v(b.rest, rx)), rt = v(b.rt, rx);
-    const base = { L: b.L, b, rest, rt, timer, mins: Number(v(b.m, rx)) || 0, tr: Number(b.tr) || 0, block: name };
+    const base = { L: b.L, b, rest, rt, timer, mins: blockMins(b, rx), tr: Number(b.tr) || 0, block: name };
     const row = rowFor(b, rx, calc, o.calis, b.cal ? calMode(rx, o.taper, o.jointFlag) : null);
     const blockPres = [row.work, row.load, row.rest].filter(Boolean).join(" · ");
     const proto = v(b.p, rx) && PROTO[v(b.p, rx)] ? PROTO[v(b.p, rx)] : null;
     /* the warm-up: one card, a checklist */
     if (/^warm-up/i.test(name) && proto) {
       const list = [];
-      proto.i.forEach((r) => { if (!r[1]) { list.push({ head: r[0] }); return; }
-        list.push({ n: r[0], s: NOT_A_MOVE.test(r[0]) ? r[1] : r[1].split(" — ")[0], move: !NOT_A_MOVE.test(r[0]), lib: NOT_A_MOVE.test(r[0]) ? null : libFor(r[3] || r[0]), lv: r[2] || null }); });
+      /* ti: the row's place in the full list, which its tick is kept under, so rows that come off never move another row's tick */
+      const rowOf = (r, ti) => ({ n: r[0], s: NOT_A_MOVE.test(r[0]) ? r[1] : r[1].split(" — ")[0], move: !NOT_A_MOVE.test(r[0]), lib: NOT_A_MOVE.test(r[0]) ? null : libFor(r[3] || r[0]), lv: r[2] || null, ti });
+      proto.i.forEach((r, k) => { const ti = proto.ix ? proto.ix[k] : k; list.push(r[1] ? rowOf(r, ti) : { head: r[0], ti }); });
+      const n0 = proto.n0 || proto.i.length; let add = 0;
       its.forEach((it) => { const lib = libFor(v(it.n, rx));
         if (lib && list.some((r) => r.lib && r.lib[0] === lib[0])) return;
-        list.push({ n: v(it.n, rx), s: v(it.s, rx), move: true, lib }); });
-      out.push(Object.assign({}, base, { key: b.L, kind: "warm", n: proto.mv ? "The movement block" : "Warm-up", pres: v(b.rxLine, rx) || proto.s, list, lib: null }));
+        list.push({ n: v(it.n, rx), s: v(it.s, rx), move: true, lib, ti: n0 + (it.tq != null ? it.tq : add) }); add++; });
+      out.push(Object.assign({}, base, { key: b.L, kind: "warm", n: proto.mv ? "The movement block" : "Warm-up", pres: v(b.rxLine, rx) || proto.s, list, cutRows: (proto.cut || []).map((x) => rowOf(x.r, x.ti)), lib: null }));
       return;
     }
     /* a test block that is several tests: a card for each */
@@ -1189,7 +1227,7 @@ function gymCards(blocks, rx, o) {
     }
     /* a block of tests, each its own card */
     if (b.prepTest) {
-      its.forEach((it, j) => out.push(Object.assign({}, base, { key: b.L + ":" + j, kind: it.k === "top" ? "top" : "out", n: v(it.n, rx), pres: v(it.s, rx), item: it,
+      its.forEach((it, j) => out.push(Object.assign({}, base, { key: it.k0 || b.L + ":" + j, kind: it.k === "top" ? "top" : "out", n: v(it.n, rx), pres: v(it.s, rx), item: it,
         lib: it.k === "top" ? topLib(v(it.n, rx)) : libFor(v(it.n, rx)), outs: it.k === "top" ? [] : [it] })));
       return;
     }
@@ -1222,7 +1260,7 @@ function gymCards(blocks, rx, o) {
       const resolvedItem=rowTarget?{...it,reps:rowTarget.reps}:it;
       if(rowTarget)pres=[Math.max(1,Number(v(it.sets,rx))||1)+" sets × "+rowTarget.repLabel,"Level "+rowTarget.level,rest1].filter(Boolean).join(" · ");
       return Object.assign({}, base, it.rest != null ? { rest: rest1 } : {}, it.rt != null ? { rt: v(it.rt, rx) } : {}, it.restT ? { restT: it.restT } : {},
-        { key: single ? b.L : b.L + ":" + j, kind: it.k === "wr" ? "lift" : it.k === "out" ? "out" : it.k === "top" ? "top" : "chk",
+        { key: it.k0 || (single ? b.L : b.L + ":" + j), kind: it.k === "wr" ? "lift" : it.k === "out" ? "out" : it.k === "top" ? "top" : "chk",
         n: nm, pres, item: resolvedItem, rowTarget, kg, lib: also && lib0 && it.k === "wr" ? lib0.concat(libFor(also) || []) : lib0, desc: sighs ? SIGHS.words : null, outs: it.k === "out" ? [it] : [],
         /* the first work set is the first after a top triple */
         first: j === Math.max(0, its.findIndex((x) => x.k !== "top")), lastOfBlock: j === its.length - 1 });
@@ -1240,14 +1278,69 @@ function gymCards(blocks, rx, o) {
   return out.map((c) => withBenchThrow(c, rx));
 }
 
+/* THE CARDS A DAY SHOWS, WITH WHAT'S BEEN DONE LEFT AS IT WAS DONE. The morning's colour can change after training has started,
+   something can start to hurt, or the athlete can take the shorter session. Whatever is still to do follows the new answer. A
+   card already ticked keeps the page it was ticked on (at, kept beside its tick). A card with sets in it that has just come off
+   stays on the page, stopped, with those sets. Weeks from GUARD_SINCE. */
+const stateSay = (r, is) => [r || "", (is.sore || []).join("+"), is.short ? "s" : ""].join("|");
+const stateOf = (t) => { const [r, sore, sh] = String(t || "").split("|"); return { r: r || "", sore: sore ? sore.split("+") : [], short: sh ? 1 : 0 }; };
+/* has anything been put in this card today? */
+export const cardStarted = (c, log, dk) => { const any = (e) => !!e && ((Array.isArray(e.sets) && e.sets.some((x) => x && x.ok)) || (Array.isArray(e.runs) && e.runs.some(Boolean)) || (e.w != null && String(e.w).trim() !== "" && !Array.isArray(e.sets)));
+  if (c.kind === "warm") return Object.values((log[dk + "-wu_" + c.key] || {}).t || {}).some(Boolean);
+  return [c].concat(c.subs || []).some((x) => (x.item && any(log[dk + "-" + x.item.id])) || (x.outs || []).some((o) => any(log[dk + "-" + o.id]))); };
+export function cardsForDay({ week, day, src, ready, log, dk, dl, opts }) {
+  const now = dayState(week, day), from = src || day;
+  /* a red day is short already: the shorter session has nothing to add to it */
+  const make = (r, is0) => { const is = r === "R" ? Object.assign({}, is0, { short: 0 }) : is0, rx = easyDayRx(rxFor(week, day, is), day, r), all = realBlocks(from, rx), bl = r === "R" ? redDay(all, rx) : all;
+    const cs = gymCards(bl, rx, typeof opts === "function" ? opts(r, rx) : opts);
+    /* a block's minutes shared out across its cards, the walk to the next on its last */
+    bl.forEach((b) => { const its = cs.filter((c) => c.b === b && !(c.kind === "review" && day === "sun")), m = blockMins(b, rx) / Math.max(1, its.length); its.forEach((c, i) => { c.min1 = m; c.tr1 = i === its.length - 1 ? Number(b.tr) || 0 : 0; }); });
+    return { rx, cards: cs }; };
+  const here = make(ready, now), rx = here.rx, state = stateSay(ready, now);
+  if (!rx.guardOn) return { rx, cards: here.cards, state };
+  const map = (log || {})[dk + "-cards"] || {}, m = map.m || {}, at = map.at || {}, ticked = dl || [];
+  const out = here.cards.slice(), made = {};
+  const known = (L) => Object.keys(m).some((k) => k === L || k.indexOf(L + ":") === 0);
+  const isDone = (c) => (m[c.key] !== undefined ? !!m[c.key] : !known(c.L) && ticked.indexOf(c.L) >= 0);
+  const put = (c, list, was, stopped) => { const k = Object.assign({}, c, { was, stopped }), i = out.findIndex((x) => x.key === c.key);
+    if (i >= 0) { out[i] = k; return; }
+    let j = -1; for (let q = list.findIndex((x) => x.key === c.key) - 1; q >= 0 && j < 0; q--) j = out.findIndex((x) => x.key === list[q].key);
+    out.splice(j + 1, 0, k); };
+  Object.keys(at).forEach((key) => { if (at[key] === state) return; const is = stateOf(at[key]), x = made[at[key]] || (made[at[key]] = make(is.r, is));
+    const c = x.cards.find((y) => y.key === key); if (c && isDone(c)) put(c, x.cards, { rx: x.rx, ready: is.r }, 0); });
+  if (now.sore.length || now.short || ready === "R") {
+    const r0 = ready === "R" ? "G" : ready, x = make(r0, { sore: [], short: 0 }), ids = {};
+    /* what a card's jumps had logged before they came off it, on the block's first card */
+    out.forEach((c, i) => { if (!c.was && c.b && c.b.cut && c.b.cut.length && out.findIndex((y) => y.b === c.b) === i) c.cutShow = c.b.cut; });
+    out.forEach((c) => [c].concat(c.subs || []).forEach((y) => { if (y.item) ids[y.item.id] = 1; (y.outs || []).forEach((o) => { ids[o.id] = 1; }); }));
+    x.cards.forEach((c) => { if (out.some((y) => y.key === c.key) || (c.subs || [c]).some((y) => y.item && ids[y.item.id])) return;
+      const d = isDone(c); if (d || cardStarted(c, log || {}, dk)) put(c, x.cards, { rx: x.rx, ready: r0 }, d ? 0 : 1); });
+  }
+  return { rx, cards: out, state };
+}
+/* THE SHORTER SESSION a day has, if it has one: what it keeps, the most important first, and the minutes of each version. Null on
+   a day without one, or where it would take nothing off. */
+export function shorterDay(week, day, rx) {
+  const is = { sore: rx.soreToday || [], short: 0 }, rx0 = rx.short ? rxFor(week, day, is) : rx, all = realBlocks(day, rx0), kept = realBlocks(day, rxFor(week, day, Object.assign({}, is, { short: 1 })));
+  if (!all.some((b) => v(b.keep, rx0)) || kept.length >= all.length) return null;
+  const mins = (bs) => Math.round(bs.reduce((a, b) => a + blockMins(b, rx0) + (Number(b.tr) || 0), 0));
+  const name = (b) => String(v(b.n, rx0)), warm = (b) => /^warm-up/i.test(name(b)), L = {}; kept.forEach((b) => { L[b.L] = 1; });
+  return { keep: kept.filter((b) => !warm(b)).sort((a, b) => v(a.keep, rx0) - v(b.keep, rx0)).map(name), out: all.filter((b) => !L[b.L]).map(name), full: mins(all), mins: mins(kept) };
+}
+/* minutes between the session and the card put off to later in the day */
+const LATER_GAP = 240;
+/* the week's prescription a card reads by: its own, when it was done under another answer */
+const rxOfCard = (c, rx) => (c && c.was ? c.was.rx : rx);
+
 /* A SEASON DAY'S CARDS for the tests and the checks (guard.test.jsx): the cards one day shows, with the given Sunday scores in
    the log and the morning's colour, and the day's minutes. It puts back everything it borrows. */
 export function cardsOn(season, row, day, o) {
-  const keep = [SEASON.s, GATE.log, GATE.profiles, MODE.mac, EDGE.ready], q = o || {};
-  SEASON.s = season; GATE.log = q.log || {}; GATE.profiles = q.profiles || null; EDGE.ready = {};
-  try { setModeFor(row.mac); const rx = rxFor(row.kw, day), all = realBlocks(day, rx), b = q.ready === "R" ? redDay(all, rx) : all;
-    return { rx, cards: gymCards(b, rx, { bw: q.bw || null }), mins: dayMinutes(day, rx), note: guardNote(day, rx) };
-  } finally { SEASON.s = keep[0]; GATE.log = keep[1]; GATE.profiles = keep[2]; EDGE.ready = keep[4]; setModeFor(keep[3]); }
+  const keep = [SEASON.s, GATE.log, GATE.profiles, MODE.mac, EDGE.ready, GATE.source, COMEBACK.spans], q = o || {};
+  SEASON.s = season; GATE.log = q.log || {}; GATE.profiles = q.profiles || null; GATE.source = q.source || null; EDGE.ready = {}; COMEBACK.spans = q.comeback || [];
+  try { setModeFor(row.mac); const dk = dayKey(row.mac, row.kw, day);
+    const { rx, cards } = cardsForDay({ week: row.kw, day, ready: q.ready || "", log: GATE.log, dk, dl: q.done || [], opts: { bw: q.bw || null } });
+    return { rx, cards, dk, mins: dayMinutes(day, rx), note: guardNote(day, rx), count: dayCount(row.kw, day, rx, q.done || []) };
+  } finally { SEASON.s = keep[0]; GATE.log = keep[1]; GATE.profiles = keep[2]; GATE.source = keep[5]; COMEBACK.spans = keep[6]; EDGE.ready = keep[4]; setModeFor(keep[3]); }
 }
 
 /* EVERY CLOCK A CARD CAN START (brief 46): its own (the rounds, an interval,
@@ -1646,7 +1739,7 @@ const setsLeft = (card, rx, log, dkey) => { const so = card && card.item ? setsO
 const cardLogged = (card, rx, log, dkey) => {
   if (!card) return true;
   if (card.kind === "pair") return (card.subs || []).every((sc) => cardLogged(sc, rx, log, dkey));
-  if (card.kind === "warm") { const t = (log[dkey + "-wu_" + card.key] || {}).t || {}; return (card.list || []).every((r, i) => r.head || !!t[i]); }
+  if (card.kind === "warm") { const t = (log[dkey + "-wu_" + card.key] || {}).t || {}; return (card.list || []).every((r, i) => r.head || !!t[r.ti != null ? r.ti : i]); }
   const s = setsLeft(card, rx, log, dkey); return !s || s.d >= s.n; };
 /* the tendon work's pushes and lifts: their 3-second holds are in the line,
    but a set is counted in pushes or lifts, not seconds */
@@ -1906,11 +1999,12 @@ function setsOf(card, rx) {
 function workloadPlan(cards,rx,log,dk) {
   const plan=[];
   cards.forEach(c=>(c.kind==="pair"?(c.subs||[]):[c]).forEach(sc=>{
-    const so=setsOf(sc,rx);if(!so)return;
+    const rx1=rxOfCard(c,rx),so=setsOf(sc,rx1);if(!so)return;
     const id=sc.item.id,md=so.tick?"bw":setMode(id);
-    const sec=!!SET_SECS[id]||(!SET_REPS[id]&&md!=="kg"&&(holdish(so.reps)||holdish(v(sc.item.s,rx))));
+    const sec=!!SET_SECS[id]||(!SET_REPS[id]&&md!=="kg"&&(holdish(so.reps)||holdish(v(sc.item.s,rx1))));
     const metres=/^\d+(\.\d+)?\s*m\b/.test(String(so.reps||""));
-    plan.push({id,n:sc.n?titleCase(sc.n):null,planned:so.n,done:setsLeft(sc,rx,log,dk)?.d||0,weighted:md!=="bw"&&!NO_LOAD[id]&&!sec&&!metres});
+    const d=setsLeft(sc,rx1,log,dk)?.d||0;if(c.stopped&&!d)return;
+    plan.push({id,n:sc.n?titleCase(sc.n):null,planned:c.stopped?d:so.n,done:d,weighted:md!=="bw"&&!NO_LOAD[id]&&!sec&&!metres});
   }));
   return plan;
 }
@@ -1968,12 +2062,89 @@ function PairCard(props) {
         </div>))}
     </div>);
 }
+/* the sets a card has in it, a line an exercise: "Box jump · 3, 3" */
+const keptSets = (items, log, dkey) => (items || []).map((x) => { const e = log[dkey + "-" + x.id], md = setMode(x.id);
+  const t = e && Array.isArray(e.sets) && e.sets.some((r) => r && r.ok) ? setsSummary(e, md, !!SET_SECS[x.id]) : e && Array.isArray(e.runs) && e.runs.some(Boolean) ? e.runs.filter(Boolean).length + (e.runs.filter(Boolean).length === 1 ? " run" : " runs") : "";
+  return t ? cleanName(x.n) + " · " + t : null; }).filter(Boolean);
+const itemsOf = (c) => (c.subs || [c]).filter((x) => x.item && x.item.id).map((x) => ({ id: x.item.id, n: x.n }));
+function KeptSets({ lines, over }) {
+  if (!lines.length) return null;
+  return (
+    <div data-testid="kept-sets" style={Object.assign({}, mno, { fontSize: T3, color: C.chalk, lineHeight: 1.5, marginTop: 10 })}>
+      <div style={{ color: C.ash }}>{over}</div>
+      {lines.map((t) => <div key={t}>{t}</div>)}
+    </div>);
+}
+/* SORE TODAY, on the Gym page: the three that take the jumps and the sprints off, one tap each, and what's sore already with its way back */
+function SoreToday({ now, log, day, on, off }) {
+  const names = { ach: "ACHILLES", kn: "KNEE", ham: "HAMSTRING" }, rest = SORE_AREAS.filter((a) => now.indexOf(a[0]) < 0);
+  return (
+    <Card mark={now.length ? "warn" : undefined}>
+      <div data-testid="sore-today">
+        <div style={cap(C.ash)}>{now.length ? "SORE" : "ANYTHING SORE?"}</div>
+        {now.map((a) => { const from = soreSince({ [SORE_KEY]: { s: ((log[SORE_KEY] || {}).s || []).filter((x) => x.a === a) } }, day), first = from === day;
+          return (
+            <div key={a} data-sore={a} style={{ marginTop: 8 }}>
+              <div style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, color: C.chalk })}>{names[a]} · {first ? "since today" : "since " + shortDate(from)}</div>
+              <BigBtn on={() => off(a)} c={first ? C.ash : C.moss} s={{ marginTop: 8, width: "100%" }}>{first ? "TAPPED BY MISTAKE" : "IT'S BETTER"}</BigBtn>
+            </div>); })}
+        <div style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, lineHeight: 1.45, marginTop: 8 })}>{now.length
+          ? "No jumps, sprints, sled sprints or leg tests until it's better. That's under 3 out of 10 all day, first steps in the morning included. Still there after two weeks: see a physio."
+          : "Hurting more than 3 out of 10? Tap it. The jumps and sprints come off until it's better."}</div>
+        {rest.length ? <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+          {rest.map((a) => <button key={a[0]} data-sore-add={a[0]} onClick={() => on(a[0])} aria-label={"My " + (a[0] === "ach" ? "Achilles" : a[1].toLowerCase()) + " is sore today"}
+            style={Object.assign({}, dsp, { flex: "1 1 96px", minHeight: 52, borderRadius: RAD.m, border: "1px solid " + C.line, background: C.card2, color: C.chalk, fontSize: FS.meta, fontWeight: 800, cursor: "pointer" })}>{names[a[0]]}</button>)}
+        </div> : null}
+      </div>
+    </Card>);
+}
+/* THE SHORTER SESSION, on the Gym page of a day that has one */
+function ShorterDay({ plan, on, set }) {
+  const inside = (
+    <div>
+      <div style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, lineHeight: 1.45, marginTop: 8 })}>{on ? "The ones that matter most, in this order. If you run out of time, leave out the last one first." : "About " + plan.mins + " minutes in place of " + plan.full + ". It keeps the warm-up and these, the most important first."}</div>
+      <ol data-testid="shorter-keep" style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, lineHeight: 1.6, margin: "8px 0 0", paddingLeft: 24 })}>{plan.keep.map((n) => <li key={n}>{n}</li>)}</ol>
+      <div data-testid="shorter-out" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 8 })}>{(on ? "Left out: " : "It leaves out: ") + plan.out.join(", ") + "."}</div>
+      <BigBtn on={() => set(!on)} c={on ? C.ash : C.accent} s={{ marginTop: 12, width: "100%" }}>{on ? "BACK TO THE FULL SESSION" : "DO THE SHORTER SESSION"}</BigBtn>
+    </div>);
+  return (
+    <Card>
+      <div data-testid="shorter-day">
+        {on ? <div><div style={cap(C.ash)}>THE SHORTER SESSION</div>{inside}</div>
+          : <details><summary style={Object.assign({}, dsp, { fontSize: FS.meta, fontWeight: 800, color: C.chalk, minHeight: 44, padding: "10px 0", cursor: "pointer" })}>Short of time, or still tired?</summary>{inside}</details>}
+      </div>
+    </Card>);
+}
+/* A card, and what the day says about it: that it's an extra, that it can wait until later, or that it has come off part-way. */
 function GymCard(props) {
-  return props.card && props.card.kind === "pair" ? <PairCard {...props} /> : <GymCardOne {...props} />;
+  const { card, rx, log, macro, week, day, later } = props, b = card.b || {}, dkey = dayKey(macro, week, day);
+  if (card.stopped) return (
+    <div data-gym-card={card.key}>
+      <CardHead name={card.n} />
+      <div data-testid="card-stopped" style={{ marginTop: 16, background: soft(C.warn), borderRadius: RAD.m, padding: 14 }}>
+        <div style={Object.assign({}, dsp, { fontSize: T2, fontWeight: 800, letterSpacing: .4, color: C.warn })}>OFF FOR THE REST OF TODAY</div>
+        <div style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, marginTop: 6, lineHeight: 1.5 })}>You'd started this when today changed. Don't do any more of it. What you did is kept.</div>
+        <KeptSets lines={keptSets(itemsOf(card), log, dkey)} over="Done before it stopped" />
+      </div>
+    </div>);
+  const main = card.kind === "pair" ? <PairCard {...props} /> : <GymCardOne {...props} />;
+  const cut = card.cutShow ? keptSets(card.cutShow, log, dkey) : [], opt = !!v(b.opt, rx), done = props.done;
+  if (!cut.length && !opt && !later) return main;
+  return (
+    <div>
+      {opt ? <div data-testid="card-optional" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.ash, lineHeight: 1.45, marginBottom: 10 })}>Optional. The day counts as finished without it.</div> : null}
+      {main}
+      <KeptSets lines={cut} over="Done before it came off" />
+      {later && !done ? (
+        <div data-testid="card-later" style={{ marginTop: 18, background: C.card, border: "1px solid " + C.line, borderRadius: RAD.m, padding: 14 }}>
+          <div style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, lineHeight: 1.5 })}>{later.on ? "This is on your Evening page for later today. Leave about four hours after the gym, and eat in between." : "You can do this now, or later today. Later is fine if your legs are heavy: leave about four hours, and eat in between."}</div>
+          <BigBtn on={() => later.set(!later.on)} c={C.ash} s={{ marginTop: 12, width: "100%" }}>{later.on ? "PUT IT BACK IN THE SESSION" : "DO IT LATER TODAY"}</BigBtn>
+        </div>) : null}
+    </div>);
 }
 /* the clocks started since the app opened, by day and card */
 const RAN = {};
-function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub }) {
+function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub, live }) {
   const b = card.b, it = card.item;
   const dkey = "m" + macro + "w" + week + "-" + day;
   const key = (id) => dkey + "-" + id;
@@ -1992,10 +2163,12 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   /* the power block's rest carries its three jumps or throws */
   const startRest = (next, restOwner) => { const preset=card.restT ? v(card.restT, rx) : { kind:"rest",opt:{secs:restSecs},title:"REST" };
     startTimer(fighterCard && typeof next==="string" ? {...preset,next,restGroup,...(restOwner?{restOwner}:{})} : preset); };
-  const needsCal = b.calib && card.first !== false && ((rx.cal && rx[b.calib === "tbdl" ? "tb" : "pp"] && rx[b.calib === "tbdl" ? "tb" : "pp"].cal) || !num(maxes[b.calib]));
+  const needsCal = b.calib && card.first !== false && !(red && rx.guardOn) && ((rx.cal && rx[b.calib === "tbdl" ? "tb" : "pp"] && rx[b.calib === "tbdl" ? "tb" : "pp"].cal) || !num(maxes[b.calib]));
   const [calIn, setCalIn] = useState("");
   /* SHOW ME (brief 53): the moving figure for this exercise, if it has one, open or shut */
   const [see, setSee] = useState(false);
+  /* a leg exercise stopped for pain: asking where */
+  const [where, setWhere] = useState(false);
   const celebrated=useRef(new Set());
   const fighterCard = true;
   let workoutContext = null;
@@ -2168,41 +2341,62 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const lastTop = last ? Math.max(...last.sets.map((x) => x.w)) : null;
     /* (brief 65) the working weight a step at a time: 1 kg on dumbbells and kettlebells, 2.5 on everything else */
     const stepKg = stepOf(card);
-    /* a yellow morning takes 7% off these weights too, as it does off the bar; a red one halves the tendon sets, as their card says */
-    const share = !rx.guardOn ? 1 : yellow ? 0.93 : red && /half your usual weight/.test(String(v(it.s, rx) || "")) ? 0.5 : 1;
+    /* a yellow morning takes 7% off these weights too, as it does off the bar; a red one halves the calf and tendon sets, as their card says */
+    /* and what a red morning leaves on the page is never heavier than a yellow one's */
+    const share = !rx.guardOn ? 1 : red && /half your usual weight/.test(String(v(it.s, rx) || "")) ? 0.5 : yellow || red ? 0.93 : 1;
     const lightOn = share < 1 && md !== "bw" && !it.mk && !NO_LOAD[id];
     const was0 = boxOn || !lightOn ? null : lastSession(log, id, engDay || "9999-12-31", keyDate);
     const base0 = last ? (rx.comeback && !last.cb ? r25(lastTop * 0.9) : lastTop) : null;
     const eased = base0 != null && share < 1 && !last.cb ? easedKg(base0, share, stepKg, md === "add" ? bw : 0) : base0;
     /* a camp's or Prep's card has no weight box: the lighter weight is said in words, over the sets */
     const was0Kg = was0 ? Math.max(...was0.sets.map((x) => x.w)) : null, was0Eased = was0 ? (was0.cb ? was0Kg : easedKg(was0Kg, share, stepKg, md === "add" ? bw : 0)) : null;
-    const lightLine = !lightOn || !(last || was0) ? null : share === 0.5 ? "Red morning: half your usual weight" : (last ? eased < base0 || last.cb : was0Eased < was0Kg || was0.cb) ? "Yellow morning: about 7% under last time" : "Yellow morning: the same weight, one more rep left in you on every set. The next weight down is too big a drop.";
-    const lightNote = lightLine ? <div data-testid="easier-weight" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.brass, lineHeight: 1.5, marginTop: 6 })}>{lightLine + (was0 && was0Eased > 0 ? " · " + (md === "add" ? "+" : "") + was0Eased + " kg" : "")}</div> : null;
-    const w0 = boxOn ? (cur.w0 != null ? String(cur.w0) : last ? String(eased) : "") : "";
-    const stepUp = boxOn && !rx.comeback && share === 1 && topOfRange(last, so.reps, so.n);
+    const lightLine = !lightOn || !(last || was0) ? null : share === 0.5 ? "Red morning: half your usual weight" : (last ? eased < base0 || last.cb : was0Eased < was0Kg || was0.cb) ? (red ? "Red" : "Yellow") + " morning: about 7% under last time" : (red ? "Red" : "Yellow") + " morning: the same weight, one more rep left in you on every set. The next weight down is too big a drop.";
+    /* A WEIGHT TYPED BEFORE THE DAY CHANGED. It's kept with what the day took off when it was typed (ws; nothing means a full
+       day). A lighter day since then brings it down by the difference, on this lift's own steps; it never goes up by itself, a
+       set already logged never changes, and neither does a day gone by. */
+    const dayLoad = share * (rx.comeback ? 0.9 : 1);
+    const typedAt = dayLoad < 1 ? { ws: Math.round(dayLoad * 1000) / 1000 } : { ws: undefined };
+    const brought = (w, ws) => { const W = num(w), was1 = Number(ws) > 0 ? Number(ws) : 1;
+      return !live || !rx.guardOn || md === "bw" || W == null || !(dayLoad < was1 - 0.005) ? w : String(easedKg(W, dayLoad / was1, stepKg, md === "add" ? bw : 0)); };
+    const rowW = (r) => (!r || r.w == null || r.w === "" || r.ok ? (r || {}).w : brought(r.w, r.ws));
+    const w0 = boxOn ? (cur.w0 != null ? String(brought(cur.w0, cur.ws)) : last ? String(eased) : "") : "";
+    const dropped = lightOn && boxOn && cur.w0 != null && cur.w0 !== "" && String(w0) !== String(cur.w0);
+    const lightNote = lightLine ? <div data-testid="easier-weight" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.brass, lineHeight: 1.5, marginTop: 6 })}>{(dropped ? (red ? "Red" : "Yellow") + " morning: " + (share === 0.5 ? "half" : "about 7% off") + " the weight you typed" : lightLine) + (was0 && was0Eased > 0 ? " · " + (md === "add" ? "+" : "") + was0Eased + " kg" : "")}</div> : null;
+    /* no weight goes up on a red morning, whoever types it */
+    const noUp = red && !!rx.guardOn;
+    const stepUp = boxOn && !rx.comeback && share === 1 && !noUp && topOfRange(last, so.reps, so.n);
     /* (brief 62) today's weight, typed far from last time's, is asked about once */
-    const boxAsk = boxOn && cur.w0 != null && cur.w0 !== "" && String(cur.w0) !== String(cur.wok) && weightOff(cur.w0, lastTop) ? weightAsk(cur.w0, lastTop, "last") : null;
+    const boxAsk = boxOn && cur.w0 != null && cur.w0 !== "" && String(cur.w0) !== String(cur.wok) && weightOff(w0, lastTop) ? weightAsk(w0, lastTop, "last") : null;
     /* SET BY SET: on the size work's one or two left, the set just logged
        decides the next one's weight (metrics.js) — and a weight changed in
        the box after a set is the weight for the sets still to do */
     const nudge0 = boxOn && !rx.comeback && SET_BY_SET.test(String(v(it.s, rx) || "")) ? setNudge(rows, so.reps, so.n, cur.w0n) : null;
-    const nudge = nudge0 && nudge0.kind === "up" && share < 1 ? null : nudge0;
+    const nudge = nudge0 && nudge0.kind === "up" && (share < 1 || noUp) ? null : nudge0;
     const boxLater = boxOn && cur.w0 != null && Number(cur.w0n) > 0;
     const repNum = typeof so.reps === "number" ? String(so.reps) : (String(so.reps || "").match(/^\d+(\+\d+)?/) || [""])[0];
     const velLift0 = b.vel && (it.mk === b.vel || it.mk === "cw_" + b.vel) && it.id !== "throw" && it.id !== "c_benchthrow" ? b.vel : null;
     /* a comeback week's bar is 10% light and a yellow morning's 7%: the speed is kept, and not judged against a target */
-    const velLift = rx.comeback || (yellow && rx.guardOn) ? null : velLift0;
+    const velLift = rx.comeback || ((yellow || red) && rx.guardOn) ? null : velLift0;
     /* Strength, Power and Physique reads its target off the line at the set's own percentage */
-    const velT = velLift ? (rx.spp ? targetFor(st && st.profiles, velLift, sppVelPhase(v(it.pct, rx)), v(it.pct, rx))
-      : targetFor(st && st.profiles, velLift, rx.camp ? campPhaseOfWeek(rx.w) : phaseOfWeek(rx.doc || rx.w))) : null;
+    /* the weight set 1 is done at, and whether it's the weight that was asked for: a speed is only read against the load it was lifted at */
+    const kg1 = auto ? (rows[0] && num(rows[0].w) != null ? num(rowW(rows[0])) : auto[0]) : null, wmLift = velLift && it.mk === velLift ? workMax(velLift) : null;
+    const asked = asAsked(kg1, auto);
+    const velPct = !asked && kg1 && wmLift ? Math.round(kg1 / wmLift * 1000) / 10 : v(it.pct, rx);
+    const velT0 = velLift ? (rx.spp ? targetFor(st && st.profiles, velLift, sppVelPhase(velPct), velPct, wmLift)
+      : targetFor(st && st.profiles, velLift, rx.camp ? campPhaseOfWeek(rx.w) : phaseOfWeek(rx.doc || rx.w), null, wmLift)) : null;
+    /* off the asked weight, only a line of your own read at that weight can judge it: the typical numbers can't */
+    const velT = velT0 && !asked && !(rx.spp && velT0.own) ? Object.assign({}, velT0, { off: 1 }) : velT0;
     /* the same lift at its previous session: fast then too, and today's
-       fast reading adds 2.5% */
-    const prev = velT ? prevReading(log, velLift, engDay || "9999-12-31", key(id)) : null;
-    /* a weight goes up on your own line only: the typical numbers are other people's */
-    const verdict = velT ? verdictFor(cur.v1, velT.v, !!(velT.own && prev && isFast(prev.v1, prev.vt)), velT.own) : null;
-    const afterKg = velT && verdict && verdict.pct && auto && !(verdict.kind === "up" && cur.bumped) ? adjustLoad(auto[0], verdict) : null;
+       fast reading adds 2.5% — when both of them count (velocity.js) */
+    const source = (st && st.velSource) || null;
+    const pct1 = kg1 && wmLift ? kg1 / wmLift * 100 : null;
+    const velAdds = !!(velT && velT.adds && !velT.off && asked && sourceAdds(source) && pct1 != null && Math.abs(pct1 - velT.at) <= 2.5);
+    const prev = velAdds ? prevReading(log, velLift, engDay || "9999-12-31", key(id)) : null;
+    const verdict = velT && !velT.off ? verdictFor(cur.v1, velT.v, velAdds && prevCounts(prev), velAdds,
+      !velT.own ? "fast against the typical speed. That can hold a weight or take some off. It doesn't put any on" : !sourceAdds(source) ? "fast today. A watch or phone reading can hold a weight or take some off. It never puts any on" : undefined) : null;
+    const afterKg = velT && verdict && verdict.pct && auto && !(verdict.kind === "up" && cur.bumped) ? adjustLoad(asked ? auto[0] : Math.min(auto[0], kg1), verdict) : null;
     const wmNow = it.mk ? workMax(it.mk) : null;
-    const defW = (i) => { if (md === "bw") return ""; if (boxLater && i >= Number(cur.w0n)) return String(cur.w0);
+    const defW = (i) => { if (md === "bw") return ""; if (boxLater && i >= Number(cur.w0n)) return w0;
       if (!fighterCard) for (let k = i - 1; k >= 0; k--) if (rows[k] && rows[k].w) return rows[k].w;
       if (i > 0 && afterKg != null) return String(afterKg); return md === "add" || !auto ? w0 : String(auto[0]); };
     /* Strength, Power and Physique's sets carry the exercise's name and the day, for NUMBERS */
@@ -2210,14 +2404,14 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const put = (i, p) => { const next = rows.slice(); while (next.length < so.n) next.push({}); next[i] = Object.assign({}, next[i], p); setE(id, Object.assign({}, cur, { sets: next }, tag)); };
     // An explicit bulk edit touches pending rows only. Never write to a logged row.
     const putPending = (patch) => { const next=rows.slice(); while(next.length<so.n)next.push({});
-      for(let i=0;i<so.n;i++)if(!next[i]?.ok)next[i]=Object.assign({},next[i],patch);
+      for(let i=0;i<so.n;i++)if(!next[i]?.ok)next[i]=Object.assign({},next[i],patch,patch.w!=null?typedAt:{});
       setE(id,Object.assign({},cur,{sets:next},tag)); };
     const restLabelFor=i=>i==null||i<0?"Exercise complete":"Next: Set "+(i+1)+" of "+so.n+" · "+label(i);
     const restOwnerFor = i => dkey + "|" + card.key + "|" + id + "|" + i;
     const tap = (i) => { const r = rows[i] || {};
       if (r.ok) { put(i, { ok: false }); if(fighterCard)cancelRestFor?.(restOwnerFor(i)); return; }
       const d = { ok: true, r: r.r != null && r.r !== "" ? r.r : repNum, ...(fighterCard ? { loggedAt: Date.now() } : {}) };
-      if (md !== "bw") d.w = r.w != null && r.w !== "" ? r.w : defW(i);
+      if (md !== "bw") { d.w = r.w != null && r.w !== "" ? rowW(r) : defW(i); if (dayLoad < 1 || r.ws != null) d.ws = typedAt.ws; }
       put(i, d);
       const score=setScore(d.w,d.r,md,bw);
       const currentBest=prior?rows.reduce((top,row)=>row?.ok?Math.max(top,setScore(row.w,row.r,md,bw)??top):top,prior.score):null;
@@ -2229,7 +2423,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       const j=Array.from({length:so.n},(_,k)=>k).find(k=>k!==i && !rows[k]?.ok);
       startRest(restLabelFor(j), fighterCard?restOwnerFor(i):null);
     } };
-    const label = (i) => { const r = rows[i] || {}; const reps = r.r != null && r.r !== "" ? r.r : repNum; const w = md === "bw" ? "" : (r.w != null && r.w !== "" ? r.w : defW(i));
+    const label = (i) => { const r = rows[i] || {}; const reps = r.r != null && r.r !== "" ? r.r : repNum; const w = md === "bw" ? "" : (r.w != null && r.w !== "" ? rowW(r) : defW(i));
       const rs = reps ? reps + (card.rowTarget?(" reps"+(card.rowTarget.perSide?" per side":"")):unit) : (sec ? "hold" : "go");
       return md === "bw" ? rs : w ? (md === "add" ? "+" : "") + w + " kg × " + rs : rs; };
     /* WHAT TO BEAT: last time's numbers for the same set, on its row */
@@ -2245,7 +2439,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     if (prior) { let top = prior.score; rows.forEach((r, i) => { if (!r || !r.ok) return; const s = setScore(r.w, r.r, md, bw); if (s != null && s > top + 1e-9) { bests.push(i); top = s; } }); }
     const bestLine = prior ? (fighterCard?"Best logged set · ":"Best · ") + (md === "bw" ? prior.r + (unit || " reps") : (md === "add" ? "+" : "") + prior.w + " kg × " + prior.r + unit) + " · " + (fighterCard?shortDate(prior.d):fmtDate(prior.d)) : null;
     const bump = (sg) => { const b = num(w0); const nv = Math.max(0, Math.round(((b != null ? b : 0) + sg * stepKg) * 100) / 100);
-      setE(id, Object.assign({}, cur, { w0: String(nv), w0n: rows.filter((r) => r && r.ok).length }, tag)); };
+      setE(id, Object.assign({}, cur, { w0: String(nv), w0n: rows.filter((r) => r && r.ok).length }, typedAt, tag)); };
     /* the next set that isn't done: the one the LOG SET button logs */
     let nextI = -1; for (let i = 0; i < so.n; i++) if (!(rows[i] && rows[i].ok)) { nextI = i; break; }
     restNext=fighterCard?restLabelFor(nextI):null;
@@ -2268,9 +2462,12 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {/* the fast lifts' rule, where the number is read: a speed after every rep, a 10% drop ends the set */}
         {!velT && v(b.spd, rx) && b.spdLine ? <div data-testid="speed-rule" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45 })}>{b.spdLine}</div> : null}
         <Input label={"Set 1 · mean of its two fastest reps (m/s)" + (velT ? " · target " + velT.v : "")} v={velT ? cur.v1 : cur.bs}
-          on={(val) => setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay } : { bs: val }))} ph="m/s" />
+          on={(val) => setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay, vk: kg1, vs: source, vc: velAdds ? 1 : 0 } : { bs: val }))} ph="m/s" />
         {/* a speed typed without its point is read as hundredths; one that can't be a bar speed is refused, here, as it's typed */}
         {speedNote(velT ? cur.v1 : cur.bs) ? <div data-testid="speed-note" style={Object.assign({}, mno, { fontSize: T3, lineHeight: 1.4, marginTop: 6, color: speedState(velT ? cur.v1 : cur.bs) === "bad" ? C.bad : C.ash })}>{speedNote(velT ? cur.v1 : cur.bs)}</div> : null}
+        {/* set 1 at another weight than the one asked for, with nothing to read it against */}
+        {velT && velT.off ? <div data-testid="speed-off" style={Object.assign({}, bdy, { fontSize: T3, lineHeight: 1.45, marginTop: 8, color: C.chalk })}>Set 1 wasn't at today's weight, so its speed isn't judged. Keep your weights as they are.</div> : null}
+        {velT && velT.far ? <div data-testid="profile-far" style={Object.assign({}, bdy, { fontSize: T3, lineHeight: 1.45, marginTop: 8, color: C.ash })}>Your profile was measured from {velT.far[0]}% to {velT.far[1]}%, too far from this weight to use. The target is the typical one.</div> : null}
         {/* a profile that can't be used says so: the target above is the typical one */}
         {velT && velT.bad ? <div data-testid="profile-bad" style={Object.assign({}, bdy, { fontSize: T3, lineHeight: 1.45, marginTop: 8, color: C.bad })}>Your profile for this lift can't be used: {velT.bad}. The target is the typical one. Put it right in MORE → Settings → The profile.</div> : null}
         {verdict ? <div data-testid="bar-verdict" style={Object.assign({}, dsp, { fontSize: T2, fontWeight: 800, letterSpacing: .4, marginTop: 12, color: vcol })}>{verdict.line}{afterKg != null ? " · " + afterKg + " KG" : ""}</div> : null}
@@ -2286,11 +2483,11 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const adjust = (
       <div>
         {Array.from({ length: so.n }).map((_, i) => { const r = rows[i] || {};
-          const ask = md !== "bw" && r.w != null && r.w !== "" && String(r.w) !== String(r.wok) && weightOff(r.w, rowRef) ? weightAsk(r.w, rowRef, rowFrom) : null;
+          const ask = md !== "bw" && r.w != null && r.w !== "" && String(r.w) !== String(r.wok) && weightOff(rowW(r), rowRef) ? weightAsk(rowW(r), rowRef, rowFrom) : null;
           return (
             <div key={i}>
               <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-                {md === "bw" ? null : <div style={{ flex: 1 }}><Input label={"SET " + (i + 1) + (md === "add" ? " +KG" : " KG")} v={r.w != null ? r.w : defW(i)} on={(val) => put(i, { w: val })} /></div>}
+                {md === "bw" ? null : <div style={{ flex: 1 }}><Input label={"SET " + (i + 1) + (md === "add" ? " +KG" : " KG")} v={r.w != null ? rowW(r) : defW(i)} on={(val) => put(i, Object.assign({ w: val }, typedAt))} /></div>}
                 <div style={{ flex: 1 }}><Input label={"SET " + (i + 1) + (sec ? " SECONDS" : " REPS")} v={r.r != null ? r.r : repNum} on={(val) => put(i, { r: val })} /></div>
               </div>
               {ask ? <WeightAsk testid={"weight-check-" + (i + 1)} text={ask} on={() => put(i, { wok: String(r.w) })} /> : null}
@@ -2302,14 +2499,14 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       const kg = r[0] ? calc(it.mk, r[0]) : null; return (r[0] ? (kg ? kg[0] + " kg" : r[0] + "%") : "bar") + " × " + r[1]; }).join(" · ") : null;
     const editRow = quickI => {
     if(quickI<0)return null;
-    const quickRow=rows[quickI]||{}, quickW=quickRow.w!=null&&quickRow.w!==""?quickRow.w:defW(quickI), quickR=quickRow.r!=null&&quickRow.r!==""?quickRow.r:repNum;
+    const quickRow=rows[quickI]||{}, quickW=quickRow.w!=null&&quickRow.w!==""?rowW(quickRow):defW(quickI), quickR=quickRow.r!=null&&quickRow.r!==""?quickRow.r:repNum;
     const stepVal=(field,value,delta)=>{const k=Number(value);if(value==null||String(value).trim()===""||!Number.isFinite(k))return;
-      put(quickI,{[field]:String(Math.max(0,Math.round((k+delta)*100)/100))});};
+      put(quickI,{[field]:String(Math.max(0,Math.round((k+delta)*100)/100)),...(field==="w"?typedAt:{})});};
     return <div data-testid="quick-set-edit" style={{display:"grid",gap:8,padding:8,borderRadius:RAD.s,background:C.ink}}>
       <div style={{...dsp,fontSize:FS.body,fontWeight:800}}>{quickRow.ok?"Correct logged set ":"Edit set "}{quickI+1}</div>
-      {md!=="bw"?<div><Input label={md==="add"?"Added weight (kg)":"Weight (kg)"} v={quickW} on={val=>put(quickI,{w:val})}/>
+      {md!=="bw"?<div><Input label={md==="add"?"Added weight (kg)":"Weight (kg)"} v={quickW} on={val=>put(quickI,{w:val,...typedAt})}/>
       <div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-weight-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" weight by "+stepKg+" kg"} disabled={quickW==null||String(quickW).trim()===""||!Number.isFinite(Number(quickW))} onClick={()=>stepVal("w",quickW,sg*stepKg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}{stepKg} kg</button>)}</div>
-      {quickRow.w!=null&&quickRow.w!==""&&String(quickRow.w)!==String(quickRow.wok)&&weightOff(quickRow.w,rowRef)?<WeightAsk testid="quick-weight-check" text={weightAsk(quickRow.w,rowRef,rowFrom)} on={()=>put(quickI,{wok:String(quickRow.w)})}/>:null}</div>:null}
+      {quickRow.w!=null&&quickRow.w!==""&&String(quickRow.w)!==String(quickRow.wok)&&weightOff(rowW(quickRow),rowRef)?<WeightAsk testid="quick-weight-check" text={weightAsk(rowW(quickRow),rowRef,rowFrom)} on={()=>put(quickI,{wok:String(quickRow.w)})}/>:null}</div>:null}
       <div><Input label={sec?"Seconds":unit===" m"?"Metres":"Reps"} v={quickR} on={val=>put(quickI,{r:val})}/>
       {String(quickR).trim()!==""&&Number.isFinite(Number(quickR))?<div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-reps-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" "+(sec?"seconds":unit===" m"?"metres":"reps")+" by 1"} onClick={()=>stepVal("r",quickR,sg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}1</button>)}</div>:null}</div>
       </div>;};
@@ -2320,7 +2517,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {boxOn ? (
           <details open={!fighterCard||!w0||!!boxAsk||!!nudge||stepUp||undefined} className={fighterCard?"o8-workout-disclosure":""}><summary style={fighterCard?{...dsp,color:C.chalk,minHeight:44,padding:"10px 0",fontWeight:700,fontSize:FS.meta,cursor:"pointer"}:{display:"none"}}>Working weight and progression</summary><div data-testid="weight-box" style={{ marginTop: 14 }}>
             {/* (brief 62) today's weight big, last time straight under it */}
-            <Input big label={md === "add" ? "ADDED WEIGHT (KG)" : "WORKING WEIGHT (KG)"} v={w0} on={(val) => setE(id, Object.assign({}, cur, { w0: val, w0n: rows.filter((r) => r && r.ok).length }, tag))} ph="kg" />
+            <Input big label={md === "add" ? "ADDED WEIGHT (KG)" : "WORKING WEIGHT (KG)"} v={w0} on={(val) => setE(id, Object.assign({}, cur, { w0: val, w0n: rows.filter((r) => r && r.ok).length }, typedAt, tag))} ph="kg" />
             {/* (brief 65) − and +: the weight changed with a thumb, mid-set */}
             <div data-testid="weight-steps" style={{ display: "flex", gap: 8, marginTop: 8 }}>
               {[-1, 1].map((sg) => (
@@ -2383,12 +2580,26 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         </div>) : null}
       {b.work && card.first !== false && (!num(maxes[b.work]) || rx.reset) ? <CampWorkPanel id={b.work} name={liftName(b.work)} kg={num(maxes[b.work])} onSet={(kg, src) => onSetMax(b.work, kg, src)} reset={!!rx.reset} week={week} /> : null}
     </div>);
+  /* where it hurts, asked of leg work: the Achilles, the knee or the hamstring takes every jump and sprint off until it's better */
+  const askWhere = !!rx.guardOn && !!live && [card.n].concat((card.parts || []).map((p) => p.n)).some((n) => LEG_WORK.test(String(n || "")));
+  const stopFor = (area) => { setWhere(false); if (onPainStop) { onPainStop(area); return; }
+    const n = Object.assign({}, log); n[key(painKey)] = { stop: 1 }; if (area) n[SORE_KEY] = soreSet(log, area, engDay); setLog(n); };
   const pain = painable ? (painStopped ? (
     <div data-testid="pain-stopped" style={{ marginTop: 16, background: soft(C.bad), borderRadius: RAD.m, padding: 14 }}>
       <div style={Object.assign({}, dsp, { fontSize: T2, fontWeight: 800, letterSpacing: .4, color: C.bad })}>STOPPED FOR TODAY</div>
       <div style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, marginTop: 6, lineHeight: 1.5 })}>{PAIN_LINE}</div>
+      <KeptSets lines={keptSets(itemsOf(card), log, dkey)} over="Done before it stopped" />
+    </div>) : where ? (
+    <div data-testid="pain-where" style={{ marginTop: 22, background: soft(C.bad), borderRadius: RAD.m, padding: 14 }}>
+      <div style={Object.assign({}, dsp, { fontSize: T2, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>WHERE DOES IT HURT?</div>
+      <div style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, marginTop: 6, lineHeight: 1.5 })}>One of these three takes every jump and sprint off until you say it's better.</div>
+      <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
+        {SORE_AREAS.map((a) => <BigBtn key={a[0]} on={() => stopFor(a[0])} c={C.oxide} s={{ width: "100%" }}>{a[1].toUpperCase()}</BigBtn>)}
+        <BigBtn on={() => stopFor(null)} c={C.ash} s={{ width: "100%" }}>SOMEWHERE ELSE · STOP THIS ONE</BigBtn>
+        <BigBtn on={() => setWhere(false)} c={C.ash} s={{ width: "100%" }}>GO BACK</BigBtn>
+      </div>
     </div>) : (
-    <BigBtn on={() => (onPainStop ? onPainStop() : setE(painKey, { stop: 1 }))} c={C.oxide} label="Hurts more than 3 out of 10: stop it for today" s={{ marginTop: 22 }}>HURTS MORE THAN 3/10 · STOP IT</BigBtn>)) : null;
+    <BigBtn on={() => (askWhere ? setWhere(true) : stopFor(null))} c={C.oxide} label="Hurts more than 3 out of 10: stop it for today" s={{ marginTop: 22 }}>HURTS MORE THAN 3/10 · STOP IT</BigBtn>)) : null;
   // A rest from this exercise continues to display the current pending load.
   useEffect(()=>{if(fighterCard&&restNext)updateRestNext?.(restGroup,restNext);},[fighterCard,restGroup,restNext,updateRestNext]);
   return (
@@ -2498,9 +2709,10 @@ function Today(props) {
   const dk = dayKey(macro, week, day), dl = done[dk] || [];
   const yellow = effReady === "Y";
   const tops = topsOn(log, dk);
-  const calc = (mk, pctv) => { const m = tops[mk] || num(maxes[mk]); if (!m || pctv == null) return null; const adj = (yellow ? 0.93 : 1) * (rx.comeback ? 0.9 : 1);
+  const calcFor = (r, rx1) => (mk, pctv) => { const m = tops[mk] || num(maxes[mk]); if (!m || pctv == null) return null; const adj = (r === "Y" ? 0.93 : 1) * (rx1.comeback ? 0.9 : 1);
     const lo = Array.isArray(pctv) ? pctv[0] : pctv, hi = Array.isArray(pctv) ? pctv[1] : pctv;
     const a = r25(m * lo / 100 * adj), z = r25(m * hi / 100 * adj); return a === z ? [a] : [a, z]; };
+  const calc = calcFor(effReady, rx);
   const markL = (L, val) => { const cur = done[dk] || []; const has = cur.indexOf(L) >= 0; if (!!val === has) return;
     const n = Object.assign({}, done); n[dk] = val ? cur.concat([L]) : cur.filter((x) => x !== L); setDone(n); };
   const ok = (k) => !!(imRec.ticks && imRec.ticks[k]);
@@ -2666,12 +2878,14 @@ function Today(props) {
      a block is done when its cards are. */
   /* a red morning: the hard steps come off, and the pushes run at half
      effort, on their card's red twin */
-  const real = sleepDay(day, rx) ? [] : effReady === "R" ? redDay(realBlocks(srcDay, rx), rx) : realBlocks(srcDay, rx);
   const cardsKey = dk + "-cards";
   const cardMap = (log[cardsKey] || {}).m || {};
   const sessItems = [];
   const weekly = [];
-  let cards = [];
+  let cards = [], cardState = "";
+  const cardDone = (c) => (cardMap[c.key] === undefined ? dl.indexOf(c.L) >= 0 : !!cardMap[c.key]);
+  /* a card put off to later in the day (the 4 × 4, on a Saturday) */
+  const laterOn = (log[dk + "-later"] || {}).L || {};
 
   if (ill) {
     /* ILL on the morning check: no training today — one row that says so */
@@ -2708,34 +2922,39 @@ function Today(props) {
             <Input key={k[0]} label={k[1]} v={tape0[k[0]]} on={(val) => { const n = Object.assign({}, log); n[tkey("tape")] = { v: Object.assign({}, tape0, { [k[0]]: val }) }; setLog(n); }} />))}
         </div>) });
   } else {
-    cards = gymCards(real, rx, { calc, calis, taper, jointFlag: jointFlagFor(log, macro, week), bw });
-    const cardDone = (c) => (cardMap[c.key] === undefined ? dl.indexOf(c.L) >= 0 : !!cardMap[c.key]);
+    /* the day's cards, with what's already been done left as it was done */
+    const made = cardsForDay({ week, day, src: srcDay, ready: effReady, log, dk, dl, opts: (r, rx1) => ({ calc: calcFor(r, rx1), calis, taper, jointFlag: jointFlagFor(log, macro, week), bw }) });
+    cards = made.cards; cardState = made.state;
+    /* the answer a card was ticked under is kept beside its tick, so a colour that changes later never rewrites it */
+    const tickAt = (c, val) => { const at = Object.assign({}, (log[cardsKey] || {}).at); if (val) at[c.key] = made.state; else delete at[c.key]; return rx.guardOn && Object.keys(at).length ? { at } : {}; };
     const markCard = (c, val) => {
       const sibs = cards.filter((x) => x.L === c.L);
       const m = Object.assign({}, cardMap);
       sibs.forEach((x) => { m[x.key] = x.key === c.key ? !!val : cardDone(x); });
-      const n = Object.assign({}, log); n[cardsKey] = { m }; setLog(n);
+      const n = Object.assign({}, log); n[cardsKey] = Object.assign({ m }, tickAt(c, val)); setLog(n);
       markL(c.L, sibs.every((x) => m[x.key]));
     };
-    /* hurts more than 3 out of 10: the exercise stops for today */
-    const painStop = (c) => {
+    /* hurts more than 3 out of 10: the exercise stops for today — and, when it's the Achilles, the knee or the hamstring, so does
+       every jump and sprint still to come, until it's better */
+    const painStop = (c, area) => {
       const sibs = cards.filter((x) => x.L === c.L);
       const m = Object.assign({}, cardMap);
       sibs.forEach((x) => { m[x.key] = x.key === c.key ? true : cardDone(x); });
-      const n = Object.assign({}, log); n[cardsKey] = { m }; n[dk + "-pain_" + c.key] = { stop: 1 }; setLog(n);
+      const n = Object.assign({}, log); n[cardsKey] = Object.assign({ m }, tickAt(c, true)); n[dk + "-pain_" + c.key] = { stop: 1 };
+      if (area) n[SORE_KEY] = soreSet(log, area, shownIso);
+      setLog(n);
       markL(c.L, sibs.every((x) => m[x.key]));
     };
-    const byL = {};
     cards.forEach((c) => {
-      const it = { id: "G:" + c.key, colour: own.ac, n: c.n, s: c.pres, mins: 0, gym: c, done: cardDone(c), mark: (val) => markCard(c, val), L: c.L, painStop: () => painStop(c) };
-      if (c.kind === "review" && day === "sun") { it.lib = null; weekly.push(it); return; }
-      (byL[c.L] = byL[c.L] || []).push(it);
+      const opt = !!v(c.b && c.b.opt, rxOfCard(c, rx)), later = !!(laterOn[c.L] && c.b && v(c.b.later, rxOfCard(c, rx)));
+      const it = { id: "G:" + c.key, colour: own.ac, n: c.n, s: c.stopped ? "Off for the rest of today" : (opt ? "Optional · " : "") + c.pres, mins: c.stopped ? 0 : c.min1 || 0, tr: c.stopped ? 0 : c.tr1 || 0, gym: c, opt, later, done: cardDone(c) || !!c.stopped, mark: (val) => markCard(c, val), L: c.L, painStop: (area) => painStop(c, area) };
+      if (c.kind === "review" && day === "sun") { it.lib = null; it.mins = 0; weekly.push(it); return; }
       sessItems.push(it);
     });
-    /* a block's minutes shared out across its cards */
-    real.forEach((b) => { const its = byL[b.L] || []; const m = (Number(v(b.m, rx)) || 0) / Math.max(1, its.length);
-      its.forEach((x, i) => { x.mins = m; if (i === its.length - 1) x.tr = Number(b.tr) || 0; }); });
   }
+  /* every card of a block ticked, and the block not: the ones that were left have come off. The block is done */
+  const settled = isToday && rx.guardOn ? cards.map((c) => c.L).filter((L, i, a) => a.indexOf(L) === i && dl.indexOf(L) < 0 && cards.filter((c) => c.L === L).every(cardDone)).join(",") : "";
+  useEffect(() => { if (settled) { const n = Object.assign({}, done); n[dk] = (done[dk] || []).concat(settled.split(",").filter((L) => (done[dk] || []).indexOf(L) < 0)); setDone(n); } }, [settled, dk]);
 
   /* Sunday's week: the tests */
   if (day === "sun") {
@@ -2758,7 +2977,7 @@ function Today(props) {
       done: pd, mark: (val) => ftick("x-photos", val), tool: { label: "▶ TAKE THE PHOTOS", run: photoPrompt.open } });
   }
 
-  const planLen = sessItems.reduce((a, x) => a + (x.mins || 0) + (x.tr || 0), 0);
+  const planLen = sessItems.reduce((a, x) => a + (x.later ? 0 : (x.mins || 0) + (x.tr || 0)), 0);
   const setLen = num((st.len || {})[day]);
   const len = noSess ? 0 : (setLen != null && setLen > 0 ? setLen : planLen);
   const squeeze = len && planLen > len ? len / planLen : 1;
@@ -2818,10 +3037,13 @@ function Today(props) {
      before the fight — keeps it; the rest run on from the session's start */
   const ownT = {};
   sessItems.forEach((x) => {
+    if (x.later) return;
     const at = x.gym && x.gym.b && x.gym.b.at != null ? x.gym.b.at : null;
     if (at != null && !noSess) { x.t = ownT[x.L] == null ? at : ownT[x.L]; ownT[x.L] = x.t + (x.mins || 0); return; }
     x.t = noSess ? startMin + 10 : tt; tt += ((x.mins || 0) + (x.tr || 0)) * squeeze; });
   const sessEnd = tt;
+  /* put off to later today: about four hours after the session */
+  sessItems.forEach((x) => { if (x.later) x.t = sessEnd + LATER_GAP; });
 
   /* ---------------- EVENING ----------------
      RANGE, the skill block and the movement session run one move per
@@ -2909,7 +3131,7 @@ function Today(props) {
   const mvLv = (log[LEVEL_KEY] || {}).lv || {};
   const mvStep = (id, by) => { const n = Object.assign({}, log); n[LEVEL_KEY] = stepWith(log[LEVEL_KEY], id, by, iso(new Date())); setLog(n); buzz(20); };
   const withLevels = (cards) => Object.assign(routine(cards), { input: () => <MoveLevels ids={cards.filter((c) => c.lv).map((c) => c.lv)} lv={mvLv} onStep={mvStep} /> });
-  if (hpOn) homePushAreas(MODE.spp ? "spp" : MODE.camp ? "camp" : MODE.prep ? "prep" : MODE.trans ? "trans" : "", day).forEach((area) => {
+  if (hpOn) homePushAreas(MODE.spp ? "spp" : MODE.camp ? "camp" : MODE.prep ? "prep" : MODE.trans ? "trans" : "", day, rx).forEach((area) => {
     const pm = ROUTINE_MINS.push[area];
     /* the hip pair at home goes by level, as the gym's cards do */
     if (area === "hip") { ev.push(im("ev-push-hip", C.violet, HOME_PUSH_NAMES.hip, pm + " min · the groin and the outer hip", pm, "push-hip", withLevels(homeHipCards(mvLv)))); return; }
@@ -2989,7 +3211,7 @@ function Today(props) {
   all.forEach((x, i) => { x.seq = i; x.clock = isFlexible&&gymIds[x.id]&&!(x.gym?.b?.at!=null)?"+"+Math.max(0,Math.round(x.t-startMin))+"m":hhmm(x.t);
     /* a gym block with its own clock time ahead of the session — the morning primer — sits in the morning */
     const early = !!(x.gym && x.gym.b && x.gym.b.at != null && x.t < startMin);
-    x.chapter = fighterLook && (x.id.startsWith("m-") || early) ? "MORNING" : (gymIds[x.id] && !early) || x.id === "w-sess" ? "GYM" : evIds[x.id] || x.t >= evStart ? "EVENING"
+    x.chapter = x.later ? "EVENING" : fighterLook && (x.id.startsWith("m-") || early) ? "MORNING" : (gymIds[x.id] && !early) || x.id === "w-sess" ? "GYM" : evIds[x.id] || x.t >= evStart ? "EVENING"
       : x.t < startMin ? "MORNING" : !noSess && x.t <= sessEnd ? "GYM" : "THE DAY"; });
 
   /* ---------------- NOW ---------------- */
@@ -3034,7 +3256,7 @@ function Today(props) {
     const n = nextOnPage(curIdx); if (n) { go(n.id); return; }
     const d = nextAfter(curIdx); go(d ? d.id : null); toPageOf(cur); };
   /* (brief 57) a gym card whose sets or rows aren't all logged is only looked past */
-  const lookOnly = !!(cur && cur.gym && !cur.done && !cardLogged(cur.gym, rx, log, dk));
+  const lookOnly = !!(cur && cur.gym && !cur.done && !cardLogged(cur.gym, rxOfCard(cur.gym, rx), log, dk));
   const finish = () => { if (!cur) return;
     /* the check can't be passed without its answers */
     if (cur.need && !cur.done) { buzz([40, 60, 40]); return; }
@@ -3060,12 +3282,15 @@ function Today(props) {
 
   /* ---------------- HOME: the day at a glance ---------------- */
   const sessList = sessItems.filter((x) => x.id !== "S:sleep" && x.id !== "S:blank" && x.id !== "S:ill" && (!fighterLook || pageOf(x)==="GYM"));
-  const sessDone = sessList.filter((x) => x.done).length;
-  const sessNext = sessList.find((x) => !x.done) || sessList[0] || null;
+  /* what the day needs: an optional extra, and a card stopped part-way, hold nothing up */
+  const sessNeed = sessList.filter((x) => !x.opt && !(x.gym && x.gym.stopped));
+  const sessDone = sessNeed.filter((x) => x.done).length;
+  const sessNext = sessNeed.find((x) => !x.done) || sessList.find((x) => !x.done && !(x.gym && x.gym.stopped)) || sessList[0] || null;
+  const sessPlan = sessList.filter((x) => x.gym && (!x.opt || x.done || cardStarted(x.gym, log, dk)));
   const openAt = (it) => { if (it) go(it.id); setWhole(false); };
   const actualStartKey=dk+"-actual-start";
   const markSessionStart=()=>{
-    if(!fighterLook||!isToday||!sessList.length||sessDone===sessList.length||logRef.current[dk+"-wkend"]||logRef.current[actualStartKey])return;
+    if(!fighterLook||!isToday||!sessList.length||sessDone===sessNeed.length||logRef.current[dk+"-wkend"]||logRef.current[actualStartKey])return;
     const t=new Date();
     const n={...logRef.current,[actualStartKey]:{at:hhmm(t.getHours()*60+t.getMinutes()),ts:t.getTime(),d:shownIso}};
     logRef.current=n;setLog(n);
@@ -3091,26 +3316,26 @@ function Today(props) {
   /* (brief 89) END WORKOUT: the time it was pressed kept in the log, and the summary opened. It's
      pressed on the GYM page, or on the session's last card, whose button it is once that card is done */
   const endKey = dk + "-wkend", ended = log[endKey] || null;
-  const sessionAwake=!!(fighterLook&&isToday&&page==="GYM"&&!ended&&sessList.length>0&&sessDone<sessList.length&&(focus||sessDone>0||gymCheckOpen));
+  const sessionAwake=!!(fighterLook&&isToday&&page==="GYM"&&!ended&&sessList.length>0&&sessDone<sessNeed.length&&(focus||sessDone>0||gymCheckOpen));
   useEffect(()=>{holdScreen("gym-session",sessionAwake);return()=>holdScreen("gym-session",false)},[sessionAwake]);
   const endWorkout = () => { const t = new Date(), at = hhmm(t.getHours() * 60 + t.getMinutes());
     /* after this tap's own writes are in: the card just ticked may have written the log too */
-    setTimeout(() => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now(), ...(fighterLook?{workload:{plan:workloadPlan(sessList.map(x=>x.gym).filter(Boolean),rx,n,dk).map(({done,...x})=>x),cards:sessList.filter(x=>x.gym).map(x=>({key:x.gym.key,L:x.gym.L}))}}:{}) }; setLog(n); }, 0);
+    setTimeout(() => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now(), ...(fighterLook?{workload:{plan:workloadPlan(sessPlan.map(x=>x.gym),rx,n,dk).map(({done,...x})=>x),cards:sessNeed.filter(x=>x.gym).map(x=>({key:x.gym.key,L:x.gym.L}))}}:{}) }; setLog(n); }, 0);
     if (stopTimer) stopTimer(); setEndAsk(false); setSumOpen(true); buzz([30, 40, 60]); };
-  const endHere = isToday && !ended && !noSess && !!cur && !cur.done && !lookOnly && sessList.indexOf(cur) >= 0 && sessList.every((x) => x === cur || x.done);
-  const sessLeft = sessList.filter((x) => !x.done).length;
+  const endHere = isToday && !ended && !noSess && !!cur && !cur.done && !lookOnly && sessList.indexOf(cur) >= 0 && sessNeed.every((x) => x === cur || x.done);
+  const sessLeft = sessNeed.filter((x) => !x.done).length;
   const hero = (() => {
     const over = isToday ? "Today's session" : fmtDate(shownIso);
     if (!sessList.length) { const it = sessItems[0], blank = !!it && it.id === "S:blank";
       if (it && it.id === "S:ill") return { state: "rest", over, title: "Ill — no training today", text: ILL_TODAY + " " + ILL_BACK };
       return { state: "rest", over, title: blank ? titleCase(it.n) : "Rest day", text: blank ? (it.desc || []).join(" ") : "Sleep. No alarm." }; }
     const src = sessFor(srcDay, rx) || own, line = dayLineOf(src, rx), cut = line.indexOf(" — ");
-    const state = sessDone >= sessList.length ? "done" : sessDone ? "going" : "todo";
+    const state = sessDone >= sessNeed.length ? "done" : sessDone ? "going" : "todo";
     return { state, over, title: cut > 0 ? titleCase(line.slice(0, cut)) : (line || titleCase(src.n)), text: cut > 0 ? line.charAt(cut + 3).toUpperCase() + line.slice(cut + 4) : "",
-      facts: [len ? Math.round(len) + " min" : null, sessList.length + (sessList.length === 1 ? " exercise" : " exercises"), noSess || isFlexible ? null : "Starts " + hhmm(startMin), noSess || !len || isFlexible ? null : "Done by " + hhmm(startMin + Math.round(len))].filter(Boolean),
+      facts: [len ? Math.round(len) + " min" : null, sessNeed.length + (sessNeed.length === 1 ? " exercise" : " exercises") + (sessList.length > sessNeed.length && sessList.some((x) => x.opt) ? " + " + sessList.filter((x) => x.opt).length + " optional" : ""), noSess || isFlexible ? null : "Starts " + hhmm(startMin), noSess || !len || isFlexible ? null : "Done by " + hhmm(startMin + Math.round(len))].filter(Boolean),
       /* today's session opens on the morning check until it's answered */
       /* (brief 57) and once you're in it, on the card you were on, ticked or not */
-      done: sessDone, total: sessList.length, go: () => {
+      done: sessDone, total: sessNeed.length, go: () => {
         if(fighterLook){
           const pending=sessList.find(x=>x.id===pendingGym.current&&!x.done);
           openGymAt(pending||gymNext);
@@ -3125,7 +3350,7 @@ function Today(props) {
   /* (brief 89) THE WORKOUT SUMMARY: worked out from the log each time it opens */
   const summaryEl = (() => {
     if (!sumOpen) return null;
-    const plan = workloadPlan(sessList.map(x=>x.gym).filter(Boolean),rx,log,dk), nums = [];
+    const plan = workloadPlan(sessPlan.map(x=>x.gym),rx,log,dk), nums = [];
     const say = (t) => { const x = String(t || "").trim().toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
     sessList.forEach((it) => { const c = it.gym; if (!c) return;
       (c.kind === "pair" ? (c.subs || []) : [c]).forEach((sc) => {
@@ -3177,7 +3402,7 @@ function Today(props) {
       Object.assign({ k: "MORNING", label: "Morning", icon: "sun", title: count(groups.MORNING).done + " of " + groups.MORNING.length + " done",
         line: mLeft ? "Next · " + mLeft.n : "All done" }, count(groups.MORNING)),
       { k: "GYM", label: "Gym", icon: "bar", title: hero.title, line: hero.state === "rest" ? "" : (hero.facts || []).filter((f) => !/^(Starts|Done by) /.test(f)).join(" · "),
-        done: sessList.length ? sessDone : 0, total: sessList.length },
+        done: sessList.length ? sessDone : 0, total: sessNeed.length },
       Object.assign({ k: "EVENING", label: "Evening", icon: "moon", title: groups.EVENING.length ? groups.EVENING[0].n : "Nothing tonight",
         line: groups.EVENING.length ? (evMins ? evMins + " min" : "") + (groups.EVENING.length > 1 ? (evMins ? " · " : "") + (groups.EVENING.length - 1) + " more" : "") : "" }, count(groups.EVENING)),
       /* (brief 63) the FOOD tile is the day's budget: what's left and when to eat next */
@@ -3215,18 +3440,22 @@ function Today(props) {
     const targets = [];
     gymItems.forEach((it) => { const c = it.gym, pk = partOf(c);
       if (pk !== "strength" && pk !== "power" && !(pk === "pair" && (c.subs || []).some((x) => ["strength", "power"].indexOf(partOf(x)) >= 0))) return;
+      /* a card done under another answer, or stopped, is nothing to aim at now */
+      if (c.was || c.stopped) return;
       const one = (sc, j) => { const item = sc.item; if (!item || item.k !== "wr") return null;
         const id = item.id, md = setMode(id), so = setsOf(sc, rx); if (!so) return null;
         const auto = item.mk && item.pct != null ? calc(item.mk, v(item.pct, rx)) : null;
         const last = lastSets(log, id, shownIso, md);
         if (!auto && !last) return null;
         const top = last && last.sets.length ? Math.max(...last.sets.map((x) => Number(x.w) || 0)) : 0;
-        const kg = auto ? auto.join("–") + " kg" : md === "bw" || !top ? "" : (md === "add" ? "+" : "") + (rx.comeback && !last.cb ? r25(top * 0.9) : yellow && rx.guardOn && !last.cb ? easedKg(top, 0.93, stepOf(sc), md === "add" ? bw : 0) : top) + " kg";
+        const kg = auto ? auto.join("–") + " kg" : md === "bw" || !top ? "" : (md === "add" ? "+" : "") + (rx.comeback && !last.cb ? r25(top * 0.9) : (yellow || effReady === "R") && rx.guardOn && !last.cb ? easedKg(top, 0.93, stepOf(sc), md === "add" ? bw : 0) : top) + " kg";
         return { id: it.id + (j == null ? "" : ":" + j), aim: sc.n + " · " + so.n + " × " + so.reps + (kg ? " at " + kg : ""), note: last ? lastLine(last, md) : "",
-          up: !auto && last && !rx.comeback && !(yellow && rx.guardOn) && md !== "bw" && topOfRange(last, so.reps, so.n) ? "Top of the range on every set last time — add the smallest step today" : "" }; };
+          up: !auto && last && !rx.comeback && !((yellow || effReady === "R") && rx.guardOn) && md !== "bw" && topOfRange(last, so.reps, so.n) ? "Top of the range on every set last time — add the smallest step today" : "" }; };
       (c.kind === "pair" ? (c.subs || []).map((sc, j) => (["strength", "power"].indexOf(partOf(sc)) >= 0 ? one(sc, j) : null)) : [one(c)])
         .filter(Boolean).forEach((t) => { if (targets.length < 5) targets.push(t); }); });
     const gymSections = sectionsOf(gymItems, cardOf);
+    /* what's sore today, and the day's shorter session if it has one */
+    const soreNow = rx.soreToday || [], shorter = shorterDay(week, day, rx);
     /* (brief 100) TODAY's one card: the session under way, or the next thing on the list */
     const going = isToday && hero.state === "going" && !ended;
     const sessNow = isToday && cur && sessList.indexOf(cur) >= 0 ? cur : sessNext;
@@ -3273,6 +3502,12 @@ function Today(props) {
               {!checkOpen&&gymCheckOpen?<BigBtn on={()=>openGymAt(sessList.find(x=>x.id===pendingGym.current&&!x.done)||gymNext)} c={C.accent} fill s={{marginTop:12}}>CONTINUE TO WORKOUT</BigBtn>:null}
             </div>
           </Card>:null}
+
+          {isToday && rx.guardOn && page === "GYM" && !gymCheckOpen && (hero.state !== "rest" || soreNow.length) && !ill ? <SoreToday now={soreNow} log={log} day={shownIso}
+            on={(a) => { const n = Object.assign({}, log); n[SORE_KEY] = soreSet(log, a, shownIso); setLog(n); buzz(30); }}
+            off={(a) => { const n = Object.assign({}, log); n[SORE_KEY] = soreClear(log, a, shownIso); setLog(n); buzz(20); }} /> : null}
+          {isToday && page === "GYM" && !gymCheckOpen && !ended && !ill && effReady !== "R" && shorter ? <ShorterDay plan={shorter} on={!!rx.short}
+            set={(v1) => { const n = Object.assign({}, log); if (v1) n[dk + "-short"] = { on: 1 }; else delete n[dk + "-short"]; setLog(n); buzz(20); }} /> : null}
 
           {fighterLook&&!gymCheckOpen&&!noSess?<div data-testid="gym-quick-links" style={{display:"grid",gridTemplateColumns:worked.main.length?"repeat(2,minmax(0,1fr))":"1fr",gap:8,marginBottom:12}}>
             {worked.main.length?<button data-testid="gym-muscles-link" onClick={()=>{const target=document.querySelector('[data-testid="gym-muscles-anchor"]');target?.focus?.({preventScroll:true});target?.scrollIntoView?.({block:"start"});}} style={{...dsp,background:C.card,border:"1px solid "+C.line,color:C.chalk,minHeight:52,borderRadius:RAD.m,display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"8px",fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}><Icon n="body" size={20} c={C.accent}/>Muscles worked</button>:null}
@@ -3331,8 +3566,9 @@ function Today(props) {
         </div>) : null}>
       <div data-testid="now-card" data-flow-id={cur.id} key={cur.id} className="rise">
         {cur.gym && progLine ? <div data-testid="card-progress" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.ash, lineHeight: 1.4, marginBottom: 10 })}>{progLine}</div> : null}
-        {cur.gym ? <GymCard key={cur.id} card={cur.gym} {...gp} zone={zonePanel}
-            onPainStop={cur.painStop ? () => { cur.painStop(); onward(); buzz(30); } : null} />
+        {cur.gym ? <GymCard key={cur.id} card={cur.gym} {...gp} {...(cur.gym.was || {})} zone={zonePanel} live={isToday} done={cur.done}
+            later={isToday && v(cur.gym.b && cur.gym.b.later, rx) ? { on: !!cur.later, set: (on) => { const n = Object.assign({}, log), L = Object.assign({}, laterOn); if (on) L[cur.L] = 1; else delete L[cur.L]; n[dk + "-later"] = { L }; setLog(n); setPick(null); if (on) onward(); buzz(20); } } : null}
+            onPainStop={cur.painStop ? (area) => { cur.painStop(area); buzz(30); if (area) { setPick(null); toPageOf(cur); } else onward(); } : null} />
           : cur.runner ? (
             <div>
               <CardHead name={cur.n} desc={cur.desc} pres={cur.s} colour={cur.colour} />
@@ -3396,11 +3632,11 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
     weeks: list.map((r, i) => ({ w: r.kw, label: r.hold ? "H" : no(r, i), name: "Week " + no(r, i), on: r.kw === week, now: r.kw === current.week && macro === current.macro, tag: weekKind(rxFor(r.kw)),
       dot: weekDoneMap && weekDoneMap[r.kw] != null ? (weekDoneMap[r.kw] >= 1 ? "done" : weekDoneMap[r.kw] > 0 ? "part" : "") : "" })),
   };
-  const dayRows = DAYS.map((d, di) => { const dk = dayKey(macro, week, d); const n = (done[dk] || []).length;
+  const dayRows = DAYS.map((d, di) => { const dk = dayKey(macro, week, d);
         /* the day's own prescription: a comeback week's days read at its dose */
         const rxd = rxFor(week, d);
         const sess = sessFor(d, rxd);
-        const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rxd).length; const full = tot > 0 && n >= tot;
+        const [n, tot] = daysWork(week, d, rx, rxd, done[dk]); const full = tot > 0 && n >= tot;
         const sl = sleepDay(d, rxd);
         const blank = (MODE.camp || MODE.trans) && !sess;
         const date = row ? addDays(row.mon, di) : null;
@@ -3579,7 +3815,7 @@ function SessionGrid({ macro, week, L, done }) {
           return (
             <div key={x.w} style={{ display: "flex", alignItems: "center", gap: 4 }}>
               <span style={Object.assign({}, mno, { width: 26, fontSize: FS.micro, fontWeight: here ? 700 : 500, color: here ? C.chalk : C.ash })}>{x.n}</span>
-              {DAYS.map((d) => { const n = (done[dayKey(macro, x.w, d)] || []).length, tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length, f = tot ? n / tot : 0;
+              {DAYS.map((d) => { const [n, tot] = daysWork(x.w, d, rx, null, done[dayKey(macro, x.w, d)]), f = tot ? n / tot : 0;
                 return <span key={d} data-grid-cell={f >= 1 ? "done" : f > 0 ? "part" : tot ? "todo" : "rest"} style={{ flex: 1, height: 16, borderRadius: 3, background: tot === 0 ? "transparent" : f >= 1 ? C.accent : f > 0 ? soft(C.warn) : soft(C.chalk) }} />; })}
             </div>); })}
       </div>
@@ -3774,7 +4010,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
                 return (
                   <div key={w} style={{ display: "flex", alignItems: "center", gap: 4 }}>
                     <span style={Object.assign({}, mno, { fontSize: 14, color: C.ash, width: 20 })}>{w}</span>
-                    {DAYS.map((d) => { const dk = dayKey(macro, w, d); const n = (done[dk] || []).length; const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length;
+                    {DAYS.map((d) => { const [n, tot] = daysWork(w, d, rx, null, done[dayKey(macro, w, d)]);
                       const f = tot ? n / tot : 0;
                       return <div key={d} style={{ flex: 1, height: 12, borderRadius: 2, background: tot === 0 ? "transparent" : f >= 1 ? C.accent : f > 0 ? soft(C.warn) : C.card, border: "1px solid " + C.line }} />; })}
                   </div>);
@@ -4709,7 +4945,7 @@ export default function App() {
   EDGE.ready = readyMap;
   /* the comeback week that's running, and the ones before it: a day lived at that dose still reads at it */
   COMEBACK.spans = (st.comeback && st.comeback.from ? [st.comeback] : []).concat(st.comebackOld || []).filter((x) => x && x.from && x.to);
-  GATE.log = log; GATE.profiles = st.profiles || null;
+  GATE.log = log; GATE.profiles = st.profiles || null; GATE.source = st.velSource || null;
   MOVE.start = st.moveStart || MOVE_SINCE;
 
   const curRow = rowOn(season, dayIso) || (season.rows.length && season.rows[0].mon > dayIso ? season.rows[0] : season.rows[season.rows.length - 1]) || null;
@@ -4757,6 +4993,8 @@ export default function App() {
 
   const dk = dayKey(shown.macro, shown.week, shown.day);
   const pdk = prevDayKey(shown.macro, shown.week, shown.day, L);
+  /* what takes cards off a day in the week: a sore joint, or the shorter session */
+  const offSig = JSON.stringify([log[SORE_KEY], Object.keys(log).filter((k) => /-short$/.test(k) && (log[k] || {}).on)]);
   const weekStats = useMemo(() => { let g = 0, y = 0, r = 0, slow = 0, spr = 0, dn = 0, planned = 0, due=0, doneDue=0, pastDue=0, donePast=0, todayPlanned=false, todayDone=false;
     const fighter=true;
     const statWeek=fighter?current:shown;
@@ -4765,17 +5003,17 @@ export default function App() {
     try {
     DAYS.forEach((d,i) => { const rx = rxFor(statWeek.week, d); const k = dayKey(statWeek.macro, statWeek.week, d); const rv = readyMap[k]; if (rv === "G") g++; if (rv === "Y") y++; if (rv === "R") r++;
       if (boxMap[k] === "slow") slow++; if (sparMap[k]) spr++;
-      const tot = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length; if (tot) { planned++; const completed=(done[k]||[]).length>=tot; if (completed) dn++;
+      const [n, tot] = daysWork(statWeek.week, d, rx, rx, done[k]); if (tot) { planned++; const completed=n>=tot; if (completed) dn++;
         const date=addDays(monday,i); if(date<=dayIso){due++;if(completed)doneDue++;} if(date<dayIso){pastDue++;if(completed)donePast++;}
         if(date===dayIso){todayPlanned=true;todayDone=completed;}
       } });
     } finally { if(fighter)setModeFor(focus.macro); }
-    return {g,y,r,slow,spar:spr,done:dn,planned,due,doneDue,pastDue,donePast,todayPlanned,todayDone}; }, [readyMap,boxMap,sparMap,done,shown.macro,shown.week,program,season,st.edge,st.lastTen,st.comeback,dayIso,monOf,st.colours,current.macro,current.week,focus.macro]);
+    return {g,y,r,slow,spar:spr,done:dn,planned,due,doneDue,pastDue,donePast,todayPlanned,todayDone}; }, [readyMap,boxMap,sparMap,done,shown.macro,shown.week,program,season,st.edge,st.lastTen,st.comeback,offSig,dayIso,monOf,st.colours,current.macro,current.week,focus.macro]);
   const weekDoneMap = useMemo(() => { const out = {};
     const wks = MODE.mac ? segmentOf(seasonRow(vw.macro, vw.week)).map((r) => r.kw) : Array.from({ length: L }, (_, i) => i + 1);
     for (const w of wks) { let dn = 0, tot = 0;
-    DAYS.forEach((d) => { const rx = rxFor(w, d); const t = !MODE.camp && d === "sat" && rx.test ? 1 : countedBlocks(d, rx).length; if (t) { tot++; if ((done[dayKey(vw.macro, w, d)] || []).length >= t) dn++; } });
-    out[w] = tot ? dn / tot : null; } return out; }, [done, vw.macro, vw.week, L, program, season, st.edge, st.lastTen, st.comeback]);
+    DAYS.forEach((d) => { const rx = rxFor(w, d); const [n, t] = daysWork(w, d, rx, rx, done[dayKey(vw.macro, w, d)]); if (t) { tot++; if (n >= t) dn++; } });
+    out[w] = tot ? dn / tot : null; } return out; }, [done, vw.macro, vw.week, L, program, season, st.edge, st.lastTen, st.comeback, offSig]);
 
   /* ---------------- THE DAY'S TICKS AND RANGE'S CLOCK ----------------
      Iron Mind was taken out on 20 November 2026; its day record still holds
@@ -4917,9 +5155,9 @@ export default function App() {
       const rx=easyDayRx(rxFor(w,d),d,rv);
       const clock=dayClock(w,d,log,k,st);
       if(clock.noSess||isIll(log[k+"-check"]?.a))return {scheduled:false,plan:[],allExercises:false};
-      const all=realBlocks(MODE.camp?d:swap?"light":d,rx),real=rv==="R"?redDay(all,rx):all;
-      const cards=gymCards(real,rx,{calis,taper:taperNow,jointFlag:jointFlagFor(log,m,w),bw}).filter(c=>!(d==="sun"&&c.kind==="review")&&!(c.b?.at!=null&&c.b.at<clock.S));
-      return {scheduled:cards.length>0,plan:workloadPlan(cards,rx,log,k),allExercises:cards.length>0&&cards.every(cardComplete)};
+      const cards=cardsForDay({week:w,day:d,src:MODE.camp?d:swap?"light":d,ready:rv,log,dk:k,dl,opts:{calis,taper:taperNow,jointFlag:jointFlagFor(log,m,w),bw}}).cards.filter(c=>!(d==="sun"&&c.kind==="review")&&!(c.b?.at!=null&&c.b.at<clock.S)&&!c.stopped&&!(v(c.b?.opt,rxOfCard(c,rx))&&!cardComplete(c)&&!cardStarted(c,log,k)));
+      const need=cards.filter(c=>!v(c.b?.opt,rxOfCard(c,rx)));
+      return {scheduled:cards.length>0,plan:workloadPlan(cards,rx,log,k),allExercises:need.length>0&&need.every(cardComplete)};
     } finally {setModeFor(focus.macro);}
   };
 
@@ -5344,8 +5582,7 @@ export default function App() {
     dates: shownRow ? { prog: segRows.length ? dm(segRows[0].mon) + " to " + dm(addDays(segRows[segRows.length - 1].mon, 6)) : "", week: rowDates(shownRow) } : null,
     preHome, atFirst, atLast, step: (d) => { stepWeek(d); setWeekPick(true); }, pickOpen: weekPick, setPickOpen: setWeekPick, goWeek, goDay, toToday: () => { setSelDay(null); setWeekPick(false); },
     weeks: stretch.map((r, i) => ({ w: r.kw, label: r.hold ? "H" : weekNo(r, i), name: "Week " + weekNo(r, i), on: r.kw === shown.week, now: r.kw === current.week && shown.macro === current.macro, tag: weekKind(rxFor(r.kw)) })),
-    days: DAYS.map((k, i) => { const rxk = rxFor(shown.week, k), n = (done[dayKey(shown.macro, shown.week, k)] || []).length;
-      const tot = !MODE.camp && k === "sat" && rxk.test ? 1 : countedBlocks(k, rxk).length;
+    days: DAYS.map((k, i) => { const rxk = rxFor(shown.week, k), [n, tot] = daysWork(shown.week, k, rxk, rxk, done[dayKey(shown.macro, shown.week, k)]);
       return { k, letter: DSH[k], date: Number(String(weekDates[i] || "").slice(8)) || "", name: DSH[k], on: shown.day === k, now: !current.pre && k === today && shown.week === current.week && shown.macro === current.macro,
         state: !tot || sleepDay(k, rxk) ? "rest" : n >= tot ? "done" : n ? "part" : "todo" }; }),
   };
@@ -5371,7 +5608,7 @@ export default function App() {
       {plates !== null && plates !== undefined ? <Plates kg={plates} onClose={() => setPlates(null)} /> : null}
       {proto ? <ProtoSheet id={proto} close={() => setProto(null)} /> : null}
       {tool ? (
-        tool.kind === "profile" ? <ProfileTool lifts={tool.lifts} draw={!!tool.draw} sound={st.sound} profiles={st.profiles} setProfiles={(pr) => setSt(Object.assign({}, st, { profiles: pr }))} maxes={maxes} dayIso={dayIso} onClose={() => setTool(null)} />
+        tool.kind === "profile" ? <ProfileTool lifts={tool.lifts} draw={!!tool.draw} sound={st.sound} source={st.velSource} setSource={(x) => setSt(Object.assign({}, st, { velSource: x }))} profiles={st.profiles} setProfiles={(pr) => setSt(Object.assign({}, st, { profiles: pr }))} maxes={maxes} dayIso={dayIso} onClose={() => setTool(null)} />
         : tool.kind === "move" ? <MoveTool sound={st.sound} onClose={() => setTool(null)} />
         : tool.kind === "rangetests" ? (() => { const k = rangeKey(tool.macro || current.macro, tool.week || current.week);
             return <RangeTests week={tool.week || current.week} rangeWeek={rangeWeekOf(tool.macro || current.macro, tool.week || current.week)}

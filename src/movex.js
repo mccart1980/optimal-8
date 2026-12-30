@@ -1,5 +1,5 @@
 import { C } from "./ui.jsx";
-import { SPPROTO, lowerPushes, hipPair, backExt } from "./spp.js";
+import { SPPROTO, lowerPushes, hipPair, backExt, HALF_RED } from "./spp.js";
 import { isMoveTestWeek } from "./move.js";
 import { lowerTendons, ankleThree, shoulderThree, forearmFive, testOn } from "./tendons.js";
 import { primalOn } from "./primal.js";
@@ -102,9 +102,9 @@ const or = (b, f) => Object.assign({}, b, { hide: (rx) => (b.hide ? !!b.hide(rx)
    MOVE's test weeks its heaviest five, a tendon number */
 const towelBlock = (old, pfx, red) => { const B = { L: "TC", n: "Seated Calf Raise + Towel Calf Raise", since: "2026-11-23", m: old.m, rest: old.rest, rt: old.rt,
   hide: (rx) => !rx.tw || (old.hide ? !!old.hide(rx) : false),
-  items: (rx) => [Object.assign({}, v(old.items, rx)[0], { rest: "straight into the towel calf raise", rt: 0 }), isMoveTestWeek(rx.mw) && testOn(rx, { red }, rx.noImpact)
+  items: (rx) => [Object.assign({}, v(old.items, rx)[0], { rest: "straight into the towel calf raise", rt: 0 }, red ? { s: v(v(old.items, rx)[0].s, rx) + HALF_RED } : {}), isMoveTestWeek(rx.mw) && testOn(rx, { red }, rx.noImpact)
     ? { n: "Towel calf raise, heaviest 5", s: "5 sets · 2 warm-ups, then 3 heavy sets of 5 · a tendon number", cue: "In place of today's towel calf raise sets. On the towel, every rep at the usual tempo: 3 seconds up, 2 at the top, 3 down, 2 at the bottom stretch. Set 1, warm-up: 5 reps at about half the weight you'll start the heavy sets with. Set 2, warm-up: 3 reps at about three-quarters of it. Sets 3, 4 and 5, heavy: 5 reps each, resting 2 minutes after each. Start the heavy sets at your last test's weight; the first time, a weight you're sure you can lift 5 times. If all 5 reps were full and at the tempo, add the smallest step for the next heavy set; if one wasn't, take one step off. Log the heaviest weight you did 5 full reps with.", id: pfx + "tn_calf", k: "out", u: "kg", rest: "Rest 2:00 between the heavy sets", rt: 120 }
-    : { n: "Towel calf raise", s: "2 × 6–10 · 3 s up, 2 s at the top, 3 s down, 2 s at the bottom", cue: "On the standing calf raise machine, a rolled towel under your toes, so they're bent up as far as they go at the top. All the way down to a full stretch, then all the way up.", id: pfx + "towel", k: "wr", sets: 2, reps: "6–10", rest: "Rest 60 s", rt: 60 }],
+    : { n: "Towel calf raise", s: "2 × 6–10" + (red ? HALF_RED : "") + " · 3 s up, 2 s at the top, 3 s down, 2 s at the bottom", cue: "On the standing calf raise machine, a rolled towel under your toes, so they're bent up as far as they go at the top. All the way down to a full stretch, then all the way up.", id: pfx + "towel", k: "wr", sets: 2, reps: "6–10", rest: "Rest 60 s", rt: 60 }],
   why: "The towel winds up the band under your foot, so the raise loads the sole of the foot as well as the Achilles. It replaces the Achilles hold, which sat below the load a tendon needs." };
   if (!red) B.redTest = towelBlock(old, pfx, 1);
   return B; };

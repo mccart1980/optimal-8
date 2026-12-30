@@ -4,6 +4,7 @@ import { clusterTimer } from "./edge.js";
 import { jumpOf, JUMPS, jumpGate, STOP_RULE, HEAD_DOCTOR, HEAD_AE } from "./safety.js";
 import { MON_WU, dipsAndRows, armsCircuit, theBrace, carryBlock } from "./circuits.js";
 import { AUDIT_SINCE, lmPush, primer, SPLEEFT_FAST, ARMS_THIRD, BIKE_THIRD, ROUNDS_LIB, ERG_ROUNDS_LIB, T20_LIB, bikeFields } from "./audit.js";
+import { pfWhy } from "./guard.js";
 
 /* ================================================================
    OPTIMAL FIGHTER · CAMP — ten weeks to the fight.
@@ -765,7 +766,7 @@ export const CS = {
     { L: "G", n: "Nordic Curls", m: 6, hide: (rx) => !rx.nor, rest: "Rest 2:00", rt: 120, painIf: (rx) => !!rx.nordicPF,
       rxLine: (rx) => rx.nor[0] + " × " + rx.nor[1] + (rx.nordicPF ? " · only if pain-free" : ""),
       items: (rx) => [{ n: "Nordic curl", s: rx.nor[0] + " × " + rx.nor[1] + (rx.nordicPF ? " · only if pain-free" : ""), cue: "Kneel with the heels anchored under something solid. Body straight from knees to head, lower forward as slowly as you can, catch yourself with your hands, push back up.", id: "c_nordic", k: "wr", sets: rx.nor[0], reps: rx.nor[1] }],
-      w: (rx) => (rx.nordicPF ? "Hamstring at 3 or more on Sunday's check: the Nordics only if they're pain-free." : "Stop the set the moment the lower back rounds."),
+      w: (rx) => (rx.nordicPF ? pfWhy(rx) + "the Nordics only if they're pain-free." : "Stop the set the moment the lower back rounds."),
       why: (rx) => (rx.back ? BACK_NORDIC : (rx.ramp ? "From low fitness the Nordics ramp 2 × 3, 2 × 4, 3 × 4, then the camp's numbers. " : "") + (rx.emphasis === "durability" ? "The durability emphasis: one more set. " : "") + "Held at 3 × 5 through the camp, 2 × 3 in weeks 5 and 9.") + " A hamstring on a Saturday sprint is the second-commonest way a preparation ends. Wednesday, so the soreness is gone before Saturday." },
     { L: "H", n: "Neck — holds only", m: 5, p: "C_NECK",
       timer: (rx) => ({ kind: "hold", opt: { sets: setsOf(rx, 3), secs: 10, rest: 20, label: "4-DIRECTION HOLD" }, title: "NECK HOLDS" }),

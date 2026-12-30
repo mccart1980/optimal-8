@@ -7,7 +7,7 @@ import { readSpeed } from "./metrics.js";
 import { Sheet } from "./sheet.jsx";
 import { DocView } from "./mdview.jsx";
 import { rowDates } from "./builder.js";
-import { VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, TYPICAL, BALLISTIC, ballisticOf, BALLISTIC_DEFAULT, powerRows, peakPower, ballisticFault, soundPoints, speedNote, speedState, profileFault, profileRest, PROFILE_SWAP, compareProfile, PROFILE_SAME, VEL_BAND } from "./velocity.js";
+import { VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, ownLine, targetFor, TYPICAL, BALLISTIC, ballisticOf, BALLISTIC_DEFAULT, powerRows, peakPower, ballisticPct, ballisticFault, SPEED_SOURCES, sourceAdds, speedNote, speedState, profileFault, profileRest, PROFILE_SWAP, compareProfile, PROFILE_SAME, VEL_BAND } from "./velocity.js";
 
 /* ================================================================
    THE SEASON — the whole plan as one dated strip
@@ -173,7 +173,7 @@ function liftOf(entry, profiles, maxes) {
 const typedToday = (pt, dayIso) => !!pt && pt.d === dayIso && String(pt.speed == null ? "" : pt.speed).trim() !== "";
 const firstOpen = (pts, dayIso) => { const k = pts.findIndex((p) => !typedToday(p, dayIso)); return k < 0 ? pts.length - 1 : k; };
 
-export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClose, draw, sound }) {
+export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClose, draw, sound, source, setSource }) {
   const list = (lifts && lifts.length ? lifts : [{ id: "squat" }]).map((x) => (typeof x === "string" ? { id: x } : x));
   const P = profiles || {};
   const [li, setLi] = useState(0);
@@ -191,7 +191,7 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
   const once = (key, name) => { if (said.current.indexOf("|" + key + "|") >= 0) return; said.current += "|" + key + "|"; cue(name); };
   /* a speed typed: the first of a new drawing keeps the profile before it (prev), so this one can be read against it */
   const put = (i, field, val) => {
-    const next = pts.slice(); next[i] = Object.assign({}, next[i], { [field]: val }, draw && field === "speed" ? { d: dayIso } : {});
+    const next = pts.slice(); next[i] = Object.assign({}, next[i], { [field]: val }, draw && field === "speed" ? { d: dayIso, load: loads[i] } : {});
     const fresh = draw && !pts.some((p) => p.d === dayIso), had = (cur.points || []).some((p) => readSpeed(p && p.speed) != null);
     const prev = fresh && had ? { points: cur.points, drawn: cur.drawn || null, work: cur.work || null } : cur.prev;
     setProfiles(Object.assign({}, P, { [lift]: Object.assign({}, cur, { points: next, drawn: dayIso }, prev ? { prev } : {}, draw && work ? { work } : {}) }));
@@ -288,7 +288,7 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
   if (draw && done) return (
     <Sheet title="HOW YOU DID" sub={list.map((e) => liftName(e.id).toUpperCase()).join(" · ") + " · DRAWN " + fmtDate(dayIso).toUpperCase()} colour={C.brass} onClose={onClose}>
       {list.map((e) => { const X = liftOf(e, P, maxes);
-        return <div key={e.id} data-testid={"profile-result-" + e.id}><Verdict L={X} P={P} dayIso={dayIso} draw /><TargetsCard L={X} P={P} /></div>; })}
+        return <div key={e.id} data-testid={"profile-result-" + e.id}><Verdict L={X} P={P} dayIso={dayIso} draw src={source} /><TargetsCard L={X} P={P} src={source} /></div>; })}
       <BigBtn main fill c={C.accent} on={onClose} s={{ width: "100%" }} label="Back to the session">BACK TO THE SESSION</BigBtn>
       <BigBtn c={C.ash} on={() => { setDone(false); setRest(null); }} s={{ width: "100%", marginTop: 8 }}>CHANGE A SPEED</BigBtn>
     </Sheet>);
@@ -320,25 +320,34 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
               </div></div> : null}
           </div>))}
       </Card>
+      {setSource ? <Card>
+        <Eye>What measures the speed</Eye>
+        <Seg opts={SPEED_SOURCES.map((x) => [x[0], x[1], C.brass])} val={sourceAdds(source) ? "bar" : "app"} on={setSource} c={C.brass} />
+        <Note c={C.chalk}><span data-testid="speed-source">{sourceAdds(source) ? "A sensor fixed to the bar. Fast at two sessions running, against your own line and at the weight asked for, can add 2.5%."
+          : "A watch reads your wrist and a phone reads a picture of the bar, not the bar itself. Their speeds can hold a weight or take some off. They never put weight on."}</span></Note>
+      </Card> : null}
       </div>)}
-      <TargetsCard L={L} P={P} />
-      {draw || !cur.prev ? null : <Verdict L={L} P={P} dayIso={dayIso} draw={false} />}
+      <TargetsCard L={L} P={P} src={source} />
+      {draw || !cur.prev ? null : <Verdict L={L} P={P} dayIso={dayIso} draw={false} src={source} />}
       <Btn on={onClose} c={C.brass} fill s={{ width: "100%" }}>DONE — IT'S SAVED</Btn>
     </Sheet>);
 }
 
 /* the line a profile draws: the phase targets, or a jump's or throw's load */
-function TargetsCard({ L, P }) {
-  const { lift, bal, cur, work, pts } = L;
-  const sound = bal ? null : soundPoints(pts), line = bal ? null : fitLine(sound.good), balBad = bal ? ballisticFault(cur, lift) : "";
-  const peak = bal ? peakPower(P, lift, work) : null;
+/* the line under a load a watch's best would have put up */
+const heldLine = (peak, use) => "Your best weight × speed was at " + peak.pct + "%. A watch or phone reading can't put weight on, so the load stays at " + use + "%.";
+function TargetsCard({ L, P, src }) {
+  const { lift, bal, cur, work } = L;
+  const own = bal ? null : ownLine(cur), line = own && own.line, balBad = bal ? ballisticFault(cur, lift) : "";
+  const peak = bal ? peakPower(P, lift, work) : null, use = bal ? ballisticPct(P, lift, src) : null;
   if (bal) return (
     <Card ac={peak ? C.moss : C.line}>
       <Eye c={peak ? C.moss : C.ash}>The load it picks</Eye>
       <div data-testid="peak-power" style={Object.assign({}, mno, { fontSize: 28, fontWeight: 700, color: peak ? C.moss : C.ash })}>
-        {peak ? peak.pct + "%" + (peak.kg != null ? " · " + peak.kg + " kg" : "") : BALLISTIC_DEFAULT[lift] + "% until every speed is in"}
+        {peak ? use + "%" + (kgAt(work, use) != null ? " · " + kgAt(work, use) + " kg" : "") : BALLISTIC_DEFAULT[lift] + "% until every speed is in"}
       </div>
       {balBad ? <Note c={C.bad} bold><span data-testid="ballistic-fault">These speeds can't pick your load yet: {balBad}. It stays at {BALLISTIC_DEFAULT[lift]}%, the usual starting load.</span></Note> : null}
+      {peak && use !== peak.pct ? <Note c={C.chalk}><span data-testid="ballistic-held">{heldLine(peak, use)}</span></Note> : null}
       <Note>{bal.n} rows load from this until the next profile.</Note>
       <Note>It's the load with the highest weight × speed. That's an estimate that ranks your loads against each other, not your measured power.</Note>
       {cur.drawn ? <Note>Last drawn {fmtDate(cur.drawn)}.</Note> : null}
@@ -346,7 +355,7 @@ function TargetsCard({ L, P }) {
   return (
     <Card ac={line ? C.moss : C.line}>
       <Eye c={line ? C.moss : C.ash}>The targets this draws</Eye>
-      {VEL_PHASES.map((ph) => { const t = targetFor(P, lift, ph.id);
+      {VEL_PHASES.map((ph) => { const t = targetFor(P, lift, ph.id, null, work);
         if (!t) return null;
         return (
           <div key={ph.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "9px 0", borderBottom: "1px solid " + C.line }}>
@@ -357,7 +366,7 @@ function TargetsCard({ L, P }) {
             <span style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: t.own ? C.moss : C.ash })}>{t.v} <span style={{ fontSize: 14 }}>m/s</span></span>
           </div>); })}
       {profileFault(cur) ? <Note c={C.bad} bold><span data-testid="profile-fault">This profile can't be used: {profileFault(cur)}. The targets above are the typical ones until it's put right.</span></Note>
-        : <Note c={line ? C.chalk : C.ash}>{line ? "Drawn from your own " + (COUNT_WORD[sound.good.length] || String(sound.good.length)).toLowerCase() + " points" + (line.r2 != null ? " · fit " + Math.round(line.r2 * 100) + "%" : "") + "." + (sound.odd.length ? " " + sound.odd.map((x) => x.load + "%").join(" and ") + " left out: slower than a heavier load, so not flat out, or misread." : "") : "Typical numbers, until two or more speeds are entered."}</Note>}
+        : <Note c={line ? C.chalk : C.ash}>{line ? "Drawn from your own " + (COUNT_WORD[own.good.length] || String(own.good.length)).toLowerCase() + " points" + (line.r2 != null ? " · fit " + Math.round(line.r2 * 100) + "%" : "") + "." + (own.odd.length ? " " + own.odd.map((x) => x.load + "%").join(" and ") + " left out: slower than a heavier load, so not flat out, or misread." : "") : "Typical numbers, until three speeds from one day are in."}</Note>}
       {cur.drawn ? <Note>Last drawn {fmtDate(cur.drawn)}.</Note> : null}
     </Card>);
 }
@@ -375,7 +384,7 @@ export function verdictOf(L, dayIso, draw) {
   const kind = !prev ? "first" : cmp.verdict || "none";
   return Object.assign({ kind, head: VERDICT_HEAD[kind], prev }, cmp);
 }
-function Verdict({ L, P, dayIso, draw }) {
+function Verdict({ L, P, dayIso, draw, src }) {
   const { lift, bal, work } = L;
   const V = verdictOf(L, dayIso, draw);
   if (!V.rows.length) return null;
@@ -385,7 +394,7 @@ function Verdict({ L, P, dayIso, draw }) {
   const abs = (x) => Math.abs(x).toFixed(2);
   const workUp = prev && prev.work && work && work > prev.work ? Math.round((work - prev.work) * 10) / 10 : 0;
   const peak = bal ? peakPower(P, lift, work) : null;
-  const prevPeak = bal && prev ? peakPower({ [lift]: prev }, lift, work) : null;
+  const use = bal ? ballisticPct(P, lift, src) : null, prevUse = bal && prev && peakPower({ [lift]: prev }, lift, work) ? ballisticPct({ [lift]: prev }, lift, src) : null;
   const name = liftName(lift).toLowerCase();
   const fact = V.kind === "first" ? "Your line is drawn from today's speeds."
     : V.kind === "faster" ? (V.mean > 0 ? "+" : "") + abs(V.mean) + " m/s on average at the same loads, against " + when + "."
@@ -414,8 +423,8 @@ function Verdict({ L, P, dayIso, draw }) {
         </div>))}</div> : null}
       <Eye s={{ marginTop: 16 }}>What happens to the weights</Eye>
       <div data-testid="profile-weights" style={Object.assign({}, bdy, { fontSize: FS.body, lineHeight: 1.5, color: C.chalk })}>
-        {bal ? (peak ? "Your " + name + "s load at " + peak.pct + "%" + (peak.kg != null ? " (" + peak.kg + " kg)" : "") + " from the next session" + (prevPeak && prevPeak.pct !== peak.pct ? ": " + (peak.pct > prevPeak.pct ? "up" : "down") + " from " + prevPeak.pct + "%." : prevPeak ? ", the same load as before." : ".") : ballisticFault(L.cur, lift) ? "Nothing changes: " + ballisticFault(L.cur, lift) + ". The load stays at " + BALLISTIC_DEFAULT[lift] + "%." : "Type every speed and the load shows here.")
-          : "Nothing changes on the bar today: the " + name + "'s weights still come off your working max" + (work ? " of " + work + " kg" : "") + ". What's new is the speed each set is checked against, the targets below. More than " + VEL_BAND + " m/s faster than target at two " + name + " sessions running and 2.5% goes on your working max from then on. More than " + VEL_BAND + " m/s slower, and that day's sets come off 5%."}
+        {bal ? (peak ? "Your " + name + "s load at " + use + "%" + (kgAt(work, use) != null ? " (" + kgAt(work, use) + " kg)" : "") + " from the next session" + (prevUse && prevUse !== use ? ": " + (use > prevUse ? "up" : "down") + " from " + prevUse + "%." : prevUse ? ", the same load as before." : ".") + (use !== peak.pct ? " " + heldLine(peak, use) : "") : ballisticFault(L.cur, lift) ? "Nothing changes: " + ballisticFault(L.cur, lift) + ". The load stays at " + BALLISTIC_DEFAULT[lift] + "%." : "Type every speed and the load shows here.")
+          : "Nothing changes on the bar today: the " + name + "'s weights still come off your working max" + (work ? " of " + work + " kg" : "") + ". What's new is the speed each set is checked against, the targets below. More than " + VEL_BAND + " m/s slower, and that day's sets come off 5%. " + (sourceAdds(src) ? "More than " + VEL_BAND + " m/s faster at two " + name + " sessions running, at the weight asked for, and 2.5% goes on your working max." : "Faster holds the weight: a watch or phone reading never adds any.")}
       </div>
     </Card>);
 }

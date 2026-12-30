@@ -66,7 +66,7 @@ export function compareProfile(now, before, day, work, workBefore) {
   return { rows, paired: paired.length, mean, verdict: (kind === "slower" && up > 0.02) || ((kind === "faster" || kind === "same") && up < -0.02) ? "unlike" : kind };
 }
 /* (brief 70) Where a session's profile card stands on a day: how many of
-   its loads have a speed typed that day, and, once all have, each lift's
+   its loads have a bar speed typed that day, and, once all have, each lift's
    verdict against its last profile (first, faster, same, slower). */
 export function profileStatus(profiles, lifts, day) {
   let typed = 0, total = 0;
@@ -74,7 +74,8 @@ export function profileStatus(profiles, lifts, day) {
   (lifts || []).forEach((e) => {
     const bal = ballisticOf(e.id), loads = e.loads && e.loads.length ? e.loads : bal ? bal.loads : PROFILE_LOADS;
     const p = (profiles || {})[e.id] || {}, pts = loads.map((pc, i) => (p.points || [])[i] || { load: pc, speed: "" });
-    typed += pts.filter((q) => q.d === day && String(q.speed == null ? "" : q.speed).trim() !== "").length; total += loads.length;
+    /* a number that isn't a bar speed is not a load done */
+    typed += pts.filter((q) => q.d === day && readSpeed(q.speed) != null).length; total += loads.length;
     kinds.push({ id: e.id, kind: !p.prev ? "first" : compareProfile(pts, p.prev.points, day, p.work, p.prev.work).verdict || "none" });
   });
   return { typed, total, done: total > 0 && typed >= total, kinds };
@@ -153,40 +154,75 @@ export function soundPoints(points) {
   const odd = p.filter((x, i) => p.slice(i + 1).some((y) => readSpeed(y.speed) - readSpeed(x.speed) > SPEED_ODD));
   return { good: p.filter((x) => odd.indexOf(x) < 0), odd };
 }
+/* ---------- WHAT A PROFILE IS GOOD FOR (30 December 2026) ----------
+   A line is only as good as the day it was drawn on. So it needs three
+   speeds or more from the same day, falling as the weight goes up, close
+   to a straight line (FIT_MIN), and it's read no further than five points
+   past the loads that were lifted (REACH). Anything short of that and the
+   target is the typical one, with the reason said.
+
+   And a line may hold a weight or take some off long before it may add any.
+   Adding needs all of: a dated line, a set inside the loads it measured,
+   the working max it was drawn from still within 5% of today's, the set
+   lifted at the weight that was asked for, and a sensor on the bar
+   (SPEED_SOURCES). A watch or a phone measures your wrist or a picture of
+   the bar. Set against yourself, that's enough to hold or to ease off. It
+   has not been shown to be enough to put weight on.
+
+   FIT_MIN, REACH and the 5% are coaching cut-offs, not findings. */
+export const LINE_MIN = 3;
+export const FIT_MIN = 0.9;
+export const REACH = 5;
+export const WORK_DRIFT = 0.05;
+export const SPEED_SOURCES = [["app", "WATCH OR PHONE"], ["bar", "SENSOR ON THE BAR"]];
+export const sourceAdds = (src) => src === "bar";
+/* the speeds of one day: the latest day with enough of them, so a profile half redrawn still stands on the day before it */
+export function dayPoints(points) {
+  const ok = (points || []).filter((x) => num(x.load) != null && readSpeed(x.speed) != null);
+  const days = ok.map((x) => x.d || "").filter((d, i, a) => a.indexOf(d) === i).sort().reverse(), of = (d) => ok.filter((x) => (x.d || "") === d);
+  const enough = days.find((d) => of(d).length >= LINE_MIN), last = enough != null ? enough : days[0] || "";
+  return { pts: of(last), day: last || null, mixed: days.length > 1 };
+}
+/* the line a profile gives, or why it gives none */
+export function ownLine(p) {
+  const typed = ((p && p.points) || []).filter((x) => String(x.speed == null ? "" : x.speed).trim() !== "");
+  if (!typed.length) return { line: null, fault: "" };
+  const { pts, day, mixed } = dayPoints(p.points), bad = typed.filter((x) => readSpeed(x.speed) == null).length;
+  if (pts.length < LINE_MIN) return { line: null, fault: mixed ? "its speeds are from different days, and no day has three"
+    : bad ? bad + (bad === 1 ? " of its speeds isn't" : " of its speeds aren't") + " a bar speed, and it needs three that are" : "it needs three speeds, and has " + (["none", "one", "two"][pts.length] || pts.length) };
+  const whole = fitLine(pts);
+  if (!whole) return { line: null, fault: "its loads are all the same" };
+  if (whole.slope >= 0) return { line: null, fault: "its speeds don't fall as the load goes up" };
+  const { good, odd } = soundPoints(pts), line = fitLine(good);
+  if (!line || good.length < LINE_MIN) return { line: null, fault: "its light loads moved slower than its heavy ones (" + odd.map((x) => num(x.load) + "%").join(", ") + ")" };
+  if (line.slope >= 0) return { line: null, fault: "its speeds don't fall as the load goes up" };
+  if (line.r2 < FIT_MIN) return { line: null, fault: "its speeds jump about too much to draw a line through" };
+  const loads = good.map((x) => num(x.load));
+  return { line, fault: "", good, odd, day, mixed, lo: Math.min(...loads), hi: Math.max(...loads) };
+}
 /* The target for one lift in one phase: from the profile when there is
    one, from the document's typical numbers when there is not. `pct`, when
    it's given, reads the line at the set's own percentage instead of the
    phase's — Strength, Power and Physique's sets sit anywhere from 70% to
-   95%. */
-export function targetFor(profiles, lift, phase, pct) {
+   95%. `work`: today's working max. adds: may a reading against this target
+   ever put weight on? */
+export function targetFor(profiles, lift, phase, pct, work) {
   if ((TYPICAL[lift] || TYPICAL.squat)[phase] === null) return null;
-  const p = profiles && profiles[lift];
-  const line = p && p.points ? fitLine(soundPoints(p.points).good) : null;
+  const p = profiles && profiles[lift], L = ownLine(p);
   const ph = VEL_PHASES.find((x) => x.id === phase) || VEL_PHASES[0];
   const at = num(pct) != null ? num(pct) : ph.pct;
-  /* a line that rises with the load is no profile: speed falls as the bar gets heavier */
-  if (line && line.slope < 0) { const v = line.at(at); if (v > SPEED_MIN && v < SPEED_MAX) return { v: Math.round(v * 100) / 100, own: true, drawn: p.drawn || null }; }
+  let far = false;
+  if (L.line) { far = at < L.lo - REACH || at > L.hi + REACH; const v = L.line.at(at);
+    if (!far && v > SPEED_MIN && v < SPEED_MAX) { const w = num(work), w0 = num(p.work);
+      return { v: Math.round(v * 100) / 100, own: true, at, drawn: p.drawn || null, adds: !!L.day && !L.mixed && at >= L.lo && at <= L.hi && w > 0 && w0 > 0 && Math.abs(w / w0 - 1) <= WORK_DRIFT }; } }
   const t = (TYPICAL[lift] || TYPICAL.squat)[phase] || [0.5, 0.6];
-  /* a profile with speeds typed in it that still can't give a target says so (bad) */
-  const fault = profileFault(p) || (line ? "its line gives a speed no bar moves at for this load" : "");
-  return Object.assign({ v: Math.round((t[0] + t[1]) / 2 * 100) / 100, lo: t[0], hi: t[1], own: false }, fault ? { bad: fault } : {});
+  /* a profile with speeds typed in it that still can't give a target says so (bad); one that stops short of this weight says that (far) */
+  const fault = L.fault || (L.line && !far ? "its line gives a speed no bar moves at for this load" : "");
+  return Object.assign({ v: Math.round((t[0] + t[1]) / 2 * 100) / 100, lo: t[0], hi: t[1], own: false, at, adds: false }, fault ? { bad: fault } : {}, far ? { far: [L.lo, L.hi] } : {});
 }
 /* Why a profile with speeds in it can't be used, in words — or "" when it
    can, or when nothing has been typed. */
-export function profileFault(p) {
-  const pts = ((p && p.points) || []).filter((x) => String(x.speed == null ? "" : x.speed).trim() !== "");
-  if (!pts.length) return "";
-  const bad = pts.filter((x) => readSpeed(x.speed) == null).length;
-  const good = pts.filter((x) => num(x.load) != null && readSpeed(x.speed) != null).length;
-  if (good < 2) return bad ? bad + (bad === 1 ? " of its speeds isn't" : " of its speeds aren't") + " a bar speed, and it needs two that are" : "it needs two speeds, and has one";
-  const whole = fitLine(p.points);
-  if (!whole) return "its loads are all the same";
-  if (whole.slope >= 0) return "its speeds don't fall as the load goes up";
-  const { good: sound, odd } = soundPoints(p.points), line = fitLine(sound);
-  if (!line || sound.length < 2) return "its light loads moved slower than its heavy ones (" + odd.map((x) => num(x.load) + "%").join(", ") + ")";
-  if (line.slope >= 0) return "its speeds don't fall as the load goes up";
-  return "";
-}
+export const profileFault = (p) => ownLine(p).fault;
 
 /* ---------- the first work set decides the day ---------- */
 export const VEL_BAND = 0.05;
@@ -198,18 +234,27 @@ export const STOP_FAST = 10;
    the remaining sets — one slow reading is enough to come down. More
    than 0.05 faster: stay at today's load; only if the same lift was
    also more than 0.05 fast at its previous session, add 2.5% from then
-   on — going up on one reading is chasing the watch's noise. */
+   on — and only when both readings may add weight at all (adds): a sensor
+   on the bar, against your own line. The 0.05 and the 2.5% are coaching
+   cut-offs. */
 const diff = (speed, target) => { const s = readSpeed(speed), t = num(target); return s == null || t == null ? null : Math.round((s - t) * 100) / 100; };
 export const isFast = (speed, target) => { const d = diff(speed, target); return d != null && d > VEL_BAND; };
-/* own: is the target off the athlete's own line? The typical numbers can hold a weight or take 5% off the day, and never add to it. */
-export function verdictFor(speed, target, prevFast, own = true) {
+/* adds: may this reading put weight on? Nothing said means no. Without it the reading can hold a weight or take 5% off the day. `why`: what
+   to say when it's fast and can't add. */
+export const FAST_ONLY = "fast today. This can hold a weight or take some off. It doesn't put any on";
+export function verdictFor(speed, target, prevFast, adds = false, why = FAST_ONLY) {
   const d = diff(speed, target);
   if (d == null) return null;
   if (d < -VEL_BAND) return { kind: "down", pct: -5, d, line: "TAKE 5% OFF", why: "the remaining sets, recalculated" };
-  if (d > VEL_BAND && prevFast) return { kind: "up", pct: 2.5, d, line: "ADD 2.5%", why: "fast at its last session too: 2.5% on, from now on" };
-  if (d > VEL_BAND) return { kind: "fast", pct: 0, d, line: "STAY", why: own ? "fast today — fast again next session, and 2.5% goes on" : "fast against the typical speed; your own profile decides when weight goes on" };
+  if (d > VEL_BAND && adds === true && prevFast === true) return { kind: "up", pct: 2.5, d, line: "ADD 2.5%", why: "fast at its last session too: 2.5% on, from now on" };
+  if (d > VEL_BAND) return { kind: "fast", pct: 0, d, line: "STAY", why: adds === true ? "fast today — fast again next session, and 2.5% goes on" : why };
   return { kind: "stay", pct: 0, d, line: "STAY", why: "the load was right" };
 }
+/* was the last reading one that could count towards adding weight, and fast? It has to say so itself: what measured it, and that it was
+   the weight asked for, against the athlete's own line (kept with it as it was typed). Older readings never say so. */
+export const prevCounts = (e) => !!e && e.vc === 1 && sourceAdds(e.vs) && isFast(e.v1, e.vt);
+/* is a set's weight the weight that was asked for? Within 3%, or one of the two ends of a range */
+export const asAsked = (kg, auto) => { const k = num(kg); return k != null && !!auto && auto.length > 0 && auto.some((a) => a > 0 && Math.abs(k / a - 1) <= 0.03) || (k != null && !!auto && auto.length === 2 && k >= auto[0] && k <= auto[1]); };
 /* The same lift's reading at its previous session: the latest logged
    first work set of that lift before this day, with the target it was
    read against. */
@@ -272,7 +317,9 @@ export function ballisticFault(p, id) {
   if (!B || !pts.length) return "";
   const at = B.loads.map((l) => pts.find((x) => num(x.load) === l)), missing = B.loads.filter((l, i) => !at[i] || readSpeed(at[i].speed) == null);
   if (missing.length) return "it needs a speed at every load, and " + missing.map((l) => l + "%").join(", ") + (missing.length === 1 ? " hasn't one" : " haven't one");
-  const days = at.map((x) => x.d).filter(Boolean); if (days.some((d) => d !== days[0])) return "its speeds are from different days";
+  const extra = pts.filter((x) => at.indexOf(x) < 0); if (extra.length) return "it has a speed at a load that isn't one of the four (" + extra.map((x) => (num(x.load) != null ? num(x.load) + "%" : "no load")).join(", ") + ")";
+  if (at.some((x) => !x.d)) return "its speeds have no date, so they can't be shown to be from one day";
+  if (at.some((x) => x.d !== at[0].d)) return "its speeds are from different days";
   if (soundPoints(at).odd.length) return "a light load moved slower than a heavier one";
   const line = fitLine(at); if (line && line.slope >= 0) return "its speeds don't fall as the load goes up";
   if (readSpeed(at[0].speed) < BALLISTIC_MIN) return "its lightest " + (id === "bthrow" ? "throw" : "jump") + " moved at " + readSpeed(at[0].speed).toFixed(2) + " m/s, too slow for a " + (id === "bthrow" ? "throw" : "jump");
@@ -281,13 +328,15 @@ export function ballisticFault(p, id) {
 export function peakPower(profiles, id, workKg) {
   const p = profiles && profiles[id];
   if (ballisticFault(p, id)) return null;
-  const rows = powerRows(p && p.points, workKg).filter((r) => r.power != null);
+  /* the four loads, and nothing else that's in the list */
+  const B = ballisticOf(id), rows = powerRows(((p && p.points) || []).filter((x) => B && B.loads.indexOf(num(x.load)) >= 0), workKg).filter((r) => r.power != null);
   if (!rows.length) return null;
   const best = rows.reduce((a, r) => (r.power > a.power ? r : a), rows[0]);
   return Object.assign({ drawn: (p && p.drawn) || null }, best);
 }
-/* the percentage the rows load from: the best load of a sound profile, or the default */
-export const ballisticPct = (profiles, id) => {
-  const pk = peakPower(profiles, id, null);
-  return pk ? pk.pct : BALLISTIC_DEFAULT[id];
+/* the percentage the rows load from: the best load of a sound profile, or the default. Read by a watch or a phone, the best load
+   can bring the weight down from the default and never put it up. */
+export const ballisticPct = (profiles, id, src) => {
+  const pk = peakPower(profiles, id, null), usual = BALLISTIC_DEFAULT[id];
+  return !pk ? usual : sourceAdds(src) ? pk.pct : Math.min(pk.pct, usual);
 };
