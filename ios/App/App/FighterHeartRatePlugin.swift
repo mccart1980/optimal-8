@@ -15,6 +15,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         CAPPluginMethod(name:"connect",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"close",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"status",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"clockAnchor",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"releaseDiagnostic",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"startWorkoutProof",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"startWorkoutCapture",returnType:CAPPluginReturnPromise),
@@ -119,6 +120,11 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
             else if let manager=self.manager {self.centralManagerDidUpdateState(manager)}
             call.resolve(self.snapshot())
         }
+    }
+    // Clock-only bridge, no Bluetooth access: a monotonic clock that includes device sleep
+    // can distinguish a real suspended timer from a wall-clock jump.
+    @objc public func clockAnchor(_ call:CAPPluginCall) {
+        call.resolve(["wallMs":Date().timeIntervalSince1970*1000,"continuousMs":self.nowMs()])
     }
     @objc public func status(_ call:CAPPluginCall) { DispatchQueue.main.async {self.enforceWorkoutDeadline();call.resolve(self.snapshot())} }
     @objc public func close(_ call:CAPPluginCall) {DispatchQueue.main.async {self.closeNow();call.resolve(self.snapshot())}}

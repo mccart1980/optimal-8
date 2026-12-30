@@ -18,6 +18,22 @@ import Foundation
   precondition(!c.ingest(p(6,10,135),now:start+20_000),"after stop")
   c.sealedAt=start+20_000
   precondition(!c.ingest(p(7,4,140),now:start+20_000),"sealed")
+  // HR transfer completion is positive proof from the matching stopped Watch, not silence.
+  var transfer=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"linked",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(!transfer.acknowledgeHRTransfer(.init(sessionId:id,finalSequence:2)), "active capture cannot acknowledge transfer")
+  precondition(transfer.ingest(p(1,1,100),now:start+20_000))
+  transfer.stop(at:start+10_000,why:"ended-by-athlete")
+  precondition(!transfer.acknowledgeHRTransfer(.init(sessionId:other,finalSequence:2)), "foreign ACK")
+  precondition(transfer.acknowledgeHRTransfer(.init(sessionId:id,finalSequence:2)), "matching ACK")
+  precondition(!transfer.transferComplete, "queued packet missing")
+  precondition(transfer.ingest(p(2,6,115),now:start+20_000), "late queued packet accepted")
+  precondition(transfer.transferComplete, "all acknowledged sequence IDs arrived")
+  precondition(!transfer.ingest(p(3,7,118),now:start+20_000), "no packets beyond acknowledged end")
+  precondition(!transfer.acknowledgeHRTransfer(.init(sessionId:id,finalSequence:3)), "cannot replace final sequence")
+  var noReadings=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"linked",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  noReadings.stop(at:start+10_000,why:"ended-by-athlete")
+  precondition(!noReadings.transferComplete, "silent empty capture retained")
+  precondition(noReadings.acknowledgeHRTransfer(.init(sessionId:id,finalSequence:0)) && noReadings.transferComplete, "confirmed empty capture")
   // Ordinary Watch spacing is one unbroken stretch; a real absence is a gap.
   var steady=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"test",profileGeneration:"profile",exerciseId:nil,setIndex:nil,confirmedMaxBpm:180,startedAt:start)
   for (i,sec) in [1.0,6.2,11.3,16.9,29.5].enumerated(){precondition(steady.ingest(p(i+1,sec,120+i),now:start+40_000))}

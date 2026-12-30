@@ -106,13 +106,20 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         else if c.fitnessSyncId != nil {self.message="No Fitness export authorised. The Watch diagnostic will be discarded."}
         guard self.write(c) else{call.reject("Could not stop capture.");return};self.sendCommand();call.resolve(self.snapshot())
     }}
+    func retryTransfer(_ call:CAPPluginCall){queue.async{
+        guard let c=self.capture,!c.active,c.mode == .heartRate,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Stop the matching HR capture first.");return}
+        self.sendCommand();call.resolve(self.snapshot())
+    }}
     func seal(_ call:CAPPluginCall){queue.async{
         guard var c=self.capture,!c.active,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Stop the matching capture first.");return}
+        if call.getBool("requireTransferComplete")==true && !c.transferComplete {call.reject("Watch transfer is not confirmed complete.");return}
+        if c.fitnessFinishAt != nil && c.transferFinalSequence==nil {call.reject("Fitness finish is still awaiting Watch confirmation. Reconnect the Watch and retry.");return}
         c.sealedAt=c.sealedAt ?? self.now
         guard self.write(c) else{call.reject("Could not seal capture.");return};call.resolve(self.snapshot())
     }}
     func discard(_ call:CAPPluginCall){queue.async{
         guard let c=self.capture,!c.active,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Stop the matching capture first.");return}
+        if call.getBool("requireTransferComplete")==true && !c.transferComplete {call.reject("Watch transfer is not confirmed complete.");return}
         guard self.write(nil) else{call.reject("Could not clear capture.");return};self.sendCommand();call.resolve(self.snapshot())
     }}
     func clear(_ call:CAPPluginCall){queue.async{
@@ -120,11 +127,18 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         guard self.write(nil),self.clearRaw() else{call.reject("Could not clear capture.");return};self.sendCommand();call.resolve(self.snapshot())
     }}
     private func receive(_ dict:[String:Any]) {
+        if let data=dict["fighterWatchHRTransferAck"] as? Data,data.count<=1024,let ack=try? JSONDecoder().decode(FighterWatchHRTransferAck.self,from:data) {
+            queue.async {
+                if self.storageFault,self.capture==nil {self.load()}
+                guard var c=self.capture,!self.pairChanged,!self.storageFault,c.acknowledgeHRTransfer(ack) else{return}
+                _=self.write(c)
+            };return
+        }
         guard let data=dict["fighterWatchPacket"] as? Data,data.count<=16_384,let p=try? JSONDecoder().decode(FighterWatchPacket.self,from:data) else{return}
         queue.async {
             if self.storageFault,self.capture==nil {self.load()}
             self.expire();guard var c=self.capture,!self.pairChanged,!self.storageFault else{return}
-            if c.ingest(p,now:self.now){if p.kind == .state,p.state == "ended",c.active {c.stop(at:p.measuredAt,why:"watch-ended")};if self.write(c),!c.active{self.sendCommand()}}
+            if c.ingest(p,now:self.now){if p.kind == .state,p.state == "ended",c.active {c.stop(at:p.measuredAt,why:"watch-ended")};if self.write(c),!c.active,c.transferFinalSequence==nil{self.sendCommand()}}
         }
     }
     func session(_ session:WCSession,activationDidCompleteWith activationState:WCSessionActivationState,error:Error?){queue.async{self.sendCommand()}}
@@ -182,12 +196,14 @@ public class FighterWatchBridgePlugin:CAPPlugin,CAPBridgedPlugin {
         CAPPluginMethod(name:"beginSession",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"stopSession",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"sealSession",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"retryTransfer",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"discardSession",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"clearCapture",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"barSetFiles",returnType:CAPPluginReturnPromise)]
     @objc public func status(_ call:CAPPluginCall){FighterWatchPhone.shared.status(call)}
     @objc public func beginSession(_ call:CAPPluginCall){FighterWatchPhone.shared.begin(call)}
     @objc public func stopSession(_ call:CAPPluginCall){FighterWatchPhone.shared.stop(call)}
+    @objc public func retryTransfer(_ call:CAPPluginCall){FighterWatchPhone.shared.retryTransfer(call)}
     @objc public func sealSession(_ call:CAPPluginCall){FighterWatchPhone.shared.seal(call)}
     @objc public func discardSession(_ call:CAPPluginCall){FighterWatchPhone.shared.discard(call)}
     @objc public func clearCapture(_ call:CAPPluginCall){FighterWatchPhone.shared.clear(call)}

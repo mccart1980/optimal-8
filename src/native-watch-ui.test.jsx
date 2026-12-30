@@ -3,6 +3,8 @@ import {describe,it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import {WatchHeartRatePanel,WatchWristMotionPanel} from './native-watch-ui.jsx';
 import {readSensorDiary} from './performance-lab/sensor-diary.js';
+import {createNativeStorage} from './native-storage.js';
+import {SENSOR_SOURCE_PREFERENCE_KEY,readWorkoutFitnessPreference} from './native-sensor-source-preference.js';
 const available={supported:true,activated:true,paired:true,watchInstalled:true,reachable:true};
 function fake(){let s=available;return {status:vi.fn(async()=>s),beginSession:vi.fn(async args=>{s={...s,capture:{sessionId:'abc',mode:args.mode,active:true,observedCount:0,workoutId:args.workoutId||null}};return s;}),stopSession:vi.fn(async()=>{s={...s,capture:{...s.capture,active:false}};return s;}),set(v){s=v;}};}
 const storage={get:async()=>({value:null}),compareAndSet:async()=>{}};
@@ -35,15 +37,31 @@ describe('Watch panel entry',()=>{
   fireEvent.click(await screen.findByText('START WATCH CAPTURE'));await screen.findByText('Now open Fighter on the Watch and tap START there');expect(screen.queryByText(/Requires iPhone App/)).toBeNull();
   unmount();const near=fake();render(<WatchHeartRatePanel bridge={near} storage={storage}/>);await screen.findByText('Watch companion reachable');expect(screen.queryByText(/Requires iPhone App/)).toBeNull();
  });
- it('still offers Apple Fitness when automatic recording asked the Watch first, until the Watch has started',async()=>{
+ it('offers a default-off separate automatic Fitness choice only in personal Watch settings',async()=>{
+  const raw={[SENSOR_SOURCE_PREFERENCE_KEY]:JSON.stringify({workout:'apple-watch',morning:'none',autoWorkout:true})};
+  const store=createNativeStorage({async write({values}){Object.assign(raw,values)}},raw);
+  const b=fake();b.set({...available,fitnessAvailable:true});
+  render(<WatchHeartRatePanel automaticWorkoutHR bridge={b} storage={store}/>);
+  const opt=await screen.findByLabelText(/Also save my completed automatic Apple Watch workouts/);
+  expect(opt).not.toBeChecked();fireEvent.click(opt);await waitFor(()=>expect(opt).toBeChecked());
+  expect(readWorkoutFitnessPreference((await store.get(SENSOR_SOURCE_PREFERENCE_KEY)).value)).toBe(true);
+  expect(b.beginSession).not.toHaveBeenCalled();cleanup();
+  const beta=fake();beta.set({...available,fitnessAvailable:false});render(<WatchHeartRatePanel automaticWorkoutHR bridge={beta} storage={store}/>);
+  await screen.findByText('Watch companion reachable');expect(screen.queryByLabelText(/Also save my completed automatic Apple Watch workouts/)).toBeNull();
+ });
+ it('never stops or discards an existing Watch request to add Fitness',async()=>{
   const waiting={sessionId:'auto',mode:'heart-rate',active:true,workoutId:'w',watchState:'waiting',observedCount:0},base={...available,fitnessAvailable:true};
-  const b=fake();b.set({...base,capture:waiting});b.discardSession=vi.fn(async()=>{b.set({...base});return {...base,capture:null};});
+  const b=fake();b.set({...base,capture:waiting});b.discardSession=vi.fn();
   render(<WatchHeartRatePanel workoutId="w" workoutPhase="started" bridge={b} storage={storage}/>);
-  fireEvent.click(await screen.findByText('ALSO SAVE THIS WORKOUT TO APPLE FITNESS'));
-  await waitFor(()=>expect(b.beginSession).toHaveBeenCalledWith(expect.objectContaining({workoutId:'w',fitnessOptIn:true})));expect(b.discardSession).toHaveBeenCalledWith({sessionId:'auto'});cleanup();
-  for(const [state,capture] of [[base,{...waiting,watchState:'running'}],[{...base,fitnessAvailable:false},waiting],[base,{...waiting,fitnessOptedIn:true}]]){
-   const x=fake();x.set({...state,capture});render(<WatchHeartRatePanel workoutId="w" workoutPhase="started" bridge={x} storage={storage}/>);await screen.findByText('STOP WATCH CAPTURE');expect(screen.queryByText('ALSO SAVE THIS WORKOUT TO APPLE FITNESS')).toBeNull();cleanup();
-  }
+  await screen.findByText(/was not selected before this capture began/);
+  expect(screen.queryByText('ALSO SAVE THIS WORKOUT TO APPLE FITNESS')).toBeNull();expect(b.beginSession).not.toHaveBeenCalled();expect(b.discardSession).not.toHaveBeenCalled();
+ });
+ it('offers explicit retry and retains a pending stopped HR capture; refuses save until the pending Fitness finish is acknowledged',async()=>{
+  const c={sessionId:'pending',mode:'heart-rate',active:false,workoutId:'w',transferComplete:false,transferAcknowledged:false,fitnessFinishRequested:true,trace:[{offsetMs:1000,bpm:120,segment:0}]};
+  const b=fake();b.set({...available,capture:c});b.retryTransfer=vi.fn(async()=>({...available,capture:c}));
+  render(<WatchHeartRatePanel workoutId="w" workoutPhase="completed" bridge={b} storage={storage}/>);
+  fireEvent.click(await screen.findByText('CHECK FOR WATCH TRANSFERS'));await waitFor(()=>expect(b.retryTransfer).toHaveBeenCalledWith({sessionId:'pending'}));
+  expect(screen.getByText('SAVE RECEIVED READINGS')).toBeDisabled();expect(screen.getByText('DISCARD CAPTURE…')).toBeTruthy();
  });
  it('bar speed starts no HR stream and is labelled a test reading',async()=>{
  const bridge=fake();render(<WatchWristMotionPanel bridge={bridge} storage={storage}/>);await screen.findByText(/not validated bar speed/);

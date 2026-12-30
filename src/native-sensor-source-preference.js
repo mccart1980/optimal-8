@@ -11,11 +11,19 @@ export function emptySensorPreferenceJSON(generation){
  return JSON.stringify({...readSensorPreference(null),generation});
 }
 export function readWorkoutAutoPreference(raw){try{return JSON.parse(raw)?.autoWorkout===true;}catch{return false;}}
+export function readWorkoutFitnessPreference(raw){try{return JSON.parse(raw)?.autoWatchFitness===true;}catch{return false;}}
+export async function setWorkoutFitnessPreference(storage,enabled){
+ if(sensorProfileReplacementPending()||selecting)throw Error('Wait for the current sensor change.');
+ const raw=(await storage.get(SENSOR_SOURCE_PREFERENCE_KEY))?.value??null,previous=readSensorPreference(raw),generation=generationOf(raw);
+ if(enabled===true&&(!readWorkoutAutoPreference(raw)||previous.workout!=='apple-watch'))throw Error('First choose automatic Apple Watch heart rate.');
+ await storage.compareAndSet(SENSOR_SOURCE_PREFERENCE_KEY,raw,JSON.stringify({...previous,...(generation?{generation}:{}),autoWorkout:readWorkoutAutoPreference(raw),...(enabled===true?{autoWatchFitness:true}:{})}));
+ return enabled===true;
+}
 export async function setWorkoutAutoPreference(storage,enabled){
  if(sensorProfileReplacementPending()||selecting)throw Error('Wait for the current sensor change.');
  const raw=(await storage.get(SENSOR_SOURCE_PREFERENCE_KEY))?.value??null;
  const previous=readSensorPreference(raw),generation=generationOf(raw);
- await storage.compareAndSet(SENSOR_SOURCE_PREFERENCE_KEY,raw,JSON.stringify({...previous,...(generation?{generation}:{}),autoWorkout:enabled===true}));
+ await storage.compareAndSet(SENSOR_SOURCE_PREFERENCE_KEY,raw,JSON.stringify({...previous,...(generation?{generation}:{}),autoWorkout:enabled===true,...(enabled===true&&previous.workout==="apple-watch"&&readWorkoutFitnessPreference(raw)?{autoWatchFitness:true}:{})}));
  return enabled===true;
 }
 function generationOf(raw){try{const v=JSON.parse(raw)?.generation;return typeof v==='string'&&v?v:null;}catch{return null;}}
@@ -32,7 +40,7 @@ export async function selectNativeSensorSource({storage,kind,source,prepare,prof
   await prepare({kind,from:previous[kind],to:source});
   if(profilePending())throw Error('Your records are being replaced. Try again afterwards.');
   const next={...previous,[kind]:source},generation=generationOf(raw);
-  await storage.compareAndSet(SENSOR_SOURCE_PREFERENCE_KEY,raw,JSON.stringify({...next,...(generation?{generation}:{}),...(readWorkoutAutoPreference(raw)?{autoWorkout:true}:{})}));
+  await storage.compareAndSet(SENSOR_SOURCE_PREFERENCE_KEY,raw,JSON.stringify({...next,...(generation?{generation}:{}),...(readWorkoutAutoPreference(raw)?{autoWorkout:true}:{}),...(next.workout==="apple-watch"&&readWorkoutAutoPreference(raw)&&readWorkoutFitnessPreference(raw)?{autoWatchFitness:true}:{})}));
   return next;
  }finally{selecting=false;}
 }

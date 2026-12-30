@@ -106,7 +106,10 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
               let incoming=try? JSONDecoder().decode(FighterWatchCommand.self,from:data),incoming.valid(now:now) else{return}
         if let current=command,current.sessionId==incoming.sessionId {
             // Delayed active commands cannot restart a stopped session.
-            guard current.active else { return }
+            guard current.active else {
+                if !incoming.active {resendHRAcknowledgement(incoming)}
+                return
+            }
             command=incoming
             if !incoming.active {
                 if bar.running {bar.cancel()}
@@ -115,8 +118,20 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
                    let identity=incoming.fitnessSyncId, WatchWorkoutDiagnostic.shared.finishAuthorizedWorkout(identity) {
                     localActive=false;watchWorkoutId=nil;status="Completed workout: finishing on Watch. See result below."
                 } else {stopLocal();status="Capture stopped on iPhone. No new Fitness export."}
+                // The command is inactive and local HR generation has ended. Include the final sequence,
+                // so the phone can wait for queued packets instead of guessing from silence.
+                if incoming.mode == .heartRate {
+                    let defaults=UserDefaults.standard
+                    defaults.set(incoming.sessionId.uuidString,forKey:"FighterWatch.hrAckSession")
+                    defaults.set(sequence,forKey:"FighterWatch.hrAckSequence")
+                    resendHRAcknowledgement(incoming)
+                }
             }
             return
+        }
+        if !incoming.active {
+            // A restarted companion may retry only an acknowledgement it already persisted.
+            resendHRAcknowledgement(incoming);return
         }
         guard !localActive,!bar.running,WatchWorkoutDiagnostic.shared.phase.permitsStart else{
             status="End the previous capture before accepting another."
@@ -137,6 +152,17 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
         defaults.set(sequence,forKey:"FighterWatch.sequence")
         segmentBase=sequence+1
         status="Capture requested. Start it explicitly on this Watch."
+    }
+    private func resendHRAcknowledgement(_ incoming:FighterWatchCommand){
+        let defaults=UserDefaults.standard
+        guard incoming.mode == .heartRate,!incoming.active,
+              defaults.string(forKey:"FighterWatch.hrAckSession")==incoming.sessionId.uuidString,
+              WCSession.isSupported(),
+              let data=try? JSONEncoder().encode(FighterWatchHRTransferAck(sessionId:incoming.sessionId,finalSequence:defaults.integer(forKey:"FighterWatch.hrAckSequence"))) else{return}
+        let w=WCSession.default,packet=["fighterWatchHRTransferAck":data]
+        guard w.activationState == .activated else{return}
+        if w.isReachable {w.sendMessage(packet,replyHandler:nil,errorHandler:nil)}
+        if w.outstandingUserInfoTransfers.count<512 {w.transferUserInfo(packet)}
     }
     private func send(_ kind:FighterWatchPacket.Kind,at:Double,bpm:Int?=nil,segment:Int?=nil,state:String?=nil,barSet:FighterBarSet?=nil){
         guard let c=command,c.active,at>=c.startedAt,sequence<120_000,WCSession.isSupported() else{return}

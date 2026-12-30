@@ -81,6 +81,12 @@ struct FighterWatchPacket: Codable, Equatable {
     var state: String? = nil
     var barSet: FighterBarSet? = nil
 }
+// Explicit acknowledgement that the HR Watch accepted the inactive command and
+// will generate no more packets for this capture. A quiet link is not an acknowledgement.
+struct FighterWatchHRTransferAck: Codable {
+    let sessionId: UUID
+    let finalSequence: Int
+}
 struct FighterWatchCapture: Codable {
     // Apple Watch publishes workout heart rate about every five seconds, so consecutive readings are often a little
     // over five seconds apart. Two missed readings in a row are a gap; one ordinary interval is not.
@@ -106,12 +112,28 @@ struct FighterWatchCapture: Codable {
     var phoneBreaks: Int?
     var watchState = "waiting"
     private(set) var packets: [FighterWatchPacket] = []
+    private(set) var transferFinalSequence: Int?
+    // Optional for older stored captures. Retain accepted sequence IDs even when a bar-set revision supersedes its old packet.
+    private(set) var transferReceivedSequences: Set<Int>?
     init(sessionId:UUID,mode:FighterWatchMode,workoutId:String?,profileGeneration:String?,exerciseId:String?,setIndex:Int?,confirmedMaxBpm:Int?,startedAt:Double,fitnessSyncId:String?=nil){
         self.sessionId=sessionId;self.mode=mode;self.workoutId=workoutId;self.profileGeneration=profileGeneration
         self.exerciseId=exerciseId;self.setIndex=setIndex;self.confirmedMaxBpm=confirmedMaxBpm;self.startedAt=startedAt
         self.fitnessSyncId=fitnessSyncId
     }
     var active: Bool {stoppedAt == nil}
+    var transferComplete: Bool {
+        guard mode == .heartRate,!active,let final=transferFinalSequence else{return false}
+        let received=(transferReceivedSequences ?? Set(packets.map(\.sequence)))
+        return received.count==final && received.allSatisfy{(1...max(1,final)).contains($0)}
+    }
+    @discardableResult mutating func acknowledgeHRTransfer(_ ack:FighterWatchHRTransferAck)->Bool {
+        guard mode == .heartRate,!active,sealedAt==nil,ack.sessionId==sessionId,
+              (0...120_000).contains(ack.finalSequence),
+              transferFinalSequence==nil || transferFinalSequence==ack.finalSequence else{return false}
+        let received=transferReceivedSequences ?? Set(packets.map(\.sequence))
+        guard received.allSatisfy({$0<=ack.finalSequence}) else{return false}
+        transferFinalSequence=ack.finalSequence;return true
+    }
     var command: FighterWatchCommand {.init(sessionId:sessionId,mode:mode,startedAt:startedAt,active:active,fitnessSyncId:fitnessSyncId,fitnessFinishAt:fitnessFinishAt)}
     mutating func stop(at: Double, why: String, fitnessCompleted:Bool=false) {
         guard active else{return}
@@ -134,7 +156,8 @@ struct FighterWatchCapture: Codable {
     }
     @discardableResult mutating func ingest(_ p: FighterWatchPacket, now: Double)->Bool {
         guard p.sessionId == sessionId, sealedAt == nil else{return false}
-        if packets.contains(where:{$0.sequence == p.sequence}) {return false}
+        if packets.contains(where:{$0.sequence == p.sequence}) || transferReceivedSequences?.contains(p.sequence)==true {return false}
+        if let final=transferFinalSequence,p.sequence>final{return false}
         guard p.sequence > 0, p.sequence <= 120_000, packets.count < 60_000,
               p.measuredAt.isFinite,p.measuredAt >= startedAt,p.measuredAt <= (stoppedAt ?? min(now+2_000,startedAt+14_400_000)),
               p.measuredAt <= now+2_000 else{invalidCount += 1;return false}
@@ -158,6 +181,7 @@ struct FighterWatchCapture: Codable {
             if state=="paused" || state=="error" {interruptions += 1}
             if p.measuredAt >= (packets.filter{$0.kind == .state}.map(\.measuredAt).max() ?? -1){watchState=state}
         }
+        if mode == .heartRate {var seen=transferReceivedSequences ?? Set(packets.map(\.sequence));seen.insert(p.sequence);transferReceivedSequences=seen}
         packets.append(p);return true
     }
     var barSets: [FighterBarSet] {packets.compactMap(\.barSet).sorted{$0.startedAt < $1.startedAt}}
@@ -181,6 +205,7 @@ struct FighterWatchCapture: Codable {
                 "reason":reason.map{$0 as Any} ?? NSNull(),"timingBasis":"watch-measured",
                 "fitnessOptedIn":FighterFitnessExport.validID(fitnessSyncId),
                 "fitnessFinishRequested":fitnessFinishAt != nil,
+                "transferAcknowledged":transferFinalSequence != nil,"transferComplete":transferComplete,
                 "confirmedMaxBpm":confirmedMaxBpm.map{$0 as Any} ?? NSNull(),
                 "observedCount":hr.count,"invalidCount":invalidCount,"interruptions":interruptions,
                 "lastMeasuredAt":latest.map{$0.measuredAt as Any} ?? NSNull(),"lastBpm":latest.flatMap{$0.bpm}.map{$0 as Any} ?? NSNull(),

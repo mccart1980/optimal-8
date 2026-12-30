@@ -1,8 +1,8 @@
 import {describe,it,expect,vi,beforeEach} from 'vitest';
 import {createNativeStorage} from './native-storage.js';
-import {SENSOR_SOURCE_PREFERENCE_KEY,readWorkoutAutoPreference,setWorkoutAutoPreference,selectNativeSensorSource} from './native-sensor-source-preference.js';
+import {SENSOR_SOURCE_PREFERENCE_KEY,readWorkoutAutoPreference,setWorkoutAutoPreference,selectNativeSensorSource,readWorkoutFitnessPreference,setWorkoutFitnessPreference} from './native-sensor-source-preference.js';
 import {SENSOR_DIARY_KEY,normalizeWorkoutReading,readSensorDiary} from './performance-lab/sensor-diary.js';
-import {ensureAutoWorkoutHR,endAutoWorkoutStart,saveAutomaticWorkoutHR,clearAutoWorkoutMemory,metricsForWindow,hrTracePaths,openHRBlock,finishHRBlock,hrWindowsFor,liveWorkoutBlockReadout,returnHRBlock,STRAP_RETRY_MS,saveLinkedBarSpeed} from './native-workout-heart-rate.js';
+import {ensureAutoWorkoutHR,endAutoWorkoutStart,saveAutomaticWorkoutHR,clearAutoWorkoutMemory,metricsForWindow,hrTracePaths,openHRBlock,finishHRBlock,hrWindowsFor,liveWorkoutBlockReadout,returnHRBlock,STRAP_RETRY_MS,saveLinkedBarSpeed,validSuspendedHRClock} from './native-workout-heart-rate.js';
 function storage(source='chest-strap',auto=true){const disk={[SENSOR_SOURCE_PREFERENCE_KEY]:JSON.stringify({workout:source,morning:'none',autoWorkout:auto})};return createNativeStorage({async write({values}){Object.assign(disk,values)}},disk);}
 const record={active:false,sourceKind:'chest-strap',sessionId:'reading',workoutId:'session',profileGeneration:null,startedAt:100000,elapsedMs:20000,reason:'ended-by-athlete',invalidCount:0,interruptions:1,observedCount:4,trace:[{offsetMs:1000,bpm:100,segment:0},{offsetMs:2000,bpm:120,segment:0},{offsetMs:12000,bpm:200,segment:1},{offsetMs:13000,bpm:180,segment:1}]};
 beforeEach(clearAutoWorkoutMemory);
@@ -13,6 +13,12 @@ describe('linked automatic HR',()=>{
  it('saves actual completed timer window without copying whole workout average, preserves missing samples',async()=>{const s=storage();const strapBridge={status:vi.fn(async()=>({workoutProof:{...record,observedCount:4}})),workoutResult:vi.fn(async()=>record),acknowledgeWorkout:vi.fn(async()=>{})};finishHRBlock(openHRBlock({workoutId:'session',blockId:'bike',label:'Bike'},100000),105000);await saveAutomaticWorkoutHR('session',{storage:s,strapBridge,watchBridge:{},startMs:99000,endMs:125000});const {records}=await readSensorDiary(s);expect(records).toHaveLength(1);expect(records[0].blockWindows).toHaveLength(1);expect(metricsForWindow(records[0],100000,105000)).toEqual({mean:110,peak:120,coverage:.2});expect(metricsForWindow(records[0],104000,109000)).toEqual({mean:null,peak:null,coverage:0});expect(hrTracePaths(records[0])).toHaveLength(2);expect(strapBridge.acknowledgeWorkout).toHaveBeenCalledOnce();});
  it('shows automatic block measurements from the matching active source only',async()=>{const s=storage();finishHRBlock(openHRBlock({workoutId:'session',blockId:'bike',label:'Bike'},100000),105000);const strapBridge={workoutTimerWindow:vi.fn(async()=>({...record,trace:record.trace.slice(0,2)}))};const result=await liveWorkoutBlockReadout('session','bike',{storage:s,strapBridge,watchBridge:{}});expect(result[0].metrics).toEqual({mean:110,peak:120,coverage:.2});expect(strapBridge.workoutTimerWindow).toHaveBeenCalledExactlyOnceWith({workoutId:'session',startMs:100000,endMs:105000});expect(await liveWorkoutBlockReadout('session','other',{storage:s,strapBridge,watchBridge:{}})).toEqual([]);});
  it('does not invent block windows or readings without a stopped linked capture',async()=>{const s=storage();finishHRBlock(openHRBlock({workoutId:'session',blockId:'bike'},100000),99999);expect(hrWindowsFor('session')).toEqual([]);const strapBridge={status:vi.fn(async()=>({workoutProof:{...record,workoutId:'other'}})),workoutResult:vi.fn()};await saveAutomaticWorkoutHR('session',{storage:s,strapBridge,watchBridge:{}});expect(strapBridge.workoutResult).not.toHaveBeenCalled();});
+ it('accepts a native continuous clock through sleep and rejects a shifted or missing wall clock anchor',()=>{
+  const start={wallMs:100000,continuousMs:10000};
+  expect(validSuspendedHRClock(start,{wallMs:700000,continuousMs:610000},100000,500000)).toBe(true);
+  expect(validSuspendedHRClock(start,{wallMs:760000,continuousMs:610000},100000,500000)).toBe(false);
+  expect(validSuspendedHRClock(null,{wallMs:700000,continuousMs:610000},100000,500000)).toBe(false);
+ });
  it('keeps a timer window when the phone was locked or another app was open, and drops a paused one',()=>{
   const now=Date.now(),open=()=>({workoutId:'session',blockId:'bike',label:'Bike',startMs:now-600000,monotonicStart:0});
   // still running on return: finishes later as normal, even though the page's own clock slept
@@ -23,17 +29,31 @@ describe('linked automatic HR',()=>{
   expect(returnHRBlock(open(),{run:false,done:false},null)).toBeNull();expect(returnHRBlock(null,{run:true},now)).toBeNull();expect(hrWindowsFor('session')).toHaveLength(2);
  });
  const watchCap=(trace,x={})=>({sessionId:'w',mode:'heart-rate',workoutId:'session',sourceKind:'apple-watch',profileGeneration:null,startedAt:100000,elapsedMs:60000,active:false,sealed:true,reason:'ended-by-athlete',timingBasis:'watch-measured',invalidCount:0,interruptions:0,observedCount:trace.length,trace:[...trace],...x});
- it('waits for the readings the Watch had queued before it saves and closes the recording',async()=>{
+ it('waits for explicit final sequence acknowledgement after queued Watch readings arrive',async()=>{
   const s=storage('apple-watch'),trace=[1000,6000,11000].map(o=>({offsetMs:o,bpm:120,segment:1}));let sealed=false,t=0;
-  const watchBridge={status:vi.fn(async()=>({capture:watchCap(trace)})),sealSession:vi.fn(async()=>{sealed=true;return {capture:watchCap(trace)};}),discardSession:vi.fn(async()=>({capture:null}))};
+  const watchBridge={status:vi.fn(async()=>({capture:watchCap(trace,{transferComplete:t>=8})})),sealSession:vi.fn(async()=>{sealed=true;return {capture:watchCap(trace,{transferComplete:true})};}),discardSession:vi.fn(async()=>({capture:null}))};
   const pause=async()=>{t++;if(t===2||t===5)for(const o of [5000,10000])if(!sealed)trace.push({offsetMs:trace.at(-1).offsetMs+o,bpm:160,segment:1});};
   await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:{},watchBridge,pause});
-  expect((await readSensorDiary(s)).records[0]).toMatchObject({observedCount:7,observedPeakBpm:160});expect(t).toBeLessThan(15);
+  expect((await readSensorDiary(s)).records[0]).toMatchObject({observedCount:7,observedPeakBpm:160});expect(t).toBe(8);expect(watchBridge.sealSession).toHaveBeenCalledWith({sessionId:'w',requireTransferComplete:true});
  });
- it('clears a Watch recording that never got a reading, so the next workout can record',async()=>{
-  const s=storage('apple-watch');let capture=watchCap([]);const watchBridge={status:vi.fn(async()=>({reachable:true,capture})),sealSession:vi.fn(),discardSession:vi.fn(async()=>{capture=null;return {capture:null};}),beginSession:vi.fn(async a=>({capture:{...a,active:true}}))};
-  await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:{},watchBridge,pause:async()=>{}});expect(watchBridge.discardSession).toHaveBeenCalledWith({sessionId:'w'});expect(watchBridge.sealSession).not.toHaveBeenCalled();
+ it('preserves unacknowledged empty or partial Watch capture even after prolonged silence',async()=>{
+  for(const trace of [[],[{offsetMs:1000,bpm:120,segment:0}]]){const s=storage('apple-watch');let capture=watchCap(trace,{transferComplete:false,fitnessFinishRequested:true});const watchBridge={status:vi.fn(async()=>({reachable:false,capture})),sealSession:vi.fn(),discardSession:vi.fn(),beginSession:vi.fn()};
+   await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:{},watchBridge,pause:async()=>{}});
+   expect(watchBridge.discardSession).not.toHaveBeenCalled();expect(watchBridge.sealSession).not.toHaveBeenCalled();expect((await readSensorDiary(s)).records).toEqual([]);}
+ });
+ it('clears only an acknowledged complete empty Watch capture so the next workout can record',async()=>{
+  const s=storage('apple-watch');let capture=watchCap([],{transferComplete:true});const watchBridge={status:vi.fn(async()=>({reachable:true,capture})),sealSession:vi.fn(),discardSession:vi.fn(async()=>{capture=null;return {capture:null};}),beginSession:vi.fn(async a=>({capture:{...a,active:true}}))};
+  await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:{},watchBridge,pause:async()=>{}});expect(watchBridge.discardSession).toHaveBeenCalledWith({sessionId:'w',requireTransferComplete:true});expect(watchBridge.sealSession).not.toHaveBeenCalled();
   await ensureAutoWorkoutHR('tomorrow',{storage:s,strapBridge:{status:async()=>({workoutProof:null})},watchBridge});expect(watchBridge.beginSession).toHaveBeenCalledOnce();
+ });
+ it('Watch auto HR remains automatic; Fitness only after a separate explicit preference and personal native capability',async()=>{
+  for(const [workoutId,enabled,fitnessAvailable,expected] of [['default',false,true,false],['allowed',true,true,true],['beta',true,false,false]]) {
+   const s=storage('apple-watch');if(enabled)await setWorkoutFitnessPreference(s,true);
+   const watchBridge={status:vi.fn(async()=>({reachable:true,fitnessAvailable,capture:null})),beginSession:vi.fn(async a=>({capture:{...a,active:true}}))};
+   await ensureAutoWorkoutHR(workoutId,{storage:s,strapBridge:{status:async()=>({workoutProof:null})},watchBridge});
+   expect(watchBridge.beginSession).toHaveBeenCalledOnce();expect(watchBridge.beginSession.mock.calls[0][0].fitnessOptIn===true).toBe(expected);
+   await setWorkoutAutoPreference(s,false);expect(readWorkoutFitnessPreference((await s.get(SENSOR_SOURCE_PREFERENCE_KEY)).value)).toBe(false);
+  }
  });
  it('looks again for a strap put on after the start, and reads the diary only when about to act',async()=>{
   const s=storage(),get=vi.spyOn(s,'get'),clock=vi.spyOn(Date,'now');let t=1e12;clock.mockImplementation(()=>t);

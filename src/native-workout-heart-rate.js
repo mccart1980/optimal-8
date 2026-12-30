@@ -1,18 +1,18 @@
-import {registerPlugin} from '@capacitor/core';
-import {SENSOR_SOURCE_PREFERENCE_KEY,readSensorPreference,readWorkoutAutoPreference} from './native-sensor-source-preference.js';
+import {Capacitor,registerPlugin} from '@capacitor/core';
+import {SENSOR_SOURCE_PREFERENCE_KEY,readSensorPreference,readWorkoutAutoPreference,readWorkoutFitnessPreference} from './native-sensor-source-preference.js';
 import {getSensorDiaryGeneration,readSensorDiary,saveWorkoutReading} from './performance-lab/sensor-diary.js';
 import {beginWatchCapture,saveWatchCapture,prepareWatchForStrap} from './native-watch.js';
 import {prepareStrapProfileReplacement} from './performance-lab/strap-heart-rate-panel.jsx';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
 const strap=()=>registerPlugin('FighterHeartRate'), watch=()=>registerPlugin('FighterWatch');
-const windows=new Map(), ended=new Set(), starting=new Map(), attempted=new Set(), strapTries=new Map(), recorded=new Set(), saving=new Map(), actualStarts=new Map(), actualEnds=new Map();
+const windows=new Map(), ended=new Set(), starting=new Map(), attempted=new Set(), strapTries=new Map(), recorded=new Set(), saving=new Map(), actualStarts=new Map(), actualEnds=new Map(), windowChecks=new Map();
 // A strap often goes on after START is pressed. Look for it again now and then, not once and never more.
 export const STRAP_RETRY_MS=45_000;
 const pauseFor=ms=>new Promise(done=>setTimeout(done,ms));
 export const readAutoWorkoutHR=async(storage=globalThis.window?.storage)=>{
  const raw=(await storage?.get(SENSOR_SOURCE_PREFERENCE_KEY))?.value??null;
  const source=readSensorPreference(raw).workout;
- return {enabled:readWorkoutAutoPreference(raw)&&source!=='none',source};
+ return {enabled:readWorkoutAutoPreference(raw)&&source!=='none',source,fitnessOptIn:source==='apple-watch'&&readWorkoutFitnessPreference(raw)};
 };
 export async function ensureAutoWorkoutHR(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch()}={}){
  if(!workoutId||ended.has(workoutId)||sensorProfileReplacementPending()||starting.has(workoutId))return;
@@ -44,22 +44,40 @@ export async function ensureAutoWorkoutHR(workoutId,{storage=globalThis.window?.
    await prepareStrapProfileReplacement(strapBridge);
    const current=await readAutoWorkoutHR(storage);
    if(ended.has(workoutId)||!current.enabled||current.source!==source||sensorProfileReplacementPending())return;
-   await beginWatchCapture({bridge:watchBridge,storage,mode:'heart-rate',workoutId,workoutPhase:'started',fitnessOptIn:false,replacementPending:sensorProfileReplacementPending});
+   await beginWatchCapture({bridge:watchBridge,storage,mode:'heart-rate',workoutId,workoutPhase:'started',fitnessOptIn:current.fitnessOptIn===true&&s.fitnessAvailable===true,replacementPending:sensorProfileReplacementPending});
    attempted.add(workoutId);
   }
  })();starting.set(workoutId,op);
  try{return await op;}finally{starting.delete(workoutId);}
 }
 export async function endAutoWorkoutStart(workoutId,bounds={}){if(Number.isFinite(bounds.startMs)&&!actualStarts.has(workoutId))actualStarts.set(workoutId,bounds.startMs);if(Number.isFinite(bounds.endMs)&&!actualEnds.has(workoutId))actualEnds.set(workoutId,bounds.endMs);ended.add(workoutId);await starting.get(workoutId)?.catch(()=>{});}
+const nativeClock=()=>registerPlugin('FighterHeartRate').clockAnchor();
+const nativeClockAvailable=()=>import.meta.env.MODE==='native'&&Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='ios';
+export function validSuspendedHRClock(start,end,startMs,endMs){
+ return Number.isFinite(start?.wallMs)&&Number.isFinite(start?.continuousMs)&&Number.isFinite(end?.wallMs)&&Number.isFinite(end?.continuousMs)
+  && Math.abs(start.wallMs-startMs)<=2000 && end.wallMs>=endMs-2000 && end.continuousMs>=start.continuousMs
+  && Math.abs((end.wallMs-start.wallMs)-(end.continuousMs-start.continuousMs))<=2000;
+}
 export function openHRBlock(meta,now=Date.now()){
- return meta?.workoutId&&meta.blockId?{...meta,startMs:now,monotonicStart:globalThis.performance?.now?.()}:null;
+ if(!meta?.workoutId||!meta.blockId)return null;
+ const native=nativeClockAvailable();
+ return {...meta,startMs:now,monotonicStart:globalThis.performance?.now?.(),native,...(native?{clockAnchor:Promise.resolve().then(nativeClock).catch(()=>null)}:{})};
 }
 export function finishHRBlock(window,endMs=Date.now()){
  if(!window||!Number.isFinite(endMs)||endMs<=window.startMs||endMs-window.startMs>14_400_000)return;
  // The page's own clock stops while the phone sleeps, so it can only vouch for a timer that stayed on screen.
  if(!window.away&&window.monotonicStart!=null&&Math.abs((Date.now()-window.startMs)-(performance.now()-window.monotonicStart))>2000&&Math.abs(Date.now()-endMs)<2000)return;
- const list=windows.get(window.workoutId)||[];
- windows.set(window.workoutId,[...list.slice(-99),{blockId:String(window.blockId).slice(0,200),label:String(window.label||window.blockId).slice(0,200),startMs:window.startMs,endMs}]);
+ const add=()=>{const list=windows.get(window.workoutId)||[];
+  windows.set(window.workoutId,[...list.slice(-99),{blockId:String(window.blockId).slice(0,200),label:String(window.label||window.blockId).slice(0,200),startMs:window.startMs,endMs}]);};
+ // Suspending can pause WebKit's clock, so compare the native continuous clock instead.
+ // No trusted anchor or a changed wall clock => this block remains unavailable.
+ if(window.away&&window.native){
+  if(!window.clockAnchor)return;
+  const checks=windowChecks.get(window.workoutId)||new Set();windowChecks.set(window.workoutId,checks);
+  const check=Promise.all([window.clockAnchor,Promise.resolve().then(nativeClock)]).then(([start,end])=>{if(validSuspendedHRClock(start,end,window.startMs,endMs)&&windowChecks.get(window.workoutId)===checks)add();}).catch(()=>{}).finally(()=>checks.delete(check));
+  checks.add(check);return check;
+ }
+ add();
 }
 // Coming back to a running timer. The timer runs on the time of day, so a locked phone did not interrupt it and the strap or
 // Watch kept recording: the window stands. One that ran out while away ends when the timer did. A paused one is dropped.
@@ -72,7 +90,7 @@ export function returnHRBlock(window,recovered,endMs){
 export function hrWindowsFor(workoutId){return windows.get(workoutId)||[];}
 export function markActualHRWorkoutStart(workoutId,startMs=Date.now()){if(workoutId&&!actualStarts.has(workoutId))actualStarts.set(workoutId,startMs);}
 export function actualHRWorkoutStart(workoutId){return actualStarts.get(workoutId)??null;}
-export function clearAutoWorkoutMemory(){windows.clear();ended.clear();attempted.clear();strapTries.clear();recorded.clear();actualStarts.clear();actualEnds.clear();}
+export function clearAutoWorkoutMemory(){windows.clear();ended.clear();attempted.clear();strapTries.clear();recorded.clear();actualStarts.clear();actualEnds.clear();windowChecks.clear();}
 // Window samples are clipped conservatively: never use an outside observation or span a gap.
 export function metricsForWindow(record,startMs,endMs){
  const trace=record.trace.filter(p=>record.startedAt+p.offsetMs>=startMs&&record.startedAt+p.offsetMs<=endMs);
@@ -89,6 +107,17 @@ export function hrTracePaths(record,startMs=record.startedAt,endMs=record.starte
   points.push({x:(ts-startMs)/Math.max(1,endMs-startMs)*300,y:120-p.bpm/250*115});last=p;
  }if(points.length)groups.push(points);
  return groups;
+}
+// A silent link is not proof of delivery. The companion must acknowledge the inactive
+// command and all generated sequence IDs must have arrived. Keep anything else pending.
+async function settledHeartRateWatchCapture(watchBridge,workoutId,pause){
+ const mine=s=>{const c=s?.capture;return !s?.storageFault&&c&&c.workoutId===workoutId&&c.mode==='heart-rate'&&c.active===false?c:null;};
+ let s=await watchBridge.status(),c=mine(s);
+ if(c&&!c.transferComplete&&s.reachable===true&&typeof watchBridge.retryTransfer==='function'){
+  try{await watchBridge.retryTransfer({sessionId:c.sessionId});}catch{}
+ }
+ for(let i=0;c&&i<12&&c.transferComplete!==true;i++){await pause(1000);s=await watchBridge.status();c=mine(s);}
+ return c?.transferComplete===true?c:null;
 }
 // The Watch queues what it could not hand over at once, and saving shuts the door on it. Wait until readings stop arriving.
 async function settledWatchCapture(watchBridge,workoutId,pause){
@@ -109,6 +138,7 @@ export async function saveLinkedBarSpeed(workoutId,{storage=globalThis.window?.s
 async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor}={}){
  const p=await readAutoWorkoutHR(storage);if(!p.enabled)return;
  if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
+ await Promise.allSettled([...(windowChecks.get(workoutId)||[])]);
  const meta={blockWindows:hrWindowsFor(workoutId),workoutStartMs:startMs??actualStarts.get(workoutId),workoutEndMs:endMs??actualEnds.get(workoutId)};
  if(p.source==='chest-strap'){
   const s=await strapBridge.status(),proof=s.workoutProof;
@@ -119,11 +149,11 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
   const raw=await strapBridge.workoutResult();
   await saveWorkoutReading({...raw,...meta},storage);await strapBridge.acknowledgeWorkout({sessionId:raw.sessionId});
  } else{
-  const c=await settledWatchCapture(watchBridge,workoutId,pause);
+  const c=await settledHeartRateWatchCapture(watchBridge,workoutId,pause);
   if(!c)return;
-  // Nothing came, such as START never pressed on the Watch. Left pending, it would stop every later workout from recording.
-  if(!c.trace?.length&&!c.motionTrials?.length&&!c.barSets?.length){await watchBridge.discardSession({sessionId:c.sessionId});return;}
-  await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending,workoutMetadata:meta});
+  // Only a proven terminal, complete zero-packet capture may be cleared automatically.
+  if(!c.trace?.length&&!c.motionTrials?.length&&!c.barSets?.length){await watchBridge.discardSession({sessionId:c.sessionId,requireTransferComplete:true});return;}
+  await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending,workoutMetadata:meta,requireTransferComplete:true});
  }
 }
 
