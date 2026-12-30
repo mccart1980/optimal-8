@@ -28,7 +28,7 @@ describe('the youth screens', () => {
   it('a head knock is saved the moment it is answered, and stays on tomorrow and after a restart, with learning shut too', async () => {
     const s = disk(JSON.stringify(record())); render(<YouthPathway age={16} today="2027-01-07" storage={s} />); await screen.findByText('Before you start'); allNo();
     fireEvent.click(within(document.querySelector('[role=group]')).getByRole('button', { name: 'Yes' })); expect((await screen.findByTestId('head-hold')).textContent).toMatch(/No training.*999/); expect(screen.queryByText('FINISH')).not.toBeInTheDocument();
-    expect(JSON.parse(s.box[YOUTH_KEY]).holds).toEqual([{ kind: 'head', from: '2027-01-07', clearedOn: null }]);
+    expect(JSON.parse(s.box[YOUTH_KEY]).holds).toEqual([{ kind: 'head', from: '2027-01-07', clearedOn: null, returned: false, back: [] }]);
     for (const today of ['2027-01-08', '2027-01-27', '2027-04-01']) { cleanup(); render(<YouthPathway age={16} today={today} storage={s} />); await screen.findByTestId('head-hold'); expect(screen.queryByText('Learning now')).not.toBeInTheDocument(); expect(!!screen.queryByRole('button', { name: 'I’VE BEEN CLEARED' })).toBe(today > '2027-01-28'); }
   });
   it('ill or in pain closes the day and learning with it, and stays closed after a restart', async () => {
