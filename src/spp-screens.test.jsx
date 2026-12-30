@@ -1471,7 +1471,8 @@ describe("the audit's changes, from Monday 23 November", () => {
     await at(2026, 12, 3, live());
     let card = pick("Trap Bar Jump");
     expect(within(card).getByTestId("speed-rule").textContent).toMatch(/^Reported motion is diagnostic only/);
-    expect(within(card).getByTestId("bar-speed").textContent).toMatch(/Set 1 · mean of its two fastest reps \(m\/s\)$/);
+    expect(within(card).getByTestId("bar-speed").textContent).toContain("Set 1 · mean of its two fastest reps (m/s)");
+    expect(within(card).getByTestId("velocity-diagnostic").textContent).toMatch(/not validated bar speed\. No automatic weight changes\./);
     again();
     await at(2026, 11, 19, live());
     expect(within(pick("Trap Bar Jump")).queryByTestId("bar-speed")).toBe(null);
@@ -1481,7 +1482,7 @@ describe("the audit's changes, from Monday 23 November", () => {
     card = pick("One-Arm Landmine Push Press");
     expect(within(card).getByTestId("speed-rule").textContent).toMatch(/^Reported motion is diagnostic only/);
     fireEvent.change(within(card).getByTestId("bar-speed").querySelector("input"), { target: { value: "1.45" } });
-    expect(JSON.parse(localStorage.getItem("o8s-log"))["mSw5-sat-s_lmpush"].bs).toBe("1.45");
+    expect(JSON.parse(localStorage.getItem("o8s-log"))["mSw5-sat-s_lmpush"]).toMatchObject({ bs: "1.45", bsMeta: { quality: "unverified" } });
   });
   it("Saturday 5 December: the 4 × 4 on the treadmill at 5%, the distance and the peak heart rate logged; the Saturday after reads it back. Saturday 21 November's is on the bike, as it was", async () => {
     await at(2026, 12, 5, live());

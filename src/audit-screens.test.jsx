@@ -101,9 +101,10 @@ describe("the audit's changes in the camp, from Monday 23 November", () => {
     pick("One-Arm Landmine Push Press");
     expect(pres()).toEqual(["3 × 3 each side · every rep fast · Rest 2:00"]);
     expect(tid("speed-rule")).toBe(ARM);
-    expect(tid("bar-speed")).toMatch(/Set 1 · mean of its two fastest reps \(m\/s\)$/);
+    expect(tid("bar-speed")).toContain("Set 1 · mean of its two fastest reps (m/s)");
+    expect(tid("velocity-diagnostic")).toMatch(/not validated bar speed\. No automatic weight changes\./);
     fireEvent.change(within(card()).getByTestId("bar-speed").querySelector("input"), { target: { value: "1.3" } });
-    expect(entry(/^mCw6-sat-c_lmpush$/).bs).toBe("1.3");
+    expect(entry(/^mCw6-sat-c_lmpush$/)).toMatchObject({ bs: "1.3", bsMeta: { quality: "unverified" } });
     expect(lib().length).toBe(1);
     expect(lib()[0]).toMatch(/^The landmine press with a leg drive\./);
     again();
@@ -116,7 +117,8 @@ describe("the audit's changes in the camp, from Monday 23 November", () => {
     await at(2027, 1, 6, ten());
     pick("Bench Throw");
     expect(tid("speed-rule")).toBe(FAST);
-    expect(tid("bar-speed")).toMatch(/Set 1 · mean of its two fastest reps \(m\/s\)$/);
+    expect(tid("bar-speed")).toContain("Set 1 · mean of its two fastest reps (m/s)");
+    expect(tid("velocity-diagnostic")).toMatch(/not validated bar speed\. No automatic weight changes\./);
     again();
     await at(2026, 3, 4, tenOld());
     pick("Bench Throw");
