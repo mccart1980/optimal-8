@@ -142,7 +142,8 @@ describe("a bar speed typed without its point", () => {
     expect(screen.getByTestId("profile-fault").textContent).toBe("This profile can't be used: 1 of its speeds isn't a bar speed, and it needs two that are. The targets above are the typical ones until it's put right.");
     fireEvent.change(speeds()[2], { target: { value: "61" } });
     expect(screen.queryByTestId("profile-fault")).not.toBeInTheDocument();
-    expect(screen.getByText(/^Drawn from your own five points/)).toBeInTheDocument();
+    /* the points it was drawn from: the two typed, not the five boxes */
+    expect(screen.getByText(/^Drawn from your own two points/)).toBeInTheDocument();
     expect(saved().profiles.squat.points[2].speed).toBe("61");
   });
 

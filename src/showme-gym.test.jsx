@@ -139,7 +139,7 @@ describe("SHOW ME on a gym card", () => {
   }, 120000);
   it("Thursday: the sled, the jumps, the throw, the shoulder three, the trap bar, the Nordic curl, the shrug and the sit-up; the hip pair follows its level (brief 55)", async () => {
     await at(2027, 2, 18);
-    expect(sweep()).toEqual(["The movement block => rows: Leg swings = leg_swings / Wrist rocks = wrist_rocks / The bear line = bear_walk / The squat line = low_walk / World's greatest stretch = worlds / A-skips = a_skips",
+    expect(sweep()).toEqual(["The movement block => rows: Leg swings = leg_swings / Wrist rocks = wrist_rocks / The bear line = bear_walk / The squat line = low_walk / World's greatest stretch = worlds / Easy sled run = sled",
       "Heavy Sled Sprint => sled", "Box Jumps => box_jump", "Trap Bar Jump => tb_jump", "Rotational Scoop Throw => scoop_throw", "Cable turn-out, slow => cable_out", "Cable turn-in, slow => cable_in", "Thumbs-up raise, slow => thumbs_raise",
       "Trap Bar Deadlift => trap_bar", "Nordic Curls => nordic", "Trap Bar Shrug + Weighted Decline Sit-Up => tb_shrug, decline_situp", "Copenhagen lifts => copen_1", "Star side plank => star_1", "The home pushes · ankles => ankle_push"].concat(HOME));
     const now = () => screen.getByTestId("now-card"), up = (id) => fireEvent.click(within(now().querySelector("[data-level-id='" + id + "']")).getByRole("button", { name: "UP" }));
