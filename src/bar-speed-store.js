@@ -1,7 +1,8 @@
 import {useEffect,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {readSensorDiary} from './performance-lab/sensor-diary.js';
-// Sets the Watch has counted. A wrist reading on test: shown, and put in a speed box only when the athlete taps it.
+import {beginWatchCapture} from './native-watch.js';
+// Sets the Watch has counted. Reported wrist-motion diagnostics, never load advice.
 export const WATCH_LIFTS=Object.freeze({squat:'Squat',bench:'Bench press',tbdl:'Trap bar',pp:'Push press',tbjump:'Trap bar jump',bthrow:'Bench throw'});
 export const WATCH_LIFT_STOP=Object.freeze({squat:20,bench:20,tbdl:20,pp:10,tbjump:10,bthrow:10});
 /* the Watch lift a card's speed belongs to: its key in NUMBERS, with or without the camp's prefix */
@@ -35,4 +36,61 @@ export function useWatchSets(lift,day,{bridge:given,storage=globalThis.window?.s
   return()=>{live=false;clearInterval(timer);};
  },[lift,day,given,storage,every]);
  return sets;
+}
+
+// Never sort/filter away an earlier bad rep. A finished set can only show a
+// diagnostic mean after the number detected agrees with the athlete's normal set log.
+export function firstTwo(set,loggedReps){
+ const reps=set?.reps, n=Number(loggedReps);
+ if(set?.complete!==true||set.edited===true||set.lost!==0||set.verified!==false||!Array.isArray(reps)||!Number.isInteger(n)||n<2||reps.length!==n)return null;
+ let prev=-1;
+ for(const r of reps){
+  if(!Number.isFinite(r?.meanMps)||r.meanMps<.25||r.meanMps>=8||!Number.isFinite(r.peakMps)||r.peakMps<r.meanMps||r.peakMps>=8||!Number.isFinite(r.travelM)||r.travelM<=0||r.travelM>=2||!Number.isFinite(r.endS)||r.endS<=prev||r.endS>(set.endedAt-set.startedAt)/1000+2)return null;
+  prev=r.endS;
+ }
+ return (reps[0].meanMps+reps[1].meanMps)/2;
+}
+const validLoad=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1000;
+export function exactLink(l,target){
+ return !!l&&!!target&&typeof l.id==='string'&&l.id.length>0&&l.workoutId===target.workoutId&&l.exerciseId===target.exerciseId&&l.lift===target.lift&&l.setIndex===target.setIndex&&validLoad(l.loadKg)&&validLoad(target.loadKg)&&l.loadKg===target.loadKg;
+}
+export function linkedSets(sets,target){
+ const seen=new Map();
+ for(const s of sets||[])if(s?.type==='wrist-bar-speed'&&s.verified===false&&exactLink(s.link,target)&&s.lift===target.lift&&Number.isFinite(s.startedAt)&&Number.isFinite(s.endedAt)&&s.startedAt>=s.link.requestedAt-2000&&s.startedAt<=s.link.requestedAt+120000&&s.endedAt>s.startedAt)seen.set(s.id,s);
+ return [...seen.values()];
+}
+export async function requestLinkedWatchSet({bridge,storage,target,workoutPhase}){
+ if(workoutPhase!=='started'||!target?.workoutId||!target.exerciseId||!WATCH_LIFTS[target.lift]||!Number.isInteger(target.setIndex)||!validLoad(target.loadKg))throw Error('Start the workout and confirm the set load first.');
+ let s=await bridge.status();
+ if(s.storageFault||s.reachable!==true)throw Error('Open Fighter on your Watch to connect it.');
+ if(!s.capture){
+  s=await beginWatchCapture({bridge,storage,mode:'wrist-motion',workoutId:target.workoutId,workoutPhase});
+ }
+ if(!s.capture?.active||s.capture.workoutId!==target.workoutId||s.capture.profileGeneration!==(await readSensorDiary(storage)).generation)throw Error('Finish or save the other Watch capture first.');
+ const next=await bridge.requestBarSet({sessionId:s.capture.sessionId,...target});
+ if(!exactLink(next?.capture?.barRequest,target))throw Error('Watch set request was not saved.');
+ return next;
+}
+export function useLinkedWatchSets(target,{bridge,storage,every=1000}){
+ const [snapshot,setSnapshot]=useState({sets:[],progress:[],capture:null});
+ useEffect(()=>{
+  let disposed=false,busy=false;
+  setSnapshot({sets:[],progress:[],capture:null});
+  const look=async()=>{
+    if(busy)return;busy=true;
+    try{
+      const diary=await readSensorDiary(storage);
+      const status=await bridge.status();
+      if(disposed)return;
+      const c=status?.capture;
+      const own=c?.profileGeneration===diary.generation&&c?.workoutId===target.workoutId;
+      const sets=diary.records.filter(r=>r.kind==='bar-speed'&&r.workoutId===target.workoutId).flatMap(r=>r.barSets);
+      const next={sets:linkedSets([...sets,...(own?c.barSets||[]:[])],target),progress:linkedSets(own?c.barProgress:[],target),capture:own?c:null,reachable:status?.reachable===true};
+      setSnapshot(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);
+    }catch{if(!disposed)setSnapshot({sets:[],progress:[],capture:null,error:true});}
+    finally{busy=false;}
+  };
+  if(target.workoutId){look();const timer=setInterval(look,every);return()=>{disposed=true;clearInterval(timer);};}
+ },[target.workoutId,target.exerciseId,target.setIndex,target.lift,target.loadKg,bridge,storage,every]);
+ return snapshot;
 }

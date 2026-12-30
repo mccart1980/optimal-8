@@ -113,7 +113,7 @@ final class FighterRepCounter {
         guard t > old.t else { return }
         if t - old.t > 0.25 {
             // A real hole in the readings. Nothing is guessed across it.
-            if ready { lost += 1 }
+            lost += 1
             restart(); nextT = t
         }
         while nextT <= t {
@@ -257,6 +257,24 @@ struct MotionTilt {
         return acos(min(1, max(-1, (x * o.x + y * o.y + z * o.z) / n))) * 180 / .pi
     }
 }
+/// The phone's exact, one-set request. Kept separate from exercise progression and HealthKit.
+struct FighterBarLink: Codable, Equatable {
+    let id: UUID
+    let workoutId: String
+    let exerciseId: String
+    let setIndex: Int
+    let loadKg: Double
+    let lift: FighterLift
+    let requestedAt: Double
+    var valid: Bool {
+        !workoutId.isEmpty && workoutId.count <= 300 && !exerciseId.isEmpty && exerciseId.count <= 200 &&
+        (0...100).contains(setIndex) && loadKg.isFinite && loadKg >= 0 && loadKg <= 1000 && requestedAt.isFinite && requestedAt > 0
+    }
+    var dictionary: [String: Any] {
+        ["id":id.uuidString,"workoutId":workoutId,"exerciseId":exerciseId,"setIndex":setIndex,"loadKg":loadKg,
+         "lift":lift.rawValue,"requestedAt":requestedAt]
+    }
+}
 /// One finished set, as the Watch counted it.
 struct FighterBarSet: Codable, Equatable {
     var id: UUID
@@ -265,9 +283,13 @@ struct FighterBarSet: Codable, Equatable {
     var endedAt: Double
     var reps: [FighterRep]
     var lost: Int
+    var link: FighterBarLink? = nil
+    var complete: Bool? = nil // nil is a legacy finished set
+    var edited: Bool? = nil
     static let maxReps = 40
     var valid: Bool {
-        startedAt.isFinite && endedAt.isFinite && endedAt > startedAt && endedAt - startedAt <= 600_000 && reps.count <= Self.maxReps && reps.allSatisfy(\.valid) && lost >= 0 && lost < 1000
+        startedAt.isFinite && endedAt.isFinite && endedAt > startedAt && endedAt - startedAt <= 600_000 && reps.count <= Self.maxReps && reps.allSatisfy(\.valid) && lost >= 0 && lost < 1000 &&
+        (link.map { $0.valid && $0.lift == lift && startedAt >= $0.requestedAt - 2_000 && startedAt <= $0.requestedAt + 120_000 } ?? true)
     }
     /// The programme's number for a set: the mean of its two fastest reps.
     var bestTwo: Double? {
@@ -275,9 +297,18 @@ struct FighterBarSet: Codable, Equatable {
         guard let one = s.first else { return nil }
         return s.count > 1 ? (one + s[1]) / 2 : one
     }
+    var firstTwo: Double? {
+        guard complete == true, edited != true, lost == 0, reps.count >= 2, reps.allSatisfy({$0.valid && $0.meanMps >= 0.25}),
+              zip(reps,reps.dropFirst()).allSatisfy({ $0.0.endS < $0.1.endS }) else { return nil }
+        return (reps[0].meanMps + reps[1].meanMps) / 2
+    }
     var dictionary: [String: Any] {
-        ["id": id.uuidString, "lift": lift.rawValue, "startedAt": startedAt, "endedAt": endedAt, "lost": lost, "verified": false, "type": "wrist-bar-speed",
+        var result: [String: Any] = ["id": id.uuidString, "lift": lift.rawValue, "startedAt": startedAt, "endedAt": endedAt, "lost": lost, "verified": false, "type": "wrist-bar-speed",
          "reps": reps.map(\.dictionary)]
+        if let link { result["link"]=link.dictionary }
+        if let complete { result["complete"]=complete }
+        if let edited { result["edited"]=edited }
+        return result
     }
 }
 /// The raw wrist readings of one set, so the sums can be put right later without lifting it again.

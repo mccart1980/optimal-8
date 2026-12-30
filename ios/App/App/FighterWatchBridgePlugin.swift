@@ -97,6 +97,29 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         let c=FighterWatchCapture(sessionId:UUID(),mode:mode,workoutId:workout,profileGeneration:gen,exerciseId:ex,setIndex:index,confirmedMaxBpm:maxBpm,startedAt:self.now,fitnessSyncId:fitnessId)
         guard self.write(c) else{call.reject("Could not persist capture.");return};self.pairChanged=false;self.barSessions.append(c.sessionId.uuidString);self.message="Open Fighter on the Watch and explicitly start capture.";self.sendCommand();call.resolve(self.snapshot())
     }}
+    func requestBarSet(_ call:CAPPluginCall){queue.async{
+        guard var c=self.capture,c.active,!self.storageFault,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame,
+              let workout=call.getString("workoutId"),workout==c.workoutId,
+              let exercise=call.getString("exerciseId"),let i=call.getInt("setIndex"),let kg=call.getDouble("loadKg"),
+              let rawLift=call.getString("lift"),let lift=FighterLift(rawValue:rawLift),self.wc?.isReachable==true else{call.reject("Open Fighter on your Watch during this workout.");return}
+        let link=FighterBarLink(id:UUID(),workoutId:workout,exerciseId:exercise,setIndex:i,loadKg:kg,lift:lift,requestedAt:self.now)
+        guard link.valid else{call.reject("Invalid set or load.");return}
+        // A new explicit request supersedes a pending one; old receipts cannot be attached to this request.
+        if let old=c.barRequest, !c.barSets.contains(where:{$0.link==old}), self.now-old.requestedAt < 120_000 {
+            call.reject("Cancel the previous linked set first.");return
+        }
+        c.barRequest=link;c.barRevision=(c.barRevision ?? 0)+1
+        guard self.write(c) else{call.reject("Could not save linked request.");return}
+        self.sendCommand();call.resolve(self.snapshot())
+    }}
+    func cancelBarSet(_ call:CAPPluginCall){queue.async{
+        guard var c=self.capture,c.active,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame,
+              let request=c.barRequest,request.id.uuidString.caseInsensitiveCompare(call.getString("requestId") ?? "") == .orderedSame else {call.reject("Linked request changed.");return}
+        // No cancellation can alter a completed set already received. It only invalidates future packets.
+        guard !c.barSets.contains(where:{$0.link==request}) else{call.reject("This set has already been received.");return}
+        c.barRequest=nil;c.barRevision=(c.barRevision ?? 0)+1
+        guard self.write(c) else{call.reject("Could not cancel linked request.");return};self.sendCommand();call.resolve(self.snapshot())
+    }}
     func stop(_ call:CAPPluginCall){queue.async{
         guard var c=self.capture,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Capture changed.");return}
         let completed=call.getBool("workoutCompleted")==true && self.supportsFitness &&
@@ -184,12 +207,16 @@ public class FighterWatchBridgePlugin:CAPPlugin,CAPBridgedPlugin {
         CAPPluginMethod(name:"sealSession",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"discardSession",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"clearCapture",returnType:CAPPluginReturnPromise),
-        CAPPluginMethod(name:"barSetFiles",returnType:CAPPluginReturnPromise)]
+        CAPPluginMethod(name:"barSetFiles",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"requestBarSet",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"cancelBarSet",returnType:CAPPluginReturnPromise)]
     @objc public func status(_ call:CAPPluginCall){FighterWatchPhone.shared.status(call)}
     @objc public func beginSession(_ call:CAPPluginCall){FighterWatchPhone.shared.begin(call)}
     @objc public func stopSession(_ call:CAPPluginCall){FighterWatchPhone.shared.stop(call)}
     @objc public func sealSession(_ call:CAPPluginCall){FighterWatchPhone.shared.seal(call)}
     @objc public func discardSession(_ call:CAPPluginCall){FighterWatchPhone.shared.discard(call)}
     @objc public func clearCapture(_ call:CAPPluginCall){FighterWatchPhone.shared.clear(call)}
+    @objc public func requestBarSet(_ call:CAPPluginCall){FighterWatchPhone.shared.requestBarSet(call)}
+    @objc public func cancelBarSet(_ call:CAPPluginCall){FighterWatchPhone.shared.cancelBarSet(call)}
     @objc public func barSetFiles(_ call:CAPPluginCall){FighterWatchPhone.shared.barSetFiles(call)}
 }

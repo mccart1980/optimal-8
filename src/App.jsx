@@ -2162,7 +2162,7 @@ function GymCard(props) {
 }
 /* the clocks started since the app opened, by day and card */
 const RAN = {};
-function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub, live }) {
+function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub, live, sensorWorkoutId, sensorWorkoutPhase }) {
   const b = card.b, it = card.item;
   const autoHR=useAutoWorkoutPreference();
   const [typeHR,setTypeHR]=useState(false);
@@ -2489,11 +2489,11 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
             const meta = capture(velT ? cur.vMeta : cur.bsMeta, velT ? cur.v1 : cur.bs, "mean-of-two-fastest-reps");
             setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay, vk: meta.actualKg, vs: meta.source, vc: 0, vMeta: meta } : { bs: val, bsMeta: meta }));
           }} ph="m/s" />
-        {/* the Watch's own count of today's sets for this lift; one tap puts set 1 in the box, marked as a wrist reading */}
-        {nativeSensorsAvailable() && watchLiftOf(BAR_SPEED_ITEMS[id]) ? <WatchSpeed lift={watchLiftOf(BAR_SPEED_ITEMS[id])} day={engDay} value={velT ? cur.v1 : cur.bs} onUse={(val) => {
-          const meta = captureVelocity({ newCapture: true, source: "app", lift: velLift || id, day: engDay, enteredOn: engDay, kg: loggedKg, kind: "mean-of-two-fastest-reps" });
-          setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay, vk: meta.actualKg, vs: meta.source, vc: 0, vMeta: meta } : { bs: val, bsMeta: meta }));
-        }} /> : null}
+        {/* The linked wrist diagnostic never fills the legacy fastest-two benchmark. */}
+        {nativeSensorsAvailable() && watchLiftOf(BAR_SPEED_ITEMS[id]) ? <WatchSpeed lift={watchLiftOf(BAR_SPEED_ITEMS[id])}
+          workoutId={sensorWorkoutId} workoutPhase={live?sensorWorkoutPhase:null} exerciseId={id} setIndex={0}
+          loadKg={num(rows[0]?.w != null && rows[0]?.w !== "" ? rowW(rows[0]) : defW(0))}
+          logged={!!rows[0]?.ok} loggedReps={rows[0]?.ok?rows[0]?.r:null} /> : null}
         <div data-testid="velocity-diagnostic" style={{color:C.ash,fontSize:T3,marginTop:6}}>Reported reading only · not validated bar speed. No automatic weight changes. Recorded source: {velocitySourceLabel((velT ? cur.vMeta : cur.bsMeta)?.source)}.</div>
         {/* a speed typed without its point is read as hundredths; one that can't be a bar speed is refused, here, as it's typed */}
         {speedNote(velT ? cur.v1 : cur.bs) ? <div data-testid="speed-note" style={Object.assign({}, mno, { fontSize: T3, lineHeight: 1.4, marginTop: 6, color: speedState(velT ? cur.v1 : cur.bs) === "bad" ? C.bad : C.ash })}>{speedNote(velT ? cur.v1 : cur.bs)}</div> : null}
@@ -3622,7 +3622,7 @@ function Today(props) {
         </div>) : null}>
       <div data-testid="now-card" data-flow-id={cur.id} key={cur.id} className="rise">
         {cur.gym && progLine ? <div data-testid="card-progress" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.ash, lineHeight: 1.4, marginBottom: 10 })}>{progLine}</div> : null}
-        {cur.gym ? <GymCard key={cur.id} card={cur.gym} {...gp} {...(cur.gym.was || {})} zone={zonePanel} live={isToday} done={cur.done}
+        {cur.gym ? <GymCard key={cur.id} card={cur.gym} {...gp} {...(cur.gym.was || {})} zone={zonePanel} live={isToday} sensorWorkoutId={fixedSensorWorkoutId} sensorWorkoutPhase={fixedSensorPhase} done={cur.done}
             later={isToday && v(cur.gym.b && cur.gym.b.later, rx) ? { on: !!cur.later, set: (on) => { const n = Object.assign({}, log), L = Object.assign({}, laterOn); if (on) L[cur.L] = 1; else delete L[cur.L]; n[dk + "-later"] = { L }; setLog(n); setPick(null); if (on) onward(); buzz(20); } } : null}
             onPainStop={cur.painStop ? (area) => { cur.painStop(area); buzz(30); if (area) { setPick(null); toPageOf(cur); } else onward(); } : null} />
           : cur.runner ? (

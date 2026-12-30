@@ -80,3 +80,26 @@ check(back.set == set, "the set survives the trip")
 let first = back.data.prefix(2).withUnsafeBytes { Int16(littleEndian: $0.loadUnaligned(as: Int16.self)) }
 check(Int(first) == squat.a[0], "raw readings are the readings")
 print("Bar speed: made-up sets counted and measured; no real lift verified")
+
+
+// Phone-linked first-two capture. Legacy sets still retain the separate fastest-two number.
+let link = FighterBarLink(id:UUID(),workoutId:"workout-1",exerciseId:"squat",setIndex:0,loadKg:75,lift:.squat,requestedAt:start)
+var linked = FighterBarSet(id:UUID(),lift:.squat,startedAt:start+1000,endedAt:start+10_000,reps:[
+    .init(meanMps:0.4,peakMps:0.7,travelM:0.5,endS:2),
+    .init(meanMps:0.5,peakMps:0.7,travelM:0.5,endS:4),
+    .init(meanMps:0.8,peakMps:1.0,travelM:0.5,endS:7)],lost:0,link:link,complete:false)
+check(linked.firstTwo == nil,"progress isn't final")
+var linkedCapture=FighterWatchCapture(sessionId:UUID(),mode:.heartRate,workoutId:"workout-1",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+linkedCapture.barRequest=link;linkedCapture.barRevision=1
+func linkedPacket(_ n:Int,_ s:FighterBarSet)->FighterWatchPacket{.init(sessionId:linkedCapture.sessionId,sequence:n,measuredAt:s.endedAt,kind:.barSet,barSet:s)}
+check(linkedCapture.ingest(linkedPacket(1,linked),now:start+12_000),"progress received")
+check(linkedCapture.barSets.isEmpty && linkedCapture.barProgress.count==1,"progress never stored as a completed set")
+linked.complete=true
+check(abs(linked.firstTwo! - 0.45)<1e-9 && abs(linked.bestTwo! - 0.65)<1e-9,"first two differs from fastest two")
+check(linkedCapture.ingest(linkedPacket(2,linked),now:start+13_000),"finished set received")
+check(linkedCapture.barSets.count==1 && linkedCapture.barProgress.isEmpty,"one finished set replaces progress")
+var late=linked;late.id=UUID();linkedCapture.barRequest=nil;linkedCapture.barRevision=2
+check(!linkedCapture.ingest(linkedPacket(3,late),now:start+14_000),"cancelled request cannot label a new set")
+linked.edited=true;check(linked.firstTwo==nil,"edited result not automatically used")
+linked.edited=false;linked.lost=1;check(linked.firstTwo==nil,"lost motion not automatically used")
+print("Linked Watch first-two diagnostics: exact request, progress, completion and cancellation verified synthetically.")
