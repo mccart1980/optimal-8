@@ -44,7 +44,7 @@ it('blocks an empty power goal and lets the athlete explicitly choose a balanced
 it('short engine setup reviews the introductory interval dose, requires acceptance and saves only reviewed work',async()=>{
  const onCommit=vi.fn(async()=>({}));render(<AdaptiveAthleteSetup ledger={emptyAdaptiveLedger()} athlete={{age:30,experience:'experienced'}} today="2026-12-28" onCommit={onCommit}/>);
  fireEvent.click(screen.getByRole('button',{name:'Monday'}));fireEvent.click(screen.getByRole('button',{name:'Thursday'}));
- fireEvent.change(screen.getByLabelText('Time per gym visit'),{target:{value:'30'}});
+ fireEvent.change(screen.getByLabelText('Time for each session'),{target:{value:'30'}});
  fireEvent.change(screen.getByLabelText('Main training priority'),{target:{value:'engine'}});
  fireEvent.click(screen.getByRole('button',{name:'FULL GYM — REVIEW EQUIPMENT'}));expect(screen.getByRole('button',{name:'PREVIEW MY PLAN'})).toBeDisabled();fireEvent.click(screen.getByLabelText(/I confirm the selected equipment/));fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
  const preview=within(screen.getByRole('region',{name:'Your training preview'}));
@@ -56,7 +56,7 @@ it('short engine setup reviews the introductory interval dose, requires acceptan
 });
 it('bodyweight-only is an explicit valid selection and warns about the missing pull before saving',async()=>{
  const onCommit=vi.fn(async()=>({}));render(<AdaptiveAthleteSetup ledger={emptyAdaptiveLedger()} athlete={{age:30,experience:'new'}} today="2026-12-28" onCommit={onCommit}/>);
- fireEvent.click(screen.getByRole('button',{name:'Monday'}));fireEvent.change(screen.getByLabelText('Time per gym visit'),{target:{value:'30'}});
+ fireEvent.click(screen.getByRole('button',{name:'Monday'}));fireEvent.change(screen.getByLabelText('Time for each session'),{target:{value:'30'}});
  fireEvent.click(screen.getByRole('button',{name:'BODYWEIGHT ONLY'}));fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY PLAN'}));
  const p=within(screen.getByRole('region',{name:'Your training preview'}));expect(p.getByText(/None; bodyweight foundation only/)).toBeTruthy();expect(p.getByText(/Foundational gym strength work is missing.*pull/)).toBeTruthy();
  completeHealth();fireEvent.click(p.getByRole('checkbox',{name:/Use this plan from/}));expect(p.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();

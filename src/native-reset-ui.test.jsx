@@ -1,3 +1,4 @@
+import {answerAge} from './test-age.js';
 import React from 'react';
 import {describe,it,expect,afterEach,vi} from 'vitest';
 import {render,screen,cleanup,fireEvent,waitFor,within} from '@testing-library/react';
@@ -26,9 +27,13 @@ describe('native full reset',()=>{
  it('atomically clears private records and a running clock, cancels native activity and alerts, and opens Welcome after relaunch',async()=>{
    vi.stubEnv('MODE','native');vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(now);makeDisk();await boot();
    await waitFor(()=>expect(queueTimerAlerts).toHaveBeenLastCalledWith([{at:now+8000,kind:'clacker'},{at:now+15000,kind:'steel-tick'},{at:now+16000,kind:'steel-tick'},{at:now+17000,kind:'steel-tick'},{at:now+18000,kind:'rest-end'}]));await waitFor(()=>expect(queueLiveActivity).toHaveBeenLastCalledWith(expect.objectContaining({active:true})));await reset();
-   await waitFor(()=>expect(screen.getByTestId('welcome')).toHaveTextContent('GET STARTED'));
+   await answerAge();await waitFor(()=>expect(screen.getByTestId('welcome')).toHaveTextContent('GET STARTED'));
    expect(JSON.parse(disk['o8s-settings']).welcome).toBe(true);expect(JSON.parse(disk['o8s-log'])).toEqual({});expect(JSON.parse(disk['o8s-notes'])).toEqual({});expect(disk['o8s-physique-reference']).toBe('');expect(disk['o8s-native-timer']).toBe('null');expect(transactions[0].backupPaused).toBe(true);expect(transactions[0].values['o8s-native-timer']).toBe('null');
    await waitFor(()=>expect(queueTimerAlerts).toHaveBeenLastCalledWith([]));await waitFor(()=>expect(queueLiveActivity).toHaveBeenLastCalledWith({active:false}));await waitFor(()=>expect(nativeKeepAwake).toHaveBeenLastCalledWith(false));expect(screen.queryByTestId('timer-count')).not.toBeInTheDocument();vi.setSystemTime(now+18001);expect(playNativeCue).not.toHaveBeenCalled();cleanup();await boot();await waitFor(()=>expect(screen.getByTestId('welcome')).toHaveTextContent('GET STARTED'));expect(screen.queryByTestId('timer-count')).not.toBeInTheDocument();
+ },30000);
+ it('a head check still open comes through a full reset, and nothing else does',async()=>{
+   vi.stubEnv('MODE','native');vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(now);makeDisk();disk['o8s-settings']=JSON.stringify({...settings,head:{'2026-11-07':{a:'yes',at:'2026-11-08'},'2026-05-02':{a:'no'}}});await boot();await reset();
+   await waitFor(()=>expect(JSON.parse(disk['o8s-settings']).welcome).toBe(true));expect(JSON.parse(disk['o8s-settings']).head).toEqual({'2026-11-07':{a:'yes',at:'2026-11-08'}});expect(JSON.parse(disk['o8s-log'])).toEqual({});
  },30000);
  it('does not wipe records or end the old clock if the atomic write fails',async()=>{
    vi.stubEnv('MODE','native');vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(now);makeDisk();await boot();fail=true;await reset();await waitFor(()=>expect(screen.getByTestId('toast')).toHaveTextContent('Restore failed. Your previous records are unchanged.'));expect(JSON.parse(disk['o8s-log'])).toEqual(log);expect(disk['o8s-physique-reference']).toBe('synthetic-private-photo');expect(JSON.parse(disk['o8s-native-timer']).timer.kind).toBe('rest');expect(screen.queryByTestId('welcome')).not.toBeInTheDocument();expect(screen.getByTestId('timer-count')).toHaveTextContent('0:18');

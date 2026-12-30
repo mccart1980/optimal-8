@@ -1,12 +1,12 @@
 name: Exact joint candidate unsigned device archives
 on:
   push:
-    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes, fighter-native-strap-diagnostics, fighter-native-distance-trial, fighter-native-fitness-sync, fighter-native-livefeatures-integration]
+    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes, fighter-native-strap-diagnostics, fighter-native-distance-trial, fighter-native-fitness-sync, fighter-native-livefeatures-integration, fighter-native-youth-integration]
 permissions:
   contents: read
 jobs:
   device-archives:
-    runs-on: macos-15
+    runs-on: ${{ github.ref_name == 'fighter-native-youth-integration' && 'macos-26' || 'macos-15' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5

@@ -1,3 +1,4 @@
+import {answerAge} from './test-age.js';
 import React from "react";
 import {describe,it,expect,vi,afterEach} from "vitest";
 import {render,screen,cleanup,fireEvent,within,waitFor} from "@testing-library/react";
@@ -53,7 +54,7 @@ describe("native new athlete setup",()=>{
  it("saves a second athlete's native setup through the actual app and keeps logs empty",async()=>{
    vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
    let disk={};window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
-   render(<App/>);const welcome=await screen.findByTestId("welcome"),w=()=>within(welcome);
+   render(<App/>);await answerAge();const welcome=await screen.findByTestId("welcome"),w=()=>within(welcome);
    fireEvent.click(w().getByRole("button",{name:"GET STARTED"}));
    fireEvent.change(w().getByLabelText("Age (years)"),{target:{value:"31"}});
    fireEvent.change(w().getByLabelText("Gender (optional)"),{target:{value:"male"}});
@@ -101,7 +102,7 @@ describe("native new athlete setup",()=>{
  it("continues with a performance goal, no wearable or photo and retains it after relaunch",async()=>{
    vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
    const disk={};window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
-   const first=render(<App/>);await screen.findByTestId("welcome");const w=()=>within(screen.getByTestId("welcome"));
+   const first=render(<App/>);await answerAge();await screen.findByTestId("welcome");const w=()=>within(screen.getByTestId("welcome"));
    fireEvent.click(w().getByRole("button",{name:"GET STARTED"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:/Performance first/}));

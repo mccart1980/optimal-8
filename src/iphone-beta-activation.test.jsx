@@ -30,7 +30,7 @@ describe('where the new programmes are switched on',()=>{
   await open();expect(screen.queryByRole('button',{name:'Flexible training'})).toBeNull();
  },30000);
  it('the switch lives only in the iPhone settings file, which holds no secret',()=>{
-  const lines=readFileSync('.env.native','utf8').split('\n').filter(l=>l&&!l.startsWith('#'));expect(lines).toEqual(['VITE_FIGHTER_NATIVE_PROGRAMMES=true']);
+  const lines=readFileSync('.env.native','utf8').split('\n').filter(l=>l&&!l.startsWith('#'));expect(lines).toEqual(['VITE_FIGHTER_NATIVE_PROGRAMMES=true','VITE_FIGHTER_YOUTH_PATHWAY=true']);
  });
 });
 describe('why a new programme is not open yet',()=>{
