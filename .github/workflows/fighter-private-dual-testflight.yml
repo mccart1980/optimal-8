@@ -1,0 +1,529 @@
+# Owner approved both private builds on 30 December 2026. Exact source and protected environment only.
+# One ephemeral certificate, six distinct profiles. Never revoke or publish.
+name: Optimal Fighter dual private TestFlight (personal 5 and beta 1)
+on:
+  push:
+    branches: [fighter-testflight-private]
+    paths: ['.github/workflows/fighter-private-dual-testflight.yml']
+permissions:
+  contents: read
+concurrency:
+  group: fighter-private-testflight
+  cancel-in-progress: false
+jobs:
+  sign-and-upload:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/fighter-testflight-private' && github.repository == 'mccart1980/optimal-8' }}
+    runs-on: macos-15
+    environment: Fighter-testflight-private
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: a1ef7ddb5edc81e4013b050ab780bbfa79b6756c
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify exact source and build both unsigned device archives before credentials
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = a1ef7ddb5edc81e4013b050ab780bbfa79b6756c
+          npm ci
+          if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then
+            XCODE="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)"
+            export DEVELOPER_DIR="$XCODE/Contents/Developer"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          public="$RUNNER_TEMP/fighter-csr-public-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$work" "$public"
+          cp ios/App/App.xcodeproj/project.pbxproj "$work/pristine.pbxproj"
+          for variant in personal beta; do
+            flags=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
+            if [[ "$variant" == beta ]]; then version=1; flags+=(-xcconfig "$GITHUB_WORKSPACE/ios/DevelopmentBeta.xcconfig"); else version=5; fi
+            VITE_FIGHTER_BUILD_NUMBER="$version" node native-proof/sync-beta.mjs "$variant"
+            archive="$work/$variant-unsigned.xcarchive"
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$work/$variant-unsigned-derived" -archivePath "$archive" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" archive > "$work/$variant-unsigned.log" 2>&1 || { tail -n 100 "$work/$variant-unsigned.log"; exit 1; }
+            app="$archive/Products/Applications/App.app"
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "a1ef7ddb5edc81e4013b050ab780bbfa79b6756c" --require-watch
+            for bundle in "$app" "$app/PlugIns/TimerWidget.appex" "$app/Watch/FighterWatch.app"; do
+              exe="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")"
+              xcrun vtool -show-build "$bundle/$exe" > "$work/platform.txt"
+              if [[ "$bundle" == */Watch/* ]]; then grep -q 'platform WATCHOS$' "$work/platform.txt"; else xcrun lipo "$bundle/$exe" -verify_arch arm64; grep -q 'platform IOS$' "$work/platform.txt"; fi
+              ! grep -q SIMULATOR "$work/platform.txt"
+              test ! -e "$bundle/embedded.mobileprovision"
+              test ! -e "$bundle/_CodeSignature"
+            done
+            rm -rf "$archive" "$work/$variant-unsigned-derived"
+          done
+      - name: Verify synthetic PKCS12 compatibility before Apple credentials or CSR
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-synthetic-pkcs12-$GITHUB_RUN_ID"
+          mkdir -m 700 "$work"
+          keychain="$work/proof.keychain-db"
+          cleanup() {
+            security delete-keychain "$keychain" >/dev/null 2>&1 || :
+            rm -rf -- "$work"
+          }
+          trap cleanup EXIT
+          openssl version
+          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 -subj '/CN=Fighter Synthetic Import Proof' -addext 'keyUsage=digitalSignature' -addext 'extendedKeyUsage=codeSigning' -keyout "$work/proof.pem" -out "$work/proof.crt" >/dev/null 2>&1
+          export PK_PASS="$(openssl rand -hex 32)"
+          export KEYCHAIN_PASS="$(openssl rand -hex 32)"
+          openssl pkcs12 -export -legacy -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$work/proof.p12" -inkey "$work/proof.pem" -in "$work/proof.crt" -passout env:PK_PASS >/dev/null 2>&1
+          openssl pkcs12 -legacy -in "$work/proof.p12" -passin env:PK_PASS -info -noout 2>&1 | grep -E 'MAC: sha1|pbeWithSHA1And3-KeyTripleDES-CBC'
+          openssl pkcs12 -legacy -in "$work/proof.p12" -passin env:PK_PASS -noout >/dev/null 2>&1
+          echo 'Synthetic PKCS12 MAC/password independently verified.'
+          security create-keychain -p "$KEYCHAIN_PASS" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$keychain"
+          security import "$work/proof.p12" -k "$keychain" -P "$PK_PASS" -T /usr/bin/codesign
+          security find-certificate -c 'Fighter Synthetic Import Proof' "$keychain" >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$keychain" >/dev/null
+          unset PK_PASS KEYCHAIN_PASS
+          echo 'PASS: synthetic PKCS12 imported with Apple Security and private key partition configured. No actual Apple credentials, signing certificate, or upload used.'
+
+      - name: Prepare private signing helpers
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          xcodebuild -help > "$work/xcode-help.txt" 2>&1 || :
+          grep -q testFlightInternalTestingOnly "$work/xcode-help.txt"
+          grep -q app-store-connect "$work/xcode-help.txt"
+          cat > "$work/asc-read.mjs" <<'NODE'
+          import { createPrivateKey, sign } from 'node:crypto';
+          import { writeFileSync } from 'node:fs';
+          import { setTimeout as sleep } from 'node:timers/promises';
+          
+          const env=process.env;
+          const work=env.RUNNER_TEMP+'/fighter-signing-'+env.GITHUB_RUN_ID+'-'+env.GITHUB_RUN_ATTEMPT;
+          const run=env.GITHUB_RUN_ID+'-'+env.GITHUB_RUN_ATTEMPT;
+          const products={
+           personal:{bundle:'com.optimalfighter.training',id:'6852195037',name:'Optimal Fighter',known:new Map([['1','fd72bb11-0448-46aa-a7cb-d8eb1f68d1ab'],['2','a8b294e2-d743-4e07-9eaf-1b45ccbd60db'],['3','0f234980-0273-4e84-aa0d-79ef0caf3724'],['4','512b136f-d499-4923-872c-fdbb30484103']])},
+           beta:{bundle:'com.optimalfighter.training.beta',id:'6854020527',name:'Optimal Fighter Test Beta',known:new Map()}
+          };
+          let deliveryPath=null;
+          const names=Object.fromEntries(['personal','beta'].flatMap(v=>['app','widget','watch'].map(k=>[v+'-'+k,'FighterDualQA-'+v+'-'+k+'-'+run])));
+          if (!/^\d+-\d+$/.test(run)) throw new Error('Invalid run identity');
+          if (!/^[A-Z0-9]{10}$/.test(env.ASC_KEY_ID||'')) throw new Error('Invalid Apple key ID');
+          if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(env.ASC_ISSUER_ID||'')) throw new Error('Invalid Apple issuer ID');
+          function parseAppleKey(raw){
+            if(typeof raw!=='string'||raw.length===0||raw.length>8192)throw new Error('Apple private key missing or invalid size');
+            function normalizeText(input){
+              let s=input.replace(/^\uFEFF/,'').trim();
+              if(s.startsWith('"')&&s.endsWith('"')){
+                try{const parsed=JSON.parse(s);if(typeof parsed==='string')s=parsed;}catch{}
+              }
+              return s.replace(/^\uFEFF/,'').replace(/\\r\\n|\\n|\\r/g,'\n').replace(/\r\n?/g,'\n').trim();
+            }
+            function decodeBase64(s){
+              const payload=s.replace(/[ \t\r\n]/g,'');
+              if(!/^[A-Za-z0-9+/]+={0,2}$/.test(payload)||payload.length%4===1)return null;
+              const bytes=Buffer.from(payload,'base64');
+              if(bytes.toString('base64').replace(/=+$/,'')!==payload.replace(/=+$/,''))return null;
+              return bytes;
+            }
+            function parseDER(bytes,types){
+              if(!bytes||bytes.length<64||bytes.length>4096||bytes[0]!==0x30)return null;
+              // Require one complete ASN.1 SEQUENCE, not trailing data.
+              let n=bytes[1],i=2;
+              if(n>127){const count=n&127;if(count===0||count>2||i+count>bytes.length)return null;n=0;for(let k=0;k<count;k++)n=n*256+bytes[i++];}
+              if(i+n!==bytes.length)return null;
+              for(const type of types){try{return createPrivateKey({key:bytes,format:'der',type});}catch{}}
+              return null;
+            }
+            function parsePEM(s){
+              const m=s.match(/^-----BEGIN (PRIVATE KEY|EC PRIVATE KEY)-----[ \t]*\n?([\sA-Za-z0-9+/=]+?)-----END \1-----$/);
+              if(!m)return null;
+              return parseDER(decodeBase64(m[2]),[m[1]==='PRIVATE KEY'?'pkcs8':'sec1']);
+            }
+            const normalized=normalizeText(raw);
+            let key=parsePEM(normalized);
+            if(!key){
+              const decoded=decodeBase64(normalized);
+              if(decoded){
+                key=parseDER(decoded,['pkcs8','sec1']);
+                if(!key)key=parsePEM(normalizeText(decoded.toString('utf8')));
+              }
+            }
+            if(!key)throw new Error('Apple private key is not a complete valid private-key PEM or base64 DER');
+            if(key.asymmetricKeyType!=='ec'||key.asymmetricKeyDetails?.namedCurve!=='prime256v1')throw new Error('Apple private key is not ES256');
+            return key;
+          }
+          const key=parseAppleKey(env.ASC_KEY||'');
+          // Token scoped to one exact GET path, expires after two minutes.
+          const b64=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+          function jwt(path){
+            const now=Math.floor(Date.now()/1000);
+            const h=b64({alg:'ES256',kid:env.ASC_KEY_ID,typ:'JWT'});
+            // limit/cursor/sort are ignored in scope checks; preserve other query parameters.
+            const scopePath=path.replace(/&limit=\d+$/,'');
+            const p=b64({iss:env.ASC_ISSUER_ID,iat:now,exp:now+120,aud:'appstoreconnect-v1',scope:['GET '+scopePath]});
+            const signature=sign('sha256',Buffer.from(h+'.'+p),{key,dsaEncoding:'ieee-p1363'});
+            if(signature.length!==64) throw new Error('Unexpected signature size');
+            return h+'.'+p+'.'+signature.toString('base64url');
+          }
+          async function get(path, allowUnavailableDeliveryRead=false){
+            let response;
+            try { response=await fetch('https://api.appstoreconnect.apple.com'+path,{
+              method:'GET',redirect:'error',signal:AbortSignal.timeout(20000),
+              headers:{Authorization:'Bearer '+jwt(path),Accept:'application/json'}
+            }); } catch { return {retry:true}; }
+            if(response.status===403 && allowUnavailableDeliveryRead && path===deliveryPath) return {unavailable:true,data:[]};
+            if(response.status===401||response.status===403) throw new Error('Apple rejected read-only Developer key access (HTTP '+response.status+'); stopped without broader privileges');
+            if(response.status===429||response.status>=500) return {retry:true};
+            if(!response.ok) throw new Error('Apple read-only request failed HTTP '+response.status);
+            let json;
+            try { json=await response.json(); } catch { throw new Error('Apple API response is not valid JSON'); }
+            if(!Array.isArray(json.data)) throw new Error('Apple API returned a malformed collection');
+            if(json.links?.next) throw new Error('Unexpected extra API results; stopping rather than browsing unrelated records');
+            return {data:json.data};
+          }
+          function profilePath(name) {
+            return '/v1/profiles?filter[name]='+name+'&filter[profileType]=IOS_APP_STORE&fields[profiles]=name,profileContent,profileState,profileType,uuid&limit=2';
+          }
+          async function profile(name) {
+            const result=await get(profilePath(name));
+            if(result.retry)return {retry:true};
+            if(result.data.length>1)throw new Error('Duplicate run-specific provisioning profile; stop');
+            const item=result.data[0];
+            if(!item)return {data:null};
+            const a=item.attributes;
+            if(item.type!=='profiles'||a.name!==name||a.profileType!=='IOS_APP_STORE'||a.profileState!=='ACTIVE')throw new Error('Unexpected profile identity/type/state');
+            if(typeof a.profileContent!=='string'||a.profileContent.length<100||a.profileContent.length>2000000||!/^[A-Za-z0-9+/=\r\n]+$/.test(a.profileContent))throw new Error('Invalid provisioning profile data');
+            return {id:item.id,data:Buffer.from(a.profileContent,'base64')};
+          }
+          async function retryBounded(f, tries=3) {
+            for(let i=0;i<tries;i++){const r=await f();if(!r.retry)return r;await sleep(20000);}
+            throw new Error('Apple read-only API unavailable after bounded retries');
+          }
+          
+          async function verifyProduct(v){
+            const product=products[v]; if(!product)throw Error('Invalid product');
+            const found=await retryBounded(()=>get('/v1/apps?filter[bundleId]='+product.bundle+'&limit=2'));
+            if(found.data.length!==1||found.data[0].type!=='apps'||found.data[0].id!==product.id||found.data[0].attributes?.bundleId!==product.bundle||found.data[0].attributes?.name!==product.name)throw Error('Wrong app record');
+            const builds=await retryBounded(()=>get('/v1/apps/'+product.id+'/builds?fields[builds]=version,processingState,buildAudienceType&limit=10'));
+            if(builds.data.length!==product.known.size)throw Error('Unexpected build inventory; no upload.');
+            const seen=new Set();
+            for(const r of builds.data){const a=r?.attributes,k=a?.version;if(r.type!=='builds'||!product.known.has(k)||product.known.get(k)!==r.id||seen.has(k)||a.processingState!=='VALID'||a.buildAudienceType!=='INTERNAL_ONLY')throw Error('Unexpected prior build');seen.add(k);}
+            deliveryPath='/v1/apps/'+product.id+'/buildUploads?fields[buildUploads]=cfBundleShortVersionString,cfBundleVersion,state,platform&limit=10';
+            const result=await retryBounded(()=>get(deliveryPath,true));
+            if(!result.unavailable){
+              const seen=new Set();
+              if(result.data.length!==product.known.size)throw Error('Unexpected delivery inventory; no upload.');
+              for(const r of result.data){const a=r?.attributes,v=a?.cfBundleVersion,state=typeof a?.state==='string'?a.state:a?.state?.state;if(r.type!=='buildUploads'||a.cfBundleShortVersionString!=='1.0'||!product.known.has(v)||seen.has(v)||a.platform!=='IOS'||state!=='COMPLETE')throw Error('Unexpected delivery record');seen.add(v);}
+            }else console.log('Delivery metadata not permitted by Developer key; owner portal inventory independently verified before run.');
+            console.log('Exact '+v+' app and prior internal build inventory verified.');
+          }
+          const mode=process.argv[2];
+          if(mode==='preflight'){
+            await verifyProduct('personal');await verifyProduct('beta');
+            const prior=await retryBounded(()=>profile('FighterPrivateQA-App-52077408310-1'));
+            if(!prior.data)throw Error('Known prior active profile unavailable');
+            writeFileSync(work+'/prior.mobileprovision',prior.data,{mode:0o600,flag:'wx'});
+            for(const name of Object.values(names)){const result=await retryBounded(()=>profile(name));if(result.data)throw Error('Profile already exists for this attempt');}
+            console.log('Exact app records, existing team and empty profile names verified.');
+          }else if(mode==='poll'){
+            const deadline=Date.now()+75*60*1000;
+            const pending=new Set(Object.keys(names));
+            while(Date.now()<deadline&&pending.size){
+              for(const k of [...pending]){const r=await profile(names[k]);if(r.retry||!r.data)continue;writeFileSync(work+'/'+k+'.mobileprovision',r.data,{mode:0o600,flag:'wx'});pending.delete(k);console.log('Received '+k+' profile');}
+              if(pending.size)await sleep(20000);
+            }
+            if(pending.size)throw Error('Timed out waiting for exact profiles; no upload.');
+          }else if(mode==='verify'){await verifyProduct(process.argv[3]);}
+          else if(mode==='write-upload-key'){writeFileSync(work+'/AuthKey.p8',key.export({type:'pkcs8',format:'pem'}),{mode:0o600,flag:'wx'});}
+          else throw Error('Unknown mode');
+          NODE
+          cat > "$work/prepare.py" <<'PY'
+          import datetime, json, os, pathlib, plistlib, re, shutil, sys
+          work=pathlib.Path(os.environ['SIGN_WORK'])
+          run=os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+          now=datetime.datetime.now(datetime.timezone.utc)
+          prior=plistlib.load(open(work/'prior.plist','rb'))
+          team=prior['TeamIdentifier'][0]
+          assert len(prior['TeamIdentifier'])==1 and re.fullmatch(r'[A-Z0-9]{10}',team)
+          assert prior['Name']=='FighterPrivateQA-App-52077408310-1'
+          assert prior['Entitlements']['application-identifier']==team+'.com.optimalfighter.training'
+          assert prior['Entitlements']['com.apple.developer.team-identifier']==team
+          assert prior['Entitlements']['com.apple.developer.healthkit'] is True
+          assert not prior['Entitlements'].get('get-task-allow')
+          assert (prior['ExpirationDate'] if prior['ExpirationDate'].tzinfo else prior['ExpirationDate'].replace(tzinfo=datetime.timezone.utc))>now
+          bundles={}
+          certs=[]
+          installed=[]
+          for variant in ['personal','beta']:
+              base='com.optimalfighter.training'+('.beta' if variant=='beta' else '')
+              ids={'app':base,'widget':base+'.TimerWidget','watch':base+'.watchkitapp'}
+              profiles={}
+              for kind,bundle in ids.items():
+                  key=variant+'-'+kind
+                  p=plistlib.load(open(work/f'{key}.plist','rb'))
+                  ent=p['Entitlements']
+                  assert p['Name']==f'FighterDualQA-{key}-{run}'
+                  assert p['TeamIdentifier']==[team] and p['ApplicationIdentifierPrefix']==[team]
+                  assert ent.get('application-identifier',ent.get('com.apple.application-identifier'))==team+'.'+bundle
+                  assert ent['com.apple.developer.team-identifier']==team
+                  assert not ent.get('get-task-allow') and 'ProvisionedDevices' not in p and not p.get('ProvisionsAllDevices',False)
+                  assert set(p['Platform']) & ({'iOS','watchOS'} if kind=='watch' else {'iOS'})
+                  expiry=p['ExpirationDate']
+                  assert (expiry if expiry.tzinfo else expiry.replace(tzinfo=datetime.timezone.utc))>now
+                  assert bool(ent.get('com.apple.developer.healthkit'))==(kind!='widget')
+                  assert set(ent.get('keychain-access-groups',[])) <= {team+'.'+bundle,team+'.*','com.apple.token'}
+                  for name in ['com.apple.security.application-groups','com.apple.developer.icloud-container-identifiers','com.apple.developer.ubiquity-container-identifiers','com.apple.developer.ubiquity-kvstore-identifier']:
+                      assert not ent.get(name)
+                  assert len(p['DeveloperCertificates'])==1
+                  certs.append(p['DeveloperCertificates'][0])
+                  uuid=p['UUID'];assert re.fullmatch(r'[0-9A-Fa-f-]{36}',uuid)
+                  target=pathlib.Path.home()/'Library/Developer/Xcode/UserData/Provisioning Profiles'
+                  target.mkdir(parents=True,exist_ok=True)
+                  dst=target/f'{uuid}.mobileprovision';assert not dst.exists()
+                  shutil.copyfile(work/f'{key}.mobileprovision',dst)
+                  installed.append(str(dst))
+                  (work/'installed-profiles.txt').write_text('\n'.join(installed)+'\n')
+                  profiles[bundle]=p['Name']
+              bundles[variant]=profiles
+              opts={'method':'app-store-connect','destination':'upload','signingStyle':'manual','signingCertificate':'Apple Distribution','teamID':team,'provisioningProfiles':profiles,'manageAppVersionAndBuildNumber':False,'testFlightInternalTestingOnly':True}
+              plistlib.dump(opts,open(work/f'{variant}-ExportOptions.plist','wb'))
+              opts['destination']='export';plistlib.dump(opts,open(work/f'{variant}-LocalExportOptions.plist','wb'))
+          assert len(certs)==6 and all(c==certs[0] for c in certs)
+          (work/'distribution.der').write_bytes(certs[0])
+          (work/'team.txt').write_text(team)
+          (work/'profiles.json').write_text(json.dumps(bundles))
+          print('Verified six exact app-store profiles, one team and certificate; no shared entitlements.')
+          PY
+          cat > "$work/config.py" <<'PY'
+          import json,os,pathlib,re,sys
+          work=pathlib.Path(os.environ['SIGN_WORK'])
+          variant=sys.argv[1];assert variant in ('personal','beta')
+          profile=json.loads((work/'profiles.json').read_text())[variant]
+          team=(work/'team.txt').read_text();assert re.fullmatch(r'[A-Z0-9]{10}',team)
+          base='com.optimalfighter.training'+('.beta' if variant=='beta' else '')
+          ids={'FIGHTER_PHONE_BUNDLE_ID':base,'FIGHTER_WIDGET_BUNDLE_ID':base+'.TimerWidget','FIGHTER_WATCH_BUNDLE_ID':base+'.watchkitapp'}
+          path=pathlib.Path('ios/App/App.xcodeproj/project.pbxproj')
+          before=(work/'pristine.pbxproj').read_text()
+          counts={bundle:0 for bundle in profile}
+          def set_field(block,key,value):
+              pattern=rf'\b{key}\s*=\s*[^;]+;'
+              setting=f'{key} = {json.dumps(value)};'
+              if re.search(pattern,block): return re.sub(pattern,lambda _:setting,block)
+              return block[:-1]+'\n'+setting+'\n}'
+          def sign_block(match):
+              block=match.group(0)
+              m=re.search(r'PRODUCT_BUNDLE_IDENTIFIER\s*=\s*"\$\((FIGHTER_(?:PHONE|WIDGET|WATCH)_BUNDLE_ID)\)"\s*;',block)
+              if not m:return block
+              bundle=ids[m.group(1)];counts[bundle]+=1
+              for k,v in [('CODE_SIGN_STYLE','Manual'),('DEVELOPMENT_TEAM',team),('CODE_SIGN_IDENTITY','Apple Distribution'),('PROVISIONING_PROFILE_SPECIFIER',profile[bundle])]:
+                  block=set_field(block,k,v)
+              return block
+          after=re.sub(r'buildSettings\s*=\s*\{[^{}]*\}',sign_block,before,flags=re.S)
+          assert counts=={k:2 for k in profile},counts
+          path.write_text(after)
+          print('Prepared three manual-sign targets for '+variant)
+          PY
+          cat > "$work/diagnose.py" <<'PY'
+          import pathlib,re,sys,tempfile
+          work=pathlib.Path(sys.argv[1])
+          name=sys.argv[2]
+          assert name in ('upload','local-export','validation')
+          files=[work/('altool-validation.json' if name=='validation' else name+'.log')]
+          for parent in (work,pathlib.Path(tempfile.gettempdir())):
+              for bundle in parent.glob('*.xcdistributionlogs'):
+                  if bundle.is_dir() and not bundle.is_symlink():
+                      files.extend(p for p in bundle.rglob('*') if p.is_file() and not p.is_symlink() and p.suffix in ('.log','.txt','.json','.plist'))
+          if len(sys.argv)>3 and sys.argv[3]=='fixture':
+              files=[work/(name+'.log')]
+          patterns={
+          'authentication_or_permission':r'(?i)not authorized|unauthorized|forbidden|authentication fail|could not authenticate|invalid.{0,15}(?:api key|issuer)|permission denied|insufficient.{0,15}(?:role|permission)|not permitted',
+          'network_transport':r'(?i)timed? out|connection refused|network connection|could not connect|unable to connect|network unavailable|service temporarily unavailable|server unavailable|http(?: status)?[ :=]+(?:50[0234]|429)',
+          'provisioning_or_certificate':r'(?i)(?:no|missing|invalid|expired|cannot find|not found).{0,70}(?:provisioning profile|signing certificate|signing identity)|profile.{0,100}(?:does not|doesn.t) (?:include|match)|code signing error',
+          'asset_icon':r'(?i)(?:missing|invalid|unacceptable|alpha channel|transparent).{0,120}(?:app(?: store)? icon|icon asset)|(?:app(?: store)? icon|icon asset).{0,120}(?:missing|invalid|alpha channel|transparent)',
+          'privacy':r'(?i)(?:missing|invalid|required).{0,100}(?:privacy manifest|usage description)|(?:privacy manifest|usage description).{0,100}(?:missing|invalid|required)',
+          'binary_or_sdk':r'(?i)invalid binary|invalid bundle|unsupported sdk|sdk version issue|invalid executable|unsupported architecture|bundle.{0,50}invalid|missing.{0,60}(?:arm64|architecture)',
+          'version_or_duplicate':r'(?i)duplicate.{0,60}build|(?:build|version).{0,70}(?:already exists|already been uploaded|must be higher)|previously used build number',
+          'entitlements':r'(?i)(?:invalid|missing|unsupported|not permitted).{0,70}entitlement|entitlement.{0,70}(?:invalid|missing|not permitted|does not match)',
+          'export_options':r'(?i)invalid export options|(?:exportoptions|export options).{0,100}(?:invalid|unsupported|missing)|no applicable export method',
+          'upload_rejected':r'(?i)asset validation failed|validation failed|upload failed|upload rejected|rejected by app store connect|delivery failed',
+          'account_agreements':r'(?i)(?:agreement|contract).{0,100}(?:expired|missing|not accepted|required)|pending agreement',
+          'archive_symbols':r'(?i)(?:missing|invalid|failed).{0,70}(?:dSYM|debug symbols)|(?:dSYM|debug symbols).{0,70}(?:missing|invalid|failed)',
+          }
+          domains=('IDEDistributionErrorDomain','IDEProvisioningErrorDomain','IDEFoundationErrorDomain','ITunesSoftwareServiceErrorDomain','AppStoreConnectAPIErrorDomain','NSURLErrorDomain','NSCocoaErrorDomain','DVTPortalServiceErrorDomain','DVTErrorDomain','IrisAPIErrorDomain','ITunesConnectionOperationErrorDomain')
+          cats=set(); codes=set(); named=set(); count=0
+          for p in dict.fromkeys(files):
+              if not p.is_file() or p.is_symlink(): continue
+              count+=1
+              if count>100: break
+              with p.open('rb') as f:
+                  raw=f.read(8*1024*1024).decode('utf-8','replace')
+              codes.update(re.findall(r'\bITMS-[0-9]{5}\b',raw))
+              for d in domains:
+                  if re.search(r'\b'+d+r'\b',raw): named.add(d)
+              for category,pattern in patterns.items():
+                  if re.search(pattern,raw): cats.add(category)
+          print('Safe failure diagnostics: stage='+name+'; inspected_files='+str(min(count,100)))
+          print('Apple error codes: '+(','.join(sorted(codes)) or 'none recognized'))
+          print('Xcode error domains: '+(','.join(sorted(named)) or 'none recognized'))
+          print('Error categories: '+(','.join(sorted(cats)) or 'unknown; raw logs retained only until runner cleanup'))
+          PY
+          node --check "$work/asc-read.mjs"
+          python3 -m py_compile "$work/prepare.py" "$work/config.py"
+      - name: Verify exact app inventory and Developer profile read access
+        env:
+          ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
+          ASC_KEY_ID: 'G45TL69KJF'
+          ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          node "$work/asc-read.mjs" preflight
+          security cms -D -i "$work/prior.mobileprovision" > "$work/prior.plist"
+      - name: Create public CSR for one ephemeral Apple Distribution certificate
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          public="$RUNNER_TEMP/fighter-csr-public-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          openssl req -new -newkey rsa:2048 -nodes -sha256 -keyout "$work/signing-key.pem" -out "$public/OptimalFighter.certSigningRequest" -subj '/CN=Optimal Fighter Dual QA' > "$work/csr.log" 2>&1
+          openssl req -in "$public/OptimalFighter.certSigningRequest" -verify -noout
+          chmod 600 "$work/signing-key.pem"
+          test "$(find "$public" -type f | wc -l | tr -d ' ')" = 1
+          shasum -a 256 "$public/OptimalFighter.certSigningRequest"
+          for variant in personal beta; do for kind in app widget watch; do echo "Profile required: FighterDualQA-$variant-$kind-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"; done; done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-csr-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fighter-csr-public-${{ github.run_id }}-${{ github.run_attempt }}/OptimalFighter.certSigningRequest
+          retention-days: 1
+          if-no-files-found: error
+      - name: Wait for six distinct App Store provisioning profiles
+        env:
+          ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
+          ASC_KEY_ID: 'G45TL69KJF'
+          ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          node "$work/asc-read.mjs" poll
+      - name: Verify profiles and sign both exact Release archives
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          export SIGN_WORK="$work"
+          keychain="$work/fighter.keychain-db"
+          for variant in personal beta; do for kind in app widget watch; do security cms -D -i "$work/$variant-$kind.mobileprovision" > "$work/$variant-$kind.plist"; done; done
+          python3 "$work/prepare.py"
+          openssl x509 -inform DER -in "$work/distribution.der" -out "$work/distribution.pem"
+          openssl pkey -in "$work/signing-key.pem" -pubout > "$work/local.public.pem"
+          openssl x509 -in "$work/distribution.pem" -pubkey -noout > "$work/cert.public.pem"
+          cmp -s "$work/local.public.pem" "$work/cert.public.pem"
+          openssl x509 -in "$work/distribution.pem" -checkend 0 -noout >/dev/null
+          export PK_PASS="$(openssl rand -hex 32)"
+          export KEYCHAIN_PASS="$(openssl rand -hex 32)"
+          openssl pkcs12 -export -legacy -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$work/cert.p12" -inkey "$work/signing-key.pem" -in "$work/distribution.pem" -passout env:PK_PASS >/dev/null 2>&1
+          openssl pkcs12 -legacy -in "$work/cert.p12" -passin env:PK_PASS -noout >/dev/null 2>&1
+          security create-keychain -p "$KEYCHAIN_PASS" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security import "$work/cert.p12" -k "$keychain" -P "$PK_PASS" -T /usr/bin/codesign >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$keychain" >/dev/null
+          security find-identity -v -p codesigning "$keychain" | grep -q 'Apple Distribution'
+          unset PK_PASS KEYCHAIN_PASS
+          for variant in personal beta; do
+            flags=(CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES)
+            if [[ "$variant" == beta ]]; then version=1; flags+=(-xcconfig "$GITHUB_WORKSPACE/ios/DevelopmentBeta.xcconfig"); else version=5; fi
+            cp "$work/pristine.pbxproj" ios/App/App.xcodeproj/project.pbxproj
+            VITE_FIGHTER_BUILD_NUMBER="$version" node native-proof/sync-beta.mjs "$variant"
+            python3 "$work/config.py" "$variant"
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$work/$variant-derived" -archivePath "$work/$variant.xcarchive" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" archive > "$work/$variant-archive.log" 2>&1 || { echo "Signed $variant archive failed; no upload."; exit 1; }
+            app="$work/$variant.xcarchive/Products/Applications/App.app"
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "a1ef7ddb5edc81e4013b050ab780bbfa79b6756c" --require-watch --signed
+            codesign --verify --deep --strict "$app" >/dev/null 2>&1
+            for bundle in "$app" "$app/PlugIns/TimerWidget.appex" "$app/Watch/FighterWatch.app"; do
+              exe="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")"
+              xcrun vtool -show-build "$bundle/$exe" > "$work/platform.txt"
+              if [[ "$bundle" == */Watch/* ]]; then grep -q 'platform WATCHOS$' "$work/platform.txt"; else xcrun lipo "$bundle/$exe" -verify_arch arm64; grep -q 'platform IOS$' "$work/platform.txt"; fi
+              ! grep -q SIMULATOR "$work/platform.txt"
+            done
+            echo "PASS $variant signed device app, Watch and widget. No upload yet."
+          done
+      - name: Export and verify both local internal-only IPAs
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          shopt -s nullglob
+          for variant in personal beta; do
+            if [[ "$variant" == beta ]]; then version=1; else version=5; fi
+            opts="$work/$variant-LocalExportOptions.plist"
+            test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$opts")" = true
+            test "$(/usr/libexec/PlistBuddy -c 'Print destination' "$opts")" = export
+            xcodebuild -exportArchive -archivePath "$work/$variant.xcarchive" -exportPath "$work/$variant-local" -exportOptionsPlist "$opts" > "$work/local-export.log" 2>&1 || { python3 "$work/diagnose.py" "$work" local-export || :; exit 1; }
+            grep -q 'EXPORT SUCCEEDED' "$work/local-export.log"
+            ipas=("$work/$variant-local/"*.ipa); test "${#ipas[@]}" = 1
+            mkdir -m 700 "$work/$variant-unpacked"
+            ditto -x -k "${ipas[0]}" "$work/$variant-unpacked"
+            apps=("$work/$variant-unpacked/Payload/"*.app); test "${#apps[@]}" = 1
+            python3 native-proof/verify-product.py "${apps[0]}" "$variant" "$version" --commit "a1ef7ddb5edc81e4013b050ab780bbfa79b6756c" --require-watch --signed
+            codesign --verify --deep --strict "${apps[0]}" >/dev/null 2>&1
+            rm -rf "$work/$variant-unpacked"
+          done
+      - name: Apple validation only for both exact internal-only IPAs
+        env:
+          ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
+          ASC_KEY_ID: 'G45TL69KJF'
+          ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          node "$work/asc-read.mjs" write-upload-key
+          trap 'unset ASC_KEY; rm -f -- "$work/AuthKey.p8"' EXIT
+          shopt -s nullglob
+          for variant in personal beta; do
+            test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$work/$variant-LocalExportOptions.plist")" = true
+            ipas=("$work/$variant-local/"*.ipa); test "${#ipas[@]}" = 1
+            env -u ASC_KEY xcrun altool --validate-app "${ipas[0]}" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" --p8-file-path "$work/AuthKey.p8" --output-format json > "$work/altool-validation.json" 2>&1 || { python3 "$work/diagnose.py" "$work" validation || :; echo "Apple validation failed for $variant; no delivery attempted."; exit 1; }
+            echo "Apple validation succeeded for $variant, no delivery."
+          done
+      - name: Upload both via TestFlight Internal Only export, never App Review
+        env:
+          ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
+          ASC_KEY_ID: 'G45TL69KJF'
+          ASC_ISSUER_ID: ${{ secrets.FIGHTER_ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          node "$work/asc-read.mjs" write-upload-key
+          trap 'unset ASC_KEY; rm -f -- "$work/AuthKey.p8"' EXIT
+          for variant in personal beta; do
+            node "$work/asc-read.mjs" verify "$variant"
+            opts="$work/$variant-ExportOptions.plist"
+            test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$opts")" = true
+            test "$(/usr/libexec/PlistBuddy -c 'Print destination' "$opts")" = upload
+            env -u ASC_KEY xcodebuild -exportArchive -archivePath "$work/$variant.xcarchive" -exportPath "$work/$variant-upload" -exportOptionsPlist "$opts" -authenticationKeyPath "$work/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -allowProvisioningUpdates > "$work/upload.log" 2>&1 || { python3 "$work/diagnose.py" "$work" upload || :; echo "Upload failed or uncertain for $variant; verify portal before any retry."; exit 1; }
+            grep -q 'EXPORT SUCCEEDED' "$work/upload.log" || { echo "Upload status uncertain for $variant; inspect portal."; exit 1; }
+            echo "PASS $variant internal-only upload command. Await Apple processing."
+          done
+      - name: Remove all ephemeral private signing assets and profiles
+        if: always()
+        run: |
+          set -eu
+          work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          public="$RUNNER_TEMP/fighter-csr-public-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if test -f "$work/installed-profiles.txt"; then
+            while IFS= read -r profile; do
+              case "$profile" in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.mobileprovision) rm -f -- "$profile";; esac
+            done < "$work/installed-profiles.txt"
+          fi
+          if test -e "$work/fighter.keychain-db"; then security delete-keychain "$work/fighter.keychain-db" >/dev/null 2>&1 || :; fi
+          rm -rf -- "$work" "$public"
+          echo 'Ephemeral local signing materials removed. No certificate revocation.'
