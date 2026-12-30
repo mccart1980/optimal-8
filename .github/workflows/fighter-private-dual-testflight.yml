@@ -13,7 +13,7 @@ concurrency:
 jobs:
   sign-and-upload:
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/fighter-testflight-private' && github.repository == 'mccart1980/optimal-8' }}
-    runs-on: macos-15
+    runs-on: macos-26
     environment: Fighter-testflight-private
     timeout-minutes: 120
     steps:
