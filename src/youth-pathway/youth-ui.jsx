@@ -49,9 +49,9 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
   // A new page starts at its top, and a screen reader starts at its name.
   const head = useRef(null), first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; return; } head.current?.focus?.({ preventScroll: true }); if (typeof window !== 'undefined') window.scrollTo?.(0, 0); }, [step, plan]);
-  const preview = () => { const r = makePlan({ ...a, screenedOn: undefined }, start, today, record); if (r.plan) { setPlan(r.plan); setSay(''); } else setSay(r.stops.map((s) => s.text).join('\n')); };
+  const preview = () => { const r = makePlan({ ...a, screenedOn: undefined }, start, today, record); if (r.plan) { setPlan(r.plan); setRead(false); setSay(''); } else setSay(r.stops.map((s) => s.text).join('\n')); };
   // A knock given here that isn't cleared and finished with stops the plan either way. Confirmed, it's saved with its date.
-  const knock = a.headKnock && a.headKnock !== 'none' && a.headKnock <= today && !(a.headClearedOn && a.headBack === true) ? a.headKnock : null, [ask, setAsk] = useState(false);
+  const knock = a.headKnock && a.headKnock !== 'none' && a.headKnock <= today && !(a.headClearedOn && a.headBack === true) ? a.headKnock : null, [ask, setAsk] = useState(false), [read, setRead] = useState(false);
   const tryPreview = () => { if (knock && onKnock) { setAsk(true); return; } if (!sport) return setSay('Say what your sport is on the first page, or that you have none right now.'); try { cleanIntake(a); preview(); } catch (e) { setSay(e.message); } };
   // Answers saved before the sport was asked are a fighter's with a coach.
   const sport = a.sport ?? (saved ? 'combat' : null), coach = a.coach ?? (saved ? 'yes' : null), word = SPORT_WORD[sport] || 'sport', c = a.check, own = WEEKDAYS.some((d) => a.ownRuns?.[d] > 0);
@@ -61,8 +61,9 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
     <div ref={head} tabIndex={-1} style={{ outline: 'none' }}><H>Your twelve weeks, from {day(plan.start)}</H></div>
     {plan.notes.map((n) => <P key={n} soft>{n}</P>)}
     {plan.weeks.length ? <WeekView week={plan.weeks[0]} title="Week 1" /> : null}
-    <P>{coach === 'yes' ? 'Show this to your coach and a parent or carer before you start.' : 'Show this to a parent or carer before you start.'}</P>
-    {plan.weeks.some((w) => w.sessions.length) ? <button type="button" style={main} disabled={busy} onClick={() => onSave(a, plan)}>USE THIS PLAN</button> : null}
+    <div style={{ ...card, background: soft(C.warn) }}><strong>Before you use it</strong><P>A youth training specialist hasn’t checked these plans yet. {coach === 'yes' ? 'Your coach and a parent or carer need to read this one first.' : 'A parent or carer needs to read this one first.'}</P>
+      <label style={tick}><input type="checkbox" style={box} checked={read} onChange={(e) => setRead(e.target.checked)} /> {coach === 'yes' ? 'My coach and a parent or carer have read this plan and agree to it' : 'A parent or carer has read this plan and agrees to it'}</label></div>
+    {plan.weeks.some((w) => w.sessions.length) ? <button type="button" style={main} disabled={busy || !read} onClick={() => onSave(a, { ...plan, agreedOn: today })}>USE THIS PLAN</button> : null}
     <button type="button" style={wide} onClick={() => setPlan(null)}>CHANGE MY ANSWERS</button>
   </section>;
   return <section style={stack} aria-label="Youth training questions">
