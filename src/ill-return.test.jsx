@@ -17,7 +17,7 @@ const ILL = { a: ["n", "n", "n", "n", "y"] }, WELL = { a: ["n", "n", "n", "n", "
 const ticks = (n) => { const o = {}; for (let w = 1; w <= n; w++) ["mon", "tue", "wed", "thu", "sat", "sun"].forEach((d) => { o["mSw" + w + "-" + d] = ["A", "B"]; }); return o; };
 
 describe("the rule", () => {
-  const s = buildSeason([{ from: "2027-01-04", made: "2027-01-01", inputs: SPP }]);
+  const s = buildSeason({ plans: [{ from: "2027-01-04", made: "2027-01-01", inputs: SPP }], today: "2027-02-15" });
   const log = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => ["mSw" + k + "-check", v]));
   it("counts the good mornings since the last ill day, today's included, and stops at two", () => {
     expect(illReturn(s, log({ "6-sun": ILL }), "2027-02-15")).toEqual({ last: "2027-02-14", good: 0 });
@@ -37,8 +37,8 @@ describe("the rule", () => {
   });
   it("a check answered before the ill question was added never counts, and a fight's own week is left alone", () => {
     expect(illReturn(s, log({ "6-sun": ILL, "7-mon": { a: ["n", "n", "n", "n"] } }), "2027-02-15")).toEqual({ last: "2027-02-14", good: 0 });
-    const f = buildSeason([{ from: "2027-01-04", made: "2027-01-01", inputs: Object.assign({}, SPP, { booked: true, fight: "2027-03-20" }) }]);
-    const all = {}; ["C", "S", "P"].forEach((m) => { for (let w = 1; w <= 20; w++) all["m" + m + "w" + w + "-sun-check"] = ILL; });
+    const f = buildSeason({ plans: [{ from: "2027-01-04", made: "2027-01-01", inputs: Object.assign({}, SPP, { booked: true, fight: "2027-03-20" }) }], today: "2027-02-15" });
+    const all = {}; f.rows.forEach((r) => { all["m" + r.mac + "w" + r.kw + "-sun-check"] = ILL; });
     expect(illReturn(f, all, "2027-03-16")).toBe(null);
     expect(illReturn(f, all, "2027-02-16")).toEqual({ last: "2027-02-14", good: 0 });
   });
