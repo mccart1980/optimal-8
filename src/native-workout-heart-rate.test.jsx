@@ -22,7 +22,7 @@ describe('linked automatic HR',()=>{
   expect(returnHRBlock(open(),{run:false,done:true},now-120000)).toBeNull();expect(hrWindowsFor('session')[1]).toMatchObject({endMs:now-120000});
   expect(returnHRBlock(open(),{run:false,done:false},null)).toBeNull();expect(returnHRBlock(null,{run:true},now)).toBeNull();expect(hrWindowsFor('session')).toHaveLength(2);
  });
- const watchCap=(trace,x={})=>({sessionId:'w',mode:'heart-rate',workoutId:'session',sourceKind:'apple-watch',profileGeneration:null,startedAt:100000,elapsedMs:40000,active:false,sealed:true,reason:'ended-by-athlete',timingBasis:'watch-measured',invalidCount:0,interruptions:0,observedCount:trace.length,trace:[...trace],...x});
+ const watchCap=(trace,x={})=>({sessionId:'w',mode:'heart-rate',workoutId:'session',sourceKind:'apple-watch',profileGeneration:null,startedAt:100000,elapsedMs:60000,active:false,sealed:true,reason:'ended-by-athlete',timingBasis:'watch-measured',invalidCount:0,interruptions:0,observedCount:trace.length,trace:[...trace],...x});
  it('waits for the readings the Watch had queued before it saves and closes the recording',async()=>{
   const s=storage('apple-watch'),trace=[1000,6000,11000].map(o=>({offsetMs:o,bpm:120,segment:1}));let sealed=false,t=0;
   const watchBridge={status:vi.fn(async()=>({capture:watchCap(trace)})),sealSession:vi.fn(async()=>{sealed=true;return {capture:watchCap(trace)};}),discardSession:vi.fn(async()=>({capture:null}))};
