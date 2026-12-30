@@ -112,7 +112,7 @@ export const roundsCovered = (p) => combatLoad(p).hard.length >= 2;
 export function hardShape(p, phase, week, second = false, cut = 1) {
   const f = p.fight;
   if (phase === 'sharpen' && !second && !roundsCovered(p)) { const cap = Math.floor(900 / f.roundSeconds), n = Math.min(f.rounds + (week % 4 === 1 ? 1 : 2), cap); return { type: 'round', reps: Math.max(2, Math.round(n * cut)), work: f.roundSeconds, rest: f.restSeconds }; }
-  if (phase === 'build' || phase === 'sharpen') return { type: 'strong', reps: Math.max(2, Math.round((week % 4 === 1 ? 4 : 5) * cut)), work: 180, rest: 120 };
+  if (phase === 'build' || phase === 'sharpen') return { type: 'strong', reps: Math.max(2, Math.round((week % 4 === 1 ? 4 : 5) * cut)), work: 180, rest: week % 4 === 1 ? 120 : Math.min(120, Math.max(90, f.restSeconds)) };   // the rest comes down towards the fight's own
   return { type: 'steady', reps: Math.max(2, Math.round((week === 1 ? 3 : 4) * cut)), work: 180, rest: 120 };
 }
 // Repeats are run only by someone who already runs a bit: 3 km in one go and 8 km in a week. Before that they're done another way.
@@ -156,7 +156,7 @@ function doseFor(e, p, phase) {
   return REPS[phase];
 }
 const doseText = (e, dose) => (dose[0] === dose[1] ? dose[0] : dose[0] + ' to ' + dose[1]) + ' ' + ({ reps: 'reps', seconds: 'seconds', metres: 'metres' })[e.unit] + (e.each ? ' each side' : '');
-export function strengthBlocks(p, day, phase, letter, minutes) {
+export function strengthBlocks(p, day, phase, letter, minutes, week = 1) {
   const supervised = p.supervised.includes(day), legs = p.combat[after(day)].effort !== 'hard', out = []; let left = (minutes - WARM.minutes - COOL.minutes) * 60;
   const allowed = (e) => canDo(e, p, { supervised, legs });
   const quick = phase !== 'easier' ? EXERCISES.filter((e) => e.pattern === 'quick' && allowed(e)) : [];
@@ -170,7 +170,7 @@ export function strengthBlocks(p, day, phase, letter, minutes) {
     return true;
   };
   // One new movement a session, first, while the athlete is fresh: five light minutes.
-  const teach = canPractise(p, { supervised, legs }), m = minutes >= 20 && phase !== 'easier' ? teach[(letter === 'a' ? 0 : 1) % Math.max(1, teach.length)] : null;
+  const teach = canPractise(p, { supervised, legs }), m = minutes >= 20 && phase !== 'easier' ? teach[(week + (letter === 'a' ? 1 : 0)) % Math.max(1, teach.length)] : null;
   if (m && left >= 900) { const adult = needsAdult(m, p.age); left -= 300; out.push({ kind: 'practice', move: m, name: 'Practise: ' + MOVES[m].name.toLowerCase(), pattern: 'practice', loaded: LEARN[m].weight, fast: LEARN[m].fast, adult, sets: 2, seconds: 300, target: '5 minutes, light and slow', how: 'Do the step you’re on in “Teach me”' + (adult ? ', with a qualified adult watching' : '. Show your coach at your next session') + '. Two or three good sets, then stop.', feel: 'Learning, not training. Every one tidy, nothing tiring.', swaps: [{ name: 'Leave it for today', how: 'It’ll still be here next time. Go straight to the next exercise.' }] }); }
   if (quick.length && minutes >= 30) { const e = quick[(letter === 'a' ? 0 : 1) % quick.length]; push(e, 2, [3, 5], 60); }
   const order = legs ? PATTERNS[letter] : PATTERNS.upper, ladder = letter === 'a' ? LADDER : LADDER_B;
@@ -250,7 +250,7 @@ export function createYouthPlan(raw, start) {
     for (const d of WEEKDAYS) {
       const s = built[d]; if (!s) continue; const blocks = [...s.blocks];
       if (s.easy) blocks.push(s.easy);
-      if (hasS(s.type)) { const time = s.type === 'B' ? s.avail - (s.easy ? s.easy.minutes : 0) : Math.min(s.avail, 45); blocks.push(...strengthBlocks(p, d, phase === 'recover' || phase === 'fightweek' ? 'easier' : phase, s.letter, time)); }
+      if (hasS(s.type)) { const time = s.type === 'B' ? s.avail - (s.easy ? s.easy.minutes : 0) : Math.min(s.avail, 45); blocks.push(...strengthBlocks(p, d, phase === 'recover' || phase === 'fightweek' ? 'easier' : phase, s.letter, time, w)); }
       if (!blocks.length) continue;
       const strength = blocks.filter((b) => ['strength', 'quick', 'practice'].includes(b.kind)), work = blocks.reduce((t, b) => t + (b.seconds ? b.seconds / 60 : b.minutes), 0);
       const light = blocks.length === 1 && blocks[0].kind === 'easy', minutes = Math.ceil(Math.round(work * 60) / 60 - 1e-6 + (light ? 4 : WARM.minutes + COOL.minutes));
