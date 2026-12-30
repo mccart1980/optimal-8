@@ -26,11 +26,11 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  fireEvent.change(setup.getByLabelText('Main training priority'),{target:{value:'power'}});
  fireEvent.click(setup.getByRole('button',{name:'DUMBBELLS + ADJUSTABLE BENCH'}));fireEvent.click(setup.getByRole('button',{name:'CONTINUE'}));
  expect(setup.getByRole('button',{name:'PREVIEW MY PLAN'})).toBeDisabled();
- fireEvent.click(setup.getByRole('button',{name:'CHOOSE MY COMBAT DAYS'}));fireEvent.change(setup.getByLabelText('Tuesday'),{target:{value:'hard'}});
+ fireEvent.click(setup.getByRole('button',{name:'CHOOSE MY SPORT DAYS'}));fireEvent.change(setup.getByLabelText('Tuesday'),{target:{value:'hard'}});
  fireEvent.click(setup.getByRole('button',{name:'PREVIEW MY PLAN'}));
  let preview=within(await setup.findByRole('region',{name:'Your training preview'}));
  expect(preview.getByText(/2 gym days · Explosive power/)).toBeTruthy();
- expect(preview.getByText(/Tue,? 29 Dec · Combat only/)).toBeTruthy();
+ expect(preview.getByText(/Tue,? 29 Dec · Sport only/)).toBeTruthy();
  expect(preview.getByText(/No dedicated explosive power blocks are prescribed/)).toBeTruthy();
  completeHealth();fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));
  expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();

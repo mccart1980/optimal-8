@@ -48,6 +48,7 @@ export function stopAdaptiveSession(ledger,id,reason){
 export function completeAdaptiveSession(ledger,id){
  const r=record(ledger,id);
  for(const b of r.dose.blocks){
+  if(b.sets&&r.practice&&Object.hasOwn(r.practice,b.id))continue;   // learnt today instead of the sets (adaptive-learning.js)
   if(b.sets){for(let i=0;i<b.sets;i++)if(!r.sets[b.id+':'+i]?.completed)throw Error('Some prescribed sets are not logged.');}
   else if(!r.blocks[b.id]?.completed||b.intervals&&!r.blocks[b.id]?.intervals)throw Error('Some prescribed timed blocks or intervals are not logged.');
  }

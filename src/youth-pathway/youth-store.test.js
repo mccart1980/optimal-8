@@ -1,0 +1,105 @@
+import { describe, it, expect } from 'vitest';
+import { checkYouthPlan } from './youth-check.js';
+import { createYouthPlan } from './youth-plan.js';
+import { HEALTH, CHECK_PRESETS, checkSeconds, addDays, cleanIntake } from './youth-intake.js';
+import { WEEKDAYS, movesFor } from './youth-kit.js';
+import { todayFor, DAY_QUESTIONS } from './youth-day.js';
+import { readYouth, makePlan, savedYouth, emptyYouth, logPractice, logSession, historyOf, longGap, headHold, holdHead, canClear, clearHead, settleWeek, weekNeedsDays, setWeekDays, youthBackup, restoredYouth } from './youth-store.js';
+import { parseFighterBackup } from '../backup-check.js';
+
+/* Every athlete here is made up. START is a Monday. */
+const START = '2027-01-04', TODAY = '2026-12-30', days = (o = {}) => Object.fromEntries(WEEKDAYS.map((d) => [d, o[d] ? { effort: o[d][0], minutes: o[d][1] } : { effort: 'none', minutes: 0 }]));
+const mins = (o = {}) => Object.fromEntries(WEEKDAYS.map((d) => [d, o[d] || 0]));
+const athlete = (o = {}) => { const kit = o.kit || []; return { age: 16, sport: 'combat', coach: 'yes', schedule: 'fixed', coachAgrees: true, parentKnows: true, health: Object.fromEntries(HEALTH.map((q) => [q.id, 'no'])), headKnock: 'none', check: null, ownRuns: mins(),
+  combat: days({ tue: ['hard', 90], thu: ['moderate', 60] }), fight: { rounds: 3, roundSeconds: 180, restSeconds: 60, date: null }, run: { known: true, km: 5, minutes: 30, felt: 'easy', perWeek: 3, weekKm: 14, longestKm: 6, weeks: 10 },
+  extra: mins({ mon: 45, wed: 45, fri: 30, sun: 60 }), split: false, supervised: [], space: 'room', route: true, kit, kitConfirmed: true, moves: Object.fromEntries(movesFor(kit).map((m) => [m, 'yes'])), pushups: 12, pullups: 0, focus: 'all', ...o }; };
+const noSport = (o = {}) => athlete({ sport: 'none', coach: 'no', coachAgrees: false, combat: days(), fight: { rounds: null, roundSeconds: null, restSeconds: null, date: null }, ...o });
+const start = (o = {}, make = athlete) => { const a = make(o), r = makePlan(a, START, TODAY, emptyYouth()); if (!r.plan) throw Error(JSON.stringify(r)); return savedYouth(emptyYouth(), a, r.plan, TODAY); };
+const all = (p) => p.weeks.flatMap((w) => w.sessions), blocks = (p) => all(p).flatMap((s) => s.blocks), again = (r) => readYouth(JSON.stringify(r)), good = (r) => expect(checkYouthPlan(r.plan, r.plan.profile)).toEqual([]);
+const answered = (o = {}) => ({ ...Object.fromEntries(DAY_QUESTIONS.map((q) => [q.id, q.id === 'adult' ? 'yes' : 'no'])), ...o });
+
+describe('a head knock', () => {
+  it('is on tomorrow, after a restart, after a new plan, and for as long as nobody has cleared it', () => {
+    const r = holdHead(start(), '2027-01-07');
+    for (const d of ['2027-01-07', '2027-01-08', '2027-01-27', '2027-01-28', '2027-06-01']) expect([d, !!headHold(again(r), d)]).toEqual([d, true]);
+    const a = athlete(), made = makePlan(a, '2027-01-11', '2027-01-08', again(r)); expect(made.plan).toBe(null); expect(made.stops[0].id).toBe('head');
+    expect(makePlan(athlete({ headKnock: 'none' }), '2027-06-07', '2027-06-01', again(r)).plan).toBe(null); });
+  it('closes learning as well as training, on any day', () => {
+    const r = holdHead(start(), '2027-01-07'), s = all(r.plan)[0]; expect(() => logPractice(r, 'lunge', { date: '2027-01-09', good: true, adult: false })).toThrow(/doctor|physio/i);
+    expect(todayFor(s, answered(), headHold(r, '2027-01-09')).state).toBe('hold'); expect(todayFor(s, answered({ head: 'yes' })).head).toBe(true); });
+  it('needs 21 days and a clearance date, both; a clearance from before the knock is refused', () => {
+    const r = holdHead(start(), '2027-01-07'), h = headHold(r, '2027-01-27'); expect(canClear(h, '2027-01-27')).toBe(false); expect(() => clearHead(r, '2027-01-26', '2027-01-27')).toThrow();
+    expect(canClear(h, '2027-01-28')).toBe(true); expect(() => clearHead(r, '', '2027-01-28')).toThrow(/date/); expect(() => clearHead(r, '2027-01-06', '2027-01-28')).toThrow(); expect(() => clearHead(r, '2027-02-01', '2027-01-28')).toThrow();
+    const ok = clearHead(r, '2027-01-28', '2027-01-28'); expect(headHold(again(ok), '2027-01-28')).toBe(null); expect(ok.plan).toBe(null); expect(ok.answers).toMatchObject({ headKnock: '2027-01-07', headClearedOn: '2027-01-28' }); expect(makePlan(athlete(), '2027-02-01', '2027-01-29', ok).plan).not.toBe(null); });
+  it('a second knock starts again, and the first clearance doesn’t cover it', () => {
+    const ok = clearHead(holdHead(start(), '2027-01-07'), '2027-01-28', '2027-01-28'), two = holdHead(ok, '2027-02-10'); expect(headHold(two, '2027-02-11')).toMatchObject({ from: '2027-02-10', clearedOn: null }); expect(two.holds).toHaveLength(2); expect(canClear(headHold(two, '2027-02-20'), '2027-02-20')).toBe(false); });
+  it('given in the questions, it is kept as a hold; a phone with its date put back doesn’t lift it', () => {
+    const r = emptyYouth(), held = holdHead(r, '2027-01-07'); expect(headHold(held, '2027-01-01')).not.toBe(null);
+    const a = athlete({ headKnock: '2026-11-01', headClearedOn: '2026-12-01' }), p = makePlan(a, START, TODAY, r); expect(p.plan).not.toBe(null); expect(savedYouth(r, a, p.plan, TODAY).holds).toEqual([{ kind: 'head', from: '2026-11-01', clearedOn: '2026-12-01' }]); });
+  it('an older backup, or one with no youth record, can’t lift it', () => {
+    const before = start(), held = holdHead(before, '2027-01-07'); expect(headHold(restoredYouth(JSON.stringify(held), before, '2027-01-08'), '2027-01-08')).not.toBe(null); expect(headHold(restoredYouth(JSON.stringify(held), null, '2027-01-08'), '2027-01-08')).not.toBe(null);
+    expect(restoredYouth(JSON.stringify(before), null, '2027-01-08')).toBe(null); expect(headHold(restoredYouth(null, held, '2027-01-08'), '2027-01-08')).not.toBe(null); });
+});
+
+describe('what was done is never lost', () => {
+  it('two plans never share a session name, and a new plan leaves the first one’s history as it was', () => {
+    let r = start(); const s = all(r.plan)[0]; r = logSession(r, s, { done: true, effort: 5, pain: false }); const first = JSON.stringify(r.log[s.id]);
+    const p2 = makePlan(athlete(), START, TODAY, r), r2 = savedYouth(r, athlete(), p2.plan, TODAY), names = new Set(all(r.plan).map((x) => x.id));
+    expect(all(r2.plan).some((x) => names.has(x.id))).toBe(false); expect(JSON.stringify(r2.log[s.id])).toBe(first); expect(historyOf(r2)[0]).toMatchObject({ date: s.date, title: s.title, minutes: s.minutes, effort: 5 }); expect(r2.plans.map((p) => p.id)).toEqual(['yp1', 'yp2']); });
+  it('a finished session isn’t written over', () => { let r = start(); const s = all(r.plan)[0]; r = logSession(r, s, { done: true, effort: 5, pain: false }); expect(logSession(r, s, { done: false, effort: null, pain: false })).toBe(r); });
+  it('it goes into a backup, is checked on the way back, and comes back the same', () => {
+    let r = start(); r = logSession(r, all(r.plan)[0], { done: true, effort: 5, pain: false }); r = holdHead(logPractice(r, 'lunge', { date: '2027-01-05', good: true, adult: false }), '2027-01-07');
+    const youth = youthBackup(JSON.stringify(r)), file = JSON.stringify({ st: {}, done: {}, log: {}, youth }), back = parseFighterBackup(file); expect(restoredYouth(null, back.youth, '2027-01-08')).toEqual(r);
+    expect(youthBackup(null)).toBe(null); expect(() => parseFighterBackup(JSON.stringify({ st: {}, done: {}, log: {}, youth: { ...youth, holds: [{ kind: 'head', from: 'soon' }] } }))).toThrow(); });
+  it('a record from before holds is brought up to date with nothing dropped', () => {
+    const now = start(), old = { schema: 1, answers: { ...now.answers, headKnock: '2026-12-20', headClearedOn: null }, plan: now.plan, log: { a: { done: true, effort: 4, pain: false } }, practices: {}, screenedOn: TODAY };
+    const r = readYouth(JSON.stringify(old)); expect(r.schema).toBe(2); expect(r.log).toEqual(old.log); expect(r.plan).toEqual(old.plan); expect(headHold(r, '2027-01-08')).toMatchObject({ from: '2026-12-20' }); });
+  it('nonsense is refused', () => { for (const bad of [{ schema: 3 }, { ...emptyYouth(), holds: [{ kind: 'head', from: '2027-01-07', clearedOn: '2027-01-01' }] }, { ...emptyYouth(), log: { a: { done: 'yes' } } }]) expect(() => readYouth(JSON.stringify(bad))).toThrow(); });
+});
+
+describe('a hard week is done again', () => {
+  const bad = (r, week) => r.plan.weeks[week - 1].sessions.reduce((x, s) => logSession(x, s, { done: true, effort: 9, pain: true }), r);
+  it('by itself, on the first day of the next week, once; and what was done stays', () => {
+    const r = bad(start(), 1), monday = r.plan.weeks[1].monday, was = JSON.stringify(r.plan.weeks[0]), next = settleWeek(r, monday);
+    expect(next.plan.held).toEqual([2]); expect(next.plan.weeks[1]).toMatchObject({ stage: 1, settled: true }); expect(JSON.stringify(next.plan.weeks[0])).toBe(was); good(next); expect(settleWeek(next, addDays(monday, 1))).toBe(next);
+    const lift = (p, w) => p.weeks[w].km || 0; expect(lift(next.plan, 1)).toBeLessThanOrEqual(lift(next.plan, 0) + .01); expect(new Set(all(next.plan).map((s) => s.id)).size).toBe(all(next.plan).length); });
+  it('week after week, for twelve weeks, and it still passes every rule', () => { let r = start(); for (let w = 1; w < 12; w++) { r = settleWeek(bad(r, w), r.plan.weeks[w].monday); good(r); } expect(r.plan.weeks[11].stage).toBeLessThan(6); });
+  it('two weeks away from it closes the plan; one missed week, or a plan not started, doesn’t', () => { let r = start(); const s = all(r.plan); expect(longGap(r, START)).toBe(false); expect(longGap(r, addDays(START, 9))).toBe(false); expect(longGap(r, addDays(START, 14))).toBe(true);
+    r = logSession(r, s[0], { done: true, effort: 5, pain: false }); expect(longGap(r, addDays(START, 13))).toBe(false); expect(longGap(r, addDays(START, 20))).toBe(true); expect(longGap(r, addDays(START, 90))).toBe(false); });
+  it('a good week moves on', () => { let r = start(); for (const s of r.plan.weeks[0].sessions) r = logSession(r, s, { done: true, effort: 5, pain: false }); const n = settleWeek(r, r.plan.weeks[1].monday); expect(n.plan.held || []).toEqual([]); expect(n.plan.weeks[1].stage).toBe(2); });
+});
+
+describe('a sport whose days move, and late changes', () => {
+  it('each week waits for its days, and is made round them', () => {
+    const r = start({ schedule: 'moves' }), w = r.plan.weeks[0]; expect(weekNeedsDays(r, w)).toBe(true); const n = setWeekDays(r, 1, days({ mon: ['hard', 90], fri: ['unsure', 90] }), START).record;
+    expect(weekNeedsDays(n, n.plan.weeks[0])).toBe(false); good(n); expect(n.plan.weeks[0].sessions.some((s) => ['mon', 'fri'].includes(s.day) && s.stress === 'hard')).toBe(false); expect(JSON.stringify(n.plan.weeks[1])).toBe(JSON.stringify(r.plan.weeks[1])); });
+  it('hard sparring put in late: what’s done stays, and nothing hard sits next to it', () => {
+    let r = start(); const s = r.plan.weeks[0].sessions[0]; r = logSession(r, s, { done: true, effort: 5, pain: false });
+    const n = setWeekDays(r, 1, days({ tue: ['hard', 90], thu: ['moderate', 60], sat: ['hard', 90] }), addDays(START, 2)).record; expect(n.plan.weeks[0].sessions.some((x) => x.id === s.id)).toBe(true); expect(n.log[s.id]).toEqual(r.log[s.id]);
+    const i = (d) => WEEKDAYS.indexOf(d); for (const x of n.plan.weeks[0].sessions.filter((x) => x.stress === 'hard' && x.date >= addDays(START, 2))) expect(Math.abs(i(x.day) - i('sat'))).toBeGreaterThan(1); });
+  it('300 made-up late changes: every week that comes back passes, or only holds what was already done', () => {
+    let seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, pick = (a) => a[Math.floor(rnd() * a.length)];
+    for (let i = 0; i < 300; i++) { const r = start({ schedule: pick(['fixed', 'moves']) }), day = Math.floor(rnd() * 7), map = Object.fromEntries(WEEKDAYS.map((d) => [d, pick([{ effort: 'none', minutes: 0 }, { effort: 'none', minutes: 0 }, { effort: pick(['easy', 'moderate', 'hard', 'unsure']), minutes: pick([45, 60, 90, 120]) }])]));
+      const n = setWeekDays(r, 1, map, addDays(START, day)).record, gone = new Set(r.plan.weeks[0].sessions.filter((s) => s.date < addDays(START, day)).map((s) => s.id)), left = n.plan.weeks[0].sessions.filter((s) => !gone.has(s.id));
+      if (left.length) { const where = left.map((s) => 'week 1 ' + s.day), f = checkYouthPlan(n.plan, n.plan.profile).filter((x) => where.includes(x.where)); if (f.length) throw Error(i + JSON.stringify(f[0]) + JSON.stringify(map)); } } }, 60000);
+});
+
+describe('not only fighters, and not only gyms', () => {
+  it('no sport, no coach, no kit, and two twenty-minute windows is a plan', () => { const r = start({ extra: mins({ tue: 20, sat: 20 }) }, noSport); good(r); expect(r.plan.weeks.every((w) => w.sessions.length > 0)).toBe(true); expect(all(r.plan).every((s) => s.minutes <= 20)).toBe(true); });
+  it('a footballer with a coach, and one with no coach', () => { for (const coach of ['yes', 'no']) { const r = start({ sport: 'other', coach, coachAgrees: coach === 'yes', fight: { rounds: null, roundSeconds: null, restSeconds: null, date: null } }); good(r); expect(all(r.plan).length).toBeGreaterThan(11); if (coach === 'no') r.plan.weeks.forEach((w) => expect(w.sessions.filter((s) => s.blocks.some((b) => b.kind === 'hard')).length).toBeLessThanOrEqual(1)); } });
+  it('a fighter still needs a coach', () => expect(makePlan(athlete({ coach: 'no' }), START, TODAY).plan).toBe(null));
+  it('their own runs count as work and nothing is added to them', () => { const r = start({ ownRuns: mins({ mon: 30, sat: 45 }) }, noSport); good(r); expect(blocks(r.plan).some((b) => b.kind === 'easy' && /run/i.test(b.name))).toBe(false); });
+  it('“not sure” is treated as hard', () => { const p = createYouthPlan(athlete({ combat: days({ wed: ['unsure', 90] }) }), START); expect(p.weeks.every((w) => !w.sessions.some((s) => ['tue', 'wed', 'thu'].includes(s.day) && s.stress === 'hard'))).toBe(true); });
+});
+
+describe('the fitness check is a choice', () => {
+  it('3 × 3 minutes with 1 minute rest is exactly 11 minutes, and only one of the ones on offer', () => { expect(checkSeconds({ rounds: 3, roundSeconds: 180, restSeconds: 60 })).toBe(660); expect(CHECK_PRESETS.length).toBeGreaterThan(2); });
+  it('nobody gets one without asking', () => expect(blocks(start().plan).some((b) => b.check)).toBe(false));
+  it('any shape, for any sport, whole or not at all', () => { for (const c of [{ rounds: 3, roundSeconds: 180, restSeconds: 60 }, { rounds: 2, roundSeconds: 120, restSeconds: 60 }, { rounds: 5, roundSeconds: 60, restSeconds: 30 }]) for (const make of [athlete, noSport]) { const r = start({ check: c }, make); good(r);
+    const got = blocks(r.plan).filter((b) => b.check); expect(got.length).toBeGreaterThan(0); got.forEach((b) => expect([b.reps, b.work, b.rest]).toEqual([c.rounds, c.roundSeconds, c.restSeconds])); } });
+});
+
+describe('the checker works on its own', () => {
+  it('stops anything over 85% of the week the stated limit allows', () => { const p = JSON.parse(JSON.stringify(start().plan)); p.weeks[0].sessions[0].minutes += 600; expect(checkYouthPlan(p, cleanIntake(athlete())).map((f) => f.rule)).toContain('weekly-hours'); });
+  it('counts a day as hard whatever the plan calls it', () => { const p = JSON.parse(JSON.stringify(start().plan)), s = p.weeks[4].sessions.find((x) => x.blocks.some((b) => b.kind === 'hard')); s.stress = 'easy'; expect(checkYouthPlan(p, cleanIntake(athlete())).map((f) => f.rule)).toContain('hard-day-named'); });
+});

@@ -1,3 +1,4 @@
+import {answerAge} from './test-age.js';
 import React from 'react';
 import {it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,cleanup,within,waitFor} from '@testing-library/react';
@@ -52,10 +53,10 @@ it('coach-only role opens coach dashboard without a pretend athlete session and 
  render(<App/>);await waitFor(()=>expect(screen.getByTestId('page-title')).toHaveTextContent('Coach Mode'));
  fireEvent.click(within(visibleTabs()).getByRole('button',{name:'Today'}));
  expect(await screen.findByRole('button',{name:'SET UP MY ATHLETE PROFILE'})).toBeTruthy();expect(screen.queryByTestId('day-home')).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:'SET UP MY ATHLETE PROFILE'}));expect(await screen.findByTestId('welcome')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'SET UP MY ATHLETE PROFILE'}));await answerAge();expect(await screen.findByTestId('welcome')).toBeTruthy();
 });
 it('first login can choose Coach Mode directly, without entering an athlete height, bodyweight or gym schedule',async()=>{
- flags();const p=phone({...settings,welcome:true});
+ flags();const p=phone({...settings,welcome:true,ageGiven:30});
  state.runtime={controller:{status:async()=>({account:{id:'synthetic-coach',email:'coach@example.invalid'},enabled:false,revision:0}),coachTeams:async()=>({coaching:[],athlete:[]}),coachAssignments:async()=>({assignments:[],choices:[]}),coachPlans:async()=>({plans:[]})}};
  render(<App/>);const welcome=await screen.findByTestId('welcome');
  fireEvent.click(within(welcome).getByRole('button',{name:'SIGN IN · ATHLETE OR COACH'}));

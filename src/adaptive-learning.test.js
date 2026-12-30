@@ -1,0 +1,35 @@
+import {describe,it,expect} from 'vitest';
+import {createAdaptivePrescription} from './adaptive-prescription-core.js';
+import {appendAdaptivePlan,emptyAdaptiveLedger,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,adaptiveProgressionAdvice} from './adaptive-ledger.js';
+import {validateAdaptiveLedger} from './adaptive-backup-schema.js';
+import {resolveAthleteGate,saveAthleteCheck} from './adaptive-athlete-check.js';
+import {startLearning,endLearning,learningNow,learningState,learningIds,practiseOn,practiseInWorkout,requireLearnt} from './adaptive-learning.js';
+/* Made-up adults. */
+const D=['mon','tue','wed','thu','fri','sat','sun'],none=Object.fromEntries(D.map(d=>[d,'none'])),zero=Object.fromEntries(D.map(d=>[d,0]));
+const adult=(o={})=>({id:'a',version:1,start:'2027-01-04',age:30,experience:'some',days:['mon','wed','fri'],minutes:45,priority:'balanced',equipment:['dumbbells','space','outdoor-route'],combat:none,combatMinutes:zero,...o});
+const ledger=(o)=>appendAdaptivePlan(emptyAdaptiveLedger(),adult(o),{today:'2026-12-30',confirmed:true}),ok=l=>expect(()=>validateAdaptiveLedger(JSON.parse(JSON.stringify(l)))).not.toThrow();
+const begin=(l,date)=>beginAdaptiveSession(l,date,{today:date,readiness:'G',cleared:true}),finish=(l,id,skip=[])=>{for(const b of l.sessions[id].dose.blocks){if(skip.includes(b.id))continue;if(b.sets)for(let i=0;i<b.sets;i++)l=logAdaptiveSet(l,id,{exerciseId:b.id,index:i,kg:b.unloaded?null:20,reps:b.reps?b.reps[0]:null,rir:b.effort?.method==='rir'?b.effort.min:null,seconds:b.holdSeconds||null,distanceM:b.distanceM||null,completed:true});else if(b.intervals)for(let i=0;i<b.intervals.count;i++)l=logAdaptiveInterval(l,id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds});else l=logAdaptiveBlock(l,id,{exerciseId:b.id,seconds:b.minutes*60,completed:true});}return l;};
+describe('teach me is practice, not a video beside the weights',()=>{
+ it('while it is being learnt the loaded sets are refused, and practice stands in the workout’s record',()=>{let l=startLearning(ledger(),['goblet']);const s=l.plans[0].weeks[0].sessions.find(x=>x.blocks.some(b=>b.id==='goblet'));l=begin(l,s.date);
+  expect(()=>requireLearnt(l,'goblet')).toThrow(/still learning/);l=finish(l,s.id,['goblet']);expect(()=>completeAdaptiveSession(l,s.id)).toThrow(/not logged/);
+  l=practiseInWorkout(l,s.id,'goblet',{good:true});expect(l.sessions[s.id].practice.goblet).toEqual({step:1,good:true,watched:false});l=completeAdaptiveSession(l,s.id);expect(l.sessions[s.id].status).toBe('completed');ok(l);expect(Object.keys(l.sessions[s.id].sets).some(k=>k.startsWith('goblet'))).toBe(false);});
+ it('each step needs two good days; a bad one never counts; two on one day count once; then the sets open',()=>{let l=startLearning(ledger(),['goblet']);const n=learningState(l,'goblet').of;let d=1;const day=()=>'2027-02-'+String(d++).padStart(2,'0');
+  l=practiseOn(l,'goblet',{date:'2027-01-30',good:false});l=practiseOn(l,'goblet',{date:'2027-01-31',good:true});l=practiseOn(l,'goblet',{date:'2027-01-31',good:true});expect(learningNow(l,'goblet').step).toBe(1);
+  for(let i=1;i<n*2;i++){expect(learningNow(l,'goblet')).not.toBe(null);l=practiseOn(l,'goblet',{date:day(),good:true});}expect(learningNow(l,'goblet')).toBe(null);expect(()=>requireLearnt(l,'goblet')).not.toThrow();expect(learningIds(l)).toEqual([]);ok(l);});
+ it('the first loaded day after it starts from no earlier load',()=>{let l=startLearning(ledger(),['goblet']);const list=l.plans[0].weeks.flatMap(w=>w.sessions).filter(x=>x.blocks.some(b=>b.id==='goblet'));l=begin(l,list[0].date);l=practiseInWorkout(finish(l,list[0].id,['goblet']),list[0].id,'goblet',{good:true});l=completeAdaptiveSession(l,list[0].id);
+  const b=list[1].blocks.find(x=>x.id==='goblet');expect(adaptiveProgressionAdvice(l,'goblet',list[1].date,b,{readiness:'G'}).suggestion).toBe(null);});
+ it('only an exercise with steps can be learnt, knowing it after all ends it, and a plan with none is untouched',()=>{const l=ledger();expect(()=>startLearning(l,['back-squat'])).toThrow(/coach beside you/);expect(endLearning(startLearning(l,['goblet']),['goblet'])).toEqual(l);expect(learningNow(l,'goblet')).toBe(null);});
+ it('a restored record that makes no sense is refused',()=>{const l=ledger();for(const learning of [{'back-squat':[]},{goblet:[{date:'soon',good:true,adult:false}]},{goblet:[{date:'2027-01-05',good:true,adult:false},{date:'2027-01-05',good:true,adult:false}]}])expect(()=>validateAdaptiveLedger({...l,learning})).toThrow();});
+});
+describe('any sport, any place, any length',()=>{
+ it('twenty minutes with no kit is a real session, and its record is kept',()=>{for(const priority of ['balanced','strength','engine'])for(const experience of ['new','some','experienced']){const l=ledger({days:['tue','sat'],minutes:20,equipment:['space'],priority,experience});ok(l);for(const w of l.plans[0].weeks)for(const s of w.sessions){expect(s.plannedMinutes).toBeLessThanOrEqual(20);expect(s.blocks.length).toBeGreaterThan(0);}}});
+ it('longer plans are exactly what they were: the warm-up, finish and setup are the same',()=>{for(const [m,x] of [[30,[5,3,2]],[45,[7,3,2]],[60,[7,3,2]]])expect(createAdaptivePrescription(adult({minutes:m})).weeks[0].sessions.map(s=>[s.warmUpMinutes,s.coolDownMinutes,s.setupBufferMinutes]).every(a=>JSON.stringify(a)===JSON.stringify(x))).toBe(true);});
+ it('their own running counts and none is added',()=>{const p=createAdaptivePrescription(adult({equipment:['dumbbells','space','outdoor-route','own-cardio'],combat:{...none,tue:'moderate',sat:'light'},combatMinutes:{...zero,tue:40,sat:30}}));expect(p.weeks.flatMap(w=>w.sessions).flatMap(s=>s.blocks).some(b=>['aerobic','interval'].includes(b.kind))).toBe(false);ok({...emptyAdaptiveLedger(),plans:[p]});});
+});
+describe('something hard comes up that isn’t in the plan',()=>{
+ const answers=['n','n','n','n','n'],gate=(sportChange,a=answers)=>resolveAthleteGate({ledger:{...ledger(),screening:SCREEN},date:'2027-01-04',answers:a,medicalRestriction:false,painConcern:false,adult:true,sportChange});
+ const SCREEN={date:'2027-01-01',status:'no-concerns'};
+ it('today: recovery only. Within two days: the lighter session. It never raises a day',()=>{expect([gate('').level,gate('near').level,gate('today').level]).toEqual(['G','Y','R']);expect(gate('near',['y','y','y','y','n']).level).toBe('R');expect(gate('today').baseLevel).toBe('G');});
+ it('the saved check can’t say ready beside it',()=>{expect(()=>saveAthleteCheck(ledger(),'2027-01-04',answers,false,{level:'G',cleared:true},false,false,1,'near')).toThrow();expect(()=>saveAthleteCheck(ledger(),'2027-01-04',answers,false,{level:'Y',cleared:true},false,false,1,'today')).toThrow();
+  const l=ledger();expect(()=>validateAdaptiveLedger({...l,checks:{'2027-01-04':{answers,medicalRestriction:false,painConcern:false,returningAfterBreak:false,level:'G',cleared:true,sportChange:'today'}}})).toThrow();});
+});

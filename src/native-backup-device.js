@@ -3,6 +3,7 @@ import {PHYSIQUE_REFERENCE_KEY} from "./physique-goal.js";
 import {parseFighterBackup} from "./backup-check.js";
 import {verifyLocalCoachLedger} from "./coach-local-activation.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
+import {YOUTH_KEY,youthBackup,restoredYouth} from "./youth-pathway/youth-store.js";
 const META="o8s-account-sync",SAFETY="o8s-account-safety";
 // Exactly the manual export's training records. Credentials, sync bookkeeping,
 // ephemeral timers/navigation and future HealthKit-only data are excluded.
@@ -13,7 +14,7 @@ export const BACKUP_FIELDS=Object.freeze({
  morning:"o8s-morning",photos:"o8s-photos",fuel:"o8s-fuel",flowAt:"o8s-flow",fdays:"o8s-fday",menuAll:"o8s-menu",
  cook:"o8s-cook",foods:"o8s-foods",shop:"o8s-shop",tape:"o8s-tape",eat:"o8s-eat"
 });
-const keys=new Set([...Object.values(BACKUP_FIELDS),ADAPTIVE_ATHLETE_KEY]);
+const keys=new Set([...Object.values(BACKUP_FIELDS),ADAPTIVE_ATHLETE_KEY,YOUTH_KEY]);
 const listKeys=new Set(["maxHist","body","forge","hwLog","imSit","imHard","foods","tape"]);
 const defaultFor=k=>k==="fweek"?1:k==="fuel"||k==="cook"?null:listKeys.has(k)?[]:{};
 const parse=(json,fallback)=>json==null?fallback:JSON.parse(json);
@@ -36,6 +37,7 @@ export function createNativeBackupDevice(storage){
     const raw=await storage.snapshot("o8s-"),out={};
     for(const [field,key] of Object.entries(BACKUP_FIELDS))out[field]=parse(raw[key],defaultFor(field));
     const adaptive=parse(raw[ADAPTIVE_ATHLETE_KEY],null);if(adaptive!==null){out.adaptiveLedger=validateAdaptiveBackup(adaptive);await verifyLocalCoachLedger(adaptive.ledger);}
+    const youth=youthBackup(raw[YOUTH_KEY]);if(youth)out.youth=youth;
     // No uninitialised welcome/empty profile can be backed up automatically.
     if(!raw[BACKUP_FIELDS.st])throw Error("Training profile not yet ready");
     return parseFighterBackup(JSON.stringify(out));
@@ -49,7 +51,8 @@ export function createNativeBackupDevice(storage){
     const values=Object.fromEntries(Object.entries(BACKUP_FIELDS).map(([field,key])=>[key,JSON.stringify(field in d?d[field]:defaultFor(field))]));
     values[META]=JSON.stringify(meta);values[SAFETY]=JSON.stringify(previous);values["o8s-migrated"]="true";
     if(d.adaptiveLedger)values[ADAPTIVE_ATHLETE_KEY]=JSON.stringify(d.adaptiveLedger);
-    await storage.transaction(values,["o8s-native-timer","o8s-view",PHYSIQUE_REFERENCE_KEY,NUTRITION_GUIDANCE_KEY,...(d.adaptiveLedger?[]:[ADAPTIVE_ATHLETE_KEY])]);
+    const young=restoredYouth((await storage.get(YOUTH_KEY))?.value??null,d.youth||null,new Date().toISOString().slice(0,10));if(young)values[YOUTH_KEY]=JSON.stringify(young);
+    await storage.transaction(values,["o8s-native-timer","o8s-view",PHYSIQUE_REFERENCE_KEY,NUTRITION_GUIDANCE_KEY,...(d.adaptiveLedger?[]:[ADAPTIVE_ATHLETE_KEY]),...(young?[]:[YOUTH_KEY])]);
   },
   async eraseLocal(){
     const raw=await storage.snapshot();
