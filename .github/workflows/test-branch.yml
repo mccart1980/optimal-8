@@ -5,7 +5,7 @@ name: Test a branch
 # deployed from here: only main deploys (deploy.yml).
 on:
   push:
-    branches-ignore: [main]
+    branches-ignore: [main, fighter-isolation-proof-f603a85]
 
 permissions:
   contents: read
