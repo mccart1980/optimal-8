@@ -29,19 +29,22 @@ const region=(page,n)=>page.getByRole('region',{name:n});
 async function leaveStep(page){await page.waitForTimeout(400);const b=page.locator('button').filter({hasText:/^\s*DAY\s*$/});if(await b.count())await b.first().click();await page.locator('nav').waitFor();}
 async function more(page,name){await tab(page,'More');const back=page.getByRole('button',{name:'Back to More'});if(await back.count())await back.click();await page.getByTestId('more-menu').getByRole('button',{name:new RegExp('^'+name)}).click();}
 async function firstOpening(page,a){
- const w=page.getByTestId('welcome');await w.getByRole('button',{name:'GET STARTED'}).click();
+ // Age comes before everything else. An earlier build goes straight to its welcome page.
+ const w=page.getByTestId('welcome'),gate=page.getByTestId('age-gate');await w.or(gate).first().waitFor();
+ if(await gate.count()){await gate.getByLabel('Your age').fill(String(a.age));await gate.getByRole('button',{name:'CONTINUE'}).click();}
+ await w.getByRole('button',{name:'GET STARTED'}).click();
  await page.getByLabel('Age (years)').fill(String(a.age));await w.getByRole('button',{name:a.sport,exact:true}).click();await w.getByRole('button',{name:a.level,exact:true}).click();await w.getByRole('button',{name:'CONTINUE',exact:true}).click();
  await w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}).click();
 }
 async function planSetup(page,a,{guided}){
  const s=region(page,'Flexible training setup');await s.waitFor();const b=n=>s.getByRole('button',{name:n,exact:true});
  for(const d of DAY){const on=(await b(d).getAttribute('aria-pressed'))==='true';if(on!==a.days.includes(d))await b(d).click();}
- await s.getByLabel('Time per gym visit').selectOption(String(a.minutes));if(guided)await b('CONTINUE').click();
+ await s.getByLabel(/^Time (per gym visit|for each session)/).selectOption(String(a.minutes));if(guided)await b('CONTINUE').click();
  await s.getByLabel('Main training priority').selectOption(a.priority);await b(a.kit).click();
  if(a.kit.startsWith('FULL GYM')){for(const x of a.extra||[]){const c=s.getByLabel(x,{exact:true});if(await c.count())await c.check();}await s.getByLabel(/I confirm the selected equipment/).check();}
  if(guided)await b('CONTINUE').click();
- if(guided)await b(a.combat?'CHOOSE MY COMBAT DAYS':'NO COMBAT TRAINING OUTSIDE THE GYM').click();
- for(const [d,v,m] of a.combat||[]){await s.locator('label').filter({hasText:new RegExp('^'+d)}).filter({has:page.locator('option[value=hard]')}).locator('select').selectOption(v);await s.getByLabel('Combat minutes on '+d).selectOption(String(m));}
+ if(guided)await s.getByRole('button',{name:a.combat?/^CHOOSE MY (COMBAT|SPORT) DAYS$/:/^NO (COMBAT TRAINING OUTSIDE THE GYM|SPORT OR OTHER TRAINING)$/}).click();
+ for(const [d,v,m] of a.combat||[]){await s.locator('label').filter({hasText:new RegExp('^'+d)}).filter({has:page.locator('option[value=hard]')}).locator('select').selectOption(v);await s.getByLabel(new RegExp('^(Combat minutes|Minutes) on '+d)).selectOption(String(m));}
  if(a.thisWeek)await s.getByRole('button',{name:/^THIS WEEK/}).click();
  await b('PREVIEW MY PLAN').click();const preview=region(page,'Your training preview');await preview.waitFor();
  if(await s.getByLabel('Health question 1').count()){for(let i=1;i<=5;i++)await s.getByLabel('Health question '+i).selectOption('no');await b('SAVE PRIVATE HEALTH CHECK').click();}
@@ -64,7 +67,7 @@ async function train(p,{kg=20,miss=0,stopAfter=null}={}){
  let r=rec();const total=r.dose.blocks.reduce((n,b)=>n+(b.sets||0),0);let logged=Object.keys(r.sets).length;const target=stopAfter??total-miss;
  for(const b of r.dose.blocks){
   const art=w.locator('article').filter({has:page.getByRole('heading',{name:b.variant||b.library,exact:true})}).first();
-  const openIt=art.getByRole('button',{name:/^(LOG \d+ SETS|LOG .*|OPEN .*|VIEW .*|SHOW DETAILS)$/}).first();
+  const openIt=art.getByRole('button',{name:/^(LOG \d+ SETS?|LOG .*|OPEN .*|VIEW .*|SHOW DETAILS)$/}).first();
   if(!(await art.getByRole('button',{name:'HIDE DETAILS'}).count()))await openIt.click();
   if(b.sets)for(let i=0;i<b.sets&&logged<target;i++){
    if(rec().sets[b.id+':'+i])continue;
@@ -115,7 +118,7 @@ await journey('missed set, wrong number put right, day changed, old workout kept
  const d=region(page,'Your flexible training day');await d.getByRole('button',{name:'OPEN WORKOUT'}).click();await d.getByRole('button',{name:'RESUME WORKOUT'}).click();
  // put a wrong number right, then take a set away, and check both are what the phone has saved
  const first=Object.values(ledger(p).sessions)[0].dose.blocks[0],art=region(page,'Adaptive workout').locator('article').filter({has:page.getByRole('heading',{name:first.variant||first.library,exact:true})}).first();
- await art.getByRole('button',{name:/^LOG \d+ SETS$/}).click();const f=art.locator('fieldset').first();await f.locator('input').first().fill('22.5');await f.getByRole('button',{name:'UPDATE LOGGED SET'}).click();await page.waitForTimeout(150);assert.equal(Object.values(ledger(p).sessions)[0].sets[first.id+':0'].weight,22.5);
+ await art.getByRole('button',{name:/^LOG \d+ SETS?$/}).click();const f=art.locator('fieldset').first();await f.locator('input').first().fill('22.5');await f.getByRole('button',{name:'UPDATE LOGGED SET'}).click();await page.waitForTimeout(150);assert.equal(Object.values(ledger(p).sessions)[0].sets[first.id+':0'].weight,22.5);
  await art.locator('fieldset').nth(1).getByRole('button',{name:'UNDO THIS SET'}).click();await page.waitForTimeout(150);assert.equal(Object.values(ledger(p).sessions)[0].sets[first.id+':1'],undefined);
  await d.getByLabel('End early and keep records').selectOption('time');await d.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}).click();await d.getByText(/· stopped/).waitFor();
  const before=structuredClone(Object.values(ledger(p).sessions)[0]);
@@ -126,7 +129,7 @@ await journey('missed set, wrong number put right, day changed, old workout kept
 await journey('a rest started in a workout asks the phone for its alert, and ending the workout cancels it',async({phone,facts})=>{
  const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);
  await more(page,'Settings');await page.getByRole('button',{name:/^Rest clock/}).first().click();const allow=page.getByRole('button',{name:/ALLOW|TURN ON|ENABLE/}).first();if(await allow.count())await allow.click().catch(()=>{});
- await tab(page,'Today');await train(p,{kg:20,stopAfter:1});const one=Object.values(ledger(p).sessions)[0].dose.blocks[0];await region(page,'Adaptive workout').locator('article').filter({has:page.getByRole('heading',{name:one.variant||one.library,exact:true})}).first().getByRole('button',{name:/^LOG \d+ SETS$/}).click();p.asked.length=0;await region(page,'Your flexible training day').getByRole('button',{name:/^START 120S REST$/}).first().click();await page.waitForTimeout(500);await p.shot('rest-clock');
+ await tab(page,'Today');await train(p,{kg:20,stopAfter:1});const one=Object.values(ledger(p).sessions)[0].dose.blocks[0];await region(page,'Adaptive workout').locator('article').filter({has:page.getByRole('heading',{name:one.variant||one.library,exact:true})}).first().getByRole('button',{name:/^LOG \d+ SETS?$/}).click();p.asked.length=0;await region(page,'Your flexible training day').getByRole('button',{name:/^START 120S REST$/}).first().click();await page.waitForTimeout(500);await p.shot('rest-clock');
  const plan=p.asked.find(x=>/schedule/.test(x.method));facts.phoneAsked=p.asked.map(x=>x.method).filter((x,i,a)=>a.indexOf(x)===i);facts.schedule=plan?JSON.stringify(plan.args).slice(0,300):null;assert.ok(plan,'the phone was never asked to sound the end of the rest');
  const end=plan.args.alerts.find(x=>x.kind==='rest-end');assert.ok(end,'no end-of-rest alert');p.asked.length=0;
  const d=region(page,'Your flexible training day');await d.getByLabel('End early and keep records').selectOption('time');await d.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}).click();await d.getByText(/· stopped/).waitFor();await page.waitForTimeout(400);
