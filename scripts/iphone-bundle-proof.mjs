@@ -31,8 +31,9 @@ async function more(page,name){await tab(page,'More');const back=page.getByRole(
 // Age comes before everything else, a backup included. An earlier build goes straight to its welcome page.
 async function pastAge(page,age=30){
  const gate=page.getByTestId('age-gate');await page.getByTestId('welcome').or(gate).or(page.locator('nav')).first().waitFor();
- if(await gate.count()){await gate.getByLabel('Your age').fill(String(age));await gate.getByRole('button',{name:'CONTINUE'}).click();await page.getByTestId('welcome').waitFor();}
+ if(await gate.count()){await gate.getByLabel('Your age').fill(String(age));await gate.getByRole('button',{name:'CONTINUE'}).click();await gate.waitFor({state:'detached'});}
 }
+const b2=(page,n)=>page.getByRole('button',{name:n,exact:true}).waitFor();
 async function firstOpening(page,a){
  const w=page.getByTestId('welcome');await pastAge(page,a.age);
  await w.getByRole('button',{name:'GET STARTED'}).click();
@@ -277,7 +278,7 @@ if(live){
 }
 if(previous)await journey('updating from TestFlight build 4 keeps what was logged in it',async({phone,facts})=>{
  const old=phone({app:previous,disk:oldRecord({booked:false}),name:'build-4'});await old.open();await old.page.waitForTimeout(400);await tab(old.page,'Progress');await old.page.waitForTimeout(200);await old.close();
- const p=phone({disk:old.disk});const was=structuredClone(old.disk);let page=await p.open();await page.waitForTimeout(400);
+ const p=phone({disk:old.disk});const was=structuredClone(old.disk);let page=await p.open();await pastAge(page,35);await page.locator('nav').waitFor();await page.waitForTimeout(400);
  for(const k of ['o8s-log','o8s-done','o8s-maxes','o8s-maxhist','o8s-morning','o8s-notes','o8s-photos','o8s-body'])assert.equal(p.disk[k],was[k],k+' changed on update');
  facts.title=await page.getByTestId('app-title').innerText();assert.doesNotMatch(facts.title,/My plan/);assert.equal(await page.getByTestId('welcome').count(),0);await more(page,'Flexible training');await region(page,'Flexible training setup').waitFor();
 });
@@ -286,6 +287,18 @@ if(testApp)await journey('the separate test app says so on every screen, and the
  for(const t of ['Today','Train','Progress','Food','More']){await tab(page,t);assert.equal(await page.locator('header').getByText(mark).count(),1,t);}await p.shot('marked');
  await more(page,'Settings');await page.getByRole('button',{name:/^App version/}).first().click();facts.version=await page.getByTestId('app-version').innerText();assert.match(facts.version,/^TEST APP/);
  const own=phone({name:'personal'});page=await own.open();assert.equal(await page.getByText('TEST APP').count(),0);await firstOpening(page,novice);await planSetup(page,novice,{guided:true});assert.equal(await page.getByText('TEST APP').count(),0);
+});
+await journey('16: age first, a plan of their own from the first opening, and no way to the adult pages',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await pastAge(page,16);await page.getByTestId('youth-shell').waitFor();assert.equal(await page.locator('nav').count(),0);assert.equal(await page.getByText(/physique|calorie|photo/i).count(),0);await p.shot('youth-first');
+ const b=n=>page.getByRole('button',{name:n,exact:true}),pick=(g,o)=>page.getByRole('group',{name:g,exact:true}).getByRole('button',{name:o,exact:true}).click();
+ await pick('Sport','No club or sport right now');await page.getByLabel('A parent or carer knows').check();for(const g of await page.getByRole('group').all())if(!['Sport',null].includes(await g.getAttribute('aria-label')))await g.getByRole('button',{name:'No',exact:true}).click();await b('NEXT').click();
+ await pick('Fitness check','No check');await b('NEXT').click();await pick('Tuesday extra time','20 min');await pick('Saturday extra time','20 min');await pick('Mornings','No');await pick('Focus','A bit of everything');await b('NEXT').click();
+ await page.getByRole('group',{name:'Space',exact:true}).getByRole('button').first().click();await pick('Safe place to run','Yes');await page.getByLabel('That’s everything').check();await b('NEXT').click();await pick('Keep my own runs','No');await pick('Running','I do this well');await pick('Recent run','No');await b('NEXT').click();
+ for(const g of await page.getByRole('group').all()){const o=g.getByRole('button',{name:'Teach me',exact:true});if(await o.count())await o.click();}await page.getByLabel('Good push-ups').fill('4');await b('SEE MY PLAN').click();
+ assert.equal(await b('USE THIS PLAN').isDisabled(),true);await page.getByText(/specialist hasn’t checked/).waitFor();await p.shot('youth-plan');await page.getByLabel(/has read this plan/).check();await b('USE THIS PLAN').click();await b('CHANGE MY ANSWERS').waitFor();
+ const plan=p.record('o8s-youth-pathway').plan;facts.sessions=plan.weeks.flatMap(w=>w.sessions).length;assert.ok(facts.sessions>=12);assert.ok(plan.weeks.flatMap(w=>w.sessions).every(s=>s.minutes<=20));
+ page=await p.reopen();await b2(page,'CHANGE MY ANSWERS');assert.equal(await page.locator('nav').count(),0);
+ await page.getByRole('button',{name:'I’VE HAD A KNOCK TO THE HEAD'}).click();await page.getByRole('button',{name:'YES, SAVE THE KNOCK'}).click();await page.getByTestId('head-hold').waitFor();page=await p.reopen();await page.getByTestId('head-hold').waitFor();await p.shot('youth-hold');
 });
 await journey('damaged records are never replaced with an empty app',async({phone})=>{
  const p=phone({disk:oldRecord({booked:false})}),was=JSON.stringify(p.disk),call=p.call.bind(p);p.call=(a,b,c)=>{if(b==='readAll')throw Error('Fighter records could not be read.');return call(a,b,c);};

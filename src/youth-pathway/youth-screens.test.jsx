@@ -1,4 +1,5 @@
 import React from 'react';
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
 import { YouthPathway, YouthSetup, youthPathwayOn, UNDER_18_LINE } from './youth-ui.jsx';
@@ -59,6 +60,8 @@ describe('the youth screens', () => {
   it('a missing answer is named, and no plan is shown', () => { render(<YouthSetup age={16} today="2027-01-06" saved={null} onSave={() => {}} />); for (let i = 0; i < 5; i++) press('NEXT'); press('SEE MY PLAN'); expect(screen.getByRole('alert').textContent).toMatch(/sport/i); });
   it('a knock given in the questions is saved with its day once it’s confirmed', async () => { const s = disk(null); render(<YouthPathway age={16} today="2027-01-20" storage={s} />); const q = await screen.findByRole('group', { name: 'Head knock' }); fireEvent.click(within(q).getByRole('button', { name: 'Yes' })); fireEvent.change(screen.getByLabelText('When was it?'), { target: { value: '2027-01-12' } });
     for (let i = 0; i < 5; i++) press('NEXT'); press('SEE MY PLAN'); fireEvent.click(await screen.findByRole('button', { name: 'YES, SAVE THE KNOCK' })); await screen.findByTestId('head-hold'); expect(JSON.parse(s.box[YOUTH_KEY]).holds[0]).toMatchObject({ from: '2027-01-12', clearedOn: null }); });
+  it('a plan can’t be used until it’s been read, and it says a specialist hasn’t checked it', async () => { const saved = vi.fn(); render(<YouthSetup age={16} today="2027-01-06" saved={{ ...record().answers }} onSave={saved} />); [...document.querySelectorAll('[role=group]')].forEach((g) => { const no = within(g).queryByRole('button', { name: 'No' }); if (no) fireEvent.click(no); }); for (let i = 0; i < 5; i++) press('NEXT'); press('SEE MY PLAN');
+    expect(await screen.findByText(/specialist hasn’t checked these plans yet/)).toBeInTheDocument(); expect(screen.getByRole('button', { name: 'USE THIS PLAN' })).toBeDisabled(); fireEvent.click(screen.getByLabelText(/My coach and a parent or carer have read this plan/)); press('USE THIS PLAN'); expect(saved.mock.calls[0][1].agreedOn).toBe('2027-01-06'); });
   it('no sport asks for no coach and no rounds; the check is a choice', () => { render(<YouthSetup age={16} today="2027-01-06" saved={null} onSave={() => {}} />); fireEvent.click(screen.getByRole('button', { name: 'No club or sport right now' })); expect(screen.queryByText(/My coach agrees/)).not.toBeInTheDocument(); press('NEXT'); expect(screen.queryByText('Rounds in your fights')).not.toBeInTheDocument(); fireEvent.click(screen.getByRole('button', { name: '3 × 3 min, 1 min rest' })); expect(screen.getByText(/^11 min in all/)).toBeInTheDocument(); });
 });
 
@@ -83,5 +86,6 @@ describe('who sees it', () => {
   it('an adult whose saved head-injury record can’t be read is stopped before the first page; with none, nothing changes', async () => { vi.stubEnv('MODE', 'native'); vi.stubEnv('VITE_FIGHTER_NATIVE_PROGRAMMES', 'true');
     const open = (extra) => { window.storage = createNativeStorage({ async write() {} }, { 'o8s-migrated': 'true', 'o8s-settings': JSON.stringify({ welcome: true, ageGiven: 30, sound: false }), ...extra }); render(<App />); };
     open({ [YOUTH_KEY]: '{broken' }); expect((await screen.findByTestId('kept-hold')).textContent).toMatch(/can’t be read/); expect(screen.queryByTestId('welcome')).not.toBeInTheDocument(); cleanup(); open({}); await screen.findByTestId('welcome'); expect(screen.queryByTestId('kept-hold')).not.toBeInTheDocument(); });
+  it('it’s on in the iPhone app’s own settings, and never in the web app', () => { const env = readFileSync('.env.native', 'utf8'); expect(env).toMatch(/^VITE_FIGHTER_YOUTH_PATHWAY=true$/m); expect(youthPathwayOn({ MODE: 'production', DEV: false, VITE_FIGHTER_YOUTH_PATHWAY: 'true' })).toBe(false); });
   it('an adult sees what they always did', async () => { await app(30, true); await waitFor(() => expect(document.querySelector('[data-day-shortcut]')).not.toBe(null)); expect(screen.queryByText(UNDER_18_LINE)).not.toBeInTheDocument(); });
 });

@@ -5346,9 +5346,13 @@ export default function App() {
     if(d.adaptiveLedger&&typeof window.storage?.setMany!=="function")throw Error("Adaptive backup needs atomic native restore");
     if(wipe&&!T.beginWipe())return;
     const writes=[];const write=(setter,value)=>writes.push([setter,value]);
+    /* The age already given isn't asked for twice when the backup has none. A backup from the other side of 18 asks again before
+       anything opens. */
+    const theirs=[(d.st||{}).athleteProfile?.age,(d.st||{}).ageGiven].find(Number.isInteger)??null;
+    const ages=import.meta.env.MODE!=="native"||wipe||knownAge===null?{}:theirs===null?{ageGiven:knownAge}:(theirs<18)!==(knownAge<18)?{ageGiven:knownAge,askAge:true}:{};
     /* a head check still open on this phone stays open, whatever is wiped or loaded over it */
     const heads=import.meta.env.MODE==="native"?openHeads(st,dayIso,planHeadHold):{};
-    write(setSt, timerSoundPreferences(Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true },wipe?{welcome:true}:{},Object.keys(heads).length?{head:carryHeads(heads,(d.st||{}).head)}:{}),import.meta.env.MODE==="native"));
+    write(setSt, timerSoundPreferences(Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true },wipe?{welcome:true}:{},Object.keys(heads).length?{head:carryHeads(heads,(d.st||{}).head)}:{},ages),import.meta.env.MODE==="native"));
     const done12 = d.st && d.st.v12 ? (d.done || {}) : migrateDone(d.done || {});
     write(setDone, d.st && d.st.v16 ? done12 : boxJumpsDone(done12)); write(setLog, d.log || {}); write(setMaxes, d.maxes || {}); write(setMaxHist, d.maxHist || []); write(setBody, d.body || []);
     write(setReadyMap, d.readyMap || {}); write(setSparMap, d.sparMap || {}); write(setSwapMap, d.swapMap || {}); write(setBoxMap, d.boxMap || {}); write(setNotes, d.notes || {});
