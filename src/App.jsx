@@ -61,6 +61,8 @@ import {NativeSensorSettings,NativeSensorProgress,nativeSensorsAvailable,replace
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
 import {NativeVoiceSettings} from "./native-voice-settings.jsx";
+import {LiftTempoContext,LiftTempoControls} from "./lift-tempo-ui.jsx";
+import {cancelActiveLiftTempo,liftTempoActive} from "./lift-tempo.js";
 import {workoutSpeechAllowed} from "./sprint-voice-preview.js";
 import { NativePrivacyPanel } from "./native-privacy.jsx";
 import { WorkoutSummary } from "./summary-ui.jsx";
@@ -1627,7 +1629,7 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle,
     }, 200);
     return () => clearInterval(id);
   }, [t && t.run, t && t.i, t && t.steps, recover, cueNow, say, cueEnabled, lock]);
-  const start = useCallback((preset) => { if(wipeRef.current)return; const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
+  const start = useCallback((preset) => { if(wipeRef.current)return; cancelActiveLiftTempo(); const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
     setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, restOwner: preset.restOwner || null, restGroup: preset.restGroup || null, kind: preset.kind, done: false, soundTest:!!preset.soundTest }); setOpen(preset.kind !== "rest"); if(sound||preset.soundTest)play(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
     if (st.length > 1) say(st[0].l,"start-end");else if(preset.kind==="rest"&&!preset.soundTest&&import.meta.env.MODE==="native")say("rest","start-end"); }, [sound, say]);
   const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
@@ -1659,7 +1661,7 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle,
   /* the NO SOUND strip touched: the touch has given the sound back (sound.js, wake), so a tick says it's back; a rest already over goes */
   const unmute = useCallback(() => { const cur = tRef.current; muteRef.current = 0; cueNow("tick");
     if (!cur) return; if (cur.done && cur.kind === "rest") { setT(null); setOpen(false); } else setT(Object.assign({}, cur, { mute: false, missed: false })); }, [cueNow]);
-  return { t, open, setOpen, start, toggle, skip, reset, close, cancelRestFor, updateRestNext, unmute, extendRest, beginWipe, finishWipe };
+  return { t, open, setOpen, start, toggle, skip, reset, close, cancelRestFor, updateRestNext, unmute, extendRest, beginWipe, finishWipe, nativeTimerReady };
 }
 
 /* ================================================================
@@ -2413,7 +2415,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       setE(id,Object.assign({},cur,{sets:next},tag)); };
     const restLabelFor=i=>i==null||i<0?"Exercise complete":"Next: Set "+(i+1)+" of "+so.n+" · "+label(i);
     const restOwnerFor = i => dkey + "|" + card.key + "|" + id + "|" + i;
-    const tap = (i) => { const r = rows[i] || {};
+    const tap = (i) => { cancelActiveLiftTempo(); const r = rows[i] || {};
       if (r.ok) { put(i, { ok: false }); if(fighterCard)cancelRestFor?.(restOwnerFor(i)); return; }
       const d = { ok: true, r: r.r != null && r.r !== "" ? r.r : repNum, ...(fighterCard ? { loggedAt: Date.now() } : {}) };
       if (md !== "bw") { d.w = r.w != null && r.w !== "" ? rowW(r) : defW(i); if (dayLoad < 1 || r.ws != null) d.ws = typedAt.ws; }
@@ -2540,6 +2542,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
           </div></details>) : null}
         {boxOn ? null : lightNote}
         {bestLine && !fighterCard ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
+        {it.k==="wr"&&!sec&&unit!==" m"&&nextI>=0&&slot&&live&&["G","Y"].includes(ready)&&!card.stopped?<LiftTempoControls key={dkey+"|"+id+"|"+nextI} allowed reps={so.reps} prescription={v(it.s,rx)} cue={v(it.cue,rx)} unilateral={/each (?:side|leg|arm)|\/side/i.test(String(v(it.s,rx)||"")+" "+String(so.reps||""))}/>:null}
         <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={fighterCard?null:adjust} editRow={fighterCard?editRow:null} bulkEdit={fighterCard&&nextI>=0?putPending:null} bulkWeight={md!=="bw"} bulkUnit={sec?"Seconds":unit===" m"?"Metres":"Reps"} nextPending={nextI} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
         {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
           {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={()=>startRest(restLabelFor(nextI))} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 118px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> START REST · {mmss(restSecs)}</button>:null}
@@ -4491,7 +4494,8 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </SetCard>
 
         {import.meta.env.MODE==="native" && category==="voice"?<SetCard id="voice" title="Coaching voice">
-          <Toggle on={st.spokenCues===true} set={()=>upd({spokenCues:st.spokenCues!==true})} n="Spoken instructions" s="Turn all workout speech on or off independently of the boxing sounds."/><Toggle on={st.spokenStartFinish!==false} set={()=>upd({spokenStartFinish:st.spokenStartFinish===false})} n="Start and finish prompts" s="Say workout clock starts, rests and finishes when spoken instructions are on."/><Toggle on={st.spokenPhaseCalls!==false} set={()=>upd({spokenPhaseCalls:st.spokenPhaseCalls===false})} n="Round and phase calls" s="Say transitions in multi-part timers when spoken instructions are on. The tempo and distance previews do not drive actual workouts yet."/>
+          <Toggle on={st.spokenCues===true} set={()=>upd({spokenCues:st.spokenCues!==true})} n="Spoken instructions" s="Turn all workout speech on or off independently of the boxing sounds."/><Toggle on={st.spokenStartFinish!==false} set={()=>upd({spokenStartFinish:st.spokenStartFinish===false})} n="Start and finish prompts" s="Say workout clock starts, rests and finishes when spoken instructions are on."/><Toggle on={st.spokenPhaseCalls!==false} set={()=>upd({spokenPhaseCalls:st.spokenPhaseCalls===false})} n="Round and phase calls" s="Say transitions in multi-part timers when spoken instructions are on. Distance previews do not measure live movement."/>
+          <Toggle on={st.spokenLiftTempo===true} set={()=>upd({spokenLiftTempo:st.spokenLiftTempo!==true})} n="Live lift tempo coaching" s="Optional foreground-only voice guide on prescribed timed lifts. Spoken instructions must also be on. Untimed phases wait for your safe confirmation. Never detects reps or logs training."/>
           <NativeVoiceSettings st={st} upd={upd} blocked={voicePreviewBlocked}/>
         </SetCard>:null}
 
@@ -4833,7 +4837,7 @@ export default function App() {
   /* a newer copy of the app waits while a clock is running: a reload would lose it */
   const busyRef = useRef(false);
   busyRef.current = !!((T.t && !T.t.done) || (K.t && !K.t.done));
-  useEffect(() => { whileBusy(() => busyRef.current); return () => whileBusy(null); }, []);
+  useEffect(() => { whileBusy(() => busyRef.current||liftTempoActive()); return () => whileBusy(null); }, []);
   const setImDay = mk(setImDayRaw, IM_KEYS.day), setImSit = mk(setImSitRaw, IM_KEYS.sit);
   const setImHard = mk(setImHardRaw, IM_KEYS.hard), setImWk = mk(setImWkRaw, IM_KEYS.wk);
 
@@ -5599,6 +5603,7 @@ export default function App() {
   const tabFont = (size) => { const w = typeof window === "undefined" ? 0 : window.innerWidth; return w ? Math.max(14 / zoom, Math.min(size, (w / zoom / 5 - 4) / 4.4)) : size; };
 
   return (
+    <LiftTempoContext.Provider value={{enabled:import.meta.env.MODE==="native"&&st.spokenCues===true&&st.spokenLiftTempo===true,blocked:!T.nativeTimerReady||!!(T.t&&!T.t.done)||!!(K.t&&!K.t.done),voice:st.spokenVoice,style:st.spokenStyle,loud:st.soundMode==="loud"}}>
     <div className="o8-root" style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
       <style>{FONTS + ACT_CSS + (adaptiveFlag ? PLAN_CSS : "")}</style>
       <span ref={probeRef} className="o8-probe" aria-hidden="true">A</span>
@@ -5800,5 +5805,5 @@ export default function App() {
         </div>
       </nav>
       <Toasts /><SaveWarning />
-    </div>);
+    </div></LiftTempoContext.Provider>);
 }
