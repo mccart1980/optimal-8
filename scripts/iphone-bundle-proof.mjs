@@ -28,10 +28,13 @@ const region=(page,n)=>page.getByRole('region',{name:n});
 // The older Today can open on a single step. This is the person's own way back to the day.
 async function leaveStep(page){await page.waitForTimeout(400);const b=page.locator('button').filter({hasText:/^\s*DAY\s*$/});if(await b.count())await b.first().click();await page.locator('nav').waitFor();}
 async function more(page,name){await tab(page,'More');const back=page.getByRole('button',{name:'Back to More'});if(await back.count())await back.click();await page.getByTestId('more-menu').getByRole('button',{name:new RegExp('^'+name)}).click();}
+// Age comes before everything else, a backup included. An earlier build goes straight to its welcome page.
+async function pastAge(page,age=30){
+ const gate=page.getByTestId('age-gate');await page.getByTestId('welcome').or(gate).or(page.locator('nav')).first().waitFor();
+ if(await gate.count()){await gate.getByLabel('Your age').fill(String(age));await gate.getByRole('button',{name:'CONTINUE'}).click();await page.getByTestId('welcome').waitFor();}
+}
 async function firstOpening(page,a){
- // Age comes before everything else. An earlier build goes straight to its welcome page.
- const w=page.getByTestId('welcome'),gate=page.getByTestId('age-gate');await w.or(gate).first().waitFor();
- if(await gate.count()){await gate.getByLabel('Your age').fill(String(a.age));await gate.getByRole('button',{name:'CONTINUE'}).click();}
+ const w=page.getByTestId('welcome');await pastAge(page,a.age);
  await w.getByRole('button',{name:'GET STARTED'}).click();
  await page.getByLabel('Age (years)').fill(String(a.age));await w.getByRole('button',{name:a.sport,exact:true}).click();await w.getByRole('button',{name:a.level,exact:true}).click();await w.getByRole('button',{name:'CONTINUE',exact:true}).click();
  await w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}).click();
@@ -168,6 +171,7 @@ async function backupFromLiveApp(o,shots){
  const text=fs.readFileSync(await file.path(),'utf8');if(shots)await page.screenshot({path:path.join(OUT,'live-backup.png')});await c.close();return text;
 }
 async function load(page,text,name='fighter-backup.json'){
+ await pastAge(page);
  if(await page.getByTestId('welcome').count())await page.getByTestId('welcome-file').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(text)});
  else{await more(page,'Settings');await page.getByRole('button',{name:/^Backup/}).first().click();const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'IMPORT FROM FILE',exact:true}).click()]);await chooser.setFiles({name,mimeType:'application/json',buffer:Buffer.from(text)});}
 }
@@ -278,7 +282,7 @@ if(previous)await journey('updating from TestFlight build 4 keeps what was logge
  facts.title=await page.getByTestId('app-title').innerText();assert.doesNotMatch(facts.title,/My plan/);assert.equal(await page.getByTestId('welcome').count(),0);await more(page,'Flexible training');await region(page,'Flexible training setup').waitFor();
 });
 if(testApp)await journey('the separate test app says so on every screen, and the personal app never does',async({phone,facts})=>{
- const mark='TEST APP · made-up records only',p=phone({app:testApp,name:'test-app'});let page=await p.open();await page.getByTestId('welcome').getByText(mark).waitFor();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
+ const mark='TEST APP · made-up records only',p=phone({app:testApp,name:'test-app'});let page=await p.open();await page.getByTestId('welcome').or(page.getByTestId('age-gate')).first().getByText(mark).waitFor();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
  for(const t of ['Today','Train','Progress','Food','More']){await tab(page,t);assert.equal(await page.locator('header').getByText(mark).count(),1,t);}await p.shot('marked');
  await more(page,'Settings');await page.getByRole('button',{name:/^App version/}).first().click();facts.version=await page.getByTestId('app-version').innerText();assert.match(facts.version,/^TEST APP/);
  const own=phone({name:'personal'});page=await own.open();assert.equal(await page.getByText('TEST APP').count(),0);await firstOpening(page,novice);await planSetup(page,novice,{guided:true});assert.equal(await page.getByText('TEST APP').count(),0);
