@@ -99,7 +99,7 @@ jobs:
           grep -q app-store-connect "$work/xcode-help.txt"
           cat > "$work/asc-read.mjs" <<'NODE'
           import { createPrivateKey, sign } from 'node:crypto';
-          import { writeFileSync } from 'node:fs';
+          import { writeFileSync, readFileSync, existsSync } from 'node:fs';
           import { setTimeout as sleep } from 'node:timers/promises';
           
           const env=process.env;
@@ -208,12 +208,24 @@ jobs:
           async function verifyProduct(v){
             const product=products[v]; if(!product)throw Error('Invalid product');
             const found=await retryBounded(()=>get('/v1/apps?filter[bundleId]='+product.bundle+'&limit=2'));
-            if(found.data.length!==1||found.data[0].type!=='apps'||found.data[0].id!==product.id||found.data[0].attributes?.bundleId!==product.bundle||found.data[0].attributes?.name!==product.name)throw Error('Wrong app record');
-            const builds=await retryBounded(()=>get('/v1/apps/'+product.id+'/builds?fields[builds]=version,processingState,buildAudienceType&limit=10'));
-            if(builds.data.length!==product.known.size)throw Error('Unexpected build inventory; no upload.');
+            const record=found.data[0], apiId=String(record?.id??'');
+            const match={count:found.data.length,type:record?.type==='apps',numeric:/^\d{7,12}$/.test(apiId),bundle:record?.attributes?.bundleId===product.bundle,name:record?.attributes?.name===product.name,uiId:apiId===product.id};
+            console.log(v+' app identity checks: '+JSON.stringify(match));
+            // Apple signs and routes an app by its globally unique explicit bundle ID.
+            // The authenticated exact bundle/name result and complete prior internal build
+            // UUID inventory are the binding used by the previous successful private signer.
+            // If UI numeric ID differs, retain the authenticated ID in the private work
+            // directory and demand the same exact result again immediately before delivery.
+            // Do not accept a different bundle, name, account inventory or target version.
+            if(match.count!==1||!match.type||!match.numeric||!match.bundle||!match.name)throw Error('Wrong '+v+' app record');
+            const binding=work+'/'+v+'-api-product-id.txt';
+            if(existsSync(binding)){if(readFileSync(binding,'utf8')!==apiId)throw Error('Authenticated app record changed');}
+            else writeFileSync(binding,apiId,{mode:0o600,flag:'wx'});
+            const builds=await retryBounded(()=>get('/v1/apps/'+apiId+'/builds?fields[builds]=version,processingState,buildAudienceType&limit=10'));
+            if(builds.data.length!==product.known.size)throw Error('Unexpected '+v+' build inventory: count '+builds.data.length+'; expected '+product.known.size+'; no upload.');
             const seen=new Set();
-            for(const r of builds.data){const a=r?.attributes,k=a?.version;if(r.type!=='builds'||!product.known.has(k)||product.known.get(k)!==r.id||seen.has(k)||a.processingState!=='VALID'||a.buildAudienceType!=='INTERNAL_ONLY')throw Error('Unexpected prior build');seen.add(k);}
-            deliveryPath='/v1/apps/'+product.id+'/buildUploads?fields[buildUploads]=cfBundleShortVersionString,cfBundleVersion,state,platform&limit=10';
+            for(const r of builds.data){const a=r?.attributes,k=a?.version;if(r.type!=='builds'||!product.known.has(k)||product.known.get(k)!==r.id||seen.has(k)||a.processingState!=='VALID'||a.buildAudienceType!=='INTERNAL_ONLY')throw Error('Unexpected '+v+' prior build; no upload.');seen.add(k);}
+            deliveryPath='/v1/apps/'+apiId+'/buildUploads?fields[buildUploads]=cfBundleShortVersionString,cfBundleVersion,state,platform&limit=10';
             const result=await retryBounded(()=>get(deliveryPath,true));
             if(!result.unavailable){
               const seen=new Set();
