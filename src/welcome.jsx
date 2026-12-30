@@ -124,7 +124,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
             {msg ? <Note c={C.oxide} s={{ textAlign: "center" }}>{msg}</Note> : null}
           </div>) : null}
 
-        {native && step === 1 ? <AthleteIdentityEditor value={st.athleteProfile} setup onSave={athleteProfile=>{upd({athleteProfile});next()}}/> : null}
+        {native && step === 1 ? <AthleteIdentityEditor value={st.athleteProfile||(Number.isInteger(st.ageGiven)?{age:st.ageGiven}:undefined)} setup onSave={athleteProfile=>{upd({athleteProfile});next()}}/> : null}
         {step === (native?2:1) ? (
           <div key="s1" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <H>{native?"Your goal and programme":"What do you want to run?"}</H>

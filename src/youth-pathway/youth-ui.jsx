@@ -50,7 +50,7 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
   const head = useRef(null), first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; return; } head.current?.focus?.({ preventScroll: true }); if (typeof window !== 'undefined') window.scrollTo?.(0, 0); }, [step, plan]);
   const preview = () => { const r = makePlan({ ...a, screenedOn: undefined }, start, today, record); if (r.plan) { setPlan(r.plan); setSay(''); } else setSay(r.stops.map((s) => s.text).join('\n')); };
-  const tryPreview = () => { try { cleanIntake(a); preview(); } catch (e) { setSay(e.message); } };
+  const tryPreview = () => { if (!sport) return setSay('Say what your sport is on the first page, or that you have none right now.'); try { cleanIntake(a); preview(); } catch (e) { setSay(e.message); } };
   // Answers saved before the sport was asked are a fighter's with a coach.
   const sport = a.sport ?? (saved ? 'combat' : null), coach = a.coach ?? (saved ? 'yes' : null), word = SPORT_WORD[sport] || 'sport', c = a.check, own = WEEKDAYS.some((d) => a.ownRuns?.[d] > 0);
   const pickSport = (v) => put({ sport: v, ...(v === 'none' ? { coach: 'no', combat: noDays(), schedule: 'fixed' } : { coach: v === 'combat' ? 'yes' : coach === 'no' && sport === 'none' ? null : coach }), ...(v !== 'combat' ? { fight: { ...a.fight, rounds: null, roundSeconds: null, restSeconds: null } } : {}) });
