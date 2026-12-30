@@ -342,7 +342,7 @@ What each area needs, and where it's trained. **Block** is the gym morning, **A*
 | Tuesday | **Crawl and crab, then the shoulders** · 8 min | The shoulder pushes and the hip pair at home, then primal practice and RANGE · 50 min |
 | Wednesday | **Crawl, crab and squat** · 9 min | The calf and knee pushes, then **PRIMAL FLOW A** · 47 min |
 | Thursday | **Crawl, squat and sprint prep** · 12 min | The ankle pushes, then primal practice and RANGE · 46 min |
-| Friday | — | The forearm pushes, then primal practice and RANGE · 50 min |
+| Friday | — | The forearm pushes, then primal practice and RANGE · 50 min; from 1 January 2027, primal practice and RANGE · 36 min |
 | Saturday | **Crawl and crab, then the shoulders** · 8 min | Primal practice, then RANGE · 36 min |
 | Sunday | **Crawl, crab and the whole body** · 10 min | **PRIMAL FLOW B** · 31 min |
 

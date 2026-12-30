@@ -86,7 +86,8 @@ export const GYM_TENDON_DAYS = {
   trans: { leg: ["mon", "thu", "sat"], ankle: [], shoulder: [], forearm: [], hip: [] },
 };
 GYM_TENDON_DAYS.camp = GYM_TENDON_DAYS.prep;
-export const homePushAreas = (prog, day) => ((HOME_PUSH_DAYS[prog] || {})[day] || []);
+/* from Monday 28 December Friday's forearm pushes are out of Strength, Power and Physique (spp.js, TRIM_SINCE) */
+export const homePushAreas = (prog, day, rx) => ((HOME_PUSH_DAYS[prog] || {})[day] || []).filter((a) => !(prog === "spp" && day === "fri" && a === "forearm" && rx && rx.trim));
 /* how hard, on the card: the first two weeks at 8 out of 10; a red day at
    half effort; the transition at 7 out of 10; that area at 3 or more on
    Sunday's check, 7 out of 10 */
@@ -132,7 +133,8 @@ const number = (n, id, each, instead) => ({ n, s: "5 sets each " + each + " · 2
 
 /* A heaviest-five test is for a good day: never on a red morning, never in a week that area is sore. The usual sets run in
    its place, at the effort that day already sets. (guardOn: weeks from GUARD_SINCE, guard.js.) */
-export const testOn = (rx, o, sore) => !(rx.guardOn && ((o && o.red) || sore));
+/* and none in the first week back after time off: the usual sets */
+export const testOn = (rx, o, sore) => !(rx.guardOn && ((o && o.red) || sore || rx.comeback));
 /* a block and its red-morning twin */
 const twin = (make, o) => { const B = make(o || {}); if (!(o && o.red)) B.red = make(Object.assign({}, o, { red: 1 })); return B; };
 const base = (o, extra) => Object.assign({ since: SYSTEM_SINCE, hide: (rx) => !sysOn(rx) || (o.hide ? !!o.hide(rx) : false) }, extra);

@@ -22,11 +22,11 @@ describe("the parts of a session (brief 61)", () => {
     const left = [...new Set(ALL.filter((x) => partOf(card(x)) === "more").map((x) => x.kind + " | " + x.n))];
     expect(left).toEqual([]);
   });
-  it("Monday of week 7, Strength, Power and Physique: the warm-up, the power, the knees and calves, the strength, the feet and ankles, then the pairs", () => {
+  it("Monday of week 7, Strength, Power and Physique: the warm-up, the power, the strength, the knees and calves, the feet and ankles, then the pairs", () => {
     const mon = ALL.filter((x) => x.program === "spp" && x.set === "spp" && x.week === 7 && x.day === "mon");
     const day = mon.filter((x, i) => mon.findIndex((y) => y.i === x.i) === i).sort((a, b) => a.i - b.i);
-    expect(sectionsOf(day.map(card)).map((s) => s.label)).toEqual(["WARM-UP", "POWER", "TENDONS · KNEES AND CALVES", "STRENGTH", "TENDONS · FEET AND ANKLES", "BACK TO BACK", "TRUNK"]);
-    expect(sectionsOf(day.map(card)).map((s) => s.items.length)).toEqual([1, 1, 2, 3, 3, 1, 1]);
+    expect(sectionsOf(day.map(card)).map((s) => s.label)).toEqual(["WARM-UP", "POWER", "STRENGTH", "TENDONS · KNEES AND CALVES", "TENDONS · FEET AND ANKLES", "BACK TO BACK", "TRUNK"]);
+    expect(sectionsOf(day.map(card)).map((s) => s.items.length)).toEqual([1, 1, 3, 2, 3, 1, 1]);
     const m = dayMuscles(day.map(card));
     expect(m.main).toEqual(expect.arrayContaining(["quads", "glutes", "hamstrings", "calves", "abs", "obliques", "shins"]));
     expect(m.main.indexOf("chest")).toBe(-1);

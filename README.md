@@ -352,9 +352,12 @@ two fastest reps and answers:
 - **TAKE 5% OFF** — more than 0.05 slower. One slow reading is enough: the
   remaining sets are recalculated and the new weight is on them.
 - **STAY**, fast — more than 0.05 faster, today's load stays.
-- **ADD 2.5%** — more than 0.05 faster *and* the same lift was more than 0.05
-  fast at its previous session too. The remaining sets go up, and one tap puts
-  2.5% on the working max from then on.
+  A watch or phone reading never adds weight.
+- **ADD 2.5%** — only with a sensor fixed to the bar (set in the profile): more
+  than 0.05 faster *and* more than 0.05 fast at the lift's previous session,
+  both at the weight asked for, inside the loads a dated profile measured, with
+  the working max within 5% of the one it was drawn from. One tap puts 2.5% on
+  the working max from then on.
 
 The row carries the stop threshold with it: 20% slower than the set's first rep
 on strength sets, 10% on fast and contrast sets. The rep count is a ceiling.

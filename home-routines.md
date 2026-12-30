@@ -730,7 +730,7 @@ Sit on the chair, one foot flat, the heel of the other foot resting on top of it
 
 ## THE HOME PUSHES — FOREARM · one evening a week · about 14 minutes · Optimal Fighter · Move
 
-The elbow's, the wrist's and the hand's third tendon session of the week, at home, between the gym's two: Friday evening in Strength, Power and Physique, Saturday evening in Prep, the camp and the transition (at 7 out of 10 there). Nothing needed but your hands: in every push one hand pushes while the other holds it still, so both forearms work at once. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes one way, four the other: that's a set, and each way rests while the other works. Five sets.
+The elbow's, the wrist's and the hand's third tendon session of the week, at home, between the gym's two: Saturday evening in Prep, the camp and the transition (at 7 out of 10 there), and Friday evening in Strength, Power and Physique until 25 December 2026. From then the gym's two are enough there. Nothing needed but your hands: in every push one hand pushes while the other holds it still, so both forearms work at once. Every push: ease in over a second, push for 3 seconds as hard as the card says, breathing out, then relax for 3. Four pushes one way, four the other: that's a set, and each way rests while the other works. Five sets.
 
 **1 · WRIST PUSHES** · REPS 5 × 4 EACH WAY
 Elbows bent, one hand in a fist in front of your stomach, palm down, wrist straight; the palm of the other hand on the back of the fist. Push the fist up into the palm, as if bending the wrist back, while the top hand presses down just as hard. Four pushes, then swap the hands over.

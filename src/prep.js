@@ -5,6 +5,7 @@ import { SLED_FIELDS, roundFields, SETTLE_FIELDS, PACE_FIELDS, HONEST_FIELDS, LI
 import { MON_WU, dipsAndRows, armsCircuit, shouldersCircuit, theBrace, carryBlock, circuitSecs } from "./circuits.js";
 import { lmPush, SPLEEFT_FAST, ARMS_THIRD, BIKE_THIRD, ROUNDS_LIB, ERG_ROUNDS_LIB, T20_LIB } from "./audit.js";
 import { primalOn } from "./primal.js";
+import { restartWhy, pfWhy } from "./guard.js";
 
 /* ================================================================
    OPTIMAL FIGHTER · PREP — as data
@@ -528,7 +529,7 @@ export const PS = {
     { L: "G", n: "Nordic Curls", m: 6, hard: 1, rest: "Rest 2:00", rt: 120, painIf: (rx) => !!rx.nordicPF,
       rxLine: (rx) => rx.nor[0] + " × " + rx.nor[1] + (rx.nordicPF ? " · only if pain-free" : ""),
       items: (rx) => [{ n: "Nordic curl", s: rx.nor[0] + " × " + rx.nor[1] + (rx.nordicPF ? " · only if pain-free" : ""), cue: "Heels anchored, body straight from knees to head, lower forward as slowly as you can, catch yourself with your hands, push back up. Stop the set the moment the lower back rounds.", id: "nordic", k: "wr", sets: rx.nor[0], reps: rx.nor[1] }],
-      w: (rx) => (rx.nordicPF ? "Hamstring at 3 or more on Sunday's check: the Nordics only if they're pain-free." : "Stop the set the moment the lower back rounds."),
+      w: (rx) => (rx.nordicPF ? pfWhy(rx) + "the Nordics only if they're pain-free." : "Stop the set the moment the lower back rounds."),
       why: (rx) => (rx.ramp ? "Easing back in, the Nordics ramp 2 × 3, 2 × 4, 3 × 4, then the calendar's. " : "") + "A hamstring on a Saturday sprint is the second-commonest way a preparation ends. Wednesday, so the soreness is gone before Saturday." },
     { L: "H", n: "Neck — holds only", m: 5, p: "P_NECK",
       items: [{ n: "Four-direction holds", s: "3 × 10 s each direction", cue: "Press your palm hard against your forehead and push your head into it; the head never moves. Then the back of the head, then each side.", id: "p_neck_wed", k: "chk" }],
@@ -626,7 +627,7 @@ export const PS = {
       rest: "Rest 2:00", rt: 120, rxLine: (rx) => rx.js[0] + " × " + rx.js[1] + " · " + jumpOf(rx.jump).box,
       items: (rx) => [{ n: jumpOf(rx.jump).item, s: rx.js[0] + " × " + rx.js[1] + " · " + jumpOf(rx.jump).box, cue: jumpOf(rx.jump).cue, id: "p_react", k: "chk" }],
       w: (rx) => jumpOf(rx.jump).w,
-      why: (rx) => (rx.restart ? "Back under 3 on Sunday's check: the jumps restart one stage down for a week. " : "") + jumpGate(rx) },
+      why: (rx) => restartWhy(rx) + jumpGate(rx) },
     { L: "D", n: (rx) => (boundAngle(rx.d) === "45" ? "Side Bounds — 45°" : "Side Bounds — straight sideways"), m: 6, hard: 1, hide: (rx) => !!rx.testWeek, rest: "Rest 90 s", rt: 90, rxLine: (rx) => rx.bsets + " × 4 per side",
       items: (rx) => [{ n: boundAngle(rx.d) === "45" ? "Side bound — forward-and-across at 45°" : "Side bound — straight sideways", s: rx.bsets + " × 4 per side",
         cue: "Stand on one leg, jump " + (boundAngle(rx.d) === "45" ? "forward-and-across at 45 degrees, the angle you cut a ring off at," : "straight sideways") + " as far as you can, land on the other" + (rx.bound === "cont" ? " and bounce straight back the other way — no stick." : " and stick it dead still for two seconds."), id: "p_bound", k: "chk" }],
@@ -659,7 +660,7 @@ export const PS = {
       painIf: (rx) => !!rx.nordicPF,
       rxLine: (rx) => rdlOf(rx) + " × 6" + (rx.nordicPF ? " · only if pain-free" : ""),
       items: (rx) => [{ n: "Romanian deadlift", s: rdlOf(rx) + " × 6" + (rx.nordicPF ? " · only if pain-free" : ""), cue: "Bar out of the rack at hip height, hands just outside your legs. Knees soft and they stay soft; push your hips back, the bar close to your legs and your back flat, until you feel a strong stretch behind the knees — about mid-shin — then drive your hips forward to stand tall. Start around 60% of your trap bar working max; add 2.5–5 kg a week while every rep moves at the same speed and your back stays flat.", id: "rdl", k: "wr", sets: rdlOf(rx), reps: 6 }],
-      w: (rx) => (rx.nordicPF ? "Hamstring at 3 or more on Sunday's check: the Romanian deadlifts only if they're pain-free." : "A rep your back rounds on ends the set."),
+      w: (rx) => (rx.nordicPF ? pfWhy(rx) + "the Romanian deadlifts only if they're pain-free." : "A rep your back rounds on ends the set."),
       why: "The trap bar is half a squat and the Nordics work the hamstrings at the knee; this is the hips and hamstrings at full stretch — the drive in your back leg, and the back of the legs that sprinting leans on. Last, after the speed and the squat, so it takes nothing from them." },
     /* week 1, Saturday 3 Oct: push-ups, chins, plank, Copenhagen — last, so
        nothing explosive comes after them */

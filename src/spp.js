@@ -7,6 +7,7 @@ import { AUDIT_SINCE, SPLEEFT_FAST, SPLEEFT_ARM } from "./audit.js";
 import { CORE_SINCE, coreItem, kneelItem, KNEEL_WHY } from "./core.js";
 import { sysOn, SYSTEM_SINCE, lowerTendons, ankleThree, shoulderThree, forearmFive } from "./tendons.js";
 import { primalOn } from "./primal.js";
+import { restartWhy, pfWhy } from "./guard.js";
 
 /* ================================================================
    OPTIMAL FIGHTER · STRENGTH, POWER AND PHYSIQUE — as data
@@ -123,6 +124,16 @@ export const SWAP_SINCE = "2026-12-07";
    shrugs and the neck. And the Saturday easy hour runs only in a week
    with fewer than two boxing evenings (sppEasyHour). */
 export const LEAN_SINCE = "2026-12-14";
+/* THE TRIMS he approved on 30 December 2026, for weeks from Monday 28 December:
+   - Friday has no forearm pushes at home: Wednesday and Sunday have them, and Friday has no strength work left in it;
+   - Saturday's hanging leg raise and hip pair, and Sunday's side bend and ball drops, are optional (opt): the day is finished
+     without them. The landmine rotation stays;
+   - Saturday's 4 × 4 can be put off to later the same day (later);
+   - Monday's lower tendons come after the squat and the leg lifts, with the ankle three, not before them;
+   - Thursday has a shorter version (keep, 1 the most important), for a day that's short of time or recovery. */
+export const TRIM_SINCE = "2026-12-28";
+const OPT = (rx) => !!rx.trim;
+const KEEP = (n) => (rx) => (rx.trim ? n : 0);
 export const LEAN_SETS = 3;
 /* a lean week's main lifts: three work sets, and the week's own line says so */
 const LEAN_LINE = /\b(4 × 6|5 × 3|4 × 2)\b/g;
@@ -234,6 +245,8 @@ export const sppVelPhase = (pct) => { const p = Number(pct) || 0; return p < 80 
 const half = (n) => Math.ceil(n / 2);
 /* the week's sets: half, rounded up, in the lighter weeks and test week */
 const hs = (rx, n) => (rx.half ? half(n) : n);
+/* the trap bar jumps: half in the first week back after time off, like everything else in it */
+const tbjSets = (rx) => (rx.testWeek ? 3 : rx.comeback && rx.guardOn ? 2 : 4);
 /* a number by the block the week is written in */
 const by = (rx, o) => (o[rx.acc] != null ? o[rx.acc] : o.size);
 export const sppMainLine = (rx) => (rx.main ? rx.main.sets + " × " + rx.main.reps + " @ " + rx.main.pct + "%" : "");
@@ -457,7 +470,7 @@ const LEG_FIELDS = [{ k: "r", l: "RIGHT LEG (KG)" }, { k: "l", l: "LEFT LEG (KG)
 const PUSH_WHY = "Heavy enough to change a tendon: about a minute of hard pushing for each, three mornings a week, for good. Ease in over a second, breathe out through every push, and never jerk it.";
 export const lowerPushes = (L, o) => { o = o || {};
   const eff = (rx) => pushEffort(rx.tw, { red: o.red, fw: o.fw, trans: o.trans, gate: rx.pushGate });
-  const tn = (rx) => !!o.mon && isMoveTestWeek(rx.mw) && !(rx.guardOn && (o.red || rx.noImpact));
+  const tn = (rx) => !!o.mon && isMoveTestWeek(rx.mw) && !(rx.guardOn && (o.red || rx.noImpact || rx.comeback));
   const B = { L, n: "The Lower Pushes", since: TENDON_SINCE, m: 10, hide: (rx) => !rx.tw || (sysOn(rx) && !o.trans && !o.fw) || (o.hide ? !!o.hide(rx) : false), rest: "Rest while the other leg pushes", rt: 0,
     rxLine: (rx) => "5 × 4 each leg, the legs in turn · " + eff(rx),
     items: (rx) => [{ n: "Achilles pushes", s: "5 × 4 each leg · 3 s on, 3 s off · " + eff(rx), cue: "On the Smith machine, the safety stops just above the bar. One leg, the ball of the foot on a plate, the heel dropped below it, knee straight, the bar across your upper back against the stops. Push the ball of your foot down as if rising onto your toes.", id: "s_achpush", k: "chk" },
@@ -543,14 +556,16 @@ const SPRINT_OFF = (rx) => !!rx.testWeek || !!rx.noFlying;
 
 /* THE CALVES AND THE LEG RAISE, Monday. In MOVE's test weeks the calf raise is the heaviest five; on a red morning, or in a
    week with a sore Achilles or knee, it is the usual sets: a test is for a good day. */
+/* a red morning's calf and tendon sets are at half weight, and say so: the words are what the weight box reads */
+export const HALF_RED = " · half your usual weight, a red morning";
 const calfPair = (red) => { const B = { L: "G", n: (rx) => (rx.tw ? "Towel Calf Raise + Hanging Leg Raise" : "Standing Calf Raise + Hanging Leg Raise"), m: 6, pair: 1,
       rxLine: () => "back to back · 60 s after each pair",
       /* from MOVE week 1, heavier and slower: more load on the Achilles;
          from the tendon work's week 1, on a towel, for the sole of the foot
          too, and in MOVE's test weeks the heaviest five, a tendon number */
-      items: (rx) => [rx.tw && isMoveTestWeek(rx.mw) && !rx.noImpact && !red
+      items: (rx) => [rx.tw && isMoveTestWeek(rx.mw) && !rx.noImpact && !red && !(rx.guardOn && rx.comeback)
         ? { n: "Towel calf raise, heaviest 5", s: "5 sets · 2 warm-ups, then 3 heavy sets of 5 · a tendon number", cue: "In place of today's calf raise sets. On the towel, every rep at the usual tempo: 3 seconds up, 2 at the top, 3 down, 2 at the bottom stretch. Set 1, warm-up: 5 reps at about half the weight you'll start the heavy sets with. Set 2, warm-up: 3 reps at about three-quarters of it. Sets 3, 4 and 5, heavy: 5 reps each, each one straight into a set of the leg raises, as usual. Start the heavy sets at your last test's weight; the first time, a weight you're sure you can lift 5 times. If all 5 reps were full and at the tempo, add the smallest step for the next heavy set; if one wasn't, take one step off. Log the heaviest weight you did 5 full reps with.", id: "s_tn_calf", k: "out", u: "kg", rest: "straight into the leg raise", rt: 0 }
-        : rx.tw ? { n: "Towel calf raise", s: hs(rx, 3) + " × 6–10 · 3 s up, 2 s at the top, 3 s down, 2 s at the bottom", cue: "A rolled towel under your toes, so they're bent up as far as they go at the top. All the way down to a full, pain-free stretch, then all the way up.", id: "s_calf", k: "wr", sets: hs(rx, 3), reps: "6–10", rest: "straight into the leg raise", rt: 0 }
+        : rx.tw ? { n: "Towel calf raise", s: hs(rx, 3) + " × 6–10" + (red ? HALF_RED : "") + " · 3 s up, 2 s at the top, 3 s down, 2 s at the bottom", cue: "A rolled towel under your toes, so they're bent up as far as they go at the top. All the way down to a full, pain-free stretch, then all the way up.", id: "s_calf", k: "wr", sets: hs(rx, 3), reps: "6–10", rest: "straight into the leg raise", rt: 0 }
         : { n: "Standing calf raise", s: hs(rx, 3) + (rx.mw ? " × 6–10 · 3 s up, 3 s down, 2 s at the bottom" : " × 10–15 · 2 s at the bottom"), cue: "All the way down to a full, pain-free stretch, hold two seconds, then all the way up.", id: "s_calf", k: "wr", sets: hs(rx, 3), reps: rx.mw ? "6–10" : "10–15", rest: "straight into the leg raise", rt: 0 },
         { n: "Hanging leg raise", s: hs(rx, 3) + " × 8–12", cue: "Hang from the bar, curl your pelvis up and lift your knees to your chest without swinging, then lower slowly. Straight legs once that gets easy.", id: "hlr", k: "wr", sets: hs(rx, 3), reps: "8–12", rest: "Rest 60 s", rt: 60 }],
       why: "Back to back, a minute after each pair." };
@@ -594,7 +609,7 @@ export const SS = {
       why: "Test week: the broad jump measures what the power work did." },
     lowerPushes("T", { mon: 1 }),
     /* from the tendon system's week 1 (tendons.js): the lower tendons, the knee straight */
-    lowerTendons("TT", { first: 1 }),
+    Object.assign(lowerTendons("TT", { first: 1 }), { goesBefore: (rx) => (rx.trim ? "TA" : null) }),
     { L: "C", n: "Back Squat", m: mainM, star: 1, hard: 1, mainLift: "squat", vel: "squat", hide: (rx) => !!rx.profile,
       rest: (rx) => (legContrast(rx) ? "Rest 90 s · 3 box jumps · rest 2:00" : "Rest 3:00"), rt: (rx) => (legContrast(rx) ? 225 : 180),
       rxLine: (rx) => (rx.testWeek ? "the top triple" : sppMainLine(rx) + (legContrast(rx) ? " · 3 box jumps after each double" : "")),
@@ -801,7 +816,7 @@ export const SS = {
     tl: "Lower power — the sled and jumps, trap bar jumps and the scoop throw, the shoulder three, the trap bar deadlift, Nordics, shrugs and the decline sit-up, then the hip pair",
     intro: "Sled, sprints and jumps while you're fresh, then the trap bar heavy, heavy shrugs on the same bar and a second, lighter squat, then an ab finish. Friday's rest after it.", b: [
     moveA("thu", "S_WU_THU", 10, "10 min · bike, swings, skips, lunges, then the three build-ups"),
-    { L: "B", n: "Heavy Sled Sprint", m: (rx) => (rx.half ? 8 : 12), star: 1, hard: 1, rest: "Rest 2:00", rt: 120,
+    { L: "B", n: "Heavy Sled Sprint", keep: KEEP(1), m: (rx) => (rx.half ? 8 : 12), star: 1, hard: 1, rest: "Rest 2:00", rt: 120,
       rxLine: (rx) => sppSled(rx) + " × 20 m",
       items: (rx) => [{ n: "Heavy sled sprint 20 m", s: sppSled(rx) + " × 20 m @ 40–60% of bodyweight", cue: "Lean in at about 45 degrees and drive the ground backward through the whole foot, 5–7 seconds a run. Faster than that, add weight; slower, take some off.", id: "sled", k: "out", u: "load (kg) · time (s)", fields: SLED_FIELDS, bwp: [40, 60], bwl: "on the sled", runs: 1 }],
       why: "Heavy sled sprints improve the first metres of a sprint and the forward push (Alcaraz, 2018; Morin, 2017)." },
@@ -818,8 +833,8 @@ export const SS = {
       rxLine: (rx) => hs(rx, 4) + " × 3 · " + jumpOf(rx.jump).box,
       items: (rx) => [{ n: jumpOf(rx.jump).item, s: hs(rx, 4) + " × 3 · " + jumpOf(rx.jump).box, cue: jumpOf(rx.jump).cue, id: "s_react", k: "chk" }],
       w: (rx) => jumpOf(rx.jump).w,
-      why: (rx) => (rx.restart ? "Back under 3 on Sunday's check: the jumps restart one stage down for a week. " : "") + jumpGate(rx) },
-    { L: "P", n: "Load-Velocity Profile — Trap Bar", m: 12, star: 1, profile: "tbdl", hide: (rx) => !rx.profile,
+      why: (rx) => restartWhy(rx) + jumpGate(rx) },
+    { L: "P", n: "Load-Velocity Profile — Trap Bar", keep: KEEP(2), m: 12, star: 1, profile: "tbdl", hide: (rx) => !rx.profile,
       rxLine: () => "five loads × 2 reps, then the trap bar jump at four",
       items: [{ n: "Trap bar at five loads", s: FIVE, cue: "Two reps at each load, as fast as the bar will move, the watch recording the mean speed.", id: "s_prof_tb", k: "chk" },
         { n: "Trap bar jump at four loads", s: "10 · 20 · 30 · 40% of the trap bar — two reps each", cue: "Two jumps at each load, the watch recording the mean speed. The load with the highest weight × speed is the one you jump with until the next profile.", id: "s_prof_tj", k: "chk" }],
@@ -829,9 +844,9 @@ export const SS = {
       rxLine: () => "the trap bar jump at four loads · 2 reps each, the watch recording",
       items: [{ n: "Trap bar jump at four loads", s: "10 · 20 · 30 · 40% of the trap bar — two reps each", cue: "Two jumps at each load, the watch recording the mean speed. The load with the highest weight × speed is the one you jump with until the next profile.", id: "s_prof_tj", k: "chk" }],
       why: "Test week redraws the jump's line in its sets' place: the twelve weeks' power as a number, and the right load for the next cycle." },
-    { L: "F", n: "Trap Bar Jump", m: 6, star: 1, hard: 1, spd: (rx) => !!rx.au, spdLine: SPLEEFT_FAST, hide: (rx) => !!rx.profile || (!!rx.au && !!rx.testWeek), rest: "Rest 90 s", rt: 90,
-      rxLine: (rx) => (rx.testWeek ? 3 : 4) + " × 3 @ your profile load",
-      items: (rx) => [{ n: "Trap bar jump", s: (rx.testWeek ? 3 : 4) + " × 3 @ your profile load", cue: "Stand inside the bar, dip and jump as high as you can, land soft with bent knees, reset, go again.", id: "s_tbjump", k: "wr", mk: "tbdl", pct: rx.tjPct, sets: rx.testWeek ? 3 : 4, reps: 3 }],
+    { L: "F", n: "Trap Bar Jump", keep: KEEP(4), m: 6, star: 1, hard: 1, spd: (rx) => !!rx.au, spdLine: SPLEEFT_FAST, hide: (rx) => !!rx.profile || (!!rx.au && !!rx.testWeek), rest: "Rest 90 s", rt: 90,
+      rxLine: (rx) => tbjSets(rx) + " × 3 @ your profile load",
+      items: (rx) => [{ n: "Trap bar jump", s: tbjSets(rx) + " × 3 @ your profile load", cue: "Stand inside the bar, dip and jump as high as you can, land soft with bent knees, reset, go again.", id: "s_tbjump", k: "wr", mk: "tbdl", pct: rx.tjPct, sets: tbjSets(rx), reps: 3 }],
       w: (rx) => (rx.au ? "Every jump as high as you can make it. " + SPLEEFT_FAST : "Every jump as high as you can make it. A jump clearly lower than the first ends the set.") },
     /* MORE ROTATION (core.js), from 23 November: the throws on a third day */
     { L: "SC", n: "Rotational Scoop Throw", since: CORE_SINCE, m: (rx) => (rx.half ? 2 : 4), star: 1, hard: 1, hide: (rx) => !rx.au, rest: "Rest 45 s", rt: 45, rxLine: (rx) => hs(rx, 3) + " × 3 each side",
@@ -841,7 +856,7 @@ export const SS = {
     lowerPushes("T"),
     /* from the tendon system's week 1: the shoulder three in the lower pushes' place */
     shoulderThree("TS", { first: 1 }),
-    { L: "G", n: "Trap Bar Deadlift", m: mainM, star: 1, hard: 1, mainLift: "tbdl", vel: "tbdl", hide: (rx) => !!rx.profile,
+    { L: "G", n: "Trap Bar Deadlift", keep: KEEP(2), m: mainM, star: 1, hard: 1, mainLift: "tbdl", vel: "tbdl", hide: (rx) => !!rx.profile,
       rest: (rx) => (legContrast(rx) ? "Rest 90 s · 3 broad jumps · rest 2:00" : "Rest 3:00"), rt: (rx) => (legContrast(rx) ? 225 : 180),
       rxLine: (rx) => (rx.testWeek ? "the top triple" : sppMainLine(rx) + (legContrast(rx) ? " · 3 broad jumps after each double" : "")),
       items: (rx) => (rx.testWeek ? [topItem("Trap bar deadlift", "tbdl", "s_tbdl_top")]
@@ -858,10 +873,10 @@ export const SS = {
       items: (rx) => { const q = sppPsq(rx);
         return [{ n: "Pause squat", s: q.sets + " × " + q.reps + " · 2-second pause @ " + q.pct + "%", cue: "Monday's squat with a dead stop at the bottom for two seconds, staying tight, then up as fast as the bar will move. Pins set.", id: "pausesq", k: "wr", mk: "squat", pct: q.pct, sets: q.sets, reps: q.reps }]; },
       why: "The week's second squat, a percentage of your squat working max." },
-    { L: "I", n: "Nordic Curls", m: 6, hard: 1, rest: "Rest 90 s", rt: 90, painIf: (rx) => !!rx.nordicPF,
+    { L: "I", n: "Nordic Curls", keep: KEEP(3), m: 6, hard: 1, rest: "Rest 90 s", rt: 90, painIf: (rx) => !!rx.nordicPF,
       rxLine: (rx) => hs(rx, 3) + " × 4–6" + (rx.nordicPF ? " · only if pain-free" : ""),
       items: (rx) => [{ n: "Nordic curl", s: hs(rx, 3) + " × 4–6" + (rx.nordicPF ? " · only if pain-free" : ""), cue: "Kneel with your heels anchored under a pad. Keep your body straight from knees to head and lower yourself forward as slowly as you can, catch yourself with your hands, and push back up.", id: "nordic", k: "wr", sets: hs(rx, 3), reps: "4–6" }],
-      w: (rx) => (rx.nordicPF ? "Hamstring at 3 or more on Sunday's check: the Nordics only if they're pain-free." : "Stop the set the moment the lower back rounds.") },
+      w: (rx) => (rx.nordicPF ? pfWhy(rx) + "the Nordics only if they're pain-free." : "Stop the set the moment the lower back rounds.") },
     /* from 14 December (THE ABS, MOVED UP): the trap bar shrug and the
        decline sit-up back to back, after the Nordics, in front of the hip
        pair, which closes the session as it was built to */
@@ -968,7 +983,7 @@ export const SS = {
     /* THE CUTS, from 14 December: the hanging leg raise on its own, the
        lateral raise out; the landmine rotation goes in front of it, the
        hip pair after it */
-    { L: "LR", n: "Hanging Leg Raise", since: LEAN_SINCE, m: (rx) => (rx.half ? 2 : 4), hide: (rx) => !rx.lean, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 8–12",
+    { L: "LR", n: "Hanging Leg Raise", opt: OPT, since: LEAN_SINCE, m: (rx) => (rx.half ? 2 : 4), hide: (rx) => !rx.lean, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 8–12",
       items: (rx) => [coreItem("hlr", "Hanging leg raise", hs(rx, 3), "8–12", "hlr", "Rest 60 s", 60)],
       why: "Monday's leg raise again: the abs' second heavy dose of the week, after the landmine rotation, before the hip pair." },
     /* THE ABS: the side plank, then rotation under load, turned from the
@@ -982,7 +997,7 @@ export const SS = {
       rxLine: (rx) => hs(rx, 2) + " × 20–30 s each side",
       items: (rx) => [{ n: "Copenhagen plank, knee or ankle", s: hs(rx, 2) + " × 20–30 s each side", cue: "Lie on your side, propped on your forearm, your top leg's knee (or ankle) on a bench and the bottom leg underneath. Lift your hips until your body is a straight line, and hold.", id: "s_copen", k: "chk", lv: "mv_copen" }],
       why: "The groin's second dose of the week, with Thursday's, and the side of the trunk the side plank trained." },
-    hipPair("J"),
+    Object.assign(hipPair("J"), { opt: OPT }),
     /* from THE CUTS it goes in front of the hanging leg raise, behind the pull-ups */
     Object.assign(LAND_ROT("K", "2026-11-09"), { goesBefore: (rx) => (rx.lean ? "LR" : absUp(rx) ? "GL" : null) }),
     /* THE CORE (core.js), from 23 November: with the landmine rotation and the star side plank, the day's three */
@@ -992,7 +1007,7 @@ export const SS = {
     /* from the trim, straight after the landmine push press, before the
        size work: on a morning that runs out of time, it's the size work
        that gets cut, not the 4 × 4 */
-    { L: "H", n: (rx) => (spp44Short(rx) ? "The 3 × 4 Intervals" : "The 4 × 4 Intervals"), m: (rx) => (!rx.guardOn ? 30 : spp44Short(rx) ? 26 : 33), star: 1, hard: 1, eng: 1, engKey: "e", goesBefore: (rx) => (rx.lean ? "PU" : rx.fit ? "E" : null),
+    { L: "H", n: (rx) => (spp44Short(rx) ? "The 3 × 4 Intervals" : "The 4 × 4 Intervals"), later: OPT, m: (rx) => (!rx.guardOn ? 30 : spp44Short(rx) ? 26 : 33), star: 1, hard: 1, eng: 1, engKey: "e", goesBefore: (rx) => (rx.lean ? "PU" : rx.fit ? "E" : null),
       timer: (rx) => ({ kind: "vo2", opt: { n: 4, short: spp44Short(rx) ? 1 : 0, wu: 5, cd: 3 }, title: spp44Short(rx) ? "THE 3 × 4" : "THE 4 × 4" }),
       rxLine: (rx) => (SPPENG[rx.e] || SPPENG.vo2).d,
       items: (rx) => [sppTread(rx) ? { n: "Output", s: "the distance on the treadmill's screen · the peak heart rate", id: "s_44", k: "out", u: "distance / peak HR", fields: TREAD_FIELDS, lastKm: 1 }
@@ -1035,7 +1050,7 @@ export const SS = {
       why: "Back to back, a minute after each pair. The standing shrug lifts the shoulders; this one pulls the shoulder blades together, for the middle of the traps, where most of the muscle is. Thursday's trap bar shrug keeps the top." },
     /* THE DROPS' SECOND DOSE, with Wednesday's: the brace that fires on time;
        on their own again from THE CUTS, the face pull out */
-    { L: "M", n: "Medicine-Ball Drops", since: AUDIT_SINCE, m: 2, hide: (rx) => !rx.au || (absUp(rx) && !rx.lean), rest: "Rest 45 s", rt: 45, rxLine: (rx) => hs(rx, 2) + " × 8",
+    { L: "M", n: "Medicine-Ball Drops", opt: OPT, since: AUDIT_SINCE, m: 2, hide: (rx) => !rx.au || (absUp(rx) && !rx.lean), rest: "Rest 45 s", rt: 45, rxLine: (rx) => hs(rx, 2) + " × 8",
       items: (rx) => [{ n: "Medicine-ball drops", s: hs(rx, 2) + " × 8 · Wednesday's ball", cue: "Lie on your back, knees bent, the ball held at arm's length over your stomach. Breathe out hard through your teeth and brace as you let it go; it lands just above your belly button, and you catch it on the bounce. Never on the ribs.", id: "s_drops_sun", k: "chk" }],
       why: "The brace's second dose of the week, with Wednesday's: a trunk that fires on time when something lands on it." },
     /* THE NECK, from the trim: Monday's pair, after the drops */
@@ -1075,7 +1090,7 @@ export const SS = {
         coreItem("sidebend", "Dumbbell side bend", hs(rx, 3), "12 each side", "s_sidebend", "Rest 60 s", 60)],
       why: "Back to back, a minute after each pair. The sides of the waist, bent and loaded through a full stretch: the week braces the trunk on six days and turns it on five, and since the trim nothing bent it sideways. It logs on the same exercise as Tuesday's side bend did until the trim, so any weights logged there show as last time's." },
     /* THE CUTS, from 14 December: the side bend on its own, the seated calf raise out */
-    { L: "SD", n: "Dumbbell Side Bend", since: LEAN_SINCE, m: (rx) => (rx.half ? 2 : 4), hide: (rx) => !rx.lean, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 12 each side",
+    { L: "SD", n: "Dumbbell Side Bend", opt: OPT, since: LEAN_SINCE, m: (rx) => (rx.half ? 2 : 4), hide: (rx) => !rx.lean, rest: "Rest 60 s", rt: 60, rxLine: (rx) => hs(rx, 3) + " × 12 each side",
       items: (rx) => [coreItem("sidebend", "Dumbbell side bend", hs(rx, 3), "12 each side", "s_sidebend", "Rest 60 s", 60)],
       why: "The sides of the waist, bent and loaded through a full stretch: the week braces the trunk on six days and turns it on five, and this is the day it bends sideways." },
     nasalRun("R", 1),
