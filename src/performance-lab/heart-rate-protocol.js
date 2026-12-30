@@ -8,15 +8,17 @@ export function decodeHeartRateMeasurement(input){
  if(!(input instanceof Uint8Array)&&(!Array.isArray(input)||input.some(v=>!Number.isInteger(v)||v<0||v>255)))throw Error('Heart-rate packet must contain bytes.');
  const bytes=Uint8Array.from(input);
  if(bytes.length<2)throw Error('Truncated heart-rate packet.');
- const flags=bytes[0];if(flags&0xe0)throw Error('Unsupported reserved heart-rate flags.');
+ // Bits 5 to 7 are reserved. The Heart Rate Profile (4.4) says to ignore them and read the rest as normal.
+ const flags=bytes[0],reserved=(flags&0xe0)!==0;
  const wide=!!(flags&1),contactSupported=!!(flags&4),contactDetected=!!(flags&2),hasEnergy=!!(flags&8),hasRR=!!(flags&16);
- if(!contactSupported&&contactDetected)throw Error('Inconsistent contact flags.');
+ // Only bit 2 says a strap can report skin contact. Without it the Heart Rate Service has the strap send bit 1 as 1, so
+ // that pair means "does not report contact". It is an ordinary reading, not a broken one.
  let i=1;if(bytes.length<i+(wide?2:1))throw Error('Truncated heart-rate value.');
  const bpm=wide?little16(bytes,i):bytes[i];i+=wide?2:1;
  let energyExpended=null;if(hasEnergy){if(i+2>bytes.length)throw Error('Truncated energy field.');energyExpended=little16(bytes,i);i+=2;}
  const rrTicks=[];
  if(hasRR){if(bytes.length-i<2||(bytes.length-i)%2)throw Error('Missing or truncated RR interval.');for(;i<bytes.length;i+=2){const v=little16(bytes,i);if(v===0)throw Error('Zero RR interval is invalid.');rrTicks.push(v);}}
- else if(i!==bytes.length)throw Error('Unexpected bytes without RR flag.');
+ else if(i!==bytes.length&&!reserved)throw Error('Unexpected bytes without RR flag.');
  const contact=contactSupported?(contactDetected?'detected':'lost'):'not-reported';
  const usable=bpm>0&&contact!=='lost';
  // Do not turn contact loss, a missing RR feature or sensor zero into a reading.

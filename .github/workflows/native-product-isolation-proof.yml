@@ -31,7 +31,7 @@ jobs:
           set -euo pipefail
           swiftc ios/App/App/FighterWorkoutHeartRateProof.swift native-proof/workout-hr/main.swift -o "$RUNNER_TEMP/strap-proof"
           "$RUNNER_TEMP/strap-proof"
-          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/WatchPacketProof.swift -o "$RUNNER_TEMP/watch-proof"
+          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift ios/App/FighterWatch/WatchHeartRatePacket.swift native-proof/WatchPacketProof.swift -o "$RUNNER_TEMP/watch-proof"
           "$RUNNER_TEMP/watch-proof"
   separate-native-apps:
     runs-on: macos-15

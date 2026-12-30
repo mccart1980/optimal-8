@@ -2,7 +2,8 @@ import React,{useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {Lab,Note,Btn,C,bdy,dsp} from '../ui.jsx';
 import {classifyStrapMeasurement,countStrapRejection,STRAP_REJECTION_LIMIT,STRAP_REJECTION_LABELS} from './heart-rate-protocol.js';
-import {startStrapCapture,acceptStrapCapturePacket,interruptStrapCapture,strapCaptureActive,strapCaptureSecondsRemaining} from './guided-strap-capture.js';
+import {STRAP_CAPTURE,startStrapCapture,acceptStrapCapturePacket,interruptStrapCapture,strapCaptureActive,strapCaptureSecondsRemaining} from './guided-strap-capture.js';
+import {holdScreen} from '../screen.js';
 import {freshSensorId,getSensorDiaryGeneration,saveWorkoutReading,saveMorningReading} from './sensor-diary.js';
 export {SensorDiaryHistory} from './sensor-diary-ui.jsx';
 const defaultBridge=()=>registerPlugin('FighterHeartRate');
@@ -41,7 +42,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
  const bridge=useRef(providedBridge||defaultBridge()).current;
  const [state,setState]=useState(initial),ref=useRef(initial);
  const [reading,setReading]=useState(null),packet=useRef(null);
- const [rejections,setRejections]=useState({}),lastReceipt=useRef(null);
+ const [rejections,setRejections]=useState({}),lastReceipt=useRef(null),lastBeat=useRef(null);
  const countRejection=reason=>{if(live.current)setRejections(old=>countStrapRejection(old,reason));};
  const [morning,setMorning]=useState(morningDraft),morningRef=useRef(morningDraft);
  const [max,setMax]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
@@ -51,7 +52,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
  const interrupt=reason=>{if(strapCaptureActive(morningRef.current))publishMorning(interruptStrapCapture(morningRef.current,reason));};
  const applyState=s=>{
   if(!s||!Number.isInteger(s.stateVersion)||s.stateVersion<ref.current.stateVersion)return;
-  if(s.connectionId!==ref.current.connectionId){lastReceipt.current=null;if(live.current)setRejections({});}
+  if(s.connectionId!==ref.current.connectionId){lastReceipt.current=null;lastBeat.current=null;if(live.current)setRejections({});}
   if(s.phase!=='connected'||s.connectionId!==ref.current.connectionId||s.workoutProof?.active){clearPacket();interrupt('Sensor changed or contact was lost. Retake the morning reading.');}
   ref.current=s;if(live.current)setState(s);
  };
@@ -73,7 +74,10 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
    lastReceipt.current={sequence:p.sequence,receiptMonotonicMs:p.receiptMonotonicMs};
    const {reading:d,reason}=classifyStrapMeasurement(p.bytes);
    if(!d){countRejection(reason);clearPacket();interrupt('Sensor contact or data lost. Retake the morning reading.');return;}
-   packet.current={...p,arrivalAt:now};setReading({bpm:d.bpm,rr:d.rrAvailable,contact:d.contact});
+   // A resting heart rate under 60 leaves some one-second packets with no finished beat. The strap is still sending them.
+   if(d.rrAvailable)lastBeat.current=p.receiptMonotonicMs;
+   const beatGapsSeen=lastBeat.current!==null&&p.receiptMonotonicMs-lastBeat.current<=STRAP_CAPTURE.maxBeatGapMs;
+   packet.current={...p,arrivalAt:now,beatGapsSeen};setReading({bpm:d.bpm,rr:beatGapsSeen,contact:d.contact});
    if(strapCaptureActive(morningRef.current))publishMorning(acceptStrapCapturePacket(morningRef.current,p));
   };
   Promise.all([add('state',s=>{if(!disposed)applyState(s);}),add('packet',receive)]).then(()=>bridge.status()).then(s=>{if(!disposed)applyState(s);}).catch(()=>{if(!disposed)setError('Native sensor bridge is unavailable.');});
@@ -87,6 +91,9 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   return ()=>{disposed=true;live.current=false;clearInterval(timer);document.removeEventListener('visibilitychange',visibility);handles.forEach(h=>h.remove().catch(()=>{}));interrupt('Morning reading interrupted.');bridge.releaseDiagnostic().catch(()=>{});};
  },[bridge]);
  useEffect(()=>{if(workoutId&&endedPhases.includes(workoutPhase))stopStrapWorkoutForRecord(workoutId,bridge).then(s=>s&&applyState(s)).catch(()=>{if(live.current)setError('Could not stop linked capture. Stop manually in Measurements.');});},[workoutId,workoutPhase,bridge]);
+ // Six minutes lying still is longer than the phone's own auto-lock, and a locked phone ends the reading.
+ const holding=strapCaptureActive(morning);
+ useEffect(()=>{holdScreen('strap-morning',holding);return()=>holdScreen('strap-morning',false);},[holding]);
  const run=async action=>{
   if(pending.current)return;
   if(replacementPending()){setError('Wait for the record transfer to finish.');return;}
@@ -100,7 +107,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   await beforeStart();const generation=await getSensorDiaryGeneration(storage);
   if(replacementPending())throw Error('Wait for the record transfer to finish.');
   const p=packet.current;if(!p||Date.now()-p.arrivalAt>5000||ref.current.phase!=='connected')throw Error('Connect and wait for current beat intervals.');
-  publishMorning(startStrapCapture(p,{sessionId:freshSensorId(),profileGeneration:generation,startedAt:Date.now()}));
+  publishMorning(startStrapCapture(p,{sessionId:freshSensorId(),profileGeneration:generation,startedAt:Date.now(),beatGapsSeen:p.beatGapsSeen}));
  });
  const beginWorkout=()=>run(async()=>{
   if(mode==='morning'||(workoutId&&workoutPhase!=='started'))throw Error('Start the linked workout first.');
@@ -120,6 +127,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   <p role="status">{label[state.phase]||'Connection unavailable'}</p>
   {canScan?<Btn s={full} dis={busy} on={()=>call('scan')}>SCAN FOR CHEST STRAPS</Btn>:null}
   {allowed&&!proof&&!state.selectedId&&!state.closing&&state.devices?.map(d=><Btn key={d.id} dis={busy} s={full} on={()=>call('connect',{deviceId:d.id})}>CONNECT {d.name}</Btn>)}
+  {canScan&&state.phase==='scan-finished'&&!state.devices?.length?<Note>No strap found. Put it on, wet both pads, and close any other heart-rate app. Then scan again.</Note>:null}
   {state.phase==='scanning'?<Btn dis={busy} s={full} on={()=>call('close')}>STOP SCAN</Btn>:null}
   {reading&&connected&&!proof?<div style={{...dsp,fontSize:24,color:C.chalk}}>{reading.bpm} bpm observed</div>:null}
   {connected&&!proof?<RejectionDetails counts={rejections} connected liveReading={!!reading}/>:null}

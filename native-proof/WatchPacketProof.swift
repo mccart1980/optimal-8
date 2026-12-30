@@ -50,7 +50,21 @@ import Foundation
   var interrupted=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"real",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start,fitnessSyncId:fitnessID)
   interrupted.watchState="running";interrupted.phoneRelaunched(at:start+1000)
   interrupted.stop(at:finish,why:"workout-completed",fitnessCompleted:true)
-  precondition(interrupted.fitnessFinishAt==nil,"interrupted capture")
+  precondition(interrupted.interruptions==1 && interrupted.fitnessFinishAt==finish,"iOS closing the phone app does not break the Watch's own workout")
+  var paused=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"real",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start,fitnessSyncId:fitnessID)
+  paused.phoneRelaunched(at:start+500)
+  precondition(paused.ingest(FighterWatchPacket(sessionId:id,sequence:1,measuredAt:start+1000,kind:.state,state:"paused"),now:start+1000),"pause received")
+  precondition(paused.ingest(FighterWatchPacket(sessionId:id,sequence:2,measuredAt:start+1100,kind:.state,state:"running"),now:start+1100),"resume received")
+  paused.stop(at:finish,why:"workout-completed",fitnessCompleted:true)
+  precondition(paused.fitnessFinishAt==nil,"a break on the Watch itself still blocks the save")
+  let oldFile=try! JSONEncoder().encode(paused)
+  var asOld=try! JSONSerialization.jsonObject(with:oldFile) as! [String:Any];asOld["phoneBreaks"]=nil
+  precondition((try? JSONDecoder().decode(FighterWatchCapture.self,from:try! JSONSerialization.data(withJSONObject:asOld))) != nil,"a capture saved by build 6 still opens")
+  // The gate opens even when HealthKit's running date lands a fraction before the start it was given.
+  var gate=WatchHeartRateGate(sessionID:id,sessionStartMs:start)
+  gate.beginSegment(atMs:start-0.4)
+  if case .accepted(let first)=gate.record(bpm:91,startMs:start+4000,endMs:start+4000,receivedAtMs:start+4500,receivedAtUptimeMs:1000) {precondition(first.bpm==91 && first.segment==1,"first reading")} else {preconditionFailure("Watch gate stayed shut")}
+  precondition(gate.record(bpm:90,startMs:start-2000,endMs:start-1000,receivedAtMs:start+4600,receivedAtUptimeMs:1100) == .ignoredDuplicateOrOld,"nothing from before the workout")
   let folder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   defer{try? FileManager.default.removeItem(at:folder)}
   precondition(FighterFitnessExport.reserve(fitnessID,in:folder),"first durable reservation")

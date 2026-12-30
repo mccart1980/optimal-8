@@ -2,7 +2,7 @@
 // normal beats and is never written to a morning record here. The native bridge
 // sequence identifies missed callbacks, not necessarily missed radio packets.
 import {classifyStrapMeasurement,rrTicksToMilliseconds} from './heart-rate-protocol.js';
-export const STRAP_CAPTURE={settleMs:60000,measureMs:300000,maxReceiptGapMs:5000,maxBoundaryOvershootMs:5000,coverageToleranceMs:3000,maxIntervals:1800};
+export const STRAP_CAPTURE={settleMs:60000,measureMs:300000,maxReceiptGapMs:5000,maxBeatGapMs:4000,maxBoundaryOvershootMs:5000,coverageToleranceMs:3000,maxIntervals:1800};
 const active=x=>['settling','recording'].includes(x?.phase);
 export const strapCaptureActive=active;
 const fail=(state,reason)=>({...state,phase:'retake',reason,rrMs:[],intervalCount:0,observedMs:0});
@@ -12,8 +12,10 @@ function decode(p){
 }
 export function startStrapCapture(anchor,identity={}){
  const r=validPacket(anchor)?decode(anchor):null;
- if(!r?.rrAvailable||r.bpm===null)return {phase:'retake',reason:'Need a current heart-rate packet with beat intervals.',rrMs:[],intervalCount:0,observedMs:0};
- return {phase:'settling',sessionId:identity.sessionId??null,profileGeneration:identity.profileGeneration??null,startedAt:identity.startedAt??Date.now(),lastRR:null,squaredDiffs:0,diffCount:0,deviceId:anchor.deviceId,connectionId:anchor.connectionId,lastSequence:anchor.sequence,lastReceipt:anchor.receiptMonotonicMs,settleFrom:anchor.receiptMonotonicMs,recordFrom:null,recordElapsedMs:0,rrMs:[],intervalCount:0,observedMs:0,contactReported:r.contact==='detected'};
+ // A strap reports once a second. Under 60 beats a minute some of those seconds hold no finished beat, so the packet in
+ // hand may carry no interval even though the strap is sending them.
+ if(!r||r.bpm===null||!(r.rrAvailable||identity.beatGapsSeen===true))return {phase:'retake',reason:'Need a current heart-rate packet with beat intervals.',rrMs:[],intervalCount:0,observedMs:0};
+ return {phase:'settling',sessionId:identity.sessionId??null,profileGeneration:identity.profileGeneration??null,startedAt:identity.startedAt??Date.now(),lastRR:null,squaredDiffs:0,diffCount:0,deviceId:anchor.deviceId,connectionId:anchor.connectionId,lastSequence:anchor.sequence,lastReceipt:anchor.receiptMonotonicMs,lastBeatAt:anchor.receiptMonotonicMs,settleFrom:anchor.receiptMonotonicMs,recordFrom:null,recordElapsedMs:0,rrMs:[],intervalCount:0,observedMs:0,contactReported:r.contact==='detected'};
 }
 export function interruptStrapCapture(state,reason='Recording interrupted. Start a new reading.'){
  return active(state)?fail(state,reason):state;
@@ -25,12 +27,16 @@ export function acceptStrapCapturePacket(state,packet){
  const delta=packet.receiptMonotonicMs-state.lastReceipt;
  if(packet.sequence!==state.lastSequence+1||delta<=0||delta>STRAP_CAPTURE.maxReceiptGapMs)return fail(state,'A gap interrupted the recording.');
  const reading=decode(packet);
- if(!reading?.rrAvailable||reading.bpm===null)return fail(state,'Beat intervals or sensor contact were lost.');
+ if(!reading||reading.bpm===null)return fail(state,'Beat intervals or sensor contact were lost.');
+ // One second with no finished beat is normal at a low resting heart rate. No interval for longer than any beat this
+ // test accepts means the intervals have stopped.
+ const lastBeatAt=reading.rrAvailable?packet.receiptMonotonicMs:state.lastBeatAt;
+ if(!(packet.receiptMonotonicMs-lastBeatAt<=STRAP_CAPTURE.maxBeatGapMs))return fail(state,'Beat intervals or sensor contact were lost.');
  const rrs=rrTicksToMilliseconds(reading.rrTicks);
  // This conservative reference acquisition excludes extreme intervals; it does
  // not diagnose irregular beats or infer that any accepted RR is an NN interval.
  if(rrs.some(x=>x<250||x>2500))return fail(state,'A beat interval is outside this reference test’s capture range.');
- const next={...state,lastSequence:packet.sequence,lastReceipt:packet.receiptMonotonicMs,contactReported:state.contactReported&&reading.contact==='detected'};
+ const next={...state,lastSequence:packet.sequence,lastReceipt:packet.receiptMonotonicMs,lastBeatAt,contactReported:state.contactReported&&reading.contact==='detected'};
  if(state.phase==='settling'){
   if(packet.receiptMonotonicMs-state.settleFrom<STRAP_CAPTURE.settleMs)return next;
   // Use the first receipt at/after the settle boundary as an anchor. No RR

@@ -12,7 +12,10 @@ coverage sample is added by this feature. Apple's own device measurements and
 Fitness ring credit are governed by HealthKit and system permissions.
  
 The phone sends only a matching completion command to a currently reachable
-Watch. A stale command (more than 15 seconds), mismatch, diagnostic stop, paused/
+Watch. At the finish it waits up to 12 seconds for a Watch that has dropped out
+of reach, then stops without a save. iOS closing the phone app mid-workout is a
+break in the phone's record, not in the Watch's workout, so it does not cancel
+the save; a pause or error on the Watch does. A stale command (more than 15 seconds), mismatch, diagnostic stop, paused/
 interrupted collection or denied permission fails closed. A durable exclusive
 reservation is written before any HealthKit finish call. An ambiguous save
 result is never automatically retried. The same opaque per-workout identifier

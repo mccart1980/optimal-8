@@ -51,10 +51,11 @@ struct WatchHeartRateGate {
     }
 
     mutating func beginSegment(atMs: Double) {
-        guard segmentStartMs == nil,
-              sessionStartMs.isFinite, atMs.isFinite, atMs >= sessionStartMs else { return }
+        // HealthKit's own "running" date can land a fraction before the start date it was given. Refusing it left the
+        // gate shut for the whole workout, with no reading and no reason shown. Never open before the session start.
+        guard segmentStartMs == nil, sessionStartMs.isFinite, atMs.isFinite else { return }
         segment += 1
-        segmentStartMs = atMs
+        segmentStartMs = max(atMs, sessionStartMs)
         breakBeforeNext = false
         latest = nil
     }

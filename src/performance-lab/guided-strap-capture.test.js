@@ -16,7 +16,7 @@ describe('guided foreground strap acquisition',()=>{
  it('never double counts callbacks and fails on skipped, stale-clock or changed source/connection',()=>{
   const record=advance(startStrapCapture(packet(1)),2,61); const next=acceptStrapCapturePacket(record,packet(62));
   expect(acceptStrapCapturePacket(next,packet(62))).toBe(next);
-  for(const changed of [packet(64),packet(63,62000),packet(63,70000),packet(63,63000,{connectionId:'new'}),packet(63,63000,{deviceId:'another'}),packet(63,63000,{bytes:[0,60]}),packet(63,63000,{bytes:[20,60,0,4]}),packet(63,63000,{bytes:[23,44,1,0,4]})]){
+  for(const changed of [packet(64),packet(63,62000),packet(63,70000),packet(63,63000,{connectionId:'new'}),packet(63,63000,{deviceId:'another'}),packet(63,63000,{bytes:[20,60,0,4]}),packet(63,63000,{bytes:[23,44,1,0,4]})]){
    expect(acceptStrapCapturePacket(next,changed)).toMatchObject({phase:'retake',intervalCount:0,rrMs:[]});
   }
  });
@@ -27,6 +27,22 @@ describe('guided foreground strap acquisition',()=>{
   expect(state.phase).toBe('recording');
   for(let i=66;i<=70;i++)state=acceptStrapCapturePacket(state,packet(i,i*1000,{bytes:[22,120,0,2]}));
   expect(state).toMatchObject({phase:'retake',intervalCount:0});
+ });
+ // One packet a second. A beat interval goes in only once the beat has finished, which is what a strap does.
+ const rest=(bpm,seconds,stopAt=Infinity)=>{const beat=60000/bpm;let state=null,due=beat,seen=0;
+  for(let i=1;i<=seconds;i++){const rr=[];while(due<=i*1000){if(i<stopAt)rr.push(Math.round(beat*1.024));due+=beat;}
+   const p=packet(i,i*1000,{bytes:rr.length?[16,Math.round(bpm),...rr.flatMap(v=>[v&255,v>>8])]:[0,Math.round(bpm)]});
+   if(rr.length)seen=i;
+   if(!state){if(i>=4)state=startStrapCapture(p,{beatGapsSeen:i-seen<=4});continue;}
+   state=acceptStrapCapturePacket(state,p);if(!['settling','recording'].includes(state.phase))return state;}
+  return state;};
+ it('finishes for an athlete whose resting heart rate is under 60, with every beat counted once',()=>{
+  for(const bpm of [36,42,48,54,59,60,66,90]){const s=rest(bpm,380);expect([bpm,s.phase]).toEqual([bpm,'captured']);expect(Math.abs(s.restingBpm-bpm)).toBeLessThan(.6);expect(Math.abs(s.intervalCount-bpm*5)).toBeLessThanOrEqual(2);}
+ });
+ it('still asks for a retake when the intervals really stop',()=>{
+  const s=rest(48,380,150);expect(s).toMatchObject({phase:'retake',intervalCount:0,rrMs:[]});
+  expect(startStrapCapture(packet(1,1000,{bytes:[0,48]})).phase).toBe('retake');
+  expect(startStrapCapture(packet(1,1000,{bytes:[20,48,0,4]}),{beatGapsSeen:true}).phase).toBe('retake');
  });
  it('requires a fresh full capture after cancellation or loss; does not restart silently',()=>{
   const record=advance(startStrapCapture(packet(1)),2,65);

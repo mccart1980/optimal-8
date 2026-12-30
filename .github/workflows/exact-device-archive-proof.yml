@@ -35,7 +35,7 @@ jobs:
           "$RUNNER_TEMP/strap-proof"
           swiftc ios/App/App/FighterDistanceProof.swift native-proof/distance/main.swift -o "$RUNNER_TEMP/distance-proof"
           "$RUNNER_TEMP/distance-proof"
-          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/WatchPacketProof.swift -o "$RUNNER_TEMP/watch-proof"
+          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift ios/App/FighterWatch/WatchHeartRatePacket.swift native-proof/WatchPacketProof.swift -o "$RUNNER_TEMP/watch-proof"
           "$RUNNER_TEMP/watch-proof"
       - name: Archive personal Build 5 and development beta Build 1, unsigned
         run: |

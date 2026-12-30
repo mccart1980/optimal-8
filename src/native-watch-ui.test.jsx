@@ -27,6 +27,13 @@ describe('Watch panel entry',()=>{
   render(<WatchHeartRatePanel workoutId="b" workoutPhase="started" bridge={beta} storage={storage}/>);
   await screen.findByText('Watch companion reachable');expect(screen.queryByLabelText(/Save this completed live Watch workout/)).toBeNull();
  });
+ it('says what to do about the Watch message, warns against deleting the iPhone app, and names the next tap',async()=>{
+  const bridge=fake();bridge.set({...available,reachable:false});
+  const {unmount}=render(<WatchHeartRatePanel bridge={bridge} storage={storage}/>);
+  const note=await screen.findByText(/Requires iPhone App/);expect(note.textContent).toMatch(/Don't delete the iPhone app/);
+  fireEvent.click(await screen.findByText('START WATCH CAPTURE'));await screen.findByText('Now open Fighter on the Watch and tap START there');expect(screen.queryByText(/Requires iPhone App/)).toBeNull();
+  unmount();const near=fake();render(<WatchHeartRatePanel bridge={near} storage={storage}/>);await screen.findByText('Watch companion reachable');expect(screen.queryByText(/Requires iPhone App/)).toBeNull();
+ });
  it('wrist-only mode starts no HR stream and labels estimate',async()=>{
  const bridge=fake();render(<WatchWristMotionPanel bridge={bridge} storage={storage}/>);await screen.findByText(/not bar speed/);
  fireEvent.click(await screen.findByText('START WRIST DIAGNOSTIC'));await waitFor(()=>expect(bridge.beginSession).toHaveBeenCalledWith({mode:'wrist-motion'}));

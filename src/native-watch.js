@@ -3,10 +3,20 @@ import {getSensorDiaryGeneration,saveWorkoutReading,saveWristTrialReading} from 
 const defaultBridge=()=>registerPlugin('FighterWatch');
 export const WATCH_MODES=['heart-rate','wrist-motion'];
 export const STOPPED_WORKOUT_PHASES=['completed','cancelled','ended','closed','stopped'];
-export async function stopWatchWorkoutForRecord(workoutId,bridge=defaultBridge(),completed=false){
+// The Watch can drop out of live reach for a moment: wrist down, or a phone that has only just woken. The Fitness save needs
+// it live, and a plain stop throws the whole real workout away. So wait a few seconds for it. Never longer: a late save would
+// record the wrong finish.
+export const FITNESS_REACH_WAIT_MS=12_000;
+const pauseFor=ms=>new Promise(done=>setTimeout(done,ms));
+export async function stopWatchWorkoutForRecord(workoutId,bridge=defaultBridge(),completed=false,{now=Date.now,pause=pauseFor}={}){
  if(typeof workoutId!=='string'||!workoutId)return;
- const s=await bridge.status();
- if(s.capture?.active&&s.capture.workoutId===workoutId)return bridge.stopSession({sessionId:s.capture.sessionId,...(completed===true&&s.fitnessAvailable===true&&s.capture.fitnessOptedIn===true&&s.reachable===true?{workoutCompleted:true,workoutId}:{})});
+ const mine=x=>x.capture?.active&&x.capture.workoutId===workoutId;
+ let s=await bridge.status();
+ if(!mine(s))return;
+ const from=now(),wanted=completed===true&&s.fitnessAvailable===true&&s.capture.fitnessOptedIn===true;
+ while(wanted&&s.reachable!==true&&now()-from<FITNESS_REACH_WAIT_MS){await pause(1000);s=await bridge.status();if(!mine(s))return;}
+ const save=wanted&&s.reachable===true&&now()-from<=FITNESS_REACH_WAIT_MS+3000;
+ return bridge.stopSession({sessionId:s.capture.sessionId,...(save?{workoutCompleted:true,workoutId}:{})});
 }
 export async function prepareWatchProfileReplacement(bridge=defaultBridge()){
  const s=await bridge.status();

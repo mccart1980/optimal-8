@@ -32,9 +32,20 @@ describe('Watch capture guardrails',()=>{
   for(const [completed,fitnessAvailable,reachable,optedIn,expectExport] of [[true,true,true,true,true],[false,true,true,true,false],[true,false,true,true,false],[true,true,false,true,false],[true,true,true,false,false]]){
    const c={active:true,sessionId:'id',workoutId:'w',fitnessOptedIn:optedIn};
    const b=bridge(c);b.status.mockResolvedValue({...state,fitnessAvailable,reachable,capture:c});
-   await stopWatchWorkoutForRecord('w',b,completed);
+   let t=0;await stopWatchWorkoutForRecord('w',b,completed,{now:()=>t,pause:async ms=>{t+=ms;}});
    expect(b.stopSession).toHaveBeenCalledWith(expectExport?{sessionId:'id',workoutCompleted:true,workoutId:'w'}:{sessionId:'id'});
   }
+ });
+ it('waits a few seconds for a Watch that drops out of reach at the finish, and never saves late',async()=>{
+  const c={active:true,sessionId:'id',workoutId:'w',fitnessOptedIn:true},on={...state,fitnessAvailable:true,capture:c},off={...on,reachable:false};
+  const run=async(states,step=1000)=>{let t=0,i=0;const b=bridge(c);b.status=vi.fn(async()=>states[Math.min(i++,states.length-1)]);await stopWatchWorkoutForRecord('w',b,true,{now:()=>t,pause:async()=>{t+=step;}});return b;};
+  expect((await run([off,off,off,on])).stopSession).toHaveBeenCalledWith({sessionId:'id',workoutCompleted:true,workoutId:'w'});
+  // still away after the wait: stop, no save
+  const away=await run([off]);expect(away.stopSession.mock.calls).toEqual([[{sessionId:'id'}]]);expect(away.status.mock.calls.length).toBeLessThan(15);
+  // the phone slept through the wait: back in reach, but too late to be the real finish
+  expect((await run([off,on],60_000)).stopSession).toHaveBeenCalledWith({sessionId:'id'});
+  // stopped by hand while waiting: nothing more is sent
+  expect((await run([off,{...off,capture:{...c,active:false}}])).stopSession).not.toHaveBeenCalled();
  });
  it('does not present stale or invalid HR as live',()=>{
   expect(currentWatchReading({active:true,lastMeasuredAt:1000,lastBpm:120},1200)).toEqual({bpm:120,measuredAt:1000});expect(currentWatchReading({active:true,lastMeasuredAt:1000,lastBpm:120},20000)).toBeNull();expect(currentWatchReading({active:false,lastMeasuredAt:1000,lastBpm:120},1200)).toBeNull();expect(currentWatchReading({active:true,lastMeasuredAt:1000,lastBpm:0},1200)).toBeNull();

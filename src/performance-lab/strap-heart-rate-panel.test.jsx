@@ -3,6 +3,8 @@ import {describe,it,expect,vi,beforeEach,afterEach} from 'vitest';
 import {render,screen,fireEvent,act,waitFor,cleanup} from '@testing-library/react';
 import {StrapHeartRatePanel,prepareStrapProfileReplacement,clearStrapCapture,stopStrapWorkoutForRecord} from './strap-heart-rate-panel.jsx';
 import {readSensorDiary} from './sensor-diary.js';
+import {holdScreen} from '../screen.js';
+vi.mock('../screen.js',async real=>({...(await real()),holdScreen:vi.fn()}));
 const result={sessionId:'test-capture',workoutId:'real-session-fixture',sourceKind:'chest-strap',profileGeneration:null,startedAt:Date.now(),elapsedMs:5000,active:false,reason:'ended-by-athlete',observedCount:2,invalidCount:0,interruptions:0,trace:[{offsetMs:1000,bpm:120,segment:0},{offsetMs:2000,bpm:135,segment:0}]};
 function fixture(){
  const listeners=new Map();let snapshot={phase:'idle',stateVersion:0,selectedId:null,connectionId:null,devices:[],workoutProof:null};let raw=null;
@@ -33,6 +35,25 @@ describe('actual strap panel bridge entry',()=>{
   act(()=>f.packet({sequence:3,receiptMonotonicMs:3000,bytes:[0,220]}));expect(screen.getByText('60 bpm observed')).toBeTruthy();
   expect(details).toHaveTextContent('Stale or out-of-order packet: 1');expect(screen.queryByText('220 bpm observed')).toBeNull();
   await act(async()=>{await f.response({phase:'reconnecting',connectionId:'g2'});});expect(screen.queryByText('60 bpm observed')).toBeNull();
+ });
+ it('starts and keeps a morning reading at a low resting heart rate, with the screen held on',async()=>{
+  const f=fixture();render(<StrapHeartRatePanel {...f} mode="morning"/>);await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());
+  await click('SCAN FOR CHEST STRAPS');await click('CONNECT Synthetic strap');
+  const start=()=>screen.getByRole('button',{name:'START MORNING READING'});
+  // one packet a second; a second with no finished beat carries no interval
+  act(()=>f.packet({sequence:1,receiptMonotonicMs:1000,bytes:[0,48]}));expect(start()).toBeDisabled();
+  act(()=>f.packet({sequence:2,receiptMonotonicMs:2000,bytes:[16,48,0,5]}));expect(start()).toBeEnabled();
+  act(()=>f.packet({sequence:3,receiptMonotonicMs:3000,bytes:[0,48]}));expect(start()).toBeEnabled();
+  await click('START MORNING READING');expect(screen.getByText(/Settle/)).toBeTruthy();expect(holdScreen).toHaveBeenLastCalledWith('strap-morning',true);
+  act(()=>f.packet({sequence:4,receiptMonotonicMs:4000,bytes:[16,48,0,5]}));act(()=>f.packet({sequence:5,receiptMonotonicMs:5000,bytes:[0,48]}));expect(screen.getByText(/Settle/)).toBeTruthy();
+  await click('CANCEL MORNING READING');expect(holdScreen).toHaveBeenLastCalledWith('strap-morning',false);
+ });
+ it('shows a reading from a strap that does not report skin contact, and says what to do when a scan finds nothing',async()=>{
+  const f=fixture();f.bridge.scan.mockImplementationOnce(()=>f.response({phase:'scan-finished',devices:[]}));
+  render(<StrapHeartRatePanel {...f} mode="morning"/>);await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());
+  await click('SCAN FOR CHEST STRAPS');expect(screen.getByText(/No strap found\. Put it on, wet both pads/)).toBeTruthy();
+  await click('SCAN FOR CHEST STRAPS');expect(screen.queryByText(/No strap found/)).toBeNull();await click('CONNECT Synthetic strap');
+  act(()=>f.packet({sequence:1,receiptMonotonicMs:1000,bytes:[18,61,0,4]}));expect(screen.getByText('61 bpm observed')).toBeTruthy();
  });
  it('shows workout capture reason counters without accepting rejected values or offering save with zero observed BPM',async()=>{
   const f=fixture();render(<StrapHeartRatePanel {...f} mode="workout"/>);await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());

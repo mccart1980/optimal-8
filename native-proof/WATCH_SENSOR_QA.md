@@ -1,7 +1,7 @@
 # Watch diagnostic proof – no physical validation yet
 Install target using `node native-proof/install-watch-target.mjs` on the merged source, then compile Watch and both iPhone products without signing. Run pure native check:
 ```
-swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/WatchPacketProof.swift -o /tmp/watch-proof && /tmp/watch-proof
+swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift ios/App/FighterWatch/WatchHeartRatePacket.swift native-proof/WatchPacketProof.swift -o /tmp/watch-proof && /tmp/watch-proof
 ```
 Watch companion uses actual HealthKit workout observations via the existing tested Watch source; app transport is WCSession and explicit start, not the old standalone mirroring proof. Workouts are discarded by Fighter, not written to Apple Health. Paired-device acceptance must independently check that no unintended Health/Fitness workout is saved.
 - Start phone capture with selected Watch, open correct Watch app, explicitly accept; read actual HR timestamp. Lock phone, wrist down, call/Focus/Low Power tests, reconnect, deny permissions, stop, seal and save observed records only; report coverage, gaps and MAE against separate reference chest strap. No HRV computed from BPM.

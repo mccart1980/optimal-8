@@ -9,7 +9,12 @@ func near(_ n: Any?, _ target: Double) -> Bool { (n as? Double).map { abs($0-tar
 check(FighterWorkoutHeartRateProof.observedBpm([0, 80]) == 80, "8bit")
 check(FighterWorkoutHeartRateProof.observedBpm([1, 190, 0]) == 190, "16bit")
 check(FighterWorkoutHeartRateProof.observedBpm([0x16, 81, 0, 4]) == 81, "contact and RR")
-for invalid in [[0], [4, 81], [2, 80], [16, 80], [16, 80, 0, 0], [0, 0], [0, 255], [0, 80, 1], [32, 80]] as [[UInt8]] {
+// A strap that does not report skin contact sends that pair of bits as 01. Reserved bits are ignored. Both are ordinary readings.
+for (bytes, bpm) in [([2, 80], 80), ([18, 81, 0, 4], 81), ([32, 82], 82), ([224, 83], 83), ([54, 84, 0, 4], 84)] as [([UInt8], Int)] {
+    check(FighterWorkoutHeartRateProof.observedBpm(bytes) == bpm, "standard strap reading \(bytes)")
+}
+check(FighterWorkoutHeartRateProof.classify([52, 80, 0, 4]).rejection == .contactNotDetected, "reserved bit never hides lost contact")
+for invalid in [[0], [4, 81], [16, 80], [16, 80, 0, 0], [0, 0], [0, 255], [0, 80, 1], [32, 0]] as [[UInt8]] {
     check(FighterWorkoutHeartRateProof.observedBpm(invalid) == nil, "reject invalid")
 }
 var p = FighterWorkoutHeartRateProof(sessionID: "fictional", deviceID: "test", startMs: 1000, durationMs: 12000)

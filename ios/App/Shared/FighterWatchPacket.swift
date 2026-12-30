@@ -100,6 +100,9 @@ struct FighterWatchCapture: Codable {
     var fitnessFinishAt: Double?
     var invalidCount = 0
     var interruptions = 0
+    // Breaks on the phone's side only. The Watch owns the workout and it carries on through these. Optional so a capture
+    // written by an earlier build still opens.
+    var phoneBreaks: Int?
     var watchState = "waiting"
     private(set) var packets: [FighterWatchPacket] = []
     init(sessionId:UUID,mode:FighterWatchMode,workoutId:String?,profileGeneration:String?,exerciseId:String?,setIndex:Int?,confirmedMaxBpm:Int?,startedAt:Double,fitnessSyncId:String?=nil){
@@ -116,7 +119,7 @@ struct FighterWatchCapture: Codable {
         // manual diagnostic stop never earns an export command.
         if fitnessCompleted, why=="workout-completed", mode == .heartRate,
            workoutId != nil, FighterFitnessExport.validID(fitnessSyncId),
-           watchState=="running", interruptions==0, at>=startedAt, at-startedAt<Self.maxDurationMs {
+           watchState=="running", interruptions==(phoneBreaks ?? 0), at>=startedAt, at-startedAt<Self.maxDurationMs {
             fitnessFinishAt=at
         }
         stoppedAt = max(startedAt+1,min(at,startedAt+14_400_000));reason=why
@@ -126,7 +129,7 @@ struct FighterWatchCapture: Codable {
     /// running, so carry on with the same capture and count the break. Past the four-hour limit it ends.
     mutating func phoneRelaunched(at now: Double) {
         guard active else{return}
-        if now-startedAt >= Self.maxDurationMs {stop(at:now,why:"time-limit")} else {interruptions += 1}
+        if now-startedAt >= Self.maxDurationMs {stop(at:now,why:"time-limit")} else {interruptions += 1;phoneBreaks=(phoneBreaks ?? 0)+1}
     }
     @discardableResult mutating func ingest(_ p: FighterWatchPacket, now: Double)->Bool {
         guard p.sessionId == sessionId, sealedAt == nil else{return false}

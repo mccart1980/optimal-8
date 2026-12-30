@@ -185,6 +185,11 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         guard wantsScan||selected != nil||closing != nil else{return}
         if central.state == .poweredOn {
             guard wantsScan else{return}
+            // A strap another app on this phone already holds has stopped advertising, so a scan never sees it. Ask iOS
+            // for it as well. The athlete still chooses it by name, and letting go only drops this app's own link.
+            for device in central.retrieveConnectedPeripherals(withServices:[service]) where found.count<50 {
+                found[device.identifier]=device;names[device.identifier]=device.name ?? "Heart-rate sensor"
+            }
             phase="scanning";central.scanForPeripherals(withServices:[service],options:[CBCentralManagerScanOptionAllowDuplicatesKey:false]);publish()
             scheduleLimit(15){[weak self] in
                 guard let self=self,self.wantsScan else{return}
