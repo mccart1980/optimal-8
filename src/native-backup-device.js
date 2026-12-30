@@ -3,6 +3,7 @@ import {PHYSIQUE_REFERENCE_KEY} from "./physique-goal.js";
 import {parseFighterBackup} from "./backup-check.js";
 import {verifyLocalCoachLedger} from "./coach-local-activation.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
+import {HEAD_CARRY_KEY,openHeads,carryHeads} from "./head-carry.js";
 import {YOUTH_KEY,youthBackup,restoredYouth} from "./youth-pathway/youth-store.js";
 const META="o8s-account-sync",SAFETY="o8s-account-safety";
 // Exactly the manual export's training records. Credentials, sync bookkeeping,
@@ -51,12 +52,18 @@ export function createNativeBackupDevice(storage){
     const values=Object.fromEntries(Object.entries(BACKUP_FIELDS).map(([field,key])=>[key,JSON.stringify(field in d?d[field]:defaultFor(field))]));
     values[META]=JSON.stringify(meta);values[SAFETY]=JSON.stringify(previous);values["o8s-migrated"]="true";
     if(d.adaptiveLedger)values[ADAPTIVE_ATHLETE_KEY]=JSON.stringify(d.adaptiveLedger);
-    const young=restoredYouth((await storage.get(YOUTH_KEY))?.value??null,d.youth||null,new Date().toISOString().slice(0,10));if(young)values[YOUTH_KEY]=JSON.stringify(young);
+    const day=new Date().toISOString().slice(0,10),heads=openHeads(parse((await storage.get(BACKUP_FIELDS.st))?.value,null),day);
+    if(Object.keys(heads).length)values[BACKUP_FIELDS.st]=JSON.stringify({...(d.st||{}),head:carryHeads(heads,d.st?.head)});
+    const young=restoredYouth((await storage.get(YOUTH_KEY))?.value??null,d.youth||null,day);if(young)values[YOUTH_KEY]=JSON.stringify(young);
     await storage.transaction(values,["o8s-native-timer","o8s-view",PHYSIQUE_REFERENCE_KEY,NUTRITION_GUIDANCE_KEY,...(d.adaptiveLedger?[]:[ADAPTIVE_ATHLETE_KEY]),...(young?[]:[YOUTH_KEY])]);
   },
   async eraseLocal(){
-    const raw=await storage.snapshot();
-    await storage.transaction({},Object.keys(raw).filter(k=>/^o[5-8]s?-[a-zA-Z0-9-]+$/.test(k)));
+    const raw=await storage.snapshot(),day=new Date().toISOString().slice(0,10),keep={};
+    // Everything goes but a head-injury hold that's still on: the hold itself, and nothing else about the person.
+    let st=null;try{st=parse(raw[BACKUP_FIELDS.st],null);}catch{/* can't be read: the under-18 record below still speaks for itself */}
+    const heads=openHeads(st,day);if(Object.keys(heads).length)keep[HEAD_CARRY_KEY]=JSON.stringify(heads);
+    const young=restoredYouth(raw[YOUTH_KEY]??null,null,day);if(young)keep[YOUTH_KEY]=JSON.stringify(young);
+    await storage.transaction(keep,Object.keys(raw).filter(k=>/^o[5-8]s?-[a-zA-Z0-9-]+$/.test(k)&&!Object.hasOwn(keep,k)));
   },
  };
 }

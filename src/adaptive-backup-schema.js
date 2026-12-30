@@ -6,7 +6,7 @@ import {adaptiveActiveFrom,adaptivePlanForDate,adaptivePlanIdentity} from './ada
 import {logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession} from './adaptive-records.js';
 import {ADAPTIVE_CATALOG,equipmentIds,exerciseAvailable,conditioningMode} from './adaptive-catalog.js';
 import {WEEKDAYS,normalizeSchedule,lowSportFor} from './adaptive-schedule.js';
-import {learningValid,practiceValid} from './adaptive-learning.js';
+import {learningValid,practiceValid,practiceCheckValid} from './adaptive-learning.js';
 import {supportsFixedDumbbellBridge} from './adaptive-prescription-core.js';
 export const ADAPTIVE_ATHLETE_KEY='o8s-adaptive-ledger';
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -49,6 +49,7 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
  if(!obj(ledger)||ledger.schema!==1||!Array.isArray(ledger.plans)||ledger.plans.length>100||!obj(ledger.sessions)||Object.keys(ledger.sessions).length>10000)fail();
  if(ledger.screening!==undefined&&!healthScreenShape(ledger.screening))fail();
  if(ledger.learning!==undefined&&!learningValid(ledger.learning))fail();
+ if(ledger.practiceCheck!==undefined&&!practiceCheckValid(ledger.practiceCheck))fail();
  if(ledger.loadSteps!==undefined&&!loadStepPreferenceValid(ledger.loadSteps))fail();
  if(ledger.checks!==undefined){if(!obj(ledger.checks)||Object.keys(ledger.checks).length>10000)fail();for(const [d,check] of Object.entries(ledger.checks)){if(!date(d)||!obj(check)||!Array.isArray(check.answers)||check.answers.length!==5||check.answers.some(x=>!['y','n'].includes(x))||typeof check.medicalRestriction!=='boolean'||(check.painConcern!==undefined&&typeof check.painConcern!=='boolean')||(check.returningAfterBreak!==undefined&&typeof check.returningAfterBreak!=='boolean')||(check.returningBreakWeeks!==undefined&&(![1,2,4].includes(check.returningBreakWeeks)||check.returningAfterBreak!==true))||(check.baseLevel!==undefined&&!['','G','Y','R'].includes(check.baseLevel))||(check.sportChange!==undefined&&!['near','today'].includes(check.sportChange))||(check.sportChange==='near'&&check.level==='G')||(check.sportChange==='today'&&['G','Y'].includes(check.level))||typeof check.cleared!=='boolean'||!['','G','Y','R'].includes(check.level)||check.cleared&&(check.medicalRestriction||check.painConcern===true||check.answers[4]==='y'||!check.level))fail();}}
  const sessions=new Map();let previous=null;

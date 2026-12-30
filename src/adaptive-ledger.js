@@ -2,7 +2,7 @@
 // snapshots; never regenerate a past session from today's preferences.
 import {adaptiveActiveFrom,adaptivePlanForDate,adaptivePlanIdentity} from './adaptive-plan-identity.js';
 import {createAdaptivePrescription,doseForReadiness,suggestProgress} from './adaptive-prescription.js';
-import {learningOn,loadsCountAfter} from './adaptive-learning.js';
+import {learningOn,oldLoad} from './adaptive-learning.js';
 import {loadStepKey} from './adaptive-load-steps.js';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const iso=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
@@ -54,8 +54,8 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
  requireDate(targetDate);
  if(targetBlock?.id===exerciseId&&learningOn(ledger,exerciseId,targetDate))return {suggestion:null,reason:'learning'};   // being learnt: no weight at all, old or new
  if(readiness!=='G'||targetBlock?.id!==exerciseId)return {suggestion:null,reason:null};
- // Once it's passed, only what was lifted after that day counts.
- const since=loadsCountAfter(ledger,exerciseId),before=d=>since!==null&&d<=since;
+ // Once it's passed, or learning was given up, nothing lifted before that day counts.
+ const before=oldLoad(ledger,exerciseId);
  const day=adaptiveDay(ledger,targetDate),selected=day.session,target=selected?.blocks.find(b=>b.id===exerciseId);
  if(!target||selected.phase==='recovery'||!['double-progression','quality-only'].includes(targetBlock.progression)||targetBlock.progression==='quality-only'&&!targetBlock.unloaded)return {suggestion:null,reason:null};
  const signature=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.unloaded??false,b.loadingIntent??null,b.progression,b.coarseBridge??false,b.fixedDumbbellBridge??false]);
@@ -78,7 +78,7 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
  // the lift. A missing log isn't proof that the athlete trained or rested.
  for(const planned of allSessions(plan))if(planned.date<targetDate&&planned.blocks.some(b=>b.id===exerciseId)&&!dates.has(planned.date))dates.set(planned.date,ledger.sessions[planned.id]??null);
  const recent=[...dates.entries()].sort((a,b)=>b[0].localeCompare(a[0])).filter(([d])=>!before(d));
- if(since!==null&&!recent.length)return {suggestion:null,reason:'first-record'};
+ if(!recent.length)return {suggestion:null,reason:'first-record'};
  const normal=r=>r&&samePlan(r)&&r.status==='completed'&&r.dose.actualDose==='normal'&&r.readiness==='G'&&r.dose.phase!=='recovery';
  const rows=r=>Object.values(r.sets).filter(s=>s.exerciseId===exerciseId).sort((a,b)=>a.index-b.index);
  const comparable=(r,b)=>normal(r)&&r.dose.phase===selected.phase&&signature(b)===signature(target)&&(!target.loadingIntent||r.dose.kind===selected.kind);
@@ -275,8 +275,8 @@ export function adaptiveProgressionAdvice(ledger,exerciseId,targetDate,targetBlo
 export function adaptivePreviousContext(ledger,exerciseId,targetDate){
  requireDate(targetDate);
  if(learningOn(ledger,exerciseId,targetDate))return null;
- const since=loadsCountAfter(ledger,exerciseId);
- const r=Object.values(ledger.sessions).filter(x=>x.date<targetDate&&(since===null||x.date>since)&&Object.values(x.sets||{}).some(s=>s.exerciseId===exerciseId&&s.completed)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const before=oldLoad(ledger,exerciseId);
+ const r=Object.values(ledger.sessions).filter(x=>x.date<targetDate&&!before(x.date)&&Object.values(x.sets||{}).some(s=>s.exerciseId===exerciseId&&s.completed)).sort((a,b)=>b.date.localeCompare(a.date))[0];
  if(!r)return null;
  const b=r.dose.blocks.find(b=>b.id===exerciseId);
  return {date:r.date,status:r.status,dose:r.dose.actualDose,variant:b?.variant??null,library:b?.library??null,sets:Object.values(r.sets).filter(s=>s.exerciseId===exerciseId&&s.completed).sort((a,b)=>a.index-b.index).map(clone)};

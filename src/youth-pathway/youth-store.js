@@ -29,25 +29,46 @@ export const RETURN_STEPS = Object.freeze([
   { name: 'Harder, on your own', how: 'Ten easy minutes, then four times one minute brisk with two minutes easy between. Then your normal bodyweight exercises. Nothing that could knock your head.' },
   { name: 'Back with your sport, no contact', how: 'A normal practice of drills and skills. No sparring, tackling, heading or anything that could knock your head. No sport right now? Do step 3 again.' },
 ]);
-const holdValid = (h) => obj(h) && h.kind === 'head' && validDate(h.from) && (h.clearedOn === null || (validDate(h.clearedOn) && h.clearedOn >= h.from)) && (h.returned === undefined || typeof h.returned === 'boolean') && (h.since === undefined || validDate(h.since))
-  && (h.back === undefined || (Array.isArray(h.back) && h.back.length <= RETURN_STEPS.length && h.back.every((b, i) => obj(b) && b.step === i + 1 && validDate(b.date) && [null, true].includes(b.ok) && (b.ok || i === h.back.length - 1))))
-  && (h.returned !== true || h.clearedOn !== null);
+// A hold has to add up, or the whole record is refused. No step without a clearance, none before day 21 or before the clearance, never two
+// on a day or out of order. "Finished" needs all four steps answered, or the date the athlete said they'd finished it elsewhere.
+const HOLD_KEYS = ['kind', 'from', 'since', 'clearedOn', 'returned', 'back', 'elsewhere', 'over'];
+function holdValid(h) {
+  if (!obj(h) || h.kind !== 'head' || !validDate(h.from) || typeof h.returned !== 'boolean' || !Array.isArray(h.back) || Object.keys(h).some((k) => !HOLD_KEYS.includes(k)) || (h.since !== undefined && !(validDate(h.since) && h.since >= h.from)) || (h.over !== undefined && !(validDate(h.over) && h.over > h.from && !h.returned))) return false;
+  if (h.clearedOn === null) return !h.returned && !h.back.length && h.elsewhere === undefined;
+  if (!validDate(h.clearedOn) || h.clearedOn < (h.since || h.from)) return false;
+  const first = [addDays(h.from, HEAD_DAYS), h.clearedOn].sort().at(-1);           // the first day a step could have been done
+  if (h.back.length > RETURN_STEPS.length || !h.back.every((b, i) => obj(b) && b.step === i + 1 && validDate(b.date) && b.date >= first && (i === 0 || b.date > h.back[i - 1].date) && (b.ok === true || (b.ok === null && i === h.back.length - 1)))) return false;
+  const steps = h.back.length === RETURN_STEPS.length && h.back.every((b) => b.ok === true), away = h.elsewhere !== undefined;
+  if (away && !(validDate(h.elsewhere) && h.elsewhere >= first && !h.back.length)) return false;
+  return h.returned === (steps || away);
+}
+// The day the last of it was answered. A finished return only counts from then on: a phone with its date put back is still closed.
+const doneOn = (h) => (h.returned ? h.elsewhere || addDays(h.back.at(-1).date, 1) : null);
+const finished = (h, today) => h.returned === true && lifted(h, today) && doneOn(h) <= today;
+// `over`: a later knock took its place, by date, and that one's days, clearance and way back cover both. It's kept so the doctor can be told.
+const holdsAgree = (list) => new Set(list.map((h) => h.from)).size === list.length && list.every((h) => h.over === undefined || list.some((x) => x.from === h.over));
+const live = (record) => (record?.holds || []).filter((h) => h.over === undefined);
+const latest = (h) => [h.from, h.since, h.clearedOn, h.elsewhere, ...h.back.map((b) => b.date)].filter(Boolean).sort().at(-1);
 const lifted = (h, today) => h.clearedOn !== null && h.clearedOn <= today && daysBetween(h.from, today) >= HEAD_DAYS;
 // the hold that's on today, or null. A hold dated later than today (a phone with the wrong date) still holds.
-export const headHold = (record, today) => (record?.holds || []).find((h) => !lifted(h, today)) || null;
-export function holdHead(record, today) {
-  const open = headHold(record, today); if (open && open.from >= today && open.clearedOn === null) return record;
-  // Another knock starts the days again, and an earlier clearance doesn't cover it.
-  const { askHead, ...rest } = record;
-  return { ...rest, holds: [...(record.holds || []).filter((h) => lifted(h, today)), { kind: 'head', from: today, clearedOn: null, returned: false, back: [] }] };
+export const headHold = (record, today) => live(record).find((h) => !lifted(h, today)) || null;
+// `from`: the day of the knock, when it's reported later. Once it's saved nothing here takes it off but time, a clearance and the way back.
+export function holdHead(record, today, from = today) {
+  if (!validDate(from) || from > today) throw Error('Check the date of the head knock.');
+  const { askHead, ...rest } = record, open = headHold(record, today); if (open && open.from >= from && open.clearedOn === null) return rest;
+  // Another knock starts the days again, and an earlier clearance, or a way back half done, doesn't cover it. One reported late, from
+  // before a knock that's already over, counts from today.
+  const on = (record.holds || []).some((h) => h.from >= from) ? today : from;
+  return { ...rest, holds: [...(record.holds || []).map((h) => (h.over !== undefined || finished(h, today) ? h : { ...h, over: on })), { kind: 'head', from: on, clearedOn: null, returned: false, back: [] }] };
 }
 // Cleared, but not all the way back yet: training and learning are still closed, and the return steps are what's open.
-export const headReturn = (record, today) => (headHold(record, today) ? null : (record?.holds || []).find((h) => h.returned !== true) || null);
+export const headReturn = (record, today) => (headHold(record, today) ? null : live(record).find((h) => !finished(h, today)) || null);
 // Everything that closes training, plans and learning, for whatever reason. `ask`: the saved record couldn't be read, so nobody knows.
 export const headClosed = (record, today) => (record?.askHead ? { ask: true } : headHold(record, today) || headReturn(record, today));
 export const answerHead = (record, knocked, today) => { const { askHead, ...rest } = record; return knocked ? holdHead(rest, today) : rest; };
 export function returnNow(hold, today) {
   const back = hold.back || [], last = back.at(-1) || null;
+  if (hold.returned) return { step: RETURN_STEPS.length, state: 'date' };              // done, on a day this phone says hasn't come yet
   if (last && last.ok === null) return { step: last.step, state: last.date < today ? 'answer' : 'wait' };
   return { step: back.length + 1, state: last && last.date >= today ? 'wait' : 'do' };
 }
@@ -90,21 +111,29 @@ export function readYouth(text) {
     const k = r.answers?.headKnock, knock = validDate(k) ? [{ kind: 'head', from: k, clearedOn: validDate(r.answers.headClearedOn) && r.answers.headClearedOn >= k ? r.answers.headClearedOn : null, returned: false, back: [] }] : [];
     r = { ...r, schema: 2, holds: knock, plans: r.plan ? [{ id: r.plan.id || 'y' + r.plan.start, start: r.plan.start, madeOn: r.screenedOn }] : [], planNo: r.plan ? 1 : 0 };
   }
-  if (!Array.isArray(r.holds) || !r.holds.every(holdValid) || !Array.isArray(r.plans) || !r.plans.every((p) => obj(p) && typeof p.id === 'string' && validDate(p.start)) || !Number.isInteger(r.planNo) || r.planNo < 0) bad();
+  if (!Array.isArray(r.holds) || !r.holds.every(holdValid) || !holdsAgree(r.holds) || !Array.isArray(r.plans) || !r.plans.every((p) => obj(p) && typeof p.id === 'string' && validDate(p.start)) || !Number.isInteger(r.planNo) || r.planNo < 0) bad();
   if (!Object.values(r.log).every(entryValid) || !Object.values(r.practices).every((l) => Array.isArray(l) && l.every((x) => obj(x) && validDate(x.date) && typeof x.good === 'boolean'))) bad();
   return r;
 }
 
 /* ---------------- backups ---------------- */
 // The record as it goes into a backup, checked. Null when there's nothing to keep.
-export function youthBackup(text) { const r = readYouth(text); return r.answers || r.plan || r.holds.length || Object.keys(r.log).length || Object.keys(r.practices).length ? r : null; }
+export function youthBackup(text) { const r = readYouth(text); return r.askHead || r.answers || r.plan || r.holds.length || Object.keys(r.log).length || Object.keys(r.practices).length ? r : null; }
 // What a restored backup leaves on the phone. An older backup, or one with no record in it, can't lift a head-knock hold that's on now.
 export function restoredYouth(currentText, incoming, today) {
   // If the one on the phone can't be read, nobody knows what it was holding: the backup comes in, and the athlete has to answer first.
   let now = emptyYouth(); try { now = readYouth(currentText); } catch { now = { ...emptyYouth(), askHead: true }; }
-  const next = incoming ? readYouth(JSON.stringify(incoming)) : emptyYouth(), on = now.holds.filter((h) => h.returned !== true || !lifted(h, today));
-  if (on.length) next.holds = [...next.holds.filter((h) => !on.some((x) => x.from === h.from)), ...on];
+  const next = incoming ? readYouth(JSON.stringify(incoming)) : emptyYouth(), on = live(now).filter((h) => !finished(h, today));
+  // The same knock in both: one that's still on here stays exactly as it is here. One that's finished here stays finished, unless the
+  // backup has something later about it.
+  const theirs = next.holds.filter((h) => { const mine = now.holds.find((x) => x.from === h.from); return !mine || (finished(mine, today) && h.over === undefined && !finished(h, today) && latest(h) >= latest(mine)); });
+  next.holds = [...theirs, ...now.holds.filter((h) => !theirs.some((x) => x.from === h.from) && (incoming || on.length))];
+  next.holds = next.holds.map((h) => (h.over !== undefined && !next.holds.some((x) => x.from === h.over) ? (({ over, ...r }) => r)(h) : h));
   if (now.askHead) next.askHead = true;
+  // A plan from before the knock never comes back into use behind it.
+  const shut = headHold(next, today) || headReturn(next, today);
+  if (shut && next.plan) { next.plan = null; next.screenedOn = null; }
+  if (shut && next.answers) next.answers = { ...next.answers, headKnock: shut.from, headClearedOn: shut.clearedOn, headBack: false };
   if (now.dayCheck?.date === today && now.dayCheck.stop) next.dayCheck = now.dayCheck;
   return incoming || on.length || now.askHead ? next : null;
 }
@@ -132,7 +161,7 @@ export function makePlan(raw, start, today, record = null) {
 export function savedYouth(record, raw, plan, today) {
   const next = { ...record, answers: keptAnswers(raw), plan, screenedOn: today, planNo: (record.planNo || 0) + 1, plans: [...(record.plans || []), { id: plan.id, start: plan.start, madeOn: today }] };
   // A knock given in the questions is a hold like any other.
-  const k = raw?.headKnock; if (validDate(k) && !(record.holds || []).some((h) => h.from === k)) next.holds = [...(record.holds || []), { kind: 'head', from: k, clearedOn: validDate(raw.headClearedOn) && raw.headClearedOn >= k ? raw.headClearedOn : null, returned: raw.headBack === true && validDate(raw.headClearedOn) && raw.headClearedOn >= k, back: [] }];
+  const k = raw?.headKnock; if (validDate(k) && !(record.holds || []).some((h) => h.from === k)) next.holds = [...(record.holds || []), { kind: 'head', from: k, clearedOn: validDate(raw.headClearedOn) && raw.headClearedOn >= k ? raw.headClearedOn : null, returned: raw.headBack === true && validDate(raw.headClearedOn) && raw.headClearedOn >= k, back: [], ...(raw.headBack === true && validDate(raw.headClearedOn) && raw.headClearedOn >= k ? { elsewhere: today } : {}) }];
   return next;
 }
 // What was done, with what the session was on the day: a later plan, a later week or a restored backup reads it as it happened.
