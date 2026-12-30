@@ -5,6 +5,7 @@ import {NativeHealthPanel} from './native-health.jsx';
 import {NativeSensorSourceHub} from './native-sensor-source-hub.jsx';
 import {StrapHeartRatePanel,SensorDiaryHistory,stopStrapWorkoutForRecord,prepareStrapProfileReplacement,clearStrapCapture} from './performance-lab/strap-heart-rate-panel.jsx';
 import {WatchHeartRatePanel,WatchWristMotionPanel,stopWatchWorkoutForRecord,prepareWatchProfileReplacement,clearWatchCapture} from './native-watch-ui.jsx';
+import {prepareWatchForStrap} from './native-watch.js';
 import {SENSOR_DIARY_KEY,emptySensorDiaryJSON} from './performance-lab/sensor-diary.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY,emptySensorPreferenceJSON} from './native-sensor-source-preference.js';
 import {replaceProfileWithSensorBoundary,retrySensorProfileCleanup} from './native-sensor-profile-boundary.js';
@@ -23,7 +24,7 @@ export async function replaceNativeProfileSensorRecords(values,commit){
  return replaceProfileWithSensorBoundary({prepare:prepareAll,newDiaryJSON:()=>diaryJSON,commit,clear:clearAll,diaryKey:SENSOR_DIARY_KEY,values:{...values,[SENSOR_SOURCE_PREFERENCE_KEY]:emptySensorPreferenceJSON(generation)}});
 }
 function WatchMorning(){return <NativeHealthPanel/>;}
-function StrapAdapter(props){return <StrapHeartRatePanel {...props} beforeStart={prepareWatchProfileReplacement}/>;}
+function StrapAdapter(props){return <StrapHeartRatePanel {...props} beforeStart={()=>prepareWatchForStrap()}/>;}
 function WatchAdapter(props){return <WatchHeartRatePanel {...props} beforeStart={prepareStrapProfileReplacement}/>;}
 const shared={prepareSource:prepareAll,strapPanel:StrapAdapter,retryCleanup};
 export function NativeSensorSettings(){
@@ -36,7 +37,7 @@ export function NativeSensorSettings(){
   <Note>Keep the morning RR test open until it finishes. Switching tabs doesn't start another sensor; an existing workout capture can be ended and saved on the Workout tab.</Note>
   {mode==='morning'?<NativeSensorSourceHub key="morning" {...shared} kind="morning" watchPanel={WatchMorning}/>:<>
    <Note>Standalone connection test: open today's actual workout to link the reading to that workout.</Note>
-   <NativeSensorSourceHub key="workout" {...shared} kind="workout" watchPanel={WatchAdapter}/></>}
+   <NativeSensorSourceHub key="workout" {...shared} kind="workout" watchPanel={WatchAdapter} motionPanel={WatchWristMotionPanel}/></>}
   <SensorDiaryHistory/>
  </section>;
 }

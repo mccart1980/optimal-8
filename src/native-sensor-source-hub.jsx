@@ -23,7 +23,8 @@ export function NativeSensorSourceHub({kind='workout',workoutId=null,workoutPhas
   {!blocked&&prefs&&active==='apple-watch'&&Watch?<Watch {...adapterProps}/>:null}
   {!blocked&&prefs&&active!=='none'&&!(active==='chest-strap'?Strap:Watch)?<p role="status">This connection is unavailable in this build. No measurements have been recorded.</p>:null}
   {kind==='workout'&&workoutId&&workoutPhase!=='started'?<p>Only the started workout can begin a new sensor capture. Saved and pending results remain available.</p>:null}
-  {kind==='workout'&&workoutId&&!blocked&&prefs&&active!=='apple-watch'&&Motion?<><button type="button" style={control} aria-expanded={showMotion} onClick={()=>setShowMotion(v=>!v)}>{showMotion?'HIDE MOTION TEST':'CAMERA-FREE WRIST-MOTION TEST'}</button>{showMotion?<Motion {...adapterProps}/>:null}</>:null}
+  {kind==='workout'&&!blocked&&prefs&&active!=='apple-watch'&&Motion?<><button type="button" style={control} aria-expanded={showMotion} onClick={()=>setShowMotion(v=>!v)}>{showMotion?'HIDE BAR SPEED':'BAR SPEED ON THE WATCH'}</button>{showMotion?<Motion {...adapterProps}/>:null}</>:null}
+  {kind==='workout'&&!blocked&&active==='apple-watch'&&Motion?<p style={{margin:0}}>Bar speed works in this same recording. Once it is running, pick the lift on the Watch and start the set.</p>:null}
   {History?<History workoutId={workoutId} storage={storage}/>:null}
   {message?<p role="alert">{message}</p>:null}
  </section>;

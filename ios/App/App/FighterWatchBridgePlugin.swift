@@ -172,7 +172,6 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         for f in rawFiles() {try? FileManager.default.removeItem(at:f)}
         return rawFiles().isEmpty
     }
-    func clearBarSetFiles(_ call:CAPPluginCall){queue.async {let live=self.capture.map{[$0.sessionId.uuidString]} ?? [];let done=self.clearRaw();self.barSessions=live;done ? call.resolve(["count":0]):call.reject("Could not clear the test files.")}}
 }
 @objc(FighterWatchBridgePlugin)
 public class FighterWatchBridgePlugin:CAPPlugin,CAPBridgedPlugin {
@@ -185,8 +184,7 @@ public class FighterWatchBridgePlugin:CAPPlugin,CAPBridgedPlugin {
         CAPPluginMethod(name:"sealSession",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"discardSession",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"clearCapture",returnType:CAPPluginReturnPromise),
-        CAPPluginMethod(name:"barSetFiles",returnType:CAPPluginReturnPromise),
-        CAPPluginMethod(name:"clearBarSetFiles",returnType:CAPPluginReturnPromise)]
+        CAPPluginMethod(name:"barSetFiles",returnType:CAPPluginReturnPromise)]
     @objc public func status(_ call:CAPPluginCall){FighterWatchPhone.shared.status(call)}
     @objc public func beginSession(_ call:CAPPluginCall){FighterWatchPhone.shared.begin(call)}
     @objc public func stopSession(_ call:CAPPluginCall){FighterWatchPhone.shared.stop(call)}
@@ -194,5 +192,4 @@ public class FighterWatchBridgePlugin:CAPPlugin,CAPBridgedPlugin {
     @objc public func discardSession(_ call:CAPPluginCall){FighterWatchPhone.shared.discard(call)}
     @objc public func clearCapture(_ call:CAPPluginCall){FighterWatchPhone.shared.clear(call)}
     @objc public func barSetFiles(_ call:CAPPluginCall){FighterWatchPhone.shared.barSetFiles(call)}
-    @objc public func clearBarSetFiles(_ call:CAPPluginCall){FighterWatchPhone.shared.clearBarSetFiles(call)}
 }

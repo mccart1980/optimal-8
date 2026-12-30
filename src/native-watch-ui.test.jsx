@@ -2,6 +2,7 @@ import React from 'react';
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import {WatchHeartRatePanel,WatchWristMotionPanel} from './native-watch-ui.jsx';
+import {readSensorDiary} from './performance-lab/sensor-diary.js';
 const available={supported:true,activated:true,paired:true,watchInstalled:true,reachable:true};
 function fake(){let s=available;return {status:vi.fn(async()=>s),beginSession:vi.fn(async args=>{s={...s,capture:{sessionId:'abc',mode:args.mode,active:true,observedCount:0,workoutId:args.workoutId||null}};return s;}),stopSession:vi.fn(async()=>{s={...s,capture:{...s.capture,active:false}};return s;}),set(v){s=v;}};}
 const storage={get:async()=>({value:null}),compareAndSet:async()=>{}};
@@ -34,9 +35,9 @@ describe('Watch panel entry',()=>{
   fireEvent.click(await screen.findByText('START WATCH CAPTURE'));await screen.findByText('Now open Fighter on the Watch and tap START there');expect(screen.queryByText(/Requires iPhone App/)).toBeNull();
   unmount();const near=fake();render(<WatchHeartRatePanel bridge={near} storage={storage}/>);await screen.findByText('Watch companion reachable');expect(screen.queryByText(/Requires iPhone App/)).toBeNull();
  });
- it('wrist-only mode starts no HR stream and labels estimate',async()=>{
- const bridge=fake();render(<WatchWristMotionPanel bridge={bridge} storage={storage}/>);await screen.findByText(/not bar speed/);
- fireEvent.click(await screen.findByText('START WRIST DIAGNOSTIC'));await waitFor(()=>expect(bridge.beginSession).toHaveBeenCalledWith({mode:'wrist-motion'}));
+ it('bar speed starts no HR stream and is labelled a test reading',async()=>{
+ const bridge=fake();render(<WatchWristMotionPanel bridge={bridge} storage={storage}/>);await screen.findByText(/not validated bar speed/);
+ fireEvent.click(await screen.findByText('START BAR SPEED'));await waitFor(()=>expect(bridge.beginSession).toHaveBeenCalledWith({mode:'wrist-motion'}));
  });
  it('refuses Watch HR start if strap capture unresolved',async()=>{
  const bridge=fake();render(<WatchHeartRatePanel bridge={bridge} storage={storage} beforeStart={async()=>{throw Error('Finish strap capture first.')}}/>);
@@ -44,6 +45,21 @@ describe('Watch panel entry',()=>{
  });
  it('does not start a new wrist capture over active Watch HR',async()=>{
  const bridge=fake();bridge.set({...available,capture:{sessionId:'h',mode:'heart-rate',active:true}});
- render(<WatchWristMotionPanel bridge={bridge} storage={storage}/>);await screen.findByText(/existing Watch heart-rate capture/);expect(screen.queryByText('START WRIST DIAGNOSTIC')).toBeNull();
+ render(<WatchWristMotionPanel bridge={bridge} storage={storage}/>);await screen.findByText(/existing Watch heart-rate capture/);expect(screen.queryByText('START BAR SPEED')).toBeNull();
+ });
+ it('shows each set as it comes, saves it as a test reading, and shares the raw file',async()=>{
+  const rep=(meanMps,endS)=>({meanMps,peakMps:meanMps+.3,travelM:.6,endS});
+  const set={id:'s1',lift:'squat',startedAt:2000,endedAt:32000,lost:1,verified:false,type:'wrist-bar-speed',reps:[rep(.6,5),rep(.62,9),rep(.45,14)]};
+  let raw=null;const store={get:async()=>raw===null?null:{value:raw},compareAndSet:async(k,old,next)=>{raw=next;}};
+  const c={sessionId:'b',mode:'wrist-motion',active:false,sealed:true,sourceKind:'apple-watch',profileGeneration:null,workoutId:null,startedAt:1000,reason:'ended-by-athlete',trace:[],motionTrials:[],barSets:[set]};
+  const bridge=fake();bridge.set({...available,capture:c});bridge.sealSession=vi.fn(async()=>({...available,capture:c}));bridge.discardSession=vi.fn(async()=>{bridge.set({...available});return {...available,capture:null};});
+  render(<WatchWristMotionPanel bridge={bridge} storage={store}/>);
+  const row=await screen.findByTestId('watch-set');expect(row.textContent).toContain('Squat · 3 reps · 0.61 m/s');expect(row.textContent).toContain('0.60, 0.62, 0.45');expect(row.textContent).toContain('last rep 25% slower than the first (stop line 20%)');expect(row.textContent).toContain('a rep may be missing');
+  fireEvent.click(screen.getByText('SAVE RECEIVED READINGS'));await screen.findByText('Received readings saved privately.');
+  expect((await readSensorDiary(store)).records[0]).toMatchObject({kind:'bar-speed',displayOnly:true,quality:'unverified',barSets:[{id:'s1',reps:[{meanMps:.6},{meanMps:.62},{meanMps:.45}]}]});
+  bridge.barSetFiles=vi.fn(async()=>({count:0,json:'{}'}));fireEvent.click(screen.getByText('SHARE BAR SPEED TEST FILE'));await screen.findByText(/No test files yet/);
+  const share=vi.fn(async()=>{});vi.stubGlobal('navigator',Object.assign(Object.create(navigator),{canShare:()=>true,share}));
+  bridge.barSetFiles=vi.fn(async()=>({count:1,json:'{"sets":[]}'}));fireEvent.click(screen.getByText('SHARE BAR SPEED TEST FILE'));await screen.findByText('1 set shared.');
+  expect(share.mock.calls[0][0].files[0].name).toBe('fighter-bar-speed-test.json');vi.unstubAllGlobals();
  });
 });
