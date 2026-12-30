@@ -139,11 +139,16 @@ describe("a bar speed typed without its point", () => {
     expect(screen.getByTestId("speed-note-0").textContent).toBe("Read as 0.92 m/s.");
     fireEvent.change(speeds()[2], { target: { value: "7.5" } });
     expect(screen.getByTestId("speed-note-2").textContent).toBe(SPEED_BAD);
-    expect(screen.getByTestId("profile-fault").textContent).toBe("This profile can't be used: 1 of its speeds isn't a bar speed, and it needs two that are. The targets above are the typical ones until it's put right.");
+    expect(screen.getByTestId("profile-fault").textContent).toBe("This profile can't be used: 1 of its speeds isn't a bar speed, and it needs three that are. The targets above are the typical ones until it's put right.");
     fireEvent.change(speeds()[2], { target: { value: "61" } });
+    expect(screen.getByTestId("profile-fault").textContent).toMatch(/it needs three speeds, and has two/);
+    fireEvent.change(speeds()[1], { target: { value: "77" } });
     expect(screen.queryByTestId("profile-fault")).not.toBeInTheDocument();
-    /* the points it was drawn from: the two typed, not the five boxes */
-    expect(screen.getByText(/^Drawn from your own two points/)).toBeInTheDocument();
+    /* the points it was drawn from: the three typed, not the five boxes */
+    expect(screen.getByText(/^Drawn from your own three points/)).toBeInTheDocument();
+    /* what measured them: a watch or a phone until a sensor on the bar is picked, and what each may do */
+    expect(screen.getByTestId("speed-source").textContent).toMatch(/They never put weight on\.$/);
+    fireEvent.click(screen.getByRole("button", { name: "SENSOR ON THE BAR" })); expect(saved().velSource).toBe("bar");
     expect(saved().profiles.squat.points[2].speed).toBe("61");
   });
 
@@ -164,7 +169,7 @@ describe("a bar speed typed without its point", () => {
     again();
     await at(2027, 2, 15, base({ profiles: { squat: { points: [{ load: 50, speed: "9" }, { load: 60, speed: "0.9" }], drawn: "2027-02-01" } } }), G("mSw7-mon"));
     card = pick("Back Squat");
-    expect(within(card).getByTestId("profile-bad").textContent).toBe("Your profile for this lift can't be used: 1 of its speeds isn't a bar speed, and it needs two that are. The target is the typical one. Put it right in MORE → Settings → The profile.");
+    expect(within(card).getByTestId("profile-bad").textContent).toBe("Your profile for this lift can't be used: 1 of its speeds isn't a bar speed, and it needs three that are. The target is the typical one. Put it right in MORE → Settings → The profile.");
   });
 });
 

@@ -21,10 +21,10 @@ const TRAP_CARD = [{ id: "s_prof_tb", n: "Trap bar at five loads", s: "50 · 60 
 const LAST = [1.02, 0.9, 0.76, 0.6, 0.52];
 const OLD = { bench: { drawn: "2026-11-23", points: [50, 60, 70, 80, 85].map((load, i) => ({ load, speed: String(LAST[i]) })) } };
 let kept = null;
-function Harness({ lifts, start, draw = true }) {
+function Harness({ lifts, start, draw = true, source }) {
   const [pr, setPr] = useState(start || {});
   kept = pr;
-  return <ProfileTool lifts={lifts} draw={draw} sound={false} profiles={pr} setProfiles={setPr} maxes={{ bench: 85, tbdl: 160, squat: 120 }} dayIso={DAY} onClose={() => {}} />;
+  return <ProfileTool lifts={lifts} draw={draw} sound={false} source={source} profiles={pr} setProfiles={setPr} maxes={{ bench: 85, tbdl: 160, squat: 120 }} dayIso={DAY} onClose={() => {}} />;
 }
 const typeSpeed = (v) => fireEvent.change(document.querySelector("input"), { target: { value: v } });
 const mainBtn = () => document.querySelector('button[data-main="1"]');
@@ -115,13 +115,14 @@ describe("drawing it, from a session", () => {
     expect(screen.getByRole("button", { name: "Back to the session" })).toBeInTheDocument();
   });
 
-  it("a bench throw profile moves the throws' load, and says from what", () => {
-    const old = { bthrow: { drawn: "2026-11-23", points: [20, 30, 40, 50].map((load, i) => ({ load, speed: String([1.6, 1.45, 1.1, 0.8][i]) })) } };
-    render(<Harness lifts={[{ id: "bthrow" }]} start={old} />);
+  it.each([["bar", "Your bench throws load at 50% (42.5 kg) from the next session: up from 40%."],
+    [undefined, "Your bench throws load at 30% (25 kg) from the next session, the same load as before. Your best weight × speed was at 50%. A watch or phone reading can't put weight on, so the load stays at 30%."]])("a bench throw profile moves the throws' load with a sensor on the bar, and never up with a watch (%s)", (source, said) => {
+    const old = { bthrow: { drawn: "2026-11-23", points: [20, 30, 40, 50].map((load, i) => ({ load, speed: String([1.6, 1.45, 1.1, 0.8][i]), d: "2026-11-23" })) } };
+    render(<Harness lifts={[{ id: "bthrow" }]} start={old} source={source} />);
     /* power is kilos × speed: 40% (35 kg) was the peak at 1.1 m/s; today 50% (42.5 kg) at 1.05 beats 40% at 1.1 */
     ["1.5", "1.4", "1.1"].forEach((v) => { typeSpeed(v); fireEvent.click(mainBtn()); fireEvent.click(screen.getByRole("button", { name: "SKIP THE REST" })); });
     typeSpeed("1.05");
     fireEvent.click(screen.getByRole("button", { name: "Finish, see how you did" }));
-    expect(screen.getByTestId("profile-weights").textContent).toBe("Your bench throws load at 50% (42.5 kg) from the next session: up from 40%.");
+    expect(screen.getByTestId("profile-weights").textContent).toBe(said);
   });
 });

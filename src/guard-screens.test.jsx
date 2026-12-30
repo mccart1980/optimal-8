@@ -69,8 +69,8 @@ const CHECK = (k) => ({ [k + "-check"]: { a: ["n", "n", "n", "n", "n"] } });
 /* the same day opened again, with the morning's colour or the log changed */
 async function again(store) { cleanup(); Object.keys(store).forEach((k) => localStorage.setItem(k, JSON.stringify(store[k]))); render(<App />);
   await waitFor(() => expect(screen.queryByText("LOADING…")).not.toBeInTheDocument()); }
-const openGym = () => { fireEvent.click(screen.getAllByRole("button", { name: /Open Gym/ })[0]); };
-const setText = (card, i) => setButton(card, i).textContent;
+const openGym = () => { openWholeDay(); if (document.querySelector('[data-page="GYM"]').hidden) fireEvent.click(screen.getAllByRole("button", { name: /Open Gym/ })[0]); };
+const setText = (card, i) => card.querySelector('[data-set-btn="' + i + '"] [data-set-label]').textContent;
 
 describe("a joint reported on the Gym page", () => {
   it("takes the jumps and sprints off at once, says so, and a tap by mistake is taken back", async () => {
@@ -105,6 +105,7 @@ describe("the morning's colour changes after training has started", () => {
     await at(22, { "o8s-log": LOG(), "o8s-ready": { "mSw2-mon": "G" } });
     let card = pick("Romanian Deadlift"); fireEvent.click(setButton(card, 1));
     fireEvent.change(within(card).getByTestId("weight-box").querySelector("input"), { target: { value: "70" } });
+    expect(setText(card, 1)).toMatch(/60 kg/);
     for (const [c, kg, said] of [["Y", "65", "Yellow morning: about 7% off the weight you typed"], ["R", "65", "Red morning: about 7% off the weight you typed"], ["G", "70", null]]) {
       await again({ "o8s-ready": { "mSw2-mon": c } }); card = pick("Romanian Deadlift");
       expect([c, box(card)]).toEqual([c, kg]); expect(setText(card, 1)).toMatch(/60 kg/); expect(setText(card, 2)).toMatch(new RegExp(kg + " kg"));
