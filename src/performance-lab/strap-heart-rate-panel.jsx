@@ -4,6 +4,7 @@ import {Lab,Note,Btn,C,bdy,dsp} from '../ui.jsx';
 import {classifyStrapMeasurement,countStrapRejection,STRAP_REJECTION_LIMIT,STRAP_REJECTION_LABELS} from './heart-rate-protocol.js';
 import {STRAP_CAPTURE,startStrapCapture,acceptStrapCapturePacket,interruptStrapCapture,strapCaptureActive,strapCaptureSecondsRemaining} from './guided-strap-capture.js';
 import {holdScreen} from '../screen.js';
+import {strapMorningPair} from '../native-morning-observation.js';
 import {freshSensorId,getSensorDiaryGeneration,saveWorkoutReading,saveMorningReading} from './sensor-diary.js';
 export {SensorDiaryHistory} from './sensor-diary-ui.jsx';
 const defaultBridge=()=>registerPlugin('FighterHeartRate');
@@ -38,7 +39,7 @@ function RejectionDetails({counts,connected=false,liveReading=false,total=0}){
  </div>;
 }
 const endedPhases=['completed','cancelled','ended','closed','stopped'];
-export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=workoutId?'workout':'both',bridge:providedBridge,storage=globalThis.window?.storage,replacementPending=()=>false,beforeStart=async()=>{}}){
+export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=workoutId?'workout':'both',bridge:providedBridge,storage=globalThis.window?.storage,replacementPending=()=>false,beforeStart=async()=>{},onMorningReading,morningDate,morningManualBlocked=false}){
  const bridge=useRef(providedBridge||defaultBridge()).current;
  const [state,setState]=useState(initial),ref=useRef(initial);
  const [reading,setReading]=useState(null),packet=useRef(null);
@@ -78,7 +79,10 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
    if(d.rrAvailable)lastBeat.current=p.receiptMonotonicMs;
    const beatGapsSeen=lastBeat.current!==null&&p.receiptMonotonicMs-lastBeat.current<=STRAP_CAPTURE.maxBeatGapMs;
    packet.current={...p,arrivalAt:now,beatGapsSeen};setReading({bpm:d.bpm,rr:beatGapsSeen,contact:d.contact});
-   if(strapCaptureActive(morningRef.current))publishMorning(acceptStrapCapturePacket(morningRef.current,p));
+   if(strapCaptureActive(morningRef.current)){
+    const next=acceptStrapCapturePacket(morningRef.current,p);
+    publishMorning(next.phase==='captured'?{...next,measuredAt:p.receivedAt}:next);
+   }
   };
   Promise.all([add('state',s=>{if(!disposed)applyState(s);}),add('packet',receive)]).then(()=>bridge.status()).then(s=>{if(!disposed)applyState(s);}).catch(()=>{if(!disposed)setError('Native sensor bridge is unavailable.');});
   let polling=false;const timer=setInterval(()=>{
@@ -88,7 +92,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   },1000);
   const visibility=()=>{if(document.visibilityState==='hidden')interrupt('Keep the morning recording screen open. Retake the reading.');};
   document.addEventListener('visibilitychange',visibility);
-  return ()=>{disposed=true;live.current=false;clearInterval(timer);document.removeEventListener('visibilitychange',visibility);handles.forEach(h=>h.remove().catch(()=>{}));interrupt('Morning reading interrupted.');bridge.releaseDiagnostic().catch(()=>{});};
+  return ()=>{disposed=true;live.current=false;clearInterval(timer);document.removeEventListener('visibilitychange',visibility);handles.forEach(h=>h.remove().catch(()=>{}));interrupt('Morning reading interrupted.');if(onMorningReading&&morningRef.current.phase==='captured')publishMorning({phase:'idle'});bridge.releaseDiagnostic().catch(()=>{});};
  },[bridge]);
  useEffect(()=>{if(workoutId&&endedPhases.includes(workoutPhase))stopStrapWorkoutForRecord(workoutId,bridge).then(s=>s&&applyState(s)).catch(()=>{if(live.current)setError('Could not stop linked capture. Stop manually in Measurements.');});},[workoutId,workoutPhase,bridge]);
  // Six minutes lying still is longer than the phone's own auto-lock, and a locked phone ends the reading.
@@ -117,7 +121,16 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   if(max!==''&&(!/^\d+$/.test(max)||Number(max)<40||Number(max)>250))throw Error('Enter your confirmed maximum or leave blank.');
   applyState(await bridge.startWorkoutCapture({...(workoutId?{workoutId}:{}),...(generation!=null?{profileGeneration:generation}:{}),...(max!==''?{confirmedMaxBpm:Number(max)}:{})}));
  });
- const saveMorning=()=>run(async()=>{await saveMorningReading(morningRef.current,storage);publishMorning({phase:'idle'});setMsg('Morning observation saved privately.');});
+ const saveMorning=()=>run(async()=>{
+  if(onMorningReading){
+   const captured=morningRef.current,generation=await getSensorDiaryGeneration(storage);
+   if(!live.current)return;
+   if(replacementPending()||generation!==captured.profileGeneration||morningRef.current!==captured)throw Error('The profile or measurement changed. Retake the reading.');
+   if(morningManualBlocked)throw Error('Clear existing manual entries first.');
+   await onMorningReading(strapMorningPair(captured,morningDate));
+   publishMorning({phase:'idle'});setMsg('Today’s fields are filled. Review them and finish the morning check.');
+  }else{await saveMorningReading(morningRef.current,storage);publishMorning({phase:'idle'});setMsg('Morning observation saved privately.');}
+ });
  const saveWorkout=()=>run(async()=>{const result=await bridge.workoutResult();await saveWorkoutReading(result,storage);applyState(await bridge.acknowledgeWorkout({sessionId:result.sessionId}));setMsg('Workout observations saved privately.');});
  const proof=state.workoutProof,connected=state.phase==='connected',active=proof?.active===true,morningActive=strapCaptureActive(morning),morningDone=morning.phase==='captured';
  const allowed=(!workoutId||workoutPhase==='started'),canScan=!proof&&allowed&&!state.selectedId&&!state.closing&&!['checking-bluetooth','scanning','disconnecting'].includes(state.phase);
@@ -132,10 +145,10 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   {reading&&connected&&!proof?<div style={{...dsp,fontSize:24,color:C.chalk}}>{reading.bpm} bpm observed</div>:null}
   {connected&&!proof?<RejectionDetails counts={rejections} connected liveReading={!!reading}/>:null}
   {connected&&!proof?<Btn dis={busy} s={full} on={()=>call('close')}>DISCONNECT STRAP</Btn>:null}
-  {mode!=='workout'&&!workoutId&&connected&&!proof&&!morningActive&&!morningDone?<><Lab>Morning heart rate and RR variability</Lab><Note>Sit or lie still; settle one minute, then record for five minutes. Keep this screen open. Missing or poor-quality beat data requires retaking the entire reading.</Note><Btn dis={busy||!reading?.rr} s={full} on={beginMorning}>START MORNING READING</Btn></>:null}
-  {morningActive?<><div role="status">{morning.phase==='settling'?'Settle':'Recording'} · {strapCaptureSecondsRemaining(morning)} seconds left</div><Btn s={full} on={()=>interrupt('Reading cancelled.')}>CANCEL MORNING READING</Btn></>:null}
+  {mode!=='workout'&&!workoutId&&connected&&!proof&&!morningActive&&!morningDone?<><Lab>Morning heart rate and RR variability</Lab><Note>Sit or lie still; settle one minute, then record for five minutes. Keep this screen open. Missing or poor-quality beat data requires retaking the entire reading.</Note><Btn dis={busy||!reading?.rr} s={full} on={beginMorning}>{onMorningReading?'START MORNING MEASUREMENT':'START MORNING READING'}</Btn></>:null}
+  {morningActive?<><div role="status" data-testid="strap-morning-countdown">{morning.phase==='settling'?'Settle':'Recording'} · {strapCaptureSecondsRemaining(morning)} seconds left{onMorningReading?' · '+String(Math.floor(strapCaptureSecondsRemaining(morning)/60)).padStart(2,'0')+':'+String(strapCaptureSecondsRemaining(morning)%60).padStart(2,'0'):''}</div><Btn s={full} on={()=>interrupt('Reading cancelled.')}>CANCEL MORNING READING</Btn></>:null}
   {morning.phase==='retake'?<Note>{morning.reason}</Note>:null}
-  {morningDone?<><Note>Resting HR {rounded(morning.restingBpm)} bpm · uncorrected RR RMSSD {rounded(morning.rrRmssdMs)} ms; not validated normal-beat HRV.</Note><Btn dis={busy} s={full} on={saveMorning}>SAVE MORNING READING PRIVATELY</Btn><Btn dis={busy} s={full} on={()=>publishMorning({phase:'idle'})}>DISCARD MORNING READING</Btn></>:null}
+  {morningDone?<><Note>Resting HR {rounded(morning.restingBpm)} bpm · uncorrected RR RMSSD {rounded(morning.rrRmssdMs)} ms; not validated normal-beat HRV.</Note>{onMorningReading?<Note>Captured today · {Number.isFinite(morning.measuredAt)?new Date(morning.measuredAt).toLocaleString('en-GB'):'Timestamp unavailable'} · chest strap · unvalidated, display only. Review both values before filling the fields.</Note>:null}<Btn dis={busy||(!!onMorningReading&&morningManualBlocked)} s={full} on={saveMorning}>{onMorningReading?'USE THESE READINGS':'SAVE MORNING READING PRIVATELY'}</Btn><Btn dis={busy} s={full} on={()=>publishMorning({phase:'idle'})}>DISCARD MORNING READING</Btn></>:null}
   {mode!=='morning'&&allowed&&connected&&!proof&&!morningActive&&!morningDone?<><Lab>Workout heart rate</Lab><label style={{...bdy}}>Confirmed maximum HR (optional; don't guess)<input type="text" inputMode="numeric" value={max} onChange={e=>setMax(e.target.value)} style={{display:'block',width:'100%',minHeight:44}}/></label><Btn dis={busy} s={full} on={beginWorkout}>START WORKOUT HR CAPTURE</Btn><Note>Stop when finished; four-hour safeguard. Unsaved observations may be lost if iOS kills the app. Gaps are never filled.</Note></>:null}
   {proof?<div><Lab>{active?'Workout capture running':'Workout capture finished'}</Lab>{workoutId&&proof.workoutId!==workoutId?<Note>This capture belongs to another workout and stays linked to it.</Note>:null}
    <div style={{...dsp,fontSize:24,color:C.chalk}}>{active&&proof.currentBpm!=null?rounded(proof.currentBpm)+' bpm':'No live reading'}</div>

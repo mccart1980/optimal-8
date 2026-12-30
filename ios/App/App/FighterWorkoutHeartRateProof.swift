@@ -57,7 +57,6 @@ struct FighterWorkoutHeartRateProof {
         // Bits 5 to 7 are reserved: the Heart Rate Profile (4.4) says to ignore them and read the rest as normal.
         // Only bit 2 says a strap can report skin contact. Without it the Heart Rate Service has the strap send bit 1
         // as 1, so that pair means "does not report contact": an ordinary reading, not a broken one.
-        let reserved = (flags & 0xe0) != 0
         var index = 1
         func little16(_ i: Int) -> Int { Int(bytes[i]) + Int(bytes[i + 1]) * 256 }
         guard bytes.count >= index + (wide ? 2 : 1) else { return (nil, .malformed) }
@@ -73,7 +72,7 @@ struct FighterWorkoutHeartRateProof {
                 guard little16(index) > 0 else { return (nil, .malformed) }
                 index += 2
             }
-        } else if index != bytes.count && !reserved {
+        } else if index != bytes.count {
             return (nil, .malformed)
         }
         // Contact loss or implausible direct readings are not converted to BPM.

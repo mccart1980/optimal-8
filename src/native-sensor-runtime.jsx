@@ -1,7 +1,9 @@
-import React,{useState} from 'react';
+import React,{useRef,useState} from 'react';
 import {Btn,Note} from './ui.jsx';
 import {Capacitor} from '@capacitor/core';
 import {NativeHealthPanel} from './native-health.jsx';
+import {NativeMorningApplePanel} from './native-morning-check.jsx';
+import {applyMorningPair,manualMorningPresent} from './native-morning-observation.js';
 import {NativeSensorSourceHub} from './native-sensor-source-hub.jsx';
 import {StrapHeartRatePanel,SensorDiaryHistory,stopStrapWorkoutForRecord,prepareStrapProfileReplacement,clearStrapCapture} from './performance-lab/strap-heart-rate-panel.jsx';
 import {WatchHeartRatePanel,WatchWristMotionPanel,stopWatchWorkoutForRecord,prepareWatchProfileReplacement,clearWatchCapture} from './native-watch-ui.jsx';
@@ -23,9 +25,21 @@ export async function replaceNativeProfileSensorRecords(values,commit){
  return replaceProfileWithSensorBoundary({prepare:prepareAll,newDiaryJSON:()=>diaryJSON,commit,clear:clearAll,diaryKey:SENSOR_DIARY_KEY,values:{...values,[SENSOR_SOURCE_PREFERENCE_KEY]:emptySensorPreferenceJSON(generation)}});
 }
 function WatchMorning(){return <NativeHealthPanel/>;}
+function InlineAppleMorning(props){return <NativeMorningApplePanel {...props} beforeStart={prepareAll}/>;}
 function StrapAdapter(props){return <StrapHeartRatePanel {...props} beforeStart={prepareWatchProfileReplacement}/>;}
 function WatchAdapter(props){return <WatchHeartRatePanel {...props} beforeStart={prepareStrapProfileReplacement}/>;}
 const shared={prepareSource:prepareAll,strapPanel:StrapAdapter,retryCleanup};
+export function NativeMorningCheck({day,record,onConfirm,equipmentMode}){
+ const latest=useRef({day,record,onConfirm});latest.current={day,record,onConfirm};
+ if(!nativeSensorsAvailable())return null;
+ const blocked=manualMorningPresent(record);
+ const confirm=pair=>{const x=latest.current;if(typeof x.onConfirm!=='function'||x.day!==day)throw Error('Morning check changed. Measure again.');return x.onConfirm(applyMorningPair(x.record,pair,x.day));};
+ return <section aria-label="Measure heart rate and HRV here" style={{marginTop:12,minWidth:0,overflowWrap:'anywhere'}}>
+  <Note>Measure here, or enter your own numbers. Sensor readings require your review and are not used to decide readiness or load.</Note>
+  {blocked?<Note>Clear existing manual entries if you want to replace both with a sensor measurement.</Note>:null}
+  <NativeSensorSourceHub key={day} {...shared} kind="morning" watchPanel={InlineAppleMorning} onMorningReading={confirm} morningDate={day} morningManualBlocked={blocked} initialMorningSource={equipmentMode==='monitor'?'chest-strap':equipmentMode==='apple'?'apple-watch':null}/>
+ </section>;
+}
 export function NativeSensorSettings(){
  const [mode,setMode]=useState('morning');
  if(!nativeSensorsAvailable())return null;

@@ -2,8 +2,9 @@ import Foundation
 import HealthKit
 import Capacitor
 
-// Read-only, on explicit request. Samples are shown to the athlete and never
-// written into FighterRecordStore, workouts, account snapshots or network logs.
+// Read-only, on explicit request. This bridge never writes a sample into a
+// record or a network log; the guided morning screen can explicitly confirm
+// its two summary values for the athlete's own diary.
 @objc(FighterHealthPlugin)
 public class FighterHealthPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "FighterHealthPlugin"
@@ -20,7 +21,8 @@ public class FighterHealthPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
     @objc func requestRead(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable() else {call.resolve(["available":false]);return}
-        let kinds=Set<HKObjectType>(measurements.compactMap {HKObjectType.quantityType(forIdentifier:$0.1)})
+        let requested = call.getBool("morningOnly") == true ? Array(measurements.prefix(2)) : measurements
+        let kinds=Set<HKObjectType>(requested.compactMap {HKObjectType.quantityType(forIdentifier:$0.1)})
         store.requestAuthorization(toShare:[],read:kinds) { success,error in
             if error != nil {call.reject("Apple Health is unavailable or the request could not complete.");return}
             // Success means the system processed the request, not that read
@@ -42,9 +44,10 @@ public class FighterHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         guard HKHealthStore.isHealthDataAvailable() else {call.resolve(["available":false]);return}
         // Query sequentially to avoid a shared-result data race. Missing and
         // denied samples are indistinguishable, as required by HealthKit.
+        let requested = call.getBool("morningOnly") == true ? Array(measurements.prefix(2)) : measurements
         func read(_ i:Int,_ result:[String:Any]){
-            if i>=measurements.count{call.resolve(["available":true,"readings":result]);return}
-            let item=measurements[i]
+            if i>=requested.count{call.resolve(["available":true,"readings":result]);return}
+            let item=requested[i]
             readOne(item.1,item.2){value in
                 var next=result
                 if let v=value {next[item.0]=v}

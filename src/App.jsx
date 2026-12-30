@@ -57,7 +57,9 @@ import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
 import { NativeHealthPanel } from "./native-health.jsx";
-import {NativeSensorSettings,NativeSensorProgress,NativeWorkoutSensors,stopNativeSensorsForWorkout,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
+import {NativeMorningCheck,NativeSensorSettings,NativeSensorProgress,NativeWorkoutSensors,stopNativeSensorsForWorkout,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
+import {manualMorningField,hasSensorMorningField} from './native-morning-observation.js';
+import {SavedMorningMeasurement} from './native-morning-check.jsx';
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
 import {NativeVoiceSettings} from "./native-voice-settings.jsx";
@@ -2765,7 +2767,7 @@ function Today(props) {
     morningFields.map((f) => { const val = (morning[shownIso] || {})[f.id]; return val != null && String(val).trim() !== "" ? f.n + " " + String(val).trim() : null; }).filter(Boolean).join(" · "), 1, "mnum",
     { input: () => { const rec = morning[shownIso] || {};
         /* a number changed after the check was answered: the check, and the day's colour, follow it */
-        const put = (f, val) => { const nr = Object.assign({}, rec, { [f]: val }), nm = Object.assign({}, morning, { [shownIso]: nr });
+        const put = (f, val) => { const nr = manualMorningField(rec,f,val), nm = Object.assign({}, morning, { [shownIso]: nr });
           setMorning(nm);
           if ((checkStored || []).some((x) => x === "y" || x === "n")) setCheckA(checkStored, morningFlag(nr, nm, st, shownIso)); };
         const said = (testid, c, line, why) => (
@@ -2778,6 +2780,8 @@ function Today(props) {
           <div>
             {measurementMode(st) ? <Note>{noWearable(st) ? "Optional: when rested, count your pulse for a full minute and enter the actual count in bpm. Leave blank if you did not measure it; the daily questions still work." : "Only enter readings you actually measured. If no numbers are available, leave them blank and answer the daily check."}</Note> : null}
             {morningFields.map((f) => <Input key={f.id} label={f.n.toUpperCase() + " (" + f.u.toUpperCase() + ")"} v={rec[f.id]} on={(val) => put(f.id, val)} />)}
+            <SavedMorningMeasurement record={rec}/>
+            {isToday&&!noWearable(st)?<NativeMorningCheck key={shownIso} day={shownIso} record={rec} equipmentMode={measurementMode(st)} onConfirm={next=>setMorning({...morning,[shownIso]:next})}/>:null}
             {q1 ? said("rhr-said", hrOver ? C.warn : C.ash, q1.said.toUpperCase(),
               hrOver ? "Five or more over: a yellow on its own, and a YES to the check's first question." : "") : null}
             {hrvSaid ? said("hrv-said", hrvSaid.level === "low" ? C.warn : C.ash, hrvSaid.line.toUpperCase(), hrvSaid.why) : null}
@@ -3884,7 +3888,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
   const wRows = weightSeries({ morning, tape, body, fuel });
   const wGoal = num(((st || {}).season || {}).limit) || 76;
   const wLast = wRows[wRows.length - 1], wPrev = wRows[wRows.length - 2];
-  const mLast = (f) => { const ds = Object.keys(morning || {}).filter((d) => num((morning[d] || {})[f]) != null).sort(); return ds.map((d) => num(morning[d][f])); };
+  const mLast = (f) => { const ds = Object.keys(morning || {}).filter((d) => !hasSensorMorningField(morning[d],f)&&num((morning[d] || {})[f]) != null).sort(); return ds.map((d) => num(morning[d][f])); };
   const rhr = mLast("rhr"), hrv = mLast("hrv");
   const dOf = (xs) => (xs.length > 1 ? xs[xs.length - 1] - xs[xs.length - 2] : null);
   const erg = ergByType(log, view, L, current.macro);
@@ -5223,6 +5227,10 @@ export default function App() {
   // The reasons a new programme is locked, kept apart so the screen can say which one applies.
   const planHolds=adaptiveFlag?{camp:!!st.season?.booked||!!wDay(dayIso),head:!!planHeadHold}:null;
   const putMorning = (d, patch) => setMorning(Object.assign({}, morning, { [d]: Object.assign({}, morning[d] || {}, patch) }));
+  const adaptiveMorningPanel=()=>{const rec=morning[dayIso]||{};
+    return <div aria-label="Optional morning measurements">{recoveryFields(MORNING_FIELDS,st).map(f=><Input key={f.id} label={f.n.toUpperCase()+" ("+f.u.toUpperCase()+")"} v={rec[f.id]} on={val=>setMorning({...morning,[dayIso]:manualMorningField(rec,f.id,val)})}/>)}
+      <SavedMorningMeasurement record={rec}/>{!noWearable(st)?<NativeMorningCheck key={dayIso} day={dayIso} record={rec} equipmentMode={measurementMode(st)} onConfirm={next=>setMorning({...morning,[dayIso]:next})}/>:null}</div>;
+  };
   /* what fuelPlan needs for a day: the step, or the fight-week day it is */
   const wFuel = (d) => {
     const wd = wDay(d); if (!wd) return null;
@@ -5680,7 +5688,7 @@ export default function App() {
           <Guard at={tab}>
             {coachRoleOnly&&["today","track","food"].includes(tab)?<Card><Lab>Your coach account</Lab><Note>You can manage your fighters without setting up your own training. If you also train, build your separate athlete profile here.</Note><Btn fill s={{width:"100%",marginBottom:8}} on={enterAthleteMode}>SET UP MY ATHLETE PROFILE</Btn><Btn s={{width:"100%"}} on={enterCoachMode}>OPEN COACH MODE</Btn></Card>:null}
             {!coachRoleOnly&&adaptiveFlag&&tab==="today"&&!adaptiveState.snapshot?<Note c={C.warn}>{adaptiveState.error||"Loading your flexible training records…"}</Note>:null}
-            {!coachRoleOnly&&tab==="today"&&adaptiveActive?<div className="o8-plan">{headPanel}<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!planHeadHold} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} onPreviousProgramme={hasEarlierProgramme?()=>chooseProgramme("previous"):null} view={dayPage==="GYM"?"train":"today"}/></div>:null}
+            {!coachRoleOnly&&tab==="today"&&adaptiveActive?<div className="o8-plan">{headPanel}<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!planHeadHold} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} morningPanel={nativeSensorsAvailable()?adaptiveMorningPanel():null} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} onPreviousProgramme={hasEarlierProgramme?()=>chooseProgramme("previous"):null} view={dayPage==="GYM"?"train":"today"}/></div>:null}
             {tab === "today" && !coachRoleOnly && !adaptiveActive && (!adaptiveFlag||adaptiveState.snapshot) ? (
               <div>
                 {current.pre && !preHome ? <Card ac={C.brass}><Note c={C.brass} s={{ marginTop: 0 }}>Week 1 begins {fmtDate(current.row ? current.row.mon : monOf(current.macro, 1))}</Note></Card> : null}

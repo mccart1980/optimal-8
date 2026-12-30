@@ -1,3 +1,4 @@
+import {hasSensorMorningField} from './native-morning-observation.js';
 /* ================================================================
    THE MEASUREMENT LAYER — the arithmetic, on its own, with no React
    in it, so every number the app shows can be tested in isolation.
@@ -37,7 +38,7 @@ export const MORNING_FIELDS = [
 
 /* the dates with a number in them, oldest first */
 export const morningDates = (morning, field) => Object.keys(morning || {})
-  .filter((d) => num((morning[d] || {})[field]) != null).sort();
+  .filter((d) => !hasSensorMorningField(morning[d],field)&&num((morning[d] || {})[field]) != null).sort();
 
 /* The seven-day rolling average of one field: the last seven days
    with a number in them BEFORE the day you are looking at, so today's
@@ -139,7 +140,7 @@ export const hrvOnlyTwice = (recentFlags) => (recentFlags || []).filter((x) => x
    suggests RED. Neither is an instruction — the check is still yours. */
 export function morningFlag(entry, morning, st, onDate) {
   const e = entry || {};
-  const rhr = num(e.rhr), hrv = num(e.hrv);
+  const rhr = hasSensorMorningField(e,'rhr')?null:num(e.rhr), hrv = hasSensorMorningField(e,'hrv')?null:num(e.hrv);
   const b = baseline(morning, st);
   const avgH = rolling7(morning, "hrv", onDate).avg;
   const avgR = rolling7(morning, "rhr", onDate).avg;
@@ -671,10 +672,10 @@ export function trend(rows, dir) {
    ================================================================ */
 export function strapBackBy(morning, st, isoDay) {
   const m = morning || {};
-  const ds = Object.keys(m).filter((d) => d <= isoDay && d > addDaysIso(isoDay, -7) && (num(m[d].rhr) != null || num(m[d].hrv) != null)).sort();
+  const ds = Object.keys(m).filter((d) => d <= isoDay && d > addDaysIso(isoDay, -7) && ((!hasSensorMorningField(m[d],'rhr')&&num(m[d].rhr)!=null)||(!hasSensorMorningField(m[d],'hrv')&&num(m[d].hrv)!=null))).sort();
   if (!ds.length) return true;
   const b = baseline(m, st);
-  const ok = (d) => { const rhr = num(m[d].rhr), hrv = num(m[d].hrv), avgH = rolling7(m, "hrv", d).avg;
+  const ok = (d) => { const rhr = hasSensorMorningField(m[d],'rhr')?null:num(m[d].rhr), hrv = hasSensorMorningField(m[d],'hrv')?null:num(m[d].hrv), avgH = rolling7(m, "hrv", d).avg;
     return rhr != null && b.rhr != null && Math.abs(rhr - b.rhr) <= 3 && hrv != null && avgH != null && Math.abs(hrv - avgH) <= avgH * 0.1; };
   let run = 0;
   for (let i = 0; i < ds.length; i++) {

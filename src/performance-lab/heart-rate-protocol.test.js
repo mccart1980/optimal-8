@@ -11,7 +11,7 @@ describe('Bluetooth HRS and HRV measurement proof',()=>{
   expect(rrTicksToMilliseconds(x.rrTicks)).toEqual([1000,1075*1000/1024]);
  });
  it('rejects truncated, unexpected and zero packets',()=>{
-  for(const packet of [[0],[1,60],[8,60,2],[16,60],[16,60,0],[16,60,0,0],[0,60,2],[0,256]])expect(()=>decodeHeartRateMeasurement(packet)).toThrow();
+  for(const packet of [[0],[1,60],[8,60,2],[16,60],[16,60,0],[16,60,0,0],[0,60,2],[32,80,1],[0,256]])expect(()=>decodeHeartRateMeasurement(packet)).toThrow();
  });
  it('reads a strap that does not report skin contact, and ignores reserved bits, as the Bluetooth rules say',()=>{
   // Heart Rate Service: with contact support 0 the strap sends contact status 1. Every such packet used to be thrown away.

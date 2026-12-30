@@ -14,7 +14,7 @@ for (bytes, bpm) in [([2, 80], 80), ([18, 81, 0, 4], 81), ([32, 82], 82), ([224,
     check(FighterWorkoutHeartRateProof.observedBpm(bytes) == bpm, "standard strap reading \(bytes)")
 }
 check(FighterWorkoutHeartRateProof.classify([52, 80, 0, 4]).rejection == .contactNotDetected, "reserved bit never hides lost contact")
-for invalid in [[0], [4, 81], [16, 80], [16, 80, 0, 0], [0, 0], [0, 255], [0, 80, 1], [32, 0]] as [[UInt8]] {
+for invalid in [[0], [4, 81], [16, 80], [16, 80, 0, 0], [0, 0], [0, 255], [0, 80, 1], [32, 80, 1], [32, 0]] as [[UInt8]] {
     check(FighterWorkoutHeartRateProof.observedBpm(invalid) == nil, "reject invalid")
 }
 var p = FighterWorkoutHeartRateProof(sessionID: "fictional", deviceID: "test", startMs: 1000, durationMs: 12000)
