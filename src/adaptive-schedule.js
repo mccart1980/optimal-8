@@ -3,7 +3,7 @@
 export const WEEKDAYS=['mon','tue','wed','thu','fri','sat','sun'];
 export const PRIORITIES=['balanced','strength','power','engine','physique'];
 const EXPERIENCES=['new','some','experienced'];
-const MINUTES=[30,45,60,90];
+export const MINUTES=[20,30,45,60,90];
 export function normalizeSchedule(input){
  const days=input?.days;if(!Array.isArray(days)||days.length<1||days.length>6||new Set(days).size!==days.length||days.some(d=>!WEEKDAYS.includes(d)))throw Error('Choose one to six distinct gym days.');
  if(!PRIORITIES.includes(input.priority)||!EXPERIENCES.includes(input.experience))throw Error('Choose a training priority and experience.');
@@ -120,7 +120,7 @@ function evaluate(p,assignment,liftAfterHardDay=false){
    // Preferences break otherwise safe ties. Never create an additional hard day.
    if(chosenFocus(p,{...x,kind:x.originalKind||x.kind,focus:x.originalFocus||x.focus}))score+=8;
   }
-  if(x.stress==='hard'&&chosenFocus(p,x)&&x.minutes===30)score+=1;
+  if(x.stress==='hard'&&chosenFocus(p,x)&&x.minutes<=30)score+=1;
   if(x.kind.startsWith('full-body')&&p.minutes[x.day]===30)score+=2;
   if(p.priority==='power'&&x.focus==='power'&&hard.some(d=>d===x.day||adjacent(d,x.day)))score+=40;
   if(p.priority==='power'&&x.focus==='power'&&p.combat[x.day]==='moderate')score+=15;

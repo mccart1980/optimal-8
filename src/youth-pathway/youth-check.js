@@ -9,16 +9,27 @@ const cyc = (i) => WEEKDAYS[(i + 7) % 7];
 export const BANNED = /\b(calori|kcal|body ?weight target|weight cut|lose weight|sweat|sauna|body fat|1 ?rm|max(imum)? test|to failure|all[- ]out sprint)/i;
 export function checkYouthPlan(plan, athlete) {
   const bad = [], say = (rule, where, detail) => bad.push({ rule, where, detail });
-  const combat = athlete.combat, hardFight = WEEKDAYS.filter((d) => combat[d].effort === 'hard'), fightMinutes = WEEKDAYS.reduce((n, d) => n + combat[d].minutes, 0), fight = athlete.fight.date;
+  const fight = athlete.fight.date, ownRuns = athlete.ownRuns || {}, runsAnyway = WEEKDAYS.reduce((n, d) => n + (ownRuns[d] || 0), 0), alone = athlete.coach === 'no', sportless = athlete.sport === 'none';
+  // The day as it really is: the sport on it, a day they aren't sure of read as hard, and a run of their own on top.
+  const dayOf = (map) => Object.fromEntries(WEEKDAYS.map((d) => { const c = map[d], mine = ownRuns[d] || 0; let effort = c.effort; if (effort === 'unsure') effort = 'hard'; if (effort === 'none' && mine > 0) effort = 'easy'; return [d, { effort, minutes: c.minutes + mine }]; }));
+  if (sportless && WEEKDAYS.some((d) => athlete.combat[d].effort !== 'none')) say('sport-that-isnt', 'plan');
+  if (!plan.id || new Set(plan.weeks.flatMap((w) => w.sessions.map((s) => s.id))).size !== plan.weeks.reduce((n, w) => n + w.sessions.length, 0)) say('session-names', 'plan');
   const kit = new Set(athlete.kit), yes = (m) => athlete.moves[m] === 'yes', learning = (m) => athlete.moves[m] === 'learning', taught = new Set();
   let peak = 0;
   for (const w of plan.weeks) {
+    // A week whose days were given for that week alone is judged by those days.
+    const combat = dayOf(w.combat || athlete.combat), hardFight = WEEKDAYS.filter((d) => combat[d].effort === 'hard'), fightMinutes = WEEKDAYS.reduce((n, d) => n + combat[d].minutes, 0);
     const at = 'week ' + w.week, by = Object.fromEntries(w.sessions.map((s) => [s.day, s]));
     if (Object.keys(by).length !== w.sessions.length) say('one-session-a-day', at);
     if (!WEEKDAYS.some((d) => combat[d].effort === 'none' && !by[d])) say('rest-day', at);
     const added = w.sessions.reduce((n, s) => n + s.minutes, 0);
-    if (added > 300 || (fightMinutes + added) > athlete.age * 60) say('weekly-hours', at, added + fightMinutes);
-    const hard = w.sessions.filter((s) => s.blocks.some((b) => b.kind === 'hard' && b.effort >= 7)).map((s) => s.day);
+    // 85% of the athlete's age in hours, everything counted. A week with nothing added can't break it: that's the sport's own doing.
+    if (added > 300 || (added > 0 && (fightMinutes + added) * 100 > athlete.age * 60 * 85)) say('weekly-hours', at, added + fightMinutes);
+    // Any added repeats, rounds or check make a hard day, whatever effort is written on them.
+    const hard = w.sessions.filter((s) => s.blocks.some((b) => b.kind === 'hard')).map((s) => s.day);
+    if (alone && hard.length > 1) say('hard-days-alone', at, hard.length);
+    for (const s of w.sessions) if ((s.stress === 'hard') !== hard.includes(s.day)) say('hard-day-named', at + ' ' + s.day, s.stress);
+    if (runsAnyway && w.sessions.some((s) => s.blocks.some((b) => b.run))) say('running-on-top', at);
     if (hardFight.length <= 3 && hard.length + hardFight.length > 3) say('hard-days', at, hard.length + hardFight.length);
     if (hardFight.length > 3 && hard.length) say('hard-days', at);
     for (const s of w.sessions) {
@@ -52,7 +63,8 @@ export function checkYouthPlan(plan, athlete) {
           if (/^(row|loadedsquat|loadedhinge|loadedpush|overhead|carry|swing|landing|throwing)$/.test(b.move) && athlete.age < 18 && !watched) say('unsupervised-practice', where, b.move);
           if (b.seconds > 300 || s.blocks.filter((q) => q.kind === 'practice').length > 1) say('practice-dose', where, b.move); }
         if (b.kind === 'quick' && b.sets * b.dose[1] > 10) say('jump-count', where, b.name);
-        if (b.kind === 'hard') { if (b.effort > 8 || b.reps * b.work > 900) say('hard-dose', where, b.reps * b.work); if (b.type === 'round' && (b.work !== athlete.fight.roundSeconds || b.rest !== athlete.fight.restSeconds)) say('round-shape', where); }
+        if (b.kind === 'hard') { if (b.effort > 8 || b.reps * b.work > 900) say('hard-dose', where, b.reps * b.work); if (b.type === 'round' && (alone || b.work !== athlete.fight.roundSeconds || b.rest !== athlete.fight.restSeconds)) say('round-shape', where);
+          if (b.type === 'check') { const c = athlete.check, whole = c ? c.rounds * c.roundSeconds + (c.rounds - 1) * c.restSeconds : 0; if (!c || b.reps !== c.rounds || b.work !== c.roundSeconds || b.rest !== c.restSeconds || b.seconds !== whole || s.minutes < Math.ceil(whole / 60) + 8 || w.phase !== 'easier') say('check-shape', where); } }
         if (b.run && athlete.run.known && b.pace && b.kind === 'easy') { const own = athlete.run.minutes * 60 / athlete.run.km; if (b.pace.quick < own - 3) say('easy-too-quick', where, b.pace.quick); }
         if (b.km && athlete.run.known && b.km > athlete.run.longestKm * 1.1 + 0.5) say('run-too-long', where, b.km);
       }

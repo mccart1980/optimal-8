@@ -19,7 +19,7 @@ it('uses the actual native More, Today, Train, Progress and Food entry points wi
  const boot=async()=>{window.storage=createNativeStorage(bridge,disk);render(<App/>);await waitFor(()=>expect(screen.queryByText('LOADING…')).not.toBeInTheDocument());};
  await boot();fireEvent.click(within(visibleTabs()).getByRole('button',{name:'More'}));fireEvent.click(await screen.findByRole('button',{name:'Flexible training'}));
  const setup=await screen.findByRole('region',{name:'Flexible training setup'});
- fireEvent.click(within(setup).getByRole('button',{name:'Monday'}));fireEvent.change(within(setup).getByLabelText('Time per gym visit'),{target:{value:'30'}});
+ fireEvent.click(within(setup).getByRole('button',{name:'Monday'}));fireEvent.change(within(setup).getByLabelText('Time for each session'),{target:{value:'30'}});
  fireEvent.click(within(setup).getByLabelText('Dumbbells'));fireEvent.click(within(setup).getByLabelText('Adjustable bench (locks flat and incline)'));fireEvent.click(within(setup).getByLabelText(/I confirm the selected equipment/));
  fireEvent.click(within(setup).getByRole('button',{name:'PREVIEW MY PLAN'}));
  const preview=await screen.findByRole('region',{name:'Your training preview'});

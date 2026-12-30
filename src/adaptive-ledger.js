@@ -86,6 +86,7 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
   if((Date.parse(targetDate+'T12:00:00Z')-Date.parse(date+'T12:00:00Z'))/86400000>14){reason='older-history';break;}
   if(!r){reason='missing-log';break;}
   if(!samePlan(r)){reason='different-plan';break;}
+  if(r.practice&&Object.hasOwn(r.practice,exerciseId)){reason='first-record';break;}   // that day was practice, not sets: there's no load before it to go by
   const b=r.dose.blocks.find(b=>b.id===exerciseId);
   if(!normal(r)){reason=r.stopReason==='pain'||r.stopReason==='illness'?'stopped-symptoms':'reduced-or-incomplete';break;}
   if(!same(b)){reason='different-variant';break;}

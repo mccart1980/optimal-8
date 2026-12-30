@@ -55,7 +55,7 @@ it('coach-only role opens coach dashboard without a pretend athlete session and 
  fireEvent.click(screen.getByRole('button',{name:'SET UP MY ATHLETE PROFILE'}));expect(await screen.findByTestId('welcome')).toBeTruthy();
 });
 it('first login can choose Coach Mode directly, without entering an athlete height, bodyweight or gym schedule',async()=>{
- flags();const p=phone({...settings,welcome:true});
+ flags();const p=phone({...settings,welcome:true,ageGiven:30});
  state.runtime={controller:{status:async()=>({account:{id:'synthetic-coach',email:'coach@example.invalid'},enabled:false,revision:0}),coachTeams:async()=>({coaching:[],athlete:[]}),coachAssignments:async()=>({assignments:[],choices:[]}),coachPlans:async()=>({plans:[]})}};
  render(<App/>);const welcome=await screen.findByTestId('welcome');
  fireEvent.click(within(welcome).getByRole('button',{name:'SIGN IN · ATHLETE OR COACH'}));

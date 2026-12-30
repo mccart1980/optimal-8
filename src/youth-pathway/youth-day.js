@@ -4,15 +4,18 @@ export const DAY_QUESTIONS = Object.freeze([
   { id: 'ill', ask: 'Do you feel ill: a temperature, a bad chest, sickness, or aching all over?' },
   { id: 'pain', ask: 'Any pain that’s sharp, changes how you move, or was still there this morning?' },
   { id: 'tired', ask: 'Are you much more tired or sore than normal?' },
-  { id: 'harder', ask: 'Was your last combat session much harder than planned, or is a hard one now due today or tomorrow?' },
+  { id: 'harder', ask: 'Was your last sport session much harder than planned, or is a hard one now due today or tomorrow?' },
   { id: 'adult', ask: 'Today needs a qualified adult with you. Is one there?' },
 ]);
 const STOP_HOW = 'No training today.';
-export function todayFor(session, answers) {
+export const HEAD_SAY = STOP_HOW + ' Tell a parent or carer and your coach now. Don’t train or play until a doctor has checked you. Call 111, or 999 if you’re being sick, very drowsy, confused, or getting worse.';
+// `hold`: a head knock that hasn't been cleared. It comes before every question, on every day.
+export function todayFor(session, answers, hold = null) {
+  if (hold) return { state: 'hold', say: HEAD_SAY, session: null };
   const a = answers || {}, weights = !!session?.blocks.some((b) => b.loaded || b.adult), need = DAY_QUESTIONS.filter((q) => q.id !== 'adult' || weights);
   if (!session) return { state: 'none', say: 'Nothing planned today.', session: null };
   if (need.some((q) => !['yes', 'no'].includes(a[q.id]))) return { state: 'ask', say: 'Answer the questions first.', session: null };
-  if (a.head === 'yes') return { state: 'stop', say: STOP_HOW + ' Tell a parent or carer and your coach now. Don’t train or spar until a doctor has checked you. Call 111, or 999 if you’re being sick, very drowsy, confused, or getting worse.', session: null };
+  if (a.head === 'yes') return { state: 'stop', head: true, say: HEAD_SAY, session: null };
   if (a.ill === 'yes') return { state: 'stop', say: STOP_HOW + ' Rest until you’ve felt well for a full day, then start with an easy session. For chest pain, trouble breathing or fainting, get medical help straight away.', session: null };
   if (a.pain === 'yes') return { state: 'stop', say: STOP_HOW + ' Tell your coach and a parent or carer. If it’s still there after two days, or it’s in a bone, see a physio or your GP.', session: null };
   let blocks = session.blocks, changed = [];
@@ -36,5 +39,5 @@ export function weekReview(week, log) {
   if (done.filter((x) => x.s.stress === 'easy' && x.r.effort >= 6).length) signs.push('an easy day didn’t feel easy');
   if (done.filter((x) => x.r.effort >= 9).length) signs.push('a session was close to flat out');
   const pain = rows.some((x) => x.r?.pain);
-  return { repeat: pain || signs.length >= 2 || (week.sessions.length > 0 && done.length < week.sessions.length / 2), pain, signs, say: pain ? 'You had pain this week. Talk to your coach and a parent or carer before the next session.' : signs.length ? 'Do this week again before moving on: ' + signs.join(', ') + '.' : 'Ready for the next week.' };
+  return { repeat: pain || signs.length >= 2 || (week.sessions.length > 0 && done.length < week.sessions.length / 2), pain, signs, say: pain ? 'You had pain last week. Talk to your coach and a parent or carer before the next session. This week is the same as last week.' : signs.length >= 2 || (week.sessions.length > 0 && done.length < week.sessions.length / 2) ? 'This week is last week again, because ' + signs.join(', and ') + '. The plan moves on when a week goes well.' : signs.length ? 'One thing to watch: ' + signs[0] + '.' : 'Ready for the next week.' };
 }

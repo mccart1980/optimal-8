@@ -24,6 +24,7 @@ export const REPEATS = Object.freeze({
   steady: { quick: 0.88, slow: 0.93, effort: 6 },   // comfortably quick
   strong: { quick: 0.84, slow: 0.89, effort: 7 },   // strong but even
   round: { quick: 0.80, slow: 0.86, effort: 8 },    // a hard round, never all-out
+  check: { quick: 0.80, slow: 0.86, effort: 8 },    // the same effort, measured
 });
 export function repeatPace(run, kind) {
   const e = easyPace(run); if (!e) return null;
