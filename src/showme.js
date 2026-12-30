@@ -56,7 +56,7 @@ export const ROWS = {
   "wrist rocks": "wrist_rocks", "leg swings": "leg_swings", "world's greatest stretch": "worlds", "a-skips": "a_skips",
   "suitcase carry": "suitcase", "cable external rotation at shoulder height": "cable_turn",
   /* brief 55 */
-  "ring support hold": "ring_support", "bodyweight dips": "dip_bw", "broad jumps": "broad_jump", "then three easy box jumps": "box_jump", "med-ball chest passes": "chest_pass",
+  "ring support hold": "ring_support", "bodyweight dips": "dip_bw", "broad jumps": "broad_jump", "then three easy box jumps": "box_jump", "easy sled run": "sled", "med-ball chest passes": "chest_pass",
 };
 export const ROW_LADDERS = { "the bear line": "pm_bear", "the crab line": "pm_crab", "the squat line": "pm_squat", "cossack squats": "mv_cossack", "turkish get-up": "mv_getup" };
 

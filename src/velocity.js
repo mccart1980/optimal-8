@@ -47,9 +47,12 @@ export const PROFILE_SWAP = 180;
 /* (brief 70) A profile against the one before it: the speed at each load
    both have, and the mean change. Within 0.03 m/s either way is the same
    (the watch's own error); more is faster or slower. `day`: only the
-   speeds typed that day count (the drawing under way). */
+   speeds typed that day count (the drawing under way). `work` and
+   `workBefore`: the working maxes the two were drawn from. Heavier weights
+   moved slower, or lighter ones moved faster, are not a change in you: the
+   verdict is "unlike". */
 export const PROFILE_SAME = 0.03;
-export function compareProfile(now, before, day) {
+export function compareProfile(now, before, day, work, workBefore) {
   const rows = (now || []).map((p) => {
     const pct = num(p && p.load), sp = readSpeed(p && p.speed);
     if (pct == null || sp == null || (day && p.d !== day)) return null;
@@ -58,7 +61,9 @@ export function compareProfile(now, before, day) {
   }).filter(Boolean);
   const paired = rows.filter((r) => r.diff != null);
   const mean = paired.length ? Math.round(paired.reduce((a, r) => a + r.diff, 0) / paired.length * 100) / 100 : null;
-  return { rows, paired: paired.length, mean, verdict: mean == null ? null : mean > PROFILE_SAME ? "faster" : mean < -PROFILE_SAME ? "slower" : "same" };
+  const kind = mean == null ? null : mean > PROFILE_SAME ? "faster" : mean < -PROFILE_SAME ? "slower" : "same";
+  const w = num(work), b = num(workBefore), up = w && b ? w / b - 1 : 0;
+  return { rows, paired: paired.length, mean, verdict: (kind === "slower" && up > 0.02) || ((kind === "faster" || kind === "same") && up < -0.02) ? "unlike" : kind };
 }
 /* (brief 70) Where a session's profile card stands on a day: how many of
    its loads have a speed typed that day, and, once all have, each lift's
@@ -70,7 +75,7 @@ export function profileStatus(profiles, lifts, day) {
     const bal = ballisticOf(e.id), loads = e.loads && e.loads.length ? e.loads : bal ? bal.loads : PROFILE_LOADS;
     const p = (profiles || {})[e.id] || {}, pts = loads.map((pc, i) => (p.points || [])[i] || { load: pc, speed: "" });
     typed += pts.filter((q) => q.d === day && String(q.speed == null ? "" : q.speed).trim() !== "").length; total += loads.length;
-    kinds.push({ id: e.id, kind: !p.prev ? "first" : compareProfile(pts, p.prev.points, day).verdict || "none" });
+    kinds.push({ id: e.id, kind: !p.prev ? "first" : compareProfile(pts, p.prev.points, day, p.work, p.prev.work).verdict || "none" });
   });
   return { typed, total, done: total > 0 && typed >= total, kinds };
 }
@@ -140,6 +145,14 @@ export function fitLine(points) {
   return { slope, intercept, n, r2: ssTot ? 1 - ssRes / ssTot : 1, at: (pct) => slope * pct + intercept };
 }
 
+/* A light load that moved clearly slower than a heavier one wasn't lifted flat out, or was misread: speed falls as the bar gets
+   heavier. More than 0.10 m/s, twice the watch's own error, and that speed is left out of the line; the others draw it. */
+export const SPEED_ODD = 0.1;
+export function soundPoints(points) {
+  const p = (points || []).filter((x) => num(x.load) != null && readSpeed(x.speed) != null).sort((a, b) => num(a.load) - num(b.load));
+  const odd = p.filter((x, i) => p.slice(i + 1).some((y) => readSpeed(y.speed) - readSpeed(x.speed) > SPEED_ODD));
+  return { good: p.filter((x) => odd.indexOf(x) < 0), odd };
+}
 /* The target for one lift in one phase: from the profile when there is
    one, from the document's typical numbers when there is not. `pct`, when
    it's given, reads the line at the set's own percentage instead of the
@@ -148,7 +161,7 @@ export function fitLine(points) {
 export function targetFor(profiles, lift, phase, pct) {
   if ((TYPICAL[lift] || TYPICAL.squat)[phase] === null) return null;
   const p = profiles && profiles[lift];
-  const line = p && p.points ? fitLine(p.points) : null;
+  const line = p && p.points ? fitLine(soundPoints(p.points).good) : null;
   const ph = VEL_PHASES.find((x) => x.id === phase) || VEL_PHASES[0];
   const at = num(pct) != null ? num(pct) : ph.pct;
   /* a line that rises with the load is no profile: speed falls as the bar gets heavier */
@@ -166,8 +179,11 @@ export function profileFault(p) {
   const bad = pts.filter((x) => readSpeed(x.speed) == null).length;
   const good = pts.filter((x) => num(x.load) != null && readSpeed(x.speed) != null).length;
   if (good < 2) return bad ? bad + (bad === 1 ? " of its speeds isn't" : " of its speeds aren't") + " a bar speed, and it needs two that are" : "it needs two speeds, and has one";
-  const line = fitLine(p.points);
-  if (!line) return "its loads are all the same";
+  const whole = fitLine(p.points);
+  if (!whole) return "its loads are all the same";
+  if (whole.slope >= 0) return "its speeds don't fall as the load goes up";
+  const { good: sound, odd } = soundPoints(p.points), line = fitLine(sound);
+  if (!line || sound.length < 2) return "its light loads moved slower than its heavy ones (" + odd.map((x) => num(x.load) + "%").join(", ") + ")";
   if (line.slope >= 0) return "its speeds don't fall as the load goes up";
   return "";
 }
@@ -185,12 +201,13 @@ export const STOP_FAST = 10;
    on — going up on one reading is chasing the watch's noise. */
 const diff = (speed, target) => { const s = readSpeed(speed), t = num(target); return s == null || t == null ? null : Math.round((s - t) * 100) / 100; };
 export const isFast = (speed, target) => { const d = diff(speed, target); return d != null && d > VEL_BAND; };
-export function verdictFor(speed, target, prevFast) {
+/* own: is the target off the athlete's own line? The typical numbers can hold a weight or take 5% off the day, and never add to it. */
+export function verdictFor(speed, target, prevFast, own = true) {
   const d = diff(speed, target);
   if (d == null) return null;
   if (d < -VEL_BAND) return { kind: "down", pct: -5, d, line: "TAKE 5% OFF", why: "the remaining sets, recalculated" };
   if (d > VEL_BAND && prevFast) return { kind: "up", pct: 2.5, d, line: "ADD 2.5%", why: "fast at its last session too: 2.5% on, from now on" };
-  if (d > VEL_BAND) return { kind: "fast", pct: 0, d, line: "STAY", why: "fast today — fast again next session, and 2.5% goes on" };
+  if (d > VEL_BAND) return { kind: "fast", pct: 0, d, line: "STAY", why: own ? "fast today — fast again next session, and 2.5% goes on" : "fast against the typical speed; your own profile decides when weight goes on" };
   return { kind: "stay", pct: 0, d, line: "STAY", why: "the load was right" };
 }
 /* The same lift's reading at its previous session: the latest logged
@@ -245,14 +262,31 @@ export function powerRows(points, workKg) {
     return { pct, kg, speed, power };
   });
 }
+/* WHY A JUMP OR THROW PROFILE CAN'T PICK THE LOAD, in words, or "" when it can. The number is weight × the bar's mean speed: it ranks
+   one day's loads against each other and is not a measured power. So it needs every load, on the same day, falling in speed
+   as the weight goes up, and fast enough to be a jump or a throw at all: an ordinary squat or bench at these light loads
+   already moves at about 1 m/s. */
+export const BALLISTIC_MIN = 1;
+export function ballisticFault(p, id) {
+  const B = ballisticOf(id), pts = ((p && p.points) || []).filter((x) => String(x.speed == null ? "" : x.speed).trim() !== "");
+  if (!B || !pts.length) return "";
+  const at = B.loads.map((l) => pts.find((x) => num(x.load) === l)), missing = B.loads.filter((l, i) => !at[i] || readSpeed(at[i].speed) == null);
+  if (missing.length) return "it needs a speed at every load, and " + missing.map((l) => l + "%").join(", ") + (missing.length === 1 ? " hasn't one" : " haven't one");
+  const days = at.map((x) => x.d).filter(Boolean); if (days.some((d) => d !== days[0])) return "its speeds are from different days";
+  if (soundPoints(at).odd.length) return "a light load moved slower than a heavier one";
+  const line = fitLine(at); if (line && line.slope >= 0) return "its speeds don't fall as the load goes up";
+  if (readSpeed(at[0].speed) < BALLISTIC_MIN) return "its lightest " + (id === "bthrow" ? "throw" : "jump") + " moved at " + readSpeed(at[0].speed).toFixed(2) + " m/s, too slow for a " + (id === "bthrow" ? "throw" : "jump");
+  return "";
+}
 export function peakPower(profiles, id, workKg) {
   const p = profiles && profiles[id];
+  if (ballisticFault(p, id)) return null;
   const rows = powerRows(p && p.points, workKg).filter((r) => r.power != null);
   if (!rows.length) return null;
   const best = rows.reduce((a, r) => (r.power > a.power ? r : a), rows[0]);
   return Object.assign({ drawn: (p && p.drawn) || null }, best);
 }
-/* the percentage the rows load from: the peak-power load, or the default */
+/* the percentage the rows load from: the best load of a sound profile, or the default */
 export const ballisticPct = (profiles, id) => {
   const pk = peakPower(profiles, id, null);
   return pk ? pk.pct : BALLISTIC_DEFAULT[id];

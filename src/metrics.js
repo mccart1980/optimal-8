@@ -502,8 +502,8 @@ export function lastSession(log, id, before, dateOf) {
     const e = log[k], done = setsDone(e); if (!done.length) return;
     const d = e.d || (dateOf ? dateOf(p) : null); if (!d || d >= before) return;
     const s = { d, sets: done.map((x) => ({ w: num(x.w), r: x.r })) };
-    /* a comeback week's sets (cb) are 10% light on purpose: they stand in only when there's nothing else */
-    if (e.cb) { if (!light || d > light.d) light = Object.assign(s, { cb: 1 }); return; }
+    /* a comeback week's sets (cb) and a yellow or red morning's (ez) are light on purpose: they stand in only when there's nothing else */
+    if (e.cb || e.ez) { if (!light || d > light.d) light = Object.assign(s, { cb: 1 }); return; }
     if (!best || d > best.d) best = s;
   });
   return best || light;
@@ -527,6 +527,16 @@ export function bestSet(log, id, before, dateOf, md, bw) {
       if (!best || s > best.score + 1e-9 || (Math.abs(s - best.score) <= 1e-9 && d < best.d)) best = { d, w: md === "bw" ? null : num(x.w), r: num(x.r), score: s }; });
   });
   return best;
+}
+/* A LIGHTER MORNING'S WEIGHT, for a lift the app doesn't work out from a working max: last time's, at the share the morning
+   allows, on the steps the gym has (step), counting the body's weight when the weight hangs off it (body). When the nearest step
+   is last time's own weight, one step comes off — unless that step is more than 15% of the lift, when the weight stays and the
+   card asks for one more rep left instead. */
+export function easedKg(kg, share, step, body) {
+  const W = num(kg), B = num(body) || 0, s = num(step) || 2.5; if (W == null || !(share < 1)) return W;
+  const want = (W + B) * share - B; if (want <= 0) return 0;
+  let x = Math.round(want / s) * s; if (x >= W) x = s / (W + B) <= 0.15 ? W - s : W;
+  return Math.max(0, Math.round(x * 100) / 100);
 }
 /* the top of a rep range: "10–12" → 12; a fixed count has none */
 export const rangeTop = (reps) => { const m = String(reps == null ? "" : reps).match(/^\s*\d+\s*[–-]\s*(\d+)/); return m ? Number(m[1]) : null; };

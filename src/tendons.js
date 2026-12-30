@@ -118,7 +118,7 @@ const how = (rx) => (holdsOn(rx) ? HOLD_HOW : LIFT_HOW);
    style logs under its own id, so last time is the same style */
 const ex = (rx, o, x) => { const h = holdsOn(rx), sets = x.area ? areaSets(rx) : x.sets;
   return { n: h ? x.hold : x.lift, s: sets + " × 4" + (x.each ? " each " + x.each : "") + " · " + tempo(rx) + " · " + o.eff,
-    cue: x.set + " " + (h ? x.h : x.l) + (x.after ? " " + x.after : ""), id: x.id + (h ? "_h" : "_l"), k: "wr", sets,
+    cue: x.set + " " + (h ? x.h : x.l) + " Only as far as it goes without pain." + (x.after ? " " + x.after : ""), id: x.id + (h ? "_h" : "_l"), k: "wr", sets,
     reps: "4" + (x.each ? "/" + x.each : ""), rest: x.rest, rt: x.rt }; };
 /* a test week's number: the heaviest five slow, full reps, each side */
 const SIDES = { leg: ["RIGHT LEG (KG)", "LEFT LEG (KG)"], foot: ["RIGHT FOOT (KG)", "LEFT FOOT (KG)"], arm: ["RIGHT ARM (KG)", "LEFT ARM (KG)"], hand: ["RIGHT HAND (KG)", "LEFT HAND (KG)"] };
@@ -130,6 +130,9 @@ const number = (n, id, each, instead) => ({ n, s: "5 sets each " + each + " · 2
     + "If all 5 reps were slow and full, add the smallest step for the next heavy set; if one wasn't, take one step off. Log the heaviest weight you did 5 slow, full reps with, each " + each + ".",
   id, k: "out", u: "kg each " + each, fields: fieldsOf(each), rest: "Rest 2:00 between the heavy sets", rt: 120 });
 
+/* A heaviest-five test is for a good day: never on a red morning, never in a week that area is sore. The usual sets run in
+   its place, at the effort that day already sets. (guardOn: weeks from GUARD_SINCE, guard.js.) */
+export const testOn = (rx, o, sore) => !(rx.guardOn && ((o && o.red) || sore));
 /* a block and its red-morning twin */
 const twin = (make, o) => { const B = make(o || {}); if (!(o && o.red)) B.red = make(Object.assign({}, o, { red: 1 })); return B; };
 const base = (o, extra) => Object.assign({ since: SYSTEM_SINCE, hide: (rx) => !sysOn(rx) || (o.hide ? !!o.hide(rx) : false) }, extra);
@@ -157,7 +160,7 @@ const KNEE = { id: "s_t_knee", sets: 5, each: "leg", rest: "Rest while the other
 export const lowerTendons = (L, o) => twin((o) => base(o, { L, n: "The Lower Tendons", m: 10, rest: "Rest while the other leg works", rt: 0,
   rxLine: (rx) => "5 × 4 " + style(rx) + " each leg, the legs in turn · " + sysEffort(rx, o, rx.pushGate),
   items: (rx) => { const e = { eff: sysEffort(rx, o, rx.pushGate) };
-    return [ex(rx, e, o.bent ? SEATED : CALF), o.first && isMoveTestWeek(rx.mw)
+    return [ex(rx, e, o.bent ? SEATED : CALF), o.first && isMoveTestWeek(rx.mw) && testOn(rx, o, rx.noImpact)
       ? number("Single-leg leg extension, heaviest 5", "s_tn_legext", "leg", holdsOn(rx) ? "knee hold" : "slow leg extension")
       : ex(rx, e, KNEE)]; },
   w: (rx) => how(rx) + " One leg at a time, the legs in turn: each leg rests while the other works.",
@@ -187,7 +190,7 @@ const TOE = { id: "s_t_toe", sets: 3, area: 1, each: "foot", rest: "Rest while t
 export const ankleThree = (L, o) => twin((o) => base(o, { L, n: "The Ankle Three", m: areaMins(9, 15), rest: "Rest while the other foot works", rt: 0,
   rxLine: (rx) => areaSets(rx) + " × 4 " + style(rx) + " each foot, the feet in turn · " + sysEffort(rx, o),
   items: (rx) => { const e = { eff: sysEffort(rx, o) };
-    return [o.first && sysNumbers(rx) ? number("Ankle turn-out, heaviest 5", "s_tn_aout", "foot", "ankle turn-out") : ex(rx, e, AOUT), ex(rx, e, AIN), ex(rx, e, TOE)]; },
+    return [o.first && sysNumbers(rx) && testOn(rx, o, rx.noImpact) ? number("Ankle turn-out, heaviest 5", "s_tn_aout", "foot", "ankle turn-out") : ex(rx, e, AOUT), ex(rx, e, AIN), ex(rx, e, TOE)]; },
   w: (rx) => how(rx) + " One foot at a time, the feet in turn: each rests while the other works.",
   why: () => "The tendons down both sides of the ankle, under the arch and down the shin: the ones that hold the ankle when it rolls, hold the arch up, and lift the foot. None of the main lifts loads them hard." }), o);
 
@@ -213,7 +216,7 @@ const SCAP = { id: "s_t_scap", sets: 3, area: 1, rest: "Rest 30 s", rt: 30, hold
 export const shoulderThree = (L, o) => twin((o) => base(o, { L, n: "The Shoulder Three", m: areaMins(8, 13), rest: "Rest while the other arm works", rt: 0,
   rxLine: (rx) => areaSets(rx) + " × 4 " + style(rx) + " each arm, the arms in turn, then the raise · " + sysEffort(rx, o, rx.shGate),
   items: (rx) => { const e = { eff: sysEffort(rx, o, rx.shGate) };
-    return [o.first && sysNumbers(rx) ? number("Cable turn-out, heaviest 5", "s_tn_ero", "arm", "cable turn-out") : ex(rx, e, EROUT), ex(rx, e, ERIN), ex(rx, e, SCAP)]; },
+    return [o.first && sysNumbers(rx) && testOn(rx, o, rx.shGate) ? number("Cable turn-out, heaviest 5", "s_tn_ero", "arm", "cable turn-out") : ex(rx, e, EROUT), ex(rx, e, ERIN), ex(rx, e, SCAP)]; },
   w: (rx) => how(rx) + " The turns one arm at a time, the arms in turn; the raise with both arms, 30 seconds between sets.",
   why: () => "The rotator cuff, the four small muscles and tendons that hold the ball of the shoulder in its socket and slow the arm down after every punch: turning out, turning in, and lifting the arm. Pressing and pulling load them some of the way; these load each one heavily." }), o);
 
@@ -251,11 +254,11 @@ const armEff = (rx, o) => sysEffort(rx, o, rx.armGate);
 const fore = (o, extra) => base(o, Object.assign({ w: (rx) => how(rx) + " Both hands at once.", why: () => "The elbow, the wrist and the hand: the tendons on the outside and the inside of the elbow, both sides of the wrist, and the ones that turn the forearm. Grip loads some of them; these load every one, through its whole range." }, extra));
 /* the wrist pair, alternating; in the system's test weeks, on the first,
    a card of two in turn: the wrist extension's number, then the curls */
-const wristPair = (L, o) => twin((o) => fore(o, { L, n: "Wrist Extension + Wrist Curl", m: areaMins(3, 5), pair: 1, hide: (rx) => !sysOn(rx) || (!!o.first && sysNumbers(rx)),
+const wristPair = (L, o) => twin((o) => fore(o, { L, n: "Wrist Extension + Wrist Curl", m: areaMins(3, 5), pair: 1, hide: (rx) => !sysOn(rx) || (!!o.first && sysNumbers(rx) && testOn(rx, o, rx.armGate)),
   rxLine: (rx) => "alternate · " + areaSets(rx) + " × 4 " + style(rx) + " of each, both hands · " + armEff(rx, o),
   items: (rx) => { const e = { eff: armEff(rx, o) }; return [ex(rx, e, WEXT), ex(rx, e, WCURL)]; } }), o);
 const wristNumber = (L, o) => twin((o) => fore(o, { L, n: "Wrist Extension, Heaviest 5 + Wrist Curl", m: areaMins(5, 7), rest: "Rest 2:00 between the heavy sets", rt: 120,
-  hide: (rx) => !sysOn(rx) || !o.first || !sysNumbers(rx),
+  hide: (rx) => !sysOn(rx) || !o.first || !sysNumbers(rx) || !testOn(rx, o, rx.armGate),
   rxLine: (rx) => "the wrist extension's heaviest 5, then " + areaSets(rx) + " × 4 " + style(rx) + " of wrist curls · " + armEff(rx, o),
   items: (rx) => [number("Wrist extension, heaviest 5", "s_tn_wext", "hand", "wrist extension"),
     Object.assign(ex(rx, { eff: armEff(rx, o) }, WCURL), { rest: "Rest 30 s", rt: 30 })] }), o);
@@ -265,9 +268,11 @@ const leverPair = (L, o) => twin((o) => fore(o, { L, n: "Thumb-Side Lever + Litt
 const turns = (L, o) => twin((o) => fore(o, { L, n: "Forearm Turns", m: areaMins(3, 5), rest: "Rest 20 s", rt: 20,
   rxLine: (rx) => areaSets(rx) + " × 4 " + style(rx) + " each way, both hands · " + armEff(rx, o),
   items: (rx) => [ex(rx, { eff: armEff(rx, o) }, TURNS)] }), o);
+/* on a red morning the test's card is the usual wrist pair, at the red day's half effort (guard.js) */
+const numberCard = (L, o) => { const B = wristNumber(L, o); if (!o.red) B.redTest = Object.assign(wristPair(L, Object.assign({}, o, { red: 1 })), { hide: (rx) => !sysOn(rx) }); return B; };
 /* the five, as the day's cards: letters L + "W", "X" (the test week's),
    "L" and "F" */
-export const forearmFive = (L, o) => [wristPair(L + "W", o || {}), wristNumber(L + "X", o || {}), leverPair(L + "L", o || {}), turns(L + "F", o || {})];
+export const forearmFive = (L, o) => [wristPair(L + "W", o || {}), numberCard(L + "X", o || {}), leverPair(L + "L", o || {}), turns(L + "F", o || {})];
 
 /* every exercise of the system, for the library check and the docs */
 export const SYSTEM_EXERCISES = [CALF, SEATED, KNEE, AOUT, AIN, TOE, EROUT, ERIN, SCAP, WEXT, WCURL, LTHUMB, LLITTLE, TURNS];

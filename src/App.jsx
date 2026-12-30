@@ -58,6 +58,7 @@ import {
   CAMP_DAILY_CHECK, WORKING_WEIGHT_RULE, SCORED_WEEKS_LINE,
   CAMP_EASY_HOUR, PHASE_NAME, campBench, betweenNote,
 } from "./camp.js";
+import { GUARD_SINCE, guardDay, guardOf, WHY_IMPACT, WHY_HAM } from "./guard.js";
 import { EDGE_OFF_LINE, EDGE_INTRO, EDGE_GUARDRAIL, EDGE_ITEMS, TENDON_GATE, edgeCutIndex, tendonGate, jumpYellow, EASY_THIRTY, SAUNA_BASE, saunaDays } from "./edge.js";
 import {
   jumpOf, stageDown, jumpGate, TOP_RAMP, topMax, TOP_NOT_MAX, STOP_PCT, stopRounds, stopState, stopStateShares, roundFilled, fadePct, PAIN_LINE, painRow,
@@ -90,7 +91,7 @@ import {
   morningFlag, recoveryDrop, easyZone, peakHeartRate, isEasyTimer, easyTimer, ergSlots, ergShapeFor, ergTotal, simFade, sleepWeek,
   readiness, READY_LINE, recalibrated, CHECK_ILL_Q, isIll, checkDone, ILL_LINE, ILL_TODAY, ILL_BACK, illHint,
   BAR_SPEED_ITEMS, isPhotoDay, parseFuelExport, parseKey, ergUnitLabel, r1, MORNING_FIELDS, strapBackBy, scopeOf, inScope, SETTLE_IDS,
-  lastSession, topOfRange, SET_BY_SET, setNudge, setScore, bestSet, rhrCheck, withRhr, hrvNote, HRV_ASK,
+  lastSession, topOfRange, SET_BY_SET, setNudge, setScore, bestSet, rhrCheck, withRhr, hrvNote, HRV_ASK, easedKg,
 } from "./metrics.js";
 import {
   MorningCard, RecoveryHR, EasyZonePanel, ErgPanel, BarSpeedField,
@@ -379,7 +380,8 @@ const seasonRxFor = (mac, w, edge, early) => {
       /* the trim, from Monday 30 November, and Sunday's swaps, from Monday 7 December (spp.js) */
       fit: !!row.mon && row.mon >= FIT_SINCE, sw: !!row.mon && row.mon >= SWAP_SINCE }, early ? { early: 1 } : null))), "S", w); }
   if (row.program === "camp" || row.program === "pre") return gated(Object.assign({}, rx, { kw: w }, moveOf(row, early)), "C", w);
-  return Object.assign({}, rx, { kw: w }, moveOf(row, early));
+  /* the weeks between fights: the guard alone */
+  return guardFlags(Object.assign({}, rx, { kw: w }, moveOf(row, early)), tendonGate(sundayScores(mac, w)), row);
 };
 /* THE TENDON GATE, from the Sunday check, separately from the colours:
    Achilles or knee at 3 or more — no reactive jumps next week, the tendon
@@ -397,6 +399,14 @@ const sundayScores = (mac, week, back) => {
   const pre = pm === "C" || pm === "B" ? "cwr_" : "wr_", at = (id) => (GATE.log["m" + pm + "w" + pw + "-sun-" + pre + id] || {}).w;
   return { ach: at("ach"), kn: at("kn"), ham: at("ham"), el: at("el"), sh: at("sh"), wr: at("wr") };
 };
+function guardFlags(o, g, row) {
+  if (!row || !row.mon || row.mon < GUARD_SINCE) return o;
+  o.guardOn = 1;
+  /* the week's running goes on the bike: the 4 × 4 has a bike version already, and the easy runs say so */
+  if (g.noJumps) Object.assign(o, { noImpact: 1, noFlying: 1, speed: false }, sppTread(o) ? { e: spp44Short(o) ? "vo2s" : "vo2" } : {});
+  if (g.noFlying) o.noSprint = 1;
+  return o;
+}
 function gated(rx, mac, week) {
   const sc = sundayScores(mac, week), g = tendonGate(sc);
   const o = Object.assign({}, rx, { btPct: ballisticPct(GATE.profiles, "bthrow"), tjPct: ballisticPct(GATE.profiles, "tbjump") });
@@ -405,6 +415,9 @@ function gated(rx, mac, week) {
     else if (tendonGate(sundayScores(mac, week, 2)).noJumps) Object.assign(o, { jump: stageDown(rx.jump), restart: 1 });
   }
   if (g.noFlying) Object.assign(o, { noFlying: 1, speed: false, nordicPF: 1 });
+  /* THE GUARD (guard.js), for weeks from GUARD_SINCE: a sore Achilles or knee takes off every jump and sprint, not the
+     reactive jumps alone, and the heaviest-five tests of that leg; a sore hamstring takes off the build-ups and the sled too */
+  guardFlags(o, g, seasonRow(MODE.mac || mac, week));
   /* Achilles or knee at 3 or more: the lower pushes carry on at 7 out of 10 */
   if (g.noJumps) o.pushGate = 1;
   /* an elbow or a shoulder at 4 or more: next week's dips become push-ups and
@@ -992,7 +1005,7 @@ const sleepDay = (day, rx) => {
 };
 
 /* blocks visible for a day in a given week, in the order they are performed */
-function blocksFor(day, rx) {
+function blocksFor(day, rx, bare) {
   const sess = sessFor(day, rx); if (!sess) return [];
   if (sess.sleep) return [];
   let b = sess.b.filter((x) => x.sp || !(x.hide && x.hide(rx)));
@@ -1004,8 +1017,16 @@ function blocksFor(day, rx) {
   /* Strength, Power and Physique's trim: a card it moved inside its day
      goes before the card it names */
   if (MODE.spp) b = sppOrder(b, rx);
-  return b;
+  /* a sore tendon or hamstring takes the jumps and the sprints off every card they are on (guard.js) */
+  return bare ? b : guardDay(b, rx, guardOf(rx, false), PROTO);
 }
+/* the line that says so, on a day it changes: "" on every other */
+const guardNote = (day, rx) => { const g = guardOf(rx, false); if (!g) return "";
+  const all = blocksFor(day, rx, 1), left = guardDay(all, rx, g, PROTO);
+  return left.length !== all.length || left.some((b) => b.guarded) || (rx.noImpact && all.some((b) => b.engKey === "base")) ? (rx.noImpact ? WHY_IMPACT : WHY_HAM) : ""; };
+/* a red morning: the hard cards come off, the pushes run at half effort on their card's red twin, and no jump, sprint, throw or test is left anywhere */
+const redDay = (blocks, rx) => { const kept = blocks.filter((x) => !x.hard).map((x) => (rx && rx.guardOn && x.redTest) || x.red || x);
+  return rx && rx.guardOn ? guardDay(kept, rx, guardOf(rx, true), PROTO) : kept; };
 const realBlocks = (day, rx) => blocksFor(day, rx).filter((x) => x.L);
 /* A day's minutes, the way TODAY adds them: every card the day has, and
    the walk between two of them. The week view shows this number, not the
@@ -1025,7 +1046,7 @@ const countedBlocks = (day, rx) => { const iso = rx && rx.mon ? addDays(rx.mon, 
    into it: on a red day the hard steps are not shown as struck-through
    conditions, they are simply not in the order. */
 const orderFor = (day, rx, ready) => {
-  let b = blocksFor(day, rx).filter((x) => !(ready === "R" && x.hard));
+  let b = blocksFor(day, rx); if (ready === "R") b = redDay(b, rx);
   /* PREP's yellow takes 7% off the bar, runs the interval session at 90%
      and drops the last block. The first two are applied where the load and
      the session are built; this is the third. */
@@ -1091,10 +1112,10 @@ function gymCards(blocks, rx, o) {
     }
     /* a test block that is several tests: a card for each */
     if (timer && timer.kind === "bursttest" && its.some((x) => !/burst/.test(x.id || ""))) {
-      [["Burst decrement test", /burst/], ["Broad jump and throw tests", /_jump$|_throw$/], ["BOLT", /bolt/], ["Tape and weight", /_bw$|_waist$|_rhr$/]].forEach((g, gi) => {
+      [["Burst decrement test", /burst/], [its.some((x) => /_jump$/.test(x.id || "")) ? "Broad jump and throw tests" : "Throw tests", /_jump$|_throw$/], ["BOLT", /bolt/], ["Tape and weight", /_bw$|_waist$|_rhr$/]].forEach((g, gi) => {
         const outs = its.filter((x) => g[1].test(x.id || "")); if (!outs.length) return;
         out.push(Object.assign({}, base, { key: b.L + ":" + gi, kind: gi === 0 ? "eng" : "out", n: g[0], timer: gi === 0 ? timer : null,
-          pres: gi === 0 ? String(v(b.rxLine, rx) || "") : outs.map((x) => v(x.n, rx)).join(" · "), lib: libFor(g[0]), outs }));
+          pres: gi === 0 ? String(v(b.rxLine, rx) || "") : outs.map((x) => v(x.n, rx)).join(" · "), lib: libFor(gi === 1 ? "Broad jump and throw tests" : g[0]), outs }));
       });
       return;
     }
@@ -1175,6 +1196,16 @@ function gymCards(blocks, rx, o) {
     its.forEach((it, j) => out.push(exCard(it, j, its.length === 1)));
   });
   return out.map((c) => withBenchThrow(c, rx));
+}
+
+/* A SEASON DAY'S CARDS for the tests and the checks (guard.test.jsx): the cards one day shows, with the given Sunday scores in
+   the log and the morning's colour, and the day's minutes. It puts back everything it borrows. */
+export function cardsOn(season, row, day, o) {
+  const keep = [SEASON.s, GATE.log, GATE.profiles, MODE.mac, EDGE.ready], q = o || {};
+  SEASON.s = season; GATE.log = q.log || {}; GATE.profiles = q.profiles || null; EDGE.ready = {};
+  try { setModeFor(row.mac); const rx = rxFor(row.kw, day), all = realBlocks(day, rx), b = q.ready === "R" ? redDay(all, rx) : all;
+    return { rx, cards: gymCards(b, rx, { bw: q.bw || null }), mins: dayMinutes(day, rx), note: guardNote(day, rx) };
+  } finally { SEASON.s = keep[0]; GATE.log = keep[1]; GATE.profiles = keep[2]; EDGE.ready = keep[4]; setModeFor(keep[3]); }
 }
 
 /* EVERY CLOCK A CARD CAN START (brief 46): its own (the rounds, an interval,
@@ -1486,6 +1517,8 @@ const lastLine = (last, md) => { const pre = md === "add" ? "+" : ""; const same
 const SET_SECS = {}; SECS_ITEMS.forEach((id) => { SET_SECS[id] = 1; });
 /* last time's sets for any exercise, to put beside today's: with their
    weights where it has them, the reps alone where it has none */
+/* the smallest step the gym has for a card's weight: 1 kg on dumbbells and kettlebells, 2.5 on everything else */
+const stepOf = (card) => (/dumbbell|kettlebell/i.test([card.n, card.pres, [].concat(card.desc || []).join(" ")].concat((card.lib || []).map((e) => (e.n || "") + " " + (e.text || ""))).join(" ")) ? 1 : 2.5);
 const lastSets = (log, id, before, md) => { if (md !== "bw") return lastSession(log, id, before, keyDate);
   let best = null;
   Object.keys(log || {}).forEach((k) => { const p = parseKey(k); if (!p || p.id !== id) return;
@@ -2014,33 +2047,47 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const last = boxOn ? lastSession(log, id, engDay || "9999-12-31", keyDate) : null;
     /* a comeback week starts every weight 10% under last time's */
     const lastTop = last ? Math.max(...last.sets.map((x) => x.w)) : null;
-    const w0 = boxOn ? (cur.w0 != null ? String(cur.w0) : last ? String(rx.comeback && !last.cb ? r25(lastTop * 0.9) : lastTop) : "") : "";
-    const stepUp = boxOn && !rx.comeback && topOfRange(last, so.reps, so.n);
+    /* (brief 65) the working weight a step at a time: 1 kg on dumbbells and kettlebells, 2.5 on everything else */
+    const stepKg = stepOf(card);
+    /* a yellow morning takes 7% off these weights too, as it does off the bar; a red one halves the tendon sets, as their card says */
+    const share = !rx.guardOn ? 1 : yellow ? 0.93 : red && /half your usual weight/.test(String(v(it.s, rx) || "")) ? 0.5 : 1;
+    const lightOn = share < 1 && md !== "bw" && !it.mk && !NO_LOAD[id];
+    const was0 = boxOn || !lightOn ? null : lastSession(log, id, engDay || "9999-12-31", keyDate);
+    const base0 = last ? (rx.comeback && !last.cb ? r25(lastTop * 0.9) : lastTop) : null;
+    const eased = base0 != null && share < 1 && !last.cb ? easedKg(base0, share, stepKg, md === "add" ? bw : 0) : base0;
+    /* a camp's or Prep's card has no weight box: the lighter weight is said in words, over the sets */
+    const was0Kg = was0 ? Math.max(...was0.sets.map((x) => x.w)) : null, was0Eased = was0 ? (was0.cb ? was0Kg : easedKg(was0Kg, share, stepKg, md === "add" ? bw : 0)) : null;
+    const lightLine = !lightOn || !(last || was0) ? null : share === 0.5 ? "Red morning: half your usual weight" : (last ? eased < base0 || last.cb : was0Eased < was0Kg || was0.cb) ? "Yellow morning: about 7% under last time" : "Yellow morning: the same weight, one more rep left in you on every set. The next weight down is too big a drop.";
+    const lightNote = lightLine ? <div data-testid="easier-weight" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.brass, lineHeight: 1.5, marginTop: 6 })}>{lightLine + (was0 && was0Eased > 0 ? " · " + (md === "add" ? "+" : "") + was0Eased + " kg" : "")}</div> : null;
+    const w0 = boxOn ? (cur.w0 != null ? String(cur.w0) : last ? String(eased) : "") : "";
+    const stepUp = boxOn && !rx.comeback && share === 1 && topOfRange(last, so.reps, so.n);
     /* (brief 62) today's weight, typed far from last time's, is asked about once */
     const boxAsk = boxOn && cur.w0 != null && cur.w0 !== "" && String(cur.w0) !== String(cur.wok) && weightOff(cur.w0, lastTop) ? weightAsk(cur.w0, lastTop, "last") : null;
     /* SET BY SET: on the size work's one or two left, the set just logged
        decides the next one's weight (metrics.js) — and a weight changed in
        the box after a set is the weight for the sets still to do */
-    const nudge = boxOn && !rx.comeback && SET_BY_SET.test(String(v(it.s, rx) || "")) ? setNudge(rows, so.reps, so.n, cur.w0n) : null;
+    const nudge0 = boxOn && !rx.comeback && SET_BY_SET.test(String(v(it.s, rx) || "")) ? setNudge(rows, so.reps, so.n, cur.w0n) : null;
+    const nudge = nudge0 && nudge0.kind === "up" && share < 1 ? null : nudge0;
     const boxLater = boxOn && cur.w0 != null && Number(cur.w0n) > 0;
     const repNum = typeof so.reps === "number" ? String(so.reps) : (String(so.reps || "").match(/^\d+(\+\d+)?/) || [""])[0];
     const velLift0 = b.vel && (it.mk === b.vel || it.mk === "cw_" + b.vel) && it.id !== "throw" && it.id !== "c_benchthrow" ? b.vel : null;
-    /* a comeback week's bar is 10% light: its speed is kept, and not judged against a target */
-    const velLift = rx.comeback ? null : velLift0;
+    /* a comeback week's bar is 10% light and a yellow morning's 7%: the speed is kept, and not judged against a target */
+    const velLift = rx.comeback || (yellow && rx.guardOn) ? null : velLift0;
     /* Strength, Power and Physique reads its target off the line at the set's own percentage */
     const velT = velLift ? (rx.spp ? targetFor(st && st.profiles, velLift, sppVelPhase(v(it.pct, rx)), v(it.pct, rx))
       : targetFor(st && st.profiles, velLift, rx.camp ? campPhaseOfWeek(rx.w) : phaseOfWeek(rx.doc || rx.w))) : null;
     /* the same lift at its previous session: fast then too, and today's
        fast reading adds 2.5% */
     const prev = velT ? prevReading(log, velLift, engDay || "9999-12-31", key(id)) : null;
-    const verdict = velT ? verdictFor(cur.v1, velT.v, !!(prev && isFast(prev.v1, prev.vt))) : null;
+    /* a weight goes up on your own line only: the typical numbers are other people's */
+    const verdict = velT ? verdictFor(cur.v1, velT.v, !!(velT.own && prev && isFast(prev.v1, prev.vt)), velT.own) : null;
     const afterKg = velT && verdict && verdict.pct && auto && !(verdict.kind === "up" && cur.bumped) ? adjustLoad(auto[0], verdict) : null;
     const wmNow = it.mk ? workMax(it.mk) : null;
     const defW = (i) => { if (md === "bw") return ""; if (boxLater && i >= Number(cur.w0n)) return String(cur.w0);
       if (!fighterCard) for (let k = i - 1; k >= 0; k--) if (rows[k] && rows[k].w) return rows[k].w;
       if (i > 0 && afterKg != null) return String(afterKg); return md === "add" || !auto ? w0 : String(auto[0]); };
     /* Strength, Power and Physique's sets carry the exercise's name and the day, for NUMBERS */
-    const tag = Object.assign((MODE.spp || fighterCard) ? { n: card.n, d: engDay } : {}, rx.comeback ? { cb: 1 } : {});
+    const tag = Object.assign((MODE.spp || fighterCard) ? { n: card.n, d: engDay } : {}, rx.comeback ? { cb: 1 } : {}, lightOn ? { ez: 1 } : {});
     const put = (i, p) => { const next = rows.slice(); while (next.length < so.n) next.push({}); next[i] = Object.assign({}, next[i], p); setE(id, Object.assign({}, cur, { sets: next }, tag)); };
     // An explicit bulk edit touches pending rows only. Never write to a logged row.
     const putPending = (patch) => { const next=rows.slice(); while(next.length<so.n)next.push({});
@@ -2078,9 +2125,6 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const bests = [];
     if (prior) { let top = prior.score; rows.forEach((r, i) => { if (!r || !r.ok) return; const s = setScore(r.w, r.r, md, bw); if (s != null && s > top + 1e-9) { bests.push(i); top = s; } }); }
     const bestLine = prior ? (fighterCard?"Best logged set · ":"Best · ") + (md === "bw" ? prior.r + (unit || " reps") : (md === "add" ? "+" : "") + prior.w + " kg × " + prior.r + unit) + " · " + (fighterCard?shortDate(prior.d):fmtDate(prior.d)) : null;
-    /* (brief 65) the working weight a step at a time: 1 kg on dumbbells and kettlebells, 2.5 on everything else */
-    const cardWords = [card.n, card.pres, [].concat(card.desc || []).join(" ")].concat((card.lib || []).map((e) => (e.n || "") + " " + (e.text || ""))).join(" ");
-    const stepKg = /dumbbell|kettlebell/i.test(cardWords) ? 1 : 2.5;
     const bump = (sg) => { const b = num(w0); const nv = Math.max(0, Math.round(((b != null ? b : 0) + sg * stepKg) * 100) / 100);
       setE(id, Object.assign({}, cur, { w0: String(nv), w0n: rows.filter((r) => r && r.ok).length }, tag)); };
     /* the next set that isn't done: the one the LOG SET button logs */
@@ -2168,10 +2212,12 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
             {last && !fighterCard ? <div data-testid="last-time" style={Object.assign({}, mno, { fontSize: T2, fontWeight: 600, color: C.chalk, lineHeight: 1.4, marginTop: 10 })}>{lastLine(last, md)}</div> : null}
             {stepUp ? <div data-testid="step-up" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 6 })}>Top of the range on every set last time — add the smallest step today</div> : null}
             {rx.comeback ? <div data-testid="comeback-weight" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.brass, lineHeight: 1.5, marginTop: 6 })}>Comeback week — about 10% under last time</div> : null}
+            {lightNote}
             {nudge ? <div data-testid="set-nudge" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.5, marginTop: 8 })}>
               {nudge.kind === "down" ? "Set " + nudge.set + " fell short of the reps: take the smallest step off. Change the weight above, and the sets still to do take it."
                 : "Set " + nudge.set + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it."}</div> : null}
           </div></details>) : null}
+        {boxOn ? null : lightNote}
         {bestLine && !fighterCard ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
         <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={fighterCard?null:adjust} editRow={fighterCard?editRow:null} bulkEdit={fighterCard&&nextI>=0?putPending:null} bulkWeight={md!=="bw"} bulkUnit={sec?"Seconds":unit===" m"?"Metres":"Reps"} nextPending={nextI} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
         {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
@@ -2494,7 +2540,7 @@ function Today(props) {
      a block is done when its cards are. */
   /* a red morning: the hard steps come off, and the pushes run at half
      effort, on their card's red twin */
-  const real = sleepDay(day, rx) ? [] : realBlocks(srcDay, rx).filter((x) => !(effReady === "R" && x.hard)).map((x) => (effReady === "R" && x.red) || x);
+  const real = sleepDay(day, rx) ? [] : effReady === "R" ? redDay(realBlocks(srcDay, rx), rx) : realBlocks(srcDay, rx);
   const cardsKey = dk + "-cards";
   const cardMap = (log[cardsKey] || {}).m || {};
   const sessItems = [];
@@ -3049,9 +3095,9 @@ function Today(props) {
         const last = lastSets(log, id, shownIso, md);
         if (!auto && !last) return null;
         const top = last && last.sets.length ? Math.max(...last.sets.map((x) => Number(x.w) || 0)) : 0;
-        const kg = auto ? auto.join("–") + " kg" : md === "bw" || !top ? "" : (md === "add" ? "+" : "") + (rx.comeback && !last.cb ? r25(top * 0.9) : top) + " kg";
+        const kg = auto ? auto.join("–") + " kg" : md === "bw" || !top ? "" : (md === "add" ? "+" : "") + (rx.comeback && !last.cb ? r25(top * 0.9) : yellow && rx.guardOn && !last.cb ? easedKg(top, 0.93, stepOf(sc), md === "add" ? bw : 0) : top) + " kg";
         return { id: it.id + (j == null ? "" : ":" + j), aim: sc.n + " · " + so.n + " × " + so.reps + (kg ? " at " + kg : ""), note: last ? lastLine(last, md) : "",
-          up: !auto && last && !rx.comeback && md !== "bw" && topOfRange(last, so.reps, so.n) ? "Top of the range on every set last time — add the smallest step today" : "" }; };
+          up: !auto && last && !rx.comeback && !(yellow && rx.guardOn) && md !== "bw" && topOfRange(last, so.reps, so.n) ? "Top of the range on every set last time — add the smallest step today" : "" }; };
       (c.kind === "pair" ? (c.subs || []).map((sc, j) => (["strength", "power"].indexOf(partOf(sc)) >= 0 ? one(sc, j) : null)) : [one(c)])
         .filter(Boolean).forEach((t) => { if (targets.length < 5) targets.push(t); }); });
     const gymSections = sectionsOf(gymItems, cardOf);
@@ -3095,6 +3141,7 @@ function Today(props) {
               </div>
               {checkOpen&&gymCheckOpen?<div data-testid="gym-inline-check" style={{marginTop:12}}>{mCheck.input(true)}</div>:null}
               {!checkOpen&&props.illNote?<div style={{marginTop:12}}>{props.illNote}</div>:null}
+              {props.offNote?<div style={{marginTop:12}}>{props.offNote}</div>:null}
               {!checkOpen&&gymCheckOpen?<BigBtn on={()=>openGymAt(sessList.find(x=>x.id===pendingGym.current&&!x.done)||gymNext)} c={C.accent} fill s={{marginTop:12}}>CONTINUE TO WORKOUT</BigBtn>:null}
             </div>
           </Card>:null}
@@ -4671,7 +4718,7 @@ export default function App() {
       const rx=easyDayRx(rxFor(w,d),d,rv);
       const clock=dayClock(w,d,log,k);
       if(clock.noSess||isIll(log[k+"-check"]?.a))return {scheduled:false,plan:[],allExercises:false};
-      const real=realBlocks(MODE.camp?d:swap?"light":d,rx).filter(x=>!(rv==="R"&&x.hard)).map(x=>(rv==="R"&&x.red)||x);
+      const all=realBlocks(MODE.camp?d:swap?"light":d,rx),real=rv==="R"?redDay(all,rx):all;
       const cards=gymCards(real,rx,{calis,taper:taperNow,jointFlag:jointFlagFor(log,m,w),bw}).filter(c=>!(d==="sun"&&c.kind==="review")&&!(c.b?.at!=null&&c.b.at<clock.S));
       return {scheduled:cards.length>0,plan:workloadPlan(cards,rx,log,k),allExercises:cards.length>0&&cards.every(cardComplete)};
     } finally {setModeFor(focus.macro);}
@@ -4974,6 +5021,9 @@ export default function App() {
   const pickIll = (easy) => { setSt(Object.assign({}, st, { illPick: { d: dayIso, easy } }));
     setReadyMap(Object.assign({}, readyMap, { [dk]: readFor(checkA, mFlag, easy).level })); };
   /* one notice: on Today, and on the Gym page beside the check, where the check is often answered */
+  /* WHAT'S OFF TODAY for a sore tendon or hamstring, said once, on the days it changes (guard.js) */
+  const guardLine = isToday && !cbShow ? guardNote(today, rxFor(current.week, today)) : "";
+  const offNote = guardLine ? <Banner kind="warn" testid="guard-note">{guardLine}</Banner> : null;
   const illNote = illAsk ? <Banner kind="warn" testid="ill-return" action={
       <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
         <Btn c={C.brass} fill on={() => pickIll(true)}>EASIER DAY</Btn>
@@ -5118,6 +5168,7 @@ export default function App() {
                     <Btn small c={C.ash} on={() => setSt(Object.assign({}, st, { comebackNo: cbShow.last }))}>NOT NOW</Btn>
                   </div>}>{comebackOfferLine(cbShow.gap, cbShow.program)}{illSince ? illOfferLine(illDay(illSince.last), illSince.good) : ""}</Banner> : null}
                 {dayPage !== "GYM" ? illNote : null}
+                {dayPage !== "GYM" ? offNote : null}
                 {cbOn && curRow && (curRow.program === "spp" || curRow.program === "camp") ? <Banner kind="ok" testid="comeback-on">
                   {comebackOnLine(Math.round((parseISO(dayIso) - parseISO(st.comeback.from)) / 86400000) + 1, cbProgram, fmtDate(addDays(st.comeback.to, 1)))}</Banner> : null}
                 {wt && isToday && wt.plan.line && wt.plan.lines[wt.plan.lines.length - 1].at === dayIso ? (() => { const ln = wt.plan.lines[wt.plan.lines.length - 1], last = wt.plan.timeline[wt.plan.timeline.length - 1];
@@ -5125,7 +5176,7 @@ export default function App() {
                 {wcfg && dayIso === addDays(wcfg.fight, 1) ? <Card ac={C.moss}><Note c={C.chalk} s={{ marginTop: 0 }}>{AFTER_FIGHT_TEXT}</Note></Card> : null}
                 {recalPrompt ? <Btn c={C.cobalt} fill s={{ width: "100%", marginBottom: 12 }}
                   on={() => { const r = recalibrated(morning, dayIso); setSt(Object.assign({}, st, { base: r, recalAt: curRow.mac + curRow.kw })); }}>{curRow ? curRow.id : ""} — RECALIBRATE BASELINE</Btn> : null}
-                <Today key={dk} {...todayProps} illNote={illNote} setup={setup} focus={inFocus} setFocus={setFocus} page={dayPage} setPage={setDayPage} toPage={toPage} nav={nav} dockUp={dockUp} photoPrompt={shownPhotoDay
+                <Today key={dk} {...todayProps} illNote={illNote} offNote={offNote} setup={setup} focus={inFocus} setFocus={setFocus} page={dayPage} setPage={setDayPage} toPage={toPage} nav={nav} dockUp={dockUp} photoPrompt={shownPhotoDay
                   ? { done: !!(photosShown.front || photosShown.side || photosShown.back),
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />
