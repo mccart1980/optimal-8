@@ -56,6 +56,8 @@ import {adaptiveCalendarDay} from "./adaptive-calendar.js";
 import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
+import {YouthPathway,UnderEighteen,youthPathwayOn} from "./youth-pathway/youth-ui.jsx";
+import {isYouthAge} from "./youth-pathway/youth-intake.js";
 import { NativeHealthPanel } from "./native-health.jsx";
 import {NativeSensorSettings,NativeSensorProgress,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
@@ -4630,6 +4632,10 @@ export default function App() {
   const hasEarlierProgramme=Object.keys(log).length>0||Object.keys(done).length>0||!!st.season?.booked;
   const onPreviousProgramme=adaptiveSaved&&hasEarlierProgramme&&st.programmeView==="previous";
   const adaptiveActive=adaptiveSaved&&!onPreviousProgramme;
+  // Under 18 in the iPhone app: the adult programmes never open, the fixed one included. 16 and 17 have their own pathway, in a
+  // build that switches it on. The live web app has no athlete age, so nothing changes there.
+  const under18=import.meta.env.MODE==="native"&&Number.isInteger(st.athleteProfile?.age)&&st.athleteProfile.age<18;
+  const youthOpen=under18&&youthPathwayOn()&&isYouthAge(st.athleteProfile.age);
   const chooseProgramme=view=>{setSt({...st,programmeView:view});setTab("today");setDayPageRaw(null);setFocusRaw(false);setSelDay(null);setMoreSub("menu");};
   const adaptiveDayNow=adaptiveActive?adaptiveCalendarDay(adaptiveLedger,dayIso):null;
   // Coach Mode needs an online service that does not exist yet: development builds only, whatever else is switched on.
@@ -5338,8 +5344,9 @@ export default function App() {
           <Guard at={tab}>
             {coachRoleOnly&&["today","track","food"].includes(tab)?<Card><Lab>Your coach account</Lab><Note>You can manage your fighters without setting up your own training. If you also train, build your separate athlete profile here.</Note><Btn fill s={{width:"100%",marginBottom:8}} on={enterAthleteMode}>SET UP MY ATHLETE PROFILE</Btn><Btn s={{width:"100%"}} on={enterCoachMode}>OPEN COACH MODE</Btn></Card>:null}
             {!coachRoleOnly&&adaptiveFlag&&tab==="today"&&!adaptiveState.snapshot?<Note c={C.warn}>{adaptiveState.error||"Loading your flexible training records…"}</Note>:null}
-            {!coachRoleOnly&&tab==="today"&&adaptiveActive?<div className="o8-plan">{headPanel}<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!planHeadHold} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} onPreviousProgramme={hasEarlierProgramme?()=>chooseProgramme("previous"):null} view={dayPage==="GYM"?"train":"today"}/></div>:null}
-            {tab === "today" && !coachRoleOnly && !adaptiveActive && (!adaptiveFlag||adaptiveState.snapshot) ? (
+            {!coachRoleOnly&&tab==="today"&&under18?youthOpen?<YouthPathway age={st.athleteProfile.age} today={dayIso} onClock={openAdaptiveClock}/>:<UnderEighteen/>:null}
+            {!coachRoleOnly&&tab==="today"&&adaptiveActive&&!under18?<div className="o8-plan">{headPanel}<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!planHeadHold} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} onPreviousProgramme={hasEarlierProgramme?()=>chooseProgramme("previous"):null} view={dayPage==="GYM"?"train":"today"}/></div>:null}
+            {tab === "today" && !coachRoleOnly && !under18 && !adaptiveActive && (!adaptiveFlag||adaptiveState.snapshot) ? (
               <div>
                 {current.pre && !preHome ? <Card ac={C.brass}><Note c={C.brass} s={{ marginTop: 0 }}>Week 1 begins {fmtDate(current.row ? current.row.mon : monOf(current.macro, 1))}</Note></Card> : null}
                 {current.done ? <Card ac={C.moss}><Note c={C.moss} s={{ marginTop: 0 }}>{MODE.prep ? "PREP is over" : MODE.spp ? "The cycle is over" : MODE.trans ? "The two easy weeks are over" : "The camp is over"}</Note><Btn c={C.moss} fill s={{ marginTop: 8, width: "100%" }} on={() => openMore("settings")}>OPEN SETTINGS</Btn></Card> : null}
