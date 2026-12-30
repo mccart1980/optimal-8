@@ -70,7 +70,7 @@ struct FighterWristResult: Codable, Equatable {
     }
 }
 struct FighterWatchPacket: Codable, Equatable {
-    enum Kind: String, Codable {case heartRate, wrist, state}
+    enum Kind: String, Codable {case heartRate, wrist, state, barSet}
     var sessionId: UUID
     var sequence: Int
     var measuredAt: Double
@@ -79,6 +79,7 @@ struct FighterWatchPacket: Codable, Equatable {
     var segment: Int? = nil
     var wrist: FighterWristResult? = nil
     var state: String? = nil
+    var barSet: FighterBarSet? = nil
 }
 struct FighterWatchCapture: Codable {
     // Apple Watch publishes workout heart rate about every five seconds, so consecutive readings are often a little
@@ -145,6 +146,13 @@ struct FighterWatchCapture: Codable {
             guard let t=p.wrist,t.valid,t.measuredAt==p.measuredAt,
                   packets.filter({$0.kind == .wrist}).count<100,
                   !packets.contains(where:{$0.wrist?.id==t.id}) else {invalidCount += 1;return false}
+        case .barSet:
+            guard let s=p.barSet,s.valid,s.startedAt>=startedAt-2_000,s.endedAt<=(stoppedAt ?? now)+2_000,p.measuredAt>=startedAt else {invalidCount += 1;return false}
+            let old=packets.filter{$0.kind == .barSet && $0.barSet?.id==s.id}
+            // The athlete can take a miscounted rep off a set. The later word on the same set stands.
+            guard old.allSatisfy({$0.sequence<p.sequence}) else {return false}
+            guard !old.isEmpty || packets.filter({$0.kind == .barSet}).count<60 else {invalidCount += 1;return false}
+            packets.removeAll{$0.kind == .barSet && $0.barSet?.id==s.id}
         case .state:
             guard let state=p.state,["starting","running","paused","ended","permission-error","error","motion-ready"].contains(state) else {invalidCount += 1;return false}
             if state=="paused" || state=="error" {interruptions += 1}
@@ -152,6 +160,7 @@ struct FighterWatchCapture: Codable {
         }
         packets.append(p);return true
     }
+    var barSets: [FighterBarSet] {packets.compactMap(\.barSet).sorted{$0.startedAt < $1.startedAt}}
     var hr: [FighterWatchPacket] {packets.filter{$0.kind == .heartRate}.sorted{$0.measuredAt < $1.measuredAt}}
     func trace()->[[String:Any]] {
         var segment=0
@@ -175,6 +184,6 @@ struct FighterWatchCapture: Codable {
                 "confirmedMaxBpm":confirmedMaxBpm.map{$0 as Any} ?? NSNull(),
                 "observedCount":hr.count,"invalidCount":invalidCount,"interruptions":interruptions,
                 "lastMeasuredAt":latest.map{$0.measuredAt as Any} ?? NSNull(),"lastBpm":latest.flatMap{$0.bpm}.map{$0 as Any} ?? NSNull(),
-                "trace":trace(),"motionTrials":packets.compactMap{$0.wrist?.dictionary},"watchState":watchState]
+                "trace":trace(),"motionTrials":packets.compactMap{$0.wrist?.dictionary},"barSets":barSets.map(\.dictionary),"watchState":watchState]
     }
 }

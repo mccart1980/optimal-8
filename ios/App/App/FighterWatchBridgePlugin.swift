@@ -95,7 +95,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         }
         let fitnessId=optedIn ? "com.optimalfighter.training.fitness."+SHA256.hash(data:Data(workout!.utf8)).map{String(format:"%02x",$0)}.joined():nil
         let c=FighterWatchCapture(sessionId:UUID(),mode:mode,workoutId:workout,profileGeneration:gen,exerciseId:ex,setIndex:index,confirmedMaxBpm:maxBpm,startedAt:self.now,fitnessSyncId:fitnessId)
-        guard self.write(c) else{call.reject("Could not persist capture.");return};self.pairChanged=false;self.message="Open Fighter on the Watch and explicitly start capture.";self.sendCommand();call.resolve(self.snapshot())
+        guard self.write(c) else{call.reject("Could not persist capture.");return};self.pairChanged=false;self.barSessions.append(c.sessionId.uuidString);self.message="Open Fighter on the Watch and explicitly start capture.";self.sendCommand();call.resolve(self.snapshot())
     }}
     func stop(_ call:CAPPluginCall){queue.async{
         guard var c=self.capture,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Capture changed.");return}
@@ -117,10 +117,10 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
     }}
     func clear(_ call:CAPPluginCall){queue.async{
         if var c=self.capture,c.active {c.stop(at:self.now,why:"profile-replaced");guard self.write(c)else{call.reject("Could not stop capture.");return};self.sendCommand()}
-        guard self.write(nil)else{call.reject("Could not clear capture.");return};self.sendCommand();call.resolve(self.snapshot())
+        guard self.write(nil),self.clearRaw() else{call.reject("Could not clear capture.");return};self.sendCommand();call.resolve(self.snapshot())
     }}
     private func receive(_ dict:[String:Any]) {
-        guard let data=dict["fighterWatchPacket"] as? Data,data.count<=4096,let p=try? JSONDecoder().decode(FighterWatchPacket.self,from:data) else{return}
+        guard let data=dict["fighterWatchPacket"] as? Data,data.count<=16_384,let p=try? JSONDecoder().decode(FighterWatchPacket.self,from:data) else{return}
         queue.async {
             if self.storageFault,self.capture==nil {self.load()}
             self.expire();guard var c=self.capture,!self.pairChanged,!self.storageFault else{return}
@@ -136,6 +136,43 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
     func sessionReachabilityDidChange(_ session:WCSession){queue.async{self.sendCommand()}}
     func session(_ session:WCSession,didReceiveMessage message:[String:Any]){receive(message)}
     func session(_ session:WCSession,didReceiveUserInfo userInfo:[String:Any]){receive(userInfo)}
+    // MARK: raw wrist readings, one file a set
+    private static let rawLimit=60
+    private var barSessions:[String] {
+        get {UserDefaults.standard.stringArray(forKey:"FighterWatch.barSessions") ?? []}
+        set {UserDefaults.standard.set(Array(newValue.suffix(20)),forKey:"FighterWatch.barSessions")}
+    }
+    private func rawFolder()throws->URL {
+        let folder=try fileURL().deletingLastPathComponent().appendingPathComponent("bar-sets",isDirectory:true)
+        try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true);return folder
+    }
+    private func rawFiles()->[URL] {
+        guard let folder=try? rawFolder(),let all=try? FileManager.default.contentsOfDirectory(at:folder,includingPropertiesForKeys:[.creationDateKey]) else{return []}
+        func made(_ u:URL)->Date {(try? u.resourceValues(forKeys:[.creationDateKey]))?.creationDate ?? .distantPast}
+        return all.filter{$0.pathExtension=="json"}.sorted{made($0)<made($1)}
+    }
+    func session(_ session:WCSession,didReceive file:WCSessionFile) {
+        // iOS deletes the file as soon as this returns, so read it here.
+        guard file.metadata?["fighterBarSet"] as? Bool==true,let owner=file.metadata?["sessionId"] as? String,
+              let data=try? Data(contentsOf:file.fileURL),data.count<=2_000_000,let raw=try? JSONDecoder().decode(FighterBarRaw.self,from:data),raw.set.valid else{return}
+        queue.async {
+            // The file can land after the set is saved. Take it only for a recording this phone asked for: clearing or
+            // replacing the profile empties the list, so an older athlete's readings never come through.
+            guard self.barSessions.contains(owner.uppercased()),let folder=try? self.rawFolder() else{return}
+            try? data.write(to:folder.appendingPathComponent(raw.set.id.uuidString+".json"),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+            for old in self.rawFiles().dropLast(Self.rawLimit) {try? FileManager.default.removeItem(at:old)}
+        }
+    }
+    func barSetFiles(_ call:CAPPluginCall){queue.async {
+        let sets=self.rawFiles().compactMap{try? String(contentsOf:$0,encoding:.utf8)}
+        call.resolve(["count":sets.count,"json":"{\"kind\":\"fighter-bar-speed-raw\",\"version\":1,\"sets\":["+sets.joined(separator:",")+"]}"])
+    }}
+    private func clearRaw()->Bool {
+        barSessions=[]
+        for f in rawFiles() {try? FileManager.default.removeItem(at:f)}
+        return rawFiles().isEmpty
+    }
+    func clearBarSetFiles(_ call:CAPPluginCall){queue.async {let live=self.capture.map{[$0.sessionId.uuidString]} ?? [];let done=self.clearRaw();self.barSessions=live;done ? call.resolve(["count":0]):call.reject("Could not clear the test files.")}}
 }
 @objc(FighterWatchBridgePlugin)
 public class FighterWatchBridgePlugin:CAPPlugin,CAPBridgedPlugin {
@@ -147,11 +184,15 @@ public class FighterWatchBridgePlugin:CAPPlugin,CAPBridgedPlugin {
         CAPPluginMethod(name:"stopSession",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"sealSession",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"discardSession",returnType:CAPPluginReturnPromise),
-        CAPPluginMethod(name:"clearCapture",returnType:CAPPluginReturnPromise)]
+        CAPPluginMethod(name:"clearCapture",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"barSetFiles",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"clearBarSetFiles",returnType:CAPPluginReturnPromise)]
     @objc public func status(_ call:CAPPluginCall){FighterWatchPhone.shared.status(call)}
     @objc public func beginSession(_ call:CAPPluginCall){FighterWatchPhone.shared.begin(call)}
     @objc public func stopSession(_ call:CAPPluginCall){FighterWatchPhone.shared.stop(call)}
     @objc public func sealSession(_ call:CAPPluginCall){FighterWatchPhone.shared.seal(call)}
     @objc public func discardSession(_ call:CAPPluginCall){FighterWatchPhone.shared.discard(call)}
     @objc public func clearCapture(_ call:CAPPluginCall){FighterWatchPhone.shared.clear(call)}
+    @objc public func barSetFiles(_ call:CAPPluginCall){FighterWatchPhone.shared.barSetFiles(call)}
+    @objc public func clearBarSetFiles(_ call:CAPPluginCall){FighterWatchPhone.shared.clearBarSetFiles(call)}
 }
