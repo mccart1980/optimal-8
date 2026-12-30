@@ -20,6 +20,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         CAPPluginMethod(name:"startWorkoutCapture",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"endWorkoutCapture",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"workoutResult",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"workoutTimerWindow",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"acknowledgeWorkout",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"clearCapture",returnType:CAPPluginReturnPromise)
     ]
@@ -34,6 +35,8 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     private var generation:String?
     private var phase = "idle"
     private var wantsScan = false
+    private var autoTarget:UUID?
+    private let rememberedWorkoutDeviceKey = "fighter-private-workout-hr-device-v1"
     private var sequence = 0
     private var limit:DispatchWorkItem?
     private var foregroundObserver:NSObjectProtocol?
@@ -54,6 +57,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     private func snapshot()->[String:Any] {
         ["phase":phase,"stateVersion":stateVersion,"closing":closing != nil,
          "workoutProof":workoutProof.map { $0.snapshot(now:nowMs()) as Any } ?? NSNull(),"devices":found.keys.map { id in ["id":id.uuidString,"name":names[id] ?? "Heart-rate sensor"] }.sorted { ($0["name"] ?? "") < ($1["name"] ?? "") },
+         "rememberedWorkoutDevice":UserDefaults.standard.string(forKey:rememberedWorkoutDeviceKey) != nil,
          "selectedId":selected.map { $0.identifier.uuidString as Any } ?? NSNull(),
          "connectionId":generation.map { $0 as Any } ?? NSNull()]
     }
@@ -68,7 +72,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     private func closeNow(_ reason:String = "stopped") {
         finishWorkoutProof(reason)
         cancelLimit()
-        wantsScan=false
+        wantsScan=false;autoTarget=nil
         manager?.stopScan()
         if let device=selected {
             // Cancel notifications before discarding the selected source.
@@ -96,6 +100,10 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
             guard UIApplication.shared.applicationState == .active else { call.reject("Open Fighter to look for a sensor."); return }
             guard self.selected==nil,self.closing==nil,self.workoutProof==nil else { call.reject("Disconnect or save/discard the current sensor capture first."); return }
             self.cancelLimit();self.found.removeAll();self.names.removeAll();self.wantsScan=true
+            if call.getBool("rememberedWorkoutDevice")==true {
+                guard let raw=UserDefaults.standard.string(forKey:self.rememberedWorkoutDeviceKey),let id=UUID(uuidString:raw) else{self.wantsScan=false;call.reject("Choose a strap in Fighter first.");return}
+                self.autoTarget=id
+            }else{self.autoTarget=nil}
             self.phase="checking-bluetooth";self.publish()
             if self.foregroundObserver==nil {
                 self.foregroundObserver=NotificationCenter.default.addObserver(forName:UIApplication.didEnterBackgroundNotification,object:nil,queue:.main) { [weak self] _ in
@@ -117,7 +125,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     @objc public func releaseDiagnostic(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
             self.enforceWorkoutDeadline()
-            if !self.workoutActive {self.closeNow()}
+            if !self.workoutActive && self.autoTarget==nil {self.closeNow()}
             call.resolve(self.snapshot())
         }
     }
@@ -130,6 +138,8 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
             }
             let workoutId=call.getString("workoutId"), profileGeneration=call.getString("profileGeneration"), max=call.getInt("confirmedMaxBpm")
             guard (workoutId?.count ?? 0)<=300,(profileGeneration?.count ?? 0)<=128,max.map({(40...250).contains($0)}) ?? true else{call.reject("Invalid workout-capture details.");return}
+            if call.getBool("rememberWorkoutDevice")==true,workoutId != nil {UserDefaults.standard.set(device.identifier.uuidString,forKey:self.rememberedWorkoutDeviceKey)}
+            self.autoTarget=nil
             self.workoutProof=FighterWorkoutHeartRateProof(sessionID:UUID().uuidString,deviceID:device.identifier.uuidString,startMs:self.nowMs(),workoutID:workoutId,confirmedMaxBpm:max,profileGeneration:profileGeneration)
             let id=self.workoutProof?.sessionID
             let deadline=DispatchWorkItem { [weak self] in
@@ -149,6 +159,17 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
             call.resolve(self.snapshot())
         }
     }
+    @objc public func workoutTimerWindow(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.enforceWorkoutDeadline()
+            guard let workout=call.getString("workoutId"),let proof=self.workoutProof,proof.workoutID==workout,
+                  let start=call.getDouble("startMs"),let end=call.getDouble("endMs"),
+                  let result=proof.timerWindow(start:start,end:end,now:self.nowMs()) else {
+                call.reject("No verified samples for this timer.");return
+            }
+            call.resolve(result)
+        }
+    }
     @objc public func workoutResult(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
             self.enforceWorkoutDeadline()
@@ -164,22 +185,25 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     }
     @objc public func clearCapture(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
-            self.closeNow("profile-replaced");self.workoutProof=nil;self.publish();call.resolve(self.snapshot())
+            self.closeNow("profile-replaced");UserDefaults.standard.removeObject(forKey:self.rememberedWorkoutDeviceKey);self.workoutProof=nil;self.publish();call.resolve(self.snapshot())
         }
     }
     @objc public func connect(_ call:CAPPluginCall){
         DispatchQueue.main.async {
             guard UIApplication.shared.applicationState == .active, let central=self.manager, central.state == .poweredOn,
                   self.selected==nil,self.closing==nil, let raw=call.getString("deviceId"),let id=UUID(uuidString:raw),let device=self.found[id] else {call.reject("Choose a discovered heart-rate sensor first.");return}
-            self.wantsScan=false;central.stopScan(); self.selected=device; self.generation=UUID().uuidString;self.sequence=0
-            self.phase="connecting";self.publish()
-            let gen=self.generation
-            self.scheduleLimit(20){[weak self] in
-                guard let self=self,self.generation==gen,self.phase=="connecting"||self.phase=="discovering-services" else{return}
-                self.closeNow();self.phase="connection-timeout";self.publish()
-            }
-            central.connect(device,options:nil);call.resolve(self.snapshot())
+            self.connectSelected(device,central:central);call.resolve(self.snapshot())
         }
+    }
+    private func connectSelected(_ device:CBPeripheral,central:CBCentralManager){
+        wantsScan=false;central.stopScan(); selected=device; generation=UUID().uuidString;sequence=0
+        phase="connecting";publish()
+        let gen=generation
+        scheduleLimit(20){[weak self] in
+            guard let self=self,self.generation==gen,self.phase=="connecting"||self.phase=="discovering-services" else{return}
+            self.closeNow();self.phase="connection-timeout";self.publish()
+        }
+        central.connect(device,options:nil)
     }
     public func centralManagerDidUpdateState(_ central:CBCentralManager) {
         guard wantsScan||selected != nil||closing != nil else{return}
@@ -190,10 +214,13 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
             for device in central.retrieveConnectedPeripherals(withServices:[service]) where found.count<50 {
                 found[device.identifier]=device;names[device.identifier]=device.name ?? "Heart-rate sensor"
             }
+            if let id=autoTarget,let device=found[id] ?? central.retrievePeripherals(withIdentifiers:[id]).first {
+                connectSelected(device,central:central);return
+            }
             phase="scanning";central.scanForPeripherals(withServices:[service],options:[CBCentralManagerScanOptionAllowDuplicatesKey:false]);publish()
             scheduleLimit(15){[weak self] in
                 guard let self=self,self.wantsScan else{return}
-                self.manager?.stopScan();self.wantsScan=false;self.phase="scan-finished";self.publish()
+                self.manager?.stopScan();self.wantsScan=false;self.autoTarget=nil;self.phase="scan-finished";self.publish()
             }
         }else if central.state != .unknown {
             closing=nil;closeNow("bluetooth-unavailable")
@@ -208,6 +235,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     }
     public func centralManager(_ central:CBCentralManager,didDiscover peripheral:CBPeripheral,advertisementData:[String:Any],rssi RSSI:NSNumber) {
         guard wantsScan,selected==nil,found.count<50 else{return}
+        if let target=autoTarget,target==peripheral.identifier{connectSelected(peripheral,central:central);return}
         found[peripheral.identifier]=peripheral
         names[peripheral.identifier]=(advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? "Heart-rate sensor"
         publish()

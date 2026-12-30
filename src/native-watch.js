@@ -41,13 +41,13 @@ export async function beginWatchCapture({bridge=defaultBridge(),storage=globalTh
  if(!next.capture||next.storageFault)throw Error(next.message||'Watch capture could not start.');
  return next;
 }
-export async function saveWatchCapture({bridge=defaultBridge(),storage=globalThis.window?.storage,sessionId,replacementPending=()=>false}){
+export async function saveWatchCapture({bridge=defaultBridge(),storage=globalThis.window?.storage,sessionId,replacementPending=()=>false,workoutMetadata={}}){
  if(replacementPending())throw Error('Wait for the record transfer to finish.');
  const s=await bridge.sealSession({sessionId}),c=s.capture;
  if(!c||c.sessionId!==sessionId||c.active||!c.sealed||s.storageFault)throw Error('Could not seal the stopped Watch capture.');
  if(replacementPending())throw Error('Wait for the record transfer to finish.');
  if(!c.trace?.length&&!c.motionTrials?.length)throw Error('No readings received to save. Discard and retry.');
- if(c.trace?.length)await saveWorkoutReading(c,storage);
+ if(c.trace?.length)await saveWorkoutReading({...c,...workoutMetadata},storage);
  if(c.motionTrials?.length)await saveWristTrialReading({...c,sessionId:c.sessionId+':wrist'},storage);
  if(replacementPending())throw Error('Wait for the record transfer to finish.');
  const next=await bridge.discardSession({sessionId});

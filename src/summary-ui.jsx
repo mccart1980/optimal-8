@@ -23,7 +23,7 @@ const Box = ({ children, testid, edge }) => (
 const Row = ({ children, last, testid, id }) => (
   <div data-testid={testid} data-id={id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: last ? "none" : "1px solid " + C.line }}>{children}</div>);
 
-export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, onFood, onStartTime }) {
+export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, onFood, onStartTime,heartRate }) {
   const close = () => { buzz(20); onClose(); };
   const recs = S.records;
   const fighter=!!onToday;
@@ -52,6 +52,7 @@ export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, o
           {tiles.map((t) => <Stat key={t.k} testid={"sum-" + t.k} label={t.label} value={t.value} unit={t.value != null ? t.unit : ""} sub={t.sub} />)}
         </div>
 
+        {heartRate}
         {fighter&&ended&&onStartTime?<Box testid="summary-set-start"><div style={{padding:"8px 0"}}>
           {editTime?<div style={{display:"flex",alignItems:"center",gap:8}}><input aria-label="Actual session start" type="time" value={time} onChange={e=>setTime(e.target.value)} style={{...mno,flex:1,minWidth:0,minHeight:44,color:C.chalk,background:C.raise,border:"1px solid "+C.line,borderRadius:RAD.s,fontSize:FS.body}}/><button disabled={!time} onClick={()=>{if(onStartTime(time)!==false)setEditTime(false)}} style={{...dsp,minHeight:44,padding:"8px 12px",border:0,borderRadius:RAD.s,background:C.accent,color:C.on,fontWeight:700,fontSize:FS.meta}}>Save time</button></div>:<button onClick={()=>setEditTime(true)} style={{...dsp,width:"100%",minHeight:44,border:0,color:C.accent,background:"transparent",fontSize:FS.body,fontWeight:700}}>{S.mins==null?"Set actual start time":"Correct actual start time"}</button>}
         </div></Box>:null}

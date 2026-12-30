@@ -163,6 +163,19 @@ struct FighterWorkoutHeartRateProof {
             "uncertainTransitionMs":confirmedMaxBpm == nil ? NSNull() : transitionMs as Any
         ]
     }
+    // A linked, completed timer can ask for its own observed samples before the workout ends.
+    // Out-of-window observations are never returned; no save or training decision is involved.
+    func timerWindow(start:Double,end:Double,now:Double,wallNow:Double=Date().timeIntervalSince1970*1000)->[String:Any]? {
+        guard start.isFinite,end.isFinite,start>0,end>start,end-start<=14_400_000,
+              end<=wallNow+1_000,
+              abs((wallNow-startedAtEpochMs)-(now-startMs))<=2_000 else{return nil}
+        let points=trace.filter { p in
+            guard let offset=p["offsetMs"] else{return false}
+            let time=startedAtEpochMs+offset
+            return time>=start && time<=end
+        }
+        return ["startedAt":startedAtEpochMs,"sourceKind":"chest-strap","trace":points]
+    }
     func result(now:Double)->[String:Any]? {
         guard !active else { return nil }
         var output=snapshot(now:now)

@@ -43,7 +43,9 @@ export function normalizeWorkoutReading(raw){
  startedAt:raw.startedAt,elapsedMs:raw.elapsedMs,active:false,reason:raw.reason,observedCount:trace.length,invalidCount:raw.invalidCount,
  interruptions:raw.interruptions,interrupted,timingBasis,sampledCoverageMs:covered,missingCoverageMs:missing,observedPeakBpm:peak,
  meanSampledBpm:covered>0?area/covered:null,confirmedMaxBpm:max,thresholdBpm:max===null?null:max*.9,
- atOrAbove90Ms:max===null?null:high,below90Ms:max===null?null:low,uncertainTransitionMs:max===null?null:cross,quality:'unverified',displayOnly:true,trace};
+ atOrAbove90Ms:max===null?null:high,below90Ms:max===null?null:low,uncertainTransitionMs:max===null?null:cross,quality:'unverified',displayOnly:true,trace,
+ ...(finite(raw.workoutStartMs,1)&&finite(raw.workoutEndMs,raw.workoutStartMs+1)&&raw.workoutEndMs-raw.workoutStartMs<=MAX_DURATION?{workoutStartMs:raw.workoutStartMs,workoutEndMs:raw.workoutEndMs}:{}),
+ ...(Array.isArray(raw.blockWindows)?{blockWindows:(Array.isArray(raw.blockWindows)?raw.blockWindows:[]).slice(0,100).filter(b=>nonempty(b?.blockId,200)&&nonempty(b?.label,200)&&finite(b.startMs,1)&&finite(b.endMs,b.startMs+1)&&b.endMs-b.startMs<=MAX_DURATION).map(({blockId,label,startMs,endMs})=>({blockId,label,startMs,endMs}))}:{} )};
 }
 export function normalizeMorningReading(raw){
  if(!raw||raw.phase!=='captured'||raw.quality!=='unvalidated'||!nonempty(raw.sessionId,128)||!generationOk(raw.profileGeneration)||
