@@ -63,8 +63,8 @@ describe("the week and its main lifts", () => {
     /* from 23 November the box jumps are the kneeling jump into box jump, and the dead bug and woodchop follow the leg raises (core.js) */
     /* from the trim, 30 November: the leg curl is out and the neck pair is Sunday's */
     /* from 14 December the tendon system: the lower tendons in the lower pushes' place, the ankle three after the split squat (tendons.js);
-       and THE CUTS (brief 51): the rear-delt raise out, the squat three sets */
-    ["The movement block", "Kneeling Jump into Box Jump", "Single-leg calf raise, slow", "Single-leg leg extension, slow", "Back Squat", "Romanian Deadlift", "Bulgarian Split Squat", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow", "Towel Calf Raise + Hanging Leg Raise", "Dead Bug + Cable Woodchop"]
+       and THE CUTS (brief 51): the rear-delt raise out, the squat three sets; and from 28 December the lower tendons after the lifts */
+    ["The movement block", "Kneeling Jump into Box Jump", "Back Squat", "Romanian Deadlift", "Bulgarian Split Squat", "Single-leg calf raise, slow", "Single-leg leg extension, slow", "Ankle turn-out, slow", "Ankle turn-in, slow", "Toe pull, slow", "Towel Calf Raise + Hanging Leg Raise", "Dead Bug + Cable Woodchop"]
       .forEach((n, i, a) => { expect(rows).toContain(n); if (i) expect(before(rows, a[i - 1], n)).toBe(true); });
     ["Seated Leg Curl", "Lying Neck Curl + Lying Neck Extension", "Chest-Supported Rear-Delt Raise"].forEach((n) => expect(rows).not.toContain(n));
     // the easy hour is Saturday's, not Monday's

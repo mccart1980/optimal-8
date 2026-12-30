@@ -2263,15 +2263,15 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const velLift0 = b.vel && (it.mk === b.vel || it.mk === "cw_" + b.vel) && it.id !== "throw" && it.id !== "c_benchthrow" ? b.vel : null;
     /* a comeback week's bar is 10% light and a yellow morning's 7%: the speed is kept, and not judged against a target */
     const velLift = rx.comeback || ((yellow || red) && rx.guardOn) ? null : velLift0;
-    /* Strength, Power and Physique reads its target off the line at the set's own percentage */
+    /* the target is read off the line at the set's own percentage; a camp's bar, a percentage of the camp's own weight, at its phase's */
     /* the weight set 1 is done at, and whether it's the weight that was asked for: a speed is only read against the load it was lifted at */
     const kg1 = auto ? (rows[0] && num(rows[0].w) != null ? num(rowW(rows[0])) : auto[0]) : null, wmLift = velLift && it.mk === velLift ? workMax(velLift) : null;
     const asked = asAsked(kg1, auto);
-    const velPct = !asked && kg1 && wmLift ? Math.round(kg1 / wmLift * 1000) / 10 : v(it.pct, rx);
+    const pctSaid = num(v(it.pct, rx)), velPct = kg1 && wmLift && (!asked || pctSaid == null) ? Math.round(kg1 / wmLift * 1000) / 10 : pctSaid;
     const velT0 = velLift ? (rx.spp ? targetFor(st && st.profiles, velLift, sppVelPhase(velPct), velPct, wmLift)
-      : targetFor(st && st.profiles, velLift, rx.camp ? campPhaseOfWeek(rx.w) : phaseOfWeek(rx.doc || rx.w), null, wmLift)) : null;
+      : targetFor(st && st.profiles, velLift, rx.camp ? campPhaseOfWeek(rx.w) : phaseOfWeek(rx.doc || rx.w), wmLift ? velPct : null, wmLift)) : null;
     /* off the asked weight, only a line of your own read at that weight can judge it: the typical numbers can't */
-    const velT = velT0 && !asked && !(rx.spp && velT0.own) ? Object.assign({}, velT0, { off: 1 }) : velT0;
+    const velT = velT0 && !asked && !(wmLift && velT0.own) ? Object.assign({}, velT0, { off: 1 }) : velT0;
     /* the same lift at its previous session: fast then too, and today's
        fast reading adds 2.5% — when both of them count (velocity.js) */
     const source = (st && st.velSource) || null;

@@ -268,10 +268,17 @@ describe("the safety corrections, on the cards", () => {
     expect(screen.queryByRole("button", { name: /ADD 2\.5% FROM NOW ON/ })).not.toBeInTheDocument();
   });
 
-  it("adds 2.5% when the same lift was fast at its previous session too", async () => {
-    localStorage.setItem("o8s-log", JSON.stringify({ "mPw1-mon-x": { v1: "0.80", vt: 0.65, vl: "tbdl", vd: "2026-01-05" } }));
-    /* on your own line only: 0.65 m/s at this load, from a drawn profile */
-    await mount(WED, { profiles: { tbdl: { points: [[50, "0.87"], [60, "0.77"], [70, "0.67"], [80, "0.57"], [85, "0.52"]].map(([load, speed]) => ({ load, speed })), drawn: "2026-01-02" } } });
+  const LINE = { tbdl: { points: [[50, "0.87"], [60, "0.77"], [70, "0.67"], [80, "0.57"], [85, "0.52"]].map(([load, speed]) => ({ load, speed, d: "2026-01-02" })), drawn: "2026-01-02", work: 180 } };
+  it("a watch: fast at two sessions running on your own line is still a hold", async () => {
+    localStorage.setItem("o8s-log", JSON.stringify({ "mPw1-mon-x": { v1: "0.80", vt: 0.65, vl: "tbdl", vd: "2026-01-05", vs: "app", vc: 0 } }));
+    await mount(WED, { profiles: LINE }); pick("Trap Bar Deadlift");
+    fireEvent.change(screen.getByLabelText(/mean of its two fastest reps/), { target: { value: "0.75" } });
+    expect(screen.getByTestId("bar-verdict").textContent).toBe("STAY"); expect(screen.queryByRole("button", { name: /ADD 2\.5% FROM NOW ON/ })).not.toBeInTheDocument();
+  });
+  it("a sensor on the bar: adds 2.5% when the same lift was fast at its previous session too", async () => {
+    localStorage.setItem("o8s-log", JSON.stringify({ "mPw1-mon-x": { v1: "0.80", vt: 0.65, vl: "tbdl", vd: "2026-01-05", vs: "bar", vc: 1 } }));
+    /* on your own line only, at this weight, from a profile drawn on one day */
+    await mount(WED, { velSource: "bar", profiles: LINE });
     pick("Trap Bar Deadlift");
     fireEvent.change(screen.getByLabelText(/mean of its two fastest reps/), { target: { value: "0.75" } });
     expect(screen.getByTestId("bar-verdict").textContent).toBe("ADD 2.5% · 127.5 KG");

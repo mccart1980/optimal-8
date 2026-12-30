@@ -117,7 +117,7 @@ describe("SHOW ME on a gym card", () => {
     expect(figures(card)).toEqual(["squat"]);
     expect(gym.textContent).toBe(before);
     expect(sweep()).toEqual(["The movement block => rows: Wrist rocks = wrist_rocks / The bear line = bear_walk / The squat line = low_walk / Cossack squats = cossack_1 / Then three easy box jumps = box_jump",
-      "Kneeling Jump into Box Jump => kneel_box", "Single-leg calf raise, slow => calf_smith", "Single-leg leg extension, slow => leg_ext", "Back Squat => squat", "Romanian Deadlift => rdl", "Bulgarian Split Squat => bulgarian",
+      "Kneeling Jump into Box Jump => kneel_box", "Back Squat => squat", "Romanian Deadlift => rdl", "Bulgarian Split Squat => bulgarian", "Single-leg calf raise, slow => calf_smith", "Single-leg leg extension, slow => leg_ext",
       "Ankle turn-out, slow => ankle_out", "Ankle turn-in, slow => ankle_in", "Toe pull, slow => toe_cable", "Towel Calf Raise + Hanging Leg Raise => towel_calf, hang_raise", "Dead Bug + Cable Woodchop => dead_bug, woodchop_hi"].concat(HOME));
   }, 120000);
   it("Tuesday: a pair card has a button under each half; the throws, the landmine, the wheel, the row and the dip (brief 55)", async () => {
