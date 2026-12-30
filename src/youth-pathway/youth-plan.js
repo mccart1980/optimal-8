@@ -27,10 +27,13 @@ export const PHASE_NAME = { learn: 'Learn it', build: 'Build it', sharpen: 'Figh
 const at = (i) => WEEKDAYS[(i + 7) % 7], idx = (d) => WEEKDAYS.indexOf(d);
 const before = (d) => at(idx(d) - 1), after = (d) => at(idx(d) + 1);
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-// What each day already holds: the sport, and a run of their own as easy work on top. A day they aren't sure about is a hard one.
+// What each day already holds: the sport, and a run of their own, at whichever of the two is harder. Anything they aren't sure about is
+// hard. So a hard run of their own makes a hard day, exactly as hard sport does.
+export const HARDNESS = Object.freeze({ none: 0, easy: 1, moderate: 2, hard: 3, unsure: 3 });
+const harder = (a, b) => ['none', 'easy', 'moderate', 'hard'][Math.max(HARDNESS[a] ?? 3, HARDNESS[b] ?? 3)];
 export function dayLoads(p) {
-  return Object.fromEntries(WEEKDAYS.map((d) => { const c = p.combat[d], own = p.ownRuns?.[d] || 0, effort = c.effort === 'unsure' ? 'hard' : c.effort;
-    return [d, { effort: effort === 'none' && own ? 'easy' : effort, minutes: c.minutes + own, sport: c.effort !== 'none', ownRun: own }]; }));
+  return Object.fromEntries(WEEKDAYS.map((d) => { const c = p.combat[d], own = p.ownRuns?.[d] || 0, effort = harder(c.effort, own ? p.ownRunEffort?.[d] || 'unsure' : 'none');
+    return [d, { effort, minutes: c.minutes + own, sport: c.effort !== 'none', ownRun: own }]; }));
 }
 export const ownRunMinutes = (p) => WEEKDAYS.reduce((n, d) => n + (p.ownRuns?.[d] || 0), 0);
 
@@ -292,7 +295,7 @@ export function createYouthPlan(raw, start, { id = 'y' + start, held = [] } = {}
   const all = weeks.flatMap((x) => x.sessions), any = (f) => all.some((s) => s.blocks.some(f));
   // What this plan doesn't do, said once and plainly.
   if (!all.length) notes.push('No session fits the days and times you’ve given. Free up 20 minutes on a day with nothing on, or on a morning before an easier one.');
-  if (allowHard === 0) notes.push('No extra hard sessions. Your ' + sport + ' already gives you all the hard work a week should hold.');
+  if (allowHard === 0) notes.push('No extra hard sessions. ' + (own ? 'What you already do gives' : 'Your ' + sport + ' already gives') + ' you all the hard work a week should hold.');
   else if (!any((b) => b.kind === 'hard')) notes.push('No extra hard sessions: there’s no day clear of hard ' + sport + ' on both sides. More hard work on tired legs wouldn’t help you.');
   if (!any((b) => b.kind === 'strength')) notes.push('No strength session fits yet. It needs a day that isn’t a hard one, with 20 minutes free.');
   else if (hasWeights(p) && !p.supervised.length) notes.push('No weights are used, because no day has a qualified adult there to watch. Add one and the plan can include the lifts you’ve said yes to.');

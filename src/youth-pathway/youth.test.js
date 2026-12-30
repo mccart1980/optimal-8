@@ -6,7 +6,7 @@ import { easyPace, repeatPace, weekKm } from './youth-running.js';
 import { WEEKDAYS, KIT, MOVES, movesFor, EXERCISES, canDo, canPractise, SHOWS } from './youth-kit.js';
 import { LEARN, LEARN_AT_ONCE, teachingNow, learnState, needsAdult } from './learn.js';
 import { todayFor, weekReview, DAY_QUESTIONS } from './youth-day.js';
-import { readYouth, makePlan, savedYouth, logPractice, emptyYouth, keptAnswers } from './youth-store.js';
+import { okDay, readYouth, makePlan, savedYouth, logPractice, emptyYouth, keptAnswers } from './youth-store.js';
 import { MOVES as FIGURES } from '../moves.js';
 
 /* Every athlete here is made up. START is a Monday. */
@@ -110,14 +110,14 @@ describe('teach me', () => {
     expect(learnState('lunge', []).step).toBe(1); expect(learnState('lunge', [good('2027-01-04'), good('2027-01-04')]).step).toBe(1); expect(learnState('lunge', [good('2027-01-04'), good('2027-01-06')]).step).toBe(2); expect(learnState('lunge', [good('2027-01-04'), { date: '2027-01-06', good: false }]).step).toBe(1);
     expect(learnState('row', [good('2027-01-04', false), good('2027-01-06', false)], { age: 16 }).step).toBe(1); expect(learnState('row', [good('2027-01-04', true), good('2027-01-06', true)], { age: 16 }).step).toBe(2);
     const six = ['01', '02', '03', '04', '05', '06'].map((d) => good('2027-01-' + d)); expect(learnState('lunge', six)).toMatchObject({ done: true, step: 3, of: 3, now: null }); });
-  it('one practice a day counts, and the last answer stands', () => { let r = logPractice(emptyYouth(), 'lunge', { date: TODAY, good: true, adult: false }); r = logPractice(r, 'lunge', { date: TODAY, good: false, adult: false }); expect(r.practices.lunge).toEqual([{ date: TODAY, good: false, adult: false }]); });
+  it('one practice a day counts, and the last answer stands', () => { let r = logPractice(okDay(emptyYouth(), TODAY), 'lunge', { date: TODAY, good: true, adult: false }); r = logPractice(r, 'lunge', { date: TODAY, good: false, adult: false }); expect(r.practices.lunge).toEqual([{ date: TODAY, good: false, adult: false }]); });
 });
 
 describe('what stops a plan', () => {
   const stop = (o) => youthStops({ ...athlete(), ...o }, TODAY).map((s) => s.id);
   it('15 and under, and 18 and over, in plain words; the adult programmes stay shut to under-18s', () => { [12, 15].forEach((age) => expect(stop({ age })).toEqual(['age'])); expect(youthStops({ age: 18 }, TODAY)[0].text).toMatch(/adult programmes/); expect(() => createYouthPlan({ ...athlete(), age: 15 }, START)).toThrow(/16 and 17/); });
   it('pain, a health answer without a doctor’s word, a recent head knock, no coach or no parent', () => { expect(stop({})).toEqual([]); expect(stop({ health: { ...athlete().health, pain: 'yes' } })).toEqual(['pain']); expect(stop({ health: { ...athlete().health, fuel: 'yes' } })).toEqual(['clear']); expect(stop({ health: { ...athlete().health, fuel: 'yes' }, clearedOn: '2026-12-20' })).toEqual([]); expect(stop({ health: {} })).toEqual(['health']);
-    expect(stop({ headKnock: '2026-12-15', headClearedOn: '2026-12-28' })).toEqual(['head']); expect(stop({ headKnock: '2026-11-15' })).toEqual(['head']); expect(stop({ headKnock: '2026-11-15', headClearedOn: '2026-12-10' })).toEqual([]); expect(stop({ coachAgrees: false, parentKnows: false })).toEqual(['coach', 'parent']); });
+    expect(stop({ headKnock: '2026-12-15', headClearedOn: '2026-12-28' })).toEqual(['head']); expect(stop({ headKnock: '2026-11-15' })).toEqual(['head']); expect(stop({ headKnock: '2026-11-15', headClearedOn: '2026-12-10' })).toEqual(['head']); expect(stop({ headKnock: '2026-11-15', headClearedOn: '2026-12-10', headBack: true })).toEqual([]); expect(stop({ coachAgrees: false, parentKnows: false })).toEqual(['coach', 'parent']); });
   it('no weight, height, calories or food is asked for, kept or shown', () => { const p = make({}); expect(Object.keys(cleanIntake({ ...athlete(), weight: 60, height: 170, targetWeight: 55 })).join()).not.toMatch(/weight|height/i); expect(JSON.stringify(p.weeks)).not.toMatch(BANNED); });
   it('a plan opens only with every stop clear, and the health answers aren’t kept', () => { expect(makePlan({ ...athlete(), coachAgrees: false }, START, TODAY).plan).toBe(null); const { plan } = makePlan(athlete(), START, TODAY), rec = savedYouth(emptyYouth(), athlete(), plan, TODAY); expect(JSON.stringify(rec)).not.toMatch(/"health"/); expect(keptAnswers(athlete()).health).toBe(undefined); expect(readYouth(JSON.stringify(rec)).plan.weeks.length).toBe(12); expect(youthStops({ ...rec.answers, screenedOn: rec.screenedOn }, START)).toEqual([]); });
   it('a damaged record is refused, not guessed at', () => { ['{"schema":2}', '{"schema":1,"log":[],"practices":{},"screenedOn":null}', '{'].forEach((x) => expect(() => readYouth(x)).toThrow()); expect(readYouth(null)).toEqual(emptyYouth()); });
