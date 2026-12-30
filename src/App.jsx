@@ -57,6 +57,8 @@ import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
 import { NativeHealthPanel } from "./native-health.jsx";
+import {useAutoWorkoutHR,useAutoWorkoutPreference,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
+import {openHRBlock,finishHRBlock} from "./native-workout-heart-rate.js";
 import {NativeSensorSettings,NativeSensorProgress,NativeWorkoutSensors,stopNativeSensorsForWorkout,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
@@ -1515,10 +1517,12 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle,
   const cueEnabled=sound||!!t?.soundTest;
   const [nativeTimerReady,setNativeTimerReady] = useState(import.meta.env.MODE !== "native");
   const tRef = useRef(null), endRef = useRef(0), beepRef = useRef(""), warnRef = useRef(""), runRef = useRef(0), sayRef = useRef(0), muteRef = useRef(0);
+  const hrBlockRef=useRef(null);
   const wipeRef=useRef(false), syncGeneration=useRef(0), speechGeneration=useRef(0);
   const [syncEpoch,setSyncEpoch]=useState(0);
   useEffect(() => { tRef.current = t; }, [t]);
   const recover = useCallback((snapshot) => {
+    hrBlockRef.current=null;
     const result=recoverNativeTimer(snapshot,Date.now());
     if(!result)return false;
     const next=result.timer;
@@ -1617,6 +1621,7 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle,
            A rest goes a moment after its bell — unless the bell couldn't be heard: then it stays, REST OVER, until you touch it */
         else { const readyBefore = !cueEnabled || soundLive(), run=runRef.current;
           const delivery=cueNow(cur.kind === "rest" ? "bell1" : cueFor(here, null, rounds)); buzz([150, 80, 150, 80, 320]); if (cur.steps.length > 1) say("done","start-end");else if(cur.kind==="rest"&&!cur.soundTest&&import.meta.env.MODE==="native")say("rest over","start-end");
+          finishHRBlock(hrBlockRef.current,endRef.current);hrBlockRef.current=null;
           const complete=Object.assign({}, cur, { i: n, left: 0, run: false, done: true, missed: !readyBefore });
           setT(complete);
           const dismiss=()=>{if(cur.kind==="rest"&&!cur.soundTest)setTimeout(()=>{const c2=tRef.current;if(runRef.current===run&&c2?.done&&c2.kind==="rest"&&!c2.missed){setT(null);setOpen(false);}},1500);};
@@ -1631,12 +1636,12 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle,
     }, 200);
     return () => clearInterval(id);
   }, [t && t.run, t && t.i, t && t.steps, recover, cueNow, say, cueEnabled, lock]);
-  const start = useCallback((preset) => { if(wipeRef.current)return; cancelActiveDistanceTrial(); cancelActiveLiftTempo(); const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
+  const start = useCallback((preset) => { if(wipeRef.current)return; cancelActiveDistanceTrial(); cancelActiveLiftTempo(); const st = steps(preset.kind, preset.opt); if (!st.length) return; hrBlockRef.current=nativeSensorsAvailable()?openHRBlock(preset.hrBlock):null; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
     setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, restOwner: preset.restOwner || null, restGroup: preset.restGroup || null, kind: preset.kind, done: false, soundTest:!!preset.soundTest }); setOpen(preset.kind !== "rest"); if(sound||preset.soundTest)play(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
     if (st.length > 1) say(st[0].l,"start-end");else if(preset.kind==="rest"&&!preset.soundTest&&import.meta.env.MODE==="native")say("rest","start-end"); }, [sound, say]);
-  const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
-  const skip = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, [hush]);
-  const reset = useCallback(() => { const cur = tRef.current; if (!cur) return; hush(); endRef.current = Date.now() + cur.steps[0].s * 1000; runRef.current += 1; beepRef.current = ""; setT(Object.assign({}, cur, { i: 0, left: cur.steps[0].s, run: false, done: false })); }, [hush]);
+  const toggle = useCallback(() => { hrBlockRef.current=null; const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
+  const skip = useCallback(() => { hrBlockRef.current=null; const cur = tRef.current; if (!cur) return; hush(); const n = cur.i + 1; if (n < cur.steps.length) { endRef.current = Date.now() + cur.steps[n].s * 1000; setT(Object.assign({}, cur, { i: n, left: cur.steps[n].s })); } else setT(Object.assign({}, cur, { i: n, left: 0, run: false, done: true })); }, [hush]);
+  const reset = useCallback(() => { hrBlockRef.current=null; const cur = tRef.current; if (!cur) return; hush(); endRef.current = Date.now() + cur.steps[0].s * 1000; runRef.current += 1; beepRef.current = ""; setT(Object.assign({}, cur, { i: 0, left: cur.steps[0].s, run: false, done: false })); }, [hush]);
   const extendRest = useCallback(() => {
     const cur = tRef.current;
     if (!cur || cur.done || cur.kind !== "rest" || cur.steps.length !== 1) return;
@@ -1649,7 +1654,7 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle,
     tRef.current = next;
     setT(next);
   }, []);
-  const close = useCallback(() => { hush(); runRef.current+=1; tRef.current=null; setT(null); setOpen(false); lock(false); }, [hush,lock]);
+  const close = useCallback(() => { hrBlockRef.current=null; hush(); runRef.current+=1; tRef.current=null; setT(null); setOpen(false); lock(false); }, [hush,lock]);
   // A full data wipe owns the timer snapshot transaction. Stop new writes/cues
   // while it is pending, and cancel the previous clock only after success.
   const beginWipe=useCallback(()=>{if(wipeRef.current)return false;wipeRef.current=true;syncGeneration.current+=1;return true;},[]);
@@ -2155,6 +2160,7 @@ function GymCard(props) {
 const RAN = {};
 function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub, live }) {
   const b = card.b, it = card.item;
+  const autoHR=useAutoWorkoutPreference();
   const dkey = "m" + macro + "w" + week + "-" + day;
   const key = (id) => dkey + "-" + id;
   const setE = (id, e) => { const n = Object.assign({}, log); n[key(id)] = e; setLog(n); };
@@ -2184,7 +2190,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   /* a card with a clock of its own: START is the button to press until it
      has been pressed, then NEXT is */
   const [ran, setRan] = useState(!!RAN[dkey + "|" + card.key]);
-  const run = (tm) => { RAN[dkey + "|" + card.key] = true; setRan(true); startTimer(tm); };
+  const run = (tm) => { RAN[dkey + "|" + card.key] = true; setRan(true); startTimer(live&&autoHR&&engDay&&tm.kind!=="rest"&&((card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov)||card.kind==="eng"||card.kind==="round")?{...tm,hrBlock:{workoutId:"fixed:"+engDay+":"+dkey,blockId:card.key,label:v(card.n,rx)||card.key}}:tm); };
   const ticks = (log[key("wu_" + card.key)] || {}).t || {};
   /* OPTIMAL FIGHTER · MOVE: the level each move is on, kept for good, not by day */
   const lv = (log[LEVEL_KEY] || {}).lv || {};
@@ -2204,7 +2210,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const specBoxes = (o) => {
     const fs = v(o.fields, rx) || [], e = log[key(o.id)] || {};
     const noHR = noWearable(st), trackedHR = fs.some(isHeartField) || o.recov;
-    const shownFields = noHR ? fs.filter(f=>!isHeartField(f)) : fs;
+    const shownFields = noHR||autoHR ? fs.filter(f=>!isHeartField(f)||(!noHR&&e[f.k]!=null&&e[f.k]!=="")) : fs;
     const ergK = o.id + "_erg", ergE = log[key(ergK)] || {}, ergV = ergE.v || [];
     const dropK = o.id + "_drop", dropE = log[key(dropK)] || {};
     const putDrop = (p) => { const n = Object.assign({}, dropE, p), d = recoveryDrop(n.end, n.h60); n.w = d == null ? "" : String(d); setE(dropK, n); };
@@ -2217,17 +2223,19 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {shownFields.map((f) => <OutField key={f.k} f={f} v={e[f.k]} on={(val) => putF(o.id, { [f.k]: val })} />)}
         {noHR && trackedHR ? <SessionEffort value={e.effort} onChange={effort=>putF(o.id,{effort})} previous={previousEffort(log,key(o.id),o.id,engDay)}/> : null}
         {noHR && o.recov ? <Note>{SUBJECTIVE_RECOVERY}</Note> : null}
-        {o.recov && !noHR ? <RecoveryHR endHR={dropE.end} hr60={dropE.h60} onEnd={(val) => putDrop({ end: val })} on60={(val) => putDrop({ h60: val })} /> : null}
+        {o.recov && !noHR && !autoHR ? <RecoveryHR endHR={dropE.end} hr60={dropE.h60} onEnd={(val) => putDrop({ end: val })} on60={(val) => putDrop({ h60: val })} /> : null}
       </div>);
   };
   const outs = (card.outs || []).map((o) => (wCheck && BW_OUTS[o.id]
     ? <WeightResult key={o.id} check={wCheck} asked={(wt.morning[sunIso] || {}).kgAsk} onAsk={(val) => wt.put(sunIso, { kgAsk: val })} /> :
     o.fields || o.erg || o.recov ? specBoxes(o) :
+    autoHR && isHeartOutput(o,rx) && !(log[key(o.id)]||{}).w ? <Note key={o.id}>Automatically measured during the completed timer; no manual input required.</Note> :
     noWearable(st) && isHeartOutput(o,rx) && isRecoveryReview(o.id) ? null :
     noWearable(st) && isHeartOutput(o,rx) ? <SessionEffort key={o.id} value={(log[key(o.id)]||{}).effort} onChange={effort=>putF(o.id,{effort})} previous={previousEffort(log,key(o.id),o.id,engDay)}/> :
     <Input key={o.id} label={((card.outs.length > 1 || !o.u ? outputMeasurementName(v(o.n, rx),st) + (o.u ? " (" + o.u + ")" : "") : o.u) || "output").toUpperCase()} v={(log[key(o.id)] || {}).w} on={(val) => patchOut(o.id, val)} />));
   /* the Sunday rounds on two machines: the fade is the last round's share
      of round one */
+  const autoBlockSummary=autoHR&&engDay&&((card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov))?<WorkoutHeartRateSummary workoutId={"fixed:"+engDay+":"+dkey} blockId={card.key}/>:null;
   const twoM = (o) => !!o && (v(o.fields, rx) || []).some((f) => f.k === "cal");
   const rdOuts = (card.outs || []).filter(twoM);
   const fadeNow = rdOuts.length === 2 ? fadePct(log[key(rdOuts[0].id)], log[key(rdOuts[1].id)]) : null;
@@ -2308,7 +2316,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
               : ps.typed ? <div data-testid="profile-card-result" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, color: C.ash, marginTop: 14 })}>{"STARTED · " + ps.typed + " OF " + ps.total + " LOADS IN"}</div> : null}
             <BigBtn on={() => openTool({ kind: "profile", draw: true, lifts: ls })} c={C.brass} fill={!ps.done} s={{ marginTop: 12 }}>{ps.done ? "SEE HOW YOU DID" : ps.typed ? "CARRY ON DRAWING" : "DRAW THE PROFILE"}</BigBtn>
           </div>); })() : null}
-        {outs}
+        {outs}{autoBlockSummary}
         {fadeUI}
         {stopUI}
       </div>);
@@ -2579,7 +2587,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       runs = <div data-runs={it.id}><SetButtons n={n} sets={done.map((x) => ({ ok: !!x }))} label={() => rm[2].trim()} onTap={tap} next={slot ? nextR : -1} />
         {nextR >= 0 ? <LogSet slot={slot} what="set" n={nextR + 1} text={rm[2].trim()} on={() => tap(nextR)} /> : null}</div>;
     }
-    body = <div>{runs}{outs}{saves}</div>;
+    body = <div>{runs}{outs}{autoBlockSummary}{saves}</div>;
   }
 
   /* the calibration and the working weight, on the lift that needs them */
@@ -3333,6 +3341,7 @@ function Today(props) {
   const fixedStart=log[actualStartKey];
   const fixedSensorStarted=!!(fixedStart?.ts && fixedStart.d===shownIso && !fixedStart?.manual && Date.now()>=fixedStart.ts && Date.now()-fixedStart.ts<14_400_000 && !checkOpen && !ill && !rx.hold);
   // Historical days, imported records and readiness holds can never start or export a capture.
+  useAutoWorkoutHR(fixedSensorWorkoutId,isToday&&fixedSensorStarted&&!ended);
   const fixedSensorPhase=ended?"completed":fixedSensorStarted?"started":"unstarted";
   useEffect(()=>{if(isToday&&(ill||rx.hold)&&log[actualStartKey]?.ts)stopNativeSensorsForWorkout(fixedSensorWorkoutId).catch(()=>{});},[isToday,ill,rx.hold,fixedSensorStarted,fixedSensorWorkoutId]);
   const sessionAwake=!!(fighterLook&&isToday&&page==="GYM"&&!ended&&sessList.length>0&&sessDone<sessNeed.length&&(focus||sessDone>0||gymCheckOpen));
@@ -3345,7 +3354,7 @@ function Today(props) {
         // The completion command follows a successful local workout-record save.
         // An early END ANYWAY, failed write, illness or hold can only discard.
         try {
-          const result=await stopNativeSensorsForWorkout(fixedSensorWorkoutId,{completed:completed===true&&saved===true&&fixedSensorStarted});
+          const result=await stopNativeSensorsForWorkout(fixedSensorWorkoutId,{completed:completed===true&&saved===true&&fixedSensorStarted,startMs:fixedStart?.ts,endMs:n[endKey].ts});
           if(!result.stopped)toast("Check the pending sensor capture in Settings.","bad");
         } catch {toast("Check the pending sensor capture in Settings.","bad");}
       }
@@ -3391,7 +3400,7 @@ function Today(props) {
     const S = workoutSummary({ log, day: shownIso, isoOf: keyDate, modeOf: setMode, nameOf: liftName, bw, plan,
       start: fighterLook?parseHHMM(log[actualStartKey]?.manual?log[actualStartKey].at:null, null):startMin, actualStart:log[actualStartKey], priorEvidence:props.sessionEvidence?.(isoPlus(shownIso,-7)), end: ended ? parseHHMM(ended.at, null) : null, endTs:ended?.ts, allowLogTime:fighterLook, allExercises:fighterLook?sessLeft===0:undefined, incompleteExercises:fighterLook?sessLeft:undefined, nums,
       week: days ? { done: days.filter((d) => d.state === "done").length, total: days.filter((d) => d.state !== "rest").length } : null });
-    const el = <WorkoutSummary S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[actualStartKey]:{at:value,manual:true,d:shownIso}});setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
+    const el = <WorkoutSummary heartRate={ended?<WorkoutHeartRateSummary workoutId={fixedSensorWorkoutId} startMs={fixedStart?.ts} endMs={ended?.ts}/>:null} S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[actualStartKey]:{at:value,manual:true,d:shownIso}});setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
     const to = typeof document !== "undefined" ? document.querySelector(".o8-root") || document.body : null;
     return to ? createPortal(el, to) : el; })();
   /* the GYM page's foot: END WORKOUT, asking first when exercises are left; once it's ended, or on a day gone by, the summary */
@@ -5304,7 +5313,7 @@ export default function App() {
   const openAdaptiveClock=(block,sessionId)=>{
     if(T.t&&!T.t.done){T.setOpen(true);return false;}
     const preset=adaptiveTimerPreset(block,sessionId);if(!preset)return false;
-    stopAudition();T.start(preset);return true;
+    stopAudition();T.start((block.intervals||block.kind==="conditioning"||block.kind==="aerobic")?{...preset,hrBlock:{workoutId:sessionId,blockId:block.id,label:block.variant||block.library}}:preset);return true;
   };
   const openAdaptiveRest=(seconds,sessionId)=>{
     if(T.t&&!T.t.done){T.setOpen(true);return false;}
@@ -5705,6 +5714,7 @@ export default function App() {
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />
               </div>) : null}
+            {!coachRoleOnly&&tab==="track"&&!adaptiveActive?<NativeSensorProgress/>:null}
             {!coachRoleOnly&&tab==="track"&&adaptiveActive?<><div className="o8-plan"><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/></div><NativeSensorProgress/>{hasEarlierProgramme||maxHist.length||body.length?<Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn>:null}</>:null}
             {tab === "track" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && (!adaptiveActive||legacyProgress) ? <Track current={current} maxes={maxes} onSetMax={onSetMax} maxHist={maxHist} log={log} body={body} addBody={addBody} done={done} L={L} calis={calis} camp={MODE.camp} prog={progNow()}
               view={MODE.camp ? true : MODE.prep || MODE.trans ? "prep" : MODE.spp ? "spp" : false} title={headerTitle}

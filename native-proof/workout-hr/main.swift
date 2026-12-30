@@ -49,6 +49,10 @@ var q=FighterWorkoutHeartRateProof(sessionID:"linked",deviceID:"test",startMs:10
 q.accept(device:"test",connection:"same",sequence:1,bytes:[0,165],now:2000)
 q.accept(device:"test",connection:"same",sequence:2,bytes:[0,170],now:3000)
 check(q.result(now:3000)==nil,"active cannot export")
+let block=q.timerWindow(start:2900,end:3500,now:3000,wallNow:4000)
+check((block?["trace"] as? [[String:Double]])?.count==1,"timer window excludes outside samples")
+check((block?["trace"] as? [[String:Double]])?.first?["bpm"]==165,"only block sample")
+check(q.timerWindow(start:2900,end:3500,now:3000,wallNow:9000)==nil,"wall clock jump invalidates window")
 q.finish(now:4000,reason:"ended-by-athlete")
 let linked=q.result(now:4000)!
 check(linked["workoutId"] as? String == "planned","exact workout")

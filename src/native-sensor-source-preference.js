@@ -10,6 +10,14 @@ export function emptySensorPreferenceJSON(generation){
  if(typeof generation!=='string'||!generation)throw Error('A new sensor profile generation is required.');
  return JSON.stringify({...readSensorPreference(null),generation});
 }
+export function readWorkoutAutoPreference(raw){try{return JSON.parse(raw)?.autoWorkout===true;}catch{return false;}}
+export async function setWorkoutAutoPreference(storage,enabled){
+ if(sensorProfileReplacementPending()||selecting)throw Error('Wait for the current sensor change.');
+ const raw=(await storage.get(SENSOR_SOURCE_PREFERENCE_KEY))?.value??null;
+ const previous=readSensorPreference(raw),generation=generationOf(raw);
+ await storage.compareAndSet(SENSOR_SOURCE_PREFERENCE_KEY,raw,JSON.stringify({...previous,...(generation?{generation}:{}),autoWorkout:enabled===true}));
+ return enabled===true;
+}
 function generationOf(raw){try{const v=JSON.parse(raw)?.generation;return typeof v==='string'&&v?v:null;}catch{return null;}}
 let selecting=false;
 export async function selectNativeSensorSource({storage,kind,source,prepare,profilePending=sensorProfileReplacementPending}){
@@ -24,7 +32,7 @@ export async function selectNativeSensorSource({storage,kind,source,prepare,prof
   await prepare({kind,from:previous[kind],to:source});
   if(profilePending())throw Error('Your records are being replaced. Try again afterwards.');
   const next={...previous,[kind]:source},generation=generationOf(raw);
-  await storage.compareAndSet(SENSOR_SOURCE_PREFERENCE_KEY,raw,JSON.stringify(generation?{...next,generation}:next));
+  await storage.compareAndSet(SENSOR_SOURCE_PREFERENCE_KEY,raw,JSON.stringify({...next,...(generation?{generation}:{}),...(readWorkoutAutoPreference(raw)?{autoWorkout:true}:{})}));
   return next;
  }finally{selecting=false;}
 }

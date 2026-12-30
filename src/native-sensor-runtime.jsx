@@ -8,13 +8,16 @@ import {WatchHeartRatePanel,WatchWristMotionPanel,stopWatchWorkoutForRecord,prep
 import {SENSOR_DIARY_KEY,emptySensorDiaryJSON} from './performance-lab/sensor-diary.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY,emptySensorPreferenceJSON} from './native-sensor-source-preference.js';
 import {replaceProfileWithSensorBoundary,retrySensorProfileCleanup} from './native-sensor-profile-boundary.js';
+import {endAutoWorkoutStart,saveAutomaticWorkoutHR,clearAutoWorkoutMemory} from './native-workout-heart-rate.js';
 export const nativeSensorsAvailable=()=>import.meta.env.MODE==='native'&&Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='ios';
 const prepareAll=async()=>{await Promise.all([prepareStrapProfileReplacement(),prepareWatchProfileReplacement()]);};
-const clearAll=async()=>{await Promise.all([clearStrapCapture(),clearWatchCapture()]);};
+const clearAll=async()=>{await Promise.all([clearStrapCapture(),clearWatchCapture()]);clearAutoWorkoutMemory();};
 const retryCleanup=()=>retrySensorProfileCleanup(clearAll);
-export async function stopNativeSensorsForWorkout(workoutId,{completed=false}={}){
+export async function stopNativeSensorsForWorkout(workoutId,{completed=false,startMs=null,endMs=null}={}){
  if(!nativeSensorsAvailable()||!workoutId)return {stopped:true};
+ await endAutoWorkoutStart(workoutId);
  const results=await Promise.allSettled([stopStrapWorkoutForRecord(workoutId),completed===true?stopWatchWorkoutForRecord(workoutId,undefined,true):stopWatchWorkoutForRecord(workoutId)]);
+ if(results.every(r=>r.status==='fulfilled')){try{await saveAutomaticWorkoutHR(workoutId,{startMs,endMs});}catch{return {stopped:false};}}
  return {stopped:results.every(r=>r.status==='fulfilled')};
 }
 export async function replaceNativeProfileSensorRecords(values,commit){
