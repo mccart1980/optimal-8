@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {Capacitor} from '@capacitor/core';
+import {C,FS} from './ui.jsx';
 import {readAutoWorkoutHR,ensureAutoWorkoutHR,hrTracePaths,metricsForWindow,saveAutomaticWorkoutHR,liveWorkoutBlockReadout} from './native-workout-heart-rate.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY} from './native-sensor-source-preference.js';
 import {SENSOR_DIARY_KEY,readSensorDiary} from './performance-lab/sensor-diary.js';
@@ -31,15 +32,15 @@ export function WorkoutHeartRateSummary({workoutId,startMs,endMs,blockId=null}){
  },[enabled,blockId,workoutId,rows?.length,startMs,endMs]);
  if(!available()||(!enabled&&!rows?.length))return null;
  const records=rows||[];
- return <section aria-label={blockId?'Timed block heart rate':'Workout heart rate'} style={{margin:'12px 0',padding:12,border:'1px solid #555',borderRadius:12}}>
+ return <section aria-label={blockId?'Timed block heart rate':'Workout heart rate'} style={{margin:'12px 0',padding:12,border:'1px solid '+C.line,borderRadius:12}}>
  {!blockId&&<h3>WORKOUT HEART RATE</h3>}
- {!records.length?(blockId&&preview.length?<>{preview.map((w,i)=><div key={i}><strong>{w.label} · {w.sourceKind==='chest-strap'?'Chest strap':'Apple Watch'} · completed timer</strong><Readout metrics={w.metrics}/><small>Automatically saved with the workout when ended.</small></div>)}</>:<p>No verified {blockId?'block':'workout'} readings yet. {blockId?'Complete the linked timer with usable sensor readings. If the timer is interrupted or no signal is detected, measurements are unavailable.':'Only received measurements are shown.'}</p>):records.map(r=>{
+ {!records.length?(blockId&&preview.length?<>{preview.map((w,i)=><div key={i}><strong>{w.label} · {w.sourceKind==='chest-strap'?'Chest strap':'Apple Watch'} · completed timer</strong><Readout metrics={w.metrics}/><small style={{fontSize:FS.cap}}>Automatically saved with the workout when ended.</small></div>)}</>:<p>No verified {blockId?'block':'workout'} readings yet. {blockId?'Complete the linked timer with usable sensor readings. If the timer is interrupted or no signal is detected, measurements are unavailable.':'Only received measurements are shown.'}</p>):records.map(r=>{
   const source=r.sourceKind==='chest-strap'?'Chest strap':'Apple Watch';
   const a=r.workoutStartMs??(Number.isFinite(startMs)?startMs:r.startedAt),b=r.workoutEndMs??(Number.isFinite(endMs)&&endMs>a?endMs:r.startedAt+r.elapsedMs);
   const blockRows=(r.blockWindows||[]).filter(w=>!blockId||w.blockId===blockId);
   const m=metricsForWindow(r,a,b);
-  return <div key={r.sessionId}><strong>{source}</strong>{!blockId&&<><Readout metrics={m}/><small>{r.workoutStartMs||Number.isFinite(startMs)?'Coverage against recorded session time.':'Coverage of capture only; workout may be longer.'} Gaps are blank. Peak means highest observed reading, not your physiological maximum.</small>
-  <svg viewBox="0 0 300 128" width="100%" role="img" aria-label="Heart-rate time series; missing samples appear as breaks"><path d="M0 120H300" stroke="#777"/>{hrTracePaths(r,a,b).map((path,i)=>path.length===1?<circle key={i} cx={path[0].x} cy={path[0].y} r="2" fill="#8cc5d9"/>:<polyline key={i} points={path.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke="#8cc5d9" strokeWidth="1.7"/>)}</svg><small>Vertical scale 0–250 bpm · start → elapsed time → finish</small></>}
+  return <div key={r.sessionId}><strong>{source}</strong>{!blockId&&<><Readout metrics={m}/><small style={{fontSize:FS.cap}}>{r.workoutStartMs||Number.isFinite(startMs)?'Coverage against recorded session time.':'Coverage of capture only; workout may be longer.'} Gaps are blank. Peak means highest observed reading, not your physiological maximum.</small>
+  <svg viewBox="0 0 300 128" width="100%" role="img" aria-label="Heart-rate time series; missing samples appear as breaks"><path d="M0 120H300" stroke={C.line}/>{hrTracePaths(r,a,b).map((path,i)=>path.length===1?<circle key={i} cx={path[0].x} cy={path[0].y} r="2" fill={C.accent}/>:<polyline key={i} points={path.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke={C.accent} strokeWidth="1.7"/>)}</svg><small style={{fontSize:FS.cap}}>Vertical scale 0–250 bpm · start → elapsed time → finish</small></>}
   {blockRows.map((w,i)=><div key={i}><strong>{w.label} · completed timer (includes recovery)</strong><Readout metrics={metricsForWindow(r,w.startMs,w.endMs)}/></div>)}{blockId&&!blockRows.length?<p>No verified completed timer window for this block.</p>:null}</div>;
  })}
  </section>;
