@@ -149,6 +149,15 @@ describe("what a bar speed does on the card", () => {
   });
 });
 
+describe("an exercise with no video", () => {
+  it("says so, and points to its words; one that has a video says nothing", async () => {
+    await at(22, { "o8s-log": CHECK("mSw2-mon"), "o8s-ready": { "mSw2-mon": "G" } });
+    const n = wholeDay().find((x) => /leg extension, slow|knee hold/i.test(x));
+    const card = pick(n); if (/slow/.test(n)) expect(within(card).getByTestId("no-video").textContent).toBe("No video for this one yet, only a drawing. Follow the coaching words."); else expect(within(card).queryByTestId("no-video")).toBe(null);
+    expect(within(pick("Back Squat")).queryByTestId("no-video")).toBe(null);
+  });
+});
+
 describe("the trims on the page", () => {
   it("Saturday's extras say so, and its intervals can go to later in the day", async () => {
     await at(27, { "o8s-log": CHECK("mSw2-sat"), "o8s-ready": { "mSw2-sat": "G" } });

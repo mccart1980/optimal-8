@@ -36,7 +36,7 @@ import { WorkoutSummary } from "./summary-ui.jsx";
 import { CardHead, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
 import { weightOff, weightAsk } from "./cardwords.js";
 import { Sheet } from "./sheet.jsx";
-import { figureOfGym, figureOfRow } from "./showme.js";
+import { figureOfGym, NO_VIDEO, NO_VIDEO_LINE, NO_VIDEO_DRAWN, figureOfRow } from "./showme.js";
 import { ShowMe, ShowMeBtn } from "./showme.jsx";
 import { withMove, withFinalWeek, OPROTO } from "./movex.js";
 import { sysOn, homePushAreas, homePushEffort, homePushGate } from "./tendons.js";
@@ -1266,14 +1266,19 @@ export function cardsForDay({ week, day, src, ready, log, dk, dl, opts }) {
     out.splice(j + 1, 0, k); };
   Object.keys(at).forEach((key) => { if (at[key] === state) return; const is = stateOf(at[key]), x = made[at[key]] || (made[at[key]] = make(is.r, is));
     const c = x.cards.find((y) => y.key === key); if (c && isDone(c)) put(c, x.cards, { rx: x.rx, ready: is.r }, 0); });
-  if (now.sore.length || now.short || ready === "R") {
-    const r0 = ready === "R" ? "G" : ready, x = make(r0, { sore: [], short: 0 }), ids = {};
-    /* what a card's jumps had logged before they came off it, on the block's first card */
-    out.forEach((c, i) => { if (!c.was && c.b && c.b.cut && c.b.cut.length && out.findIndex((y) => y.b === c.b) === i) c.cutShow = c.b.cut; });
-    out.forEach((c) => [c].concat(c.subs || []).forEach((y) => { if (y.item) ids[y.item.id] = 1; (y.outs || []).forEach((o) => { ids[o.id] = 1; }); }));
-    x.cards.forEach((c) => { if (out.some((y) => y.key === c.key) || (c.subs || [c]).some((y) => y.item && ids[y.item.id])) return;
-      const d = isDone(c); if (d || cardStarted(c, log || {}, dk)) put(c, x.cards, { rx: x.rx, ready: r0 }, d ? 0 : 1); });
-  }
+  /* what a card's jumps had logged before they came off it, on the block's first card */
+  out.forEach((c, i) => { if (!c.was && c.b && c.b.cut && c.b.cut.length && out.findIndex((y) => y.b === c.b) === i) c.cutShow = c.b.cut; });
+  const itemsIn = (c) => [c].concat(c.subs || []).filter((y) => y.item && y.item.id).map((y) => ({ id: y.item.id, n: y.n }));
+  const lookBack = (r0) => { const x = make(r0, { sore: [], short: 0 }), ids = {};
+    out.forEach((c) => { itemsIn(c).concat(c.cutShow || []).forEach((y) => { ids[y.id] = 1; }); (c.outs || []).forEach((o) => { ids[o.id] = 1; }); });
+    x.cards.forEach((c) => { const o = out.find((y) => y.key === c.key), its = itemsIn(c);
+      /* the card is still there with another exercise in it (a test day's usual sets): what went into the first is shown on it */
+      if (o) { const lost = its.filter((y) => !ids[y.id] && cardStarted({ item: y }, log || {}, dk)); if (lost.length) o.cutShow = (o.cutShow || []).concat(lost); return; }
+      if (its.some((y) => ids[y.id])) return;
+      const d = isDone(c); if (d || cardStarted(c, log || {}, dk)) put(c, x.cards, { rx: x.rx, ready: r0 }, d ? 0 : 1); }); };
+  if (now.sore.length || now.short || ready === "R") lookBack(ready === "R" ? "G" : ready);
+  /* a red answer put right: the sets done on the red page */
+  if (ready !== "R" && Object.keys(log || {}).some((k) => k.indexOf(dk + "-") === 0 && log[k] && Array.isArray(log[k].sets) && log[k].sets.some((y) => y && y.ok))) lookBack("R");
   return { rx, cards: out, state };
 }
 /* THE SHORTER SESSION a day has, if it has one: what it keeps, the most important first, and the minutes of each version. Null on
@@ -1953,7 +1958,7 @@ function PairCard(props) {
 }
 /* the sets a card has in it, a line an exercise: "Box jump · 3, 3" */
 const keptSets = (items, log, dkey) => (items || []).map((x) => { const e = log[dkey + "-" + x.id], md = setMode(x.id);
-  const t = e && Array.isArray(e.sets) && e.sets.some((r) => r && r.ok) ? setsSummary(e, md, !!SET_SECS[x.id]) : e && Array.isArray(e.runs) && e.runs.some(Boolean) ? e.runs.filter(Boolean).length + (e.runs.filter(Boolean).length === 1 ? " run" : " runs") : "";
+  const t = e && Array.isArray(e.sets) && e.sets.some((r) => r && r.ok) ? setsSummary(e, md, !!SET_SECS[x.id]) : e && Array.isArray(e.runs) && e.runs.some(Boolean) ? e.runs.filter(Boolean).length + (e.runs.filter(Boolean).length === 1 ? " run" : " runs") : e && e.w != null && !Array.isArray(e.w) && String(e.w).trim() !== "" ? String(e.w) : "";
   return t ? cleanName(x.n) + " · " + t : null; }).filter(Boolean);
 const itemsOf = (c) => (c.subs || [c]).filter((x) => x.item && x.item.id).map((x) => ({ id: x.item.id, n: x.n }));
 function KeptSets({ lines, over }) {
@@ -2488,6 +2493,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {<StudioInline key={fig.id} fig={fig} size={workoutContext?48:112} fallback={hasStill(fig)?<Still fig={fig} size={workoutContext?48:112}/>:<div style={{width:64,flexShrink:0,color:C.ash,textAlign:"center"}}><Icon n="play" size={32}/></div>}/>}
         <div style={{flex:1,minWidth:0,paddingRight:4}}>{workoutContext?null:<div className="o8-fighter-red" style={cap()}>EXERCISE DEMONSTRATION</div>}<ShowMeBtn on={()=>setSee(true)}/></div>
       </div>:null}</>:null} />
+      {it && NO_VIDEO[it.id] && !painStopped ? <div data-testid="no-video" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 8 })}>{fig ? NO_VIDEO_DRAWN : NO_VIDEO_LINE}</div> : null}
       {zone || null}
       {painStopped ? null : extra}
       {painStopped ? null : body}
@@ -5113,7 +5119,7 @@ export default function App() {
     if (!loaded) return null;
     const dk0 = dayKey(current.macro, current.week, today);
     const ck = dayClock(current.week, today, log, dk0);
-    const planLen = ck.noSess ? 0 : realBlocks(today, ck.rx).filter((b) => !(b.review && today === "sun")).reduce((a, b) => a + (Number(v(b.m, ck.rx)) || 0) + (Number(b.tr) || 0), 0);
+    const planLen = ck.noSess ? 0 : realBlocks(today, ck.rx).filter((b) => !(b.review && today === "sun")).reduce((a, b) => a + blockMins(b, ck.rx) + (Number(b.tr) || 0), 0);
     const setL = num((st.len || {})[today]);
     const pl = fuelPlan({ day: today, phase: fuelPhaseOf(st, current.week, dayIso), start: ck.S, len: ck.noSess ? 0 : (setL > 0 ? setL : planLen), session: !ck.noSess, collagenDays: collagenDaysFor(MODE.spp, sysOn(ck.rx)),
       breaks: st.breaks || DEFAULT_BREAKS(), lights: ck.lights, boxing: boxingTonight(fdays[dayIso], st, today), menu: menuAll.picks || {},
@@ -5137,7 +5143,7 @@ export default function App() {
   const todayFuel = () => {
     const dk0 = dayKey(current.macro, current.week, today);
     const ck = dayClock(current.week, today, log, dk0);
-    const planLen = ck.noSess ? 0 : realBlocks(today, ck.rx).filter((b) => !(b.review && today === "sun")).reduce((a, b) => a + (Number(v(b.m, ck.rx)) || 0) + (Number(b.tr) || 0), 0);
+    const planLen = ck.noSess ? 0 : realBlocks(today, ck.rx).filter((b) => !(b.review && today === "sun")).reduce((a, b) => a + blockMins(b, ck.rx) + (Number(b.tr) || 0), 0);
     const setL = num((st.len || {})[today]);
     const fd = fdays[dayIso] || {}, ticks = fd.f || {}, checks = fd.c || {};
     const weekProgSauna = (MODE.prep || MODE.camp) && saunaDays(ck.rx).length > 0;

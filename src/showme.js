@@ -96,6 +96,10 @@ export const GYM_NAMES = {
 export const GYM_KINDS = { lift: 1, top: 1, out: 1 };
 /* { id, flip } for a gym card, or nothing. `line` is its ladder's level line, where it has one. A card that is only ticked
    (kind chk: a jump, a throw, the hip pair) gets a figure by its own item's id and never by its name. */
+/* exercises with no video that's been passed: the card says so and points to its words, and nothing is shown as if it were one */
+export const NO_VIDEO = { s_t_knee_l: 1, s_tn_legext: 1, s_goal_dumbbell_shrug: 1, s_goal_incline_curl: 1 };
+export const NO_VIDEO_LINE = "No video for this one yet. Follow the coaching words.";
+export const NO_VIDEO_DRAWN = "No video for this one yet, only a drawing. Follow the coaching words.";
 export function figureOfGym(card, line) {
   if (!card || (!GYM_KINDS[card.kind] && card.kind !== "chk")) return null;
   const iid = card.item && card.item.id, n = String(card.n || "").toLowerCase();
