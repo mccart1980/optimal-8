@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import {BAR_SPEED_ITEMS} from './metrics.js';
-import {WATCH_LIFTS,WATCH_LIFT_STOP,watchLiftOf,bestTwo,slowed,setsFor,localDay} from './bar-speed-store.js';
+import {WATCH_LIFTS,WATCH_LIFT_STOP,watchLiftOf,bestTwo,slowed,setsFor,localDay,firstTwo,linkedSets,requestLinkedWatchSet} from './bar-speed-store.js';
 import {WatchSpeed} from './watch-speed-ui.jsx';
 import {normalizeBarSpeedReading} from './performance-lab/sensor-diary.js';
 import {prepareWatchForStrap} from './native-watch.js';
@@ -27,21 +27,60 @@ describe('bar speed from the Watch',()=>{
   const other={...set('d','07:00',[.5]),startedAt:at('07:00')-86400000},sets=[set('b','09:00',[.5]),set('a','08:00',[.6]),set('c','08:30',[.7],'bench'),other,set('e','10:00',[]),set('b','09:00',[.5,.4])];
   expect(setsFor(sets,'squat',day).map(s=>[s.id,s.reps.length])).toEqual([['a',1],['b',2]]);expect(localDay(at('23:59'))).toBe(day);
  });
- it('puts set 1 in the box only on a tap, marked as a wrist reading that changes no weight',async()=>{
-  const bridge={status:vi.fn(async()=>({capture:{barSets:[set('a','08:00',[.52,.5,.41]),set('b','08:05',[.49])]}}))},onUse=vi.fn();
-  function Card(){const [v,setV]=useState('');return <WatchSpeed lift="squat" day={day} value={v} bridge={bridge} storage={none} onUse={x=>{onUse(x);setV(x);}}/>;}
-  render(<Card/>);const button=await screen.findByText('USE 0.51 FOR SET 1');expect(onUse).not.toHaveBeenCalled();expect(screen.getAllByTestId('watch-set')).toHaveLength(2);
-  fireEvent.click(button);expect(onUse).toHaveBeenCalledExactlyOnceWith('0.51');await waitFor(()=>expect(screen.getByText('SET 1 SPEED IS IN')).toBeDisabled());
-  expect(captureVelocity({newCapture:true,source:'app',lift:'squat',day,kg:100})).toMatchObject({source:'app',quality:'unverified'});
-  expect(adjustLoad(100,diagnosticVelocityVerdict('0.51',.4))).toBe(100);
+ const target={workoutId:'fixed:2026-12-31:mSw1-mon',exerciseId:'squat',lift:'squat',setIndex:0,loadKg:100};
+ const link={...target,id:'request1',requestedAt:at('07:59')};
+ const linked=(speeds=[.42,.52,.8],extra={})=>({...set('a','08:00',speeds),link,complete:true,...extra});
+ const snapshot=(sets=[],request=link,progress=[])=>({reachable:true,capture:{active:true,mode:'heart-rate',sessionId:'x',workoutId:target.workoutId,profileGeneration:null,barRequest:request,barSets:sets,barProgress:progress}});
+ it('uses first two detected only, never the fastest or a later valid substitute',()=>{
+  expect(firstTwo(linked(),3)).toBeCloseTo(.47);
+  expect(bestTwo(linked().reps)).toBeCloseTo(.66);
+  for(const bad of [linked([.2,.6,.7]),linked([.5]),linked([.5,.6,.7],{lost:1}),linked([.5,.6,.7],{edited:true}),linked([.5,.6,.7],{complete:false}),linked([.5,.6,.7],{reps:[rep(.5,5),rep(.6,5),rep(.7,7)]})])expect(firstTwo(bad,3)).toBeNull();
+  expect(firstTwo(linked(),4)).toBeNull();expect(firstTwo(linked(),null)).toBeNull();
+  expect(linkedSets([linked(),linked([.4,.5],{id:'old',link:{...link,loadKg:90}}),set('legacy','08:00',[.5,.6]),linked([.4,.5],{id:'other',link:{...link,exerciseId:'other'}})],target)).toHaveLength(1);
  });
- it('shows nothing when the Watch has read nothing for this lift',async()=>{
-  const bridge={status:vi.fn(async()=>({capture:null}))};const {container}=render(<WatchSpeed lift="bench" day={day} bridge={bridge} storage={none} onUse={()=>{}}/>);
-  await waitFor(()=>expect(bridge.status).toHaveBeenCalled());expect(container).toBeEmptyDOMElement();
+ it('automatically shows a matching first-two estimate after the normal set log, without copying or changing weight',async()=>{
+  const bridge={status:vi.fn(async()=>snapshot([linked()]))};
+  const props={...target,workoutPhase:'started',bridge,storage:none};
+  const {rerender}=render(<WatchSpeed {...props}/>);
+  await screen.findByText(/Log the actual reps and weight normally/);
+  expect(screen.queryByTestId('watch-first-two')).toBeNull();
+  rerender(<WatchSpeed {...props} logged loggedReps={3}/>);
+  expect(await screen.findByTestId('watch-first-two')).toHaveTextContent('0.47 m/s');
+  expect(screen.getByTestId('watch-first-two')).toHaveTextContent('3 detected / 3 logged');
+  expect(screen.queryByText(/USE .* SET 1/)).toBeNull();
+  rerender(<WatchSpeed {...props} logged loggedReps={4}/>);
+  expect(screen.queryByTestId('watch-first-two')).toBeNull();
+  expect(captureVelocity({newCapture:true,source:'app',lift:'squat',day,kg:100})).toMatchObject({source:'app',quality:'unverified'});
+  expect(adjustLoad(100,diagnosticVelocityVerdict('0.47',.4))).toBe(100);
+ });
+ it('requests an exact set even with Watch HR active and shows provisional live reps, with explicit cancellation',async()=>{
+  let state=snapshot([],null);const bridge={status:vi.fn(async()=>state),requestBarSet:vi.fn(async()=>state=snapshot([],link,[linked([.42,.52],{complete:false})])),cancelBarSet:vi.fn(async()=>state=snapshot([],null))};
+  render(<WatchSpeed {...target} workoutPhase="started" bridge={bridge} storage={none}/>);
+  fireEvent.click(await screen.findByText('CONFIRM 100 KG · START WATCH SET 1'));
+  await waitFor(()=>expect(bridge.requestBarSet).toHaveBeenCalledExactlyOnceWith({sessionId:'x',...target}));
+  expect(await screen.findByTestId('watch-live-reps')).toHaveTextContent('2 detected so far');
+  expect(screen.queryByTestId('watch-first-two')).toBeNull();
+  fireEvent.click(screen.getByText('CANCEL LINKED SET'));
+  await waitFor(()=>expect(bridge.cancelBarSet).toHaveBeenCalledExactlyOnceWith({sessionId:'x',requestId:'request1'}));
+ });
+ it('does not show a mean for mismatching load, workout, lift, set or multiple matching measurements',async()=>{
+  const bridge={status:vi.fn(async()=>snapshot([linked(),linked([.5,.6,.7],{id:'duplicate'})]))};
+  render(<WatchSpeed {...target} workoutPhase="started" bridge={bridge} storage={none} logged loggedReps={3}/>);
+  await screen.findByText(/Several readings match this set/);
+  expect(screen.queryByTestId('watch-first-two')).toBeNull();
+  for(const patch of [{exerciseId:'bench'},{setIndex:1},{loadKg:90},{workoutId:'wrong'}])expect(linkedSets([linked()],{...target,...patch})).toHaveLength(0);
+ });
+ it('will neither reuse a different workout capture nor request a set with an unknown load',async()=>{
+  const bridge={status:async()=>({reachable:true,capture:{workoutId:'other',active:true,sessionId:'x'}})};
+  await expect(requestLinkedWatchSet({bridge,storage:none,target,workoutPhase:'started'})).rejects.toThrow('other Watch capture');
+  await expect(requestLinkedWatchSet({bridge,storage:none,target:{...target,loadKg:null},workoutPhase:'started'})).rejects.toThrow('confirm the set load');
  });
  it('saves only sound sets, always as unverified',()=>{
   const raw={active:false,sourceKind:'apple-watch',sessionId:'x:bar',profileGeneration:null,startedAt:at('07:00'),reason:'ended-by-athlete',barSets:[set('a','08:00',[.5])]};
   expect(normalizeBarSpeedReading(raw)).toMatchObject({kind:'bar-speed',quality:'unverified',displayOnly:true});
+  expect(normalizeBarSpeedReading({...raw,workoutId:target.workoutId,barSets:[linked()]}).barSets[0]).toMatchObject({link,complete:true,verified:false});
+  expect(()=>normalizeBarSpeedReading({...raw,workoutId:'wrong',barSets:[linked()]})).toThrow();
+
   for(const bad of [{verified:true},{lift:'curl'},{lost:-1},{endedAt:1},{reps:[{...rep(.5),peakMps:.1}]},{reps:[{...rep(.5),meanMps:NaN}]}])expect(()=>normalizeBarSpeedReading({...raw,barSets:[{...raw.barSets[0],...bad}]})).toThrow();
   expect(()=>normalizeBarSpeedReading({...raw,barSets:[raw.barSets[0],raw.barSets[0]]})).toThrow();expect(()=>normalizeBarSpeedReading({...raw,active:true})).toThrow();
  });

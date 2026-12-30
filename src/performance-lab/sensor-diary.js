@@ -91,7 +91,11 @@ export function normalizeBarSpeedReading(raw){
    if(!r||!finite(r.meanMps,0.001,8)||!finite(r.peakMps,r.meanMps,8)||!finite(r.travelM,0.001,2)||!finite(r.endS,0,600))fail();
    return {meanMps:r.meanMps,peakMps:r.peakMps,travelM:r.travelM,endS:r.endS};
   });
-  return {id:s.id,lift:s.lift,startedAt:s.startedAt,endedAt:s.endedAt,lost:s.lost,verified:false,type:'wrist-bar-speed',reps};
+  const l=s.link;
+  if(s.complete===false||s.complete!=null&&typeof s.complete!=='boolean'||s.edited!=null&&typeof s.edited!=='boolean')fail();
+  if(l!=null&&(!nonempty(l.id,128)||l.workoutId!==raw.workoutId||!nonempty(l.exerciseId,200)||!integer(l.setIndex,0,100)||!finite(l.loadKg,0,1000)||l.lift!==s.lift||!finite(l.requestedAt,1)||s.startedAt<l.requestedAt-2000||s.startedAt>l.requestedAt+120000||s.complete!==true))fail();
+  return {id:s.id,lift:s.lift,startedAt:s.startedAt,endedAt:s.endedAt,lost:s.lost,verified:false,type:'wrist-bar-speed',reps,
+    ...(s.complete!=null?{complete:s.complete}:{}),...(s.edited!=null?{edited:s.edited}:{}),...(l?{link:{id:l.id,workoutId:l.workoutId,exerciseId:l.exerciseId,setIndex:l.setIndex,loadKg:l.loadKg,lift:l.lift,requestedAt:l.requestedAt}}:{})};
  });
  return {kind:'bar-speed',sessionId:raw.sessionId,workoutId:raw.workoutId??null,profileGeneration:raw.profileGeneration,sourceKind:'apple-watch',
  startedAt:raw.startedAt,active:false,reason:raw.reason,quality:'unverified',displayOnly:true,barSets};

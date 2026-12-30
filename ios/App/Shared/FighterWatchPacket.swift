@@ -10,6 +10,8 @@ struct FighterWatchCommand: Codable, Equatable {
     let active: Bool
     var fitnessSyncId: String? = nil
     var fitnessFinishAt: Double? = nil
+    var barRequest: FighterBarLink? = nil
+    var barRevision: Int? = nil
     func valid(now: Double) -> Bool {
         startedAt.isFinite && startedAt > 0 && startedAt <= now + 2_000 && now - startedAt < 14_405_000
     }
@@ -111,6 +113,8 @@ struct FighterWatchCapture: Codable {
     // written by an earlier build still opens.
     var phoneBreaks: Int?
     var watchState = "waiting"
+    var barRequest: FighterBarLink? = nil
+    var barRevision: Int? = nil
     private(set) var packets: [FighterWatchPacket] = []
     private(set) var transferFinalSequence: Int?
     // Optional for older stored captures. Retain accepted sequence IDs even when a bar-set revision supersedes its old packet.
@@ -134,7 +138,16 @@ struct FighterWatchCapture: Codable {
         guard received.allSatisfy({$0<=ack.finalSequence}) else{return false}
         transferFinalSequence=ack.finalSequence;return true
     }
-    var command: FighterWatchCommand {.init(sessionId:sessionId,mode:mode,startedAt:startedAt,active:active,fitnessSyncId:fitnessSyncId,fitnessFinishAt:fitnessFinishAt)}
+    @discardableResult mutating func noteDiscardedBarReceipt(_ p:FighterWatchPacket,now:Double)->Bool {
+        guard mode == .heartRate,sealedAt==nil,p.sessionId==sessionId,p.kind == .barSet,
+              p.barSet?.valid==true,p.sequence>0,p.sequence<=120_000,p.measuredAt.isFinite,
+              p.measuredAt>=startedAt,p.measuredAt<=(stoppedAt ?? min(now+2_000,startedAt+Self.maxDurationMs)),
+              p.measuredAt<=now+2_000,transferFinalSequence.map({p.sequence<=$0}) ?? true else{return false}
+        var seen=transferReceivedSequences ?? Set(packets.map(\.sequence))
+        guard seen.insert(p.sequence).inserted else{return false}
+        transferReceivedSequences=seen;return true
+    }
+    var command: FighterWatchCommand {.init(sessionId:sessionId,mode:mode,startedAt:startedAt,active:active,fitnessSyncId:fitnessSyncId,fitnessFinishAt:fitnessFinishAt,barRequest:barRequest,barRevision:barRevision)}
     mutating func stop(at: Double, why: String, fitnessCompleted:Bool=false) {
         guard active else{return}
         // Only a live, explicitly completed linked workout may authorise a finish.
@@ -172,6 +185,12 @@ struct FighterWatchCapture: Codable {
         case .barSet:
             guard let s=p.barSet,s.valid,s.startedAt>=startedAt-2_000,s.endedAt<=(stoppedAt ?? now)+2_000,p.measuredAt>=startedAt else {invalidCount += 1;return false}
             let old=packets.filter{$0.kind == .barSet && $0.barSet?.id==s.id}
+            if let link=s.link {
+                // Match only a phone request for this workout. A late/cancelled command cannot attach a set to a new lift.
+                guard link.workoutId == workoutId,
+                      link == barRequest || (s.complete==true && s.edited==true && old.contains(where:{$0.barSet?.link==link && $0.barSet?.complete==true})) else {return false}
+                if old.contains(where:{$0.barSet?.complete==true}) && s.complete != true {return false}
+            }
             // The athlete can take a miscounted rep off a set. The later word on the same set stands.
             guard old.allSatisfy({$0.sequence<p.sequence}) else {return false}
             guard !old.isEmpty || packets.filter({$0.kind == .barSet}).count<60 else {invalidCount += 1;return false}
@@ -184,7 +203,8 @@ struct FighterWatchCapture: Codable {
         if mode == .heartRate {var seen=transferReceivedSequences ?? Set(packets.map(\.sequence));seen.insert(p.sequence);transferReceivedSequences=seen}
         packets.append(p);return true
     }
-    var barSets: [FighterBarSet] {packets.compactMap(\.barSet).sorted{$0.startedAt < $1.startedAt}}
+    var barSets: [FighterBarSet] {packets.compactMap(\.barSet).filter{$0.complete != false}.sorted{$0.startedAt < $1.startedAt}}
+    var barProgress: [FighterBarSet] {packets.compactMap(\.barSet).filter{$0.complete == false && $0.link == barRequest}}
     var hr: [FighterWatchPacket] {packets.filter{$0.kind == .heartRate}.sorted{$0.measuredAt < $1.measuredAt}}
     func trace()->[[String:Any]] {
         var segment=0
@@ -209,6 +229,7 @@ struct FighterWatchCapture: Codable {
                 "confirmedMaxBpm":confirmedMaxBpm.map{$0 as Any} ?? NSNull(),
                 "observedCount":hr.count,"invalidCount":invalidCount,"interruptions":interruptions,
                 "lastMeasuredAt":latest.map{$0.measuredAt as Any} ?? NSNull(),"lastBpm":latest.flatMap{$0.bpm}.map{$0 as Any} ?? NSNull(),
-                "trace":trace(),"motionTrials":packets.compactMap{$0.wrist?.dictionary},"barSets":barSets.map(\.dictionary),"watchState":watchState]
+                "trace":trace(),"motionTrials":packets.compactMap{$0.wrist?.dictionary},"barSets":barSets.map(\.dictionary),
+                "barRequest":barRequest.map{$0.dictionary as Any} ?? NSNull(),"barProgress":barProgress.map(\.dictionary),"watchState":watchState]
     }
 }
