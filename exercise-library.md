@@ -42,7 +42,7 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **WALKING LUNGES** — A long step forward, lower until your back knee nearly touches the floor, then step through into the next one.
 
-**MEDICINE-BALL CHEST PASSES** — Ball at your chest, throw it hard against a wall with both hands, catch it, repeat.
+**MEDICINE-BALL CHEST PASSES** — Ball at your chest, throw it hard against a wall with both hands from about two metres. Let it drop and pick it up off the floor: never catch it coming back at you.
 
 **BIKE SPRINTS (10 SECONDS)** — Ten seconds flat out on the bike, a minute easy. Wakes the engine up before the rounds.
 
@@ -226,7 +226,7 @@ Every exercise, session, test and move in the program, in two or three plain lin
 
 **MEDICINE-BALL SLAMS** — A 5–8 kg ball overhead; slam it into the floor as hard as you can, catch it on the bounce, go again without stopping.
 
-**ROTATIONAL SCOOP THROW** — Side-on to a solid wall, a 4–6 kg medicine ball held low at your back hip. Drive off your back foot, turn your hips through and throw the ball into the wall as hard as you can, arms long. Catch it and reset. Both sides.
+**ROTATIONAL SCOOP THROW** — Side-on to a solid wall, a 4–6 kg medicine ball held low at your back hip. Drive off your back foot, turn your hips through and throw the ball into the wall as hard as you can, arms long. Let it drop, pick it up and reset. Both sides.
 
 **ROTATIONAL THROW FOR DISTANCE** — The power test for the turn of a punch. Open floor, never towards a wall. The 4 kg ball at your shoulder, side-on in your stance, as for the shot-put throw. Drive off your back hip and throw it flat and as far as you can. Measure from your front foot to where it first lands. Three throws each side, a full breath between, and log the best of the six. The same ball and the same floor every time.
 

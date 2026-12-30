@@ -967,7 +967,7 @@ describe("15 · repeat the week", () => {
 
 describe("the engine base: the Saturday easy hour and Sunday's 40-minute run, from Monday 16 November", () => {
   const eb = (w) => Object.assign({}, sppRx(w), { eb: true, mw: 1 });
-  const run = (d, rx) => sppSess(d).b.find((b) => b.n === "The Nasal Run");
+  const run = (d, rx) => sppSess(d).b.find((b) => (typeof b.n === "function" ? b.n(rx || {}) : b.n) === "The Nasal Run");
   const v = (x, rx) => (typeof x === "function" ? x(rx) : x);
   const CAT = sessionCatalog(["spp"]).filter((c) => c.set === "spp" && c.edge == null);
   const card = (w, d, n) => CAT.find((c) => c.week === w && c.day === d && c.n === n);

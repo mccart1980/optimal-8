@@ -219,7 +219,7 @@ export const prepThrow = (d) => (d <= 10 ? [3, 3] : null);
    (P4 again at +2.5%, the Christmas rule), or the calendar's */
 export const benchOf = (rx) => (rx.bench !== undefined ? rx.bench : prepBench(rx.d));
 /* the bench throw's set-up: the Smith machine's safety stops */
-export const BENCH_THROW_CUE = "Smith machine, with its safety stops set so the bar rests on them a couple of centimetres above your chest when you lie under it. Light bar, at your peak-power load from the profile. Lower the bar to the stops, throw it so hard it leaves your hands, catch it with soft elbows, lower it back to the stops. A missed catch lands on the stops, never on you.";
+export const BENCH_THROW_CUE = "Smith machine, with its safety stops set so the bar rests on them a couple of centimetres above your chest when you lie under it. Light bar, at the load your profile picked. Lower the bar to the stops, throw it so hard it leaves your hands, catch it with soft elbows, lower it back to the stops. A missed catch lands on the stops, never on you.";
 export const BENCH_THROW_NOTE = "No Smith machine with adjustable stops: a 4–6 kg medicine ball thrown off the chest at a wall, 4 × 5.";
 export const BENCH_CUE = {
   slow: "SLOW LOWERING — five seconds down to the chest, touch, then drive.",
@@ -478,7 +478,7 @@ export const PS = {
     { L: "P", n: "Load-Velocity Profile — Trap Bar", m: 10, hide: (rx) => !rx.profile, star: 1, profile: "tbdl",
       rxLine: () => "five loads × 2 reps, fast, the watch recording",
       items: [{ n: "Trap bar at five loads", s: "50 · 60 · 70 · 80 · 85% — two reps each", cue: "Two reps at each load, as fast as the bar will move, the watch recording the mean speed. The line it draws replaces the typical numbers for the whole preparation.", id: "p_prof_tb", k: "chk" },
-        { n: "Trap bar jump at four loads", s: "10 · 20 · 30 · 40% of the trap bar — two reps each", cue: "Two jumps at each load, the watch recording the mean speed. Power is load times speed: the load with the highest number is the one you jump with until the next profile.", id: "p_prof_tj", k: "chk" }],
+        { n: "Trap bar jump at four loads", s: "10 · 20 · 30 · 40% of the trap bar — two reps each", cue: "Two jumps at each load, the watch recording the mean speed. The load with the highest load times speed is the one you jump with until the next profile.", id: "p_prof_tj", k: "chk" }],
       why: "A percentage is a guess about today from a number measured weeks ago; a velocity is a measurement of today." },
     { L: "V", n: "Working-Weight Check — Trap Bar", m: 8, star: 1, hide: (rx) => !rx.wwCheck, rxLine: () => "a set of 3, hard with two in you — then the working sets",
       items: [wwItem("trap bar", "tbdl", "p_ww_tb")], why: WW_WHY },
@@ -516,7 +516,7 @@ export const PS = {
       w: "A grinding rep ends the set.",
       why: "Your main upper-body lift, from week 1, in the same phases as the trap bar: slow lowering, then normal tempo, paused, fast, contrast. You don't test a lift you don't train." },
     { L: "D", n: "Bench Throw (Smith)", m: 4, star: 1, hard: 1, rest: "Rest 90 s", rt: 90, hide: (rx) => !prepThrow(rx.d), spd: (rx) => !!rx.au, spdLine: SPLEEFT_FAST,
-      rxLine: (rx) => prepThrow(rx.d).join(" × ") + " @ your peak-power load",
+      rxLine: (rx) => prepThrow(rx.d).join(" × ") + " @ your profile load",
       items: (rx) => [{ n: "Bench throw", s: prepThrow(rx.d).join(" × "), cue: BENCH_THROW_CUE, id: "throw", k: "wr", mk: "bench", pct: rx.btPct, sets: prepThrow(rx.d)[0], reps: 3 }],
       note: BENCH_THROW_NOTE,
       w: (rx) => (rx.au ? OUTPUT_RULE + " " + SPLEEFT_FAST : OUTPUT_RULE), why: "The punch-speed lift, straight after the press." },
@@ -602,7 +602,7 @@ export const PS = {
       items: (rx) => [{ n: "Squat at five loads", s: "50 · 60 · 70 · 80 · 85% — two reps each", cue: "Two reps at each load, as fast as the bar will move, the watch recording the mean speed.", id: "p_prof_sq", k: "chk" },
         rx.au ? { n: "Bench at four loads", s: "50 · 60 · 70 · 80%", cue: "The same again on the bench. The lines replace the typical numbers.", id: "p_prof_bp", k: "chk" }
           : { n: "Bench and push press at four loads", s: "50 · 60 · 70 · 80%", cue: "The same again on the bench and the push press. The lines replace the typical numbers.", id: "p_prof_bp", k: "chk" },
-        { n: "Bench throw at four loads", s: "20 · 30 · 40 · 50% of the bench — two reps each", cue: "Two throws at each load, the watch recording the mean speed. Power is load times speed: the load with the highest number is the one you throw until the next profile.", id: "p_prof_bt", k: "chk" }] },
+        { n: "Bench throw at four loads", s: "20 · 30 · 40 · 50% of the bench — two reps each", cue: "Two throws at each load, the watch recording the mean speed. The load with the highest load times speed is the one you throw until the next profile.", id: "p_prof_bt", k: "chk" }] },
     /* week 1, Saturday 3 Oct: the broad jump and the rotational throw, fresh */
     { L: "W", n: "Broad Jump and Throw Tests", m: 6, star: 1, hide: (rx) => !rx.satTests, prepTest: 1, rxLine: () => "best of three each",
       items: [{ n: "Broad jump", s: "best of three", cue: "Two-foot jump forward for distance, stick the landing dead still. Three attempts, best one counts.", id: "p_jump", k: "out", u: "metres" },
@@ -640,7 +640,7 @@ export const PS = {
       items: (rx) => (rx.top ? [topItem("Back squat", "squat", "squat_top")] : [])
         .concat([{ n: "Back squat", s: rx.top ? BACKOFF_SC + ", fast" : phased(rx, rx.sc), cue: PREP_PHASE_CUE[rx.lift] + " Warm-up sets first: 40% × 3, 60% × 2, 75% × 1 of working. Bar on the back, break at the hips and knees together, sit to just below parallel, drive up. Pins set just below your lowest position, every set.", id: "squat", k: "wr", mk: "squat", pct: rx.pct, sets: rx.sets, reps: rx.reps }])
         .concat(rx.lift === "contrast" ? [{ n: "The jump circuit", s: rx.cr + " rounds", cue: "After each double: rest 20 s, box jumps × 3, rest 20, trap bar jumps × 3, rest 20, band-assisted jumps × 3, then 3 minutes. The round ends the moment jump height drops.", id: "p_circuit", k: "chk" },
-          { n: "Trap bar jump", s: "× 3 a round @ your peak-power load", cue: "A trap bar at your peak-power load from the profile, jump with it, land soft.", id: "p_tbjump", k: "wr", mk: "tbdl", pct: rx.tjPct, sets: rx.cr, reps: 3 }] : []),
+          { n: "Trap bar jump", s: "× 3 a round @ your profile load", cue: "A trap bar at the load your profile picked, jump with it, land soft.", id: "p_tbjump", k: "wr", mk: "tbdl", pct: rx.tjPct, sets: rx.cr, reps: 3 }] : []),
       w: (rx) => PREP_PHASE_CUE[rx.lift], why: (rx) => PREP_PHASE_WHY[rx.lift] },
     { L: "Y", n: "Working-Weight Check — Push Press", m: 6, star: 1, hide: (rx) => !rx.wwCheck || !!rx.au, rxLine: () => "a set of 3, hard with two in you — then the working sets",
       items: [wwItem("push press", "pp", "p_ww_pp")], why: WW_WHY },

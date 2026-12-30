@@ -1020,7 +1020,7 @@ off by hand.
 **The ballistic loads.** The week-1 and week-10 profiles (camp week 5) add
 the bench throw (20–50% of the bench) and the trap bar jump (10–40% of the
 trap bar) at four loads. The profile works out power — load × mean speed —
-and the bench throw and trap bar jump rows load at the peak-power load until
+and the bench throw and trap bar jump rows load at the profile load until
 the next profile. The base sessions show the output at the easy-zone heart
 rate as a four-week trend.
 
