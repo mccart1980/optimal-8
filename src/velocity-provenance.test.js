@@ -27,6 +27,8 @@ describe("camera-free velocity: diagnosis is not load advice", () => {
    expect(targetFor(p,"squat","top",95,100)).toMatchObject({own:false,adds:false});
    const invalid={squat:{points:points([50,60,70,80,85].map(load=>[load,"9"]))}};
    expect(profileStatus(invalid,[{id:"squat"}],day)).toMatchObject({typed:0,done:false});
+   const repeated={squat:{points:points([[50,1],[50,.9],[70,.7],[80,.6],[85,.55]])}};
+   expect(profileStatus(repeated,[{id:"squat"}],day)).toMatchObject({typed:3,done:false});
    expect(VELOCITY_LOAD_ADVICE_READY).toBe(false);
    for(const speed of ["0.4","0.98"]) expect(diagnosticVelocityVerdict(speed,0.7)).toMatchObject({pct:0,line:"STAY"});
    expect(diagnosticVelocityVerdict("9",0.7)).toBeNull();

@@ -7,7 +7,7 @@ import { readSpeed } from "./metrics.js";
 import { Sheet } from "./sheet.jsx";
 import { DocView } from "./mdview.jsx";
 import { rowDates } from "./builder.js";
-import { VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, ownLine, targetFor, TYPICAL, BALLISTIC, ballisticOf, BALLISTIC_DEFAULT, powerRows, peakPower, ballisticPct, ballisticFault, SPEED_SOURCES, captureVelocity, updateVelocityKg, velocitySourceLabel, speedNote, speedState, profileFault, profileRest, PROFILE_SWAP, compareProfile, PROFILE_SAME, VEL_BAND } from "./velocity.js";
+import { VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, ownLine, targetFor, TYPICAL, BALLISTIC, ballisticOf, BALLISTIC_DEFAULT, powerRows, peakPower, ballisticPct, ballisticFault, SPEED_SOURCES, captureVelocity, updateVelocityKg, velocitySourceLabel, profileStatus, speedNote, speedState, profileFault, profileRest, PROFILE_SWAP, compareProfile, PROFILE_SAME, VEL_BAND } from "./velocity.js";
 
 /* ================================================================
    THE SEASON — the whole plan as one dated strip
@@ -170,7 +170,8 @@ function liftOf(entry, profiles, maxes) {
   return { lift, bal, of, cur, work, loads, pts };
 }
 /* a speed typed for today's drawing, not last time's */
-const typedToday = (pt, dayIso) => !!pt && pt.d === dayIso && String(pt.speed == null ? "" : pt.speed).trim() !== "";
+const enteredToday = (pt, dayIso) => !!pt && pt.d === dayIso && String(pt.speed == null ? "" : pt.speed).trim() !== "";
+const typedToday = (pt, dayIso) => enteredToday(pt, dayIso) && readSpeed(pt.speed) != null;
 const firstOpen = (pts, dayIso) => { const k = pts.findIndex((p) => !typedToday(p, dayIso)); return k < 0 ? pts.length - 1 : k; };
 
 export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClose, draw, sound, source, setSource }) {
@@ -184,7 +185,7 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
   const [rest, setRest] = useState(null);
   const [left, setLeft] = useState(0);
   /* every load of every lift typed today: the page is HOW YOU DID */
-  const [done, setDone] = useState(() => !!draw && list.every((e) => liftOf(e, P, maxes).pts.every((p) => typedToday(p, dayIso))));
+  const [done, setDone] = useState(() => !!draw && profileStatus(P, list, dayIso).done);
   const restRef = useRef(null); restRef.current = rest;
   const said = useRef("");
   const cue = (name) => { if (sound) play(name); };
@@ -234,7 +235,7 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
   let drawUI = null;
   if (draw) {
     const k = Math.max(0, Math.min(at, pts.length - 1)), pt = pts[k];
-    const last = pt && !typedToday(pt, dayIso) && String(pt.speed || "").trim() ? pt.speed : null;
+    const last = pt && !enteredToday(pt, dayIso) && String(pt.speed || "").trim() ? pt.speed : null;
     const nextLift = li + 1 < list.length ? liftOf(list[li + 1], P, maxes) : null;
     /* what the button under the load does: rest, then the next load or the next lift; the last of all ends it */
     const step = k + 1 < pts.length ? { secs: profileRest(loads[k + 1], !!bal), li, at: k + 1, n: loadLine(loads[k + 1], kgAt(work, loads[k + 1])), then: loads[k + 1] + "%" }
@@ -273,13 +274,14 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
             <div data-testid="profile-load" style={Object.assign({}, big, { fontSize: 48, fontWeight: 700, lineHeight: 1.05, letterSpacing: -1, color: C.chalk })}>{loadLine(loads[k], kgAt(work, loads[k]))}</div>
             <div style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, letterSpacing: .4, color: C.accent, marginTop: 8 })}>TWO {reps.toUpperCase()}, AS FAST AS {bal ? "YOU CAN MAKE THEM" : "THE BAR WILL MOVE"}</div>
             <div style={{ marginTop: 14 }}><Lab>Reported mean speed (m/s)</Lab>
-              <Fld v={typedToday(pt, dayIso) ? pt.speed : ""} on={(v) => put(k, "speed", v)} ph={last ? "last time " + last : "0.61"} />
+              <Fld v={enteredToday(pt, dayIso) ? pt.speed : ""} on={(v) => put(k, "speed", v)} ph={last ? "last time " + last : "0.61"} />
               {typedToday(pt, dayIso) ? <><Note>Source: {velocitySourceLabel(pt.provenance?.source)}. Diagnostic only.</Note>
               <Lab>Actual kg lifted (optional, not the target)</Lab><Fld v={pt.provenance?.actualKg ?? ""} on={(v) => put(k, "actualKg", v)} ph="actual kg" /></> : null}
-              {typedToday(pt, dayIso) && speedNote(pt.speed) ? <div data-testid="speed-note-now" style={Object.assign({}, mno, { fontSize: FS.meta, lineHeight: 1.35, marginTop: 4, color: speedState(pt.speed) === "bad" ? C.bad : C.ash })}>{speedNote(pt.speed)}</div> : null}
+              {enteredToday(pt, dayIso) && speedNote(pt.speed) ? <div data-testid="speed-note-now" style={Object.assign({}, mno, { fontSize: FS.meta, lineHeight: 1.35, marginTop: 4, color: speedState(pt.speed) === "bad" ? C.bad : C.ash })}>{speedNote(pt.speed)}</div> : null}
             </div>
             {step ? <BigBtn main fill c={C.accent} on={() => restThen(step.secs, step)} s={{ marginTop: 14, width: "100%" }} label={"Rest " + mmss(step.secs) + ", then " + step.then}>{"REST " + mmss(step.secs) + " ▶ THEN " + step.then}</BigBtn>
-              : <BigBtn main fill c={C.accent} dis={!typedToday(pt, dayIso)} on={() => { setDone(true); buzz([60, 40, 60]); }} s={{ marginTop: 14, width: "100%" }} label="Finish, see how you did">FINISH ▶ SEE HOW YOU DID</BigBtn>}
+              : <BigBtn main fill c={C.accent} dis={!profileStatus(P, list, dayIso).done} on={() => { if (!profileStatus(P, list, dayIso).done) return; setDone(true); buzz([60, 40, 60]); }} s={{ marginTop: 14, width: "100%" }} label="Finish, see how you did">FINISH ▶ SEE HOW YOU DID</BigBtn>}
+            {!step && !profileStatus(P, list, dayIso).done ? <Note>Some required readings are missing or invalid. Review them, or close the profile without finishing. Do not repeat a lift just to complete this diagnostic.</Note> : null}
           </Card>)}
         <Card>
           <Eye>The {(COUNT_WORD[loads.length] || loads.length).toLowerCase()} loads · tap one to go back to it</Eye>
@@ -288,7 +290,7 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
               style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "baseline", gap: 10, padding: "12px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", cursor: "pointer", textAlign: "left" }}>
               <span style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: !rest && i === k ? 800 : 600, color: !rest && i === k ? C.accent : C.chalk })}>{loadLine(loads[i], kgAt(work, loads[i]))}</span>
               <span style={Object.assign({}, mno, { fontSize: FS.body, color: typedToday(p, dayIso) ? C.chalk : C.ash })}>
-                {typedToday(p, dayIso) ? (readSpeed(p.speed) != null ? readSpeed(p.speed) : p.speed) + " m/s" : String(p.speed || "").trim() ? "last " + p.speed : "—"}
+                {enteredToday(p, dayIso) ? (readSpeed(p.speed) != null ? readSpeed(p.speed) + " m/s" : "invalid reading") : String(p.speed || "").trim() ? "last " + p.speed : "—"}
                 {bal && pw[i].power != null && typedToday(p, dayIso) ? " · " + pw[i].power : ""}
               </span>
             </button>))}

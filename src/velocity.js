@@ -73,9 +73,13 @@ export function profileStatus(profiles, lifts, day) {
   const kinds = [];
   (lifts || []).forEach((e) => {
     const bal = ballisticOf(e.id), loads = e.loads && e.loads.length ? e.loads : bal ? bal.loads : PROFILE_LOADS;
-    const p = (profiles || {})[e.id] || {}, pts = loads.map((pc, i) => (p.points || [])[i] || { load: pc, speed: "" });
-    /* a number that isn't a bar speed is not a load done */
-    typed += pts.filter((q) => q.d === day && readSpeed(q.speed) != null).length; total += loads.length;
+    const p = (profiles || {})[e.id] || {}, all = p.points || [];
+    const pts = loads.map(pc => {
+      const matching = all.filter(q=>num(q?.load)===pc && q?.d===day && readSpeed(q.speed)!=null);
+      // One real point for each required load; duplicates do not count.
+      return matching.length === 1 ? matching[0] : { load: pc, speed: "" };
+    });
+    typed += pts.filter(q=>q.d===day && readSpeed(q.speed)!=null).length; total += loads.length;
     kinds.push({ id: e.id, kind: !p.prev ? "first" : compareProfile(pts, p.prev.points, day, p.work, p.prev.work).verdict || "none" });
   });
   return { typed, total, done: total > 0 && typed >= total, kinds };

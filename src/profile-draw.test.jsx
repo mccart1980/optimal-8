@@ -101,6 +101,16 @@ describe("drawing it, from a session", () => {
     expect(screen.getByTestId("profile-load").textContent).toBe("10% · 15 kg");
   });
 
+  it("a typed invalid value or a skipped earlier required load never finishes the profile", () => {
+    render(<Harness lifts={profileLifts(BENCH_CARD)} />);
+    typeSpeed("9");
+    expect(screen.getByTestId("speed-note-now")).toBeInTheDocument();
+    expect(document.querySelector("input").value).toBe("9");
+    fireEvent.click(screen.getByTestId("profile-row-4")); typeSpeed("0.57");
+    expect(screen.getByRole("button", {name:"Finish, see how you did"})).toBeDisabled();
+    expect(screen.queryByRole("dialog",{name:"HOW YOU DID"})).not.toBeInTheDocument();
+  });
+
   it("the last load ends it: HOW YOU DID, the verdict against last time, and what happens to the weights", () => {
     render(<Harness lifts={profileLifts(BENCH_CARD)} start={OLD} />);
     ["1.08", "0.95", "0.82", "0.66"].forEach((v) => { typeSpeed(v); fireEvent.click(mainBtn()); fireEvent.click(screen.getByRole("button", { name: "SKIP THE REST" })); });
