@@ -183,7 +183,10 @@ it.each([{}, {age:17}, {age:null}])("keeps restored or cleared ineligible profil
  disk["o8s-eat"]=JSON.stringify(history);
  // Reopen the restored disk, preserving old records and the stale goal itself.
  window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
- render(<App/>);await screen.findByTestId("physique-goal-link");fireEvent.click(screen.getByRole("button",{name:"Food"}));
+ render(<App/>);
+ /* under 18, Today holds no adult programme and no way into a physique goal */
+ if(profile.age===17){await screen.findByRole("region",{name:"Under 18"});expect(screen.queryByTestId("physique-goal-link")).toBeNull();}else await screen.findByTestId("physique-goal-link");
+ fireEvent.click(screen.getByRole("button",{name:"Food"}));
  await screen.findByTestId("food-today");
  expect(screen.queryByTestId("food-left")).toBeNull();expect(screen.queryByTestId("kcal-left")).toBeNull();expect(screen.queryByTestId("next-meal")).toBeNull();
  expect(screen.getByText(/No target is set/)).toBeTruthy();
