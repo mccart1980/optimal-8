@@ -93,7 +93,7 @@ import { EDGE_OFF_LINE, EDGE_INTRO, EDGE_GUARDRAIL, EDGE_ITEMS, TENDON_GATE, edg
 import {
   jumpOf, stageDown, jumpGate, TOP_RAMP, topMax, TOP_NOT_MAX, STOP_PCT, stopRounds, stopState, stopStateShares, roundFilled, fadePct, PAIN_LINE, painRow,
   HEAD_Q, HEAD_SYMPTOMS, HEAD_DOCTOR, HEAD_AE, HEAD_WHY, HEAD_CLEARED, HEAD_OPEN_YES, HEAD_OPEN_ASK,
-  comebackOfferLine, comebackOnLine, COMEBACK_RULE, COMEBACK_ILL,
+  comebackOfferLine, comebackOnLine, COMEBACK_RULE, COMEBACK_ILL, illReturnLine, illOfferLine, ILL_EASY_ON,
 } from "./safety.js";
 import { CampWeekTable, FightWeekTable, CampWorkPanel, CampNumbers, CampWeekCard } from "./camp-ui.jsx";
 import {
@@ -109,7 +109,7 @@ import {
 } from "./spp.js";
 import {
   buildSeason, rowOn, rowForDay, rowByKey, rowRx, rowDates, monOf as mondayIso, planStartFor, describeSeason, fitnessFromFade, headOpenOn,
-  campComeback, comebackOffer, comebackResume, easyDayRx,
+  campComeback, comebackOffer, comebackResume, illReturn, easyDayRx,
   FIGHT_DEFAULTS, FITNESS, EMPHASES, campLayout, weeksBetween, SERIES_MAX, SERIES_GAP_DAYS, liveSeason,
 } from "./builder.js";
 import {
@@ -3222,6 +3222,7 @@ function Today(props) {
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><div><div style={cap(C.ash)}>TRAINING READINESS</div><div style={{...dsp,color:checkOpen?C.chalk:effReady==="R"?C.bad:C.chalk,fontWeight:800,fontSize:FS.body,marginTop:5}}>{checkOpen?"Check outstanding":effReady==="R"?"Reduced or recovery session":effReady==="Y"?"Adjusted session":"Check complete"}</div></div>
               </div>
               {checkOpen&&gymCheckOpen?<div data-testid="gym-inline-check" style={{marginTop:12}}>{mCheck.input(true)}</div>:null}
+              {!checkOpen&&props.illNote?<div style={{marginTop:12}}>{props.illNote}</div>:null}
               {!checkOpen&&gymCheckOpen?<BigBtn on={()=>openGymAt(sessList.find(x=>x.id===pendingGym.current&&!x.done)||gymNext)} c={C.accent} fill s={{marginTop:12}}>CONTINUE TO WORKOUT</BigBtn>:null}
             </div>
           </Card>:null}
@@ -4843,10 +4844,13 @@ export default function App() {
     for (let k = 1; k <= 2; k++) { const j = i - k; if (j < 0) break; out.push(readyMap[dayKey(shown.macro, shown.week, DAYS[j])] || ""); }
     return out;
   }, [readyMap, shown.macro, shown.week, shown.day]);
-  const readNow = useMemo(() => readiness(checkA, mFlag, recentLevels), [checkA, mFlag, recentLevels]);
+  /* back from illness, and he chose the easier day: that one day reads as red — the heavy and flat-out work off — whatever the numbers say */
+  const illEasy = !!st.illPick && st.illPick.d === shownIso && !!st.illPick.easy;
+  const readFor = (a, f, easy) => { const x = readiness(a, f, recentLevels); return easy && x.level && !x.ill ? Object.assign({}, x, { level: "R", illEasy: true }) : x; };
+  const readNow = useMemo(() => readFor(checkA, mFlag, illEasy), [checkA, mFlag, recentLevels, illEasy]);
   /* `flag`: the morning's numbers as they are about to be, when they're what changed */
   const setCheckA = (a, flag) => { const f = flag || mFlag, eff = withRhr(a, rhrCheck(f)); const n = Object.assign({}, log); n[dk + "-check"] = { a: eff }; setLog(n);
-    setReadyMap(Object.assign({}, readyMap, { [dk]: readiness(eff, f, recentLevels).level })); };
+    setReadyMap(Object.assign({}, readyMap, { [dk]: readFor(eff, f, illEasy).level })); };
   /* (brief 89) yesterday trained: a session block ticked, or a set logged */
   const trainedPrev = useMemo(() => (done[pdk] || []).length > 0 || Object.keys(log).some((k) => { if (k.indexOf(pdk + "-") !== 0) return false; const e = log[k];
     return !!e && Array.isArray(e.sets) && e.sets.some((x) => x && x.ok); }), [done, log, pdk]);
@@ -5202,6 +5206,21 @@ export default function App() {
   const cbOn = !!st.comeback && !!st.comeback.from && dayIso >= st.comeback.from && dayIso <= st.comeback.to;
   const cbOffer = useMemo(() => (loaded && !cbOn ? comebackOffer(season, done, log, dayIso) : null), [loaded, cbOn, season, done, log, dayIso]);
   const cbShow = cbOffer && st.comebackNo !== cbOffer.last ? cbOffer : null;
+  /* BACK FROM ILLNESS: advice with two buttons, once today's check is in; the comeback offer carries it when it's up */
+  const illSince = useMemo(() => (loaded ? illReturn(season, log, dayIso) : null), [loaded, season, log, dayIso]);
+  const illPicked = !!st.illPick && st.illPick.d === dayIso;
+  const illAsk = illSince && !cbShow && !illPicked && isToday && checkDone(checkA) && !dayClock(current.week, today, log, dk).noSess ? illSince : null;
+  const illDay = (d) => parseISO(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
+  const pickIll = (easy) => { setSt(Object.assign({}, st, { illPick: { d: dayIso, easy } }));
+    setReadyMap(Object.assign({}, readyMap, { [dk]: readFor(checkA, mFlag, easy).level })); };
+  /* one notice: on Today, and on the Gym page beside the check, where the check is often answered */
+  const illNote = illAsk ? <Banner kind="warn" testid="ill-return" action={
+      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+        <Btn c={C.brass} fill on={() => pickIll(true)}>EASIER DAY</Btn>
+        <Btn c={C.ash} on={() => pickIll(false)}>TRAIN AS PLANNED</Btn>
+      </div>}>{illReturnLine(illDay(illAsk.last), illAsk.good)}</Banner>
+    : illEasy && isToday ? <Banner kind="ok" testid="ill-easy" action={
+      <div style={{ marginTop: 10 }}><Btn small c={C.ash} on={() => pickIll(false)}>TRAIN AS PLANNED INSTEAD</Btn></div>}>{ILL_EASY_ON}</Banner> : null;
   const startComeback = () => {
     const offer = comebackOffer(season, done, log, dayIso);
     const cb = { from: dayIso, to: addDays(dayIso, 6), gap: offer ? offer.gap : null };
@@ -5348,7 +5367,8 @@ export default function App() {
                   <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
                     <Btn c={C.brass} fill on={startComeback}>START THE COMEBACK WEEK</Btn>
                     <Btn small c={C.ash} on={() => setSt(Object.assign({}, st, { comebackNo: cbShow.last }))}>NOT NOW</Btn>
-                  </div>}>{comebackOfferLine(cbShow.gap, cbShow.program)}</Banner> : null}
+                  </div>}>{comebackOfferLine(cbShow.gap, cbShow.program)}{illSince ? illOfferLine(illDay(illSince.last), illSince.good) : ""}</Banner> : null}
+                {dayPage !== "GYM" ? illNote : null}
                 {cbOn && curRow && (curRow.program === "spp" || curRow.program === "camp") ? <Banner kind="ok" testid="comeback-on">
                   {comebackOnLine(Math.round((parseISO(dayIso) - parseISO(st.comeback.from)) / 86400000) + 1, cbProgram, fmtDate(addDays(st.comeback.to, 1)))}</Banner> : null}
                 {wt && isToday && wt.plan.line && wt.plan.lines[wt.plan.lines.length - 1].at === dayIso ? (() => { const ln = wt.plan.lines[wt.plan.lines.length - 1], last = wt.plan.timeline[wt.plan.timeline.length - 1];
@@ -5356,7 +5376,7 @@ export default function App() {
                 {wcfg && dayIso === addDays(wcfg.fight, 1) ? <Card ac={C.moss}><Note c={C.chalk} s={{ marginTop: 0 }}>{AFTER_FIGHT_TEXT}</Note></Card> : null}
                 {recalPrompt ? <Btn c={C.cobalt} fill s={{ width: "100%", marginBottom: 12 }}
                   on={() => { const r = recalibrated(morning, dayIso); setSt(Object.assign({}, st, { base: r, recalAt: curRow.mac + curRow.kw })); }}>{curRow ? curRow.id : ""} — RECALIBRATE BASELINE</Btn> : null}
-                <Today key={dk} {...todayProps} setup={setup} focus={inFocus} setFocus={setFocus} page={dayPage} setPage={setDayPage} toPage={toPage} nav={nav} dockUp={dockUp} photoPrompt={shownPhotoDay
+                <Today key={dk} {...todayProps} illNote={illNote} setup={setup} focus={inFocus} setFocus={setFocus} page={dayPage} setPage={setDayPage} toPage={toPage} nav={nav} dockUp={dockUp} photoPrompt={shownPhotoDay
                   ? { done: !!(photosShown.front || photosShown.side || photosShown.back),
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />

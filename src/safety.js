@@ -145,6 +145,12 @@ export const comebackOnLine = (n, program, fullFrom) => "Comeback week, day " + 
 export const COMEBACK_RULE = "After seven days or more off, the first seven days back are the comeback week. In Strength, Power and Physique the cycle then picks up at the week you'd reached — after two weeks or more off, the week before it. In a camp the weeks don't move: the fight doesn't.";
 export const COMEBACK_ILL = "After an illness: start it when you feel right and your resting heart rate has been within 5 of your normal for two mornings. If it was an injury and the same pain is there two weeks running, that's a physio first.";
 
+/* BACK FROM ILLNESS: advice and two buttons, and never a lock */
+const goodSoFar = (good) => (good ? "with one good morning since" : "with no good morning yet since");
+export const illReturnLine = (day, good) => "You were ill on " + day + ", " + goodSoFar(good) + ". Two is safer before hard training. An easier day drops the heavy and flat-out work. Your choice.";
+export const illOfferLine = (day, good) => " You were ill on " + day + ", " + goodSoFar(good) + ". Two is the safer start.";
+export const ILL_EASY_ON = "An easier day, as you're just back from being ill: no heavy lifts, sprints, jumps, throws or hard intervals.";
+
 /* THE HEAD CHECK AND THE NEXT FIGHT. The check holds the easy weeks after
    a fight, but the next fight's own week still comes. While the check is
    unanswered, or answered yes with no all-clear marked, every day of a

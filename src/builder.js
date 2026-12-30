@@ -3,6 +3,7 @@ import { campMaster, campBenchMaster, campEdge } from "./camp.js";
 import { prepRx, prepEdge, prepBench, prepPsq, PSQ_CAP } from "./prep.js";
 import { lowerStage } from "./safety.js";
 import { sppWeekRx } from "./spp.js";
+import { isIll, checkDone } from "./metrics.js";
 
 /* ================================================================
    THE SEASON BUILDER — season-builder.md, as code.
@@ -953,6 +954,25 @@ export function comebackOffer(season, done, log, today) {
     const d = addDays(today, -n), row = rowOn(season, d);
     if (!trainingWeek(row)) return null;
     if (dayTicked(row, d, done, log)) return n >= 7 ? { last: d, gap: n, program: now.program } : null;
+  }
+  return null;
+}
+/* BACK FROM ILLNESS — the last day in the past fourteen that was ticked
+   ill, and the good mornings since, today's included. A good morning has
+   all five answers in, isn't ill, and has the resting heart rate within 5
+   of normal (the check's first question). Two of them, and there's
+   nothing to say: null. In every programme's training weeks, never in a
+   fight's own week. The app only advises: the day's choice is his. */
+export const ILL_WINDOW = 14, ILL_MORNINGS = 2;
+export function illReturn(season, log, today) {
+  const now = rowOn(season, today);
+  if (!now || !(trainingWeek(now) || now.program === "prep")) return null;
+  const check = (d) => { const r = rowOn(season, d); return r ? ((log || {})["m" + r.mac + "w" + r.kw + "-" + DAY7[(parseISO(d).getDay() + 6) % 7] + "-check"] || {}).a || [] : []; };
+  let good = 0;
+  for (let n = 0; n <= ILL_WINDOW; n++) {
+    const d = addDays(today, -n), a = check(d);
+    if (isIll(a)) return n === 0 || good >= ILL_MORNINGS ? null : { last: d, good };
+    if (a.length > 4 && checkDone(a) && a[0] === "n") good++;
   }
   return null;
 }
