@@ -103,9 +103,9 @@ describe("drawing it, from a session", () => {
 
   it("a typed invalid value or a skipped earlier required load never finishes the profile", () => {
     render(<Harness lifts={profileLifts(BENCH_CARD)} />);
-    typeSpeed("9");
+    typeSpeed("9.5");
     expect(screen.getByTestId("speed-note-now")).toBeInTheDocument();
-    expect(document.querySelector("input").value).toBe("9");
+    expect(document.querySelector("input").value).toBe("9.5");
     fireEvent.click(screen.getByTestId("profile-row-4")); typeSpeed("0.57");
     expect(screen.getByRole("button", {name:"Finish, see how you did"})).toBeDisabled();
     expect(screen.queryByRole("dialog",{name:"HOW YOU DID"})).not.toBeInTheDocument();
