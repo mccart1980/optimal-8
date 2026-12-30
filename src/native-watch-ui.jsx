@@ -85,6 +85,12 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
     <div role="status" style={{...dsp,fontSize:18,color:C.chalk}}>{c.active?(!c.watchState||c.watchState==='waiting'?'Now open Fighter on the Watch and tap START there':'Capture requested: '+c.watchState):'Capture stopped'}</div>
     {mode==='heart-rate'&&reading?<div style={{...dsp,fontSize:24,color:C.chalk}}>{reading.bpm} bpm <span style={{fontSize:14}}>measured {new Date(reading.measuredAt).toLocaleTimeString('en-GB')}</span></div>:c.active&&mode==='heart-rate'?<Note>Waiting for a fresh measured heart-rate reading. Older readings are not shown as live.</Note>:null}
     <Note>{c.observedCount??0} unique heart-rate observations received on this phone. {c.invalidCount??0} invalid packets rejected.</Note>
+    {mode==='heart-rate'&&c.active&&!c.fitnessOptedIn&&state?.fitnessAvailable===true&&workoutId&&c.workoutId===workoutId&&workoutPhase==='started'&&(!c.watchState||c.watchState==='waiting')?<><Note>Automatic recording has asked the Watch already. To have this one workout in Apple Fitness as well, choose it before you tap START on the Watch.</Note><Btn s={full} dis={busy} on={()=>run(async()=>{
+      if(state?.reachable!==true)throw Error('Open Fighter on the Watch first.');
+      const now_=await bridge.status();if(now_.capture?.sessionId!==c.sessionId||now_.capture.watchState&&now_.capture.watchState!=='waiting')throw Error('The Watch has already started this recording.');
+      await bridge.stopSession({sessionId:c.sessionId});await bridge.discardSession({sessionId:c.sessionId});
+      publish(await beginWatchCapture({bridge,storage,mode,workoutId,workoutPhase,fitnessOptIn:true,replacementPending}));
+    })}>ALSO SAVE THIS WORKOUT TO APPLE FITNESS</Btn></>:null}
     <WristTrials trials={c.motionTrials}/>
     {c.active?<Btn s={full} dis={busy} on={()=>run(async()=>publish(await bridge.stopSession({sessionId:c.sessionId})))}>STOP WATCH CAPTURE</Btn>:<>
       {summary?<Note>Observed peak {summary.observedPeakBpm} bpm · sampled mean {summary.meanSampledBpm==null?'Not measured':Math.round(summary.meanSampledBpm)+' bpm'} · {Math.round(100*summary.sampledCoverageMs/summary.elapsedMs)}% time covered. Gaps are not filled.</Note>:null}

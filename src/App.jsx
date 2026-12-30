@@ -14,7 +14,7 @@ import {adaptivePersonalFuel} from './adaptive-fuel-target.js';
 import {FoodTargetSection} from './today-target-ui.jsx';
 import {PHYSIQUE_REFERENCE_KEY,physiqueCalorieTargets,physiqueExercisePicks} from "./physique-goal.js";
 import "./storage.js"; // installs window.storage (localStorage-backed)
-import { NATIVE_TIMER_KEY, recoverNativeTimer, nativeTimerSnapshot, nativeTimerAlerts, nativeActivityState } from "./native-timer-state.js";
+import { NATIVE_TIMER_KEY, recoverNativeTimer, nativeTimerSnapshot, nativeTimerAlerts, nativeActivityState, timerEndAt } from "./native-timer-state.js";
 import {
   C, soft, FONTS, RAD, Icon, CheckDot, dsp, bdy, mno, buzz, r25, num, DAYS, DSH, iso, mondayOf, parseISO, todayKey, addDays, weeksApart, addWeeks, fmtDate,
   load, save, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, TEXT_STEPS, stepScale, THEME_STEPS, applyTheme, COLOUR_STEPS, coloursNow,
@@ -59,9 +59,9 @@ import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-sch
 import { NativeHealthPanel } from "./native-health.jsx";
 import {NativeMorningCheck,NativeSensorSettings,NativeSensorProgress,NativeWorkoutSensors,stopNativeSensorsForWorkout,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import {manualMorningField,hasSensorMorningField,clearMorningSensorFields} from './native-morning-observation.js';
-import {SavedMorningMeasurement} from './native-morning-check.jsx';
+import {SavedMorningMeasurement,MorningSensorTrends} from './native-morning-check.jsx';
 import {useAutoWorkoutHR,useAutoWorkoutPreference,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
-import {openHRBlock,finishHRBlock} from "./native-workout-heart-rate.js";
+import {openHRBlock,finishHRBlock,returnHRBlock} from "./native-workout-heart-rate.js";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
 import {NativeVoiceSettings} from "./native-voice-settings.jsx";
@@ -1524,10 +1524,10 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle,
   const [syncEpoch,setSyncEpoch]=useState(0);
   useEffect(() => { tRef.current = t; }, [t]);
   const recover = useCallback((snapshot) => {
-    hrBlockRef.current=null;
     const result=recoverNativeTimer(snapshot,Date.now());
-    if(!result)return false;
+    if(!result){hrBlockRef.current=null;return false;}
     const next=result.timer;
+    hrBlockRef.current=returnHRBlock(hrBlockRef.current,next,timerEndAt(snapshot.timer,snapshot.endAt));
     endRef.current=result.endAt; tRef.current=next;
     // A backgrounded phone cannot reliably report whether its older cues were heard.
     // Do not play the missed boundary; suppress a warning already due on this phase.
@@ -2163,6 +2163,7 @@ const RAN = {};
 function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub, live }) {
   const b = card.b, it = card.item;
   const autoHR=useAutoWorkoutPreference();
+  const [typeHR,setTypeHR]=useState(false);
   const dkey = "m" + macro + "w" + week + "-" + day;
   const key = (id) => dkey + "-" + id;
   const setE = (id, e) => { const n = Object.assign({}, log); n[key(id)] = e; setLog(n); };
@@ -2212,7 +2213,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const specBoxes = (o) => {
     const fs = v(o.fields, rx) || [], e = log[key(o.id)] || {};
     const noHR = noWearable(st), trackedHR = fs.some(isHeartField) || o.recov;
-    const shownFields = noHR||autoHR ? fs.filter(f=>!isHeartField(f)||(!noHR&&e[f.k]!=null&&e[f.k]!=="")) : fs;
+    const shownFields = noHR||(autoHR&&!typeHR) ? fs.filter(f=>!isHeartField(f)||(!noHR&&e[f.k]!=null&&e[f.k]!=="")) : fs;
     const ergK = o.id + "_erg", ergE = log[key(ergK)] || {}, ergV = ergE.v || [];
     const dropK = o.id + "_drop", dropE = log[key(dropK)] || {};
     const putDrop = (p) => { const n = Object.assign({}, dropE, p), d = recoveryDrop(n.end, n.h60); n.w = d == null ? "" : String(d); setE(dropK, n); };
@@ -2225,20 +2226,21 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {shownFields.map((f) => <OutField key={f.k} f={f} v={e[f.k]} on={(val) => putF(o.id, { [f.k]: val })} />)}
         {noHR && trackedHR ? <SessionEffort value={e.effort} onChange={effort=>putF(o.id,{effort})} previous={previousEffort(log,key(o.id),o.id,engDay)}/> : null}
         {noHR && o.recov ? <Note>{SUBJECTIVE_RECOVERY}</Note> : null}
-        {o.recov && autoHR ? <Note>Recovery drop is not measured automatically. Block mean and peak are not the end-to-60-second recovery drop.{dropE.end!=null&&dropE.end!==""?" Previously entered end HR: "+dropE.end+" bpm.":""}{dropE.h60!=null&&dropE.h60!==""?" Previously entered 60s HR: "+dropE.h60+" bpm.":""}</Note>:null}
-        {o.recov && !noHR && !autoHR ? <RecoveryHR endHR={dropE.end} hr60={dropE.h60} onEnd={(val) => putDrop({ end: val })} on60={(val) => putDrop({ h60: val })} /> : null}
+        {o.recov && autoHR ? <Note>The 60-second drop is not measured automatically. Block mean and peak are something else. Type it in if you took it.</Note>:null}
+        {o.recov && !noHR ? <RecoveryHR endHR={dropE.end} hr60={dropE.h60} onEnd={(val) => putDrop({ end: val })} on60={(val) => putDrop({ h60: val })} /> : null}
       </div>);
   };
   const outs = (card.outs || []).map((o) => (wCheck && BW_OUTS[o.id]
     ? <WeightResult key={o.id} check={wCheck} asked={(wt.morning[sunIso] || {}).kgAsk} onAsk={(val) => wt.put(sunIso, { kgAsk: val })} /> :
     o.fields || o.erg || o.recov ? specBoxes(o) :
-    autoHR && isHeartOutput(o,rx) && !(log[key(o.id)]||{}).w ? <Note key={o.id}>Automatically measured during the completed timer; no manual input required.</Note> :
+    autoHR && !typeHR && isHeartOutput(o,rx) && !(log[key(o.id)]||{}).w ? <Note key={o.id}>Comes from your sensor if this card's timer runs to the end. No typing needed.</Note> :
     noWearable(st) && isHeartOutput(o,rx) && isRecoveryReview(o.id) ? null :
     noWearable(st) && isHeartOutput(o,rx) ? <SessionEffort key={o.id} value={(log[key(o.id)]||{}).effort} onChange={effort=>putF(o.id,{effort})} previous={previousEffort(log,key(o.id),o.id,engDay)}/> :
     <Input key={o.id} label={((card.outs.length > 1 || !o.u ? outputMeasurementName(v(o.n, rx),st) + (o.u ? " (" + o.u + ")" : "") : o.u) || "output").toUpperCase()} v={(log[key(o.id)] || {}).w} on={(val) => patchOut(o.id, val)} />));
   /* the Sunday rounds on two machines: the fade is the last round's share
      of round one */
   const autoBlockSummary=autoHR&&engDay&&((card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov))?<WorkoutHeartRateSummary workoutId={"fixed:"+engDay+":"+dkey} blockId={card.key}/>:null;
+  const typeHRButton=autoBlockSummary?<Btn s={{width:"100%",marginTop:6}} on={()=>setTypeHR(x=>!x)}>{typeHR?"HIDE TYPED HEART RATE":"TYPE HEART RATE IN MYSELF"}</Btn>:null;
   const twoM = (o) => !!o && (v(o.fields, rx) || []).some((f) => f.k === "cal");
   const rdOuts = (card.outs || []).filter(twoM);
   const fadeNow = rdOuts.length === 2 ? fadePct(log[key(rdOuts[0].id)], log[key(rdOuts[1].id)]) : null;
@@ -2319,7 +2321,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
               : ps.typed ? <div data-testid="profile-card-result" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, color: C.ash, marginTop: 14 })}>{"STARTED · " + ps.typed + " OF " + ps.total + " LOADS IN"}</div> : null}
             <BigBtn on={() => openTool({ kind: "profile", draw: true, lifts: ls })} c={C.brass} fill={!ps.done} s={{ marginTop: 12 }}>{ps.done ? "SEE HOW YOU DID" : ps.typed ? "CARRY ON DRAWING" : "DRAW THE PROFILE"}</BigBtn>
           </div>); })() : null}
-        {outs}{autoBlockSummary}
+        {outs}{autoBlockSummary}{typeHRButton}
         {fadeUI}
         {stopUI}
       </div>);
@@ -2590,7 +2592,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       runs = <div data-runs={it.id}><SetButtons n={n} sets={done.map((x) => ({ ok: !!x }))} label={() => rm[2].trim()} onTap={tap} next={slot ? nextR : -1} />
         {nextR >= 0 ? <LogSet slot={slot} what="set" n={nextR + 1} text={rm[2].trim()} on={() => tap(nextR)} /> : null}</div>;
     }
-    body = <div>{runs}{outs}{autoBlockSummary}{saves}</div>;
+    body = <div>{runs}{outs}{autoBlockSummary}{typeHRButton}{saves}</div>;
   }
 
   /* the calibration and the working weight, on the lift that needs them */
@@ -5723,6 +5725,7 @@ export default function App() {
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />
               </div>) : null}
+            {!coachRoleOnly&&tab==="track"&&nativeSensorsAvailable()?<MorningSensorTrends morning={morning}/>:null}
             {!coachRoleOnly&&tab==="track"&&!adaptiveActive?<NativeSensorProgress/>:null}
             {!coachRoleOnly&&tab==="track"&&adaptiveActive?<><div className="o8-plan"><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/></div><NativeSensorProgress/>{hasEarlierProgramme||maxHist.length||body.length?<Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn>:null}</>:null}
             {tab === "track" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && (!adaptiveActive||legacyProgress) ? <Track current={current} maxes={maxes} onSetMax={onSetMax} maxHist={maxHist} log={log} body={body} addBody={addBody} done={done} L={L} calis={calis} camp={MODE.camp} prog={progNow()}

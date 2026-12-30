@@ -1,3 +1,4 @@
+import { hasSensorMorningField } from './native-morning-observation.js';
 import {noWearable,measurementMode,TALK_TEST} from "./measurement-options.js";
 import React, { useState, useRef, useMemo } from "react";
 import { C, dsp, bdy, mno, big, num, buzz, fmtDate, addDays, Card, Eye, Lab, Fld, Btn, Note, Seg, Icon, Empty, toast } from "./ui.jsx";
@@ -462,7 +463,7 @@ export function Dashboard({ log, morning, st, camp: view, body, fuel, dateOf, we
     const recRows = SETTLE_IDS
       .reduce((acc, id) => acc.concat(series(log, id + "_drop", view)), [])
       .sort((a, b) => a.week - b.week);
-    const mDates = (f) => Object.keys(morning || {}).filter((d) => num((morning[d] || {})[f]) != null).sort();
+    const mDates = (f) => Object.keys(morning || {}).filter((d) => !hasSensorMorningField(morning[d], f) && num((morning[d] || {})[f]) != null).sort();
     const mRows = (f) => mDates(f).map((d) => ({ d, v: num(morning[d][f]) }));
     /* Strength, Power and Physique: the 4 × 4's total, the broad jump, the tape */
     const sp = spp ? { e44Rows: ergSeries(log, ids.e44, view, "vo2"), bjRows: series(log, ids.bj, view), armRows: series(log, ids.arm, view, "sun"), shRows: series(log, ids.sh, view, "sun"),

@@ -1,11 +1,18 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {Btn,Lab,Note} from './ui.jsx';
+import {Trend} from './charts.jsx';
 import {getSensorDiaryGeneration} from './performance-lab/sensor-diary.js';
-import {healthMorningPair,morningSourceLabel,morningMetricLabel,MORNING_SENSOR_FIELDS} from './native-morning-observation.js';
+import {morningSensorSeries,healthMorningPair,morningSourceLabel,morningMetricLabel,MORNING_SENSOR_FIELDS} from './native-morning-observation.js';
 const full={width:'100%',marginTop:8};
 const formatTime=t=>new Date(t).toLocaleString('en-GB');
 const labels={rhr:'Resting heart rate',hrv:'HRV'};
+export function MorningSensorTrends({morning}){
+ const list=morningSensorSeries(morning);
+ return list.length?<section aria-label="Morning sensor trends" style={{marginTop:12}}>{list.map(s=><div key={s.key}><Lab>{morningSourceLabel(s)} · {s.field==='rhr'?'resting heart rate':morningMetricLabel(s)}</Lab>
+  {s.rows.length>1?<Trend data={s.rows.slice(-30).map(r=>[new Date(r.measuredAt).toLocaleDateString('en-GB'),r.value,r.measuredAt])} unit={s.unit} h={126} lineOnly/>:<Note>{s.rows[0].value} {s.unit} · {formatTime(s.rows[0].measuredAt)}. The chart starts with the second morning.</Note>}</div>)}
+  <Note>Each source and method keeps its own line. Display only: not used for training advice.</Note></section>:null;
+}
 export function SavedMorningMeasurement({record,onClear}){
  const tags=record?.nativeMorning;
  if(!tags)return null;

@@ -34,6 +34,16 @@ describe('Watch panel entry',()=>{
   fireEvent.click(await screen.findByText('START WATCH CAPTURE'));await screen.findByText('Now open Fighter on the Watch and tap START there');expect(screen.queryByText(/Requires iPhone App/)).toBeNull();
   unmount();const near=fake();render(<WatchHeartRatePanel bridge={near} storage={storage}/>);await screen.findByText('Watch companion reachable');expect(screen.queryByText(/Requires iPhone App/)).toBeNull();
  });
+ it('still offers Apple Fitness when automatic recording asked the Watch first, until the Watch has started',async()=>{
+  const waiting={sessionId:'auto',mode:'heart-rate',active:true,workoutId:'w',watchState:'waiting',observedCount:0},base={...available,fitnessAvailable:true};
+  const b=fake();b.set({...base,capture:waiting});b.discardSession=vi.fn(async()=>{b.set({...base});return {...base,capture:null};});
+  render(<WatchHeartRatePanel workoutId="w" workoutPhase="started" bridge={b} storage={storage}/>);
+  fireEvent.click(await screen.findByText('ALSO SAVE THIS WORKOUT TO APPLE FITNESS'));
+  await waitFor(()=>expect(b.beginSession).toHaveBeenCalledWith(expect.objectContaining({workoutId:'w',fitnessOptIn:true})));expect(b.discardSession).toHaveBeenCalledWith({sessionId:'auto'});cleanup();
+  for(const [state,capture] of [[base,{...waiting,watchState:'running'}],[{...base,fitnessAvailable:false},waiting],[base,{...waiting,fitnessOptedIn:true}]]){
+   const x=fake();x.set({...state,capture});render(<WatchHeartRatePanel workoutId="w" workoutPhase="started" bridge={x} storage={storage}/>);await screen.findByText('STOP WATCH CAPTURE');expect(screen.queryByText('ALSO SAVE THIS WORKOUT TO APPLE FITNESS')).toBeNull();cleanup();
+  }
+ });
  it('wrist-only mode starts no HR stream and labels estimate',async()=>{
  const bridge=fake();render(<WatchWristMotionPanel bridge={bridge} storage={storage}/>);await screen.findByText(/not bar speed/);
  fireEvent.click(await screen.findByText('START WRIST DIAGNOSTIC'));await waitFor(()=>expect(bridge.beginSession).toHaveBeenCalledWith({mode:'wrist-motion'}));

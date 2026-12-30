@@ -39,5 +39,17 @@ export function clearMorningSensorFields(record){
  delete next.nativeMorning;
  return next;
 }
+// One line for each source and method. RMSSD from a strap and SDNN from Apple Health are different sums and never share one.
+export function morningSensorSeries(morning){
+ const out=new Map();
+ for(const day of Object.keys(morning||{}).sort())for(const field of MORNING_SENSOR_FIELDS){
+  const m=morning[day]?.nativeMorning?.[field],v=Number(morning[day]?.[field]);
+  if(!m||String(morning[day]?.[field]??'').trim()===''||!Number.isFinite(v)||!Number.isFinite(m.measuredAt))continue;
+  const key=[m.source,m.metric].join('|');
+  if(!out.has(key))out.set(key,{key,field,source:m.source,metric:m.metric,unit:m.unit,rows:[]});
+  out.get(key).rows.push({day,value:v,measuredAt:m.measuredAt});
+ }
+ return [...out.values()];
+}
 export const morningSourceLabel=m=>m.source==='apple-health'?'Apple Health':m.source==='chest-strap'?'Chest strap':'Sensor';
 export const morningMetricLabel=m=>m.metric==='uncorrected-RR-RMSSD'?'Uncorrected RR RMSSD':m.metric;

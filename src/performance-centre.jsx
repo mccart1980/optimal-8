@@ -1,3 +1,4 @@
+import {hasSensorMorningField} from './native-morning-observation.js';
 import {compareWorkload,sessionState,workingByLift} from "./session-workload.js";
 /* Read-only performance presentation. No estimated composite athlete score:
    each tile identifies the exact recorded measure and its comparison. */
@@ -28,7 +29,7 @@ function metricTile(id,title,icon,v,route) {
     detail:m.was?"vs "+(date||"previous reading"):"Baseline only",source:m.source||(id==="movement"?"Total levels above level 1 across all ladders":m.n==="Fade held"?"Last round output divided by first round output":m.n==="Burst drop"?"First-to-last burst change":m.n==="Push press speed"?"Mean of logged left/right readings":null),next:id==="strength"?"Next: scheduled max test":id==="movement"?"Next: progress a level when ready":m.dir==="down"?"Next test: match or improve "+describe(m):"Next test: match or beat "+describe(m),unit:m.unit||"",values:(m.rows||[]).filter(x=>finite(x.v)).map(x=>Number(x.v)).slice(-12),measures:v.ms.filter(x=>x.last)};
 }
 function morningSeries(morning, field, today) {
-  return Object.keys(morning||{}).filter(d=>d<=today && finite(morning[d]?.[field])).sort().map(d=>({d,v:Number(morning[d][field])}));
+  return Object.keys(morning||{}).filter(d=>d<=today && !hasSensorMorningField(morning[d],field) && finite(morning[d]?.[field])).sort().map(d=>({d,v:Number(morning[d][field])}));
 }
 function sevenAverage(rows, from,to) {
   const got=rows.filter(r=>r.d>=from&&r.d<=to);
