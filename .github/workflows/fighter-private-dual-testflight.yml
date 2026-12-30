@@ -208,8 +208,13 @@ jobs:
           async function verifyProduct(v){
             const product=products[v]; if(!product)throw Error('Invalid product');
             const found=await retryBounded(()=>get('/v1/apps?filter[bundleId]='+product.bundle+'&limit=2'));
-            const record=found.data[0], apiId=String(record?.id??'');
-            const match={count:found.data.length,type:record?.type==='apps',numeric:/^\d{7,12}$/.test(apiId),bundle:record?.attributes?.bundleId===product.bundle,name:record?.attributes?.name===product.name,uiId:apiId===product.id};
+            // With a second app present Apple may return both authorized app records.
+            // Reject unrelated or ambiguous entries; never select by array position.
+            const approved=Object.values(products);
+            if(found.data.some(r=>r?.type!=='apps'||!approved.some(p=>r.attributes?.bundleId===p.bundle&&r.attributes?.name===p.name)))throw Error('Unexpected unrelated app record; no upload.');
+            const matching=found.data.filter(r=>r.attributes?.bundleId===product.bundle&&r.attributes?.name===product.name);
+            const record=matching[0], apiId=String(record?.id??'');
+            const match={returned:found.data.length,count:matching.length,type:record?.type==='apps',numeric:/^\d{7,12}$/.test(apiId),bundle:record?.attributes?.bundleId===product.bundle,name:record?.attributes?.name===product.name,uiId:apiId===product.id};
             console.log(v+' app identity checks: '+JSON.stringify(match));
             // Apple signs and routes an app by its globally unique explicit bundle ID.
             // The authenticated exact bundle/name result and complete prior internal build
