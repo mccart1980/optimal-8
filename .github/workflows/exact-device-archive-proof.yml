@@ -1,7 +1,7 @@
 name: Exact joint candidate unsigned device archives
 on:
   push:
-    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes]
+    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes, fighter-native-distance-trial]
 permissions:
   contents: read
 jobs:
@@ -33,6 +33,8 @@ jobs:
           xcodebuild -version
           swiftc ios/App/App/FighterWorkoutHeartRateProof.swift native-proof/workout-hr/main.swift -o "$RUNNER_TEMP/strap-proof"
           "$RUNNER_TEMP/strap-proof"
+          swiftc ios/App/App/FighterDistanceProof.swift native-proof/distance/main.swift -o "$RUNNER_TEMP/distance-proof"
+          "$RUNNER_TEMP/distance-proof"
           swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/WatchPacketProof.swift -o "$RUNNER_TEMP/watch-proof"
           "$RUNNER_TEMP/watch-proof"
       - name: Archive personal Build 5 and development beta Build 1, unsigned

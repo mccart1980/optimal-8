@@ -61,6 +61,7 @@ import {NativeSensorSettings,NativeSensorProgress,nativeSensorsAvailable,replace
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
 import {NativeVoiceSettings} from "./native-voice-settings.jsx";
+import {NativeDistancePanel} from "./native-distance-panel.jsx";
 import {workoutSpeechAllowed} from "./sprint-voice-preview.js";
 import { NativePrivacyPanel } from "./native-privacy.jsx";
 import { WorkoutSummary } from "./summary-ui.jsx";
@@ -4517,6 +4518,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <MeasurementChoices value={measurementMode(st)} onChange={measurementMode=>upd({measurementMode})}/>
         <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
         {import.meta.env.MODE==="native" && category==="measure" ? nativeSensorsAvailable()?<NativeSensorSettings/>:appleMeasurements(st)?<NativeHealthPanel/>:null : null}
+        {nativeSensorsAvailable() && category==="measure" ? <NativeDistancePanel st={st} blocked={voicePreviewBlocked}/> : null}
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="range"} id="range" title="Range and Move">
