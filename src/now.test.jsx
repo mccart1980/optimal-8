@@ -270,12 +270,20 @@ describe("the safety corrections, on the cards", () => {
 
   it("adds 2.5% when the same lift was fast at its previous session too", async () => {
     localStorage.setItem("o8s-log", JSON.stringify({ "mPw1-mon-x": { v1: "0.80", vt: 0.65, vl: "tbdl", vd: "2026-01-05" } }));
-    await mount(WED);
+    /* on your own line only: 0.65 m/s at this load, from a drawn profile */
+    await mount(WED, { profiles: { tbdl: { points: [[50, "0.87"], [60, "0.77"], [70, "0.67"], [80, "0.57"], [85, "0.52"]].map(([load, speed]) => ({ load, speed })), drawn: "2026-01-02" } } });
     pick("Trap Bar Deadlift");
     fireEvent.change(screen.getByLabelText(/mean of its two fastest reps/), { target: { value: "0.75" } });
     expect(screen.getByTestId("bar-verdict").textContent).toBe("ADD 2.5% · 127.5 KG");
     fireEvent.click(screen.getByRole("button", { name: "ADD 2.5% FROM NOW ON · 185 KG" }));
     expect(settingsKey().tbdl).toBe(185);
+  });
+  it("against the typical speeds, twice fast is still a hold: they're other people's numbers", async () => {
+    localStorage.setItem("o8s-log", JSON.stringify({ "mPw1-mon-x": { v1: "0.80", vt: 0.65, vl: "tbdl", vd: "2026-01-05" } }));
+    await mount(WED); pick("Trap Bar Deadlift");
+    fireEvent.change(screen.getByLabelText(/mean of its two fastest reps/), { target: { value: "0.75" } });
+    expect(screen.getByTestId("bar-verdict").textContent).toBe("STAY");
+    expect(screen.queryByRole("button", { name: /ADD 2\.5% FROM NOW ON/ })).not.toBeInTheDocument();
   });
 
   it("a jump that hurts more than 3 out of 10 stops for the day", async () => {

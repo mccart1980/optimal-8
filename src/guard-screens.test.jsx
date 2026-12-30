@@ -54,7 +54,7 @@ describe("the weight a lighter morning starts from", () => {
     const card = pick("Romanian Deadlift");
     expect(box(card)).toBe("55"); expect(within(card).getByTestId("easier-weight").textContent).toBe("Yellow morning: about 7% under last time");
     fireEvent.click(setButton(card, 1));
-    expect(logged()["mSw2-mon-rdl"]).toMatchObject({ ez: 1, sets: [{ ok: true, w: "55" }] });
+    expect(logged()["mSw2-mon-rdl"].ez).toBe(1); expect(logged()["mSw2-mon-rdl"].sets[0]).toMatchObject({ ok: true, w: "55" });
     expect(logged()["mSw1-mon-rdl"].sets[0].w).toBe("60");
   });
   it("the next green morning starts from the full weight again", async () => {
