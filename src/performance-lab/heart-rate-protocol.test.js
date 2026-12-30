@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {decodeHeartRateMeasurement,rrTicksToMilliseconds} from './heart-rate-protocol.js';
+import {decodeHeartRateMeasurement,rrTicksToMilliseconds,classifyStrapMeasurement,countStrapRejection,STRAP_REJECTION_LIMIT} from './heart-rate-protocol.js';
 import {calculateValidatedRmssd,comparableHrv,HRV_PROTOCOL} from './hrv-proof.js';
 describe('Bluetooth HRS and HRV measurement proof',()=>{
  it('decodes standard 8-bit HR without inventing RR or contact data',()=>{
@@ -15,6 +15,17 @@ describe('Bluetooth HRS and HRV measurement proof',()=>{
  });
  it('does not surface an HR or RR sample when contact is lost or the sensor reports zero',()=>{
   for(const packet of [[20,73,0,4],[16,0,0,4]])expect(decodeHeartRateMeasurement(packet)).toMatchObject({bpm:null,rrTicks:[],rrAvailable:false});
+ });
+ it('classifies capture rejections without changing the wire decoder or inventing BPM',()=>{
+  for(const [bytes,reason] of [[[20,73,0,4],'contact-not-detected'],[[0,0],'invalid-bpm'],[[1,44,1],'invalid-bpm'],[[2,60],'malformed-layout-rr'],[[16,60,0,0],'malformed-layout-rr'],[[8,60,2],'malformed-layout-rr']]){
+   expect(classifyStrapMeasurement(bytes)).toEqual({reason,reading:null});
+  }
+  for(const bytes of [[0,72],[1,190,0],[22,80,0,4],[31,190,0,10,0,0,4,51,4]])expect(classifyStrapMeasurement(bytes).reading.bpm).toBeGreaterThan(0);
+  expect(classifyStrapMeasurement([0,72]).reading.rrAvailable).toBe(false);
+ });
+ it('keeps fixed rejection buckets bounded and unknown reasons generic',()=>{
+  expect(countStrapRejection({'contact-not-detected':STRAP_REJECTION_LIMIT},'contact-not-detected')).toEqual({'contact-not-detected':STRAP_REJECTION_LIMIT});
+  expect(countStrapRejection({},'identifier-must-not-leak')).toEqual({unknown:1});
  });
  const records=Array.from({length:300},(_,i)=>i%2===0?980:1020);
  const base={intervalsMs:records,validatedNormalBeats:true,protocol:HRV_PROTOCOL,sourceId:'synthetic-strap',elapsedMs:300000,hadGap:false,contactLost:false};

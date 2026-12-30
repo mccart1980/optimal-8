@@ -19,7 +19,31 @@ describe('actual strap panel bridge entry',()=>{
  beforeEach(async()=>{await clearStrapCapture(fixture().bridge);});afterEach(cleanup);
  it('shows fresh chosen source only and clears lost contact',async()=>{
  const f=fixture();render(<StrapHeartRatePanel {...f} mode="morning"/>);await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());
- await click('SCAN FOR CHEST STRAPS');await click('CONNECT Synthetic strap');act(()=>f.packet({deviceId:'wrong',bytes:[0,220]}));expect(screen.queryByText(/220 bpm/)).toBeNull();act(()=>f.packet({}));expect(screen.getByText(/60 bpm/)).toBeTruthy();act(()=>f.packet({sequence:2,bytes:[20,180,0,4]}));expect(screen.queryByText(/180 bpm/)).toBeNull();expect(screen.queryByText(/60 bpm/)).toBeNull();});
+ await click('SCAN FOR CHEST STRAPS');await click('CONNECT Synthetic strap');act(()=>f.packet({deviceId:'wrong',bytes:[0,220]}));expect(screen.queryByText(/220 bpm/)).toBeNull();act(()=>f.packet({}));expect(screen.getByText(/60 bpm/)).toBeTruthy();act(()=>f.packet({sequence:2,receiptMonotonicMs:2000,bytes:[20,180,0,4]}));expect(screen.queryByText(/180 bpm/)).toBeNull();expect(screen.queryByText(/60 bpm/)).toBeNull();});
+ it('explains connected-without-BPM and classifies selected sensor rejects without exposing identifiers',async()=>{
+  const f=fixture();render(<StrapHeartRatePanel {...f} mode="morning"/>);await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());
+  await click('SCAN FOR CHEST STRAPS');await click('CONNECT Synthetic strap');
+  expect(screen.getByTestId('strap-rejection-details')).toHaveTextContent('no usable heart-rate reading yet');
+  act(()=>{f.packet({sequence:1,receiptMonotonicMs:1000,bytes:[20,180,0,4]});f.packet({sequence:2,receiptMonotonicMs:2000,bytes:[0,0]});f.packet({sequence:3,receiptMonotonicMs:3000,bytes:[16,60,0,0]});});
+  const details=screen.getByTestId('strap-rejection-details');
+  expect(details).toHaveTextContent('Contact not detected: 1');expect(details).toHaveTextContent('Unusable BPM value: 1');expect(details).toHaveTextContent('Malformed packet or RR field: 1');
+  expect(details).toHaveTextContent('Wet both chest-strap electrode pads');expect(details).toHaveTextContent('do not factory-reset');
+  expect(details).not.toHaveTextContent('fixture');expect(screen.queryByText(/180 bpm observed/)).toBeNull();
+  act(()=>f.packet({sequence:4,receiptMonotonicMs:4000}));expect(screen.getByText('60 bpm observed')).toBeTruthy();
+  act(()=>f.packet({sequence:3,receiptMonotonicMs:3000,bytes:[0,220]}));expect(screen.getByText('60 bpm observed')).toBeTruthy();
+  expect(details).toHaveTextContent('Stale or out-of-order packet: 1');expect(screen.queryByText('220 bpm observed')).toBeNull();
+  await act(async()=>{await f.response({phase:'reconnecting',connectionId:'g2'});});expect(screen.queryByText('60 bpm observed')).toBeNull();
+ });
+ it('shows workout capture reason counters without accepting rejected values or offering save with zero observed BPM',async()=>{
+  const f=fixture();render(<StrapHeartRatePanel {...f} mode="workout"/>);await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());
+  await click('SCAN FOR CHEST STRAPS');await click('CONNECT Synthetic strap');await click('START WORKOUT HR CAPTURE');
+  await act(async()=>{await f.response({workoutProof:{...result,active:true,observedCount:0,currentBpm:null,invalidCount:33,elapsedMs:33000,sampledCoverageMs:0,rejectionCounts:{'contact-not-detected':33,'private-foreign-key':17}}});});
+  expect(screen.getByTestId('strap-rejection-details')).toHaveTextContent('Contact not detected: 33');
+  expect(screen.getByTestId('strap-rejection-details')).not.toHaveTextContent('private-foreign-key');
+  expect(screen.getByText('No live reading')).toBeTruthy();
+  await act(async()=>{await f.response({phase:'idle',workoutProof:{...result,active:false,observedCount:0,invalidCount:33,rejectionCounts:{'contact-not-detected':33}}});});
+  expect(screen.getByRole('button',{name:'SAVE WORKOUT HR PRIVATELY'})).toBeDisabled();
+ });
  it('links started workout and saves before native acknowledgement',async()=>{
  const f=fixture();const {rerender}=render(<StrapHeartRatePanel {...f} workoutId="real-session-fixture" workoutPhase="unstarted"/>);await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());expect(screen.queryByRole('button',{name:'SCAN FOR CHEST STRAPS'})).toBeNull();
  rerender(<StrapHeartRatePanel {...f} workoutId="real-session-fixture" workoutPhase="started"/>);await click('SCAN FOR CHEST STRAPS');await click('CONNECT Synthetic strap');await click('START WORKOUT HR CAPTURE');expect(f.bridge.startWorkoutCapture).toHaveBeenCalledWith({workoutId:'real-session-fixture'});

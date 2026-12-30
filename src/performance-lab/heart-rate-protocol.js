@@ -22,6 +22,28 @@ export function decodeHeartRateMeasurement(input){
  // Do not turn contact loss, a missing RR feature or sensor zero into a reading.
  return {bpm:usable?bpm:null,contact,energyExpended:usable?energyExpended:null,rrTicks:usable?rrTicks:[],rrAvailable:usable&&hasRR};
 }
+// Same capture rules as the native accumulator. Keep the wire decoder
+// strict and separately classify why a reading could not be observed.
+export const STRAP_REJECTION_LABELS=Object.freeze({
+ 'contact-not-detected':'Contact not detected',
+ 'invalid-bpm':'Unusable BPM value',
+ 'malformed-layout-rr':'Malformed packet or RR field',
+ 'timestamp-sequence':'Stale or out-of-order packet',
+ 'unknown':'Unknown reason'
+});
+export const STRAP_REJECTION_LIMIT=60000;
+export function classifyStrapMeasurement(input){
+ let reading;
+ try{reading=decodeHeartRateMeasurement(input);}catch{return {reason:'malformed-layout-rr',reading:null};}
+ if(reading.contact==='lost')return {reason:'contact-not-detected',reading:null};
+ if(reading.bpm==null||reading.bpm>250)return {reason:'invalid-bpm',reading:null};
+ return {reason:null,reading};
+}
+export function countStrapRejection(counts,reason){
+ const key=Object.hasOwn(STRAP_REJECTION_LABELS,reason)?reason:'unknown';
+ const n=Number.isSafeInteger(counts?.[key])&&counts[key]>=0?counts[key]:0;
+ return {...counts,[key]:Math.min(STRAP_REJECTION_LIMIT,n+1)};
+}
 export const rrTicksToMilliseconds=ticks=>{
  if(!Array.isArray(ticks)||ticks.some(v=>!Number.isInteger(v)||v<1||v>65535))throw Error('Invalid RR tick sequence.');
  return ticks.map(v=>v*1000/RR_TICKS_PER_SECOND);

@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {Lab,Note,Btn,C,bdy,dsp} from '../ui.jsx';
-import {decodeHeartRateMeasurement} from './heart-rate-protocol.js';
+import {classifyStrapMeasurement,countStrapRejection,STRAP_REJECTION_LIMIT,STRAP_REJECTION_LABELS} from './heart-rate-protocol.js';
 import {startStrapCapture,acceptStrapCapturePacket,interruptStrapCapture,strapCaptureActive,strapCaptureSecondsRemaining} from './guided-strap-capture.js';
 import {freshSensorId,getSensorDiaryGeneration,saveWorkoutReading,saveMorningReading} from './sensor-diary.js';
 export {SensorDiaryHistory} from './sensor-diary-ui.jsx';
@@ -25,11 +25,24 @@ export async function clearStrapCapture(bridge=defaultBridge()){
 const label={idle:'Disconnected','checking-bluetooth':'Checking Bluetooth',scanning:'Looking for heart-rate sensors…','scan-finished':'Scan complete',connecting:'Connecting…','discovering-services':'Checking sensor services…',connected:'Connected',disconnecting:'Disconnecting…',reconnecting:'Signal lost. Trying the same strap again…','permission-denied':'Bluetooth permission denied. Enable access in iPhone Settings.','bluetooth-off':'Bluetooth is off.','bluetooth-resetting':'Bluetooth is restarting.',unsupported:'Bluetooth unavailable.','connection-timeout':'Connection timed out.',disconnected:'Strap disconnected. Scan to reconnect.','connection-failed':'Connection failed.','heart-rate-service-unavailable':'No heart-rate service.','heart-rate-measurement-unavailable':'Sensor cannot send HR readings.','notification-unavailable':'Sensor subscription unavailable.','measurement-unavailable':'Sensor readings stopped.'};
 const full={width:'100%',marginTop:8},rounded=x=>Number.isFinite(x)?Math.round(x*10)/10:'—';
 const seconds=ms=>Math.round(ms/1000)+' s';
+function RejectionDetails({counts,connected=false,liveReading=false,total=0}){
+ const rows=Object.entries(STRAP_REJECTION_LABELS).map(([key,label])=>({key,label,n:counts?.[key]})).filter(x=>Number.isSafeInteger(x.n)&&x.n>0&&x.n<=STRAP_REJECTION_LIMIT);
+ if(!rows.length&&!total&&!connected)return null;
+ const reasonCount=rows.reduce((t,x)=>t+x.n,0);
+ return <div data-testid="strap-rejection-details">
+  {connected&&!liveReading?<Note>Connected to the strap, but no usable heart-rate reading yet. Bluetooth connection alone does not confirm heart-rate measurement.</Note>:null}
+  {rows.length?<Note>Rejected packets (this capture or connection): {rows.map(({key,label,n})=><React.Fragment key={key}>{label}: {n===STRAP_REJECTION_LIMIT?n+'+':n}; </React.Fragment>)}</Note>:null}
+  {total>reasonCount?<Note>Additional rejected packets (including counts above display cap): {total-reasonCount}</Note>:null}
+  {connected&&!liveReading?<Note>{counts?.['contact-not-detected']?'Wet both chest-strap electrode pads, fasten the strap snugly and check both snaps. ':counts?.['timestamp-sequence']?'Keep the phone and strap close, and keep other sensor apps disconnected while testing. ':counts?.['malformed-layout-rr']?'Packets were rejected because their layout or RR fields are unusable. No readings are estimated. ':counts?.['invalid-bpm']?'The sensor reported a BPM value outside the diagnostic capture range. No reading is estimated. ':''}Stop any running capture first. Disconnect Fighter, then check for a live BPM reading in the sensor maker’s app alone (Polar Flow or Beat for H10). If that app also shows no BPM, check the strap/electrodes and battery; do not factory-reset before any saved activity is synced. Reconnect Fighter only after the sensor is producing live readings.</Note>:null}
+ </div>;
+}
 const endedPhases=['completed','cancelled','ended','closed','stopped'];
 export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=workoutId?'workout':'both',bridge:providedBridge,storage=globalThis.window?.storage,replacementPending=()=>false,beforeStart=async()=>{}}){
  const bridge=useRef(providedBridge||defaultBridge()).current;
  const [state,setState]=useState(initial),ref=useRef(initial);
  const [reading,setReading]=useState(null),packet=useRef(null);
+ const [rejections,setRejections]=useState({}),lastReceipt=useRef(null);
+ const countRejection=reason=>{if(live.current)setRejections(old=>countStrapRejection(old,reason));};
  const [morning,setMorning]=useState(morningDraft),morningRef=useRef(morningDraft);
  const [max,setMax]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
  const live=useRef(false),pending=useRef(false);
@@ -38,6 +51,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
  const interrupt=reason=>{if(strapCaptureActive(morningRef.current))publishMorning(interruptStrapCapture(morningRef.current,reason));};
  const applyState=s=>{
   if(!s||!Number.isInteger(s.stateVersion)||s.stateVersion<ref.current.stateVersion)return;
+  if(s.connectionId!==ref.current.connectionId){lastReceipt.current=null;if(live.current)setRejections({});}
   if(s.phase!=='connected'||s.connectionId!==ref.current.connectionId||s.workoutProof?.active){clearPacket();interrupt('Sensor changed or contact was lost. Retake the morning reading.');}
   ref.current=s;if(live.current)setState(s);
  };
@@ -46,13 +60,19 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   const add=async(name,handler)=>{const h=await bridge.addListener(name,handler);if(disposed)await h.remove();else handles.push(h);};
   const receive=p=>{
    const s=ref.current;
-   if(disposed||s.phase!=='connected'||s.workoutProof?.active||p?.deviceId!==s.selectedId||p?.connectionId!==s.connectionId||
-     !Number.isSafeInteger(p.sequence)||p.sequence<1||!Number.isFinite(p.receivedAt)||!Number.isFinite(p.receiptMonotonicMs))return;
-   const now=Date.now(),last=packet.current;
-   if(last&&p.sequence<=last.sequence)return;
-   if(p.receivedAt<now-5000||p.receivedAt>now+1000){clearPacket();interrupt('Stale readings. Retake the morning reading.');return;}
-   let d=null;try{d=decodeHeartRateMeasurement(p.bytes);}catch{}
-   if(!d||d.bpm==null||d.bpm>250){clearPacket();interrupt('Sensor contact or data lost. Retake the morning reading.');return;}
+   if(disposed||s.phase!=='connected'||s.workoutProof?.active||p?.deviceId!==s.selectedId||p?.connectionId!==s.connectionId)return;
+   if(!Number.isSafeInteger(p.sequence)||p.sequence<1||!Number.isFinite(p.receivedAt)||!Number.isFinite(p.receiptMonotonicMs)||p.receiptMonotonicMs<0){
+    countRejection('timestamp-sequence');clearPacket();interrupt('Invalid sensor timing. Retake the morning reading.');return;
+   }
+   const now=Date.now(),last=lastReceipt.current;
+   // An old callback never replaces a newer reading or is counted as a beat.
+   if(last&&p.sequence<=last.sequence){countRejection('timestamp-sequence');return;}
+   if(p.receivedAt<now-5000||p.receivedAt>now+1000||(last&&p.receiptMonotonicMs<=last.receiptMonotonicMs)){
+    countRejection('timestamp-sequence');clearPacket();interrupt('Stale readings. Retake the morning reading.');return;
+   }
+   lastReceipt.current={sequence:p.sequence,receiptMonotonicMs:p.receiptMonotonicMs};
+   const {reading:d,reason}=classifyStrapMeasurement(p.bytes);
+   if(!d){countRejection(reason);clearPacket();interrupt('Sensor contact or data lost. Retake the morning reading.');return;}
    packet.current={...p,arrivalAt:now};setReading({bpm:d.bpm,rr:d.rrAvailable,contact:d.contact});
    if(strapCaptureActive(morningRef.current))publishMorning(acceptStrapCapturePacket(morningRef.current,p));
   };
@@ -101,7 +121,8 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   {canScan?<Btn s={full} dis={busy} on={()=>call('scan')}>SCAN FOR CHEST STRAPS</Btn>:null}
   {allowed&&!proof&&!state.selectedId&&!state.closing&&state.devices?.map(d=><Btn key={d.id} dis={busy} s={full} on={()=>call('connect',{deviceId:d.id})}>CONNECT {d.name}</Btn>)}
   {state.phase==='scanning'?<Btn dis={busy} s={full} on={()=>call('close')}>STOP SCAN</Btn>:null}
-  {reading&&connected&&!proof?<div style={{...dsp,fontSize:24,color:C.chalk}}>{reading.bpm} bpm observed</div>:connected&&!proof?<Note>Waiting for fresh heart-rate packets.</Note>:null}
+  {reading&&connected&&!proof?<div style={{...dsp,fontSize:24,color:C.chalk}}>{reading.bpm} bpm observed</div>:null}
+  {connected&&!proof?<RejectionDetails counts={rejections} connected liveReading={!!reading}/>:null}
   {connected&&!proof?<Btn dis={busy} s={full} on={()=>call('close')}>DISCONNECT STRAP</Btn>:null}
   {mode!=='workout'&&!workoutId&&connected&&!proof&&!morningActive&&!morningDone?<><Lab>Morning heart rate and RR variability</Lab><Note>Sit or lie still; settle one minute, then record for five minutes. Keep this screen open. Missing or poor-quality beat data requires retaking the entire reading.</Note><Btn dis={busy||!reading?.rr} s={full} on={beginMorning}>START MORNING READING</Btn></>:null}
   {morningActive?<><div role="status">{morning.phase==='settling'?'Settle':'Recording'} · {strapCaptureSecondsRemaining(morning)} seconds left</div><Btn s={full} on={()=>interrupt('Reading cancelled.')}>CANCEL MORNING READING</Btn></>:null}
@@ -112,6 +133,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
    <div style={{...dsp,fontSize:24,color:C.chalk}}>{active&&proof.currentBpm!=null?rounded(proof.currentBpm)+' bpm':'No live reading'}</div>
    <Note>{proof.observedCount} observations · sampled mean {rounded(proof.meanSampledBpm)} bpm · observed peak {rounded(proof.observedPeakBpm)} bpm</Note>
    <Note>{seconds(proof.sampledCoverageMs)} sampled of {seconds(proof.elapsedMs)} · {proof.interruptions} disconnects · {proof.invalidCount} invalid packets</Note>
+   <RejectionDetails counts={proof.rejectionCounts} connected={active&&connected} liveReading={proof.currentBpm!=null} total={proof.invalidCount}/>
    {proof.confirmedMaxBpm==null?<Note>No confirmed maximum; no estimated 90% zone time.</Note>:<Note>Observed at or above 90%: {seconds(proof.atOrAbove90Ms)} · uncertain transitions {seconds(proof.uncertainTransitionMs)}</Note>}
    {active?<Btn dis={busy} s={full} on={()=>call('endWorkoutCapture')}>STOP WORKOUT HR CAPTURE</Btn>:<><Note>Review actual observations before saving. {proof.reason==='ended-by-athlete'?'Capture ended.':'Capture interruption: '+proof.reason}</Note><Btn dis={busy||proof.observedCount<1} s={full} on={saveWorkout}>SAVE WORKOUT HR PRIVATELY</Btn><Btn dis={busy} s={full} on={()=>call('acknowledgeWorkout',{sessionId:proof.sessionId})}>DISCARD WORKOUT READING</Btn></>}</div>:null}
   {error?<p role="alert">{error}</p>:null}{msg?<p role="status">{msg}</p>:null}
