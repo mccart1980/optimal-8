@@ -4,11 +4,11 @@ import { C, FS, RAD, SP, soft } from '../ui.jsx';
 import { ShowMe } from '../showme.jsx';
 import { KIT, SPACES, MOVES, movesFor, WEEKDAYS, DAY_NAME } from './youth-kit.js';
 import { LEARN, CHOICES, learnState, teachingNow } from './learn.js';
-import { HEALTH, EFFORTS, FOCUS, FELT, EXTRA_MINUTES, EMPTY_INTAKE, SPORTS, SPORT_WORD, CHECK_PRESETS, checkSeconds, HEAD_STOP, youthStops, cleanIntake, addDays, mondayOf } from './youth-intake.js';
+import { HEALTH, EFFORTS, FOCUS, FELT, EXTRA_MINUTES, EMPTY_INTAKE, SPORTS, SPORT_WORD, CHECK_PRESETS, checkSeconds, HEAD_STOP, RUN_EFFORTS, youthStops, cleanIntake, addDays, mondayOf } from './youth-intake.js';
 import { HOW_TO_PROGRESS, minutesText } from './youth-plan.js';
 import { TeachMe } from './teach-ui.jsx';
-import { DAY_QUESTIONS, todayFor, weekReview } from './youth-day.js';
-import { YOUTH_KEY, readYouth, makePlan, savedYouth, logSession, logPractice, headHold, holdHead, clearHead, canClear, settleWeek, weekNeedsDays, setWeekDays, historyOf, longGap } from './youth-store.js';
+import { DAY_SAY, DAY_QUESTIONS, todayFor, weekReview } from './youth-day.js';
+import { YOUTH_KEY, readYouth, makePlan, savedYouth, logSession, logPractice, headHold, holdHead, clearHead, canClear, settleWeek, weekNeedsDays, setWeekDays, historyOf, longGap, headReturn, returnNow, doReturnStep, answerReturn, answerHead, RETURN_STEPS, stopDay, okDay, dayStopped, learningOpen } from './youth-store.js';
 
 export const youthPathwayOn = (env = import.meta.env) => env.VITE_FIGHTER_YOUTH_PATHWAY === 'true' && (env.MODE === 'native' || env.DEV === true);
 const stack = { display: 'grid', gap: SP.x3, fontSize: FS.body, lineHeight: 1.5, color: C.chalk };
@@ -75,8 +75,9 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
       <P soft>These answers aren’t saved. Only today’s date is.</P>
       {HEALTH.some((q) => q.clear && a.health[q.id] === 'yes') ? <label style={{ display: 'grid', gap: 4 }}>If a GP or your doctor has said this training is fine, the date<input type="date" style={field} max={today} value={a.clearedOn || ''} onChange={(e) => put({ clearedOn: e.target.value || null })} /></label> : null}
       <P>In the last three months, have you had a head knock or concussion?</P>
-      <Pick name="Head knock" value={a.headKnock === 'none' ? 'no' : a.headKnock ? 'yes' : null} options={YESNO} on={(v) => put({ headKnock: v === 'no' ? 'none' : today, headClearedOn: null })} />
-      {a.headKnock && a.headKnock !== 'none' ? <><label style={{ display: 'grid', gap: 4 }}>When was it?<input type="date" style={field} max={today} value={a.headKnock} onChange={(e) => put({ headKnock: e.target.value || null })} /></label><label style={{ display: 'grid', gap: 4 }}>The date a doctor or physio cleared you<input type="date" style={field} max={today} value={a.headClearedOn || ''} onChange={(e) => put({ headClearedOn: e.target.value || null })} /></label></> : null}
+      <Pick name="Head knock" value={a.headKnock === 'none' ? 'no' : a.headKnock ? 'yes' : null} options={YESNO} on={(v) => put({ headKnock: v === 'no' ? 'none' : today, headClearedOn: null, headBack: null })} />
+      {a.headKnock && a.headKnock !== 'none' ? <><label style={{ display: 'grid', gap: 4 }}>When was it?<input type="date" style={field} max={today} value={a.headKnock} onChange={(e) => put({ headKnock: e.target.value || null })} /></label><label style={{ display: 'grid', gap: 4 }}>The date a doctor or physio cleared you<input type="date" style={field} max={today} value={a.headClearedOn || ''} onChange={(e) => put({ headClearedOn: e.target.value || null })} /></label>
+        <label style={tick}><input type="checkbox" style={box} checked={a.headBack === true} onChange={(e) => put({ headBack: e.target.checked })} /> I’ve finished the step-by-step return, and I’m back to normal training with no symptoms</label></> : null}
     </> : null}
     {step === 1 ? <>
       {sport === 'none' ? <P>No sport right now, so there’s nothing to fit round. Go on to the next page. You can change this any time.</P> : <>
@@ -110,7 +111,7 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
     </> : null}
     {step === 4 ? <>
       <P>Do you already run on your own or with a club, on days you want to keep?</P><Pick name="Keep my own runs" value={own || !!a.keepsRuns} options={[[false, 'No'], [true, 'Yes']]} on={(v) => put({ keepsRuns: v, ownRuns: v ? a.ownRuns : Object.fromEntries(WEEKDAYS.map((d) => [d, 0])) })} />
-      {own || a.keepsRuns ? <><P soft>They count as training you already do, so the plan won’t add any running.</P>{WEEKDAYS.map((d) => <Num key={d} label={DAY_NAME[d] + ', minutes'} value={a.ownRuns?.[d] || null} step={5} min={10} max={120} on={(m) => ownRuns(d, m)} />)}</> : null}
+      {own || a.keepsRuns ? <><P soft>They count as training you already do, so the plan won’t add any running.</P>{WEEKDAYS.map((d) => <Num key={d} label={DAY_NAME[d] + ', minutes'} value={a.ownRuns?.[d] || null} step={5} min={10} max={120} on={(m) => ownRuns(d, m)} />)}{WEEKDAYS.filter((d) => a.ownRuns?.[d] > 0).map((d) => <div key={d}><P>How hard is {DAY_NAME[d]}’s run?</P><Pick name={DAY_NAME[d] + ' run'} value={a.ownRunEffort?.[d] || null} options={Object.entries(RUN_EFFORTS)} on={(e) => put({ ownRunEffort: { ...(a.ownRunEffort || {}), [d]: e } })} /></div>)}<P soft>A hard run counts as one of the week’s hard days. If you don’t say, it’s treated as hard.</P></> : null}
       <P>How do you feel about running?</P><Pick name="Running" value={a.moves.running} options={Object.entries(CHOICES)} on={(v) => put({ moves: { ...a.moves, running: v } })} />
       {a.moves.running === 'yes' && !own ? <><P>Have you done a run in the last month you can remember the distance and time of?</P><Pick name="Recent run" value={a.run.known} options={[[true, 'Yes'], [false, 'No']]} on={(known) => put({ run: known ? { ...a.run, known: true } : { known: false } })} />
         {a.run.known ? <><Num label="How far, in kilometres?" value={a.run.km} step={0.1} min={1} max={15} on={(km) => put({ run: { ...a.run, km } })} /><Num label="How long, in minutes?" value={a.run.minutes} on={(minutes) => put({ run: { ...a.run, minutes } })} /><P>How did it feel?</P><Pick name="How the run felt" value={a.run.felt} options={Object.entries(FELT)} on={(felt) => put({ run: { ...a.run, felt } })} /><Num label="Runs in a normal week" value={a.run.perWeek} min={1} max={7} on={(perWeek) => put({ run: { ...a.run, perWeek } })} /><Num label="Kilometres in a normal week" value={a.run.weekKm} step={0.5} min={1} max={60} on={(weekKm) => put({ run: { ...a.run, weekKm } })} /><Num label="Your longest run lately, in kilometres" value={a.run.longestKm} step={0.5} min={1} max={20} on={(longestKm) => put({ run: { ...a.run, longestKm } })} /><Num label="For how many weeks have you run like this?" value={a.run.weeks} min={0} max={52} on={(weeks) => put({ run: { ...a.run, weeks } })} /></> : <P soft>That’s fine. You’ll start with walking and jogging, by feel.</P>}</> : null}
@@ -154,12 +155,41 @@ export function HeadHold({ record, hold, today, busy, onSave }) {
   const [on, setOn] = useState(hold.clearedOn || ''), [sure, setSure] = useState(false), [say, setSay] = useState(''), open = canClear(hold, today), until = addDays(hold.from, 21);
   const go = () => { try { onSave(clearHead(record, on, today)); } catch (e) { setSay(e.message); } };
   return <section style={stack} aria-label="Head knock" data-testid="head-hold"><div role="alert" style={{ ...card, background: soft(C.warn) }}><H>No training after a head knock</H>
-      <P>Reported {day(hold.from)}. {HEAD_STOP}</P><P>999 for being sick, very drowsy, confused, a fit, or getting worse. 111 for anything else.</P><P>Tell a parent or carer, your coach and your school.</P></div>
-    {hold.clearedOn ? <P>Cleared {day(hold.clearedOn)}. Training opens on {day(until)}.</P> : open ? <div style={card}><label style={{ display: 'grid', gap: 4 }}>The date a doctor or physio cleared you<input type="date" style={field} min={hold.from} max={today} value={on} onChange={(e) => { setOn(e.target.value); setSay(''); }} /></label>
-      <label style={tick}><input type="checkbox" style={box} checked={sure} onChange={(e) => setSure(e.target.checked)} /> A parent or carer knows, and I’ve had no symptoms for at least 14 days</label>
+      <P>Reported {day(hold.from)}. {HEAD_STOP}</P>{hold.since ? <P>Symptoms came back on {day(hold.since)}. See the doctor or physio again before you go on.</P> : null}<P>999 for being sick, very drowsy, confused, a fit, or getting worse. 111 for anything else.</P><P>Tell a parent or carer, your coach and your school.</P></div>
+    {hold.clearedOn ? <P>Cleared {day(hold.clearedOn)}. Training opens on {day(until)}.</P> : open ? <div style={card}><label style={{ display: 'grid', gap: 4 }}>The date a doctor or physio cleared you<input type="date" style={field} min={hold.since || hold.from} max={today} value={on} onChange={(e) => { setOn(e.target.value); setSay(''); }} /></label>
+      <label style={tick}><input type="checkbox" style={box} checked={sure} onChange={(e) => setSure(e.target.checked)} /> A parent or carer knows, I’m back at school, college or work, and I’ve had no symptoms for at least 14 days</label>
       <button type="button" style={main} disabled={busy || !on || !sure} onClick={go}>I’VE BEEN CLEARED</button></div> : <P>You can add a doctor’s or physio’s clearance from {day(until)}.</P>}
     {say ? <div role="alert" style={card}><P>{say}</P></div> : null}
   </section>;
+}
+// After a clearance: the way back, one step a day. Training, plans and learning stay shut until the last step has gone well.
+export function HeadReturn({ record, hold, today, busy, onSave }) {
+  const now = returnNow(hold, today), at = RETURN_STEPS[now.step - 1], done = (hold.back || []).filter((b) => b.ok).length, [say, setSay] = useState('');
+  const go = (f) => { try { onSave(f()); } catch (e) { setSay(e.message); } };
+  return <section style={stack} aria-label="Step-by-step return" data-testid="head-return"><div style={card}><H>Your way back, one step a day</H><P>You’ve been cleared to start. Training and learning open when all four steps have gone well. {done} of {RETURN_STEPS.length} done.</P><P>This isn’t clearance for sparring, contact or competing. That’s for your doctor or physio and your coach.</P></div>
+    {now.state === 'answer' ? <div style={card}><P>Step {now.step} was “{at.name}”. Any headache, dizziness, sickness, blurred sight or not feeling right, during it or since?</P><div style={row}><button type="button" style={btn} disabled={busy} onClick={() => go(() => answerReturn(record, true, today))}>NO, NOTHING</button><button type="button" style={btn} disabled={busy} onClick={() => go(() => answerReturn(record, false, today))}>YES, SOMETHING</button></div></div>
+      : now.state === 'wait' ? <div style={card}><P>That’s today’s step. The next one is tomorrow at the earliest, if you still feel right.</P><button type="button" style={wide} disabled={busy} onClick={() => go(() => answerReturn(record, false, today))}>I’VE GOT SYMPTOMS</button></div>
+        : <div style={card}><P soft>Step {now.step} of {RETURN_STEPS.length}</P><H>{at.name}</H><P>{at.how}</P><P>Stop straight away for a headache, dizziness, sickness or blurred sight.</P><button type="button" style={main} disabled={busy} onClick={() => go(() => doReturnStep(record, today))}>I’VE DONE THIS STEP</button><button type="button" style={wide} disabled={busy} onClick={() => go(() => { const n = doReturnStep(record, today); return answerReturn(n, false, today); })}>I GOT SYMPTOMS</button></div>}
+    {say ? <div role="alert" style={card}><P>{say}</P></div> : null}
+  </section>;
+}
+// The saved record couldn't be read, so nobody knows what it was holding. Nothing opens until this is answered.
+export function HeadAsk({ record, today, busy, onSave }) {
+  return <section style={stack} aria-label="One question first" data-testid="head-ask"><div role="alert" style={{ ...card, background: soft(C.warn) }}><H>One question first</H><P>Your last record couldn’t be read, so the app doesn’t know if a head knock was on it. Have you had a knock to the head that a doctor or physio hasn’t cleared, or that you’re still coming back from?</P>
+    <button type="button" style={wide} disabled={busy} onClick={() => onSave(answerHead(record, true, today))}>YES, OR I’M NOT SURE</button><button type="button" style={wide} disabled={busy} onClick={() => onSave(answerHead(record, false, today))}>NO</button></div></section>;
+}
+// Whichever of the three is on, or null when nothing is.
+export function HeadGate(p) {
+  if (p.record?.askHead) return <HeadAsk {...p} />;
+  const hold = headHold(p.record, p.today); if (hold) return <HeadHold {...p} hold={hold} />;
+  const back = headReturn(p.record, p.today); return back ? <HeadReturn {...p} hold={back} /> : null;
+}
+export const headShut = (record, today) => !!record && (record.askHead === true || !!headHold(record, today) || !!headReturn(record, today));
+// Before any practice: today's three questions, once. A yes to any of them closes the day.
+function LearnCheck({ onAnswer, onBack }) {
+  const [a, setA] = useState({}), ask = DAY_QUESTIONS.filter((q) => ['head', 'ill', 'pain'].includes(q.id));
+  const put = (id, v) => { const n = { ...a, [id]: v }; setA(n); if (v === 'yes') onAnswer(id); else if (ask.every((q) => n[q.id] === 'no')) onAnswer('ok'); };
+  return <section style={card} aria-label="Before you practise"><strong>Before you practise</strong>{ask.map((q) => <div key={q.id} style={stack}><P>{q.ask}</P><Pick name={q.ask} value={a[q.id]} options={YESNO} on={(v) => put(q.id, v)} /></div>)}<button type="button" style={wide} onClick={onBack}>BACK</button></section>;
 }
 // On every page, learning included, whatever the day.
 function KnockButton({ busy, onKnock }) {
@@ -183,14 +213,17 @@ function ThisWeek({ record, week, today, busy, onSave }) {
 export function YouthToday({ record, today, age, onSave, onSetup, onClock, busy }) {
   const plan = record.plan, week = plan.weeks.find((w) => today >= w.monday && today <= addDays(w.monday, 6)), session = week?.sessions.find((s) => s.date === today) || null, entry = session && record.log[session.id];
   const [ans, setAns] = useState({}), [ticks, setTicks] = useState({}), [show, setShow] = useState(null), [learn, setLearn] = useState(null), [effort, setEffort] = useState(null), [pain, setPain] = useState(null), [weekAt, setWeekAt] = useState(null), [moved, setMoved] = useState(false), [got, setGot] = useState('');
-  const hold = headHold(record, today), word = SPORT_WORD[record.answers.sport ?? 'combat'];
-  const stops = youthStops({ ...record.answers, screenedOn: record.screenedOn }, today), r = todayFor(session, ans, hold), need = session ? DAY_QUESTIONS.filter((q) => q.id !== 'adult' || session.blocks.some((b) => b.loaded || b.adult)) : [];
+  const shut = headShut(record, today), stopped = dayStopped(record, today), word = SPORT_WORD[record.answers.sport ?? 'combat'];
+  const stops = youthStops({ ...record.answers, screenedOn: record.screenedOn }, today), r = todayFor(session, ans, shut || null, stopped), need = session ? DAY_QUESTIONS.filter((q) => q.id !== 'adult' || session.blocks.some((b) => b.loaded || b.adult)) : [];
   const last = week && week.week > 1 ? weekReview(plan.weeks[week.week - 2], record.log) : null, learning = teachingNow(record.answers.moves).now.filter((m) => LEARN[m]), at = weekAt ?? (week ? week.week : 1);
   // A head knock closes everything here, learning included, and it's saved the moment it's reported.
-  if (hold) return <HeadHold record={record} hold={hold} today={today} busy={busy} onSave={onSave} />;
+  if (shut) return <HeadGate record={record} today={today} busy={busy} onSave={onSave} />;
   if (longGap(record, today)) return <section style={stack} aria-label="Youth training"><div role="status" style={card}><H>It’s been two weeks or more</H><P>Your plan has moved on without you, so don’t jump back in where it is now. Check your answers and start a new one from week 1. What you’ve done stays.</P></div><button type="button" style={main} onClick={onSetup}>START AGAIN FROM WEEK 1</button><History record={record} /></section>;
   const reportKnock = () => onSave(holdHead(record, today));
-  if (learn) return <TeachMe move={learn} practices={record.practices[learn]} age={age} today={today} busy={busy} onBack={() => setLearn(null)} onPractice={(p) => onSave(logPractice(record, learn, p))} />;
+  // Practice opens only on a day whose questions have all been answered no. The session's own answers count for it.
+  const allClear = ['head', 'ill', 'pain'].every((id) => ans[id] === 'no'), openLearn = (m) => { if (allClear && !learningOpen(record, today)) onSave(okDay(record, today)); setLearn(m); };
+  if (learn && !stopped && !learningOpen(record, today) && !allClear) return <LearnCheck onBack={() => setLearn(null)} onAnswer={(x) => { if (x === 'head') { reportKnock(); return; } if (x === 'ok') { onSave(okDay(record, today)); return; } setLearn(null); onSave(stopDay(record, today, x)); }} />;
+  if (learn && !stopped && learningOpen(record, today)) return <TeachMe move={learn} practices={record.practices[learn]} age={age} today={today} busy={busy} onBack={() => setLearn(null)} onPractice={(p) => onSave(logPractice(record, learn, p))} />;
   if (stops.length) return <section style={stack} aria-label="Youth training"><div role="alert" style={{ ...card, background: soft(C.warn) }}><strong>On hold</strong>{stops.map((s) => <P key={s.id}>{s.id === 'health' ? 'It’s been twelve weeks. Answer the health questions again to carry on.' : s.text}</P>)}</div><button type="button" style={main} onClick={onSetup}>CHECK MY ANSWERS</button></section>;
   if (weekNeedsDays(record, week) || (moved && week)) return <section style={stack} aria-label="Youth training"><ThisWeek record={record} week={week} today={today} busy={busy} onSave={(n) => { setMoved(false); return onSave(n); }} />{moved ? <button type="button" style={wide} onClick={() => setMoved(false)}>BACK</button> : null}</section>;
   return <section style={stack} aria-label="Youth training">
@@ -199,16 +232,17 @@ export function YouthToday({ record, today, age, onSave, onSetup, onClock, busy 
       : !session ? <div style={card}><H>Nothing extra today</H><P>{record.answers.combat[WEEKDAYS[(new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7]].effort === 'none' ? 'Rest is part of the plan.' : 'Your ' + word + ' is today’s work.'}</P></div>
       : entry ? <div style={card}><H>{entry.done ? 'Done for today' : 'Left out today'}</H><P>{entry.done ? 'Logged. Eat, drink and get to bed on time.' : 'That’s fine. Don’t make it up.'}</P></div>
       : <><H>{session.title}</H><P soft>{session.minutes} min · {session.when}</P>
-        <div style={card}><strong>Before you start</strong>{need.map((q) => <div key={q.id} style={stack}><P>{q.ask}</P><Pick name={q.ask} value={ans[q.id]} options={YESNO} on={(v) => { setAns({ ...ans, [q.id]: v }); if (q.id === 'head' && v === 'yes') reportKnock(); }} /></div>)}</div>
+        <div style={card}><strong>Before you start</strong>{need.map((q) => <div key={q.id} style={stack}><P>{q.ask}</P><Pick name={q.ask} value={ans[q.id]} options={YESNO} on={(v) => { setAns({ ...ans, [q.id]: v }); if (v === 'yes' && q.id === 'head') reportKnock(); else if (v === 'yes' && ['ill', 'pain'].includes(q.id)) onSave(stopDay(record, today, q.id)); }} /></div>)}</div>
         {r.state === 'ask' ? null : <div role="status" style={{ ...card, background: r.state === 'go' ? soft(C.accent) : soft(C.warn) }}><P>{r.say}</P></div>}
         {r.session ? <><div style={card}><strong>{r.session.warm.name} · {r.session.warm.minutes} min</strong><P>{r.session.warm.how}</P></div>
-          {r.session.blocks.map((b, i) => <Exercise key={b.id || b.name} b={b} n={(i + 1) + ' of ' + r.session.blocks.length} done={!!ticks[i]} onDone={() => setTicks({ ...ticks, [i]: !ticks[i] })} onShow={setShow} onLearn={setLearn} onClock={onClock ? (x) => onClock({ id: 'youth-rounds', library: x.name, kind: 'interval', intervals: { count: x.reps, workSeconds: x.work, restSeconds: x.rest } }, session.id) : null} />)}
+          {r.session.blocks.map((b, i) => <Exercise key={b.id || b.name} b={b} n={(i + 1) + ' of ' + r.session.blocks.length} done={!!ticks[i]} onDone={() => setTicks({ ...ticks, [i]: !ticks[i] })} onShow={setShow} onLearn={openLearn} onClock={onClock ? (x) => onClock({ id: 'youth-rounds', library: x.name, kind: 'interval', intervals: { count: x.reps, workSeconds: x.work, restSeconds: x.rest } }, session.id) : null} />)}
           <div style={card}><strong>{r.session.cool.name} · {r.session.cool.minutes} min</strong><P>{r.session.cool.how}</P></div>
           <div style={card}><strong>How hard was the whole session? 1 is resting, 10 is flat out.</strong><Pick name="Effort" value={effort} options={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [n, String(n)])} on={setEffort} /><P>Any pain?</P><Pick name="Pain" value={pain} options={YESNO} on={setPain} />
             {r.session.blocks.some((b) => b.check) ? <label style={{ display: 'grid', gap: 4 }}>Your fitness check, round by round<input style={field} value={got} maxLength={80} placeholder="620, 610, 600 m" onChange={(e) => setGot(e.target.value)} /></label> : null}
             <button type="button" style={main} disabled={busy || effort == null || !pain} onClick={() => onSave(logSession(record, r.session, { done: true, effort, pain: pain === 'yes', eased: r.state === 'easier', ...(got.trim() ? { check: got.trim() } : {}) }))}>FINISH</button></div></> : null}
-        {r.state === 'stop' || (r.state === 'easier' && !r.session) ? <button type="button" style={wide} disabled={busy} onClick={() => onSave(logSession(record, session, { done: false, effort: null, pain: ans.pain === 'yes' }))}>OK, NOT TODAY</button> : null}</>}
-    {learning.length ? <div style={card}><strong>Learning now</strong>{learning.map((m) => { const s = learnState(m, record.practices[m], { age }); return <button type="button" key={m} style={wide} onClick={() => setLearn(m)}>{MOVES[m].name} · {s.done ? 'ready' : 'step ' + s.step + ' of ' + s.of}</button>; })}</div> : null}
+        {r.state === 'stop' || (r.state === 'easier' && !r.session) ? <button type="button" style={wide} disabled={busy} onClick={() => onSave(logSession(record, session, { done: false, effort: null, pain: ans.pain === 'yes' || stopped === 'pain' }))}>OK, NOT TODAY</button> : null}</>}
+    {learning.length && stopped ? <div style={card}><strong>No practice today</strong><P>{entry || !session ? DAY_SAY[stopped] : 'Learning is closed until you’re right again.'} The app asks again tomorrow.</P></div> : null}
+    {learning.length && !stopped ? <div style={card}><strong>Learning now</strong>{learning.map((m) => { const s = learnState(m, record.practices[m], { age }); return <button type="button" key={m} style={wide} onClick={() => openLearn(m)}>{MOVES[m].name} · {s.done ? 'ready' : 'step ' + s.step + ' of ' + s.of}</button>; })}</div> : null}
     {plan.weeks.length ? <><div style={row}><button type="button" style={btn} disabled={at <= 1} onClick={() => setWeekAt(at - 1)}>EARLIER WEEK</button><button type="button" style={btn} disabled={at >= plan.weeks.length} onClick={() => setWeekAt(at + 1)}>LATER WEEK</button></div><WeekView week={plan.weeks[at - 1]} title={'Week ' + at} today={today} /></> : null}
     {week && record.answers.sport !== 'none' ? <button type="button" style={wide} onClick={() => setMoved(true)}>MY DAYS CHANGED THIS WEEK</button> : null}
     <History record={record} />
@@ -220,22 +254,23 @@ export function YouthToday({ record, today, age, onSave, onSetup, onClock, busy 
 
 /* ---------------- the whole thing, with its saved record ---------------- */
 export function YouthPathway({ age, today, onClock = null, storage = typeof window === 'undefined' ? null : window.storage }) {
-  const [record, setRecord] = useState(null), [error, setError] = useState(''), [setup, setSetup] = useState(false), [busy, setBusy] = useState(false);
+  const [record, setRecord] = useState(null), [error, setError] = useState(''), [setup, setSetup] = useState(false), [busy, setBusy] = useState(false), reader = useRef(null);
   // Read again whenever the saved record changes under it, as it does when a backup is loaded: a page never saves over a newer record.
-  useEffect(() => { let live = true; const read = async () => { try { const r = await storage.get(YOUTH_KEY); if (live) setRecord(readYouth(r?.value)); } catch (e) { if (live) setError(e.message); } };
-    read(); const off = storage.subscribe?.((keys) => { if (keys.includes(YOUTH_KEY)) read(); }); return () => { live = false; off?.(); }; }, [storage]);
+  useEffect(() => { let live = true; const read = async () => { try { const r = await storage.get(YOUTH_KEY); if (live) setRecord(readYouth(r?.value)); } catch (e) { if (live) { setRecord(null); setError(e.message); } } };
+    reader.current = read; read(); const off = storage.subscribe?.((keys) => { if (keys.includes(YOUTH_KEY)) read(); }); return () => { live = false; off?.(); }; }, [storage]);
   const save = async (next) => { setBusy(true); try { await storage.set(YOUTH_KEY, JSON.stringify(next)); setRecord(next); setError(''); return true; } catch (e) {
     // A knock that couldn't be saved still stops the day on the screen.
     if (headHold(next, today) && !headHold(record, today)) { setRecord(next); setError('Your head knock couldn’t be saved. Don’t train. Keep the app open and save it again.'); return false; }
     setError('That didn’t save. Your last saved record is still there. Try again.'); return false; } finally { setBusy(false); } };
   // A bad week is done again: worked out once, on the first day the new week is opened, and saved before anything is shown.
-  useEffect(() => { if (!record?.plan || busy || headHold(record, today) || longGap(record, today)) return; const next = settleWeek(record, today); if (next !== record) save(next); }, [record, today]);
-  const hold = record && headHold(record, today);
+  useEffect(() => { if (!record?.plan || busy || headShut(record, today) || longGap(record, today)) return; const next = settleWeek(record, today); if (next !== record) save(next); }, [record, today]);
+  const hold = headShut(record, today);
   const setupOpen = useMemo(() => setup || (record && !record.plan), [setup, record]);
-  if (error && !record) return <div role="alert" style={card}>{error}</div>;
+  // Not read, or can't be read: nothing opens, because nobody knows what it was holding.
+  if (error && !record) return <div role="alert" data-testid="youth-unread" style={{ ...card, background: soft(C.warn) }}><H>Closed for now</H><P>{error}</P><P>Training and learning stay shut until it can. Try again, or load a backup below.</P><button type="button" style={wide} onClick={() => { setError(''); reader.current?.(); }}>TRY AGAIN</button></div>;
   if (!record) return <P>Loading…</P>;
   return <div className="o8-plan" style={stack}>{error ? <div role="alert" style={{ ...card, background: soft(C.warn) }}>{error}{hold ? <button type="button" style={wide} disabled={busy} onClick={() => save(record)}>SAVE IT AGAIN</button> : null}</div> : null}
-    {hold ? <HeadHold record={record} hold={hold} today={today} busy={busy} onSave={save} /> : setupOpen ? <YouthSetup age={age} today={today} saved={record.answers} record={record} busy={busy} onCancel={record.plan ? () => setSetup(false) : null} onSave={async (raw, plan) => { if (await save(savedYouth(record, raw, plan, today))) setSetup(false); }} />
+    {hold ? <HeadGate record={record} today={today} busy={busy} onSave={save} /> : setupOpen ? <YouthSetup age={age} today={today} saved={record.answers} record={record} busy={busy} onCancel={record.plan ? () => setSetup(false) : null} onSave={async (raw, plan) => { if (await save(savedYouth(record, raw, plan, today))) setSetup(false); }} />
       : <YouthToday record={record} today={today} age={age} busy={busy} onSave={save} onSetup={() => setSetup(true)} onClock={onClock} />}
     {!hold && record.plan ? <KnockButton busy={busy} onKnock={() => save(holdHead(record, today))} /> : null}</div>;
 }

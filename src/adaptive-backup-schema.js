@@ -89,7 +89,7 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
   if(dose.actualDose==='recovery'&&(r.readiness!=='R'||dose.stress!=='easy'||!integer(dose.plannedMinutes,1,expected.minutes)||dose.blocks.some(b=>!['mobility','aerobic'].includes(b.kind)||b.sets||b.intervals)))fail();
   // Reuse actual log validators; never trust arbitrary keys inside a backup.
   let copy={...ledger,sessions:{[id]:{...r,status:'started',sets:{},blocks:{}}}};
-  for(const [k,v] of Object.entries(r.sets)){if(!obj(v)||k!==v.exerciseId+':'+v.index)fail();copy=logAdaptiveSet(copy,id,{...v,kg:v.weight});}
+  for(const [k,v] of Object.entries(r.sets)){if(!obj(v)||k!==v.exerciseId+':'+v.index)fail();copy=logAdaptiveSet(copy,id,{...v,kg:v.weight},{restoring:true});}
   let legacyIntervals=false;
   for(const [k,v] of Object.entries(r.blocks)){
    if(!obj(v))fail();const b=dose.blocks.find(x=>x.id===k);if(!b)fail();

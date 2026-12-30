@@ -31,6 +31,8 @@ export const CHECK_PRESETS = Object.freeze([{ rounds: 3, roundSeconds: 180, rest
 export const checkSeconds = (c) => (c ? c.rounds * c.roundSeconds + (c.rounds - 1) * c.restSeconds : 0);
 export const HEAD_DAYS = 21;
 export const HEAD_STOP = 'After a head knock, training and learning stay closed for at least 21 days and until a doctor or physio has cleared you. Follow the step-by-step return your GP or 111 gives you.';
+export const HEAD_BACK = 'Being cleared isn’t the last step. Finish the step-by-step return first, a day at a time with no symptoms, then make your plan.';
+export const RUN_EFFORTS = Object.freeze({ easy: 'Easy: I could chat', moderate: 'Medium', hard: 'Hard: a race, intervals or a hill run', unsure: 'Not sure' });
 export const FOCUS = Object.freeze({ engine: 'Lasting the pace', upper: 'Upper-body strength', all: 'A bit of everything' });
 export const EXTRA_MINUTES = Object.freeze([0, 20, 30, 45, 60]);
 export const FELT = Object.freeze({ easy: 'Easy: I could chat', steady: 'Steady: short sentences', hard: 'Hard: a few words at most' });
@@ -45,7 +47,7 @@ export const mondayOf = (d) => addDays(d, -((new Date(d + 'T12:00:00Z').getUTCDa
 export const EMPTY_INTAKE = Object.freeze({
   age: null, sport: null, coach: null, schedule: 'fixed', coachAgrees: false, parentKnows: false, health: {}, clearedOn: null, headKnock: null, headClearedOn: null,
   combat: Object.fromEntries(WEEKDAYS.map((d) => [d, { effort: 'none', minutes: 0 }])),
-  fight: { rounds: null, roundSeconds: null, restSeconds: null, date: null }, check: null, ownRuns: Object.fromEntries(WEEKDAYS.map((d) => [d, 0])),
+  fight: { rounds: null, roundSeconds: null, restSeconds: null, date: null }, check: null, ownRuns: Object.fromEntries(WEEKDAYS.map((d) => [d, 0])), ownRunEffort: {}, headBack: null,
   run: { known: null, km: null, minutes: null, felt: null, perWeek: null, weekKm: null, longestKm: null, weeks: null },
   extra: Object.fromEntries(WEEKDAYS.map((d) => [d, 0])), split: null, supervised: [], space: null, route: null, kit: [], kitConfirmed: false, moves: {}, pushups: null, pullups: null, focus: 'engine',
 });
@@ -79,6 +81,8 @@ export function cleanIntake(raw) {
   const check = raw.check == null ? null : { rounds: raw.check.rounds, roundSeconds: raw.check.roundSeconds, restSeconds: raw.check.restSeconds };
   need(!check || shape(check), 'Check your fitness check: one to five rounds, one to three minutes each, 15 minutes of work at most.');
   const ownRuns = {}; for (const d of WEEKDAYS) { ownRuns[d] = raw.ownRuns?.[d] ?? 0; need(int(ownRuns[d], 0, 120) && (ownRuns[d] === 0 || ownRuns[d] >= 10), 'Say how long your own runs are, in minutes.'); }
+  // How hard each one is. Not said is not sure, and not sure is treated as hard.
+  const ownRunEffort = {}; for (const d of WEEKDAYS) { const e = raw.ownRunEffort?.[d]; ownRunEffort[d] = ownRuns[d] > 0 ? (Object.hasOwn(RUN_EFFORTS, e || '') ? e : 'unsure') : 'none'; }
   const extra = {}; for (const d of WEEKDAYS) { extra[d] = raw.extra?.[d] ?? 0; need(EXTRA_MINUTES.includes(extra[d]), 'Choose the time you have on each day.'); }
   need(raw.kitConfirmed === true && Array.isArray(raw.kit) && raw.kit.every((k) => KIT[k]) && new Set(raw.kit).size === raw.kit.length, 'Confirm the kit you can really use. None is a fine answer.');
   need(raw.space === 'small' || raw.space === 'room', 'Say how much space you have.');
@@ -96,7 +100,7 @@ export function cleanIntake(raw) {
     run = { known: true, km: r.km, minutes: r.minutes, felt: r.felt, perWeek: r.perWeek, weekKm: r.weekKm, longestKm: r.longestKm, weeks: r.weeks };
   }
   need(FOCUS[raw.focus], 'Choose what you want most help with.');
-  return { age: raw.age, sport, coach: sport === 'none' ? 'no' : coach, schedule, coachAgrees: raw.coachAgrees === true, parentKnows: raw.parentKnows === true, combat, fight: rounds ? { rounds: f.rounds, roundSeconds: f.roundSeconds, restSeconds: f.restSeconds, date: f.date || null } : { rounds: null, roundSeconds: null, restSeconds: null, date: f.date || null }, check, ownRuns, run, extra, split: raw.split, supervised, space: raw.space, route: raw.route, kit: [...raw.kit], moves, pushups: raw.pushups ?? 0, pullups: raw.pullups ?? 0, focus: raw.focus };
+  return { age: raw.age, sport, coach: sport === 'none' ? 'no' : coach, schedule, coachAgrees: raw.coachAgrees === true, parentKnows: raw.parentKnows === true, combat, fight: rounds ? { rounds: f.rounds, roundSeconds: f.roundSeconds, restSeconds: f.restSeconds, date: f.date || null } : { rounds: null, roundSeconds: null, restSeconds: null, date: f.date || null }, check, ownRuns, ownRunEffort, run, extra, split: raw.split, supervised, space: raw.space, route: raw.route, kit: [...raw.kit], moves, pushups: raw.pushups ?? 0, pullups: raw.pullups ?? 0, focus: raw.focus };
 }
 
 // Every reason a plan can't open today, in plain words. An empty list means it can.
@@ -115,6 +119,7 @@ export function youthStops(raw, today) {
     const n = daysBetween(raw.headKnock, today), ok = validDate(raw.headClearedOn) && raw.headClearedOn >= raw.headKnock && raw.headClearedOn <= today;
     if (n < 0) stop('head', 'Check the date of the head knock.');
     else if (n < HEAD_DAYS || !ok) stop('head', HEAD_STOP);
+    else if (raw.headBack !== true) stop('head', HEAD_BACK);
   }
   const sport = raw.sport ?? 'combat', coached = sport !== 'none' && (raw.coach ?? 'yes') === 'yes';
   if (coached && raw.coachAgrees !== true) stop('coach', 'Show this to your coach first. They need to agree the extra training fits their plan.');

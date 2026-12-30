@@ -1,11 +1,12 @@
 // Actual workout record validation shared by the ledger and the backup parser.
+import {requireLearnt} from './adaptive-learning.js';
 function record(ledger,id){
  const r=ledger.sessions[id];if(!r||r.status!=='started')throw Error('Start an incomplete session before logging.');return r;
 }
 function saveRecord(ledger,id,r){return {...ledger,sessions:{...ledger.sessions,[id]:r}};}
 function findBlock(r,exerciseId){const b=r.dose.blocks.find(x=>x.id===exerciseId);if(!b)throw Error('Exercise is not in this recorded dose.');return b;}
-export function logAdaptiveSet(ledger,id,{exerciseId,index,kg=null,reps=null,rir=null,seconds=null,distanceM=null,completed=false}){
- const r=record(ledger,id),b=findBlock(r,exerciseId);
+export function logAdaptiveSet(ledger,id,{exerciseId,index,kg=null,reps=null,rir=null,seconds=null,distanceM=null,completed=false},{restoring=false}={}){
+ const r=record(ledger,id),b=findBlock(r,exerciseId);requireLearnt(ledger,exerciseId,r.date,{restoring});
  if(!Number.isInteger(index)||index<0||index>=b.sets||!b.sets)throw Error('Invalid set number for this recorded dose.');
  const positive=(v,max)=>Number.isFinite(v)&&v>0&&v<=max;
  if(b.unloaded===true&&kg!==null&&kg!==0)throw Error('This movement was prescribed unloaded; record bodyweight repetitions only.');

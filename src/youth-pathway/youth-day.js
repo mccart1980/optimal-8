@@ -10,14 +10,18 @@ export const DAY_QUESTIONS = Object.freeze([
 const STOP_HOW = 'No training today.';
 export const HEAD_SAY = STOP_HOW + ' Tell a parent or carer and your coach now. Don’t train or play until a doctor has checked you. Call 111, or 999 if you’re being sick, very drowsy, confused, or getting worse.';
 // `hold`: a head knock that hasn't been cleared. It comes before every question, on every day.
-export function todayFor(session, answers, hold = null) {
+const ILL_SAY = STOP_HOW + ' Rest until you’ve felt well for a full day, then start with an easy session. For chest pain, trouble breathing or fainting, get medical help straight away.', PAIN_SAY = STOP_HOW + ' Tell your coach and a parent or carer. If it’s still there after two days, or it’s in a bone, see a physio or your GP.';
+export const DAY_SAY = Object.freeze({ ill: ILL_SAY, pain: PAIN_SAY });
+// `stopped`: ill or in pain, already said today. It stands for the day, whatever is tapped afterwards.
+export function todayFor(session, answers, hold = null, stopped = null) {
   if (hold) return { state: 'hold', say: HEAD_SAY, session: null };
-  const a = answers || {}, weights = !!session?.blocks.some((b) => b.loaded || b.adult), need = DAY_QUESTIONS.filter((q) => q.id !== 'adult' || weights);
+  const a = { ...(answers || {}), ...(stopped ? { [stopped]: 'yes' } : {}) }, weights = !!session?.blocks.some((b) => b.loaded || b.adult), need = DAY_QUESTIONS.filter((q) => q.id !== 'adult' || weights);
   if (!session) return { state: 'none', say: 'Nothing planned today.', session: null };
+  if (stopped) return { state: 'stop', say: DAY_SAY[stopped], session: null };
   if (need.some((q) => !['yes', 'no'].includes(a[q.id]))) return { state: 'ask', say: 'Answer the questions first.', session: null };
   if (a.head === 'yes') return { state: 'stop', head: true, say: HEAD_SAY, session: null };
-  if (a.ill === 'yes') return { state: 'stop', say: STOP_HOW + ' Rest until you’ve felt well for a full day, then start with an easy session. For chest pain, trouble breathing or fainting, get medical help straight away.', session: null };
-  if (a.pain === 'yes') return { state: 'stop', say: STOP_HOW + ' Tell your coach and a parent or carer. If it’s still there after two days, or it’s in a bone, see a physio or your GP.', session: null };
+  if (a.ill === 'yes') return { state: 'stop', say: ILL_SAY, session: null };
+  if (a.pain === 'yes') return { state: 'stop', say: PAIN_SAY, session: null };
   let blocks = session.blocks, changed = [];
   if (a.tired === 'yes' || a.harder === 'yes') {
     if (blocks.some((b) => b.kind === 'hard')) { blocks = blocks.filter((b) => b.kind !== 'hard'); changed.push('the hard work is off'); }

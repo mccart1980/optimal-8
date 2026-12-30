@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
 import { YouthPathway, YouthSetup, youthPathwayOn, UNDER_18_LINE } from './youth-ui.jsx';
-import { YOUTH_KEY, makePlan, savedYouth, emptyYouth, holdHead } from './youth-store.js';
+import { YOUTH_KEY, makePlan, savedYouth, emptyYouth, holdHead, clearHead } from './youth-store.js';
 import { HEALTH } from './youth-intake.js';
 import { WEEKDAYS, movesFor } from './youth-kit.js';
 import App from '../App.jsx';
@@ -31,16 +31,23 @@ describe('the youth screens', () => {
     expect(JSON.parse(s.box[YOUTH_KEY]).holds).toEqual([{ kind: 'head', from: '2027-01-07', clearedOn: null }]);
     for (const today of ['2027-01-08', '2027-01-27', '2027-04-01']) { cleanup(); render(<YouthPathway age={16} today={today} storage={s} />); await screen.findByTestId('head-hold'); expect(screen.queryByText('Learning now')).not.toBeInTheDocument(); expect(!!screen.queryByRole('button', { name: 'I’VE BEEN CLEARED' })).toBe(today > '2027-01-28'); }
   });
+  it('ill or in pain closes the day and learning with it, and stays closed after a restart', async () => {
+    const s = disk(JSON.stringify(record())); render(<YouthPathway age={16} today="2027-01-07" storage={s} />); await screen.findByText('Before you start'); allNo(); const q = [...document.querySelectorAll('[role=group]')].find((g) => /feel ill/.test(g.getAttribute('aria-label'))); fireEvent.click(within(q).getByRole('button', { name: 'Yes' }));
+    await screen.findByText('No practice today'); expect(JSON.parse(s.box[YOUTH_KEY]).dayCheck).toEqual({ date: '2027-01-07', stop: 'ill' }); cleanup(); render(<YouthPathway age={16} today="2027-01-07" storage={s} />); await screen.findByText('No practice today'); expect(screen.queryByText('Learning now')).not.toBeInTheDocument(); expect(screen.queryByText('FINISH')).not.toBeInTheDocument();
+  });
+  it('a record that can’t be read opens nothing', async () => { const s = disk('{broken'); render(<YouthPathway age={16} today="2027-01-07" storage={s} />); expect(await screen.findByTestId('youth-unread')).toBeInTheDocument(); expect(screen.queryByText(/Before you start|Learning now/)).not.toBeInTheDocument(); s.box[YOUTH_KEY] = JSON.stringify(record()); press('TRY AGAIN'); await screen.findByText('Before you start'); });
+  it('cleared means the way back starts, not training', async () => { const s = disk(JSON.stringify(clearHead(holdHead(record(), '2027-01-07'), '2027-01-28', '2027-01-28'))); render(<YouthPathway age={16} today="2027-01-28" storage={s} />); await screen.findByTestId('head-return'); expect(screen.getByText('Light movement')).toBeInTheDocument(); press('I’VE DONE THIS STEP'); await screen.findByText(/The next one is tomorrow/); expect(screen.queryByText('1 of 6')).not.toBeInTheDocument(); });
   it('the knock button works on a rest day, and a save that fails still stops the day', async () => {
     const fail = { on: false }, s = disk(JSON.stringify(record()), fail); render(<YouthPathway age={16} today="2027-01-06" storage={s} />); fireEvent.click(await screen.findByRole('button', { name: 'I’VE HAD A KNOCK TO THE HEAD' })); fail.on = true; press('YES, I’VE HAD A KNOCK');
     await screen.findByTestId('head-hold'); expect(screen.getByText(/couldn’t be saved/)).toBeInTheDocument(); fail.on = false; press('SAVE IT AGAIN'); await waitFor(() => expect(JSON.parse(s.box[YOUTH_KEY]).holds).toHaveLength(1));
   });
   it('teach me: the step, what to look out for, and a good practice that is saved once a day', async () => {
     const s = disk(JSON.stringify(record())); render(<YouthPathway age={16} today="2027-01-06" storage={s} />); fireEvent.click(await screen.findByRole('button', { name: /^Lunges and split squats · step 1 of 3/ }));
+    const check = within(await screen.findByRole('region', { name: 'Before you practise' })); expect(screen.queryByText('THAT WAS GOOD')).not.toBeInTheDocument(); check.getAllByRole('button', { name: 'No' }).forEach((b) => fireEvent.click(b)); await screen.findByText('THAT WAS GOOD');
     expect(screen.getByText('Step 1 of 3')).toBeInTheDocument(); press('THAT WAS GOOD'); await screen.findByText(/Saved for today/); expect(JSON.parse(s.box[YOUTH_KEY]).practices.lunge).toEqual([{ date: '2027-01-06', good: true, adult: false }]);
   });
   it('a save that fails says so and keeps the last record', async () => {
-    const fail = { on: false }, s = disk(JSON.stringify(record()), fail), was = s.box[YOUTH_KEY]; render(<YouthPathway age={16} today="2027-01-06" storage={s} />); fireEvent.click(await screen.findByRole('button', { name: /^Lunges/ })); fail.on = true; press('NOT YET');
+    const fail = { on: false }, s = disk(JSON.stringify(record()), fail); let was; render(<YouthPathway age={16} today="2027-01-06" storage={s} />); fireEvent.click(await screen.findByRole('button', { name: /^Lunges/ })); within(await screen.findByRole('region', { name: 'Before you practise' })).getAllByRole('button', { name: 'No' }).forEach((b) => fireEvent.click(b)); await screen.findByText('NOT YET'); was = s.box[YOUTH_KEY]; fail.on = true; press('NOT YET');
     await screen.findByText(/That didn’t save/); expect(s.box[YOUTH_KEY]).toBe(was);
   });
   it('a new plan: left out isn’t asked again, but can be put back; every choice is offered for the rest', () => {
@@ -70,5 +77,8 @@ describe('who sees it', () => {
   });
   it('a knock reported before 18 is still on after a birthday', async () => { vi.stubEnv('MODE', 'native'); vi.stubEnv('VITE_FIGHTER_NATIVE_PROGRAMMES', 'true'); vi.stubEnv('VITE_FIGHTER_YOUTH_PATHWAY', 'true');
     window.storage = createNativeStorage({ async write() {} }, { 'o8s-migrated': 'true', 'o8s-settings': JSON.stringify({ welcome: true, ageGiven: 18, sound: false }), [YOUTH_KEY]: JSON.stringify(holdHead(record(), '2027-01-02')) }); render(<App />); expect(await screen.findByTestId('kept-hold')).toBeInTheDocument(); });
+  it('an adult whose saved head-injury record can’t be read is stopped before the first page; with none, nothing changes', async () => { vi.stubEnv('MODE', 'native'); vi.stubEnv('VITE_FIGHTER_NATIVE_PROGRAMMES', 'true');
+    const open = (extra) => { window.storage = createNativeStorage({ async write() {} }, { 'o8s-migrated': 'true', 'o8s-settings': JSON.stringify({ welcome: true, ageGiven: 30, sound: false }), ...extra }); render(<App />); };
+    open({ [YOUTH_KEY]: '{broken' }); expect((await screen.findByTestId('kept-hold')).textContent).toMatch(/can’t be read/); expect(screen.queryByTestId('welcome')).not.toBeInTheDocument(); cleanup(); open({}); await screen.findByTestId('welcome'); expect(screen.queryByTestId('kept-hold')).not.toBeInTheDocument(); });
   it('an adult sees what they always did', async () => { await app(30, true); await waitFor(() => expect(document.querySelector('[data-day-shortcut]')).not.toBe(null)); expect(screen.queryByText(UNDER_18_LINE)).not.toBeInTheDocument(); });
 });

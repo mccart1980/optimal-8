@@ -59,7 +59,7 @@ import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-sch
 import {youthPathwayOn} from "./youth-pathway/youth-ui.jsx";
 import {isYouthAge} from "./youth-pathway/youth-intake.js";
 import {YOUTH_KEY,youthBackup,restoredYouth} from "./youth-pathway/youth-store.js";
-import {AgeGate,YouthShell,useKeptHold,KeptHold} from "./youth-pathway/youth-shell.jsx";
+import {AgeGate,YouthShell,keptHold as keptHoldOf,readKept,KeptHold} from "./youth-pathway/youth-shell.jsx";
 import { NativeHealthPanel } from "./native-health.jsx";
 import {NativeSensorSettings,NativeSensorProgress,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
@@ -4463,7 +4463,7 @@ function changeLine(was, now, running, weekDoc) {
 
 export default function App() {
   const [st, setStRaw] = useState(DEF_ST());
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(false), [youthRaw, setYouthRaw] = useState(null);
   const [tab, setTab] = useState("today");
   /* (brief 63) a tab opens at its top */
   useEffect(() => { if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); }, [tab]);
@@ -4615,6 +4615,7 @@ export default function App() {
     setImDayRaw(await load(IM_KEYS.day, {})); setImSitRaw(await load(IM_KEYS.sit, []));
     setImHardRaw(await load(IM_KEYS.hard, [])); setImWkRaw(await load(IM_KEYS.wk, {}));
     if(import.meta.env.DEV&&import.meta.env.MODE==="native"&&import.meta.env.VITE_FIGHTER_ADAPTIVE_CANDIDATE==="true"&&import.meta.env.VITE_FIGHTER_COACH_DEV==="true"&&st1.entryRole==="coach"&&!st1.welcome){setTab("more");setMoreSub("coach");setFocusRaw(false);setDayPageRaw(null);}
+    if (import.meta.env.MODE === "native") setYouthRaw(await readKept(window.storage));
     setLoaded(true);
   })(); }, []);
 
@@ -4642,8 +4643,10 @@ export default function App() {
   const under18=import.meta.env.MODE==="native"&&knownAge!==null&&knownAge<18;
   const askAge=import.meta.env.MODE==="native"&&loaded&&(!!st.askAge||knownAge===null&&(!!st.welcome||youthPathwayOn()));
   const youthOpen=under18&&youthPathwayOn()&&isYouthAge(knownAge);
-  /* a head knock reported on the under-18 pages stays closed after a birthday or a corrected age */
-  const [keptHold,setKeptRecord]=useKeptHold(import.meta.env.MODE==="native"&&loaded&&!under18&&!askAge,dayIso);
+  /* A head knock reported on the under-18 pages stays closed after a birthday or a corrected age. It is read before the first page is
+     drawn (below, with the other records) and again whenever it changes. If it can't be read, training stays shut. */
+  const keptHold=useMemo(()=>import.meta.env.MODE==="native"&&loaded&&!under18&&!askAge?keptHoldOf(youthRaw,dayIso):null,[loaded,under18,askAge,youthRaw,dayIso]);
+  useEffect(()=>import.meta.env.MODE==="native"?window.storage?.subscribe?.(keys=>{if(keys.includes(YOUTH_KEY))readKept(window.storage).then(setYouthRaw);}):undefined,[]);
   const chooseProgramme=view=>{setSt({...st,programmeView:view});setTab("today");setDayPageRaw(null);setFocusRaw(false);setSelDay(null);setMoreSub("menu");};
   const adaptiveDayNow=adaptiveActive?adaptiveCalendarDay(adaptiveLedger,dayIso):null;
   // Coach Mode needs an online service that does not exist yet: development builds only, whatever else is switched on.
@@ -5304,7 +5307,7 @@ export default function App() {
     <div className="o8-root" style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
       <style>{FONTS + ACT_CSS + PLAN_CSS}</style>
       {T.t ? <TimerFull T={T} rounds={isRounds} fighter /> : null}
-      {keptHold ? <KeptHold kept={keptHold} today={dayIso} onSaved={setKeptRecord} /> : askAge ? <AgeGate onAge={(age)=>setSt(Object.assign({}, st, { ageGiven: age, askAge: false }, st.athleteProfile ? { athleteProfile: Object.assign({}, st.athleteProfile, { age }) } : {}))} />
+      {keptHold ? <KeptHold kept={keptHold} today={dayIso} onRead={async()=>setYouthRaw(await readKept(window.storage))} onRestore={async(file)=>importData(await readTextFile(file))} /> : askAge ? <AgeGate onAge={(age)=>setSt(Object.assign({}, st, { ageGiven: age, askAge: false }, st.athleteProfile ? { athleteProfile: Object.assign({}, st.athleteProfile, { age }) } : {}))} />
         : <YouthShell age={knownAge} open={youthOpen} today={dayIso} onClock={openAdaptiveClock} onBackup={backUp} onRestore={async (file)=>importData(await readTextFile(file))}
             onWrongAge={()=>setSt(Object.assign({}, st, { askAge: true }))} />}
       <TimerDock T={T} rounds={isRounds} fighter bottom="env(safe-area-inset-bottom)" />

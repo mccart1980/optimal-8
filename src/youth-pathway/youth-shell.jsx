@@ -1,10 +1,10 @@
 // AGE FIRST — the question before every other page, and the whole app for anyone under 18: their own training if it's open to them,
 // their backup, and nothing else. No adult programme, photo, body target, calorie or weight page is drawn behind it.
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { C, FS, RAD, SP } from '../ui.jsx';
 import { TestAppMark } from '../test-app-mark.jsx';
-import { YouthPathway, UnderEighteen, HeadHold } from './youth-ui.jsx';
-import { YOUTH_KEY, readYouth, headHold } from './youth-store.js';
+import { YouthPathway, UnderEighteen, HeadGate, headShut } from './youth-ui.jsx';
+import { YOUTH_KEY, readYouth } from './youth-store.js';
 const page = { maxWidth: 560, margin: '0 auto', padding: 'calc(24px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom))', display: 'grid', gap: SP.x4, fontSize: FS.body, lineHeight: 1.5, color: C.chalk };
 const btn = { fontFamily: 'inherit', fontSize: FS.body, minHeight: 48, borderRadius: RAD.s, border: '1px solid ' + C.ring, padding: '10px 14px', color: C.chalk, background: C.raise, width: '100%', boxSizing: 'border-box', textAlign: 'left' };
 const main = { ...btn, background: C.accent, color: C.on, fontWeight: 800, textAlign: 'center' };
@@ -15,17 +15,21 @@ export function AgeGate({ onAge }) {
     <label style={{ display: 'grid', gap: 6 }}>Your age<input style={btn} type="number" inputMode="numeric" min={8} max={100} value={text} onChange={(e) => setText(e.target.value)} /></label>
     <button type="button" style={{ ...main, opacity: ok ? 1 : .5 }} disabled={!ok} onClick={() => onAge(age)}>CONTINUE</button></main>;
 }
-// An adult with a head knock still on from the under-18 pages: the record that holds it, or null. Nobody else is affected.
-export function useKeptHold(on, today) {
-  const [record, setRecord] = useState(null);
-  useEffect(() => { let live = true; if (!on) { setRecord(null); return undefined; } (async () => { try { const r = readYouth((await window.storage?.get(YOUTH_KEY))?.value); if (live) setRecord(r.holds.length ? r : null); } catch { if (live) setRecord(null); } })(); return () => { live = false; }; }, [on, today]);
-  const hold = on && record ? headHold(record, today) : null;
-  return [hold ? { record, hold } : null, setRecord];
+// What the under-18 record holds for someone who's now on the adult pages: 'closed' when it can't be read, the record when a knock
+// is still on it, and null when there's nothing. The app reads it before it shows its first page, so no page is ever drawn ahead of it.
+export function keptHold(raw, today) {
+  if (!raw || raw.error) return 'closed';
+  let r; try { r = readYouth(raw.text); } catch { return 'closed'; }
+  return headShut(r, today) ? r : null;
 }
-export function KeptHold({ kept, today, onSaved }) {
+export async function readKept(storage) { try { return { text: (await storage?.get(YOUTH_KEY))?.value ?? null }; } catch { return { error: true }; } }
+export function KeptHold({ kept, today, onRead, onRestore }) {
   const [busy, setBusy] = useState(false), [say, setSay] = useState('');
-  const save = async (next) => { setBusy(true); try { await window.storage.set(YOUTH_KEY, JSON.stringify(next)); onSaved(next); } catch { setSay('That didn’t save. Try again.'); } finally { setBusy(false); } };
-  return <main style={page} data-testid="kept-hold"><TestAppMark /><HeadHold record={kept.record} hold={kept.hold} today={today} busy={busy} onSave={save} />{say ? <p role="alert" style={{ margin: 0 }}>{say}</p> : null}</main>;
+  const save = async (next) => { setBusy(true); try { await window.storage.set(YOUTH_KEY, JSON.stringify(next)); await onRead(); } catch { setSay('That didn’t save. Try again.'); } finally { setBusy(false); } };
+  const load = async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { await onRestore(f); setSay('Loading that backup…'); } catch { setSay('That file isn’t a Fighter backup.'); } };
+  return <main style={page} data-testid="kept-hold"><TestAppMark />{kept === 'closed' ? <section style={{ display: 'grid', gap: SP.x3 }} aria-label="Closed for now"><h1 style={{ margin: 0, fontSize: FS.title }}>Closed for now</h1><p style={{ margin: 0 }}>A saved head-injury record can’t be read, so training stays shut until it can. Your other records are safe.</p>
+      <button type="button" style={main} onClick={() => onRead()}>TRY AGAIN</button><label style={{ ...btn, display: 'block' }}>LOAD A BACKUP<input type="file" accept="application/json,.json" onChange={load} style={{ display: 'block', marginTop: 8, fontSize: FS.meta }} /></label></section>
+    : <HeadGate record={kept} today={today} busy={busy} onSave={save} />}{say ? <p role="alert" style={{ margin: 0 }}>{say}</p> : null}</main>;
 }
 export function YouthShell({ age, open, today, onClock, onBackup, onRestore, onWrongAge }) {
   const [say, setSay] = useState(''), [sure, setSure] = useState(false);
