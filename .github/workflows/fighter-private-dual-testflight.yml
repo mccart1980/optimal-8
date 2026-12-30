@@ -72,12 +72,13 @@ jobs:
           }
           trap cleanup EXIT
           openssl version
+          pkcs12() { if openssl version | grep -q '^OpenSSL 3'; then openssl pkcs12 -legacy "$@"; else openssl pkcs12 "$@"; fi; }
           openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 -subj '/CN=Fighter Synthetic Import Proof' -addext 'keyUsage=digitalSignature' -addext 'extendedKeyUsage=codeSigning' -keyout "$work/proof.pem" -out "$work/proof.crt" >/dev/null 2>&1
           export PK_PASS="$(openssl rand -hex 32)"
           export KEYCHAIN_PASS="$(openssl rand -hex 32)"
-          openssl pkcs12 -export -legacy -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$work/proof.p12" -inkey "$work/proof.pem" -in "$work/proof.crt" -passout env:PK_PASS >/dev/null 2>&1
-          openssl pkcs12 -legacy -in "$work/proof.p12" -passin env:PK_PASS -info -noout 2>&1 | grep -E 'MAC: sha1|pbeWithSHA1And3-KeyTripleDES-CBC'
-          openssl pkcs12 -legacy -in "$work/proof.p12" -passin env:PK_PASS -noout >/dev/null 2>&1
+          pkcs12 -export -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$work/proof.p12" -inkey "$work/proof.pem" -in "$work/proof.crt" -passout env:PK_PASS >/dev/null 2>&1
+          pkcs12 -in "$work/proof.p12" -passin env:PK_PASS -info -noout 2>&1 | grep -E 'MAC: sha1|pbeWithSHA1And3-KeyTripleDES-CBC'
+          pkcs12 -in "$work/proof.p12" -passin env:PK_PASS -noout >/dev/null 2>&1
           echo 'Synthetic PKCS12 MAC/password independently verified.'
           security create-keychain -p "$KEYCHAIN_PASS" "$keychain"
           security set-keychain-settings -lut 3600 "$keychain"
@@ -424,10 +425,11 @@ jobs:
           openssl x509 -in "$work/distribution.pem" -pubkey -noout > "$work/cert.public.pem"
           cmp -s "$work/local.public.pem" "$work/cert.public.pem"
           openssl x509 -in "$work/distribution.pem" -checkend 0 -noout >/dev/null
+          pkcs12() { if openssl version | grep -q '^OpenSSL 3'; then openssl pkcs12 -legacy "$@"; else openssl pkcs12 "$@"; fi; }
           export PK_PASS="$(openssl rand -hex 32)"
           export KEYCHAIN_PASS="$(openssl rand -hex 32)"
-          openssl pkcs12 -export -legacy -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$work/cert.p12" -inkey "$work/signing-key.pem" -in "$work/distribution.pem" -passout env:PK_PASS >/dev/null 2>&1
-          openssl pkcs12 -legacy -in "$work/cert.p12" -passin env:PK_PASS -noout >/dev/null 2>&1
+          pkcs12 -export -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$work/cert.p12" -inkey "$work/signing-key.pem" -in "$work/distribution.pem" -passout env:PK_PASS >/dev/null 2>&1
+          pkcs12 -in "$work/cert.p12" -passin env:PK_PASS -noout >/dev/null 2>&1
           security create-keychain -p "$KEYCHAIN_PASS" "$keychain"
           security set-keychain-settings -lut 3600 "$keychain"
           security unlock-keychain -p "$KEYCHAIN_PASS" "$keychain"
