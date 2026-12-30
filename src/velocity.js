@@ -364,3 +364,16 @@ export function peakPower(profiles, id, workKg) {
 // load is static while no physical source validation exists. Switching the
 // source preference cannot change it.
 export const ballisticPct = (_profiles, id, _src) => BALLISTIC_DEFAULT[id];
+
+
+// Do not jump from a lower actual logged ballistic load to the standard
+// baseline merely because diagnostic load selection has been switched off.
+// This is a hold ceiling based on actual completed work, not a velocity reading.
+export const isBallisticLoad = id => ["throw","c_benchthrow","s_tbjump","p_tbjump","c_ctbj"].includes(id);
+export function holdBallisticLoad(id, prescribed, prior) {
+  if (!isBallisticLoad(id) || !Array.isArray(prescribed)) return prescribed;
+  const actual = (prior?.sets || []).map(s => s?.w).filter(w => w != null && w !== "" && Number.isFinite(Number(w)) && Number(w) >= 0).map(Number);
+  if (!actual.length) return prescribed;
+  const lowest = Math.min(...actual);
+  return [...new Set(prescribed.map(w => Math.min(w, lowest)))];
+}

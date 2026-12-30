@@ -361,7 +361,7 @@ function TargetsCard({ L, P, src }) {
       </div>
       {balBad ? <Note c={C.bad} bold><span data-testid="ballistic-fault">These speeds can't pick your load yet: {balBad}. It stays at {BALLISTIC_DEFAULT[lift]}%, the usual starting load.</span></Note> : null}
       {peak && use !== peak.pct ? <Note c={C.chalk}><span data-testid="ballistic-held">{heldLine(peak, use)}</span></Note> : null}
-      <Note>{bal.n}: the programme uses its normal starting load, not the diagnostic profile.</Note>
+      <Note>{bal.n}: the normal load shown is a ceiling, not a speed-derived target. Keep your last lower comfortable load or reduce it; do not increase because of a diagnostic reading.</Note>
       <Note>It's the load with the highest weight × speed. That's an estimate that ranks your loads against each other, not your measured power.</Note>
       {cur.drawn ? <Note>Last drawn {fmtDate(cur.drawn)}.</Note> : null}
     </Card>);

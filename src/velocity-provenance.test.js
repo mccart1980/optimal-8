@@ -1,8 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { captureVelocity, updateVelocityKg, diagnosticVelocityVerdict, targetFor, ballisticPct, ballisticFault, profileStatus, verdictFor, BALLISTIC_DEFAULT, VELOCITY_LOAD_ADVICE_READY } from "./velocity.js";
+import { captureVelocity, updateVelocityKg, diagnosticVelocityVerdict, targetFor, ballisticPct, ballisticFault, profileStatus, verdictFor, BALLISTIC_DEFAULT, VELOCITY_LOAD_ADVICE_READY, holdBallisticLoad } from "./velocity.js";
 const day = "2026-12-30";
 const points = pairs => pairs.map(([load,speed]) => ({load,speed,d:day}));
 describe("camera-free velocity: diagnosis is not load advice", () => {
+ it("ballistic fallback never jumps above lower completed actual work, but ordinary lifts are untouched", () => {
+   const prior={sets:[{w:15,r:3},{w:20,r:3}]};
+   expect(holdBallisticLoad("s_tbjump",[30],prior)).toEqual([15]);
+   expect(holdBallisticLoad("throw",[30],{sets:[{w:0}]})).toEqual([0]);
+   expect(holdBallisticLoad("s_tbjump",[10],prior)).toEqual([10]);
+   expect(holdBallisticLoad("squat",[70],prior)).toEqual([70]);
+   expect(holdBallisticLoad("s_tbjump",[30],null)).toEqual([30]);
+   expect(prior.sets[0].w).toBe(15);
+ });
  it("switching global settings cannot increase old or new unvalidated ballistic loads", () => {
    const p = {tbjump:{points:points([[10,1.9],[20,1.75],[30,1.5],[40,1.4]])}};
    const before=JSON.stringify(p);

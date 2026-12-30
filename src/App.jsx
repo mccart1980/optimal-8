@@ -114,7 +114,7 @@ import {
   FIGHT_DEFAULTS, FITNESS, EMPHASES, campLayout, weeksBetween, SERIES_MAX, SERIES_GAP_DAYS, liveSeason,
 } from "./builder.js";
 import {
-  VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, diagnosticVelocityVerdict, captureVelocity, velocitySourceLabel, asAsked,
+  VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, diagnosticVelocityVerdict, captureVelocity, velocitySourceLabel, holdBallisticLoad, isBallisticLoad, asAsked,
   phaseOfWeek, stopPct, VEL_BAND, campPhaseOfWeek, ballisticPct,
   speedNote, speedState, profileLifts, profileStatus, BALLISTIC as BALLISTIC_LIFTS,
 } from "./velocity.js";
@@ -1244,7 +1244,7 @@ function gymCards(blocks, rx, o) {
          names its own card: Sunday's back hold and Jefferson curl */
       const nm = single ? (it.title || name) : cleanName(itn);
       const p = splitPres(v(it.s, rx));
-      const kg = it.mk && it.pct != null ? calc(it.mk, v(it.pct, rx)) : null;
+      const kg = it.mk && it.pct != null ? holdBallisticLoad(it.id, calc(it.mk, v(it.pct, rx)), isBallisticLoad(it.id) ? o.ballisticHistory?.(it.id) : null) : null;
       const bwp = v(it.bwp, rx);
       const rest1 = it.rest != null ? String(v(it.rest, rx) || "") : rest;
       let pres;
@@ -2335,7 +2335,9 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     /* a set counted in metres says so on its row: "20 m" */
     const unit = sec ? " s" : /^\d+(\.\d+)?\s*m\b/.test(String(so.reps || "")) ? " m" : "";
     const ln = LINE_OF[id] && calis ? curLevel(calis, LINE_OF[id]) : null;
-    const auto = it.mk && it.pct != null ? calc(it.mk, v(it.pct, rx)) : null;
+    const baseAuto = it.mk && it.pct != null ? calc(it.mk, v(it.pct, rx)) : null;
+    const ballisticPrior = live && isBallisticLoad(id) ? lastSession(log, id, engDay || "9999-12-31", keyDate) : null;
+    const auto = holdBallisticLoad(id, baseAuto, ballisticPrior);
     /* THE WEIGHT BOX — Strength, Power and Physique: every exercise the
        app doesn't load for you has the weight in one box above its sets,
        last time's sets over it, and the nudge when every set hit the top
@@ -2538,6 +2540,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
                 : "Set " + nudge.set + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it."}</div> : null}
           </div></details>) : null}
         {boxOn ? null : lightNote}
+        {live && isBallisticLoad(id) ? <div data-testid="ballistic-load-ceiling" style={{color:C.chalk,fontSize:T3,marginTop:8}}>The planned ballistic load is a ceiling, not a target to increase to. {ballisticPrior && auto?.length ? "Last logged working load held at " + auto.join("–") + " kg or less; use a lower comfortable load if needed." : "Use your last comfortable load or lighter; do not increase based on diagnostic speed."} </div> : null}
         {bestLine && !fighterCard ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
         <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={fighterCard?null:adjust} editRow={fighterCard?editRow:null} bulkEdit={fighterCard&&nextI>=0?putPending:null} bulkWeight={md!=="bw"} bulkUnit={sec?"Seconds":unit===" m"?"Metres":"Reps"} nextPending={nextI} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
         {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
@@ -2928,7 +2931,7 @@ function Today(props) {
         </div>) });
   } else {
     /* the day's cards, with what's already been done left as it was done */
-    const made = cardsForDay({ week, day, src: srcDay, ready: effReady, log, dk, dl, opts: (r, rx1) => ({ calc: calcFor(r, rx1), calis, taper, jointFlag: jointFlagFor(log, macro, week), bw }) });
+    const made = cardsForDay({ week, day, src: srcDay, ready: effReady, log, dk, dl, opts: (r, rx1) => ({ calc: calcFor(r, rx1), calis, taper, jointFlag: jointFlagFor(log, macro, week), bw, ballisticHistory: isToday ? (id) => lastSession(log, id, shownIso, keyDate) : null }) });
     cards = made.cards; cardState = made.state;
     /* the answer a card was ticked under is kept beside its tick, so a colour that changes later never rewrites it */
     const tickAt = (c, val) => { const at = Object.assign({}, (log[cardsKey] || {}).at); if (val) at[c.key] = made.state; else delete at[c.key]; return rx.guardOn && Object.keys(at).length ? { at } : {}; };
@@ -3449,8 +3452,8 @@ function Today(props) {
       if (c.was || c.stopped) return;
       const one = (sc, j) => { const item = sc.item; if (!item || item.k !== "wr") return null;
         const id = item.id, md = setMode(id), so = setsOf(sc, rx); if (!so) return null;
-        const auto = item.mk && item.pct != null ? calc(item.mk, v(item.pct, rx)) : null;
         const last = lastSets(log, id, shownIso, md);
+        const auto = item.mk && item.pct != null ? holdBallisticLoad(id, calc(item.mk, v(item.pct, rx)), isToday ? last : null) : null;
         if (!auto && !last) return null;
         const top = last && last.sets.length ? Math.max(...last.sets.map((x) => Number(x.w) || 0)) : 0;
         const kg = auto ? auto.join("–") + " kg" : md === "bw" || !top ? "" : (md === "add" ? "+" : "") + (rx.comeback && !last.cb ? r25(top * 0.9) : (yellow || effReady === "R") && rx.guardOn && !last.cb ? easedKg(top, 0.93, stepOf(sc), md === "add" ? bw : 0) : top) + " kg";
