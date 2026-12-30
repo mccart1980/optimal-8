@@ -47,6 +47,10 @@ struct FighterWatchPacket: Codable, Equatable {
     var state: String? = nil
 }
 struct FighterWatchCapture: Codable {
+    // Apple Watch publishes workout heart rate about every five seconds, so consecutive readings are often a little
+    // over five seconds apart. Two missed readings in a row are a gap; one ordinary interval is not.
+    static let maxGapMs = 12_000.0
+    static let maxDurationMs = 14_400_000.0
     let sessionId: UUID
     let mode: FighterWatchMode
     let workoutId: String?
@@ -72,6 +76,12 @@ struct FighterWatchCapture: Codable {
         guard active else{return}
         stoppedAt = max(startedAt+1,min(at,startedAt+14_400_000));reason=why
         packets.removeAll{$0.measuredAt > stoppedAt!}
+    }
+    /// iOS often closes a phone app that is in a pocket, and the Watch then wakes it again. The Watch workout is still
+    /// running, so carry on with the same capture and count the break. Past the four-hour limit it ends.
+    mutating func phoneRelaunched(at now: Double) {
+        guard active else{return}
+        if now-startedAt >= Self.maxDurationMs {stop(at:now,why:"time-limit")} else {interruptions += 1}
     }
     @discardableResult mutating func ingest(_ p: FighterWatchPacket, now: Double)->Bool {
         guard p.sessionId == sessionId, sealedAt == nil else{return false}
@@ -99,7 +109,7 @@ struct FighterWatchCapture: Codable {
         var segment=0
         var prev:FighterWatchPacket?
         return hr.map{p in
-            if let prev, p.measuredAt-prev.measuredAt>5_000 || p.segment != prev.segment {segment += 1}
+            if let prev, p.measuredAt-prev.measuredAt>Self.maxGapMs || p.segment != prev.segment {segment += 1}
             prev=p
             return ["offsetMs":p.measuredAt-startedAt,"bpm":p.bpm!,"segment":segment]
         }

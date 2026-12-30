@@ -24,11 +24,14 @@ def info(bundle, identity, label, version, variant):
         require(d.get("FighterProductVariant") == variant, f"Wrong product variant in {bundle.name}")
     return d
 
-def check_entitlements(e, identity, *, health=False):
+def check_entitlements(e, identity, *, health=False, profile=False):
     app_id = e.get("application-identifier") or e.get("com.apple.application-identifier")
     team = e.get("com.apple.developer.team-identifier")
     require(team and app_id == team + "." + identity, "Signing identity does not match product")
-    require(set(e.get("keychain-access-groups", [app_id])) <= {app_id}, "Shared keychain access group is forbidden")
+    # Apple's distribution profiles always list the team wildcard and com.apple.token. That is what Apple would allow,
+    # not what the app uses: the app's own signature must still name nothing but itself.
+    allowed = {app_id} | ({team + ".*", "com.apple.token"} if profile else set())
+    require(set(e.get("keychain-access-groups", [app_id])) <= allowed, "Shared keychain access group is forbidden")
     for key in ("com.apple.security.application-groups",
                 "com.apple.developer.icloud-container-identifiers",
                 "com.apple.developer.ubiquity-container-identifiers",
@@ -53,7 +56,7 @@ def check_signature(bundle, identity, *, health=False):
                                            stderr=subprocess.DEVNULL)
     pe = plistlib.loads(raw_profile)["Entitlements"]
     require(pe.get("application-identifier") == app_id, "Provisioning profile belongs to another product")
-    check_entitlements(pe, identity, health=health)
+    check_entitlements(pe, identity, health=health, profile=True)
 
 def verify(app: Path, variant: str, version: str, *, commit: str = None, require_watch=False, signed=False):
     base, label = sync_identity.PROFILES[variant]

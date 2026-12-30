@@ -40,7 +40,9 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     private var foregroundReturnObserver:NSObjectProtocol?
     private var workoutProof:FighterWorkoutHeartRateProof?
     private var workoutDeadline:DispatchWorkItem?
-    private func nowMs()->Double { ProcessInfo.processInfo.systemUptime*1000 }
+    // systemUptime stops while a locked phone sleeps between beats, which would shorten the workout and hide real gaps.
+    // This clock keeps counting through sleep and cannot be moved by changing the phone's date or time.
+    private func nowMs()->Double { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW))/1_000_000 }
     private var workoutActive:Bool { workoutProof?.active == true }
     private func finishWorkoutProof(_ reason:String) {
         workoutDeadline?.cancel();workoutDeadline=nil
@@ -78,6 +80,12 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
             device.delegate=nil
             if manager?.state == .poweredOn && device.state != .disconnected {
                 closing=device;manager?.cancelPeripheralConnection(device)
+                // Cancelling a connection that was still being looked for may bring no reply. Never leave the
+                // athlete unable to scan again because of it.
+                DispatchQueue.main.asyncAfter(deadline:.now()+3) { [weak self] in
+                    guard let self=self,self.closing===device else{return}
+                    _ = self.finishClosing(device)
+                }
             }
         }
         selected=nil; generation=nil; found.removeAll(); names.removeAll(); sequence=0; phase=closing==nil ? "idle":"disconnecting"
@@ -203,9 +211,37 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         enforceWorkoutDeadline()
         guard selected===peripheral,phase=="connecting"||phase=="reconnecting" else{central.cancelPeripheralConnection(peripheral);return}
         phase="discovering-services";publish();peripheral.delegate=self;peripheral.discoverServices([service])
+        guard workoutActive else{return}
+        // Back in range but not answering: drop the link so the same strap is asked for again.
+        let gen=generation
+        scheduleLimit(20){[weak self] in
+            guard let self=self,self.generation==gen,self.phase=="discovering-services" else{return}
+            self.failed(peripheral,"connection-timeout")
+        }
+    }
+    // During a workout the athlete walks off to the sled, the rack or the water. Keep asking for the SAME strap until
+    // it comes back, the athlete stops, Bluetooth goes off or the four-hour limit ends it. iOS holds the request with
+    // the phone locked. Nothing is recorded while it is away: the time is a gap. Never another device, never a scan.
+    private func keepAskingForStrap(_ peripheral:CBPeripheral,after seconds:Double = 0) {
+        cancelLimit()
+        if phase=="connected" {workoutProof?.interrupt()}
+        peripheral.delegate=nil
+        generation=UUID().uuidString;sequence=0;phase="reconnecting";publish()
+        guard seconds>0 else{manager?.connect(peripheral,options:nil);return}
+        let gen=generation
+        scheduleLimit(seconds){[weak self] in
+            guard let self=self,self.workoutActive,self.generation==gen,self.phase=="reconnecting",self.selected===peripheral else{return}
+            self.manager?.connect(peripheral,options:nil)
+        }
     }
     private func failed(_ peripheral:CBPeripheral,_ reason:String){
         guard selected===peripheral else{return}
+        if workoutActive,manager?.state == .poweredOn {
+            if peripheral.state == .disconnected {keepAskingForStrap(peripheral,after:1);return}
+            // Still linked but unusable. Dropping it brings didDisconnectPeripheral, which asks again.
+            if phase=="connected" {workoutProof?.interrupt()}
+            cancelLimit();phase="reconnecting";publish();manager?.cancelPeripheralConnection(peripheral);return
+        }
         closeNow(reason);phase=reason;publish()
     }
     private func finishClosing(_ peripheral:CBPeripheral)->Bool{
@@ -219,20 +255,8 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         if finishClosing(peripheral){return}
         enforceWorkoutDeadline()
         guard selected===peripheral else{return}
-        // Bound one reconnect attempt for the same selected strap on each link
-        // loss. No background scanning or silent switch. A failed attempt ends
-        // the diagnostic and presents observed partial coverage.
-        guard workoutActive,central.state == .poweredOn,phase=="connected" else{
-            failed(peripheral,"disconnected");return
-        }
-        workoutProof?.interrupt();peripheral.delegate=nil
-        generation=UUID().uuidString;sequence=0;phase="reconnecting";publish()
-        let gen=generation
-        scheduleLimit(20){[weak self] in
-            guard let self=self,self.generation==gen,self.phase=="reconnecting"||self.phase=="discovering-services" else{return}
-            self.closeNow("reconnect-timeout");self.phase="connection-timeout";self.publish()
-        }
-        central.connect(peripheral,options:nil)
+        guard workoutActive,central.state == .poweredOn else{failed(peripheral,"disconnected");return}
+        keepAskingForStrap(peripheral)
     }
     public func peripheral(_ peripheral:CBPeripheral,didDiscoverServices error:Error?){
         guard selected===peripheral else{return}
@@ -265,7 +289,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         }
         // Receipt time is not an RR sensor timestamp. No interpolation.
         notifyListeners("packet",data:["deviceId":peripheral.identifier.uuidString,"connectionId":gen,"sequence":sequence,
-          "receivedAt":Date().timeIntervalSince1970*1000,"receiptMonotonicMs":ProcessInfo.processInfo.systemUptime*1000,
+          "receivedAt":Date().timeIntervalSince1970*1000,"receiptMonotonicMs":nowMs(),
           "bytes":packet.map {Int($0)}])
     }
     deinit {if let observer=foregroundObserver{NotificationCenter.default.removeObserver(observer)};if let observer=foregroundReturnObserver{NotificationCenter.default.removeObserver(observer)};workoutDeadline?.cancel()}

@@ -15,16 +15,29 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
     private var now:Double {Date().timeIntervalSince1970*1000}
     override init(){
         super.init()
+        load()
+        if WCSession.isSupported(){wc=WCSession.default;wc?.delegate=self;wc?.activate()}
+    }
+    private func load(){
         do {
             let f=try fileURL()
-            if FileManager.default.fileExists(atPath:f.path) {
-                capture=try JSONDecoder().decode(FighterWatchCapture.self,from:Data(contentsOf:f))
-                if capture?.active==true {
-                    capture?.stop(at:now,why:"phone-relaunched");try persist()
-                }
+            guard FileManager.default.fileExists(atPath:f.path) else{storageFault=false;return}
+            let data=try Data(contentsOf:f)
+            do {
+                var saved=try JSONDecoder().decode(FighterWatchCapture.self,from:data)
+                let wasActive=saved.active
+                saved.phoneRelaunched(at:now);capture=saved
+                if wasActive{try persist()}
+            } catch is DecodingError {
+                // Readable but not a capture this version understands. Keep it, out of the way: a leftover file must
+                // never stop the athlete restoring a backup or taking a new reading.
+                let aside=f.deletingLastPathComponent().appendingPathComponent("capture-unreadable.json")
+                try? FileManager.default.removeItem(at:aside)
+                try FileManager.default.moveItem(at:f,to:aside)
+                message="An earlier unsaved Watch reading could not be opened."
             }
+            storageFault=false
         } catch {storageFault=true}
-        if WCSession.isSupported(){wc=WCSession.default;wc?.delegate=self;wc?.activate()}
     }
     private func fileURL()throws->URL {
         let root=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
@@ -56,6 +69,8 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         }
     }
     private func snapshot()->[String:Any] {
+        // A launch before the phone's first unlock cannot read the file. Try again instead of staying stuck.
+        if storageFault,capture==nil {load()}
         expire()
         let w=wc
         return ["supported":WCSession.isSupported(),"activated":w?.activationState == .activated,
@@ -96,6 +111,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
     private func receive(_ dict:[String:Any]) {
         guard let data=dict["fighterWatchPacket"] as? Data,data.count<=4096,let p=try? JSONDecoder().decode(FighterWatchPacket.self,from:data) else{return}
         queue.async {
+            if self.storageFault,self.capture==nil {self.load()}
             self.expire();guard var c=self.capture,!self.pairChanged,!self.storageFault else{return}
             if c.ingest(p,now:self.now){if p.kind == .state,p.state == "ended",c.active {c.stop(at:p.measuredAt,why:"watch-ended")};if self.write(c),!c.active{self.sendCommand()}}
         }

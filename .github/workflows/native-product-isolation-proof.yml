@@ -1,7 +1,7 @@
 name: Personal and development beta isolation (unsigned)
 on:
   push:
-    branches: [fighter-native-beta-identity, fighter-native-sensor-recovery, fighter-iphone-beta-joint-trial]
+    branches: [fighter-native-beta-identity, fighter-native-sensor-recovery, fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
           node --test native-proof/product-identity.test.mjs
           python3 native-proof/verify-product-test.py
   sensor-swift-contracts:
-    if: github.ref_name == 'fighter-native-sensor-recovery' || github.ref_name == 'fighter-iphone-beta-joint-trial'
+    if: github.ref_name == 'fighter-native-sensor-recovery' || github.ref_name == 'fighter-iphone-beta-joint-trial' || github.ref_name == 'fighter-iphone-beta-claude-sensor-fixes'
     runs-on: macos-15
     timeout-minutes: 20
     steps:

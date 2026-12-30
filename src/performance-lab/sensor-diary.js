@@ -7,6 +7,9 @@ const nonempty=(v,max=300)=>typeof v==='string'&&v.trim()&&v.length<=max;
 const generationOk=g=>g===null||!!nonempty(g,128);
 const MAX_DURATION=14_405_000,MAX_TRACE=60_000,MAX_ROWS=500,MAX_JSON=8_000_000;
 export const SENSOR_DIARY_MAX_GAP_MS=5000;
+// A strap reports about once a second. Apple Watch reports a workout heart rate about every five seconds, so the strap's
+// limit would call ordinary Watch readings gaps. Matches FighterWatchCapture.maxGapMs.
+export const WATCH_DIARY_MAX_GAP_MS=12000;
 export function freshSensorId(){
  if(globalThis.crypto?.randomUUID)return globalThis.crypto.randomUUID();
  const b=new Uint8Array(16);globalThis.crypto.getRandomValues(b);
@@ -24,11 +27,12 @@ export function normalizeWorkoutReading(raw){
  const timingBasis=raw.timingBasis??(raw.sourceKind==='chest-strap'?'receipt-monotonic':null);
  if(timingBasis!==(raw.sourceKind==='chest-strap'?'receipt-monotonic':'watch-measured'))fail();
  const max=raw.confirmedMaxBpm??null;if(max!==null&&!integer(max,40,250))fail();
+ const maxGap=raw.sourceKind==='apple-watch'?WATCH_DIARY_MAX_GAP_MS:SENSOR_DIARY_MAX_GAP_MS;
  let covered=0,area=0,high=0,low=0,cross=0,peak=0,previous=null;
  const trace=raw.trace.map(t=>{
   if(!t||!finite(t.offsetMs,0,raw.elapsedMs)||!integer(t.bpm,1,250)||!integer(t.segment)||previous&&(t.offsetMs<=previous.offsetMs||t.segment<previous.segment))fail();
   const point={offsetMs:t.offsetMs,bpm:t.bpm,segment:t.segment};peak=Math.max(peak,t.bpm);
-  if(previous&&point.segment===previous.segment){const dt=point.offsetMs-previous.offsetMs;if(dt<=SENSOR_DIARY_MAX_GAP_MS){
+  if(previous&&point.segment===previous.segment){const dt=point.offsetMs-previous.offsetMs;if(dt<=maxGap){
    covered+=dt;area+=dt*(point.bpm+previous.bpm)/2;
    if(max!==null){const a=point.bpm>=max*.9,b=previous.bpm>=max*.9;if(a&&b)high+=dt;else if(!a&&!b)low+=dt;else cross+=dt;}
   }}

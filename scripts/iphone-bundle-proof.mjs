@@ -8,7 +8,7 @@ const arg=k=>{const i=process.argv.indexOf('--'+k);return i<0?null:process.argv[
 const {chromium}=createRequire(path.resolve(process.env.PLAYWRIGHT_FROM||process.cwd())+'/')('playwright');
 const OUT=arg('out')||'iphone-proof',ONLY=arg('only');fs.mkdirSync(OUT,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']});
-const native=await serve(arg('native')),live=arg('live')?await serve(arg('live'),arg('live-base')||'/optimal-8/'):null,web=arg('web')?await serve(arg('web'),arg('web-base')||'/optimal-8/'):null,previous=arg('previous')?await serve(arg('previous')):null;
+const native=await serve(arg('native')),live=arg('live')?await serve(arg('live'),arg('live-base')||'/optimal-8/'):null,web=arg('web')?await serve(arg('web'),arg('web-base')||'/optimal-8/'):null,previous=arg('previous')?await serve(arg('previous')):null,testApp=arg('test-app')?await serve(arg('test-app')):null;
 const results=[];
 async function journey(name,run){
  if(ONLY&&!name.includes(ONLY))return;
@@ -274,6 +274,12 @@ if(previous)await journey('updating from TestFlight build 4 keeps what was logge
  for(const k of ['o8s-log','o8s-done','o8s-maxes','o8s-maxhist','o8s-morning','o8s-notes','o8s-photos','o8s-body'])assert.equal(p.disk[k],was[k],k+' changed on update');
  facts.title=await page.getByTestId('app-title').innerText();assert.doesNotMatch(facts.title,/My plan/);assert.equal(await page.getByTestId('welcome').count(),0);await more(page,'Flexible training');await region(page,'Flexible training setup').waitFor();
 });
+if(testApp)await journey('the separate test app says so on every screen, and the personal app never does',async({phone,facts})=>{
+ const mark='TEST APP · made-up records only',p=phone({app:testApp,name:'test-app'});let page=await p.open();await page.getByTestId('welcome').getByText(mark).waitFor();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
+ for(const t of ['Today','Train','Progress','Food','More']){await tab(page,t);assert.equal(await page.locator('header').getByText(mark).count(),1,t);}await p.shot('marked');
+ await more(page,'Settings');await page.getByRole('button',{name:/^App version/}).first().click();facts.version=await page.getByTestId('app-version').innerText();assert.match(facts.version,/^TEST APP/);
+ const own=phone({name:'personal'});page=await own.open();assert.equal(await page.getByText('TEST APP').count(),0);await firstOpening(page,novice);await planSetup(page,novice,{guided:true});assert.equal(await page.getByText('TEST APP').count(),0);
+});
 await journey('damaged records are never replaced with an empty app',async({phone})=>{
  const p=phone({disk:oldRecord({booked:false})}),was=JSON.stringify(p.disk),call=p.call.bind(p);p.call=(a,b,c)=>{if(b==='readAll')throw Error('Fighter records could not be read.');return call(a,b,c);};
  await assert.rejects(Promise.race([p.open(),new Promise((_,no)=>setTimeout(()=>no(Error('did not open')),4000))]));await p.page.getByText('Training records unavailable').waitFor();assert.equal(JSON.stringify(p.disk),was);p.problems.length=0;
@@ -293,6 +299,6 @@ if(web)await journey('the web app does not have the new programmes',async({facts
  const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const page=await c.newPage();await page.addInitScript(rec=>{for(const [k,v] of Object.entries(rec))localStorage.setItem(k,v);},oldRecord({booked:false}));
  await page.goto(web.url);await page.locator('.o8-root').waitFor();await page.locator('nav').getByRole('button',{name:'More',exact:true}).click();await page.getByTestId('more-menu').waitFor();assert.equal(await page.getByText('Flexible training').count(),0);assert.equal(await page.getByText('Coach Mode').count(),0);facts.web='unchanged';await c.close();
 });
-await browser.close();for(const s of [native,live,web,previous])s?.close();
+await browser.close();for(const s of [native,live,web,previous,testApp])s?.close();
 const failed=results.filter(r=>!r.ok).length;fs.writeFileSync(path.join(OUT,'iphone-bundle-proof.json'),JSON.stringify({note:'The built iPhone bundle on a stand-in for the iPhone. Not a real phone.',journeys:results.length,failed,results},null,1));
 console.log(results.length+' journeys, '+failed+' failed');process.exitCode=failed?1:0;

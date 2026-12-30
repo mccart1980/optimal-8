@@ -17,7 +17,11 @@ jobs:
         with: {node-version: 22, cache: npm}
       - run: npm ci
       - name: Build the iPhone bundle and the web app
-        run: npm run build:native && npx vite build
+        run: |
+          npm run build:native && npx vite build
+          mv dist-native "$RUNNER_TEMP/personal"
+          VITE_FIGHTER_PRODUCT_VARIANT=beta npm run build:native
+          mv dist-native "$RUNNER_TEMP/test-app"
       - name: Build the live web app and TestFlight build 4 to test moving between them
         run: |
           set -euo pipefail
@@ -32,7 +36,7 @@ jobs:
       - name: Run every journey
         run: |
           PLAYWRIGHT_FROM="$RUNNER_TEMP/tools" CHROME="$(command -v google-chrome || true)" node scripts/iphone-bundle-proof.mjs \
-            --native dist-native --web dist --live "$RUNNER_TEMP/live/dist" --previous "$RUNNER_TEMP/build4/dist-native" --out "$RUNNER_TEMP/iphone-proof"
+            --native "$RUNNER_TEMP/personal" --test-app "$RUNNER_TEMP/test-app" --web dist --live "$RUNNER_TEMP/live/dist" --previous "$RUNNER_TEMP/build4/dist-native" --out "$RUNNER_TEMP/iphone-proof"
       - name: Show the result
         if: always()
         run: cat "$RUNNER_TEMP/iphone-proof/iphone-bundle-proof.json"

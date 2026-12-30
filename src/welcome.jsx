@@ -1,3 +1,4 @@
+import {isTestApp} from "./beta-report.js";
 import React, { useRef, useState, useEffect } from "react";
 import {BOXING_DAYS,currentMonday,profileSetup} from "./athlete-setup.js";
 import {AthleteIdentityEditor} from "./athlete-identity-ui.jsx";
@@ -93,6 +94,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
           </div>}
         </div>
 
+        {isTestApp() ? <div data-testid="test-app" style={{ alignSelf: "center", fontSize: 14, fontWeight: 800, letterSpacing: .4, color: "#FFFFFF", background: "#B3202C", borderRadius: 6, padding: "2px 8px", marginBottom: 8 }}>TEST APP · made-up records only</div> : null}
         {step === 0 ? (
           <div key="s0" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", margin: "10px 0 22px" }}>

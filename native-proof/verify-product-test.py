@@ -63,6 +63,11 @@ class TestProducts(unittest.TestCase):
         e={"application-identifier":"TEAM."+target,"com.apple.developer.team-identifier":"TEAM",
            "keychain-access-groups":["TEAM."+target],"com.apple.developer.healthkit":True}
         self.assertEqual(v.check_entitlements(e,target,health=True),"TEAM."+target)
+        # A real distribution profile lists the team wildcard. Accept it there, and never in the app's own signature.
+        real={**e,"keychain-access-groups":["TEAM.*","com.apple.token"]}
+        self.assertEqual(v.check_entitlements(real,target,health=True,profile=True),"TEAM."+target)
+        with self.assertRaises(ValueError): v.check_entitlements(real,target,health=True)
+        with self.assertRaises(ValueError): v.check_entitlements({**e,"keychain-access-groups":["OTHER.*"]},target,health=True,profile=True)
         for key,value in [("application-identifier","TEAM.com.optimalfighter.training"),
                           ("keychain-access-groups",["TEAM."+target,"TEAM.com.optimalfighter.training"]),
                           ("com.apple.security.application-groups",["group.shared"]),

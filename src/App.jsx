@@ -48,7 +48,7 @@ import { NativeAccountPanel } from "./native-account-ui.jsx";
 import {useAdaptiveAthlete,AdaptiveAthleteSetup,AdaptiveAthleteToday,AdaptiveProgressPanel} from "./adaptive-athlete-ui.jsx";
 import {PLAN_CSS} from "./adaptive-look.js";
 import {openHeadHold,HeadHoldPanel} from "./adaptive-head-hold.jsx";
-import {betaName,faultReport} from "./beta-report.js";
+import {betaName,faultReport,isTestApp} from "./beta-report.js";
 import {adaptiveClockSteps,adaptiveTimerPreset} from "./adaptive-timing.js";
 import {verifyLocalCoachLedger} from "./coach-local-activation.js";
 import {adaptiveCalendarDay} from "./adaptive-calendar.js";
@@ -5318,6 +5318,7 @@ export default function App() {
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 20px 12px", paddingLeft: "max(20px, env(safe-area-inset-left))", paddingRight: "max(20px, env(safe-area-inset-right))", display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
           {/* TODAY's line is the date; the programme and the week are in the week card under it, and said here for a screen reader */}
+          {isTestApp() ? <div data-testid="test-app" style={Object.assign({}, bdy, { display: "inline-block", fontSize: 14, fontWeight: 800, letterSpacing: .4, color: "#FFFFFF", background: "#B3202C", borderRadius: 6, padding: "2px 8px", marginBottom: 4 })}>TEST APP · made-up records only</div> : null}
           <div style={Object.assign(cap(), { lineHeight: 1.35, overflowWrap: "anywhere" })}>{tab === "today" ? (isToday || preHome ? longDate(dayIso) : "Looking at another day · " + longDate(shownIso)) : <span data-testid="app-title" aria-label={headerTitle}>{compactHeader}</span>}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
             {tab === "more" && moreSub !== "menu" ? (
