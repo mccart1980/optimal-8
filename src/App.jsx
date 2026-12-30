@@ -2031,7 +2031,7 @@ function GymCard(props) {
       <KeptSets lines={cut} over="Done before it came off" />
       {later && !done ? (
         <div data-testid="card-later" style={{ marginTop: 18, background: C.card, border: "1px solid " + C.line, borderRadius: RAD.m, padding: 14 }}>
-          <div style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, lineHeight: 1.5 })}>{later.on ? "This is on your Evening page for later today. Leave about four hours after the gym, and eat in between." : "You can do this now, or later today. Later is fine if your legs are heavy: leave about four hours, and eat in between."}</div>
+          <div style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, lineHeight: 1.5 })}>{later.on ? "This is on your Evening page for later today. Leave about four hours after the gym, and eat in between." : "You can do this now, or later today if you aren't boxing. Later is fine if your legs are heavy: leave about four hours, and eat in between."}</div>
           <BigBtn on={() => later.set(!later.on)} c={C.ash} s={{ marginTop: 12, width: "100%" }}>{later.on ? "PUT IT BACK IN THE SESSION" : "DO IT LATER TODAY"}</BigBtn>
         </div>) : null}
     </div>);
