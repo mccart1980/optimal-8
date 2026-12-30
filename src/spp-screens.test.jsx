@@ -1470,16 +1470,16 @@ describe("the audit's changes, from Monday 23 November", () => {
   it("Thursday 3 December: the trap bar jump has the bar-speed box and Spleeft's rule; Thursday 19 November has neither. Saturday 5 December: the bench throw's and the landmine push press's, the push press's for the arm the watch is on, and its speed is kept", async () => {
     await at(2026, 12, 3, live());
     let card = pick("Trap Bar Jump");
-    expect(within(card).getByTestId("speed-rule").textContent).toBe("Spleeft on your wrist: read the speed after every rep. A rep 10% slower than the set's fastest ends the set.");
+    expect(within(card).getByTestId("speed-rule").textContent).toMatch(/^Reported motion is diagnostic only/);
     expect(within(card).getByTestId("bar-speed").textContent).toMatch(/Set 1 · mean of its two fastest reps \(m\/s\)$/);
     again();
     await at(2026, 11, 19, live());
     expect(within(pick("Trap Bar Jump")).queryByTestId("bar-speed")).toBe(null);
     again();
     await at(2026, 12, 5, live());
-    expect(within(pick("Bench Throw (Smith)")).getByTestId("speed-rule").textContent).toMatch(/^Spleeft on your wrist: read the speed after every rep\./);
+    expect(within(pick("Bench Throw (Smith)")).getByTestId("speed-rule").textContent).toMatch(/^Reported motion is diagnostic only/);
     card = pick("One-Arm Landmine Push Press");
-    expect(within(card).getByTestId("speed-rule").textContent).toBe("Spleeft reads the arm the watch is on: that side first, the speed read after every rep. A rep 10% slower than the set's fastest ends the set, and the other side does the same reps.");
+    expect(within(card).getByTestId("speed-rule").textContent).toMatch(/^Reported motion is diagnostic only/);
     fireEvent.change(within(card).getByTestId("bar-speed").querySelector("input"), { target: { value: "1.45" } });
     expect(JSON.parse(localStorage.getItem("o8s-log"))["mSw5-sat-s_lmpush"].bs).toBe("1.45");
   });

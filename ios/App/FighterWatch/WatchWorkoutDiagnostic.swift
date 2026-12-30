@@ -14,9 +14,9 @@ protocol WatchDiagnosticMirrorSink: AnyObject {
     func detach()
 }
 
-/// Development only. Owns one explicit workout session for the diagnostic and
-/// discards it rather than saving a workout. No local persistence; standalone
-/// proof has no transport, paired proof may explicitly configure a sink.
+/// Owns one explicit Watch workout session. Diagnostics always discard. An
+/// explicitly opted-in, linked personal workout may save only after completion
+/// on the phone and an exclusive durable export reservation.
 /// The system may collect its own Health measurements while a workout is active.
 @MainActor
 final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
@@ -74,6 +74,31 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
     private var terminalError = false
     private var mirrorSink: WatchDiagnosticMirrorSink?
     private var mirrorStarted = false
+    private var fitnessIdentity:String?
+    private var finishingFitness=false
+    private var fitnessFinalizing=false
+
+    func configureFitness(_ identity:String?) {
+        guard phase.permitsStart, session==nil, attempt==nil else{return}
+        fitnessIdentity=Bundle.main.bundleIdentifier==FighterFitnessExport.watchBundle && FighterFitnessExport.validID(identity) ? identity:nil
+    }
+    /// Only the matching, fresh completed-phone-workout command may invoke this.
+    /// A Watch STOP, timeout, interrupted/failed session or recovery always discards.
+    func finishAuthorizedWorkout(_ identity:String) -> Bool {
+        guard Bundle.main.bundleIdentifier==FighterFitnessExport.watchBundle,
+              fitnessIdentity==identity, FighterFitnessExport.validID(identity),
+              phase == .running, collectionReady, !endRequested, !terminalError,
+              healthStore.authorizationStatus(for:workoutType) == .sharingAuthorized,
+              session?.state == .running else{return false}
+        let directory=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
+             .appendingPathComponent("FighterFitnessExportReservations",isDirectory:true)
+        guard FighterFitnessExport.reserve(identity,in:directory) else {
+            requestEnd(error:true,note:"Fitness export already attempted or private reservation could not be made. No retry.");return false
+        }
+        finishingFitness=true
+        requestEnd(error:false,note:"Completing the user-authorised live Fitness workout.")
+        return true
+    }
 
     /// Must be a separate explicit user choice while idle. A local-only
     /// diagnostic never attaches a transport; this preference is ephemeral.
@@ -92,8 +117,8 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
 
     /// The only user entry that requests any Health authorization. Apple's
     /// workout-session API requires workout share authorization even though
-    /// this proof never calls save() or finishWorkout(). Read HR only; no other
-    /// data types are requested explicitly.
+    /// ordinary diagnostics discard the builder. An authorised full workout may
+    /// finish it. Read HR only; no other data types are requested explicitly.
     func start() {
         guard phase.permitsStart, session == nil, attempt == nil else { return }
         guard HKHealthStore.isHealthDataAvailable(), let heartRateType else {
@@ -129,8 +154,8 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         // HealthKit intentionally does not reveal the user's HR read decision.
         // No reading is ever shown until an actual current sample arrives.
         let config = HKWorkoutConfiguration()
-        config.activityType = .traditionalStrengthTraining
-        config.locationType = .indoor
+        config.activityType = fitnessIdentity != nil ? .other : .traditionalStrengthTraining
+        config.locationType = fitnessIdentity != nil ? .unknown : .indoor
         do {
             let workout = try HKWorkoutSession(healthStore: healthStore, configuration: config)
             let liveBuilder = workout.associatedWorkoutBuilder()
@@ -210,6 +235,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         if phase == .authorizing, session == nil {
             attempt = nil
             gate = nil
+            fitnessIdentity=nil
             phase = .idle
             disableMirror()
             message = "Diagnostic cancelled; no workout started."
@@ -220,7 +246,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
 
     private func requestEnd(error: Bool, note: String) {
         guard let workout = session else { return }
-        if error { terminalError = true }
+        if error { terminalError = true;finishingFitness=false }
         if !endRequested || error { message = note }
         gate?.endSegment()
         runningSince = nil
@@ -243,11 +269,44 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
 
     private func finalizeIfPossible() {
         guard endRequested, sessionEnded, !collectionPending else { return }
+        if fitnessFinalizing { return }
+        if finishingFitness, !terminalError, let id=fitnessIdentity, let live=builder, let token=attempt {
+            fitnessFinalizing=true
+            let endDate=lastStateDate ?? Date()
+            live.addMetadata([HKMetadataKeySyncIdentifier:id,HKMetadataKeySyncVersion:NSNumber(value:1)]) { [weak self] metaOK, metaError in
+                Task { @MainActor in
+                    guard let self,self.attempt==token,self.builder===live else{return}
+                    guard metaOK,metaError==nil,!self.terminalError else {
+                        self.resetAfterEnding(exported:false,exportFailure:true,discard:true);return
+                    }
+                    live.endCollection(withEnd:endDate) { [weak self] ended,error in
+                        Task { @MainActor in
+                            guard let self,self.attempt==token,self.builder===live else{return}
+                            guard ended,error==nil,!self.terminalError,self.healthStore.authorizationStatus(for:self.workoutType) == .sharingAuthorized else {
+                                self.resetAfterEnding(exported:false,exportFailure:true,discard:true);return
+                            }
+                            live.finishWorkout { [weak self] _,error in
+                                Task { @MainActor in
+                                    guard let self,self.attempt==token,self.builder===live else{return}
+                                    // nil,nil means a successful save whose sample may be inaccessible while locked.
+                                    // An ambiguous or failed once-only export is never retried automatically.
+                                    self.resetAfterEnding(exported:error==nil,exportFailure:error != nil,discard:false)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return
+        }
+        resetAfterEnding(exported:false,exportFailure:false,discard:true)
+    }
+    private func resetAfterEnding(exported:Bool,exportFailure:Bool,discard:Bool) {
         disableMirror()
         expiry?.cancel()
         expiry = nil
         builder?.delegate = nil
-        builder?.discardWorkout()
+        if discard {builder?.discardWorkout()}
         session?.delegate = nil
         builder = nil
         session = nil
@@ -259,8 +318,11 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
         lastState = nil
         endRequested = false
         sessionEnded = false
-        phase = terminalError ? .error : .idle
-        if !terminalError { message = "Diagnostic ended and discarded by Fighter. No readings retained." }
+        phase = terminalError || exportFailure ? .error : .idle
+        if exported {message="Fitness workout saved by HealthKit. Check the Workout in Fitness."}
+        else if exportFailure {message="Fitness save not confirmed. No automatic retry; check Fitness before another attempt."}
+        else if !terminalError { message = "Diagnostic ended and discarded by Fighter. No readings retained." }
+        fitnessIdentity=nil;finishingFitness=false;fitnessFinalizing=false
         terminalError = false
     }
 
@@ -284,6 +346,8 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
             runningSince = date
             activateIfReady()
         case .paused:
+            // A pause/remote interruption revokes export eligibility for this session.
+            fitnessIdentity=nil
             guard !endRequested else {
                 if workout.state == .paused { workout.end() }
                 return
@@ -296,7 +360,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
             disableMirror()
             sessionEnded = true
             if !endRequested {
-                terminalError = true
+                terminalError = true;finishingFitness=false
                 message = "Workout ended unexpectedly. Start a new diagnostic when ready."
                 endRequested = true
             }
@@ -366,6 +430,7 @@ final class WatchWorkoutDiagnostic: NSObject, ObservableObject {
                 self.sessionEnded = recovered.state == .ended
                 self.endRequested = false
                 self.terminalError = false
+                self.fitnessIdentity=nil;self.finishingFitness=false
                 recovered.delegate = self
                 self.requestEnd(error: false, note: "Recovered diagnostic will be discarded, not resumed.")
             }

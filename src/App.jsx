@@ -57,10 +57,14 @@ import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
 import { NativeHealthPanel } from "./native-health.jsx";
-import {NativeSensorSettings,NativeSensorProgress,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
+import {NativeSensorSettings,NativeSensorProgress,NativeWorkoutSensors,stopNativeSensorsForWorkout,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
 import {NativeVoiceSettings} from "./native-voice-settings.jsx";
+import {NativeDistancePanel} from "./native-distance-panel.jsx";
+import {distanceTrialBusy,cancelActiveDistanceTrial} from "./native-distance-trial.js";
+import {LiftTempoContext,LiftTempoControls} from "./lift-tempo-ui.jsx";
+import {cancelActiveLiftTempo,liftTempoActive} from "./lift-tempo.js";
 import {workoutSpeechAllowed} from "./sprint-voice-preview.js";
 import { NativePrivacyPanel } from "./native-privacy.jsx";
 import { WorkoutSummary } from "./summary-ui.jsx";
@@ -114,8 +118,8 @@ import {
   FIGHT_DEFAULTS, FITNESS, EMPHASES, campLayout, weeksBetween, SERIES_MAX, SERIES_GAP_DAYS, liveSeason,
 } from "./builder.js";
 import {
-  VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, verdictFor, adjustLoad, asAsked, prevCounts, sourceAdds,
-  phaseOfWeek, stopPct, VEL_BAND, campPhaseOfWeek, ballisticPct, isFast, prevReading,
+  VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, diagnosticVelocityVerdict, captureVelocity, velocitySourceLabel, holdBallisticLoad, latestBallisticHistory, isBallisticLoad, asAsked,
+  phaseOfWeek, stopPct, VEL_BAND, campPhaseOfWeek, ballisticPct,
   speedNote, speedState, profileLifts, profileStatus, BALLISTIC as BALLISTIC_LIFTS,
 } from "./velocity.js";
 import {
@@ -1244,7 +1248,7 @@ function gymCards(blocks, rx, o) {
          names its own card: Sunday's back hold and Jefferson curl */
       const nm = single ? (it.title || name) : cleanName(itn);
       const p = splitPres(v(it.s, rx));
-      const kg = it.mk && it.pct != null ? calc(it.mk, v(it.pct, rx)) : null;
+      const kg = it.mk && it.pct != null ? holdBallisticLoad(it.id, calc(it.mk, v(it.pct, rx)), isBallisticLoad(it.id) ? o.ballisticHistory?.(it.id) : null) : null;
       const bwp = v(it.bwp, rx);
       const rest1 = it.rest != null ? String(v(it.rest, rx) || "") : rest;
       let pres;
@@ -1627,7 +1631,7 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle,
     }, 200);
     return () => clearInterval(id);
   }, [t && t.run, t && t.i, t && t.steps, recover, cueNow, say, cueEnabled, lock]);
-  const start = useCallback((preset) => { if(wipeRef.current)return; const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
+  const start = useCallback((preset) => { if(wipeRef.current)return; cancelActiveDistanceTrial(); cancelActiveLiftTempo(); const st = steps(preset.kind, preset.opt); if (!st.length) return; endRef.current = Date.now() + st[0].s * 1000; beepRef.current = ""; runRef.current += 1;
     setT({ steps: st, i: 0, left: st[0].s, run: true, title: preset.title || "TIMER", next: preset.next || null, restOwner: preset.restOwner || null, restGroup: preset.restGroup || null, kind: preset.kind, done: false, soundTest:!!preset.soundTest }); setOpen(preset.kind !== "rest"); if(sound||preset.soundTest)play(st.length > 1 ? cueFor(null, st[0], BELL_KINDS.indexOf(preset.kind) >= 0) : "tick");
     if (st.length > 1) say(st[0].l,"start-end");else if(preset.kind==="rest"&&!preset.soundTest&&import.meta.env.MODE==="native")say("rest","start-end"); }, [sound, say]);
   const toggle = useCallback(() => { const cur = tRef.current; if (!cur || cur.done) return; if (cur.run) { hush(); setT(Object.assign({}, cur, { run: false })); } else { endRef.current = Date.now() + cur.left * 1000; setT(Object.assign({}, cur, { run: true })); } }, [hush]);
@@ -1659,7 +1663,7 @@ function useTimer(sound,liveClock,spokenCues,spokenVoice,speechLoud,spokenStyle,
   /* the NO SOUND strip touched: the touch has given the sound back (sound.js, wake), so a tick says it's back; a rest already over goes */
   const unmute = useCallback(() => { const cur = tRef.current; muteRef.current = 0; cueNow("tick");
     if (!cur) return; if (cur.done && cur.kind === "rest") { setT(null); setOpen(false); } else setT(Object.assign({}, cur, { mute: false, missed: false })); }, [cueNow]);
-  return { t, open, setOpen, start, toggle, skip, reset, close, cancelRestFor, updateRestNext, unmute, extendRest, beginWipe, finishWipe };
+  return { t, open, setOpen, start, toggle, skip, reset, close, cancelRestFor, updateRestNext, unmute, extendRest, beginWipe, finishWipe, nativeTimerReady };
 }
 
 /* ================================================================
@@ -2335,7 +2339,9 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     /* a set counted in metres says so on its row: "20 m" */
     const unit = sec ? " s" : /^\d+(\.\d+)?\s*m\b/.test(String(so.reps || "")) ? " m" : "";
     const ln = LINE_OF[id] && calis ? curLevel(calis, LINE_OF[id]) : null;
-    const auto = it.mk && it.pct != null ? calc(it.mk, v(it.pct, rx)) : null;
+    const baseAuto = it.mk && it.pct != null ? calc(it.mk, v(it.pct, rx)) : null;
+    const ballisticPrior = live && isBallisticLoad(id) ? latestBallisticHistory(log, id, engDay || "9999-12-31", keyDate) : null;
+    const auto = holdBallisticLoad(id, baseAuto, ballisticPrior);
     /* THE WEIGHT BOX — Strength, Power and Physique: every exercise the
        app doesn't load for you has the weight in one box above its sets,
        last time's sets over it, and the nudge when every set hit the top
@@ -2391,19 +2397,16 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       : targetFor(st && st.profiles, velLift, rx.camp ? campPhaseOfWeek(rx.w) : phaseOfWeek(rx.doc || rx.w), wmLift ? velPct : null, wmLift)) : null;
     /* off the asked weight, only a line of your own read at that weight can judge it: the typical numbers can't */
     const velT = velT0 && !asked && !(wmLift && velT0.own) ? Object.assign({}, velT0, { off: 1 }) : velT0;
-    /* the same lift at its previous session: fast then too, and today's
-       fast reading adds 2.5% — when both of them count (velocity.js) */
+    /* Speed is a diagnostic only until independent physical validation.
+       Never let a global preference reclassify a stored observation. */
     const source = (st && st.velSource) || null;
-    const pct1 = kg1 && wmLift ? kg1 / wmLift * 100 : null;
-    const velAdds = !!(velT && velT.adds && !velT.off && asked && sourceAdds(source) && pct1 != null && Math.abs(pct1 - velT.at) <= 2.5);
-    const prev = velAdds ? prevReading(log, velLift, engDay || "9999-12-31", key(id)) : null;
-    const verdict = velT && !velT.off ? verdictFor(cur.v1, velT.v, velAdds && prevCounts(prev), velAdds,
-      !velT.own ? "fast against the typical speed. That can hold a weight or take some off. It doesn't put any on" : !sourceAdds(source) ? "fast today. A watch or phone reading can hold a weight or take some off. It never puts any on" : undefined) : null;
-    const afterKg = velT && verdict && verdict.pct && auto && !(verdict.kind === "up" && cur.bumped) ? adjustLoad(asked ? auto[0] : Math.min(auto[0], kg1), verdict) : null;
-    const wmNow = it.mk ? workMax(it.mk) : null;
+    const verdict = velT && !velT.off ? diagnosticVelocityVerdict(cur.v1, velT.v) : null;
+    const loggedKg = rows[0]?.ok && num(rows[0].w) != null ? num(rows[0].w) : null;
+    const capture = (old, oldValue, kind) => captureVelocity({ previous: old, existing: oldValue != null && String(oldValue).trim() !== "",
+      source, lift: velLift || id, day: engDay, enteredOn: engDay, kg: loggedKg, kind });
     const defW = (i) => { if (md === "bw") return ""; if (boxLater && i >= Number(cur.w0n)) return w0;
       if (!fighterCard) for (let k = i - 1; k >= 0; k--) if (rows[k] && rows[k].w) return rows[k].w;
-      if (i > 0 && afterKg != null) return String(afterKg); return md === "add" || !auto ? w0 : String(auto[0]); };
+      return md === "add" || !auto ? w0 : String(auto[0]); };
     /* Strength, Power and Physique's sets carry the exercise's name and the day, for NUMBERS */
     const tag = Object.assign((MODE.spp || fighterCard) ? { n: card.n, d: engDay } : {}, rx.comeback ? { cb: 1 } : {}, lightOn ? { ez: 1 } : {});
     const put = (i, p) => { const next = rows.slice(); while (next.length < so.n) next.push({}); next[i] = Object.assign({}, next[i], p); setE(id, Object.assign({}, cur, { sets: next }, tag)); };
@@ -2413,7 +2416,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       setE(id,Object.assign({},cur,{sets:next},tag)); };
     const restLabelFor=i=>i==null||i<0?"Exercise complete":"Next: Set "+(i+1)+" of "+so.n+" · "+label(i);
     const restOwnerFor = i => dkey + "|" + card.key + "|" + id + "|" + i;
-    const tap = (i) => { const r = rows[i] || {};
+    const tap = (i) => { cancelActiveLiftTempo(); const r = rows[i] || {};
       if (r.ok) { put(i, { ok: false }); if(fighterCard)cancelRestFor?.(restOwnerFor(i)); return; }
       const d = { ok: true, r: r.r != null && r.r !== "" ? r.r : repNum, ...(fighterCard ? { loggedAt: Date.now() } : {}) };
       if (md !== "bw") { d.w = r.w != null && r.w !== "" ? rowW(r) : defW(i); if (dayLoad < 1 || r.ws != null) d.ws = typedAt.ws; }
@@ -2463,11 +2466,15 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       <div data-testid="bar-speed" style={{ background: C.raise, border: "1.5px solid " + (verdict ? vcol : "transparent"), borderRadius: RAD.m, padding: "14px 14px 16px" }}>
         {/* Spleeft tells one rep from the next by the stop between them: the
            bar held still at the top, not racked */}
-        {velT ? <div data-testid="lockout-line" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45 })}>Spleeft: hold the lockout until it beeps, then the next rep. No need to rack the bar between reps.</div> : null}
+        {velT ? <div data-testid="lockout-line" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45 })}>If your external reference device asks you to hold lockout, follow its instructions while safe. Wrist motion is diagnostic only.</div> : null}
         {/* the fast lifts' rule, where the number is read: a speed after every rep, a 10% drop ends the set */}
-        {!velT && v(b.spd, rx) && b.spdLine ? <div data-testid="speed-rule" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45 })}>{b.spdLine}</div> : null}
+        {!velT && v(b.spd, rx) && b.spdLine ? <div data-testid="speed-rule" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45 })}>Reported motion is diagnostic only. Follow the prescribed rep ceiling and stop if technique or speed quality deteriorates; do not rely on an unvalidated wrist threshold.</div> : null}
         <Input label={"Set 1 · mean of its two fastest reps (m/s)" + (velT ? " · target " + velT.v : "")} v={velT ? cur.v1 : cur.bs}
-          on={(val) => setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay, vk: kg1, vs: source, vc: velAdds ? 1 : 0 } : { bs: val }))} ph="m/s" />
+          on={(val) => {
+            const meta = capture(velT ? cur.vMeta : cur.bsMeta, velT ? cur.v1 : cur.bs, "mean-of-two-fastest-reps");
+            setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay, vk: meta.actualKg, vs: meta.source, vc: 0, vMeta: meta } : { bs: val, bsMeta: meta }));
+          }} ph="m/s" />
+        <div data-testid="velocity-diagnostic" style={{color:C.ash,fontSize:T3,marginTop:6}}>Reported reading only · not validated bar speed. No automatic weight changes. Recorded source: {velocitySourceLabel((velT ? cur.vMeta : cur.bsMeta)?.source)}.</div>
         {/* a speed typed without its point is read as hundredths; one that can't be a bar speed is refused, here, as it's typed */}
         {speedNote(velT ? cur.v1 : cur.bs) ? <div data-testid="speed-note" style={Object.assign({}, mno, { fontSize: T3, lineHeight: 1.4, marginTop: 6, color: speedState(velT ? cur.v1 : cur.bs) === "bad" ? C.bad : C.ash })}>{speedNote(velT ? cur.v1 : cur.bs)}</div> : null}
         {/* set 1 at another weight than the one asked for, with nothing to read it against */}
@@ -2475,11 +2482,9 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {velT && velT.far ? <div data-testid="profile-far" style={Object.assign({}, bdy, { fontSize: T3, lineHeight: 1.45, marginTop: 8, color: C.ash })}>Your profile was measured from {velT.far[0]}% to {velT.far[1]}%, too far from this weight to use. The target is the typical one.</div> : null}
         {/* a profile that can't be used says so: the target above is the typical one */}
         {velT && velT.bad ? <div data-testid="profile-bad" style={Object.assign({}, bdy, { fontSize: T3, lineHeight: 1.45, marginTop: 8, color: C.bad })}>Your profile for this lift can't be used: {velT.bad}. The target is the typical one. Put it right in MORE → Settings → The profile.</div> : null}
-        {verdict ? <div data-testid="bar-verdict" style={Object.assign({}, dsp, { fontSize: T2, fontWeight: 800, letterSpacing: .4, marginTop: 12, color: vcol })}>{verdict.line}{afterKg != null ? " · " + afterKg + " KG" : ""}</div> : null}
+        {verdict ? <div data-testid="bar-verdict" style={Object.assign({}, dsp, { fontSize: T2, fontWeight: 800, letterSpacing: .4, marginTop: 12, color: vcol })}>{verdict.line}</div> : null}
         {verdict ? <div style={Object.assign({}, mno, { fontSize: T3, color: C.ash, marginTop: 4, lineHeight: 1.4 })}>{verdict.why}</div> : null}
-        {verdict && verdict.kind === "up" && it.mk && wmNow ? (cur.bumped
-          ? <div style={Object.assign({}, mno, { fontSize: T3, color: C.moss, marginTop: 8 })}>WORKING MAX UP 2.5% · {cur.bumped} KG</div>
-          : <BigBtn on={() => { const kg = r25(wmNow * 1.025); onSetMax(it.mk, kg, "bar speed fast two sessions running · " + macro + week); setE(id, Object.assign({}, cur, { bumped: kg })); }} c={C.moss} s={{ marginTop: 10 }}>ADD 2.5% FROM NOW ON · {r25(wmNow * 1.025)} KG</BigBtn>) : null}
+
       </div>) : null;
     /* (brief 62) a set's weight typed far from today's — or, with nothing
        set for today, from last time's — is asked about under its row */
@@ -2539,7 +2544,9 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
                 : "Set " + nudge.set + " hit the top of the range. More than two left in you? Add the smallest step. Change the weight above, and the sets still to do take it."}</div> : null}
           </div></details>) : null}
         {boxOn ? null : lightNote}
+        {live && isBallisticLoad(id) ? <div data-testid="ballistic-load-ceiling" style={{color:C.chalk,fontSize:T3,marginTop:8}}>The planned ballistic load is a ceiling, not a target to increase to. {ballisticPrior && auto?.length ? "Last logged working load held at " + auto.join("–") + " kg or less; use a lower comfortable load if needed." : "Use your last comfortable load or lighter; do not increase based on diagnostic speed."} </div> : null}
         {bestLine && !fighterCard ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
+        {it.k==="wr"&&!sec&&unit!==" m"&&nextI>=0&&slot&&live&&["G","Y"].includes(ready)&&!card.stopped?<LiftTempoControls key={dkey+"|"+id+"|"+nextI} allowed reps={so.reps} prescription={v(it.s,rx)} cue={v(it.cue,rx)} unilateral={/each (?:side|leg|arm)|\/side/i.test(String(v(it.s,rx)||"")+" "+String(so.reps||""))}/>:null}
         <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={fighterCard?null:adjust} editRow={fighterCard?editRow:null} bulkEdit={fighterCard&&nextI>=0?putPending:null} bulkWeight={md!=="bw"} bulkUnit={sec?"Seconds":unit===" m"?"Metres":"Reps"} nextPending={nextI} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
         {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
           {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={()=>startRest(restLabelFor(nextI))} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 118px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> START REST · {mmss(restSecs)}</button>:null}
@@ -2929,7 +2936,7 @@ function Today(props) {
         </div>) });
   } else {
     /* the day's cards, with what's already been done left as it was done */
-    const made = cardsForDay({ week, day, src: srcDay, ready: effReady, log, dk, dl, opts: (r, rx1) => ({ calc: calcFor(r, rx1), calis, taper, jointFlag: jointFlagFor(log, macro, week), bw }) });
+    const made = cardsForDay({ week, day, src: srcDay, ready: effReady, log, dk, dl, opts: (r, rx1) => ({ calc: calcFor(r, rx1), calis, taper, jointFlag: jointFlagFor(log, macro, week), bw, ballisticHistory: isToday ? (id) => latestBallisticHistory(log, id, shownIso, keyDate) : null }) });
     cards = made.cards; cardState = made.state;
     /* the answer a card was ticked under is kept beside its tick, so a colour that changes later never rewrites it */
     const tickAt = (c, val) => { const at = Object.assign({}, (log[cardsKey] || {}).at); if (val) at[c.key] = made.state; else delete at[c.key]; return rx.guardOn && Object.keys(at).length ? { at } : {}; };
@@ -3272,7 +3279,7 @@ function Today(props) {
       if (est && num(maxes[mk]) !== est) onSetMax(mk, est, "top triple × 1.08 · " + macro + week, (MODE.prep || MODE.spp) && rx.testWeek ? ["cw_" + mk] : []); }
     cur.mark(true); onward();
     /* (brief 89) the session's last card: its button says END WORKOUT, and the summary opens */
-    if (endHere) endWorkout(); else buzz(30); };
+    if (endHere) endWorkout(true); else buzz(30); };
   /* (brief 62) BACK: to the page you're working through — the movement,
      the gym — not the card before; the card before is on the page */
   const back = () => { if (cur) { toPageOf(cur); buzz(20); } };
@@ -3322,11 +3329,27 @@ function Today(props) {
   /* (brief 89) END WORKOUT: the time it was pressed kept in the log, and the summary opened. It's
      pressed on the GYM page, or on the session's last card, whose button it is once that card is done */
   const endKey = dk + "-wkend", ended = log[endKey] || null;
+  const fixedSensorWorkoutId="fixed:"+shownIso+":"+dk;
+  const fixedStart=log[actualStartKey];
+  const fixedSensorStarted=!!(fixedStart?.ts && fixedStart.d===shownIso && !fixedStart?.manual && Date.now()>=fixedStart.ts && Date.now()-fixedStart.ts<14_400_000 && !checkOpen && !ill && !rx.hold);
+  // Historical days, imported records and readiness holds can never start or export a capture.
+  const fixedSensorPhase=ended?"completed":fixedSensorStarted?"started":"unstarted";
+  useEffect(()=>{if(isToday&&(ill||rx.hold)&&log[actualStartKey]?.ts)stopNativeSensorsForWorkout(fixedSensorWorkoutId).catch(()=>{});},[isToday,ill,rx.hold,fixedSensorStarted,fixedSensorWorkoutId]);
   const sessionAwake=!!(fighterLook&&isToday&&page==="GYM"&&!ended&&sessList.length>0&&sessDone<sessNeed.length&&(focus||sessDone>0||gymCheckOpen));
   useEffect(()=>{holdScreen("gym-session",sessionAwake);return()=>holdScreen("gym-session",false)},[sessionAwake]);
-  const endWorkout = () => { const t = new Date(), at = hhmm(t.getHours() * 60 + t.getMinutes());
+  const endWorkout = (completed=false) => { const t = new Date(), at = hhmm(t.getHours() * 60 + t.getMinutes());
     /* after this tap's own writes are in: the card just ticked may have written the log too */
-    setTimeout(() => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now(), ...(fighterLook?{workload:{plan:workloadPlan(sessPlan.map(x=>x.gym),rx,n,dk).map(({done,...x})=>x),cards:sessNeed.filter(x=>x.gym).map(x=>({key:x.gym.key,L:x.gym.L}))}}:{}) }; setLog(n); }, 0);
+    setTimeout(async () => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now(), ...(fighterLook?{workload:{plan:workloadPlan(sessPlan.map(x=>x.gym),rx,n,dk).map(({done,...x})=>x),cards:sessNeed.filter(x=>x.gym).map(x=>({key:x.gym.key,L:x.gym.L}))}}:{}) };
+      const saved=await setLog(n);
+      if(isToday&&nativeSensorsAvailable()) {
+        // The completion command follows a successful local workout-record save.
+        // An early END ANYWAY, failed write, illness or hold can only discard.
+        try {
+          const result=await stopNativeSensorsForWorkout(fixedSensorWorkoutId,{completed:completed===true&&saved===true&&fixedSensorStarted});
+          if(!result.stopped)toast("Check the pending sensor capture in Settings.","bad");
+        } catch {toast("Check the pending sensor capture in Settings.","bad");}
+      }
+    }, 0);
     if (stopTimer) stopTimer(); setEndAsk(false); setSumOpen(true); buzz([30, 40, 60]); };
   const endHere = isToday && !ended && !noSess && !!cur && !cur.done && !lookOnly && sessList.indexOf(cur) >= 0 && sessNeed.every((x) => x === cur || x.done);
   const sessLeft = sessNeed.filter((x) => !x.done).length;
@@ -3379,10 +3402,10 @@ function Today(props) {
           <div style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.chalk, lineHeight: 1.45 })}>{sessLeft + (sessLeft === 1 ? " exercise isn't" : " exercises aren't") + " ticked. End the workout anyway?"}</div>
           <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
             <BigBtn on={() => { setEndAsk(false); buzz(20); }} c={C.ash} s={{ flex: 1 }}>KEEP GOING</BigBtn>
-            <BigBtn on={endWorkout} c={C.warn} fill main s={{ flex: 1 }}>END ANYWAY</BigBtn>
+            <BigBtn on={()=>endWorkout(false)} c={C.warn} fill main s={{ flex: 1 }}>END ANYWAY</BigBtn>
           </div>
         </div>)
-        : <BigBtn on={() => { if (sessLeft) { setEndAsk(true); buzz(20); } else endWorkout(); }} c={C.accent} fill main label="End the workout and see its summary">END WORKOUT</BigBtn>}
+        : <BigBtn on={() => { if (sessLeft) { setEndAsk(true); buzz(20); } else endWorkout(true); }} c={C.accent} fill main label="End the workout and see its summary">END WORKOUT</BigBtn>}
     </div>)
     : ended || sessDone ? (
       <div data-testid="end-row" style={{ margin: "4px 0 16px" }}>
@@ -3450,8 +3473,8 @@ function Today(props) {
       if (c.was || c.stopped) return;
       const one = (sc, j) => { const item = sc.item; if (!item || item.k !== "wr") return null;
         const id = item.id, md = setMode(id), so = setsOf(sc, rx); if (!so) return null;
-        const auto = item.mk && item.pct != null ? calc(item.mk, v(item.pct, rx)) : null;
         const last = lastSets(log, id, shownIso, md);
+        const auto = item.mk && item.pct != null ? holdBallisticLoad(id, calc(item.mk, v(item.pct, rx)), isToday ? latestBallisticHistory(log, id, shownIso, keyDate) : null) : null;
         if (!auto && !last) return null;
         const top = last && last.sets.length ? Math.max(...last.sets.map((x) => Number(x.w) || 0)) : 0;
         const kg = auto ? auto.join("–") + " kg" : md === "bw" || !top ? "" : (md === "add" ? "+" : "") + (rx.comeback && !last.cb ? r25(top * 0.9) : (yellow || effReady === "R") && rx.guardOn && !last.cb ? easedKg(top, 0.93, stepOf(sc), md === "add" ? bw : 0) : top) + " kg";
@@ -3515,6 +3538,10 @@ function Today(props) {
           {isToday && page === "GYM" && !gymCheckOpen && !ended && !ill && effReady !== "R" && shorter ? <ShorterDay plan={shorter} on={!!rx.short}
             set={(v1) => { const n = Object.assign({}, log); if (v1) n[dk + "-short"] = { on: 1 }; else delete n[dk + "-short"]; setLog(n); buzz(20); }} /> : null}
 
+          {nativeSensorsAvailable()&&isToday&&page==="GYM"&&!noSess&&!ill&&!rx.hold&&!gymCheckOpen&&!checkOpen?<Card s={{marginBottom:12,padding:14}}>
+            {!fixedSensorStarted&&!ended?<Btn s={{width:"100%",marginBottom:8}} on={markSessionStart}>START WORKOUT MONITORING</Btn>:null}
+            <NativeWorkoutSensors workoutId={fixedSensorWorkoutId} workoutPhase={fixedSensorPhase}/>
+          </Card>:null}
           {fighterLook&&!gymCheckOpen&&!noSess?<div data-testid="gym-quick-links" style={{display:"grid",gridTemplateColumns:worked.main.length?"repeat(2,minmax(0,1fr))":"1fr",gap:8,marginBottom:12}}>
             {worked.main.length?<button data-testid="gym-muscles-link" onClick={()=>{const target=document.querySelector('[data-testid="gym-muscles-anchor"]');target?.focus?.({preventScroll:true});target?.scrollIntoView?.({block:"start"});}} style={{...dsp,background:C.card,border:"1px solid "+C.line,color:C.chalk,minHeight:52,borderRadius:RAD.m,display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"8px",fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}><Icon n="body" size={20} c={C.accent}/>Muscles worked</button>:null}
             <button data-testid="gym-memo-link" onClick={()=>{const target=document.querySelector('[data-testid="gym-memo-anchor"]');target?.scrollIntoView?.({block:"start"});target?.querySelector("textarea")?.focus?.({preventScroll:true});}} style={{...dsp,background:C.card,border:"1px solid "+C.line,color:C.chalk,minHeight:52,borderRadius:RAD.m,display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"8px",fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}><Icon n="book" size={20} c={C.accent}/>Gym memo{note?.trim()?<span aria-label="Memo saved" style={{color:C.good}}>✓</span>:null}</button>
@@ -4491,7 +4518,8 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         </SetCard>
 
         {import.meta.env.MODE==="native" && category==="voice"?<SetCard id="voice" title="Coaching voice">
-          <Toggle on={st.spokenCues===true} set={()=>upd({spokenCues:st.spokenCues!==true})} n="Spoken instructions" s="Turn all workout speech on or off independently of the boxing sounds."/><Toggle on={st.spokenStartFinish!==false} set={()=>upd({spokenStartFinish:st.spokenStartFinish===false})} n="Start and finish prompts" s="Say workout clock starts, rests and finishes when spoken instructions are on."/><Toggle on={st.spokenPhaseCalls!==false} set={()=>upd({spokenPhaseCalls:st.spokenPhaseCalls===false})} n="Round and phase calls" s="Say transitions in multi-part timers when spoken instructions are on. The tempo and distance previews do not drive actual workouts yet."/>
+          <Toggle on={st.spokenCues===true} set={()=>upd({spokenCues:st.spokenCues!==true})} n="Spoken instructions" s="Turn all workout speech on or off independently of the boxing sounds."/><Toggle on={st.spokenStartFinish!==false} set={()=>upd({spokenStartFinish:st.spokenStartFinish===false})} n="Start and finish prompts" s="Say workout clock starts, rests and finishes when spoken instructions are on."/><Toggle on={st.spokenPhaseCalls!==false} set={()=>upd({spokenPhaseCalls:st.spokenPhaseCalls===false})} n="Round and phase calls" s="Say transitions in multi-part timers when spoken instructions are on. Distance previews do not measure live movement."/>
+          <Toggle on={st.spokenLiftTempo===true} set={()=>upd({spokenLiftTempo:st.spokenLiftTempo!==true})} n="Live lift tempo coaching" s="Optional foreground-only voice guide on prescribed timed lifts. Spoken instructions must also be on. Untimed phases wait for your safe confirmation. Never detects reps or logs training."/>
           <NativeVoiceSettings st={st} upd={upd} blocked={voicePreviewBlocked}/>
         </SetCard>:null}
 
@@ -4517,6 +4545,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <MeasurementChoices value={measurementMode(st)} onChange={measurementMode=>upd({measurementMode})}/>
         <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
         {import.meta.env.MODE==="native" && category==="measure" ? nativeSensorsAvailable()?<NativeSensorSettings/>:appleMeasurements(st)?<NativeHealthPanel/>:null : null}
+        {nativeSensorsAvailable() && category==="measure" ? <NativeDistancePanel st={st} blocked={voicePreviewBlocked}/> : null}
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="range"} id="range" title="Range and Move">
@@ -4833,7 +4862,7 @@ export default function App() {
   /* a newer copy of the app waits while a clock is running: a reload would lose it */
   const busyRef = useRef(false);
   busyRef.current = !!((T.t && !T.t.done) || (K.t && !K.t.done));
-  useEffect(() => { whileBusy(() => busyRef.current); return () => whileBusy(null); }, []);
+  useEffect(() => { whileBusy(() => busyRef.current||liftTempoActive()); return () => whileBusy(null); }, []);
   const setImDay = mk(setImDayRaw, IM_KEYS.day), setImSit = mk(setImSitRaw, IM_KEYS.sit);
   const setImHard = mk(setImHardRaw, IM_KEYS.hard), setImWk = mk(setImWkRaw, IM_KEYS.wk);
 
@@ -5599,6 +5628,7 @@ export default function App() {
   const tabFont = (size) => { const w = typeof window === "undefined" ? 0 : window.innerWidth; return w ? Math.max(14 / zoom, Math.min(size, (w / zoom / 5 - 4) / 4.4)) : size; };
 
   return (
+    <LiftTempoContext.Provider value={{enabled:import.meta.env.MODE==="native"&&st.spokenCues===true&&st.spokenLiftTempo===true,blocked:!T.nativeTimerReady||!!(T.t&&!T.t.done)||!!(K.t&&!K.t.done)||distanceTrialBusy(),voice:st.spokenVoice,style:st.spokenStyle,loud:st.soundMode==="loud"}}>
     <div className="o8-root" style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
       <style>{FONTS + ACT_CSS + (adaptiveFlag ? PLAN_CSS : "")}</style>
       <span ref={probeRef} className="o8-probe" aria-hidden="true">A</span>
@@ -5783,7 +5813,7 @@ export default function App() {
                   {adaptiveLedger?<AdaptiveAthleteSetup ledger={adaptiveLedger} athlete={st.athleteProfile} physiqueGoal={st.physiqueGoal} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!planHeadHold} holds={planHolds} onProfile={()=>openMorePage("profile")} busy={adaptiveState.busy} onCommit={async next=>{await adaptiveState.commit(next);if(st.programmeView==="previous")setSt({...st,programmeView:"new"});setTab("today");setDayPageRaw(null);setSelDay(null);}}/>:<Note>{adaptiveState.error||"Loading your records…"}</Note>}</div>:null}
                 {moreSub === "profile" && import.meta.env.MODE==="native" ? <AthleteIdentityEditor value={st.athleteProfile} onSave={athleteProfile=>setSt({...st,athleteProfile})}/> : null}
                 {moreSub === "physique" && import.meta.env.MODE==="native" ? <><PhysiqueGoalEditor athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>setSt({...st,physiqueGoal:goal})}/>{adaptiveFlag?<NutritionGuidanceEditor age={st.athleteProfile?.age} today={dayIso} blocked={!!st.season?.booked||!!wDay(dayIso)||!!planHeadHold}/>:null}<PhysiqueAccessoryChoices key={JSON.stringify(st.physiqueGoal?.focus||[])} history={st.physiqueAccessoryHistory} goal={st.physiqueGoal} today={dayIso} adult={adultForGoal(st.athleteProfile)} onSave={physiqueAccessoryHistory=>setSt({...st,physiqueAccessoryHistory})}/></> : null}
-                {moreSub === "settings" ? <Settings newPlanOn={adaptiveActive} canReplace={()=>!busyRef.current} voicePreviewBlocked={!!T.t&&!T.t.done} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
+                {moreSub === "settings" ? <Settings newPlanOn={adaptiveActive} canReplace={()=>!busyRef.current} voicePreviewBlocked={!!(T.t&&!T.t.done)||!!(K.t&&!K.t.done)||liftTempoActive()} openRestClock={openRestClock} st={st} setSt={setSt} current={current} L={L} exportData={exportData} importData={importData} backUp={backUp} backedAt={backedAt} rangeWeek={rangeWeek} calis={calis} setCalis={setCalis} replan={replan}
                     morning={morning} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText}
                     season={season} openProfile={(id) => setTool({ kind: "profile", lifts: [{ id }] })} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} wt={wt}
                     comeback={{ on: cbOn, can: !!curRow && (curRow.program === "spp" || (curRow.program === "camp" && curRow.id !== "FW")), start: startComeback, end: endComeback }} /> : null}
@@ -5800,5 +5830,5 @@ export default function App() {
         </div>
       </nav>
       <Toasts /><SaveWarning />
-    </div>);
+    </div></LiftTempoContext.Provider>);
 }

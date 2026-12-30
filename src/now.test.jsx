@@ -257,12 +257,12 @@ describe("the safety corrections, on the cards", () => {
     expect(within(document.querySelector('[data-page="GYM"]')).getByText("2 × 2 · 147.5 kg · Rest 2:30")).toBeInTheDocument();
   });
 
-  it("the velocity rule: the mean of the two fastest reps; 5% off on one slow reading; 2.5% on only after two fast sessions running", async () => {
+  it("the reported velocity stays diagnostic, whether slow or fast", async () => {
     await mount(WED);
     pick("Trap Bar Deadlift");
     const speed = () => screen.getByLabelText(/^Set 1 · mean of its two fastest reps \(m\/s\) · target 0\.65$/);
     fireEvent.change(speed(), { target: { value: "0.55" } });
-    expect(screen.getByTestId("bar-verdict").textContent).toBe("TAKE 5% OFF · 120 KG");
+    expect(screen.getByTestId("bar-verdict").textContent).toBe("STAY");
     fireEvent.change(speed(), { target: { value: "0.75" } });
     expect(screen.getByTestId("bar-verdict").textContent).toBe("STAY");
     expect(screen.queryByRole("button", { name: /ADD 2\.5% FROM NOW ON/ })).not.toBeInTheDocument();
@@ -275,15 +275,15 @@ describe("the safety corrections, on the cards", () => {
     fireEvent.change(screen.getByLabelText(/mean of its two fastest reps/), { target: { value: "0.75" } });
     expect(screen.getByTestId("bar-verdict").textContent).toBe("STAY"); expect(screen.queryByRole("button", { name: /ADD 2\.5% FROM NOW ON/ })).not.toBeInTheDocument();
   });
-  it("a sensor on the bar: adds 2.5% when the same lift was fast at its previous session too", async () => {
+  it("an unvalidated bar sensor never adds weight even after a fast prior session", async () => {
     localStorage.setItem("o8s-log", JSON.stringify({ "mPw1-mon-x": { v1: "0.80", vt: 0.65, vl: "tbdl", vd: "2026-01-05", vs: "bar", vc: 1 } }));
     /* on your own line only, at this weight, from a profile drawn on one day */
     await mount(WED, { velSource: "bar", profiles: LINE });
     pick("Trap Bar Deadlift");
     fireEvent.change(screen.getByLabelText(/mean of its two fastest reps/), { target: { value: "0.75" } });
-    expect(screen.getByTestId("bar-verdict").textContent).toBe("ADD 2.5% · 127.5 KG");
-    fireEvent.click(screen.getByRole("button", { name: "ADD 2.5% FROM NOW ON · 185 KG" }));
-    expect(settingsKey().tbdl).toBe(185);
+    expect(screen.getByTestId("bar-verdict").textContent).toBe("STAY");
+    expect(screen.queryByRole("button", { name: /ADD 2\.5% FROM NOW ON/ })).not.toBeInTheDocument();
+    expect(settingsKey().tbdl).toBe(180);
   });
   it("against the typical speeds, twice fast is still a hold: they're other people's numbers", async () => {
     localStorage.setItem("o8s-log", JSON.stringify({ "mPw1-mon-x": { v1: "0.80", vt: 0.65, vl: "tbdl", vd: "2026-01-05" } }));

@@ -13,6 +13,20 @@ describe('Watch panel entry',()=>{
  rerender(<WatchHeartRatePanel workoutId="w" workoutPhase="started" bridge={bridge} storage={storage}/>);
  fireEvent.click(await screen.findByText('START WATCH CAPTURE'));await waitFor(()=>expect(bridge.beginSession).toHaveBeenCalledWith(expect.objectContaining({mode:'heart-rate',workoutId:'w'})));
  });
+ it('requires separate per-workout consent on personal; diagnostic settings and beta never offer export',async()=>{
+  const personal=fake(); personal.set({...available,fitnessAvailable:true});
+  const {rerender}=render(<WatchHeartRatePanel bridge={personal} storage={storage}/>);
+  await screen.findByText('Watch companion reachable');expect(screen.queryByLabelText(/Save this completed live Watch workout/)).toBeNull();
+  rerender(<WatchHeartRatePanel workoutId="w" workoutPhase="started" bridge={personal} storage={storage}/>);
+  const opt=await screen.findByLabelText(/Save this completed live Watch workout/);
+  expect(opt.checked).toBe(false);fireEvent.click(opt);
+  fireEvent.click(await screen.findByText('START WATCH CAPTURE'));
+  await waitFor(()=>expect(personal.beginSession).toHaveBeenCalledWith(expect.objectContaining({workoutId:'w',fitnessOptIn:true})));
+  cleanup();
+  const beta=fake(); beta.set({...available,fitnessAvailable:false});
+  render(<WatchHeartRatePanel workoutId="b" workoutPhase="started" bridge={beta} storage={storage}/>);
+  await screen.findByText('Watch companion reachable');expect(screen.queryByLabelText(/Save this completed live Watch workout/)).toBeNull();
+ });
  it('wrist-only mode starts no HR stream and labels estimate',async()=>{
  const bridge=fake();render(<WatchWristMotionPanel bridge={bridge} storage={storage}/>);await screen.findByText(/not bar speed/);
  fireEvent.click(await screen.findByText('START WRIST DIAGNOSTIC'));await waitFor(()=>expect(bridge.beginSession).toHaveBeenCalledWith({mode:'wrist-motion'}));

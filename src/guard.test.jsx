@@ -154,7 +154,7 @@ describe("bar speeds decide only what they can", () => {
   });
   it("a jump or throw picks its load only from a whole, same-day set of speeds fast enough to be one", () => {
     const good = { 10: "1.75", 20: "1.60", 30: "1.40", 40: "1.05" }, P = (o, d = "2027-01-28") => ({ tbjump: { points: pts(o, d) } });
-    expect([ballisticFault(P(good).tbjump, "tbjump"), ballisticPct(P(good), "tbjump", "bar")]).toEqual(["", 30]);
+    expect([ballisticFault(P(good).tbjump, "tbjump"), ballisticPct(P(good), "tbjump", "bar")]).toEqual(["", 20]);
     /* no date on them: nobody can say they're from one day */
     expect(ballisticFault(P(good, null).tbjump, "tbjump")).toMatch(/no date/);
     [[{ 10: "1.75", 20: "1.60" }, /needs a speed at every load/], [{ ...good, 10: "0.90", 20: "0.84", 30: "0.80", 40: "0.76" }, /too slow for a jump/], [{ ...good, 10: "1.10" }, /slower than a heavier/]]
@@ -280,7 +280,7 @@ describe("what a bar speed may do", () => {
     expect(profileFault(p.squat)).toMatch(/different days/);
   });
   it("a line needs three speeds from one day that sit close to it, and is read no further than five points past them", () => {
-    expect(targetFor(P(line, D, { work: 100 }), "squat", "intens", 80, 100)).toMatchObject({ own: true, adds: true });
+    expect(targetFor(P(line, D, { work: 100 }), "squat", "intens", 80, 100)).toMatchObject({ own: true, adds: false });
     expect(targetFor(P(line, D, { work: 100 }), "squat", "top", 90, 100)).toMatchObject({ own: true, adds: false });
     expect(targetFor(P(line, D, { work: 100 }), "squat", "top", 92.5, 100)).toMatchObject({ own: false, adds: false, far: [50, 85] });
     expect(targetFor(P({ 50: 0.9, 60: 0.89, 70: 0.7, 80: 0.72, 85: 0.4 }, D, { work: 100 }), "squat", "intens", 80, 100)).toMatchObject({ own: false });
@@ -297,18 +297,18 @@ describe("what a bar speed may do", () => {
   it("the reading before counts only if it says so: a sensor on the bar, at the weight asked for, on your own line", () => {
     const e = { v1: "0.80", vt: 0.7, vl: "squat", vd: "2027-02-01" };
     expect([prevCounts(e), prevCounts({ ...e, vc: 1 }), prevCounts({ ...e, vc: 1, vs: "app" }), prevCounts({ ...e, vs: "bar" }), prevCounts({ ...e, vc: 1, vs: "bar" }), prevCounts({ ...e, vc: 1, vs: "bar", v1: "0.71" }), prevCounts({ ...e, vc: 1, vs: "bar", v1: "9" }), prevCounts(null)])
-      .toEqual([false, false, false, false, true, false, false, false]);
+      .toEqual([false, false, false, false, false, false, false, false]);
     expect(verdictFor("0.80", 0.6, true, false).kind).toBe("fast"); expect(verdictFor("0.80", 0.6, true).pct).toBe(0);
   });
   it("the set has to be at the weight that was asked for", () => {
     expect([asAsked(100, [100]), asAsked(102.5, [100]), asAsked(105, [100]), asAsked(90, [100]), asAsked(95, [90, 100]), asAsked(null, [100]), asAsked(100, null)]).toEqual([true, true, false, false, true, false, false]);
   });
-  it("a jump or throw reads its four loads and no others, and a watch's best never puts the load up", () => {
+  it("a jump or throw reads four loads only; no unvalidated measurement changes the planned load", () => {
     const good = { 10: 1.75, 20: 1.6, 30: 1.4, 40: 1.05 }, p = (o, d = D) => ({ tbjump: { points: pts(o, d) } });
-    expect([ballisticPct(p(good), "tbjump"), ballisticPct(p(good), "tbjump", "app"), ballisticPct(p(good), "tbjump", "bar")]).toEqual([20, 20, 30]);
+    expect([ballisticPct(p(good), "tbjump"), ballisticPct(p(good), "tbjump", "app"), ballisticPct(p(good), "tbjump", "bar")]).toEqual([20, 20, 20]);
     const extra = p(good); extra.tbjump.points.push({ load: 90, speed: "1.2" });
     expect(ballisticFault(extra.tbjump, "tbjump")).toMatch(/isn't one of the four \(90%\)/); expect([peakPower(extra, "tbjump", 100), ballisticPct(extra, "tbjump", "bar")]).toEqual([null, 20]);
-    const low = p({ 10: 2.6 > 2.5 ? 2.4 : 2.6, 20: 1.15, 30: 0.7, 40: 0.5 }); expect(ballisticPct(low, "tbjump", "app")).toBe(10);
+    const low = p({ 10: 2.6 > 2.5 ? 2.4 : 2.6, 20: 1.15, 30: 0.7, 40: 0.5 }); expect(ballisticPct(low, "tbjump", "app")).toBe(20);
   });
 });
 

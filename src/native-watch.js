@@ -3,10 +3,10 @@ import {getSensorDiaryGeneration,saveWorkoutReading,saveWristTrialReading} from 
 const defaultBridge=()=>registerPlugin('FighterWatch');
 export const WATCH_MODES=['heart-rate','wrist-motion'];
 export const STOPPED_WORKOUT_PHASES=['completed','cancelled','ended','closed','stopped'];
-export async function stopWatchWorkoutForRecord(workoutId,bridge=defaultBridge()){
+export async function stopWatchWorkoutForRecord(workoutId,bridge=defaultBridge(),completed=false){
  if(typeof workoutId!=='string'||!workoutId)return;
  const s=await bridge.status();
- if(s.capture?.active&&s.capture.workoutId===workoutId)return bridge.stopSession({sessionId:s.capture.sessionId});
+ if(s.capture?.active&&s.capture.workoutId===workoutId)return bridge.stopSession({sessionId:s.capture.sessionId,...(completed===true&&s.fitnessAvailable===true&&s.capture.fitnessOptedIn===true&&s.reachable===true?{workoutCompleted:true,workoutId}:{})});
 }
 export async function prepareWatchProfileReplacement(bridge=defaultBridge()){
  const s=await bridge.status();
@@ -16,7 +16,7 @@ export async function clearWatchCapture(bridge=defaultBridge()){
  const s=await bridge.clearCapture();
  if(s.capture||s.storageFault)throw Error('Watch capture could not be cleared.');
 }
-export async function beginWatchCapture({bridge=defaultBridge(),storage=globalThis.window?.storage,mode,workoutId=null,workoutPhase=null,exerciseId=null,setIndex=null,confirmedMaxBpm=null,replacementPending=()=>false}){
+export async function beginWatchCapture({bridge=defaultBridge(),storage=globalThis.window?.storage,mode,workoutId=null,workoutPhase=null,exerciseId=null,setIndex=null,confirmedMaxBpm=null,fitnessOptIn=false,replacementPending=()=>false}){
  if(workoutId&&workoutPhase!=='started')throw Error('Start the workout before starting a linked capture.');
  if(!WATCH_MODES.includes(mode))throw Error('Choose heart rate or wrist motion.');
  if(replacementPending())throw Error('Wait for the record transfer to finish.');
@@ -24,8 +24,10 @@ export async function beginWatchCapture({bridge=defaultBridge(),storage=globalTh
  if(replacementPending())throw Error('Wait for the record transfer to finish.');
  const s=await bridge.status();
  if(s.capture||s.storageFault)throw Error('Save or discard the previous Watch capture first.');
+ if(fitnessOptIn===true&&(!workoutId||workoutPhase!=='started'||mode!=='heart-rate'||s.fitnessAvailable!==true||s.reachable!==true))
+  throw Error('Fitness export requires a live, linked personal workout and a reachable Watch.');
  if(replacementPending())throw Error('Wait for the record transfer to finish.');
- const next=await bridge.beginSession({mode,...(workoutId?{workoutId}:{}),...(generation!=null?{profileGeneration:generation}:{}),...(confirmedMaxBpm!=null&&mode==='heart-rate'?{confirmedMaxBpm}:{}),...(mode==='wrist-motion'&&exerciseId&&Number.isInteger(setIndex)?{exerciseId,setIndex}:{})});
+ const next=await bridge.beginSession({mode,...(fitnessOptIn===true?{fitnessOptIn:true}:{}),...(workoutId?{workoutId}:{}),...(generation!=null?{profileGeneration:generation}:{}),...(confirmedMaxBpm!=null&&mode==='heart-rate'?{confirmedMaxBpm}:{}),...(mode==='wrist-motion'&&exerciseId&&Number.isInteger(setIndex)?{exerciseId,setIndex}:{})});
  if(!next.capture||next.storageFault)throw Error(next.message||'Watch capture could not start.');
  return next;
 }

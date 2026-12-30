@@ -1,5 +1,6 @@
 import Foundation
 import Capacitor
+import CryptoKit
 import WatchConnectivity
 
 // One app-owned private receipt ledger. Persistence happens before the bridge
@@ -10,6 +11,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
     private var storageFault=false
     private var message=""
     private var pairChanged=false
+    private var supportsFitness:Bool { Bundle.main.bundleIdentifier==FighterFitnessExport.phoneBundle }
     private let queue=DispatchQueue(label:"FighterWatch.receipts")
     private var wc:WCSession?=nil
     private var now:Double {Date().timeIntervalSince1970*1000}
@@ -75,7 +77,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         let w=wc
         return ["supported":WCSession.isSupported(),"activated":w?.activationState == .activated,
                 "paired":w?.isPaired == true,"watchInstalled":w?.isWatchAppInstalled == true,"reachable":w?.isReachable == true,
-                "storageFault":storageFault,"message":message,"capture":capture.map{$0.dictionary(now:now) as Any} ?? NSNull()]
+                "fitnessAvailable":supportsFitness, "storageFault":storageFault,"message":message,"capture":capture.map{$0.dictionary(now:now) as Any} ?? NSNull()]
     }
     func status(_ call:CAPPluginCall){queue.async {call.resolve(self.snapshot())}}
     func begin(_ call:CAPPluginCall){queue.async {
@@ -87,12 +89,21 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         let maxBpm=mode == .heartRate ? call.getInt("confirmedMaxBpm"):nil
         guard (ex==nil)==(index==nil),ex==nil||workout != nil,
               index.map({(0...100).contains($0)}) ?? true,maxBpm.map({(40...250).contains($0)}) ?? true else{call.reject("Invalid capture input.");return}
-        let c=FighterWatchCapture(sessionId:UUID(),mode:mode,workoutId:workout,profileGeneration:gen,exerciseId:ex,setIndex:index,confirmedMaxBpm:maxBpm,startedAt:self.now)
+        let optedIn=call.getBool("fitnessOptIn")==true
+        guard !optedIn || (self.supportsFitness && mode == .heartRate && workout.map{!$0.isEmpty && $0.count<=300}==true && wc.isReachable) else {
+            call.reject("Fitness export is available only for a live linked personal workout with a reachable Watch.");return
+        }
+        let fitnessId=optedIn ? "com.optimalfighter.training.fitness."+SHA256.hash(data:Data(workout!.utf8)).map{String(format:"%02x",$0)}.joined():nil
+        let c=FighterWatchCapture(sessionId:UUID(),mode:mode,workoutId:workout,profileGeneration:gen,exerciseId:ex,setIndex:index,confirmedMaxBpm:maxBpm,startedAt:self.now,fitnessSyncId:fitnessId)
         guard self.write(c) else{call.reject("Could not persist capture.");return};self.pairChanged=false;self.message="Open Fighter on the Watch and explicitly start capture.";self.sendCommand();call.resolve(self.snapshot())
     }}
     func stop(_ call:CAPPluginCall){queue.async{
         guard var c=self.capture,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Capture changed.");return}
-        c.stop(at:self.now,why:"ended-by-athlete")
+        let completed=call.getBool("workoutCompleted")==true && self.supportsFitness &&
+           self.wc?.isReachable==true && c.workoutId != nil && c.workoutId==call.getString("workoutId")
+        c.stop(at:self.now,why:completed ? "workout-completed":"ended-by-athlete",fitnessCompleted:completed)
+        if c.fitnessFinishAt != nil {self.message="Fitness finish requested on Watch. Confirm the saved workout in Fitness; do not retry."}
+        else if c.fitnessSyncId != nil {self.message="No Fitness export authorised. The Watch diagnostic will be discarded."}
         guard self.write(c) else{call.reject("Could not stop capture.");return};self.sendCommand();call.resolve(self.snapshot())
     }}
     func seal(_ call:CAPPluginCall){queue.async{

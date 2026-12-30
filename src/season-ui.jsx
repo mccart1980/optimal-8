@@ -7,7 +7,7 @@ import { readSpeed } from "./metrics.js";
 import { Sheet } from "./sheet.jsx";
 import { DocView } from "./mdview.jsx";
 import { rowDates } from "./builder.js";
-import { VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, ownLine, targetFor, TYPICAL, BALLISTIC, ballisticOf, BALLISTIC_DEFAULT, powerRows, peakPower, ballisticPct, ballisticFault, SPEED_SOURCES, sourceAdds, speedNote, speedState, profileFault, profileRest, PROFILE_SWAP, compareProfile, PROFILE_SAME, VEL_BAND } from "./velocity.js";
+import { VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, ownLine, targetFor, TYPICAL, BALLISTIC, ballisticOf, BALLISTIC_DEFAULT, powerRows, peakPower, ballisticPct, ballisticFault, SPEED_SOURCES, captureVelocity, updateVelocityKg, velocitySourceLabel, profileStatus, speedNote, speedState, profileFault, profileRest, PROFILE_SWAP, compareProfile, PROFILE_SAME, VEL_BAND } from "./velocity.js";
 
 /* ================================================================
    THE SEASON — the whole plan as one dated strip
@@ -170,7 +170,8 @@ function liftOf(entry, profiles, maxes) {
   return { lift, bal, of, cur, work, loads, pts };
 }
 /* a speed typed for today's drawing, not last time's */
-const typedToday = (pt, dayIso) => !!pt && pt.d === dayIso && String(pt.speed == null ? "" : pt.speed).trim() !== "";
+const enteredToday = (pt, dayIso) => !!pt && pt.d === dayIso && String(pt.speed == null ? "" : pt.speed).trim() !== "";
+const typedToday = (pt, dayIso) => enteredToday(pt, dayIso) && readSpeed(pt.speed) != null;
 const firstOpen = (pts, dayIso) => { const k = pts.findIndex((p) => !typedToday(p, dayIso)); return k < 0 ? pts.length - 1 : k; };
 
 export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClose, draw, sound, source, setSource }) {
@@ -184,14 +185,24 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
   const [rest, setRest] = useState(null);
   const [left, setLeft] = useState(0);
   /* every load of every lift typed today: the page is HOW YOU DID */
-  const [done, setDone] = useState(() => !!draw && list.every((e) => liftOf(e, P, maxes).pts.every((p) => typedToday(p, dayIso))));
+  const [done, setDone] = useState(() => !!draw && profileStatus(P, list, dayIso).done);
   const restRef = useRef(null); restRef.current = rest;
   const said = useRef("");
   const cue = (name) => { if (sound) play(name); };
   const once = (key, name) => { if (said.current.indexOf("|" + key + "|") >= 0) return; said.current += "|" + key + "|"; cue(name); };
   /* a speed typed: the first of a new drawing keeps the profile before it (prev), so this one can be read against it */
   const put = (i, field, val) => {
-    const next = pts.slice(); next[i] = Object.assign({}, next[i], { [field]: val }, draw && field === "speed" ? { d: dayIso, load: loads[i] } : {});
+    const next = pts.slice(), old = next[i];
+    const freshCapture = draw && field === "speed" && old?.d !== dayIso;
+    next[i] = Object.assign({}, old, { [field]: val }, draw && field === "speed" ? { d: dayIso, load: loads[i] } : {});
+    if (field === "speed") next[i].provenance = captureVelocity({ previous: old?.provenance,
+      existing: old?.speed != null && String(old.speed).trim() !== "", newCapture: freshCapture, source,
+      lift, day: draw ? dayIso : old?.d || null, enteredOn: dayIso, kind: "reported-mean-profile-speed" });
+    if (field === "actualKg") {
+      delete next[i].actualKg;
+      next[i].provenance = updateVelocityKg(old?.provenance || captureVelocity({ existing: true, source, lift, day: old?.d || null,
+        enteredOn: dayIso, kind: "reported-mean-profile-speed" }), val);
+    }
     const fresh = draw && !pts.some((p) => p.d === dayIso), had = (cur.points || []).some((p) => readSpeed(p && p.speed) != null);
     const prev = fresh && had ? { points: cur.points, drawn: cur.drawn || null, work: cur.work || null } : cur.prev;
     setProfiles(Object.assign({}, P, { [lift]: Object.assign({}, cur, { points: next, drawn: dayIso }, prev ? { prev } : {}, draw && work ? { work } : {}) }));
@@ -224,7 +235,7 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
   let drawUI = null;
   if (draw) {
     const k = Math.max(0, Math.min(at, pts.length - 1)), pt = pts[k];
-    const last = pt && !typedToday(pt, dayIso) && String(pt.speed || "").trim() ? pt.speed : null;
+    const last = pt && !enteredToday(pt, dayIso) && String(pt.speed || "").trim() ? pt.speed : null;
     const nextLift = li + 1 < list.length ? liftOf(list[li + 1], P, maxes) : null;
     /* what the button under the load does: rest, then the next load or the next lift; the last of all ends it */
     const step = k + 1 < pts.length ? { secs: profileRest(loads[k + 1], !!bal), li, at: k + 1, n: loadLine(loads[k + 1], kgAt(work, loads[k + 1])), then: loads[k + 1] + "%" }
@@ -239,7 +250,7 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
           <div style={Object.assign({}, bdy, { fontSize: FS.body, lineHeight: 1.5, color: C.chalk })}>
             <div>1. Warm up: {bal ? "two easy " + reps + " at the first load." : "the empty bar × 8, then 40% × 5" + (kgAt(work, 40) != null ? " (" + kgAt(work, 40) + " kg)" : "") + "."}</div>
             <div style={{ marginTop: 6 }}>2. At each load: two {reps}, as fast as {bal ? "you can make them" : "the bar will move"}, the watch recording.</div>
-            <div style={{ marginTop: 6 }}>3. Type the watch's mean speed for the two, then tap REST. The rest runs on the clock here; one bell, and the next load is up.</div>
+            <div style={{ marginTop: 6 }}>3. Type the reported mean speed for the two, then tap REST. The rest runs on the clock here; one bell, and the next load is up.</div>
           </div>
           {work ? null : <Note>No working max for this lift yet, so no kilos: the percentages still draw the line.</Note>}
         </Card>);
@@ -262,12 +273,15 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
             <Eye>{"LOAD " + (k + 1) + " OF " + pts.length}</Eye>
             <div data-testid="profile-load" style={Object.assign({}, big, { fontSize: 48, fontWeight: 700, lineHeight: 1.05, letterSpacing: -1, color: C.chalk })}>{loadLine(loads[k], kgAt(work, loads[k]))}</div>
             <div style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, letterSpacing: .4, color: C.accent, marginTop: 8 })}>TWO {reps.toUpperCase()}, AS FAST AS {bal ? "YOU CAN MAKE THEM" : "THE BAR WILL MOVE"}</div>
-            <div style={{ marginTop: 14 }}><Lab>The watch's mean speed (m/s)</Lab>
-              <Fld v={typedToday(pt, dayIso) ? pt.speed : ""} on={(v) => put(k, "speed", v)} ph={last ? "last time " + last : "0.61"} />
-              {typedToday(pt, dayIso) && speedNote(pt.speed) ? <div data-testid="speed-note-now" style={Object.assign({}, mno, { fontSize: FS.meta, lineHeight: 1.35, marginTop: 4, color: speedState(pt.speed) === "bad" ? C.bad : C.ash })}>{speedNote(pt.speed)}</div> : null}
+            <div style={{ marginTop: 14 }}><Lab>Reported mean speed (m/s)</Lab>
+              <Fld v={enteredToday(pt, dayIso) ? pt.speed : ""} on={(v) => put(k, "speed", v)} ph={last ? "last time " + last : "0.61"} />
+              {typedToday(pt, dayIso) ? <><Note>Source: {velocitySourceLabel(pt.provenance?.source)}. Diagnostic only.</Note>
+              <Lab>Actual kg lifted (optional, not the target)</Lab><Fld v={pt.provenance?.actualKg ?? ""} on={(v) => put(k, "actualKg", v)} ph="actual kg" /></> : null}
+              {enteredToday(pt, dayIso) && speedNote(pt.speed) ? <div data-testid="speed-note-now" style={Object.assign({}, mno, { fontSize: FS.meta, lineHeight: 1.35, marginTop: 4, color: speedState(pt.speed) === "bad" ? C.bad : C.ash })}>{speedNote(pt.speed)}</div> : null}
             </div>
             {step ? <BigBtn main fill c={C.accent} on={() => restThen(step.secs, step)} s={{ marginTop: 14, width: "100%" }} label={"Rest " + mmss(step.secs) + ", then " + step.then}>{"REST " + mmss(step.secs) + " ▶ THEN " + step.then}</BigBtn>
-              : <BigBtn main fill c={C.accent} dis={!typedToday(pt, dayIso)} on={() => { setDone(true); buzz([60, 40, 60]); }} s={{ marginTop: 14, width: "100%" }} label="Finish, see how you did">FINISH ▶ SEE HOW YOU DID</BigBtn>}
+              : <BigBtn main fill c={C.accent} dis={!profileStatus(P, list, dayIso).done} on={() => { if (!profileStatus(P, list, dayIso).done) return; setDone(true); buzz([60, 40, 60]); }} s={{ marginTop: 14, width: "100%" }} label="Finish, see how you did">FINISH ▶ SEE HOW YOU DID</BigBtn>}
+            {!step && !profileStatus(P, list, dayIso).done ? <Note>Some required readings are missing or invalid. Review them, or close the profile without finishing. Do not repeat a lift just to complete this diagnostic.</Note> : null}
           </Card>)}
         <Card>
           <Eye>The {(COUNT_WORD[loads.length] || loads.length).toLowerCase()} loads · tap one to go back to it</Eye>
@@ -276,7 +290,7 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
               style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "baseline", gap: 10, padding: "12px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", cursor: "pointer", textAlign: "left" }}>
               <span style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: !rest && i === k ? 800 : 600, color: !rest && i === k ? C.accent : C.chalk })}>{loadLine(loads[i], kgAt(work, loads[i]))}</span>
               <span style={Object.assign({}, mno, { fontSize: FS.body, color: typedToday(p, dayIso) ? C.chalk : C.ash })}>
-                {typedToday(p, dayIso) ? (readSpeed(p.speed) != null ? readSpeed(p.speed) : p.speed) + " m/s" : String(p.speed || "").trim() ? "last " + p.speed : "—"}
+                {enteredToday(p, dayIso) ? (readSpeed(p.speed) != null ? readSpeed(p.speed) + " m/s" : "invalid reading") : String(p.speed || "").trim() ? "last " + p.speed : "—"}
                 {bal && pw[i].power != null && typedToday(p, dayIso) ? " · " + pw[i].power : ""}
               </span>
             </button>))}
@@ -298,8 +312,8 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
       <Card ac={C.brass}>
         <div data-testid="profile-lift" style={Object.assign({}, dsp, { fontSize: FS.title, fontWeight: 800, letterSpacing: -.3, lineHeight: 1.1, color: C.chalk, marginBottom: 6 })}>{liftName(lift).toUpperCase()}</div>
         <Note c={C.chalk} s={{ marginTop: 0 }}>
-          {bal ? "Two reps at each load, as fast as it will go, and the mean speed from the watch typed in beside it. The load with the highest load times speed is the one the rows use until the next profile."
-            : "Two reps at each load, as fast as the bar will move, and the mean speed from the watch typed in beside it. The line the five points draw is what every phase target is read off from then on."}
+          {bal ? "Two reps at each load, as fast as it will go, and the reported mean speed typed in beside it. The load times speed number is a diagnostic proxy, not a prescription."
+            : "Two reps at each load, as fast as the bar will move, and the reported mean speed typed in beside it. The line the five points draw is what every phase target is read off from then on."}
         </Note>
         {work ? <Note>{bal ? (of === "bench" ? "Bench " : "Trap bar ") : "Working max "}{work} kg — the loads below are percentages of it.</Note> : <Note>No working max for this lift yet. The percentages still draw the line.</Note>}
       </Card>
@@ -313,6 +327,7 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
                 {work && num(pt.load) != null ? Math.round(work * num(pt.load) / 100 / 2.5) * 2.5 : "—"}
               </div></div>
             <div style={{ flex: 1 }}><Lab>speed (m/s)</Lab><Fld v={pt.speed} on={(v) => put(i, "speed", v)} ph="0.61" />
+              {String(pt.speed ?? "").trim() ? <><Note>Source: {velocitySourceLabel(pt.provenance?.source)}.</Note><Lab>Actual kg lifted</Lab><Fld v={pt.provenance?.actualKg ?? ""} on={(v) => put(i, "actualKg", v)} ph="actual kg" /></> : null}
               {speedNote(pt.speed) ? <div data-testid={"speed-note-" + i} style={Object.assign({}, mno, { fontSize: 15, lineHeight: 1.35, marginTop: 4, color: speedState(pt.speed) === "bad" ? C.bad : C.ash })}>{speedNote(pt.speed)}</div> : null}</div>
             {bal ? <div style={{ flex: 1 }}><Lab>power</Lab>
               <div style={Object.assign({}, mno, { fontSize: 18, fontWeight: 700, color: peak && pw[i].power === peak.power && pw[i].pct === peak.pct ? C.moss : C.ash, minHeight: 48, display: "flex", alignItems: "center", justifyContent: "center" })}>
@@ -322,9 +337,9 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
       </Card>
       {setSource ? <Card>
         <Eye>What measures the speed</Eye>
-        <Seg opts={SPEED_SOURCES.map((x) => [x[0], x[1], C.brass])} val={sourceAdds(source) ? "bar" : "app"} on={setSource} c={C.brass} />
-        <Note c={C.chalk}><span data-testid="speed-source">{sourceAdds(source) ? "A sensor fixed to the bar. Fast at two sessions running, against your own line and at the weight asked for, can add 2.5%."
-          : "A watch reads your wrist and a phone reads a picture of the bar, not the bar itself. Their speeds can hold a weight or take some off. They never put weight on."}</span></Note>
+        <Seg opts={SPEED_SOURCES.map((x) => [x[0], x[1], C.brass])} val={source === "bar" ? "bar" : "app"} on={setSource} c={C.brass} />
+        <Note c={C.chalk}><span data-testid="speed-source">{source === "bar" ? "External bar sensor readings are manually reported. They are not physically validated here and cannot change weights."
+          : "Wrist/phone motion is diagnostic, not validated bar speed. No automatic weight changes. They never put weight on."}</span></Note>
       </Card> : null}
       </div>)}
       <TargetsCard L={L} P={P} src={source} />
@@ -335,26 +350,26 @@ export function ProfileTool({ lifts, profiles, setProfiles, maxes, dayIso, onClo
 
 /* the line a profile draws: the phase targets, or a jump's or throw's load */
 /* the line under a load a watch's best would have put up */
-const heldLine = (peak, use) => "Your best weight × speed was at " + peak.pct + "%. A watch or phone reading can't put weight on, so the load stays at " + use + "%.";
+const heldLine = (peak, use) => "Your best reported weight × speed was at " + peak.pct + "%. Diagnostic only; the planned load stays at " + use + "%.";
 function TargetsCard({ L, P, src }) {
   const { lift, bal, cur, work } = L;
   const own = bal ? null : ownLine(cur), line = own && own.line, balBad = bal ? ballisticFault(cur, lift) : "";
   const peak = bal ? peakPower(P, lift, work) : null, use = bal ? ballisticPct(P, lift, src) : null;
   if (bal) return (
     <Card ac={peak ? C.moss : C.line}>
-      <Eye c={peak ? C.moss : C.ash}>The load it picks</Eye>
+      <Eye c={peak ? C.moss : C.ash}>Planned load · source unvalidated</Eye>
       <div data-testid="peak-power" style={Object.assign({}, mno, { fontSize: 28, fontWeight: 700, color: peak ? C.moss : C.ash })}>
         {peak ? use + "%" + (kgAt(work, use) != null ? " · " + kgAt(work, use) + " kg" : "") : BALLISTIC_DEFAULT[lift] + "% until every speed is in"}
       </div>
       {balBad ? <Note c={C.bad} bold><span data-testid="ballistic-fault">These speeds can't pick your load yet: {balBad}. It stays at {BALLISTIC_DEFAULT[lift]}%, the usual starting load.</span></Note> : null}
       {peak && use !== peak.pct ? <Note c={C.chalk}><span data-testid="ballistic-held">{heldLine(peak, use)}</span></Note> : null}
-      <Note>{bal.n} rows load from this until the next profile.</Note>
+      <Note>{bal.n}: the normal load shown is a ceiling, not a speed-derived target. Keep your last lower comfortable load or reduce it; do not increase because of a diagnostic reading.</Note>
       <Note>It's the load with the highest weight × speed. That's an estimate that ranks your loads against each other, not your measured power.</Note>
       {cur.drawn ? <Note>Last drawn {fmtDate(cur.drawn)}.</Note> : null}
     </Card>);
   return (
     <Card ac={line ? C.moss : C.line}>
-      <Eye c={line ? C.moss : C.ash}>The targets this draws</Eye>
+      <Eye c={line ? C.moss : C.ash}>Reported speed targets · diagnostic only</Eye>
       {VEL_PHASES.map((ph) => { const t = targetFor(P, lift, ph.id, null, work);
         if (!t) return null;
         return (
@@ -413,7 +428,7 @@ function Verdict({ L, P, dayIso, draw, src }) {
   return (
     <Card>
       <Eye>{liftName(lift)}</Eye>
-      <div data-testid="profile-verdict" style={Object.assign({}, dsp, { fontSize: 40, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.05, color: col })}>{V.head}</div>
+      <div data-testid="profile-verdict" style={Object.assign({}, dsp, { fontSize: 40, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.05, color: col })}>{V.head}</div><Note c={C.chalk}>Diagnostic comparison of reported speeds only; not validated evidence of improvement.</Note>
       <div data-testid="profile-fact" style={Object.assign({}, mno, { fontSize: FS.lead, fontWeight: 700, lineHeight: 1.3, color: C.chalk, marginTop: 10 })}>{fact}</div>
       {cheer ? <div data-testid="profile-cheer" style={Object.assign({}, bdy, { fontSize: FS.body, lineHeight: 1.5, color: C.chalk, marginTop: 10 })}>{cheer}</div> : null}
       {prev && V.paired ? <div style={{ marginTop: 12 }}>{V.rows.filter((r) => r.diff != null).map((r) => (
@@ -424,7 +439,7 @@ function Verdict({ L, P, dayIso, draw, src }) {
       <Eye s={{ marginTop: 16 }}>What happens to the weights</Eye>
       <div data-testid="profile-weights" style={Object.assign({}, bdy, { fontSize: FS.body, lineHeight: 1.5, color: C.chalk })}>
         {bal ? (peak ? "Your " + name + "s load at " + use + "%" + (kgAt(work, use) != null ? " (" + kgAt(work, use) + " kg)" : "") + " from the next session" + (prevUse && prevUse !== use ? ": " + (use > prevUse ? "up" : "down") + " from " + prevUse + "%." : prevUse ? ", the same load as before." : ".") + (use !== peak.pct ? " " + heldLine(peak, use) : "") : ballisticFault(L.cur, lift) ? "Nothing changes: " + ballisticFault(L.cur, lift) + ". The load stays at " + BALLISTIC_DEFAULT[lift] + "%." : "Type every speed and the load shows here.")
-          : "Nothing changes on the bar today: the " + name + "'s weights still come off your working max" + (work ? " of " + work + " kg" : "") + ". What's new is the speed each set is checked against, the targets below. More than " + VEL_BAND + " m/s slower, and that day's sets come off 5%. " + (sourceAdds(src) ? "More than " + VEL_BAND + " m/s faster at two " + name + " sessions running, at the weight asked for, and 2.5% goes on your working max." : "Faster holds the weight: a watch or phone reading never adds any.")}
+          : "Nothing changes on the bar today: the " + name + "'s weights still come off your working max" + (work ? " of " + work + " kg" : "") + ". Reported speeds and targets are for diagnostic comparison only. No automatic changes to your sets or working max until physical validation."}
       </div>
     </Card>);
 }

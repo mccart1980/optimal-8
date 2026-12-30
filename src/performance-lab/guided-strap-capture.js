@@ -1,14 +1,14 @@
 // A bounded, foreground-only acquisition proof. RR data is not evidence of
 // normal beats and is never written to a morning record here. The native bridge
 // sequence identifies missed callbacks, not necessarily missed radio packets.
-import {decodeHeartRateMeasurement,rrTicksToMilliseconds} from './heart-rate-protocol.js';
+import {classifyStrapMeasurement,rrTicksToMilliseconds} from './heart-rate-protocol.js';
 export const STRAP_CAPTURE={settleMs:60000,measureMs:300000,maxReceiptGapMs:5000,maxBoundaryOvershootMs:5000,coverageToleranceMs:3000,maxIntervals:1800};
 const active=x=>['settling','recording'].includes(x?.phase);
 export const strapCaptureActive=active;
 const fail=(state,reason)=>({...state,phase:'retake',reason,rrMs:[],intervalCount:0,observedMs:0});
 const validPacket=p=>p&&typeof p.deviceId==='string'&&!!p.deviceId&&typeof p.connectionId==='string'&&!!p.connectionId&&Number.isSafeInteger(p.sequence)&&p.sequence>0&&Number.isFinite(p.receiptMonotonicMs)&&p.receiptMonotonicMs>=0;
 function decode(p){
- try{return decodeHeartRateMeasurement(p.bytes)}catch{return null;}
+ return classifyStrapMeasurement(p.bytes).reading;
 }
 export function startStrapCapture(anchor,identity={}){
  const r=validPacket(anchor)?decode(anchor):null;

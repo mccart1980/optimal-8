@@ -150,6 +150,9 @@ describe("a bar speed typed without its point", () => {
     expect(screen.getByTestId("speed-source").textContent).toMatch(/They never put weight on\.$/);
     fireEvent.click(screen.getByRole("button", { name: "SENSOR ON THE BAR" })); expect(saved().velSource).toBe("bar");
     expect(saved().profiles.squat.points[2].speed).toBe("61");
+    expect(saved().profiles.squat.points[2].provenance).toMatchObject({source:"unknown",quality:"unverified",actualKg:null});
+    fireEvent.change(speeds()[2], {target:{value:"62"}});
+    expect(saved().profiles.squat.points[2].provenance.source).toBe("unknown");
   });
 
   it("on the lift's card: a profile typed without its points gives your own target; one that can't be read says so; a typed 61 is read as 0.61", async () => {

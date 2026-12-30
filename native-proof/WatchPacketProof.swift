@@ -27,6 +27,35 @@ import Foundation
   precondition(steady.active && steady.interruptions==1 && steady.ingest(p(6,46,130),now:start+47_000),"a relaunch must not end the workout")
   steady.phoneRelaunched(at:start+FighterWatchCapture.maxDurationMs)
   precondition(!steady.active && steady.reason=="time-limit","the four-hour limit still ends it")
+  // Live Fitness export is a separate one-time explicit completion, not ordinary HR capture.
+  let fitnessID="com.optimalfighter.training.fitness."+String(repeating:"a",count:64)
+  let finish=start+90_000.0
+  var live=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"real",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start,fitnessSyncId:fitnessID)
+  live.watchState="running"
+  let original=live.command
+  live.stop(at:finish,why:"workout-completed",fitnessCompleted:true)
+  let closed=live.command
+  precondition(closed.fitnessFinishAt==finish)
+  precondition(FighterFitnessExport.mayFinish(bundle:FighterFitnessExport.watchBundle,command:closed,original:original,now:finish+1000),"explicit complete")
+  precondition(!FighterFitnessExport.mayFinish(bundle:"com.optimalfighter.training.beta.watchkitapp",command:closed,original:original,now:finish+1000),"hard block beta")
+  precondition(!FighterFitnessExport.mayFinish(bundle:FighterFitnessExport.watchBundle,command:closed,original:original,now:finish+30_000),"stale/disconnected completion")
+  precondition(!FighterFitnessExport.mayFinish(bundle:FighterFitnessExport.watchBundle,command:closed,original:closed,now:finish+1000),"resend")
+  var denied=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"real",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start,fitnessSyncId:fitnessID)
+  denied.watchState="permission-error"
+  denied.stop(at:finish,why:"workout-completed",fitnessCompleted:true)
+  precondition(denied.fitnessFinishAt==nil,"permission denied")
+  var early=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"real",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start,fitnessSyncId:fitnessID)
+  early.watchState="running";early.stop(at:finish,why:"ended-by-athlete")
+  precondition(early.fitnessFinishAt==nil,"early stop")
+  var interrupted=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"real",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start,fitnessSyncId:fitnessID)
+  interrupted.watchState="running";interrupted.phoneRelaunched(at:start+1000)
+  interrupted.stop(at:finish,why:"workout-completed",fitnessCompleted:true)
+  precondition(interrupted.fitnessFinishAt==nil,"interrupted capture")
+  let folder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer{try? FileManager.default.removeItem(at:folder)}
+  precondition(FighterFitnessExport.reserve(fitnessID,in:folder),"first durable reservation")
+  precondition(!FighterFitnessExport.reserve(fitnessID,in:folder),"never retry same identity")
+  precondition(!FighterFitnessExport.reserve("../bad",in:folder),"invalid identity")
   let rejected=FighterWristTrial.estimate([],id:UUID(),measuredAt:start)
   precondition(!rejected.accepted && rejected.valid,"missing motion must not generate estimate")
   print("Watch receipt guardrails and missing-motion rejection passed")

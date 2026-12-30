@@ -256,7 +256,7 @@ describe("the bar speed", () => {
   it("PREP and the camp: hold the lockout until Spleeft beeps, above the box", async () => {
     await at("2026-01-07", prep());
     pick("Trap Bar Deadlift");
-    expect(within(card()).getByTestId("lockout-line").textContent).toBe("Spleeft: hold the lockout until it beeps, then the next rep. No need to rack the bar between reps.");
+    expect(within(card()).getByTestId("lockout-line").textContent).toBe("If your external reference device asks you to hold lockout, follow its instructions while safe. Wrist motion is diagnostic only.");
     pick("Pause Squat");
     expect(within(card()).queryByTestId("bar-speed")).toBe(null);
     cleanup();

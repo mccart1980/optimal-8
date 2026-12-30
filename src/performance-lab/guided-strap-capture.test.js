@@ -11,12 +11,12 @@ describe('guided foreground strap acquisition',()=>{
   state=acceptStrapCapturePacket(state,packet(361));expect(state).toMatchObject({phase:'captured',intervalCount:300,observedMs:300000,recordElapsedMs:300000,rrMs:[],quality:'unvalidated'});expect(state).not.toHaveProperty('rmssd');
  });
  it('rejects no RR and poor contact at start',()=>{
-  for(const bytes of [[0,60],[20,60,0,4],[16,0,0,4]])expect(startStrapCapture(packet(1,1000,{bytes})).phase).toBe('retake');
+  for(const bytes of [[0,60],[20,60,0,4],[16,0,0,4],[23,44,1,0,4]])expect(startStrapCapture(packet(1,1000,{bytes})).phase).toBe('retake');
  });
  it('never double counts callbacks and fails on skipped, stale-clock or changed source/connection',()=>{
   const record=advance(startStrapCapture(packet(1)),2,61); const next=acceptStrapCapturePacket(record,packet(62));
   expect(acceptStrapCapturePacket(next,packet(62))).toBe(next);
-  for(const changed of [packet(64),packet(63,62000),packet(63,70000),packet(63,63000,{connectionId:'new'}),packet(63,63000,{deviceId:'another'}),packet(63,63000,{bytes:[0,60]}),packet(63,63000,{bytes:[20,60,0,4]})]){
+  for(const changed of [packet(64),packet(63,62000),packet(63,70000),packet(63,63000,{connectionId:'new'}),packet(63,63000,{deviceId:'another'}),packet(63,63000,{bytes:[0,60]}),packet(63,63000,{bytes:[20,60,0,4]}),packet(63,63000,{bytes:[23,44,1,0,4]})]){
    expect(acceptStrapCapturePacket(next,changed)).toMatchObject({phase:'retake',intervalCount:0,rrMs:[]});
   }
  });

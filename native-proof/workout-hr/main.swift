@@ -49,3 +49,26 @@ let linked=q.result(now:4000)!
 check(linked["workoutId"] as? String == "planned","exact workout")
 check(near(linked["atOrAbove90Ms"],1000),"confirmed maximum observed time")
 check((linked["trace"] as? [[String:Double]])?.count==2,"actual sample count")
+
+
+// Source-free rejection reasons for the diagnostic panel; only valid
+// measurements may affect the observation count, coverage, mean or peak.
+var r = FighterWorkoutHeartRateProof(sessionID:"synthetic",deviceID:"test",startMs:1000,durationMs:30000)
+r.accept(device:"test",connection:"a",sequence:1,bytes:[0,80],now:2000)
+r.accept(device:"test",connection:"a",sequence:2,bytes:[20,200,0,4],now:3000)
+r.accept(device:"test",connection:"a",sequence:3,bytes:[0,0],now:4000)
+r.accept(device:"test",connection:"a",sequence:4,bytes:[16,200,0,0],now:5000)
+r.accept(device:"test",connection:"a",sequence:4,bytes:[0,220],now:6000)
+r.accept(device:"other",connection:"a",sequence:5,bytes:[0,230],now:7000)
+let rejected = r.snapshot(now:7000)
+let counters = rejected["rejectionCounts"] as? [String:Int]
+check(counters == ["contact-not-detected":1,"invalid-bpm":1,"malformed-layout-rr":1,"timestamp-sequence":1,"unknown":1],"fixed rejection counters")
+check(rejected["invalidCount"] as? Int == 5,"reason aggregate")
+check(rejected["observedCount"] as? Int == 1,"invalid readings never counted")
+check(rejected["currentBpm"] is NSNull,"old valid BPM not shown after loss")
+check(rejected["observedPeakBpm"] as? Int == 80,"invalid high values never counted")
+r.accept(device:"test",connection:"a",sequence:5,bytes:[0,90],now:8000)
+r.accept(device:"test",connection:"a",sequence:6,bytes:[0,100],now:9000)
+check(near(r.snapshot(now:9000)["sampledCoverageMs"],1000),"rejection gap not bridged")
+check(near(r.snapshot(now:9000)["meanSampledBpm"],95),"mean resumes from valid points")
+check(r.snapshot(now:9000)["currentBpm"] as? Int == 100,"fresh valid BPM resumes")
