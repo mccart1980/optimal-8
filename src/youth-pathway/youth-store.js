@@ -134,6 +134,9 @@ export function restoredYouth(currentText, incoming, today) {
   const shut = headHold(next, today) || headReturn(next, today);
   if (shut && next.plan) { next.plan = null; next.screenedOn = null; }
   if (shut && next.answers) next.answers = { ...next.answers, headKnock: shut.from, headClearedOn: shut.clearedOn, headBack: false };
+  // Finished here, but the backup was made half way back: the answers say so too, so a new plan isn't refused.
+  const over = !shut && next.holds.find((h) => finished(h, today) && h.from === next.answers?.headKnock);
+  if (over) next.answers = { ...next.answers, headClearedOn: over.clearedOn, headBack: true };
   if (now.dayCheck?.date === today && now.dayCheck.stop) next.dayCheck = now.dayCheck;
   return incoming || on.length || now.askHead ? next : null;
 }
