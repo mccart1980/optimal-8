@@ -160,12 +160,14 @@ describe("a bar speed typed without its point", () => {
     await at(2027, 2, 15, base({ profiles: noPoints }), G("mSw7-mon"));
     let card = pick("Back Squat");
     /* week 7's 90%: the line reads 0.6 there */
-    expect(within(card).getByTestId("bar-speed").textContent).toMatch(/target 0\.6\b/);
+    expect(within(card).getByTestId("bar-speed").textContent).toContain("target 0.6Reported reading only");
+    expect(within(card).getByTestId("velocity-diagnostic").textContent).toMatch(/not validated bar speed\. No automatic weight changes\./);
     expect(within(card).queryByTestId("profile-bad")).not.toBeInTheDocument();
     const box = within(card).getByTestId("bar-speed").querySelector("input");
     fireEvent.change(box, { target: { value: "61" } });
     expect(within(nowCard()).getByTestId("speed-note").textContent).toBe("Read as 0.61 m/s.");
     expect(within(nowCard()).getByTestId("bar-verdict").textContent).toMatch(/^STAY/);
+    expect(Object.values(saved("o8s-log")).some(e=>e.v1==="61" && e.vMeta?.quality==="unverified" && e.vc===0)).toBe(true);
     fireEvent.change(within(nowCard()).getByTestId("bar-speed").querySelector("input"), { target: { value: "7.5" } });
     expect(within(nowCard()).getByTestId("speed-note").textContent).toBe(SPEED_BAD);
     expect(within(nowCard()).queryByTestId("bar-verdict")).not.toBeInTheDocument();
