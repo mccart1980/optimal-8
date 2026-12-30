@@ -59,6 +59,7 @@ import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-sch
 import {youthPathwayOn} from "./youth-pathway/youth-ui.jsx";
 import {isYouthAge} from "./youth-pathway/youth-intake.js";
 import {YOUTH_KEY,youthBackup,restoredYouth} from "./youth-pathway/youth-store.js";
+import {HEAD_CARRY_KEY,openHeads,carryHeads} from "./head-carry.js";
 import {AgeGate,YouthShell,keptHold as keptHoldOf,readKept,KeptHold} from "./youth-pathway/youth-shell.jsx";
 import { NativeHealthPanel } from "./native-health.jsx";
 import {NativeSensorSettings,NativeSensorProgress,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
@@ -4588,7 +4589,10 @@ export default function App() {
     if (!st1.plans || !st1.plans.length) st1 = Object.assign({}, st1, migratePlans(st1, !s0 && !mig.settings));
     /* a phone with nothing saved gets the welcome, once */
     if (!s0 && !mig.settings) st1 = Object.assign({}, st1, { welcome: true });
-    setStRaw(st1); save(KEYS.st, st1);
+    /* an open head check carried over an erase of this phone's records (native-backup-device.js) */
+    const heads=import.meta.env.MODE==="native"?await load(HEAD_CARRY_KEY,null):null;
+    if(heads)st1=Object.assign({},st1,{head:carryHeads(heads,st1.head)});
+    setStRaw(st1); const headsKept=save(KEYS.st, st1); if(heads){await headsKept;await save(HEAD_CARRY_KEY,null);}
     const mx = await load(KEYS.maxes, null); setMaxesRaw(mx || mig.maxes || {}); if (!mx && mig.maxes) save(KEYS.maxes, mig.maxes);
     const bd = await load(KEYS.body, null); setBodyRaw(bd || mig.body || []); if (!bd && mig.body) save(KEYS.body, mig.body);
     const fg = await load(KEYS.forge, null); setForgeRaw(fg || mig.forge || []); if (!fg && mig.forge) save(KEYS.forge, mig.forge);
@@ -5047,7 +5051,9 @@ export default function App() {
     if(d.adaptiveLedger&&typeof window.storage?.setMany!=="function")throw Error("Adaptive backup needs atomic native restore");
     if(wipe&&!T.beginWipe())return;
     const writes=[];const write=(setter,value)=>writes.push([setter,value]);
-    write(setSt, timerSoundPreferences(Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true },wipe?{welcome:true}:{}),import.meta.env.MODE==="native"));
+    /* a head check still open on this phone stays open, whatever is wiped or loaded over it */
+    const heads=import.meta.env.MODE==="native"?openHeads(st,dayIso,planHeadHold):{};
+    write(setSt, timerSoundPreferences(Object.assign(DEF_ST(), d.st || {}, { v12: true, v16: true },wipe?{welcome:true}:{},Object.keys(heads).length?{head:carryHeads(heads,(d.st||{}).head)}:{}),import.meta.env.MODE==="native"));
     const done12 = d.st && d.st.v12 ? (d.done || {}) : migrateDone(d.done || {});
     write(setDone, d.st && d.st.v16 ? done12 : boxJumpsDone(done12)); write(setLog, d.log || {}); write(setMaxes, d.maxes || {}); write(setMaxHist, d.maxHist || []); write(setBody, d.body || []);
     write(setReadyMap, d.readyMap || {}); write(setSparMap, d.sparMap || {}); write(setSwapMap, d.swapMap || {}); write(setBoxMap, d.boxMap || {}); write(setNotes, d.notes || {});
@@ -5057,7 +5063,7 @@ export default function App() {
     write(setMorning, d.morning || {}); write(setPhotos, d.photos || {}); write(setFuel, d.fuel || null);
     write(setFlowAt, d.flowAt || {});
     write(setFdays, d.fdays || {}); write(setMenuAll, d.menuAll || {}); write(setCook, d.cook || null); write(setFoods, d.foods || []); write(setShop, d.shop || {}); write(setTape, d.tape || []); write(setEat, d.eat || {});
-    const success = (cleanupFailed=false) => {if(wipe)T.finishWipe(true);toast(cleanupFailed?(wipe?"Records wiped. Reset sensor connections in Measurements.":"Backup loaded. Reset sensor connections in Measurements."):wipe?"Everything wiped. The app starts from new.":"Backup loaded");};
+    const success = (cleanupFailed=false) => {if(wipe)T.finishWipe(true);toast(cleanupFailed?(wipe?"Records wiped. Reset sensor connections in Measurements.":"Backup loaded. Reset sensor connections in Measurements."):wipe?(Object.keys(heads).length?"Everything wiped except your open head injury check.":"Everything wiped. The app starts from new."):"Backup loaded");};
     if (typeof window.storage?.setMany === "function") {
       // Native storage commits the whole restore atomically before replacing visible state.
       const values=Object.fromEntries(writes.map(([setter,value])=>[setter.storeKey,JSON.stringify(value)]));
@@ -5067,7 +5073,7 @@ export default function App() {
         values[PHYSIQUE_REFERENCE_KEY]=""; // private reference is not restored or carried between profiles
         if(wipe)values[NATIVE_TIMER_KEY]=JSON.stringify(null);
       }
-      const checked=Promise.all([d.adaptiveLedger?verifyLocalCoachLedger(d.adaptiveLedger.ledger):null,wipe?null:window.storage.get(YOUTH_KEY)]).then(([,kept])=>{values[YOUTH_KEY]=JSON.stringify(wipe?null:restoredYouth(kept?.value??null,d.youth||null,iso(new Date())));});
+      const checked=Promise.all([d.adaptiveLedger?verifyLocalCoachLedger(d.adaptiveLedger.ledger):null,window.storage.get(YOUTH_KEY)]).then(([,kept])=>{values[YOUTH_KEY]=JSON.stringify(restoredYouth(kept?.value??null,d.youth||null,iso(new Date())));});
       const commit = async next => {if(import.meta.env.MODE==="native"){const {getNativeAccountRuntime}=await import("./native-account-runtime.js");await getNativeAccountRuntime()?.controller.disableBackup();}await window.storage.setMany(next);};
       checked.then(()=>replaceNativeProfileSensorRecords(values,commit)).then(result=>{writes.forEach(([setter,value])=>setter.applyState(value));success(result.cleanupFailed);},error=>{if(wipe)T.finishWipe(false);const detail=error?.message||"";toast(/Finish and save or discard|Reset the previous sensor|record replacement is already/i.test(detail)?detail:"Restore failed. Your previous records are unchanged.","bad");});
     } else Promise.all(writes.map(([setter,value])=>setter(value))).then(results=>{if(results.every(x=>x===true))success();else {if(wipe)T.finishWipe(false);toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");}});
@@ -5365,7 +5371,7 @@ export default function App() {
           <Guard at={tab}>
             {coachRoleOnly&&["today","track","food"].includes(tab)?<Card><Lab>Your coach account</Lab><Note>You can manage your fighters without setting up your own training. If you also train, build your separate athlete profile here.</Note><Btn fill s={{width:"100%",marginBottom:8}} on={enterAthleteMode}>SET UP MY ATHLETE PROFILE</Btn><Btn s={{width:"100%"}} on={enterCoachMode}>OPEN COACH MODE</Btn></Card>:null}
             {!coachRoleOnly&&adaptiveFlag&&tab==="today"&&!adaptiveState.snapshot?<Note c={C.warn}>{adaptiveState.error||"Loading your flexible training records…"}</Note>:null}
-            {!coachRoleOnly&&tab==="today"&&adaptiveActive&&!under18?<div className="o8-plan">{headPanel}<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!planHeadHold} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} onPreviousProgramme={hasEarlierProgramme?()=>chooseProgramme("previous"):null} view={dayPage==="GYM"?"train":"today"}/></div>:null}
+            {!coachRoleOnly&&tab==="today"&&adaptiveActive&&!under18?<div className="o8-plan">{headPanel}<AdaptiveAthleteToday key={dayIso+":"+(dayPage||"today")} ledger={adaptiveLedger} today={dayIso} athlete={st.athleteProfile} headHold={!!planHeadHold} onHeadKnock={()=>setSt({...st,head:{...st.head,[dayIso]:{a:"yes",at:dayIso}}})} campHold={!!st.season?.booked||!!wDay(dayIso)} flag={morningFlag(morning[dayIso],morning,st,dayIso)} busy={adaptiveState.busy} onCommit={adaptiveState.commit} onRest={openAdaptiveRest} onClock={openAdaptiveClock} onCancelClock={cancelAdaptiveClock} openSetup={openAdaptiveSetup} onPreviousProgramme={hasEarlierProgramme?()=>chooseProgramme("previous"):null} view={dayPage==="GYM"?"train":"today"}/></div>:null}
             {tab === "today" && !coachRoleOnly && !under18 && !adaptiveActive && (!adaptiveFlag||adaptiveState.snapshot) ? (
               <div>
                 {current.pre && !preHome ? <Card ac={C.brass}><Note c={C.brass} s={{ marginTop: 0 }}>Week 1 begins {fmtDate(current.row ? current.row.mon : monOf(current.macro, 1))}</Note></Card> : null}

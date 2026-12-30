@@ -1,14 +1,28 @@
 // TEACH ME — the steps for one new exercise, for every athlete (learn.js holds the words).
 import React, { useState } from 'react';
-import { C, FS, RAD, SP } from '../ui.jsx';
+import { C, FS, RAD, SP, soft } from '../ui.jsx';
 import { MOVES } from './youth-kit.js';
 import { LEARN, learnState } from './learn.js';
+import { DAY_QUESTIONS } from './youth-day.js';
 const stack = { display: 'grid', gap: SP.x3, fontSize: FS.body, lineHeight: 1.5, color: C.chalk };
 const btn = { fontFamily: 'inherit', fontSize: FS.body, lineHeight: 1.3, minHeight: 48, borderRadius: RAD.s, border: '1px solid ' + C.ring, padding: '10px 14px', color: C.chalk, background: C.raise, cursor: 'pointer', textAlign: 'left' };
 const wide = { ...btn, width: '100%' }, row = { display: 'flex', gap: SP.x2, flexWrap: 'wrap' }, tick = { display: 'flex', gap: SP.x3, alignItems: 'flex-start', minHeight: 44, padding: '8px 0' }, box = { width: 24, height: 24, flexShrink: 0, margin: 0, accentColor: C.accent };
 const card = { ...stack, border: '1px solid ' + C.line, borderRadius: RAD.m, padding: SP.x4, background: C.card }, quiet = { color: C.ash, margin: 0 };
 const H = ({ children }) => <h3 style={{ margin: 0, fontSize: FS.lead, lineHeight: 1.25 }}>{children}</h3>;
 const P = ({ children, soft: s }) => <p style={s ? quiet : { margin: 0 }}>{children}</p>;
+// A head knock is only saved from here: one tap can be a slip, two is an answer. While it's open, nothing behind it can be started.
+export const KNOCK_SAY = 'This stops all training and learning here until a doctor or physio has cleared you, and for at least 21 days. It can’t be undone here.';
+export function KnockConfirm({ busy, onYes, onNo, say = KNOCK_SAY, yes = 'YES, SAVE THE KNOCK' }) {
+  return <div role="alertdialog" aria-label="Confirm" style={{ ...card, background: soft(C.warn) }}><strong>Are you sure?</strong><P>{say}</P><button type="button" style={{ ...wide, fontWeight: 800 }} disabled={busy} onClick={onYes}>{yes}</button><button type="button" style={wide} onClick={onNo}>NO, GO BACK</button></div>;
+}
+const YN = [['no', 'No'], ['yes', 'Yes']];
+// Before any practice: today's three questions, once. Ill or in pain closes the day. A knock asks once more, then closes everything.
+export function LearnCheck({ busy = false, onAnswer, onBack, knockSay }) {
+  const [a, setA] = useState({}), ask = DAY_QUESTIONS.filter((q) => ['head', 'ill', 'pain'].includes(q.id));
+  const put = (id, v) => { const n = { ...a, [id]: v }; setA(n); if (n.head === 'yes') return; if (n.ill === 'yes' || n.pain === 'yes') onAnswer(n.ill === 'yes' ? 'ill' : 'pain'); else if (ask.every((q) => n[q.id] === 'no')) onAnswer('ok'); };
+  return <section style={card} aria-label="Before you practise"><strong>Before you practise</strong>{ask.map((q) => <div key={q.id} style={stack}><P>{q.ask}</P><div role="group" aria-label={q.ask} style={row}>{YN.map(([v, t]) => <button type="button" key={v} aria-pressed={a[q.id] === v} style={{ ...btn, background: a[q.id] === v ? soft(C.accent) : C.raise, fontWeight: a[q.id] === v ? 700 : 400 }} onClick={() => put(q.id, v)}>{t}</button>)}</div></div>)}
+    {a.head === 'yes' ? <KnockConfirm busy={busy} say={knockSay} onYes={() => onAnswer('head')} onNo={() => setA({ ...a, head: undefined })} /> : null}{onBack ? <button type="button" style={wide} onClick={onBack}>BACK</button> : null}</section>;
+}
 export function TeachMe({ move, title = null, practices, age, today, onPractice, onBack, busy, preview = false }) {
   const s = learnState(move, practices, { age }), [adult, setAdult] = useState(false), did = (practices || []).find((p) => p.date === today);
   if (!s) return null;

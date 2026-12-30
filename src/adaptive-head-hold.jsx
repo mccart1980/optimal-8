@@ -11,6 +11,9 @@ export function openHeadHold(season,head,today){
   // answered yes, with no all-clear marked: whatever has happened to the camp since
   const yes=Object.entries(answers).filter(([f,a])=>f<=today&&a?.a==="yes"&&!a.cleared).map(([f])=>f).sort().pop();
   if(yes)return {fight:yes,state:"yes"};
+  // a check carried across a reset or a backup, never answered
+  const ask=Object.entries(answers).filter(([f,a])=>f<=today&&a?.a==="ask").map(([f])=>f).sort().pop();
+  if(ask)return {fight:ask,state:"ask"};
   // the last fight in the season that has been and gone, never answered
   const last=(season?.rows||[]).filter(r=>r.program==="camp"&&r.id==="FW"&&addDays(r.camp.fight,1)<=today).map(r=>r.camp.fight).sort().pop();
   return last&&!answers[last]?{fight:last,state:"ask"}:null;
