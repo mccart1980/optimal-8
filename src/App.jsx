@@ -114,8 +114,8 @@ import {
   FIGHT_DEFAULTS, FITNESS, EMPHASES, campLayout, weeksBetween, SERIES_MAX, SERIES_GAP_DAYS, liveSeason,
 } from "./builder.js";
 import {
-  VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, verdictFor, adjustLoad, asAsked, prevCounts, sourceAdds,
-  phaseOfWeek, stopPct, VEL_BAND, campPhaseOfWeek, ballisticPct, isFast, prevReading,
+  VEL_LIFTS, PROFILE_LOADS, VEL_PHASES, fitLine, targetFor, diagnosticVelocityVerdict, captureVelocity, velocitySourceLabel, asAsked,
+  phaseOfWeek, stopPct, VEL_BAND, campPhaseOfWeek, ballisticPct,
   speedNote, speedState, profileLifts, profileStatus, BALLISTIC as BALLISTIC_LIFTS,
 } from "./velocity.js";
 import {
@@ -2391,19 +2391,16 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       : targetFor(st && st.profiles, velLift, rx.camp ? campPhaseOfWeek(rx.w) : phaseOfWeek(rx.doc || rx.w), wmLift ? velPct : null, wmLift)) : null;
     /* off the asked weight, only a line of your own read at that weight can judge it: the typical numbers can't */
     const velT = velT0 && !asked && !(wmLift && velT0.own) ? Object.assign({}, velT0, { off: 1 }) : velT0;
-    /* the same lift at its previous session: fast then too, and today's
-       fast reading adds 2.5% — when both of them count (velocity.js) */
+    /* Speed is a diagnostic only until independent physical validation.
+       Never let a global preference reclassify a stored observation. */
     const source = (st && st.velSource) || null;
-    const pct1 = kg1 && wmLift ? kg1 / wmLift * 100 : null;
-    const velAdds = !!(velT && velT.adds && !velT.off && asked && sourceAdds(source) && pct1 != null && Math.abs(pct1 - velT.at) <= 2.5);
-    const prev = velAdds ? prevReading(log, velLift, engDay || "9999-12-31", key(id)) : null;
-    const verdict = velT && !velT.off ? verdictFor(cur.v1, velT.v, velAdds && prevCounts(prev), velAdds,
-      !velT.own ? "fast against the typical speed. That can hold a weight or take some off. It doesn't put any on" : !sourceAdds(source) ? "fast today. A watch or phone reading can hold a weight or take some off. It never puts any on" : undefined) : null;
-    const afterKg = velT && verdict && verdict.pct && auto && !(verdict.kind === "up" && cur.bumped) ? adjustLoad(asked ? auto[0] : Math.min(auto[0], kg1), verdict) : null;
-    const wmNow = it.mk ? workMax(it.mk) : null;
+    const verdict = velT && !velT.off ? diagnosticVelocityVerdict(cur.v1, velT.v) : null;
+    const loggedKg = rows[0]?.ok && num(rows[0].w) != null ? num(rows[0].w) : null;
+    const capture = (old, oldValue, kind) => captureVelocity({ previous: old, existing: oldValue != null && String(oldValue).trim() !== "",
+      source, lift: velLift || id, day: engDay, enteredOn: engDay, kg: loggedKg, kind });
     const defW = (i) => { if (md === "bw") return ""; if (boxLater && i >= Number(cur.w0n)) return w0;
       if (!fighterCard) for (let k = i - 1; k >= 0; k--) if (rows[k] && rows[k].w) return rows[k].w;
-      if (i > 0 && afterKg != null) return String(afterKg); return md === "add" || !auto ? w0 : String(auto[0]); };
+      return md === "add" || !auto ? w0 : String(auto[0]); };
     /* Strength, Power and Physique's sets carry the exercise's name and the day, for NUMBERS */
     const tag = Object.assign((MODE.spp || fighterCard) ? { n: card.n, d: engDay } : {}, rx.comeback ? { cb: 1 } : {}, lightOn ? { ez: 1 } : {});
     const put = (i, p) => { const next = rows.slice(); while (next.length < so.n) next.push({}); next[i] = Object.assign({}, next[i], p); setE(id, Object.assign({}, cur, { sets: next }, tag)); };
@@ -2463,11 +2460,15 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       <div data-testid="bar-speed" style={{ background: C.raise, border: "1.5px solid " + (verdict ? vcol : "transparent"), borderRadius: RAD.m, padding: "14px 14px 16px" }}>
         {/* Spleeft tells one rep from the next by the stop between them: the
            bar held still at the top, not racked */}
-        {velT ? <div data-testid="lockout-line" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45 })}>Spleeft: hold the lockout until it beeps, then the next rep. No need to rack the bar between reps.</div> : null}
+        {velT ? <div data-testid="lockout-line" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45 })}>If your external reference device asks you to hold lockout, follow its instructions while safe. Wrist motion is diagnostic only.</div> : null}
         {/* the fast lifts' rule, where the number is read: a speed after every rep, a 10% drop ends the set */}
-        {!velT && v(b.spd, rx) && b.spdLine ? <div data-testid="speed-rule" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45 })}>{b.spdLine}</div> : null}
+        {!velT && v(b.spd, rx) && b.spdLine ? <div data-testid="speed-rule" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45 })}>Reported motion is diagnostic only. Follow the prescribed rep ceiling and stop if technique or speed quality deteriorates; do not rely on an unvalidated wrist threshold.</div> : null}
         <Input label={"Set 1 · mean of its two fastest reps (m/s)" + (velT ? " · target " + velT.v : "")} v={velT ? cur.v1 : cur.bs}
-          on={(val) => setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay, vk: kg1, vs: source, vc: velAdds ? 1 : 0 } : { bs: val }))} ph="m/s" />
+          on={(val) => {
+            const meta = capture(velT ? cur.vMeta : cur.bsMeta, velT ? cur.v1 : cur.bs, "mean-of-two-fastest-reps");
+            setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay, vk: meta.actualKg, vs: meta.source, vc: 0, vMeta: meta } : { bs: val, bsMeta: meta }));
+          }} ph="m/s" />
+        <div data-testid="velocity-diagnostic" style={{color:C.ash,fontSize:T3,marginTop:6}}>Reported reading only · not validated bar speed. No automatic weight changes. Recorded source: {velocitySourceLabel((velT ? cur.vMeta : cur.bsMeta)?.source)}.</div>
         {/* a speed typed without its point is read as hundredths; one that can't be a bar speed is refused, here, as it's typed */}
         {speedNote(velT ? cur.v1 : cur.bs) ? <div data-testid="speed-note" style={Object.assign({}, mno, { fontSize: T3, lineHeight: 1.4, marginTop: 6, color: speedState(velT ? cur.v1 : cur.bs) === "bad" ? C.bad : C.ash })}>{speedNote(velT ? cur.v1 : cur.bs)}</div> : null}
         {/* set 1 at another weight than the one asked for, with nothing to read it against */}
@@ -2475,11 +2476,9 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {velT && velT.far ? <div data-testid="profile-far" style={Object.assign({}, bdy, { fontSize: T3, lineHeight: 1.45, marginTop: 8, color: C.ash })}>Your profile was measured from {velT.far[0]}% to {velT.far[1]}%, too far from this weight to use. The target is the typical one.</div> : null}
         {/* a profile that can't be used says so: the target above is the typical one */}
         {velT && velT.bad ? <div data-testid="profile-bad" style={Object.assign({}, bdy, { fontSize: T3, lineHeight: 1.45, marginTop: 8, color: C.bad })}>Your profile for this lift can't be used: {velT.bad}. The target is the typical one. Put it right in MORE → Settings → The profile.</div> : null}
-        {verdict ? <div data-testid="bar-verdict" style={Object.assign({}, dsp, { fontSize: T2, fontWeight: 800, letterSpacing: .4, marginTop: 12, color: vcol })}>{verdict.line}{afterKg != null ? " · " + afterKg + " KG" : ""}</div> : null}
+        {verdict ? <div data-testid="bar-verdict" style={Object.assign({}, dsp, { fontSize: T2, fontWeight: 800, letterSpacing: .4, marginTop: 12, color: vcol })}>{verdict.line}</div> : null}
         {verdict ? <div style={Object.assign({}, mno, { fontSize: T3, color: C.ash, marginTop: 4, lineHeight: 1.4 })}>{verdict.why}</div> : null}
-        {verdict && verdict.kind === "up" && it.mk && wmNow ? (cur.bumped
-          ? <div style={Object.assign({}, mno, { fontSize: T3, color: C.moss, marginTop: 8 })}>WORKING MAX UP 2.5% · {cur.bumped} KG</div>
-          : <BigBtn on={() => { const kg = r25(wmNow * 1.025); onSetMax(it.mk, kg, "bar speed fast two sessions running · " + macro + week); setE(id, Object.assign({}, cur, { bumped: kg })); }} c={C.moss} s={{ marginTop: 10 }}>ADD 2.5% FROM NOW ON · {r25(wmNow * 1.025)} KG</BigBtn>) : null}
+
       </div>) : null;
     /* (brief 62) a set's weight typed far from today's — or, with nothing
        set for today, from last time's — is asked about under its row */

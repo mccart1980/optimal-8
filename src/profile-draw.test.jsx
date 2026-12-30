@@ -85,7 +85,7 @@ describe("drawing it, from a session", () => {
     expect(screen.getByTestId("profile-load").textContent).toBe("70% · 60 kg");
     /* the first speed of the day kept the profile before it */
     expect(kept.bench.prev.drawn).toBe("2026-11-23");
-    expect(kept.bench.points[0]).toEqual({ load: 50, speed: "1.08", d: DAY });
+    expect(kept.bench.points[0]).toMatchObject({ load: 50, speed: "1.08", d: DAY, provenance: {source:"unknown",quality:"unverified",actualKg:null,day:DAY} });
   });
 
   it("the trap bar card: the trap bar's five loads, three minutes to change, then the jump's four", () => {
@@ -115,14 +115,13 @@ describe("drawing it, from a session", () => {
     expect(screen.getByRole("button", { name: "Back to the session" })).toBeInTheDocument();
   });
 
-  it.each([["bar", "Your bench throws load at 50% (42.5 kg) from the next session: up from 40%."],
-    [undefined, "Your bench throws load at 30% (25 kg) from the next session, the same load as before. Your best weight × speed was at 50%. A watch or phone reading can't put weight on, so the load stays at 30%."]])("a bench throw profile moves the throws' load with a sensor on the bar, and never up with a watch (%s)", (source, said) => {
+  it.each(["bar", undefined])("a bench throw profile keeps planned load with any unvalidated source (%s)", (source) => {
     const old = { bthrow: { drawn: "2026-11-23", points: [20, 30, 40, 50].map((load, i) => ({ load, speed: String([1.6, 1.45, 1.1, 0.8][i]), d: "2026-11-23" })) } };
     render(<Harness lifts={[{ id: "bthrow" }]} start={old} source={source} />);
     /* power is kilos × speed: 40% (35 kg) was the peak at 1.1 m/s; today 50% (42.5 kg) at 1.05 beats 40% at 1.1 */
     ["1.5", "1.4", "1.1"].forEach((v) => { typeSpeed(v); fireEvent.click(mainBtn()); fireEvent.click(screen.getByRole("button", { name: "SKIP THE REST" })); });
     typeSpeed("1.05");
     fireEvent.click(screen.getByRole("button", { name: "Finish, see how you did" }));
-    expect(screen.getByTestId("profile-weights").textContent).toBe(said);
+    expect(screen.getByTestId("profile-weights").textContent).toMatch(/30% \(25 kg\).*Diagnostic only/);
   });
 });

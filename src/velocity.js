@@ -175,7 +175,31 @@ export const FIT_MIN = 0.9;
 export const REACH = 5;
 export const WORK_DRIFT = 0.05;
 export const SPEED_SOURCES = [["app", "WATCH OR PHONE"], ["bar", "SENSOR ON THE BAR"]];
-export const sourceAdds = (src) => src === "bar";
+// A setting is not validation. No source is physically qualified for
+// prescribing load in this build. Keep historic measurements for diagnostics
+// and keep the ordinary training programme's progression independent.
+export const VELOCITY_LOAD_ADVICE_READY = false;
+export const sourceAdds = () => VELOCITY_LOAD_ADVICE_READY;
+export const velocitySourceLabel = (source) => source === "bar" ? "reported external bar sensor"
+  : source === "app" ? "reported wrist/phone motion — not validated bar speed" : "unknown legacy source";
+const actualWeight = (kg) => kg !== "" && kg != null && Number.isFinite(Number(kg)) && Number(kg) > 0 ? Number(kg) : null;
+/* A capture remembers the selected source when entered, not a future global
+   setting. Corrections to a previously stored reading do not relabel that
+   reading. A historical reading without provenance stays unknown.
+   The kg is confirmed/entered by the athlete, never imputed from a prescription. */
+export function captureVelocity({ previous, existing = false, newCapture = false, source, lift, day, enteredOn, kg, kind }) {
+  const old = !newCapture && previous && typeof previous === "object" ? previous : null;
+  const s = old ? old.source : existing && !newCapture ? "unknown" : ["app", "bar"].includes(source) ? source : "unknown";
+  return { source: ["app","bar"].includes(s) ? s : "unknown", type: "manual-reported", kind: old?.kind || kind || "unknown",
+    lift: old?.lift || lift || null, day: old?.day || day || null, enteredOn: old?.enteredOn || enteredOn || day || null,
+    actualKg: old?.actualKg != null ? actualWeight(old.actualKg) : actualWeight(kg), quality: "unverified" };
+}
+export const updateVelocityKg = (capture, kg) => capture ? { ...capture, actualKg: actualWeight(kg), quality: "unverified" } : capture;
+export function diagnosticVelocityVerdict(speed, target) {
+  const d = diff(speed, target);
+  if (d == null) return null;
+  return { kind: "diagnostic", pct: 0, d, line: "STAY", why: "Reported speed saved for comparison only. No automatic weight change until the measurement method is physically validated." };
+}
 /* the speeds of one day: the latest day with enough of them, so a profile half redrawn still stands on the day before it */
 export function dayPoints(points) {
   const ok = (points || []).filter((x) => num(x.load) != null && readSpeed(x.speed) != null);
@@ -214,7 +238,7 @@ export function targetFor(profiles, lift, phase, pct, work) {
   let far = false;
   if (L.line) { far = at < L.lo - REACH || at > L.hi + REACH; const v = L.line.at(at);
     if (!far && v > SPEED_MIN && v < SPEED_MAX) { const w = num(work), w0 = num(p.work);
-      return { v: Math.round(v * 100) / 100, own: true, at, drawn: p.drawn || null, adds: !!L.day && !L.mixed && at >= L.lo && at <= L.hi && w > 0 && w0 > 0 && Math.abs(w / w0 - 1) <= WORK_DRIFT }; } }
+      return { v: Math.round(v * 100) / 100, own: true, at, drawn: p.drawn || null, adds: VELOCITY_LOAD_ADVICE_READY && !!L.day && !L.mixed && at >= L.lo && at <= L.hi && w > 0 && w0 > 0 && Math.abs(w / w0 - 1) <= WORK_DRIFT }; } }
   const t = (TYPICAL[lift] || TYPICAL.squat)[phase] || [0.5, 0.6];
   /* a profile with speeds typed in it that still can't give a target says so (bad); one that stops short of this weight says that (far) */
   const fault = L.fault || (L.line && !far ? "its line gives a speed no bar moves at for this load" : "");
@@ -252,7 +276,7 @@ export function verdictFor(speed, target, prevFast, adds = false, why = FAST_ONL
 }
 /* was the last reading one that could count towards adding weight, and fast? It has to say so itself: what measured it, and that it was
    the weight asked for, against the athlete's own line (kept with it as it was typed). Older readings never say so. */
-export const prevCounts = (e) => !!e && e.vc === 1 && sourceAdds(e.vs) && isFast(e.v1, e.vt);
+export const prevCounts = (e) => VELOCITY_LOAD_ADVICE_READY && !!e && e.vc === 1 && sourceAdds(e.vs) && isFast(e.v1, e.vt);
 /* is a set's weight the weight that was asked for? Within 3%, or one of the two ends of a range */
 export const asAsked = (kg, auto) => { const k = num(kg); return k != null && !!auto && auto.length > 0 && auto.some((a) => a > 0 && Math.abs(k / a - 1) <= 0.03) || (k != null && !!auto && auto.length === 2 && k >= auto[0] && k <= auto[1]); };
 /* The same lift's reading at its previous session: the latest logged
@@ -336,7 +360,7 @@ export function peakPower(profiles, id, workKg) {
 }
 /* the percentage the rows load from: the best load of a sound profile, or the default. Read by a watch or a phone, the best load
    can bring the weight down from the default and never put it up. */
-export const ballisticPct = (profiles, id, src) => {
-  const pk = peakPower(profiles, id, null), usual = BALLISTIC_DEFAULT[id];
-  return !pk ? usual : sourceAdds(src) ? pk.pct : Math.min(pk.pct, usual);
-};
+// Report peakPower separately as a comparison-only proxy. The prescribed
+// load is static while no physical source validation exists. Switching the
+// source preference cannot change it.
+export const ballisticPct = (_profiles, id, _src) => BALLISTIC_DEFAULT[id];

@@ -141,10 +141,10 @@ describe("what a bar speed does on the card", () => {
   it("from a watch, fast at two sessions running: the weight stays, and there is no button to add any", async () => {
     await at(22, store("app")); const card = pick("Back Squat"), t = type(card, "0.95");
     expect(t).toMatch(/STAY/); expect(t).not.toMatch(/ADD 2\.5%/); expect(setText(card, 2)).toMatch(/107\.5 kg/);
-    expect(type(card, "0.50")).toMatch(/TAKE 5% OFF/);
+    expect(type(card, "0.50")).toMatch(/STAY/); expect(setText(card, 2)).toMatch(/107\.5 kg/);
   });
-  it("from a sensor on the bar, both sessions counting: 2.5% can go on; at a weight that wasn't asked for, it can't", async () => {
-    await at(22, store("bar")); expect(type(pick("Back Squat"), "0.95")).toMatch(/ADD 2\.5%/);
+  it("from a reported external sensor, two fast readings cannot change load without validation", async () => {
+    await at(22, store("bar")); expect(type(pick("Back Squat"), "0.95")).not.toMatch(/ADD 2\.5%/);
     const s = store("bar"); s["o8s-log"]["mSw2-mon-squat"] = { sets: [{ w: "120" }, {}, {}] };
     await again(s); expect(type(pick("Back Squat"), "0.95")).not.toMatch(/ADD 2\.5%/);
   });

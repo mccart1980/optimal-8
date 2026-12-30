@@ -29,8 +29,8 @@ const tenOld = () => prep({ program: "prep", plans: [{ from: "2026-03-02", made:
 const cyc = { booked: false, classic: false, fitness: "good", rounds: 6, mins: 3, rest: 60, weighIn: "before", emphasis: "none" };
 const prepLate = () => prep({ program: "prep", plans: [{ from: "2026-11-30", made: "2026-11-29", inputs: cyc }], season: cyc });
 
-const FAST = "Spleeft on your wrist: read the speed after every rep. A rep 10% slower than the set's fastest ends the set.";
-const ARM = "Spleeft reads the arm the watch is on: that side first, the speed read after every rep. A rep 10% slower than the set's fastest ends the set, and the other side does the same reps.";
+const FAST = "Reported motion is diagnostic only. Follow the prescribed rep ceiling and stop if technique or speed quality deteriorates; do not rely on an unvalidated wrist threshold.";
+const ARM = FAST;
 const T20 = "Five easy minutes, then as much distance as you can in 20 minutes on your usual bike. Log the distance and the highest heart rate you saw.";
 
 async function at(y, m, d, st) {
