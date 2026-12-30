@@ -1,5 +1,5 @@
 import { num, r25 } from "./ui.jsx";
-import { readSpeed, SPEED_MIN, SPEED_MAX } from "./metrics.js";
+import { readSpeed, SPEED_MIN, SPEED_MAX, parseKey } from "./metrics.js";
 
 /* ================================================================
    LOADING BY BAR SPEED
@@ -374,6 +374,23 @@ export const ballisticPct = (_profiles, id, _src) => BALLISTIC_DEFAULT[id];
 // baseline merely because diagnostic load selection has been switched off.
 // This is a hold ceiling based on actual completed work, not a velocity reading.
 export const isBallisticLoad = id => ["throw","c_benchthrow","s_tbjump","p_tbjump","c_ctbj"].includes(id);
+export function latestBallisticHistory(log, id, before, dateOf) {
+  if (!isBallisticLoad(id)) return null;
+  let latest = null;
+  for (const [key, record] of Object.entries(log || {})) {
+    const parsed = parseKey(key);
+    if (parsed?.id !== id) continue;
+    const day = record?.d || dateOf?.(parsed);
+    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day >= before) continue;
+    const sets = Array.isArray(record?.sets) ? record.sets.filter(s=>s?.ok && s.w != null && s.w !== "" && Number.isFinite(Number(s.w)) && Number(s.w)>=0)
+      .map(s=>({w:Number(s.w),r:s.r})) : [];
+    if (!sets.length) continue;
+    // Unlike ordinary progression, do not skip a more recent lighter day.
+    if (!latest || day > latest.d) latest={d:day,sets};
+    else if (day === latest.d) latest={d:day,sets:latest.sets.concat(sets)};
+  }
+  return latest;
+}
 export function holdBallisticLoad(id, prescribed, prior) {
   if (!isBallisticLoad(id) || !Array.isArray(prescribed)) return prescribed;
   const actual = (prior?.sets || []).map(s => s?.w).filter(w => w != null && w !== "" && Number.isFinite(Number(w)) && Number(w) >= 0).map(Number);

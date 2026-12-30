@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { captureVelocity, updateVelocityKg, diagnosticVelocityVerdict, targetFor, ballisticPct, ballisticFault, profileStatus, verdictFor, BALLISTIC_DEFAULT, VELOCITY_LOAD_ADVICE_READY, holdBallisticLoad } from "./velocity.js";
+import { captureVelocity, updateVelocityKg, diagnosticVelocityVerdict, targetFor, ballisticPct, ballisticFault, profileStatus, verdictFor, BALLISTIC_DEFAULT, VELOCITY_LOAD_ADVICE_READY, holdBallisticLoad, latestBallisticHistory } from "./velocity.js";
 const day = "2026-12-30";
 const points = pairs => pairs.map(([load,speed]) => ({load,speed,d:day}));
 describe("camera-free velocity: diagnosis is not load advice", () => {
@@ -11,6 +11,14 @@ describe("camera-free velocity: diagnosis is not load advice", () => {
    expect(holdBallisticLoad("squat",[70],prior)).toEqual([70]);
    expect(holdBallisticLoad("s_tbjump",[30],null)).toEqual([30]);
    expect(prior.sets[0].w).toBe(15);
+   const history={
+     "mSw1-thu-s_tbjump":{d:"2026-12-17",sets:[{ok:true,w:25}]},
+     "mSw2-thu-s_tbjump":{d:"2026-12-24",ez:1,sets:[{ok:true,w:12.5},{ok:false,w:5}]},
+     "mSw3-thu-s_tbjump":{d:"2026-12-31",sets:[{ok:true,w:5}]}
+   };
+   const before=JSON.stringify(history);
+   expect(holdBallisticLoad("s_tbjump",[20],latestBallisticHistory(history,"s_tbjump","2026-12-30"))).toEqual([12.5]);
+   expect(JSON.stringify(history)).toBe(before);
  });
  it("switching global settings cannot increase old or new unvalidated ballistic loads", () => {
    const p = {tbjump:{points:points([[10,1.9],[20,1.75],[30,1.5],[40,1.4]])}};
