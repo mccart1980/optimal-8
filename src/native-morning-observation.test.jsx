@@ -23,7 +23,7 @@ describe('morning observations: same-day review, source and quality',()=>{
  it('rejects missing, stale, future, mismatched and manually entered values before import',()=>{
   for(const x of [{...readings,hrv:null},{...readings,hrv:{value:38,measuredAt:now-86400000}},{...readings,hrv:{value:38,measuredAt:now+1000}}])expect(()=>healthMorningPair(x,date,now)).toThrow();
   const pair=healthMorningPair(readings,date,now);
-  expect(()=>applyMorningPair({rhr:'70'},pair,date,now)).toThrow(/Clear existing manual/);
+  expect(()=>applyMorningPair({rhr:'70'},pair,date,now)).toThrow(/Clear the existing manual/);
   expect(()=>applyMorningPair({},pair,'2027-01-05',now+86400000)).toThrow();
  });
  it('does not change readiness or mix source-derived values into the existing manual baseline and rolling averages',()=>{
@@ -50,7 +50,7 @@ describe('backup round trip of reviewed summary only',()=>{
 describe('inline Apple Health and remembered morning source',()=>{
  beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(now);});
  afterEach(()=>{cleanup();vi.useRealTimers();});
- const storage={get:async()=>null};
+ const storage=createNativeStorage({async write(){}},{});
  it('requires a current complete Apple Health pair and explicit confirmation',async()=>{
   const health={requestRead:vi.fn(async()=>({available:true,requestCompleted:true})),latest:vi.fn(async()=>({available:true,readings}))},use=vi.fn();
   render(<NativeMorningApplePanel health={health} storage={storage} morningDate={date} onMorningReading={use}/>);
