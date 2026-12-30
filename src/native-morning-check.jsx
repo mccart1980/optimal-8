@@ -6,13 +6,13 @@ import {healthMorningPair,morningSourceLabel,morningMetricLabel,MORNING_SENSOR_F
 const full={width:'100%',marginTop:8};
 const formatTime=t=>new Date(t).toLocaleString('en-GB');
 const labels={rhr:'Resting heart rate',hrv:'HRV'};
-export function SavedMorningMeasurement({record}){
+export function SavedMorningMeasurement({record,onClear}){
  const tags=record?.nativeMorning;
  if(!tags)return null;
  return <div aria-label="Confirmed morning sensor readings">{MORNING_SENSOR_FIELDS.filter(k=>tags[k]).map(k=>{
   const t=tags[k];
   return <Note key={k}>{labels[k]}: {morningSourceLabel(t)} · {morningMetricLabel(t)} · {Number.isFinite(t.measuredAt)?formatTime(t.measuredAt):'Timestamp unavailable'} · display only, not used for training advice.</Note>
- })}</div>;
+ })}{onClear?<><Note>Sensor fields are locked because they describe a recorded measurement. Readiness and loads are not automatically updated during validation. To enter separately measured numbers manually, clear these recorded sensor fields first.</Note><Btn s={full} on={onClear}>CLEAR SENSOR FIELDS TO ENTER MANUALLY</Btn></>:null}</div>;
 }
 export function NativeMorningApplePanel({health:providedHealth,storage=globalThis.window?.storage,morningDate,onMorningReading,morningManualBlocked=false,replacementPending=()=>false,beforeStart=async()=>{}}){
  const health=useRef(providedHealth||registerPlugin('FighterHealth')).current;

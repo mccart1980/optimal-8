@@ -28,13 +28,15 @@ export function applyMorningPair(record,pair,day,now=Date.now()){
  return {...record,rhr:v(pair.rhr),hrv:v(pair.hrv),nativeMorning:{rhr:{...meta(r.source,r.metric,r.unit,r.measuredAt),confirmedAt:now},hrv:{...meta(h.source,h.metric,h.unit,h.measuredAt),confirmedAt:now}}};
 }
 export function manualMorningField(record,field,value){
- const next={...record,[field]:value};
- if(MORNING_SENSOR_FIELDS.includes(field)&&hasSensorMorningField(record,field)){
-  // Editing an imported value explicitly changes it to manual entry; never
-  // leave a sensor provenance label on a value the user changed.
-  const tags={...record.nativeMorning};delete tags[field];
-  if(Object.keys(tags).length)next.nativeMorning=tags;else delete next.nativeMorning;
- }
+ // Formatting or editing a diagnostic can never turn it into a manual
+ // readiness input. The explicit clear-and-enter-manually action is separate.
+ if(MORNING_SENSOR_FIELDS.includes(field)&&hasSensorMorningField(record,field))return record;
+ return {...record,[field]:value};
+}
+export function clearMorningSensorFields(record){
+ const next={...record};
+ for(const field of MORNING_SENSOR_FIELDS)if(hasSensorMorningField(record,field))next[field]='';
+ delete next.nativeMorning;
  return next;
 }
 export const morningSourceLabel=m=>m.source==='apple-health'?'Apple Health':m.source==='chest-strap'?'Chest strap':'Sensor';

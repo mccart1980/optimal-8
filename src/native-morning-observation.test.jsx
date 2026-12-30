@@ -1,8 +1,10 @@
 import React from 'react';
 import {describe,it,expect,vi,afterEach,beforeEach} from 'vitest';
 import {render,screen,fireEvent,act,waitFor,cleanup,within} from '@testing-library/react';
-import {healthMorningPair,applyMorningPair,strapMorningPair,manualMorningField} from './native-morning-observation.js';
+import {healthMorningPair,applyMorningPair,strapMorningPair,manualMorningField,clearMorningSensorFields} from './native-morning-observation.js';
 import {morningFlag,baseline,rolling7} from './metrics.js';
+import {parseFighterBackup} from './backup-check.js';
+import {localPerformanceSummary} from './coach-performance-share.js';
 import {NativeMorningApplePanel} from './native-morning-check.jsx';
 import {NativeSensorSourceHub} from './native-sensor-source-hub.jsx';
 import {createNativeStorage} from './native-storage.js';
@@ -31,7 +33,18 @@ describe('morning observations: same-day review, source and quality',()=>{
   const records={...prior,[date]:imported};
   expect(morningFlag(imported,records,{},date)).toMatchObject({rhr:null,hrv:null,rhrUp:false,hrvDown:false,level:''});
   expect(baseline(records,{})).toMatchObject({rhr:50,hrv:70});expect(rolling7(records,'hrv','2027-01-05').avg).toBe(70);
-  const manual=manualMorningField(imported,'rhr','56');expect(manual.nativeMorning.rhr).toBeUndefined();expect(manual.nativeMorning.hrv.metric).toBe('SDNN');
+  expect(manualMorningField(imported,'rhr','100.0')).toBe(imported);expect(manualMorningField(imported,'rhr','56')).toBe(imported);expect(manualMorningField(imported,'rhr','')).toBe(imported);
+  const cleared=clearMorningSensorFields({...imported,kg:'80'});expect(cleared).toEqual({kg:'80',rhr:'',hrv:''});const manual=manualMorningField(cleared,'rhr','56');expect(manual.rhr).toBe('56');expect(manual.nativeMorning).toBeUndefined();
+ });
+});
+describe('backup round trip of reviewed summary only',()=>{
+ it('preserves the source and display-only safety tag through the existing Fighter snapshot parser',()=>{
+  const rec=applyMorningPair({},healthMorningPair(readings,date,now),date,now);
+  const backup=parseFighterBackup(JSON.stringify({st:{},done:{},log:{},morning:{[date]:rec}}));
+  expect(backup.morning[date]).toEqual(rec);expect(morningFlag(backup.morning[date],backup.morning,{},date)).toMatchObject({rhr:null,hrv:null,level:''});
+  expect(JSON.stringify(backup)).not.toMatch(/deviceId|sessionId|rrTicks|trace/);
+  const workout={status:'completed',dose:{actualDose:'normal',blocks:[{id:'lift',sets:1,reps:[8,8]}]},sets:{one:{exerciseId:'lift',completed:true,index:0,weight:20,reps:8}},morning:{[date]:rec}};
+  expect(localPerformanceSummary(workout,'exercise-results')).toEqual({setsDone:1,setsPlanned:1,closedStatus:'completed',results:[{exerciseId:'lift',setsDone:1,totalReps:8,maxKg:20}]});
  });
 });
 describe('inline Apple Health and remembered morning source',()=>{
