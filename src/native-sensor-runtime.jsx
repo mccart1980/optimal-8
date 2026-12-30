@@ -14,7 +14,7 @@ const clearAll=async()=>{await Promise.all([clearStrapCapture(),clearWatchCaptur
 const retryCleanup=()=>retrySensorProfileCleanup(clearAll);
 export async function stopNativeSensorsForWorkout(workoutId,{completed=false}={}){
  if(!nativeSensorsAvailable()||!workoutId)return {stopped:true};
- const results=await Promise.allSettled([stopStrapWorkoutForRecord(workoutId),stopWatchWorkoutForRecord(workoutId,undefined,completed===true)]);
+ const results=await Promise.allSettled([stopStrapWorkoutForRecord(workoutId),completed===true?stopWatchWorkoutForRecord(workoutId,undefined,true):stopWatchWorkoutForRecord(workoutId)]);
  return {stopped:results.every(r=>r.status==='fulfilled')};
 }
 export async function replaceNativeProfileSensorRecords(values,commit){
