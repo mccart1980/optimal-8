@@ -78,7 +78,25 @@ export function normalizeWristTrialReading(raw){
  meanAcceptedWristMps:accepted.length?accepted.reduce((s,t)=>s+t.meanMps,0)/accepted.length:null,
  peakAcceptedWristMps:accepted.length?Math.max(...accepted.map(t=>t.peakMps)):null,motionTrials};
 }
-const normalize=r=>r?.kind==='workout-heart-rate'?normalizeWorkoutReading(r):r?.kind==='morning-strap'?normalizeMorningReading(r):r?.kind==='wrist-motion-trial'?normalizeWristTrialReading(r):fail();
+const BAR_LIFTS=['squat','bench','tbdl','pp','tbjump','bthrow'];
+export function normalizeBarSpeedReading(raw){
+ if(!raw||raw.active!==false||raw.sourceKind!=='apple-watch'||!nonempty(raw.sessionId,128)||!(raw.workoutId==null||nonempty(raw.workoutId))||
+ !generationOk(raw.profileGeneration)||!finite(raw.startedAt,1)||!nonempty(raw.reason,128)||!Array.isArray(raw.barSets)||raw.barSets.length<1||raw.barSets.length>60)fail();
+ const ids=new Set();
+ const barSets=raw.barSets.map(s=>{
+  if(!s||!nonempty(s.id,128)||ids.has(s.id)||!BAR_LIFTS.includes(s.lift)||!finite(s.startedAt,1)||!finite(s.endedAt,s.startedAt+1,s.startedAt+600_000)||!integer(s.lost,0,1000)||
+  s.verified!==false||s.type!=='wrist-bar-speed'||!Array.isArray(s.reps)||s.reps.length>40)fail();
+  ids.add(s.id);
+  const reps=s.reps.map(r=>{
+   if(!r||!finite(r.meanMps,0.001,8)||!finite(r.peakMps,r.meanMps,8)||!finite(r.travelM,0.001,2)||!finite(r.endS,0,600))fail();
+   return {meanMps:r.meanMps,peakMps:r.peakMps,travelM:r.travelM,endS:r.endS};
+  });
+  return {id:s.id,lift:s.lift,startedAt:s.startedAt,endedAt:s.endedAt,lost:s.lost,verified:false,type:'wrist-bar-speed',reps};
+ });
+ return {kind:'bar-speed',sessionId:raw.sessionId,workoutId:raw.workoutId??null,profileGeneration:raw.profileGeneration,sourceKind:'apple-watch',
+ startedAt:raw.startedAt,active:false,reason:raw.reason,quality:'unverified',displayOnly:true,barSets};
+}
+const normalize=r=>r?.kind==='bar-speed'?normalizeBarSpeedReading(r):r?.kind==='workout-heart-rate'?normalizeWorkoutReading(r):r?.kind==='morning-strap'?normalizeMorningReading(r):r?.kind==='wrist-motion-trial'?normalizeWristTrialReading(r):fail();
 export function decodeSensorDiary(raw){
  if(raw==null)return empty();
  if(typeof raw!=='string'||raw.length>MAX_JSON)throw Error('Sensor diary is invalid.');
@@ -106,5 +124,6 @@ async function saveRecord(normalized,storage){
 export const saveWorkoutReading=async(raw,s=globalThis.window?.storage)=>saveRecord(normalizeWorkoutReading(raw),s);
 export const saveMorningReading=async(raw,s=globalThis.window?.storage)=>saveRecord(normalizeMorningReading(raw),s);
 export const saveWristTrialReading=async(raw,s=globalThis.window?.storage)=>saveRecord(normalizeWristTrialReading(raw),s);
+export const saveBarSpeedReading=async(raw,s=globalThis.window?.storage)=>saveRecord(normalizeBarSpeedReading(raw),s);
 export async function deleteSensorReading(sessionId,s=globalThis.window?.storage){const {raw,diary}=await load(s);if(diary.records.some(r=>r.sessionId===sessionId))await s.compareAndSet(SENSOR_DIARY_KEY,raw,JSON.stringify({...diary,records:diary.records.filter(r=>r.sessionId!==sessionId)}));}
 export async function exportSensorDiaryJSON(s=globalThis.window?.storage){const d=await readSensorDiary(s);return JSON.stringify({version:1,kind:'fighter-private-sensor-diagnostics',records:d.records.map(({profileGeneration,...r})=>r)},null,2);}

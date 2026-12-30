@@ -12,8 +12,8 @@
 <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 <key>WKApplication</key><true/>
 <key>WKCompanionAppBundleIdentifier</key><string>$(FIGHTER_PHONE_BUNDLE_ID)</string>
-<key>WKBackgroundModes</key><array><string>workout-processing</string></array>
+<key>WKBackgroundModes</key><array><string>workout-processing</string><string>audio</string></array>
 <key>NSHealthShareUsageDescription</key><string>Read heart rate while you explicitly run a Fighter workout capture.</string>
 <key>NSHealthUpdateUsageDescription</key><string>Allow a live Watch workout session for heart rate capture. Only a personal workout you explicitly opt in to and complete on the phone can be saved to Apple Health; diagnostic sessions are discarded.</string>
-<key>NSMotionUsageDescription</key><string>Record a manually started wrist-motion trial for an unverified diagnostic estimate, not for load advice.</string>
+<key>NSMotionUsageDescription</key><string>Read your wrist's movement during a set you start, to count reps and estimate bar speed. It never sets your weights.</string>
 </dict></plist>

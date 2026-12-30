@@ -1,7 +1,7 @@
 import {registerPlugin} from '@capacitor/core';
 import {SENSOR_SOURCE_PREFERENCE_KEY,readSensorPreference,readWorkoutAutoPreference} from './native-sensor-source-preference.js';
 import {getSensorDiaryGeneration,readSensorDiary,saveWorkoutReading} from './performance-lab/sensor-diary.js';
-import {beginWatchCapture,saveWatchCapture,prepareWatchProfileReplacement} from './native-watch.js';
+import {beginWatchCapture,saveWatchCapture,prepareWatchForStrap} from './native-watch.js';
 import {prepareStrapProfileReplacement} from './performance-lab/strap-heart-rate-panel.jsx';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
 const strap=()=>registerPlugin('FighterHeartRate'), watch=()=>registerPlugin('FighterWatch');
@@ -33,7 +33,7 @@ export async function ensureAutoWorkoutHR(workoutId,{storage=globalThis.window?.
     return;
    }
    if(await already())return;
-   await prepareWatchProfileReplacement(watchBridge);
+   await prepareWatchForStrap(watchBridge);
    await prepareStrapProfileReplacement(strapBridge);
    const generation=await getSensorDiaryGeneration(storage);
    const current=await readAutoWorkoutHR(storage);
@@ -93,9 +93,18 @@ export function hrTracePaths(record,startMs=record.startedAt,endMs=record.starte
 // The Watch queues what it could not hand over at once, and saving shuts the door on it. Wait until readings stop arriving.
 async function settledWatchCapture(watchBridge,workoutId,pause){
  const mine=s=>{const c=s?.capture;return c&&c.workoutId===workoutId&&c.active===false?c:null;};
+ const count=c=>(c.observedCount||0)+(c.barSets?.length||0);
  let c=mine(await watchBridge.status()),quiet=0;
- for(let i=0;c&&i<30&&quiet<4;i++){await pause(1000);const next=mine(await watchBridge.status());quiet=next&&next.observedCount===c.observedCount?quiet+1:0;c=next;}
+ for(let i=0;c&&i<30&&quiet<4;i++){await pause(1000);const next=mine(await watchBridge.status());quiet=next&&count(next)===count(c)?quiet+1:0;c=next;}
  return c;
+}
+// Bar speed recorded beside the strap, or with no heart rate at all, belongs to the same workout. Keep it without another tap.
+export async function saveLinkedBarSpeed(workoutId,{storage=globalThis.window?.storage,watchBridge=watch(),pause=pauseFor}={}){
+ if(!storage||sensorProfileReplacementPending())return;
+ const now=(await watchBridge.status())?.capture;if(now?.workoutId!==workoutId||now.mode!=='wrist-motion')return;
+ const c=await settledWatchCapture(watchBridge,workoutId,pause);if(!c)return;
+ if(!c.barSets?.length&&!c.motionTrials?.length){await watchBridge.discardSession({sessionId:c.sessionId});return;}
+ await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending});
 }
 async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor}={}){
  const p=await readAutoWorkoutHR(storage);if(!p.enabled)return;
@@ -113,7 +122,7 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
   const c=await settledWatchCapture(watchBridge,workoutId,pause);
   if(!c)return;
   // Nothing came, such as START never pressed on the Watch. Left pending, it would stop every later workout from recording.
-  if(!c.trace?.length&&!c.motionTrials?.length){await watchBridge.discardSession({sessionId:c.sessionId});return;}
+  if(!c.trace?.length&&!c.motionTrials?.length&&!c.barSets?.length){await watchBridge.discardSession({sessionId:c.sessionId});return;}
   await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending,workoutMetadata:meta});
  }
 }

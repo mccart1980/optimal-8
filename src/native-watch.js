@@ -1,5 +1,5 @@
 import {registerPlugin} from '@capacitor/core';
-import {getSensorDiaryGeneration,saveWorkoutReading,saveWristTrialReading} from './performance-lab/sensor-diary.js';
+import {getSensorDiaryGeneration,saveWorkoutReading,saveWristTrialReading,saveBarSpeedReading} from './performance-lab/sensor-diary.js';
 const defaultBridge=()=>registerPlugin('FighterWatch');
 export const WATCH_MODES=['heart-rate','wrist-motion'];
 export const STOPPED_WORKOUT_PHASES=['completed','cancelled','ended','closed','stopped'];
@@ -21,6 +21,19 @@ export async function stopWatchWorkoutForRecord(workoutId,bridge=defaultBridge()
 export async function prepareWatchProfileReplacement(bridge=defaultBridge()){
  const s=await bridge.status();
  if(s.capture||s.storageFault)throw Error('Finish and save or discard your current Watch capture first.');
+}
+// The strap and the Watch never both record heart rate. Bar speed on the Watch sends none, so the strap may start beside it.
+export async function prepareWatchForStrap(bridge=defaultBridge()){
+ const s=await bridge.status();
+ if(s.storageFault||s.capture&&s.capture.mode!=='wrist-motion')throw Error('Finish and save or discard your current Watch capture first.');
+}
+export async function shareBarSpeedTest(bridge=defaultBridge()){
+ const {count,json}=await bridge.barSetFiles();
+ if(!count)throw Error('No test files yet. They follow a set by a minute or so, with Fighter open on both.');
+ const file=new File([json],'fighter-bar-speed-test.json',{type:'application/json'});
+ if(!navigator.canShare?.({files:[file]})||!navigator.share)throw Error('Sharing a file is not available here.');
+ await navigator.share({files:[file]});
+ return count;
 }
 export async function clearWatchCapture(bridge=defaultBridge()){
  const s=await bridge.clearCapture();
@@ -46,8 +59,9 @@ export async function saveWatchCapture({bridge=defaultBridge(),storage=globalThi
  const s=await bridge.sealSession({sessionId}),c=s.capture;
  if(!c||c.sessionId!==sessionId||c.active||!c.sealed||s.storageFault)throw Error('Could not seal the stopped Watch capture.');
  if(replacementPending())throw Error('Wait for the record transfer to finish.');
- if(!c.trace?.length&&!c.motionTrials?.length)throw Error('No readings received to save. Discard and retry.');
+ if(!c.trace?.length&&!c.motionTrials?.length&&!c.barSets?.length)throw Error('No readings received to save. Discard and retry.');
  if(c.trace?.length)await saveWorkoutReading({...c,...workoutMetadata},storage);
+ if(c.barSets?.length)await saveBarSpeedReading({...c,sessionId:c.sessionId+':bar'},storage);
  if(c.motionTrials?.length)await saveWristTrialReading({...c,sessionId:c.sessionId+':wrist'},storage);
  if(replacementPending())throw Error('Wait for the record transfer to finish.');
  const next=await bridge.discardSession({sessionId});

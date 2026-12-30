@@ -3,20 +3,94 @@ import SwiftUI
 import HealthKit
 import WatchConnectivity
 import CoreMotion
+import WatchKit
+
+/// One set of bar speed at a time: readings in, reps out, a tap on the wrist when a rep is too slow.
+@MainActor
+final class FighterBarSpeed:ObservableObject {
+    @Published var lift:FighterLift=FighterLift(rawValue:UserDefaults.standard.string(forKey:"FighterWatch.lift") ?? "") ?? .squat {
+        didSet {UserDefaults.standard.set(lift.rawValue,forKey:"FighterWatch.lift")}
+    }
+    @Published var slowTap:Bool=UserDefaults.standard.object(forKey:"FighterWatch.slowTap") as? Bool ?? true {
+        didSet {UserDefaults.standard.set(slowTap,forKey:"FighterWatch.slowTap")}
+    }
+    @Published private(set) var running=false
+    @Published private(set) var ready=false
+    @Published private(set) var reps:[FighterRep]=[]
+    @Published private(set) var finished:FighterBarSet?
+    @Published private(set) var note=""
+    private let manager=CMMotionManager()
+    private var counter:FighterRepCounter?
+    private var id=UUID(),startedAt=0.0,lastRepAt=0.0,lostSeen=0
+    private var deliver:((FighterBarSet,FighterRepCounter?)->Void)?
+    private var now:Double{Date().timeIntervalSince1970*1000}
+    /// How much slower the last rep was than the first, in per cent. Nil until there are two.
+    var drop:Double? {
+        guard reps.count>1,let first=reps.first,let last=reps.last else{return nil}
+        return (1-last.meanMps/first.meanMps)*100
+    }
+    func start(_ deliver:@escaping (FighterBarSet,FighterRepCounter?)->Void) {
+        guard !running else{return}
+        guard manager.isDeviceMotionAvailable else{note="This Watch can't read movement.";return}
+        self.deliver=deliver;counter=FighterRepCounter(lift:lift);id=UUID();startedAt=now;lastRepAt=now;lostSeen=0
+        reps=[];finished=nil;ready=false;note="Get set. Stand still with the bar.";running=true
+        manager.deviceMotionUpdateInterval=1/FighterRepCounter.rate
+        let take:CMDeviceMotionHandler={[weak self] data,_ in
+            MainActor.assumeIsolated {if let data {self?.take(data)}}
+        }
+        if CMMotionManager.availableAttitudeReferenceFrames().contains(.xArbitraryZVertical) {
+            manager.startDeviceMotionUpdates(using:.xArbitraryZVertical,to:.main,withHandler:take)
+        } else {manager.startDeviceMotionUpdates(to:.main,withHandler:take)}
+    }
+    private func take(_ d:CMDeviceMotion) {
+        guard running,let counter else{return}
+        let g=MotionVector(x:d.gravity.x,y:d.gravity.y,z:d.gravity.z),u=MotionVector(x:d.userAcceleration.x,y:d.userAcceleration.y,z:d.userAcceleration.z)
+        let turn=MotionVector(x:d.rotationRate.x,y:d.rotationRate.y,z:d.rotationRate.z)
+        guard g.finite,u.finite,turn.finite,g.norm>0.5 else{return}
+        counter.feed(t:d.timestamp,acceleration:-u.dot(g)/g.norm*9.80665,rotation:turn.norm,gravity:MotionTilt(x:g.x/g.norm,y:g.y/g.norm,z:g.z/g.norm))
+        if counter.ready != ready {ready=counter.ready;if ready,reps.isEmpty {note="Ready. Lift.";tap(.start)}}
+        if counter.lost>lostSeen {lostSeen=counter.lost;note="Lost the reading. Finish on feel.";tap(.retry)}
+        if counter.reps != reps {
+            let more=counter.reps.count>reps.count
+            reps=counter.reps
+            if more {
+                lastRepAt=now
+                if slowTap,let drop,drop>=lift.stopPercent {note="Slowed "+String(Int(drop.rounded()))+"%. Rack it.";strongTap()} else {note="";tap(.click)}
+            }
+        }
+        // Forgotten sets end themselves, so walking about is never counted for long.
+        if now-lastRepAt>(reps.isEmpty ? 180_000:25_000) {end()}
+    }
+    private func tap(_ kind:WKHapticType){WKInterfaceDevice.current().play(kind)}
+    private func strongTap() {
+        tap(.failure)
+        Task{@MainActor in for _ in 0..<2 {try? await Task.sleep(nanoseconds:450_000_000);WKInterfaceDevice.current().play(.failure)}}
+    }
+    func end() {
+        guard running,let counter else{return}
+        manager.stopDeviceMotionUpdates();running=false;ready=false
+        let set=FighterBarSet(id:id,lift:counter.lift,startedAt:startedAt,endedAt:max(startedAt+1,now),reps:Array(counter.reps.prefix(FighterBarSet.maxReps)),lost:counter.lost)
+        finished=set;note=set.reps.isEmpty ? "No reps counted.":"";tap(.stop);deliver?(set,counter);self.counter=nil
+    }
+    /// The Watch counted something that wasn't a rep, such as putting the bar back.
+    func removeLast() {
+        guard !running,var set=finished,!set.reps.isEmpty else{return}
+        set.reps.removeLast();reps=set.reps;finished=set;deliver?(set,nil)
+    }
+    func cancel() {
+        if running {manager.stopDeviceMotionUpdates()}
+        running=false;ready=false;counter=nil;reps=[];finished=nil;note=""
+    }
+}
 
 @MainActor
 final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,WatchDiagnosticMirrorSink {
     @Published private(set) var command:FighterWatchCommand?
     @Published private(set) var status="Start a capture on your iPhone first."
-    @Published private(set) var motionRunning=false
-    @Published private(set) var motionResult:FighterWristResult?
-    private let manager=CMMotionManager()
-    private var samples:[FighterMotionSample]=[]
-    private var trialId:UUID?
-    private var sampleEpoch:Double?
+    @Published private(set) var localActive=false
+    let bar=FighterBarSpeed()
     private var sequence=0
-    private var localActive=false
-    private var motionDeadline:Task<Void,Never>?
+    private var retry:Task<Void,Never>?
     private var segmentBase=0
     private var watchWorkoutId:UUID?
     private var now:Double{Date().timeIntervalSince1970*1000}
@@ -35,6 +109,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
             guard current.active else { return }
             command=incoming
             if !incoming.active {
+                if bar.running {bar.cancel()}
                 UserDefaults.standard.set(incoming.sessionId.uuidString,forKey:"FighterWatch.closedCapture")
                 if localActive && FighterFitnessExport.mayFinish(bundle:Bundle.main.bundleIdentifier,command:incoming,original:current,now:now),
                    let identity=incoming.fitnessSyncId, WatchWorkoutDiagnostic.shared.finishAuthorizedWorkout(identity) {
@@ -43,8 +118,15 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
             }
             return
         }
-        guard !localActive,!motionRunning,(incoming.mode == .wristMotion || WatchWorkoutDiagnostic.shared.phase.permitsStart) else{
-            status="End the previous capture before accepting another.";return
+        guard !localActive,!bar.running,WatchWorkoutDiagnostic.shared.phase.permitsStart else{
+            status="End the previous capture before accepting another."
+            // The last one may only be closing down. Look again shortly rather than leave the athlete to restart the app.
+            retry?.cancel();retry=Task{@MainActor [weak self] in
+                try? await Task.sleep(nanoseconds:2_000_000_000)
+                guard !Task.isCancelled,let self,!self.localActive else{return}
+                self.receive(WCSession.default.receivedApplicationContext)
+            }
+            return
         }
         guard incoming.active, UserDefaults.standard.string(forKey:"FighterWatch.closedCapture") != incoming.sessionId.uuidString else{return}
         command=incoming
@@ -56,10 +138,10 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
         segmentBase=sequence+1
         status="Capture requested. Start it explicitly on this Watch."
     }
-    private func send(_ kind:FighterWatchPacket.Kind,at:Double,bpm:Int?=nil,segment:Int?=nil,wrist:FighterWristResult?=nil,state:String?=nil){
+    private func send(_ kind:FighterWatchPacket.Kind,at:Double,bpm:Int?=nil,segment:Int?=nil,state:String?=nil,barSet:FighterBarSet?=nil){
         guard let c=command,c.active,at>=c.startedAt,sequence<120_000,WCSession.isSupported() else{return}
         sequence+=1;UserDefaults.standard.set(sequence,forKey:"FighterWatch.sequence")
-        let p=FighterWatchPacket(sessionId:c.sessionId,sequence:sequence,measuredAt:at,kind:kind,bpm:bpm,segment:segment,wrist:wrist,state:state)
+        let p=FighterWatchPacket(sessionId:c.sessionId,sequence:sequence,measuredAt:at,kind:kind,bpm:bpm,segment:segment,state:state,barSet:barSet)
         guard let data=try? JSONEncoder().encode(p) else{return}
         let w=WCSession.default,packet=["fighterWatchPacket":data]
         guard w.activationState == .activated else{return}
@@ -78,15 +160,19 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
             WatchWorkoutDiagnostic.shared.start()
             status=c.fitnessSyncId != nil ? "Starting live workout. Fitness save only after you finish on iPhone.":"Starting Watch HR capture. Allow Health access."
         } else {
-            send(.state,at:now,state:"motion-ready");status="Motion-only diagnostic. No heart-rate recording started."
+            // A workout session keeps the readings coming with the wrist down. It is thrown away at the end, and its heart
+            // rate stays on the Watch: the strap or nothing records heart rate on the phone.
+            WatchWorkoutDiagnostic.shared.configureMirror(nil)
+            WatchWorkoutDiagnostic.shared.configureFitness(nil)
+            WatchWorkoutDiagnostic.shared.start()
+            send(.state,at:now,state:"motion-ready");status="Bar speed is on. Pick the lift, then start the set."
         }
     }
     func stopLocal(){
-        motionDeadline?.cancel();motionDeadline=nil
-        if motionRunning {manager.stopDeviceMotionUpdates();motionRunning=false;trialId=nil;samples=[]}
+        if bar.running {bar.end()}
         if localActive {
-            if command?.mode == .heartRate {WatchWorkoutDiagnostic.shared.stop()}
-            else {send(.state,at:now,state:"ended")}
+            if command?.mode != .heartRate {send(.state,at:now,state:"ended")}
+            WatchWorkoutDiagnostic.shared.stop()
         }
         if let c=command{UserDefaults.standard.set(c.sessionId.uuidString,forKey:"FighterWatch.closedCapture")}
         localActive=false;watchWorkoutId=nil
@@ -104,55 +190,75 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
     func received(_ messages:[Data],from session:HKWorkoutSession){}
     func transportDisconnected(session:HKWorkoutSession){}
     func detach(){
+        if bar.running {bar.end()}
         if localActive,command?.mode == .heartRate {send(.state,at:now,state:"ended")}
         if let c=command{UserDefaults.standard.set(c.sessionId.uuidString,forKey:"FighterWatch.closedCapture")}
         localActive=false;watchWorkoutId=nil
     }
-    func startMotion(){
-        guard localActive,command?.active==true,!motionRunning else{return}
-        let id=UUID();trialId=id;samples=[];sampleEpoch=nil;motionResult=nil
-        guard manager.isDeviceMotionAvailable,CMMotionManager.availableAttitudeReferenceFrames().contains(.xArbitraryZVertical) else{
-            let rejected=FighterWristTrial.estimate([],id:id,measuredAt:now);motionResult=rejected;send(.wrist,at:rejected.measuredAt,wrist:rejected);return
-        }
-        motionRunning=true;manager.deviceMotionUpdateInterval=0.02
-        status="Hold still at bottom, then lift once, then hold at top. Trial ends in 6 seconds."
-        manager.startDeviceMotionUpdates(using:.xArbitraryZVertical,to:.main){[weak self] data,error in
-            Task{@MainActor in
-                guard let self,self.motionRunning,self.trialId==id else{return}
-                guard error==nil,let d=data else{self.finishMotion(forceReject:true);return}
-                let gravity=MotionVector(x:d.gravity.x,y:d.gravity.y,z:d.gravity.z)
-                let a=MotionVector(x:d.userAcceleration.x,y:d.userAcceleration.y,z:d.userAcceleration.z)
-                let rot=MotionVector(x:d.rotationRate.x,y:d.rotationRate.y,z:d.rotationRate.z)
-                guard gravity.finite,a.finite,rot.finite,(0.85...1.15).contains(gravity.norm),self.samples.count<1000 else{self.finishMotion(forceReject:true);return}
-                let vertical = -a.dot(gravity)/gravity.norm*9.80665
-                let lateral=sqrt(max(0,pow(a.norm*9.80665,2)-pow(vertical,2)))
-                if self.sampleEpoch==nil {self.sampleEpoch=self.now-(ProcessInfo.processInfo.systemUptime-d.timestamp)*1000}
-                self.samples.append(.init(t:d.timestamp,vertical:vertical,lateral:lateral,rotation:rot.norm))
-            }
-        }
-        motionDeadline=Task{@MainActor [weak self] in
-            try? await Task.sleep(nanoseconds:6_000_000_000)
-            guard !Task.isCancelled,let self,self.trialId==id else{return};self.finishMotion()
-        }
+    func startSet(){
+        guard localActive,command?.active==true else{return}
+        bar.start {[weak self] set,counter in self?.deliver(set,counter)}
     }
-    private func finishMotion(forceReject:Bool=false){
-        guard let id=trialId,motionRunning else{return}
-        motionRunning=false;trialId=nil;manager.stopDeviceMotionUpdates();motionDeadline?.cancel();motionDeadline=nil
-        let timestamp=sampleEpoch ?? now
-        let result=FighterWristTrial.estimate(forceReject ? []:samples,id:id,measuredAt:timestamp)
-        samples=[];motionResult=result
-        status=result.reason
-        send(.wrist,at:timestamp,wrist:result)
+    private func deliver(_ set:FighterBarSet,_ counter:FighterRepCounter?){
+        send(.barSet,at:min(now,set.endedAt),barSet:set)
+        // The raw readings go as a file, once, so the sums can be checked and put right without lifting the set again.
+        guard let counter,let c=command,WCSession.default.activationState == .activated,
+              let data=try? JSONEncoder().encode(FighterBarRaw(set:set,counter:counter)) else{return}
+        let file=FileManager.default.temporaryDirectory.appendingPathComponent("bar-"+set.id.uuidString+".json")
+        guard (try? data.write(to:file,options:.atomic)) != nil else{return}
+        WCSession.default.transferFile(file,metadata:["fighterBarSet":true,"sessionId":c.sessionId.uuidString])
+    }
+    nonisolated func session(_ session:WCSession,didFinish fileTransfer:WCSessionFileTransfer,error:Error?){
+        if error==nil {try? FileManager.default.removeItem(at:fileTransfer.file.fileURL)}
     }
     nonisolated func session(_ session:WCSession,activationDidCompleteWith activationState:WCSessionActivationState,error:Error?){Task{@MainActor in self.receive(session.receivedApplicationContext)}}
     nonisolated func session(_ session:WCSession,didReceiveApplicationContext applicationContext:[String:Any]){Task{@MainActor in self.receive(applicationContext)}}
     nonisolated func session(_ session:WCSession,didReceiveMessage message:[String:Any]){Task{@MainActor in self.receive(message)}}
 }
+/// Big enough to read with a bar on your back.
+struct FighterSetView:View{
+    @ObservedObject var bar:FighterBarSpeed
+    var body:some View{
+        VStack(spacing:4){
+            Text(bar.lift.name).font(.body)
+            if let last=bar.reps.last {
+                Text(String(format:"%.2f",last.meanMps)).font(.system(size:52,weight:.bold,design:.rounded)).minimumScaleFactor(0.7)
+                Text("Rep \(bar.reps.count)"+(bar.drop.map{d in d>=0.5 ? " · \(Int(d.rounded()))% slower":" · holding"} ?? " · m/s")).font(.body)
+            } else {Text(bar.ready ? "READY":"HOLD STILL").font(.system(size:28,weight:.bold,design:.rounded))}
+            if !bar.note.isEmpty {Text(bar.note).font(.body).multilineTextAlignment(.center)}
+            Button("END SET"){bar.end()}.tint(.red)
+        }.padding(3)
+    }
+}
+struct FighterSetPicker:View{
+    @ObservedObject var bar:FighterBarSpeed
+    let start:()->Void
+    var body:some View{
+        VStack(spacing:8){
+            if let set=bar.finished {
+                Text(set.lift.name+": \(set.reps.count) "+(set.reps.count==1 ? "rep":"reps")).font(.headline)
+                if let best=set.bestTwo {Text(String(format:"%.2f m/s, two fastest",best)).font(.body)}
+                if !set.reps.isEmpty {Button("TAKE OFF LAST REP"){bar.removeLast()}}
+            }
+            Picker("Lift",selection:$bar.lift){ForEach(FighterLift.allCases){Text($0.name).tag($0)}}.pickerStyle(.navigationLink)
+            Button("START SET"){start()}.tint(.green)
+            Toggle("Tap when slow",isOn:$bar.slowTap).font(.body)
+            Text("Pause for a moment at the top of each rep. Test reading from your wrist.").font(.footnote)
+            if !bar.note.isEmpty {Text(bar.note).font(.footnote)}
+        }
+    }
+}
 struct FighterWatchDashboard:View{
     @StateObject private var transport=FighterWatchTransport()
+    var body:some View{FighterWatchHome(transport:transport,bar:transport.bar)}
+}
+struct FighterWatchHome:View{
+    @ObservedObject var transport:FighterWatchTransport
+    @ObservedObject var bar:FighterBarSpeed
     @ObservedObject private var diagnostic=WatchWorkoutDiagnostic.shared
     var body:some View{
-        ScrollView {
+        if bar.running {FighterSetView(bar:bar)} else {
+        NavigationStack{ScrollView {
             VStack(spacing:8){
                 Text("Fighter").font(.headline)
                 Text(transport.status).font(.footnote)
@@ -163,19 +269,18 @@ struct FighterWatchDashboard:View{
                         if let p=diagnostic.gate?.latest,Date().timeIntervalSince1970*1000-p.endMs<10_000,diagnostic.phase == .running {Text("\(Int(p.bpm.rounded())) bpm").font(.title2)}
                         else {Text("No fresh HR").font(.footnote)}
                     }
-                    Button(command.mode == .heartRate ? (command.fitnessSyncId != nil ? "START LIVE WORKOUT":"START WATCH HR"):"START MOTION"){transport.begin()}
-                    if command.fitnessSyncId != nil {Text("Finish the real session on iPhone to save it. STOP here discards the Fitness export.").font(.caption2)}
-                    Button("WRIST TRIAL"){transport.startMotion()}.disabled(transport.motionRunning)
-                    Text("Wrist estimate, not measured bar speed.").font(.caption2)
-                    if let r=transport.motionResult {
-                        if r.accepted,let m=r.meanMps{Text(String(format:"Wrist mean %.2f m/s",m))}
-                        else{Text(r.reason)}
+                    if !transport.localActive {
+                        Button(command.mode == .heartRate ? (command.fitnessSyncId != nil ? "START LIVE WORKOUT":"START WATCH HR"):"START BAR SPEED"){transport.begin()}
+                        if command.fitnessSyncId != nil {Text("Finish the real session on iPhone to save it. STOP here discards the Fitness export.").font(.caption2)}
+                    } else {
+                        FighterSetPicker(bar:bar){transport.startSet()}
                     }
                     Button("STOP"){transport.stopLocal()}
                 }
-                if diagnostic.phase.permitsStart {Button("END INTERRUPTED TEST"){diagnostic.recoverInterruptedDiagnostic()}}
-            }
-        }.padding(3)
+                if diagnostic.phase.permitsStart,!transport.localActive {Button("END INTERRUPTED TEST"){diagnostic.recoverInterruptedDiagnostic()}}
+            }.padding(3)
+        }}
+        }
     }
 }
 @main struct FighterWatchApp:App{var body:some Scene{WindowGroup{FighterWatchDashboard()}}}

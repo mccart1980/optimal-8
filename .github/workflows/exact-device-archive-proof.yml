@@ -1,7 +1,7 @@
 name: Exact joint candidate unsigned device archives
 on:
   push:
-    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes, fighter-native-strap-diagnostics, fighter-native-distance-trial, fighter-native-fitness-sync, fighter-native-livefeatures-integration, fighter-native-morning-check, fighter-native-workout-hr, fighter-native-sensor-integration]
+    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-bar-speed, fighter-iphone-beta-claude-sensor-fixes, fighter-native-strap-diagnostics, fighter-native-distance-trial, fighter-native-fitness-sync, fighter-native-livefeatures-integration, fighter-native-morning-check, fighter-native-workout-hr, fighter-native-sensor-integration]
 permissions:
   contents: read
 jobs:
@@ -37,6 +37,8 @@ jobs:
           "$RUNNER_TEMP/distance-proof"
           swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift ios/App/FighterWatch/WatchHeartRatePacket.swift native-proof/WatchPacketProof.swift -o "$RUNNER_TEMP/watch-proof"
           "$RUNNER_TEMP/watch-proof"
+          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/bar-speed/main.swift -o "$RUNNER_TEMP/bar-speed-proof"
+          "$RUNNER_TEMP/bar-speed-proof" native-proof/bar-speed/sets.json
       - name: Archive personal Build 5 and development beta Build 1, unsigned
         run: |
           set -euo pipefail

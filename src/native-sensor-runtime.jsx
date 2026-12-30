@@ -7,10 +7,11 @@ import {applyMorningPair,manualMorningPresent} from './native-morning-observatio
 import {NativeSensorSourceHub} from './native-sensor-source-hub.jsx';
 import {StrapHeartRatePanel,SensorDiaryHistory,stopStrapWorkoutForRecord,prepareStrapProfileReplacement,clearStrapCapture} from './performance-lab/strap-heart-rate-panel.jsx';
 import {WatchHeartRatePanel,WatchWristMotionPanel,stopWatchWorkoutForRecord,prepareWatchProfileReplacement,clearWatchCapture} from './native-watch-ui.jsx';
+import {prepareWatchForStrap} from './native-watch.js';
 import {SENSOR_DIARY_KEY,emptySensorDiaryJSON} from './performance-lab/sensor-diary.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY,emptySensorPreferenceJSON} from './native-sensor-source-preference.js';
 import {replaceProfileWithSensorBoundary,retrySensorProfileCleanup} from './native-sensor-profile-boundary.js';
-import {endAutoWorkoutStart,saveAutomaticWorkoutHR,clearAutoWorkoutMemory} from './native-workout-heart-rate.js';
+import {endAutoWorkoutStart,saveLinkedBarSpeed,saveAutomaticWorkoutHR,clearAutoWorkoutMemory} from './native-workout-heart-rate.js';
 export const nativeSensorsAvailable=()=>import.meta.env.MODE==='native'&&Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='ios';
 const prepareAll=async()=>{await Promise.all([prepareStrapProfileReplacement(),prepareWatchProfileReplacement()]);};
 const clearAll=async()=>{await Promise.all([clearStrapCapture(),clearWatchCapture()]);clearAutoWorkoutMemory();};
@@ -19,7 +20,7 @@ export async function stopNativeSensorsForWorkout(workoutId,{completed=false,sta
  if(!nativeSensorsAvailable()||!workoutId)return {stopped:true};
  await endAutoWorkoutStart(workoutId,{startMs,endMs});
  const results=await Promise.allSettled([stopStrapWorkoutForRecord(workoutId),completed===true?stopWatchWorkoutForRecord(workoutId,undefined,true):stopWatchWorkoutForRecord(workoutId)]);
- if(results.every(r=>r.status==='fulfilled')){try{await saveAutomaticWorkoutHR(workoutId,{startMs,endMs});}catch{return {stopped:false};}}
+ if(results.every(r=>r.status==='fulfilled')){try{await saveAutomaticWorkoutHR(workoutId,{startMs,endMs});await saveLinkedBarSpeed(workoutId);}catch{return {stopped:false};}}
  return {stopped:results.every(r=>r.status==='fulfilled')};
 }
 export async function replaceNativeProfileSensorRecords(values,commit){
@@ -29,7 +30,7 @@ export async function replaceNativeProfileSensorRecords(values,commit){
 }
 function WatchMorning(){return <NativeHealthPanel/>;}
 function InlineAppleMorning(props){return <NativeMorningApplePanel {...props} beforeStart={prepareAll}/>;}
-function StrapAdapter(props){return <StrapHeartRatePanel {...props} beforeStart={prepareWatchProfileReplacement}/>;}
+function StrapAdapter(props){return <StrapHeartRatePanel {...props} beforeStart={()=>prepareWatchForStrap()}/>;}
 function WatchAdapter(props){return <WatchHeartRatePanel {...props} beforeStart={prepareStrapProfileReplacement}/>;}
 const shared={prepareSource:prepareAll,strapPanel:StrapAdapter,retryCleanup};
 export function NativeMorningCheck({day,record,onConfirm,equipmentMode}){
@@ -53,7 +54,7 @@ export function NativeSensorSettings(){
   <Note>Keep the morning RR test open until it finishes. Switching tabs doesn't start another sensor; an existing workout capture can be ended and saved on the Workout tab.</Note>
   {mode==='morning'?<NativeSensorSourceHub key="morning" {...shared} kind="morning" watchPanel={WatchMorning}/>:<>
    <Note>Standalone connection test: open today's actual workout to link the reading to that workout.</Note>
-   <NativeSensorSourceHub key="workout" {...shared} kind="workout" watchPanel={WatchAdapter}/></>}
+   <NativeSensorSourceHub key="workout" {...shared} kind="workout" watchPanel={WatchAdapter} motionPanel={WatchWristMotionPanel}/></>}
   <SensorDiaryHistory/>
  </section>;
 }

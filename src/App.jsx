@@ -57,6 +57,8 @@ import { AdaptivePreviewPanel } from "./adaptive-preview-ui.jsx";
 import {currentAdaptiveDevStore} from "./adaptive-storage.js";
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup} from "./adaptive-backup-schema.js";
 import { NativeHealthPanel } from "./native-health.jsx";
+import { WatchSpeed } from "./watch-speed-ui.jsx";
+import { watchLiftOf } from "./bar-speed-store.js";
 import {NativeMorningCheck,NativeSensorSettings,NativeSensorProgress,NativeWorkoutSensors,stopNativeSensorsForWorkout,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import {manualMorningField,hasSensorMorningField,clearMorningSensorFields} from './native-morning-observation.js';
 import {SavedMorningMeasurement,MorningSensorTrends} from './native-morning-check.jsx';
@@ -2487,6 +2489,11 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
             const meta = capture(velT ? cur.vMeta : cur.bsMeta, velT ? cur.v1 : cur.bs, "mean-of-two-fastest-reps");
             setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay, vk: meta.actualKg, vs: meta.source, vc: 0, vMeta: meta } : { bs: val, bsMeta: meta }));
           }} ph="m/s" />
+        {/* the Watch's own count of today's sets for this lift; one tap puts set 1 in the box, marked as a wrist reading */}
+        {nativeSensorsAvailable() && watchLiftOf(BAR_SPEED_ITEMS[id]) ? <WatchSpeed lift={watchLiftOf(BAR_SPEED_ITEMS[id])} day={engDay} value={velT ? cur.v1 : cur.bs} onUse={(val) => {
+          const meta = captureVelocity({ newCapture: true, source: "app", lift: velLift || id, day: engDay, enteredOn: engDay, kg: loggedKg, kind: "mean-of-two-fastest-reps" });
+          setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay, vk: meta.actualKg, vs: meta.source, vc: 0, vMeta: meta } : { bs: val, bsMeta: meta }));
+        }} /> : null}
         <div data-testid="velocity-diagnostic" style={{color:C.ash,fontSize:T3,marginTop:6}}>Reported reading only · not validated bar speed. No automatic weight changes. Recorded source: {velocitySourceLabel((velT ? cur.vMeta : cur.bsMeta)?.source)}.</div>
         {/* a speed typed without its point is read as hundredths; one that can't be a bar speed is refused, here, as it's typed */}
         {speedNote(velT ? cur.v1 : cur.bs) ? <div data-testid="speed-note" style={Object.assign({}, mno, { fontSize: T3, lineHeight: 1.4, marginTop: 6, color: speedState(velT ? cur.v1 : cur.bs) === "bad" ? C.bad : C.ash })}>{speedNote(velT ? cur.v1 : cur.bs)}</div> : null}

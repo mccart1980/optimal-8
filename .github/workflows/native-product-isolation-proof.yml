@@ -33,6 +33,8 @@ jobs:
           "$RUNNER_TEMP/strap-proof"
           swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift ios/App/FighterWatch/WatchHeartRatePacket.swift native-proof/WatchPacketProof.swift -o "$RUNNER_TEMP/watch-proof"
           "$RUNNER_TEMP/watch-proof"
+          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/bar-speed/main.swift -o "$RUNNER_TEMP/bar-speed-proof"
+          "$RUNNER_TEMP/bar-speed-proof" native-proof/bar-speed/sets.json
   separate-native-apps:
     runs-on: macos-15
     timeout-minutes: 45

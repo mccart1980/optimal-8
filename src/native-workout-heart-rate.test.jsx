@@ -2,7 +2,7 @@ import {describe,it,expect,vi,beforeEach} from 'vitest';
 import {createNativeStorage} from './native-storage.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY,readWorkoutAutoPreference,setWorkoutAutoPreference,selectNativeSensorSource} from './native-sensor-source-preference.js';
 import {SENSOR_DIARY_KEY,normalizeWorkoutReading,readSensorDiary} from './performance-lab/sensor-diary.js';
-import {ensureAutoWorkoutHR,endAutoWorkoutStart,saveAutomaticWorkoutHR,clearAutoWorkoutMemory,metricsForWindow,hrTracePaths,openHRBlock,finishHRBlock,hrWindowsFor,liveWorkoutBlockReadout,returnHRBlock,STRAP_RETRY_MS} from './native-workout-heart-rate.js';
+import {ensureAutoWorkoutHR,endAutoWorkoutStart,saveAutomaticWorkoutHR,clearAutoWorkoutMemory,metricsForWindow,hrTracePaths,openHRBlock,finishHRBlock,hrWindowsFor,liveWorkoutBlockReadout,returnHRBlock,STRAP_RETRY_MS,saveLinkedBarSpeed} from './native-workout-heart-rate.js';
 function storage(source='chest-strap',auto=true){const disk={[SENSOR_SOURCE_PREFERENCE_KEY]:JSON.stringify({workout:source,morning:'none',autoWorkout:auto})};return createNativeStorage({async write({values}){Object.assign(disk,values)}},disk);}
 const record={active:false,sourceKind:'chest-strap',sessionId:'reading',workoutId:'session',profileGeneration:null,startedAt:100000,elapsedMs:20000,reason:'ended-by-athlete',invalidCount:0,interruptions:1,observedCount:4,trace:[{offsetMs:1000,bpm:100,segment:0},{offsetMs:2000,bpm:120,segment:0},{offsetMs:12000,bpm:200,segment:1},{offsetMs:13000,bpm:180,segment:1}]};
 beforeEach(clearAutoWorkoutMemory);
@@ -42,5 +42,15 @@ describe('linked automatic HR',()=>{
   await look();t+=1500;await look();expect(strapBridge.scan).toHaveBeenCalledTimes(1);t+=STRAP_RETRY_MS;await look();expect(strapBridge.scan).toHaveBeenCalledTimes(2);
   get.mockClear();strapBridge.status.mockResolvedValue({phase:'connected',workoutProof:{active:true}});for(let i=0;i<20;i++){t+=1500;await look();}
   expect(get.mock.calls.filter(([k])=>k===SENSOR_DIARY_KEY)).toHaveLength(0);clock.mockRestore();
+ });
+ it('records the strap beside bar speed, and keeps the sets when the workout ends',async()=>{
+  const s=storage(),set={id:'s1',lift:'bench',startedAt:120000,endedAt:140000,lost:0,verified:false,type:'wrist-bar-speed',reps:[{meanMps:.4,peakMps:.6,travelM:.3,endS:5}]};
+  let capture=watchCap([],{mode:'wrist-motion',active:true,barSets:[]});
+  const watchBridge={status:vi.fn(async()=>({capture})),sealSession:vi.fn(async()=>({capture})),discardSession:vi.fn(async()=>{capture=null;return {capture:null};})};
+  const strapBridge={status:vi.fn(async()=>({phase:'connected',workoutProof:null})),startWorkoutCapture:vi.fn(async()=>{})};
+  await ensureAutoWorkoutHR('session',{storage:s,strapBridge,watchBridge});expect(strapBridge.startWorkoutCapture).toHaveBeenCalledOnce();
+  capture={...capture,active:false};let t=0;await saveLinkedBarSpeed('session',{storage:s,watchBridge,pause:async()=>{if(++t===2)capture={...capture,barSets:[set]};}});
+  expect((await readSensorDiary(s)).records[0]).toMatchObject({kind:'bar-speed',workoutId:'session',barSets:[{id:'s1',lift:'bench'}]});expect(capture).toBeNull();
+  capture=watchCap([],{mode:'wrist-motion',barSets:[],workoutId:'other'});await saveLinkedBarSpeed('session',{storage:s,watchBridge,pause:async()=>{}});expect(capture).not.toBeNull();
  });
 });
