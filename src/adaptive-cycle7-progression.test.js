@@ -34,10 +34,6 @@ it('never crosses missing scheduled exposure, incomplete work, pain, illness, re
  // or a set short of its reps, reserve or weight: nothing.
  const again={kind:'return-repeat',kg:60,targetReps:8,benchmarkDate:a.date,benchmarkKg:60,gaps:1},guides=[again,null,null,null,null,again,null,null,null];
  cases.forEach(([l,context],i)=>{expect(num(l)).toBeNull();expect(advice(l)).toEqual({suggestion:null,benchmarkDate:null,context,...(guides[i]?{guide:guides[i]}:{})});});
- // the measure-only ceiling is never given unless a measuring script asks for it, and then it is under the weight
- expect(advice(cases[1][0],{measureReturnCeiling:true}).guide).toEqual({kind:'return-load',kg:57,targetReps:8,benchmarkDate:a.date,benchmarkKg:60,gaps:1});
- expect(advice(cases[4][0],{measureReturnCeiling:true}).guide).toEqual({kind:'return-load',kg:57,targetReps:8,benchmarkDate:a.date,benchmarkKg:60,gaps:1});
- for(const i of [2,3,6,7,8])expect(advice(cases[i][0],{measureReturnCeiling:true}).guide).toBeUndefined();
  expect(advice(ledger([a,b]),{readiness:'Y'})).toEqual({suggestion:null,benchmarkDate:null,context:null});
 });
 it('never borrows a numeric load across old dates, changed plan/variant/phase, or mismatched recorded weight; first effort re-establishes context',()=>{

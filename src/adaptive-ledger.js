@@ -264,20 +264,24 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
 //                  The rules above each look for one exact pattern and stay silent on the others (a missed session of
 //                  the lift's other prescription, a missed recovery week). That session may be repeated: same weight,
 //                  no more reps. Never after eased or shortened work.
-//   return-load    MEASURE-ONLY, never given by the app. A normal session after eased or shortened work, or more than
-//                  one missed normal-week session: a ceiling a twentieth under that same clean session. Measured in
-//                  Cycle 10: it adds numbers but costs progress, so it is off until there is a quick way back up.
+//   (after eased or shortened work, or two missed normal-week sessions, the app gives no weight. A ceiling a twentieth
+//   under was built and measured in Cycle 10 and rejected: it added numbers and cost the athlete their progress.
+//   Evidence: docs/evidence/cycle10-claude-after-a-and-b.json.)
+//   return-repeat-amber  MEASURE-ONLY, never given by the app. The same plain repeat when the one thing in between is a
+//                  single amber day on which every set the eased plan asked for was done, at its reps and its reserve.
+//                  options.measureAmberReturn is 'same' (the amber day was today's prescription) or 'any' (it may have
+//                  been the lift's other prescription). Only a measuring script sets it.
 //   recovery-load  the lift in a planned recovery week. A ceiling a tenth under the last clean, complete session of
 //                  this lift, and only when that session's reps already reach the recovery week's range. The recovery
 //                  week's own sets and reserve stand.
 //   calibrate      the first time a loaded lift is done. No weight at all: today's reps and reserve, and a way to find it.
 // Never on an amber, red or held day. Never across pain, illness, a red or held day, or a return after a break. Never
 // after an unfinished or failed set of this lift. Never from another lift, variation, plan or phase. Never from a
-// record more than 14 days old. After eased or unfinished work, and in a recovery week, the last heavy weight is never
-// handed back unchanged: the ceiling is always below it.
-export const GUIDE_RECOVERY_SHARE=0.9,GUIDE_RETURN_SHARE=0.95,GUIDE_MIN_KG=5;
+// record more than 14 days old. In a recovery week the last heavy weight is never handed back unchanged: the ceiling
+// is always below it. After eased or unfinished work the app hands back nothing.
+export const GUIDE_RECOVERY_SHARE=0.9,GUIDE_MIN_KG=5;
 const under=(kg,share)=>Math.floor(kg*share*2+1e-9)/2;   // rounded DOWN to the half kilo
-function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measureReturnCeiling=false}={},reason=null){
+function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measureAmberReturn=null}={},reason=null){
  if(readiness!=='G'||targetBlock?.id!==exerciseId||learningOn(ledger,exerciseId,targetDate))return null;
  const before=oldLoad(ledger,exerciseId),day=adaptiveDay(ledger,targetDate),selected=day.session,target=selected?.blocks.find(b=>b.id===exerciseId);
  const recovery=selected?.phase==='recovery';
@@ -297,7 +301,7 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
  const samePlan=r=>r?.plan?.id===day.plan?.id&&r.plan.version===day.plan.version&&r.plan.effective===day.plan.effective&&JSON.stringify(r.plan.coachSource??null)===JSON.stringify(day.plan.coachSource??null);
  const barrier=r=>r.readiness==='R'||r.readiness==='ill'||r.dose.actualDose==='hold'||!!r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason);
  const byDate=new Map(Object.values(ledger.sessions).filter(r=>r.date<targetDate).map(r=>[r.date,r]));
- let gaps=0,eased=0,missedNormal=0;
+ let gaps=0,eased=0,missedNormal=0,amberDone=0,amberOther=0;
  for(let offset=1;offset<=14;offset++){
   const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);if(before(date))return null;
   const r=byDate.get(date)??null;let past=null;try{past=adaptiveDay(ledger,date);}catch{past=null;}
@@ -310,7 +314,10 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
   const rows=Object.values(r.sets||{}).filter(x=>x.exerciseId===exerciseId).sort((x,y)=>x.index-y.index);
   // one set of this lift left unfinished, short of its reps or its reserve, or logged without a weight or an effort: no number
   if(!Array.isArray(rb.reps)||rb.effort?.method!=='rir'||rows.some(x=>!x.completed||!Number.isInteger(x.reps)||x.reps<rb.reps[0]||!Number.isFinite(x.weight)||x.weight<=0||!Number.isFinite(x.rir)||x.rir<rb.effort.min))return null;
-  if(r.readiness!=='G'||r.dose.actualDose!=='normal'||r.status!=='completed'){gaps++;eased++;continue;}   // an eased day, or one cut short for time or tiredness
+  if(r.readiness!=='G'||r.dose.actualDose!=='normal'||r.status!=='completed'){gaps++;eased++;   // an eased day, or one cut short for time or tiredness
+   // measure-only: an amber day on which every set its eased plan asked for was done, at one weight, at its reps and reserve
+   if(r.readiness==='Y'&&r.dose.actualDose==='reduced'&&r.status==='completed'&&rows.length===rb.sets&&rows.every((x,i)=>x.index===i&&x.weight===rows[0].weight)){amberDone++;if(!pb||signature(pb)!==signature(target))amberOther++;}
+   continue;}
   if(r.dose.phase==='recovery'){gaps++;continue;}  // clean recovery-week work is the plan's own rest: never the benchmark, and not eased work
   // a clean, complete, normal session of this lift, in this plan
   if(!samePlan(r)||rows.length!==rb.sets||rows.some((x,i)=>x.index!==i||x.weight!==rows[0].weight))return null;
@@ -326,9 +333,9 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
   // recovery week above allows the same). The session's role must match where the lift carries one.
   if(target.loadingIntent&&r.dose.kind!==selected.kind||!gaps)return null;
   if(!eased&&missedNormal<=1)return {kind:'return-repeat',kg:was,targetReps:Math.min(target.reps[1],done),benchmarkDate:r.date,benchmarkKg:was,gaps};
-  if(!measureReturnCeiling)return null;
-  const kg=under(was,GUIDE_RETURN_SHARE);
-  return kg>0&&kg<was?{kind:'return-load',kg,targetReps:Math.min(target.reps[1],done),benchmarkDate:r.date,benchmarkKg:was,gaps}:null;
+  // measure-only: exactly one eased session, it was that completed amber day, and no normal session was missed as well
+  if(measureAmberReturn&&eased===1&&amberDone===1&&missedNormal===0&&(measureAmberReturn==='any'||amberOther===0))return {kind:'return-repeat-amber',kg:was,targetReps:Math.min(target.reps[1],done),benchmarkDate:r.date,benchmarkKg:was,gaps};
+  return null;
  }
  return null;
 }
