@@ -4,6 +4,8 @@ import {Lab,Note,Btn,C,bdy,dsp} from '../ui.jsx';
 import {classifyStrapMeasurement,countStrapRejection,STRAP_REJECTION_LIMIT,STRAP_REJECTION_LABELS} from './heart-rate-protocol.js';
 import {STRAP_CAPTURE,MORNING_QUICK_PROTOCOL,startStrapCapture,acceptStrapCapturePacket,interruptStrapCapture,strapCaptureActive,strapCaptureSecondsRemaining} from './guided-strap-capture.js';
 import {holdScreen} from '../screen.js';
+import {isTestApp} from '../beta-report.js';
+import {newMorningValidation,appendMorningValidation,morningValidationFile} from './hrv-validation-export.js';
 import {strapMorningPair} from '../native-morning-observation.js';
 import {freshSensorId,getSensorDiaryGeneration,saveWorkoutReading,saveMorningReading} from './sensor-diary.js';
 export {SensorDiaryHistory} from './sensor-diary-ui.jsx';
@@ -49,8 +51,11 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
  const [max,setMax]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
  const live=useRef(false),pending=useRef(false);
  const inline=!!onMorningReading;
+ const auditAllowed=inline&&isTestApp();
+ const auditOptIn=useRef(false),auditTrace=useRef(null);
+ const [auditArmed,setAuditArmed]=useState(false),[auditShared,setAuditShared]=useState('');
  const [scanRequested,setScanRequested]=useState(false),[manualDeviceChoice,setManualDeviceChoice]=useState(false),[beats,setBeats]=useState([]);
- const publishMorning=s=>{morningRef.current=s;morningDraft=s;if(live.current)setMorning(s);};
+ const publishMorning=s=>{if(s.phase==='idle'||s.phase==='retake'){auditTrace.current=null;auditOptIn.current=false;if(live.current){setAuditArmed(false);setAuditShared('');}}morningRef.current=s;morningDraft=s;if(live.current)setMorning(s);};
  const clearPacket=()=>{packet.current=null;if(live.current){setReading(null);setBeats([]);}};
  const interrupt=reason=>{if(strapCaptureActive(morningRef.current))publishMorning(interruptStrapCapture(morningRef.current,reason));};
  const applyState=s=>{
@@ -83,7 +88,8 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
    packet.current={...p,arrivalAt:now,beatGapsSeen};setReading({bpm:d.bpm,rr:beatGapsSeen,contact:d.contact});
    if(inline&&d.rrAvailable)setBeats(old=>[...old,...d.rrTicks.map((tick,i)=>({id:p.sequence+'-'+i,ms:tick*1000/1024}))].slice(-12));
    if(strapCaptureActive(morningRef.current)){
-    const next=acceptStrapCapturePacket(morningRef.current,p);
+    const previous=morningRef.current,next=acceptStrapCapturePacket(previous,p);
+    if(auditAllowed&&auditTrace.current)auditTrace.current=appendMorningValidation(auditTrace.current,previous,next,d.rrTicks);
     publishMorning(next.phase==='captured'?{...next,measuredAt:p.receivedAt}:next);
    }
   };
@@ -114,6 +120,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   await beforeStart();const generation=await getSensorDiaryGeneration(storage);
   if(replacementPending())throw Error('Wait for the record transfer to finish.');
   const p=packet.current;if(!p||Date.now()-p.arrivalAt>5000||ref.current.phase!=='connected')throw Error('Connect and wait for current beat intervals.');
+  auditTrace.current=newMorningValidation(auditAllowed&&auditOptIn.current);
   publishMorning(startStrapCapture(p,{sessionId:freshSensorId(),profileGeneration:generation,startedAt:Date.now(),beatGapsSeen:p.beatGapsSeen,...(inline?{protocol:MORNING_QUICK_PROTOCOL}:{})}));
   setScanRequested(false);
  });
@@ -149,6 +156,15 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   if(canScan)call('scan',state.rememberedMorningDevice?{rememberedMorningDevice:true}:undefined);
  };
  const cancelInline=()=>{setScanRequested(false);interrupt('Scan cancelled.');if(!connected)call('close');};
+ const auditFile=auditAllowed&&morningDone?morningValidationFile(auditTrace.current,morning):null;
+ const exportAudit=async()=>{
+  if(!auditFile||!auditAllowed)return;
+  try{const json=JSON.stringify(auditFile),file=new File([json],'fighter-morning-rr-comparison.json',{type:'application/json'});
+   if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file]});setAuditShared('Comparison file shared.');}
+   else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(json);setAuditShared('Comparison data copied.');}
+   else setAuditShared('Unable to export on this device.');
+  }catch{setAuditShared('Export cancelled or unavailable.');}
+ };
  const left=strapCaptureSecondsRemaining(morning),time=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
  const connectionFailed=['connection-timeout','connection-failed','disconnected','bluetooth-off','permission-denied','unsupported','heart-rate-service-unavailable','heart-rate-measurement-unavailable','notification-unavailable','measurement-unavailable'].includes(state.phase);
  if(inline)return <section aria-label="Chest strap scan" style={{display:'grid',gap:6,minWidth:0}}>
@@ -167,6 +183,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
     <div style={{color:C.accent,fontWeight:700}}>✓ Scan complete</div>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:8}}><div><Lab>Heart rate</Lab><strong style={{...dsp,fontSize:28}}>{rounded(morning.restingBpm)} bpm</strong></div><div><Lab>HRV</Lab><strong style={{...dsp,fontSize:28}}>{rounded(morning.rrRmssdMs)} ms</strong></div></div>
     <Btn fill s={full} dis={busy||morningManualBlocked} on={saveMorning}>USE THESE READINGS</Btn><Btn small s={full} on={()=>publishMorning({phase:'idle'})}>RETAKE</Btn>
+    {auditAllowed&&auditArmed?<details><summary style={{fontSize:14,color:C.ash}}>Validation file</summary><Note>Private beat-interval data. Export only to a location you choose. It is discarded when you leave or save.</Note>{auditFile?<Btn small s={full} on={exportAudit}>EXPORT COMPARISON FILE</Btn>:<Note>Complete beat data unavailable. Retake the validation scan.</Note>}{auditShared?<p role="status">{auditShared}</p>:null}</details>:null}
   </div>:<>
     {!scanRequested?<><Btn fill s={full} dis={busy||!!proof||state.closing} on={startInline}>START SCAN</Btn>
     <div style={{fontSize:14,color:C.ash,textAlign:'center'}}>1 min settle · 2 min scan{connected&&reading?' · Strap connected':''}</div></>:<div aria-label="Scan waiting for signal" style={{border:'1px solid '+C.line,borderRadius:14,padding:12,textAlign:'center',background:C.card}}><div style={{color:C.ash,fontSize:15}}>Waiting for signal</div><div style={{...dsp,fontSize:52,color:C.ash}}>01:00</div><div style={{fontSize:14,color:C.ash}}>Countdown starts with your first valid heartbeat.</div></div>}
@@ -183,6 +200,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
      {connected?<><RejectionDetails counts={rejections} connected liveReading={!!reading}/><Btn small s={full} on={()=>call('close')}>DISCONNECT STRAP</Btn></>:null}
      {canScan?<Btn small s={full} on={()=>{setScanRequested(true);setManualDeviceChoice(true);call('scan');}}>CHOOSE ANOTHER STRAP</Btn>:null}
      <Note>RMSSD from observed beat intervals; display only during validation. Not an ECG.</Note>
+     {auditAllowed&&!scanRequested?<label style={{display:'flex',gap:8,alignItems:'center',fontSize:14,minHeight:44}}><input type="checkbox" checked={auditArmed} onChange={e=>{auditOptIn.current=e.target.checked;setAuditArmed(e.target.checked);}}/>Keep beat intervals in memory for this one comparison</label>:null}
     </details>
   </>}
   {error?<p role="alert" style={{margin:0,color:C.warn,fontSize:15}}>{error}</p>:null}

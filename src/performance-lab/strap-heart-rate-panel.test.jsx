@@ -87,6 +87,23 @@ describe('actual strap panel bridge entry',()=>{
    unmount();expect(f.bridge.releaseDiagnostic).toHaveBeenCalled();
   }finally{vi.useRealTimers();}
  });
+ it('offers private comparison data only in Beta, and only after an explicitly opted-in complete scan',async()=>{
+  vi.stubEnv('MODE','native');vi.stubEnv('VITE_FIGHTER_PRODUCT_VARIANT','beta');
+  vi.useFakeTimers({toFake:['Date']});const start=new Date(2027,0,4,6).getTime();vi.setSystemTime(start);
+  const f=fixture();try{
+   const {unmount}=render(<StrapHeartRatePanel {...f} mode="morning" onMorningReading={vi.fn()} morningDate="2027-01-04"/>);
+   await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());
+   fireEvent.click(screen.getByText('Connection details'));fireEvent.click(screen.getByRole('checkbox',{name:/Keep beat intervals/}));
+   await click('START SCAN');await click('CONNECT Synthetic strap');await act(async()=>f.packet({}));
+   await screen.findByTestId('strap-morning-countdown');expect(screen.queryByText('Validation file')).toBeNull();
+   act(()=>{for(let i=1;i<=180;i++){vi.setSystemTime(start+i*1000);f.packet({sequence:i+1,receiptMonotonicMs:(i+1)*1000});}});
+   fireEvent.click(screen.getByText('Validation file'));expect(screen.getByRole('button',{name:'EXPORT COMPARISON FILE'})).toBeEnabled();
+   await click('RETAKE');expect(screen.queryByText('Validation file')).toBeNull();
+   unmount();vi.stubEnv('VITE_FIGHTER_PRODUCT_VARIANT','personal');
+   render(<StrapHeartRatePanel {...fixture()} mode="morning" onMorningReading={vi.fn()} morningDate="2027-01-04"/>);
+   fireEvent.click(screen.getByText('Connection details'));expect(screen.queryByText(/Keep beat intervals/)).toBeNull();
+  }finally{vi.useRealTimers();vi.unstubAllEnvs();}
+ });
  it('reconnects remembered strap; leaving during a scan cancels without filling a later visit',async()=>{
   const f=fixture(),use=vi.fn();const date=new Date().toLocaleDateString('en-CA');
   await f.response({rememberedMorningDevice:true});
