@@ -51,3 +51,22 @@ describe('guided foreground strap acquisition',()=>{
   expect(acceptStrapCapturePacket(ended,packet(66))).toBe(ended);
  });
 });
+
+describe('short daily resting scan (separate from five-minute reference)',()=>{
+ it('discards settle beats and computes the exact 120-second successive-RR RMSSD',()=>{
+  const quick='resting-two-minute-uncorrected-rr-v1';
+  let s=startStrapCapture(packet(1),{protocol:quick});
+  s=advance(s,2,61);expect(strapCaptureSecondsRemaining(s)).toBe(120);
+  const intervals=[];
+  // 120 observed seconds, alternating 950/1050 ms; actual BLE RR is quantised in 1/1024 s.
+  for(let i=62;i<=181;i++){const ticks=i%2?1075:973;intervals.push(ticks*1000/1024);s=acceptStrapCapturePacket(s,packet(i,i*1000,{bytes:[16,60,ticks&255,ticks>>8]}));}
+  expect(s).toMatchObject({phase:'captured',recordElapsedMs:120000,intervalCount:120,protocol:quick});
+  const expected=Math.sqrt(intervals.slice(1).reduce((sum,v,i)=>sum+(v-intervals[i])**2,0)/(intervals.length-1));
+  expect(s.rrRmssdMs).toBeCloseTo(expected,8);expect(s.restingBpm).toBeCloseTo(60,6);
+ });
+ it('rejects missed packets and incomplete recordings with the short protocol too',()=>{
+  const s=advance(startStrapCapture(packet(1),{protocol:'resting-two-minute-uncorrected-rr-v1'}),2,61);
+  expect(acceptStrapCapturePacket(s,packet(63)).phase).toBe('retake');
+  expect(advance(s,62,180).phase).toBe('recording');
+ });
+});

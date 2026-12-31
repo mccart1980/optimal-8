@@ -3,6 +3,9 @@
 // sequence identifies missed callbacks, not necessarily missed radio packets.
 import {classifyStrapMeasurement,rrTicksToMilliseconds} from './heart-rate-protocol.js';
 export const STRAP_CAPTURE={settleMs:60000,measureMs:300000,maxReceiptGapMs:5000,maxBeatGapMs:4000,maxBoundaryOvershootMs:5000,coverageToleranceMs:3000,maxIntervals:1800};
+export const MORNING_QUICK_PROTOCOL='resting-two-minute-uncorrected-rr-v1';
+export const MORNING_REFERENCE_PROTOCOL='resting-five-minute-uncorrected-rr-v1';
+export const measurementMs=protocol=>protocol===MORNING_QUICK_PROTOCOL?120000:STRAP_CAPTURE.measureMs;
 const active=x=>['settling','recording'].includes(x?.phase);
 export const strapCaptureActive=active;
 const fail=(state,reason)=>({...state,phase:'retake',reason,rrMs:[],intervalCount:0,observedMs:0});
@@ -15,7 +18,7 @@ export function startStrapCapture(anchor,identity={}){
  // A strap reports once a second. Under 60 beats a minute some of those seconds hold no finished beat, so the packet in
  // hand may carry no interval even though the strap is sending them.
  if(!r||r.bpm===null||!(r.rrAvailable||identity.beatGapsSeen===true))return {phase:'retake',reason:'Need a current heart-rate packet with beat intervals.',rrMs:[],intervalCount:0,observedMs:0};
- return {phase:'settling',sessionId:identity.sessionId??null,profileGeneration:identity.profileGeneration??null,startedAt:identity.startedAt??Date.now(),lastRR:null,squaredDiffs:0,diffCount:0,deviceId:anchor.deviceId,connectionId:anchor.connectionId,lastSequence:anchor.sequence,lastReceipt:anchor.receiptMonotonicMs,lastBeatAt:anchor.receiptMonotonicMs,settleFrom:anchor.receiptMonotonicMs,recordFrom:null,recordElapsedMs:0,rrMs:[],intervalCount:0,observedMs:0,contactReported:r.contact==='detected'};
+ return {phase:'settling',protocol:identity.protocol===MORNING_QUICK_PROTOCOL?MORNING_QUICK_PROTOCOL:MORNING_REFERENCE_PROTOCOL,sessionId:identity.sessionId??null,profileGeneration:identity.profileGeneration??null,startedAt:identity.startedAt??Date.now(),lastRR:null,squaredDiffs:0,diffCount:0,deviceId:anchor.deviceId,connectionId:anchor.connectionId,lastSequence:anchor.sequence,lastReceipt:anchor.receiptMonotonicMs,lastBeatAt:anchor.receiptMonotonicMs,settleFrom:anchor.receiptMonotonicMs,recordFrom:null,recordElapsedMs:0,rrMs:[],intervalCount:0,observedMs:0,contactReported:r.contact==='detected'};
 }
 export function interruptStrapCapture(state,reason='Recording interrupted. Start a new reading.'){
  return active(state)?fail(state,reason):state;
@@ -46,9 +49,9 @@ export function acceptStrapCapturePacket(state,packet){
  let lastRR=state.lastRR??null,squaredDiffs=state.squaredDiffs??0,diffCount=state.diffCount??0;
  for(const rr of rrs){if(lastRR!==null){squaredDiffs+=(rr-lastRR)**2;diffCount++;}lastRR=rr;}
  const count=state.intervalCount+rrs.length,observedMs=state.observedMs+rrs.reduce((sum,x)=>sum+x,0);
- const elapsedMs=packet.receiptMonotonicMs-state.recordFrom;
- if(count>STRAP_CAPTURE.maxIntervals||elapsedMs>STRAP_CAPTURE.measureMs+STRAP_CAPTURE.maxBoundaryOvershootMs||Math.abs(observedMs-elapsedMs)>STRAP_CAPTURE.coverageToleranceMs)return fail(next,'Beat interval coverage does not match the recording time.');
- if(elapsedMs>=STRAP_CAPTURE.measureMs){
+ const elapsedMs=packet.receiptMonotonicMs-state.recordFrom, duration=measurementMs(state.protocol);
+ if(count>STRAP_CAPTURE.maxIntervals||elapsedMs>duration+STRAP_CAPTURE.maxBoundaryOvershootMs||Math.abs(observedMs-elapsedMs)>STRAP_CAPTURE.coverageToleranceMs)return fail(next,'Beat interval coverage does not match the recording time.');
+ if(elapsedMs>=duration){
   // The diagnostic reports acquisition coverage, NOT a sport/medical HRV score.
   // Discard raw beat intervals now; no persistence or inference across gaps.
   return {...next,phase:'captured',recordElapsedMs:elapsedMs,intervalCount:count,observedMs,rrMs:[],lastRR:null,squaredDiffs:0,diffCount:0,rrRmssdMs:diffCount>0?Math.sqrt(squaredDiffs/diffCount):null,restingBpm:60000*count/observedMs,quality:'unvalidated',reason:null};
@@ -57,6 +60,6 @@ export function acceptStrapCapturePacket(state,packet){
 }
 export function strapCaptureSecondsRemaining(state){
  if(state.phase==='settling')return Math.max(0,Math.ceil((STRAP_CAPTURE.settleMs-(state.lastReceipt-state.settleFrom))/1000));
- if(state.phase==='recording')return Math.max(0,Math.ceil((STRAP_CAPTURE.measureMs-state.recordElapsedMs)/1000));
+ if(state.phase==='recording')return Math.max(0,Math.ceil((measurementMs(state.protocol)-state.recordElapsedMs)/1000));
  return 0;
 }

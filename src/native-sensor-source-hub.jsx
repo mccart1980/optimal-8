@@ -10,7 +10,18 @@ export function NativeSensorSourceHub({kind='workout',workoutId=null,workoutPhas
  useEffect(()=>{let mounted=true;const refresh=async()=>{try{const raw=(await storage?.get(SENSOR_SOURCE_PREFERENCE_KEY))?.value??null;if(mounted){setAutomatic(readWorkoutAutoPreference(raw));if(raw==null&&kind==='morning'&&onMorningReading&&['chest-strap','apple-watch'].includes(initialMorningSource)){try{const chosen=await selectNativeSensorSource({storage,kind,source:initialMorningSource,prepare:prepareSource});if(mounted)setPrefs(chosen);}catch{if(mounted){setPrefs(readSensorPreference(raw));setMessage('Could not restore the default source. Choose it here to try again.');}}}else setPrefs(readSensorPreference(raw));}}catch{if(mounted){setPrefs(null);setMessage('Could not read your sensor preference. No device has been selected.');}}};refresh();const unsub=storage?.subscribe?.(keys=>{if(keys.includes(SENSOR_SOURCE_PREFERENCE_KEY))refresh();});return()=>{mounted=false;unsub?.();};},[storage]);
  const active=prefs?.[kind]??'none',blocked=sensorProfileReplacementPending();
  const change=async source=>{if(busy)return;setBusy(true);setMessage('');try{setPrefs(await selectNativeSensorSource({storage,kind,source,prepare:prepareSource}));setShowMotion(false);setChangeMorningSource(false);}catch(e){setMessage(e?.message||'Could not change sensor source.');}finally{setBusy(false);}};
+ const inline=kind==='morning'&&!!onMorningReading;
  const adapterProps={mode:kind,workoutId,workoutPhase,exerciseId,setIndex,replacementPending:sensorProfileReplacementPending,storage,onMorningReading,morningDate,morningManualBlocked,automaticWorkoutHR:automatic};
+ if(inline)return <section aria-label="Morning sensor measurements" style={{display:'grid',gap:8}}>
+  {blocked?<p role="status">A record transfer is in progress. Try again shortly.</p>:null}
+  {!prefs?<p role="status">Loading saved source…</p>:null}
+  {!blocked&&prefs&&active==='chest-strap'&&Strap?<Strap {...adapterProps}/>:null}
+  {!blocked&&prefs&&active==='apple-watch'&&Watch?<Watch {...adapterProps}/>:null}
+  {!blocked&&prefs&&active==='none'?<p role="status">Choose a source to start a scan, or enter numbers manually.</p>:null}
+  <label style={{fontSize:14,color:C.ash}}>Source<select aria-label="Morning measurement source" style={{...control,display:'block',fontSize:16}} value={active} disabled={!prefs||busy||blocked} onChange={e=>change(e.target.value)}>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{k==='apple-watch'?'Apple Watch / Apple Health':v}</option>)}</select></label>
+  {sensorProfileCleanupRequired()&&retryCleanup?<button type="button" style={control} disabled={busy} onClick={async()=>{setBusy(true);try{setMessage(await retryCleanup()?'Sensor connection reset.':'Reset failed. Try again.');}finally{setBusy(false);}}}>RESET SENSOR CONNECTIONS</button>:null}
+  {message?<p role="alert">{message}</p>:null}
+ </section>;
  return <section aria-label={kind==='morning'?'Morning sensor measurements':'Workout sensor measurements'} style={group}>
   <h3 style={{margin:0}}>{kind==='morning'?'Morning heart rate and HRV':'Workout monitoring'}</h3>
   <p style={{margin:0}}>Choose one source. Readings are optional and won't change your training advice during validation. A lost connection never switches to another device.</p>

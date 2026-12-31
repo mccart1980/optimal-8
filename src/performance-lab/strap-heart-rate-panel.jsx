@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {Lab,Note,Btn,C,bdy,dsp} from '../ui.jsx';
 import {classifyStrapMeasurement,countStrapRejection,STRAP_REJECTION_LIMIT,STRAP_REJECTION_LABELS} from './heart-rate-protocol.js';
-import {STRAP_CAPTURE,startStrapCapture,acceptStrapCapturePacket,interruptStrapCapture,strapCaptureActive,strapCaptureSecondsRemaining} from './guided-strap-capture.js';
+import {STRAP_CAPTURE,MORNING_QUICK_PROTOCOL,startStrapCapture,acceptStrapCapturePacket,interruptStrapCapture,strapCaptureActive,strapCaptureSecondsRemaining} from './guided-strap-capture.js';
 import {holdScreen} from '../screen.js';
 import {strapMorningPair} from '../native-morning-observation.js';
 import {freshSensorId,getSensorDiaryGeneration,saveWorkoutReading,saveMorningReading} from './sensor-diary.js';
@@ -48,8 +48,10 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
  const [morning,setMorning]=useState(morningDraft),morningRef=useRef(morningDraft);
  const [max,setMax]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
  const live=useRef(false),pending=useRef(false);
+ const inline=!!onMorningReading;
+ const [scanRequested,setScanRequested]=useState(false),[manualDeviceChoice,setManualDeviceChoice]=useState(false),[beats,setBeats]=useState([]);
  const publishMorning=s=>{morningRef.current=s;morningDraft=s;if(live.current)setMorning(s);};
- const clearPacket=()=>{packet.current=null;if(live.current)setReading(null);};
+ const clearPacket=()=>{packet.current=null;if(live.current){setReading(null);setBeats([]);}};
  const interrupt=reason=>{if(strapCaptureActive(morningRef.current))publishMorning(interruptStrapCapture(morningRef.current,reason));};
  const applyState=s=>{
   if(!s||!Number.isInteger(s.stateVersion)||s.stateVersion<ref.current.stateVersion)return;
@@ -79,6 +81,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
    if(d.rrAvailable)lastBeat.current=p.receiptMonotonicMs;
    const beatGapsSeen=lastBeat.current!==null&&p.receiptMonotonicMs-lastBeat.current<=STRAP_CAPTURE.maxBeatGapMs;
    packet.current={...p,arrivalAt:now,beatGapsSeen};setReading({bpm:d.bpm,rr:beatGapsSeen,contact:d.contact});
+   if(inline&&d.rrAvailable)setBeats(old=>[...old,...d.rrTicks.map((tick,i)=>({id:p.sequence+'-'+i,ms:tick*1000/1024}))].slice(-12));
    if(strapCaptureActive(morningRef.current)){
     const next=acceptStrapCapturePacket(morningRef.current,p);
     publishMorning(next.phase==='captured'?{...next,measuredAt:p.receivedAt}:next);
@@ -92,7 +95,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   },1000);
   const visibility=()=>{if(document.visibilityState==='hidden')interrupt('Keep the morning recording screen open. Retake the reading.');};
   document.addEventListener('visibilitychange',visibility);
-  return ()=>{disposed=true;live.current=false;clearInterval(timer);document.removeEventListener('visibilitychange',visibility);handles.forEach(h=>h.remove().catch(()=>{}));interrupt('Morning reading interrupted.');if(onMorningReading&&morningRef.current.phase==='captured')publishMorning({phase:'idle'});bridge.releaseDiagnostic().catch(()=>{});};
+  return ()=>{disposed=true;live.current=false;clearInterval(timer);document.removeEventListener('visibilitychange',visibility);handles.forEach(h=>h.remove().catch(()=>{}));interrupt('Morning reading interrupted.');if(onMorningReading)publishMorning({phase:'idle'});bridge.releaseDiagnostic().catch(()=>{});};
  },[bridge]);
  useEffect(()=>{if(workoutId&&endedPhases.includes(workoutPhase))stopStrapWorkoutForRecord(workoutId,bridge).then(s=>s&&applyState(s)).catch(()=>{if(live.current)setError('Could not stop linked capture. Stop manually in Measurements.');});},[workoutId,workoutPhase,bridge]);
  // Six minutes lying still is longer than the phone's own auto-lock, and a locked phone ends the reading.
@@ -102,16 +105,17 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   if(pending.current)return;
   if(replacementPending()){setError('Wait for the record transfer to finish.');return;}
   pending.current=true;setBusy(true);setError('');setMsg('');
-  try{await action();}catch(e){if(live.current)setError(e?.message||'Could not complete sensor action.');}
+  try{await action();}catch(e){if(live.current){setError(e?.message||'Could not complete sensor action.');if(inline)setScanRequested(false);}}
   finally{pending.current=false;if(live.current)setBusy(false);}
  };
  const call=(method,args)=>run(async()=>applyState(await bridge[method](args)));
  const beginMorning=()=>run(async()=>{
-  if(mode==='workout'||workoutId||ref.current.workoutProof||morningRef.current.phase==='captured')throw Error('Finish and save or discard your current capture first.');
+  if(mode==='workout'||workoutId||ref.current.workoutProof||strapCaptureActive(morningRef.current)||morningRef.current.phase==='captured')throw Error('Finish and save or discard your current capture first.');
   await beforeStart();const generation=await getSensorDiaryGeneration(storage);
   if(replacementPending())throw Error('Wait for the record transfer to finish.');
   const p=packet.current;if(!p||Date.now()-p.arrivalAt>5000||ref.current.phase!=='connected')throw Error('Connect and wait for current beat intervals.');
-  publishMorning(startStrapCapture(p,{sessionId:freshSensorId(),profileGeneration:generation,startedAt:Date.now(),beatGapsSeen:p.beatGapsSeen}));
+  publishMorning(startStrapCapture(p,{sessionId:freshSensorId(),profileGeneration:generation,startedAt:Date.now(),beatGapsSeen:p.beatGapsSeen,...(inline?{protocol:MORNING_QUICK_PROTOCOL}:{})}));
+  setScanRequested(false);
  });
  const beginWorkout=()=>run(async()=>{
   if(mode==='morning'||(workoutId&&workoutPhase!=='started'))throw Error('Start the linked workout first.');
@@ -128,12 +132,61 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
    if(replacementPending()||generation!==captured.profileGeneration||morningRef.current!==captured)throw Error('The profile or measurement changed. Retake the reading.');
    if(morningManualBlocked)throw Error('Clear existing manual entries first.');
    await onMorningReading(strapMorningPair(captured,morningDate));
-   publishMorning({phase:'idle'});setMsg('Today’s fields are filled. Review them and finish the morning check.');
+   publishMorning({phase:'idle'});setMsg('Readings recorded. Tap Done.');
   }else{await saveMorningReading(morningRef.current,storage);publishMorning({phase:'idle'});setMsg('Morning observation saved privately.');}
  });
  const saveWorkout=()=>run(async()=>{const result=await bridge.workoutResult();await saveWorkoutReading(result,storage);applyState(await bridge.acknowledgeWorkout({sessionId:result.sessionId}));setMsg('Workout observations saved privately.');});
  const proof=state.workoutProof,connected=state.phase==='connected',active=proof?.active===true,morningActive=strapCaptureActive(morning),morningDone=morning.phase==='captured';
  const allowed=(!workoutId||workoutPhase==='started'),canScan=!proof&&allowed&&!state.selectedId&&!state.closing&&!['checking-bluetooth','scanning','disconnecting'].includes(state.phase);
+ // The user starts once. A named device must be chosen the first time; a remembered
+ // morning device reconnects without selecting a different advertised sensor.
+ useEffect(()=>{
+  if(inline&&scanRequested&&connected&&reading?.rr&&!busy&&!morningActive&&!morningDone){setScanRequested(false);beginMorning();}
+ },[inline,scanRequested,connected,reading?.rr,busy,morningActive,morningDone]);
+ const startInline=()=>{
+  if(connected&&reading?.rr){setScanRequested(false);beginMorning();return;}
+  setScanRequested(true);setManualDeviceChoice(!state.rememberedMorningDevice);setMsg('');setError('');
+  if(canScan)call('scan',state.rememberedMorningDevice?{rememberedMorningDevice:true}:undefined);
+ };
+ const cancelInline=()=>{setScanRequested(false);interrupt('Scan cancelled.');if(!connected)call('close');};
+ const left=strapCaptureSecondsRemaining(morning),time=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+ const connectionFailed=['connection-timeout','connection-failed','disconnected','bluetooth-off','permission-denied','unsupported','heart-rate-service-unavailable','heart-rate-measurement-unavailable','notification-unavailable','measurement-unavailable'].includes(state.phase);
+ if(inline)return <section aria-label="Chest strap scan" style={{display:'grid',gap:6,minWidth:0}}>
+  {morningActive?<div style={{border:'1px solid '+C.line,borderRadius:14,padding:12,textAlign:'center',background:C.card}}>
+   <div style={{color:C.ash,fontSize:15,fontWeight:700}}>{morning.phase==='settling'?'Settling':'Measuring'} · {morning.phase==='settling'?'1 of 2':'2 of 2'}</div>
+   <div role="timer" aria-label="Time remaining" data-testid="strap-morning-countdown" style={{...dsp,fontSize:52,fontVariantNumeric:'tabular-nums',color:C.accent,lineHeight:1.1}}>{time}</div>
+   <div aria-hidden="true" style={{height:5,borderRadius:4,background:C.raise,margin:'8px 0'}}><div style={{height:'100%',borderRadius:4,background:C.accent,width:Math.max(0,Math.min(100,100*(1-left/(morning.phase==='settling'?60:120))))+'%'}}/></div>
+   <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+    <div><div style={{color:C.ash,fontSize:14}}>HR · bpm</div><strong style={{...dsp,fontSize:28}}>{reading?.bpm??'—'}</strong></div>
+    <div><div style={{color:C.ash,fontSize:14}}>HRV · ms</div><strong style={{...dsp,fontSize:28}}>{morning.phase==='recording'?'…':'—'}</strong></div>
+   </div>
+   <style>{'@media (prefers-reduced-motion: no-preference) { .fighter-rr-beat { transition: transform 220ms ease-out; } }'}</style><svg viewBox="0 0 240 28" width="100%" height="28" role="img" aria-label="Received heartbeat intervals" style={{display:'block',marginTop:6}}>{beats.map((beat,i)=><rect key={beat.id} x={0} className="fighter-rr-beat" style={{transform:'translateX('+(240-(beats.length-i)*20+7)+'px)'}} y={28-Math.min(25,Math.max(5,beat.ms/70))} width="6" height={Math.min(25,Math.max(5,beat.ms/70))} rx="3" fill={C.accent} opacity={.25+.75*(i+1)/beats.length}/>)}</svg>
+   <div style={{fontSize:14,color:C.ash}}>{morning.phase==='settling'?'Sit still and breathe normally.':'Keep still · HRV calculating'}</div>
+   <Btn small s={full} on={cancelInline}>CANCEL SCAN</Btn>
+  </div>:morningDone?<div style={{border:'1px solid '+C.line,borderRadius:14,padding:12}}>
+    <div style={{color:C.accent,fontWeight:700}}>✓ Scan complete</div>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:8}}><div><Lab>Heart rate</Lab><strong style={{...dsp,fontSize:28}}>{rounded(morning.restingBpm)} bpm</strong></div><div><Lab>HRV</Lab><strong style={{...dsp,fontSize:28}}>{rounded(morning.rrRmssdMs)} ms</strong></div></div>
+    <Btn fill s={full} dis={busy||morningManualBlocked} on={saveMorning}>USE THESE READINGS</Btn><Btn small s={full} on={()=>publishMorning({phase:'idle'})}>RETAKE</Btn>
+  </div>:<>
+    {!scanRequested?<><Btn fill s={full} dis={busy||!!proof||state.closing} on={startInline}>START SCAN</Btn>
+    <div style={{fontSize:14,color:C.ash,textAlign:'center'}}>1 min settle · 2 min scan{connected&&reading?' · Strap connected':''}</div></>:<div aria-label="Scan waiting for signal" style={{border:'1px solid '+C.line,borderRadius:14,padding:12,textAlign:'center',background:C.card}}><div style={{color:C.ash,fontSize:15}}>Waiting for signal</div><div style={{...dsp,fontSize:52,color:C.ash}}>01:00</div><div style={{fontSize:14,color:C.ash}}>Countdown starts with your first valid heartbeat.</div></div>}
+    {scanRequested?<><div role="status" style={{fontSize:15}}>{connected?'Waiting for a heartbeat…':connectionFailed?(label[state.phase]||'Could not connect.'):state.phase==='scan-finished'?(manualDeviceChoice?'Choose your strap':'Remembered strap not found'):'Connecting to your strap…'}</div>
+      {manualDeviceChoice&&state.devices?.length&&!state.selectedId&&!state.closing?state.devices.map(d=><Btn small key={d.id} dis={busy} s={full} on={()=>call('connect',{deviceId:d.id,rememberMorningDevice:true})}>CONNECT {d.name}</Btn>):null}
+      {connectionFailed?<Btn small s={full} dis={busy||state.closing} on={()=>{setScanRequested(false);call('close');}}>TRY AGAIN</Btn>:null}
+      {state.phase==='scan-finished'&&(!state.devices?.length||!manualDeviceChoice)?<div role="status" style={{fontSize:14}}>Your strap was not found. Wet the pads and try again, or choose another strap.</div>:null}
+      <Btn small s={full} on={cancelInline}>CANCEL SCAN</Btn></>:null}
+    {morning.phase==='retake'?<div role="alert" style={{fontSize:15,color:C.warn}}>{morning.reason} Start again.</div>:null}
+    {proof?<div role="status">Finish the current workout capture first.</div>:null}
+    {msg?<div role="status" style={{fontSize:14,color:C.accent}}>{msg}</div>:null}
+    <details><summary style={{fontSize:14,color:C.ash,cursor:'pointer'}}>Connection details</summary>
+     <p role="status">{label[state.phase]||'Connection unavailable'}</p>
+     {connected?<><RejectionDetails counts={rejections} connected liveReading={!!reading}/><Btn small s={full} on={()=>call('close')}>DISCONNECT STRAP</Btn></>:null}
+     {canScan?<Btn small s={full} on={()=>{setScanRequested(true);setManualDeviceChoice(true);call('scan');}}>CHOOSE ANOTHER STRAP</Btn>:null}
+     <Note>RMSSD from observed beat intervals; display only during validation. Not an ECG.</Note>
+    </details>
+  </>}
+  {error?<p role="alert" style={{margin:0,color:C.warn,fontSize:15}}>{error}</p>:null}
+ </section>;
  return <section aria-label="Chest strap readings" style={{marginTop:12}}>
   <Lab>Chest strap · private diagnostic</Lab>
   <Note>Choose your actual strap. Readings stay on your device and never change readiness or load. Locked-phone reliability requires physical testing.</Note>
