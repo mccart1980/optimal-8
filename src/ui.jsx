@@ -163,6 +163,7 @@ body { overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; -moz-os
 .o8-root[data-narrow] .o8-side > * { text-align: left !important; max-width: 100%; }
 .o8-root[data-narrow] .o8-plan article [data-still] { display: none !important; }
 .o8-root[data-narrow] .o8-tile-pic { display: none !important; }
+.o8-root[data-narrow] .o8-bar-end { width: auto !important; }
 .o8-root[data-narrow] .o8-plan article h4 { font-size: 16px; }
 .o8-root[data-narrow] .o8-plan article > div:first-child { gap: 6px !important; }
 .o8-root[data-narrow] .o8-plan article .o8-open-exercise { min-width: 44px !important; padding: 0 4px !important; }

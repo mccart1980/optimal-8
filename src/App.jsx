@@ -2493,7 +2493,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     /* taught once: every step shows the first time an exercise comes up, and one tap away once you've logged it before */
     knownExercise = !!(history && history.recent.length);
     if (history) workoutContext = <WorkoutContext history={history} mode={md} unit={unit} target={auto}
-      next={nextI<0?null:label(nextI)} planned={nextI<0?"All sets logged":card.rowTarget?so.n+" sets × "+card.rowTarget.repLabel:so.n+" × "+String(so.reps).split(/ · |, /)[0].replace(/\/(side|arm|leg|way)\b/," each $1")+(/[a-z]/i.test(String(so.reps))?"":unit||" reps")} rest={card.rt!==0?mmss(restSecs):null} formatDate={shortDate}/>;
+      next={nextI<0?null:label(nextI)} planned={nextI<0?"All sets logged":card.rowTarget?so.n+" sets × "+card.rowTarget.repLabel:so.n+" × "+String(so.reps).split(/ · |, /)[0].replace(/\/(side|arm|leg|way|foot|hand)\b/," each $1")+(/[a-z]/i.test(String(so.reps))?"":unit||" reps")} rest={card.rt!==0?mmss(restSecs):null} formatDate={shortDate}/>;
     const undoIndex = rows.reduce((got,r,i)=>!r?.ok?got:got<0?i:((r.loggedAt||0)>=(rows[got].loggedAt||0)?i:got),-1);
     /* the bar speed: the main lifts' first work set, and nowhere else —
        the mean of its two fastest reps */
