@@ -150,6 +150,8 @@ body { overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; -moz-os
 .o8-probe { font: -apple-system-body; position: absolute; visibility: hidden; pointer-events: none; }
 .o8-root { zoom: var(--o8-zoom, 1); }
 @supports not (zoom: 1) { .o8-root { font-size: calc(100% * var(--o8-zoom, 1)); } }
+/* every fold in the app, whoever wrote it, is a full-size touch target */
+.o8-root summary { min-height: 44px; box-sizing: border-box; align-content: center; cursor: pointer; }
 .o8-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .o8-steps > * { display: block; position: relative; padding-left: 18px; }
 .o8-steps > *::before { content: "\\2022"; position: absolute; left: 3px; opacity: .55; }
