@@ -61,7 +61,8 @@ describe('one heavy low-rep lift for a trained athlete whose goal is balanced or
   expect(both).toBeGreaterThan(0);
  });
  it('not without a barbell, not for some experience, not in a 45-minute visit',()=>{
-  for(const o of [{equipment:DB},{experience:'some'},{minutes:45}])expect(make(o).weeks.some(w=>w.sessions.some(s=>s.blocks.some(heavy)))).toBe(false);
+  // Candidate B: some experience WITH confirmed barbell technique now has its own conservative lift (see the candidate's test).
+  for(const o of [{equipment:DB},{experience:'some',equipment:FULL.filter(x=>x!=='barbell-technique-ready')},{minutes:45}])expect(make(o).weeks.some(w=>w.sessions.some(s=>s.blocks.some(heavy)))).toBe(false);
  });
 });
 

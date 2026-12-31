@@ -45,6 +45,9 @@ it('allows one reserve-based primary exposure only inside the existing strict Ru
  expect(primary(p.weeks[0])[0].day).toBe('mon');
  expect(primary(p.weeks[0])[0].b).toMatchObject({reps:[3,5],restSeconds:180,effort:{method:'rir',min:3,max:4},progression:'hold'});
  expect(primary(p.weeks[0])[0].b.rampPrep.reduce((n,r)=>n+r.seconds,0)).toBe(300);
- for(const raw2 of [{...x,combat:{thu:'hard',wed:'light'},combatMinutes:{thu:60,wed:30}},{...x,combat:{thu:'hard',sat:'hard'},combatMinutes:{thu:60,sat:60}},{...x,minutes:60},{...x,experience:'some'}])expect(createAdaptivePrescription(raw2).weeks.every(w=>primary(w).length===0)).toBe(true);
+ for(const raw2 of [{...x,combat:{thu:'hard',wed:'light'},combatMinutes:{thu:60,wed:30}},{...x,combat:{thu:'hard',sat:'hard'},combatMinutes:{thu:60,sat:60}},{...x,minutes:60},{...x,experience:'some',equipment:gear.filter(g=>g!=='barbell-technique-ready')}])expect(createAdaptivePrescription(raw2).weeks.every(w=>primary(w).length===0)).toBe(true);
+ // Candidate B: some experience with confirmed barbell technique, from the second phase, at four to six reps with four in reserve, on the same Rule B day.
+ const some=createAdaptivePrescription({...x,experience:'some'});expect(primary(some.weeks[0])).toHaveLength(0);
+ for(const w of some.weeks.filter(w=>primary(w).length)){expect(primary(w)).toHaveLength(1);expect(primary(w)[0].day).toBe('mon');expect(primary(w)[0].b).toMatchObject({reps:[4,6],restSeconds:180,effort:{method:'rir',min:4,max:5},progression:'hold'});}
  expect(p.weeks.filter(w=>w.phase==='recovery').every(w=>primary(w).length===0)).toBe(true);
 });
