@@ -1,6 +1,6 @@
 # Morning Scan (private development)
 Base: the uploaded personal Build 7 / beta Build 3 source dc8a1a7.
-The owner saw a recorded H10 HRV of 10.4 ms, not a sensor-lock error; the prior form disallowed editing observed values. This does not establish the physical value's accuracy.
+A recorded H10 observation was shown as locked because the prior form disallowed editing measured values. This does not establish the physical reading's accuracy.
 
 ## Daily scan
 - Single Start Scan from fixed/adaptive Morning Check, remembered source and explicitly selected morning strap; no silent substitution. Waiting timer shell is visibly paused until fresh RR arrive.
