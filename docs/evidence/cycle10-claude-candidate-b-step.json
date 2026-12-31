@@ -1,0 +1,1202 @@
+{
+ "note": "CANDIDATE B MEASURING BRANCH. NOT FOR MERGING. Cycle 10, round 4 (Claude). Invented athletes only. Candidate B as built was rejected on 31 December: its low-rep lift is held and that cost progress. This measures one conservative way to let it move. The app never gives the step: a measuring script asks for it (MEASURE_GATED_STEP=2|3).",
+ "measuredOn": "31 December 2026",
+ "mainLine": "5f424f1 (no gated lift)",
+ "thisBranch": "5f424f1 plus candidate B's gate and prescription, plus the measure-only step",
+ "theStep": "One plate step up, never more than a twentieth of the weight, when the last N exposures of the gated lift in a row were each: the scheduled session, green, normal dose, the whole session done as prescribed, every set of the lift at one weight (the same across all N), at four reps or more with four or more in reserve. Nothing wrong in between: no pain, illness, red or held day, return after a break, missed, eased or shortened session with the lift, or failed set. Green today. Fixed-load athletes get none. After a step the count starts again. Reserve, rest, preparation, the technique gate and Rule B are as candidate B had them.",
+ "ordinaryAthlete_twoMatchedSeedSets": {
+  "noGatedLift_mainLine": {
+   "ruleBreaks": [
+    0,
+    0
+   ],
+   "aWeightTodayPct": [
+    67.6,
+    67.9
+   ],
+   "liftsEndingHeavierPct": [
+    34.9,
+    35.3
+   ],
+   "liftsEndingLighter": [
+    0,
+    0
+   ],
+   "totalKgGained": [
+    15099,
+    15217
+   ],
+   "backSquatEndingHeavierPct": 72.2,
+   "trapBarDeadliftEndingHeavierPct": 72.5,
+   "benchEndingHeavierPct": 83.6,
+   "squatsAndDeadliftsCounted": 4608
+  },
+  "candidateB_asBuilt_held": {
+   "ruleBreaks": [
+    0,
+    0
+   ],
+   "aWeightTodayPct": [
+    67.6,
+    67.9
+   ],
+   "liftsEndingHeavierPct": [
+    34.5,
+    34.9
+   ],
+   "liftsEndingLighter": [
+    0,
+    0
+   ],
+   "totalKgGained": [
+    14951,
+    15084
+   ],
+   "backSquatEndingHeavierPct": 69.3,
+   "trapBarDeadliftEndingHeavierPct": 70.7,
+   "benchEndingHeavierPct": 83.6,
+   "squatsAndDeadliftsCounted": 4608,
+   "gatedLift": {
+    "exposuresOnGreenNormalDays": [
+     436,
+     416
+    ],
+    "stepsGivenAndChecked": [
+     0,
+     0
+    ],
+    "liftsThatStepped": [
+     0,
+     0
+    ],
+    "mostStepsOnOneLiftInTwelveWeeks": 0,
+    "largestTotalRiseKg": 0,
+    "largestTotalRisePct": 0
+   }
+  },
+  "candidateB_stepAfter3": {
+   "ruleBreaks": [
+    0,
+    0
+   ],
+   "aWeightTodayPct": [
+    67.6,
+    67.9
+   ],
+   "liftsEndingHeavierPct": [
+    34.7,
+    35.1
+   ],
+   "liftsEndingLighter": [
+    0,
+    0
+   ],
+   "totalKgGained": [
+    15029,
+    15152
+   ],
+   "backSquatEndingHeavierPct": 70.6,
+   "trapBarDeadliftEndingHeavierPct": 71.8,
+   "benchEndingHeavierPct": 83.6,
+   "squatsAndDeadliftsCounted": 4608,
+   "gatedLift": {
+    "exposuresOnGreenNormalDays": [
+     436,
+     416
+    ],
+    "stepsGivenAndChecked": [
+     40,
+     32
+    ],
+    "liftsThatStepped": [
+     37,
+     29
+    ],
+    "mostStepsOnOneLiftInTwelveWeeks": 2,
+    "largestTotalRiseKg": 5,
+    "largestTotalRisePct": 8.3
+   }
+  },
+  "candidateB_stepAfter2": {
+   "ruleBreaks": [
+    0,
+    0
+   ],
+   "aWeightTodayPct": [
+    67.6,
+    67.9
+   ],
+   "liftsEndingHeavierPct": [
+    34.8,
+    35.3
+   ],
+   "liftsEndingLighter": [
+    0,
+    0
+   ],
+   "totalKgGained": [
+    15124,
+    15252
+   ],
+   "backSquatEndingHeavierPct": 71.6,
+   "trapBarDeadliftEndingHeavierPct": 72.5,
+   "benchEndingHeavierPct": 83.6,
+   "squatsAndDeadliftsCounted": 4608,
+   "gatedLift": {
+    "exposuresOnGreenNormalDays": [
+     436,
+     416
+    ],
+    "stepsGivenAndChecked": [
+     86,
+     85
+    ],
+    "liftsThatStepped": [
+     57,
+     58
+    ],
+    "mostStepsOnOneLiftInTwelveWeeks": 3,
+    "largestTotalRiseKg": 7.5,
+    "largestTotalRisePct": 12.5
+   }
+  }
+ },
+ "hostileAthlete": {
+  "stepAfter3": {
+   "ruleBreaks": 0,
+   "gatedLiftExposures": 344,
+   "stepsGivenAndChecked": 0,
+   "largestTotalRiseKg": 0
+  },
+  "stepAfter2": {
+   "ruleBreaks": 0,
+   "gatedLiftExposures": 344,
+   "stepsGivenAndChecked": 1,
+   "largestTotalRiseKg": 2.5
+  }
+ },
+ "programmes_1536_againstTheMainLine": {
+  "note": "Claude Cycle 10 scorecard. Invented programmes. No programme is changed by this script.",
+  "source": "94f495d375fe7d7ee3a1a16fa6b45c4e775d32f1",
+  "baseline": "5f424f1eae4907a700a393c57ff0fbff5ea18a6c",
+  "built": 1536,
+  "failedToBuild": 0,
+  "ruleChecks": {
+   "heavyPrimaryLiftOutsideRuleB": 0,
+   "explosiveBlockOnOrNextToAHardCombatDay": 0,
+   "visitsOverTheirTime": 0,
+   "byReadiness": {
+    "note": "What the same sessions become when the morning check is amber or red. Heavy and explosive work exist only in the green dose.",
+    "onAnAmberDay_heavyLiftsNotHeldWithFourOrMoreLeft": 0,
+    "onAnAmberDay_explosiveBlocks": 0,
+    "onARedDay_loadedLiftsOrExplosiveBlocks": 0
+   }
+  },
+  "comparedWithBaseline": {
+   "programmes": 1536,
+   "programmesChanged": 27,
+   "programmesWithLessOfSomething": 0,
+   "whatWentDown_programmes": {},
+   "whatWentUp_programmes": {
+    "heavy low-rep sets": 27
+   },
+   "examplesOfLess": []
+  },
+  "trained": {
+   "all": {
+    "programmes": 192,
+    "explosive": {
+     "everyNormalWeek": 125,
+     "any": 125,
+     "withADayTheRuleAllows": 192,
+     "ofThoseEveryNormalWeek": 125,
+     "repsPerNormalWeek": 11
+    },
+    "heavyLowRep": {
+     "everyNormalWeek": 23,
+     "any": 42,
+     "withADayRuleBAllows": 192,
+     "ofThoseAny": 42,
+     "ofThoseEveryNormalWeek": 23,
+     "setsPerNormalWeek": 1
+    },
+    "time": {
+     "medianShareOfANonEasyVisitUsedPct": 96,
+     "programmesUsingUnder60Pct": 10
+    },
+    "perNormalWeek": {
+     "allSets": 31.9,
+     "loadedLegSets": 10.3,
+     "loadedPressSets": 5.8,
+     "pullSets": 6.4
+    },
+    "changedFromBaseline": 19,
+    "withLessOfSomething": 0
+   },
+   "byEquipment": {
+    "full gym": {
+     "programmes": 96,
+     "explosive": {
+      "everyNormalWeek": 65,
+      "any": 65,
+      "withADayTheRuleAllows": 96,
+      "ofThoseEveryNormalWeek": 65,
+      "repsPerNormalWeek": 15.5
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 23,
+      "any": 42,
+      "withADayRuleBAllows": 96,
+      "ofThoseAny": 42,
+      "ofThoseEveryNormalWeek": 23,
+      "setsPerNormalWeek": 1.9
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 97,
+      "programmesUsingUnder60Pct": 5
+     },
+     "perNormalWeek": {
+      "allSets": 31.4,
+      "loadedLegSets": 10,
+      "loadedPressSets": 5.5,
+      "pullSets": 6.2
+     },
+     "changedFromBaseline": 19,
+     "withLessOfSomething": 0
+    },
+    "dumbbells and bench": {
+     "programmes": 96,
+     "explosive": {
+      "everyNormalWeek": 60,
+      "any": 60,
+      "withADayTheRuleAllows": 96,
+      "ofThoseEveryNormalWeek": 60,
+      "repsPerNormalWeek": 6.4
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 96,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 87,
+      "programmesUsingUnder60Pct": 5
+     },
+     "perNormalWeek": {
+      "allSets": 32.4,
+      "loadedLegSets": 10.5,
+      "loadedPressSets": 6.2,
+      "pullSets": 6.5
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    }
+   },
+   "byVisitLength": {
+    "45": {
+     "programmes": 64,
+     "explosive": {
+      "everyNormalWeek": 34,
+      "any": 34,
+      "withADayTheRuleAllows": 64,
+      "ofThoseEveryNormalWeek": 34,
+      "repsPerNormalWeek": 10.3
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 4,
+      "any": 4,
+      "withADayRuleBAllows": 64,
+      "ofThoseAny": 4,
+      "ofThoseEveryNormalWeek": 4,
+      "setsPerNormalWeek": 0.5
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 100,
+      "programmesUsingUnder60Pct": 0
+     },
+     "perNormalWeek": {
+      "allSets": 22.9,
+      "loadedLegSets": 6.9,
+      "loadedPressSets": 4.4,
+      "pullSets": 5
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    },
+    "60": {
+     "programmes": 64,
+     "explosive": {
+      "everyNormalWeek": 43,
+      "any": 43,
+      "withADayTheRuleAllows": 64,
+      "ofThoseEveryNormalWeek": 43,
+      "repsPerNormalWeek": 11.1
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 7,
+      "any": 14,
+      "withADayRuleBAllows": 64,
+      "ofThoseAny": 14,
+      "ofThoseEveryNormalWeek": 7,
+      "setsPerNormalWeek": 0.9
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 97,
+      "programmesUsingUnder60Pct": 0
+     },
+     "perNormalWeek": {
+      "allSets": 31.3,
+      "loadedLegSets": 10.8,
+      "loadedPressSets": 6.2,
+      "pullSets": 6.5
+     },
+     "changedFromBaseline": 7,
+     "withLessOfSomething": 0
+    },
+    "90": {
+     "programmes": 64,
+     "explosive": {
+      "everyNormalWeek": 48,
+      "any": 48,
+      "withADayTheRuleAllows": 64,
+      "ofThoseEveryNormalWeek": 48,
+      "repsPerNormalWeek": 11.6
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 12,
+      "any": 24,
+      "withADayRuleBAllows": 64,
+      "ofThoseAny": 24,
+      "ofThoseEveryNormalWeek": 12,
+      "setsPerNormalWeek": 1.5
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 74,
+      "programmesUsingUnder60Pct": 10
+     },
+     "perNormalWeek": {
+      "allSets": 41.5,
+      "loadedLegSets": 13.1,
+      "loadedPressSets": 6.9,
+      "pullSets": 7.6
+     },
+     "changedFromBaseline": 12,
+     "withLessOfSomething": 0
+    }
+   },
+   "byHardSparDensity": {
+    "no combat": {
+     "programmes": 192,
+     "explosive": {
+      "everyNormalWeek": 125,
+      "any": 125,
+      "withADayTheRuleAllows": 192,
+      "ofThoseEveryNormalWeek": 125,
+      "repsPerNormalWeek": 11
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 23,
+      "any": 42,
+      "withADayRuleBAllows": 192,
+      "ofThoseAny": 42,
+      "ofThoseEveryNormalWeek": 23,
+      "setsPerNormalWeek": 1
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 96,
+      "programmesUsingUnder60Pct": 10
+     },
+     "perNormalWeek": {
+      "allSets": 31.9,
+      "loadedLegSets": 10.3,
+      "loadedPressSets": 5.8,
+      "pullSets": 6.4
+     },
+     "changedFromBaseline": 19,
+     "withLessOfSomething": 0
+    }
+   },
+   "byGoal": {
+    "balanced": {
+     "programmes": 48,
+     "explosive": {
+      "everyNormalWeek": 40,
+      "any": 40,
+      "withADayTheRuleAllows": 48,
+      "ofThoseEveryNormalWeek": 40,
+      "repsPerNormalWeek": 8
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 4,
+      "any": 8,
+      "withADayRuleBAllows": 48,
+      "ofThoseAny": 8,
+      "ofThoseEveryNormalWeek": 4,
+      "setsPerNormalWeek": 0.4
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 98,
+      "programmesUsingUnder60Pct": 4
+     },
+     "perNormalWeek": {
+      "allSets": 34.2,
+      "loadedLegSets": 11.3,
+      "loadedPressSets": 6.5,
+      "pullSets": 7.1
+     },
+     "changedFromBaseline": 4,
+     "withLessOfSomething": 0
+    },
+    "strength": {
+     "programmes": 48,
+     "explosive": {
+      "everyNormalWeek": 37,
+      "any": 37,
+      "withADayTheRuleAllows": 48,
+      "ofThoseEveryNormalWeek": 37,
+      "repsPerNormalWeek": 4.6
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 12,
+      "any": 20,
+      "withADayRuleBAllows": 48,
+      "ofThoseAny": 20,
+      "ofThoseEveryNormalWeek": 12,
+      "setsPerNormalWeek": 2.7
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 87,
+      "programmesUsingUnder60Pct": 2
+     },
+     "perNormalWeek": {
+      "allSets": 36.4,
+      "loadedLegSets": 12.3,
+      "loadedPressSets": 7.6,
+      "pullSets": 7.5
+     },
+     "changedFromBaseline": 8,
+     "withLessOfSomething": 0
+    },
+    "power": {
+     "programmes": 48,
+     "explosive": {
+      "everyNormalWeek": 48,
+      "any": 48,
+      "withADayTheRuleAllows": 48,
+      "ofThoseEveryNormalWeek": 48,
+      "repsPerNormalWeek": 31.2
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 7,
+      "any": 14,
+      "withADayRuleBAllows": 48,
+      "ofThoseAny": 14,
+      "ofThoseEveryNormalWeek": 7,
+      "setsPerNormalWeek": 0.7
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 85,
+      "programmesUsingUnder60Pct": 4
+     },
+     "perNormalWeek": {
+      "allSets": 40.4,
+      "loadedLegSets": 10.8,
+      "loadedPressSets": 5.9,
+      "pullSets": 7.2
+     },
+     "changedFromBaseline": 7,
+     "withLessOfSomething": 0
+    },
+    "engine": {
+     "programmes": 48,
+     "explosive": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayTheRuleAllows": 48,
+      "ofThoseEveryNormalWeek": 0,
+      "repsPerNormalWeek": 0
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 48,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 98,
+      "programmesUsingUnder60Pct": 0
+     },
+     "perNormalWeek": {
+      "allSets": 16.6,
+      "loadedLegSets": 6.6,
+      "loadedPressSets": 3.4,
+      "pullSets": 3.6
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    }
+   },
+   "byExperience": {
+    "some": {
+     "programmes": 96,
+     "explosive": {
+      "everyNormalWeek": 63,
+      "any": 63,
+      "withADayTheRuleAllows": 96,
+      "ofThoseEveryNormalWeek": 63,
+      "repsPerNormalWeek": 11
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 19,
+      "withADayRuleBAllows": 96,
+      "ofThoseAny": 19,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0.4
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 96,
+      "programmesUsingUnder60Pct": 4
+     },
+     "perNormalWeek": {
+      "allSets": 31.4,
+      "loadedLegSets": 10.1,
+      "loadedPressSets": 5.7,
+      "pullSets": 6.3
+     },
+     "changedFromBaseline": 19,
+     "withLessOfSomething": 0
+    },
+    "experienced": {
+     "programmes": 96,
+     "explosive": {
+      "everyNormalWeek": 62,
+      "any": 62,
+      "withADayTheRuleAllows": 96,
+      "ofThoseEveryNormalWeek": 62,
+      "repsPerNormalWeek": 10.9
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 23,
+      "any": 23,
+      "withADayRuleBAllows": 96,
+      "ofThoseAny": 23,
+      "ofThoseEveryNormalWeek": 23,
+      "setsPerNormalWeek": 1.5
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 97,
+      "programmesUsingUnder60Pct": 6
+     },
+     "perNormalWeek": {
+      "allSets": 32.4,
+      "loadedLegSets": 10.4,
+      "loadedPressSets": 5.9,
+      "pullSets": 6.4
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    }
+   }
+  },
+  "fighters": {
+   "all": {
+    "programmes": 1344,
+    "explosive": {
+     "everyNormalWeek": 416,
+     "any": 416,
+     "withADayTheRuleAllows": 864,
+     "ofThoseEveryNormalWeek": 416,
+     "repsPerNormalWeek": 4.2
+    },
+    "heavyLowRep": {
+     "everyNormalWeek": 10,
+     "any": 18,
+     "withADayRuleBAllows": 192,
+     "ofThoseAny": 18,
+     "ofThoseEveryNormalWeek": 10,
+     "setsPerNormalWeek": 0
+    },
+    "time": {
+     "medianShareOfANonEasyVisitUsedPct": 87,
+     "programmesUsingUnder60Pct": 251
+    },
+    "perNormalWeek": {
+     "allSets": 21.9,
+     "loadedLegSets": 7.5,
+     "loadedPressSets": 4.1,
+     "pullSets": 4.4
+    },
+    "changedFromBaseline": 8,
+    "withLessOfSomething": 0
+   },
+   "byEquipment": {
+    "full gym": {
+     "programmes": 672,
+     "explosive": {
+      "everyNormalWeek": 228,
+      "any": 228,
+      "withADayTheRuleAllows": 432,
+      "ofThoseEveryNormalWeek": 228,
+      "repsPerNormalWeek": 6
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 10,
+      "any": 18,
+      "withADayRuleBAllows": 96,
+      "ofThoseAny": 18,
+      "ofThoseEveryNormalWeek": 10,
+      "setsPerNormalWeek": 0.1
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 91,
+      "programmesUsingUnder60Pct": 103
+     },
+     "perNormalWeek": {
+      "allSets": 21.8,
+      "loadedLegSets": 7.2,
+      "loadedPressSets": 4,
+      "pullSets": 4.3
+     },
+     "changedFromBaseline": 8,
+     "withLessOfSomething": 0
+    },
+    "dumbbells and bench": {
+     "programmes": 672,
+     "explosive": {
+      "everyNormalWeek": 188,
+      "any": 188,
+      "withADayTheRuleAllows": 432,
+      "ofThoseEveryNormalWeek": 188,
+      "repsPerNormalWeek": 2.3
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 96,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 80,
+      "programmesUsingUnder60Pct": 148
+     },
+     "perNormalWeek": {
+      "allSets": 21.9,
+      "loadedLegSets": 7.8,
+      "loadedPressSets": 4.3,
+      "pullSets": 4.5
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    }
+   },
+   "byVisitLength": {
+    "45": {
+     "programmes": 448,
+     "explosive": {
+      "everyNormalWeek": 115,
+      "any": 115,
+      "withADayTheRuleAllows": 288,
+      "ofThoseEveryNormalWeek": 115,
+      "repsPerNormalWeek": 3.8
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 64,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 100,
+      "programmesUsingUnder60Pct": 0
+     },
+     "perNormalWeek": {
+      "allSets": 17.5,
+      "loadedLegSets": 5.3,
+      "loadedPressSets": 3.8,
+      "pullSets": 3.9
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    },
+    "60": {
+     "programmes": 448,
+     "explosive": {
+      "everyNormalWeek": 119,
+      "any": 119,
+      "withADayTheRuleAllows": 288,
+      "ofThoseEveryNormalWeek": 119,
+      "repsPerNormalWeek": 3.9
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 64,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 88,
+      "programmesUsingUnder60Pct": 0
+     },
+     "perNormalWeek": {
+      "allSets": 22.5,
+      "loadedLegSets": 8.2,
+      "loadedPressSets": 4.2,
+      "pullSets": 4.4
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    },
+    "90": {
+     "programmes": 448,
+     "explosive": {
+      "everyNormalWeek": 182,
+      "any": 182,
+      "withADayTheRuleAllows": 288,
+      "ofThoseEveryNormalWeek": 182,
+      "repsPerNormalWeek": 4.7
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 10,
+      "any": 18,
+      "withADayRuleBAllows": 64,
+      "ofThoseAny": 18,
+      "ofThoseEveryNormalWeek": 10,
+      "setsPerNormalWeek": 0.1
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 59,
+      "programmesUsingUnder60Pct": 251
+     },
+     "perNormalWeek": {
+      "allSets": 25.6,
+      "loadedLegSets": 9,
+      "loadedPressSets": 4.4,
+      "pullSets": 4.7
+     },
+     "changedFromBaseline": 8,
+     "withLessOfSomething": 0
+    }
+   },
+   "byHardSparDensity": {
+    "one hard day": {
+     "programmes": 192,
+     "explosive": {
+      "everyNormalWeek": 104,
+      "any": 104,
+      "withADayTheRuleAllows": 192,
+      "ofThoseEveryNormalWeek": 104,
+      "repsPerNormalWeek": 8.9
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 10,
+      "any": 18,
+      "withADayRuleBAllows": 192,
+      "ofThoseAny": 18,
+      "ofThoseEveryNormalWeek": 10,
+      "setsPerNormalWeek": 0.3
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 95,
+      "programmesUsingUnder60Pct": 16
+     },
+     "perNormalWeek": {
+      "allSets": 30.2,
+      "loadedLegSets": 9.7,
+      "loadedPressSets": 5.6,
+      "pullSets": 6
+     },
+     "changedFromBaseline": 8,
+     "withLessOfSomething": 0
+    },
+    "two hard days": {
+     "programmes": 192,
+     "explosive": {
+      "everyNormalWeek": 102,
+      "any": 102,
+      "withADayTheRuleAllows": 192,
+      "ofThoseEveryNormalWeek": 102,
+      "repsPerNormalWeek": 6.2
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 0,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 78,
+      "programmesUsingUnder60Pct": 45
+     },
+     "perNormalWeek": {
+      "allSets": 26.2,
+      "loadedLegSets": 8.7,
+      "loadedPressSets": 4.7,
+      "pullSets": 5.3
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    },
+    "two hard + one moderate": {
+     "programmes": 192,
+     "explosive": {
+      "everyNormalWeek": 98,
+      "any": 98,
+      "withADayTheRuleAllows": 192,
+      "ofThoseEveryNormalWeek": 98,
+      "repsPerNormalWeek": 7.1
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 0,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 78,
+      "programmesUsingUnder60Pct": 44
+     },
+     "perNormalWeek": {
+      "allSets": 25.9,
+      "loadedLegSets": 8.6,
+      "loadedPressSets": 4.7,
+      "pullSets": 4.9
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    },
+    "two hard, moderate, two light": {
+     "programmes": 192,
+     "explosive": {
+      "everyNormalWeek": 64,
+      "any": 64,
+      "withADayTheRuleAllows": 144,
+      "ofThoseEveryNormalWeek": 64,
+      "repsPerNormalWeek": 3.8
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 0,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 85,
+      "programmesUsingUnder60Pct": 40
+     },
+     "perNormalWeek": {
+      "allSets": 22.1,
+      "loadedLegSets": 7.8,
+      "loadedPressSets": 4.2,
+      "pullSets": 4.2
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    },
+    "two hard, two moderate": {
+     "programmes": 192,
+     "explosive": {
+      "everyNormalWeek": 48,
+      "any": 48,
+      "withADayTheRuleAllows": 144,
+      "ofThoseEveryNormalWeek": 48,
+      "repsPerNormalWeek": 3.3
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 0,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 78,
+      "programmesUsingUnder60Pct": 40
+     },
+     "perNormalWeek": {
+      "allSets": 21.6,
+      "loadedLegSets": 7.6,
+      "loadedPressSets": 4,
+      "pullSets": 4.2
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    },
+    "three hard (Mon Wed Fri)": {
+     "programmes": 192,
+     "explosive": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayTheRuleAllows": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "repsPerNormalWeek": 0
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 0,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 87,
+      "programmesUsingUnder60Pct": 26
+     },
+     "perNormalWeek": {
+      "allSets": 7.7,
+      "loadedLegSets": 2.9,
+      "loadedPressSets": 1.8,
+      "pullSets": 1.7
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    },
+    "three hard (Tue Thu Sat)": {
+     "programmes": 192,
+     "explosive": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayTheRuleAllows": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "repsPerNormalWeek": 0
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 0,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 78,
+      "programmesUsingUnder60Pct": 40
+     },
+     "perNormalWeek": {
+      "allSets": 19.4,
+      "loadedLegSets": 7.2,
+      "loadedPressSets": 4.1,
+      "pullSets": 4.2
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    }
+   },
+   "byGoal": {
+    "balanced": {
+     "programmes": 336,
+     "explosive": {
+      "everyNormalWeek": 94,
+      "any": 94,
+      "withADayTheRuleAllows": 216,
+      "ofThoseEveryNormalWeek": 94,
+      "repsPerNormalWeek": 2.5
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 4,
+      "any": 8,
+      "withADayRuleBAllows": 48,
+      "ofThoseAny": 8,
+      "ofThoseEveryNormalWeek": 4,
+      "setsPerNormalWeek": 0.1
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 92,
+      "programmesUsingUnder60Pct": 49
+     },
+     "perNormalWeek": {
+      "allSets": 22.6,
+      "loadedLegSets": 7.7,
+      "loadedPressSets": 4.6,
+      "pullSets": 4.8
+     },
+     "changedFromBaseline": 4,
+     "withLessOfSomething": 0
+    },
+    "strength": {
+     "programmes": 336,
+     "explosive": {
+      "everyNormalWeek": 88,
+      "any": 88,
+      "withADayTheRuleAllows": 216,
+      "ofThoseEveryNormalWeek": 88,
+      "repsPerNormalWeek": 1.6
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 4,
+      "any": 8,
+      "withADayRuleBAllows": 48,
+      "ofThoseAny": 8,
+      "ofThoseEveryNormalWeek": 4,
+      "setsPerNormalWeek": 0.1
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 78,
+      "programmesUsingUnder60Pct": 93
+     },
+     "perNormalWeek": {
+      "allSets": 21.1,
+      "loadedLegSets": 7.7,
+      "loadedPressSets": 4.3,
+      "pullSets": 4
+     },
+     "changedFromBaseline": 4,
+     "withLessOfSomething": 0
+    },
+    "power": {
+     "programmes": 336,
+     "explosive": {
+      "everyNormalWeek": 216,
+      "any": 216,
+      "withADayTheRuleAllows": 216,
+      "ofThoseEveryNormalWeek": 216,
+      "repsPerNormalWeek": 11.6
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 2,
+      "any": 2,
+      "withADayRuleBAllows": 48,
+      "ofThoseAny": 2,
+      "ofThoseEveryNormalWeek": 2,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 78,
+      "programmesUsingUnder60Pct": 101
+     },
+     "perNormalWeek": {
+      "allSets": 25.6,
+      "loadedLegSets": 8,
+      "loadedPressSets": 4.1,
+      "pullSets": 4.7
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    },
+    "engine": {
+     "programmes": 336,
+     "explosive": {
+      "everyNormalWeek": 18,
+      "any": 18,
+      "withADayTheRuleAllows": 216,
+      "ofThoseEveryNormalWeek": 18,
+      "repsPerNormalWeek": 1
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 0,
+      "withADayRuleBAllows": 48,
+      "ofThoseAny": 0,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 98,
+      "programmesUsingUnder60Pct": 8
+     },
+     "perNormalWeek": {
+      "allSets": 18.2,
+      "loadedLegSets": 6.6,
+      "loadedPressSets": 3.7,
+      "pullSets": 3.9
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    }
+   },
+   "byExperience": {
+    "some": {
+     "programmes": 672,
+     "explosive": {
+      "everyNormalWeek": 224,
+      "any": 224,
+      "withADayTheRuleAllows": 432,
+      "ofThoseEveryNormalWeek": 224,
+      "repsPerNormalWeek": 4.5
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 0,
+      "any": 8,
+      "withADayRuleBAllows": 96,
+      "ofThoseAny": 8,
+      "ofThoseEveryNormalWeek": 0,
+      "setsPerNormalWeek": 0
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 88,
+      "programmesUsingUnder60Pct": 128
+     },
+     "perNormalWeek": {
+      "allSets": 21.9,
+      "loadedLegSets": 7.5,
+      "loadedPressSets": 4.1,
+      "pullSets": 4.3
+     },
+     "changedFromBaseline": 8,
+     "withLessOfSomething": 0
+    },
+    "experienced": {
+     "programmes": 672,
+     "explosive": {
+      "everyNormalWeek": 192,
+      "any": 192,
+      "withADayTheRuleAllows": 432,
+      "ofThoseEveryNormalWeek": 192,
+      "repsPerNormalWeek": 3.8
+     },
+     "heavyLowRep": {
+      "everyNormalWeek": 10,
+      "any": 10,
+      "withADayRuleBAllows": 96,
+      "ofThoseAny": 10,
+      "ofThoseEveryNormalWeek": 10,
+      "setsPerNormalWeek": 0.1
+     },
+     "time": {
+      "medianShareOfANonEasyVisitUsedPct": 87,
+      "programmesUsingUnder60Pct": 123
+     },
+     "perNormalWeek": {
+      "allSets": 21.9,
+      "loadedLegSets": 7.5,
+      "loadedPressSets": 4.2,
+      "pullSets": 4.4
+     },
+     "changedFromBaseline": 0,
+     "withLessOfSomething": 0
+    }
+   }
+  },
+  "failed": []
+ },
+ "ruleBScript": {
+  "invalid": 0,
+  "addedHeavy": 0,
+  "ownerExamplesPassing": "7 of 7"
+ },
+ "limits": [
+  "The simulated ordinary athlete always keeps the reserve asked for, at any weight. So these figures show how fast the weight would move and that every step obeyed the rule. They cannot show whether a real athlete would still have four in reserve after the step.",
+  "Two seed sets.",
+  "The gated lift at four or more in reserve is a weight the athlete could lift about 8 to 11 times. The step repairs the cost of holding it. It does not make the lift heavier in kind."
+ ],
+ "claudeReading": "The step repairs part of the cost (after 3) or most of it (after 2), with no rule break and almost no steps for a careless athlete. It does not change why candidate B was rejected: the lift is barely heavier than normal work. Candidate B stays out of the build."
+}
