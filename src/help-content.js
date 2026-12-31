@@ -62,6 +62,12 @@ export const HELP_TOPICS = [
     "One bad day doesn’t move anything. Two in a row and it suggests going lighter.",
     "It’s a suggestion. If today’s weight doesn’t feel right, use less.",
   ] },
+  { id: "movement", group: "train", title: "Movement tests", line: "The fifteen standards and the four range tests", body: [
+    "The fifteen standards check how well you move. You test them on the Sunday weekly check in Move weeks 1, 5, 9 and 13, then every eight weeks.",
+    "Green means a standard is met. If a joint simply won’t go any further, mark that as your end and it counts as met.",
+    "The daily range work stays at about 20 minutes until the range standards are all met or marked as your end. Then it drops to 10 minutes, enough to keep what you’ve gained.",
+    "The four range tests are done on day one, then in weeks 5, 9 and 13. They’re measured in centimetres, and lower is better. If nothing has moved by week 5, hold the positions for longer and breathe out fully before you add anything.",
+  ] },
   { id: "tempo", group: "train", title: "Tempo", line: "How fast to lift", body: [
     "If an exercise gives a speed, such as “3 seconds down”, that’s part of the work. Don’t rush it.",
     "If it doesn’t, lower under control and lift with intent.",

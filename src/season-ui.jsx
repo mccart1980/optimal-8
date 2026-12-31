@@ -54,7 +54,6 @@ export function SeasonView({ season, st, current, dayIso, openWeek, fighter }) {
   cycle.forEach(r=>{const label=rowBlock(r)||"Training";const last=phases[phases.length-1];if(last&&last.label===label)last.weeks.push(r);else phases.push({label,weeks:[r]});});
   const nextMilestone=rows.slice(Math.max(0,activeIndex)).find(r=>r.program==="camp"&&r.id==="FW"||r.program==="spp"&&r.doc===12||r.program==="prep"&&r.doc===14);
   const shownRows=fighter&&!earlier&&activeIndex>=0?rows.slice(activeIndex):rows;
-  let lastHead = null;
   return (
     <div>
       {fighter&&active ? <Card s={{padding:0,overflow:"hidden"}}>
@@ -82,20 +81,26 @@ export function SeasonView({ season, st, current, dayIso, openWeek, fighter }) {
           </div>)}
         <div style={Object.assign({}, bdy, { fontSize: FS.body, color: C.ash, marginTop: 10, lineHeight: 1.5 })}>
           {s.booked ? s.rounds + " × " + s.mins + " · " + s.rest + " s rest · weigh-in " + (s.weighIn === "day" ? "on the day" : s.weighIn === "am" ? "the day before, morning" : "the day before, afternoon or evening") + (Number(s.limit) > 0 ? " · limit " + s.limit + " kg" : "") + " · " + s.fitness + " fitness · emphasis " + s.emphasis
-            : s.spp ? "Strength, Power and Physique's 12-week cycle, on repeat" + (sppFrom && sppFrom > dayIso ? ", from " + fmtDate(sppFrom) + ", after the Prep you're on" : "") + ". Settings → Fight booked? builds a camp."
-            : "Prep's 16-week cycle, on repeat. Settings → Fight booked? builds a camp."}
+            : s.spp ? "A 12-week cycle that repeats" + (sppFrom && sppFrom > dayIso ? ", from " + fmtDate(sppFrom) + ", after the Prep you're on" : "") + ". Book a fight in Settings and the app builds your camp."
+            : "A 16-week cycle that repeats. Book a fight in Settings and the app builds your camp."}
         </div>
         {st.planNote ? <Note c={C.chalk}>{planWords(st.planNote)}</Note> : null}
       </Card>
 
       {fighter&&activeIndex>0?<button onClick={()=>setEarlier(!earlier)} aria-pressed={earlier} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",minHeight:48,background:C.card,border:"1px solid "+C.line,borderRadius:RAD.m,color:C.accent,fontSize:FS.meta,fontWeight:700,cursor:"pointer",marginBottom:8})}><Icon n={earlier?"up":"down"} size={18}/>{earlier?"HIDE EARLIER WEEKS":"SHOW "+activeIndex+" EARLIER WEEKS"}</button>:null}
-      {shownRows.map((r) => {
-        const isNow = r.mac === current.macro && r.kw === current.week;
-        const head = PROG_N[r.program] + (r.program === "camp" ? " · " + fmtDate(r.camp.fight) : (r.program === "prep" || r.program === "spp") && r.cycle ? " · CYCLE " + r.cycle : "");
-        const showHead = head + r.plan !== lastHead ? (lastHead = head + r.plan) : null;
-        return (
-          <div key={r.mac + r.kw}>
-            {showHead ? <div style={Object.assign({}, mno, { fontSize: 14, fontWeight: 700, letterSpacing: 1, color: C.ash, padding: "18px 4px 8px" })}>{head}</div> : null}
+      {/* the weeks in their programmes: the one being run is open, and each later one is a single line that opens */}
+      {(() => {
+        const groups = [];
+        shownRows.forEach((r) => {
+          const head = PROG_N[r.program] + (r.program === "camp" ? " · " + fmtDate(r.camp.fight) : (r.program === "prep" || r.program === "spp") && r.cycle ? " · CYCLE " + r.cycle : "");
+          const g = groups[groups.length - 1];
+          if (g && g.key === head + r.plan) g.rows.push(r); else groups.push({ key: head + r.plan, head, rows: [r] });
+        });
+        const nowAt = groups.findIndex((g) => g.rows.some((r) => r.mac === current.macro && r.kw === current.week));
+        const row = (r) => {
+          const isNow = r.mac === current.macro && r.kw === current.week;
+          return (
+            <div key={r.mac + r.kw}>
             <Card s={{ padding: 0, marginBottom: 8, opacity: isNow ? 1 : r.sun < dayIso ? .6 : 1, border: "1.5px solid " + (isNow ? C.accent : "transparent") }}>
               <button onClick={() => openWeek && openWeek(r)} data-season-row={r.mac + r.kw} style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, textAlign: "left", background: "transparent", border: "none", padding: "12px 12px 12px 16px", minHeight: 60, cursor: "pointer" }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
@@ -112,7 +117,18 @@ export function SeasonView({ season, st, current, dayIso, openWeek, fighter }) {
                 <span aria-hidden="true" style={{ color: C.ring, flexShrink: 0 }}><Icon n="right" size={18} w={2.2} /></span>
               </button>
             </Card>
-          </div>); })}
+            </div>); };
+        const title = Object.assign({}, mno, { fontSize: 14, fontWeight: 700, letterSpacing: 1, color: C.ash });
+        return groups.map((g, gi) => (gi <= Math.max(0, nowAt) || groups.length === 1 ? (
+          <div key={g.key}><div style={Object.assign({}, title, { padding: "18px 4px 8px" })}>{g.head}</div>{g.rows.map(row)}</div>) : (
+          <details key={g.key} data-testid="season-later" style={{ marginTop: 10 }}>
+            <summary style={Object.assign({}, title, { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 56, padding: "8px 14px", background: C.card, border: "1px solid " + C.line, borderRadius: RAD.m, cursor: "pointer", listStyle: "none" })}>
+              <span style={{ minWidth: 0 }}>{g.head}<span style={Object.assign({}, bdy, { display: "block", fontSize: 15, fontWeight: 400, letterSpacing: 0, color: C.ash, marginTop: 2 })}>{g.rows.length + (g.rows.length === 1 ? " week" : " weeks") + " · from " + fmtDate(g.rows[0].mon)}</span></span>
+              <span aria-hidden="true" style={{ color: C.accent, flexShrink: 0 }}><Icon n="down" size={18} w={2.2} /></span>
+            </summary>
+            <div style={{ marginTop: 8 }}>{g.rows.map(row)}</div>
+          </details>)));
+      })()}
     </div>);
 }
 

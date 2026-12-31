@@ -1,5 +1,6 @@
 import React from "react";
-import { C, dsp, bdy, mno, num, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg } from "./ui.jsx";
+import { C, dsp, bdy, mno, num, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, FS } from "./ui.jsx";
+import { HelpLink } from "./help-ui.jsx";
 import { Sheet } from "./sheet.jsx";
 import { TEST_INTRO, RANGE_TESTS, RANGE_CM } from "./range.js";
 import { FLEX_TESTS } from "./prep.js";
@@ -62,40 +63,50 @@ function TestBars({ data, color }) {
     </div>);
 }
 
+/* Before anything is logged there is one card that says when the tests are, with their names one tap away: five empty
+   charts taught nothing. Once there are numbers, only the tests that have them are charted. */
 export function RangeTrack({ weeks, get }) {
   /* weeks: [{ label, key, rangeWeek }] — the test weeks, oldest first */
   const yn = (v) => (v === "y" ? "YES" : v === "n" ? "NO" : "—");
+  const cm = RANGE_CM.map((f) => ({ f, data: weeks.map((w) => [w.label, num(get(w.key, f.id))]) }));
+  const logged = cm.filter((x) => x.data.some((d) => d[1] != null)), waiting = cm.filter((x) => !x.data.some((d) => d[1] != null));
+  const asks = RANGE_TESTS.flatMap((t) => t.fields.filter((f) => f.k === "yn").map((f) => ({ t, f })));
+  const answered = asks.some((a) => weeks.some((w) => get(w.key, a.f.id)));
+  const name = Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: C.chalk, lineHeight: 1.4 });
+  const fold = Object.assign({}, bdy, { fontSize: FS.body, fontWeight: 700, color: C.accent, minHeight: 44, padding: "11px 0", cursor: "pointer", boxSizing: "border-box" });
+  if (!logged.length && !answered) return (
+    <Card ac={C.violet}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}><Eye c={C.violet}>Range tests</Eye><HelpLink topic="movement" /></div>
+      <Note c={C.chalk} s={{ marginTop: 0 }}>Nothing logged yet. The four tests are done on day one, then in weeks 5, 9 and 13, on the Sunday weekly check.</Note>
+      <details data-testid="range-track-fold"><summary style={fold}>See what's measured</summary>
+        {cm.map((x) => <div key={x.f.id} style={Object.assign({}, name, { fontWeight: 400, padding: "5px 0" })}>{x.f.n}</div>)}
+        {asks.map((a) => <div key={a.f.id} style={Object.assign({}, name, { fontWeight: 400, padding: "5px 0" })}>{a.t.n} — {a.f.n}</div>)}
+      </details>
+    </Card>);
   return (
     <div>
       <Card ac={C.violet}>
-        <Eye c={C.violet}>RANGE — the four tests</Eye>
-        <Note c={C.chalk} s={{ marginTop: 0 }}>{TEST_INTRO}</Note>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}><Eye c={C.violet}>Range tests</Eye><HelpLink topic="movement" /></div>
+        <Note c={C.chalk} s={{ marginTop: 0 }}>Measured in centimetres. Lower is better.</Note>
       </Card>
-      {RANGE_CM.map((f) => (
+      {logged.map(({ f, data }) => (
         <Card key={f.id} ac={f.c}>
-          <div style={Object.assign({}, bdy, { fontSize: 14, fontWeight: 600, color: C.chalk })}>{f.n}</div>
-          <div style={Object.assign({}, mno, { fontSize: 14, color: C.ash, letterSpacing: 1, marginTop: 3 })}>CENTIMETRES · LOWER IS BETTER</div>
-          <TestBars data={weeks.map((w) => [w.label, num(get(w.key, f.id))])} color={f.c} />
+          <div style={name}>{f.n}</div>
+          <TestBars data={data} color={f.c} />
         </Card>))}
+      {waiting.length ? <Note s={{ margin: "0 2px 12px" }}>Not logged yet: {waiting.map((x) => x.f.n).join("; ")}.</Note> : null}
       <Card>
-        <Eye c={C.brass}>The yes-or-nos</Eye>
-        <div style={{ overflowX: "auto" }}>
-          <table style={Object.assign({}, bdy, { width: "100%", minWidth: 420, borderCollapse: "collapse", fontSize: 14 })}>
-            <thead><tr>
-              <th style={Object.assign({}, mno, { textAlign: "left", color: C.ash, fontSize: 14, letterSpacing: 1, padding: "6px 8px 6px 0", borderBottom: "1px solid " + C.line })}>TEST</th>
-              {weeks.map((w) => <th key={w.key} style={Object.assign({}, mno, { textAlign: "right", color: C.ash, fontSize: 14, letterSpacing: 1, padding: "6px 8px 6px 0", borderBottom: "1px solid " + C.line, whiteSpace: "nowrap" })}>{w.label.toUpperCase()}</th>)}
-            </tr></thead>
-            <tbody>
-              {RANGE_TESTS.map((t) => t.fields.filter((f) => f.k === "yn").map((f) => (
-                <tr key={f.id}>
-                  <td style={{ color: C.chalk, padding: "8px 8px 8px 0", borderBottom: "1px solid " + C.line, lineHeight: 1.4 }}>{t.n} — {f.n}</td>
-                  {weeks.map((w) => { const v = get(w.key, f.id);
-                    return <td key={w.key} style={Object.assign({}, mno, { textAlign: "right", fontSize: 14, padding: "8px 8px 8px 0", borderBottom: "1px solid " + C.line, color: v === "y" ? C.moss : v === "n" ? C.oxide : C.ash })}>{yn(v)}</td>; })}
-                </tr>)))}
-            </tbody>
-          </table>
+        <Eye c={C.brass}>Yes or no</Eye>
+        <div data-testid="range-yes-no">
+          {asks.map((a, i) => (
+            <div key={a.f.id} style={{ borderTop: i ? "1px solid " + C.line : "none", padding: "8px 0" }}>
+              <div style={name}>{a.t.n} — {a.f.n}</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 14px", marginTop: 2 }}>
+                {weeks.map((w) => { const v = get(w.key, a.f.id);
+                  return <span key={w.key} style={Object.assign({}, mno, { fontSize: 14, color: v === "y" ? C.moss : v === "n" ? C.oxide : C.ash })}>{w.label.toUpperCase() + " · " + yn(v)}</span>; })}
+              </div>
+            </div>))}
         </div>
-        <Note>If nothing has moved by week 5, the holds aren't long enough or the exhale isn't happening; fix that before adding anything.</Note>
       </Card>
     </div>);
 }

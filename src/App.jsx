@@ -80,6 +80,7 @@ import {workoutSpeechAllowed} from "./sprint-voice-preview.js";
 import { NativePrivacyPanel } from "./native-privacy.jsx";
 import { HelpLink, InformationHelp, TermsPage } from "./help-ui.jsx";
 import { WorkoutMonitorLine } from "./workout-monitor-line.jsx";
+import { exerciseDisplayName } from "./exercise-names.js";
 import { WorkoutSummary } from "./summary-ui.jsx";
 import { CardHead, CardHow, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
 import { weightOff, weightAsk } from "./cardwords.js";
@@ -2682,6 +2683,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     </div>);
 }
 
+/* the fold on the week page: the sessions come first, the week's numbers are one tap away */
+const WEEK_FOLD = Object.assign({}, bdy, { fontSize: FS.body, fontWeight: 700, color: C.accent, minHeight: 44, padding: "11px 0", cursor: "pointer", boxSizing: "border-box" });
 /* The day's top line: "Prep · Week 1 · Build" */
 const PREP_PLAIN = { ACCUMULATE: "Build", INTENSIFY: "Heavy", CONVERT: "Fast", "TEST WEEK": "Test" };
 const titleCase = (s) => String(s || "").toLowerCase().replace(/(^|[\s+-])([a-z])/g, (m, a, c) => a + c.toUpperCase());
@@ -3790,7 +3793,8 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
       {MODE.prep ? (
         <Card>
           <Head>What this week actually is</Head>
-          <Note s={{ marginTop: 4, marginBottom: 10 }}>{rx.em}</Note>
+          <Note s={{ marginTop: 4, marginBottom: 4 }}>{rx.em}</Note>
+          <details data-testid="week-numbers"><summary style={WEEK_FOLD}>The week in numbers</summary>
           <Row k="Trap bar and squat" val={PREP_PHASE_NAME[rx.lift] + " · " + rx.sc} />
           {rx.lean && !psqOf(rx) ? null : <Row k={psqOf(rx) && psqOf(rx).fast ? "Speed squat (Wed)" : "Pause squat (Wed)"} val={psqOf(rx) ? (psqOf(rx).fast ? "fast · " : "2-second pause · ") + psqLine(psqOf(rx)) : "none this week"} />}
           <Row k="Romanian deadlift (Sat)" val={rdlOf(rx) ? rdlOf(rx) + " × 6" : "none this week"} />
@@ -3803,11 +3807,13 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
           <Row k="Movement session" val={rx.move ? "Wednesday and Saturday evenings" : "Saturday evenings"} />
           <Row k="Sauna" val={rx.sauna ? "twice — Thursday after the easy thirty, Sunday after the easy hour" : "—"} />
           <Row k="Tests" val={prepTests(rx.doc).join(" · ") || "none"} />
+          </details>
         </Card>) : null}
       {MODE.spp ? (
         <Card>
           <Head>What this week actually is</Head>
-          <Note s={{ marginTop: 4, marginBottom: 10 }}>{rx.em}</Note>
+          <Note s={{ marginTop: 4, marginBottom: 4 }}>{rx.em}</Note>
+          <details data-testid="week-numbers"><summary style={WEEK_FOLD}>The week in numbers</summary>
           <Row k="Squat · bench · trap bar" val={rx.profile ? "the profiles — five loads, two fast reps each" : rx.testWeek ? "the top triples — × 1.08 is the new working max" : sppMainLine(rx) + (rx.contrast ? " · three jumps or throws after each double" : "")} />
           <Row k="Landmine push press (Sat)" val={sppPp(rx).sets + " × " + sppPp(rx).reps + " each side, every rep fast"} />
           {rx.lean ? null : <Row k="Pause squat (Thu)" val={sppPsq(rx) ? sppPsq(rx).sets + " × " + sppPsq(rx).reps + " @ " + sppPsq(rx).pct + "%" : "none this week"} />}
@@ -3820,6 +3826,7 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
           {rx.eb ? <Row k="The easy hour (Sat evening)" val={sppEasyHour(rx) + " min on the bike, nose only" + (rx.lean ? " · not in a week you box on two evenings or more" : "")} /> : null}
           <Row k="Everything else" val={rx.half ? "half the sets, rounded up" : "as written"} />
           <Row k="Tests" val={sppTests(rx.doc, rx.au).join(" · ") || "none"} />
+          </details>
         </Card>) : null}
       {MODE.trans ? (
         <Card>
@@ -4033,7 +4040,7 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <span style={{ flex: 1 }}>
                       <div style={Object.assign({}, bdy, { fontSize: 18, fontWeight: 600, color: C.chalk })}>{m[1]}</div>
-                      <div data-testid="max-when" style={Object.assign({}, bdy, { fontSize: 15, color: C.ash, marginTop: 2 })}>{h.length ? "Last set " + shortDate(h[0].d) + " · " + h[0].src : cur ? "Entered by hand" : MODE.mac ? "Not set — enter the working max" : "Not set — week 1 finds it, or enter a number"}</div>
+                      <div data-testid="max-when" style={Object.assign({}, bdy, { fontSize: 15, color: C.ash, marginTop: 2 })}>{h.length ? "Last set " + shortDate(h[0].d) + (h[0].src ? " · " + h[0].src : "") : cur ? "Entered by hand" : MODE.mac ? "Not set — enter the working max" : "Not set — week 1 finds it, or enter a number"}</div>
                     </span>
                     <span style={Object.assign({}, big, { fontSize: 22, fontWeight: 700, color: cur ? C.chalk : C.ash, whiteSpace: "nowrap" })}>{cur ? cur : "—"}{cur ? <span style={Object.assign({}, mno, { fontSize: 15, fontWeight: 600, color: C.ash })}> kg</span> : null}</span>
                   </div>
@@ -4048,11 +4055,15 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
                   {h.length > 1 ? <div data-testid="max-history" style={Object.assign({}, mno, { fontSize: 14, color: C.ash, marginTop: 8 })}>{h.slice(0, 4).map((x) => x.kg + " kg").join(" ← ")}</div> : null}
                 </div>);
             })}
-            {MODE.mac ? <Note>{SEASON_MAXES_RULE}</Note>
-              : <Note>{FIGHTER_MAXES_RULE}</Note>}
+            {/* the rule in one line where the numbers are; how it's worked out is one tap away */}
+            <Note>Your heaviest clean set of 3, times 1.08. Never a best single.</Note>
+            <details data-testid="max-rule"><summary style={WEEK_FOLD}>How to work it out</summary>
+              {MODE.mac ? <Note s={{ marginTop: 0 }}>{SEASON_MAXES_RULE}</Note>
+                : <Note s={{ marginTop: 0 }}>{FIGHTER_MAXES_RULE}</Note>}
+            </details>
           </Card>
           {camp ? <Note c={C.ash} s={{ fontStyle: "italic" }}>Camp Mode is on: the camp loads from working weights, not these. Your maxes wait here, untouched, until the switch goes off.</Note> : null}
-          <LiftsCharts log={log} view={view} isoOf={keyDate} nameOf={liftName} added={(id) => ADD_ITEMS.indexOf(id) >= 0}
+          <LiftsCharts log={log} view={view} isoOf={keyDate} nameOf={(id) => LIFT_NAME[id] || exerciseDisplayName(id)} added={(id) => ADD_ITEMS.indexOf(id) >= 0}
             mains={camp ? [["c_squat", "Back squat"], ["c_bench", "Bench press"], ["c_tbdl", "Trap bar deadlift"]] : [["squat", "Back squat"], ["bench", "Bench press"], ["tbdl", "Trap bar deadlift"]]} />
           <BarSpeedTrack log={log} camp={view} />
           {scopeOf(view) !== "fighter" ? null : (

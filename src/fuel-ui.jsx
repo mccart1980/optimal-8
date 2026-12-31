@@ -317,14 +317,17 @@ export function Referee({ tape, setTape, phase, weightOn }) {
   const P = phase ? PHASES[phase] : null;
   const V = verdicts(rows, weightOn);
   const lit = V.filter((v) => v.lit);
+  /* at least one of the three has the readings it needs */
+  const judged = V.some((v) => v.lit || !/^Needs /.test(String(v.read || "")));
   const latest = (k) => { const p = tapeSeries(rows, k); return p.length ? p[p.length - 1].v : null; };
 
   return (
     <div>
       <Card>
-        <Eye>The referee</Eye>
-        <Note s={{ marginTop: 0 }}>Bodyweight and waist every Sunday; arm and shoulder every four weeks. Nothing here counts calories burned — what the tape and the scale do over weeks is the only verdict that counts.</Note>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+        <Eye>Weigh-in and tape</Eye>
+        <Note s={{ marginTop: 0 }}>Bodyweight and waist every Sunday. Arm and shoulder every four weeks. What the scale and the tape do over weeks is what counts.</Note>
+        {/* four empty boxes say nothing: the numbers show once there is one */}
+        <div hidden={!rows.length || undefined} style={rows.length ? { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 } : undefined}>
           {MEASURES.map((m) => { const v = latest(m.k);
             return (
               <div key={m.k} style={{ flex: "1 1 130px", minWidth: 0, background: M.card2, borderRadius: RAD.m, padding: "10px 12px" }}>
@@ -363,13 +366,16 @@ export function Referee({ tape, setTape, phase, weightOn }) {
         {msg ? <Note c={C.honey}>{msg}</Note> : null}
       </Card>
 
-      {MEASURES.map((m) => (
+      {/* a chart for what has been measured; an empty chart for each of the rest taught nothing */}
+      {MEASURES.filter((m) => tapeSeries(rows, m.k).length).map((m) => (
         <ChartCard key={m.k} testid={"tape-" + m.k} title={nameOf(m.n)} unit={m.unit} icon="scale"
           data={tapeSeries(rows, m.k).map((p) => [dayOf(p.d), p.v, parseISO(p.d).getTime()])}
           note={m.every4 ? "Every four weeks." : "Every Sunday."} empty="Two entries and the line starts." />))}
 
       <Card>
-        <Eye>The feedback loop — read off your numbers</Eye>
+        {judged ? <Eye>What your numbers say</Eye> : null}
+        <details data-testid="tape-verdicts" open={judged || undefined}>
+        <summary style={judged ? { display: "none" } : Object.assign({}, bdy, { fontSize: F.meta, fontWeight: 700, color: C.bone, minHeight: 44, padding: "11px 0", cursor: "pointer", boxSizing: "border-box" })}>What your numbers will tell you</summary>
         {V.map((v) => (
           <div key={v.id} style={{ borderTop: "1px solid " + C.line, padding: "10px 0 2px" }}>
             <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
@@ -381,12 +387,14 @@ export function Referee({ tape, setTape, phase, weightOn }) {
               </span>
             </div>
           </div>))}
-        {!lit.length ? <Note c={C.sage} bold>Arms and shoulders up, waist flat — correct. Change nothing.</Note> : null}
+        {/* a verdict needs readings behind it: with none, nothing is called correct */}
+        {!lit.length && judged ? <Note c={C.sage} bold>Arms and shoulders up, waist flat — correct. Change nothing.</Note> : null}
+        </details>
       </Card>
 
-      <Card>
+      {rows.length ? <Card>
         <Eye>Every reading</Eye>
-        {rows.length ? rows.slice().reverse().map((r) => (
+        {rows.slice().reverse().map((r) => (
           <div key={r.d} style={{ display: "flex", gap: 8, alignItems: "center", padding: "4px 0", borderTop: "1px solid " + C.line, minHeight: 56 }}>
             <span style={Object.assign({}, mno, { fontSize: F.meta, fontWeight: 600, color: C.bone, width: "4.4rem", flexShrink: 0 })}>{dayOf(r.d)}</span>
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", gap: "2px 12px" }}>
@@ -395,8 +403,8 @@ export function Referee({ tape, setTape, phase, weightOn }) {
                   <span style={{ color: C.ash, marginRight: 4 }}>{nameOf(m.n)}</span>{r[m.k]}</span>))}
             </span>
             <button onClick={() => drop(r.d)} aria-label={"Delete " + r.d} style={{ width: 44, height: 44, marginRight: -8, display: "flex", alignItems: "center", justifyContent: "center", background: "transparent", border: "none", color: C.ash, cursor: "pointer", flexShrink: 0 }}><Icon n="close" size={18} /></button>
-          </div>)) : <Note>Nothing logged yet. Tape every four to six weeks; waist is the number that decides.</Note>}
-      </Card>
+          </div>))}
+      </Card> : null}
     </div>);
 }
 

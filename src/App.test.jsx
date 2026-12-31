@@ -143,9 +143,13 @@ describe("Optimal Fighter", () => {
     expect(screen.getAllByText("not yet").length).toBeLessThan(7);
 
     fireEvent.click(screen.getByRole("button", { name: "Movement" }));
-    expect(await screen.findByText("RANGE — the four tests")).toBeInTheDocument();
-    expect(screen.getByText("90/90 sit — Back knee off the floor — right leg front")).toBeInTheDocument();
-    expect(screen.getByText("The yes-or-nos")).toBeInTheDocument();
+    /* nothing tested yet: each track says when its tests are, and keeps what's measured one tap away */
+    expect(await screen.findByText("Range tests")).toBeInTheDocument();
+    expect(screen.getByText("Movement standards")).toBeInTheDocument();
+    expect(screen.getByText(/^Not tested yet\. You test these on the Sunday weekly check/)).toBeInTheDocument();
+    expect(within(screen.getByTestId("range-track-fold")).getByText("90/90 sit — Back knee off the floor — right leg front")).toBeInTheDocument();
+    expect(screen.getByTestId("range-track-fold").open).toBe(false);
+    expect(screen.getByTestId("move-track").querySelectorAll("[data-track-standard]")).toHaveLength(15);
 
     nav("PLAN");
     expect(await screen.findByText("Contents")).toBeInTheDocument();

@@ -2,6 +2,7 @@ import React from "react";
 import { C, dsp, bdy, mno, Card, Eye, Lab, Fld, Btn, Chip, Note, Seg, FS } from "./ui.jsx";
 import { Sheet } from "./sheet.jsx";
 import { LEVELS, levelOf, MOVE_TESTS, rangeStandardsMet, testSummary, canMarkEnd } from "./move.js";
+import { HelpLink } from "./help-ui.jsx";
 
 /* ================================================================
    OPTIMAL FIGHTER · MOVE — the levels on a card, the fifteen standards'
@@ -81,24 +82,32 @@ export function MoveTests({ mw, get, put, gymGet, prevGet, ends, onEnd, onClose 
     </Sheet>);
 }
 
-/* --- TRACK · the standards, test by test: a list, so it reads on a phone --- */
+/* --- TRACK · the standards, test by test: a list, so it reads on a phone ---
+   Before the first test there is nothing to read back, so the page says when the test is and keeps the list one tap away.
+   What the colours and "your end" mean is taught once, in Help. */
 export function MoveTrack({ weeks, get, ends }) {
   const E = ends || {};
   /* weeks: [{ label, key }] — MOVE's test weeks, oldest first */
   if (!weeks || !weeks.length) return null;
+  const said = (w, t) => testSummary(t, (id) => get(w.key, id));
+  const tested = weeks.filter((w) => MOVE_TESTS.some((t) => /[^—·\s]/.test(said(w, t))));
+  const last = tested[tested.length - 1], met = last ? MOVE_TESTS.filter((t) => t.met((id) => get(last.key, id))).length : 0;
+  const row = (t, i, ws) => (
+    <div key={t.id} data-track-standard={t.id} style={{ borderTop: i ? "1px solid " + C.line : "none", padding: ws.length ? "10px 0" : "7px 0" }}>
+      <div style={Object.assign({}, bdy, { fontSize: T3, fontWeight: ws.length ? 700 : 600, color: C.chalk, lineHeight: 1.35 })}>{(i + 1) + ". " + t.n}<span style={{ fontWeight: 400, color: C.ash }}>{" · " + t.tgt}</span>{E[t.id] ? <span data-testid="track-end" style={{ color: C.moss }}>{" · YOUR END"}</span> : null}</div>
+      {ws.length ? <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", marginTop: 4 }}>
+        {ws.map((w) => { const g = (id) => get(w.key, id), ok = t.met(g);
+          return <span key={w.key} data-track-week={w.key} style={Object.assign({}, mno, { fontSize: 18, color: ok ? C.moss : C.chalk })}>{w.label.toUpperCase() + " · " + testSummary(t, g) + (ok ? " ✓" : "")}</span>; })}
+      </div> : null}
+    </div>);
   return (
     <Card ac={C.violet}>
-      <Eye c={C.violet}>MOVE — the fifteen standards</Eye>
-      <div data-testid="move-track">
-        {MOVE_TESTS.map((t, i) => (
-          <div key={t.id} data-track-standard={t.id} style={{ borderTop: i ? "1px solid " + C.line : "none", padding: "10px 0" }}>
-            <div style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.chalk, lineHeight: 1.35 })}>{(i + 1) + ". " + t.n}<span style={{ fontWeight: 400, color: C.ash }}>{" · " + t.tgt}</span>{E[t.id] ? <span data-testid="track-end" style={{ color: C.moss }}>{" · YOUR END"}</span> : null}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", marginTop: 4 }}>
-              {weeks.map((w) => { const g = (id) => get(w.key, id), met = t.met(g);
-                return <span key={w.key} data-track-week={w.key} style={Object.assign({}, mno, { fontSize: 18, color: met ? C.moss : C.chalk })}>{w.label.toUpperCase() + " · " + testSummary(t, g) + (met ? " ✓" : "")}</span>; })}
-            </div>
-          </div>))}
-      </div>
-      <Note>Green is met. RANGE drops to THE KEEP once standards 3 to 8, 12, 13 and 15 are all met or marked as your end.</Note>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}><Eye c={C.violet}>Movement standards</Eye><HelpLink topic="movement" /></div>
+      {tested.length ? <div data-testid="move-met" style={Object.assign({}, dsp, { fontSize: FS.lead, fontWeight: 800, color: C.chalk, margin: "2px 0 6px" })}>{met} of {MOVE_TESTS.length} met<span style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 400, color: C.ash })}>{" · " + last.label}</span></div>
+        : <Note c={C.chalk} s={{ marginTop: 0 }}>Not tested yet. You test these on the Sunday weekly check in Move weeks 1, 5, 9 and 13.</Note>}
+      {tested.length ? <div data-testid="move-track">{MOVE_TESTS.map((t, i) => row(t, i, weeks))}</div>
+        : <details data-testid="move-track-fold"><summary style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.accent, minHeight: 44, padding: "11px 0", cursor: "pointer", boxSizing: "border-box" })}>See the {MOVE_TESTS.length} standards</summary>
+          <div data-testid="move-track">{MOVE_TESTS.map((t, i) => row(t, i, []))}</div></details>}
+      {tested.length ? <Note>Green is met.</Note> : null}
     </Card>);
 }
