@@ -1,7 +1,7 @@
 name: Personal and development beta isolation (unsigned)
 on:
   push:
-    branches: [fighter-native-beta-identity, fighter-native-sensor-recovery, fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes, fighter-native-sensor-velocity-integration]
+    branches: [fighter-native-beta-identity, fighter-native-sensor-recovery, fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes, fighter-native-sensor-velocity-integration, fighter-native-morning-scan-ux]
 permissions:
   contents: read
 jobs:
