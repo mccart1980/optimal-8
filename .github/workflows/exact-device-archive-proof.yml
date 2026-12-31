@@ -1,17 +1,17 @@
-name: Exact joint candidate unsigned device archives
+name: Exact HRV candidate archive - independent Mac runner
 on:
   push:
-    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-bar-speed, fighter-iphone-beta-claude-sensor-fixes, fighter-native-strap-diagnostics, fighter-native-distance-trial, fighter-native-fitness-sync, fighter-native-livefeatures-integration, fighter-native-morning-check, fighter-native-workout-hr, fighter-native-sensor-integration, fighter-native-watch-transfer-safety, fighter-native-sensor-velocity-integration, fighter-native-morning-scan-ux, fighter-native-hrv-validation, fighter-iphone-beta-claude-usability, fighter-joint-usability-sensors, fighter-native-hrv-validation-scan]
+    branches: [fighter-hrv-archive-retry]
 permissions:
   contents: read
 jobs:
   device-archives:
-    runs-on: ${{ (github.ref_name == 'fighter-native-hrv-validation' || github.ref_name == 'fighter-native-youth-integration' || github.ref_name == 'fighter-iphone-beta-claude-usability' || github.ref_name == 'fighter-joint-usability-sensors' || github.ref_name == 'fighter-native-hrv-validation-scan') && 'macos-26' || 'macos-15' }}
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.sha }}
+          ref: 03884d7d377b36c039534a519e0300dd84f32c23
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
@@ -20,7 +20,7 @@ jobs:
       - name: Verify exact source and install dependencies
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "03884d7d377b36c039534a519e0300dd84f32c23"
           npm ci
       - name: Select SDK and run pure Swift sensor contracts
         run: |
@@ -67,7 +67,7 @@ jobs:
             archive="$RUNNER_TEMP/$variant.xcarchive"
             xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device-$variant" -archivePath "$archive" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" archive > "$RUNNER_TEMP/$variant-archive.log" 2>&1 || { tail -n 120 "$RUNNER_TEMP/$variant-archive.log"; exit 1; }
             app="$archive/Products/Applications/App.app"
-            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "$GITHUB_SHA" --require-watch
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "03884d7d377b36c039534a519e0300dd84f32c23" --require-watch
             verify_device "$app" IOS '(^|[[:space:]])arm64([[:space:]]|$)'
             verify_device "$app/PlugIns/TimerWidget.appex" IOS '(^|[[:space:]])arm64([[:space:]]|$)'
             for watch in "$app/Watch/"*.app; do
@@ -77,7 +77,7 @@ jobs:
             for b in "$app" "$app/Watch/"*.app; do test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$b/Info.plist")" = "$icon"; done
             for cue in TimerSteel TimerClacker TimerBell TimerRoundBell TimerDoneBell; do test -s "$app/$cue.caf"; done
             for angle in quarter side; do cmp "public/uniform/getup_2-u1/$angle.mp4" "$app/public/uniform/getup_2-u1/$angle.mp4"; done
-            echo "PASS unsigned device Release archive, $variant $version, source $GITHUB_SHA"
+            echo "PASS unsigned device Release archive, $variant $version, source 03884d7d377b36c039534a519e0300dd84f32c23"
           done
       - name: Save concise build evidence
         if: always()
