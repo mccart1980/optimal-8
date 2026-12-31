@@ -4,7 +4,8 @@ import { beep as tone, play } from "./sound.js";
 import { holdScreen } from "./screen.js";
 import { figureOf } from "./showme.js";
 import { ShowMe, ShowMeBtn } from "./showme.jsx";
-import { PRES_SEP, presGroups, presTiles, wordParts, cueApplies } from "./cardwords.js";
+import { PRES_SEP, presGroups, presTiles, wordParts, cueApplies, sentencesOf } from "./cardwords.js";
+import { fixedSteps, SAFETY_STEP } from "./fixed-how.js";
 import { Still, hasStill } from "./gym.jsx";
 
 /* ================================================================
@@ -90,6 +91,45 @@ export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, lead
         </div>)) : null}
       {words && descs && descs.length ? descs.map((d, i) => (
         <p key={i} data-testid="card-desc" style={Object.assign({}, bdy, { margin: (i ? 10 : 14) + "px 0 0", fontSize: T3, lineHeight: 1.5, color: C.ash })}><Paras text={texts[i]} ctx={ctx} /></p>)) : null}
+    </div>);
+}
+
+/* How to do it, on a card of the fixed programme: three or four short steps first, and the library's own words, every one of
+   them, one tap away. An entry short enough to read between sets has no steps of its own: its words are the steps, a line a
+   sentence. `ctx` is today's card, so a paused day shows the pause and not the other ways. `known`: the athlete has logged
+   this exercise before, so only today's way of doing it and the safety lines stay in front of them; the rest is one tap away. */
+export function CardHow({ lib, desc, ctx, known }) {
+  const entries = lib && lib.length ? lib : null;
+  if (!entries) return desc && (!Array.isArray(desc) || desc.length) ? <CardHead desc={desc} part="words" ctx={ctx} /> : null;
+  const many = entries.length > 1, line = Object.assign({}, bdy, { fontSize: T3, lineHeight: 1.45, color: C.chalk });
+  const name = (e, mb) => (many ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.chalk, marginBottom: mb })}>{e.n}</div> : null);
+  const sum = Object.assign({}, dsp, { fontSize: T3, fontWeight: 700, color: C.accent, minHeight: 44, padding: "11px 0", cursor: "pointer", boxSizing: "border-box" });
+  const list = (e, xs, id) => <ul data-testid={id} aria-label={"How to do it" + (many ? ": " + e.n : "")} className="o8-steps" style={line}>{xs.map((x) => <li key={x}>{x}</li>)}</ul>;
+  return (
+    <div data-testid="card-how" style={{ marginTop: 12 }}>
+      {entries.map((e, i) => {
+        const steps = fixedSteps(e, ctx), text = String(e.text == null ? "" : e.text), lines = sentencesOf(text);
+        const all = steps ? steps.map((x) => x.t) : null;
+        /* in front of the athlete: every step the first time; once known, today's way and the safety lines */
+        const shown = steps ? (known ? steps.filter((x) => x.keep).map((x) => x.t) : all) : known ? lines.filter((x) => SAFETY_STEP.test(x)).map((x) => x.trim()) : null;
+        const words = (
+          <div data-testid="card-lib">
+            {name(e, 2)}
+            {steps ? <p style={Object.assign({}, bdy, { margin: 0, fontSize: T3, lineHeight: 1.5, color: C.ash })}><Paras text={text} /></p>
+              : <p className="o8-steps" style={Object.assign({ margin: 0 }, line)}>{lines.map((x, j) => <span key={j}>{x}</span>)}</p>}
+          </div>);
+        return (
+          <div key={i} style={{ marginTop: i ? 14 : 0 }}>
+            {shown && shown.length ? name(e, 4) : null}
+            {shown && shown.length ? list(e, shown, "card-steps") : null}
+            {steps || known ? (
+              <details data-testid="full-guide" data-known={known ? "1" : undefined}>
+                <summary style={sum}>{known ? "How to do it" : "Full guide"}</summary>
+                {known && steps && shown.length < all.length ? <div style={{ marginBottom: 10 }}>{list(e, all, "card-steps-all")}</div> : null}
+                {words}
+              </details>) : words}
+          </div>);
+      })}
     </div>);
 }
 

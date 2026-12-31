@@ -86,3 +86,52 @@ describe("the exercise screens", () => {
     expect(monitorWords("none", {})).toBeNull();
   });
 });
+
+/* ---- the fixed programme's short steps ---- */
+import { FIXED_HOW, fixedSteps, SAFETY_STEP } from "./fixed-how.js";
+import { LIBRARY, libEntry } from "./library.js";
+import { sentencesOf } from "./cardwords.js";
+
+describe("the fixed programme's short steps", () => {
+  it("every entry is a real library exercise, and no day shows more than four steps", () => {
+    Object.keys(FIXED_HOW).forEach((n) => {
+      const e = LIBRARY.find((x) => x.n === n);
+      expect(e, n).toBeTruthy();
+      /* the ways a real card of this exercise is written */
+      const ways = FIXED_HOW[n].filter((x) => typeof x !== "string").map((x) => x[0]);
+      const days = ways.includes("hold") ? ["x, slow · 3 × 4", "x hold · 3 × 4"] : ways.includes("down") ? ["x · 10 each side · high to low", "x · 10 each side · low to high"]
+        : ways.length ? ["x · 3 × 5", "x · paused 3 × 3", "x · 3 × 5, 5 s down"] : ["x · 3 × 5"];
+      days.forEach((ctx) => {
+        const s = fixedSteps(e, ctx);
+        expect(s.length, n + " on " + ctx).toBeGreaterThanOrEqual(2);
+        expect(s.length, n + " on " + ctx).toBeLessThanOrEqual(4);
+        s.forEach((x) => { expect(x.t.length, n + ": " + x.t).toBeLessThanOrEqual(170); expect(x.t).toMatch(/[.!]$/); });
+      });
+    });
+  });
+  it("a safety line in the library is still a step on the card", () => {
+    Object.keys(FIXED_HOW).forEach((n) => {
+      const e = LIBRARY.find((x) => x.n === n), all = FIXED_HOW[n].map((s) => (typeof s === "string" ? s : s[1])).join(" ").toLowerCase();
+      sentencesOf(e.text).filter((x) => /\bnever\b|\bpins\b|\bcollars\b|no deeper/i.test(x)).forEach((line) => {
+        const word = /\bnever\b/i.test(line) ? "never" : /\bpins\b/i.test(line) ? "pins" : /\bcollars\b/i.test(line) ? "collars" : "no deeper";
+        expect(all, n + " keeps: " + line.trim()).toContain(word);
+      });
+    });
+  });
+  it("today's way of doing it is the one that shows, and it stays once the exercise is known", () => {
+    const squat = libEntry("Back squat");
+    const paused = fixedSteps(squat, "Back Squat · paused 3 × 3").map((x) => x.t).join(" "), fast = fixedSteps(squat, "Back Squat · 3 × 3").map((x) => x.t).join(" ");
+    expect(paused).toMatch(/Stop dead at the bottom/); expect(paused).not.toMatch(/as fast as the bar/); expect(paused).not.toMatch(/five seconds/);
+    expect(fast).toMatch(/as fast as the bar/); expect(fast).not.toMatch(/Stop dead/);
+    const kept = fixedSteps(squat, "Back Squat · paused 3 × 3").filter((x) => x.keep).map((x) => x.t);
+    expect(kept.join(" ")).toMatch(/Stop dead at the bottom/); expect(kept.join(" ")).toMatch(/Safety pins/);
+    expect(kept).not.toContain("Bar across your upper back, feet about shoulder width.");
+    expect(SAFETY_STEP.test("Pins at chest height, no collars.")).toBe(true);
+  });
+  it("an entry short enough to read between sets has no steps of its own, and its sentences are its words exactly", () => {
+    const e = libEntry("Box jumps");
+    expect(fixedSteps(e, "Box jumps")).toBe(null);
+    expect(sentencesOf(e.text).join("")).toBe(e.text);
+    LIBRARY.forEach((x) => expect(sentencesOf(x.text).join("")).toBe(x.text));
+  });
+});

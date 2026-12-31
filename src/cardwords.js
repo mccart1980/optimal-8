@@ -79,6 +79,14 @@ export function foldAt(text, max = 150) {
    to a test or a screen reader as one paragraph would. */
 export const PARA_OVER = 170;
 const LABEL = /^([A-Z][^.:!?]{0,28}:)(\s+)/;
+/* an instruction a sentence at a time, every character kept: the pieces joined are the text */
+export function sentencesOf(text) {
+  const s = String(text == null ? "" : text), starts = [0], re = /[.!?]["”’)]?\s+(?=[A-Z0-9"“(])/g;
+  let m;
+  while ((m = re.exec(s))) starts.push(m.index + m[0].length);
+  return starts.map((a, i) => s.slice(a, i + 1 < starts.length ? starts[i + 1] : s.length)).filter(Boolean);
+}
+
 export function wordParts(text) {
   const s = String(text == null ? "" : text);
   if (!s) return [];

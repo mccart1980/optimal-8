@@ -81,7 +81,7 @@ import { NativePrivacyPanel } from "./native-privacy.jsx";
 import { HelpLink, InformationHelp, TermsPage } from "./help-ui.jsx";
 import { WorkoutMonitorLine } from "./workout-monitor-line.jsx";
 import { WorkoutSummary } from "./summary-ui.jsx";
-import { CardHead, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
+import { CardHead, CardHow, BigBtn, SetButtons, Input, WeightAsk, Checklist, RoutineRunner, DayRows, T1, T2, T3 } from "./now.jsx";
 import { weightOff, weightAsk } from "./cardwords.js";
 import { Sheet } from "./sheet.jsx";
 import { figureOfGym, NO_VIDEO, NO_VIDEO_LINE, NO_VIDEO_DRAWN, figureOfRow } from "./showme.js";
@@ -2489,7 +2489,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     restNext=fighterCard?restLabelFor(nextI):null;
     const history = fighterCard ? workoutHistory(log,id,engDay,md,keyDate) : null;
     const fighterPrev = history ? i=>setDisplay(history.comparison?.sets[i],md,unit) : null;
-    /* taught once: the technique is open the first time an exercise comes up, and one tap away once you've logged it before */
+    /* taught once: every step shows the first time an exercise comes up, and one tap away once you've logged it before */
     knownExercise = !!(history && history.recent.length);
     if (history) workoutContext = <WorkoutContext history={history} mode={md} unit={unit} target={auto}
       next={nextI<0?null:label(nextI)} planned={nextI<0?"All sets logged":card.rowTarget?so.n+" sets × "+card.rowTarget.repLabel:so.n+" × "+String(so.reps).split(/ · |, /)[0].replace(/\/(side|arm|leg|way)\b/," each $1")+(/[a-z]/i.test(String(so.reps))?"":unit||" reps")} rest={card.rt!==0?mmss(restSecs):null} formatDate={shortDate}/>;
@@ -2660,6 +2660,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     <BigBtn on={() => (askWhere ? setWhere(true) : stopFor(null))} c={C.oxide} label="Hurts more than 3 out of 10: stop it for today" s={{ marginTop: 22 }}>HURTS MORE THAN 3/10 · STOP IT</BigBtn>)) : null;
   // A rest from this exercise continues to display the current pending load.
   useEffect(()=>{if(fighterCard&&restNext)updateRestNext?.(restGroup,restNext);},[fighterCard,restGroup,restNext,updateRestNext]);
+  const how = <CardHow lib={card.lib} desc={card.desc} ctx={card.n + " · " + (card.pres || "")} known={knownExercise} />;
   return (
     <div data-gym-card={card.key}>
       <CardHead name={card.n} pres={workoutContext?undefined:card.pres} part="top" sub={sub} tiles={!workoutContext} compact={!!workoutContext} lead={fighterCard && !painStopped ? <>{workoutContext}{fig ? <div className="o8-exercise-preview" data-testid="fighter-exercise-preview" style={{display:"flex",alignItems:"center",gap:8,border:"1px solid "+C.edge,borderRadius:RAD.m,padding:6,marginTop:8,background:C.card}}>
@@ -2668,13 +2669,12 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       </div>:null}</>:null} />
       {it && NO_VIDEO[it.id] && !painStopped ? <div data-testid="no-video" style={Object.assign({}, bdy, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 8 })}>{fig ? NO_VIDEO_DRAWN : NO_VIDEO_LINE}</div> : null}
       {zone || null}
-      {noWearable(st) && (b.eng || (card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov)) ? <div data-testid="measurement-coaching"><Note>No wearable: use the prescribed session times, the machine's actual output and your own effort. For easy sessions, {TALK_TEST.toLowerCase()} Any heart-rate or strap target in the original coaching text is optional in this mode; do not estimate it.</Note></div> : null}
+      {noWearable(st) && (b.eng || (card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov)) ? <div data-testid="measurement-coaching"><Note>No heart-rate monitor: go by the times, the machine's numbers and your own effort. Easy means you can speak in full sentences. Skip any heart-rate target; don't estimate one.</Note></div> : null}
+      {/* what to do comes before where it's logged: today's line, then the short steps, the full guide one tap away */}
+      {workoutContext ? <section data-testid="workout-coaching" aria-label="How to do it" style={{ marginTop: 14 }}><PresRest pres={card.pres} />{how}</section> : how}
+      {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
       {painStopped ? null : extra}
       {painStopped ? null : body}
-      {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
-      {workoutContext ? <section data-testid="workout-coaching" aria-label="How to do it" style={{ marginTop: 14 }}><PresRest pres={card.pres} />
-        <details data-known={knownExercise ? "1" : undefined} open={!knownExercise || undefined}><summary style={{ ...dsp, fontSize: T3, fontWeight: 800, color: C.chalk, minHeight: 48, padding: "12px 0", cursor: "pointer", boxSizing: "border-box" }}>How to do it</summary>
-          <CardHead lib={card.lib} desc={card.desc} part="words" ctx={card.n + " · " + (card.pres || "")} /></details></section> : <CardHead lib={card.lib} desc={card.desc} part="words" />}
       {painStopped ? null : after}
       {fig && !painStopped && !fighterCard ? <ShowMeBtn on={() => setSee(true)} /> : null}
       {see && (see.id || fig) ? <ShowMe fig={see.id ? see : fig} onClose={() => setSee(false)} /> : null}

@@ -192,17 +192,26 @@ describe("the GYM page (brief 61)", () => {
     expect(squat().textContent).toMatch(/· NOW/);
   });
 
-  it("the technique is open the first time an exercise comes up, and one tap away once it has been logged before", async () => {
+  it("every short step shows the first time an exercise comes up; once it has been logged, today's way and the safety line stay and the rest is one tap away", async () => {
     const squat = () => [...gym().querySelectorAll("[data-gym-tile]")].find((c) => c.getAttribute("data-flow-name") === "Back Squat");
-    const how = () => within(screen.getByTestId("now-card")).getByTestId("workout-coaching").querySelector("details");
+    const coach = () => within(screen.getByTestId("now-card")).getByTestId("workout-coaching");
+    const how = () => coach().querySelector("details");
+    const steps = () => [...within(coach()).getAllByTestId("card-steps")[0].querySelectorAll("li")].map((x) => x.textContent);
     await at(2026, 12, 14, 9, 30, { "o8s-ready": { "mSw7-mon": "G" } });
     fireEvent.click(tile("GYM")); fireEvent.click(within(squat()).getAllByRole("button")[1]);
-    expect(how().open).toBe(true);
+    expect(steps().length).toBeGreaterThanOrEqual(3); expect(steps().length).toBeLessThanOrEqual(4);
+    expect(steps()[0]).toBe("Bar across your upper back, feet about shoulder width.");
+    expect(steps().join(" ")).toMatch(/Safety pins set just below your lowest point, every set\./);
+    /* the library's own words, every one, are one tap away */
+    expect(how().open).toBe(false); expect(how().querySelector("summary").textContent).toBe("Full guide");
+    expect(within(how()).getAllByTestId("card-lib")[0].textContent).toMatch(/^Bar across your upper back, feet about shoulder width\. Sit down until your hips are just below your knees/);
     again();
     await at(2026, 12, 14, 9, 30, { "o8s-log": LAST, "o8s-ready": { "mSw7-mon": "G" } });
     fireEvent.click(tile("GYM")); fireEvent.click(within(squat()).getAllByRole("button")[1]);
-    expect(how().open).toBe(false);
-    expect(how().querySelector("summary").textContent).toBe("How to do it");
+    expect(steps().join(" ")).toMatch(/Safety pins set just below your lowest point, every set\./);
+    expect(steps()).not.toContain("Bar across your upper back, feet about shoulder width.");
+    expect(how().open).toBe(false); expect(how().querySelector("summary").textContent).toBe("How to do it");
+    expect([...within(how()).getByTestId("card-steps-all").querySelectorAll("li")][0].textContent).toBe("Bar across your upper back, feet about shoulder width.");
   });
 
   it("a rest day: no map and no targets, the session card says so", async () => {

@@ -69,12 +69,15 @@ describe("the prescription as tiles", () => {
     expect(within(card).getByTestId("workout-target")).toHaveTextContent("125");
     expect(within(card).getByTestId("workout-context")).toHaveTextContent("3 × 2");
     expect(card.querySelectorAll("[data-set-log]")).toHaveLength(3);
-    /* what the tiles don't say is always on the card; the technique is open the first time and one tap away after that */
+    /* what the tiles don't say is always on the card; the short steps show and the library's own words are one tap away */
     expect(within(card).getByTestId("card-pres")).toBeVisible();
     expect(within(card).getByText("3 box jumps")).toBeVisible();
-    const how = within(card).getByTestId("workout-coaching").querySelector("details");
-    expect(how.open).toBe(true); expect(how.querySelector("summary").textContent).toBe("How to do it");
-    expect(within(card).getAllByTestId("card-lib")[0]).toBeVisible();
+    const coach = within(card).getByTestId("workout-coaching");
+    expect(within(coach).getAllByTestId("card-steps")[0]).toBeVisible();
+    expect(within(coach).getAllByTestId("card-steps")[0].querySelectorAll("li").length).toBeGreaterThanOrEqual(3);
+    const how = coach.querySelector("details");
+    expect(how.open).toBe(false); expect(how.querySelector("summary").textContent).toBe("Full guide");
+    expect(within(card).getAllByTestId("card-lib").length).toBeGreaterThan(0);
   });
 });
 

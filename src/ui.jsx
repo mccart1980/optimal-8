@@ -150,6 +150,9 @@ body { overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; -moz-os
 .o8-probe { font: -apple-system-body; position: absolute; visibility: hidden; pointer-events: none; }
 .o8-root { zoom: var(--o8-zoom, 1); }
 @supports not (zoom: 1) { .o8-root { font-size: calc(100% * var(--o8-zoom, 1)); } }
+.o8-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.o8-steps > * { display: block; position: relative; padding-left: 18px; }
+.o8-steps > *::before { content: "\\2022"; position: absolute; left: 3px; opacity: .55; }
 .o8-root[data-narrow] .o8-two { grid-template-columns: minmax(0, 1fr) !important; }
 .o8-root[data-narrow] .o8-set-row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 .o8-root[data-narrow] .o8-chip { white-space: normal !important; }
