@@ -451,6 +451,28 @@ await journey('fixed Saturday split: the later interval has its own capture and 
  const log=p.record('o8s-log');for(const [k,v] of Object.entries(old))assert.deepEqual(log[k],v);assert.ok(log[dk+'-later-hr'].endMs>=started.startMs);assert.deepEqual(p.record(DIARY).records,[rec]);facts.result='Morning record unchanged; separate later window; no invented heart rate';
  await p.shot('split-saturday-no-signal');
 });
+await journey('the morning heart-rate row says where its numbers came from: nothing, Skipped, Manual, then Recorded from a sensor reading saved for that date; a blank sensor field is not a reading; readiness is not touched',async({phone,facts})=>{
+ const DAY='2026-12-28',at=Date.parse(DAY+'T07:10:00Z'),meta=(metric,unit)=>({source:'apple-health',metric,unit,measuredAt:at,quality:'unvalidated-display-only',confirmedAt:at+1000});
+ const openMorning=async page=>{await tab(page,'Today');await page.getByRole('button',{name:/Morning/}).first().click();await page.locator('[data-flow-id="m-numbers"]').waitFor();};
+ const p=phone({disk:oldRecord({booked:false})});let page=await p.open();await pastAge(page);await openMorning(page);const ready=JSON.stringify(p.record('o8s-ready'));
+ let row=page.locator('[data-flow-id="m-numbers"]'),state=row.getByTestId('row-state');
+ assert.equal(await state.count(),0);await row.getByRole('button',{name:/^Tick /}).click();assert.equal(await state.innerText(),'Skipped · no reading saved');await p.shot('row-skipped');
+ await row.getByRole('button',{name:/^Untick /}).click();assert.equal(await state.count(),0);assert.equal(await row.getByRole('button',{name:/^Tick /}).count(),1);
+ /* typed and left without DONE: the saved value alone marks the row, as Manual */
+ await row.locator('button').nth(1).click();const card=page.getByTestId('now-card');await card.getByRole('textbox').first().fill('58');await page.getByRole('button',{name:'Back to the page'}).click();
+ row=page.locator('[data-flow-id="m-numbers"]');state=row.getByTestId('row-state');await state.waitFor();assert.equal(await state.innerText(),'Manual');assert.equal(await row.locator('[data-row-pres]').innerText(),'Resting heart rate 58');
+ assert.equal(await row.getByRole('button',{name:/^Untick /}).count(),1);assert.equal(String(p.record('o8s-morning')[DAY].rhr),'58');assert.equal(p.record('o8s-morning')[DAY].nativeMorning,undefined);await p.shot('row-manual');
+ /* a reviewed sensor reading saved for this date */
+ const saved={...p.record('o8s-morning'),[DAY]:{rhr:'57',hrv:'48',nativeMorning:{rhr:meta('resting-heart-rate','bpm'),hrv:meta('SDNN','ms')}}};
+ const q=phone({disk:{...p.disk,'o8s-morning':JSON.stringify(saved)}});page=await q.open();await pastAge(page);await openMorning(page);row=page.locator('[data-flow-id="m-numbers"]');
+ assert.equal(await row.getByTestId('row-state').innerText(),'Recorded · Apple Health');assert.equal(await row.locator('[data-row-pres]').innerText(),'Resting heart rate 57 · HRV 48');assert.equal(await row.getByRole('button',{name:/^Untick /}).count(),1);await q.shot('row-recorded');
+ /* the same marks with nothing in them: not a reading, not done */
+ const blank={...saved,[DAY]:{rhr:'',hrv:'',nativeMorning:saved[DAY].nativeMorning}};
+ const r=phone({disk:{...p.disk,'o8s-morning':JSON.stringify(blank)}});page=await r.open();await pastAge(page);await openMorning(page);row=page.locator('[data-flow-id="m-numbers"]');
+ assert.equal(await row.getByTestId('row-state').count(),0);assert.equal(await row.locator('[data-row-pres]').count(),0);assert.equal(await row.getByRole('button',{name:/^Tick /}).count(),1);
+ for(const x of [p,q,r])assert.equal(JSON.stringify(x.record('o8s-ready')),ready,'readiness changed');
+ facts.states=['none','Skipped','Manual','Recorded · Apple Health','blank sensor field: none'];
+});
 await journey('a paired card shows one exercise at a time: the big button takes them in turn, the rest runs, a tap opens the other, and nothing logged is lost',async({phone,facts})=>{
  const p=phone({disk:oldRecord({booked:false})});let page=await p.open();await pastAge(page);const before=p.record('o8s-log');await openFixed(page);
  await page.getByLabel('SESSION LIST').click();const names=(await page.getByTestId('session-list').locator('button').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());await page.getByLabel('CLOSE').click();

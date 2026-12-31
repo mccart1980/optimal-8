@@ -66,6 +66,7 @@ import { WatchSpeed } from "./watch-speed-ui.jsx";
 import { watchLiftOf } from "./bar-speed-store.js";
 import {NativeMorningCheck,NativeSensorSettings,NativeSensorProgress,NativeWorkoutSensors,stopNativeSensorsForWorkout,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import {manualMorningField,hasSensorMorningField,clearMorningSensorFields} from './native-morning-observation.js';
+import { morningRowState, morningRowValues } from "./morning-row.js";
 import {SavedMorningMeasurement,MorningSensorTrends} from './native-morning-check.jsx';
 import {useAutoWorkoutHR,useAutoWorkoutPreference,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
 import {openHRBlock,finishHRBlock,returnHRBlock,markActualHRWorkoutStart,actualHRWorkoutStart} from "./native-workout-heart-rate.js";
@@ -2849,8 +2850,12 @@ function Today(props) {
      a low one, and the one question when nothing does */
   const hrvSaid = hrvNote(mFlag, { trained: !!trainedPrev, why: (morning[shownIso] || {}).hrvWhy || "" });
   const morningFields=recoveryFields(MORNING_FIELDS,st);
+  /* the row reads the values saved for this exact date and says where they came from: Recorded (a reviewed sensor
+     reading), Manual (typed) or Skipped (ticked with nothing saved). A saved value marks the row done. The label is
+     on the to-do row only: it is never read by the readiness check. */
+  const mRowState = morningRowState(morning[shownIso] || {}, morningFields, ok("mnum"));
   const mNumbers = im("m-numbers", C.cobalt, noWearable(st) ? "Resting pulse (optional)" : "Resting heart rate and HRV",
-    morningFields.map((f) => { const val = (morning[shownIso] || {})[f.id]; return val != null && String(val).trim() !== "" ? f.n + " " + String(val).trim() : null; }).filter(Boolean).join(" · "), 1, "mnum",
+    morningRowValues(morning[shownIso] || {}, morningFields), 1, "mnum",
     { input: () => { const rec = morning[shownIso] || {};
         /* a number changed after the check was answered: the check, and the day's colour, follow it */
         const put = (f, val) => { const nr = manualMorningField(rec,f,val), nm = Object.assign({}, morning, { [shownIso]: nr });
@@ -2879,6 +2884,7 @@ function Today(props) {
                 </span>
               </div>) : null}
           </div>); } });
+  mNumbers.done = mNumbers.done || mRowState.saved; mNumbers.state = mRowState.line;
   /* the morning five: one card, five rows to tick, no clocks */
   const m5Key = dk + "-m5", m5Ticks = (log[m5Key] || {}).t || {};
   const mFive = im("m-five", C.moss, "The morning five", "5 rows · tick each as you finish it", 5, "morning5",

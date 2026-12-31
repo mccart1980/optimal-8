@@ -147,6 +147,8 @@ describe("TODAY in four (brief 60)", () => {
     expect(within(r).getByTestId("readiness-nums").textContent).toBe("HRV 49 · Resting heart rate 62 · 77.8 kg");
     /* the numbers' row says them too */
     expect(within(page("MORNING").querySelector('[data-flow-id="m-numbers"]')).getByText("Resting heart rate 62 · HRV 49")).toBeInTheDocument();
+    /* and says they were typed, not recorded by a sensor */
+    expect(within(page("MORNING").querySelector('[data-flow-id="m-numbers"]')).getByTestId("row-state").textContent).toBe("Manual");
     fireEvent.click(r);
     expect(screen.getByTestId("now-card").getAttribute("data-flow-id")).toBe("m-check");
   });
