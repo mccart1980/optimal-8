@@ -1,5 +1,7 @@
 import React,{useRef,useState} from 'react';
 import {Btn,Note} from './ui.jsx';
+import {BarSpeedValidation} from './bar-speed-validation.jsx';
+import {isTestApp} from './beta-report.js';
 import {Capacitor} from '@capacitor/core';
 import {NativeHealthPanel} from './native-health.jsx';
 import {NativeMorningApplePanel} from './native-morning-check.jsx';
@@ -47,11 +49,11 @@ export function NativeSensorSettings({testingExtra=null}){
  const [mode,setMode]=useState('morning');
  if(!nativeSensorsAvailable())return null;
  return <section aria-label="Wearable sensor settings">
-  <div role="group" aria-label="Measurement type" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,margin:'12px 0'}}>
-   <Btn fill={mode==='morning'} on={()=>setMode('morning')}>MORNING</Btn><Btn fill={mode==='workout'} on={()=>setMode('workout')}>WORKOUT</Btn>
+  <div role="group" aria-label="Measurement type" style={{display:'grid',gridTemplateColumns:isTestApp()?'repeat(3,minmax(0,1fr))':'1fr 1fr',gap:8,margin:'12px 0'}}>
+   <Btn fill={mode==='morning'} on={()=>setMode('morning')}>MORNING</Btn><Btn fill={mode==='workout'} on={()=>setMode('workout')}>WORKOUT</Btn>{isTestApp()?<Btn fill={mode==='bar'} on={()=>setMode('bar')}>BAR SPEED</Btn>:null}
   </div>
-  {mode==='morning'?<NativeSensorSourceHub key="morning" {...shared} kind="morning" watchPanel={WatchMorning} testingTools testingExtra={testingExtra}/>:<NativeSensorSourceHub key="workout" {...shared} kind="workout" watchPanel={WatchAdapter} motionPanel={WatchWristMotionPanel} testingTools testingExtra={testingExtra}/>}
-  <SensorDiaryHistory/>
+  {mode==='bar'&&isTestApp()?<BarSpeedValidation/>:mode==='morning'?<NativeSensorSourceHub key="morning" {...shared} kind="morning" watchPanel={WatchMorning} testingTools testingExtra={testingExtra}/>:<NativeSensorSourceHub key="workout" {...shared} kind="workout" watchPanel={WatchAdapter} motionPanel={WatchWristMotionPanel} testingTools testingExtra={testingExtra}/>}
+  {mode!=='bar'?<SensorDiaryHistory/>:null}
  </section>;
 }
 export function NativeWorkoutSensors({workoutId,workoutPhase,exerciseId,setIndex}){

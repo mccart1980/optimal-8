@@ -59,7 +59,7 @@ final class FighterBarSpeed:ObservableObject {
                 lastRepAt=now
                 if slowTap,let drop,drop>=lift.stopPercent {note="Diagnostic slowdown "+String(Int(drop.rounded()))+"%. Use your own judgement.";strongTap()} else {note="";tap(.click)}
             }
-            if let link {progress?(FighterBarSet(id:id,lift:counter.lift,startedAt:startedAt,endedAt:max(startedAt+1,now),reps:Array(counter.reps.prefix(FighterBarSet.maxReps)),lost:counter.lost,link:link,complete:false))}
+            progress?(FighterBarSet(id:id,lift:counter.lift,startedAt:startedAt,endedAt:max(startedAt+1,now),reps:Array(counter.reps.prefix(FighterBarSet.maxReps)),lost:counter.lost,link:link,complete:false))
         }
         // Forgotten sets end themselves, so walking about is never counted for long.
         if now-lastRepAt>(reps.isEmpty ? 180_000:25_000) {end(confirmed:false)}
@@ -200,8 +200,14 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
             WatchWorkoutDiagnostic.shared.configureMirror(nil)
             WatchWorkoutDiagnostic.shared.configureFitness(nil)
             WatchWorkoutDiagnostic.shared.start()
-            send(.state,at:now,state:"motion-ready");status="Bar speed is on. Pick the lift, then start the set."
+            status="Starting Watch motion session…";send(.state,at:now,state:"starting")
         }
+    }
+    func motionPhaseChanged(_ phase:WatchWorkoutDiagnostic.Phase){
+        guard localActive,command?.mode == .wristMotion else{return}
+        if phase == .running {send(.state,at:now,state:"motion-ready");status="Ready. Pick the lift and start the set."}
+        else if phase == .error || phase == .unavailable {if bar.running {bar.end(confirmed:false)};send(.state,at:now,state:"error");localActive=false;status="Motion session could not start. End the interrupted test and retry."}
+        else if phase == .paused {if bar.running {bar.end(confirmed:false)};send(.state,at:now,state:"paused");status="Watch session paused. Set interrupted."}
     }
     func stopLocal(){
         if bar.running {bar.end(confirmed:false)}
@@ -232,6 +238,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
     }
     func startSet(){
         guard localActive,command?.active==true else{return}
+        guard WatchWorkoutDiagnostic.shared.phase == .running else{status="Wait for Watch to be ready before starting the set.";return}
         let request=command?.barRequest
         if let request {
             guard request.valid, now-request.requestedAt<=120_000, now>=request.requestedAt-2_000, bar.finished?.link != request else {
@@ -274,6 +281,7 @@ struct FighterSetView:View{
 struct FighterSetPicker:View{
     @ObservedObject var bar:FighterBarSpeed
     let link:FighterBarLink?
+    let validation:Bool
     let start:()->Void
     var body:some View{
         VStack(spacing:8){
@@ -281,7 +289,7 @@ struct FighterSetPicker:View{
                 Text(set.lift.name+": \(set.reps.count) "+(set.reps.count==1 ? "rep":"reps")).font(.headline)
                 if let first=set.firstTwo {Text(String(format:"%.2f m/s, first two detected · test",first)).font(.body)}
                 if let best=set.bestTwo {Text(String(format:"%.2f m/s, two fastest · test",best)).font(.footnote)}
-                if !set.reps.isEmpty {Button("TAKE OFF LAST REP"){bar.removeLast()}}
+                if !validation && !set.reps.isEmpty {Button("TAKE OFF LAST REP"){bar.removeLast()}}
             }
             if let link {
                 let setNumber = link.setIndex + 1
@@ -290,11 +298,15 @@ struct FighterSetPicker:View{
                 Text(title).font(.headline)
                 if bar.finished?.link == link {Text("Set sent to your iPhone").font(.caption2)}
                 else {Button("START LINKED SET"){start()}.tint(.green)}
+            } else if validation {
+                ForEach([FighterLift.bench,.squat,.trapBar]) { lift in
+                    Button(lift.name.uppercased()){bar.lift=lift;bar.slowTap=false;start()}.tint(.green)
+                }
             } else {
                 Picker("Lift",selection:$bar.lift){ForEach(FighterLift.allCases){Text($0.name).tag($0)}}.pickerStyle(.navigationLink)
                 Button("START SET"){start()}.tint(.green)
             }
-            Toggle("Diagnostic slowdown tap (optional)",isOn:$bar.slowTap).font(.body)
+            if !validation {Toggle("Diagnostic slowdown tap (optional)",isOn:$bar.slowTap).font(.body)}
             Text("Pause for a moment at the top of each rep. Test reading from your wrist.").font(.footnote)
             if !bar.note.isEmpty {Text(bar.note).font(.footnote)}
         }
@@ -302,7 +314,8 @@ struct FighterSetPicker:View{
 }
 struct FighterWatchDashboard:View{
     @StateObject private var transport=FighterWatchTransport()
-    var body:some View{FighterWatchHome(transport:transport,bar:transport.bar)}
+    @ObservedObject private var diagnostic=WatchWorkoutDiagnostic.shared
+    var body:some View{FighterWatchHome(transport:transport,bar:transport.bar).onChange(of:diagnostic.phase){_,phase in transport.motionPhaseChanged(phase)}}
 }
 struct FighterWatchHome:View{
     @ObservedObject var transport:FighterWatchTransport
@@ -324,9 +337,9 @@ struct FighterWatchHome:View{
                     if !transport.localActive {
                         Button(command.mode == .heartRate ? (command.fitnessSyncId != nil ? "START LIVE WORKOUT":"START WATCH HR"):"START BAR SPEED"){transport.begin()}
                         if command.fitnessSyncId != nil {Text("Finish the real session on iPhone to save it. STOP here discards the Fitness export.").font(.caption2)}
-                    } else {
-                        FighterSetPicker(bar:bar,link:command.barRequest){transport.startSet()}
-                    }
+                    } else if diagnostic.phase == .running {
+                        FighterSetPicker(bar:bar,link:command.barRequest,validation:command.mode == .wristMotion && command.barRequest == nil && Bundle.main.bundleIdentifier == "com.optimalfighter.training.beta.watchkitapp"){transport.startSet()}
+                    } else {Text(diagnostic.phase.title).font(.body)}
                     Button("STOP"){transport.stopLocal()}
                 }
                 if diagnostic.phase.permitsStart,!transport.localActive {Button("END INTERRUPTED TEST"){diagnostic.recoverInterruptedDiagnostic()}}

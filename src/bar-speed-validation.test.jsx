@@ -1,0 +1,18 @@
+import React from 'react';
+import {afterEach,describe,it,expect,vi} from 'vitest';
+import {cleanup,render,screen,fireEvent,waitFor} from '@testing-library/react';
+import {BarSpeedValidation,selectedBarTestFiles} from './bar-speed-validation.jsx';
+const available={supported:true,activated:true,paired:true,watchInstalled:true,reachable:true};
+const storage={get:async()=>({value:null}),compareAndSet:async()=>{}};
+const rep=(meanMps,endS)=>({meanMps,peakMps:meanMps+.15,travelM:.3,endS});
+const set=(id,lift,reps,lost=0)=>({id,lift,startedAt:1000,endedAt:20000,reps,complete:true,lost,verified:false,type:'wrist-bar-speed'});
+const capture=(sets,extra={})=>({sessionId:'test-1',mode:'wrist-motion',active:true,watchState:'motion-ready',barSets:sets,...extra});
+function fake(s=available){return {status:vi.fn(async()=>s),barSetFiles:vi.fn(async()=>({count:0,json:'{"sets":[]}'})),beginSession:vi.fn(async args=>{s={...available,capture:capture([])};return s;}),stopSession:vi.fn(async()=>({...available,capture:{...s.capture,active:false}}))};}
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+describe('standalone bar-speed validation',()=>{
+ it('shows three lift cards and starts standalone wrist motion without a workout id',async()=>{const bridge=fake();render(<BarSpeedValidation bridge={bridge} storage={storage}/>);expect(screen.getByText('Bench press')).toBeTruthy();expect(screen.getByText('Squat')).toBeTruthy();expect(screen.getByText('Trap-bar deadlift')).toBeTruthy();fireEvent.click(await screen.findByText('START TEST'));await waitFor(()=>expect(bridge.beginSession).toHaveBeenCalledWith({mode:'wrist-motion'}));expect(await screen.findByText(/Ready · choose a lift/)).toBeTruthy();});
+ it('does not start a second capture while a workout is active',async()=>{const bridge=fake({...available,capture:capture([],{workoutId:'existing',mode:'heart-rate'})});render(<BarSpeedValidation bridge={bridge} storage={storage}/>);await screen.findByText('STOP PREVIOUS CAPTURE');expect(screen.queryByText('START TEST')).toBeNull();expect(bridge.beginSession).not.toHaveBeenCalled();});
+ it('reports exactly first two only after count/quality passes, no mean for missing or lost reps',async()=>{const good=set('s','bench',[rep(.5,4),rep(.3,8),rep(.8,12)]),miss=set('m','squat',[rep(.5,4),rep(.6,8)]),lost=set('l','tbdl',[rep(.5,4),rep(.6,8),rep(.7,12)],1);render(<BarSpeedValidation bridge={fake({...available,capture:capture([good,miss,lost])})} storage={storage}/>);expect(await screen.findByText('First two: 0.40 m/s · estimate')).toBeTruthy();expect(screen.getByText('2 / 3 reps detected')).toBeTruthy();expect(screen.getByText(/Signal interrupted. No usable mean/)).toBeTruthy();expect(screen.getAllByText(/First two:/)).toHaveLength(1);});
+ it('filters raw data by captured set IDs without exposing older records',()=>{const raw={sets:[{set:{id:'OLD'}},{set:{id:'MATCH'},data:'AQID'}]};expect(selectedBarTestFiles(raw,[{id:'match'}]).sets).toEqual([raw.sets[1]]);});
+ it('does not offer export until matching raw data has arrived',async()=>{const bridge=fake({...available,capture:capture([set('s','bench',[rep(.5,4),rep(.4,8),rep(.6,12)])])});bridge.barSetFiles.mockResolvedValue({count:1,json:JSON.stringify({sets:[{set:{id:'OLD'}}]})});render(<BarSpeedValidation bridge={bridge} storage={storage}/>);await screen.findByText('First two: 0.45 m/s · estimate');expect(screen.queryByText(/EXPORT TEST FILE/)).toBeNull();});
+});

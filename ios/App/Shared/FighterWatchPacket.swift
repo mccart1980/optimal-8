@@ -189,8 +189,8 @@ struct FighterWatchCapture: Codable {
                 // Match only a phone request for this workout. A late/cancelled command cannot attach a set to a new lift.
                 guard link.workoutId == workoutId,
                       link == barRequest || (s.complete==true && s.edited==true && old.contains(where:{$0.barSet?.link==link && $0.barSet?.complete==true})) else {return false}
-                if old.contains(where:{$0.barSet?.complete==true}) && s.complete != true {return false}
             }
+            if old.contains(where:{$0.barSet?.complete==true}) && s.complete != true {return false}
             // The athlete can take a miscounted rep off a set. The later word on the same set stands.
             guard old.allSatisfy({$0.sequence<p.sequence}) else {return false}
             guard !old.isEmpty || packets.filter({$0.kind == .barSet}).count<60 else {invalidCount += 1;return false}

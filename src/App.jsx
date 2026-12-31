@@ -2507,6 +2507,10 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     /* and, from the audit's week, the fast lifts': the trap bar jump, the
        bench throw and the landmine push press */
     const speedOn = card.first !== false && (velT || (md === "kg" && BAR_SPEED_ITEMS[id] && (v(b.mainLift, rx) || b.vel)) || (!!v(b.spd, rx) && !!BAR_SPEED_ITEMS[id]));
+    const watchSpeed=speedOn&&nativeSensorsAvailable()&&watchLiftOf(BAR_SPEED_ITEMS[id])?<WatchSpeed lift={watchLiftOf(BAR_SPEED_ITEMS[id])}
+          workoutId={sensorWorkoutId} workoutPhase={live?sensorWorkoutPhase:null} exerciseId={id} setIndex={0}
+          loadKg={num(rows[0]?.w != null && rows[0]?.w !== "" ? rowW(rows[0]) : defW(0))}
+          logged={!!rows[0]?.ok} loggedReps={rows[0]?.ok?rows[0]?.r:null}/>:null;
     const vcol = verdict ? (verdict.kind === "down" ? C.bad : C.accent) : C.line;
     const speed = speedOn ? (
       <div data-testid="bar-speed" style={{ background: C.raise, border: "1.5px solid " + (verdict ? vcol : "transparent"), borderRadius: RAD.m, padding: "14px 14px 16px" }}>
@@ -2525,10 +2529,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
             setE(id, Object.assign({}, cur, velT ? { v1: val, vt: velT.v, vl: velLift, vd: engDay, vk: meta.actualKg, vs: meta.source, vc: 0, vMeta: meta } : { bs: val, bsMeta: meta }));
           }} ph="m/s" />
         {/* The linked wrist diagnostic never fills the legacy fastest-two benchmark. */}
-        {nativeSensorsAvailable() && watchLiftOf(BAR_SPEED_ITEMS[id]) ? <WatchSpeed lift={watchLiftOf(BAR_SPEED_ITEMS[id])}
-          workoutId={sensorWorkoutId} workoutPhase={live?sensorWorkoutPhase:null} exerciseId={id} setIndex={0}
-          loadKg={num(rows[0]?.w != null && rows[0]?.w !== "" ? rowW(rows[0]) : defW(0))}
-          logged={!!rows[0]?.ok} loggedReps={rows[0]?.ok?rows[0]?.r:null} /> : null}
+
         {/* a speed typed without its point is read as hundredths; one that can't be a bar speed is refused, here, as it's typed */}
         {speedNote(velT ? cur.v1 : cur.bs) ? <div data-testid="speed-note" style={Object.assign({}, mno, { fontSize: T3, lineHeight: 1.4, marginTop: 6, color: speedState(velT ? cur.v1 : cur.bs) === "bad" ? C.bad : C.ash })}>{speedNote(velT ? cur.v1 : cur.bs)}</div> : null}
         {/* set 1 at another weight than the one asked for, with nothing to read it against */}
@@ -2603,7 +2604,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {live && isBallisticLoad(id) ? <div data-testid="ballistic-load-ceiling" style={{color:C.chalk,fontSize:T3,marginTop:8}}>{ballisticPrior && auto?.length ? "No heavier than " + auto.join("–") + " kg today. Lighter is fine: speed is what counts." : "Use last time's weight or lighter. Speed is what counts, so don't add weight."}</div> : null}
         {bestLine && !fighterCard ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
         {it.k==="wr"&&!sec&&unit!==" m"&&nextI>=0&&slot&&live&&["G","Y"].includes(ready)&&!card.stopped?<LiftTempoControls key={dkey+"|"+id+"|"+nextI} allowed reps={so.reps} prescription={v(it.s,rx)} cue={v(it.cue,rx)} unilateral={/each (?:side|leg|arm)|\/side/i.test(String(v(it.s,rx)||"")+" "+String(so.reps||""))}/>:null}
-        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={fighterCard?null:adjust} editRow={fighterCard?editRow:null} bulkEdit={fighterCard&&nextI>=0?putPending:null} bulkWeight={md!=="bw"} bulkUnit={sec?"Seconds":unit===" m"?"Metres":"Reps"} nextPending={nextI} speed={speed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
+        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={fighterCard?null:adjust} editRow={fighterCard?editRow:null} bulkEdit={fighterCard&&nextI>=0?putPending:null} bulkWeight={md!=="bw"} bulkUnit={sec?"Seconds":unit===" m"?"Metres":"Reps"} nextPending={nextI} speed={speed} watchSpeed={watchSpeed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
         {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
           {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={()=>startRest(restLabelFor(nextI))} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 118px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> START REST · {mmss(restSecs)}</button>:null}
           {undoIndex>=0?<button data-testid="undo-last-set" onClick={()=>tap(undoIndex)} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 135px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}>UNDO SET {undoIndex+1}</button>:null}

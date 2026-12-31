@@ -107,3 +107,15 @@ check(linkedCapture.acknowledgeHRTransfer(.init(sessionId:linkedCapture.sessionI
 linked.edited=true;check(linked.firstTwo==nil,"edited result not automatically used")
 linked.edited=false;linked.lost=1;check(linked.firstTwo==nil,"lost motion not automatically used")
 print("Linked Watch first-two diagnostics: exact request, progress, completion and cancellation verified synthetically.")
+
+// Standalone diagnostics send live rep counts without a linked workout.
+var standalone = FighterWatchCapture(sessionId:UUID(),mode:.wristMotion,workoutId:nil,profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+var trial=linked;trial.id=UUID();trial.link=nil;trial.lost=0;trial.complete=false;trial.edited=false
+func standalonePacket(_ n:Int,_ s:FighterBarSet)->FighterWatchPacket{.init(sessionId:standalone.sessionId,sequence:n,measuredAt:s.endedAt,kind:.barSet,barSet:s)}
+check(standalone.ingest(standalonePacket(1,trial),now:start+12_000),"standalone live counts received")
+check(standalone.barSets.isEmpty && standalone.barProgress.count==1,"standalone progress not completed")
+trial.complete=true
+check(standalone.ingest(standalonePacket(2,trial),now:start+13_000),"standalone finished set replaces progress")
+var lateProgress=trial;lateProgress.complete=false
+check(!standalone.ingest(standalonePacket(3,lateProgress),now:start+14_000),"late progress cannot replace finished standalone set")
+check(standalone.barSets == [trial] && standalone.barProgress.isEmpty,"standalone completed set stays intact")

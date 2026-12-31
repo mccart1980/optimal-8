@@ -148,7 +148,7 @@ export function BigBtn({ children, on, c, fill, dis, label, s, pressed, main }) 
    bar-speed field sits under the sets of the first work set only.
    `prev(i)`: what set i was last time, or nothing. `next`: the row the
    LOG SET button will log. */
-export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, bests, branded, editRow, bulkEdit, bulkWeight, bulkUnit, nextPending }) {
+export function SetButtons({ n, sets, label, onTap, adjust, speed, watchSpeed, prev, next, bests, branded, editRow, bulkEdit, bulkWeight, bulkUnit, nextPending }) {
   const [open, setOpen] = useState(false), [editing,setEditing]=useState(null), [bulkOpen,setBulkOpen]=useState(false);
   const [bw,setBw]=useState(""),[br,setBr]=useState("");
   const bulkValid=value=>String(value).trim()!==""&&Number.isFinite(Number(value))&&Number(value)>=0;
@@ -203,6 +203,7 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, b
           <button onClick={() => setOpen(!open)} aria-expanded={open} style={Object.assign({}, dsp, { background: soft(C.ash), border: "none", color: C.chalk, fontSize: T3, fontWeight: 700, letterSpacing: .4, borderRadius: RAD.m, minHeight: 52, padding: "8px 18px", cursor: "pointer" })}>{open ? "CLOSE" : branded?"Edit all sets":"ADJUST"}</button>
           {open ? <div className="rise" style={{ marginTop: 10 }}>{adjust}</div> : null}
         </div>) : null}
+      {watchSpeed?<div style={{marginTop:10}}>{watchSpeed}</div>:null}
       {speed ? branded?<details className="o8-workout-disclosure" style={{marginTop:8}}><summary style={{...dsp,fontSize:FS.meta,fontWeight:700,color:C.chalk,cursor:"pointer",minHeight:44,padding:"10px 0"}}>Bar speed &amp; targets</summary>{speed}</details>:<div style={{marginTop:14}}>{speed}</div> : null}
     </div>);
 }

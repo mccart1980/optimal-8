@@ -30,8 +30,8 @@ export function WatchSpeed({lift,workoutId,workoutPhase,exerciseId,setIndex=0,lo
  const provisional=active?firstTwo({...active,complete:true},active.reps.length):null;
  const run=async fn=>{if(busy)return;setBusy(true);setMessage('');try{await fn();}catch(e){setMessage(e?.message||'Watch action could not complete.');}finally{setBusy(false);}};
  return <div data-testid="watch-speed" style={{marginTop:10}}>
-  <Lab>First two detected reps · Watch diagnostic</Lab>
-  <Note>Wrist-motion estimate, not validated bar speed. Your programme's manual two-fastest benchmark above stays separate. No weight changes. Reps slower than about 0.25 m/s may be missed.</Note>
+  <Lab>Bar speed · Watch test</Lab>
+  <Note>First two reps · wrist estimate, not validated.</Note>
   {workoutPhase==='started'&&!logged&&!pending&&!mismatchedRequest&&!unique&&Number.isFinite(loadKg)?<Btn s={{width:'100%',marginTop:6}} dis={busy} on={()=>run(async()=>{await requestLinkedWatchSet({bridge,storage,target,workoutPhase});setMessage('Open Fighter on your Watch, accept the capture if asked, then START LINKED SET.');})}>CONFIRM {loadKg} KG · START WATCH SET {setIndex+1}</Btn>:null}
   {workoutPhase!=='started'&&!logged?<Note>Start your workout to measure this set.</Note>:null}
   {pending?<><Note>Requested set {setIndex+1} · {loadKg} kg. Start the linked set on your Watch, pause at each top, and tap END SET when finished.</Note>
@@ -43,6 +43,7 @@ export function WatchSpeed({lift,workoutId,workoutPhase,exerciseId,setIndex=0,lo
   {logged&&unique&&mean===null?<Note>First-two estimate unavailable: the detected reps are incomplete, edited, too slow, invalid or do not match the logged count.</Note>:null}
   {mean!==null?<div data-testid="watch-first-two" style={text}><strong>{two(mean)} m/s</strong> · first two detected reps (automatic diagnostic). {unique.reps.length} detected / {loggedReps} logged. Rep correspondence still unverified.</div>:null}
   {(message||error)?<Note>{message||(error?'Watch connection or private readings unavailable.':'')}</Note>:null}
-  {!reachable&&workoutPhase==='started'&&!pending?<Note>Open Fighter on your Watch if it is not connected.</Note>:null}
+  {!reachable&&workoutPhase==='started'&&!pending&&!message&&!error?<Note>Open Fighter on your Watch.</Note>:null}
+  <details><summary>About this reading</summary><Note>Manual two-fastest benchmark stays separate. No weight changes. Reps slower than 0.25 m/s can be missed.</Note></details>
  </div>;
 }

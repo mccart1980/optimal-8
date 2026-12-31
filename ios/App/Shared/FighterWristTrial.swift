@@ -47,7 +47,7 @@ enum FighterLift: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .squat: return "Squat"
         case .bench: return "Bench press"
-        case .trapBar: return "Trap bar"
+        case .trapBar: return "Trap-bar deadlift"
         case .pushPress: return "Push press"
         case .trapBarJump: return "Trap bar jump"
         case .benchThrow: return "Bench throw"
