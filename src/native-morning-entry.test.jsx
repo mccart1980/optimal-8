@@ -23,13 +23,13 @@ describe('actual Today fixed programme morning numbers card',()=>{
   const row=[...document.querySelectorAll('[data-flow-name]')].find(e=>e.getAttribute('data-flow-name')==='Resting heart rate and HRV');
   expect(row).toBeTruthy();openExerciseRow(row);
   const card=screen.getByTestId('now-card');
-  const read=await within(card).findByRole('button',{name:"READ TODAY'S APPLE HEALTH"});fireEvent.click(read);
+  const read=await within(card).findByRole('button',{name:'START SCAN'});fireEvent.click(read);
   const use=await within(card).findByRole('button',{name:'USE THESE READINGS'});
   expect(JSON.parse(disk['o8s-morning']||'{}')['2027-01-04']?.rhr).toBeUndefined();fireEvent.click(use);
   await waitFor(()=>expect(JSON.parse(disk['o8s-morning'])['2027-01-04']).toMatchObject({rhr:'54',hrv:'39',nativeMorning:{hrv:{source:'apple-health',metric:'SDNN'}}}));
   expect([...card.querySelectorAll('input')].map(x=>x.value)).toEqual(expect.arrayContaining(['54','39']));
-  expect(JSON.parse(disk['o8s-ready'])['mSw1-mon']).toBe('R');expect(within(card).getByLabelText('Confirmed morning sensor readings')).toHaveTextContent('display only');
+  expect(JSON.parse(disk['o8s-ready'])['mSw1-mon']).toBe('R');expect(within(card).getByLabelText('Confirmed morning sensor readings')).toHaveTextContent(/display only/i);
   const fields=[...card.querySelectorAll('input')].filter(x=>['54','39'].includes(x.value));expect(fields).toHaveLength(2);fields.forEach(x=>expect(x).toBeDisabled());
-  fireEvent.click(within(card).getByRole('button',{name:'CLEAR SENSOR FIELDS TO ENTER MANUALLY'}));await waitFor(()=>expect(JSON.parse(disk['o8s-morning'])['2027-01-04']).toMatchObject({rhr:'',hrv:''}));expect(JSON.parse(disk['o8s-morning'])['2027-01-04'].nativeMorning).toBeUndefined();expect(JSON.parse(disk['o8s-ready'])['mSw1-mon']).toBe('R');
+  fireEvent.click(within(card).getByText('Reading details'));fireEvent.click(within(card).getByRole('button',{name:'ENTER MANUALLY INSTEAD'}));await waitFor(()=>expect(JSON.parse(disk['o8s-morning'])['2027-01-04']).toMatchObject({rhr:'',hrv:''}));expect(JSON.parse(disk['o8s-morning'])['2027-01-04'].nativeMorning).toBeUndefined();expect(JSON.parse(disk['o8s-ready'])['mSw1-mon']).toBe('R');
  },30000);
 });

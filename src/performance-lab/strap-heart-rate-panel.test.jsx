@@ -65,29 +65,36 @@ describe('actual strap panel bridge entry',()=>{
   await act(async()=>{await f.response({phase:'idle',workoutProof:{...result,active:false,observedCount:0,invalidCount:33,rejectionCounts:{'contact-not-detected':33}}});});
   expect(screen.getByRole('button',{name:'SAVE WORKOUT HR PRIVATELY'})).toBeDisabled();
  });
- it('fills only a reviewed full inline morning capture, shows live BPM and timer, then releases on departure',async()=>{
+ it('opens a one-tap scan, pairs once, settles one minute and measures two minutes',async()=>{
   vi.useFakeTimers({toFake:['Date']});const start=new Date(2027,0,4,6).getTime();vi.setSystemTime(start);
   const f=fixture(),onMorningReading=vi.fn(async()=>{});const {unmount}=render(<StrapHeartRatePanel {...f} mode="morning" onMorningReading={onMorningReading} morningDate="2027-01-04"/>);
   try{
    await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());
-   await click('SCAN FOR CHEST STRAPS');await click('CONNECT Synthetic strap');
-   act(()=>f.packet({sequence:1,receiptMonotonicMs:1000,bytes:[0,60]}));expect(screen.getByRole('button',{name:'START MORNING MEASUREMENT'})).toBeDisabled();
-   act(()=>f.packet({sequence:2,receiptMonotonicMs:2000}));expect(screen.getByText('60 bpm observed')).toBeTruthy();
-   await click('START MORNING MEASUREMENT');expect(screen.getByTestId('strap-morning-countdown')).toHaveTextContent('60 seconds left');
-   await click('CANCEL MORNING READING');expect(onMorningReading).not.toHaveBeenCalled();
-   act(()=>{vi.setSystemTime(start+1000);f.packet({sequence:3,receiptMonotonicMs:3000});});
-   await click('START MORNING MEASUREMENT');
-   act(()=>{for(let i=1;i<=360;i++){vi.setSystemTime(start+(i+1)*1000);f.packet({sequence:i+3,receiptMonotonicMs:(i+3)*1000});}});
-   expect(onMorningReading).not.toHaveBeenCalled();expect(screen.getByRole('button',{name:'USE THESE READINGS'})).toBeEnabled();
-   await click('USE THESE READINGS');expect(onMorningReading).toHaveBeenCalledWith(expect.objectContaining({rhr:60,hrv:0,metadata:expect.objectContaining({hrv:expect.objectContaining({source:'chest-strap',metric:'uncorrected-RR-RMSSD'})})}));
+   await click('START SCAN');await click('CONNECT Synthetic strap');
+   expect(f.bridge.connect).toHaveBeenCalledWith({deviceId:'fixture',rememberMorningDevice:true});
+   await act(async()=>f.packet({sequence:1,receiptMonotonicMs:1000,bytes:[0,60]}));
+   expect(screen.queryByTestId('strap-morning-countdown')).toBeNull();
+   await act(async()=>f.packet({sequence:2,receiptMonotonicMs:2000}));
+   await screen.findByTestId('strap-morning-countdown');expect(screen.getByTestId('strap-morning-countdown')).toHaveTextContent('01:00');
+   expect(screen.getByRole('img',{name:'Received heartbeat intervals'})).toBeTruthy();
+   act(()=>{for(let i=1;i<=60;i++){vi.setSystemTime(start+i*1000);f.packet({sequence:i+2,receiptMonotonicMs:(i+2)*1000});}});
+   expect(screen.getByTestId('strap-morning-countdown')).toHaveTextContent('02:00');
+   act(()=>{for(let i=61;i<=179;i++){vi.setSystemTime(start+i*1000);f.packet({sequence:i+2,receiptMonotonicMs:(i+2)*1000});}});
+   expect(screen.queryByRole('button',{name:'USE THESE READINGS'})).toBeNull();expect(screen.getByTestId('strap-morning-countdown')).toHaveTextContent('00:01');
+   act(()=>{vi.setSystemTime(start+180000);f.packet({sequence:182,receiptMonotonicMs:182000});});
+   expect(onMorningReading).not.toHaveBeenCalled();
+   await click('USE THESE READINGS');expect(onMorningReading).toHaveBeenCalledWith(expect.objectContaining({rhr:60,hrv:0,metadata:expect.objectContaining({hrv:expect.objectContaining({source:'chest-strap',metric:'uncorrected-RR-RMSSD',protocol:'resting-two-minute-uncorrected-rr-v1'})})}));
    unmount();expect(f.bridge.releaseDiagnostic).toHaveBeenCalled();
   }finally{vi.useRealTimers();}
  });
- it('leaving the morning card during a capture cancels it and never fills a later visit',async()=>{
+ it('reconnects remembered strap; leaving during a scan cancels without filling a later visit',async()=>{
   const f=fixture(),use=vi.fn();const date=new Date().toLocaleDateString('en-CA');
+  await f.response({rememberedMorningDevice:true});
   const first=render(<StrapHeartRatePanel {...f} mode="morning" onMorningReading={use} morningDate={date}/>);
-  await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());await click('SCAN FOR CHEST STRAPS');await click('CONNECT Synthetic strap');
-  act(()=>f.packet({}));await click('START MORNING MEASUREMENT');expect(screen.getByTestId('strap-morning-countdown')).toBeTruthy();
+  await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());await click('START SCAN');
+  expect(f.bridge.scan).toHaveBeenCalledWith({rememberedMorningDevice:true});
+  expect(screen.queryByRole('button',{name:'CONNECT Synthetic strap'})).toBeNull();
+  await act(async()=>f.response({phase:'connected',selectedId:'fixture',connectionId:'g1'}));await act(async()=>f.packet({}));await screen.findByTestId('strap-morning-countdown');
   first.unmount();expect(use).not.toHaveBeenCalled();expect(f.bridge.releaseDiagnostic).toHaveBeenCalled();
   render(<StrapHeartRatePanel {...fixture()} mode="morning" onMorningReading={use} morningDate={date}/>);
   expect(screen.queryByRole('button',{name:'USE THESE READINGS'})).toBeNull();expect(screen.queryByTestId('strap-morning-countdown')).toBeNull();

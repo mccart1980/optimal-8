@@ -1,3 +1,4 @@
+import {MORNING_QUICK_PROTOCOL,MORNING_REFERENCE_PROTOCOL,measurementMs} from './guided-strap-capture.js';
 // Private local sensor diagnostics. Never used for training prescription or uploaded.
 export const SENSOR_DIARY_KEY='o8-sensor-diagnostics-v1';
 const fail=()=>{throw Error('Invalid or incomplete sensor reading.')};
@@ -48,14 +49,15 @@ export function normalizeWorkoutReading(raw){
  ...(Array.isArray(raw.blockWindows)?{blockWindows:(Array.isArray(raw.blockWindows)?raw.blockWindows:[]).slice(0,100).filter(b=>nonempty(b?.blockId,200)&&nonempty(b?.label,200)&&finite(b.startMs,1)&&finite(b.endMs,b.startMs+1)&&b.endMs-b.startMs<=MAX_DURATION).map(({blockId,label,startMs,endMs})=>({blockId,label,startMs,endMs}))}:{} )};
 }
 export function normalizeMorningReading(raw){
- if(!raw||raw.phase!=='captured'||raw.quality!=='unvalidated'||!nonempty(raw.sessionId,128)||!generationOk(raw.profileGeneration)||
- !finite(raw.startedAt,1)||!finite(raw.recordElapsedMs,300000,305000)||!finite(raw.observedMs,297000,308000)||
+ const protocol=raw?.protocol??MORNING_REFERENCE_PROTOCOL,duration=measurementMs(protocol);
+ if(![MORNING_QUICK_PROTOCOL,MORNING_REFERENCE_PROTOCOL].includes(protocol)||!raw||raw.phase!=='captured'||raw.quality!=='unvalidated'||!nonempty(raw.sessionId,128)||!generationOk(raw.profileGeneration)||
+ !finite(raw.startedAt,1)||!finite(raw.recordElapsedMs,duration,duration+5000)||!finite(raw.observedMs,duration-3000,duration+8000)||
  Math.abs(raw.recordElapsedMs-raw.observedMs)>3000||!integer(raw.intervalCount,2,1800)||!finite(raw.rrRmssdMs,0,2250)||
  !finite(raw.restingBpm,24,240)||typeof raw.contactReported!=='boolean'||Math.abs(raw.restingBpm-60000*raw.intervalCount/raw.observedMs)>1e-6)fail();
  return {kind:'morning-strap',sessionId:raw.sessionId,profileGeneration:raw.profileGeneration,sourceKind:'chest-strap',
  startedAt:raw.startedAt,recordElapsedMs:raw.recordElapsedMs,observedMs:raw.observedMs,intervalCount:raw.intervalCount,
  rrRmssdMs:raw.rrRmssdMs,restingBpm:raw.restingBpm,contactReported:raw.contactReported,phase:'captured',
- protocol:'resting-five-minute-uncorrected-rr-v1',quality:'unvalidated',displayOnly:true};
+ protocol,quality:'unvalidated',displayOnly:true};
 }
 export function normalizeWristTrialReading(raw){
  if(!raw||raw.active!==false||raw.sourceKind!=='apple-watch'||!nonempty(raw.sessionId,128)||!(raw.workoutId==null||nonempty(raw.workoutId))||

@@ -39,8 +39,7 @@ export function NativeMorningCheck({day,record,onConfirm,equipmentMode}){
  const blocked=manualMorningPresent(record);
  const confirm=pair=>{const x=latest.current;if(typeof x.onConfirm!=='function'||x.day!==day)throw Error('Morning check changed. Measure again.');return x.onConfirm(applyMorningPair(x.record,pair,x.day));};
  return <section aria-label="Measure heart rate and HRV here" style={{marginTop:12,minWidth:0,overflowWrap:'anywhere'}}>
-  <Note>Measure here, or enter your own numbers. Sensor readings require your review and are not used to decide readiness or load.</Note>
-  {blocked?<Note>Clear existing manual entries if you want to replace both with a sensor measurement.</Note>:null}
+  {blocked?<Note>Clear manual entries before saving a scan.</Note>:null}
   <NativeSensorSourceHub key={day} {...shared} kind="morning" watchPanel={InlineAppleMorning} onMorningReading={confirm} morningDate={day} morningManualBlocked={blocked} initialMorningSource={equipmentMode==='monitor'?'chest-strap':equipmentMode==='apple'?'apple-watch':null}/>
  </section>;
 }

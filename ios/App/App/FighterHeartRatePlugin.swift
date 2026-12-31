@@ -37,6 +37,8 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     private var phase = "idle"
     private var wantsScan = false
     private var autoTarget:UUID?
+    private var morningAutoTarget=false
+    private let rememberedMorningDeviceKey = "fighter-private-morning-hr-device-v1"
     private let rememberedWorkoutDeviceKey = "fighter-private-workout-hr-device-v1"
     private var sequence = 0
     private var limit:DispatchWorkItem?
@@ -59,6 +61,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         ["phase":phase,"stateVersion":stateVersion,"closing":closing != nil,
          "workoutProof":workoutProof.map { $0.snapshot(now:nowMs()) as Any } ?? NSNull(),"devices":found.keys.map { id in ["id":id.uuidString,"name":names[id] ?? "Heart-rate sensor"] }.sorted { ($0["name"] ?? "") < ($1["name"] ?? "") },
          "rememberedWorkoutDevice":UserDefaults.standard.string(forKey:rememberedWorkoutDeviceKey) != nil,
+         "rememberedMorningDevice":UserDefaults.standard.string(forKey:rememberedMorningDeviceKey) != nil,
          "selectedId":selected.map { $0.identifier.uuidString as Any } ?? NSNull(),
          "connectionId":generation.map { $0 as Any } ?? NSNull()]
     }
@@ -73,7 +76,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     private func closeNow(_ reason:String = "stopped") {
         finishWorkoutProof(reason)
         cancelLimit()
-        wantsScan=false;autoTarget=nil
+        wantsScan=false;autoTarget=nil;morningAutoTarget=false
         manager?.stopScan()
         if let device=selected {
             // Cancel notifications before discarding the selected source.
@@ -101,8 +104,10 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
             guard UIApplication.shared.applicationState == .active else { call.reject("Open Fighter to look for a sensor."); return }
             guard self.selected==nil,self.closing==nil,self.workoutProof==nil else { call.reject("Disconnect or save/discard the current sensor capture first."); return }
             self.cancelLimit();self.found.removeAll();self.names.removeAll();self.wantsScan=true
-            if call.getBool("rememberedWorkoutDevice")==true {
-                guard let raw=UserDefaults.standard.string(forKey:self.rememberedWorkoutDeviceKey),let id=UUID(uuidString:raw) else{self.wantsScan=false;call.reject("Choose a strap in Fighter first.");return}
+            self.morningAutoTarget=call.getBool("rememberedMorningDevice")==true
+            if self.morningAutoTarget || call.getBool("rememberedWorkoutDevice")==true {
+                let key=self.morningAutoTarget ? self.rememberedMorningDeviceKey : self.rememberedWorkoutDeviceKey
+                guard let raw=UserDefaults.standard.string(forKey:key),let id=UUID(uuidString:raw) else{self.wantsScan=false;call.reject("Choose a strap in Fighter first.");return}
                 self.autoTarget=id
             }else{self.autoTarget=nil}
             self.phase="checking-bluetooth";self.publish()
@@ -131,7 +136,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     @objc public func releaseDiagnostic(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
             self.enforceWorkoutDeadline()
-            if !self.workoutActive && self.autoTarget==nil {self.closeNow()}
+            if !self.workoutActive && (self.autoTarget==nil || self.morningAutoTarget) {self.closeNow()}
             call.resolve(self.snapshot())
         }
     }
@@ -191,18 +196,19 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     }
     @objc public func clearCapture(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
-            self.closeNow("profile-replaced");UserDefaults.standard.removeObject(forKey:self.rememberedWorkoutDeviceKey);self.workoutProof=nil;self.publish();call.resolve(self.snapshot())
+            self.closeNow("profile-replaced");UserDefaults.standard.removeObject(forKey:self.rememberedWorkoutDeviceKey);UserDefaults.standard.removeObject(forKey:self.rememberedMorningDeviceKey);self.workoutProof=nil;self.publish();call.resolve(self.snapshot())
         }
     }
     @objc public func connect(_ call:CAPPluginCall){
         DispatchQueue.main.async {
             guard UIApplication.shared.applicationState == .active, let central=self.manager, central.state == .poweredOn,
                   self.selected==nil,self.closing==nil, let raw=call.getString("deviceId"),let id=UUID(uuidString:raw),let device=self.found[id] else {call.reject("Choose a discovered heart-rate sensor first.");return}
+            if call.getBool("rememberMorningDevice")==true {UserDefaults.standard.set(id.uuidString,forKey:self.rememberedMorningDeviceKey)}
             self.connectSelected(device,central:central);call.resolve(self.snapshot())
         }
     }
     private func connectSelected(_ device:CBPeripheral,central:CBCentralManager){
-        wantsScan=false;central.stopScan(); selected=device; generation=UUID().uuidString;sequence=0
+        wantsScan=false;central.stopScan(); if morningAutoTarget {autoTarget=nil;morningAutoTarget=false}; selected=device; generation=UUID().uuidString;sequence=0
         phase="connecting";publish()
         let gen=generation
         scheduleLimit(20){[weak self] in

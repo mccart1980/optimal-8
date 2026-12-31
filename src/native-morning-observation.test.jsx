@@ -1,7 +1,7 @@
 import React from 'react';
 import {describe,it,expect,vi,afterEach,beforeEach} from 'vitest';
 import {render,screen,fireEvent,act,waitFor,cleanup,within} from '@testing-library/react';
-import {healthMorningPair,applyMorningPair,strapMorningPair,manualMorningField,clearMorningSensorFields} from './native-morning-observation.js';
+import {healthMorningPair,applyMorningPair,strapMorningPair,manualMorningField,clearMorningSensorFields,morningSensorSeries} from './native-morning-observation.js';
 import {morningFlag,baseline,rolling7} from './metrics.js';
 import {parseFighterBackup} from './backup-check.js';
 import {localPerformanceSummary} from './coach-performance-share.js';
@@ -19,6 +19,18 @@ describe('morning observations: same-day review, source and quality',()=>{
   const b=applyMorningPair(a,strap,date,now);expect(b.nativeMorning.hrv.metric).toBe('uncorrected-RR-RMSSD');
   expect(JSON.stringify(b)).not.toMatch(/private-fixture|private-id|rrMs|intervalCount/);
   expect(()=>applyMorningPair(b,{...strap,metadata:{...strap.metadata,hrv:pair.metadata.hrv}},date,now)).toThrow();
+ });
+ it('records short scan duration honestly, preserves legacy reference and rejects shortened reference captures',()=>{
+  const raw={phase:'captured',quality:'unvalidated',sessionId:'test',profileGeneration:null,startedAt:now-180000,measuredAt:now,recordElapsedMs:120000,observedMs:120000,intervalCount:120,rrRmssdMs:25,restingBpm:60,contactReported:true};
+  expect(()=>strapMorningPair(raw,date,now)).toThrow();
+  const pair=strapMorningPair({...raw,protocol:'resting-two-minute-uncorrected-rr-v1'},date,now);
+  const rec=applyMorningPair({},pair,date,now);
+  const legacy={rhr:'59',hrv:'22',nativeMorning:{rhr:{...rec.nativeMorning.rhr,protocol:undefined},hrv:{...rec.nativeMorning.hrv,protocol:undefined}}};
+  expect(morningSensorSeries({'2027-01-03':legacy,[date]:rec})).toHaveLength(4);
+  expect(rec.nativeMorning.hrv.protocol).toBe('resting-two-minute-uncorrected-rr-v1');
+  const backup=parseFighterBackup(JSON.stringify({st:{},done:{},log:{},morning:{[date]:rec}}));
+  expect(backup.morning[date]).toEqual(rec);expect(morningFlag(rec,backup.morning,{},date)).toMatchObject({rhr:null,hrv:null,level:''});
+  expect(()=>strapMorningPair({...raw,protocol:'resting-two-minute-uncorrected-rr-v1',recordElapsedMs:119000},date,now)).toThrow();
  });
  it('rejects missing, stale, future, mismatched and manually entered values before import',()=>{
   for(const x of [{...readings,hrv:null},{...readings,hrv:{value:38,measuredAt:now-86400000}},{...readings,hrv:{value:38,measuredAt:now+1000}}])expect(()=>healthMorningPair(x,date,now)).toThrow();
@@ -54,7 +66,7 @@ describe('inline Apple Health and remembered morning source',()=>{
  it('requires a current complete Apple Health pair and explicit confirmation',async()=>{
   const health={requestRead:vi.fn(async()=>({available:true,requestCompleted:true})),latest:vi.fn(async()=>({available:true,readings}))},use=vi.fn();
   render(<NativeMorningApplePanel health={health} storage={storage} morningDate={date} onMorningReading={use}/>);
-  expect(health.latest).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:"READ TODAY'S APPLE HEALTH"}));
+  expect(health.latest).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'START SCAN'}));
   await screen.findByText(/HRV \(SDNN\): 38 ms/);expect(use).not.toHaveBeenCalled();
   expect(health.latest).toHaveBeenCalledWith({morningOnly:true});
   fireEvent.click(screen.getByRole('button',{name:'USE THESE READINGS'}));await waitFor(()=>expect(use).toHaveBeenCalledWith(expect.objectContaining({rhr:56,hrv:38})));
@@ -62,22 +74,21 @@ describe('inline Apple Health and remembered morning source',()=>{
  it('rejects stale Health data and cancels an in-flight request without a later write',async()=>{
   let resolve;const health={requestRead:vi.fn(async()=>({available:true,requestCompleted:true})),latest:vi.fn(()=>new Promise(r=>{resolve=r}))},use=vi.fn();
   const {unmount}=render(<NativeMorningApplePanel health={health} storage={storage} morningDate={date} onMorningReading={use}/>);
-  fireEvent.click(screen.getByRole('button',{name:"READ TODAY'S APPLE HEALTH"}));await waitFor(()=>expect(resolve).toBeTypeOf('function'));
+  fireEvent.click(screen.getByRole('button',{name:'START SCAN'}));await waitFor(()=>expect(resolve).toBeTypeOf('function'));
   fireEvent.click(screen.getByRole('button',{name:'CANCEL MEASUREMENT'}));await act(async()=>resolve({available:true,readings}));expect(use).not.toHaveBeenCalled();expect(screen.queryByRole('button',{name:'USE THESE READINGS'})).toBeNull();unmount();
   health.latest.mockResolvedValue({available:true,readings:{...readings,hrv:{value:38,measuredAt:now-86400000}}});
   render(<NativeMorningApplePanel health={health} storage={storage} morningDate={date} onMorningReading={use}/>);
-  fireEvent.click(screen.getByRole('button',{name:"READ TODAY'S APPLE HEALTH"}));await screen.findByText(/must be accessible and dated today/);expect(screen.queryByRole('button',{name:'USE THESE READINGS'})).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'START SCAN'}));await screen.findByText(/must be accessible and dated today/);expect(screen.queryByRole('button',{name:'USE THESE READINGS'})).toBeNull();
  });
  it('restores the saved strap without making the user choose a source again',async()=>{
   const disk={[SENSOR_SOURCE_PREFERENCE_KEY]:JSON.stringify({morning:'chest-strap',workout:'apple-watch'})};
   const s=createNativeStorage({async write({values}){Object.assign(disk,values);}},disk);
   render(<NativeSensorSourceHub kind="morning" storage={s} prepareSource={vi.fn(async()=>{})} strapPanel={()=> <button>START MORNING MEASUREMENT</button>} watchPanel={()=> <div>Apple panel</div>} onMorningReading={vi.fn()} morningDate={date}/>);
-  await screen.findByRole('button',{name:'START MORNING MEASUREMENT'});expect(screen.getByText(/Default morning source: Chest strap/)).toBeTruthy();expect(screen.queryByRole('combobox')).toBeNull();
-  fireEvent.click(screen.getByRole('button',{name:'CHANGE SOURCE'}));expect(screen.getByRole('combobox')).toHaveValue('chest-strap');expect(screen.queryByText('Apple panel')).toBeNull();
+  await screen.findByRole('button',{name:'START MORNING MEASUREMENT'});expect(screen.getByRole('combobox')).toHaveValue('chest-strap');expect(screen.queryByText('Apple panel')).toBeNull();
  });
  it('remembers the previously declared chest-strap equipment as the initial default, then persists it',async()=>{
   const disk={},s=createNativeStorage({async write({values}){Object.assign(disk,values);}},disk);
   render(<NativeSensorSourceHub kind="morning" storage={s} prepareSource={vi.fn(async()=>{})} strapPanel={()=> <button>START MORNING MEASUREMENT</button>} onMorningReading={vi.fn()} initialMorningSource="chest-strap" morningDate={date}/>);
-  await screen.findByRole('button',{name:'START MORNING MEASUREMENT'});expect(JSON.parse(disk[SENSOR_SOURCE_PREFERENCE_KEY]).morning).toBe('chest-strap');expect(screen.queryByRole('combobox')).toBeNull();
+  await screen.findByRole('button',{name:'START MORNING MEASUREMENT'});expect(JSON.parse(disk[SENSOR_SOURCE_PREFERENCE_KEY]).morning).toBe('chest-strap');expect(screen.getByRole('combobox')).toHaveValue('chest-strap');
  });
 });
