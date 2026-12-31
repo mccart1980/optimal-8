@@ -1,0 +1,22 @@
+name: Public Watch pressing count replay
+on:
+  push:
+    branches: [fighter-bar-speed-public-replay]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - name: Replay actual Swift detector on MIT-licensed public pressing recordings
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --location --retry 2 --max-time 180 'https://www.kaggle.com/api/v1/datasets/download/shakthisairam123/gym-workout-imu-dataset?datasetVersionNumber=1' -o "$tmp/source.zip"
+          python3 native-proof/bar-speed/public_press_replay.py convert "$tmp/source.zip" "$tmp/motion.jsonl" "$tmp/labels.json"
+          swiftc -O ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/bar-speed/main.swift -o "$tmp/replay"
+          "$tmp/replay" --replay "$tmp/motion.jsonl" > "$tmp/predictions.jsonl"
+          python3 native-proof/bar-speed/public_press_replay.py score "$tmp/labels.json" "$tmp/predictions.jsonl" | tee "$GITHUB_STEP_SUMMARY"
