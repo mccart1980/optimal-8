@@ -65,7 +65,7 @@ jobs:
               version=5
             fi
             GITHUB_SHA="$PRODUCT_SHA" VITE_FIGHTER_BUILD_NUMBER="$version" node native-proof/sync-beta.mjs "$variant"
-            xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/fighter-identity-build-$variant" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" build > "$RUNNER_TEMP/$variant.log" 2>&1 || { tail -n 120 "$RUNNER_TEMP/$variant.log"; exit 1; }
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/fighter-identity-build-$variant" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" build > "$RUNNER_TEMP/$variant.log" 2>&1 || { grep -nE -C 5 'error:|fatal error:' "$RUNNER_TEMP/$variant.log" || true; tail -n 120 "$RUNNER_TEMP/$variant.log"; exit 1; }
             source="$RUNNER_TEMP/fighter-identity-build-$variant/Build/Products/Debug-iphonesimulator/App.app"
             app="$RUNNER_TEMP/fighter-isolation/$variant/App.app"
             mv "$source" "$app"
@@ -138,7 +138,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/identity-evidence"
           for log in beta4 personal beta; do
-            if test -f "$RUNNER_TEMP/$log.log"; then tail -n 150 "$RUNNER_TEMP/$log.log" > "$RUNNER_TEMP/identity-evidence/$log.log"; fi
+            if test -f "$RUNNER_TEMP/$log.log"; then cp "$RUNNER_TEMP/$log.log" "$RUNNER_TEMP/identity-evidence/$log.log"; fi
           done
       - uses: actions/upload-artifact@v4
         if: always()
