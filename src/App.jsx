@@ -2900,7 +2900,7 @@ function Today(props) {
           <CheckTaps compact={compact} qs={measurementQuestions(CHECK_ALL,st,q1)} answers={checkA} setAnswers={(a) => setCheckA(a)} result={compact && !checkIsDone && !ill ? "" : readNow.level} auto={q1 ? { 0: q1 } : null}
             line={ill ? ILL_LINE : (MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} notes={ill ? [ILL_TODAY, ILL_BACK] : rx.backInOff ? [BACK_IN_EASY] : null} />
           {illHint(readNow.over) && !ill ? <div data-testid="ill-hint" style={Object.assign({}, bdy, { fontSize: T3, color: C.warn, lineHeight: 1.45, marginTop: 10 })}>{illHint(readNow.over)}</div> : null}
-          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>{compact?"":"All five, then NEXT. The session's loads come off these answers."}</div> : null}
+          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>{compact?"":"Answer all five. The session's loads come off these answers."}</div> : null}
         </div>) }), { done: checkIsDone || checkLegacy, mark: () => {}, need: isToday });
   /* MAKING WEIGHT: the scales start the morning, while the plan is on —
      and from the day the limit goes in, so the line's start has its
@@ -4680,8 +4680,11 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         <SetCard hidden={fighterSettings && category!=="measure"} id="measure" title="Measuring">
         <MeasurementChoices value={measurementMode(st)} onChange={measurementMode=>upd({measurementMode})}/>
-        <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
+        {/* the strap and Watch come straight after the choice: someone who opens this page to connect one
+            should not have to scroll past the baseline, the machine units and the old fuel import to find it */}
         {import.meta.env.MODE==="native" && category==="measure" ? nativeSensorsAvailable()?<NativeSensorSettings testingExtra={<NativeDistancePanel st={st} blocked={voicePreviewBlocked}/>}/>:appleMeasurements(st)?<NativeHealthPanel/>:null : null}
+        <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
+        <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="range"} id="range" title="Range and Move">
