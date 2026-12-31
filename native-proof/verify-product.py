@@ -87,6 +87,10 @@ def verify(app: Path, variant: str, version: str, *, commit: str = None, require
         watch = watch_apps[0]
         watch_info = info(watch, watch_id, watch_label, version, None)
         require(watch_info.get("WKCompanionAppBundleIdentifier") == base, "Watch paired to wrong iPhone product")
+        # Apple lists audio under UIBackgroundModes, never WKBackgroundModes.
+        wk_modes = watch_info.get("WKBackgroundModes", [])
+        require("workout-processing" in wk_modes and set(wk_modes) <= {"workout-processing", "self-care", "mindfulness", "physical-therapy", "alarm", "underwater-depth"}, "Invalid Watch workout background mode")
+        require("audio" in watch_info.get("UIBackgroundModes", []), "Watch audio mode missing from UIBackgroundModes")
         extensions = list((watch / "PlugIns").glob("*.appex"))
         require(len(extensions) <= 1, "Unexpected extra Watch extension")
         if signed:
