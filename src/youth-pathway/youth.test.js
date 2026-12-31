@@ -8,6 +8,7 @@ import { LEARN, LEARN_AT_ONCE, teachingNow, learnState, needsAdult } from './lea
 import { todayFor, weekReview, DAY_QUESTIONS } from './youth-day.js';
 import { okDay, readYouth, makePlan, savedYouth, logPractice, emptyYouth, keptAnswers } from './youth-store.js';
 import { MOVES as FIGURES } from '../moves.js';
+import { onlyExplains, RULE_WORDS } from './youth-notes.js';
 
 /* Every athlete here is made up. START is a Monday. */
 const START = '2027-01-04', TODAY = '2026-12-30';
@@ -129,4 +130,31 @@ describe('today', () => {
   it('tired: the hard work and anything quick comes off, and it is never made harder', () => { const r = todayFor(hard, { ...ok, tired: 'yes' }); expect((r.session?.blocks || []).some((b) => ['hard', 'quick'].includes(b.kind) || b.fast)).toBe(false); sessions(p).forEach((s) => { const e = todayFor(s, { ...ok, harder: 'yes' }).session; if (e) expect(e.blocks.length).toBeLessThanOrEqual(s.blocks.length); }); });
   it('no adult there: no weights, no practice that needs one', () => { const r = todayFor(wed, { ...ok, adult: 'no' }); (r.session?.blocks || []).forEach((b) => expect([!!b.loaded, !!b.adult]).toEqual([false, false])); });
   it('a week with pain, or two warning signs, is done again', () => { const w = p.weeks[0], log = (e, pain = false) => Object.fromEntries(w.sessions.map((s) => [s.id, { done: true, effort: e, pain }])); expect(weekReview(w, log(4)).repeat).toBe(false); expect(weekReview(w, log(4, true)).repeat).toBe(true); expect(weekReview(w, log(9)).repeat).toBe(true); expect(weekReview(w, {}).repeat).toBe(true); });
+});
+
+describe('the plan screen before it is agreed: rules in full, explanations one tap away', () => {
+  it('no note that is folded away holds a limit or an instruction, across a made-up crowd', () => {
+    const seen = new Set();
+    crowd(20261231, 600, (a) => { for (const coach of ['yes', 'no']) createYouthPlan({ ...a, coach }, START).notes.forEach((n) => seen.add(n)); });
+    [{}, { run: { known: false } }, { kit: GYM }, { extra: { tue: 20 } }, { moves: { squat: 'learning', pushup: 'learning' } }, { combat: { mon: ['hard', 90], wed: ['hard', 90], fri: ['hard', 90] } }].forEach((o) => make(o).notes.forEach((n) => seen.add(n)));
+    const folded = [...seen].filter(onlyExplains), shown = [...seen].filter((n) => !onlyExplains(n));
+    expect(folded.length).toBeGreaterThan(3); expect(shown.length).toBeGreaterThan(5);
+    folded.forEach((n) => expect(RULE_WORDS.test(n), n).toBe(false));
+    /* the ones every plan carries are always rules */
+    expect(shown.some((n) => /^After week 12, take one to two weeks off/.test(n))).toBe(true);
+    expect(shown.some((n) => /^Eat enough to train\./.test(n))).toBe(true);
+  });
+  it('the rules that protect the athlete are never treated as explanations', () => {
+    ['With no coach to see your whole week, this plan stays gentler: one hard session a week at most, and weights only on a day a qualified adult is there. A PE teacher or a gym instructor counts.',
+      'No weights are used, because no day has a qualified adult there to watch. Add one and the plan can include the lifts you’ve said yes to.',
+      'The runs in this plan take the place of the runs you do now. Don’t do both.',
+      'You run more than 40 km a week. This plan holds you at or under 40 alongside your sport. Speak to a running coach before going back above it.',
+      'A day you weren’t sure about is treated as a hard one. Tell the app when you know.',
+      'You have a barbell. This plan never uses it. If your coach wants to teach you a barbell lift, that’s theirs to do in person.',
+      'After week 12, take one to two weeks off extra training before starting another block.',
+      'Eat enough to train. This plan has no weight or calorie targets, and never will. Anything about making a weight is for a coach, a parent and a doctor together.',
+      'A note nobody has classified yet.'].forEach((n) => expect(onlyExplains(n), n).toBe(false));
+    ['One strength session a week, because of the days and times you gave. Twenty free minutes on another day that isn’t before or after it would make it two, which works better.',
+      'No paces yet. After a few weeks, add one comfortable run and the plan will work out paces and distances from it.', 'Next to learn: small jumps and soft landings. Two at a time works best.'].forEach((n) => expect(onlyExplains(n), n).toBe(true));
+  });
 });
