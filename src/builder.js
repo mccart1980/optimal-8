@@ -683,7 +683,7 @@ export function headOpenOn(season, head, isoDay) {
     .map((r) => r.camp.fight).sort().pop();
   if (!f) return null;
   const a = (head || {})[f];
-  return !a ? { fight: f, state: "ask" } : a.a === "yes" && !a.cleared ? { fight: f, state: "yes" } : null;
+  return !a || a.a === "ask" ? { fight: f, state: "ask" } : a.a === "yes" && !a.cleared ? { fight: f, state: "yes" } : null;
 }
 export const rowForDay = (season, isoDay) => { const r = rowOn(season, isoDay); return r && r.under && isoDay < r.made ? r.under : r; };
 export const rowByKey = (season, mac, kw) => season.rows.find((r) => r.mac === mac && r.kw === kw)

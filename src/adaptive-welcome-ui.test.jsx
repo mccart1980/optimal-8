@@ -1,3 +1,4 @@
+import {answerAge} from './test-age.js';
 import React from 'react';
 import {it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,cleanup,within,waitFor} from '@testing-library/react';
@@ -11,7 +12,7 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  vi.stubEnv('MODE','native');vi.stubEnv('DEV',true);vi.stubEnv('VITE_FIGHTER_ADAPTIVE_CANDIDATE','true');
  vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(2026,11,28,12));
  let disk={};const boot=()=>{window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);render(<App/>);};
- boot();const welcome=await screen.findByTestId('welcome'),w=within(welcome);
+ boot();await answerAge(31);const welcome=await screen.findByTestId('welcome'),w=within(welcome);
  fireEvent.click(w.getByRole('button',{name:'GET STARTED'}));
  fireEvent.change(w.getByLabelText('Age (years)'),{target:{value:'31'}});fireEvent.click(w.getByRole('button',{name:'Boxing'}));fireEvent.click(w.getByRole('button',{name:'New to this training'}));fireEvent.click(w.getByRole('button',{name:'CONTINUE'}));
  expect(w.queryByRole('button',{name:/12 weeks, then round again/})).toBeNull();
@@ -26,11 +27,11 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  fireEvent.change(setup.getByLabelText('Main training priority'),{target:{value:'power'}});
  fireEvent.click(setup.getByRole('button',{name:'DUMBBELLS + ADJUSTABLE BENCH'}));fireEvent.click(setup.getByRole('button',{name:'CONTINUE'}));
  expect(setup.getByRole('button',{name:'PREVIEW MY PLAN'})).toBeDisabled();
- fireEvent.click(setup.getByRole('button',{name:'CHOOSE MY COMBAT DAYS'}));fireEvent.change(setup.getByLabelText('Tuesday'),{target:{value:'hard'}});
+ fireEvent.click(setup.getByRole('button',{name:'CHOOSE MY SPORT DAYS'}));fireEvent.change(setup.getByLabelText('Tuesday'),{target:{value:'hard'}});
  fireEvent.click(setup.getByRole('button',{name:'PREVIEW MY PLAN'}));
  let preview=within(await setup.findByRole('region',{name:'Your training preview'}));
  expect(preview.getByText(/2 gym days · Explosive power/)).toBeTruthy();
- expect(preview.getByText(/Tue,? 29 Dec · Combat only/)).toBeTruthy();
+ expect(preview.getByText(/Tue,? 29 Dec · Sport only/)).toBeTruthy();
  expect(preview.getByText(/No dedicated explosive power blocks are prescribed/)).toBeTruthy();
  completeHealth();fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));
  expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();

@@ -1,4 +1,5 @@
 import {validateAdaptiveBackup} from './adaptive-backup-schema.js';
+import {readYouth} from './youth-pathway/youth-store.js';
 /* A Fighter export is a complete snapshot, not arbitrary JSON. The reset
    action is deliberately separate; historic exports may omit newer fields. */
 const obj=x=>x!=null&&typeof x==="object"&&!Array.isArray(x);
@@ -20,6 +21,7 @@ export function parseFighterBackup(text){
   for(const v of Object.values(d.log||{}))if(!obj(v)||("sets" in v&&(!Array.isArray(v.sets)||v.sets.some(t=>t!=null&&!obj(t)))))throw Error("Invalid log entry");
   for(const v of Object.values(d.done||{}))if(!Array.isArray(v))throw Error("Invalid completed records");
   if('adaptiveLedger' in d)validateAdaptiveBackup(d.adaptiveLedger);
+  if(d.youth!=null)readYouth(JSON.stringify(d.youth));
   if("fweek" in d&&(!Number.isFinite(Number(d.fweek))||Number(d.fweek)<1))throw Error("Invalid week");
   return d;
 }
