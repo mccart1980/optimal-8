@@ -1,5 +1,70 @@
 import Foundation
 
+// Offline replay for independent, documented motion comparisons. The detector
+// has no expected count input; labels must be scored separately. No upload,
+// HealthKit, or training record. The export is deliberately not committed.
+struct BlindReplayInput: Codable {
+    let caseId: String
+    let lift: FighterLift
+    let samples: [[Double]] // seconds, up m/s2, rad/s, gravity x/y/z
+}
+struct BlindReplayOutput: Codable {
+    let caseId: String
+    let lift: FighterLift
+    let inputSamples: Int
+    let resampledSamples: Int
+    let reportedGaps: Int
+    let legacy: [FighterRep]
+    let experimental: [FighterExperimentalCandidate]
+}
+func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
+    func invalid(_ reason: String) -> NSError {
+        NSError(domain: "FighterBlindReplay", code: 1, userInfo: [NSLocalizedDescriptionKey: reason])
+    }
+    guard !input.caseId.isEmpty, input.caseId.count <= 200,
+          [.bench, .squat, .trapBar].contains(input.lift),
+          input.samples.count >= 2, input.samples.count <= 60_000 else {
+        throw invalid("Invalid replay identity, lift, or sample count")
+    }
+    let c = FighterRepCounter(lift: input.lift)
+    var last: Double? = nil
+    for row in input.samples {
+        guard row.count == 6, row.allSatisfy(\.isFinite),
+              row[0] >= 0, row[0] <= 10_000_000, abs(row[1]) <= 200, row[2] >= 0, row[2] <= 100 else { throw invalid("Invalid motion sample") }
+        if let last, row[0] <= last { throw invalid("Non-increasing sample clock") }
+        let norm = sqrt(row[3]*row[3] + row[4]*row[4] + row[5]*row[5])
+        guard norm >= 0.9, norm <= 1.1, row[0] - input.samples[0][0] <= 600 else { throw invalid("Invalid gravity or duration") }
+        c.feed(t: row[0], acceleration: row[1], rotation: row[2], gravity: .init(x: row[3]/norm, y: row[4]/norm, z: row[5]/norm))
+        last = row[0]
+    }
+    let experimental = c.lost == 0 ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
+    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, legacy: c.reps, experimental: experimental)
+}
+if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--replay" {
+    do {
+        let file = URL(fileURLWithPath: CommandLine.arguments[2])
+        let handle = try FileHandle(forReadingFrom: file)
+        defer { try? handle.close() }
+        // Bounded JSONL input, one case per line, predictions written to stdout.
+        let bytes = try handle.read(upToCount: 100_000_001) ?? Data()
+        guard bytes.count <= 100_000_000, let contents = String(data: bytes, encoding: .utf8) else { throw NSError(domain:"FighterBlindReplay",code:2) }
+        let enc = JSONEncoder(), dec = JSONDecoder()
+        enc.outputFormatting = [.sortedKeys]
+        var ids = Set<String>()
+        for line in contents.split(whereSeparator: \.isNewline) {
+            let input = try dec.decode(BlindReplayInput.self, from: Data(line.utf8))
+            guard ids.insert(input.caseId).inserted else { throw NSError(domain:"FighterBlindReplay",code:3) }
+            let result = try blindReplay(input)
+            print(String(decoding: try enc.encode(result), as: UTF8.self))
+        }
+        guard !ids.isEmpty else { throw NSError(domain:"FighterBlindReplay",code:4) }
+        exit(0)
+    } catch {
+        FileHandle.standardError.write(Data("Replay failed: \(error)\n".utf8))
+        exit(2)
+    }
+}
+
 // Made-up sets with the true speed of every rep known. They test the sums, not a real wrist: only a real Watch and a real bar
 // can show how close a wrist reading comes. Run: bar-speed-proof native-proof/bar-speed/sets.json
 func check(_ ok: @autoclosure () -> Bool, _ name: String) { if !ok() { fatalError("FAILED: \(name)") } }
@@ -137,3 +202,22 @@ check(decoded == experimental && decoded.dictionary["motionEvidence"] != nil && 
 print("Filtered replay synthetic confirmation and control checks passed; real bar speed still unvalidated.")
 var excessive=experimental;excessive.reps=Array(repeating:reps[0],count:40);excessive.filteredCandidates=Array(repeating:.init(filtered:reps[0],refined:reps[0]),count:40)
 let payload=try! JSONEncoder().encode(standalonePacket(4,excessive));check(payload.count<16_384,"bounded experimental packet fits transport limit")
+
+
+// Exact replay uses the same detector, but no expected counts or speed labels.
+// Equivalent samples must yield the same legacy/experimental result in the native proof.
+let blindSamples = squat.a.indices.map { i -> [Double] in
+    let t = Double(squat.tilt[i]) * .pi / 180
+    return [500 + Double(i)/100, Double(squat.a[i])/100, Double(squat.r[i])/100, sin(t), -cos(t), 0]
+}
+let replayed = try! blindReplay(.init(caseId: "synthetic-squat", lift:.squat, samples:blindSamples))
+let exactReplay = run(squat)
+check(replayed.inputSamples == blindSamples.count && replayed.legacy == exactReplay.reps, "blind replay agrees with native counter")
+check(replayed.experimental == FighterFilteredMotion.candidates(acceleration:exactReplay.a,rotation:exactReplay.rot,gravity:exactReplay.g,lift:.squat), "blind replay agrees with native full-set detector")
+let missing = try! blindReplay(.init(caseId: "synthetic-gap", lift:.squat, samples:blindSamples.enumerated().filter{!(1200..<1400).contains($0.offset)}.map(\.element)))
+check(missing.reportedGaps > 0 && missing.experimental.isEmpty,"replay flags gaps and withholds experimental estimates")
+do {
+    _ = try blindReplay(.init(caseId: "bad-clock", lift:.squat, samples:[blindSamples[0], blindSamples[0]]))
+    fatalError("Non-increasing clock accepted")
+} catch {}
+print("Blind offline replay matches exact native detector, reports gaps, never takes ground-truth counts.")
