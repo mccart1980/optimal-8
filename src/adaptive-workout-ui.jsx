@@ -68,7 +68,15 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
  const [step,setStep]=useState(saved??''),[fixedLoad,setFixedLoad]=useState(false);
  useEffect(()=>{setStep(saved??'');},[saved,key]);
  const previous=adaptivePreviousContext(ledger,block.id,date);
- const {suggestion,benchmarkDate,context}=adaptiveProgressionAdvice(ledger,block.id,date,block,{readiness,increment:step===''?null:Number(step),fixedLoad});
+ const {suggestion,benchmarkDate,context,guide}=adaptiveProgressionAdvice(ledger,block.id,date,block,{readiness,increment:step===''?null:Number(step),fixedLoad});
+ // Cycle 10 guides: a plain repeat after rest, a ceiling for a recovery week, or how to find a first weight. Never progression.
+ const guideShort=guide&&({'return-repeat':`${guide.kg} kg again, up to ${guide.targetReps} reps`,'recovery-load':`recovery week, no more than ${guide.kg} kg, up to ${guide.targetReps} reps`,
+  calibrate:`find your weight: ${guide.reps?.[0]} to ${guide.reps?.[1]} reps with ${guide.reserve?.[0]} to ${guide.reserve?.[1]} left`})[guide.kind];
+ const guideText=guide&&({
+  'return-repeat':`Since your last full session of this lift you have only had rest: a missed session or your planned lighter week. Repeat that session from ${guide.benchmarkDate?dayOf(guide.benchmarkDate):'last time'}: ${guide.kg} kg for up to ${guide.targetReps} controlled reps per set. Warm up first. Use less weight or stop if today’s reserve or form is not there. Do not increase today.`,
+  'recovery-load':`This is a planned recovery week. Keep it clearly lighter than your last full session (${guide.benchmarkKg} kg${guide.benchmarkDate?' on '+dayOf(guide.benchmarkDate):''}): no more than ${guide.kg} kg, for up to ${guide.targetReps} reps per set, with ${block.effort?.min} to ${block.effort?.max} reps left. Do not add weight, sets or reps this week. This lighter week does not change your normal weight.`,
+  calibrate:guide.reps&&guide.reserve?`Warm up, then start with a weight you are sure you could lift ${guide.reps[1]+guide.reserve[1]+4} times or more. Do ${guide.reps[0]} reps. If you could have done more than ${guide.reserve[1]} extra, add one small step for the next set. Stop adding once a set leaves ${guide.reserve[0]} to ${guide.reserve[1]} in hand. Log the weight, the reps and the reps you had left: next time the app builds from them.`:null
+ })[guide.kind];
  const contextText={
   'first-bodyweight':'No comparable set recorded yet. Start with comfortable controlled bodyweight reps, stop before technique changes and record what you actually complete.',
   'first-record':'Start with a light weight you can control. Warm up, then increase only in small steps until you can complete the planned reps and still have the requested reps left. Record the working weight, reps and effort.',
@@ -88,7 +96,7 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
   'unconfirmed-sets':'Your previous sets did not establish a reliable working weight. Start light, keep the requested reps in hand and log your actual weight, reps and effort. Do not force an increase.'
  }[context];
  const why={minHeight:44,padding:'11px 0',cursor:'pointer',color:C.accent,fontSize:FS.meta};
- if(!previous)return !readOnly&&contextText?<div aria-label="Starting load guidance"><p style={{color:C.chalk}}><strong>{startShort[context]||'Start light and find today’s weight.'}</strong></p><details><summary style={why}>How to find your weight</summary><p>{contextText}</p></details></div>:null;
+ if(!previous)return !readOnly&&(contextText||guideText)?<div aria-label="Starting load guidance"><p style={{color:C.chalk}}><strong data-testid={guideShort?'load-guide':undefined}>{guideShort?'First time. '+guideShort[0].toUpperCase()+guideShort.slice(1)+'.':startShort[context]||'Start light and find today’s weight.'}</strong></p><details><summary style={why}>How to find your weight</summary><p>{guideText||contextText}</p></details></div>:null;
  const microStep=suggestion?.kg>0?Math.floor(suggestion.kg*5+1e-8)/100:0;
  const microAdvice=microStep>=0.01?` If the equipment safely allows it, confirm a change of ${microStep} kg or less (5% of this logged load, rounded down). Otherwise keep this load and review with a coach.`:' Otherwise keep this load and review a suitable alternative with a coach.';
  const description=suggestion&&({
@@ -119,10 +127,11 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
  const askStep=suggestion&&!readOnly&&!fixedLoad&&['confirm-step','increase','trial-increase','bridge-reps','bridge-tempo','bridge-control','repeat-top','review-step','reduce','review-easier'].includes(suggestion.kind)&&block.effort?.method==='rir'&&!block.unloaded&&previous.sets.every(s=>s.weight>0);
  return <div aria-label="Previous exercise record" style={{background:C.raise,padding:'10px 12px 0',borderRadius:RAD.s}}>
   <p>Last time · {dayOf(previous.date)} · {setsLine(previous.sets)}</p>
-  {!readOnly&&(suggestion||contextText)?<p style={{color:C.chalk,marginTop:4}}><strong>{suggestion?'Today: '+todayShort(suggestion):startShort[context]||'Start light and find today’s weight.'}</strong></p>:null}
+  {!readOnly&&(suggestion||contextText||guideText)?<p style={{color:C.chalk,marginTop:4}}><strong data-testid={!suggestion&&guideShort?'load-guide':undefined}>{suggestion?'Today: '+todayShort(suggestion):guideShort?'Today: '+guideShort:startShort[context]||'Start light and find today’s weight.'}</strong></p>:null}
   <details open={suggestion?.kind==='confirm-step'&&saved===undefined&&!readOnly||undefined}><summary style={why}>{readOnly?'The record':'Why, and change it'}</summary><div style={{display:'grid',gap:SP.x2,paddingBottom:12}}>
    {description&&!readOnly?<>{benchmarkDate&&benchmarkDate!==previous.date?<p>Based on your matching ready-day record from {dayOf(benchmarkDate)}, not the latest logged session.</p>:null}<p>{description}</p></>:null}
-   {!description&&contextText&&!readOnly?<p>{contextText}</p>:null}
+   {!description&&guideText&&!readOnly?<p>{guideText}</p>:null}
+   {!description&&!guideText&&contextText&&!readOnly?<p>{contextText}</p>:null}
    {previous.variant&&previous.variant!==(block.variant??null)?<p>Previous variation: {previous.variant}. Historical record only; do not transfer that weight.</p>:null}
    <p>{previous.status} · {previous.dose} dose</p>{previous.sets.map(s=><p key={s.index}>Set {s.index+1}: {s.weight==null?'':s.weight+' kg · '}{s.reps!=null?s.reps+' reps':s.seconds!=null?s.seconds+'s':s.distanceM+'m'}</p>)}
    {!readOnly&&(fixedLoad||suggestion?.kg>0||suggestion?.kind==='review-easier')&&block.loadingIntent!=='primary-strength'&&block.effort?.method==='rir'&&!block.unloaded&&['strength','accessory'].includes(block.kind)&&(fixedLoad||previous.sets.every(s=>Number.isFinite(s.weight)&&s.weight>0))?<label style={{display:'flex',gap:8,minHeight:44,alignItems:'center'}}><input type="checkbox" aria-label={exerciseTitle(block)+": only this weight is available today"} checked={fixedLoad} onChange={e=>setFixedLoad(e.target.checked)}/>I only have this weight today</label>:null}

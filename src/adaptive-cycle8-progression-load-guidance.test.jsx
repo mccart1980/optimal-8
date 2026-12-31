@@ -11,8 +11,13 @@ const record=(l,date,benchKg=50,weightedId='bench')=>{let out=beginAdaptiveSessi
 const mount=async(l,today)=>{const started=beginAdaptiveSession(l,today,{today,readiness:'G',cleared:true}),s=adaptiveDay(started,today).session;render(<AdaptiveWorkoutPanel ledger={started} session={s} athleteGate={{cleared:true,level:'G'}} today={today} onChange={vi.fn(async()=>{})} onClose={()=>{}}/>);fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));await screen.findByText(/0 of \d+ exercises logged/);return started;};
 const everyCard=read=>[...document.querySelectorAll('article[data-exercise] h4')].map(h=>h.textContent).map(t=>read(openExerciseCard(t)));
 const previousOf=(title)=>openExerciseCard(title).querySelector('[aria-label="Previous exercise record"]');
-it('first-ever workout provides a practical nonnumeric ramp cue; no invented starting kg',async()=>{
- await mount(fresh(),start);const cards=everyCard(a=>a.textContent);expect(cards.some(x=>/Start light and build up in small steps/.test(x)&&/Warm up, then increase only in small steps/.test(x))).toBe(true);expect(cards.some(x=>/Suggested starting load:/.test(x))).toBe(false);
+it('first-ever workout gives a guided way to find the weight, with today\u2019s reps and reserve in it; no invented starting kg',async()=>{
+ await mount(fresh(),start);const cards=everyCard(a=>a.textContent);
+ // Cycle 10: the first time a loaded lift is done, the cue carries the day's reps and reserve and a way to find the weight
+ expect(cards.some(x=>/First time\. Find your weight: \d+ to \d+ reps with \d+ to \d+ left\./.test(x)&&/Warm up, then start with a weight you are sure you could lift \d+ times or more\. Do \d+ reps\./.test(x))).toBe(true);
+ expect(cards.some(x=>/Suggested starting load:/.test(x))).toBe(false);
+ // and never a weight: the guide line names no kilos
+ const guides=everyCard(a=>[...a.querySelectorAll('[data-testid="load-guide"]')].map(x=>x.textContent)).flat();expect(guides.length).toBeGreaterThan(0);expect(guides.some(x=>/\bkg\b/.test(x))).toBe(false);
 });
 it('one missed bench day shows a matching repeat cue, not a load or rep increase',async()=>{
  let l=fresh(),dates=l.plans[0].weeks.slice(0,2).flatMap(w=>w.sessions).filter(s=>s.blocks.some(b=>b.id==='bench')).map(s=>s.date);l=record(l,dates[0]);

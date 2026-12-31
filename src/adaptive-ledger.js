@@ -256,6 +256,82 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
  }
  return {suggestion,reason:suggestion?null:'unconfirmed-sets',benchmarkDate:last.date};
 }
+// CYCLE 10. A GUIDE IS A REPEAT, A CEILING OR A METHOD. IT IS NEVER PROGRESSION.
+// Where the rules above give no number, the athlete was left to find the weight alone. Four plain guides fill part of
+// that gap. None of them replaces a rule above, and none can ask for more than the athlete has already done.
+//   return-repeat  nothing happened since the last clean, complete session of today's exact prescription except rest:
+//                  recovery-week sessions that were missed or done clean, and at most one missed normal-week session.
+//                  The rules above each look for one exact pattern and stay silent on the others (a missed session of
+//                  the lift's other prescription, a missed recovery week). That session may be repeated: same weight,
+//                  no more reps. Never after eased or shortened work.
+//   return-load    MEASURE-ONLY, never given by the app. A normal session after eased or shortened work, or more than
+//                  one missed normal-week session: a ceiling a twentieth under that same clean session. Measured in
+//                  Cycle 10: it adds numbers but costs progress, so it is off until there is a quick way back up.
+//   recovery-load  the lift in a planned recovery week. A ceiling a tenth under the last clean, complete session of
+//                  this lift, and only when that session's reps already reach the recovery week's range. The recovery
+//                  week's own sets and reserve stand.
+//   calibrate      the first time a loaded lift is done. No weight at all: today's reps and reserve, and a way to find it.
+// Never on an amber, red or held day. Never across pain, illness, a red or held day, or a return after a break. Never
+// after an unfinished or failed set of this lift. Never from another lift, variation, plan or phase. Never from a
+// record more than 14 days old. After eased or unfinished work, and in a recovery week, the last heavy weight is never
+// handed back unchanged: the ceiling is always below it.
+export const GUIDE_RECOVERY_SHARE=0.9,GUIDE_RETURN_SHARE=0.95,GUIDE_MIN_KG=5;
+const under=(kg,share)=>Math.floor(kg*share*2+1e-9)/2;   // rounded DOWN to the half kilo
+function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measureReturnCeiling=false}={},reason=null){
+ if(readiness!=='G'||targetBlock?.id!==exerciseId||learningOn(ledger,exerciseId,targetDate))return null;
+ const before=oldLoad(ledger,exerciseId),day=adaptiveDay(ledger,targetDate),selected=day.session,target=selected?.blocks.find(b=>b.id===exerciseId);
+ const recovery=selected?.phase==='recovery';
+ // a normal week's lift is on double progression; the same lift in a planned recovery week is on hold
+ if(!target||target.unloaded||!['strength','accessory'].includes(target.kind)||target.progression!==(recovery?'hold':'double-progression')||target.effort?.method!=='rir'||!Array.isArray(target.reps))return null;
+ const signature=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.unloaded??false,b.loadingIntent??null,b.progression,b.coarseBridge??false,b.fixedDumbbellBridge??false]);
+ const identity=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.unilateral??false,b.unloaded??false]);
+ if(signature(target)!==signature(targetBlock))return null;   // only for the planned dose, never an eased version of it
+ const current=ledger.sessions[selected.id];
+ if(current&&(current.status==='stopped'||current.readiness!=='G'||current.dose.actualDose!=='normal'))return null;
+ if(current&&Object.values(current.sets||{}).some(x=>x.exerciseId===exerciseId&&(!x.completed||x.reps<target.reps[0]||!Number.isFinite(x.rir)||x.rir<target.effort.min)))return null;
+ const calibrate={kind:'calibrate',reps:[...target.reps],reserve:[target.effort.min,target.effort.max]};
+ const records=Object.values(ledger.sessions).filter(r=>r.date<targetDate&&!before(r.date));
+ if(!records.some(r=>r.dose.blocks.some(b=>b.id===exerciseId)||r.practice&&Object.hasOwn(r.practice,exerciseId)))return reason==='first-record'||recovery?calibrate:null;
+ if(reason==='first-record'&&!recovery)return calibrate;
+ if(!recovery&&!['missing-log','reduced-or-incomplete','planned-recovery','different-dose','unsuccessful-different-dose'].includes(reason))return null;
+ const samePlan=r=>r?.plan?.id===day.plan?.id&&r.plan.version===day.plan.version&&r.plan.effective===day.plan.effective&&JSON.stringify(r.plan.coachSource??null)===JSON.stringify(day.plan.coachSource??null);
+ const barrier=r=>r.readiness==='R'||r.readiness==='ill'||r.dose.actualDose==='hold'||!!r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason);
+ const byDate=new Map(Object.values(ledger.sessions).filter(r=>r.date<targetDate).map(r=>[r.date,r]));
+ let gaps=0,eased=0,missedNormal=0;
+ for(let offset=1;offset<=14;offset++){
+  const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);if(before(date))return null;
+  const r=byDate.get(date)??null;let past=null;try{past=adaptiveDay(ledger,date);}catch{past=null;}
+  if(r&&barrier(r))return null;
+  const pb=past?.session?.blocks.find(b=>b.id===exerciseId),rb=r?.dose.blocks.find(b=>b.id===exerciseId);
+  if(!pb&&!rb)continue;
+  if(!r){gaps++;if(past.session.phase!=='recovery')missedNormal++;continue;}   // due and not logged: a missed recovery-week session is rest, a missed normal one is counted
+  if(!rb){gaps++;eased++;continue;}                // logged on an eased day that dropped the lift
+  if(identity(rb)!==identity(target))return null;  // another variation: nothing carries over
+  const rows=Object.values(r.sets||{}).filter(x=>x.exerciseId===exerciseId).sort((x,y)=>x.index-y.index);
+  // one set of this lift left unfinished, short of its reps or its reserve, or logged without a weight or an effort: no number
+  if(!Array.isArray(rb.reps)||rb.effort?.method!=='rir'||rows.some(x=>!x.completed||!Number.isInteger(x.reps)||x.reps<rb.reps[0]||!Number.isFinite(x.weight)||x.weight<=0||!Number.isFinite(x.rir)||x.rir<rb.effort.min))return null;
+  if(r.readiness!=='G'||r.dose.actualDose!=='normal'||r.status!=='completed'){gaps++;eased++;continue;}   // an eased day, or one cut short for time or tiredness
+  if(r.dose.phase==='recovery'){gaps++;continue;}  // clean recovery-week work is the plan's own rest: never the benchmark, and not eased work
+  // a clean, complete, normal session of this lift, in this plan
+  if(!samePlan(r)||rows.length!==rb.sets||rows.some((x,i)=>x.index!==i||x.weight!==rows[0].weight))return null;
+  const done=Math.min(...rows.map(x=>x.reps)),was=rows[0].weight;
+  if(was<GUIDE_MIN_KG)return null;
+  if(recovery){
+   if(done<target.reps[0])continue;                // its reps do not reach the recovery range: a heavy low-rep weight is never stretched to more reps. Look further back.
+   const kg=under(was,GUIDE_RECOVERY_SHARE);
+   return kg>0&&kg<was?{kind:'recovery-load',kg,targetReps:Math.min(target.reps[1],done),benchmarkDate:r.date,benchmarkKg:was}:null;
+  }
+  if(signature(rb)!==signature(target))continue;   // the same lift at another prescription, done clean: its weight is not borrowed
+  // The prescription is the same in every part, so a new phase name on it changes nothing (the repeat across a clean
+  // recovery week above allows the same). The session's role must match where the lift carries one.
+  if(target.loadingIntent&&r.dose.kind!==selected.kind||!gaps)return null;
+  if(!eased&&missedNormal<=1)return {kind:'return-repeat',kg:was,targetReps:Math.min(target.reps[1],done),benchmarkDate:r.date,benchmarkKg:was,gaps};
+  if(!measureReturnCeiling)return null;
+  const kg=under(was,GUIDE_RETURN_SHARE);
+  return kg>0&&kg<was?{kind:'return-load',kg,targetReps:Math.min(target.reps[1],done),benchmarkDate:r.date,benchmarkKg:was,gaps}:null;
+ }
+ return null;
+}
 // Numeric progression API retains its fail-closed contract, including
 // null on first/recovery/reduced/unconfirmed histories. No historical load
 // is guessed. The workout UI can give explicit context-only advice below.
@@ -267,7 +343,10 @@ export function adaptiveProgressionAdvice(ledger,exerciseId,targetDate,targetBlo
  if(result.suggestion)return {suggestion:result.suggestion,benchmarkDate:result.benchmarkDate,context:null};
  // No context-only load escalation and no recommendation on hold/power/
  // reduced days. First-time setup is distinct from historical advice.
- return {suggestion:null,benchmarkDate:null,context:targetBlock?.unloaded&&result.reason==='first-record'?'first-bodyweight':result.reason};
+ const context=targetBlock?.unloaded&&result.reason==='first-record'?'first-bodyweight':result.reason;
+ // A guide rides beside the context and is never a suggestion: adaptiveProgression above still answers null.
+ let guide=null;try{guide=loadGuide(ledger,exerciseId,targetDate,targetBlock,options,result.reason);}catch{guide=null;}
+ return {suggestion:null,benchmarkDate:null,context,...(guide?{guide}:{})};
 }
 
 // Show the last actual record separately from progression. Partial and
