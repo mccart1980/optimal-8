@@ -142,6 +142,6 @@ export function focusOverview(plan,delivery=focusDelivery(plan)){
  else if(missing.length)summary='Some weeks lack '+missing.join(', ')+' work; this is a limited training foundation.';
  else if(delivery.kind==='balanced'&&(noPower||noEngine))summary='Some weeks lack '+(noPower&&noEngine?'power and conditioning':noPower?'power':'conditioning')+'.';
  else if(delivery.limited)summary='Your time, equipment or combat workload limits the selected training priority.';
- else summary='Your priority is built into every week.';
+ else summary='Your chosen priority has scheduled work.';
  return summary+' '+recommendation;
 }
