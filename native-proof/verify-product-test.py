@@ -22,7 +22,7 @@ def make_fixture(root, variant, version):
         (b/"Info.plist").write_bytes(plistlib.dumps(d))
     write(app,base,label)
     write(widget,base+".TimerWidget",widget_label)
-    write(watch,base+".watchkitapp",watch_label,{"WKCompanionAppBundleIdentifier":base})
+    write(watch,base+".watchkitapp",watch_label,{"WKCompanionAppBundleIdentifier":base,"WKBackgroundModes":["workout-processing"],"UIBackgroundModes":["audio"]})
     (app/"public").mkdir()
     (app/"public/index.html").touch()
     (app/"PrivacyInfo.xcprivacy").touch()
@@ -47,6 +47,16 @@ class TestProducts(unittest.TestCase):
             data["WKCompanionAppBundleIdentifier"]="com.optimalfighter.training"
             info.write_bytes(plistlib.dumps(data))
             with self.assertRaises(ValueError): v.verify(app,"beta","1",require_watch=True)
+    def test_watch_background_modes(self):
+        for variant in ("personal","beta"):
+            for key,bad in [("WKBackgroundModes",["workout-processing","audio"]), ("UIBackgroundModes",[])]:
+                with self.subTest(variant=variant,key=key), TemporaryDirectory() as t:
+                    app=make_fixture(Path(t),variant,"5")
+                    info=app/"Watch/FighterWatch.app/Info.plist"
+                    data=plistlib.loads(info.read_bytes())
+                    data[key]=bad
+                    info.write_bytes(plistlib.dumps(data))
+                    with self.assertRaisesRegex(ValueError,"Watch.*mode"): v.verify(app,variant,"5",require_watch=True)
     def test_disallow_stale_web(self):
         with TemporaryDirectory() as t:
             app=make_fixture(Path(t),"personal","5")
