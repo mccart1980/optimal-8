@@ -22,6 +22,9 @@ struct BlindReplayOutput: Codable {
     let experimentalWithheld: Bool
     let legacy: [FighterRep]
     let experimental: [FighterExperimentalCandidate]
+    // Research-only full-stream estimate: independent of legacy stillness anchor.
+    let continuousReplayWithheld: Bool
+    let continuousReplay: [FighterExperimentalCandidate]
 }
 func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
     func invalid(_ reason: String) -> NSError {
@@ -50,7 +53,12 @@ func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
         last = row[0]
     }
     let experimental = c.lost == 0 ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
-    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental)
+    // Full-stream filter has no stillness-anchor dependency. Require near-contiguous
+    // source samples and the complete time-grid; never bridge transport holes.
+    let expectedSamples = Int(round((input.samples.last![0] - input.samples[0][0])*100))+1
+    let continuousWithheld = timestampGaps > 0 || maxInputIntervalS > 0.04 || abs(c.a.count-expectedSamples)>1
+    let continuous = continuousWithheld ? [] : FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift)
+    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental, continuousReplayWithheld: continuousWithheld, continuousReplay: continuous)
 }
 if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--replay" {
     do {
@@ -226,6 +234,8 @@ let exactReplay = run(squat)
 check(replayed.inputSamples == blindSamples.count && replayed.legacy == exactReplay.reps, "blind replay agrees with native counter")
 check(replayed.experimental == FighterFilteredMotion.candidates(acceleration:exactReplay.a,rotation:exactReplay.rot,gravity:exactReplay.g,lift:.squat), "blind replay agrees with native full-set detector")
 let missing = try! blindReplay(.init(caseId: "synthetic-gap", lift:.squat, samples:blindSamples.enumerated().filter{!(1200..<1400).contains($0.offset)}.map(\.element)))
+check(missing.continuousReplayWithheld && missing.continuousReplay.isEmpty,"research replay never bridges source holes")
+check(!replayed.continuousReplayWithheld && replayed.continuousReplay == replayed.experimental,"continuous method matches when anchor is retained")
 check(missing.timestampGaps == 1 && missing.reportedGaps > 0 && missing.experimentalWithheld && missing.experimental.isEmpty && !missing.timingScorable,"replay flags genuine gaps and withholds timing/experimental estimates")
 let uninterruptedSamples = (0..<2400).map { i -> [Double] in
     let t=500+Double(i)/100
@@ -233,6 +243,7 @@ let uninterruptedSamples = (0..<2400).map { i -> [Double] in
     return [t, i<100 ? 0 : 2*sin(Double(i)/25), i<100 ? 0.05 : 2, 0,-1,0]
 }
 let uninterrupted = try! blindReplay(.init(caseId:"continuous-anchor-loss",lift:.squat,samples:uninterruptedSamples))
+check(!uninterrupted.continuousReplayWithheld && uninterrupted.continuousReplay.isEmpty,"turning control remains empty without legacy anchor gate")
 check(uninterrupted.timestampGaps == 0 && uninterrupted.anchorLosses >= 1 && uninterrupted.timingScorable && uninterrupted.experimentalWithheld && uninterrupted.experimental.isEmpty,"continuous motion can lose the detector anchor without a transport hole")
 do {
     _ = try blindReplay(.init(caseId: "bad-clock", lift:.squat, samples:[blindSamples[0], blindSamples[0]]))

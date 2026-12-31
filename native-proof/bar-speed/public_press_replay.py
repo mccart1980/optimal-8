@@ -55,7 +55,7 @@ def score(labels,predictions):
     for key,subset in groups.items():
         if not subset: continue
         result[key]={}
-        for mode in ("legacy","experimental"):
+        for mode in ("legacy","experimental","continuousReplay"):
             def count(l):return len(preds[l["caseId"]][mode])
             errors=[abs(count(l)-l["expected"]) for l in subset]
             result[key][mode]={"sets":len(subset),"expected_reps":sum(l["expected"] for l in subset),
@@ -63,7 +63,8 @@ def score(labels,predictions):
                "within_one":sum(e<=1 for e in errors),"mae_count":round(sum(errors)/len(errors),3),
                "anchor_loss_sets":sum(preds[l["caseId"]]["anchorLosses"]>0 for l in subset),
                "transport_gap_sets":sum(preds[l["caseId"]]["timestampGaps"]>0 for l in subset),
-               "experimental_withheld_sets":sum(preds[l["caseId"]]["experimentalWithheld"] for l in subset)}
+               "experimental_withheld_sets":sum(preds[l["caseId"]]["experimentalWithheld"] for l in subset),
+               "continuous_withheld_sets":sum(preds[l["caseId"]]["continuousReplayWithheld"] for l in subset)}
     print(json.dumps({"results":result,"source_excluded":manifest["excluded"],
      "note":"Count only; not rep identity, first-two or speed accuracy. Source was used during earlier exploration; not held-out."},indent=2))
 if __name__=="__main__":
