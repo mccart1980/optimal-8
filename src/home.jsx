@@ -203,11 +203,12 @@ export function Tiles({ tiles, onOpen, branded, hero, nextAction, setup, nextGym
 export function DayPage({ k, hidden, onBack, children }) {
   return (
     <div hidden={hidden} data-testid="day-page" data-page={k} data-chapter={k}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+      {/* Train is a tab of its own, and its name is at the top of the screen already */}
+      {k === "GYM" ? null : <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
         <button onClick={onBack} aria-label="TODAY" data-testid="page-back" style={Object.assign({}, arrow(false), { width: 112, gap: 2, paddingRight: 6 })}>
           <Icon n="left" size={20} w={2.6} /><span aria-hidden="true" style={Object.assign({}, mno, { fontSize: 15, fontWeight: 800, letterSpacing: .8 })}>TODAY</span></button>
         <h2 data-testid="day-page-title" style={Object.assign({}, dsp, { margin: 0, flex: 1, minWidth: 0, fontSize: FS.title, fontWeight: 800, letterSpacing: -.2, lineHeight: 1.1, color: C.chalk })}>{k}</h2>
-      </div>
+      </div>}
       {children}
     </div>);
 }
@@ -228,7 +229,7 @@ export function Hero({ hero, branded }) {
         {timing.map(f=><div key={f} style={{border:"1px solid "+C.line,background:C.card2,borderRadius:RAD.s,padding:"9px 8px"}}><div style={cap()}>{f.startsWith("Starts")?"START":"FINISH"}</div><div style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,marginTop:3})}>{f.split(" ").at(-1)}</div></div>)}
         </div><div style={{display:"flex",justifyContent:"space-between",gap:8,marginTop:10}}><span style={Object.assign({},mno,{fontSize:FS.meta,fontWeight:700,color:C.ash})}>Done</span><span data-testid="hero-count" style={Object.assign({},big,{fontSize:FS.meta,fontWeight:800,color:C.chalk})}>{hero.done} of {hero.total}</span></div>
         <div style={{marginTop:6}}><Meter v={hero.total?hero.done/hero.total:0} h={5} label="The session" testid="session-progress"/></div></>:null}
-      {hero.go?<button className={fin?"":"o8-commit"} onClick={hero.go} data-testid="hero-go" style={Object.assign({},dsp,{width:"100%",minHeight:60,marginTop:12,display:"flex",alignItems:"center",justifyContent:"center",gap:8,borderRadius:RAD.m,border:"none",background:fin?C.raise:C.accent,color:fin?C.chalk:C.on,fontSize:FS.lead,fontWeight:800,cursor:"pointer"})}>{fin?null:<Icon n="play" size={19}/>}{hero.label}</button>:null}
+      {hero.go?<button className={fin?"":"o8-commit"} onClick={hero.go} data-testid="hero-go" style={Object.assign({},dsp,{width:"100%",minHeight:60,marginTop:12,display:"flex",alignItems:"center",justifyContent:"center",gap:8,borderRadius:RAD.m,border:"none",background:fin?C.raise:C.accent,color:fin?C.chalk:C.on,fontSize:String(hero.label).length>20?FS.body:FS.lead,fontWeight:800,cursor:"pointer"})}>{fin?null:<Icon n="play" size={19}/>}{hero.label}</button>:null}
       {hero.text?<details style={{marginTop:10}}><summary style={{...dsp,color:C.ash,minHeight:44,padding:"12px 0",fontSize:FS.meta,fontWeight:700,cursor:"pointer"}}>About this session</summary><p data-testid="hero-text" style={{...bdy,fontSize:FS.meta,lineHeight:1.45,color:C.ash,margin:"4px 0"}}>{hero.text}</p></details>:null}
     </section>;
   }

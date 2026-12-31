@@ -150,6 +150,22 @@ body { overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; -moz-os
 .o8-probe { font: -apple-system-body; position: absolute; visibility: hidden; pointer-events: none; }
 .o8-root { zoom: var(--o8-zoom, 1); }
 @supports not (zoom: 1) { .o8-root { font-size: calc(100% * var(--o8-zoom, 1)); } }
+.o8-root[data-narrow] .o8-two { grid-template-columns: minmax(0, 1fr) !important; }
+.o8-root[data-narrow] .o8-set-row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.o8-root[data-narrow] .o8-chip { white-space: normal !important; }
+.o8-root[data-narrow] .o8-week { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.o8-root[data-narrow] .o8-side { flex-direction: column !important; align-items: stretch !important; text-align: left !important; }
+.o8-root[data-narrow] .o8-side > * { text-align: left !important; max-width: 100%; }
+.o8-root[data-narrow] .o8-plan article [data-still] { display: none !important; }
+.o8-root[data-narrow] .o8-plan article h4 { font-size: 16px; }
+.o8-root[data-narrow] .o8-plan article > div:first-child { gap: 6px !important; }
+.o8-root[data-narrow] .o8-plan article .o8-open-exercise { min-width: 44px !important; padding: 0 4px !important; }
+.o8-root[data-narrow] [data-testid="day-page-title"] { font-size: 20px !important; }
+.o8-root[data-narrow] [data-week-session] > span > div:last-child, .o8-root[data-narrow] [data-testid="workout-set-headings"] { display: none !important; }
+.o8-root[data-narrow] [data-testid="action-bar"] button { font-size: 14px !important; letter-spacing: 0 !important; padding-left: 6px !important; padding-right: 6px !important; }
+.o8-root[data-narrow] [data-testid="action-bar"] button * { font-size: 14px !important; letter-spacing: 0 !important; }
+.o8-root[data-narrow] h1 { font-size: 22px !important; }
+.o8-root[data-narrow] [data-settings-category] span, .o8-root[data-narrow] h1, .o8-root[data-narrow] h2, .o8-root[data-narrow] p { overflow-wrap: break-word; }
 input, button, textarea { font-family: inherit; }
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 input::placeholder, textarea::placeholder { color: var(--o8-ash); opacity: .5; }
@@ -407,7 +423,7 @@ export const Lab = ({ children }) => <div style={Object.assign(cap(), { fontSize
    number typed with zeros in front of it keeps the number alone ("06" → "6", "0.5" stays) */
 export const cleanNum = (x) => String(x).replace(/^0+(?=\d)/, "");
 const pickAll = (t) => setTimeout(() => { try { if (document.activeElement === t) t.setSelectionRange(0, t.value.length); } catch (e) { /* a box that can't be selected */ } }, 0);
-export const Fld = ({ v, on, ph, a, type, s }) => { const isNum = type !== "text" && type !== "time" && type !== "date"; return <input value={v == null ? "" : v} onChange={(e) => on(isNum ? cleanNum(e.target.value) : e.target.value)}
+export const Fld = ({ v, on, ph, a, type, s, label }) => { const isNum = type !== "text" && type !== "time" && type !== "date"; return <input aria-label={label} value={v == null ? "" : v} onChange={(e) => on(isNum ? cleanNum(e.target.value) : e.target.value)}
   onFocus={isNum ? (e) => { e.target.dataset.fresh = "1"; pickAll(e.target); } : undefined} onClick={isNum ? (e) => { if (e.target.dataset.fresh) { delete e.target.dataset.fresh; pickAll(e.target); } } : undefined}
   placeholder={ph} inputMode={type === "text" ? "text" : type === "time" ? undefined : "decimal"} type={type === "date" || type === "time" ? type : "text"}
   style={Object.assign({}, mno, { width: "100%", background: C.ink, border: "1px solid " + C.line, borderRadius: RAD.m, color: C.chalk, fontSize: FS.body, fontWeight: 600, padding: "11px 12px", textAlign: a || "center", minHeight: 52 }, s)} />; };
@@ -418,7 +434,7 @@ export const Btn = ({ children, on, c, fill, s, dis, small, label, className }) 
     background: fill ? (t === C.ash ? C.chalk : t) : quiet ? soft(C.ash) : soft(t), color: fill ? C.on : quiet ? C.chalk : t, border: "1px solid transparent", borderRadius: RAD.m,
     padding: small ? "10px 14px" : "14px 18px", cursor: dis ? "default" : "pointer", opacity: dis ? .38 : 1, minHeight: small ? 48 : 52 }, s)}>{words(children)}</button>); };
 export const Chip = ({ children, c, s }) => { const t = c === C.ash || !c ? C.ash : tone(c); return (
-  <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, letterSpacing: .6, color: t === C.ash ? C.chalk : t, background: soft(t), borderRadius: 999, padding: "4px 10px", textTransform: "uppercase", whiteSpace: "nowrap", display: "inline-block" }, s)}>{children}</span>); };
+  <span className="o8-chip" style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, letterSpacing: .6, color: t === C.ash ? C.chalk : t, background: soft(t), borderRadius: 999, padding: "4px 10px", textTransform: "uppercase", whiteSpace: "nowrap", display: "inline-block" }, s)}>{children}</span>); };
 export const Note = ({ children, c, bold, s }) => <div style={Object.assign({}, bdy, { fontSize: FS.body, color: c || C.ash, lineHeight: 1.5, marginTop: 8, fontWeight: bold ? 600 : 400 }, s)}>{children}</div>;
 /* A choice of a few: a tray, and the chosen one raised in it. An option
    with its own colour (a red YES, a green NO) fills with that colour.

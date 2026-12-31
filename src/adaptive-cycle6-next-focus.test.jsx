@@ -17,7 +17,7 @@ it('shows the next incomplete exercise immediately, opens its logging controls, 
  const openNext=()=>{const b=within(next).getByRole('button',{name:'OPEN NEXT EXERCISE'});b.focus();fireEvent.click(b);};
  const focused=name=>waitFor(()=>expect(document.activeElement).toBe(screen.getByRole('heading',{name:name.replace(/^Next: /,'').replace(/ · set \d+$/,'')})));
  /* the first exercise opens itself, so nothing needs pressing yet */
- expect(within(next).queryByRole('button',{name:'OPEN NEXT EXERCISE'})).toBeNull();
+ await waitFor(()=>expect(within(next).queryByRole('button',{name:'OPEN NEXT EXERCISE'})).toBeNull());
  const rows=screen.getAllByRole('group',{name:/Set \d/});
  for(const row of rows){
   fireEvent.change(within(row).getByLabelText(/weight kg/),{target:{value:'20'}});

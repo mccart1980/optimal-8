@@ -38,7 +38,8 @@ it('uses the actual native More, Today, Train, Progress and Food entry points wi
  fireEvent.click(within(check).getByRole('button',{name:/Any new, sharp or worsening.* No$/}));
  fireEvent.click(within(check).getByRole('button',{name:'SAVE READINESS CHECK'}));
  await waitFor(()=>expect(screen.getByRole('button',{name:'START WORKOUT'})).not.toBeDisabled());
- fireEvent.click(screen.getByRole('button',{name:'REVIEW HEALTH CHECK'}));expect(screen.getByRole('button',{name:'START WORKOUT'})).toBeDisabled();
+ /* the answered checks fold to one line; one tap brings them back, the health check with them */
+ fireEvent.click(screen.getByRole('button',{name:'REVIEW MY CHECKS'}));fireEvent.click(screen.getByRole('button',{name:'REVIEW HEALTH CHECK'}));expect(screen.getByRole('button',{name:'START WORKOUT'})).toBeDisabled();
  completeHealth();await waitFor(()=>expect(screen.getByRole('button',{name:'START WORKOUT'})).not.toBeDisabled());fireEvent.click(screen.getByRole('button',{name:'START WORKOUT'}));
  await waitFor(()=>expect(screen.getByText(/0 of \d+ exercises logged/)).toBeInTheDocument());
  const rec=Object.values(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.sessions)[0];expect(rec.readiness).toBe('G');

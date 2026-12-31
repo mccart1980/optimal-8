@@ -133,7 +133,7 @@ describe("native physique journey through the real app",()=>{
    expect(screen.getByRole("button",{name:"Shoulders, traps and upper back"})).toHaveAttribute("aria-pressed","true");
   }
   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
-  await w().findByText("How it works");
+  await w().findByRole("heading",{name:"How it works"});
   const goal=JSON.parse(disk["o8s-settings"]||"{}").physiqueGoal;
   if(action==="skip")expect(goal??null).toBeNull();
   else {expect(goal.goal).toBe("lean");expect(goal.focus).toEqual(["upper","chest"]);expect(goal.useTargets).toBe(false);}

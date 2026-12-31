@@ -101,7 +101,7 @@ export function SeasonView({ season, st, current, dayIso, openWeek, fighter }) {
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
                     <span data-season-title="1" style={Object.assign({}, dsp, { fontSize: 18, fontWeight: 800, letterSpacing: .4, color: C.chalk })}>{r.hold ? "HOLD" : r.program === "transition" ? "T" + r.idx : r.program === "spp" ? "WEEK " + r.doc : r.id} · {rowBlock(r)}</span>
-                    {isNow ? <span style={Object.assign({}, mno, { fontSize: 14, fontWeight: 700, letterSpacing: .6, color: C.on, background: C.accent, borderRadius: 999, padding: "3px 10px", whiteSpace: "nowrap" })}>THIS WEEK</span> : null}
+                    {isNow ? <span className="o8-chip" style={Object.assign({}, mno, { fontSize: 14, fontWeight: 700, letterSpacing: .6, color: C.on, background: C.accent, borderRadius: 999, padding: "3px 10px", whiteSpace: "nowrap" })}>THIS WEEK</span> : null}
                   </div>
                   <div style={Object.assign({}, mno, { fontSize: 15, color: C.ash, marginTop: 2 })}>{rowDates(r)}</div>
                   {r.preCamp ? <div style={Object.assign({}, bdy, { fontSize: 15, color: C.chalk, marginTop: 6 })}>The pre-camp check — bloods and blood pressure</div> : null}

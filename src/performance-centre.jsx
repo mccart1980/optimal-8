@@ -107,7 +107,7 @@ export default function PerformanceCentre({lines,weights,weightGoal,weightTolera
   const reportRows=[["Days with logged sets",report.now.days,report.was.days],["Sets logged",report.now.sets,report.was.sets]];
   return <section data-testid="performance-centre" aria-label="Athlete performance">
     <h2 style={{...dsp,fontSize:FS.lead,fontWeight:800,color:C.chalk,margin:"2px 2px 10px"}}>Are you getting better?</h2>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8,marginBottom:10}}>
+    <div className="o8-two" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8,marginBottom:10}}>
       {tiles.map(t=><button type="button" key={t.id} data-performance={t.id} aria-expanded={selected===t.id} aria-label={"View "+t.title+" performance"} onClick={()=>setSelected(x=>x===t.id?null:t.id)}
         style={{minWidth:0,minHeight:124,textAlign:"left",display:"flex",flexDirection:"column",gap:5,padding:12,borderRadius:RAD.m,border:"1px solid "+(selected===t.id?C.accent:C.edge),background:C.card,color:C.chalk,cursor:"pointer"}}>
         <div style={{display:"flex",alignItems:"center",gap:6,color:C.accent}}><Icon n={t.icon} size={19}/><span style={{...dsp,fontSize:FS.meta,fontWeight:800,color:C.chalk}}>{t.title}</span></div>

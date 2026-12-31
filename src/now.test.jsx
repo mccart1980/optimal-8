@@ -1,6 +1,5 @@
-import { openExerciseRow, openWholeDay } from "./revised-test-navigation.jsx";
+import {openExerciseRow, openWholeDay, visibleTabs} from "./revised-test-navigation.jsx";
 import { setButton } from "./revised-test-navigation.jsx";
-import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup as cleanupApp } from "@testing-library/react";
@@ -74,7 +73,7 @@ describe("TODAY — one thing at a time", () => {
     expect(gym.hidden).toBe(false);
     expect(screen.getByTestId("day-home").hidden).toBe(true);
     expect(within(gym).getByTestId("hero-go").textContent).toBe("COMPLETE READINESS CHECK");
-    fireEvent.click(within(gym).getByTestId("page-back"));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Today" }));
     expect(gym.hidden).toBe(true);
     expect(screen.getByTestId("day-home").hidden).toBe(false);
     // one tap, and the day is one thing at a time

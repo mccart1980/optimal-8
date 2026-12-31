@@ -2115,10 +2115,10 @@ function SoreToday({ now, log, day, on, off }) {
             </div>); })}
         <div style={Object.assign({}, bdy, { fontSize: T3, color: C.chalk, lineHeight: 1.45, marginTop: 8 })}>{now.length
           ? "No jumps, sprints, sled sprints or leg tests until it's better. That's under 3 out of 10 all day, first steps in the morning included. Still there after two weeks: see a physio."
-          : "Hurting more than 3 out of 10? Tap it. The jumps and sprints come off until it's better."}</div>
+          : "More than 3 out of 10? Tap it, and the jumps and sprints come off."}</div>
         {rest.length ? <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
           {rest.map((a) => <button key={a[0]} data-sore-add={a[0]} onClick={() => on(a[0])} aria-label={"My " + (a[0] === "ach" ? "Achilles" : a[1].toLowerCase()) + " is sore today"}
-            style={Object.assign({}, dsp, { flex: "1 1 96px", minHeight: 52, borderRadius: RAD.m, border: "1px solid " + C.line, background: C.card2, color: C.chalk, fontSize: FS.meta, fontWeight: 800, cursor: "pointer" })}>{names[a[0]]}</button>)}
+            style={Object.assign({}, dsp, { flex: "1 1 auto", minHeight: 48, padding: "0 8px", borderRadius: RAD.m, border: "1px solid " + C.line, background: C.card2, color: C.chalk, fontSize: FS.meta, fontWeight: 800, cursor: "pointer" })}>{names[a[0]]}</button>)}
         </div> : null}
       </div>
     </Card>);
@@ -3753,7 +3753,7 @@ function WeekView({ view, setView, current, setCurrent, done, L, openDay, weekDo
     <Card s={{padding:0,overflow:"hidden"}}>
       <div className="o8-fighter-hero o8-performance-hero" style={{padding:14}}>
         <div style={cap()}><span className="o8-fighter-red">WEEK {pos.n}</span> · {isCur?"CURRENT PROGRAMME":"PROGRAMME"}</div>
-        <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,marginTop:8}}>
+        <div className="o8-side" style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,marginTop:8}}>
           <div style={Object.assign({},dsp,{fontSize:FS.title,fontWeight:800,color:C.chalk})}>Training week</div>
           <div style={{textAlign:"right",flexShrink:0}}><div style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,color:C.accent,whiteSpace:"nowrap"})}>{finished}/{planned.length}</div><div style={Object.assign({},bdy,{fontSize:FS.micro,color:C.ash})}>days complete</div></div>
         </div>
@@ -4458,7 +4458,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
     <section id="set-cycle" aria-label="Rest clock"><RestQuick onStart={openRestClock}/>{import.meta.env.MODE==="native"?<NativeTimerAlertSettings/>:null}</section>
     {groups.map(([title,items])=><div key={title} style={{marginBottom:14}}>
       <div style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,color:C.chalk,margin:"2px 0 9px"})}>{title}</div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
+      <div className="o8-two" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
       {items.map(([id,label,desc,ic])=><button key={id} data-settings-category={id} aria-label={label} onClick={()=>choose(id)} style={{minWidth:0,minHeight:102,display:"flex",flexDirection:"column",alignItems:"flex-start",justifyContent:"flex-start",gap:6,background:C.card,border:"1px solid "+C.edge,borderRadius:RAD.m,padding:12,textAlign:"left",cursor:"pointer",color:C.chalk}}>
         <span style={{display:"flex",justifyContent:"space-between",width:"100%",alignItems:"center",color:C.accent}}><Icon n={ic} size={22}/><Icon n="right" size={16} c={C.ash}/></span>
         <span style={Object.assign({},dsp,{fontSize:FS.body,fontWeight:800,lineHeight:1.15})}>{label}</span>
@@ -5507,6 +5507,8 @@ export default function App() {
     return { plan, phase, checks, sauna, boxing, progSauna, weekProgSauna, weekendDay, total: sum(feeds), eaten: sum(feeds.filter((r) => ticks[r.id])), drunk };
   };
   const zoom = Math.round(Math.max(1,devScale) * stepScale(st.textSize) * 1000) / 1000;
+  /* a small phone on large text has room for about 25 letters across: things sit under each other instead of side by side */
+  const narrow = typeof window !== "undefined" && window.innerWidth > 0 && window.innerWidth / zoom < 300;
   /* dark, or light: the setting's own choice, or the phone's when it is on auto. Set as the screen is drawn, not after it,
      so a phone set to light never shows a dark frame first (and a test reading the theme as LOADING… goes always finds it set) */
   useLayoutEffect(() => { applyTheme(st.theme, st.colours);
@@ -5708,7 +5710,7 @@ export default function App() {
   const tabFont = (size) => { const w = typeof window === "undefined" ? 0 : window.innerWidth; return w ? Math.max(14 / zoom, Math.min(size, (w / zoom / 5 - 4) / 4.4)) : size; };
 
   if (askAge || (loaded && under18) || keptHold) return (
-    <div className="o8-root" style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
+    <div className="o8-root" data-narrow={narrow ? "1" : undefined} style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
       <style>{FONTS + ACT_CSS + PLAN_CSS}</style>
       {T.t ? <TimerFull T={T} rounds={isRounds} fighter /> : null}
       {keptHold ? <KeptHold kept={keptHold} today={dayIso} onRead={async()=>setYouthRaw(await readKept(window.storage))} onRestore={async(file)=>importData(await readTextFile(file))} /> : askAge ? <AgeGate onAge={(age)=>setSt(Object.assign({}, st, { ageGiven: age, askAge: false }, st.athleteProfile ? { athleteProfile: Object.assign({}, st.athleteProfile, { age }) } : {}))} />
@@ -5719,7 +5721,7 @@ export default function App() {
 
   return (
     <LiftTempoContext.Provider value={{enabled:import.meta.env.MODE==="native"&&st.spokenCues===true&&st.spokenLiftTempo===true,blocked:!T.nativeTimerReady||!!(T.t&&!T.t.done)||!!(K.t&&!K.t.done)||distanceTrialBusy(),voice:st.spokenVoice,style:st.spokenStyle,loud:st.soundMode==="loud"}}>
-    <div className="o8-root" style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
+    <div className="o8-root" data-narrow={narrow ? "1" : undefined} style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
       <style>{FONTS + ACT_CSS + (adaptiveFlag ? PLAN_CSS : "")}</style>
       <span ref={probeRef} className="o8-probe" aria-hidden="true">A</span>
       {loaded && st.welcome ? <Welcome st={st} upd={(p) => setSt(Object.assign({}, st, p))} maxes={maxesKept} onMaxes={setMaxes} onRestore={importData}
@@ -5850,7 +5852,7 @@ export default function App() {
                         <div className="o8-fighter-hero o8-performance-hero" style={{padding:16}}>
                           <div className="o8-fighter-red" style={cap()}>YOUR PROGRAMME</div>
                           <div style={Object.assign({},dsp,{fontSize:FS.lead,fontWeight:800,color:C.chalk,margin:adaptiveActive?"5px 0 0":"5px 0 14px"})}>{adaptiveActive?"Flexible training":headerTitle}</div>
-                          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
+                          <div className="o8-two" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
                             {(adaptiveActive||coachRoleOnly?[]:MORE_ROWS.slice(0,2)).map(r=><button key={r[0]} onClick={()=>openMorePage(r[0])} aria-label={r[1]} style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:7,minHeight:94,padding:12,background:C.card2,border:"1px solid "+C.line,borderRadius:RAD.m,cursor:"pointer",color:C.accent,textAlign:"left"}}><span style={{display:"flex",width:"100%",justifyContent:"space-between"}}><Icon n={r[3]} size={25}/><Icon n="right" size={18}/></span><span style={Object.assign({},dsp,{fontSize:FS.body,color:C.chalk,fontWeight:800})}>{r[1]}</span><span style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash})}>{r[0]==="week"?"Day by day":"Every week, dated"}</span></button>)}
                           </div>
                         </div>

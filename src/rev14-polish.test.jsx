@@ -1,3 +1,4 @@
+import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import {describe,it,expect,afterEach,vi} from "vitest";
 import {render,screen,cleanup,fireEvent,within,waitFor} from "@testing-library/react";
@@ -86,7 +87,7 @@ describe("R14 real session entry and automatic elapsed time",()=>{
    fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
    await waitFor(()=>expect(gym().hidden).toBe(false));
    expect(saved()[key]).toBeUndefined();
-   fireEvent.click(within(gym()).getByTestId("page-back"));
+   fireEvent.click(within(visibleTabs()).getByRole("button",{name:"Today"}));
    expect(saved()[key]).toBeUndefined();
    setMoment(9,10);
    fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));

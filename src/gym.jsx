@@ -80,7 +80,7 @@ export function BodyMap({ main, also, width, title, testid, compact, feature }) 
   }, [day,kind]);
   const ink = !pics ? { main: C.mapMain, also: C.mapAlso } : source === "athlete" ? ATHLETE_INK : { main: MAP_INK.main, also: MAP_INK.also };
   return (
-    <section data-testid={testid || "body-map"} data-compact={compact ? "1" : undefined} data-feature={feature ? "1" : undefined} aria-label={title} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: compact ? 14 : 16, marginBottom: 12,
+    <section data-testid={testid || "body-map"} className={compact ? "o8-side" : undefined} data-compact={compact ? "1" : undefined} data-feature={feature ? "1" : undefined} aria-label={title} style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: compact ? 14 : 16, marginBottom: 12,
       display: compact ? "flex" : "block", alignItems: "center", gap: 14 }}>
       {compact ? null : <div style={cap()}>{title}</div>}
       <div className={feature ? "o8-map-feature" : undefined} style={feature ? undefined : { display: "contents" }}>
@@ -127,7 +127,6 @@ export function Still({ fig, size }) {
    Each card keeps the day's row marks (data-flow-*), its tick first and
    the card itself second, as the rows of the other pages do. A pair is
    one card across the page, with both figures. */
-const clamp = (n) => ({ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: n, overflow: "hidden" });
 /* `aims`: what the day's own targets add to the card: the weight, when the prescription doesn't say it, and a step up */
 function Tile({ it, no, now, figs, wide, onPick, onTick, aims = [] }) {
   const kg = aims.filter((a) => a.kg && !/\bkg\b/.test(it.s || "")).map((a) => a.kg), up = aims.find((a) => a.up);
@@ -144,7 +143,7 @@ function Tile({ it, no, now, figs, wide, onPick, onTick, aims = [] }) {
         </span>
         <span style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: 1, paddingRight: wide ? 34 : 0 }}>
           <span style={Object.assign({}, mno, { display: "block", fontSize: FS.micro, fontWeight: 700, letterSpacing: .5, color: now ? C.accent : C.ash, paddingRight: wide ? 0 : 40, order: wide ? 0 : -1 })}>{no} · {it.clock}{now ? " · NOW" : ""}</span>
-          <span style={Object.assign({}, dsp, clamp(3), { fontSize: FS.body, fontWeight: 800, lineHeight: 1.25, color: it.done ? C.ash : C.chalk, textDecoration: it.done ? "line-through" : "none", overflowWrap: "anywhere" })}>{it.n}</span>
+          <span style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, lineHeight: 1.25, color: it.done ? C.ash : C.chalk, textDecoration: it.done ? "line-through" : "none", overflowWrap: "anywhere" })}>{it.n}</span>
           {it.s ? <span data-row-pres style={Object.assign({}, mno, { fontSize: FS.meta, color: C.ash, lineHeight: 1.35, overflowWrap: "anywhere" })}>{it.s}</span> : null}
           {kg.length ? <span data-target-kg style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 800, color: C.chalk })}>{kg.join(" · ")}</span> : null}
           {up ? <span data-target-up style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 700, color: C.accent, lineHeight: 1.35 })}>{up.up}</span> : null}
@@ -162,7 +161,7 @@ export function GymParts({ sections, curId, numberOf, figsOf, onPick, onTick, ta
             <h3 data-part-label style={Object.assign({}, dsp, { margin: 0, fontSize: FS.meta, fontWeight: 800, letterSpacing: 1.2, color: C.chalk })}>{sec.label}</h3>
             <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: "nowrap" })}>{sec.items.length + (sec.items.length === 1 ? " exercise" : " exercises")}</span>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+          <div className="o8-two" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
             {sec.items.map((it, j) => { const figs = figsOf(it);
               /* a pair, and a card that would sit alone at the end of its part, go across the page */
               const wide = figs.length > 1 || (it.gym && it.gym.kind === "pair") || (j === sec.items.length - 1 && sec.items.length % 2 === 1);

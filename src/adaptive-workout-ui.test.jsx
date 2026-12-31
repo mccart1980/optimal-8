@@ -47,7 +47,7 @@ it('shows the next incomplete exercise immediately, opens its logging controls, 
  const next=await screen.findByRole('complementary',{name:'Workout next action'});
  expect(next.textContent).toMatch(/0 of \d+ exercises logged/);
  const firstName=within(next).getByText(/Next:/).textContent;
- expect(within(next).queryByRole('button',{name:'OPEN NEXT EXERCISE'})).toBeNull(); // it opened itself
+ await waitFor(()=>expect(within(next).queryByRole('button',{name:'OPEN NEXT EXERCISE'})).toBeNull()); // it opened itself
  const rows=screen.getAllByRole('group',{name:/Set \d/});
  for(const row of rows){
   fireEvent.change(within(row).getByLabelText(/weight kg/),{target:{value:'20'}});

@@ -99,5 +99,5 @@ describe('what a tester sends with a fault',()=>{
 it('shows an athlete exactly what they logged',()=>{
  const r={dose:{blocks:[{id:'a',library:'SQUAT',sets:2},{id:'b',library:'PLANK',sets:1},{id:'c',library:'BIKE',minutes:10},{id:'d',library:'ROW',sets:2},{id:'e',library:'RUN',intervals:{count:4}}]},
   sets:{'a:0':{completed:true,weight:20,reps:10},'a:1':{completed:true,weight:0,reps:8},'b:0':{completed:true,seconds:30}},blocks:{c:{completed:true,seconds:630},e:{intervals:{0:{completed:true},1:{completed:true}}}}};
- expect(loggedLines(r).map(x=>x.name+': '+x.text)).toEqual(['SQUAT: 20 kg × 10 reps, 8 reps','PLANK: 30s','BIKE: 10.5 min','RUN: 2 of 4 intervals']);
+ expect(loggedLines(r).map(x=>x.name+': '+x.text)).toEqual(['Squat: 20 kg × 10 reps, 8 reps','Plank: 30s','Bike: 10.5 min','Run: 2 of 4 intervals']);
 });

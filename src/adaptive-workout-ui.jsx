@@ -42,7 +42,7 @@ function SetEntry({block:b,index,actual,carry=null,onSave,onUndo,onRest,readOnly
  const cells=[loaded,true,b.effort?.method==='rir'].filter(Boolean).length,rest=paired?pairedRest:gapFor(b);
  return <fieldset data-set-done={done?'1':undefined} style={{border:'1px solid '+(done?C.doneEdge:C.line),borderRadius:RAD.s,padding:'10px 10px 12px'}}><legend style={{fontSize:FS.meta}}>Set {index+1} · {aim} {unit.toLowerCase()}{side}{done?' ✓':''}</legend>
   {readOnly?<p>{done?shown(actual):'Not done'}</p>:<div style={{display:'grid',gap:SP.x2}}>
-   <div style={{display:'grid',gridTemplateColumns:`repeat(${cells},minmax(0,1fr)) minmax(68px,auto)`,gap:6,alignItems:'end'}}>
+   <div className="o8-set-row" style={{display:'grid',gridTemplateColumns:`repeat(${cells},minmax(0,1fr)) minmax(68px,auto)`,gap:6,alignItems:'end'}}>
     {loaded?<label style={{fontSize:FS.micro}}>kg<input style={cell} type="number" inputMode="decimal" min="0" step="0.1" placeholder="0" aria-label={prefix+' weight kg'} value={kg} onChange={e=>{setTouched(true);setWeight(e.target.value)}}/></label>:null}
     <label style={{fontSize:FS.micro}}>{unit}<input style={cell} type="number" inputMode="numeric" min="1" placeholder={String(aim)} aria-label={prefix+' '+target} value={value} onChange={e=>setValue(e.target.value)}/></label>
     {b.effort?.method==='rir'?<label style={{fontSize:FS.micro}}>Reps left<input style={cell} type="number" inputMode="numeric" min="0" max="10" placeholder="–" aria-label={prefix+' reps left in you, RIR'} value={rir} onChange={e=>setRir(e.target.value)}/></label>:null}
@@ -206,7 +206,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
  const goTo=b=>{const el=nextRefs.current[b.id];el?.querySelector('h4')?.focus({preventScroll:true});el?.scrollIntoView?.({block:'start',behavior:'smooth'});};
  const openNext=()=>{if(!nextBlock||closed||!writable)return;setOpen(nextBlock.id);const b=nextBlock;setTimeout(()=>goTo(b),0);};
  // The exercise you're on opens itself when the workout starts or resumes. After that nothing opens or closes on its own.
- useEffect(()=>{if(writable&&!closed&&nextBlock&&open===null)setOpen(nextBlock.id);},[writable,closed]);
+ useEffect(()=>{if(writable&&!closed&&nextBlock)setOpen(o=>o===null?nextBlock.id:o);},[writable,closed]);
  // A pair is worked back and forth, so both halves open together.
  const isOpen=b=>open===b.id||!!pairingFor(b)?.blocks.some(x=>x.id===open);
  const total=currentBlocks.length,anyLogged=!!actual&&(Object.keys(actual.sets||{}).length>0||Object.keys(actual.blocks||{}).length>0);

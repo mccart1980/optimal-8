@@ -1,4 +1,4 @@
-import { openWholeDay, openExerciseRow } from "./revised-test-navigation.jsx";
+import {openWholeDay, openExerciseRow, visibleTabs} from "./revised-test-navigation.jsx";
 import { setButton } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -296,7 +296,7 @@ describe("the routines and BACK, in TODAY", () => {
     expect(ids.length).toBeGreaterThan(20);
     expect(new Set(Object.values(pageOf))).toEqual(new Set(["MORNING", "GYM", "EVENING", "FOOD"]));
     const shown = () => Array.from(document.querySelectorAll('[data-testid="day-page"]')).filter((p) => !p.hidden).map((p) => p.getAttribute("data-page"));
-    const home = () => { const p = Array.from(document.querySelectorAll('[data-testid="day-page"]')).find((x) => !x.hidden); if (p) fireEvent.click(within(p).getByTestId("page-back")); };
+    const home = () => { const p = Array.from(document.querySelectorAll('[data-testid="day-page"]')).find((x) => !x.hidden); const b = p && within(p).queryByTestId("page-back"); if (b) fireEvent.click(b); else if (p) fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Today" })); };
     ids.forEach((id) => {
       home(); pickRow(id);
       expect(nowId()).toBe(id);

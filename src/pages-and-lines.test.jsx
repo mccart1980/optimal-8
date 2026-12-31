@@ -1,6 +1,5 @@
-import { openExerciseRow, openWholeDay } from "./revised-test-navigation.jsx";
+import {openExerciseRow, openWholeDay, visibleTabs} from "./revised-test-navigation.jsx";
 import { openSettingsSection } from "./revised-test-navigation.jsx";
-import { visibleTabs } from "./revised-test-navigation.jsx";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within, cleanup } from "@testing-library/react";
@@ -141,7 +140,7 @@ describe("a page keeps its place", () => {
     expect(shown()).toEqual(["GYM"]);
     expect(Math.abs(y() - at1)).toBeLessThan(3);
     /* a page opened afresh from the day starts at its top */
-    fireEvent.click(within(document.querySelector('[data-page="GYM"]')).getByTestId("page-back"));
+    fireEvent.click(within(visibleTabs()).getByRole("button", { name: "Today" }));
     window.scrollTo(0, 300);
     fireEvent.click(tile("EVENING"));
     expect(y()).toBe(0);

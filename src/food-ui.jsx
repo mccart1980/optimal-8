@@ -142,7 +142,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
       {boxSw || null}
 
       {/* WHAT'S LEFT */}
-      {!t?<Card><Eye>Logged today</Eye><Note>{macroLine(e)}</Note><Note>No target is set.</Note></Card>:<Card s={{ paddingBottom: 6 }}>
+      {!t?null:<Card s={{ paddingBottom: 6 }}>
         <div data-testid="food-left" className={fighter ? "o8-fuel-summary" : undefined}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
             <span style={cap()} className={fighter ? "o8-fighter-red" : undefined}>Left today</span>
@@ -255,7 +255,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
           <div style={{ display: "flex", gap: 8, alignItems: "flex-end", marginTop: 12 }}>
             <div style={{ width: 112, flexShrink: 0 }}>
               <div style={Object.assign(cap(), { fontSize: FS.micro, marginBottom: 4 })}>At</div>
-              <Fld type="text" v={at} on={setAt} ph={clock(now)} s={{ minHeight: 56 }} />
+              <Fld label="Time you ate" type="text" v={at} on={setAt} ph={clock(now)} s={{ minHeight: 56 }} />
             </div>
             <Btn className={fighter ? "o8-commit" : undefined} fill dis={!preview || !preview.ok} on={logIt} s={{ flex: 1, minHeight: 56 }}>{preview && preview.ok ? "ADD · " + n0(preview.total.kcal) + " KCAL" : "ADD"}</Btn>
           </div>
@@ -267,7 +267,8 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
       {/* TODAY'S LOG */}
       <Card>
         <div data-testid="food-log">
-          <Eye>Eaten today · {n0(e.kcal)} kcal · {g0(e.p)} g protein</Eye>
+          <Eye>Eaten today{t ? <> · {n0(e.kcal)} kcal · {g0(e.p)} g protein</> : null}</Eye>
+          {t ? null : <Note c={C.chalk} s={{ marginTop: 0 }}>{macroLine(e)}<span style={{ color: C.ash }}> · No target is set.</span></Note>}
           {!(entries || []).length ? <Note s={{ marginTop: 0 }}>Nothing logged yet today.</Note> : mealsOf(entries).map((m, mi) => (
             <div key={mi} style={{ borderTop: mi ? "1px solid " + C.line : "none", padding: "6px 0" }}>
               {m.items.map((x) => (
