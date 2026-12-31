@@ -105,7 +105,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
  },[bridge]);
  useEffect(()=>{if(workoutId&&endedPhases.includes(workoutPhase))stopStrapWorkoutForRecord(workoutId,bridge).then(s=>s&&applyState(s)).catch(()=>{if(live.current)setError('Could not stop linked capture. Stop manually in Measurements.');});},[workoutId,workoutPhase,bridge]);
  // Six minutes lying still is longer than the phone's own auto-lock, and a locked phone ends the reading.
- const holding=strapCaptureActive(morning);
+ const holding=strapCaptureActive(morning)||(inline&&scanRequested);
  useEffect(()=>{holdScreen('strap-morning',holding);return()=>holdScreen('strap-morning',false);},[holding]);
  const run=async action=>{
   if(pending.current)return;
@@ -150,20 +150,22 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
  useEffect(()=>{
   if(inline&&scanRequested&&connected&&reading?.rr&&!busy&&!morningActive&&!morningDone){setScanRequested(false);beginMorning();}
  },[inline,scanRequested,connected,reading?.rr,busy,morningActive,morningDone]);
- const startInline=()=>{
+ const startInline=(validation=false)=>{
+  // The separate Beta action is the explicit consent for this single scan.
+  const armed=auditAllowed&&validation===true;auditOptIn.current=armed;setAuditArmed(armed);setAuditShared('');
   if(connected&&reading?.rr){setScanRequested(false);beginMorning();return;}
   setScanRequested(true);setManualDeviceChoice(!state.rememberedMorningDevice);setMsg('');setError('');
   if(canScan)call('scan',state.rememberedMorningDevice?{rememberedMorningDevice:true}:undefined);
  };
  const cancelInline=()=>{setScanRequested(false);interrupt('Scan cancelled.');if(!connected)call('close');};
  const auditFile=auditAllowed&&morningDone?morningValidationFile(auditTrace.current,morning):null;
- const exportAudit=async()=>{
+ const exportAudit=async(copy=false)=>{
   if(!auditFile||!auditAllowed)return;
   try{const json=JSON.stringify(auditFile),file=new File([json],'fighter-morning-rr-comparison.json',{type:'application/json'});
-   if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file]});setAuditShared('Comparison file shared.');}
+   if(copy!==true&&navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file]});setAuditShared('Comparison file shared.');}
    else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(json);setAuditShared('Comparison data copied.');}
-   else setAuditShared('Unable to export on this device.');
-  }catch{setAuditShared('Export cancelled or unavailable.');}
+   else setAuditShared('Unable to export on this device. Your scan is still available.');
+  }catch{setAuditShared('Sharing cancelled or unavailable. Your scan is still available.');}
  };
  const left=strapCaptureSecondsRemaining(morning),time=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
  const connectionFailed=['connection-timeout','connection-failed','disconnected','bluetooth-off','permission-denied','unsupported','heart-rate-service-unavailable','heart-rate-measurement-unavailable','notification-unavailable','measurement-unavailable'].includes(state.phase);
@@ -182,11 +184,15 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   </div>:morningDone?<div style={{border:'1px solid '+C.line,borderRadius:14,padding:12}}>
     <div style={{color:C.accent,fontWeight:700}}>✓ Scan complete</div>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:8}}><div><Lab>Heart rate</Lab><strong style={{...dsp,fontSize:28}}>{rounded(morning.restingBpm)} bpm</strong></div><div><Lab>HRV</Lab><strong style={{...dsp,fontSize:28}}>{rounded(morning.rrRmssdMs)} ms</strong></div></div>
-    <Btn fill s={full} dis={busy||morningManualBlocked} on={saveMorning}>USE THESE READINGS</Btn><Btn small s={full} on={()=>publishMorning({phase:'idle'})}>RETAKE</Btn>
-    {auditAllowed&&auditArmed?<details><summary style={{fontSize:14,color:C.ash}}>Validation file</summary><Note>Private beat-interval data. Export only to a location you choose. It is discarded when you leave or save.</Note>{auditFile?<Btn small s={full} on={exportAudit}>EXPORT COMPARISON FILE</Btn>:<Note>Complete beat data unavailable. Retake the validation scan.</Note>}{auditShared?<p role="status">{auditShared}</p>:null}</details>:null}
+    {auditAllowed&&auditArmed?<div aria-label="Validation file" style={{display:'grid',gap:6,marginTop:8}}>
+      {auditFile?<><Btn fill s={full} on={()=>exportAudit()}>EXPORT COMPARISON FILE</Btn><Btn small s={full} on={()=>exportAudit(true)}>COPY COMPARISON DATA</Btn><Note>Private beat data stays here until you save, retake or leave. You choose where to share it.</Note></>:<p role="alert">Complete beat data unavailable. Retake the validation scan.</p>}
+      {auditShared?<p role="status">{auditShared}</p>:null}
+    </div>:null}
+    <Btn fill={!(auditAllowed&&auditArmed)} s={full} dis={busy||morningManualBlocked} on={saveMorning}>USE THESE READINGS</Btn><Btn small s={full} on={()=>publishMorning({phase:'idle'})}>RETAKE</Btn>
   </div>:<>
-    {!scanRequested?<><Btn fill s={full} dis={busy||!!proof||state.closing} on={startInline}>START SCAN</Btn>
-    <div style={{fontSize:14,color:C.ash,textAlign:'center'}}>1 min settle · 2 min scan{connected&&reading?' · Strap connected':''}</div></>:<div aria-label="Scan waiting for signal" style={{border:'1px solid '+C.line,borderRadius:14,padding:12,textAlign:'center',background:C.card}}><div style={{color:C.ash,fontSize:15}}>Waiting for signal</div><div style={{...dsp,fontSize:52,color:C.ash}}>01:00</div><div style={{fontSize:14,color:C.ash}}>Countdown starts with your first valid heartbeat.</div></div>}
+    {!scanRequested?<><Btn fill s={full} dis={busy||!!proof||state.closing} on={()=>startInline(false)}>START SCAN</Btn>
+    <div style={{fontSize:14,color:C.ash,textAlign:'center'}}>1 min settle · 2 min scan{connected&&reading?' · Strap connected':''}</div>
+    {auditAllowed?<><Btn small s={full} dis={busy||!!proof||state.closing} on={()=>startInline(true)}>START VALIDATION SCAN</Btn><div style={{fontSize:14,color:C.ash,textAlign:'center'}}>Keeps beat intervals for this scan only. Share after it finishes.</div></>:null}</>:<div aria-label="Scan waiting for signal" style={{border:'1px solid '+C.line,borderRadius:14,padding:12,textAlign:'center',background:C.card}}><div style={{color:C.ash,fontSize:15}}>Waiting for signal</div><div style={{...dsp,fontSize:52,color:C.ash}}>01:00</div><div style={{fontSize:14,color:C.ash}}>Countdown starts with your first valid heartbeat.</div></div>}
     {scanRequested?<><div role="status" style={{fontSize:15}}>{connected?'Waiting for a heartbeat…':connectionFailed?(label[state.phase]||'Could not connect.'):state.phase==='scan-finished'?(manualDeviceChoice?'Choose your strap':'Remembered strap not found'):'Connecting to your strap…'}</div>
       {manualDeviceChoice&&state.devices?.length&&!state.selectedId&&!state.closing?state.devices.map(d=><Btn small key={d.id} dis={busy} s={full} on={()=>call('connect',{deviceId:d.id,rememberMorningDevice:true})}>CONNECT {d.name}</Btn>):null}
       {connectionFailed?<Btn small s={full} dis={busy||state.closing} on={()=>{setScanRequested(false);call('close');}}>TRY AGAIN</Btn>:null}
@@ -200,7 +206,6 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
      {connected?<><RejectionDetails counts={rejections} connected liveReading={!!reading}/><Btn small s={full} on={()=>call('close')}>DISCONNECT STRAP</Btn></>:null}
      {canScan?<Btn small s={full} on={()=>{setScanRequested(true);setManualDeviceChoice(true);call('scan');}}>CHOOSE ANOTHER STRAP</Btn>:null}
      <Note>RMSSD from recorded heartbeats. Not used for training advice yet. Not an ECG.</Note>
-     {auditAllowed&&!scanRequested?<label style={{display:'flex',gap:8,alignItems:'center',fontSize:14,minHeight:44}}><input type="checkbox" checked={auditArmed} onChange={e=>{auditOptIn.current=e.target.checked;setAuditArmed(e.target.checked);}}/>Keep beat intervals in memory for this one comparison</label>:null}
     </details>
   </>}
   {error?<p role="alert" style={{margin:0,color:C.warn,fontSize:15}}>{error}</p>:null}
