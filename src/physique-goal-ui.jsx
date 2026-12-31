@@ -40,7 +40,7 @@ function ReferencePhoto({onSuggested,vision,acceptBlock}){
   <input type="file" aria-label="Choose inspiration photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" ref={ref} hidden onChange={e=>{const f=e.target.files?.[0];e.target.value="";add(f)}}/>
   {photo?<Btn small c={C.ash} s={{width:"100%",marginTop:8}} dis={busy} on={remove}>REMOVE PHOTO</Btn>:null}
   <Note>{vision?"Get a suggested training focus from your picture, then check it.":"Use it to choose the areas to work on below."}</Note>
-  <details style={{margin:"8px 0",fontSize:15,color:C.ash}}><summary>Photo privacy and details</summary><Note>Use a picture you have permission to use. It stays on this phone, not in exports or cloud backups.{vision?" It is only sent for analysis if you explicitly agree below.":" You choose the muscle focus from your reference."}</Note></details>
+  <details style={{margin:"8px 0",fontSize:15,color:C.ash}}><summary style={{minHeight:44,padding:"12px 0",boxSizing:"border-box",cursor:"pointer"}}>Photo privacy and details</summary><Note>Use a picture you have permission to use. It stays on this phone, not in exports or cloud backups.{vision?" It is only sent for analysis if you explicitly agree below.":" You choose the muscle focus from your reference."}</Note></details>
   <PhysiqueVisionPanel photo={photo} flow={vision} onAccept={onSuggested} acceptBlock={acceptBlock}/>
   {status?<Note>{status}</Note>:null}
  </div>;
@@ -112,7 +112,7 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete
      <label style={{display:"flex",gap:10,margin:"14px 0",alignItems:"flex-start",fontSize:15,lineHeight:1.4,color:C.chalk}}><input type="checkbox" checked={macroConsent} onChange={e=>setMacroConsent(e.target.checked)}/>I'm an adult and these targets are appropriate for me (not during pregnancy, breastfeeding or medical/eating-related concerns).</label>
      <Btn c={C.accent} s={{width:"100%"}} dis={!macroConsent||!validMacros} on={()=>change({kg:macroWeight,maintenanceSource:"custom",customMacros:validMacros,adult:true,useTargets:true})}>USE MY MACROS</Btn>
    </div>:null}
-   <details style={{marginTop:10,color:C.ash,fontSize:15}}><summary>How targets support your training</summary><Note>Hard training, recovery and fight preparation take priority. If you use an automatic estimate, the Leaner and stronger goal changes training focus, not an extra calorie cut. Estimates never trigger an appearance-driven calorie deficit. You can leave targets off.</Note></details>
+   <details style={{marginTop:10,color:C.ash,fontSize:15}}><summary style={{minHeight:44,padding:"12px 0",boxSizing:"border-box",cursor:"pointer"}}>How targets support your training</summary><Note>Hard training, recovery and fight preparation take priority. If you use an automatic estimate, the Leaner and stronger goal changes training focus, not an extra calorie cut. Estimates never trigger an appearance-driven calorie deficit. You can leave targets off.</Note></details>
   </div>:g.goal?<Note c={C.warn}>Personal calorie targets require a confirmed adult age; you can skip this.</Note>:null}
   {error?<Note c={C.bad}>{error}</Note>:null}
   {!setup?<Btn fill c={C.accent} s={{width:"100%",marginTop:14}} on={()=>commit()}>{saved?"GOAL SAVED":"SAVE MY GOAL"}</Btn>:null}
