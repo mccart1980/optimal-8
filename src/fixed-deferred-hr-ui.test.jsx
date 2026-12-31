@@ -47,7 +47,8 @@ describe('actual fixed SPP deferred session',()=>{
   const records=(await readSensorDiary(window.storage)).records;
   expect(records.find(r=>r.workoutId===gymId)).toEqual(morning);
   expect(records.find(r=>r.workoutId===id)).toMatchObject({workoutStartMs:now,workoutEndMs:now+60000,observedPeakBpm:142});
-  await within(card).findByText(/Highest/);
+  const laterSummary=within(card).getByRole('region',{name:'Workout heart rate',exact:true});
+  expect(await within(laterSummary).findByTestId('hr-numbers')).toHaveTextContent(/Highest\s*142\s*bpm/);
   const log=JSON.parse(disk['o8s-log']);for(const [k,v] of Object.entries(morningLog))expect(log[k]).toEqual(v);
   expect(log[key+'-later-hr']).toMatchObject({startMs:now,endMs:now+60000});
  });
