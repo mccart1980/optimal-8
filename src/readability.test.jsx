@@ -69,10 +69,12 @@ describe("the prescription as tiles", () => {
     expect(within(card).getByTestId("workout-target")).toHaveTextContent("125");
     expect(within(card).getByTestId("workout-context")).toHaveTextContent("3 × 2");
     expect(card.querySelectorAll("[data-set-log]")).toHaveLength(3);
-    /* nothing to open: the part the tiles don't say is on the card */
-    expect(within(card).getByTestId("workout-coaching").querySelector("summary")).toBeNull();
+    /* what the tiles don't say is always on the card; the technique is open the first time and one tap away after that */
     expect(within(card).getByTestId("card-pres")).toBeVisible();
     expect(within(card).getByText("3 box jumps")).toBeVisible();
+    const how = within(card).getByTestId("workout-coaching").querySelector("details");
+    expect(how.open).toBe(true); expect(how.querySelector("summary").textContent).toBe("How to do it");
+    expect(within(card).getAllByTestId("card-lib")[0]).toBeVisible();
   });
 });
 

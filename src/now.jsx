@@ -211,11 +211,10 @@ export function Checklist({ rows, ticks, onTick, onShow, compact }) {
               {r.text&&!compact ? <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, color: C.ash, lineHeight: 1.5, marginTop: 4 })}>{r.text}</span> : null}
             </span>
           </button>
-          {/* the instruction is on the row. A move with a level already says how it's done there; its longer words sit behind a tap */}
-          {compact&&r.text&&!r.level?<p style={{...bdy,fontSize:FS.body,color:C.chalk,lineHeight:1.45,margin:"0 0 10px"}}>{r.text}</p>:null}
-          {(r.fig&&onShow)||(compact&&r.text&&r.level)?<div style={{display:"flex",flexWrap:"wrap",alignItems:"flex-start",gap:8,margin:"0 0 12px"}}>
+          {/* the row says what to do; the longer words on how sit behind one tap, beside SHOW ME */}
+          {(r.fig&&onShow)||(compact&&r.text)?<div style={{display:"flex",flexWrap:"wrap",alignItems:"flex-start",gap:8,margin:"0 0 12px"}}>
             {r.fig && onShow ? <ShowMeBtn row on={() => onShow(r.fig)} /> : null}
-            {compact&&r.text&&r.level?<details style={{flex:"1 1 140px",minWidth:0}}><summary style={{...dsp,color:C.accent,fontSize:FS.meta,fontWeight:700,minHeight:48,padding:"14px 0",cursor:"pointer"}}>How to move</summary><p style={{...bdy,fontSize:FS.body,color:C.chalk,lineHeight:1.5,margin:"0 0 6px"}}>{r.text}</p></details>:null}</div>:null}
+            {compact&&r.text?<details style={{flex:"1 1 140px",minWidth:0}}><summary style={{...dsp,color:C.accent,fontSize:FS.meta,fontWeight:700,minHeight:48,padding:"14px 0",cursor:"pointer"}}>How to move</summary><p style={{...bdy,fontSize:FS.body,color:C.chalk,lineHeight:1.5,margin:"0 0 6px"}}>{r.text}</p></details>:null}</div>:null}
           </div>))}
     </div>);
 }

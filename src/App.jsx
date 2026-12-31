@@ -2210,7 +2210,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const [where, setWhere] = useState(false);
   const celebrated=useRef(new Set());
   const fighterCard = true;
-  let workoutContext = null;
+  let workoutContext = null, knownExercise = false;
   /* a card with a clock of its own: START is the button to press until it
      has been pressed, then NEXT is */
   const [ran, setRan] = useState(!!RAN[dkey + "|" + card.key]);
@@ -2489,6 +2489,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     restNext=fighterCard?restLabelFor(nextI):null;
     const history = fighterCard ? workoutHistory(log,id,engDay,md,keyDate) : null;
     const fighterPrev = history ? i=>setDisplay(history.comparison?.sets[i],md,unit) : null;
+    /* taught once: the technique is open the first time an exercise comes up, and one tap away once you've logged it before */
+    knownExercise = !!(history && history.recent.length);
     if (history) workoutContext = <WorkoutContext history={history} mode={md} unit={unit} target={auto}
       next={nextI<0?null:label(nextI)} planned={nextI<0?"All sets logged":card.rowTarget?so.n+" sets × "+card.rowTarget.repLabel:so.n+" × "+String(so.reps).split(/ · |, /)[0].replace(/\/(side|arm|leg|way)\b/," each $1")+(/[a-z]/i.test(String(so.reps))?"":unit||" reps")} rest={card.rt!==0?mmss(restSecs):null} formatDate={shortDate}/>;
     const undoIndex = rows.reduce((got,r,i)=>!r?.ok?got:got<0?i:((r.loggedAt||0)>=(rows[got].loggedAt||0)?i:got),-1);
@@ -2670,7 +2672,9 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       {painStopped ? null : extra}
       {painStopped ? null : body}
       {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
-      {workoutContext ? <section data-testid="workout-coaching" aria-label="How to do it" style={{ marginTop: 18 }}><div style={{ ...dsp, fontSize: T3, fontWeight: 800, color: C.chalk }}>How to do it</div><PresRest pres={card.pres} /><CardHead lib={card.lib} desc={card.desc} part="words" ctx={card.n + " · " + (card.pres || "")} /></section> : <CardHead lib={card.lib} desc={card.desc} part="words" />}
+      {workoutContext ? <section data-testid="workout-coaching" aria-label="How to do it" style={{ marginTop: 14 }}><PresRest pres={card.pres} />
+        <details data-known={knownExercise ? "1" : undefined} open={!knownExercise || undefined}><summary style={{ ...dsp, fontSize: T3, fontWeight: 800, color: C.chalk, minHeight: 48, padding: "12px 0", cursor: "pointer", boxSizing: "border-box" }}>How to do it</summary>
+          <CardHead lib={card.lib} desc={card.desc} part="words" ctx={card.n + " · " + (card.pres || "")} /></details></section> : <CardHead lib={card.lib} desc={card.desc} part="words" />}
       {painStopped ? null : after}
       {fig && !painStopped && !fighterCard ? <ShowMeBtn on={() => setSee(true)} /> : null}
       {see && (see.id || fig) ? <ShowMe fig={see.id ? see : fig} onClose={() => setSee(false)} /> : null}

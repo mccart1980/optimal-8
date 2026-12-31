@@ -192,6 +192,19 @@ describe("the GYM page (brief 61)", () => {
     expect(squat().textContent).toMatch(/· NOW/);
   });
 
+  it("the technique is open the first time an exercise comes up, and one tap away once it has been logged before", async () => {
+    const squat = () => [...gym().querySelectorAll("[data-gym-tile]")].find((c) => c.getAttribute("data-flow-name") === "Back Squat");
+    const how = () => within(screen.getByTestId("now-card")).getByTestId("workout-coaching").querySelector("details");
+    await at(2026, 12, 14, 9, 30, { "o8s-ready": { "mSw7-mon": "G" } });
+    fireEvent.click(tile("GYM")); fireEvent.click(within(squat()).getAllByRole("button")[1]);
+    expect(how().open).toBe(true);
+    again();
+    await at(2026, 12, 14, 9, 30, { "o8s-log": LAST, "o8s-ready": { "mSw7-mon": "G" } });
+    fireEvent.click(tile("GYM")); fireEvent.click(within(squat()).getAllByRole("button")[1]);
+    expect(how().open).toBe(false);
+    expect(how().querySelector("summary").textContent).toBe("How to do it");
+  });
+
   it("a rest day: no map and no targets, the session card says so", async () => {
     await at(2026, 12, 18, 9, 30);
     expect(within(gym()).queryByTestId("body-map")).toBe(null);
