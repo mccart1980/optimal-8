@@ -135,7 +135,8 @@ describe('today', () => {
 describe('the plan screen before it is agreed: rules in full, explanations one tap away', () => {
   it('no note that is folded away holds a limit or an instruction, across a made-up crowd', () => {
     const seen = new Set();
-    crowd(20261231, 600, (a) => { for (const coach of ['yes', 'no']) createYouthPlan({ ...a, coach }, START).notes.forEach((n) => seen.add(n)); });
+    /* a plan the builder refuses (fight training with no coach) has no notes to sort */
+    crowd(20261231, 600, (a) => { for (const coach of ['yes', 'no']) { let plan = null; try { plan = createYouthPlan({ ...a, coach }, START); } catch { continue; } plan.notes.forEach((n) => seen.add(n)); } });
     [{}, { run: { known: false } }, { kit: GYM }, { extra: { tue: 20 } }, { moves: { squat: 'learning', pushup: 'learning' } }, { combat: { mon: ['hard', 90], wed: ['hard', 90], fri: ['hard', 90] } }].forEach((o) => make(o).notes.forEach((n) => seen.add(n)));
     const folded = [...seen].filter(onlyExplains), shown = [...seen].filter((n) => !onlyExplains(n));
     expect(folded.length).toBeGreaterThan(3); expect(shown.length).toBeGreaterThan(5);
