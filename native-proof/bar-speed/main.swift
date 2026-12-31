@@ -13,7 +13,13 @@ struct BlindReplayOutput: Codable {
     let lift: FighterLift
     let inputSamples: Int
     let resampledSamples: Int
-    let reportedGaps: Int
+    // A transport hole and losing the motion anchor are analytically distinct.
+    let reportedGaps: Int // total detector loss events, legacy field
+    let timestampGaps: Int
+    let anchorLosses: Int
+    let maxInputIntervalS: Double
+    let timingScorable: Bool
+    let experimentalWithheld: Bool
     let legacy: [FighterRep]
     let experimental: [FighterExperimentalCandidate]
 }
@@ -28,26 +34,31 @@ func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
     }
     let c = FighterRepCounter(lift: input.lift)
     var last: Double? = nil
+    var timestampGaps = 0, maxInputIntervalS = 0.0
     for row in input.samples {
         guard row.count == 6, row.allSatisfy(\.isFinite),
               row[0] >= 0, row[0] <= 10_000_000, abs(row[1]) <= 200, row[2] >= 0, row[2] <= 100 else { throw invalid("Invalid motion sample") }
-        if let last, row[0] <= last { throw invalid("Non-increasing sample clock") }
+        if let last {
+            let dt = row[0] - last
+            guard dt > 0 else { throw invalid("Non-increasing sample clock") }
+            maxInputIntervalS = max(maxInputIntervalS, dt)
+            if dt > 0.25 { timestampGaps += 1 }
+        }
         let norm = sqrt(row[3]*row[3] + row[4]*row[4] + row[5]*row[5])
         guard norm >= 0.9, norm <= 1.1, row[0] - input.samples[0][0] <= 600 else { throw invalid("Invalid gravity or duration") }
         c.feed(t: row[0], acceleration: row[1], rotation: row[2], gravity: .init(x: row[3]/norm, y: row[4]/norm, z: row[5]/norm))
         last = row[0]
     }
     let experimental = c.lost == 0 ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
-    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, legacy: c.reps, experimental: experimental)
+    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental)
 }
 if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--replay" {
     do {
         let file = URL(fileURLWithPath: CommandLine.arguments[2])
-        let handle = try FileHandle(forReadingFrom: file)
-        defer { try? handle.close() }
         // Bounded JSONL input, one case per line, predictions written to stdout.
-        let bytes = try handle.read(upToCount: 100_000_001) ?? Data()
-        guard bytes.count <= 100_000_000, let contents = String(data: bytes, encoding: .utf8) else { throw NSError(domain:"FighterBlindReplay",code:2) }
+        guard let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 100_000_000 else { throw NSError(domain:"FighterBlindReplay",code:2) }
+        let bytes = try Data(contentsOf: file)
+        guard bytes.count == size, let contents = String(data: bytes, encoding: .utf8) else { throw NSError(domain:"FighterBlindReplay",code:2) }
         let enc = JSONEncoder(), dec = JSONDecoder()
         enc.outputFormatting = [.sortedKeys]
         var ids = Set<String>()
@@ -215,7 +226,14 @@ let exactReplay = run(squat)
 check(replayed.inputSamples == blindSamples.count && replayed.legacy == exactReplay.reps, "blind replay agrees with native counter")
 check(replayed.experimental == FighterFilteredMotion.candidates(acceleration:exactReplay.a,rotation:exactReplay.rot,gravity:exactReplay.g,lift:.squat), "blind replay agrees with native full-set detector")
 let missing = try! blindReplay(.init(caseId: "synthetic-gap", lift:.squat, samples:blindSamples.enumerated().filter{!(1200..<1400).contains($0.offset)}.map(\.element)))
-check(missing.reportedGaps > 0 && missing.experimental.isEmpty,"replay flags gaps and withholds experimental estimates")
+check(missing.timestampGaps == 1 && missing.reportedGaps > 0 && missing.experimentalWithheld && missing.experimental.isEmpty && !missing.timingScorable,"replay flags genuine gaps and withholds timing/experimental estimates")
+let uninterruptedSamples = (0..<2400).map { i -> [Double] in
+    let t=500+Double(i)/100
+    // Establish an anchor, then keep turning continuously without another anchor.
+    return [t, i<100 ? 0 : 2*sin(Double(i)/25), i<100 ? 0.05 : 2, 0,-1,0]
+}
+let uninterrupted = try! blindReplay(.init(caseId:"continuous-anchor-loss",lift:.squat,samples:uninterruptedSamples))
+check(uninterrupted.timestampGaps == 0 && uninterrupted.anchorLosses >= 1 && uninterrupted.timingScorable && uninterrupted.experimentalWithheld && uninterrupted.experimental.isEmpty,"continuous motion can lose the detector anchor without a transport hole")
 do {
     _ = try blindReplay(.init(caseId: "bad-clock", lift:.squat, samples:[blindSamples[0], blindSamples[0]]))
     fatalError("Non-increasing clock accepted")
