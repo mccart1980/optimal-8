@@ -191,12 +191,16 @@ describe("TODAY in four (brief 60)", () => {
   it("another day, picked off the week, opens on its HOME", async () => {
     await at(2026, 12, 14, 9, 30);
     fireEvent.click(tile("GYM"));
-    fireEvent.click(within(page("GYM")).getByRole("button", { name: "TODAY" }));
+    /* today's Train is a tab: the Today tab is the way back, and the page carries no second one */
+    expect(within(page("GYM")).queryByRole("button", { name: "TODAY" })).toBeNull();
+    fireEvent.click(within(tabs()).getByText("Today"));
     fireEvent.click(within(screen.getByTestId("day-strip")).getByRole("button", { name: "TUE" }));
     expect(shown()).toEqual([]);
     expect(screen.getByTestId("day-label")).toBeInTheDocument();
     fireEvent.click(tile("GYM"));
     expect(shown()).toEqual(["GYM"]);
+    /* another day's session keeps its own way back to that day */
+    expect(within(page("GYM")).getByRole("button", { name: "TODAY" })).toBeInTheDocument();
     expect(store("o8s-view").page).toBe(null);
   });
 });

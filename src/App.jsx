@@ -3565,7 +3565,7 @@ function Today(props) {
           {props.backup ? <BackupRow days={props.backup.days} on={props.backup.on} /> : null}
         </div>
         <DayPage k="MORNING" hidden={page !== "MORNING"} onBack={() => openPage(null)}>{rows("MORNING")}</DayPage>
-        <DayPage k="GYM" hidden={page !== "GYM"} onBack={() => openPage(null)}>
+        <DayPage k="GYM" bare={isToday} hidden={page !== "GYM"} onBack={() => openPage(null)}>
           <Hero hero={fighterLook&&gymCheckOpen?{...hero,go:null}:hero} branded={fighterLook} />
           {fighterLook && page==="GYM" && isToday && hero.state!=="rest" && (gymCheckOpen||effReady==="R"||effReady==="Y"||props.illNote||props.offNote) ? <Card s={{padding:14,marginBottom:10}}>
             <div data-testid="gym-readiness" style={{scrollMarginTop:96}}>

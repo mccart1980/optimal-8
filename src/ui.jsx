@@ -160,7 +160,8 @@ body { overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; -moz-os
 .o8-root[data-narrow] .o8-plan article h4 { font-size: 16px; }
 .o8-root[data-narrow] .o8-plan article > div:first-child { gap: 6px !important; }
 .o8-root[data-narrow] .o8-plan article .o8-open-exercise { min-width: 44px !important; padding: 0 4px !important; }
-.o8-root[data-narrow] [data-testid="day-page-title"] { font-size: 20px !important; }
+.o8-root[data-narrow] [data-testid="day-page-title"] { font-size: 18px !important; letter-spacing: 0 !important; }
+.o8-root[data-narrow] [data-testid="page-back"] { width: 92px !important; }
 .o8-root[data-narrow] [data-week-session] > span > div:last-child, .o8-root[data-narrow] [data-testid="workout-set-headings"] { display: none !important; }
 .o8-root[data-narrow] [data-testid="action-bar"] button { font-size: 14px !important; letter-spacing: 0 !important; padding-left: 6px !important; padding-right: 6px !important; }
 .o8-root[data-narrow] [data-testid="action-bar"] button * { font-size: 14px !important; letter-spacing: 0 !important; }

@@ -200,11 +200,11 @@ export function Tiles({ tiles, onOpen, branded, hero, nextAction, setup, nextGym
 /* ---------- (brief 60) a tile's page: the way back to TODAY, its name, its rows ----------
    Every page stays in the page, hidden while another shows, so going in
    and out is instant and each keeps its place. */
-export function DayPage({ k, hidden, onBack, children }) {
+export function DayPage({ k, hidden, onBack, children, bare = false }) {
   return (
     <div hidden={hidden} data-testid="day-page" data-page={k} data-chapter={k}>
-      {/* Train is a tab of its own, and its name is at the top of the screen already */}
-      {k === "GYM" ? null : <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+      {/* `bare`: today's Train is a tab of its own, and its name is at the top of the screen already */}
+      {bare ? null : <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
         <button onClick={onBack} aria-label="TODAY" data-testid="page-back" style={Object.assign({}, arrow(false), { width: 112, gap: 2, paddingRight: 6 })}>
           <Icon n="left" size={20} w={2.6} /><span aria-hidden="true" style={Object.assign({}, mno, { fontSize: 15, fontWeight: 800, letterSpacing: .8 })}>TODAY</span></button>
         <h2 data-testid="day-page-title" style={Object.assign({}, dsp, { margin: 0, flex: 1, minWidth: 0, fontSize: FS.title, fontWeight: 800, letterSpacing: -.2, lineHeight: 1.1, color: C.chalk })}>{k}</h2>

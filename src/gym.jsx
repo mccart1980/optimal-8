@@ -129,20 +129,22 @@ export function Still({ fig, size }) {
    one card across the page, with both figures. */
 /* `aims`: what the day's own targets add to the card: the weight, when the prescription doesn't say it, and a step up */
 function Tile({ it, no, now, figs, wide, onPick, onTick, aims = [] }) {
+  /* every exercise is one row across the page: its picture, its name, what to do. `wide` only says it holds a pair */
+  const row = true;
   const kg = aims.filter((a) => a.kg && !/\bkg\b/.test(it.s || "")).map((a) => a.kg), up = aims.find((a) => a.up);
   return (
     <div data-flow-id={it.id} data-flow-name={it.n} data-flow-time={it.clock || ""} data-flow-seq={it.seq} data-flow-part={it.chapter || ""} data-gym-tile={wide ? "wide" : "one"}
-      style={{ position: "relative", minWidth: 0, gridColumn: wide ? "1 / -1" : "auto" }}>
+      style={{ position: "relative", minWidth: 0, gridColumn: row ? "1 / -1" : "auto" }}>
       <button onClick={() => onTick(it)} aria-label={(it.done ? "Untick " : "Tick ") + it.n}
         style={{ position: "absolute", top: 4, right: 4, zIndex: 1, width: 48, height: 48, borderRadius: 999, cursor: "pointer", background: "transparent", border: "none", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><CheckDot ok={!!it.done} size={26} /></button>
-      <button onClick={() => onPick(it)} style={{ display: "flex", flexDirection: wide ? "row" : "column", alignItems: wide ? "center" : "stretch", gap: wide ? 12 : 8, width: "100%", height: "100%", minHeight: wide ? 112 : 160,
-        textAlign: "left", cursor: "pointer", color: C.chalk, padding: "12px 12px 14px", borderRadius: RAD.l, background: now ? soft(C.accent) : C.card, border: "1.5px solid " + (now ? C.accent : C.edge) }}>
+      <button onClick={() => onPick(it)} style={{ display: "flex", flexDirection: row ? "row" : "column", alignItems: row ? "center" : "stretch", gap: row ? 12 : 8, width: "100%", height: "100%", minHeight: row ? 88 : 160,
+        textAlign: "left", cursor: "pointer", color: C.chalk, padding: row ? "10px 12px" : "12px 12px 14px", borderRadius: RAD.l, background: now ? soft(C.accent) : C.card, border: "1.5px solid " + (now ? C.accent : C.edge) }}>
         <span style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-          {figs.length ? figs.map((f, i) => <Still key={f.id + i} fig={f} size={wide && figs.length > 1 ? 72 : 84} />)
-            : <span aria-hidden="true" style={{ width: 84, height: 84, borderRadius: RAD.s, background: C.ink, color: C.ring, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="bar" size={30} w={2} /></span>}
+          {figs.length ? figs.map((f, i) => <Still key={f.id + i} fig={f} size={figs.length > 1 ? 56 : 68} />)
+            : <span aria-hidden="true" style={{ width: 68, height: 68, borderRadius: RAD.s, background: C.ink, color: C.ring, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="bar" size={30} w={2} /></span>}
         </span>
-        <span style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: 1, paddingRight: wide ? 34 : 0 }}>
-          <span style={Object.assign({}, mno, { display: "block", fontSize: FS.micro, fontWeight: 700, letterSpacing: .5, color: now ? C.accent : C.ash, paddingRight: wide ? 0 : 40, order: wide ? 0 : -1 })}>{no} · {it.clock}{now ? " · NOW" : ""}</span>
+        <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, flex: 1, paddingRight: row ? 34 : 0 }}>
+          <span style={Object.assign({}, mno, { display: "block", fontSize: FS.micro, fontWeight: 700, letterSpacing: .5, color: now ? C.accent : C.ash, paddingRight: row ? 0 : 40, order: row ? 0 : -1 })}>{no} · {it.clock}{now ? " · NOW" : ""}</span>
           <span style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 800, lineHeight: 1.25, color: it.done ? C.ash : C.chalk, textDecoration: it.done ? "line-through" : "none", overflowWrap: "anywhere" })}>{it.n}</span>
           {it.s ? <span data-row-pres style={Object.assign({}, mno, { fontSize: FS.meta, color: C.ash, lineHeight: 1.35, overflowWrap: "anywhere" })}>{it.s}</span> : null}
           {kg.length ? <span data-target-kg style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 800, color: C.chalk })}>{kg.join(" · ")}</span> : null}
@@ -161,7 +163,7 @@ export function GymParts({ sections, curId, numberOf, figsOf, onPick, onTick, ta
             <h3 data-part-label style={Object.assign({}, dsp, { margin: 0, fontSize: FS.meta, fontWeight: 800, letterSpacing: 1.2, color: C.chalk })}>{sec.label}</h3>
             <span style={Object.assign({}, mno, { fontSize: FS.micro, fontWeight: 700, color: C.ash, whiteSpace: "nowrap" })}>{sec.items.length + (sec.items.length === 1 ? " exercise" : " exercises")}</span>
           </div>
-          <div className="o8-two" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
             {sec.items.map((it, j) => { const figs = figsOf(it);
               /* a pair, and a card that would sit alone at the end of its part, go across the page */
               const wide = figs.length > 1 || (it.gym && it.gym.kind === "pair") || (j === sec.items.length - 1 && sec.items.length % 2 === 1);
