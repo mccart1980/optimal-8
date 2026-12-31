@@ -4,6 +4,7 @@
 // --live is the app people use today: it makes its own backup file here, with its own button, and that file is what gets loaded.
 import {createRequire} from 'node:module';import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
 import {serve,Phone} from './iphone-bundle-harness.mjs';
+import {exerciseTitle} from '../src/exercise-how.js';
 const arg=k=>{const i=process.argv.indexOf('--'+k);return i<0?null:process.argv[i+1];};
 const {chromium}=createRequire(path.resolve(process.env.PLAYWRIGHT_FROM||process.cwd())+'/')('playwright');
 const OUT=arg('out')||'iphone-proof',ONLY=arg('only');fs.mkdirSync(OUT,{recursive:true});
@@ -39,6 +40,8 @@ async function firstOpening(page,a){
  await w.getByRole('button',{name:'GET STARTED'}).click();
  await page.getByLabel('Age (years)').fill(String(a.age));await w.getByRole('button',{name:a.sport,exact:true}).click();await w.getByRole('button',{name:a.level,exact:true}).click();await w.getByRole('button',{name:'CONTINUE',exact:true}).click();
  await w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}).click();
+ // the one page that teaches; the build before this one didn't have it
+ await page.getByTestId('first-lessons').or(region(page,'Flexible training setup')).first().waitFor();if(await page.getByTestId('first-lessons').count())await w.getByRole('button',{name:'CONTINUE',exact:true}).click();
 }
 async function planSetup(page,a,{guided}){
  const s=region(page,'Flexible training setup');await s.waitFor();const b=n=>s.getByRole('button',{name:n,exact:true});
@@ -56,23 +59,26 @@ async function planSetup(page,a,{guided}){
  await s.getByRole('checkbox',{name:/Use this plan from/}).check();await b('CONFIRM PROGRAMME').click();
  await region(page,'Your flexible training day').waitFor();
 }
+// Readiness lives on Train, with the workout. Every answer is its own Yes or No, and one button says none of them apply.
 async function checks(page){
- const d=region(page,'Your flexible training day');const q=d.getByRole('group',{name:'Readiness before training'});
+ await tab(page,'Train');const d=region(page,'Your flexible training day'),q=d.getByRole('group',{name:'Readiness before training'});await q.waitFor();
  for(const n of await q.getByRole('button',{name:/ No$/}).all())await n.click();
- await q.getByLabel(/Any current medical restriction/).selectOption('no');await q.getByLabel(/Any new, sharp or worsening/).selectOption('no');await q.getByRole('button',{name:'SAVE READINESS CHECK'}).click();
+ await q.getByRole('button',{name:'SAVE READINESS CHECK'}).click();
  await d.getByText('Ready for the planned session.').first().waitFor();
 }
+// Today shows the day; its button goes to Train, where the workout is.
+async function toWorkout(page){const d=region(page,'Your flexible training day'),b=d.getByRole('button',{name:/^(OPEN WORKOUT|CARRY ON)/});if(await b.count())await b.first().click();else if(!await d.getByRole('button',{name:/^(START|RESUME) WORKOUT$/}).count())await tab(page,'Train');return d;}
+const cardOf=(page,w,b)=>w.locator('article').filter({has:page.getByRole('heading',{name:exerciseTitle(b),exact:true})}).first();
+const openCard=async art=>{if(!(await art.getByRole('button',{name:'HIDE DETAILS'}).count()))await art.getByRole('button',{name:/^LOG (\d+ SETS?|INTERVALS|TIME)$/}).first().click();};
+async function stopEarly(d){const f=d.locator('details').filter({hasText:'Stopping early?'}).first();if(!(await f.evaluate(e=>e.open)))await f.locator('summary').first().click();await d.getByLabel('End early and keep records').selectOption('time');await d.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}).click();await d.getByText(/Ended early/).first().waitFor();}
 // Logs the whole workout as an athlete would. miss: leave this many sets out at the end.
 async function train(p,{kg=20,miss=0,stopAfter=null}={}){
- const page=p.page,d=region(page,'Your flexible training day');
- if(await d.getByRole('button',{name:'OPEN WORKOUT'}).count())await d.getByRole('button',{name:'OPEN WORKOUT'}).click();
- await d.getByRole('button',{name:/^(START|RESUME) WORKOUT$/}).click();const w=region(page,'Adaptive workout');await w.getByText(/Recorded dose/).waitFor();
+ const page=p.page,d=await toWorkout(page);
+ await d.getByRole('button',{name:/^(START|RESUME) WORKOUT$/}).click();const w=region(page,'Adaptive workout');await w.getByText(/\d+ of \d+ exercises logged/).first().waitFor();
  const rec=()=>Object.values(ledger(p).sessions).find(s=>s.status==='started');
  let r=rec();const total=r.dose.blocks.reduce((n,b)=>n+(b.sets||0),0);let logged=Object.keys(r.sets).length;const target=stopAfter??total-miss;
  for(const b of r.dose.blocks){
-  const art=w.locator('article').filter({has:page.getByRole('heading',{name:b.variant||b.library,exact:true})}).first();
-  const openIt=art.getByRole('button',{name:/^(LOG \d+ SETS?|LOG .*|OPEN .*|VIEW .*|SHOW DETAILS)$/}).first();
-  if(!(await art.getByRole('button',{name:'HIDE DETAILS'}).count()))await openIt.click();
+  const art=cardOf(page,w,b);await openCard(art);
   if(b.sets)for(let i=0;i<b.sets&&logged<target;i++){
    if(rec().sets[b.id+':'+i])continue;
    const f=art.locator('fieldset').nth(i),name=n=>f.getByLabel(n);
@@ -103,12 +109,11 @@ for(const [who,a] of [['novice',novice],['trained fighter',trained],['elite figh
  const day=region(page,'Your flexible training day');assert.equal(await day.getByRole('group',{name:'Readiness before training'}).count(),0);assert.equal(await day.getByRole('button',{name:'REVIEW MY CHECKS'}).count(),1);
  // timed work cannot be finished by a tap alone, so finish by the honest route the app offers
  const w=region(page,'Adaptive workout');for(const b of Object.values(ledger(p).sessions)[0].dose.blocks.filter(b=>!b.sets)){
-  const art=w.locator('article').filter({has:page.getByRole('heading',{name:b.variant||b.library,exact:true})}).first();
-  if(!(await art.getByRole('button',{name:'HIDE DETAILS'}).count()))await art.getByRole('button',{name:/^(LOG|OPEN|VIEW)/}).first().click();
-  if(b.intervals){for(let i=0;i<b.intervals.count;i++){const f=art.locator('fieldset').nth(i),ins=f.locator('input[type=number]');await ins.first().fill(String(b.intervals.workSeconds));if(await ins.count()>1)await ins.nth(1).fill(String(i===b.intervals.count-1?0:b.intervals.restSeconds));await f.getByRole('button',{name:/LOG/}).click();await page.waitForTimeout(60);}}
-  else{const ins=art.locator('input[type=number]');await ins.first().fill(String(b.minutes));await art.getByRole('button',{name:/LOG (TIME|WORK|BLOCK|MINUTES|ACTUAL)|SAVE/}).first().click();await page.waitForTimeout(60);}
+  const art=cardOf(page,w,b);await openCard(art);
+  // done as written is one tap; anything else is typed, and both are the athlete's own words
+  await art.getByRole('button',{name:/^DONE · /}).first().click();await art.getByRole('img',{name:'Done'}).waitFor();
  }
- await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText(/· completed/).waitFor();
+ await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText('Workout finished').first().waitFor();
  const saved=Object.values(ledger(p).sessions)[0];assert.equal(saved.status,'completed');assert.equal(Object.values(saved.sets).filter(s=>s.completed).length,done.total);
  page=await p.reopen();assert.deepEqual(Object.values(ledger(p).sessions)[0],saved,'reopening must not change the record');
  await tab(page,'Progress');const g=region(page,'Flexible training progress');await g.getByText('1 completed workouts').waitFor();await g.getByText('What you logged').click();assert.match(await g.innerText(),/20 kg × \d+ reps|\d+ reps/);await p.shot('progress');
@@ -119,12 +124,12 @@ await journey('missed set, wrong number put right, day changed, old workout kept
  const t=await train(p,{kg:20,miss:2});const w=region(page,'Adaptive workout');assert.equal(t.logged,t.total-2);
  // close the app in the middle of the workout
  page=await p.reopen();assert.equal(Object.keys(Object.values(ledger(p).sessions)[0].sets).length,t.logged,'a half-done workout must survive closing the app');
- const d=region(page,'Your flexible training day');await d.getByRole('button',{name:'OPEN WORKOUT'}).click();await d.getByRole('button',{name:'RESUME WORKOUT'}).click();
+ const d=region(page,'Your flexible training day');await toWorkout(page);await d.getByRole('button',{name:'RESUME WORKOUT'}).click();
  // put a wrong number right, then take a set away, and check both are what the phone has saved
- const first=Object.values(ledger(p).sessions)[0].dose.blocks[0],art=region(page,'Adaptive workout').locator('article').filter({has:page.getByRole('heading',{name:first.variant||first.library,exact:true})}).first();
- await art.getByRole('button',{name:/^LOG \d+ SETS?$/}).click();const f=art.locator('fieldset').first();await f.locator('input').first().fill('22.5');await f.getByRole('button',{name:'UPDATE LOGGED SET'}).click();await page.waitForTimeout(150);assert.equal(Object.values(ledger(p).sessions)[0].sets[first.id+':0'].weight,22.5);
+ const first=Object.values(ledger(p).sessions)[0].dose.blocks[0],art=cardOf(page,region(page,'Adaptive workout'),first);
+ await openCard(art);const f=art.locator('fieldset').first();await f.locator('input').first().fill('22.5');await f.getByRole('button',{name:'UPDATE LOGGED SET'}).click();await page.waitForTimeout(150);assert.equal(Object.values(ledger(p).sessions)[0].sets[first.id+':0'].weight,22.5);
  await art.locator('fieldset').nth(1).getByRole('button',{name:'UNDO THIS SET'}).click();await page.waitForTimeout(150);assert.equal(Object.values(ledger(p).sessions)[0].sets[first.id+':1'],undefined);
- await d.getByLabel('End early and keep records').selectOption('time');await d.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}).click();await d.getByText(/· stopped/).waitFor();
+ await stopEarly(d);
  const before=structuredClone(Object.values(ledger(p).sessions)[0]);
  await more(page,'Flexible training');const moved={...novice,days:['Tuesday','Thursday','Saturday']};await planSetup(page,moved,{guided:false});
  const l=ledger(p);assert.equal(l.plans.length,2);assert.deepEqual(l.plans[1].profile.days,['tue','thu','sat']);assert.deepEqual(Object.values(l.sessions)[0],before);assert.ok(l.plans[1].start?l.plans[1].start>'2026-12-28':l.plans[1].effective>'2026-12-28');
@@ -133,17 +138,17 @@ await journey('missed set, wrong number put right, day changed, old workout kept
 await journey('a rest started in a workout asks the phone for its alert, and ending the workout cancels it',async({phone,facts})=>{
  const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);
  await more(page,'Settings');await page.getByRole('button',{name:/^Rest clock/}).first().click();const allow=page.getByRole('button',{name:/ALLOW|TURN ON|ENABLE/}).first();if(await allow.count())await allow.click().catch(()=>{});
- await tab(page,'Today');await train(p,{kg:20,stopAfter:1});const one=Object.values(ledger(p).sessions)[0].dose.blocks[0];await region(page,'Adaptive workout').locator('article').filter({has:page.getByRole('heading',{name:one.variant||one.library,exact:true})}).first().getByRole('button',{name:/^LOG \d+ SETS?$/}).click();p.asked.length=0;await region(page,'Your flexible training day').getByRole('button',{name:/^START 120S REST$/}).first().click();await page.waitForTimeout(500);await p.shot('rest-clock');
+ await tab(page,'Today');await train(p,{kg:20,stopAfter:1});const one=Object.values(ledger(p).sessions)[0].dose.blocks[0];await openCard(cardOf(page,region(page,'Adaptive workout'),one));p.asked.length=0;await region(page,'Your flexible training day').getByRole('button',{name:/^START REST · \d+:\d\d$/}).first().click();await page.waitForTimeout(500);await p.shot('rest-clock');
  const plan=p.asked.find(x=>/schedule/.test(x.method));facts.phoneAsked=p.asked.map(x=>x.method).filter((x,i,a)=>a.indexOf(x)===i);facts.schedule=plan?JSON.stringify(plan.args).slice(0,300):null;assert.ok(plan,'the phone was never asked to sound the end of the rest');
  const end=plan.args.alerts.find(x=>x.kind==='rest-end');assert.ok(end,'no end-of-rest alert');p.asked.length=0;
- const d=region(page,'Your flexible training day');await d.getByLabel('End early and keep records').selectOption('time');await d.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}).click();await d.getByText(/· stopped/).waitFor();await page.waitForTimeout(400);
+ const d=region(page,'Your flexible training day');await stopEarly(d);await page.waitForTimeout(400);
  assert.ok(p.asked.some(x=>x.method==='cancelEnd'),'the phone would still ring after the workout ended');facts.cancelled=true;
 });
 await journey('second visit shows the last numbers and what to do next',async({phone,facts})=>{
  const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
- for(const date of ['2026-12-28','2027-01-04']){page=await p.reopen(date+'T09:00:00');await checks(page);await train(p,{kg:20});const w=region(page,'Adaptive workout');await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText(/· completed/).waitFor();}
- page=await p.reopen('2027-01-11T09:00:00');await checks(page);const d=region(page,'Your flexible training day');await d.getByRole('button',{name:'OPEN WORKOUT'}).click();await d.getByRole('button',{name:'START WORKOUT'}).click();
- const last=d.getByLabel('Previous exercise record').first();await last.waitFor();facts.shown=(await last.innerText()).replace(/\s+/g,' ').slice(0,260);assert.match(facts.shown,/2027-01-04/);assert.match(facts.shown,/20 kg/);await p.shot('last-time');
+ for(const date of ['2026-12-28','2027-01-04']){page=await p.reopen(date+'T09:00:00');await checks(page);await train(p,{kg:20});const w=region(page,'Adaptive workout');await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText('Workout finished').first().waitFor();}
+ page=await p.reopen('2027-01-11T09:00:00');await checks(page);const d=await toWorkout(page);await d.getByRole('button',{name:'START WORKOUT'}).click();
+ const last=d.getByLabel('Previous exercise record').first();await last.waitFor();facts.shown=(await last.innerText()).replace(/\s+/g,' ').slice(0,260);assert.match(facts.shown,/4 Jan/);assert.match(facts.shown,/20 kg/);await p.shot('last-time');
 });
 await journey('set up on a Tuesday and train the same week',async({phone,facts})=>{
  const p=phone({now:'2026-12-29T18:00:00'});let page=await p.open();await firstOpening(page,novice);await planSetup(page,{...novice,thisWeek:true},{guided:true});
@@ -217,7 +222,7 @@ if(live){
   await more(page,'Flexible training');await planSetup(page,trained,{guided:false});await p.close();
   const st=p.record('o8s-settings');st.season={booked:true,fight:'2027-03-13',rounds:6,mins:3,rest:60,weighIn:'before',fitness:'good',emphasis:'none'};st.plans=[...st.plans,{from:'2026-12-28',made:'2026-12-28',inputs:st.season}];p.disk['o8s-settings']=JSON.stringify(st);
   page=await p.open();const d=region(page,'Your flexible training day');await d.getByText('A fight camp is booked',{exact:true}).waitFor();await p.shot('plan-locked');
-  const q=d.getByRole('group',{name:'Readiness before training'});if(await q.count()){for(const n of await q.getByRole('button',{name:/ No$/}).all())await n.click();await q.getByLabel(/Any current medical/).selectOption('no');await q.getByLabel(/Any new, sharp/).selectOption('no');await q.getByRole('button',{name:'SAVE READINESS CHECK'}).click();await d.getByRole('button',{name:'OPEN WORKOUT'}).click();assert.equal(await d.getByRole('button',{name:'START WORKOUT'}).isDisabled(),true,'a booked camp must hold the new programme');}
+  await tab(page,'Train');const q=d.getByRole('group',{name:'Readiness before training'});if(await q.count()){for(const n of await q.getByRole('button',{name:/ No$/}).all())await n.click();await q.getByRole('button',{name:'SAVE READINESS CHECK'}).click();assert.equal(await d.getByRole('button',{name:'START WORKOUT'}).isDisabled(),true,'a booked camp must hold the new programme');}
   await d.getByRole('button',{name:'OPEN MY CAMP PROGRAMME'}).click();await page.waitForTimeout(300);assert.doesNotMatch(await page.getByTestId('app-title').innerText(),/My plan/);assert.equal(ledger(p).plans.length,1);
  });
  await journey('bad files and a failed save change nothing',async({phone,facts})=>{
@@ -312,8 +317,8 @@ await journey('no coach mode, no sign-in, and the version says BETA',async({phon
 for(const [size,textSize] of [[{width:320,height:568},'xl'],[{width:375,height:667},'xl'],[{width:390,height:844},'l'],[{width:430,height:932},'n']])await journey('nothing runs off the side: '+size.width+' wide, text '+({xl:'largest',l:'large'}[textSize]||'normal'),async({phone,facts})=>{
  const p=phone({...size});let page=await p.open();await firstOpening(page,elite);await planSetup(page,elite,{guided:true});await p.close();const st=p.record('o8s-settings');st.textSize=textSize;p.disk['o8s-settings']=JSON.stringify(st);page=await p.open();
  const wide=[];const look=async n=>{const over=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);if(over>1)wide.push(n+' +'+over);const off=await page.locator('nav button').evaluateAll(b=>b.filter(e=>{const r=e.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+1;}).map(e=>e.innerText));if(off.length)wide.push(n+': '+off.join(',')+' off the bottom bar');const small=await page.evaluate(()=>[...document.querySelectorAll('.o8-plan *')].filter(e=>e.childNodes.length&&[...e.childNodes].some(t=>t.nodeType===3&&t.textContent.trim())&&parseFloat(getComputedStyle(e).fontSize)<14).length);assert.equal(small,0,n+': text under 14');await p.shot(n);};
- await look('today');await checks(page);await region(page,'Your flexible training day').getByRole('button',{name:'OPEN WORKOUT'}).click();await region(page,'Your flexible training day').getByRole('button',{name:'START WORKOUT'}).click();await page.waitForTimeout(300);await look('workout');await page.getByRole('button',{name:'OPEN NEXT EXERCISE'}).click();await page.waitForTimeout(500);await look('exercise');
- for(const t of ['Progress','Food','More']){await tab(page,t);await page.waitForTimeout(200);await look(t);}await more(page,'Flexible training');await look('plan-setup');facts.wide=wide;assert.deepEqual(wide,[]);
+ await look('today');await checks(page);await look('train');await region(page,'Your flexible training day').getByRole('button',{name:'START WORKOUT'}).click();await page.waitForTimeout(300);await look('workout');await page.locator('article').nth(1).getByRole('button',{name:/^LOG (\d+ SETS?|INTERVALS|TIME)$/}).first().click();await page.waitForTimeout(500);await look('exercise');
+ for(const t of ['Progress','Food','More']){await tab(page,t);await page.waitForTimeout(200);await look(t);}await more(page,'Flexible training');await look('plan-setup');await more(page,'Information & Help');await look('help');await page.getByTestId('help-hrv').click();await page.getByTestId('help-sheet').waitFor();await look('help-topic');await page.getByRole('button',{name:'Close help'}).click();await more(page,'Terms & Conditions');await look('terms');await more(page,'Privacy');await look('privacy');facts.wide=wide;assert.deepEqual(wide,[]);
 });
 if(web)await journey('the web app does not have the new programmes',async({facts})=>{
  const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const page=await c.newPage();await page.addInitScript(rec=>{for(const [k,v] of Object.entries(rec))localStorage.setItem(k,v);},oldRecord({booked:false}));

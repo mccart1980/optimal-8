@@ -1,11 +1,7 @@
 name: Exact joint candidate unsigned device archives
 on:
   push:
-<<<<<<< HEAD
     branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-bar-speed, fighter-iphone-beta-claude-sensor-fixes, fighter-iphone-beta-claude-usability, fighter-native-strap-diagnostics, fighter-native-distance-trial, fighter-native-fitness-sync, fighter-native-livefeatures-integration, fighter-native-morning-check, fighter-native-workout-hr, fighter-native-sensor-integration, fighter-native-watch-transfer-safety, fighter-native-sensor-velocity-integration, fighter-native-morning-scan-ux]
-=======
-    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-bar-speed, fighter-iphone-beta-claude-sensor-fixes, fighter-native-strap-diagnostics, fighter-native-distance-trial, fighter-native-fitness-sync, fighter-native-livefeatures-integration, fighter-native-morning-check, fighter-native-workout-hr, fighter-native-sensor-integration, fighter-native-watch-transfer-safety, fighter-native-sensor-velocity-integration, fighter-native-morning-scan-ux]
->>>>>>> ba713ba0b731c91a7fd697b232e66bd074b96c00
 permissions:
   contents: read
 jobs:
