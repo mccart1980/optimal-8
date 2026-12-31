@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   device-archives:
-    runs-on: macos-15
+    runs-on: ${{ github.ref_name == 'fighter-native-hrv-validation' && 'macos-26' || 'macos-15' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
