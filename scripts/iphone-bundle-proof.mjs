@@ -365,17 +365,88 @@ await journey('a recorded workout shows its average and highest heart rate and a
  const day=region(page,'Your flexible training day');assert.equal(await day.getByRole('textbox',{name:/heart rate|bpm/i}).count()+await day.getByRole('spinbutton',{name:/heart rate|bpm/i}).count(),0);await hr.scrollIntoViewIfNeeded();await p.shot('heart-rate-summary');
  assert.equal(p.disk[DIARY],JSON.stringify({version:1,generation:G,records:[rec]}),'showing a recording changed it');
 });
-await journey('16: age first, a plan of their own from the first opening, and no way to the adult pages',async({phone,facts})=>{
- const p=phone();let page=await p.open();await pastAge(page,16);await page.getByTestId('youth-shell').waitFor();assert.equal(await page.locator('nav').count(),0);assert.equal(await page.getByText(/physique|calorie|photo/i).count(),0);await p.shot('youth-first');
+// The under-18 questions, answered by an athlete with no club, no kit and two twenty-minute windows.
+async function youthAnswers(page){
  const b=n=>page.getByRole('button',{name:n,exact:true}),pick=(g,o)=>page.getByRole('group',{name:g,exact:true}).getByRole('button',{name:o,exact:true}).click();
  await pick('Sport','No club or sport right now');await page.getByLabel('A parent or carer knows').check();for(const g of await page.getByRole('group').all())if(!['Sport',null].includes(await g.getAttribute('aria-label')))await g.getByRole('button',{name:'No',exact:true}).click();await b('NEXT').click();
  await pick('Fitness check','No check');await b('NEXT').click();await pick('Tuesday extra time','20 min');await pick('Saturday extra time','20 min');await pick('Mornings','No');await pick('Focus','A bit of everything');await b('NEXT').click();
  await page.getByRole('group',{name:'Space',exact:true}).getByRole('button').first().click();await pick('Safe place to run','Yes');await page.getByLabel('That’s everything').check();await b('NEXT').click();await pick('Keep my own runs','No');await pick('Running','I do this well');await pick('Recent run','No');await b('NEXT').click();
  for(const g of await page.getByRole('group').all()){const o=g.getByRole('button',{name:'Teach me',exact:true});if(await o.count())await o.click();}await page.getByLabel('Good push-ups').fill('4');await b('SEE MY PLAN').click();
+}
+await journey('16: age first, a plan of their own from the first opening, and no way to the adult pages',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await pastAge(page,16);await page.getByTestId('youth-shell').waitFor();assert.equal(await page.locator('nav').count(),0);assert.equal(await page.getByText(/physique|calorie|photo/i).count(),0);await p.shot('youth-first');
+ const b=n=>page.getByRole('button',{name:n,exact:true}),pick=(g,o)=>page.getByRole('group',{name:g,exact:true}).getByRole('button',{name:o,exact:true}).click();
+ await youthAnswers(page);
  assert.equal(await b('USE THIS PLAN').isDisabled(),true);await page.getByText(/specialist hasn’t checked/).waitFor();await p.shot('youth-plan');await page.getByLabel(/has read this plan/).check();await b('USE THIS PLAN').click();await b('CHANGE MY ANSWERS').waitFor();
  const plan=p.record('o8s-youth-pathway').plan;facts.sessions=plan.weeks.flatMap(w=>w.sessions).length;assert.ok(facts.sessions>=12);assert.ok(plan.weeks.flatMap(w=>w.sessions).every(s=>s.minutes<=20));
  page=await p.reopen();await b2(page,'CHANGE MY ANSWERS');assert.equal(await page.locator('nav').count(),0);
  await page.getByRole('button',{name:'I’VE HAD A KNOCK TO THE HEAD'}).click();await page.getByRole('button',{name:'YES, SAVE THE KNOCK'}).click();await page.getByTestId('head-hold').waitFor();page=await p.reopen();await page.getByTestId('head-hold').waitFor();await p.shot('youth-hold');
+});
+await journey('17: feeling ill closes the day and the practice and stays closed; a good day is done once and kept; no adult page opens',async({phone,facts})=>{
+ for(const [how,ill] of [['ill',true],['well',false]]){
+  const p=phone({name:'youth-'+how});let page=await p.open();await pastAge(page,17);await page.getByTestId('youth-shell').waitFor();const b=n=>page.getByRole('button',{name:n,exact:true});
+  await youthAnswers(page);await page.getByLabel(/has read this plan/).check();await b('USE THIS PLAN').click();await b('CHANGE MY ANSWERS').waitFor();
+  const plan=p.record('o8s-youth-pathway').plan,first=plan.weeks[0].sessions[0];facts.firstSession=first.date;
+  page=await p.reopen(first.date+'T16:30:00');await page.getByText('Before you start').first().waitFor();assert.equal(await page.getByRole('button',{name:'FINISH'}).count(),0,'the session showed before the questions were answered');
+  const groups=await page.getByRole('group').all();
+  if(ill){
+   for(const g of groups){const l=await g.getAttribute('aria-label')||'';if(/feel ill/.test(l))await g.getByRole('button',{name:'Yes',exact:true}).click();}
+   await page.getByText('No practice today').first().waitFor();assert.equal(await page.getByRole('button',{name:'FINISH'}).count(),0);assert.equal(p.record('o8s-youth-pathway').dayCheck.stop,'ill');await p.shot('youth-ill');
+   page=await p.reopen();await page.getByText('No practice today').first().waitFor();assert.equal(await page.getByRole('button',{name:'FINISH'}).count(),0,'closing the app reopened a day stopped for illness');facts.ill='closed, and still closed after reopening';
+  }else{
+   for(const g of groups){const no=g.getByRole('button',{name:'No',exact:true});if(await no.count())await no.click();}
+   await page.getByText('Good to go.').first().waitFor();await p.shot('youth-session');const words=await page.locator('.o8-root').innerText();facts.session=words.replace(/\s+/g,' ').slice(0,600);assert.doesNotMatch(words,/calorie|physique|weigh yourself|your weight|\d ?kg\b/i);
+   await page.getByRole('group',{name:'Effort',exact:true}).getByRole('button',{name:'5',exact:true}).click();await page.getByRole('group',{name:'Pain',exact:true}).getByRole('button',{name:'No',exact:true}).click();await b('FINISH').click();await page.getByText('Done for today').first().waitFor();
+   const log=Object.values(p.record('o8s-youth-pathway').log);assert.equal(log.length,1);assert.equal(log[0].done,true);page=await p.reopen();await page.getByText('Done for today').first().waitFor();assert.deepEqual(Object.values(p.record('o8s-youth-pathway').log),log);facts.well='one session, kept';
+  }
+  assert.equal(await page.locator('nav').count(),0,'an under-18 reached the adult pages');
+ }
+});
+// ---- the fixed programme with a history behind it ----
+const openFixed=async page=>{
+ await tab(page,'Train');const later=page.getByRole('button',{name:'NOT NOW'});if(await later.count())await later.click();
+ await page.getByTestId('hero-go').click();const none=page.getByRole('button',{name:'None apply - confirm'});await none.or(page.getByTestId('now-card')).first().waitFor();if(await none.count())await none.click();
+ for(const n of ['TRAIN AS PLANNED','CONTINUE TO WORKOUT']){const q=page.getByRole('button',{name:n,exact:true});await page.waitForTimeout(250);if(await q.count())await q.first().click();}
+ await page.getByTestId('now-card').waitFor();
+};
+const fixedCard=async(page,name)=>{await page.getByLabel('SESSION LIST').click();await page.getByTestId('session-list').locator('button').filter({hasText:name}).first().click();await page.getByTestId('now-card').waitFor();await page.waitForTimeout(300);return page.getByTestId('now-card');};
+await journey('the fixed programme with a history: short steps first, the full guide one tap away, a set logged, the workout ended and summed up, the old record untouched',async({phone,facts})=>{
+ const p=phone({disk:oldRecord({booked:false})});let page=await p.open();await pastAge(page);const before=p.record('o8s-log'),maxes=p.disk['o8s-maxes'];
+ await openFixed(page);const names=[];await page.getByLabel('SESSION LIST').click();for(const x of (await page.getByTestId('session-list').locator('button').allInnerTexts()).slice(1))names.push(x.replace(/\s+/g,' ').trim());await page.getByLabel('CLOSE').click();facts.session=names;
+ const lift=names.find(n=>/Squat|Deadlift|Bench Press/.test(n)&&!/\+/.test(n));assert.ok(lift,'no main lift in today\'s session: '+names.join(', '));
+ const card=await fixedCard(page,lift.replace(/ \d+$/,''));const coach=card.getByTestId('workout-coaching');await coach.waitFor();
+ // what to do comes first: at most four short steps, then the set rows; the library's own words are one tap away, not on the page
+ const steps=await coach.getByTestId('card-steps').first().locator('li').allInnerTexts();facts.steps=steps;assert.ok(steps.length>=1&&steps.length<=4,'steps: '+steps.length);assert.ok(steps.every(x=>x.length<=170));
+ const guide=coach.locator('details').first();assert.equal(await guide.evaluate(e=>e.open),false);assert.match(await guide.locator('summary').innerText(),/^(Full guide|How to do it)$/);
+ assert.equal(await card.getByTestId('card-lib').first().isVisible(),false);await guide.locator('summary').click();assert.ok((await card.getByTestId('card-lib').first().innerText()).length>60);await guide.locator('summary').click();
+ const order=await card.evaluate(e=>{const a=e.querySelector('[data-testid=card-steps]'),b=e.querySelector('[data-set-log]');return !!(a&&b&&(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING));});assert.equal(order,true,'the steps must come before the set rows');
+ assert.equal(await card.getByRole('button',{name:/SHOW ME/}).count()>0,true,'no way to see the move');await p.shot('fixed-card');
+ // log the first set with the one big button
+ const sets=()=>Object.entries(p.record('o8s-log')).filter(([k,v])=>!(k in before)&&v&&Array.isArray(v.sets)&&v.sets.some(s=>s&&s.ok));
+ const weight=card.getByLabel(/WORKING WEIGHT|ADDED WEIGHT/).first();if(await weight.count()&&!(await weight.inputValue()))await weight.fill('60');
+ await page.getByTestId('log-set').click();await page.waitForTimeout(500);assert.equal(sets().length,1,'the set was not saved');facts.logged=sets()[0][0];
+ // back to the gym page and end it: the summary opens, and says what was done
+ await page.getByTestId('to-day').click();await page.getByRole('button',{name:'End the workout and see its summary'}).click();await page.getByTestId('end-ask').getByRole('button',{name:'END ANYWAY'}).click();
+ const sum=page.getByTestId('workout-summary');await sum.waitFor();facts.summary=(await sum.innerText()).replace(/\s+/g,' ').slice(0,260);assert.match(facts.summary,/1/);await p.shot('fixed-summary');
+ // nothing that was there before has changed
+ const after=p.record('o8s-log');for(const k of Object.keys(before))assert.deepEqual(after[k],before[k],'old set '+k+' changed');assert.equal(p.disk['o8s-maxes'],maxes);
+ page=await p.reopen();await tab(page,'Train');await page.getByRole('button',{name:'Open the workout summary'}).waitFor();assert.equal(sets().length,1);
+ for(const t of ['Progress','Food','More','Today']){await tab(page,t);await page.waitForTimeout(150);}for(const k of Object.keys(before))assert.deepEqual(p.record('o8s-log')[k],before[k]);
+});
+for(const [size,textSize] of [[{width:320,height:568},'xl'],[{width:430,height:932},'n']])await journey('the fixed programme fits the screen: '+size.width+' wide, text '+({xl:'largest'}[textSize]||'normal'),async({phone,facts})=>{
+ const disk=oldRecord({booked:false}),st=JSON.parse(disk['o8s-settings']);st.textSize=textSize;st.ageGiven=30;disk['o8s-settings']=JSON.stringify(st);
+ const p=phone({...size,disk});let page=await p.open();await pastAge(page);const faults=[];
+ const look=async n=>{await page.waitForTimeout(250);const r=await page.evaluate(()=>{const root=document.querySelector('.o8-root'),zoom=+getComputedStyle(root).zoom||1,over=document.documentElement.scrollWidth-document.documentElement.clientWidth;
+   const small=[...root.querySelectorAll('*')].filter(e=>e.getClientRects().length&&!e.closest('svg,.o8-sr')&&[...e.childNodes].some(t=>t.nodeType===3&&t.textContent.trim())&&parseFloat(getComputedStyle(e).fontSize)*zoom<13.9).map(e=>e.textContent.trim().slice(0,30));
+   const tiny=[...root.querySelectorAll('button,summary,select')].filter(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1&&!e.closest('nav')&&(r.height*zoom<43.5)&&!(e.closest('details:not([open])')&&e.tagName!=='SUMMARY');}).map(e=>(e.innerText||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').slice(0,30)+' '+Math.round(e.getBoundingClientRect().height*zoom));
+   return {over,small:[...new Set(small)].slice(0,5),tiny:[...new Set(tiny)].slice(0,6)};});
+  if(r.over>1)faults.push(n+' runs '+r.over+' px off the side');if(r.small.length)faults.push(n+' text under 14: '+r.small.join(' | '));if(r.tiny.length)faults.push(n+' targets under 44: '+r.tiny.join(' | '));};
+ await look('today');await openFixed(page);await look('card');await page.getByLabel('SESSION LIST').click();await look('session list');await page.getByLabel('CLOSE').click();
+ await page.getByTestId('to-day').click();await look('train');
+ await tab(page,'Progress');await look('progress');for(const t of ['Lifts','Sprints','Fitness','Body']){await page.getByRole('button',{name:t,exact:true}).first().click();await look('progress '+t);}
+ await tab(page,'Food');await look('food');await tab(page,'More');await look('more');
+ for(const m of ['This week','The season','Information & Help','Settings']){await more(page,m);await look(m);}
+ facts.faults=faults;assert.deepEqual(faults,[]);
 });
 await journey('damaged records are never replaced with an empty app',async({phone})=>{
  const p=phone({disk:oldRecord({booked:false})}),was=JSON.stringify(p.disk),call=p.call.bind(p);p.call=(a,b,c)=>{if(b==='readAll')throw Error('Fighter records could not be read.');return call(a,b,c);};

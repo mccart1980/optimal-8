@@ -217,7 +217,7 @@ describe("Optimal Fighter", () => {
     await mount();
     nav("SETTINGS"); openSettingsSection("measure");
 
-    expect(await screen.findByText("The morning numbers — the baseline")).toBeInTheDocument();
+    expect(await screen.findByText("Your morning baseline")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "RECALIBRATE BASELINE" }));
     expect(await screen.findByText(/Baseline set from the last 7 days/)).toBeInTheDocument();
     await waitFor(() => expect(JSON.parse(localStorage.getItem("o8s-settings")).base.rhr).toBe(50));

@@ -540,25 +540,27 @@ export function MeasureSettings({ st, upd, morning, dayIso, fuel, setFuel, impor
   };
   return (
     <div>
-      <Eye c={C.cobalt}>The morning numbers — the baseline</Eye>
-      <Note c={C.chalk} s={{ marginTop: 0 }}>{noWearable(st) ? "Resting pulse is optional; add measured values if you wish to establish a baseline. Daily readiness can be answered without numbers." : "Week 1's resting heart rate and HRV are what every morning after it is read against. Until you recalibrate, the baseline is the first seven days you logged."}</Note>
+      <Eye c={C.cobalt}>Your morning baseline</Eye>
+      <Note c={C.chalk} s={{ marginTop: 0 }}>{noWearable(st) ? "Optional. You can answer the daily check without any numbers." : "Your normal resting heart rate and HRV. Each morning is compared with these. They come from the first seven mornings you logged."}</Note>
       <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
         <div style={{ flex: 1 }}><Lab>Baseline resting HR</Lab><div style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: b.rhr == null ? C.ash : C.brass })}>{b.rhr == null ? "—" : b.rhr + " bpm"}</div></div>
         {!noWearable(st) ? <div style={{ flex: 1 }}><Lab>Baseline HRV</Lab><div style={Object.assign({}, mno, { fontSize: 22, fontWeight: 700, color: b.hrv == null ? C.ash : C.brass })}>{b.hrv == null ? "—" : b.hrv + " ms"}</div></div> : null}
       </div>
       <Btn small c={C.cobalt} s={{ width: "100%", marginTop: 8 }} on={recal}>RECALIBRATE BASELINE</Btn>
-      <Note>Sets the week-1 baseline to the last seven days. Do it after a block that genuinely changed you — not after a bad week.</Note>
+      <Note>Resets your baseline to the last seven days. Do it after a training block that really changed you, not after one bad week.</Note>
       {b.set ? <Note c={C.brass}>Recalibrated{b.from ? " on " + fmtDate(b.from) : ""}.</Note> : null}
       {msg ? <Note c={C.moss}>{msg}</Note> : null}
 
       <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
-      <Eye c={C.brass}>Erg output — the unit you log in</Eye>
+      <Eye c={C.brass}>Bike and rower numbers</Eye>
       <Seg opts={[["w", "WATTS"], ["m", "METRES"], ["cal", "CALORIES"]]} val={st.ergUnit || "w"} on={(v) => upd({ ergUnit: v })} c={C.brass} />
-      <Note>Every interval session logs one number in this unit, at the end: the total on the bike's screen, in calories or metres, or its average watts. Pick one and keep it, or the weeks stop comparing.</Note>
+      <Note>The one number you log after an interval session. Pick a unit and keep it, so the weeks can be compared.</Note>
 
-      <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
-      <Eye c={C.violet}>The fuel app — bring it across</Eye>
-      <Note c={C.chalk} s={{ marginTop: 0 }}>The fuel app lives in here now. Import its backup file once and your chosen options, your cooked-batch weights, your saved ratios, the shopping list and the referee's weigh-ins come across. Nothing already in this app is overwritten except the options and weights the backup carries.</Note>
+      <div style={{ height: 1, background: C.line, margin: "14px 0 4px" }} />
+      {/* a one-off job for people who used the old fuel app: one tap away, not on the page */}
+      <details data-testid="fuel-import" open={!!(fuel && (fuel.entries || []).length) || undefined}>
+      <summary style={Object.assign({}, bdy, { fontSize: 18, fontWeight: 700, color: C.accent, minHeight: 44, padding: "11px 0", cursor: "pointer", boxSizing: "border-box" })}>Bring the old fuel app across</summary>
+      <Note c={C.chalk} s={{ marginTop: 0 }}>Import the old fuel app's backup file once. Your food options, cooked weights, shopping list and weigh-ins come across. Nothing else in this app is changed.</Note>
       <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
         <Btn small c={C.violet} s={{ flex: 1 }} on={() => fileRef.current && fileRef.current.click()}>IMPORT THE FUEL APP'S BACKUP</Btn>
         {fuel && (fuel.entries || []).length ? <Btn small c={C.ash} s={{ flex: 1 }} on={() => { setFuel(null); setMsg("The fuel app's data has been cleared."); }}>CLEAR IT</Btn> : null}
@@ -569,6 +571,7 @@ export function MeasureSettings({ st, upd, morning, dayIso, fuel, setFuel, impor
       {fuel && (fuel.entries || []).length
         ? <Note c={C.moss}>{fuel.entries.length} day{fuel.entries.length === 1 ? "" : "s"} of bodyweight and waist from an older fuel export, imported {fuel.importedAt ? fmtDate(fuel.importedAt) : ""}.</Note>
         : null}
+      </details>
     </div>);
 }
 

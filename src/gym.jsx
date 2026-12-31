@@ -139,7 +139,8 @@ function Tile({ it, no, now, figs, wide, onPick, onTick, aims = [] }) {
         style={{ position: "absolute", top: 4, right: 4, zIndex: 1, width: 48, height: 48, borderRadius: 999, cursor: "pointer", background: "transparent", border: "none", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><CheckDot ok={!!it.done} size={26} /></button>
       <button onClick={() => onPick(it)} style={{ display: "flex", flexDirection: row ? "row" : "column", alignItems: row ? "center" : "stretch", gap: row ? 12 : 8, width: "100%", height: "100%", minHeight: row ? 88 : 160,
         textAlign: "left", cursor: "pointer", color: C.chalk, padding: row ? "10px 12px" : "12px 12px 14px", borderRadius: RAD.l, background: now ? soft(C.accent) : C.card, border: "1.5px solid " + (now ? C.accent : C.edge) }}>
-        <span style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+        {/* on a small phone at large text the words need the room: the picture steps aside (it is still on the exercise's own card) */}
+        <span className="o8-tile-pic" style={{ display: "flex", gap: 6, flexShrink: 0 }}>
           {figs.length ? figs.map((f, i) => <Still key={f.id + i} fig={f} size={figs.length > 1 ? 56 : 68} />)
             : <span aria-hidden="true" style={{ width: 68, height: 68, borderRadius: RAD.s, background: C.ink, color: C.ring, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="bar" size={30} w={2} /></span>}
         </span>

@@ -370,7 +370,8 @@ export function LogSet({ slot, n, what, text, on }) {
     <button className="o8-commit" onClick={on} data-testid="log-set" aria-label={"Log " + what + " " + n}
       style={Object.assign({}, dsp, { flex: 1, minWidth: 0, minHeight: 64, borderRadius: RAD.m, border: "none", cursor: "pointer", background: C.accent, color: C.on, padding: "6px 10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1 })}>
       <span style={{ fontSize: FS.lead, fontWeight: 800, letterSpacing: .8, lineHeight: 1.15, whiteSpace: "nowrap" }}>LOG {what.toUpperCase()} {n}</span>
-      {text ? <span style={Object.assign({}, mno, { fontSize: FS.cap, fontWeight: 700, lineHeight: 1.2, opacity: .8, maxWidth: "100%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" })}>{text}</span> : null}
+      {/* what it logs, in full: a long exercise name takes a second line, it is never cut short */}
+      {text ? <span style={Object.assign({}, mno, { fontSize: FS.cap, fontWeight: 700, lineHeight: 1.2, opacity: .8, maxWidth: "100%", textAlign: "center", overflowWrap: "anywhere" })}>{text}</span> : null}
     </button>, slot);
 }
 
