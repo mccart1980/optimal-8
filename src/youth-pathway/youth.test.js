@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createYouthPlan, addedLimit, hardAllowed, hardShape } from './youth-plan.js';
+import { createYouthPlan, addedLimit, hardAllowed, hardShape, onlyExplains } from './youth-plan.js';
 import { checkYouthPlan, BANNED } from './youth-check.js';
 import { cleanIntake, youthStops, HEALTH, addDays } from './youth-intake.js';
 import { easyPace, repeatPace, weekKm } from './youth-running.js';
@@ -8,7 +8,6 @@ import { LEARN, LEARN_AT_ONCE, teachingNow, learnState, needsAdult } from './lea
 import { todayFor, weekReview, DAY_QUESTIONS } from './youth-day.js';
 import { okDay, readYouth, makePlan, savedYouth, logPractice, emptyYouth, keptAnswers } from './youth-store.js';
 import { MOVES as FIGURES } from '../moves.js';
-import { onlyExplains, RULE_WORDS } from './youth-notes.js';
 
 /* Every athlete here is made up. START is a Monday. */
 const START = '2027-01-04', TODAY = '2026-12-30';
@@ -132,30 +131,35 @@ describe('today', () => {
   it('a week with pain, or two warning signs, is done again', () => { const w = p.weeks[0], log = (e, pain = false) => Object.fromEntries(w.sessions.map((s) => [s.id, { done: true, effort: e, pain }])); expect(weekReview(w, log(4)).repeat).toBe(false); expect(weekReview(w, log(4, true)).repeat).toBe(true); expect(weekReview(w, log(9)).repeat).toBe(true); expect(weekReview(w, {}).repeat).toBe(true); });
 });
 
-describe('the plan screen before it is agreed: rules in full, explanations one tap away', () => {
-  it('no note that is folded away holds a limit or an instruction, across a made-up crowd', () => {
-    const seen = new Set();
-    /* a plan the builder refuses (fight training with no coach) has no notes to sort */
-    crowd(20261231, 600, (a) => { for (const coach of ['yes', 'no']) { let plan = null; try { plan = createYouthPlan({ ...a, coach }, START); } catch { continue; } plan.notes.forEach((n) => seen.add(n)); } });
-    [{}, { run: { known: false } }, { kit: GYM }, { extra: { tue: 20 } }, { moves: { squat: 'learning', pushup: 'learning' } }, { combat: { mon: ['hard', 90], wed: ['hard', 90], fri: ['hard', 90] } }].forEach((o) => make(o).notes.forEach((n) => seen.add(n)));
-    const folded = [...seen].filter(onlyExplains), shown = [...seen].filter((n) => !onlyExplains(n));
-    expect(folded.length).toBeGreaterThan(3); expect(shown.length).toBeGreaterThan(5);
-    folded.forEach((n) => expect(RULE_WORDS.test(n), n).toBe(false));
-    /* the ones every plan carries are always rules */
-    expect(shown.some((n) => /^After week 12, take one to two weeks off/.test(n))).toBe(true);
-    expect(shown.some((n) => /^Eat enough to train\./.test(n))).toBe(true);
+describe('the plan screen before it is agreed: every rule in full, only marked explanations one tap away', () => {
+  /* the only notes the builder may mark as explanation. Marking another one means changing this list on purpose. */
+  const MAY_EXPLAIN = [/^No paces yet\. /, /^Next to learn: /, /^Being taught now: /, /^Your hard sessions already give you fight-pace rounds\. /];
+  /* words that set a limit or a condition. No marked note may hold one. */
+  const RULE_WORDS = /don’t (do|add)|\bnever\b|qualified adult|at most|at or under|treated as a hard|weeks off|eat enough|speak to|\bdoctor\b|\bparent\b|\bneeds?\b|\bfirst\b|either side|\bkm\b|isn’t a hard|hard day|\d+ minutes/i;
+  const everyPlan = (each) => { crowd(20261231, 600, (a) => { for (const coach of ['yes', 'no']) for (const check of [null, { rounds: 3, roundSeconds: 120, restSeconds: 60 }]) { let plan = null; try { plan = createYouthPlan({ ...a, coach, check }, START); } catch { continue; } each(plan); } });
+    [{}, { run: { known: false } }, { kit: GYM }, { extra: { tue: 20 } }, { moves: { squat: 'learning', pushup: 'learning' } }, { combat: { mon: ['hard', 90], wed: ['hard', 90], fri: ['hard', 90] } }].forEach((o) => each(make(o))); };
+  it('only the four named kinds are ever marked, and none of them holds a limit or a condition', () => {
+    const marked = new Set(), shown = new Set();
+    everyPlan((plan) => { expect(Array.isArray(plan.why)).toBe(true); plan.why.forEach((n) => { expect(plan.notes.includes(n)).toBe(true); marked.add(n); }); plan.notes.filter((n) => !plan.why.includes(n)).forEach((n) => shown.add(n)); });
+    expect(marked.size).toBeGreaterThan(3); expect(shown.size).toBeGreaterThan(8);
+    [...marked].forEach((n) => { expect(MAY_EXPLAIN.some((r) => r.test(n)), n).toBe(true); expect(RULE_WORDS.test(n), n).toBe(false); });
+    [...shown].forEach((n) => expect(MAY_EXPLAIN.some((r) => r.test(n)), n).toBe(false));
   });
-  it('the rules that protect the athlete are never treated as explanations', () => {
-    ['With no coach to see your whole week, this plan stays gentler: one hard session a week at most, and weights only on a day a qualified adult is there. A PE teacher or a gym instructor counts.',
-      'No weights are used, because no day has a qualified adult there to watch. Add one and the plan can include the lifts you’ve said yes to.',
-      'The runs in this plan take the place of the runs you do now. Don’t do both.',
-      'You run more than 40 km a week. This plan holds you at or under 40 alongside your sport. Speak to a running coach before going back above it.',
-      'A day you weren’t sure about is treated as a hard one. Tell the app when you know.',
-      'You have a barbell. This plan never uses it. If your coach wants to teach you a barbell lift, that’s theirs to do in person.',
-      'After week 12, take one to two weeks off extra training before starting another block.',
-      'Eat enough to train. This plan has no weight or calorie targets, and never will. Anything about making a weight is for a coach, a parent and a doctor together.',
-      'A note nobody has classified yet.'].forEach((n) => expect(onlyExplains(n), n).toBe(false));
-    ['One strength session a week, because of the days and times you gave. Twenty free minutes on another day that isn’t before or after it would make it two, which works better.',
-      'No paces yet. After a few weeks, add one comfortable run and the plan will work out paces and distances from it.', 'Next to learn: small jumps and soft landings. Two at a time works best.'].forEach((n) => expect(onlyExplains(n), n).toBe(true));
+  it('the conditions for harder repeats, a fitness check and a strength day are rules, with the ones every plan carries', () => {
+    const shown = new Set(); everyPlan((plan) => plan.notes.filter((n) => !plan.why.includes(n)).forEach((n) => shown.add(n)));
+    const has = (r) => [...shown].some((n) => r.test(n));
+    expect(has(/^The harder repeats aren’t run yet\. Build up to 3 km in one go and 8 km in a week first/)).toBe(true);
+    expect(has(/^The fitness check you asked for doesn’t fit\. It needs a free day with no hard day either side/)).toBe(true);
+    expect(has(/^Fitness check: /)).toBe(true);
+    expect(has(/^No strength session fits yet\. It needs a day that isn’t a hard one/)).toBe(true);
+    expect(has(/^One strength session a week, because /)).toBe(true);
+    expect(has(/^After week 12, take one to two weeks off/)).toBe(true);
+    expect(has(/^Eat enough to train\./)).toBe(true);
+  });
+  it('a plan saved before the marks existed, or with a note nobody marked, shows it as a rule', () => {
+    const plan = make({}), old = { ...plan }; delete old.why;
+    expect(plan.notes.every((n) => !onlyExplains(old, n))).toBe(true);
+    expect(onlyExplains({ ...plan, notes: [...plan.notes, 'A new note.'] }, 'A new note.')).toBe(false);
+    expect(onlyExplains(null, 'x')).toBe(false);
   });
 });

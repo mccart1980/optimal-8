@@ -138,6 +138,9 @@ const runsRepeats = (p) => p.run.known && p.run.longestKm >= 3 && p.run.weekKm >
 const HARD_NAME = { steady: 'Steady repeats', strong: 'Strong repeats', round: 'Fight-length rounds', check: 'Fitness check' };
 const CHECK_HOW = ' Same place, same kit and the same warm-up every time. Write down how far you got in each round. Even rounds beat one big one.';
 export const HOW_TO_PROGRESS = 'Hit the top number on every set, two sessions running, with at least 3 good reps left? Next time add one or two reps. With weights, ask your coach before you pick up a heavier one. Never add weight and reps in the same week.';
+// Is this note one the builder marked as explanation only? Anything else, and every note of a plan with no marks, is a
+// rule: the plan screen shows it in full before the plan is agreed.
+export const onlyExplains = (plan, note) => Array.isArray(plan?.why) && plan.why.includes(note);
 export const minutesText = (s) => (s % 60 ? (s > 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s + ' s') : s / 60 + ' min');
 function hardBlock(p, phase, week, available, second, cut) {
   const s = hardShape(p, phase, week, second, cut); const fit = Math.floor(((available - WARM.minutes - COOL.minutes) * 60 + s.rest) / (s.work + s.rest));
@@ -215,7 +218,12 @@ export function createYouthPlan(raw, start, { id = 'y' + start, held = [] } = {}
   const p = cleanIntake(raw), own = ownRunMinutes(p), sport = SPORT_WORD[p.sport], days = p.combat, event = p.sport === 'combat' ? 'fight' : 'match';
   p.combat = dayLoads(p);
   if (!validDate(start) || new Date(start + 'T12:00:00Z').getUTCDay() !== 1) throw Error('Choose the Monday the plan starts.');
-  const done = (weeks, notes) => ({ version: YOUTH_PLAN_VERSION, id, start, held: [...held], profile: { ...p, combat: days }, limitMinutes: addedLimit(p), weeks, notes });
+  // Every note is a RULE unless the line that writes it says otherwise. `why` names the few that only explain: what is
+  // being taught, what comes next, why there are no paces yet, and why the hard session is steady repeats. They set no
+  // limit and no condition. The plan screen shows every other note in full before the plan is agreed. A plan saved
+  // before this field existed has none, so all of its notes show.
+  const why = [], explain = (text) => { notes.push(text); why.push(text); };
+  const done = (weeks, notes) => ({ version: YOUTH_PLAN_VERSION, id, start, held: [...held], profile: { ...p, combat: days }, limitMinutes: addedLimit(p), weeks, notes, why: notes.filter((n) => why.includes(n)) });
   const load = combatLoad(p), limit = addedLimit(p), notes = [], running = usesRunning(p);
   p.settledRunner = !running || (p.run.known && p.run.perWeek >= 3 && p.run.weeks >= 6);
   const allowHard = hardAllowed(p), fight = p.fight.date;
@@ -307,15 +315,15 @@ export function createYouthPlan(raw, start, { id = 'y' + start, held = [] } = {}
   if (running && p.run.known && most < Math.min(p.run.weekKm, 40) * 0.7) notes.push('This is less running than you do now: ' + most + ' km in the biggest week. It’s what fits the time you gave alongside your ' + sport + '. Don’t add extra runs on top.');
   else if (running && p.run.known) notes.push('The runs in this plan take the place of the runs you do now. Don’t do both.');
   if (own) notes.push('Your own runs, ' + own + ' minutes a week, count as training you already do. So this plan adds no running.');
-  if (running && !p.run.known) notes.push('No paces yet. After a few weeks, add one comfortable run and the plan will work out paces and distances from it.');
+  if (running && !p.run.known) explain('No paces yet. After a few weeks, add one comfortable run and the plan will work out paces and distances from it.');
   if (!running && !own) notes.push(p.moves.running === 'yes' ? 'No safe place to run was confirmed, so the easy work is done another way.'  : p.moves.running === 'learning' ? 'Running starts once you’ve learnt the two you’re on now, or once a safe place to run is confirmed.' : 'You said running isn’t for you, so none is included.');
   if (p.run.known && p.run.weekKm > 40) notes.push('You run more than 40 km a week. This plan holds you at or under 40 alongside your sport. Speak to a running coach before going back above it.');
   const T = teachingNow(p.moves), practised = [...new Set(all.flatMap((s) => s.blocks.filter((b) => b.kind === 'practice').map((b) => b.move)))], say = (l) => l.map((m) => MOVES[m].name.toLowerCase()).join(', ');
-  if (practised.length || (running && p.moves.running === 'learning')) notes.push('Being taught now: ' + say([...(running && p.moves.running === 'learning' ? ['running'] : []), ...practised]) + '. When you’ve passed the last step, change that answer to “I do this well” and the plan will start using it.');
+  if (practised.length || (running && p.moves.running === 'learning')) explain('Being taught now: ' + say([...(running && p.moves.running === 'learning' ? ['running'] : []), ...practised]) + '. When you’ve passed the last step, change that answer to “I do this well” and the plan will start using it.');
   const stuck = T.now.filter((m) => m !== 'running' && !practised.includes(m) && needsAdult(m, p.age));
   if (stuck.length && !p.supervised.length) notes.push('To be taught ' + say(stuck) + ', you need a qualified adult there. Add a day when one is.');
-  if (T.waiting.length) notes.push('Next to learn: ' + say(T.waiting) + '. Two at a time works best.');
-  if (roundsCovered(p) && any((b) => b.kind === 'hard')) notes.push('Your hard sessions already give you fight-pace rounds. So the extra hard session builds your engine with steadier repeats, and leaves the rounds to your coach.');
+  if (T.waiting.length) explain('Next to learn: ' + say(T.waiting) + '. Two at a time works best.');
+  if (roundsCovered(p) && any((b) => b.kind === 'hard')) explain('Your hard sessions already give you fight-pace rounds. So the extra hard session builds your engine with steadier repeats, and leaves the rounds to your coach.');
   if (p.check) { const c = all.flatMap((s) => s.blocks).filter((b) => b.check).length; notes.push(c ? 'Fitness check: ' + p.check.rounds + ' × ' + minutesText(p.check.roundSeconds) + ' with ' + minutesText(p.check.restSeconds) + ' between, ' + minutesText(checkSeconds(p.check)) + ' in all, not counting the warm-up and the finish. It’s there to compare you with you.' : 'The fitness check you asked for doesn’t fit. It needs a free day with no hard day either side, and ' + Math.ceil(checkSeconds(p.check) / 60 + WARM.minutes + COOL.minutes) + ' minutes or more.'); }
   if (p.coach === 'no') notes.push('With no coach to see your whole week, this plan stays gentler: one hard session a week at most, and weights only on a day a qualified adult is there. A PE teacher or a gym instructor counts.');
   if (WEEKDAYS.some((d) => days[d].effort === 'unsure')) notes.push('A day you weren’t sure about is treated as a hard one. Tell the app when you know.');
