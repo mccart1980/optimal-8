@@ -2143,9 +2143,14 @@ function ShorterDay({ plan, on, set }) {
 /* The prescription's own line under a lift's tiles. The sets, the weight and the rest are on the tiles already, so only what
    they leave out is seen here: "each side", "the heaviest that leaves two in you". The whole line stays for a screen reader's order. */
 function PresRest({ pres }) {
-  const parts = String(pres || "").split(" · "), seen = (t) => /^\d+ × [\d–-]+( s| m)?$/.test(t) || /^\+?[\d.–]+ kg$/.test(t) || /^rest [\d:.]+( s| min)?$/i.test(t);
-  const left = parts.filter((t) => !seen(t));
-  return <div data-testid="card-pres" hidden={!left.length || undefined} style={{ ...mno, fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.45, marginTop: 4 }}>{parts.map((t, i) => [i ? <span key={"s" + i} hidden={seen(t) || !parts.slice(0, i).some((x) => !seen(x)) || undefined}> · </span> : null, <span key={i} hidden={seen(t) || undefined}>{t}</span>])}</div>;
+  const DOSE = /^(\d+ × [\d–-]+(?: each (?:side|arm|leg|way)|\/side)?(?: s| m| reps)?(?: @ your profile load)?)(, )?/;
+  /* each part: what the tiles show (hidden), then what they don't */
+  const parts = String(pres || "").split(" · ").map((t) => { const m = DOSE.exec(t);
+    if (/^\+?[\d.–]+ kg$/.test(t) || /^rest [\d:.]+( s| min)?$/i.test(t)) return [t, ""];
+    return m && (m[0].length === t.length || m[2]) ? [m[0], t.slice(m[0].length)] : ["", t]; });
+  return <div data-testid="card-pres" hidden={!parts.some((x) => x[1]) || undefined} style={{ ...mno, fontSize: T3, fontWeight: 700, color: C.accent, lineHeight: 1.45, marginTop: 4 }}>{parts.map(([tile, own], i) => [
+    i ? <span key={"s" + i} hidden={!own || !parts.slice(0, i).some((x) => x[1]) || undefined}> · </span> : null,
+    tile ? <span key={"t" + i} hidden>{tile}</span> : null, own ? <span key={i}>{own}</span> : null])}</div>;
 }
 /* A card, and what the day says about it: that it's an extra, that it can wait until later, or that it has come off part-way. */
 function GymCard(props) {
@@ -2486,7 +2491,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const history = fighterCard ? workoutHistory(log,id,engDay,md,keyDate) : null;
     const fighterPrev = history ? i=>setDisplay(history.comparison?.sets[i],md,unit) : null;
     if (history) workoutContext = <WorkoutContext history={history} mode={md} unit={unit} target={auto}
-      next={nextI<0?null:label(nextI)} planned={nextI<0?"All sets logged":card.rowTarget?so.n+" sets × "+card.rowTarget.repLabel:so.n+" × "+so.reps+(unit&&String(so.reps).includes(unit.trim())?"":unit||" reps")} rest={card.rt!==0?mmss(restSecs):null} formatDate={shortDate}/>;
+      next={nextI<0?null:label(nextI)} planned={nextI<0?"All sets logged":card.rowTarget?so.n+" sets × "+card.rowTarget.repLabel:so.n+" × "+String(so.reps).split(/ · |, /)[0].replace(/\/(side|arm|leg|way)\b/," each $1")+(/[a-z]/i.test(String(so.reps))?"":unit||" reps")} rest={card.rt!==0?mmss(restSecs):null} formatDate={shortDate}/>;
     const undoIndex = rows.reduce((got,r,i)=>!r?.ok?got:got<0?i:((r.loggedAt||0)>=(rows[got].loggedAt||0)?i:got),-1);
     /* the bar speed: the main lifts' first work set, and nowhere else —
        the mean of its two fastest reps */
@@ -2666,7 +2671,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       {painStopped ? null : extra}
       {painStopped ? null : body}
       {!painStopped && it && it.lv ? <MoveLevels ids={[it.lv]} lv={lv} onStep={stepLv} /> : null}
-      {workoutContext ? <section data-testid="workout-coaching" aria-label="How to do it" style={{ marginTop: 18 }}><div style={{ ...dsp, fontSize: T3, fontWeight: 800, color: C.chalk }}>How to do it</div><PresRest pres={card.pres} /><CardHead lib={card.lib} desc={card.desc} part="words" /></section> : <CardHead lib={card.lib} desc={card.desc} part="words" />}
+      {workoutContext ? <section data-testid="workout-coaching" aria-label="How to do it" style={{ marginTop: 18 }}><div style={{ ...dsp, fontSize: T3, fontWeight: 800, color: C.chalk }}>How to do it</div><PresRest pres={card.pres} /><CardHead lib={card.lib} desc={card.desc} part="words" ctx={card.n + " · " + (card.pres || "")} /></section> : <CardHead lib={card.lib} desc={card.desc} part="words" />}
       {painStopped ? null : after}
       {fig && !painStopped && !fighterCard ? <ShowMeBtn on={() => setSee(true)} /> : null}
       {see && (see.id || fig) ? <ShowMe fig={see.id ? see : fig} onClose={() => setSee(false)} /> : null}
@@ -2853,7 +2858,7 @@ function Today(props) {
           <CheckTaps compact={compact} qs={measurementQuestions(CHECK_ALL,st,q1)} answers={checkA} setAnswers={(a) => setCheckA(a)} result={compact && !checkIsDone && !ill ? "" : readNow.level} auto={q1 ? { 0: q1 } : null}
             line={ill ? ILL_LINE : (MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} notes={ill ? [ILL_TODAY, ILL_BACK] : rx.backInOff ? [BACK_IN_EASY] : null} />
           {illHint(readNow.over) && !ill ? <div data-testid="ill-hint" style={Object.assign({}, bdy, { fontSize: T3, color: C.warn, lineHeight: 1.45, marginTop: 10 })}>{illHint(readNow.over)}</div> : null}
-          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>{compact?"Confirm none apply, or answer individually.":"All five, then NEXT. The session's loads come off these answers."}</div> : null}
+          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>{compact?"":"All five, then NEXT. The session's loads come off these answers."}</div> : null}
         </div>) }), { done: checkIsDone || checkLegacy, mark: () => {}, need: isToday });
   /* MAKING WEIGHT: the scales start the morning, while the plan is on —
      and from the day the limit goes in, so the line's start has its

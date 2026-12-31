@@ -4,6 +4,8 @@ import {historySummary,setDisplay} from "./workout-history.js";
 const small=()=>({...bdy,color:C.ash,fontSize:FS.meta,lineHeight:1.3});
 export default function WorkoutContext({history,mode,unit,next,target,planned,rest,formatDate}){
   const h=history.comparison, old=historySummary(h,mode,unit), targetText=target?.length?(mode==="add"?"+":"")+target.join("–")+" kg":null;
+  /* the weight once, the sets and reps once. No weight to aim at: the sets and reps are the target */
+  const own=!targetText&&next?(/^(\+?[\d.]+(?:–[\d.]+)? kg) × /.exec(next)||[])[1]:null,goal=targetText||own;
   const latestDifferent=history.latest&&h&&history.latest.key!==h.key;
   return <section data-testid="workout-context" aria-label="Previous training and today's load" style={{marginTop:12}}>
     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
@@ -15,8 +17,8 @@ export default function WorkoutContext({history,mode,unit,next,target,planned,re
       </div>
       <div style={{background:C.card,border:"1px solid "+C.accent,borderRadius:RAD.m,padding:12,minWidth:0}}>
         <div style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.accent}}>Today's target</div>
-        <div data-testid="workout-target" style={{...big,fontSize:FS.title,fontWeight:800,color:C.chalk,lineHeight:1.12,marginTop:7,overflowWrap:"anywhere"}}>{targetText||next||"—"}</div>
-        <div style={{...dsp,color:C.chalk,fontSize:FS.lead,fontWeight:800,lineHeight:1.2,marginTop:8}}>{planned}</div>
+        <div data-testid="workout-target" style={{...big,fontSize:FS.title,fontWeight:800,color:C.chalk,lineHeight:1.12,marginTop:7,overflowWrap:"anywhere"}}>{goal||planned||next||"—"}</div>
+        {goal?<div style={{...dsp,color:C.chalk,fontSize:FS.lead,fontWeight:800,lineHeight:1.2,marginTop:8}}>{planned}</div>:null}
         {rest?<div data-testid="workout-rest" style={{...dsp,color:C.chalk,fontSize:FS.lead,lineHeight:1.2,marginTop:6,fontWeight:800}}>Rest {rest}</div>:null}
       </div>
     </div>

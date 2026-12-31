@@ -14,22 +14,28 @@ const T3 = 18;
 export function MoveLevels({ ids, lv, onStep, brief = false }) {
   const list = (ids || []).filter((id, i, a) => LEVELS[id] && a.indexOf(id) === i);
   if (!list.length) return null;
-  const rows = list.map((id) => { const L = LEVELS[id], n = levelOf(lv, id);
-    return (
-      <div key={id} data-level-id={id} style={{ borderTop: "1px solid " + C.line, padding: "10px 0" }}>
-        <div style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.chalk })}>{L.n}</div>
-        {/* `brief`: the row above already says what this level is, so here it's only the number */}
-        <div data-testid="move-level-line" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.4, marginTop: 4 })}>{"LEVEL " + n + " OF " + L.l.length}<span hidden={brief || undefined}>{" — " + L.l[n - 1]}</span></div>
-        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-          <Btn on={() => onStep(id, -1)} c={C.ash} dis={n <= 1} s={{ flex: 1, minHeight: 52, fontSize: T3 }}>▼ DOWN</Btn>
-          <Btn on={() => onStep(id, 1)} c={C.violet} dis={n >= L.l.length} s={{ flex: 1, minHeight: 52, fontSize: T3 }}>▲ UP</Btn>
-        </div>
-      </div>); });
+  const line = (id) => { const L = LEVELS[id], n = levelOf(lv, id);
+    /* `brief`: the row above already says what this level is, so here it's only the number */
+    return <div data-testid="move-level-line" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.4, marginTop: 4 })}>{"LEVEL " + n + " OF " + L.l.length}<span hidden={brief || undefined}>{" — " + L.l[n - 1]}</span></div>; };
+  const step = (id) => { const L = LEVELS[id], n = levelOf(lv, id); return (
+    <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+      <Btn on={() => onStep(id, -1)} c={C.ash} dis={n <= 1} s={{ flex: 1, minHeight: 52, fontSize: T3 }}>▼ DOWN</Btn>
+      <Btn on={() => onStep(id, 1)} c={C.violet} dis={n >= L.l.length} s={{ flex: 1, minHeight: 52, fontSize: T3 }}>▲ UP</Btn>
+    </div>); };
+  const name = (id) => <div style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.chalk })}>{LEVELS[id].n}</div>;
   const say = <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, lineHeight: 1.4, padding: "0 0 10px" })}>Go up a level when it’s clean two sessions running.</div>;
+  const sum = (t) => <summary style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.accent, minHeight: 48, padding: "12px 0", cursor: "pointer" })}>{t}</summary>;
+  const box = { marginTop: 16, background: C.raise, borderRadius: 14, padding: "0 14px" };
+  /* one move: its level is part of today's instructions, so it always shows; only the buttons are a tap away */
+  if (list.length === 1 && !brief) return (
+    <div data-testid="move-levels" data-level-id={list[0]} style={Object.assign({}, box, { paddingTop: 12 })}>
+      {name(list[0])}{line(list[0])}
+      <details>{sum("Change your level")}{say}{step(list[0])}<div style={{ height: 14 }} /></details>
+    </div>);
   return (
-    <details data-testid="move-levels" open={!brief || undefined} style={{ marginTop: 16, background: C.raise, borderRadius: 14, padding: "0 14px" }}>
-      <summary style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.chalk, minHeight: 48, padding: "12px 0", cursor: "pointer" })}>Change your {list.length > 1 ? "levels" : "level"}</summary>
-      {say}{rows}
+    <details data-testid="move-levels" open={!brief || undefined} style={box}>
+      {sum("Change your " + (list.length > 1 ? "levels" : "level"))}{say}
+      {list.map((id) => <div key={id} data-level-id={id} style={{ borderTop: "1px solid " + C.line, padding: "10px 0" }}>{name(id)}{line(id)}{step(id)}</div>)}
     </details>);
 }
 

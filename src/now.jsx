@@ -4,7 +4,7 @@ import { beep as tone, play } from "./sound.js";
 import { holdScreen } from "./screen.js";
 import { figureOf } from "./showme.js";
 import { ShowMe, ShowMeBtn } from "./showme.jsx";
-import { PRES_SEP, presGroups, presTiles, wordParts } from "./cardwords.js";
+import { PRES_SEP, presGroups, presTiles, wordParts, cueApplies } from "./cardwords.js";
 import { Still, hasStill } from "./gym.jsx";
 
 /* ================================================================
@@ -61,16 +61,16 @@ function PresTiles({ pres, col }) {
 
 /* (brief 71) an instruction in short paragraphs, each "Set up:" label in
    bold, every word shown; the text is unchanged, only broken up */
-function Paras({ text }) {
+function Paras({ text, ctx }) {
   const parts = wordParts(text);
   if (parts.length < 2 && !(parts[0] && parts[0].label)) return text;
   return parts.map((p, i) => (
-    <span key={i} data-para="1" style={{ display: "block", marginTop: i ? 10 : 0 }}>
+    <span key={i} data-para="1" {...(cueApplies(p.label, p.body, ctx) ? { style: { display: "block", marginTop: i ? 10 : 0 } } : { hidden: true })}>
       {p.label ? <b style={{ fontWeight: 700, color: C.chalk }}>{p.label}</b> : null}{p.body}
     </span>));
 }
 
-export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, lead, compact }) {
+export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, lead, compact, ctx }) {
   const entries = lib && lib.length ? lib : null;
   const descs = entries ? null : (Array.isArray(desc) ? desc : desc ? [desc] : []);
   const col = colour === C.bad ? C.bad : C.accent;
@@ -86,10 +86,10 @@ export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, lead
       {words && entries ? entries.map((e, i) => (
         <div key={i} data-testid="card-lib" style={{ marginTop: 14 }}>
           {entries.length > 1 ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.chalk, marginBottom: 2 })}>{e.n}</div> : null}
-          <p style={Object.assign({}, bdy, { margin: 0, fontSize: T3, lineHeight: 1.5, color: C.ash })}><Paras text={texts[i]} /></p>
+          <p style={Object.assign({}, bdy, { margin: 0, fontSize: T3, lineHeight: 1.5, color: C.ash })}><Paras text={texts[i]} ctx={ctx} /></p>
         </div>)) : null}
       {words && descs && descs.length ? descs.map((d, i) => (
-        <p key={i} data-testid="card-desc" style={Object.assign({}, bdy, { margin: (i ? 10 : 14) + "px 0 0", fontSize: T3, lineHeight: 1.5, color: C.ash })}><Paras text={texts[i]} /></p>)) : null}
+        <p key={i} data-testid="card-desc" style={Object.assign({}, bdy, { margin: (i ? 10 : 14) + "px 0 0", fontSize: T3, lineHeight: 1.5, color: C.ash })}><Paras text={texts[i]} ctx={ctx} /></p>)) : null}
     </div>);
 }
 

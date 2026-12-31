@@ -118,3 +118,18 @@ export function weightAsk(w, ref, from) {
   if (!(b > 0)) return head;
   return head + (from === "today" ? " Today's weight is " : " Last time was ") + kgText(b) + " kg.";
 }
+
+/* A few exercises are written with every way of doing them: slow, paused, as a hold. Today's card is one of those ways, so the
+   others aren't cues for today. `ctx` is what today's card says: its name and its prescription. A line with a safety word in it
+   always stays. */
+export function cueApplies(label, body, ctx) {
+  const l = String(label || "").trim().toLowerCase(), c = String(ctx || "").toLowerCase();
+  if (!l || !c || /collar|spotter/i.test(String(body || ""))) return true;
+  const slow = /slow lower|s down|slow down/.test(c), paused = /paus/.test(c);
+  if (l === "slow lowering:") return slow;
+  if (l === "paused:") return paused;
+  if (l === "fast:") return !slow && !paused;
+  if (l === "the hold:" || l === "the slow lift:") { const hold = /\bholds?\b/.test(c), lift = /, slow\b|s up|slow lift/.test(c); return hold === lift ? true : l === "the hold:" ? hold : lift; }
+  if (l === "high to low:" || l === "low to high:") { const down = c.includes("high to low"), up = c.includes("low to high"); return down === up ? true : l === "high to low:" ? down : up; }
+  return true;
+}
