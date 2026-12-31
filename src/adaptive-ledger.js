@@ -267,10 +267,14 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
 //   (after eased or shortened work, or two missed normal-week sessions, the app gives no weight. A ceiling a twentieth
 //   under was built and measured in Cycle 10 and rejected: it added numbers and cost the athlete their progress.
 //   Evidence: docs/evidence/cycle10-claude-after-a-and-b.json.)
-//   return-repeat-amber  MEASURE-ONLY, never given by the app. The same plain repeat when the one thing in between is a
-//                  single amber day on which every set the eased plan asked for was done, at its reps and its reserve.
-//                  options.measureAmberReturn is 'same' (the amber day was today's prescription) or 'any' (it may have
-//                  been the lift's other prescription). Only a measuring script sets it.
+//   return-repeat-amber  the same plain repeat when the ONE thing in between is a single amber day of today's own
+//                  prescription, in the same plan and version, on which the WHOLE eased session was done as
+//                  prescribed: every set of every lift at its reps and its reserve, every hold, carry, timed block
+//                  and interval. Nothing else in between: no missed session of this lift, no other eased day, no
+//                  recovery week. Never if a newer clean session of the lift's other prescription is already ahead
+//                  of this repeat. The weight is the last clean weight, never more, and no more reps than were done.
+//                  (The broader form, where the amber day was the lift's OTHER prescription, is MEASURE-ONLY:
+//                  options.measureAmberReturn==='any'. Only a measuring script sets it. The app never does.)
 //   recovery-load  the lift in a planned recovery week. A ceiling a tenth under the last clean, complete session of
 //                  this lift, and only when that session's reps already reach the recovery week's range. The recovery
 //                  week's own sets and reserve stand.
@@ -278,8 +282,20 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
 // Never on an amber, red or held day. Never across pain, illness, a red or held day, or a return after a break. Never
 // after an unfinished or failed set of this lift. Never from another lift, variation, plan or phase. Never from a
 // record more than 14 days old. In a recovery week the last heavy weight is never handed back unchanged: the ceiling
-// is always below it. After eased or unfinished work the app hands back nothing.
+// is always below it. After eased or unfinished work the app hands back nothing, with
+// one exception: the single amber day done in full, described above.
 export const GUIDE_RECOVERY_SHARE=0.9,GUIDE_MIN_KG=5;
+// Every prescribed part of a recorded session was done as prescribed. A finished session already has every set ticked;
+// this also asks that every set of EVERY lift reached its lowest reps and, where the lift has a reserve target, its
+// reserve; that every hold and carry reached its time or distance; that every timed block was logged complete and
+// every interval met its work and rest. A lift practised instead of trained means the sets were not done.
+export const sessionMetInFull=r=>!!r&&r.status==='completed'&&!r.stopReason&&!(r.practice&&Object.keys(r.practice).length)&&Array.isArray(r.dose?.blocks)&&r.dose.blocks.every(b=>{
+ if(b.sets){
+  const rows=Object.values(r.sets||{}).filter(x=>x.exerciseId===b.id).sort((x,y)=>x.index-y.index);
+  return rows.length===b.sets&&rows.every((x,i)=>x.index===i&&x.completed===true&&(!Array.isArray(b.reps)||Number.isInteger(x.reps)&&x.reps>=b.reps[0])&&(b.effort?.method!=='rir'||Number.isFinite(x.rir)&&x.rir>=b.effort.min)&&(!b.holdSeconds||Number.isFinite(x.seconds)&&x.seconds>=b.holdSeconds)&&(!b.distanceM||Number.isFinite(x.distanceM)&&x.distanceM>=b.distanceM));
+ }
+ const done=r.blocks?.[b.id];return done?.completed===true&&(!b.intervals||done.metPrescription===true);
+});
 const under=(kg,share)=>Math.floor(kg*share*2+1e-9)/2;   // rounded DOWN to the half kilo
 function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measureAmberReturn=null}={},reason=null){
  if(readiness!=='G'||targetBlock?.id!==exerciseId||learningOn(ledger,exerciseId,targetDate))return null;
@@ -301,7 +317,7 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
  const samePlan=r=>r?.plan?.id===day.plan?.id&&r.plan.version===day.plan.version&&r.plan.effective===day.plan.effective&&JSON.stringify(r.plan.coachSource??null)===JSON.stringify(day.plan.coachSource??null);
  const barrier=r=>r.readiness==='R'||r.readiness==='ill'||r.dose.actualDose==='hold'||!!r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason);
  const byDate=new Map(Object.values(ledger.sessions).filter(r=>r.date<targetDate).map(r=>[r.date,r]));
- let gaps=0,eased=0,missedNormal=0,amberDone=0,amberOther=0;
+ let gaps=0,eased=0,missedNormal=0,amberDone=0,amberOther=0;const otherClean=[];
  for(let offset=1;offset<=14;offset++){
   const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);if(before(date))return null;
   const r=byDate.get(date)??null;let past=null;try{past=adaptiveDay(ledger,date);}catch{past=null;}
@@ -315,8 +331,9 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
   // one set of this lift left unfinished, short of its reps or its reserve, or logged without a weight or an effort: no number
   if(!Array.isArray(rb.reps)||rb.effort?.method!=='rir'||rows.some(x=>!x.completed||!Number.isInteger(x.reps)||x.reps<rb.reps[0]||!Number.isFinite(x.weight)||x.weight<=0||!Number.isFinite(x.rir)||x.rir<rb.effort.min))return null;
   if(r.readiness!=='G'||r.dose.actualDose!=='normal'||r.status!=='completed'){gaps++;eased++;   // an eased day, or one cut short for time or tiredness
-   // measure-only: an amber day on which every set its eased plan asked for was done, at one weight, at its reps and reserve
-   if(r.readiness==='Y'&&r.dose.actualDose==='reduced'&&r.status==='completed'&&rows.length===rb.sets&&rows.every((x,i)=>x.index===i&&x.weight===rows[0].weight)){amberDone++;if(!pb||signature(pb)!==signature(target))amberOther++;}
+   // an amber day, the scheduled session of this same plan and version, on which the whole eased session was done as
+   // prescribed (every lift, not only this one), with this lift at one weight throughout
+   if(r.readiness==='Y'&&r.dose.actualDose==='reduced'&&samePlan(r)&&past?.session&&r.id===past.session.id&&sessionMetInFull(r)&&rows.length===rb.sets&&rows.every((x,i)=>x.index===i&&x.weight===rows[0].weight)){amberDone++;if(!pb||signature(pb)!==signature(target))amberOther++;}
    continue;}
   if(r.dose.phase==='recovery'){gaps++;continue;}  // clean recovery-week work is the plan's own rest: never the benchmark, and not eased work
   // a clean, complete, normal session of this lift, in this plan
@@ -328,13 +345,19 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
    const kg=under(was,GUIDE_RECOVERY_SHARE);
    return kg>0&&kg<was?{kind:'recovery-load',kg,targetReps:Math.min(target.reps[1],done),benchmarkDate:r.date,benchmarkKg:was}:null;
   }
-  if(signature(rb)!==signature(target))continue;   // the same lift at another prescription, done clean: its weight is not borrowed
+  if(signature(rb)!==signature(target)){otherClean.push(rows);continue;}   // the same lift at another prescription, done clean: its weight is not borrowed
   // The prescription is the same in every part, so a new phase name on it changes nothing (the repeat across a clean
   // recovery week above allows the same). The session's role must match where the lift carries one.
   if(target.loadingIntent&&r.dose.kind!==selected.kind||!gaps)return null;
   if(!eased&&missedNormal<=1)return {kind:'return-repeat',kg:was,targetReps:Math.min(target.reps[1],done),benchmarkDate:r.date,benchmarkKg:was,gaps};
-  // measure-only: exactly one eased session, it was that completed amber day, and no normal session was missed as well
-  if(measureAmberReturn&&eased===1&&amberDone===1&&missedNormal===0&&(measureAmberReturn==='any'||amberOther===0))return {kind:'return-repeat-amber',kg:was,targetReps:Math.min(target.reps[1],done),benchmarkDate:r.date,benchmarkKg:was,gaps};
+  // THE SAME WEIGHT BACK AFTER ONE AMBER DAY. Exactly one thing in between, and it is that amber day of today's own
+  // prescription, done in full. Not if a newer clean session of the lift's other prescription is already ahead of this
+  // repeat (a heavier weight for at least today's lowest reps, or this weight for more reps): going back would be a
+  // step back, so nothing is said. The weight is the benchmark's own, never more.
+  const reps=Math.min(target.reps[1],done),ahead=otherClean.some(o=>{const kg=o[0].weight,least=Math.min(...o.map(x=>x.reps));return kg>was&&least>=target.reps[0]||kg===was&&Math.min(target.reps[1],least)>reps;});
+  if(gaps===1&&eased===1&&amberDone===1&&amberOther===0&&missedNormal===0&&!ahead)return {kind:'return-repeat-amber',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps};
+  // measure-only, the broader form: the amber day may have been the lift's other prescription
+  if(measureAmberReturn==='any'&&eased===1&&amberDone===1&&missedNormal===0&&!ahead)return {kind:'return-repeat-amber',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps,measureOnly:true};
   return null;
  }
  return null;

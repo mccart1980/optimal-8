@@ -60,12 +60,12 @@ describe('a plain repeat after rest',()=>{
    failed:train(first,b.date,{kg:()=>60,reps:x=>x.id===id?x.reps[0]-1:x.reps[1]}),noReserve:train(first,b.date,{kg:()=>60,spare:-1})};
   expect(firstOther).toBeTruthy();
   for(const [name,l] of Object.entries(cases)){const {advice,number}=ask(l,c.date,id);expect(number,name).toBeNull();expect(advice.suggestion,name).toBeNull();expect(advice.guide,name).toBeUndefined();}
-  /* the measure-only amber repeat exists only when a measuring script asks for it: the same weight, after a single amber
-     day on which every set of the eased plan was done. Never after a session cut short, a red day, pain, illness or a failed set. */
-  const g=ask(cases.amber,c.date,id,{measureAmberReturn:'any'}).advice.guide;expect(g).toEqual({kind:'return-repeat-amber',kg:60,targetReps:ask(first,c.date,id).block.reps[1],benchmarkDate:a.date,benchmarkKg:60,gaps:1});
-  /* the amber day was the lift's other prescription, so the narrower reading says nothing */
-  expect(ask(cases.amber,c.date,id,{measureAmberReturn:'same'}).advice.guide).toBeUndefined();
-  for(const name of ['red','pain','illness','time','failed','noReserve'])for(const mode of ['same','any'])expect(ask(cases[name],c.date,id,{measureAmberReturn:mode}).advice.guide,name).toBeUndefined();
+  /* Round 4. The amber day here was the lift's OTHER prescription, so the app says nothing (the loop above). The strict
+     form the app does give, and the attempts to break it, are in adaptive-cycle10-amber-return.test.js.
+     The broader form exists only when a measuring script asks for it, and it is marked. Never after a session cut
+     short, a red day, pain, illness or a failed set. */
+  const g=ask(cases.amber,c.date,id,{measureAmberReturn:'any'}).advice.guide;expect(g).toEqual({kind:'return-repeat-amber',kg:60,targetReps:ask(first,c.date,id).block.reps[1],benchmarkDate:a.date,benchmarkKg:60,gaps:1,measureOnly:true});
+  for(const name of ['red','pain','illness','time','failed','noReserve'])expect(ask(cases[name],c.date,id,{measureAmberReturn:'any'}).advice.guide,name).toBeUndefined();
  });
  it('a second missed normal-week session ends it',()=>{
   let l=fresh();const id=twoDose(l),ds=withLift(l,id).filter(s=>s.phase!=='recovery'),a=ds[0],later=ds.slice(1).filter(s=>sig(s.blocks.find(x=>x.id===id))===sig(a.blocks.find(x=>x.id===id)));
