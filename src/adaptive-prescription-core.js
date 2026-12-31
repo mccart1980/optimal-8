@@ -544,7 +544,10 @@ function physiqueRelief(previous,fallback){
 export const EXPLOSIVE_ALLOWANCE_SETS=2;
 function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
  const note=r=>{if(why)why.push(r);};
- if(phase.reduce||p.olderCaution||p.experience==='new'||unknownSportMinutes(p)||denseSportWeek(p)||!Object.values(p.combat).includes('hard'))return plans;
+ // Cycle 10. mode.noHardCombat: the same block, by the same tests, for an athlete with no hard combat in the week. It
+ // was only ever offered to fighters, so a trained athlete whose goal is strength or balanced had no explosive work
+ // at all, with every day of the week free for it. Only in the minutes a visit has spare; nothing is removed.
+ if(phase.reduce||p.olderCaution||p.experience==='new'||unknownSportMinutes(p)||denseSportWeek(p)||!!mode.noHardCombat===Object.values(p.combat).includes('hard'))return plans;
  const goalExcluded=!mode.ignoreGoal&&!['power','strength','balanced'].includes(p.priority);
  const allowance=mode.insideAllowanceOnly?0:EXPLOSIVE_ALLOWANCE_SETS;
  const sets=rows=>rows.flatMap(r=>r.blocks).reduce((n,b)=>n+(b.sets||0),0);
@@ -576,7 +579,7 @@ function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
    // Don't inflate established power doses for athletes with another
    // priority; the spare quality set is reserved for a power emphasis.
    // The explosive allowance is for the first block only: a third set stays inside the weekly set allowance.
-   if(remaining<1||p.priority!=='power')return plans;
+   if(remaining<1||p.priority!=='power'||mode.noHardCombat)return plans;
    for(const item of ranked){
     const {plan,slot,i}=item;
     for(const old of plan.blocks.filter(b=>actual(b)&&b.sets<3)){
@@ -835,10 +838,21 @@ function fighterSparePullup(plans,slots,p,phase,gear,cap){
 // reserve-based exposure is not a way around that rule. No new sets,
 // no stolen time, no change to an already prescribed strength block
 // unless the same sets and complete preparation/rest fit.
+// Cycle 10. One widening: an athlete with NO hard combat in the week, on a day with no combat, in a visit of 60
+// minutes or more. Until now only an athlete with hard combat could have this, so a trained athlete whose goal is
+// balanced or power never met a heavy low-rep set. Same tests as before: the same sets, full preparation and three
+// minutes' rest, and only if it all fits in the visit.
+// With hard combat in the week nothing changes, and Rule B stands exactly as it was: a 90-minute hard visit that
+// passes heavySportWindow. (A 60-minute visit for a fighter was tried here and failed the Rule B check. It is not in.)
 function fighterStrictForce(plans,slots,p,phase,gear){
  if(phase.reduce||p.olderCaution||p.experience!=='experienced'||!['balanced','power'].includes(p.priority)||!gear.includes('barbell-technique-ready')||plans.some(r=>r.blocks.some(b=>b.loadingIntent==='primary-strength')))return plans;
- for(const [i,slot] of slots.entries()){
-  if(slot.minutes!==90||slot.stress!=='hard'||!heavySportWindow(p,slot.day)||plans[i].blocks.some(b=>b.kind==='power'&&!b.techniqueOnly))continue;
+ const noHardCombat=!Object.values(p.combat).includes('hard'),explosiveIn=i=>plans[i].blocks.some(b=>b.kind==='power'&&!b.techniqueOnly);
+ // With no hard combat a visit that has explosive work may also carry the heavy lift (jumps or throws first, then the
+ // heavy lift, is ordinary practice), but a visit without explosive work is tried first so the two are spread.
+ const order=[...slots.entries()].sort(([i],[j])=>noHardCombat?Number(explosiveIn(i))-Number(explosiveIn(j))||i-j:i-j);
+ for(const [i,slot] of order){
+  const allowed=noHardCombat?slot.minutes>=60&&lowSportFor(p)&&(p.combat[slot.day]||'none')==='none':slot.minutes===90&&heavySportWindow(p,slot.day);
+  if(slot.stress!=='hard'||!allowed||!noHardCombat&&explosiveIn(i))continue;
   const plan=plans[i],eligible=slot.kind==='full-body-a'?['back-squat','bench']:slot.kind==='full-body-b'?['trap-deadlift']:[];
   for(const old of plan.blocks.filter(b=>eligible.includes(b.id)&&b.kind==='strength'&&!b.unloaded&&b.sets>=2&&b.sets<=3)){
    const ex=byId.get(old.id),prep=rampPrep(ex,true,false,false,true),rest=180,reps=[3,5];
@@ -1050,6 +1064,14 @@ function buildAdaptivePrescription(raw){
     const without=finish(fighterSparePower(plans0,allocation.sessions,setupProfile,phase,gear,cap.total,null,{insideAllowanceOnly:true}));
     if(!explosiveAllowanceDisplacesNothing(without,plans)){plans=without;whyNoExplosive.length=0;whyNoExplosive.push('displaces');}
    }
+  }
+  // CYCLE 10. An athlete with no hard combat in the week gets the same two small rules a fighter's clear day has:
+  // one explosive block of two sets in a visit's spare minutes, and one reserve-based heavy low-rep lift where the
+  // same sets, preparation and rest fit. Neither removes or shortens anything. The explosive block goes in first, so
+  // the heavy lift lands on another visit: the heavy rule skips a visit that already has explosive work.
+  if(!hardSport&&!phase.reduce&&!denseSportWeek(p)){
+   plans=fighterSparePower(plans,allocation.sessions,setupProfile,phase,gear,Infinity,null,{noHardCombat:true});
+   plans=fighterStrictForce(plans,allocation.sessions,setupProfile,phase,gear);
   }
   // The weekly limit for a third set is the same athlete's own plan without combat. It exists for 45-minute visits and up.
   const pairCap=reference&&!phase.reduce&&!denseSportWeek(p)&&allocation.sessions.some(s=>s.minutes>=45)?counts(reference.sessions.map(slot=>exercisePlan(slot,{...reference.profile,olderCaution:false,referenceOnly:true,twoPullSlots:twoPullSlots(reference.sessions),fullBodyRows:fullBodyRows(reference.sessions)},phase,gear,focus))):null;
