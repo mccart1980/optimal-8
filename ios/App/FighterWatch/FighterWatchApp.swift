@@ -284,7 +284,10 @@ struct FighterSetPicker:View{
                 if !set.reps.isEmpty {Button("TAKE OFF LAST REP"){bar.removeLast()}}
             }
             if let link {
-                Text(link.lift.name+" · Set "+String(link.setIndex+1)+" · "+String(format:"%g",link.loadKg)+" kg").font(.headline)
+                let setNumber = link.setIndex + 1
+                let loadText = String(format:"%g",link.loadKg)
+                let title = "\(link.lift.name) · Set \(setNumber) · \(loadText) kg"
+                Text(title).font(.headline)
                 if bar.finished?.link == link {Text("Set sent to your iPhone").font(.caption2)}
                 else {Button("START LINKED SET"){start()}.tint(.green)}
             } else {
