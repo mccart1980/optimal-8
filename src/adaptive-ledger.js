@@ -4,6 +4,7 @@ import {adaptiveActiveFrom,adaptivePlanForDate,adaptivePlanIdentity} from './ada
 import {createAdaptivePrescription,doseForReadiness,suggestProgress} from './adaptive-prescription.js';
 import {learningOn,oldLoad} from './adaptive-learning.js';
 import {loadStepKey} from './adaptive-load-steps.js';
+import {ADAPTIVE_CATALOG} from './adaptive-catalog.js';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const iso=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
 export {emptyAdaptiveLedger} from './adaptive-plan-identity.js';
@@ -159,7 +160,9 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
     // The interruption must be one scheduled instance of this exact dose.
     if(interruption||signature(pb)!==signature(target))break;
     if(!r){interruption='missed';continue;}
-    const amber=r.status==='completed'&&r.readiness==='Y'&&r.dose.actualDose==='reduced';
+    // Round 5: the amber day counts as the one interruption only if the WHOLE eased session was done as prescribed, the
+    // same standard as the newer amber-day return (sessionMetInFull). Otherwise it is eased work and nothing is said.
+    const amber=r.status==='completed'&&r.readiness==='Y'&&r.dose.actualDose==='reduced'&&sessionMetInFull(r);
     const stopped=r.status==='stopped'&&['G','Y'].includes(r.readiness)&&['normal','reduced'].includes(r.dose.actualDose)&&['time','fatigue'].includes(r.stopReason);
     if(!amber&&!stopped)break;
     const actual=rows(r);
@@ -270,8 +273,9 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
 //   return-repeat-amber  the same plain repeat when the ONE thing in between is a single amber day of today's own
 //                  prescription, in the same plan and version, on which the WHOLE eased session was done as
 //                  prescribed: every set of every lift at its reps and its reserve, every hold, carry, timed block
-//                  and interval. Nothing else in between: no missed session of this lift, no other eased day, no
-//                  recovery week. Never if a newer clean session of the lift's other prescription is already ahead
+//                  and interval. Nothing else in between, on ANY day: no session of any kind missed, no other
+//                  session eased, cut short or left open, no recovery week, no change of plan. Rest days are fine.
+//                  Never if a newer clean session of the lift's other prescription is already ahead
 //                  of this repeat. The weight is the last clean weight, never more, and no more reps than were done.
 //                  (The broader form, where the amber day was the lift's OTHER prescription, is MEASURE-ONLY:
 //                  options.measureAmberReturn==='any'. Only a measuring script sets it. The app never does.)
@@ -285,16 +289,27 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
 // is always below it. After eased or unfinished work the app hands back nothing, with
 // one exception: the single amber day done in full, described above.
 export const GUIDE_RECOVERY_SHARE=0.9,GUIDE_MIN_KG=5;
-// Every prescribed part of a recorded session was done as prescribed. A finished session already has every set ticked;
-// this also asks that every set of EVERY lift reached its lowest reps and, where the lift has a reserve target, its
-// reserve; that every hold and carry reached its time or distance; that every timed block was logged complete and
-// every interval met its work and rest. A lift practised instead of trained means the sets were not done.
+// Every prescribed block of a recorded session was done as prescribed. A finished session already has every set ticked;
+// this also asks, of EVERY block and not only the lift being advised:
+//   a lift with reps    every set at its lowest reps or more, with its reserve or more where it has a reserve target,
+//                       and with a weight logged where the lift is one that carries a weight (its kit is dumbbells, a
+//                       barbell, a trap bar, a cable or a machine); a push-up, pull-up or lunge needs none
+//   a hold, a carry     every set at its time or its distance or more
+//   a timed block       ticked, and for at least the minutes prescribed (the screen logs the planned minutes, or the
+//                       minutes the athlete says they did)
+//   intervals           every one done, at its work and its rest or more
+// A lift practised instead of trained means its sets were not done. A stopped or still-open session is not done.
+const WEIGHT_KIT=['dumbbells','barbell','trapbar','cable','legcurl','kettlebells'];
+const CARRIES_A_WEIGHT=new Set(ADAPTIVE_CATALOG.filter(e=>['strength','accessory'].includes(e.kind)&&!e.unloaded&&e.gear.some(k=>WEIGHT_KIT.includes(k))).map(e=>e.id));
 export const sessionMetInFull=r=>!!r&&r.status==='completed'&&!r.stopReason&&!(r.practice&&Object.keys(r.practice).length)&&Array.isArray(r.dose?.blocks)&&r.dose.blocks.every(b=>{
  if(b.sets){
-  const rows=Object.values(r.sets||{}).filter(x=>x.exerciseId===b.id).sort((x,y)=>x.index-y.index);
-  return rows.length===b.sets&&rows.every((x,i)=>x.index===i&&x.completed===true&&(!Array.isArray(b.reps)||Number.isInteger(x.reps)&&x.reps>=b.reps[0])&&(b.effort?.method!=='rir'||Number.isFinite(x.rir)&&x.rir>=b.effort.min)&&(!b.holdSeconds||Number.isFinite(x.seconds)&&x.seconds>=b.holdSeconds)&&(!b.distanceM||Number.isFinite(x.distanceM)&&x.distanceM>=b.distanceM));
+  const rows=Object.values(r.sets||{}).filter(x=>x.exerciseId===b.id).sort((x,y)=>x.index-y.index),weighted=!b.unloaded&&Array.isArray(b.reps)&&CARRIES_A_WEIGHT.has(b.id);
+  return rows.length===b.sets&&rows.every((x,i)=>x.index===i&&x.completed===true&&(!Array.isArray(b.reps)||Number.isInteger(x.reps)&&x.reps>=b.reps[0])&&(b.effort?.method!=='rir'||Number.isFinite(x.rir)&&x.rir>=b.effort.min)&&(!weighted||Number.isFinite(x.weight)&&x.weight>0)&&(!b.holdSeconds||Number.isFinite(x.seconds)&&x.seconds>=b.holdSeconds)&&(!b.distanceM||Number.isFinite(x.distanceM)&&x.distanceM>=b.distanceM));
  }
- const done=r.blocks?.[b.id];return done?.completed===true&&(!b.intervals||done.metPrescription===true);
+ const done=r.blocks?.[b.id];
+ if(done?.completed!==true)return false;
+ if(b.intervals)return done.metPrescription===true;
+ return !(b.minutes>0)||Number.isFinite(done.seconds)&&done.seconds>=Math.round(b.minutes*60);
 });
 const under=(kg,share)=>Math.floor(kg*share*2+1e-9)/2;   // rounded DOWN to the half kilo
 function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measureAmberReturn=null}={},reason=null){
@@ -318,10 +333,17 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
  const barrier=r=>r.readiness==='R'||r.readiness==='ill'||r.dose.actualDose==='hold'||!!r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason);
  const byDate=new Map(Object.values(ledger.sessions).filter(r=>r.date<targetDate).map(r=>[r.date,r]));
  let gaps=0,eased=0,missedNormal=0,amberDone=0,amberOther=0;const otherClean=[];
+ // Round 5. For the amber-day return, EVERY day in between is read, not only the days with this lift: a scheduled
+ // session of any kind left unlogged, any other session eased, cut short or left open, and any day or record that
+ // belongs to another plan or version. A day with nothing scheduled and nothing logged is rest, and is fine.
+ let anyMissed=0,anyNotNormal=0,planChanged=false;
  for(let offset=1;offset<=14;offset++){
   const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);if(before(date))return null;
   const r=byDate.get(date)??null;let past=null;try{past=adaptiveDay(ledger,date);}catch{past=null;}
   if(r&&barrier(r))return null;
+  if(!past||!samePlan({plan:past.plan})||r&&!samePlan(r))planChanged=true;
+  if(past?.session&&!r)anyMissed++;
+  if(r&&(r.status!=='completed'||r.readiness!=='G'||r.dose.actualDose!=='normal'))anyNotNormal++;   // the amber day itself is one
   const pb=past?.session?.blocks.find(b=>b.id===exerciseId),rb=r?.dose.blocks.find(b=>b.id===exerciseId);
   if(!pb&&!rb)continue;
   if(!r){gaps++;if(past.session.phase!=='recovery')missedNormal++;continue;}   // due and not logged: a missed recovery-week session is rest, a missed normal one is counted
@@ -355,9 +377,12 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
   // repeat (a heavier weight for at least today's lowest reps, or this weight for more reps): going back would be a
   // step back, so nothing is said. The weight is the benchmark's own, never more.
   const reps=Math.min(target.reps[1],done),ahead=otherClean.some(o=>{const kg=o[0].weight,least=Math.min(...o.map(x=>x.reps));return kg>was&&least>=target.reps[0]||kg===was&&Math.min(target.reps[1],least)>reps;});
-  if(gaps===1&&eased===1&&amberDone===1&&amberOther===0&&missedNormal===0&&!ahead)return {kind:'return-repeat-amber',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps};
-  // measure-only, the broader form: the amber day may have been the lift's other prescription
-  if(measureAmberReturn==='any'&&eased===1&&amberDone===1&&missedNormal===0&&!ahead)return {kind:'return-repeat-amber',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps,measureOnly:true};
+  // nothing else went wrong on ANY day in between: no session of any kind missed, no other session eased, cut short or
+  // left open (the amber day is the one that is not normal), no change of plan
+  const onlyThatDay=gaps===1&&eased===1&&amberDone===1&&missedNormal===0&&anyMissed===0&&anyNotNormal===1&&!planChanged&&!ahead;
+  if(onlyThatDay&&amberOther===0)return {kind:'return-repeat-amber',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps};
+  // measure-only, the broader form: the same in every part, except that the amber day may have been the lift's other prescription
+  if(measureAmberReturn==='any'&&onlyThatDay)return {kind:'return-repeat-amber',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps,measureOnly:true};
   return null;
  }
  return null;

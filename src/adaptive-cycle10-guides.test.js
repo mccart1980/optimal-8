@@ -61,11 +61,11 @@ describe('a plain repeat after rest',()=>{
   expect(firstOther).toBeTruthy();
   for(const [name,l] of Object.entries(cases)){const {advice,number}=ask(l,c.date,id);expect(number,name).toBeNull();expect(advice.suggestion,name).toBeNull();expect(advice.guide,name).toBeUndefined();}
   /* Round 4. The amber day here was the lift's OTHER prescription, so the app says nothing (the loop above). The strict
-     form the app does give, and the attempts to break it, are in adaptive-cycle10-amber-return.test.js.
-     The broader form exists only when a measuring script asks for it, and it is marked. Never after a session cut
-     short, a red day, pain, illness or a failed set. */
-  const g=ask(cases.amber,c.date,id,{measureAmberReturn:'any'}).advice.guide;expect(g).toEqual({kind:'return-repeat-amber',kg:60,targetReps:ask(first,c.date,id).block.reps[1],benchmarkDate:a.date,benchmarkKg:60,gaps:1,measureOnly:true});
-  for(const name of ['red','pain','illness','time','failed','noReserve'])expect(ask(cases[name],c.date,id,{measureAmberReturn:'any'}).advice.guide,name).toBeUndefined();
+     form the app does give, the broader measure-only form, and the attempts to break both, are in
+     adaptive-cycle10-amber-return.test.js.
+     Round 5. In this history only two days were trained: every other scheduled session in between was missed. So even
+     a measuring script that asks for the broader form gets nothing. */
+  for(const name of ['amber','red','pain','illness','time','failed','noReserve'])expect(ask(cases[name],c.date,id,{measureAmberReturn:'any'}).advice.guide,name).toBeUndefined();
  });
  it('a second missed normal-week session ends it',()=>{
   let l=fresh();const id=twoDose(l),ds=withLift(l,id).filter(s=>s.phase!=='recovery'),a=ds[0],later=ds.slice(1).filter(s=>sig(s.blocks.find(x=>x.id===id))===sig(a.blocks.find(x=>x.id===id)));
