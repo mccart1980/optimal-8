@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: e101ae047a403c5fbdef60f2b3b84e83a0313f98
+          ref: dc8a1a78f7bb8c28b1d3afc6e152986e7abcb80f
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git rev-parse HEAD)" = e101ae047a403c5fbdef60f2b3b84e83a0313f98
+          test "$(git rev-parse HEAD)" = dc8a1a78f7bb8c28b1d3afc6e152986e7abcb80f
           npm ci
           if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then
             XCODE="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)"
@@ -48,7 +48,7 @@ jobs:
             archive="$work/$variant-unsigned.xcarchive"
             xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$work/$variant-unsigned-derived" -archivePath "$archive" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" archive > "$work/$variant-unsigned.log" 2>&1 || { tail -n 100 "$work/$variant-unsigned.log"; exit 1; }
             app="$archive/Products/Applications/App.app"
-            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "e101ae047a403c5fbdef60f2b3b84e83a0313f98" --require-watch
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "dc8a1a78f7bb8c28b1d3afc6e152986e7abcb80f" --require-watch
             for bundle in "$app" "$app/PlugIns/TimerWidget.appex" "$app/Watch/FighterWatch.app"; do
               exe="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")"
               xcrun vtool -show-build "$bundle/$exe" > "$work/platform.txt"
@@ -372,7 +372,7 @@ jobs:
           'archive_symbols':r'(?i)(?:missing|invalid|failed).{0,70}(?:dSYM|debug symbols)|(?:dSYM|debug symbols).{0,70}(?:missing|invalid|failed)',
           }
           domains=('IDEDistributionErrorDomain','IDEProvisioningErrorDomain','IDEFoundationErrorDomain','ITunesSoftwareServiceErrorDomain','AppStoreConnectAPIErrorDomain','NSURLErrorDomain','NSCocoaErrorDomain','DVTPortalServiceErrorDomain','DVTErrorDomain','IrisAPIErrorDomain','ITunesConnectionOperationErrorDomain')
-          cats=set(); codes=set(); named=set(); count=0
+          cats=set(); codes=set(); named=set(); count=0; validation_keys=set(); validation_numbers=set()
           for p in dict.fromkeys(files):
               if not p.is_file() or p.is_symlink(): continue
               count+=1
@@ -380,6 +380,10 @@ jobs:
               with p.open('rb') as f:
                   raw=f.read(8*1024*1024).decode('utf-8','replace')
               codes.update(re.findall(r'\bITMS-[0-9]{5}\b',raw))
+              if p.name=='altool-validation.json':
+                  for k in ('WKBackgroundModes','UIBackgroundModes','Info.plist','CFBundleVersion','CFBundleShortVersionString','WKCompanionAppBundleIdentifier','NSMotionUsageDescription','MinimumOSVersion','PrivacyInfo.xcprivacy','arm64','watchOS'):
+                      if k in raw: validation_keys.add(k)
+                  validation_numbers.update(re.findall(r'"(?:code|errorCode)"\s*:\s*"?(-?\d{1,7})"?',raw))
               for d in domains:
                   if re.search(r'\b'+d+r'\b',raw): named.add(d)
               for category,pattern in patterns.items():
@@ -387,6 +391,9 @@ jobs:
           print('Safe failure diagnostics: stage='+name+'; inspected_files='+str(min(count,100)))
           print('Apple error codes: '+(','.join(sorted(codes)) or 'none recognized'))
           print('Xcode error domains: '+(','.join(sorted(named)) or 'none recognized'))
+          if name=='validation':
+              print('Apple validation named keys: '+(','.join(sorted(validation_keys)) or 'none recognized'))
+              print('Apple validation numeric codes: '+(','.join(sorted(validation_numbers)) or 'none recognized'))
           print('Error categories: '+(','.join(sorted(cats)) or 'unknown; raw logs retained only until runner cleanup'))
           PY
           node --check "$work/asc-read.mjs"
@@ -463,7 +470,7 @@ jobs:
             python3 "$work/config.py" "$variant"
             xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$work/$variant-derived" -archivePath "$work/$variant.xcarchive" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" archive > "$work/$variant-archive.log" 2>&1 || { echo "Signed $variant archive failed; no upload."; exit 1; }
             app="$work/$variant.xcarchive/Products/Applications/App.app"
-            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "e101ae047a403c5fbdef60f2b3b84e83a0313f98" --require-watch --signed
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "dc8a1a78f7bb8c28b1d3afc6e152986e7abcb80f" --require-watch --signed
             codesign --verify --deep --strict "$app" >/dev/null 2>&1
             for bundle in "$app" "$app/PlugIns/TimerWidget.appex" "$app/Watch/FighterWatch.app"; do
               exe="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")"
@@ -490,7 +497,7 @@ jobs:
             mkdir -m 700 "$work/$variant-unpacked"
             ditto -x -k "${ipas[0]}" "$work/$variant-unpacked"
             apps=("$work/$variant-unpacked/Payload/"*.app); test "${#apps[@]}" = 1
-            python3 native-proof/verify-product.py "${apps[0]}" "$variant" "$version" --commit "e101ae047a403c5fbdef60f2b3b84e83a0313f98" --require-watch --signed
+            python3 native-proof/verify-product.py "${apps[0]}" "$variant" "$version" --commit "dc8a1a78f7bb8c28b1d3afc6e152986e7abcb80f" --require-watch --signed
             codesign --verify --deep --strict "${apps[0]}" >/dev/null 2>&1
             rm -rf "$work/$variant-unpacked"
           done
