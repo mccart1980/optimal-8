@@ -11,23 +11,26 @@ import { LEVELS, levelOf, MOVE_TESTS, rangeStandardsMet, testSummary, canMarkEnd
 const T3 = 18;
 
 /* --- THE LEVELS: the move's level, one down, one up --- */
-export function MoveLevels({ ids, lv, onStep }) {
+export function MoveLevels({ ids, lv, onStep, brief = false }) {
   const list = (ids || []).filter((id, i, a) => LEVELS[id] && a.indexOf(id) === i);
   if (!list.length) return null;
+  const rows = list.map((id) => { const L = LEVELS[id], n = levelOf(lv, id);
+    return (
+      <div key={id} data-level-id={id} style={{ borderTop: "1px solid " + C.line, padding: "10px 0" }}>
+        <div style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.chalk })}>{L.n}</div>
+        {/* `brief`: the row above already says what this level is, so here it's only the number */}
+        <div data-testid="move-level-line" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.4, marginTop: 4 })}>{"LEVEL " + n + " OF " + L.l.length}<span hidden={brief || undefined}>{" — " + L.l[n - 1]}</span></div>
+        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+          <Btn on={() => onStep(id, -1)} c={C.ash} dis={n <= 1} s={{ flex: 1, minHeight: 52, fontSize: T3 }}>▼ DOWN</Btn>
+          <Btn on={() => onStep(id, 1)} c={C.violet} dis={n >= L.l.length} s={{ flex: 1, minHeight: 52, fontSize: T3 }}>▲ UP</Btn>
+        </div>
+      </div>); });
+  const say = <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, lineHeight: 1.4, padding: "0 0 10px" })}>Go up a level when it’s clean two sessions running.</div>;
   return (
-    <div data-testid="move-levels" style={{ marginTop: 16, background: C.raise, borderRadius: 14, padding: "4px 14px" }}>
-      <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.ash, letterSpacing: .4, margin: "10px 0 6px" })}>YOUR LEVELS · UP WHEN IT'S CLEAN TWICE RUNNING</div>
-      {list.map((id) => { const L = LEVELS[id], n = levelOf(lv, id);
-        return (
-          <div key={id} data-level-id={id} style={{ borderTop: "1px solid " + C.line, padding: "10px 0" }}>
-            <div style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.chalk })}>{L.n}</div>
-            <div data-testid="move-level-line" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.4, marginTop: 4 })}>{"LEVEL " + n + " OF " + L.l.length + " — " + L.l[n - 1]}</div>
-            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-              <Btn on={() => onStep(id, -1)} c={C.ash} dis={n <= 1} s={{ flex: 1, minHeight: 52, fontSize: T3 }}>▼ DOWN</Btn>
-              <Btn on={() => onStep(id, 1)} c={C.violet} dis={n >= L.l.length} s={{ flex: 1, minHeight: 52, fontSize: T3 }}>▲ UP</Btn>
-            </div>
-          </div>); })}
-    </div>);
+    <details data-testid="move-levels" open={!brief || undefined} style={{ marginTop: 16, background: C.raise, borderRadius: 14, padding: "0 14px" }}>
+      <summary style={Object.assign({}, bdy, { fontSize: T3, fontWeight: 700, color: C.chalk, minHeight: 48, padding: "12px 0", cursor: "pointer" })}>Change your {list.length > 1 ? "levels" : "level"}</summary>
+      {say}{rows}
+    </details>);
 }
 
 /* --- THE FIFTEEN STANDARDS · MOVE weeks 1, 5, 9 and 13, then every eight --- */

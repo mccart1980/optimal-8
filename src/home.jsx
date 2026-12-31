@@ -160,9 +160,7 @@ export function Tiles({ tiles, onOpen, branded, hero, nextAction, setup, nextGym
   if (branded) {
     const gym = tiles.find((t) => t.k === "GYM");
     return <div data-testid="day-tiles" style={{display:"flex",flexDirection:"column",gap:10,marginBottom:12}}>
-      <div data-testid="fighter-day-shortcuts" aria-label="Daily areas" style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:6}}>
-        {tiles.map(t=><button key={t.k} data-day-shortcut={t.k} data-tile={t.k!=="GYM"?t.k:undefined} data-tile-done={t.done} data-tile-total={t.total} aria-label={"Open "+t.label} aria-description={[t.title,t.line].filter(Boolean).join(" · ")} onClick={()=>onOpen(t.k)} style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:4,minHeight:56,minWidth:0,padding:"6px 1px",borderRadius:RAD.m,background:C.card,border:"1px solid "+C.line,color:C.ash,cursor:"pointer"}}><Icon n={t.icon} size={20}/><span style={Object.assign({},dsp,{fontSize:FS.micro,fontWeight:700,color:C.chalk})}>{t.label}</span>{t.total>0&&t.k!=="FOOD"?<span style={{...mno,color:C.ash,fontSize:FS.micro,lineHeight:1}}>{t.done}/{t.total}</span>:null}{t.k==="FOOD"&&t.title?<span data-tile-title style={{...mno,color:C.ash,fontSize:FS.micro,lineHeight:1.2,textAlign:"center",overflowWrap:"anywhere"}}>{t.title}</span>:null}</button>)}
-      </div>
+      {nextAction}
       {gym?<section className="o8-gym-feature o8-fighter-hero" aria-label="Gym — today's training session" style={{background:C.card,border:"1px solid "+C.edge}}>
         <img className="o8-brand o8-hero-portrait" src={import.meta.env.BASE_URL+"icons/icon-512.png"} alt="" />
         <button data-tile="GYM" aria-label={"Open Gym: "+gym.title} data-tile-done={gym.done} data-tile-total={gym.total} onClick={()=>onOpen("GYM")} style={{display:"block",width:"100%",background:"transparent",border:"none",textAlign:"left",padding:0,color:C.chalk,cursor:"pointer"}}>
@@ -177,8 +175,10 @@ export function Tiles({ tiles, onOpen, branded, hero, nextAction, setup, nextGym
         </button>
         
       </section>:null}
-      {nextAction}
       {setup}
+      <div data-testid="fighter-day-shortcuts" aria-label="Daily areas" style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:6}}>
+        {tiles.map(t=><button key={t.k} data-day-shortcut={t.k} data-tile={t.k!=="GYM"?t.k:undefined} data-tile-done={t.done} data-tile-total={t.total} aria-label={"Open "+t.label} aria-description={[t.title,t.line].filter(Boolean).join(" · ")} onClick={()=>onOpen(t.k)} style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:4,minHeight:56,minWidth:0,padding:"6px 1px",borderRadius:RAD.m,background:C.card,border:"1px solid "+C.line,color:C.ash,cursor:"pointer"}}><Icon n={t.icon} size={20}/><span style={Object.assign({},dsp,{fontSize:FS.micro,fontWeight:700,color:C.chalk})}>{t.label}</span>{t.total>0&&t.k!=="FOOD"?<span style={{...mno,color:C.ash,fontSize:FS.micro,lineHeight:1}}>{t.done}/{t.total}</span>:null}{t.k==="FOOD"&&t.title?<span data-tile-title style={{...mno,color:C.ash,fontSize:FS.micro,lineHeight:1.2,textAlign:"center",overflowWrap:"anywhere"}}>{t.title}</span>:null}</button>)}
+      </div>
     </div>;
   }
   return (
@@ -224,12 +224,12 @@ export function Hero({ hero, branded }) {
       <div className="o8-fighter-hero-content" style={{display:"flex",justifyContent:"center",flexDirection:"column"}}><div className="o8-fighter-red" style={cap()}>{hero.over}</div>
       <h2 data-testid="hero-title" className="o8-fighter-heading" style={Object.assign({},dsp,{margin:"8px 0",fontWeight:900,letterSpacing:-1,color:C.chalk,overflowWrap:"anywhere"})}>{hero.title}</h2>
       <div style={Object.assign({},mno,{fontSize:FS.meta,color:C.ash,fontWeight:700,lineHeight:1.4})}>{basic.join(" · ")}</div></div>
-      {!rest?<><div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:6,marginTop:10}}>
+      {!rest?<><div style={{display:timing.length?"grid":"none",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6,marginTop:10}}>
         {timing.map(f=><div key={f} style={{border:"1px solid "+C.line,background:C.card2,borderRadius:RAD.s,padding:"9px 8px"}}><div style={cap()}>{f.startsWith("Starts")?"START":"FINISH"}</div><div style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,marginTop:3})}>{f.split(" ").at(-1)}</div></div>)}
-        <div style={{border:"1px solid "+C.line,background:C.card2,borderRadius:RAD.s,padding:"9px 8px"}}><div style={cap()}>DONE</div><div data-testid="hero-count" style={Object.assign({},big,{fontSize:FS.lead,fontWeight:800,marginTop:3,color:C.accent})}>{hero.done} of {hero.total}</div></div></div>
-        <div style={{marginTop:10}}><Meter v={hero.total?hero.done/hero.total:0} h={5} label="The session" testid="session-progress"/></div></>:null}
+        </div><div style={{display:"flex",justifyContent:"space-between",gap:8,marginTop:10}}><span style={Object.assign({},mno,{fontSize:FS.meta,fontWeight:700,color:C.ash})}>Done</span><span data-testid="hero-count" style={Object.assign({},big,{fontSize:FS.meta,fontWeight:800,color:C.chalk})}>{hero.done} of {hero.total}</span></div>
+        <div style={{marginTop:6}}><Meter v={hero.total?hero.done/hero.total:0} h={5} label="The session" testid="session-progress"/></div></>:null}
       {hero.go?<button className={fin?"":"o8-commit"} onClick={hero.go} data-testid="hero-go" style={Object.assign({},dsp,{width:"100%",minHeight:60,marginTop:12,display:"flex",alignItems:"center",justifyContent:"center",gap:8,borderRadius:RAD.m,border:"none",background:fin?C.raise:C.accent,color:fin?C.chalk:C.on,fontSize:FS.lead,fontWeight:800,cursor:"pointer"})}>{fin?null:<Icon n="play" size={19}/>}{hero.label}</button>:null}
-      {hero.text?<details style={{marginTop:10}}><summary style={{...dsp,color:C.chalk,minHeight:44,padding:"10px 0",fontSize:FS.meta,fontWeight:700,cursor:"pointer"}}>Session overview</summary><p data-testid="hero-text" style={{...bdy,fontSize:FS.meta,lineHeight:1.45,color:C.ash,margin:"4px 0"}}>{hero.text}</p></details>:null}
+      {hero.text?<details style={{marginTop:10}}><summary style={{...dsp,color:C.ash,minHeight:44,padding:"12px 0",fontSize:FS.meta,fontWeight:700,cursor:"pointer"}}>About this session</summary><p data-testid="hero-text" style={{...bdy,fontSize:FS.meta,lineHeight:1.45,color:C.ash,margin:"4px 0"}}>{hero.text}</p></details>:null}
     </section>;
   }
   return (

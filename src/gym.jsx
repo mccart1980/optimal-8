@@ -10,7 +10,7 @@ import { hasThumb, thumbUrl } from "./thumbs.js";
 
 /* ================================================================
    THE GYM PAGE (brief 61): what today works on the body, today's
-   targets, and the session's exercises in its parts, a card each.
+   weights on the cards, and the session's exercises in its parts, a card each.
    ================================================================ */
 
 /* ---------- the body map: the muscles worked, main work bright, the rest dim ---------- */
@@ -123,57 +123,14 @@ export function Still({ fig, size }) {
     </svg>);
 }
 
-/* ---------- today's targets ---------- */
-export function Targets({ targets }) {
-  if (!targets.length) return null;
-  return (
-    <section data-testid="targets" aria-label="Today's targets" style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: 16, marginBottom: 12 }}>
-      <div style={cap()}>Today's targets</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}>
-        {targets.map((t, i) => (
-          <div key={t.id} data-target={t.id} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-            <span aria-hidden="true" style={Object.assign({}, mno, { flexShrink: 0, width: 28, height: 28, borderRadius: 999, border: "2px solid " + C.accent, color: C.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS.micro, fontWeight: 800, boxSizing: "border-box" })}>{i + 1}</span>
-            <span style={{ minWidth: 0 }}>
-              <span data-target-aim style={Object.assign({}, bdy, { display: "block", fontSize: FS.body, fontWeight: 700, color: C.chalk, lineHeight: 1.3 })}>{t.aim}</span>
-              {t.note ? <span data-target-note style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.4, marginTop: 2 })}>{t.note}</span> : null}
-              {t.up ? <span data-target-up style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, fontWeight: 700, color: C.accent, lineHeight: 1.4, marginTop: 2 })}>{t.up}</span> : null}
-            </span>
-          </div>))}
-      </div>
-    </section>);
-}
-
-/* ---------- (brief 100) THE RUNNING ORDER: the session at a glance ----------
-   One row a part: when it starts, its name, how many exercises (or how
-   many done, once it's going). A row takes you down to that part. */
-export function RunningOrder({ sections }) {
-  if (sections.length < 2) return null;
-  const jump = (i) => { if (typeof document === "undefined") return; const el = document.getElementById("gym-part-" + i); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  return (
-    <section data-testid="running-order" aria-label="The running order" style={{ marginBottom: 12 }}>
-      <div style={Object.assign(cap(), { padding: "0 2px 8px" })}>The running order</div>
-      <div style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, overflow: "hidden" }}>
-        {sections.map((sec, i) => { const n = sec.items.length, d = sec.items.filter((x) => x.done).length, first = sec.items[0] || {};
-          const name = String(sec.label || "").charAt(0) + String(sec.label || "").slice(1).toLowerCase();
-          return (
-            <button key={i} onClick={() => jump(i)} data-run-part={sec.key} aria-label={name + ", " + (d >= n ? "done" : d ? d + " of " + n + " done" : n + (n === 1 ? " exercise" : " exercises")) + (first.clock ? ", from " + first.clock : "")}
-              style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", minHeight: 56, padding: "0 16px", border: "none", borderTop: i ? "1px solid " + C.line : "none", background: "transparent", color: C.chalk, textAlign: "left", cursor: "pointer" }}>
-              <span style={Object.assign({}, mno, { width: 52, flexShrink: 0, fontSize: FS.meta, fontWeight: 700, color: C.ash })}>{first.clock || ""}</span>
-              <span style={Object.assign({}, dsp, { flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 700, color: d >= n ? C.ash : C.chalk, overflowWrap: "anywhere" })}>{name}</span>
-              {d >= n ? <CheckDot ok size={24} />
-                : <span style={Object.assign({}, mno, { flexShrink: 0, fontSize: FS.meta, fontWeight: 700, color: C.ash })}>{d ? d + " of " + n : n}</span>}
-              <span aria-hidden="true" style={{ color: C.ring, flexShrink: 0, display: "flex" }}><Icon n="right" size={18} w={2.4} /></span>
-            </button>); })}
-      </div>
-    </section>);
-}
-
 /* ---------- the session's exercises, a part at a time, a card each ----------
    Each card keeps the day's row marks (data-flow-*), its tick first and
    the card itself second, as the rows of the other pages do. A pair is
    one card across the page, with both figures. */
 const clamp = (n) => ({ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: n, overflow: "hidden" });
-function Tile({ it, no, now, figs, wide, onPick, onTick }) {
+/* `aims`: what the day's own targets add to the card: the weight, when the prescription doesn't say it, and a step up */
+function Tile({ it, no, now, figs, wide, onPick, onTick, aims = [] }) {
+  const kg = aims.filter((a) => a.kg && !/\bkg\b/.test(it.s || "")).map((a) => a.kg), up = aims.find((a) => a.up);
   return (
     <div data-flow-id={it.id} data-flow-name={it.n} data-flow-time={it.clock || ""} data-flow-seq={it.seq} data-flow-part={it.chapter || ""} data-gym-tile={wide ? "wide" : "one"}
       style={{ position: "relative", minWidth: 0, gridColumn: wide ? "1 / -1" : "auto" }}>
@@ -188,12 +145,14 @@ function Tile({ it, no, now, figs, wide, onPick, onTick }) {
         <span style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: 1, paddingRight: wide ? 34 : 0 }}>
           <span style={Object.assign({}, mno, { display: "block", fontSize: FS.micro, fontWeight: 700, letterSpacing: .5, color: now ? C.accent : C.ash, paddingRight: wide ? 0 : 40, order: wide ? 0 : -1 })}>{no} · {it.clock}{now ? " · NOW" : ""}</span>
           <span style={Object.assign({}, dsp, clamp(3), { fontSize: FS.body, fontWeight: 800, lineHeight: 1.25, color: it.done ? C.ash : C.chalk, textDecoration: it.done ? "line-through" : "none", overflowWrap: "anywhere" })}>{it.n}</span>
-          {it.s ? <span data-row-pres style={Object.assign({}, mno, clamp(3), { fontSize: FS.meta, color: C.ash, lineHeight: 1.35, overflowWrap: "anywhere" })}>{it.s}</span> : null}
+          {it.s ? <span data-row-pres style={Object.assign({}, mno, { fontSize: FS.meta, color: C.ash, lineHeight: 1.35, overflowWrap: "anywhere" })}>{it.s}</span> : null}
+          {kg.length ? <span data-target-kg style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 800, color: C.chalk })}>{kg.join(" · ")}</span> : null}
+          {up ? <span data-target-up style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 700, color: C.accent, lineHeight: 1.35 })}>{up.up}</span> : null}
         </span>
       </button>
     </div>);
 }
-export function GymParts({ sections, curId, numberOf, figsOf, onPick, onTick }) {
+export function GymParts({ sections, curId, numberOf, figsOf, onPick, onTick, targets = [] }) {
   if (!sections.length) return null;
   return (
     <div data-testid="gym-parts">
@@ -207,7 +166,7 @@ export function GymParts({ sections, curId, numberOf, figsOf, onPick, onTick }) 
             {sec.items.map((it, j) => { const figs = figsOf(it);
               /* a pair, and a card that would sit alone at the end of its part, go across the page */
               const wide = figs.length > 1 || (it.gym && it.gym.kind === "pair") || (j === sec.items.length - 1 && sec.items.length % 2 === 1);
-              return <Tile key={it.id} it={it} no={numberOf(it)} now={it.id === curId} figs={figs} wide={wide} onPick={onPick} onTick={onTick} />; })}
+              return <Tile key={it.id} it={it} no={numberOf(it)} now={it.id === curId} figs={figs} wide={wide} onPick={onPick} onTick={onTick} aims={targets.filter((t) => t.id === it.id || t.id.startsWith(it.id + ":"))} />; })}
           </div>
         </section>))}
     </div>);

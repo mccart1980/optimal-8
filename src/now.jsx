@@ -82,7 +82,7 @@ export function CardHead({ name, lib, desc, pres, colour, part, sub, tiles, lead
       {top ? <h2 data-testid="card-name" style={Object.assign({}, dsp, { margin: 0, fontSize: sub ? T2 : T1, fontWeight: 800, letterSpacing: sub ? -.3 : -.6, lineHeight: sub ? 1.2 : 1.1, color: C.chalk, overflowWrap: "anywhere" })}>{name}</h2> : null}
       {top && lead ? lead : null}
       {top && pres && tiles && presTiles(pres) ? <PresTiles pres={pres} col={col} /> : null}
-      {top && pres && !(tiles && presTiles(pres)) ? <div data-testid="card-pres" style={Object.assign({}, mno, { marginTop: 10, fontSize: compact?FS.meta:T2, fontWeight: 700, color: col, lineHeight: 1.3, overflowWrap: "anywhere" })}>{pres}</div> : null}
+      {top && pres && !(tiles && presTiles(pres)) ? <div data-testid="card-pres" style={Object.assign({}, mno, { marginTop: 8, fontSize: compact?FS.meta:String(pres).length>70?T3:T2, fontWeight: 700, color: col, lineHeight: 1.35, overflowWrap: "anywhere" })}>{pres}</div> : null}
       {words && entries ? entries.map((e, i) => (
         <div key={i} data-testid="card-lib" style={{ marginTop: 14 }}>
           {entries.length > 1 ? <div style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.chalk, marginBottom: 2 })}>{e.n}</div> : null}
@@ -118,7 +118,7 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, prev, next, b
   return (
     <div className="o8-set-sheet" style={{ marginTop: 16 }}>
       {branded?<div data-testid="workout-set-headings" style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) minmax(0,1fr) 44px",gap:5,alignItems:"center",margin:"0 8px 5px",...mno,fontSize:FS.meta,fontWeight:700,color:C.ash}}><span>Set</span><span>Previous</span><span>Today</span><span/></div>:<div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>}
-      {branded&&editRow?<div data-testid="set-edit-hint" style={{...bdy,fontSize:FS.meta,color:C.ash,margin:"0 8px 8px",lineHeight:1.3}}>Tap numbers to edit · circle to log</div>:null}
+      {branded&&editRow?<div data-testid="set-edit-hint" className="o8-sr">Tap the numbers to change them. Tap the circle to log the set.</div>:null}
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {Array.from({ length: n }).map((_, i) => { const ok = !!(sets[i] && sets[i].ok), up = !ok && next === i, was = prev ? prev(i) : null;
           if(branded)return <div key={i} style={{minWidth:0}}>
@@ -211,8 +211,11 @@ export function Checklist({ rows, ticks, onTick, onShow, compact }) {
               {r.text&&!compact ? <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, color: C.ash, lineHeight: 1.5, marginTop: 4 })}>{r.text}</span> : null}
             </span>
           </button>
-          {compact&&r.text?<details style={{margin:"0 0 6px 0",padding:"0 4px"}}><summary style={{...dsp,color:C.accent,fontSize:FS.meta,fontWeight:700,minHeight:44,padding:"10px 0",cursor:"pointer"}}>How to move</summary><p style={{...bdy,fontSize:FS.body,color:C.chalk,lineHeight:1.5,margin:"0 0 10px"}}>{r.text}</p></details>:null}
-          {r.fig && onShow ? <ShowMeBtn row on={() => onShow(r.fig)} /> : null}
+          {/* the instruction is on the row. A move with a level already says how it's done there; its longer words sit behind a tap */}
+          {compact&&r.text&&!r.level?<p style={{...bdy,fontSize:FS.body,color:C.chalk,lineHeight:1.45,margin:"0 0 10px"}}>{r.text}</p>:null}
+          {(r.fig&&onShow)||(compact&&r.text&&r.level)?<div style={{display:"flex",flexWrap:"wrap",alignItems:"flex-start",gap:8,margin:"0 0 12px"}}>
+            {r.fig && onShow ? <ShowMeBtn row on={() => onShow(r.fig)} /> : null}
+            {compact&&r.text&&r.level?<details style={{flex:"1 1 140px",minWidth:0}}><summary style={{...dsp,color:C.accent,fontSize:FS.meta,fontWeight:700,minHeight:48,padding:"14px 0",cursor:"pointer"}}>How to move</summary><p style={{...bdy,fontSize:FS.body,color:C.chalk,lineHeight:1.5,margin:"0 0 6px"}}>{r.text}</p></details>:null}</div>:null}
           </div>))}
     </div>);
 }

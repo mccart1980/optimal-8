@@ -24,11 +24,12 @@ export default function WorkoutContext({history,mode,unit,next,target,planned,re
   </section>;
 }
 
-export function WorkoutHistoryDetails({history,mode,unit,formatDate}){return (
+export function WorkoutHistoryDetails({history,mode,unit,formatDate,best=null}){return (
 <div style={{display:"flex",flexWrap:"wrap",gap:10,alignItems:"center",marginTop:8}}>
       
       <details style={{flex:1,minWidth:160,borderRadius:RAD.s,border:"1px solid "+C.line,padding:"0 10px"}}>
         <summary style={{...dsp,color:C.chalk,cursor:"pointer",fontWeight:700,fontSize:FS.meta,minHeight:44,padding:"10px 0"}}>Exercise history</summary>
+        {best?<div data-testid="best-set" style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.warn}}>★ {best}</div>:null}
         {history.recent.length?history.recent.map(x=><div key={x.key} style={{borderTop:"1px solid "+C.line,marginTop:8,paddingTop:8}}><div style={{...mno,fontSize:FS.meta,color:C.accent}}>{formatDate(x.d)}</div><div style={{...small(),marginTop:3}}>{x.sets.map((s,i)=>s?"Set "+(i+1)+": "+setDisplay(s,mode,unit):null).filter(Boolean).join(" · ")}</div></div>):<div style={{...small(),marginTop:8}}>No earlier completed sets for this exercise.</div>}
       </details>
     </div>
