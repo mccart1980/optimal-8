@@ -119,3 +119,21 @@ check(standalone.ingest(standalonePacket(2,trial),now:start+13_000),"standalone 
 var lateProgress=trial;lateProgress.complete=false
 check(!standalone.ingest(standalonePacket(3,lateProgress),now:start+14_000),"late progress cannot replace finished standalone set")
 check(standalone.barSets == [trial] && standalone.barProgress.isEmpty,"standalone completed set stays intact")
+
+// Filtered replay is an independent diagnostic path: no change to linked first-two
+// or training prescription. Synthetic signal, not claimed as real bar accuracy.
+for k in known where ["bench","squat","tbdl"].contains(k.lift) {
+    let lift=FighterLift(rawValue:k.lift)!,a=k.a.map{Double($0)/100},r=k.r.map{Double($0)/100},g=k.tilt.map{v in let t=Double(v)*Double.pi/180;return MotionTilt(x:sin(t),y:-cos(t),z:0)}
+    let candidates=FighterFilteredMotion.candidates(acceleration:a,rotation:r,gravity:g,lift:lift)
+    check(candidates.count==k.true.count,"filtered replay recognizes the synthetic full cycles for \(k.lift)")
+    check(candidates.allSatisfy(\.valid),"filtered replay emits only finite plausible estimates")
+}
+check(FighterFilteredMotion.candidates(acceleration:quiet.a,rotation:quiet.rot,gravity:quiet.g,lift:.bench).isEmpty,"filtered stationary control stays zero")
+check(FighterFilteredMotion.candidates(acceleration:waving.a,rotation:waving.rot,gravity:waving.g,lift:.squat).isEmpty,"filtered waving control stays zero")
+var experimental=set;experimental.reps=[];experimental.complete=true;experimental.filteredCandidates=reps.map{.init(filtered:$0,refined:nil)};experimental.motionEvidence = .init(sampleCount:2000,movingSamples:1200,peakAcceleration:8)
+check(experimental.valid && experimental.firstTwo==nil,"experimental candidates can never populate confirmed linked mean")
+let decoded = try! JSONDecoder().decode(FighterBarSet.self,from:JSONEncoder().encode(experimental))
+check(decoded == experimental && decoded.dictionary["motionEvidence"] != nil && decoded.dictionary["filteredCandidates"] != nil,"signal evidence and experimental candidates survive transfer")
+print("Filtered replay synthetic confirmation and control checks passed; real bar speed still unvalidated.")
+var excessive=experimental;excessive.reps=Array(repeating:reps[0],count:40);excessive.filteredCandidates=Array(repeating:.init(filtered:reps[0],refined:reps[0]),count:40)
+let payload=try! JSONEncoder().encode(standalonePacket(4,excessive));check(payload.count<16_384,"bounded experimental packet fits transport limit")

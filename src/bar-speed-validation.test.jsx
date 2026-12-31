@@ -16,3 +16,13 @@ describe('standalone bar-speed validation',()=>{
  it('filters raw data by captured set IDs without exposing older records',()=>{const raw={sets:[{set:{id:'OLD'}},{set:{id:'MATCH'},data:'AQID'}]};expect(selectedBarTestFiles(raw,[{id:'match'}]).sets).toEqual([raw.sets[1]]);});
  it('does not offer export until matching raw data has arrived',async()=>{const bridge=fake({...available,capture:capture([set('s','bench',[rep(.5,4),rep(.4,8),rep(.6,12)])])});bridge.barSetFiles.mockResolvedValue({count:1,json:JSON.stringify({sets:[{set:{id:'OLD'}}]})});render(<BarSpeedValidation bridge={bridge} storage={storage}/>);await screen.findByText('First two: 0.45 m/s · estimate');expect(screen.queryByText(/EXPORT TEST FILE/)).toBeNull();});
 });
+
+it('shows motion evidence even with no accepted reps and never promotes experimental estimates',async()=>{
+ const failed={...set('s','bench',[]),motionEvidence:{sampleCount:1000,movingSamples:250,peakAcceleration:3},filteredCandidates:[rep(.4,3),rep(.5,6),rep(.6,9)]};
+ render(<BarSpeedValidation bridge={fake({...available,capture:capture([failed])})} storage={storage}/>);
+ expect(await screen.findByText(/Movement detected · 1000 samples/)).toBeTruthy();expect(screen.getByText('0 / 3 reps detected')).toBeTruthy();expect(screen.getByText('Experimental count: 3 · not confirmed')).toBeTruthy();expect(screen.queryByText(/First two:/)).toBeNull();
+});
+it('shares cached current-session data directly without asynchronous native calls on the tap',async()=>{
+ const s=set('s','bench',[]);const bridge=fake({...available,capture:capture([s],{active:false})});bridge.barSetFiles.mockResolvedValue({count:1,json:JSON.stringify({sets:[{set:{id:'s'},data:'AQID'}]})});
+ const share=vi.fn(async()=>{});vi.stubGlobal('navigator',Object.assign(Object.create(navigator),{canShare:()=>true,share}));render(<BarSpeedValidation bridge={bridge} storage={storage}/>);const button=await screen.findByText(/EXPORT TEST FILE/);const polls=bridge.status.mock.calls.length;fireEvent.click(button);expect(share).toHaveBeenCalledOnce();expect(bridge.status.mock.calls.length).toBe(polls);expect(await screen.findByText('Test file shared.')).toBeTruthy();
+});

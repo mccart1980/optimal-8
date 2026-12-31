@@ -19,6 +19,9 @@ final class FighterBarSpeed:ObservableObject {
     @Published private(set) var reps:[FighterRep]=[]
     @Published private(set) var finished:FighterBarSet?
     @Published private(set) var note=""
+    @Published private(set) var sensedSamples=0
+    @Published private(set) var motionDetected=false
+    private var lastSignalUpdate=0.0,lastProgressUpdate=0.0,movingSamples=0,peakAcceleration=0.0,validationOnly=false
     private let manager=CMMotionManager()
     private var counter:FighterRepCounter?
     private var id=UUID(),startedAt=0.0,lastRepAt=0.0,lostSeen=0
@@ -31,11 +34,12 @@ final class FighterBarSpeed:ObservableObject {
         guard reps.count>1,let first=reps.first,let last=reps.last else{return nil}
         return (1-last.meanMps/first.meanMps)*100
     }
-    func start(link:FighterBarLink?=nil, progress:((FighterBarSet)->Void)?=nil, _ deliver:@escaping (FighterBarSet,FighterRepCounter?)->Void) {
+    func start(link:FighterBarLink?=nil, validation:Bool=false, progress:((FighterBarSet)->Void)?=nil, _ deliver:@escaping (FighterBarSet,FighterRepCounter?)->Void) {
         guard !running else{return}
         guard manager.isDeviceMotionAvailable else{note="This Watch can't read movement.";return}
         self.link=link;self.progress=progress;self.deliver=deliver;if let link {lift=link.lift};counter=FighterRepCounter(lift:lift);id=UUID();startedAt=now;lastRepAt=now;lostSeen=0
         reps=[];finished=nil;ready=false;note="Get set. Stand still with the bar.";running=true
+        validationOnly=validation;sensedSamples=0;motionDetected=false;movingSamples=0;peakAcceleration=0;lastSignalUpdate=0;lastProgressUpdate=0
         manager.deviceMotionUpdateInterval=1/FighterRepCounter.rate
         let take:CMDeviceMotionHandler={[weak self] data,_ in
             MainActor.assumeIsolated {if let data {self?.take(data)}}
@@ -49,7 +53,13 @@ final class FighterBarSpeed:ObservableObject {
         let g=MotionVector(x:d.gravity.x,y:d.gravity.y,z:d.gravity.z),u=MotionVector(x:d.userAcceleration.x,y:d.userAcceleration.y,z:d.userAcceleration.z)
         let turn=MotionVector(x:d.rotationRate.x,y:d.rotationRate.y,z:d.rotationRate.z)
         guard g.finite,u.finite,turn.finite,g.norm>0.5 else{return}
-        counter.feed(t:d.timestamp,acceleration:-u.dot(g)/g.norm*9.80665,rotation:turn.norm,gravity:MotionTilt(x:g.x/g.norm,y:g.y/g.norm,z:g.z/g.norm))
+        let vertical = -u.dot(g)/g.norm*9.80665
+        counter.feed(t:d.timestamp,acceleration:vertical,rotation:turn.norm,gravity:MotionTilt(x:g.x/g.norm,y:g.y/g.norm,z:g.z/g.norm))
+        if validationOnly {
+            peakAcceleration=max(peakAcceleration,abs(vertical));if abs(vertical)>0.2 || turn.norm>0.5 {movingSamples += 1}
+            if now-lastSignalUpdate>=300 {sensedSamples=counter.a.count;motionDetected=movingSamples>5;lastSignalUpdate=now}
+            if now-lastProgressUpdate>=1500 {lastProgressUpdate=now;progress?(makeSet(counter,complete:false))}
+        }
         if counter.ready != ready {ready=counter.ready;if ready,reps.isEmpty {note="Ready. Lift.";tap(.start)}}
         if counter.lost>lostSeen {lostSeen=counter.lost;note="Lost the reading. Finish on feel.";tap(.retry)}
         if counter.reps != reps {
@@ -59,7 +69,7 @@ final class FighterBarSpeed:ObservableObject {
                 lastRepAt=now
                 if slowTap,let drop,drop>=lift.stopPercent {note="Diagnostic slowdown "+String(Int(drop.rounded()))+"%. Use your own judgement.";strongTap()} else {note="";tap(.click)}
             }
-            progress?(FighterBarSet(id:id,lift:counter.lift,startedAt:startedAt,endedAt:max(startedAt+1,now),reps:Array(counter.reps.prefix(FighterBarSet.maxReps)),lost:counter.lost,link:link,complete:false))
+            progress?(makeSet(counter,complete:false))
         }
         // Forgotten sets end themselves, so walking about is never counted for long.
         if now-lastRepAt>(reps.isEmpty ? 180_000:25_000) {end(confirmed:false)}
@@ -69,11 +79,20 @@ final class FighterBarSpeed:ObservableObject {
         tap(.failure)
         Task{@MainActor in for _ in 0..<2 {try? await Task.sleep(nanoseconds:450_000_000);WKInterfaceDevice.current().play(.failure)}}
     }
+    private func makeSet(_ counter:FighterRepCounter,complete:Bool)->FighterBarSet {
+        var set=FighterBarSet(id:id,lift:counter.lift,startedAt:startedAt,endedAt:max(startedAt+1,now),reps:Array(counter.reps.prefix(FighterBarSet.maxReps)),lost:counter.lost,link:link,complete:complete)
+        if validationOnly {
+            // Actual callback motion status is separate from accepted rep estimates.
+            set.motionEvidence=FighterMotionEvidence(sampleCount:counter.a.count,movingSamples:min(movingSamples,counter.a.count),peakAcceleration:min(200,peakAcceleration))
+        }
+        return set
+    }
     func end(confirmed:Bool=true) {
         guard running,let counter else{return}
         manager.stopDeviceMotionUpdates();running=false;ready=false
-        let set=FighterBarSet(id:id,lift:counter.lift,startedAt:startedAt,endedAt:max(startedAt+1,now),reps:Array(counter.reps.prefix(FighterBarSet.maxReps)),lost:counter.lost,link:link,complete:confirmed)
-        finished=set;note=confirmed ? (set.reps.isEmpty ? "No reps counted.":"") : "Set was not explicitly ended. No diagnostic mean.";tap(.stop);deliver?(set,counter);self.counter=nil
+        var set=makeSet(counter,complete:confirmed)
+        if validationOnly && confirmed && counter.lost==0 {set.filteredCandidates=FighterFilteredMotion.candidates(acceleration:counter.a,rotation:counter.rot,gravity:counter.g,lift:counter.lift)}
+        finished=set;note=confirmed ? (set.reps.isEmpty ? (validationOnly && movingSamples>5 ? "Motion captured; reps not confirmed.":"No reps counted."):"") : "Set was not explicitly ended. No diagnostic mean.";tap(.stop);deliver?(set,counter);self.counter=nil
     }
     /// The Watch counted something that wasn't a rep, such as putting the bar back.
     func removeLast() {
@@ -92,6 +111,9 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
     @Published private(set) var status="Start a capture on your iPhone first."
     @Published private(set) var localActive=false
     let bar=FighterBarSpeed()
+    @Published private(set) var completedValidationLifts:[FighterLift]=[]
+    var isValidation:Bool {command?.mode == .wristMotion && command?.barRequest == nil && Bundle.main.bundleIdentifier == "com.optimalfighter.training.beta.watchkitapp"}
+    var nextValidationLift:FighterLift? {[FighterLift.bench,.squat,.trapBar].first{!completedValidationLifts.contains($0)}}
     private var sequence=0
     private var retry:Task<Void,Never>?
     private var segmentBase=0
@@ -153,6 +175,11 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
         }
         guard incoming.active, UserDefaults.standard.string(forKey:"FighterWatch.closedCapture") != incoming.sessionId.uuidString else{return}
         command=incoming
+        let defaultsForValidation=UserDefaults.standard
+        if defaultsForValidation.string(forKey:"FighterWatch.validationSession") != incoming.sessionId.uuidString {
+            defaultsForValidation.set(incoming.sessionId.uuidString,forKey:"FighterWatch.validationSession");defaultsForValidation.removeObject(forKey:"FighterWatch.validationLifts");bar.cancel()
+        }
+        completedValidationLifts=(defaultsForValidation.stringArray(forKey:"FighterWatch.validationLifts") ?? []).compactMap{FighterLift(rawValue:$0)}
         if let request=incoming.barRequest {bar.lift=request.lift}
         let defaults=UserDefaults.standard
         let saved=defaults.string(forKey:"FighterWatch.capture")
@@ -245,9 +272,11 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
                 status="Set request expired or completed. Start a new linked set on iPhone.";return
             }
         }
-        bar.start(link:request,progress:{[weak self] set in self?.send(.barSet,at:min(self?.now ?? set.endedAt,set.endedAt),barSet:set)}) {[weak self] set,counter in self?.deliver(set,counter)}
+        if isValidation {guard let lift=nextValidationLift else{return};bar.lift=lift;bar.slowTap=false}
+        bar.start(link:request,validation:isValidation,progress:{[weak self] set in self?.send(.barSet,at:min(self?.now ?? set.endedAt,set.endedAt),barSet:set)}) {[weak self] set,counter in self?.deliver(set,counter)}
     }
     private func deliver(_ set:FighterBarSet,_ counter:FighterRepCounter?){
+        if isValidation,set.complete==true,set.lift==nextValidationLift {completedValidationLifts.append(set.lift);UserDefaults.standard.set(completedValidationLifts.map(\.rawValue),forKey:"FighterWatch.validationLifts")}
         send(.barSet,at:min(now,set.endedAt),barSet:set)
         // The raw readings go as a file, once, so the sums can be checked and put right without lifting the set again.
         guard let counter,let c=command,WCSession.default.activationState == .activated,
@@ -273,6 +302,7 @@ struct FighterSetView:View{
                 Text(String(format:"%.2f",last.meanMps)).font(.system(size:52,weight:.bold,design:.rounded)).minimumScaleFactor(0.7)
                 Text("Rep \(bar.reps.count)"+(bar.drop.map{d in d>=0.5 ? " · \(Int(d.rounded()))% slower":" · holding"} ?? " · m/s")).font(.body)
             } else {Text(bar.ready ? "READY":"HOLD STILL").font(.system(size:28,weight:.bold,design:.rounded))}
+            if bar.sensedSamples>0 {Text(bar.motionDetected ? "MOTION DETECTED":"Receiving motion data").font(.caption).foregroundColor(bar.motionDetected ? Color.green:Color.secondary);Text("\(bar.sensedSamples) samples").font(.caption2)}
             if !bar.note.isEmpty {Text(bar.note).font(.body).multilineTextAlignment(.center)}
             Button("END SET"){bar.end()}.tint(.red)
         }.padding(3)
@@ -282,11 +312,14 @@ struct FighterSetPicker:View{
     @ObservedObject var bar:FighterBarSpeed
     let link:FighterBarLink?
     let validation:Bool
+    let nextValidationLift:FighterLift?
     let start:()->Void
     var body:some View{
         VStack(spacing:8){
             if let set=bar.finished {
                 Text(set.lift.name+": \(set.reps.count) "+(set.reps.count==1 ? "rep":"reps")).font(.headline)
+                if validation,let evidence=set.motionEvidence {Text("\(evidence.sampleCount) motion samples").font(.caption2)}
+                if validation,let candidates=set.filteredCandidates {Text("\(candidates.count) experimental reps").font(.caption2)}
                 if let first=set.firstTwo {Text(String(format:"%.2f m/s, first two detected · test",first)).font(.body)}
                 if let best=set.bestTwo {Text(String(format:"%.2f m/s, two fastest · test",best)).font(.footnote)}
                 if !validation && !set.reps.isEmpty {Button("TAKE OFF LAST REP"){bar.removeLast()}}
@@ -299,9 +332,8 @@ struct FighterSetPicker:View{
                 if bar.finished?.link == link {Text("Set sent to your iPhone").font(.caption2)}
                 else {Button("START LINKED SET"){start()}.tint(.green)}
             } else if validation {
-                ForEach([FighterLift.bench,.squat,.trapBar]) { lift in
-                    Button(lift.name.uppercased()){bar.lift=lift;bar.slowTap=false;start()}.tint(.green)
-                }
+                if let lift=nextValidationLift {Button("START "+lift.name.uppercased()){start()}.tint(.green)}
+                else {Text("All three tests recorded. Export on your iPhone.").font(.headline)}
             } else {
                 Picker("Lift",selection:$bar.lift){ForEach(FighterLift.allCases){Text($0.name).tag($0)}}.pickerStyle(.navigationLink)
                 Button("START SET"){start()}.tint(.green)
@@ -338,7 +370,7 @@ struct FighterWatchHome:View{
                         Button(command.mode == .heartRate ? (command.fitnessSyncId != nil ? "START LIVE WORKOUT":"START WATCH HR"):"START BAR SPEED"){transport.begin()}
                         if command.fitnessSyncId != nil {Text("Finish the real session on iPhone to save it. STOP here discards the Fitness export.").font(.caption2)}
                     } else if diagnostic.phase == .running {
-                        FighterSetPicker(bar:bar,link:command.barRequest,validation:command.mode == .wristMotion && command.barRequest == nil && Bundle.main.bundleIdentifier == "com.optimalfighter.training.beta.watchkitapp"){transport.startSet()}
+                        FighterSetPicker(bar:bar,link:command.barRequest,validation:transport.isValidation,nextValidationLift:transport.nextValidationLift){transport.startSet()}
                     } else {Text(diagnostic.phase.title).font(.body)}
                     Button("STOP"){transport.stopLocal()}
                 }

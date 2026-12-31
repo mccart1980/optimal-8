@@ -286,9 +286,12 @@ struct FighterBarSet: Codable, Equatable {
     var link: FighterBarLink? = nil
     var complete: Bool? = nil // nil is a legacy finished set
     var edited: Bool? = nil
+    var motionEvidence:FighterMotionEvidence? = nil
+    var filteredCandidates:[FighterExperimentalCandidate]? = nil // Separate replay only; never a linked speed result.
     static let maxReps = 40
     var valid: Bool {
         startedAt.isFinite && endedAt.isFinite && endedAt > startedAt && endedAt - startedAt <= 600_000 && reps.count <= Self.maxReps && reps.allSatisfy(\.valid) && lost >= 0 && lost < 1000 &&
+        (motionEvidence?.valid ?? true) && (filteredCandidates.map{link==nil && $0.count<=Self.maxReps && $0.allSatisfy(\.valid)} ?? true) &&
         (link.map { $0.valid && $0.lift == lift && startedAt >= $0.requestedAt - 2_000 && startedAt <= $0.requestedAt + 120_000 } ?? true)
     }
     /// The programme's number for a set: the mean of its two fastest reps.
@@ -308,6 +311,8 @@ struct FighterBarSet: Codable, Equatable {
         if let link { result["link"]=link.dictionary }
         if let complete { result["complete"]=complete }
         if let edited { result["edited"]=edited }
+        if let motionEvidence {result["motionEvidence"]=motionEvidence.dictionary}
+        if let filteredCandidates {result["filteredCandidates"]=filteredCandidates.map(\.dictionary)}
         return result
     }
 }
@@ -329,4 +334,92 @@ struct FighterBarRaw: Codable {
         }
         data = bytes
     }
+}
+
+/// Candidate segmentation and independently re-integrated phase estimate.
+/// Both remain experimental and cannot fill the linked workout benchmark.
+struct FighterExperimentalCandidate: Codable, Equatable {
+    var filtered:FighterRep
+    var refined:FighterRep?
+    var valid:Bool{filtered.valid && (refined?.valid ?? true)}
+    var dictionary:[String:Any]{var d:[String:Any]=["filtered":filtered.dictionary];if let refined {d["refined"]=refined.dictionary};return d}
+}
+
+/// Experimental full-set replay. Separate from the existing first-two reading:
+/// filtered velocities are only wrist-motion estimates; never prescribe loads.
+/// 100 Hz, fourth-order 0.08–3 Hz Butterworth bandpass, zero phase. The
+/// integrated acceleration has slow drift and high-frequency impact removed.
+enum FighterFilteredMotion {
+    private struct Section { let b0:Double,b1:Double,b2:Double,a1:Double,a2:Double,z0:Double,z1:Double }
+    private static let sections=[
+        Section(b0:0.0074327715824321766,b1:0.014865543164864353,b2:0.0074327715824321766,a1:-1.7470505413794555,a2:0.77695741896996773,z0:0.98668927408243023,z1:-0.76495772715848365),
+        Section(b0:1,b1:-2,b2:1,a1:-1.9929113234994167,a2:0.99293783214886144,z0:-0.99412204566880769,z1:0.99412204566877982)]
+    private static func pass(_ input:[Double])->[Double] {
+        guard let first=input.first else{return []}
+        var state=sections.map{[$0.z0*first,$0.z1*first]}
+        return input.map { sample in
+            var x=sample
+            for (i,s) in sections.enumerated(){let y=s.b0*x+state[i][0];state[i][0]=s.b1*x-s.a1*y+state[i][1];state[i][1]=s.b2*x-s.a2*y;x=y}
+            return x
+        }
+    }
+    static func velocity(_ acceleration:[Double])->[Double] {
+        let pad=15;guard acceleration.count>pad+1,acceleration.allSatisfy(\.isFinite) else{return []}
+        var v=[0.0];for i in 1..<acceleration.count{v.append(v.last!+(acceleration[i-1]+acceleration[i])*0.005)}
+        let left=(1...pad).reversed().map{2*v[0]-v[$0]},right=(1...pad).map{2*v.last!-v[v.count-1-$0]}
+        let forward=pass(left+v+right),back=Array(pass(Array(forward.reversed())).reversed())
+        return Array(back[pad..<(back.count-pad)])
+    }
+    private struct Lobe {let up:Bool,start:Int,end:Int,travel:Double,peak:Double,duration:Double}
+    private struct Cycle {let start:Int,end:Int,candidate:FighterExperimentalCandidate}
+    static func candidates(acceleration:[Double], rotation:[Double], gravity:[MotionTilt], lift:FighterLift)->[FighterExperimentalCandidate] {
+        guard [FighterLift.bench,.squat,.trapBar].contains(lift), acceleration.count==rotation.count,rotation.count==gravity.count,rotation.allSatisfy(\.isFinite),gravity.allSatisfy(\.finite),acceleration.count<=60_000 else{return []}
+        let v=velocity(acceleration);guard !v.isEmpty else{return []};var runs=[Lobe](),i=0
+        func sign(_ x:Double)->Int{x>0 ? 1:x<0 ? -1:0}
+        while i<v.count {
+            let s=sign(v[i]);var j=i+1;while j<v.count,sign(v[j])==s{j+=1}
+            let seg=v[i..<j],travel=abs(seg.reduce(0,+))*0.01,peak=seg.map{abs($0)}.max() ?? 0,duration=Double(j-i)*0.01
+            if s != 0,travel>=0.045,peak>=0.1,duration>=0.12,duration<=8{runs.append(.init(up:s>0,start:i,end:j,travel:travel,peak:peak,duration:duration))};i=j
+        }
+        var cycles=[Cycle]();let minimum=lift == .bench ? 0.12:0.22
+        for (idx,up) in runs.enumerated() where up.up {
+            // Press and squat descend then ascend. Deadlift ascends then returns to floor.
+            let downIdx=lift == .trapBar ? idx+1:idx-1
+            guard runs.indices.contains(downIdx) else{continue};let down=runs[downIdx];guard !down.up else{continue}
+            let gap=lift == .trapBar ? down.start-up.end:up.start-down.end
+            let rotationUp=rotation[up.start..<up.end].reduce(0,+)/Double(up.end-up.start),rotationDown=rotation[down.start..<down.end].reduce(0,+)/Double(down.end-down.start)
+            let angle=gravity[up.start].angle(to:gravity[up.end-1])
+            guard up.travel>=minimum,up.travel<=1.4,up.duration>=0.15,up.duration<=5,down.travel>=minimum*0.75, (0.4...2.5).contains(up.travel/down.travel),gap>=0,gap<=150,up.peak>=0.18,down.peak>=0.12,rotationUp<=1.6,rotationDown<=1.6,angle<=50 else{continue}
+            let rep=FighterRep(meanMps:up.travel/up.duration,peakMps:up.peak,travelM:up.travel,endS:Double(up.end-1)*0.01)
+            guard rep.valid else{continue}
+            // Filter establishes the phase; integrate the original samples within it,
+            // with zero velocity endpoints. Allow no doubtful numeric estimate.
+            var local=[0.0]
+            if up.end-up.start>1 {for q in (up.start+1)..<up.end {local.append(local.last!+(acceleration[q-1]+acceleration[q])*0.005)}}
+            let endDrift=local.last!,den=Double(max(1,local.count-1));local=local.enumerated().map{idx,val in val-endDrift*Double(idx)/den}
+            let positive=local.filter{$0>0.04},positiveTravel=positive.reduce(0,+)*0.01,negativeTravel=abs(local.filter{$0 < -0.04}.reduce(0,+))*0.01
+            var refined:FighterRep?=nil
+            if positive.count>=15,positiveTravel>=minimum*0.75,positiveTravel<=1.4,negativeTravel<=0.2*positiveTravel,let peak=positive.max() {
+                let estimate=FighterRep(meanMps:positiveTravel/(Double(positive.count)*0.01),peakMps:peak,travelM:positiveTravel,endS:rep.endS)
+                if estimate.valid {refined=estimate}
+            }
+            cycles.append(.init(start:min(up.start,down.start),end:max(up.end,down.end),candidate:.init(filtered:rep,refined:refined)))
+        }
+        // Report only repeatable sequences, not isolated motions. Multiple groups
+        // are retained (a pause between series is allowed). Never fill missing reps.
+        var groups=[[Cycle]]()
+        for c in cycles {
+            if let last=groups.last?.last,(-20...350).contains(c.start-last.end),(0.4...2.5).contains(c.candidate.filtered.travelM/last.candidate.filtered.travelM){groups[groups.count-1].append(c)}else{groups.append([c])}
+        }
+        return Array(groups.filter{$0.count>=2}.flatMap{$0.map(\.candidate)}.prefix(FighterBarSet.maxReps))
+    }
+}
+
+/// A separate sensor status, not a repetition or velocity measurement.
+struct FighterMotionEvidence: Codable, Equatable {
+    var sampleCount:Int
+    var movingSamples:Int
+    var peakAcceleration:Double
+    var valid:Bool{(0...60_000).contains(sampleCount) && (0...sampleCount).contains(movingSamples) && peakAcceleration.isFinite && peakAcceleration>=0 && peakAcceleration<=200}
+    var dictionary:[String:Any]{["sampleCount":sampleCount,"movingSamples":movingSamples,"peakAcceleration":peakAcceleration]}
 }
