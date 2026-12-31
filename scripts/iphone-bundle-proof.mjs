@@ -5,6 +5,7 @@
 import {createRequire} from 'node:module';import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
 import {serve,Phone} from './iphone-bundle-harness.mjs';
 import {exerciseTitle} from '../src/exercise-how.js';
+import {normalizeWorkoutReading} from '../src/performance-lab/sensor-diary.js';
 const arg=k=>{const i=process.argv.indexOf('--'+k);return i<0?null:process.argv[i+1];};
 const {chromium}=createRequire(path.resolve(process.env.PLAYWRIGHT_FROM||process.cwd())+'/')('playwright');
 const OUT=arg('out')||'iphone-proof',ONLY=arg('only');fs.mkdirSync(OUT,{recursive:true});
@@ -272,14 +273,6 @@ if(live){
   const text=JSON.stringify(file),p=phone();let page=await p.open();await load(page,text);await page.getByText('Backup loaded').waitFor();await p.close();facts.fileMB=+(text.length/1e6).toFixed(1);
   const t=Date.now();page=await p.open();facts.openMs=Date.now()-t;const u=Date.now();await tab(page,'Progress');await page.waitForTimeout(50);await tab(page,'Today');facts.tabsMs=Date.now()-u;assert.ok(facts.openMs<6000,'took '+facts.openMs+' ms to open');
  });
- await journey('everything made in the new app comes back from its own backup',async({phone,facts})=>{
-  const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);await train(p,{kg:22});
-  await page.evaluate(()=>{window.__sent=null;Navigator.prototype.canShare=()=>true;Navigator.prototype.share=async d=>{window.__sent=await d.files[0].text();};});
-  await more(page,'Settings');await page.getByRole('button',{name:/^Backup/}).first().click();await page.getByRole('button',{name:'EXPORT TO FILE'}).click();await page.waitForFunction(()=>window.__sent);const text=await page.evaluate(()=>window.__sent);
-  const q=phone({name:'second-phone'});let two=await q.open();await load(two,text);await two.getByText('Backup loaded').waitFor();two=await q.reopen();assert.deepEqual(ledger(q),ledger(p));await region(two,'Your flexible training day').waitFor();facts.setsCarried=Object.keys(Object.values(ledger(q).sessions)[0].sets).length;
-  // no share sheet: the app must not claim a file was saved
-  await page.evaluate(()=>{Navigator.prototype.canShare=()=>false;});await page.getByRole('button',{name:'EXPORT TO FILE'}).click();await page.getByText(/Couldn't make the file/).first().waitFor();
- });
 }
 if(previous)await journey('updating from TestFlight build 4 keeps what was logged in it',async({phone,facts})=>{
  const old=phone({app:previous,disk:oldRecord({booked:false}),name:'build-4'});await old.open();await old.page.waitForTimeout(400);await tab(old.page,'Progress');await old.page.waitForTimeout(200);await old.close();
@@ -292,6 +285,85 @@ if(testApp)await journey('the separate test app says so on every screen, and the
  for(const t of ['Today','Train','Progress','Food','More']){await tab(page,t);assert.equal(await page.locator('header').getByText(mark).count(),1,t);}await p.shot('marked');
  await more(page,'Settings');await page.getByRole('button',{name:/^App version/}).first().click();facts.version=await page.getByTestId('app-version').innerText();assert.match(facts.version,/^TEST APP/);
  const own=phone({name:'personal'});page=await own.open();assert.equal(await page.getByText('TEST APP').count(),0);await firstOpening(page,novice);await planSetup(page,novice,{guided:true});assert.equal(await page.getByText('TEST APP').count(),0);
+});
+await journey('everything made in the new app comes back from its own backup',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);await train(p,{kg:22});
+ await page.evaluate(()=>{window.__sent=null;Navigator.prototype.canShare=()=>true;Navigator.prototype.share=async d=>{window.__sent=await d.files[0].text();};});
+ await more(page,'Settings');await page.getByRole('button',{name:/^Backup/}).first().click();await page.getByRole('button',{name:'EXPORT TO FILE'}).click();await page.waitForFunction(()=>window.__sent);const text=await page.evaluate(()=>window.__sent);
+ const q=phone({name:'second-phone'});let two=await q.open();await load(two,text);await two.getByText('Backup loaded').waitFor();two=await q.reopen();assert.deepEqual(ledger(q),ledger(p));await region(two,'Your flexible training day').waitFor();facts.setsCarried=Object.keys(Object.values(ledger(q).sessions)[0].sets).length;
+ // no share sheet: the app must not claim a file was saved
+ await page.evaluate(()=>{Navigator.prototype.canShare=()=>false;});await page.getByRole('button',{name:'EXPORT TO FILE'}).click();await page.getByText(/Couldn't make the file/).first().waitFor();
+});
+// ---- limited kit, no connection, heart rate, and the fixed programme with history ----
+const bodyweight={age:19,sport:'General strength and fitness',level:'New to this training',days:['Tuesday','Thursday','Saturday'],minutes:30,priority:'balanced',kit:'BODYWEIGHT ONLY'};
+async function finishAll(p){
+ const page=p.page,w=region(page,'Adaptive workout'),s=Object.values(ledger(p).sessions).find(x=>x.status==='started');
+ for(const b of s.dose.blocks.filter(b=>!b.sets)){const art=cardOf(page,w,b);await openCard(art);await art.getByRole('button',{name:/^DONE · /}).first().click();await art.getByRole('img',{name:'Done'}).waitFor();}
+ await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText('Workout finished').first().waitFor();return w;
+}
+await journey('no equipment: a bodyweight plan from first opening to a finished workout, every exercise one the athlete can do',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,bodyweight);await planSetup(page,bodyweight,{guided:true});
+ const l=ledger(p),first=l.plans[0].weeks[0].sessions[0];
+ page=await p.reopen(first.date+'T09:00:00');await checks(page);const done=await train(p,{kg:0});
+ const s=Object.values(ledger(p).sessions)[0];facts.exercises=s.dose.blocks.map(b=>exerciseTitle(b));assert.ok(s.dose.blocks.length>=3,'too little to train');
+ // nothing in the workout asks for a weight, a bench, a bar or a machine
+ const words=await region(page,'Adaptive workout').innerText();assert.doesNotMatch(words,/dumbbell|barbell|\bbench\b|cable|machine|kettlebell/i);
+ await finishAll(p);assert.equal(Object.values(ledger(p).sessions)[0].status,'completed');facts.sets=done.total;await p.shot('bodyweight-finished');
+});
+await journey('no connection: a whole workout is logged, finished and still there when the app is opened again',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
+ await p.context.setOffline(true);assert.equal(await page.evaluate(()=>navigator.onLine),false);
+ await checks(page);const done=await train(p,{kg:20});await finishAll(p);const saved=structuredClone(Object.values(ledger(p).sessions)[0]);assert.equal(saved.status,'completed');
+ for(const t of ['Progress','Food','More','Today'])await tab(page,t);await more(page,'Information & Help');await page.getByTestId('help-hrv').click();await page.getByTestId('help-sheet').waitFor();await page.getByRole('button',{name:'Close help'}).click();
+ await p.context.setOffline(false);page=await p.reopen();assert.deepEqual(Object.values(ledger(p).sessions)[0],saved);facts.sets=done.total;facts.offline='trained, finished, Help read, nothing lost';
+});
+const PREF='o8-native-sensor-source-v1',DIARY='o8-sensor-diagnostics-v1';
+await journey('heart rate: "recording" is only ever said of this workout, a left-over capture is named, and folding a panel or leaving the tab stops nothing',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
+ p.disk[PREF]=JSON.stringify({morning:'none',workout:'chest-strap',autoWorkout:true});page=await p.reopen();
+ await checks(page);const d=await toWorkout(page);await d.getByRole('button',{name:/^(START|RESUME) WORKOUT$/}).click();
+ const w=region(page,'Adaptive workout'),line=w.getByTestId('workout-monitor');await line.waitFor();
+ // no strap signal: said plainly, with the way to fix it, and never as recording
+ assert.match(await line.innerText(),/No signal from your strap yet/);assert.equal(await line.getAttribute('data-recording'),null);
+ // a capture left over from some other workout is not this workout recording
+ p.strapCapture={sessionId:'left-over',workoutId:'some-other-workout',active:true};await w.getByText(/^Not recording this workout/).waitFor({timeout:12000});
+ assert.doesNotMatch(await line.innerText(),/bpm|recording from/);assert.equal(await line.getAttribute('data-recording'),null);
+ // folding and unfolding the sensor panel, and going to another tab and back, never ends or clears a capture
+ const from=p.calls.length,fold=w.locator('details').filter({hasText:'Heart rate and bar speed'}).first();
+ await fold.locator('summary').first().click();await page.waitForTimeout(300);await fold.locator('summary').first().click();
+ await tab(page,'Progress');await page.waitForTimeout(300);await tab(page,'Train');
+ // back on Train the workout is still open: nothing to press again, and the status line is back by itself
+ assert.equal(await d.getByRole('button',{name:'RESUME WORKOUT'}).count(),0,'looking at another tab closed the workout');await line.waitFor();await page.waitForTimeout(4600);
+ const since=p.calls.slice(from);facts.calls=[...new Set(since)];
+ assert.deepEqual(since.filter(x=>/endWorkoutCapture|stopSession|clearCapture/.test(x)),[],'folding a panel or changing tab touched the capture');
+ assert.ok(since.includes('FighterHeartRate.status'),'the status line stopped looking');assert.deepEqual(p.strapCapture,{sessionId:'left-over',workoutId:'some-other-workout',active:true});
+ // the Watch chosen instead: the strap's capture never speaks for it
+ p.strapCapture=null;p.disk[PREF]=JSON.stringify({morning:'none',workout:'apple-watch',autoWorkout:true});page=await p.reopen();
+ const d2=await toWorkout(page);await d2.getByRole('button',{name:'RESUME WORKOUT'}).click();const w2=region(page,'Adaptive workout'),line2=w2.getByTestId('workout-monitor');await line2.waitFor();
+ assert.match(await line2.innerText(),/Open the app on your Watch to record heart rate/);assert.equal(await line2.getAttribute('data-recording'),null);
+ const id=Object.values(ledger(p).sessions)[0].id;
+ p.watchCapture={sessionId:'bar',workoutId:id,mode:'wrist-motion',active:true};await w2.getByText('Not recording heart rate. Your Watch is measuring bar speed.').waitFor({timeout:12000});
+ p.watchCapture={sessionId:'hr',workoutId:id,mode:'heart-rate',active:true};await w2.getByText('Recording heart rate on your Watch').waitFor({timeout:12000});assert.equal(await line2.getAttribute('data-recording'),'1');await p.shot('watch-recording');
+ p.watchCapture=null;p.problems.length=0;
+});
+// An invented recording, made the way the app's own save makes one. No real person's heart rate.
+function inventedRecording(workoutId,startMs,minutes,generation){
+ const trace=[];for(let t=0,seg=0;t<=minutes*60000;t+=2000){const m=t/60000;if(m>18&&m<20.5){seg=1;continue;}trace.push({offsetMs:t,bpm:Math.round(104+34*Math.sin(m/3.1)**2+(m>30?18:0)+6*Math.sin(m*1.7)),segment:seg});}
+ return normalizeWorkoutReading({sessionId:'invented-'+workoutId,workoutId,profileGeneration:generation,sourceKind:'chest-strap',startedAt:startMs,elapsedMs:minutes*60000,active:false,reason:'ended-by-athlete',invalidCount:0,interruptions:0,observedCount:trace.length,trace,workoutStartMs:startMs,workoutEndMs:startMs+minutes*60000});
+}
+await journey('a recorded workout shows its average and highest heart rate and a chart, with nothing to type',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);await train(p,{kg:20});await finishAll(p);
+ const id=Object.values(ledger(p).sessions)[0].id,G='invented-profile-1',rec=inventedRecording(id,Date.parse('2026-12-28T09:02:00Z'),40,G);
+ p.disk[DIARY]=JSON.stringify({version:1,generation:G,records:[rec]});p.disk[PREF]=JSON.stringify({morning:'none',workout:'chest-strap',autoWorkout:true,generation:G});
+ page=await p.reopen();await tab(page,'Train');const hr=region(page,'Workout heart rate');await hr.waitFor();
+ const words=(await hr.innerText()).replace(/\s+/g,' ');facts.shown=words.slice(0,220);
+ assert.match(words,new RegExp('Average '+Math.round(rec.meanSampledBpm)+' ?bpm'));assert.match(words,new RegExp('Highest '+rec.observedPeakBpm+' ?bpm'));
+ // the gap in the signal is said, and drawn as a break, never filled in
+ assert.match(words,/Recorded 9\d% of the workout\./);assert.ok(await hr.getByTestId('hr-chart').locator('polyline').count()>=2,'the gap in the signal was drawn over');
+ assert.match(words,/not your maximum/);assert.doesNotMatch(words,/sampled|coverage|verified|physiological/i);
+ // measured, so nothing asks for it to be typed
+ const day=region(page,'Your flexible training day');assert.equal(await day.getByRole('textbox',{name:/heart rate|bpm/i}).count()+await day.getByRole('spinbutton',{name:/heart rate|bpm/i}).count(),0);await hr.scrollIntoViewIfNeeded();await p.shot('heart-rate-summary');
+ assert.equal(p.disk[DIARY],JSON.stringify({version:1,generation:G,records:[rec]}),'showing a recording changed it');
 });
 await journey('16: age first, a plan of their own from the first opening, and no way to the adult pages',async({phone,facts})=>{
  const p=phone();let page=await p.open();await pastAge(page,16);await page.getByTestId('youth-shell').waitFor();assert.equal(await page.locator('nav').count(),0);assert.equal(await page.getByText(/physique|calorie|photo/i).count(),0);await p.shot('youth-first');

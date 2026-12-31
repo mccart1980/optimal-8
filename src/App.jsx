@@ -3589,7 +3589,7 @@ function Today(props) {
             onTick={(it) => { if(fighterLook&&checkOpen&&!it.done){showGymReadiness(it);return;} const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} /> : null}
           {isToday && page === "GYM" && !gymCheckOpen && !ended && !ill && effReady !== "R" && shorter && rx.short ? <ShorterDay plan={shorter} on={!!rx.short}
             set={(v1) => { const n = Object.assign({}, log); if (v1) n[dk + "-short"] = { on: 1 }; else delete n[dk + "-short"]; setLog(n); buzz(20); }} /> : null}
-          {isToday&&page==="GYM"&&!gymCheckOpen?<WorkoutMonitorLine active={fixedSensorStarted&&!ended}/>:null}
+          {isToday&&page==="GYM"&&!gymCheckOpen?<WorkoutMonitorLine active={fixedSensorStarted&&!ended} workoutId={fixedSensorWorkoutId}/>:null}
           <GymParts targets={targets} sections={gymSections} curId={isToday && cur ? cur.id : null} numberOf={(it) => sessList.indexOf(it) + 1} figsOf={figsOf}
             onPick={(it) => fighterLook?openGymAt(it):openAt(it)}
             onTick={(it) => { if(fighterLook&&checkOpen&&!it.done){showGymReadiness(it);return;} const was = it.done; it.mark(!was); if (!was && isToday && cur && it.id === cur.id) { const n = nextOnPage(curIdx) || nextAfter(curIdx); go(n ? n.id : null); } }} />

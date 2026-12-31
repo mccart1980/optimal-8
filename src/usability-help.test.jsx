@@ -78,12 +78,31 @@ describe("the exercise screens", () => {
     expect(cueApplies("Paused: ", "Pins at chest height, no collars.", plain)).toBe(true);
     expect([cueApplies("Set up: ", "x", plain), cueApplies("Wrong: ", "x", plain), cueApplies("Paused: ", "x", "")]).toEqual([true, true, true]);
   });
-  it("the workout says in one line whether heart rate is recording, and what to do if it isn't", () => {
-    expect(monitorWords("chest-strap", { phase: "connected", workoutProof: { currentBpm: 131.6 } })).toEqual({ ok: true, text: "Heart rate 132 bpm · recording from your strap" });
-    expect(monitorWords("chest-strap", { phase: "idle", workoutProof: null })).toMatchObject({ ok: false, help: "fix-strap" });
-    expect(monitorWords("chest-strap", { phase: "disconnected", workoutProof: { currentBpm: null } }).text).toMatch(/Lost your strap’s signal\. What it recorded is kept/);
-    expect(monitorWords("apple-watch", { capture: null, reachable: false })).toMatchObject({ ok: false, help: "fix-watch" });
-    expect(monitorWords("none", {})).toBeNull();
+  it("the workout says \"recording\" only for a live capture of this workout, on the chosen source", () => {
+    const W = "adaptive:2026-12-31:a";
+    expect(monitorWords("chest-strap", { phase: "connected", workoutProof: { workoutId: W, active: true, currentBpm: 131.6 } }, W)).toEqual({ ok: true, text: "Heart rate 132 bpm · recording from your strap" });
+    /* a capture left over from another workout is not this workout recording */
+    const other = monitorWords("chest-strap", { phase: "connected", workoutProof: { workoutId: "fixed:2026-12-30:x", active: true, currentBpm: 120 } }, W);
+    expect(other.ok).toBe(false); expect(other.text).toMatch(/^Not recording this workout/); expect(other.text).not.toMatch(/bpm/);
+    /* no workout named, nothing claimed */
+    expect(monitorWords("chest-strap", { phase: "connected", workoutProof: { workoutId: W, active: true, currentBpm: 120 } }).ok).toBe(false);
+    /* connected is not recording */
+    const waiting = monitorWords("chest-strap", { phase: "connected", workoutProof: null }, W);
+    expect(waiting.ok).toBe(false); expect(waiting.text).toBe("Strap connected. Not recording yet.");
+    expect(monitorWords("chest-strap", { phase: "idle", workoutProof: null }, W)).toMatchObject({ ok: false, help: "fix-strap" });
+    /* signal loss and a stopped capture are said as they are, and what was recorded is kept */
+    expect(monitorWords("chest-strap", { phase: "disconnected", workoutProof: { workoutId: W, active: true, currentBpm: null } }, W).text).toMatch(/Lost your strap’s signal\. What it recorded is kept/);
+    expect(monitorWords("chest-strap", { phase: "connected", workoutProof: { workoutId: W, active: true, currentBpm: null } }, W).ok).toBe(false);
+    expect(monitorWords("chest-strap", { phase: "connected", workoutProof: { workoutId: W, active: false, currentBpm: null } }, W).text).toMatch(/stopped recording\. What it recorded is kept/);
+    /* the Watch: its own heart-rate capture of this workout, and nothing else */
+    expect(monitorWords("apple-watch", { capture: { workoutId: W, mode: "heart-rate", active: true } }, W)).toEqual({ ok: true, text: "Recording heart rate on your Watch" });
+    expect(monitorWords("apple-watch", { capture: { workoutId: W, mode: "wrist-motion", active: true } }, W)).toMatchObject({ ok: false, text: "Not recording heart rate. Your Watch is measuring bar speed." });
+    expect(monitorWords("apple-watch", { capture: { workoutId: "fixed:2026-12-30:x", mode: "heart-rate", active: true } }, W).text).toMatch(/^Not recording this workout/);
+    expect(monitorWords("apple-watch", { capture: { workoutId: W, mode: "heart-rate", active: false } }, W).ok).toBe(false);
+    expect(monitorWords("apple-watch", { capture: null, reachable: false }, W)).toMatchObject({ ok: false, help: "fix-watch" });
+    /* the strap's state never speaks for the Watch, nor the Watch's for the strap */
+    expect(monitorWords("apple-watch", { phase: "connected", workoutProof: { workoutId: W, active: true, currentBpm: 120 }, capture: null, reachable: true }, W).ok).toBe(false);
+    expect(monitorWords("none", {}, W)).toBeNull();
   });
 });
 
@@ -133,5 +152,40 @@ describe("the fixed programme's short steps", () => {
     expect(fixedSteps(e, "Box jumps")).toBe(null);
     expect(sentencesOf(e.text).join("")).toBe(e.text);
     LIBRARY.forEach((x) => expect(sentencesOf(x.text).join("")).toBe(x.text));
+  });
+});
+
+/* ---- the heart-rate summary ---- */
+import { render as draw, screen as view } from "@testing-library/react";
+import { HeartRateNumbers, HeartRateChart, coverageWords, chartScale } from "./workout-hr-readout.jsx";
+
+describe("the heart-rate summary of a workout", () => {
+  it("says average and highest in plain words, and never calls the highest a maximum", () => {
+    draw(<HeartRateNumbers metrics={{ mean: 126.4, peak: 162, coverage: 1 }} />);
+    const box = view.getByTestId("hr-numbers");
+    expect(box.textContent).toMatch(/Average126bpm/); expect(box.textContent).toMatch(/Highest162bpm/);
+    expect(box.textContent).not.toMatch(/max|sampled|coverage|observed/i);
+    expect(view.queryByTestId("hr-coverage")).toBeNull();
+  });
+  it("says how much was recorded only when some is missing, and calls a thin recording a rough guide", () => {
+    expect(coverageWords(1)).toBeNull(); expect(coverageWords(.985)).toBeNull();
+    expect(coverageWords(.93)).toBe("Recorded 93% of the workout.");
+    expect(coverageWords(.62, "timer")).toBe("Only 62% of the timer was recorded, so treat these as a rough guide.");
+    expect(coverageWords(undefined)).toMatch(/^Only 0%/);
+  });
+  it("nothing recorded is said as nothing, not as a number", () => {
+    draw(<HeartRateNumbers metrics={{ mean: null, peak: null, coverage: 0 }} what="timer" />);
+    expect(view.getByTestId("hr-none").textContent).toBe("No heart rate was picked up in this timer.");
+  });
+  it("the chart fits the workout's own range and leaves a gap in the signal as a gap", () => {
+    const y = (bpm) => 120 - bpm / 250 * 115;
+    const paths = [[{ x: 0, y: y(100) }, { x: 100, y: y(150) }], [{ x: 180, y: y(140) }, { x: 300, y: y(120) }]];
+    expect(chartScale(paths)).toEqual({ lo: 90, hi: 160 });
+    expect(chartScale([[{ x: 0, y: y(121) }, { x: 10, y: y(124) }]])).toEqual({ lo: 100, hi: 140 });
+    expect(chartScale([])).toBeNull();
+    const { container } = draw(<HeartRateChart paths={paths} mean={128} minutes={40.2} />);
+    expect(container.querySelectorAll("polyline")).toHaveLength(2);
+    expect(view.getByRole("img").getAttribute("aria-label")).toMatch(/between 90 and 160 beats a minute\. A break in the line is a time with no signal\./);
+    expect(view.getByTestId("hr-chart").textContent).toMatch(/160.*90.*Start.*40 min/);
   });
 });

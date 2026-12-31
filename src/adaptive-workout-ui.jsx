@@ -179,8 +179,13 @@ export function adaptiveWorkoutNextAction(groups,actual){
  else if(!done(g.blocks[0]))return {block:g.blocks[0],index:null};
  return undefined;
 }
+// A workout started or resumed in this run of the app stays open when the athlete looks at another tab and comes back.
+// Closing the app forgets it, so the next opening asks again. The safety gate (`allowed`) is still read on every draw.
+const runs=new WeakMap();
+const resumedThisRun=()=>{const store=globalThis.window?.storage;if(!store||typeof store!=='object')return null;let ids=runs.get(store);if(!ids){ids=new Set();runs.set(store,ids);}return ids;};
 export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,saveBusy=false,athleteGate=null,headHold=true,today=null,onClock,onCancelClock}){
- const [readiness,setReadiness]=useState(''),[cleared,setCleared]=useState(false),[notice,setNotice]=useState(''),[clip,setClip]=useState(null),[teach,setTeach]=useState(null),[stop,setStop]=useState(''),[open,setOpen]=useState(null),[resumed,setResumed]=useState(false);
+ const [readiness,setReadiness]=useState(''),[cleared,setCleared]=useState(false),[notice,setNotice]=useState(''),[clip,setClip]=useState(null),[teach,setTeach]=useState(null),[stop,setStop]=useState(''),[open,setOpen]=useState(null),[resumed,setResumedState]=useState(()=>athleteGate!==null&&!!resumedThisRun()?.has(session.id));
+ const setResumed=on=>{if(athleteGate!==null){if(on)resumedThisRun()?.add(session.id);else resumedThisRun()?.delete(session.id);}setResumedState(on);};
  const actual=ledger.sessions[session.id],closed=actual&&actual.status!=='started',real=athleteGate!==null;
  const archivedPlan=ledger.plans.find(p=>p.weeks.some(w=>w.sessions.some(s=>s.id===session.id)));
  const archivedGear=archivedPlan?.equipment||[];
@@ -255,7 +260,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
   {!real&&!closed&&(!actual||!resumed)?<div style={stack}><label>Simulated readiness<select style={field} value={readiness} onChange={e=>setReadiness(e.target.value)}><option value="">Choose readiness</option>{Object.entries(readLabel).map(([value,name])=><option key={value} value={value}>{name}</option>)}</select></label><label><input type="checkbox" checked={cleared} onChange={e=>setCleared(e.target.checked)}/>Simulate clearance from the app safety pathway</label><button type="button" style={primary} disabled={!readiness||!cleared||saveBusy} onClick={start}>{actual?'RESUME TEST WORKOUT':'START TEST WORKOUT'}</button>{actual&&<p>Previous dose: {actual.dose.actualDose}. A worse readiness selection cannot resume the earlier dose.</p>}</div>:null}
   {actual&&<>
    {!closed&&writable&&total>0?<aside aria-label="Workout next action" style={{display:'grid',gap:SP.x2}}><div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'baseline'}}><strong>{done} of {total} exercises logged</strong>{nextBlock?<span className={isOpen(nextBlock)?'o8-sr':undefined} style={isOpen(nextBlock)?undefined:{...small,textAlign:'right'}}>Next: <strong style={{color:C.chalk}}>{exerciseTitle(nextBlock)}{nextAction.index!==null&&pairingFor(nextBlock)?' · set '+(nextAction.index+1):''}</strong></span>:null}</div><Meter v={done/total} h={6} label="Exercises done"/>{nextBlock?!isOpen(nextBlock)?<button type="button" style={primary} onClick={openNext}>OPEN NEXT EXERCISE</button>:null:<p>That’s everything. Finish when you’re ready.</p>}</aside>:null}
-   {real?<WorkoutMonitorLine active={!closed&&writable}/>:null}
+   {real?<WorkoutMonitorLine active={!closed&&writable} workoutId={session.id}/>:null}
    {closed?<p role="status" style={{color:C.chalk}}><strong>{actual.status==='completed'?'Workout finished':'Ended early. Your sets are kept'}</strong> · {done} of {total} exercises</p>:null}
    {actual.dose.actualDose!=='normal'?<p role="status" style={{color:C.chalk,background:soft(C.warn),borderRadius:RAD.s,padding:'10px 12px'}}><strong>{actual.dose.actualDose==='recovery'?'Recovery session today.':'Easier session today.'}</strong> {actual.dose.note}</p>:actual.dose.note?<p>{actual.dose.note}</p>:null}
    {real&&closed?<WorkoutHeartRateSummary workoutId={session.id} startMs={actualHRWorkoutStart(session.id)}/>:null}
