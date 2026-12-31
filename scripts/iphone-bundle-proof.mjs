@@ -343,7 +343,9 @@ await journey('heart rate: "recording" is only ever said of this workout, a left
  assert.match(await line2.innerText(),/Open the app on your Watch to record heart rate/);assert.equal(await line2.getAttribute('data-recording'),null);
  const id=Object.values(ledger(p).sessions)[0].id;
  p.watchCapture={sessionId:'bar',workoutId:id,mode:'wrist-motion',active:true};await w2.getByText('Not recording heart rate. Your Watch is measuring bar speed.').waitFor({timeout:12000});
- p.watchCapture={sessionId:'hr',workoutId:id,mode:'heart-rate',active:true};await w2.getByText('Recording heart rate on your Watch').waitFor({timeout:12000});assert.equal(await line2.getAttribute('data-recording'),'1');await p.shot('watch-recording');
+ p.watchCapture={sessionId:'hr',workoutId:id,mode:'heart-rate',active:true};await w2.getByText(/No recent heart rate received|Waiting for your first Watch reading/).waitFor({timeout:12000});assert.equal(await line2.getAttribute('data-recording'),null);
+ p.watchCapture={...p.watchCapture,lastBpm:132,lastMeasuredAt:await page.evaluate(()=>Date.now())};await w2.getByText('Heart rate 132 bpm · recording from your Watch').waitFor({timeout:12000});assert.equal(await line2.getAttribute('data-recording'),'1');await p.shot('watch-recording');
+ p.watchCapture={...p.watchCapture,lastMeasuredAt:(await page.evaluate(()=>Date.now()))-16000};await w2.getByText(/No recent heart rate received/).waitFor({timeout:12000});assert.equal(await line2.getAttribute('data-recording'),null);
  p.watchCapture=null;p.problems.length=0;
 });
 // An invented recording, made the way the app's own save makes one. No real person's heart rate.
@@ -432,6 +434,22 @@ await journey('the fixed programme with a history: short steps first, the full g
  const after=p.record('o8s-log');for(const k of Object.keys(before))assert.deepEqual(after[k],before[k],'old set '+k+' changed');assert.equal(p.disk['o8s-maxes'],maxes);
  page=await p.reopen();await tab(page,'Train');await page.getByRole('button',{name:'Open the workout summary'}).waitFor();assert.equal(sets().length,1);
  for(const t of ['Progress','Food','More','Today']){await tab(page,t);await page.waitForTimeout(150);}for(const k of Object.keys(before))assert.deepEqual(p.record('o8s-log')[k],before[k]);
+});
+await journey('fixed Saturday split: the later interval has its own capture and never shows morning heart rate without a new signal',async({phone,facts})=>{
+ const day='2027-02-27',dk='mSw2-sat',gymId='fixed:'+day+':'+dk,begin=Date.parse(day+'T09:00:00Z'),end=Date.parse(day+'T10:30:00Z'),now=Date.parse(day+'T14:30:00Z'),G='invented-profile-1';
+ const inputs={booked:false,classic:false,spp:true,rounds:6,mins:3,rest:60,weighIn:'before',fitness:'moderate',emphasis:'none'};
+ const st={welcome:false,ageGiven:35,v12:true,v16:true,start:'2027-02-15',sound:false,season:inputs,plans:[{from:'2027-02-15',made:'2027-02-14',inputs}],measurementMode:'monitor'};
+ const old={[dk+'-check']:{a:['n','n','n','n','n']},[dk+'-later']:{L:{H:1}},[dk+'-actual-start']:{at:'09:00',ts:begin,d:day},[dk+'-wkend']:{at:'10:30',ts:end}};
+ const rec=inventedRecording(gymId,begin,90,G);
+ const disk={'o8s-settings':JSON.stringify(st),'o8s-migrated':'true','o8s-log':JSON.stringify(old),'o8s-ready':JSON.stringify({[dk]:'G'}),[PREF]:JSON.stringify({morning:'none',workout:'chest-strap',autoWorkout:true,generation:G}),[DIARY]:JSON.stringify({version:1,generation:G,records:[rec]})};
+ const p=phone({disk,now:day+'T14:30:00'}),page=await p.open();await tab(page,'Today');await page.getByRole('button',{name:'Open Evening',exact:true}).click();
+ const row=page.locator('[data-flow-name="The 4 × 4 Intervals"]');await row.locator('button').nth(1).click();const card=page.getByTestId('now-card');
+ const start=card.getByRole('button',{name:'START LATER SESSION'});await start.waitFor();assert.equal(await start.isDisabled(),true);await card.getByRole('checkbox',{name:/I feel well/}).check();await start.click();
+ await card.getByText(/No signal from your strap yet/).waitFor();assert.equal(await card.getByTestId('workout-monitor').getAttribute('data-recording'),null);
+ const started=p.record('o8s-log')[dk+'-later-hr'];assert.equal(started.day,day);assert.ok(started.startMs>=now);assert.equal(await card.getByText(/Average |Highest /).count(),0);
+ await card.getByRole('button',{name:'FINISH LATER SESSION'}).click();await card.getByText('No heart rate was recorded for this workout.').waitFor();
+ const log=p.record('o8s-log');for(const [k,v] of Object.entries(old))assert.deepEqual(log[k],v);assert.ok(log[dk+'-later-hr'].endMs>=started.startMs);assert.deepEqual(p.record(DIARY).records,[rec]);facts.result='Morning record unchanged; separate later window; no invented heart rate';
+ await p.shot('split-saturday-no-signal');
 });
 for(const [size,textSize] of [[{width:320,height:568},'xl'],[{width:430,height:932},'n']])await journey('the fixed programme fits the screen: '+size.width+' wide, text '+({xl:'largest'}[textSize]||'normal'),async({phone,facts})=>{
  const disk=oldRecord({booked:false}),st=JSON.parse(disk['o8s-settings']);st.textSize=textSize;st.ageGiven=30;disk['o8s-settings']=JSON.stringify(st);

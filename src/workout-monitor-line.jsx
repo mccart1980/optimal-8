@@ -3,34 +3,45 @@ import {Capacitor,registerPlugin} from '@capacitor/core';
 import {C,FS,RAD,bdy,Icon} from './ui.jsx';
 import {HelpLink} from './help-ui.jsx';
 import {readAutoWorkoutHR} from './native-workout-heart-rate.js';
+import {currentWatchReading} from './native-watch.js';
 // One line on the workout about the heart-rate recording: working, or what to do about it. It only reads. Starting, stopping
 // and saving belong to native-workout-heart-rate.js. Nothing shows for someone who hasn't turned automatic recording on.
 const available=()=>import.meta.env.MODE==='native'&&Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='ios';
 // "Recording" is said only of a live capture that belongs to this workout, on the source the athlete chose. A capture left
 // over from another workout, a Watch busy measuring bar speed, a capture that has stopped, a strap with no fresh beat: each
 // is said as what it is.
-export function monitorWords(source,s,workoutId){
+export function monitorWords(source,s,workoutId,now=Date.now()){
  if(!s)return null;
  if(source==='chest-strap'){
   const p=s.workoutProof,mine=!!p&&!!workoutId&&p.workoutId===workoutId;
   if(p&&!mine)return {ok:false,text:'Not recording this workout. Your strap is still holding an earlier recording.',help:'fix-strap'};
   if(mine&&p.active===false)return {ok:false,text:'Your strap has stopped recording. What it recorded is kept.',help:'fix-strap'};
-  if(mine)return s.phase==='connected'&&p.currentBpm!=null?{ok:true,text:'Heart rate '+Math.round(p.currentBpm)+' bpm · recording from your strap'}:{ok:false,text:'Lost your strap’s signal. What it recorded is kept. Check it’s snug and wet.',help:'fix-strap'};
+  if(mine)return p.active===true&&s.phase==='connected'&&Number.isFinite(p.currentBpm)&&p.currentBpm>=25&&p.currentBpm<=250?{ok:true,text:'Heart rate '+Math.round(p.currentBpm)+' bpm · recording from your strap'}:{ok:false,text:'Lost your strap’s signal. What it recorded is kept. Check it’s snug and wet.',help:'fix-strap'};
   return s.phase==='connected'?{ok:false,quiet:true,text:'Strap connected. Not recording yet.'}:{ok:false,text:'No signal from your strap yet. Wet the pads and check it’s on.',help:'fix-strap'};
  }
  if(source==='apple-watch'){
   const c=s.capture,mine=!!c&&!!workoutId&&c.workoutId===workoutId&&c.mode==='heart-rate';
   if(c&&!mine)return {ok:false,text:c.mode==='wrist-motion'?'Not recording heart rate. Your Watch is measuring bar speed.':'Not recording this workout. Your Watch is still holding an earlier recording.',help:'fix-watch'};
-  if(mine)return c.active===false?{ok:false,text:'Your Watch has stopped recording. What it recorded is kept.',help:'fix-watch'}:{ok:true,text:'Recording heart rate on your Watch'};
+  if(s.storageFault)return {ok:false,text:'Can’t verify your Watch recording. Check the connection.',help:'fix-watch'};
+  if(mine){
+   if(c.active===false)return {ok:false,text:'Your Watch has stopped recording. What it recorded is kept.',help:'fix-watch'};
+   if(c.active!==true)return {ok:false,text:'Can’t verify your Watch recording yet.',help:'fix-watch'};
+   const reading=currentWatchReading(c,now);
+   if(!reading)return {ok:false,quiet:true,text:c.lastMeasuredAt==null&&s.reachable===true?'Waiting for your first Watch reading.':'Your Watch may still be recording. No recent heart rate received.',help:'fix-watch'};
+   return {ok:true,text:'Heart rate '+reading.bpm+' bpm · recording from your Watch'};
+  }
   return {ok:false,text:s.reachable===true?'Your Watch hasn’t started recording. Check it for a prompt.':'Open the app on your Watch to record heart rate.',help:'fix-watch'};
  }
  return null;
 }
 export function WorkoutMonitorLine({active,workoutId}){
- const [words,setWords]=useState(null);
+ const [snapshot,setSnapshot]=useState(null);
+ const words=active&&snapshot?.workoutId===workoutId?snapshot.words:null;
+ const setWords=words=>setSnapshot({workoutId,words});
  useEffect(()=>{if(!active||!available()){setWords(null);return;}let live=true,busy=false;
   const look=async()=>{if(busy||document.visibilityState==='hidden')return;busy=true;try{const {enabled,source}=await readAutoWorkoutHR();const s=enabled?await registerPlugin(source==='chest-strap'?'FighterHeartRate':'FighterWatch').status():null;if(live)setWords(enabled?monitorWords(source,s,workoutId):null);}catch{if(live)setWords({ok:false,quiet:true,text:'Can’t check the heart-rate recording right now.'});}finally{busy=false;}};
-  look();const id=setInterval(look,4000);return()=>{live=false;clearInterval(id);};},[active,workoutId]);
+  const visible=()=>{if(document.visibilityState!=="hidden"){setWords(null);look();}};document.addEventListener("visibilitychange",visible);
+  look();const id=setInterval(look,4000);return()=>{live=false;clearInterval(id);document.removeEventListener("visibilitychange",visible);};},[active,workoutId]);
  if(!words)return null;
  const plain=words.ok||words.quiet;
  return <div role="status" data-testid="workout-monitor" data-recording={words.ok?'1':undefined} style={{...bdy,display:'flex',alignItems:'center',gap:8,minHeight:44,fontSize:FS.meta,color:plain?C.ash:C.chalk,background:plain?'transparent':C.raise,borderRadius:RAD.s,padding:plain?0:'4px 4px 4px 10px',marginBottom:10}}><span aria-hidden="true" style={{display:'flex',color:words.ok?C.accent:words.quiet?C.ash:C.warn}}><Icon n="heart" size={18}/></span><span style={{flex:1,minWidth:0,lineHeight:1.35}}>{words.text}</span>{words.help?<HelpLink topic={words.help}/>:null}</div>;

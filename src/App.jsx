@@ -68,7 +68,8 @@ import {NativeMorningCheck,NativeSensorSettings,NativeSensorProgress,NativeWorko
 import {manualMorningField,hasSensorMorningField,clearMorningSensorFields} from './native-morning-observation.js';
 import {SavedMorningMeasurement,MorningSensorTrends} from './native-morning-check.jsx';
 import {useAutoWorkoutHR,useAutoWorkoutPreference,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
-import {openHRBlock,finishHRBlock,returnHRBlock} from "./native-workout-heart-rate.js";
+import {openHRBlock,finishHRBlock,returnHRBlock,markActualHRWorkoutStart,actualHRWorkoutStart} from "./native-workout-heart-rate.js";
+import {deferredHRId,deferredHRPhase,canStartDeferredHR} from "./fixed-deferred-hr.js";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
 import { MeasurementChoices, ConversationalPace, SessionEffort } from "./measurement-options-ui.jsx";
 import {NativeVoiceSettings} from "./native-voice-settings.jsx";
@@ -2180,11 +2181,17 @@ function GymCard(props) {
         </div>) : null}
     </div>);
 }
+function DeferredHRControl({phase,canStart,workoutId,startMs,endMs,onStart,onStop}) {
+  const [confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[msg,setMsg]=useState("");
+  if(phase==="completed")return <WorkoutHeartRateSummary workoutId={workoutId} startMs={startMs} endMs={endMs}/>;
+  if(phase==="started"||phase==="expired")return <Card s={{marginBottom:12,padding:12}}><WorkoutMonitorLine active={phase==="started"} workoutId={workoutId}/><Btn s={{width:"100%"}} dis={busy} on={async()=>{setBusy(true);try{await onStop();}finally{setBusy(false);}}}>FINISH LATER SESSION</Btn></Card>;
+  return <Card s={{marginBottom:12,padding:12}}><Lab>Later session · heart rate</Lab>{canStart?<><label style={{display:"flex",alignItems:"center",gap:8,minHeight:44}}><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I feel well, have no new pain or head symptoms, and I'm not boxing today.</label><Btn fill s={{width:"100%"}} dis={!confirmed||busy} on={async()=>{setBusy(true);try{if(!await onStart(confirmed))setMsg("Couldn’t start the separate recording. Try again.");}finally{setBusy(false);}}}>START LATER SESSION</Btn></>:<Note>Finish the gym workout first. This session has its own recording.</Note>}{msg?<p role="alert">{msg}</p>:null}</Card>;
+}
 /* the clocks started since the app opened, by day and card */
 const RAN = {};
-function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub, live, sensorWorkoutId, sensorWorkoutPhase }) {
+function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub, live, sensorWorkoutId, sensorWorkoutPhase, deferredSensor = false }) {
   const b = card.b, it = card.item;
-  const autoHR=useAutoWorkoutPreference();
+  const autoPref=useAutoWorkoutPreference(), autoHR=autoPref&&(!deferredSensor||["started","completed"].includes(sensorWorkoutPhase));
   const [typeHR,setTypeHR]=useState(false);
   const dkey = "m" + macro + "w" + week + "-" + day;
   const key = (id) => dkey + "-" + id;
@@ -2215,7 +2222,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   /* a card with a clock of its own: START is the button to press until it
      has been pressed, then NEXT is */
   const [ran, setRan] = useState(!!RAN[dkey + "|" + card.key]);
-  const run = (tm) => { RAN[dkey + "|" + card.key] = true; setRan(true); startTimer(live&&autoHR&&engDay&&tm.kind!=="rest"&&((card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov)||card.kind==="eng"||card.kind==="round")?{...tm,hrBlock:{workoutId:"fixed:"+engDay+":"+dkey,blockId:card.key,label:v(card.n,rx)||card.key}}:tm); };
+  const run = (tm) => { RAN[dkey + "|" + card.key] = true; setRan(true); startTimer(live&&autoHR&&engDay&&(!deferredSensor||sensorWorkoutPhase==="started")&&tm.kind!=="rest"&&((card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov)||card.kind==="eng"||card.kind==="round")?{...tm,hrBlock:{workoutId:sensorWorkoutId||"fixed:"+engDay+":"+dkey,blockId:card.key,label:v(card.n,rx)||card.key}}:tm); };
   const ticks = (log[key("wu_" + card.key)] || {}).t || {};
   /* OPTIMAL FIGHTER · MOVE: the level each move is on, kept for good, not by day */
   const lv = (log[LEVEL_KEY] || {}).lv || {};
@@ -2261,7 +2268,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     <Input key={o.id} label={((card.outs.length > 1 || !o.u ? outputMeasurementName(v(o.n, rx),st) + (o.u ? " (" + o.u + ")" : "") : o.u) || "output").toUpperCase()} v={(log[key(o.id)] || {}).w} on={(val) => patchOut(o.id, val)} />));
   /* the Sunday rounds on two machines: the fade is the last round's share
      of round one */
-  const autoBlockSummary=autoHR&&engDay&&((card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov))?<WorkoutHeartRateSummary workoutId={"fixed:"+engDay+":"+dkey} blockId={card.key}/>:null;
+  const autoBlockSummary=autoHR&&engDay&&((card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov))?<WorkoutHeartRateSummary workoutId={sensorWorkoutId||"fixed:"+engDay+":"+dkey} blockId={card.key}/>:null;
   const typeHRButton=autoBlockSummary?<Btn s={{width:"100%",marginTop:6}} on={()=>setTypeHR(x=>!x)}>{typeHR?"HIDE TYPED HEART RATE":"TYPE HEART RATE IN MYSELF"}</Btn>:null;
   const twoM = (o) => !!o && (v(o.fields, rx) || []).some((f) => f.k === "cal");
   const rdOuts = (card.outs || []).filter(twoM);
@@ -3389,6 +3396,40 @@ function Today(props) {
   // Historical days, imported records and readiness holds can never start or export a capture.
   useAutoWorkoutHR(fixedSensorWorkoutId,isToday&&fixedSensorStarted&&!ended);
   const fixedSensorPhase=ended?"completed":fixedSensorStarted?"started":"unstarted";
+  // Saturday's deferred conditioning is not part of the completed gym recording.
+  const lateKey=dk+"-later-hr", lateRecord=log[lateKey], lateItem=sessItems.find(x=>x.later&&x.gym), lateId=deferredHRId(shownIso,dk,lateRecord?.blockId||lateItem?.gym?.key);
+  const latePhase=deferredHRPhase(lateRecord,{day:shownIso,blockId:lateRecord?.blockId});
+  const lateForCard=cur?.later&&cur?.gym?deferredHRId(shownIso,dk,cur.gym.key):null;
+  const lateMatches=!!lateForCard&&lateForCard===lateId;
+  const lateAllowed=isToday&&!ill&&!rx.hold&&!checkOpen&&effReady!=="R";
+  const latePref=useAutoWorkoutPreference(), lateLive=latePhase==="started"&&lateAllowed;
+  const [lateVersion,setLateVersion]=useState(0), lateBusy=useRef(false);
+  // Only a start confirmed and saved on this run can initiate a new native capture. An imported
+  // or restored start can never silently create one; an existing native capture can be stopped/saved.
+  const lateLocal=lateId&&actualHRWorkoutStart(lateId)===lateRecord?.startMs;
+  useAutoWorkoutHR(lateId,!!lateLive&&lateLocal,false);
+  const startLate=async(confirmed)=>{
+    if(lateBusy.current||!lateMatches||!latePref||!canStartDeferredHR({record:logRef.current[lateKey],day:shownIso,blockId:cur.gym.key,mainEndMs:ended?.ts,today:isToday,allowed:lateAllowed&&!cur.done,confirmed}))return false;
+    lateBusy.current=true;
+    const startMs=Date.now(),n={...logRef.current,[lateKey]:{day:shownIso,blockId:cur.gym.key,startMs}};
+    try{
+      logRef.current=n;
+      if(await setLog(n)!==true){const rollback={...logRef.current};if(rollback[lateKey]?.startMs===startMs)delete rollback[lateKey];logRef.current=rollback;setLog.applyState?.(rollback);return false;}
+      markActualHRWorkoutStart(lateId,startMs);setLateVersion(v=>v+1);return true;
+    }catch{const rollback={...logRef.current};if(rollback[lateKey]?.startMs===startMs)delete rollback[lateKey];logRef.current=rollback;setLog.applyState?.(rollback);return false;}
+    finally{lateBusy.current=false;}
+  };
+  const stopLate=async()=>{
+    if(lateBusy.current||!lateId||!lateRecord||!["started","expired"].includes(latePhase))return;
+    lateBusy.current=true;
+    if(stopTimer)stopTimer();
+    const endMs=Date.now(),n={...logRef.current,[lateKey]:{...lateRecord,endMs}};
+    try{logRef.current=n;await setLog(n);const r=await stopNativeSensorsForWorkout(lateId,{completed:false,startMs:lateRecord.startMs,endMs});if(!r.stopped)toast("Check the pending sensor capture in Settings.","bad");}
+    catch{toast("Check the pending sensor capture in Settings.","bad");}
+    finally{lateBusy.current=false;}
+  };
+  useEffect(()=>{if(isToday&&lateRecord?.day===shownIso&&["started","expired"].includes(latePhase)&&(!lateAllowed||!lateItem||lateItem.done||latePhase==="expired"))stopLate();},[isToday,lateAllowed,lateItem?.done,lateItem?.gym?.key,latePhase,lateId,lateVersion]);
+
   useEffect(()=>{if(isToday&&(ill||rx.hold)&&log[actualStartKey]?.ts)stopNativeSensorsForWorkout(fixedSensorWorkoutId).catch(()=>{});},[isToday,ill,rx.hold,fixedSensorStarted,fixedSensorWorkoutId]);
   const sessionAwake=!!(fighterLook&&isToday&&page==="GYM"&&!ended&&sessList.length>0&&sessDone<sessNeed.length&&(focus||sessDone>0||gymCheckOpen));
   useEffect(()=>{holdScreen("gym-session",sessionAwake);return()=>holdScreen("gym-session",false)},[sessionAwake]);
@@ -3446,7 +3487,7 @@ function Today(props) {
     const S = workoutSummary({ log, day: shownIso, isoOf: keyDate, modeOf: setMode, nameOf: liftName, bw, plan,
       start: fighterLook?parseHHMM(log[actualStartKey]?.manual?log[actualStartKey].at:null, null):startMin, actualStart:log[actualStartKey], priorEvidence:props.sessionEvidence?.(isoPlus(shownIso,-7)), end: ended ? parseHHMM(ended.at, null) : null, endTs:ended?.ts, allowLogTime:fighterLook, allExercises:fighterLook?sessLeft===0:undefined, incompleteExercises:fighterLook?sessLeft:undefined, nums,
       week: days ? { done: days.filter((d) => d.state === "done").length, total: days.filter((d) => d.state !== "rest").length } : null });
-    const el = <WorkoutSummary heartRate={ended?<WorkoutHeartRateSummary workoutId={fixedSensorWorkoutId} startMs={fixedStart?.ts} endMs={ended?.ts}/>:null} S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[actualStartKey]:{at:value,manual:true,d:shownIso}});setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
+    const el = <WorkoutSummary heartRate={ended?<><WorkoutHeartRateSummary workoutId={fixedSensorWorkoutId} startMs={fixedStart?.ts} endMs={ended?.ts}/>{latePhase==="completed"&&lateId?<section><Lab>Later session</Lab><WorkoutHeartRateSummary workoutId={lateId} startMs={lateRecord.startMs} endMs={lateRecord.endMs}/></section>:null}</>:null} S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[actualStartKey]:{at:value,manual:true,d:shownIso}});setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
     const to = typeof document !== "undefined" ? document.querySelector(".o8-root") || document.body : null;
     return to ? createPortal(el, to) : el; })();
   /* the GYM page's foot: END WORKOUT, asking first when exercises are left; once it's ended, or on a day gone by, the summary */
@@ -3651,8 +3692,9 @@ function Today(props) {
         </div>) : null}>
       <div data-testid="now-card" data-flow-id={cur.id} key={cur.id} className="rise">
         {cur.gym && progLine ? <div data-testid="card-progress" style={Object.assign({}, mno, { fontSize: T3, fontWeight: 700, color: C.ash, lineHeight: 1.4, marginBottom: 10 })}>{progLine}</div> : null}
-        {cur.gym ? <GymCard key={cur.id} card={cur.gym} {...gp} {...(cur.gym.was || {})} zone={zonePanel} live={isToday} sensorWorkoutId={fixedSensorWorkoutId} sensorWorkoutPhase={fixedSensorPhase} done={cur.done}
-            later={isToday && v(cur.gym.b && cur.gym.b.later, rx) ? { on: !!cur.later, set: (on) => { const n = Object.assign({}, log), L = Object.assign({}, laterOn); if (on) L[cur.L] = 1; else delete L[cur.L]; n[dk + "-later"] = { L }; setLog(n); setPick(null); if (on) onward(); buzz(20); } } : null}
+        {lateMatches&&latePref&&nativeSensorsAvailable()&&isToday?<DeferredHRControl key={lateForCard} phase={latePhase} canStart={!!ended?.ts&&lateAllowed&&!cur.done} workoutId={lateForCard} startMs={lateRecord?.startMs} endMs={lateRecord?.endMs} onStart={startLate} onStop={stopLate}/>:null}
+        {cur.gym ? <GymCard key={cur.id} card={cur.gym} {...gp} {...(cur.gym.was || {})} zone={zonePanel} live={isToday} deferredSensor={!!cur.later} sensorWorkoutId={cur.later?lateForCard:fixedSensorWorkoutId} sensorWorkoutPhase={cur.later&&lateMatches?latePhase:cur.later?"unstarted":fixedSensorPhase} done={cur.done}
+            later={isToday && !(cur.later&&lateRecord) && v(cur.gym.b && cur.gym.b.later, rx) ? { on: !!cur.later, set: (on) => { const n = Object.assign({}, log), L = Object.assign({}, laterOn); if (on) L[cur.L] = 1; else delete L[cur.L]; n[dk + "-later"] = { L }; setLog(n); setPick(null); if (on) onward(); buzz(20); } } : null}
             onPainStop={cur.painStop ? (area) => { cur.painStop(area); buzz(30); if (area) { setPick(null); toPageOf(cur); } else onward(); } : null} />
           : cur.runner ? (
             <div>
@@ -4610,8 +4652,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         <SetCard hidden={fighterSettings && category!=="measure"} id="measure" title="Measuring">
         <MeasurementChoices value={measurementMode(st)} onChange={measurementMode=>upd({measurementMode})}/>
         <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
-        {import.meta.env.MODE==="native" && category==="measure" ? nativeSensorsAvailable()?<NativeSensorSettings/>:appleMeasurements(st)?<NativeHealthPanel/>:null : null}
-        {nativeSensorsAvailable() && category==="measure" ? <NativeDistancePanel st={st} blocked={voicePreviewBlocked}/> : null}
+        {import.meta.env.MODE==="native" && category==="measure" ? nativeSensorsAvailable()?<NativeSensorSettings testingExtra={<NativeDistancePanel st={st} blocked={voicePreviewBlocked}/>}/>:appleMeasurements(st)?<NativeHealthPanel/>:null : null}
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="range"} id="range" title="Range and Move">

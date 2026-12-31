@@ -2,7 +2,7 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
-import { YouthPathway, YouthSetup, youthPathwayOn, UNDER_18_LINE } from './youth-ui.jsx';
+import { YouthPathway, YouthSetup, YouthToday, youthPathwayOn, UNDER_18_LINE } from './youth-ui.jsx';
 import { YOUTH_KEY, makePlan, savedYouth, emptyYouth, holdHead, clearHead } from './youth-store.js';
 import { HEALTH } from './youth-intake.js';
 import { WEEKDAYS, movesFor } from './youth-kit.js';
@@ -25,6 +25,22 @@ describe('the youth screens', () => {
     await screen.findByText('Before you start'); expect(screen.queryByText('FINISH')).not.toBeInTheDocument(); allNo(); expect(screen.getByText('Good to go.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'FINISH' })).toBeDisabled(); fireEvent.click(within(screen.getByRole('group', { name: 'Effort' })).getByRole('button', { name: '5' })); fireEvent.click(within(screen.getByRole('group', { name: 'Pain' })).getByRole('button', { name: 'No' })); press('FINISH');
     await screen.findByText('Done for today'); expect(Object.values(JSON.parse(s.box[YOUTH_KEY]).log)[0]).toMatchObject({ done: true, effort: 5, pain: false });
+  });
+  it('does not carry yesterday’s answers or practice into a different day or plan', () => {
+    const r=record(), onSave=vi.fn();
+    const node=(today,rec=r)=><YouthToday record={rec} age={16} today={today} onSave={onSave} onSetup={()=>{}}/>;
+    const view=render(node("2027-01-07")); allNo(); expect(screen.getByText('Good to go.')).toBeInTheDocument();
+    view.rerender(node("2027-01-09")); expect(screen.getByText('Before you start')).toBeInTheDocument();expect(screen.queryByText('Good to go.')).not.toBeInTheDocument();expect(screen.queryByText('FINISH')).not.toBeInTheDocument();
+    allNo(); expect(screen.getByText('Good to go.')).toBeInTheDocument();
+    view.rerender(node("2027-01-09",{...r,plan:{...r.plan,id:'new-plan'}}));expect(screen.queryByText('Good to go.')).not.toBeInTheDocument();expect(screen.queryByText('FINISH')).not.toBeInTheDocument();
+  });
+  it('health screening expiry closes already opened practice', async () => {
+    const r=record(),onSave=vi.fn(),node=rec=><YouthToday record={rec} age={16} today="2027-01-06" onSave={onSave} onSetup={()=>{}}/>;
+    const view=render(node(r));
+    fireEvent.click(screen.getByRole('button',{name:/^Lunges and split squats · step/}));
+    expect(screen.getByRole('region',{name:'Before you practise'})).toBeInTheDocument();
+    view.rerender(node({...r,screenedOn:'2026-09-01'}));
+    expect(screen.getByRole('alert')).toHaveTextContent('On hold');expect(screen.queryByRole('region',{name:'Before you practise'})).not.toBeInTheDocument();expect(screen.queryByText('THAT WAS GOOD')).not.toBeInTheDocument();
   });
   it('a head knock asks once more, a slip can be taken back, and once confirmed it stays on tomorrow and after a restart, with learning shut too', async () => {
     const s = disk(JSON.stringify(record())); render(<YouthPathway age={16} today="2027-01-07" storage={s} />); await screen.findByText('Before you start'); allNo();

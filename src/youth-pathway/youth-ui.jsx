@@ -211,7 +211,12 @@ function ThisWeek({ record, week, today, busy, onSave }) {
 }
 
 /* ---------------- today ---------------- */
-export function YouthToday({ record, today, age, onSave, onSetup, onClock, busy }) {
+export function YouthToday(props) {
+  // Reset transient answers, ticks and practice on date, plan or scheduled-session changes before rendering the new day.
+  const {record,today}=props, week=record.plan.weeks.find(w=>today>=w.monday&&today<=addDays(w.monday,6)), session=week?.sessions.find(s=>s.date===today);
+  return <YouthTodayScreen key={JSON.stringify([today,record.plan.id,record.screenedOn,session?.id,session?.blocks])} {...props}/>;
+}
+function YouthTodayScreen({ record, today, age, onSave, onSetup, onClock, busy }) {
   const plan = record.plan, week = plan.weeks.find((w) => today >= w.monday && today <= addDays(w.monday, 6)), session = week?.sessions.find((s) => s.date === today) || null, entry = session && record.log[session.id];
   const [ans, setAns] = useState({}), [ticks, setTicks] = useState({}), [show, setShow] = useState(null), [learn, setLearn] = useState(null), [effort, setEffort] = useState(null), [pain, setPain] = useState(null), [weekAt, setWeekAt] = useState(null), [moved, setMoved] = useState(false), [got, setGot] = useState('');
   const shut = headShut(record, today), stopped = dayStopped(record, today), word = SPORT_WORD[record.answers.sport ?? 'combat'];
@@ -220,12 +225,12 @@ export function YouthToday({ record, today, age, onSave, onSetup, onClock, busy 
   // A head knock closes everything here, learning included, and it's saved the moment it's reported.
   if (shut) return <HeadGate record={record} today={today} busy={busy} onSave={onSave} />;
   if (longGap(record, today)) return <section style={stack} aria-label="Youth training"><div role="status" style={card}><H>It’s been two weeks or more</H><P>Your plan has moved on without you, so don’t jump back in where it is now. Check your answers and start a new one from week 1. What you’ve done stays.</P></div><button type="button" style={main} onClick={onSetup}>START AGAIN FROM WEEK 1</button><History record={record} /></section>;
+  if (stops.length) return <section style={stack} aria-label="Youth training"><div role="alert" style={{ ...card, background: soft(C.warn) }}><strong>On hold</strong>{stops.map((s) => <P key={s.id}>{s.id === 'health' ? 'It’s been twelve weeks. Answer the health questions again to carry on.' : s.text}</P>)}</div><button type="button" style={main} onClick={onSetup}>CHECK MY ANSWERS</button></section>;
   const reportKnock = () => onSave(holdHead(record, today));
   // Practice opens only on a day whose questions have all been answered no. The session's own answers count for it.
   const allClear = ['head', 'ill', 'pain'].every((id) => ans[id] === 'no'), openLearn = (m) => { if (allClear && !learningOpen(record, today)) onSave(okDay(record, today)); setLearn(m); };
   if (learn && !stopped && !learningOpen(record, today) && !allClear) return <LearnCheck busy={busy} onBack={() => setLearn(null)} onAnswer={(x) => { if (x === 'head') { reportKnock(); return; } if (x === 'ok') { onSave(okDay(record, today)); return; } setLearn(null); onSave(stopDay(record, today, x)); }} />;
   if (learn && !stopped && learningOpen(record, today)) return <TeachMe move={learn} practices={record.practices[learn]} age={age} today={today} busy={busy} onBack={() => setLearn(null)} onPractice={(p) => onSave(logPractice(record, learn, p))} />;
-  if (stops.length) return <section style={stack} aria-label="Youth training"><div role="alert" style={{ ...card, background: soft(C.warn) }}><strong>On hold</strong>{stops.map((s) => <P key={s.id}>{s.id === 'health' ? 'It’s been twelve weeks. Answer the health questions again to carry on.' : s.text}</P>)}</div><button type="button" style={main} onClick={onSetup}>CHECK MY ANSWERS</button></section>;
   if (weekNeedsDays(record, week) || (moved && week)) return <section style={stack} aria-label="Youth training"><ThisWeek record={record} week={week} today={today} busy={busy} onSave={(n) => { setMoved(false); return onSave(n); }} />{moved ? <button type="button" style={wide} onClick={() => setMoved(false)}>BACK</button> : null}</section>;
   return <section style={stack} aria-label="Youth training">
     {last && last.signs.length + (last.pain ? 1 : 0) ? <div role="status" style={{ ...card, background: soft(C.warn) }}><strong>Last week</strong><P>{last.say}</P></div> : null}

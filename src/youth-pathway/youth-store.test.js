@@ -67,6 +67,11 @@ describe('ill or in pain', () => {
   const practice = (r, d) => logPractice(r, 'lunge', { date: d, good: true, adult: false });
   it('practice needs today’s questions answered, and a yes closes it for the day, restart or not', () => { const r = start(), d = '2027-01-06'; expect(() => practice(r, d)).toThrow(/health questions/); expect(practice(okDay(r, d), d).practices.lunge).toHaveLength(1);
     for (const why of ['ill', 'pain']) { const off = again(stopDay(okDay(r, d), d, why)); expect(() => practice(off, d)).toThrow(); expect(okDay(off, d)).toBe(off); expect(todayFor(all(r.plan)[0], answered(), null, why).state).toBe('stop'); expect(() => practice(off, addDays(d, 1))).toThrow(); expect(practice(okDay(off, addDays(d, 1)), addDays(d, 1)).practices.lunge).toHaveLength(1); } });
+  it('expired general health screening blocks both a completed workout and practice, even with a same-day all-clear',()=>{
+    const before=start(),session=all(before.plan)[0],r=okDay({...before,screenedOn:'2026-08-01'},session.date);
+    expect(()=>logSession(r,session,{done:true,effort:5,pain:false})).toThrow(/health questions/);
+    expect(()=>practice(r,session.date)).toThrow(/health questions/);
+  });
   it('pain at the end of a session closes learning too, and a stopped day can’t be logged as done', () => { const r = start(), s = all(r.plan)[0]; expect(learningOpen(logSession(okDay(r, s.date), s, { done: true, effort: 5, pain: true }), s.date)).toBe(false); expect(() => logSession(stopDay(r, s.date, 'ill'), s, { done: true, effort: 5, pain: false })).toThrow(); });
 });
 

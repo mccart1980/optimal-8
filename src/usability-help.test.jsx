@@ -95,7 +95,12 @@ describe("the exercise screens", () => {
     expect(monitorWords("chest-strap", { phase: "connected", workoutProof: { workoutId: W, active: true, currentBpm: null } }, W).ok).toBe(false);
     expect(monitorWords("chest-strap", { phase: "connected", workoutProof: { workoutId: W, active: false, currentBpm: null } }, W).text).toMatch(/stopped recording\. What it recorded is kept/);
     /* the Watch: its own heart-rate capture of this workout, and nothing else */
-    expect(monitorWords("apple-watch", { capture: { workoutId: W, mode: "heart-rate", active: true } }, W)).toEqual({ ok: true, text: "Recording heart rate on your Watch" });
+    const now=Date.now(), capture={workoutId:W,mode:"heart-rate",active:true};
+    expect(monitorWords("apple-watch", { capture, reachable:true }, W, now)).toMatchObject({ok:false,text:"Waiting for your first Watch reading."});
+    expect(monitorWords("apple-watch", { capture:{...capture,lastMeasuredAt:now-1000,lastBpm:132},reachable:true }, W, now)).toEqual({ok:true,text:"Heart rate 132 bpm · recording from your Watch"});
+    expect(monitorWords("apple-watch", { capture:{...capture,lastMeasuredAt:now-16000,lastBpm:132},reachable:false }, W, now)).toMatchObject({ok:false,text:/may still be recording/});
+    expect(monitorWords("apple-watch", { capture:{...capture,lastMeasuredAt:now-1000,lastBpm:132},storageFault:true }, W, now)).toMatchObject({ok:false,text:/Can’t verify/});
+    expect(monitorWords("apple-watch", { capture:{...capture,active:undefined,lastMeasuredAt:now-1000,lastBpm:132},reachable:true }, W, now)).toMatchObject({ok:false});
     expect(monitorWords("apple-watch", { capture: { workoutId: W, mode: "wrist-motion", active: true } }, W)).toMatchObject({ ok: false, text: "Not recording heart rate. Your Watch is measuring bar speed." });
     expect(monitorWords("apple-watch", { capture: { workoutId: "fixed:2026-12-30:x", mode: "heart-rate", active: true } }, W).text).toMatch(/^Not recording this workout/);
     expect(monitorWords("apple-watch", { capture: { workoutId: W, mode: "heart-rate", active: false } }, W).ok).toBe(false);

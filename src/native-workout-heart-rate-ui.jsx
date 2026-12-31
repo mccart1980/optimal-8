@@ -11,18 +11,22 @@ export function useAutoWorkoutPreference(){
  useEffect(()=>{if(!available())return;let live=true;const storage=window.storage;const refresh=()=>readAutoWorkoutHR(storage).then(v=>{if(live)setEnabled(v.enabled);}).catch(()=>{if(live)setEnabled(false);});refresh();const off=storage?.subscribe?.(keys=>{if(keys.includes(SENSOR_SOURCE_PREFERENCE_KEY))refresh();});return()=>{live=false;off?.();};},[]);
  return enabled;
 }
-export function useAutoWorkoutHR(workoutId,active){
+export function useAutoWorkoutHR(workoutId,active,allowFitness=true){
  const enabled=useAutoWorkoutPreference();
- useEffect(()=>{if(!active||!enabled||!available())return;let busy=false;const tick=()=>{if(busy||document.visibilityState==='hidden')return;busy=true;ensureAutoWorkoutHR(workoutId).catch(()=>{}).finally(()=>{busy=false;});};tick();const id=setInterval(tick,1500);return()=>clearInterval(id);},[active,enabled,workoutId]);
+ useEffect(()=>{if(!active||!enabled||!available())return;let busy=false;const tick=()=>{if(busy||document.visibilityState==='hidden')return;busy=true;ensureAutoWorkoutHR(workoutId,{allowFitness}).catch(()=>{}).finally(()=>{busy=false;});};tick();const id=setInterval(tick,1500);return()=>clearInterval(id);},[active,enabled,workoutId,allowFitness]);
 }
 function useRows(workoutId){
- const [rows,setRows]=useState(null);
+ const [snapshot,setSnapshot]=useState(null);
+ const rows=snapshot?.workoutId===workoutId?snapshot.rows:null;
+ const setRows=rows=>setSnapshot({workoutId,rows});
  useEffect(()=>{if(!available())return;let live=true;const storage=window.storage;const refresh=()=>readSensorDiary(storage).then(d=>{if(live)setRows(d.records.filter(r=>r.kind==='workout-heart-rate'&&r.workoutId===workoutId));}).catch(()=>{if(live)setRows([]);});refresh();const off=storage?.subscribe?.(keys=>{if(keys.includes(SENSOR_DIARY_KEY))refresh();});return()=>{live=false;off?.();};},[workoutId]);return rows;
 }
 // How the numbers look is drawn by workout-hr-readout.jsx. What they are is decided here and in native-workout-heart-rate.js.
 function Readout({metrics,what}){return <HeartRateNumbers metrics={metrics} what={what}/>;}
 export function WorkoutHeartRateSummary({workoutId,startMs,endMs,blockId=null}){
- const rows=useRows(workoutId),enabled=useAutoWorkoutPreference(),[preview,setPreview]=useState([]);
+ const rows=useRows(workoutId),enabled=useAutoWorkoutPreference(),[previewState,setPreviewState]=useState(null);
+ const preview=previewState?.workoutId===workoutId&&previewState?.blockId===blockId?previewState.rows:[];
+ const setPreview=rows=>setPreviewState({workoutId,blockId,rows});
  useEffect(()=>{if(!available()||!enabled||!blockId||rows?.length)return;setPreview([]);let live=true,busy=false;
   const refresh=()=>{if(busy)return;busy=true;liveWorkoutBlockReadout(workoutId,blockId).then(v=>{if(live)setPreview(v);}).catch(()=>{if(live)setPreview([]);}).finally(()=>{busy=false;});};
   refresh();const interval=setInterval(refresh,1500);return()=>{live=false;clearInterval(interval);};

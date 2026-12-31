@@ -199,15 +199,15 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
      <p role="status">{label[state.phase]||'Connection unavailable'}</p>
      {connected?<><RejectionDetails counts={rejections} connected liveReading={!!reading}/><Btn small s={full} on={()=>call('close')}>DISCONNECT STRAP</Btn></>:null}
      {canScan?<Btn small s={full} on={()=>{setScanRequested(true);setManualDeviceChoice(true);call('scan');}}>CHOOSE ANOTHER STRAP</Btn>:null}
-     <Note>RMSSD from observed beat intervals; display only during validation. Not an ECG.</Note>
+     <Note>RMSSD from recorded heartbeats. Not used for training advice yet. Not an ECG.</Note>
      {auditAllowed&&!scanRequested?<label style={{display:'flex',gap:8,alignItems:'center',fontSize:14,minHeight:44}}><input type="checkbox" checked={auditArmed} onChange={e=>{auditOptIn.current=e.target.checked;setAuditArmed(e.target.checked);}}/>Keep beat intervals in memory for this one comparison</label>:null}
     </details>
   </>}
   {error?<p role="alert" style={{margin:0,color:C.warn,fontSize:15}}>{error}</p>:null}
  </section>;
  return <section aria-label="Chest strap readings" style={{marginTop:12}}>
-  <Lab>Chest strap · private diagnostic</Lab>
-  <Note>Choose your actual strap. Readings stay on your device and never change readiness or load. Locked-phone reliability requires physical testing.</Note>
+  <Lab>Chest strap</Lab>
+  <Note>Choose your strap. Readings stay on this phone.</Note>
   <p role="status">{label[state.phase]||'Connection unavailable'}</p>
   {canScan?<Btn s={full} dis={busy} on={()=>call('scan')}>SCAN FOR CHEST STRAPS</Btn>:null}
   {allowed&&!proof&&!state.selectedId&&!state.closing&&state.devices?.map(d=><Btn key={d.id} dis={busy} s={full} on={()=>call('connect',{deviceId:d.id})}>CONNECT {d.name}</Btn>)}

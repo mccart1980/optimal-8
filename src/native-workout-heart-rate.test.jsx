@@ -47,10 +47,10 @@ describe('linked automatic HR',()=>{
   await ensureAutoWorkoutHR('tomorrow',{storage:s,strapBridge:{status:async()=>({workoutProof:null})},watchBridge});expect(watchBridge.beginSession).toHaveBeenCalledOnce();
  });
  it('Watch auto HR remains automatic; Fitness only after a separate explicit preference and personal native capability',async()=>{
-  for(const [workoutId,enabled,fitnessAvailable,expected] of [['default',false,true,false],['allowed',true,true,true],['beta',true,false,false]]) {
+  for(const [workoutId,enabled,fitnessAvailable,expected] of [['default',false,true,false],['allowed',true,true,true],['beta',true,false,false],['deferred',true,true,false]]) {
    const s=storage('apple-watch');if(enabled)await setWorkoutFitnessPreference(s,true);
    const watchBridge={status:vi.fn(async()=>({reachable:true,fitnessAvailable,capture:null})),beginSession:vi.fn(async a=>({capture:{...a,active:true}}))};
-   await ensureAutoWorkoutHR(workoutId,{storage:s,strapBridge:{status:async()=>({workoutProof:null})},watchBridge});
+   await ensureAutoWorkoutHR(workoutId,{storage:s,strapBridge:{status:async()=>({workoutProof:null})},watchBridge,allowFitness:workoutId!=='deferred'});
    expect(watchBridge.beginSession).toHaveBeenCalledOnce();expect(watchBridge.beginSession.mock.calls[0][0].fitnessOptIn===true).toBe(expected);
    await setWorkoutAutoPreference(s,false);expect(readWorkoutFitnessPreference((await s.get(SENSOR_SOURCE_PREFERENCE_KEY)).value)).toBe(false);
   }

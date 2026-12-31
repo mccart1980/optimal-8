@@ -21,7 +21,7 @@ export function SavedMorningMeasurement({record,onClear}){
   <p style={{margin:'4px 0'}}>✓ Recorded · {morningSourceLabel(t)} · {Number.isFinite(t.measuredAt)?new Date(t.measuredAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Time unavailable'}</p>
   <details><summary style={{cursor:'pointer',padding:'5px 0'}}>Reading details</summary>
    {MORNING_SENSOR_FIELDS.filter(k=>tags[k]).map(k=><p key={k}>{labels[k]} · {morningMetricLabel(tags[k])} · {Number.isFinite(tags[k].measuredAt)?formatTime(tags[k].measuredAt):'Time unavailable'}</p>)}
-   <p>Display only during validation. Recorded values cannot be edited.</p>
+   <p>For your information only; not used for training advice.</p>
    {onClear?<Btn small s={full} on={onClear}>ENTER MANUALLY INSTEAD</Btn>:null}
   </details>
  </div>;
@@ -63,7 +63,7 @@ export function NativeMorningApplePanel({health:providedHealth,storage=globalThi
   finally{if(mounted.current&&request.current===n)setBusy(false);}
  };
  return <section aria-label="Apple Health morning measurement" style={{minWidth:0,overflowWrap:'anywhere'}}>
-  <Note>Apple Health uses today’s saved HR and HRV (SDNN), not a live scan.</Note>
+  <Note>Today’s saved HR and HRV (SDNN) from Apple Health, not a live scan.</Note>
   <Btn fill s={full} dis={busy||replacementPending()} on={()=>read()}>START SCAN</Btn>
   {busy?<><Note>Reading Apple Health…</Note><Btn s={full} on={cancel}>CANCEL MEASUREMENT</Btn></>:null}
   {pair?<><Note>Resting heart rate: {Math.round(pair.rhr*10)/10} bpm · {formatTime(pair.metadata.rhr.measuredAt)}</Note>

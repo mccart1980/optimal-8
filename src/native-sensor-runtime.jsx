@@ -43,17 +43,14 @@ export function NativeMorningCheck({day,record,onConfirm,equipmentMode}){
   <NativeSensorSourceHub key={day} {...shared} kind="morning" watchPanel={InlineAppleMorning} onMorningReading={confirm} morningDate={day} morningManualBlocked={blocked} initialMorningSource={equipmentMode==='monitor'?'chest-strap':equipmentMode==='apple'?'apple-watch':null}/>
  </section>;
 }
-export function NativeSensorSettings(){
+export function NativeSensorSettings({testingExtra=null}){
  const [mode,setMode]=useState('morning');
  if(!nativeSensorsAvailable())return null;
  return <section aria-label="Wearable sensor settings">
   <div role="group" aria-label="Measurement type" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,margin:'12px 0'}}>
    <Btn fill={mode==='morning'} on={()=>setMode('morning')}>MORNING</Btn><Btn fill={mode==='workout'} on={()=>setMode('workout')}>WORKOUT</Btn>
   </div>
-  <Note>Keep the morning RR test open until it finishes. Switching tabs doesn't start another sensor; an existing workout capture can be ended and saved on the Workout tab.</Note>
-  {mode==='morning'?<NativeSensorSourceHub key="morning" {...shared} kind="morning" watchPanel={WatchMorning}/>:<>
-   <Note>Standalone connection test: open today's actual workout to link the reading to that workout.</Note>
-   <NativeSensorSourceHub key="workout" {...shared} kind="workout" watchPanel={WatchAdapter} motionPanel={WatchWristMotionPanel}/></>}
+  {mode==='morning'?<NativeSensorSourceHub key="morning" {...shared} kind="morning" watchPanel={WatchMorning} testingTools testingExtra={testingExtra}/>:<NativeSensorSourceHub key="workout" {...shared} kind="workout" watchPanel={WatchAdapter} motionPanel={WatchWristMotionPanel} testingTools testingExtra={testingExtra}/>}
   <SensorDiaryHistory/>
  </section>;
 }

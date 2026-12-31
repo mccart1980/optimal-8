@@ -173,6 +173,7 @@ export function logSession(record, session, entry) {
   if (record.log[s.id]?.done && !entry.replace) return record;                  // a finished session is never written over
   if (entry.done && validDate(s.date) && headClosed(record, s.date)) throw Error(HEAD_STOP);
   if (entry.done && dayStopped(record, s.date)) throw Error(DAY_STOP);
+  if (entry.done && record.plan && validDate(s.date) && youthStops({ ...record.answers, screenedOn: record.screenedOn }, s.date).length) throw Error(DAY_STOP);
   const { replace, ...rest } = entry;
   const was = s.title ? { date: s.date, title: s.title, minutes: s.minutes, stress: s.stress, did: (s.blocks || []).map((b) => ({ name: b.name, target: b.target })) } : {};
   const next = { ...record, log: { ...record.log, [s.id]: { ...was, ...rest } } };
@@ -181,6 +182,7 @@ export function logSession(record, session, entry) {
 export function logPractice(record, move, entry) {
   if (headClosed(record, entry.date)) throw Error(HEAD_STOP);
   if (!learningOpen(record, entry.date)) throw Error(DAY_STOP);
+  if (record.plan && youthStops({ ...record.answers, screenedOn: record.screenedOn }, entry.date).length) throw Error(DAY_STOP);
   const list = (record.practices[move] || []).filter((x) => x.date !== entry.date);     // one a day counts; the last answer stands
   return { ...record, practices: { ...record.practices, [move]: [...list, entry] } };
 }

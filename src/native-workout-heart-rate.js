@@ -14,7 +14,7 @@ export const readAutoWorkoutHR=async(storage=globalThis.window?.storage)=>{
  const source=readSensorPreference(raw).workout;
  return {enabled:readWorkoutAutoPreference(raw)&&source!=='none',source,fitnessOptIn:source==='apple-watch'&&readWorkoutFitnessPreference(raw)};
 };
-export async function ensureAutoWorkoutHR(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch()}={}){
+export async function ensureAutoWorkoutHR(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),allowFitness=true}={}){
  if(!workoutId||ended.has(workoutId)||sensorProfileReplacementPending()||starting.has(workoutId))return;
  const op=(async()=>{
   const {enabled,source}=await readAutoWorkoutHR(storage);
@@ -44,7 +44,7 @@ export async function ensureAutoWorkoutHR(workoutId,{storage=globalThis.window?.
    await prepareStrapProfileReplacement(strapBridge);
    const current=await readAutoWorkoutHR(storage);
    if(ended.has(workoutId)||!current.enabled||current.source!==source||sensorProfileReplacementPending())return;
-   await beginWatchCapture({bridge:watchBridge,storage,mode:'heart-rate',workoutId,workoutPhase:'started',fitnessOptIn:current.fitnessOptIn===true&&s.fitnessAvailable===true,replacementPending:sensorProfileReplacementPending});
+   await beginWatchCapture({bridge:watchBridge,storage,mode:'heart-rate',workoutId,workoutPhase:'started',fitnessOptIn:allowFitness&&current.fitnessOptIn===true&&s.fitnessAvailable===true,replacementPending:sensorProfileReplacementPending});
    attempted.add(workoutId);
   }
  })();starting.set(workoutId,op);
