@@ -50,7 +50,12 @@ it('changes nothing for a beginner, an older adult, a week with no accessory-day
 it('never swaps a full-body row: the deadlift-day visit rows, and the old measuring switch no longer does anything',()=>{
  for(const raw of [base,{...base,...twoHard},{...base,priority:'strength'},{...base,...fourDays,...oneHard},{...base,minutes:90,experience:'experienced'}]){
   const plan=createAdaptivePrescription(raw);
-  for(const w of plan.weeks)for(const s of w.sessions.filter(s=>['full-body-a','full-body-b'].includes(s.kind)))expect(s.blocks.filter(isPull).every(b=>b.id==='chest-row')).toBe(true);
+  // Cycle 10: a 90-minute visit in a week with no pulling from above may ADD two sets of it in its spare time. The row
+  // is never the price: each full-body visit still has its one row, and nothing else pulls in a shorter visit.
+  for(const w of plan.weeks)for(const s of w.sessions.filter(s=>['full-body-a','full-body-b'].includes(s.kind))){
+   expect(s.blocks.filter(isPull).filter(b=>b.id==='chest-row')).toHaveLength(1);
+   expect(s.blocks.filter(isPull).filter(b=>b.id!=='chest-row').every(b=>s.minutes===90&&b.sets===2&&['pulldown','pullup'].includes(b.id))).toBe(true);
+  }
   expect(createAdaptivePrescription(raw,{verticalPullOnDeadliftDay:true})).toEqual(plan);
  }
 });

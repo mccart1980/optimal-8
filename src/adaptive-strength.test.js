@@ -24,7 +24,8 @@ it('experienced 4x60 uses three actual strength exposures and 6x90 adds controll
  const some=createAdaptivePrescription(input({experience:'some'}));
  for(const p of [p4,p6,n4,n6,some])check(p);
  expect(sets(p4.weeks[0])).toEqual({squat:7,hinge:7,push:8,pull:8,trunk:5});
- expect(sets(p6.weeks[0])).toEqual({squat:7,hinge:7,push:10,pull:10,trunk:8});
+ // Cycle 10: the two hard 90-minute visits each take one lower-body supporting lift in their spare time (two sets each).
+ expect(sets(p6.weeks[0])).toEqual({squat:9,hinge:9,push:10,pull:10,trunk:8});
  expect(sets(p6.weeks[4]).squat).toBeGreaterThan(sets(p6.weeks[0]).squat);
  expect(sets(n4.weeks[0])).toEqual({squat:4,hinge:4,push:4,pull:4,trunk:4});expect(sets(n6.weeks[0])).toEqual(sets(n4.weeks[0]));
  for(const [p,count] of [[p4,3],[p6,4],[n4,2],[n6,2],[some,3]])for(const w of p.weeks.filter(w=>w.phase!=='recovery'))expect(actualVisits(w)).toHaveLength(count);
