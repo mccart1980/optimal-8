@@ -769,38 +769,29 @@ function fighterSpareDurability(plans,slots,p,phase,gear,cap){
  }
  return result;
 }
-// CYCLE 10 (3). SPARE TIME IN A TRAINED ATHLETE'S HARD GYM VISIT. For a week with no hard combat, an athlete who is not
-// new and not older, outside a recovery week and outside the physique goal (which has its own extras). It runs after the
-// explosive block and the heavy lift have taken the time they need, so it can never take time from either. Everything
-// here goes in only if it fits the minutes the visit still has. Nothing is removed, no set is taken from anything, every
-// rest stays as prescribed, and the visit keeps its own label: it was a hard visit before and it is one after.
-// The plan an athlete with combat is measured against is built without this, so no fighter's weekly allowance moves.
+// CYCLE 10 (3). SPARE TIME IN A TRAINED ATHLETE'S HARD 90-MINUTE GYM VISIT. For a week with no hard combat, an athlete
+// who is not new and not older, outside a recovery week and outside the physique goal (which has its own extras). It
+// runs after the explosive block and the heavy lift have taken the time they need, so it can never take time from
+// either. Everything here goes in only if it fits the minutes the visit still has. Nothing is removed, no set is taken
+// from anything, every rest stays as prescribed, and the visit keeps its own label: it was a hard visit before and it
+// is one after. The plan an athlete with combat is measured against is built without this, so no fighter's weekly
+// allowance moves. It works with any kit: with dumbbells only the supporting lifts are dumbbell and bodyweight ones.
+// MEASURED AND NOT IN: a fourth set on the main dumbbell lifts for a dumbbells-only athlete. It added work, but over an
+// ordinary athlete's 12 weeks slightly fewer of those lifts ended heavier (incline press 32.4% to 31.8%, row 40.3% to
+// 40.0%) and 60-minute visits got slightly less weight advice. Evidence: docs/evidence/cycle10-claude-spare-time.json.
 function trainedSpareSupport(plans,slots,p,phase,gear){
  if(phase.reduce||p.olderCaution||p.experience==='new'||p.priority==='physique'||!lowSportFor(p))return plans;
  const out=plans.slice(),usable=id=>{const ex=byId.get(id);return ex&&has(ex,gear)&&!gear.includes('leave-'+id)&&!gear.includes('swap-'+id)?ex:null;};
  for(const [i,slot] of slots.entries()){
-  if(slot.stress!=='hard'||slot.minutes<60||!/^full-body-[abc]$/.test(slot.kind)||(p.combat[slot.day]||'none')!=='none')continue;
+  if(slot.stress!=='hard'||slot.minutes<90||!/^full-body-[abc]$/.test(slot.kind)||(p.combat[slot.day]||'none')!=='none')continue;
   let plan=out[i];const notes=[];
   const free=()=>slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,b)=>n+b.minutes,0);
-  // (a) LIMITED KIT. With dumbbells only, the next weight up is a big step, so load moves slowly. From the
-  // strength-build phase the main dumbbell lifts go from three sets to four where the visit has the minutes: the work
-  // goes up by a set while the weight cannot. The heavy reserve-based lift is left exactly as it is.
-  if(p.fixedDbOnly&&phase.stage>=1){
-   let grew=0;
-   for(const old of plan.blocks){
-    if(old.kind!=='strength'||old.unloaded||!fixedDbIds.has(old.id)||old.sets!==3||old.loadingIntent==='primary-strength'||!Array.isArray(old.reps)||old.effort?.method!=='rir')continue;
-    const minutes=Math.max(old.minutes,Math.ceil((old.setupSeconds+(old.rampPrep||[]).reduce((n,r)=>n+r.seconds,0)+4*old.reps[1]*4*(old.unilateral?2:1)+3*old.restSeconds)/60));
-    if(minutes-old.minutes>free())continue;
-    plan={...plan,blocks:plan.blocks.map(x=>x===old?{...old,sets:4,minutes}:x)};grew++;
-   }
-   if(grew)notes.push('Dumbbells only: a fourth set on '+(grew===1?'one main lift':grew+' main lifts')+' from this phase, in the visit\u2019s spare minutes, because the next dumbbell up is a big step. Full rest between sets; nothing else is shortened.');
-  }
-  // (b) A 90-MINUTE VISIT used about two-thirds of its time and held the same work as a 60-minute one. Up to two
+  // A 90-MINUTE VISIT used about two-thirds of its time and held the same work as a 60-minute one. Up to two
   // supporting lifts go in, by the athlete's own goal, and only ones the week does not already have: an upper-body lift
   // (pulling from above if no visit of the week has it, otherwise the shoulders) and the lower-body pattern the visit's
   // main lift does not train. The rows stay exactly where they are. Then a little more easy conditioning for the two
   // goals that ask for conditioning.
-  if(slot.minutes>=90){
+  {
    const inWeek=id=>out.some((r,j)=>(j===i?plan:r).blocks.some(b=>b.id===id));
    const upper=[...(['pulldown','pullup'].some(inWeek)?[]:['pulldown','pullup']),'face-pull','lateral'],lower=slot.kind==='full-body-b'?['rear-foot-split','floor-calf']:['legcurl','db-glute-bridge','floor-calf'];let added=0;
    for(const ids of p.priority==='strength'?[lower,upper]:p.priority==='engine'?[upper]:[upper,lower]){

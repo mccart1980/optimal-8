@@ -1,10 +1,10 @@
 import {it,expect} from 'vitest';
 import {createAdaptivePrescription} from './adaptive-prescription-core.js';
 // Cycle 10 (3), Claude. Spare time in a trained athlete's hard gym visit, in a week with no hard combat.
-//  (a) Dumbbells only: from the strength-build phase a main dumbbell lift goes from three sets to four where the visit
-//      has the minutes, because the next dumbbell up is a big step.
-//  (b) A 90-minute visit: up to two supporting lifts the week does not already have, then a little more easy
-//      conditioning for the two goals that ask for it.
+// A 90-minute visit takes up to two supporting lifts the week does not already have, then a little more easy
+// conditioning for the two goals that ask for it. Any kit.
+// Measured and NOT in: a fourth set on the main dumbbell lifts for a dumbbells-only athlete (slightly fewer lifts
+// ended heavier).
 // It runs after the explosive block and the heavy lift, so it cannot take time from either. Nothing is removed, no rest
 // is shortened, and no fighter's week changes. Measured against the frozen baseline in
 // docs/evidence/cycle10-claude-spare-time.json.
@@ -61,24 +61,22 @@ it('goes by the goal: strength takes the lower-body lift first, conditioning tak
  for(const w of normal(strength))for(const s of w.sessions.filter(x=>x.stress==='hard'&&/^full-body/.test(x.kind)&&x.warnings.some(y=>NOTE_90.test(y))))expect(s.blocks.some(b=>['legcurl','db-glute-bridge','floor-calf','rear-foot-split'].includes(b.id))).toBe(true);
 });
 
-it('dumbbells only: a fourth set on the main dumbbell lifts from the strength-build phase, only where the visit has the minutes',()=>{
- for(const o of [{equipment:db,minutes:90},{equipment:db,minutes:60},{equipment:db,minutes:60,priority:'strength',experience:'experienced'},{equipment:db,minutes:90,priority:'power'}]){
+it('works with dumbbells only, and gives no fourth set: that was measured and left out',()=>{
+ for(const o of [{equipment:db},{equipment:db,priority:'strength',experience:'experienced'},{equipment:db,priority:'power'},{equipment:db,minutes:60}]){
   const p=plan(o);fits(p);
-  // never in the first phase, never in a recovery week
-  expect(notes(p,NOTE_DB).every(x=>!/^foundation|^recovery/.test(x))).toBe(true);
-  for(const w of p.weeks.filter(w=>w.phase==='recovery'))expect(w.sessions.flatMap(s=>s.blocks).every(b=>!b.sets||b.sets<=3)).toBe(true);
-  // a fourth set is only ever on a dumbbell strength lift that is not the heavy reserve-based lift
-  for(const w of normal(p))for(const s of w.sessions)for(const b of s.blocks.filter(b=>b.sets===4&&s.warnings.some(x=>NOTE_DB.test(x))))expect(b.kind==='strength'&&b.restSeconds>=90).toBe(true);
+  expect(notes(p,NOTE_DB)).toEqual([]);
+  const short=plan({...o,minutes:60});
+  for(const w of normal(p))for(const s of w.sessions.filter(x=>/^full-body/.test(x.kind))){
+   // every lift the 60-minute visit has is there with the same reps and rest, and no fewer sets
+   const s60=short.weeks[w.week-1].sessions.find(x=>x.kind===s.kind);
+   for(const b60 of s60.blocks.filter(b=>b.kind==='strength')){const b=s.blocks.find(x=>x.id===b60.id);expect(b.sets).toBeGreaterThanOrEqual(b60.sets);expect(b.reps).toEqual(b60.reps);expect(b.restSeconds).toBe(b60.restSeconds);}
+   if(o.minutes!==60&&s.stress==='hard')expect(s.blocks.some(b=>['lateral','db-glute-bridge','rear-foot-split','floor-calf'].includes(b.id))).toBe(true);
+  }
  }
- expect(notes(plan({equipment:db,minutes:90}),NOTE_DB).length).toBeGreaterThan(0);
- // a full gym has small weight steps: no fourth set from this rule
- expect(notes(plan({minutes:90}),NOTE_DB)).toEqual([]);expect(notes(plan({minutes:60}),NOTE_DB)).toEqual([]);
- // a 45-minute visit is never touched
- expect(notes(plan({equipment:db,minutes:45}),NOTE_DB)).toEqual([]);
 });
 
 it('the explosive block and the heavy lift keep their place: spare-time work only takes what is left after them',()=>{
- const p=plan({equipment:db,minutes:60,priority:'strength',experience:'experienced'});fits(p);
+ const p=plan({equipment:db,priority:'strength',experience:'experienced'});fits(p);
  const jumps=normal(p).filter(w=>w.sessions.some(s=>s.blocks.some(b=>b.kind==='power')));
  expect(jumps.length).toBe(normal(p).length);
  const heavyFull=plan({priority:'strength',experience:'experienced'});
