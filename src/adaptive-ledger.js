@@ -365,12 +365,57 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
 // Numeric progression API retains its fail-closed contract, including
 // null on first/recovery/reduced/unconfirmed histories. No historical load
 // is guessed. The workout UI can give explicit context-only advice below.
+// MEASURE ONLY (Cycle 10, round 4, on the candidate B measuring branch). THE APP NEVER GIVES THIS.
+// Candidate B's gated low-rep lift (some experience, technique confirmed, four to six reps with four or more in reserve)
+// is held: its weight never moves, and that was measured to cost progress. This is one conservative way to let it move,
+// for a measuring script to try: options.measureGatedStep = how many exposures in a row it takes (2, 3 or 4).
+//   One small step up, and only when the LAST N exposures of this exact prescription, in this plan and version, were
+//   each: the scheduled session, on a green day, at the normal dose, the WHOLE session done as prescribed, every set of
+//   this lift at one and the same weight across all N, at its lowest reps or more, with its reserve (four) or more.
+//   Nothing wrong in between on any day: no pain, illness, red or held day, no return after a break; no session with
+//   this lift missed, eased, cut short or with a failed set. Clean recovery-week work and clean work at the lift's
+//   other prescription neither count nor break the run. Green today. The step is the athlete's own smallest plate step
+//   and never more than a twentieth of the weight; a fixed-load athlete gets none. After a step the count starts again.
+// Reserve, rest, preparation, the technique gate and Rule B are exactly as candidate B has them.
+function gatedStep(ledger,exerciseId,targetDate,targetBlock,{readiness='G',increment=null,fixedLoad=false,measureGatedStep=null}={}){
+ const need=measureGatedStep;if(![2,3,4].includes(need))return null;
+ if(readiness!=='G'||fixedLoad||!(increment>0)||targetBlock?.id!==exerciseId||learningOn(ledger,exerciseId,targetDate))return null;
+ const before=oldLoad(ledger,exerciseId),day=adaptiveDay(ledger,targetDate),selected=day.session,target=selected?.blocks.find(b=>b.id===exerciseId);
+ if(!target||selected.phase==='recovery'||target.loadingIntent!=='primary-strength'||target.progression!=='hold'||target.effort?.method!=='rir'||!Array.isArray(target.reps)||target.reps[0]<4||target.effort.min<4||target.unloaded)return null;
+ const signature=b=>JSON.stringify([b.id,b.variant??null,b.kind,b.sets,b.reps??null,b.restSeconds,b.effort,b.unilateral??false,b.unloaded??false,b.loadingIntent??null,b.progression]);
+ if(signature(target)!==signature(targetBlock))return null;
+ const current=ledger.sessions[selected.id];
+ if(current&&(current.status==='stopped'||current.readiness!=='G'||current.dose.actualDose!=='normal'))return null;
+ if(current&&Object.values(current.sets||{}).some(x=>x.exerciseId===exerciseId&&(!x.completed||x.reps<target.reps[0]||!Number.isFinite(x.rir)||x.rir<target.effort.min)))return null;
+ const samePlan=r=>r?.plan?.id===day.plan?.id&&r.plan.version===day.plan.version&&r.plan.effective===day.plan.effective&&JSON.stringify(r.plan.coachSource??null)===JSON.stringify(day.plan.coachSource??null);
+ const barrier=r=>r.readiness==='R'||r.readiness==='ill'||r.dose.actualDose==='hold'||!!r.dose.returningAfterBreak||['pain','illness','other'].includes(r.stopReason);
+ const byDate=new Map(Object.values(ledger.sessions).filter(r=>r.date<targetDate).map(r=>[r.date,r]));
+ let count=0,kg=null,newest=null;
+ for(let offset=1;offset<=42;offset++){
+  const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);if(before(date))return null;
+  const r=byDate.get(date)??null;let past=null;try{past=adaptiveDay(ledger,date);}catch{past=null;}
+  if(r&&barrier(r))return null;
+  const pb=past?.session?.blocks.find(b=>b.id===exerciseId),rb=r?.dose.blocks.find(b=>b.id===exerciseId);
+  if(!pb&&!rb)continue;
+  if(!r||!rb)return null;                                   // a session with this lift missed, or an eased day that dropped it
+  if(!samePlan(r)||r.status!=='completed'||r.readiness!=='G'||r.dose.actualDose!=='normal')return null;   // eased or cut short
+  const rows=Object.values(r.sets||{}).filter(x=>x.exerciseId===exerciseId).sort((x,y)=>x.index-y.index);
+  if(!Array.isArray(rb.reps)||rb.effort?.method!=='rir'||rows.length!==rb.sets||rows.some((x,i)=>x.index!==i||!x.completed||!Number.isInteger(x.reps)||x.reps<rb.reps[0]||!Number.isFinite(x.weight)||x.weight<=0||!Number.isFinite(x.rir)||x.rir<rb.effort.min))return null;
+  if(r.dose.phase==='recovery'||signature(rb)!==signature(target))continue;   // clean, but not an exposure of this prescription
+  if(r.id!==past?.session?.id||r.dose.kind!==selected.kind||!sessionMetInFull(r)||rows.some(x=>x.weight!==rows[0].weight))return null;
+  if(kg===null){kg=rows[0].weight;newest=r.date;}else if(rows[0].weight!==kg)return null;   // all of them at one weight
+  if(++count===need)return kg>=20&&increment/kg<=0.05+1e-9?{kind:'gated-step',kg:kg+increment,from:kg,exposures:need,benchmarkDate:newest,measureOnly:true}:null;
+ }
+ return null;
+}
 export function adaptiveProgression(ledger,exerciseId,targetDate,targetBlock,options={}){
- return progressionEvidence(ledger,exerciseId,targetDate,targetBlock,options).suggestion;
+ return progressionEvidence(ledger,exerciseId,targetDate,targetBlock,options).suggestion??gatedStep(ledger,exerciseId,targetDate,targetBlock,options);
 }
 export function adaptiveProgressionAdvice(ledger,exerciseId,targetDate,targetBlock,options={}){
  const result=progressionEvidence(ledger,exerciseId,targetDate,targetBlock,options);
  if(result.suggestion)return {suggestion:result.suggestion,benchmarkDate:result.benchmarkDate,context:null};
+ const step=gatedStep(ledger,exerciseId,targetDate,targetBlock,options);   // measure-only: null unless a measuring script asks
+ if(step)return {suggestion:step,benchmarkDate:step.benchmarkDate,context:null};
  // No context-only load escalation and no recommendation on hold/power/
  // reduced days. First-time setup is distinct from historical advice.
  const context=targetBlock?.unloaded&&result.reason==='first-record'?'first-bodyweight':result.reason;

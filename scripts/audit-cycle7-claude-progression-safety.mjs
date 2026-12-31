@@ -128,6 +128,7 @@ const T={runs:0,sessionsPlanned:0,missed:0,amberOrRed:0,stopped:0,planChanges:0,
  // Cycle 10 guides. A guide is not progression and is counted apart from it: a ceiling under the last clean weight
  // (return-load in a normal week, recovery-load in a recovery week), or a way to find the weight with no weight given
  // (calibrate). Each one is checked against the record by checkGuide below, which shares no code with the app.
+ gated:{exposures:0,steps:0,checked:0,perLift:{}},
  guides:{eligibleWithARepeat:0,eligibleWithAnAmberRepeat:0,eligibleWithAMeasureOnlyAmberRepeat:0,olderRuleRepeatAfterAnAmberDay:{given:0,amberSessionDoneInFull:0,amberSessionNotDoneInFull:0},amberRepeatByTimesAWeek:{},eligibleWithACeiling:0,eligibleWithCalibration:0,eligibleKinds:{},recoveryLiftSessions:0,recoveryWithACeiling:0,recoveryWithCalibration:0,checked:0,followed:0,gapsBeforeACeiling:{},stillSilentByReason:{}},splits:{},
  // Outcome: each loaded lift's last logged weight against its first, per athlete. Main leg lifts are back squat, trap-bar
  // deadlift, goblet squat, dumbbell Romanian deadlift and rear-foot-elevated split squat.
@@ -364,6 +365,43 @@ const guideBarrier=r=>r.readiness==='R'||r.readiness==='ill'||r.dose?.actualDose
 // have been the lift's other prescription. To measure what it would add and what it would cost.
 // (The ceiling a twentieth under after eased work was measured in Cycle 10 and rejected. It is no longer in the app's code.)
 const MEASURE_AMBER_RETURN=process.env.MEASURE_AMBER_RETURN==='any'?'any':null;
+// MEASURE_GATED_STEP=2|3|4: compare-only, candidate B measuring branch. Asks the app for the step it never gives by itself:
+// one small step up on the gated low-rep lift after that many clean exposures in a row. checkGatedStep below reads each
+// one against the record by itself.
+const MEASURE_GATED_STEP=[2,3,4].includes(Number(process.env.MEASURE_GATED_STEP))?Number(process.env.MEASURE_GATED_STEP):null;
+function checkGatedStep(ledger,day,date,planned,readiness,advice,who){
+ const s=advice.suggestion,id=planned.id,fail=(what,extra={})=>bad('gated step: '+what,{who,date,id,...extra});T.gated.checked++;
+ if(!MEASURE_GATED_STEP)fail('given by the app without being asked');
+ if(!s.measureOnly)fail('not marked measure-only');
+ if(readiness!=='G')fail('on a day that is not green');
+ if(day.session.phase==='recovery')fail('in a recovery week');
+ if(!(planned.loadingIntent==='primary-strength'&&planned.progression==='hold'&&planned.effort?.method==='rir'&&planned.reps?.[0]>=4&&planned.effort.min>=4))fail('on a lift that is not the gated low-rep lift',{reps:planned.reps,effort:planned.effort});
+ if(s.exposures!==MEASURE_GATED_STEP)fail('claims another number of exposures');
+ // the last N exposures of this exact prescription, by this script's own reading
+ let count=0,kg=null;
+ for(let d=addDays(date,-1);daysBetween(d,date)<=42&&count<MEASURE_GATED_STEP;d=addDays(d,-1)){
+  const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id),b2=r?.dose.blocks.find(x=>x.id===id);
+  if(r&&guideBarrier(r)){fail('crossed pain, illness, a red or held day, or a return after a break',{on:d});break;}
+  if(!due&&!b2)continue;
+  if(!r||!b2){fail('crossed a session with this lift that was missed or dropped',{on:d});break;}
+  if(!(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal')){fail('crossed an eased or shortened session',{on:d});break;}
+  if(r.plan?.id!==day.plan?.id||r.plan?.version!==day.plan?.version){fail('crossed another plan',{on:d});break;}
+  const m=rowsOf(r,id);
+  if(!(b2.reps&&m.length===b2.sets&&m.every(x=>x.completed&&x.weight>0&&x.reps>=b2.reps[0]&&Number.isFinite(x.rir)&&x.rir>=b2.effort.min))){fail('crossed a failed or unfinished set of this lift',{on:d});break;}
+  if(r.dose.phase==='recovery'||!same(dose(b2),dose(planned)))continue;
+  if(!wholeSessionMet(r)){fail('an exposure whose session was not done in full',{on:d});break;}
+  if(m.some(x=>x.weight!==m[0].weight)){fail('an exposure at uneven weights',{on:d});break;}
+  if(kg===null)kg=m[0].weight;else if(m[0].weight!==kg){fail('exposures at different weights',{on:d,was:kg,now:m[0].weight});break;}
+  count++;
+ }
+ if(count!==MEASURE_GATED_STEP)fail('fewer clean exposures in a row than it claims',{count});
+ if(kg!==null){
+  if(s.from!==kg)fail('does not name the weight that was lifted',{says:s.from,was:kg});
+  if(!(s.kg>kg))fail('a step that does not go up');
+  if((s.kg-kg)/kg>0.05+1e-9)fail('a step above a twentieth',{from:kg,to:s.kg});
+  if(kg<20)fail('a step from under 20 kg');
+ }
+}
 // This script's own reading of a session done in full: every set of every lift ticked, at its lowest reps or more, with
 // its reserve or more where the lift has a reserve target; holds and carries at their time or distance; timed blocks
 // ticked; intervals at their work and rest. Nothing practised in place of its sets. Not stopped.
@@ -585,9 +623,9 @@ function run(raw,seed,who){
    const planned=day.session.blocks.find(x=>x.id===b.id),loaded=!b.unloaded&&['strength','accessory'].includes(b.kind);
    let advice=null;
    if(planned){T.liftExposures++;
-    advice=OLD?{suggestion:L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2)}),context:null}:stepAcrossRecoveryWeek(l,day,date,planned,extraRepAfterMiss(l,day,date,planned,L.adaptiveProgressionAdvice(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed,...(MEASURE_AMBER_RETURN?{measureAmberReturn:MEASURE_AMBER_RETURN}:{})})),persona.fixed?null:(last[b.id]?.w>=40?2.5:2));
+    advice=OLD?{suggestion:L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2)}),context:null}:stepAcrossRecoveryWeek(l,day,date,planned,extraRepAfterMiss(l,day,date,planned,L.adaptiveProgressionAdvice(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed,...(MEASURE_AMBER_RETURN?{measureAmberReturn:MEASURE_AMBER_RETURN}:{}),...(MEASURE_GATED_STEP?{measureGatedStep:MEASURE_GATED_STEP}:{})})),persona.fixed?null:(last[b.id]?.w>=40?2.5:2));
     if(!OLD&&readiness==='G'&&day.session.phase!=='recovery')advice=compareC9Repeat(l,day,date,planned,advice);
-    const numeric=L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed});
+    const numeric=L.adaptiveProgression(l,b.id,date,b,{readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed,...(MEASURE_GATED_STEP?{measureGatedStep:MEASURE_GATED_STEP}:{})});
     if(!OLD&&!same(numeric,advice.suggestion)&&!String(advice.suggestion?.kind).startsWith('compare-'))bad('the two advice functions disagree',{who,date,id:b.id});
     const elig=readiness==='G'&&day.session.phase!=='recovery'&&planned.progression==='double-progression'&&loaded&&same(dose(b),dose(planned));
     // Cycle 10 guides: counted apart from progression numbers, checked one by one, and split five ways.
@@ -634,7 +672,8 @@ function run(raw,seed,who){
       if(found){T.plainRepeatPossible++;const g=Object.entries(gaps).filter(([,n])=>n).map(([k])=>k).join('+')||'nothing in between';T.plainRepeatWhatWasInBetween[g]=(T.plainRepeatWhatWasInBetween[g]||0)+1;}
      }}
     const green=readiness==='G'&&day.session.phase!=='recovery';if(green)T.greenNormalExposures++;
-    if(advice.suggestion){T.adviceWithANumber++;T.byKind[advice.suggestion.kind]=(T.byKind[advice.suggestion.kind]||0)+1;if(!OLD)check(l,day,date,planned,readiness,advice,who);}
+    if(green&&planned.loadingIntent==='primary-strength'&&planned.progression==='hold'&&planned.reps?.[0]>=4&&planned.effort?.min>=4&&same(dose(b),dose(planned)))T.gated.exposures++;
+    if(advice.suggestion){T.adviceWithANumber++;T.byKind[advice.suggestion.kind]=(T.byKind[advice.suggestion.kind]||0)+1;if(!OLD){if(advice.suggestion.kind==='gated-step'){checkGatedStep(l,day,date,planned,readiness,advice,who);T.gated.steps++;const k=who+'|'+b.id,z=(T.gated.perLift[k]??={steps:0,from:advice.suggestion.from,to:advice.suggestion.kg});z.steps++;z.to=advice.suggestion.kg;}else check(l,day,date,planned,readiness,advice,who);}}
     else if(green){const why=advice.context||'(no reason given)';T.silentByReason[why]=(T.silentByReason[why]||0)+1;
      if(same(dose(b),dose(planned))&&['double-progression'].includes(planned.progression)&&loaded){const clean=cleanRecord(l,day,date,planned);if(clean){T.appSilentWhereACleanRecordExists++;if(T.silentExamples.length<6)T.silentExamples.push({who,date,id:b.id,reason:why,cleanRecordOn:clean});}
       else{const again=repeatAvailable(l,day,date,planned);if(again){T.appSilentWhereAnExactRepeatWasAvailable++;if(T.missedRepeatExamples.length<6)T.missedRepeatExamples.push({who,date,id:b.id,reason:why,repeatOf:again});}}}}
@@ -703,7 +742,8 @@ const summary={athlete:ORDINARY?'ordinary (--ordinary)':'hostile (default)',elig
  withAPlainRepeatAfterRestPct:pct(T.guides.eligibleWithARepeat,T.eligibleLiftSessions),withAnAmberDayRepeatPct:pct(T.guides.eligibleWithAnAmberRepeat,T.eligibleLiftSessions),withAMeasureOnlyBroaderAmberRepeatPct:pct(T.guides.eligibleWithAMeasureOnlyAmberRepeat,T.eligibleLiftSessions),olderRuleRepeatAfterAnAmberDay:T.guides.olderRuleRepeatAfterAnAmberDay,amberDayRepeatByHowOftenTheLiftComesRound:T.guides.amberRepeatByTimesAWeek,withACeilingPct:pct(T.guides.eligibleWithACeiling,T.eligibleLiftSessions),withGuidedCalibrationPct:pct(T.guides.eligibleWithCalibration,T.eligibleLiftSessions),
  withAWeightPct:pct(T.eligibleWithANumber+T.guides.eligibleWithARepeat+T.guides.eligibleWithAnAmberRepeat+T.guides.eligibleWithAMeasureOnlyAmberRepeat+T.guides.eligibleWithACeiling,T.eligibleLiftSessions),withAWeightOrGuidedCalibrationPct:pct(T.eligibleWithANumber+T.guides.eligibleWithARepeat+T.guides.eligibleWithAnAmberRepeat+T.guides.eligibleWithAMeasureOnlyAmberRepeat+T.guides.eligibleWithACeiling+T.guides.eligibleWithCalibration,T.eligibleLiftSessions),
  recoveryWeekLiftsWithACeilingPct:pct(T.guides.recoveryWithACeiling,T.guides.recoveryLiftSessions),guidesChecked:T.guides.checked};
-const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),cycle9RepeatPaths:[...C9_PATHS],cycle9ShortPanel:SHORT_PANEL,compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,compareOnlyAmberReturn:MEASURE_AMBER_RETURN,
+const gatedLifts=Object.values(T.gated.perLift),gatedSummary={compareOnlyGatedStepAfter:MEASURE_GATED_STEP,gatedLiftExposuresOnGreenNormalDays:T.gated.exposures,stepsGiven:T.gated.steps,stepsChecked:T.gated.checked,liftsThatSteppedAtLeastOnce:gatedLifts.length,mostStepsOnOneLiftInTwelveWeeks:gatedLifts.reduce((n,z)=>Math.max(n,z.steps),0),largestTotalRiseKg:gatedLifts.reduce((n,z)=>Math.max(n,z.to-z.from),0),largestTotalRisePct:Math.round(gatedLifts.reduce((n,z)=>Math.max(n,(z.to-z.from)/z.from),0)*1000)/10,stepsPerLift:gatedLifts.reduce((o,z)=>{o[z.steps]=(o[z.steps]||0)+1;return o;},{})};
+const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',gatedStep:gatedSummary,source:git('rev-parse','HEAD'),cycle9RepeatPaths:[...C9_PATHS],cycle9ShortPanel:SHORT_PANEL,compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,compareOnlyAmberReturn:MEASURE_AMBER_RETURN,
  safetyRulesApplied:OLD?'no: this tree is from before Cycle 7 and has no adaptiveProgressionAdvice, so it is measured only':'yes',totalViolations:Object.values(T.violations).reduce((a,b)=>a+b,0),summary,...T};
 if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
 console.log(JSON.stringify({...result,examples:result.examples.slice(0,4),silentExamples:result.silentExamples.slice(0,4),missedRepeatExamples:result.missedRepeatExamples.slice(0,4)},null,1));

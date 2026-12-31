@@ -93,8 +93,10 @@ it('gives a fighter whose week was at its set limit six explosive reps in every 
  // `rest` is a fingerprint of everything except the explosive blocks, taken from the build BEFORE the allowance
  // (commit b931cff): every visit, exercise, set count and minute count in all 12 weeks.
  const cases=[
-  [{...base,minutes:90},[28,28,28,10,28,28,28,10,28,28,28,10],186246825],
-  [{...base,minutes:90,priority:'strength'},[28,28,28,10,28,28,28,10,28,28,28,10],805308637],
+  // Candidate B: these two athletes have some experience. Without confirmed barbell technique their programme is the
+  // fingerprinted one, unchanged. With it, one lift a week changes its reps, reserve and rest (the candidate's own test).
+  [{...base,minutes:90,equipment:full.filter(x=>x!=='barbell-technique-ready')},[28,28,28,10,28,28,28,10,28,28,28,10],186246825],
+  [{...base,minutes:90,priority:'strength',equipment:full.filter(x=>x!=='barbell-technique-ready')},[28,28,28,10,28,28,28,10,28,28,28,10],805308637],
   [{...base,minutes:45,days:['mon','tue','thu','sat']},[20,20,20,10,20,20,20,10,20,20,20,10],4146635869]];
  for(const [raw,setsBefore,rest] of cases){
   const plan=createAdaptivePrescription(raw);

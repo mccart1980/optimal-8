@@ -893,8 +893,17 @@ function fighterSparePullup(plans,slots,p,phase,gear,cap){
 // minutes' rest, and only if it all fits in the visit.
 // With hard combat in the week nothing changes, and Rule B stands exactly as it was: a 90-minute hard visit that
 // passes heavySportWindow. (A 60-minute visit for a fighter was tried here and failed the Rule B check. It is not in.)
+// CANDIDATE B (Cycle 10, measured, not approved). The same single exposure for an athlete with SOME experience, behind
+// a gate: barbell technique confirmed in the athlete's setup, AND only from the strength-build phase, so the lift has
+// been trained in the plan's own first phase before it is ever done at low reps. It is more conservative than the
+// experienced athlete's: four to six reps, never three; at least four reps in reserve, not three; the same three
+// minutes' rest and the same full preparation; the weight never goes up by itself. For this athlete the strength goal
+// is included, because nothing else in the builder gives a some-experience athlete a low-rep lift.
+// Rule B is not touched: with hard combat in the week it is still only a 90-minute hard visit inside heavySportWindow.
+export const GATED_HEAVY={reps:[4,6],reserve:{method:'rir',min:4,max:5}};
 function fighterStrictForce(plans,slots,p,phase,gear){
- if(phase.reduce||p.olderCaution||p.experience!=='experienced'||!['balanced','power'].includes(p.priority)||!gear.includes('barbell-technique-ready')||plans.some(r=>r.blocks.some(b=>b.loadingIntent==='primary-strength')))return plans;
+ const gated=p.experience==='some';
+ if(phase.reduce||p.olderCaution||!['experienced','some'].includes(p.experience)||gated&&phase.stage<1||!['balanced','power',...(gated?['strength']:[])].includes(p.priority)||!gear.includes('barbell-technique-ready')||plans.some(r=>r.blocks.some(b=>b.loadingIntent==='primary-strength')))return plans;
  const noHardCombat=!Object.values(p.combat).includes('hard'),explosiveIn=i=>plans[i].blocks.some(b=>b.kind==='power'&&!b.techniqueOnly);
  // With no hard combat a visit that has explosive work may also carry the heavy lift (jumps or throws first, then the
  // heavy lift, is ordinary practice), but a visit without explosive work is tried first so the two are spread.
@@ -904,11 +913,11 @@ function fighterStrictForce(plans,slots,p,phase,gear){
   if(slot.stress!=='hard'||!allowed||!noHardCombat&&explosiveIn(i))continue;
   const plan=plans[i],eligible=slot.kind==='full-body-a'?['back-squat','bench']:slot.kind==='full-body-b'?['trap-deadlift']:[];
   for(const old of plan.blocks.filter(b=>eligible.includes(b.id)&&b.kind==='strength'&&!b.unloaded&&b.sets>=2&&b.sets<=3)){
-   const ex=byId.get(old.id),prep=rampPrep(ex,true,false,false,true),rest=180,reps=[3,5];
+   const ex=byId.get(old.id),prep=rampPrep(ex,true,false,false,true),rest=180,reps=gated?GATED_HEAVY.reps:[3,5];
    const minutes=Math.ceil((old.setupSeconds+prep.reduce((n,r)=>n+r.seconds,0)+old.sets*reps[1]*4+(old.sets-1)*rest)/60);
    const used=plan.warm+plan.cool+plan.buffer+plan.blocks.reduce((n,b)=>n+b.minutes,0);
    if(used-old.minutes+minutes>slot.minutes)continue;
-   const replacement={...old,reps,effort:{method:'rir',min:3,max:4},restSeconds:rest,rampPrep:prep,minutes,loadingIntent:'primary-strength',progression:'hold',cue:old.cue+' Use a familiar manageable load with at least three repetitions in reserve. Never test a maximum or increase automatically; stop if control or readiness changes.'};
+   const replacement={...old,reps,effort:gated?{...GATED_HEAVY.reserve}:{method:'rir',min:3,max:4},restSeconds:rest,rampPrep:prep,minutes,loadingIntent:'primary-strength',progression:'hold',cue:old.cue+(gated?' Use a familiar manageable load with at least four repetitions in reserve. Never test a maximum or increase automatically; stop if control or readiness changes.':' Use a familiar manageable load with at least three repetitions in reserve. Never test a maximum or increase automatically; stop if control or readiness changes.')};
    return plans.map((r,j)=>j!==i?r:{...r,blocks:r.blocks.map(b=>b===old?replacement:b),warnings:[...r.warnings,'One reserve-based primary strength exposure fits the same sets, full preparation and rest, within the existing strict clear combat window. It is not permitted nearer hard sparring.']});
   }
  }
