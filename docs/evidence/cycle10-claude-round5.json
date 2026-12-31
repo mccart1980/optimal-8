@@ -1075,5 +1075,19 @@
   "conflicts": 0,
   "browserJourneysOnTheMergedBuild": "26 of 26",
   "ownerRecordAndFixedProgrammeInTheMergedBuild": "unchanged (private check, no figures leave it)"
+ },
+ "measureOnly_theOtherTwoGuidesDoNotReadUnrelatedDays": {
+  "what": "The plain repeat after rest and the recovery-week ceiling read only the days with the lift (and pain, illness, red and held days on every day). Counted over two seed sets: how many had an unrelated session missed, eased, cut short or left open in between. Nothing was changed.",
+  "twoSeedSets": {
+   "recovery-load": {
+    "given": 71119,
+    "withAnUnrelatedSessionMissedEasedOrUnfinishedInBetween": 21865
+   },
+   "return-repeat": {
+    "given": 23311,
+    "withAnUnrelatedSessionMissedEasedOrUnfinishedInBetween": 10599
+   }
+  },
+  "reading": "Reading those days for the plain repeat would withhold about 45% of them, about three points of weight advice. It was accepted at 67c6c3c as a repeat after rest, and a missed session is its subject, so it has been left as it is."
  }
 }
