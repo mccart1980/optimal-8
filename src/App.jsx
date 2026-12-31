@@ -2080,13 +2080,42 @@ function PairCard(props) {
   const left = card.subs.map((sc) => setsLeft(sc, rx, log, "m" + macro + "w" + week + "-" + day));
   let turn = -1;
   left.forEach((x, i) => { if (x && x.d < x.n && (turn < 0 || x.d < left[turn].d)) turn = i; });
+  /* One exercise in front of the athlete at a time. The one whose turn it is is open; the other is a single line, its name
+     and how many sets are done, and a tap opens it with its steps, Show me and sets. A folded half stays mounted, so a
+     typed weight, a running timer and every logged set are where they were. When the turn moves on, a half opened by
+     hand folds again and the new one is brought to the top. A half with no sets of its own to count is never folded. */
+  const [peek, setPeek] = useState(null);
+  const was = useRef(turn), parts = useRef([]);
+  useEffect(() => { if (was.current === turn) return; was.current = turn; setPeek(null);
+    const el = parts.current[turn]; if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "start", behavior: "smooth" }); }, [turn]);
+  const counted = left.filter(Boolean).length > 1;
+  const folded = (i) => counted && !!left[i] && i !== turn && peek !== i;
+  const tally = (x) => (x.d >= x.n ? "All " + x.n + " sets done" : x.d + " of " + x.n + " sets done");
   return (
     <div data-gym-card={card.key} data-pair="1">
       <CardHead name={card.n} pres={card.pres} />
-      {card.subs.map((sc, i) => (
-        <div key={sc.key} data-pair-part={i} style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid " + C.line }}>
-          <GymCardOne {...props} card={sc} zone={null} onPainStop={null} slot={i === turn ? slot : null} sub />
-        </div>))}
+      {card.subs.map((sc, i) => { const shut = folded(i), byHand = counted && !!left[i] && i !== turn && peek === i, id = "pair-" + card.key + "-" + i;
+        return (
+          <div key={sc.key} ref={(el) => { parts.current[i] = el; }} data-pair-part={i} data-pair-folded={shut ? "1" : undefined} style={{ marginTop: shut ? 12 : 22, paddingTop: shut ? 12 : 18, borderTop: "1px solid " + C.line }}>
+            {shut ? (
+              <button type="button" data-testid="pair-open" aria-expanded="false" aria-controls={id} onClick={() => { setPeek(i); buzz(10); }}
+                style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 60, padding: "10px 14px", textAlign: "left", background: C.raise, border: "1px solid " + C.line, borderRadius: RAD.m, cursor: "pointer", boxSizing: "border-box", color: C.chalk }}>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={Object.assign({}, dsp, { display: "block", fontSize: T3 + 2, fontWeight: 800, color: C.chalk, lineHeight: 1.25, overflowWrap: "anywhere" })}>{cleanName(sc.n)}</span>
+                  <span data-testid="pair-tally" style={Object.assign({}, bdy, { display: "block", fontSize: T3, color: left[i].d >= left[i].n ? C.moss : C.ash, marginTop: 2 })}>{tally(left[i])}</span>
+                </span>
+                {left[i].d >= left[i].n ? <CheckDot ok size={24} /> : null}
+                <span aria-hidden="true" style={{ display: "flex", color: C.accent, flexShrink: 0 }}><Icon n="down" size={20} w={2.2} /></span>
+              </button>) : null}
+            {byHand ? (
+              <button type="button" data-testid="pair-close" aria-expanded="true" aria-controls={id} onClick={() => setPeek(null)}
+                style={Object.assign({}, bdy, { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, width: "100%", minHeight: 44, padding: "0 2px", background: "none", border: "none", cursor: "pointer", fontSize: T3, fontWeight: 700, color: C.accent })}>
+                Fold this exercise<span aria-hidden="true" style={{ display: "flex" }}><Icon n="up" size={18} w={2.2} /></span>
+              </button>) : null}
+            <div id={id} hidden={shut || undefined}>
+              <GymCardOne {...props} card={sc} zone={null} onPainStop={null} slot={i === turn ? slot : null} sub />
+            </div>
+          </div>); })}
     </div>);
 }
 /* the sets a card has in it, a line an exercise: "Box jump · 3, 3" */

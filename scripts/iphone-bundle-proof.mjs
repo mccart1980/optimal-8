@@ -451,6 +451,34 @@ await journey('fixed Saturday split: the later interval has its own capture and 
  const log=p.record('o8s-log');for(const [k,v] of Object.entries(old))assert.deepEqual(log[k],v);assert.ok(log[dk+'-later-hr'].endMs>=started.startMs);assert.deepEqual(p.record(DIARY).records,[rec]);facts.result='Morning record unchanged; separate later window; no invented heart rate';
  await p.shot('split-saturday-no-signal');
 });
+await journey('a paired card shows one exercise at a time: the big button takes them in turn, the rest runs, a tap opens the other, and nothing logged is lost',async({phone,facts})=>{
+ const p=phone({disk:oldRecord({booked:false})});let page=await p.open();await pastAge(page);const before=p.record('o8s-log');await openFixed(page);
+ await page.getByLabel('SESSION LIST').click();const names=(await page.getByTestId('session-list').locator('button').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());await page.getByLabel('CLOSE').click();
+ const pair=names.find(n=>/ \+ /.test(n));assert.ok(pair,'no paired card in today\'s session: '+names.join(', '));facts.pair=pair;
+ const card=await fixedCard(page,pair.replace(/ \d+$/,''));const part=i=>card.locator('[data-pair-part="'+i+'"]'),body=i=>part(i).locator('[id^="pair-"]'),shut=async i=>(await part(i).getAttribute('data-pair-folded'))==='1';
+ const sets=()=>Object.entries(p.record('o8s-log')).filter(([k,v])=>!(k in before)&&v&&Array.isArray(v.sets)).map(([k,v])=>k.split('-').pop()+':'+v.sets.filter(s=>s&&s.ok).length).sort();
+ const ready=async i=>{const w=body(i).getByLabel(/WORKING WEIGHT|ADDED WEIGHT/).first();if(await w.count()&&await w.isVisible()&&!(await w.inputValue()))await w.fill('20');};
+ // the first exercise is open; the second is one line with its name and its tally, and its sets are out of sight
+ assert.deepEqual([await shut(0),await shut(1)],[false,true]);assert.equal(await body(1).isVisible(),false);
+ const row=part(1).getByTestId('pair-open');facts.folded=(await row.innerText()).replace(/\s+/g,' ');assert.match(facts.folded,/0 of \d sets done$/);
+ const tall=await card.evaluate(e=>e.scrollHeight);
+ // a tap opens it with the way to see the move, and it folds again; opening it lost nothing
+ await row.click();assert.equal(await body(1).isVisible(),true);assert.ok(await body(1).getByRole('button',{name:/SHOW ME/}).count()>0,'the folded exercise has no way to see the move');
+ await part(1).getByTestId('pair-close').click();assert.equal(await shut(1),true);
+ // the one big button takes them in turn
+ await ready(0);await page.getByTestId('log-set').click();await part(1).locator(':scope:not([data-pair-folded])').waitFor();
+ assert.deepEqual([await shut(0),await shut(1)],[true,false]);assert.match(await part(0).getByTestId('pair-tally').innerText(),/^1 of \d sets done$/);
+ await ready(1);await page.getByTestId('log-set').click();await part(0).locator(':scope:not([data-pair-folded])').waitFor();
+ assert.deepEqual([await shut(0),await shut(1)],[false,true]);assert.match(await part(1).getByTestId('pair-tally').innerText(),/^1 of \d sets done$/);
+ // the rest after the pair is running, on the screen
+ await page.getByTestId('timer-count').first().waitFor({timeout:5000});facts.rest=await page.getByTestId('timer-count').first().innerText();
+ facts.logged=sets();assert.equal(facts.logged.length,2);assert.ok(facts.logged.every(x=>x.endsWith(':1')),'each exercise should hold one logged set: '+facts.logged);
+ await p.shot('pair-card');facts.height={folded:tall,note:'one exercise open, the other one line'};
+ // closed and opened again: the sets are still there and it is still the first exercise's turn
+ page=await p.reopen();await page.waitForTimeout(600);if(!(await page.getByTestId('now-card').count()))await openFixed(page);const again=await fixedCard(page,pair.replace(/ \d+$/,''));
+ assert.equal(await again.locator('[data-pair-part="0"]').getAttribute('data-pair-folded'),null);assert.equal(await again.locator('[data-pair-part="1"]').getAttribute('data-pair-folded'),'1');
+ assert.deepEqual(sets(),facts.logged);for(const k of Object.keys(before))assert.deepEqual(p.record('o8s-log')[k],before[k],'old set '+k+' changed');
+});
 for(const [size,textSize] of [[{width:320,height:568},'xl'],[{width:430,height:932},'n']])await journey('the fixed programme fits the screen: '+size.width+' wide, text '+({xl:'largest'}[textSize]||'normal'),async({phone,facts})=>{
  const disk=oldRecord({booked:false}),st=JSON.parse(disk['o8s-settings']);st.textSize=textSize;st.ageGiven=30;disk['o8s-settings']=JSON.stringify(st);
  const p=phone({...size,disk});let page=await p.open();await pastAge(page);const faults=[];
