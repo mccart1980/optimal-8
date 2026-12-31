@@ -1,11 +1,11 @@
-name: Exact f603a85 product isolation on macos-26 (unsigned)
+name: Exact e101ae0 product isolation on macos-26 (unsigned)
 on:
   push:
     branches: [fighter-isolation-proof-f603a85]
 permissions:
   contents: read
 env:
-  PRODUCT_SHA: f603a85622975dba284f81e0e1e71ee1052a9a96
+  PRODUCT_SHA: e101ae047a403c5fbdef60f2b3b84e83a0313f98
 jobs:
   separate-native-apps:
     runs-on: macos-26
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: f603a85622975dba284f81e0e1e71ee1052a9a96
+          ref: e101ae047a403c5fbdef60f2b3b84e83a0313f98
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
