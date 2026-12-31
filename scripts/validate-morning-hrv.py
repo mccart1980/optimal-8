@@ -32,16 +32,17 @@ def verify(doc,reference=None):
     if abs(calc["observed_ms"]-elapsed)>3000:
         raise ValueError("Missing beat coverage")
     error={"rmssd_ms":abs(calc["rmssd_ms"]-reported[0]),"mean_hr_bpm":abs(calc["mean_hr_bpm"]-reported[1]),"observed_ms":abs(calc["observed_ms"]-reported[2])}
-    out={"independent":calc,"absolute_error":error,"calculation_pass":error["rmssd_ms"]<=.1 and error["mean_hr_bpm"]<=.1 and error["observed_ms"]<=.1,"physical_reference":"not supplied; arithmetic agreement is not hardware validation"}
+    out={"independent":calc,"absolute_error":error,"coverage":{"observed_fraction":calc["observed_ms"]/elapsed,"signed_observed_minus_elapsed_ms":calc["observed_ms"]-elapsed,"complete_beat_reception_proven":False,"limitation":"BLE callbacks are locally numbered. Small upstream losses and legitimate boundary/batching effects may both pass coverage."},"calculation_pass":error["rmssd_ms"]<=.1 and error["mean_hr_bpm"]<=.1 and error["observed_ms"]<=.1,"physical_reference":"not supplied; arithmetic agreement is not hardware validation"}
     if reference is not None:
         # Match only independently recorded same beat series, no alignment guessed.
         if len(reference)!=count:
-            raise ValueError("Reference must be exact matched window; unequal counts cannot pass")
+            out["reference"]={"reference_intervals":len(reference),"fighter_intervals":count,"minimum_unmatched_intervals":abs(len(reference)-count),"proposed_agreement_pass":False,"limitation":"Unequal exact-window counts cannot pass. No internal alignment or gaps guessed."}
+            return out
         ref=independent(reference)
         matches=sum(abs(a-b)<=2 for a,b in zip(rr,reference))
         delta=abs(calc["rmssd_ms"]-ref["rmssd_ms"])
         hr=abs(calc["mean_hr_bpm"]-ref["mean_hr_bpm"])
-        out["reference"]={"metrics":ref,"within_2ms_fraction":matches/count,"rmssd_error_ms":delta,"hr_error_bpm":hr,"proposed_agreement_pass":out["calculation_pass"] and matches/count>=.95 and delta<=max(2,.05*ref["rmssd_ms"]) and hr<=1,"limitation":"Same window must be independently established; this is a proposed engineering agreement check, not clinical validation."}
+        out["reference"]={"metrics":ref,"within_2ms_fraction":matches/count,"positionally_unmatched_intervals":count-matches,"rmssd_error_ms":delta,"hr_error_bpm":hr,"proposed_agreement_pass":out["calculation_pass"] and matches==count and delta<=max(2,.05*ref["rmssd_ms"]) and hr<=1,"limitation":"Same ordered window must be independently established. All paired intervals must agree within 2 ms for this conservative dual-receiver check; identical values alone cannot prove beat identity or physiological accuracy."}
     return out
 
 def main():
