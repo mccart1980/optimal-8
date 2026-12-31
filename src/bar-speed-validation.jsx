@@ -42,7 +42,7 @@ export function BarSpeedValidation({bridge:given,storage=globalThis.window?.stor
    {Array.isArray(s?.filteredCandidates)?<div style={{...bdy,color:C.accent}}>Experimental count: {s.filteredCandidates.length} · not confirmed</div>:null}
    {s?.reps?.length?<div style={{...bdy,color:C.chalk}}>{s.reps.map((r,i)=>`${i+1}: ${r.meanMps.toFixed(2)} m/s`).join(' · ')}</div>:null}
    {mean!==null?<div style={{...dsp,color:C.accent,fontSize:20}}>First two: {mean.toFixed(2)} m/s · estimate</div>:null}
-   {s?<Note>{s.lost?'Signal interrupted. No usable mean.':active?'Set in progress or interrupted.':mean===null?'Rep count or quality did not pass.':'Count check passed; speed accuracy not yet verified.'} {rawIds.has(key(s.id))?'Raw file ready.':'Waiting for raw file.'}</Note>:null}
+   {s?<Note>{s.motionEvidence?.sourceComplete===false?'Motion data incomplete. No usable mean.':s.lost?(s.motionEvidence?.sourceComplete===true?'Motion captured; legacy tracking lost its reference. No usable mean.':'Signal interrupted. No usable mean.'):active?'Set in progress or interrupted.':mean===null?'Rep count or quality did not pass.':'Count check passed; speed accuracy not yet verified.'} {rawIds.has(key(s.id))?'Raw file ready.':'Waiting for raw file.'}</Note>:null}
   </div>})}
   {own&&c.active?<Btn s={full} dis={busy} on={stop}>FINISH TEST</Btn>:null}
   {own&&files?.sessionId===c.sessionId&&files?.sets?.length?<><Btn fill s={full} dis={busy} on={share}>EXPORT TEST FILE · {files.sets.length}</Btn><Btn small s={full} dis={busy} on={copy}>COPY TEST DATA</Btn></>:null}

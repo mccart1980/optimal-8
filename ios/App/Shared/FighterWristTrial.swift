@@ -102,15 +102,32 @@ final class FighterRepCounter {
     private(set) var lost = 0
     private var lastFeed: (t: Double, a: Double, rot: Double, g: MotionTilt)?
     private var nextT = 0.0
+    // The old anchor detector and the independent full-stream filter have
+    // different prerequisites. Track source integrity without changing lost.
+    private var firstSourceT: Double?
+    private(set) var sourceGapCount = 0
+    private(set) var invalidSourceCount = 0
+    private(set) var anchorLossCount = 0
+    func noteInvalidSourceSample() { invalidSourceCount = min(1000, invalidSourceCount + 1) }
+    var continuousSourceComplete: Bool {
+        guard let first = firstSourceT, let last = lastFeed?.t,
+              sourceGapCount == 0, invalidSourceCount == 0,
+              last > first, last-first <= 600, a.count >= 17, a.count <= 60_000 else { return false }
+        let expected = Int(round((last-first)*Self.rate))+1
+        return abs(a.count-expected)<=1 && a.count==rot.count && a.count==g.count
+    }
 
     init(lift: FighterLift) { self.lift = lift }
     var seconds: Double { Double(a.count) * dt }
 
     /// Readings arrive with their own clock. Put them on an even grid so a late one does not bend the sum.
     func feed(t: Double, acceleration: Double, rotation: Double, gravity: MotionTilt) {
-        guard t.isFinite, acceleration.isFinite, rotation.isFinite, gravity.finite else { return }
-        guard let old = lastFeed else { lastFeed = (t, acceleration, rotation, gravity); nextT = t; push(acceleration, rotation, gravity); nextT += dt; return }
-        guard t > old.t else { return }
+        guard t.isFinite, acceleration.isFinite, rotation.isFinite, gravity.finite else { noteInvalidSourceSample(); return }
+        let gravityNorm = sqrt(gravity.x*gravity.x+gravity.y*gravity.y+gravity.z*gravity.z)
+        if abs(acceleration)>200 || rotation<0 || rotation>100 || !(0.9...1.1).contains(gravityNorm) { noteInvalidSourceSample() }
+        guard let old = lastFeed else { firstSourceT=t; lastFeed = (t, acceleration, rotation, gravity); nextT = t; push(acceleration, rotation, gravity); nextT += dt; return }
+        guard t > old.t else { noteInvalidSourceSample(); return }
+        if t-old.t > 0.04 { sourceGapCount = min(1000, sourceGapCount+1) }
         if t - old.t > 0.25 {
             // A real hole in the readings. Nothing is guessed across it.
             lost += 1
@@ -163,7 +180,7 @@ final class FighterRepCounter {
             ready = true; anchor = i; v = 0; unsure = 0.05
             if top { climbed = 0; topSpeed = 0 }
         } else if ready, Double(i - anchor) * dt > 16 {
-            lost += 1; ready = false; anchor = i; v = 0; runs = []
+            lost += 1; anchorLossCount = min(1000, anchorLossCount+1); ready = false; anchor = i; v = 0; runs = []
         } else if !ready { v = 0 }
     }
 
@@ -291,7 +308,7 @@ struct FighterBarSet: Codable, Equatable {
     static let maxReps = 40
     var valid: Bool {
         startedAt.isFinite && endedAt.isFinite && endedAt > startedAt && endedAt - startedAt <= 600_000 && reps.count <= Self.maxReps && reps.allSatisfy(\.valid) && lost >= 0 && lost < 1000 &&
-        (motionEvidence?.valid ?? true) && (filteredCandidates.map{link==nil && $0.count<=Self.maxReps && $0.allSatisfy(\.valid)} ?? true) &&
+        (motionEvidence?.valid ?? true) && (filteredCandidates.map{link==nil && motionEvidence?.sourceComplete != false && $0.count<=Self.maxReps && $0.allSatisfy(\.valid)} ?? true) &&
         (link.map { $0.valid && $0.lift == lift && startedAt >= $0.requestedAt - 2_000 && startedAt <= $0.requestedAt + 120_000 } ?? true)
     }
     /// The programme's number for a set: the mean of its two fastest reps.
@@ -301,7 +318,7 @@ struct FighterBarSet: Codable, Equatable {
         return s.count > 1 ? (one + s[1]) / 2 : one
     }
     var firstTwo: Double? {
-        guard complete == true, edited != true, lost == 0, reps.count >= 2, reps.allSatisfy({$0.valid && $0.meanMps >= 0.25}),
+        guard complete == true, edited != true, lost == 0, motionEvidence?.sourceComplete != false, reps.count >= 2, reps.allSatisfy({$0.valid && $0.meanMps >= 0.25}),
               zip(reps,reps.dropFirst()).allSatisfy({ $0.0.endS < $0.1.endS }) else { return nil }
         return (reps[0].meanMps + reps[1].meanMps) / 2
     }
@@ -420,6 +437,17 @@ struct FighterMotionEvidence: Codable, Equatable {
     var sampleCount:Int
     var movingSamples:Int
     var peakAcceleration:Double
-    var valid:Bool{(0...60_000).contains(sampleCount) && (0...sampleCount).contains(movingSamples) && peakAcceleration.isFinite && peakAcceleration>=0 && peakAcceleration<=200}
-    var dictionary:[String:Any]{["sampleCount":sampleCount,"movingSamples":movingSamples,"peakAcceleration":peakAcceleration]}
+    // Optional to preserve older diagnostic packets. "Complete" is capture
+    // integrity only; it does not certify a rep, velocity, or bar position.
+    var sourceComplete:Bool? = nil
+    var sourceGapCount:Int? = nil
+    var anchorLossCount:Int? = nil
+    var valid:Bool{(0...60_000).contains(sampleCount) && (0...sampleCount).contains(movingSamples) && peakAcceleration.isFinite && peakAcceleration>=0 && peakAcceleration<=200 && [sourceGapCount,anchorLossCount].allSatisfy{$0.map{(0...1000).contains($0)} ?? true} && (sourceComplete != true || sourceGapCount == 0)}
+    var dictionary:[String:Any]{
+        var result:[String:Any]=["sampleCount":sampleCount,"movingSamples":movingSamples,"peakAcceleration":peakAcceleration]
+        if let sourceComplete {result["sourceComplete"]=sourceComplete}
+        if let sourceGapCount {result["sourceGapCount"]=sourceGapCount}
+        if let anchorLossCount {result["anchorLossCount"]=anchorLossCount}
+        return result
+    }
 }

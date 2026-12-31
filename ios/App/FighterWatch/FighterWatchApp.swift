@@ -22,6 +22,7 @@ final class FighterBarSpeed:ObservableObject {
     @Published private(set) var sensedSamples=0
     @Published private(set) var motionDetected=false
     private var lastSignalUpdate=0.0,lastProgressUpdate=0.0,movingSamples=0,peakAcceleration=0.0,validationOnly=false
+    private var captureStartUptime=0.0,firstCallbackUptime:Double?,lastCallbackUptime:Double?
     private let manager=CMMotionManager()
     private var counter:FighterRepCounter?
     private var id=UUID(),startedAt=0.0,lastRepAt=0.0,lostSeen=0
@@ -40,9 +41,10 @@ final class FighterBarSpeed:ObservableObject {
         self.link=link;self.progress=progress;self.deliver=deliver;if let link {lift=link.lift};counter=FighterRepCounter(lift:lift);id=UUID();startedAt=now;lastRepAt=now;lostSeen=0
         reps=[];finished=nil;ready=false;note="Get set. Stand still with the bar.";running=true
         validationOnly=validation;sensedSamples=0;motionDetected=false;movingSamples=0;peakAcceleration=0;lastSignalUpdate=0;lastProgressUpdate=0
+        captureStartUptime=ProcessInfo.processInfo.systemUptime;firstCallbackUptime=nil;lastCallbackUptime=nil
         manager.deviceMotionUpdateInterval=1/FighterRepCounter.rate
-        let take:CMDeviceMotionHandler={[weak self] data,_ in
-            MainActor.assumeIsolated {if let data {self?.take(data)}}
+        let take:CMDeviceMotionHandler={[weak self] data,error in
+            MainActor.assumeIsolated {if let data,error==nil {self?.take(data)} else {self?.counter?.noteInvalidSourceSample()}}
         }
         if CMMotionManager.availableAttitudeReferenceFrames().contains(.xArbitraryZVertical) {
             manager.startDeviceMotionUpdates(using:.xArbitraryZVertical,to:.main,withHandler:take)
@@ -52,7 +54,9 @@ final class FighterBarSpeed:ObservableObject {
         guard running,let counter else{return}
         let g=MotionVector(x:d.gravity.x,y:d.gravity.y,z:d.gravity.z),u=MotionVector(x:d.userAcceleration.x,y:d.userAcceleration.y,z:d.userAcceleration.z)
         let turn=MotionVector(x:d.rotationRate.x,y:d.rotationRate.y,z:d.rotationRate.z)
-        guard g.finite,u.finite,turn.finite,g.norm>0.5 else{return}
+        guard g.finite,u.finite,turn.finite,g.norm>0.5 else{counter.noteInvalidSourceSample();return}
+        let arrival=ProcessInfo.processInfo.systemUptime
+        if firstCallbackUptime==nil {firstCallbackUptime=arrival};lastCallbackUptime=arrival
         let vertical = -u.dot(g)/g.norm*9.80665
         counter.feed(t:d.timestamp,acceleration:vertical,rotation:turn.norm,gravity:MotionTilt(x:g.x/g.norm,y:g.y/g.norm,z:g.z/g.norm))
         if validationOnly {
@@ -60,14 +64,22 @@ final class FighterBarSpeed:ObservableObject {
             if now-lastSignalUpdate>=300 {sensedSamples=counter.a.count;motionDetected=movingSamples>5;lastSignalUpdate=now}
             if now-lastProgressUpdate>=1500 {lastProgressUpdate=now;progress?(makeSet(counter,complete:false))}
         }
-        if counter.ready != ready {ready=counter.ready;if ready,reps.isEmpty {note="Ready. Lift.";tap(.start)}}
-        if counter.lost>lostSeen {lostSeen=counter.lost;note="Lost the reading. Finish on feel.";tap(.retry)}
+        if counter.ready != ready {
+            // In the standalone validation, the initial READY stays latched
+            // while the full stream is recording, even if the old counter loses its anchor.
+            if !validationOnly || counter.ready {ready=counter.ready;if ready,reps.isEmpty {note="Ready. Lift.";tap(.start)}}
+        }
+        if counter.lost>lostSeen {
+            lostSeen=counter.lost
+            if validationOnly && counter.sourceGapCount==0 && counter.invalidSourceCount==0 {note="Motion recording continues."}
+            else {note="Lost the reading. Finish on feel.";tap(.retry)}
+        }
         if counter.reps != reps {
             let more=counter.reps.count>reps.count
             reps=counter.reps
             if more {
                 lastRepAt=now
-                if slowTap,let drop,drop>=lift.stopPercent {note="Diagnostic slowdown "+String(Int(drop.rounded()))+"%. Use your own judgement.";strongTap()} else {note="";tap(.click)}
+                if !validationOnly,slowTap,let drop,drop>=lift.stopPercent {note="Diagnostic slowdown "+String(Int(drop.rounded()))+"%. Use your own judgement.";strongTap()} else {note="";tap(.click)}
             }
             progress?(makeSet(counter,complete:false))
         }
@@ -83,15 +95,22 @@ final class FighterBarSpeed:ObservableObject {
         var set=FighterBarSet(id:id,lift:counter.lift,startedAt:startedAt,endedAt:max(startedAt+1,now),reps:Array(counter.reps.prefix(FighterBarSet.maxReps)),lost:counter.lost,link:link,complete:complete)
         if validationOnly {
             // Actual callback motion status is separate from accepted rep estimates.
-            set.motionEvidence=FighterMotionEvidence(sampleCount:counter.a.count,movingSamples:min(movingSamples,counter.a.count),peakAcceleration:min(200,peakAcceleration))
+            let sourceComplete:Bool? = complete ? completeSource(counter) : nil
+            set.motionEvidence=FighterMotionEvidence(sampleCount:counter.a.count,movingSamples:min(movingSamples,counter.a.count),peakAcceleration:min(200,peakAcceleration),sourceComplete:sourceComplete,sourceGapCount:counter.sourceGapCount,anchorLossCount:counter.anchorLossCount)
         }
         return set
+    }
+    private func completeSource(_ counter:FighterRepCounter)->Bool {
+        guard counter.continuousSourceComplete, let first=firstCallbackUptime, let last=lastCallbackUptime else{return false}
+        let end=ProcessInfo.processInfo.systemUptime
+        // Refuse a missing beginning/end, not only holes between samples.
+        return first>=captureStartUptime && first-captureStartUptime<=1 && end>=last && end-last<=1
     }
     func end(confirmed:Bool=true) {
         guard running,let counter else{return}
         manager.stopDeviceMotionUpdates();running=false;ready=false
         var set=makeSet(counter,complete:confirmed)
-        if validationOnly && confirmed && counter.lost==0 {set.filteredCandidates=FighterFilteredMotion.candidates(acceleration:counter.a,rotation:counter.rot,gravity:counter.g,lift:counter.lift)}
+        if validationOnly && link==nil && confirmed && set.motionEvidence?.sourceComplete==true {set.filteredCandidates=FighterFilteredMotion.candidates(acceleration:counter.a,rotation:counter.rot,gravity:counter.g,lift:counter.lift)}
         finished=set;note=confirmed ? (set.reps.isEmpty ? (validationOnly && movingSamples>5 ? "Motion captured; reps not confirmed.":"No reps counted."):"") : "Set was not explicitly ended. No diagnostic mean.";tap(.stop);deliver?(set,counter);self.counter=nil
     }
     /// The Watch counted something that wasn't a rep, such as putting the bar back.
@@ -321,7 +340,7 @@ struct FighterSetPicker:View{
                 if validation,let evidence=set.motionEvidence {Text("\(evidence.sampleCount) motion samples").font(.caption2)}
                 if validation,let candidates=set.filteredCandidates {Text("\(candidates.count) experimental reps").font(.caption2)}
                 if let first=set.firstTwo {Text(String(format:"%.2f m/s, first two detected · test",first)).font(.body)}
-                if let best=set.bestTwo {Text(String(format:"%.2f m/s, two fastest · test",best)).font(.footnote)}
+                if !validation,let best=set.bestTwo {Text(String(format:"%.2f m/s, two fastest · test",best)).font(.footnote)}
                 if !validation && !set.reps.isEmpty {Button("TAKE OFF LAST REP"){bar.removeLast()}}
             }
             if let link {

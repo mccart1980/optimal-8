@@ -22,6 +22,8 @@ struct BlindReplayOutput: Codable {
     let experimentalWithheld: Bool
     let legacy: [FighterRep]
     let experimental: [FighterExperimentalCandidate]
+    let continuousReplayWithheld: Bool
+    let continuousReplay: [FighterExperimentalCandidate]
 }
 func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
     func invalid(_ reason: String) -> NSError {
@@ -50,7 +52,8 @@ func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
         last = row[0]
     }
     let experimental = c.lost == 0 ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
-    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental)
+    let continuous = c.continuousSourceComplete ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
+    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental, continuousReplayWithheld: !c.continuousSourceComplete, continuousReplay: continuous)
 }
 if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--replay" {
     do {
@@ -226,6 +229,8 @@ let exactReplay = run(squat)
 check(replayed.inputSamples == blindSamples.count && replayed.legacy == exactReplay.reps, "blind replay agrees with native counter")
 check(replayed.experimental == FighterFilteredMotion.candidates(acceleration:exactReplay.a,rotation:exactReplay.rot,gravity:exactReplay.g,lift:.squat), "blind replay agrees with native full-set detector")
 let missing = try! blindReplay(.init(caseId: "synthetic-gap", lift:.squat, samples:blindSamples.enumerated().filter{!(1200..<1400).contains($0.offset)}.map(\.element)))
+check(missing.continuousReplayWithheld && missing.continuousReplay.isEmpty,"independent source replay rejects gaps")
+check(!replayed.continuousReplayWithheld && replayed.continuousReplay == replayed.experimental,"continuous replay agrees on complete synthetic motion")
 check(missing.timestampGaps == 1 && missing.reportedGaps > 0 && missing.experimentalWithheld && missing.experimental.isEmpty && !missing.timingScorable,"replay flags genuine gaps and withholds timing/experimental estimates")
 let uninterruptedSamples = (0..<2400).map { i -> [Double] in
     let t=500+Double(i)/100
@@ -239,3 +244,26 @@ do {
     fatalError("Non-increasing clock accepted")
 } catch {}
 print("Blind offline replay matches exact native detector, reports gaps, never takes ground-truth counts.")
+
+// Continuous source quality is separate from the legacy movement anchor.
+// The old counter may lose its stillness reference without any source gap.
+check(exactReplay.continuousSourceComplete && exactReplay.sourceGapCount==0,"known complete stream can be filtered")
+check(!broken.continuousSourceComplete && broken.sourceGapCount>0,"real gap blocks full-stream filter")
+let continuousCounter=FighterRepCounter(lift:.squat)
+for row in uninterruptedSamples {continuousCounter.feed(t:row[0],acceleration:row[1],rotation:row[2],gravity:.init(x:row[3],y:row[4],z:row[5]))}
+check(continuousCounter.anchorLossCount>0 && continuousCounter.sourceGapCount==0 && continuousCounter.continuousSourceComplete,"legacy anchor loss alone never marks complete stream missing")
+check(FighterFilteredMotion.candidates(acceleration:continuousCounter.a,rotation:continuousCounter.rot,gravity:continuousCounter.g,lift:.squat).isEmpty,"continuous turning negative control remains empty")
+let smallGap=FighterRepCounter(lift:.bench)
+for row in blindSamples.enumerated().filter({!(1200..<1205).contains($0.offset)}).map(\.element) {smallGap.feed(t:row[0],acceleration:row[1],rotation:row[2],gravity:.init(x:row[3],y:row[4],z:row[5]))}
+check(smallGap.sourceGapCount==1 && !smallGap.continuousSourceComplete,"small source gap exceeds full-stream tolerance")
+let malformed=run(squat);malformed.noteInvalidSourceSample();check(!malformed.continuousSourceComplete,"a rejected callback blocks full-stream result")
+var completeButAnchorLost=experimental;completeButAnchorLost.lost=2
+completeButAnchorLost.motionEvidence = .init(sampleCount:2000,movingSamples:1200,peakAcceleration:8,sourceComplete:true,sourceGapCount:0,anchorLossCount:2)
+check(completeButAnchorLost.valid && completeButAnchorLost.firstTwo==nil,"new diagnostics survive anchor loss without promoting a mean")
+let roundTrip = try! JSONDecoder().decode(FighterBarSet.self,from:JSONEncoder().encode(completeButAnchorLost))
+check(roundTrip==completeButAnchorLost && roundTrip.dictionary["motionEvidence"] != nil,"new optional motion integrity evidence survives transfer")
+var incompleteSource=completeButAnchorLost;incompleteSource.motionEvidence?.sourceComplete=false
+check(!incompleteSource.valid,"source-incomplete packet cannot include filtered candidates")
+incompleteSource.filteredCandidates=nil;incompleteSource.lost=0;incompleteSource.reps=reps
+check(incompleteSource.valid && incompleteSource.firstTwo==nil,"no mean when capture integrity failed")
+print("Full-stream capture integrity checks passed; no confirmed bar speed.")

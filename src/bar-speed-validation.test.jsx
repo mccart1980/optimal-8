@@ -26,3 +26,14 @@ it('shares cached current-session data directly without asynchronous native call
  const s=set('s','bench',[]);const bridge=fake({...available,capture:capture([s],{active:false})});bridge.barSetFiles.mockResolvedValue({count:1,json:JSON.stringify({sets:[{set:{id:'s'},data:'AQID'}]})});
  const share=vi.fn(async()=>{});vi.stubGlobal('navigator',Object.assign(Object.create(navigator),{canShare:()=>true,share}));render(<BarSpeedValidation bridge={bridge} storage={storage}/>);const button=await screen.findByText(/EXPORT TEST FILE/);const polls=bridge.status.mock.calls.length;fireEvent.click(button);expect(share).toHaveBeenCalledOnce();expect(bridge.status.mock.calls.length).toBe(polls);expect(await screen.findByText('Test file shared.')).toBeTruthy();
 });
+
+it('distinguishes legacy reference loss from actual source loss, withholding both means',async()=>{
+ const evidence={sampleCount:1000,movingSamples:240,peakAcceleration:3,sourceComplete:true,sourceGapCount:0,anchorLossCount:1};
+ const old={...set('anchor','bench',[rep(.4,3),rep(.5,6),rep(.6,9)],1),motionEvidence:evidence,filteredCandidates:[rep(.4,3),rep(.5,6),rep(.6,9)]};
+ const gap={...set('gap','squat',[rep(.4,3),rep(.5,6),rep(.6,9)]),motionEvidence:{...evidence,sourceComplete:false,sourceGapCount:1,anchorLossCount:0}};
+ render(<BarSpeedValidation bridge={fake({...available,capture:capture([old,gap])})} storage={storage}/>);
+ expect(await screen.findByText(/legacy tracking lost its reference/)).toBeTruthy();
+ expect(screen.getByText(/Motion data incomplete. No usable mean/)).toBeTruthy();
+ expect(screen.getByText('Experimental count: 3 · not confirmed')).toBeTruthy();
+ expect(screen.queryByText(/First two:/)).toBeNull();
+});

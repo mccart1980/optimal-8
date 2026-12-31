@@ -42,7 +42,7 @@ export function useWatchSets(lift,day,{bridge:given,storage=globalThis.window?.s
 // diagnostic mean after the number detected agrees with the athlete's normal set log.
 export function firstTwo(set,loggedReps){
  const reps=set?.reps, n=Number(loggedReps);
- if(set?.complete!==true||set.edited===true||set.lost!==0||set.verified!==false||!Array.isArray(reps)||!Number.isInteger(n)||n<2||reps.length!==n)return null;
+ if(set?.complete!==true||set.edited===true||set.lost!==0||set.motionEvidence?.sourceComplete===false||set.verified!==false||!Array.isArray(reps)||!Number.isInteger(n)||n<2||reps.length!==n)return null;
  let prev=-1;
  for(const r of reps){
   if(!Number.isFinite(r?.meanMps)||r.meanMps<.25||r.meanMps>=8||!Number.isFinite(r.peakMps)||r.peakMps<r.meanMps||r.peakMps>=8||!Number.isFinite(r.travelM)||r.travelM<=0||r.travelM>=2||!Number.isFinite(r.endS)||r.endS<=prev||r.endS>(set.endedAt-set.startedAt)/1000+2)return null;
