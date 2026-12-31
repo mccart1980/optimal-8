@@ -3,7 +3,7 @@ name: iPhone bundle proof
 # No signing, no upload, no secrets, no Mac. It does not replace the simulator checks or a real phone.
 on:
   push:
-    branches: ['fighter-iphone-beta-**', 'fighter-native-**', 'fighter-cycle*-integration']
+    branches: ['fighter-iphone-beta-**', 'fighter-native-**', 'fighter-cycle*-integration', 'fighter-joint-usability-sensors']
 permissions:
   contents: read
 jobs:
