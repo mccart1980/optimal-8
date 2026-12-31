@@ -228,7 +228,7 @@ export function liftSeries(log, view, isoOf) {
    name when its sets don't carry one. `added(id)`: the weight is added
    to bodyweight. */
 export function LiftsCharts({ log, view, isoOf, mains, nameOf, added }) {
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(null), [every, setEvery] = useState(false);
   const all = liftSeries(log, view, isoOf), by = {}; all.forEach((x) => { by[x.id] = x; });
   const mainIds = (mains || []).map((m) => m[0]);
   const rest = all.filter((x) => mainIds.indexOf(x.id) < 0).sort((a, b) => (b.rows[b.rows.length - 1][2] || 0) - (a.rows[a.rows.length - 1][2] || 0) || String(a.n || a.id).localeCompare(String(b.n || b.id)));
@@ -239,7 +239,7 @@ export function LiftsCharts({ log, view, isoOf, mains, nameOf, added }) {
         empty="No sets logged yet. The heaviest set of each session is drawn here." note={by[m[0]] && by[m[0]].rows.length > 1 ? "The heaviest set of each session." : null} />)}
       <div style={{ background: C.card, border: "1px solid " + C.edge, borderRadius: RAD.l, padding: "6px 16px", marginBottom: 12 }}>
         <div style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 700, color: C.chalk, padding: "10px 0 6px" })}>Every other lift</div>
-        {rest.length ? rest.map((x, i) => { const n = x.rows.length, last = x.rows[n - 1], prev = n > 1 ? x.rows[n - 2] : null, on = open === x.id, f = say(x.id);
+        {rest.length ? rest.map((x, i) => { if (!every && i >= 8) return null; const n = x.rows.length, last = x.rows[n - 1], prev = n > 1 ? x.rows[n - 2] : null, on = open === x.id, f = say(x.id);
           return (
             <div key={x.id} data-lift-history={x.id} style={{ borderTop: "1px solid " + C.line }}>
               <button onClick={() => setOpen(on ? null : x.id)} aria-expanded={on} style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, textAlign: "left", background: "transparent", border: "none", padding: "10px 0", minHeight: 60, cursor: "pointer" }}>
@@ -258,6 +258,7 @@ export function LiftsCharts({ log, view, isoOf, mains, nameOf, added }) {
                 : <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, padding: "0 0 12px" })}>One session so far. The line starts with the second.</div>) : null}
             </div>); })
           : <Empty icon="bar" title="No weights logged yet" testid="lifts-empty">Type the weight in the box above an exercise's sets, then log the sets. Each lift gets its own line here.</Empty>}
+        {rest.length > 8 ? <button onClick={() => setEvery(!every)} aria-expanded={every} style={Object.assign({}, dsp, { width: "100%", minHeight: 52, border: "none", borderTop: "1px solid " + C.line, background: "transparent", color: C.accent, fontSize: FS.meta, fontWeight: 700, cursor: "pointer" })}>{every ? "SHOW FEWER" : "SHOW ALL " + rest.length + " LIFTS"}</button> : null}
       </div>
     </div>);
 }

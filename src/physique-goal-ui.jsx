@@ -34,12 +34,12 @@ function ReferencePhoto({onSuggested,vision,acceptBlock}){
  const remove=async()=>{setBusy(true);try{await window.storage.delete(PHYSIQUE_REFERENCE_KEY);setPhoto("");setStatus("Reference removed.");}catch{setStatus("Couldn't remove the picture. Try again.");}finally{setBusy(false)}};
  return <div data-testid="physique-reference" style={{margin:"14px 0"}}>
   <Lab>SHOW US YOUR IDEAL PHYSIQUE</Lab>
-  <Note>Upload a physique that inspires you. Think about the shape, muscle groups and athletic look you want to build towards.</Note>
+  <Note>Optional: a photo of a physique that inspires you.</Note>
   {photo?<img alt="Your saved physique inspiration" src={photo} style={{width:"100%",maxHeight:280,objectFit:"contain",borderRadius:RAD.m,background:C.raise}}/>:null}
   <Btn s={{width:"100%",marginTop:8}} dis={busy} on={()=>ref.current?.click()}>{photo?"CHANGE REFERENCE":"ADD AN INSPIRATION PHOTO"}</Btn>
   <input type="file" aria-label="Choose inspiration photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" ref={ref} hidden onChange={e=>{const f=e.target.files?.[0];e.target.value="";add(f)}}/>
   {photo?<Btn small c={C.ash} s={{width:"100%",marginTop:8}} dis={busy} on={remove}>REMOVE PHOTO</Btn>:null}
-  <Note>{vision?"Get a suggested training focus from your picture, then review the areas you want to develop.":"Use the reference to choose the features you want to develop below. Fighter highlights matching exercises and builds nutrition targets from your own profile."}</Note>
+  <Note>{vision?"Get a suggested training focus from your picture, then check it.":"Use it to choose the areas to work on below."}</Note>
   <details style={{margin:"8px 0",fontSize:15,color:C.ash}}><summary>Photo privacy and details</summary><Note>Use a picture you have permission to use. It stays on this phone, not in exports or cloud backups.{vision?" It is only sent for analysis if you explicitly agree below.":" You choose the muscle focus from your reference."}</Note></details>
   <PhysiqueVisionPanel photo={photo} flow={vision} onAccept={onSuggested} acceptBlock={acceptBlock}/>
   {status?<Note>{status}</Note>:null}
@@ -68,7 +68,6 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete
  return <section data-testid="physique-goal-editor" style={{background:C.card,border:"1px solid "+C.line,borderRadius:RAD.l,padding:16,marginBottom:14}}>
   <Eye c={C.accent}>YOUR PHYSIQUE</Eye>
   <h2 style={{...dsp,fontSize:22,lineHeight:1.15,margin:"4px 0",color:C.chalk}}>Build the physique you want</h2>
-  <Note>Your inspiration becomes your focus: choose what you want to develop, follow your training programme and fuel progress with nutrition tailored to you.</Note>
   {adult?<ReferencePhoto vision={athlete?.age>=18?getNativeAccountRuntime()?.vision:null} acceptBlock={!g.goal?"Choose Build athletic muscle or Leaner and stronger below before copying this focus. Continuing without choosing a goal skips this suggestion; nothing has been saved.":g.goal==="performance"?"Performance first does not use appearance-based focus. Keep your current goal, or deliberately choose Build athletic muscle or Leaner and stronger below to use this suggestion. Your programme is unchanged.":""} onSuggested={({focus})=>change({focus})}/>:<Note>Enter your age in your profile to confirm adult eligibility. For younger athletes, focus on skill, health and performance with a qualified coach.</Note>}
   <Lab>What do you want to achieve?</Lab>
   <div style={{display:"grid",gap:8,margin:"8px 0 14px"}}>
@@ -78,14 +77,14 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete
   {g.goal&&g.goal!=="performance"?<>
    <Lab>Which areas matter most? Choose up to two.</Lab>
    <div style={{display:"grid",gap:6,margin:"7px 0"}}>{PHYSIQUE_FOCUS.map(([id,label])=><button type="button" key={id} aria-pressed={g.focus.includes(id)} disabled={g.focus.length>=2&&!g.focus.includes(id)} onClick={()=>change({focus:g.focus.includes(id)?g.focus.filter(x=>x!==id):[...g.focus,id]})} style={{...selectStyle(g.focus.includes(id)),opacity:g.focus.length>=2&&!g.focus.includes(id)?0.55:1}}>{label}</button>)}</div>
-   <Note>Fighter highlights the exercises that support your chosen areas, alongside the strength and conditioning in your programme.</Note></>:null}
+   <Note>The exercises that build these areas are marked in your sessions.</Note></>:null}
   {recommended?<div style={{margin:"14px 0",padding:12,background:C.raise,borderRadius:RAD.m}}>
     <Lab>Recommended programme</Lab><Note c={C.chalk}>{recommended==="spp"?"Strength, Power and Physique":"Prep"} · {recommended==="spp"?"muscle and strength with the engine held":"balanced fight-performance development"}.</Note>
     {onRecommend?<Btn small s={{width:"100%"}} on={()=>onRecommend(recommended)}>USE RECOMMENDED PROGRAMME</Btn>:<Note>Change programmes in Season settings when appropriate.</Note>}
   </div>:null}
   {g.goal&&adult?<div style={{marginTop:14}}>
    <Lab>Your calorie target (optional)</Lab>
-   <Note>Choose automatic targets or enter your own. Fighter brings your calories, protein, carbs and fat together in Food.</Note>
+   <Note>Estimate them, or enter your own. They show in Food.</Note>
    {target?<div style={{background:C.raise,padding:12,borderRadius:RAD.m,marginTop:8}}><strong style={{fontSize:18,color:C.chalk}}>Your current gym-day target</strong><Note c={C.chalk}>{summary(target)}</Note><Btn small c={C.ash} s={{width:"100%"}} on={()=>change({useTargets:false})}>TURN OFF PERSONAL TARGETS</Btn></div>:null}
    {athlete?.age>=19&&athlete?.age<=78&&athlete?.height&&athlete?.weight?<div style={{marginTop:8}}>
     <label style={{display:"block",marginTop:10,color:C.chalk,fontSize:15}}>How active are you outside training?<select aria-label="Usual gym-day activity" value={activity} onChange={e=>setActivity(e.target.value)} style={{...selectStyle(false),marginTop:6}}><option value="">Choose your usual day</option>{ACTIVITY_CHOICES.map(([v,label],i)=><option key={v} value={v}>{["Mostly seated (office or driving)","On my feet most of the day","Very physical work or extra training"][i]}</option>)}</select></label>
@@ -118,7 +117,7 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete
   {error?<Note c={C.bad}>{error}</Note>:null}
   {!setup?<Btn fill c={C.accent} s={{width:"100%",marginTop:14}} on={()=>commit()}>{saved?"GOAL SAVED":"SAVE MY GOAL"}</Btn>:null}
   {value&&!setup?<Btn small c={C.ash} s={{width:"100%",marginTop:8}} on={()=>{onSave(null);setG(EMPTY);setSaved(false)}}>CLEAR GOAL AND PERSONAL TARGETS</Btn>:null}
-  {setup?<Note>Continue saves your selected goal. Leave it blank to skip and set it later.</Note>:null}
+  {setup?<Note>You can skip this and set it later.</Note>:null}
  </section>;
 }
 export function PhysiqueGoalCard({goal,onOpen}){

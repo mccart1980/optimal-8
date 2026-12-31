@@ -71,10 +71,12 @@ export function InformationHelp({ panels = {}, onQuickStart, onGuide }) {
 }
 
 /* taught once, at the first opening: a line each, and more behind a tap */
-export function FirstLessons({ sensor = false }) {
+export function FirstLessons({ sensor = false, part = "all" }) {
+  const rows = FIRST_LESSONS.filter((x) => (x.needs ? sensor && part !== "training" : part !== "sensor"));
+  if (!rows.length) return null;
   return (
-    <section data-testid="first-lessons" aria-label="How it works" style={{ display: "grid", gap: 4 }}>
-      {FIRST_LESSONS.filter((x) => !x.needs || sensor).map((x, i) => (
+    <section data-testid={part === "sensor" ? "first-lessons-sensor" : "first-lessons"} aria-label={part === "sensor" ? "What your readings mean" : "How it works"} style={{ display: "grid", gap: 4 }}>
+      {rows.map((x, i) => (
         <div key={x.title} style={{ display: "flex", gap: 14, alignItems: "flex-start", padding: "12px 0", borderTop: i ? "1px solid " + C.line : "none" }}>
           <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: RAD.s, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: soft(C.accent), color: C.accent }}><Icon n={x.icon} size={22} /></span>
           <span style={{ flex: 1, minWidth: 0 }}>

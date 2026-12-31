@@ -127,7 +127,7 @@ export function focusOverview(plan,delivery=focusDelivery(plan)){
  const noIntervals=weeks.some(w=>!blocksFor(w).some(b=>b.kind==='interval'));
  const noEngine=weeks.some(w=>!blocksFor(w).some(b=>['aerobic','interval'].includes(b.kind)));
  const techniqueOnly=delivery.kind==='power'&&all.some(b=>b.kind==='power'&&b.techniqueOnly)&&!all.some(b=>b.kind==='power'&&!b.techniqueOnly);
- const recommendation=focusGoalUnavailable(plan)?'Change your choices before confirming.':delivery.limited?'Review the limits below before accepting.':'Review the exercises and rest periods before starting.';
+ const recommendation=focusGoalUnavailable(plan)?'Change your choices before confirming.':delivery.limited?'Review the limits below before accepting.':'Results aren’t guaranteed.';
  let summary;
  if(focusGoalUnavailable(plan))summary=delivery.kind==='power'?'No dedicated explosive power is prescribed.':'No dedicated conditioning is prescribed.';
  else if(noRest)summary='Your gym and combat week does not leave a reliable low-stress day. Protect recovery by changing the schedule.';
@@ -142,6 +142,6 @@ export function focusOverview(plan,delivery=focusDelivery(plan)){
  else if(missing.length)summary='Some weeks lack '+missing.join(', ')+' work; this is a limited training foundation.';
  else if(delivery.kind==='balanced'&&(noPower||noEngine))summary='Some weeks lack '+(noPower&&noEngine?'power and conditioning':noPower?'power':'conditioning')+'.';
  else if(delivery.limited)summary='Your time, equipment or combat workload limits the selected training priority.';
- else summary='Your chosen priority has scheduled work. Review the prescribed amount; this does not guarantee results.';
+ else summary='Your priority is built into every week.';
  return summary+' '+recommendation;
 }

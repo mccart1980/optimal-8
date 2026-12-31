@@ -142,7 +142,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
       {boxSw || null}
 
       {/* WHAT'S LEFT */}
-      {!t?<Card><Eye>Logged today</Eye><Note>{macroLine(e)}</Note><Note>No target is set. Log your meals without a calorie or macro budget.</Note></Card>:<Card s={{ paddingBottom: 6 }}>
+      {!t?<Card><Eye>Logged today</Eye><Note>{macroLine(e)}</Note><Note>No target is set.</Note></Card>:<Card s={{ paddingBottom: 6 }}>
         <div data-testid="food-left" className={fighter ? "o8-fuel-summary" : undefined}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
             <span style={cap()} className={fighter ? "o8-fighter-red" : undefined}>Left today</span>

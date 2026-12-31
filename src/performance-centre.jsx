@@ -79,7 +79,8 @@ export function twoPointComparison(values,unit="kg"){
   return String(round(Number(a),3))+" → "+String(round(Number(b),3))+(unit?" "+unit:"")+p;
 }
 function Details({tile,onOpen}) {
-  return <Card s={{padding:14,marginTop:6}}><div style={{...dsp,fontSize:FS.lead,fontWeight:800,color:C.chalk}}>{tile.title} details</div>
+  return <Card s={{padding:14,marginTop:6}}><div style={{...dsp,fontSize:FS.lead,fontWeight:800,color:C.chalk}}>{tile.title}</div>
+    {[tile.delta==null?tile.detail:null,tile.source,tile.next].filter(Boolean).map((x,i)=><div key={i} data-testid={x===tile.source?"metric-source-"+tile.id:undefined} style={{...subStyle(),marginTop:4}}>{x}</div>)}
     {tile.measures?.length?tile.measures.map((m,i)=><div key={i} style={{borderTop:"1px solid "+C.line,marginTop:12,paddingTop:12}}>
       <div style={{...bdy,fontSize:FS.body,fontWeight:700,color:C.chalk}}>{m.n} · {describe(m)}</div>
       {m.source?<div style={{...subStyle(),marginTop:4}}>{m.source}</div>:null}
@@ -105,35 +106,28 @@ export default function PerformanceCentre({lines,weights,weightGoal,weightTolera
   const loggedDays=useMemo(()=>weekNumbers(log,isoOf,mondayOf(today),today,modeOf,bw).days,[log,isoOf,today,modeOf,bw]);
   const reportRows=[["Days with logged sets",report.now.days,report.was.days],["Sets logged",report.now.sets,report.was.sets]];
   return <section data-testid="performance-centre" aria-label="Athlete performance">
-    <div className="o8-fighter-hero" style={{padding:16,marginBottom:10}}>
-      <div style={cap(C.accent)}>YOUR ATHLETE PERFORMANCE</div>
-      <div style={{...dsp,fontSize:FS.title,fontWeight:800,color:C.chalk,marginTop:5}}>Are you getting better?</div>
-      <div style={{...subStyle(),marginTop:6}}>Tap a card to view your recorded history.</div>
-    </div>
+    <h2 style={{...dsp,fontSize:FS.lead,fontWeight:800,color:C.chalk,margin:"2px 2px 10px"}}>Are you getting better?</h2>
     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8,marginBottom:10}}>
       {tiles.map(t=><button type="button" key={t.id} data-performance={t.id} aria-expanded={selected===t.id} aria-label={"View "+t.title+" performance"} onClick={()=>setSelected(x=>x===t.id?null:t.id)}
-        style={{minWidth:0,minHeight:174,textAlign:"left",display:"flex",flexDirection:"column",gap:5,padding:12,borderRadius:RAD.m,border:"1px solid "+(selected===t.id?C.accent:C.edge),background:C.card,color:C.chalk,cursor:"pointer"}}>
+        style={{minWidth:0,minHeight:124,textAlign:"left",display:"flex",flexDirection:"column",gap:5,padding:12,borderRadius:RAD.m,border:"1px solid "+(selected===t.id?C.accent:C.edge),background:C.card,color:C.chalk,cursor:"pointer"}}>
         <div style={{display:"flex",alignItems:"center",gap:6,color:C.accent}}><Icon n={t.icon} size={19}/><span style={{...dsp,fontSize:FS.meta,fontWeight:800,color:C.chalk}}>{t.title}</span></div>
         <div style={{...big,fontSize:FS.lead,fontWeight:800,lineHeight:1.13,color:C.chalk,overflowWrap:"anywhere",marginTop:3}}>{t.value}</div>
         <div style={{...subStyle(),minHeight:20}}>{t.label||t.status}</div>
         {t.values?.length!==2&&t.delta!=null?<div style={{...mno,fontSize:FS.meta,fontWeight:800,color:t.deltaColour}}>{t.delta}</div>:t.values?.length!==2&&t.label&&t.status!==t.label?<div style={{...subStyle(),color:colour(t.key)}}>{t.status}</div>:null}
         {t.values?.length>=2?<div style={{marginTop:"auto",minHeight:28,display:"flex",alignItems:"center"}}>{t.values.length===2?<span data-testid="tile-two-readings" style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.chalk}}>{twoPointComparison(t.values,t.unit)}</span>:<Spark values={t.values} w={104} h={28}/>}</div>:null}
-        {t.detail?<div style={{...subStyle(),fontSize:FS.meta}}>{t.detail}</div>:null}
+        {t.detail&&t.delta!=null?<div style={{...subStyle(),fontSize:FS.meta}}>{t.detail}</div>:null}
         {t.id==="physique"&&t.source&&t.values?.length===2?<div style={{...subStyle(),color:colour(t.key)}}>{t.status}</div>:null}
-        {t.source?<div data-testid={"metric-source-"+t.id} style={{...subStyle(),fontSize:FS.meta}}>{t.source}</div>:null}
-        <div style={{...subStyle(),fontSize:FS.micro,color:C.chalk}}>{t.next}</div>
       </button>)}
       <button type="button" data-performance="consistency" aria-expanded={selected==="consistency"} onClick={()=>setSelected(x=>x==="consistency"?null:"consistency")}
         style={{gridColumn:"1/-1",minWidth:0,textAlign:"left",padding:14,borderRadius:RAD.m,border:"1px solid "+(selected==="consistency"?C.accent:C.edge),background:C.card,color:C.chalk,cursor:"pointer"}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><div><div style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.accent}}>Training consistency</div><div data-testid="consistency-status" style={{...dsp,fontSize:FS.lead,fontWeight:800,marginTop:5,color:behind?C.chalk:C.good}}>{status}</div><div style={subStyle()}>{due?doneDue+" of "+due+" planned days due so far":"No training days due yet"}</div>{weekStats?.todayPlanned&&!weekStats.todayDone?<div style={subStyle()}>Today's planned day is still open</div>:null}</div><div style={{...big,color:C.chalk,fontSize:FS.lead,fontWeight:800,textAlign:"right"}}>{complete} / {planned||"—"}<div style={subStyle()}>Full days planned</div></div></div>
         <div role="progressbar" aria-label="Planned training days completed" aria-valuemax={planned||1} aria-valuenow={complete} style={{display:"flex",gap:4,marginTop:12}}>{Array.from({length:planned||1},(_,i)=><span key={i} style={{flex:1,height:6,borderRadius:9,background:i<complete?C.moss:C.line}}/>)}</div>
-        <div data-testid="consistency-logged-days" style={{...subStyle(),marginTop:8}}>{loggedDays} {loggedDays===1?"day":"days"} with logged sets this week. Full days count after all planned work is complete.</div>{selected==="consistency"?<div style={{...subStyle(),marginTop:6}}>Sets and personal bests can be recorded before that day is complete. Future days do not count as missed.{behind?" Resume the current planned session; leave earlier missed days visible rather than backfilling them.":""}</div>:null}
+        <div data-testid="consistency-logged-days" style={{...subStyle(),marginTop:8}}>{loggedDays} {loggedDays===1?"day":"days"} with logged sets this week</div>{selected==="consistency"?<div style={{...subStyle(),marginTop:6}}>Sets and personal bests can be recorded before that day is complete. Future days do not count as missed.{behind?" Resume the current planned session; leave earlier missed days visible rather than backfilling them.":""}</div>:null}
       </button>
     </div>
-    {active?<Details tile={active} onOpen={onOpen}/>:null}
+    {active?<Details key={active.id} tile={active} onOpen={onOpen}/>:null}
     <Card s={{padding:14,marginTop:10}}>
-      <div style={cap(C.accent)}>PERFORMANCE REPORT</div>
-      <div style={{...dsp,fontSize:FS.lead,fontWeight:800,color:C.chalk,marginTop:6}}>{period==="week"?"Weekly review":"28-day development report"}</div>
+      <div style={{...dsp,fontSize:FS.lead,fontWeight:800,color:C.chalk}}>{period==="week"?"Weekly review":"28-day development report"}</div>
       <div style={{display:"flex",gap:6,margin:"12px 0"}}>{[["week","THIS WEEK"],["month","LAST 28 DAYS"]].map(([k,label])=><button key={k} type="button" aria-pressed={period===k} onClick={()=>setPeriod(k)} style={{...mno,flex:1,minWidth:0,minHeight:44,borderRadius:RAD.s,border:"1px solid "+C.line,color:period===k?C.on:C.chalk,background:period===k?C.accent:C.card2,fontSize:FS.meta,fontWeight:700}}>{label}</button>)}</div>
       <div style={subStyle()}>{period==="week"?"So far this week, against the same days last week":shortDate(report.start)+" – "+shortDate(today)+" · compared with "+shortDate(report.previousStart)+" – "+shortDate(report.previousEnd)}</div>
       {reportRows.map(([label,n,p,u])=><div key={label} style={{borderTop:"1px solid "+C.line,padding:"10px 0",display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginTop:5}}><div><div style={{...bdy,fontSize:FS.body,fontWeight:700,color:C.chalk}}>{label}</div><div style={subStyle()}>{report.was.sets?"Previously "+p.toLocaleString("en-GB")+(u||""):"No prior sets recorded"}</div></div><div style={{...big,fontSize:FS.lead,fontWeight:800,color:C.chalk,textAlign:"right"}}>{report.now.sets?n.toLocaleString("en-GB")+(u||""):"—"}</div></div>)}
@@ -150,7 +144,6 @@ export default function PerformanceCentre({lines,weights,weightGoal,weightTolera
           </div>):<><div style={{...bdy,fontSize:FS.meta,fontWeight:800,color:C.moss}}>Personal bests · 0</div><div style={{...subStyle(),marginTop:6}}>{report.now.sets?"No new bests against older records in this period.":"Log completed sets to establish your history."}</div></>}
         </div>
       </div>
-      <div style={{...subStyle(),marginTop:12}}>Training volume measures workload, not improvement by itself.</div>
     </Card>
   </section>;
 }

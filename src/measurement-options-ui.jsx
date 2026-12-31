@@ -5,7 +5,7 @@ import {MEASUREMENT_MODES,EFFORT_GUIDE,TALK_TEST,effortValue,equipmentSelected,t
 
 export function MeasurementChoices({value,onChange}) {
   return <section data-testid="measurement-choices" style={{marginTop:16}}>
-    <Lab>Measurement equipment</Lab>
+    <Lab>What will you measure with?</Lab>
     <div role="group" aria-label="Measurement equipment" style={{display:"grid",gap:8}}>
       {MEASUREMENT_MODES.map(([id,label,description])=><button key={id} type="button" aria-label={label} aria-pressed={equipmentSelected(value,id)}
         onClick={()=>onChange(toggleEquipment(value,id))} style={{minHeight:64,textAlign:"left",background:equipmentSelected(value,id)?C.raise:C.card,border:"1.5px solid "+(equipmentSelected(value,id)?C.brass:C.line),borderRadius:RAD.m,padding:12,color:C.chalk,cursor:"pointer"}}>
@@ -13,7 +13,7 @@ export function MeasurementChoices({value,onChange}) {
         <span style={{...bdy,display:"block",fontSize:15,lineHeight:1.4,color:C.ash,marginTop:4}}>{description}</span>
       </button>)}
     </div>
-    <Note>Select all that apply. Readings are optional; leave anything unmeasured blank. Change your choices in Settings → Measurements.</Note>
+    <Note>You can train without any of these, and change this later in Settings.</Note>
   </section>;
 }
 export function ConversationalPace() {

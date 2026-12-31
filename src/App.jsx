@@ -3899,7 +3899,7 @@ function SessionGrid({ macro, week, L, done }) {
     </div>);
 }
 
-function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L, calis, camp, prog, view: viewIn, title, rangeWeeks, rangeGet, moveWeeks, moveGet, moveEnds, campRows, fight, sub: subIn, setSub: setSubIn, st, morning, photos, setPhotos, fuel, dateOf, dayIso, photoDay, ergUnit, tape, setTape, fuelPhase, weightOn, weekStats, onWeigh, todayIso, sessionEvidence }) {
+function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L, calis, camp, prog, view: viewIn, title, rangeWeeks, rangeGet, moveWeeks, moveGet, moveEnds, campRows, fight, sub: subIn, setSub: setSubIn, st, morning, photos, setPhotos, fuel, dateOf, dayIso, photoDay, ergUnit, tape, setTape, fuelPhase, weightOn, weekStats, onWeigh, todayIso, sessionEvidence, sensorTrends = null }) {
   const [subOwn, setSubOwn] = useState("dash");
   const sub = subIn || subOwn;
   const setSub = (x) => { setSubOwn(x); if (setSubIn) setSubIn(x); };
@@ -3970,22 +3970,26 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
           <div data-testid="primary-progress-tabs" role="group" aria-label="Primary progress sections" style={{display:"grid",gridTemplateColumns:"1.18fr .83fr 1fr 1fr .82fr",gap:4}}>
             {PAGES.slice(0,5).map(x=><button key={x[0]} onClick={()=>setSub(x[0])} aria-pressed={sub===x[0]} data-on={sub===x[0]?"1":undefined} style={{...dsp,minWidth:0,whiteSpace:"nowrap",fontSize:FS.meta,fontWeight:700,minHeight:48,padding:"8px 2px",borderRadius:RAD.s,background:sub===x[0]?C.accent:soft(C.ash),color:sub===x[0]?C.on:C.chalk,border:"1px solid "+C.line,cursor:"pointer"}}>{x[1]}</button>)}
           </div>
-          <div data-testid="more-progress-measures" role="group" aria-label="More progress measures" style={{borderTop:"1px solid "+C.line,paddingTop:8}}>
-            <div style={{...bdy,fontSize:FS.meta,color:C.ash,fontWeight:700,margin:"0 4px 2px"}}>More measures</div>
+          <details data-testid="more-progress-measures" key={PAGES.slice(5).some(x=>x[0]===sub)?"on":"off"} open={PAGES.slice(5).some(x=>x[0]===sub)||undefined} aria-label="More progress measures">
+            <summary style={{...bdy,fontSize:FS.meta,color:C.ash,fontWeight:700,minHeight:44,padding:"12px 4px",cursor:"pointer",boxSizing:"border-box"}}>{PAGES.slice(5).map(x=>x[1]).join(" · ")}</summary>
             <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"0 10px"}}>{PAGES.slice(5).map(x=><button key={x[0]} onClick={()=>setSub(x[0])} aria-current={sub===x[0]?"page":undefined} style={{...bdy,display:"flex",alignItems:"center",justifyContent:"space-between",textAlign:"left",fontSize:FS.meta,fontWeight:sub===x[0]?800:600,minHeight:44,padding:"4px 4px",border:"none",borderBottom:"1px solid "+C.line,background:"transparent",color:sub===x[0]?C.accent:C.chalk,cursor:"pointer"}}>{x[1]}<span aria-hidden="true" style={{color:C.ash}}>›</span></button>)}</div>
-          </div>
+          </details>
         </>:PAGES.map(x => <button key={x[0]} onClick={()=>setSub(x[0])} data-on={sub===x[0]?"1":undefined} aria-pressed={sub===x[0]} style={{...dsp,flex:"0 0 auto",fontSize:FS.meta,fontWeight:700,letterSpacing:.2,padding:"10px 16px",borderRadius:999,cursor:"pointer",minHeight:48,whiteSpace:"nowrap",background:sub===x[0]?C.accent:soft(C.ash),color:sub===x[0]?C.on:C.chalk,border:"none"}}>{x[1]}</button>)}
       </div>
 
       {sub === "dash" ? (
         <div data-testid="overview">
           {fighterProgress ? <BetterCard log={log} st={st || {}} camp={view} weights={wRows} maxes={maxes} maxHist={maxHist} today={todayIso} fighter body={body} morning={morning} weekStats={weekStats} isoOf={keyDate} modeOf={setMode} bw={num(body && body[0] && body[0].bw) || 80} onOpen={setSub} sessionEvidence={sessionEvidence} /> : null}
+          {sensorTrends}
+          {/* the cards above answer the question. Everything else that's kept is here, a tap away */}
+          <details data-testid="overview-more" className="o8-workout-disclosure"><summary style={{...dsp,color:C.chalk,minHeight:48,padding:"13px 2px",fontSize:FS.body,fontWeight:700,cursor:"pointer",boxSizing:"border-box"}}>More detail</summary>
           {fighterProgress ? <>{overviewStats}{weightCard}{overviewReports}</> : <>{overviewReports}{overviewStats}{weightCard}</>}
           <Card>
             <div style={Object.assign({}, dsp, { fontSize: FS.body, fontWeight: 700, color: C.chalk, marginBottom: 12 })}>Sessions done, week by week</div>
             <SessionGrid macro={macro} week={current.week} L={L} done={done} />
           </Card>
           <Dashboard log={log} morning={morning || {}} st={st || {}} camp={view} body={body} fuel={fuel} dateOf={dateOf} weights={wRows} />
+          </details>
         </div>) : null}
 
       {sub === "sprints" ? <SprintsPage log={log} view={view} isoOf={keyDate} bursts={bursts} unit={ergUnitLabel(ergUnit)} /> : null}
@@ -4013,8 +4017,8 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
       {sub === "numbers" ? (
         <div>
           <Card ac={C.brass}>
-            <Eye c={C.brass}>Your four numbers — every weight in the app comes off these</Eye>
-            {import.meta.env.MODE==="native"?<Note>New to lifting? You can leave these blank and record your weights as you train. If you already know a clean 3-rep weight, tap Help calculate. Experienced athletes can enter the working max directly.</Note>:null}
+            <div style={{display:"flex",alignItems:"center",gap:4}}><div style={{flex:1}}><Eye c={C.brass} s={{marginBottom:0}}>Your working maxes</Eye></div><HelpLink topic="targets"/></div>
+            {import.meta.env.MODE==="native"&&!MAXES.some(m=>num(maxes[m[0]]))?<Note>New to lifting? Leave these blank and log what you lift.</Note>:null}
             {MAXES.map((m) => { const cur = num(maxes[m[0]]); const h = maxHist.filter((x) => x.lift === m[0]);
               return (
                 <div key={m[0]} style={{ padding: "10px 0", borderBottom: "1px solid " + C.line }}>
@@ -4025,12 +4029,14 @@ function Track({ current, maxes, onSetMax, maxHist, log, body, addBody, done, L,
                     </span>
                     <span style={Object.assign({}, big, { fontSize: 22, fontWeight: 700, color: cur ? C.chalk : C.ash, whiteSpace: "nowrap" })}>{cur ? cur : "—"}{cur ? <span style={Object.assign({}, mno, { fontSize: 15, fontWeight: 600, color: C.ash })}> kg</span> : null}</span>
                   </div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                  <details open={!cur||undefined}><summary style={{...dsp,fontSize:FS.meta,fontWeight:700,color:C.accent,minHeight:44,padding:"12px 0",cursor:"pointer",boxSizing:"border-box"}}>{cur?"Change":"Enter it"}</summary>
+                  <div style={{ display: "flex", gap: 6, marginTop: 2 }}>
                     <div style={{ flex: 1 }}><Fld v={edit[m[0]]} on={(val) => setEdit(Object.assign({}, edit, { [m[0]]: val }))} ph={guidedMax[m[0]]?"Known 3-rep weight (kg)":MODE.mac ? "set of 3 × 1.08 (kg)" : "new max (kg)"} /></div>
                     <Btn small c={C.brass} dis={!num(edit[m[0]])} on={() => { onSetMax(m[0], guidedMax[m[0]]?topMax(num(edit[m[0]])):num(edit[m[0]]), guidedMax[m[0]]?"clean triple × 1.08":"entered by hand"); setEdit(Object.assign({}, edit, { [m[0]]: "" })); }}>SAVE</Btn>
                   </div>
                   {import.meta.env.MODE==="native"?<><Btn small c={C.ash} s={{marginTop:7}} on={()=>{setGuidedMax(x=>({...x,[m[0]]:!x[m[0]]}));setEdit(x=>({...x,[m[0]]:""}));}}>{guidedMax[m[0]]?"ENTER WORKING MAX DIRECTLY":"HELP CALCULATE"}</Btn>
                   {guidedMax[m[0]]?<Note>Use a weight you already lifted for 3 clean reps with 1–2 left. No new heavy test needed.{num(edit[m[0]])?" Working max: "+topMax(num(edit[m[0]]))+" kg.":""}</Note>:null}</>:null}
+                  </details>
                   {h.length > 1 ? <div data-testid="max-history" style={Object.assign({}, mno, { fontSize: 14, color: C.ash, marginTop: 8 })}>{h.slice(0, 4).map((x) => x.kg + " kg").join(" ← ")}</div> : null}
                 </div>);
             })}
@@ -4415,7 +4421,7 @@ function NativeTimerAlertSettings(){
   const [status,setStatus]=useState("");
   const refresh=()=>import("./native-timekeeper.js").then(({timerAlertPermission})=>timerAlertPermission()).then(r=>setStatus(r.enabled?(r.sounds?"Timer alerts allowed.":"Alerts allowed; iPhone notification sounds are off."):"Timer alerts not enabled.")).catch(()=>setStatus("Timer alerts unavailable."));
   useEffect(()=>{refresh();},[]);
-  return <div style={{marginTop:12}}><Lab>Locked-screen timer alerts</Lab><Note>Allow the clacker, steel ticks and bell as timer notifications on your Lock Screen. iPhone notification permissions, silent mode, Focus and system timing still apply. Keep the app open for the most reliable cues.</Note><Btn small s={{width:"100%"}} on={async()=>{try{const {requestTimerAlerts}=await import("./native-timekeeper.js");await requestTimerAlerts();await refresh();}catch{setStatus("Open iPhone Settings to check notification permission.");}}}>ALLOW TIMER ALERTS</Btn><Note>{status}</Note></div>;
+  return <div style={{marginTop:12}}><Lab>Locked-screen timer alerts</Lab><div style={{display:"flex",alignItems:"center",gap:4}}><div style={{flex:1}}><Note>Hear the bell when your phone is locked.</Note></div><HelpLink topic="fix-timer"/></div><Btn small s={{width:"100%"}} on={async()=>{try{const {requestTimerAlerts}=await import("./native-timekeeper.js");await requestTimerAlerts();await refresh();}catch{setStatus("Open iPhone Settings to check notification permission.");}}}>ALLOW TIMER ALERTS</Btn><Note>{status}</Note></div>;
 }
 
 function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, calis, setCalis, replan, morning, dayIso, fuel, setFuel, importFuelText, season, openProfile, fuelPhase, wt, comeback, backUp, backedAt, openRestClock, canReplace, voicePreviewBlocked=false, newPlanOn=false }) {
@@ -4432,7 +4438,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
   const groups = [
     ["Essentials",[["look","Appearance","Colours, text size, light or dark","gear"],["sound","Sound","Boxing cues and sound tests","sound"],["cycle","Rest clock","Automatic rest and timer test","timer"],["backup","Backup","Save or restore your records","inbox"]].concat(import.meta.env.MODE==="native"?[["voice","Coaching voice","Choose a voice and test sprint calls","sound"]]:[]) ],
     ["Training",[["season","Season","Fight and programme settings","flag"],["day","Daily schedule","Session times, work breaks","calendar"],["speed","Bar speed","Velocity and loading","bolt"],["measure","Measurements","Heart rate and measurement options","heart"],["range","Range and Move","Movement and mobility","move"],["calis","Calisthenics","Progressions and levels","body"]].concat(current?.row?.program==="spp"?[]:[["edge","The edge","Prep and camp options","bar"]])],
-    ["Data and app",[["app","App version","Check for updates","help"],["reset","Reset","Manage app data","gear"]].concat(import.meta.env.MODE==="native"?[["privacy","Privacy and safety","Your records, Health and purchases","help"]]:[])]
+    ["Data and app",[["app","App version","Check for updates","help"],["reset","Reset","Manage app data","gear"]]]
   ];
   const soundTrials = (<div style={fighterSettings?{marginBottom:16}:undefined}>
         <div style={{ marginTop: 14 }}><Eye>Try the boxing timekeeper</Eye></div>
@@ -4688,7 +4694,6 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         {newer ? <Note c={C.chalk} s={{ fontSize: FS.meta }}><span data-testid="update-said">{newer}</span></Note> : null}
         </SetCard>
 
-        {import.meta.env.MODE==="native" ? <SetCard hidden={category!=="privacy"} id="privacy" title="Privacy and safety">{category==="privacy"?<NativePrivacyPanel/>:null}</SetCard> : null}
 
         <SetCard hidden={fighterSettings && category!=="reset"} id="reset" title="Reset">
         <Note c={C.chalk} s={{ marginTop: 0, marginBottom: 12 }}>{confirm ? "This wipes every tick, weight, number and photo on this phone, and it can't be undone." : "Wipes everything on this phone and starts the app from new. Export a backup first."}</Note>
@@ -4719,7 +4724,11 @@ const MEAL_KEYS = ["half", "halfban", "porridge", "porridgeb", "appleraisin", "e
 const TAB_H = 66;
 /* MORE's list: the page, its name, what's on it, its icon */
 const MORE_ROWS = [["week", "This week", "The week's sessions, day by day", "calendar"], ["season", "The season", "Every week of the plan, with its date", "flag"],
-  ["docs", "The programmes", "Every document in full", "book"], ["guide", "Guide", "How the programme and the app work", "help"], ["settings", "Settings", "Fight, look, sound, rest clock, backup", "gear"]];
+  ["docs", "The programmes", "Every document in full", "book"], ["help", "Information & Help", "How everything works, and fixing problems", "help"], ["settings", "Settings", "Fight, look, sound, rest clock, backup", "gear"],
+  ["terms", "Terms & Conditions", null, "list"], ["privacy", "Privacy", null, "list"]];
+/* pages reached from inside another page of More: the title they carry */
+const moreRows = (rows) => rows.filter((r) => import.meta.env.MODE === "native" || (r[0] !== "terms" && r[0] !== "privacy"));
+const MORE_INSIDE = { guide: "Full guide", quickstart: "Quick start" };
 /* which of TODAY's two screens the day was left on, and which of HOME's four pages (brief 60): kept beside the data, never in a backup */
 const VIEW_KEY = "o8s-view";
 /* (brief 64) the day of the last backup made on this phone: kept beside the data, never in a backup */
@@ -5470,7 +5479,7 @@ export default function App() {
   /* a row of MORE's list, opened */
   const openMorePage = (k) => { if (k === "week" || k === "season" || k === "docs") { setWeekSub(k); setMoreSub("plan"); } else setMoreSub(k); };
   const morePage = moreSub === "plan" ? weekSub : moreSub;
-  const moreTitle = morePage==="coach"?"Coach Mode":morePage==="adaptive-athlete"?"Flexible training":morePage==="quickstart"?"Quick start":morePage==="profile"?"Athlete profile":morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
+  const moreTitle = morePage==="coach"?"Coach Mode":morePage==="adaptive-athlete"?"Flexible training":MORE_INSIDE[morePage]?MORE_INSIDE[morePage]:morePage==="profile"?"Athlete profile":morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
   /* today's food and water, for the FOOD tab */
   const setTodayFday = (patch) => setFdays(Object.assign({}, fdays, { [dayIso]: Object.assign({}, fdays[dayIso], patch) }));
   const todayFuel = () => {
@@ -5783,15 +5792,14 @@ export default function App() {
                       open: () => { setPhotoDate(shownIso); setTab("track"); setTrackSub("photos"); } }
                   : null} />
               </div>) : null}
-            {!coachRoleOnly&&tab==="track"&&nativeSensorsAvailable()?<MorningSensorTrends morning={morning}/>:null}
-            {!coachRoleOnly&&tab==="track"&&!adaptiveActive?<NativeSensorProgress/>:null}
-            {!coachRoleOnly&&tab==="track"&&adaptiveActive?<><div className="o8-plan"><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/></div><NativeSensorProgress/>{hasEarlierProgramme||maxHist.length||body.length?<Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn>:null}</>:null}
+            {!coachRoleOnly&&tab==="track"&&adaptiveActive?<><div className="o8-plan"><AdaptiveProgressPanel ledger={adaptiveLedger} today={dayIso} coachController={coachController} onCommit={adaptiveState.commit}/></div>{nativeSensorsAvailable()?<MorningSensorTrends morning={morning}/>:null}{hasEarlierProgramme||maxHist.length||body.length?<Btn s={{width:"100%",marginTop:12}} on={()=>setLegacyProgress(x=>!x)}>{legacyProgress?"HIDE PREVIOUS PROGRAMME RECORDS":"VIEW PREVIOUS PROGRAMME RECORDS"}</Btn>:null}</>:null}
             {tab === "track" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && (!adaptiveActive||legacyProgress) ? <Track current={current} maxes={maxes} onSetMax={onSetMax} maxHist={maxHist} log={log} body={body} addBody={addBody} done={done} L={L} calis={calis} camp={MODE.camp} prog={progNow()}
               view={MODE.camp ? true : MODE.prep || MODE.trans ? "prep" : MODE.spp ? "spp" : false} title={headerTitle}
               rangeWeeks={rangeTestWeeks} rangeGet={rangeGet} moveWeeks={moveTestWeeks} moveGet={(k, id) => moveVal(log, k, id)} moveEnds={(log[END_KEY] || {}).ends} campRows={campRowsNow}
               sub={trackSub} setSub={(x) => { setTrackSub(x); setPhotoDate(null); }} st={st} morning={morning} photos={photos} setPhotos={setPhotos} fuel={fuelForDash} dateOf={dateOf}
               tape={tape} setTape={setTape} fuelPhase={fuelPhaseOf(st, current.week, dayIso)} weightOn={!!wDay(dayIso)}
               dayIso={photoDate || dayIso} photoDay={photoDay} ergUnit={st.ergUnit || "w"}
+              sensorTrends={nativeSensorsAvailable()&&!adaptiveActive?<MorningSensorTrends morning={morning}/>:null}
               weekStats={weekStats} sessionEvidence={sessionEvidence} todayIso={dayIso} onWeigh={(kg) => { putMorning(dayIso, { kg }); toast("Weight saved · " + kg + " kg"); }} /> : null}
             {!coachRoleOnly&&tab==="food"&&adaptiveActive?<section aria-label="Flexible training nutrition"><FoodTargetSection trainingType={adaptiveDayNow.trainingType} type={adaptiveFoodType} target={adaptiveFoodTarget} goal={st.physiqueGoal} kg={bodyKg(weights,dayIso)} blockedBy={[...(!Number.isInteger(st.athleteProfile?.age)||st.athleteProfile.age<18?["age"]:[]),...(st.season?.booked?["fight-camp"]:[]),...(wDay(dayIso)?["weight-making"]:[]),...(planHeadHold?["head"]:[]),...(adaptiveLedger?.checks?.[dayIso]?.cleared===false?["check"]:[])]} age={st.athleteProfile?.age} today={dayIso} guidanceBlocked={!!st.season?.booked||!!wDay(dayIso)||!!planHeadHold||adaptiveLedger?.checks?.[dayIso]?.cleared===false} coachController={coachController} onSetup={()=>{setTab("more");setMoreSub("physique");}}>{log=><><NutritionGuidanceCard age={st.athleteProfile?.age} today={dayIso} type={adaptiveFoodType} blocked={!!st.season?.booked||!!wDay(dayIso)||!!planHeadHold||adaptiveLedger?.checks?.[dayIso]?.cleared===false} activeBudget={!!adaptiveFoodTarget}/><FoodToday fighter bud={{type:adaptiveFoodType,t:log.target,mode:log.source==="coach"?"coach":"physique",adj:0,step:null,planDay:null,surplus:false,physique:st.physiqueGoal}} entries={eatToday} setEntries={setEatToday} mine={eat.foods||[]} setMine={xs=>setEat({...eat,foods:xs})} cook={cook} meals={mealList} now={nowM} recent={recentEats} usual={eat.usual||{}}/></>}</FoodTargetSection></section>:null}
             {tab === "food" && !coachRoleOnly && (!adaptiveFlag||adaptiveState.snapshot) && !adaptiveActive ? (
@@ -5802,7 +5810,7 @@ export default function App() {
                     <WeightBanner wd={wdx} waiting={wt.plan.waiting} />
                     {wdx.kind === "light" ? <Card ac={C.oxide}>{lightDaysNotes().map((x, i) => <Note key={i} c={C.chalk} s={{ marginTop: i ? 6 : 0 }}>{x}</Note>)}</Card> : null}
                   </div>) : null; })() : null}
-                <div style={{ marginBottom: 14 }}>
+                <div hidden={!bud.t||undefined} style={{ marginBottom: 14 }}>
                   <Seg opts={bud.t?[["today","TODAY"],["menu","MEALS"],["cook","COOK"],["shop","SHOP"],["water","WATER"]]:[["today","TODAY"]]} val={foodPage} on={setFoodSub} />
                 </div>
                 {foodPage === "today" ? foodTodayEl(null) : null}
@@ -5836,24 +5844,22 @@ export default function App() {
                     {fighterTabs ? <>
                       {!coachRoleOnly?<Card s={{padding:0,overflow:"hidden"}}>
                         <div className="o8-fighter-hero o8-performance-hero" style={{padding:16}}>
-                          <div className="o8-fighter-red" style={cap()}>TRAINING PROGRAMME</div>
-                          <div style={Object.assign({},dsp,{fontSize:FS.title,fontWeight:800,color:C.chalk,marginTop:7})}>Plan your training</div>
-                          <div style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash,margin:"4px 0 15px"})}>{adaptiveActive?"Flexible training programme":headerTitle}</div>
+                          <div className="o8-fighter-red" style={cap()}>YOUR PROGRAMME</div>
+                          <div style={Object.assign({},dsp,{fontSize:FS.lead,fontWeight:800,color:C.chalk,margin:adaptiveActive?"5px 0 0":"5px 0 14px"})}>{adaptiveActive?"Flexible training":headerTitle}</div>
                           <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
-                            {(adaptiveActive||coachRoleOnly?[]:MORE_ROWS.slice(0,2)).map(r=><button key={r[0]} onClick={()=>openMorePage(r[0])} aria-label={r[1]} style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:7,minHeight:94,padding:12,background:C.card2,border:"1px solid "+C.line,borderRadius:RAD.m,cursor:"pointer",color:C.accent,textAlign:"left"}}><span style={{display:"flex",width:"100%",justifyContent:"space-between"}}><Icon n={r[3]} size={25}/><Icon n="right" size={18}/></span><span style={Object.assign({},dsp,{fontSize:FS.body,color:C.chalk,fontWeight:800})}>{r[1]}</span><span style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash})}>{r[0]==="week"?"Daily sessions":"Phases & milestones"}</span></button>)}
+                            {(adaptiveActive||coachRoleOnly?[]:MORE_ROWS.slice(0,2)).map(r=><button key={r[0]} onClick={()=>openMorePage(r[0])} aria-label={r[1]} style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:7,minHeight:94,padding:12,background:C.card2,border:"1px solid "+C.line,borderRadius:RAD.m,cursor:"pointer",color:C.accent,textAlign:"left"}}><span style={{display:"flex",width:"100%",justifyContent:"space-between"}}><Icon n={r[3]} size={25}/><Icon n="right" size={18}/></span><span style={Object.assign({},dsp,{fontSize:FS.body,color:C.chalk,fontWeight:800})}>{r[1]}</span><span style={Object.assign({},bdy,{fontSize:FS.meta,color:C.ash})}>{r[0]==="week"?"Day by day":"Every week, dated"}</span></button>)}
                           </div>
                         </div>
                       </Card>:null}
                       <Card s={{padding:"4px 16px"}}>
-                        {coachEntryFlag?<NavRow icon="body" title="Coach Mode" sub="Manage your teams, fighters and their plans" on={enterCoachMode}/>:null}
-                        {adaptiveFlag&&!coachRoleOnly?<NavRow icon="calendar" title="Flexible training" sub="Choose your real gym days, time and priority" on={openAdaptiveSetup}/>:null}
-                        {import.meta.env.MODE==="native"&&!coachRoleOnly?<NavRow icon="body" title="Athlete profile" sub="Measurements, discipline, experience and category" on={()=>openMorePage("profile")}/>:null}
-                        {import.meta.env.MODE==="native"&&!coachRoleOnly?<NavRow icon="body" title="Your physique" sub="Inspiration, training focus and personal nutrition" on={()=>openMorePage("physique")}/>:null}
-                        {import.meta.env.MODE==="native"?<NavRow icon="today" title="Quick start" sub="How to train, log food and use your timers" on={()=>openMorePage("quickstart")}/>:null}
-                        {MORE_ROWS.slice(2).map((r,i)=><NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i===2} on={()=>openMorePage(r[0])}/>)}
+                        {coachEntryFlag?<NavRow icon="body" title="Coach Mode" sub="Your athletes and their plans" on={enterCoachMode}/>:null}
+                        {adaptiveFlag&&!coachRoleOnly?<NavRow icon="calendar" title="Flexible training" sub="A plan built around your days, time and kit" on={openAdaptiveSetup}/>:null}
+                        {import.meta.env.MODE==="native"&&!coachRoleOnly?<NavRow icon="body" title="Athlete profile" sub="Age, size, sport and experience" on={()=>openMorePage("profile")}/>:null}
+                        {import.meta.env.MODE==="native"&&!coachRoleOnly?<NavRow icon="body" title="Your physique" sub="Your goal, focus areas and nutrition" on={()=>openMorePage("physique")}/>:null}
+                        {moreRows(MORE_ROWS.slice(2)).map((r,i,a)=><NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i===a.length-1} on={()=>openMorePage(r[0])}/>)}
                       </Card>
                     </> : <Card s={{ padding: "4px 16px" }}>
-                      {MORE_ROWS.map((r, i) => <NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i === MORE_ROWS.length - 1} on={() => openMorePage(r[0])} />)}
+                      {moreRows(MORE_ROWS).map((r, i, a) => <NavRow key={r[0]} icon={r[3]} title={r[1]} sub={r[2]} last={i === a.length - 1} on={() => openMorePage(r[0])} />)}
                     </Card>}
 
                     {!fighterTabs ? <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "22px 0 8px" }}>
@@ -5874,6 +5880,10 @@ export default function App() {
                           openDay={(d) => { setSelDay({ macro: vw.macro, week: vw.week, day: d }); setFocusRaw(false); setDayPageRaw(null); setTab("today"); }} />
                       : <PlanView program={program} title={headerTitle} />}
                   </div>) : null}
+                {moreSub === "help" ? <InformationHelp onQuickStart={import.meta.env.MODE==="native"?()=>openMorePage("quickstart"):null} onGuide={()=>openMorePage("guide")} panels={{recordings:()=>nativeSensorsAvailable()&&!coachRoleOnly?<NativeSensorProgress/>:<Note>There are no sensor recordings on this device.</Note>}}/> : null}
+                {moreSub === "terms" ? <TermsPage/> : null}
+                {moreSub === "privacy" ? <Card><NativePrivacyPanel/></Card> : null}
+                {MORE_INSIDE[moreSub] ? <Btn small c={C.ash} s={{marginBottom:12}} on={()=>openMorePage("help")}>‹ INFORMATION &amp; HELP</Btn> : null}
                 {moreSub === "guide" ? <LiveGuide blockName={thisBlock.name} emphasis={thisBlock.emphasis} tests={thisBlock.tests}
                     phase={FUEL_PHASES[fuelPhaseOf(st, current.week, dayIso)] || null} next={nextFeed} /> : null}
                 {moreSub === "quickstart" && import.meta.env.MODE==="native" ? <QuickStartGuide adaptive={adaptiveActive} onNavigate={title=>{

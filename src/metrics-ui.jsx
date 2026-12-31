@@ -1,4 +1,5 @@
 import { hasSensorMorningField } from './native-morning-observation.js';
+import { HelpLink } from "./help-ui.jsx";
 import {noWearable,measurementMode,TALK_TEST} from "./measurement-options.js";
 import React, { useState, useRef, useMemo } from "react";
 import { C, dsp, bdy, mno, big, num, buzz, fmtDate, addDays, Card, Eye, Lab, Fld, Btn, Note, Seg, Icon, Empty, toast } from "./ui.jsx";
@@ -222,10 +223,10 @@ export function BarSpeedTrack({ log, camp }) {
   const all = barSpeeds(log, camp);
   return (
     <Card ac={C.brass}>
-      <Eye c={C.brass}>Bar speed — at the same load, per lift</Eye>
-      <Note c={C.chalk} s={{ marginTop: 0 }}>A speed only means something against another speed at the same weight, so each chart holds the load with the most entries on it. {scopeOf(camp) === "fighter" ? "Metres a second, top set." : "Metres a second: the first work set, the mean of its two fastest reps."}</Note>
+      <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ flex: 1 }}><Eye c={C.brass} s={{ marginBottom: 0 }}>Bar speed at the same weight</Eye></div><HelpLink topic="bar-speed" /></div>
+      <Note s={{ marginTop: 0 }}>Metres a second, {scopeOf(camp) === "fighter" ? "top set" : "first work set"}.</Note>
       {/* the fast lifts: always in Strength, Power and Physique; in the other programs once one has a speed on file */}
-      {BAR_SPEED_LIFTS.concat(scopeOf(camp) === "spp" ? BAR_SPEED_FAST : BAR_SPEED_FAST.filter((l) => (all[l[0]] || []).length)).map((l) => { const rows = all[l[0]] || []; const same = sameLoadSeries(rows);
+      {BAR_SPEED_LIFTS.concat(scopeOf(camp) === "spp" ? BAR_SPEED_FAST : BAR_SPEED_FAST.filter((l) => (all[l[0]] || []).length)).filter((l) => (all[l[0]] || []).length).map((l) => { const rows = all[l[0]] || []; const same = sameLoadSeries(rows);
         return (
           <div key={l[0]} style={{ marginTop: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
@@ -236,6 +237,7 @@ export function BarSpeedTrack({ log, camp }) {
               ? <MiniBars data={same.rows.map((r) => [r.label, r.speed])} color={C.brass} />
               : <Note s={{ fontStyle: "italic", marginTop: 2 }}>{rows.length ? "Speeds on file, but none yet at a repeated load." : "No bar speeds logged yet."}</Note>}
           </div>); })}
+      {Object.keys(all).some((k) => (all[k] || []).length) ? null : <Note>Nothing recorded yet.</Note>}
     </Card>);
 }
 
