@@ -95,7 +95,7 @@ it('actual Coach Mode authors and proposes an exact reviewed personalised progra
   expect(pane.queryByText(/Still needed before the preview/)).toBeNull();
   form.press('PREVIEW THE PROGRAMME');
   const propose=await pane.findByRole('button',{name:'PROPOSE REVIEWED PROGRAMME'});expect(propose).toBeDisabled();
-  fireEvent.click(pane.getByText('Preview assigned workouts'));expect(pane.getAllByText(/Preparation included in the planned time/).length).toBeGreaterThan(0);expect(pane.getAllByText(/Easy marching or walking in a clear space; raise/).length).toBeGreaterThan(0);
+  fireEvent.click(pane.getByText('Preview assigned workouts'));expect(pane.getAllByText(/Build up first/).length).toBeGreaterThan(0);expect(pane.getAllByText(/March or walk, nice and easy/).length).toBeGreaterThan(0);
   expect((await api.coachAssignments(athlete.token)).assignments).toHaveLength(0);
   expect(pane.queryByRole('checkbox',{name:/I understand the selected focus/})).toBeNull();
   click(/I reviewed this exact programme/);expect(propose).toBeDisabled();

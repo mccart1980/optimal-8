@@ -360,8 +360,8 @@ describe("MORE is a list", () => {
     await at(2027, 2, 15, spp());
     tab("More");
     const menu = screen.getByTestId("more-menu");
-    expect([...menu.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"))).toEqual(["This week", "The season", "The programmes", "Guide", "Settings"]);
-    for (const name of ["This week", "The season", "The programmes", "Guide", "Settings"]) {
+    expect([...menu.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"))).toEqual(["This week", "The season", "The programmes", "Information & Help", "Settings"]);
+    for (const name of ["This week", "The season", "The programmes", "Information & Help", "Settings"]) {
       fireEvent.click(within(screen.getByTestId("more-menu")).getByRole("button", { name }));
       expect(screen.getByTestId("page-title").textContent).toBe(name);
       expect(screen.queryByTestId("more-menu")).toBeNull();

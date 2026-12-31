@@ -105,7 +105,7 @@ describe("on the screens", () => {
     expect(within(card).getByTestId("ill-return")).toBeInTheDocument();
     expect(screen.getAllByTestId("ill-return").length).toBe(1);
     fireEvent.click(within(card).getByRole("button", { name: "EASIER DAY" }));
-    expect(within(card).getByText("Reduced or recovery session")).toBeInTheDocument();
+    expect(within(card).getByText("Reduced or recovery session today")).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "CONTINUE TO WORKOUT" })).toBeInTheDocument();
   });
   it("with the comeback week on offer, the offer carries the line and there's one notice, not two", async () => {

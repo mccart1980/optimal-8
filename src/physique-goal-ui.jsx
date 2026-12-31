@@ -120,13 +120,6 @@ export function PhysiqueGoalEditor({value,onSave,onRecommend,setup=false,athlete
   {setup?<Note>You can skip this and set it later.</Note>:null}
  </section>;
 }
-export function PhysiqueGoalCard({goal,onOpen}){
- const valid=validGoal(goal);return <Card s={{padding:14,marginTop:12,marginBottom:12}}>
- <button type="button" data-testid="physique-goal-link" onClick={onOpen} style={{...bdy,display:"flex",alignItems:"center",gap:12,width:"100%",border:0,background:"transparent",color:C.chalk,textAlign:"left",cursor:"pointer",padding:0,minHeight:55}}>
-  <span style={{color:C.accent}}><Icon n="body" size={28}/></span>
-  <span style={{flex:1,minWidth:0}}><span style={{display:"block",fontSize:14,color:C.accent,fontWeight:800}}>YOUR PHYSIQUE GOAL</span><strong style={{display:"block",fontSize:18,marginTop:3}}>{physiqueGoalName(goal)}</strong><span style={{display:"block",fontSize:14,color:C.ash,marginTop:3}}>{valid?(focusNames(goal).join(" · ")||"Review your plan and nutrition"):"Choose your goal, training focus and nutrition"}</span></span><Icon n="right" size={18}/>
- </button></Card>
-}
 export function PhysiqueGymFocus({goal,exercises,ready}){
  if(!validGoal(goal)||!exercises.length)return null;
  return <Card s={{padding:14,marginBottom:12}}><Eye c={C.accent}>YOUR PHYSIQUE FOCUS TODAY</Eye>

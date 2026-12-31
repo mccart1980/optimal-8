@@ -69,8 +69,10 @@ describe("the prescription as tiles", () => {
     expect(within(card).getByTestId("workout-target")).toHaveTextContent("125");
     expect(within(card).getByTestId("workout-context")).toHaveTextContent("3 × 2");
     expect(card.querySelectorAll("[data-set-log]")).toHaveLength(3);
-    fireEvent.click(within(card).getByTestId("workout-coaching").querySelector("summary"));
+    /* nothing to open: the part the tiles don't say is on the card */
+    expect(within(card).getByTestId("workout-coaching").querySelector("summary")).toBeNull();
     expect(within(card).getByTestId("card-pres")).toBeVisible();
+    expect(within(card).getByText("3 box jumps")).toBeVisible();
   });
 });
 

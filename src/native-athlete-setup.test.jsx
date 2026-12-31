@@ -21,7 +21,7 @@ describe("native new athlete setup",()=>{
    const onRun=vi.fn(),onMaxes=vi.fn(),done=vi.fn();
    render(<Welcome st={{start:"2026-12-21",breaks:["09:00","12:30"],colours:"fighter"}} upd={()=>{}} maxes={{}} onMaxes={onMaxes} onRun={onRun} onRestore={()=>{}} onDone={done}/>);
    const w=()=>within(screen.getByTestId("welcome"));
-   expect(w().getByTestId("welcome-dots").getAttribute("aria-label")).toBe("Step 1 of 6");
+   expect(w().getByTestId("welcome-dots").getAttribute("aria-label")).toBe("Step 1 of 7");
    const scroller=w().getByTestId("welcome-scroll");scroller.scrollTop=300;
    fireEvent.click(w().getByRole("button",{name:"GET STARTED"}));
    expect(scroller.scrollTop).toBe(0);scroller.scrollTop=600;
@@ -30,6 +30,12 @@ describe("native new athlete setup",()=>{
    fireEvent.click(w().getByRole("button",{name:/Prep/}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    expect(onRun).not.toHaveBeenCalled();
+   /* how it works, once, before the plan; back goes to the goal and forward again */
+   expect(w().getByTestId("first-lessons")).toBeInTheDocument();
+   expect(w().getByTestId("welcome-dots").getAttribute("aria-label")).toBe("Step 4 of 7");
+   fireEvent.click(w().getByRole("button",{name:"Back a step"}));
+   expect(w().getByRole("button",{name:/Prep/})).toHaveAttribute("aria-pressed","true");
+   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.change(w().getByLabelText("Programme starts on Monday"),{target:{value:"2026-12-28"}});
    fireEvent.change(w().getByLabelText("Meal break 1"),{target:{value:"08:30"}});
    fireEvent.change(w().getByLabelText("Usual gym start time"),{target:{value:"18:15"}});
@@ -44,7 +50,7 @@ describe("native new athlete setup",()=>{
    vi.stubEnv("MODE","native");
    const onMaxes=vi.fn();render(<Welcome st={{start:currentMonday(),breaks:["09:00","12:30"]}} upd={()=>{}} maxes={{}} onMaxes={onMaxes} onRun={()=>{}} onRestore={()=>{}} onDone={()=>{}}/>);
    fireEvent.click(screen.getByRole("button",{name:"GET STARTED"}));
-   for(let i=0;i<3;i++)fireEvent.click(screen.getByRole("button",{name:"CONTINUE"}));
+   for(let i=0;i<4;i++)fireEvent.click(screen.getByRole("button",{name:"CONTINUE"}));
    expect(screen.queryByPlaceholderText("kg")).toBeNull();
    fireEvent.click(screen.getByRole("button",{name:"HELP ME WORK IT OUT"}));
    fireEvent.change(screen.getAllByPlaceholderText("kg")[0],{target:{value:"120"}});
@@ -68,11 +74,12 @@ describe("native new athlete setup",()=>{
    fireEvent.change(w().getByLabelText("Official weight limit (kg)"),{target:{value:"85"}});
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+   fireEvent.click(w().getByRole("button",{name:"Heart-rate monitor"}));
+   fireEvent.click(w().getByRole("button",{name:"Apple Watch / Apple Health"}));
+   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.change(w().getByLabelText("Programme starts on Monday"),{target:{value:"2026-12-28"}});
    fireEvent.change(w().getByLabelText("Usual gym start time"),{target:{value:"17:45"}});
    fireEvent.click(w().getByRole("button",{name:"Fri boxing"}));
-   fireEvent.click(w().getByRole("button",{name:"Heart-rate monitor"}));
-   fireEvent.click(w().getByRole("button",{name:"Apple Watch / Apple Health"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));
@@ -86,8 +93,9 @@ describe("native new athlete setup",()=>{
    const input={booked:false,spp:true},profile={age:34,height:180,weight:80};
    const disk={"o8s-migrated":"true","o8s-settings":JSON.stringify({start:"2026-12-21",welcome:false,v12:true,v16:true,season:input,plans:[{from:"2026-12-21",made:"2026-12-21",inputs:input}],athleteProfile:profile})};
    window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
-   render(<App/>);await screen.findByTestId("physique-goal-link");
+   render(<App/>);await screen.findByTestId("day-home");
    fireEvent.click(screen.getByRole("button",{name:"More"}));
+   fireEvent.click(screen.getByRole("button",{name:"Information & Help"}));
    fireEvent.click(screen.getByRole("button",{name:/Quick start/}));
    const quick=within(screen.getByTestId("quick-start-guide"));
    expect(quick.getByText(/Your first day, step by step/)).toBeTruthy();
@@ -110,11 +118,12 @@ describe("native new athlete setup",()=>{
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
    fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));
    await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).welcome).toBe(false));
    first.unmount();
    window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
-   render(<App/>);await screen.findByTestId("physique-goal-link");
+   render(<App/>);await screen.findByTestId("day-home");
    const st=JSON.parse(disk["o8s-settings"]);
    expect(st.physiqueGoal.goal).toBe("performance");expect(st.measurementMode).toBe("none");expect(st.season.spp).toBe(false);
    expect(disk["o8s-physique-reference"]).toBeUndefined();expect(screen.queryByTestId("welcome")).toBeNull();

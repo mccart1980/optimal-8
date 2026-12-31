@@ -13,15 +13,15 @@ it('runs a fictional dated workout through actual set logging, real rest callbac
  fireEvent.change(screen.getByLabelText('Simulated readiness'),{target:{value:'G'}});
  fireEvent.click(screen.getByRole('checkbox',{name:/Simulate clearance/}));
  fireEvent.click(screen.getByRole('button',{name:'START TEST WORKOUT'}));
- await waitFor(()=>expect(screen.getAllByRole('button',{name:/LOG \d+ SETS/}).length).toBeGreaterThan(0));fireEvent.click(screen.getAllByRole('button',{name:/LOG \d+ SETS/})[0]);
+ /* the exercise you're on is already open */await waitFor(()=>expect(screen.getAllByRole('button',{name:'HIDE DETAILS'})).toHaveLength(1));
  const first=screen.getAllByRole('group',{name:/Set 1/})[0];
  fireEvent.change(within(first).getByLabelText(/weight kg/),{target:{value:'20'}});
  fireEvent.change(within(first).getByLabelText(/Reps$/),{target:{value:'8'}});
  fireEvent.change(within(first).getByLabelText(/RIR/),{target:{value:'3'}});
  fireEvent.click(within(first).getByRole('button',{name:'LOG SET'}));
  expect(await within(first).findByRole('button',{name:'UPDATE LOGGED SET'})).toBeTruthy();
- const rest=within(first).getByRole('button',{name:/START \d+S REST/});
- const seconds=Number(rest.textContent.match(/(\d+)S/)[1]);fireEvent.click(rest);expect(onRest).toHaveBeenCalledWith(seconds);
+ const rest=await within(first).findByRole('button',{name:/START REST · \d+:\d\d/});
+ const [,min,sec]=rest.textContent.match(/(\d+):(\d\d)/),seconds=Number(min)*60+Number(sec);fireEvent.click(rest);expect(onRest).toHaveBeenCalledWith(seconds);
  fireEvent.click(screen.getByRole('button',{name:'FINISH TEST WORKOUT'}));expect((await screen.findByRole('alert')).textContent).toMatch(/not logged/);
  fireEvent.click(screen.getByRole('button',{name:'BACK TO PLAN'}));
  fireEvent.click(within(screen.getByRole('region',{name:'Fictional active programme'})).getAllByRole('button')[0]);
@@ -31,9 +31,9 @@ it('runs a fictional dated workout through actual set logging, real rest callbac
  await waitFor(()=>expect(screen.getByRole('alert').textContent).toMatch(/Readiness worsened/));
  fireEvent.change(screen.getByLabelText('End early and keep records'),{target:{value:'fatigue'}});
  fireEvent.click(screen.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}));
- await waitFor(()=>expect(screen.getByRole('status').textContent).toMatch(/stopped/));
- fireEvent.click(screen.getAllByRole('button',{name:/LOG \d+ SETS/})[0]);
- expect(screen.getByText(/Logged: 20 kg · 8/)).toBeTruthy();
+ await waitFor(()=>expect(screen.getAllByRole('status').some(x=>/Ended early\. Your sets are kept/.test(x.textContent))).toBe(true));
+ if(!screen.queryByText('20 kg × 8 reps'))fireEvent.click(screen.getAllByRole('button',{name:/LOG \d+ SETS/})[0]);
+ expect(screen.getByText('20 kg × 8 reps')).toBeTruthy();
  expect(screen.queryByRole('button',{name:'FINISH TEST WORKOUT'})).toBeNull();
 });
 it('shows the next incomplete exercise immediately, opens its logging controls, and advances only after actual completed sets',async()=>{
@@ -47,7 +47,7 @@ it('shows the next incomplete exercise immediately, opens its logging controls, 
  const next=await screen.findByRole('complementary',{name:'Workout next action'});
  expect(next.textContent).toMatch(/0 of \d+ exercises logged/);
  const firstName=within(next).getByText(/Next:/).textContent;
- fireEvent.click(within(next).getByRole('button',{name:'OPEN NEXT EXERCISE'}));
+ expect(within(next).queryByRole('button',{name:'OPEN NEXT EXERCISE'})).toBeNull(); // it opened itself
  const rows=screen.getAllByRole('group',{name:/Set \d/});
  for(const row of rows){
   fireEvent.change(within(row).getByLabelText(/weight kg/),{target:{value:'20'}});

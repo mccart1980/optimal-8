@@ -2,6 +2,7 @@ import {answerAge} from './test-age.js';
 import React from "react";
 import {describe,it,expect,vi,afterEach} from "vitest";
 import {render,screen,cleanup,fireEvent,within,waitFor,act} from "@testing-library/react";
+import {openPhysique} from "./revised-test-navigation.jsx";
 import App from "./App.jsx";
 import {createNativeStorage} from "./native-storage.js";
 import {createNativeBackupDevice} from "./native-backup-device.js";
@@ -61,16 +62,17 @@ describe("native physique journey through the real app",()=>{
   await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).physiqueGoal?.goal).toBe("muscle"));
   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
+  fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
   fireEvent.click(w().getByRole("button",{name:"OPEN TODAY"}));
   await waitFor(()=>expect(JSON.parse(disk["o8s-settings"]).welcome).toBe(false));
   const goal=JSON.parse(disk["o8s-settings"]).physiqueGoal;
   expect(goal.focus).toEqual(["upper"]);expect(goal.maintenance).toBe(3000);expect(goal.maintenanceSource).toBe("estimate");expect(goal.useTargets).toBe(true);
-  expect(screen.getByTestId("physique-goal-link")).toBeTruthy();
+  expect(screen.getByTestId("day-home")).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Food"}));
   expect(screen.getByTestId("day-type").textContent).toMatch(/3,200 kcal/);
   expect(screen.getByText(/Your personal budget uses/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Today"}));
-  fireEvent.click(screen.getByTestId("physique-goal-link"));
+  openPhysique();
   const edit=within(screen.getByTestId("physique-goal-editor"));
   expect(edit.getByText("Your current gym-day target")).toBeTruthy();
   fireEvent.click(edit.getByRole("button",{name:"I KNOW MY CALORIE INTAKE"}));
@@ -83,8 +85,8 @@ describe("native physique journey through the real app",()=>{
   const inputs={booked:false,spp:true,fitness:"moderate"};
   const disk=mockDisk({start:"2026-12-21",welcome:false,v12:true,v16:true,sound:false,colours:"fighter",plans:[{from:"2026-12-21",made:"2026-12-21",inputs}],season:inputs,athleteProfile:{age:34,height:180,weight:80},physiqueGoal:{goal:"performance",focus:[],kg:80,maintenance:3000,adult:true,useTargets:false}});
   const req=fakeVision("muscle");
-  render(<App/>);await screen.findByTestId("physique-goal-link");
-  fireEvent.click(screen.getByTestId("physique-goal-link"));
+  render(<App/>);await screen.findByTestId("day-home");
+  openPhysique();
   await suggest();const copy=screen.getByRole("button",{name:"USE SUGGESTED FOCUS"});
   expect(copy.disabled).toBe(true);
   expect(screen.getByText(/Performance first does not use appearance-based focus/)).toBeTruthy();
@@ -131,7 +133,7 @@ describe("native physique journey through the real app",()=>{
    expect(screen.getByRole("button",{name:"Shoulders, traps and upper back"})).toHaveAttribute("aria-pressed","true");
   }
   fireEvent.click(w().getByRole("button",{name:"CONTINUE"}));
-  await w().findByText("Set up your week");
+  await w().findByText("How it works");
   const goal=JSON.parse(disk["o8s-settings"]||"{}").physiqueGoal;
   if(action==="skip")expect(goal??null).toBeNull();
   else {expect(goal.goal).toBe("lean");expect(goal.focus).toEqual(["upper","chest"]);expect(goal.useTargets).toBe(false);}
@@ -155,12 +157,12 @@ describe("native physique journey through the real app",()=>{
   vi.stubEnv("MODE","native");vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date(2026,11,21,6));
   const inputs={booked:false,spp:true},constGoal={goal:"muscle",focus:[],kg:80,maintenanceSource:"custom",customMacros:{p:170,c:350,f:85},adult:true,useTargets:true};
   const disk=mockDisk({start:"2026-12-21",welcome:false,v12:true,v16:true,plans:[{from:"2026-12-21",made:"2026-12-21",inputs}],season:inputs,athleteProfile:{age:34,height:180,weight:80},physiqueGoal:constGoal});
-  render(<App/>);await screen.findByTestId("physique-goal-link");
+  render(<App/>);await screen.findByTestId("day-home");
   fireEvent.click(screen.getByRole("button",{name:"Food"}));
   expect(screen.getByTestId("day-type").textContent).toMatch(/2,845 kcal/);
   expect(screen.getByText(/Your personal budget uses your own entered macro targets/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Today"}));
-  fireEvent.click(screen.getByTestId("physique-goal-link"));fireEvent.click(screen.getByRole("button",{name:"ADVANCED — SET MY OWN MACROS"}));
+  openPhysique();fireEvent.click(screen.getByRole("button",{name:"ADVANCED — SET MY OWN MACROS"}));
   expect(screen.getByLabelText("Protein (g)").value).toBe("170");
   expect(JSON.parse(disk["o8s-settings"]).physiqueGoal.customMacros).toEqual({p:170,c:350,f:85});
  });
@@ -186,7 +188,7 @@ it.each([{}, {age:17}, {age:null}])("keeps restored or cleared ineligible profil
  window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);
  render(<App/>);
  /* under 18, Today holds no adult programme and no way into a physique goal */
- if(profile.age===17){await screen.findByRole("region",{name:"Under 18"});expect(screen.queryByTestId("physique-goal-link")).toBeNull();expect(screen.queryByRole("button",{name:"Food"})).toBeNull();expect(JSON.parse(disk["o8s-eat"])).toEqual(history);return;} await screen.findByTestId("physique-goal-link");
+ if(profile.age===17){await screen.findByRole("region",{name:"Under 18"});expect(screen.queryByTestId("physique-goal-link")).toBeNull();expect(screen.queryByRole("button",{name:"Food"})).toBeNull();expect(JSON.parse(disk["o8s-eat"])).toEqual(history);return;} await screen.findByTestId("day-home");
  fireEvent.click(screen.getByRole("button",{name:"Food"}));
  await screen.findByTestId("food-today");
  expect(screen.queryByTestId("food-left")).toBeNull();expect(screen.queryByTestId("kcal-left")).toBeNull();expect(screen.queryByTestId("next-meal")).toBeNull();

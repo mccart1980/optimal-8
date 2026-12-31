@@ -82,16 +82,12 @@ async function boot(extra={}){
 describe("R14 real session entry and automatic elapsed time",()=>{
  it("standalone readiness peek does not start; explicit start at 09:10 includes readiness and warm-up, not the first set",async()=>{
    await boot();
-   fireEvent.click(screen.getByTestId("readiness"));
-   await waitFor(()=>expect(gym()).toBeTruthy());
-   await waitFor(()=>expect(within(gym()).getByTestId("gym-inline-check")).toBeVisible());
+   /* looking at the Train page, and leaving it, starts nothing */
+   fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
+   await waitFor(()=>expect(gym().hidden).toBe(false));
    expect(saved()[key]).toBeUndefined();
    fireEvent.click(within(gym()).getByTestId("page-back"));
-   // A repeated peek after leaving must open a fresh check without recording a start.
-   fireEvent.click(screen.getByTestId("readiness"));
-   await waitFor(()=>expect(within(gym()).getByTestId("gym-inline-check")).toBeVisible());
    expect(saved()[key]).toBeUndefined();
-   fireEvent.click(within(gym()).getByTestId("page-back"));
    setMoment(9,10);
    fireEvent.click(screen.getByRole("button",{name:"Open Gym",exact:true}));
    fireEvent.click(within(gym()).getByTestId("hero-go"));

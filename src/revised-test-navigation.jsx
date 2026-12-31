@@ -26,6 +26,33 @@ export function visibleTabs() {
   }
   return document.querySelector('nav[aria-label="Tabs"]');
 }
+/* Your physique lives under More; Today only shows the day. */
+export function openPhysique(){
+  const back=document.querySelector('[aria-label="Back to More"]');
+  fireEvent.click(within(visibleTabs()).getByRole("button",{name:"More"}));
+  if(back&&document.contains(back))fireEvent.click(back);
+  fireEvent.click(within(document.querySelector('[data-testid="more-menu"]')).getByRole("button",{name:"Your physique"}));
+}
+/* The flexible plan: Today shows the day, Train holds the questions and the workout. */
+export function openPlanTrain(){
+  fireEvent.click(within(visibleTabs()).getByRole("button",{name:"Train"}));
+  return within(document.body).getByRole("region",{name:"Your flexible training day"});
+}
+/* one exercise is open at a time: open this one, if it isn't already */
+export function openExerciseCard(title){
+  const article=[...document.querySelectorAll("article[data-exercise]")].find(a=>a.querySelector("h4")?.textContent===title);
+  if(!article)throw new Error("Exercise not found: "+title);
+  const open=article.querySelector('button.o8-open-exercise[aria-expanded="false"]');
+  if(open)fireEvent.click(open);
+  return article;
+}
+/* every readiness question answered No, except the ones named */
+export function answerReadiness(day,{yes=[]}={}){
+  const check=within(day).getByRole("group",{name:"Readiness before training"});
+  for(const no of within(check).getAllByRole("button",{name:/ No$/}))fireEvent.click(no);
+  for(const q of yes)fireEvent.click(within(check).getByRole("button",{name:new RegExp(q+".* Yes$")}));
+  return check;
+}
 export function openSettingsSection(id){
   const back=document.querySelector('[data-testid="all-settings"]');
   if(back)fireEvent.click(back);

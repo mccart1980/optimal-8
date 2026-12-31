@@ -56,7 +56,7 @@ describe("TODAY in four (brief 60)", () => {
     expect(h.hidden).toBe(false);
     expect(within(h).getByTestId("week-card")).toBeInTheDocument();
     /* (brief 100) the morning's colour only once the check is answered: until then the next thing to do is the one card */
-    expect(within(h).getByTestId("readiness")).toHaveAttribute("data-level","none");
+    expect(within(h).queryByTestId("readiness")).toBeNull();
     expect(within(h).getByTestId("now-row").textContent).toMatch(/^Up next · \d\d:\d\d/);
     expect(within(h).getByTestId("now-row")).toBeVisible();
     expect([...within(h).getByTestId("fighter-day-shortcuts").querySelectorAll("[data-day-shortcut]")].map(b=>b.dataset.dayShortcut)).toEqual(["MORNING","GYM","EVENING","FOOD"]);

@@ -14,9 +14,10 @@ it('shows the next incomplete exercise immediately, opens its logging controls, 
  const next=await screen.findByRole('complementary',{name:'Workout next action'});
  expect(next.textContent).toMatch(/0 of \d+ exercises logged/);
  const firstName=within(next).getByText(/Next:/).textContent;
- const nextButton=within(next).getByRole('button',{name:'OPEN NEXT EXERCISE'});
- nextButton.focus();fireEvent.click(nextButton);
- expect(document.activeElement).toBe(screen.getByRole('heading',{name:firstName.replace(/^Next: /,'')}));
+ const openNext=()=>{const b=within(next).getByRole('button',{name:'OPEN NEXT EXERCISE'});b.focus();fireEvent.click(b);};
+ const focused=name=>waitFor(()=>expect(document.activeElement).toBe(screen.getByRole('heading',{name:name.replace(/^Next: /,'').replace(/ · set \d+$/,'')})));
+ /* the first exercise opens itself, so nothing needs pressing yet */
+ expect(within(next).queryByRole('button',{name:'OPEN NEXT EXERCISE'})).toBeNull();
  const rows=screen.getAllByRole('group',{name:/Set \d/});
  for(const row of rows){
   fireEvent.change(within(row).getByLabelText(/weight kg/),{target:{value:'20'}});
@@ -26,10 +27,10 @@ it('shows the next incomplete exercise immediately, opens its logging controls, 
   await within(row).findByRole('button',{name:'UPDATE LOGGED SET'});
  }
  await waitFor(()=>expect(next.textContent).toMatch(/1 of \d+ exercises logged/));
- const secondName=within(next).getByText(/Next:/).textContent;expect(secondName).not.toBe(firstName);nextButton.focus();fireEvent.click(nextButton);expect(document.activeElement).toBe(screen.getByRole('heading',{name:secondName.replace(/^Next: /,'')}));
+ const secondName=within(next).getByText(/Next:/).textContent;expect(secondName).not.toBe(firstName);openNext();await focused(secondName);
  const firstArticle=screen.getByRole('heading',{name:firstName.replace(/^Next: /,'')}).closest('article');fireEvent.click(within(firstArticle).getByRole('button',{name:/LOG \d+ SETS/}));
  fireEvent.click(within(firstArticle).getAllByRole('button',{name:'UNDO THIS SET'})[0]);
  await waitFor(()=>expect(next.textContent).toMatch(/0 of \d+ exercises logged/));
  expect(within(next).getByText(/Next:/).textContent).toBe(firstName);
- nextButton.focus();fireEvent.click(nextButton);expect(document.activeElement).toBe(screen.getByRole('heading',{name:firstName.replace(/^Next: /,'')}));
+ if(within(next).queryByRole('button',{name:'OPEN NEXT EXERCISE'})){openNext();await focused(firstName);}else expect(within(firstArticle).getByRole('button',{name:'HIDE DETAILS'})).toBeTruthy();
 });

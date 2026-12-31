@@ -249,7 +249,7 @@ describe("the audit's changes in Prep, from Monday 23 November", () => {
 /* THE NOTES UNDER A WEEK — a block's note names what its weeks hold, so
    from the switch it names what they hold now. A week before reads as it did. */
 describe("the block notes follow the switch, on THIS WEEK and in the GUIDE", () => {
-  const guide = () => { fireEvent.click(bar().getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "Guide" })); return document.body.textContent; };
+  const guide = () => { fireEvent.click(bar().getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "Information & Help" })); fireEvent.click(screen.getByRole("button", { name: "Full guide" })); return document.body.textContent; };
 
   it("the camp's peak block: speed twice a week — the stance starts on Tuesday, the flat-out running on Saturday", async () => {
     await at(2027, 2, 8, ten());

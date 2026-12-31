@@ -76,8 +76,10 @@ describe("the mornings: the movement block", () => {
     expect(t).toMatch(/The squat line\s*2 × 10 m · or 30 s each\s*LEVEL 1 OF 7 — Low walk: hands at your chest/);
     const wrist=within(b).getByRole("button",{name:"Tick Wrist rocks",exact:true}).parentElement;
     expect(wrist).toHaveTextContent("10 with your fingers forward · 10 with your fingers turned back");
-    fireEvent.click(within(wrist).getByText("How to move"));
+    /* the instruction is on the row, with nothing to open; a move with a level says how in its level, and more behind a tap */
     expect(within(wrist).getByText(/On all fours, palms flat, arms straight/)).toBeVisible();
+    expect(within(wrist).queryByText("How to move")).toBeNull();
+    expect(within(b).getAllByText("How to move").length).toBeGreaterThan(1);
   });
   it("a line shows the level it's on: the bear line at level 3 is the low tiger crawl", async () => {
     await at(2026, 12, 15, live(), { "o8s-log": { "move-lv": { lv: { pm_bear: 3, pm_crab: 2 } } } });

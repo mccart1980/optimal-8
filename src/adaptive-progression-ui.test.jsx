@@ -12,12 +12,11 @@ it('requires an athlete-confirmed available increment for a small-load recommend
  l=completeAdaptiveSession(l,old.id);l=beginAdaptiveSession(l,today,{today,readiness:'G',cleared:true});const s=adaptiveDay(l,today).session;
  const onChange=vi.fn(async()=>({}));render(<AdaptiveWorkoutPanel ledger={l} session={s} athleteGate={{cleared:true,level:'G'}} today={today} onChange={onChange} onClose={()=>{}}/>);
  fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));
- const increment=await screen.findByRole('spinbutton',{name:'BACK SQUAT available weight increment kg'});expect(increment).toHaveValue(null);const region=within(increment.closest('[aria-label="Previous exercise record"]'));
+ const increment=await screen.findByRole('spinbutton',{name:'Back squat available weight increment kg'});expect(increment).toHaveValue(null);const region=within(increment.closest('[aria-label="Previous exercise record"]'));
  expect(region.getByText(/Top-range sets logged at 10 kg/)).toBeTruthy();expect(region.queryByText(/Suggested starting load/)).toBeNull();
  fireEvent.change(increment,{target:{value:'2.5'}});expect(region.queryByText(/Suggested starting load/)).toBeNull();expect(region.getByText(/confirmed 2.5 kg jump is too large/)).toBeTruthy();expect(region.getByText(/confirm a change of 0.5 kg or less/)).toBeTruthy();expect(increment).toHaveValue(2.5);
  fireEvent.change(increment,{target:{value:'.5'}});await waitFor(()=>expect(region.getByText(/Suggested starting load: 10.5 kg/)).toBeTruthy());
- const card=within(increment.closest('article'));expect(screen.getByText(/Easy marching or walking in a clear space; raise/)).toBeTruthy();expect(card.getByText(/Before work sets: 300s preparation included/)).toBeTruthy();
- fireEvent.click(card.getByRole('button',{name:/LOG .* SETS/}));const prep=card.getByLabelText('Before work sets');expect(within(prep).getByText(/6 easy reps · 90s including recovery/)).toBeTruthy();expect(within(prep).getByText(/Do not log preparation as work sets/)).toBeTruthy();
+ const card=within(increment.closest('article'));expect(screen.getByText(/March or walk, nice and easy/)).toBeTruthy();const prep=card.getByLabelText('Before work sets');expect(prep.textContent).toMatch(/Build up first · about 5 min with rests, not logged/);expect(within(prep).getByText(/^6 easy reps/)).toBeTruthy();
  expect(l.sessions[s.id].sets).toEqual({});expect(onChange).toHaveBeenCalledTimes(1);
  fireEvent.click(region.getByRole('button',{name:'SAVE WEIGHT CHANGE'}));await waitFor(()=>expect(onChange).toHaveBeenCalledTimes(2));expect(onChange.mock.calls.at(-1)[0].loadSteps).toEqual({barbell:.5});expect(onChange.mock.calls.at(-1)[0].sessions[s.id].sets).toEqual({});
 });

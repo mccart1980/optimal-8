@@ -47,7 +47,8 @@ function nav(name) {
   if (name === "COOK" || name === "SHOP") { tab("Food"); return click(name); }
   /* MORE is one list of pages */
   tab("More");
-  return click({ WEEK: "This week", PLAN: "The programmes", SETTINGS: "Settings", GUIDE: "Guide" }[name] || name);
+  if (name === "GUIDE") { click("Information & Help"); return click("Full guide"); }
+  return click({ WEEK: "This week", PLAN: "The programmes", SETTINGS: "Settings" }[name] || name);
 }
 
 async function mount(extra) {

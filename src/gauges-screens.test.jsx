@@ -160,7 +160,7 @@ describe("a bar speed typed without its point", () => {
     await at(2027, 2, 15, base({ profiles: noPoints }), G("mSw7-mon"));
     let card = pick("Back Squat");
     /* week 7's 90%: the line reads 0.6 there */
-    expect(within(card).getByTestId("bar-speed").textContent).toContain("target 0.6Reported reading only");
+    expect(within(card).getByTestId("bar-speed").textContent).toContain("target 0.6");
     expect(within(card).getByTestId("velocity-diagnostic").textContent).toMatch(/not validated bar speed\. No automatic weight changes\./);
     expect(within(card).queryByTestId("profile-bad")).not.toBeInTheDocument();
     const box = within(card).getByTestId("bar-speed").querySelector("input");
@@ -183,7 +183,7 @@ describe("the comeback week in Strength, Power and Physique", () => {
   const store = () => Object.assign({ "o8s-done": ticks(5) }, G("mSw7-mon"));
   it("eight days since the last ticked session: TODAY offers it, and NOT NOW puts it away", async () => {
     await at(2027, 2, 15, base(), store());
-    expect(screen.getByTestId("comeback-offer").textContent).toMatch(/^8 days since your last ticked session\. Coming back from time off or illness\? The comeback week runs the next seven days at half the sets, about 10% off every bar/);
+    expect(screen.getByTestId("comeback-offer").textContent).toMatch(/^8 days since your last session\. Start with a lighter week\?What changesThe comeback week runs the next seven days at half the sets, about 10% off every bar/);
     fireEvent.click(screen.getByRole("button", { name: "NOT NOW" }));
     expect(screen.queryByTestId("comeback-offer")).not.toBeInTheDocument();
     expect(saved().comebackNo).toBe("2027-02-07");

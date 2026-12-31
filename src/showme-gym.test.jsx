@@ -82,7 +82,7 @@ function figures(card) {
 function rowFigures(card) {
   return within(card).queryAllByTestId("showme-row").map((b) => {
     expect(b.textContent).toBe("SHOW ME");
-    const tick = b.parentNode.querySelector("button[aria-label]");
+    const tick = b.parentNode.parentNode.querySelector("button[aria-label]");
     expect(tick).toBeTruthy(); expect(tick.contains(b)).toBe(false); expect(b.parentNode.closest("button")).toBe(null);
     fireEvent.click(b);
     const s = screen.getByTestId("showme"), id = s.getAttribute("data-figure");

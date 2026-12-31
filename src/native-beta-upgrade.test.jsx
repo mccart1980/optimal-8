@@ -14,7 +14,7 @@ it("opens an existing beta 1 athlete, changes units and adds a watch, preserving
  const old={start:"2026-12-21",v12:true,v16:true,welcome:false,colours:"fighter",sound:false,plans:[{from:"2026-12-21",made:"2026-12-21",inputs}],season:inputs,athleteProfile:oldProfile,measurementMode:"monitor"};
  const disk={"o8s-settings":JSON.stringify(old),"o8s-migrated":"true","o8s-log":JSON.stringify(oldLog),"o8s-notes":JSON.stringify({synthetic:"memo"})};
  const bridge={async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k]}};
- const open=async()=>{window.storage=createNativeStorage(bridge,disk);render(<App/>);await screen.findByTestId("physique-goal-link")};
+ const open=async()=>{window.storage=createNativeStorage(bridge,disk);render(<App/>);await screen.findByTestId("day-home")};
  const settings=()=>JSON.parse(disk["o8s-settings"]);
  await open();expect(screen.queryByTestId("welcome")).toBeNull();
  fireEvent.click(within(visibleTabs()).getByRole("button",{name:"More"}));

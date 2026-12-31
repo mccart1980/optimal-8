@@ -1762,7 +1762,7 @@ describe("THE CUTS, from Monday 14 December (brief 51)", () => {
   it("Prep from 14 December: Monday's arms circuit without the rear-delt fly, Wednesday no pause squat, Thursday the trap bar shrugs alone", async () => {
     await at(2026, 12, 14, prepNow());
     const arms = pick("The Arms Circuit");
-    expect(arms.textContent).toMatch(/INCLINE CURL \(KG\)OVERHEAD TRICEPS \(KG\)LATERAL RAISE \(KG\)THE ARMS CIRCUIT/);
+    expect(arms.textContent).toMatch(/INCLINE CURL \(KG\)OVERHEAD TRICEPS \(KG\)LATERAL RAISE \(KG\)/);
     expect(arms.textContent).not.toMatch(/REAR-DELT FLY \(KG\)/);
     again();
     await at(2026, 12, 16, prepNow());

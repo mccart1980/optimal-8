@@ -17,6 +17,10 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  fireEvent.change(w.getByLabelText('Age (years)'),{target:{value:'31'}});fireEvent.click(w.getByRole('button',{name:'Boxing'}));fireEvent.click(w.getByRole('button',{name:'New to this training'}));fireEvent.click(w.getByRole('button',{name:'CONTINUE'}));
  expect(w.queryByRole('button',{name:/12 weeks, then round again/})).toBeNull();
  fireEvent.click(w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}));
+ /* the one page that teaches, with the choice of what to measure with; a reading is only explained to someone who'll have one */
+ expect(w.getByTestId('first-lessons').textContent).toMatch(/Readiness.*Training targets.*Progression.*Recovery/s);expect(w.queryByTestId('first-lessons-sensor')).toBeNull();
+ fireEvent.click(w.getByRole('button',{name:'Heart-rate monitor'}));expect(w.getByTestId('first-lessons-sensor').textContent).toMatch(/HRV/);fireEvent.click(w.getByRole('button',{name:'Apple Watch / Apple Health'}));
+ fireEvent.click(w.getByRole('button',{name:'CONTINUE'}));
  const setup=within(await w.findByRole('region',{name:'Flexible training setup'}));
  expect(setup.getByRole('button',{name:'CONTINUE'})).toBeDisabled();
  fireEvent.click(setup.getByRole('button',{name:'Monday'}));fireEvent.click(setup.getByRole('button',{name:'Thursday'}));
@@ -52,7 +56,7 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  fireEvent.click(setup.getByRole('button',{name:'PREVIEW MY PLAN'}));
  preview=within(await setup.findByRole('region',{name:'Your training preview'}));
  expect(disk[ADAPTIVE_ATHLETE_KEY]).toBeUndefined();
- fireEvent.click(preview.getByRole('button',{name:'Heart-rate monitor'}));fireEvent.click(preview.getByRole('button',{name:'Apple Watch / Apple Health'}));
+ expect(preview.queryByRole('button',{name:'Heart-rate monitor'})).toBeNull();
  expect(preview.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));
  // A single 6-rep power visit is a limited foundation, not a complete

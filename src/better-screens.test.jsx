@@ -116,7 +116,9 @@ describe("Am I getting better?", () => {
     for(const n of ["4 × 4 total","4 × 4 distance","Arms-only test","Heart rate drop"])expect(card).toHaveTextContent(n);
     expect(tile("physique")).toHaveTextContent("80.5 kg");
     expect(tile("physique")).toHaveTextContent("84 → 80.5 kg");
-    expect(tile("physique")).toHaveTextContent("Limit 76 kg");
+    /* the limit, where a number comes from and what's next are in the card's details, not on its face */
+    expect(tile("physique")).not.toHaveTextContent("Limit 76 kg");
+    fireEvent.click(tile("physique"));expect(card).toHaveTextContent("Limit 76 kg");
 
   });
   it("with nothing logged: every line says what fills it, and the ladders and maxes say where they stand", async () => {
@@ -127,8 +129,9 @@ describe("Am I getting better?", () => {
     fireEvent.click(tile("power"));
     for(const name of ["Broad jump","Throw","Push press speed","Trap bar jump speed","Bench throw speed","Landmine push press speed"])expect(card).toHaveTextContent(name);
     expect(tile("strength")).toHaveTextContent("140 kg");
-    expect(tile("strength")).toHaveTextContent("Baseline only");
-    expect(tile("strength")).toHaveTextContent("Next: scheduled max test");
+    fireEvent.click(tile("strength"));
+    expect(card).toHaveTextContent("Baseline only");
+    expect(card).toHaveTextContent("Next: scheduled max test");
     expect(tile("physique")).toHaveTextContent("No readings yet");
 
   });

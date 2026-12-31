@@ -9,6 +9,7 @@ import {cancelActiveLiftTempo} from './lift-tempo.js';
 import {LiftTempoContext} from './lift-tempo-ui.jsx';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
 import {emptyAdaptiveLedger,appendAdaptivePlan} from './adaptive-ledger.js';
+import {exerciseTitle} from './exercise-how.js';
 const saved=window.storage;
 vi.mock('./native-timekeeper.js',()=>({
  queueEndAlert:vi.fn(async()=>{}),queueTimerAlerts:vi.fn(async()=>{}),queueLiveActivity:vi.fn(async()=>{}),nativeKeepAwake:vi.fn(async()=>{}),nativeImpact:vi.fn(async()=>{}),playNativeCue:vi.fn(async()=>({started:true,outputVolume:1})),
@@ -70,9 +71,9 @@ it('runs the written adaptive bottom pause on the real workout panel without mak
  }
  render(<RealWorkoutFixture/>);
  fireEvent.click(screen.getByRole('button',{name:'START WORKOUT'}));
- await screen.findByText(/Recorded dose: normal/);
- const article=screen.getByRole('heading',{name:block.variant||block.library}).closest('article');
- fireEvent.click(within(article).getByRole('button',{name:/LOG \d+ SETS/}));
+ await screen.findByText(/0 of \d+ exercises logged/);
+ const article=screen.getByRole('heading',{name:exerciseTitle(block)}).closest('article');
+ if(!within(article).queryByRole('button',{name:'HIDE DETAILS'}))fireEvent.click(within(article).getByRole('button',{name:/LOG \d+ SETS/}));
  const panel=within(article).getByTestId('live-lift-tempo');
  expect(panel).toHaveTextContent('Hold · 1s → Return as prescribed on cue');
  fireEvent.change(within(panel).getByLabelText('Reps to guide'),{target:{value:String(block.reps[0])}});

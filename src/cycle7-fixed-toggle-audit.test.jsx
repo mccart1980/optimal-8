@@ -2,6 +2,7 @@ import React from 'react';
 import {it,expect,afterEach,vi} from 'vitest';
 import {render,screen,fireEvent,within,cleanup} from '@testing-library/react';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
+import {openExerciseCard} from './revised-test-navigation.jsx';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession} from './adaptive-ledger.js';
 afterEach(cleanup);
 it('keeps fixed-weight choice visible and reversible after two missed-effort exposures',async()=>{
@@ -15,7 +16,8 @@ it('keeps fixed-weight choice visible and reversible after two missed-effort exp
  const before=JSON.stringify(l),onChange=vi.fn(async()=>({}));
  render(<AdaptiveWorkoutPanel ledger={l} session={s} athleteGate={{cleared:true,level:'G'}} today={today} onChange={onChange} onClose={()=>{}}/>);
  fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));
- const label='GOBLET SQUAT: only this weight is available today';
+ const label='Goblet squat: only this weight is available today';
+ openExerciseCard('Goblet squat');
  const toggle=await screen.findByRole('checkbox',{name:label});
  const region=within(toggle.closest('[aria-label="Previous exercise record"]'));
  expect(region.getByText(/Suggested starting load: 19 kg/)).toBeTruthy();

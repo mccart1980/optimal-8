@@ -38,6 +38,7 @@ async function at(y, m, d, h, mins, store, extra) {
 const tile = (k) => document.querySelector('[data-tile="' + k + '"]');
 const gym = () => document.querySelector('[data-page="GYM"]');
 const parts = () => [...gym().querySelectorAll("[data-part]")];
+const again = () => { cleanup(); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); };
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); localStorage.clear(); localStorage.setItem("o8s-migrated", "true"); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -72,11 +73,16 @@ describe("TODAY's week on one line (brief 61)", () => {
 });
 
 describe("the GYM page (brief 61)", () => {
-  it("the session first, then what today works, then today's targets, then the exercises", async () => {
+  it("the session first, then what today works, then the exercises; nothing lists them twice", async () => {
     await at(2026, 12, 14, 9, 30, { "o8s-log": LAST });
     fireEvent.click(tile("GYM"));
-    const order = [...gym().querySelectorAll('[data-testid="session-hero"], [data-testid="body-map"], [data-testid="targets"], [data-testid="gym-parts"]')].map((e) => e.getAttribute("data-testid"));
-    expect(order).toEqual(["session-hero", "body-map", "targets", "gym-parts"]);
+    const order = [...gym().querySelectorAll('[data-testid="session-hero"], [data-testid="body-map"], [data-testid="targets"], [data-testid="running-order"], [data-testid="gym-parts"]')].map((e) => e.getAttribute("data-testid"));
+    expect(order).toEqual(["session-hero", "body-map", "gym-parts"]);
+    /* ending the workout, and the session's options, once there's a workout to end */
+    again(); await at(2026, 12, 14, 9, 30, { "o8s-log": LAST, "o8s-ready": { "mSw7-mon": "G" } }); fireEvent.click(tile("GYM"));
+    expect(within(gym()).getByTestId("end-row")).toBeInTheDocument();
+    expect(within(gym()).getByTestId("session-options").open).toBe(false);
+    again(); await at(2026, 12, 14, 9, 30, { "o8s-log": LAST }); fireEvent.click(tile("GYM"));
     expect(within(gym()).getByTestId("hero-go").textContent).toBe("COMPLETE READINESS CHECK");
   });
 
@@ -114,50 +120,44 @@ describe("the GYM page (brief 61)", () => {
     expect([...document.querySelectorAll("style")].some((t) => /@keyframes mapBeat \{/.test(t.textContent) && /@keyframes mapGlow \{/.test(t.textContent))).toBe(true);
     /* each side's glow is its own */
     expect(new Set(glows.map((g) => g.getAttribute("filter"))).size).toBe(2);
-    /* (brief 100) small, beside its words, so the running order and the exercises come sooner: 60 wide */
-    expect(map.getAttribute("data-feature")).toBe("1");
-    [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(v.getAttribute("width")).toBe("108"));
+    /* (brief 100) small, beside its words, so the exercises come sooner */
+    expect(map.getAttribute("data-compact")).toBe("1");
+    [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(Number(v.getAttribute("width"))).toBeLessThan(72));
   });
 
-  it("Fighter preserves the larger human map, with an immediately discoverable shortcut before running order", async () => {
+  it("in the Fighter look the map is still small beside its words, and the notes are under the exercises", async () => {
     await at(2026, 12, 14, 9, 30, {}, { colours: "fighter" });
     fireEvent.click(tile("GYM"));
     const g = gym(), map = within(g).getByTestId("body-map");
-    expect(map.getAttribute("data-feature")).toBe("1");
-    expect(map.getAttribute("data-compact")).toBe(null);
+    expect(map.getAttribute("data-compact")).toBe("1");
     expect(map.querySelectorAll("svg[role=img]").length).toBe(2);
-    [...map.querySelectorAll("svg[role=img]")].forEach((v) => expect(v.getAttribute("width")).toBe("108"));
     expect(within(map).getByTestId("map-main").textContent).toMatch(/quads/);
     expect(map.querySelector('[data-muscle="chest"][data-lit="no"]')).not.toBeNull();
     expect(g.querySelector('[data-testid="session-hero"] img.o8-brand')).not.toBeNull();
-    const link=within(g).getByTestId("gym-muscles-link"), order=within(g).getByRole("region",{name:"The running order"});
-    expect(link.compareDocumentPosition(order)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(order.compareDocumentPosition(map)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(link);
-    expect(within(g).getByTestId("gym-muscles-anchor")).toHaveFocus();
-    fireEvent.click(within(g).getByTestId("gym-memo-link"));
-    expect(within(g).getByTestId("gym-memo-anchor").querySelector("textarea")).toHaveFocus();
+    const notes = within(g).getByTestId("gym-memo-anchor");
+    expect(notes.querySelector("textarea")).toBeTruthy();
+    expect(within(g).getByTestId("gym-parts").compareDocumentPosition(notes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("today's targets: the squat at the day's weight off the working max; the Romanian deadlift and the split squats at last time's; each with last time's sets", async () => {
+  const weightOn = (n) => { const t = [...gym().querySelectorAll("[data-gym-tile]")].find((c) => c.getAttribute("data-flow-name") === n), kg = t.querySelector("[data-target-kg]");
+    return [t.querySelector("[data-row-pres]").textContent, kg && kg.textContent, !!t.querySelector("[data-target-up]")]; };
+  it("today's weights are on the exercises: the squat's off the working max; the Romanian deadlift's and the split squats' as last time", async () => {
     await at(2026, 12, 14, 9, 30, { "o8s-log": LAST });
-    const t = within(gym()).getByTestId("targets");
-    const rows = [...t.querySelectorAll("[data-target]")];
-    expect(rows.map((r) => r.querySelector("[data-target-aim]").textContent.split(" · ")[0])).toEqual(["Back Squat", "Romanian Deadlift", "Bulgarian Split Squat"]);
-    expect(rows[0].querySelector("[data-target-aim]").textContent).toMatch(/^Back Squat · 3 × 3 at [\d.]+ kg$/);
-    expect(rows[0].querySelector("[data-target-note]").textContent).toBe("Last time · Mon 7 Dec · 85 kg × 6 · 6 · 6 · 6");
-    expect(rows[1].querySelector("[data-target-aim]").textContent).toMatch(/^Romanian Deadlift · 3 × 6 at 75 kg$/);
-    expect(rows[1].querySelector("[data-target-note]").textContent).toBe("Last time · Mon 7 Dec · 75 kg × 8 · 8 · 8");
-    expect(rows[1].querySelector("[data-target-up]")).toBe(null);
-    expect(rows[2].querySelector("[data-target-aim]").textContent).toMatch(/ at 12 kg$/);
-    expect(rows[2].querySelector("[data-target-up]")).toBe(null);
+    expect(weightOn("Back Squat")[0]).toMatch(/^3 × 3 .*[\d.]+ kg/);
+    expect(weightOn("Back Squat")[1]).toBe(null);
+    expect(weightOn("Romanian Deadlift").slice(1)).toEqual(["75 kg", false]);
+    expect(weightOn("Bulgarian Split Squat").slice(1)).toEqual(["12 kg", false]);
   });
 
-  it("no lifting with a weight to aim at, no targets: a first week shows only the squat's", async () => {
+  it("no lifting with a weight to aim at, no weight shown: a first week has only the squat's", async () => {
     await at(2026, 12, 14, 9, 30);
-    const rows = [...within(gym()).getByTestId("targets").querySelectorAll("[data-target]")];
-    expect(rows.map((r) => r.querySelector("[data-target-aim]").textContent.split(" · ")[0])).toEqual(["Back Squat"]);
-    expect(rows[0].querySelector("[data-target-note]")).toBe(null);
+    expect(weightOn("Back Squat")[0]).toMatch(/[\d.]+ kg/);
+    expect([weightOn("Romanian Deadlift")[1], weightOn("Bulgarian Split Squat")[1]]).toEqual([null, null]);
+  });
+
+  it("a prescription is never cut short on its card", async () => {
+    await at(2026, 12, 14, 9, 30);
+    [...gym().querySelectorAll("[data-row-pres]")].forEach((e) => expect(e.style.webkitLineClamp || e.style.overflow || "").toBe(""));
   });
 
   it("the exercises in the session's own order, a part at a time, numbered 1 to 12, each a card with its figure; a pair across the page with both", async () => {

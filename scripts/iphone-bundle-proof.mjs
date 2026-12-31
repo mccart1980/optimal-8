@@ -116,7 +116,7 @@ for(const [who,a] of [['novice',novice],['trained fighter',trained],['elite figh
  await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText('Workout finished').first().waitFor();
  const saved=Object.values(ledger(p).sessions)[0];assert.equal(saved.status,'completed');assert.equal(Object.values(saved.sets).filter(s=>s.completed).length,done.total);
  page=await p.reopen();assert.deepEqual(Object.values(ledger(p).sessions)[0],saved,'reopening must not change the record');
- await tab(page,'Progress');const g=region(page,'Flexible training progress');await g.getByText('1 completed workouts').waitFor();await g.getByText('What you logged').click();assert.match(await g.innerText(),/20 kg × \d+ reps|\d+ reps/);await p.shot('progress');
+ await tab(page,'Progress');const g=region(page,'Flexible training progress');await g.getByText(/^1 finished/).waitFor();await g.getByText('What you logged').click();assert.match(await g.innerText(),/20 kg × \d+ reps|\d+ reps/);await p.shot('progress');
  await tab(page,'Food');await region(page,'Flexible training nutrition').waitFor();
 });
 await journey('missed set, wrong number put right, day changed, old workout kept',async({phone,facts})=>{

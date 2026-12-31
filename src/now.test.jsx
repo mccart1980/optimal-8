@@ -66,7 +66,7 @@ describe("TODAY — one thing at a time", () => {
     expect(screen.getByTestId("session-hero").getAttribute("data-state")).toBe("todo");
     expect(screen.getByTestId("hero-go").textContent).toBe("COMPLETE READINESS CHECK");
     // (brief 100) one card first: the next thing to do, with START; the morning's colour once the check is answered; then the day in four tiles
-    expect(screen.getByTestId("readiness")).toHaveAttribute("data-level","none");
+    expect(screen.queryByTestId("readiness")).toBeNull();
     expect([...screen.getByTestId("fighter-day-shortcuts").querySelectorAll("[data-day-shortcut]")].map(b=>b.dataset.dayShortcut)).toEqual(["MORNING","GYM","EVENING","FOOD"]);
     const gym = document.querySelector('[data-page="GYM"]');
     expect(gym.hidden).toBe(true);

@@ -48,8 +48,7 @@ describe("the circuit timer, PREP week 2", () => {
     await at("2026-01-12",prep());
     const card=pick("Dips + Ring Rows");
     expect(within(card).getByTestId("ring-row-guide")).toHaveTextContent("8 reps");
-    expect(within(card).getByTestId("ring-row-guide")).toHaveTextContent("35-second work window");
-    expect(within(card).getByTestId("ring-row-guide")).toHaveTextContent("60 seconds of rest");
+    expect(within(card).getByTestId("ring-row-guide")).toHaveTextContent("You have 35 seconds for the work, then 60 seconds of rest");
     start(card);
     fireEvent.click(screen.getByRole("button",{name:"SKIP"}));
     expect(screen.getByTestId("timer-phase-type")).toHaveTextContent("RECOVERY COUNTDOWN");

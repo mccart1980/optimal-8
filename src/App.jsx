@@ -7,7 +7,7 @@ import {AthleteIdentityEditor} from "./athlete-identity-ui.jsx";
 import {profileWeight,adultForGoal,competitionLimit,leanDeficitAllowed} from "./athlete-identity.js";
 import {PhysiqueAccessoryChoices} from "./physique-accessories-ui.jsx";
 import {applyPhysiqueAccessories} from "./physique-accessories.js";
-import {PhysiqueGoalEditor,PhysiqueGoalCard,PhysiqueGymFocus} from "./physique-goal-ui.jsx";
+import {PhysiqueGoalEditor,PhysiqueGymFocus} from "./physique-goal-ui.jsx";
 import {NutritionGuidanceEditor,NutritionGuidanceCard} from './nutrition-guidance-ui.jsx';
 import {NUTRITION_GUIDANCE_KEY} from './nutrition-guidance.js';
 import {adaptivePersonalFuel} from './adaptive-fuel-target.js';
@@ -2341,13 +2341,12 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
               : ps.typed ? <div data-testid="profile-card-result" style={Object.assign({}, mno, { fontSize: FS.body, fontWeight: 700, color: C.ash, marginTop: 14 })}>{"STARTED · " + ps.typed + " OF " + ps.total + " LOADS IN"}</div> : null}
             <BigBtn on={() => openTool({ kind: "profile", draw: true, lifts: ls })} c={C.brass} fill={!ps.done} s={{ marginTop: 12 }}>{ps.done ? "SEE HOW YOU DID" : ps.typed ? "CARRY ON DRAWING" : "DRAW THE PROFILE"}</BigBtn>
           </div>); })() : null}
-        {stopUI}
       </div>);
-    /* what you write down comes after what you do */
-    after = outs.length || autoBlockSummary || fadeUI ? (
+    /* what you write down comes after what you do. A session with a stop rule is written down round by round */
+    after = outs.length || autoBlockSummary || fadeUI || stopUI ? (
       <div data-testid="card-after" style={{ marginTop: 20 }}>
-        <div style={Object.assign({}, dsp, { fontSize: T3, fontWeight: 800, color: C.chalk })}>When you’ve finished</div>
-        {outs}{autoBlockSummary}{typeHRButton}{fadeUI}
+        <div style={Object.assign({}, dsp, { fontSize: T3, fontWeight: 800, color: C.chalk })}>{stopUI ? "Log as you go" : "When you’ve finished"}</div>
+        {outs}{autoBlockSummary}{typeHRButton}{fadeUI}{stopUI}
       </div>) : null;
   } else if (card.kind === "top") {
     /* THE TOP TRIPLE: the ramp off the working max, then sets of three up
@@ -5779,9 +5778,9 @@ export default function App() {
                 {headOpen ? <Banner kind="bad" testid="head-open">{headOpen.state === "yes" ? HEAD_OPEN_YES : HEAD_OPEN_ASK}</Banner> : null}
                 {cbShow && isToday ? <Banner kind="warn" testid="comeback-offer" action={
                   <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-                    <Btn c={C.brass} fill on={startComeback}>START THE COMEBACK WEEK</Btn>
+                    <Btn c={C.brass} fill s={{ fontSize: FS.meta, padding: "0 14px", flex: "1 1 220px" }} on={startComeback}>START THE COMEBACK WEEK</Btn>
                     <Btn small c={C.ash} on={() => setSt(Object.assign({}, st, { comebackNo: cbShow.last }))}>NOT NOW</Btn>
-                  </div>}>{cbShow.gap} days since your last ticked session. Coming back from time off or illness? Take a lighter week first.{illSince ? illOfferLine(illDay(illSince.last), illSince.good) : ""}
+                  </div>}>{cbShow.gap} days since your last session. Start with a lighter week?{illSince ? illOfferLine(illDay(illSince.last), illSince.good) : ""}
                   <details><summary style={{ ...bdy, minHeight: 44, padding: "11px 0 0", cursor: "pointer", fontSize: FS.meta, fontWeight: 700 }}>What changes</summary><div style={{ fontSize: FS.meta, marginTop: 6 }}>{comebackOfferLine(cbShow.gap, cbShow.program).split("? ").slice(1).join("? ")}</div></details></Banner> : null}
                 {dayPage !== "GYM" ? illNote : null}
                 {dayPage !== "GYM" ? offNote : null}
