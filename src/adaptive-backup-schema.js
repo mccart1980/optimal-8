@@ -9,7 +9,7 @@ import {WEEKDAYS,normalizeSchedule,lowSportFor} from './adaptive-schedule.js';
 import {learningValid,practiceValid,practiceCheckValid} from './adaptive-learning.js';
 import {supportsFixedDumbbellBridge} from './adaptive-prescription-core.js';
 import {shortMarkValid} from './adaptive-short-session.js';
-import {kitSwapValid,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
+import {kitSwapValid,KIT_SWAPS_MOST} from './adaptive-kit-swap-rule.js';
 export const ADAPTIVE_ATHLETE_KEY='o8s-adaptive-ledger';
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const fail=()=>{throw Error('Invalid adaptive workout records; the saved copy has not been replaced.');};

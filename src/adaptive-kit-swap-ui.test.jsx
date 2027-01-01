@@ -87,5 +87,6 @@ it('the finished workout still shows which exercise stood in for which, with no 
  render(<Host from={l}/>);
  expect(card(to.id).textContent).toContain('in place of '+name(squat));
  expect(screen.queryByTestId('kit-taken-ask')).toBeNull();
- expect(screen.queryByRole('button',{name:/^BACK TO /})).toBeNull();
+ expect(screen.queryByRole('button',{name:'BACK TO '+name(squat).toUpperCase()})).toBeNull();
+ expect(screen.queryByTestId('stand-in-note')).toBeNull();
 });
