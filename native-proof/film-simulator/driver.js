@@ -1,0 +1,127 @@
+/* CI only: actual native WKWebView, production components and assets; no synthetic media API. */
+(() => {
+  const realDate = globalThis.Date;
+  const wallOffset = new realDate("2026-12-28T09:00:00Z").getTime() - realDate.now();
+  // An invented Monday. Preserve ticking time, Date.parse/UTC and native media clocks.
+  function ProofDate(...args) {
+    if (!new.target) return new realDate(realDate.now() + wallOffset).toString();
+    return args.length ? new realDate(...args) : new realDate(realDate.now() + wallOffset);
+  }
+  ProofDate.prototype = realDate.prototype;
+  Object.setPrototypeOf(ProofDate, realDate);
+  ProofDate.now = () => realDate.now() + wallOffset;
+  globalThis.Date = ProofDate;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const visible = e => !!(e && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden" && getComputedStyle(e).display !== "none");
+  const normalize = v => String(v || "").replace(/\s+/g, " ").trim();
+  const buttons = (root = document) => [...root.querySelectorAll("button")].filter(visible);
+  const named = (name, root = document) => buttons(root).find(e => [e.getAttribute("aria-label"), e.textContent].some(v => normalize(v) === name));
+  const find = (selector, root = document) => [...root.querySelectorAll(selector)].find(visible);
+  const waitFor = async (fn, description, timeout = 15000) => {
+    const start = performance.now();
+    while (performance.now() - start < timeout) {
+      const x = fn();
+      if (x) return x;
+      await sleep(100);
+    }
+    throw Error("Timed out: " + description);
+  };
+  const tap = async e => { e.scrollIntoView({block:"center",behavior:"instant"}); e.click(); await sleep(300); };
+  const traces = [];
+  const result = { platform: "iPhone simulator / actual Capacitor WKWebView", source: null, appEntry: "Train → start workout → session list → exercise card → Show Me", inventedDate: "2026-12-28", tapMethod: "DOM button click via proof-only script, not hardware tap or trusted fallback gesture", stages: traces, inline: null, showMe: null, error: null };
+  const describe = (v) => ({
+    at: performance.now(),
+    currentTime: v.currentTime,
+    duration: Number.isFinite(v.duration) ? v.duration : null,
+    paused: v.paused, ended: v.ended, readyState: v.readyState, networkState: v.networkState,
+    decodedFrames: typeof v.getVideoPlaybackQuality === "function" ? v.getVideoPlaybackQuality().totalVideoFrames : null,
+    dimensions: [v.videoWidth, v.videoHeight], playbackRate: v.playbackRate,
+    error: v.error ? {code:v.error.code,message:v.error.message} : null,
+    // retain local path or blob scheme, never user records
+    source: v.currentSrc.startsWith("blob:") ? "blob:" : v.currentSrc
+  });
+  async function observe(v, label) {
+    const frames = [];
+    let callbackId = null, done = false;
+    const frameCallback = (now, metadata) => {
+      if (done) return;
+      frames.push({mediaTime:metadata.mediaTime,presentedFrames:metadata.presentedFrames});
+      callbackId = v.requestVideoFrameCallback(frameCallback);
+    };
+    if (typeof v.requestVideoFrameCallback === "function") callbackId = v.requestVideoFrameCallback(frameCallback);
+    const samples = [];
+    for (let i = 0; i <= 14; i++) {
+      samples.push(describe(v));
+      if (i < 14) await sleep(350);
+    }
+    done = true;
+    if (callbackId !== null && typeof v.cancelVideoFrameCallback === "function") v.cancelVideoFrameCallback(callbackId);
+    const forward = samples.slice(1).reduce((sum,x,i) => sum + Math.max(0,x.currentTime - samples[i].currentTime), 0);
+    const distinctFrameTimes = new Set(frames.map(x=>x.mediaTime.toFixed(3))).size;
+    const decodedDelta = samples.at(-1).decodedFrames === null || samples[0].decodedFrames === null ? null : samples.at(-1).decodedFrames - samples[0].decodedFrames;
+    const framesProven = distinctFrameTimes >= 2 || (decodedDelta !== null && decodedDelta >= 2);
+    return {label, elapsedMs:Math.round(samples.at(-1).at-samples[0].at), forwardSeconds:Math.round(forward*1000)/1000, distinctFrameTimes, decodedDelta, frameCallbacks:frames.length, samples, passed:forward >= .5 && framesProven && samples.some(x=>x.dimensions[0]>0 && !x.paused && !x.error)};
+  }
+  async function observeOrRecord(root, selector, label) {
+    const begin=performance.now();
+    let v = null;
+    while (performance.now()-begin<8000) { v=find(selector,root); if (v) break; await sleep(100); }
+    if (!v) return {label, passed:false, reason:"No visible HTML video element", visibleText:normalize(root.textContent).slice(0,500)};
+    v.scrollIntoView({block:"center",behavior:"instant"});
+    return observe(v,label);
+  }
+  async function run() {
+    try {
+      await waitFor(()=>globalThis.storage,"native record store",30000);
+      const fixture=await globalThis.storage.get("o8s-film-proof-fixture");
+      if (fixture?.value !== "true") return; // first-launch seed stage, do not touch UI
+      const marker = await fetch("/fighter-product.json").then(r=>r.json());
+      result.source = marker.commit;
+      await waitFor(()=>find(".o8-root"),"native app ready",30000);
+      // First app launch creates the disposable record store; only the seeded run can navigate.
+      const ageGate=find('[data-testid="age-gate"]');
+      if (ageGate) {
+        const age=ageGate.querySelector("input");
+        if (age) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(age,"35"); age.dispatchEvent(new Event("input",{bubbles:true})); age.dispatchEvent(new Event("change",{bubbles:true})); }
+        const next=named("CONTINUE",ageGate); if(next) await tap(next);
+      }
+      const train=await waitFor(()=>named("Train",document.querySelector("nav")||document),"Train in normal navigation");
+      await tap(train); traces.push("Train");
+      const later=named("NOT NOW"); if(later) await tap(later);
+      await tap(await waitFor(()=>find('[data-testid="hero-go"]'),"Start session"));
+      traces.push("workout entry");
+      await waitFor(()=>named("None apply - confirm")||find('[data-testid="now-card"]'),"readiness/card");
+      const none=named("None apply - confirm"); if(none) await tap(none);
+      for(const name of ["TRAIN AS PLANNED","CONTINUE TO WORKOUT"]) { const b=named(name); if(b)await tap(b); }
+      await waitFor(()=>find('[data-testid="now-card"]'),"first exercise");
+      const list=await waitFor(()=>named("SESSION LIST"),"session list control"); await tap(list);
+      const menu=await waitFor(()=>find('[data-testid="session-list"]'),"session list menu");
+      const options=buttons(menu);
+      const names=options.map(x=>normalize(x.textContent));
+      result.session=names;
+      const lifts=options.filter(x=>/Squat|Deadlift|Bench Press/i.test(normalize(x.textContent))&&!/\+/.test(x.textContent));
+      if(!lifts.length) throw Error("No mapped main lift in invented fixed workout");
+      result.selectedLift=normalize(lifts[0].textContent);
+      await tap(lifts[0]);
+      const card=await waitFor(()=>find('[data-testid="now-card"]'),"selected exercise card");
+      traces.push("exercise: "+result.selectedLift);
+      result.inline=await observeOrRecord(card,'video[data-testid="inline-studio"]',"inline");
+      const showButton=await waitFor(()=>find('[data-testid="showme-open"]',card)||find('[data-testid="showme-row"]',card),"Show Me button");
+      await tap(showButton);
+      const dialog=await waitFor(()=>find('[data-testid="showme"]'),"Show Me dialog");
+      result.showMeFigure=dialog.getAttribute("data-figure");
+      result.showMeKind=dialog.getAttribute("data-kind");
+      traces.push("Show Me: "+result.showMeFigure);
+      result.showMe=await observeOrRecord(dialog,'video[data-testid="showme-picture"]',"Show Me");
+      result.passed = !!(result.inline.passed && result.showMe.passed && result.showMeKind === "studio");
+    } catch(e) {
+      result.error=String(e);
+      result.passed=false;
+      result.visibleText=normalize(document.body.textContent).slice(0,700);
+    }
+    globalThis.__FIGHTER_FILM_PROOF_RESULT__=JSON.stringify(result);
+    document.documentElement.dataset.fighterFilmProof="done";
+  }
+  // This code is loaded before the application's own entry point. Do not mount substitute components.
+  window.addEventListener("DOMContentLoaded",()=>run(),{once:true});
+})();
