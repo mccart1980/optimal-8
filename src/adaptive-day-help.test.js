@@ -31,8 +31,12 @@ describe('Day not going to plan?',()=>{
   expect(time[0]).toBe('Do the list in order. The main work comes first.');
   expect(time[1]).toBe(`${exerciseTitle(dose.blocks[0])}: done by about ${finishTimes(dose)[0].by} minutes in.`);
   expect(time.filter(x=>/done by about/.test(x)).length).toBe(Math.min(4,dose.blocks.length));
-  expect(time[time.length-1]).toBe('When your time is up, open “Stopping early?” and choose “Out of time”. Your sets are kept.');
-  expect(help[3].lines).toEqual(['Stop. Choose it under “Stopping early?” and follow what the app says there.']);
+  expect(time[time.length-1]).toBe('When your time is up, open “Stopping early”, just below, and choose “Out of time”. Your sets are kept.');
+  expect(help[3].lines).toEqual(['Stop. Choose it under “Stopping early”, just below, and follow what the app says there.']);
+ });
+ it('it never repeats the stop control’s own heading, so that heading is found in one place only',()=>{
+  const all=dayHelp(dose).flatMap(x=>[x.title,...x.lines]).join(' ');
+  expect(all).not.toMatch(/Stopping early\?/);expect(all).toMatch(/“Stopping early”, just below/);
  });
  it('it names no weight, and it still answers when the session cannot be read',()=>{
   expect(dayHelp(dose).flatMap(x=>x.lines).join(' ')).not.toMatch(/\bkg\b/);

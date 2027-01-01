@@ -14,12 +14,15 @@ export function finishTimes(dose){
  }
  return out;
 }
+// The real control on the card is headed "Stopping early?". These lines name it without the question mark, so that
+// anything looking for that heading on the page (a person searching, a screen test, the bundle proof) finds the
+// control itself and never this help.
 export function dayHelp(dose){
  const times=finishTimes(dose).slice(0,4);
  return [
-  {k:'time',title:'Short on time',lines:['Do the list in order. The main work comes first.',...times.map(x=>`${x.name}: done by about ${x.by} minutes in.`),'When your time is up, open “Stopping early?” and choose “Out of time”. Your sets are kept.']},
-  {k:'kit',title:'Kit taken',lines:['Do another exercise from today’s list and come back to this one. Keep the first lift first if you can.','If it never comes free, finish the rest, then use “Stopping early?”. Your sets are kept.']},
-  {k:'tired',title:'Worn out',lines:['Stop with “Too tired” under “Stopping early?”. Your sets are kept.','Next time, answer the readiness check as you feel. It gives you an easier session when you need one.']},
-  {k:'pain',title:'Pain, or feeling ill',lines:['Stop. Choose it under “Stopping early?” and follow what the app says there.']},
+  {k:'time',title:'Short on time',lines:['Do the list in order. The main work comes first.',...times.map(x=>`${x.name}: done by about ${x.by} minutes in.`),'When your time is up, open “Stopping early”, just below, and choose “Out of time”. Your sets are kept.']},
+  {k:'kit',title:'Kit taken',lines:['Do another exercise from today’s list and come back to this one. Keep the first lift first if you can.','If it never comes free, finish the rest, then use “Stopping early”, just below. Your sets are kept.']},
+  {k:'tired',title:'Worn out',lines:['Stop with “Too tired” under “Stopping early”, just below. Your sets are kept.','Next time, answer the readiness check as you feel. It gives you an easier session when you need one.']},
+  {k:'pain',title:'Pain, or feeling ill',lines:['Stop. Choose it under “Stopping early”, just below, and follow what the app says there.']},
  ];
 }
