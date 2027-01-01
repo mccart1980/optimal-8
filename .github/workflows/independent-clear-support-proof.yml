@@ -1,0 +1,87 @@
+name: Independent detached clear-day support review
+on:
+  push:
+    branches: [fighter-cycle10-clear-support-independent-proof]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: c7818d4407d867155ccd646d09bc5609c939302f
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Replay independent rotated calendar and readiness matrix
+        working-directory: candidate
+        run: |
+          git rev-parse HEAD
+          git -C ../baseline rev-parse HEAD
+          cat > scripts/independent-clear-day-review.mjs <<'EOF'
+          import {createAdaptivePrescription as current,doseForReadiness} from '../src/adaptive-prescription-core.js';
+          import {createAdaptivePrescription as before} from '../../baseline/src/adaptive-prescription-core.js';
+          const days=['mon','tue','wed','thu','fri','sat','sun'],at=(i)=>days[(i+7)%7],gap=(a,b)=>{const d=Math.abs(days.indexOf(a)-days.indexOf(b));return Math.min(d,7-d);};
+          const layouts=[['mon','wed'],['tue','fri','sun'],['mon','wed','sat'],['mon','tue','thu','sat'],['mon','tue','wed','fri','sun'],['mon','tue','wed','thu','fri','sat']];
+          const full=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
+          const limited=['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready'];
+          const targets=new Set(['pulldown','face-pull','one-arm-row','floor-calf']);
+          const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),lifting=w=>w.sessions.flatMap(s=>s.blocks).filter(b=>['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+(b.sets||0),0);
+          const counts={built:0,rejected:0,changed:0,weeks:0,changedWeeks:0,added:0,redChecks:0,amberChecks:0,returnChecks:0,holdChecks:0,violations:0,changedByHard:{},changedByVisits:{},notes:{}},examples=[];
+          const check=(ok,reason,context)=>{if(ok)return;counts.violations++;if(examples.length<25)examples.push({reason,...context});};
+          function audit(raw,negative=false){
+           let c,b,free;try{c=current(raw);b=before(raw);free=before({...raw,combat:{},combatMinutes:{}})}catch(e){counts.rejected++;if(examples.length<25)examples.push({reason:'builder error',error:String(e),raw});return;}
+           counts.built++;let changed=false;
+           const hard=days.filter(d=>raw.combat[d]==='hard');
+           for(let i=0;i<c.weeks.length;i++){
+            const w=c.weeks[i],w0=b.weeks[i],wf=free.weeks[i];counts.weeks++;if(equal(w,w0))continue;
+            changed=true;counts.changedWeeks++;let n=0,sets=0;const context={hard:hard.join(','),gym:raw.days.join(','),age:raw.age,exp:raw.experience,priority:raw.priority,minutes:raw.minutes,week:i+1};
+            check(!negative,'excluded input changed',context);
+            check(w.phase===w0.phase&&w.phase!=='recovery'&&w.sessions.length===w0.sessions.length,'phase/count changed',context);
+            for(let j=0;j<w.sessions.length;j++){
+             const s=w.sessions[j],s0=w0.sessions[j];if(equal(s,s0))continue;
+             const more=s.blocks.filter(x=>!s0.blocks.some(y=>y.id===x.id)),keep=s.blocks.filter(x=>s0.blocks.some(y=>y.id===x.id));
+             const q={...context,day:s.day};
+             check(more.length>0&&equal(keep,s0.blocks),'baseline blocks lost, moved or changed',q);
+             for(const k of ['day','date','id','kind','focus','stress','minutes','warmUpMinutes','coolDownMinutes','setupBufferMinutes'])check(equal(s[k],s0[k]),'existing visit '+k+' changed',q);
+             check(s.stress==='hard'&&s0.stress==='hard'&&s.minutes===90&&s.plannedMinutes<=90,'not existing hard 90 minute clear visit',q);
+             check((raw.combat[s.day]||'none')==='none'&&hard.length>0&&hard.every(d=>gap(d,s.day)>=2),'combat or adjacency',q);
+             check(s.plannedMinutes===s0.plannedMinutes+more.reduce((sum,x)=>sum+x.minutes,0),'unaccounted minutes',q);
+             for(const x of more){counts.added++;n++;sets+=x.sets;check(targets.has(x.id)&&x.sets===2&&['strength','accessory'].includes(x.kind)&&x.loadingIntent!=='primary-strength'&&x.effort?.method==='rir'&&x.effort.min>=2,'unexpected added work',q);
+              check(w.sessions.flatMap(t=>t.blocks).filter(y=>y.id===x.id).length===1,'duplicate added lift',q);
+              const Y=doseForReadiness(s,'Y',{equipment:raw.equipment}),R=doseForReadiness(s,'R',{equipment:raw.equipment}),I=doseForReadiness(s,'ill',{equipment:raw.equipment}),H=doseForReadiness(s,'G',{equipment:raw.equipment,medicalHold:true}),B=doseForReadiness(s,'G',{equipment:raw.equipment,returningAfterBreak:true});
+              const amber=Y.blocks.find(y=>y.id===x.id),back=B.blocks.find(y=>y.id===x.id);
+              counts.amberChecks++;counts.returnChecks++;counts.redChecks++;counts.holdChecks+=2;
+              check(amber?.sets===1&&amber.effort.min>=4&&amber.progression==='hold','amber extra not reduced',q);
+              check(back?.sets===1&&back.effort.min>=4&&back.progression==='hold','return extra not reduced',q);
+              check(!R.blocks.some(y=>y.id===x.id),'red retains extra',q);
+              check(I.blocks.length===0&&H.blocks.length===0,'health hold retains work',q);
+             }
+            }
+            check(n>=1&&n<=2&&sets===2*n&&sets<=4,'weekly extra exceeds limits',context);
+            check(lifting(w)<=lifting(wf),' exceeds no-combat reference',context);
+           }
+           if(changed){counts.changed++;counts.changedByHard[hard.length]=(counts.changedByHard[hard.length]||0)+1;counts.changedByVisits[raw.days.length]=(counts.changedByVisits[raw.days.length]||0)+1;}
+          }
+          for(let offset=0;offset<7;offset++)for(const pattern of [[0],[0,2],[0,3],[0,2,4]])for(const gym of layouts)for(const gear of [full,limited])for(const exp of ['some','experienced'])for(const priority of ['balanced','strength','power','engine']){
+           const combat=Object.fromEntries(pattern.map(i=>[at(offset+i),'hard']));const combatMinutes=Object.fromEntries(Object.keys(combat).map(d=>[d,90]));
+           audit({id:'qa-clear',version:1,start:'2027-02-01',age:offset%2?45:30,physiqueFocus:[],days:gym,minutes:90,priority,experience:exp,equipment:gear,combat,combatMinutes});
+          }
+          for(let offset=0;offset<7;offset++)for(const gear of [full,limited]){
+           const combat={[at(offset)]:'hard'},combatMinutes={[at(offset)]:90};
+           const base={id:'qa-clear-negative',version:1,start:'2027-02-01',age:30,physiqueFocus:[],days:['mon','wed','sat'],minutes:90,priority:'balanced',experience:'experienced',equipment:gear,combat,combatMinutes};
+           for(const override of [{minutes:30},{minutes:45},{minutes:60},{experience:'new'},{age:67},{priority:'physique'},{combat:{},combatMinutes:{}},{combatMinutes:{}},{combat:{[at(offset)]:'moderate'},combatMinutes:{[at(offset)]:60}}])audit({...base,...override},true);
+          }
+          console.log(JSON.stringify({counts,examples},null,2));
+          if(counts.violations||counts.rejected||counts.changed===0)process.exit(1);
+          
+          EOF
+          node scripts/independent-clear-day-review.mjs
