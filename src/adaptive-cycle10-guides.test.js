@@ -41,10 +41,13 @@ describe('a plain repeat after rest',()=>{
  it('one missed session of the lift\u2019s other prescription: the last clean session of today\u2019s prescription may be repeated, same weight, no more reps',()=>{
   let l=fresh();const id=twoDose(l);expect(id).toBeTruthy();
   const ds=withLift(l,id).filter(s=>s.phase!=='recovery'),[a,b,c]=ds;expect(sig(a.blocks.find(x=>x.id===id))).not.toBe(sig(b.blocks.find(x=>x.id===id)));expect(sig(a.blocks.find(x=>x.id===id))).toBe(sig(c.blocks.find(x=>x.id===id)));
-  l=train(l,a.date,{kg:()=>60});   /* b is missed */
+  const onlyA=train(l,a.date,{kg:()=>60});   /* b is missed; every other session in between is done */
+  l=onlyA;for(const s of sessions(l).filter(s=>s.date>a.date&&s.date<c.date&&s.date!==b.date))l=train(l,s.date,{kg:()=>60});
   const {advice,number,block}=ask(l,c.date,id);
   expect(number).toBeNull();expect(advice.suggestion).toBeNull();expect(advice.context).toBe('missing-log');
   expect(advice.guide).toEqual({kind:'return-repeat',kg:60,targetReps:block.reps[1],benchmarkDate:a.date,benchmarkKg:60,gaps:1});
+  // (round 6) with every other session in between left unlogged as well, more were missed than the cap allows: no weight
+  if(sessions(onlyA).filter(s=>s.date>a.date&&s.date<c.date&&s.phase!=='recovery').length>2)expect(ask(onlyA,c.date,id).advice.guide).toBeUndefined();
  });
  it('with nothing missed the ordinary rules speak and there is no guide',()=>{
   let l=fresh();const id=twoDose(l),[a,b,c]=withLift(l,id).filter(s=>s.phase!=='recovery');

@@ -471,14 +471,14 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
  let gaps=0,eased=0,missedNormal=0,amberDone=0,amberOther=0,anyMissed=0,anyNotNormal=0,unrelatedTrouble=0,planChanged=false;const otherClean=[];
  // (round 6) every other logged session must itself be done in full (the benchmark's own session too), and every
  // record must be the scheduled session of its day. For the measure-only split: what the unrelated days held.
- let anyShort=wholeSessionMet(R)?0:1,mismatch=(()=>{const q=anySessionOn(ledger,R.date);return !q||q.id!==R.id;})(),recentLow=Infinity;
+ let anyShort=wholeSessionMet(R)?0:1,mismatch=(()=>{const q=anySessionOn(ledger,R.date);return !q||q.id!==R.id;})(),recentLow=Infinity,missedNormalWeekVisits=0;
  const unrelated={missed:0,easedButFinished:0,cutShortForTimeOrTiredness:0,leftOpen:0,finishedButNotInFull:0};
  for(let d=addDays(R.date,1);d<date;d=addDays(d,1)){
   const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id),b2=r?.dose.blocks.find(x=>x.id===id);
   // (round 5) every day in between, with or without this lift: a scheduled session left unlogged, a session that was
   // not finished green at the normal dose, a day or a record under another plan or version
   {const sess=anySessionOn(ledger,d),pl=planOn(ledger,d);
-   if(sess&&!r)anyMissed++;
+   if(sess&&!r){anyMissed++;if(pl?.weeks.find(w=>w.sessions.some(q=>q.date===d))?.phase!=='recovery')missedNormalWeekVisits++;}
    if(r&&!(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'))anyNotNormal++;
    // measure only: the same two things on days that have nothing to do with this lift (for the plain repeat and the
    // recovery-week ceiling, which do not read those days)
@@ -531,6 +531,8 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
  // the unchanged weight is only ever handed back after rest: recovery-week sessions missed or done clean, and at most
  // one missed normal-week session. Never after eased or shortened work, never after two missed normal-week sessions.
  if(g.kind==='return-repeat'&&(eased!==0||missedNormal>1))fail('plain repeat after eased or unfinished work, or two missed normal sessions',{gaps,eased,missedNormal});
+ // (round 6) nor where more than two scheduled normal-week sessions of any kind were missed in between (this script's own number)
+ if(g.kind==='return-repeat'&&missedNormalWeekVisits>2)fail('plain repeat with more than two scheduled sessions missed in between',{missedNormalWeekVisits});
  if(g.kind==='return-repeat-amber'){
   // never where a newer clean session of the lift's other prescription is already ahead of the repeat
   const ahead=otherClean.some(o=>{const kg=o[0].weight,least=Math.min(...o.map(x=>x.reps));return kg>rows[0].weight&&least>=planned.reps[0]||kg===rows[0].weight&&Math.min(planned.reps[1],least)>g.targetReps;});

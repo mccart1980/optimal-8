@@ -354,6 +354,12 @@ describe('round 6: the plain repeat after rest is not handed back stale',()=>{
   const l=missed(),blk=adaptiveDay(l,c.date).session.blocks.find(x=>x.id===ID);
   for(const readiness of ['Y','R'])expect(adaptiveProgressionAdvice(l,ID,c.date,blk,{readiness}).guide).toBeUndefined();
  });
+ it('the cap: one other missed visit can be rest; with two other visits missed the weight is not handed back',()=>{
+  const unrelated=between.filter(s=>!s.blocks.some(x=>x.id===ID));expect(unrelated.length).toBeGreaterThanOrEqual(2);
+  expect(ask(missed({[unrelated[0].date]:{skip:true}})).advice.guide).toMatchObject({kind:'return-repeat',kg:60});
+  const over=ask(missed({[unrelated[0].date]:{skip:true},[unrelated[1].date]:{skip:true}}));
+  expect(over.number).toBeNull();expect(over.advice.suggestion).toBeNull();expect(over.advice.guide).toBeUndefined();expect(over.advice.context).toBe('missing-log');
+ });
  it('the latest successful session of today\u2019s prescription is the one repeated, not an older one',()=>{
   // three sessions of the prescription before today: the first at 50, the second at 60, the third missed
   // (the last phase of the plan has the prescription four weeks running)
@@ -465,11 +471,11 @@ describe('round 6: the older rule after an amber day or a session cut short read
   expect(REPEAT_MISSED_VISITS_CAP).toBe(2);
   expect(ask3(hist3({[b3.date]:{skip:true},[others[0].date]:{skip:true}})).number).toMatchObject({kind:'repeat-interruption',kg:60});
  });
- it('the cap on missed visits: with more sessions missed than the cap, the older rule gives no number; the return guide answers with the same weight, never more',()=>{
+ it('the cap on missed visits: with more sessions missed than the cap, no weight is handed back by the older rule or by the guide',()=>{
   expect(others.length).toBeGreaterThanOrEqual(2);
   const {number,advice}=ask3(hist3({[b3.date]:{skip:true},[others[0].date]:{skip:true},[others[1].date]:{skip:true}}));
-  expect(number).toBeNull();expect(advice.suggestion).toBeNull();
-  expect(advice.guide).toMatchObject({kind:'return-repeat',kg:60,benchmarkKg:60});
+  expect(number).toBeNull();expect(advice.suggestion).toBeNull();expect(advice.guide).toBeUndefined();
+  expect(advice.context).toBe('missing-log');   // the screen shows this reason and the last record, with no number
   // one missed session of the lift, and another session eased, cut short, left open in effect, or a lift in it short:
   // no number from the older rule; the return guide still names the same weight
   const o0=others[0],lift0=liftOf(o0);expect(lift0).toBeTruthy();

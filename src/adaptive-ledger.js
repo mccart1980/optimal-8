@@ -51,8 +51,9 @@ export {logAdaptiveSet,undoAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stop
 // Keep a numeric benchmark distinct from context-only coaching advice.
 // A more recent incompatible/failed/reduced dose must never be used to
 // increase a different prescription; the athlete keeps their actual history.
-// Round 6. The older rule's repeat after ONE missed session of a lift: the most scheduled sessions of any kind that may
-// have been missed between the last clean session and today, the missed one included.
+// Round 6. A repeat after ONE missed session of a lift (the older rule's number, and the plain repeat guide): the most
+// scheduled normal-week sessions of any kind that may have been missed between the last clean session and today, the
+// missed one included.
 export const REPEAT_MISSED_VISITS_CAP=2;
 function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness='G',increment=null,fixedLoad=false}={}){
  requireDate(targetDate);
@@ -359,6 +360,9 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
  // session of any kind left unlogged, any other session eased, cut short or left open, and any day or record that
  // belongs to another plan or version. A day with nothing scheduled and nothing logged is rest, and is fine.
  let anyMissed=0,anyNotNormal=0,anyShort=0,planChanged=false;
+ // (round 6) scheduled normal-week sessions of ANY kind left unlogged since the benchmark, this lift's own included:
+ // the plain repeat is held to the same cap as the older rule. A missed recovery-week session is rest and is not counted.
+ let anyMissedNormal=0;
  // (round 6) the lowest weight of any clean exposure of this lift that is more recent than the benchmark the recovery-week ceiling is built on
  let recentLow=Infinity;
  for(let offset=1;offset<=14;offset++){
@@ -367,7 +371,7 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
   if(r&&barrier(r))return null;
   if(!past||!samePlan({plan:past.plan})||r&&!samePlan(r))planChanged=true;
   if(r&&(!past?.session||r.id!==past.session.id))planChanged=true;   // (round 6) a record that is not that day's scheduled session
-  if(past?.session&&!r)anyMissed++;
+  if(past?.session&&!r){anyMissed++;if(past.session.phase!=='recovery')anyMissedNormal++;}
   if(r&&(r.status!=='completed'||r.readiness!=='G'||r.dose.actualDose!=='normal'))anyNotNormal++;   // the amber day itself is one
   else if(r&&!sessionMetInFull(r))anyShort++;   // (round 6) finished, green and at the normal dose, but not done in full: a set, a weight, an effort or timed work fell short. The benchmark's own session is read here too.
   const pb=past?.session?.blocks.find(b=>b.id===exerciseId),rb=r?.dose.blocks.find(b=>b.id===exerciseId);
@@ -408,8 +412,10 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
   // repeat (a heavier weight for at least today's lowest reps, or this weight for more reps): going back would be a
   // step back, so nothing is said. The weight is the benchmark's own, never more.
   const reps=Math.min(target.reps[1],done),ahead=otherClean.some(o=>{const kg=o[0].weight,least=Math.min(...o.map(x=>x.reps));return kg>was&&least>=target.reps[0]||kg===was&&Math.min(target.reps[1],least)>reps;});
-  // (round 6) the plain repeat after rest is held to the same guard: no stale repeat when the athlete is already ahead
-  if(!eased&&missedNormal<=1)return ahead?null:{kind:'return-repeat',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps};
+  // (round 6) the plain repeat after rest is held to the same guard: no stale repeat when the athlete is already ahead.
+  // And to the cap: one missed session of the lift, and at most one more missed visit of any kind, can be rest; more
+  // than that is not handed the weight back (the screen then shows the reason and the last record, with no number).
+  if(!eased&&missedNormal<=1)return ahead||anyMissedNormal>REPEAT_MISSED_VISITS_CAP?null:{kind:'return-repeat',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps};
   // nothing else went wrong on ANY day in between: no session of any kind missed, no other session eased, cut short or
   // left open (the amber day is the one that is not normal), every other logged session done in full (round 6: the
   // benchmark's own session as well), every record that day's scheduled session, no change of plan

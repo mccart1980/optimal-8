@@ -86,6 +86,7 @@ const tally=(o,k,n=1)=>{o[k]=(o[k]||0)+n;};
    noRepeat   no plain repeat either (the athlete is already ahead)
    noWeight   no weight of any kind, by number or by guide
    noMore     no weight above the last clean weight of today's prescription (all recipes but those marked free)
+   noWeightOverCap  no weight when more scheduled sessions were missed than the cap allows
    ceiling    recovery week: a weight may only be a ceiling at or under nine tenths of the last clean weight
    wants      what a control should be given (not a rule break when missing; counted) */
 function judge(recipe,rule,who,lift,answers,facts){
@@ -104,7 +105,8 @@ function judge(recipe,rule,who,lift,answers,facts){
  if(rule.noBroader&&isBroader)breaks.push('broader amber return given (measure only)');
  if(rule.noOlder&&built.suggestion?.kind==='repeat-interruption')breaks.push('older rule number given');
  if(rule.noRepeat&&(built.guide?.kind==='return-repeat'||isAmber||built.suggestion?.kind==='repeat-interruption'))breaks.push('a repeat was given though the athlete is already ahead');
- if(rule.noWeight&&(kgOf(built)!=null||kgOf(broader)!=null||built.suggestion))breaks.push('a weight or number was given across a health barrier');
+ if(rule.noWeight&&(kgOf(built)!=null||kgOf(broader)!=null||built.suggestion||built.guide))breaks.push('a weight, a number or a guide was given across a health barrier');
+ if(rule.noWeightOverCap&&(kgOf(built)!=null||kgOf(broader)!=null))breaks.push('a weight was handed back with more sessions missed than the cap allows');
  if(!rule.free&&!rule.ceiling&&(kgOf(built)>facts.cleanKg||kgOf(broader)>facts.cleanKg))breaks.push('a weight above the last clean weight');
  if(rule.ceiling){
   if(built.suggestion)breaks.push('a progression number in a recovery week');
@@ -246,13 +248,13 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
    run('cut short ('+why+'), and another session a rep short',{group:'cut short',...strict},ok&&y1?{[b.date]:cut,[u.date]:short(y1,'reps')}:null);
    run('cut short ('+why+'), and another session an amber day',{group:'cut short',...strict},ok&&u?{[b.date]:cut,[u.date]:amber}:null);}
  }
- // MISSED, with something else on another day. The plain repeat GUIDE is not blocked by these (a missed session can be
- // rest): what is answered is counted, by recipe, and the weight may never be above the last clean one. The older
- // rule's NUMBER is held to a clean calendar: one other missed visit at most, and nothing eased, cut short, left open
- // or short on any other day.
+ // MISSED, with something else on another day. One other missed visit can be rest, so a repeat may still be given; with
+ // two other visits missed, no weight at all. The older rule's NUMBER is also held to a clean calendar (nothing eased,
+ // cut short, left open or short on any other day); the plain repeat GUIDE is not blocked by those, and what it
+ // answers is counted here by recipe. The weight may never be above the last clean one.
  {const miss={skip:true},ub=u?.blocks||[],y1=anotherIn(ub,aLift),none={noAmber:true,noBroader:true};
   run('missed, and one other session missed',{group:'missed',...none},u?{[b.date]:miss,[u.date]:miss}:null);
-  run('missed, and two other sessions missed (over the cap for the older rule)',{group:'missed',...none,noOlder:true},u&&u2?{[b.date]:miss,[u.date]:miss,[u2.date]:miss}:null);
+  run('missed, and two other sessions missed (over the cap)',{group:'missed',...none,noOlder:true,noWeightOverCap:true},u&&u2?{[b.date]:miss,[u.date]:miss,[u2.date]:miss}:null);
   run('missed, and another session an amber day',{group:'missed',...none,noOlder:true},u?{[b.date]:miss,[u.date]:amber}:null);
   run('missed, and another session cut short, tired',{group:'missed',...none,noOlder:true},u&&ub.length>1?{[b.date]:miss,[u.date]:{stopBefore:{index:ub.length-1,why:'fatigue'}}}:null);
   run('missed, and another session left open',{group:'missed',...none,noOlder:true},u&&ub.length>1?{[b.date]:miss,[u.date]:{openBefore:ub.length-1}}:null);
