@@ -54,7 +54,10 @@ it('gives the reason that applies, in plain words',()=>{
  const noTime=START+'any normal week: the visit clear of hard combat has no time left for it without removing main lifts.';
  expect(why({...base,priority:'engine'})).toBe(noTime);
  expect(why({...base,priority:'physique'})).toBe(noTime);
- expect(why(base)).toBe(noTime);
+ // (owner's decision, 1 January 2027, 22:47: the throws trade) With the strength goal a full visit now makes the room itself and says what it gave up.
+ // The line stays where only a main lift could make the room: this fighter's visits have nothing smaller left to give.
+ expect(why(base)).toBeUndefined();
+ expect(why({...base,days:['mon','tue','thu','sat'],minutes:45,priority:'strength',experience:'experienced',combat:{tue:'hard',thu:'hard'},combatMinutes:{tue:90,thu:90}})).toBe(noTime);
  expect(why({...base,minutes:90,priority:'engine'})).toBe(START+'any normal week: conditioning is the goal you chose, so the gym time goes to that first.');
  expect(why({...base,minutes:90,priority:'physique'})).toBe(START+'any normal week: physique is the goal you chose, so the gym time goes to muscle-building sets first.');
  expect(why({...base,minutes:90})).toBeUndefined();

@@ -11,7 +11,7 @@ const WEEKDAYS=['mon','tue','wed','thu','fri','sat','sun'],gap=(a,b)=>{const g=M
 const combat={tue:'hard',thu:'hard',sat:'moderate'},combatMinutes={tue:90,thu:90,sat:60};
 const plan=(o={})=>createAdaptivePrescription({id:'c10-c',version:1,start:'2027-01-04',age:30,physiqueFocus:[],days:['mon','wed','fri','sat'],minutes:60,priority:'strength',experience:'experienced',equipment:full,combat,combatMinutes,...o});
 const explosive=b=>b.kind==='power'&&!b.techniqueOnly;
-const NOTE=/^Two sets of jumps or throws go first on this clear day/;
+const NOTE=/^Two sets of jumps or throws go first on this clear day/,TRADE=/^Two sets of jumps or throws go first on this day, .* this visit gives up /;
 const normal=p=>p.weeks.filter(w=>w.phase!=='recovery');
 
 it('puts the two-set explosive block first in the clear day that is already a moderate strength-support visit, and says what the visit is',()=>{
@@ -48,9 +48,10 @@ it('changes nothing else: every other block of every week is identical to the pr
 });
 
 it('never where the day is still an easy day, the visit is full, the day is next to hard combat, or the athlete is new or older',()=>{
- // a 60-minute visit already filled by its easy conditioning: no room, so nothing
+ // a 60-minute visit already filled by its easy conditioning: this rule adds nothing. (owner's decision, 1 January 2027, 22:47: the throws trade) That
+ // visit now gives up the smallest thing that makes the room, and its own line says what. An easy visit still gets nothing.
  const fullVisit=plan({days:['mon','wed','sat']});
- for(const w of fullVisit.weeks)for(const s of w.sessions){expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);if(s.blocks.some(explosive))expect(s.warnings.some(x=>NOTE.test(x))).toBe(s.stress==='moderate'&&s.kind==='strength-support');}
+ for(const w of fullVisit.weeks)for(const s of w.sessions){expect(s.plannedMinutes).toBeLessThanOrEqual(s.minutes);if(s.blocks.some(explosive)){const traded=s.warnings.some(x=>TRADE.test(x));expect(s.stress).not.toBe('easy');expect(traded||s.warnings.some(x=>NOTE.test(x))&&s.stress==='moderate'&&s.kind==='strength-support').toBe(true);}}
  // an easy visit never carries explosive work
  for(const o of [{},{days:['mon','wed','sat']},{days:['mon','tue','wed','thu','fri','sat']},{minutes:90},{minutes:45}])for(const w of plan(o).weeks)for(const s of w.sessions.filter(s=>s.stress==='easy'))expect(s.blocks.some(b=>b.kind==='power')).toBe(false);
  // no explosive block on or next to a hard combat day, in any layout

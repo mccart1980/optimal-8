@@ -622,6 +622,78 @@ function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
  note(short);
  return plans;
 }
+// THE THROWS TRADE (owner's decision, 1 January 2027, 22:47: "Fix the fighter gap"). It replaces, for this one case, his
+// decision of 29 December that nothing in a visit is removed or shortened to make room for explosive work.
+//
+// The case: a fighter with hard combat in the week whose goal is strength or balanced, with a gym day the recovery
+// rules already allow for jumps or throws, and the only thing in the way is that the visit is full. Two sets of three
+// (the same block, the same allowance) go first in that visit, and the smallest thing that makes the room is given up.
+//   - every placement rule is fighterSparePower's own, asked unchanged: the day, the landing, the kit, no explosive work
+//     the day before or after, throws and not jumps on a day with combat training, nothing on or next to hard combat;
+//   - one visit a week, and never in a recovery week;
+//   - what may be given up, cheapest first: easy cardio minutes (this athlete already has hard combat sessions); a
+//     single small-muscle set; a second trunk set; the THIRD set of a press or a pull; the third set of a second leg lift;
+//     a single extra set of a supporting lift the visit was given as a spare-time extra;
+//     or one round of a press and pull done as a pair (each keeps two sets);
+//   - never given up: the visit's first lift, any heavy low-rep lift, neck work, groin and other holds, carries, the last
+//     trunk set, or any main lift's first two sets. No movement loses more than one set in the week, and none
+//     gives one up unless it keeps at least four sets that week (so a fighter with one strength visit keeps every
+//     lifting set). No more than two strength sets go in all. Rest is never shortened.
+// The visit says what was given up. It runs after what later weeks read of this week has been taken, so it changes no
+// other week; and before the athlete's own clear-day switch, so it never takes a lift they asked for.
+export const THROWS_TRADE_STRENGTH_SETS=2,THROWS_TRADE_WEEKLY_FLOOR=4;
+const EASY_CARDIO_LEAST=6;   // the builder's own shortest easy cardio block; less than that is left out altogether
+const SPARE_TIME_LIFTS=['rear-foot-split','calf','floor-calf','face-pull','legcurl','lateral'];
+function throwsTradeOptions(plan){
+ const out=[],first=plan.blocks.find(b=>b.kind==='strength'),name=b=>b.library.toLowerCase();
+ const give=(changes,cost,patterns,says)=>{const saves=changes.reduce((n,[b,to])=>n+b.minutes-(to?.minutes||0),0);if(saves>0)out.push({changes,saves,cost,patterns,says});};
+ const shorter=b=>{   // the same block with one set fewer, or null where the minutes are not worked out the ordinary way
+  const work=b.reps?b.reps[1]*4*(b.unilateral?2:1):null;if(work===null||!Number.isFinite(b.setupSeconds)||!Array.isArray(b.rampPrep))return null;
+  const mins=n=>Math.ceil((b.setupSeconds+b.rampPrep.reduce((t,r)=>t+r.seconds,0)+n*work+(n-1)*b.restSeconds)/60);
+  return mins(b.sets)===b.minutes?{...b,sets:b.sets-1,minutes:mins(b.sets-1)}:null;};
+ for(const b of plan.blocks){
+  if(b.kind==='aerobic'&&b.id==='easy-base'){
+   for(let m=b.minutes-1;m>=EASY_CARDIO_LEAST;m--)give([[b,{...b,minutes:m}]],3+(b.minutes-m),[],`${b.minutes-m} ${b.minutes-m===1?'minute':'minutes'} of easy cardio`);
+   give([[b,null]],12,[],`the ${b.minutes} minutes of easy cardio`);continue;}
+  if(!b.sets||b.loadingIntent==='primary-strength'||b===first)continue;
+  if(b.alternateWith){   // one whole round of a pair: both lifts keep two sets, their alternation and the rest between
+   const other=plan.blocks.find(x=>x.id===b.alternateWith);
+   if(other&&other!==first&&plan.blocks.indexOf(other)>plan.blocks.indexOf(b)&&b.sets===3&&other.sets===3&&b.pattern!==other.pattern&&pairMinutes(b,3,false)===b.minutes&&pairMinutes(other,3,true)===other.minutes)
+    give([[b,{...b,sets:2,minutes:pairMinutes(b,2,false)}],[other,{...other,sets:2,minutes:pairMinutes(other,2,true)}]],44,[b.pattern,other.pattern],`one set each of ${name(b)} and ${name(other)}`);
+   continue;}
+  const to=b.sets>1?shorter(b):null;
+  if(b.kind==='accessory'){if(b.sets===1)give([[b,null]],14,[],'one set of '+name(b));else if(to)give([[b,to]],14,[],'one set of '+name(b));}
+  else if(b.kind==='core'){if(to)give([[b,to]],16,[],'one set of '+name(b));}
+  else if(b.kind==='strength'){if(b.sets>=3&&to)give([[b,to]],['squat','hinge'].includes(b.pattern)?26:20,[b.pattern],'one set of '+name(b));
+   else if(b.sets===1&&SPARE_TIME_LIFTS.includes(b.id))give([[b,null]],30,[b.pattern],'one set of '+name(b));}
+ }
+ return out;
+}
+function fighterThrowsTrade(plans,slots,p,phase,gear){
+ const explosive=b=>b.kind==='power'&&!b.techniqueOnly;
+ if(phase.reduce||!['strength','balanced'].includes(p.priority)||!Object.values(p.combat).includes('hard')||plans.some(r=>r.blocks.some(explosive)))return plans;
+ const weekly={};for(const b of plans.flatMap(r=>r.blocks))if(b.kind==='strength')weekly[b.pattern]=(weekly[b.pattern]||0)+b.sets;
+ const apart=(...os)=>{const bs=os.flatMap(o=>o.changes.map(([b])=>b));return new Set(bs).size===bs.length;};
+ for(const mode of [{},{clearSupportVisit:true}]){
+  const tries=[];
+  for(const [i,plan] of plans.entries()){
+   const o=throwsTradeOptions(plan);
+   for(let a=0;a<o.length;a++){tries.push({i,group:[o[a]]});for(let b=a+1;b<o.length;b++)if(apart(o[a],o[b])){tries.push({i,group:[o[a],o[b]]});for(let c=b+1;c<o.length;c++)if(apart(o[a],o[b],o[c]))tries.push({i,group:[o[a],o[b],o[c]]});}}
+  }
+  for(const t of tries)t.cost=t.group.reduce((n,o)=>n+o.cost,0);
+  // the cheapest that works; the earlier day of two that cost the same
+  for(const {i,group} of tries.sort((a,b)=>a.cost-b.cost||a.i-b.i)){
+   const patterns=group.flatMap(o=>o.patterns);if(patterns.length>THROWS_TRADE_STRENGTH_SETS||new Set(patterns).size!==patterns.length||patterns.some(x=>weekly[x]-1<THROWS_TRADE_WEEKLY_FLOOR))continue;
+   const changes=new Map(group.flatMap(o=>o.changes)),plan=plans[i],trimmed={...plan,blocks:plan.blocks.flatMap(b=>changes.has(b)?changes.get(b)?[changes.get(b)]:[]:[b])};
+   // the placement rules are asked exactly as they stand, with this one visit made shorter
+   const week=plans.map((r,j)=>j===i?trimmed:r),placed=fighterSparePower(week,slots,p,phase,gear,Infinity,null,mode);
+   if(placed===week||placed[i]===trimmed)continue;
+   const says=group.map(o=>o.says),list=says.length===1?says[0]:says.slice(0,-1).join(', ')+' and '+says.at(-1);
+   return plans.map((r,j)=>j!==i?r:{...trimmed,blocks:[placed[i].blocks[0],...trimmed.blocks],warnings:[...r.warnings,'Two sets of jumps or throws go first on this day, because it is clear of hard combat and you are fresh for them. To fit them in, this visit gives up '+list+'. Your main lift, rest times and other visits are unchanged. Stop if speed or technique changes.']});
+  }
+ }
+ return plans;
+}
 // Residual durability capacity, after the primary plan and any quality
 // power option have been allocated. Never exchange one body region for
 // another, shorten rest, remove an existing exercise, or exceed the
@@ -1245,6 +1317,12 @@ function buildAdaptivePrescription(raw){
   // What later weeks read of this week (which durability lifts it has already had) is taken BEFORE the clear-day
   // support below, so that rule cannot change any later week: every week is what it was, plus what the rule adds.
   if(!phase.reduce){previousNormal=plans;for(const b of plans.flatMap(s=>s.blocks))if(b.sets)durabilityHistory[b.id]=(durabilityHistory[b.id]||0)+b.sets;}
+  // THE THROWS TRADE (owner's decision, 1 January 2027, 22:47), where the week still has no explosive work. The
+  // sparring-day dose below counts the week's lifting as it was before the trade, so the trade never adds to it.
+  const beforeTrade=plans;
+  if(hardSport&&reference&&!phase.reduce&&!denseSportWeek(p)&&allocation.sessions.some(s=>s.minutes>=45))plans=fighterThrowsTrade(plans,allocation.sessions,setupProfile,phase,gear);
+  const givenUp=rows=>rows.flatMap(r=>r.blocks).filter(b=>b.kind==='strength').reduce((n,b)=>n+b.sets,0),tradedSets=givenUp(beforeTrade)-givenUp(plans),tradedBy={};
+  for(const [rows,sign] of [[beforeTrade,1],[plans,-1]])for(const b of rows.flatMap(r=>r.blocks))if(b.kind==='strength')tradedBy[b.pattern]=(tradedBy[b.pattern]||0)+sign*b.sets;
   // CYCLE 10 (7), candidate: last of all, and only where the week has the reference the other fighter rules use.
   // `own` is the same athlete's plan without combat WITH the supporting lifts that plan gets in a 90-minute visit.
   if(hardSport&&pairCapC){
@@ -1256,7 +1334,8 @@ function buildAdaptivePrescription(raw){
   // above, and after the clear-day support, whose sets it counts. No other visit is touched.
   let daySlots=allocation.sessions;
   if(gear.includes(SPARRING_DAY_SWITCH)&&reference&&!phase.reduce){let used=0;const strengthIn=rows=>rows.flatMap(r=>r.blocks).filter(b=>b.kind==='strength').reduce((n,b)=>n+b.sets,0),trained={};for(const b of plans.flatMap(r=>r.blocks))if(b.kind==='strength')trained[b.pattern]=(trained[b.pattern]||0)+b.sets;
-   let setsLeft=strengthIn(reference.sessions.map(slot=>exercisePlan(slot,{...reference.profile,olderCaution:false,referenceOnly:true,fixedDbOnly:setupProfile.fixedDbOnly,twoPullSlots:twoPullSlots(reference.sessions),fullBodyRows:fullBodyRows(reference.sessions)},phase,gear,focus)))-strengthIn(plans);
+   for(const k of Object.keys(tradedBy))if(tradedBy[k])trained[k]=(trained[k]||0)+tradedBy[k];
+   let setsLeft=strengthIn(reference.sessions.map(slot=>exercisePlan(slot,{...reference.profile,olderCaution:false,referenceOnly:true,fixedDbOnly:setupProfile.fixedDbOnly,twoPullSlots:twoPullSlots(reference.sessions),fullBodyRows:fullBodyRows(reference.sessions)},phase,gear,focus)))-strengthIn(plans)-tradedSets;
    const doses=allocation.sessions.map(slot=>{const d=used<2?sparringDayDose(slot,setupProfile,phase,gear,focus,setsLeft,trained):null;if(d){used++;setsLeft-=strengthIn([d.plan]);for(const b of d.plan.blocks)if(b.kind==='strength')trained[b.pattern]=(trained[b.pattern]||0)+b.sets;}return d;});
    if(used){daySlots=allocation.sessions.map((slot,k)=>doses[k]?doses[k].slot:slot);plans=plans.map((plan,k)=>doses[k]?fighterFastIntent(fighterBodyweightProgression([doses[k].plan],[doses[k].slot],setupProfile,phase),[doses[k].slot],setupProfile,phase)[0]:plan);}}
   if(hardSport&&!phase.reduce&&!plans.some(r=>r.blocks.some(b=>b.kind==='power'&&!b.techniqueOnly)))explosiveGaps.push(whyNoExplosive[0]||(p.experience==='new'?'new':raw.age>=65?'older':unknownSportMinutes(p)?'unknown-minutes':denseSportWeek(p)?'dense':!allocation.sessions.some(s=>s.minutes>=45)?'short-visits':'no-room'));

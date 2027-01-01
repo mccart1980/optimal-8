@@ -116,8 +116,10 @@ it('preserves the sole remaining strength visit around hard sparring and spends 
  const w=p.weeks[0],sat=w.sessions.find(s=>s.day==='sat'),count=id=>sat.blocks.find(b=>b.id===id)?.sets;
  expect(w.sessions.filter(s=>s.day!=='sat').every(s=>s.blocks.every(b=>['mobility','aerobic'].includes(b.kind)))).toBe(true);
  expect([count('trap-deadlift'),count('chest-row'),count('bench'),count('goblet')]).toEqual([3,3,3,2]);
- expect(sat.blocks.some(b=>b.id==='legcurl')).toBe(true);
- expect(sat.warnings.some(w=>w.includes('fits spare time')&&w.includes('seated leg curl'))).toBe(true);
+ // (owner's decision, 1 January 2027, 22:47: the throws trade) The one spare-time set of leg curls gives way to two sets of jumps; every main lift
+ // keeps its sets (the line above), and the visit says so. In the recovery weeks nothing changes.
+ expect(sat.blocks.some(b=>b.id==='legcurl')).toBe(false);expect(sat.blocks[0]).toMatchObject({kind:'power',sets:2});
+ expect(sat.warnings.some(w=>/this visit gives up one set of [^,]*leg curl[^,]*\. Your main lift/i.test(w))).toBe(true);
  expect(sat.plannedMinutes).toBeLessThanOrEqual(60);
  for(const w of p.weeks)for(const s of w.sessions)expect(s.warnings.some(w=>/calf.*replaces.*squat/i.test(w))).toBe(false);
 });
