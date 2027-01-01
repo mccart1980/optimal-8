@@ -65,7 +65,7 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
     sync(v);
   }
   const playButton = () => {
-    if (blocked) { setBlocked(false); setPlaying(true); const v = video.current; if (v) { v.play().catch(() => setBlocked(true)); } return; }
+    if (blocked) { tapPlay(); return; }
     setPlaying(p => !p);
   };
   // a tap on the picture itself always starts the film: the phone allows a film that the athlete's own tap starts
@@ -97,7 +97,7 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
           onPointerDown={e => { swipe.current = e.clientX; }} onPointerCancel={() => { swipe.current = null; }} onPointerUp={e => { if (swipe.current !== null) { const dx = e.clientX - swipe.current; if (Math.abs(dx) > 35) cycle(dx < 0 ? 1 : -1); } swipe.current = null; }}>
           {src && !unavailable ? <>
             {ready ? null : <img data-testid="studio-poster" src={asset(angle, "jpg")} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", display: "block" }} />}
-            <video key={angle} ref={video} data-testid="showme-picture" data-zoom={zoom === 1 ? undefined : zoom.toFixed(4)} src={src} poster={underlay ? undefined : asset(angle, "jpg")} muted playsInline loop preload="auto" onLoadedMetadata={onMetadata} onLoadedData={firstFrame} onPlaying={() => { firstFrame(); setMoving(true); }} onPause={() => setMoving(false)} onError={() => setFailed(old => ({ ...old, [angle]: true }))} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: zoom === 1 ? "none" : `scale(${zoom})`, opacity: ready ? 1 : 0 }} />
+            <video key={angle} ref={video} data-testid="showme-picture" data-zoom={zoom === 1 ? undefined : zoom.toFixed(4)} src={src} poster={underlay ? undefined : asset(angle, "jpg")} muted playsInline loop preload="auto" onLoadedMetadata={onMetadata} onLoadedData={firstFrame} onPlaying={() => { firstFrame(); setMoving(true); }} onWaiting={() => setMoving(false)} onPause={() => setMoving(false)} onError={() => { setMoving(false); setFailed(old => ({ ...old, [angle]: true })); }} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: zoom === 1 ? "none" : `scale(${zoom})`, opacity: ready ? 1 : 0 }} />
           </> : <img data-testid="showme-picture" src={asset(angle, "jpg")} alt={move.name + " studio view"} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: posterZoom === 1 ? "none" : `scale(${posterZoom})` }} />}
           {src && !unavailable && !moving ? <button type="button" data-testid="showme-tap-play" aria-label="Play the film" onClick={tapPlay} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", margin: 0, padding: 0, border: "none", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <span aria-hidden="true" style={{ width: 84, height: 84, borderRadius: "50%", background: ON_FILM.shade, border: "2px solid " + ON_FILM.ink, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -106,14 +106,14 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
           </button> : null}
           <span style={{ ...mno, position: "absolute", top: 8, left: 8, background: C.card2, color: C.chalk, borderRadius: RAD.s, padding: "5px 8px", fontSize: FS.cap, fontWeight: 800 }}>{VIEWS.find(x => x[0] === angle)[1]} VIEW</span>
         </div>
-        {(!src || unavailable) && <p role="status" style={{ ...bdy, color: C.ash, margin: "6px 0" }}>{unavailable ? "Studio clip unavailable. Choose another view or the original illustration." : "Loading studio animation…"}</p>}
+        {(!src || unavailable) && <p role="status" style={{ ...bdy, color: C.ash, margin: "6px 0" }}>{unavailable ? "Studio clip unavailable. This is a still picture. Choose another view or the original illustration." : "Loading studio animation…"}</p>}
         <div style={{ ...mno, color: C.bad, fontWeight: 800, margin: "10px 0 8px", fontSize: FS.cap }}>● {config.muscles}</div>
         <div data-testid="showme-note" style={{ marginTop: 8 }}>
           {cuesOf(config.note || move.note).map((c, i) => { const t = c.replace(/^\s+/, ""), lead = c.slice(0, c.length - t.length); return <div key={i} data-cue={i + 1} style={{ ...bdy, marginTop: i ? 8 : 0, paddingLeft: 12, borderLeft: "3px solid " + C.accent, fontSize: FS.lead, fontWeight: 700, lineHeight: 1.3, color: C.chalk }}>{lead}<span style={{ textTransform: "uppercase" }}>{t.charAt(0)}</span>{t.slice(1)}</div>; })}
         </div>
         <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-          <button type="button" data-testid="showme-play" aria-pressed={!playing || blocked} onClick={playButton} style={btn(!playing || blocked)}>{playing && !blocked ? "PAUSE" : "PLAY"}</button>
-          <button type="button" data-testid="showme-slow" aria-pressed={slow} onClick={() => setSlow(s => !s)} style={btn(slow)}>SLOW</button>
+          <button type="button" data-testid="showme-play" disabled={unavailable} aria-pressed={!playing || blocked} onClick={playButton} style={btn(!playing || blocked)}>{playing && !blocked ? "PAUSE" : "PLAY"}</button>
+          <button type="button" data-testid="showme-slow" disabled={unavailable} aria-pressed={slow} onClick={() => setSlow(s => !s)} style={btn(slow)}>SLOW</button>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12, color: C.ash }}><span style={{ ...mno, fontSize: FS.cap, fontWeight: 800 }}>{VIEWS.length > 1 ? "VIEW ANGLE · SWIPE" : "STUDIO VIEW"}</span><button type="button" data-testid="showme-angle" style={{ ...btn(false), flex: "0 0 auto", minHeight: 44, padding: "6px 12px", fontSize: FS.cap }} disabled={VIEWS.length < 2} onClick={() => cycle()}>{VIEWS.length > 1 ? "CHANGE VIEW" : "ONE VIEW"}</button></div>
         <div style={{ display: "flex", gap: 8, marginTop: 7 }}>{VIEWS.map(([id, label]) => <button type="button" key={id} data-testid={`studio-angle-${id}`} aria-pressed={angle === id} onClick={() => select(id)} style={{ ...btn(angle === id), padding: 5, overflow: "hidden" }}><img src={asset(id, "jpg")} alt="" style={{ display: "block", width: "100%", aspectRatio: "1.65", objectFit: "cover", borderRadius: RAD.s, border: angle === id ? "2px solid " + C.accent : "2px solid transparent" }} /><span>{label}</span></button>)}</div>

@@ -3,7 +3,8 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { ShowMe } from "./showme.jsx";
 import { StudioInline } from "./studio-preview.jsx";
-vi.mock("./figure-gl.js", () => ({ mountFigure: () => ({ kind: "3d", play() {}, slow() {}, stop() {}, turn() {}, view() { return "front"; } }) }));
+const drawing = vi.hoisted(()=>({kind:"3d"}));
+vi.mock("./figure-gl.js", () => ({ mountFigure: () => ({ kind: drawing.kind, play() {}, slow() {}, stop() {}, turn() {}, view() { return "front"; } }) }));
 
 /* ================================================================
    1 January 2027. A FILM IS NEVER LEFT AS A SILENT STILL.
@@ -14,7 +15,7 @@ vi.mock("./figure-gl.js", () => ({ mountFigure: () => ({ kind: "3d", play() {}, 
    - in the phone app Show me plays the film straight from the app's own file, with no fetch in between;
    - a film that cannot be had still says so in words.
    ================================================================ */
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); delete window.matchMedia; });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); delete window.matchMedia; drawing.kind="3d"; });
 
 describe("the small film on an exercise card", () => {
   beforeEach(() => {
@@ -47,6 +48,10 @@ describe("the small film on an exercise card", () => {
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
     expect(v.muted).toBe(true);
     /* still there until the film is really moving */
+    expect(screen.getByTestId("inline-studio-play")).toBeTruthy();
+    fireEvent.playing(v);
+    expect(screen.queryByTestId("inline-studio-play")).toBeNull();
+    fireEvent.waiting(v);
     expect(screen.getByTestId("inline-studio-play")).toBeTruthy();
     fireEvent.playing(v);
     expect(screen.queryByTestId("inline-studio-play")).toBeNull();
@@ -108,6 +113,10 @@ describe("Show me, on the web", () => {
     fireEvent.click(mark);
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     expect(screen.getByTestId("showme-play").textContent).toBe("PAUSE");
+    fireEvent.playing(v);
+    expect(screen.queryByTestId("showme-tap-play")).toBeNull();
+    fireEvent.waiting(v);
+    expect(screen.getByTestId("showme-tap-play")).toBeTruthy();
     fireEvent.playing(v);
     expect(screen.queryByTestId("showme-tap-play")).toBeNull();
     /* paused from the button: the mark is back, and a tap on the picture plays again */
@@ -174,5 +183,29 @@ describe("Show me, in the phone app", () => {
     expect(screen.queryByTestId("showme-tap-play")).toBeNull();
     expect(screen.getByTestId("showme-picture").getAttribute("src")).toMatch(/uniform\/squat-u1\/quarter\.jpg$/);
     expect(screen.getByTestId("studio-original")).toBeTruthy();
+    expect(screen.getByTestId("showme-play")).toBeDisabled();
+    expect(screen.getByTestId("showme-slow")).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent(/still picture/i);
+  });
+});
+
+describe("intentional original illustration fallback",()=>{
+  it("labels a drawing as an illustration rather than claiming a studio film",()=>{
+    render(<ShowMe fig={{id:"leg_ext",flip:false}} onClose={()=>{}}/>);
+    expect(screen.getByTestId("showme")).toHaveAttribute("data-kind","3d");
+    expect(screen.getByTestId("showme-illustration")).toHaveTextContent(/not a studio video/i);
+    expect(screen.getByTestId("showme-note")).toBeVisible();
+  });
+  it("no renderer means coaching instructions, not a blank stage and pretend player",()=>{
+    drawing.kind="none";
+    render(<ShowMe fig={{id:"leg_ext",flip:false}} onClose={()=>{}}/>);
+    expect(screen.getByTestId("showme")).toHaveAttribute("data-kind","none");
+    expect(screen.getByTestId("showme-illustration")).toHaveTextContent(/coaching instructions/i);
+    expect(screen.getByTestId("showme-picture")).not.toBeVisible();
+    expect(screen.getByTestId("showme-play")).toBeDisabled();
+    expect(screen.getByTestId("showme-slow")).toBeDisabled();
+    expect(screen.getByTestId("showme-angle")).toBeDisabled();
+    expect(screen.getByTestId("showme-note")).toBeVisible();
+    expect(screen.getByTestId("showme-close")).toBeEnabled();
   });
 });
