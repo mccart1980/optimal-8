@@ -1,0 +1,3 @@
+# Independent exact-head challenge (test only)
+Base: Claude 0961f1d. This branch changes no app behavior or programme. Invented backup fixtures only.
+The generic Fighter backup parser accepts nested morning records. A reviewed sensor record created by the native scan is stricter, but the Today row also consumes restored/legacy records. Challenge: a null or malformed metadata field, invalid value, prior-day timestamp, invalid manual input, or inconsistent sources must not crash Today, falsely mark a reading saved, or misattribute a source. Rejecting malformed backup before committing is an acceptable alternative to fail-closed row display. Valid same-day sensor entries should remain display-only, not readiness inputs.
