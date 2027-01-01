@@ -5,7 +5,8 @@ import {AthleteIdentityEditor} from "./athlete-identity-ui.jsx";
 import {PhysiqueGoalEditor} from "./physique-goal-ui.jsx";
 import {measurementMode} from "./measurement-options.js";
 import {MeasurementChoices} from "./measurement-options-ui.jsx";
-import {FirstLessons} from "./help-ui.jsx";
+import {FirstLessons,TermsPage} from "./help-ui.jsx";
+import {NativePrivacyPanel} from "./native-privacy.jsx";
 import {NativeAccountPanel} from "./native-account-ui.jsx";
 import {getNativeAccountRuntime} from "./native-account-runtime.js";
 import { C, soft, dsp, bdy, mno, RAD, Icon, Btn, Seg, Fld, Note, Lab, CheckDot, TEXT_STEPS, THEME_STEPS, num } from "./ui.jsx";
@@ -60,6 +61,21 @@ export function QuickStartGuide({onNavigate,adaptive=false}){
    <div style={{flex:1,minWidth:0}}><strong style={{display:"block",fontSize:18,color:C.chalk}}>{i+1}. {title}</strong><span style={{display:"block",fontSize:15,lineHeight:1.42,color:C.ash,marginTop:4}}>{desc}</span>
    {onNavigate&&title!=="Timers"?<Btn small c={C.accent} s={{marginTop:8}} on={()=>onNavigate(title)}>OPEN {title.toUpperCase()}</Btn>:null}</div>
   </div>)}</div>
+ </section>;
+}
+// Native first opening: the same information available later in More,
+// before the athlete enters a profile, connects anything or loads a backup.
+// Read-only disclosures are optional; viewing them grants no permission.
+function WelcomeInformation({textSize,onTextSize}){
+ const [open,setOpen]=useState(null);
+ const control={display:"block",width:"100%",boxSizing:"border-box",minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.raise,color:C.chalk,padding:"10px 12px",font:"inherit",fontSize:16,textAlign:"left",overflowWrap:"anywhere"};
+ return <section aria-label="Privacy, terms and text size" data-testid="welcome-information" style={{display:"grid",gap:8,margin:"0 0 16px",minWidth:0}}>
+   <Note s={{marginTop:0}}>This is a test version. You can use it without an account. Your entries are kept on this phone unless you choose to export, share or connect a configured service. Health and wearable access is optional. Read how it works before adding your profile.</Note>
+   <label style={{display:"grid",gap:4,fontSize:16,color:C.chalk}}>Text size<select aria-label="Welcome text size" style={control} value={textSize||"n"} onChange={e=>onTextSize(e.target.value)}>{TEXT_STEPS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+   <button type="button" style={control} aria-expanded={open==="privacy"} aria-controls={open==="privacy"?"welcome-privacy":undefined} onClick={()=>setOpen(open==="privacy"?null:"privacy")}>Privacy</button>
+   {open==="privacy"?<section id="welcome-privacy" aria-label="Privacy information" style={{background:C.card,borderRadius:RAD.s,padding:12,overflowWrap:"anywhere"}}><NativePrivacyPanel/></section>:null}
+   <button type="button" style={control} aria-expanded={open==="terms"} aria-controls={open==="terms"?"welcome-terms":undefined} onClick={()=>setOpen(open==="terms"?null:"terms")}>Terms &amp; Conditions</button>
+   {open==="terms"?<section id="welcome-terms" aria-label="Terms and conditions information" style={{minWidth:0,overflowWrap:"anywhere"}}><TermsPage/></section>:null}
  </section>;
 }
 export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl, onAdaptiveStart, onCoachStart, adaptiveSetup }) {
@@ -117,6 +133,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
                   </span>
                 </div>))}
             </div>
+            {native?<WelcomeInformation textSize={st.textSize} onTextSize={textSize=>upd({textSize})}/>:null}
             <div style={{ flex: 1 }} />
             <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={next}>GET STARTED</Btn>
             <Btn c={C.ash} s={{ width: "100%", marginTop: 10 }} on={() => { setMsg(""); if (fileRef.current) fileRef.current.click(); }}>I HAVE A BACKUP</Btn>
