@@ -30,6 +30,23 @@ import Foundation
   precondition(transfer.transferComplete, "all acknowledged sequence IDs arrived")
   precondition(!transfer.ingest(p(3,7,118),now:start+20_000), "no packets beyond acknowledged end")
   precondition(!transfer.acknowledgeHRTransfer(.init(sessionId:id,finalSequence:3)), "cannot replace final sequence")
+  // The phone stops now, but the inactive WCSession command can arrive later.
+  // Those valid tail packets are receipts, never observations inside the workout.
+  func phoneReceipt(_ p:FighterWatchPacket,_ capture:inout FighterWatchCapture)->Bool {
+    if capture.ingest(p,now:start+20_000){return true}
+    return capture.noteDiscardedBarReceipt(p,now:start+20_000)
+  }
+  var tail=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"linked",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(tail.ingest(p(1,1,100),now:start+20_000))
+  tail.stop(at:start+2_000,why:"ended-by-athlete")
+  precondition(tail.acknowledgeHRTransfer(.init(sessionId:id,finalSequence:3)))
+  precondition(!tail.transferComplete)
+  precondition(phoneReceipt(p(2,4,145),&tail),"valid Watch HR packet produced during stop-command delay must count as receipt, not observation")
+  let lateEnded=FighterWatchPacket(sessionId:id,sequence:3,measuredAt:start+5_000,kind:.state,state:"ended")
+  precondition(phoneReceipt(lateEnded,&tail),"valid delayed state receipt")
+  precondition(tail.transferComplete,"all exact acknowledged packet sequences delivered; late ones stay excluded")
+  precondition(tail.trace().count==1 && tail.hr.count==1 && tail.hr[0].bpm==100,"no out-of-window BPM included")
+  precondition(tail.stoppedAt==start+2_000 && tail.reason=="ended-by-athlete" && tail.invalidCount==0,"no extended workout or false invalid data")
   var noReadings=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"linked",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
   noReadings.stop(at:start+10_000,why:"ended-by-athlete")
   precondition(!noReadings.transferComplete, "silent empty capture retained")
