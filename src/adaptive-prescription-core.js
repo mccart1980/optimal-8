@@ -669,12 +669,12 @@ function throwsTradeOptions(plan){
  }
  return out;
 }
-function fighterThrowsTrade(plans,slots,p,phase,gear){
+function fighterThrowsTrade(plans,slots,p,phase,gear,{noHardCombat=false}={}){
  const explosive=b=>b.kind==='power'&&!b.techniqueOnly;
- if(phase.reduce||!['strength','balanced'].includes(p.priority)||!Object.values(p.combat).includes('hard')||plans.some(r=>r.blocks.some(explosive)))return plans;
+ if(phase.reduce||!['strength','balanced'].includes(p.priority)||Object.values(p.combat).includes('hard')===noHardCombat||noHardCombat&&(p.experience==='new'||p.olderCaution)||plans.some(r=>r.blocks.some(explosive)))return plans;
  const weekly={};for(const b of plans.flatMap(r=>r.blocks))if(b.kind==='strength')weekly[b.pattern]=(weekly[b.pattern]||0)+b.sets;
  const apart=(...os)=>{const bs=os.flatMap(o=>o.changes.map(([b])=>b));return new Set(bs).size===bs.length;};
- for(const mode of [{},{clearSupportVisit:true}]){
+ for(const mode of noHardCombat?[{noHardCombat:true}]:[{},{clearSupportVisit:true}]){
   const tries=[];
   for(const [i,plan] of plans.entries()){
    const o=throwsTradeOptions(plan);
@@ -689,7 +689,7 @@ function fighterThrowsTrade(plans,slots,p,phase,gear){
    const week=plans.map((r,j)=>j===i?trimmed:r),placed=fighterSparePower(week,slots,p,phase,gear,Infinity,null,mode);
    if(placed===week||placed[i]===trimmed)continue;
    const says=group.map(o=>o.says),list=says.length===1?says[0]:says.slice(0,-1).join(', ')+' and '+says.at(-1);
-   return plans.map((r,j)=>j!==i?r:{...trimmed,blocks:[placed[i].blocks[0],...trimmed.blocks],warnings:[...r.warnings,'Two sets of jumps or throws go first on this day, because it is clear of hard combat and you are fresh for them. To fit them in, this visit gives up '+list+'. Your main lift, rest times and other visits are unchanged. Stop if speed or technique changes.']});
+   return plans.map((r,j)=>j!==i?r:{...trimmed,blocks:[placed[i].blocks[0],...trimmed.blocks],warnings:[...r.warnings,(noHardCombat?'Two sets of jumps or throws go first on this day, while you are fresh for them.':'Two sets of jumps or throws go first on this day, because it is clear of hard combat and you are fresh for them.')+' To fit them in, this visit gives up '+list+'. Your main lift, rest times and other visits are unchanged. Stop if speed or technique changes.']});
   }
  }
  return plans;
@@ -1321,6 +1321,7 @@ function buildAdaptivePrescription(raw){
   // sparring-day dose below counts the week's lifting as it was before the trade, so the trade never adds to it.
   const beforeTrade=plans;
   if(hardSport&&reference&&!phase.reduce&&!denseSportWeek(p)&&allocation.sessions.some(s=>s.minutes>=45))plans=fighterThrowsTrade(plans,allocation.sessions,setupProfile,phase,gear);
+  if(!hardSport&&!sportActive&&!phase.reduce)plans=fighterThrowsTrade(plans,allocation.sessions,setupProfile,phase,gear,{noHardCombat:true});
   const givenUp=rows=>rows.flatMap(r=>r.blocks).filter(b=>b.kind==='strength').reduce((n,b)=>n+b.sets,0),tradedSets=givenUp(beforeTrade)-givenUp(plans),tradedBy={};
   for(const [rows,sign] of [[beforeTrade,1],[plans,-1]])for(const b of rows.flatMap(r=>r.blocks))if(b.kind==='strength')tradedBy[b.pattern]=(tradedBy[b.pattern]||0)+sign*b.sets;
   // CYCLE 10 (7), candidate: last of all, and only where the week has the reference the other fighter rules use.
