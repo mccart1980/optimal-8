@@ -17,4 +17,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx vitest run src/recovery-plan-eligibility-proof.test.js
+      - run: npx vitest run src/recovery-plan-eligibility-proof.test.js src/plan-bound-recovery-hr-proof.test.js
