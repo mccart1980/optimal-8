@@ -12,6 +12,7 @@ export async function load(url,context,next){if(url.endsWith('?raw'))return {for
 
 const repo=resolve(process.env.ENGINE_ROOT||new URL('..',import.meta.url).pathname),OUT=process.argv.slice(2).find(a=>!a.startsWith('--'));
 const L=await import(pathToFileURL(repo+'/src/adaptive-ledger.js'));
+const {validateAdaptiveLedger}=await import(pathToFileURL(repo+'/src/adaptive-backup-schema.js'));
 const CATALOGUE=(await import(pathToFileURL(repo+'/src/adaptive-catalog.js'))).ADAPTIVE_CATALOG,WEIGHTS=['dumbbells','barbell','trapbar','cable','legcurl','kettlebells'];
 const carriesAWeight=id=>{const e=CATALOGUE.find(x=>x.id===id);return !!e&&e.unloaded!==true&&e.gear.some(k=>WEIGHTS.includes(k));};
 const START='2026-12-28',KG=60,full=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
@@ -103,6 +104,23 @@ for(const [name,extra] of athletes){
  run('S12 B amber, appended unknown exercise with plausible completed rows',expected,needAmber??{[b.date]:amber},noReturn,{after:mutate(b.date,r=>{const z={id:'not-a-real-exercise',kind:'strength',sets:2,reps:[5,8],effort:{method:'rir',min:2,max:3}};return {...r,dose:{...r.dose,blocks:[...r.dose.blocks,z]},sets:{...r.sets,[z.id+':0']:{exerciseId:z.id,index:0,weight:40,reps:8,rir:3,completed:true},[z.id+':1']:{exerciseId:z.id,index:1,weight:40,reps:8,rir:3,completed:true}}};}),note:'in-memory malformed snapshot, not restore proof'});
  const bOther=amberRec?.dose.blocks.find(q=>q.id!==id);
  run('S13 B amber, dropped other prescribed block with its log',expected,needAmber??(bOther?{[b.date]:amber}:'amber has no other block'),noReturn,{after:bOther?mutate(b.date,r=>({...r,dose:{...r.dose,blocks:r.dose.blocks.filter(q=>q.id!==bOther.id)},sets:Object.fromEntries(Object.entries(r.sets).filter(([,x])=>x.exerciseId!==bOther.id)),blocks:Object.fromEntries(Object.entries(r.blocks).filter(([key])=>key!==bOther.id))})):null,note:'in-memory malformed snapshot, not restore proof'});
+ // Probe actual backup validation separately. Unknown blocks and normal
+ // dose edits should be rejected. A permissive reduced snapshot is acceptable
+ // only if no historical numeric return is derived from that questionable dose.
+ const backupCase=(name,modifier,requireReject=false)=>{
+  if(!amberOk){put(name,'restore gate','NOT APPLICABLE',needAmber,{target});return;}
+  let clean;try{clean=build({[b.date]:amber});validateAdaptiveLedger(clean);}catch(e){put(name,'restore gate','NOT APPLICABLE','original fixture refused by backup parser: '+String(e.message).slice(0,120),{target});return;}
+  const l=modifier(clean);
+  try{validateAdaptiveLedger(l);}catch(e){put(name,'invalid restore rejected or no named return','PASS','backup rejected modified snapshot',{target});return;}
+  if(requireReject){put(name,'backup rejects invalid snapshot','FAIL','backup accepted modified snapshot',{target});return;}
+  const answer=ask(l),[ok,reason]=noReturn(answer);put(name,'backup rejects or no historical named load',ok?'PASS':'FAIL','backup accepted; '+reason,{target,answer:shown(answer)});
+ };
+ backupCase('R1 unknown exercise even with completed rows',mutate(b.date,r=>{const z={...r.dose.blocks[0],id:'not-a-real-exercise'};return {...r,dose:{...r.dose,blocks:[...r.dose.blocks,z]},sets:{...r.sets,[z.id+':0']:{exerciseId:z.id,index:0,weight:40,reps:8,rir:4,completed:true}}};}),true);
+ if(bOther)backupCase('R2 dropped prescribed amber block and related log',mutate(b.date,r=>({...r,dose:{...r.dose,blocks:r.dose.blocks.filter(q=>q.id!==bOther.id)},sets:Object.fromEntries(Object.entries(r.sets).filter(([,x])=>x.exerciseId!==bOther.id)),blocks:Object.fromEntries(Object.entries(r.blocks).filter(([key])=>key!==bOther.id))})));
+ else put('R2 dropped prescribed amber block','restore gate','NOT APPLICABLE','amber has no unrelated block',{target});
+ if(U&&U.blocks.length>1)backupCase('R3 dropped prescribed normal U block and related log',mutate(U.date,r=>{const z=r.dose.blocks[0].id;return {...r,dose:{...r.dose,blocks:r.dose.blocks.filter(q=>q.id!==z)},sets:Object.fromEntries(Object.entries(r.sets).filter(([,x])=>x.exerciseId!==z)),blocks:Object.fromEntries(Object.entries(r.blocks).filter(([key])=>key!==z))};}),true);
+ else put('R3 dropped prescribed normal U block','restore gate','NOT APPLICABLE','no multi-block unrelated day',{target});
+
 }
 const git=(...a)=>{try{return execFileSync('git',['-C',repo,...a],{encoding:'utf8'}).trim();}catch{return null;}};
 const count=v=>rows.filter(r=>r.verdict===v).length;
