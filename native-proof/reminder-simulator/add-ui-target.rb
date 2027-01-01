@@ -12,8 +12,15 @@ group=project.main_group.new_group('ReminderProofUITests','ReminderProofUITests'
 file=group.new_file('ReminderProof.swift')
 target=project.new_target(:ui_test_bundle,'ReminderProofUITests',:ios,'15.0')
 target.add_dependency(app)
+target.product_reference.path='ReminderProofUITests.xctest'
+target.product_reference.name='ReminderProofUITests.xctest'
+project.root_object.attributes['TargetAttributes'] ||= {}
+project.root_object.attributes['TargetAttributes'][target.uuid] = {'TestTargetID'=>app.uuid}
 target.source_build_phase.add_file_reference(file)
 target.build_configurations.each do |config|
+  config.build_settings['PRODUCT_NAME']='ReminderProofUITests'
+  config.build_settings['PRODUCT_MODULE_NAME']='ReminderProofUITests'
+  config.build_settings['SKIP_INSTALL']='YES'
   config.build_settings['PRODUCT_BUNDLE_IDENTIFIER']='com.optimalfighter.training.beta.reminderuitests'
   config.build_settings['GENERATE_INFOPLIST_FILE']='YES'
   config.build_settings['SWIFT_VERSION']='5.0'

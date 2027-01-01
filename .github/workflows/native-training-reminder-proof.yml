@@ -47,6 +47,8 @@ jobs:
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b > "$RUNNER_TEMP/reminder-boot.log" 2>&1 &
           BOOT=$!
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/reminder-build" -xcconfig "$PWD/ios/DevelopmentBeta.xcconfig" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=9 build > "$RUNNER_TEMP/reminder-app-build.log" 2>&1 || { tail -n 150 "$RUNNER_TEMP/reminder-app-build.log"; exit 1; }
+          echo "Actual native app and reminder implementation compiled successfully."
           xcodebuild -project ios/App/App.xcodeproj -scheme ReminderProof -configuration Debug -sdk iphonesimulator -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/reminder-build" -xcconfig "$PWD/ios/DevelopmentBeta.xcconfig" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=9 build-for-testing > "$RUNNER_TEMP/reminder-build.log" 2>&1 || { tail -n 150 "$RUNNER_TEMP/reminder-build.log"; exit 1; }
           wait "$BOOT" || { tail -n 50 "$RUNNER_TEMP/reminder-boot.log"; exit 1; }
           APP="$RUNNER_TEMP/reminder-build/Build/Products/Debug-iphonesimulator/App.app"
@@ -91,7 +93,7 @@ jobs:
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/reminder-evidence"
-          for log in reminder-build reminder-boot reminder-xctest; do if test -f "$RUNNER_TEMP/$log.log"; then tail -n 160 "$RUNNER_TEMP/$log.log" > "$RUNNER_TEMP/reminder-evidence/$log.log"; fi; done
+          for log in reminder-app-build reminder-build reminder-boot reminder-xctest; do if test -f "$RUNNER_TEMP/$log.log"; then tail -n 160 "$RUNNER_TEMP/$log.log" > "$RUNNER_TEMP/reminder-evidence/$log.log"; fi; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
