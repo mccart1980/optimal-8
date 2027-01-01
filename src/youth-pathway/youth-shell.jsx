@@ -38,6 +38,7 @@ export function YouthShell({ age, open, today, onClock, onBackup, onRestore, onW
   return <main style={page} data-testid="youth-shell"><TestAppMark /><h1 style={{ margin: 0, fontSize: FS.title }}>Your training</h1>
     {open ? <YouthPathway age={age} today={today} onClock={onClock} /> : <UnderEighteen />}
     <details style={{ border: '1px solid ' + C.line, borderRadius: RAD.m, padding: SP.x4, background: C.card }}><summary style={{ minHeight: 44, cursor: 'pointer' }}>Backup and age</summary><div style={{ display: 'grid', gap: SP.x3 }}>
+      <p style={{ margin: 0 }}>Your training records stay on this phone unless you choose to export a backup. A backup can contain private information, including a saved head-injury record. Ask a parent or carer to help you keep it somewhere secure. Exporting a backup does not connect you to a coach.</p>
       <button type="button" style={btn} onClick={back}>SAVE A BACKUP</button>
       <label style={{ ...btn, display: 'block' }}>LOAD A BACKUP<input type="file" accept="application/json,.json" onChange={load} style={{ display: 'block', marginTop: 8, fontSize: FS.meta }} /></label>
       {sure ? <><p style={{ margin: 0 }}>You said {age}. Your records stay. The app asks your age again.</p><button type="button" style={btn} onClick={onWrongAge}>ASK ME AGAIN</button><button type="button" style={btn} onClick={() => setSure(false)}>GO BACK</button></> : <button type="button" style={btn} onClick={() => setSure(true)}>THAT ISN’T MY AGE</button>}
