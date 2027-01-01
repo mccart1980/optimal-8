@@ -1,0 +1,48 @@
+name: Short and fuel exact installed-source rollback and focused checks
+on:
+  push:
+    branches: [fighter-jan1-short-fuel-rollback-proof]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: a6a98638b1070d2f9e6fd9c2f627ba82883a0371
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify combined provenance and programme journeys
+        run: |
+          npx vitest run --maxWorkers=2 src/morning-row.test.js src/restored-morning-integrity.test.jsx src/fixed-start-provenance-native.test.jsx src/fixed-start-provenance-ui.test.jsx src/independent-fixed-workload-integrity.test.js src/adaptive-workout-clock-native.test.jsx src/adaptive-live-block-owner.test.jsx src/adaptive-progression-ui.test.jsx src/adaptive-cycle10-amber-return.test.js src/adaptive-cycle10-amber-return-wording.test.jsx src/native-hr-recovery-summary.test.jsx src/native-live-hr-owner.test.jsx src/native-startup-feedback.test.jsx src/theme.test.js src/adaptive-athlete-setup-ui.test.jsx src/adaptive-cycle10-sparring-day-dose.test.js src/studio-tap-to-play.test.jsx src/build-source.test.js src/adaptive-session-wins.test.js src/adaptive-session-wins-ui.test.jsx src/food-own-meals.test.js src/food-own-meals-ui.test.jsx src/adaptive-week-review.test.js src/adaptive-week-review-ui.test.jsx src/adaptive-day-help.test.js src/food-general-list.test.js src/bar-speed-store.test.jsx src/bar-speed-validation.test.jsx src/bar-speed-standalone-ownership.test.jsx src/training-reminders.test.jsx src/adaptive-short-session.test.js src/adaptive-short-session-ui.test.jsx src/adaptive-fuel-guidance.test.js src/food-next-meal-clock.test.js src/jan1-short-fuel-reminder-integration.test.js
+      - name: Verify prior installed source accepts newly marked short records
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "a6a98638b1070d2f9e6fd9c2f627ba82883a0371"
+          OLD=49d7713e5678fe238b786ec5dfa3e2721354fe83
+          git fetch --depth=1 origin "$OLD"
+          git worktree add --detach "$RUNNER_TEMP/short-old" "$OLD"
+          test "$(git -C "$RUNNER_TEMP/short-old" rev-parse HEAD)" = "$OLD"
+          cat > "$RUNNER_TEMP/short-raw-loader.mjs" <<'JS'
+          import {register} from 'node:module';
+          register('data:text/javascript,'+encodeURIComponent("import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';export async function resolve(specifier,context,next){if(specifier.endsWith('?raw')){const r=await next(specifier.slice(0,-4),context);return {...r,url:r.url+'?raw',shortCircuit:true};}return next(specifier,context);}export async function load(url,context,next){if(url.endsWith('?raw'))return {format:'module',shortCircuit:true,source:'export default '+JSON.stringify(await readFile(fileURLToPath(url.slice(0,-4)),'utf8'))};return next(url,context);}"));
+          JS
+          node --import "$RUNNER_TEMP/short-raw-loader.mjs" scripts/verify-short-rollback.mjs "$RUNNER_TEMP/short-old"
+      - name: Replay programme challenge matrix and scorecard
+        run: |
+          node scripts/audit-cycle10-claude-review-challenge-matrix.mjs "$RUNNER_TEMP/joint-matrix.json"
+          node scripts/audit-cycle10-claude-scorecard.mjs "$RUNNER_TEMP/joint-scorecard.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: joint-synthetic-matrix
+          path: |
+            ${{ runner.temp }}/joint-matrix.json
+            ${{ runner.temp }}/joint-scorecard.json
+          retention-days: 7
