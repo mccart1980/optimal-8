@@ -64,3 +64,13 @@ it('an everyday word typed on the flexible programme does not find the fixed pro
  fireEvent.change(screen.getByTestId('food-text'),{target:{value:'protein shake'}});
  expect(screen.getByTestId('food-preview').textContent).toMatch(/UFIT 50g bottle/);
 });
+it('at nine in the evening the flexible programme says the next meal is the last one; the fixed programme is as it was',()=>{
+ const t={kcal:2800,p:144,c:394,f:72},eatenToday=[e('porridge',12*60,600,35,70,15)];
+ page({...own(),bud:{...bud,t},entries:eatenToday,now:21*60});
+ expect(screen.getByTestId('next-aim').textContent).toBe('Aim for about 43 g protein and 840 kcal — the last one.');
+ expect(screen.getByTestId('next-capped').textContent).toBe('That is the most the app asks of one meal. It leaves today under your target.');
+ cleanup();
+ page({meals:[],recent:[],bud:{...bud,t},entries:eatenToday,now:21*60});
+ expect(screen.getByTestId('next-aim').textContent).toBe('Aim for about 27 g protein and 550 kcal — 4 meals to come.');
+ expect(screen.queryByTestId('next-capped')).toBeNull();
+});

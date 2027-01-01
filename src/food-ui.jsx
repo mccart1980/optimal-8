@@ -77,7 +77,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const t = bud.t;
   const e = eatenOf(entries);
   const left = t ? leftOf(t,e) : null;
-  const nm = t ? nextMeal({entries,now,left}) : {first:true,done:false};
+  const nm = t ? nextMeal({entries,now,left,byClock:own,day:own?t:null}) : {first:true,done:false};
   const read = useMemo(() => (picked ? null : readEntry(text, { mine, cook, usual, general: own })), [text, picked, JSON.stringify(mine), JSON.stringify(cook), JSON.stringify(usual || {}), own]);
   const preview = picked ? { items: [Object.assign({ name: picked.n, amount: "1 meal" }, picked)], total: picked, ok: true } : read;
   const late = t && !own ? lateProtein(left,now) : null;   /* a named drink is the fixed programme's; it is not suggested to anyone else */
@@ -124,6 +124,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
               <div data-testid="next-aim" style={Object.assign({}, bdy, { fontSize: FS.body, color: C.chalk, marginTop: 4, lineHeight: 1.45 })}>
                 Aim for about <b>{g0(nm.aim.p)} g protein</b> and {n0(nm.aim.kcal)} kcal{nm.toCome > 1 ? " — " + nm.toCome + " meals to come" : " — the last one"}.
               </div>
+              {nm.capped ? <div data-testid="next-capped" style={Object.assign({}, bdy, { fontSize: FS.body, color: C.ash, marginTop: 4, lineHeight: 1.45 })}>That is the most the app asks of one meal. It leaves today under your target.</div> : null}
               {ideas.length ? (
                 <div style={{ marginTop: 12 }}>
                   <div style={Object.assign(cap(), { marginBottom: 6 })}>Fits it</div>

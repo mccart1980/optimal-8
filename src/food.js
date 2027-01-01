@@ -541,16 +541,28 @@ export function mealsOf(entries) {
 
 /* THE NEXT MEAL. Nothing eaten yet: whenever you first eat. Then about
    three hours after the last meal began, and a fair share of what's left:
-   what's left split over the meals still to come, never less than one. */
-export function nextMeal({ entries, now, left }) {
+   what's left split over the meals still to come, never less than one.
+
+   `byClock` (the flexible programme): the meals still to come are also held to the clock. No more are counted than
+   fit, one every three hours, before the latest a meal is counted on to start. So at nine in the evening the next
+   meal is the last one, not one of four. And with `day` (the day's target) no one meal is asked to carry more than
+   one and a half even shares of the day: for protein at 1.8 g/kg over five meals that is 0.54 g/kg, in line with the
+   published upper figure of 0.55 g/kg a meal (Schoenfeld and Aragon, 2018). `capped` says when that limit was used.
+   Without `byClock` everything is as it was. */
+export const LAST_MEAL = 22 * 60 + 30;   // the latest a meal is counted on to start
+export const MEAL_MOST = 1.5;            // the most one meal is asked to carry, in even shares of the day
+export function nextMeal({ entries, now, left, byClock = false, day = null }) {
   const meals = mealsOf(entries);
   if (!meals.length) return { first: true, meals: 0 };
   const last = meals[meals.length - 1];
   const at = last.at + GAP;
-  const toCome = Math.max(1, MEALS - meals.length);
+  let toCome = Math.max(1, MEALS - meals.length);
+  if (byClock && now != null) toCome = Math.max(1, Math.min(toCome, 1 + Math.floor(Math.max(0, LAST_MEAL - Math.max(at, now)) / GAP)));
   const share = (x) => Math.max(0, x / toCome);
   const aim = { kcal: r0(share(left.kcal)), p: r0(share(left.p)), c: r0(share(left.c)), f: r0(share(left.f)) };
-  return { first: false, meals: meals.length, at, now: now != null && now >= at, toCome, aim, done: left.kcal <= 0 && left.p <= 0 };
+  let capped = false;
+  if (byClock && day) ["kcal", "p", "c", "f"].forEach((k) => { const most = r0(day[k] / MEALS * MEAL_MOST); if (Number.isFinite(most) && aim[k] > most) { aim[k] = most; capped = true; } });
+  return { first: false, meals: meals.length, at, now: now != null && now >= at, toCome, aim, capped, done: left.kcal <= 0 && left.p <= 0 };
 }
 
 /* the meals that fit the next one best: closest on protein and calories,
