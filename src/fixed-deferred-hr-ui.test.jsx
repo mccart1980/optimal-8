@@ -40,6 +40,7 @@ describe('actual fixed SPP deferred session',()=>{
   const id=fixture.strap.startWorkoutCapture.mock.calls[0][0].workoutId;
   expect(id).toMatch(new RegExp('^'+gymId+':later:'));expect(id).not.toBe(gymId);
   await within(card).findByText('Heart rate 142 bpm · recording from your strap',{}, {timeout:8000});
+  expect(within(card).queryByRole('button',{name:'TYPE HEART RATE IN MYSELF'})).not.toBeInTheDocument();
   vi.setSystemTime(now+60000);
   fireEvent.click(within(card).getByRole('button',{name:'FINISH LATER SESSION'}));
   await waitFor(()=>expect(fixture.strap.endWorkoutCapture).toHaveBeenCalledWith({workoutId:id}));

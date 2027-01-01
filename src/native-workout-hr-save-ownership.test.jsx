@@ -154,3 +154,19 @@ it('never acknowledges an empty stopped linked capture from another profile gene
  await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:noStrap(),watchBridge:wb,pause:async()=>{}})).rejects.toThrow(/Profile changed/);
  expect(sb.acknowledgeWorkout).not.toHaveBeenCalled();expect(wb.discardSession).not.toHaveBeenCalled();
 });
+
+it('authoritative end rechecks a newly stopped capture after overlapping summary saw it active',async()=>{
+ const s=storage(),sb=strap(),wb=noWatch();
+ let release;
+ const gate=new Promise(resolve=>{release=resolve;});
+ sb.status.mockImplementationOnce(()=>gate);
+ const preview=saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:wb,cleanupAbandonedScan:false});
+ for(let i=0;i<20&&!sb.status.mock.calls.length;i++)await Promise.resolve();
+ expect(sb.status).toHaveBeenCalledOnce();
+ const end=saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:wb,startMs:99000,endMs:125000});
+ release({phase:'connected',workoutProof:{...strapRecord,active:true}});
+ await Promise.all([preview,end]);
+ expect((await readSensorDiary(s)).records).toMatchObject([{sourceKind:'chest-strap',workoutStartMs:99000,workoutEndMs:125000}]);
+ expect(sb.acknowledgeWorkout).toHaveBeenCalledExactlyOnceWith({sessionId:'record-s'});
+ expect(sb.status).toHaveBeenCalledTimes(2);
+});

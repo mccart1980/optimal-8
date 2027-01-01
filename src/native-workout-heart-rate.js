@@ -198,7 +198,17 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
 }
 
 export async function saveAutomaticWorkoutHR(workoutId,options={}){
- if(saving.has(workoutId))return saving.get(workoutId);
+ const previous=saving.get(workoutId);
+ if(previous){
+  // A summary may have observed the capture still running just before an
+  // authoritative end. Joining that read-only attempt must not skip the
+  // newly stopped receipt. Recheck after it settles; summary-only polling
+  // can still coalesce without spawning extra saves.
+  if(options.cleanupAbandonedScan===false&&!options.expectedCapture)return previous;
+  try{await previous;}catch{}
+  if(saving.get(workoutId)===previous)saving.delete(workoutId);
+  return saveAutomaticWorkoutHR(workoutId,options);
+ }
  const op=saveAutomaticWorkoutHRInner(workoutId,options);
  saving.set(workoutId,op);try{return await op;}finally{saving.delete(workoutId);}
 }
