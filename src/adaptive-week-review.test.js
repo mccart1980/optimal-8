@@ -89,7 +89,7 @@ describe('Your week: a short session',()=>{
   const r=weekReview(shortDay(base,mon1.date),mon1.date,A);
   expect(text(r.well)).toContain('1 short session finished.');
   expect(text(r.held)).toEqual(['Nothing in your record held you back.']);
-  expect(text(r.well)[0]).toBe('1 of 3 gym days done so far this week.');
+  expect(text(r.well)[0]).toBe('You trained on 1 of 3 planned gym days so far this week.');
  });
  it('one that was abandoned is a workout cut short, like any other',()=>{
   const l=train(base,mon1.date),r=weekReview(shortDay(l,wed1.date,false),wed1.date,A);

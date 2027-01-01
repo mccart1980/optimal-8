@@ -68,7 +68,7 @@ it('finishing it says "Short session finished", names what was left, and does no
  expect(screen.getByTestId('short-left').textContent).toBe(`Left for another day: ${names(plan.left)}.`);
  expect(screen.queryByText('Ended early. Your sets are kept')).toBeNull();
  expect(cards()).toEqual(plan.kept);
- expect(screen.getByRole('region',{name:'This workout in short'}).textContent).toMatch(/Gym day 1 of 3 this week\./);
+ expect(screen.getByRole('region',{name:'This workout in short'}).textContent).toMatch(/Trained on 1 of 3 planned gym days this week\./);
 });
 it('it cannot be finished with a set still to log',async()=>{
  const l=markAdaptiveShort(beginAdaptiveSession(base,start,{today:start,readiness:'G',cleared:true}),id);
