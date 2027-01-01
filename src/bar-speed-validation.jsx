@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {Btn,C,Lab,Note,dsp,bdy} from './ui.jsx';
 import {beginWatchCapture} from './native-watch.js';
-import {firstTwo,knownIncompleteMotion} from './bar-speed-store.js';
+import {firstTwo,knownIncompleteMotion,validWristRepTimeline} from './bar-speed-store.js';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
 const lifts=[['bench','Bench press'],['squat','Squat'],['tbdl','Trap-bar deadlift']];
 const full={width:'100%',marginTop:8};
@@ -36,13 +36,13 @@ export function BarSpeedValidation({bridge:given,storage=globalThis.window?.stor
   <div role="status" style={{...dsp,color:C.chalk,fontSize:18}}>{!state?'Checking Watch…':!state.supported?'Watch unavailable':!state.watchInstalled?'Install the Test Beta Watch app':!state.reachable?'Open Fighter BETA Watch':!c?'Watch connected':!own?'Previous capture needs finishing':c.active?(c.watchState==='motion-ready'?'Ready · choose a lift on your Watch':c.watchState==='error'||c.watchState==='permission-error'?'Watch could not start':'Open Fighter and tap START BAR SPEED'):'Test finished'}</div>
   {canStart?<Btn fill s={full} dis={busy} on={start}>START TEST</Btn>:null}
   {own&&c.active?<Note>On Watch: start the displayed lift, hold still until READY, do 3 reps, then END SET. The next lift appears automatically.</Note>:null}
-  {lifts.map(([id,name])=>{const done=sets.filter(s=>s.lift===id).at(-1),pendingSet=progress.filter(s=>s.lift===id).sort((a,b)=>a.startedAt-b.startedAt).at(-1),active=pendingSet&&(!done||pendingSet.startedAt>done.startedAt)?pendingSet:null,s=active||done,sourceGap=s?.motionEvidence?.sourceComplete===false||(s?.motionEvidence?.sourceGapCount??0)>0,failed=knownIncompleteMotion(s),mean=done&&!active?firstTwo(done,3):null;return <div key={id} style={{background:C.raise,border:'1px solid '+C.line,borderRadius:12,padding:12}}>
+  {lifts.map(([id,name])=>{const done=sets.filter(s=>s.lift===id).at(-1),pendingSet=progress.filter(s=>s.lift===id).sort((a,b)=>a.startedAt-b.startedAt).at(-1),active=pendingSet&&(!done||pendingSet.startedAt>done.startedAt)?pendingSet:null,s=active||done,sourceGap=s?.motionEvidence?.sourceComplete===false||(s?.motionEvidence?.sourceGapCount??0)>0,failed=knownIncompleteMotion(s),invalid=s&&!validWristRepTimeline(s),mean=done&&!active?firstTwo(done,3):null;return <div key={id} style={{background:C.raise,border:'1px solid '+C.line,borderRadius:12,padding:12}}>
    <Lab>{name}</Lab><div style={{...dsp,fontSize:22,color:C.chalk}}>{s?`${s.reps?.length||0} / 3 reps detected`:'Waiting for test'}</div>
    {s?.motionEvidence?<Note>{s.motionEvidence.movingSamples>5?'Movement detected':'Receiving motion data'} · {s.motionEvidence.sampleCount} samples</Note>:null}
    {!sourceGap&&Array.isArray(s?.filteredCandidates)?<div style={{...bdy,color:C.accent}}>Experimental count: {s.filteredCandidates.length} · not confirmed</div>:null}
-   {!failed&&s?.reps?.length?<div style={{...bdy,color:C.chalk}}>{s.reps.map((r,i)=>`${i+1}: ${r.meanMps.toFixed(2)} m/s`).join(' · ')}{active?' · provisional':''}</div>:null}
+   {!failed&&!invalid&&s?.reps?.length?<div style={{...bdy,color:C.chalk}}>{s.reps.map((r,i)=>`${i+1}: ${r.meanMps.toFixed(2)} m/s`).join(' · ')}{active?' · provisional':''}</div>:null}
    {mean!==null?<div style={{...dsp,color:C.accent,fontSize:20}}>First two: {mean.toFixed(2)} m/s · estimate</div>:null}
-   {s?<Note>{sourceGap?'Motion data incomplete. No usable mean.':s.lost?(s.motionEvidence?.sourceComplete===true?'Motion captured; legacy tracking lost its reference. No usable mean.':'Signal interrupted. No usable mean.'):active?'Set in progress or interrupted.':mean===null?'Rep count or quality did not pass.':'Count check passed; speed accuracy not yet verified.'} {rawIds.has(key(s.id))?'Raw file ready.':'Waiting for raw file.'}</Note>:null}
+   {s?<Note>{sourceGap?'Motion data incomplete. No usable mean.':s.lost?(s.motionEvidence?.sourceComplete===true?'Motion captured; legacy tracking lost its reference. No usable mean.':'Signal interrupted. No usable mean.'):invalid?'Invalid motion timing or rep data. No usable speed.':active?'Set in progress or interrupted.':mean===null?'Rep count or quality did not pass.':'Count check passed; speed accuracy not yet verified.'} {rawIds.has(key(s.id))?'Raw file ready.':'Waiting for raw file.'}</Note>:null}
   </div>})}
   {own&&c.active?<Btn s={full} dis={busy} on={stop}>FINISH TEST</Btn>:null}
   {own&&files?.sessionId===c.sessionId&&files?.sets?.length?<><Btn fill s={full} dis={busy} on={share}>EXPORT TEST FILE · {files.sets.length}</Btn><Btn small s={full} dis={busy} on={copy}>COPY TEST DATA</Btn></>:null}

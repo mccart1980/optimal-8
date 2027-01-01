@@ -48,3 +48,14 @@ it('withholds individual and first-two speeds for a known standalone source gap 
  expect(screen.queryByText(/0\.40 m\/s|0\.50 m\/s|0\.60 m\/s|First two:|Experimental count:/)).toBeNull();
  expect(screen.getByText(/0\.70 m\/s · provisional/)).toBeTruthy();
 });
+
+it('keeps motion evidence but withholds any number for malformed raw capture timing or reps',async()=>{
+ const e={sampleCount:1000,movingSamples:200,sourceComplete:true,sourceGapCount:0};
+ const bad={...set('bad','bench',[rep(.4,3),rep(.5,6),rep(.6,9)]),endedAt:undefined,motionEvidence:e};
+ const negative={...set('negative','squat',[rep(.5,-.5),rep(.5,6),rep(.5,9)]),motionEvidence:e};
+ const invalid={...set('invalid','tbdl',[rep(.7,3),{...rep(.8,6),meanMps:'0.80'}]),complete:false,motionEvidence:e};
+ render(<BarSpeedValidation bridge={fake({...available,capture:capture([bad,negative],{barProgress:[invalid]})})} storage={storage}/>);
+ expect(await screen.findAllByText(/Invalid motion timing or rep data/)).toHaveLength(3);
+ expect(screen.getAllByText(/Movement detected · 1000 samples/)).toHaveLength(3);
+ expect(screen.queryByText(/First two:|m\/s/)).toBeNull();
+});

@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import {BAR_SPEED_ITEMS} from './metrics.js';
-import {WATCH_LIFTS,WATCH_LIFT_STOP,watchLiftOf,bestTwo,slowed,setsFor,localDay,firstTwo,linkedSets,requestLinkedWatchSet} from './bar-speed-store.js';
+import {WATCH_LIFTS,WATCH_LIFT_STOP,watchLiftOf,bestTwo,slowed,setsFor,localDay,firstTwo,validWristRepTimeline,linkedSets,requestLinkedWatchSet} from './bar-speed-store.js';
 import {WatchSpeed,SetLine} from './watch-speed-ui.jsx';
 import {normalizeBarSpeedReading,decodeSensorDiary} from './performance-lab/sensor-diary.js';
 import {prepareWatchForStrap} from './native-watch.js';
@@ -37,6 +37,31 @@ describe('bar speed from the Watch',()=>{
   for(const bad of [linked([.2,.6,.7]),linked([.5]),linked([.5,.6,.7],{lost:1}),linked([.5,.6,.7],{edited:true}),linked([.5,.6,.7],{complete:false}),linked([.5,.6,.7],{reps:[rep(.5,5),rep(.6,5),rep(.7,7)]})])expect(firstTwo(bad,3)).toBeNull();
   expect(firstTwo(linked(),4)).toBeNull();expect(firstTwo(linked(),null)).toBeNull();
   expect(linkedSets([linked(),linked([.4,.5],{id:'old',link:{...link,loadKg:90}}),set('legacy','08:00',[.5,.6]),linked([.4,.5],{id:'other',link:{...link,exerciseId:'other'}})],target)).toHaveLength(1);
+ });
+ it('rejects missing, reversed and nonpositive timing even when three speeds look valid',()=>{
+  const good=linked();
+  for(const bad of [{...good,endedAt:undefined},{...good,startedAt:NaN},{...good,endedAt:good.startedAt},{...good,reps:[rep(.42,-.5),rep(.52,6),rep(.8,7)]},{...good,reps:[rep(.42,0),rep(.52,6),rep(.8,7)]},{...good,reps:[rep(.42,5),rep(.52,6),rep(.8,100)]}]){
+   expect(validWristRepTimeline(bad)).toBe(false);
+   expect(firstTwo(bad,3)).toBeNull();
+  }
+  expect(firstTwo(good,3)).toBeCloseTo(.47);
+ });
+ it('preserves the normal linked-set log and hides malformed individual and mean speeds',async()=>{
+  const bad=linked([.42,.52,.8],{reps:[rep(.42,-.5),rep(.52,6),rep(.8,7)]});
+  const bridge={status:vi.fn(async()=>snapshot([bad]))};
+  render(<WatchSpeed {...target} workoutPhase="started" bridge={bridge} storage={none} logged loggedReps={3}/>);
+  expect(await screen.findByText(/Invalid motion timing or rep data/)).toBeTruthy();
+  expect(screen.queryByTestId('watch-first-two')).toBeNull();
+  expect(screen.queryByText(/Each rep:|0\.42|0\.52|0\.80/)).toBeNull();
+ });
+ it('withholds provisional speed for malformed rep timing without stopping a valid capture',async()=>{
+  const bad=linked([.42,.52],{complete:false,reps:[rep(.42,0),rep(.52,6)]});
+  const bridge={status:vi.fn(async()=>snapshot([],link,[bad]))};
+  render(<WatchSpeed {...target} workoutPhase="started" bridge={bridge} storage={none}/>);
+  const readout=await screen.findByTestId('watch-live-reps');
+  expect(readout).toHaveTextContent(/Invalid motion timing or rep data/);
+  expect(readout).not.toHaveTextContent(/m\/s/);
+  expect(screen.getByText('CANCEL LINKED SET')).toBeTruthy();
  });
  it('automatically shows a matching first-two estimate after the normal set log, without copying or changing weight',async()=>{
   const bridge={status:vi.fn(async()=>snapshot([linked()]))};

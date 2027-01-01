@@ -41,14 +41,22 @@ export function useWatchSets(lift,day,{bridge:given,storage=globalThis.window?.s
 // Never sort/filter away an earlier bad rep. A finished set can only show a
 // diagnostic mean after the number detected agrees with the athlete's normal set log.
 export const knownIncompleteMotion=set=>set?.motionEvidence?.sourceComplete===false||(set?.motionEvidence?.sourceGapCount??0)>0||(set?.lost??0)>0;
-export function firstTwo(set,loggedReps){
- const reps=set?.reps, n=Number(loggedReps);
- if(set?.complete!==true||set.edited===true||set.lost!==0||knownIncompleteMotion(set)||set.verified!==false||!Array.isArray(reps)||!Number.isInteger(n)||n<2||reps.length!==n)return null;
- let prev=-1;
+// Raw bridge payloads bypass diary normalization. A numerical display requires a real,
+// ordered capture window and finite, positive, ordered rep end times from that window.
+// Keep the existing two-second bridge tolerance; no new velocity validation claim.
+export function validWristRepTimeline(set){
+ const start=set?.startedAt,end=set?.endedAt,reps=set?.reps;
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||!Array.isArray(reps))return false;
+ let prev=0;
  for(const r of reps){
-  if(!Number.isFinite(r?.meanMps)||r.meanMps<.25||r.meanMps>=8||!Number.isFinite(r.peakMps)||r.peakMps<r.meanMps||r.peakMps>=8||!Number.isFinite(r.travelM)||r.travelM<=0||r.travelM>=2||!Number.isFinite(r.endS)||r.endS<=prev||r.endS>(set.endedAt-set.startedAt)/1000+2)return null;
+  if(!Number.isFinite(r?.meanMps)||r.meanMps<=0||r.meanMps>=8||!Number.isFinite(r.peakMps)||r.peakMps<r.meanMps||r.peakMps>=8||!Number.isFinite(r.travelM)||r.travelM<=0||r.travelM>=2||!Number.isFinite(r.endS)||r.endS<=prev||r.endS>(end-start)/1000+2)return false;
   prev=r.endS;
  }
+ return true;
+}
+export function firstTwo(set,loggedReps){
+ const reps=set?.reps,n=Number(loggedReps);
+ if(set?.complete!==true||set.edited===true||set.lost!==0||knownIncompleteMotion(set)||set.verified!==false||!Number.isInteger(n)||n<2||!validWristRepTimeline(set)||reps.length!==n||reps.some(r=>r.meanMps<.25))return null;
  return (reps[0].meanMps+reps[1].meanMps)/2;
 }
 const validLoad=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1000;
