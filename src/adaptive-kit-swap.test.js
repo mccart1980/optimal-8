@@ -3,7 +3,7 @@ import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,
 import {swapAdaptiveBlockToday,unswapAdaptiveBlockToday,markAdaptiveShort} from './adaptive-records.js';
 import {validateAdaptiveLedger} from './adaptive-backup-schema.js';
 import {ADAPTIVE_CATALOG,exerciseAvailable} from './adaptive-catalog.js';
-import {kitSwapFor,kitSwapValid,plannedLiftView,standInDayBefore,KIT_SWAP_KINDS,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
+import {kitSwapFor,kitSwapValid,plannedLiftView,standInDayBefore,KIT_SWAP_KINDS,KIT_SWAPS_MOST,MAIN_LIFTS} from './adaptive-kit-swap.js';
 
 /* KIT TAKEN: A STAND-IN FOR TODAY ONLY (owner's brief, 1 January 2027, 20:06, item 2; Claude). Invented athletes.
    The stand-in is the plan builder's own answer, taken only when it is the same kind of work and movement, needs
@@ -69,17 +69,21 @@ describe('Kit taken: what the app offers',()=>{
  it('never an accessory exercise, and never one of the plan’s own main lifts as the stand-in',()=>{
   const isMain=(p,id)=>p.weeks.some(w=>w.sessions.some(s=>s.blocks.some(b=>b.id===id&&b.loadingIntent==='primary-strength')));
   let accessories=0,checked=0;
-  for(const over of [{},{id:'ph',priority:'physique',minutes:90},{id:'bal',priority:'balanced',days:['mon','tue','thu','fri']},{id:'nr',equipment:kit.filter(x=>x!=='trapbar')}]){
+  expect(MAIN_LIFTS).toEqual(['back-squat','bench','trap-deadlift']);
+  for(const over of [{},{id:'ph',priority:'physique',minutes:90},{id:'bal',priority:'balanced',days:['mon','tue','thu','fri']},{id:'nr',equipment:kit.filter(x=>x!=='trapbar')},{id:'some',experience:'some',priority:'balanced',minutes:45},{id:'eng',priority:'engine',days:['mon','thu'],minutes:45},{id:'pw',priority:'power',experience:'some'}]){
    const p=make(over).plans[0];
    for(const s of p.weeks.flatMap(w=>w.sessions))for(const b of s.blocks){
     if(b.kind==='accessory'){accessories++;expect(kitSwapFor(p,s.date,b.id,30)).toBeNull();continue;}
-    const to=kitSwapFor(p,s.date,b.id,30);if(to){checked++;expect(isMain(p,to.id),b.id+' → '+to.id).toBe(false);}
+    const to=kitSwapFor(p,s.date,b.id,30);if(to){checked++;expect(isMain(p,to.id)||MAIN_LIFTS.includes(to.id),b.id+' → '+to.id).toBe(false);}
    }
   }
   expect(accessories).toBeGreaterThan(0);expect(checked).toBeGreaterThan(20);
   // the rule itself: a main lift offered as the stand-in is refused
   const squat=mon1.blocks.find(b=>b.id==='back-squat'),goblet=wed1.blocks.find(b=>b.id==='goblet');
   if(goblet)expect(kitSwapValid(goblet,{...squat,minutes:goblet.minutes,sets:goblet.sets},wed1,plan)).toBe(false);
+  // and in a plan that loads no lift as its heavy lift, the three are still refused
+  const light=make({id:'lt',experience:'some',priority:'balanced',minutes:45}).plans[0],day=light.weeks[0].sessions.find(s=>s.blocks.some(b=>b.pattern==='squat'&&b.kind==='strength'&&!MAIN_LIFTS.includes(b.id)));
+  if(day){const from=day.blocks.find(b=>b.pattern==='squat'&&b.kind==='strength');expect(kitSwapValid(from,{...from,id:'back-squat'},day,light)).toBe(false);}
  },120000);
  it('with nothing else the athlete has kit for, there is no offer: the app does not invent one',()=>{
   const small=make({id:'small',days:['mon','thu'],minutes:45,priority:'balanced',equipment:['dumbbells','bench-adjustable']}).plans[0],day=small.weeks[0].sessions[0];

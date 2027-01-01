@@ -26,7 +26,7 @@ The app does not hold a hand-made list of swaps. It asks its own plan builder, w
 | Time | Takes no longer than the planned exercise. |
 | Effort | Asks for no fewer reps in hand than the planned exercise. |
 | Not already today | The stand-in is not already in today's session. |
-| Not a main lift | The stand-in is never one of the plan's own main (heavy) lifts. |
+| Not a main lift | The stand-in is never the barbell back squat, the barbell bench press or the trap-bar deadlift, nor any lift this plan loads as the heavy lift of a day. A lighter exercise is never replaced by one of them. |
 | Age | Adults only. |
 
 Because the stand-in comes from the same builder under the same day's rules, sparring-day rules and the recovery week apply to it as they did to the planned exercise.
@@ -49,11 +49,13 @@ The weight rules (`adaptive-ledger.js`, `adaptive-prescription-core.js`) are not
 
 ## Figures
 
-Forty invented athletes (2, 3 and 4 gym days; 30 to 90 minutes; five priorities; three levels; five sets of kit), thirty plans built, every week of each plan:
+Forty invented athletes (2, 3 and 4 gym days; 30 to 90 minutes; five priorities; three levels; five sets of kit), forty plans, every week of each plan:
 
-- 1,020 gym days. 750 (74%) have at least one exercise with a stand-in.
-- Pairings the builder gives, most common first: incline dumbbell press to flat dumbbell press; one-arm row to thigh-supported row; bench press to incline or flat dumbbell press; back squat to goblet squat; goblet squat to lunge; trap-bar deadlift to Romanian deadlift; Romanian deadlift to dumbbell Romanian deadlift and back; ring row to chest-supported row; chest-supported row to one-arm row.
-- Removed by the rules above: curl to triceps extension (not the same movement), goblet squat to back squat and dumbbell Romanian deadlift to trap-bar deadlift (a main lift as the stand-in).
+- 1,440 gym days. 1,026 (71%) have at least one exercise with a stand-in.
+- 3,731 strength exercises. 1,690 (45%) have a stand-in. The rest have none, and the app says so.
+- Every pairing the builder gave, most common first: incline dumbbell press to flat dumbbell press (684); one-arm row to thigh-supported row (210); goblet squat to lunge (156); back squat to goblet squat (122); bench press to flat dumbbell press (106) or incline dumbbell press (101); dumbbell Romanian deadlift to Romanian deadlift (94) and back (72); trap-bar deadlift to Romanian deadlift (60); ring row to chest-supported row (33); lat pulldown to pull-ups (20, only for athletes who have confirmed six controlled pull-ups); chest-supported row to one-arm row (14); flat dumbbell press to push-ups (9); lat pulldown to chest-supported row (9).
+- Removed by the rules above: curl to triceps extension (not the same movement); goblet squat to back squat and dumbbell Romanian deadlift to trap-bar deadlift (a main lift as the stand-in).
+- Answering "Kit taken?" takes about 3 thousandths of a second.
 
 ## Known limits
 
