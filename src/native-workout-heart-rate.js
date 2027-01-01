@@ -135,7 +135,7 @@ export async function saveLinkedBarSpeed(workoutId,{storage=globalThis.window?.s
  if(!c.barSets?.length&&!c.motionTrials?.length){await watchBridge.discardSession({sessionId:c.sessionId});return;}
  await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending});
 }
-async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor,cleanupAbandonedScan=true}={}){
+async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor,cleanupAbandonedScan=true,expectedCapture=null}={}){
  if(!storage||!workoutId)return;
  if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
  const p=await readAutoWorkoutHR(storage);
@@ -146,6 +146,10 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
  const s=probes[0].status==='fulfilled'?probes[0].value:null,w=probes[1].status==='fulfilled'?probes[1].value:null;
  const proof=s?.workoutProof?.workoutId===workoutId?s.workoutProof:null;
  const watchCapture=w?.capture?.workoutId===workoutId&&w.capture.mode==='heart-rate'?w.capture:null;
+ if(expectedCapture&&(probes.some(p=>p.status!=='fulfilled')||!s||!w))throw Error('Both sensor states must be available before resolving the previous workout. Try again.');
+ if(expectedCapture){const current=expectedCapture.sourceKind==='chest-strap'?proof:expectedCapture.sourceKind==='apple-watch'?watchCapture:null;
+  if(!current||current.sessionId!==expectedCapture.sessionId||current.active!==false)throw Error('The pending workout capture changed. Check it again.');
+ }
  if(proof&&watchCapture)throw Error('Two heart-rate captures match this workout. Keep both pending and check their source.');
  if(!proof&&!watchCapture){
   // Clean up an abandoned automatic strap scan only, never another active capture.

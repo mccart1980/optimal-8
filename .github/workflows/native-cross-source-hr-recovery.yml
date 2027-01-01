@@ -1,0 +1,20 @@
+name: Cross-source pending workout HR recovery (development only)
+on:
+  push:
+    branches: [fighter-native-cross-source-hr-recovery]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run src/pending-workout-hr-recovery.test.jsx src/native-workout-hr-save-ownership.test.jsx src/performance-lab/strap-heart-rate-panel.test.jsx src/native-hr-recovery-summary.test.jsx src/native-sensor-runtime.test.jsx src/native-sensor-source-hub.test.jsx

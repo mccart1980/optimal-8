@@ -14,6 +14,7 @@ import {SENSOR_DIARY_KEY,emptySensorDiaryJSON} from './performance-lab/sensor-di
 import {SENSOR_SOURCE_PREFERENCE_KEY,emptySensorPreferenceJSON} from './native-sensor-source-preference.js';
 import {replaceProfileWithSensorBoundary,retrySensorProfileCleanup} from './native-sensor-profile-boundary.js';
 import {endAutoWorkoutStart,saveLinkedBarSpeed,saveAutomaticWorkoutHR,clearAutoWorkoutMemory} from './native-workout-heart-rate.js';
+import {PendingWorkoutHRRecovery} from './pending-workout-hr-recovery.jsx';
 export const nativeSensorsAvailable=()=>import.meta.env.MODE==='native'&&Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='ios';
 const prepareAll=async()=>{await Promise.all([prepareStrapProfileReplacement(),prepareWatchProfileReplacement()]);};
 const clearAll=async()=>{await Promise.all([clearStrapCapture(),clearWatchCapture()]);clearAutoWorkoutMemory();};
@@ -42,7 +43,8 @@ export function NativeMorningCheck({day,record,onConfirm,equipmentMode}){
  const confirm=pair=>{const x=latest.current;if(typeof x.onConfirm!=='function'||x.day!==day)throw Error('Morning check changed. Measure again.');return x.onConfirm(applyMorningPair(x.record,pair,x.day));};
  return <section aria-label="Measure heart rate and HRV here" style={{marginTop:12,minWidth:0,overflowWrap:'anywhere'}}>
   {blocked?<Note>Clear manual entries before saving a scan.</Note>:null}
-  <NativeSensorSourceHub key={day} {...shared} kind="morning" watchPanel={InlineAppleMorning} onMorningReading={confirm} morningDate={day} morningManualBlocked={blocked} initialMorningSource={equipmentMode==='monitor'?'chest-strap':equipmentMode==='apple'?'apple-watch':null}/>
+  <PendingWorkoutHRRecovery/>
+  <NativeSensorSourceHub key={day} {...shared} kind="morning" managedLinkedRecovery watchPanel={InlineAppleMorning} onMorningReading={confirm} morningDate={day} morningManualBlocked={blocked} initialMorningSource={equipmentMode==='monitor'?'chest-strap':equipmentMode==='apple'?'apple-watch':null}/>
  </section>;
 }
 export function NativeSensorSettings({testingExtra=null}){

@@ -41,7 +41,7 @@ function RejectionDetails({counts,connected=false,liveReading=false,total=0}){
  </div>;
 }
 const endedPhases=['completed','cancelled','ended','closed','stopped'];
-export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=workoutId?'workout':'both',bridge:providedBridge,storage=globalThis.window?.storage,replacementPending=()=>false,beforeStart=async()=>{},onMorningReading,morningDate,morningManualBlocked=false}){
+export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=workoutId?'workout':'both',bridge:providedBridge,storage=globalThis.window?.storage,replacementPending=()=>false,beforeStart=async()=>{},onMorningReading,morningDate,morningManualBlocked=false,managedLinkedRecovery=false}){
  const bridge=useRef(providedBridge||defaultBridge()).current;
  const [state,setState]=useState(initial),ref=useRef(initial);
  const [reading,setReading]=useState(null),packet=useRef(null);
@@ -220,7 +220,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
       {state.phase==='scan-finished'&&(!state.devices?.length||!manualDeviceChoice)?<div role="status" style={{fontSize:14}}>Your strap was not found. Wet the pads and try again, or choose another strap.</div>:null}
       <Btn small s={full} on={cancelInline}>CANCEL SCAN</Btn></>:null}
     {morning.phase==='retake'?<div role="alert" style={{fontSize:15,color:C.warn}}>{morning.reason} Start again.</div>:null}
-    {proof?<div role="status">{active?'Finish the current workout capture first.':<>
+    {proof&&(!managedLinkedRecovery||!proof.workoutId||active)?<div role="status">{active?'Finish the current workout capture first.':<>
      <Note>{proof.reason==='phone-relaunched'?'Partial workout reading recovered after app closure.':'A previous workout reading is waiting.'} {proof.observedCount>0?'Save the received observations before scanning.':'No heart-rate observations were received.'}</Note>
      {proof.observedCount>0?<Btn small s={full} dis={busy} on={saveWorkout}>SAVE PREVIOUS WORKOUT HR</Btn>:proof.observedCount===0?<Btn small s={full} dis={busy} on={discardEmptyWorkout}>DISCARD EMPTY WORKOUT CAPTURE…</Btn>:null}
     </>}</div>:null}
