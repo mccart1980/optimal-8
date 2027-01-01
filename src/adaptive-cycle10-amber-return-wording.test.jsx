@@ -97,3 +97,13 @@ it('after a session cut short for time once the lift was finished, the card show
  expect(card.textContent).toMatch(/That is a limit, not a target/);expect(card.textContent).toMatch(/Do not go above it today\./);
 });
 
+it('after an amber day on the lift AND a missed session of the lift (the limit\u2019s fourth part, 1 January 2027, 22:10), the card shows the last full weight as a limit',async()=>{
+ const {base,ID,a,b,c,between}=fixture(),otherDose=between.filter(s=>s.date>a.date&&s.date!==b.date&&s.blocks.some(x=>x.id===ID));expect(otherDose.length).toBeGreaterThanOrEqual(1);
+ let l=base;for(const s of between){if(s.date===otherDose[0].date)continue;l=train(l,s.date,s.date===b.date?'Y':'G');}
+ const {card,line,top}=await openCard(l,c.date,ID);
+ expect(line).toBeTruthy();expect(line.textContent).toBe('Today: no more than 60 kg, up to '+top+' reps');
+ expect(card.textContent).toMatch(/Since you last did today\u2019s sets in full \(\d+ \w+\) you have had eased or shortened work on this lift, and missed sessions or a lighter week as well\. Today is green\./);
+ expect(card.textContent).toMatch(/The most to lift today is the weight from that day: 60 kg, for up to \d+ controlled reps per set\./);
+ expect(card.textContent).toMatch(/That is a limit, not a target/);expect(card.textContent).toMatch(/Do not go above it today\./);
+ expect(card.textContent).not.toMatch(/60 kg again/);
+});
