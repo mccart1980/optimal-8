@@ -85,11 +85,15 @@ for(const [name,extra] of athletes){
  const aLift=x=>x.sets>0&&Array.isArray(x.reps)&&x.effort?.method==='rir',aWeighted=x=>aLift(x)&&!x.unloaded&&['strength','accessory'].includes(x.kind)&&carriesAWeight(x.id),aTimed=x=>!x.sets&&!x.intervals&&x.minutes>0;
  const isAmberReturn=x=>x.built.guide?.kind==='return-repeat-amber',isOlderNumber=x=>x.built.suggestion?.kind==='repeat-interruption',UP=['increase','trial-increase'];
  // run one case: mods (or a ledger builder), then a verdict from the answer
- const run=(test,expected,mods,verdictOf,{after=null,at=null,opts={},note=null}={})=>{
+ // ownerChange: for a row of the review agent's FIXED matrix that an owner's decision has since reversed. The row, its
+ // expectation and its check are left exactly as written. Where the check fails AND the answer is exactly what the
+ // owner's decision asks for, the row is reported as CHANGED BY OWNER, counted apart from PASS and from FAIL.
+ const run=(test,expected,mods,verdictOf,{after=null,at=null,opts={},note=null,ownerChange=null}={})=>{
   if(mods===null||typeof mods==='string'){put(test,expected,'NOT APPLICABLE',mods||'the plan has no session or block this case needs',{target});return;}
   let l,ans;try{l=typeof mods==='function'?mods():build(mods);if(after)l=after(l);ans=at?askAt(l,at,opts):askAt(l,c.date,opts);}catch(e){put(test,expected,'NOT APPLICABLE','the app refused to record this history: '+String(e.message).slice(0,120),{target});return;}
   if(!ans){put(test,expected,'NOT APPLICABLE','the lift is not in the session asked about',{target});return;}
-  const [ok,reason]=verdictOf(ans);put(test,expected,ok?'PASS':'FAIL',reason,{target:at?{...target,askedOn:at}:target,answer:shown(ans),...(note?{note}:{})});
+  const [ok,reason]=verdictOf(ans),changed=!ok&&ownerChange?ownerChange(ans):null;
+  put(test,expected,ok?'PASS':changed?.[0]?'CHANGED BY OWNER':'FAIL',changed?.[0]?changed[1]+' [as the row was written: '+reason+']':reason,{target:at?{...target,askedOn:at}:target,answer:shown(ans),...(note?{note}:{})});
  };
  const noReturn=x=>isAmberReturn(x)?[false,'the amber return was given']:isOlderNumber(x)?[false,'the older rule gave the number back']:kgOf(x)!=null?[false,'a weight was given: '+kgOf(x)+' kg']:[true,'no weight handed back; the screen shows the reason and the last record only'];
  // (owner's decision, 1 January 2027, 13:18) the top weight after eased days: a guide, never a number; exactly the clean
@@ -99,6 +103,14 @@ for(const [name,extra] of athletes){
   :x.built.guide.kg!==KG||x.built.guide.benchmarkKg!==KG||x.built.guide.benchmarkDate!==a.date?[false,'the limit is not the clean session\u2019s own '+KG+' kg: '+x.built.guide.kg+' kg, built on '+x.built.guide.benchmarkDate]
   :x.built.guide.acrossAmberDays!==days?[false,'it counts '+x.built.guide.acrossAmberDays+' amber day(s) on the lift, not '+days]:x.built.guide.targetReps>lift.reps[1]?[false,'it asks for more reps than the range']
   :[true,'no number; the most to lift is shown as '+KG+' kg (the clean session of '+a.date+'), up to '+x.built.guide.targetReps+' reps, across '+days+' amber day(s) on the lift'];
+ const restLimitAt=(x,lift2,visits)=>x.built.suggestion||x.number?[false,'a progression number was given']:x.built.guide?.kind!=='limit-after-rest'?[false,kgOf(x)==null?'no limit was shown':'another answer was given: '+(x.built.guide?.kind)]
+  :x.built.guide.kg!==KG||x.built.guide.benchmarkKg!==KG||x.built.guide.benchmarkDate!==a.date?[false,'the limit is not the clean session\u2019s own '+KG+' kg']
+  :x.built.guide.missedSessionsOfTheLift!==lift2||x.built.guide.missedVisits!==visits?[false,'it counts '+x.built.guide.missedSessionsOfTheLift+' session(s) of the lift and '+x.built.guide.missedVisits+' visit(s) missed, not '+lift2+' and '+visits]
+  :[true,'no number and no same-weight repeat; the most to lift is shown as '+KG+' kg (the clean session of '+a.date+'), up to '+x.built.guide.targetReps+' reps, after '+visits+' missed visit(s), '+lift2+' of the lift'];
+ const stopLimitAt=(x,stops,ambers=0)=>isAmberReturn(x)?[false,'the same-weight return was given, not a limit']:x.built.suggestion||x.number?[false,'a number was given: '+(x.built.suggestion?.kind)]:x.built.guide?.kind!=='limit-after-stop'?[false,kgOf(x)==null?'no limit was shown':'another answer was given: '+(x.built.guide?.kind)]
+  :x.built.guide.kg!==KG||x.built.guide.benchmarkKg!==KG||x.built.guide.benchmarkDate!==a.date?[false,'the limit is not the clean session\u2019s own '+KG+' kg']
+  :x.built.guide.acrossStoppedSessions!==stops||x.built.guide.acrossAmberDays!==ambers?[false,'it counts '+x.built.guide.acrossStoppedSessions+' stopped and '+x.built.guide.acrossAmberDays+' amber, not '+stops+' and '+ambers]
+  :[true,'no number and no same-weight return; the most to lift is shown as '+KG+' kg (the clean session of '+a.date+'), up to '+x.built.guide.targetReps+' reps'];
  const nothingAtAll=x=>x.built.suggestion||x.built.guide||x.number?[false,'something was given: '+(x.built.suggestion?'number '+x.built.suggestion.kind:'guide '+x.built.guide?.kind)+(kgOf(x)!=null?' at '+kgOf(x)+' kg':'')]:[true,'nothing is given; the screen shows the reason and the last record only'];
  const needAmber=amberOk?null:'the eased amber version of session B does not hold the lift (or could not be completed), so there is no amber day of this lift to return from';
 
@@ -129,7 +141,10 @@ for(const [name,extra] of athletes){
  // T5
  {const miss={skip:true};
   run('T5a B missed, U missed once, everything else clean','the plain conservative repeat may survive; never an increase',U?{[b.date]:miss,[U.date]:miss}:'no unrelated session between A and C',x=>UP.includes(x.built.suggestion?.kind)||kgOf(x)>KG?[false,'more than the last clean weight, or an increase']:[true,kgOf(x)===KG?'the same '+KG+' kg, never more ('+(x.built.suggestion?'number: '+x.built.suggestion.kind:'guide: '+x.built.guide.kind)+')':'no weight given']);
-  run('T5b B missed, and TWO unrelated sessions missed','withheld under the cap; the no-number fallback is recorded',U&&U2?{[b.date]:miss,[U.date]:miss,[U2.date]:miss}:'fewer than two unrelated sessions between A and C',x=>kgOf(x)!=null?[false,'a weight was given: '+kgOf(x)+' kg ('+(x.built.suggestion?'number: '+x.built.suggestion.kind:'guide: '+x.built.guide.kind)+')']:[true,'no weight; the screen shows the reason "'+(x.built.context??'none')+'" and the last record']);
+  run('T5b B missed, and TWO unrelated sessions missed','withheld under the cap; the no-number fallback is recorded',U&&U2?{[b.date]:miss,[U.date]:miss,[U2.date]:miss}:'fewer than two unrelated sessions between A and C',x=>kgOf(x)!=null?[false,'a weight was given: '+kgOf(x)+' kg ('+(x.built.suggestion?'number: '+x.built.suggestion.kind:'guide: '+x.built.guide.kind)+')']:[true,'no weight; the screen shows the reason "'+(x.built.context??'none')+'" and the last record'],
+   // OWNER'S GO-AHEAD, 1 January 2027, 14:51 (the limit after rest). This row's expectation is the review agent's and is
+   // NOT edited. Over the cap the weight is still not handed back as a target; it is now shown as a limit.
+   {ownerChange:x=>{const [ok,why]=restLimitAt(x,1,3);return [ok,'owner\u2019s go-ahead of 1 January 2027 (14:51): still no number and no same-weight repeat over the cap; the last full weight is now SHOWN AS A LIMIT ('+KG+' kg, not a target). '+(ok?'':why)];}});
   // T5 SUPPLEMENT, asked for in the review of 57d66fe: B missed, and U separately stopped, left open, mismatched,
   // logged short, and eased. The review's expectation for every one of them is "no old weight named by the guide".
   // (The clean one-missed-unrelated control is T5a.)
@@ -237,7 +252,9 @@ for(const [name,extra] of athletes){
   // as no weight of any kind. Now: still no same-weight return and no number; the clean weight is shown as a LIMIT.
   run('D-B4 B amber, all achieved; U missed, and another session an amber day too'+OWN+' [expectation changed 1 January, 13:18: was "no return"]','no same-weight return and no number; the clean '+KG+' kg shown as a limit, never more',needAmber??(U&&U2?{[b.date]:amber,[U.date]:{skip:true},[U2.date]:amber}:'fewer than two unrelated sessions between A and C'),x=>limitAt(x,1));
   run('D-B5 B amber, all achieved; U missed, and another session stopped for time'+OWN,'no return',needAmber??(U&&U2&&ub2.length>1?{[b.date]:amber,[U.date]:{skip:true},[U2.date]:{stopBefore:{index:ub2.length-1,why:'time'}}}:'no second unrelated session with more than one block'),noReturn);
-  run('D-B6 B stopped for tiredness after the lift (not an amber day); U missed'+OWN,'no return: the decision is for the amber day only',cutB&&U?{[b.date]:cutB,[U.date]:{skip:true}}:'the lift is the last block of session B, or there is no unrelated session',noReturn);
+  // D-B6 EXPECTATION CHANGED on 1 January 2027 (owner's go-ahead of 14:51, rows D-S below). Before: "no return", checked
+  // as no weight of any kind. Now: still no number and no same-weight return; the clean weight is shown as a LIMIT.
+  run('D-B6 B stopped for tiredness after the lift (not an amber day); U missed'+OWN+' [expectation changed 1 January, 14:51: was "no return"]','no number and no same-weight return (decision B is for the amber day only); the clean '+KG+' kg shown as a limit',cutB&&U?{[b.date]:cutB,[U.date]:{skip:true}}:'the lift is the last block of session B, or there is no unrelated session',x=>stopLimitAt(x,1,0));
   run('D-B7 as D-B1, and TODAY is amber'+OWN,'no number and no guide today',needAmber??(U?{[b.date]:amber,[U.date]:{skip:true}}:'no unrelated session between A and C'),x=>x.built.suggestion||x.built.guide||x.number?[false,'something was given']:[true,'nothing is given'],{opts:{readiness:'Y'}});
   // ---- D-L: THE TOP WEIGHT AFTER EASED DAYS (owner's decision, 1 January 2027, 13:18). Declared before first run.
   // O is the session of the lift's other prescription between A and C. Its amber version must keep the lift.
@@ -260,6 +277,28 @@ for(const [name,extra] of athletes){
    run('D-L13 as D-L12, but the unrelated amber session has a set one rep under its minimum'+OWN,'nothing',needAmber??(uLift?{[b.date]:amber,[U.date]:{...amber,set:(q,i,row)=>q.id===uLift.id&&i===q.sets-1?{...row,reps:q.reps[0]-1}:row}}:'that eased session has no lift'),nothingAtAll);
    run('D-L14 as D-L1, and a red day on an unrelated session'+OWN,'nothing',needTwo??(U?{...two(),[U.date]:{readiness:'R'}}:'no unrelated session between A and C'),nothingAtAll);
    run('D-L15 for comparison, unchanged: ONE amber day of today\u2019s own prescription, done in full, nothing else'+OWN,'the same weight comes back (the strict return), not a limit',needAmber??{[b.date]:amber},back);}
+  // ---- D-R: THE LIMIT AFTER REST, and D-S: THE LIMIT AFTER A SESSION CUT SHORT (owner's go-ahead, 1 January 2027,
+  // 14:51). Declared before first run. U3 is a third unrelated session. cutAfter(s) stops session s for the reason
+  // given straight after the lift's block.
+  {const U3=unrelated[2]||null,miss={skip:true},atB=b.blocks.findIndex(x=>x.id===id),canCut=atB>=0&&atB<b.blocks.length-1,cutAfter=why=>({stopBefore:{index:atB+1,why}}),noCut='the lift is the last block of session B';
+   const daysTo=d=>daysBetween(d,c.date),last7=window.filter(s=>s.date>a.date&&daysTo(s.date)<=7);
+   run('D-R1 B missed and the lift\u2019s other session missed (two sessions of the lift); everything else clean'+OWN,'no number and no same-weight repeat; the clean '+KG+' kg shown as the most to lift',O?{[b.date]:miss,[O.date]:miss}:'no session of the lift\u2019s other prescription between A and C',x=>restLimitAt(x,2,2));
+   run('D-R2 B missed and THREE unrelated sessions missed'+OWN,'the same limit',U&&U2&&U3?{[b.date]:miss,[U.date]:miss,[U2.date]:miss,[U3.date]:miss}:'fewer than three unrelated sessions between A and C',x=>restLimitAt(x,1,4));
+   run('D-R3 as T5b, and another session stopped for time'+OWN,'nothing',U&&U2&&U3&&U3.blocks.length>1?{[b.date]:miss,[U.date]:miss,[U2.date]:miss,[U3.date]:{stopBefore:{index:U3.blocks.length-1,why:'time'}}}:'no third unrelated session with more than one block',nothingAtAll);
+   run('D-R4 as T5b, and another session\u2019s last set one rep under its minimum'+OWN,'nothing',U&&U2&&U3&&first(U3.blocks,aLift)?{[b.date]:miss,[U.date]:miss,[U2.date]:miss,[U3.date]:{set:(q,i,row)=>q.id===first(U3.blocks,aLift).id&&i===q.sets-1?{...row,reps:q.reps[0]-1}:row}}:'no third unrelated session with a lift',nothingAtAll);
+   run('D-R5 as T5b, and a red day on another session'+OWN,'nothing',U&&U2&&U3?{[b.date]:miss,[U.date]:miss,[U2.date]:miss,[U3.date]:{readiness:'R'}}:'fewer than three unrelated sessions between A and C',nothingAtAll);
+   run('D-R6 as T5b, and TODAY is amber'+OWN,'no number and no guide today',U&&U2?{[b.date]:miss,[U.date]:miss,[U2.date]:miss}:'fewer than two unrelated sessions between A and C',nothingAtAll,{opts:{readiness:'Y'}});
+   run('D-R7 every session in the seven days before C missed (nothing logged for seven days)'+OWN,'no limit: the app\u2019s own starting-back question comes first',last7.length?Object.fromEntries(last7.map(s=>[s.date,miss])):'no session in the seven days before C',x=>['limit-after-amber','limit-after-rest','limit-after-stop'].includes(x.built.guide?.kind)?[false,'a limit was shown: '+x.built.guide.kind]:[true,'no limit ('+(x.built.suggestion?'number: '+x.built.suggestion.kind:x.built.guide?'guide: '+x.built.guide.kind:'nothing')+')']);
+   run('D-R8 B missed, two unrelated sessions missed, and the lift\u2019s other session an amber day (eased work on the lift as well)'+OWN,'no limit: the mixed case is not built',amberOk&&U&&U2&&O?{[b.date]:miss,[U.date]:miss,[U2.date]:miss,[O.date]:amber}:'no session of the lift\u2019s other prescription, or fewer than two unrelated sessions',x=>kgOf(x)!=null?[false,'a weight was given: '+kgOf(x)+' kg']:[true,'no weight']);
+   run('D-S1 B green, the lift finished in full, then stopped for time; U missed'+OWN,'no number and no same-weight return; the clean '+KG+' kg shown as a limit',canCut&&U?{[b.date]:cutAfter('time'),[U.date]:miss}:canCut?'no unrelated session between A and C':noCut,x=>stopLimitAt(x,1,0));
+   run('D-S2 as D-S1, but stopped BEFORE the lift was finished'+OWN,'nothing',atB>=0&&U?{[b.date]:{stopBefore:{index:atB,why:'time'}},[U.date]:miss}:'no unrelated session between A and C',nothingAtAll);
+   for(const why of ['pain','illness'])run('D-S3 as D-S1, but stopped for '+why+OWN,'nothing',canCut&&U?{[b.date]:cutAfter(why),[U.date]:miss}:canCut?'no unrelated session between A and C':noCut,nothingAtAll);
+   run('D-S4 as D-S1, and TWO unrelated sessions missed'+OWN,'nothing',canCut&&U&&U2?{[b.date]:cutAfter('time'),[U.date]:miss,[U2.date]:miss}:canCut?'fewer than two unrelated sessions between A and C':noCut,nothingAtAll);
+   run('D-S5 as D-S1, and another session stopped for time'+OWN,'nothing',canCut&&U&&U2&&U2.blocks.length>1?{[b.date]:cutAfter('time'),[U.date]:miss,[U2.date]:{stopBefore:{index:U2.blocks.length-1,why:'time'}}}:canCut?'no second unrelated session with more than one block':noCut,nothingAtAll);
+   run('D-S6 as D-S1, with the lift at '+(KG+10)+' kg in the stopped session (already ahead)'+OWN,'nothing: going back would be a step back',canCut&&U?{[b.date]:{...cutAfter('time'),kg:x=>x.id===id?KG+10:KG},[U.date]:miss}:canCut?'no unrelated session between A and C':noCut,nothingAtAll);
+   run('D-S7 as D-S1, with the lift at '+(KG-20)+' kg in the stopped session'+OWN,'the limit is still the clean session\u2019s '+KG+' kg',canCut&&U?{[b.date]:{...cutAfter('time'),kg:x=>x.id===id?KG-20:KG},[U.date]:miss}:canCut?'no unrelated session between A and C':noCut,x=>stopLimitAt(x,1,0));
+   run('D-S8 as D-S1, and TODAY is amber'+OWN,'no number and no guide today',canCut&&U?{[b.date]:cutAfter('time'),[U.date]:miss}:canCut?'no unrelated session between A and C':noCut,nothingAtAll,{opts:{readiness:'Y'}});
+   run('D-S9 as D-S1, and the lift\u2019s other session missed'+OWN,'nothing: a missed session of the same lift is not bridged',canCut&&O?{[b.date]:cutAfter('time'),[O.date]:miss}:canCut?'no session of the lift\u2019s other prescription between A and C':noCut,nothingAtAll);}
   // the recovery week: the lift's last normal-week session before it is x2, the one before that x1
   const rec=all.filter(s=>s.phase==='recovery'&&s.blocks.some(x=>x.id===id&&isLift(x))),r1=rec[0],before=r1?all.filter(s=>s.phase!=='recovery'&&s.date<r1.date&&s.blocks.some(x=>x.id===id&&isLift(x))):[],x2=before[before.length-1],x1=before[before.length-2];
   const whyNot=!r1?'the lift is not in a recovery week':!x1?'the lift has fewer than two sessions before the recovery week':daysBetween(x1.date,r1.date)>14?'the session before the amber day is more than 14 days before the recovery session':null;
@@ -295,8 +334,9 @@ for(const [name,extra] of athletes){
 }
 const git=(...a)=>{try{return execFileSync('git',['-C',repo,...a],{encoding:'utf8'}).trim();}catch{return null;}};
 const count=v=>rows.filter(r=>r.verdict===v).length;
-const out={note:'The review agent\u2019s fixed challenge matrix T1 to T12, run as written, with the supplements asked for in the reviews of 57d66fe and 01b538e (T5c to T5g, T9e to T9h), comparison rows T5h, and rows D-A and D-B added by the development agent for the owner\u2019s decisions of 1 January 2027 (they are not part of the fixed matrix). Invented athletes. Nothing in the app is changed by this script.',source:git('rev-parse','HEAD'),cases:rows.length,pass:count('PASS'),fail:count('FAIL'),information:count('INFORMATION'),notApplicable:count('NOT APPLICABLE'),rows};
+const out={note:'The review agent\u2019s fixed challenge matrix T1 to T12, run as written, with the supplements asked for in the reviews of 57d66fe and 01b538e (T5c to T5g, T9e to T9h), comparison rows T5h, and rows D-A, D-B, D-L, D-R and D-S added by the development agent for the owner\u2019s decisions of 1 January 2027 (they are not part of the fixed matrix). Invented athletes. Nothing in the app is changed by this script.',source:git('rev-parse','HEAD'),cases:rows.length,pass:count('PASS'),fail:count('FAIL'),changedByOwner:count('CHANGED BY OWNER'),information:count('INFORMATION'),notApplicable:count('NOT APPLICABLE'),
+ changedByOwnerNote:'Rows of the review agent\u2019s FIXED matrix whose expectation an owner\u2019s decision has reversed since it was written. Each row, its expectation and its check are left exactly as written; the row is counted here, not as a pass. T5b: the owner\u2019s go-ahead of 1 January 2027 (14:51), the limit after rest.',rows};
 if(OUT)writeFileSync(OUT,JSON.stringify(out,null,1));
 for(const r of rows)console.log(r.verdict.padEnd(14)+' | '+r.athlete.slice(0,22).padEnd(22)+' | '+r.test.slice(0,96).padEnd(96)+' | '+r.reason.slice(0,150));
-console.log(JSON.stringify({source:out.source,cases:out.cases,pass:out.pass,fail:out.fail,information:out.information,notApplicable:out.notApplicable}));
+console.log(JSON.stringify({source:out.source,cases:out.cases,pass:out.pass,fail:out.fail,changedByOwner:out.changedByOwner,information:out.information,notApplicable:out.notApplicable}));
 process.exit(failed?1:0);

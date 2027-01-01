@@ -327,13 +327,26 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
 //                  ahead. The weight is NOT lowered to the amber day's weight: that cap belongs to the recovery week.
 //                  In a normal week a green day goes back to the last full weight; a ceiling set below it was measured
 //                  in Cycle 10 and cost the athlete their progress (docs/evidence/cycle10-claude-after-a-and-b.json).
+//   limit-after-rest   (owner's go-ahead, 1 January 2027, 14:51) the same limit where ONLY REST lies between the clean
+//                  session and today (missed sessions, the plan's lighter week) and the same-weight repeat is withheld
+//                  because more was missed than it allows: two or more sessions of the lift, or more than
+//                  REPEAT_MISSED_VISITS_CAP scheduled visits. Every other condition of the plain repeat stands.
+//   limit-after-stop   (the same go-ahead) the same limit where an exposure since the clean session is a green,
+//                  normal-dose session CUT SHORT FOR TIME OR TIREDNESS AFTER THIS LIFT WAS FINISHED IN FULL (others,
+//                  if any, valid amber days). Held to the amber limit's standard on every other day, and not given
+//                  where the lift in a stopped session was already ahead of the clean session.
+//                  None of the three limits is shown when nothing at all has been logged for seven days or more:
+//                  the daily check's own "starting back after a break" question comes first.
 //   calibrate      the first time a loaded lift is done. No weight at all: today's reps and reserve, and a way to find it.
 // Never on an amber, red or held day. Never across pain, illness, a red or held day, or a return after a break. Never
 // after an unfinished or failed set of this lift. Never from another lift, variation, plan or phase. Never from a
 // record more than 14 days old. In a recovery week the last heavy weight is never handed back unchanged: the ceiling
-// is always below it. After eased or unfinished work the app hands back nothing, with
-// one exception: the single amber day done in full, described above.
+// is always below it. After eased or unfinished work the app hands the weight back as a target in one case only: the
+// single amber day done in full, described above. The three limits name a weight as the most to lift, never a target.
 export const GUIDE_RECOVERY_SHARE=0.9,GUIDE_MIN_KG=5;
+// The three limits are for an athlete who is training. With nothing at all logged for this many days or more, the
+// daily check asks whether they are starting back after a break, and no limit is shown.
+export const LIMIT_NOT_AFTER_DAYS_WITH_NOTHING_LOGGED=7;
 // Every prescribed block of a recorded session was done as prescribed. A finished session already has every set ticked;
 // this also asks, of EVERY block and not only the lift being advised:
 //   a lift with reps    every set at its lowest reps or more, with its reserve or more where it has a reserve target,
@@ -431,10 +444,17 @@ function loadGuideCore(ledger,exerciseId,targetDate,targetBlock,{readiness='G',m
  // (never a variation) in it. It may be the eased version of either prescription of the lift: the ceiling is built
  // on the clean session, as before, and an amber day can only LOWER it.
  let amberCapDays=0,amberLow=Infinity;
+ // (the limit's third part) sessions of the lift cut short for time or tiredness after the lift was finished in full
+ let stopCapDays=0;const stopRows=[];
+ // (the three limits) days since anything at all was last logged. At seven or more the daily check already asks the
+ // athlete whether they are starting back after a break (daysSinceRecordedTraining, the same reading): that question
+ // comes first, and no limit is shown.
+ let sinceTrained=null;
  for(let offset=1;offset<=14;offset++){
   const d=new Date(targetDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset);const date=d.toISOString().slice(0,10);if(before(date))return null;
   const r=byDate.get(date)??null;let past=null;try{past=adaptiveDay(ledger,date);}catch{past=null;}
   if(r&&barrier(r))return null;
+  if(r&&sinceTrained===null&&(Object.values(r.sets||{}).some(x=>x.completed)||Object.values(r.blocks||{}).some(x=>x.completed||Object.values(x.intervals||{}).some(i=>i.completed))))sinceTrained=offset;
   if(!past||!samePlan({plan:past.plan})||r&&!samePlan(r))planChanged=true;
   if(r&&(!past?.session||r.id!==past.session.id||!savedDoseIsThePrescribedOne(ledger,r)))planChanged=true;   // (round 6) a record that is not that day's scheduled session, or whose saved dose is not the one the plan prescribes
   if(r&&r.status!=='completed')anyUnfinished++;
@@ -459,6 +479,11 @@ function loadGuideCore(ledger,exerciseId,targetDate,targetBlock,{readiness='G',m
    // above: every one completed, at its reps and its reserve or more, with a weight. (That the saved dose is the one
    // the plan prescribes is read for every day, in planChanged.)
    if(r.status==='completed'&&r.readiness==='Y'&&r.dose.actualDose==='reduced'&&samePlan(r)&&past?.session&&r.id===past.session.id&&pb&&sessionMetInFull(r)&&rows.length===rb.sets&&rows.every((x,i)=>x.index===i&&x.weight===rows[0].weight)){amberCapDays++;amberLow=Math.min(amberLow,rows[0].weight);}
+   // (owner's go-ahead, 1 January 2027, 14:51: the limit's third part) a green, normal-dose session, the scheduled one
+   // of this plan and version, CUT SHORT FOR TIME OR TIREDNESS AFTER THIS LIFT WAS FINISHED: every set the plan
+   // prescribed for the lift is logged, at one weight. (Its sets were checked just above: completed, at their reps
+   // and reserve or more. A stop for pain, illness or an unnamed reason ended the walk at the top of the loop.)
+   if(r.status==='stopped'&&['time','fatigue'].includes(r.stopReason)&&r.readiness==='G'&&r.dose.actualDose==='normal'&&samePlan(r)&&past?.session&&r.id===past.session.id&&pb&&rows.length===rb.sets&&rows.every((x,i)=>x.index===i&&x.weight===rows[0].weight)){stopCapDays++;stopRows.push(rows);}
    continue;}
   if(r.dose.phase==='recovery'){gaps++;recentLow=Math.min(recentLow,...rows.map(x=>x.weight));continue;}  // clean recovery-week work is the plan's own rest: never the benchmark, and not eased work
   // a clean, complete, normal session of this lift, in this plan
@@ -499,7 +524,8 @@ function loadGuideCore(ledger,exerciseId,targetDate,targetBlock,{readiness='G',m
   // prescription, done in full. Not if a newer clean session of the lift's other prescription is already ahead of this
   // repeat (a heavier weight for at least today's lowest reps, or this weight for more reps): going back would be a
   // step back, so nothing is said. The weight is the benchmark's own, never more.
-  const reps=Math.min(target.reps[1],done),ahead=otherClean.some(o=>{const kg=o[0].weight,least=Math.min(...o.map(x=>x.reps));return kg>was&&least>=target.reps[0]||kg===was&&Math.min(target.reps[1],least)>reps;});
+  const training=sinceTrained!==null&&sinceTrained<LIMIT_NOT_AFTER_DAYS_WITH_NOTHING_LOGGED;   // for the three limits only
+  const reps=Math.min(target.reps[1],done),isAhead=o=>{const kg=o[0].weight,least=Math.min(...o.map(x=>x.reps));return kg>was&&least>=target.reps[0]||kg===was&&Math.min(target.reps[1],least)>reps;},ahead=otherClean.some(isAhead);
   // (round 6) the plain repeat after rest is held to the same guard: no stale repeat when the athlete is already ahead.
   // To the cap: one missed session of the lift, and at most one more missed visit of any kind, can be rest; more than
   // that is not handed the weight back. And to what the records show: not across another session that was cut short
@@ -507,7 +533,17 @@ function loadGuideCore(ledger,exerciseId,targetDate,targetBlock,{readiness='G',m
   // failed), and not across a record that is not the scheduled session of its day with the dose the plan prescribes.
   // (The screen then shows the reason and the last record, with no number.) An eased (amber) session on another day
   // that WAS done in full does not block this repeat: it is the same weight, never more, on a day cleared green.
-  if(!eased&&missedNormal<=1)return ahead||anyMissedNormal>REPEAT_MISSED_VISITS_CAP||planChanged||anyUnfinished||anyNotInFull?null:{kind:'return-repeat',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps};
+  // THE LIMIT AFTER REST (owner's go-ahead, 1 January 2027, 14:51: the limit's second part). Only rest lies between
+  // this clean session and today (missed sessions, the plan's own lighter week), inside 14 days, and the same-weight
+  // repeat is withheld ONLY because more was missed than it allows: two or more sessions of the lift, or more than
+  // REPEAT_MISSED_VISITS_CAP scheduled visits. The weight is then shown as the most to lift, not handed back as a
+  // target. Every other condition of the plain repeat stands (not ahead, one plan, nothing cut short, left open or
+  // finished but not done in full, every record trusted; pain, illness, a red or held day or a return ended the walk).
+  if(!eased){
+   if(ahead||planChanged||anyUnfinished||anyNotInFull)return null;
+   if(missedNormal<=1&&anyMissedNormal<=REPEAT_MISSED_VISITS_CAP)return {kind:'return-repeat',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps};
+   return training?{kind:'limit-after-rest',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,missedSessionsOfTheLift:missedNormal,missedVisits:anyMissedNormal}:null;
+  }
   // nothing else went wrong on ANY day in between: no session of any kind missed, no other session eased, cut short or
   // left open (the amber day is the one that is not normal), every other logged session done in full (round 6: the
   // benchmark's own session as well), every record that day's scheduled session, no change of plan
@@ -521,8 +557,16 @@ function loadGuideCore(ledger,exerciseId,targetDate,targetBlock,{readiness='G',m
   // this lift, is an amber day that is a valid amber record (gaps===eased: no missed session of the lift and no
   // recovery-week exposure; eased===amberCapDays: every one of them valid). Every other day is held to the plain
   // repeat's standard, and to decision B's count of one unlogged session. The weight is this clean session's own.
-  if(eased>0&&eased===amberCapDays&&gaps===eased&&missedNormal===0&&anyMissed<=AMBER_RETURN_MISSED_VISITS&&!anyUnfinished&&!anyNotInFull&&!planChanged&&!ahead)
+  if(training&&eased>0&&eased===amberCapDays&&gaps===eased&&missedNormal===0&&anyMissed<=AMBER_RETURN_MISSED_VISITS&&!anyUnfinished&&!anyNotInFull&&!planChanged&&!ahead)
    return {kind:'limit-after-amber',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,acrossAmberDays:amberCapDays};
+  // THE LIMIT AFTER A SESSION CUT SHORT (the limit's third part). The same standard, where one or more of the
+  // exposures since the clean session is a session cut short for time or tiredness AFTER this lift was finished in
+  // full (the others, if any, valid amber days). Those stopped sessions are the only unfinished records allowed.
+  // (With ONE such session and nothing else wrong the older rule's number is given first, and this is not reached.)
+  // Not where the lift, finished in full in one of those stopped sessions, was already ahead of this clean session
+  // (heavier for today's lowest reps or more, or this weight for more reps): going back would be a step back.
+  if(training&&stopCapDays>0&&eased===amberCapDays+stopCapDays&&gaps===eased&&missedNormal===0&&anyMissed<=AMBER_RETURN_MISSED_VISITS&&anyUnfinished===stopCapDays&&!anyNotInFull&&!planChanged&&!ahead&&!stopRows.some(isAhead))
+   return {kind:'limit-after-stop',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,acrossStoppedSessions:stopCapDays,acrossAmberDays:amberCapDays};
   return null;
  }
  return null;
