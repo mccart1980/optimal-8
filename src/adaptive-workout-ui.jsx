@@ -13,6 +13,7 @@ import {adaptiveCoachingCue} from './adaptive-coaching-cues.js';
 import {loadStepKey,loadStepLabel,validLoadStep,rememberAdaptiveLoadStep,clearAdaptiveLoadStep} from './adaptive-load-steps.js';
 import {WarmUpGuide,RampGuide} from './adaptive-preparation-ui.jsx';
 import {ShowMe} from './showme.jsx';
+import {StudioInline} from './studio-preview.jsx';
 import {markActualHRWorkoutStart,actualHRWorkoutStart} from "./native-workout-heart-rate.js";
 import {adaptiveClockStart,adaptiveClockBounds,validAdaptiveClockPair,stampAdaptiveClockStart,stampAdaptiveClockEnd} from "./adaptive-workout-clock.js";
 import {useAutoWorkoutHR,useMonitoredWorkoutHR,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
@@ -265,7 +266,8 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
   const setsOf=b.sets?Array.from({length:b.sets},(_,i)=>actual.sets[b.id+':'+i]):[],lastKg=setsOf.reduce((w,x)=>x?.completed&&x.weight?x.weight:w,null);
   return <article key={b.id} data-exercise={b.id} data-done={done?'1':undefined} ref={el=>{if(el)nextRefs.current[b.id]=el;else delete nextRefs.current[b.id];}} style={card}>
    <div style={{display:'flex',alignItems:'center',gap:SP.x3,position:'relative'}}>
-    {clip&&hasThumb(clip)?<Still fig={{id:clip}} size={on?56:48}/>:null}
+    {/* Only the selected live exercise animates. Paired, collapsed and recorded cards remain previews. */}
+    {clip?(open===b.id&&!closed&&writable&&!shut?<StudioInline key={clip} fig={{id:clip,flip:false}} size={56} fallback={hasThumb(clip)?<Still fig={{id:clip}} size={56}/>:null}/>:hasThumb(clip)?<Still fig={{id:clip}} size={48}/>:null):null}
     <div style={{flex:1,minWidth:0}}><h4 tabIndex={-1} style={{outline:'none',overflowWrap:'anywhere'}}>{title}</h4><p style={{...small,marginTop:2,color:on?C.chalk:C.ash,fontSize:on?FS.body:FS.meta,fontWeight:on?700:400}}>{learning&&!done?'Practice today, not sets':doseLine(b,{rest:pair?60:null})}</p></div>
     {done?<span style={{color:C.accent,display:'flex'}} role="img" aria-label="Done"><Icon n="check" size={24} w={3}/></span>:null}
     {shut?null:<button type="button" aria-expanded={on} aria-label={on?'HIDE DETAILS':b.sets?`LOG ${b.sets} SET${b.sets===1?'':'S'}`:b.intervals?'LOG INTERVALS':'LOG TIME'} className="o8-open-exercise" style={{...button,width:'auto',minWidth:48,padding:'0 10px',flexShrink:0,fontWeight:800,fontSize:FS.meta,display:'flex',alignItems:'center',justifyContent:'center',gap:4,border:'none',background:'transparent',color:C.accent}} onClick={()=>setOpen(on?'':b.id)}>{!on&&n&&!done?n+' of '+b.sets:null}<Icon n={on?'up':'down'} size={22} w={2.6}/></button>}
@@ -276,6 +278,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
     {effort&&!learning?<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minHeight:44}}><p style={{color:C.accent,fontWeight:700}}>{effort}</p><HelpLink topic={b.effort?.method==='talk'?'easy':'effort'}/></div>:null}
     {b.loadingIntent==='secondary-strength'?<p>Lighter day for this lift. Don’t match your heavy day.</p>:null}
     {clip||TEACHES[b.id]&&!learning?<div style={{display:'flex',gap:SP.x2}}>{clip?<button type="button" style={{...button,display:'flex',alignItems:'center',justifyContent:'center',gap:8,fontWeight:800}} onClick={()=>setClip(clip)}><Icon n="play" size={18}/>SHOW ME</button>:null}{TEACHES[b.id]&&!learning?<button type="button" style={{...button,fontWeight:800}} aria-expanded={teach===b.id} onClick={()=>setTeach(teach===b.id?null:b.id)}>{teach===b.id?'HIDE THE STEPS':'TEACH ME'}</button>:null}</div>:null}
+    {!clip&&!['aerobic','interval','conditioning'].includes(b.kind)?<p data-testid="adaptive-no-video" style={{...small,margin:0}}>No video for this exercise yet. Follow the coaching instructions.</p>:null}
     {teach===b.id&&!learning?<><TeachMe move={TEACHES[b.id]} title={title} age={18} today={null} preview onBack={()=>setTeach(null)}/>{b.sets&&!closed&&!learningState(ledger,b.id)?<button type="button" style={primary} disabled={!writable||saveBusy} onClick={async()=>{if(await operate(l=>startLearning(l,[b.id],date)))setTeach(null);}}>TEACH ME THIS INSTEAD OF THE SETS</button>:null}</>:null}
     {b.sets&&!closed&&learning||practised?<div style={stack} aria-label={'Practice in place of the sets: '+title}><p>{practised?'Today was practice, so these sets stay shut.':'You’re learning this one, so today is practice, not the planned sets. They open when you’ve passed every step.'}</p>{learning&&!closed?<TeachMe move={TEACHES[b.id]} title={title} practices={ledger.learning[b.id].days} age={18} today={date} busy={saveBusy||!writable} onBack={null} onPractice={p=>operate(l=>practiseInWorkout(l,session.id,b.id,{good:p.good,watched:p.adult,headHold}))}/>:null}{!closed&&!practised?<button type="button" style={button} disabled={!writable||saveBusy} onClick={()=>operate(l=>endLearning(l,[b.id],date))}>I KNOW THIS ONE AFTER ALL</button>:null}{!closed&&!practised?<p>If you do know it, the app starts it again from a light weight. It won’t go by what you lifted before.</p>:null}</div>:null}
     {shut?null:<>
