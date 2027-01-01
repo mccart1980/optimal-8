@@ -3,6 +3,7 @@ import {afterEach,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {CoachModePanel} from './coach-mode-ui.jsx';
 import {NativePrivacyPanel} from './native-privacy.jsx';
+import {YouthShell} from './youth-pathway/youth-shell.jsx';
 afterEach(cleanup);
 
 const team={id:'fictional-team',name:'Fictional team'};
@@ -63,4 +64,16 @@ it('privacy distinguishes Apple Health reading, private workout measurements and
  expect(copy).toMatch(/off by default and unavailable in the test app/);
  expect(copy).toMatch(/Apple controls Fitness ring credit/);
  expect(copy).toMatch(/No account service is connected/);
+});
+
+it('youth backup entry warns about private content without opening adult records or a coach link',async()=>{
+ const onBackup=vi.fn(async()=> 'downloaded');
+ render(<YouthShell age={15} open={false} today="2027-01-02" onBackup={onBackup} onRestore={vi.fn()} onWrongAge={vi.fn()}/>);
+ fireEvent.click(screen.getByText('Backup and age'));
+ expect(screen.getByText(/A backup can contain private information, including a saved head-injury record/)).toBeTruthy();
+ expect(screen.queryByTestId('coach-mode-panel')).toBeNull();
+ expect(onBackup).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'SAVE A BACKUP'}));
+ expect(await screen.findByText('Backup saved.')).toBeTruthy();
+ expect(onBackup).toHaveBeenCalledTimes(1);
 });
