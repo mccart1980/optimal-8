@@ -39,7 +39,7 @@ final class FighterBarSpeed:ObservableObject {
     func start(link:FighterBarLink?=nil, validation:Bool=false, progress:((FighterBarSet)->Void)?=nil, _ deliver:@escaping (FighterBarSet,FighterRepCounter?)->Void) {
         guard !running else{return}
         guard manager.isDeviceMotionAvailable else{note="This Watch can't read movement.";return}
-        self.link=link;self.progress=progress;self.deliver=deliver;if let link {lift=link.lift};counter=FighterRepCounter(lift:lift);id=UUID();startedAt=now;lastRepAt=now;lostSeen=0
+        self.link=link;self.progress=progress;self.deliver=deliver;if let link {lift=link.lift};counter=FighterRepCounter(lift:lift,recordSource:validation);id=UUID();startedAt=now;lastRepAt=now;lostSeen=0
         reps=[];finished=nil;ready=false;note="Get set. Stand still with the bar.";running=true
         validationOnly=validation;sensedSamples=0;motionDetected=false;sourceInterrupted=false;movingSamples=0;peakAcceleration=0;lastSignalUpdate=0;lastProgressUpdate=0
         captureStartUptime=ProcessInfo.processInfo.systemUptime;firstCallbackUptime=nil;lastCallbackUptime=nil

@@ -308,3 +308,26 @@ check(!FighterBarRawPolicy.watchTest(bundle:betaWatch,command:rawTestCapture.com
 let oldCommand=FighterWatchCommand(sessionId:UUID(),mode:.wristMotion,startedAt:start,active:true)
 check(!FighterBarRawPolicy.watchTest(bundle:betaWatch,command:oldCommand),"legacy command without explicit scope fails closed")
 print("Raw motion is restricted to exact standalone beta test; ordinary logs unchanged.")
+
+// Source provenance is opt-in, bounded, relative and kept out of ordinary sets.
+check(raw.sourceTrace==nil && raw.valid,"legacy/unlinked source trace omitted")
+let sourceProbe=FighterRepCounter(lift:.bench,recordSource:true)
+let relativeSamples=[500.0,500.010,500.130,500.140]
+for t in relativeSamples{sourceProbe.feed(t:t,acceleration:1.234567,rotation:0.3,gravity:.init(x:0,y:-1,z:0))}
+let trace=sourceProbe.sourceTrace!
+check(trace.valid && trace.sampleCount==4 && trace.data.count==96 && !trace.truncated && trace.invalidCount==0,"four original callbacks retained without inventing gap samples")
+let offsets=(0..<4).map{i in trace.data.withUnsafeBytes{(p:UnsafeRawBufferPointer) in Int32(littleEndian:p.loadUnaligned(fromByteOffset:i*24,as:Int32.self))}}
+check(offsets==[0,10_000,130_000,140_000],"relative original callback timestamps retain 120ms gap")
+let accelBits=trace.data.withUnsafeBytes{(p:UnsafeRawBufferPointer) in UInt32(littleEndian:p.loadUnaligned(fromByteOffset:4,as:UInt32.self))}
+check(abs(Double(Float(bitPattern:accelBits))-1.234567)<0.000001,"pre-grid projected acceleration round trips in Float32")
+check(!sourceProbe.continuousSourceComplete,"source trace does not override gate")
+sourceProbe.feed(t:500.140,acceleration:0,rotation:0,gravity:.init(x:0,y:-1,z:0))
+check(sourceProbe.sourceTrace?.sampleCount==5 && sourceProbe.sourceTrace?.invalidCount==1,"duplicate actual callback retained and marked invalid")
+let sourceArtifact=FighterBarRaw(set:set,counter:sourceProbe)
+let restoredSource=try! JSONDecoder().decode(FighterBarRaw.self,from:JSONEncoder().encode(sourceArtifact))
+check(restoredSource.valid && restoredSource.sourceTrace==sourceArtifact.sourceTrace,"optional source trace survives private artifact")
+check(FighterBarRepSourceLimitIsBounded(),"source trace and resampled bytes fit existing file limit")
+func FighterBarRepSourceLimitIsBounded()->Bool {
+    (FighterBarSourceTrace.maxSamples*FighterBarSourceTrace.rowBytes+600_000)*4/3+32_000<2_000_000
+}
+print("Private beta source trace preserves pre-grid clock and explicit gaps; not physical velocity truth.")

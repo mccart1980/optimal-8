@@ -108,6 +108,27 @@ final class FighterRepCounter {
     private(set) var sourceGapCount = 0
     private(set) var invalidSourceCount = 0
     private(set) var anchorLossCount = 0
+    private let recordSource:Bool
+    private var sourceBytes=Data()
+    private var sourceTruncated=false
+    var sourceTrace:FighterBarSourceTrace? {
+        guard recordSource else{return nil}
+        return .init(sampleCount:sourceBytes.count/FighterBarSourceTrace.rowBytes,invalidCount:invalidSourceCount,truncated:sourceTruncated,data:sourceBytes)
+    }
+    private func recordSourceSample(t:Double,acceleration:Double,rotation:Double,gravity:MotionTilt) {
+        guard recordSource else{return}
+        let elapsed=t-(firstSourceT ?? t)
+        let values=[acceleration,rotation,gravity.x,gravity.y,gravity.z].map{Float($0)}
+        guard sourceBytes.count/FighterBarSourceTrace.rowBytes<FighterBarSourceTrace.maxSamples,elapsed.isFinite,abs(elapsed)<=600,values.allSatisfy(\.isFinite) else {sourceTruncated=true;return}
+        // Relative sensor time only; never wall time or device uptime. Preserve
+        // irregular/duplicate callbacks, don't reconstruct them from the grid.
+        var offset=Int32((elapsed*1_000_000).rounded()).littleEndian
+        withUnsafeBytes(of:&offset){sourceBytes.append(contentsOf:$0)}
+        for value in values {
+            var bits=value.bitPattern.littleEndian
+            withUnsafeBytes(of:&bits){sourceBytes.append(contentsOf:$0)}
+        }
+    }
     func noteInvalidSourceSample() { invalidSourceCount = min(1000, invalidSourceCount + 1) }
     var continuousSourceComplete: Bool {
         guard let first = firstSourceT, let last = lastFeed?.t,
@@ -117,12 +138,13 @@ final class FighterRepCounter {
         return abs(a.count-expected)<=1 && a.count==rot.count && a.count==g.count
     }
 
-    init(lift: FighterLift) { self.lift = lift }
+    init(lift:FighterLift,recordSource:Bool=false) {self.lift=lift;self.recordSource=recordSource}
     var seconds: Double { Double(a.count) * dt }
 
     /// Readings arrive with their own clock. Put them on an even grid so a late one does not bend the sum.
     func feed(t: Double, acceleration: Double, rotation: Double, gravity: MotionTilt) {
         guard t.isFinite, acceleration.isFinite, rotation.isFinite, gravity.finite else { noteInvalidSourceSample(); return }
+        recordSourceSample(t:t,acceleration:acceleration,rotation:rotation,gravity:gravity)
         let gravityNorm = sqrt(gravity.x*gravity.x+gravity.y*gravity.y+gravity.z*gravity.z)
         if abs(acceleration)>200 || rotation<0 || rotation>100 || !(0.9...1.1).contains(gravityNorm) { noteInvalidSourceSample() }
         guard let old = lastFeed else { firstSourceT=t; lastFeed = (t, acceleration, rotation, gravity); nextT = t; push(acceleration, rotation, gravity); nextT += dt; return }
@@ -333,6 +355,19 @@ struct FighterBarSet: Codable, Equatable {
         return result
     }
 }
+/// Explicit beta test only. This records pre-resample projected callback values,
+/// not an independent measurement of bar position. A bounded trace can be
+/// incomplete and must never be filled or used to change load.
+struct FighterBarSourceTrace: Codable, Equatable {
+    var version=1
+    static let maxSamples=25_000,rowBytes=24
+    let sampleCount:Int
+    let invalidCount:Int
+    let truncated:Bool
+    let data:Data
+    var valid:Bool {version==1 && (0...Self.maxSamples).contains(sampleCount) && (0...1000).contains(invalidCount) && data.count==sampleCount*Self.rowBytes}
+}
+
 /// The raw wrist readings of one set, so the sums can be put right later without lifting it again.
 struct FighterBarRaw: Codable {
     var version = 1
@@ -340,8 +375,11 @@ struct FighterBarRaw: Codable {
     var rate = FighterRepCounter.rate
     /// Five whole numbers a reading, as Int16: upward acceleration in cm/s², turning in 0.01 rad/s, and which way is down in 0.001.
     var data: Data
+    var sourceTrace:FighterBarSourceTrace? = nil
+    var valid:Bool {version==1 && set.valid && rate==FighterRepCounter.rate && data.count<=600_000 && data.count%10==0 && (sourceTrace?.valid ?? true)}
     init(set: FighterBarSet, counter: FighterRepCounter) {
         self.set = set
+        self.sourceTrace=counter.sourceTrace
         func small(_ x: Double) -> Int16 { Int16(max(-32_000, min(32_000, x.rounded()))) }
         var bytes = Data(capacity: counter.a.count * 10)
         for i in counter.a.indices {

@@ -32,7 +32,7 @@ export function BarSpeedValidation({bridge:given,storage=globalThis.window?.stor
  const copy=()=>run(async()=>{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable. Keep this test and use Export Test File.');await navigator.clipboard.writeText(exportPayload());setMessage('Test data copied. Paste it in chat.');});
  const rawIds=new Set((files?.sets||[]).map(x=>key(x.set.id)));
  return <section aria-label="Bar speed validation" data-testid="bar-speed-validation" style={{display:'grid',gap:8,margin:'12px 0'}}>
-  <h3 style={{margin:0}}>Bar speed test</h3><Note>Three comfortable reps of each lift. Use a light bar. No workout logging or weight changes.</Note>
+  <h3 style={{margin:0}}>Bar speed test</h3><Note>Three comfortable reps of each lift. Use a light bar. This separate test keeps motion data for a private comparison file, not your training log or weight changes.</Note>
   <div role="status" style={{...dsp,color:C.chalk,fontSize:18}}>{!state?'Checking Watch…':!state.supported?'Watch unavailable':!state.watchInstalled?'Install the Test Beta Watch app':!state.reachable?'Open Fighter BETA Watch':!c?'Watch connected':!own?'Previous capture needs finishing':c.active?(c.watchState==='motion-ready'?'Ready · choose a lift on your Watch':c.watchState==='error'||c.watchState==='permission-error'?'Watch could not start':'Open Fighter and tap START BAR SPEED'):'Test finished'}</div>
   {canStart?<Btn fill s={full} dis={busy} on={start}>START TEST</Btn>:null}
   {own&&c.active?<Note>On Watch: start the displayed lift, hold still until READY, do 3 reps, then END SET. The next lift appears automatically.</Note>:null}

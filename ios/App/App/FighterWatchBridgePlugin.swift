@@ -190,7 +190,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         guard Bundle.main.bundleIdentifier==FighterBarRawPolicy.phoneBundle,
               file.metadata?["fighterBarSet"] as? Bool==true,let owner=file.metadata?["sessionId"] as? String,
               let size=try? file.fileURL.resourceValues(forKeys:[.fileSizeKey]).fileSize,(1...2_000_000).contains(size),
-              let data=try? Data(contentsOf:file.fileURL),data.count==size,let raw=try? JSONDecoder().decode(FighterBarRaw.self,from:data),raw.set.valid else{return}
+              let data=try? Data(contentsOf:file.fileURL),data.count==size,let raw=try? JSONDecoder().decode(FighterBarRaw.self,from:data),raw.valid else{return}
         queue.async {
             // Only the current standalone beta test can receive raw data, even
             // if finished. Deleted/replaced, linked and personal sessions fail closed.

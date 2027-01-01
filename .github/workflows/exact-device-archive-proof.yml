@@ -39,6 +39,7 @@ jobs:
           "$RUNNER_TEMP/watch-proof"
           swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/bar-speed/main.swift -o "$RUNNER_TEMP/bar-speed-proof"
           "$RUNNER_TEMP/bar-speed-proof" native-proof/bar-speed/sets.json
+          python3 native-proof/bar-speed/private_source_replay.py --self-test
       - name: Archive personal Build 5 and development beta Build 1, unsigned
         run: |
           set -euo pipefail
