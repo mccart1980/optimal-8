@@ -21,6 +21,7 @@ import {ADAPTIVE_CATALOG,TEACHES,exerciseAvailable,LEGACY_BENCH_WARNING} from '.
 import {TeachMe} from './youth-pathway/teach-ui.jsx';
 import {learningNow,learningState,startLearning,endLearning,practiseInWorkout,practisedIn} from './adaptive-learning.js';
 import {STUDIO_UNIFORM} from './studio-uniform.js';
+import {SessionWins} from './adaptive-session-wins-ui.jsx';
 import {beginAdaptiveSession,adaptivePreviousContext,adaptiveProgressionAdvice,logAdaptiveSet,undoAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-ledger.js';
 const stack={display:'grid',gap:SP.x3,fontSize:FS.body};
 const button={width:'100%',fontFamily:'inherit',fontSize:'inherit',lineHeight:'inherit',fontWeight:'inherit',minHeight:48,borderRadius:RAD.s,border:'1px solid '+C.ring,padding:SP.x2,color:C.chalk,background:C.raise};
@@ -200,7 +201,7 @@ export function adaptiveWorkoutNextAction(groups,actual){
 // Closing the app forgets it, so the next opening asks again. The safety gate (`allowed`) is still read on every draw.
 const runs=new WeakMap();
 const resumedThisRun=()=>{const store=globalThis.window?.storage;if(!store||typeof store!=='object')return null;let ids=runs.get(store);if(!ids){ids=new Set();runs.set(store,ids);}return ids;};
-export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,saveBusy=false,athleteGate=null,headHold=true,today=null,onClock,onCancelClock}){
+export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,saveBusy=false,athleteGate=null,headHold=true,today=null,onClock,onCancelClock,adult=false}){
  const [readiness,setReadiness]=useState(''),[cleared,setCleared]=useState(false),[notice,setNotice]=useState(''),[clip,setClip]=useState(null),[teach,setTeach]=useState(null),[stop,setStop]=useState(''),[open,setOpen]=useState(null),[resumed,setResumedState]=useState(()=>athleteGate!==null&&!!resumedThisRun()?.has(session.id));
  const setResumed=on=>{if(athleteGate!==null){if(on)resumedThisRun()?.add(session.id);else resumedThisRun()?.delete(session.id);}setResumedState(on);};
  const actual=ledger.sessions[session.id],closed=actual&&actual.status!=='started',real=athleteGate!==null;
@@ -287,6 +288,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
    {!closed&&writable&&total>0?<aside aria-label="Workout next action" style={{display:'grid',gap:SP.x2}}><div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'baseline'}}><strong>{done} of {total} exercises logged</strong>{nextBlock?<span className={isOpen(nextBlock)?'o8-sr':undefined} style={isOpen(nextBlock)?undefined:{...small,textAlign:'right'}}>Next: <strong style={{color:C.chalk}}>{exerciseTitle(nextBlock)}{nextAction.index!==null&&pairingFor(nextBlock)?' · set '+(nextAction.index+1):''}</strong></span>:null}</div><Meter v={done/total} h={6} label="Exercises done"/>{nextBlock?!isOpen(nextBlock)?<button type="button" style={primary} onClick={openNext}>OPEN NEXT EXERCISE</button>:null:<p>That’s everything. Finish when you’re ready.</p>}</aside>:null}
    {real?<WorkoutMonitorLine active={!closed&&writable} workoutId={session.id}/>:null}
    {closed?<p role="status" style={{color:C.chalk}}><strong>{actual.status==='completed'?'Workout finished':'Ended early. Your sets are kept'}</strong> · {done} of {total} exercises</p>:null}
+   {closed?<SessionWins ledger={ledger} record={actual} adult={adult}/>:null}
    {actual.dose.actualDose!=='normal'?<p role="status" style={{color:C.chalk,background:soft(C.warn),borderRadius:RAD.s,padding:'10px 12px'}}><strong>{actual.dose.actualDose==='recovery'?'Recovery session today.':'Easier session today.'}</strong> {actual.dose.note}</p>:actual.dose.note?<p>{actual.dose.note}</p>:null}
    {real&&closed?<WorkoutHeartRateSummary workoutId={session.id} startMs={closedBounds?.startMs??null} endMs={closedBounds?.endMs??null}/>:null}
    {archivedPlan?.equipmentSchema!==2&&archivedGear.includes('bench')?<p role="note">{LEGACY_BENCH_WARNING}</p>:null}

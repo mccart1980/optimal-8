@@ -22,6 +22,7 @@ import {adaptiveCalendarDay,adaptiveCalendarWeek,adaptiveUpcomingPlan} from './a
 import {createAdaptiveAthleteStore} from './adaptive-storage.js';
 import {ADAPTIVE_ATHLETE_KEY} from './adaptive-backup-schema.js';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
+import {gymWeek,progressLines} from './adaptive-session-wins.js';
 import {resolveAthleteGate,saveAthleteCheck,activeReturnPeriod,daysSinceRecordedTraining} from './adaptive-athlete-check.js';
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const gears=selectableEquipmentIds,kitOnly=xs=>xs.filter(x=>!isChoiceId(x)),choicesOnly=xs=>xs.filter(isChoiceId);
@@ -189,12 +190,12 @@ export function AdaptiveAthleteToday({ledger,today,athlete,headHold,campHold,fla
    {returning||returnPeriod?<p>If you were off with an injury, illness or a medical restriction, follow your doctor’s or physio’s advice instead.</p>:null}
    <div style={{marginTop:SP.x3}}>{untouched?<button type="button" style={{...primary,minHeight:56}} disabled={busy||screenPending} onClick={noneApply}>NONE OF THESE APPLY TODAY</button>:<button type="button" style={{...primary,minHeight:56}} disabled={busy||screenPending||effective.length!==5||effective.some(x=>!['y','n'].includes(x))||restriction===null||pain===null} onClick={()=>save(effective,restriction,pain,gate)}>SAVE READINESS CHECK</button>}</div>
    {confirmed?null:!untouched&&(effective.some(x=>!x)||restriction===null||pain===null)?<p role="status" style={{marginTop:10}}>Answer every question to carry on.</p>:null}</fieldset>{checksDone?<button type="button" style={{...quiet,order:3}} onClick={()=>setChecksOpen(false)}>HIDE MY CHECKS</button>:null}</div>}
-  <AdaptiveWorkoutPanel ledger={ledger} session={day.session} athleteGate={actualGate} headHold={!!(headHold||campHold)} today={today} onChange={onCommit} saveBusy={busy} onRest={onRest} onClock={onClock} onCancelClock={onCancelClock} onClose={null}/>
+  <AdaptiveWorkoutPanel ledger={ledger} session={day.session} athleteGate={actualGate} headHold={!!(headHold||campHold)} today={today} adult={adult} onChange={onCommit} saveBusy={busy} onRest={onRest} onClock={onClock} onCancelClock={onCancelClock} onClose={null}/>
  </>:day.session?<article data-testid="today-session" style={{border:'1px solid '+C.accent,padding:SP.x4}}>
    <p style={{color:C.accent,fontWeight:700}}>{headline}</p>
    <h2 style={{marginTop:2}}>{day.session.plannedMinutes} min · {count} {count===1?'exercise':'exercises'}</h2>
    <p>{day.session.blocks.map(exerciseTitle).join(' · ')}</p>
-   {record&&record.status!=='started'?<p role="status"><strong>{record.status==='completed'?'✓ Done':'Ended early. Your sets are kept'}</strong></p>:null}
+   {record&&record.status!=='started'?<p role="status"><strong>{record.status==='completed'?'✓ Done':'Ended early. Your sets are kept'}</strong>{record.status==='completed'?(w=>w&&w.done>=1?' · gym day '+Math.min(w.done,w.planned)+' of '+w.planned+' this week':null)(gymWeek(ledger,today)):null}</p>:null}
    <button type="button" style={{...(record&&record.status!=='started'?input:primary),minHeight:56,fontSize:FS.lead,marginTop:SP.x3}} onClick={()=>onTrain?onTrain():setShow(true)}>{record&&record.status==='started'?'CARRY ON':'OPEN WORKOUT'}</button>
   </article>:<article style={{padding:SP.x4}}><h2>{headline}</h2>{day.trainingType==='rest'?<p>Rest is part of the plan. Eat well and take it easy.</p>:day.trainingType==='sport'?<p>Your sport is today’s training. Nothing to do in the gym.</p>:day.status==='coach-ended'?<p>Your training records are kept. Choose your next plan.</p>:null}{nextGym?<p>Next gym day: {dateLabel(nextGym.date)}</p>:null}</article>}
  {upcoming?<section aria-label="Upcoming programme preview" style={{background:C.raise,borderRadius:RAD.s,padding:12}}><h3>Programme starts {dateLabel(upcoming.start)}</h3><p>{upcoming.firstGym?'First gym workout: '+dateLabel(upcoming.firstGym.date)+'.':'No gym workout in the first seven days of this programme.'}</p>{upcoming.days.map(d=><p key={d.date}>{dateLabel(d.date)} · {kind[d.trainingType]||'Not scheduled'}{d.session?' · '+d.session.plannedMinutes+' min':''}</p>)}</section>:null}
@@ -222,7 +223,7 @@ export function loggedLines(record){
 export function AdaptiveProgressPanel({ledger,today,coachController,onCommit}){
  const [notice,setNotice]=useState('');
  const records=Object.values(ledger.sessions).filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date));
- return <section style={stack} aria-label="Flexible training progress"><h2>Your workouts</h2>{records.length?<p>{records.filter(r=>r.status==='completed').length} finished · {records.filter(r=>r.status==='stopped').length} ended early</p>:<p>Nothing yet. Your first workout will show here.</p>}{records.map(r=>{
+ return <section style={stack} aria-label="Flexible training progress"><h2>Your workouts</h2>{records.length?<p>{records.filter(r=>r.status==='completed').length} finished · {records.filter(r=>r.status==='stopped').length} ended early</p>:<p>Nothing yet. Your first workout will show here.</p>}{progressLines(ledger,today).map(x=><p key={x.k}>{x.text}</p>)}{records.map(r=>{
   const p=ledger.plans.find(x=>x.version===r.plan.version&&x.id===r.plan.id);
   const shareable=!!coachController?.coachLocalAvailable&&r.status==='completed'&&r.dose.actualDose==='normal'&&!!r.plan.coachSource&&!p?.coachEndedFrom;
   const shareResults=!!coachController?.coachLocalAvailable&&!!coachController.coachShareLocalPerformance&&['completed','stopped'].includes(r.status)&&r.dose.actualDose==='normal'&&!!r.plan.coachSource&&!p?.coachEndedFrom;
