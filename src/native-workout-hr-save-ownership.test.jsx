@@ -140,3 +140,17 @@ it('historical summary reconciliation never closes an in-progress remembered str
  await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:noWatch()});
  expect(sb.close).toHaveBeenCalledOnce();
 });
+
+it('does not acknowledge an apparently empty strap result that now contains received observations',async()=>{
+ const s=storage(),sb=strap({...strapRecord,observedCount:0,trace:[]});
+ sb.workoutResult.mockResolvedValue(strapRecord);
+ await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:noWatch()})).rejects.toThrow(/changed/i);
+ expect(sb.acknowledgeWorkout).not.toHaveBeenCalled();
+ expect((await readSensorDiary(s)).records).toEqual([]);
+});
+it('never acknowledges an empty stopped linked capture from another profile generation',async()=>{
+ const s=storage(),sb=strap({...strapRecord,profileGeneration:'old-profile',observedCount:0,trace:[]}),wb=watch({...watchRecord,profileGeneration:'old-profile',observedCount:0,trace:[]});
+ await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:noWatch()})).rejects.toThrow(/Profile changed/);
+ await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:noStrap(),watchBridge:wb,pause:async()=>{}})).rejects.toThrow(/Profile changed/);
+ expect(sb.acknowledgeWorkout).not.toHaveBeenCalled();expect(wb.discardSession).not.toHaveBeenCalled();
+});

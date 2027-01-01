@@ -17,18 +17,21 @@ const actionLabel=(k,empty)=>empty?(k==='chest-strap'?'CLEAR EMPTY CHEST STRAP C
 // preference or any morning reading. No automatic switching or new capture.
 export function PendingWorkoutHRRecovery({storage=globalThis.window?.storage,strapBridge:givenStrap,watchBridge:givenWatch}){
  const sb=useRef(givenStrap||strapDefault()).current,wb=useRef(givenWatch||watchDefault()).current;
- const [items,setItems]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [items,setItems]=useState([]),[faults,setFaults]=useState({strap:false,watch:false}),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const live=useRef(false),inFlight=useRef(false),version=useRef(0),operation=useRef(false);
  const refresh=async()=>{
   if(inFlight.current||operation.current||sensorProfileReplacementPending())return;
   inFlight.current=true;const n=++version.current;
   try{
    const [s,w]=await Promise.allSettled([Promise.resolve().then(()=>sb.status()),Promise.resolve().then(()=>wb.status())]);
-   if(live.current&&n===version.current&&!sensorProfileReplacementPending())setItems(old=>{
-    // An unavailable status isn't proof the native receipt disappeared.
-    const next=pendingItems(s.status==='fulfilled'?s.value:null,w.status==='fulfilled'?w.value:null);
-    return [...next,...old.filter(x=>x.sourceKind==='chest-strap'?s.status==='rejected':w.status==='rejected')];
-   });
+   if(live.current&&n===version.current&&!sensorProfileReplacementPending()){
+    const ss=s.status==='fulfilled'&&s.value&&typeof s.value==='object'?s.value:null,ww=w.status==='fulfilled'&&w.value&&typeof w.value==='object'?w.value:null;
+    setItems(old=>{
+     // An unavailable status isn't proof the native receipt disappeared.
+     return [...pendingItems(ss,ww),...old.filter(x=>x.sourceKind==='chest-strap'?!ss:!ww)];
+    });
+    setFaults(old=>({strap:ss?ss.checkpointFault===true&&!ss.workoutProof:old.strap,watch:ww?ww.storageFault===true:old.watch}));
+   }
   }finally{inFlight.current=false;}
  };
  useEffect(()=>{live.current=true;refresh();const timer=setInterval(refresh,2500);
@@ -45,10 +48,22 @@ export function PendingWorkoutHRRecovery({storage=globalThis.window?.storage,str
   }catch(e){if(live.current)setError(e?.message||'Could not resolve the previous workout capture.');}
   finally{operation.current=false;if(live.current){setBusy(false);refresh();}}
  };
- if(!items.length||sensorProfileReplacementPending())return null;
+ const discardFault=async()=>{
+  if(operation.current||sensorProfileReplacementPending()||!globalThis.confirm('Discard the unreadable pending strap receipt only? This cannot be undone.'))return;
+  operation.current=true;version.current++;setBusy(true);setError('');
+  try{
+   const current=await sb.status();
+   if(!current?.checkpointFault||current.workoutProof||sensorProfileReplacementPending())throw Error('The pending receipt changed. Nothing was discarded.');
+   await sb.discardInvalidCheckpoint({confirmed:true});
+  }catch(e){if(live.current)setError(e?.message||'Could not clear the unreadable receipt.');}
+  finally{operation.current=false;if(live.current){setBusy(false);refresh();}}
+ };
+ if((!items.length&&!faults.strap&&!faults.watch)||sensorProfileReplacementPending())return null;
  const conflict=items.some(x=>items.some(y=>y!==x&&y.workoutId===x.workoutId));
  return <section aria-label="Previous workout heart rate" style={{border:'1px solid '+C.line,borderRadius:12,padding:10,display:'grid',gap:6}}>
-  <Note>{conflict?'Two heart-rate sources match the same previous workout. Both captures are being kept; resolve them in Measurements.':'Previous workout capture to finish before measuring.'}</Note>
+  {items.length?<Note>{conflict?'Two heart-rate sources match the same previous workout. Both captures are being kept; resolve them in Measurements.':'Previous workout capture to finish before measuring.'}</Note>:null}
+  {faults.strap?<><Note>Private strap receipt unavailable. Retry or remove only the unreadable receipt before measuring.</Note><Btn small s={{width:'100%'}} dis={busy} on={discardFault}>DISCARD UNREADABLE STRAP RECEIPT…</Btn></>:null}
+  {faults.watch?<Note>Watch capture storage unavailable. Keep previous readings pending until the Watch storage can be checked.</Note>:null}
   {!conflict&&items.map(item=><div key={item.sourceKind+'-'+item.sessionId}>
    <Note>{item.partial?'Partial ':''}{sourceLabel(item.sourceKind)} workout {item.partial?'recovered.': 'pending.'} {item.empty?'No observations received.':'Save the received observations privately.'}</Note>
    <Btn small s={{width:'100%'}} dis={busy} on={()=>resolve(item)}>{actionLabel(item.sourceKind,item.empty)}</Btn>

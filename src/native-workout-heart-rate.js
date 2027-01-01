@@ -146,7 +146,7 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
  const s=probes[0].status==='fulfilled'?probes[0].value:null,w=probes[1].status==='fulfilled'?probes[1].value:null;
  const proof=s?.workoutProof?.workoutId===workoutId?s.workoutProof:null;
  const watchCapture=w?.capture?.workoutId===workoutId&&w.capture.mode==='heart-rate'?w.capture:null;
- if(expectedCapture&&(probes.some(p=>p.status!=='fulfilled')||!s||!w))throw Error('Both sensor states must be available before resolving the previous workout. Try again.');
+ if(expectedCapture&&(probes.some(p=>p.status!=='fulfilled')||!s||!w||(expectedCapture.sourceKind==='chest-strap'?w.storageFault:s.checkpointFault)))throw Error('Both sensor states must be available before resolving the previous workout. Try again.');
  if(expectedCapture){const current=expectedCapture.sourceKind==='chest-strap'?proof:expectedCapture.sourceKind==='apple-watch'?watchCapture:null;
   if(!current||current.sessionId!==expectedCapture.sessionId||current.active!==false)throw Error('The pending workout capture changed. Check it again.');
  }
@@ -164,7 +164,9 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
  if(watchCapture&&w?.storageFault)throw Error('Watch capture storage unavailable.');
  // A duplicate/ambiguous owner is not a second workout. Leave the
  // pending capture intact rather than overwriting a saved record.
- const existing=(await readSensorDiary(storage)).records.filter(r=>r.kind==='workout-heart-rate'&&r.workoutId===workoutId);
+ const diary=await readSensorDiary(storage);
+ if(capture.profileGeneration!==diary.generation)throw Error('Profile changed. The previous capture stays pending.');
+ const existing=diary.records.filter(r=>r.kind==='workout-heart-rate'&&r.workoutId===workoutId);
  if(existing.some(r=>r.sourceKind!==owner||r.sessionId!==capture.sessionId))throw Error('A different heart-rate capture is already saved for this workout.');
  await Promise.allSettled([...(windowChecks.get(workoutId)||[])]);
  if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
@@ -172,6 +174,8 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
  if(proof){
   if(proof.observedCount===0){
    if(existing.length)throw Error('A nonempty heart-rate capture is already saved. The pending capture changed.');
+   const raw=await strapBridge.workoutResult();
+   if(raw?.sessionId!==proof.sessionId||raw.workoutId!==workoutId||raw.active!==false||raw.sourceKind!=='chest-strap'||raw.profileGeneration!==diary.generation||raw.observedCount!==0||!Array.isArray(raw.trace)||raw.trace.length||sensorProfileReplacementPending())throw Error('The empty strap capture changed. No reading was cleared.');
    await strapBridge.acknowledgeWorkout({sessionId:proof.sessionId});return;
   }
   if(!Number.isInteger(proof.observedCount)||proof.observedCount<1)return;
@@ -182,7 +186,7 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
  } else{
   const c=await settledHeartRateWatchCapture(watchBridge,workoutId,pause);
   if(!c)return;
-  if(c.sessionId!==watchCapture.sessionId)throw Error('Watch capture changed. No reading was cleared.');
+  if(c.sessionId!==watchCapture.sessionId||c.profileGeneration!==diary.generation)throw Error('Watch capture changed. No reading was cleared.');
   if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
   // Only a proven terminal, complete zero-packet capture may be cleared automatically.
   if(!c.trace?.length&&!c.motionTrials?.length&&!c.barSets?.length){

@@ -78,3 +78,39 @@ describe('previous linked HR recovery independent of selected morning source',()
   await waitFor(()=>expect(f.watchBridge.status).toHaveBeenCalled());expect(screen.queryByLabelText('Previous workout heart rate')).toBeNull();
  });
 });
+
+it('refuses exact pending strap action if Watch storage cannot rule out another receipt',async()=>{
+ const f=setup({s:reading});render(<PendingWorkoutHRRecovery {...f}/>);
+ await screen.findByRole('button',{name:'SAVE CHEST STRAP WORKOUT'});
+ f.watchBridge.status.mockResolvedValue({storageFault:true,capture:null});
+ await press('SAVE CHEST STRAP WORKOUT');
+ expect(screen.getByRole('alert')).toHaveTextContent(/Both sensor states/);
+ expect(f.strapBridge.acknowledgeWorkout).not.toHaveBeenCalled();
+ expect((await readSensorDiary(f.storage)).records).toEqual([]);
+});
+it('offers previously inaccessible strap receipt recovery when Apple is the selected morning source; requires explicit confirmation',async()=>{
+ const f=setup({source:'apple-watch'});let fault=true;
+ f.strapBridge.status.mockImplementation(async()=>({phase:'idle',checkpointFault:fault,workoutProof:null}));
+ f.strapBridge.discardInvalidCheckpoint=vi.fn(async()=>{fault=false;return {phase:'idle',checkpointFault:false};});
+ const confirm=vi.spyOn(window,'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+ try{
+  render(<PendingWorkoutHRRecovery {...f}/>);await screen.findByRole('button',{name:'DISCARD UNREADABLE STRAP RECEIPT…'});
+  await press('DISCARD UNREADABLE STRAP RECEIPT…');expect(f.strapBridge.discardInvalidCheckpoint).not.toHaveBeenCalled();
+  await press('DISCARD UNREADABLE STRAP RECEIPT…');expect(f.strapBridge.discardInvalidCheckpoint).toHaveBeenCalledExactlyOnceWith({confirmed:true});
+  await waitFor(()=>expect(screen.queryByLabelText('Previous workout heart rate')).toBeNull());
+  expect(f.writes).not.toHaveBeenCalled();expect((await f.storage.get(SENSOR_SOURCE_PREFERENCE_KEY)).value).toBe(f.pref);
+ }finally{confirm.mockRestore();}
+});
+it('never discards a receipt that became readable after the fault card appeared',async()=>{
+ const f=setup({source:'apple-watch'});
+ f.strapBridge.status.mockResolvedValue({phase:'idle',checkpointFault:true,workoutProof:null});f.strapBridge.discardInvalidCheckpoint=vi.fn();
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(true);
+ try{
+  render(<PendingWorkoutHRRecovery {...f}/>);await screen.findByRole('button',{name:'DISCARD UNREADABLE STRAP RECEIPT…'});
+  f.strapBridge.status.mockResolvedValue({phase:'idle',checkpointFault:false,workoutProof:reading});
+  await press('DISCARD UNREADABLE STRAP RECEIPT…');
+  expect(f.strapBridge.discardInvalidCheckpoint).not.toHaveBeenCalled();
+  expect(await screen.findByRole('button',{name:'SAVE CHEST STRAP WORKOUT'})).toBeTruthy();
+  expect(screen.getByRole('alert')).toHaveTextContent(/changed/i);
+ }finally{confirm.mockRestore();}
+});
