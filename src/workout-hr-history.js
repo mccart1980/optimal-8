@@ -34,7 +34,7 @@ export function workoutHeartRateTrendPoints(records,source){
  const counts=new Map();
  for(const r of records)if(r?.kind==='workout-heart-rate'&&r.workoutId)counts.set(r.workoutId,(counts.get(r.workoutId)||0)+1);
  return records.flatMap(r=>{
-  if(r?.kind!=='workout-heart-rate'||!r.workoutId||counts.get(r.workoutId)!==1||r.sourceKind!==source||r.interrupted!==false)return [];
+  if(r?.kind!=='workout-heart-rate'||!r.workoutId||counts.get(r.workoutId)!==1||r.sourceKind!==source||r.interrupted!==false||(source==='apple-watch'&&r.transferComplete!==true))return [];
   const bounds=workoutHeartRateWindow(r);
   if(!bounds?.wholeWorkout)return [];
   const m=metricsForWindow(r,bounds.startMs,bounds.endMs);

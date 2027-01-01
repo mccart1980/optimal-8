@@ -39,12 +39,15 @@ export function normalizeWorkoutReading(raw){
   }}
   previous=point;return point;
  });
- const missing=Math.max(0,raw.elapsedMs-covered),interrupted=raw.reason!=='ended-by-athlete'||raw.interruptions>0||raw.invalidCount>0||covered/raw.elapsedMs<.8;
+ const watchTransfer=raw.sourceKind==='apple-watch'?raw.transferComplete:undefined;
+ if(watchTransfer!=null&&typeof watchTransfer!=='boolean')fail();
+ const missing=Math.max(0,raw.elapsedMs-covered),interrupted=watchTransfer===false||raw.reason!=='ended-by-athlete'||raw.interruptions>0||raw.invalidCount>0||covered/raw.elapsedMs<.8;
  return {kind:'workout-heart-rate',sessionId:raw.sessionId,workoutId:raw.workoutId??null,profileGeneration:raw.profileGeneration,sourceKind:raw.sourceKind,
  startedAt:raw.startedAt,elapsedMs:raw.elapsedMs,active:false,reason:raw.reason,observedCount:trace.length,invalidCount:raw.invalidCount,
  interruptions:raw.interruptions,interrupted,timingBasis,sampledCoverageMs:covered,missingCoverageMs:missing,observedPeakBpm:peak,
  meanSampledBpm:covered>0?area/covered:null,confirmedMaxBpm:max,thresholdBpm:max===null?null:max*.9,
  atOrAbove90Ms:max===null?null:high,below90Ms:max===null?null:low,uncertainTransitionMs:max===null?null:cross,quality:'unverified',displayOnly:true,trace,
+ ...(typeof watchTransfer==='boolean'?{transferComplete:watchTransfer}:{}),
  ...(finite(raw.workoutStartMs,1)&&finite(raw.workoutEndMs,raw.workoutStartMs+1)&&raw.workoutEndMs-raw.workoutStartMs<=MAX_DURATION?{workoutStartMs:raw.workoutStartMs,workoutEndMs:raw.workoutEndMs}:{}),
  ...(Array.isArray(raw.blockWindows)?{blockWindows:(Array.isArray(raw.blockWindows)?raw.blockWindows:[]).slice(0,100).filter(b=>nonempty(b?.blockId,200)&&nonempty(b?.label,200)&&finite(b.startMs,1)&&finite(b.endMs,b.startMs+1)&&b.endMs-b.startMs<=MAX_DURATION).map(({blockId,label,startMs,endMs})=>({blockId,label,startMs,endMs}))}:{} )};
 }
@@ -130,7 +133,8 @@ export async function readSensorDiary(storage=globalThis.window?.storage){return
 // workout metadata cannot turn the exact same observations into a conflict.
 function sameLinkedHeartRateReceipt(a,b){
  if(a.kind!=='workout-heart-rate'||b.kind!=='workout-heart-rate'||!a.workoutId||a.workoutId!==b.workoutId||a.sessionId!==b.sessionId)return false;
- const captureOnly=({workoutStartMs,workoutEndMs,blockWindows,...receipt})=>receipt;
+ const legacyWatch=a.sourceKind==='apple-watch'&&b.sourceKind==='apple-watch'&&(a.transferComplete===undefined||b.transferComplete===undefined);
+ const captureOnly=({workoutStartMs,workoutEndMs,blockWindows,...receipt})=>{if(legacyWatch){const {transferComplete,...rest}=receipt;return rest;}return receipt;};
  return JSON.stringify(captureOnly(a))===JSON.stringify(captureOnly(b));
 }
 async function saveRecord(normalized,storage){

@@ -1,14 +1,14 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {Btn,Note,C} from './ui.jsx';
-import {saveAutomaticWorkoutHR} from './native-workout-heart-rate.js';
+import {saveAutomaticWorkoutHR,saveReceivedWatchWorkout} from './native-workout-heart-rate.js';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
 const strapDefault=()=>registerPlugin('FighterHeartRate'),watchDefault=()=>registerPlugin('FighterWatch');
 const valid=c=>c?.active===false&&typeof c.workoutId==='string'&&c.workoutId&&typeof c.sessionId==='string'&&c.sessionId;
 function pendingItems(s,w){
  const a=s?.workoutProof,b=w?.capture,out=[];
  if(valid(a))out.push({sourceKind:'chest-strap',sessionId:a.sessionId,workoutId:a.workoutId,partial:a.reason==='phone-relaunched',empty:a.observedCount===0});
- if(valid(b)&&b.mode==='heart-rate')out.push({sourceKind:'apple-watch',sessionId:b.sessionId,workoutId:b.workoutId,partial:b.reason!==undefined&&b.reason!=='ended-by-athlete',empty:b.transferComplete===true&&!b.trace?.length&&!b.barSets?.length&&!b.motionTrials?.length});
+ if(valid(b)&&b.mode==='heart-rate')out.push({sourceKind:'apple-watch',sessionId:b.sessionId,workoutId:b.workoutId,partial:b.reason!==undefined&&b.reason!=='ended-by-athlete',empty:b.transferComplete===true&&!b.trace?.length&&!b.barSets?.length&&!b.motionTrials?.length,partialAvailable:b.transferComplete!==true&&!w.storageFault&&!(b.fitnessFinishRequested===true&&b.transferAcknowledged!==true)&&!!(b.trace?.length||b.barSets?.length||b.motionTrials?.length)});
  return out;
 }
 const sourceLabel=k=>k==='chest-strap'?'chest strap':'Apple Watch';
@@ -37,12 +37,14 @@ export function PendingWorkoutHRRecovery({storage=globalThis.window?.storage,str
  useEffect(()=>{live.current=true;refresh();const timer=setInterval(refresh,2500);
   return()=>{live.current=false;version.current++;clearInterval(timer);};
  },[sb,wb]);
- const resolve=async item=>{
+ const resolve=async (item,partial=false)=>{
   if(operation.current||sensorProfileReplacementPending())return;
+  if(partial&&!globalThis.confirm('The Watch has not confirmed every packet. Save only the readings received so far and close this capture? Missing readings will remain missing.'))return;
   if(item.empty&&!globalThis.confirm('Discard this empty workout capture? No heart-rate observations were recorded.'))return;
   operation.current=true;version.current++;setBusy(true);setError('');
   try{
-   await saveAutomaticWorkoutHR(item.workoutId,{storage,strapBridge:sb,watchBridge:wb,cleanupAbandonedScan:false,expectedCapture:{sourceKind:item.sourceKind,sessionId:item.sessionId}});
+   if(partial)await saveReceivedWatchWorkout(item.workoutId,{storage,strapBridge:sb,watchBridge:wb,sessionId:item.sessionId,confirmed:true});
+   else await saveAutomaticWorkoutHR(item.workoutId,{storage,strapBridge:sb,watchBridge:wb,cleanupAbandonedScan:false,expectedCapture:{sourceKind:item.sourceKind,sessionId:item.sessionId}});
    const state=await (item.sourceKind==='chest-strap'?sb:wb).status(),c=item.sourceKind==='chest-strap'?state.workoutProof:state.capture;
    if(c?.sessionId===item.sessionId&&live.current)setError('The previous workout capture is still pending. Keep the devices available and try again.');
   }catch(e){if(live.current)setError(e?.message||'Could not resolve the previous workout capture.');}
@@ -67,6 +69,7 @@ export function PendingWorkoutHRRecovery({storage=globalThis.window?.storage,str
   {!conflict&&items.map(item=><div key={item.sourceKind+'-'+item.sessionId}>
    <Note>{item.partial?'Partial ':''}{sourceLabel(item.sourceKind)} workout {item.partial?'recovered.': 'pending.'} {item.empty?'No observations received.':'Save the received observations privately.'}</Note>
    <Btn small s={{width:'100%'}} dis={busy} on={()=>resolve(item)}>{actionLabel(item.sourceKind,item.empty)}</Btn>
+   {item.partialAvailable?<Btn small s={{width:'100%',marginTop:6}} dis={busy} on={()=>resolve(item,true)}>SAVE RECEIVED WATCH READINGS…</Btn>:null}
   </div>)}
   {error?<p role="alert" style={{fontSize:15,color:C.warn,margin:0}}>{error}</p>:null}
  </section>;

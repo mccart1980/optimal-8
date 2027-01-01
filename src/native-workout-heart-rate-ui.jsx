@@ -59,7 +59,7 @@ export function WorkoutHeartRateSummary({workoutId,startMs,endMs,blockId=null,mo
   const bounds=workoutHeartRateWindow(r,startMs,endMs);if(!bounds)return null;const a=bounds.startMs,b=bounds.endMs;
   const blockRows=(r.blockWindows||[]).filter(w=>!blockId||w.blockId===blockId);
   const m=metricsForWindow(r,a,b);
-  return <div key={r.sessionId}><strong>{source}</strong>{!blockId&&<><Readout metrics={m} what="workout"/>{r.reason==='phone-relaunched'?<small style={{display:'block',fontSize:FS.cap,color:C.ash,marginTop:4}}>Partial recording recovered after app closure. Missing time was not reconstructed.</small>:null}
+  return <div key={r.sessionId}><strong>{source}</strong>{!blockId&&<><Readout metrics={m} what="workout"/>{r.sourceKind==='apple-watch'&&r.transferComplete===false?<small style={{display:'block',fontSize:FS.cap,color:C.ash,marginTop:4}}>Partial Watch transfer. Only received observations are shown.</small>:null}{r.reason==='phone-relaunched'?<small style={{display:'block',fontSize:FS.cap,color:C.ash,marginTop:4}}>Partial recording recovered after app closure. Missing time was not reconstructed.</small>:null}
   {bounds.wholeWorkout?null:<small style={{display:'block',fontSize:FS.cap,color:C.ash,marginTop:4}}>This covers the recording only. The workout may have been longer.</small>}
   <HeartRateChart paths={hrTracePaths(r,a,b)} mean={m.mean} minutes={(b-a)/60000}/><HeartRateFoot/></>}
   {blockRows.map((w,i)=><div key={i} style={{marginTop:8}}><strong>{w.label} · whole timer, rests included</strong><Readout metrics={metricsForWindow(r,w.startMs,w.endMs)} what="timer"/></div>)}{blockId&&!blockRows.length?<p>No heart rate for this block. Its timer didn’t run to the end with a signal.</p>:null}</div>;

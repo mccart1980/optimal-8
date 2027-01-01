@@ -131,8 +131,11 @@ export async function saveLinkedBarSpeed(workoutId,{storage=globalThis.window?.s
  if(!c.barSets?.length&&!c.motionTrials?.length){await watchBridge.discardSession({sessionId:c.sessionId});return;}
  await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending});
 }
-async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor,cleanupAbandonedScan=true,expectedCapture=null}={}){
+const RECEIVED_WATCH_APPROVAL=Symbol('explicit received-only Watch save');
+async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor,cleanupAbandonedScan=true,expectedCapture=null,partialApproval=null}={}){
  if(!storage||!workoutId)return;
+ const explicitPartial=partialApproval===RECEIVED_WATCH_APPROVAL&&expectedCapture?.sourceKind==='apple-watch';
+ if(partialApproval!==null&&!explicitPartial)throw Error('Received-only save requires the exact stopped Watch capture.');
  if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
  const p=await readAutoWorkoutHR(storage);
  // The preference only decides whether to START future capture. An actual
@@ -180,16 +183,18 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
   if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
   await saveWorkoutReading({...raw,...meta},storage);await strapBridge.acknowledgeWorkout({sessionId:raw.sessionId});
  } else{
-  const c=await settledHeartRateWatchCapture(watchBridge,workoutId,pause);
+  const c=explicitPartial?watchCapture:await settledHeartRateWatchCapture(watchBridge,workoutId,pause);
   if(!c)return;
   if(c.sessionId!==watchCapture.sessionId||c.profileGeneration!==diary.generation)throw Error('Watch capture changed. No reading was cleared.');
   if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
+  if(explicitPartial&&c.fitnessFinishRequested===true&&c.transferAcknowledged!==true)throw Error('Wait for the Watch to acknowledge the pending Fitness finish.');
   // Only a proven terminal, complete zero-packet capture may be cleared automatically.
   if(!c.trace?.length&&!c.motionTrials?.length&&!c.barSets?.length){
+   if(explicitPartial)throw Error('No received observations to save.');
    if(existing.length)throw Error('A nonempty heart-rate capture is already saved. The pending capture changed.');
    await watchBridge.discardSession({sessionId:c.sessionId,requireTransferComplete:true});return;
   }
-  await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending,workoutMetadata:meta,requireTransferComplete:true});
+  await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending,workoutMetadata:meta,requireTransferComplete:!explicitPartial||c.transferComplete===true});
  }
 }
 
@@ -209,6 +214,12 @@ export async function saveAutomaticWorkoutHR(workoutId,options={}){
  saving.set(workoutId,op);try{return await op;}finally{saving.delete(workoutId);}
 }
 
+// Explicit athlete choice only: save received observations, with transfer
+// completeness retained in the diary. The automatic path remains strict.
+export async function saveReceivedWatchWorkout(workoutId,{confirmed=false,sessionId,...options}={}){
+ if(confirmed!==true||typeof sessionId!=='string'||!sessionId)throw Error('Confirm the exact received-only Watch save first.');
+ return saveAutomaticWorkoutHR(workoutId,{...options,cleanupAbandonedScan:false,expectedCapture:{sourceKind:'apple-watch',sessionId},partialApproval:RECEIVED_WATCH_APPROVAL});
+}
 // Read-only actual linked owner. Preferences govern future starts only.
 // A missing/failed opposite sensor state is not proof that no conflict exists.
 export async function observeLinkedWorkoutHR(workoutId,{strapBridge=strap(),watchBridge=watch()}={}){

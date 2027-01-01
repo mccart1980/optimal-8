@@ -17,4 +17,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx vitest run src/native-watch-partial-transfer.test.jsx src/pending-workout-hr-recovery.test.jsx src/native-workout-hr-save-ownership.test.jsx
+      - run: npx vitest run src/native-watch-partial-transfer.test.jsx src/pending-workout-hr-recovery.test.jsx src/native-workout-hr-save-ownership.test.jsx src/native-watch-ui.test.jsx src/performance-lab/sensor-diary.test.js src/performance-lab/workout-hr-history-integrity.test.jsx

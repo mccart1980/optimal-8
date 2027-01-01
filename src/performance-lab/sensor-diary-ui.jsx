@@ -16,6 +16,7 @@ function WorkoutDiaryNote({reading:r}){
  const m=metricsForWindow(r,bounds.startMs,bounds.endMs),high=observedHighTimeForWindow(r,bounds.startMs,bounds.endMs);
  return <><Note>{r.workoutId?'Linked workout':'Standalone reading'} · {r.interrupted||m.coverage<.8?'Partial / interrupted capture':'Completed capture'} · {Math.round(m.coverage*100)}% sampled</Note>
   {r.workoutId&&!bounds.wholeWorkout?<Note>Recording only; workout length unavailable.</Note>:null}
+  {r.sourceKind==='apple-watch'&&r.transferComplete!==true?<Note>{r.transferComplete===false?'Partial Watch transfer; only received observations.':'Older Watch recording: transfer completeness was not recorded.'}</Note>:null}
   <Note>Observed peak {round(m.peak)} bpm · sampled mean {round(m.mean)} bpm</Note>
   {high!=null?<Note>Observed time at or above 90%: {Math.round(high/1000)} seconds.</Note>:null}
  </>;
