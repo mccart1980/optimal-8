@@ -200,6 +200,6 @@ describe('Your workouts: the two lines at the top',()=>{
   const every=[...say(l1,mon1.date),...say(skipped,fri1.date),...say(later,mon2.date),...say(later,mon2.date,{adult:false}),...progressLines(skipped,fri1.date).map(x=>x.text),...progressLines(later,mon2.date).map(x=>x.text),...progressLines(base,mon2.date).map(x=>x.text)];
   expect(every.length).toBeGreaterThan(8);
   for(const x of every)expect(x).not.toMatch(NEVER);
-  expect(say(skipped,fri1.date)[0]).toBe('Gym day 2 of 3 this week.');
+  expect(say(skipped,fri1.date)[0]).toBe('Trained on 2 of 3 planned gym days this week.');
  });
 });
