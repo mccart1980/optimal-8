@@ -1,0 +1,38 @@
+name: Independent synthetic bar-speed stress (research only)
+on:
+  push:
+    branches: [fighter-bar-speed-synthetic-stress]
+permissions:
+  contents: read
+jobs:
+  exact-replay:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Generate independently labelled synthetic motion, replay exact Swift
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          PY=native-proof/bar-speed
+          python3 "$PY/score_replay.py" --self-test
+          python3 "$PY/synthetic_stress.py" "$RUNNER_TEMP/bar-speed-stress"
+          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift "$PY/main.swift" -o "$RUNNER_TEMP/bar-proof"
+          "$RUNNER_TEMP/bar-proof" "$PY/sets.json"
+          "$RUNNER_TEMP/bar-proof" --replay "$RUNNER_TEMP/bar-speed-stress/samples.jsonl" > "$RUNNER_TEMP/bar-speed-stress/predictions.jsonl"
+          python3 "$PY/synthetic_report.py" "$RUNNER_TEMP/bar-speed-stress" > "$RUNNER_TEMP/bar-speed-stress/summary.log"
+          python3 - <<'PY'
+          import os,json
+          with open(os.path.join(os.environ["RUNNER_TEMP"],"bar-speed-stress","summary.json")) as f:
+              r=json.load(f)
+          for tol,channels in r["results"].items():
+              for name,result in channels.items():
+                  print(tol,name,json.dumps(result["overall"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-stress-summary
+          path: ${{ runner.temp }}/bar-speed-stress/summary.json
+          retention-days: 7

@@ -37,11 +37,13 @@ def score_case(label, prediction, tolerance, channel):
     if prediction["lift"]!=label["lift"]:
         raise ValueError("Lift mismatch")
     raw = prediction[channel]
-    times = checked_times([r["filtered"]["endS"] if channel=="experimental" else r["endS"] for r in raw])
+    times = checked_times([r["filtered"]["endS"] if channel in ("experimental","continuousReplay") else r["endS"] for r in raw])
     result["predictedReps"]=len(times)
     # Keep failed capture and unalignable timestamps in the denominator.
-    # For this release proof both channels withhold after a detector loss.
-    if prediction.get("experimentalWithheld",True) or not prediction.get("timingScorable",False):
+    # Legacy and experimental use anchor-loss gating. Continuous replay uses
+    # source completeness, not the legacy detector anchor.
+    withheld_key = "continuousReplayWithheld" if channel == "continuousReplay" else "experimentalWithheld"
+    if prediction.get(withheld_key,True) or not prediction.get("timingScorable",False):
         result["withheld"]=True
         result["unscoredPredictedReps"]=len(times)
         return result
@@ -75,7 +77,12 @@ def self_test():
     assert score_case(label,None,.15,"experimental")["withheld"]
     controls={"caseId":"negative","lift":"bench","repEndS":[]}
     assert score_case(controls, pred([1,2]),.15,"experimental")["false"]==2
-    print("Independent scorer: identity, equal-count ghost, gap and negative controls passed.")
+    continuous = pred([1,2,3], experimentalWithheld=True, continuousReplayWithheld=False, continuousReplay=[{"filtered":{"endS":t}} for t in [1,2,3]])
+    assert score_case(label, continuous,.15,"continuousReplay")["firstTwoCorrect"]
+    assert score_case(label, continuous,.15,"experimental")["withheld"]
+    continuous["continuousReplayWithheld"]=True
+    assert score_case(label, continuous,.15,"continuousReplay")["withheld"]
+    print("Independent scorer: identity, equal-count ghost, gap, anchor-only loss and negative controls passed.")
 
 def main():
     p=argparse.ArgumentParser()
@@ -83,7 +90,7 @@ def main():
     p.add_argument("--labels")
     p.add_argument("--predictions")
     p.add_argument("--tolerance-s",type=float)
-    p.add_argument("--channel",choices=["legacy","experimental"],default="experimental")
+    p.add_argument("--channel",choices=["legacy","experimental","continuousReplay"],default="experimental")
     args=p.parse_args()
     if args.self_test: self_test(); return
     if not args.labels or not args.predictions or args.tolerance_s is None or not math.isfinite(args.tolerance_s) or not 0<args.tolerance_s<=1:
