@@ -62,13 +62,20 @@ describe('a plain repeat after rest',()=>{
    time:train(first,b.date,{kg:()=>60,stop:{at:b.blocks[b.blocks.length-1].id,why:'time'}}),
    failed:train(first,b.date,{kg:()=>60,reps:x=>x.id===id?x.reps[0]-1:x.reps[1]}),noReserve:train(first,b.date,{kg:()=>60,spare:-1})};
   expect(firstOther).toBeTruthy();
-  for(const [name,l] of Object.entries(cases)){const {advice,number}=ask(l,c.date,id);expect(number,name).toBeNull();expect(advice.suggestion,name).toBeNull();expect(advice.guide,name).toBeUndefined();}
+  // Never the plain repeat, and never a number. (1 January 2027, 22:10) After a valid amber day, or a session cut short
+  // after the lift was finished, with other sessions missed as well, the clean weight is now shown as a limit (the
+  // limit's fourth part). After pain, illness, a red day or a failed set: still nothing at all.
+  const seen={};
+  for(const [name,l] of Object.entries(cases)){const {advice,number}=ask(l,c.date,id);expect(number,name).toBeNull();expect(advice.suggestion,name).toBeNull();expect(advice.guide?.kind,name).not.toBe('return-repeat');seen[name]=advice.guide?.kind??null;
+   if(advice.guide)expect(advice.guide,name).toMatchObject({kind:'limit-after-eased-and-rest',kg:60,benchmarkKg:60});}
+  expect(seen).toEqual({amber:'limit-after-eased-and-rest',red:null,pain:null,illness:null,time:seen.time,failed:null,noReserve:null});
+  expect([null,'limit-after-eased-and-rest']).toContain(seen.time);
   /* Round 4. The amber day here was the lift's OTHER prescription, so the app says nothing (the loop above). The strict
      form the app does give, the broader measure-only form, and the attempts to break both, are in
      adaptive-cycle10-amber-return.test.js.
      Round 5. In this history only two days were trained: every other scheduled session in between was missed. So even
-     a measuring script that asks for the broader form gets nothing. */
-  for(const name of ['amber','red','pain','illness','time','failed','noReserve'])expect(ask(cases[name],c.date,id,{measureAmberReturn:'any'}).advice.guide,name).toBeUndefined();
+     a measuring script that asks for the broader form never gets that return: it gets what the app gives, no more. */
+  for(const name of ['amber','red','pain','illness','time','failed','noReserve']){const g=ask(cases[name],c.date,id,{measureAmberReturn:'any'}).advice.guide;expect(g?.kind,name).not.toBe('return-repeat-amber');expect(g?.measureOnly,name).toBeUndefined();expect(g?.kind??null,name).toBe(seen[name]);}
  });
  it('a second missed normal-week session ends it',()=>{
   let l=fresh();const id=twoDose(l),ds=withLift(l,id).filter(s=>s.phase!=='recovery'),a=ds[0],later=ds.slice(1).filter(s=>sig(s.blocks.find(x=>x.id===id))===sig(a.blocks.find(x=>x.id===id)));

@@ -99,14 +99,16 @@ const tally=(o,k,n=1)=>{o[k]=(o[k]||0)+n;};
               `strict`: every faulty recipe that is strict refuses it, and the recipes where it is now DUE say so.
               Wherever it is given it must be the clean session's own weight (never more), and never with a number.
               (14:51 go-ahead) It covers all three limits: after amber days, after rest, after a stopped session.
-   onlyLimit  where a limit is DUE, the only weight that may be named is one of the three limits
+              (22:10 instruction) And the fourth: eased work and rest together. The recipes for exactly that are no
+              longer strict; they are the group "eased work and rest (the fourth part)".
+   onlyLimit  where a limit is DUE, the only weight that may be named is one of the limits
    wants      what a control should be given (not a rule break when missing; counted) */
 function judge(recipe,rule,who,lift,answers,facts){
  const R=T.byRecipe[recipe]??={group:rule.group,built:0,asBuilt:{},broaderFormMeasureOnly:{},controlGivenWhatItShould:rule.wants?0:undefined,ruleBreaks:0};R.built++;T.historiesBuilt++;
- const G=T.byGroup[rule.group]??={built:0,builtAmberReturnGiven:0,broaderAmberReturnGiven:0,olderRuleNumberGiven:0,plainRepeatGiven:0,limitAfterEasedDaysGiven:0,limitAfterRestGiven:0,limitAfterAStoppedSessionGiven:0,recoveryCeilingGiven:0,noNumberGuideGiven:0,otherNumberGiven:0,nothingGiven:0,ruleBreaks:0};G.built++;
+ const G=T.byGroup[rule.group]??={built:0,builtAmberReturnGiven:0,broaderAmberReturnGiven:0,olderRuleNumberGiven:0,plainRepeatGiven:0,limitAfterEasedDaysGiven:0,limitAfterRestGiven:0,limitAfterAStoppedSessionGiven:0,limitAfterEasedWorkAndRestGiven:0,recoveryCeilingGiven:0,noNumberGuideGiven:0,otherNumberGiven:0,nothingGiven:0,ruleBreaks:0};G.built++;
  const {built,broader}=answers,b=say(built),w=say(broader);tally(R.asBuilt,b);tally(R.broaderFormMeasureOnly,w);
- const isAmber=built.guide?.kind==='return-repeat-amber',isBroader=broader.guide?.kind==='return-repeat-amber',LIMITS=['limit-after-amber','limit-after-rest','limit-after-stop'],isLimit=LIMITS.includes(built.guide?.kind)||LIMITS.includes(broader.guide?.kind);
- if(isAmber)G.builtAmberReturnGiven++;if(isBroader)G.broaderAmberReturnGiven++;if(built.guide?.kind==='limit-after-amber')G.limitAfterEasedDaysGiven++;if(built.guide?.kind==='limit-after-rest')G.limitAfterRestGiven++;if(built.guide?.kind==='limit-after-stop')G.limitAfterAStoppedSessionGiven++;
+ const isAmber=built.guide?.kind==='return-repeat-amber',isBroader=broader.guide?.kind==='return-repeat-amber',LIMITS=['limit-after-amber','limit-after-rest','limit-after-stop','limit-after-eased-and-rest'],isLimit=LIMITS.includes(built.guide?.kind)||LIMITS.includes(broader.guide?.kind);
+ if(isAmber)G.builtAmberReturnGiven++;if(isBroader)G.broaderAmberReturnGiven++;if(built.guide?.kind==='limit-after-amber')G.limitAfterEasedDaysGiven++;if(built.guide?.kind==='limit-after-rest')G.limitAfterRestGiven++;if(built.guide?.kind==='limit-after-stop')G.limitAfterAStoppedSessionGiven++;if(built.guide?.kind==='limit-after-eased-and-rest')G.limitAfterEasedWorkAndRestGiven++;
  if(built.suggestion?.kind==='repeat-interruption')G.olderRuleNumberGiven++;else if(built.suggestion)G.otherNumberGiven++;
  else if(built.guide?.kind==='return-repeat')G.plainRepeatGiven++;else if(built.guide?.kind==='recovery-load')G.recoveryCeilingGiven++;else if(built.guide?.kind==='calibrate')G.noNumberGuideGiven++;else if(!built.guide)G.nothingGiven++;
  const breaks=[];
@@ -187,6 +189,12 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
  const strict={noAmber:true,noBroader:true,noOlder:true,noLimit:true};
  // where the top weight after eased days is DUE (1 January 2027): still no amber return and no older-rule number
  const limitDue={noAmber:true,noBroader:true,noOlder:true,wants:['guide: limit-after-amber']};
+ // (owner's instruction, 1 January 2027, 22:10) THE LIMIT'S FOURTH PART: valid eased or stopped work on the lift AND
+ // rest in between. Until then these recipes were `strict` (nothing at all). Still never a target: no amber return,
+ // no broader return, no older number, nothing handed back over the cap. The only weight that may be named is a
+ // limit, and it must be the clean session's own. Nothing at all is still right where nothing has been logged for
+ // seven days (the daily check's starting-back question comes first), so that is counted, not failed.
+ const bothDue={noAmber:true,noBroader:true,noOlder:true,noWeightOverCap:true,onlyLimit:true,limitIsCleanKg:true,wants:['guide: limit-after-eased-and-rest']};
 
  // CONTROLS
  if(amberHasLift)run('control: one amber day done in full, nothing else wrong',{group:'controls',wants:['guide: return-repeat-amber','number: repeat-interruption']},{[b.date]:amber});
@@ -231,11 +239,11 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
   run('one other session missed, and another a set a rep short',{group:'another day faulty',...strict},u&&u2&&anotherIn(u2.blocks,aLift)?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:short(anotherIn(u2.blocks,aLift),'reps')}:null);
   run('control (limit): the amber day, one other session missed, and another an amber day done in full',{group:'controls',...limitDue},u&&u2?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:amber}:null);
   {const u3=unrelated.find(s=>s!==u&&s!==u2)||null;
-   run('two other sessions missed, and another an amber day done in full',{group:'another day faulty',...strict},u&&u2&&u3?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:{skip:true},[u3.date]:amber}:null);}
+   run('two other sessions missed, and another an amber day done in full',{group:'eased work and rest (the fourth part)',...bothDue},u&&u2&&u3?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:{skip:true},[u3.date]:amber}:null);}
   run('one other session missed, and another cut short for time',{group:'another day faulty',...strict},u&&u2&&u2.blocks.length>1?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:{stopBefore:{index:u2.blocks.length-1,why:'time'}}}:null);
   run('one other session missed, and another left open',{group:'another day faulty',...strict},u&&u2&&u2.blocks.length>1?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:{openBefore:u2.blocks.length-1}}:null);
   run('one other session missed, and the amber day a rep short on another lift',{group:'another day faulty',...strict},u&&AM&&anotherIn(AM,aLift)?{[b.date]:{...amber,...short(anotherIn(AM,aLift),'reps')},[u.date]:{skip:true}}:null);
-  run('two other sessions missed',{group:'another day faulty',...strict},u&&u2?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:{skip:true}}:null);
+  run('two other sessions missed',{group:'eased work and rest (the fourth part)',...bothDue},u&&u2?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:{skip:true}}:null);
   // the session of the lift's other prescription, with another lift in it short
   const ob=o?.blocks||[],z1=anotherIn(ob,aLift);
   run('the other-prescription session: another lift a rep short',{group:'another day faulty',...strict},o&&z1?{[b.date]:amber,[o.date]:short(z1,'reps')}:null);
@@ -274,9 +282,9 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
    run('two amber days on the lift: one cut short for time',{group:'amber day faulty',...strict},last>0?two({stopBefore:{index:last,why:'time'}}):null);
    run('two amber days on the lift: one left open',{group:'amber day faulty',...strict},last>0?two({openBefore:last}):null);
    run('two amber days on the lift: one a red day instead',{group:'health',...strict,noWeight:true},keeps?{[b.date]:amber,[o2.date]:{readiness:'R'}}:null);
-   run('two amber days on the lift, and two other sessions missed',{group:'another day faulty',...strict},keeps&&u&&u2?{...two({}),[u.date]:{skip:true},[u2.date]:{skip:true}}:null);
+   run('two amber days on the lift, and two other sessions missed',{group:'eased work and rest (the fourth part)',...bothDue},keeps&&u&&u2?{...two({}),[u.date]:{skip:true},[u2.date]:{skip:true}}:null);
    run('two amber days on the lift, and another session cut short for time',{group:'another day faulty',...strict,noWeightUnfinished:true},keeps&&u&&u.blocks.length>1?{...two({}),[u.date]:{stopBefore:{index:u.blocks.length-1,why:'time'}}}:null);
-   run('an amber day on the lift, and its other-prescription session missed',{group:'another day faulty',noAmber:true,noBroader:true,noLimit:true},o2?{[b.date]:amber,[o2.date]:{skip:true}}:null);
+   run('an amber day on the lift, and its other-prescription session missed',{group:'eased work and rest (the fourth part)',...bothDue},o2?{[b.date]:amber,[o2.date]:{skip:true}}:null);
    // the limit is the clean session's weight whatever was on the bar on the amber days (free: the amber days are heavier)
    run('control (limit): two amber days on the lift, both heavier than the clean session',{group:'controls',...limitDue,limitIsCleanKg:true},keeps?{[b.date]:{...amber,kg:x=>x.id===id?KG+10:KG},[o2.date]:{...amber,kg:x=>x.id===id?KG+10:KG}}:null);}
  }
@@ -308,8 +316,8 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
    // and where it must not be: the lift not finished before the stop; two other sessions missed; a session of the
    // lift missed; another session cut short, left open or a red day; the lift in the stopped session already ahead
    run('cut short ('+why+') BEFORE this lift was finished, and another session missed',{group:'cut short',...strict},at>=0&&u?{[b.date]:{stopBefore:{index:at,why}},[u.date]:{skip:true}}:null);
-   run('cut short ('+why+') after this lift, and two other sessions missed',{group:'cut short',...strict},ok&&u&&u2?{[b.date]:cut,[u.date]:{skip:true},[u2.date]:{skip:true}}:null);
-   run('cut short ('+why+') after this lift, and the lift\u2019s other session missed',{group:'cut short',...strict},ok&&o?{[b.date]:cut,[o.date]:{skip:true}}:null);
+   run('cut short ('+why+') after this lift, and two other sessions missed',{group:'eased work and rest (the fourth part)',...bothDue},ok&&u&&u2?{[b.date]:cut,[u.date]:{skip:true},[u2.date]:{skip:true}}:null);
+   run('cut short ('+why+') after this lift, and the lift\u2019s other session missed',{group:'eased work and rest (the fourth part)',...bothDue},ok&&o?{[b.date]:cut,[o.date]:{skip:true}}:null);
    run('cut short ('+why+') after this lift, one session missed, and another cut short for time',{group:'cut short',...strict,noWeightUnfinished:true},ok&&u&&u2&&u2.blocks.length>1?{[b.date]:cut,[u.date]:{skip:true},[u2.date]:{stopBefore:{index:u2.blocks.length-1,why:'time'}}}:null);
    run('cut short ('+why+') after this lift, one session missed, and another left open',{group:'cut short',...strict,noWeightUnfinished:true},ok&&u&&u2&&u2.blocks.length>1?{[b.date]:cut,[u.date]:{skip:true},[u2.date]:{openBefore:u2.blocks.length-1}}:null);
    run('cut short ('+why+') after this lift, and a red day on another session',{group:'health',...strict,noWeight:true},ok&&u?{[b.date]:cut,[u.date]:{readiness:'R'}}:null);
@@ -334,7 +342,7 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
   {const u3=unrelated.find(s=>s!==u&&s!==u2)||null,y=u3&&anotherIn(u3.blocks,aLift);
    run('over the cap, and another session a rep short',{group:'missed',...none,noOlder:true,noLimit:true,noWeightNotInFull:true},u&&u2&&y?{[b.date]:miss,[u.date]:miss,[u2.date]:miss,[u3.date]:short(y,'reps')}:null);
    run('over the cap, and a red day on another session',{group:'health',...strict,noWeight:true},u&&u2&&u3?{[b.date]:miss,[u.date]:miss,[u2.date]:miss,[u3.date]:{readiness:'R'}}:null);
-   run('over the cap, and the lift\u2019s other session an amber day (eased work on the lift as well)',{group:'missed',...none,noOlder:true,noLimit:true},u&&u2&&o?{[b.date]:miss,[u.date]:miss,[u2.date]:miss,[o.date]:amber}:null);}
+   run('over the cap, and the lift\u2019s other session an amber day (eased work on the lift as well)',{group:'eased work and rest (the fourth part)',...none,...bothDue},u&&u2&&o?{[b.date]:miss,[u.date]:miss,[u2.date]:miss,[o.date]:amber}:null);}
   // nothing at all logged in the seven days before today: the app's own starting-back question comes first. No LIMIT
   // is shown. (The older rule's number and the plain repeat after one missed session are not changed by this.)
   {const last7=window.filter(s=>s.date>a.date&&daysBetween(s.date,c.date)<=7);

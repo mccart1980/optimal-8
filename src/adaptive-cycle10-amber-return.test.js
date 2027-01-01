@@ -47,6 +47,15 @@ const limited=(l,name,days=1)=>{const {advice,number}=ask(l);expect(number,name)
 const REST='limit-after-rest',STOP='limit-after-stop';
 const limitedRest=(l,name,missedSessionsOfTheLift,missedVisits)=>{const {advice,number}=ask(l);expect(number,name).toBeNull();expect(advice.suggestion,name).toBeNull();expect(advice.guide,name).toEqual({kind:REST,kg:60,targetReps:target.reps[1],benchmarkDate:a.date,benchmarkKg:60,missedSessionsOfTheLift,missedVisits});};
 const limitedStop=(l,name,stops=1,ambers=0)=>{const {advice,number}=ask(l);expect(number,name).toBeNull();expect(advice.suggestion,name).toBeNull();expect(advice.guide,name).toEqual({kind:STOP,kg:60,targetReps:target.reps[1],benchmarkDate:a.date,benchmarkKg:60,acrossStoppedSessions:stops,acrossAmberDays:ambers});};
+/* (owner's instruction, 1 January 2027, 22:10) THE LIMIT'S FOURTH PART: EASED WORK AND REST TOGETHER. Valid eased or
+   stopped work on the lift AND rest in between (a session of the lift left unlogged, the plan's lighter week, or more
+   other sessions left unlogged than decision B's one). Each alone earned a limit; together they earned nothing. Now
+   the same clean weight is shown as the most to lift. Every place below that used to expect nothing for exactly this
+   reason now expects this, and says so. `silent` still expects nothing at all. */
+const BOTH='limit-after-eased-and-rest';
+const limitedBoth=(l,name,{ambers=1,stops=0,lift=0,visits=lift}={},opts={})=>{const {advice,number}=ask(l,opts);expect(number,name).toBeNull();expect(advice.suggestion,name).toBeNull();expect(advice.guide,name).toEqual({kind:BOTH,kg:60,targetReps:target.reps[1],benchmarkDate:a.date,benchmarkKg:60,acrossAmberDays:ambers,acrossStoppedSessions:stops,missedSessionsOfTheLift:lift,missedVisits:visits});};
+/* the same, for the later sections' own histories: the fourth part, the clean weight, and never a number */
+const fourth=({advice,number},name)=>{expect(number,name).toBeNull();expect(advice.suggestion,name).toBeNull();expect(advice.guide,name).toMatchObject({kind:BOTH,kg:60,benchmarkKg:60});expect(advice.guide.targetReps,name).toBeLessThanOrEqual(target.reps[1]+2);};
 const amberBlocks=()=>{const l=history();return Object.values(l.sessions).find(r=>r.date===b.date).dose.blocks;};
 const anotherLift=()=>amberBlocks().find(x=>x.id!==ID&&x.sets&&Array.isArray(x.reps)&&x.effort?.method==='rir');
 
@@ -140,14 +149,16 @@ describe('never after anything but that one amber day',()=>{
   expect(noLift).toBeTruthy();silent(history({[noLift.date]:{stop:{at:noLift.blocks[noLift.blocks.length-1].id,why:'pain'}}}),'pain on another day');silent(history({[noLift.date]:{readiness:'R'}}),'red on another day');
  });
  it('a missed session of the lift as well, or a second eased day',()=>{
-  silent(history({[otherDose[0].date]:{skip:true}}),'a missed session of the other prescription as well');
+  // (1 January 2027, 22:10) an amber day and a missed session of the lift: still not the strict return; now the limit's fourth part
+  limitedBoth(history({[otherDose[0].date]:{skip:true}}),'a missed session of the other prescription as well',{ambers:1,lift:1});
   // (1 January 2027) a second amber day on the lift, also done in full: still not the strict return, now the clean weight as a limit
   limited(history({[otherDose[0].date]:{readiness:'Y'}}),'a second amber day',2);
   // (1 January 2027, 14:51) the lift's other session cut short for time AFTER the lift was finished: still not the
   // strict return; the clean weight is now shown as a limit. Cut short BEFORE the lift was finished: nothing.
   limitedStop(history({[otherDose[0].date]:{stop:{at:otherDose[0].blocks[otherDose[0].blocks.length-1].id,why:'time'}}}),'another day cut short after the lift',1,1);
   silent(history({[otherDose[0].date]:{stop:{at:ID,why:'time'}}}),'another day cut short before the lift');
-  silent(history({[b.date]:{skip:true},[otherDose[0].date]:{readiness:'Y'}}),'the amber day was the other prescription and this one was missed');
+  // (1 January 2027, 22:10) never the strict return; now the limit's fourth part
+  limitedBoth(history({[b.date]:{skip:true},[otherDose[0].date]:{readiness:'Y'}}),'the amber day was the other prescription and this one was missed',{ambers:1,lift:1});
  });
  it('a clean session that was not clean: uneven weights, a rep short, no reserve, or under five kilos',()=>{
   silent(history({[a.date]:{set:(blk,i,row)=>blk.id===ID&&i===0?{...row,kg:57.5}:row}}),'uneven benchmark');
@@ -209,10 +220,10 @@ describe('1 January 2027: a top weight after eased days (the limit)',()=>{
   for(const s of unrelated)limited(two({[s.date]:{skip:true}}),'one other session missed: '+s.day,2);
   for(const s of unrelated)limited(two({[s.date]:{readiness:'Y'}}),'another session eased and done in full: '+s.day,2);
  });
- it('nothing at all: two other sessions missed, or a session of the lift missed',()=>{
-  for(let i=0;i<unrelated.length;i++)for(let j=i+1;j<unrelated.length;j++)silent(two({[unrelated[i].date]:{skip:true},[unrelated[j].date]:{skip:true}}),'two other sessions missed');
-  silent(history({[second.date]:{skip:true}}),'the other amber day missed instead');
-  silent(two({[b.date]:{skip:true}}),'today\u2019s own prescription missed and the other one on an amber day');
+ it('two other sessions missed, or a session of the lift missed: never the limit after eased days; since 1 January 2027, 22:10, the limit\u2019s fourth part',()=>{
+  for(let i=0;i<unrelated.length;i++)for(let j=i+1;j<unrelated.length;j++){const l=two({[unrelated[i].date]:{skip:true},[unrelated[j].date]:{skip:true}});expect(ask(l).advice.guide?.kind,'two other sessions missed').not.toBe(LIMIT);limitedBoth(l,'two other sessions missed',{ambers:2,lift:0,visits:2});}
+  limitedBoth(history({[second.date]:{skip:true}}),'the other amber day missed instead',{ambers:1,lift:1});
+  limitedBoth(two({[b.date]:{skip:true}}),'today\u2019s own prescription missed and the other one on an amber day',{ambers:1,lift:1});
  });
  it('nothing at all: an amber day on the lift that was not done in full, was cut short, or had a set of the lift short',()=>{
   const other=liftOn(two(),second.date).find(x=>x.id!==ID&&x.sets&&Array.isArray(x.reps)&&x.effort?.method==='rir');expect(other).toBeTruthy();
@@ -319,9 +330,9 @@ describe('1 January 2027, 14:51: the limit after rest (more missed than the same
   silent(overCap({[u.date]:{stop:{at:lastOf(u),why:'pain'}}}),'a pain stop');
   silent(overCap({[u.date]:{stop:{at:lastOf(u),why:'illness'}}}),'an illness stop');
   silent(overCap({[u.date]:{begin:{returningAfterBreak:true}}}),'a return after a break');
-  // an amber day on the lift as well as the misses: the mixed case is not built
-  silent(history({[o.date]:{skip:true}}),'an amber day on the lift and a missed session of the lift');
-  silent(history({[unrelated[0].date]:{skip:true},[unrelated[1].date]:{skip:true}}),'an amber day on the lift and two other visits missed');
+  // an amber day on the lift as well as the misses: never the limit after rest. (1 January 2027, 22:10) It is now the limit's fourth part.
+  limitedBoth(history({[o.date]:{skip:true}}),'an amber day on the lift and a missed session of the lift',{ambers:1,lift:1});
+  limitedBoth(history({[unrelated[0].date]:{skip:true},[unrelated[1].date]:{skip:true}}),'an amber day on the lift and two other visits missed',{ambers:1,lift:0,visits:2});
   const l=overCap(),rec=Object.values(l.sessions).find(r=>r.date===u.date);
   silent({...l,sessions:{...l.sessions,[rec.id]:{...rec,plan:{...rec.plan,version:rec.plan.version+1}}}},'a record from another version of the plan');
  });
@@ -373,8 +384,9 @@ describe('1 January 2027, 14:51: the limit after a session cut short for time or
  });
  it('nothing at all: two other sessions missed, a session of the lift missed, another session cut short, left open or not done in full',()=>{
   const [u0,u1]=unrelated,lift=u1.blocks.find(x=>x.sets&&Array.isArray(x.reps)&&x.effort?.method==='rir');
-  silent(cut('time',{[u0.date]:{skip:true},[u1.date]:{skip:true}}),'two other sessions missed');
-  silent(cut('time',{[o.date]:{skip:true}}),'a session of the lift missed');
+  // (1 January 2027, 22:10) rest as well as the stopped session: never the limit after a stop; now the limit's fourth part
+  limitedBoth(cut('time',{[u0.date]:{skip:true},[u1.date]:{skip:true}}),'two other sessions missed',{ambers:0,stops:1,lift:0,visits:2});
+  limitedBoth(cut('time',{[o.date]:{skip:true}}),'a session of the lift missed',{ambers:0,stops:1,lift:1});
   silent(cut('time',{[u0.date]:{skip:true},[u1.date]:{stop:{at:lastOf(u1),why:'time'}}}),'another session cut short');
   if(lift)silent(cut('time',{[u0.date]:{skip:true},[u1.date]:{set:(blk,i,row)=>blk.id===lift.id&&i===0?{...row,reps:blk.reps[0]-1}:row}}),'another session with a lift a rep short');
   silent(cut('time',{[u0.date]:{skip:true},[u1.date]:{readiness:'R'}}),'a red day');
@@ -421,9 +433,10 @@ describe('round 5: every day in between is read, not only the days with this lif
  });
  it('owner\u2019s decision B: ONE other session missed in between counts as rest and the weight still comes back; two do not',()=>{
   for(const s of unrelated)expect(ask(history({[s.date]:{skip:true}})).advice.guide,'one missed: '+s.kind+' on '+s.day).toEqual({kind:'return-repeat-amber',kg:60,targetReps:expect.any(Number),benchmarkDate:a.date,benchmarkKg:60,gaps:1});
-  // two other sessions missed: nothing
+  // two other sessions missed: the weight does NOT come back as a target (decision B's count stands).
+  // (1 January 2027, 22:10) It is now shown as a limit: the limit's fourth part.
   expect(unrelated.length).toBeGreaterThan(1);
-  for(let i=0;i<unrelated.length;i++)for(let j=i+1;j<unrelated.length;j++)silent(history({[unrelated[i].date]:{skip:true},[unrelated[j].date]:{skip:true}}),'two missed: '+unrelated[i].day+' and '+unrelated[j].day);
+  for(let i=0;i<unrelated.length;i++)for(let j=i+1;j<unrelated.length;j++){const l=history({[unrelated[i].date]:{skip:true},[unrelated[j].date]:{skip:true}}),name='two missed: '+unrelated[i].day+' and '+unrelated[j].day;expect(ask(l).advice.guide?.kind,name).not.toBe('return-repeat-amber');limitedBoth(l,name,{ambers:1,lift:0,visits:2});}
   // one missed and something else wrong on another day: nothing
   const [m,n]=unrelated;
   // (1 January 2027) one missed, and another session eased but done in full: not the strict return; the clean weight as a limit
@@ -506,9 +519,10 @@ describe('round 5: the broader form (measure only), attacked the same way',()=>{
  });
  it('missed: a session of the lift left unlogged, or two other sessions; ONE other missed session is rest here as in the app (owner\u2019s decision B)',()=>{
   const withLift=mid.filter(s=>s.blocks.some(x=>x.id===ID)),without=mid.filter(s=>!s.blocks.some(x=>x.id===ID));
-  for(const s of withLift)none(hist({[s.date]:{skip:true}}),'missed a session of the lift: '+s.kind);
+  // never the broader return. (1 January 2027, 22:10) An amber day and rest together are now the limit's fourth part.
+  for(const s of withLift){const x=askB(hist({[s.date]:{skip:true}}));expect(x.advice.guide?.kind,'missed a session of the lift: '+s.kind).not.toBe('return-repeat-amber');fourth(x,'missed a session of the lift: '+s.kind);}
   for(const s of without)expect(askB(hist({[s.date]:{skip:true}})).advice.guide,'one other session missed: '+s.kind).toMatchObject({kind:'return-repeat-amber',kg:60,measureOnly:true});
-  for(let i=0;i<without.length;i++)for(let j=i+1;j<without.length;j++)none(hist({[without[i].date]:{skip:true},[without[j].date]:{skip:true}}),'two other sessions missed');
+  for(let i=0;i<without.length;i++)for(let j=i+1;j<without.length;j++){const x=askB(hist({[without[i].date]:{skip:true},[without[j].date]:{skip:true}}));expect(x.advice.guide?.kind,'two other sessions missed').not.toBe('return-repeat-amber');fourth(x,'two other sessions missed');}
   // and the app still never gives the broader form (owner's decision C: not yet)
   for(const s of without)expect(askB(hist({[s.date]:{skip:true}}),{}).advice.guide,'the app, one other session missed').toEqual({kind:LIMIT,kg:60,targetReps:expect.any(Number),benchmarkDate:a.date,benchmarkKg:60,acrossAmberDays:1});
  });
@@ -843,8 +857,15 @@ describe('round 6: the older rule after an amber day or a session cut short read
      none3(hist3({[s.date]:{set:(blk,i,row)=>blk.id===lift.id?{...row,rir:blk.effort.min-1}:row}},how()),'another lift short of reserve ('+s.day+')');}
    }
    expect(others.some(liftOf)).toBe(true);
-   // two other sessions missed: nothing, after an amber day as after anything else
-   for(let i=0;i<others.length;i++)for(let j=i+1;j<others.length;j++)none3(hist3({[others[i].date]:{skip:true},[others[j].date]:{skip:true}},how()),'two other sessions missed');
+   // two other sessions missed: no NUMBER, after an amber day as after anything else. (1 January 2027, 22:10) The
+   // clean weight is now shown as a limit: the limit's fourth part.
+   // Where those two misses leave nothing at all logged in the seven days before today, nothing is shown, as for every limit.
+   let shown=0,held=0;
+   for(let i=0;i<others.length;i++)for(let j=i+1;j<others.length;j++){const l=hist3({[others[i].date]:{skip:true},[others[j].date]:{skip:true}},how()),x=ask3(l),name='two other sessions missed: '+others[i].day+' and '+others[j].day;
+    expect(x.number,name).toBeNull();expect(x.advice.suggestion,name).toBeNull();
+    const last=Object.values(l.sessions).filter(r=>r.date<c3.date&&(Object.values(r.sets||{}).some(t=>t.completed)||Object.values(r.blocks||{}).some(t=>t.completed||Object.values(t.intervals||{}).some(v=>v.completed)))).map(r=>r.date).sort().pop(),days=(Date.parse(c3.date+'T12:00:00Z')-Date.parse(last+'T12:00:00Z'))/86400000;
+    if(days>=7){held++;expect(x.advice.guide,name).toBeUndefined();}else{shown++;expect(x.advice.guide,name).toMatchObject({kind:BOTH,kg:60,benchmarkKg:60});}}
+   expect(shown).toBeGreaterThan(0);expect(held).toBeGreaterThan(0);
    // one missed and something else wrong on another day: nothing
    if(others.length>1){(interruption.readiness==='Y'?limited3:stopLimited3)(hist3({[others[0].date]:{skip:true},[others[1].date]:{readiness:'Y'}},how()),'one missed and another session on an amber day');
     none3(hist3({[others[0].date]:{skip:true},[others[1].date]:{stop:{at:lastOf(others[1]),why:'time'}}},how()),'one missed and another session cut short');}
@@ -970,5 +991,66 @@ describe('round 6: the saved dose must be the one the plan prescribes for that d
   expect(()=>validateAdaptiveLedger(put(l,dropped(amber,other.id)))).not.toThrow();
   expect(savedDoseIsThePrescribedOne(put(l,dropped(amber,other.id)),dropped(amber,other.id))).toBe(false);
   silent(put(l,dropped(amber,other.id)),'passes storage, refused by the app');
+ });
+});
+
+/* (owner's instruction, 1 January 2027, 22:10) THE LIMIT'S FOURTH PART, ATTACKED. Valid eased or stopped work on the
+   lift AND rest in between. The history: a clean and green, b an amber day done in full, the lift's other session in
+   between MISSED, everything else clean. Each alone earned a limit; together they earned nothing until now. */
+describe('1 January 2027, 22:10: the limit\u2019s fourth part (eased work and rest together)',()=>{
+ const unrelated=between.filter(s=>!s.blocks.some(x=>x.id===ID)),lastOf=s=>s.blocks[s.blocks.length-1].id,o=otherDose[0];
+ const mixed=(over={})=>history({[o.date]:{skip:true},...over});
+ it('the setup: without the missed session it is the strict same-weight return; with it, the clean weight as a limit',()=>{
+  expect(unrelated.length).toBeGreaterThan(1);
+  expect(ask(history()).advice.guide).toMatchObject({kind:'return-repeat-amber',kg:60});
+  limitedBoth(mixed(),'an amber day and a missed session of the lift',{ambers:1,lift:1});
+ });
+ it('it is the clean session\u2019s own weight: never more, never the amber day\u2019s weight, never a number',()=>{
+  for(const amberKg of [40,50,60,70]){const {advice,number}=ask(mixed({[b.date]:{readiness:'Y',kg:x=>x.id===ID?amberKg:60}}));
+   expect(number,'amber day at '+amberKg).toBeNull();expect(advice.suggestion,'amber day at '+amberKg).toBeNull();
+   expect(advice.guide,'amber day at '+amberKg).toMatchObject({kind:BOTH,kg:60,benchmarkKg:60,benchmarkDate:a.date});expect(advice.guide.targetReps).toBeLessThanOrEqual(target.reps[1]);}
+ });
+ it('only on a green day, and only for the planned dose',()=>{
+  const l=mixed(),blk=adaptiveDay(l,c.date).session.blocks.find(x=>x.id===ID);
+  for(const readiness of ['Y','R'])expect(adaptiveProgressionAdvice(l,ID,c.date,blk,{readiness}).guide).toBeUndefined();
+  expect(adaptiveProgressionAdvice(l,ID,c.date,{...blk,sets:1},{readiness:'G'}).guide).toBeUndefined();
+ });
+ it('nothing at all: pain, illness, a red day or a return after a break anywhere in between',()=>{
+  const u=unrelated[0];
+  silent(mixed({[u.date]:{readiness:'R'}}),'a red day');
+  silent(mixed({[u.date]:{stop:{at:lastOf(u),why:'pain'}}}),'a pain stop');
+  silent(mixed({[u.date]:{stop:{at:lastOf(u),why:'illness'}}}),'an illness stop');
+  silent(mixed({[u.date]:{begin:{returningAfterBreak:true}}}),'a return after a break');
+ });
+ it('nothing at all: another session cut short, or finished but not done in full, or a record that cannot be trusted',()=>{
+  const u=unrelated[0],lift=u.blocks.find(x=>x.sets&&Array.isArray(x.reps)&&x.effort?.method==='rir');
+  silent(mixed({[u.date]:{stop:{at:lastOf(u),why:'time'}}}),'another session cut short');
+  if(lift){silent(mixed({[u.date]:{set:(blk,i,row)=>blk.id===lift.id&&i===0?{...row,reps:blk.reps[0]-1}:row}}),'another lift a rep short');
+   silent(mixed({[u.date]:{set:(blk,i,row)=>blk.id===lift.id?{...row,rir:blk.effort.min-1}:row}}),'another lift short of reserve');}
+  expect(lift).toBeTruthy();
+  const l=mixed(),rec=Object.values(l.sessions).find(r=>r.date===u.date);
+  silent({...l,sessions:{...l.sessions,[rec.id]:{...rec,plan:{...rec.plan,version:rec.plan.version+1}}}},'a record from another version of the plan');
+ });
+ it('nothing at all where the eased work on the lift was not valid: a set of the lift short, another lift of the amber day short, or the amber day cut short',()=>{
+  const other=anotherLift();
+  silent(mixed({[b.date]:{readiness:'Y',set:(blk,i,row)=>blk.id===ID&&i===0?{...row,reps:blk.reps[0]-1}:row}}),'a set of the lift a rep short on the amber day');
+  silent(mixed({[b.date]:{readiness:'Y',set:(blk,i,row)=>blk.id===ID&&i===0?{...row,kg:55}:row}}),'the lift at two weights on the amber day');
+  if(other)silent(mixed({[b.date]:{readiness:'Y',set:(blk,i,row)=>blk.id===other.id&&i===0?{...row,reps:blk.reps[0]-1}:row}}),'another lift of the amber day a rep short');
+  silent(mixed({[b.date]:{readiness:'Y',stop:{at:ID,why:'time'}}}),'the amber day cut short before the lift');
+ });
+ it('nothing at all when nothing has been logged for seven days or more: the app\u2019s own starting-back question comes first',()=>{
+  const later=all.filter(s=>s.date>b.date&&s.date<c.date);
+  expect(later.length).toBeGreaterThan(0);
+  silent(history(Object.fromEntries(later.map(s=>[s.date,{skip:true}]))),'everything after the amber day missed');
+ });
+ it('nothing at all when a newer clean session of the lift\u2019s other prescription is already ahead',()=>{
+  const rest={[unrelated[0].date]:{skip:true},[unrelated[1].date]:{skip:true}};
+  limitedBoth(history(rest),'the same rest, not ahead',{ambers:1,lift:0,visits:2});
+  const {advice,number}=ask(history({...rest,[o.date]:{kg:x=>x.id===ID?70:60}}));
+  expect(number).toBeNull();expect(advice.suggestion).toBeNull();expect(advice.guide).toBeUndefined();
+ });
+ it('rest alone and eased work alone are unchanged: each still gives its own answer',()=>{
+  expect(ask(history({[unrelated[0].date]:{skip:true}})).advice.guide).toMatchObject({kind:'return-repeat-amber',kg:60});   // one other miss is rest (decision B)
+  limited(history({[o.date]:{readiness:'Y'}}),'two amber days and nothing missed',2);
  });
 });

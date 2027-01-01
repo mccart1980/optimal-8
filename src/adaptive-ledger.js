@@ -335,7 +335,16 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
 //                  normal-dose session CUT SHORT FOR TIME OR TIREDNESS AFTER THIS LIFT WAS FINISHED IN FULL (others,
 //                  if any, valid amber days). Held to the amber limit's standard on every other day, and not given
 //                  where the lift in a stopped session was already ahead of the clean session.
-//                  None of the three limits is shown when nothing at all has been logged for seven days or more:
+//   limit-after-eased-and-rest   (owner's instruction, 1 January 2027, 22:10: the limit's fourth part) the same limit
+//                  where BOTH lie between the clean session and today: eased or stopped work on the lift that is valid
+//                  by the two standards above (amber days done in full, sessions cut short after the lift was
+//                  finished), AND rest (a session of the lift left unlogged, the plan's lighter week, or more other
+//                  sessions left unlogged than decision B's one). Each alone already earns the limit; together they
+//                  earned nothing. Every other condition stands: nothing else cut short, left open or not done in
+//                  full, every record trusted, one plan, not when already ahead, and never across an eased day that
+//                  dropped the lift or was not done in full. The recovery week's ceiling is NOT changed: with an
+//                  amber day and a missed session of the lift it still gives no number (review of 865e6a8).
+//                  None of the four limits is shown when nothing at all has been logged for seven days or more:
 //                  the daily check's own "starting back after a break" question comes first.
 //   calibrate      the first time a loaded lift is done. No weight at all: today's reps and reserve, and a way to find it.
 // Never on an amber, red or held day. Never across pain, illness, a red or held day, or a return after a break. Never
@@ -567,6 +576,16 @@ function loadGuideCore(ledger,exerciseId,targetDate,targetBlock,{readiness='G',m
   // (heavier for today's lowest reps or more, or this weight for more reps): going back would be a step back.
   if(training&&stopCapDays>0&&eased===amberCapDays+stopCapDays&&gaps===eased&&missedNormal===0&&anyMissed<=AMBER_RETURN_MISSED_VISITS&&anyUnfinished===stopCapDays&&!anyNotInFull&&!planChanged&&!ahead&&!stopRows.some(isAhead))
    return {kind:'limit-after-stop',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,acrossStoppedSessions:stopCapDays,acrossAmberDays:amberCapDays};
+  // THE LIMIT AFTER EASED WORK AND REST TOGETHER (owner's instruction, 1 January 2027, 22:10: the limit's fourth part).
+  // Every eased exposure of the lift since the clean session is valid by the two standards just above (eased is
+  // more than zero here, and equals the valid amber days plus the valid stopped sessions, so no eased day dropped the
+  // lift or was left short). The two limits above were withheld for one reason only: REST lies in between as well.
+  // That is a session of the lift left unlogged or the plan's lighter week (gaps is then more than eased), or more
+  // other sessions left unlogged than decision B's one. Rest alone earns "limit-after-rest" and eased work alone
+  // earns the limits above; the weight is the same clean session's own, inside the same 14 days, and it is shown as
+  // the most to lift, never a target. Everything else is held to the same standard as the other three.
+  if(training&&eased===amberCapDays+stopCapDays&&(gaps>eased||missedNormal>0||anyMissed>AMBER_RETURN_MISSED_VISITS)&&anyUnfinished===stopCapDays&&!anyNotInFull&&!planChanged&&!ahead&&!stopRows.some(isAhead))
+   return {kind:'limit-after-eased-and-rest',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,acrossAmberDays:amberCapDays,acrossStoppedSessions:stopCapDays,missedSessionsOfTheLift:missedNormal,missedVisits:anyMissedNormal};
   return null;
  }
  return null;
