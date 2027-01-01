@@ -26,7 +26,11 @@
       #root { min-height: 100vh; }
       /* the first thing on the screen, until the app is up: (brief 96) the minotaur, the home-screen icon
          itself, with the phone's own rounded corners, on the page's own colour */
-      .o8-splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+      .o8-splash { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; padding: 24px; color: #F0F2F6; text-align: center; font: 600 16px/1.45 system-ui, sans-serif; }
+      .o8-splash p { margin: 0; max-width: 320px; }
+      .o8-splash-note { font-weight: 400; }
+      html[data-theme="light"] .o8-splash { color: #17212A; }
+      @media (prefers-color-scheme: light) { html[data-theme="auto"] .o8-splash { color: #17212A; } }
       .o8-splash img { display: block; width: 132px; height: 132px; border-radius: 29.5px; }
       /* Fighter is the default; other saved palette preferences remain valid. */
       html[data-colours="blue"], html[data-colours="blue"] body { background: #0B0F14; }
@@ -49,7 +53,7 @@
     </script>
   </head>
   <body>
-    <div id="root"><div class="o8-splash"><img src="%BASE_URL%icons/icon-512.png" width="132" height="132" alt="" /></div></div>
+    <div id="root"><div class="o8-splash" role="status" aria-live="polite"><img src="%BASE_URL%icons/icon-512.png" width="132" height="132" alt="" /><p>Opening your training records…</p></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
