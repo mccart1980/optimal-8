@@ -26,6 +26,8 @@ struct BlindReplayOutput: Codable {
     let continuousReplay: [FighterExperimentalCandidate]
     let phaseReplayWithheld: Bool
     let phaseReplay: [FighterExperimentalCandidate]
+    let cycleReplayWithheld: Bool
+    let cycleReplay: [FighterExperimentalCandidate]
 }
 // Research-only: retain the exact full-stream detector's segmentation and
 // refine phase boundaries around acceleration extrema. This is not called by
@@ -73,6 +75,84 @@ func researchPhaseReplay(_ counter: FighterRepCounter, _ candidates: [FighterExp
     }
     return result
 }
+
+// Research-only cycle comparator. Merge like-direction lobes only across a
+// short pause/minor reversal, and require a paired opposite travel. A true
+// descent must never be swallowed simply to improve the counted reps.
+func researchCycleReplay(_ counter:FighterRepCounter)->[FighterExperimentalCandidate] {
+    guard counter.continuousSourceComplete else{return []}
+    let a=counter.a,v=FighterFilteredMotion.velocity(a),r=counter.rot,g=counter.g
+    guard v.count==a.count, a.count>20 else{return []}
+    struct Lobe { var up:Bool;var start:Int;var end:Int;var travel:Double;var peak:Double;var firstEnd:Int;var lastStart:Int }
+    var runs=[Lobe](), i=0
+    while i<v.count {
+        let up=v[i]>=0;var j=i+1
+        while j<v.count,(v[j]>=0)==up {j+=1}
+        let seg=v[i..<j],travel=abs(seg.reduce(0,+))*0.01,peak=seg.map{abs($0)}.max() ?? 0
+        if travel>=0.018,peak>=0.07,j-i>=8,j-i<=800 {runs.append(.init(up:up,start:i,end:j,travel:travel,peak:peak,firstEnd:j,lastStart:i))}
+        i=j
+    }
+    var merged=[Lobe]()
+    for l in runs {
+        if let last=merged.last,last.up==l.up,l.start-last.end<=65 {
+            let reversal=abs(v[last.end..<l.start].reduce(0,+))*0.01
+            if reversal<=0.035 && reversal<=0.15*(last.travel+l.travel) {
+                merged[merged.count-1] = .init(up:l.up,start:last.start,end:l.end,travel:last.travel+l.travel,peak:max(last.peak,l.peak),firstEnd:last.firstEnd,lastStart:l.lastStart)
+                continue
+            }
+        }
+        if merged.count>=2,let opposite=merged.last,
+            merged[merged.count-2].up==l.up,opposite.up != l.up {
+            let first=merged[merged.count-2]
+            if l.start-first.end<=65,opposite.travel<=0.035,opposite.travel<=0.15*(first.travel+l.travel) {
+                merged.removeLast();merged.removeLast()
+                merged.append(.init(up:l.up,start:first.start,end:l.end,travel:first.travel+l.travel,peak:max(first.peak,l.peak),firstEnd:first.firstEnd,lastStart:l.lastStart))
+                continue
+            }
+        }
+        merged.append(l)
+    }
+    let weights=(-8...8).map{exp(-Double($0*$0)/8)},norm=weights.reduce(0,+)
+    var smooth=a.indices.map { idx in zip(-8...8,weights).reduce(0.0){sum,weight in sum+a[min(a.count-1,max(0,idx+weight.0))]*weight.1}/norm }
+    let rest=smooth.indices.compactMap{abs(v[$0])<0.05 ? smooth[$0]:nil}.sorted()
+    if !rest.isEmpty {let n=rest.count;let bias=(rest[(n-1)/2]+rest[n/2])/2;smooth=smooth.map{$0-bias}}
+    struct Cycle { let start:Int;let end:Int;let rep:FighterRep }
+    var cycles=[Cycle]()
+    let minimum=counter.lift == .bench ? 0.15:0.22
+    for (idx,up) in merged.enumerated() where up.up {
+        let di=counter.lift == .trapBar ? idx+1:idx-1
+        guard merged.indices.contains(di), !merged[di].up else{continue}
+        let down=merged[di], gap=counter.lift == .trapBar ? down.start-up.end:up.start-down.end
+        guard gap>=0,gap<=150,up.travel>=minimum*0.75,down.travel>=minimum*0.75,
+              (0.55...1.8).contains(up.travel/down.travel),up.end-up.start>=15,up.end-up.start<=500,
+              r[up.start..<up.end].reduce(0,+)/Double(up.end-up.start)<=1.6,
+              r[down.start..<down.end].reduce(0,+)/Double(down.end-down.start)<=1.6,g[up.start].angle(to:g[up.end-1])<=50 else{continue}
+        guard let firstPeak=(up.start..<up.firstEnd).max(by:{v[$0]<v[$1]}),
+              let lastPeak=(up.lastStart..<up.end).max(by:{v[$0]<v[$1]}),
+              firstPeak>up.start,lastPeak<up.end-1,
+              let p=(up.start..<firstPeak).max(by:{smooth[$0]<smooth[$1]}),
+              let n=(lastPeak..<up.end).min(by:{smooth[$0]<smooth[$1]}),
+              smooth[p]>0.06,smooth[n] < -0.06 else{continue}
+        let positive=max(0.12,0.20*smooth[p]),negative=max(0.12,-0.20*smooth[n])
+        guard let lo=(max(0,up.start-30)...p).last(where:{smooth[$0]<=positive}),
+              let hi=(n..<min(a.count,up.end+31)).first(where:{smooth[$0]>=(-negative)}),
+              hi-lo>=15,hi-lo<=500 else{continue}
+        var local=[0.0];for k in (lo+1)...hi {local.append(local.last!+(a[k-1]+a[k])*0.005)}
+        let drift=local.last!,den=Double(local.count-1);local=local.enumerated().map{$0.element-drift*Double($0.offset)/den}
+        let mean=local.reduce(0,+)/Double(local.count),peak=local.max() ?? 0,travel=mean*Double(local.count)*0.01
+        let reverse=abs(local.filter{$0 < 0}.reduce(0,+))*0.01
+        guard travel>=minimum,travel<=1.4,local.min()! >= -0.15,reverse<=0.04,(0.45...2.2).contains(travel/down.travel) else{continue}
+        let rep=FighterRep(meanMps:mean,peakMps:peak,travelM:travel,endS:Double(hi)*0.01)
+        if rep.valid {cycles.append(.init(start:min(up.start,down.start),end:max(up.end,down.end),rep:rep))}
+    }
+    var groups=[[Cycle]]()
+    for c in cycles {
+        if let last=groups.last?.last,(-20...350).contains(c.start-last.end),(0.5...2).contains(c.rep.travelM/last.rep.travelM),c.rep.endS>last.rep.endS {groups[groups.count-1].append(c)}
+        else {groups.append([c])}
+    }
+    return Array(groups.filter{$0.count>=2}.flatMap{$0.map{FighterExperimentalCandidate(filtered:$0.rep,refined:nil)}}.prefix(FighterBarSet.maxReps))
+}
+
 func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
     func invalid(_ reason: String) -> NSError {
         NSError(domain: "FighterBlindReplay", code: 1, userInfo: [NSLocalizedDescriptionKey: reason])
@@ -101,7 +181,7 @@ func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
     }
     let experimental = c.lost == 0 ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
     let continuous = c.continuousSourceComplete ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
-    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental, continuousReplayWithheld: !c.continuousSourceComplete, continuousReplay: continuous, phaseReplayWithheld: !c.continuousSourceComplete, phaseReplay: researchPhaseReplay(c,continuous))
+    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental, continuousReplayWithheld: !c.continuousSourceComplete, continuousReplay: continuous, phaseReplayWithheld: !c.continuousSourceComplete, phaseReplay: researchPhaseReplay(c,continuous),cycleReplayWithheld: !c.continuousSourceComplete,cycleReplay: researchCycleReplay(c))
 }
 if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--replay" {
     do {

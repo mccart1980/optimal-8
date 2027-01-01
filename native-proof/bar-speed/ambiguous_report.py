@@ -18,11 +18,12 @@ for case,label in labels.items():
     if label["expectedWithhold"]:
         assert predictions[case]["continuousReplayWithheld"] and not predictions[case]["continuousReplay"],case
         assert predictions[case]["phaseReplayWithheld"] and not predictions[case]["phaseReplay"],case
+        assert predictions[case]["cycleReplayWithheld"] and not predictions[case]["cycleReplay"],case
 out={"notice":"Synthetic ideal wrist displacement, not physical or clinical bar-speed validation.",
      "primaryToleranceS":0.25,"sensitivityToleranceS":0.5,"results":{}}
 for tolerance in (0.25,0.5):
     runs={}
-    for channel in ("legacy","experimental","continuousReplay","phaseReplay"):
+    for channel in ("legacy","experimental","continuousReplay","phaseReplay","cycleReplay"):
         annotated=[(label,score_case(label,predictions[case],tolerance,channel),predictions[case]) for case,label in labels.items()]
         def summarize(records):
             rows=[r for _,r,_ in records]
