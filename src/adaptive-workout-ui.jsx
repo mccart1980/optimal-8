@@ -15,7 +15,7 @@ import {WarmUpGuide,RampGuide} from './adaptive-preparation-ui.jsx';
 import {ShowMe} from './showme.jsx';
 import {markActualHRWorkoutStart,actualHRWorkoutStart} from "./native-workout-heart-rate.js";
 import {adaptiveClockStart,adaptiveClockBounds,validAdaptiveClockPair,stampAdaptiveClockStart,stampAdaptiveClockEnd} from "./adaptive-workout-clock.js";
-import {useAutoWorkoutHR,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
+import {useAutoWorkoutHR,useMonitoredWorkoutHR,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
 import {NativeWorkoutSensors,stopNativeSensorsForWorkout} from './native-sensor-runtime.jsx';
 import {ADAPTIVE_CATALOG,TEACHES,exerciseAvailable,LEGACY_BENCH_WARNING} from './adaptive-catalog.js';
 import {TeachMe} from './youth-pathway/teach-ui.jsx';
@@ -197,6 +197,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
  const closedBounds=adaptiveClockBounds(actual);
  // Resume may reuse an active native capture, not silently create a new one.
  useAutoWorkoutHR(session.id,real&&writable&&actual?.status==="started"&&freshStart);
+ const monitoredWorkoutHR=useMonitoredWorkoutHR(session.id,real&&!!actual&&!closed&&writable,!closed&&writable);
  const finishSensors=(completed=false,endMs=Date.now())=>{const valid=validAdaptiveClockPair(observedStart,endMs);if(real)stopNativeSensorsForWorkout(session.id,{completed,startMs:valid?observedStart:null,endMs:valid?endMs:null}).then(result=>{if(!result.stopped)setNotice("Workout record saved. A sensor capture could not stop; open Measurements to stop it manually.");}).catch(()=>setNotice("Workout record saved. Check the sensor capture in Measurements."));};
  useEffect(()=>{if(real&&!allowed){onCancelClock?.(session.id);if(actual?.status==="started")finishSensors();}},[real,allowed,session.id,actual?.status]);
  const startClock=b=>{if(writable&&onClock?.(b,session.id)===false)setNotice('An existing timer is open. Finish or close it before starting another.');};
@@ -255,7 +256,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
      {b.sets?<div style={{display:'grid',gap:SP.x2}}>{setsOf.map((x,i)=><SetEntry key={b.id+':'+i} block={b} index={i} actual={x} carry={lastKg} onSave={entry=>operate(l=>logAdaptiveSet(l,session.id,entry))} onUndo={entry=>operate(l=>undoAdaptiveSet(l,session.id,entry))} onRest={onRest?(seconds,moving)=>swap(seconds,moving?other:null):null} restDue={x?.completed===true&&(pair?restDueInPair(g,b,i):i<b.sets-1&&!setsOf[i+1]?.completed)} paired={!!pair} partner={other?exerciseTitle(other):null} pairedRest={pairedRestFor(g,b,i)} tempoAllowed={real&&writable&&!closed&&!saveBusy&&['G','Y'].includes(actual.readiness)&&['G','Y'].includes(athleteGate.level)&&(!pair||nextAction?.block.id===b.id&&nextAction.index===i)&&!Array.from({length:i},(_,j)=>actual.sets[b.id+':'+j]?.completed===true).includes(false)} readOnly={closed||!writable}/>)}</div>
       :b.intervals?<IntervalEntry key={b.id} block={b} actual={actual.blocks[b.id]} onSave={entry=>operate(l=>logAdaptiveInterval(l,session.id,entry))} onSaveAll={()=>operate(l=>Array.from({length:b.intervals.count},(_,i)=>i).reduce((acc,i)=>logAdaptiveInterval(acc,session.id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true}),l))} readOnly={closed||!writable}/>
       :<TimedEntry key={b.id} block={b} actual={actual.blocks[b.id]} onSave={entry=>operate(l=>logAdaptiveBlock(l,session.id,entry))} readOnly={closed||!writable}/>}
-     {real&&!closed&&writable&&!b.sets&&(b.intervals||b.kind==='aerobic'||b.kind==='conditioning')?<WorkoutHeartRateSummary workoutId={session.id} blockId={b.id}/>:null}
+     {real&&!closed&&writable&&!b.sets&&(b.intervals||b.kind==='aerobic'||b.kind==='conditioning')?<WorkoutHeartRateSummary workoutId={session.id} blockId={b.id} monitored={monitoredWorkoutHR}/>:null}
      {!closed&&writable&&done&&nextBlock&&nextBlock.id!==b.id&&!g.blocks.some(x=>x.id===nextBlock.id)?<button type="button" style={primary} onClick={openNext}>NEXT EXERCISE · {exerciseTitle(nextBlock).toUpperCase()}</button>:null}
     </>}
    </div>}
