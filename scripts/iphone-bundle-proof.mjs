@@ -2,7 +2,7 @@
 // the iPhone's own storage (see iphone-bundle-harness.mjs). Invented athletes only.
 //   node scripts/iphone-bundle-proof.mjs --native dist-native --live <live app dist> --web dist --previous <build 4 dist-native> --out <dir>
 // --live is the app people use today: it makes its own backup file here, with its own button, and that file is what gets loaded.
-import {createRequire} from 'node:module';import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';import {execFileSync} from 'node:child_process';import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
 import {serve,Phone} from './iphone-bundle-harness.mjs';
 import {exerciseTitle} from '../src/exercise-how.js';
 import {normalizeWorkoutReading} from '../src/performance-lab/sensor-diary.js';
@@ -12,6 +12,8 @@ const OUT=arg('out')||'iphone-proof',ONLY=arg('only');fs.mkdirSync(OUT,{recursiv
 const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']});
 const native=await serve(arg('native')),live=arg('live')?await serve(arg('live'),arg('live-base')||'/optimal-8/'):null,web=arg('web')?await serve(arg('web'),arg('web-base')||'/optimal-8/'):null,previous=arg('previous')?await serve(arg('previous')):null,testApp=arg('test-app')?await serve(arg('test-app')):null;
 const results=[];
+const sourceVersion=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim().slice(0,7);
+const checkSourceVersion=text=>assert.ok(text.includes('version '+sourceVersion),'Settings source revision mismatch: '+text+' expected '+sourceVersion);
 async function journey(name,run){
  if(ONLY&&!name.includes(ONLY))return;
  const t=Date.now(),facts={};let error=null;const phones=[];
@@ -283,7 +285,7 @@ if(previous)await journey('updating from TestFlight build 4 keeps what was logge
 if(testApp)await journey('the separate test app says so on every screen, and the personal app never does',async({phone,facts})=>{
  const mark='TEST APP · made-up records only',p=phone({app:testApp,name:'test-app'});let page=await p.open();await page.getByTestId('welcome').or(page.getByTestId('age-gate')).first().getByText(mark).waitFor();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
  for(const t of ['Today','Train','Progress','Food','More']){await tab(page,t);assert.equal(await page.locator('header').getByText(mark).count(),1,t);}await p.shot('marked');
- await more(page,'Settings');await page.getByRole('button',{name:/^App version/}).first().click();facts.version=await page.getByTestId('app-version').innerText();assert.match(facts.version,/^TEST APP/);
+ await more(page,'Settings');await page.getByRole('button',{name:/^App version/}).first().click();facts.version=await page.getByTestId('app-version').innerText();assert.match(facts.version,/^TEST APP/);checkSourceVersion(facts.version);
  const own=phone({name:'personal'});page=await own.open();assert.equal(await page.getByText('TEST APP').count(),0);await firstOpening(page,novice);await planSetup(page,novice,{guided:true});assert.equal(await page.getByText('TEST APP').count(),0);
 });
 await journey('everything made in the new app comes back from its own backup',async({phone,facts})=>{
@@ -542,7 +544,7 @@ await journey('damaged records are never replaced with an empty app',async({phon
 await journey('no coach mode, no sign-in, and the version says BETA',async({phone,facts})=>{
  const p=phone();const page=await p.open();const w=page.getByTestId('welcome');assert.equal(await w.getByText(/SIGN IN|COACH/).count(),0);await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
  await tab(page,'More');assert.equal(await page.getByText('Coach Mode').count(),0);await more(page,'Settings');await page.getByRole('button',{name:/^App version/}).first().click();
- facts.version=await page.getByTestId('app-version').innerText();assert.match(facts.version,/^BETA/);await page.getByRole('button',{name:'COPY DETAILS FOR A FAULT REPORT'}).click();const r=await page.getByTestId('fault-report').innerText();facts.report=r.split('\n');assert.doesNotMatch(r,/kg|squat|weight/i);await p.shot('version');
+ facts.version=await page.getByTestId('app-version').innerText();assert.match(facts.version,/^BETA/);checkSourceVersion(facts.version);await page.getByRole('button',{name:'COPY DETAILS FOR A FAULT REPORT'}).click();const r=await page.getByTestId('fault-report').innerText();facts.report=r.split('\n');assert.doesNotMatch(r,/kg|squat|weight/i);await p.shot('version');
 });
 for(const [size,textSize] of [[{width:320,height:568},'xl'],[{width:375,height:667},'xl'],[{width:390,height:844},'l'],[{width:430,height:932},'n']])await journey('nothing runs off the side: '+size.width+' wide, text '+({xl:'largest',l:'large'}[textSize]||'normal'),async({phone,facts})=>{
  const p=phone({...size});let page=await p.open();await firstOpening(page,elite);await planSetup(page,elite,{guided:true});await p.close();const st=p.record('o8s-settings');st.textSize=textSize;p.disk['o8s-settings']=JSON.stringify(st);page=await p.open();

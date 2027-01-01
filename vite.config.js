@@ -1,19 +1,15 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
-import { execSync } from "node:child_process";
+import { buildSourceCommit } from "./scripts/build-source-commit.mjs";
 
-/* which copy this is, for Settings: the commit it was built from, and when */
-const commit = () => {
-  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA;
-  try { return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch (e) { return ""; }
-};
+/* The checked-out source, not the workflow ref, identifies this copy. */
 
 export default defineConfig(({ mode }) => {
   const native = mode === "native";
   if(native && loadEnv(mode,process.cwd(),"VITE_").VITE_FIGHTER_ACCOUNT_ENDPOINT) throw new Error("Before enabling a real account endpoint, review and replace the offline privacy manifest and release-data disclosures.");
   return {
-  define: { __BUILD__: JSON.stringify({ sha: commit().slice(0, 7), at: new Date().toISOString() }) },
+  define: { __BUILD__: JSON.stringify({ sha: buildSourceCommit({ native }).slice(0, 7), at: new Date().toISOString() }) },
   base: native ? "/" : "/optimal-8/",
   build: { outDir: native ? "dist-native" : "dist", rolldownOptions: { output: { strictExecutionOrder: true, codeSplitting: { groups: [
     { name: "vendor", test: /node_modules/, priority: 20, maxSize: 400000 },
