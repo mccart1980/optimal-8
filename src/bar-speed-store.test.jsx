@@ -63,6 +63,24 @@ describe('bar speed from the Watch',()=>{
   fireEvent.click(screen.getByText('CANCEL LINKED SET'));
   await waitFor(()=>expect(bridge.cancelBarSet).toHaveBeenCalledExactlyOnceWith({sessionId:'x',requestId:'request1'}));
  });
+ it('withholds all provisional speeds after a known 120ms source gap, including before final confirmation',async()=>{
+  const e={sampleCount:1100,movingSamples:300,peakAcceleration:4,sourceGapCount:1,anchorLossCount:0};
+  const gapped=linked([.42,.52],{complete:false,motionEvidence:e});
+  expect(firstTwo({...gapped,complete:true},2)).toBeNull();
+  const bridge={status:vi.fn(async()=>snapshot([],link,[gapped]))};
+  render(<WatchSpeed {...target} workoutPhase="started" bridge={bridge} storage={none}/>);
+  const live=await screen.findByTestId('watch-live-reps');
+  expect(live).toHaveTextContent(/Motion data incomplete/);
+  expect(live).not.toHaveTextContent(/m\/s|0\.42|0\.52|0\.47/);
+ });
+ it('retains provisional estimates for an in-progress zero-gap control without claiming final validation',async()=>{
+  const e={sampleCount:1100,movingSamples:300,peakAcceleration:4,sourceGapCount:0,anchorLossCount:0};
+  const bridge={status:vi.fn(async()=>snapshot([],link,[linked([.42,.52],{complete:false,motionEvidence:e})]))};
+  render(<WatchSpeed {...target} workoutPhase="started" bridge={bridge} storage={none}/>);
+  const live=await screen.findByTestId('watch-live-reps');
+  expect(live).toHaveTextContent('first-two detected mean 0.47 m/s (not recorded yet)');
+  expect(screen.queryByTestId('watch-first-two')).toBeNull();
+ });
  it('does not show a mean for mismatching load, workout, lift, set or multiple matching measurements',async()=>{
   const bridge={status:vi.fn(async()=>snapshot([linked(),linked([.5,.6,.7],{id:'duplicate'})]))};
   render(<WatchSpeed {...target} workoutPhase="started" bridge={bridge} storage={none} logged loggedReps={3}/>);

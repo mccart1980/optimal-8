@@ -21,6 +21,7 @@ final class FighterBarSpeed:ObservableObject {
     @Published private(set) var note=""
     @Published private(set) var sensedSamples=0
     @Published private(set) var motionDetected=false
+    @Published private(set) var sourceInterrupted=false
     private var lastSignalUpdate=0.0,lastProgressUpdate=0.0,movingSamples=0,peakAcceleration=0.0,validationOnly=false
     private var captureStartUptime=0.0,firstCallbackUptime:Double?,lastCallbackUptime:Double?
     private let manager=CMMotionManager()
@@ -40,11 +41,11 @@ final class FighterBarSpeed:ObservableObject {
         guard manager.isDeviceMotionAvailable else{note="This Watch can't read movement.";return}
         self.link=link;self.progress=progress;self.deliver=deliver;if let link {lift=link.lift};counter=FighterRepCounter(lift:lift);id=UUID();startedAt=now;lastRepAt=now;lostSeen=0
         reps=[];finished=nil;ready=false;note="Get set. Stand still with the bar.";running=true
-        validationOnly=validation;sensedSamples=0;motionDetected=false;movingSamples=0;peakAcceleration=0;lastSignalUpdate=0;lastProgressUpdate=0
+        validationOnly=validation;sensedSamples=0;motionDetected=false;sourceInterrupted=false;movingSamples=0;peakAcceleration=0;lastSignalUpdate=0;lastProgressUpdate=0
         captureStartUptime=ProcessInfo.processInfo.systemUptime;firstCallbackUptime=nil;lastCallbackUptime=nil
         manager.deviceMotionUpdateInterval=1/FighterRepCounter.rate
         let take:CMDeviceMotionHandler={[weak self] data,error in
-            MainActor.assumeIsolated {if let data,error==nil {self?.take(data)} else {self?.counter?.noteInvalidSourceSample()}}
+            MainActor.assumeIsolated {if let data,error==nil {self?.take(data)} else {self?.invalidSource()}}
         }
         if CMMotionManager.availableAttitudeReferenceFrames().contains(.xArbitraryZVertical) {
             manager.startDeviceMotionUpdates(using:.xArbitraryZVertical,to:.main,withHandler:take)
@@ -54,16 +55,19 @@ final class FighterBarSpeed:ObservableObject {
         guard running,let counter else{return}
         let g=MotionVector(x:d.gravity.x,y:d.gravity.y,z:d.gravity.z),u=MotionVector(x:d.userAcceleration.x,y:d.userAcceleration.y,z:d.userAcceleration.z)
         let turn=MotionVector(x:d.rotationRate.x,y:d.rotationRate.y,z:d.rotationRate.z)
-        guard g.finite,u.finite,turn.finite,g.norm>0.5 else{counter.noteInvalidSourceSample();return}
+        guard g.finite,u.finite,turn.finite,g.norm>0.5 else{invalidSource();return}
         let arrival=ProcessInfo.processInfo.systemUptime
         if firstCallbackUptime==nil {firstCallbackUptime=arrival};lastCallbackUptime=arrival
         let vertical = -u.dot(g)/g.norm*9.80665
         counter.feed(t:d.timestamp,acceleration:vertical,rotation:turn.norm,gravity:MotionTilt(x:g.x/g.norm,y:g.y/g.norm,z:g.z/g.norm))
+        noteSourceInterruption(counter)
         if validationOnly || link != nil {
             peakAcceleration=max(peakAcceleration,abs(vertical));if abs(vertical)>0.2 || turn.norm>0.5 {movingSamples += 1}
         }
         if validationOnly {
             if now-lastSignalUpdate>=300 {sensedSamples=counter.a.count;motionDetected=movingSamples>5;lastSignalUpdate=now}
+        }
+        if validationOnly || link != nil {
             if now-lastProgressUpdate>=1500 {lastProgressUpdate=now;progress?(makeSet(counter,complete:false))}
         }
         if counter.ready != ready {
@@ -81,12 +85,24 @@ final class FighterBarSpeed:ObservableObject {
             reps=counter.reps
             if more {
                 lastRepAt=now
-                if !validationOnly,slowTap,let drop,drop>=lift.stopPercent {note="Diagnostic slowdown "+String(Int(drop.rounded()))+"%. Use your own judgement.";strongTap()} else {note="";tap(.click)}
+                if !validationOnly,!sourceInterrupted,slowTap,let drop,drop>=lift.stopPercent {note="Diagnostic slowdown "+String(Int(drop.rounded()))+"%. Use your own judgement.";strongTap()} else {note="";tap(.click)}
             }
             progress?(makeSet(counter,complete:false))
         }
         // Forgotten sets end themselves, so walking about is never counted for long.
         if now-lastRepAt>(reps.isEmpty ? 180_000:25_000) {end(confirmed:false)}
+    }
+    private func invalidSource(){
+        guard running,let counter else{return}
+        counter.noteInvalidSourceSample()
+        noteSourceInterruption(counter)
+    }
+    private func noteSourceInterruption(_ counter:FighterRepCounter){
+        guard !sourceInterrupted, counter.sourceGapCount>0 || counter.invalidSourceCount>0 || counter.lost>0 else{return}
+        // The legacy anchor can fail with a continuous stream. Keep recording
+        // for research, but do not display an athlete-facing speed or tap.
+        sourceInterrupted=true
+        if link != nil || validationOnly {progress?(makeSet(counter,complete:false))}
     }
     private func tap(_ kind:WKHapticType){WKInterfaceDevice.current().play(kind)}
     private func strongTap() {
@@ -98,7 +114,7 @@ final class FighterBarSpeed:ObservableObject {
         if validationOnly || link != nil {
             // Capture integrity applies to linked sets too. Keep only bounded
             // aggregate evidence; never infer a missing beginning or end.
-            let sourceComplete:Bool? = complete ? completeSource(counter) : nil
+            let sourceComplete:Bool? = complete ? completeSource(counter) : (counter.sourceGapCount>0 || counter.invalidSourceCount>0 ? false:nil)
             set.motionEvidence=FighterMotionEvidence(sampleCount:counter.a.count,movingSamples:min(movingSamples,counter.a.count),peakAcceleration:min(200,peakAcceleration),sourceComplete:sourceComplete,sourceGapCount:counter.sourceGapCount,anchorLossCount:counter.anchorLossCount)
         }
         return set
@@ -320,7 +336,8 @@ struct FighterSetView:View{
     var body:some View{
         VStack(spacing:4){
             Text(bar.lift.name).font(.body)
-            if let last=bar.reps.last {
+            if bar.sourceInterrupted {Text("NO USABLE SPEED").font(.headline);Text("\(bar.reps.count) detected").font(.caption)}
+            else if let last=bar.reps.last {
                 Text(String(format:"%.2f",last.meanMps)).font(.system(size:52,weight:.bold,design:.rounded)).minimumScaleFactor(0.7)
                 Text("Rep \(bar.reps.count)"+(bar.drop.map{d in d>=0.5 ? " · \(Int(d.rounded()))% slower":" · holding"} ?? " · m/s")).font(.body)
             } else {Text(bar.ready ? "READY":"HOLD STILL").font(.system(size:28,weight:.bold,design:.rounded))}
@@ -342,8 +359,12 @@ struct FighterSetPicker:View{
                 Text(set.lift.name+": \(set.reps.count) "+(set.reps.count==1 ? "rep":"reps")).font(.headline)
                 if validation,let evidence=set.motionEvidence {Text("\(evidence.sampleCount) motion samples").font(.caption2)}
                 if validation,let candidates=set.filteredCandidates {Text("\(candidates.count) experimental reps").font(.caption2)}
-                if let first=set.firstTwo {Text(String(format:"%.2f m/s, first two detected · test",first)).font(.body)}
-                if !validation,let best=set.bestTwo {Text(String(format:"%.2f m/s, two fastest · test",best)).font(.footnote)}
+                if set.complete != true || set.motionEvidence?.sourceComplete == false || (set.motionEvidence?.sourceGapCount ?? 0)>0 || set.lost>0 {
+                    Text("No usable speed reading").font(.body)
+                } else {
+                    if let first=set.firstTwo {Text(String(format:"%.2f m/s, first two detected · test",first)).font(.body)}
+                    if !validation,let best=set.bestTwo {Text(String(format:"%.2f m/s, two fastest · test",best)).font(.footnote)}
+                }
                 if !validation && !set.reps.isEmpty {Button("TAKE OFF LAST REP"){bar.removeLast()}}
             }
             if let link {

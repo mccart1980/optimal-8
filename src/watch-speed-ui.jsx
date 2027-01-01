@@ -1,12 +1,12 @@
 import React,{useState,useRef} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {C,Btn,Note,Lab,bdy} from './ui.jsx';
-import {WATCH_LIFTS,WATCH_LIFT_STOP,bestTwo,slowed,firstTwo,exactLink,linkedSets,useLinkedWatchSets,requestLinkedWatchSet} from './bar-speed-store.js';
+import {WATCH_LIFTS,WATCH_LIFT_STOP,bestTwo,slowed,firstTwo,knownIncompleteMotion,exactLink,linkedSets,useLinkedWatchSets,requestLinkedWatchSet} from './bar-speed-store.js';
 const two=v=>v.toFixed(2);
 const text={...bdy,fontSize:16,color:C.chalk};
 export function SetLine({set,n,name=false}){
  const best=bestTwo(set.reps),drop=slowed(set.reps);
- if(set.motionEvidence?.sourceComplete===false)return <div data-testid="watch-set" style={{borderTop:'1px solid '+C.line,padding:'10px 0'}}><div style={text}><strong>{name?WATCH_LIFTS[set.lift]:'Set '+n}</strong> · Motion data incomplete</div><Note>No usable speed reading for this set.</Note></div>;
+ if(knownIncompleteMotion(set))return <div data-testid="watch-set" style={{borderTop:'1px solid '+C.line,padding:'10px 0'}}><div style={text}><strong>{name?WATCH_LIFTS[set.lift]:'Set '+n}</strong> · Motion data incomplete</div><Note>No usable speed reading for this set.</Note></div>;
  return <div data-testid="watch-set" style={{borderTop:'1px solid '+C.line,padding:'10px 0'}}>
   <div style={text}><strong>{name?WATCH_LIFTS[set.lift]:'Set '+n}</strong> · {set.reps.length?set.reps.length+(set.reps.length===1?' rep · ':' reps · ')+two(best)+' m/s':'no reps counted'}</div>
   {set.reps.length?<div style={{...bdy,fontSize:14,color:C.ash}}>Each rep: {set.reps.map(r=>two(r.meanMps)).join(', ')}{drop!=null&&drop>0?' · last rep '+drop+'% slower than the first'+(drop>=WATCH_LIFT_STOP[set.lift]?' (stop line '+WATCH_LIFT_STOP[set.lift]+'%)':''):''}</div>:null}
@@ -28,7 +28,8 @@ export function WatchSpeed({lift,workoutId,workoutPhase,exerciseId,setIndex=0,lo
  const unique=sets.length===1?sets[0]:null;
  const mean=logged&&unique?firstTwo(unique,loggedReps):null;
  const active=progress.length===1?progress[0]:null;
- const provisional=active?firstTwo({...active,complete:true},active.reps.length):null;
+ const incompleteActive=active&&knownIncompleteMotion(active);
+ const provisional=active&&!incompleteActive?firstTwo({...active,complete:true},active.reps.length):null;
  const run=async fn=>{if(busy)return;setBusy(true);setMessage('');try{await fn();}catch(e){setMessage(e?.message||'Watch action could not complete.');}finally{setBusy(false);}};
  return <div data-testid="watch-speed" style={{marginTop:10}}>
   <Lab>Bar speed · Watch test</Lab>
@@ -38,7 +39,7 @@ export function WatchSpeed({lift,workoutId,workoutPhase,exerciseId,setIndex=0,lo
   {pending?<><Note>Requested set {setIndex+1} · {loadKg} kg. Start the linked set on your Watch, pause at each top, and tap END SET when finished.</Note>
    <Btn s={{width:'100%',marginTop:6}} dis={busy} on={()=>run(()=>bridge.cancelBarSet({sessionId:capture.sessionId,requestId:request.id}))}>CANCEL LINKED SET</Btn></>:null}
   {mismatchedRequest?<><Note>A linked request exists for another set or load. It cannot fill this reading.</Note><Btn s={{width:'100%',marginTop:6}} dis={busy} on={()=>run(()=>bridge.cancelBarSet({sessionId:capture.sessionId,requestId:capture.barRequest.id}))}>CANCEL OTHER LINKED SET</Btn></>:null}
-  {pending&&active?<div data-testid="watch-live-reps"><Note>{active.reps.length} detected so far. {active.reps.map(r=>two(r.meanMps)).join(', ')} m/s · provisional{provisional!==null?' · first-two detected mean '+two(provisional)+' m/s (not recorded yet)':''}</Note></div>:null}
+  {pending&&active?<div data-testid="watch-live-reps"><Note>{active.reps.length} detected so far. {incompleteActive?'Motion data incomplete. No usable speed reading.':active.reps.length?active.reps.map(r=>two(r.meanMps)).join(', ')+' m/s · provisional'+(provisional!==null?' · first-two detected mean '+two(provisional)+' m/s (not recorded yet)':''):'Waiting for reps.'}</Note></div>:null}
   {unique?<><SetLine set={unique} n={setIndex+1}/>{!logged?<Note>Log the actual reps and weight normally to confirm the set. No speed needs copying.</Note>:null}</>:null}
   {sets.length>1?<Note>Several readings match this set. No automatic mean is shown.</Note>:null}
   {logged&&unique&&mean===null?<Note>First-two estimate unavailable: the detected reps are incomplete, edited, too slow, invalid or do not match the logged count.</Note>:null}
