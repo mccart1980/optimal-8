@@ -6,9 +6,10 @@
 import {ADAPTIVE_CATALOG,exerciseAvailable,choosableIds} from './adaptive-catalog.js';
 
 export const KIT_SWAP_KINDS=['strength'],KIT_SWAPS_MOST=2;
-// Whether the athlete is offered a stand-in at all. OFF until the saved form is proven against older builds (owner's
-// instruction, 1 January 2027, 22:10). Reading and saving stand-in days does not depend on it.
-export const kitSwapCreation={on:false};
+// Whether the athlete is offered a stand-in at all. It was OFF until the saved form was proven against older builds
+// (owner's instruction, 1 January 2027, 22:10; proof in docs/evidence/stand-in-saved-form.md). This commit switches it
+// ON. Reading and saving stand-in days does not depend on it.
+export const kitSwapCreation={on:true};
 // the three lifts the plan builder can load as the heavy lift of a day (its own list, in sessionBlock); and any lift
 // this plan does load that way
 export const MAIN_LIFTS=['back-squat','bench','trap-deadlift'];

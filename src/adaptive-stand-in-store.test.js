@@ -177,7 +177,7 @@ describe('What it leaves alone',()=>{
  it('a record with no plan behind it is returned as it is, never half-written',()=>{
   const r=done.sessions[id],s=toSaved(done).sessions[id];expect(savedRecord({...done,plans:[]},r)).toBe(r);expect(memoryRecord({...done,plans:[]},s)).toBe(s);
  });
- it('offering a stand-in is switched off',()=>{expect(kitSwapCreation.on).toBe(false);});
+ it('offering a stand-in is switched on (it was off until the saved form was proven)',()=>{expect(kitSwapCreation.on).toBe(true);});
  it('the store and this file still load where plain Node runs them',()=>{
   const imports=f=>[...readFileSync('src/'+f,'utf8').matchAll(/^(?:import|export)[^\n]*?from '\.\/([^']+)'/gm)].map(m=>m[1]);
   expect(imports('adaptive-stand-in-store.js')).toEqual(['adaptive-kit-swap-rule.js']);

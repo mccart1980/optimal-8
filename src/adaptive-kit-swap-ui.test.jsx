@@ -6,10 +6,10 @@ import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,
 import {swapAdaptiveBlockToday,markAdaptiveShort} from './adaptive-records.js';
 import {kitSwapFor,kitSwapCreation} from './adaptive-kit-swap.js';
 import {exerciseTitle} from './exercise-how.js';
-// Offering a stand-in is switched off in the app until the saved form is proven against older builds. These tests
-// switch it on to hold how the offer behaves, and one test below holds that it is off.
+// Offering a stand-in is switched on in this build. One test below switches it off to hold that nothing is then
+// offered and that a stand-in day already in the records is still shown.
 beforeEach(()=>{kitSwapCreation.on=true;});
-afterEach(()=>{cleanup();kitSwapCreation.on=false;});
+afterEach(()=>{cleanup();kitSwapCreation.on=true;});
 /* KIT TAKEN, ON THE SCREEN (owner's brief, 1 January 2027, 20:06, item 2; Claude). Invented athlete.
    Asked on the exercise's own card; the stand-in is named before anything changes; it can be taken back; where the
    app has no safe stand-in it says so. The rules are tested in adaptive-kit-swap.test.js. */

@@ -8,7 +8,7 @@ Development agent (Claude) · 1 January 2027 · the owner's instruction of 22:10
 - Now: a stand-in day is saved as the original planned day, with the stand-in and its sets in a note beside it.
 - Older builds open it, train on, save, export and restore. They keep the note. Nothing is lost.
 - This build puts the day back together exactly when it reads.
-- Offering a stand-in ("Kit taken?") is switched off. Reading and saving do not depend on the switch.
+- Offering a stand-in ("Kit taken?") was switched off while this was proven. On this branch it is switched on again, in one commit of its own. Reading and saving do not depend on the switch.
 
 ## The saved form (version 1)
 
@@ -103,4 +103,4 @@ Nothing was lost in any case (`anythingLost: 0`).
 5. The single-write guarantee rests on the phone storage's compare-and-set, which is not changed here. It is tested
    with the real storage code over an invented disk, not on a real iPhone.
 6. The proof runs the older builds' code, not their installed apps on a phone.
-7. Offering a stand-in stays off until this is cross-checked.
+7. Offering a stand-in is on in this branch only. The branch `fighter-iphone-beta-claude-stand-in-compat` is the same code with it off.
