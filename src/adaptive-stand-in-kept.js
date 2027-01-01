@@ -15,5 +15,7 @@ export function keptStandIn(record){
   return {id:x.to,text:to+(from?', in place of '+from:'')+': '+(x.sets.length?x.sets.map(setSaid).join(', '):'no finished sets')+'.'};});
  return {title:'Kept apart from this workout',lines,
   why:lines.length?'These sets do not match the rest of this workout as it is saved, so they are shown on their own. They are not in the set count, and no weight advice uses them.':null,
+  // a stand-in day that cannot be written in the form every build opens: carried as it was, and the athlete is told
+  older:Array.isArray(record.swaps)?'Older versions of the app cannot open this workout as it is saved. It is safe in this version. Make a backup before you change to another version.':null,
   unread:!k.unread?null:k.kind==='another-version'?'This workout holds a stand-in saved by another version of the app. This version cannot read it. It is kept exactly as it was saved.':'Part of what is saved here cannot be read by this version of the app. It is kept exactly as it was saved.'};
 }

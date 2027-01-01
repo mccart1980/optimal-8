@@ -17,16 +17,36 @@ describe('Why today looks like this',()=>{
    for(const {s} of days(p)){n++;expect(dayWhy(p,s).length,`${d.join('+')} ${priority} ${minutes} ${s.date}`).toBeGreaterThan(0);}}
   expect(n).toBeGreaterThan(3000);
  },120000);
- it('any fighter: an easy day, a day next to hard combat, or a lifting week with no jumps or throws is never left unexplained',()=>{
+ it('any fighter: an easy day, a day the builder turned down, or a lifting week with no jumps or throws is never left unexplained',()=>{
   for(const [combat,combatMinutes] of others)for(const equipment of [full,home])for(const d of [['mon','wed','sat'],['mon','wed','fri','sat'],['mon','tue','thu','sat']])for(const priority of ['strength','balanced','power','engine'])for(const minutes of [45,90]){
    const p=plan({combat,combatMinutes,equipment,days:d,priority,minutes});
-   for(const {w,s} of days(p)){const held=w.phase==='recovery'||!s.blocks.some(b=>['strength','accessory','power','interval'].includes(b.kind))||s.blocks.some(b=>b.kind==='strength')&&(hardCombatNear(p,s.day)||!w.sessions.some(x=>x.blocks.some(explosive)));
+   for(const {w,s} of days(p)){const held=w.phase==='recovery'||!s.blocks.some(b=>['strength','accessory','power','interval'].includes(b.kind))||/^(Close to hard combat|Hard sport day|Weekly high-intensity)/.test(s.adjustment||'')||s.blocks.some(b=>b.kind==='strength')&&!w.sessions.some(x=>x.blocks.some(explosive));
     if(held)expect(dayWhy(p,s).length,`${d.join('+')} ${priority} ${minutes} ${s.date}`).toBeGreaterThan(0);}}
  },120000);
+ it('gives a cause only where the builder recorded that cause for that day',()=>{
+  let caused=0,stated=0;
+  for(const [combat,combatMinutes] of [...three,...others])for(const d of [['mon','thu'],['mon','wed','sat'],['mon','wed','fri','sat'],['tue','thu','sat']])for(const priority of ['strength','balanced','power','engine'])for(const minutes of [30,60,90]){
+   const p=plan({combat,combatMinutes,days:d,priority,minutes});
+   for(const {w,s} of days(p)){if(w.phase==='recovery')continue;const t=dayWhy(p,s).join(' '),near=hardCombatNear(p,s.day),recorded=/^(Close to hard combat|Hard sport day)/.test(s.adjustment||'');
+    if(/Today is easy on purpose:|Today is kept lighter:/.test(t)){caused++;expect(near==='today'||recorded&&!!near,s.date+' '+t).toBe(true);}
+    if(/Today is kept moderate/.test(t))expect(s.adjustment).toBe('Weekly high-intensity budget reached');
+    if(/^Today is an easy day in your plan/.test(t)){stated++;expect(t).not.toMatch(/because|on purpose|between/);}
+    if(/no jumps or throws today/i.test(t))expect(s.warnings.some(x=>/^Dedicated power work withheld on or adjacent to hard combat/.test(x))).toBe(true);
+    // the plan's one reason covers the plan, so it is never said to be this week's own
+    if(/No jumps or throws this week/.test(t))expect(t).toMatch(/No jumps or throws this week\. The main reason in your plan: /);}}
+  expect(caused).toBeGreaterThan(100);expect(stated).toBeGreaterThan(20);
+ },120000);
+ it('while training is on hold none of it is said: the hold’s own reason is what matters',()=>{
+  const p=plan({combat:three[0][0],combatMinutes:three[0][1]});for(const {s} of days(p))expect(dayWhy(p,s,{held:true})).toEqual([]);
+ });
+ it('the sparring-day strength choice carries its safety line on the day itself',()=>{
+  const p=plan({days:['mon','thu'],minutes:45,combat:{tue:'hard',thu:'hard'},combatMinutes:{tue:90,thu:90},equipment:[...full,'sparring-day-strength']}),thu=days(p).filter(({w,s})=>s.day==='thu'&&w.phase!=='recovery'&&s.blocks.some(b=>b.kind==='strength'));
+  expect(thu.length).toBeGreaterThan(5);for(const {s} of thu)for(const eased of [false,true]){const t=dayWhy(p,s,{eased}).join(' ');expect(t).toMatch(/because you chose that/);expect(t).toMatch(/at least six hours/);expect(t).toMatch(/hard knock, do the easy version or leave it out/);}
+ });
  it('says it plainly: two lines at most, whole sentences, no codes',()=>{
   const seen=new Set();for(const [combat,combatMinutes] of [...three,...others])for(const priority of ['strength','balanced','engine']){const p=plan({combat,combatMinutes,priority,days:['mon','wed','fri','sat']});for(const {s} of days(p)){const t=dayWhy(p,s);expect(t.length).toBeLessThanOrEqual(2);t.forEach(x=>seen.add(x));}}
   for(const t of seen){expect(t).toMatch(/^[A-Z].*\.$/);expect(t).not.toMatch(/undefined|null|Rule B|RIR|stress|\.\./);expect(t.split(' ').length).toBeLessThan(50);}
-  expect([...seen].some(t=>/^No jumps or throws this week: every gym day is a hard combat day/.test(t))).toBe(true);expect([...seen].some(t=>/^Today is easy on purpose: you have hard combat training (today|tomorrow)\.$/.test(t))).toBe(true);
+  expect([...seen].some(t=>/^No jumps or throws this week\. The main reason in your plan: every gym day is a hard combat day/.test(t))).toBe(true);expect([...seen].some(t=>/^Today is easy on purpose: you have hard combat training (today|tomorrow)\.$/.test(t))).toBe(true);
  });
  it('names what a full visit left out to make room for jumps or throws, and stops saying it on an eased day',()=>{
   const p=plan(),{s}=days(p).find(({s})=>s.warnings.some(t=>/this visit gives up/.test(t)));
@@ -34,7 +54,7 @@ describe('Why today looks like this',()=>{
   expect(dayWhy(p,s,{eased:true}).some(t=>/Jumps or throws|No jumps/.test(t))).toBe(false);
  });
  it('nothing to explain, nothing said: no hard combat; a coach\u2019s plan; a day not in the plan; a plan saved with no such lines',()=>{
-  const p=plan({combat:{},combatMinutes:{}});for(const {w,s} of days(p))if(w.phase!=='recovery')expect(dayWhy(p,s)).toEqual([]);
+  const p=plan({combat:{},combatMinutes:{}});for(const {w,s} of days(p))if(w.phase!=='recovery'&&!s.warnings.some(t=>/intentionally shorter/.test(t)))expect(dayWhy(p,s)).toEqual([]);
   const q=plan(),{s}=days(q)[0];expect(dayWhy({...q,coachSource:{ref:'x'}},s)).toEqual([]);expect(dayWhy(q,{...s,id:'other'})).toEqual([]);expect(dayWhy(null,s)).toEqual([]);
   expect(()=>dayWhy({...q,warnings:undefined},{...s,warnings:undefined})).not.toThrow();
  });

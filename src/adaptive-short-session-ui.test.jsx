@@ -21,13 +21,14 @@ let latest=null;
 function Host({from}){const [l,setL]=useState(from);latest=l;return <AdaptiveWorkoutPanel ledger={l} session={adaptiveDay(l,start).session} athleteGate={{cleared:true,level:'G'}} today={start} adult onChange={async next=>{setL(next);}} onClose={()=>{}}/>;}
 const cards=()=>[...document.querySelectorAll('article[data-exercise]')].map(a=>a.getAttribute('data-exercise'));
 
+const after=session.coolDownMinutes+session.setupBufferMinutes;   // the plan's own minutes for changing kit and cooling down
 it('the plan these tests were written for has a short session to offer',()=>{
  expect(plan.keep).toBeGreaterThanOrEqual(1);expect(plan.left.length).toBeGreaterThanOrEqual(1);
 });
 it('before the start the short session is offered, with what it holds and how long it takes; ticking it changes the start button',()=>{
  render(<Host from={base}/>);
  const choice=screen.getByTestId('short-choice');
- expect(choice.textContent).toBe(`Short on time? Do the short session. Your warm-up, then ${names(plan.kept)}. About ${plan.minutes} minutes. The rest is left for another day.`);
+ expect(choice.textContent).toBe(`Short on time? Do the short session. Your warm-up, then ${names(plan.kept)}. About ${plan.minutes} minutes of warm-up and exercises, plus up to ${after} to change kit and cool down. The rest is left for another day.`);
  expect(screen.getByRole('button',{name:'START WORKOUT'})).toBeTruthy();
  fireEvent.click(within(choice).getByRole('checkbox'));
  expect(screen.getByRole('button',{name:'START SHORT SESSION'})).toBeTruthy();
@@ -40,7 +41,7 @@ it('started short: only its exercises are shown, the rest are named as left, and
  const banner=await screen.findByTestId('short-banner');
  expect(latest.sessions[id].short).toEqual({minutes:20,keep:plan.keep});
  expect(latest.sessions[id].dose.blocks.map(b=>b.id)).toEqual(session.blocks.map(b=>b.id));
- expect(banner.textContent).toContain(`Your warm-up, then ${names(plan.kept)}. About ${plan.minutes} minutes.`);
+ expect(banner.textContent).toContain(`Your warm-up, then ${names(plan.kept)}. About ${plan.minutes} minutes of warm-up and exercises, plus up to ${after} to change kit and cool down.`);
  expect(banner.textContent).toContain(`Left for another day: ${names(plan.left)}.`);
  expect(cards()).toEqual(plan.kept);
  expect(screen.getByRole('button',{name:'FINISH SHORT SESSION'})).toBeTruthy();

@@ -173,6 +173,7 @@ describe('Moving from the first form to the saved form, interrupted at every poi
 // ChatGPT's review finding 1 (1 January 2027, 23:18): the writer could fall back to a form older builds refuse.
 describe('A save that cannot be written in the form every build can open is refused, and nothing is replaced',()=>{
  // a stand-in day that also carries a note from another version: valid in memory, and it cannot hold two notes
+ const saved0=file(toSaved(done)),withOther=l=>({...l,sessions:{...l.sessions,[id]:{...l.sessions[id],standIn:{v:2}}}});
  const stuck=l=>({...l,sessions:{...l.sessions,[id]:{...l.sessions[id],standIn:{v:2,kept:'from another version'}}}});
  it('the record is valid in memory and has no saved form: the save throws, and the saved copy keeps its exact bytes',async()=>{
   expect(()=>validateAdaptiveLedger(stuck(done))).not.toThrow();expect(savedRecord(stuck(done),stuck(done).sessions[id])).toBe(null);
@@ -205,6 +206,9 @@ describe('A save that cannot be written in the form every build can open is refu
   const first=JSON.stringify({schema:1,revision:1,ledger:stuck(done)}),p=phone(first),store=createAdaptiveAthleteStore(p),got=await store.read();
   const next=train(got.ledger,wed1.date);await store.save(next,got);const text=JSON.parse(p.text());
   expect(text.revision).toBe(2);expect(text.ledger.sessions[id]).toEqual(file(stuck(done).sessions[id]));expect(text.ledger.sessions[wed1.id].status).toBe('completed');
+  // the athlete is told: this build opens it, older ones cannot, and a backup comes first
+  const w=keptStandIn((await store.read()).ledger.sessions[id]);expect(w.older).toMatch(/Older versions of the app cannot open this workout/);expect(w.older).toMatch(/backup/);
+  expect(keptStandIn(fromSaved(withOther(saved0)).sessions[id]).older).toBe(null);
   // the same record changed in any way is not carried through
   const now=await store.read(),touched={...now.ledger,sessions:{...now.ledger.sessions,[id]:{...now.ledger.sessions[id],standIn:{v:2,kept:'changed'}}}};
   const before=p.text();await expect(store.save(touched,now)).rejects.toThrow(StandInSaveError);expect(p.text()).toBe(before);
