@@ -82,6 +82,16 @@ it('adds the technique-practice sentence only to a plan that contains technique-
 // ---- The two-set explosive allowance (approved by the owner, 29 December 2026). ----
 // Before it, the first explosive block of a week had to fit inside the weekly set allowance, and a full week had none.
 // Now that one block of two sets may sit outside the allowance, on a visit that was already legal for it.
+// CYCLE 10 (7), candidate: a fighter's 90-minute clear day may carry one or two supporting lifts, added last of all the
+// week's rules. This test is about what was there before that, so those lifts are set aside here: on the visit that
+// says so, they are the blocks just before the cardio (or the last blocks). That the candidate changes nothing else
+// is proved block by block against the build without it by scripts/audit-cycle10-claude-clear-day-support-proof.mjs.
+const CLEAR_DAY_NOTE=/^A clear day with time to spare: (one) supporting lift fits|^A clear day with time to spare: (two) supporting lifts fit/;
+const beforeClearDaySupport=plan=>({...plan,weeks:plan.weeks.map(w=>({...w,sessions:w.sessions.map(s=>{
+ const note=s.warnings.find(t=>CLEAR_DAY_NOTE.test(t));if(!note)return s;
+ const n=note.includes('one supporting lift')?1:2,cardio=s.blocks.findIndex(b=>['aerobic','interval'].includes(b.kind)),end=cardio<0?s.blocks.length:cardio;
+ return {...s,blocks:[...s.blocks.slice(0,end-n),...s.blocks.slice(end)],warnings:s.warnings.filter(t=>t!==note)};
+})}))});
 const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;};
 // Everything in a programme except its explosive blocks: every visit, every exercise, its sets and its minutes.
 const everythingElse=plan=>plan.weeks.map(w=>w.sessions.map(s=>s.day+'='+s.blocks.filter(b=>!explosive(b)).map(b=>b.id+':'+(b.sets||0)+':'+(b.minutes||0)).join(',')).join('|')).join('/');
@@ -97,7 +107,7 @@ it('gives a fighter whose week was at its set limit six explosive reps in every 
   [{...base,minutes:90,priority:'strength'},[28,28,28,10,28,28,28,10,28,28,28,10],805308637],
   [{...base,minutes:45,days:['mon','tue','thu','sat']},[20,20,20,10,20,20,20,10,20,20,20,10],4146635869]];
  for(const [raw,setsBefore,rest] of cases){
-  const plan=createAdaptivePrescription(raw);
+  const plan=beforeClearDaySupport(createAdaptivePrescription(raw));
   expect(perWeek(plan,b=>explosive(b)?b.sets*b.reps[1]:0)).toEqual([6,6,6,0,6,6,6,0,6,6,6,0]);
   expect(perWeek(plan,b=>b.sets||0)).toEqual(setsBefore.map((n,i)=>n+(plan.weeks[i].phase==='recovery'?0:2)));
   expect(fnv(everythingElse(plan))).toBe(rest);

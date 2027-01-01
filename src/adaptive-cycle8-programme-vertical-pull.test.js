@@ -18,6 +18,16 @@ const pulls=plan=>plan.weeks.map(w=>w.sessions.map(s=>[s.kind,...s.blocks.filter
 const kindsOfPull=plan=>[...new Set(plan.weeks.flatMap(w=>w.sessions.flatMap(s=>s.blocks.filter(isPull).map(b=>s.kind+':'+b.id))))].sort();
 const pullSets=plan=>plan.weeks.map(w=>w.sessions.map(s=>s.blocks.filter(isPull).reduce((n,b)=>n+b.sets,0)));
 const without=(...ids)=>full.filter(x=>!ids.includes(x));
+// CYCLE 10 (7), candidate: a fighter's 90-minute clear day may carry one or two supporting lifts, added last of all the
+// week's rules. This test is about what was there before that, so those lifts are set aside here: on the visit that
+// says so, they are the blocks just before the cardio (or the last blocks). That the candidate changes nothing else
+// is proved block by block against the build without it by scripts/audit-cycle10-claude-clear-day-support-proof.mjs.
+const CLEAR_DAY_NOTE=/^A clear day with time to spare: (one) supporting lift fits|^A clear day with time to spare: (two) supporting lifts fit/;
+const beforeClearDaySupport=plan=>({...plan,weeks:plan.weeks.map(w=>({...w,sessions:w.sessions.map(s=>{
+ const note=s.warnings.find(t=>CLEAR_DAY_NOTE.test(t));if(!note)return s;
+ const n=note.includes('one supporting lift')?1:2,cardio=s.blocks.findIndex(b=>['aerobic','interval'].includes(b.kind)),end=cardio<0?s.blocks.length:cardio;
+ return {...s,blocks:[...s.blocks.slice(0,end-n),...s.blocks.slice(end)],warnings:s.warnings.filter(t=>t!==note)};
+})}))});
 
 // ---- in the app ----
 it('makes the accessory-day pull a pulldown when the full-body visits already row, and leaves both full-body rows in place',()=>{
@@ -32,7 +42,7 @@ it('makes the accessory-day pull a pulldown when the full-body visits already ro
 
 it('is a swap, not an addition: every visit has exactly the pulling sets it has without a cable station',()=>{
  for(const extra of [{},oneHard,threeHard,{minutes:45},{minutes:90,experience:'experienced',...oneHard}]){
-  const withCable=createAdaptivePrescription({...base,...fourDays,...extra}),noCable=createAdaptivePrescription({...base,...fourDays,...extra,equipment:without('cable')});
+  const withCable=beforeClearDaySupport(createAdaptivePrescription({...base,...fourDays,...extra})),noCable=beforeClearDaySupport(createAdaptivePrescription({...base,...fourDays,...extra,equipment:without('cable')}));
   expect(pullSets(withCable)).toEqual(pullSets(noCable));
   expect(kindsOfPull(noCable).some(x=>x.endsWith(':pulldown'))).toBe(false);
  }
