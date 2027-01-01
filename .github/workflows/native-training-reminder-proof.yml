@@ -37,7 +37,6 @@ jobs:
           npm ci --no-audit --no-fund
           ruby -e 'require "xcodeproj"' || gem install xcodeproj --user-install --no-document
           python3 native-proof/reminder-simulator/prepare.py "$PWD" "$PWD/native-proof/reminder-simulator/driver.js"
-          ruby native-proof/reminder-simulator/add-ui-target.rb "$PWD/ios/App/App.xcodeproj" "$PWD/native-proof/reminder-simulator/ReminderProof.swift"
           VITE_FIGHTER_BUILD_NUMBER=9 node native-proof/sync-beta.mjs beta
       - name: Build actual unsigned beta and disposable iPhone XCTest runner
         run: |
@@ -49,6 +48,7 @@ jobs:
           BOOT=$!
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/reminder-build" -xcconfig "$PWD/ios/DevelopmentBeta.xcconfig" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=9 build > "$RUNNER_TEMP/reminder-app-build.log" 2>&1 || { tail -n 150 "$RUNNER_TEMP/reminder-app-build.log"; exit 1; }
           echo "Actual native app and reminder implementation compiled successfully."
+          ruby native-proof/reminder-simulator/add-ui-target.rb "$PWD/ios/App/App.xcodeproj" "$PWD/native-proof/reminder-simulator/ReminderProof.swift"
           xcodebuild -project ios/App/App.xcodeproj -scheme ReminderProof -configuration Debug -sdk iphonesimulator -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/reminder-build" -xcconfig "$PWD/ios/DevelopmentBeta.xcconfig" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=9 build-for-testing > "$RUNNER_TEMP/reminder-build.log" 2>&1 || { tail -n 150 "$RUNNER_TEMP/reminder-build.log"; exit 1; }
           wait "$BOOT" || { tail -n 50 "$RUNNER_TEMP/reminder-boot.log"; exit 1; }
           APP="$RUNNER_TEMP/reminder-build/Build/Products/Debug-iphonesimulator/App.app"
