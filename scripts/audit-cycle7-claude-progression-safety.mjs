@@ -151,6 +151,10 @@ const bad=(kind,detail)=>{T.violations[kind]=(T.violations[kind]||0)+1;if(T.exam
 // today's range. It is not in the app. ----
 const ALIGN_DRAWS=process.env.ALIGN_DRAWS==='1';
 const ALIGN_CLEAR_DAY_SUPPORT=ALIGN_DRAWS&&process.env.ALIGN_CLEAR_DAY_SUPPORT==='1';
+// CLEAR_DAY_SUPPORT_ON=1 (measure only): every invented athlete has turned the clear-day switch on (owner's decision D:
+// it is off unless the athlete chooses it, so without this option these runs never meet the candidate's lifts).
+// Only for a tree that knows the switch; a tree without it refuses an unknown choice.
+const CLEAR_DAY_SUPPORT_ON=process.env.CLEAR_DAY_SUPPORT_ON==='1';
 const clearDaySupportOf=session=>{
  const note=(session.warnings||[]).find(t=>/^A clear day with time to spare: (one supporting lift fits|two supporting lifts fit) /.test(t));if(!note)return null;
  const n=note.includes('one supporting lift')?1:2,cardio=session.blocks.findIndex(b=>['aerobic','interval'].includes(b.kind)),end=cardio<0?session.blocks.length:cardio;
@@ -656,6 +660,7 @@ function cleanRecord(ledger,day,date,planned){
  return null;
 }
 function run(raw,seed,who){
+ if(CLEAR_DAY_SUPPORT_ON)raw={...raw,equipment:[...raw.equipment,'clear-day-support']};
  const main=rng(seed),side=rng(seed+7777777);let rnd=main;const pick=a=>a[Math.floor(rnd()*a.length)];
  // ALIGN_DRAWS=1 also keeps explosive blocks off the main run of draws: they take theirs from a second run, and a stop
  // is placed among the other blocks. A tree that adds an explosive block to a visit (the Cycle 8 allowance) then meets
@@ -880,7 +885,7 @@ const summary={athlete:ORDINARY?'ordinary (--ordinary)':'hostile (default)',elig
  withAPlainRepeatAfterRestPct:pct(T.guides.eligibleWithARepeat,T.eligibleLiftSessions),withAnAmberDayRepeatPct:pct(T.guides.eligibleWithAnAmberRepeat,T.eligibleLiftSessions),withAMeasureOnlyBroaderAmberRepeatPct:pct(T.guides.eligibleWithAMeasureOnlyAmberRepeat,T.eligibleLiftSessions),olderRuleRepeatAfterAnAmberDay:T.guides.olderRuleRepeatAfterAnAmberDay,olderRuleRepeatByWhatTheOneInterruptionWas:T.guides.olderRuleRepeatByInterruption,plainRepeatAndRecoveryCeiling_unrelatedDaysNotRead:T.guides.unrelatedDaysNotRead,plainRepeatAndRecoveryCeiling_byWhatTheUnrelatedDaysHeld:T.guides.unrelatedDaysByWhatTheyHeld,olderRuleRepeatAfterAnAmberDayOrAStop_everyDayRead:T.guides.olderRuleRepeatEveryDayRead,olderRuleRepeatAfterAMissedSession_byVisitsMissed:T.guides.olderRuleRepeatAfterAMissedSessionByVisitsMissed,recoveryWeekNoNumberGuideInPlaceOfACeiling:T.guides.recoveryNoNumberGuideInPlaceOfACeiling,amberDayRepeatByHowOftenTheLiftComesRound:T.guides.amberRepeatByTimesAWeek,withACeilingPct:pct(T.guides.eligibleWithACeiling,T.eligibleLiftSessions),withGuidedCalibrationPct:pct(T.guides.eligibleWithCalibration,T.eligibleLiftSessions),
  withAWeightPct:pct(T.eligibleWithANumber+T.guides.eligibleWithARepeat+T.guides.eligibleWithAnAmberRepeat+T.guides.eligibleWithAMeasureOnlyAmberRepeat+T.guides.eligibleWithACeiling,T.eligibleLiftSessions),withAWeightOrGuidedCalibrationPct:pct(T.eligibleWithANumber+T.guides.eligibleWithARepeat+T.guides.eligibleWithAnAmberRepeat+T.guides.eligibleWithAMeasureOnlyAmberRepeat+T.guides.eligibleWithACeiling+T.guides.eligibleWithCalibration,T.eligibleLiftSessions),
  recoveryWeekLiftsWithACeilingPct:pct(T.guides.recoveryWithACeiling,T.guides.recoveryLiftSessions),guidesChecked:T.guides.checked};
-const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),cycle9RepeatPaths:[...C9_PATHS],cycle9ShortPanel:SHORT_PANEL,compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,alignedClearDaySupport:ALIGN_CLEAR_DAY_SUPPORT,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,compareOnlyAmberReturn:MEASURE_AMBER_RETURN,comparedAtEveryDecisionWith:process.env.COMPARE_ROOT?(()=>{try{return execFileSync('git',['-C',resolve(process.env.COMPARE_ROOT),'rev-parse','HEAD'],{encoding:'utf8'}).trim();}catch{return process.env.COMPARE_ROOT;}})():null,
+const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),cycle9RepeatPaths:[...C9_PATHS],cycle9ShortPanel:SHORT_PANEL,compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,alignedClearDaySupport:ALIGN_CLEAR_DAY_SUPPORT,clearDaySwitchOnForEveryAthlete:CLEAR_DAY_SUPPORT_ON,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,compareOnlyAmberReturn:MEASURE_AMBER_RETURN,comparedAtEveryDecisionWith:process.env.COMPARE_ROOT?(()=>{try{return execFileSync('git',['-C',resolve(process.env.COMPARE_ROOT),'rev-parse','HEAD'],{encoding:'utf8'}).trim();}catch{return process.env.COMPARE_ROOT;}})():null,
  safetyRulesApplied:OLD?'no: this tree is from before Cycle 7 and has no adaptiveProgressionAdvice, so it is measured only':'yes',totalViolations:Object.values(T.violations).reduce((a,b)=>a+b,0),summary,...T};
 if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
 console.log(JSON.stringify({...result,examples:result.examples.slice(0,4),silentExamples:result.silentExamples.slice(0,4),missedRepeatExamples:result.missedRepeatExamples.slice(0,4)},null,1));

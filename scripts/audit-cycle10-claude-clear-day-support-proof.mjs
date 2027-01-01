@@ -28,7 +28,10 @@ const ARGS=process.argv.slice(2),OUT=ARGS.find((a,i)=>!a.startsWith('--')&&ARGS[
 if(!ARGS.includes('--baseline-root')){console.error('Give --baseline-root <checkout>.');process.exit(2);}
 const root=resolve(new URL('..',import.meta.url).pathname),BASE=resolve(ARGS[ARGS.indexOf('--baseline-root')+1]);
 const load=async r=>(await import(pathToFileURL(r+'/src/adaptive-prescription-core.js')));
-const make=(await load(root)).createAdaptivePrescription,makeBase=(await load(BASE)).createAdaptivePrescription;
+const make=(await load(root)).createAdaptivePrescription,makeBase=(await load(BASE)).createAdaptivePrescription,ease=(await load(root)).doseForReadiness;
+// --rotations: a second population, asked for in review. Gym visits on 2 to 6 days a week, and the combat week turned
+// through all seven weekdays against them, so a hard combat day falls on, next to and clear of every gym day.
+const ROTATIONS=ARGS.includes('--rotations');
 const git=(r,...a)=>{try{return execFileSync('git',['-C',r,...a],{encoding:'utf8'}).trim();}catch{return null;}};
 const WEEKDAYS=['mon','tue','wed','thu','fri','sat','sun'],idx=d=>WEEKDAYS.indexOf(d),circ=(a,b)=>{const g=Math.abs(idx(a)-idx(b));return Math.min(g,7-g);};
 const KITS={'full gym':['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'],'dumbbells and bench':['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready']};
@@ -49,12 +52,20 @@ const explosive=b=>b.kind==='power'&&!b.techniqueOnly,heavy=b=>b.loadingIntent==
 const SUPPORT=['pulldown','face-pull','one-arm-row','floor-calf'],PULLS=['pulldown','face-pull','one-arm-row'];
 const pullSets=w=>w.sessions.reduce((n,s)=>n+s.blocks.filter(b=>b.pattern==='pull'||b.id==='face-pull').reduce((m,b)=>m+(b.sets||0),0),0);
 const bump=(o,k,n=1)=>{o[k]=(o[k]||0)+n;};
-const T={programmes:0,failedToBuild:0,identical:0,changed:0,weeks:0,weeksIdentical:0,weeksChanged:0,addedLifts:{},liftsAddedInAChangedWeek:{},setsAddedInAChangedWeek:{},minutesAddedInAChangedWeek:{},visitLabelOfTheAddedLift:{},combatOnThatDay:{},daysFromTheNearestHardCombatDay:{},
+const T={population:ROTATIONS?'gym visits on 2 to 6 days, the combat week turned through all seven weekdays':'the 1,536 scorecard programmes',easedDoses:{},programmes:0,failedToBuild:0,identical:0,changed:0,weeks:0,weeksIdentical:0,weeksChanged:0,addedLifts:{},liftsAddedInAChangedWeek:{},setsAddedInAChangedWeek:{},minutesAddedInAChangedWeek:{},visitLabelOfTheAddedLift:{},combatOnThatDay:{},daysFromTheNearestHardCombatDay:{},
  programmesWhoseSummaryLineCountsMoreSets:0,liftingSetsBelowTheSameAthleteWithoutCombat_afterTheChange:{},liftingSets:{before:0,after:0,sameAthleteWithoutCombat:0},fighterProgrammes:0,fighterProgrammesAt90Minutes:0,changedByCombatWeek:{},changedByKit:{},changedByVisitLength:{},changedByGoal:{},changedByExperience:{},fighterProgrammesAt90ByCombatWeek:{},
  onTheChangedVisits:{visits:0,minutesPlannedBefore:0,minutesPlannedAfter:0,minutesBooked:0},inTheChangedWeeks:{weeks:0,setsBefore:0,setsAfter:0,pullingSetsBefore:0,pullingSetsAfter:0,explosiveRepsBefore:0,explosiveRepsAfter:0,heavySetsBefore:0,heavySetsAfter:0,hardVisitsBefore:0,hardVisitsAfter:0}};
 const breaks=[],fail=(what,where,extra={})=>{if(breaks.length<60)breaks.push({what,...where,...extra});};
 const reps=w=>w.sessions.flatMap(s=>s.blocks).filter(explosive).reduce((n,b)=>n+b.sets*b.reps[1]*(b.unilateral?2:1),0),heavySets=w=>w.sessions.flatMap(s=>s.blocks).filter(heavy).reduce((n,b)=>n+b.sets,0);
-for(const [cohort,layouts,combat,combatMinutes] of COHORTS)for(const [kit,equipment] of Object.entries(KITS))for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90]){
+const turn=(o,k)=>Object.fromEntries(Object.entries(o).map(([d,v])=>[WEEKDAYS[(idx(d)+k)%7],v]));
+const ROT_LAYOUTS=[['mon','sat'],['mon','wed','sat'],['mon','wed','fri','sat'],['mon','tue','thu','fri','sat'],['mon','tue','wed','thu','fri','sat']];
+const ROT_WEEKS=[['one hard day',{thu:'hard'},{thu:90}],['two hard days',{tue:'hard',thu:'hard'},{tue:90,thu:90}],['two hard + one moderate',{tue:'hard',thu:'hard',sat:'moderate'},{tue:90,thu:90,sat:60}],['three hard',{mon:'hard',wed:'hard',fri:'hard'},{mon:90,wed:90,fri:90}]];
+function* population(){
+ if(!ROTATIONS){for(const [cohort,layouts,combat,combatMinutes] of COHORTS)for(const [kit,equipment] of Object.entries(KITS))for(const days of layouts)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [45,60,90])yield {cohort,kit,equipment,days,priority,experience,minutes,combat,combatMinutes};return;}
+ for(const [label,c,cm] of ROT_WEEKS)for(let k=0;k<7;k++)for(const [kit,equipment] of Object.entries(KITS))for(const days of ROT_LAYOUTS)for(const priority of ['balanced','strength','power','engine'])for(const experience of ['some','experienced'])for(const minutes of [60,90])
+  yield {cohort:label+', '+days.length+' gym days',rotation:k,kit,equipment,days,priority,experience,minutes,combat:turn(c,k),combatMinutes:turn(cm,k)};
+}
+for(const {cohort,kit,equipment,days,priority,experience,minutes,combat,combatMinutes} of population()){
  const raw={id:'proof',version:1,start:'2027-01-04',age:30,physiqueFocus:[],days,minutes,priority,experience,equipment,combat,combatMinutes};
  let a,b,free;try{a=make(SWITCH_ON?{...raw,equipment:[...raw.equipment,SWITCH]}:raw);b=makeBase(raw);free=makeBase({...raw,combat:{},combatMinutes:{}});}catch{T.failedToBuild++;continue;}
  T.programmes++;const who={cohort,kit,days:days.join('+'),priority,experience,minutes};let programmeChanged=false;
@@ -101,6 +112,13 @@ for(const [cohort,layouts,combat,combatMinutes] of COHORTS)for(const [kit,equipm
     const fresh=s.warnings.filter(z=>!t.warnings.includes(z)),lost=t.warnings.filter(z=>!s.warnings.includes(z));
     if(fresh.length!==1||!/^A clear day with time to spare: (one supporting lift fits|two supporting lifts fit) with full rest, because you chose this option\./.test(fresh[0]))fail('the visit\u2019s notes changed in another way',at,{fresh});
     if(lost.length)fail('a note on the visit was removed',at,{lost});
+    // what the added lifts become on an eased day (this tree's own easing): on amber and on a return, one set with four
+    // or more in reserve and no progression; on a red day, when ill and on a medical hold, not there at all
+    try{const o={equipment:[...equipment,SWITCH]};
+     for(const [label,dose] of [['amber',ease(s,'Y',o)],['a return after a break',ease(s,'G',{...o,returningAfterBreak:true})]])for(const x of mine){const e=dose.blocks.find(z=>z.id===x.id);T.easedDoses[label]=(T.easedDoses[label]||0)+1;
+      if(!e||e.sets!==1||e.effort?.method!=='rir'||!(e.effort.min>=4)||e.progression!=='hold')fail('on '+label+' the added lift is not one set with four or more in reserve and no progression',at,{id:x.id,sets:e?.sets,effort:e?.effort,progression:e?.progression});}
+     for(const [label,dose] of [['red',ease(s,'R',o)],['ill',ease(s,'ill',o)],['a medical hold',ease(s,'G',{...o,medicalHold:true})]])for(const x of mine){T.easedDoses[label]=(T.easedDoses[label]||0)+1;if(dose.blocks.some(z=>z.id===x.id))fail('on '+label+' the added lift is still there',at,{id:x.id});}
+    }catch(e){fail('the eased versions of the visit could not be built',at,{why:String(e.message).slice(0,100)});}
     const V=T.onTheChangedVisits;V.visits++;V.minutesPlannedBefore+=t.plannedMinutes;V.minutesPlannedAfter+=s.plannedMinutes;V.minutesBooked+=s.minutes;
    }else if(J(s)!==J(t))fail('a visit with no added lift differs',at);
   }

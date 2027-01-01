@@ -1,8 +1,286 @@
 {
- "note": "Cycle 10 (7), a CANDIDATE for the review channel, not part of the development baseline: supporting lifts in the spare time of a fighter's 90-minute clear day. Invented athletes only. Nothing here is merged, released, signed or deployed.",
- "candidate": "3ad2080489e28e2e0f9885a7c95b3bb4b25f231f (the rule), and the commit that holds this file (the weekly-limit accounting made one named number, a wrong note corrected, a measuring option, this evidence). The two build identical programmes: 1,536 of 1,536, every block of every week.",
+ "note": "Cycle 10 (7), candidate D, as the owner decided it on 1 January 2027: supporting lifts on a fighter's 90-minute clear day, as a switch the athlete turns on. Off by default. Invented athletes only. Nothing here is merged, released, signed or deployed.",
  "candidateBranch": "fighter-iphone-beta-claude-candidate-clear-day-support",
- "baseline": "c7818d4407d867155ccd646d09bc5609c939302f",
+ "commits": {
+  "3ad2080": "the rule",
+  "fb38024": "evidence; a wrong note corrected; no change to what is built",
+  "e696625": "evidence corrected after review; no code",
+  "2611162": "the owner's decision: the athlete's switch, off by default; three to four in reserve",
+  "thisCommit": "what the review asked to be tested (rotated calendar, 2 to 6 visits, eased days, opt-out, saved plan and version), the proof extended, this evidence"
+ },
+ "baseline": "c7818d4407d867155ccd646d09bc5609c939302f (app code; the development branch is at 6d89f41, a measurement-only commit on it)",
+ "ownerDecision": "D. Yes, as a switch the athlete turns on. Off unless they choose it. Up to two supporting lifts, two sets each, four extra sets a week at most, on a day with no combat and no hard combat the day before or after. Plain lifts only. Rule B untouched, no new hard day, nothing removed or shortened, no score uplift.",
+ "reviewConditions_09_05Z_andHowEachIsMet": {
+  "persist explicit athlete opt-in, default off": "'clear-day-support' is one of the athlete's own choices (src/adaptive-catalog.js preferenceIds), shown on the adult setup form under 'What suits you' with the label 'I have hard sport days: on a clear gym day with time to spare, add up to two small supporting lifts'. It is stored with the equipment like the other choices and carried from plan to plan (nextPlanChoices). Nothing sets it. The builder returns at once without it.",
+  "changes only the prospective plan, not past records, current fixed programmes or Rule B": "Turning it on or off makes a new plan version from a later Monday (appendAdaptivePlan refuses a past date and refuses a date that already has a record). Saved sessions and earlier plan versions are byte for byte unchanged; saved records stay the scheduled session with the prescribed dose (savedDoseIsThePrescribedOne) and the storage check passes. Tested in src/adaptive-cycle10-fighter-clear-day-support-ledger.test.js. The owner's fixed programme is not built by this builder. Heavy low-rep and explosive blocks are identical in every changed week (exact proof).",
+  "keep the four-set ceiling": "CLEAR_DAY_SUPPORT_LIFTS=2, CLEAR_DAY_SUPPORT_SETS=4; a changed week gains 2 or 4 sets and nothing else (exact proof).",
+  "known low-density / existing hard 90-minute clear visit": "only a 90-minute full-body visit both builds label hard, no combat that day, a full day clear of hard combat each side; not a dense or unknown sport week. Reached only in weeks with one or two hard combat days (exact proof, both populations).",
+  "familiar eligible lifts": "lat pulldown, face pulls, one-arm dumbbell row, bodyweight calf raise; each already in the library with its how-to; a lift the athlete has asked to leave out or swap is never added; the first time a lift comes round the app gives the find-your-weight guide and no number.",
+  "3-4 RIR": "CLEAR_DAY_SUPPORT_RESERVE=[3,4]: every added lift leaves three to four in reserve in every phase (never fewer than the visit asks).",
+  "no shortening or reordering of other work": "every block the baseline had is identical in every field and in the same order; the added lifts sit after the lifting and before any cardio (exact proof).",
+  "no assertion of unchanged fatigue": "none is made. See limitations."
+ },
+ "exactProof": {
+  "script": "scripts/audit-cycle10-claude-clear-day-support-proof.mjs [--switch-on] [--rotations] --baseline-root <c7818d4>",
+  "claim": "A week is either identical in every block, or has one or two supporting lifts more, two sets each, four sets at most, in a 90-minute visit both builds label hard, on a day with no combat and a full day clear of hard combat each side; the week then has no more lifting sets than the same athlete\u2019s programme without combat; nothing removed, nothing else changed, no heavy lift, jump or throw added or moved.",
+  "scorecardProgrammes_switchOff": {
+   "population": "the 1,536 scorecard programmes",
+   "switchOn": false,
+   "programmes": 1536,
+   "failedToBuild": 0,
+   "identical": 1536,
+   "changed": 0,
+   "weeks": 18432,
+   "weeksChanged": 0,
+   "claimBroken": 0
+  },
+  "scorecardProgrammes_switchOn": {
+   "population": "the 1,536 scorecard programmes",
+   "switchOn": true,
+   "programmes": 1536,
+   "failedToBuild": 0,
+   "identical": 1464,
+   "changed": 72,
+   "weeks": 18432,
+   "weeksChanged": 648,
+   "claimBroken": 0,
+   "addedLifts": {
+    "pulldown": 150,
+    "floor-calf": 216,
+    "face-pull": 75,
+    "one-arm-row": 471
+   },
+   "liftsAddedInAChangedWeek": {
+    "1": 384,
+    "2": 264
+   },
+   "setsAddedInAChangedWeek": {
+    "2": 384,
+    "4": 264
+   },
+   "minutesAddedInAChangedWeek": {
+    "5": 36,
+    "6": 45,
+    "8": 303,
+    "11": 57,
+    "12": 39,
+    "13": 123,
+    "14": 45
+   },
+   "visitLabelOfTheAddedLift": {
+    "full-body-a / hard": 660,
+    "full-body-b / hard": 252
+   },
+   "combatOnThatDay": {
+    "none": 912
+   },
+   "daysFromTheNearestHardCombatDay": {
+    "2": 243,
+    "3": 669
+   },
+   "changedByCombatWeek": {
+    "one hard day": 49,
+    "two hard days": 23
+   },
+   "changedByKit": {
+    "full gym": 34,
+    "dumbbells and bench": 38
+   },
+   "changedByGoal": {
+    "balanced": 22,
+    "strength": 24,
+    "power": 23,
+    "engine": 3
+   },
+   "changedByExperience": {
+    "some": 24,
+    "experienced": 48
+   },
+   "changedByVisitLength": {
+    "90": 72
+   },
+   "liftingSetsBelowTheSameAthleteWithoutCombat_afterTheChange_weeks": {
+    "0": 18,
+    "3": 15,
+    "4": 165,
+    "5": 12,
+    "6": 66,
+    "7": 126,
+    "8 or more": 246
+   },
+   "easedDosesOfTheAddedLifts_checked": {
+    "amber": 912,
+    "a return after a break": 912,
+    "red": 912,
+    "ill": 912,
+    "a medical hold": 912
+   },
+   "fighterProgrammes": 1344,
+   "fighterProgrammesAt90Minutes": 448,
+   "averagesInTheChangedWeeks": {
+    "changedVisits_minutesPlanned_before": 71.4,
+    "changedVisits_minutesPlanned_after": 80.6,
+    "changedVisits_shareOfTheBookedTimeUsed_beforePct": 79.3,
+    "changedVisits_shareOfTheBookedTimeUsed_afterPct": 89.5,
+    "changedWeeks_liftingSets_before": 25.5,
+    "changedWeeks_liftingSets_after": 28.4,
+    "changedWeeks_liftingSets_sameAthleteWithoutCombat": 36.4,
+    "changedWeeks_sets_before": 36.1,
+    "changedWeeks_sets_after": 38.9,
+    "changedWeeks_pullingSets_before": 7.1,
+    "changedWeeks_pullingSets_after": 9.3,
+    "changedWeeks_explosiveReps_before": 11.3,
+    "changedWeeks_explosiveReps_after": 11.3,
+    "changedWeeks_heavySets_before": 0.6,
+    "changedWeeks_heavySets_after": 0.6,
+    "changedWeeks_hardVisits_before": 1.3,
+    "changedWeeks_hardVisits_after": 1.3
+   }
+  },
+  "rotatedCalendar_switchOff": {
+   "population": "gym visits on 2 to 6 days, the combat week turned through all seven weekdays",
+   "switchOn": false,
+   "programmes": 4480,
+   "failedToBuild": 0,
+   "identical": 4480,
+   "changed": 0,
+   "weeks": 53760,
+   "weeksChanged": 0,
+   "claimBroken": 0
+  },
+  "rotatedCalendar_switchOn": {
+   "population": "gym visits on 2 to 6 days, the combat week turned through all seven weekdays",
+   "switchOn": true,
+   "programmes": 4480,
+   "failedToBuild": 0,
+   "identical": 3871,
+   "changed": 609,
+   "weeks": 53760,
+   "weeksChanged": 5478,
+   "claimBroken": 0,
+   "addedLifts": {
+    "pulldown": 1059,
+    "floor-calf": 1566,
+    "face-pull": 516,
+    "one-arm-row": 4092
+   },
+   "liftsAddedInAChangedWeek": {
+    "1": 3723,
+    "2": 1755
+   },
+   "setsAddedInAChangedWeek": {
+    "2": 3723,
+    "4": 1755
+   },
+   "minutesAddedInAChangedWeek": {
+    "5": 363,
+    "6": 381,
+    "8": 2979,
+    "11": 414,
+    "12": 228,
+    "13": 789,
+    "14": 324
+   },
+   "visitLabelOfTheAddedLift": {
+    "full-body-a / hard": 5805,
+    "full-body-b / hard": 1428
+   },
+   "combatOnThatDay": {
+    "none": 7233
+   },
+   "daysFromTheNearestHardCombatDay": {
+    "2": 4782,
+    "3": 2451
+   },
+   "changedByCombatWeek": {
+    "one hard day, 2 gym days": 78,
+    "one hard day, 3 gym days": 98,
+    "one hard day, 4 gym days": 84,
+    "one hard day, 5 gym days": 83,
+    "one hard day, 6 gym days": 84,
+    "two hard days, 2 gym days": 24,
+    "two hard days, 3 gym days": 36,
+    "two hard days, 4 gym days": 44,
+    "two hard days, 5 gym days": 37,
+    "two hard days, 6 gym days": 41
+   },
+   "changedByKit": {
+    "full gym": 281,
+    "dumbbells and bench": 328
+   },
+   "changedByGoal": {
+    "balanced": 184,
+    "strength": 197,
+    "power": 186,
+    "engine": 42
+   },
+   "changedByExperience": {
+    "some": 212,
+    "experienced": 397
+   },
+   "changedByVisitLength": {
+    "90": 609
+   },
+   "liftingSetsBelowTheSameAthleteWithoutCombat_afterTheChange_weeks": {
+    "0": 198,
+    "1": 48,
+    "3": 165,
+    "4": 1323,
+    "5": 111,
+    "6": 831,
+    "7": 894,
+    "8 or more": 1908
+   },
+   "easedDosesOfTheAddedLifts_checked": {
+    "amber": 7233,
+    "a return after a break": 7233,
+    "red": 7233,
+    "ill": 7233,
+    "a medical hold": 7233
+   },
+   "fighterProgrammes": 4480,
+   "fighterProgrammesAt90Minutes": 2240,
+   "averagesInTheChangedWeeks": {
+    "changedVisits_minutesPlanned_before": 72.3,
+    "changedVisits_minutesPlanned_after": 81.2,
+    "changedVisits_shareOfTheBookedTimeUsed_beforePct": 80.3,
+    "changedVisits_shareOfTheBookedTimeUsed_afterPct": 90.2,
+    "changedWeeks_liftingSets_before": 25.4,
+    "changedWeeks_liftingSets_after": 28,
+    "changedWeeks_liftingSets_sameAthleteWithoutCombat": 35.8,
+    "changedWeeks_sets_before": 35.8,
+    "changedWeeks_sets_after": 38.4,
+    "changedWeeks_pullingSets_before": 7.1,
+    "changedWeeks_pullingSets_after": 9.2,
+    "changedWeeks_explosiveReps_before": 10.8,
+    "changedWeeks_explosiveReps_after": 10.8,
+    "changedWeeks_heavySets_before": 0.4,
+    "changedWeeks_heavySets_after": 0.4,
+    "changedWeeks_hardVisits_before": 1.3,
+    "changedWeeks_hardVisits_after": 1.3
+   }
+  },
+  "rotatedCalendar_what": "Gym visits on 2, 3, 4, 5 and 6 days a week; four combat weeks (one hard day; two hard days; two hard and one moderate; three hard) each turned through all seven weekdays against the gym days; both kits; four goals; two experience levels; 60 and 90 minutes. 4,480 programmes. It oversamples 90-minute low-density schedules and is not a population estimate.",
+  "easedDays": "For every added lift of every changed visit, this tree's own easing: on an amber day and on a return after a break, one set with four or more in reserve and no progression; on a red day, when ill, and on a medical hold, absent. 912 lifts (scorecard) and 7,233 (rotated calendar), five statuses each; 0 failures."
+ },
+ "sameProgrammesAsTheOnesWhoseProgressionWasMeasured": {
+  "how": "All 1,536 scorecard programmes built by this tree with the switch on and by 3ad2080 (the rule always on).",
+  "programmes": 1536,
+  "identicalInEveryBlock": 1464,
+  "differ": 72,
+  "differOnlyInTheReserveOfTheAddedLiftsAndTheWordingOfTheirLine": 72,
+  "differOtherwise": 0,
+  "reading": "So the matched progression result below (measured at fb38024) stands for the switched-on programmes: every other lift is the same block on the same day."
+ },
+ "unitTests": {
+  "src/adaptive-cycle10-fighter-clear-day-support.test.js": "9 tests: the limits for every fighter reached; the switch is listed, labelled, carried forward and OFF unless chosen; for 128 fighters the programme with the switch on, less the added lifts and their line, is exactly the programme with it off.",
+  "src/adaptive-cycle10-fighter-clear-day-support-ledger.test.js": "5 tests: off; turning it on makes a new version and touches nothing saved; on, the week trains and saves like any other and the first exposure gets the find-your-weight guide; off again (opt-out) the next version is exactly the plan with the switch never on and the week trained with the lifts stays saved and trusted; amber, return, red, ill and medical hold.",
+  "olderTests": "The two Cycle 8 tests that had set the rule's lifts aside are restored to their originals (with the switch off they never meet those lifts).",
+  "locally": "347 engine and builder tests in 52 files pass; lint 0 problems."
+ },
+ "ci": {
+  "2611162": "Test a branch 53119247495: 2,592 app tests in 248 files, 42 account-service and native-backup tests, 322 tests inside the build step. iPhone bundle proof 53119247479: 37 journeys, 0 failed."
+ },
  "whatWasMeasuredFirst": {
   "note": "Corrected 1 January 2027. These are the scorecard's own reproducible figures: all normal weeks of its 1,344 fighter programmes, from scripts/audit-cycle10-claude-scorecard.mjs at 6d89f41 on the development branch (measurement only; app code c7818d4). The first version of this section quoted a one-off count (1,038, 640 and 312 visits) taken over a wider set of gym-day layouts than the scorecard's, and it did not separate hard from moderate clear-day visits. The shares it gave hold.",
   "at90Minutes_protectedVisitsOnOrNextToAHardCombatDay": {
@@ -65,77 +343,6 @@
    "reading": "This figure mostly counts deliberate restraint next to hard combat. The candidate moves it by one and is not a fix for it. It should not be read as a gap of 251 programmes."
   }
  },
- "theRule": {
-  "where": "A 90-minute full-body lifting visit the app already labels hard, on a day with no combat, with a full day clear of hard combat each side.",
-  "what": "Up to two supporting lifts the week does not already have, two sets each, four sets a week at most, in this order: lat pulldown (only where the week has no pulldown or pull-up), face pulls or else a one-arm row, bodyweight calf raises. Reps in reserve as for the visit's other supporting lifts. Placed after the lifting and before any cardio.",
-  "runs": "Last of all the week's rules. What later weeks read of a week is taken before it runs.",
-  "never": [
-   "on a hard combat day or the day before or after one",
-   "on a day with any combat",
-   "in a recovery week",
-   "for an athlete new to training, an older athlete, the physique goal, a dense or unknown sport week",
-   "in a visit under 90 minutes",
-   "a heavy low-rep lift, a jump, a throw, a squat or deadlift pattern",
-   "more lifting sets in the week than the same athlete's programme with no combat at all",
-   "a lift the athlete asked to leave out or swap"
-  ],
-  "decisionItNeeds": "Two sizes were measured. (1) Kept inside the weekly set allowance the other fighter rules use: 16 programmes; no new allowance; the owner's rules are untouched. (2) With a separate small allowance, like the two explosive sets the owner allowed on 29 December 2026 (up to four of the rule's sets a week may sit above that allowance): 72 programmes. (2) is a rise in a fighter's weekly gym work and is the owner's decision. The branch carries (2); (1) is the same code with CLEAR_DAY_SUPPORT_SETS_OVER set to 0. Rule B is not touched by either."
- },
- "exactProof": {
-  "script": "scripts/audit-cycle10-claude-clear-day-support-proof.mjs --baseline-root <c7818d4>",
-  "claim": "A week is either identical in every block, or has one or two supporting lifts more, two sets each, four sets at most, in a 90-minute visit both builds label hard, on a day with no combat and a full day clear of hard combat each side; the week then has no more lifting sets than the same athlete\u2019s programme without combat; nothing removed, nothing else changed, no heavy lift, jump or throw added or moved.",
-  "programmes": 1536,
-  "identical": 1464,
-  "changed": 72,
-  "weeks": 18432,
-  "weeksIdentical": 17784,
-  "weeksChanged": 648,
-  "claimBroken": 0,
-  "addedLifts": {
-   "pulldown": 150,
-   "floor-calf": 216,
-   "face-pull": 75,
-   "one-arm-row": 471
-  },
-  "liftsAddedInAChangedWeek": {
-   "1": 384,
-   "2": 264
-  },
-  "setsAddedInAChangedWeek": {
-   "2": 384,
-   "4": 264
-  },
-  "minutesAddedInAChangedWeek": {
-   "5": 36,
-   "6": 45,
-   "8": 303,
-   "11": 57,
-   "12": 39,
-   "13": 123,
-   "14": 45
-  },
-  "visitLabelOfTheAddedLift": {
-   "full-body-a / hard": 660,
-   "full-body-b / hard": 252
-  },
-  "combatOnThatDay": {
-   "none": 912
-  },
-  "daysFromTheNearestHardCombatDay": {
-   "2": 243,
-   "3": 669
-  },
-  "liftingSetsBelowTheSameAthleteWithoutCombat_afterTheChange_weeks": {
-   "0": 18,
-   "3": 15,
-   "4": 165,
-   "5": 12,
-   "6": 66,
-   "7": 126,
-   "8 or more": 246
-  },
-  "programmesWhoseSummaryLineCountsMoreSets": 23
- },
  "whoIsHelped": {
   "fighterProgrammes": 1344,
   "fighterProgrammesAt90Minutes": 448,
@@ -191,130 +398,56 @@
   "changedWeeks_hardVisits_before": 1.3,
   "changedWeeks_hardVisits_after": 1.3
  },
- "scorecard": {
-  "script": "scripts/audit-cycle10-claude-scorecard.mjs --baseline-root <c7818d4>",
-  "comparedWithBaseline": {
-   "programmes": 1536,
-   "programmesChanged": 72,
-   "programmesWithLessOfSomething": 0,
-   "whatWentDown_programmes": {},
-   "whatWentUp_programmes": {
-    "pull sets": 66
-   },
-   "examplesOfLess": []
+ "insideTheExistingWeeklyAllowance": {
+  "how": "This tree with CLEAR_DAY_SUPPORT_SETS_OVER set to 0, built in a scratch copy and put through the same exact proof against c7818d4.",
+  "programmes": 1536,
+  "changed": 16,
+  "weeksChanged": 141,
+  "claimBroken": 0,
+  "addedLifts": {
+   "floor-calf": 9,
+   "one-arm-row": 138
   },
-  "ruleChecks": {
-   "heavyPrimaryLiftOutsideRuleB": 0,
-   "explosiveBlockOnOrNextToAHardCombatDay": 0,
-   "visitsOverTheirTime": 0,
-   "byReadiness": {
-    "note": "What the same sessions become when the morning check is amber or red. Heavy and explosive work exist only in the green dose.",
-    "onAnAmberDay_heavyLiftsNotHeldWithFourOrMoreLeft": 0,
-    "onAnAmberDay_explosiveBlocks": 0,
-    "onARedDay_loadedLiftsOrExplosiveBlocks": 0
-   }
+  "liftsAddedInAChangedWeek": {
+   "1": 135,
+   "2": 6
   },
-  "trainedProgrammesChanged": 0,
-  "fighters_all": {
-   "programmes": 1344,
-   "explosive": {
-    "everyNormalWeek": 416,
-    "any": 416,
-    "withADayTheRuleAllows": 864,
-    "ofThoseEveryNormalWeek": 416,
-    "repsPerNormalWeek": 4.2
-   },
-   "heavyLowRep": {
-    "everyNormalWeek": 10,
-    "any": 10,
-    "withADayRuleBAllows": 192,
-    "ofThoseAny": 10,
-    "ofThoseEveryNormalWeek": 10,
-    "setsPerNormalWeek": 0
-   },
-   "time": {
-    "medianShareOfANonEasyVisitUsedPct": 87,
-    "programmesUsingUnder60Pct": 250
-   },
-   "perNormalWeek": {
-    "allSets": 22,
-    "loadedLegSets": 7.5,
-    "loadedPressSets": 4.1,
-    "pullSets": 4.5
-   },
-   "changedFromBaseline": 72,
-   "withLessOfSomething": 0
+  "changedByCombatWeek": {
+   "one hard day": 7,
+   "two hard days": 9
   },
-  "fighters_at90Minutes": {
-   "programmes": 448,
-   "explosive": {
-    "everyNormalWeek": 182,
-    "any": 182,
-    "withADayTheRuleAllows": 288,
-    "ofThoseEveryNormalWeek": 182,
-    "repsPerNormalWeek": 4.7
-   },
-   "heavyLowRep": {
-    "everyNormalWeek": 10,
-    "any": 10,
-    "withADayRuleBAllows": 64,
-    "ofThoseAny": 10,
-    "ofThoseEveryNormalWeek": 10,
-    "setsPerNormalWeek": 0.1
-   },
-   "time": {
-    "medianShareOfANonEasyVisitUsedPct": 59,
-    "programmesUsingUnder60Pct": 250
-   },
-   "perNormalWeek": {
-    "allSets": 26,
-    "loadedLegSets": 9,
-    "loadedPressSets": 4.4,
-    "pullSets": 5.1
-   },
-   "changedFromBaseline": 72,
-   "withLessOfSomething": 0
+  "changedByKit": {
+   "full gym": 4,
+   "dumbbells and bench": 12
   },
-  "scoresClaimed": "none. No score is raised by this."
- },
- "weeklyContent": {
-  "fullKitFighterProgrammesWithTwoOrMorePullSlots": 495,
-  "ofThoseWithVerticalPulling_baseline": 159,
-  "ofThoseWithVerticalPulling_candidate": 177,
-  "everyOtherHeadlineFigure": "identical"
- },
- "standingChecks": {
-  "ruleB": {
-   "profiles": 1596,
-   "sessions": 28728,
-   "invalid": 0,
-   "addedHeavy": 0,
-   "ownerExamplesPassing": 7,
-   "ownerExamples": 7
+  "changedByGoal": {
+   "strength": 14,
+   "balanced": 1,
+   "power": 1
   },
-  "hardToServeFighters": {
-   "programmes": 5040,
-   "failedToBuild": 0,
-   "everyGroupFigureIdenticalToBaseline": true
+  "changedByExperience": {
+   "experienced": 13,
+   "some": 3
   },
-  "olderBuilds": {
-   "note": "Programmes saved by three earlier builds (23ee967, the engine of 63aee91, c7818d4) opened by the candidate.",
-   "savedProgrammesEach": 756,
-   "opens": 756,
-   "refuses": 0,
-   "showsEverySessionAsSaved": 756
-  },
-  "unitTests": {
-   "engineAndBuilderTestsLocally": "341 pass in 51 files",
-   "newFile": "src/adaptive-cycle10-fighter-clear-day-support.test.js (8 tests)",
-   "olderTestsReworded": [
-    "src/adaptive-cycle8-programme-explosive.test.js",
-    "src/adaptive-cycle8-programme-vertical-pull.test.js"
-   ],
-   "why": "Both pin what a fighter's week held before this rule. They now set this rule's lifts aside and then make the same comparisons as before, including the fingerprint taken from the build before the explosive allowance."
-  },
-  "lint": "0 problems",
-  "note": "Scorecard, Rule B, weekly content, hard-to-serve and older builds were run on 3ad2080. The commit that holds this file builds identical programmes (exact proof against 3ad2080: 1,536 of 1,536 identical), and the exact proof against c7818d4 was run again on it."
+  "inTheChangedWeeks": {
+   "changedVisits_minutesPlanned_before": 70.1,
+   "changedVisits_minutesPlanned_after": 77.9,
+   "changedVisits_shareOfTheBookedTimeUsed_beforePct": 77.9,
+   "changedVisits_shareOfTheBookedTimeUsed_afterPct": 86.6,
+   "changedWeeks_liftingSets_before": 24.1,
+   "changedWeeks_liftingSets_after": 26.1,
+   "changedWeeks_liftingSets_sameAthleteWithoutCombat": 42,
+   "changedWeeks_sets_before": 32,
+   "changedWeeks_sets_after": 34.1,
+   "changedWeeks_pullingSets_before": 6.3,
+   "changedWeeks_pullingSets_after": 8.2,
+   "changedWeeks_explosiveReps_before": 6.1,
+   "changedWeeks_explosiveReps_after": 6.1,
+   "changedWeeks_heavySets_before": 0.4,
+   "changedWeeks_heavySets_after": 0.4,
+   "changedWeeks_hardVisits_before": 1.3,
+   "changedWeeks_hardVisits_after": 1.3
+  }
  },
  "progressionLanes": {
   "note": "Four ordinary and four hostile seed sets on both builds, the same seeds. Run with ALIGN_DRAWS=1 ALIGN_CLEAR_DAY_SUPPORT=1: the lifts the candidate adds take their luck from a second run of draws, so an athlete whose programme gained them meets the same missed days, amber days, stops and lifting choices on every other lift as on the baseline. The option is measure-only, is in scripts/audit-cycle7-claude-progression-safety.mjs, and changes nothing for a build without the candidate (the baseline's figures are the same with and without it).",
@@ -531,77 +664,52 @@
     "candidate": 236419.0
    },
    "ruleBreaks": 0
-  }
+  },
+  "measuredOn": "fb38024 (the rule always on). The switched-on programmes are those programmes in every block but the reserve on the added lifts: see sameProgrammesAsTheOnesWhoseProgressionWasMeasured."
  },
- "limitations": [
-  "The simulator has no model of tiredness from extra sets. It can show that the advice rules hold and that existing lifts are where they were. It cannot show what four more sets on a clear day cost or give a real fighter before the next hard combat day. That is a coaching judgement and the owner's decision.",
-  "The benefit shown is exposure (more pulling, pulling from above for more fighters, the booked time used), not a measured strength gain. The four supporting lifts themselves rarely end heavier over 12 weeks (ordinary: 5.6%), and no other lift gains from them.",
-  "It reaches 72 of the 448 fighter programmes at 90 minutes (16%; 5% of all 1,344 fighter programmes), all with one or two hard combat days. These are the fighters the app already serves best. It does nothing for the busiest fighters, who have no clear day, or for anyone at 45 or 60 minutes.",
-  "The week's lifting rises by 2 or 4 sets above the allowance the other fighter rules use (the same athlete's plan without combat, built without that plan's own 90-minute supporting lifts). It never exceeds the same athlete's whole programme with no combat.",
-  "The plan's own summary line counts the added sets (and, for the strength goal, the weekly pulling sets). No other plan-level wording changes.",
-  "A calf or pulling lift that is new to the athlete can leave soreness the first week; the clear day is 2 days from the nearest hard combat day in 243 of 912 added lifts and 3 days in 669.",
-  "Screen tests (.jsx) run only in CI. Invented athletes only; no real training logs."
- ],
  "measuredAndNotProposed": {
   "tradingTheClosingEasyCardioMinutesForThrows": "On balanced-goal clear visits at 45 and 60 minutes the only free room is the closing 8 minutes of easy cardio. Using it would shorten a block, which the owner's 29 December decision rules out. Not built."
  },
- "correction": "The first commit's notes said the rule adds nothing inside the weekly set allowance the other fighter rules use. That came from a sample of 16 athletes and two examples and was wrong. Counted on all 1,536 programmes, kept inside that allowance it reaches 16 programmes. See insideTheExistingWeeklyAllowance. The rule's behaviour did not change; the notes and the owner's choice did.",
- "insideTheExistingWeeklyAllowance": {
-  "how": "This tree with CLEAR_DAY_SUPPORT_SETS_OVER set to 0, built in a scratch copy and put through the same exact proof against c7818d4.",
-  "programmes": 1536,
-  "changed": 16,
-  "weeksChanged": 141,
-  "claimBroken": 0,
-  "addedLifts": {
-   "floor-calf": 9,
-   "one-arm-row": 138
-  },
-  "liftsAddedInAChangedWeek": {
-   "1": 135,
-   "2": 6
-  },
-  "changedByCombatWeek": {
-   "one hard day": 7,
-   "two hard days": 9
-  },
-  "changedByKit": {
-   "full gym": 4,
-   "dumbbells and bench": 12
-  },
-  "changedByGoal": {
-   "strength": 14,
-   "balanced": 1,
-   "power": 1
-  },
-  "changedByExperience": {
-   "experienced": 13,
-   "some": 3
-  },
-  "inTheChangedWeeks": {
-   "changedVisits_minutesPlanned_before": 70.1,
-   "changedVisits_minutesPlanned_after": 77.9,
-   "changedVisits_shareOfTheBookedTimeUsed_beforePct": 77.9,
-   "changedVisits_shareOfTheBookedTimeUsed_afterPct": 86.6,
-   "changedWeeks_liftingSets_before": 24.1,
-   "changedWeeks_liftingSets_after": 26.1,
-   "changedWeeks_liftingSets_sameAthleteWithoutCombat": 42,
-   "changedWeeks_sets_before": 32,
-   "changedWeeks_sets_after": 34.1,
-   "changedWeeks_pullingSets_before": 6.3,
-   "changedWeeks_pullingSets_after": 8.2,
-   "changedWeeks_explosiveReps_before": 6.1,
-   "changedWeeks_explosiveReps_after": 6.1,
-   "changedWeeks_heavySets_before": 0.4,
-   "changedWeeks_heavySets_after": 0.4,
-   "changedWeeks_hardVisits_before": 1.3,
-   "changedWeeks_hardVisits_after": 1.3
-  }
- },
  "checkLabels": "In the CI figures, 2,591 are the app tests (248 files), 42 are the account-service and native-backup tests, and 322 are the tests run inside the build step (11 files). Earlier notes of mine called the 322 'account tests'; that label was wrong, the totals were right.",
- "ifTheOwnerChoosesTheAllowance_reviewPreferencesAccepted": [
-  "Offered to the athlete as an explicit option, off until they choose it, in the same way the app already offers its optional schedule changes.",
-  "Only the four plain lifts above, each already in the app's library with its own how-to; the first-session 'find your weight' guide applies to a lift the athlete has not logged.",
-  "Reserve of three to four reps on these lifts in every phase (today it is two to three in some phases). On an amber day or a return they are already one set with four or more in reserve and no progression; on a red day, illness or a medical hold they are absent.",
-  "No claim that tiredness is unchanged because a visit's label or a matched progression run is unchanged."
+ "standingChecks_onTheRuleAlwaysOn_3ad2080": {
+  "ruleB": {
+   "profiles": 1596,
+   "sessions": 28728,
+   "invalid": 0,
+   "addedHeavy": 0,
+   "ownerExamplesPassing": 7,
+   "ownerExamples": 7
+  },
+  "hardToServeFighters": {
+   "programmes": 5040,
+   "failedToBuild": 0,
+   "everyGroupFigureIdenticalToBaseline": true
+  },
+  "olderBuilds": {
+   "note": "Programmes saved by three earlier builds (23ee967, the engine of 63aee91, c7818d4) opened by the candidate.",
+   "savedProgrammesEach": 756,
+   "opens": 756,
+   "refuses": 0,
+   "showsEverySessionAsSaved": 756
+  },
+  "unitTests": {
+   "engineAndBuilderTestsLocally": "341 pass in 51 files",
+   "newFile": "src/adaptive-cycle10-fighter-clear-day-support.test.js (8 tests)",
+   "olderTestsReworded": [
+    "src/adaptive-cycle8-programme-explosive.test.js",
+    "src/adaptive-cycle8-programme-vertical-pull.test.js"
+   ],
+   "why": "Both pin what a fighter's week held before this rule. They now set this rule's lifts aside and then make the same comparisons as before, including the fingerprint taken from the build before the explosive allowance."
+  },
+  "lint": "0 problems",
+  "note": "Scorecard, Rule B, weekly content, hard-to-serve and older builds were run on 3ad2080. The commit that holds this file builds identical programmes (exact proof against 3ad2080: 1,536 of 1,536 identical), and the exact proof against c7818d4 was run again on it."
+ },
+ "limitations": [
+  "The simulator has no model of tiredness from extra sets. It can show that the advice rules hold and that existing lifts are where they were. It cannot show what four more sets on a clear day cost or give a real fighter before the next hard combat day. No claim is made that tiredness is unchanged because a visit's label or a matched progression run is unchanged. That is why it is the athlete's own choice.",
+  "The benefit shown is exposure (more pulling, pulling from above for more fighters, the booked time used), not a measured strength gain. No score uplift.",
+  "It reaches 72 of the 448 fighter programmes at 90 minutes on the scorecard (16%; 5% of all 1,344), all with one or two hard combat days, and only when the athlete turns it on. It does nothing for the busiest fighters or for 45 and 60 minute visits.",
+  "The week's lifting rises by 2 or 4 sets above the allowance the other fighter rules use. It never exceeds the same athlete's whole programme with no combat.",
+  "A lift that is new to the athlete can leave soreness the first week; the clear day is 2 or 3 days from the nearest hard combat day. The line on the visit says to leave plenty in reserve the first time.",
+  "The switch is on the adult setup form. Coach-authored plans do not offer it. Screen tests (.jsx) run only in CI. Invented athletes only; no real training logs."
  ]
 }
