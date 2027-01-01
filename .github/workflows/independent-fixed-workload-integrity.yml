@@ -1,0 +1,20 @@
+name: Independent fixed workload integrity challenge
+on:
+  push:
+    branches: [fighter-cycle10-independent-fixed-workload-integrity]
+permissions:
+  contents: read
+jobs:
+  challenge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run src/independent-fixed-workload-integrity.test.js src/rev13-workload.test.jsx
