@@ -49,6 +49,10 @@ export function liftRead(ledger,record,b,{compare=true}={}){
  const none={first:false,inside:false,now:top(rows),was:null,wasDate:null};
  const earlier=Object.values(ledger.sessions||{}).filter(x=>x.date<record.date);
  if(!earlier.some(x=>Object.values(x.sets||{}).some(s=>s.exerciseId===b.id&&s.completed===true)))return {...none,first:true};
+ // Kit taken: a stand-in is started light on purpose. Its sets earn no "up from last time", and they are never the
+ // "last time" a later session of that exercise is said to be up from (the previous record is checked below).
+ const standIn=r=>Array.isArray(r?.swaps)&&r.swaps.some(x=>x.to===b.id);
+ if(standIn(record))return none;
  if(!compare||!ordinary(ledger,record))return none;
   let prev=null,advice=null;
   try{prev=adaptivePreviousContext(ledger,b.id,record.date);advice=adaptiveProgressionAdvice(ledger,b.id,record.date,b,{readiness:record.readiness,increment:ledger.loadSteps?.[loadStepKey(b.id)]??null});}catch{return none;}
@@ -57,7 +61,7 @@ export function liftRead(ledger,record,b,{compare=true}={}){
   if(!offered||!positive.has(offered.kind)||!Number.isFinite(offered.kg)||offered.kg<=0)return none;
   const previous=earlier.find(x=>x.date===prev.date&&x.dose?.blocks?.some(q=>q.id===b.id));
   const beforeBlock=previous?.dose?.blocks?.find(q=>q.id===b.id);
-  if(!ordinary(ledger,previous)||(beforeBlock?.variant??null)!==(b.variant??null)||beforeBlock?.sets!==b.sets)return none;
+  if(!ordinary(ledger,previous)||standIn(previous)||(beforeBlock?.variant??null)!==(b.variant??null)||beforeBlock?.sets!==b.sets)return none;
   const currentRows=Object.values(record.sets||{}).filter(x=>x.exerciseId===b.id).sort((a,b)=>a.index-b.index);
   const priorRows=Object.values(previous.sets||{}).filter(x=>x.exerciseId===b.id).sort((a,b)=>a.index-b.index);
   // Check every prescribed set, not just the heaviest one. The prescription's

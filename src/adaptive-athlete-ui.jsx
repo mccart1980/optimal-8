@@ -196,7 +196,7 @@ export function AdaptiveAthleteToday({ledger,today,athlete,headHold,campHold,fla
  </>:day.session?<article data-testid="today-session" style={{border:'1px solid '+C.accent,padding:SP.x4}}>
    <p style={{color:C.accent,fontWeight:700}}>{headline}</p>
    <h2 style={{marginTop:2}}>{day.session.plannedMinutes} min · {count} {count===1?'exercise':'exercises'}</h2>
-   <p>{day.session.blocks.map(exerciseTitle).join(' · ')}</p>
+   <p>{day.session.blocks.map(b=>{const x=(record?.swaps||[]).find(y=>y.from===b.id);return exerciseTitle(x&&record.dose.blocks.find(z=>z.id===x.to)||b);}).join(' · ')}</p>
    {record&&record.status!=='started'?<p role="status"><strong>{record.status==='completed'?'✓ Done':shortSessionDone(record)?'✓ Short session done':'Ended early. Your sets are kept'}</strong>{record.status==='completed'||shortSessionDone(record)?(w=>w&&w.done>=1?' · gym day '+Math.min(w.done,w.planned)+' of '+w.planned+' this week':null)(gymWeek(ledger,today)):null}</p>:null}
    <button type="button" style={{...(record&&record.status!=='started'?input:primary),minHeight:56,fontSize:FS.lead,marginTop:SP.x3}} onClick={()=>onTrain?onTrain():setShow(true)}>{record&&record.status==='started'?'CARRY ON':'OPEN WORKOUT'}</button>
   </article>:<article style={{padding:SP.x4}}><h2>{headline}</h2>{day.trainingType==='rest'?<p>Rest is part of the plan. Eat well and take it easy.</p>:day.trainingType==='sport'?<p>Your sport is today’s training. Nothing to do in the gym.</p>:day.status==='coach-ended'?<p>Your training records are kept. Choose your next plan.</p>:null}{nextGym?<p>Next gym day: {dateLabel(nextGym.date)}</p>:null}</article>}

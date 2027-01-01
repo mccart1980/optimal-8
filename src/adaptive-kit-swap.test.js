@@ -4,6 +4,7 @@ import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,
 import {swapAdaptiveBlockToday,unswapAdaptiveBlockToday,markAdaptiveShort} from './adaptive-records.js';
 import {validateAdaptiveLedger} from './adaptive-backup-schema.js';
 import {ADAPTIVE_CATALOG,exerciseAvailable} from './adaptive-catalog.js';
+import {liftRead} from './adaptive-session-wins.js';
 import {kitSwapFor,kitSwapValid,plannedLiftView,standInDayBefore,KIT_SWAP_KINDS,KIT_SWAPS_MOST,MAIN_LIFTS} from './adaptive-kit-swap.js';
 
 /* KIT TAKEN: A STAND-IN FOR TODAY ONLY (owner's brief, 1 January 2027, 20:06, item 2; Claude). Invented athletes.
@@ -225,6 +226,13 @@ describe('Kit taken: what the unchanged weight rules then say',()=>{
   expect(plannedLiftView(l,'back-squat')).toBe(l);expect(standInDayBefore(l,'back-squat',mon3.date)).toBeNull();
   const a=adaptiveProgressionAdvice(plannedLiftView(l,'back-squat'),'back-squat',mon3.date,mon3.blocks.find(b=>b.id==='back-squat'),{readiness:'G',increment:2.5});
   expect(a.suggestion).toBeNull();expect(a.guide?.kg??null).toBeNull();
+ });
+ it('the after-workout lines never praise a lift for being up on a stand-in day, and a stand-in earns no such line',()=>{
+  const goblet=wed2.blocks.find(b=>b.id===to.id);if(!goblet)return;
+  const a=train(plain,wed2.date),b=train(standIn,wed2.date);
+  expect(liftRead(a,rec(a,wed2.date),goblet).inside).toBe(true);     // with no stand-in the lift is read against its last planned day
+  expect(liftRead(b,rec(b,wed2.date),goblet)).toMatchObject({inside:false,was:null});   // "last time" was the stand-in day: nothing is claimed
+  expect(liftRead(standIn,rec(standIn,mon2.date),rec(standIn,mon2.date).dose.blocks.find(x=>x.id===to.id))).toMatchObject({inside:false,first:false});
  });
  it('the stand-in’s own planned day is not given the stand-in day’s weight',()=>{
   const goblet=wed2.blocks.find(b=>b.id===to.id);
