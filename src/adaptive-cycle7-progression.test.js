@@ -32,9 +32,20 @@ it('never crosses missing scheduled exposure, incomplete work, pain, illness, re
  // nothing happened but one missed session: the last clean matching session may be repeated, same weight, no more
  // reps. After unfinished or eased work, a recovery session that was not part of the plan's own week, pain, illness,
  // or a set short of its reps, reserve or weight: nothing.
- const again={kind:'return-repeat',kg:60,targetReps:8,benchmarkDate:a.date,benchmarkKg:60,gaps:1},guides=[again,null,null,null,null,again,null,null,null];
- cases.forEach(([l,context],i)=>{expect(num(l)).toBeNull();expect(advice(l)).toEqual({suggestion:null,benchmarkDate:null,context,...(guides[i]?{guide:guides[i]}:{})});});
+ // Cycle 10 round 6: a guide is only built on records that are the scheduled session of their day, with the dose the
+ // plan prescribes. The hand-made records above are not scheduled sessions of this plan, so no guide sits beside any
+ // of them.
+ cases.forEach(([l,context])=>{expect(num(l)).toBeNull();expect(advice(l)).toEqual({suggestion:null,benchmarkDate:null,context});});
  expect(advice(ledger([a,b]),{readiness:'Y'})).toEqual({suggestion:null,benchmarkDate:null,context:null});
+ // With the two logged sessions scheduled in the plan, the two rest cases (one missed session; the plan's own recovery
+ // work) may hand the last clean weight back: the same 60 kg for no more than the 8 reps done, never an increase, by
+ // the repeat rule's number or by the plain repeat guide.
+ const scheduled=[{...session,id:a.id,date:a.date},{...session,id:b.id,date:b.date,blocks:[different]}];
+ for(const l of [ledger([a,b],[missing,...scheduled]),ledger([a,{...b,dose:{...b.dose,phase:'recovery'}}],scheduled)]){
+  const x=advice(l),given=x.suggestion??x.guide;
+  expect(given).toMatchObject({kg:60,targetReps:8});expect(['repeat-interruption','return-repeat']).toContain(given.kind);
+  if(x.guide)expect(x.guide).toEqual({kind:'return-repeat',kg:60,targetReps:8,benchmarkDate:a.date,benchmarkKg:60,gaps:1});
+ }
 });
 it('never borrows a numeric load across old dates, changed plan/variant/phase, or mismatched recorded weight; first effort re-establishes context',()=>{
  for(const [l,context] of [

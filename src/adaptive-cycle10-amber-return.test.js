@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
-import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgression,adaptiveProgressionAdvice,sessionMetInFull,REPEAT_MISSED_VISITS_CAP} from './adaptive-ledger.js';
+import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgression,adaptiveProgressionAdvice,sessionMetInFull,REPEAT_MISSED_VISITS_CAP,savedDoseIsThePrescribedOne} from './adaptive-ledger.js';
+import {validateAdaptiveLedger} from './adaptive-backup-schema.js';
 
 /* Cycle 10, round 4 (Claude). THE SAME WEIGHT BACK AFTER ONE AMBER DAY, strict form. Invented athletes.
    Given only when the ONE thing between the last clean session of today's prescription and today is a single amber day
@@ -378,6 +379,34 @@ describe('round 6: the plain repeat after rest is not handed back stale',()=>{
  });
 });
 
+describe('round 6: what blocks the plain repeat after a missed session, and what does not',()=>{
+ const unrelated=between.filter(s=>!s.blocks.some(x=>x.id===ID)),u=unrelated[0],last=u.blocks[u.blocks.length-1].id,lift=u.blocks.find(x=>x.sets&&Array.isArray(x.reps)&&x.effort?.method==='rir');
+ const after=m=>ask(history({[b.date]:{skip:true},[u.date]:m}));
+ it('blocked by another session that was NOT finished: cut short for time or tiredness',()=>{
+  for(const why of ['time','fatigue']){const x=after({stop:{at:last,why}});expect(x.number,why).toBeNull();expect(x.advice.suggestion,why).toBeNull();expect(x.advice.guide,why).toBeUndefined();expect(x.advice.context).toBe('missing-log');}
+ });
+ it('blocked by a record that is not the scheduled session of its day (see also the prescribed-dose tests below)',()=>{
+  const l=history({[b.date]:{skip:true}}),rec=Object.values(l.sessions).find(r=>r.date===u.date),{[rec.id]:gone,...rest}=l.sessions;void gone;
+  expect(ask({...l,sessions:{...rest,elsewhere:{...rec,id:'elsewhere'}}}).advice.guide).toBeUndefined();
+  expect(ask({...l,sessions:{...l.sessions,[rec.id]:{...rec,plan:{...rec.plan,version:rec.plan.version+1}}}}).advice.guide).toBeUndefined();
+ });
+ it('NOT blocked by another session that was FINISHED, eased or with a set short: the same weight, never more',()=>{
+  expect(lift).toBeTruthy();
+  for(const [name,m] of [['an amber day, finished',{readiness:'Y'}],['a set a rep short',{set:(blk,i,row)=>blk.id===lift.id&&i===blk.sets-1?{...row,reps:blk.reps[0]-1}:row}],['short of reserve',{set:(blk,i,row)=>blk.id===lift.id?{...row,rir:blk.effort.min-1}:row}]]){
+   const x=after(m);expect(x.number,name).toBeNull();expect(x.advice.guide,name).toEqual({kind:'return-repeat',kg:60,targetReps:target.reps[1],benchmarkDate:a.date,benchmarkKg:60,gaps:1});
+  }
+ });
+ it('why not: with the session NOT missed, the same two histories earn an INCREASE. A repeat is not held to more than that',()=>{
+  // asked on day b, after a clean and with the other session eased or a set short in between
+  expect(u.date<b.date).toBe(true);
+  for(const m of [{},{readiness:'Y'},{set:(blk,i,row)=>blk.id===lift.id&&i===blk.sets-1?{...row,reps:blk.reps[0]-1}:row}]){
+   let l=base;for(const s of all.filter(s=>s.date>=a.date&&s.date<b.date))l=train(l,s.date,s.date===u.date?m:{});
+   const blk=adaptiveDay(l,b.date).session.blocks.find(x=>x.id===ID),n=adaptiveProgression(l,ID,b.date,blk,{readiness:'G',increment:2.5});
+   expect(n).toMatchObject({kind:'increase',kg:62.5});
+  }
+ });
+});
+
 describe('round 6: the recovery-week ceiling needs a history that supports it',()=>{
  const rec=all.filter(s=>s.phase==='recovery'&&s.blocks.some(x=>x.id===ID)),r1=rec[0],r2=rec.find(s=>s.date>r1.date);
  const before=all.filter(s=>s.phase!=='recovery'&&s.date<r1.date&&s.blocks.some(x=>x.id===ID)),x2=before[before.length-1],x1=before[before.length-2];
@@ -476,14 +505,79 @@ describe('round 6: the older rule after an amber day or a session cut short read
   const {number,advice}=ask3(hist3({[b3.date]:{skip:true},[others[0].date]:{skip:true},[others[1].date]:{skip:true}}));
   expect(number).toBeNull();expect(advice.suggestion).toBeNull();expect(advice.guide).toBeUndefined();
   expect(advice.context).toBe('missing-log');   // the screen shows this reason and the last record, with no number
-  // one missed session of the lift, and another session eased, cut short, left open in effect, or a lift in it short:
-  // no number from the older rule; the return guide still names the same weight
+  // one missed session of the lift, and another session FINISHED but eased, or with a lift in it short: no number from
+  // the older rule; the return guide still names the same weight, never more
   const o0=others[0],lift0=liftOf(o0);expect(lift0).toBeTruthy();
-  for(const [name,m] of [['an amber day',{readiness:'Y'}],['cut short, tired',{stop:{at:lastOf(o0),why:'fatigue'}}],['cut short for time',{stop:{at:lastOf(o0),why:'time'}}],['a lift a rep short',{set:(blk,i,row)=>blk.id===lift0.id&&i===0?{...row,reps:blk.reps[0]-1}:row}]]){
+  for(const [name,m] of [['an amber day',{readiness:'Y'}],['a lift a rep short',{set:(blk,i,row)=>blk.id===lift0.id&&i===0?{...row,reps:blk.reps[0]-1}:row}]]){
    const x=ask3(hist3({[b3.date]:{skip:true},[o0.date]:m}));
    expect(x.number,name).toBeNull();expect(x.advice.suggestion,name).toBeNull();expect(x.advice.guide,name).toMatchObject({kind:'return-repeat',kg:60,benchmarkKg:60});
   }
+  // and another session NOT finished (cut short for time or tiredness): no weight from either; the screen shows the reason and the last record
+  for(const why of ['fatigue','time'])none3(hist3({[b3.date]:{skip:true},[o0.date]:{stop:{at:lastOf(o0),why}}}),'another session cut short: '+why);
   // a red day, an illness stop or pain on ANY day in between ends both
   for(const bad of [{readiness:'R'},{stop:{at:lastOf(others[0]),why:'illness'}},{stop:{at:lastOf(others[0]),why:'pain'}}])none3(hist3({[b3.date]:{skip:true},[others[0].date]:bad}),JSON.stringify(bad));
+ });
+});
+
+describe('round 6: the saved dose must be the one the plan prescribes for that day and readiness',()=>{
+ const recOn=(l,date)=>Object.values(l.sessions).find(r=>r.date===date);
+ const put=(l,r)=>({...l,sessions:{...l.sessions,[r.id]:r}});
+ const unrelated=between.filter(s=>!s.blocks.some(x=>x.id===ID));
+ // an unknown exercise with plausible rows, all ticked: the session still reads as "every block met"
+ const withUnknown=r=>({...r,dose:{...r.dose,blocks:[...r.dose.blocks,{id:'made-up-lift',kind:'accessory',sets:2,reps:[8,10],effort:{method:'rir',min:2,max:3},minutes:4}]},sets:{...r.sets,'made-up-lift:0':{exerciseId:'made-up-lift',index:0,completed:true,reps:10,weight:20,rir:3},'made-up-lift:1':{exerciseId:'made-up-lift',index:1,completed:true,reps:10,weight:20,rir:3}}});
+ // a prescribed block dropped, with what was logged for it
+ const dropped=(r,id)=>({...r,dose:{...r.dose,blocks:r.dose.blocks.filter(x=>x.id!==id)},sets:Object.fromEntries(Object.entries(r.sets).filter(([,v])=>v.exerciseId!==id)),blocks:Object.fromEntries(Object.entries(r.blocks).filter(([k])=>k!==id))});
+ it('is true of every session as the app records it: normal, amber, and cut short',()=>{
+  const l=history({[unrelated[0].date]:{stop:{at:unrelated[0].blocks[unrelated[0].blocks.length-1].id,why:'time'}}});
+  const all=Object.values(l.sessions);expect(all.length).toBeGreaterThan(3);
+  for(const r of all)expect(savedDoseIsThePrescribedOne(l,r),r.date+' '+r.readiness).toBe(true);
+  expect(all.some(r=>r.readiness==='Y'&&r.dose.actualDose==='reduced')).toBe(true);
+ });
+ it('is false when a block was dropped, an exercise added, a block changed, the readiness does not fit the dose, or the record is not that day\u2019s session',()=>{
+  const l=history(),amber=recOn(l,b.date),clean=recOn(l,unrelated[0].date),other=amber.dose.blocks.find(x=>x.id!==ID);
+  expect(savedDoseIsThePrescribedOne(put(l,dropped(amber,other.id)),dropped(amber,other.id))).toBe(false);
+  expect(savedDoseIsThePrescribedOne(put(l,withUnknown(amber)),withUnknown(amber))).toBe(false);
+  expect(savedDoseIsThePrescribedOne(put(l,dropped(clean,clean.dose.blocks[0].id)),dropped(clean,clean.dose.blocks[0].id))).toBe(false);
+  const fewer={...clean,dose:{...clean.dose,blocks:clean.dose.blocks.map((x,i)=>i===0&&x.sets>1?{...x,sets:x.sets-1}:x)}};
+  if(clean.dose.blocks[0].sets>1)expect(savedDoseIsThePrescribedOne(put(l,fewer),fewer)).toBe(false);
+  expect(savedDoseIsThePrescribedOne(l,{...clean,readiness:'Y'})).toBe(false);          // a normal dose saved as an amber day
+  expect(savedDoseIsThePrescribedOne(l,{...clean,id:'another-session'})).toBe(false);
+  expect(savedDoseIsThePrescribedOne(l,{...clean,date:'2031-01-01'})).toBe(false);
+  for(const nothing of [null,undefined,{},{id:clean.id,date:clean.date}])expect(savedDoseIsThePrescribedOne(l,nothing)).toBe(false);
+ });
+ it('the amber day: a dropped unrelated block, or an unknown exercise with its sets all logged, and no weight comes back',()=>{
+  const l=history(),amber=recOn(l,b.date),other=amber.dose.blocks.find(x=>x.id!==ID);expect(other).toBeTruthy();
+  // both still read as "every block of the saved dose met": it is the dose itself that is wrong
+  expect(sessionMetInFull(dropped(amber,other.id))).toBe(true);expect(sessionMetInFull(withUnknown(amber))).toBe(true);
+  silent(put(l,dropped(amber,other.id)),'the amber dose lost a prescribed block');
+  silent(put(l,withUnknown(amber)),'the amber dose gained an unknown exercise with completed sets');
+ });
+ it('the same on another day in between, and in the clean session itself',()=>{
+  const l=history(),u=recOn(l,unrelated[0].date),first=recOn(l,a.date),otherInA=first.dose.blocks.find(x=>x.id!==ID);
+  silent(put(l,dropped(u,u.dose.blocks[0].id)),'another session lost a prescribed block');
+  silent(put(l,withUnknown(u)),'another session gained an unknown exercise');
+  silent(put(l,dropped(first,otherInA.id)),'the clean session lost a prescribed block');
+  silent(put(l,withUnknown(first)),'the clean session gained an unknown exercise');
+ });
+ it('after a missed session too: the plain repeat and the older rule give nothing across such a record',()=>{
+  const l=history({[b.date]:{skip:true}}),u=recOn(l,unrelated[0].date);expect(ask(l).advice.guide).toMatchObject({kind:'return-repeat',kg:60});
+  for(const bad of [dropped(u,u.dose.blocks[0].id),withUnknown(u),{...u,plan:{...u.plan,version:u.plan.version+1}}]){const x=ask(put(l,bad));expect(x.number).toBeNull();expect(x.advice.suggestion).toBeNull();expect(x.advice.guide).toBeUndefined();}
+  // under another session's name
+  const {[u.id]:gone,...rest}=l.sessions;void gone;const moved=ask({...l,sessions:{...rest,'another-session':{...u,id:'another-session'}}});expect(moved.advice.guide).toBeUndefined();expect(moved.number).toBeNull();
+ });
+ it('the storage check refuses most of these on every save and import; an eased dose with a block dropped is the one it lets through',()=>{
+  const l=history(),amber=recOn(l,b.date),u=recOn(l,unrelated[0].date),other=amber.dose.blocks.find(x=>x.id!==ID);
+  expect(()=>validateAdaptiveLedger(l)).not.toThrow();
+  expect(()=>validateAdaptiveLedger(put(l,withUnknown(amber)))).toThrow();                       // an exercise the plan never held
+  expect(()=>validateAdaptiveLedger(put(l,withUnknown(u)))).toThrow();
+  expect(()=>validateAdaptiveLedger(put(l,dropped(u,u.dose.blocks[0].id)))).toThrow();          // a NORMAL dose must equal the planned session
+  expect(()=>validateAdaptiveLedger(put(l,{...u,plan:{...u.plan,version:u.plan.version+1}}))).toThrow();   // another version than the one in force that day
+  {const {[u.id]:gone,...rest}=l.sessions;void gone;expect(()=>validateAdaptiveLedger({...l,sessions:{...rest,'another-session':{...u,id:'another-session'}}})).toThrow();}   // not a scheduled session
+  expect(()=>validateAdaptiveLedger(put(l,{...amber,dose:{...amber.dose,blocks:[]},sets:{},blocks:{}}))).toThrow();   // an eased dose with nothing in it
+  // The gap the app's own check now closes: an EASED dose only has to be "no more than the plan" to pass storage, so
+  // an amber day whose dose lost a prescribed block is accepted there. The app refuses to build on it.
+  expect(()=>validateAdaptiveLedger(put(l,dropped(amber,other.id)))).not.toThrow();
+  expect(savedDoseIsThePrescribedOne(put(l,dropped(amber,other.id)),dropped(amber,other.id))).toBe(false);
+  silent(put(l,dropped(amber,other.id)),'passes storage, refused by the app');
  });
 });

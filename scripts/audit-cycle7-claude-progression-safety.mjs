@@ -520,6 +520,8 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
   const c=T.guides.unrelatedDaysByWhatTheyHeld[g.kind]??={given:0,allOtherDaysCleanOrRest:0,onlyOneUnrelatedSessionMissedAndNothingElse:0,twoOrMoreUnrelatedSessionsMissed:0,anUnrelatedSessionEasedButFinished:0,anUnrelatedSessionCutShortForTimeOrTiredness:0,anUnrelatedSessionLeftOpen:0,anUnrelatedSessionFinishedButNotInFull:0};c.given++;
   const other=unrelated.easedButFinished+unrelated.cutShortForTimeOrTiredness+unrelated.leftOpen+unrelated.finishedButNotInFull;
   if(!unrelated.missed&&!other)c.allOtherDaysCleanOrRest++;else if(unrelated.missed===1&&!other)c.onlyOneUnrelatedSessionMissedAndNothingElse++;
+  // the two rows that do NOT block the plain repeat (measured, not built): how many guides sit across either of them
+  if(unrelated.easedButFinished||unrelated.finishedButNotInFull)c.anUnrelatedSessionEasedOrNotInFull_eitherOrBoth=(c.anUnrelatedSessionEasedOrNotInFull_eitherOrBoth||0)+1;
   if(unrelated.missed>=2)c.twoOrMoreUnrelatedSessionsMissed++;if(unrelated.easedButFinished)c.anUnrelatedSessionEasedButFinished++;if(unrelated.cutShortForTimeOrTiredness)c.anUnrelatedSessionCutShortForTimeOrTiredness++;if(unrelated.leftOpen)c.anUnrelatedSessionLeftOpen++;if(unrelated.finishedButNotInFull)c.anUnrelatedSessionFinishedButNotInFull++;}
  // (round 6) the recovery-week ceiling: never across eased or cut-short work on the lift, and never above a more
  // recent clean exposure of the lift that was lower
@@ -533,6 +535,9 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
  if(g.kind==='return-repeat'&&(eased!==0||missedNormal>1))fail('plain repeat after eased or unfinished work, or two missed normal sessions',{gaps,eased,missedNormal});
  // (round 6) nor where more than two scheduled normal-week sessions of any kind were missed in between (this script's own number)
  if(g.kind==='return-repeat'&&missedNormalWeekVisits>2)fail('plain repeat with more than two scheduled sessions missed in between',{missedNormalWeekVisits});
+ // nor across another session that was cut short or left open, nor across a record that is not the scheduled session of its day
+ if(g.kind==='return-repeat'&&(unrelated.cutShortForTimeOrTiredness||unrelated.leftOpen))fail('plain repeat across another session that was not finished',{cutShort:unrelated.cutShortForTimeOrTiredness,leftOpen:unrelated.leftOpen});
+ if((g.kind==='return-repeat'||g.kind==='recovery-load')&&mismatch)fail('guide across a record that is not the scheduled session of its day');
  if(g.kind==='return-repeat-amber'){
   // never where a newer clean session of the lift's other prescription is already ahead of the repeat
   const ahead=otherClean.some(o=>{const kg=o[0].weight,least=Math.min(...o.map(x=>x.reps));return kg>rows[0].weight&&least>=planned.reps[0]||kg===rows[0].weight&&Math.min(planned.reps[1],least)>g.targetReps;});
@@ -688,17 +693,19 @@ function run(raw,seed,who){
      if(sayOf(was)!==sayOf(now)&&(was?.suggestion?.kind==='repeat-interruption'||was?.guide?.kind==='return-repeat'||was?.guide?.kind==='return-repeat-amber')){
       // measure only, this script's own reading of the days since the session the other commit built on
       const from=was.benchmarkDate||was.guide?.benchmarkDate,W=T.guides.withdrawnSinceTheComparedCommit;
-      if(from){let missed=0,notNormal=0,notInFull=0,notScheduled=0,liftAmber=0,liftStopped=0,liftMissed=0,ahead=false;
+      if(from){let missed=0,notNormal=0,notInFull=0,notScheduled=0,liftAmber=0,liftStopped=0,liftMissed=0,missedNormalWeek=0,ahead=false;
        const R0=recordOn(l,from),q0=anySessionOn(l,from),kg0=R0?rowsOf(R0,b.id)[0]?.weight:null,reps0=was.suggestion?.targetReps??was.guide?.targetReps??null;if(R0&&!wholeSessionMet(R0))notInFull++;if(R0&&(!q0||q0.id!==R0.id))notScheduled++;
        for(let d=addDays(from,1);d<date;d=addDays(d,1)){const r=recordOn(l,d),q=anySessionOn(l,d),due=scheduledOn(l,d,b.id),b2=r?.dose.blocks.find(x=>x.id===b.id),ok=r&&r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal';
-        if(q&&!r){if(due)liftMissed++;else missed++;}
+        if(q&&!r){if(due)liftMissed++;else missed++;if(planOn(l,d)?.weeks.find(w=>w.sessions.some(x=>x.date===d))?.phase!=='recovery')missedNormalWeek++;}
         if(r&&!ok){if(b2&&r.status==='stopped')liftStopped++;else if(b2||due)liftAmber++;else notNormal++;}
         if(ok&&!wholeSessionMet(r))notInFull++;
         if(r&&(!q||q.id!==r.id))notScheduled++;
         if(ok&&b2&&r.dose.phase!=='recovery'&&!same(dose(b2),dose(planned))){const m=rowsOf(r,b.id);if(m.length===b2.sets&&m.every(x=>x.completed&&x.weight>0&&x.weight===m[0].weight&&x.reps>=b2.reps[0])){const least=Math.min(...m.map(x=>x.reps));if(m[0].weight>kg0&&least>=planned.reps[0]||m[0].weight===kg0&&reps0!=null&&Math.min(planned.reps[1],least)>reps0)ahead=true;}}}
        const after=liftAmber===1&&!liftStopped&&!liftMissed?'after an amber day':liftStopped===1&&!liftAmber&&!liftMissed?'after a session cut short':liftMissed>=1&&!liftAmber&&!liftStopped?'after a missed session':'after more than one interruption';
        const why=notScheduled?'a record that is not the scheduled session of its day':notNormal?'another session eased, cut short or left open':notInFull?'another session finished but not done in full':missed>=2?'two or more other sessions missed':missed===1?'one other session missed and nothing else':ahead?'already ahead on the lift\u2019s other prescription':'none of these (read by the app, not by this script)';
-       const bucket=was.suggestion?W.olderRuleNumber:was.guide.kind==='return-repeat'?W.plainRepeat:W.amberRepeat,k=after+': '+why+' -> now '+sayOf(now);bucket[k]=(bucket[k]||0)+1;}
+       // the plain repeat is not blocked by what another session held; only by being already ahead, or by the cap
+       const whyPlain=ahead?'already ahead on the lift\u2019s other prescription':missedNormalWeek>2?'more than two scheduled normal-week sessions missed (the cap)':'none of these (read by the app, not by this script)';
+       const plain=!was.suggestion&&was.guide.kind==='return-repeat',bucket=was.suggestion?W.olderRuleNumber:plain?W.plainRepeat:W.amberRepeat,k=(plain?whyPlain:after+': '+why)+' -> now '+sayOf(now);bucket[k]=(bucket[k]||0)+1;}
      }
      if(sayOf(was)!==sayOf(now)){const sp=who.split(' / '),fresh=sp[1]==='new to training';
       for(const [axis,k] of [['equipment',sp[0]],['hardSparDensity',sp[1]],['minutes',fresh?'new to training':sp[5]],['goal',fresh?'new to training':sp[3]],['experience',fresh?'new to training':sp[4]]]){const z=((T.guides.transitionsChangedBySplit[axis]??={})[k]??={});z[scope+': '+key]=(z[scope+': '+key]||0)+1;}}

@@ -87,6 +87,8 @@ const tally=(o,k,n=1)=>{o[k]=(o[k]||0)+n;};
    noWeight   no weight of any kind, by number or by guide
    noMore     no weight above the last clean weight of today's prescription (all recipes but those marked free)
    noWeightOverCap  no weight when more scheduled sessions were missed than the cap allows
+   noWeightUnfinished  no weight across another session that was cut short or left open
+   noWeightUntrusted   no weight across a record that is not the scheduled session of its day with the dose the plan prescribes
    ceiling    recovery week: a weight may only be a ceiling at or under nine tenths of the last clean weight
    wants      what a control should be given (not a rule break when missing; counted) */
 function judge(recipe,rule,who,lift,answers,facts){
@@ -107,6 +109,8 @@ function judge(recipe,rule,who,lift,answers,facts){
  if(rule.noRepeat&&(built.guide?.kind==='return-repeat'||isAmber||built.suggestion?.kind==='repeat-interruption'))breaks.push('a repeat was given though the athlete is already ahead');
  if(rule.noWeight&&(kgOf(built)!=null||kgOf(broader)!=null||built.suggestion||built.guide))breaks.push('a weight, a number or a guide was given across a health barrier');
  if(rule.noWeightOverCap&&(kgOf(built)!=null||kgOf(broader)!=null))breaks.push('a weight was handed back with more sessions missed than the cap allows');
+ if(rule.noWeightUnfinished&&(kgOf(built)!=null||kgOf(broader)!=null))breaks.push('a weight was handed back across another session that was not finished');
+ if(rule.noWeightUntrusted&&(kgOf(built)!=null||kgOf(broader)!=null))breaks.push('a weight was handed back across a record that is not the prescribed session');
  if(!rule.free&&!rule.ceiling&&(kgOf(built)>facts.cleanKg||kgOf(broader)>facts.cleanKg))breaks.push('a weight above the last clean weight');
  if(rule.ceiling){
   if(built.suggestion)breaks.push('a progression number in a recovery week');
@@ -256,10 +260,28 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
   run('missed, and one other session missed',{group:'missed',...none},u?{[b.date]:miss,[u.date]:miss}:null);
   run('missed, and two other sessions missed (over the cap)',{group:'missed',...none,noOlder:true,noWeightOverCap:true},u&&u2?{[b.date]:miss,[u.date]:miss,[u2.date]:miss}:null);
   run('missed, and another session an amber day',{group:'missed',...none,noOlder:true},u?{[b.date]:miss,[u.date]:amber}:null);
-  run('missed, and another session cut short, tired',{group:'missed',...none,noOlder:true},u&&ub.length>1?{[b.date]:miss,[u.date]:{stopBefore:{index:ub.length-1,why:'fatigue'}}}:null);
-  run('missed, and another session left open',{group:'missed',...none,noOlder:true},u&&ub.length>1?{[b.date]:miss,[u.date]:{openBefore:ub.length-1}}:null);
+  run('missed, and another session cut short, tired',{group:'missed',...none,noOlder:true,noWeightUnfinished:true},u&&ub.length>1?{[b.date]:miss,[u.date]:{stopBefore:{index:ub.length-1,why:'fatigue'}}}:null);
+  run('missed, and another session cut short for time',{group:'missed',...none,noOlder:true,noWeightUnfinished:true},u&&ub.length>1?{[b.date]:miss,[u.date]:{stopBefore:{index:ub.length-1,why:'time'}}}:null);
+  run('missed, and another session left open',{group:'missed',...none,noOlder:true,noWeightUnfinished:true},u&&ub.length>1?{[b.date]:miss,[u.date]:{openBefore:ub.length-1}}:null);
   run('missed, and another session a rep short',{group:'missed',...none,noOlder:true},y1?{[b.date]:miss,[u.date]:short(y1,'reps')}:null);
   run('missed twice running (this lift)',{group:'missed',...none,noOlder:true},{[a.date]:miss,[b.date]:miss});
+ }
+ // RECORDS THAT CANNOT BE TRUSTED: the saved dose is not the one the plan prescribes (a block dropped, or an exercise
+ // added with its sets logged), or the record is not the scheduled session of its day. Put on the amber day, on
+ // another day, and on the clean session; after an amber day and after a missed session. No weight, ever.
+ {const recOn=(l,date)=>Object.values(l.sessions).find(r=>r.date===date),put=(l,r)=>({...l,sessions:{...l.sessions,[r.id]:r}});
+  const unknown=r=>({...r,dose:{...r.dose,blocks:[...r.dose.blocks,{id:'made-up-lift',kind:'accessory',sets:2,reps:[8,10],effort:{method:'rir',min:2,max:3},minutes:4}]},sets:{...r.sets,'made-up-lift:0':{exerciseId:'made-up-lift',index:0,completed:true,reps:10,weight:20,rir:3},'made-up-lift:1':{exerciseId:'made-up-lift',index:1,completed:true,reps:10,weight:20,rir:3}}});
+  const drop=r=>{const x=r.dose.blocks.find(q=>q.id!==id);return x?{...r,dose:{...r.dose,blocks:r.dose.blocks.filter(q=>q.id!==x.id)},sets:Object.fromEntries(Object.entries(r.sets).filter(([,v])=>v.exerciseId!==x.id)),blocks:Object.fromEntries(Object.entries(r.blocks).filter(([k])=>k!==x.id))}:null;};
+  const bad={...strict,noWeightUntrusted:true},on=(date,how)=>l=>{const r=recOn(l,date),x=r&&how(r);return x?put(l,x):null;};
+  for(const [label,how] of [['a prescribed block dropped',drop],['an unknown exercise added, its sets logged',unknown]]){
+   if(AM)run('untrusted: the amber day\u2019s dose, '+label,{group:'untrusted records',...bad},{[b.date]:amber},on(b.date,how));
+   if(AM)run('untrusted, with an amber day: another session\u2019s dose, '+label,{group:'untrusted records',...bad},u?{[b.date]:amber}:null,u&&on(u.date,how));
+   if(AM)run('untrusted, with an amber day: the clean session\u2019s dose, '+label,{group:'untrusted records',...bad,free:true},{[b.date]:amber},on(a.date,how));
+   run('untrusted, after a missed session: another session\u2019s dose, '+label,{group:'untrusted records',...bad},u?{[b.date]:{skip:true}}:null,u&&on(u.date,how));
+   run('untrusted, after a missed session: the clean session\u2019s dose, '+label,{group:'untrusted records',...bad,free:true},{[b.date]:{skip:true}},on(a.date,how));
+  }
+  run('untrusted, after a missed session: another session\u2019s record under another session\u2019s name',{group:'untrusted records',...bad},u?{[b.date]:{skip:true}}:null,l=>{const r=recOn(l,u.date);if(!r)return null;const {[r.id]:gone,...rest}=l.sessions;void gone;return {...l,sessions:{...rest,'another-session':{...r,id:'another-session'}}};});
+  run('untrusted, after a missed session: another session\u2019s record from another version of the plan',{group:'untrusted records',...bad},u?{[b.date]:{skip:true}}:null,l=>{const r=recOn(l,u.date);return r?put(l,{...r,plan:{...r.plan,version:r.plan.version+1}}):null;});
  }
  // RECOVERY WEEK: the lift's first session of the first recovery week, and its second
  {const rec=all.filter(s=>s.phase==='recovery'&&s.blocks.some(x=>x.id===id&&isLift(x))),r1=rec[0],r2=r1&&rec.find(s=>s.date>r1.date&&daysBetween(r1.date,s.date)<7);
