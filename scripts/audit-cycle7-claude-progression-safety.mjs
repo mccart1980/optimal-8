@@ -423,13 +423,18 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
   if(earlier.some(r=>rowsOf(r,id).some(x=>x.completed&&x.weight>0))&&advice.context!=='first-record'){
    // (round 6) one more place for it: a recovery week, where the ceiling is withheld because the lift was eased or cut
    // short since its last clean normal-week session (this script's own reading of the 14 days before today)
-   let easedSeen=false,cleanFound=false,cleanKg=null,easedKinds=new Set(),easedKg=Infinity,easedAllFinished=true;
-   for(let d=addDays(date,-1);daysBetween(d,date)<=14&&!cleanFound;d=addDays(d,-1)){
+   // Walking back from today: eased or cut-short work on the lift, and beyond it a clean normal-week session of the
+   // lift. Any ceiling would have to be built across that eased work, so the no-number guide stands in for it. Not
+   // allowed where a clean session that reaches today's range comes BEFORE any eased work (that one is the benchmark
+   // and a ceiling is due). A nearer clean session with fewer reps than the range is passed over, as the app passes
+   // over it. (This reading was first written too narrowly and flagged correct answers: see the round 6 evidence.)
+   let easedSeen=false,cleanFound=false,cleanKg=null,easedKinds=new Set(),easedKg=Infinity,easedAllFinished=true,ceilingWasDue=false;
+   for(let d=addDays(date,-1);daysBetween(d,date)<=14&&!cleanFound&&!ceilingWasDue;d=addDays(d,-1)){
     const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id),b2=r?.dose.blocks.find(x=>x.id===id);
     if(!r||!due&&!b2)continue;
     if(!b2){easedSeen=true;easedKinds.add('the eased session dropped the lift');easedAllFinished=false;continue;}
     const m=rowsOf(r,id);
-    if(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'){if(r.dose.phase!=='recovery'){cleanFound=true;cleanKg=m[0]?.weight??null;}}
+    if(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'){if(r.dose.phase!=='recovery'&&m.length){if(easedSeen){cleanFound=true;cleanKg=m[0]?.weight??null;}else if(Math.min(...m.map(x=>x.reps))>=planned.reps[0])ceilingWasDue=true;}}
     else{easedSeen=true;easedKinds.add(r.status==='stopped'?'a session cut short for time or tiredness':r.readiness==='Y'?'an amber day':'another eased day');
      if(m.length===b2.sets&&m.every(x=>x.completed&&x.weight>0&&x.weight===m[0].weight))easedKg=Math.min(easedKg,m[0].weight);else easedAllFinished=false;}
    }

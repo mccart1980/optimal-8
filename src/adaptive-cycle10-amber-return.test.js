@@ -443,6 +443,20 @@ describe('round 6: the recovery-week ceiling needs a history that supports it',(
   // a missed session is rest: the ceiling stands, built on the clean session before it
   expect(askR(upTo(r1.date,{[x2.date]:{skip:true}}),r1.date).guide).toMatchObject({kind:'recovery-load',benchmarkDate:x1.date});
  });
+ it('a nearer clean session whose reps do not reach the recovery range is passed over; eased work beyond it still withholds the number',()=>{
+  // before the recovery session: x4 clean at the top of its range, x3 cut short for tiredness after the lift,
+  // x1 clean but for fewer reps than the recovery range starts at, x2 missed
+  const x3=before[before.length-3],x4=before[before.length-4],today=adaptiveDay(upTo(r1.date),r1.date).session.blocks.find(x=>x.id===ID);
+  expect(x4).toBeTruthy();expect((Date.parse(r1.date)-Date.parse(x4.date))/864e5).toBeLessThanOrEqual(14);
+  const low=x1.blocks.find(x=>x.id===ID).reps[0];expect(low).toBeLessThan(today.reps[0]);   // x1's lowest reps are under the recovery range
+  const fewReps={set:(blk,i,row)=>blk.id===ID?{...row,reps:low}:row},after=x3.blocks[x3.blocks.findIndex(x=>x.id===ID)+1]?.id;expect(after).toBeTruthy();
+  const from4=over=>{let l=base;for(const q of all.filter(q=>q.date>=x4.date&&q.date<r1.date)){const o=over[q.date]??{};if(o.skip)continue;l=train(l,q.date,o);}return l;};
+  const eased=askR(from4({[x2.date]:{skip:true},[x1.date]:fewReps,[x3.date]:{stop:{at:after,why:'fatigue'}}}),r1.date);
+  expect(eased.number).toBeNull();expect(eased.guide).toEqual({kind:'calibrate',reps:[...today.reps],reserve:[today.effort.min,today.effort.max]});
+  // the same history with x3 done clean: a ceiling, built on x3 (x1 is passed over), at least a tenth under it and not above x1's weight
+  const clean=askR(from4({[x2.date]:{skip:true},[x1.date]:fewReps}),r1.date);
+  expect(clean.guide).toMatchObject({kind:'recovery-load',benchmarkDate:x3.date,benchmarkKg:60});expect(clean.guide.kg).toBeLessThanOrEqual(54);
+ });
  it('never above a more recent clean exposure of the lift that was lower',()=>{
   expect(r2).toBeTruthy();   // the lift comes round twice in the recovery week
   const first=askR(upTo(r1.date),r1.date).guide.kg;
