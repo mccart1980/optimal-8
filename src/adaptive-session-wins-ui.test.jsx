@@ -47,10 +47,11 @@ it('a workout still open shows none of it',()=>{
  card(beginAdaptiveSession(base,start,{today:start,readiness:'G',cleared:true}),{adult:true});
  expect(screen.queryByRole('region',{name:NAME})).toBeNull();
 });
-it('Your workouts opens with this week and the days trained so far',()=>{
+it('Your workouts carries the days trained so far; the week itself is said once, in Your week',()=>{
  render(<AdaptiveProgressPanel ledger={train(base,start)} today={start}/>);
- expect(screen.getByText('This week: 1 of 3 gym days done.')).toBeTruthy();
  expect(screen.getByText('Gym days trained so far: 1.')).toBeTruthy();
+ expect(screen.getByText('1 of 3 gym days done so far this week.')).toBeTruthy();
+ expect(screen.queryByText('This week: 1 of 3 gym days done.')).toBeNull();
 });
 it('Your workouts, before anything is done, says what is planned and nothing about what is not done',()=>{
  render(<AdaptiveProgressPanel ledger={base} today={start}/>);

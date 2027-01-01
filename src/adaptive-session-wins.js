@@ -37,25 +37,38 @@ export function gymWeek(ledger,date){
 // Different dates, up to and including `today`, on which something was done.
 export const gymDaysTrained=(ledger,today)=>new Set(Object.values(ledger?.sessions||{}).filter(r=>r.date<=today&&trainedIn(r)).map(r=>r.date)).size;
 
+// One lift in one saved workout, read the way every progress line in the app reads it.
+//  first:  nothing of this lift was logged before that day.
+//  inside: a normal session finished, against a normal finished session of the same form of the lift, at or under
+//          the weight (and reps) the app offered that day. Anything else is not counted as progress anywhere.
+export function liftRead(ledger,record,b){
+ if(!ledger||!record||!b||!b.sets)return null;
+ const rows=Object.values(record.sets||{}).filter(x=>x.exerciseId===b.id&&x.completed===true);
+ if(!rows.length)return null;
+ const now=top(rows),none={first:false,inside:false,now,was:null,wasDate:null};
+ if(!Object.values(ledger.sessions||{}).some(x=>x.date<record.date&&Object.values(x.sets||{}).some(s=>s.exerciseId===b.id&&s.completed===true)))return {...none,first:true};
+ if(record.status!=='completed'||record.dose?.actualDose!=='normal'||!now)return none;
+ let prev=null,advice=null;
+ try{prev=adaptivePreviousContext(ledger,b.id,record.date);advice=adaptiveProgressionAdvice(ledger,b.id,record.date,b,{readiness:record.readiness,increment:ledger.loadSteps?.[loadStepKey(b.id)]??null});}catch{return none;}
+ if(!prev||prev.status!=='completed'||prev.dose!=='normal'||(prev.variant??null)!==(b.variant??null))return none;
+ const offered=advice?.suggestion?.kg>0?advice.suggestion:advice?.guide?.kg>0?advice.guide:null,was=top(prev.sets);
+ if(!offered||!was)return none;
+ if(now.weight>offered.kg+SAME||Number.isInteger(offered.targetReps)&&now.reps>offered.targetReps)return none;
+ return {first:false,inside:true,now,was,wasDate:prev.date};
+}
+// more on the bar, or the same weight for more reps
+export const moreThan=(now,was)=>!!now&&!!was&&(now.weight>was.weight+SAME||Math.abs(now.weight-was.weight)<=SAME&&now.reps>was.reps);
+
 export function sessionWins(ledger,record,{adult=false}={}){
  if(!ledger||!record||!['completed','stopped'].includes(record.status))return null;
  if(['pain','illness'].includes(record.stopReason)||!trainedIn(record))return null;
  const all=Object.values(record.sets||{}).filter(x=>x.completed===true),sets=all.length;
  const totalKg=adult?Math.round(all.filter(lifted).reduce((n,x)=>n+x.weight*x.reps,0)):0;
- const earlier=Object.values(ledger.sessions||{}).filter(x=>x.date<record.date);
  const first=[],up=[];
  for(const b of record.dose?.blocks||[]){
-  if(!b.sets)continue;
-  const rows=all.filter(x=>x.exerciseId===b.id);if(!rows.length)continue;
-  if(!earlier.some(x=>Object.values(x.sets||{}).some(s=>s.exerciseId===b.id&&s.completed===true))){first.push(exerciseTitle(b));continue;}
-  if(!adult||record.status!=='completed'||record.dose.actualDose!=='normal')continue;
-  let prev=null,advice=null;
-  try{prev=adaptivePreviousContext(ledger,b.id,record.date);advice=adaptiveProgressionAdvice(ledger,b.id,record.date,b,{readiness:record.readiness,increment:ledger.loadSteps?.[loadStepKey(b.id)]??null});}catch{continue;}
-  if(!prev||prev.status!=='completed'||prev.dose!=='normal'||(prev.variant??null)!==(b.variant??null))continue;
-  const offered=advice?.suggestion?.kg>0?advice.suggestion:advice?.guide?.kg>0?advice.guide:null,now=top(rows),was=top(prev.sets);
-  if(!offered||!now||!was)continue;
-  if(now.weight>offered.kg+SAME||Number.isInteger(offered.targetReps)&&now.reps>offered.targetReps)continue;
-  if(now.weight>was.weight+SAME||Math.abs(now.weight-was.weight)<=SAME&&now.reps>was.reps)up.push({id:b.id,name:exerciseTitle(b),kg:now.weight,reps:now.reps,wasKg:was.weight,wasReps:was.reps,wasDate:prev.date});
+  const r=liftRead(ledger,record,b);if(!r)continue;
+  if(r.first){first.push(exerciseTitle(b));continue;}
+  if(adult&&r.inside&&moreThan(r.now,r.was))up.push({id:b.id,name:exerciseTitle(b),kg:r.now.weight,reps:r.now.reps,wasKg:r.was.weight,wasReps:r.was.reps,wasDate:r.wasDate});
  }
  return {status:record.status,week:gymWeek(ledger,record.date),sets,totalKg,first,up};
 }

@@ -1,0 +1,25 @@
+// DAY NOT GOING TO PLAN? (market-research priority 3, first step). Plain help on the open workout: short on time,
+// kit taken, worn out, pain or feeling ill. It points at what the app already does and changes nothing: no new
+// kind of session, no new record, no swap. The shortened session and the kit swap that DO change the record are a
+// later piece of work, measured before they ship. Sources and limits: docs/evidence/market-research-your-week.md.
+import {exerciseTitle} from './exercise-how.js';
+
+// How far into the workout each exercise is finished, by the plan's own minutes for the warm-up and each block,
+// rounded up to five. Stops at the first block the plan gives no minutes for.
+export function finishTimes(dose){
+ const out=[];let t=Number(dose?.warmUpMinutes)>0?Number(dose.warmUpMinutes):0;
+ for(const b of dose?.blocks||[]){
+  const m=Number(b?.minutes);if(!(m>0))break;
+  t+=m;out.push({id:b.id,name:exerciseTitle(b),by:Math.ceil(t/5)*5});
+ }
+ return out;
+}
+export function dayHelp(dose){
+ const times=finishTimes(dose).slice(0,4);
+ return [
+  {k:'time',title:'Short on time',lines:['Do the list in order. The main work comes first.',...times.map(x=>`${x.name}: done by about ${x.by} minutes in.`),'When your time is up, open “Stopping early?” and choose “Out of time”. Your sets are kept.']},
+  {k:'kit',title:'Kit taken',lines:['Do another exercise from today’s list and come back to this one. Keep the first lift first if you can.','If it never comes free, finish the rest, then use “Stopping early?”. Your sets are kept.']},
+  {k:'tired',title:'Worn out',lines:['Stop with “Too tired” under “Stopping early?”. Your sets are kept.','Next time, answer the readiness check as you feel. It gives you an easier session when you need one.']},
+  {k:'pain',title:'Pain, or feeling ill',lines:['Stop. Choose it under “Stopping early?” and follow what the app says there.']},
+ ];
+}
