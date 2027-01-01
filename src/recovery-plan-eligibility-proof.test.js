@@ -7,8 +7,9 @@ const allowed=new Set(['mod','vo2','lac','rz','tempo','thr','ergrounds']);
 const key=c=>JSON.stringify([c.set,c.id,c.edge,c.day,c.i]);
 const all=sessionCatalog();
 const byCard=new Map(all.map(c=>[key(c),c]));
-function classify(c){
- const prev=byCard.get(key({...c,i:c.i-1}));
+function classify(c,previous){
+ // Catalog card identifiers repeat across generated rows. The traversal itself is ordered by row/day and i restarts at zero; only the immediate predecessor in this occurrence can qualify.
+ const prev=previous&&c.i>0&&previous.i===c.i-1&&key(previous)===key({...c,i:c.i-1})?previous:null;
  const rec=c.timers.filter(t=>t.kind==='settle');
  if(rec.length!==1)return {kind:'unconfirmed-settle'};
  const rs=timerSteps(rec[0].kind,rec[0].opt);
@@ -23,18 +24,18 @@ function classify(c){
 }
 describe('actual generated 60-second settle plan eligibility (read-only)',()=>{
  it('enumerates exact adjacent engine/settle candidates and refuses unsupported contexts',()=>{
-  const settle=all.filter(c=>c.timers?.some(t=>t.kind==='settle'));
-  expect(byCard.size).toBe(all.length);
+  const settle=all.map((c,i)=>({c,i})).filter(({c})=>c.timers?.some(t=>t.kind==='settle'));
+  const repeatedCatalogKeys=all.length-byCard.size;
   const counts={},byProgram={},clocks={},ineligiblePrior={};
-  for(const c of settle){
-   const result=classify(c);counts[result.kind]=(counts[result.kind]||0)+1;if(result.prior)ineligiblePrior[result.prior]=(ineligiblePrior[result.prior]||0)+1;
+  for(const {c,i} of settle){
+   const result=classify(c,all[i-1]);counts[result.kind]=(counts[result.kind]||0)+1;if(result.prior)ineligiblePrior[result.prior]=(ineligiblePrior[result.prior]||0)+1;
    const pc=byProgram[c.program]??(byProgram[c.program]={});pc[result.kind]=(pc[result.kind]||0)+1;
    const tc=clocks[result.clock||'none']??(clocks[result.clock||'none']={});tc[result.kind]=(tc[result.kind]||0)+1;
    if(result.kind==='potentially-eligible'){
     expect(result.workBlock).not.toBe(result.settleBlock);expect(allowed.has(result.clock)).toBe(true);
    }
   }
-  console.log('RECOVERY PLAN ELIGIBILITY '+JSON.stringify({catalogCards:all.length,settleCards:settle.length,counts,byProgram,clocks,ineligiblePrior}));
+  console.log('RECOVERY PLAN ELIGIBILITY '+JSON.stringify({catalogCards:all.length,repeatedCatalogKeys,settleCards:settle.length,counts,byProgram,clocks,ineligiblePrior}));
   expect(settle.length).toBeGreaterThan(0);
   expect(Object.values(counts).reduce((a,b)=>a+b,0)).toBe(settle.length);
   expect(counts['potentially-eligible']).toBeGreaterThan(0);
