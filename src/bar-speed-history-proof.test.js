@@ -1,0 +1,52 @@
+import {describe,it,expect} from 'vitest';
+import {fixedFirstTwoPoints,comparableFixedFirstTwoSeries} from './bar-speed-history-proof.js';
+const fixture=(date='2027-01-04',dk='mSw1-mon',kg=100,vels=[.42,.52,.8])=>{
+ const start=Date.parse(date+'T08:00:00Z'),workoutId='fixed:'+date+':'+dk,exerciseId='squat',setIndex=0;
+ const set={id:'set-'+date,type:'wrist-bar-speed',verified:false,complete:true,lift:'squat',lost:0,startedAt:start+60_000,endedAt:start+80_000,
+  link:{id:'link-'+date,workoutId,exerciseId,setIndex,loadKg:kg,lift:'squat',requestedAt:start+55_000},
+  motionEvidence:{sampleCount:1900,movingSamples:1100,peakAcceleration:4,sourceComplete:true,sourceGapCount:0,anchorLossCount:0},
+  reps:vels.map((meanMps,i)=>({meanMps,peakMps:meanMps+.25,travelM:.45,endS:4+i*3}))};
+ const record={kind:'bar-speed',sourceKind:'apple-watch',quality:'unverified',displayOnly:true,profileGeneration:'profile-A',workoutId,barSets:[set]};
+ const diary={version:1,generation:'profile-A',records:[record]};
+ const log={[dk+'-actual-start']:{ts:start,d:date},[dk+'-wkend']:{ts:start+150_000},
+  [dk+'-'+exerciseId]:{d:date,sets:[{w:String(kg),r:String(vels.length),ok:true,loggedAt:start+85_000}]}};
+ return {diary,record,set,log,dk};
+};
+const from=f=>fixedFirstTwoPoints(f.diary,f.log);
+describe('development-only fixed first-two diagnostic history join',()=>{
+ it('uses chronological first two only and keeps exact workout/load/date',()=>{
+  const f=fixture(),[p]=from(f);
+  expect(p).toMatchObject({date:'2027-01-04',exerciseId:'squat',setIndex:0,loadKg:100,loggedReps:3,quality:'unverified',displayOnly:true});
+  expect(p.meanMps).toBeCloseTo(.47);
+ });
+ it('refuses edited, different loads/reps, incomplete and nonmatching date logs',()=>{
+  for(const patch of [{w:'105'},{r:'4'},{ok:false},{loggedAt:1},{loggedAt:undefined}]){
+   const f=fixture();Object.assign(f.log[f.dk+'-squat'].sets[0],patch);expect(from(f)).toEqual([]);
+  }
+  const f=fixture();f.log[f.dk+'-squat'].d='2027-01-11';expect(from(f)).toEqual([]);
+  for(const field of ['-actual-start','-wkend']){const x=fixture();delete x.log[x.dk+field];expect(from(x)).toEqual([]);}
+ });
+ it('refuses source-incomplete, unknown clock, legacy, invalid links and other profiles',()=>{
+  for(const patch of [{sourceComplete:false},{sourceGapCount:1},{anchorLossCount:1}]){
+   const f=fixture();Object.assign(f.set.motionEvidence,patch);expect(from(f)).toEqual([]);
+  }
+  for(const patch of [{edited:true},{complete:false},{lost:1},{motionEvidence:undefined},{verified:true}]){
+   const f=fixture();Object.assign(f.set,patch);expect(from(f)).toEqual([]);
+  }
+  const f=fixture();f.record.profileGeneration='other';expect(from(f)).toEqual([]);
+  const g=fixture();g.set.link.lift='bench';expect(from(g)).toEqual([]);
+  const h=fixture();h.set.link.exerciseId='bench';expect(from(h)).toEqual([]);
+ });
+ it('refuses ambiguous duplicate attempts rather than selecting fastest',()=>{
+  const f=fixture();f.record.barSets.push({...f.set,id:'other-attempt'});expect(from(f)).toEqual([]);
+  const g=fixture();g.record.barSets.push({...g.set,id:'failed',lost:1});expect(from(g)).toEqual([]);
+ });
+ it('does not chart across different load, exact exercise or single date',()=>{
+  const a=fixture(),b=fixture('2027-01-11','mSw2-mon',100,[.5,.6,.7]),c=fixture('2027-01-18','mSw3-mon',105);
+  const diary={version:1,generation:'profile-A',records:[...a.diary.records,...b.diary.records,...c.diary.records]};
+  const points=fixedFirstTwoPoints(diary,{...a.log,...b.log,...c.log}),series=comparableFixedFirstTwoSeries(points);
+  expect(points).toHaveLength(3);expect(series).toHaveLength(1);expect(series[0]).toMatchObject({loadKg:100,exerciseId:'squat',quality:'unverified'});
+  expect(series[0].points.map(x=>x[0])).toEqual(['2027-01-04','2027-01-11']);
+  expect(series[0].points[1][1]).toBeCloseTo(.55);
+ });
+});

@@ -4,6 +4,7 @@ import {Btn,C,Lab,Note,dsp,bdy} from './ui.jsx';
 import {beginWatchCapture,saveWatchCapture} from './native-watch.js';
 import {firstTwo,knownIncompleteMotion} from './bar-speed-store.js';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
+import {BetaWristDiagnosticHistory} from './beta-wrist-diagnostic-history.jsx';
 const lifts=[['bench','Bench press'],['squat','Squat'],['tbdl','Trap-bar deadlift']];
 const full={width:'100%',marginTop:8};
 const isTestCapture=c=>c?.mode==='wrist-motion'&&!c.workoutId;
@@ -50,5 +51,6 @@ export function BarSpeedValidation({bridge:given,storage=globalThis.window?.stor
   {c&&!own?<><Note>Finish the previous Watch capture before starting this separate test.</Note>{c.active?<Btn s={full} dis={busy} on={stop}>STOP PREVIOUS CAPTURE</Btn>:<>{c.trace?.length||c.barSets?.length||c.motionTrials?.length?<Btn s={full} dis={busy} on={()=>run(async()=>{setState(await saveWatchCapture({bridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending}));setMessage('Previous readings saved privately.');})}>SAVE PREVIOUS READINGS</Btn>:<Btn s={full} dis={busy} on={()=>run(async()=>{if(globalThis.confirm('Discard this empty previous capture?'))setState(await bridge.discardSession({sessionId:c.sessionId}));})}>DISCARD EMPTY CAPTURE…</Btn>}</>}</>:null}
   {state?.storageFault?<p role="alert">Watch storage unavailable. Do not start another test.</p>:null}{error||pollError?<p role="alert">{error||pollError}</p>:null}{message?<p role="status">{message}</p>:null}
   <Note>Wrist speed is an unvalidated estimate until compared against a reference on the same reps.</Note>
+  <BetaWristDiagnosticHistory storage={storage}/>
  </section>;
 }
