@@ -69,3 +69,48 @@ it('does not start a new automatic HR session while a private pending checkpoint
  expect(sb.scan).not.toHaveBeenCalled();expect(sb.startWorkoutCapture).not.toHaveBeenCalled();
  await expect(prepareStrapProfileReplacement(sb)).rejects.toThrow(/finish and save|discard/i);
 });
+
+describe('exact linked receipt retry after private save or application restart',()=>{
+ it('acknowledges already saved exact stopped receipt after volatile timer metadata is lost, retaining its original diary entry',async()=>{
+  const s=storage(),sb=strap(),wb=noWatch();
+  await saveWorkoutReading({...strapRecord,workoutStartMs:99000,workoutEndMs:125000,blockWindows:[{blockId:'bike',label:'Bike',startMs:100000,endMs:105000}]},s);
+  const before=(await readSensorDiary(s)).records;
+  clearAutoWorkoutMemory();
+  await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:wb});
+  expect((await readSensorDiary(s)).records).toEqual(before);
+  expect(sb.acknowledgeWorkout).toHaveBeenCalledExactlyOnceWith({sessionId:'record-s'});
+ });
+ it('retains a changed receipt with identical session identity rather than acknowledging different observations',async()=>{
+  const s=storage(),sb=strap({...strapRecord,trace:strapRecord.trace.map((p,i)=>i===2?{...p,bpm:p.bpm-5}:p)});
+  await saveWorkoutReading(strapRecord,s);
+  await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:noWatch()})).rejects.toThrow(/different|changed/i);
+  expect(sb.acknowledgeWorkout).not.toHaveBeenCalled();
+  expect((await readSensorDiary(s)).records[0].trace).toEqual(strapRecord.trace);
+ });
+ it('never clears a zero-observation pending receipt when a nonempty same-id diary record already exists',async()=>{
+  const s=storage(),sb=strap({...strapRecord,observedCount:0,trace:[]});
+  await saveWorkoutReading(strapRecord,s);
+  await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:noWatch()})).rejects.toThrow(/different|changed|capture/i);
+  expect(sb.acknowledgeWorkout).not.toHaveBeenCalled();
+  expect((await readSensorDiary(s)).records).toHaveLength(1);
+ });
+ it('rejects a second linked source at the durable diary boundary even without automatic-save preflight',async()=>{
+  const s=storage();await saveWorkoutReading(strapRecord,s);
+  await expect(saveWorkoutReading(watchRecord,s)).rejects.toThrow(/different|already|capture/i);
+  expect((await readSensorDiary(s)).records).toHaveLength(1);
+ });
+ it('atomic competing saves cannot both become linked heart-rate owners',async()=>{
+  const s=storage();
+  const results=await Promise.allSettled([saveWorkoutReading(strapRecord,s),saveWorkoutReading(watchRecord,s)]);
+  expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+  expect((await readSensorDiary(s)).records).toHaveLength(1);
+ });
+ it('does not conflate deliberately separate linked workouts or standalone records',async()=>{
+  const s=storage();
+  await saveWorkoutReading(strapRecord,s);
+  await saveWorkoutReading({...watchRecord,workoutId:'later'},s);
+  await saveWorkoutReading({...strapRecord,sessionId:'standalone-1',workoutId:null},s);
+  await saveWorkoutReading({...strapRecord,sessionId:'standalone-2',workoutId:null},s);
+  expect((await readSensorDiary(s)).records).toHaveLength(4);
+ });
+});
