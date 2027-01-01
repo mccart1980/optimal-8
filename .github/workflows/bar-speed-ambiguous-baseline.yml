@@ -1,0 +1,39 @@
+name: Ambiguous ascent baseline (research only)
+on:
+  push:
+    branches: [fighter-bar-speed-ambiguous-baseline]
+permissions:
+  contents: read
+jobs:
+  exact-replay:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Score frozen detector on predeclared ambiguous ascent fixtures
+        run: |
+          set -euo pipefail
+          PY=native-proof/bar-speed
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 "$PY/score_replay.py" --self-test
+          python3 "$PY/ambiguous_ascent.py" "$RUNNER_TEMP/ambiguous"
+          swiftc -O ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift "$PY/main.swift" -o "$RUNNER_TEMP/bar-proof"
+          "$RUNNER_TEMP/bar-proof" "$PY/sets.json"
+          "$RUNNER_TEMP/bar-proof" --replay "$RUNNER_TEMP/ambiguous/samples.jsonl" > "$RUNNER_TEMP/ambiguous/predictions.jsonl"
+          python3 "$PY/ambiguous_report.py" "$RUNNER_TEMP/ambiguous" > "$RUNNER_TEMP/ambiguous/summary.log"
+          python3 - <<'PY'
+          import os,json
+          with open(os.path.join(os.environ["RUNNER_TEMP"],"ambiguous","summary.json")) as f:
+              r=json.load(f)
+          for tol,channels in r["results"].items():
+              for name,result in channels.items():
+                  print(tol,name,json.dumps(result["overall"]))
+                  if tol=="0.25": print("scenarios",name,json.dumps({k:[v["matches"],v["labelledReps"],v["false"],v["firstTwoCorrect"],v["firstTwoEligible"]] for k,v in result["byScenario"].items()}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ambiguous-ascent-summary
+          path: ${{ runner.temp }}/ambiguous/summary.json
+          retention-days: 7
