@@ -59,3 +59,31 @@ it('does not chart overlapping same-date comparable captures from different fixe
  const series=comparableFixedFirstTwoSeries(points);expect(series).toHaveLength(1);expect(series[0].points.map(x=>x[0])).toEqual(['2027-01-11','2027-01-18']);
  expect(comparableFixedFirstTwoSeries(merge([a,alt,b]))).toEqual([]);
 });
+
+describe('attempt identity and observed display-clock correction (future log schema only)',()=>{
+ it('does not let a matching slot, load and count silently inherit a previous attempt',()=>{
+  const f=fixture(),row=f.log[f.dk+'-squat'].sets[0];
+  f.log[f.dk+'-wkend'].ts=f.set.startedAt+70*60000;row.loggedAt=f.set.startedAt+50*60000;
+  expect(from(f)).toEqual([]);
+  row.watchAttemptId='replacement-attempt';expect(from(f)).toEqual([]);
+  row.watchAttemptId=f.set.link.id;expect(from(f)).toHaveLength(1); // late first confirmation, explicit same attempt
+ });
+ it('retains the genuine observed date when the display start is corrected',()=>{
+  const f=fixture(),stamp=f.log[f.dk+'-actual-start'];
+  f.log[f.dk+'-squat'].sets[0].watchAttemptId=f.set.link.id;
+  f.log[f.dk+'-actual-start']={at:'08:10',manual:true,d:stamp.d,observedTs:stamp.ts};
+  expect(from(f)).toHaveLength(1);
+  f.log[f.dk+'-actual-start']={at:'08:10',manual:true,d:stamp.d};expect(from(f)).toEqual([]);
+ });
+ it('refuses wrong recorded day or wrong epoch day even when other fields match',()=>{
+  const f=fixture();f.log[f.dk+'-squat'].sets[0].watchAttemptId=f.set.link.id;
+  f.log[f.dk+'-actual-start'].d='2027-01-03';expect(from(f)).toEqual([]);
+  f.log[f.dk+'-actual-start']={d:'2027-01-04',ts:Date.parse('2027-01-03T23:59:00Z')};expect(from(f)).toEqual([]);
+ });
+ it('explicitly linked receipt is not displaced by a different old attempt, but duplicate same request remains ambiguous',()=>{
+  const f=fixture();f.log[f.dk+'-squat'].sets[0].watchAttemptId=f.set.link.id;
+  f.record.barSets.push({...f.set,id:'different-old-attempt',link:{...f.set.link,id:'old-link'},lost:1});
+  expect(from(f)).toHaveLength(1);
+  f.record.barSets.push({...f.set,id:'duplicate-same-request'});expect(from(f)).toEqual([]);
+ });
+});
