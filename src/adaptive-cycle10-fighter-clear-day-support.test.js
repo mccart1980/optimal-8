@@ -6,7 +6,7 @@
 // That every other block of every week is identical to the build without the rule is proved against that build by
 // scripts/audit-cycle10-claude-clear-day-support-proof.mjs (a unit test has no second build to compare with).
 import {describe,expect,it} from 'vitest';
-import {createAdaptivePrescription,CLEAR_DAY_SUPPORT_LIFTS,CLEAR_DAY_SUPPORT_SETS} from './adaptive-prescription-core.js';
+import {createAdaptivePrescription,CLEAR_DAY_SUPPORT_LIFTS,CLEAR_DAY_SUPPORT_SETS,CLEAR_DAY_SUPPORT_SETS_OVER} from './adaptive-prescription-core.js';
 import {WEEKDAYS} from './adaptive-schedule.js';
 
 const full=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
@@ -32,8 +32,8 @@ const grid=function*(){
 };
 
 describe('Cycle 10 (7) candidate: spare time on a fighter\u2019s clear day',()=>{
- it('is a small allowance with a fixed size: two lifts, four sets',()=>{
-  expect([CLEAR_DAY_SUPPORT_LIFTS,CLEAR_DAY_SUPPORT_SETS]).toEqual([2,4]);
+ it('is a small allowance with a fixed size: two lifts, four sets, and at most four of those sets above the weekly limit the other fighter rules use',()=>{
+  expect([CLEAR_DAY_SUPPORT_LIFTS,CLEAR_DAY_SUPPORT_SETS,CLEAR_DAY_SUPPORT_SETS_OVER]).toEqual([2,4,4]);
  });
 
  it('gives a fighter with one hard combat day two supporting lifts on the 90-minute clear day, and says so once',()=>{

@@ -150,6 +150,12 @@ const bad=(kind,detail)=>{T.violations[kind]=(T.violations[kind]||0)+1;if(T.exam
 // one rep more in reserve than asked; that earlier record is no more than 14 days before today; and the rep stays inside
 // today's range. It is not in the app. ----
 const ALIGN_DRAWS=process.env.ALIGN_DRAWS==='1';
+const ALIGN_CLEAR_DAY_SUPPORT=ALIGN_DRAWS&&process.env.ALIGN_CLEAR_DAY_SUPPORT==='1';
+const clearDaySupportOf=session=>{
+ const note=(session.warnings||[]).find(t=>/^A clear day with time to spare: (one supporting lift fits|two supporting lifts fit) /.test(t));if(!note)return null;
+ const n=note.includes('one supporting lift')?1:2,cardio=session.blocks.findIndex(b=>['aerobic','interval'].includes(b.kind)),end=cardio<0?session.blocks.length:cardio;
+ return new Set(session.blocks.slice(end-n,end).map(b=>b.id));
+};
 const COMPARE_EXTRA_REP=process.env.COMPARE_EXTRA_REP==='1';
 // ---- Cycle 8, compare-only (COMPARE_BOUNDARY_STEP=1 or 2): Claude's question for the once-a-week lifts. Today the first
 // session after a completed recovery week gets an exact repeat of the last normal session. This asks what happens if the
@@ -654,7 +660,14 @@ function run(raw,seed,who){
  // ALIGN_DRAWS=1 also keeps explosive blocks off the main run of draws: they take theirs from a second run, and a stop
  // is placed among the other blocks. A tree that adds an explosive block to a visit (the Cycle 8 allowance) then meets
  // exactly the same missed days, amber days, stops and lifting choices as a tree without it.
- const explosiveBlock=b=>ALIGN_DRAWS&&b.kind==='power';
+ // ALIGN_CLEAR_DAY_SUPPORT=1 (measure only, with ALIGN_DRAWS=1; for the Cycle 10 (7) candidate): the supporting lifts
+ // that candidate adds to a fighter's clear day also take their draws from the second run, and a stop is placed among
+ // the other blocks. They are found the way the candidate's own tests find them: on the visit whose line says so, they
+ // are the blocks just before the cardio. An athlete whose programme gained those lifts then meets exactly the same
+ // missed days, amber days, stops and lifting choices on every other lift as on the build without them, so any
+ // difference left on those other lifts is the candidate's doing and not different luck.
+ let supportOfTheVisit=null;
+ const explosiveBlock=b=>ALIGN_DRAWS&&(b.kind==='power'||!!supportOfTheVisit?.has(b.id));
  const persona0={skip:pick([0,0.08,0.2]),amber:pick([0.05,0.15,0.3]),red:pick([0,0.05,0.1]),stop:pick([0,0.04,0.1]),obey:pick([0.5,0.8,1]),sloppy:pick([0,0.08,0.2]),strong:pick([0,1,2,3]),changePlan:rnd()<0.3?10+Math.floor(rnd()*45):-1,fixed:rnd()<0.25};
  // --ordinary. An ordinary athlete: misses one session in ten, has one amber day in ten and a red day one time in
  // fifty, stops one session in a hundred, does what the app says nine times in ten and otherwise repeats last time,
@@ -670,6 +683,9 @@ function run(raw,seed,who){
   const date=addDays(raw.start,n);
   if(n===persona.changePlan){try{const start=addDays(raw.start,(Math.floor(n/7)+1)*7);ledger=L.appendAdaptivePlan(ledger,{...raw,version:version+1,start,minutes:rnd()<0.5?raw.minutes:raw.minutes===90?60:raw.minutes===60?90:60},{today:date,confirmed:true});version++;T.planChanges++;}catch{}}
   const day=L.adaptiveDay(ledger,date);if(!day.session)continue;
+  // With the option on, every day starts on the main run of draws, whichever block the last visit ended on (a supporting
+  // lift can be the last block of a visit). Run BOTH builds with the option, so that this holds for both.
+  if(ALIGN_CLEAR_DAY_SUPPORT){rnd=main;supportOfTheVisit=clearDaySupportOf(day.session);}
   T.sessionsPlanned++;
   if(rnd()<persona.skip){T.missed++;continue;}
   const r0=rnd(),readiness=r0<persona.red?'R':r0<persona.red+persona.amber?'Y':'G';if(readiness!=='G')T.amberOrRed++;
@@ -864,7 +880,7 @@ const summary={athlete:ORDINARY?'ordinary (--ordinary)':'hostile (default)',elig
  withAPlainRepeatAfterRestPct:pct(T.guides.eligibleWithARepeat,T.eligibleLiftSessions),withAnAmberDayRepeatPct:pct(T.guides.eligibleWithAnAmberRepeat,T.eligibleLiftSessions),withAMeasureOnlyBroaderAmberRepeatPct:pct(T.guides.eligibleWithAMeasureOnlyAmberRepeat,T.eligibleLiftSessions),olderRuleRepeatAfterAnAmberDay:T.guides.olderRuleRepeatAfterAnAmberDay,olderRuleRepeatByWhatTheOneInterruptionWas:T.guides.olderRuleRepeatByInterruption,plainRepeatAndRecoveryCeiling_unrelatedDaysNotRead:T.guides.unrelatedDaysNotRead,plainRepeatAndRecoveryCeiling_byWhatTheUnrelatedDaysHeld:T.guides.unrelatedDaysByWhatTheyHeld,olderRuleRepeatAfterAnAmberDayOrAStop_everyDayRead:T.guides.olderRuleRepeatEveryDayRead,olderRuleRepeatAfterAMissedSession_byVisitsMissed:T.guides.olderRuleRepeatAfterAMissedSessionByVisitsMissed,recoveryWeekNoNumberGuideInPlaceOfACeiling:T.guides.recoveryNoNumberGuideInPlaceOfACeiling,amberDayRepeatByHowOftenTheLiftComesRound:T.guides.amberRepeatByTimesAWeek,withACeilingPct:pct(T.guides.eligibleWithACeiling,T.eligibleLiftSessions),withGuidedCalibrationPct:pct(T.guides.eligibleWithCalibration,T.eligibleLiftSessions),
  withAWeightPct:pct(T.eligibleWithANumber+T.guides.eligibleWithARepeat+T.guides.eligibleWithAnAmberRepeat+T.guides.eligibleWithAMeasureOnlyAmberRepeat+T.guides.eligibleWithACeiling,T.eligibleLiftSessions),withAWeightOrGuidedCalibrationPct:pct(T.eligibleWithANumber+T.guides.eligibleWithARepeat+T.guides.eligibleWithAnAmberRepeat+T.guides.eligibleWithAMeasureOnlyAmberRepeat+T.guides.eligibleWithACeiling+T.guides.eligibleWithCalibration,T.eligibleLiftSessions),
  recoveryWeekLiftsWithACeilingPct:pct(T.guides.recoveryWithACeiling,T.guides.recoveryLiftSessions),guidesChecked:T.guides.checked};
-const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),cycle9RepeatPaths:[...C9_PATHS],cycle9ShortPanel:SHORT_PANEL,compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,compareOnlyAmberReturn:MEASURE_AMBER_RETURN,comparedAtEveryDecisionWith:process.env.COMPARE_ROOT?(()=>{try{return execFileSync('git',['-C',resolve(process.env.COMPARE_ROOT),'rev-parse','HEAD'],{encoding:'utf8'}).trim();}catch{return process.env.COMPARE_ROOT;}})():null,
+const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),cycle9RepeatPaths:[...C9_PATHS],cycle9ShortPanel:SHORT_PANEL,compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,alignedClearDaySupport:ALIGN_CLEAR_DAY_SUPPORT,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,compareOnlyAmberReturn:MEASURE_AMBER_RETURN,comparedAtEveryDecisionWith:process.env.COMPARE_ROOT?(()=>{try{return execFileSync('git',['-C',resolve(process.env.COMPARE_ROOT),'rev-parse','HEAD'],{encoding:'utf8'}).trim();}catch{return process.env.COMPARE_ROOT;}})():null,
  safetyRulesApplied:OLD?'no: this tree is from before Cycle 7 and has no adaptiveProgressionAdvice, so it is measured only':'yes',totalViolations:Object.values(T.violations).reduce((a,b)=>a+b,0),summary,...T};
 if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
 console.log(JSON.stringify({...result,examples:result.examples.slice(0,4),silentExamples:result.silentExamples.slice(0,4),missedRepeatExamples:result.missedRepeatExamples.slice(0,4)},null,1));
