@@ -288,3 +288,23 @@ check(!incompleteSource.valid,"source-incomplete packet cannot include filtered 
 incompleteSource.filteredCandidates=nil;incompleteSource.lost=0;incompleteSource.reps=reps
 check(incompleteSource.valid && incompleteSource.firstTwo==nil,"no mean when capture integrity failed")
 print("Full-stream capture integrity checks passed; no confirmed bar speed.")
+
+// Ordinary linked Watch sets retain summary readings only.
+let betaPhone=FighterBarRawPolicy.phoneBundle,betaWatch=FighterBarRawPolicy.watchBundle
+var rawTestCapture=FighterWatchCapture(sessionId:UUID(),mode:.wristMotion,workoutId:nil,profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+check(FighterBarRawPolicy.watchTest(bundle:betaWatch,command:rawTestCapture.command),"standalone beta Watch flag")
+check(!FighterBarRawPolicy.watchTest(bundle:FighterFitnessExport.watchBundle,command:rawTestCapture.command),"personal Watch never transfers raw")
+let waitingLinked=FighterWatchCapture(sessionId:UUID(),mode:.wristMotion,workoutId:"workout-1",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+check(!FighterBarRawPolicy.watchTest(bundle:betaWatch,command:waitingLinked.command),"linked Watch before set request is not a standalone test")
+check(!FighterBarRawPolicy.phoneTest(bundle:betaPhone,capture:waitingLinked),"linked phone cannot expose raw")
+check(FighterBarRawPolicy.receipt(bundle:betaPhone,capture:rawTestCapture,owner:rawTestCapture.sessionId.uuidString,set:set),"standalone beta exact receipt")
+check(!FighterBarRawPolicy.receipt(bundle:FighterFitnessExport.phoneBundle,capture:rawTestCapture,owner:rawTestCapture.sessionId.uuidString,set:set),"personal phone never receives raw")
+check(!FighterBarRawPolicy.receipt(bundle:betaPhone,capture:rawTestCapture,owner:UUID().uuidString,set:set),"other session refused")
+check(!FighterBarRawPolicy.receipt(bundle:betaPhone,capture:rawTestCapture,owner:rawTestCapture.sessionId.uuidString,set:sourceGapLinked),"linked raw refused")
+check(!FighterBarRawPolicy.receipt(bundle:betaPhone,capture:nil,owner:rawTestCapture.sessionId.uuidString,set:set),"cleared test refuses late file")
+rawTestCapture.stop(at:start+45_000,why:"ended-by-athlete")
+check(FighterBarRawPolicy.receipt(bundle:betaPhone,capture:rawTestCapture,owner:rawTestCapture.sessionId.uuidString,set:set),"finished test still accepts its own file")
+check(!FighterBarRawPolicy.watchTest(bundle:betaWatch,command:rawTestCapture.command),"finished command cannot start new raw capture")
+let oldCommand=FighterWatchCommand(sessionId:UUID(),mode:.wristMotion,startedAt:start,active:true)
+check(!FighterBarRawPolicy.watchTest(bundle:betaWatch,command:oldCommand),"legacy command without explicit scope fails closed")
+print("Raw motion is restricted to exact standalone beta test; ordinary logs unchanged.")

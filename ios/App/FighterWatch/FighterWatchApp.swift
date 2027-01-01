@@ -150,7 +150,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
     @Published private(set) var localActive=false
     let bar=FighterBarSpeed()
     @Published private(set) var completedValidationLifts:[FighterLift]=[]
-    var isValidation:Bool {command?.mode == .wristMotion && command?.barRequest == nil && Bundle.main.bundleIdentifier == "com.optimalfighter.training.beta.watchkitapp"}
+    var isValidation:Bool {FighterBarRawPolicy.watchTest(bundle:Bundle.main.bundleIdentifier,command:command)}
     var nextValidationLift:FighterLift? {[FighterLift.bench,.squat,.trapBar].first{!completedValidationLifts.contains($0)}}
     private var sequence=0
     private var retry:Task<Void,Never>?
@@ -317,7 +317,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
         if isValidation,set.complete==true,set.lift==nextValidationLift {completedValidationLifts.append(set.lift);UserDefaults.standard.set(completedValidationLifts.map(\.rawValue),forKey:"FighterWatch.validationLifts")}
         send(.barSet,at:min(now,set.endedAt),barSet:set)
         // The raw readings go as a file, once, so the sums can be checked and put right without lifting the set again.
-        guard let counter,let c=command,WCSession.default.activationState == .activated,
+        guard isValidation,set.link==nil,let counter,let c=command,WCSession.default.activationState == .activated,
               let data=try? JSONEncoder().encode(FighterBarRaw(set:set,counter:counter)) else{return}
         let file=FileManager.default.temporaryDirectory.appendingPathComponent("bar-"+set.id.uuidString+".json")
         guard (try? data.write(to:file,options:.atomic)) != nil else{return}

@@ -37,3 +37,14 @@ it('distinguishes legacy reference loss from actual source loss, withholding bot
  expect(screen.getByText('Experimental count: 3 · not confirmed')).toBeTruthy();
  expect(screen.queryByText(/First two:/)).toBeNull();
 });
+
+it('withholds individual and first-two speeds for a known standalone source gap before and after completion',async()=>{
+ const e={sampleCount:1000,movingSamples:240,peakAcceleration:3,sourceGapCount:1,anchorLossCount:0};
+ const gap={...set('gap','bench',[rep(.4,3),rep(.5,6)]),complete:false,motionEvidence:e};
+ const final={...set('final','squat',[rep(.4,3),rep(.5,6),rep(.6,9)]),motionEvidence:{...e,sourceComplete:false},filteredCandidates:[rep(.5,3)]};
+ const control={...set('control','tbdl',[rep(.7,3)]),complete:false,motionEvidence:{...e,sourceGapCount:0}};
+ render(<BarSpeedValidation bridge={fake({...available,capture:capture([final],{barProgress:[gap,control]})})} storage={storage}/>);
+ expect((await screen.findAllByText(/Motion data incomplete. No usable mean/))).toHaveLength(2);
+ expect(screen.queryByText(/0\.40 m\/s|0\.50 m\/s|0\.60 m\/s|First two:|Experimental count:/)).toBeNull();
+ expect(screen.getByText(/0\.70 m\/s · provisional/)).toBeTruthy();
+});

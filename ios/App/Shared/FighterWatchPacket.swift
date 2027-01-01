@@ -12,8 +12,27 @@ struct FighterWatchCommand: Codable, Equatable {
     var fitnessFinishAt: Double? = nil
     var barRequest: FighterBarLink? = nil
     var barRevision: Int? = nil
+    var standaloneBarValidation: Bool? = nil
     func valid(now: Double) -> Bool {
         startedAt.isFinite && startedAt > 0 && startedAt <= now + 2_000 && now - startedAt < 14_405_000
+    }
+}
+// Raw motion is a temporary opt-in test artifact, not ordinary workout logging.
+enum FighterBarRawPolicy {
+    static let phoneBundle="com.optimalfighter.training.beta"
+    static let watchBundle="com.optimalfighter.training.beta.watchkitapp"
+    static func watchTest(bundle:String?,command:FighterWatchCommand?)->Bool {
+        guard bundle==watchBundle,let command else{return false}
+        return command.active && command.mode == .wristMotion && command.standaloneBarValidation==true && command.barRequest==nil
+    }
+    static func phoneTest(bundle:String?,capture:FighterWatchCapture?)->Bool {
+        guard bundle==phoneBundle,let capture else{return false}
+        return capture.mode == .wristMotion && capture.workoutId==nil && capture.exerciseId==nil && capture.setIndex==nil && capture.barRequest==nil
+    }
+    static func receipt(bundle:String?,capture:FighterWatchCapture?,owner:String,set:FighterBarSet)->Bool {
+        guard phoneTest(bundle:bundle,capture:capture),let capture,set.link==nil,set.valid,
+              UUID(uuidString:owner)==capture.sessionId else{return false}
+        return set.startedAt>=capture.startedAt-2_000 && set.endedAt<=(capture.stoppedAt ?? (capture.startedAt+FighterWatchCapture.maxDurationMs))+2_000
     }
 }
 // A separate, explicitly opted-in HealthKit export. Never inferred from a diagnostic.
@@ -147,7 +166,7 @@ struct FighterWatchCapture: Codable {
         guard seen.insert(p.sequence).inserted else{return false}
         transferReceivedSequences=seen;return true
     }
-    var command: FighterWatchCommand {.init(sessionId:sessionId,mode:mode,startedAt:startedAt,active:active,fitnessSyncId:fitnessSyncId,fitnessFinishAt:fitnessFinishAt,barRequest:barRequest,barRevision:barRevision)}
+    var command: FighterWatchCommand {.init(sessionId:sessionId,mode:mode,startedAt:startedAt,active:active,fitnessSyncId:fitnessSyncId,fitnessFinishAt:fitnessFinishAt,barRequest:barRequest,barRevision:barRevision,standaloneBarValidation:mode == .wristMotion && workoutId==nil && exerciseId==nil && setIndex==nil)}
     mutating func stop(at: Double, why: String, fitnessCompleted:Bool=false) {
         guard active else{return}
         // Only a live, explicitly completed linked workout may authorise a finish.

@@ -95,7 +95,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         }
         let fitnessId=optedIn ? "com.optimalfighter.training.fitness."+SHA256.hash(data:Data(workout!.utf8)).map{String(format:"%02x",$0)}.joined():nil
         let c=FighterWatchCapture(sessionId:UUID(),mode:mode,workoutId:workout,profileGeneration:gen,exerciseId:ex,setIndex:index,confirmedMaxBpm:maxBpm,startedAt:self.now,fitnessSyncId:fitnessId)
-        guard self.write(c) else{call.reject("Could not persist capture.");return};self.pairChanged=false;self.barSessions.append(c.sessionId.uuidString);self.message="Open Fighter on the Watch and explicitly start capture.";self.sendCommand();call.resolve(self.snapshot())
+        guard self.write(c) else{call.reject("Could not persist capture.");return};self.pairChanged=false;self.message="Open Fighter on the Watch and explicitly start capture.";self.sendCommand();call.resolve(self.snapshot())
     }}
     func requestBarSet(_ call:CAPPluginCall){queue.async{
         guard var c=self.capture,c.active,!self.storageFault,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame,
@@ -176,10 +176,6 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
     func session(_ session:WCSession,didReceiveUserInfo userInfo:[String:Any]){receive(userInfo)}
     // MARK: raw wrist readings, one file a set
     private static let rawLimit=60
-    private var barSessions:[String] {
-        get {UserDefaults.standard.stringArray(forKey:"FighterWatch.barSessions") ?? []}
-        set {UserDefaults.standard.set(Array(newValue.suffix(20)),forKey:"FighterWatch.barSessions")}
-    }
     private func rawFolder()throws->URL {
         let folder=try fileURL().deletingLastPathComponent().appendingPathComponent("bar-sets",isDirectory:true)
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true);return folder
@@ -191,22 +187,27 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
     }
     func session(_ session:WCSession,didReceive file:WCSessionFile) {
         // iOS deletes the file as soon as this returns, so read it here.
-        guard file.metadata?["fighterBarSet"] as? Bool==true,let owner=file.metadata?["sessionId"] as? String,
-              let data=try? Data(contentsOf:file.fileURL),data.count<=2_000_000,let raw=try? JSONDecoder().decode(FighterBarRaw.self,from:data),raw.set.valid else{return}
+        guard Bundle.main.bundleIdentifier==FighterBarRawPolicy.phoneBundle,
+              file.metadata?["fighterBarSet"] as? Bool==true,let owner=file.metadata?["sessionId"] as? String,
+              let size=try? file.fileURL.resourceValues(forKeys:[.fileSizeKey]).fileSize,(1...2_000_000).contains(size),
+              let data=try? Data(contentsOf:file.fileURL),data.count==size,let raw=try? JSONDecoder().decode(FighterBarRaw.self,from:data),raw.set.valid else{return}
         queue.async {
-            // The file can land after the set is saved. Take it only for a recording this phone asked for: clearing or
-            // replacing the profile empties the list, so an older athlete's readings never come through.
-            guard self.barSessions.contains(owner.uppercased()),let folder=try? self.rawFolder() else{return}
+            // Only the current standalone beta test can receive raw data, even
+            // if finished. Deleted/replaced, linked and personal sessions fail closed.
+            guard !self.pairChanged,!self.storageFault,FighterBarRawPolicy.receipt(bundle:Bundle.main.bundleIdentifier,capture:self.capture,owner:owner,set:raw.set),
+                  let folder=try? self.rawFolder() else{return}
             try? data.write(to:folder.appendingPathComponent(raw.set.id.uuidString+".json"),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
             for old in self.rawFiles().dropLast(Self.rawLimit) {try? FileManager.default.removeItem(at:old)}
         }
     }
     func barSetFiles(_ call:CAPPluginCall){queue.async {
-        let sets=self.rawFiles().compactMap{try? String(contentsOf:$0,encoding:.utf8)}
+        guard FighterBarRawPolicy.phoneTest(bundle:Bundle.main.bundleIdentifier,capture:self.capture),let c=self.capture,!self.pairChanged,!self.storageFault else{call.resolve(["count":0,"json":"{\"kind\":\"fighter-bar-speed-raw\",\"version\":1,\"sets\":[]}"]);return}
+        let ids=Set((c.barSets+c.barProgress).filter{$0.link==nil}.map{$0.id.uuidString})
+        let sets=self.rawFiles().filter{ids.contains($0.deletingPathExtension().lastPathComponent)}.compactMap{try? String(contentsOf:$0,encoding:.utf8)}
         call.resolve(["count":sets.count,"json":"{\"kind\":\"fighter-bar-speed-raw\",\"version\":1,\"sets\":["+sets.joined(separator:",")+"]}"])
     }}
     private func clearRaw()->Bool {
-        barSessions=[]
+        UserDefaults.standard.removeObject(forKey:"FighterWatch.barSessions")
         for f in rawFiles() {try? FileManager.default.removeItem(at:f)}
         return rawFiles().isEmpty
     }
