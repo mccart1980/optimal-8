@@ -321,16 +321,21 @@ export const GUIDE_RECOVERY_SHARE=0.9,GUIDE_MIN_KG=5;
 const WEIGHT_KIT=['dumbbells','barbell','trapbar','cable','legcurl','kettlebells'];
 const CARRIES_A_WEIGHT=new Set(ADAPTIVE_CATALOG.filter(e=>['strength','accessory'].includes(e.kind)&&!e.unloaded&&e.gear.some(k=>WEIGHT_KIT.includes(k))).map(e=>e.id));
 // Round 6: THE SAVED DOSE MUST BE THE ONE THE PLAN PRESCRIBES for that day at that readiness: nothing dropped, nothing
-// added, nothing changed. It is worked out again from the saved plan and compared whole, so a record whose dose lost a
-// prescribed block, gained an exercise the plan never held, or carries other sets, reps, effort or minutes is not
-// trusted. (The storage check refuses a changed NORMAL dose on every save and import; an eased dose is only held
-// there to "no more than the plan", so a dropped block would pass it. This closes that.)
+// added, nothing changed. It is worked out again from the saved plan and the WHOLE saved dose is compared with it:
+// every block, and everything around the blocks as well (the session's id, date, phase, kind, minutes, warm-up and
+// the rest). So a record whose dose lost a prescribed block, gained an exercise the plan never held, carries other
+// sets, reps, effort or minutes, or claims another phase, kind or day, is not trusted. Only the advisory note (text
+// for the athlete) is left out of the comparison. (The storage check refuses a
+// changed NORMAL dose on every save and import; an eased dose is only held there to "no more than the plan", so a
+// dropped block would pass it. This closes that.)
 const canonical=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v);
 export const savedDoseIsThePrescribedOne=(ledger,r)=>{
  try{
   const day=adaptiveDay(ledger,r.date),s=day.session;if(!s||s.id!==r.id||!r.dose)return false;
   const want=doseForReadiness(s,r.readiness,{returningAfterBreak:!!r.dose.returningAfterBreak,equipment:selectedPlan(ledger,r.date)?.equipment||[]});
-  return want.actualDose===r.dose.actualDose&&canonical(want.blocks)===canonical(r.dose.blocks);
+  // everything but the advisory note: its wording is text for the athlete, not part of what was prescribed
+  const bare=d=>{const {note,...rest}=d;void note;return rest;};
+  return canonical(bare(want))===canonical(bare(r.dose));
  }catch{return false;}
 };
 // Round 6: the dose itself must be real. No blocks at all proves nothing, so it is not "done in full"; nor is a block
@@ -378,6 +383,9 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
  let anyMissedNormal=0;
  // (round 6) any other logged session that was not finished (cut short, or begun and never closed)
  let anyUnfinished=0;
+ // (round 6) any other logged session that was FINISHED but not done in full, whatever its dose (normal or eased): a
+ // set short of its reps or reserve, an effort or a weight not logged, timed work short
+ let anyNotInFull=0;
  // (round 6) the lowest weight of any clean exposure of this lift that is more recent than the benchmark the recovery-week ceiling is built on
  let recentLow=Infinity;
  for(let offset=1;offset<=14;offset++){
@@ -387,6 +395,7 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
   if(!past||!samePlan({plan:past.plan})||r&&!samePlan(r))planChanged=true;
   if(r&&(!past?.session||r.id!==past.session.id||!savedDoseIsThePrescribedOne(ledger,r)))planChanged=true;   // (round 6) a record that is not that day's scheduled session, or whose saved dose is not the one the plan prescribes
   if(r&&r.status!=='completed')anyUnfinished++;
+  if(r&&r.status==='completed'&&!sessionMetInFull(r))anyNotInFull++;
   if(past?.session&&!r){anyMissed++;if(past.session.phase!=='recovery')anyMissedNormal++;}
   if(r&&(r.status!=='completed'||r.readiness!=='G'||r.dose.actualDose!=='normal'))anyNotNormal++;   // the amber day itself is one
   else if(r&&!sessionMetInFull(r))anyShort++;   // (round 6) finished, green and at the normal dose, but not done in full: a set, a weight, an effort or timed work fell short. The benchmark's own session is read here too.
@@ -432,11 +441,11 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
   // (round 6) the plain repeat after rest is held to the same guard: no stale repeat when the athlete is already ahead.
   // To the cap: one missed session of the lift, and at most one more missed visit of any kind, can be rest; more than
   // that is not handed the weight back. And to what the records show: not across another session that was cut short
-  // or left open, nor across a record that is not the scheduled session of its day with the dose the plan prescribes.
-  // (The screen then shows the reason and the last record, with no number.) A FINISHED session on another day, eased
-  // or with a set short, does not block this repeat: it is the same weight, never more, and an increase is not held to
-  // more than that either.
-  if(!eased&&missedNormal<=1)return ahead||anyMissedNormal>REPEAT_MISSED_VISITS_CAP||planChanged||anyUnfinished?null:{kind:'return-repeat',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps};
+  // or left open, not across one that was finished but not done in full (the evidence for it is incomplete or
+  // failed), and not across a record that is not the scheduled session of its day with the dose the plan prescribes.
+  // (The screen then shows the reason and the last record, with no number.) An eased (amber) session on another day
+  // that WAS done in full does not block this repeat: it is the same weight, never more, on a day cleared green.
+  if(!eased&&missedNormal<=1)return ahead||anyMissedNormal>REPEAT_MISSED_VISITS_CAP||planChanged||anyUnfinished||anyNotInFull?null:{kind:'return-repeat',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps};
   // nothing else went wrong on ANY day in between: no session of any kind missed, no other session eased, cut short or
   // left open (the amber day is the one that is not normal), every other logged session done in full (round 6: the
   // benchmark's own session as well), every record that day's scheduled session, no change of plan

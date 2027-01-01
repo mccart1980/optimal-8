@@ -1,12 +1,15 @@
 import {it,expect} from 'vitest';
 import {adaptiveProgression,adaptiveProgressionAdvice,adaptivePreviousContext} from './adaptive-ledger.js';
+import {doseForReadiness} from './adaptive-prescription.js';
 const date='2027-02-15',identity={id:'interruption',version:1,effective:'2026-12-28'};
 const block={id:'bench',variant:'Barbell bench',kind:'strength',sets:2,reps:[6,10],restSeconds:120,effort:{method:'rir',min:3,max:4},unilateral:false,unloaded:false,progression:'double-progression'};
 const session=(date,b=block,kind='full-body-a',phase='build')=>({id:date,date,kind,phase,blocks:[b]});
 const origin=session('2027-02-01'),gap=session('2027-02-08'),target=session(date);
 const rec=(p,{sets,weight=50,reps=8,rir=5,...extra}={})=>({id:p.id,date:p.date,plan:identity,status:'completed',readiness:'G',dose:{...p,actualDose:'normal'},sets:sets??Object.fromEntries(Array.from({length:p.blocks[0].sets},(_,index)=>['bench:'+index,{exerciseId:'bench',index,completed:true,reps,weight,rir}])),...extra});
 const old=rec(origin),reduced={...block,sets:1,effort:{method:'rir',min:4,max:5},progression:'hold'},rd={...gap,blocks:[reduced]};
-const amber=rec(rd,{readiness:'Y',dose:{...rd,actualDose:'reduced'},weight:45,rir:5});
+// Cycle 10 round 6: a repeat is only built on a record whose saved dose is the one the plan prescribes for that day and
+// readiness, so the amber day's dose here is the app's own eased dose of that session (it holds the same one block).
+const amber=rec(rd,{readiness:'Y',dose:JSON.parse(JSON.stringify(doseForReadiness(gap,'Y'))),weight:45,rir:5});
 const early=rec(gap,{status:'stopped',stopReason:'time',sets:{}});
 const l=(records=[old],schedule=[origin,gap,target])=>({schema:1,plans:[{...identity,weeks:[{sessions:schedule}]}],sessions:Object.fromEntries(records.map(r=>[r.id,r]))});
 const advice=(ledger,options={})=>adaptiveProgressionAdvice(ledger,block.id,date,block,{increment:2.5,...options});

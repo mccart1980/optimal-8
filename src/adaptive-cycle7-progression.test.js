@@ -39,11 +39,13 @@ it('never crosses missing scheduled exposure, incomplete work, pain, illness, re
  expect(advice(ledger([a,b]),{readiness:'Y'})).toEqual({suggestion:null,benchmarkDate:null,context:null});
  // With the two logged sessions scheduled in the plan, the two rest cases (one missed session; the plan's own recovery
  // work) may hand the last clean weight back: the same 60 kg for no more than the 8 reps done, never an increase, by
- // the repeat rule's number or by the plain repeat guide.
- const scheduled=[{...session,id:a.id,date:a.date},{...session,id:b.id,date:b.date,blocks:[different]}];
- for(const l of [ledger([a,b],[missing,...scheduled]),ledger([a,{...b,dose:{...b.dose,phase:'recovery'}}],scheduled)]){
+ // one of the repeat rules' numbers or by the plain repeat guide.
+ // (their saved dose is then the whole planned session, as the app saves it)
+ const sa={...session,id:a.id,date:a.date},sb={...session,id:b.id,date:b.date,blocks:[different]},sbRecovery={...sb,phase:'recovery'};
+ const whole=(r,s)=>({...r,dose:{...s,actualDose:'normal'}});
+ for(const l of [ledger([whole(a,sa),whole(b,sb)],[missing,sa,sb]),ledger([whole(a,sa),whole(b,sbRecovery)],[sa,sbRecovery])]){
   const x=advice(l),given=x.suggestion??x.guide;
-  expect(given).toMatchObject({kg:60,targetReps:8});expect(['repeat-interruption','return-repeat']).toContain(given.kind);
+  expect(given).toMatchObject({kg:60,targetReps:8});expect(['repeat-interruption','repeat-boundary','return-repeat']).toContain(given.kind);
   if(x.guide)expect(x.guide).toEqual({kind:'return-repeat',kg:60,targetReps:8,benchmarkDate:a.date,benchmarkKg:60,gaps:1});
  }
 });

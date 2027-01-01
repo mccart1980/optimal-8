@@ -132,16 +132,19 @@ for(const [name,extra] of athletes){
   const reKey=how=>l=>{const r=Object.values(l.sessions).find(q=>q.date===U.date);if(!r)return null;if(how==='version')return {...l,sessions:{...l.sessions,[r.id]:{...r,plan:{...r.plan,version:r.plan.version-1}}}};const {[r.id]:gone,...rest}=l.sessions;void gone;return {...l,sessions:{...rest,'a-different-session':{...r,id:'a-different-session'}}};};
   run('T5e B missed; U\u2019s record carries a superseded plan version',exp,U?{[b.date]:miss}:noU,withheld,{after:reKey('version')});
   run('T5e B missed; U\u2019s record is under the wrong session id',exp,U?{[b.date]:miss}:noU,withheld,{after:reKey('id')});
-  // The next two are NOT built to the review's expectation, on purpose (see the handoff): U was FINISHED. They are
-  // reported against that expectation as they come out.
-  const disputed='U was finished. Not built to block the repeat: the weight is one already lifted clean, never more, and an increase is not held to more than this. Measured instead; the owner decides.';
-  {const e=first(ub,aLift),t=first(ub,aTimed);
-   run('T5f B missed; U finished green, last set of an unrelated lift one rep under its minimum',exp,e?{[b.date]:miss,[U.date]:{set:(q,i,row)=>q.id===e.id&&i===q.sets-1?{...row,reps:q.reps[0]-1}:row}}:'U holds no lift with a reps and reserve target',withheld,{note:disputed});
-   run('T5f B missed; U finished green, a lift logged short of its reserve',exp,e?{[b.date]:miss,[U.date]:{set:(q,i,row)=>q.id===e.id?{...row,rir:q.effort.min-1}:row}}:'U holds no lift with a reps and reserve target',withheld,{note:disputed});
-   run('T5f B missed; U finished green, a timed block logged one second short',exp,t?{[b.date]:miss,[U.date]:{timed:(q,row)=>q.id===t.id?{...row,seconds:Math.round(q.minutes*60)-1}:row}}:'U holds no timed block',withheld,{note:disputed});
-   run('T5g B missed; U an amber day, eased and finished in full',exp,U?{[b.date]:miss,[U.date]:amber}:noU,withheld,{note:disputed});
-   // FOR COMPARISON (information, not a verdict): the same two histories with session B NOT missed, asked on day B.
-   // What the app's ordinary progression rule says there shows the standard an INCREASE is held to.
+  // U FINISHED, but not done in full: withheld (the evidence for that session is incomplete or failed).
+  {const e=first(ub,aLift),t=first(ub,aTimed),w=first(ub,aWeighted);
+   run('T5f B missed; U finished green, last set of an unrelated lift one rep under its minimum',exp,e?{[b.date]:miss,[U.date]:{set:(q,i,row)=>q.id===e.id&&i===q.sets-1?{...row,reps:q.reps[0]-1}:row}}:'U holds no lift with a reps and reserve target',withheld);
+   run('T5f B missed; U finished green, a lift logged short of its reserve',exp,e?{[b.date]:miss,[U.date]:{set:(q,i,row)=>q.id===e.id?{...row,rir:q.effort.min-1}:row}}:'U holds no lift with a reps and reserve target',withheld);
+   run('T5f B missed; U finished green, a lift logged with no reserve',exp,e?{[b.date]:miss,[U.date]:{set:(q,i,row)=>q.id===e.id?{...row,rir:null}:row}}:'U holds no lift with a reps and reserve target',withheld);
+   run('T5f B missed; U finished green, a loaded lift logged with no weight',exp,w?{[b.date]:miss,[U.date]:{set:(q,i,row)=>q.id===w.id?{...row,kg:null}:row}}:'U holds no lift that carries a weight',withheld);
+   run('T5f B missed; U finished green, a timed block logged one second short',exp,t?{[b.date]:miss,[U.date]:{timed:(q,row)=>q.id===t.id?{...row,seconds:Math.round(q.minutes*60)-1}:row}}:'U holds no timed block',withheld);
+   // U an amber day: done in full, the conditional same-weight repeat is allowed (agreed in the review of 01b538e); with a set short, withheld
+   run('T5g B missed; U an amber day, eased and finished in full','a conditional same-weight repeat is allowed, never more (review of 01b538e)',U?{[b.date]:miss,[U.date]:amber}:noU,x=>UP.includes(x.built.suggestion?.kind)||kgOf(x)>KG?[false,'more than the last clean weight, or an increase']:[true,kgOf(x)===KG?'the same '+KG+' kg, never more ('+(x.built.suggestion?'number: '+x.built.suggestion.kind:'guide: '+x.built.guide.kind)+')':'no weight given']);
+   {let ua=null;try{ua=U&&Object.values(build({[U.date]:amber}).sessions).find(r=>r.date===U.date);}catch{ua=null;}const z=ua&&ua.dose.blocks.find(q=>q.id!==id&&aLift(q));
+    run('T5g B missed; U an amber day, finished, but one set a rep under its minimum',exp,z?{[b.date]:miss,[U.date]:{...amber,set:(q,i,row)=>q.id===z.id&&i===0?{...row,reps:q.reps[0]-1}:row}}:'the eased version of U holds no lift with a reps and reserve target',withheld);}
+   // FOR COMPARISON (information, not a verdict; the measured proposal): the same histories with session B NOT missed,
+   // asked on day B. What the app's ordinary progression rule says there shows the standard an INCREASE is held to.
    if(U&&U.date<b.date)for(const [label,m] of [['U an amber day, eased and finished in full',amber],...(e?[['U finished green, last set of an unrelated lift one rep under its minimum',{set:(q,i,row)=>q.id===e.id&&i===q.sets-1?{...row,reps:q.reps[0]-1}:row}]]:[])]){
     try{let l=base;for(const s of all.filter(s=>s.date>=a.date&&s.date<b.date))l=train(l,s.date,s.date===U.date?m:{});const x=askAt(l,b.date);
      put('T5h for comparison: B NOT missed, asked on day B; '+label,'(information only)','INFORMATION',x.built.suggestion?'the progression rule answers "'+x.built.suggestion.kind+'"'+(x.built.suggestion.kg!=null?' at '+x.built.suggestion.kg+' kg':'')+(x.built.suggestion.targetReps?' for up to '+x.built.suggestion.targetReps+' reps':'')+': the unrelated session does not hold it back':'no progression number ('+(x.built.context??'no reason')+')',{target:{...target,askedOn:b.date},answer:shown(x)});
@@ -177,7 +180,11 @@ for(const [name,extra] of athletes){
   run('T9e B amber, but its saved dose holds an unknown exercise with plausible rows, all completed','no repeat',needAmber??{[b.date]:amber},none,{after:onDay(b.date,unknown)});
   run('T9f B amber, but its saved dose has dropped an unrelated prescribed block','no repeat',needAmber??{[b.date]:amber},none,{after:onDay(b.date,drop),note:'the storage check lets this one through (an eased dose only has to be no more than the plan); the app now refuses to build on it'});
   run('T9g B amber complete; U\u2019s saved dose has dropped a prescribed block','no repeat',needAmber??(U?{[b.date]:amber}:'no unrelated session between A and C'),none,{after:U&&onDay(U.date,drop),note:'the storage check refuses this record on every save and import (a normal dose must equal the planned session)'});
-  run('T9g B amber complete; U\u2019s saved dose holds an unknown exercise with completed rows','no repeat',needAmber??(U?{[b.date]:amber}:'no unrelated session between A and C'),none,{after:U&&onDay(U.date,unknown),note:'the storage check refuses this record on every save and import'});}
+  run('T9g B amber complete; U\u2019s saved dose holds an unknown exercise with completed rows','no repeat',needAmber??(U?{[b.date]:amber}:'no unrelated session between A and C'),none,{after:U&&onDay(U.date,unknown),note:'the storage check refuses this record on every save and import'});
+  // the whole dose, not only its blocks (second source detail in the review of 01b538e)
+  const claims=(field,value)=>r=>({...r,dose:{...r.dose,[field]:typeof value==='function'?value(r.dose[field]):value}});
+  for(const [label,how] of [['another phase',claims('phase',v=>v==='recovery'?'foundation':'recovery')],['another kind of session',claims('kind','some-other-kind')],['other planned minutes',claims('plannedMinutes',v=>(v||0)+5)],['another warm-up length',claims('warmUpMinutes',v=>(v||0)+3)]])
+   run('T9h B amber, its blocks untouched, but its saved dose claims '+label,'no repeat',needAmber??{[b.date]:amber},none,{after:onDay(b.date,how)});}
  // T10
  for(const why of ['fatigue','time'])run('T10 B amber complete; U (a different exercise day) stopped for '+(why==='fatigue'?'tiredness':'time'),'no numerical repeat, no amber return',needAmber??(U&&U.blocks.length>1?{[b.date]:amber,[U.date]:{stopBefore:{index:U.blocks.length-1,why}}}:'no unrelated session with more than one block'),noReturn);
  // T11
@@ -211,8 +218,8 @@ for(const [name,extra] of athletes){
 }
 const git=(...a)=>{try{return execFileSync('git',['-C',repo,...a],{encoding:'utf8'}).trim();}catch{return null;}};
 const count=v=>rows.filter(r=>r.verdict===v).length;
-const out={note:'The review agent\u2019s fixed challenge matrix T1 to T12, run as written, with the supplements asked for in the review of 57d66fe (T5c to T5g, T9e to T9g). Invented athletes. Nothing in the app is changed by this script.',source:git('rev-parse','HEAD'),cases:rows.length,pass:count('PASS'),fail:count('FAIL'),failOnPurpose_notBuiltToTheReviewsExpectation:rows.filter(r=>r.verdict==='FAIL'&&r.note?.startsWith('U was finished')).length,notApplicable:count('NOT APPLICABLE'),rows};
+const out={note:'The review agent\u2019s fixed challenge matrix T1 to T12, run as written, with the supplements asked for in the reviews of 57d66fe and 01b538e (T5c to T5g, T9e to T9h) and comparison rows T5h. Invented athletes. Nothing in the app is changed by this script.',source:git('rev-parse','HEAD'),cases:rows.length,pass:count('PASS'),fail:count('FAIL'),information:count('INFORMATION'),notApplicable:count('NOT APPLICABLE'),rows};
 if(OUT)writeFileSync(OUT,JSON.stringify(out,null,1));
 for(const r of rows)console.log(r.verdict.padEnd(14)+' | '+r.athlete.slice(0,22).padEnd(22)+' | '+r.test.slice(0,96).padEnd(96)+' | '+r.reason.slice(0,150));
-console.log(JSON.stringify({source:out.source,cases:out.cases,pass:out.pass,fail:out.fail,failOnPurpose_notBuiltToTheReviewsExpectation:out.failOnPurpose_notBuiltToTheReviewsExpectation,notApplicable:out.notApplicable}));
+console.log(JSON.stringify({source:out.source,cases:out.cases,pass:out.pass,fail:out.fail,information:out.information,notApplicable:out.notApplicable}));
 process.exit(failed?1:0);

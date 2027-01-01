@@ -13,7 +13,7 @@ const train=(l,date,{kg=()=>40,readiness='G',stop=null,reps=b=>b.reps[1],spare=2
   if(stop&&b.id===stop.at){return stopAdaptiveSession(out,id,stop.why);}
   if(b.intervals){for(let i=0;i<b.intervals.count;i++)out=logAdaptiveInterval(out,id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true});}
   else if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,id,{exerciseId:b.id,index:i,kg:b.unloaded?null:kg(b),reps:b.reps?reps(b):null,rir:b.effort?.method==='rir'?b.effort.min+spare:null,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}
-  else out=logAdaptiveBlock(out,id,{exerciseId:b.id,seconds:60,completed:true});
+  else out=logAdaptiveBlock(out,id,{exerciseId:b.id,seconds:Math.round((b.minutes||1)*60),completed:true});   // (round 6) timed work for its full minutes: a session must be done in full to be built on
  }
  return completeAdaptiveSession(out,id);
 };
