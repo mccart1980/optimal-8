@@ -81,3 +81,33 @@ r.accept(device:"test",connection:"a",sequence:6,bytes:[0,100],now:9000)
 check(near(r.snapshot(now:9000)["sampledCoverageMs"],1000),"rejection gap not bridged")
 check(near(r.snapshot(now:9000)["meanSampledBpm"],95),"mean resumes from valid points")
 check(r.snapshot(now:9000)["currentBpm"] as? Int == 100,"fresh valid BPM resumes")
+
+// Bounded linked recovery fixtures. No real data and no plugin disk wiring.
+var recovery=FighterWorkoutHeartRateProof(sessionID:"fictional-recovery",deviceID:"private-device-not-in-checkpoint",startMs:1000,workoutID:"fixed:2027-01-04:mSw1-mon",startedAtEpochMs:1_800_000_000_000,confirmedMaxBpm:180,profileGeneration:"fictional-profile")
+recovery.accept(device:"private-device-not-in-checkpoint",connection:"private-connection",sequence:1,bytes:[0,140],now:2000)
+recovery.accept(device:"private-device-not-in-checkpoint",connection:"private-connection",sequence:2,bytes:[0,170],now:3000)
+recovery.interrupt()
+recovery.accept(device:"private-device-not-in-checkpoint",connection:"next-connection",sequence:1,bytes:[0,180],now:13000)
+recovery.accept(device:"private-device-not-in-checkpoint",connection:"next-connection",sequence:2,bytes:[0,160],now:14000)
+let liveCheckpoint=recovery.checkpoint(now:15000)!
+let encoded=try! JSONEncoder().encode(liveCheckpoint)
+let serialized=String(decoding:encoded,as:UTF8.self)
+check(!serialized.contains("private-device") && !serialized.contains("private-connection") && !serialized.contains("startMs"),"checkpoint contains no device/connection identity or original continuous clock")
+let roundTrip=try! JSONDecoder().decode(FighterStrapCheckpoint.self,from:encoded)
+check(roundTrip==liveCheckpoint && roundTrip.valid,"bounded checkpoint roundtrip")
+var restored=FighterWorkoutHeartRateProof.recover(roundTrip)!
+let recoveredResult=restored.result(now:900000)!
+check(!restored.active && recoveredResult["reason"] as? String=="phone-relaunched","old active receipt becomes interrupted stopped capture")
+check(near(recoveredResult["elapsedMs"],14000) && near(recoveredResult["sampledCoverageMs"],2000),"no unobserved time extended or gaps bridged")
+check(near(recoveredResult["meanSampledBpm"],162.5) && recoveredResult["observedPeakBpm"] as? Int==180,"recomputed direct observations")
+check(near(recoveredResult["uncertainTransitionMs"],2000),"threshold crossing remains uncertain")
+check(recoveredResult["currentBpm"] is NSNull && restored.timerWindow(start:1_800_000_001_000,end:1_800_000_003_000,now:15000,wallNow:1_800_000_014_000)==nil,"no stale live or old timer authority")
+restored.accept(device:"",connection:"new",sequence:1,bytes:[0,240],now:901000)
+check((restored.result(now:901000)?["observedCount"] as? Int)==4,"recovered capture refuses new packets")
+recovery.finish(now:15000,reason:"ended-by-athlete")
+let completed=FighterWorkoutHeartRateProof.recover(recovery.checkpoint(now:19000)!)!.result(now:999999)!
+check(completed["reason"] as? String=="ended-by-athlete" && completed["interruptions"] as? Int==1,"finished checkpoint preserves original stop status")
+check(p.checkpoint(now:15000)==nil,"standalone proof never checkpointed")
+let invalid=FighterStrapCheckpoint(sessionId:"s",workoutId:"workout",profileGeneration:nil,startedAtMs:10,elapsedMs:1000,wasActive:true,reason:nil,invalidCount:0,interruptions:0,confirmedMaxBpm:nil,trace:[.init(offsetMs:100,bpm:80,segment:0),.init(offsetMs:100,bpm:90,segment:0)])
+check(!invalid.valid && FighterWorkoutHeartRateProof.recover(invalid)==nil,"duplicate timestamps fail closed")
+print("PASS: private linked strap checkpoint recovery proof; no live resumption, no device identity, no real athlete data.")

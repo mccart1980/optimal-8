@@ -32,6 +32,7 @@ struct FighterWorkoutHeartRateProof {
     private var seenConnections = Set<String>()
     private(set) var endedAt: Double?
     private(set) var reason: String?
+    private var recoveredCheckpoint=false
 
     init(sessionID: String, deviceID: String, startMs: Double, durationMs: Double = 14_400_000, workoutID: String? = nil, startedAtEpochMs: Double = Date().timeIntervalSince1970*1000, confirmedMaxBpm: Int? = nil, profileGeneration: String? = nil) {
         self.sessionID = sessionID; self.deviceID = deviceID; self.startMs = startMs
@@ -166,7 +167,7 @@ struct FighterWorkoutHeartRateProof {
     // A linked, completed timer can ask for its own observed samples before the workout ends.
     // Out-of-window observations are never returned; no save or training decision is involved.
     func timerWindow(start:Double,end:Double,now:Double,wallNow:Double=Date().timeIntervalSince1970*1000)->[String:Any]? {
-        guard start.isFinite,end.isFinite,start>0,end>start,end-start<=14_400_000,
+        guard !recoveredCheckpoint,start.isFinite,end.isFinite,start>0,end>start,end-start<=14_400_000,
               end<=wallNow+1_000,
               abs((wallNow-startedAtEpochMs)-(now-startMs))<=2_000 else{return nil}
         let points=trace.filter { p in
@@ -181,5 +182,89 @@ struct FighterWorkoutHeartRateProof {
         var output=snapshot(now:now)
         output["trace"]=trace
         return output
+    }
+}
+
+// Development proof: a linked capture checkpoint contains only the same
+// direct BPM samples intended for the private workout diary. No RR intervals,
+// BLE identifiers, packet bytes, or absolute monotonic device clock are stored.
+struct FighterStrapCheckpoint:Codable,Equatable {
+    struct Point:Codable,Equatable {
+        let offsetMs:Double
+        let bpm:Int
+        let segment:Int
+    }
+    var schema=1
+    let sessionId:String
+    let workoutId:String
+    let profileGeneration:String?
+    let startedAtMs:Double
+    let elapsedMs:Double
+    let wasActive:Bool
+    let reason:String?
+    let invalidCount:Int
+    let interruptions:Int
+    let confirmedMaxBpm:Int?
+    let trace:[Point]
+    var valid:Bool {
+        func text(_ v:String,_ max:Int)->Bool { !v.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && v.count<=max }
+        guard schema==1,text(sessionId,128),text(workoutId,300),profileGeneration.map({text($0,128)}) ?? true,
+              startedAtMs.isFinite,startedAtMs>=1,elapsedMs.isFinite,(1...14_400_000).contains(elapsedMs),
+              (wasActive ? reason==nil : (reason.map{text($0,128)} ?? false)),
+              (0...1_000_000).contains(invalidCount),(0...1_000_000).contains(interruptions),
+              confirmedMaxBpm.map({(40...250).contains($0)}) ?? true,trace.count<=60_000 else{return false}
+        var prev:Point?=nil
+        for p in trace {
+            guard p.offsetMs.isFinite,p.offsetMs>=0,p.offsetMs<=elapsedMs,(1...250).contains(p.bpm),(0...2_000_000).contains(p.segment) else{return false}
+            if let prev, (p.offsetMs<=prev.offsetMs || p.segment<prev.segment){return false}
+            prev=p
+        }
+        return true
+    }
+}
+extension FighterWorkoutHeartRateProof {
+    // This is intentionally not wired to disk in this proof branch.
+    func checkpoint(now:Double)->FighterStrapCheckpoint? {
+        guard let workoutID,now.isFinite else{return nil}
+        let end=endedAt ?? max(startMs,min(now,deadlineMs))
+        let elapsed=max(1,end-startMs)
+        let points=trace.compactMap { p -> FighterStrapCheckpoint.Point? in
+            guard let offset=p["offsetMs"],let bpm=p["bpm"],let seg=p["segment"] else{return nil}
+            return .init(offsetMs:offset,bpm:Int(bpm),segment:Int(seg))
+        }
+        guard points.count==trace.count else{return nil}
+        let result=FighterStrapCheckpoint(sessionId:sessionID,workoutId:workoutID,profileGeneration:profileGeneration,startedAtMs:startedAtEpochMs,elapsedMs:elapsed,wasActive:active,reason:reason,invalidCount:invalidCount,interruptions:interruptionCount,confirmedMaxBpm:confirmedMaxBpm,trace:points)
+        return result.valid ? result:nil
+    }
+
+    // A relaunched phone must never resume or bridge an old sensor connection:
+    // reconstruct only the saved observations as an explicitly ended recording.
+    static func recover(_ c:FighterStrapCheckpoint)->Self? {
+        guard c.valid else{return nil}
+        var p=Self(sessionID:c.sessionId,deviceID:"",startMs:0,workoutID:c.workoutId,startedAtEpochMs:c.startedAtMs,confirmedMaxBpm:c.confirmedMaxBpm,profileGeneration:c.profileGeneration)
+        p.recoveredCheckpoint=true
+        p.endedAt=c.elapsedMs
+        p.reason=c.wasActive ? "phone-relaunched":c.reason
+        p.invalidCount=c.invalidCount
+        p.interruptionCount=c.interruptions+(c.wasActive ? 1:0)
+        p.trace=c.trace.map { ["offsetMs":$0.offsetMs,"bpm":Double($0.bpm),"segment":Double($0.segment)] }
+        p.observedCount=c.trace.count
+        var previous:FighterStrapCheckpoint.Point?=nil
+        for point in c.trace {
+            p.peak=max(p.peak ?? point.bpm,point.bpm)
+            if let prev=previous,prev.segment==point.segment {
+                let dt=point.offsetMs-prev.offsetMs
+                if dt>0 && dt<=5000 {
+                    p.coverageMs+=dt;p.area+=dt*Double(prev.bpm+point.bpm)/2
+                    if let max=c.confirmedMaxBpm {
+                        let a=Double(prev.bpm)>=Double(max)*0.9,b=Double(point.bpm)>=Double(max)*0.9
+                        if a&&b {p.highMs+=dt} else if !a && !b {p.lowMs+=dt} else {p.transitionMs+=dt}
+                    }
+                }
+            }
+            previous=point
+        }
+        // No latest/live reading or prior connection survives.
+        return p
     }
 }
