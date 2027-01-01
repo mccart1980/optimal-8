@@ -185,7 +185,14 @@ linkedCapture.stop(at:start+15_000,why:"ended-by-athlete")
 check(linkedCapture.acknowledgeHRTransfer(.init(sessionId:linkedCapture.sessionId,finalSequence:3)) && linkedCapture.transferComplete,"linked bar revisions cannot lose complete HR transfer")
 linked.edited=true;check(linked.firstTwo==nil,"edited result not automatically used")
 linked.edited=false;linked.lost=1;check(linked.firstTwo==nil,"lost motion not automatically used")
-print("Linked Watch first-two diagnostics: exact request, progress, completion and cancellation verified synthetically.")
+var sourceGapLinked=linked;sourceGapLinked.lost=0;sourceGapLinked.edited=false
+sourceGapLinked.motionEvidence = .init(sampleCount:900,movingSamples:280,peakAcceleration:4,sourceComplete:false,sourceGapCount:1,anchorLossCount:0)
+check(sourceGapLinked.valid && sourceGapLinked.firstTwo==nil,"linked set with true source gap never offers first-two")
+let decodedLinked=try! JSONDecoder().decode(FighterBarSet.self,from:JSONEncoder().encode(sourceGapLinked))
+check(decodedLinked==sourceGapLinked && decodedLinked.firstTwo==nil,"linked source gap survives native transfer")
+sourceGapLinked.motionEvidence = .init(sampleCount:900,movingSamples:280,peakAcceleration:4,sourceComplete:true,sourceGapCount:0,anchorLossCount:0)
+check(sourceGapLinked.valid && abs(sourceGapLinked.firstTwo! - 0.45)<1e-9,"complete linked signal keeps diagnostic mean")
+print("Linked Watch first-two diagnostics: exact request, progress, completion, source integrity and cancellation verified synthetically.")
 
 // Standalone diagnostics send live rep counts without a linked workout.
 var standalone = FighterWatchCapture(sessionId:UUID(),mode:.wristMotion,workoutId:nil,profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)

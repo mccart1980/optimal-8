@@ -59,8 +59,10 @@ final class FighterBarSpeed:ObservableObject {
         if firstCallbackUptime==nil {firstCallbackUptime=arrival};lastCallbackUptime=arrival
         let vertical = -u.dot(g)/g.norm*9.80665
         counter.feed(t:d.timestamp,acceleration:vertical,rotation:turn.norm,gravity:MotionTilt(x:g.x/g.norm,y:g.y/g.norm,z:g.z/g.norm))
-        if validationOnly {
+        if validationOnly || link != nil {
             peakAcceleration=max(peakAcceleration,abs(vertical));if abs(vertical)>0.2 || turn.norm>0.5 {movingSamples += 1}
+        }
+        if validationOnly {
             if now-lastSignalUpdate>=300 {sensedSamples=counter.a.count;motionDetected=movingSamples>5;lastSignalUpdate=now}
             if now-lastProgressUpdate>=1500 {lastProgressUpdate=now;progress?(makeSet(counter,complete:false))}
         }
@@ -93,8 +95,9 @@ final class FighterBarSpeed:ObservableObject {
     }
     private func makeSet(_ counter:FighterRepCounter,complete:Bool)->FighterBarSet {
         var set=FighterBarSet(id:id,lift:counter.lift,startedAt:startedAt,endedAt:max(startedAt+1,now),reps:Array(counter.reps.prefix(FighterBarSet.maxReps)),lost:counter.lost,link:link,complete:complete)
-        if validationOnly {
-            // Actual callback motion status is separate from accepted rep estimates.
+        if validationOnly || link != nil {
+            // Capture integrity applies to linked sets too. Keep only bounded
+            // aggregate evidence; never infer a missing beginning or end.
             let sourceComplete:Bool? = complete ? completeSource(counter) : nil
             set.motionEvidence=FighterMotionEvidence(sampleCount:counter.a.count,movingSamples:min(movingSamples,counter.a.count),peakAcceleration:min(200,peakAcceleration),sourceComplete:sourceComplete,sourceGapCount:counter.sourceGapCount,anchorLossCount:counter.anchorLossCount)
         }

@@ -6,6 +6,7 @@ const two=v=>v.toFixed(2);
 const text={...bdy,fontSize:16,color:C.chalk};
 export function SetLine({set,n,name=false}){
  const best=bestTwo(set.reps),drop=slowed(set.reps);
+ if(set.motionEvidence?.sourceComplete===false)return <div data-testid="watch-set" style={{borderTop:'1px solid '+C.line,padding:'10px 0'}}><div style={text}><strong>{name?WATCH_LIFTS[set.lift]:'Set '+n}</strong> · Motion data incomplete</div><Note>No usable speed reading for this set.</Note></div>;
  return <div data-testid="watch-set" style={{borderTop:'1px solid '+C.line,padding:'10px 0'}}>
   <div style={text}><strong>{name?WATCH_LIFTS[set.lift]:'Set '+n}</strong> · {set.reps.length?set.reps.length+(set.reps.length===1?' rep · ':' reps · ')+two(best)+' m/s':'no reps counted'}</div>
   {set.reps.length?<div style={{...bdy,fontSize:14,color:C.ash}}>Each rep: {set.reps.map(r=>two(r.meanMps)).join(', ')}{drop!=null&&drop>0?' · last rep '+drop+'% slower than the first'+(drop>=WATCH_LIFT_STOP[set.lift]?' (stop line '+WATCH_LIFT_STOP[set.lift]+'%)':''):''}</div>:null}

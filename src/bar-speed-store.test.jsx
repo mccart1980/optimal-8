@@ -4,7 +4,7 @@ import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import {BAR_SPEED_ITEMS} from './metrics.js';
 import {WATCH_LIFTS,WATCH_LIFT_STOP,watchLiftOf,bestTwo,slowed,setsFor,localDay,firstTwo,linkedSets,requestLinkedWatchSet} from './bar-speed-store.js';
 import {WatchSpeed} from './watch-speed-ui.jsx';
-import {normalizeBarSpeedReading} from './performance-lab/sensor-diary.js';
+import {normalizeBarSpeedReading,decodeSensorDiary} from './performance-lab/sensor-diary.js';
 import {prepareWatchForStrap} from './native-watch.js';
 import {captureVelocity,diagnosticVelocityVerdict,STOP_FAST,STOP_STRENGTH,adjustLoad} from './velocity.js';
 afterEach(cleanup);
@@ -83,6 +83,29 @@ describe('bar speed from the Watch',()=>{
 
   for(const bad of [{verified:true},{lift:'curl'},{lost:-1},{endedAt:1},{reps:[{...rep(.5),peakMps:.1}]},{reps:[{...rep(.5),meanMps:NaN}]}])expect(()=>normalizeBarSpeedReading({...raw,barSets:[{...raw.barSets[0],...bad}]})).toThrow();
   expect(()=>normalizeBarSpeedReading({...raw,barSets:[raw.barSets[0],raw.barSets[0]]})).toThrow();expect(()=>normalizeBarSpeedReading({...raw,active:true})).toThrow();
+ });
+ it('retains incomplete source status after saving and reopening a linked set',()=>{
+  const e={sampleCount:1200,movingSamples:300,peakAcceleration:4,sourceComplete:false,sourceGapCount:1,anchorLossCount:0};
+  const readings={active:false,sourceKind:'apple-watch',sessionId:'x:bar',profileGeneration:null,workoutId:target.workoutId,startedAt:at('07:00'),reason:'ended-by-athlete',barSets:[linked([.42,.52,.8],{motionEvidence:{...e,rawSamples:[1,2,3]}})]};
+  expect(firstTwo(readings.barSets[0],3)).toBeNull();
+  const record=normalizeBarSpeedReading(readings),saved=decodeSensorDiary(JSON.stringify({version:1,generation:null,records:[record]})).records[0];
+  expect(saved.barSets[0].motionEvidence).toEqual(e);
+  expect(firstTwo(saved.barSets[0],3)).toBeNull();
+  const good=normalizeBarSpeedReading({...readings,barSets:[linked([.42,.52,.8],{motionEvidence:{...e,sourceComplete:true,sourceGapCount:0}})]});
+  expect(firstTwo(good.barSets[0],3)).toBeCloseTo(.47);
+  for(const broken of [{...e,sourceComplete:true},{...e,sampleCount:1},{...e,sourceComplete:'false'},{...e,sourceGapCount:-1}]){
+   expect(()=>normalizeBarSpeedReading({...readings,barSets:[linked([.42,.52,.8],{motionEvidence:broken})]})).toThrow();
+  }
+  // An older record remains readable. No sensor validation or load advice is created.
+  expect(normalizeBarSpeedReading({...readings,barSets:[linked()]}).barSets[0].motionEvidence).toBeUndefined();
+ });
+ it('shows an incomplete linked signal instead of numeric speeds',async()=>{
+  const e={sampleCount:1100,movingSamples:300,peakAcceleration:4,sourceComplete:false,sourceGapCount:1,anchorLossCount:0};
+  const bridge={status:vi.fn(async()=>snapshot([linked([.42,.52,.8],{motionEvidence:e})]))};
+  render(<WatchSpeed {...target} workoutPhase="started" bridge={bridge} storage={none} logged loggedReps={3}/>);
+  expect(await screen.findByText(/Motion data incomplete/)).toBeInTheDocument();
+  expect(screen.queryByTestId('watch-first-two')).toBeNull();
+  expect(screen.queryByText(/Each rep:/)).toBeNull();
  });
  it('lets the strap record beside bar speed, never beside Watch heart rate',async()=>{
   const with_=capture=>({status:async()=>({capture})});
