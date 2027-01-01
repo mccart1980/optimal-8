@@ -1,10 +1,8 @@
 import React, { useRef, useState } from "react";
 import { STUDIO_UNIFORM } from "./studio-uniform.js";
-import { C, RAD } from "./ui.jsx";
+import { C, RAD, ON_FILM } from "./ui.jsx";
 // Restrict only the lightweight review package to the actual files it contains.
 // On the full production build there is no manifest and all assets remain available.
-// the films are dark in every colour theme, so a mark laid over one is always light
-export const ON_FILM="#F2F3F5";
 export function reviewHasFolder(folder) {
   return typeof window === "undefined" || !Array.isArray(window.__FIGHTER_REVIEW_MEDIA__) || window.__FIGHTER_REVIEW_MEDIA__.includes(folder);
 }
@@ -27,8 +25,8 @@ export function StudioInline({fig,fallback,size=112}) {
   return <div data-testid="inline-studio-box" style={{position:"relative",width:size,height:size,flexShrink:0}}>
     <video key={fig.id} ref={mark} data-testid="inline-studio" aria-hidden="true" style={style} src={asset("mp4")} poster={asset("jpg")} muted autoPlay={!reduced} loop playsInline preload="metadata" onPlaying={()=>setMoving(true)} onPause={()=>setMoving(false)} onError={()=>setFailed(true)}/>
     {moving?null:<button type="button" data-testid="inline-studio-play" aria-label="Play the film" onClick={start} style={{position:"absolute",inset:0,width:"100%",height:"100%",padding:0,margin:0,border:"none",borderRadius:RAD.s,background:"transparent",cursor:"pointer",display:"flex",alignItems:"flex-end",justifyContent:"flex-end"}}>
-      <span aria-hidden="true" style={{width:badge,height:badge,margin:3,borderRadius:"50%",background:"rgba(0,0,0,0.62)",border:"1px solid "+ON_FILM,display:"flex",alignItems:"center",justifyContent:"center"}}>
-        <svg width={Math.round(badge*0.46)} height={Math.round(badge*0.46)} viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1 L9 5 L2 9 Z" fill={ON_FILM}/></svg>
+      <span aria-hidden="true" style={{width:badge,height:badge,margin:3,borderRadius:"50%",background:ON_FILM.shade,border:"1px solid "+ON_FILM.ink,display:"flex",alignItems:"center",justifyContent:"center"}}>
+        <svg width={Math.round(badge*0.46)} height={Math.round(badge*0.46)} viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1 L9 5 L2 9 Z" fill={ON_FILM.ink}/></svg>
       </span>
     </button>}
   </div>;

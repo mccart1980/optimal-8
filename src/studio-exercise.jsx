@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { C, soft, dsp, bdy, mno, RAD, FS } from "./ui.jsx";
+import { C, soft, dsp, bdy, mno, RAD, FS, ON_FILM } from "./ui.jsx";
 import { MOVES } from "./moves.js";
 import { cuesOf } from "./cardwords.js";
-import { ON_FILM } from "./studio-preview.jsx";
 
 // the views a clip can have; a clip shows its own views in its own order (config.views)
 const ALL_VIEWS = [["front", "FRONT"], ["quarter", "3/4"], ["side", "SIDE"], ["quarter_l", "3/4 LEFT"], ["above", "ABOVE"], ["close", "CLOSE"], ["high", "HIGH"], ["head", "HEAD END"], ["feet", "FEET END"]];
@@ -101,8 +100,8 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
             <video key={angle} ref={video} data-testid="showme-picture" data-zoom={zoom === 1 ? undefined : zoom.toFixed(4)} src={src} poster={underlay ? undefined : asset(angle, "jpg")} muted playsInline loop preload="auto" onLoadedMetadata={onMetadata} onLoadedData={firstFrame} onPlaying={() => { firstFrame(); setMoving(true); }} onPause={() => setMoving(false)} onError={() => setFailed(old => ({ ...old, [angle]: true }))} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: zoom === 1 ? "none" : `scale(${zoom})`, opacity: ready ? 1 : 0 }} />
           </> : <img data-testid="showme-picture" src={asset(angle, "jpg")} alt={move.name + " studio view"} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: posterZoom === 1 ? "none" : `scale(${posterZoom})` }} />}
           {src && !unavailable && !moving ? <button type="button" data-testid="showme-tap-play" aria-label="Play the film" onClick={tapPlay} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", margin: 0, padding: 0, border: "none", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span aria-hidden="true" style={{ width: 84, height: 84, borderRadius: "50%", background: "rgba(0,0,0,0.62)", border: "2px solid " + ON_FILM, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <svg width="34" height="34" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1 L9 5 L2.5 9 Z" fill={ON_FILM} /></svg>
+            <span aria-hidden="true" style={{ width: 84, height: 84, borderRadius: "50%", background: ON_FILM.shade, border: "2px solid " + ON_FILM.ink, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg width="34" height="34" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1 L9 5 L2.5 9 Z" fill={ON_FILM.ink} /></svg>
             </span>
           </button> : null}
           <span style={{ ...mno, position: "absolute", top: 8, left: 8, background: C.card2, color: C.chalk, borderRadius: RAD.s, padding: "5px 8px", fontSize: FS.cap, fontWeight: 800 }}>{VIEWS.find(x => x[0] === angle)[1]} VIEW</span>

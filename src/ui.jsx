@@ -90,6 +90,8 @@ export const C = {
   shadow: cv("shadow"), lift: cv("lift"), scrim: cv("scrim"), thumb: cv("thumb"), ring: cv("ring"), raise: cv("raise"), markLit: cv("markLit"), markShade: cv("markShade"),
   doneEdge: cv("doneEdge"),
 };
+/* What sits ON a film: the play mark. A film's picture is the same in every theme, so these two do not follow the theme. */
+export const ON_FILM = { ink: "#F2F3F5", shade: "rgba(0,0,0,.62)" };
 const SOFT = { [C.accent]: cv("softAccent"), [C.warn]: cv("softWarn"), [C.bad]: cv("softBad"), [C.ash]: cv("softAsh"), [C.chalk]: cv("softChalk") };
 /* the tint of a colour, for a fill with text on it */
 export const soft = (c) => SOFT[c] || c;
