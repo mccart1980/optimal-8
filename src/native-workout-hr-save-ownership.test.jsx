@@ -2,6 +2,7 @@ import {describe,it,expect,vi,beforeEach} from 'vitest';
 import {createNativeStorage} from './native-storage.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY,setWorkoutAutoPreference} from './native-sensor-source-preference.js';
 import {readSensorDiary,saveWorkoutReading} from './performance-lab/sensor-diary.js';
+import {prepareStrapProfileReplacement} from './performance-lab/strap-heart-rate-panel.jsx';
 import {saveAutomaticWorkoutHR,clearAutoWorkoutMemory,ensureAutoWorkoutHR} from './native-workout-heart-rate.js';
 const storage=(source='chest-strap',auto=true)=>{const disk={[SENSOR_SOURCE_PREFERENCE_KEY]:JSON.stringify({workout:source,morning:'none',autoWorkout:auto})};return createNativeStorage({async write({values}){Object.assign(disk,values)}},disk);};
 const strapRecord={active:false,sourceKind:'chest-strap',sessionId:'record-s',workoutId:'session',profileGeneration:null,startedAt:100000,elapsedMs:20000,reason:'ended-by-athlete',invalidCount:0,interruptions:1,observedCount:4,trace:[{offsetMs:1000,bpm:100,segment:0},{offsetMs:2000,bpm:120,segment:0},{offsetMs:12000,bpm:200,segment:1},{offsetMs:13000,bpm:180,segment:1}]};
@@ -60,4 +61,11 @@ describe('save actual stopped linked HR, independent of future preferences',()=>
   expect((await readSensorDiary(s)).records).toHaveLength(1);
   expect(wb.sealSession).not.toHaveBeenCalled();expect(wb.discardSession).not.toHaveBeenCalled();
  });
+});
+
+it('does not start a new automatic HR session while a private pending checkpoint is unreadable',async()=>{
+ const s=storage(),sb={status:vi.fn(async()=>({phase:'idle',checkpointFault:true,rememberedWorkoutDevice:true})),scan:vi.fn(),startWorkoutCapture:vi.fn()};
+ await ensureAutoWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:noWatch()});
+ expect(sb.scan).not.toHaveBeenCalled();expect(sb.startWorkoutCapture).not.toHaveBeenCalled();
+ await expect(prepareStrapProfileReplacement(sb)).rejects.toThrow(/finish and save|discard/i);
 });

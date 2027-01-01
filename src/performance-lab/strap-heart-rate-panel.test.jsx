@@ -146,3 +146,16 @@ describe('actual strap panel bridge entry',()=>{
  it('refuses replacement while pending without discarding data',async()=>{const f=fixture();await f.response({workoutProof:{...result,active:false}});await expect(prepareStrapProfileReplacement(f.bridge)).rejects.toThrow();expect(f.bridge.clearCapture).not.toHaveBeenCalled();});
  it('cross-source start guard blocks racing Watch',async()=>{const f=fixture();render(<StrapHeartRatePanel {...f} mode="workout" workoutId="real-session-fixture" workoutPhase="started" beforeStart={async()=>{throw Error('Finish Watch capture first.');}}/>);await waitFor(()=>expect(f.bridge.status).toHaveBeenCalled());await click('SCAN FOR CHEST STRAPS');await click('CONNECT Synthetic strap');await click('START WORKOUT HR CAPTURE');expect(f.bridge.startWorkoutCapture).not.toHaveBeenCalled();expect(screen.getByRole('alert')).toHaveTextContent('Finish Watch capture first.');});
 });
+
+it('blocks a new strap scan while an unreadable pending workout receipt is retained, discards only on explicit confirmation',async()=>{
+ const f=fixture();await f.response({checkpointFault:true});f.bridge.discardInvalidCheckpoint=vi.fn(()=>f.response({checkpointFault:false}));
+ const confirm=vi.spyOn(window,'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+ try {
+  render(<StrapHeartRatePanel {...f} mode="workout"/>);
+  await screen.findByText(/Private workout checkpoint is unavailable/);
+  expect(screen.queryByText('SCAN FOR CHEST STRAPS')).toBeNull();
+  await click('DISCARD UNREADABLE PENDING READING…');expect(f.bridge.discardInvalidCheckpoint).not.toHaveBeenCalled();
+  await click('DISCARD UNREADABLE PENDING READING…');expect(f.bridge.discardInvalidCheckpoint).toHaveBeenCalledWith({confirmed:true});
+  expect(await screen.findByText('SCAN FOR CHEST STRAPS')).toBeTruthy();
+ } finally {confirm.mockRestore();cleanup();}
+});

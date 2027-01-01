@@ -19,11 +19,11 @@ export async function stopStrapWorkoutForRecord(workoutId,bridge=defaultBridge()
 }
 export async function prepareStrapProfileReplacement(bridge=defaultBridge()){
  const s=await bridge.status();
- if(s.workoutProof||strapCaptureActive(morningDraft)||morningDraft.phase==='captured')throw Error('Finish and save or discard your current sensor capture first.');
+ if(s.workoutProof||s.checkpointFault||strapCaptureActive(morningDraft)||morningDraft.phase==='captured')throw Error('Finish and save or discard your current sensor capture first.');
 }
 export async function clearStrapCapture(bridge=defaultBridge()){
  const s=await bridge.clearCapture();
- if(s?.workoutProof)throw Error('Sensor capture could not clear.');
+ if(s?.workoutProof||s?.checkpointFault)throw Error('Sensor capture could not clear.');
  morningDraft={phase:'idle'};
 }
 const label={idle:'Disconnected','checking-bluetooth':'Checking Bluetooth',scanning:'Looking for heart-rate sensors…','scan-finished':'Scan complete',connecting:'Connecting…','discovering-services':'Checking sensor services…',connected:'Connected',disconnecting:'Disconnecting…',reconnecting:'Signal lost. Trying the same strap again…','permission-denied':'Bluetooth permission denied. Enable access in iPhone Settings.','bluetooth-off':'Bluetooth is off.','bluetooth-resetting':'Bluetooth is restarting.',unsupported:'Bluetooth unavailable.','connection-timeout':'Connection timed out.',disconnected:'Strap disconnected. Scan to reconnect.','connection-failed':'Connection failed.','heart-rate-service-unavailable':'No heart-rate service.','heart-rate-measurement-unavailable':'Sensor cannot send HR readings.','notification-unavailable':'Sensor subscription unavailable.','measurement-unavailable':'Sensor readings stopped.'};
@@ -144,13 +144,14 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
  });
  const saveWorkout=()=>run(async()=>{const result=await bridge.workoutResult();await saveWorkoutReading(result,storage);applyState(await bridge.acknowledgeWorkout({sessionId:result.sessionId}));setMsg('Workout observations saved privately.');});
  const proof=state.workoutProof,connected=state.phase==='connected',active=proof?.active===true,morningActive=strapCaptureActive(morning),morningDone=morning.phase==='captured';
- const allowed=(!workoutId||workoutPhase==='started'),canScan=!proof&&allowed&&!state.selectedId&&!state.closing&&!['checking-bluetooth','scanning','disconnecting'].includes(state.phase);
+ const allowed=(!workoutId||workoutPhase==='started'),canScan=!state.checkpointFault&&!proof&&allowed&&!state.selectedId&&!state.closing&&!['checking-bluetooth','scanning','disconnecting'].includes(state.phase);
  // The user starts once. A named device must be chosen the first time; a remembered
  // morning device reconnects without selecting a different advertised sensor.
  useEffect(()=>{
   if(inline&&scanRequested&&connected&&reading?.rr&&!busy&&!morningActive&&!morningDone){setScanRequested(false);beginMorning();}
  },[inline,scanRequested,connected,reading?.rr,busy,morningActive,morningDone]);
  const startInline=(validation=false)=>{
+  if(state.checkpointFault){setError('Pending workout storage unavailable. Resolve that capture first.');return;}
   // The separate Beta action is the explicit consent for this single scan.
   const armed=auditAllowed&&validation===true;auditOptIn.current=armed;setAuditArmed(armed);setAuditShared('');
   if(connected&&reading?.rr){setScanRequested(false);beginMorning();return;}
@@ -168,6 +169,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   }catch{setAuditShared('Sharing cancelled or unavailable. Your scan is still available.');}
  };
  const left=strapCaptureSecondsRemaining(morning),time=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+ const checkpointWarning=state.checkpointFault?<div role="alert"><Note>Private workout checkpoint is unavailable. A new capture is blocked until it can be opened or safely removed.</Note>{!proof?<Btn small s={full} dis={busy} on={()=>{if(globalThis.confirm('Discard the unreadable pending workout receipt only? This cannot be undone.'))call('discardInvalidCheckpoint',{confirmed:true});}}>DISCARD UNREADABLE PENDING READING…</Btn>:<Note>Keep Fighter open and save the received observations when finished.</Note>}</div>:null;
  const connectionFailed=['connection-timeout','connection-failed','disconnected','bluetooth-off','permission-denied','unsupported','heart-rate-service-unavailable','heart-rate-measurement-unavailable','notification-unavailable','measurement-unavailable'].includes(state.phase);
  if(inline)return <section aria-label="Chest strap scan" style={{display:'grid',gap:6,minWidth:0}}>
   {morningActive?<div style={{border:'1px solid '+C.line,borderRadius:14,padding:12,textAlign:'center',background:C.card}}>
@@ -190,9 +192,9 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
     </div>:null}
     <Btn fill={!(auditAllowed&&auditArmed)} s={full} dis={busy||morningManualBlocked} on={saveMorning}>USE THESE READINGS</Btn><Btn small s={full} on={()=>publishMorning({phase:'idle'})}>RETAKE</Btn>
   </div>:<>
-    {!scanRequested?<><Btn fill s={full} dis={busy||!!proof||state.closing} on={()=>startInline(false)}>START SCAN</Btn>
+    {!scanRequested?<><Btn fill s={full} dis={busy||!!proof||state.closing||state.checkpointFault} on={()=>startInline(false)}>START SCAN</Btn>
     <div style={{fontSize:14,color:C.ash,textAlign:'center'}}>1 min settle · 2 min scan{connected&&reading?' · Strap connected':''}</div>
-    {auditAllowed?<><Btn small s={full} dis={busy||!!proof||state.closing} on={()=>startInline(true)}>START VALIDATION SCAN</Btn><div style={{fontSize:14,color:C.ash,textAlign:'center'}}>Keeps beat intervals for this scan only. Share after it finishes.</div></>:null}</>:<div aria-label="Scan waiting for signal" style={{border:'1px solid '+C.line,borderRadius:14,padding:12,textAlign:'center',background:C.card}}><div style={{color:C.ash,fontSize:15}}>Waiting for signal</div><div style={{...dsp,fontSize:52,color:C.ash}}>01:00</div><div style={{fontSize:14,color:C.ash}}>Countdown starts with your first valid heartbeat.</div></div>}
+    {auditAllowed?<><Btn small s={full} dis={busy||!!proof||state.closing||state.checkpointFault} on={()=>startInline(true)}>START VALIDATION SCAN</Btn><div style={{fontSize:14,color:C.ash,textAlign:'center'}}>Keeps beat intervals for this scan only. Share after it finishes.</div></>:null}</>:<div aria-label="Scan waiting for signal" style={{border:'1px solid '+C.line,borderRadius:14,padding:12,textAlign:'center',background:C.card}}><div style={{color:C.ash,fontSize:15}}>Waiting for signal</div><div style={{...dsp,fontSize:52,color:C.ash}}>01:00</div><div style={{fontSize:14,color:C.ash}}>Countdown starts with your first valid heartbeat.</div></div>}
     {scanRequested?<><div role="status" style={{fontSize:15}}>{connected?'Waiting for a heartbeat…':connectionFailed?(label[state.phase]||'Could not connect.'):state.phase==='scan-finished'?(manualDeviceChoice?'Choose your strap':'Remembered strap not found'):'Connecting to your strap…'}</div>
       {manualDeviceChoice&&state.devices?.length&&!state.selectedId&&!state.closing?state.devices.map(d=><Btn small key={d.id} dis={busy} s={full} on={()=>call('connect',{deviceId:d.id,rememberMorningDevice:true})}>CONNECT {d.name}</Btn>):null}
       {connectionFailed?<Btn small s={full} dis={busy||state.closing} on={()=>{setScanRequested(false);call('close');}}>TRY AGAIN</Btn>:null}
@@ -200,6 +202,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
       <Btn small s={full} on={cancelInline}>CANCEL SCAN</Btn></>:null}
     {morning.phase==='retake'?<div role="alert" style={{fontSize:15,color:C.warn}}>{morning.reason} Start again.</div>:null}
     {proof?<div role="status">Finish the current workout capture first.</div>:null}
+    {checkpointWarning}
     {msg?<div role="status" style={{fontSize:14,color:C.accent}}>{msg}</div>:null}
     <details><summary style={{fontSize:14,color:C.ash,cursor:'pointer'}}>Connection details</summary>
      <p role="status">{label[state.phase]||'Connection unavailable'}</p>
@@ -213,9 +216,10 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
  return <section aria-label="Chest strap readings" style={{marginTop:12}}>
   <Lab>Chest strap</Lab>
   <Note>Choose your strap. Readings stay on this phone.</Note>
+  {checkpointWarning}
   <p role="status">{label[state.phase]||'Connection unavailable'}</p>
   {canScan?<Btn s={full} dis={busy} on={()=>call('scan')}>SCAN FOR CHEST STRAPS</Btn>:null}
-  {allowed&&!proof&&!state.selectedId&&!state.closing&&state.devices?.map(d=><Btn key={d.id} dis={busy} s={full} on={()=>call('connect',{deviceId:d.id})}>CONNECT {d.name}</Btn>)}
+  {allowed&&!state.checkpointFault&&!proof&&!state.selectedId&&!state.closing&&state.devices?.map(d=><Btn key={d.id} dis={busy} s={full} on={()=>call('connect',{deviceId:d.id})}>CONNECT {d.name}</Btn>)}
   {canScan&&state.phase==='scan-finished'&&!state.devices?.length?<Note>No strap found. Put it on, wet both pads, and close any other heart-rate app. Then scan again.</Note>:null}
   {state.phase==='scanning'?<Btn dis={busy} s={full} on={()=>call('close')}>STOP SCAN</Btn>:null}
   {reading&&connected&&!proof?<div style={{...dsp,fontSize:24,color:C.chalk}}>{reading.bpm} bpm observed</div>:null}
@@ -225,14 +229,14 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   {morningActive?<><div role="status" data-testid="strap-morning-countdown">{morning.phase==='settling'?'Settle':'Recording'} · {strapCaptureSecondsRemaining(morning)} seconds left{onMorningReading?' · '+String(Math.floor(strapCaptureSecondsRemaining(morning)/60)).padStart(2,'0')+':'+String(strapCaptureSecondsRemaining(morning)%60).padStart(2,'0'):''}</div><Btn s={full} on={()=>interrupt('Reading cancelled.')}>CANCEL MORNING READING</Btn></>:null}
   {morning.phase==='retake'?<Note>{morning.reason}</Note>:null}
   {morningDone?<><Note>Resting HR {rounded(morning.restingBpm)} bpm · uncorrected RR RMSSD {rounded(morning.rrRmssdMs)} ms; not validated normal-beat HRV.</Note>{onMorningReading?<Note>Captured today · {Number.isFinite(morning.measuredAt)?new Date(morning.measuredAt).toLocaleString('en-GB'):'Timestamp unavailable'} · chest strap · unvalidated, display only. Review both values before filling the fields.</Note>:null}<Btn dis={busy||(!!onMorningReading&&morningManualBlocked)} s={full} on={saveMorning}>{onMorningReading?'USE THESE READINGS':'SAVE MORNING READING PRIVATELY'}</Btn><Btn dis={busy} s={full} on={()=>publishMorning({phase:'idle'})}>DISCARD MORNING READING</Btn></>:null}
-  {mode!=='morning'&&allowed&&connected&&!proof&&!morningActive&&!morningDone?<><Lab>Workout heart rate</Lab><label style={{...bdy}}>Confirmed maximum HR (optional; don't guess)<input type="text" inputMode="numeric" value={max} onChange={e=>setMax(e.target.value)} style={{display:'block',width:'100%',minHeight:44}}/></label><Btn dis={busy} s={full} on={beginWorkout}>START WORKOUT HR CAPTURE</Btn><Note>Stop when finished; four-hour safeguard. Unsaved observations may be lost if iOS kills the app. Gaps are never filled.</Note></>:null}
+  {mode!=='morning'&&allowed&&connected&&!proof&&!morningActive&&!morningDone?<><Lab>Workout heart rate</Lab><label style={{...bdy}}>Confirmed maximum HR (optional; don't guess)<input type="text" inputMode="numeric" value={max} onChange={e=>setMax(e.target.value)} style={{display:'block',width:'100%',minHeight:44}}/></label><Btn dis={busy} s={full} on={beginWorkout}>START WORKOUT HR CAPTURE</Btn><Note>Stop when finished; four-hour safeguard. Linked readings are checkpointed privately; a forced closure can leave a partial reading. Standalone unsaved observations may be lost. Gaps are never filled.</Note></>:null}
   {proof?<div><Lab>{active?'Workout capture running':'Workout capture finished'}</Lab>{workoutId&&proof.workoutId!==workoutId?<Note>This capture belongs to another workout and stays linked to it.</Note>:null}
    <div style={{...dsp,fontSize:24,color:C.chalk}}>{active&&proof.currentBpm!=null?rounded(proof.currentBpm)+' bpm':'No live reading'}</div>
    <Note>{proof.observedCount} observations · sampled mean {rounded(proof.meanSampledBpm)} bpm · observed peak {rounded(proof.observedPeakBpm)} bpm</Note>
    <Note>{seconds(proof.sampledCoverageMs)} sampled of {seconds(proof.elapsedMs)} · {proof.interruptions} disconnects · {proof.invalidCount} invalid packets</Note>
    <RejectionDetails counts={proof.rejectionCounts} connected={active&&connected} liveReading={proof.currentBpm!=null} total={proof.invalidCount}/>
    {proof.confirmedMaxBpm==null?<Note>No confirmed maximum; no estimated 90% zone time.</Note>:<Note>Observed at or above 90%: {seconds(proof.atOrAbove90Ms)} · uncertain transitions {seconds(proof.uncertainTransitionMs)}</Note>}
-   {active?<Btn dis={busy} s={full} on={()=>call('endWorkoutCapture')}>STOP WORKOUT HR CAPTURE</Btn>:<><Note>Review actual observations before saving. {proof.reason==='ended-by-athlete'?'Capture ended.':'Capture interruption: '+proof.reason}</Note><Btn dis={busy||proof.observedCount<1} s={full} on={saveWorkout}>SAVE WORKOUT HR PRIVATELY</Btn><Btn dis={busy} s={full} on={()=>call('acknowledgeWorkout',{sessionId:proof.sessionId})}>DISCARD WORKOUT READING</Btn></>}</div>:null}
+   {active?<Btn dis={busy} s={full} on={()=>call('endWorkoutCapture')}>STOP WORKOUT HR CAPTURE</Btn>:<><Note>Review actual observations before saving. {proof.reason==='ended-by-athlete'?'Capture ended.':proof.reason==='phone-relaunched'?'Recovered partial reading after app closure. No missing observations were filled.':'Capture interruption: '+proof.reason}</Note><Btn dis={busy||proof.observedCount<1} s={full} on={saveWorkout}>SAVE WORKOUT HR PRIVATELY</Btn><Btn dis={busy} s={full} on={()=>call('acknowledgeWorkout',{sessionId:proof.sessionId})}>DISCARD WORKOUT READING</Btn></>}</div>:null}
   {error?<p role="alert">{error}</p>:null}{msg?<p role="status">{msg}</p>:null}
  </section>;
 }

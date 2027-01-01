@@ -223,7 +223,7 @@ struct FighterStrapCheckpoint:Codable,Equatable {
     }
 }
 extension FighterWorkoutHeartRateProof {
-    // This is intentionally not wired to disk in this proof branch.
+    // A linked receipt can be checkpointed without device identity or live state.
     func checkpoint(now:Double)->FighterStrapCheckpoint? {
         guard let workoutID,now.isFinite else{return nil}
         let end=endedAt ?? max(startMs,min(now,deadlineMs))
@@ -266,5 +266,33 @@ extension FighterWorkoutHeartRateProof {
         }
         // No latest/live reading or prior connection survives.
         return p
+    }
+}
+
+// Private file helper. A corrupt receipt is never silently erased; the
+// caller must obtain explicit permission to discard it.
+struct FighterStrapCheckpointDisk {
+    let file:URL
+    static let maxBytes=8_000_000
+    func load()throws->FighterStrapCheckpoint? {
+        guard FileManager.default.fileExists(atPath:file.path) else{return nil}
+        guard let size=try file.resourceValues(forKeys:[.fileSizeKey]).fileSize,(1...Self.maxBytes).contains(size) else{throw CocoaError(.fileReadCorruptFile)}
+        let bytes=try Data(contentsOf:file)
+        guard bytes.count==size,let c=try? JSONDecoder().decode(FighterStrapCheckpoint.self,from:bytes),c.valid else{throw CocoaError(.fileReadCorruptFile)}
+        return c
+    }
+    func save(_ checkpoint:FighterStrapCheckpoint)throws {
+        guard checkpoint.valid else{throw CocoaError(.fileWriteUnknown)}
+        let data=try JSONEncoder().encode(checkpoint)
+        guard data.count<=Self.maxBytes else{throw CocoaError(.fileWriteOutOfSpace)}
+        #if os(iOS)
+        try data.write(to:file,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+        #else
+        try data.write(to:file,options:.atomic)
+        #endif
+    }
+    func clear()throws {
+        if FileManager.default.fileExists(atPath:file.path){try FileManager.default.removeItem(at:file)}
+        if FileManager.default.fileExists(atPath:file.path){throw CocoaError(.fileWriteUnknown)}
     }
 }

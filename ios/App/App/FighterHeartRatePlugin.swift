@@ -23,6 +23,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         CAPPluginMethod(name:"workoutResult",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"workoutTimerWindow",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"acknowledgeWorkout",returnType:CAPPluginReturnPromise),
+        CAPPluginMethod(name:"discardInvalidCheckpoint",returnType:CAPPluginReturnPromise),
         CAPPluginMethod(name:"clearCapture",returnType:CAPPluginReturnPromise)
     ]
     private let service = CBUUID(string:"180D")
@@ -46,6 +47,51 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     private var foregroundReturnObserver:NSObjectProtocol?
     private var workoutProof:FighterWorkoutHeartRateProof?
     private var workoutDeadline:DispatchWorkItem?
+    private var checkpointLoaded=false
+    private var checkpointFault=false
+    private var checkpointOwner:String?
+    private var lastCheckpointMs = -Double.infinity
+    private func checkpointDisk()throws->FighterStrapCheckpointDisk {
+        let root=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
+        var dir=root.appendingPathComponent("FighterStrapPendingReceipt",isDirectory:true)
+        try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
+        var values=URLResourceValues();values.isExcludedFromBackup=true;try dir.setResourceValues(values)
+        return .init(file:dir.appendingPathComponent("linked-v1.json"))
+    }
+    private func restoreCheckpointIfNeeded(){
+        guard !checkpointLoaded,workoutProof==nil else{return}
+        do{
+            if let saved=try checkpointDisk().load(){
+                guard let restored=FighterWorkoutHeartRateProof.recover(saved) else{throw CocoaError(.fileReadCorruptFile)}
+                workoutProof=restored;checkpointOwner=saved.sessionId
+            }
+            checkpointLoaded=true;checkpointFault=false
+        }catch{checkpointFault=true}
+    }
+    @discardableResult private func persistCheckpoint(force:Bool=false)->Bool {
+        guard let proof=workoutProof,proof.workoutID != nil else{return true}
+        let now=nowMs()
+        guard force || now-lastCheckpointMs>=10_000 else{return !checkpointFault}
+        // Throttle even a failing write; stop/explicit transitions retry.
+        lastCheckpointMs=now
+        guard let c=proof.checkpoint(now:now) else{checkpointFault=true;return false}
+        do{try checkpointDisk().save(c);checkpointOwner=c.sessionId;checkpointLoaded=true;checkpointFault=false;return true}
+        catch{checkpointFault=true;return false}
+    }
+    private func clearCheckpoint(for session:String?=nil)throws {
+        let disk=try checkpointDisk()
+        if let session {
+            // Readable mismatched ownership never gets deleted. If an atomic
+            // file later became corrupt, only the exact known in-memory
+            // receipt just acknowledged may clear its own checkpoint.
+            let saved:FighterStrapCheckpoint?
+            do{saved=try disk.load()}
+            catch{if checkpointOwner != session {throw error};saved=nil}
+            if let saved,saved.sessionId != session {throw CocoaError(.fileWriteUnknown)}
+        }
+        try disk.clear()
+        checkpointOwner=nil;checkpointLoaded=true;checkpointFault=false
+    }
     // systemUptime stops while a locked phone sleeps between beats, which would shorten the workout and hide real gaps.
     // This clock keeps counting through sleep and cannot be moved by changing the phone's date or time.
     private func nowMs()->Double { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW))/1_000_000 }
@@ -53,12 +99,13 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     private func finishWorkoutProof(_ reason:String) {
         workoutDeadline?.cancel();workoutDeadline=nil
         if workoutActive { workoutProof?.finish(now:nowMs(),reason:reason) }
+        persistCheckpoint(force:true)
     }
     private func enforceWorkoutDeadline() {
         if workoutActive, let proof=workoutProof, nowMs()>=proof.deadlineMs { closeNow("time-limit") }
     }
     private func snapshot()->[String:Any] {
-        ["phase":phase,"stateVersion":stateVersion,"closing":closing != nil,
+        ["phase":phase,"stateVersion":stateVersion,"closing":closing != nil,"checkpointFault":checkpointFault,
          "workoutProof":workoutProof.map { $0.snapshot(now:nowMs()) as Any } ?? NSNull(),"devices":found.keys.map { id in ["id":id.uuidString,"name":names[id] ?? "Heart-rate sensor"] }.sorted { ($0["name"] ?? "") < ($1["name"] ?? "") },
          "rememberedWorkoutDevice":UserDefaults.standard.string(forKey:rememberedWorkoutDeviceKey) != nil,
          "rememberedMorningDevice":UserDefaults.standard.string(forKey:rememberedMorningDeviceKey) != nil,
@@ -101,6 +148,8 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     }
     @objc public func scan(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
+            self.restoreCheckpointIfNeeded()
+            guard !self.checkpointFault else{call.reject("Pending workout storage unavailable. Check or discard the private pending capture first.");return}
             guard UIApplication.shared.applicationState == .active else { call.reject("Open Fighter to look for a sensor."); return }
             guard self.selected==nil,self.closing==nil,self.workoutProof==nil else { call.reject("Disconnect or save/discard the current sensor capture first."); return }
             self.cancelLimit();self.found.removeAll();self.names.removeAll();self.wantsScan=true
@@ -115,7 +164,8 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
                 self.foregroundObserver=NotificationCenter.default.addObserver(forName:UIApplication.didEnterBackgroundNotification,object:nil,queue:.main) { [weak self] _ in
                     guard let self=self else{return}
                     self.enforceWorkoutDeadline()
-                    if !self.workoutActive { self.closeNow() }
+                    if self.workoutActive {self.persistCheckpoint(force:true)}
+                    else { self.closeNow() }
                 }
                 self.foregroundReturnObserver=NotificationCenter.default.addObserver(forName:UIApplication.didBecomeActiveNotification,object:nil,queue:.main) { [weak self] _ in
                     self?.enforceWorkoutDeadline(); self?.publish()
@@ -131,11 +181,12 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     @objc public func clockAnchor(_ call:CAPPluginCall) {
         call.resolve(["wallMs":Date().timeIntervalSince1970*1000,"continuousMs":self.nowMs()])
     }
-    @objc public func status(_ call:CAPPluginCall) { DispatchQueue.main.async {self.enforceWorkoutDeadline();call.resolve(self.snapshot())} }
-    @objc public func close(_ call:CAPPluginCall) {DispatchQueue.main.async {self.closeNow();call.resolve(self.snapshot())}}
+    @objc public func status(_ call:CAPPluginCall) { DispatchQueue.main.async {self.restoreCheckpointIfNeeded();self.enforceWorkoutDeadline();call.resolve(self.snapshot())} }
+    @objc public func close(_ call:CAPPluginCall) {DispatchQueue.main.async {self.restoreCheckpointIfNeeded();self.closeNow();call.resolve(self.snapshot())}}
     @objc public func releaseDiagnostic(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
             self.enforceWorkoutDeadline()
+            self.restoreCheckpointIfNeeded()
             if !self.workoutActive && (self.autoTarget==nil || self.morningAutoTarget) {self.closeNow()}
             call.resolve(self.snapshot())
         }
@@ -143,7 +194,8 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     @objc public func startWorkoutProof(_ call:CAPPluginCall) { startWorkoutCapture(call) }
     @objc public func startWorkoutCapture(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
-            guard UIApplication.shared.applicationState == .active, self.workoutProof == nil,
+            self.restoreCheckpointIfNeeded()
+            guard !self.checkpointFault,UIApplication.shared.applicationState == .active, self.workoutProof == nil,
                   self.phase == "connected",let device=self.selected,self.generation != nil else {
                 call.reject("Connect the selected sensor in Fighter first.");return
             }
@@ -152,6 +204,10 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
             if call.getBool("rememberWorkoutDevice")==true,workoutId != nil {UserDefaults.standard.set(device.identifier.uuidString,forKey:self.rememberedWorkoutDeviceKey)}
             self.autoTarget=nil
             self.workoutProof=FighterWorkoutHeartRateProof(sessionID:UUID().uuidString,deviceID:device.identifier.uuidString,startMs:self.nowMs(),workoutID:workoutId,confirmedMaxBpm:max,profileGeneration:profileGeneration)
+            if !self.persistCheckpoint(force:true) {
+                self.workoutProof=nil;self.checkpointLoaded=false
+                call.reject("Could not protect the private linked workout capture.");return
+            }
             let id=self.workoutProof?.sessionID
             let deadline=DispatchWorkItem { [weak self] in
                 guard let self=self,self.workoutActive,self.workoutProof?.sessionID==id else{return}
@@ -165,6 +221,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     @objc public func endWorkoutCapture(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
             self.enforceWorkoutDeadline()
+            self.restoreCheckpointIfNeeded()
             if let expected=call.getString("workoutId"),self.workoutProof?.workoutID != expected {call.reject("This capture belongs to another workout.");return}
             if self.workoutActive {self.closeNow("ended-by-athlete")}
             call.resolve(self.snapshot())
@@ -173,6 +230,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     @objc public func workoutTimerWindow(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
             self.enforceWorkoutDeadline()
+            self.restoreCheckpointIfNeeded()
             guard let workout=call.getString("workoutId"),let proof=self.workoutProof,proof.workoutID==workout,
                   let start=call.getDouble("startMs"),let end=call.getDouble("endMs"),
                   let result=proof.timerWindow(start:start,end:end,now:self.nowMs()) else {
@@ -184,24 +242,41 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     @objc public func workoutResult(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
             self.enforceWorkoutDeadline()
+            self.restoreCheckpointIfNeeded()
             guard let result=self.workoutProof?.result(now:self.nowMs()) else {call.reject("Stop the workout capture first.");return}
             call.resolve(result)
         }
     }
     @objc public func acknowledgeWorkout(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
+            self.restoreCheckpointIfNeeded()
             guard let expected=call.getString("sessionId"),let workout=self.workoutProof,!workout.active,workout.sessionID==expected else {call.reject("The reading changed. Check it again.");return}
+            if workout.workoutID != nil {
+                do{try self.clearCheckpoint(for:expected)}catch{self.checkpointFault=true;call.reject("Private pending capture could not clear. Keep the saved reading and retry.");return}
+            }
             self.workoutProof=nil; self.publish();call.resolve(self.snapshot())
+        }
+    }
+    @objc public func discardInvalidCheckpoint(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.restoreCheckpointIfNeeded()
+            guard call.getBool("confirmed")==true,self.workoutProof==nil,self.checkpointFault else{call.reject("No unreadable pending capture confirmed for discard.");return}
+            do{try self.clearCheckpoint();self.publish();call.resolve(self.snapshot())}
+            catch{call.reject("Could not discard the unreadable pending capture.")}
         }
     }
     @objc public func clearCapture(_ call:CAPPluginCall) {
         DispatchQueue.main.async {
-            self.closeNow("profile-replaced");UserDefaults.standard.removeObject(forKey:self.rememberedWorkoutDeviceKey);UserDefaults.standard.removeObject(forKey:self.rememberedMorningDeviceKey);self.workoutProof=nil;self.publish();call.resolve(self.snapshot())
+            self.restoreCheckpointIfNeeded()
+            self.closeNow("profile-replaced")
+            do{try self.clearCheckpoint()}catch{self.checkpointFault=true;call.reject("Private pending receipt could not clear.");return}
+            UserDefaults.standard.removeObject(forKey:self.rememberedWorkoutDeviceKey);UserDefaults.standard.removeObject(forKey:self.rememberedMorningDeviceKey);self.workoutProof=nil;self.publish();call.resolve(self.snapshot())
         }
     }
     @objc public func connect(_ call:CAPPluginCall){
         DispatchQueue.main.async {
-            guard UIApplication.shared.applicationState == .active, let central=self.manager, central.state == .poweredOn,
+            self.restoreCheckpointIfNeeded()
+            guard !self.checkpointFault,self.workoutProof==nil,UIApplication.shared.applicationState == .active, let central=self.manager, central.state == .poweredOn,
                   self.selected==nil,self.closing==nil, let raw=call.getString("deviceId"),let id=UUID(uuidString:raw),let device=self.found[id] else {call.reject("Choose a discovered heart-rate sensor first.");return}
             if call.getBool("rememberMorningDevice")==true {UserDefaults.standard.set(id.uuidString,forKey:self.rememberedMorningDeviceKey)}
             self.connectSelected(device,central:central);call.resolve(self.snapshot())
@@ -269,7 +344,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
     // the phone locked. Nothing is recorded while it is away: the time is a gap. Never another device, never a scan.
     private func keepAskingForStrap(_ peripheral:CBPeripheral,after seconds:Double = 0) {
         cancelLimit()
-        if phase=="connected" {workoutProof?.interrupt()}
+        if phase=="connected" {workoutProof?.interrupt();persistCheckpoint(force:true)}
         peripheral.delegate=nil
         generation=UUID().uuidString;sequence=0;phase="reconnecting";publish()
         guard seconds>0 else{manager?.connect(peripheral,options:nil);return}
@@ -284,7 +359,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         if workoutActive,manager?.state == .poweredOn {
             if peripheral.state == .disconnected {keepAskingForStrap(peripheral,after:1);return}
             // Still linked but unusable. Dropping it brings didDisconnectPeripheral, which asks again.
-            if phase=="connected" {workoutProof?.interrupt()}
+            if phase=="connected" {workoutProof?.interrupt();persistCheckpoint(force:true)}
             cancelLimit();phase="reconnecting";publish();manager?.cancelPeripheralConnection(peripheral);return
         }
         closeNow(reason);phase=reason;publish()
@@ -329,6 +404,7 @@ public final class FighterHeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentra
         if workoutActive {
             workoutProof?.accept(device:peripheral.identifier.uuidString,connection:gen,sequence:sequence,bytes:Array(packet),now:nowMs())
             if !workoutActive { closeNow("capture-limit"); return }
+            persistCheckpoint()
             if UIApplication.shared.applicationState == .active {publish()}
             return
         }

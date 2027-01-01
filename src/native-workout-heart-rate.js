@@ -24,7 +24,7 @@ export async function ensureAutoWorkoutHR(workoutId,{storage=globalThis.window?.
   const already=async()=>{if((await readSensorDiary(storage)).records.some(r=>r.kind==='workout-heart-rate'&&r.workoutId===workoutId))recorded.add(workoutId);return recorded.has(workoutId);};
   if(source==='chest-strap'){
    const s=await strapBridge.status();
-   if(s.workoutProof)return;
+   if(s.workoutProof||s.checkpointFault)return;
    if(s.phase!=='connected'){
     if(s.rememberedWorkoutDevice===true&&Date.now()-(strapTries.get(workoutId)??-STRAP_RETRY_MS)>=STRAP_RETRY_MS&&!s.selectedId&&!s.closing&&['idle','scan-finished','disconnected','connection-timeout','connection-failed'].includes(s.phase)){
      if(await already())return;
