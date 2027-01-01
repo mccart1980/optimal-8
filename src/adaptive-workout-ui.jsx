@@ -24,7 +24,7 @@ import {STUDIO_UNIFORM} from './studio-uniform.js';
 import {SessionWins} from './adaptive-session-wins-ui.jsx';
 import {dayHelp} from './adaptive-day-help.js';
 import {markAdaptiveShort,clearAdaptiveShort,finishAdaptiveShort,swapAdaptiveBlockToday,unswapAdaptiveBlockToday} from './adaptive-records.js';
-import {kitSwapFor,plannedLiftView,standInDayBefore,KIT_SWAP_KINDS,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
+import {kitSwapFor,plannedLiftView,standInDayBefore,kitSwapCreation,KIT_SWAP_KINDS,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
 import {shortPlan,shortSessionDone} from './adaptive-short-session.js';
 import {beginAdaptiveSession,adaptivePreviousContext,adaptiveProgressionAdvice,logAdaptiveSet,undoAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession,completeAdaptiveSession} from './adaptive-ledger.js';
 const stack={display:'grid',gap:SP.x3,fontSize:FS.body};
@@ -265,7 +265,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
  const card={border:'1px solid '+C.line,borderRadius:RAD.m,padding:SP.x3,scrollMarginTop:96};
  // KIT TAKEN (adaptive-kit-swap.js). The planned exercise a card stands in for, if any; and whether a card may ask.
  const standInFor=b=>{const x=(actual?.swaps||[]).find(y=>y.to===b.id);return x?session.blocks.find(y=>y.id===x.from)||{id:x.from}:null;};
- const canSwap=(b,logged)=>real&&!closed&&!!actual&&Number.isInteger(age)&&age>=18&&actual.dose.actualDose==='normal'&&!actual.short&&!!b.sets&&logged===0&&KIT_SWAP_KINDS.includes(b.kind)&&!standInFor(b)&&(actual.swaps||[]).length<KIT_SWAPS_MOST&&!learningNow(ledger,b.id)&&!practisedIn(actual,b.id);
+ const canSwap=(b,logged)=>kitSwapCreation.on&&real&&!closed&&!!actual&&actual.standIn===undefined&&Number.isInteger(age)&&age>=18&&actual.dose.actualDose==='normal'&&!actual.short&&!!b.sets&&logged===0&&KIT_SWAP_KINDS.includes(b.kind)&&!standInFor(b)&&(actual.swaps||[]).length<KIT_SWAPS_MOST&&!learningNow(ledger,b.id)&&!practisedIn(actual,b.id);
  const exercise=(g,b)=>{
   const on=isOpen(b),learning=!!learningNow(ledger,b.id),practised=practisedIn(actual,b.id),done=blockDone(b),clipId=exerciseClip(b),clip=clipId&&STUDIO_UNIFORM[clipId]?clipId:null,title=exerciseTitle(b),std=catalogue.get(b.id)?.cue||adaptiveCoachingCue({id:b.id,kind:b.kind},{}),steps=exerciseSteps(b),ask=exerciseAsk(b),today=dayNote(b,std),n=b.sets?Array.from({length:b.sets},(_,i)=>actual.sets?.[b.id+':'+i]?.completed===true).filter(Boolean).length:0,effort=effortShort(b);
   const pair=g.sequence,other=pair?g.blocks.find(x=>x.id!==b.id):null,shut=b.sets&&(practised||!closed&&learning);

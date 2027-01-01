@@ -86,6 +86,7 @@ export function swapAdaptiveBlockToday(ledger,id,exerciseId,to){
  if(k<0)throw Error('Exercise is not in this recorded dose.');
  if(r.dose.actualDose!=='normal')throw Error('A stand-in is for a normal day. On an easier day, leave the exercise out.');
  if(r.short)throw Error('A stand-in is not offered in a short session.');
+ if(r.standIn!==undefined)throw Error('This workout holds a stand-in saved by another version of the app.');
  if((r.swaps||[]).some(x=>x.to===exerciseId))throw Error('This exercise is already a stand-in.');
  if((r.swaps||[]).length>=KIT_SWAPS_MOST)throw Error('Two stand-ins is the most for one workout.');
  if(Object.values(r.sets).some(x=>x.exerciseId===exerciseId)||r.practice&&Object.hasOwn(r.practice,exerciseId))throw Error('Choose a stand-in before logging any of the exercise’s sets.');

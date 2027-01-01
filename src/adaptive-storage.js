@@ -5,6 +5,7 @@ import {emptyAdaptiveLedger} from './adaptive-plan-identity.js';
 export const ADAPTIVE_DEV_KEY='optimal-fighter-dev-adaptive-v1';
 export {validateAdaptiveLedger} from './adaptive-backup-schema.js';
 import {ADAPTIVE_ATHLETE_KEY,validateAdaptiveBackup,validateAdaptiveLedger} from './adaptive-backup-schema.js';
+import {fromSaved,toSaved} from './adaptive-stand-in-store.js';
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const integer=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 const fail=()=>{throw Error('Invalid adaptive workout records; the saved copy has not been replaced.');};
@@ -33,7 +34,11 @@ export function createAdaptiveAthleteStore(storage){
   if(token===null||token==='null')return {revision:0,ledger:emptyAdaptiveLedger(),token};
   if(typeof token!=='string'||token.length>12_000_000)fail();
   const e=validateAdaptiveBackup(JSON.parse(token));await verifyLocalCoachLedger(e.ledger);
-  return {revision:e.revision,ledger:e.ledger,token};
+  // A stand-in day is saved as the original planned day with a note beside it (adaptive-stand-in-store.js). Put it
+  // back together here. If that did not give valid records, the records are used as saved: a note never locks them.
+  let ledger=fromSaved(e.ledger);
+  if(ledger!==e.ledger){try{validateAdaptiveLedger(ledger,{excludeSynthetic:true});}catch{ledger=e.ledger;}}
+  return {revision:e.revision,ledger,token};
  };
  return {read,async save(next,previous){
   if(!previous||!integer(previous.revision,0,999999)||!(previous.token===null||typeof previous.token==='string'))throw Error('Read saved records before writing.');
@@ -41,7 +46,11 @@ export function createAdaptiveAthleteStore(storage){
   if(old!==previous.revision)throw Error('Saved record revision mismatch.');
   const ledger=JSON.parse(JSON.stringify(next)), e={schema:1,revision:old+1,ledger};
   validateAdaptiveBackup(e);await verifyLocalCoachLedger(e.ledger);
-  const token=JSON.stringify(e);
+  // Saved in the form every build can open. Each record was proven to read back exactly before it was changed; the
+  // whole is checked once more as older builds would check it, and saved as it is in memory if that fails.
+  let saved=toSaved(ledger);
+  if(saved!==ledger){try{validateAdaptiveBackup({schema:1,revision:old+1,ledger:saved});}catch{saved=ledger;}}
+  const token=JSON.stringify(saved===ledger?e:{schema:1,revision:old+1,ledger:saved});
   await storage.compareAndSet(ADAPTIVE_ATHLETE_KEY,previous.token,token);
   return {revision:e.revision,ledger,token};
  }};
