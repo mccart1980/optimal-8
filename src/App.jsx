@@ -42,6 +42,7 @@ import {
 } from "./calis.js";
 import { Lines, CheckTaps } from "./today.jsx";
 import { workoutSummary, isoPlus } from "./summary.js";
+import { observedFixedStart, correctFixedDisplayStart } from "./fixed-session-clock.js";
 import { parseFighterBackup } from "./backup-check.js";
 import {getNativeAccountRuntime} from "./native-account-runtime.js";
 import { NativeAccountPanel } from "./native-account-ui.jsx";
@@ -3392,8 +3393,8 @@ function Today(props) {
      pressed on the GYM page, or on the session's last card, whose button it is once that card is done */
   const endKey = dk + "-wkend", ended = log[endKey] || null;
   const fixedSensorWorkoutId="fixed:"+shownIso+":"+dk;
-  const fixedStart=log[actualStartKey];
-  const fixedSensorStarted=!!(fixedStart?.ts && fixedStart.d===shownIso && !fixedStart?.manual && Date.now()>=fixedStart.ts && Date.now()-fixedStart.ts<14_400_000 && !checkOpen && !ill && !rx.hold);
+  const fixedStart=log[actualStartKey],fixedObservedStart=observedFixedStart(fixedStart,shownIso);
+  const fixedSensorStarted=!!(fixedObservedStart!=null && fixedStart?.manual!==true && Date.now()>=fixedObservedStart && Date.now()-fixedObservedStart<14_400_000 && !checkOpen && !ill && !rx.hold);
   // Historical days, imported records and readiness holds can never start or export a capture.
   useAutoWorkoutHR(fixedSensorWorkoutId,isToday&&fixedSensorStarted&&!ended);
   const fixedSensorPhase=ended?"completed":fixedSensorStarted?"started":"unstarted";
@@ -3442,7 +3443,7 @@ function Today(props) {
         // The completion command follows a successful local workout-record save.
         // An early END ANYWAY, failed write, illness or hold can only discard.
         try {
-          const result=await stopNativeSensorsForWorkout(fixedSensorWorkoutId,{completed:completed===true&&saved===true&&fixedSensorStarted,startMs:fixedStart?.ts,endMs:n[endKey].ts});
+          const result=await stopNativeSensorsForWorkout(fixedSensorWorkoutId,{completed:completed===true&&saved===true&&fixedSensorStarted,startMs:fixedObservedStart,endMs:n[endKey].ts});
           if(!result.stopped)toast("Check the pending sensor capture in Settings.","bad");
         } catch {toast("Check the pending sensor capture in Settings.","bad");}
       }
@@ -3486,9 +3487,9 @@ function Today(props) {
           if (o.recov) nums.push({ label: "Heart rate drop over a minute", value: (log[dk + "-" + o.id + "_drop"] || {}).w, unit: "bpm" }); }); }); });
     const days = nav && nav.days ? nav.days : null;
     const S = workoutSummary({ log, day: shownIso, isoOf: keyDate, modeOf: setMode, nameOf: liftName, bw, plan,
-      start: fighterLook?parseHHMM(log[actualStartKey]?.manual?log[actualStartKey].at:null, null):startMin, actualStart:log[actualStartKey], priorEvidence:props.sessionEvidence?.(isoPlus(shownIso,-7)), end: ended ? parseHHMM(ended.at, null) : null, endTs:ended?.ts, allowLogTime:fighterLook, allExercises:fighterLook?sessLeft===0:undefined, incompleteExercises:fighterLook?sessLeft:undefined, nums,
+      start: fighterLook?parseHHMM(log[actualStartKey]?.manual?log[actualStartKey].at:null, null):startMin, actualStart:fixedStart?{...fixedStart,ts:fixedObservedStart??undefined}:null, priorEvidence:props.sessionEvidence?.(isoPlus(shownIso,-7)), end: ended ? parseHHMM(ended.at, null) : null, endTs:ended?.ts, allowLogTime:fighterLook, allExercises:fighterLook?sessLeft===0:undefined, incompleteExercises:fighterLook?sessLeft:undefined, nums,
       week: days ? { done: days.filter((d) => d.state === "done").length, total: days.filter((d) => d.state !== "rest").length } : null });
-    const el = <WorkoutSummary heartRate={ended?<><WorkoutHeartRateSummary workoutId={fixedSensorWorkoutId} startMs={fixedStart?.ts} endMs={ended?.ts}/>{latePhase==="completed"&&lateId?<section><Lab>Later session</Lab><WorkoutHeartRateSummary workoutId={lateId} startMs={lateRecord.startMs} endMs={lateRecord.endMs}/></section>:null}</>:null} S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[actualStartKey]:{at:value,manual:true,d:shownIso}});setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
+    const el = <WorkoutSummary heartRate={ended?<><WorkoutHeartRateSummary workoutId={fixedSensorWorkoutId} startMs={fixedObservedStart} endMs={ended?.ts}/>{latePhase==="completed"&&lateId?<section><Lab>Later session</Lab><WorkoutHeartRateSummary workoutId={lateId} startMs={lateRecord.startMs} endMs={lateRecord.endMs}/></section>:null}</>:null} S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[actualStartKey]:correctFixedDisplayStart(logRef.current[actualStartKey],value,shownIso)});logRef.current=n;setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
     const to = typeof document !== "undefined" ? document.querySelector(".o8-root") || document.body : null;
     return to ? createPortal(el, to) : el; })();
   /* the GYM page's foot: END WORKOUT, asking first when exercises are left; once it's ended, or on a day gone by, the summary */
