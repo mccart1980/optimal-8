@@ -1,0 +1,49 @@
+{
+ "note": "Cycle 10 C, exact proof. Every programme built by this tree and by the baseline, compared block by block in every week and visit. Invented athletes.",
+ "thisTree": "the commit that adds this file (built from df7cfa6 plus the clear-day block)",
+ "baseline": "23ee967b99eae19e21b505725039cf9c2a5ce18c",
+ "claim": "A week is either identical in every block, or has exactly one block more: two explosive sets, first in a visit both builds label a moderate strength-support visit, a full day clear of hard combat each side; nothing removed, nothing else changed, no heavy lift moved.",
+ "programmes": 1536,
+ "failedToBuild": 0,
+ "identical": 1516,
+ "changed": 20,
+ "weeks": 18432,
+ "weeksIdentical": 18252,
+ "weeksChanged": 180,
+ "addedBlocks": {
+  "ball-chest": 180
+ },
+ "setsAddedInAChangedWeek": {
+  "2": 180
+ },
+ "visitLabelOfTheAddedBlock": {
+  "strength-support / moderate": 180
+ },
+ "combatOnThatDay": {
+  "moderate": 180
+ },
+ "daysFromTheNearestHardCombatDay": {
+  "2": 180
+ },
+ "changedByCombatWeek": {
+  "two hard + one moderate": 14,
+  "two hard, moderate, two light": 6
+ },
+ "changedByKit": {
+  "full gym": 20
+ },
+ "changedByVisitLength": {
+  "45": 6,
+  "60": 6,
+  "90": 8
+ },
+ "changedByGoal": {
+  "strength": 20
+ },
+ "planLevelTextThatDiffers": {
+  "gone: No jumps or throws are planned in any normal week: the gym day clear of hard com": 20
+ },
+ "claimBroken": 0,
+ "breaks": [],
+ "howToRepeat": "node scripts/audit-cycle10-claude-clear-day-proof.mjs out.json --baseline-root <checkout of 23ee967>"
+}

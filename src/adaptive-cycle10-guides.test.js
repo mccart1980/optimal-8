@@ -13,7 +13,7 @@ const train=(l,date,{kg=()=>40,readiness='G',stop=null,reps=b=>b.reps[1],spare=2
   if(stop&&b.id===stop.at){return stopAdaptiveSession(out,id,stop.why);}
   if(b.intervals){for(let i=0;i<b.intervals.count;i++)out=logAdaptiveInterval(out,id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true});}
   else if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,id,{exerciseId:b.id,index:i,kg:b.unloaded?null:kg(b),reps:b.reps?reps(b):null,rir:b.effort?.method==='rir'?b.effort.min+spare:null,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}
-  else out=logAdaptiveBlock(out,id,{exerciseId:b.id,seconds:60,completed:true});
+  else out=logAdaptiveBlock(out,id,{exerciseId:b.id,seconds:Math.round((b.minutes||1)*60),completed:true});   // (round 6) timed work for its full minutes: a session must be done in full to be built on
  }
  return completeAdaptiveSession(out,id);
 };
@@ -41,10 +41,13 @@ describe('a plain repeat after rest',()=>{
  it('one missed session of the lift\u2019s other prescription: the last clean session of today\u2019s prescription may be repeated, same weight, no more reps',()=>{
   let l=fresh();const id=twoDose(l);expect(id).toBeTruthy();
   const ds=withLift(l,id).filter(s=>s.phase!=='recovery'),[a,b,c]=ds;expect(sig(a.blocks.find(x=>x.id===id))).not.toBe(sig(b.blocks.find(x=>x.id===id)));expect(sig(a.blocks.find(x=>x.id===id))).toBe(sig(c.blocks.find(x=>x.id===id)));
-  l=train(l,a.date,{kg:()=>60});   /* b is missed */
+  const onlyA=train(l,a.date,{kg:()=>60});   /* b is missed; every other session in between is done */
+  l=onlyA;for(const s of sessions(l).filter(s=>s.date>a.date&&s.date<c.date&&s.date!==b.date))l=train(l,s.date,{kg:()=>60});
   const {advice,number,block}=ask(l,c.date,id);
   expect(number).toBeNull();expect(advice.suggestion).toBeNull();expect(advice.context).toBe('missing-log');
   expect(advice.guide).toEqual({kind:'return-repeat',kg:60,targetReps:block.reps[1],benchmarkDate:a.date,benchmarkKg:60,gaps:1});
+  // (round 6) with every other session in between left unlogged as well, more were missed than the cap allows: no weight
+  if(sessions(onlyA).filter(s=>s.date>a.date&&s.date<c.date&&s.phase!=='recovery').length>2)expect(ask(onlyA,c.date,id).advice.guide).toBeUndefined();
  });
  it('with nothing missed the ordinary rules speak and there is no guide',()=>{
   let l=fresh();const id=twoDose(l),[a,b,c]=withLift(l,id).filter(s=>s.phase!=='recovery');
@@ -60,12 +63,12 @@ describe('a plain repeat after rest',()=>{
    failed:train(first,b.date,{kg:()=>60,reps:x=>x.id===id?x.reps[0]-1:x.reps[1]}),noReserve:train(first,b.date,{kg:()=>60,spare:-1})};
   expect(firstOther).toBeTruthy();
   for(const [name,l] of Object.entries(cases)){const {advice,number}=ask(l,c.date,id);expect(number,name).toBeNull();expect(advice.suggestion,name).toBeNull();expect(advice.guide,name).toBeUndefined();}
-  /* the measure-only amber repeat exists only when a measuring script asks for it: the same weight, after a single amber
-     day on which every set of the eased plan was done. Never after a session cut short, a red day, pain, illness or a failed set. */
-  const g=ask(cases.amber,c.date,id,{measureAmberReturn:'any'}).advice.guide;expect(g).toEqual({kind:'return-repeat-amber',kg:60,targetReps:ask(first,c.date,id).block.reps[1],benchmarkDate:a.date,benchmarkKg:60,gaps:1});
-  /* the amber day was the lift's other prescription, so the narrower reading says nothing */
-  expect(ask(cases.amber,c.date,id,{measureAmberReturn:'same'}).advice.guide).toBeUndefined();
-  for(const name of ['red','pain','illness','time','failed','noReserve'])for(const mode of ['same','any'])expect(ask(cases[name],c.date,id,{measureAmberReturn:mode}).advice.guide,name).toBeUndefined();
+  /* Round 4. The amber day here was the lift's OTHER prescription, so the app says nothing (the loop above). The strict
+     form the app does give, the broader measure-only form, and the attempts to break both, are in
+     adaptive-cycle10-amber-return.test.js.
+     Round 5. In this history only two days were trained: every other scheduled session in between was missed. So even
+     a measuring script that asks for the broader form gets nothing. */
+  for(const name of ['amber','red','pain','illness','time','failed','noReserve'])expect(ask(cases[name],c.date,id,{measureAmberReturn:'any'}).advice.guide,name).toBeUndefined();
  });
  it('a second missed normal-week session ends it',()=>{
   let l=fresh();const id=twoDose(l),ds=withLift(l,id).filter(s=>s.phase!=='recovery'),a=ds[0],later=ds.slice(1).filter(s=>sig(s.blocks.find(x=>x.id===id))===sig(a.blocks.find(x=>x.id===id)));

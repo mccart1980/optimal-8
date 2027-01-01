@@ -556,7 +556,14 @@ function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
  const hasPower=plans.some(r=>r.blocks.some(actual));
  const near=(a,b)=>[0,1,6].includes(Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b)));
  const awayFromHard=slot=>!Object.keys(p.combat).some(d=>p.combat[d]==='hard'&&near(d,slot.day));
- const clear=slots.map((slot,i)=>({slot,i,plan:plans[i]})).filter(({slot,plan,i})=>slot.minutes>=45&&slot.stress!=='easy'&&!slot.powerWithheld&&(p.combat[slot.day]==='none'||p.combat[slot.day]==='moderate'&&slot.stress==='moderate'&&p.combatMinutes?.[slot.day]<=60&&Object.values(p.combat).filter(x=>x==='hard').length===2&&demandingSportMinutes(p)<=240&&!hasPower)&&awayFromHard(slot)&&(plan.blocks.some(b=>b.kind==='strength'&&!b.unloaded&&['squat','hinge'].includes(b.pattern))||slot.kind==='power-technique')&&!slots.some((t,j)=>j!==i&&near(t.day,slot.day)&&plans[j].blocks.some(b=>b.kind==='power')));
+ // CYCLE 10 C (merged in round 4). mode.clearSupportVisit: the one visit this looks at is a clear day
+ // that the week's own rule has ALREADY turned from an easy visit into a moderate strength-support visit and shows as
+ // one (fighterClearSupport: only where another rest day remains and no hard gym visit is next to it). Every other
+ // test is the one a moderate visit already has to pass: 45 minutes or more, a full day clear of hard combat each side,
+ // no other explosive or technique session the day before or after, a loaded leg lift in the visit, throws not jumps
+ // on a day with combat training, and only in the minutes the visit has free.
+ const support=plan=>!!mode.clearSupportVisit&&plan.clearSupport===true&&!plan.clearSupportPower;
+ const clear=slots.map((slot,i)=>({slot,i,plan:plans[i]})).filter(({slot,plan,i})=>slot.minutes>=45&&(mode.clearSupportVisit?support(plan):slot.stress!=='easy')&&!slot.powerWithheld&&(p.combat[slot.day]==='none'||p.combat[slot.day]==='moderate'&&(slot.stress==='moderate'||support(plan))&&p.combatMinutes?.[slot.day]<=60&&Object.values(p.combat).filter(x=>x==='hard').length===2&&demandingSportMinutes(p)<=240&&!hasPower)&&awayFromHard(slot)&&(plan.blocks.some(b=>b.kind==='strength'&&!b.unloaded&&['squat','hinge'].includes(b.pattern))||slot.kind==='power-technique')&&!slots.some((t,j)=>j!==i&&near(t.day,slot.day)&&plans[j].blocks.some(b=>b.kind==='power')));
  const free=({slot,plan})=>slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,b)=>n+b.minutes,0);
  const ranked=clear.sort((a,b)=>free(b)-free(a)||WEEKDAYS.indexOf(a.slot.day)-WEEKDAYS.indexOf(b.slot.day));
  if(!hasPower&&!ranked.length){
@@ -601,13 +608,13 @@ function fighterSparePower(plans,slots,p,phase,gear,cap,why=null,mode={}){
    // Use only existing confirmed equipment and established exercises.
    const options=['ball-chest','ball-rotation','broad-jump'].filter(id=>id!=='broad-jump'||p.combat[slot.day]==='none'&&gear.includes('landing-ready')).map(id=>byId.get(id)).filter(ex=>has(ex,gear)).filter(ex=>!plan.blocks.some(b=>b.id===ex.id));
    for(const ex of options){
-     const b=makeStrength(ex,slot,p,phase,false,2);
+     const b=makeStrength(ex,support(plan)?{...slot,kind:'strength-support',stress:'moderate'}:slot,p,phase,false,2);
      if(!b||b.sets!==2)continue;
      // How many of the two sets sit outside the weekly set allowance: none when the week still has room for both.
      const outside=Math.max(0,2-Math.max(0,remaining));
      if(outside>allowance){short='allowance-full';continue;}
      if(b.minutes>free(item)){short='no-time';continue;}
-     const next=plans.map((r,j)=>j!==i?r:{...r,blocks:[b,...r.blocks],warnings:[...r.warnings,outside?'A small quality power exposure fits confirmed equipment, existing moderate or clear gym work and spare minutes, inside the separate weekly allowance of two explosive sets. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.':'A small quality power exposure fits confirmed equipment, existing moderate or clear gym work, spare minutes and weekly set allowance. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.']});
+     const next=plans.map((r,j)=>j!==i?r:{...r,blocks:[b,...r.blocks],warnings:[...r.warnings,support(plan)?'Two sets of jumps or throws go first on this clear day, inside the separate weekly allowance of two explosive sets. This is a moderate visit, not an easy one, and it is shown as one. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.':outside?'A small quality power exposure fits confirmed equipment, existing moderate or clear gym work and spare minutes, inside the separate weekly allowance of two explosive sets. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.':'A small quality power exposure fits confirmed equipment, existing moderate or clear gym work, spare minutes and weekly set allowance. No scheduled strength, durability or rest has been removed. Stop if speed or technique changes.']});
      if(outside)next.outsideAllowance=outside;
      return next;
    }
@@ -736,9 +743,11 @@ function fighterPairedUpper(plans,slots,p,phase,gear,cap){
 // lifts already planned. It is NEVER counted as explosive work, and the reason line about jumps and throws stays.
 const FAST_UP=['back-squat','goblet','trap-deadlift','bench','flat-db','incline-db','db-floor-press'];
 export const FAST_UP_CUE='Lower under control, then drive up as fast as you can with good form. Stop the set when the reps slow down.';
-function fighterFastIntent(plans,slots,p,phase){
+// Cycle 10 C: where the week's only explosive work is the clear-day block, the cue stays, so that
+// athlete loses nothing they had (keepWithClearDayBlock).
+function fighterFastIntent(plans,slots,p,phase,keepWithClearDayBlock=false){
  if(phase.reduce||p.olderCaution||p.experience==='new'||p.referenceOnly||denseSportWeek(p)||!hardCombatWeek(p)||!['strength','power','balanced'].includes(p.priority))return plans;
- if(plans.some(r=>r.blocks.some(b=>b.kind==='power'&&!b.techniqueOnly)))return plans;
+ if(!keepWithClearDayBlock&&plans.some(r=>r.blocks.some(b=>b.kind==='power'&&!b.techniqueOnly)))return plans;
  return plans.map((r,i)=>slots[i].stress==='easy'?r:{...r,blocks:r.blocks.map(b=>b.kind==='strength'&&FAST_UP.includes(b.id)&&!b.unloaded&&b.effort?.method==='rir'?{...b,fastUp:true,cue:b.cue+' '+FAST_UP_CUE}:b)});
 }
 function fighterSpareDurability(plans,slots,p,phase,gear,cap){
@@ -1081,7 +1090,7 @@ function buildAdaptivePrescription(raw){
  const hardSport=Object.values(p.combat).includes('hard'),explosiveGaps=[];
  const weeks=Array.from({length:12},(_,i)=>{
   const week=i+1,phase=phaseFor(week,setupProfile);
-  const initial=allocation.sessions.map(slot=>exercisePlan(slot,setupProfile,phase,gear,focus)),whyNoExplosive=[];
+  const initial=allocation.sessions.map(slot=>exercisePlan(slot,setupProfile,phase,gear,focus)),whyNoExplosive=[];let clearDayBlock=false,clearDayOutside=0;
   let plans=compactEngineWeek(initial,allocation.sessions,setupProfile,phase,gear);
   if(reference&&!phase.reduce&&!denseSportWeek(p)&&allocation.sessions.some(s=>s.minutes>=45)){
    const samePhaseReference=reference.sessions.map(slot=>exercisePlan(slot,{...reference.profile,olderCaution:false,referenceOnly:true,twoPullSlots:twoPullSlots(reference.sessions),fullBodyRows:fullBodyRows(reference.sessions)},phase,gear,focus));
@@ -1104,6 +1113,13 @@ function buildAdaptivePrescription(raw){
     const without=finish(fighterSparePower(plans0,allocation.sessions,setupProfile,phase,gear,cap.total,null,{insideAllowanceOnly:true}));
     if(!explosiveAllowanceDisplacesNothing(without,plans)){plans=without;whyNoExplosive.length=0;whyNoExplosive.push('displaces');}
    }
+   // CYCLE 10 C (merged in round 4). The week has no explosive work and the reason is that its clear
+   // gym day is the easy day. Where the week's own rule has already made that day a moderate strength-support visit,
+   // the two-set explosive allowance may go first in it. It is kept only if nothing else in the week is lower.
+   if(whyNoExplosive[0]==='clear-day-is-easy'&&!plans.some(r=>r.blocks.some(b=>b.kind==='power'&&!b.techniqueOnly))){
+    const tried=fighterSparePower(plans,allocation.sessions,setupProfile,phase,gear,cap.total,null,{clearSupportVisit:true});
+    if(tried!==plans&&explosiveAllowanceDisplacesNothing(plans,tried)){plans=tried;whyNoExplosive.length=0;clearDayBlock=true;clearDayOutside=EXPLOSIVE_ALLOWANCE_SETS;}
+   }
   }
   // CYCLE 10. An athlete with no hard combat in the week gets the same two small rules a fighter's clear day has:
   // one explosive block of two sets in a visit's spare minutes, and one reserve-based heavy low-rep lift where the
@@ -1116,10 +1132,14 @@ function buildAdaptivePrescription(raw){
   }
   // The weekly limit for a third set is the same athlete's own plan without combat. It exists for 45-minute visits and up.
   const pairCap=reference&&!phase.reduce&&!denseSportWeek(p)&&allocation.sessions.some(s=>s.minutes>=45)?counts(reference.sessions.map(slot=>exercisePlan(slot,{...reference.profile,olderCaution:false,referenceOnly:true,twoPullSlots:twoPullSlots(reference.sessions),fullBodyRows:fullBodyRows(reference.sessions)},phase,gear,focus))):null;
-  plans=fighterThirdSet(plans,allocation.sessions,setupProfile,phase,gear,pairCap);
-  plans=fighterPairedUpper(plans,allocation.sessions,setupProfile,phase,gear,pairCap);
+  // Cycle 10 C: the clear-day block is the separate two-set explosive allowance, whether or not the week still had
+  // room inside its set limit, so it must not use up the room a third set had. (Found by the scorecard: without this
+  // one programme lost a third deadlift set.) The week ends with exactly what it had, plus the two explosive sets.
+  const pairCapC=pairCap&&clearDayOutside?{...pairCap,total:pairCap.total+clearDayOutside}:pairCap;
+  plans=fighterThirdSet(plans,allocation.sessions,setupProfile,phase,gear,pairCapC);
+  plans=fighterPairedUpper(plans,allocation.sessions,setupProfile,phase,gear,pairCapC);
   plans=fighterBodyweightProgression(plans,allocation.sessions,setupProfile,phase);
-  plans=fighterFastIntent(plans,allocation.sessions,setupProfile,phase);
+  plans=fighterFastIntent(plans,allocation.sessions,setupProfile,phase,clearDayBlock);
   if(phase.reduce&&previousNormal&&p.priority==='physique'&&p.experience==='experienced'&&raw.age<65&&lowSportFor(p)&&!denseSportWeek(p))plans=physiqueRelief(previousNormal,initial);
   if(!phase.reduce){previousNormal=plans;for(const b of plans.flatMap(s=>s.blocks))if(b.sets)durabilityHistory[b.id]=(durabilityHistory[b.id]||0)+b.sets;}
   if(hardSport&&!phase.reduce&&!plans.some(r=>r.blocks.some(b=>b.kind==='power'&&!b.techniqueOnly)))explosiveGaps.push(whyNoExplosive[0]||(p.experience==='new'?'new':raw.age>=65?'older':unknownSportMinutes(p)?'unknown-minutes':denseSportWeek(p)?'dense':!allocation.sessions.some(s=>s.minutes>=45)?'short-visits':'no-room'));
