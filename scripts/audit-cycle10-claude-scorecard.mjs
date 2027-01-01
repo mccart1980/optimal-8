@@ -11,6 +11,23 @@
 // With --baseline-root every programme is also built by the earlier tree and the two are compared week by week:
 // a normal week counts as "less" if any loaded leg, press, pull or trunk sets, conditioning or easy minutes,
 // explosive reps or heavy low-rep sets went down, or any single exercise lost sets.
+//
+// TIME USED (changed 1 January 2027, measurement only, agreed in review). Unused booked minutes are not a shortfall
+// in themselves. The first figures, "time", are kept exactly as they were so earlier scorecards still compare: the
+// median share of a non-easy visit used, and the programmes under 60%. They mix two different things, so every visit
+// of a normal week is now also reported by what kind of day it is ("timeByKindOfVisit"):
+//   easy days                          visits the plan labels easy. Short on purpose.
+//   protected, next to hard combat     a non-easy visit on a hard combat day or the day before or after one. Short on
+//                                      purpose: the recovery rules hold work back there.
+//   clear-day lifting, hard visit      a visit the plan labels hard, with strength work, no combat that day, and a
+//                                      full day clear of hard combat each side. The only visits where spare time is
+//                                      room that could be used without touching a recovery rule or a visit's label.
+//   clear-day lifting, moderate visit  the same day, but a visit the plan labels moderate (its weekly limit on hard
+//                                      gym visits is reached, or it is a support visit). Short on purpose as well.
+//   clear of hard combat, other combat a non-easy visit clear of hard combat, with light or moderate combat that day.
+//   clear day, no lifting              a non-easy visit on such a day with no strength work in it.
+//   no hard combat in the week         every non-easy visit of an athlete with no hard combat day.
+// The 251 fighter programmes "under 60%" in the first figures are nearly all the second kind.
 import {pathToFileURL} from 'node:url';
 import {writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -80,9 +97,18 @@ function measure(raw,plan){
    easedExplosive+=y.blocks.filter(isExplosive).length;redLifting+=r.blocks.filter(b=>b.kind==='strength'&&!b.unloaded||isExplosive(b)).length;}catch{}
  }
  const used=normal.flatMap(w=>w.sessions.filter(s=>s.stress!=='easy').map(s=>100*s.plannedMinutes/s.minutes));
+ // every visit of a normal week, by the kind of day it is (this script's own reading of the calendar)
+ const kinds={},shareOfKind={};
+ for(const w of normal)for(const s of w.sessions){
+  const onDay=raw.combat[s.day]||'none',nearHard=hard.some(h=>circ(h,s.day)<=1),lifts=s.blocks.some(b=>b.kind==='strength'||b.kind==='accessory');
+  const kind=s.stress==='easy'?'easy days':!hard.length?'no hard combat in the week':nearHard?'protected, next to hard combat':onDay!=='none'?'clear of hard combat, other combat that day':!lifts?'clear day, no lifting':s.stress==='hard'?'clear-day lifting, hard visit':'clear-day lifting, moderate visit';
+  const k=kinds[kind]??={visits:0,planned:0,booked:0,under60:0};k.visits++;k.planned+=s.plannedMinutes;k.booked+=s.minutes;if(100*s.plannedMinutes/s.minutes<60)k.under60++;
+  (shareOfKind[kind]??=[]).push(100*s.plannedMinutes/s.minutes);
+ }
  const perWeek=f=>r1(add(normal,w=>add(blocksOf(w).filter(f),b=>b.sets))/n);
  return {normalWeeks:n,explosiveWeeks,explosiveEveryNormalWeek:explosiveWeeks===n,anyExplosive:explosiveWeeks>0,heavyWeeks,heavyEveryNormalWeek:heavyWeeks===n,anyHeavy:heavyWeeks>0,
   hasExplosiveDay:explosiveDays.length>0,hasHeavyDay:heavyDays.length>0,minutesUsedPct:used.length?Math.round(median(used)):null,
+  timeKinds:kinds,timeKindMedianPct:Object.fromEntries(Object.entries(shareOfKind).map(([k,v])=>[k,Math.round(median(v))])),
   setsPerWeek:r1(add(normal,w=>add(blocksOf(w),b=>b.sets||0))/n),legSets:perWeek(isLeg),pressSets:perWeek(isPress),pullSets:perWeek(isPull),heavySets:perWeek(isHeavy),
   explosiveReps:r1(add(normal,w=>add(blocksOf(w).filter(isExplosive),b=>b.sets*b.reps[1]*(b.unilateral?2:1)))/n),
   heavyNearHard,explosiveNearHard,overTime,easedHeavy,easedExplosive,redLifting};
@@ -106,8 +132,12 @@ const tally=rs=>{const day=rs.filter(r=>r.hasExplosiveDay),hv=rs.filter(r=>r.has
   explosive:{everyNormalWeek:c(r=>r.explosiveEveryNormalWeek),any:c(r=>r.anyExplosive),withADayTheRuleAllows:day.length,ofThoseEveryNormalWeek:day.filter(r=>r.explosiveEveryNormalWeek).length,repsPerNormalWeek:r1(add(rs,r=>r.explosiveReps)/Math.max(1,rs.length))},
   heavyLowRep:{everyNormalWeek:c(r=>r.heavyEveryNormalWeek),any:c(r=>r.anyHeavy),withADayRuleBAllows:hv.length,ofThoseAny:hv.filter(r=>r.anyHeavy).length,ofThoseEveryNormalWeek:hv.filter(r=>r.heavyEveryNormalWeek).length,setsPerNormalWeek:r1(add(rs,r=>r.heavySets)/Math.max(1,rs.length))},
   time:{medianShareOfANonEasyVisitUsedPct:median(rs.map(r=>r.minutesUsedPct).filter(x=>x!=null)),programmesUsingUnder60Pct:c(r=>r.minutesUsedPct!=null&&r.minutesUsedPct<60)},
+  timeByKindOfVisit:Object.fromEntries(KINDS_OF_VISIT.filter(kind=>rs.some(r=>r.timeKinds[kind])).map(kind=>{
+   const have=rs.filter(r=>r.timeKinds[kind]),t=have.reduce((n,r)=>{const k=r.timeKinds[kind];n.visits+=k.visits;n.planned+=k.planned;n.booked+=k.booked;n.under60+=k.under60;return n;},{visits:0,planned:0,booked:0,under60:0});
+   return [kind,{programmesWithSuchAVisit:have.length,visitsInNormalWeeks:t.visits,shareOfTheBookedTimeUsedPct:r1(100*t.planned/t.booked),minutesFreePerVisit:r1((t.booked-t.planned)/t.visits),visitsUnder60Pct:t.under60,programmesWhoseMedianSuchVisitIsUnder60Pct:have.filter(r=>r.timeKindMedianPct[kind]<60).length}];})),
   perNormalWeek:{allSets:r1(add(rs,r=>r.setsPerWeek)/Math.max(1,rs.length)),loadedLegSets:r1(add(rs,r=>r.legSets)/Math.max(1,rs.length)),loadedPressSets:r1(add(rs,r=>r.pressSets)/Math.max(1,rs.length)),pullSets:r1(add(rs,r=>r.pullSets)/Math.max(1,rs.length))},
   ...(makeBase?{changedFromBaseline:c(r=>r.changed),withLessOfSomething:c(r=>r.less)}:{})};};
+const KINDS_OF_VISIT=['easy days','protected, next to hard combat','clear-day lifting, hard visit','clear-day lifting, moderate visit','clear of hard combat, other combat that day','clear day, no lifting','no hard combat in the week'];
 const split=(rs,key)=>Object.fromEntries([...new Set(rs.map(r=>r[key]))].map(v=>[String(v),tally(rs.filter(r=>r[key]===v))]));
 const section=rs=>({all:tally(rs),byEquipment:split(rs,'kit'),byVisitLength:split(rs,'minutes'),byHardSparDensity:split(rs,'cohort'),byGoal:split(rs,'goal'),byExperience:split(rs,'experience')});
 const sum=k=>add(rows,r=>r[k]);
@@ -117,6 +147,6 @@ const result={note:'Claude Cycle 10 scorecard. Invented programmes. No programme
  ...(makeBase?{comparedWithBaseline:{programmes:compared,programmesChanged:rows.filter(r=>r.changed).length,programmesWithLessOfSomething:rows.filter(r=>r.less).length,whatWentDown_programmes:less,whatWentUp_programmes:more,examplesOfLess:lessExamples}}:{}),
  trained:section(rows.filter(r=>r.group==='trained')),fighters:section(rows.filter(r=>r.group==='fighters')),failed:failed.slice(0,10)};
 if(OUT)writeFileSync(OUT,JSON.stringify({...result,rows},null,1));
-const brief=s=>({programmes:s.all.programmes,explosive:s.all.explosive,heavyLowRep:s.all.heavyLowRep,time:s.all.time,...(makeBase?{changed:s.all.changedFromBaseline,less:s.all.withLessOfSomething}:{})});
+const brief=s=>({programmes:s.all.programmes,explosive:s.all.explosive,heavyLowRep:s.all.heavyLowRep,time:s.all.time,timeByKindOfVisit:s.all.timeByKindOfVisit,...(makeBase?{changed:s.all.changedFromBaseline,less:s.all.withLessOfSomething}:{})});
 console.log(JSON.stringify({source:result.source,baseline:result.baseline,built:result.built,failedToBuild:result.failedToBuild,ruleChecks:result.ruleChecks,comparedWithBaseline:result.comparedWithBaseline?{...result.comparedWithBaseline,examplesOfLess:result.comparedWithBaseline.examplesOfLess.slice(0,3)}:undefined,trained:brief(result.trained),fighters:brief(result.fighters)},null,1));
 process.exit(result.ruleChecks.heavyPrimaryLiftOutsideRuleB||result.ruleChecks.explosiveBlockOnOrNextToAHardCombatDay||result.ruleChecks.visitsOverTheirTime||result.ruleChecks.byReadiness.onAnAmberDay_explosiveBlocks||result.ruleChecks.byReadiness.onAnAmberDay_heavyLiftsNotHeldWithFourOrMoreLeft||result.ruleChecks.byReadiness.onARedDay_loadedLiftsOrExplosiveBlocks?1:0);
