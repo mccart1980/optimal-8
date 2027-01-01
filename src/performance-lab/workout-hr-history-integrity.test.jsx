@@ -54,3 +54,16 @@ it('private morning charts separate 2-minute and 5-minute RMSSD/RHR, and label a
  expect(screen.getAllByText(/Two-minute observed intervals/)).toHaveLength(2);
  expect(screen.getAllByText(/Five-minute observed intervals/)).toHaveLength(2);
 });
+
+it('never combines a single external workout bound with a recording bound, and persisted exact bounds win',async()=>{
+ const {workoutHeartRateWindow}=await import('../workout-hr-history.js');
+ const legacy=rec(1,{window:'unknown'}),stored=rec(2);
+ expect(workoutHeartRateWindow(legacy,legacy.startedAt+1000,null)).toEqual({startMs:legacy.startedAt,endMs:legacy.startedAt+legacy.elapsedMs,wholeWorkout:false});
+ expect(workoutHeartRateWindow(stored,stored.startedAt,stored.startedAt+1000)).toEqual({startMs:stored.workoutStartMs,endMs:stored.workoutEndMs,wholeWorkout:true});
+});
+it('optional high-HR time uses direct adjacent samples inside exact bounds, never outside or an unobserved crossing',async()=>{
+ const {observedHighTimeForWindow}=await import('../workout-hr-history.js');
+ const r={sourceKind:'chest-strap',startedAt:100000,confirmedMaxBpm:180,trace:[{offsetMs:0,bpm:190,segment:0},{offsetMs:1000,bpm:190,segment:0},{offsetMs:2000,bpm:150,segment:0},{offsetMs:3000,bpm:164,segment:0},{offsetMs:4000,bpm:168,segment:0},{offsetMs:5000,bpm:170,segment:1}]};
+ expect(observedHighTimeForWindow(r,102000,105000)).toBe(1000);
+ expect(observedHighTimeForWindow(r,110000,120000)).toBeNull();
+});

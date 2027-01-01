@@ -5,6 +5,7 @@ import {readAutoWorkoutHR,ensureAutoWorkoutHR,hrTracePaths,metricsForWindow,save
 import {SENSOR_SOURCE_PREFERENCE_KEY} from './native-sensor-source-preference.js';
 import {SENSOR_DIARY_KEY,readSensorDiary} from './performance-lab/sensor-diary.js';
 import {HeartRateNumbers,HeartRateChart,HeartRateFoot,sourceName,hrBox} from './workout-hr-readout.jsx';
+import {workoutHeartRateWindow} from './workout-hr-history.js';
 const available=()=>import.meta.env.MODE==='native'&&Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='ios';
 export function useAutoWorkoutPreference(){
  const [enabled,setEnabled]=useState(false);
@@ -50,11 +51,11 @@ export function WorkoutHeartRateSummary({workoutId,startMs,endMs,blockId=null,mo
  {!blockId&&<h3>Heart rate</h3>}
  {!records.length?(blockId&&preview.length?<>{preview.map((w,i)=><div key={i}><strong>{w.label} · {sourceName(w.sourceKind)}</strong><Readout metrics={w.metrics} what="timer"/><small style={{fontSize:FS.cap,color:C.ash}}>Recorded so far. Final readings save when you finish.</small></div>)}</>:<p>{blockId?'No heart rate for this block yet. It’s saved when this card’s timer runs to the end with a signal.':'No heart rate was recorded for this workout.'}</p>):records.map(r=>{
   const source=sourceName(r.sourceKind);
-  const a=r.workoutStartMs??(Number.isFinite(startMs)?startMs:r.startedAt),b=r.workoutEndMs??(Number.isFinite(endMs)&&endMs>a?endMs:r.startedAt+r.elapsedMs);
+  const bounds=workoutHeartRateWindow(r,startMs,endMs);if(!bounds)return null;const a=bounds.startMs,b=bounds.endMs;
   const blockRows=(r.blockWindows||[]).filter(w=>!blockId||w.blockId===blockId);
   const m=metricsForWindow(r,a,b);
   return <div key={r.sessionId}><strong>{source}</strong>{!blockId&&<><Readout metrics={m} what="workout"/>{r.reason==='phone-relaunched'?<small style={{display:'block',fontSize:FS.cap,color:C.ash,marginTop:4}}>Partial recording recovered after app closure. Missing time was not reconstructed.</small>:null}
-  {r.workoutStartMs||Number.isFinite(startMs)?null:<small style={{display:'block',fontSize:FS.cap,color:C.ash,marginTop:4}}>This covers the recording only. The workout may have been longer.</small>}
+  {bounds.wholeWorkout?null:<small style={{display:'block',fontSize:FS.cap,color:C.ash,marginTop:4}}>This covers the recording only. The workout may have been longer.</small>}
   <HeartRateChart paths={hrTracePaths(r,a,b)} mean={m.mean} minutes={(b-a)/60000}/><HeartRateFoot/></>}
   {blockRows.map((w,i)=><div key={i} style={{marginTop:8}}><strong>{w.label} · whole timer, rests included</strong><Readout metrics={metricsForWindow(r,w.startMs,w.endMs)} what="timer"/></div>)}{blockId&&!blockRows.length?<p>No heart rate for this block. Its timer didn’t run to the end with a signal.</p>:null}</div>;
  })}

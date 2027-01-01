@@ -4,6 +4,8 @@ import {getSensorDiaryGeneration,readSensorDiary,saveWorkoutReading} from './per
 import {beginWatchCapture,saveWatchCapture,prepareWatchForStrap} from './native-watch.js';
 import {prepareStrapProfileReplacement} from './performance-lab/strap-heart-rate-panel.jsx';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
+import {metricsForWindow} from './workout-hr-history.js';
+export {metricsForWindow} from './workout-hr-history.js';
 const strap=()=>registerPlugin('FighterHeartRate'), watch=()=>registerPlugin('FighterWatch');
 const windows=new Map(), ended=new Set(), starting=new Map(), attempted=new Set(), strapTries=new Map(), recorded=new Set(), saving=new Map(), actualStarts=new Map(), actualEnds=new Map(), windowChecks=new Map();
 // A strap often goes on after START is pressed. Look for it again now and then, not once and never more.
@@ -92,13 +94,6 @@ export function markActualHRWorkoutStart(workoutId,startMs=Date.now()){if(workou
 export function actualHRWorkoutStart(workoutId){return actualStarts.get(workoutId)??null;}
 export function clearAutoWorkoutMemory(){windows.clear();ended.clear();attempted.clear();strapTries.clear();recorded.clear();actualStarts.clear();actualEnds.clear();windowChecks.clear();}
 // Window samples are clipped conservatively: never use an outside observation or span a gap.
-export function metricsForWindow(record,startMs,endMs){
- const trace=record.trace.filter(p=>record.startedAt+p.offsetMs>=startMs&&record.startedAt+p.offsetMs<=endMs);
- const maxGap=record.sourceKind==='apple-watch'?12000:5000;
- let covered=0,area=0,last=null;const peak=trace.length?trace.reduce((n,p)=>Math.max(n,p.bpm),0):null;
- for(const p of trace){if(last&&last.segment===p.segment&&p.offsetMs-last.offsetMs<=maxGap){const dt=p.offsetMs-last.offsetMs;covered+=dt;area+=dt*(p.bpm+last.bpm)/2;}last=p;}
- return {mean:covered>0?area/covered:null,peak,coverage:Math.min(1,covered/Math.max(1,endMs-startMs))};
-}
 export function hrTracePaths(record,startMs=record.startedAt,endMs=record.startedAt+record.elapsedMs){
  const maxGap=record.sourceKind==='apple-watch'?12000:5000;
  const groups=[];let last=null,points=[];
