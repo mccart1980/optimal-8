@@ -11,12 +11,12 @@ import {sessionWins,winsLines,progressLines,gymWeek,gymDaysTrained,trainedIn} fr
 const start='2026-12-28',equipment=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
 const raw={id:'wins',version:1,start,age:30,days:['mon','wed','fri'],minutes:60,priority:'strength',experience:'experienced',equipment,combat:{}};
 const fresh=()=>appendAdaptivePlan(emptyAdaptiveLedger(),raw,{today:start,confirmed:true});
-const train=(l,date,{kg=()=>60,readiness='G',stop=null}={})=>{
+const train=(l,date,{kg=()=>60,reps=(b)=>b.reps?b.reps[1]:null,rir=(b)=>b.effort?.method==='rir'?b.effort.min+1:null,readiness='G',stop=null}={})=>{
  let out=beginAdaptiveSession(l,date,{today:date,readiness,cleared:true});const id=adaptiveDay(out,date).session.id,rec=out.sessions[id];
  for(const b of rec.dose.blocks){
   if(stop&&b.id===stop.at)return stopAdaptiveSession(out,id,stop.why);
   if(b.intervals){for(let i=0;i<b.intervals.count;i++)out=logAdaptiveInterval(out,id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true});}
-  else if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,id,{exerciseId:b.id,index:i,kg:b.unloaded?null:kg(b),reps:b.reps?b.reps[1]:null,rir:b.effort?.method==='rir'?b.effort.min+1:null,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}
+  else if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,id,{exerciseId:b.id,index:i,kg:b.unloaded?null:kg(b,i),reps:reps(b,i),rir:rir(b,i),seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}
   else out=logAdaptiveBlock(out,id,{exerciseId:b.id,seconds:Math.round((b.minutes||1)*60),completed:true});
  }
  return stop?out:completeAdaptiveSession(out,id);
@@ -76,6 +76,43 @@ describe('After a workout: up from last time, only inside the app’s own number
  it('going over the app’s number is never called progress',()=>{
   const l=train(stepped(),mon2.date,{kg:b=>b.id===SQUAT?65:60});
   expect(say(l,mon2.date).some(x=>/^Up from/.test(x))).toBe(false);
+ });
+ it('a lower-weight set over the rep ceiling never earns an Up line, even with a safe heaviest set',()=>{
+  expect(squat.sets).toBeGreaterThan(1);
+  const l=train(stepped(),mon2.date,{kg:(b,i)=>b.id===SQUAT&&i===0?62.5:60,reps:(b,i)=>b.reps?b.reps[1]+(b.id===SQUAT&&i===1?1:0):null});
+  const r=rec(l,mon2.date),before=JSON.stringify(l);
+  expect(sessionWins(l,r,{adult:true}).up.some(x=>x.id===SQUAT)).toBe(false);
+  expect(sessionWins(l,r,{adult:true}).sets).toBe(Object.values(r.sets).filter(x=>x.completed).length);
+  expect(JSON.stringify(l)).toBe(before);
+ });
+ it('every prescribed set must have a logged weight, in-range reps, reserve and exact index',()=>{
+  const clean=train(stepped(),mon2.date,{kg:b=>b.id===SQUAT?62.5:60});
+  const id=rec(clean,mon2.date).id,key=SQUAT+':1';
+  for(const changes of [{rir:squat.effort.min-1},{rir:null},{weight:0},{weight:65},{reps:squat.reps[0]-1},{completed:false},{index:99},{reps:squat.reps[1]+1}]){
+   const bad=JSON.parse(JSON.stringify(clean));Object.assign(bad.sessions[id].sets[key],changes);
+   expect(sessionWins(bad,bad.sessions[id],{adult:true}).up.some(x=>x.id===SQUAT),JSON.stringify(changes)).toBe(false);
+  }
+  const missing=JSON.parse(JSON.stringify(clean));delete missing.sessions[id].sets[key];
+  expect(sessionWins(missing,missing.sessions[id],{adult:true}).up.some(x=>x.id===SQUAT)).toBe(false);
+  expect(sessionWins(clean,rec(clean,mon2.date),{adult:true}).up.some(x=>x.id===SQUAT)).toBe(true);
+ });
+ it('counts completed work truthfully, but neither a return guide nor a safety limit becomes Up',()=>{
+  const four=appendAdaptivePlan(emptyAdaptiveLedger(),{...raw,id:'wins-return',days:['mon','wed','fri','sat']},{today:start,confirmed:true});
+  const visits=four.plans[0].weeks.flatMap(w=>w.sessions.map(s=>({...s,phase:w.phase}))).filter(s=>s.phase!=='recovery');
+  const mine=visits.filter(s=>s.blocks.some(b=>b.id===SQUAT));
+  const signature=b=>JSON.stringify([b.sets,b.reps,b.restSeconds,b.effort,b.loadingIntent,b.progression]);
+  const same=mine.filter(s=>signature(s.blocks.find(b=>b.id===SQUAT))===signature(mine[0].blocks.find(b=>b.id===SQUAT)));
+  const [a,b,c]=same;
+  const other=mine.find(s=>s.date>a.date&&s.date<c.date&&s.date!==b.date);
+  expect(other).toBeTruthy();
+  for(const extraAmber of [false,true]){
+   let l=four;
+   for(const s of visits.filter(s=>s.date>=a.date&&s.date<c.date))l=train(l,s.date,{readiness:s.date===b.date||extraAmber&&s.date===other.date?'Y':'G'});
+   const target=adaptiveDay(l,c.date).session.blocks.find(x=>x.id===SQUAT);
+   expect(adaptiveProgressionAdvice(l,SQUAT,c.date,target,{readiness:'G',increment:2.5}).guide?.kind).toBe(extraAmber?'limit-after-amber':'return-repeat-amber');
+   const done=train(l,c.date),w=sessionWins(done,rec(done,c.date),{adult:true});
+   expect(w.sets).toBeGreaterThan(0);expect(w.up.some(x=>x.id===SQUAT)).toBe(false);
+  }
  });
  it('adding weight without a step confirmed in the app is outside its number too',()=>{
   const l=train(week1(),mon2.date,{kg:b=>b.id===SQUAT?62.5:60});

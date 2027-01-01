@@ -79,7 +79,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const left = t ? leftOf(t,e) : null;
   const nm = t ? nextMeal({entries,now,left}) : {first:true,done:false};
   const read = useMemo(() => (picked ? null : readEntry(text, { mine, cook, usual })), [text, picked, JSON.stringify(mine), JSON.stringify(cook), JSON.stringify(usual || {})]);
-  const preview = picked ? { items: [Object.assign({ name: picked.n, amount: "1 meal" }, picked)], total: picked, ok: true } : read;
+  const preview = picked ? { items: own&&picked.snapshotItems?.length?picked.snapshotItems.map(x=>({name:x.n,amount:x.a,kcal:x.kcal,p:x.p,c:x.c,f:x.f})):[Object.assign({ name: picked.n, amount: "1 meal" }, picked)], total: picked, ok: true } : read;
   const late = t && !own ? lateProtein(left,now) : null;   /* a named drink is the fixed programme's; it is not suggested to anyone else */
   /* breakfasts before eleven, dinners from four, the rest any time */
   const fitsTime = (m, at) => (m.slot === "breakfast" ? at < 11 * 60 : m.slot === "dinner" ? at >= 16 * 60 : true);
@@ -194,8 +194,9 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
             </div>)}
           {!picked && !text ? <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, lineHeight: 1.45, marginTop: 8 })}>The weight, then the food. The numbers show before you add it, so it's a calculator too.</div> : null}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
-            {(own ? (recent || []).slice(0, 6) : ["ufit bottle", "half a bottle", "banana"].concat((recent || []).filter((r) => ["ufit bottle", "half a bottle", "banana", "ufit", "bottle"].indexOf(String(r).trim().toLowerCase()) < 0).slice(0, 4))).map((s, i) => (
-              <button key={i} onClick={() => fill(s)} style={Object.assign({}, bdy, { fontSize: FS.meta, fontWeight: 600, color: C.chalk, background: soft(C.ash), border: "none", borderRadius: 999, padding: "8px 14px", minHeight: 44, cursor: "pointer", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{s === "ufit bottle" ? "UFIT bottle" : s === "half a bottle" ? "Half a bottle" : s === "banana" ? "Banana" : s}</button>))}
+            {(own ? (recent || []).filter(m=>typeof m?.n==="string"&&[m.kcal,m.p,m.c,m.f].every(v=>Number.isFinite(v)&&v>=0)).slice(0, 6) : ["ufit bottle", "half a bottle", "banana"].concat((recent || []).filter((r) => ["ufit bottle", "half a bottle", "banana", "ufit", "bottle"].indexOf(String(r).trim().toLowerCase()) < 0).slice(0, 4))).map((s, i) => {
+              const name=own?s.n:s;
+              return <button key={i} onClick={() => own?pick(s):fill(s)} style={Object.assign({}, bdy, { fontSize: FS.meta, fontWeight: 600, color: C.chalk, background: soft(C.ash), border: "none", borderRadius: 999, padding: "8px 14px", minHeight: 44, cursor: "pointer", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{name === "ufit bottle" ? "UFIT bottle" : name === "half a bottle" ? "Half a bottle" : name === "banana" ? "Banana" : name}</button>;})}
           </div>
           {preview && preview.items.length ? (
             <div data-testid="food-preview" style={{ marginTop: 12 }}>

@@ -12,7 +12,7 @@
 //  - a session stopped for pain or illness gets no lines at all;
 //  - no streaks, no "you missed", no count of days not done.
 import {adaptiveCalendarWeek} from './adaptive-calendar.js';
-import {adaptivePreviousContext,adaptiveProgressionAdvice} from './adaptive-ledger.js';
+import {adaptivePreviousContext,adaptiveProgressionAdvice,sessionMetInFull,savedDoseIsThePrescribedOne} from './adaptive-ledger.js';
 import {loadStepKey} from './adaptive-load-steps.js';
 import {exerciseTitle} from './exercise-how.js';
 
@@ -23,6 +23,11 @@ const kgSay=n=>Number(Number(n).toFixed(2)).toLocaleString('en-GB');
 const lifted=x=>!!x&&x.completed===true&&Number.isFinite(x.weight)&&x.weight>0&&Number.isInteger(x.reps)&&x.reps>0;
 // the heaviest finished set, and among equals the one with most reps
 const top=rows=>(rows||[]).filter(lifted).sort((a,b)=>b.weight-a.weight||b.reps-a.reps)[0]||null;
+// Only explicit normal progression is eligible for an "Up" message. A safety
+// ceiling, return, repeat, trial or hold is not progress, even if a top set rose.
+const positive=new Set(['increase','reps']);
+const ordinary=(ledger,r)=>r?.readiness==='G'&&r.dose?.actualDose==='normal'&&r.dose.phase!=='recovery'&&!r.dose.returningAfterBreak&&sessionMetInFull(r)&&savedDoseIsThePrescribedOne(ledger,r);
+const inside=(b,rows,maxKg=Infinity,maxReps=b?.reps?.[1])=>!!b&&!b.unloaded&&Number.isInteger(b.sets)&&b.sets>0&&Array.isArray(b.reps)&&b.effort?.method==='rir'&&Number.isFinite(b.effort.min)&&Number.isFinite(maxReps)&&rows.length===b.sets&&rows.every((x,i)=>x.exerciseId===b.id&&x.index===i&&lifted(x)&&x.weight<=maxKg+SAME&&x.reps>=b.reps[0]&&x.reps<=maxReps&&Number.isFinite(x.rir)&&x.rir>=b.effort.min);
 
 // Anything finished in the record: a set, a timed block or one interval. A day with this counts as a day trained.
 export const trainedIn=r=>!!r&&(Object.values(r.sets||{}).some(x=>x.completed===true)||Object.values(r.blocks||{}).some(x=>x.completed===true||Object.values(x.intervals||{}).some(i=>i.completed===true)));
@@ -43,18 +48,29 @@ export function sessionWins(ledger,record,{adult=false}={}){
  const all=Object.values(record.sets||{}).filter(x=>x.completed===true),sets=all.length;
  const totalKg=adult?Math.round(all.filter(lifted).reduce((n,x)=>n+x.weight*x.reps,0)):0;
  const earlier=Object.values(ledger.sessions||{}).filter(x=>x.date<record.date);
- const first=[],up=[];
+ const first=[],up=[],canCompare=adult&&ordinary(ledger,record);
  for(const b of record.dose?.blocks||[]){
   if(!b.sets)continue;
   const rows=all.filter(x=>x.exerciseId===b.id);if(!rows.length)continue;
   if(!earlier.some(x=>Object.values(x.sets||{}).some(s=>s.exerciseId===b.id&&s.completed===true))){first.push(exerciseTitle(b));continue;}
-  if(!adult||record.status!=='completed'||record.dose.actualDose!=='normal')continue;
+  if(!canCompare)continue;
   let prev=null,advice=null;
   try{prev=adaptivePreviousContext(ledger,b.id,record.date);advice=adaptiveProgressionAdvice(ledger,b.id,record.date,b,{readiness:record.readiness,increment:ledger.loadSteps?.[loadStepKey(b.id)]??null});}catch{continue;}
-  if(!prev||prev.status!=='completed'||prev.dose!=='normal'||(prev.variant??null)!==(b.variant??null))continue;
-  const offered=advice?.suggestion?.kg>0?advice.suggestion:advice?.guide?.kg>0?advice.guide:null,now=top(rows),was=top(prev.sets);
-  if(!offered||!now||!was)continue;
-  if(now.weight>offered.kg+SAME||Number.isInteger(offered.targetReps)&&now.reps>offered.targetReps)continue;
+  if(!prev||prev.status!=='completed'||prev.dose!=='normal'||(prev.variant??null)!==(b.variant??null)||advice?.benchmarkDate!==prev.date)continue;
+  const offered=advice?.suggestion;
+  if(!offered||!positive.has(offered.kind)||!Number.isFinite(offered.kg)||offered.kg<=0)continue;
+  const previous=earlier.find(x=>x.date===prev.date&&x.dose?.blocks?.some(q=>q.id===b.id));
+  const beforeBlock=previous?.dose?.blocks?.find(q=>q.id===b.id);
+  if(!ordinary(ledger,previous)||(beforeBlock?.variant??null)!==(b.variant??null)||beforeBlock?.sets!==b.sets)continue;
+  const currentRows=Object.values(record.sets||{}).filter(x=>x.exerciseId===b.id).sort((a,b)=>a.index-b.index);
+  const priorRows=Object.values(previous.sets||{}).filter(x=>x.exerciseId===b.id).sort((a,b)=>a.index-b.index);
+  // Check every prescribed set, not just the heaviest one. The prescription's
+  // upper rep bound still applies when an increase has no separate rep target.
+  const maxReps=Math.min(b.reps?.[1]??NaN,Number.isInteger(offered.targetReps)?offered.targetReps:Infinity);
+  if(!inside(b,currentRows,offered.kg,maxReps)||!inside(beforeBlock,priorRows))continue;
+  if(currentRows.some((x,i)=>x.weight<priorRows[i].weight-SAME||Math.abs(x.weight-priorRows[i].weight)<=SAME&&x.reps<priorRows[i].reps))continue;
+  const now=top(currentRows),was=top(priorRows);
+  if(!now||!was)continue;
   if(now.weight>was.weight+SAME||Math.abs(now.weight-was.weight)<=SAME&&now.reps>was.reps)up.push({id:b.id,name:exerciseTitle(b),kg:now.weight,reps:now.reps,wasKg:was.weight,wasReps:was.reps,wasDate:prev.date});
  }
  return {status:record.status,week:gymWeek(ledger,record.date),sets,totalKg,first,up};

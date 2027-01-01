@@ -19,16 +19,22 @@ const frozen=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(frozen);Obj
 
 describe('The quick buttons: the last things this athlete logged',()=>{
  it('newest first, each thing once whatever its capitals or spaces, six at most',()=>{
-  expect(ownRecent(log,today)).toEqual(['chicken and rice','Porridge','tuna bagel','Banana']);
+  expect(ownRecent(log,today).map(x=>x.n)).toEqual(['chicken and rice','Porridge','tuna bagel','Banana']);
   const many=Object.fromEntries([[today,Array.from({length:9},(_,i)=>e('food '+i,600+i))]]);
   expect(ownRecent(many,today)).toHaveLength(6);
-  expect(ownRecent(many,today)[0]).toBe('food 8');
+  expect(ownRecent(many,today)[0].n).toBe('food 8');
+  expect(ownRecent(many,today,0)).toEqual([]);
  });
  it('only the last two weeks, and never a later date',()=>{
-  const names=ownRecent({...log,'2026-12-27':[e('just outside',600)]},today,20);
+  const names=ownRecent({...log,'2026-12-27':[e('just outside',600)]},today,20).map(x=>x.n);
   expect(names).not.toContain('long ago stew');expect(names).not.toContain('tomorrow cake');expect(names).not.toContain('omelette');expect(names).not.toContain('just outside');
-  expect(ownRecent({'2026-12-28':[e('on the edge',600)]},today)).toEqual(['on the edge']);
+  expect(ownRecent({'2026-12-28':[e('on the edge',600)]},today).map(x=>x.n)).toEqual(['on the edge']);
   expect(ownRecent({'2026-12-27':[e('just outside',600)]},today)).toEqual([]);
+ });
+ it('returns a detached snapshot of the newest numerical entry, not the older food or a recipe',()=>{
+  const copy=frozen(JSON.parse(JSON.stringify(log))),before=JSON.stringify(copy),p=ownRecent(copy,today).find(x=>x.n==='Porridge');
+  expect(p).toMatchObject({n:'Porridge',kcal:350,p:12,c:55,f:8,snapshotItems:[{n:'Porridge',a:'1',kcal:350,p:12,c:55,f:8}]});
+  p.snapshotItems[0].kcal=1;expect(JSON.stringify(copy)).toBe(before);
  });
  it('nothing logged, nothing offered',()=>{
   expect(ownRecent({},today)).toEqual([]);expect(ownRecent(undefined,today)).toEqual([]);expect(ownRecent(log,'not a date')).toEqual([]);
@@ -63,12 +69,12 @@ describe('Eaten before: this athlete’s own meals, most often first',()=>{
   expect(ownMeals({},today)).toEqual([]);expect(ownMeals(null,today)).toEqual([]);expect(ownMeals(log,undefined)).toEqual([]);
   const typed=new Set(Object.values(log).flat().map(x=>x.text.trim().toLowerCase()));
   for(const m of meals)for(const part of m.n.split(', '))expect(typed.has(part.toLowerCase()),part).toBe(true);
-  expect([...ownRecent(log,today),...meals.map(m=>m.n)].join(' ')).not.toMatch(/ufit|bottle/i);
+  expect([...ownRecent(log,today).map(m=>m.n),...meals.map(m=>m.n)].join(' ')).not.toMatch(/ufit|bottle/i);
  });
  it('a broken row is left out and breaks nothing',()=>{
   const bad={[today]:[e('good',600),{text:'no time',kcal:1,p:1,c:1,f:1},{at:600,text:'',kcal:1,p:1,c:1,f:1},{at:610,text:'not a number',kcal:NaN,p:1,c:1,f:1},{at:620,text:'negative',kcal:-5,p:1,c:1,f:1},null,'words'],'2027-01-09':'not a list','bad-date':[e('x',1)]};
   expect(ownMeals(bad,today).map(m=>m.n)).toEqual(['good']);
-  expect(ownRecent(bad,today)).toEqual(['good']);
+  expect(ownRecent(bad,today).map(x=>x.n)).toEqual(['good']);
  });
  it('every row has whole numbers to log and its own name; no more than the most asked for',()=>{
   for(const m of meals){expect([m.kcal,m.p,m.c,m.f].every(Number.isFinite),m.n).toBe(true);expect(typeof m.id).toBe('string');}

@@ -1,7 +1,7 @@
 name: Personal and development beta isolation (unsigned)
 on:
   push:
-    branches: [fighter-native-beta-identity, fighter-native-sensor-recovery, fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes, fighter-native-sensor-velocity-integration, fighter-native-morning-scan-ux, fighter-native-hrv-validation, fighter-joint-usability-sensors, fighter-native-hrv-validation-scan, fighter-native-strap-checkpoint-proof, fighter-native-hr-ack-recovery, fighter-native-hr-recovery-ui, fighter-native-cross-source-hr-recovery, fighter-native-live-hr-owner-proof, fighter-native-restored-morning-integrity, fighter-native-workout-hr-history-integrity, fighter-native-sensor-history-profile-boundary, fighter-native-fixed-workload-display-integrity, fighter-native-exclusive-hr-start-proof, fighter-native-watch-stop-tail-receipts, fighter-native-watch-partial-transfer-proof, fighter-native-fixed-start-provenance-proof, fighter-native-fixed-capture-origin-proof, fighter-native-startup-feedback-proof, fighter-native-adaptive-clock-proof, fighter-native-adaptive-live-block-proof, fighter-iphone-beta-joint-jan1-verified, fighter-iphone-beta-jan1-target9-joint]
+    branches: [fighter-native-beta-identity, fighter-native-sensor-recovery, fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-sensor-fixes, fighter-native-sensor-velocity-integration, fighter-native-morning-scan-ux, fighter-native-hrv-validation, fighter-joint-usability-sensors, fighter-native-hrv-validation-scan, fighter-native-strap-checkpoint-proof, fighter-native-hr-ack-recovery, fighter-native-hr-recovery-ui, fighter-native-cross-source-hr-recovery, fighter-native-live-hr-owner-proof, fighter-native-restored-morning-integrity, fighter-native-workout-hr-history-integrity, fighter-native-sensor-history-profile-boundary, fighter-native-fixed-workload-display-integrity, fighter-native-exclusive-hr-start-proof, fighter-native-watch-stop-tail-receipts, fighter-native-watch-partial-transfer-proof, fighter-native-fixed-start-provenance-proof, fighter-native-fixed-capture-origin-proof, fighter-native-startup-feedback-proof, fighter-native-adaptive-clock-proof, fighter-native-adaptive-live-block-proof, fighter-iphone-beta-joint-jan1-verified, fighter-iphone-beta-jan1-target9-joint, fighter-iphone-beta-jan1-first-month-joint]
 permissions:
   contents: read
 jobs:
@@ -36,7 +36,7 @@ jobs:
           swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/bar-speed/main.swift -o "$RUNNER_TEMP/bar-speed-proof"
           "$RUNNER_TEMP/bar-speed-proof" native-proof/bar-speed/sets.json
   separate-native-apps:
-    runs-on: ${{ (github.ref_name == 'fighter-joint-usability-sensors' || github.ref_name == 'fighter-native-hrv-validation-scan' || github.ref_name == 'fighter-iphone-beta-jan1-target9-joint') && 'macos-26' || 'macos-15' }}
+    runs-on: ${{ (github.ref_name == 'fighter-joint-usability-sensors' || github.ref_name == 'fighter-native-hrv-validation-scan' || github.ref_name == 'fighter-iphone-beta-jan1-target9-joint' || github.ref_name == 'fighter-iphone-beta-jan1-first-month-joint') && 'macos-26' || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5

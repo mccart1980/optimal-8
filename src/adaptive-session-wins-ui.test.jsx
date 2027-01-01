@@ -2,6 +2,7 @@ import React from 'react';
 import {it,expect,afterEach,vi} from 'vitest';
 import {render,screen,cleanup,within} from '@testing-library/react';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
+import {rememberAdaptiveLoadStep} from './adaptive-load-steps.js';
 import {AdaptiveProgressPanel,AdaptiveAthleteToday} from './adaptive-athlete-ui.jsx';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession} from './adaptive-ledger.js';
 afterEach(cleanup);
@@ -10,17 +11,17 @@ afterEach(cleanup);
    a workout is closed. */
 const start='2026-12-28',equipment=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
 const base=appendAdaptivePlan(emptyAdaptiveLedger(),{id:'wins-ui',version:1,start,age:30,days:['mon','wed','fri'],minutes:60,priority:'strength',experience:'experienced',equipment,combat:{}},{today:start,confirmed:true});
-const train=(l,date,stop=null)=>{
+const train=(l,date,stop=null,{kg=()=>60,reps=b=>b.reps?b.reps[1]:null}={})=>{
  let out=beginAdaptiveSession(l,date,{today:date,readiness:'G',cleared:true});const id=adaptiveDay(out,date).session.id,rec=out.sessions[id];
  for(const b of rec.dose.blocks){
   if(stop&&b.id===stop.at)return stopAdaptiveSession(out,id,stop.why);
   if(b.intervals){for(let i=0;i<b.intervals.count;i++)out=logAdaptiveInterval(out,id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true});}
-  else if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,id,{exerciseId:b.id,index:i,kg:b.unloaded?null:60,reps:b.reps?b.reps[1]:null,rir:b.effort?.method==='rir'?b.effort.min+1:null,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}
+  else if(b.sets){for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,id,{exerciseId:b.id,index:i,kg:b.unloaded?null:kg(b,i),reps:reps(b,i),rir:b.effort?.method==='rir'?b.effort.min+1:null,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}
   else out=logAdaptiveBlock(out,id,{exerciseId:b.id,seconds:Math.round((b.minutes||1)*60),completed:true});
  }
  return completeAdaptiveSession(out,id);
 };
-const card=(l,extra={})=>render(<AdaptiveWorkoutPanel ledger={l} session={adaptiveDay(l,start).session} today={start} onChange={vi.fn(async()=>{})} onClose={()=>{}} {...extra}/>);
+const card=(l,extra={},date=start)=>render(<AdaptiveWorkoutPanel ledger={l} session={adaptiveDay(l,date).session} today={date} onChange={vi.fn(async()=>{})} onClose={()=>{}} {...extra}/>);
 const NAME='This workout in short';
 
 it('a finished workout says back the day count, what was logged and the first records',()=>{
@@ -30,6 +31,20 @@ it('a finished workout says back the day count, what was logged and the first re
  expect(box.getByText(/^\d+ sets logged\. Total lifted: [\d,]+ kg\.$/)).toBeTruthy();
  expect(box.getByText(/^First time logged: \d+ exercises\. The app now has your own numbers to work from\.$/)).toBeTruthy();
  expect(screen.getByText('Workout finished')).toBeTruthy();
+});
+it('the finished workout card never praises an unsafe lower-weight set; the safe control still shows its Up line',()=>{
+ const id='back-squat',sessions=base.plans[0].weeks.flatMap(w=>w.sessions),date=sessions.find(s=>s.date>start&&s.day==='mon'&&s.blocks.some(b=>b.id===id)).date;
+ let history=base;for(const s of sessions.filter(s=>s.date<date))history=train(history,s.date);
+ history=rememberAdaptiveLoadStep(history,id,2.5);
+ const good=train(history,date,null,{kg:b=>b.id===id?62.5:60});
+ card(good,{adult:true},date);
+ const region=()=>within(screen.getByRole('region',{name:NAME}));
+ expect(region().getByText(/^Up from last time:.*62\.5 kg/)).toBeTruthy();
+ cleanup();
+ const bad=train(history,date,null,{kg:(b,i)=>b.id===id&&i===0?62.5:60,reps:(b,i)=>b.reps?b.reps[1]+(b.id===id&&i===1?1:0):null});
+ card(bad,{adult:true},date);
+ expect(region().queryByText(/^Up from last time:/)).toBeNull();
+ expect(region().getByText(/^\d+ sets logged\./)).toBeTruthy();
 });
 it('without an adult on the card, no weights are shown',()=>{
  card(train(base,start));

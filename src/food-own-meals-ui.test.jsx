@@ -21,6 +21,21 @@ it('the quick buttons are what this athlete logged last, and nothing the app cho
  expect(screen.queryByRole('button',{name:'Half a bottle'})).toBeNull();
  expect(screen.queryByRole('button',{name:'Banana'})).toBeNull();
 });
+it('a quick chip repeats exactly its saved numerical entry, with a new ID/time, not a current catalogue calculation',()=>{
+ const prior={...e('porridge',430,123.4,7.1,16.2,3.3),items:[{n:'stored breakfast',a:'99 g',kcal:123.4,p:7.1,c:16.2,f:3.3}]};
+ const history={'2027-01-09':[prior]},before=JSON.stringify(history),target={kcal:2800,p:160,c:350,f:80},targetBefore=JSON.stringify(target);
+ const old=e('a sandwich',420,400,20,50,10);
+ const set=page({...own(history),bud:{...bud,t:target},entries:[old],mine:[],cook:{changed:true},now:13*60});
+ fireEvent.click(screen.getByRole('button',{name:'porridge'}));
+ expect(screen.queryByTestId('food-text')).toBeNull();
+ expect(set).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:/^ADD · 123 KCAL$/}));
+ expect(set).toHaveBeenCalledTimes(1);
+ const [saved,extra]=set.mock.calls[0];
+ expect(saved[0]).toEqual(old);expect(saved[1]).toMatchObject({text:prior.text,at:13*60,kcal:prior.kcal,p:prior.p,c:prior.c,f:prior.f,items:prior.items});
+ expect(saved[1].id).not.toBe(prior.id);expect(extra).toBeNull();
+ expect(JSON.stringify(history)).toBe(before);expect(JSON.stringify(target)).toBe(targetBefore);
+});
 it('Eaten before lists this athlete’s own meals, and one tap then ADD logs the same numbers again',()=>{
  const set=page(own());
  expect(screen.queryByText('Your meals, one tap each')).toBeNull();
@@ -42,10 +57,12 @@ it('with nothing logged yet it says so, and offers nothing',()=>{
  expect(screen.queryByRole('button',{name:'UFIT bottle'})).toBeNull();
 });
 it('the fixed programme’s page is as it was',()=>{
- page({meals:[{id:'porridge',slot:'breakfast',n:'Porridge',kcal:500,p:30,c:70,f:10}],recent:['tuna bagel']});
+ const set=page({meals:[{id:'porridge',slot:'breakfast',n:'Porridge',kcal:500,p:30,c:70,f:10}],recent:['tuna bagel']});
  expect(screen.getByText('Your meals, one tap each')).toBeTruthy();
  expect(screen.queryByText('Eaten before, one tap each')).toBeNull();
  for(const name of ['UFIT bottle','Half a bottle','Banana','tuna bagel'])expect(screen.getByRole('button',{name})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'tuna bagel'}));
+ expect(screen.getByTestId('food-text').value).toBe('tuna bagel');expect(set).not.toHaveBeenCalled();
 });
 it('a named drink is suggested on the fixed programme only, never on the flexible one',()=>{
  const t={kcal:2800,p:160,c:350,f:80},eatenToday=[e('porridge',12*60,340,11,54,8)];

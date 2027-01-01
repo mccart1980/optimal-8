@@ -18,11 +18,15 @@ const ok=x=>!!x&&typeof x==='object'&&key(x.text)!==''&&Number.isFinite(x.at)&&[
 const datesIn=(days,today,span)=>isoDate(today)&&days&&typeof days==='object'?Object.keys(days).filter(d=>isoDate(d)&&d<=today&&d>back(today,span)&&Array.isArray(days[d])).sort():[];
 
 // The last things logged, newest first, each once: the quick buttons under the box.
+// A chip carries the saved numerical snapshot, not a text recipe for today's catalogue.
+const savedMacros=x=>[x?.kcal,x?.p,x?.c,x?.f].every(v=>Number.isFinite(v)&&v>=0);
+const savedItem=x=>!!x&&typeof x.n==='string'&&typeof x.a==='string'&&savedMacros(x);
 export function ownRecent(days,today,n=CHIPS){
- const seen=new Set(),out=[];
+ const seen=new Set(),out=[];if(!Number.isInteger(n)||n<=0)return out;
  for(const d of datesIn(days,today,RECENT_SPAN).reverse())for(const x of days[d].filter(ok).sort((a,b)=>b.at-a.at)){
   const k=key(x.text);if(seen.has(k))continue;
-  seen.add(k);out.push(String(x.text).trim());if(out.length>=n)return out;
+  const snapshotItems=Array.isArray(x.items)&&x.items.length&&x.items.every(savedItem)?x.items.map(i=>({n:i.n,a:i.a,kcal:i.kcal,p:i.p,c:i.c,f:i.f})):null;
+  seen.add(k);out.push({id:'own:recent:'+k,slot:null,n:String(x.text).trim(),kcal:x.kcal,p:x.p,c:x.c,f:x.f,...(snapshotItems?{snapshotItems}:{})});if(out.length>=n)return out;
  }
  return out;
 }
