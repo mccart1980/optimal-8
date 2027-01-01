@@ -17,4 +17,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx vitest run src/adaptive-live-block-owner.test.jsx src/adaptive-workout-clock-native.test.jsx src/native-startup-feedback.test.jsx src/theme.test.js
+      - run: npx vitest run src/adaptive-live-block-owner.test.jsx src/adaptive-workout-clock-native.test.jsx src/native-startup-feedback.test.jsx src/theme.test.js src/adaptive-progression-ui.test.jsx

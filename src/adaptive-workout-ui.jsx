@@ -67,7 +67,10 @@ const setsLine=sets=>{const w=[...new Set(sets.map(s=>s.weight??null))],n=sets.m
 function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onClear}){
  const key=loadStepKey(block.id),saved=key?ledger.loadSteps?.[key]:undefined;
  const [step,setStep]=useState(saved??''),[fixedLoad,setFixedLoad]=useState(false);
- useEffect(()=>{setStep(saved??'');},[saved,key]);
+ const priorStep=React.useRef({saved,key});
+ // The initial state already reflects the saved value. A late first effect
+ // must not reset a weight increment the athlete has just typed.
+ useEffect(()=>{const previous=priorStep.current;priorStep.current={saved,key};if(previous.key!==key||!Object.is(previous.saved,saved))setStep(saved??'');},[saved,key]);
  const previous=adaptivePreviousContext(ledger,block.id,date);
  const {suggestion,benchmarkDate,context}=adaptiveProgressionAdvice(ledger,block.id,date,block,{readiness,increment:step===''?null:Number(step),fixedLoad});
  const contextText={
