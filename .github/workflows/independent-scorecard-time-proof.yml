@@ -45,7 +45,7 @@ jobs:
            assert.equal(count,r.normalWeeks*r.layout.split('+').length,r.layout);
            visits+=count;
           }
-          const rows=after.rows.filter(r=>r.group==='fighters'&&r.minutesUsedPct<60);
+          const rows=after.rows.filter(r=>r.group==='fighters'&&r.minutesUsedPct!=null&&r.minutesUsedPct<60);
           const hard='clear-day lifting, hard visit',protectedKey='protected, next to hard combat';
           const result={programmes:after.built,visits,originalStatsIdentical:true,under60:rows.length,all90:rows.every(r=>r.minutes===90),protectedMedianUnder60:rows.filter(r=>r.timeKindMedianPct[protectedKey]<60).length,hasHardClear:rows.filter(r=>r.timeKinds[hard]).length,hardClearMedianUnder60:rows.filter(r=>r.timeKindMedianPct[hard]<60).length,fighter90:{hardClear:after.fighters.byVisitLength['90'].timeByKindOfVisit[hard],protected:after.fighters.byVisitLength['90'].timeByKindOfVisit[protectedKey]}};
           assert.deepEqual([result.under60,result.all90,result.protectedMedianUnder60,result.hasHardClear,result.hardClearMedianUnder60],[251,true,240,39,2]);
