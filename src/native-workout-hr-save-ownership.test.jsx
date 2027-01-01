@@ -1,0 +1,58 @@
+import {describe,it,expect,vi,beforeEach} from 'vitest';
+import {createNativeStorage} from './native-storage.js';
+import {SENSOR_SOURCE_PREFERENCE_KEY,setWorkoutAutoPreference} from './native-sensor-source-preference.js';
+import {readSensorDiary,saveWorkoutReading} from './performance-lab/sensor-diary.js';
+import {saveAutomaticWorkoutHR,clearAutoWorkoutMemory,ensureAutoWorkoutHR} from './native-workout-heart-rate.js';
+const storage=(source='chest-strap',auto=true)=>{const disk={[SENSOR_SOURCE_PREFERENCE_KEY]:JSON.stringify({workout:source,morning:'none',autoWorkout:auto})};return createNativeStorage({async write({values}){Object.assign(disk,values)}},disk);};
+const strapRecord={active:false,sourceKind:'chest-strap',sessionId:'record-s',workoutId:'session',profileGeneration:null,startedAt:100000,elapsedMs:20000,reason:'ended-by-athlete',invalidCount:0,interruptions:1,observedCount:4,trace:[{offsetMs:1000,bpm:100,segment:0},{offsetMs:2000,bpm:120,segment:0},{offsetMs:12000,bpm:200,segment:1},{offsetMs:13000,bpm:180,segment:1}]};
+const watchRecord={...strapRecord,sourceKind:'apple-watch',sessionId:'record-w',mode:'heart-rate',timingBasis:'watch-measured',sealed:true,transferComplete:true};
+const strap=(record=strapRecord)=>({status:vi.fn(async()=>({phase:'connected',workoutProof:record})),workoutResult:vi.fn(async()=>record),acknowledgeWorkout:vi.fn(async()=>{}),close:vi.fn(async()=>{}),startWorkoutCapture:vi.fn()});
+const watch=(record=watchRecord)=>({status:vi.fn(async()=>({reachable:true,capture:record})),sealSession:vi.fn(async()=>({capture:record})),discardSession:vi.fn(async()=>({capture:null})),beginSession:vi.fn()});
+const noStrap=()=>({status:vi.fn(async()=>({phase:'idle',workoutProof:null}))});
+const noWatch=()=>({status:vi.fn(async()=>({reachable:true,capture:null}))});
+beforeEach(clearAutoWorkoutMemory);
+describe('save actual stopped linked HR, independent of future preferences',()=>{
+ it('keeps exact H10 recording after switching future automatic capture off',async()=>{
+  const s=storage(),sb=strap(),wb=noWatch();
+  await setWorkoutAutoPreference(s,false);
+  await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:wb,startMs:99000,endMs:125000});
+  expect((await readSensorDiary(s)).records).toMatchObject([{workoutId:'session',sourceKind:'chest-strap',workoutStartMs:99000,workoutEndMs:125000}]);
+  expect(sb.acknowledgeWorkout).toHaveBeenCalledWith({sessionId:'record-s'});
+  await ensureAutoWorkoutHR('next',{storage:s,strapBridge:sb,watchBridge:wb});
+  expect(sb.startWorkoutCapture).not.toHaveBeenCalled();
+ });
+ it('keeps exact Watch HR after future automatic capture off, with same transfer proof',async()=>{
+  const s=storage('apple-watch'),wb=watch();
+  await setWorkoutAutoPreference(s,false);
+  await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:noStrap(),watchBridge:wb,pause:async()=>{}});
+  expect((await readSensorDiary(s)).records).toMatchObject([{workoutId:'session',sourceKind:'apple-watch'}]);
+  expect(wb.sealSession).toHaveBeenCalledWith({sessionId:'record-w',requireTransferComplete:true});
+  expect(wb.discardSession).toHaveBeenCalledWith({sessionId:'record-w'});
+ });
+ it('keeps an already-linked stopped source even if future preference now names none or another source',async()=>{
+  for(const pref of ['none','apple-watch']){
+   clearAutoWorkoutMemory();const s=storage(pref,true),sb=strap(),wb=noWatch();
+   await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:wb});
+   expect((await readSensorDiary(s)).records).toMatchObject([{sourceKind:'chest-strap',workoutId:'session'}]);
+   expect(sb.acknowledgeWorkout).toHaveBeenCalledOnce();
+  }
+ });
+ it('does not save or clear another workout or standalone capture',async()=>{
+  const s=storage('none',false),sb=strap({...strapRecord,workoutId:'other'}),wb=watch({...watchRecord,workoutId:null});
+  await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:wb,pause:async()=>{}});
+  expect((await readSensorDiary(s)).records).toEqual([]);
+  expect(sb.acknowledgeWorkout).not.toHaveBeenCalled();expect(wb.discardSession).not.toHaveBeenCalled();
+ });
+ it('never chooses one of two conflicting linked HR sources without a clear owner',async()=>{
+  const s=storage('chest-strap'),sb=strap(),wb=watch();
+  await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:wb,pause:async()=>{}})).rejects.toThrow(/source|capture/i);
+  expect((await readSensorDiary(s)).records).toEqual([]);
+  expect(sb.acknowledgeWorkout).not.toHaveBeenCalled();expect(wb.sealSession).not.toHaveBeenCalled();
+ });
+ it('never saves a second conflicting source for a workout that already has a record',async()=>{
+  const s=storage('apple-watch'),wb=watch();await saveWorkoutReading(strapRecord,s);
+  await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:noStrap(),watchBridge:wb,pause:async()=>{}})).rejects.toThrow(/source|capture/i);
+  expect((await readSensorDiary(s)).records).toHaveLength(1);
+  expect(wb.sealSession).not.toHaveBeenCalled();expect(wb.discardSession).not.toHaveBeenCalled();
+ });
+});
