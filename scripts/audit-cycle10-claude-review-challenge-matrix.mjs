@@ -256,6 +256,9 @@ for(const [name,extra] of athletes){
     const test='D-A9 as D-A1, but the amber day\u2019s record '+label+OWN,expected='no weight and no guide';
     if(whyNot||!ax){put(test,expected,'NOT APPLICABLE',whyNot||'the eased amber version of that session does not hold the lift',{target:tA});continue;}
     try{const ans=askAt(swapA(what)(upTo({[x2.date]:amber})),r1.date);const ok=!ans.built.suggestion&&!ans.built.guide;put(test,expected,ok?'PASS':'FAIL',ok?'nothing is given':'something was given',{target:tA,answer:shown(ans)});}catch(e){put(test,expected,'NOT APPLICABLE','the app refused to record this history: '+String(e.message).slice(0,120),{target:tA});}}}
+  {const x3=before[before.length-3],three=x3&&daysBetween(x3.date,r1.date)<=14?null:'the lift has fewer than three sessions in the 14 days before the recovery session';
+   runA('D-A10 the session of the lift BEFORE the amber day was missed, then the amber day done in full, then the recovery week (review of 865e6a8)'+OWN,'no weight: the amber cap does not also bridge a missed session of the same lift',ax&&(three||{[x1.date]:{skip:true},[x2.date]:amber}),noWeight);
+   runA('D-A11 for comparison, unchanged from before the decision: the lift\u2019s last session missed and NO amber day'+OWN,'a ceiling at or under '+tenth+' kg (a missed session is rest)',ax&&{[x2.date]:{skip:true}},ceilingAt(tenth,'a tenth under the clean weight'));}
   runA('D-A7 as D-A1, and TODAY is amber'+OWN,'no number and no guide today',ax&&{[x2.date]:amber},x=>x.built.suggestion||x.built.guide||x.number?[false,'something was given']:[true,'nothing is given'],{readiness:'Y'});
  }
 }

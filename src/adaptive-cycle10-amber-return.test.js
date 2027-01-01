@@ -491,6 +491,22 @@ describe('round 6: the recovery-week ceiling needs a history that supports it',(
   expect(askR({...l,sessions:{...l.sessions,[recd.id]:{...recd,plan:{...recd.plan,version:recd.plan.version+1}}}},r1.date).guide).toBeUndefined();
   expect(askR({...l,sessions:{...l.sessions,[recd.id]:{...recd,dose:{...recd.dose,blocks:recd.dose.blocks.slice(0,-1)}}}},r1.date).guide).toBeUndefined();
  });
+ it('decision A does not also bridge a missed session of the same lift: an amber day AND a missed session of the lift give no ceiling; a missed session alone still does (review of 865e6a8)',()=>{
+  const x3=before[before.length-3];expect(x3).toBeTruthy();expect((Date.parse(r1.date)-Date.parse(x3.date))/864e5).toBeLessThanOrEqual(14);
+  const from=(over)=>{let l=base;for(const s of all.filter(s=>s.date>=x3.date&&s.date<r1.date)){const o=over[s.date]??{};if(o.skip)continue;l=train(l,s.date,o);}return l;};
+  const today=adaptiveDay(upTo(r1.date),r1.date).session.blocks.find(x=>x.id===ID),noNumber={kind:'calibrate',reps:[...today.reps],reserve:[today.effort.min,today.effort.max]};
+  // clean at 60, the next session of the lift missed, then a fully completed amber day, then the recovery week: no ceiling
+  expect(askR(from({[x1.date]:{skip:true},[x2.date]:{readiness:'Y'}}),r1.date).guide).toEqual(noNumber);
+  // the other way round (amber day, then the lift's session missed): no ceiling either
+  expect(askR(from({[x1.date]:{readiness:'Y'},[x2.date]:{skip:true}}),r1.date).guide).toEqual(noNumber);
+  // unchanged from before decision A: missed sessions of the lift with NO amber day are rest, and the ceiling stands
+  expect(askR(from({[x2.date]:{skip:true}}),r1.date).guide).toMatchObject({kind:'recovery-load',kg:54,benchmarkDate:x1.date,benchmarkKg:60});
+  expect(askR(from({[x1.date]:{skip:true},[x2.date]:{skip:true}}),r1.date).guide).toMatchObject({kind:'recovery-load',kg:54,benchmarkDate:x3.date,benchmarkKg:60});
+  expect(askR(from({[x2.date]:{skip:true}}),r1.date).guide.acrossAmberDays).toBeUndefined();
+  // and the amber day alone, with a session ELSEWHERE missed, keeps its capped ceiling (the recovery ceiling never read other sessions' misses)
+  const elsewhere=all.find(s=>s.date>x2.date&&s.date<r1.date&&!s.blocks.some(x=>x.id===ID))||all.find(s=>s.date>x1.date&&s.date<x2.date&&!s.blocks.some(x=>x.id===ID));
+  if(elsewhere)expect(askR(from({[x2.date]:{readiness:'Y'},[elsewhere.date]:{skip:true}}),r1.date).guide).toMatchObject({kind:'recovery-load',kg:54,acrossAmberDays:1});
+ });
  it('still no ceiling across a session of the lift that was cut short since the last clean session',()=>{
   const lastBlock=x2.blocks[x2.blocks.length-1].id;
   // no number, and not silence either: the no-number guide (start light, small steps, stop at the reserve prescribed)

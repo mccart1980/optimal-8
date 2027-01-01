@@ -330,6 +330,11 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
     runA('control (decision A): recovery week, the last session of the lift was an amber day at the clean weight',{group:'controls',ceiling:'capped',noAmber:true,noBroader:true,wants:['guide: recovery-load']},{[x2.date]:amber},KG);
     runA('recovery week (decision A): the amber day was lighter than a tenth under; the ceiling may not be above it',{group:'recovery week',ceiling:'capped',noAmber:true,noBroader:true,wants:['guide: recovery-load']},{[x2.date]:{...amber,kg:x=>x.id===id?LIGHT:KG}},LIGHT);
     runA('recovery week (decision A): the amber day was heavier than the clean session; still a tenth under the clean weight',{group:'recovery week',ceiling:'capped',noAmber:true,noBroader:true,wants:['guide: recovery-load']},{[x2.date]:{...amber,kg:x=>x.id===id?KG+10:KG}},KG+10);
+    // (review of 865e6a8) an amber day AND a missed normal-week session of the same lift: no ceiling. A miss alone: rest.
+    {const three=before.length>=3&&daysBetween(before[before.length-3].date,r1.date)<=14;
+     runA('recovery week: the lift\u2019s session missed, then the amber day done in full',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},three?{[x1.date]:{skip:true},[x2.date]:amber}:null,KG);
+     runA('recovery week: the amber day done in full, then the lift\u2019s session missed',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},three?{[x1.date]:amber,[x2.date]:{skip:true}}:null,KG);
+     runA('control: recovery week, two sessions of the lift missed and no amber day (rest, as before)',{group:'controls',ceiling:'ok',noAmber:true,noBroader:true,wants:['guide: recovery-load']},three?{[x1.date]:{skip:true},[x2.date]:{skip:true}}:null,KG);}
     runA('recovery week: the amber day with the lift at two weights',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},ax.sets>1?{[x2.date]:{...amber,set:(x,i,row)=>x.id===id&&i===0?{...row,kg:LIGHT}:row}}:null,LIGHT);
     {const z=ax&&Object.values(upTo(r1.date,{[x2.date]:amber}).sessions).find(r=>r.date===x2.date)?.dose.blocks.find(x=>x.id!==id&&aLift(x));
      // (review of the decision) the amber session must be done in FULL: another lift short in it, and there is no ceiling

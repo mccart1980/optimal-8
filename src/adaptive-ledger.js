@@ -311,7 +311,8 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
 //                  what was lifted on the amber day, if that is lower (owner's decision A, 1 January 2027): only an
 //                  amber day that is the scheduled session of this plan, with the whole eased session done in full.
 //                  Not across a session of the lift that was cut short, an eased day that dropped the lift, or an
-//                  amber session that was not done in full. A limit, not a target.
+//                  amber session that was not done in full; and not where a normal-week session of the lift was
+//                  missed as well as the amber day. A limit, not a target.
 //   calibrate      the first time a loaded lift is done. No weight at all: today's reps and reserve, and a way to find it.
 // Never on an amber, red or held day. Never across pain, illness, a red or held day, or a return after a break. Never
 // after an unfinished or failed set of this lift. Never from another lift, variation, plan or phase. Never from a
@@ -452,6 +453,12 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
    // It is an upper limit and not a target: the recovery week's own reps and reserve stand, and the screen says so.
    if(planChanged)return null;   // a record in between that cannot be trusted: nothing is built across it
    if(eased!==amberCapDays)return calibrate;
+   // (review of 865e6a8) The amber cap does not also bridge a missed session of this same lift. The owner allowed a
+   // missed session ELSEWHERE, and only for the same-weight repeat (decision B). So with an amber day AND a missed
+   // normal-week session of the lift since the clean session, it is as it was before decision A: no ceiling, and the
+   // no-number guide stands in. (A missed session of the lift with NO amber day is rest, as it always was: the
+   // ceiling stands. A missed recovery-week session is rest too and is not counted.)
+   if(amberCapDays&&missedNormal)return calibrate;
    if(done<target.reps[0]){recentLow=Math.min(recentLow,was);continue;}   // its reps do not reach the recovery range: a heavy low-rep weight is never stretched to more reps. Look further back.
    // at least a tenth under the benchmark, never above a more recent clean exposure of the lift that was lower, and
    // never above the weight of an amber day on the lift since

@@ -434,20 +434,23 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
    // eased day that dropped the lift, an amber day with sets missing or at two weights, any other eased day. Walking
    // back: with no such work met yet, a clean session that reaches today's range means a ceiling was due (whether or
    // not a qualifying amber day lies nearer); one that does not reach it is passed over, as the app passes over it.
-   let badEased=false,amberOk=0,cleanFound=false,easedKinds=new Set(),ceilingWasDue=false;
+   let badEased=false,amberOk=0,cleanFound=false,easedKinds=new Set(),ceilingWasDue=false,missedOfTheLift=0,amberWithAMiss=false;
    for(let d=addDays(date,-1);daysBetween(d,date)<=14&&!cleanFound&&!ceilingWasDue;d=addDays(d,-1)){
     const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id),b2=r?.dose.blocks.find(x=>x.id===id);
+    // (review of 865e6a8) a scheduled normal-week session of the lift left unlogged: with an amber day it withholds the ceiling
+    if(!r&&due&&due.session.phase!=='recovery'){missedOfTheLift++;continue;}
     if(!r||!due&&!b2)continue;
     if(!b2){badEased=true;easedKinds.add('the eased session dropped the lift');continue;}
     const m=rowsOf(r,id);
-    if(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'){if(r.dose.phase!=='recovery'&&m.length){if(badEased)cleanFound=true;else if(Math.min(...m.map(x=>x.reps))>=planned.reps[0])ceilingWasDue=true;}}
+    if(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'){if(r.dose.phase!=='recovery'&&m.length){if(badEased)cleanFound=true;else if(amberOk&&missedOfTheLift){amberWithAMiss=true;cleanFound=true;}else if(Math.min(...m.map(x=>x.reps))>=planned.reps[0])ceilingWasDue=true;}}
     else{const q=anySessionOn(ledger,d),oneWeight=m.length===b2.sets&&m.every(x=>x.completed&&x.weight>0&&x.weight===m[0].weight),amberDay=r.status==='completed'&&r.readiness==='Y'&&r.dose.actualDose==='reduced';
      // a valid amber record (review of the decision): the scheduled session of today's plan and version, the WHOLE eased session done in full
      const valid=amberDay&&!!due&&!!q&&q.id===r.id&&r.plan?.id===day.plan?.id&&r.plan?.version===day.plan?.version&&wholeSessionMet(r);
      if(valid&&oneWeight)amberOk++;else{badEased=true;easedKinds.add(r.status==='stopped'?'a session cut short for time or tiredness':!amberDay?'another eased day':!oneWeight?'an amber day with the lift\u2019s sets not all done at one weight':'an amber day not done in full, or not the scheduled session');}}
    }
-   if(day.session.phase==='recovery'&&badEased&&cleanFound){T.guides.recoveryNoNumberGuideInPlaceOfACeiling++;
+   if(day.session.phase==='recovery'&&(badEased||amberWithAMiss)&&cleanFound){T.guides.recoveryNoNumberGuideInPlaceOfACeiling++;
     // what the eased work was that still withholds the ceiling (amber days that qualify are not in this count)
+    if(amberWithAMiss&&!badEased)easedKinds.add('an amber day and a missed session of the same lift');
     const k=[...easedKinds].sort().join(' + ');T.guides.recoveryNoNumberGuideByWhatTheEasedWorkWas[k]=(T.guides.recoveryNoNumberGuideByWhatTheEasedWorkWas[k]||0)+1;}
    else if(day.session.phase==='recovery'&&ceilingWasDue&&amberOk)fail('no-number guide given in a recovery week though a capped ceiling was due across an amber day (owner\u2019s decision A)',{amberOk});
    else fail('calibrate given though the lift has a logged weight and the app does not call it a first record');
@@ -549,6 +552,8 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
   // (owner's decision A) across amber days on the lift the ceiling is allowed, and must not be above what was lifted on
   // any of them. Across any other eased work on the lift (cut short, dropped, sets missing or at two weights): never.
   if(eased!==amberCap)fail('recovery ceiling across eased or cut-short work on the lift',{eased,amberCap});
+  // (review of 865e6a8) nor across an amber day AND a missed normal-week session of the same lift
+  if(amberCap&&missedNormal)fail('recovery ceiling across an amber day and a missed session of the same lift',{amberCap,missedNormal});
   if(amberCap){T.guides.recoveryCeilingsAcrossAnAmberDay.given++;
    if(g.kg>amberLow)fail('recovery ceiling above the weight lifted on an amber day since',{ceiling:g.kg,amber:amberLow});
    const tenthUnder=Math.floor(rows[0].weight*0.9*2+1e-9)/2;T.guides.recoveryCeilingsAcrossAnAmberDay[amberLow<tenthUnder?'cappedAtTheAmberDayWeight':'atTheTenthUnder_theAmberDayWasNotLower']++;
