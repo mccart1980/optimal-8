@@ -38,6 +38,8 @@ describe('plan-bound distinct-card observed recovery proof only',()=>{
   for(const p of [{cessationConfirmed:false},{acknowledgedWorkTimerId:'other'},{blockId:work.blockId},{blockId:'other'},{timerId:work.timerId},{planSignature:'changed'},{clockVerified:false},{completed:false},{interrupted:true},{startMs:work.endMs+3000,endMs:work.endMs+63000},{endMs:recovery.endMs+1000},{workoutId:'other'},{sessionId:'other'},{sourceKind:'apple-watch'},{profileGeneration:'other'}])expect(confirmedRecoveryPair(work,{...recovery,...p},plan)).toBeNull();
   for(const p of [{completed:false},{clockVerified:false},{finalStepWork:false},{startMs:work.startMs+5000},{planSignature:'changed'}])expect(confirmedRecoveryPair({...work,...p},recovery,plan)).toBeNull();
   expect(confirmedRecoveryPair(work,recovery,{...plan,signature:'other'})).toBeNull();
+  for(const p of [{workDurationMs:undefined},{workDurationMs:NaN},{workDurationMs:0},{signature:undefined}])expect(confirmedRecoveryPair(work,recovery,{...plan,...p})).toBeNull();
+  const wk={...work,planSignature:undefined},rk={...recovery,planSignature:undefined};expect(confirmedRecoveryPair(wk,rk,{...plan,signature:undefined,workDurationMs:undefined})).toBeNull();
  });
  it('Watch received-only or unknown transfer is never reported as a completed recovery measurement',()=>{
   const {record,pair,plan}=make('apple-watch');
@@ -48,6 +50,6 @@ describe('plan-bound distinct-card observed recovery proof only',()=>{
  });
  it('rejects trace gaps, profile/source mismatch, phone relaunch and malformed endpoint data',()=>{
   const {record,pair,plan}=make(),m=plan.workDurationMs;
-  for(const r of [{...record,trace:record.trace.filter(x=>x.offsetMs<m+15000||x.offsetMs>m+25000)},{...record,trace:record.trace.map(x=>x.offsetMs>=m+25000?{...x,segment:1}:x)},{...record,reason:'phone-relaunched'},{...record,profileGeneration:'other'},{...record,sessionId:'other'},{...record,trace:record.trace.filter(x=>x.offsetMs<m+50000)}])expect(observedRecoveryDrop(r,pair,plan)).toBeNull();
+  for(const r of [{...record,trace:record.trace.filter(x=>x.offsetMs<m+15000||x.offsetMs>m+25000)},{...record,trace:record.trace.map(x=>x.offsetMs>=m+25000?{...x,segment:1}:x)},{...record,reason:'phone-relaunched'},{...record,profileGeneration:'other'},{...record,sessionId:'other'},{...record,trace:record.trace.filter(x=>x.offsetMs<m+50000)},{...record,trace:record.trace.map((x,i)=>i===2?{...x,bpm:5}:x)}])expect(observedRecoveryDrop(r,pair,plan)).toBeNull();
  });
 });

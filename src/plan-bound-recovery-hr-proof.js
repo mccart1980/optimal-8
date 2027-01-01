@@ -23,16 +23,16 @@ export function recoveryPlanBinding({workoutId,cards,settleKey,stepsFor}){
  if(!text(w?.key)||w.key===s.key||cards.filter(c=>c?.key===w.key).length!==1||
   w.stopped||w.was||s.stopped||s.was||w.kind!=='eng'||!w.b?.eng||s.kind!=='eng'||!s.b?.settle||
   !s.outs?.some(o=>o.recov===1)||!intervalKinds.has(w.timer?.kind)||s.timer?.kind!=='settle')return null;
- const ws=stepsFor(w.timer.kind,w.timer.opt),ss=stepsFor(s.timer.kind,s.timer.opt);
+ let ws,ss;try{ws=stepsFor(w.timer.kind,w.timer.opt);ss=stepsFor(s.timer.kind,s.timer.opt);}catch{return null;}
  const stepOK=x=>x&&Number.isSafeInteger(x.s)&&x.s>0&&['w','r'].includes(x.t);
- if(!Array.isArray(ws)||!ws.length||!ws.every(stepOK)||ws.at(-1).t!=='w'||ws.at(-1).inR||
- !Array.isArray(ss)||ss.length!==1||!stepOK(ss[0])||ss[0].s!==60)return null;
- const workDurationMs=ws.reduce((a,x)=>a+x.s*1000,0);
+ if(!Array.isArray(ws)||!ws.length||ws.length>1000||!ws.every(stepOK)||ws.at(-1).t!=='w'||ws.at(-1).inR||
+ !Array.isArray(ss)||ss.length!==1||!stepOK(ss[0])||ss[0].s!==60||ss[0].t!=='w')return null;
+ const workDurationMs=ws.reduce((a,x)=>a+x.s*1000,0);if(!Number.isSafeInteger(workDurationMs)||workDurationMs<=0||workDurationMs>14_400_000)return null;
  const signature=JSON.stringify([workoutId,w.key,s.key,w.timer.kind,ws.map(x=>[x.t,x.s,x.l,!!x.inR]),ss.map(x=>[x.t,x.s,x.l])]);
  return Object.freeze({workoutId,workBlockId:w.key,settleBlockId:s.key,workDurationMs,signature});
 }
 export function confirmedRecoveryPair(work,recovery,plan){
- if(!plan||!validWindow(work)||!validWindow(recovery)||work.workoutId!==plan.workoutId||work.blockId!==plan.workBlockId||recovery.blockId!==plan.settleBlockId||work.blockId===recovery.blockId||work.planSignature!==plan.signature||recovery.planSignature!==plan.signature||Math.abs(work.endMs-work.startMs-plan.workDurationMs)>2000||recovery.cessationConfirmed!==true||recovery.acknowledgedWorkTimerId!==work.timerId||work.role!=='work-end'||work.finalStepWork!==true||recovery.role!=='recovery-60'||
+ if(!plan||!text(plan.workoutId)||!text(plan.workBlockId)||!text(plan.settleBlockId)||typeof plan.signature!=='string'||!plan.signature.length||plan.signature.length>100_000||!Number.isSafeInteger(plan.workDurationMs)||plan.workDurationMs<=0||plan.workDurationMs>14_400_000||!validWindow(work)||!validWindow(recovery)||work.workoutId!==plan.workoutId||work.blockId!==plan.workBlockId||recovery.blockId!==plan.settleBlockId||work.blockId===recovery.blockId||work.planSignature!==plan.signature||recovery.planSignature!==plan.signature||Math.abs(work.endMs-work.startMs-plan.workDurationMs)>2000||recovery.cessationConfirmed!==true||recovery.acknowledgedWorkTimerId!==work.timerId||work.role!=='work-end'||work.finalStepWork!==true||recovery.role!=='recovery-60'||
   work.timerId===recovery.timerId||work.workoutId!==recovery.workoutId||work.sessionId!==recovery.sessionId||
   work.sourceKind!==recovery.sourceKind||work.profileGeneration!==recovery.profileGeneration||
   recovery.startMs<work.endMs||recovery.startMs-work.endMs>nearStartMs||recovery.endMs-recovery.startMs!==60_000)return null;
@@ -54,7 +54,7 @@ export function observedRecoveryDrop(record,pair,plan){
  let previous=null,first=-1,second=-1,bestDistance=Infinity;
  for(let i=0;i<record.trace.length;i++){
   const r=record.trace[i];
-  if(!r||!number(r.offsetMs)||r.offsetMs<0||r.offsetMs>record.elapsedMs||!Number.isInteger(r.bpm)||r.bpm<1||r.bpm>250||
+  if(!r||!number(r.offsetMs)||r.offsetMs<0||r.offsetMs>record.elapsedMs||!Number.isInteger(r.bpm)||r.bpm<25||r.bpm>250||
    !Number.isInteger(r.segment)||r.segment<0||previous&&(r.offsetMs<=previous.offsetMs||r.segment<previous.segment))return null;
   const t=record.startedAt+r.offsetMs;
   // Cessation is the latest directly observed point at/before END.
