@@ -1,7 +1,7 @@
 // Actual workout record validation shared by the ledger and the backup parser.
 import {requireLearnt} from './adaptive-learning.js';
 import {shortPlan,shortAllLogged,SHORT_MINUTES} from './adaptive-short-session.js';
-import {kitSwapValid,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
+import {kitSwapValid,KIT_SWAPS_MOST} from './adaptive-kit-swap-rule.js';
 function record(ledger,id){
  const r=ledger.sessions[id];if(!r||r.status!=='started')throw Error('Start an incomplete session before logging.');return r;
 }

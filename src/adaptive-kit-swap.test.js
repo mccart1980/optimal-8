@@ -1,4 +1,5 @@
 import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgressionAdvice,adaptivePreviousContext,sessionMetInFull} from './adaptive-ledger.js';
 import {swapAdaptiveBlockToday,unswapAdaptiveBlockToday,markAdaptiveShort} from './adaptive-records.js';
 import {validateAdaptiveLedger} from './adaptive-backup-schema.js';
@@ -228,5 +229,15 @@ describe('Kit taken: what the unchanged weight rules then say',()=>{
  it('the stand-in’s own planned day is not given the stand-in day’s weight',()=>{
   const goblet=wed2.blocks.find(b=>b.id===to.id);
   if(goblet)expect(say(adaptiveProgressionAdvice(standIn,to.id,wed2.date,goblet,{readiness:'G',increment:2.5}))).toBe(say(adaptiveProgressionAdvice(plain,to.id,wed2.date,goblet,{readiness:'G',increment:2.5})));
+ });
+});
+
+describe('Kit taken: the record checker still loads where the coach service runs',()=>{
+ // The coach service runs the record checker under plain Node, which cannot load the plan builder's wrapper (it
+ // reads the exercise library as text). The rule a saved record is held to must not pull that in.
+ const imports=f=>[...readFileSync('src/'+f,'utf8').matchAll(/^(?:import|export)[^\n]*?from '\.\/([^']+)'/gm)].map(m=>m[1]);
+ it('the checker and the record operations read the rule file, never the file that asks the builder',()=>{
+  for(const f of ['adaptive-backup-schema.js','adaptive-records.js']){expect(imports(f)).toContain('adaptive-kit-swap-rule.js');expect(imports(f)).not.toContain('adaptive-kit-swap.js');}
+  expect(imports('adaptive-kit-swap-rule.js')).toEqual(['adaptive-catalog.js']);
  });
 });
