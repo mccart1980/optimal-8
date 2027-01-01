@@ -1,12 +1,15 @@
 import React,{useState} from 'react';
-import {it,expect,afterEach} from 'vitest';
+import {it,expect,afterEach,beforeEach} from 'vitest';
 import {render,screen,fireEvent,cleanup,within,waitFor} from '@testing-library/react';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession} from './adaptive-ledger.js';
 import {swapAdaptiveBlockToday,markAdaptiveShort} from './adaptive-records.js';
-import {kitSwapFor} from './adaptive-kit-swap.js';
+import {kitSwapFor,kitSwapCreation} from './adaptive-kit-swap.js';
 import {exerciseTitle} from './exercise-how.js';
-afterEach(cleanup);
+// Offering a stand-in is switched off in the app until the saved form is proven against older builds. These tests
+// switch it on to hold how the offer behaves, and one test below holds that it is off.
+beforeEach(()=>{kitSwapCreation.on=true;});
+afterEach(()=>{cleanup();kitSwapCreation.on=false;});
 /* KIT TAKEN, ON THE SCREEN (owner's brief, 1 January 2027, 20:06, item 2; Claude). Invented athlete.
    Asked on the exercise's own card; the stand-in is named before anything changes; it can be taken back; where the
    app has no safe stand-in it says so. The rules are tested in adaptive-kit-swap.test.js. */
@@ -89,4 +92,13 @@ it('the finished workout still shows which exercise stood in for which, with no 
  expect(screen.queryByTestId('kit-taken-ask')).toBeNull();
  expect(screen.queryByRole('button',{name:'BACK TO '+name(squat).toUpperCase()})).toBeNull();
  expect(screen.queryByTestId('stand-in-note')).toBeNull();
+});
+it('while offering a stand-in is switched off, no card asks; a stand-in day already in the records is still shown in full',async()=>{
+ kitSwapCreation.on=false;
+ await open(begin(base,start));
+ for(const x of cards())expect(within(unfold(x)).queryByTestId('kit-taken-ask')).toBeNull();
+ cleanup();
+ await open(swapAdaptiveBlockToday(begin(base,start),id,'back-squat',to));
+ expect(cards()).toEqual(mon1.blocks.map(b=>b.id==='back-squat'?to.id:b.id));
+ expect(within(unfold(to.id)).getByTestId('stand-in-note').textContent).toContain('Today only, in place of '+name(squat));
 });

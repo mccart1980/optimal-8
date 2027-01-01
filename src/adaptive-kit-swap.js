@@ -23,7 +23,7 @@
 import {createAdaptivePrescription} from './adaptive-prescription.js';
 import {choosableIds} from './adaptive-catalog.js';
 import {kitSwapValid} from './adaptive-kit-swap-rule.js';
-export {kitSwapValid,plannedLiftView,standInDayBefore,KIT_SWAP_KINDS,KIT_SWAPS_MOST,MAIN_LIFTS} from './adaptive-kit-swap-rule.js';
+export {kitSwapValid,plannedLiftView,standInDayBefore,KIT_SWAP_KINDS,KIT_SWAPS_MOST,MAIN_LIFTS,kitSwapCreation} from './adaptive-kit-swap-rule.js';
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const sessionOn=(plan,date)=>(plan?.weeks||[]).flatMap(w=>w.sessions||[]).find(s=>s.date===date)||null;
