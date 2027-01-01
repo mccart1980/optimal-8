@@ -1,5 +1,6 @@
 // Actual workout record validation shared by the ledger and the backup parser.
 import {requireLearnt} from './adaptive-learning.js';
+import {shortPlan,shortAllLogged,SHORT_MINUTES} from './adaptive-short-session.js';
 function record(ledger,id){
  const r=ledger.sessions[id];if(!r||r.status!=='started')throw Error('Start an incomplete session before logging.');return r;
 }
@@ -54,4 +55,22 @@ export function completeAdaptiveSession(ledger,id){
   else if(!r.blocks[b.id]?.completed||b.intervals&&!r.blocks[b.id]?.intervals)throw Error('Some prescribed timed blocks or intervals are not logged.');
  }
  return saveRecord(ledger,id,{...r,status:'completed'});
+}
+// THE SHORT SESSION (adaptive-short-session.js). Chosen before anything is logged; undone while the workout is open;
+// finished when every set of its exercises is logged. The dose on the record is never changed.
+export function markAdaptiveShort(ledger,id,minutes=SHORT_MINUTES){
+ const r=record(ledger,id);
+ if(r.short)throw Error('This is already a short session.');
+ if(Object.keys(r.sets||{}).length||Object.keys(r.blocks||{}).length||r.practice&&Object.keys(r.practice).length)throw Error('Choose the short session before logging anything.');
+ const p=shortPlan(r.dose,minutes);if(!p)throw Error('Today’s session is already short.');
+ return saveRecord(ledger,id,{...r,short:{minutes:p.target,keep:p.keep}});
+}
+export function clearAdaptiveShort(ledger,id){
+ const r=record(ledger,id);if(!r.short)throw Error('This is not a short session.');
+ const {short,...rest}=r;void short;return saveRecord(ledger,id,rest);
+}
+export function finishAdaptiveShort(ledger,id){
+ const r=record(ledger,id);if(!r.short)throw Error('This is not a short session.');
+ if(!shortAllLogged(r))throw Error('Some sets of the short session are not logged.');
+ return saveRecord(ledger,id,{...r,status:'stopped',stopReason:'time'});
 }

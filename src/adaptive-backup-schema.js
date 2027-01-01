@@ -8,6 +8,7 @@ import {ADAPTIVE_CATALOG,equipmentIds,exerciseAvailable,conditioningMode} from '
 import {WEEKDAYS,normalizeSchedule,lowSportFor} from './adaptive-schedule.js';
 import {learningValid,practiceValid,practiceCheckValid} from './adaptive-learning.js';
 import {supportsFixedDumbbellBridge} from './adaptive-prescription-core.js';
+import {shortMarkValid} from './adaptive-short-session.js';
 export const ADAPTIVE_ATHLETE_KEY='o8s-adaptive-ledger';
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const fail=()=>{throw Error('Invalid adaptive workout records; the saved copy has not been replaced.');};
@@ -105,6 +106,8 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
    }
   }
   if(r.status==='stopped'&&!['fatigue','pain','illness','time','other'].includes(r.stopReason))fail();
+  // A short session's mark must be the one the day's own dose gives; nothing else may sit there.
+  if(r.short!==undefined&&!shortMarkValid(r.short,dose))fail();
  }
  return ledger;
 }
