@@ -26,10 +26,15 @@ export function useMonitoredWorkoutHR(workoutId,eligible=true,live=true){
  return !!(eligible&&available()&&(rows?.length||current?.actual||(live&&(enabled||current==null))));
 }
 function useRows(workoutId){
- const [snapshot,setSnapshot]=useState(null);
- const rows=snapshot?.workoutId===workoutId?snapshot.rows:null;
- const setRows=rows=>setSnapshot({workoutId,rows});
- useEffect(()=>{if(!available()||!workoutId)return;let live=true;const storage=window.storage;const refresh=()=>readSensorDiary(storage).then(d=>{if(live)setRows(d.records.filter(r=>r.kind==='workout-heart-rate'&&r.workoutId===workoutId));}).catch(()=>{if(live)setRows([]);});refresh();const off=storage?.subscribe?.(keys=>{if(keys.includes(SENSOR_DIARY_KEY))refresh();});return()=>{live=false;off?.();};},[workoutId]);return rows;
+ const storage=globalThis.window?.storage,[snapshot,setSnapshot]=useState(null);
+ const rows=snapshot?.workoutId===workoutId&&snapshot.storage===storage?snapshot.rows:null;
+ useEffect(()=>{if(!available()||!workoutId)return;let live=true,revision=0;
+  const refresh=async()=>{const n=++revision;setSnapshot({storage,workoutId,rows:null});
+   try{const d=await readSensorDiary(storage);if(live&&n===revision)setSnapshot({storage,workoutId,rows:d.records.filter(r=>r.kind==='workout-heart-rate'&&r.workoutId===workoutId)});}
+   catch{if(live&&n===revision)setSnapshot({storage,workoutId,rows:[]});}
+  };
+  refresh();const off=storage?.subscribe?.(keys=>{if(keys.includes(SENSOR_DIARY_KEY))refresh();});return()=>{live=false;revision++;off?.();};
+ },[workoutId,storage]);return rows;
 }
 // How the numbers look is drawn by workout-hr-readout.jsx. What they are is decided here and in native-workout-heart-rate.js.
 function Readout({metrics,what}){return <HeartRateNumbers metrics={metrics} what={what}/>;}

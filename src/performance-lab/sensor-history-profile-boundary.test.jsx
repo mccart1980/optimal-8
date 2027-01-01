@@ -13,7 +13,7 @@ describe('private history presentation across a profile replacement',()=>{
   const storage=disk();render(<SensorDiaryHistory storage={storage}/>);
   await screen.findByRole('button',{name:'EXPORT PRIVATE READINGS'});
   await act(async()=>fireEvent.click(screen.getByRole('button',{name:'EXPORT PRIVATE READINGS'})));
-  expect(await screen.findByRole('textbox',{name:'Private sensor JSON'})).toHaveValue(expect.stringContaining('old-profile-invented'));
+  expect((await screen.findByRole('textbox',{name:'Private sensor JSON'})).value).toContain('old-profile-invented');
   await act(async()=>storage.transaction({[SENSOR_DIARY_KEY]:fresh}));
   await screen.findByText('No private sensor readings saved.');
   expect(screen.queryByRole('textbox',{name:'Private sensor JSON'})).toBeNull();
@@ -51,4 +51,11 @@ describe('private history presentation across a profile replacement',()=>{
   expect(screen.queryByRole('button',{name:'EXPORT PRIVATE READINGS'})).toBeNull();
   expect(screen.queryByText(/Observed peak 120 bpm/)).toBeNull();
  });
+});
+
+it('record deletion cannot cross a profile generation even if a restored diary reuses the same capture ID',async()=>{
+ const {deleteSensorReading}=await import('./sensor-diary.js');
+ const storage=disk(JSON.stringify({version:1,generation:'new-profile',records:[{...record,profileGeneration:'new-profile'}]}));
+ await expect(deleteSensorReading(record.sessionId,storage,'old-profile')).rejects.toThrow(/Profile changed/);
+ expect(JSON.parse((await storage.get(SENSOR_DIARY_KEY)).value).records).toHaveLength(1);
 });

@@ -26,19 +26,19 @@ describe('saved workout HR history uses exact session window, not capture outsid
  });
  it('does not mistake high capture-wide coverage for enough actual workout coverage',async()=>{
   render(<SensorDiaryHistory storage={storage([rec(1),rec(2,{window:'mostly-missing'})])}/>);
-  await waitFor(()=>expect(screen.queryByText('No private sensor readings saved.')).toBeNull());
+  await screen.findByRole('button',{name:'EXPORT PRIVATE READINGS'});
   expect(trends()).toEqual([]);
   expect(screen.getByText(/Partial \/ interrupted capture · 5% sampled/)).toBeTruthy();
  });
  it('does not mix recording-only legacy durations into full workout trend',async()=>{
   render(<SensorDiaryHistory storage={storage([rec(1),rec(2,{window:'unknown'})])}/>);
-  await waitFor(()=>expect(screen.queryByText('No private sensor readings saved.')).toBeNull());
+  await screen.findByRole('button',{name:'EXPORT PRIVATE READINGS'});
   expect(trends()).toEqual([]);
   expect(screen.getByText(/Recording only; workout length unavailable/i)).toBeTruthy();
  });
  it('does not choose one of two legacy HR owners for the same workout trend',async()=>{
   render(<SensorDiaryHistory storage={storage([rec(1,{workoutId:'same'}),rec(2,{source:'apple-watch',workoutId:'same'}),rec(3)])}/>);
-  await waitFor(()=>expect(screen.queryByText('No private sensor readings saved.')).toBeNull());
+  await screen.findByRole('button',{name:'EXPORT PRIVATE READINGS'});
   expect(trends()).toEqual([]);
  });
 });
