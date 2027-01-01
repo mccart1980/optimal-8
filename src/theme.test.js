@@ -218,7 +218,10 @@ describe("the icon: the minotaur, silver-grey on black, red eyes (brief 95)", ()
   });
   it("the loading flash and the welcome show the same minotaur, the icon itself (brief 96)", () => {
     const html = read("index.html"), w = read("src/welcome.jsx");
-    expect(html).toMatch(/<div class="o8-splash"><img src="%BASE_URL%icons\/icon-512\.png" width="132" height="132" alt="" \/><\/div>/);
+    expect(html).toMatch(/<div class="o8-splash" role="status" aria-live="polite"><img src="%BASE_URL%icons\/icon-512\.png" width="132" height="132" alt="" \/><p>Opening your training records…<\/p><\/div>/);
+    const native = read("src/main.jsx");
+    expect(native).toMatch(/import\.meta\.env\.BASE_URL\+"icons\/icon-512\.png"/);
+    expect(native).toMatch(/role="status" aria-live="polite"/);
     expect(html).not.toMatch(/<polygon/);
     expect(w).toMatch(/import\.meta\.env\.BASE_URL \+ "icons\/icon-512\.png"/);
     expect(w).not.toMatch(/<polygon/);
