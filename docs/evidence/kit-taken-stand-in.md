@@ -62,11 +62,19 @@ Forty invented athletes (2, 3 and 4 gym days; 30 to 90 minutes; five priorities;
 1. **Older builds cannot open a record that holds a stand-in day.** 501 such records from 80 invented athletes were given to the record checkers of four older builds and of tonight's earlier commit: each refused all 501 ("the saved copy has not been replaced"; nothing is deleted). A stand-in changes what is saved for that day, and older builds hold a normal day to the plan exactly. The short session does not have this limit; this does.
 2. For 14 days after a stand-in day, if a later session is missed, eased or cut short, the unchanged rules give no "repeat" or "no more than" number on the return and the card says to start light. Safe direction, less guidance.
 3. Where the athlete's kit list has nothing else for that movement there is no stand-in.
-4. The after-workout lines and "Your week" read the rules as they stand, so they say nothing about the planned exercise going up after a stand-in day.
+4. The after-workout lines and "Your week" say nothing about the planned exercise after a stand-in day. They never say a lift is "up from last time" when the last time was a stand-in day, because a stand-in is started light on purpose.
 5. Not tried on a real iPhone.
+
+## Where the code is
+
+- `src/adaptive-kit-swap-rule.js`: the rule every stand-in must pass, in the app and in any saved record. It imports the exercise catalogue only, because the record checker also runs in the coach service under plain Node.
+- `src/adaptive-kit-swap.js`: asks the plan builder for the stand-in. Used by the screen only.
+- `src/adaptive-records.js`: `swapAdaptiveBlockToday`, `unswapAdaptiveBlockToday`.
+- `src/adaptive-backup-schema.js`: the record checker holds a stand-in day to the same rule.
 
 ## Tests
 
-- `src/adaptive-kit-swap.test.js`: 16 tests (what is offered, what is saved, what the checker refuses, what the rules say afterwards).
+- `src/adaptive-kit-swap.test.js`: 18 tests (what is offered, what is saved, what the checker refuses, what the rules say afterwards, that the checker still loads in plain Node).
 - `src/adaptive-kit-swap-ui.test.jsx`: 6 screen tests.
-- Real-browser click-through at phone size: offer, use, take back, no-offer case, eased day, no age, finished workout, the Monday after. No errors, text 15 to 18 px, nothing wider than the screen.
+- Real-browser click-through at phone size: offer, use, take back, no-offer case, eased day, no age, finished workout, the Monday after, Today and Progress with a stand-in day in the records. No errors, text 15 to 18 px, nothing wider than the screen.
+- The first full test run of this work failed eight tests. Seven were the coach tests: the record checker had been made to import the plan builder's wrapper, which plain Node cannot load, so the coach tests' local service exited at start. The rule was moved to its own file and the service starts again. The eighth was a loose pattern in a screen test.
