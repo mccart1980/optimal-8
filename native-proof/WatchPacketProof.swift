@@ -33,6 +33,7 @@ import Foundation
   // The phone stops now, but the inactive WCSession command can arrive later.
   // Those valid tail packets are receipts, never observations inside the workout.
   func phoneReceipt(_ p:FighterWatchPacket,_ capture:inout FighterWatchCapture)->Bool {
+    if capture.notePostStopReceipt(p,now:start+20_000){return true}
     if capture.ingest(p,now:start+20_000){return true}
     return capture.noteDiscardedBarReceipt(p,now:start+20_000)
   }
@@ -47,6 +48,31 @@ import Foundation
   precondition(tail.transferComplete,"all exact acknowledged packet sequences delivered; late ones stay excluded")
   precondition(tail.trace().count==1 && tail.hr.count==1 && tail.hr[0].bpm==100,"no out-of-window BPM included")
   precondition(tail.stoppedAt==start+2_000 && tail.reason=="ended-by-athlete" && tail.invalidCount==0,"no extended workout or false invalid data")
+  var delayed=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"linked",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(delayed.ingest(p(1,1,100),now:start+20_000))
+  delayed.stop(at:start+2_000,why:"ended-by-athlete")
+  precondition(!delayed.notePostStopReceipt(p(2,3,999),now:start+20_000),"bad BPM never becomes receipt proof")
+  precondition(!delayed.notePostStopReceipt(p(2,3,120,other),now:start+20_000),"foreign session not counted")
+  precondition(!delayed.notePostStopReceipt(p(2,1.5,120),now:start+20_000),"in-window packet must use normal ingest, not receipt-only path")
+  precondition(!delayed.notePostStopReceipt(p(2,30,120),now:start+20_000),"future packet rejected")
+  precondition(!delayed.notePostStopReceipt(p(120_001,3,120),now:start+20_000),"bounded sequence")
+  precondition(delayed.notePostStopReceipt(p(2,3,120),now:start+20_000),"tail may arrive before final ACK")
+  precondition(!delayed.notePostStopReceipt(p(2,3,120),now:start+20_000),"duplicate tail")
+  precondition(delayed.acknowledgeHRTransfer(.init(sessionId:id,finalSequence:2)) && delayed.transferComplete)
+  precondition(!delayed.notePostStopReceipt(p(3,4,120),now:start+20_000),"past acknowledged final sequence")
+  precondition(delayed.hr.count==1 && delayed.watchState != "ended")
+  delayed.sealedAt=start+20_000
+  precondition(!delayed.notePostStopReceipt(p(2,3,120),now:start+20_000),"sealed receipt immutable")
+  // Already delivered observations beyond a stop boundary are trimmed, but
+  // their received sequence identities remain for exact transfer proof.
+  var trim=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"linked",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(trim.ingest(p(1,1,100),now:start+20_000))
+  precondition(trim.ingest(p(2,4,145),now:start+20_000))
+  let encoded=try! JSONEncoder().encode(trim)
+  var legacy=try! JSONSerialization.jsonObject(with:encoded) as! [String:Any];legacy["transferReceivedSequences"]=nil
+  var restored=try! JSONDecoder().decode(FighterWatchCapture.self,from:try! JSONSerialization.data(withJSONObject:legacy))
+  restored.stop(at:start+2_000,why:"ended-by-athlete")
+  precondition(restored.hr.count==1 && restored.acknowledgeHRTransfer(.init(sessionId:id,finalSequence:2)) && restored.transferComplete,"legacy delivered tail identity survives stop trimming")
   var noReadings=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"linked",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
   noReadings.stop(at:start+10_000,why:"ended-by-athlete")
   precondition(!noReadings.transferComplete, "silent empty capture retained")

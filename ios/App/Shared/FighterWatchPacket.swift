@@ -157,6 +157,31 @@ struct FighterWatchCapture: Codable {
         guard received.allSatisfy({$0<=ack.finalSequence}) else{return false}
         transferFinalSequence=ack.finalSequence;return true
     }
+    // The phone's requested stop is the workout boundary. The inactive
+    // command may reach the Watch later, so its final ACK can legitimately
+    // include additional generated sequence IDs. Count only structurally
+    // valid exact-session tail receipts without retaining their observations,
+    // extending the workout, changing state, or treating them as bad signal.
+    @discardableResult mutating func notePostStopReceipt(_ p:FighterWatchPacket,now:Double)->Bool {
+        guard mode == .heartRate,let stopped=stoppedAt,sealedAt==nil,p.sessionId==sessionId,
+              p.sequence>0,p.sequence<=120_000,p.measuredAt.isFinite,now.isFinite,
+              p.measuredAt>stopped,p.measuredAt<=now+2_000,
+              transferFinalSequence.map({p.sequence<=$0}) ?? true else{return false}
+        var seen=transferReceivedSequences ?? Set(packets.map(\.sequence))
+        guard !seen.contains(p.sequence) else{return false}
+        switch p.kind {
+        case .heartRate:
+            guard let bpm=p.bpm,(25...250).contains(bpm),let segment=p.segment,segment>=0 else{return false}
+        case .wrist:
+            guard let wrist=p.wrist,wrist.valid,wrist.measuredAt==p.measuredAt else{return false}
+        case .barSet:
+            guard let set=p.barSet,set.valid,set.startedAt>=startedAt-2_000,set.endedAt<=p.measuredAt+2_000,
+                  set.link.map({$0.workoutId==workoutId}) ?? true else{return false}
+        case .state:
+            guard let state=p.state,["starting","running","paused","ended","permission-error","error","motion-ready"].contains(state) else{return false}
+        }
+        seen.insert(p.sequence);transferReceivedSequences=seen;return true
+    }
     @discardableResult mutating func noteDiscardedBarReceipt(_ p:FighterWatchPacket,now:Double)->Bool {
         guard mode == .heartRate,sealedAt==nil,p.sessionId==sessionId,p.kind == .barSet,
               p.barSet?.valid==true,p.sequence>0,p.sequence<=120_000,p.measuredAt.isFinite,
@@ -178,6 +203,8 @@ struct FighterWatchCapture: Codable {
             fitnessFinishAt=at
         }
         stoppedAt = max(startedAt+1,min(at,startedAt+14_400_000));reason=why
+        // Preserve delivered sequence identities even when late samples are trimmed.
+        if mode == .heartRate,transferReceivedSequences==nil {transferReceivedSequences=Set(packets.map(\.sequence))}
         packets.removeAll{$0.measuredAt > stoppedAt!}
     }
     /// iOS often closes a phone app that is in a pocket, and the Watch then wakes it again. The Watch workout is still

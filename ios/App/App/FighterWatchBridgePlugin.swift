@@ -161,6 +161,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         queue.async {
             if self.storageFault,self.capture==nil {self.load()}
             self.expire();guard var c=self.capture,!self.pairChanged,!self.storageFault else{return}
+            if c.notePostStopReceipt(p,now:self.now){if self.write(c),c.transferFinalSequence==nil{self.sendCommand()};return}
             if c.ingest(p,now:self.now){if p.kind == .state,p.state == "ended",c.active {c.stop(at:p.measuredAt,why:"watch-ended")};if self.write(c),!c.active,c.transferFinalSequence==nil{self.sendCommand()}}
             else if c.noteDiscardedBarReceipt(p,now:self.now){_=self.write(c)}
         }
