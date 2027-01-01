@@ -24,6 +24,54 @@ struct BlindReplayOutput: Codable {
     let experimental: [FighterExperimentalCandidate]
     let continuousReplayWithheld: Bool
     let continuousReplay: [FighterExperimentalCandidate]
+    let phaseReplayWithheld: Bool
+    let phaseReplay: [FighterExperimentalCandidate]
+}
+// Research-only: retain the exact full-stream detector's segmentation and
+// refine phase boundaries around acceleration extrema. This is not called by
+// the app and must not populate linked readings or training prescription.
+func researchPhaseReplay(_ counter: FighterRepCounter, _ candidates: [FighterExperimentalCandidate]) -> [FighterExperimentalCandidate] {
+    let a = counter.a, velocity = FighterFilteredMotion.velocity(a)
+    guard a.count == velocity.count, a.count > 20 else { return [] }
+    let w = (-8...8).map { exp(-Double($0*$0)/8.0) }, norm = w.reduce(0,+)
+    var smoothed = a.indices.map { i in
+        zip(-8...8,w).reduce(0.0) { sum, item in
+            sum + a[min(a.count-1,max(0,i+item.0))]*item.1
+        }/norm
+    }
+    let staticSamples = smoothed.indices.compactMap { abs(velocity[$0]) < 0.05 ? smoothed[$0] : nil }.sorted()
+    if !staticSamples.isEmpty {
+        let count = staticSamples.count
+        let bias = (staticSamples[(count-1)/2] + staticSamples[count/2])/2
+        smoothed = smoothed.map { $0-bias }
+    }
+    var result = [FighterExperimentalCandidate]()
+    for candidate in candidates {
+        let rep = candidate.filtered
+        let end = min(a.count, Int((rep.endS*100).rounded())+1)
+        let start = max(0, end-Int((rep.travelM/rep.meanMps*100).rounded()))
+        guard end-start >= 15, end <= a.count, let mid=(start..<end).max(by:{velocity[$0]<velocity[$1]}),
+              mid>start,mid<end-1,
+              let p=(start..<mid).max(by:{smoothed[$0]<smoothed[$1]}),
+              let n=(mid..<end).min(by:{smoothed[$0]<smoothed[$1]}),
+              smoothed[p]>0.06,smoothed[n]<(-0.06) else { continue }
+        // Locked before held-out cases. Estimate phase from nearest low
+        // acceleration either side of the observed accel/decel peaks.
+        let positive=max(0.12,0.20*smoothed[p]), negative=max(0.12,-0.20*smoothed[n])
+        guard let lo=(max(0,start-30)...p).last(where:{smoothed[$0]<=positive}),
+              let hi=(n..<min(a.count,end+31)).first(where:{smoothed[$0]>=(-negative)}),
+              hi-lo>=15, hi-lo<=500 else { continue }
+        var local=[0.0]
+        for k in (lo+1)...hi { local.append(local.last!+(a[k-1]+a[k])*0.005) }
+        let drift=local.last!,den=Double(local.count-1)
+        local=local.enumerated().map { $0.element-drift*Double($0.offset)/den }
+        let mean=local.reduce(0,+)/Double(local.count), peak=local.max() ?? 0
+        let travel=mean*Double(local.count)*0.01
+        guard local.min()! >= -0.15, travel>0.08,travel<=1.4 else { continue }
+        let estimate=FighterRep(meanMps:mean,peakMps:peak,travelM:travel,endS:Double(hi)*0.01)
+        if estimate.valid { result.append(.init(filtered:estimate,refined:nil)) }
+    }
+    return result
 }
 func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
     func invalid(_ reason: String) -> NSError {
@@ -53,7 +101,7 @@ func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
     }
     let experimental = c.lost == 0 ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
     let continuous = c.continuousSourceComplete ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
-    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental, continuousReplayWithheld: !c.continuousSourceComplete, continuousReplay: continuous)
+    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental, continuousReplayWithheld: !c.continuousSourceComplete, continuousReplay: continuous, phaseReplayWithheld: !c.continuousSourceComplete, phaseReplay: researchPhaseReplay(c,continuous))
 }
 if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--replay" {
     do {

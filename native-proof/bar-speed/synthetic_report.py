@@ -11,17 +11,18 @@ labels=read_jsonl(root/"labels.jsonl")
 predictions=read_jsonl(root/"predictions.jsonl")
 assert set(labels)==set(predictions)
 assert all(record["synthetic"] for record in labels.values())
-assert len(labels)==99
+assert len(labels) in (99,108)
 # A declared source gap cannot yield a continuous candidate; do not score incomplete
 # or non-timestamp-aligned capture as successful.
 for case,label in labels.items():
     if label["expectedWithhold"]:
         assert predictions[case]["continuousReplayWithheld"] and not predictions[case]["continuousReplay"],case
+        assert predictions[case]["phaseReplayWithheld"] and not predictions[case]["phaseReplay"],case
 out={"notice":"Synthetic ideal wrist displacement, not physical or clinical bar-speed validation.",
      "primaryToleranceS":0.25,"sensitivityToleranceS":0.5,"results":{}}
 for tolerance in (0.25,0.5):
     runs={}
-    for channel in ("legacy","experimental","continuousReplay"):
+    for channel in ("legacy","experimental","continuousReplay","phaseReplay"):
         annotated=[(label,score_case(label,predictions[case],tolerance,channel),predictions[case]) for case,label in labels.items()]
         def summarize(records):
             rows=[r for _,r,_ in records]

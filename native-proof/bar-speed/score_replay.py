@@ -37,12 +37,12 @@ def score_case(label, prediction, tolerance, channel):
     if prediction["lift"]!=label["lift"]:
         raise ValueError("Lift mismatch")
     raw = prediction[channel]
-    times = checked_times([r["filtered"]["endS"] if channel in ("experimental","continuousReplay") else r["endS"] for r in raw])
+    times = checked_times([r["filtered"]["endS"] if channel in ("experimental","continuousReplay","phaseReplay") else r["endS"] for r in raw])
     result["predictedReps"]=len(times)
     # Keep failed capture and unalignable timestamps in the denominator.
     # Legacy and experimental use anchor-loss gating. Continuous replay uses
     # source completeness, not the legacy detector anchor.
-    withheld_key = "continuousReplayWithheld" if channel == "continuousReplay" else "experimentalWithheld"
+    withheld_key = {"continuousReplay":"continuousReplayWithheld", "phaseReplay":"phaseReplayWithheld"}.get(channel,"experimentalWithheld")
     if prediction.get(withheld_key,True) or not prediction.get("timingScorable",False):
         result["withheld"]=True
         result["unscoredPredictedReps"]=len(times)
@@ -90,7 +90,7 @@ def main():
     p.add_argument("--labels")
     p.add_argument("--predictions")
     p.add_argument("--tolerance-s",type=float)
-    p.add_argument("--channel",choices=["legacy","experimental","continuousReplay"],default="experimental")
+    p.add_argument("--channel",choices=["legacy","experimental","continuousReplay","phaseReplay"],default="experimental")
     args=p.parse_args()
     if args.self_test: self_test(); return
     if not args.labels or not args.predictions or args.tolerance_s is None or not math.isfinite(args.tolerance_s) or not 0<args.tolerance_s<=1:

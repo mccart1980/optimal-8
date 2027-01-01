@@ -19,20 +19,27 @@ jobs:
           PY=native-proof/bar-speed
           python3 "$PY/score_replay.py" --self-test
           python3 "$PY/synthetic_stress.py" "$RUNNER_TEMP/bar-speed-stress"
+          python3 "$PY/synthetic_heldout.py" "$RUNNER_TEMP/bar-speed-heldout"
           swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift "$PY/main.swift" -o "$RUNNER_TEMP/bar-proof"
           "$RUNNER_TEMP/bar-proof" "$PY/sets.json"
           "$RUNNER_TEMP/bar-proof" --replay "$RUNNER_TEMP/bar-speed-stress/samples.jsonl" > "$RUNNER_TEMP/bar-speed-stress/predictions.jsonl"
           python3 "$PY/synthetic_report.py" "$RUNNER_TEMP/bar-speed-stress" > "$RUNNER_TEMP/bar-speed-stress/summary.log"
+          "$RUNNER_TEMP/bar-proof" --replay "$RUNNER_TEMP/bar-speed-heldout/samples.jsonl" > "$RUNNER_TEMP/bar-speed-heldout/predictions.jsonl"
+          python3 "$PY/synthetic_report.py" "$RUNNER_TEMP/bar-speed-heldout" > "$RUNNER_TEMP/bar-speed-heldout/summary.log"
           python3 - <<'PY'
           import os,json
-          with open(os.path.join(os.environ["RUNNER_TEMP"],"bar-speed-stress","summary.json")) as f:
-              r=json.load(f)
-          for tol,channels in r["results"].items():
-              for name,result in channels.items():
-                  print(tol,name,json.dumps(result["overall"]))
+          for folder in ("bar-speed-stress","bar-speed-heldout"):
+              with open(os.path.join(os.environ["RUNNER_TEMP"],folder,"summary.json")) as f:
+                  r=json.load(f)
+              for tol,channels in r["results"].items():
+                  for name,result in channels.items():
+                      print(folder,tol,name,json.dumps(result["overall"]))
+                      if tol=="0.25": print("scenarios",name,json.dumps({k:[v["matches"],v["labelledReps"],v["falseControlSets"]] for k,v in result["byScenario"].items()}))
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-stress-summary
-          path: ${{ runner.temp }}/bar-speed-stress/summary.json
+          path: |
+            ${{ runner.temp }}/bar-speed-stress/summary.json
+            ${{ runner.temp }}/bar-speed-heldout/summary.json
           retention-days: 7
