@@ -1,6 +1,6 @@
 import React from 'react';
 import {afterEach,expect,it,vi} from 'vitest';
-import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {CoachModePanel} from './coach-mode-ui.jsx';
 import {NativePrivacyPanel} from './native-privacy.jsx';
 import {YouthShell} from './youth-pathway/youth-shell.jsx';
@@ -42,15 +42,15 @@ it('a visible coaching view removes shared data after a bounded recheck refuses 
 
 it('a stalled access recheck hides the old roster and ignores a late response',async()=>{
  let finish;
- const c={...basic(),coachRoster:vi.fn().mockResolvedValueOnce({members:[athlete]}).mockImplementation(()=>new Promise(resolve=>{finish=resolve;}))};
+ const c={...basic(),coachRoster:vi.fn().mockResolvedValueOnce({members:[athlete]}).mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;})).mockRejectedValue(new Error('Unexpected retry'))};
  render(<CoachModePanel controller={c} account={{id:'fictional-coach'}} initialMode="coach" freshness={{recheck:100,timeout:80,hard:400,tick:20}}/>);
  fireEvent.click(await screen.findByRole('button',{name:team.name}));
  expect(await screen.findByText(athlete.alias)).toBeTruthy();
  await waitFor(()=>expect(c.coachRoster).toHaveBeenCalledTimes(2));
  await waitFor(()=>expect(screen.queryByText(athlete.alias)).toBeNull());
  expect(finish).toBeTypeOf('function');
- finish({members:[athlete]});
- await new Promise(r=>setTimeout(r,50));
+ await act(async()=>{finish({members:[athlete]});await new Promise(r=>setTimeout(r,100));});
+ expect(c.coachRoster).toHaveBeenCalledTimes(2);
  expect(screen.queryByText(athlete.alias)).toBeNull();
  expect(screen.getByRole('button',{name:'CHECK AGAIN'})).toBeTruthy();
 });
