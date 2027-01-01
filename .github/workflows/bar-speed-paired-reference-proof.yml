@@ -1,0 +1,16 @@
+name: Paired reference scoring contract (synthetic only)
+on:
+  push:
+    branches: [fighter-bar-speed-paired-reference-proof]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify source ancestry and run invented cases only
+        run: python3 native-proof/bar-speed/paired_reference_score.py --self-test
