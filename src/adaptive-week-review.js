@@ -14,6 +14,7 @@ import {adaptiveDay,adaptiveProgressionAdvice,sessionMetInFull} from './adaptive
 import {loadStepKey} from './adaptive-load-steps.js';
 import {exerciseTitle} from './exercise-how.js';
 import {trainedIn,liftRead,moreThan} from './adaptive-session-wins.js';
+import {shortSessionDone} from './adaptive-short-session.js';
 
 const plus=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const mondayOf=t=>plus(t,-((new Date(t+'T12:00:00Z').getUTCDay()+6)%7));
@@ -73,14 +74,17 @@ export function weekReview(ledger,today,{adult=false}={}){
   }
   if(ups.length)well.push({k:'up',text:`Up from last time: ${listed(ups.slice(0,4))}${ups.length>4?' and '+count(ups.length-4,'more lift','more lifts'):''}.`});
   if(firsts)well.push({k:'first',text:`First time logged: ${count(firsts,'exercise','exercises')}.`});
+  // a short session that was finished is something done, not something that held the athlete back
+  const shorts=gym.filter(d=>shortSessionDone(d.record)).length;
+  if(shorts)well.push({k:'short',text:`${count(shorts,'short session','short sessions')} finished.`});
   const eased=done.filter(d=>d.record.readiness==='Y').length,recovery=done.filter(d=>d.record.readiness==='R').length;
   if(eased)held.push({k:'eased',text:`${count(eased,'easier day','easier days')} after your readiness check.`});
   if(recovery)held.push({k:'recovery',text:`${count(recovery,'recovery-only day','recovery-only days')} after your readiness check.`});
-  const stops=gym.filter(d=>d.record?.status==='stopped');
+  const stops=gym.filter(d=>d.record?.status==='stopped'&&!shortSessionDone(d.record));
   for(const why of ['time','fatigue','pain','illness']){const k=stops.filter(d=>d.record.stopReason===why).length;if(k)held.push({k:'stop:'+why,text:count(k,...STOP_SAY[why])+'.'});}
   const other=stops.filter(d=>!STOP_SAY[d.record.stopReason]).length;
   if(other)held.push({k:'stop:other',text:`${count(other,'workout','workouts')} ended early.`});
-  const blank=gym.filter(d=>(span==='last'||d.date<today)&&!trainedIn(d.record)&&d.record?.status!=='stopped').length;
+  const blank=gym.filter(d=>(span==='last'||d.date<today)&&!trainedIn(d.record)&&d.record?.status!=='stopped').length;   // a stopped day is said above, or was a short session
   if(blank)held.push({k:'blank',text:`${count(blank,'planned gym day','planned gym days')} had nothing logged.`});
   if(!held.length)held.push({k:'none',text:'Nothing in your record held you back.'});
   const next=[],day=nextGymDay(ledger,today);

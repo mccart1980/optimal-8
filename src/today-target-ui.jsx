@@ -132,10 +132,10 @@ export function useCoachFoodTargets(controller,day,{freshMs=COACH_TARGET_FRESH_M
 // One choice. The selected one is marked for screen readers (pressed) and by sight (filled dot, heavier border).
 const choiceButton=on=>({...bdy,display:'block',width:'100%',minHeight:48,marginTop:6,padding:'12px 14px',borderRadius:10,border:(on?'2px solid '+C.accent:'1px solid '+C.line),background:on?C.card:'transparent',color:C.chalk,fontSize:FS.body,fontWeight:on?700:500,textAlign:'left',cursor:'pointer',overflowWrap:'anywhere'});
 // What the card needs, worked out once so the food log below can use the same answer.
-export function useTodayTarget({trainingType,type,target,goal,kg,blockedBy=[],age,today,guidanceBlocked=false,coachController=null,coachFreshness}){
+export function useTodayTarget({trainingType,type,target,goal,kg,blockedBy=[],age,today,guidanceBlocked=false,coachController=null,coachFreshness,training=null}){
  const {choice,choose,loaded}=useFoodTargetChoice(),coach=useCoachFoodTargets(coachController,today,{...coachFreshness,prefer:choice?.source==='coach'?choice.team:null,preferKnown:loaded});
  const dietitian=useExternalGuidanceForDay({age,today,type,blocked:guidanceBlocked,activeBudget:!!target});
- return {view:todayTargetView({trainingType,type,target,goal,kg,blockedBy,coach,dietitian,choice}),choose};
+ return {view:todayTargetView({trainingType,type,target,goal,kg,blockedBy,coach,dietitian,choice,training}),choose};
 }
 
 // `coachFreshness` lets the automated checks use short times; the app never passes it.

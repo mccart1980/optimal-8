@@ -6,6 +6,7 @@
 // disagree the app shows both and picks neither.
 import {cleanPhysiqueGoal} from './physique-goal.js';
 
+import {hardDayCarbLines} from './adaptive-fuel-guidance.js';
 export const DAY_WORDS={'gym-and-sport':'Gym and combat training',sport:'Combat training',gym:'Gym training',rest:'Rest day'};
 export const TYPE_WORDS={gym:'an ordinary gym day',hard:'a hard training day',rest:'a rest day'};
 const num=n=>Number(n).toLocaleString('en-GB');
@@ -82,9 +83,9 @@ export function noOwnTarget(goal,{type,blockedBy=[]}={}){
 // coach: {status:'off'|'loading'|'ready'|'unavailable',teams:[{id,name,paused,failed,checking,dayType,target}],pending,checkedAt,offline,had}
 // A team marked `checking` is on the list but has not answered yet; it is said to be being checked, never shown as "no target".
 // dietitian: the private reference for today (or null) from externalGuidanceForDay.
-export function todayTargetView({trainingType,type,target,goal,kg,blockedBy=[],coach=null,dietitian=null,choice=null}={}){
+export function todayTargetView({trainingType,type,target,goal,kg,blockedBy=[],coach=null,dietitian=null,choice=null,training=null}={}){
  const day=DAY_WORDS[trainingType]||'No active training date',teams=coach?.status==='ready'&&Array.isArray(coach.teams)?coach.teams:[];
- const own=target?{numbers:targetLine(target),from:'Your own target, from the nutrition set-up you filled in on this phone.',why:ownTargetReasons(goal,{type,kg,target}),dayType:TYPE_WORDS[type]||''}:null;
+ const own=target?{numbers:targetLine(target),from:'Your own target, from the nutrition set-up you filled in on this phone.',why:[...ownTargetReasons(goal,{type,kg,target}),...hardDayCarbLines({type,training,kg:Number.isFinite(kg)&&kg>0?kg:Number(goal?.kg),target})],dayType:TYPE_WORDS[type]||''}:null;
  const none=own?null:noOwnTarget(goal,{type,blockedBy});
  const log=resolveLogTarget({choice,own:target,coach,blockedBy}),against=log.source==='coach'?'your coach’s target at '+log.team:'your own target';
  const coachTargets=teams.filter(t=>!t.paused&&!t.failed&&t.target).map(t=>({team:t.name||'Your team',teamId:t.id,numbers:targetLine(coachShape(t.target)),kcal:t.target.kcal,shape:coachShape(t.target),dayType:t.dayType==='rest'?'rest day':'training day',effective:t.target.effective}));

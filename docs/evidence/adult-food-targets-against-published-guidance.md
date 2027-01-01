@@ -35,9 +35,11 @@ and no dietitian has reviewed it.
 1. **Hard training days may be under-fuelled for athletes who train long.** The hard-day addition is 200 kcal
    (50 g of carbohydrate). For one to three hours of hard training the joint position gives 6 to 10 g/kg of
    carbohydrate. The app does not claim to meet that, and its number rests on the athlete's own intake, so this is
-   not unsafe. It is a place where the app says less than the guidance. Not changed.
+   not unsafe. It is a place where the app says less than the guidance. Followed up the same evening: the athlete is
+   now told, with the numbers, and the target itself is still not changed. See `adult-fuelling-hard-days.md`.
 2. **The next-meal card assumes five meals whatever the time.** Late in the evening it can say four meals are still
-   to come. A wording and logic fault in the card, not in the target. Not changed.
+   to come. A wording and logic fault in the card, not in the target. Fixed the same evening on the flexible
+   programme. See `adult-fuelling-hard-days.md`.
 3. **The target card says "It is a guide for training, not medical advice."** Nothing in the app's wording claims
    certification, approval or clinical validation. Searched on 1 January 2027.
 

@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgressionAdvice} from './adaptive-ledger.js';
 import {rememberAdaptiveLoadStep} from './adaptive-load-steps.js';
+import {markAdaptiveShort,finishAdaptiveShort} from './adaptive-records.js';
 import {exerciseTitle} from './exercise-how.js';
 import {weekReview,focusBlock,nextGymDay,nextOffers,FOCUS_NAME} from './adaptive-week-review.js';
 
@@ -77,6 +78,23 @@ describe('Your week: what held you back, as plain facts',()=>{
   expect(text(weekReview(l,'2026-12-31',A).held)).toEqual(['1 planned gym day had nothing logged.']);
   expect(text(weekReview(l,mon2.date,A).held)).toEqual(['2 planned gym days had nothing logged.']);
   expect(text(weekReview(l,mon2.date,A).well)[0]).toBe('You trained on 1 of 3 planned gym days.');
+ });
+});
+
+describe('Your week: a short session',()=>{
+ const shortDay=(l,date,finish=true)=>{let out=markAdaptiveShort(beginAdaptiveSession(l,date,{today:date,readiness:'G',cleared:true}),adaptiveDay(l,date).session.id);const id=adaptiveDay(out,date).session.id,r=out.sessions[id];
+  for(const blk of r.dose.blocks.slice(0,finish?r.short.keep:0))for(let i=0;i<blk.sets;i++)out=logAdaptiveSet(out,id,{exerciseId:blk.id,index:i,kg:60,reps:blk.reps[1],rir:blk.effort.min+1,completed:true});
+  return finish?finishAdaptiveShort(out,id):stopAdaptiveSession(out,id,'time');};
+ it('one that was finished is something done, and is not said to have held the athlete back',()=>{
+  const r=weekReview(shortDay(base,mon1.date),mon1.date,A);
+  expect(text(r.well)).toContain('1 short session finished.');
+  expect(text(r.held)).toEqual(['Nothing in your record held you back.']);
+  expect(text(r.well)[0]).toBe('1 of 3 gym days done so far this week.');
+ });
+ it('one that was abandoned is a workout cut short, like any other',()=>{
+  const l=train(base,mon1.date),r=weekReview(shortDay(l,wed1.date,false),wed1.date,A);
+  expect(text(r.well).some(x=>/short session/.test(x))).toBe(false);
+  expect(text(r.held)).toEqual(['1 workout cut short for time.']);
  });
 });
 
