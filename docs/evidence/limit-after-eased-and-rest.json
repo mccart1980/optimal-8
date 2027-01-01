@@ -1,0 +1,747 @@
+{
+ "ordinaryAthlete": {
+  "seedSets": 8,
+  "seedOffsets": [
+   0,
+   100000,
+   200000,
+   300000,
+   400000,
+   500000,
+   600000,
+   700000
+  ],
+  "missing": [],
+  "meanMinMaxOverTheSeedSets": {
+   "eligibleLiftSessions": {
+    "before": [
+     171420.62,
+     170777,
+     172307
+    ],
+    "now": [
+     171420.62,
+     170777,
+     172307
+    ]
+   },
+   "withANumberPct": {
+    "before": [
+     59.2,
+     58.8,
+     59.8
+    ],
+    "now": [
+     59.2,
+     58.8,
+     59.8
+    ]
+   },
+   "withAWeightPct": {
+    "before": [
+     69.35,
+     69.1,
+     69.8
+    ],
+    "now": [
+     71.79,
+     71.6,
+     72.2
+    ]
+   },
+   "withALimitPct": {
+    "before": [
+     3.52,
+     3.4,
+     3.6
+    ],
+    "now": [
+     5.96,
+     5.8,
+     6.1
+    ]
+   },
+   "withAPlainRepeatAfterRestPct": {
+    "before": [
+     6.3,
+     6,
+     6.5
+    ],
+    "now": [
+     6.3,
+     6,
+     6.5
+    ]
+   },
+   "withAnAmberDayRepeatPct": {
+    "before": [
+     0.34,
+     0.3,
+     0.4
+    ],
+    "now": [
+     0.34,
+     0.3,
+     0.4
+    ]
+   },
+   "liftsEndingHeavierPct": {
+    "before": [
+     35.56,
+     35.2,
+     36.2
+    ],
+    "now": [
+     35.64,
+     35.3,
+     36.3
+    ]
+   },
+   "liftsEndingLighter": {
+    "before": [
+     0.0,
+     0,
+     0
+    ],
+    "now": [
+     0.0,
+     0,
+     0
+    ]
+   },
+   "totalKgGained": {
+    "before": [
+     15305.5,
+     15065,
+     15586
+    ],
+    "now": [
+     15338.25,
+     15103,
+     15628
+    ]
+   },
+   "mainLegLiftsEndingHeavierPct": {
+    "before": [
+     35.14,
+     34.7,
+     36.1
+    ],
+    "now": [
+     35.19,
+     34.7,
+     36.1
+    ]
+   },
+   "loadIncreasesAskedFor": {
+    "before": [
+     8412.25,
+     8252,
+     8561
+    ],
+    "now": [
+     8423.12,
+     8261,
+     8574
+    ]
+   }
+  },
+  "perSeedSet_beforeThenNow": [
+   {
+    "seedOffset": 0,
+    "withAWeightPct": [
+     69.3,
+     71.8
+    ],
+    "withALimitPct": [
+     3.6,
+     6.1
+    ],
+    "liftsEndingHeavierPct": [
+     35.4,
+     35.5
+    ],
+    "liftsEndingLighter": [
+     0,
+     0
+    ],
+    "totalKgGained": [
+     15286,
+     15323
+    ]
+   },
+   {
+    "seedOffset": 100000,
+    "withAWeightPct": [
+     69.3,
+     71.8
+    ],
+    "withALimitPct": [
+     3.6,
+     6.1
+    ],
+    "liftsEndingHeavierPct": [
+     35.3,
+     35.4
+    ],
+    "liftsEndingLighter": [
+     0,
+     0
+    ],
+    "totalKgGained": [
+     15065,
+     15103
+    ]
+   },
+   {
+    "seedOffset": 200000,
+    "withAWeightPct": [
+     69.8,
+     72.2
+    ],
+    "withALimitPct": [
+     3.5,
+     5.9
+    ],
+    "liftsEndingHeavierPct": [
+     36.2,
+     36.3
+    ],
+    "liftsEndingLighter": [
+     0,
+     0
+    ],
+    "totalKgGained": [
+     15586,
+     15628
+    ]
+   },
+   {
+    "seedOffset": 300000,
+    "withAWeightPct": [
+     69.4,
+     71.7
+    ],
+    "withALimitPct": [
+     3.5,
+     5.8
+    ],
+    "liftsEndingHeavierPct": [
+     35.6,
+     35.7
+    ],
+    "liftsEndingLighter": [
+     0,
+     0
+    ],
+    "totalKgGained": [
+     15312,
+     15345
+    ]
+   },
+   {
+    "seedOffset": 400000,
+    "withAWeightPct": [
+     69.4,
+     71.8
+    ],
+    "withALimitPct": [
+     3.6,
+     6
+    ],
+    "liftsEndingHeavierPct": [
+     35.9,
+     35.9
+    ],
+    "liftsEndingLighter": [
+     0,
+     0
+    ],
+    "totalKgGained": [
+     15423,
+     15453
+    ]
+   },
+   {
+    "seedOffset": 500000,
+    "withAWeightPct": [
+     69.3,
+     71.8
+    ],
+    "withALimitPct": [
+     3.4,
+     5.9
+    ],
+    "liftsEndingHeavierPct": [
+     35.6,
+     35.6
+    ],
+    "liftsEndingLighter": [
+     0,
+     0
+    ],
+    "totalKgGained": [
+     15367,
+     15389
+    ]
+   },
+   {
+    "seedOffset": 600000,
+    "withAWeightPct": [
+     69.2,
+     71.6
+    ],
+    "withALimitPct": [
+     3.5,
+     5.9
+    ],
+    "liftsEndingHeavierPct": [
+     35.3,
+     35.4
+    ],
+    "liftsEndingLighter": [
+     0,
+     0
+    ],
+    "totalKgGained": [
+     15270,
+     15305
+    ]
+   },
+   {
+    "seedOffset": 700000,
+    "withAWeightPct": [
+     69.1,
+     71.6
+    ],
+    "withALimitPct": [
+     3.5,
+     6
+    ],
+    "liftsEndingHeavierPct": [
+     35.2,
+     35.3
+    ],
+    "liftsEndingLighter": [
+     0,
+     0
+    ],
+    "totalKgGained": [
+     15135,
+     15160
+    ]
+   }
+  ],
+  "ruleBreaks": {
+   "before": 0,
+   "now": 0
+  },
+  "checksMade_now": 811737,
+  "guidesChecked_now": 563887,
+  "eligibleLiftSessions_now": 1371365,
+  "limitsShownByKind_now": {
+   "limit-after-eased-and-rest": 33360,
+   "limit-after-amber": 40481,
+   "limit-after-rest": 7175,
+   "limit-after-stop": 620
+  },
+  "limitsShownByKind_before": {
+   "limit-after-amber": 40494,
+   "limit-after-rest": 7175,
+   "limit-after-stop": 619
+  },
+  "theFourthPart": {
+   "given": 33360,
+   "withAValidAmberDayOnTheLift": 32863,
+   "withAValidStoppedSessionOfTheLift": 646,
+   "withASessionOfTheLiftMissed": 13544,
+   "withTheLiftInThePlansLighterWeek": 20610,
+   "onlyOtherSessionsMissed_twoOrMore": 2200,
+   "byScheduledVisitsMissed": {
+    "0": 14686,
+    "1": 12396,
+    "2": 5261,
+    "3": 897,
+    "4": 113,
+    "5": 6,
+    "6": 1
+   },
+   "withAnotherSessionEasedAndDoneInFull": 9638,
+   "theAmberDaysWereLighterThanTheLimit": 75
+  },
+  "sameHistory_oldRulesAskedTheSameQuestion": {
+   "comparedWith": "2012e664c5d32087e9d48318b5ea64f621744e72",
+   "asked": 1371365,
+   "answerChanged": 33360,
+   "changes": {
+    "nothing -> guide: limit-after-eased-and-rest": 33360
+   }
+  },
+  "sameHistory_otherSessionsChanged": {},
+  "answerChangedBySubgroup": {
+   "equipment": {
+    "full gym": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 9319
+    },
+    "dumbbells and bench": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 24041
+    }
+   },
+   "hardSparDensity": {
+    "0 combat days": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 8189
+    },
+    "1 combat days": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 8965
+    },
+    "2 combat days": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 8402
+    },
+    "3 combat days": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 7590
+    },
+    "new to training": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 214
+    }
+   },
+   "minutes": {
+    "45": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 9752
+    },
+    "60": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 11491
+    },
+    "90": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 11903
+    },
+    "new to training": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 214
+    }
+   },
+   "goal": {
+    "balanced": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 8799
+    },
+    "strength": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 7128
+    },
+    "power": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 8443
+    },
+    "engine": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 8776
+    },
+    "new to training": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 214
+    }
+   },
+   "experience": {
+    "some": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 16684
+    },
+    "experienced": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 16462
+    },
+    "new to training": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 214
+    }
+   }
+  },
+  "eligibleByCombatDays_now": {
+   "0 combat days": 373703,
+   "1 combat days": 335539,
+   "2 combat days": 318717,
+   "3 combat days": 318937,
+   "new to training": 24469
+  }
+ },
+ "hostileAthlete": {
+  "seedSets": 1,
+  "seedOffsets": [
+   0
+  ],
+  "missing": [
+   100000,
+   200000,
+   300000,
+   400000,
+   500000,
+   600000,
+   700000
+  ],
+  "meanMinMaxOverTheSeedSets": {
+   "eligibleLiftSessions": {
+    "before": [
+     155455.0,
+     155455,
+     155455
+    ],
+    "now": [
+     155483.0,
+     155483,
+     155483
+    ]
+   },
+   "withANumberPct": {
+    "before": [
+     26.9,
+     26.9,
+     26.9
+    ],
+    "now": [
+     26.9,
+     26.9,
+     26.9
+    ]
+   },
+   "withAWeightPct": {
+    "before": [
+     27.1,
+     27.1,
+     27.1
+    ],
+    "now": [
+     27.1,
+     27.1,
+     27.1
+    ]
+   },
+   "withALimitPct": {
+    "before": [
+     0.1,
+     0.1,
+     0.1
+    ],
+    "now": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   },
+   "withAPlainRepeatAfterRestPct": {
+    "before": [
+     0.1,
+     0.1,
+     0.1
+    ],
+    "now": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   },
+   "withAnAmberDayRepeatPct": {
+    "before": [
+     0.0,
+     0,
+     0
+    ],
+    "now": [
+     0.0,
+     0,
+     0
+    ]
+   },
+   "liftsEndingHeavierPct": {
+    "before": [
+     61.3,
+     61.3,
+     61.3
+    ],
+    "now": [
+     61.3,
+     61.3,
+     61.3
+    ]
+   },
+   "liftsEndingLighter": {
+    "before": [
+     3497.0,
+     3497,
+     3497
+    ],
+    "now": [
+     3499.0,
+     3499,
+     3499
+    ]
+   },
+   "totalKgGained": {
+    "before": [
+     61112.0,
+     61112,
+     61112
+    ],
+    "now": [
+     61143.0,
+     61143,
+     61143
+    ]
+   },
+   "mainLegLiftsEndingHeavierPct": {
+    "before": [
+     58.4,
+     58.4,
+     58.4
+    ],
+    "now": [
+     58.4,
+     58.4,
+     58.4
+    ]
+   },
+   "loadIncreasesAskedFor": {
+    "before": [
+     1630.0,
+     1630,
+     1630
+    ],
+    "now": [
+     1629.0,
+     1629,
+     1629
+    ]
+   }
+  },
+  "perSeedSet_beforeThenNow": [
+   {
+    "seedOffset": 0,
+    "withAWeightPct": [
+     27.1,
+     27.1
+    ],
+    "withALimitPct": [
+     0.1,
+     0.1
+    ],
+    "liftsEndingHeavierPct": [
+     61.3,
+     61.3
+    ],
+    "liftsEndingLighter": [
+     3497,
+     3499
+    ],
+    "totalKgGained": [
+     61112,
+     61143
+    ]
+   }
+  ],
+  "ruleBreaks": {
+   "before": 0,
+   "now": 0
+  },
+  "checksMade_now": 45836,
+  "guidesChecked_now": 20766,
+  "eligibleLiftSessions_now": 155483,
+  "limitsShownByKind_now": {
+   "limit-after-eased-and-rest": 40,
+   "limit-after-rest": 35,
+   "limit-after-amber": 74,
+   "limit-after-stop": 7
+  },
+  "limitsShownByKind_before": {
+   "limit-after-rest": 35,
+   "limit-after-amber": 67,
+   "limit-after-stop": 7
+  },
+  "theFourthPart": {
+   "given": 40,
+   "withAValidAmberDayOnTheLift": 38,
+   "withAValidStoppedSessionOfTheLift": 2,
+   "withASessionOfTheLiftMissed": 11,
+   "withTheLiftInThePlansLighterWeek": 24,
+   "onlyOtherSessionsMissed_twoOrMore": 5,
+   "byScheduledVisitsMissed": {
+    "0": 20,
+    "1": 8,
+    "2": 12
+   },
+   "withAnotherSessionEasedAndDoneInFull": 20,
+   "theAmberDaysWereLighterThanTheLimit": 5
+  },
+  "sameHistory_oldRulesAskedTheSameQuestion": {
+   "comparedWith": "2012e664c5d32087e9d48318b5ea64f621744e72",
+   "asked": 155483,
+   "answerChanged": 40,
+   "changes": {
+    "nothing -> guide: limit-after-eased-and-rest": 40
+   }
+  },
+  "sameHistory_otherSessionsChanged": {},
+  "answerChangedBySubgroup": {
+   "equipment": {
+    "full gym": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 13
+    },
+    "dumbbells and bench": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 27
+    }
+   },
+   "hardSparDensity": {
+    "0 combat days": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 10
+    },
+    "2 combat days": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 12
+    },
+    "3 combat days": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 10
+    },
+    "1 combat days": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 8
+    }
+   },
+   "minutes": {
+    "45": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 9
+    },
+    "60": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 17
+    },
+    "90": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 14
+    }
+   },
+   "goal": {
+    "engine": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 17
+    },
+    "strength": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 11
+    },
+    "balanced": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 3
+    },
+    "power": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 9
+    }
+   },
+   "experience": {
+    "some": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 22
+    },
+    "experienced": {
+     "eligible: nothing -> guide: limit-after-eased-and-rest": 18
+    }
+   }
+  },
+  "eligibleByCombatDays_now": {
+   "0 combat days": 41374,
+   "1 combat days": 38920,
+   "2 combat days": 36509,
+   "3 combat days": 35838,
+   "new to training": 2842
+  }
+ },
+ "challengeMatrix": {
+  "source": "e71adabd832dfc4c643618ea748f5e247c4a98a0",
+  "cases": 532,
+  "pass": 373,
+  "fail": 0,
+  "changedByOwner": 5,
+  "information": 7,
+  "notApplicable": 147
+ }
+}
