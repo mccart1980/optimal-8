@@ -276,7 +276,11 @@ struct FighterStrapCheckpointDisk {
     static let maxBytes=8_000_000
     func load()throws->FighterStrapCheckpoint? {
         guard FileManager.default.fileExists(atPath:file.path) else{return nil}
-        guard let size=try file.resourceValues(forKeys:[.fileSizeKey]).fileSize,(1...Self.maxBytes).contains(size) else{throw CocoaError(.fileReadCorruptFile)}
+        // URL resource values can cache the old file's size across an atomic
+        // replacement. Stat the actual pathname afresh before reading.
+        let attrs=try FileManager.default.attributesOfItem(atPath:file.path)
+        guard let number=attrs[.size] as? NSNumber,(1...Self.maxBytes).contains(number.intValue) else{throw CocoaError(.fileReadCorruptFile)}
+        let size=number.intValue
         let bytes=try Data(contentsOf:file)
         guard bytes.count==size,let c=try? JSONDecoder().decode(FighterStrapCheckpoint.self,from:bytes),c.valid else{throw CocoaError(.fileReadCorruptFile)}
         return c
