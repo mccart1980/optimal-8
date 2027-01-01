@@ -186,6 +186,20 @@ check(linkedCapture.acknowledgeHRTransfer(.init(sessionId:linkedCapture.sessionI
 linked.edited=true;check(linked.firstTwo==nil,"edited result not automatically used")
 linked.edited=false;linked.lost=1;check(linked.firstTwo==nil,"lost motion not automatically used")
 var sourceGapLinked=linked;sourceGapLinked.lost=0;sourceGapLinked.edited=false
+var gapProgress=sourceGapLinked;gapProgress.complete=false
+gapProgress.motionEvidence = .init(sampleCount:900,movingSamples:280,peakAcceleration:4,sourceGapCount:1,anchorLossCount:0)
+var progressCapture=FighterWatchCapture(sessionId:UUID(),mode:.heartRate,workoutId:"workout-1",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+progressCapture.barRequest=link
+func gapPacket(_ n:Int,_ s:FighterBarSet)->FighterWatchPacket{.init(sessionId:progressCapture.sessionId,sequence:n,measuredAt:s.endedAt,kind:.barSet,barSet:s)}
+var beforeGap=gapProgress;beforeGap.motionEvidence?.sourceGapCount=0
+check(progressCapture.ingest(gapPacket(1,beforeGap),now:start+12_000),"valid zero-gap progress")
+check(progressCapture.ingest(gapPacket(2,gapProgress),now:start+12_000) && progressCapture.barProgress.first?.motionEvidence?.sourceGapCount==1,"gap progress supersedes older speed signal")
+var missingComplete=gapProgress;missingComplete.complete=true
+check(missingComplete.valid && missingComplete.firstTwo==nil,"known source hole without completeness flag still withholds mean")
+var endedGap=missingComplete;endedGap.motionEvidence?.sourceComplete=false
+check(progressCapture.ingest(gapPacket(3,endedGap),now:start+13_000) && progressCapture.barProgress.isEmpty && progressCapture.barSets.first?.firstTwo==nil,"final gap stays withheld")
+check(!progressCapture.ingest(gapPacket(4,beforeGap),now:start+14_000),"late progress cannot undo final gap")
+
 sourceGapLinked.motionEvidence = .init(sampleCount:900,movingSamples:280,peakAcceleration:4,sourceComplete:false,sourceGapCount:1,anchorLossCount:0)
 check(sourceGapLinked.valid && sourceGapLinked.firstTwo==nil,"linked set with true source gap never offers first-two")
 let decodedLinked=try! JSONDecoder().decode(FighterBarSet.self,from:JSONEncoder().encode(sourceGapLinked))

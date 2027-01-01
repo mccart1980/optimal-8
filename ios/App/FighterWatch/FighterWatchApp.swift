@@ -67,7 +67,7 @@ final class FighterBarSpeed:ObservableObject {
         if validationOnly {
             if now-lastSignalUpdate>=300 {sensedSamples=counter.a.count;motionDetected=movingSamples>5;lastSignalUpdate=now}
         }
-        if validationOnly || link != nil {
+        if validationOnly {
             if now-lastProgressUpdate>=1500 {lastProgressUpdate=now;progress?(makeSet(counter,complete:false))}
         }
         if counter.ready != ready {
