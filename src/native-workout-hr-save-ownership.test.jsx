@@ -114,3 +114,19 @@ describe('exact linked receipt retry after private save or application restart',
   expect((await readSensorDiary(s)).records).toHaveLength(4);
  });
 });
+
+it('does not clear a terminal zero-packet Watch receipt when the same capture ID already has nonempty HR',async()=>{
+ const s=storage('apple-watch'),wb=watch({...watchRecord,observedCount:0,trace:[]});
+ await saveWorkoutReading(watchRecord,s);
+ await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:noStrap(),watchBridge:wb,pause:async()=>{}})).rejects.toThrow(/capture|changed/i);
+ expect(wb.discardSession).not.toHaveBeenCalled();
+ expect((await readSensorDiary(s)).records).toHaveLength(1);
+});
+it('exact Watch receipt retry keeps already saved timer metadata and clears only its own session',async()=>{
+ const s=storage('apple-watch'),wb=watch();
+ await saveWorkoutReading({...watchRecord,workoutStartMs:99000,workoutEndMs:125000,blockWindows:[{blockId:'bike',label:'Bike',startMs:100000,endMs:105000}]},s);
+ const before=(await readSensorDiary(s)).records;
+ await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:noStrap(),watchBridge:wb,pause:async()=>{}});
+ expect((await readSensorDiary(s)).records).toEqual(before);
+ expect(wb.discardSession).toHaveBeenCalledExactlyOnceWith({sessionId:'record-w'});
+});

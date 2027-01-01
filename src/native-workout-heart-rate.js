@@ -166,7 +166,10 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
  if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
  const meta={blockWindows:hrWindowsFor(workoutId),workoutStartMs:startMs??actualStarts.get(workoutId),workoutEndMs:endMs??actualEnds.get(workoutId)};
  if(proof){
-  if(proof.observedCount===0){await strapBridge.acknowledgeWorkout({sessionId:proof.sessionId});return;}
+  if(proof.observedCount===0){
+   if(existing.length)throw Error('A nonempty heart-rate capture is already saved. The pending capture changed.');
+   await strapBridge.acknowledgeWorkout({sessionId:proof.sessionId});return;
+  }
   if(!Number.isInteger(proof.observedCount)||proof.observedCount<1)return;
   const raw=await strapBridge.workoutResult();
   if(raw?.workoutId!==workoutId||raw.sessionId!==proof.sessionId||raw.active!==false||raw.sourceKind!=='chest-strap')throw Error('Chest strap capture changed. No reading was cleared.');
@@ -178,7 +181,10 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
   if(c.sessionId!==watchCapture.sessionId)throw Error('Watch capture changed. No reading was cleared.');
   if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
   // Only a proven terminal, complete zero-packet capture may be cleared automatically.
-  if(!c.trace?.length&&!c.motionTrials?.length&&!c.barSets?.length){await watchBridge.discardSession({sessionId:c.sessionId,requireTransferComplete:true});return;}
+  if(!c.trace?.length&&!c.motionTrials?.length&&!c.barSets?.length){
+   if(existing.length)throw Error('A nonempty heart-rate capture is already saved. The pending capture changed.');
+   await watchBridge.discardSession({sessionId:c.sessionId,requireTransferComplete:true});return;
+  }
   await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending,workoutMetadata:meta,requireTransferComplete:true});
  }
 }

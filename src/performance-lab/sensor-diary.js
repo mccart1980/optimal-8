@@ -125,13 +125,28 @@ const native=s=>{if(!s||typeof s.get!=='function'||typeof s.compareAndSet!=='fun
 const load=async s=>{const raw=(await native(s).get(SENSOR_DIARY_KEY))?.value??null;return {raw,diary:decodeSensorDiary(raw)};};
 export async function getSensorDiaryGeneration(storage=globalThis.window?.storage){return (await load(storage)).diary.generation;}
 export async function readSensorDiary(storage=globalThis.window?.storage){return (await load(storage)).diary;}
+// Same linked workout HR receipt may be retried after diary commit succeeds
+// but native acknowledgement or the JS process is interrupted. Volatile
+// workout metadata cannot turn the exact same observations into a conflict.
+function sameLinkedHeartRateReceipt(a,b){
+ if(a.kind!=='workout-heart-rate'||b.kind!=='workout-heart-rate'||!a.workoutId||a.workoutId!==b.workoutId||a.sessionId!==b.sessionId)return false;
+ const captureOnly=({workoutStartMs,workoutEndMs,blockWindows,...receipt})=>receipt;
+ return JSON.stringify(captureOnly(a))===JSON.stringify(captureOnly(b));
+}
 async function saveRecord(normalized,storage){
  const s=native(storage);
  for(let attempt=0;attempt<3;attempt++){
  const {raw,diary}=await load(s);
  if(normalized.profileGeneration!==diary.generation)throw Error('Profile changed. This earlier reading cannot be saved here.');
+ // Validate the exclusive linked owner inside the same compare-and-set
+ // retry loop, including manual saves and concurrent source attempts.
+ if(normalized.kind==='workout-heart-rate'&&normalized.workoutId&&diary.records.some(r=>r.kind==='workout-heart-rate'&&r.workoutId===normalized.workoutId&&r.sessionId!==normalized.sessionId))throw Error('A different heart-rate capture is already saved for this workout.');
  const existing=diary.records.find(r=>r.sessionId===normalized.sessionId);
- if(existing){if(JSON.stringify(existing)!==JSON.stringify(normalized))throw Error('A different reading already uses this capture ID.');return existing;}
+ if(existing){
+  if(JSON.stringify(existing)!==JSON.stringify(normalized)&&!sameLinkedHeartRateReceipt(existing,normalized))throw Error('A different reading already uses this capture ID.');
+  // Preserve the first committed metadata, never overwrite it from a retry.
+  return existing;
+ }
  const next=JSON.stringify({...diary,records:[...diary.records,normalized]});
  if(diary.records.length>=MAX_ROWS||next.length>MAX_JSON)throw Error('Sensor diary is full. Export your readings and remove some before saving more.');
  try{await s.compareAndSet(SENSOR_DIARY_KEY,raw,next);return normalized;}catch(e){if(attempt===2)throw e;}
