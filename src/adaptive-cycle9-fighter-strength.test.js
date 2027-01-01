@@ -136,9 +136,11 @@ it('drives the weight up fast where the week has no jumps or throws, says so onc
  for(const raw of grid()){const p=createAdaptivePrescription(raw);for(const w of p.weeks){
   const jumps=blocks(w).some(b=>b.kind==='power'&&!b.techniqueOnly);
   for(const s of w.sessions)for(const b of s.blocks.filter(x=>x.fastUp)){
-   cued++;expect(jumps).toBe(false);expect(w.phase).not.toBe('recovery');expect(s.stress).not.toBe('easy');expect(b.kind).toBe('strength');expect(b.unloaded).toBeUndefined();expect(b.cue.split(FAST_UP_CUE)).toHaveLength(2);
+   // (owner's decision, 1 January 2027, 22:47: the throws trade) Where the jumps or throws came from the trade the cue stays, as it does for the clear-day
+   // block, so that athlete loses only what the visit says it gave up.
+   cued++;if(jumps)expect(w.sessions.some(z=>z.warnings.some(t=>/this visit gives up /.test(t)))).toBe(true);expect(w.phase).not.toBe('recovery');expect(s.stress).not.toBe('easy');expect(b.kind).toBe('strength');expect(b.unloaded).toBeUndefined();expect(b.cue.split(FAST_UP_CUE)).toHaveLength(2);
   }}
-  if(p.weeks.some(w=>blocks(w).some(b=>b.fastUp)))expect(p.warnings.some(t=>t.startsWith('No jumps or throws are planned in '))).toBe(true);
+  if(p.weeks.some(w=>blocks(w).some(b=>b.fastUp)&&!blocks(w).some(b=>b.kind==='power'&&!b.techniqueOnly)))expect(p.warnings.some(t=>t.startsWith('No jumps or throws are planned in '))).toBe(true);
  }
  expect(cued).toBeGreaterThan(100);
 });
