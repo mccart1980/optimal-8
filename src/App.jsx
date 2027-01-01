@@ -2838,7 +2838,7 @@ function Today(props) {
           <div>
             {measurementMode(st) && !(isToday&&!noWearable(st)&&nativeSensorsAvailable()) ? <Note>{noWearable(st) ? "Optional: when rested, count your pulse for a full minute and enter the actual count in bpm. Leave blank if you did not measure it; the daily questions still work." : "Only enter readings you actually measured. If no numbers are available, leave them blank and answer the daily check."}</Note> : null}
             {morningFields.map((f) => <fieldset key={f.id} disabled={hasSensorMorningField(rec,f.id)} style={{border:0,padding:0,margin:0,minWidth:0}}><Input label={f.n.toUpperCase() + " (" + f.u.toUpperCase() + ")"} v={rec[f.id]} on={(val) => put(f.id, val)} /></fieldset>)}
-            <SavedMorningMeasurement record={rec} onClear={()=>setMorning({...morning,[shownIso]:clearMorningSensorFields(rec)})}/>
+            <SavedMorningMeasurement record={rec} day={shownIso} onClear={()=>setMorning({...morning,[shownIso]:clearMorningSensorFields(rec)})}/>
             {isToday&&!noWearable(st)?<NativeMorningCheck key={shownIso} day={shownIso} record={rec} equipmentMode={measurementMode(st)} onConfirm={next=>setMorning({...morning,[shownIso]:next})}/>:null}
             {q1 ? said("rhr-said", hrOver ? C.warn : C.ash, q1.said.toUpperCase(),
               hrOver ? "Five or more over: a yellow on its own, and a YES to the check's first question." : "") : null}
@@ -5352,7 +5352,7 @@ export default function App() {
   const putMorning = (d, patch) => setMorning(Object.assign({}, morning, { [d]: Object.assign({}, morning[d] || {}, patch) }));
   const adaptiveMorningPanel=()=>{const rec=morning[dayIso]||{};
     return <div aria-label="Optional morning measurements">{recoveryFields(MORNING_FIELDS,st).map(f=><fieldset key={f.id} disabled={hasSensorMorningField(rec,f.id)} style={{border:0,padding:0,margin:0,minWidth:0}}><Input label={f.n.toUpperCase()+" ("+f.u.toUpperCase()+")"} v={rec[f.id]} on={val=>setMorning({...morning,[dayIso]:manualMorningField(rec,f.id,val)})}/></fieldset>)}
-      <SavedMorningMeasurement record={rec} onClear={()=>setMorning({...morning,[dayIso]:clearMorningSensorFields(rec)})}/>{!noWearable(st)?<NativeMorningCheck key={dayIso} day={dayIso} record={rec} equipmentMode={measurementMode(st)} onConfirm={next=>setMorning({...morning,[dayIso]:next})}/>:null}</div>;
+      <SavedMorningMeasurement record={rec} day={dayIso} onClear={()=>setMorning({...morning,[dayIso]:clearMorningSensorFields(rec)})}/>{!noWearable(st)?<NativeMorningCheck key={dayIso} day={dayIso} record={rec} equipmentMode={measurementMode(st)} onConfirm={next=>setMorning({...morning,[dayIso]:next})}/>:null}</div>;
   };
   /* what fuelPlan needs for a day: the step, or the fight-week day it is */
   const wFuel = (d) => {

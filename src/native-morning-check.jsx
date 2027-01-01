@@ -3,7 +3,7 @@ import {registerPlugin} from '@capacitor/core';
 import {Btn,Lab,Note,C} from './ui.jsx';
 import {Trend} from './charts.jsx';
 import {getSensorDiaryGeneration} from './performance-lab/sensor-diary.js';
-import {morningSensorSeries,healthMorningPair,morningSourceLabel,morningMetricLabel,MORNING_SENSOR_FIELDS} from './native-morning-observation.js';
+import {morningSensorSeries,healthMorningPair,morningSourceLabel,morningMetricLabel,MORNING_SENSOR_FIELDS,validMorningSensorField,hasSensorMorningField} from './native-morning-observation.js';
 const full={width:'100%',marginTop:8};
 const formatTime=t=>new Date(t).toLocaleString('en-GB');
 const labels={rhr:'Resting heart rate',hrv:'HRV'};
@@ -13,14 +13,22 @@ export function MorningSensorTrends({morning}){
   {s.rows.length>1?<Trend data={s.rows.slice(-30).map(r=>[new Date(r.measuredAt).toLocaleDateString('en-GB'),r.value,r.measuredAt])} unit={s.unit} h={126} lineOnly/>:<Note>{s.rows[0].value} {s.unit} · {formatTime(s.rows[0].measuredAt)}. The chart starts with the second morning.</Note>}</div>)}
   <Note>Each source and method keeps its own line. Display only: not used for training advice.</Note></section>:null;
 }
-export function SavedMorningMeasurement({record,onClear}){
+export function SavedMorningMeasurement({record,day=null,onClear}){
  const tags=record?.nativeMorning;
  if(!tags)return null;
- const t=tags.hrv??tags.rhr;
+ const list=MORNING_SENSOR_FIELDS.map(field=>{const parsed=validMorningSensorField(record,field,day);return parsed?{field,...parsed}:null;}).filter(Boolean);
+ const invalid=MORNING_SENSOR_FIELDS.some(k=>hasSensorMorningField(record,k)&&!list.some(x=>x.field===k));
+ const t=list.find(x=>x.field==='hrv')?.tag||list[0]?.tag;
+ const mixed=new Set(list.map(x=>x.tag.source)).size>1;
+ if(!t)return <div aria-label="Saved morning sensor reading unavailable" style={{margin:'4px 0 8px',fontSize:14,color:C.ash}}>
+  <p role="status">Saved sensor reading unavailable. Measure again or clear it to enter manually.</p>
+  {onClear?<Btn small s={full} on={onClear}>ENTER MANUALLY INSTEAD</Btn>:null}
+ </div>;
  return <div aria-label="Confirmed morning sensor readings" style={{margin:'4px 0 8px',fontSize:14,color:C.ash}}>
-  <p style={{margin:'4px 0'}}>✓ Recorded · {morningSourceLabel(t)} · {Number.isFinite(t.measuredAt)?new Date(t.measuredAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Time unavailable'}</p>
+  <p style={{margin:'4px 0'}}>✓ Recorded · {mixed?'separate sources':morningSourceLabel(t)+' · '+new Date(t.measuredAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</p>
+  {invalid?<p role="status">Some saved sensor readings are unavailable.</p>:null}
   <details><summary style={{cursor:'pointer',padding:'5px 0'}}>Reading details</summary>
-   {MORNING_SENSOR_FIELDS.filter(k=>tags[k]).map(k=><p key={k}>{labels[k]} · {morningMetricLabel(tags[k])} · {Number.isFinite(tags[k].measuredAt)?formatTime(tags[k].measuredAt):'Time unavailable'}</p>)}
+   {list.map(({field,tag})=><p key={field}>{labels[field]} · {morningSourceLabel(tag)} · {morningMetricLabel(tag)} · {formatTime(tag.measuredAt)}</p>)}
    <p>For your information only; not used for training advice.</p>
    {onClear?<Btn small s={full} on={onClear}>ENTER MANUALLY INSTEAD</Btn>:null}
   </details>

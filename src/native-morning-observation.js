@@ -8,6 +8,21 @@ const localDate=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getM
 const fresh=(t,day,now)=>finite(t,1,now)&&localDate(t)===day&&day===localDate(now);
 const meta=(source,metric,unit,measuredAt)=>({source,metric,unit,measuredAt,quality:'unvalidated-display-only'});
 export const hasSensorMorningField=(record,field)=>!!record?.nativeMorning&&Object.hasOwn(record.nativeMorning,field);
+// A labelled field must remain outside manual readiness even if its restored
+// metadata is damaged. Validating the display is separate from that boundary.
+export function morningNumericValue(value,field){
+ const n=typeof value==='number'?value:typeof value==='string'&&/^\d+(?:\.\d+)?$/.test(value.trim())?Number(value.trim()):NaN;
+ return field==='rhr'&&finite(n,1,250)||field==='hrv'&&finite(n,0,2500)?n:null;
+}
+export function validMorningSensorField(record,field,day=null){
+ if(!MORNING_SENSOR_FIELDS.includes(field)||!hasSensorMorningField(record,field))return null;
+ const tag=record.nativeMorning[field],value=morningNumericValue(record[field],field);
+ if(value===null||!tag||typeof tag!=='object'||Array.isArray(tag)||!['apple-health','chest-strap'].includes(tag.source)||
+    tag.quality!=='unvalidated-display-only'||!finite(tag.measuredAt,1,8_640_000_000_000_000)||day!==null&&localDate(tag.measuredAt)!==day)return null;
+ if(field==='rhr'?(tag.metric!=='resting-heart-rate'||tag.unit!=='bpm'):(tag.unit!=='ms'||tag.metric!==(tag.source==='apple-health'?'SDNN':'uncorrected-RR-RMSSD')))return null;
+ if(tag.source==='chest-strap'&&tag.protocol!=null&&![MORNING_QUICK_PROTOCOL,MORNING_REFERENCE_PROTOCOL].includes(tag.protocol))return null;
+ return {tag,value};
+}
 export const manualMorningPresent=record=>MORNING_SENSOR_FIELDS.some(field=>!hasSensorMorningField(record,field)&&String(record?.[field]??'').trim()!=='');
 export function healthMorningPair(readings,day,now=Date.now()){
  const r=readings?.restingHeartRate,h=readings?.hrv;
@@ -44,13 +59,14 @@ export function clearMorningSensorFields(record){
 export function morningSensorSeries(morning){
  const out=new Map();
  for(const day of Object.keys(morning||{}).sort())for(const field of MORNING_SENSOR_FIELDS){
-  const m=morning[day]?.nativeMorning?.[field],v=Number(morning[day]?.[field]);
-  if(!m||String(morning[day]?.[field]??'').trim()===''||!Number.isFinite(v)||!Number.isFinite(m.measuredAt))continue;
+  const valid=validMorningSensorField(morning[day],field,day);
+  if(!valid)continue;
+  const {tag:m,value:v}=valid;
   const key=[m.source,m.metric,...(m.protocol===MORNING_QUICK_PROTOCOL?[m.protocol]:[])].join('|');
   if(!out.has(key))out.set(key,{key,field,source:m.source,metric:m.metric,unit:m.unit,protocol:m.protocol,rows:[]});
   out.get(key).rows.push({day,value:v,measuredAt:m.measuredAt});
  }
  return [...out.values()];
 }
-export const morningSourceLabel=m=>m.source==='apple-health'?'Apple Health':m.source==='chest-strap'?'Chest strap':'Sensor';
-export const morningMetricLabel=m=>m.metric==='uncorrected-RR-RMSSD'?'Uncorrected RR RMSSD':m.metric;
+export const morningSourceLabel=m=>m?.source==='apple-health'?'Apple Health':m?.source==='chest-strap'?'Chest strap':'Sensor';
+export const morningMetricLabel=m=>m?.metric==='uncorrected-RR-RMSSD'?'Uncorrected RR RMSSD':m?.metric||'Unknown method';
