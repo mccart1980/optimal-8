@@ -10,7 +10,7 @@ const f=(date,dk,kg,vels)=>{
   motionEvidence:{sampleCount:1900,movingSamples:1100,peakAcceleration:4,sourceComplete:true,sourceGapCount:0,anchorLossCount:0},
   reps:vels.map((meanMps,i)=>({meanMps,peakMps:meanMps+.25,travelM:.45,endS:4+i*3}))};
  const record={kind:'bar-speed',sessionId:'session-'+date,sourceKind:'apple-watch',active:false,startedAt:start,reason:'ended-by-athlete',profileGeneration:'profile-A',workoutId,barSets:[set]};
- const log={[dk+'-actual-start']:{ts:start,d:date},[dk+'-wkend']:{ts:start+150_000},[dk+'-'+exerciseId]:{d:date,sets:[{w:String(kg),r:String(vels.length),ok:true,loggedAt:start+85_000}]}};
+ const log={[dk+'-actual-start']:{ts:start,d:date},[dk+'-wkend']:{ts:start+150_000},[dk+'-'+exerciseId]:{d:date,sets:[{w:String(kg),r:String(vels.length),ok:true,loggedAt:start+85_000,watchAttemptId:set.link.id}]}};
  return {record,log};
 };
 function fixture(){
@@ -33,10 +33,11 @@ describe('Beta-only wrist diagnostic history',()=>{
   expect(await screen.findByText('0.47 m/s · estimate')).toBeTruthy();expect(screen.getByText('0.55 m/s · estimate')).toBeTruthy();
   expect(screen.queryByText('0.80 m/s · estimate')).toBeNull();
   expect(screen.getByText(/Not measured bar speed/)).toBeTruthy();
-  expect(screen.getByRole('img',{name:/Unvalidated wrist estimates/}).querySelectorAll('circle')).toHaveLength(2);
+  expect(screen.queryByRole('img',{name:/Unvalidated wrist estimates/})).toBeNull();
   expect(screen.getByRole('combobox').textContent).toContain('100 kg');
   expect(storage.compareAndSet).not.toHaveBeenCalled();
  });
+ it('adds chronological dots only when three distinct comparable linked attempts exist',async()=>{beta();const {storage,data}=fixture();const third=data.diary.records[2];third.barSets[0].link.loadKg=100;data.log['mSw3-mon-squat'].sets[0].w='100';render(<BetaWristDiagnosticHistory storage={storage}/>);expect((await screen.findByRole('img',{name:/Unvalidated wrist estimates/})).querySelectorAll('circle')).toHaveLength(3);expect(storage.compareAndSet).not.toHaveBeenCalled();});
  it('removes invalidated log or profile history instead of retaining stale estimates',async()=>{
   beta();const {storage,data,change}=fixture();render(<BetaWristDiagnosticHistory storage={storage}/>);
   await screen.findByText('0.47 m/s · estimate');

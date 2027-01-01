@@ -33,14 +33,14 @@ export function BetaWristDiagnosticHistory({storage=globalThis.window?.storage})
  const data=snapshot?.storage===storage?snapshot:null,series=data?.series||[],s=series.find(x=>key(x)===chosen)||series[0];
  return <section aria-label="Unvalidated wrist history" style={{borderTop:'1px solid '+C.line,paddingTop:12}}>
   <h3 style={{margin:'0 0 6px'}}>Wrist estimate history (test only)</h3>
-  <Note>Not measured bar speed. Same exercise, set and load only; mean of the first two detected reps. Never used to change training weights.</Note>
+  <Note>Not measured bar speed. Same confirmed attempt, exercise, set and load; mean of the first two detected reps. Never used to change training weights.</Note>
   {!data?<p role="status">Checking private diagnostic history…</p>:data.unavailable?<p role="status">Diagnostic history unavailable.</p>:!s?<p role="status">Two matching, complete linked workout readings on different dates are needed.</p>:<>
    <label style={{fontSize:FS.meta,display:'block',margin:'10px 0'}}>Exercise, set and load
     <select aria-label="Comparable exercise, set and load" value={key(s)} onChange={e=>setChosen(e.target.value)} style={{display:'block',width:'100%',minHeight:44,fontSize:FS.meta}}>
      {series.map(x=><option value={key(x)} key={key(x)}>{name(x)}</option>)}
     </select>
    </label>
-   <DiagnosticDots series={s}/>
+   {s.points.length>=3?<DiagnosticDots series={s}/>:null}
    <ul style={{listStyle:'none',padding:0,margin:'10px 0 0',display:'grid',gap:4}}>
     {s.points.map(([date,mean])=><li key={date} style={{display:'flex',justifyContent:'space-between',fontSize:FS.meta}}><span>{date.split('-').reverse().join('/')}</span><strong>{mean.toFixed(2)} m/s · estimate</strong></li>)}
    </ul>

@@ -9,7 +9,7 @@ const fixture=(date='2027-01-04',dk='mSw1-mon',kg=100,vels=[.42,.52,.8])=>{
  const record={kind:'bar-speed',sourceKind:'apple-watch',quality:'unverified',displayOnly:true,profileGeneration:'profile-A',workoutId,barSets:[set]};
  const diary={version:1,generation:'profile-A',records:[record]};
  const log={[dk+'-actual-start']:{ts:start,d:date},[dk+'-wkend']:{ts:start+150_000},
-  [dk+'-'+exerciseId]:{d:date,sets:[{w:String(kg),r:String(vels.length),ok:true,loggedAt:start+85_000}]}};
+  [dk+'-'+exerciseId]:{d:date,sets:[{w:String(kg),r:String(vels.length),ok:true,loggedAt:start+85_000,watchAttemptId:set.link.id}]}};
  return {diary,record,set,log,dk};
 };
 const from=f=>fixedFirstTwoPoints(f.diary,f.log);
@@ -53,7 +53,7 @@ describe('development-only fixed first-two diagnostic history join',()=>{
 
 it('does not chart overlapping same-date comparable captures from different fixed sessions',()=>{
  const a=fixture(),alt=fixture('2027-01-04','mCw1-mon',100,[.3,.4,.6]),b=fixture('2027-01-11','mSw2-mon',100,[.5,.6,.7]),c=fixture('2027-01-18','mSw3-mon',100,[.6,.7,.8]);
- alt.set.id='different-same-day';alt.set.link.id='other-day-link';
+ alt.set.id='different-same-day';alt.set.link.id='other-day-link';alt.log[alt.dk+'-squat'].sets[0].watchAttemptId=alt.set.link.id;
  const merge=(xs)=>fixedFirstTwoPoints({version:1,generation:'profile-A',records:xs.flatMap(x=>x.diary.records)},Object.assign({},...xs.map(x=>x.log)));
  const points=merge([a,alt,b,c]);expect(points).toHaveLength(4);
  const series=comparableFixedFirstTwoSeries(points);expect(series).toHaveLength(1);expect(series[0].points.map(x=>x[0])).toEqual(['2027-01-11','2027-01-18']);
@@ -63,7 +63,7 @@ it('does not chart overlapping same-date comparable captures from different fixe
 describe('attempt identity and observed display-clock correction (future log schema only)',()=>{
  it('does not let a matching slot, load and count silently inherit a previous attempt',()=>{
   const f=fixture(),row=f.log[f.dk+'-squat'].sets[0];
-  f.log[f.dk+'-wkend'].ts=f.set.startedAt+70*60000;row.loggedAt=f.set.startedAt+50*60000;
+  f.log[f.dk+'-wkend'].ts=f.set.startedAt+70*60000;row.loggedAt=f.set.startedAt+50*60000;delete row.watchAttemptId;
   expect(from(f)).toEqual([]);
   row.watchAttemptId='replacement-attempt';expect(from(f)).toEqual([]);
   row.watchAttemptId=f.set.link.id;expect(from(f)).toHaveLength(1); // late first confirmation, explicit same attempt

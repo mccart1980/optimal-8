@@ -3,6 +3,7 @@
 // Never treat the result as validated bar velocity or load advice.
 import {firstTwo,watchLiftOf,knownIncompleteMotion} from './bar-speed-store.js';
 import {BAR_SPEED_ITEMS} from './metrics.js';
+import {observedFixedStart} from './fixed-session-clock.js';
 const WEEK=['sun','mon','tue','wed','thu','fri','sat'];
 const iso=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
 const ts=x=>Number.isFinite(x)&&x>0;
@@ -18,16 +19,16 @@ function candidate(record,set,diary,log){
     record.kind!=='bar-speed'||record.sourceKind!=='apple-watch'||record.quality!=='unverified'||record.displayOnly!==true||
     set.type!=='wrist-bar-speed'||set.verified!==false||set.complete!==true||set.edited===true||
     knownIncompleteMotion(set)||set.motionEvidence?.sourceComplete!==true||set.motionEvidence?.sourceGapCount!==0||set.motionEvidence?.anchorLossCount!==0)return null;
- if(typeof set.id!=='string'||!set.id||typeof l.id!=='string'||!l.id||typeof l.exerciseId!=='string'||!Object.hasOwn(BAR_SPEED_ITEMS,l.exerciseId)||watchLiftOf(BAR_SPEED_ITEMS[l.exerciseId])!==set.lift||l.lift!==set.lift||
+ if(typeof set.id!=='string'||!set.id||typeof l.id!=='string'||!l.id||l.id.length>128||typeof l.exerciseId!=='string'||!Object.hasOwn(BAR_SPEED_ITEMS,l.exerciseId)||watchLiftOf(BAR_SPEED_ITEMS[l.exerciseId])!==set.lift||l.lift!==set.lift||
     !Number.isInteger(l.setIndex)||l.setIndex<0||l.setIndex>100||!Number.isFinite(l.loadKg)||l.loadKg<0||l.loadKg>1000||
     !ts(l.requestedAt)||!ts(set.startedAt)||!ts(set.endedAt)||set.endedAt<=set.startedAt||set.startedAt<l.requestedAt-2000||set.startedAt>l.requestedAt+120000)return null;
  const entry=log[p.key+'-'+l.exerciseId],row=entry?.sets?.[l.setIndex],kg=decimal(row?.w),n=decimal(row?.r);
- const start=log[p.key+'-actual-start'],end=log[p.key+'-wkend'];
+ const start=observedFixedStart(log[p.key+'-actual-start'],p.date),end=log[p.key+'-wkend'];
  // No inferred session times; no historical date or exercise alias guessing.
- if(entry?.d!==p.date||row?.ok!==true||kg!==l.loadKg||!Number.isInteger(n)||n<2||
-    !ts(start?.ts)||!ts(end?.ts)||end.ts<start.ts||end.ts-start.ts>14_402_000||
-    !ts(row.loggedAt)||row.loggedAt<Math.max(start.ts,set.startedAt-2000)||row.loggedAt>end.ts+2000||
-    set.startedAt<start.ts-2000||set.endedAt>end.ts+2000||row.loggedAt<set.endedAt-2000)return null;
+ if(entry?.d!==p.date||row?.ok!==true||row.watchAttemptId!==l.id||kg!==l.loadKg||!Number.isInteger(n)||n<2||
+    !ts(start)||!ts(end?.ts)||end.ts<start||end.ts-start>14_402_000||
+    !ts(row.loggedAt)||row.loggedAt<Math.max(start,set.startedAt-2000)||row.loggedAt>end.ts+2000||
+    set.startedAt<start-2000||set.endedAt>end.ts+2000||row.loggedAt<set.endedAt-2000)return null;
  const mean=firstTwo(set,n);
  if(mean===null)return null;
  return {id:set.id,linkId:l.id,workoutId,date:p.date,exerciseId:l.exerciseId,lift:set.lift,setIndex:l.setIndex,
@@ -35,24 +36,24 @@ function candidate(record,set,diary,log){
 }
 export function fixedFirstTwoPoints(diary,log){
  if(diary?.version!==1||!Array.isArray(diary.records)||!log||typeof log!=='object')return [];
- const buckets=new Map();
+ const receipts=[],requestCounts=new Map(),setCounts=new Map();
  for(const rec of diary.records){
   if(rec?.kind!=='bar-speed'||!Array.isArray(rec.barSets)||rec.profileGeneration!==diary.generation)continue;
   for(const set of rec.barSets){
    const l=set?.link;
-   if(!l||l.workoutId!==rec.workoutId)continue;
-   // Count every exact linked target, even a conflicting invalid capture.
-   // The apparently valid one must not be cherry-picked from ambiguous attempts.
-   const target=JSON.stringify([l.workoutId,l.exerciseId,l.setIndex]);
-   const old=buckets.get(target)||[];
-   old.push({rec,set});buckets.set(target,old);
+   if(typeof l?.id==='string'&&l.id)requestCounts.set(l.id,(requestCounts.get(l.id)||0)+1);
+   if(typeof set?.id==='string'&&set.id)setCounts.set(set.id,(setCounts.get(set.id)||0)+1);
+   if(l&&l.workoutId===rec.workoutId)receipts.push({rec,set});
   }
  }
  const out=[];
- for(const rows of buckets.values()){
-   if(rows.length!==1)continue;
-   const p=candidate(rows[0].rec,rows[0].set,diary,log);
-   if(p)out.push(p);
+ for(const {rec,set} of receipts){
+  // The user's explicitly persisted attempt token identifies this request.
+  // Another old request for the same slot is not the selected attempt;
+  // duplicate use of one request or set identity is always ambiguous.
+  if(requestCounts.get(set.link.id)!==1||setCounts.get(set.id)!==1)continue;
+  const p=candidate(rec,set,diary,log);
+  if(p)out.push(p);
  }
  return out.sort((a,b)=>a.date.localeCompare(b.date)||a.exerciseId.localeCompare(b.exerciseId)||a.setIndex-b.setIndex);
 }
