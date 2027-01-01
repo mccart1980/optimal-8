@@ -446,6 +446,7 @@ await journey('fixed Saturday split: the later interval has its own capture and 
  const row=page.locator('[data-flow-name="The 4 × 4 Intervals"]');await row.locator('button').nth(1).click();const card=page.getByTestId('now-card');
  const start=card.getByRole('button',{name:'START LATER SESSION'});await start.waitFor();assert.equal(await start.isDisabled(),true);await card.getByRole('checkbox',{name:/I feel well/}).check();await start.click();
  await card.getByText(/No signal from your strap yet/).waitFor();assert.equal(await card.getByTestId('workout-monitor').getAttribute('data-recording'),null);
+ assert.equal(await card.getByRole('button',{name:'TYPE HEART RATE IN MYSELF'}).count(),0,'monitored fixed cardio must not invite manual average/peak HR');
  const started=p.record('o8s-log')[dk+'-later-hr'];assert.equal(started.day,day);assert.ok(started.startMs>=now);assert.equal(await card.getByText(/Average |Highest /).count(),0);
  await card.getByRole('button',{name:'FINISH LATER SESSION'}).click();await card.getByText('No heart rate was recorded for this workout.').waitFor();
  const log=p.record('o8s-log');for(const [k,v] of Object.entries(old))assert.deepEqual(log[k],v);assert.ok(log[dk+'-later-hr'].endMs>=started.startMs);assert.deepEqual(p.record(DIARY).records,[rec]);facts.result='Morning record unchanged; separate later window; no invented heart rate';
