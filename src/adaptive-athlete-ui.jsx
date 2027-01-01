@@ -21,6 +21,7 @@ import {appendAdaptivePlan,stopAdaptiveSession} from './adaptive-ledger.js';
 import {adaptiveCalendarDay,adaptiveCalendarWeek,adaptiveUpcomingPlan} from './adaptive-calendar.js';
 import {createAdaptiveAthleteStore} from './adaptive-storage.js';
 import {ADAPTIVE_ATHLETE_KEY} from './adaptive-backup-schema.js';
+import {dayWhy} from './adaptive-day-why.js';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
 import {gymWeek,progressLines} from './adaptive-session-wins.js';
 import {useAdaptiveReview,AdaptiveReview} from './adaptive-week-review-ui.jsx';
@@ -172,11 +173,14 @@ export function AdaptiveAthleteToday({ledger,today,athlete,headHold,campHold,fla
  // First when it needs answering; a quiet line under the questions once it's clear.
  const healthFirst=!healthScreenAllowsPlan(ledger.screening,today)||ledger.screening?.status!=='no-concerns';
   const health=<HealthScreenPanel screen={ledger.screening} today={today} busy={busy} onPending={setScreenPending} onSave={async result=>onCommit({...ledger,screening:result})}/>;
+ // why today looks like this, from the saved plan (adaptive-day-why.js); nothing once the day is finished
+ const open=!record||record.status==='started',wholePlan=day.session?ledger.plans.find(p=>p.weeks.some(w=>w.sessions.some(x=>x.id===day.session.id))):null,why=wholePlan&&open?dayWhy(wholePlan,day.session,{eased:record?record.dose.actualDose!=='normal':!!gate?.level&&gate.level!=='G'}):[];
+ const whyLines=why.length?<div data-testid="day-why" role="note" style={{display:'grid',gap:4,background:C.raise,borderRadius:RAD.s,padding:'10px 12px',color:C.chalk,margin:SP.x2+'px 0'}}>{why.map(t=><p key={t} style={{margin:0}}>{t}</p>)}</div>:null;
  const headline=kind[day.trainingType]||(day.status==='unplanned'?'Your new programme has not started yet':day.status==='coach-ended'?'Your coach assignment has ended':'Your programme has ended');
  return <section style={stack} aria-label="Your flexible training day">
  {campHold&&onPreviousProgramme?<div role="alert" style={{...stack,background:soft(C.warn),borderRadius:RAD.m,padding:SP.x4}}><strong>A fight camp is booked</strong><p style={{color:C.chalk}}>This programme stays locked while the fight is booked. Its records are safe.</p><button type="button" style={primary} onClick={onPreviousProgramme}>OPEN MY CAMP PROGRAMME</button></div>:null}
  {day.session&&training?<>
-  <p style={{color:C.chalk}}><strong>{headline}</strong> · {day.session.plannedMinutes} min · {count} {count===1?'exercise':'exercises'}</p>
+  <p style={{color:C.chalk}}><strong>{headline}</strong> · {day.session.plannedMinutes} min · {count} {count===1?'exercise':'exercises'}</p>{whyLines}
   {/* The questions fold into one line once they're answered, so the exercises are what you see. */}
   {checksDone&&!checksOpen?<div style={{display:'flex',alignItems:'center',gap:SP.x2,background:gate.level==='G'?C.raise:soft(C.warn),borderRadius:RAD.m,padding:'6px 6px 6px 12px'}}><p role="status" style={{flex:1,minWidth:0}}>{gate.reason}</p><button type="button" aria-label="REVIEW MY CHECKS" style={{...quiet,width:'auto',flexShrink:0}} onClick={()=>setChecksOpen(true)}>Change</button></div>:headHold||campHold?null:<div style={stack}>
   <div style={{order:healthFirst?0:2}}>{health}</div>
@@ -196,7 +200,7 @@ export function AdaptiveAthleteToday({ledger,today,athlete,headHold,campHold,fla
  </>:day.session?<article data-testid="today-session" style={{border:'1px solid '+C.accent,padding:SP.x4}}>
    <p style={{color:C.accent,fontWeight:700}}>{headline}</p>
    <h2 style={{marginTop:2}}>{day.session.plannedMinutes} min · {count} {count===1?'exercise':'exercises'}</h2>
-   <p>{day.session.blocks.map(b=>{const x=(record?.swaps||[]).find(y=>y.from===b.id);return exerciseTitle(x&&record.dose.blocks.find(z=>z.id===x.to)||b);}).join(' · ')}</p>
+   <p>{day.session.blocks.map(b=>{const x=(record?.swaps||[]).find(y=>y.from===b.id);return exerciseTitle(x&&record.dose.blocks.find(z=>z.id===x.to)||b);}).join(' · ')}</p>{whyLines}
    {record&&record.status!=='started'?<p role="status"><strong>{record.status==='completed'?'✓ Done':shortSessionDone(record)?'✓ Short session done':'Ended early. Your sets are kept'}</strong>{record.status==='completed'||shortSessionDone(record)?(w=>w&&w.done>=1?' · gym day '+Math.min(w.done,w.planned)+' of '+w.planned+' this week':null)(gymWeek(ledger,today)):null}</p>:null}
    <button type="button" style={{...(record&&record.status!=='started'?input:primary),minHeight:56,fontSize:FS.lead,marginTop:SP.x3}} onClick={()=>onTrain?onTrain():setShow(true)}>{record&&record.status==='started'?'CARRY ON':'OPEN WORKOUT'}</button>
   </article>:<article style={{padding:SP.x4}}><h2>{headline}</h2>{day.trainingType==='rest'?<p>Rest is part of the plan. Eat well and take it easy.</p>:day.trainingType==='sport'?<p>Your sport is today’s training. Nothing to do in the gym.</p>:day.status==='coach-ended'?<p>Your training records are kept. Choose your next plan.</p>:null}{nextGym?<p>Next gym day: {dateLabel(nextGym.date)}</p>:null}</article>}
