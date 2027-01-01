@@ -1,7 +1,7 @@
 name: Exact joint candidate unsigned device archives
 on:
   push:
-    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-bar-speed, fighter-iphone-beta-claude-sensor-fixes, fighter-native-strap-diagnostics, fighter-native-distance-trial, fighter-native-fitness-sync, fighter-native-livefeatures-integration, fighter-native-morning-check, fighter-native-workout-hr, fighter-native-sensor-integration, fighter-native-watch-transfer-safety, fighter-native-sensor-velocity-integration, fighter-native-morning-scan-ux, fighter-native-hrv-validation, fighter-iphone-beta-claude-usability, fighter-joint-usability-sensors, fighter-native-hrv-validation-scan, fighter-native-strap-checkpoint-proof, fighter-native-hr-ack-recovery, fighter-native-hr-recovery-ui, fighter-native-cross-source-hr-recovery]
+    branches: [fighter-iphone-beta-joint-trial, fighter-iphone-beta-claude-bar-speed, fighter-iphone-beta-claude-sensor-fixes, fighter-native-strap-diagnostics, fighter-native-distance-trial, fighter-native-fitness-sync, fighter-native-livefeatures-integration, fighter-native-morning-check, fighter-native-workout-hr, fighter-native-sensor-integration, fighter-native-watch-transfer-safety, fighter-native-sensor-velocity-integration, fighter-native-morning-scan-ux, fighter-native-hrv-validation, fighter-iphone-beta-claude-usability, fighter-joint-usability-sensors, fighter-native-hrv-validation-scan, fighter-native-strap-checkpoint-proof, fighter-native-hr-ack-recovery, fighter-native-hr-recovery-ui, fighter-native-cross-source-hr-recovery, fighter-native-live-hr-owner-proof]
 permissions:
   contents: read
 jobs:

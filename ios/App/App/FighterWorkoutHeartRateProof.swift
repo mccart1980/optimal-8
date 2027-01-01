@@ -175,7 +175,7 @@ struct FighterWorkoutHeartRateProof {
             let time=startedAtEpochMs+offset
             return time>=start && time<=end
         }
-        return ["startedAt":startedAtEpochMs,"sourceKind":"chest-strap","trace":points]
+        return ["startedAt":startedAtEpochMs,"sourceKind":"chest-strap","sessionId":sessionID,"workoutId":workoutID.map{$0 as Any} ?? NSNull(),"profileGeneration":profileGeneration.map{$0 as Any} ?? NSNull(),"trace":points]
     }
     func result(now:Double)->[String:Any]? {
         guard !active else { return nil }

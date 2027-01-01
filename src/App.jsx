@@ -67,7 +67,7 @@ import { watchLiftOf } from "./bar-speed-store.js";
 import {NativeMorningCheck,NativeSensorSettings,NativeSensorProgress,NativeWorkoutSensors,stopNativeSensorsForWorkout,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import {manualMorningField,hasSensorMorningField,clearMorningSensorFields} from './native-morning-observation.js';
 import {SavedMorningMeasurement,MorningSensorTrends} from './native-morning-check.jsx';
-import {useAutoWorkoutHR,useAutoWorkoutPreference,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
+import {useAutoWorkoutHR,useAutoWorkoutPreference,useMonitoredWorkoutHR,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
 import {openHRBlock,finishHRBlock,returnHRBlock,markActualHRWorkoutStart,actualHRWorkoutStart} from "./native-workout-heart-rate.js";
 import {deferredHRId,deferredHRPhase,canStartDeferredHR} from "./fixed-deferred-hr.js";
 import { measurementMode, noWearable, appleMeasurements, recoveryFields, measurementQuestions, measurementTimer, isHeartField, isHeartOutput, outputMeasurementName, isRecoveryReview, previousEffort, SUBJECTIVE_RECOVERY, TALK_TEST } from "./measurement-options.js";
@@ -2191,8 +2191,6 @@ function DeferredHRControl({phase,canStart,workoutId,startMs,endMs,onStart,onSto
 const RAN = {};
 function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready, startTimer, stopTimer, cancelRestFor, updateRestNext, autoRest, calis, st, openTool, onSetMax, weekDates, onPainStop, wt, zone, slot, sub, live, sensorWorkoutId, sensorWorkoutPhase, deferredSensor = false }) {
   const b = card.b, it = card.item;
-  const autoPref=useAutoWorkoutPreference(), autoHR=autoPref&&(!deferredSensor||["started","completed"].includes(sensorWorkoutPhase));
-  const [typeHR,setTypeHR]=useState(false);
   const dkey = "m" + macro + "w" + week + "-" + day;
   const key = (id) => dkey + "-" + id;
   const setE = (id, e) => { const n = Object.assign({}, log); n[key(id)] = e; setLog(n); };
@@ -2203,6 +2201,9 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const lo = Array.isArray(pct) ? pct[0] : pct, hi = Array.isArray(pct) ? pct[1] : pct; const a = r25(m * lo / 100 * adj), z = r25(m * hi / 100 * adj); return a === z ? [a] : [a, z]; };
   const engKind = b.eng ? (b.engKey === "base" ? "base" : rx[b.engKey || "eng"]) : null;
   const engDay = (weekDates && weekDates[DAYS.indexOf(day)]) || null;
+  const hrOutput=(card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov);
+  const hrEligible=!!engDay&&(hrOutput||card.kind==="eng"||card.kind==="round")&&(!deferredSensor||["started","completed"].includes(sensorWorkoutPhase));
+  const autoHR=useMonitoredWorkoutHR(sensorWorkoutId||(engDay?"fixed:"+engDay+":"+dkey:null),hrEligible,!!live);
   const patchOut = (id, val) => setE(id, Object.assign({}, log[key(id)], { w: val }, engKind ? { kind: engKind, d: engDay } : {}));
   const restSecs = Number(card.rt) || 60;
   const restGroup=dkey+"|"+card.key;
@@ -2242,7 +2243,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const specBoxes = (o) => {
     const fs = v(o.fields, rx) || [], e = log[key(o.id)] || {};
     const noHR = noWearable(st), trackedHR = fs.some(isHeartField) || o.recov;
-    const shownFields = noHR||(autoHR&&!typeHR) ? fs.filter(f=>!isHeartField(f)||(!noHR&&e[f.k]!=null&&e[f.k]!=="")) : fs;
+    const shownFields = noHR||autoHR ? fs.filter(f=>!isHeartField(f)||(!noHR&&e[f.k]!=null&&e[f.k]!=="")) : fs;
     const ergK = o.id + "_erg", ergE = log[key(ergK)] || {}, ergV = ergE.v || [];
     const dropK = o.id + "_drop", dropE = log[key(dropK)] || {};
     const putDrop = (p) => { const n = Object.assign({}, dropE, p), d = recoveryDrop(n.end, n.h60); n.w = d == null ? "" : String(d); setE(dropK, n); };
@@ -2252,7 +2253,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
           onVal={(i, val) => { const nv = ergV.slice(); while (nv.length < o.erg.length) nv.push(""); nv[i] = val; setE(ergK, Object.assign({}, ergE, { v: nv }, engKind ? { kind: engKind, d: engDay } : {})); }} /> : null}
         {o.lastKm && engKind ? (() => { const p = lastOfKind(log, engKind, key(o.id));
           return p ? <div data-testid="last-run" style={Object.assign({}, mno, { fontSize: T3, color: C.chalk, lineHeight: 1.5, marginTop: 10 })}>{"Last time · " + p.w + " km" + (num((log[p.k] || {}).hr) != null ? " · peak " + log[p.k].hr + " bpm" : "")}</div> : null; })() : null}
-        {shownFields.map((f) => <OutField key={f.k} f={f} v={e[f.k]} on={(val) => putF(o.id, { [f.k]: val })} />)}
+        {shownFields.map((f) => autoHR&&isHeartField(f)?<Note key={f.k}>{f.l}: {e[f.k]} · earlier manual entry</Note>:<OutField key={f.k} f={f} v={e[f.k]} on={(val) => putF(o.id, { [f.k]: val })} />)}
         {noHR && trackedHR ? <SessionEffort value={e.effort} onChange={effort=>putF(o.id,{effort})} previous={previousEffort(log,key(o.id),o.id,engDay)}/> : null}
         {noHR && o.recov ? <Note>{SUBJECTIVE_RECOVERY}</Note> : null}
         {o.recov && autoHR ? <Note>The 60-second drop is not measured automatically. Block mean and peak are something else. Type it in if you took it.</Note>:null}
@@ -2262,14 +2263,13 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   const outs = (card.outs || []).map((o) => (wCheck && BW_OUTS[o.id]
     ? <WeightResult key={o.id} check={wCheck} asked={(wt.morning[sunIso] || {}).kgAsk} onAsk={(val) => wt.put(sunIso, { kgAsk: val })} /> :
     o.fields || o.erg || o.recov ? specBoxes(o) :
-    autoHR && !typeHR && isHeartOutput(o,rx) && !(log[key(o.id)]||{}).w ? <Note key={o.id}>Comes from your sensor if this card's timer runs to the end. No typing needed.</Note> :
+    autoHR && isHeartOutput(o,rx) ? <Note key={o.id}>{(log[key(o.id)]||{}).w?String((log[key(o.id)]||{}).w)+' · earlier manual entry':"Comes from your sensor if this card's timer runs to the end. No typing needed."}</Note> :
     noWearable(st) && isHeartOutput(o,rx) && isRecoveryReview(o.id) ? null :
     noWearable(st) && isHeartOutput(o,rx) ? <SessionEffort key={o.id} value={(log[key(o.id)]||{}).effort} onChange={effort=>putF(o.id,{effort})} previous={previousEffort(log,key(o.id),o.id,engDay)}/> :
     <Input key={o.id} label={((card.outs.length > 1 || !o.u ? outputMeasurementName(v(o.n, rx),st) + (o.u ? " (" + o.u + ")" : "") : o.u) || "output").toUpperCase()} v={(log[key(o.id)] || {}).w} on={(val) => patchOut(o.id, val)} />));
   /* the Sunday rounds on two machines: the fade is the last round's share
      of round one */
-  const autoBlockSummary=autoHR&&engDay&&((card.outs||[]).some(o=>isHeartOutput(o,rx)||(v(o.fields,rx)||[]).some(isHeartField)||o.recov))?<WorkoutHeartRateSummary workoutId={sensorWorkoutId||"fixed:"+engDay+":"+dkey} blockId={card.key}/>:null;
-  const typeHRButton=autoBlockSummary?<Btn s={{width:"100%",marginTop:6}} on={()=>setTypeHR(x=>!x)}>{typeHR?"HIDE TYPED HEART RATE":"TYPE HEART RATE IN MYSELF"}</Btn>:null;
+  const autoBlockSummary=autoHR&&engDay&&hrOutput?<WorkoutHeartRateSummary workoutId={sensorWorkoutId||"fixed:"+engDay+":"+dkey} blockId={card.key} monitored/>:null;
   const twoM = (o) => !!o && (v(o.fields, rx) || []).some((f) => f.k === "cal");
   const rdOuts = (card.outs || []).filter(twoM);
   const fadeNow = rdOuts.length === 2 ? fadePct(log[key(rdOuts[0].id)], log[key(rdOuts[1].id)]) : null;
@@ -2354,7 +2354,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     after = outs.length || autoBlockSummary || fadeUI || stopUI ? (
       <div data-testid="card-after" style={{ marginTop: 20 }}>
         <div style={Object.assign({}, dsp, { fontSize: T3, fontWeight: 800, color: C.chalk })}>{stopUI ? "Log as you go" : "When you’ve finished"}</div>
-        {outs}{autoBlockSummary}{typeHRButton}{fadeUI}{stopUI}
+        {outs}{autoBlockSummary}{fadeUI}{stopUI}
       </div>) : null;
   } else if (card.kind === "top") {
     /* THE TOP TRIPLE: the ramp off the working max, then sets of three up
@@ -2634,7 +2634,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       runs = <div data-runs={it.id}><SetButtons n={n} sets={done.map((x) => ({ ok: !!x }))} label={() => rm[2].trim()} onTap={tap} next={slot ? nextR : -1} />
         {nextR >= 0 ? <LogSet slot={slot} what="set" n={nextR + 1} text={rm[2].trim()} on={() => tap(nextR)} /> : null}</div>;
     }
-    body = <div>{runs}{outs}{autoBlockSummary}{typeHRButton}{saves}</div>;
+    body = <div>{runs}{outs}{autoBlockSummary}{saves}</div>;
   }
 
   /* the calibration and the working weight, on the lift that needs them */

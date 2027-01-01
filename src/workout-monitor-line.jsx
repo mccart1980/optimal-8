@@ -2,12 +2,12 @@ import React,{useEffect,useState} from 'react';
 import {Capacitor,registerPlugin} from '@capacitor/core';
 import {C,FS,RAD,bdy,Icon} from './ui.jsx';
 import {HelpLink} from './help-ui.jsx';
-import {readAutoWorkoutHR} from './native-workout-heart-rate.js';
+import {readAutoWorkoutHR,observeLinkedWorkoutHR} from './native-workout-heart-rate.js';
 import {currentWatchReading} from './native-watch.js';
 // One line on the workout about the heart-rate recording: working, or what to do about it. It only reads. Starting, stopping
-// and saving belong to native-workout-heart-rate.js. Nothing shows for someone who hasn't turned automatic recording on.
+// and saving belong to native-workout-heart-rate.js. Actual linked recording remains visible when a future automatic preference is changed.
 const available=()=>import.meta.env.MODE==='native'&&Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='ios';
-// "Recording" is said only of a live capture that belongs to this workout, on the source the athlete chose. A capture left
+// "Recording" is said only of a live capture that belongs to this workout, on its actual linked source. A capture left
 // over from another workout, a Watch busy measuring bar speed, a capture that has stopped, a strap with no fresh beat: each
 // is said as what it is.
 export function monitorWords(source,s,workoutId,now=Date.now()){
@@ -39,7 +39,14 @@ export function WorkoutMonitorLine({active,workoutId}){
  const words=active&&snapshot?.workoutId===workoutId?snapshot.words:null;
  const setWords=words=>setSnapshot({workoutId,words});
  useEffect(()=>{if(!active||!available()){setWords(null);return;}let live=true,busy=false;
-  const look=async()=>{if(busy||document.visibilityState==='hidden')return;busy=true;try{const {enabled,source}=await readAutoWorkoutHR();const s=enabled?await registerPlugin(source==='chest-strap'?'FighterHeartRate':'FighterWatch').status():null;if(live)setWords(enabled?monitorWords(source,s,workoutId):null);}catch{if(live)setWords({ok:false,quiet:true,text:'Can’t check the heart-rate recording right now.'});}finally{busy=false;}};
+  const look=async()=>{if(busy||document.visibilityState==='hidden')return;busy=true;try{const {enabled,source}=await readAutoWorkoutHR();
+   const actual=await observeLinkedWorkoutHR(workoutId);
+   let result=null;
+   if(actual.conflict)result={ok:false,text:'Two sensors match this workout. Check the pending capture before saving.'};
+   else if(actual.uncertain&&(enabled||actual.owner))result={ok:false,quiet:true,text:'Can’t verify the heart-rate recording right now.'};
+   else if(actual.owner)result=monitorWords(actual.owner.sourceKind,actual.owner.sourceKind==='chest-strap'?actual.s:actual.w,workoutId);
+   else if(enabled)result=monitorWords(source,source==='chest-strap'?actual.s:actual.w,workoutId);
+   if(live)setWords(result);}catch{if(live)setWords({ok:false,quiet:true,text:'Can’t check the heart-rate recording right now.'});}finally{busy=false;}};
   const visible=()=>{if(document.visibilityState!=="hidden"){setWords(null);look();}};document.addEventListener("visibilitychange",visible);
   look();const id=setInterval(look,4000);return()=>{live=false;clearInterval(id);document.removeEventListener("visibilitychange",visible);};},[active,workoutId]);
  if(!words)return null;

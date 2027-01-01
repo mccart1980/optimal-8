@@ -203,21 +203,34 @@ export async function saveAutomaticWorkoutHR(workoutId,options={}){
  saving.set(workoutId,op);try{return await op;}finally{saving.delete(workoutId);}
 }
 
+// Read-only actual linked owner. Preferences govern future starts only.
+// A missing/failed opposite sensor state is not proof that no conflict exists.
+export async function observeLinkedWorkoutHR(workoutId,{strapBridge=strap(),watchBridge=watch()}={}){
+ if(!workoutId||sensorProfileReplacementPending())return {owner:null,conflict:false,uncertain:true,s:null,w:null};
+ const [sp,wp]=await Promise.allSettled([Promise.resolve().then(()=>strapBridge?.status?.()),Promise.resolve().then(()=>watchBridge?.status?.())]);
+ const s=sp.status==='fulfilled'&&sp.value&&typeof sp.value==='object'?sp.value:null;
+ const w=wp.status==='fulfilled'&&wp.value&&typeof wp.value==='object'?wp.value:null;
+ const proof=s?.workoutProof?.workoutId===workoutId?s.workoutProof:null;
+ const capture=w?.capture?.workoutId===workoutId&&w.capture.mode==='heart-rate'?w.capture:null;
+ const conflict=!!(proof&&capture);
+ const owner=conflict?null:proof?{sourceKind:'chest-strap',capture:proof}:capture?{sourceKind:'apple-watch',capture}:null;
+ return {owner,conflict,uncertain:!s||!w||w.storageFault===true||(s.checkpointFault===true&&!s.workoutProof)||sensorProfileReplacementPending(),s,w};
+}
 export async function liveWorkoutBlockReadout(workoutId,blockId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch()}={}){
- const prefs=await readAutoWorkoutHR(storage);
- if(!prefs.enabled||sensorProfileReplacementPending())return [];
+ if(sensorProfileReplacementPending())return [];
  const list=hrWindowsFor(workoutId).filter(w=>w.blockId===blockId).slice(-4);
  if(!list.length)return [];
+ const state=await observeLinkedWorkoutHR(workoutId,{strapBridge,watchBridge}),owner=state.owner;
+ if(!owner||state.conflict||state.uncertain)return [];
  const out=[];
  for(const w of list){
   let r=null;
-  if(prefs.source==='chest-strap'){
+  if(owner.sourceKind==='chest-strap'){
    try{r=await strapBridge.workoutTimerWindow({workoutId,startMs:w.startMs,endMs:w.endMs});}catch{continue;}
-  }else{
-   const s=await watchBridge.status();if(s.capture?.workoutId===workoutId&&s.capture.mode==='heart-rate')r=s.capture;
-  }
-  if(r?.sourceKind!==prefs.source||!Array.isArray(r.trace))continue;
-  out.push({...w,sourceKind:prefs.source,metrics:metricsForWindow(r,w.startMs,w.endMs)});
+   if(r?.sessionId!==owner.capture.sessionId||r.workoutId!==workoutId||r.profileGeneration!==owner.capture.profileGeneration)continue;
+  }else r=owner.capture;
+  if(sensorProfileReplacementPending()||r?.sourceKind!==owner.sourceKind||!Array.isArray(r.trace))continue;
+  out.push({...w,sourceKind:owner.sourceKind,metrics:metricsForWindow(r,w.startMs,w.endMs)});
  }
  return out;
 }

@@ -7,6 +7,7 @@ import {createNativeStorage} from './native-storage.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY} from './native-sensor-source-preference.js';
 import {clearAutoWorkoutMemory,openHRBlock,finishHRBlock,liveWorkoutBlockReadout} from './native-workout-heart-rate.js';
 import {WorkoutMonitorLine} from './workout-monitor-line.jsx';
+import {useMonitoredWorkoutHR} from './native-workout-heart-rate-ui.jsx';
 const id='linked-workout',start=100000;
 const trace=[{offsetMs:1000,bpm:100,segment:0},{offsetMs:2000,bpm:120,segment:0},{offsetMs:10000,bpm:200,segment:1}];
 const raw={sessionId:'strap-s',workoutId:id,profileGeneration:null,sourceKind:'chest-strap',startedAt:start,trace};
@@ -53,4 +54,18 @@ describe('live block uses actual exact linked HR owner, not future start prefere
   expect(await screen.findByText('Heart rate 120 bpm · recording from your strap')).toBeTruthy();
   expect(screen.getByTestId('workout-monitor')).toHaveAttribute('data-recording','1');
  });
+});
+
+function PolicyProbe({workoutId=id,live=true}){
+ const monitored=useMonitoredWorkoutHR(workoutId,true,live);
+ return <span>{monitored?'Sensor readout':'Manual entry available'}</span>;
+}
+it('monitored fixed card cannot turn back into manual entry just because future preference is off',async()=>{
+ vi.stubEnv('MODE','native');window.storage=storage('none',false);native.strap=sb();native.watch=wb(null);
+ render(<PolicyProbe/>);await screen.findByText('Sensor readout');
+ expect(screen.queryByText('Manual entry available')).toBeNull();
+});
+it('preserves manual fallback only when no monitoring was chosen and neither exact source owns this workout',async()=>{
+ vi.stubEnv('MODE','native');window.storage=storage('none',false);native.strap=sb(null);native.watch=wb(null);
+ render(<PolicyProbe/>);expect(await screen.findByText('Manual entry available')).toBeTruthy();
 });
