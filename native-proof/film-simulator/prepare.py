@@ -54,7 +54,17 @@ private extension FighterBridgeController {
             web.evaluateJavaScript("window.__FIGHTER_FILM_PROOF_RESULT__ || null") { answer, error in
                 if let json = answer as? String, let data = json.data(using: .utf8),
                    let docs = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true) {
-                    do { try data.write(to: docs.appendingPathComponent("native-film-proof.json"), options: .atomic) }
+                    do {
+                        guard var report = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+                        report["nativeWrapper"] = [
+                            "allowsInlineMediaPlayback": web.configuration.allowsInlineMediaPlayback,
+                            "mediaTypesRequiringUserActionForPlaybackRaw": Int(web.configuration.mediaTypesRequiringUserActionForPlayback.rawValue),
+                            "lowPowerMode": ProcessInfo.processInfo.isLowPowerModeEnabled,
+                            "reduceMotion": UIAccessibility.isReduceMotionEnabled
+                        ]
+                        let exact = try JSONSerialization.data(withJSONObject: report)
+                        try exact.write(to: docs.appendingPathComponent("native-film-proof.json"), options: .atomic)
+                    }
                     catch { self.readFilmProofResult(attempt: attempt + 1) }
                 } else {
                     self.readFilmProofResult(attempt: attempt + 1)

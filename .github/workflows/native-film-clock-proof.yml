@@ -33,6 +33,42 @@ jobs:
           JS
           npm ci --no-audit --no-fund
           npx vitest run src/studio-uniform.test.js src/studio-tap-to-play.test.jsx
+      - name: Check actual decoded asset streams and distinguish static holds from moving pixels
+        run: |
+          command -v ffprobe
+          command -v ffmpeg
+          python3 - <<'PY'
+          import json, subprocess, collections
+          from pathlib import Path
+          root=Path("public/uniform")
+          files=sorted(root.rglob("*.mp4"))
+          assert len(files)>100
+          rows=[]
+          for f in files:
+              metadata=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(f)]))
+              videos=[s for s in metadata["streams"] if s["codec_type"]=="video"]
+              if len(videos)!=1: raise ValueError(f"{f}: expected single video stream")
+              v=videos[0]
+              duration=float(v.get("duration") or metadata["format"]["duration"])
+              if not duration>0: raise ValueError(f"{f}: no positive duration")
+              raw=subprocess.check_output(["ffmpeg","-v","error","-threads","1","-i",str(f),"-vf","fps=2,scale=64:64:flags=area,format=gray","-an","-f","rawvideo","-"])
+              if not raw:
+                  raw=subprocess.check_output(["ffmpeg","-v","error","-threads","1","-i",str(f),"-vf","scale=64:64:flags=area,format=gray","-frames:v","1","-an","-f","rawvideo","-"])
+              if len(raw)%4096 or len(raw)<4096: raise ValueError(f"{f}: no decoded sample frame")
+              frames=[raw[i:i+4096] for i in range(0,len(raw),4096)]
+              adjacent=[sum(abs(x-y) for x,y in zip(a,b))/4096 for a,b in zip(frames,frames[1:])]
+              rows.append({"path":str(f.relative_to(root)),"codec":v.get("codec_name"),"pixelFormat":v.get("pix_fmt"),"size":[v.get("width"),v.get("height")],"rate":v.get("avg_frame_rate"),"duration":round(duration,3),"audioStreams":sum(s["codec_type"]=="audio" for s in metadata["streams"]),"sampleFrames":len(frames),"sampleUnique":len(set(frames)),"peakAdjacentGrayMAE":round(max(adjacent,default=0),3)})
+          # This measures decoded pixel change only, not biomechanics or user-visible playback.
+          # Held positions may intentionally be static; report candidates for visual review instead of declaring faults.
+          print(json.dumps({"sampleMethod":"ffmpeg 2 fps at 64x64 grayscale; max adjacent pixel mean absolute error, not biomechanics","films":len(rows),"codecs":dict(collections.Counter(r["codec"] for r in rows)),"pixelFormats":dict(collections.Counter(r["pixelFormat"] for r in rows)),"sizes":dict(collections.Counter("x".join(map(str,r["size"])) for r in rows)),"rates":dict(collections.Counter(r["rate"] for r in rows)),"audioStreams":sum(r["audioStreams"] for r in rows),"nearStatic":[r for r in rows if r["peakAdjacentGrayMAE"]<0.5]},indent=2))
+          Path("uniform-media-audit.json").write_text(json.dumps(rows,indent=2))
+          
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uniform-stream-and-pixel-audit
+          path: uniform-media-audit.json
+          retention-days: 7
   native-film:
     runs-on: macos-26
     timeout-minutes: 35
@@ -66,6 +102,7 @@ jobs:
           cd "$RUNNER_TEMP/film-source"
           npm ci --no-audit --no-fund
           VITE_FIGHTER_BUILD_NUMBER=8 node native-proof/sync-beta.mjs beta
+          node --input-type=module < "$GITHUB_WORKSPACE/native-proof/film-simulator/adaptive-seed.mjs" > "$RUNNER_TEMP/film-adaptive-fixture.json"
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/film-build" -xcconfig "$PWD/ios/DevelopmentBeta.xcconfig" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=8 build > "$RUNNER_TEMP/film-build.log" 2>&1 || { tail -n 140 "$RUNNER_TEMP/film-build.log"; exit 1; }
           APP="$RUNNER_TEMP/film-build/Build/Products/Debug-iphonesimulator/App.app"
           python3 native-proof/verify-product.py "$APP" beta 8 --commit "$SOURCE" --require-watch
@@ -100,7 +137,7 @@ jobs:
           done
           sleep 2
           xcrun simctl terminate "$DEVICE" "$BETA"
-          python3 native-proof/film-simulator/seed.py "$DATA"
+          python3 native-proof/film-simulator/seed.py "$DATA" fixed
           rm -f "$DATA/Documents/native-film-proof.json" "$DATA/Documents/native-film-proof-progress.json"
           xcrun simctl launch "$DEVICE" "$BETA"
           RESULT="$DATA/Documents/native-film-proof.json"
@@ -126,7 +163,35 @@ jobs:
                   if k not in c: continue
                   x=c[k]; print(c["figure"], k,"passed:",x.get("passed"),"clock seconds:",x.get("forwardSeconds"),"distinct frame times:",x.get("distinctFrameTimes"))
           print("missing",r.get("missing"))
+          print("native wrapper settings",r.get("nativeWrapper"))
+          assert r.get("nativeWrapper"), "Native WKWebView configuration evidence missing"
           assert r.get("passed") is True, "At least one actual playback clock, figure path or fallback assertion failed"
+          PY
+          # Same disposable simulator, a new validated invented flexible record; no personal records are touched.
+          xcrun simctl terminate "$DEVICE" "$BETA"
+          python3 native-proof/film-simulator/seed.py "$DATA" adaptive "$RUNNER_TEMP/film-adaptive-fixture.json"
+          rm -f "$DATA/Documents/native-film-proof.json" "$DATA/Documents/native-film-proof-progress.json"
+          xcrun simctl launch "$DEVICE" "$BETA"
+          for i in {1..170}; do
+            if test -s "$RESULT"; then break; fi
+            sleep 1
+          done
+          xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/film-evidence/adaptive-screen.png" || true
+          if test -s "$PROGRESS"; then cp "$PROGRESS" "$RUNNER_TEMP/film-evidence/adaptive-progress.json"; cat "$PROGRESS"; fi
+          if ! test -s "$RESULT"; then
+            echo "No adaptive simulator result; not a playback verdict."
+            exit 1
+          fi
+          cp "$RESULT" "$RUNNER_TEMP/film-evidence/adaptive-result.json"
+          cat "$RESULT"
+          python3 - "$RESULT" "$SOURCE" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r.get("source")==sys.argv[2], "Source marker mismatch"
+          assert r.get("fixture")=="adaptive"
+          a=r.get("adaptive") or {}
+          print("adaptive selected expected:",a.get("expected"),"missing:",a.get("missing"),"inline:",(a.get("inline") or {}).get("forwardSeconds"),"show me:",(a.get("showMe") or {}).get("forwardSeconds"),"native wrapper:",r.get("nativeWrapper"))
+          assert r.get("passed") and a.get("passed"), "Adaptive approved film/fallback assertion failed"
           PY
       - name: Retain build tail and measured result
         if: always()

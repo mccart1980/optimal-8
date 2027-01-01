@@ -80,7 +80,9 @@
       await waitFor(()=>typeof globalThis.storage?.snapshot==="function","native record store",30000);
       progress("native store ready");
       const fixture=await globalThis.storage.get("o8s-film-proof-fixture");
-      if (fixture?.value !== "true") { progress("fixture missing",fixture?.value??null); return; }
+      let fixtureMode=null;try{fixtureMode=JSON.parse(fixture?.value||"null");}catch{}
+      if (fixtureMode!==true&&!["fixed","adaptive"].includes(fixtureMode)) { progress("fixture missing",fixture?.value??null); return; }
+      result.fixture=fixtureMode===true?"fixed":fixtureMode;
       progress("fixture verified");
       const marker = await fetch("/fighter-product.json").then(r=>r.json());
       result.source = marker.commit;
@@ -95,6 +97,42 @@
       }
       const train=await waitFor(()=>named("Train",document.querySelector("nav")||document),"Train in normal navigation");
       await tap(train); traces.push("Train"); progress("Train");
+      if (result.fixture==="adaptive") {
+        const expectedRow=await globalThis.storage.get("o8s-film-proof-adaptive-expected");
+        const expected=JSON.parse(expectedRow.value);
+        result.adaptive={expected};
+        const optionalOpen=named("OPEN WORKOUT");if(optionalOpen)await tap(optionalOpen);
+        const check=await waitFor(()=>named("NONE OF THESE APPLY TODAY")||named("START WORKOUT"),"real flexible readiness/start");
+        if(normalize(check.textContent)==="NONE OF THESE APPLY TODAY")await tap(check);
+        const start=await waitFor(()=>{const b=named("START WORKOUT");return b&&!b.disabled?b:null;},"start after durable readiness");
+        await tap(start);
+        const gym=await waitFor(()=>find('section[aria-label="Adaptive workout"]'),"actual flexible workout");
+        const missing=await waitFor(()=>find('article[data-exercise="'+expected.missing+'"]',gym),"mapped missing exercise");
+        const mapped=await waitFor(()=>find('article[data-exercise="'+expected.mapped+'"]',gym),"mapped approved exercise");
+        const activate=async card=>{
+          const open=buttons(card).find(x=>/^LOG (\d+ SETS?|INTERVALS|TIME)$/.test(x.getAttribute("aria-label")||""));
+          if(open)await tap(open);
+        };
+        await activate(missing);
+        const missingWarning=await waitFor(()=>find('[data-testid="adaptive-no-video"]',missing),"explicit no-video coaching");
+        result.adaptive.missing={message:normalize(missingWarning.textContent),hasVideo:!!find("video",missing),hasShowMe:!!named("SHOW ME",missing),hasSteps:!!find('[aria-label="How to do it"]',missing)};
+        result.adaptive.missing.passed=/no video/i.test(result.adaptive.missing.message)&&!result.adaptive.missing.hasVideo&&!result.adaptive.missing.hasShowMe&&result.adaptive.missing.hasSteps;
+        result.adaptive.beforeMappedSelection={inline:!!find('video[data-testid="inline-studio"]',mapped)};
+        await activate(mapped);
+        result.adaptive.inline=await observeOrRecord(mapped,'video[data-testid="inline-studio"]',"selected flexible exercise inline");
+        result.adaptive.inlinePath=result.adaptive.inline.samples?.at(-1)?.source?.includes("/uniform/"+expected.figure+"-u")||false;
+        result.adaptive.onlyOneVideo=gym.querySelectorAll('video[data-testid="inline-studio"]').length===1;
+        await tap(await waitFor(()=>named("SHOW ME",mapped),"flexible approved Show Me"));
+        const dialog=await waitFor(()=>find('[data-testid="showme"]'),"adaptive Show Me dialog");
+        result.adaptive.figure=dialog.getAttribute("data-figure");
+        result.adaptive.showMe=await observeOrRecord(dialog,'video[data-testid="showme-picture"]',"flexible Show Me");
+        await tap(await waitFor(()=>find('[data-testid="showme-close"]',dialog),"close flexible film"));
+        result.adaptive.passed=result.adaptive.missing.passed&&!result.adaptive.beforeMappedSelection.inline&&result.adaptive.inline.passed&&result.adaptive.inlinePath&&result.adaptive.onlyOneVideo&&result.adaptive.figure===expected.figure&&result.adaptive.showMe.passed;
+        result.passed=result.adaptive.passed;
+        globalThis.__FIGHTER_FILM_PROOF_RESULT__=JSON.stringify(result);
+        progress("complete",result.error);
+        return;
+      }
       const later=named("NOT NOW"); if(later) await tap(later);
       await tap(await waitFor(()=>find('[data-testid="hero-go"]'),"Start session"));
       traces.push("workout entry"); progress("workout entry");
@@ -136,8 +174,27 @@
           await tap(await waitFor(()=>find('[data-testid="studio-angle-side"]',dialog),"side view"));
           proof.side=await observeOrRecord(dialog,'video[data-testid="showme-picture"]',"Show Me side");
           proof.sidePath=proof.side.samples?.[0]?.source?.endsWith("/side.mp4")||proof.side.samples?.at(-1)?.source?.endsWith("/side.mp4")||false;
+          const v=await waitFor(()=>find('video[data-testid="showme-picture"]',dialog),"side video");
+          await tap(await waitFor(()=>find('[data-testid="showme-play"]',dialog),"pause button"));
+          await waitFor(()=>v.paused,"native video paused");
+          const pauseStart=v.currentTime;await sleep(450);
+          proof.viewer={pausedClockDelta:Math.abs(v.currentTime-pauseStart),pauseMark:!!find('[data-testid="showme-tap-play"]',dialog)};
+          // The DOM click is not a trusted physical tap; actual native playback resumes on this simulator.
+          await tap(await waitFor(()=>find('[data-testid="showme-tap-play"]',dialog),"resume film"));
+          proof.viewer.resumed=await observeOrRecord(dialog,'video[data-testid="showme-picture"]',"resumed side");
+          // Synthetic waiting event tests UI reaction, not an induced real network stall.
+          v.dispatchEvent(new Event("waiting")); await sleep(150);
+          proof.viewer.waitingEventShowsTap=!!find('[data-testid="showme-tap-play"]',dialog);
+          // Change only this disposable test element to an intentionally absent local URL.
+          // This causes a real WKWebView/native resource failure; no production asset is edited.
+          v.src="/uniform/__film_proof_absent__/quarter.mp4";v.load();
+          const failed=await waitFor(()=>{const el=find('[role="status"]',dialog);return el&&/unavailable/i.test(el.textContent)?el:null;},"real native local missing-file error");
+          proof.viewer.fileErrorText=normalize(failed.textContent);
+          proof.viewer.fallbackStill=!!find('img[data-testid="showme-picture"]',dialog)&&!find('video[data-testid="showme-picture"]',dialog);
+          proof.viewer.disabledPlayer=!!find('[data-testid="showme-play"]',dialog)?.disabled&&!!find('[data-testid="showme-slow"]',dialog)?.disabled;
+          proof.viewer.passed=proof.viewer.pausedClockDelta<=.15&&proof.viewer.pauseMark&&proof.viewer.resumed.passed&&proof.viewer.waitingEventShowsTap&&/still picture/i.test(proof.viewer.fileErrorText)&&proof.viewer.fallbackStill&&proof.viewer.disabledPlayer;
         }
-        proof.passed=!!(proof.inline.passed&&proof.showMe.passed&&proof.showMeKind==="studio"&&proof.showMeFigure===target.figure&&(!target.side||proof.side.passed&&proof.sidePath));
+        proof.passed=!!(proof.inline.passed&&proof.showMe.passed&&proof.showMeKind==="studio"&&proof.showMeFigure===target.figure&&(!target.side||proof.side.passed&&proof.sidePath&&proof.viewer.passed));
         await tap(await waitFor(()=>find('[data-testid="showme-close"]',dialog),"return to workout"));
         await waitFor(()=>!find('[data-testid="showme"]'),"Show Me closed");
       }

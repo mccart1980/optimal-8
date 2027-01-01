@@ -1,0 +1,18 @@
+import {createAdaptivePrescription} from "./src/adaptive-prescription-core.js";
+import {emptyAdaptiveLedger} from "./src/adaptive-plan-identity.js";
+import {validateAdaptiveBackup} from "./src/adaptive-backup-schema.js";
+import {makeHealthScreen} from "./src/adaptive-health-screen.js";
+import {exerciseClip, exerciseSteps} from "./src/exercise-how.js";
+import {STUDIO_UNIFORM} from "./src/studio-uniform.js";
+const date="2026-12-28";
+const input={id:"film-proof-adaptive",version:1,start:date,age:35,days:["mon","thu"],minutes:45,priority:"balanced",experience:"new",equipment:["dumbbells","bench-adjustable","space"],combat:{}};
+const plan=createAdaptivePrescription(input);
+const session=plan.weeks.flatMap(w=>w.sessions).find(s=>s.date===date);
+if(!session)throw Error("No invented workout on proof date");
+const mapped=session.blocks.find(b=>b.id==="chest-row"&&STUDIO_UNIFORM[exerciseClip(b)])||session.blocks.find(b=>STUDIO_UNIFORM[exerciseClip(b)]&&b.sets);
+const missing=session.blocks.find(b=>b.id==="goblet"&&!exerciseClip(b)&&exerciseSteps(b))||session.blocks.find(b=>!exerciseClip(b)&&b.sets&&exerciseSteps(b)&&b.id!==mapped?.id);
+if(!mapped||!missing)throw Error("Invented workout does not contain both an approved and intentionally missing film");
+const ledger={...emptyAdaptiveLedger(),plans:[plan],screening:makeHealthScreen(date,Array(5).fill("no"))};
+const backup={schema:1,revision:1,ledger};
+validateAdaptiveBackup(backup);
+console.log(JSON.stringify({backup,expected:{mapped:mapped.id,missing:missing.id,figure:exerciseClip(mapped),sessionBlocks:session.blocks.map(b=>b.id)}}));
