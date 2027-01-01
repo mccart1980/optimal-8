@@ -5,12 +5,13 @@ import {WATCH_LIFTS,WATCH_LIFT_STOP,bestTwo,slowed,firstTwo,knownIncompleteMotio
 const two=v=>v.toFixed(2);
 const text={...bdy,fontSize:16,color:C.chalk};
 export function SetLine({set,n,name=false}){
- const best=bestTwo(set.reps),drop=slowed(set.reps);
- if(knownIncompleteMotion(set))return <div data-testid="watch-set" style={{borderTop:'1px solid '+C.line,padding:'10px 0'}}><div style={text}><strong>{name?WATCH_LIFTS[set.lift]:'Set '+n}</strong> · Motion data incomplete</div><Note>No usable speed reading for this set.</Note></div>;
+ const linked=!!set.link,best=linked?null:bestTwo(set.reps),drop=linked?null:slowed(set.reps);
+ const title=name?WATCH_LIFTS[set.lift]+(linked?' · Set '+(set.link.setIndex+1):''):'Set '+n;
+ if(knownIncompleteMotion(set))return <div data-testid="watch-set" style={{borderTop:'1px solid '+C.line,padding:'10px 0'}}><div style={text}><strong>{title}</strong> · Motion data incomplete</div><Note>No usable speed reading for this set.</Note></div>;
  return <div data-testid="watch-set" style={{borderTop:'1px solid '+C.line,padding:'10px 0'}}>
-  <div style={text}><strong>{name?WATCH_LIFTS[set.lift]:'Set '+n}</strong> · {set.reps.length?set.reps.length+(set.reps.length===1?' rep · ':' reps · ')+two(best)+' m/s':'no reps counted'}</div>
+  <div style={text}><strong>{title}</strong> · {set.reps.length?set.reps.length+(set.reps.length===1?' rep':' reps')+' detected'+(best!==null?' · '+two(best)+' m/s, two fastest (legacy test)':''):'no reps counted'}</div>
   {set.reps.length?<div style={{...bdy,fontSize:14,color:C.ash}}>Each rep: {set.reps.map(r=>two(r.meanMps)).join(', ')}{drop!=null&&drop>0?' · last rep '+drop+'% slower than the first'+(drop>=WATCH_LIFT_STOP[set.lift]?' (stop line '+WATCH_LIFT_STOP[set.lift]+'%)':''):''}</div>:null}
-  {set.lost?<Note>The reading dropped out during this set, so a rep may be missing.</Note>:null}
+  {name&&linked?<Note>First-two estimate is checked against the exact lift log, not inferred from this history.</Note>:null}
  </div>;
 }
 /* The phone's actual lift card asks for one exact set. Watch readings are

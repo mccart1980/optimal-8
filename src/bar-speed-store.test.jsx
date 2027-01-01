@@ -3,7 +3,7 @@ import {describe,it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import {BAR_SPEED_ITEMS} from './metrics.js';
 import {WATCH_LIFTS,WATCH_LIFT_STOP,watchLiftOf,bestTwo,slowed,setsFor,localDay,firstTwo,linkedSets,requestLinkedWatchSet} from './bar-speed-store.js';
-import {WatchSpeed} from './watch-speed-ui.jsx';
+import {WatchSpeed,SetLine} from './watch-speed-ui.jsx';
 import {normalizeBarSpeedReading,decodeSensorDiary} from './performance-lab/sensor-diary.js';
 import {prepareWatchForStrap} from './native-watch.js';
 import {captureVelocity,diagnosticVelocityVerdict,STOP_FAST,STOP_STRENGTH,adjustLoad} from './velocity.js';
@@ -47,11 +47,22 @@ describe('bar speed from the Watch',()=>{
   rerender(<WatchSpeed {...props} logged loggedReps={3}/>);
   expect(await screen.findByTestId('watch-first-two')).toHaveTextContent('0.47 m/s');
   expect(screen.getByTestId('watch-first-two')).toHaveTextContent('3 detected / 3 logged');
+  expect(screen.getByTestId('watch-set')).not.toHaveTextContent('0.66 m/s');
   expect(screen.queryByText(/USE .* SET 1/)).toBeNull();
   rerender(<WatchSpeed {...props} logged loggedReps={4}/>);
   expect(screen.queryByTestId('watch-first-two')).toBeNull();
   expect(captureVelocity({newCapture:true,source:'app',lift:'squat',day,kg:100})).toMatchObject({source:'app',quality:'unverified'});
   expect(adjustLoad(100,diagnosticVelocityVerdict('0.47',.4))).toBe(100);
+ });
+ it('does not label the fastest-two number as the result of a saved linked set',()=>{
+  render(<SetLine set={linked()} n={1} name/>);
+  expect(screen.getByTestId('watch-set')).toHaveTextContent('Squat · Set 1');
+  expect(screen.getByTestId('watch-set')).not.toHaveTextContent('0.66 m/s');
+  expect(screen.getByText(/First-two estimate is checked against the exact lift log/)).toBeTruthy();
+ });
+ it('labels older unlinked fastest-two readings separately',()=>{
+  render(<SetLine set={set('legacy','08:00',[.42,.52,.8])} n={1} name/>);
+  expect(screen.getByTestId('watch-set')).toHaveTextContent('0.66 m/s, two fastest (legacy test)');
  });
  it('requests an exact set even with Watch HR active and shows provisional live reps, with explicit cancellation',async()=>{
   let state=snapshot([],null);const bridge={status:vi.fn(async()=>state),requestBarSet:vi.fn(async()=>state=snapshot([],link,[linked([.42,.52],{complete:false})])),cancelBarSet:vi.fn(async()=>state=snapshot([],null))};

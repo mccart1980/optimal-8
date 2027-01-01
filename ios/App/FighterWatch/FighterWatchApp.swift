@@ -363,7 +363,7 @@ struct FighterSetPicker:View{
                     Text("No usable speed reading").font(.body)
                 } else {
                     if let first=set.firstTwo {Text(String(format:"%.2f m/s, first two detected · test",first)).font(.body)}
-                    if !validation,let best=set.bestTwo {Text(String(format:"%.2f m/s, two fastest · test",best)).font(.footnote)}
+                    if !validation,set.link==nil,let best=set.bestTwo {Text(String(format:"%.2f m/s, two fastest · test",best)).font(.footnote)}
                 }
                 if !validation && !set.reps.isEmpty {Button("TAKE OFF LAST REP"){bar.removeLast()}}
             }
