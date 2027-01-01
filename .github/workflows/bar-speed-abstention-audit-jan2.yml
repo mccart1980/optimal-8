@@ -1,0 +1,40 @@
+name: Research-only bar speed abstention audit
+on:
+  push:
+    branches: [fighter-bar-speed-abstention-audit-jan2]
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Frozen analytic controls, prior holdout, and permitted count-only recordings
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          swiftc --version
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          proof=native-proof/bar-speed/abstention
+          swiftc -O ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift "$proof/main.swift" -o "$tmp/replay"
+          "$tmp/replay" native-proof/bar-speed/sets.json
+          python3 "$proof/fresh_controls.py" "$tmp/fresh"
+          "$tmp/replay" --replay "$tmp/fresh/samples.jsonl" > "$tmp/fresh/predictions.jsonl"
+          python3 "$proof/abstention_audit.py" synthetic "$tmp/fresh/labels.jsonl" "$tmp/fresh/predictions.jsonl" | tee "$RUNNER_TEMP/abstention-fresh-summary.json"
+          python3 "$proof/cycle_holdout.py" "$tmp/frozen"
+          "$tmp/replay" --replay "$tmp/frozen/samples.jsonl" > "$tmp/frozen/predictions.jsonl"
+          python3 "$proof/abstention_audit.py" frozen "$tmp/frozen/labels.jsonl" "$tmp/frozen/predictions.jsonl" | tee "$RUNNER_TEMP/abstention-frozen-summary.json"
+          curl --fail --location --retry 2 --max-time 180 'https://www.kaggle.com/api/v1/datasets/download/shakthisairam123/gym-workout-imu-dataset?datasetVersionNumber=1' -o "$tmp/source.zip"
+          python3 "$proof/public_cycle_press.py" convert "$tmp/source.zip" "$tmp/press.jsonl" "$tmp/press-labels.json"
+          "$tmp/replay" --replay "$tmp/press.jsonl" > "$tmp/press-predictions.jsonl"
+          python3 "$proof/abstention_audit.py" public "$tmp/press-labels.json" "$tmp/press-predictions.jsonl" | tee "$RUNNER_TEMP/abstention-public-summary.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aggregate-research-only
+          path: ${{ runner.temp }}/abstention-*-summary.json
+          retention-days: 7
