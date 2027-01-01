@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgression,adaptiveProgressionAdvice,sessionMetInFull} from './adaptive-ledger.js';
+import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgression,adaptiveProgressionAdvice,sessionMetInFull,REPEAT_MISSED_VISITS_CAP} from './adaptive-ledger.js';
 
 /* Cycle 10, round 4 (Claude). THE SAME WEIGHT BACK AFTER ONE AMBER DAY, strict form. Invented athletes.
    Given only when the ONE thing between the last clean session of today's prescription and today is a single amber day
@@ -103,6 +103,8 @@ describe('the whole amber session must have been done as prescribed, not only th
   expect(sessionMetInFull(made([ints],{},{n:{completed:true,metPrescription:false}})),'intervals short of their work or rest').toBe(false);
   expect(sessionMetInFull(made([hold],{...row('h',1,{seconds:20}),...{'h:2':{exerciseId:'h',index:2,completed:true,seconds:20}}})),'set numbers that do not run 0, 1').toBe(false);
   for(const nothing of [null,undefined,{},{status:'completed'}])expect(sessionMetInFull(nothing)).toBe(false);
+  // Round 6. A dose with nothing in it proves nothing; nor does a block with no name, no real set count, or no minutes
+  for(const blocks of [[],[{sets:1,reps:[5,8]}],[{id:'',sets:1}],[{id:'x',sets:0}],[{id:'x',sets:1.5}],[{id:'x'}],[{id:'x',minutes:0}],[{id:'x',intervals:{count:0,workSeconds:30,restSeconds:30}}]])expect(sessionMetInFull({status:'completed',dose:{blocks},sets:{},blocks:{x:{completed:true,seconds:600,metPrescription:true}}}),JSON.stringify(blocks)).toBe(false);
   // Round 5. A lift that carries a weight must have one logged; a push-up or pull-up need not
   const squat={id:'back-squat',kind:'strength',sets:1,reps:[5,8],effort:{method:'rir',min:2,max:3}},pushup={id:'pushup',kind:'strength',sets:1,reps:[6,10],effort:{method:'rir',min:2,max:3}},pullup={...pushup,id:'pullup'},curl={...squat,id:'legcurl',kind:'accessory'},pulldown={...squat,id:'pulldown'};
   const lifted=(blk,weight)=>made([blk],row(blk.id,0,{reps:blk.reps[0],rir:blk.effort.min,weight}));
@@ -295,5 +297,187 @@ describe('round 5: the broader form (measure only), attacked the same way',()=>{
   expect(ask(ahead,{measureAmberReturn:'any'}).advice.guide).toBeUndefined();expect(ask(ahead,{measureAmberReturn:'any'}).number).toBeNull();
   // a newer clean session of TODAY'S prescription is used by the ordinary rules instead: no amber guide is built on the older one
   const newer=askB(hist({[o.date]:{readiness:'G'}}));expect(newer.advice.guide?.kind).not.toBe('return-repeat-amber');
+ });
+});
+
+describe('round 6: every other logged session in between must itself have been done in full',()=>{
+ const unrelated=between.filter(s=>!s.blocks.some(x=>x.id===ID));
+ const liftOf=s=>s.blocks.find(x=>x.sets&&Array.isArray(x.reps)&&x.effort?.method==='rir'&&!x.unloaded&&['strength','accessory'].includes(x.kind));
+ const timedOf=s=>s.blocks.find(x=>!x.sets&&!x.intervals&&x.minutes>0);
+ it('the positive control: everything else done in full, with true rest days, and the weight comes back',()=>{
+  const l=history();
+  for(const r of Object.values(l.sessions).filter(r=>r.date>a.date&&r.date<c.date&&r.date!==b.date))expect(sessionMetInFull(r),r.date).toBe(true);
+  expect(ask(l).advice.guide).toMatchObject({kind:'return-repeat-amber',kg:60});
+ });
+ it('an unrelated session that was logged, finished, green and at the normal dose, but underperformed',()=>{
+  const withLift=unrelated.filter(liftOf),withTimed=unrelated.filter(timedOf);expect(withLift.length).toBeGreaterThan(0);expect(withTimed.length).toBeGreaterThan(0);
+  for(const s of withLift){const id=liftOf(s).id;
+   silent(history({[s.date]:{set:(blk,i,row)=>blk.id===id&&i===0?{...row,reps:blk.reps[0]-1}:row}}),'a set a rep short on '+s.day);
+   silent(history({[s.date]:{set:(blk,i,row)=>blk.id===id?{...row,rir:blk.effort.min-1}:row}}),'short of reserve on '+s.day);
+   silent(history({[s.date]:{set:(blk,i,row)=>blk.id===id?{...row,rir:null}:row}}),'no effort logged on '+s.day);
+   silent(history({[s.date]:{set:(blk,i,row)=>blk.id===id&&i===0?{...row,kg:null}:row}}),'no weight logged on '+s.day);
+  }
+  for(const s of withTimed){const id=timedOf(s).id;
+   silent(history({[s.date]:{timed:(blk,row)=>blk.id===id?{...row,seconds:Math.round(blk.minutes*60)-1}:row}}),'timed work a second short on '+s.day);
+   silent(history({[s.date]:{timed:(blk,row)=>blk.id===id?{...row,seconds:60}:row}}),'timed work logged as a minute on '+s.day);
+  }
+  // the session of the lift's other prescription, with ANOTHER lift in it short
+  const o=otherDose[0],other=o.blocks.find(x=>x.id!==ID&&x.sets&&Array.isArray(x.reps)&&x.effort?.method==='rir');expect(other).toBeTruthy();
+  silent(history({[o.date]:{set:(blk,i,row)=>blk.id===other.id&&i===0?{...row,reps:blk.reps[0]-1}:row}}),'another lift short in the other-prescription session');
+ });
+ it('the clean session itself: another lift in it short, a weight missing, or timed work cut short',()=>{
+  const other=a.blocks.find(x=>x.id!==ID&&x.sets&&Array.isArray(x.reps)&&x.effort?.method==='rir'&&!x.unloaded);expect(other).toBeTruthy();
+  silent(history({[a.date]:{set:(blk,i,row)=>blk.id===other.id&&i===0?{...row,reps:blk.reps[0]-1}:row}}),'another lift a rep short in the clean session');
+  silent(history({[a.date]:{set:(blk,i,row)=>blk.id===other.id?{...row,rir:blk.effort.min-1}:row}}),'another lift short of reserve in the clean session');
+  silent(history({[a.date]:{set:(blk,i,row)=>blk.id===other.id&&i===0?{...row,kg:null}:row}}),'another lift with no weight in the clean session');
+ });
+ it('a record that is not that day\u2019s scheduled session, or sits on a day with nothing scheduled',()=>{
+  const l=history(),day=unrelated[0],rec=Object.values(l.sessions).find(r=>r.date===day.date);
+  // the same work logged under another session's name
+  const {[rec.id]:gone,...rest}=l.sessions;void gone;
+  silent({...l,sessions:{...rest,'some-other-session':{...rec,id:'some-other-session'}}},'a record under another session id');
+  // an extra record on a rest day
+  const scheduled=new Set(all.map(s=>s.date)),logged=new Set(Object.values(l.sessions).map(r=>r.date));let restDay=null;
+  for(let t=Date.parse(a.date)+864e5;t<Date.parse(c.date);t+=864e5){const d=new Date(t).toISOString().slice(0,10);if(!scheduled.has(d)&&!logged.has(d)){restDay=d;break;}}
+  expect(restDay).toBeTruthy();
+  silent({...l,sessions:{...l.sessions,extra:{...rec,id:'extra',date:restDay}}},'an extra record on a rest day');
+ });
+});
+
+describe('round 6: the plain repeat after rest is not handed back stale',()=>{
+ /* a clean; the lift's other prescription clean; today's prescription MISSED once; today */
+ const missed=(over={})=>history({[b.date]:{skip:true},...over});
+ it('one missed session and nothing else: the last clean weight again, never more',()=>{
+  const {advice,number}=ask(missed());expect(number).toBeNull();
+  expect(advice.guide).toEqual({kind:'return-repeat',kg:60,targetReps:target.reps[1],benchmarkDate:a.date,benchmarkKg:60,gaps:1});
+  // only on a green day
+  const l=missed(),blk=adaptiveDay(l,c.date).session.blocks.find(x=>x.id===ID);
+  for(const readiness of ['Y','R'])expect(adaptiveProgressionAdvice(l,ID,c.date,blk,{readiness}).guide).toBeUndefined();
+ });
+ it('the latest successful session of today\u2019s prescription is the one repeated, not an older one',()=>{
+  // three sessions of the prescription before today: the first at 50, the second at 60, the third missed
+  // (the last phase of the plan has the prescription four weeks running)
+  const [p0,p1,p2,p3]=all.filter(s=>s.phase==='consolidate'&&s.kind===a.kind&&s.blocks.some(x=>x.id===ID));expect(p3).toBeTruthy();
+  expect((Date.parse(p3.date)-Date.parse(p1.date))/864e5).toBeLessThanOrEqual(14);
+  let l=base;for(const s of all.filter(s=>s.date>=p0.date&&s.date<p3.date)){if(s.date===p2.date)continue;l=train(l,s.date,{kg:x=>x.id===ID&&s.date===p0.date?50:60});}
+  const blk=adaptiveDay(l,p3.date).session.blocks.find(x=>x.id===ID),g=adaptiveProgressionAdvice(l,ID,p3.date,blk,{readiness:'G',increment:2.5}).guide;
+  expect(g).toMatchObject({kind:'return-repeat',kg:60,benchmarkDate:p1.date,benchmarkKg:60});   // built on the latest clean session, never on the 50 before it
+ });
+ it('not when a newer clean session of the other prescription is already ahead',()=>{
+  const o=otherDose[0];
+  silent(missed({[o.date]:{kg:x=>x.id===ID?70:60,set:(blk,i,row)=>blk.id===ID?{...row,reps:Math.max(blk.reps[0],Math.min(blk.reps[1],target.reps[0]))}:row}}),'heavier, for today\u2019s lowest reps or more');
+  silent(missed({[a.date]:{set:(blk,i,row)=>blk.id===ID?{...row,reps:blk.reps[0]}:row}}),'the same weight for more reps than the clean session reached');
+  // lighter is not ahead: the repeat stands
+  expect(ask(missed(Object.fromEntries(otherDose.map(o=>[o.date,{kg:x=>x.id===ID?50:60}])))).advice.guide).toMatchObject({kind:'return-repeat',kg:60});
+ });
+});
+
+describe('round 6: the recovery-week ceiling needs a history that supports it',()=>{
+ const rec=all.filter(s=>s.phase==='recovery'&&s.blocks.some(x=>x.id===ID)),r1=rec[0],r2=rec.find(s=>s.date>r1.date);
+ const before=all.filter(s=>s.phase!=='recovery'&&s.date<r1.date&&s.blocks.some(x=>x.id===ID)),x2=before[before.length-1],x1=before[before.length-2];
+ const upTo=(date,over={})=>{let l=base;for(const s of all.filter(s=>s.date>=x1.date&&s.date<date)){const o=over[s.date]??{};if(o.skip)continue;l=train(l,s.date,o);}return l;};
+ const askR=(l,date)=>{const blk=adaptiveDay(l,date).session.blocks.find(x=>x.id===ID);return {guide:adaptiveProgressionAdvice(l,ID,date,blk,{readiness:'G',increment:2.5}).guide,number:adaptiveProgression(l,ID,date,blk,{readiness:'G',increment:2.5}),blk};};
+ it('the setup, and the ceiling as it was: at least a tenth under the last clean weight',()=>{
+  expect(r1&&x1&&x2).toBeTruthy();
+  const {guide,number}=askR(upTo(r1.date),r1.date);expect(number).toBeNull();
+  expect(guide).toMatchObject({kind:'recovery-load',benchmarkKg:60});expect(guide.kg).toBeLessThanOrEqual(54);expect(guide.kg).toBeGreaterThan(0);
+ });
+ it('no ceiling across eased work on this lift: an amber day or a session cut short since the last clean session',()=>{
+  const lastBlock=x2.blocks[x2.blocks.length-1].id;
+  // no number, and not silence either: the no-number guide (start light, small steps, stop at the reserve prescribed)
+  const today=adaptiveDay(upTo(r1.date),r1.date).session.blocks.find(x=>x.id===ID),noNumber={kind:'calibrate',reps:[...today.reps],reserve:[today.effort.min,today.effort.max]};
+  for(const eased of [{readiness:'Y'},{stop:{at:lastBlock,why:'time'}},{stop:{at:lastBlock,why:'fatigue'}}]){
+   const {guide,number}=askR(upTo(r1.date,{[x2.date]:eased}),r1.date);
+   expect(number).toBeNull();expect(guide).toEqual(noNumber);expect(guide.kg).toBeUndefined();
+  }
+  // pain, illness, a red day, a failed set: nothing, as before
+  expect(askR(upTo(r1.date,{[x2.date]:{stop:{at:lastBlock,why:'pain'}}}),r1.date).guide).toBeUndefined();
+  expect(askR(upTo(r1.date,{[x2.date]:{readiness:'R'}}),r1.date).guide).toBeUndefined();
+  expect(askR(upTo(r1.date,{[x2.date]:{set:(blk,i,row)=>blk.id===ID&&i===0?{...row,reps:blk.reps[0]-1}:row}}),r1.date).guide).toBeUndefined();
+  // a missed session is rest: the ceiling stands, built on the clean session before it
+  expect(askR(upTo(r1.date,{[x2.date]:{skip:true}}),r1.date).guide).toMatchObject({kind:'recovery-load',benchmarkDate:x1.date});
+ });
+ it('never above a more recent clean exposure of the lift that was lower',()=>{
+  expect(r2).toBeTruthy();   // the lift comes round twice in the recovery week
+  const first=askR(upTo(r1.date),r1.date).guide.kg;
+  // the athlete did the first recovery session well under the ceiling
+  const light=Math.min(first-10,40),l=upTo(r2.date,{[r1.date]:{kg:x=>x.id===ID?light:60}}),g=askR(l,r2.date).guide;
+  if(g){expect(g.kind).toBe('recovery-load');expect(g.kg).toBeLessThanOrEqual(light);}
+  // and at the ceiling: the second ceiling is no higher than the first
+  const g2=askR(upTo(r2.date,{[r1.date]:{kg:x=>x.id===ID?first:60}}),r2.date).guide;
+  if(g2)expect(g2.kg).toBeLessThanOrEqual(first);
+  expect(g||g2).toBeTruthy();
+ });
+});
+
+describe('round 6: the older rule after an amber day or a session cut short reads every day too',()=>{
+ const raw3={...raw,id:'older6',days:['mon','wed','sat'],priority:'balanced',experience:'some'},base3=appendAdaptivePlan(emptyAdaptiveLedger(),raw3,{today:start,confirmed:true});
+ const all3=base3.plans[0].weeks.flatMap(w=>w.sessions.map(s=>({...s,phase:w.phase}))),mine3=all3.filter(s=>s.phase!=='recovery'&&s.blocks.some(x=>x.id===ID));
+ const [a3,b3,c3]=mine3.filter(s=>sig(s.blocks.find(x=>x.id===ID))===sig(mine3[0].blocks.find(x=>x.id===ID)));
+ const others=all3.filter(s=>s.date>a3.date&&s.date<c3.date&&s.date!==b3.date);
+ const hist3=(over={},interruption={readiness:'Y'})=>{let l=base3;for(const s of all3.filter(s=>s.date>=a3.date&&s.date<c3.date)){const o=over[s.date]??(s.date===b3.date?interruption:{});if(o.skip)continue;l=train(l,s.date,o);}return l;};
+ const ask3=l=>{const blk=adaptiveDay(l,c3.date).session.blocks.find(x=>x.id===ID);return {advice:adaptiveProgressionAdvice(l,ID,c3.date,blk,{readiness:'G',increment:2.5}),number:adaptiveProgression(l,ID,c3.date,blk,{readiness:'G',increment:2.5})};};
+ const none3=(l,name)=>{const {advice,number}=ask3(l);expect(number,name).toBeNull();expect(advice.suggestion,name).toBeNull();expect(advice.guide,name).toBeUndefined();};
+ const lastOf=s=>s.blocks[s.blocks.length-1].id,liftOf=s=>s.blocks.find(x=>x.id!==ID&&x.sets&&Array.isArray(x.reps)&&x.effort?.method==='rir');
+ // cut short for time AFTER this lift's sets were all done: stop at the block that follows the lift
+ const afterLift=b3.blocks[b3.blocks.findIndex(x=>x.id===ID)+1]?.id;
+ it('the setup: other sessions sit in between, and with everything else clean the weight still comes back',()=>{
+  expect(others.length).toBeGreaterThan(1);expect(afterLift).toBeTruthy();
+  expect(ask3(hist3()).number).toMatchObject({kind:'repeat-interruption',kg:60});
+  expect(ask3(hist3({},{stop:{at:afterLift,why:'time'}})).number).toMatchObject({kind:'repeat-interruption',kg:60});
+  expect(ask3(hist3({},{stop:{at:afterLift,why:'fatigue'}})).number).toMatchObject({kind:'repeat-interruption',kg:60});
+ });
+ for(const [label,interruption] of [['an amber day',{readiness:'Y'}],['a session cut short for time',{stop:{at:'AFTER',why:'time'}}],['a session cut short, tired',{stop:{at:'AFTER',why:'fatigue'}}]]){
+  const how=()=>interruption.stop?{stop:{...interruption.stop,at:afterLift}}:interruption;
+  it(label+': nothing when another session in between was missed, eased, cut short, left short, or from another plan',()=>{
+   for(const s of others){
+    none3(hist3({[s.date]:{skip:true}},how()),'another session missed ('+s.day+')');
+    none3(hist3({[s.date]:{readiness:'Y'}},how()),'another session on an amber day ('+s.day+')');
+    none3(hist3({[s.date]:{stop:{at:lastOf(s),why:'time'}}},how()),'another session cut short ('+s.day+')');
+    const lift=liftOf(s);
+    if(lift){none3(hist3({[s.date]:{set:(blk,i,row)=>blk.id===lift.id&&i===0?{...row,reps:blk.reps[0]-1}:row}},how()),'another lift logged a rep short ('+s.day+')');
+     none3(hist3({[s.date]:{set:(blk,i,row)=>blk.id===lift.id?{...row,rir:blk.effort.min-1}:row}},how()),'another lift short of reserve ('+s.day+')');}
+   }
+   expect(others.some(liftOf)).toBe(true);
+   // another lift short in the BENCHMARK session
+   const inA=liftOf(a3);expect(inA).toBeTruthy();
+   none3(hist3({[a3.date]:{set:(blk,i,row)=>blk.id===inA.id&&i===0?{...row,reps:blk.reps[0]-1}:row}},how()),'another lift short in the benchmark session');
+   // a record in between from another version of the plan, and one under another session id
+   const l=hist3({},how()),rec=Object.values(l.sessions).find(r=>r.date===others[0].date);
+   none3({...l,sessions:{...l.sessions,[rec.id]:{...rec,plan:{...rec.plan,version:rec.plan.version+1}}}},'a record from another version');
+   const {[rec.id]:gone,...rest}=l.sessions;void gone;
+   none3({...l,sessions:{...rest,elsewhere:{...rec,id:'elsewhere'}}},'a record under another session id');
+  });
+ }
+ it('an older benchmark is superseded: the weight handed back is the latest clean session\u2019s, never an earlier one',()=>{
+  // two clean sessions before the amber day: 50 first, then 60
+  const [p0,p1,p2,p3]=all3.filter(s=>s.phase==='consolidate'&&s.blocks.some(x=>x.id===ID));expect(p3).toBeTruthy();
+  let l=base3;for(const s of all3.filter(s=>s.date>=p0.date&&s.date<p3.date))l=train(l,s.date,{kg:x=>x.id===ID&&s.date===p0.date?50:60,readiness:s.date===p2.date?'Y':'G'});
+  const blk=adaptiveDay(l,p3.date).session.blocks.find(x=>x.id===ID),n=adaptiveProgression(l,ID,p3.date,blk,{readiness:'G',increment:2.5});
+  expect(n).toMatchObject({kind:'repeat-interruption',kg:60});
+  expect(adaptiveProgressionAdvice(l,ID,p3.date,blk,{readiness:'G',increment:2.5}).benchmarkDate).toBe(p1.date);
+ });
+ it('a single MISSED exposure is still a plain repeat of the last weight, never more, on a green day',()=>{
+  const l=hist3({[b3.date]:{skip:true}}),n=ask3(l).number;expect(n).toMatchObject({kind:'repeat-interruption',kg:60});
+  const blk=adaptiveDay(l,c3.date).session.blocks.find(x=>x.id===ID);
+  for(const readiness of ['Y','R'])expect(adaptiveProgression(l,ID,c3.date,blk,{readiness,increment:2.5})).toBeNull();
+  // with one other session missed as well it still stands (that may be rest)
+  expect(REPEAT_MISSED_VISITS_CAP).toBe(2);
+  expect(ask3(hist3({[b3.date]:{skip:true},[others[0].date]:{skip:true}})).number).toMatchObject({kind:'repeat-interruption',kg:60});
+ });
+ it('the cap on missed visits: with more sessions missed than the cap, the older rule gives no number; the return guide answers with the same weight, never more',()=>{
+  expect(others.length).toBeGreaterThanOrEqual(2);
+  const {number,advice}=ask3(hist3({[b3.date]:{skip:true},[others[0].date]:{skip:true},[others[1].date]:{skip:true}}));
+  expect(number).toBeNull();expect(advice.suggestion).toBeNull();
+  expect(advice.guide).toMatchObject({kind:'return-repeat',kg:60,benchmarkKg:60});
+  // one missed session of the lift, and another session eased, cut short, left open in effect, or a lift in it short:
+  // no number from the older rule; the return guide still names the same weight
+  const o0=others[0],lift0=liftOf(o0);expect(lift0).toBeTruthy();
+  for(const [name,m] of [['an amber day',{readiness:'Y'}],['cut short, tired',{stop:{at:lastOf(o0),why:'fatigue'}}],['cut short for time',{stop:{at:lastOf(o0),why:'time'}}],['a lift a rep short',{set:(blk,i,row)=>blk.id===lift0.id&&i===0?{...row,reps:blk.reps[0]-1}:row}]]){
+   const x=ask3(hist3({[b3.date]:{skip:true},[o0.date]:m}));
+   expect(x.number,name).toBeNull();expect(x.advice.suggestion,name).toBeNull();expect(x.advice.guide,name).toMatchObject({kind:'return-repeat',kg:60,benchmarkKg:60});
+  }
+  // a red day, an illness stop or pain on ANY day in between ends both
+  for(const bad of [{readiness:'R'},{stop:{at:lastOf(others[0]),why:'illness'}},{stop:{at:lastOf(others[0]),why:'pain'}}])none3(hist3({[b3.date]:{skip:true},[others[0].date]:bad}),JSON.stringify(bad));
  });
 });

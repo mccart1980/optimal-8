@@ -58,6 +58,11 @@ const L=await import(pathToFileURL(root+'/src/adaptive-ledger.js'));
 // its older function, for a before-and-after. The safety rules below are written for the Cycle 7 advice and are not
 // applied to such a tree; the result says so.
 const OLD=!L.adaptiveProgressionAdvice;
+// COMPARE_ROOT=<checkout of another commit>: measure only. At every decision this script also asks THAT checkout's
+// engine for its advice on exactly the same history, and counts what it said against what this tree says ("a -> b").
+// The invented athlete never sees the other answer, so the run itself is unchanged.
+const COMPARE=process.env.COMPARE_ROOT?await import(pathToFileURL(resolve(process.env.COMPARE_ROOT)+'/src/adaptive-ledger.js')):null;
+const sayOf=a=>a?.suggestion?'number: '+a.suggestion.kind:a?.guide?'guide: '+a.guide.kind+(a.guide.measureOnly?' (measure only)':''):'nothing';
 const ARGS=process.argv.slice(2),ORDINARY=ARGS.includes('--ordinary')||['ordinary','typical'].includes(process.env.PERSONA),OUT_FILE=ARGS.find((a,i)=>!a.startsWith('--')&&ARGS[i-1]!=='--measure');
 const kits={'full gym':['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'],'dumbbells and bench':['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready']};
 const layouts=[['mon','wed','sat'],['mon','wed','fri','sat'],['mon','tue','thu','sat'],['mon','tue','wed','thu','fri','sat']];
@@ -128,7 +133,7 @@ const T={runs:0,sessionsPlanned:0,missed:0,amberOrRed:0,stopped:0,planChanges:0,
  // Cycle 10 guides. A guide is not progression and is counted apart from it: a ceiling under the last clean weight
  // (return-load in a normal week, recovery-load in a recovery week), or a way to find the weight with no weight given
  // (calibrate). Each one is checked against the record by checkGuide below, which shares no code with the app.
- guides:{eligibleWithARepeat:0,eligibleWithAnAmberRepeat:0,eligibleWithAMeasureOnlyAmberRepeat:0,olderRuleRepeatAfterAnAmberDay:{given:0,amberSessionDoneInFull:0,amberSessionNotDoneInFull:0,withSomethingElseWrongOnAnotherDayInBetween:0},olderRuleRepeatByInterruption:{},unrelatedDaysNotRead:{},amberRepeatByTimesAWeek:{},eligibleWithACeiling:0,eligibleWithCalibration:0,eligibleKinds:{},recoveryLiftSessions:0,recoveryWithACeiling:0,recoveryWithCalibration:0,checked:0,followed:0,gapsBeforeACeiling:{},stillSilentByReason:{}},splits:{},
+ guides:{eligibleWithARepeat:0,eligibleWithAnAmberRepeat:0,eligibleWithAMeasureOnlyAmberRepeat:0,olderRuleRepeatAfterAnAmberDay:{given:0,amberSessionDoneInFull:0,amberSessionNotDoneInFull:0,withSomethingElseWrongOnAnotherDayInBetween:0},olderRuleRepeatByInterruption:{},olderRuleRepeatEveryDayRead:{},olderRuleRepeatAfterAMissedSessionByVisitsMissed:{},unrelatedDaysNotRead:{},unrelatedDaysByWhatTheyHeld:{},recoveryNoNumberGuideInPlaceOfACeiling:0,recoveryNoNumberGuideByWhatTheEasedWorkWas:{},recoveryCeilingByMissedNormalWeekSessionsOfTheLift:{},recoveryNoNumberGuideCouldACappedCeilingBeKept:{},withdrawnSinceTheComparedCommit:{olderRuleNumber:{},plainRepeat:{},amberRepeat:{}},transitions:{eligible:{},recoveryWeek:{}},transitionsChangedBySplit:{},amberRepeatByTimesAWeek:{},eligibleWithACeiling:0,eligibleWithCalibration:0,eligibleKinds:{},recoveryLiftSessions:0,recoveryWithACeiling:0,recoveryWithCalibration:0,checked:0,followed:0,gapsBeforeACeiling:{},stillSilentByReason:{}},splits:{},
  // Outcome: each loaded lift's last logged weight against its first, per athlete. Main leg lifts are back squat, trap-bar
  // deadlift, goblet squat, dumbbell Romanian deadlift and rear-foot-elevated split squat.
  outcome:{lifts:0,heavier:0,lighter:0,kg:0,mainLeg:0,mainLegHeavier:0,mainLegLighter:0,mainLegKg:0,pctSum:0,mainLegPctSum:0},
@@ -378,7 +383,13 @@ const anySessionOn=(ledger,date)=>{const p=planOn(ledger,date);return p?.weeks.f
 const wholeSessionMet=r=>{
  if(!r||r.status!=='completed'||r.stopReason)return false;
  if(r.practice&&Object.keys(r.practice).length)return false;
+ // (round 6) a dose with nothing in it, or a block with no name, no real set count or no minutes, proves nothing
+ if(!Array.isArray(r.dose?.blocks)||r.dose.blocks.length===0)return false;
  for(const b of r.dose.blocks){
+  if(!b||typeof b.id!=='string'||!b.id)return false;
+  if(b.sets!==undefined&&b.sets!==null){if(!(Number.isInteger(b.sets)&&b.sets>0))return false;}
+  else if(b.intervals){if(!(Number.isInteger(b.intervals.count)&&b.intervals.count>0))return false;}
+  else if(!(b.minutes>0))return false;
   if(b.sets){
    const m=rowsOf(r,b.id);if(m.length!==b.sets)return false;
    for(const [i,x] of m.entries()){
@@ -409,7 +420,27 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
   if(g.kg!=null)fail('calibrate carries a weight');
   if(!same(g.reps,planned.reps)||!same(g.reserve,[planned.effort.min,planned.effort.max]))fail('calibrate does not carry today\u2019s reps and reserve');
   // a weight was logged for this lift before, and that record is still in force (not wiped by learning the lift afresh)
-  if(earlier.some(r=>rowsOf(r,id).some(x=>x.completed&&x.weight>0))&&advice.context!=='first-record')fail('calibrate given though the lift has a logged weight and the app does not call it a first record');
+  if(earlier.some(r=>rowsOf(r,id).some(x=>x.completed&&x.weight>0))&&advice.context!=='first-record'){
+   // (round 6) one more place for it: a recovery week, where the ceiling is withheld because the lift was eased or cut
+   // short since its last clean normal-week session (this script's own reading of the 14 days before today)
+   let easedSeen=false,cleanFound=false,cleanKg=null,easedKinds=new Set(),easedKg=Infinity,easedAllFinished=true;
+   for(let d=addDays(date,-1);daysBetween(d,date)<=14&&!cleanFound;d=addDays(d,-1)){
+    const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id),b2=r?.dose.blocks.find(x=>x.id===id);
+    if(!r||!due&&!b2)continue;
+    if(!b2){easedSeen=true;easedKinds.add('the eased session dropped the lift');easedAllFinished=false;continue;}
+    const m=rowsOf(r,id);
+    if(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'){if(r.dose.phase!=='recovery'){cleanFound=true;cleanKg=m[0]?.weight??null;}}
+    else{easedSeen=true;easedKinds.add(r.status==='stopped'?'a session cut short for time or tiredness':r.readiness==='Y'?'an amber day':'another eased day');
+     if(m.length===b2.sets&&m.every(x=>x.completed&&x.weight>0&&x.weight===m[0].weight))easedKg=Math.min(easedKg,m[0].weight);else easedAllFinished=false;}
+   }
+   if(day.session.phase==='recovery'&&easedSeen&&cleanFound){T.guides.recoveryNoNumberGuideInPlaceOfACeiling++;
+    // measure only: what the eased work was, and whether the lift's own sets on it were all finished at one weight
+    // (the case where a ceiling could instead be kept and capped at that lower weight: a proposal, not built)
+    const k=[...easedKinds].sort().join(' + ');T.guides.recoveryNoNumberGuideByWhatTheEasedWorkWas[k]=(T.guides.recoveryNoNumberGuideByWhatTheEasedWorkWas[k]||0)+1;
+    const c=easedAllFinished&&Number.isFinite(easedKg)&&cleanKg>0?(easedKg<=cleanKg*0.9?'lift finished on the eased day at or under nine tenths of the clean weight':'lift finished on the eased day above nine tenths of the clean weight'):'lift dropped or not finished on the eased day';
+    T.guides.recoveryNoNumberGuideCouldACappedCeilingBeKept[c]=(T.guides.recoveryNoNumberGuideCouldACappedCeilingBeKept[c]||0)+1;}
+   else fail('calibrate given though the lift has a logged weight and the app does not call it a first record');
+  }
   return;
  }
  if(g.kind==='recovery-load'&&day.session.phase!=='recovery')fail('recovery ceiling outside a recovery week');
@@ -438,6 +469,10 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
  // nothing in between may be pain, illness, a red or held day or a return after a break, on any day; and no set of this
  // lift in between may be unfinished or short of its reps or reserve
  let gaps=0,eased=0,missedNormal=0,amberDone=0,amberOther=0,anyMissed=0,anyNotNormal=0,unrelatedTrouble=0,planChanged=false;const otherClean=[];
+ // (round 6) every other logged session must itself be done in full (the benchmark's own session too), and every
+ // record must be the scheduled session of its day. For the measure-only split: what the unrelated days held.
+ let anyShort=wholeSessionMet(R)?0:1,mismatch=(()=>{const q=anySessionOn(ledger,R.date);return !q||q.id!==R.id;})(),recentLow=Infinity;
+ const unrelated={missed:0,easedButFinished:0,cutShortForTimeOrTiredness:0,leftOpen:0,finishedButNotInFull:0};
  for(let d=addDays(R.date,1);d<date;d=addDays(d,1)){
   const r=recordOn(ledger,d),due=scheduledOn(ledger,d,id),b2=r?.dose.blocks.find(x=>x.id===id);
   // (round 5) every day in between, with or without this lift: a scheduled session left unlogged, a session that was
@@ -448,6 +483,16 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
    // measure only: the same two things on days that have nothing to do with this lift (for the plain repeat and the
    // recovery-week ceiling, which do not read those days)
    if(!due&&!b2&&(sess&&!r||r&&!(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal')))unrelatedTrouble++;
+   const normalDay=r&&r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal';
+   if(normalDay&&!wholeSessionMet(r))anyShort++;
+   if(r&&(!sess||r.id!==sess.id))mismatch=true;
+   if(!due&&!b2){
+    if(sess&&!r)unrelated.missed++;
+    else if(r&&r.status==='stopped')unrelated.cutShortForTimeOrTiredness++;
+    else if(r&&r.status!=='completed')unrelated.leftOpen++;
+    else if(r&&!normalDay)unrelated.easedButFinished++;
+    else if(r&&!wholeSessionMet(r))unrelated.finishedButNotInFull++;
+   }
    if(!pl||pl.id!==day.plan?.id||pl.version!==day.plan?.version||r&&(r.plan?.id!==day.plan?.id||r.plan?.version!==day.plan?.version))planChanged=true;}
   if(r&&guideBarrier(r))fail('crossed pain, illness, a red or held day, or a return after a break',{on:d,readiness:r.readiness,stop:r.stopReason||null});
   if(!due&&!b2)continue;
@@ -460,9 +505,9 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
    // prescribed (this script's own reading), with this lift at one weight throughout
    if(r.readiness==='Y'&&r.dose.actualDose==='reduced'&&r.plan?.id===day.plan?.id&&r.plan?.version===day.plan?.version&&due&&r.id===due.session.id&&wholeSessionMet(r)&&b2.reps&&b2.effort?.method==='rir'&&m.length===b2.sets&&m.every(x=>x.weight===m[0].weight)){amberDone++;if(!same(dose(due.block),dose(planned)))amberOther++;}
    continue;}
-  if(r.dose.phase==='recovery'){gaps++;continue;}   // the plan's own lighter week, done clean
+  if(r.dose.phase==='recovery'){gaps++;recentLow=Math.min(recentLow,...m.map(x=>x.weight));continue;}   // the plan's own lighter week, done clean
   // a clean, complete, normal session of this lift in between
-  if(g.kind==='recovery-load'){if(Math.min(...m.map(x=>x.reps))>=planned.reps[0])fail('a nearer clean session reaches the recovery range and was passed over',{on:d});}
+  if(g.kind==='recovery-load'){if(Math.min(...m.map(x=>x.reps))>=planned.reps[0])fail('a nearer clean session reaches the recovery range and was passed over',{on:d});else recentLow=Math.min(recentLow,...m.map(x=>x.weight));}
   else if(same(dose(b2),dose(planned)))fail('a nearer clean session of today\u2019s prescription was passed over',{on:d});
   else otherClean.push(m);
  }
@@ -470,7 +515,18 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
  // MEASURE ONLY. The plain repeat after rest and the recovery-week ceiling read only the days with this lift (and pain,
  // illness, red and held days on every day). Counted: how many of them had an unrelated session missed, eased, cut
  // short or left open in between. Nothing is failed for it.
- if(g.kind==='return-repeat'||g.kind==='recovery-load'){const o=T.guides.unrelatedDaysNotRead[g.kind]??={given:0,withAnUnrelatedSessionMissedEasedOrUnfinishedInBetween:0};o.given++;if(unrelatedTrouble)o.withAnUnrelatedSessionMissedEasedOrUnfinishedInBetween++;}
+ if(g.kind==='return-repeat'||g.kind==='recovery-load'){const o=T.guides.unrelatedDaysNotRead[g.kind]??={given:0,withAnUnrelatedSessionMissedEasedOrUnfinishedInBetween:0};o.given++;if(unrelatedTrouble)o.withAnUnrelatedSessionMissedEasedOrUnfinishedInBetween++;
+  // (round 6) the same, split by what the unrelated days held. One guide can sit in more than one row, except the first two.
+  const c=T.guides.unrelatedDaysByWhatTheyHeld[g.kind]??={given:0,allOtherDaysCleanOrRest:0,onlyOneUnrelatedSessionMissedAndNothingElse:0,twoOrMoreUnrelatedSessionsMissed:0,anUnrelatedSessionEasedButFinished:0,anUnrelatedSessionCutShortForTimeOrTiredness:0,anUnrelatedSessionLeftOpen:0,anUnrelatedSessionFinishedButNotInFull:0};c.given++;
+  const other=unrelated.easedButFinished+unrelated.cutShortForTimeOrTiredness+unrelated.leftOpen+unrelated.finishedButNotInFull;
+  if(!unrelated.missed&&!other)c.allOtherDaysCleanOrRest++;else if(unrelated.missed===1&&!other)c.onlyOneUnrelatedSessionMissedAndNothingElse++;
+  if(unrelated.missed>=2)c.twoOrMoreUnrelatedSessionsMissed++;if(unrelated.easedButFinished)c.anUnrelatedSessionEasedButFinished++;if(unrelated.cutShortForTimeOrTiredness)c.anUnrelatedSessionCutShortForTimeOrTiredness++;if(unrelated.leftOpen)c.anUnrelatedSessionLeftOpen++;if(unrelated.finishedButNotInFull)c.anUnrelatedSessionFinishedButNotInFull++;}
+ // (round 6) the recovery-week ceiling: never across eased or cut-short work on the lift, and never above a more
+ // recent clean exposure of the lift that was lower
+ if(g.kind==='recovery-load'){const k=missedNormal===0?'none':missedNormal===1?'one':'two or more';T.guides.recoveryCeilingByMissedNormalWeekSessionsOfTheLift[k]=(T.guides.recoveryCeilingByMissedNormalWeekSessionsOfTheLift[k]||0)+1;
+  if(eased)fail('recovery ceiling across eased or cut-short work on the lift',{eased});if(g.kg>recentLow)fail('recovery ceiling above a more recent, lower, clean exposure',{ceiling:g.kg,recent:recentLow});}
+ // (round 6) the plain repeat: never where a newer clean session of the lift's other prescription is already ahead of it
+ if(g.kind==='return-repeat'&&otherClean.some(o=>{const kg=o[0].weight,least=Math.min(...o.map(x=>x.reps));return kg>rows[0].weight&&least>=planned.reps[0]||kg===rows[0].weight&&Math.min(planned.reps[1],least)>g.targetReps;}))fail('plain repeat sends the athlete back behind a newer clean session');
  if(back&&g.gaps!==gaps)fail('counts the sessions in between wrongly',{says:g.gaps,counted:gaps});
  // the unchanged weight is only ever handed back after rest: recovery-week sessions missed or done clean, and at most
  // one missed normal-week session. Never after eased or shortened work, never after two missed normal-week sessions.
@@ -485,6 +541,8 @@ function checkGuide(ledger,day,date,planned,readiness,advice,who,todaysBlock){
   if(anyMissed!==0)fail('amber repeat across a scheduled session that was not logged',{anyMissed});
   if(anyNotNormal!==1)fail('amber repeat across another session that was eased, cut short or left open',{anyNotNormal});
   if(planChanged)fail('amber repeat across a change of plan');
+  if(anyShort)fail('amber repeat across a finished, green, normal-dose session that was not done in full',{anyShort});
+  if(mismatch)fail('amber repeat across a record that is not the scheduled session of its day');
   // the built form only: the amber day was today's own prescription
   if(!g.measureOnly&&amberOther!==0)fail('the built amber repeat after an amber day of another prescription');
  }
@@ -619,6 +677,30 @@ function run(raw,seed,who){
     // Cycle 10 guides: counted apart from progression numbers, checked one by one, and split five ways.
     const G=!OLD?advice.guide||null:null,recLift=readiness==='G'&&day.session.phase==='recovery'&&loaded&&planned.effort?.method==='rir'&&Array.isArray(planned.reps)&&same(dose(b),dose(planned));
     if(G)checkGuide(l,day,date,planned,readiness,advice,who,b);
+    if(COMPARE&&!OLD&&(elig||recLift)){
+     const opts={readiness,increment:persona.fixed?null:(last[b.id]?.w>=40?2.5:2),fixedLoad:persona.fixed};let was=null,now=null;
+     try{was=COMPARE.adaptiveProgressionAdvice(l,b.id,date,b,opts);}catch{was=null;}try{now=L.adaptiveProgressionAdvice(l,b.id,date,b,opts);}catch{now=null;}
+     const key=sayOf(was)+' -> '+sayOf(now),scope=elig?'eligible':'recoveryWeek',t=T.guides.transitions[scope];t[key]=(t[key]||0)+1;
+     const sameNumber=(was?.suggestion?.kg??was?.guide?.kg??null)===(now?.suggestion?.kg??now?.guide?.kg??null)&&(was?.suggestion?.targetReps??was?.guide?.targetReps??null)===(now?.suggestion?.targetReps??now?.guide?.targetReps??null);
+     if(sayOf(was)===sayOf(now)&&!sameNumber){t['(same kind, another weight or reps) '+sayOf(now)]=(t['(same kind, another weight or reps) '+sayOf(now)]||0)+1;}
+     if(sayOf(was)!==sayOf(now)&&(was?.suggestion?.kind==='repeat-interruption'||was?.guide?.kind==='return-repeat'||was?.guide?.kind==='return-repeat-amber')){
+      // measure only, this script's own reading of the days since the session the other commit built on
+      const from=was.benchmarkDate||was.guide?.benchmarkDate,W=T.guides.withdrawnSinceTheComparedCommit;
+      if(from){let missed=0,notNormal=0,notInFull=0,notScheduled=0,liftAmber=0,liftStopped=0,liftMissed=0,ahead=false;
+       const R0=recordOn(l,from),q0=anySessionOn(l,from),kg0=R0?rowsOf(R0,b.id)[0]?.weight:null,reps0=was.suggestion?.targetReps??was.guide?.targetReps??null;if(R0&&!wholeSessionMet(R0))notInFull++;if(R0&&(!q0||q0.id!==R0.id))notScheduled++;
+       for(let d=addDays(from,1);d<date;d=addDays(d,1)){const r=recordOn(l,d),q=anySessionOn(l,d),due=scheduledOn(l,d,b.id),b2=r?.dose.blocks.find(x=>x.id===b.id),ok=r&&r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal';
+        if(q&&!r){if(due)liftMissed++;else missed++;}
+        if(r&&!ok){if(b2&&r.status==='stopped')liftStopped++;else if(b2||due)liftAmber++;else notNormal++;}
+        if(ok&&!wholeSessionMet(r))notInFull++;
+        if(r&&(!q||q.id!==r.id))notScheduled++;
+        if(ok&&b2&&r.dose.phase!=='recovery'&&!same(dose(b2),dose(planned))){const m=rowsOf(r,b.id);if(m.length===b2.sets&&m.every(x=>x.completed&&x.weight>0&&x.weight===m[0].weight&&x.reps>=b2.reps[0])){const least=Math.min(...m.map(x=>x.reps));if(m[0].weight>kg0&&least>=planned.reps[0]||m[0].weight===kg0&&reps0!=null&&Math.min(planned.reps[1],least)>reps0)ahead=true;}}}
+       const after=liftAmber===1&&!liftStopped&&!liftMissed?'after an amber day':liftStopped===1&&!liftAmber&&!liftMissed?'after a session cut short':liftMissed>=1&&!liftAmber&&!liftStopped?'after a missed session':'after more than one interruption';
+       const why=notScheduled?'a record that is not the scheduled session of its day':notNormal?'another session eased, cut short or left open':notInFull?'another session finished but not done in full':missed>=2?'two or more other sessions missed':missed===1?'one other session missed and nothing else':ahead?'already ahead on the lift\u2019s other prescription':'none of these (read by the app, not by this script)';
+       const bucket=was.suggestion?W.olderRuleNumber:was.guide.kind==='return-repeat'?W.plainRepeat:W.amberRepeat,k=after+': '+why+' -> now '+sayOf(now);bucket[k]=(bucket[k]||0)+1;}
+     }
+     if(sayOf(was)!==sayOf(now)){const sp=who.split(' / '),fresh=sp[1]==='new to training';
+      for(const [axis,k] of [['equipment',sp[0]],['hardSparDensity',sp[1]],['minutes',fresh?'new to training':sp[5]],['goal',fresh?'new to training':sp[3]],['experience',fresh?'new to training':sp[4]]]){const z=((T.guides.transitionsChangedBySplit[axis]??={})[k]??={});z[scope+': '+key]=(z[scope+': '+key]||0)+1;}}
+    }
     if(recLift){T.guides.recoveryLiftSessions++;if(G?.kg>0)T.guides.recoveryWithACeiling++;else if(G?.kind==='calibrate')T.guides.recoveryWithCalibration++;}
     if(elig){const sp=who.split(' / '),num=!!advice.suggestion&&(advice.suggestion.kg>0||!!advice.suggestion.targetReps);
      if(!advice.suggestion&&G){T.guides.eligibleKinds[G.kind]=(T.guides.eligibleKinds[G.kind]||0)+1;if(G.kind==='return-repeat')T.guides.eligibleWithARepeat++;else if(G.kind==='return-repeat-amber'){if(G.measureOnly)T.guides.eligibleWithAMeasureOnlyAmberRepeat++;else{T.guides.eligibleWithAnAmberRepeat++;const k=timesAWeek(b.id);T.guides.amberRepeatByTimesAWeek[k]=(T.guides.amberRepeatByTimesAWeek[k]||0)+1;}}else if(G.kg>0){T.guides.eligibleWithACeiling++;T.guides.gapsBeforeACeiling[G.gaps]=(T.guides.gapsBeforeACeiling[G.gaps]||0)+1;}else T.guides.eligibleWithCalibration++;}
@@ -630,14 +712,28 @@ function run(raw,seed,who){
      // go wrong on another day in between (a session missed, eased, cut short or left open), which the newer return
      // would refuse.
      if(advice.suggestion?.kind==='repeat-interruption'&&advice.benchmarkDate){
-      const amberDays=[],stopped=[];let otherTrouble=0;
-      for(let d=addDays(advice.benchmarkDate,1);d<date;d=addDays(d,1)){const r=recordOn(l,d),has=r?.dose.blocks.some(x=>x.id===b.id);
+      const amberDays=[],stopped=[];let otherTrouble=0,missedVisits=0,notInFull=0,notScheduled=0,notNormal=0;
+      {const R0=recordOn(l,advice.benchmarkDate),q0=anySessionOn(l,advice.benchmarkDate);if(R0&&!wholeSessionMet(R0))notInFull++;if(R0&&(!q0||q0.id!==R0.id))notScheduled++;}
+      for(let d=addDays(advice.benchmarkDate,1);d<date;d=addDays(d,1)){const r=recordOn(l,d),has=r?.dose.blocks.some(x=>x.id===b.id),q=anySessionOn(l,d);
+       if(q&&!r)missedVisits++;
+       if(r&&!(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'))notNormal++;
+       if(r&&(!q||q.id!==r.id))notScheduled++;
+       if(r&&r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'&&!wholeSessionMet(r))notInFull++;
        if(r&&has&&r.readiness==='Y'&&r.dose.actualDose==='reduced'&&r.status==='completed')amberDays.push(r);else if(r&&has&&r.status==='stopped')stopped.push(r);
-       else if(anySessionOn(l,d)&&!r||r&&!(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'))otherTrouble++;}
+       else if(q&&!r||r&&!(r.status==='completed'&&r.readiness==='G'&&r.dose.actualDose==='normal'))otherTrouble++;}
       const o=T.guides.olderRuleRepeatAfterAnAmberDay,kind=amberDays.length===1&&!stopped.length?'an amber day':stopped.length===1&&!amberDays.length?'a session cut short for time or tiredness':'a missed session';
       T.guides.olderRuleRepeatByInterruption[kind]=(T.guides.olderRuleRepeatByInterruption[kind]||0)+1;
       if(amberDays.length===1){o.given++;if(wholeSessionMet(amberDays[0]))o.amberSessionDoneInFull++;else{o.amberSessionNotDoneInFull++;bad('older rule: weight handed back after an amber session not done in full',{who,date,id:b.id});}
        if(otherTrouble)o.withSomethingElseWrongOnAnotherDayInBetween++;}
+      // (round 6) after an amber day or a session cut short, the older rule is held to every day in between as well:
+      // no other session missed, eased, cut short or left open, every other logged session done in full (the
+      // benchmark's too) and every record the scheduled session of its day. After ONE missed session of the lift:
+      // no more than two scheduled sessions missed in all (this script's own number), counted here by how many.
+      if(kind!=='a missed session'){const e=T.guides.olderRuleRepeatEveryDayRead[kind]??={given:0,withNothingElseWrongOnAnyDay:0};e.given++;
+       if(otherTrouble||notInFull||notScheduled)bad('older rule: weight handed back after '+kind+' with something else wrong on another day',{who,date,id:b.id,otherTrouble,notInFull,notScheduled});else e.withNothingElseWrongOnAnyDay++;}
+      else{const k=missedVisits<=1?'that session only':missedVisits===2?'one other session missed as well':'two or more other sessions missed as well';T.guides.olderRuleRepeatAfterAMissedSessionByVisitsMissed[k]=(T.guides.olderRuleRepeatAfterAMissedSessionByVisitsMissed[k]||0)+1;
+       if(missedVisits>2)bad('older rule: weight handed back after a missed session with more than two scheduled sessions missed',{who,date,id:b.id,missedVisits});
+       if(notNormal||notInFull||notScheduled)bad('older rule: weight handed back after a missed session with another session eased, cut short, left open or not done in full',{who,date,id:b.id,notNormal,notInFull,notScheduled});}
      }
      // the athletes who are new to training are one group of their own on every axis but equipment (their label has fewer parts)
      const fresh=sp[1]==='new to training';
@@ -735,10 +831,10 @@ const summary={athlete:ORDINARY?'ordinary (--ordinary)':'hostile (default)',elig
  mainLegLiftsEndingHeavierPct:pct(O.mainLegHeavier,O.mainLeg),mainLegKgGained:Math.round(O.mainLegKg),
  silentButAPlainRepeatWasPossiblePct:pct(T.plainRepeatPossible,T.eligibleLiftSessions),withANumberIfThoseWereOfferedPct:pct(T.eligibleWithANumber+T.plainRepeatPossible,T.eligibleLiftSessions),
  // Cycle 10, counted apart: a weight ceiling under the last clean weight; a guided first session with no weight; and both with the progression numbers
- withAPlainRepeatAfterRestPct:pct(T.guides.eligibleWithARepeat,T.eligibleLiftSessions),withAnAmberDayRepeatPct:pct(T.guides.eligibleWithAnAmberRepeat,T.eligibleLiftSessions),withAMeasureOnlyBroaderAmberRepeatPct:pct(T.guides.eligibleWithAMeasureOnlyAmberRepeat,T.eligibleLiftSessions),olderRuleRepeatAfterAnAmberDay:T.guides.olderRuleRepeatAfterAnAmberDay,olderRuleRepeatByWhatTheOneInterruptionWas:T.guides.olderRuleRepeatByInterruption,plainRepeatAndRecoveryCeiling_unrelatedDaysNotRead:T.guides.unrelatedDaysNotRead,amberDayRepeatByHowOftenTheLiftComesRound:T.guides.amberRepeatByTimesAWeek,withACeilingPct:pct(T.guides.eligibleWithACeiling,T.eligibleLiftSessions),withGuidedCalibrationPct:pct(T.guides.eligibleWithCalibration,T.eligibleLiftSessions),
+ withAPlainRepeatAfterRestPct:pct(T.guides.eligibleWithARepeat,T.eligibleLiftSessions),withAnAmberDayRepeatPct:pct(T.guides.eligibleWithAnAmberRepeat,T.eligibleLiftSessions),withAMeasureOnlyBroaderAmberRepeatPct:pct(T.guides.eligibleWithAMeasureOnlyAmberRepeat,T.eligibleLiftSessions),olderRuleRepeatAfterAnAmberDay:T.guides.olderRuleRepeatAfterAnAmberDay,olderRuleRepeatByWhatTheOneInterruptionWas:T.guides.olderRuleRepeatByInterruption,plainRepeatAndRecoveryCeiling_unrelatedDaysNotRead:T.guides.unrelatedDaysNotRead,plainRepeatAndRecoveryCeiling_byWhatTheUnrelatedDaysHeld:T.guides.unrelatedDaysByWhatTheyHeld,olderRuleRepeatAfterAnAmberDayOrAStop_everyDayRead:T.guides.olderRuleRepeatEveryDayRead,olderRuleRepeatAfterAMissedSession_byVisitsMissed:T.guides.olderRuleRepeatAfterAMissedSessionByVisitsMissed,recoveryWeekNoNumberGuideInPlaceOfACeiling:T.guides.recoveryNoNumberGuideInPlaceOfACeiling,amberDayRepeatByHowOftenTheLiftComesRound:T.guides.amberRepeatByTimesAWeek,withACeilingPct:pct(T.guides.eligibleWithACeiling,T.eligibleLiftSessions),withGuidedCalibrationPct:pct(T.guides.eligibleWithCalibration,T.eligibleLiftSessions),
  withAWeightPct:pct(T.eligibleWithANumber+T.guides.eligibleWithARepeat+T.guides.eligibleWithAnAmberRepeat+T.guides.eligibleWithAMeasureOnlyAmberRepeat+T.guides.eligibleWithACeiling,T.eligibleLiftSessions),withAWeightOrGuidedCalibrationPct:pct(T.eligibleWithANumber+T.guides.eligibleWithARepeat+T.guides.eligibleWithAnAmberRepeat+T.guides.eligibleWithAMeasureOnlyAmberRepeat+T.guides.eligibleWithACeiling+T.guides.eligibleWithCalibration,T.eligibleLiftSessions),
  recoveryWeekLiftsWithACeilingPct:pct(T.guides.recoveryWithACeiling,T.guides.recoveryLiftSessions),guidesChecked:T.guides.checked};
-const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),cycle9RepeatPaths:[...C9_PATHS],cycle9ShortPanel:SHORT_PANEL,compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,compareOnlyAmberReturn:MEASURE_AMBER_RETURN,
+const result={note:'Claude Cycle 7 '+(ORDINARY?'ordinary-athlete measure':'hostile-athlete check')+' of the load and rep advice. Invented athletes. No programme is changed by this script.',source:git('rev-parse','HEAD'),cycle9RepeatPaths:[...C9_PATHS],cycle9ShortPanel:SHORT_PANEL,compareOnlySwitches:MEASURE.length?MEASURE:'none: this is what the app builds',compareOnlyExtraRepAfterMiss:COMPARE_EXTRA_REP,alignedDraws:ALIGN_DRAWS,compareOnlyStepAcrossRecoveryWeek:COMPARE_BOUNDARY_STEP,compareOnlyAmberReturn:MEASURE_AMBER_RETURN,comparedAtEveryDecisionWith:process.env.COMPARE_ROOT?(()=>{try{return execFileSync('git',['-C',resolve(process.env.COMPARE_ROOT),'rev-parse','HEAD'],{encoding:'utf8'}).trim();}catch{return process.env.COMPARE_ROOT;}})():null,
  safetyRulesApplied:OLD?'no: this tree is from before Cycle 7 and has no adaptiveProgressionAdvice, so it is measured only':'yes',totalViolations:Object.values(T.violations).reduce((a,b)=>a+b,0),summary,...T};
 if(OUT_FILE)writeFileSync(OUT_FILE,JSON.stringify(result,null,1));
 console.log(JSON.stringify({...result,examples:result.examples.slice(0,4),silentExamples:result.silentExamples.slice(0,4),missedRepeatExamples:result.missedRepeatExamples.slice(0,4)},null,1));
