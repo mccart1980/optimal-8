@@ -1,0 +1,20 @@
+name: Fixed workout clock provenance (development only)
+on:
+  push:
+    branches: [fighter-native-fixed-start-provenance-proof]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run src/fixed-start-provenance-ui.test.jsx src/summary-screens.test.jsx src/native-hr-recovery-summary.test.jsx
