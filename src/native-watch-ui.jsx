@@ -3,7 +3,7 @@ import {registerPlugin} from '@capacitor/core';
 import {C,Btn,Note,Lab,bdy,dsp} from './ui.jsx';
 import {normalizeWorkoutReading} from './performance-lab/sensor-diary.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY,readWorkoutFitnessPreference,setWorkoutFitnessPreference} from './native-sensor-source-preference.js';
-import {STOPPED_WORKOUT_PHASES,stopWatchWorkoutForRecord,beginWatchCapture,saveWatchCapture,currentWatchReading,shareBarSpeedTest} from './native-watch.js';
+import {STOPPED_WORKOUT_PHASES,stopWatchWorkoutForRecord,beginWatchCapture,saveWatchCapture,currentWatchReading} from './native-watch.js';
 import {SetLine} from './watch-speed-ui.jsx';
 export {stopWatchWorkoutForRecord,prepareWatchProfileReplacement,clearWatchCapture} from './native-watch.js';
 const full={width:'100%',marginTop:8};
@@ -105,7 +105,6 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
       {discard?<><Note>Discard only this pending capture? Any readings still queued on the Watch and any unconfirmed Fitness finish request may be lost.</Note><Btn s={full} dis={busy} on={()=>run(async()=>{const s=await bridge.discardSession({sessionId:c.sessionId});if(s.capture||s.storageFault)throw Error('Could not discard capture.');publish(s);setDiscard(false);})}>CONFIRM DISCARD</Btn><Btn s={full} on={()=>setDiscard(false)}>CANCEL</Btn></>:<Btn s={full} dis={busy} on={()=>setDiscard(true)}>DISCARD CAPTURE…</Btn>}
     </>}
   </div>:null}
-  {state?.supported?<Btn s={full} dis={busy} on={()=>run(async()=>{const n=await shareBarSpeedTest(bridge);setMessage(n+(n===1?' set':' sets')+' shared.');})}>SHARE BAR SPEED TEST FILE</Btn>:null}
   {error?<p role="alert">{error}</p>:null}
   {message?<p role="status">{message}</p>:null}
  </section>;
