@@ -3365,11 +3365,19 @@ function Today(props) {
   const sessPlan = sessList.filter((x) => x.gym && (!x.opt || x.done || cardStarted(x.gym, log, dk)));
   const openAt = (it) => { if (it) go(it.id); setWhole(false); };
   const actualStartKey=dk+"-actual-start";
+  const [fixedStartVersion,setFixedStartVersion]=useState(0);
   const markSessionStart=()=>{
     if(!fighterLook||!isToday||!sessList.length||sessDone===sessNeed.length||logRef.current[dk+"-wkend"]||logRef.current[actualStartKey])return;
     const t=new Date();
     const n={...logRef.current,[actualStartKey]:{at:hhmm(t.getHours()*60+t.getMinutes()),ts:t.getTime(),d:shownIso}};
-    logRef.current=n;setLog(n);
+    logRef.current=n;
+    // A persisted clock is evidence for the summary, not permission to start a new sensor.
+    const stamp=n[actualStartKey], workoutId="fixed:"+shownIso+":"+dk;
+    Promise.resolve(setLog(n)).then(saved=>{
+      if(saved===true&&logRef.current[actualStartKey]===stamp&&!logRef.current[dk+"-wkend"]){
+        markActualHRWorkoutStart(workoutId,stamp.ts);setFixedStartVersion(v=>v+1);
+      }
+    }).catch(()=>{});
   };
   const showGymReadiness=(it)=>{
     if(it)markSessionStart();
@@ -3396,7 +3404,8 @@ function Today(props) {
   const fixedStart=log[actualStartKey],fixedObservedStart=observedFixedStart(fixedStart,shownIso);
   const fixedSensorStarted=!!(fixedObservedStart!=null && fixedStart?.manual!==true && Date.now()>=fixedObservedStart && Date.now()-fixedObservedStart<14_400_000 && !checkOpen && !ill && !rx.hold);
   // Historical days, imported records and readiness holds can never start or export a capture.
-  useAutoWorkoutHR(fixedSensorWorkoutId,isToday&&fixedSensorStarted&&!ended);
+  const fixedFreshStart=actualHRWorkoutStart(fixedSensorWorkoutId)===fixedObservedStart&&fixedObservedStart!=null;
+  useAutoWorkoutHR(fixedSensorWorkoutId,isToday&&fixedSensorStarted&&fixedFreshStart&&!ended);
   const fixedSensorPhase=ended?"completed":fixedSensorStarted?"started":"unstarted";
   // Saturday's deferred conditioning is not part of the completed gym recording.
   const lateKey=dk+"-later-hr", lateRecord=log[lateKey], lateItem=sessItems.find(x=>x.later&&x.gym), lateId=deferredHRId(shownIso,dk,lateRecord?.blockId||lateItem?.gym?.key);
