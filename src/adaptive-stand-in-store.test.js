@@ -7,7 +7,8 @@ import {saveAthleteCheck} from './adaptive-athlete-check.js';
 import {validateAdaptiveLedger,validateAdaptiveBackup,ADAPTIVE_ATHLETE_KEY} from './adaptive-backup-schema.js';
 import {createAdaptiveAthleteStore} from './adaptive-storage.js';
 import {kitSwapFor,kitSwapCreation} from './adaptive-kit-swap.js';
-import {toSaved,fromSaved,savedRecord,memoryRecord,standInNotes,firstFormRecords,STAND_IN_SAVED_VERSION} from './adaptive-stand-in-store.js';
+import {toSaved,fromSaved,readSaved,savedRecord,memoryRecord,standInKept,standInNotes,firstFormRecords,StandInSaveError,STAND_IN_SAVED_VERSION} from './adaptive-stand-in-store.js';
+import {keptStandIn} from './adaptive-stand-in-kept.js';
 
 /* THE STAND-IN DAY, AS IT IS SAVED (owner's instruction, 1 January 2027, 22:10; Claude). Invented athletes.
    Older builds refused every record holding a stand-in day. The saved form is the original planned day with a note
@@ -169,13 +170,92 @@ describe('Moving from the first form to the saved form, interrupted at every poi
  });
 });
 
+// ChatGPT's review finding 1 (1 January 2027, 23:18): the writer could fall back to a form older builds refuse.
+describe('A save that cannot be written in the form every build can open is refused, and nothing is replaced',()=>{
+ // a stand-in day that also carries a note from another version: valid in memory, and it cannot hold two notes
+ const stuck=l=>({...l,sessions:{...l.sessions,[id]:{...l.sessions[id],standIn:{v:2,kept:'from another version'}}}});
+ it('the record is valid in memory and has no saved form: the save throws, and the saved copy keeps its exact bytes',async()=>{
+  expect(()=>validateAdaptiveLedger(stuck(done))).not.toThrow();expect(savedRecord(stuck(done),stuck(done).sessions[id])).toBe(null);
+  const first=JSON.stringify({schema:1,revision:4,ledger:base}),p=phone(first),store=createAdaptiveAthleteStore(p),got=await store.read();
+  const e=await store.save(stuck(done),got).catch(x=>x);
+  expect(e).toBeInstanceOf(StandInSaveError);expect(e.code).toBe('stand-in-not-saved');expect(e.message).toMatch(/not saved/);expect(e.message).toMatch(/as they were/);expect(e.message).toMatch(/Go back to the planned exercise/);
+  expect(p.text()).toBe(first);
+ });
+ it('it can be recovered from: the same store then saves the day without the stand-in, and with it once it fits',async()=>{
+  const p=phone(JSON.stringify({schema:1,revision:4,ledger:base})),store=createAdaptiveAthleteStore(p);
+  await expect(store.save(stuck(done),await store.read())).rejects.toThrow(StandInSaveError);
+  const again=await store.read();expect(again.revision).toBe(4);
+  const a=await store.save(train(again.ledger,start),again);expect(a.revision).toBe(5);
+  const q=phone(JSON.stringify({schema:1,revision:4,ledger:base})),s2=createAdaptiveAthleteStore(q);await expect(s2.save(stuck(done),await s2.read())).rejects.toThrow();
+  const b=await s2.save(done,await s2.read());expect(b.revision).toBe(5);expect(firstFormRecords(JSON.parse(q.text()).ledger)).toEqual([]);
+ });
+ it('if the whole would not pass the checker older builds apply, it is refused too, never saved in the other form',()=>{
+  let asked=0;expect(()=>toSaved(done,{check:()=>{asked++;throw Error('invented');}})).toThrow(StandInSaveError);expect(asked).toBe(1);
+  // and records with no stand-in never ask that question
+  expect(toSaved(base,{check:()=>{throw Error('never asked');}})).toBe(base);
+ });
+ it('no saved copy this build writes ever holds the first form, across every stand-in day of ten athletes',async()=>{
+  let n=0;for(let i=0;i<10;i++){let l;try{l=make({id:'w'+i,minutes:[45,60,90][i%3],priority:['strength','balanced','physique'][i%3],age:20+i});}catch{continue;}
+   const p=l.plans[0];for(const s of p.weeks[0].sessions){const from=s.blocks.find(b=>kitSwapFor(p,s.date,b.id,20+i));if(!from)continue;
+    const ph=phone(),st=createAdaptiveAthleteStore(ph);let at=await st.read();
+    for(const x of [begin(l,s.date),swapOn(begin(l,s.date),s.date,from.id,p,20+i),finish(swapOn(begin(l,s.date),s.date,from.id,p,20+i),s.date,()=>30)]){at=await st.save(x,at);expect(firstFormRecords(JSON.parse(ph.text()).ledger)).toEqual([]);n++;}}}
+  expect(n).toBeGreaterThan(30);
+ });
+ it('the one case carried through: a first-form record already in the saved copy, unchanged, that has no saved form',async()=>{
+  const first=JSON.stringify({schema:1,revision:1,ledger:stuck(done)}),p=phone(first),store=createAdaptiveAthleteStore(p),got=await store.read();
+  const next=train(got.ledger,wed1.date);await store.save(next,got);const text=JSON.parse(p.text());
+  expect(text.revision).toBe(2);expect(text.ledger.sessions[id]).toEqual(file(stuck(done).sessions[id]));expect(text.ledger.sessions[wed1.id].status).toBe('completed');
+  // the same record changed in any way is not carried through
+  const now=await store.read(),touched={...now.ledger,sessions:{...now.ledger.sessions,[id]:{...now.ledger.sessions[id],standIn:{v:2,kept:'changed'}}}};
+  const before=p.text();await expect(store.save(touched,now)).rejects.toThrow(StandInSaveError);expect(p.text()).toBe(before);
+ });
+});
+
+// ChatGPT's review finding 2: a note that no longer fits was kept but not shown, and one bad note could hide another.
+describe('What a note still holds is shown, on its own and read only',()=>{
+ const saved=file(toSaved(done)),withNote=f=>({...saved,sessions:{...saved.sessions,[id]:f(file(saved.sessions[id]))}}),n=saved.sessions[id].standIn,s0=n.swaps[0];
+ const logged=r=>({...r,sets:{...r.sets,...Object.fromEntries([0,1,2].map(i=>['back-squat:'+i,{exerciseId:'back-squat',index:i,weight:60,reps:5,rir:3,seconds:null,distanceM:null,completed:true}]))}});
+ it('an older build logged the planned exercise after all: both are seen, the day’s own sets and the stand-in’s, never mixed',()=>{
+  const r=fromSaved(withNote(logged)).sessions[id],k=standInKept(r);
+  expect(r.swaps).toBeUndefined();expect(Object.values(r.sets).some(x=>x.exerciseId===to.id)).toBe(false);
+  expect(k.kind).toBe('apart');expect(k.unread).toBe(false);expect(k.items.map(x=>[x.from,x.to,x.sets.length])).toEqual([['back-squat',to.id,to.sets]]);
+  expect(k.items[0].sets).toEqual(Object.values(s0.sets).sort((a,b)=>a.index-b.index));        // the actual sets, as saved
+  const w=keptStandIn(r);expect(w.lines[0].text).toMatch(/^Goblet squat, in place of Back squat: 24 kg × /);expect(w.lines[0].text.match(/24 kg/g).length).toBe(to.sets);
+  expect(w.why).toMatch(/not in the set count/);expect(w.why).toMatch(/no weight advice uses them/);expect(w.unread).toBe(null);
+ });
+ it('and nothing is worked out from them: the weight advice is the same with and without the note',()=>{
+  const a=fromSaved(withNote(logged)),b=fromSaved(withNote(r=>{const {standIn,...rest}=logged(r);void standIn;return rest;}));
+  for(const s of [wed1,fri1,mon2])for(const q of s.blocks.filter(q=>q.sets))expect(canon(adaptiveProgressionAdvice(a,q.id,s.date,q,{readiness:'G',increment:2.5}))).toBe(canon(adaptiveProgressionAdvice(b,q.id,s.date,q,{readiness:'G',increment:2.5})));
+ });
+ it('a note that was put back together is not shown again, and a day with no note shows nothing',()=>{
+  expect(standInKept(fromSaved(saved).sessions[id])).toBe(null);expect(keptStandIn(fromSaved(saved).sessions[id])).toBe(null);expect(keptStandIn(train(base,start).sessions[id])).toBe(null);
+ });
+ it('another version’s note: said to be there, and nothing in it is guessed at',()=>{
+  const k=keptStandIn(withNote(r=>({...r,standIn:{...n,v:2}})).sessions[id]);expect(k.lines).toEqual([]);expect(k.why).toBe(null);expect(k.unread).toMatch(/another version/);expect(k.unread).toMatch(/kept exactly/);
+ });
+ it('a malformed note: the whole sets are shown, the broken part is said to be there, and nothing is thrown',()=>{
+  const broken={...s0,sets:{...s0.sets,[to.id+':0']:{exerciseId:to.id,index:0,weight:'heavy',reps:5,completed:true}}};
+  const k=standInKept({standIn:{...n,swaps:[broken]}});expect(k.kind).toBe('apart');expect(k.unread).toBe(true);expect(k.items[0].sets.length).toBe(to.sets-1);
+  for(const x of [null,'x',5,[],{},{v:1},{v:1,swaps:[]},{v:1,swaps:[null]},{v:1,swaps:[{from:'a',to:{id:'b'}}]},{v:'1',swaps:[s0]}]){const q=standInKept({standIn:x});expect(q.kind).toBe('unreadable');expect(q.unread).toBe(true);expect(q.items).toEqual([]);expect(keptStandIn({standIn:x}).unread).toMatch(/cannot be read/);}
+  expect(keptStandIn({standIn:{v:1,swaps:[{...s0,to:{...s0.to,id:'made-up'},sets:{'made-up:0':{exerciseId:'made-up',index:0,weight:10,reps:5,completed:true}}}]}}).lines[0].text).toMatch(/^An exercise this version does not know, in place of Back squat: 10 kg × 5 reps/);
+ });
+ it('each note is judged on its own: one that gives invalid records does not stop another day being put back together',async()=>{
+  const from=wed1.blocks.find(b=>kitSwapFor(plan,wed1.date,b.id,30)).id,two=finish(swapOn(begin(done,wed1.date),wed1.date,from),wed1.date,()=>30),s=file(toSaved(two));
+  const odd={...s,sessions:{...s.sessions,[id]:{...s.sessions[id],standIn:{...n,swaps:[{...s0,to:{...s0.to,reps:[9,3]}}]}}}};
+  const got=(await createAdaptiveAthleteStore(phone(JSON.stringify({schema:1,revision:1,ledger:odd}))).read()).ledger;
+  expect(canon(got.sessions[wed1.id])).toBe(canon(two.sessions[wed1.id]));                      // the good one is whole again
+  expect(got.sessions[id].swaps).toBeUndefined();expect(standInKept(got.sessions[id]).items[0].sets.length).toBe(to.sets);   // the odd one is kept and shown
+  expect(readSaved(base,()=>{throw Error('never asked');})).toBe(base);
+ });
+});
+
 describe('What it leaves alone',()=>{
  it('the weight advice is read from the records in memory, which are the same either way',()=>{
   const viaSaved=fromSaved(file(toSaved(done)));
   for(const s of [wed1,fri1,mon2])for(const b of s.blocks.filter(b=>b.sets))expect(canon(adaptiveProgressionAdvice(viaSaved,b.id,s.date,b,{readiness:'G',increment:2.5}))).toBe(canon(adaptiveProgressionAdvice(done,b.id,s.date,b,{readiness:'G',increment:2.5})));
  });
- it('a record with no plan behind it is returned as it is, never half-written',()=>{
-  const r=done.sessions[id],s=toSaved(done).sessions[id];expect(savedRecord({...done,plans:[]},r)).toBe(r);expect(memoryRecord({...done,plans:[]},s)).toBe(s);
+ it('a record with no plan behind it is never half-written: nothing to save, and read as it is',()=>{
+  const r=done.sessions[id],s=toSaved(done).sessions[id];expect(savedRecord({...done,plans:[]},r)).toBe(null);expect(memoryRecord({...done,plans:[]},s)).toBe(s);
  });
  it('offering a stand-in is switched off',()=>{expect(kitSwapCreation.on).toBe(false);});
  it('the store and this file still load where plain Node runs them',()=>{

@@ -20,8 +20,14 @@
 //   - a version 1 note that fits its record: the day is put back together exactly;
 //   - a note of another version, a malformed note, or a note that no longer fits (an older build logged the planned
 //     exercise after all): the record is read as it stands and the note is kept untouched, here and on every save.
+//     What it holds is shown to the athlete on its own, read only (standInKept). It is never merged into the day and
+//     nothing is worked out from it;
+//   - each note is judged on its own, so one bad note cannot stop another day being put back together.
 // The writer proves each record before it is saved: what it is about to save must read back as exactly what is in
-// memory. If it does not, that record is saved in the first form instead. Nothing is dropped either way.
+// memory. If it does not, THE SAVE IS REFUSED, the saved copy stays as it was, and the athlete is told how to go on.
+// It never falls back to the first form, which older builds cannot open. One case is carried through: a first-form
+// record that is already in the saved copy, unchanged, and cannot be converted. Refusing that would lock the athlete
+// out of every later save, and writing it again makes nothing unreadable that was readable before.
 //
 // This file is read by the record store, which also loads in plain Node. It imports the rule file only.
 import {kitSwapValid,KIT_SWAPS_MOST} from './adaptive-kit-swap-rule.js';
@@ -60,15 +66,16 @@ export function memoryRecord(ledger,r){
  }catch{return r;}
 }
 
-// In memory → saved, one record. Returns the record itself when it holds no stand-in, or when the saved form would
-// not read back as exactly this record (it is then saved as it is, in the first form).
+// In memory → saved, one record. Returns the record itself when it holds no stand-in, and null when it holds one that
+// cannot be saved in a form that reads back as exactly this record.
 export function savedRecord(ledger,r){
- if(!obj(r)||!Array.isArray(r.swaps)||!r.swaps.length||r.standIn!==undefined)return r;
+ if(!obj(r)||r.swaps===undefined)return r;
+ if(!Array.isArray(r.swaps)||!r.swaps.length||r.standIn!==undefined)return null;
  try{
-  const {session}=sessionFor(ledger,r);if(!session||!obj(r.sets)||!Array.isArray(r.dose?.blocks))return r;
+  const {session}=sessionFor(ledger,r);if(!session||!obj(r.sets)||!Array.isArray(r.dose?.blocks))return null;
   const blocks=r.dose.blocks.slice(),sets={...r.sets},practice=obj(r.practice)?{...r.practice}:undefined,done=r.status==='completed',held=[];
   for(const x of r.swaps){
-   const k=blocks.findIndex(b=>b.id===x.to),from=session.blocks.find(b=>b.id===x.from);if(k<0||!from)return r;
+   const k=blocks.findIndex(b=>b.id===x.to),from=session.blocks.find(b=>b.id===x.from);if(k<0||!from)return null;
    const mine={};for(const [key,s] of Object.entries(sets))if(s?.exerciseId===x.to){mine[key]=s;delete sets[key];}
    const item={from:x.from,to:blocks[k],sets:mine};
    if(practice&&Object.hasOwn(practice,x.to)){item.practice=practice[x.to];delete practice[x.to];}
@@ -77,16 +84,54 @@ export function savedRecord(ledger,r){
   const {swaps,...rest}=r;void swaps;
   const out={...rest,dose:{...r.dose,blocks},sets,...(practice?{practice}:{}),...(done?{status:'stopped',stopReason:'time'}:{}),standIn:{v:STAND_IN_SAVED_VERSION,...(done?{done:true}:{}),swaps:held}};
   const back=memoryRecord(ledger,out);
-  return back!==out&&same(back,r)?out:r;
- }catch{return r;}
+  return back!==out&&same(back,r)?out:null;
+ }catch{return null;}
 }
 
 const each=(ledger,f)=>{if(!obj(ledger)||!obj(ledger.sessions))return ledger;let changed=false;const sessions={};
  for(const [id,r] of Object.entries(ledger.sessions)){const x=f(ledger,r);sessions[id]=x;if(x!==r)changed=true;}
  return changed?{...ledger,sessions}:ledger;};
-// The whole of the records. Each returns the same object when there is nothing to change.
+// The whole of the records, as read. Returns the same object when there is nothing to change. `valid` is the record
+// checker: if the records with every note applied do not pass it, the notes are applied one at a time and only the
+// ones that leave the records valid are kept applied.
 export const fromSaved=ledger=>each(ledger,memoryRecord);
-export const toSaved=ledger=>each(ledger,savedRecord);
-// For the evidence and the tests: which records hold a note, and which of those this build does not apply.
+export function readSaved(ledger,valid){
+ const all=fromSaved(ledger);if(all===ledger||valid(all))return all;
+ let out=ledger;
+ for(const [id,r] of Object.entries(ledger.sessions)){const x=memoryRecord(ledger,r);if(x===r)continue;const next={...out,sessions:{...out.sessions,[id]:x}};if(valid(next))out=next;}
+ return out;
+}
+export class StandInSaveError extends Error{constructor(date){super('This change was not saved. The stand-in'+(date?' on '+date:'')+' could not be written in a form that every version of the app can open. Your saved records are as they were. Go back to the planned exercise, or carry on without the stand-in.');this.name='StandInSaveError';this.code='stand-in-not-saved';}}
+// The whole of the records, to be saved. Returns the same object when there is nothing to change, and throws
+// StandInSaveError rather than return anything an older build could not open. `previous` is the saved copy's own
+// records, for the one case that is carried through. `check` is the checker older builds also apply.
+export function toSaved(ledger,{previous=null,check=null}={}){
+ const held=r=>{const was=previous?.sessions?.[r.id];return obj(was)&&Array.isArray(was.swaps)&&same(was,r);};
+ const out=each(ledger,(l,r)=>{const x=savedRecord(l,r);if(x!==null)return x;if(held(r))return r;throw new StandInSaveError(r?.date);});
+ if(out!==ledger&&check){try{check(out);}catch{throw new StandInSaveError(Object.values(out.sessions).find(r=>r?.standIn!==undefined&&ledger.sessions[r.id]?.standIn===undefined)?.date);}}
+ return out;
+}
+
+// WHAT A NOTE STILL HOLDS. A record that leaves the reader with its note still on it was not put back together. This
+// reads the note for showing only: {kind, items:[{from, to, sets}], unread}. Nothing is guessed: a set is listed only
+// when it is whole, and `unread` says that something in the note could not be read.
+//   kind 'apart': sets are listed · 'another-version': written by a version this build does not know · 'unreadable'
+const whole=(s,id)=>obj(s)&&s.exerciseId===id&&Number.isInteger(s.index)&&s.index>=0&&s.index<50&&typeof s.completed==='boolean'
+ &&[['weight',1000],['reps',1000],['seconds',86400],['distanceM',100000]].every(([k,most])=>s[k]===undefined||s[k]===null||Number.isFinite(s[k])&&s[k]>=0&&s[k]<=most);
+export function standInKept(r){
+ if(!obj(r)||r.standIn===undefined)return null;
+ const n=r.standIn;
+ if(!obj(n))return {kind:'unreadable',items:[],unread:true};
+ if(n.v!==STAND_IN_SAVED_VERSION)return {kind:Number.isInteger(n.v)?'another-version':'unreadable',items:[],unread:true};
+ if(!Array.isArray(n.swaps)||!n.swaps.length)return {kind:'unreadable',items:[],unread:true};
+ const items=[];let unread=Object.keys(n).some(k=>!['v','done','swaps'].includes(k));
+ for(const x of n.swaps){
+  if(!obj(x)||typeof x.from!=='string'||!obj(x.to)||typeof x.to.id!=='string'||!obj(x.sets)){unread=true;continue;}
+  const rows=Object.values(x.sets),ok=rows.filter(s=>whole(s,x.to.id));if(ok.length<rows.length)unread=true;
+  items.push({from:x.from,to:x.to.id,sets:ok.filter(s=>s.completed).sort((a,b)=>a.index-b.index)});
+ }
+ return {kind:items.length?'apart':'unreadable',items,unread};
+}
+// For the evidence and the tests: which records hold a note, and which hold a stand-in in the first form.
 export const standInNotes=ledger=>Object.values(ledger?.sessions||{}).filter(r=>r?.standIn!==undefined).map(r=>r.id);
 export const firstFormRecords=ledger=>Object.values(ledger?.sessions||{}).filter(r=>Array.isArray(r?.swaps)&&r.standIn===undefined).map(r=>r.id);

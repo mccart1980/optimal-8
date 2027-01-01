@@ -23,6 +23,7 @@ import {learningNow,learningState,startLearning,endLearning,practiseInWorkout,pr
 import {STUDIO_UNIFORM} from './studio-uniform.js';
 import {SessionWins} from './adaptive-session-wins-ui.jsx';
 import {dayHelp} from './adaptive-day-help.js';
+import {KeptStandIn} from './adaptive-stand-in-kept-ui.jsx';
 import {markAdaptiveShort,clearAdaptiveShort,finishAdaptiveShort,swapAdaptiveBlockToday,unswapAdaptiveBlockToday} from './adaptive-records.js';
 import {kitSwapFor,plannedLiftView,standInDayBefore,kitSwapCreation,KIT_SWAP_KINDS,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
 import {shortPlan,shortSessionDone} from './adaptive-short-session.js';
@@ -316,6 +317,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
    {shortView&&!closed?<div role="status" data-testid="short-banner" style={{display:'grid',gap:SP.x2,background:C.raise,borderRadius:RAD.m,padding:SP.x3,color:C.chalk}}><p style={{margin:0}}><strong>Short session.</strong> Your warm-up, then {namesOf(shortMark.kept)}. About {shortMark.minutes} minutes.</p><p style={{margin:0}}>Left for another day: {namesOf(shortMark.left)}.</p><button type="button" style={button} disabled={!writable||saveBusy} onClick={()=>operate(l=>clearAdaptiveShort(l,session.id))}>I HAVE TIME FOR ALL OF IT</button></div>:null}
    {real?<WorkoutMonitorLine active={!closed&&writable} workoutId={session.id}/>:null}
    {closed?<p role="status" style={{color:C.chalk}}><strong>{actual.status==='completed'?'Workout finished':shortDone?'Short session finished':'Ended early. Your sets are kept'}</strong> · {done} of {total} exercises</p>:null}
+   {actual.standIn!==undefined?<KeptStandIn record={actual}/>:null}
    {closed&&shortDone?<p data-testid="short-left">Left for another day: {namesOf(shortMark.left)}.</p>:null}
    {closed?<SessionWins ledger={ledger} record={actual} adult={adult}/>:null}
    {actual.dose.actualDose!=='normal'?<p role="status" style={{color:C.chalk,background:soft(C.warn),borderRadius:RAD.s,padding:'10px 12px'}}><strong>{actual.dose.actualDose==='recovery'?'Recovery session today.':'Easier session today.'}</strong> {actual.dose.note}</p>:actual.dose.note?<p>{actual.dose.note}</p>:null}
