@@ -1,6 +1,6 @@
-# Owner approved private updates personal 10 / beta 8 on 1 January 2027 after all exact joint gates and mutual review.
+# Owner approved personal 11 internal / beta 9 external-eligible after exact joint verification; protected signing approval required.
 # One ephemeral certificate, six distinct profiles. Never revoke or publish.
-name: Optimal Fighter dual private TestFlight (personal 10 and beta 8)
+name: Optimal Fighter TestFlight (personal 11 internal, beta 9 external-eligible)
 on:
   push:
     branches: [fighter-testflight-private]
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 6481639df32a0bbb24061dd8e79d9185c8f807f3
+          ref: 12c458249405ad6b26c0bfa514645b0c90252df3
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git rev-parse HEAD)" = 6481639df32a0bbb24061dd8e79d9185c8f807f3
+          test "$(git rev-parse HEAD)" = 12c458249405ad6b26c0bfa514645b0c90252df3
           npm ci
           npm install --prefix "$RUNNER_TEMP/fighter-proof-tools" --no-save playwright@1.56.1
           node "$RUNNER_TEMP/fighter-proof-tools/node_modules/playwright/cli.js" install chromium
@@ -45,12 +45,12 @@ jobs:
           cp ios/App/App.xcodeproj/project.pbxproj "$work/pristine.pbxproj"
           for variant in personal beta; do
             flags=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
-            if [[ "$variant" == beta ]]; then version=8; flags+=(-xcconfig "$GITHUB_WORKSPACE/ios/DevelopmentBeta.xcconfig"); else version=10; fi
+            if [[ "$variant" == beta ]]; then version=9; flags+=(-xcconfig "$GITHUB_WORKSPACE/ios/DevelopmentBeta.xcconfig"); else version=11; fi
             VITE_FIGHTER_YOUTH_PATHWAY=true VITE_FIGHTER_BUILD_NUMBER="$version" node native-proof/sync-beta.mjs "$variant"
             archive="$work/$variant-unsigned.xcarchive"
             xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$work/$variant-unsigned-derived" -archivePath "$archive" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" archive > "$work/$variant-unsigned.log" 2>&1 || { tail -n 100 "$work/$variant-unsigned.log"; exit 1; }
             app="$archive/Products/Applications/App.app"
-            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "6481639df32a0bbb24061dd8e79d9185c8f807f3" --require-watch
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "12c458249405ad6b26c0bfa514645b0c90252df3" --require-watch
             for bundle in "$app" "$app/PlugIns/TimerWidget.appex" "$app/Watch/FighterWatch.app"; do
               exe="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")"
               xcrun vtool -show-build "$bundle/$exe" > "$work/platform.txt"
@@ -110,8 +110,8 @@ jobs:
           const work=env.RUNNER_TEMP+'/fighter-signing-'+env.GITHUB_RUN_ID+'-'+env.GITHUB_RUN_ATTEMPT;
           const run=env.GITHUB_RUN_ID+'-'+env.GITHUB_RUN_ATTEMPT;
           const products={
-           personal:{bundle:'com.optimalfighter.training',id:'6852195037',name:'Optimal Fighter',known:new Map([['1','fd72bb11-0448-46aa-a7cb-d8eb1f68d1ab'],['2','a8b294e2-d743-4e07-9eaf-1b45ccbd60db'],['3','0f234980-0273-4e84-aa0d-79ef0caf3724'],['4','512b136f-d499-4923-872c-fdbb30484103'],['5','6924217d-84f1-4f8d-bd6f-e72445779063'],['6','d343cd76-5072-42e0-87b9-d09a37efa667'],['7','771c5bdc-c54e-4ab4-8bc7-318299932b02'],['8','8515258c-80b4-4573-b1b7-008d5da0d1de'],['9','90cb0469-7cf1-4c59-8da7-c5d56519bf9f']])},
-           beta:{bundle:'com.optimalfighter.training.beta',id:'6854020527',name:'Optimal Fighter Test Beta',known:new Map([['1','67d29283-b156-49cd-9a50-cf3e05c31636'],['2','3b1666c3-e637-4580-866c-03191216df11'],['3','767c7ab6-5da0-480a-a583-d5961e4b30a9'],['4','88850b65-a6e8-4dd7-98fc-479161fa5375'],['5','f1f3ff84-112f-4e60-af4d-5720bdad0c30'],['6','372addfb-08ed-4612-b066-80411e54da7e'],['7','9c924e67-df26-4b7e-9ecf-5cbd7774b404']])}
+           personal:{bundle:'com.optimalfighter.training',id:'6852195037',name:'Optimal Fighter',known:new Map([['1','fd72bb11-0448-46aa-a7cb-d8eb1f68d1ab'],['2','a8b294e2-d743-4e07-9eaf-1b45ccbd60db'],['3','0f234980-0273-4e84-aa0d-79ef0caf3724'],['4','512b136f-d499-4923-872c-fdbb30484103'],['5','6924217d-84f1-4f8d-bd6f-e72445779063'],['6','d343cd76-5072-42e0-87b9-d09a37efa667'],['7','771c5bdc-c54e-4ab4-8bc7-318299932b02'],['8','8515258c-80b4-4573-b1b7-008d5da0d1de'],['9','90cb0469-7cf1-4c59-8da7-c5d56519bf9f'],['10','5039fb16-941a-4e89-aaff-76822ac63fac']])},
+           beta:{bundle:'com.optimalfighter.training.beta',id:'6854020527',name:'Optimal Fighter Test Beta',known:new Map([['1','67d29283-b156-49cd-9a50-cf3e05c31636'],['2','3b1666c3-e637-4580-866c-03191216df11'],['3','767c7ab6-5da0-480a-a583-d5961e4b30a9'],['4','88850b65-a6e8-4dd7-98fc-479161fa5375'],['5','f1f3ff84-112f-4e60-af4d-5720bdad0c30'],['6','372addfb-08ed-4612-b066-80411e54da7e'],['7','9c924e67-df26-4b7e-9ecf-5cbd7774b404'],['8','db65e75c-b97f-4ea0-bea0-2964d6339da9']])}
           };
           let deliveryPath=null;
           const names=Object.fromEntries(['personal','beta'].flatMap(v=>['app','widget','watch'].map(k=>[v+'-'+k,'FighterDualQA-'+v+'-'+k+'-'+run])));
@@ -311,7 +311,7 @@ jobs:
                   (work/'installed-profiles.txt').write_text('\n'.join(installed)+'\n')
                   profiles[bundle]=p['Name']
               bundles[variant]=profiles
-              opts={'method':'app-store-connect','destination':'upload','signingStyle':'manual','signingCertificate':'Apple Distribution','teamID':team,'provisioningProfiles':profiles,'manageAppVersionAndBuildNumber':False,'testFlightInternalTestingOnly':True}
+              opts={'method':'app-store-connect','destination':'upload','signingStyle':'manual','signingCertificate':'Apple Distribution','teamID':team,'provisioningProfiles':profiles,'manageAppVersionAndBuildNumber':False,'testFlightInternalTestingOnly':variant=='personal'}
               plistlib.dump(opts,open(work/f'{variant}-ExportOptions.plist','wb'))
               opts['destination']='export';plistlib.dump(opts,open(work/f'{variant}-LocalExportOptions.plist','wb'))
           assert len(certs)==6 and all(c==certs[0] for c in certs)
@@ -468,13 +468,13 @@ jobs:
           unset PK_PASS KEYCHAIN_PASS
           for variant in personal beta; do
             flags=(CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES)
-            if [[ "$variant" == beta ]]; then version=8; flags+=(-xcconfig "$GITHUB_WORKSPACE/ios/DevelopmentBeta.xcconfig"); else version=10; fi
+            if [[ "$variant" == beta ]]; then version=9; flags+=(-xcconfig "$GITHUB_WORKSPACE/ios/DevelopmentBeta.xcconfig"); else version=11; fi
             cp "$work/pristine.pbxproj" ios/App/App.xcodeproj/project.pbxproj
             VITE_FIGHTER_YOUTH_PATHWAY=true VITE_FIGHTER_BUILD_NUMBER="$version" node native-proof/sync-beta.mjs "$variant"
             python3 "$work/config.py" "$variant"
             xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$work/$variant-derived" -archivePath "$work/$variant.xcarchive" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" archive > "$work/$variant-archive.log" 2>&1 || { echo "Signed $variant archive failed; no upload."; exit 1; }
             app="$work/$variant.xcarchive/Products/Applications/App.app"
-            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "6481639df32a0bbb24061dd8e79d9185c8f807f3" --require-watch --signed
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "12c458249405ad6b26c0bfa514645b0c90252df3" --require-watch --signed
             codesign --verify --deep --strict "$app" >/dev/null 2>&1
             for bundle in "$app" "$app/PlugIns/TimerWidget.appex" "$app/Watch/FighterWatch.app"; do
               exe="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")"
@@ -484,16 +484,17 @@ jobs:
             done
             echo "PASS $variant signed device app, Watch and widget. No upload yet."
           done
-      - name: Export and verify both local internal-only IPAs
+      - name: Export and verify both local IPAs with exact audiences
         run: |
           set -euo pipefail
           umask 077
           work="$RUNNER_TEMP/fighter-signing-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           shopt -s nullglob
           for variant in personal beta; do
-            if [[ "$variant" == beta ]]; then version=8; else version=10; fi
+            if [[ "$variant" == beta ]]; then version=9; else version=11; fi
             opts="$work/$variant-LocalExportOptions.plist"
-            test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$opts")" = true
+            if [[ "$variant" == personal ]]; then internal=true; else internal=false; fi
+            test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$opts")" = "$internal"
             test "$(/usr/libexec/PlistBuddy -c 'Print destination' "$opts")" = export
             xcodebuild -exportArchive -archivePath "$work/$variant.xcarchive" -exportPath "$work/$variant-local" -exportOptionsPlist "$opts" > "$work/local-export.log" 2>&1 || { python3 "$work/diagnose.py" "$work" local-export || :; exit 1; }
             grep -q 'EXPORT SUCCEEDED' "$work/local-export.log"
@@ -501,13 +502,13 @@ jobs:
             mkdir -m 700 "$work/$variant-unpacked"
             ditto -x -k "${ipas[0]}" "$work/$variant-unpacked"
             apps=("$work/$variant-unpacked/Payload/"*.app); test "${#apps[@]}" = 1
-            python3 native-proof/verify-product.py "${apps[0]}" "$variant" "$version" --commit "6481639df32a0bbb24061dd8e79d9185c8f807f3" --require-watch --signed
+            python3 native-proof/verify-product.py "${apps[0]}" "$variant" "$version" --commit "12c458249405ad6b26c0bfa514645b0c90252df3" --require-watch --signed
             codesign --verify --deep --strict "${apps[0]}" >/dev/null 2>&1
             PLAYWRIGHT_FROM="$RUNNER_TEMP/fighter-proof-tools" node scripts/iphone-bundle-proof.mjs --native "${apps[0]}/public" --only '16: age first' --out "$work/$variant-youth-proof"
             python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["journeys"]==1 and p["failed"]==0' "$work/$variant-youth-proof/iphone-bundle-proof.json"
             rm -rf "$work/$variant-unpacked"
           done
-      - name: Apple validation only for both exact internal-only IPAs
+      - name: Apple validation only for both exact IPAs
         env:
           ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
           ASC_KEY_ID: 'G45TL69KJF'
@@ -520,12 +521,13 @@ jobs:
           trap 'unset ASC_KEY; rm -f -- "$work/AuthKey.p8"' EXIT
           shopt -s nullglob
           for variant in personal beta; do
-            test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$work/$variant-LocalExportOptions.plist")" = true
+            if [[ "$variant" == personal ]]; then internal=true; else internal=false; fi
+            test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$work/$variant-LocalExportOptions.plist")" = "$internal"
             ipas=("$work/$variant-local/"*.ipa); test "${#ipas[@]}" = 1
             env -u ASC_KEY xcrun altool --validate-app "${ipas[0]}" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" --p8-file-path "$work/AuthKey.p8" --output-format json > "$work/altool-validation.json" 2>&1 || { python3 "$work/diagnose.py" "$work" validation || :; echo "Apple validation failed for $variant; no delivery attempted."; exit 1; }
             echo "Apple validation succeeded for $variant, no delivery."
           done
-      - name: Upload both via TestFlight Internal Only export, never App Review
+      - name: Upload personal internal-only and beta external-eligible, no App Review or invitations
         env:
           ASC_KEY: ${{ secrets.FIGHTER_ASC_KEY }}
           ASC_KEY_ID: 'G45TL69KJF'
@@ -539,11 +541,12 @@ jobs:
           for variant in personal beta; do
             node "$work/asc-read.mjs" verify "$variant"
             opts="$work/$variant-ExportOptions.plist"
-            test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$opts")" = true
+            if [[ "$variant" == personal ]]; then internal=true; else internal=false; fi
+            test "$(/usr/libexec/PlistBuddy -c 'Print testFlightInternalTestingOnly' "$opts")" = "$internal"
             test "$(/usr/libexec/PlistBuddy -c 'Print destination' "$opts")" = upload
             env -u ASC_KEY xcodebuild -exportArchive -archivePath "$work/$variant.xcarchive" -exportPath "$work/$variant-upload" -exportOptionsPlist "$opts" -authenticationKeyPath "$work/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -allowProvisioningUpdates > "$work/upload.log" 2>&1 || { python3 "$work/diagnose.py" "$work" upload || :; echo "Upload failed or uncertain for $variant; verify portal before any retry."; exit 1; }
             grep -q 'EXPORT SUCCEEDED' "$work/upload.log" || { echo "Upload status uncertain for $variant; inspect portal."; exit 1; }
-            echo "PASS $variant internal-only upload command. Await Apple processing."
+            echo "PASS $variant upload command, internal-only=$internal. Await Apple processing."
           done
       - name: Remove all ephemeral private signing assets and profiles
         if: always()
