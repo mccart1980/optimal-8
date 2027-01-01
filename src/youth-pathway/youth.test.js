@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createYouthPlan, addedLimit, hardAllowed, hardShape } from './youth-plan.js';
+import { createYouthPlan, addedLimit, hardAllowed, hardShape, onlyExplains } from './youth-plan.js';
 import { checkYouthPlan, BANNED } from './youth-check.js';
 import { cleanIntake, youthStops, HEALTH, addDays } from './youth-intake.js';
 import { easyPace, repeatPace, weekKm } from './youth-running.js';
@@ -129,4 +129,37 @@ describe('today', () => {
   it('tired: the hard work and anything quick comes off, and it is never made harder', () => { const r = todayFor(hard, { ...ok, tired: 'yes' }); expect((r.session?.blocks || []).some((b) => ['hard', 'quick'].includes(b.kind) || b.fast)).toBe(false); sessions(p).forEach((s) => { const e = todayFor(s, { ...ok, harder: 'yes' }).session; if (e) expect(e.blocks.length).toBeLessThanOrEqual(s.blocks.length); }); });
   it('no adult there: no weights, no practice that needs one', () => { const r = todayFor(wed, { ...ok, adult: 'no' }); (r.session?.blocks || []).forEach((b) => expect([!!b.loaded, !!b.adult]).toEqual([false, false])); });
   it('a week with pain, or two warning signs, is done again', () => { const w = p.weeks[0], log = (e, pain = false) => Object.fromEntries(w.sessions.map((s) => [s.id, { done: true, effort: e, pain }])); expect(weekReview(w, log(4)).repeat).toBe(false); expect(weekReview(w, log(4, true)).repeat).toBe(true); expect(weekReview(w, log(9)).repeat).toBe(true); expect(weekReview(w, {}).repeat).toBe(true); });
+});
+
+describe('the plan screen before it is agreed: every rule in full, only marked explanations one tap away', () => {
+  /* the only notes the builder may mark as explanation. Marking another one means changing this list on purpose. */
+  const MAY_EXPLAIN = [/^No paces yet\. /, /^Next to learn: /, /^Being taught now: /, /^Your hard sessions already give you fight-pace rounds\. /];
+  /* words that set a limit or a condition. No marked note may hold one. */
+  const RULE_WORDS = /don’t (do|add)|\bnever\b|qualified adult|at most|at or under|treated as a hard|weeks off|eat enough|speak to|\bdoctor\b|\bparent\b|\bneeds?\b|\bfirst\b|either side|\bkm\b|isn’t a hard|hard day|\d+ minutes/i;
+  const everyPlan = (each) => { crowd(20261231, 600, (a) => { for (const coach of ['yes', 'no']) for (const check of [null, { rounds: 3, roundSeconds: 120, restSeconds: 60 }]) { let plan = null; try { plan = createYouthPlan({ ...a, coach, check }, START); } catch { continue; } each(plan); } });
+    [{}, { run: { known: false } }, { kit: GYM }, { extra: { tue: 20 } }, { moves: { squat: 'learning', pushup: 'learning' } }, { combat: { mon: ['hard', 90], wed: ['hard', 90], fri: ['hard', 90] } }].forEach((o) => each(make(o))); };
+  it('only the four named kinds are ever marked, and none of them holds a limit or a condition', () => {
+    const marked = new Set(), shown = new Set();
+    everyPlan((plan) => { expect(Array.isArray(plan.why)).toBe(true); plan.why.forEach((n) => { expect(plan.notes.includes(n)).toBe(true); marked.add(n); }); plan.notes.filter((n) => !plan.why.includes(n)).forEach((n) => shown.add(n)); });
+    expect(marked.size).toBeGreaterThan(3); expect(shown.size).toBeGreaterThan(8);
+    [...marked].forEach((n) => { expect(MAY_EXPLAIN.some((r) => r.test(n)), n).toBe(true); expect(RULE_WORDS.test(n), n).toBe(false); });
+    [...shown].forEach((n) => expect(MAY_EXPLAIN.some((r) => r.test(n)), n).toBe(false));
+  });
+  it('the conditions for harder repeats, a fitness check and a strength day are rules, with the ones every plan carries', () => {
+    const shown = new Set(); everyPlan((plan) => plan.notes.filter((n) => !plan.why.includes(n)).forEach((n) => shown.add(n)));
+    const has = (r) => [...shown].some((n) => r.test(n));
+    expect(has(/^The harder repeats aren’t run yet\. Build up to 3 km in one go and 8 km in a week first/)).toBe(true);
+    expect(has(/^The fitness check you asked for doesn’t fit\. It needs a free day with no hard day either side/)).toBe(true);
+    expect(has(/^Fitness check: /)).toBe(true);
+    expect(has(/^No strength session fits yet\. It needs a day that isn’t a hard one/)).toBe(true);
+    expect(has(/^One strength session a week, because /)).toBe(true);
+    expect(has(/^After week 12, take one to two weeks off/)).toBe(true);
+    expect(has(/^Eat enough to train\./)).toBe(true);
+  });
+  it('a plan saved before the marks existed, or with a note nobody marked, shows it as a rule', () => {
+    const plan = make({}), old = { ...plan }; delete old.why;
+    expect(plan.notes.every((n) => !onlyExplains(old, n))).toBe(true);
+    expect(onlyExplains({ ...plan, notes: [...plan.notes, 'A new note.'] }, 'A new note.')).toBe(false);
+    expect(onlyExplains(null, 'x')).toBe(false);
+  });
 });

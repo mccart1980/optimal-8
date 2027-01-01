@@ -381,6 +381,45 @@ describe("rotation and the trunk", () => {
     await at(2026, 11, 10, live(), { "o8s-ready": { "mSw2-tue": "R" } });
     expect(wholeDay()).not.toContain("Rotational Shot-Put Throw + Hook Throw");
   });
+  it("a pair shows one exercise at a time: the one whose turn it is, the other a single line that opens with a tap; the order, the rest and every logged set are kept", async () => {
+    await at(2026, 11, 3, live());
+    const card = pick("Rotational Shot-Put Throw + Hook Throw");
+    const part = (i) => card.querySelector("[data-pair-part='" + i + "']");
+    const shut = (i) => part(i).getAttribute("data-pair-folded") === "1";
+    const body = (i) => part(i).querySelector("[id^='pair-']");
+    /* at the start the first exercise is open and the second is one line: its name and its tally */
+    expect([shut(0), shut(1)]).toEqual([false, true]);
+    expect([body(0).hidden, body(1).hidden]).toEqual([false, true]);
+    const row = within(part(1)).getByTestId("pair-open");
+    expect(row.textContent).toBe("Hook throw0 of 3 sets done");
+    expect(row.getAttribute("aria-expanded")).toBe("false"); expect(row.getAttribute("aria-controls")).toBe(body(1).id);
+    expect(within(part(0)).queryByTestId("pair-open")).toBe(null);
+    /* a tap opens it, with the way to see the move and its steps, and it folds again */
+    fireEvent.click(row);
+    expect([shut(0), shut(1)]).toEqual([false, false]); expect(body(1).hidden).toBe(false);
+    expect(within(body(1)).getAllByTestId("card-name")[0].textContent).toBe("Hook throw");
+    fireEvent.click(within(part(1)).getByTestId("pair-close"));
+    expect(shut(1)).toBe(true);
+    /* a set of the first: its rest starts, the second opens by itself and the first folds with its tally */
+    fireEvent.click(setButton(part(0), 1));
+    expect(screen.getByTestId("timer-title").textContent).toBe("REST");
+    expect([shut(0), shut(1)]).toEqual([true, false]);
+    expect(within(part(0)).getByTestId("pair-tally").textContent).toBe("1 of 3 sets done");
+    /* the folded exercise is still whole underneath: every set row, and the set that was logged */
+    expect(part(0).querySelectorAll("[data-set-btn]")).toHaveLength(3);
+    const saved1 = JSON.parse(localStorage.getItem("o8s-log"));
+    expect(Object.values(saved1).filter((e) => e && Array.isArray(e.sets) && e.sets[0] && e.sets[0].ok)).toHaveLength(1);
+    /* then turn and turn about, as before */
+    fireEvent.click(setButton(part(1), 1)); expect([shut(0), shut(1)]).toEqual([false, true]);
+    fireEvent.click(setButton(part(0), 2)); expect([shut(0), shut(1)]).toEqual([true, false]);
+    fireEvent.click(setButton(part(1), 2)); fireEvent.click(setButton(part(0), 3)); fireEvent.click(setButton(part(1), 3));
+    /* all done: both are single lines that say so, and still open with a tap */
+    expect([shut(0), shut(1)]).toEqual([true, true]);
+    expect([0, 1].map((i) => within(part(i)).getByTestId("pair-tally").textContent)).toEqual(["All 3 sets done", "All 3 sets done"]);
+    const all = JSON.parse(localStorage.getItem("o8s-log"));
+    expect(Object.values(all).filter((e) => e && Array.isArray(e.sets) && e.sets.filter((r) => r && r.ok).length === 3)).toHaveLength(2);
+    fireEvent.click(within(part(0)).getByTestId("pair-open")); expect(shut(0)).toBe(false);
+  });
   it("Sunday: the Pallof press back to back with the seated calf raise — the calf set goes straight into it, its own set starts the minute, and it counts reps", async () => {
     await at(2026, 11, 8, live());
     const card = pick("Seated Calf Raise + Pallof Press");

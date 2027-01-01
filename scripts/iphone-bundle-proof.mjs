@@ -452,6 +452,74 @@ await journey('fixed Saturday split: the later interval has its own capture and 
  const log=p.record('o8s-log');for(const [k,v] of Object.entries(old))assert.deepEqual(log[k],v);assert.ok(log[dk+'-later-hr'].endMs>=started.startMs);assert.deepEqual(p.record(DIARY).records,[rec]);facts.result='Morning record unchanged; separate later window; no invented heart rate';
  await p.shot('split-saturday-no-signal');
 });
+await journey('the morning heart-rate row says where its numbers came from: nothing, Skipped, Manual, then Recorded from a sensor reading saved for that date; a blank sensor field is not a reading; readiness is not touched',async({phone,facts})=>{
+ const DAY='2026-12-28',at=Date.parse(DAY+'T07:10:00Z'),meta=(metric,unit)=>({source:'apple-health',metric,unit,measuredAt:at,quality:'unvalidated-display-only',confirmedAt:at+1000});
+ const openMorning=async page=>{await tab(page,'Today');await page.getByRole('button',{name:/Morning/}).first().click();await page.locator('[data-flow-id="m-numbers"]').waitFor();};
+ const p=phone({disk:oldRecord({booked:false})});let page=await p.open();await pastAge(page);await openMorning(page);const ready=JSON.stringify(p.record('o8s-ready'));
+ let row=page.locator('[data-flow-id="m-numbers"]'),state=row.getByTestId('row-state');
+ assert.equal(await state.count(),0);await row.getByRole('button',{name:/^Tick /}).click();assert.equal(await state.innerText(),'Skipped · no reading saved');await p.shot('row-skipped');
+ await row.getByRole('button',{name:/^Untick /}).click();assert.equal(await state.count(),0);assert.equal(await row.getByRole('button',{name:/^Tick /}).count(),1);
+ /* typed and left without DONE: the saved value alone marks the row, as Manual */
+ await row.locator('button').nth(1).click();const card=page.getByTestId('now-card');await card.getByRole('textbox').first().fill('58');await page.getByRole('button',{name:'Back to the page'}).click();
+ row=page.locator('[data-flow-id="m-numbers"]');state=row.getByTestId('row-state');await state.waitFor();assert.equal(await state.innerText(),'Manual');assert.equal(await row.locator('[data-row-pres]').innerText(),'Resting heart rate 58');
+ assert.equal(await row.getByRole('button',{name:/^Untick /}).count(),1);assert.equal(String(p.record('o8s-morning')[DAY].rhr),'58');assert.equal(p.record('o8s-morning')[DAY].nativeMorning,undefined);await p.shot('row-manual');
+ /* a reviewed sensor reading saved for this date */
+ const saved={...p.record('o8s-morning'),[DAY]:{rhr:'57',hrv:'48',nativeMorning:{rhr:meta('resting-heart-rate','bpm'),hrv:meta('SDNN','ms')}}};
+ const q=phone({disk:{...p.disk,'o8s-morning':JSON.stringify(saved)}});page=await q.open();await pastAge(page);await openMorning(page);row=page.locator('[data-flow-id="m-numbers"]');
+ assert.equal(await row.getByTestId('row-state').innerText(),'Recorded · Apple Health');assert.equal(await row.locator('[data-row-pres]').innerText(),'Resting heart rate 57 · HRV 48');assert.equal(await row.getByRole('button',{name:/^Untick /}).count(),1);await q.shot('row-recorded');
+ /* the same marks with nothing in them: not a reading, not done */
+ const blank={...saved,[DAY]:{rhr:'',hrv:'',nativeMorning:saved[DAY].nativeMorning}};
+ const r=phone({disk:{...p.disk,'o8s-morning':JSON.stringify(blank)}});page=await r.open();await pastAge(page);await openMorning(page);row=page.locator('[data-flow-id="m-numbers"]');
+ assert.equal(await row.getByTestId('row-state').count(),0);assert.equal(await row.locator('[data-row-pres]').count(),0);assert.equal(await row.getByRole('button',{name:/^Tick /}).count(),1);
+ for(const x of [p,q,r])assert.equal(JSON.stringify(x.record('o8s-ready')),ready,'readiness changed');
+// Extend the existing joint morning row proof after its valid sensor case.
+ const variants=[
+  {name:'stale dated sensor',values:{rhr:'57',nativeMorning:{rhr:{...meta('resting-heart-rate','bpm'),measuredAt:at-86400000}}},line:null,pres:null},
+  {name:'null tag',values:{rhr:'57',nativeMorning:{rhr:null}},line:null,pres:null},
+  {name:'wrong metric',values:{rhr:'57',nativeMorning:{rhr:meta('SDNN','ms')}},line:null,pres:null},
+  {name:'wrong numeric',values:{rhr:'not a number'},line:null,pres:null},
+  {name:'mixed valid sensor and manual',values:{rhr:'57',hrv:'48',nativeMorning:{rhr:meta('resting-heart-rate','bpm')}},line:'Mixed readings',pres:'Resting heart rate 57 · HRV 48'},
+  {name:'valid manual and bad source',values:{rhr:'57',hrv:'48',nativeMorning:{hrv:{...meta('SDNN','ms'),source:'unknown'}}},line:'Manual',pres:'Resting heart rate 57'}
+ ];
+ for(const v of variants){
+  const disk={...p.disk,'o8s-morning':JSON.stringify({...saved,[DAY]:v.values})};
+  const z=phone({disk});const screen=await z.open();await pastAge(screen);await openMorning(screen);const row=screen.locator('[data-flow-id="m-numbers"]');
+  if(v.line===null){assert.equal(await row.getByTestId('row-state').count(),0,v.name);assert.equal(await row.locator('[data-row-pres]').count(),0,v.name);}
+  else{assert.equal(await row.getByTestId('row-state').innerText(),v.line,v.name);assert.equal(await row.locator('[data-row-pres]').innerText(),v.pres,v.name);}
+  assert.equal(JSON.stringify(z.record('o8s-ready')),ready,v.name+' changed readiness');
+ }
+
+
+ facts.states=['none','Skipped','Manual','Recorded · Apple Health','blank sensor field: none'];
+});
+await journey('a paired card shows one exercise at a time: the big button takes them in turn, the rest runs, a tap opens the other, and nothing logged is lost',async({phone,facts})=>{
+ const p=phone({disk:oldRecord({booked:false})});let page=await p.open();await pastAge(page);const before=p.record('o8s-log');await openFixed(page);
+ await page.getByLabel('SESSION LIST').click();const names=(await page.getByTestId('session-list').locator('button').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());await page.getByLabel('CLOSE').click();
+ const pair=names.find(n=>/ \+ /.test(n));assert.ok(pair,'no paired card in today\'s session: '+names.join(', '));facts.pair=pair;
+ const card=await fixedCard(page,pair.replace(/ \d+$/,''));const part=i=>card.locator('[data-pair-part="'+i+'"]'),body=i=>part(i).locator('[id^="pair-"]'),shut=async i=>(await part(i).getAttribute('data-pair-folded'))==='1';
+ const sets=()=>Object.entries(p.record('o8s-log')).filter(([k,v])=>!(k in before)&&v&&Array.isArray(v.sets)).map(([k,v])=>k.split('-').pop()+':'+v.sets.filter(s=>s&&s.ok).length).sort();
+ const ready=async i=>{const w=body(i).getByLabel(/WORKING WEIGHT|ADDED WEIGHT/).first();if(await w.count()&&await w.isVisible()&&!(await w.inputValue()))await w.fill('20');};
+ // the first exercise is open; the second is one line with its name and its tally, and its sets are out of sight
+ assert.deepEqual([await shut(0),await shut(1)],[false,true]);assert.equal(await body(1).isVisible(),false);
+ const row=part(1).getByTestId('pair-open');facts.folded=(await row.innerText()).replace(/\s+/g,' ');assert.match(facts.folded,/0 of \d sets done$/);
+ const tall=await card.evaluate(e=>e.scrollHeight);
+ // a tap opens it with the way to see the move, and it folds again; opening it lost nothing
+ await row.click();assert.equal(await body(1).isVisible(),true);assert.ok(await body(1).getByRole('button',{name:/SHOW ME/}).count()>0,'the folded exercise has no way to see the move');
+ await part(1).getByTestId('pair-close').click();assert.equal(await shut(1),true);
+ // the one big button takes them in turn
+ await ready(0);await page.getByTestId('log-set').click();await part(1).locator(':scope:not([data-pair-folded])').waitFor();
+ assert.deepEqual([await shut(0),await shut(1)],[true,false]);assert.match(await part(0).getByTestId('pair-tally').innerText(),/^1 of \d sets done$/);
+ await ready(1);await page.getByTestId('log-set').click();await part(0).locator(':scope:not([data-pair-folded])').waitFor();
+ assert.deepEqual([await shut(0),await shut(1)],[false,true]);assert.match(await part(1).getByTestId('pair-tally').innerText(),/^1 of \d sets done$/);
+ // the rest after the pair is running, on the screen
+ await page.getByTestId('timer-count').first().waitFor({timeout:5000});facts.rest=await page.getByTestId('timer-count').first().innerText();
+ facts.logged=sets();assert.equal(facts.logged.length,2);assert.ok(facts.logged.every(x=>x.endsWith(':1')),'each exercise should hold one logged set: '+facts.logged);
+ await p.shot('pair-card');facts.height={folded:tall,note:'one exercise open, the other one line'};
+ // closed and opened again: the sets are still there and it is still the first exercise's turn
+ page=await p.reopen();await page.waitForTimeout(600);if(!(await page.getByTestId('now-card').count()))await openFixed(page);const again=await fixedCard(page,pair.replace(/ \d+$/,''));
+ assert.equal(await again.locator('[data-pair-part="0"]').getAttribute('data-pair-folded'),null);assert.equal(await again.locator('[data-pair-part="1"]').getAttribute('data-pair-folded'),'1');
+ assert.deepEqual(sets(),facts.logged);for(const k of Object.keys(before))assert.deepEqual(p.record('o8s-log')[k],before[k],'old set '+k+' changed');
+});
 for(const [size,textSize] of [[{width:320,height:568},'xl'],[{width:430,height:932},'n']])await journey('the fixed programme fits the screen: '+size.width+' wide, text '+({xl:'largest'}[textSize]||'normal'),async({phone,facts})=>{
  const disk=oldRecord({booked:false}),st=JSON.parse(disk['o8s-settings']);st.textSize=textSize;st.ageGiven=30;disk['o8s-settings']=JSON.stringify(st);
  const p=phone({...size,disk});let page=await p.open();await pastAge(page);const faults=[];

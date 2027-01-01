@@ -5,7 +5,7 @@ import { ShowMe } from '../showme.jsx';
 import { KIT, SPACES, MOVES, movesFor, WEEKDAYS, DAY_NAME } from './youth-kit.js';
 import { LEARN, CHOICES, learnState, teachingNow } from './learn.js';
 import { HEALTH, EFFORTS, FOCUS, FELT, EXTRA_MINUTES, EMPTY_INTAKE, SPORTS, SPORT_WORD, CHECK_PRESETS, checkSeconds, HEAD_STOP, RUN_EFFORTS, youthStops, cleanIntake, addDays, mondayOf } from './youth-intake.js';
-import { HOW_TO_PROGRESS, minutesText } from './youth-plan.js';
+import { HOW_TO_PROGRESS, minutesText, onlyExplains } from './youth-plan.js';
 import { TeachMe, LearnCheck, KnockConfirm, KNOCK_SAY } from './teach-ui.jsx';
 import { DAY_SAY, DAY_QUESTIONS, todayFor, weekReview } from './youth-day.js';
 import { YOUTH_KEY, readYouth, makePlan, savedYouth, logSession, logPractice, headHold, holdHead, clearHead, canClear, settleWeek, weekNeedsDays, setWeekDays, historyOf, longGap, headReturn, returnNow, doReturnStep, answerReturn, answerHead, RETURN_STEPS, stopDay, okDay, dayStopped, learningOpen } from './youth-store.js';
@@ -59,8 +59,14 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
   const ownRuns = (d, m) => put({ ownRuns: { ...(a.ownRuns || {}), [d]: m || 0 } });
   if (plan) return <section style={stack} aria-label="Your plan, before you save it">
     <div ref={head} tabIndex={-1} style={{ outline: 'none' }}><H>Your twelve weeks, from {day(plan.start)}</H></div>
-    {plan.notes.map((n) => <P key={n} soft>{n}</P>)}
+    {/* the week comes first, then every rule the plan sets, in full. A note is a rule unless the plan builder itself
+        marked it as one that only explains (plan.why): those sit one tap away. Nothing is taken out. A plan with no
+        such marks shows every note as a rule. */}
     {plan.weeks.length ? <WeekView week={plan.weeks[0]} title="Week 1" /> : null}
+    {plan.notes.some((n) => !onlyExplains(plan, n)) ? <div style={card} data-testid="youth-rules"><strong>The rules of this plan</strong>
+      <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: SP.x2 }}>{plan.notes.filter((n) => !onlyExplains(plan, n)).map((n) => <li key={n}>{n}</li>)}</ul></div> : null}
+    {plan.notes.some((n) => onlyExplains(plan, n)) ? <details style={card} data-testid="youth-why"><summary style={{ minHeight: 44, cursor: 'pointer', fontWeight: 700 }}>What you’re learning and what comes next</summary>
+      <div style={stack}>{plan.notes.filter((n) => onlyExplains(plan, n)).map((n) => <P key={n}>{n}</P>)}</div></details> : null}
     <div style={{ ...card, background: soft(C.warn) }}><strong>Before you use it</strong><P>A youth training specialist hasn’t checked these plans yet. {coach === 'yes' ? 'Your coach and a parent or carer need to read this one first.' : 'A parent or carer needs to read this one first.'}</P>
       <label style={tick}><input type="checkbox" style={box} checked={read} onChange={(e) => setRead(e.target.checked)} /> {coach === 'yes' ? 'My coach and a parent or carer have read this plan and agree to it' : 'A parent or carer has read this plan and agrees to it'}</label></div>
     {plan.weeks.some((w) => w.sessions.length) ? <button type="button" style={main} disabled={busy || !read} onClick={() => onSave(a, { ...plan, agreedOn: today })}>USE THIS PLAN</button> : null}

@@ -464,6 +464,7 @@ export function DayRows({ items, onPick, onTick, curId }) {
             <span style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, fontWeight: now ? 700 : 500, color: now ? C.accent : C.ash })}>{it.clock}{now ? " · NOW" : ""}</span>
             <span style={Object.assign({}, bdy, { display: "block", fontSize: T3, fontWeight: 700, color: it.done ? C.ash : C.chalk, lineHeight: 1.3, textDecoration: it.done ? "line-through" : "none" })}>{it.n}</span>
             {it.s ? <span data-row-pres style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, color: C.ash, lineHeight: 1.35, marginTop: 2 })}>{it.s}</span> : null}
+            {it.state ? <span data-testid="row-state" style={Object.assign({}, mno, { display: "block", fontSize: FS.meta, fontWeight: 700, color: C.ash, lineHeight: 1.35, marginTop: 2 })}>{it.state}</span> : null}
           </button>
           <span aria-hidden="true" style={{ color: C.ring, flexShrink: 0 }}><Icon n="right" size={18} w={2.2} /></span>
         </div>); })}

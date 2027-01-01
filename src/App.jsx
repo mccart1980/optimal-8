@@ -67,6 +67,7 @@ import { WatchSpeed } from "./watch-speed-ui.jsx";
 import { watchLiftOf } from "./bar-speed-store.js";
 import {NativeMorningCheck,NativeSensorSettings,NativeSensorProgress,NativeWorkoutSensors,stopNativeSensorsForWorkout,nativeSensorsAvailable,replaceNativeProfileSensorRecords} from "./native-sensor-runtime.jsx";
 import {manualMorningField,hasSensorMorningField,clearMorningSensorFields} from './native-morning-observation.js';
+import { morningRowState, morningRowValues } from "./morning-row.js";
 import {SavedMorningMeasurement,MorningSensorTrends} from './native-morning-check.jsx';
 import {useAutoWorkoutHR,useAutoWorkoutPreference,useMonitoredWorkoutHR,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
 import {openHRBlock,finishHRBlock,returnHRBlock,markActualHRWorkoutStart,actualHRWorkoutStart} from "./native-workout-heart-rate.js";
@@ -2081,13 +2082,42 @@ function PairCard(props) {
   const left = card.subs.map((sc) => setsLeft(sc, rx, log, "m" + macro + "w" + week + "-" + day));
   let turn = -1;
   left.forEach((x, i) => { if (x && x.d < x.n && (turn < 0 || x.d < left[turn].d)) turn = i; });
+  /* One exercise in front of the athlete at a time. The one whose turn it is is open; the other is a single line, its name
+     and how many sets are done, and a tap opens it with its steps, Show me and sets. A folded half stays mounted, so a
+     typed weight, a running timer and every logged set are where they were. When the turn moves on, a half opened by
+     hand folds again and the new one is brought to the top. A half with no sets of its own to count is never folded. */
+  const [peek, setPeek] = useState(null);
+  const was = useRef(turn), parts = useRef([]);
+  useEffect(() => { if (was.current === turn) return; was.current = turn; setPeek(null);
+    const el = parts.current[turn]; if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "start", behavior: "smooth" }); }, [turn]);
+  const counted = left.filter(Boolean).length > 1;
+  const folded = (i) => counted && !!left[i] && i !== turn && peek !== i;
+  const tally = (x) => (x.d >= x.n ? "All " + x.n + " sets done" : x.d + " of " + x.n + " sets done");
   return (
     <div data-gym-card={card.key} data-pair="1">
       <CardHead name={card.n} pres={card.pres} />
-      {card.subs.map((sc, i) => (
-        <div key={sc.key} data-pair-part={i} style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid " + C.line }}>
-          <GymCardOne {...props} card={sc} zone={null} onPainStop={null} slot={i === turn ? slot : null} sub />
-        </div>))}
+      {card.subs.map((sc, i) => { const shut = folded(i), byHand = counted && !!left[i] && i !== turn && peek === i, id = "pair-" + card.key + "-" + i;
+        return (
+          <div key={sc.key} ref={(el) => { parts.current[i] = el; }} data-pair-part={i} data-pair-folded={shut ? "1" : undefined} style={{ marginTop: shut ? 12 : 22, paddingTop: shut ? 12 : 18, borderTop: "1px solid " + C.line }}>
+            {shut ? (
+              <button type="button" data-testid="pair-open" aria-expanded="false" aria-controls={id} onClick={() => { setPeek(i); buzz(10); }}
+                style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 60, padding: "10px 14px", textAlign: "left", background: C.raise, border: "1px solid " + C.line, borderRadius: RAD.m, cursor: "pointer", boxSizing: "border-box", color: C.chalk }}>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={Object.assign({}, dsp, { display: "block", fontSize: T3 + 2, fontWeight: 800, color: C.chalk, lineHeight: 1.25, overflowWrap: "anywhere" })}>{cleanName(sc.n)}</span>
+                  <span data-testid="pair-tally" style={Object.assign({}, bdy, { display: "block", fontSize: T3, color: left[i].d >= left[i].n ? C.moss : C.ash, marginTop: 2 })}>{tally(left[i])}</span>
+                </span>
+                {left[i].d >= left[i].n ? <CheckDot ok size={24} /> : null}
+                <span aria-hidden="true" style={{ display: "flex", color: C.accent, flexShrink: 0 }}><Icon n="down" size={20} w={2.2} /></span>
+              </button>) : null}
+            {byHand ? (
+              <button type="button" data-testid="pair-close" aria-expanded="true" aria-controls={id} onClick={() => setPeek(null)}
+                style={Object.assign({}, bdy, { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, width: "100%", minHeight: 44, padding: "0 2px", background: "none", border: "none", cursor: "pointer", fontSize: T3, fontWeight: 700, color: C.accent })}>
+                Fold this exercise<span aria-hidden="true" style={{ display: "flex" }}><Icon n="up" size={18} w={2.2} /></span>
+              </button>) : null}
+            <div id={id} hidden={shut || undefined}>
+              <GymCardOne {...props} card={sc} zone={null} onPainStop={null} slot={i === turn ? slot : null} sub />
+            </div>
+          </div>); })}
     </div>);
 }
 /* the sets a card has in it, a line an exercise: "Box jump · 3, 3" */
@@ -2822,8 +2852,12 @@ function Today(props) {
      a low one, and the one question when nothing does */
   const hrvSaid = hrvNote(mFlag, { trained: !!trainedPrev, why: (morning[shownIso] || {}).hrvWhy || "" });
   const morningFields=recoveryFields(MORNING_FIELDS,st);
+  /* the row reads the values saved for this exact date and says where they came from: Recorded (a reviewed sensor
+     reading), Manual (typed) or Skipped (ticked with nothing saved). A saved value marks the row done. The label is
+     on the to-do row only: it is never read by the readiness check. */
+  const mRowState = morningRowState(morning[shownIso] || {}, morningFields, ok("mnum"), shownIso);
   const mNumbers = im("m-numbers", C.cobalt, noWearable(st) ? "Resting pulse (optional)" : "Resting heart rate and HRV",
-    morningFields.map((f) => { const val = (morning[shownIso] || {})[f.id]; return val != null && String(val).trim() !== "" ? f.n + " " + String(val).trim() : null; }).filter(Boolean).join(" · "), 1, "mnum",
+    morningRowValues(morning[shownIso] || {}, morningFields, shownIso), 1, "mnum",
     { input: () => { const rec = morning[shownIso] || {};
         /* a number changed after the check was answered: the check, and the day's colour, follow it */
         const put = (f, val) => { const nr = manualMorningField(rec,f,val), nm = Object.assign({}, morning, { [shownIso]: nr });
@@ -2852,6 +2886,7 @@ function Today(props) {
                 </span>
               </div>) : null}
           </div>); } });
+  mNumbers.done = mNumbers.done || mRowState.saved; mNumbers.state = mRowState.line;
   /* the morning five: one card, five rows to tick, no clocks */
   const m5Key = dk + "-m5", m5Ticks = (log[m5Key] || {}).t || {};
   const mFive = im("m-five", C.moss, "The morning five", "5 rows · tick each as you finish it", 5, "morning5",
@@ -2873,7 +2908,7 @@ function Today(props) {
           <CheckTaps compact={compact} qs={measurementQuestions(CHECK_ALL,st,q1)} answers={checkA} setAnswers={(a) => setCheckA(a)} result={compact && !checkIsDone && !ill ? "" : readNow.level} auto={q1 ? { 0: q1 } : null}
             line={ill ? ILL_LINE : (MODE.spp ? SPP_READY_LINE : READY_LINE)[readNow.level]} notes={ill ? [ILL_TODAY, ILL_BACK] : rx.backInOff ? [BACK_IN_EASY] : null} />
           {illHint(readNow.over) && !ill ? <div data-testid="ill-hint" style={Object.assign({}, bdy, { fontSize: T3, color: C.warn, lineHeight: 1.45, marginTop: 10 })}>{illHint(readNow.over)}</div> : null}
-          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>{compact?"":"All five, then NEXT. The session's loads come off these answers."}</div> : null}
+          {!checkIsDone ? <div data-testid="check-need" style={Object.assign({}, mno, { fontSize: T3, color: C.ash, lineHeight: 1.45, marginTop: 10 })}>{compact?"":"Answer all five. The session's loads come off these answers."}</div> : null}
         </div>) }), { done: checkIsDone || checkLegacy, mark: () => {}, need: isToday });
   /* MAKING WEIGHT: the scales start the morning, while the plan is on —
      and from the day the limit goes in, so the line's start has its
@@ -4662,8 +4697,11 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
         <SetCard hidden={fighterSettings && category!=="measure"} id="measure" title="Measuring">
         <MeasurementChoices value={measurementMode(st)} onChange={measurementMode=>upd({measurementMode})}/>
-        <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
+        {/* the strap and Watch come straight after the choice: someone who opens this page to connect one
+            should not have to scroll past the baseline, the machine units and the old fuel import to find it */}
         {import.meta.env.MODE==="native" && category==="measure" ? nativeSensorsAvailable()?<NativeSensorSettings testingExtra={<NativeDistancePanel st={st} blocked={voicePreviewBlocked}/>}/>:appleMeasurements(st)?<NativeHealthPanel/>:null : null}
+        <div style={{ height: 1, background: C.line, margin: "14px 0" }} />
+        <MeasureSettings st={st} upd={upd} morning={morning || {}} dayIso={dayIso} fuel={fuel} setFuel={setFuel} importFuelText={importFuelText} />
         </SetCard>
 
         <SetCard hidden={fighterSettings && category!=="range"} id="range" title="Range and Move">

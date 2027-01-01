@@ -28,8 +28,26 @@ it('never crosses missing scheduled exposure, incomplete work, pain, illness, re
   [ledger([a,edit(b,{rir:null})]),'unsuccessful-different-dose'],
   [ledger([a,edit(b,{weight:null})]),'unsuccessful-different-dose']
  ];
- for(const [l,context] of cases){expect(num(l)).toBeNull();expect(advice(l)).toEqual({suggestion:null,benchmarkDate:null,context});}
+ // Cycle 10: progression still never crosses any of these. One guide may sit beside the silence, and only where
+ // nothing happened but one missed session: the last clean matching session may be repeated, same weight, no more
+ // reps. After unfinished or eased work, a recovery session that was not part of the plan's own week, pain, illness,
+ // or a set short of its reps, reserve or weight: nothing.
+ // Cycle 10 round 6: a guide is only built on records that are the scheduled session of their day, with the dose the
+ // plan prescribes. The hand-made records above are not scheduled sessions of this plan, so no guide sits beside any
+ // of them.
+ cases.forEach(([l,context])=>{expect(num(l)).toBeNull();expect(advice(l)).toEqual({suggestion:null,benchmarkDate:null,context});});
  expect(advice(ledger([a,b]),{readiness:'Y'})).toEqual({suggestion:null,benchmarkDate:null,context:null});
+ // With the two logged sessions scheduled in the plan, the two rest cases (one missed session; the plan's own recovery
+ // work) may hand the last clean weight back: the same 60 kg for no more than the 8 reps done, never an increase, by
+ // one of the repeat rules' numbers or by the plain repeat guide.
+ // (their saved dose is then the whole planned session, as the app saves it)
+ const sa={...session,id:a.id,date:a.date},sb={...session,id:b.id,date:b.date,blocks:[different]},sbRecovery={...sb,phase:'recovery'};
+ const whole=(r,s)=>({...r,dose:{...s,actualDose:'normal'}});
+ for(const l of [ledger([whole(a,sa),whole(b,sb)],[missing,sa,sb]),ledger([whole(a,sa),whole(b,sbRecovery)],[sa,sbRecovery])]){
+  const x=advice(l),given=x.suggestion??x.guide;
+  expect(given).toMatchObject({kg:60,targetReps:8});expect(['repeat-interruption','repeat-boundary','return-repeat']).toContain(given.kind);
+  if(x.guide)expect(x.guide).toEqual({kind:'return-repeat',kg:60,targetReps:8,benchmarkDate:a.date,benchmarkKg:60,gaps:1});
+ }
 });
 it('never borrows a numeric load across old dates, changed plan/variant/phase, or mismatched recorded weight; first effort re-establishes context',()=>{
  for(const [l,context] of [
