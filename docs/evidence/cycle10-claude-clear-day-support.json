@@ -4,32 +4,64 @@
  "candidateBranch": "fighter-iphone-beta-claude-candidate-clear-day-support",
  "baseline": "c7818d4407d867155ccd646d09bc5609c939302f",
  "whatWasMeasuredFirst": {
-  "note": "First normal week of the 1,344 fighter programmes of the scorecard, on the baseline.",
-  "at90Minutes_liftingVisitsTheDayBeforeOrAfterHardCombat": {
-   "visits": 1038,
-   "meanShareOfTheBookedTimeUsedPct": 57,
-   "visitsUnder60Pct": 681,
+  "note": "Corrected 1 January 2027. These are the scorecard's own reproducible figures: all normal weeks of its 1,344 fighter programmes, from scripts/audit-cycle10-claude-scorecard.mjs at 6d89f41 on the development branch (measurement only; app code c7818d4). The first version of this section quoted a one-off count (1,038, 640 and 312 visits) taken over a wider set of gym-day layouts than the scorecard's, and it did not separate hard from moderate clear-day visits. The shares it gave hold.",
+  "at90Minutes_protectedVisitsOnOrNextToAHardCombatDay": {
+   "programmesWithSuchAVisit": 396,
+   "visitsInNormalWeeks": 5688,
+   "shareOfTheBookedTimeUsedPct": 57,
+   "minutesFreePerVisit": 38.7,
+   "visitsUnder60Pct": 3699,
+   "programmesWhoseMedianSuchVisitIsUnder60Pct": 253,
    "reading": "short on purpose; the app already says why on the visit. Not touched."
   },
-  "at90Minutes_easyVisitsOnAHardCombatDay": {
-   "visits": 640,
-   "meanShareOfTheBookedTimeUsedPct": 37,
+  "at90Minutes_easyDays": {
+   "programmesWithSuchAVisit": 432,
+   "visitsInNormalWeeks": 5796,
+   "shareOfTheBookedTimeUsedPct": 45.7,
+   "minutesFreePerVisit": 48.9,
+   "visitsUnder60Pct": 4704,
+   "programmesWhoseMedianSuchVisitIsUnder60Pct": 380,
    "reading": "short on purpose. Not touched."
   },
-  "at90Minutes_liftingVisitOnAClearDayWithNoCombatThatDay": {
-   "visits": 312,
-   "meanShareOfTheBookedTimeUsedPct": 74,
-   "meanMinutesFree": 24,
-   "visitsUnder60Pct": 57,
-   "reading": "the one place the recovery rules leave free. This is what the candidate uses."
+  "at90Minutes_clearDayLifting_hardVisit": {
+   "programmesWithSuchAVisit": 86,
+   "visitsInNormalWeeks": 1008,
+   "shareOfTheBookedTimeUsedPct": 78.4,
+   "minutesFreePerVisit": 19.5,
+   "visitsUnder60Pct": 21,
+   "programmesWhoseMedianSuchVisitIsUnder60Pct": 2,
+   "reading": "the only visits where spare time could be used without touching a recovery rule or a visit's label. This is what the candidate uses."
   },
-  "at60Minutes_theSameVisit": {
-   "meanMinutesFree": 3,
+  "at90Minutes_clearDayLifting_moderateVisit": {
+   "programmesWithSuchAVisit": 110,
+   "visitsInNormalWeeks": 1098,
+   "shareOfTheBookedTimeUsedPct": 68.6,
+   "minutesFreePerVisit": 28.3,
+   "visitsUnder60Pct": 354,
+   "programmesWhoseMedianSuchVisitIsUnder60Pct": 33,
+   "reading": "the plan labels these moderate (its weekly limit on hard gym visits). Short on purpose. Not touched."
+  },
+  "at60Minutes_clearDayLifting_hardVisit": {
+   "programmesWithSuchAVisit": 86,
+   "visitsInNormalWeeks": 1008,
+   "shareOfTheBookedTimeUsedPct": 98.1,
+   "minutesFreePerVisit": 1.1,
+   "visitsUnder60Pct": 0,
+   "programmesWhoseMedianSuchVisitIsUnder60Pct": 0,
    "reading": "no room; not touched."
+  },
+  "at90Minutes_clearDayLifting_hardVisit_onTheCandidate": {
+   "programmesWithSuchAVisit": 86,
+   "visitsInNormalWeeks": 1008,
+   "shareOfTheBookedTimeUsedPct": 85.2,
+   "minutesFreePerVisit": 13.3,
+   "visitsUnder60Pct": 3,
+   "programmesWhoseMedianSuchVisitIsUnder60Pct": 0
   },
   "scorecardFigure_programmesUsingUnder60PctOfANonEasyVisit": {
    "baseline": 251,
    "candidate": 250,
+   "ofThe251_withAHardClearDayLiftingVisitUnder60Pct": 2,
    "reading": "This figure mostly counts deliberate restraint next to hard combat. The candidate moves it by one and is not a fix for it. It should not be read as a gap of 251 programmes."
   }
  },
@@ -564,5 +596,12 @@
    "changedWeeks_hardVisits_before": 1.3,
    "changedWeeks_hardVisits_after": 1.3
   }
- }
+ },
+ "checkLabels": "In the CI figures, 2,591 are the app tests (248 files), 42 are the account-service and native-backup tests, and 322 are the tests run inside the build step (11 files). Earlier notes of mine called the 322 'account tests'; that label was wrong, the totals were right.",
+ "ifTheOwnerChoosesTheAllowance_reviewPreferencesAccepted": [
+  "Offered to the athlete as an explicit option, off until they choose it, in the same way the app already offers its optional schedule changes.",
+  "Only the four plain lifts above, each already in the app's library with its own how-to; the first-session 'find your weight' guide applies to a lift the athlete has not logged.",
+  "Reserve of three to four reps on these lifts in every phase (today it is two to three in some phases). On an amber day or a return they are already one set with four or more in reserve and no progression; on a red day, illness or a medical hold they are absent.",
+  "No claim that tiredness is unchanged because a visit's label or a matched progression run is unchanged."
+ ]
 }
